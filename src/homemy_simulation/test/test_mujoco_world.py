@@ -158,6 +158,25 @@ def test_clearance_counts_heights():
     assert what == "Küchenzeile" and distance == pytest.approx(1.0 - 0.1094 - 0.58, abs=0.01)
 
 
+def test_clearance_looks_only_at_what_is_near_and_still_finds_the_nearest():
+    """In a home of 1400 boxes it took 26 ms, twenty times a second, and the simulation fell behind."""
+
+    world, rng, looked = mw.load(*FILES), np.random.default_rng(5), 0
+    parts = [(z0, z1, m - a + r, m + a - r, -b + r, b - r, r) for z0, z1, a, b, r, m in mw.SLICES]
+    parts += [(z0, z1, x0, x1, s * y0 if s > 0 else -y1, s * y1 if s > 0 else -y0, 0.0) for z0, z1, x0, x1, y0, y1 in mw.ARMS for s in (1, -1)]
+    x0, x1, y0, y1 = np.array(list(world.home.rooms.values())).T
+    while looked < 60:
+        try:
+            world.place((rng.uniform(x0.min(), x1.max()), rng.uniform(y0.min(), y1.max()), rng.uniform(-math.pi, math.pi)))
+        except ValueError:
+            continue                                                # in a wall or in the furniture
+        looked += 1
+        x, y, _ = world.centre
+        every = [mw._rectangles(world.solid[level], (a, b, c, d), x, y, world.pose[2]).min() - r for z0, z1, a, b, c, d, r in parts
+                 if (level := (world.solid[:, 4] < z1) & (world.solid[:, 5] > z0)).any()]
+        assert world.clearance()[0] == pytest.approx(max(0.0, min(every)), abs=1e-12)
+
+
 def test_weight_and_centre_of_mass():
     import yaml
     model = yaml.safe_load(open(FILES[2], encoding="utf-8"))
