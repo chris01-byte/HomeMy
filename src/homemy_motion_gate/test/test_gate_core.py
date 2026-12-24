@@ -332,6 +332,16 @@ def test_who_falls_silent_has_not_let_go():
     assert step(mapping_inputs(), gate=gate).reasons == (AFTER_ESTOP,)
 
 
+def test_a_controller_switched_off_with_the_pad_pressed_does_not_lock_the_missions():
+    gate = MotionGate(CONFIG)
+    held = Stamped((0.12, 0.0), NOW - 600.0)
+    idle = replace(mission_inputs(), mission_drive_active=Stamped(False, NOW), teleop_command=held)
+    gate.stopped(AFTER_ESTOP)
+    step(idle, gate=gate)
+    assert step(idle, gate=gate).reasons == ("mode_off",)
+    assert step(replace(mission_inputs(), teleop_command=held), gate=gate).open
+
+
 def test_a_mission_manager_that_never_comes_back_does_not_lock_the_direction_pad():
     gate = MotionGate(CONFIG)
     gate.stopped(AFTER_ESTOP)
@@ -341,10 +351,20 @@ def test_a_mission_manager_that_never_comes_back_does_not_lock_the_direction_pad
     assert step(by_hand, gate=gate).open
 
 
+def test_a_drive_that_cannot_go_on_or_falls_silent_closes_until_it_is_back():
+    gate = MotionGate(CONFIG)
+    for ready, open_ in ((None, True), (Stamped(True, NOW), True), (Stamped(False, NOW), False), (Stamped(True, NOW - 1.5), False),
+                         (Stamped(True, NOW), True)):
+        for inputs in (mission_inputs(), mapping_inputs()):
+            decision = step(replace(inputs, drive_ready=ready), gate=gate)
+            assert decision.open is open_ and decision.reasons == (() if open_ else ("drive_not_ready",))
+
+
 def test_an_idle_robot_takes_the_next_order_right_after_the_release():
     gate, idle = MotionGate(CONFIG), replace(mission_inputs(), mission_drive_active=Stamped(False, NOW))
     step(with_estop(idle, True), gate=gate)
-    step(idle, gate=gate)
+    assert step(idle, gate=gate).reasons == ("mode_off", AFTER_ESTOP)       # told once
+    assert step(idle, gate=gate).reasons == ("mode_off",)
     assert step(mission_inputs(), gate=gate).open
 
 

@@ -93,6 +93,7 @@ class MotionGateNode(Node):
         declare("command_timeout_s", 0.25)
         declare("localization_timeout_s", 1.0)
         declare("scan_timeout_s", 0.3)
+        declare("drive_timeout_s", 1.0)
         declare("clear_time_s", 0.5)
         declare("protect_manual_driving", True)
         declare("protection_margin_m", 0.05)
@@ -131,6 +132,7 @@ class MotionGateNode(Node):
                 command_timeout_s=float(value("command_timeout_s")),
                 localization_timeout_s=float(value("localization_timeout_s")),
                 scan_timeout_s=float(value("scan_timeout_s")),
+                drive_timeout_s=float(value("drive_timeout_s")),
                 clear_time_s=float(value("clear_time_s")),
                 protect_manual_driving=bool(value("protect_manual_driving")),
             )
@@ -195,9 +197,12 @@ class MotionGateNode(Node):
         """The switch of the prototype only cuts the power of the motors. The drive notices that when it reaches them again."""
 
         try:
-            since = json.loads(message.data).get("motors_on_since")
+            state = json.loads(message.data)
+            since, ready = state.get("motors_on_since"), state.get("ready")
         except (ValueError, AttributeError):
             return
+        if isinstance(ready, bool):
+            self.inputs.drive_ready = Stamped(ready, self._now())
         if since is not None and self.motors_on_since not in ("unheard", since):
             self.gate.stopped(AFTER_POWER_LOSS)
         if since is not None or self.motors_on_since == "unheard":

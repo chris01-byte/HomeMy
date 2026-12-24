@@ -658,6 +658,10 @@ class BaseHardware(Node):
             'meas_w_radps': self.meas_w,
             'rs485_port': self.rs485_port,
             'rs485_ready': self.rs485_ready,
+            # Kann der Antrieb jetzt fahren? Im Trockenlauf faehrt er rechnerisch.
+            'ready': self.dry_run or (self.allow_rs485 and (
+                self._encoder_motion_allowed() if self.odometry_source == 'encoder_position'
+                else self.feedback_ok)),
             'left_motor_id': self.left_motor_id,
             'right_motor_id': self.right_motor_id,
             'stamp_sec': stamp.nanoseconds * 1e-9,

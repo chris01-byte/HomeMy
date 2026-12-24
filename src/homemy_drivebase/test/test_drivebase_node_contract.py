@@ -784,7 +784,8 @@ class NodeSafetyContractTests(unittest.TestCase):
                 'odometry_source', 'encoder_feedback_ok', 'encoder_stale',
                 'encoder_position_left_u32', 'encoder_position_right_u32',
                 'encoder_delta_left', 'encoder_delta_right',
-                'encoder_consecutive_failures', 'encoder_rejected_updates'):
+                'encoder_consecutive_failures', 'encoder_rejected_updates',
+                'ready', 'motors_on_since'):            # diese beiden liest die Bewegungsfreigabe
             self.assertIn(repr(field), source)
 
 

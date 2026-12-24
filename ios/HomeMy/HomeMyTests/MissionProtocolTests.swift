@@ -189,7 +189,7 @@ struct MissionProtocolTests {
 
     @Test
     func textsExplainEveryBlockReason() {
-        for reason in ["busy", "mapping_active", "not_ready", "no_map", "rooms_not_bound",
+        for reason in ["busy", "mapping_active", "emergency_stop", "drive_not_ready", "not_ready", "no_map", "rooms_not_bound",
                        "not_localized", "navigation_unavailable", "room_invalid"] {
             let text = MissionText.blockReason(reason)
             #expect(text != nil)
@@ -200,7 +200,8 @@ struct MissionProtocolTests {
 
     @Test
     func textsExplainWhyAMissionEnded() {
-        for result in ["app_cancel", "mapping_started", "localization_lost", "protection_lost", "wheels_spin", "navigation_failed:103"] {
+        for result in ["app_cancel", "mapping_started", "emergency_stop", "motor_power_lost", "drive_lost", "localization_lost",
+                       "protection_lost", "wheels_spin", "navigation_failed:103"] {
             let text = MissionText.result(result)
             #expect(text != nil)
             #expect(!(text ?? "").contains(result))

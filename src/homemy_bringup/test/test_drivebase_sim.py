@@ -120,6 +120,7 @@ def test_delivered_configuration_sends_nothing_to_the_motors():
             bench.spin_until(lambda: bench.drive_state is not None and bench.sim is not None, 30, "driver and test stand up")
             assert bench.drive_state["dry_run"] is True
             assert bench.drive_state["allow_rs485"] is False
+            assert bench.drive_state["ready"] is True       # it only calculates, and nothing keeps it from that
             bench.spin(3.0, command=(0.2, 0.3))
             bench.spin(1.0)
             assert bench.sim["travel_m"] == 0.0
@@ -203,8 +204,7 @@ def test_after_a_loss_of_motor_power_the_robot_waits_for_a_zero_command_but_not_
     held = (0.15, 0.0)          # the direction pad stays pressed all the time
     with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
         bench = Bench(stack)
-        ready = lambda: (bench.drive_state is not None and bench.drive_state["rs485_ready"]          # noqa: E731
-                         and bench.drive_state["encoder_feedback_ok"])
+        ready = lambda: bench.drive_state is not None and bench.drive_state["ready"]                 # noqa: E731
         try:
             bench.spin_until(ready, 40, "driver connected to the simulated motors")
             switched_on = bench.drive_state["motors_on_since"]

@@ -185,18 +185,20 @@ Published at least twice per second and on every change, reliable and latched.
 | `event` | `status`, `go_to_room_result`, `cancel_result`, `command_result` (a refused, malformed command) |
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
 | `mission.phase` | while running: `starting`, `driving`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
-| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `localization_lost`, `protection_lost`, `wheels_spin`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
-| `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` also `room_invalid` |
+| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
+| `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `emergency_stop` (pressed now), `drive_not_ready` (the drive does not answer, on the prototype also while its switch is pressed), `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` also `room_invalid` |
 
 In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are null, and `attempt` and `max_attempts` are 0.
 
 ### Rules for the Robot
 
 - One mission at a time.
-- `go_to_room` is accepted only with mapping mode off, a lifecycle state of READY or READY_LIMITED, a trusted position on the saved map (`/homemy/localization/ready`), rooms bound to exactly the loaded map (same fingerprint), and navigation available.
+- `go_to_room` is accepted only with mapping mode off, the emergency stop released, the motion gate alive, a lifecycle state of READY or READY_LIMITED, a trusted position on the saved map (`/homemy/localization/ready`), rooms bound to exactly the loaded map (same fingerprint), and navigation available.
 - A failed drive is a pause: the robot waits 3 s and tries again, up to three attempts. Only then the mission ends as `failed`, and the robot is ready for the next command.
+- **After an emergency stop the robot stands until a person gives a new order** (owner decision 2026-12-24). The stop ends the running mission with all its attempts, as `canceled` with `emergency_stop`, or with `motor_power_lost` when the motors had no power, as with the switch of the prototype. Releasing the button brings nothing back. The next `go_to_room` is accepted as soon as the button is released; nothing has to be confirmed. Every `go_to_room` counts as given by a person. Before the software sends one by itself, such as a schedule or a plan of the AI, this contract needs a mark for it, because such an order must not move the robot after an emergency stop.
 - A lost position stops the robot through the motion gate. While it stands, the robot searches the whole map for its position. The mission waits up to 30 s for the position to come back, then ends as `failed` with `localization_lost`.
 - While the obstacle protection lacks data, for example because the L2 restarts itself after a fault, the robot stands. The mission waits up to 180 s and goes on by itself; an attempt that ends because of it is not counted, at most ten times. Then it ends as `failed` with `protection_lost`. `message` says what the robot waits for, and also when the protection needs a release by a person.
+- The same while the drive does not answer, for example because its USB cable was pulled; after 180 s the mission ends as `failed` with `drive_lost`. If the motors had no power meanwhile, it ends with `motor_power_lost` as soon as the drive answers again.
 - While the robot waits in front of a door, `message` says why, for example "Auftrag läuft. In einer Tür steht etwas im Weg."
 - When the wheels spin without moving the robot, such as at the edge of a carpet, the mission ends as `failed` with `wheels_spin`. In a door the robot first goes back up to 30 cm on its own way and tries again.
 - Starting mapping mode cancels a running mission. A fault or shutdown ends it.

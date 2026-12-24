@@ -19,7 +19,7 @@ Inputs:
 | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched | a drive mission is active | 1.5 s |
 | `/homemy/lifecycle/state` | `std_msgs/String`, latched | lifecycle state | 3.0 s |
 | `/homemy/safety/estop` | `std_msgs/Bool` | emergency stop pressed | 1.0 s |
-| `/homemy/drivebase/state_json` | `std_msgs/String` | only the field `motors_on_since`: when the drive found motors that had no power before, null if it noticed nothing since its start | none, see rule 6 |
+| `/homemy/drivebase/state_json` | `std_msgs/String` | `ready`: the drive can move now; `motors_on_since`: when the drive found motors that had no power before, null if it noticed nothing since its start | `ready` 1.0 s; `motors_on_since` none, see rule 6 |
 | `/homemy/localization/ready` | `std_msgs/Bool` | position on the map is trusted | 1.0 s |
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
@@ -45,7 +45,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready, fresh scan |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.
-2. **The robot must be ready.** The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the emergency stop must be reported released.
+2. **The robot must be ready.** The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the emergency stop must be reported released. A drive that says it cannot move, or that has fallen silent, closes the gate as `drive_not_ready`. It stops by itself anyway; the reason is for the mission manager and for people. A setup without the drive program, such as a simple simulation, never says anything, and then nothing is missing.
 3. **Everything must be fresh.** A missing, stale, malformed, or non-finite input closes the gate. Nothing ever opens it by default.
 4. **Speed limits.** Mapping: 0.20 m/s and 0.70 rad/s. Mission: 0.12 m/s and 0.25 rad/s, as on Amadeus (owner decision 2026-12-23). Commands are clamped, never scaled up.
 5. **Reactive protection** in a mission, see below. **By hand there is none**, and no scan is needed (owner decision 2026-12-23, `docs/decisions/2026-12-23-no-collision-protection-by-hand.md`; `protect_manual_driving: true` brings both back).
@@ -79,7 +79,7 @@ Known gaps:
 
 ## Validation So Far
 
-Simulation only. 2026-12-24: the wait for a new order with 7 unit tests (mission, by hand, ended while pressed, between two cycles, silent mission manager or controller, idle robot) and 3 ROS tests (press and release within one cycle, motors without power, what the drive says first). The ROS tests fail without rule 6. 2026-12-23: driving by hand without protection (unit and ROS test: at a wall, without a scan, with emergency stop, lifecycle, silent controller, speed limit; a mission stops at the same wall); the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
+Simulation only. 2026-12-24: the wait for a new order with 8 unit tests (mission, by hand, ended while pressed, between two cycles, silent mission manager or controller, idle robot) and 3 ROS tests (press and release within one cycle, motors without power, what the drive says first), and the drive that cannot move with 1 unit test. The ROS tests fail without rule 6. In the whole software both kinds of emergency stop end the running order, and the robot stands until a new one comes (`src/homemy_bringup/test/test_drive_sim_e2e.py`). 2026-12-23: driving by hand without protection (unit and ROS test: at a wall, without a scan, with emergency stop, lifecycle, silent controller, speed limit; a mission stops at the same wall); the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
 
 2026-11-19:
 

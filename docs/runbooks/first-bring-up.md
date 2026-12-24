@@ -221,7 +221,7 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 4. Steuerkreuz kurz nach oben: Beide Räder müssen vorwärts drehen. Dreht eines rückwärts, `invert_left` oder `invert_right` umstellen.
 5. Loslassen: Die Räder stehen innerhalb einer halben Sekunde.
 6. Steuerkreuz halten und den Controller ausschalten: notieren, wie lange die Räder weiterdrehen.
-7. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. **Erst das Steuerkreuz loslassen, dann den Schalter lösen.** Bleibt es gedrückt, drehen die Räder sofort wieder (Simulation: nach 0,7 s, `docs/decisions/2026-12-24-after-an-emergency-stop.md`).
+7. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. Dann, nur aufgebockt, **das Steuerkreuz gedrückt halten und den Schalter lösen: Die Räder müssen stehen bleiben**, bis das Steuerkreuz einmal losgelassen wurde. Im Protokoll steht „Die Motoren waren ohne Strom“. Der Treiber merkt das nur daran, dass die Motoren ohne Strom vergessen, was er in sie geschrieben hat. Das ist bisher eine Annahme (`contracts/hardware/drivebase-commissioning.md`). Drehen die Räder von selbst weiter: nicht weitermachen und das Ergebnis im Vertrag festhalten.
 8. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
 
 **7.3 Auf dem Boden (H4).** Freie Fläche, niedrige Geschwindigkeit, Person am Not-Halt.
@@ -236,7 +236,7 @@ Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus ein
 
 „Hinfahren“ erst, wenn Fahren und Anhalten in Abschnitt 7 sauber waren. Beim ersten Auftrag einen großen Karton auf den Weg stellen, Person am Not-Halt: Der Roboter muss davor anhalten oder um ihn herumfahren.
 
-**Nach einem Not-Halt erst den Auftrag in der App abbrechen, dann den Schalter lösen.** Sonst fährt der Roboter nach dem Lösen von selbst weiter (Simulation: nach 4 s). Dass er auf einen neuen Auftrag wartet, ist entschieden, aber noch nicht eingebaut (`docs/decisions/2026-12-24-after-an-emergency-stop.md`).
+**Nach einem Not-Halt steht der Roboter, bis er einen neuen Auftrag bekommt** (`docs/decisions/2026-12-24-after-an-emergency-stop.md`). Am Prototyp gilt das nur, wenn in Abschnitt 7.2 Schritt 7 bestanden ist. Beim ersten Mal trotzdem erst den Auftrag in der App abbrechen, dann den Schalter lösen.
 
 ## Wenn etwas nicht stimmt
 

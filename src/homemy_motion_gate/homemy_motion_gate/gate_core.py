@@ -77,6 +77,7 @@ class GateConfig:
     command_timeout_s: float = 0.25
     localization_timeout_s: float = 1.0
     scan_timeout_s: float = 0.3
+    drive_timeout_s: float = 1.0
     clear_time_s: float = 0.5
     protect_manual_driving: bool = True
 
@@ -88,6 +89,7 @@ class GateConfig:
             "command_timeout_s",
             "localization_timeout_s",
             "scan_timeout_s",
+            "drive_timeout_s",
         ):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0):
@@ -105,6 +107,7 @@ class GateInputs:
     localization_ready: Optional[Stamped[bool]] = None
     teleop_command: Optional[Stamped[Tuple[float, float]]] = None
     nav_command: Optional[Stamped[Tuple[float, float]]] = None
+    drive_ready: Optional[Stamped[bool]] = None
     scan_received_at: Optional[float] = None
 
 
@@ -175,6 +178,12 @@ def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mod
     elif inputs.estop_pressed.value:
         reasons.append("estop_pressed")
 
+    # The drive stops by itself when it cannot go on. This tells the others why nothing moves. A simulation without the drive
+    # program never says anything here.
+    if inputs.drive_ready is not None and not (
+            fresh(inputs.drive_ready, now, config.drive_timeout_s) and inputs.drive_ready.value):
+        reasons.append("drive_not_ready")
+
     if protected(mode, config) and (
         inputs.scan_received_at is None
         or not 0 <= now - inputs.scan_received_at <= config.scan_timeout_s
@@ -226,10 +235,12 @@ class MotionGate:
         reasons = precondition_reasons(inputs, now, self.config, mode)
         if inputs.estop_pressed is not None and inputs.estop_pressed.value:
             self.stopped(AFTER_ESTOP)
-        else:
+        elif self.waiting:
+            # Without a mode as well: so every stop is told at least once, and others can look after the robot.
+            why = self.waiting.get(MODE_MAPPING if mode == MODE_MAPPING else MODE_MISSION)
+            if why is not None:
+                reasons.append(why)
             self._forget_ended_orders(inputs)
-            if mode in self.waiting:
-                reasons.append(self.waiting[mode])
         requested: Optional[Tuple[float, float]] = None
         if mode == MODE_MAPPING and inputs.teleop_command is not None:
             requested = inputs.teleop_command.value

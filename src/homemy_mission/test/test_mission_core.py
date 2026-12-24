@@ -14,6 +14,7 @@ from homemy_mission.mission_core import (
     Mission,
     MissionPolicy,
     Preconditions,
+    ended_by,
     latch_waits_for,
     parse_command,
     start_block_reason,
@@ -65,7 +66,7 @@ def test_refusal_keeps_the_request_id_when_known():
 
 
 def ready(**changes):
-    values = dict(mapping_active=False, lifecycle_ready=True, localization_ready=True,
+    values = dict(mapping_active=False, emergency_stop=False, drive_ready=True, lifecycle_ready=True, localization_ready=True,
                   localization_map_fingerprint=FP, rooms_map_fingerprint=FP, navigation_available=True)
     values.update(changes)
     return Preconditions(**values)
@@ -75,6 +76,8 @@ def test_start_needs_every_precondition():
     assert start_block_reason(False, ready()) is None
     assert start_block_reason(True, ready()) == "busy"
     assert start_block_reason(False, ready(mapping_active=True)) == "mapping_active"
+    assert start_block_reason(False, ready(emergency_stop=True, drive_ready=False)) == "emergency_stop"
+    assert start_block_reason(False, ready(drive_ready=False, lifecycle_ready=False)) == "drive_not_ready"
     assert start_block_reason(False, ready(lifecycle_ready=False)) == "not_ready"
     assert start_block_reason(False, ready(localization_map_fingerprint=None)) == "no_map"
     assert start_block_reason(False, ready(rooms_map_fingerprint="b" * 64)) == "rooms_not_bound"
@@ -190,3 +193,11 @@ def test_invalid_policy_is_refused():
         MissionPolicy(max_attempts=0)
     with pytest.raises(ValueError):
         MissionPolicy(retry_wait_s=float("nan"))
+
+
+def test_only_an_emergency_stop_and_motors_without_power_end_a_mission_at_the_motion_gate():
+    assert ended_by(["mode_off"]) is ended_by([]) is None
+    for heals in ("estop_missing", "estop_stale", "lifecycle_stale", "scan_stale", "localization_not_ready", "obstacle"):
+        assert ended_by([heals, "command_stale"]) is None
+    assert ended_by(["estop_pressed", "command_stale"]) == ended_by(["after_estop"]) == "emergency_stop"
+    assert ended_by(["after_motor_power_loss"]) == "motor_power_lost"
