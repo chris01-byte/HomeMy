@@ -53,6 +53,8 @@ ANTWORT, BEFEHL = (2, 7), 4
 # So oft je Sekunde und so weit (m) springt die Ortung, während er fährt. Mit dem Wandern dazwischen sind das 1,7 cm Streuung je
 # Achse, wie in 104 Fahrten der ganzen Software; dort sprang sie bei 3 % der Antworten über 2 cm, einmal 6,4 cm zwischen den Pfosten.
 SPRUENGE = 0.27, 0.0092
+# An so vielen engen Türen hält ihn etwas fest, irgendwo von 0,5 m davor bis 0,8 m dahinter und 1 bis 20 s lang (--anhalten).
+ANHALTEN = 0.0
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
 G = np.abs(np.degrees(WINKEL))
 SICHT = ~(((G > 71.5) & (G < 77.5)) | ((G > 125.5) & (G < 139.5)) | ((G > 156.0) & (G < 161.5)))
@@ -166,6 +168,30 @@ class Verzug:
         p = np.asarray(p, dtype=float)
         q = lagen(p - self.start, 0.0, 0.0, self.dreh)
         return q + sum(a * np.sin((p * k).sum(-1, keepdims=True) + f) for a, k, f in self.welle)
+
+
+class Halt:
+    """Ein absichtlicher Halt an einer engen Tür, wie ihn der Riegel des L2 macht. Jeder zweite sperrt auch rückwärts."""
+
+    def __init__(self, wohnung, rng):
+        self.rng, self.tueren = rng, [t for t in wohnung.tueren if max(t[1] - t[0], t[3] - t[2]) < 0.75]
+        self.tuer, self.stelle, self.dauer, self.auch_zurueck, self.seit = None, None, 0.0, False, None
+
+    def haelt(self, t, x, y, v):
+        for tuer in self.tueren:
+            x0, x1, y0, y1 = tuer
+            laengs = x - (x0 + x1) / 2 if x1 - x0 < y1 - y0 else y - (y0 + y1) / 2
+            if math.hypot(x - (x0 + x1) / 2, y - (y0 + y1) / 2) > 1.0:
+                self.tuer = None if self.tuer is tuer else self.tuer
+                continue
+            if self.tuer is not tuer:                                   # er kommt gerade erst in ihre Nähe
+                self.tuer, self.her, self.seit = tuer, math.copysign(1.0, laengs), None
+                self.stelle = self.rng.uniform(-0.5, 0.8) if self.rng.random() < ANHALTEN else 9.9
+                self.dauer, self.auch_zurueck = self.rng.uniform(1.0, 20.0), self.rng.random() < 0.5
+            if self.seit is None and -self.her * laengs >= self.stelle:
+                self.seit = t
+            return self.seit is not None and t - self.seit < self.dauer and (v >= 0.0 or self.auch_zurueck)
+        return False
 
 
 class Planer:
@@ -298,7 +324,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     versatz = rng.uniform(0, zelle, 2)
     fehler = np.r_[rng.normal(0.0, 0.012, 2), math.radians(rng.normal(0.0, 0.4))]
     unruhe, wandern = wandern_mal * np.array([0.010, 0.010, math.radians(0.25)]), np.zeros(3)      # die Ortung wandert in 10 s um gut 1 cm
-    x, y, g = von[0] + rng.uniform(-0.12, 0.12), von[1] + rng.uniform(-0.12, 0.12), von[2] + rng.uniform(-0.3, 0.3)
+    for _ in range(50):                                                 # nicht näher als 5 cm an etwas: dorthin fährt er selbst nie
+        x, y, g = von[0] + rng.uniform(-0.12, 0.12), von[1] + rng.uniform(-0.12, 0.12), von[2] + rng.uniform(-0.3, 0.3)
+        if wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05:
+            break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
     regel, zurueck, raeder = None, WayBack(), SpinWatch()
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
@@ -311,6 +340,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
     vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
     halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
+    halt = Halt(wohnung, rng) if ANHALTEN else None
 
     def richtung(weg):
         """Wohin der Regler auf diesem Weg gerade zielt."""
@@ -421,6 +451,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         d = np.vstack([d, sicht + (AXLE, 0.0)])
                     frei = zone.holds(*d.T).sum() < 2
                     wer = "" if frei else "L2"
+                if halt and halt.haelt(t, x, y, v):
+                    frei, wer = False, "Absicht"
                 nahe = sicht[np.hypot(sicht[:, 0], sicht[:, 1]) < 0.8]
                 belegt = set(map(tuple, np.floor((lagen(nahe, x, y, g) + versatz) / zelle).astype(int)))
                 for s in (0.35, 0.7, 1.0) if R["use_collision_detection"] else ():
@@ -532,6 +564,7 @@ if __name__ == "__main__":
     a.add_argument("--kasten", type=float, default=0.05, help="Kästchengröße der Karte, m")
     a.add_argument("--rutschen", default="0,0", help="Streuung an jeder Schwelle: cm,Grad")
     a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
+    a.add_argument("--anhalten", type=float, default=0.0, help="an so vielen engen Türen (0 bis 1) hält ihn etwas 1 bis 20 s lang fest")
     a.add_argument("--physik", action="store_true", help="mit Reifen, Stützrollen und Schwellen; braucht MuJoCo")
     a.add_argument("--rollen", type=lambda s: [float(v) for v in s.split(",")],
                    help="mit --physik: Durchmesser und Nachlauf der Stützrollen in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
@@ -539,7 +572,7 @@ if __name__ == "__main__":
     a.add_argument("--ausfuehrlich", action="store_true")
     a.add_argument("--teil", type=int, help=argparse.SUPPRESS)
     args = a.parse_args()
-    KASTEN = args.kasten
+    KASTEN, ANHALTEN = args.kasten, args.anhalten
     if args.teil is not None:
         start = [float(v) for v in args.von.split(",")] if args.von else None
         reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
