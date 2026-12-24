@@ -46,6 +46,7 @@ cover that too. Turning on the spot is free from about 15 cm beside the base; cl
   refused.
 - Reverse is allowed only back the way the robot has come, at up to 0.1 m/s: 60 cm without a time limit
   while the scanner in the base sees the rear, else 30 cm and not longer than 60 s after it came.
+  It remembers up to 200° of its turns; turning to and fro on the spot counts only as the net angle.
 
 ## The scanner in the base
 
