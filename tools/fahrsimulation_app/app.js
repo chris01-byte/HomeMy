@@ -127,7 +127,9 @@ function ergebnis() {
   $('ergebnis').replaceChildren(neu('h2', e.titel), neu('p', e.text), z);
 }
 function liste() {
-  $('liste').replaceChildren(...(eintraege.length ? eintraege.map(e => { const b = neu('button'); b.append(neu('i', null, e.gut ? 'gut' : 'schlecht'), neu('strong', e.titel), neu('span', `${e.gut ? 'geschafft' : 'nicht geschafft'}, ${e.zeit}`)); if (fahrt?.eintrag === e) b.setAttribute('aria-current', 'true'); b.onclick = () => ladeFahrt(e); return b; })
+  const zeile = e => { const b = neu('button'); b.append(neu('i', null, e.gut ? 'gut' : 'schlecht'), neu('strong', e.titel), neu('span', `${e.gut ? 'geschafft' : 'nicht geschafft'}, ${e.zeit}`)); if (fahrt?.eintrag === e) b.setAttribute('aria-current', 'true'); b.onclick = () => ladeFahrt(e); return b; };
+  const orte = [...new Set(eintraege.map(e => e.ort || ''))];              // nach Wohnungen gegliedert, wenn die Liste sie nennt
+  $('liste').replaceChildren(...(eintraege.length ? orte.flatMap(o => [...(o ? [neu('h3', o)] : []), ...eintraege.filter(e => (e.ort || '') === o).map(zeile)])
     : [neu('p', 'Noch keine Fahrt aufgezeichnet. Sobald die erste Fahrt durch ist, erscheint sie hier und lässt sich in der Wohnung abspielen.', 'leer')]));
 }
 

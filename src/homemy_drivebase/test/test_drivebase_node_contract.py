@@ -629,6 +629,13 @@ class NodeSafetyContractTests(unittest.TestCase):
         subscription = constructor.split('self.cmd_sub = self.create_subscription', 1)[1]
         self.assertIn('self._on_cmd_vel, 1)', subscription)
 
+    def test_the_watchdog_is_called_whatever_the_clock_of_the_computer_does(self):
+        """Der Zeitgeber richtete sich nach der Rechneruhr: Als sie um 5 s zurueckgestellt wurde, rief 5 s lang niemand den
+        Watchdog auf, und der Roboter rollte ohne Fahrbefehl 1,03 m weiter statt 0,07 m (Simulation, 24.12.2026)."""
+        timer = method_source('__init__').split('self.timer = self.create_timer(', 1)[1].split('\n', 1)[0]
+        self.assertIn('self._update', timer)
+        self.assertIn('clock=Clock(clock_type=ClockType.STEADY_TIME)', timer)
+
     def test_runtime_sim_time_switch_is_rejected_when_motors_are_live(self):
         source = method_source('_guard_runtime_parameters')
         self.assertIn("parameter.name == 'use_sim_time'", source)

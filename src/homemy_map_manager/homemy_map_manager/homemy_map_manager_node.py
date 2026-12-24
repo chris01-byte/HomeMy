@@ -11,6 +11,7 @@ from typing import Any, Optional
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import OccupancyGrid
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy,
@@ -255,10 +256,12 @@ class RobotMapManager(Node):
         self.pose_timer = self.create_timer(
             1.0 / self.pose_publish_rate_hz,
             self._publish_robot_pose,
+            clock=Clock(clock_type=ClockType.STEADY_TIME),
         )
         self.status_timer = self.create_timer(
             self.status_publish_period_s,
             self._publish_periodic_status,
+            clock=Clock(clock_type=ClockType.STEADY_TIME),
         )
 
         self._publish_status(

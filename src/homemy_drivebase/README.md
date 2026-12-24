@@ -24,7 +24,7 @@ Im Trockenlauf meldet der Treiber auf `/odom` die *befohlene* Bewegung, nicht ei
 
 - Er nimmt `/cmd_vel` an. Dieses Topic kommt nur von der Bewegungsfreigabe.
 - Er rechnet die Radgeschwindigkeiten und Motordrehzahlen aus (Getriebe 10:1).
-- Bleibt `/cmd_vel` 0,25 s aus, stoppt er beide Motoren.
+- Bleibt `/cmd_vel` 0,25 s aus, stoppt er beide Motoren, auch wenn der Rechner in diesem Augenblick seine Uhr zurückstellt.
 - NaN oder unendliche Werte verwirft er und stoppt.
 - Die Odometrie kommt aus den absoluten Encoderzählern der Motoren, nicht aus den Sollwerten. Bremswege und kurze Buslücken gehen so nicht verloren.
 - Unplausible Zählersprünge, veraltete Rückmeldungen und Busfehler sperren die Fahrt und stoppen. Nach einem Busfehler baut er die Verbindung neu auf und beginnt mit einem Stopp.

@@ -12,6 +12,8 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Fahrten ausführen und aufnehmen | `fahrt.py`, `rekorder.py` in diesem Ordner |
 | Wie mittig er durch die Türen fuhr | `tueren.py <Aufnahme>` |
 | Viele Fahrten in einer Minute, als Rechnung | `wegprobe.py <Welt>` |
+| Übungsfahrten rechnen und in der App ansehen | `training.py zuhause_2 --folge wohnzimmer,kueche,bad` |
+| Zufällige erfundene Türen, die niemand vorher kannte | `tuerprobe.py --tueren 40 --breite 0.68` |
 | App zum Ansehen | `tools/fahrsimulation_app/` |
 
 ## Einrichten

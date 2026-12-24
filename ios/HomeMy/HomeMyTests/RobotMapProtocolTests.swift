@@ -142,6 +142,9 @@ struct RobotMapProtocolTests {
         #expect(frames[0]["type"] as? String == "std_msgs/String")
         #expect(frames[3]["id"] as? String == "homemy-map-manager-status")
         #expect(frames[4]["id"] as? String == "homemy-room-manager-status")
+        // Mit einer Warteschlange von 1 verdrängt die nächste Meldung die Antwort auf einen Befehl.
+        #expect(frames[3]["queue_length"] as? Int == 10)
+        #expect(frames[4]["queue_length"] as? Int == 10)
     }
 
     @Test

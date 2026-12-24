@@ -58,6 +58,19 @@ function Szene(canvas) {
     if (kanten) { const e = new T.LineSegments(new T.EdgesGeometry(g), kante); e.position.copy(k.position); gruppe.add(e); }
   }
 
+  /* Viele Quader aus einem Stoff in einem Netz: Eine Wohnung aus einer Laserkarte hat über tausend, einzeln ruckelt das Handy. */
+  function bund(kisten, m, gruppe, schatten = true) {
+    if (!kisten.length) return;
+    const muster = new T.BoxGeometry(1, 1, 1), ort = muster.attributes.position.array, blick = muster.attributes.normal.array, ecken = muster.index.array;
+    const p = new Float32Array(kisten.length * ort.length), q = new Float32Array(p.length), z = new Uint32Array(kisten.length * ecken.length);
+    kisten.forEach((b, i) => {
+      for (let k = 0; k < ort.length; k++) { const a = 2 * (k % 3); p[i * ort.length + k] = (b[a] + b[a + 1]) / 2 + ort[k] * (b[a + 1] - b[a]); }
+      q.set(blick, i * ort.length); for (let k = 0; k < ecken.length; k++) z[i * ecken.length + k] = ecken[k] + i * ort.length / 3;
+    });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setIndex(new T.BufferAttribute(z, 1));
+    const k = new T.Mesh(g, m); k.castShadow = schatten; k.receiveShadow = true; gruppe.add(k); muster.dispose();
+  }
+
   let grenze = [0, 1, 0, 1], wohnung = null;
   function zuhause(d) {
     if (wohnung) { welt.remove(wohnung); for (const g of [wohnung, waendeOben]) g.traverse(k => k.geometry?.dispose()); }
@@ -71,14 +84,11 @@ function Szene(canvas) {
       const p = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({map: t, roughness: 0.7})); p.position.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, z); p.receiveShadow = true; wohnung.add(p);
     };
     d.raeume.forEach(r => legen(r.box, r.boden, 0)); d.tueren.forEach(t => legen(t.box, 'parkett', 0));
-    for (const t of d.teile) for (const b of t.kisten) {
-      if (t.art === 'wall') {
-        kiste([b[0], b[1], b[2], b[3], b[4], SCHNITT], wandM, wohnung, true, false);
-        const k = new T.Mesh(new T.PlaneGeometry(b[1] - b[0], b[3] - b[2]), kopfM); k.position.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, SCHNITT + 0.002); wohnung.add(k);
-        kiste([b[0], b[1], b[2], b[3], SCHNITT, b[5]], obenM, waendeOben, false, false);
-      } else if (t.art === 'lintel') kiste(b, obenM, waendeOben, false, false);
-      else kiste(b, mat(t.farbe), wohnung, t.art !== 'floor', t.art !== 'floor');
-    }
+    const waende = d.teile.filter(t => t.art === 'wall').flatMap(t => t.kisten);         // bei SCHNITT gekappt, darüber nur angedeutet
+    bund(waende.filter(b => b[4] < SCHNITT).map(b => [...b.slice(0, 5), Math.min(b[5], SCHNITT)]), wandM, wohnung);
+    bund(waende.filter(b => b[4] < SCHNITT).map(b => [...b.slice(0, 4), Math.min(b[5], SCHNITT), Math.min(b[5], SCHNITT) + 0.002]), kopfM, wohnung, false);
+    bund([...waende.filter(b => b[5] > SCHNITT).map(b => [...b.slice(0, 4), Math.max(b[4], SCHNITT), b[5]]), ...d.teile.filter(t => t.art === 'lintel').flatMap(t => t.kisten)], obenM, waendeOben, false);
+    for (const t of d.teile) if (t.art !== 'wall' && t.art !== 'lintel') for (const b of t.kisten) kiste(b, mat(t.farbe), wohnung, t.art !== 'floor', t.art !== 'floor');
     const mx = (grenze[0] + grenze[1]) / 2, my = (grenze[2] + grenze[3]) / 2, w = Math.max(grenze[1] - grenze[0], grenze[3] - grenze[2]) * 0.75;
     sonne.position.set(mx - 5, my - 4, 11); sonne.target.position.set(mx, my, 0);
     Object.assign(sonne.shadow.camera, {left: -w, right: w, top: w, bottom: -w, near: 1, far: 26}); sonne.shadow.camera.updateProjectionMatrix();

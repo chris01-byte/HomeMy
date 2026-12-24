@@ -1,12 +1,26 @@
 """What the tests of the whole software lean on."""
 
+import rclpy
+
 from e2e_support import free_udp_ports, own_domain, story
 
 
+def taken():
+    return {int(line.split()[1].split(":")[1], 16) for line in open("/proc/net/udp").read().splitlines()[1:]}
+
+
 def test_a_simulated_device_never_gets_a_port_that_ros_takes():
-    ports = free_udp_ports(50)
-    assert len(set(ports)) == 50
-    assert 1024 <= min(ports) and max(ports) < 7400
+    before, context = taken(), rclpy.Context()
+    rclpy.init(context=context, domain_id=own_domain())
+    node = rclpy.create_node("takes_ports", context=context)
+    try:
+        ros = taken() - before
+    finally:
+        node.destroy_node()
+        rclpy.shutdown(context=context)
+    ports = free_udp_ports(400)
+    assert len(set(ports)) == 400 and min(ports) >= 1024
+    assert ros and max(ports) < min(ros)
 
 
 def test_the_story_of_a_failed_drive_is_not_pushed_out_by_two_warnings_that_take_turns(tmp_path):
