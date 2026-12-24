@@ -63,6 +63,30 @@ def eingriffe(protokoll):
                 zu_spaet=protokoll.count(ZU_SPAET))
 
 
+NORMAL = ("observation buffer", "Aborting handle", "No goal checker", "No progress checker")      # beim Wechsel des Reglers und beim Start
+
+
+def mitschrift(protokoll, t0, dauer, pause=10.0):
+    """Was Schutz, Türregel und Ortung während der Fahrt gemeldet haben und alle Warnungen, mit der Zeit der Fahrt.
+
+    Dieselbe Meldung innerhalb von ``pause`` Sekunden steht nur einmal da, mit ihrer Anzahl."""
+    zeilen, offen = [], {}
+    for zeile in protokoll.splitlines():
+        teile = re.match(r"\[(\w+)-\d+\] \[(\w+)\] \[([\d.]+)\] \[[^\]]*\]: (.*)", zeile)
+        if not teile or any(n in zeile for n in NORMAL) or not t0 <= float(teile[3]) <= t0 + dauer:
+            continue
+        wer, art, zeit, text = teile[1], teile[2], float(teile[3]) - t0, teile[4]
+        if art == "INFO" and wer not in ("stop_latch", "door_path", "localization_manager", "l2_filter"):
+            continue
+        dieselbe = offen.get(schluessel := (wer, re.sub(r"[-+\d.]+", "", text)))
+        if dieselbe and zeit - dieselbe[4] < pause:
+            dieselbe[3:] = dieselbe[3] + 1, zeit
+        else:
+            zeilen.append([zeit, wer, text[:200], 1, zeit])
+            offen[schluessel] = zeilen[-1]
+    return "\n".join(f"  {von:6.1f} {wer}: {text}" + (f"  ({mal}-mal bis {bis:.1f})" if mal > 1 else "") for von, wer, text, mal, bis in zeilen)
+
+
 def auszug(protokoll, letzte=60):
     """Jede Warnung beim ersten Mal, dann das Ende. Ohne die Kostenkarten, die fünfmal je Sekunde dasselbe melden."""
     zeilen = [z for z in protokoll.splitlines() if "observation buffer" not in z and "CMD:" not in z]
@@ -380,7 +404,8 @@ def main():
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
-        griff_ein = eingriffe(Path(stack["log"]).read_text(errors="replace"))
+        gemeldet = Path(stack["log"]).read_text(errors="replace")
+        griff_ein = eingriffe(gemeldet)
         if griff_ein["zu_spaet"] > 10:
             zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
@@ -395,6 +420,7 @@ def main():
     (lager / f"{kennung}.tuerweg").write_text("\n".join(f.rek.tuerweg))
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
+    print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
