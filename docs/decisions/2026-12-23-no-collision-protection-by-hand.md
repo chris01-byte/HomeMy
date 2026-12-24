@@ -23,6 +23,8 @@ Switch: `protect_manual_driving: false` in `src/homemy_motion_gate/config/motion
 
 Safety: relaxes `contracts/ros/motion-gate.md`, `contracts/hardware/manual-drive.md`, and `contracts/hardware/obstacle-protection.md`. HomeMy weighs 30 to 40 kg, and its arms stand out 31 cm to each side. By hand it pushes against furniture and people if it is driven there. The app says so where it explains mapping.
 
+Commissioning: as delivered the LiDAR is locked (`alignment_confirmed: false`), and the gate stayed shut for lack of a scan. By hand it opens now, so only the locks of the drive (`dry_run`, `allow_rs485`) keep the wheels still. The bring-up runbook had asked to drive at an obstacle by hand and watch the robot stop; it would not have stopped. That check is now made with the first mission.
+
 ## Risks and Rollback
 
 - **A silent loss of the radio link weighs more now.** On 2026-11-19 the owner accepted that the robot keeps driving when the link breaks while a direction is held, until Linux removes the controller. One reason was that the obstacle protection remains. It does not any more. How long that lasts is measured in step M2 with raised wheels. A watchdog that closes this gap was built and is in the history (commit `b372d69`); whether to bring it back is open.

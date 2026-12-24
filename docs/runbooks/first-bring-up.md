@@ -21,7 +21,7 @@ Ohne die örtliche Datei kann der Roboter nichts bewegen und nutzt keinen echten
 | Gerät | ausgeliefert | öffnet sich durch |
 | --- | --- | --- |
 | Antrieb | Der Treiber rechnet nur. Er öffnet den Bus nicht und sendet nichts. | `dry_run: false` und `allow_rs485: true`, dazu die Encoderwerte |
-| LiDAR | Der Scan geht nur auf `/scan_unconfirmed`. Kartierung, Standort und Fahren bekommen keinen. | `alignment_confirmed: true` |
+| LiDAR | Der Scan geht nur auf `/scan_unconfirmed`. Kartierung, Standort und Aufträge bekommen keinen. Von Hand fährt der Roboter auch ohne ihn, sobald der Antrieb offen ist. | `alignment_confirmed: true` |
 | IMU | Wird nur gelesen und mit den Rädern verglichen. | `use_imu_fusion:=true` beim Start |
 
 Zurück in diesen Zustand kommt man jederzeit: die Zeile in der örtlichen Datei auskommentieren und neu starten.
@@ -149,7 +149,7 @@ Erwartet, in einem zweiten Terminal:
 | IMU liefert | `ros2 topic echo --once /homemy/imu/status_json` | `"ready": true` |
 | Freigabe zu | `ros2 topic echo --once /homemy/motion_gate/status_json` | `"open": false` |
 
-In der App die Adresse `ws://<IP des Roboterrechners>:9090/` eintragen. Der Kartiermodus lässt sich einschalten. Das Steuerkreuz bewegt nichts. So muss es sein. Die Freigabe nennt dann als Grund `scan_stale`: Ihr fehlt der Scan.
+In der App die Adresse `ws://<IP des Roboterrechners>:9090/` eintragen. Der Kartiermodus lässt sich einschalten. Das Steuerkreuz bewegt nichts. So muss es sein: Der Antrieb ist gesperrt. Die Freigabe selbst geht beim Drücken auf (`"open": true`), denn von Hand braucht sie keinen Scan (Entscheidung vom 23.12.2026). Ab Abschnitt 7 hält also nur noch der Not-Halt und das Loslassen den Roboter an.
 
 ## 5. LiDAR prüfen (ohne Motoren)
 
@@ -228,13 +228,13 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 
 - Einen Meter geradeaus fahren und mit dem Maßband vergleichen: `wheel_radius_m` anpassen.
 - Eine volle Drehung auf der Stelle: `wheel_separation_m` anpassen. Der IMU hilft dabei: `gyro_yaw_deg` gegen `wheel_yaw_deg`.
-- Auf ein Hindernis zufahren: Der Roboter muss davor anhalten und rückwärts wieder freikommen.
+- **Nicht auf ein Hindernis zufahren.** Von Hand gibt es keinen Kollisionsschutz, der Roboter fährt dagegen (`docs/decisions/2026-12-23-no-collision-protection-by-hand.md`). Ob er vor Hindernissen anhält, zeigt erst ein Auftrag, Abschnitt 8.
 
 ## 8. Erste Kartierfahrt
 
 Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus einschalten, mit dem Steuerkreuz langsam durch den Raum fahren, Kartiermodus beenden, Karte speichern, einen Raum einzeichnen.
 
-„Hinfahren“ erst, wenn Fahren und Anhalten in Abschnitt 7 sauber waren.
+„Hinfahren“ erst, wenn Fahren und Anhalten in Abschnitt 7 sauber waren. Beim ersten Auftrag einen großen Karton auf den Weg stellen, Person am Not-Halt: Der Roboter muss davor anhalten oder um ihn herumfahren.
 
 ## Wenn etwas nicht stimmt
 

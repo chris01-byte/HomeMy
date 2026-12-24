@@ -121,8 +121,10 @@ def test_delivered_profile_moves_nothing_and_uses_no_scan():
             assert probe.sim["bus_requests"] == 0  # not a single byte to the motors
             assert probe.drive["dry_run"] is True and probe.drive["allow_rs485"] is False
             assert probe.scans["/scan"] == 0 and probe.scans["/scan_masked"] == 0
-            assert probe.gate["open"] is False
-            assert "scan_stale" in probe.gate["reasons"]
+            # By hand the gate asks for no scan (owner decision 2026-12-23). What keeps
+            # the robot still are the locks of the drive above, and they alone.
+            assert probe.gate["mode"] == "mapping" and probe.gate["protected"] is False
+            assert probe.gate["open"] is True, probe.gate["reasons"]
             assert probe.map is None  # no scan, no map
 
             # The IMU is read, and only read.

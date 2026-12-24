@@ -86,7 +86,7 @@ Die Vorlage dafür ist `config/robot_local.example.yaml`. Sie enthält nur Komme
 
 `test/test_robot_profile_sim.py` prüft dieses Profil an simulierten Geräten (etwa 35 Sekunden; braucht den gebauten Herstellertreiber des LiDAR):
 
-1. Mit der unveränderten Vorlage: Kartiermodus an, Steuerkreuz gedrückt. Es bewegt sich nichts, kein Byte geht an die Motoren, kein Scan erreicht Kartierung oder Freigabe, die Freigabe bleibt zu.
+1. Mit der unveränderten Vorlage: Kartiermodus an, Steuerkreuz gedrückt. Es bewegt sich nichts, kein Byte geht an die Motoren, kein Scan erreicht Kartierung oder Freigabe. Die Freigabe selbst ist von Hand offen; gesperrt ist der Antrieb.
 2. Mit den Werten eines „in Betrieb genommenen“ simulierten Roboters: Der Roboter fährt über den echten Antriebstreiber, kartiert mit dem Scan aus dem echten Herstellertreiber, hält beim Loslassen an, und der IMU-Leser liefert.
 
 ## Tests der einzelnen Ketten

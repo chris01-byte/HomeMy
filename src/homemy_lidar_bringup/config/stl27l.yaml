@@ -39,7 +39,8 @@ scan_normalize:
     yaw_offset_deg: 0.0
     # Lock: while false, the normalised scan goes only to /scan_unconfirmed.
     # Nothing arrives on /scan, so mapping, localization, and the motion gate
-    # do not use a scan whose direction nobody has checked. Set to true only
+    # do not use a scan whose direction nobody has checked. By hand the robot
+    # drives without one (owner decision 2026-12-23). Set to true only
     # after L3 and L4 have passed on the robot.
     alignment_confirmed: false
     # Beams nearer than this (m) are averaged with up to two neighbours on

@@ -11,7 +11,7 @@ Stand: In der Simulation geprüft, auch mit dem unveränderten Herstellertreiber
 
 ## Sperre
 
-Ausgeliefert kann der echte Scan nichts beeinflussen. Solange in `config/stl27l.yaml` `alignment_confirmed: false` steht, sendet `scan_normalize` den Scan nur auf `/scan_unconfirmed`. Auf `/scan` kommt nichts an. Kartierung und Standort bekommen dann keinen Scan, und die Bewegungsfreigabe bleibt zu, weil ihr der Scan fehlt.
+Ausgeliefert kann der echte Scan nichts beeinflussen. Solange in `config/stl27l.yaml` `alignment_confirmed: false` steht, sendet `scan_normalize` den Scan nur auf `/scan_unconfirmed`. Auf `/scan` kommt nichts an. Kartierung und Standort bekommen dann keinen Scan, und für Aufträge bleibt die Bewegungsfreigabe zu, weil ihr der Scan fehlt. Von Hand braucht sie keinen (Entscheidung des Projektinhabers, 23.12.2026): Dann halten nur die Sperren des Antriebs den Roboter.
 
 Die Sperre fällt erst, wenn am Roboter geprüft ist, wo beim Sensor „vorn“ ist und in welche Richtung er zählt (Schritt L3), und wenn die Maske zum Scan passt (Schritt L4).
 
