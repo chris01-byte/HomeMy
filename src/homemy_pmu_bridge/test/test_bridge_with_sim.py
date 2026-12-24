@@ -55,9 +55,9 @@ def free_base():
 
 def own_domain():
     """(number, lock) of a ROS domain that no other test on this computer uses at the same time; the lock is an open file.
-    215 to 232 lie outside the ports that Linux hands out, and the tests of the other packages stay below. Drawn at random,
+    220 to 232 lie outside the ports that Linux hands out, and the other tests end at 219. Drawn at random,
     two chains met once and one heard the other's lifecycle state (2026-12-24)."""
-    for number in random.sample(range(215, 233), 18):
+    for number in random.sample(range(220, 233), 13):
         lock = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{number}", "w")
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
