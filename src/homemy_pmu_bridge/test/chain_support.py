@@ -94,10 +94,20 @@ def waits(pid):
     return ", ".join(f"{n}x {k}" for k, n in seen.most_common())
 
 
+def computed(pid):
+    """Computing time of a program so far, in seconds."""
+    try:
+        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+    except OSError:
+        return 0.0
+
+
 @contextmanager
 def silence_watch(node, programs):
-    """Warns when lifecycle state or PMU status stay away for 0.4 s, and says where the programs {name: process} wait just then.
-    Red runs on GitHub have been explained wrongly twice (2026-12-24); this shows it."""
+    """Warns when lifecycle state or PMU status stay away for 0.4 s, and says for how long the programs {name: process} have been
+    computing meanwhile and where they wait. Red runs on GitHub were explained wrongly twice before this showed the cause: a program
+    that waited at full speed (2026-12-24, contracts/ros/pmu-linux.md)."""
     last, notes, end = {}, [], threading.Event()
 
     def heard(topic):
@@ -109,16 +119,19 @@ def silence_watch(node, programs):
     node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: heard("PMU status"), 10)
 
     def watch():
-        told, tick = {}, time.monotonic()
+        told, spent, tick = {}, {}, time.monotonic()
         while not end.wait(0.05):
             now = time.monotonic()
             if now - tick > 0.3:
                 notes.append(f"{now:.2f} this test itself stood still for {now - tick:.2f} s")
             tick = now
             for topic, at in list(last.items()):
-                if now - at > 0.4 and told.get(topic) != at:
+                if spent.get(topic, (0, 0))[0] != at:
+                    spent[topic] = (at, {n: computed(p.pid) for n, p in programs.items()})
+                elif now - at > 0.4 and told.get(topic) != at:
                     told[topic] = at
-                    notes.append(f"{now:.2f} no {topic} for 0.4 s; " + "; ".join(f"{n}: {waits(p.pid)}" for n, p in programs.items()))
+                    notes.append(f"{now:.2f} no {topic} for 0.4 s; " + "; ".join(
+                        f"{n} computed {computed(p.pid) - spent[topic][1][n]:.2f} s: {waits(p.pid)}" for n, p in programs.items()))
     thread = threading.Thread(target=watch, daemon=True)
     thread.start()
     try:
