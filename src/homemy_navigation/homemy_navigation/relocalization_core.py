@@ -6,17 +6,29 @@ ROS and without threads: when a search may start, how many attempts a round
 has, and the rule that two searches on different scans must agree before the
 result is used.
 
-Acceptance follows the Amadeus localizer (roboter_ws 05439c7,
-global_scan_localizer.py): a total score and a share of scan points next to
-map walls of at least 0.85 each, a clear winner over the next different
-hypothesis, and two consecutive agreeing results. One value differs:
+A result is believed when two consecutive searches agree and the place stands
+out. Amadeus (roboter_ws 05439c7, global_scan_localizer.py) asked for a good
+fit above all, 0.85 of the scan, and for a lead of 1.15 over the next place,
+HomeMy at first for 1.05. Measured, the lead tells right from wrong much better
+than the fit: in 600 searches from 120 places in three homes, with nothing new,
+a chair, a person, a cupboard, or three people around the robot, the best place
+was wrong 100 times. It then fitted up to 0.89, but led by 1.066 at most in 99
+of 100 cases and by 1.103 once; the middle lead of a right one was 1.19. 0.85
+and 1.05 took 77 % of the right places and three wrong ones. The rule here
+takes 83 % and no wrong one, and the others where the robot was thought to be
+(calculated, 2026-12-24). So now (``SearchPlanner.believable``):
 
-- ``minimum_score_ratio`` is 1.05 instead of 1.15. In the HomeMy test
-  apartment 1.15 rejected correct results in the plain rectangular kitchen,
-  where a pose turned by 180 degrees explains about 90 % of the scan; 1.05
-  accepted all 17 tried poses. A perfectly symmetric scene still gives 1.00
-  and is refused. The value is a simulation result and must be confirmed on
-  a real map.
+- the less of the scan fits, the more the place must lead: by 1.05 where 95 %
+  fit, as in a plain rectangular kitchen, where a pose turned by 180 degrees
+  explains 90 % of the scan; by 1.10 where 85 % fit, by 1.175 where 70 % fit,
+  and below that never;
+- or no lead at all where the robot was thought to be: if its scan fits
+  nowhere in the home better than there, it stands there. A robot switched on
+  35 cm behind a chair had found its place about 20 times and refused it every
+  time (whole software, found by the L2 session).
+
+A perfectly symmetric scene gives a lead of 1.00 and is refused. The values
+come from the simulation and must be confirmed on a real map.
 
 A wrong result cannot move the robot into an obstacle: the motion gate's
 obstacle protection does not use the map position, and the readiness check
@@ -27,12 +39,11 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from homemy_navigation.global_scan_matcher import (
     ScanCandidate,
     SearchResult,
-    result_is_accepted,
     scan_candidates_consistent,
 )
 
@@ -46,9 +57,14 @@ STATE_PAUSED = "paused"  # a round ended without a result
 class SearchConfig:
     start_after_s: float = 5.0
     minimum_scan_points: int = 200
-    minimum_score: float = 0.85
-    minimum_endpoint_ratio: float = 0.85
-    minimum_score_ratio: float = 1.05
+    # Fit: the smaller of the score and the share of the scan next to walls. Lead: its score over that of the next different place.
+    good_fit: float = 0.95
+    minimum_fit: float = 0.70
+    minimum_lead: float = 1.05
+    lead_per_misfit: float = 0.5
+    expected_fit: float = 0.60          # where the robot was thought to be; also what holds the trust while it drives
+    expected_position_m: float = 0.30
+    expected_yaw_deg: float = 15.0
     required_consistent_matches: int = 2
     consensus_position_m: float = 0.20
     consensus_yaw_deg: float = 8.0
@@ -61,11 +77,13 @@ class SearchConfig:
             value = getattr(self, name)
             if not (math.isfinite(value) and value >= 0):
                 raise ValueError(f"{name} must be finite and not negative")
-        for name in ("minimum_score", "minimum_endpoint_ratio"):
+        for name in ("good_fit", "minimum_fit", "expected_fit"):
             if not 0 < getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be in (0, 1]")
-        if not self.minimum_score_ratio > 1.0:
-            raise ValueError("minimum_score_ratio must be greater than 1")
+        if not (self.minimum_lead > 1.0 and self.lead_per_misfit >= 0.0):
+            raise ValueError("minimum_lead must be greater than 1, and lead_per_misfit not negative")
+        if not (self.expected_position_m > 0 and self.expected_yaw_deg > 0):
+            raise ValueError("limits around the expected pose must be positive")
         if self.minimum_scan_points < 50:
             raise ValueError("minimum_scan_points must be at least 50")
         if not 1 <= self.required_consistent_matches <= self.maximum_attempts <= 10:
@@ -122,9 +140,20 @@ class SearchPlanner:
         self.attempts += 1
         self.last_reason = f"searching, attempt {self.attempts}"
 
-    def note_result(self, now: float, result: Optional[SearchResult],
-                    error: Optional[str] = None) -> Optional[ScanCandidate]:
-        """Record one finished attempt. Returns the pose to use, or None."""
+    def believable(self, result: SearchResult, expected: Optional[Tuple[float, float, float]] = None) -> bool:
+        """Does the best place stand out? ``expected``: where the robot was thought to be, None if that is known to be wrong."""
+
+        c, best = self.config, result.best
+        fit = min(best.score, best.endpoint_within_0_15_m_ratio)
+        if fit >= c.minimum_fit and result.score_ratio >= c.minimum_lead + c.lead_per_misfit * max(0.0, c.good_fit - fit):
+            return True
+        return (expected is not None and fit >= c.expected_fit
+                and math.hypot(best.x_m - expected[0], best.y_m - expected[1]) <= c.expected_position_m
+                and abs(math.remainder(best.yaw_rad - expected[2], 2 * math.pi)) <= math.radians(c.expected_yaw_deg))
+
+    def note_result(self, now: float, result: Optional[SearchResult], error: Optional[str] = None,
+                    expected: Optional[Tuple[float, float, float]] = None) -> Optional[ScanCandidate]:
+        """Record one finished attempt. Returns the pose to use, or None. ``expected``: see ``believable``."""
 
         config = self.config
         accepted_candidate: Optional[ScanCandidate] = None
@@ -132,15 +161,10 @@ class SearchPlanner:
             self.matches = []
             self.last_reason = error or "search_failed"
         else:
-            accepted, reasons = result_is_accepted(
-                result,
-                minimum_score=config.minimum_score,
-                minimum_endpoint_ratio=config.minimum_endpoint_ratio,
-                minimum_score_ratio=config.minimum_score_ratio,
-            )
-            if not accepted:
+            if not self.believable(result, expected):
                 self.matches = []
-                self.last_reason = "not_unique_or_weak: " + "; ".join(reasons)
+                self.last_reason = (f"not_unique_or_weak: score {result.best.score:.3f}, wall share "
+                                    f"{result.best.endpoint_within_0_15_m_ratio:.3f}, lead {result.score_ratio:.3f}")
             else:
                 best = result.best
                 if self.matches and scan_candidates_consistent(

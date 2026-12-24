@@ -6,9 +6,7 @@ import numpy as np
 from homemy_navigation.global_scan_matcher import (
     MapScorer,
     ScanCandidate,
-    SearchResult,
     build_ray_samples,
-    result_is_accepted,
     scan_candidates_consistent,
 )
 
@@ -51,27 +49,6 @@ def test_wall_and_free_ray_score_separates_correct_from_wrong_pose():
     assert ratios[0] > 0.98
     assert scores[0] > scores[1] + 0.35
     assert ratios[0] > ratios[1] + 0.50
-
-
-def test_result_requires_absolute_quality_and_a_distinct_winner():
-    result = SearchResult(candidates=(
-        ScanCandidate(1.2, -1.1, 0.7, 0.98, 0.99),
-        ScanCandidate(0.5, 0.4, -2.1, 0.76, 0.72),
-    ), valid_scan_points=1668)
-    accepted, reasons = result_is_accepted(
-        result, minimum_score=0.85, minimum_endpoint_ratio=0.85,
-        minimum_score_ratio=1.15)
-    assert accepted, reasons
-
-    ambiguous = SearchResult(candidates=(
-        ScanCandidate(1.2, -1.1, 0.7, 0.98, 0.99),
-        ScanCandidate(2.2, 0.4, -2.1, 0.90, 0.92),
-    ), valid_scan_points=1668)
-    accepted, reasons = result_is_accepted(
-        ambiguous, minimum_score=0.85, minimum_endpoint_ratio=0.85,
-        minimum_score_ratio=1.15)
-    assert not accepted
-    assert any('Bestenabstand' in reason for reason in reasons)
 
 
 def test_two_independent_scans_must_agree_before_seeding_amcl():

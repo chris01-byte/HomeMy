@@ -23,15 +23,15 @@ Der Roboter kann jederzeit verschoben oder getragen werden. Passt der Scan nicht
 
 1. Auslöser: Der Standort ist seit 5 s nicht sicher, und der Roboter steht (aus `/odom`). Ohne bekannte Lage beginnt die Suche sofort.
 2. Suche: Für alle freien Kartenstellen und alle Blickrichtungen wird bewertet, wie gut der aktuelle Scan zu den Wänden der Karte passt und ob die Strahlen durch freien Raum laufen. Erst grob (etwa 10 cm, 5°), dann fein um die besten Stellen. Der Code ist aus Amadeus übernommen (`global_scan_matcher.py`, Commit `05439c7`), samt Tests.
-3. Annahme: Gesamtwert und Anteil der Scanpunkte an Kartenwänden je mindestens 0,85; ein klarer Vorsprung vor der nächsten anderen Stelle; und zwei Suchen auf verschiedenen Scans müssen dieselbe Stelle liefern (20 cm, 8°).
-4. Dann startet AMCL dort, und die Prüfung „Standort sicher“ läuft wie sonst.
+3. Annahme: Die Stelle muss hervorstechen, und zwei Suchen auf verschiedenen Scans müssen dieselbe liefern (20 cm, 8°). Je weniger vom Scan zur Karte passt, desto größer muss der Vorsprung vor der nächsten anderen Stelle sein: 5 %, wenn 95 % passen, 10 % bei 85 % und 17,5 % bei 70 %. Darunter gilt sie nicht. **Ausnahme:** Passt der Scan nirgends besser als dort, wo der Roboter zuletzt stand (30 cm, 15°), steht er dort; dann genügen 60 %. So hilft es ihm, wenn beim Einschalten ein Stuhl oder ein Mensch vor ihm steht.
+4. Dann startet AMCL dort. „Standort sicher“ meldet er, wenn dort so viel passt wie bei der Suche, höchstens verlangt er die üblichen 80 %.
 5. Ohne Ergebnis nach fünf Versuchen: 10 s Pause, dann von vorn. Nichts rastet ein. Solange meldet der Roboter „nicht lokalisiert“ und nimmt keine Fahrt an.
 
 Die Suche bewegt den Roboter nicht. In der Testwohnung dauert ein Durchgang etwa 2,5 s.
 
 **Abweichungen von Amadeus:**
 
-- Der Vorsprung vor der nächsten Stelle muss 5 % betragen statt 15 %. Mit 15 % wurden in der rechteckigen Küche der Testwohnung richtige Treffer abgelehnt, weil dort die um 180° gedrehte Lage etwa 90 % des Scans erklärt. Mit 5 % wurden alle 17 probierten Lagen angenommen; ein völlig symmetrischer Raum wird weiterhin abgelehnt. Der Wert stammt aus der Simulation und muss an einer echten Karte bestätigt werden.
+- Amadeus verlangt 85 % Übereinstimmung und 15 % Vorsprung. In der rechteckigen Küche der Testwohnung lehnte das richtige Treffer ab, weil dort die um 180° gedrehte Lage etwa 90 % des Scans erklärt. Gerechnet an 600 Suchen von 120 Orten in drei Wohnungen, ohne und mit Stuhl, Mensch oder Schrank vor dem Roboter: Falsche Stellen passten bis zu 89 %, lagen aber fast nie mehr als 7 % vorn. Mit 85 % und 5 % wurden 77 % der richtigen und drei falsche angenommen, mit der Regel oben 83 % und keine falsche. Ein völlig symmetrischer Raum wird weiterhin abgelehnt. Die Werte stammen aus der Simulation und müssen an einer echten Karte bestätigt werden.
 - Als mögliche Stellen gelten alle, an denen `base_link` mindestens 12 cm Abstand zur nächsten nicht freien Zelle hat, statt 40 cm. Bei HomeMy liegt `base_link` nur 11 cm hinter der Vorderkante; ein Roboter dicht vor einer Wand muss gefunden werden.
 - Die Schrittweite der groben Suche richtet sich nach dem Kartenraster.
 
