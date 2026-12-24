@@ -16,6 +16,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import sys
 import time
 from datetime import datetime, timezone
@@ -103,15 +104,24 @@ class Gescheitert(Exception):
     pass
 
 
-def vorrang(domaene):
-    """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
+def programme(domaene, namen):
+    """Die Ordner in /proc der Programme dieser Fahrt, die so heißen."""
     for p in Path("/proc").iterdir():
         try:
             if p.name.isdigit() and f"ROS_DOMAIN_ID={domaene}".encode() in (p / "environ").read_bytes().split(b"\0"):
-                name = [Path(teil).name for teil in (p / "cmdline").read_text(errors="replace").split("\0") if "/lib/" in teil]
-                if any(eilig in name for eilig in EILIG):
-                    for faden in (p / "task").iterdir():
-                        os.setpriority(os.PRIO_PROCESS, int(faden.name), -10)
+                teile = [Path(teil).name for teil in (p / "cmdline").read_text(errors="replace").split("\0") if "/lib/" in teil]
+                if any(name in teile for name in namen):
+                    yield p
+        except OSError:
+            continue
+
+
+def vorrang(domaene):
+    """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
+    for p in programme(domaene, EILIG):
+        try:
+            for faden in (p / "task").iterdir():
+                os.setpriority(os.PRIO_PROCESS, int(faden.name), -10)
         except OSError:
             continue
     for faden in os.listdir("/proc/self/task"):
@@ -124,7 +134,7 @@ class Fahrt:
         self.node = stack["node"]
         self.executor = SingleThreadedExecutor(context=stack["context"])
         self.executor.add_node(self.node)
-        self.status, self.bediener, self.anlage = {}, None, None
+        self.status, self.bediener, self.anlage, self.auftrag = {}, None, None, 0
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         for k, t in STATUS.items():
             self.node.create_subscription(String, t, lambda m, k=k: self.status.__setitem__(k, json.loads(m.data)), LATCHED)
@@ -208,6 +218,36 @@ class Springer:
         self.setzen.publish(m)
         weit = 100 * (abs(fehler) + self.weite)
         self.f.rek.ereignis(f"{name}: Ortung absichtlich um {weit:.1f} cm zur Seite versetzt.".replace(".", ",", 1), quelle="Prüfung")
+
+
+class Ausfall:
+    """In jedem Auftrag kommt nach 1,5 m so viele Sekunden lang nichts vom L2, als startete er sich nach einer Störung neu."""
+
+    def __init__(self, f, dauer):
+        self.f, self.dauer, self.auftrag, self.ab, self.bis = f, dauer, None, 0.0, None
+        f.node.create_timer(0.1, self.schauen)
+
+    def schauen(self):
+        jetzt, weg = time.monotonic(), self.f.rek.zustand["travel"]
+        if self.auftrag != self.f.auftrag:
+            self.auftrag, self.ab = self.f.auftrag, weg + 1.5
+        if self.ab is not None and weg >= self.ab:
+            self.ab, self.bis = None, jetzt + self.dauer
+            self.signal(signal.SIGSTOP)
+            self.f.rek.ereignis(f"Der L2 liefert absichtlich {self.dauer:.0f} s lang nichts.", quelle="Prüfung")
+        if self.bis is not None and jetzt >= self.bis:
+            self.ende()
+            self.f.rek.ereignis("Der L2 liefert wieder.", quelle="Prüfung")
+
+    def signal(self, welches):
+        for p in programme(self.f.node.context.get_domain_id(), ["l2_driver"]):
+            os.kill(int(p.name), welches)
+
+    def ende(self):
+        """Auch wenn die Fahrt vorher endet: Ein angehaltenes Programm lässt sich nicht beenden."""
+        if self.bis is not None:
+            self.bis = None
+            self.signal(signal.SIGCONT)
 
 
 def winkel(w):
@@ -324,9 +364,15 @@ def raum(f, args):
     f.warte(1.0)
     if args.spruenge:
         f.springer = Springer(f, args.spruenge / 100)
-    for name in args.ziel.split(","):
-        in_raum(f, args, name, args.frist)
-        f.warte(1.5)
+    ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
+    try:
+        for name in args.ziel.split(","):
+            f.auftrag += 1
+            in_raum(f, args, name, args.frist)
+            f.warte(1.5)
+    finally:
+        if ausfall:
+            ausfall.ende()
 
 
 def main():
@@ -346,6 +392,7 @@ def main():
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
+    p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
