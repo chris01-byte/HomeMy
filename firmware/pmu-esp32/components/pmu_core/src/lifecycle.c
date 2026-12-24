@@ -21,6 +21,7 @@ void pmu_lc_init_off(pmu_lifecycle_t *lc, uint32_t now_ms)
 {
     pmu_lc_init(lc, now_ms);
     lc->off = lc->off_decided = true;
+    lc->off_low_mv = INT32_MAX;
     lc->out.main_hold = false;
     lc->out.released = true;
     lc->out.pmu_state = PMU_ST_OFF;
@@ -66,8 +67,10 @@ static bool watch_main_switch(pmu_lifecycle_t *lc, const pmu_meas_t *x, uint32_t
 static void check_main_switch(pmu_lifecycle_t *lc, const pmu_meas_t *x, pmu_events_t *e, uint32_t now)
 {
     pmu_lc_output_t *o = &lc->out;
-    if (lc->off) {
-        if (lc->bus_was_on && x && VALID(x->sys_mv) && x->sys_mv >= PMU_BUS_ON_MV) o->restart_on = true;
+    if (lc->off) {                       /* on again when the bus rises; right after switching off it may still be falling */
+        if (!x || !VALID(x->sys_mv)) return;
+        if (x->sys_mv < lc->off_low_mv) lc->off_low_mv = x->sys_mv;
+        if (x->sys_mv >= PMU_BUS_ON_MV && x->sys_mv - lc->off_low_mv >= PMU_OFF_RISE_MV) o->restart_on = true;
         return;
     }
     if (lc->off_decided || !x) return;

@@ -34,7 +34,7 @@ Alles auf einmal, unabhängige Teile gleichzeitig (Vertragstabellen, Kern, nachg
 tools/alles_pruefen.sh esp
 ```
 
-Stand: sieben Testprogramme, 1636 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Haupt- und Motion-Schalter mit einstellbaren Defekten, Motion-Bus mit Hochlauf und Entladung, Freigabespeicher U27 mit Watchdog, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
+Stand: sieben Testprogramme, 1637 Prüfungen, 0 Fehler. `test_app` prüft ganze Abläufe gegen eine nachgebildete Platine (Akku, Haupt- und Motion-Schalter mit einstellbaren Defekten, Motion-Bus mit Hochlauf und Entladung, Freigabespeicher U27 mit Watchdog, Chopper, Fühler) und einen nachgebildeten Linux-PC auf CAN.
 
 Nachgebildete PMU (Linux oder macOS):
 

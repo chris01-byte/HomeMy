@@ -40,6 +40,7 @@ typedef struct {
     uint8_t t_stage;    /* 0..3 */
     uint8_t i_stage;    /* 0 none, 1 warning, 2 stop */
     bool after_dip;     /* a dip stop within the last PMU_DIP_MEMORY_MS */
+    bool switched_off;  /* input: the self-hold is released */
     uint32_t dip_ms;
     bool dip, ov_warning, ov_stop, t_sensor_invalid, meas_invalid;
     bool chop_sensor_invalid;   /* J15: no new enable; a running motion goes on, or the arms would drop */

@@ -45,9 +45,9 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
     bool ls = pmu_delay_update(&m->loss_sys, !VALID(x->sys_mv), now, PMU_MEAS_LOSS_MS, 0);
     bool lm = pmu_delay_update(&m->loss_motion, !VALID(x->motion_mv), now, PMU_MEAS_LOSS_MS, 0);
     /* A dead or stuck channel still delivers numbers: with the main switch closed the system bus cannot lie far
-     * below the battery (above it is normal while braking). */
+     * below the battery (above it is normal while braking). After switching off the bus runs down. */
     bool both = VALID(x->sys_mv) && VALID(x->batt_mv);
-    bool sb = check(&m->f_sys_batt, both, both && x->sys_mv < x->batt_mv - PMU_SYS_BELOW_BATT_MV && !pmu_main_open(x),
+    bool sb = check(&m->f_sys_batt, both, both && !m->switched_off && x->sys_mv < x->batt_mv - PMU_SYS_BELOW_BATT_MV && !pmu_main_open(x),
                     now, PMU_MEAS_LOSS_MS, PMU_MEAS_LOSS_MS);
     bool ie = x->ina_error_permille >= PMU_INA_UNUSABLE_PERMILLE;
     int32_t cause = lb ? PMU_MI_BATTERY : ls ? PMU_MI_SYS : lm ? PMU_MI_MOTION : sb ? PMU_MI_SYS_BATTERY

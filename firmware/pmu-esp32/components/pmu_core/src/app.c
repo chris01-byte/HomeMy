@@ -619,6 +619,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (short_press) a->button_ms = now;
     uint32_t held = btn ? 0 : now - a->button_ms;
 
+    a->mon.switched_off = a->lc.out.released;
     pmu_monitor_update(&a->mon, &a->params, x, &a->ev, now);
     if (pmu_cur_update(&a->cur, &a->params, x, pmu_mo_open(&a->mo), pmu_mo_locked(&a->mo), &a->ev, now, dt))
         a->force_off = PMU_EV_LOCKED_CURRENT;

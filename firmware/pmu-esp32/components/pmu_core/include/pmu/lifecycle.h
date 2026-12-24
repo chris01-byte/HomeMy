@@ -20,6 +20,7 @@
 #define PMU_START_WINDOW_MS 6100u     /* the hardware keeps the main switch closed up to 5.6 s after switching on */
 #define PMU_OFF_FALL_MV 1000          /* an open main switch lets the system bus fall by at least this per second */
 #define PMU_BUS_ON_MV 25000
+#define PMU_OFF_RISE_MV 3000          /* switched off, still supplied: a bus that rises by this much means "on again" */
 #define PMU_BUTTON_WARN_MS 3000u      /* button held this long: the strip warns (FW-15) */
 #define PMU_BUTTON_FORCE_MS 5000u     /* ... and this long: off as soon as motion is locked, without waiting for Linux */
 #define PMU_START_SAMPLES 20u         /* cold start: battery voltage averaged over so many cycles */
@@ -82,6 +83,7 @@ typedef struct {
     int32_t fell_mv;         /* fall within the last complete second */
     bool early_done, off_decided;
     bool off;                /* started with the main switch open on purpose */
+    int32_t off_low_mv;      /* ... lowest system bus since then */
     pmu_lc_output_t out;
 } pmu_lifecycle_t;
 

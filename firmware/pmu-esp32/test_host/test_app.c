@@ -562,8 +562,8 @@ static void test_main_switch_after_power_off(void)
     CHECK(!W.pins.restart_off);
     run_ms(200);
     CHECK(W.pins.restart_off && !saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK) && !saw(&W.bus, PMU_EV_MAIN_OFF_LATE));
-    W.off = true;
-    W.board.sys_v = 3.0;
+    CHECK(!saw(&W.bus, PMU_EV_MEAS_INVALID) && W.board.sys_v > 30);          /* the falling bus is no lost reading */
+    W.off = true;                                                            /* ... and does not mean "on again" */
     app_start(0x000100, 3, 0, W.t);
     run_ms(5000);
     CHECK(!W.pins.main_hold && !W.pins.restart_on && !W.pins.wdi_enable && (status()[1] & 15) == PMU_ST_OFF);
