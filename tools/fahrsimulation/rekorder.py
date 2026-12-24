@@ -62,6 +62,27 @@ def einpassen(paare):
     return [float(x), float(y), a]
 
 
+def zusammenfassen(logs, pause=10.0):
+    """Dieselbe Warnung innerhalb von ``pause`` Sekunden nur einmal, mit ihrer Anzahl. Eine Kostenkarte wiederholt ihre fünfmal je Sekunde."""
+    aus, offen = [], {}
+    for zeit, art, wer, text in sorted(logs, key=lambda z: z[0]):
+        schluessel = wer, re.sub(r"[-+\d.]+", "", text)
+        alt = offen.get(schluessel)
+        if art in ("warn", "fehler") and alt and zeit - alt["bis"] < pause:
+            alt.update(bis=zeit, mal=alt["mal"] + 1)
+            continue
+        aus.append([zeit, art, wer, text])
+        if art in ("warn", "fehler"):
+            offen[schluessel] = dict(bis=zeit, mal=1, zeile=aus[-1])
+            aus[-1].append(offen[schluessel])
+    for zeile in aus:
+        if len(zeile) > 4:
+            wie_oft = zeile.pop()
+            if wie_oft["mal"] > 1:
+                zeile[3] += f" ({wie_oft['mal']}-mal bis {int(wie_oft['bis'] // 60)}:{int(wie_oft['bis'] % 60):02d})"
+    return aus
+
+
 def drehen(punkte, a):
     p = np.asarray(punkte, dtype=float)
     return np.stack([math.cos(a) * p[..., 0] - math.sin(a) * p[..., 1], math.sin(a) * p[..., 0] + math.cos(a) * p[..., 1]], axis=-1)
@@ -238,7 +259,7 @@ class Rekorder:
         daten = dict(format=1, id=kennung, zuhause=zuhause, takt=TAKT, dauer=round(float(t[-1]), 2), vMax=v_max, spur=spur,
                      scans=dict(t=[round(s[0], 2) for s in scans], n=n, winkel0=winkel0, schritt=schritt,
                                 mm=b64(np.concatenate([s[1] for s in scans]) if scans else [], "<u2")),
-                     karten=karten, plaene=plaene, kartenlage=[round(v, 4) for v in lage], logs=sorted(self.logs, key=lambda z: z[0]), marken=self.marken, zahlen=zahlen)
+                     karten=karten, plaene=plaene, kartenlage=[round(v, 4) for v in lage], logs=zusammenfassen(self.logs), marken=self.marken, zahlen=zahlen)
         if dazu:
             daten["dazu"] = [dict(farbe=d["farbe"], kisten=d["boxes"]) for d in dazu]
         if self.wolken:

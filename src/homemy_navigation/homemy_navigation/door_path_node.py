@@ -52,6 +52,7 @@ from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 OCCUPIED = 65
+HELD_FOR = 3.0          # s after the data are back: the stop latch needs 2.5 s to open. When they come and go it changes ten times a second
 FOLLOW, EXACT, THROUGH, OVER, BACK = "FollowPath", "Door", "Through", "Over", "Back"      # controllers in nav2.yaml
 
 
@@ -206,7 +207,7 @@ class DoorPathNode(Node):
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
         self.position_known = False
-        self.held = False                               # the stop latch of the L2 waits for data, not for a clear way
+        self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
     def _on_map(self, message: OccupancyGrid) -> None:
@@ -246,6 +247,8 @@ class DoorPathNode(Node):
         self.cloud = message
 
     def _on_stop_latch(self, message: String) -> None:
+        if self.held:                                   # it speaks only when something changes: until now it did
+            self.held_at = self._seconds()
         self.held = message.data.startswith("closed: ") and "; waits for: " in message.data
 
     def _on_odom(self, message: Odometry) -> None:
@@ -268,7 +271,8 @@ class DoorPathNode(Node):
         went = self.way_back.going
         spot = self.doors.where(robot, self.wheels.spinning)
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
-                                self.may_go_back if spot.in_a_door else self.may_go_back_on_floor, self.held)
+                                self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
+                                self.held or self._seconds() - self.held_at < HELD_FOR)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -366,6 +370,8 @@ class DoorPathNode(Node):
                       moves_over_cm=[round(100 * p.used.before, 1), round(100 * p.used.behind, 1)] if p.used else None,
                       beside_map_cm=round(100 * float(p.door.local([(p.seen.x, p.seen.y)])[0, 1]), 1) if p.seen else None)
                  for p in self.doors.passages if not p.passed]
+        if back is None and len(result) < 2:
+            back = standing(robot, original)                # a path without poses would end the drive
         return back or (original if result is self.doors.path else as_path(result, original)), ahead
 
     def _tell(self) -> None:

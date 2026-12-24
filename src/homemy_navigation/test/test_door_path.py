@@ -279,6 +279,22 @@ def test_somebody_in_a_narrow_door_stops_the_robot_in_front_of_it():
     assert doors.waiting == "" and np.allclose(path[-1], slanted()[-1])
 
 
+@pytest.mark.parametrize("where", [(1.20, 0.85), (1.35, 0.95), (1.50, 1.00), (1.80, 1.00)])
+def test_planned_anew_right_in_front_of_a_door_that_it_must_not_enter_it_waits_there(where):
+    """The way ended with one single point, that became a path without any, and the controller gave up: "Path is empty". Three
+    times, and the mission was over (whole software on a slow computer, 2026-12-24)."""
+
+    doors, scan = narrow_door()
+    doors.set_path(resample([where, (3.0, 1.0), (5.5, 1.0)], 0.05))      # the route begins where the robot stands
+    foot = np.vstack([scan, [(WALL_X, 1.05), (WALL_X, 1.07), (WALL_X + 0.02, 1.06)]])
+    for waiting in ("not measured", "blocked"):
+        path = doors.result((*where, 0.0), foot)
+        assert doors.waiting == waiting and len(path) >= 2
+        assert np.hypot(*(path[-1] - where)) < 0.17                     # here, on the lane
+        assert math.atan2(*(path[-1] - path[-2])[::-1]) == pytest.approx(0.0, abs=0.05)        # and facing the door
+        doors.look(where, scan)
+
+
 def test_a_door_that_is_too_narrow_is_not_tried():
     doors, scan = narrow_door(width=0.61, map_width=0.60)
     doors.set_path(slanted())
