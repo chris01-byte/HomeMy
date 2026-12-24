@@ -15,7 +15,7 @@ On 2026-11-17 the owner decided the rule for HomeMy.
 
 **Exactly two causes may latch the robot, meaning that a person must reset it deliberately:**
 
-1. an emergency stop;
+1. an emergency stop; since 2026-12-24 [a new order by a person](2026-12-24-after-an-emergency-stop.md) is its reset;
 2. a hardware fault.
 
 **In every other case self-healing must bring the robot back to normal operation by itself.**

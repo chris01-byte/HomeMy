@@ -13,7 +13,7 @@ By the PMU design the robot is only ever powered by a deliberate button press: n
 - **Pressing the Power button is the person's release.** After SELF_TEST has ended in READY or READY_LIMITED, the robot may drive without another action.
 - It counts once, for this start only.
 - After an empty battery or a power failure nothing extra is needed: the robot only starts by the button again.
-- **It does not count** (proposed) when Linux or the HomeMy services restart while the main power stays on, after an emergency stop, after a latched PMU fault, or in developer mode. Then a person releases the robot. A crash of a single program is healed as decided before.
+- **It does not count** (proposed) when Linux or the HomeMy services restart while the main power stays on, after a latched PMU fault, or in developer mode. Then a person releases the robot. A crash of a single program is healed as decided before. After an emergency stop it counts: the robot [waits for a new order](2026-12-24-after-an-emergency-stop.md) anyway.
 - Not selected: a second release after every start (safest, but not autonomous), and driving after any start of the computer.
 
 ## How it works together

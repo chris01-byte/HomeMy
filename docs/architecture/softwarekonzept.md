@@ -90,7 +90,7 @@ Jeder Fehler durchläuft dieselbe begrenzte Leiter. Sie ist von der Heilungsleit
 Zwei feste Regeln:
 
 - **Ein Gegenstand in der Hand wird nie fallen gelassen.** Scheitert der Auftrag nach dem Greifen, bleibt der Roboter stehen und bittet um Hilfe, oder er stellt den Gegenstand am nächsten erreichbaren Ablageort ab.
-- **Verriegelt wird nur bei Not-Halt und Hardwarefehler.** Zu den Hardwarefehlern zählen ausgelöste Schutzabschaltungen der PMU und Antriebe, die einen Fehler melden oder nach begrenzten Verbindungsversuchen nicht antworten.
+- **Verriegelt wird nur bei Not-Halt und Hardwarefehler.** Ein Not-Halt beendet den Auftrag; danach steht der Roboter, bis ein Mensch ihm einen neuen gibt (`docs/decisions/2026-12-24-after-an-emergency-stop.md`). Zu den Hardwarefehlern zählen ausgelöste Schutzabschaltungen der PMU und Antriebe, die einen Fehler melden oder nach begrenzten Verbindungsversuchen nicht antworten.
 - **Alles andere heilt:** Hindernis im Weg, fehlende Sensordaten, unsicherer Standort, versperrter Weg, nicht gefundener Gegenstand, Fehlgriff, unerwartete Berührung, nicht erreichbarer KI-Rechner. Ein Sensor, der schweigt, braucht keine Sperre: Ohne seine Daten bewegt sich nichts, und wenn er wieder da ist, geht es weiter.
 - **Nach einem Halt geht es erst weiter, wenn die Ursache eine festgelegte Zeit lang weg ist,** und immer aus dem gemessenen Stillstand.
 
