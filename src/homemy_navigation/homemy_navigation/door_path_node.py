@@ -354,6 +354,9 @@ class DoorPathNode(Node):
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
                       stands_out_cm=[round(100 * (p.width() / 2 - jut.tip), 1) for jut in p.beside(self.doors.limits).values()],
+                      # where that is: behind the wall 1 or before it -1, left 1 or right -1, from there to there, seen so often
+                      stands_out_where=[[*key, round(jut.begin, 2), round(jut.end, 2), jut.views]
+                                        for key, jut in p.beside(self.doors.limits).items()],
                       moves_over_cm=[round(100 * p.used.before, 1), round(100 * p.used.behind, 1)] if p.used else None,
                       beside_map_cm=round(100 * float(p.door.local([(p.seen.x, p.seen.y)])[0, 1]), 1) if p.seen else None)
                  for p in self.doors.passages if not p.passed]

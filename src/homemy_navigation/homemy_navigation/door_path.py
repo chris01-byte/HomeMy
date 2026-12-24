@@ -471,11 +471,12 @@ class Lane:
     handle_behind: float = 0.0          # and there it begins; 0: none
 
     @staticmethod
-    def through(door: Door, obstacles: np.ndarray, limits: Limits, out: Optional[dict] = None, done: bool = False) -> Optional["Lane"]:
+    def through(door: Door, obstacles: np.ndarray, limits: Limits, out: Optional[dict] = None, done: float = -math.inf) -> Optional["Lane"]:
         """None: what stands out beside the way (``out``, from ``juts``) leaves too little room.
 
-        done: the arms have left the posts already. From inside a door is measured up to 2 cm too narrow, and then the
-        robot stood behind the posts because it would not have fitted between them (simulation, 2026-12-24).
+        done: the arms have left the posts already, and what lies nearer to the wall than this is behind them. From inside a
+        door is measured up to 2 cm too narrow, and then the robot stood behind the posts because it would not have fitted
+        between them. Nor does a jut bar the way that the arms have passed (simulation, 2026-12-24).
         """
 
         q, room, bends = door.local(obstacles), [], []
@@ -485,7 +486,7 @@ class Lane:
             left, right = (min(float(s[2]), 0.60) if len(s) > 2 else 0.60 for s in (left, right))
             close = min(left, right) < limits.half_width + 0.10
             shift, bend = max(-0.05, min(0.05, (left - right) / 2)) if close else 0.0, 0.0
-            handles = {side: jut for (where, side), jut in (out or {}).items() if where == direction}
+            handles = {side: jut for (where, side), jut in (out or {}).items() if where == direction and where * jut.end > done}
             if handles:
                 # As far to the side as the handle asks for, and no nearer than 4 cm to what is there.
                 past = limits.half_width + limits.past
@@ -496,7 +497,7 @@ class Lane:
                 swing = 0.04 * abs(shift) / bend ** 2           # so far the arms swing towards the post at first
                 if (any(jut.tip - side * shift < limits.half_width + limits.past_least for side, jut in handles.items())
                         or min(left - shift, right + shift) < limits.half_width + 0.015
-                        or not done and door.width / 2 < limits.half_width + limits.side_tight + swing):
+                        or done == -math.inf and door.width / 2 < limits.half_width + limits.side_tight + swing):
                     return None
             room.append(shift)
             bends.append(bend)
@@ -505,7 +506,7 @@ class Lane:
             end = max(jut.end for jut in front)
             lane = replace(lane, handle_from=min(jut.begin for jut in front), handle_to=end, join=end + limits.settle)
         if rear := [jut for (where, _), jut in (out or {}).items() if where > 0]:
-            lane = replace(lane, handle_behind=min(jut.begin for jut in rear),
+            lane = replace(lane, handle_behind=min(jut.begin for jut in ([j for j in rear if j.end > done] or rear)),
                            leave=max(jut.end for jut in rear) + 0.30)       # the arms hang up to 0.14 m behind the axle
         return lane
 
@@ -615,8 +616,8 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
     rest = crossing(p, following, middle + 1) if following is not None else None
     rest = len(p) - 1 if rest is None else rest
     obstacles = obstacles[np.hypot(obstacles[:, 0] - door.x, obstacles[:, 1] - door.y) < 2.0]
-    lane = Lane.through(door, obstacles, limits, out, through is not None)
     begin = -0.30 if through is None else through - 0.14                        # the arms hang up to 0.14 m behind the axle
+    lane = Lane.through(door, obstacles, limits, out, *(() if through is None else (begin - 0.02,)))
     obstacles = np.vstack([obstacles, jut_points(door, out or {})])
     if lane is None or occupied(lane, obstacles, limits, begin):
         return None                                     # no room beside a handle, or something stands in the door
@@ -984,6 +985,8 @@ class WayBack:
             self.stuck_at, self.stood = None, False
             if self.rolled >= 0.02:
                 self.track = []                 # what lies further back is over; if it did not get away, the way is still there
+            else:
+                del self.tries[-1:]             # that was none: the L2 held it, for example. It may still go back three times
             if spot is not None:
                 self._remember(now, spot)
             return None
@@ -1240,19 +1243,27 @@ class DoorPath:
         """
 
         for p in self.passages:
-            if p.passed or not p.fitted or p.used is None or p.seen is None or p.width() >= self.limits.narrow:
+            if p.passed or p.seen is None or p.width() >= self.limits.narrow:
                 continue
-            along, across = p.used.door.local([robot[:2]])[0]
+            lane, after = p.used, p.after + 0.05
+            if not p.fitted or lane is None:
+                # No way leads on, and it stands between the posts: there as well. While this was silent, the L2 guarded the
+                # posts, its latch stayed closed, and the robot could not go back to look again from in front of the door: a
+                # post seen in the wrong place for a moment kept it there until the mission gave up (simulation, 2026-12-24).
+                if not (p.fresh and p.holds_the_arms(robot, self.limits)):
+                    continue
+                lane, after = Lane(p.seen), 0.30
+            along, across = lane.door.local([robot[:2]])[0]
             # On the bend round a handle it may be on the line, on the axis of the door, or anywhere between, and look
             # along one of them: a threshold turns it straight again, and then it has to get back to the line beside the leaf.
-            turned, bend, aside = math.remainder(robot[2] - p.used.door.yaw, 2.0 * math.pi), p.used.slope(along), float(p.used.across(along))
+            turned, bend, aside = math.remainder(robot[2] - lane.door.yaw, 2.0 * math.pi), lane.slope(along), float(lane.across(along))
             right, left = min(0.0, bend) - math.radians(10.0), max(0.0, bend) + math.radians(10.0)
-            if self.limits.over_from < along < p.used.handle_behind:        # there it moves over as steeply as it may (to_the_side)
+            if self.limits.over_from < along < lane.handle_behind:          # there it moves over as steeply as it may (to_the_side)
                 most = self.limits.steepest + self.limits.turns_over
-                right, left = (right, max(left, most)) if p.used.behind > 0.0 else (min(right, -most), left)
+                right, left = (right, max(left, most)) if lane.behind > 0.0 else (min(right, -most), left)
             straight = right < turned < left or back and abs(turned) < math.radians(45.0)
             room = p.seen.width / 2 - self.limits.half_width + 0.01
-            if -self.limits.before < along < p.after + 0.05 and min(0.0, aside) - room < across < max(0.0, aside) + room and straight:
+            if -self.limits.before < along < after and min(0.0, aside) - room < across < max(0.0, aside) + room and straight:
                 return self.limits.side_tight if p.seen.width < self.limits.tight else self.limits.side
         return None
 

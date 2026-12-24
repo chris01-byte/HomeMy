@@ -778,6 +778,22 @@ def test_it_gives_up_when_something_stands_behind_it_and_after_three_tries():
     assert tries == 3
 
 
+def test_a_try_that_did_not_move_it_is_none():
+    """The L2 held the robot while its data came late, and three tries went by without a centimetre. When the way was free
+    again, it was no longer allowed to go back (simulation, 2026-12-24)."""
+
+    robot = Drive().comes()
+    for _ in range(4):
+        assert robot.stands(12) is not None
+        while robot.way.going:
+            robot.second(0.0)                                           # held
+    back = robot.stands(12)
+    assert back is not None and robot.beside_its_way(back)[1] == pytest.approx(0.30, abs=0.04)
+    for _ in range(3):
+        robot.second(-0.05)
+    assert robot.way.gone > 0.10
+
+
 class OnTheFloor:
     """A robot away from doors, on a gentle bend. ``believed`` is what the localization makes of the turning wheels,
     ``wheels`` the odometry in a frame of its own."""
@@ -1262,6 +1278,62 @@ def test_after_a_leap_the_way_beyond_the_door_is_that_of_the_map_again():
         assert path[-1] == pytest.approx(STRAIGHT[-1], abs=0.008)
 
 
+def test_a_false_view_between_the_posts_does_not_lock_the_robot_in():
+    """The L2 had no odometry for a moment and remembered a point of the right post 10 cm too far on. No way led on past the
+    handle on the left, and between the posts nothing is ever forgotten. The robot must still get back out: with the usual
+    margins beside it, the L2 guarded the posts and held it there. From in front of the door it then sees that nothing is there."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+
+    def look(way, points):
+        here = (WALL_X - 0.05 + way, 1.0, 0.0)
+        doors.look(here, scan)
+        doors.look_beside(here, points)
+        return here, doors.result(here, scan)
+
+    for way in (-1.03, -1.03, -0.60, -0.30, 0.02):
+        look(way, handle)
+    assert not doors.waiting
+    false = np.array([(WALL_X - 0.05 + 0.20, 1.0 - 0.342), (WALL_X - 0.05 + 0.18, 1.0 - 0.342)])
+    for _ in range(4):
+        look(0.02, np.vstack([handle, false]))
+    assert not doors.waiting                                            # it keeps its way
+    doors.start_again()                                                 # it had gone back 4 cm, to here
+    here, _ = look(0.02, handle)
+    assert doors.waiting == "blocked" and doors.spot(here).in_a_door
+    assert doors.side_margin(here) == doors.side_margin(here, back=True) == Limits().side_tight
+    for beside in ((here[0], here[1] + 0.05, 0.0), (here[0], here[1], 0.25), (here[0] + 0.40, here[1], 0.0)):
+        assert doors.side_margin(beside) is None                        # only in the middle, straight, between the posts
+    doors.start_again()
+    for _ in range(6):
+        here, path = look(-0.28, handle)
+    assert not doors.waiting and path[-1] == pytest.approx(STRAIGHT[-1])
+
+
+@pytest.mark.parametrize("begin, free", [(0.16, True), (0.50, False)])
+def test_what_lies_behind_the_arms_does_not_bar_the_way_on(begin, free):
+    """The same false point, seen when the robot was already beside the leaf: its arms had passed the place, but the way past
+    the handle counted as blocked. Something to the right of the way ahead does bar it: there is no room to move over."""
+
+    doors, p, scan = through_the_door()
+    false = np.array([(WALL_X - 0.05 + begin + d, 1.0 - 0.342) for d in (0.0, 0.03, 0.06)])
+    along = 0.42
+    here = (*map(float, p.seen.world(along, -0.03)), -0.03)
+    for _ in range(4):
+        doors.look(here, scan)
+        doors.look_beside(here, false)
+    assert len(p.beside(Limits())) == 2                                 # the handle, and what is not there
+    doors.start_again()
+    path = doors.result(here, scan)
+    assert (doors.waiting == "") is free
+    if free:
+        q = p.seen.local(path)
+        beside = q[(q[:, 0] > 0.60) & (q[:, 0] < 0.75), 1]
+        assert len(beside) and beside.max() < -0.05                     # past the handle, as without the false point
+
+
 def test_who_was_somewhere_else_than_it_thought_has_measured_no_door_there():
     doors, p, _ = through_the_door()
     before = p.seen
@@ -1338,11 +1410,13 @@ def test_blocked_between_leaf_and_handle_it_stands_and_does_not_follow_the_plann
     x, y = map(float, p.seen.world(0.15))
     path = doors.result((x, y, 0.0), scan)
     assert doors.waiting == "blocked" and not doors.too_late
+    doors.look((x, y, 0.0), scan)
+    assert doors.side_margin((x, y, 0.0)) == Limits().side_tight                         # and so it may go back
     assert len(path) == 2 and math.dist(path[-1], (x, y)) < 0.03 and doors.spot((x, y, 0.0)).in_a_door
     x, y = map(float, p.seen.world(0.36))
     path = doors.result((x, y, 0.0), scan)
     assert doors.waiting == "blocked" and doors.too_late and len(path) == 2 and math.dist(path[-1], (x, y)) < 0.03
-    for along in (1.05, 1.13, 1.20, 1.30):                              # out of it: on to the goal
+    for along in (1.05, 1.13, 1.20, 1.30, 1.35):                        # out of it: on to the goal
         x, y = map(float, p.seen.world(along))
         doors.look((x, y), scan)
         assert len(doors.result((x, y, 0.4), scan)) > 10 and not doors.waiting, along
