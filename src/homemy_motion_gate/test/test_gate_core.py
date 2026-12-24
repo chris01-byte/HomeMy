@@ -6,6 +6,8 @@ from dataclasses import replace
 import pytest
 
 from homemy_motion_gate.gate_core import (
+    AFTER_ESTOP,
+    AFTER_POWER_LOSS,
     MODE_CONFLICT,
     MODE_MAPPING,
     MODE_MISSION,
@@ -277,6 +279,73 @@ def test_closed_gate_never_latches():
     assert not step(inputs, clear, gate, NOW).open
     later = NOW + 1.0
     assert step(mapping_inputs(now=later), clear, gate, later).open
+
+
+def with_estop(inputs, pressed):
+    return replace(inputs, estop_pressed=Stamped(pressed, NOW))
+
+
+@pytest.mark.parametrize("inputs, let_go", [
+    (mission_inputs(), {"mission_drive_active": Stamped(False, NOW)}),          # the mission has ended
+    (mapping_inputs(), {"teleop_command": Stamped((0.0, 0.0), NOW)}),           # the direction pad has been let go
+])
+def test_after_an_emergency_stop_the_robot_waits_for_a_new_order(inputs, let_go):
+    gate = MotionGate(CONFIG)
+    assert step(inputs, gate=gate).open
+    assert step(with_estop(inputs, True), gate=gate).reasons == ("estop_pressed",)
+    for _ in range(3):          # released, and what asked for motion goes on asking
+        decision = step(with_estop(inputs, False), gate=gate)
+        assert decision.command == (0.0, 0.0) and decision.reasons == (AFTER_ESTOP,)
+    assert step(replace(inputs, **let_go), gate=gate).command == (0.0, 0.0)
+    decision = step(inputs, gate=gate)
+    assert decision.open and decision.command != (0.0, 0.0)
+
+
+def test_what_ends_while_the_button_is_pressed_has_ended():
+    gate = MotionGate(CONFIG)
+    step(with_estop(mission_inputs(), True), gate=gate)
+    step(replace(with_estop(mission_inputs(), True), mission_drive_active=Stamped(False, NOW)), gate=gate)
+    step(replace(mission_inputs(), mission_drive_active=Stamped(False, NOW)), gate=gate)
+    assert step(mission_inputs(), gate=gate).open
+
+
+def test_an_emergency_stop_between_two_cycles_counts():
+    for why in (AFTER_ESTOP, AFTER_POWER_LOSS):
+        gate = MotionGate(CONFIG)
+        assert step(mission_inputs(), gate=gate).open
+        gate.stopped(why)
+        assert step(mission_inputs(), gate=gate).reasons == (why,)
+
+
+def test_who_falls_silent_has_not_let_go():
+    """The order may still run in a mission manager that hangs, and the pad may still be held when the radio link comes back."""
+
+    gate = MotionGate(CONFIG)
+    gate.stopped(AFTER_ESTOP)
+    silent = replace(mission_inputs(), mission_drive_active=Stamped(True, NOW - 60.0))
+    assert not step(silent, gate=gate).open
+    assert step(mission_inputs(), gate=gate).reasons == (AFTER_ESTOP,)
+
+    gate.stopped(AFTER_ESTOP)
+    silent = replace(mapping_inputs(), teleop_command=Stamped((0.12, 0.0), NOW - 60.0))
+    assert set(step(silent, gate=gate).reasons) == {AFTER_ESTOP, "command_stale"}
+    assert step(mapping_inputs(), gate=gate).reasons == (AFTER_ESTOP,)
+
+
+def test_a_mission_manager_that_never_comes_back_does_not_lock_the_direction_pad():
+    gate = MotionGate(CONFIG)
+    gate.stopped(AFTER_ESTOP)
+    by_hand = replace(mapping_inputs(), mission_drive_active=Stamped(True, NOW - 60.0))
+    assert not step(by_hand, gate=gate).open
+    step(replace(by_hand, teleop_command=Stamped((0.0, 0.0), NOW)), gate=gate)
+    assert step(by_hand, gate=gate).open
+
+
+def test_an_idle_robot_takes_the_next_order_right_after_the_release():
+    gate, idle = MotionGate(CONFIG), replace(mission_inputs(), mission_drive_active=Stamped(False, NOW))
+    step(with_estop(idle, True), gate=gate)
+    step(idle, gate=gate)
+    assert step(mission_inputs(), gate=gate).open
 
 
 def test_invalid_configuration_is_refused():

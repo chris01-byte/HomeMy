@@ -1,10 +1,10 @@
 """Decision logic of the motion gate. Pure Python; no ROS.
 
 The gate is the one place on HomeMy that lets drive commands reach the
-drive. Every cycle it decides afresh from the latest inputs; nothing is
-latched here. Only the emergency stop and hardware faults latch, and they
-do so in hardware and in the lifecycle state, not in this module
-(docs/decisions/2026-11-17-self-healing-and-latching.md).
+drive. Every cycle it decides afresh from the latest inputs. Only one thing
+latches here: after an emergency stop the robot waits for a new order
+(docs/decisions/2026-12-24-after-an-emergency-stop.md). Hardware faults latch
+in hardware and in the lifecycle state, not in this module.
 
 Rules (contracts/ros/motion-gate.md):
 
@@ -18,6 +18,10 @@ Rules (contracts/ros/motion-gate.md):
 - In mapping mode the controller command itself is the only controller
   condition: pressed drives, released stops (owner decision 2026-11-19, as
   on Amadeus; no separate supervision of the radio link).
+- After an emergency stop each mode stays shut until what asked for motion
+  there has ended once: the mission, or the pressed direction pad. The new
+  order is the reset. The same after a loss of motor power, which is the
+  emergency stop of the prototype.
 - In a drive mission the localization must be reported ready.
 - The command is clamped to the mode's speed limits.
 - The reactive protection may block the command; after a block the command
@@ -31,7 +35,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Callable, Generic, List, Optional, Tuple, TypeVar
+from typing import Callable, Dict, Generic, List, Optional, Tuple, TypeVar
 
 T = TypeVar("T")
 
@@ -39,6 +43,9 @@ MODE_OFF = "off"
 MODE_MAPPING = "mapping"
 MODE_MISSION = "mission"
 MODE_CONFLICT = "conflict"
+
+AFTER_ESTOP = "after_estop"
+AFTER_POWER_LOSS = "after_motor_power_loss"
 
 ALLOWED_LIFECYCLE_STATES = frozenset({"READY", "READY_LIMITED", "OPERATING"})
 
@@ -195,14 +202,34 @@ ProtectionCheck = Callable[[float, float], Tuple[bool, str]]
 
 @dataclass
 class MotionGate:
-    """Stateful wrapper: the only state is the time of the last obstacle block."""
+    """Stateful wrapper: the time of the last obstacle block, and the modes that wait for a new order."""
 
     config: GateConfig
     last_block_at: Optional[float] = field(default=None)
+    waiting: Dict[str, str] = field(default_factory=dict)       # mode -> why
+
+    def stopped(self, why: str) -> None:
+        """An emergency stop. To be called as soon as it is heard of: a short one may be over before the next step."""
+
+        self.waiting = {MODE_MISSION: why, MODE_MAPPING: why}
+
+    def _forget_ended_orders(self, inputs: GateInputs) -> None:
+        """What was heard last counts, however long ago: a silent mission manager or controller has let go of nothing."""
+
+        if inputs.mission_drive_active is None or not inputs.mission_drive_active.value:
+            self.waiting.pop(MODE_MISSION, None)
+        if inputs.teleop_command is None or inputs.teleop_command.value == (0.0, 0.0):
+            self.waiting.pop(MODE_MAPPING, None)
 
     def step(self, inputs: GateInputs, now: float, protection: ProtectionCheck) -> GateDecision:
         mode = select_mode(inputs, now, self.config)
         reasons = precondition_reasons(inputs, now, self.config, mode)
+        if inputs.estop_pressed is not None and inputs.estop_pressed.value:
+            self.stopped(AFTER_ESTOP)
+        else:
+            self._forget_ended_orders(inputs)
+            if mode in self.waiting:
+                reasons.append(self.waiting[mode])
         requested: Optional[Tuple[float, float]] = None
         if mode == MODE_MAPPING and inputs.teleop_command is not None:
             requested = inputs.teleop_command.value

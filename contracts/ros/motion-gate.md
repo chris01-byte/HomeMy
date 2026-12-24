@@ -19,6 +19,7 @@ Inputs:
 | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched | a drive mission is active | 1.5 s |
 | `/homemy/lifecycle/state` | `std_msgs/String`, latched | lifecycle state | 3.0 s |
 | `/homemy/safety/estop` | `std_msgs/Bool` | emergency stop pressed | 1.0 s |
+| `/homemy/drivebase/state_json` | `std_msgs/String` | only the field `motors_on_since`: when the drive found motors that had no power before, null if it noticed nothing since its start | none, see rule 6 |
 | `/homemy/localization/ready` | `std_msgs/Bool` | position on the map is trusted | 1.0 s |
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
@@ -48,7 +49,12 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
 3. **Everything must be fresh.** A missing, stale, malformed, or non-finite input closes the gate. Nothing ever opens it by default.
 4. **Speed limits.** Mapping: 0.20 m/s and 0.70 rad/s. Mission: 0.12 m/s and 0.25 rad/s, as on Amadeus (owner decision 2026-12-23). Commands are clamped, never scaled up.
 5. **Reactive protection** in a mission, see below. **By hand there is none**, and no scan is needed (owner decision 2026-12-23, `docs/decisions/2026-12-23-no-collision-protection-by-hand.md`; `protect_manual_driving: true` brings both back).
-6. **Nothing latches here.** When the cause is gone, the gate opens again at the next cycle. Only the emergency stop and hardware faults latch, in hardware and in the lifecycle state (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
+6. **After an emergency stop the robot waits for a new order** (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`). Each mode stays shut until what asked for motion there has ended once: the mission (`drive_active` false), or the pressed direction pad (a zero command from the controller). So the new order is the reset, and nothing has to be confirmed.
+   - Reasons in the status: `estop_pressed` while the button is pressed, then `after_estop`. The mission manager ends a running mission at either.
+   - A new `motors_on_since` from the drive counts as an emergency stop, because the switch of the prototype only cuts the power of the motors. Reason: `after_motor_power_loss`. The first value after a start of the gate does not count unless the drive had reported null before.
+   - What was heard last counts, however long ago. A mission manager or a controller that falls silent has let go of nothing. **So whoever sends commands by hand must send zero when the person lets go; falling silent is not enough.**
+   - An emergency stop counts even if it is over before the next cycle.
+7. **Nothing else latches here.** When any other cause is gone, the gate opens again at the next cycle. Hardware faults latch in hardware and in the lifecycle state (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
 
 When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own watchdog is always fed with a known command.
 
@@ -73,7 +79,7 @@ Known gaps:
 
 ## Validation So Far
 
-Simulation only. 2026-12-23: driving by hand without protection (unit and ROS test: at a wall, without a scan, with emergency stop, lifecycle, silent controller, speed limit; a mission stops at the same wall); the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
+Simulation only. 2026-12-24: the wait for a new order with 7 unit tests (mission, by hand, ended while pressed, between two cycles, silent mission manager or controller, idle robot) and 3 ROS tests (press and release within one cycle, motors without power, what the drive says first). The ROS tests fail without rule 6. 2026-12-23: driving by hand without protection (unit and ROS test: at a wall, without a scan, with emergency stop, lifecycle, silent controller, speed limit; a mission stops at the same wall); the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
 
 2026-11-19:
 
