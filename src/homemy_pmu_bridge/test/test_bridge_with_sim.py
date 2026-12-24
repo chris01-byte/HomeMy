@@ -20,7 +20,7 @@ from sensor_msgs.msg import BatteryState  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
-from chain_support import clock_watch, free_tcp_port, own_place  # noqa: E402
+from chain_support import clock_watch, free_tcp_port, own_place, robot_network  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 SIM = REPO / "firmware" / "pmu-esp32" / "build" / "sim" / "pmu_sim"
@@ -38,9 +38,8 @@ def chain(tmp_path):
     pw.write_text(web.hash_password("nur-fuer-den-test-1", iterations=1000))
     domain, base, lock = own_place()
     sock, http = str(tmp_path / "pmu.sock"), free_tcp_port()
-    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
+    env = dict(robot_network(domain),
                PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
-    os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
     procs = [subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
                               stdout=subprocess.DEVNULL),
              subprocess.Popen([sys.executable, "-m", "homemy_pmu_service", "--sim", "--sim-port", str(base),

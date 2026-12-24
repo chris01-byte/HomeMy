@@ -30,7 +30,7 @@ SERVICE = REPO / "src" / "homemy_pmu_service"
 BRIDGE = REPO / "src" / "homemy_pmu_bridge"
 MANAGER = REPO / "src" / "homemy_boot_manager"
 sys.path.insert(0, str(BRIDGE / "test"))
-from chain_support import clock_watch, free_tcp_port, own_place  # noqa: E402
+from chain_support import clock_watch, free_tcp_port, own_place, robot_network, silence_watch  # noqa: E402
 
 
 @contextmanager
@@ -43,10 +43,8 @@ def running_chain(tmp_path, *node_parameters):
     pw.write_text(web.hash_password("nur-fuer-den-test-1", iterations=1000))
     domain, base, lock = own_place()
     sock, http = str(tmp_path / "pmu.sock"), free_tcp_port()
-    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
-               ROS_LOG_DIR=str(tmp_path / "ros_log"),
+    env = dict(robot_network(domain), ROS_LOG_DIR=str(tmp_path / "ros_log"),
                PYTHONPATH=os.pathsep.join([str(MANAGER), str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
-    os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
     marker, faults = tmp_path / "poweroff", tmp_path / "faults.jsonl"
     procs = [subprocess.Popen([str(SIM), "--port", str(base), "--peer-port", str(base + 1), "--state", str(tmp_path)],
                               stdout=subprocess.DEVNULL),
@@ -71,7 +69,7 @@ def running_chain(tmp_path, *node_parameters):
     ex.add_node(node)
     threading.Thread(target=ex.spin, daemon=True).start()
     try:
-        with clock_watch():
+        with clock_watch(), silence_watch(node, dict(zip(("pmu_sim", "PMU service", "pmu_bridge", "boot_manager"), procs))):
             yield node, f"http://127.0.0.1:{http}", base, marker, faults, procs
     finally:
         ex.shutdown()

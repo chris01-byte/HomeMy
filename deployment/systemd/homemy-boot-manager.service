@@ -9,6 +9,8 @@ After=homemy-pmu-bridge.service
 Type=simple
 User=homemy
 Group=homemy
+# The same network settings as every ROS program; without the file the unit does not start.
+EnvironmentFile=/etc/homemy/ros.env
 StateDirectory=homemy
 ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/install/setup.bash && exec ros2 run homemy_boot_manager boot_manager --ros-args -p fault_log_path:=/var/lib/homemy/faults.jsonl'
 Restart=always

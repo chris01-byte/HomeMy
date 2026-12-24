@@ -17,6 +17,7 @@ This directory will hold HomeMy-owned systemd unit and target templates once the
 - `homemy-pmu.service`: PMU service (CAN, service page on 127.0.0.1:8080, local interface `/run/homemy/pmu.sock`); password hash in `/etc/homemy/pmu-service.pw` (mode 0640, group homemy).
 - `homemy-pmu-bridge.service`: ROS 2 node `pmu_bridge`; forwards the lifecycle state and leaves the shutdown to the manager.
 - `homemy-boot-manager.service`: lifecycle manager (`contracts/ros/lifecycle-manager.md`); fault records in `/var/lib/homemy/faults.jsonl`.
+- `ros.env`: network settings of every ROS program, for `/etc/homemy/ros.env`. Both ROS units above refuse to start without it.
 - `homemy-pmu-poweroff.service`: last step of a poweroff (not reboot), wanted by `poweroff.target`.
 - `80-homemy-can0.network`: CAN interface for systemd-networkd.
 - `../polkit/50-homemy-pmu-poweroff.rules`: lets the service account power the computer off (lifecycle manager, or the PMU service with `--poweroff-on-request`).
