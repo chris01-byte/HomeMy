@@ -175,7 +175,10 @@ class Mission:
         self.retry_at = now + self.policy.retry_wait_s
 
     def retry_due(self, now: float) -> bool:
-        return self.running and self.phase == PHASE_WAITING_RETRY and self.retry_at is not None and now >= self.retry_at
+        """The pause is over, and the position is trusted: without it there is nothing to plan from."""
+
+        return (self.running and self.phase == PHASE_WAITING_RETRY and self.retry_at is not None and now >= self.retry_at
+                and self.localization_lost_at is None)
 
     def localization(self, ready: bool, now: float) -> bool:
         """Track the position; returns True when the grace time is used up."""
@@ -221,6 +224,9 @@ HINTS = {
     "too narrow": "Eine Tür ist zu schmal.",
     "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
 }
+# Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.
+NO_WAY = {205, 206, 208}
+NO_WAY_HINT = "Dorthin ist gerade kein freier Weg zu finden."
 ENDING = {"wheels spin": "wheels_spin"}         # driving on would only polish the floor: the mission ends with this result
 
 

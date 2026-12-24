@@ -20,7 +20,11 @@ The one owner of slam_toolbox, map_server, and AMCL (all lifecycle nodes):
   moment, for example at the edge of a carpet, the robot still stands where it
   was trusted to be before that moment. It may have turned a little: the
   position is trusted no longer, which stops the robot, and AMCL starts again
-  where the scan fits best near that place.
+  where the scan fits best near that place;
+- when the mission manager reports that the planner finds no way, it looks again
+  in the same way from where the robot stands: a position that is off by a few
+  centimetres closes a narrow door on the costmap, and so do marks from before
+  it was put right. The costmap is emptied even if the scan fits nowhere better.
 
 It publishes ``/homemy/localization/ready`` (std_msgs/Bool, 5 Hz) only while
 navigating, with AMCL confident and the scan agreeing with the map
@@ -120,6 +124,7 @@ class LocalizationManager(Node):
         declare("nomotion_period_s", 0.5)
         # Global search (relocalization_core.SearchConfig).
         declare("wheels_spin_topic", "/homemy/door_path/wheels_spin_since")
+        declare("look_again_topic", "/homemy/localization/look_again")
         declare("spin_sigma_xy_m", 0.05)
         declare("spin_sigma_yaw_deg", 2.0)
         declare("odom_topic", "/odom")
@@ -150,7 +155,8 @@ class LocalizationManager(Node):
         self.handover_sigma = (float(value("handover_sigma_xy_m")), float(value("handover_sigma_yaw_deg")))
         self.stored_sigma = (float(value("stored_sigma_xy_m")), float(value("stored_sigma_yaw_deg")))
         self.spin_sigma = (float(value("spin_sigma_xy_m")), float(value("spin_sigma_yaw_deg")))
-        self.trusted, self.spun_from, self.spun_at = TrustedWay(), None, 0.0      # the pose before the wheels spun, until it is matched
+        self.trusted = TrustedWay()
+        self.look_near, self.look_asked_at, self.look_where = None, 0.0, ""       # the pose near which the next scan at rest is matched
         self.save_pose_period_s = float(value("save_pose_period_s"))
         self.service_timeout_s = float(value("service_timeout_s"))
         self.nomotion_updates = int(value("nomotion_updates"))
@@ -240,6 +246,7 @@ class LocalizationManager(Node):
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, 10)
         self.create_subscription(Header, str(value("wheels_spin_topic")), self._on_wheels_spin, 10)
+        self.create_subscription(Header, str(value("look_again_topic")), self._on_look_again, 10)
         self.create_timer(0.2, self._tick)
 
     # ------------------------------------------------------------ inputs
@@ -297,27 +304,41 @@ class LocalizationManager(Node):
     def _on_wheels_spin(self, message: Header) -> None:
         before = self.trusted.at(message.stamp.sec + message.stamp.nanosec * 1e-9)
         if self.mode == MODE_NAVIGATION and self.target is None and before is not None:
-            self.spun_from, self.spun_at = before, time.monotonic()
+            self.look_near, self.look_asked_at, self.look_where = before, time.monotonic(), "where the wheels began to spin"
             self.guard.reset("wheels_spun")
 
-    def _match_after_spin(self, now: float) -> None:
+    def _on_look_again(self, _message: Header) -> None:
+        """No way is found from where the robot stands. Is it there, and is what the costmap remembers still true?
+
+        In 493 scans from a robot at rest the match was 1.6 cm off on average and 4.8 cm at worst, AMCL 2.3 and 15 cm; a
+        door of 68 cm is closed on the costmap from about 6 cm on (simulation, 2026-12-24). The position stays trusted
+        meanwhile: beside a kitchen unit that the map does not know, 79 % of the scan fit, enough to hold the trust but not
+        to gain it anew, and the mission ended there.
+        """
+
+        pose = self._robot_pose()
+        if self.mode == MODE_NAVIGATION and self.target is None and self.look_near is None and pose is not None:
+            self.look_near, self.look_asked_at, self.look_where = pose, time.monotonic(), "where it stands"
+            self.obstacles.pose_set()
+
+    def _match_nearby(self, now: float) -> None:
         """As soon as the robot has come to rest and there is a scan from there."""
 
-        if self.spun_from is None:
+        if self.look_near is None:
             return
-        if self.mode != MODE_NAVIGATION or self.target is not None or now - self.spun_at > 5.0:
-            self.spun_from = None                       # the search of the whole map takes over
+        if self.mode != MODE_NAVIGATION or self.target is not None or now - self.look_asked_at > 5.0:
+            self.look_near = None                       # the search of the whole map takes over
             return
         if self.moving_at is None or self.latest_scan_at is None or self.latest_scan_at < self.moving_at + 0.4:
             return
-        before, self.spun_from = self.spun_from, None
+        near, self.look_near = self.look_near, None
         laser, scorer = self._laser_in_base(), self._ensure_scorer()
         points = self._scan_points_in_laser_frame(self.latest_scan)
         if laser is None or scorer is None or len(points) < self.planner.config.minimum_scan_points:
             return
-        found = search_nearby(scorer, points, pose=before, **laser)
+        found = search_nearby(scorer, points, pose=near, **laser)
         if found.endpoint_within_0_15_m_ratio >= self.planner.config.minimum_endpoint_ratio:
-            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near where the wheels began to spin")
+            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + self.look_where)
 
     def _standing_still(self, now: float) -> bool:
         if self.odom_at is None or self.moving_at is None or now - self.odom_at > 1.0:
@@ -328,8 +349,10 @@ class LocalizationManager(Node):
         now = time.monotonic()
         self.latest_scan = message
         self.latest_scan_at = now
-        if self.mode != MODE_NAVIGATION or self.target is not None or self.spun_from is not None or self._ensure_index() is None:
+        if self.mode != MODE_NAVIGATION or self.target is not None or self._ensure_index() is None:
             return
+        if self.look_near is not None and not self.guard.ready:
+            return                                      # after the wheels have spun: the match first
         if now - self.last_check_at < self.check_period_s:
             return
         self.last_check_at = now
@@ -642,7 +665,7 @@ class LocalizationManager(Node):
                 self._plan(wanted)
                 self._run_steps(now)
 
-        self._match_after_spin(now)
+        self._match_nearby(now)
         ready = self.mode == MODE_NAVIGATION and self.target is None and self.guard.is_ready(now)
         if ready:
             todo = self.obstacles.step(now, self.clear_client.service_is_ready(), self.clearing is not None and self.clearing.done())

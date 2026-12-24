@@ -19,6 +19,10 @@ ends where it stands, and the status says so ("wheels spin"): the mission manage
 
 On the measured line through a narrow door it tells the motion gate how little room is enough beside the robot.
 
+The position on the map is put right every few centimetres, now and then by 6 cm at once. That moves the robot on the map,
+not in the door. So what it has measured goes along, between two answers the wheels alone say how far it has come, and near a
+narrow door the path is given in the frame of the odometry.
+
 The node commands no motion; controller and motion gate check the path like any other.
 """
 
@@ -71,6 +75,13 @@ def moved(points: np.ndarray, x: float, y: float, yaw: float) -> np.ndarray:
     return np.stack((x + c * points[:, 0] - s * points[:, 1], y + s * points[:, 0] + c * points[:, 1]), axis=1)
 
 
+def on(frame: tuple, pose: tuple) -> tuple:
+    """The pose (x, y, yaw) in the frame in which its own frame lies at ``frame``."""
+
+    x, y = moved(np.array([pose[:2]]), *frame)[0]
+    return float(x), float(y), frame[2] + pose[2]
+
+
 def occupied_points(grid: OccupancyGrid) -> np.ndarray:
     info = grid.info
     rows, columns = np.nonzero(np.asarray(grid.data, dtype=np.int16).reshape(info.height, info.width) >= OCCUPIED)
@@ -121,6 +132,22 @@ def as_path(points: np.ndarray, original: Path) -> Path:
     return path
 
 
+def by_the_wheels(path: Path, odom_frame: str, on_map: tuple) -> Path:
+    """The same path in the frame of the odometry, which lies at on_map (x, y, yaw) on the map."""
+
+    c, s = math.cos(on_map[2]), math.sin(on_map[2])
+    back = -c * on_map[0] - s * on_map[1], s * on_map[0] - c * on_map[1], -on_map[2]
+    header, poses = Header(stamp=path.header.stamp, frame_id=odom_frame), []
+    for given in path.poses:
+        q = given.pose.orientation
+        x, y, yaw = on(back, (given.pose.position.x, given.pose.position.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)))
+        pose = PoseStamped(header=header)
+        pose.pose.position.x, pose.pose.position.y = x, y
+        pose.pose.orientation.z, pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        poses.append(pose)
+    return Path(header=header, poses=poses)
+
+
 class DoorPathNode(Node):
     def __init__(self, **node_options) -> None:
         super().__init__("door_path", **node_options)
@@ -128,6 +155,7 @@ class DoorPathNode(Node):
         declare("map_topic", "/map")
         declare("scan_topic", "/scan_masked")
         declare("base_frame", "base_link")
+        declare("odom_frame", "odom")
         declare("scan_timeout_s", 0.5)
         declare("scan_range_m", 4.0)
         declare("odom_topic", "/odom")
@@ -142,7 +170,8 @@ class DoorPathNode(Node):
         declare("go_back_on_floor", True)       # false: when the wheels spin away from doors as well, at the edge of a carpet
         declare("robot_height_m", 1.40)         # as in the costmap layer of the L2
         value = lambda name: self.get_parameter(name).value         # noqa: E731
-        self.base_frame, self.scan_range = str(value("base_frame")), float(value("scan_range_m"))
+        self.base_frame, self.odom_frame = str(value("base_frame")), str(value("odom_frame"))
+        self.scan_range = float(value("scan_range_m"))
         self.scan_timeout = float(value("scan_timeout_s"))
         self.turning_from, self.yaw_rate = float(value("turning_rps")), 0.0
         self.evade, self.may_go_back = bool(value("evade_handles")), bool(value("go_back"))
@@ -169,7 +198,8 @@ class DoorPathNode(Node):
         self.side_for, self.fitted_at = Duration(seconds=float(value("side_margin_s"))), None
         self.create_timer(0.2, self._tell)
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
-        self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, answer, controller, time)
+        self.on_map: Optional[tuple] = None             # where the odometry's frame lay on the map at the last answer, (x, y, yaw)
+        self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)
         self.told = ""
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
@@ -252,7 +282,12 @@ class DoorPathNode(Node):
         q = transform.rotation
         return transform.translation.x, transform.translation.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
 
-    def _more(self, frame: str, robot: tuple, scan: np.ndarray) -> np.ndarray:
+    def _robot(self) -> tuple:
+        """x, y, yaw of the robot on the map as it lay at the last answer, and from there on as the wheels have turned."""
+
+        return on(self.on_map, self._pose(self.odom_frame, self.base_frame, Time()))
+
+    def _more(self, robot: tuple, scan: np.ndarray) -> np.ndarray:
         """What only the L2 sees within 2.5 m, in the frame of the path. Nothing without a fresh cloud.
 
         Tells the doors, too: what stands out right beside the way through them, such as a handle, is left out here.
@@ -262,15 +297,32 @@ class DoorPathNode(Node):
         if cloud is None or self.get_clock().now() - Time.from_msg(cloud.header.stamp) > Duration(seconds=2 * self.scan_timeout):
             return np.empty((0, 2))
         self.doors.with_l2 = self.evade
-        try:
-            centre = self._pose(frame, cloud.header.frame_id, Time.from_msg(cloud.header.stamp))
-        except TransformException:
-            centre = self._pose(frame, cloud.header.frame_id, Time())
-        points = moved(cloud_points(cloud, self.height), *centre)
+        points = moved(cloud_points(cloud, self.height), *self._sensor(cloud.header))
         near = lambda p: p[np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]) < 2.5]     # noqa: E731
         if self.evade and (self.turned_at is None or self.get_clock().now() - self.turned_at > self.settle):
             self.doors.look_beside(robot, near(points))
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
+
+    def _sensor(self, header: Header) -> tuple:
+        """Where on the map a sensor was when it measured."""
+
+        try:
+            return on(self.on_map, self._pose(self.odom_frame, header.frame_id, Time.from_msg(header.stamp)))
+        except TransformException:                      # it is a little newer than the last odometry
+            return on(self.on_map, self._pose(self.odom_frame, header.frame_id, Time()))
+
+    def _put_right(self, frame: str) -> tuple:
+        """Takes over where the localization puts the robot now, and returns that. What the robot has measured goes along.
+
+        Not while its wheels have spun: then they told a way that it never went, and the position goes back to where it stands.
+        """
+
+        said = self.on_map
+        wheels, self.on_map = self._pose(self.odom_frame, self.base_frame, Time()), self._pose(frame, self.odom_frame, Time())
+        robot = on(self.on_map, wheels)
+        if said not in (None, self.on_map) and not self.way_back.stood and self.doors.put_right(on(said, wheels), robot):
+            self.way_back.put_right(on(said, wheels), robot)
+        return robot
 
     def _fit(self, original: Path) -> tuple:
         """(path, the doors on it). Raises when something is missing."""
@@ -283,19 +335,15 @@ class DoorPathNode(Node):
             raise LookupError(f"no map in the frame of the path ({frame})")
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map), self.map.info.resolution / 2)
-        robot = self._pose(frame, self.base_frame, Time())
+        robot = self._put_right(frame)
         scan = self.scan
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
             raise LookupError("no fresh scan")
-        try:
-            sensor = self._pose(frame, scan.header.frame_id, Time.from_msg(scan.header.stamp))
-        except TransformException:                      # the scan is a little newer than the last odometry
-            sensor = self._pose(frame, scan.header.frame_id, Time())
-        points = moved(scan_points(scan, self.scan_range), *sensor)
+        points = moved(scan_points(scan, self.scan_range), *self._sensor(scan.header))
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
         self.doors.set_path(planned, robot)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
-        more = self._more(frame, robot, points)
+        more = self._more(robot, points)
         result = self.doors.result(robot, points, more)
         back = self._go_back(original, robot)
         if back is None and self.doors.last is None:
@@ -306,6 +354,9 @@ class DoorPathNode(Node):
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
                       stands_out_cm=[round(100 * (p.width() / 2 - jut.tip), 1) for jut in p.beside(self.doors.limits).values()],
+                      # where that is: behind the wall 1 or before it -1, left 1 or right -1, from there to there, seen so often
+                      stands_out_where=[[*key, round(jut.begin, 2), round(jut.end, 2), jut.views]
+                                        for key, jut in p.beside(self.doors.limits).items()],
                       moves_over_cm=[round(100 * p.used.before, 1), round(100 * p.used.behind, 1)] if p.used else None,
                       beside_map_cm=round(100 * float(p.door.local([(p.seen.x, p.seen.y)])[0, 1]), 1) if p.seen else None)
                  for p in self.doors.passages if not p.passed]
@@ -320,7 +371,7 @@ class DoorPathNode(Node):
         if self.way_back.going:
             self.steers_back_pub.publish(Bool(data=True))
         try:
-            margin = self.doors.side_margin(self._pose(self.map.header.frame_id, self.base_frame, Time()), self.way_back.going)
+            margin = self.doors.side_margin(self._robot(), self.way_back.going)
         except TransformException:
             return
         if margin is not None:
@@ -328,20 +379,21 @@ class DoorPathNode(Node):
 
     def _execute(self, goal_handle) -> SmoothPath.Result:
         started = self.get_clock().now()
-        planned = goal_handle.request.path
+        planned = shown = goal_handle.request.path      # shown: the answer on the map
         result = SmoothPath.Result(path=planned, was_completed=True)
         status = dict(doors=[], reason="", waiting="", controller=FOLLOW)
         try:
-            if len(result.path.poses) > 2:
-                result.path, status["doors"] = self._fit(result.path)
+            if len(planned.poses) > 2:
+                shown, status["doors"] = self._fit(planned)
                 status["waiting"] = "wheels spin" if self.spins else self.doors.waiting
                 status["controller"] = (BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
-            self.good = planned, result.path, status["controller"], started
+                result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)
+            self.good = planned, started, result.path, status["controller"], shown
         except Exception as error:                      # noqa: BLE001 - in any doubt the planner's path
             status["reason"] = f"{type(error).__name__}: {error}"[:200]
-            if self.good and self.good[0] == planned and started - self.good[3] < Duration(seconds=self.bridge):
-                result.path, status["controller"] = self.good[1:3]
+            if self.good and self.good[0] == planned and started - self.good[1] < Duration(seconds=self.bridge):
+                result.path, status["controller"], shown = self.good[2:]
                 status["reason"] = "bridged: " + status["reason"]
             else:
                 self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
@@ -350,7 +402,7 @@ class DoorPathNode(Node):
         if text != self.told:
             self.told = text
             self.status_pub.publish(String(data=text))
-        self.path_pub.publish(result.path)
+        self.path_pub.publish(shown)
         self.controller_pub.publish(String(data=status["controller"]))
         self.lets_go = (*self.at[:2], self.doors.over_for) if status["controller"] == OVER and self.at is not None else None
         goal_handle.succeed()

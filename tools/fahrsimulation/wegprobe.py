@@ -50,6 +50,9 @@ STRAHLEN, SCHRITT, KASTEN = 1080, 0.05, 0.05
 # So lange rechnet die Türregel an einer Antwort, und so lange braucht ein Fahrbefehl bis zum Rad, in Schritten. Ohne das sah
 # diese Rechnung nicht, dass der L2 den Roboter mit einem zu trägen Bogen in jeder zweiten engen Tür anhielt (24.12.2026).
 ANTWORT, BEFEHL = (2, 7), 4
+# So oft je Sekunde und so weit (m) springt die Ortung, während er fährt. Mit dem Wandern dazwischen sind das 1,7 cm Streuung je
+# Achse, wie in 104 Fahrten der ganzen Software; dort sprang sie bei 3 % der Antworten über 2 cm, einmal 6,4 cm zwischen den Pfosten.
+SPRUENGE = 0.27, 0.0092
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
 G = np.abs(np.degrees(WINKEL))
 SICHT = ~(((G > 71.5) & (G < 77.5)) | ((G > 125.5) & (G < 139.5)) | ((G > 156.0) & (G < 161.5)))
@@ -264,6 +267,19 @@ class Planer:
         self.ordner.cleanup()
 
 
+def dahinter(a, b):
+    """Die Lage b (x, y, Winkel), die im Rahmen a angegeben ist, dort angegeben, wo auch a angegeben ist."""
+    c, s = math.cos(a[2]), math.sin(a[2])
+    return a[0] + c * b[0] - s * b[1], a[1] + s * b[0] + c * b[1], a[2] + b[2]
+
+
+def radrahmen(karte, rad):
+    """Wo auf der Karte die Radmessung beginnt, wenn beide dieselbe Lage nennen."""
+    g = karte[2] - rad[2]
+    x, y, _ = dahinter((0.0, 0.0, g), rad)
+    return karte[0] - x, karte[1] - y, g
+
+
 def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, abstand=None, rutschen=(0.0, 0.0), wandern_mal=1.0):
     """Eine Fahrt. Gibt zurück: angekommen, Anläufe, kleinster Abstand, Klemmstellen, Türversatz, Dauer.
 
@@ -291,6 +307,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     v = w = 0.0
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
+    rahmen = None                                                       # wo sie bei der letzten Antwort auf der Karte begann
     offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
     vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
     halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
@@ -306,6 +323,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
         k = verzug.karte(np.array([x, y])) + fehler[:2] + wandern[:2]
         return k[0], k[1], g + verzug.dreh + fehler[2] + wandern[2]
 
+    def lenkt():
+        """Von wo aus der Regler dem Weg folgt. Nahe einer engen Tür zählen seit der letzten Antwort nur die Räder."""
+        return dahinter(rahmen, rad) if rahmen and (getattr(regel, "precise", False) or zurueck.going) else geglaubt()
+
     for anlauf in range(1, 4):
         raeder.reset()
         roh = planer.weg(geglaubt()[:2], ziel)
@@ -317,10 +338,12 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             regel.set_path(roh, geglaubt()[:2])
         p, i, stand, naechster, gesperrt, wartet = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0
         while t < frist:
-            vorhin.append((geglaubt(), (x, y, g)))
+            vorhin.append((geglaubt(), (x, y, g), rad))
             if t >= naechster:                                          # Laser und Türregel einmal je Sekunde
-                (kx, ky, kg), (ex, ey, eg) = vorhin[-min(len(vorhin), 1 + int(rng.integers(*ANTWORT)))]     # als sie zu rechnen begann
-                naechster, ort = t + 1.0, (kx, ky)
+                (kx, ky, kg), (ex, ey, eg), raeder_da = vorhin[-min(len(vorhin), 1 + int(rng.integers(*ANTWORT)))]     # als sie zu rechnen begann
+                naechster, ort, sagte, rahmen = t + 1.0, (kx, ky), rahmen, radrahmen((kx, ky, kg), raeder_da)
+                if regel and sagte and not zurueck.stood and regel.put_right(dahinter(sagte, raeder_da), (kx, ky, kg)):
+                    zurueck.put_right(dahinter(sagte, raeder_da), (kx, ky, kg))
                 punkte = lagen(wohnung.scan(ex, ey, eg, rng), kx, ky, kg)
                 if regel:
                     regel.look((kx, ky), punkte, abs(w) > 0.10)
@@ -336,11 +359,12 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if t - stand[0] < 100.0 and len(spur) > 5:
                         d = richtung(p) - richtung(alt)
                         spruenge.append(abs(math.degrees(math.atan2(math.sin(d), math.cos(d)))))
-                kx, ky, kg = vorhin[-1][0]
+                kx, ky, kg = lenkt()
                 i = int(np.hypot(p[:, 0] - kx, p[:, 1] - ky).argmin())
             kx, ky, kg = vorhin[-1][0]
             if math.hypot(kx - ziel[0], ky - ziel[1]) < 0.15:
                 return True, anlauf, kleinster, klemmen, spur, t, spruenge
+            kx, ky, kg = lenkt()
             zurueck.drive(t, *rad)
             if zurueck.going and len(rueck) > 1:                        # rückwärts auf der eigenen Spur, der Regler zielt 0,20 m voraus
                 hinten = rueck[int(np.hypot(rueck[:, 0] - kx, rueck[:, 1] - ky).argmin()):]
@@ -382,7 +406,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             fahr, dreh = unterwegs.popleft()
             if int(round(t / SCHRITT)) % 2 == 0:                          # Schutzregel und Kollisionsprüfung mit 10 Hz
                 sicht = wohnung.scan(x, y, g, rng)
-                neben = regel.side_margin((kx, ky, kg), zurueck.going) if regel and abs(v) <= TOR["door_side_margin_max_linear_mps"] + 1e-6 else None
+                neben = regel.side_margin(dahinter(rahmen, rad), zurueck.going) if regel and abs(v) <= TOR["door_side_margin_max_linear_mps"] + 1e-6 else None
                 davor = raeder.spinning
                 if echt is not None and raeder.look(*rad, *wohnung.strahlen(sicht), LIDAR[0]) and not davor:
                     zurueck.spun(raeder.since)
@@ -393,6 +417,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     zone = next((z for z in HALTEZONEN if z.linear[0] <= v <= z.linear[1] + 1e-6 and z.turning[0] <= w <= z.turning[1]), HALTEZONEN[-1])
                     c, s, d = math.cos(g), math.sin(g), wohnung.klinkenpunkte - (x, y)
                     d = np.stack([c * d[:, 0] + s * d[:, 1] + AXLE, -s * d[:, 0] + c * d[:, 1]], 1)
+                    if neben is None:                                   # ohne die Meldung der Türregel bewacht er auch Pfosten und Blatt
+                        d = np.vstack([d, sicht + (AXLE, 0.0)])
                     frei = zone.holds(*d.T).sum() < 2
                     wer = "" if frei else "L2"
                 nahe = sicht[np.hypot(sicht[:, 0], sicht[:, 1]) < 0.8]
@@ -424,6 +450,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 fehler = (fehler + laut_raedern - (x, y, g)) * math.exp(-abs(fahr) * SCHRITT / 0.3)
             t += SCHRITT
             wandern += rng.normal(0.0, 1.0, 3) * unruhe * math.sqrt(2 * SCHRITT / 8.0) - wandern * SCHRITT / 8.0
+            if abs(fahr) + abs(dreh) > 0.001 and rng.random() < SPRUENGE[0] * SCHRITT:
+                wandern[:2] += rng.laplace(0.0, wandern_mal * SPRUENGE[1], 2)
             if rutschen[0] > 0.0:
                 fehler *= 1.0 - SCHRITT / 3.0                               # die Ortung findet es nach und nach
                 for d in list(offen):

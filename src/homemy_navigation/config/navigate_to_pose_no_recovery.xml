@@ -9,6 +9,7 @@
 <root BTCPP_format="4" main_tree_to_execute="NavigateToPoseNoRecovery">
   <BehaviorTree ID="NavigateToPoseNoRecovery">
     <Sequence name="StageByStage">
+      <Script code="controller := 'FollowPath'"/>
       <!-- In front of a narrow door the path can end: measuring, or somebody stands in it. Then the robot has
            arrived there but not at the goal, and asks again after a second, for at most 40 seconds. -->
       <ForceSuccess>
@@ -22,7 +23,13 @@
                       <Inverter>
                         <GlobalUpdatedGoal/>
                       </Inverter>
-                      <IsPathValid path="{path}" server_timeout="2000"/>
+                      <!-- Between the posts of a narrow door the measured line leads, not the planner. On the map the robot may
+                           be a few centimetres beside its place there: the planner then takes that place for occupied, finds no
+                           way at all, and the robot would stop in the door. -->
+                      <Fallback name="BetweenThePostsOrValid">
+                        <ScriptCondition code="controller == 'Through' || controller == 'Over' || controller == 'Back'"/>
+                        <IsPathValid path="{path}" server_timeout="2000"/>
+                      </Fallback>
                     </ReactiveSequence>
                     <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred"
                                        server_timeout="2000"

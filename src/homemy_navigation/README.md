@@ -46,6 +46,8 @@ An einer echten Karte ist das nicht geprüft.
 
 **„Standort sicher“** (`/homemy/localization/ready`, 5 Hz) meldet er nur, wenn AMCL sicher ist **und** mindestens 80 % der LiDAR-Endpunkte höchstens 15 cm neben einer belegten Kartenzelle liegen; zum Halten reichen 60 %. Das ist die Lehre aus Amadeus: Dort meldete AMCL einmal sicher eine Lage, die 1,95 m falsch war. Die letzte sichere Lage sichert er alle 2 s, gebunden an den Fingerabdruck der Karte.
 
+**Kein Weg gefunden** (`/homemy/localization/look_again` vom Auftrag): Dann gleicht er den Laserblick im Stand mit der Karte ab, höchstens 12 cm und 14° um die geglaubte Lage, und räumt danach die Hinderniskarte. An 493 Laserbildern aus 76 Fahrten der Simulation lag dieser Abgleich im Mittel 1,6 cm und höchstens 4,8 cm neben der wahren Lage, AMCL 2,3 und 15 cm.
+
 Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsicherheit, Herkunft der Startlage, Stand der Suche, geschätzte Lage).
 
 ## Kartieren mit slam_toolbox
@@ -59,6 +61,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 - Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
 - Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
 - unbekannte Zellen sind nie frei (`allow_unknown: false`);
+- zwischen den Pfosten einer engen Tür wird nicht neu geplant: Dort führt die gemessene Linie, und auf der Karte kann der Platz des Roboters als belegt gelten;
 - Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag. Einzige Ausnahme: Er klemmt in einer Tür (siehe unten);
 - die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
 
@@ -77,9 +80,11 @@ Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je
 
 **Enge Türen (unter 0,75 m)** fährt er strenger, nach den Regeln von Amadeus: nur auf der gemessenen Linie, mit 0,05 m/s und dem eigenen Regler `Door`. Ist die Tür noch nicht gemessen oder steht jemand darin, endet der Weg davor; er fragt jede Sekunde neu, höchstens 40 Sekunden lang. Bei 0,68 m lichter Weite bleiben 3 cm je Seite. Auf der gemessenen Linie genügt der Bewegungsfreigabe dort seitlich 1 cm, unter 0,70 m Breite 0,5 cm (Entscheidung des Projektinhabers, 23.12.2026); nach vorn und hinten bleiben 3 cm.
 
+Die Ortung berichtigt die Lage auf der Karte alle paar Zentimeter, selten um 6 cm auf einmal. In der Tür bewegt das den Roboter nicht. Darum geht alles mit, was er an der Tür gemessen hat; zwischen zwei Antworten zählen nur die Räder, und der Regler bekommt den Weg nahe einer engen Tür im Rahmen der Radmessung (`odom`). Vorher fand er die Tür nach so einem Sprung zwischen den Pfosten nicht wieder und blieb darin stehen (Simulation, 24.12.2026).
+
 **Türklinken** stehen bei einem offenen Blatt 5 bis 6 cm in den Weg, etwa 0,60 m hinter oder vor der Wand und genau in der Höhe, in der die hängenden Arme am breitesten sind. Der kleine Laser sieht sie nicht, der L2 schon (`/l2/standing_out`). Zwischen den Pfosten bleibt HomeMy in der Mitte und rückt dann in zwei Bögen zur Seite, bei 0,68 m um 7,5 cm; die Arme kommen mit etwa 5 cm Abstand vorbei. Er merkt sich die Klinke für den Rückweg. Vor einer Tür unter 0,83 m wartet er, bis der L2 zweimal ohne Drehen hindurchgesehen hat, meist 2 bis 3 s. Ist auf der anderen Seite kein Platz, fährt er nicht hinein. Solange die Stützrollen auf einer Schwelle sein können, lenkt er nicht (Regler `Over`): Gegen die erste Rolle zu lenken verklemmt die zweite. Dahinter nimmt er den schnellsten Weg zur Seite, den seine Arme erlauben: einschlagen, geradeaus, zurücklenken, jede Sekunde neu von dort, wo er gerade ist. Käme er zu spät, hält er vor der Klinke und setzt zurück.
 
-**Klemmt er in einer Tür**, 8 s ohne Fortschritt oder mit durchdrehenden Rädern, setzt er höchstens 30 cm auf seiner eigenen Spur zurück, mit 0,05 m/s, und versucht es neu, je Tür dreimal (Entscheidung des Projektinhabers, 23.12.2026). Die Spur ist die, die der Laser zwischen den Pfosten gemessen hat; die Räder melden auf einer Schwelle Drehungen, die es nicht gab. Sind die Arme schon hinter den Pfosten, setzt er nur so weit zurück, dass sie nicht wieder dazwischengeraten, und sind die Stützrollen über die Schwelle, nicht wieder darauf. Nur der Regler `Back` darf rückwärts fahren. Ob die Räder durchdrehen, sagt `spin_watch.py`: Die Radlage meldet Fahrt, der Laser sieht aber dasselbe Bild.
+**Klemmt er in einer Tür**, 8 s ohne Fortschritt oder mit durchdrehenden Rädern, setzt er höchstens 30 cm auf seiner eigenen Spur zurück, mit 0,05 m/s, und versucht es neu, je Tür dreimal (Entscheidung des Projektinhabers, 23.12.2026); konnte er sich dabei nicht bewegen, zählt der Versuch nicht. Die Spur ist die, die der Laser zwischen den Pfosten gemessen hat; die Räder melden auf einer Schwelle Drehungen, die es nicht gab. Sind die Arme schon hinter den Pfosten, setzt er nur so weit zurück, dass sie nicht wieder dazwischengeraten, und sind die Stützrollen über die Schwelle, nicht wieder darauf. Nur der Regler `Back` darf rückwärts fahren. Ob die Räder durchdrehen, sagt `spin_watch.py`: Die Radlage meldet Fahrt, der Laser sieht aber dasselbe Bild.
 
 **An einer Teppichkante** und überall sonst außerhalb von Türen setzt er genauso zurück, aber nur, wenn die Räder durchdrehen (Entscheidung des Projektinhabers, 23.12.2026; aus mit `go_back_on_floor: false`). Steht er bloß, ist vielleicht jemand im Weg, und er wartet. Beim Durchdrehen läuft die geglaubte Position ohne ihn weiter. `door_path` meldet deshalb, seit wann die Räder drehen, und `localization_manager` findet ihn dort wieder, wo er vorher stand: Er vergleicht den Scan nur in der Nähe mit der Karte, das dauert 0,1 s statt mehrerer Sekunden. Hilft das Zurücksetzen dreimal nicht, endet der Auftrag mit `wheels_spin`.
 

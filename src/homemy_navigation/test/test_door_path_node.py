@@ -70,8 +70,12 @@ def planned() -> Path:
     return path
 
 
-def stand(node, x, y) -> None:
-    for parent, child, dx, dy in (("map", "base_link", x, y), ("base_link", "lidar_link", LIDAR_X, 0.0)):
+def stand(node, x, y, wheels=None) -> None:
+    """The localization puts the robot at x, y on the map. wheels: where its odometry says it is, if that is not the same."""
+
+    wheels = wheels or (x, y)
+    for parent, child, dx, dy in (("map", "odom", x - wheels[0], y - wheels[1]), ("odom", "base_link", *wheels),
+                                  ("base_link", "lidar_link", LIDAR_X, 0.0)):
         t = TransformStamped()
         t.header.frame_id, t.child_frame_id = parent, child
         t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = dx, dy, 1.0
@@ -211,6 +215,33 @@ def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_aga
     assert told == [0.005]
 
 
+def test_when_the_position_on_the_map_leaps_in_front_of_a_narrow_door_the_robot_does_not_notice(node):
+    """The localization moves the robot 6.4 cm aside on the map; its wheels have not moved it. Until the next answer the
+    controller must not steer for that, and the motion gate must still hear how little room is enough (simulation, 2026-12-24)."""
+
+    told, shown, x, y = [], [], DOOR_X - 0.2, DOOR_Y + OFF
+    node.side_pub.publish = lambda message: told.append(round(message.data, 4))
+    node.path_pub.publish = shown.append
+    node.map = grid(half=0.325)
+    for here in (1.0, 1.4, x):
+        stand(node, here, y, wheels=(here - 3.0, y + 1.0))
+        node.scan = scan(node, here, y, half=0.34)
+        before, status = ask(node, planned())
+    middle = lambda path, door: np.mean([p.pose.position.y for p in path.poses if 0.0 < p.pose.position.x - door < 0.25])     # noqa: E731
+    assert status["controller"] in ("Door", "Through") and before.header.frame_id == before.poses[0].header.frame_id == "odom"
+    assert middle(before, DOOR_X - 3.0) == pytest.approx(y + 1.0, abs=0.01)         # by the wheels, straight on
+    assert shown[-1].header.frame_id == "map" and middle(shown[-1], DOOR_X) == pytest.approx(y, abs=0.01)
+    stand(node, x + 0.024, y - 0.064, wheels=(x - 3.0, y + 1.0))
+    node._tell()
+    assert told == [0.005]
+    node.scan = scan(node, x, y, half=0.34)
+    after, status = ask(node, planned())
+    assert middle(after, DOOR_X - 3.0) == pytest.approx(y + 1.0, abs=0.01) and status["waiting"] == ""
+    assert middle(shown[-1], DOOR_X) == pytest.approx(y - 0.064, abs=0.01)          # and the door lies there on the map now
+    node._tell()
+    assert told == [0.005, 0.005]
+
+
 def test_the_way_leads_round_a_handle_that_was_not_seen_while_turning(node):
     """The handle as the L2 filter reports it: a few points beside the way. While the robot turns, they smear. So it waits
     in front of the door until it has had a good look: turning in from the hall, it once met the handle unprepared."""
@@ -250,13 +281,9 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     node.steers_back_pub.publish = word.append
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid(0.325)
-    odom = TransformStamped()
-    odom.header.frame_id, odom.child_frame_id, odom.transform.rotation.w = "map", "odom", 1.0
-    odom.transform.translation.x = 5.0
-    node.tf.set_transform_static(odom, "test")
 
     def at(x):
-        stand(node, x, y)
+        stand(node, x, y, wheels=(x - 5.0, y))
         message = Odometry()
         message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x - 5.0, y
         message.pose.pose.orientation.w = 1.0
@@ -275,14 +302,15 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     assert [message.data for message in word] == [True]
     assert [controller for _, controller in stuck[:7]] == ["Door"] * 7 and stuck[-1][1] == "Back"
     back = stuck[-1][0]
-    assert back.poses[0].pose.position.x == pytest.approx(1.65, abs=0.01) and back.poses[-1].pose.position.x == pytest.approx(1.65 - 0.45, abs=0.03)
+    assert back.header.frame_id == "odom" and back.poses[0].pose.position.x == pytest.approx(1.65 - 5.0, abs=0.01)
+    assert back.poses[-1].pose.position.x == pytest.approx(1.65 - 5.0 - 0.45, abs=0.03)
     assert all(abs(p.pose.orientation.z) < 0.01 and abs(p.pose.position.y - y) < 0.01 for p in back.poses)
     went = [at(x)[1] for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
     assert went == ["Back"] * 4 + ["Door"]
     node._tell()
     assert len(word) == 1
     path, _ = at(1.40)
-    assert path.poses[-1].pose.position.x > DOOR_X + 0.5                # through the door again
+    assert path.poses[-1].pose.position.x > DOOR_X - 5.0 + 0.5          # through the door again
 
 
 def test_as_soon_as_the_casters_are_off_the_threshold_it_may_steer_not_only_at_the_next_answer(node):
@@ -300,7 +328,7 @@ def test_as_soon_as_the_casters_are_off_the_threshold_it_may_steer_not_only_at_t
 
     for x in (1.20, 1.60, 2.00, 2.20):
         rolls(x)
-        stand(node, x, y)
+        stand(node, x, y, wheels=(x + 7.0, y - 3.0))
         node.scan = scan(node, x, y, 0.34)
         ask(node, planned())
     assert told == ["Door", "Door", "Through", "Over"]
@@ -315,9 +343,6 @@ def test_handles_and_going_back_can_be_switched_off(node, monkeypatch):
     clock, y = [100.0], DOOR_Y + OFF
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid(0.325)
-    odom = TransformStamped()
-    odom.header.frame_id, odom.child_frame_id, odom.transform.rotation.w = "map", "odom", 1.0
-    node.tf.set_transform_static(odom, "test")
     footprint = TransformStamped()
     footprint.header.frame_id, footprint.child_frame_id, footprint.transform.rotation.w = "base_link", "base_footprint", 1.0
     node.tf.set_transform_static(footprint, "test")
@@ -342,9 +367,6 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
     clock, y = [100.0], DOOR_Y + OFF
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid(0.325)
-    odom = TransformStamped()
-    odom.header.frame_id, odom.child_frame_id, odom.transform.rotation.w = "map", "odom", 1.0
-    node.tf.set_transform_static(odom, "test")
     node.lidar_x = LIDAR_X
 
     def drive(x, truth):
@@ -356,7 +378,7 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
             message.pose.pose.orientation.w = 1.0
             node._on_odom(message)
             node._on_scan(scan(node, truth(x + part), y, 0.34))
-        stand(node, truth(x), y)
+        stand(node, truth(x), y, wheels=(x, y))
         node.scan = scan(node, truth(x), y, 0.34)
         ask(node, planned())
         clock[0] += 1.0
@@ -387,7 +409,7 @@ def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monke
             message.pose.pose.orientation.w = 1.0
             node._on_odom(message)
             node._on_scan(scan(node, truth(x + part), DOOR_Y))
-        stand(node, truth(x), DOOR_Y)
+        stand(node, truth(x), DOOR_Y, wheels=(x, DOOR_Y))
         node.scan = scan(node, truth(x), DOOR_Y)
         path, _ = ask(node, planned())
         clock[0] += 1.0
@@ -402,8 +424,9 @@ def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monke
     since = told[0]
     assert since.stamp.sec + since.stamp.nanosec * 1e-9 == pytest.approx(112.0, abs=1.1)    # when it reached the edge
     [back, status] = next(s for s in said if s[1]["controller"] == "Back")
-    assert status["waiting"] == "" and back.poses[0].pose.position.x == pytest.approx(edge, abs=0.01)
-    assert back.poses[-1].pose.position.x == pytest.approx(edge - 0.45, abs=0.04)           # 15 cm behind the 30 cm, the goal tolerance
+    here = node.good[4].poses                                           # on the map; the controller gets it by the wheels
+    assert status["waiting"] == "" and back.header.frame_id == "odom" and here[0].pose.position.x == pytest.approx(edge, abs=0.01)
+    assert here[-1].pose.position.x == pytest.approx(edge - 0.45, abs=0.04)                 # 15 cm behind the 30 cm, the goal tolerance
 
 
 def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_tries_again(node, monkeypatch):

@@ -21,11 +21,13 @@ from nav2_msgs.action import NavigateToPose
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Header, String
 
 from homemy_mission.mission_core import (
     ENDING,
     HINTS,
+    NO_WAY,
+    NO_WAY_HINT,
     CommandError,
     Mission,
     MissionPolicy,
@@ -55,6 +57,7 @@ class MissionManager(Node):
         declare("door_path_status_topic", "/homemy/door_path/status_json")
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
         declare("navigate_action", "/navigate_to_pose")
+        declare("look_again_topic", "/homemy/localization/look_again")
         declare("bt_xml", "")
         declare("max_attempts", 3)
         declare("retry_wait_s", 3.0)
@@ -89,12 +92,14 @@ class MissionManager(Node):
         self.lifecycle: Optional[str] = None
         self.lifecycle_at: Optional[float] = None
         self.waits_for = ""                 # what keeps the robot from driving on, from door_path
+        self.no_way = False                 # the planner found none in the last attempt
         self.last_status = None
         self.last_status_at = 0.0
 
         self.nav = ActionClient(self, NavigateToPose, str(value("navigate_action")))
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.active_pub = self.create_publisher(Bool, str(value("drive_active_topic")), LATCHED)
+        self.look_again_pub = self.create_publisher(Header, str(value("look_again_topic")), 10)
         self.create_subscription(String, str(value("command_topic")), self._on_command, COMMANDS)
         self.create_subscription(String, str(value("room_status_topic")), self._on_rooms, LATCHED)
         self.create_subscription(String, str(value("localization_status_topic")), self._on_localization, LATCHED)
@@ -203,6 +208,7 @@ class MissionManager(Node):
         goal.pose.pose.position.x, goal.pose.pose.position.y = float(x), float(y)
         goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
         goal.behavior_tree = self.bt_xml
+        self.no_way = False
         self.goal_epoch += 1
         epoch = self.goal_epoch
         self.goal_handle = None
@@ -247,6 +253,13 @@ class MissionManager(Node):
         else:
             code = getattr(getattr(result, "result", None), "error_code", 0)
             self.mission.drive_failed(now, f"navigation_failed:{code}")
+            self.no_way = code in NO_WAY
+            if self.no_way and self.mission.running:
+                # Perhaps there is one. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
+                # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
+                # 2026-12-24). So before the next attempt it looks where it is and what is really there.
+                self.look_again_pub.publish(Header(stamp=self.get_clock().now().to_msg()))
+                self.mission.note(now, "no way: looks again where it is and what is there")
         self._publish(force=True)
 
     def _cancel(self, reason: str, failed: bool = False) -> None:
@@ -299,8 +312,9 @@ class MissionManager(Node):
                 "failed": "Auftrag nicht erfüllt.",
                 "canceled": "Auftrag abgebrochen.",
             }[mission["state"]]
-            if mission["state"] in ("running", "failed") and self.waits_for in HINTS:
-                message += " " + HINTS[self.waits_for]
+            hint = NO_WAY_HINT if self.no_way else HINTS.get(self.waits_for)
+            if mission["state"] in ("running", "failed") and hint:
+                message += " " + hint
         payload = {
             "schema_version": 1,
             "event": event,

@@ -56,7 +56,7 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
         scan.header.frame_id = "lidar_link"
         scan.ranges = [float(r) for r in apply_mask(ranges, float(angles[0]), 2 * math.pi / 720, sectors)]
         node._on_scan(scan)
-        node._match_after_spin(node.clock)
+        node._match_nearby(node.clock)
 
     node.sees = sees
     yield node
@@ -90,9 +90,50 @@ def test_after_the_wheels_have_spun_it_finds_itself_near_where_it_stood_as_soon_
 def test_it_does_not_guess(manager):
     manager._on_wheels_spin(spin_since(50))                             # nobody knows where it was
     manager.sees(NOW, moving=False)
-    assert manager.sent == [] and manager.spun_from is None
+    assert manager.sent == [] and manager.look_near is None
     manager.trusted.add(49.0, (3.0, 1.5, 0.0))                          # and there the scan does not fit at all
     manager._on_wheels_spin(spin_since(50))
     manager.sees(NOW, moving=False)
     manager.sees(NOW, moving=False)
-    assert manager.sent == [] and manager.spun_from is None             # the search of the whole map takes over
+    assert manager.sent == [] and manager.look_near is None             # the search of the whole map takes over
+
+
+def test_without_a_way_it_looks_where_it_stands_and_forgets_old_obstacles(manager, monkeypatch):
+    """A position 8 cm off closes a narrow door on the costmap, and a robot at rest never puts it right by itself."""
+
+    off = (NOW[0] + 0.05, NOW[1] - 0.06, NOW[2] - math.radians(1.5))
+    monkeypatch.setattr(manager, "_robot_pose", lambda: off)
+    manager.sees(NOW, moving=True)                                      # it has just arrived there
+    manager.guard.ready = True
+    manager._on_look_again(Header())
+    assert manager.guard.ready and manager.obstacles.stale              # nobody plans before the costmap is empty
+    manager.sees(NOW, moving=False)
+    [(pose, sigmas, _)] = manager.sent
+    assert math.dist(pose[:2], NOW[:2]) < 0.04 and abs(math.degrees(pose[2] - NOW[2])) < 1.5 and sigmas == (0.05, 2.0)
+    monkeypatch.setattr(manager, "_robot_pose", lambda: (3.0, 1.5, 0.0))        # nothing there fits: the costmap is emptied all the same
+    manager.obstacles.stale = False
+    manager._on_look_again(Header())
+    manager.sees(NOW, moving=False)
+    assert len(manager.sent) == 1 and manager.look_near is None and manager.obstacles.stale
+    assert manager.guard.ready                                          # where little fits, the trust could not be gained anew
+
+
+def test_the_position_is_checked_on_while_it_looks_again_but_not_after_the_wheels_have_spun(manager, monkeypatch):
+    checks = []
+    monkeypatch.setattr(manager.guard, "update", checks.append)
+    monkeypatch.setattr(manager, "_robot_pose", lambda: NOW)
+    here = TransformStamped()
+    here.header.frame_id, here.child_frame_id = "map", "base_link"
+    here.transform.translation.x, here.transform.translation.y = NOW[:2]
+    here.transform.rotation.z, here.transform.rotation.w = math.sin(NOW[2] / 2), math.cos(NOW[2] / 2)
+    manager.tf_buffer.set_transform_static(here, "test")
+    manager.latest_map.header.frame_id, manager.amcl_cov, manager.initial_pose_sent_at = "map", (200.0, 0.02, 0.5), 50.0
+    manager._on_map(manager.latest_map)
+    manager.trusted.add(49.0, NOW)
+    manager._on_wheels_spin(spin_since(50))
+    manager.sees(NOW, moving=True)
+    assert manager.look_near is not None and checks == []
+    manager.look_near, manager.guard.ready = None, True
+    manager._on_look_again(Header())
+    manager.sees(NOW, moving=True)
+    assert manager.look_near is not None and len(checks) == 1
