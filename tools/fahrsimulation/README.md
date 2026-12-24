@@ -74,7 +74,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kueche,bad
 ```
 
-`--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. `--anhalten 1` hält ihn an jeder engen Tür irgendwo 1 bis 20 s lang fest, wie es der Riegel des L2 tut, und jedes zweite Mal auch rückwärts. `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
+`--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. `--anhalten 1` hält ihn an jeder engen Tür irgendwo 1 bis 20 s lang fest, wie es der Riegel des L2 tut, und jedes zweite Mal auch rückwärts. Der L2 ist hier so unzuverlässig wie sein echter Filter: Er übersieht manche Klinke (`UEBERSEHEN`) und meldet manchmal das ganze Türblatt als vorstehend (`GANZES_BLATT`). `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
 
 `--physik` ersetzt das Rechenmodell des Roboters durch den aus der 3D-Simulation, mit Reifen, Stützrollen und Schwellen. Das dauert etwa zehnmal länger (rund 5 s je Türfahrt), zeigt aber, was dem Rechenmodell entgeht: Auf einer Schwelle rutscht ein Rad, und der Roboter dreht sich anders, als er glaubt. Steht nur ein Rad darauf, neigt er sich, und ein Arm kommt dem Pfosten bis zu 1,4 cm näher; eine Berührung zählt mit. `--rollen 30,8` nimmt andere Stützrollen (Durchmesser und Nachlauf in mm), auch bei `fahrt.py`.
 

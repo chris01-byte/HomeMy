@@ -429,6 +429,21 @@ def juts(door: Door, points: np.ndarray, limits: Limits) -> dict:
     return found
 
 
+def off_the_leaf(door: Door, points: np.ndarray, scan: np.ndarray) -> np.ndarray:
+    """The points without those of a leaf that the small LiDAR sees as well: what stands out does so by more than 2.5 cm."""
+
+    q, seen = door.local(points), door.local(scan)
+    seen = seen[(np.abs(seen[:, 0]) < 1.1) & (np.abs(seen[:, 1]) > 0.20) & (np.abs(seen[:, 1]) < 0.55)]
+    if not len(q) or not len(seen):
+        return points
+    beside = (np.abs(q[:, None, 0] - seen[None, :, 0]) < 0.04) & (q[:, None, 1] * seen[None, :, 1] > 0.0)
+    inwards = np.where(beside, np.abs(seen[None, :, 1]) - np.abs(q[:, None, 1]), np.nan)
+    leaf = np.full(len(q), math.inf)                    # how far each point stands out of it towards the way
+    there = beside.sum(axis=1) >= 2
+    leaf[there] = np.nanmedian(inwards[there], axis=1)
+    return points[leaf > 0.025]
+
+
 def leaf_behind(door: Door, key: tuple, jut: Jut, scan: np.ndarray) -> bool:
     """The small LiDAR sees the leaf from which the jut stands out where it was: 1 to 9 cm behind the tip."""
 
@@ -573,8 +588,13 @@ def approach(p: np.ndarray, keep: int, middle: int, lane: Lane, obstacles: np.nd
     """
 
     q = lane.door.local(p)
-    if standing and -max(limits.before, lane.join + 0.10) < q[keep, 0] < limits.longest and abs(q[keep, 1]) < 0.25 and np.all(np.abs(q[keep:middle + 1, 1]) < 0.30):
-        return p[:keep], float(q[keep, 0])              # already in front of the door, or in it: on the lane at once
+    if standing and -max(limits.before, lane.join + 0.10) < q[keep, 0] < limits.longest and abs(q[keep, 1]) < 0.25:
+        # Already in front of the door, or in it: on the lane at once, if the route leads there too. Close to a handle and
+        # almost on the lane also if the route keeps away from the leaf: back to where the lane begins it would have to turn
+        # round beside the handle.
+        along, near = float(q[keep, 0]), -lane.join < q[keep, 0] < 0.0 and abs(lane.beside(p[keep][None])[0, 1]) < 0.06
+        if np.all(np.abs(q[keep:middle + 1, 1]) < 0.30) or near and not occupied(lane, obstacles, limits, along, 0.0):
+            return p[:keep], along
     ways = []
     if middle < keep:
         return None                                     # behind the wall, but beside the lane
@@ -1218,7 +1238,7 @@ class DoorPath:
                 continue
             ahead = along < 0.0 and (len(robot) < 3 or math.cos(robot[2] - p.seen.yaw) > 0.3)      # the tower hides what is behind it
             p.looked += ahead
-            fresh = juts(p.seen, points, self.limits)
+            fresh = juts(p.seen, off_the_leaf(p.seen, points, scan), self.limits)
             for key in set(p.out) | set(fresh):
                 old, new = p.out.get(key), fresh.get(key)
                 if new is None:

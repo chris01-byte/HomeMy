@@ -1148,6 +1148,50 @@ def test_now_and_then_a_look_does_not_show_a_handle_that_is_there():
     assert known("xx---") == ["wait", "x", "x", "x", "-"]               # the leaf was moved
 
 
+def test_close_to_the_handle_and_almost_on_its_line_the_robot_does_not_go_back_to_where_the_line_begins():
+    """It had gone back beside the handle. The planner's route kept 32 cm away from the leaf, and so the way led 40 cm back
+    first: the robot turned on the spot beside the handle, and the L2 held it there for good (calculated drive, 2026-12-24)."""
+
+    scan, handle = with_a_leaf(0.68, -1)                                # the leaf stands on the left in front of the door
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    robot = (1.22, 1.0 - 0.047, math.radians(-7.5))
+    doors.set_path(resample([robot[:2], (1.45, 0.68), (1.80, 0.92), (2.0, 1.0), (4.0, 1.0)], 0.05))
+    for _ in range(3):
+        doors.look(robot, scan)
+        doors.look_beside(robot, handle, scan)
+    path = doors.result(robot, scan)
+    [p] = doors.passages
+    assert p.fitted and p.used.before == pytest.approx(-0.074, abs=0.015)
+    assert path[:, 0].min() > robot[0] - 0.06 and np.diff(path[:, 0]).min() > -0.02
+    assert abs(np.interp(1.40, path[:, 0], path[:, 1]) - 0.935) < 0.015       # beside the handle it is on the line
+
+
+def test_a_leaf_that_the_l2_reports_as_a_whole_does_not_make_the_handle_longer():
+    """When the filter of the L2 misses the odometry or a fresh scan, it cannot tell the leaf from what stands out of it. The
+    handle grew from 13 to 44 cm, almost to the wall, and the door counted as blocked (whole software, 2026-12-24)."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    robot = (0.92, 1.0, 0.0)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    away = RNG.uniform(0.10, 0.76, 60)
+    leaf = np.stack([WALL_X + away, 1.0 + 0.34 + RNG.normal(0.0, 0.007, 60)], axis=1)
+    doors.look(robot, scan)
+    [p] = doors.passages
+    for shown in (handle, handle, *[np.vstack([handle, leaf])] * 8):
+        doors.look_beside(robot, shown, scan)
+        doors.result(robot, scan)
+    jut = p.beside(doors.limits)[1, 1]
+    assert 0.60 < jut.begin < 0.68 and 0.74 < jut.end < 0.80 and jut.tip == pytest.approx(0.285, abs=0.012)      # from the front face
+    assert doors.waiting == "" and p.used.behind < -0.05
+    without = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    without.set_path(STRAIGHT)
+    without.look(robot, scan)
+    for _ in range(4):
+        without.look_beside(robot, leaf, scan)                          # and a leaf without a handle has none
+    assert not without.passages[0].out
+
+
 def test_noise_seen_once_beside_a_leaf_is_forgotten():
     """The leaf keeps only what was seen twice. Two single points minutes apart are no handle."""
 
