@@ -49,7 +49,8 @@ LOOK_AGAIN_LEAST = 0.3          # share of that which is still worth something
 FORGET, FORGET_ANGLE = 0.25, math.radians(25)               # after that much motion it is somewhere else
 LONGEST_WAIT = 30.0             # s; the wait doubles each time a release did not help
 ASKED = 0.18                    # s a request counts as present: commands at 20 Hz may be late, but less than hold_time
-SETTLED = 10.0                  # s of driving after which a release counts as a success
+SETTLED = 10.0                  # s of driving after which a release counts as a success, or this much of a way:
+PROGRESS, PROGRESS_ANGLE = 0.10, math.radians(10)
 PAUSE = 1.0                     # s without a command to move, after which the waiting for a clear way begins anew
 
 
@@ -105,6 +106,7 @@ class Latch:
         self.near = {}                              # direction -> (m, rad) driven when something was very close there
         self.driven = 0.0, 0.0                      # m and rad of all commands so far, back counts negative
         self.opened_at, self.failed = None, 0       # last release by itself, and how many did not help
+        self.opened_here = 0.0, 0.0                 # what it had driven then
 
     def restarted(self):
         """The program was restarted while the robot was in use: heal like after any other fault."""
@@ -118,7 +120,9 @@ class Latch:
         self.needs_person = not self.limits.self_release_after
         self.hidden, self.gone_back, self.stepping = False, 0.0, False
         if self.opened_at is not None and now is not None:
-            self.failed = self.failed + 1 if now - self.opened_at < SETTLED else 0
+            helped = (now - self.opened_at >= SETTLED or abs(self.driven[0] - self.opened_here[0]) >= PROGRESS
+                      or abs(self.driven[1] - self.opened_here[1]) >= PROGRESS_ANGLE)
+            self.failed = 0 if helped else self.failed + 1
             self.opened_at = None
 
     def _open(self):
@@ -308,7 +312,7 @@ class Latch:
             self.clear_at = now
             if now - self.clear_since >= self.patience:
                 self._open()
-                self.opened_at = now
+                self.opened_at, self.opened_here = now, self.driven
         elif self.clear_since is not None:
             self.clear_since += dt
 

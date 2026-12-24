@@ -140,6 +140,32 @@ def test_a_flapping_fault_makes_it_wait_longer_each_time(moving):
     assert moving.latch.patience == 2.5
 
 
+def test_only_a_release_without_progress_makes_it_wait_longer(moving):
+    """In a narrow door it drives 5 cm/s. Three short faults 15 cm apart made it wait 3, 9 and 18 s (simulation, 2026-12-24)."""
+    for speed, turning, patience in ((0.05, 0.0, 2.5), (0.0, 0.1, 2.5), (0.01, 0.0, 5.0)):
+        moving.latch.failed = 0
+        for _ in range(2):
+            moving.latch.on_stop("stop_zone", moving.now)
+            moving.run(moving.latch.patience + 0.2, (speed, turning))
+            assert not moving.latch.closed
+            moving.run(3.0, (speed, turning))                   # 15 cm, 17 degrees, 3 cm
+        moving.latch.on_stop("stop_zone", moving.now)
+        assert moving.latch.patience >= patience and (moving.latch.patience == 2.5) == (patience == 2.5)
+
+
+def test_the_state_tells_a_missing_input_from_an_obstacle(moving):
+    """Others read these words: a mission gave up for good while the L2 was missing for 15 s (simulation, 2026-12-24)."""
+    moving.run(1.0, (0.2, 0.0), clouds=False)
+    assert moving.latch.doing == "waits for: no present obstacle cloud"
+    moving.run(0.5, (0.2, 0.0))
+    assert moving.latch.closed and moving.latch.doing == "waits for a clear way"
+    moving.run(3.0, (0.2, 0.0))
+    assert not moving.latch.closed
+    moving.latch.on_stop("stop_zone", moving.now)
+    moving.run(0.5, **HELD)
+    assert moving.latch.doing == "waits for a clear way"
+
+
 def test_restart_of_the_program_is_a_fault_and_not_a_start():
     d = Drive()
     d.latch.restarted()

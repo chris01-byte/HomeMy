@@ -111,7 +111,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Obstacle, somebody in the way | slows down, waits, goes on once the way is clear |
 | Hard stop | releases itself after 2.5 s of healthy inputs and a clear way (`self_release_after`) |
 | Clouds, arm position or monitor missing | stands, then the same |
-| Stopped again within 10 s | doubles the wait, up to 30 s |
+| Stopped again within 10 s without 10 cm or 10° of progress | doubles the wait, up to 30 s |
 | The planner pauses for up to 1 s meanwhile | the wait goes on where it was |
 | Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |
@@ -122,7 +122,11 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 A person is needed after switching on, and if something is still too close after going back or there
 is no way back, neither its own nor a measured one: service `stop_latch/release`. After a start by the Power button the
 lifecycle manager shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
-`stop_latch/state` says what the robot is doing.
+`stop_latch/state` says what the robot is doing: `open`, or `closed: <why>; ` and then
+`needs a person`, `waits for: <input that is missing>`, `waits for a clear way`,
+`waits: something is behind it` or `goes back to look again`. While an input is missing no drive can
+succeed, but the input comes back by itself, after a restart of the L2 within two minutes: whoever
+gives the robot its orders should wait and not give up (`test_the_state_tells_a_missing_input_from_an_obstacle`).
 `self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.
 
 **All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`.** With the
