@@ -69,11 +69,13 @@ Simulation, 2026-12-24. The three rows of the table above are tests now:
 
 Also new: while the drive does not answer, an order waits for up to 180 s instead of failing after 11 s, and the app says why. After every emergency stop the robot looks where it stands, because it may have been pushed.
 
-Not tested: a robot that is really pushed while its motors have no power; anything on the robot.
+In the whole software the robot was also pushed 25 cm back and turned by 25 degrees while its motors had no power: it found itself again and drove the new order.
+
+Not tested: anything on the robot.
 
 ## Risks and Rollback
 
 - That the ESS23-RS controllers lose their ramps without power is an assumption, supported by two readings from the source robot (`contracts/hardware/drivebase-commissioning.md`). It is checked in the first bring-up, before the wheels touch the floor. If it is wrong, the switch of the prototype goes unnoticed, and the robot drives on by itself as before.
 - A loose plug in the motor supply ends the order as well. That is a hardware fault, and those latch too.
-- Somebody can push the robot while its motors have no power. Its wheels then report nothing: it must find itself on the map again before the next order. Up to 12 cm and 14 degrees the look after the stop puts it right. Whether it notices a longer push everywhere is being measured.
+- Somebody can push the robot while its motors have no power. Its wheels then report nothing: it must find itself on the map again before the next order. So after every emergency stop the robot compares its laser scan with the map. Up to 60 cm and 60 degrees that finds it at once; beyond, its position counts as not trusted, and the whole map is searched. Calculated for 180 places in three homes and 14 pushes each, up to 1.5 m: it never set a wrong position; in 9 of the 1440 cases with at least 70 cm or 90 degrees it went on trusting the old one at first (`src/homemy_navigation/README.md`).
 - Rollback: revert this decision. The robot then drives on by itself after the release, as measured above.

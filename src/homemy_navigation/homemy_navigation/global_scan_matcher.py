@@ -14,7 +14,8 @@ src/robot_navigation/robot_navigation/global_scan_matcher.py, Commit 05439c7
 - Die Schrittweite der groben Suche richtet sich nach der Kartenaufloesung
   (rund 0,10 bis 0,12 m) statt fest vier Zellen, weil HomeMy-Karten 5 cm
   statt 3 cm Raster haben.
-- ``search_nearby`` sucht nur um eine bekannte Lage herum.
+- ``search_around`` sucht nur im Umkreis einer bekannten Lage. Sie bemerkt
+  auch, dass jemand den Roboter gerollt oder gedreht hat.
 """
 
 from dataclasses import dataclass
@@ -46,6 +47,7 @@ class ScanCandidate:
     yaw_rad: float
     score: float
     endpoint_within_0_15_m_ratio: float
+    at_rim: bool = False        # nur search_around
 
 
 @dataclass(frozen=True)
@@ -243,7 +245,8 @@ def scan_candidates_consistent(
         <= maximum_yaw_error_rad)
 
 
-def _distinct_best(pose_x, pose_y, pose_yaw, scores, count):
+def _distinct_best(pose_x, pose_y, pose_yaw, scores, count,
+                   position_m=DISTINCT_POSITION_M, yaw_deg=DISTINCT_YAW_DEG):
     selected = []
     for index in np.argsort(scores)[::-1]:
         if scores[index] < 0.0:
@@ -253,9 +256,9 @@ def _distinct_best(pose_x, pose_y, pose_yaw, scores, count):
             float(pose_yaw[index]), float(scores[index]), int(index))
         if all(
             math.hypot(candidate[0] - previous[0],
-                       candidate[1] - previous[1]) >= DISTINCT_POSITION_M
+                       candidate[1] - previous[1]) >= position_m
             or angular_difference(candidate[2], previous[2])
-            >= math.radians(DISTINCT_YAW_DEG)
+            >= math.radians(yaw_deg)
             for previous in selected
         ):
             selected.append(candidate)
@@ -337,40 +340,52 @@ def search_global_pose(
         candidates=candidates, valid_scan_points=int(points.shape[0]))
 
 
-def search_nearby(
+def _grid_around(pose, reach_m, step_m, reach_deg, step_deg):
+    away = np.arange(-reach_m, reach_m + 1e-6, step_m)
+    turn = np.radians(np.arange(-reach_deg, reach_deg + 1e-6, step_deg))
+    return tuple(pose[i] + offset.ravel() for i, offset in enumerate(
+        np.meshgrid(away, away, turn, indexing='ij')))
+
+
+def search_around(
         scorer: MapScorer, laser_points: np.ndarray, *,
         laser_translation_x: float, laser_translation_y: float,
         laser_yaw_rad: float, pose: Tuple[float, float, float],
-        reach_m: float = 0.12, reach_deg: float = 14.0) -> ScanCandidate:
-    """Die Lage nahe einer bekannten, an der der Scan am besten passt.
+        reach_m: float = 0.60, reach_deg: float = 60.0) -> ScanCandidate:
+    """Die Lage im Umkreis einer bekannten, an der der Scan am besten passt.
 
-    Erst in Schritten von 3 cm und 1 Grad, dann von 1 cm und 0,25 Grad. Das
-    dauert rund 0,1 s, die Suche auf der ganzen Karte mehrere Sekunden.
+    Liegt sie am Rand (``at_rim``), steht der Roboter weiter draussen, und sie
+    ist falsch, so gut sie auch aussieht. Sonst war es an 180 zufaelligen
+    Standorten in drei Wohnungen und an 60 Standbildern aus Fahrten immer die
+    wahre (Simulation, 24.12.2026). Eine Suche nur bis 12 cm und 14 Grad hielt
+    nach 30 cm Schub in 7 von 10 Faellen eine falsche fuer sicher. Rund 0,2 s;
+    die ganze Karte dauert mehrere Sekunden.
     """
     points = np.asarray(laser_points, dtype=np.float64)
-    best, found = np.asarray(pose, dtype=np.float64), None
-    for step, reach, step_deg, deg, beams, rays in (
-            (0.03, reach_m, 1.0, reach_deg, COARSE_RAYS, 48),
-            (0.01, 0.02, 0.25, 1.0, REFINE_RAYS, 120)):
-        away = np.arange(-reach, reach + 1e-6, step)
-        turn = np.radians(np.arange(-deg, deg + 1e-6, step_deg))
-        x, y, yaw = (best[i] + offset.ravel() for i, offset in enumerate(
-            np.meshgrid(away, away, turn, indexing='ij')))
-        endpoints = transform_points(
+
+    def score(poses, beams, rays):
+        return scorer.score(*poses, transform_points(
             select_evenly(points, beams), laser_translation_x,
-            laser_translation_y, laser_yaw_rad)
-        free = build_ray_samples(
-            points, laser_translation_x, laser_translation_y, laser_yaw_rad,
-            rays)
-        scores, ratios = scorer.score(x, y, yaw, endpoints, free)
-        i = int(np.argmax(scores))
-        best = np.array((x[i], y[i], yaw[i]))
-        found = ScanCandidate(
-            x_m=float(x[i]), y_m=float(y[i]),
-            yaw_rad=math.atan2(math.sin(yaw[i]), math.cos(yaw[i])),
-            score=float(scores[i]),
-            endpoint_within_0_15_m_ratio=float(ratios[i]))
-    return found
+            laser_translation_y, laser_yaw_rad), build_ray_samples(
+                points, laser_translation_x, laser_translation_y,
+                laser_yaw_rad, rays))
+
+    poses = _grid_around(pose, reach_m, 0.06, reach_deg, 3.0)
+    seeds = _distinct_best(*poses, score(poses, 120, 24)[0], 10, 0.10, 6.0)
+    poses = tuple(np.concatenate(part) for part in zip(*(
+        _grid_around(seed[:3], 0.03, 0.03, 1.5, 1.5) for seed in seeds)))
+    seed = _distinct_best(*poses, score(poses, COARSE_RAYS, 48)[0], 1)[0]
+    poses = _grid_around(seed[:3], 0.02, 0.01, 1.5, 0.25)
+    scores, ratios = score(poses, REFINE_RAYS, 120)
+    i = int(np.argmax(scores))
+    x, y, yaw = (float(part[i]) for part in poses)
+    turned = math.remainder(yaw - pose[2], 2 * math.pi)
+    return ScanCandidate(
+        x_m=x, y_m=y, yaw_rad=math.remainder(yaw, 2 * math.pi),
+        score=float(scores[i]),
+        endpoint_within_0_15_m_ratio=float(ratios[i]),
+        at_rim=(max(abs(x - pose[0]), abs(y - pose[1])) > reach_m - 0.06
+                or abs(turned) > math.radians(reach_deg - 4.0)))
 
 
 def result_is_accepted(

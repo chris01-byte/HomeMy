@@ -168,7 +168,17 @@ def mission_link(port):
     link = WebSocketClient(port)
     link.send({"op": "advertise", "topic": MISSION_COMMAND, "type": "std_msgs/String"})
     link.send({"op": "subscribe", "topic": MISSION_STATUS, "type": "std_msgs/String"})
-    return link
+    # A command in the same moment can get lost: the bridge has only just made its publisher, and the mission manager does not know it.
+    # A person presses the button seconds later. So knock until somebody answers; no mission is running yet.
+    for number in range(20):
+        publish_json(link, MISSION_COMMAND, {"command": "cancel", "request_id": f"knock-{number}"})
+        try:
+            link.wait_status(MISSION_STATUS, lambda s: str(s.get("request_id")).startswith("knock-"), timeout=1.0)
+        except AssertionError:
+            continue
+        link.drain()
+        return link
+    raise AssertionError("the mission manager does not answer")
 
 
 def go_to_room(link, room_id, request_id, record_as=None):
@@ -207,7 +217,7 @@ def stands_still(probe, seconds):
     assert probe.moved_since(since) < 0.005, probe.gate
 
 
-def an_emergency_stop_ends_the_order(stack, probe, missions, number, node, parameter, stop, released, result, seconds):
+def an_emergency_stop_ends_the_order(stack, probe, missions, number, node, parameter, stop, released, result, seconds, push):
     """Stopped on the way, the robot stands after the release until a new order comes."""
 
     started = go_to_room(missions, "kueche", f"ios-stop-{number}a")
@@ -218,10 +228,19 @@ def an_emergency_stop_ends_the_order(stack, probe, missions, number, node, param
     set_parameter(stack, node, parameter, stop)
     probe.spin(2.0)
     stands_still(probe, seconds)
+    if push:                            # somebody rolls it back and turns it
+        for name, value in push.items():
+            set_parameter(stack, node, name, value)
+        probe.spin(1.0)
     set_parameter(stack, node, parameter, released)
     ended = wait_mission(missions, lambda m: m["state"] != "running", timeout=20, record_as=f"mission_{result}")
     assert (ended["mission"]["state"], ended["mission"]["result"]) == ("canceled", result), ended
     stands_still(probe, 8.0)            # it used to drive on after 0.2 s, and after 4.4 s with the switch of the prototype
+
+    probe.spin_until(lambda: probe.localization["ready"] and probe.localization["pose"] is not None, 60, "knows where it is")
+    (x, y), estimate = probe.pose(), probe.localization["pose"]
+    off = math.hypot(estimate["x"] + START[0] - x, estimate["y"] + START[1] - y)
+    assert off < 0.12, (off, probe.localization)
 
     started = go_to_room(missions, "kueche", f"ios-stop-{number}b")
     assert started["ok"], started["message"]
@@ -407,8 +426,8 @@ def mapping_run_then_drive_to_rooms(stack):
             # The emergency stop as the power board will report it, and the switch of the prototype, which tells nobody.
             # With the switch the order used to fail by itself after 11 s. How long the stop lasts must not decide anything.
             for number, stop in enumerate((
-                    ("lifecycle_bridge", "estop_pressed", True, False, "emergency_stop", 1.0),
-                    ("homemy_sim_base", "motor_power", False, True, "motor_power_lost", 15.0)), 1):
+                    ("lifecycle_bridge", "estop_pressed", True, False, "emergency_stop", 1.0, {}),
+                    ("homemy_sim_base", "motor_power", False, True, "motor_power_lost", 15.0, {"push_m": -0.25, "push_deg": 25.0})), 1):
                 an_emergency_stop_ends_the_order(stack, probe, missions, number, *stop)
             # Meanwhile no order is taken.
             for node, parameter, stop, released, reason, blocked in (

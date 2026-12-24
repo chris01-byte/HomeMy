@@ -4,6 +4,6 @@
     {"name": "runde", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,arbeitszimmer,wohnzimmer,flur", "ausgeben": true},
     {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6, "ausgeben": true},
     {"name": "ausfall", "zuhause": "zuhause_2", "ziele": "kueche,bad", "ausfall_s": 15, "ausgeben": true},
-    {"name": "nothalt", "zuhause": "zuhause_2", "ziele": "kueche,bad", "nothalt": "knopf,schalter", "ausgeben": true}
+    {"name": "nothalt", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer", "nothalt": "knopf,schalter,schieben", "ausgeben": true}
   ]
 }
