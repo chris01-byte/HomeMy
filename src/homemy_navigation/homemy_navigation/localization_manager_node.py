@@ -86,6 +86,7 @@ from homemy_navigation.localization_core import (
 )
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+SETTLED = {State.PRIMARY_STATE_UNCONFIGURED, State.PRIMARY_STATE_INACTIVE, State.PRIMARY_STATE_ACTIVE, State.PRIMARY_STATE_FINALIZED}
 MAYBE_MOVED = "maybe moved"         # from the mission manager after an emergency stop; else it asks because it finds no way
 # At the rim the scan has to fit better by so much than where the robot was thought to be. For robots at rest no place was ever better
 # by more than 0.001, for those pushed by 30 cm it was 0.03 to 0.25 (105 scans each, simulation, 2026-12-24).
@@ -553,6 +554,8 @@ class LocalizationManager(Node):
             if not get_client.service_is_ready():
                 raise StepFailed(f"{key}: lifecycle service not available")
             future = get_client.call_async(GetState.Request())
+                if state not in SETTLED:            # else it could become active right after it was found not to be
+                    raise StepFailed(f"{key}: still {response.current_state.label}")
 
             def after(response):
                 state = response.current_state.id

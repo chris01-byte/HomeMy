@@ -1,6 +1,7 @@
 """The localization manager after the wheels have spun: the robot stands where it stood, a little turned."""
 
 import math
+import pathlib
 
 import numpy as np
 import pytest
@@ -143,6 +144,46 @@ def test_a_robot_that_was_pushed_after_an_emergency_stop_finds_itself_or_knows_t
     manager.sees(NOW, moving=False)
     lm.LocalizationManager._send_initial_pose(manager, NOW, (0.1, 3.0), "global_search")
     assert not manager.moved                                            # found
+
+
+def answers(state, label):
+    """A lifecycle node in this state; ``asked`` collects the transitions."""
+
+    reply = type("Reply", (), {"current_state": type("Now", (), {"id": state, "label": label})()})()
+    asked = []
+
+    def client(respond):
+        return type("Client", (), {"service_is_ready": lambda _s: True, "call_async": lambda _s, request: respond(request)})()
+
+    return (client(lambda _request: reply), client(lambda request: asked.append(request.transition.id))), asked
+
+
+def test_slam_that_is_just_being_switched_does_not_count_as_off(manager):
+    """It became active right after that and disturbed the localization for good (build server, 2026-12-24)."""
+
+    for state, label, plan in ((lm.State.TRANSITION_STATE_CONFIGURING, "configuring", None), (lm.State.TRANSITION_STATE_ACTIVATING, "activating", None),
+                               (lm.State.PRIMARY_STATE_UNCONFIGURED, "unconfigured", 0), (lm.State.PRIMARY_STATE_INACTIVE, "inactive", 0),
+                               (lm.State.PRIMARY_STATE_ACTIVE, "active", 1)):
+        manager.lifecycle_clients["slam"], _ = answers(state, label)
+        manager.steps.clear()
+        manager._ensure_state("slam", False)()
+        future, after = manager.pending
+        if plan is None:
+            with pytest.raises(lm.StepFailed):
+                after(future)
+        else:
+            after(future)
+            assert len(manager.steps) == plan
+
+
+def test_only_the_localization_manager_switches_slam():
+    from launch.actions import DeclareLaunchArgument
+    from launch.launch_description_sources import get_launch_description_from_python_launch_file
+    from launch_ros.actions import LifecycleNode
+
+    file = pathlib.Path(__file__).resolve().parents[1] / "launch" / "slam.launch.py"
+    argument, slam = get_launch_description_from_python_launch_file(str(file)).entities
+    assert isinstance(argument, DeclareLaunchArgument) and isinstance(slam, LifecycleNode)
 
 
 def test_the_position_is_checked_on_while_it_looks_again_but_not_after_the_wheels_have_spun(manager, monkeypatch):

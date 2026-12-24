@@ -54,7 +54,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 
 ## Kartieren mit slam_toolbox
 
-`launch/slam.launch.py` startet slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.
+`launch/slam.launch.py` startet das Programm slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`; ein- und ausgeschaltet wird es allein vom `localization_manager`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.
 
 ## Fahren mit Nav2
 
