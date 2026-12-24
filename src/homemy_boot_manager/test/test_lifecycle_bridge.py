@@ -116,6 +116,7 @@ def test_bridge_falls_silent_for_good_when_the_real_source_comes_later(harness):
     assert not refused[0].successful
     harness.nodes.remove(real)
     real.destroy_node()                                                   # the PMU chain dies: nobody knows, nobody speaks
+    spin(0.5)                                                             # its last message may still be on its way
     seen["estop"].clear()
     spin(1.5)
     assert seen == {"state": [], "estop": []}
