@@ -16,6 +16,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import sys
 import time
 from datetime import datetime, timezone
@@ -63,6 +64,30 @@ def eingriffe(protokoll):
                 zu_spaet=protokoll.count(ZU_SPAET))
 
 
+NORMAL = ("observation buffer", "Aborting handle", "No goal checker", "No progress checker")      # beim Wechsel des Reglers und beim Start
+
+
+def mitschrift(protokoll, t0, dauer, pause=10.0):
+    """Was Schutz, Türregel und Ortung während der Fahrt gemeldet haben und alle Warnungen, mit der Zeit der Fahrt.
+
+    Dieselbe Meldung innerhalb von ``pause`` Sekunden steht nur einmal da, mit ihrer Anzahl."""
+    zeilen, offen = [], {}
+    for zeile in protokoll.splitlines():
+        teile = re.match(r"\[(\w+)-\d+\] \[(\w+)\] \[([\d.]+)\] \[[^\]]*\]: (.*)", zeile)
+        if not teile or any(n in zeile for n in NORMAL) or not t0 <= float(teile[3]) <= t0 + dauer:
+            continue
+        wer, art, zeit, text = teile[1], teile[2], float(teile[3]) - t0, teile[4]
+        if art == "INFO" and wer not in ("stop_latch", "door_path", "localization_manager", "l2_filter"):
+            continue
+        dieselbe = offen.get(schluessel := (wer, re.sub(r"[-+\d.]+", "", text)))
+        if dieselbe and zeit - dieselbe[4] < pause:
+            dieselbe[3:] = dieselbe[3] + 1, zeit
+        else:
+            zeilen.append([zeit, wer, text[:200], 1, zeit])
+            offen[schluessel] = zeilen[-1]
+    return "\n".join(f"  {von:6.1f} {wer}: {text}" + (f"  ({mal}-mal bis {bis:.1f})" if mal > 1 else "") for von, wer, text, mal, bis in zeilen)
+
+
 def auszug(protokoll, letzte=60):
     """Jede Warnung beim ersten Mal, dann das Ende. Ohne die Kostenkarten, die fünfmal je Sekunde dasselbe melden."""
     zeilen = [z for z in protokoll.splitlines() if "observation buffer" not in z and "CMD:" not in z]
@@ -79,15 +104,24 @@ class Gescheitert(Exception):
     pass
 
 
-def vorrang(domaene):
-    """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
+def programme(domaene, namen):
+    """Die Ordner in /proc der Programme dieser Fahrt, die so heißen."""
     for p in Path("/proc").iterdir():
         try:
             if p.name.isdigit() and f"ROS_DOMAIN_ID={domaene}".encode() in (p / "environ").read_bytes().split(b"\0"):
-                name = [Path(teil).name for teil in (p / "cmdline").read_text(errors="replace").split("\0") if "/lib/" in teil]
-                if any(eilig in name for eilig in EILIG):
-                    for faden in (p / "task").iterdir():
-                        os.setpriority(os.PRIO_PROCESS, int(faden.name), -10)
+                teile = [Path(teil).name for teil in (p / "cmdline").read_text(errors="replace").split("\0") if "/lib/" in teil]
+                if any(name in teile for name in namen):
+                    yield p
+        except OSError:
+            continue
+
+
+def vorrang(domaene):
+    """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
+    for p in programme(domaene, EILIG):
+        try:
+            for faden in (p / "task").iterdir():
+                os.setpriority(os.PRIO_PROCESS, int(faden.name), -10)
         except OSError:
             continue
     for faden in os.listdir("/proc/self/task"):
@@ -100,7 +134,7 @@ class Fahrt:
         self.node = stack["node"]
         self.executor = SingleThreadedExecutor(context=stack["context"])
         self.executor.add_node(self.node)
-        self.status, self.bediener, self.anlage = {}, None, None
+        self.status, self.bediener, self.anlage, self.auftrag = {}, None, None, 0
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         for k, t in STATUS.items():
             self.node.create_subscription(String, t, lambda m, k=k: self.status.__setitem__(k, json.loads(m.data)), LATCHED)
@@ -184,6 +218,36 @@ class Springer:
         self.setzen.publish(m)
         weit = 100 * (abs(fehler) + self.weite)
         self.f.rek.ereignis(f"{name}: Ortung absichtlich um {weit:.1f} cm zur Seite versetzt.".replace(".", ",", 1), quelle="Prüfung")
+
+
+class Ausfall:
+    """In jedem Auftrag kommt nach 1,5 m so viele Sekunden lang nichts vom L2, als startete er sich nach einer Störung neu."""
+
+    def __init__(self, f, dauer):
+        self.f, self.dauer, self.auftrag, self.ab, self.bis = f, dauer, None, 0.0, None
+        f.node.create_timer(0.1, self.schauen)
+
+    def schauen(self):
+        jetzt, weg = time.monotonic(), self.f.rek.zustand["travel"]
+        if self.auftrag != self.f.auftrag:
+            self.auftrag, self.ab = self.f.auftrag, weg + 1.5
+        if self.ab is not None and weg >= self.ab:
+            self.ab, self.bis = None, jetzt + self.dauer
+            self.signal(signal.SIGSTOP)
+            self.f.rek.ereignis(f"Der L2 liefert absichtlich {self.dauer:.0f} s lang nichts.", quelle="Prüfung")
+        if self.bis is not None and jetzt >= self.bis:
+            self.ende()
+            self.f.rek.ereignis("Der L2 liefert wieder.", quelle="Prüfung")
+
+    def signal(self, welches):
+        for p in programme(self.f.node.context.get_domain_id(), ["l2_driver"]):
+            os.kill(int(p.name), welches)
+
+    def ende(self):
+        """Auch wenn die Fahrt vorher endet: Ein angehaltenes Programm lässt sich nicht beenden."""
+        if self.bis is not None:
+            self.bis = None
+            self.signal(signal.SIGCONT)
 
 
 def winkel(w):
@@ -300,9 +364,15 @@ def raum(f, args):
     f.warte(1.0)
     if args.spruenge:
         f.springer = Springer(f, args.spruenge / 100)
-    for name in args.ziel.split(","):
-        in_raum(f, args, name, args.frist)
-        f.warte(1.5)
+    ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
+    try:
+        for name in args.ziel.split(","):
+            f.auftrag += 1
+            in_raum(f, args, name, args.frist)
+            f.warte(1.5)
+    finally:
+        if ausfall:
+            ausfall.ende()
 
 
 def main():
@@ -322,6 +392,7 @@ def main():
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
+    p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
@@ -380,8 +451,9 @@ def main():
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
-        griff_ein = eingriffe(Path(stack["log"]).read_text(errors="replace"))
-        if griff_ein["zu_spaet"] > 10:
+        gemeldet = Path(stack["log"]).read_text(errors="replace")
+        griff_ein = eingriffe(gemeldet)
+        if griff_ein["zu_spaet"] > 10 and not args.ausfall:
             zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
         dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
@@ -395,6 +467,7 @@ def main():
     (lager / f"{kennung}.tuerweg").write_text("\n".join(f.rek.tuerweg))
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
+    print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,

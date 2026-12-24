@@ -26,13 +26,17 @@ from std_msgs.msg import Bool, Header, String
 from homemy_mission.mission_core import (
     ENDING,
     HINTS,
+    MISSED_TOO_LONG_HINT,
+    MISSING_INPUT_HINT,
     NO_WAY,
     NO_WAY_HINT,
+    PERSON_HINT,
     CommandError,
     Mission,
     MissionPolicy,
     Preconditions,
     idle_dict,
+    latch_waits_for,
     parse_command,
     start_block_reason,
 )
@@ -56,12 +60,15 @@ class MissionManager(Node):
         declare("mapping_active_topic", "/homemy/mapping_mode/active")
         declare("door_path_status_topic", "/homemy/door_path/status_json")
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
+        declare("stop_latch_state_topic", "/stop_latch/state")          # of the L2; without it nobody publishes there
         declare("navigate_action", "/navigate_to_pose")
         declare("look_again_topic", "/homemy/localization/look_again")
         declare("bt_xml", "")
         declare("max_attempts", 3)
         declare("retry_wait_s", 3.0)
         declare("localization_grace_s", 30.0)
+        declare("protection_grace_s", 180.0)
+        declare("max_pauses", 10)
         declare("room_status_timeout_s", 6.0)
         declare("input_timeout_s", 3.0)
         declare("status_period_s", 0.5)
@@ -70,7 +77,8 @@ class MissionManager(Node):
             return self.get_parameter(name).value
 
         self.policy = MissionPolicy(int(value("max_attempts")), float(value("retry_wait_s")),
-                                    float(value("localization_grace_s")))
+                                    float(value("localization_grace_s")), float(value("protection_grace_s")),
+                                    int(value("max_pauses")))
         self.bt_xml = str(value("bt_xml"))
         self.room_timeout = float(value("room_status_timeout_s"))
         self.input_timeout = float(value("input_timeout_s"))
@@ -93,6 +101,7 @@ class MissionManager(Node):
         self.lifecycle_at: Optional[float] = None
         self.waits_for = ""                 # what keeps the robot from driving on, from door_path
         self.no_way = False                 # the planner found none in the last attempt
+        self.missing, self.person_needed = "", False        # what the stop latch of the L2 waits for
         self.last_status = None
         self.last_status_at = 0.0
 
@@ -107,6 +116,7 @@ class MissionManager(Node):
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping, LATCHED)
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
         self.create_subscription(String, str(value("door_path_status_topic")), self._on_door_path, LATCHED)
+        self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_timer(0.1, self._tick)
         self._publish(force=True)
 
@@ -142,6 +152,11 @@ class MissionManager(Node):
         self.waits_for = waits_for if isinstance(waits_for, str) else ""
         if self.waits_for in ENDING and self.mission is not None and self.mission.running:
             self._cancel(ENDING[self.waits_for], failed=True)
+
+    def _on_stop_latch(self, message: String) -> None:
+        self.missing, self.person_needed = latch_waits_for(message.data)
+        if self.mission is not None and self.mission.running:
+            self.mission.protection(self.missing, time.monotonic())     # at once: a short gap is over before the next tick
 
     def _fresh(self, at: Optional[float], timeout: Optional[float] = None) -> bool:
         return at is not None and 0 <= time.monotonic() - at <= (timeout or self.input_timeout)
@@ -287,12 +302,26 @@ class MissionManager(Node):
                 self._cancel("lifecycle_" + self.lifecycle.lower(), failed=True)
             elif mission.localization(bool(self.ready) and self._fresh(self.ready_at, 1.0), now):
                 self._cancel("localization_lost", failed=True)
+            elif mission.protection(self.missing, now):
+                self._cancel("protection_lost", failed=True)
             elif mission.retry_due(now):
+                mission.retry_at = now + self.policy.retry_wait_s       # once more only if Nav2 does not answer at all
                 self._send_goal()
         if mission is not None and not mission.running:
             self.cancel_pending = self.cancel_pending and self.goal_handle is None
         self.active_pub.publish(Bool(data=bool(mission is not None and mission.running)))
         self._publish()
+
+    def _hint(self, running: bool) -> Optional[str]:
+        """Why the robot does not get on, or did not, for people."""
+
+        if not running and self.mission.result == "protection_lost":
+            return MISSED_TOO_LONG_HINT
+        if running and self.missing:
+            return MISSING_INPUT_HINT
+        if self.person_needed:
+            return PERSON_HINT
+        return NO_WAY_HINT if self.no_way else HINTS.get(self.waits_for)
 
     def _publish(self, force: bool = False, event: str = "status", ok: bool = True,
                  request_id: Optional[str] = None, message: str = "", block_reason: Optional[str] = None) -> None:
@@ -312,8 +341,7 @@ class MissionManager(Node):
                 "failed": "Auftrag nicht erfüllt.",
                 "canceled": "Auftrag abgebrochen.",
             }[mission["state"]]
-            hint = NO_WAY_HINT if self.no_way else HINTS.get(self.waits_for)
-            if mission["state"] in ("running", "failed") and hint:
+            if mission["state"] in ("running", "failed") and (hint := self._hint(running)):
                 message += " " + hint
         payload = {
             "schema_version": 1,

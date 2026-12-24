@@ -983,6 +983,7 @@ class WayBack:
                 or self.stood and now - self.stuck_at > self.limits.back_after_spin
                 or now - self.rolls_since > 3.0 and not self._moved(now, 3.0)):
             self.stuck_at, self.stood = None, False
+            self.asked_since = now              # so long as at first it may now try to get on: 8 s ago it was here as well, going back
             if self.rolled >= 0.02:
                 self.track = []                 # what lies further back is over; if it did not get away, the way is still there
             else:

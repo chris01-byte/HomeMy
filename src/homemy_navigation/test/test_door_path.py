@@ -778,6 +778,21 @@ def test_it_gives_up_when_something_stands_behind_it_and_after_three_tries():
     assert tries == 3
 
 
+@pytest.mark.parametrize("most", [0.30, 0.03])
+def test_after_going_back_it_gets_as_long_to_come_forward_as_before(most):
+    """It had been in the same place 8 seconds earlier, going back. That counted as stuck, and it went back again at once: after
+    3 cm four times in a row, although the stop latch opens after 2.5 s of wanting forward (simulation, 2026-12-24)."""
+
+    robot = Drive(bend=0.0).comes()
+    while robot.way.ask(robot.now, at(*robot.true, most=most)) is None:
+        robot.second(0.0)
+    while robot.way.going:
+        robot.second(-0.05 if most > 0.1 else -0.025)
+    assert all(robot.second(0.0) is None for _ in range(4))             # the latch opens, the controller starts gently
+    assert all(robot.second(0.02) is None for _ in range(12))
+    assert robot.stands() is not None                                   # and stuck once more it goes back once more
+
+
 def test_a_try_that_did_not_move_it_is_none():
     """The L2 held the robot while its data came late, and three tries went by without a centimetre. When the way was free
     again, it was no longer allowed to go back (simulation, 2026-12-24)."""
