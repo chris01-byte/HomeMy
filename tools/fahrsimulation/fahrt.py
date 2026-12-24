@@ -27,6 +27,7 @@ sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__
 from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
+from rclpy.qos import QoSProfile  # noqa: E402
 from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
@@ -136,11 +137,18 @@ class Fahrt:
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag = {}, None, None, 0
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
+        self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
+        alle = QoSProfile(depth=50, reliability=LATCHED.reliability, durability=LATCHED.durability)
         for k, t in STATUS.items():
-            self.node.create_subscription(String, t, lambda m, k=k: self.status.__setitem__(k, json.loads(m.data)), LATCHED)
+            self.node.create_subscription(String, t, lambda m, k=k: self._status(k, json.loads(m.data)), alle)
         self.node.create_subscription(String, "/homemy/sim/operator_status", lambda m: setattr(self, "bediener", json.loads(m.data)), 10)
         self.node.create_subscription(String, "/homemy/sim/status_json", lambda m: setattr(self, "anlage", json.loads(m.data)), 10)
         self.rek = Rekorder(self.node, start)
+
+    def _status(self, von, meldung):
+        self.status[von] = meldung
+        if meldung.get("request_id"):
+            self.antworten[meldung["request_id"]] = meldung
 
     def warte(self, sekunden):
         ende = time.monotonic() + sekunden
@@ -159,8 +167,8 @@ class Fahrt:
         self.n += 1
         kennung = f"fahrt-{self.n}"
         self.senden[wohin].publish(String(data=json.dumps(dict(inhalt, request_id=kennung))))
-        self.bis(lambda: self.status.get(wohin, {}).get("request_id") == kennung, frist, f"Antwort auf {inhalt.get('command')}")
-        antwort = self.status[wohin]
+        self.bis(lambda: kennung in self.antworten, frist, f"Antwort auf {inhalt.get('command')}, letzte Meldung: {self.status.get(wohin)}")
+        antwort = self.antworten.pop(kennung)
         if not antwort.get("ok"):
             raise Gescheitert(f"{inhalt.get('command')} abgelehnt: {antwort.get('message')}")
         return antwort
