@@ -2,17 +2,14 @@
 
 Needs ROS 2 (rclpy) and the simulator (firmware/pmu-esp32/build/sim/pmu_sim); skipped otherwise.
 """
-import fcntl
 import json
 import os
-import random
-import socket
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -24,59 +21,24 @@ from sensor_msgs.msg import BatteryState  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
+from chain_support import free_tcp_port, own_place, steady  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[3]
 SIM = REPO / "firmware" / "pmu-esp32" / "build" / "sim" / "pmu_sim"
 SERVICE = REPO / "src" / "homemy_pmu_service"
 BRIDGE = REPO / "src" / "homemy_pmu_bridge"
 
 
-def free_tcp_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-def free_base():
-    for base in range(48000, 48500, 10):              # a range of its own: test files run at the same time
-        socks = []
-        try:
-            for p in range(base, base + 3):
-                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                s.bind(("127.0.0.1", p))
-                socks.append(s)
-            return base
-        except OSError:
-            continue
-        finally:
-            for s in socks:
-                s.close()
-    raise RuntimeError("no free ports")
-
-
-def own_domain():
-    """(number, lock) of a ROS domain that no other test on this computer uses at the same time; the lock is an open file.
-    220 to 232 lie outside the ports that Linux hands out, and the other tests end at 219. Drawn at random,
-    two chains met once and one heard the other's lifecycle state (2026-12-24)."""
-    for number in random.sample(range(220, 233), 13):
-        lock = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{number}", "w")
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return number, lock
-        except OSError:
-            lock.close()
-    raise RuntimeError("no free ROS domain")
-
-
-@pytest.fixture()
-def chain(tmp_path):
+@contextmanager
+def running_chain(tmp_path):
     if not SIM.is_file():
         pytest.skip("simulator not built")
     sys.path.insert(0, str(SERVICE))
     from homemy_pmu_service import web
     pw = tmp_path / "pw"
     pw.write_text(web.hash_password("nur-fuer-den-test-1", iterations=1000))
-    base, sock, http = free_base(), str(tmp_path / "pmu.sock"), free_tcp_port()
-    domain, lock = own_domain()
+    domain, base, lock = own_place()
+    sock, http = str(tmp_path / "pmu.sock"), free_tcp_port()
     env = dict(os.environ, ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",
                PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
     os.environ.update(ROS_DOMAIN_ID=env["ROS_DOMAIN_ID"], ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
@@ -98,14 +60,16 @@ def chain(tmp_path):
     ex = SingleThreadedExecutor()
     ex.add_node(node)
     threading.Thread(target=ex.spin, daemon=True).start()
-    yield node, bridge, f"http://127.0.0.1:{http}"
-    ex.shutdown()
-    node.destroy_node()
-    rclpy.shutdown()
-    for p in reversed(procs):
-        p.terminate()
-        p.wait(10)
-    lock.close()
+    try:
+        yield node, bridge, f"http://127.0.0.1:{http}"
+    finally:
+        ex.shutdown()
+        node.destroy_node()
+        rclpy.shutdown()
+        for p in reversed(procs):
+            p.terminate()
+            p.wait(10)
+        lock.close()
 
 
 def value(status, key):
@@ -139,6 +103,7 @@ def page(base):
     return post
 
 
+@steady(running_chain)
 def test_chain(chain):
     node, bridge, base = chain
     latest = {"events": []}

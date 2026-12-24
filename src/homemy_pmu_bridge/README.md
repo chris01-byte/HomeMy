@@ -35,7 +35,7 @@ ros2 run homemy_pmu_bridge pmu_bridge --ros-args -p socket_path:=/run/homemy/pmu
 cd src/homemy_pmu_bridge && python3 -m pytest -q test
 ```
 
-Stand: 5 Tests, 0 Fehler (mit ROS 2 Jazzy und Python 3.12). `test_convert.py` prüft die Umrechnung ohne ROS; `test_bridge_with_sim.py` startet nachgebildete PMU, Dienst und Knoten und prüft über ROS: Akkuwerte, abgelehnte und angenommene Freigabe, Stopp, „Fehler“ beim Ausbleiben des Zustands. Ohne ROS oder Simulator werden die Kettentests übersprungen.
+Stand: 5 Tests, 0 Fehler (mit ROS 2 Jazzy und Python 3.12). `test_convert.py` prüft die Umrechnung ohne ROS; `test_bridge_with_sim.py` startet nachgebildete PMU, Dienst und Knoten und prüft über ROS: Akkuwerte, abgelehnte und angenommene Freigabe, Stopp, „Fehler“ beim Ausbleiben des Zustands. Pausiert dabei nachweislich ein Programm länger als rund 0,4 s, zählt der Versuch nicht, und die Kette startet neu, höchstens dreimal (`test/chain_support.py`): Die PMU sperrt nach einer halben Sekunde Stille sofort, und auf einem ausgelasteten Rechner kommt das vor. Ohne ROS oder Simulator werden die Kettentests übersprungen.
 
 ## Grenzen
 
