@@ -125,6 +125,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 A person is needed after switching on, and if something is still too close after going back or there
 is no way back, neither its own nor a measured one: service `stop_latch/release`. After a start by the Power button the
 lifecycle manager shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
+An emergency stop needs nothing here: it [ends the order](../../docs/decisions/2026-12-24-after-an-emergency-stop.md) (not built yet).
 `stop_latch/state` says what the robot is doing: `open`, or `closed: <why>; ` and then
 `needs a person`, `waits for: <input that is missing>`, `waits for a clear way`,
 `waits: something is behind it` or `goes back to look again`. While an input is missing no drive can

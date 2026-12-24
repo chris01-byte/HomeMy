@@ -32,5 +32,5 @@ Tests of the latch and with Nav2's own programs: release after 5 s of a clear wa
 
 - The robot starts moving without a new order. People nearby must expect that; a light or a sound before it moves is open.
 - The L2 does not see beside and behind the robot. Somebody who steps there is not noticed.
-- The latch does not know an emergency stop yet. The movement gate must keep it from releasing after one.
+- The latch does not know an emergency stop and does not need to: one [ends the order](2026-12-24-after-an-emergency-stop.md), and without an order nothing moves. Not built yet.
 - Rollback: `self_release_after: 0`.

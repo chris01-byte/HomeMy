@@ -39,7 +39,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - HomeMy has no autonomous exploration. A technician or the customer drives it once through all rooms with the same DualShock gamepad as Amadeus, without a dead-man button by owner decision, to build one map of the home. The controller is wireless and mapping mode is switched on in the app; rooms are then managed in the app as named areas on that saved map, following the Amadeus app concept.
 - A future semantic perception and grasping path selects YOLO or Grounding DINO on demand, uses SAM2 plus local OAK depth, and treats every model output only as a candidate, never as movement authority.
 - Until the PMU exists, the lifecycle manager is bridged: a node reports READY and "emergency stop not pressed" as fixed values and checks nothing (owner decision 2026-11-19, `contracts/ros/system-lifecycle.md`). An external emergency-stop switch built into the hardware secures the prototype (owner decision 2026-11-20); the software does not read it.
-- Power-on, restart, and ready state never start motion by themselves. Within an active mission or mode a stop is a pause: only an emergency stop or a hardware fault latches, everything else heals by itself within fixed limits (owner decision 2026-11-17). After L2 or software faults the robot heals itself as well (`docs/decisions/2026-12-22-self-healing.md`).
+- Power-on, restart, and ready state never start motion by themselves. A stop in a mission or mode is a pause that heals by itself within fixed limits (`docs/decisions/2026-12-22-self-healing.md`). Only a hardware fault latches. An emergency stop ends the order; the robot waits for a new one from a person (`docs/decisions/2026-12-24-after-an-emergency-stop.md`, not built).
 
 ## Active Transfer Scope
 
@@ -124,7 +124,7 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.
 - Final production mechanics: enclosure, component-height envelope, airflow, service access, busbar geometry, battery enclosure/venting, and chassis heat-spreader interface.
 - Exact Power-button timing, heartbeat, non-volatile logging, and temperature thresholds start as configurable Revision-A choices and become production limits only after validation.
-- Exact HomeMy emergency-stop, movement-gate, command-ownership (PMU: both sources), and safe-stop topology; adopt `docs/decisions/2026-12-22-power-button-releases.md`.
+- Exact emergency-stop, movement-gate, command (PMU: both sources), and safe-stop topology; adopt `docs/decisions/2026-12-22-power-button-releases.md`.
 - Final onboard computer hardware and measured ROS power budget.
 - Exact HomeMy chassis, wheel, drive-train, LiDAR-frame, OAK-frame, sensor-mount, protection-volume, arm-mass, joint-speed, and footprint measurements.
 - Final RobStride joint selection/reduction, USB-CAN adapter, joint CAN identifiers, PMU CAN contract review (draft in contracts/), and RS485 addressing/update rates.

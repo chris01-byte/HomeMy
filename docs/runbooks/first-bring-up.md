@@ -221,7 +221,7 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 4. Steuerkreuz kurz nach oben: Beide Räder müssen vorwärts drehen. Dreht eines rückwärts, `invert_left` oder `invert_right` umstellen.
 5. Loslassen: Die Räder stehen innerhalb einer halben Sekunde.
 6. Steuerkreuz halten und den Controller ausschalten: notieren, wie lange die Räder weiterdrehen.
-7. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. Schalter lösen.
+7. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. **Erst das Steuerkreuz loslassen, dann den Schalter lösen.** Bleibt es gedrückt, drehen die Räder sofort wieder (Simulation: nach 0,7 s, `docs/decisions/2026-12-24-after-an-emergency-stop.md`).
 8. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
 
 **7.3 Auf dem Boden (H4).** Freie Fläche, niedrige Geschwindigkeit, Person am Not-Halt.
@@ -235,6 +235,8 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus einschalten, mit dem Steuerkreuz langsam durch den Raum fahren, Kartiermodus beenden, Karte speichern, einen Raum einzeichnen.
 
 „Hinfahren“ erst, wenn Fahren und Anhalten in Abschnitt 7 sauber waren. Beim ersten Auftrag einen großen Karton auf den Weg stellen, Person am Not-Halt: Der Roboter muss davor anhalten oder um ihn herumfahren.
+
+**Nach einem Not-Halt erst den Auftrag in der App abbrechen, dann den Schalter lösen.** Sonst fährt der Roboter nach dem Lösen von selbst weiter (Simulation: nach 4 s). Dass er auf einen neuen Auftrag wartet, ist entschieden, aber noch nicht eingebaut (`docs/decisions/2026-12-24-after-an-emergency-stop.md`).
 
 ## Wenn etwas nicht stimmt
 
