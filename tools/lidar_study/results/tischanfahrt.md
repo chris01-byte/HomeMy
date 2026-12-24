@@ -15,6 +15,8 @@ Wie eine Navigation ihn abliefern könnte: 0,95 bis 1,60 m vor der Kante, bis 20
 
 Keine Berührung und kein Ruf nach einer Person in allen 122 Fahrten. Am engsten wird es, während der Arm am Tisch arbeitet: 2.5 cm zwischen „Bereit“ und der Platte, an Tischen von 0,78 m. Beim Hinfahren bleiben mindestens 11 cm, beim Zurückfahren 4 cm.
 
+**Wiederholt mit dem Schutz, der nach dem Zusammenführen mit der Fahrsimulation gilt** (24.12.2026, 1 cm Messrauschen): 20 von 20 zufälligen Starts und 54 von 54 der Fälle unten verliefen wie gewünscht. Abstand zur Kante 27,2 bis 28,9 cm, keine Berührung, kein Ruf nach einer Person, am engsten wieder 2,5 cm.
+
 ## Knappe Starts und Störfälle
 
 | Fall | Ergebnis | Dauer |
