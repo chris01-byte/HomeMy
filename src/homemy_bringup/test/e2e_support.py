@@ -29,7 +29,6 @@ from rclpy.node import Node
 # With HOMEMY_RECORD_FIXTURES=<dir> the tests write the frames they received
 # to that directory (see test_app_bridge_e2e.py).
 FIXTURE_DIR = os.environ.get("HOMEMY_RECORD_FIXTURES")
-TRANSPORT = os.environ.get("FASTDDS_BUILTIN_TRANSPORTS", "DEFAULT")
 
 
 def record(name: str, frame: dict) -> None:
@@ -227,14 +226,16 @@ def _telling(log_path: str):
         raise
 
 
-def _environment(domain: int, arguments: list[str]) -> dict:
-    """Only this computer, and a domain of its own. With the L2 there are more than 32 programs, and the range
-    LOCALHOST finds no more than that many: then the settings that homemy_l2 asks for on the robot (PROTECTION.md)."""
+def _environment(domain: int) -> dict:
+    """A domain of its own, and the settings of the robot (deployment/systemd/ros.env, homemy_l2/PROTECTION.md).
 
-    with_l2 = "use_l2:=true" in arguments
+    LOCALHOST finds no more than 32 programs and silently switches the shared memory back on, in which programs can block each
+    other. So the tests without the L2 ran in another way than the robot does (found by the PMU session, 2026-12-24).
+    """
+
     # In os.environ, because the probe in this process needs the same settings.
-    os.environ["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "SUBNET" if with_l2 else "LOCALHOST"
-    os.environ["FASTDDS_BUILTIN_TRANSPORTS"] = "UDPv4?sockets_size=4MB" if with_l2 else TRANSPORT
+    os.environ["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "SUBNET"
+    os.environ["FASTDDS_BUILTIN_TRANSPORTS"] = "UDPv4?sockets_size=4MB"
     env = dict(os.environ, ROS_DOMAIN_ID=str(domain))
     env.pop("ROS_LOCALHOST_ONLY", None)
     return env
@@ -261,14 +262,15 @@ def _free_port() -> int:
 
 
 def free_udp_ports(count: int) -> list[int]:
-    """Ports for simulated devices, below the first one that ROS ever takes (7400 + 250 x domain).
+    """Ports for simulated devices, below the first one that ROS ever takes.
 
-    The system hands out ports from 32768 on, and that is where ROS has its own in the domains used here. One of them was
-    the port of the simulated L2: its driver could not listen, no cloud ever came, and the stop latch stayed closed.
+    Each ROS program takes one from 7000 on, whatever its domain, and more from 7400 + 250 x domain and from 32768 on. One of them
+    was the port of the simulated L2: still free when it was chosen, taken when its driver started. No cloud ever came, and the stop
+    latch stayed closed (one of about 80 starts, found by the L2 session, 2026-12-24).
     """
 
     found = []
-    for port in random.sample(range(2000, 7400), 5400):
+    for port in random.sample(range(2000, 7000), 5000):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             try:
                 probe.bind(("127.0.0.1", port))
@@ -277,7 +279,7 @@ def free_udp_ports(count: int) -> list[int]:
         found.append(port)
         if len(found) == count:
             return found
-    raise RuntimeError("no free UDP port below 7400")
+    raise RuntimeError("no free UDP port below 7000")
 
 
 @contextmanager
@@ -293,7 +295,7 @@ def launched(launch_file: str, arguments: list[str], ready_timeout: float = 40.0
     port = _free_port()
     storage = None if storage_root else tempfile.TemporaryDirectory(prefix="homemy-e2e-")
     storage_path = storage_root or storage.name
-    env = _environment(domain, arguments)
+    env = _environment(domain)
     log = tempfile.NamedTemporaryFile(prefix="homemy-e2e-launch-", suffix=".log", delete=False)
     process = subprocess.Popen(
         ["ros2", "launch", "homemy_bringup", launch_file,
@@ -345,7 +347,7 @@ def launched_plain(launch_file: str, arguments: list[str]):
     """
 
     domain = own_domain()
-    env = _environment(domain, arguments)
+    env = _environment(domain)
     log = tempfile.NamedTemporaryFile(prefix="homemy-e2e-launch-", suffix=".log", delete=False)
     process = subprocess.Popen(
         ["ros2", "launch", "homemy_bringup", launch_file, *arguments],
