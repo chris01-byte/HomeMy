@@ -51,7 +51,7 @@ class StopLatch(Node):
         make(JointState, "l2/arms_free", self._arms, 2)
         if topic := parameter(self, "steered_back_topic", "/homemy/door_path/steers_back"):     # "": only as the last commands led here
             make(Bool, topic, lambda m: m.data and self.latch.on_steered_back(time.monotonic()), 5)
-            make(Odometry, "odom", lambda m: self.latch.on_wheels(m.twist.twist.linear.x, time.monotonic()), qos_profile_sensor_data)
+            make(Odometry, "odom", lambda m: self.latch.on_wheels(m.twist.twist.linear.x, m.twist.twist.angular.z, time.monotonic()), qos_profile_sensor_data)
         self.create_service(Trigger, "stop_latch/release", self._release)
         self.create_timer(0.05, self._publish)
 

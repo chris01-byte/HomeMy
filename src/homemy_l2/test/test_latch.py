@@ -203,7 +203,7 @@ def test_only_what_the_wheels_have_rolled_counts(moving):
     def steered(seconds, rolls):
         for _ in range(round(seconds / 0.05)):
             moving.latch.on_steered_back(moving.now)
-            moving.latch.on_wheels(rolls, moving.now)
+            moving.latch.on_wheels(rolls, 0.0, moving.now)
             out = moving.run(0.05, (-0.05, 0.0))
         return out[-1]
 
@@ -313,6 +313,49 @@ def test_looks_again_only_while_somebody_asks_for_motion(moving):
     assert moving.latch.hidden
     moving.run(1.0)
     assert set(moving.run(5.0)) == {(0.0, 0.0)}
+
+
+def test_a_shut_gate_does_not_use_up_the_way_back(moving):
+    """In a narrow door the motion gate was shut while the latch wanted to look again. It used up its way without moving and
+    asked for a person (simulation, 2026-12-24)."""
+
+    def wheels(seconds, follow):
+        out = [(0.0, 0.0)]
+        for _ in range(round(seconds / 0.05)):
+            moving.latch.on_wheels(*(out[-1] if follow else (0.0, 0.0)), moving.now)
+            out += moving.run(0.05, (0.2, 0.1))
+        return out
+
+    moving.run(1.0, (0.2, 0.0))
+    moving.arms = (0.03, 1.3, 1.3)
+    assert wheels(9.0, follow=False)[-1] == (-0.05, 0.0) and moving.latch.doing == "goes back to look again"
+    moving.arms = (0.8, 1.3, 1.3)
+    assert way(wheels(3.0, follow=True))[0] == pytest.approx(-0.12, abs=0.01) and not moving.latch.needs_person
+    assert moving.run(2.6, (0.2, 0.1))[-1] == (0.2, 0.1)
+
+
+def test_a_measured_way_back_is_as_good_as_its_own_but_replaces_nobody_at_the_start(moving):
+    def steered(drive, seconds):
+        for _ in range(round(seconds / 0.05)):
+            drive.latch.on_steered_back(drive.now)
+            out = drive.run(0.05, (-0.05, 0.0))
+        return out[-1]
+
+    moving.run(1.0, (0.2, 0.0))
+    moving.latch.way.clear()                                            # it knows none itself
+    moving.arms = (0.03, 1.3, 1.3)
+    moving.run(2.0, (0.2, 0.0))
+    assert moving.latch.needs_person and set(moving.run(1.0, (-0.05, 0.0))) == {(0.0, 0.0)}
+    assert steered(moving, 0.5) == (-0.05, 0.0) and moving.latch.needs_person
+    moving.arms = (0.8, 1.3, 1.3)
+    steered(moving, 1.0)                                                # 7 cm: it could look again
+    assert moving.latch.closed and not moving.latch.needs_person
+    assert set(moving.run(2.4, (0.2, 0.0))) == {(0.0, 0.0)}
+    assert moving.run(0.3, (0.2, 0.0))[-1] == (0.2, 0.0)
+    started = Drive()
+    started.run(1.0)
+    started.latch.came = 0.3
+    assert steered(started, 2.0) == (0.0, 0.0) and started.latch.needs_person
 
 
 def test_does_not_go_back_while_it_is_blind(moving):

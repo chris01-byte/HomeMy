@@ -37,8 +37,10 @@ robot has just come, 30 cm at most.
 It knows that way from its own commands and drives them backwards, whatever the command steers. Wheels that have spun make
 that wrong: some of these commands never moved the robot. Therefore, while `door_path` has measured the way with the small
 LiDAR and says that it steers back along it (`/homemy/door_path/steers_back`, not older than 0.5 s), the command steers, at
-0.1 m/s and 0.2 rad/s at most, and the odometry counts the 30 cm. `steered_back_topic: ""` in
-[`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches this off.
+0.1 m/s and 0.2 rad/s at most. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches this off.
+
+How far it has gone back, the odometry counts in both cases: the motion gate behind the latch may be shut, and then the
+robot has not moved. Without the odometry the commands count.
 
 Behind the arms the forward zones are as narrow as the base: what is beside the rear is out of the way. Up to 0.05 m/s
 the same holds ahead of the arms: the zone is as wide as they are only as far as they come before the robot stands,
@@ -76,13 +78,14 @@ L2 itself does not see the rear: it only counts what was seen while driving past
 | Hard stop | releases itself after 2.5 s of healthy inputs and a clear way (`self_release_after`) |
 | Clouds, arm position or monitor missing | stands, then the same |
 | Stopped again within 10 s | doubles the wait, up to 30 s |
-| Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came and looks again |
+| Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came and looks again; so does `door_path` on the way it has measured |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 
 A person is needed after switching on, and if something is still too close after going back or there
-is no way back: service `stop_latch/release`. After a start by the Power button the lifecycle manager
-shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet). `stop_latch/state` says what the robot is doing.
+is no way back, neither its own nor a measured one: service `stop_latch/release`. After a start by the Power button the
+lifecycle manager shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
+`stop_latch/state` says what the robot is doing.
 `self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.
 
 **All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`.** With the
