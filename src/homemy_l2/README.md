@@ -79,7 +79,7 @@ shapes in the arm's URDF.
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
 | `l2/obstacles_near` | the same up to 1.7 m, and what the scanner in the base sees all around: for the protection; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
-| `l2/standing_out` | of `l2/obstacles` only what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
+| `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
 | `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm, a held object or the rear, which swings out, comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all; `back` (m) free behind the base, NaN while no scan shows the rear |

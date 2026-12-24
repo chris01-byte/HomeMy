@@ -5,6 +5,7 @@ import pytest
 from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, bottle, start_gap, surface
+from homemy_l2.frames import rpy
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, narrow_door, table
 from homemy_l2.shapes import Shape, Solids
@@ -175,6 +176,28 @@ def test_can_go_back_after_standing_in_a_narrow_door():
     for _ in range(1200):
         robot.step(-0.05, 0.0)
     assert stood - robot.x == pytest.approx(0.29, abs=0.02) and robot.gap() > 0.015
+
+
+def test_a_door_handle_shows_up_before_the_robot_is_at_the_door():
+    """Half a metre away the averages of handle and leaf stood out in every other cloud only, and door_path learned of the
+    handle when it was right beside the arm (simulation, 2026-12-24). The place is the one of that drive."""
+    leaf, handle = ((-0.055, -0.3975, 0.01), (0.68, -0.3575, 1.99)), ((0.0, -0.3575, 1.04), (0.13, -0.3025, 1.06))
+    door = [leaf, ((0.68, -1.5, 0), (0.78, -0.3275, 2.5)), ((0.68, 0.3225, 0), (0.78, 1.5, 2.5)), handle]
+    robot = VirtualRobot(BARE, door, Boxes(door), {}, x=-0.567)
+    robot.y, robot.yaw = -0.07, math.radians(-11)
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    process, seen = robot.filter.process, []
+
+    def watched(*args):
+        result = process(*args)
+        world = result.alone @ rpy(0, 0, robot.yaw).T + [robot.x, robot.y, 0]
+        seen.append(((world > np.array(handle[0]) - 0.03) & (world < np.array(handle[1]) + 0.03)).all(axis=1).sum())
+        return result
+    robot.filter.process = watched
+    robot.wait(7.0)
+    settled = seen[25:]                                 # the last 2.5 s count together
+    assert len(settled) > 20 and np.mean(np.array(settled) >= 2) > 0.9
 
 
 def test_does_not_go_on_against_a_handle_that_an_arm_just_grazes():

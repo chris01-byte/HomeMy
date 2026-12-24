@@ -83,7 +83,8 @@ gate, which guards them to half a centimetre with the small LiDAR (owner decisio
 Without the message (0.5 s), a fresh scan (0.5 s), or the odometry everything counts again. `door_side_margin_topic: ""` in
 [`config/l2.yaml`](config/l2.yaml) switches the rule off.
 
-Up to 0.9 m from the robot's centre every point is judged there on its own, before cells of 5 cm are averaged: with averages
+Up to 0.9 m from the robot's centre every point is judged on its own, before cells of 5 cm are averaged (for
+`l2/standing_out` before the door as well, so that `door_path` learns of a handle in time): with averages
 alone a handle right in front of an arm counted as leaf in 93 of 100 clouds, and in one drive the arm touched it
 (simulation, 2026-12-24). A cloud has only 2 to 7 points of a handle, so those of the last 2.5 s count together; 25 of them
 must lie within 7.5 cm along the way and 4 cm in height. A handle that an arm would pass by less than 2 cm shows up in every
