@@ -39,8 +39,30 @@ STATUS = {"modus": "/homemy/mapping_mode/status_json", "karte": "/homemy/map_man
           "ortung": "/homemy/localization/status_json", "tor": "/homemy/motion_gate/status_json"}
 
 
+ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten des L2, die zu alt bei ihm ankommen
+# Auf dem Roboter hat die Software den Rechner für sich, hier teilt sie ihn mit der nachgebildeten Welt. Als der Prüfrechner
+# zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
+EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
+         "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch", "velocity_smoother", "motion_gate")
+
+
 class Gescheitert(Exception):
     pass
+
+
+def vorrang(domaene):
+    """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
+    for p in Path("/proc").iterdir():
+        try:
+            if p.name.isdigit() and f"ROS_DOMAIN_ID={domaene}".encode() in (p / "environ").read_bytes().split(b"\0"):
+                name = [Path(teil).name for teil in (p / "cmdline").read_text(errors="replace").split("\0") if "/lib/" in teil]
+                if any(eilig in name for eilig in EILIG):
+                    for faden in (p / "task").iterdir():
+                        os.setpriority(os.PRIO_PROCESS, int(faden.name), -10)
+        except OSError:
+            continue
+    for faden in os.listdir("/proc/self/task"):
+        os.setpriority(os.PRIO_PROCESS, int(faden), 10)
 
 
 class Fahrt:
@@ -108,6 +130,7 @@ def ziel(raum):
 def kartieren(f, args):
     rek = f.rek
     f.bis(lambda: rek.zustand and "tor" in f.status and "modus" in f.status, 60, "Software läuft")
+    vorrang(f.node.context.get_domain_id())
     f.bis(lambda: f.status["modus"]["mapping_mode"]["controller_connected"], 30, "Controller verbunden")
     f.warte(2.0)
     rek.beginnen()
@@ -198,6 +221,7 @@ def riegel_freigeben(f, frist=60.0):
 def raum(f, args):
     rek = f.rek
     f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
+    vorrang(f.node.context.get_domain_id())
     f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
     f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, "Navigation bereit")
     f.warte(2.0)
@@ -282,6 +306,10 @@ def main():
         ort = [] if o is None else o[:, 1].tolist()
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
+        # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
+        zu_spaet = Path(stack["log"]).read_text(errors="replace").count(ZU_SPAET)
+        if zu_spaet > 10:
+            zahlen.append([f"{zu_spaet}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
         dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
         ende = f.lage()
@@ -292,8 +320,9 @@ def main():
         (lager / "lage.json").write_text(json.dumps(dict(ende=[round(v, 4) for v in ende], start_karte=list(start_karte))))
     shutil.copy(protokoll, lager / f"{kennung}.log")
     (lager / f"{kennung}.tuerweg").write_text("\n".join(f.rek.tuerweg))
+    (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
-    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None,
+    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, zu_spaet=zu_spaet,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
     return 0 if gut else 1
 
