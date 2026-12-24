@@ -239,6 +239,20 @@ def _environment(domain: int, arguments: list[str]) -> dict:
     return env
 
 
+_DOMAINS = random.sample(range(101, 200), 99)
+
+
+def own_domain() -> int:
+    """A ROS domain that no other simulated robot of this test run has.
+
+    Drawn by lot for each, two that ran side by side now and then had the same one, and the app got the map of the other
+    robot (build server, 2026-12-24).
+    """
+
+    _DOMAINS.insert(0, _DOMAINS.pop())
+    return _DOMAINS[0]
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -274,7 +288,7 @@ def launched(launch_file: str, arguments: list[str], ready_timeout: float = 40.0
     context, and the log path. Stops the whole process group afterwards.
     """
 
-    domain = random.randint(101, 199)
+    domain = own_domain()
     port = _free_port()
     storage = None if storage_root else tempfile.TemporaryDirectory(prefix="homemy-e2e-")
     storage_path = storage_root or storage.name
@@ -329,7 +343,7 @@ def launched_plain(launch_file: str, arguments: list[str]):
     Yields a dict with a probe node, its context, and the log path.
     """
 
-    domain = random.randint(101, 199)
+    domain = own_domain()
     env = _environment(domain, arguments)
     log = tempfile.NamedTemporaryFile(prefix="homemy-e2e-launch-", suffix=".log", delete=False)
     process = subprocess.Popen(
