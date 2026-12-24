@@ -102,8 +102,8 @@ def test_failed_drive_waits_and_retries_then_ends():
     m.driving(101.0)
     m.drive_failed(120.0, "aborted")
     assert m.state == STATE_RUNNING and m.attempt == 2
-    assert not m.retry_due(122.0)
-    assert m.retry_due(123.0)
+    assert not m.goal_due(122.0)
+    assert m.goal_due(123.0)
     m.driving(123.0)
     m.drive_failed(140.0, "aborted")
     assert m.state == STATE_FAILED and m.result == "aborted"
@@ -115,8 +115,8 @@ def test_it_does_not_try_again_before_the_position_is_trusted():
     m = mission(retry_wait_s=3.0)
     m.driving(101.0)
     m.drive_failed(120.0, "navigation_failed:208")
-    assert not m.localization(False, 120.5) and not m.retry_due(125.0)
-    assert not m.localization(True, 126.0) and m.retry_due(126.0)
+    assert not m.localization(False, 120.5) and not m.goal_due(125.0)
+    assert not m.localization(True, 126.0) and m.goal_due(126.0)
 
 
 def test_while_the_protection_lacks_an_input_no_attempt_is_lost():
@@ -127,8 +127,8 @@ def test_while_the_protection_lacks_an_input_no_attempt_is_lost():
     assert not m.protection("no present obstacle cloud", 110.0)
     m.drive_failed(110.6, "navigation_failed:207")                      # the costmap is too old
     assert m.running and m.attempt == 1 and m.phase == PHASE_WAITING_RETRY
-    assert not m.protection("no present obstacle cloud", 124.9) and not m.retry_due(124.9)
-    assert not m.protection("", 125.0) and m.retry_due(125.0)
+    assert not m.protection("no present obstacle cloud", 124.9) and not m.goal_due(124.9)
+    assert not m.protection("", 125.0) and m.goal_due(125.0)
     m.driving(125.1)
     m.drive_failed(140.0, "navigation_failed:105")                      # long after that something else is wrong
     assert m.attempt == 2
@@ -140,7 +140,7 @@ def test_a_short_gap_that_is_over_when_the_drive_ends_costs_no_attempt_either():
     m.protection("no present obstacle cloud", 110.0)
     m.protection("", 110.4)
     m.drive_failed(110.9, "navigation_failed:207")
-    assert m.attempt == 1 and not m.retry_due(113.8) and m.retry_due(113.9)
+    assert m.attempt == 1 and not m.goal_due(113.8) and m.goal_due(113.9)
 
 
 def test_it_does_not_wait_for_the_protection_for_ever():
@@ -201,3 +201,21 @@ def test_only_an_emergency_stop_and_motors_without_power_end_a_mission_at_the_mo
         assert ended_by([heals, "command_stale"]) is None
     assert ended_by(["estop_pressed", "command_stale"]) == ended_by(["after_estop"]) == "emergency_stop"
     assert ended_by(["after_motor_power_loss"]) == "motor_power_lost"
+
+
+def test_an_order_to_a_table_names_a_place_on_it_and_perhaps_an_arm():
+    def order(**more):
+        return parse_command(json.dumps({"command": "go_to_table", "room_id": "a", "request_id": "r", **more}))
+
+    assert order(table={"x": 1, "y": -2.5}).table == (1.0, -2.5, "")
+    assert order(table={"x": 1, "y": 2}, arm="rechts").table == (1.0, 2.0, "rechts")
+    assert order(table={"x": 1, "y": 2}).start is None
+    assert order(table={"x": 1, "y": 2}, start={"x": 0, "y": 1, "yaw": 1.5}).start == (0.0, 1.0, 1.5)
+    for wrong in ({}, {"table": {"x": 1, "y": 2}, "start": {"x": 0, "y": 1}}, {"table": {"x": 1, "y": 2}, "start": None}, {"table": [1, 2]}, {"table": {"x": 1}}, {"table": {"x": 1, "y": "2"}}, {"table": {"x": 1, "y": True}},
+                  {"table": {"x": 1, "y": 2}, "arm": "left"}, {"table": {"x": 1, "y": 2}, "speed": 1}):
+        with pytest.raises(CommandError):
+            order(**wrong)
+    with pytest.raises(CommandError):
+        parse_command('{"command": "go_to_room", "room_id": "a", "request_id": "r", "table": {"x": 1, "y": 2}}')
+    with pytest.raises(CommandError):
+        parse_command('{"command": "go_to_table", "room_id": "a", "request_id": "r", "table": {"x": NaN, "y": 2}}')

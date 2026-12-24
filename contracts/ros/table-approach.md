@@ -1,7 +1,7 @@
 # Table Approach Contract
 
 Status: proposed; interface agreed on 2026-12-24 between the sessions for the L2 and for navigation. Simulation only, never run on the robot.
-Owner: `src/homemy_l2` offers it, `src/homemy_mission` will use it.
+Owner: `src/homemy_l2` offers it, `src/homemy_mission` uses it (`go_to_table`, `../api/app-bridge.md`).
 
 ## Purpose
 

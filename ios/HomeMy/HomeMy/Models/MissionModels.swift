@@ -95,7 +95,7 @@ struct MissionSnapshot: Decodable, Equatable, Sendable {
         if state == .idle {
             return command == nil && roomID == nil
         }
-        guard command == "go_to_room", let roomID, !roomID.isEmpty, maxAttempts >= 1 else {
+        guard command == "go_to_room" || command == "go_to_table", let roomID, !roomID.isEmpty, maxAttempts >= 1 else {
             return false
         }
         return true
@@ -106,6 +106,7 @@ struct MissionStatus: Decodable, Equatable, Sendable {
     static let knownEvents = Set([
         "status",
         "go_to_room_result",
+        "go_to_table_result",
         "cancel_result",
         "command_result"
     ])
@@ -198,7 +199,8 @@ enum MissionPolicy {
 /// Deutsche Anzeige der Kennungen aus dem Vertrag.
 enum MissionText {
     static func state(_ snapshot: MissionSnapshot) -> String {
-        let room = snapshot.roomName ?? snapshot.roomID ?? "Raum"
+        let room = (snapshot.command == "go_to_table" ? "Tisch in " : "")
+            + (snapshot.roomName ?? snapshot.roomID ?? "Raum")
         switch snapshot.state {
         case .idle:
             return "Kein Auftrag"
@@ -223,6 +225,10 @@ enum MissionText {
                 return String(format: "unterwegs, noch %.1f m", distance)
             }
             return "unterwegs"
+        case "leaving_table":
+            return "fährt zuerst vom Tisch weg"
+        case "approaching_table":
+            return "fährt an den Tisch"
         case "waiting_retry":
             return "wartet und versucht es erneut (Versuch \(snapshot.attempt) von \(snapshot.maxAttempts))"
         case let .some(other):
@@ -252,6 +258,12 @@ enum MissionText {
             return "dem Kollisionsschutz fehlten zu lange Daten vom L2"
         case "wheels_spin":
             return "die Räder drehen durch, zum Beispiel an einer Teppichkante"
+        case "table_leave_failed":
+            return "kam nicht vom Tisch weg; steht etwas hinter dem Roboter?"
+        case "table_no_edge":
+            return "keine Tischkante gefunden, an der er arbeiten kann"
+        case "table_not_reached", "table_invalid":
+            return "kam nicht bis an den Tisch"
         case let .some(other) where other.hasPrefix("navigation_failed"):
             return "kein Weg gefunden oder Weg blockiert"
         case let .some(other) where other.hasPrefix("lifecycle_"):
@@ -285,6 +297,8 @@ enum MissionText {
             return "Die Wegplanung ist nicht bereit."
         case "room_invalid":
             return "Der Raum hat kein gültiges Fahrziel."
+        case "table_unavailable":
+            return "Der Roboter kann gerade nicht an Tische fahren."
         case let .some(other):
             return "Fahrt derzeit nicht möglich (\(other))."
         }

@@ -1,6 +1,6 @@
 # homemy_mission
 
-Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fahren**. Dazu kommt **Abbrechen**. Die Schnittstelle zur App steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md), Abschnitt Missions.
+Auftragssteuerung von HomeMy. Version 1 kennt zwei Aufträge: **zu einem Raum fahren** und **an einen Tisch fahren**. Dazu kommt **Abbrechen**. Die Schnittstelle zur App steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md), Abschnitt Missions.
 
 **Stand:** in der Simulation getestet. Am Roboter nie gelaufen.
 
@@ -11,6 +11,16 @@ Auftragssteuerung von HomeMy. Version 1 kennt einen Auftrag: **zu einem Raum fah
 3. Er löst das Fahrziel des Raums auf. Der Code dafür ist aus Amadeus übernommen (`semantic_room_goal.py`, Commit `05439c7`), samt Tests.
 4. Er schickt das Ziel an Nav2 (`navigate_to_pose`) mit dem Verhaltensbaum ohne Recovery aus `homemy_navigation`.
 5. Er meldet `/homemy/mission/drive_active`. Nur damit öffnet die Bewegungsfreigabe die Navigation.
+
+## Am Tisch
+
+Jeder Auftrag hat bis zu drei Schritte ([Vertrag](../../contracts/ros/table-approach.md)):
+
+1. **Weg vom Tisch** (`/table_leave`), falls der Roboter an einem steht. Dort zu drehen, würde ihn berühren. Steht er an keinem, dauert das nichts. Das Programm dafür gehört zum L2. War es schon einmal da und fehlt gerade, wartet der Auftrag bis zu 30 s darauf, denn nur dieses Programm weiß, ob der Roboter an einem Tisch steht.
+2. **Fahren** mit Nav2 zum Fahrziel des Raums.
+3. **An den Tisch** (`/table_approach`), nur bei `go_to_table`. Danach endet der Auftrag, der Roboter steht, und der Arm kann arbeiten.
+
+In der App gibt es `go_to_table` noch nicht, nur für Werkzeuge.
 
 ## Nach einem Not-Halt
 
@@ -41,3 +51,4 @@ Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fä
 | Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
 | Ausgang | `/homemy/localization/look_again` | `std_msgs/String`: `no way` oder nach einem Not-Halt `maybe moved` |
 | Aktion | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |
+| Aktion | `/table_leave`, `/table_approach` (nur mit L2) | `nav2_msgs/action/UndockRobot`, `DockRobot` |
