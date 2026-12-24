@@ -1,6 +1,6 @@
 # Several Sessions, One Robot
 
-Status: accepted, owner decision of 2026-12-24.
+Status: accepted, owner decision of 2026-12-24. The power board joined as the third session the same evening, also by owner decision.
 
 ## Context
 
@@ -8,9 +8,9 @@ Two sessions develop the robot at the same time: one the Unitree L2, one navigat
 
 ## Decision
 
-The four rules in `AGENTS.md`, section "Mehrere Sitzungen": every area belongs to one session; join after every finished piece; what holds for both is written there and not only in a chat; GitHub checks after every push whether the branches still fit together.
+The four rules in `AGENTS.md`, section "Mehrere Sitzungen": every area belongs to one session; join after every finished piece; what holds for all is written there and not only in a chat; GitHub checks after every push whether the branches still fit together.
 
-The check is `.github/workflows/branches.yml` with `tools/branches/fit.py`. It joins the pushed branch with the other one without changing either and turns red if
+The check is `.github/workflows/branches.yml` with `tools/branches/fit.py`. It joins the pushed branch with each of the others without changing them and turns red if
 
 - Git cannot join a file,
 - a function, a constant, or a parameter would be defined twice although neither side defines it twice, or a file would not run any more,
@@ -24,6 +24,8 @@ The merge of 2026-12-24, 10:22 (`a68d280`): conflicts in 12 files. Besides, Git 
 
 The same day both sessions searched for the same error at the same time and both built a remedy, one of which was thrown away.
 
+The branch of the power board had been apart since 2026-11-16. A trial merge had conflicts in 7 files, all of them additions on both sides. After that every test of both sides was green, and still the programs did not hear each other: one topic had two names, one side sent it so that the other never received it, and nobody sent the emergency stop. `test_the_motion_gate_hears_this_chain` in `src/homemy_boot_manager` now runs across that border.
+
 ## Impact
 
 `AGENTS.md`, two workflows, `tools/branches`. Nothing on the robot. The ROS checks take another run of about 25 minutes when both sides have changed code; for a public repository that costs nothing.
@@ -34,6 +36,6 @@ The same day both sessions searched for the same error at the same time and both
 
 ## Risks and Rollback
 
-- A contradiction that is no conflict, defines nothing twice, and fails no test stays unseen, such as two rules that each make sense alone. What two packages must agree on therefore belongs in a test that reads both, such as `src/homemy_l2/test/test_same_robot.py`.
-- The check knows only the branches named in the workflow. Arm, bell, and power management have their own and are not in it.
+- A contradiction that is no conflict, defines nothing twice, and fails no test stays unseen, such as two rules that each make sense alone. What two packages must agree on therefore belongs in a test that reads both, such as `src/homemy_l2/test/test_same_robot.py`. That was so with the power board.
+- The check knows only the branches named in the workflow. Arm and bell have their own and are not in it.
 - Rollback: delete `.github/workflows/branches.yml`; without it `ros-checks.yml` works as before.
