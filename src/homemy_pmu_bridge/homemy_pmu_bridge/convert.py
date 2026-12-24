@@ -67,7 +67,8 @@ def diagnostic(snapshot):
               ("uv_stage", str(st["uv_stage"])), ("temp_stage", str(st["temp_stage"])),
               ("current_stage", str(st["current_stage"])),
               ("motion_bus_v", "" if m.get("motion_v") is None else f"{m['motion_v']:.2f}"),
-              ("inhibit_bits", ",".join(str(b) for b in st.get("inhibit_bits", [])))]
+              ("inhibit_bits", ",".join(str(b) for b in st.get("inhibit_bits", []))),
+              ("estop_seq", "" if snapshot.get("estop_seq") is None else str(snapshot["estop_seq"]))]
     return level, f"{st['pmu_state_text']}, Antriebe {st['motion_text']}", values
 
 

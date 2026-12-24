@@ -18,6 +18,8 @@ log = logging.getLogger("pmu-service")
 API_STALE_S = 0.5            # lifecycle state from the robot software older than this counts as missing
 SIM_PARK_S = 4.0             # simulation: laying down the arms takes this long
 REPORTER_GAP_S = 1.0         # after the reporting program has gone: FAULT at least this long before another may report
+PMU_GAP_S = 1.0              # a status after a longer silence: the PMU may have started again or logged something unheard
+PERMIT_LOOP, LOCKED = 5, 0   # inhibit bit and motion state (contracts/hardware/pmu-can-interface.md)
 
 
 class SenderLock:
@@ -127,6 +129,10 @@ class PmuBridge:
         self.sim_park_since = None
         self.send_heartbeat = send_heartbeat
         self.status = None
+        self.estop_seq = None                  # see follow_emergency_stops
+        self.estop_unread = threading.Event()
+        self.estop_read_to = 0
+        self.status_at = 0.0
         self.meas = {}
         self.io = None
         self.last_rx = {}
@@ -213,7 +219,12 @@ class PmuBridge:
                 self.rx_frames += 1
                 self.last_rx[can_id] = now
                 if can_id == P.ID_STATUS:
-                    self.status = P.decode_status(d)
+                    before, self.status = self.status, P.decode_status(d)
+                    if (before is None or time.monotonic() - self.status_at > PMU_GAP_S
+                            or PERMIT_LOOP in self.status["inhibit_bits"] and PERMIT_LOOP not in before["inhibit_bits"]
+                            or self.status["motion_state"] == LOCKED != before["motion_state"]):
+                        self._estop_unknown()
+                    self.status_at = time.monotonic()
                 elif can_id in decoders:
                     self.meas.update(decoders[can_id](d))
                 elif can_id == P.ID_MEAS_IO:
@@ -223,6 +234,8 @@ class PmuBridge:
                     meta = self.events_table.get(e["code"], {})
                     if meta.get("name") == "BUTTON_FORCED_OFF":      # the supply ends within seconds: write out files
                         threading.Thread(target=os.sync, daemon=True).start()
+                    if meta.get("name") in ("PERMIT_LOOP_OPEN", "POWER_ON"):
+                        self._estop_unknown()
                     self.event_counter += 1
                     self.events.appendleft(dict(e, time=now, n=self.event_counter, name=meta.get("name", hex(e["code"])),
                                                 text=meta.get("bezeichnung", ""),
@@ -447,6 +460,56 @@ class PmuBridge:
             first = out[-1]["seq"] + 1                     # numbers lost in a power failure are missing
         return out
 
+    # ---- number of the last emergency stop (contracts/ros/pmu-linux.md) -------------------------------------------
+    def follow_emergency_stops(self):
+        """Keeps estop_seq: the number in the PMU log of the last opening of the emergency-stop loop, 0 if the log holds none,
+        None while nobody knows. Read from the log, because that outlives a restart of this service and of the PMU, and again
+        after every lock, so that a message lost on the bus does not matter."""
+        self.estop_unread.set()
+        threading.Thread(target=self._guard, args=(self._estop_loop,), daemon=True).start()
+
+    def _estop_unknown(self):
+        """Caller holds self.lock. At once: whoever asks from now on must not get the old number."""
+        self.estop_seq = None
+        self.estop_unread.set()
+
+    def _estop_loop(self):
+        last = 0
+        while self.running:
+            if not self.estop_unread.wait(0.5):
+                continue
+            self.estop_unread.clear()
+            try:
+                last = self._last_emergency_stop(last)
+            except (TimeoutError, RuntimeError, struct.error, IndexError) as e:
+                log.info("Nummer des letzten Not-Halts noch nicht lesbar: %s", e)
+                self.estop_unread.set()
+                time.sleep(0.5)
+                continue
+            with self.lock:
+                if not self.estop_unread.is_set():
+                    self.estop_seq = last
+
+    def _last_emergency_stop(self, last):
+        """Reads backwards what the log has gained since the last time, at the start all of it."""
+        oldest, newest, _ = struct.unpack_from("<IIH", self.bulk(b"\x02"), 2)
+        if newest < self.estop_read_to:                    # the flash of the PMU was erased over USB
+            self.estop_read_to = last = 0
+        end = newest
+        while end > self.estop_read_to and end >= oldest > 0:
+            first = max(oldest, self.estop_read_to + 1, end - 119)
+            r = self.bulk(bytes([0x03]) + struct.pack("<IB", first, end - first + 1), timeout=5.0)
+            if r[1] != 0:
+                raise RuntimeError("Das Protokoll hat sich beim Lesen verschoben")          # a sector was erased: once more
+            entries = [P.decode_log_entry(r[3 + 32 * i:3 + 32 * (i + 1)], self.events_table) for i in range(r[2])]
+            found = [e["seq"] for e in entries if e["name"] == "PERMIT_LOOP_OPEN"]
+            if found:
+                last = max(found)
+                break
+            end = first - 1
+        self.estop_read_to = newest
+        return last
+
     # ---- data recorder (contracts/hardware/pmu-recorder.md) ------------------------------------------------------
     def list_recordings(self):
         return P.decode_rec_list(self.bulk(b"\x04"), self.events_table)
@@ -614,6 +677,6 @@ class PmuBridge:
                               "heartbeat": self.send_heartbeat, "source": self.linux_source,
                               "api_age_s": round(min(time.monotonic() - self.api_time, 9999), 2) if self.api_seen else None},
                     "link_error": self.link_error,
-                    "last_motion_enable": self.last_enable,
+                    "last_motion_enable": self.last_enable, "estop_seq": self.estop_seq,
                     "simulation": self.t.sim_control_target is not None, "rx_frames": self.rx_frames,
                     "time": now}

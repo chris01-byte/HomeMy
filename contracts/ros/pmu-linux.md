@@ -49,6 +49,16 @@ Commands allowed here: MOTION_ENABLE, MOTION_STOP_PLANNED, MOTION_STOP_NOW, FAUL
 
 **Command sources (owner decision 2026-12-19, confirmed on 2026-12-23 for the time after a stop by a person):** the robot software and the service page may both enable motion at any time; stopping is always allowed from both. A stop by a person therefore does not hold: whoever works on the robot keeps the emergency stop latched or disconnects the battery. Stopping also works with an expired login of the service page. If the parameter table of the PMU differs from the contract, only reading and stopping is possible. Every command is logged with its source (service journal; `last_motion_enable` in the status, shown on the page and in `/pmu/status`). Residual risk: one source can enable while the other does not expect it. **After an emergency stop** the robot software asks for the enable only for a new order by a person, never in the middle of the interrupted one (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`). The PMU does not check this, and the robot software does not do it yet.
 
+**Was there an emergency stop? (`estop_seq`, owner decision 2026-12-24)** Once the button is released, nothing in `/pmu/status` shows it any more, and the reason of the last lock would mislead: a heartbeat lost during the stop is logged after it. `/pmu/status` therefore carries `estop_seq`, the number in the PMU log of the last opening of the emergency-stop loop. Whoever carries out an order notes the number at its beginning and compares it before every further MOTION_ENABLE within the same order:
+
+| `estop_seq` | Meaning | The order |
+|---|---|---|
+| the same number, also 0 (the log holds none) | no emergency stop since | may enable again by itself |
+| another number | an emergency stop came in between | has ended; the next enable belongs to a new order by a person |
+| empty, or `/pmu/status` without values | not known: for a moment after every lock, after a start of the PMU service or the PMU, and without the PMU | waits, enables nothing |
+
+Compare for equality only. The service reads the number from the log of the PMU, whose numbers never run backwards (`../hardware/pmu-can-interface.md`), so it outlives a restart of `pmu_bridge`, the service, the computer and the PMU. The PMU itself does not check any of this.
+
 ## ROS 2 Interface
 
 | Name | Type | Content |
@@ -56,7 +66,7 @@ Commands allowed here: MOTION_ENABLE, MOTION_STOP_PLANNED, MOTION_STOP_NOW, FAUL
 | `/homemy/lifecycle/state` (in) | `std_msgs/String` | BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN; at least 5 Hz |
 | `/homemy/motion_flags` (in) | `std_msgs/UInt8` | bit 0 no motion requested, bit 1 arms parked, bit 2 drives off |
 | `/pmu/battery` | `sensor_msgs/BatteryState`, 5 Hz | voltage, current (ROS sign: negative while discharging; charge minus discharge), percentage (NaN while the capacity is not learned), charging status, design capacity 17.5 Ah |
-| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits`, `uv_stage`, `temp_stage`, `current_stage`, `motion_bus_v`. Who carries out which request: `motion-control.md` |
+| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits`, `uv_stage`, `temp_stage`, `current_stage`, `motion_bus_v`, `estop_seq` (above). Who carries out which request: `motion-control.md` |
 | `/diagnostics` | `diagnostic_msgs/DiagnosticArray`, 1 Hz | the same as "homemy: PMU" |
 | `/homemy/safety/estop` | `std_msgs/Bool`, 5 Hz | true while the emergency-stop loop at J22 is open, that is pressed or broken (inhibit bit 5). Sent only while the PMU answers and its service delivers a status younger than 1 s; otherwise nothing is sent and the motion gate closes (`motion-gate.md`). Information only: the loop itself locks motion in hardware |
 | `/pmu/events` | `diagnostic_msgs/DiagnosticStatus` | one per PMU event: name "PMU 0xCODE NAME", German text, value |

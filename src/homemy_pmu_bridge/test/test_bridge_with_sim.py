@@ -140,6 +140,13 @@ def test_chain(chain):
     assert call(node, "/pmu/motion_stop_now").success
     wait(lambda s: value(s, "Antriebe") == "gesperrt")
 
+    wait(lambda s: value(s, "estop_seq") == "0")                       # no emergency stop in the log so far
+    for cmd in ("permit 0", "permit 1"):
+        page(base)("/api/sim", {"cmd": cmd})
+        s = wait(lambda s: (value(s, "inhibit_bits") or "").startswith("5") == (cmd == "permit 0"))
+    s = wait(lambda s: value(s, "estop_seq") not in ("", "0", None))   # and it can still be told afterwards
+    assert any("PERMIT_LOOP_OPEN" in e.name for e in latest["events"])
+
     state["on"] = False                                                # the lifecycle manager stops
     s = wait(lambda s: value(s, "Linux-Zustand an die PMU") == "FAULT", timeout=5)
     s = wait(lambda s: s.level == DiagnosticStatus.ERROR, timeout=5)

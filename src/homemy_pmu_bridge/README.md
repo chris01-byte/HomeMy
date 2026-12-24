@@ -13,7 +13,7 @@ Verbindet die Robotersoftware mit dem PMU-Dienst `../homemy_pmu_service` über d
 
 **Ein:** `/homemy/lifecycle/state` (Zustand des Roboters, mindestens 5-mal je Sekunde), `/homemy/motion_flags` (keine Bewegung, Arme abgelegt, Antriebe aus). Bleibt der Zustand 0,5 s aus, meldet der Knoten „Fehler“, und die PMU sperrt die Antriebe. Den Zustand liefert der Lebenszyklus-Manager `../homemy_boot_manager`; mit ihm läuft der Knoten mit `take_over_shutdown:=true`. Ohne Manager: Parameter `fixed_lifecycle_state:=SELF_TEST` (Antriebe bleiben gesperrt).
 
-**Aus:** `/pmu/battery` (Spannung, Strom, Ladezustand), `/pmu/status` und `/diagnostics` (Zustand, Sperrgründe, Bitten an Linux wie „zur Ladestation“), `/pmu/events` (jede Meldung der PMU), `/homemy/safety/estop` (Not-Halt-Schleife an J22 offen, also gedrückt oder unterbrochen). Schweigt die PMU oder hängt ihr Dienst, schweigt auch diese Meldung nach 1 s, und die Bewegungsfreigabe schließt. Dienste: `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/fault_acknowledge`, `/pmu/shutdown`; die Antwort enthält die Begründung der PMU, z. B. „abgelehnt: Einstellungssatz ungültig“.
+**Aus:** `/pmu/battery` (Spannung, Strom, Ladezustand), `/pmu/status` und `/diagnostics` (Zustand, Sperrgründe, Bitten an Linux wie „zur Ladestation“), `/pmu/events` (jede Meldung der PMU), `/homemy/safety/estop` (Not-Halt-Schleife an J22 offen, also gedrückt oder unterbrochen). Schweigt die PMU oder hängt ihr Dienst, schweigt auch diese Meldung nach 1 s, und die Bewegungsfreigabe schließt. `/pmu/status` enthält außerdem `estop_seq`, die Protokollnummer des letzten Not-Halts: Daran erkennt die Fahr-Software auch hinterher und nach Neustarts, ob einer dazwischenkam (`contracts/ros/pmu-linux.md`). Dienste: `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/fault_acknowledge`, `/pmu/shutdown`; die Antwort enthält die Begründung der PMU, z. B. „abgelehnt: Einstellungssatz ungültig“.
 
 ## Bauen und starten
 
@@ -35,7 +35,7 @@ ros2 run homemy_pmu_bridge pmu_bridge --ros-args -p socket_path:=/run/homemy/pmu
 cd src/homemy_pmu_bridge && python3 -m pytest -q test
 ```
 
-Stand: 5 Tests, 0 Fehler (mit ROS 2 Jazzy und Python 3.12). `test_convert.py` prüft die Umrechnung ohne ROS; `test_bridge_with_sim.py` startet nachgebildete PMU, Dienst und Knoten und prüft über ROS: Akkuwerte, abgelehnte und angenommene Freigabe, Stopp, „Fehler“ beim Ausbleiben des Zustands. Ohne ROS oder Simulator werden die Kettentests übersprungen.
+Stand: 6 Tests, 0 Fehler (mit ROS 2 Jazzy und Python 3.12). `test_convert.py` prüft die Umrechnung ohne ROS; `test_bridge_with_sim.py` startet nachgebildete PMU, Dienst und Knoten und prüft über ROS: Akkuwerte, abgelehnte und angenommene Freigabe, Stopp, „Fehler“ beim Ausbleiben des Zustands. Ohne ROS oder Simulator werden die Kettentests übersprungen.
 
 ## Grenzen
 

@@ -91,6 +91,7 @@ def main(argv=None):
         sys.exit("--linux-source api braucht --api-socket")
     state = a.linux_state or ("READY" if a.sim else "SELF_TEST")
     bridge = PmuBridge(transport, linux_state=state, linux_source=source).start()
+    bridge.follow_emergency_stops()
     api = None
     if sock:
         api = local_api.ApiServer(sock, bridge)
