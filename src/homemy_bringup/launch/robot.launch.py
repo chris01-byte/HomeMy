@@ -92,6 +92,11 @@ def generate_launch_description():
                 EnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", default_value="UDPv4?sockets_size=4MB"),
                 condition=IfCondition(LaunchConfiguration("use_l2")),
             ),
+            DeclareLaunchArgument(
+                "use_lifecycle_bridge",
+                default_value="true",
+                description="false on a robot with a PMU: boot_manager and pmu_bridge report the state and the emergency stop.",
+            ),
             # ------------------------------------------------ app, model, state
             include(
                 "homemy_bringup",
@@ -105,13 +110,14 @@ def generate_launch_description():
             ),
             include("homemy_description", "description.launch.py"),
             # The lifecycle state and the emergency-stop signal are bridged with
-            # fixed values while the PMU does not exist (homemy_boot_manager).
+            # fixed values while the robot has no PMU (homemy_boot_manager).
             # The hardware emergency-stop switch works without software.
             Node(
                 package="homemy_boot_manager",
                 executable="lifecycle_bridge",
                 name="lifecycle_bridge",
                 output="screen",
+                condition=IfCondition(LaunchConfiguration("use_lifecycle_bridge")),
             ),
             # ------------------------------------------------------------ drive
             # With fusion the EKF owns /odom and the transform.
