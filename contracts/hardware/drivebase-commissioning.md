@@ -19,6 +19,8 @@ The initial HomeMy drivebase profile is non-moving. It must keep dry-run enabled
 - Input validation, stale-feedback handling, watchdog stop, and controlled reconnect behavior.
 - Low-depth command queueing, finite-value validation, and synthetic regression tests.
 
+- Loss of motor power (HomeMy, owner decision 2026-12-24): at every connection, and after every gap in the answers, the driver reads the ramp and start-speed registers before it writes them. Values that are not its own mean that the motors had no power, on the prototype through the emergency-stop switch. It then reports a new `motors_on_since` and moves only after a zero command; the motion gate ends the order (`../ros/motion-gate.md`, rule 6). Unreadable registers are never overwritten: that would destroy the evidence.
+
 The source uses FC03 for reads and FC06 for writes. Exact register mapping and response behavior must be verified on each HomeMy controller before use.
 
 ## Required Measurements and Confirmation
@@ -41,7 +43,7 @@ Do not reuse source values for wheel radius, effective track width, gear ratio, 
 1. H0: verify the robot is stationary, motion is hardware-gated, and no uncontrolled drive process owns the serial port.
 2. H1: perform read-only controller identification and encoder-register checks with no motor command.
 3. H2: verify encoder units, word order, signs, and controller configuration using the approved read-only or lifted-wheel procedure.
-4. H3: after explicit approval, perform a bounded, low-speed raised-wheel direction and watchdog check.
+4. H3: after explicit approval, perform a bounded, low-speed raised-wheel direction and watchdog check. Then verify that the controllers forget what was written once they have no power: switch their power off and on, and read them with `ess23_readonly_check`. It must not show the ramps of the driver (99 ms). Otherwise the driver cannot notice the emergency-stop switch.
 5. H4: calibrate straight travel and turning against independent external references; use both short and long distances to separate fixed offsets from scale error.
 6. H5: verify stale feedback, transport fault, controller reset, reconnect, emergency stop, start, and shutdown behavior all close the motion gate.
 
@@ -62,7 +64,15 @@ Validated in simulation only:
 - `src/homemy_bringup/test/test_drivebase_sim.py`: with the delivered configuration not one byte reaches the bus; unlocked against the simulated motors the driver drives at the commanded speed, turns in the right sense, stops 0.25 s after the last command, refuses non-finite commands, reports a cut bus and reconnects with a stop first, and rejects a jump of the encoder counters without a jump in the odometry;
 - in `test_drive_sim_e2e.py` the same driver carries the whole mapping run, the drives to rooms, and the restarts.
 
+- 2026-12-24, same file: the motors lose their power while the direction pad stays held. After the power is back the robot moves less than 2 mm until a zero command came once; with a cut bus instead it goes on by itself.
+
 The simulated motors follow the registers the source driver was proven with. They are no evidence about the HomeMy motors.
+
+### Assumption: Without Power the Motors Forget What Was Written
+
+Read from the motors of the source robot (chris01-byte/Roboter_ws, `docs/PROJECT_MEMORY.md`): on 2026-07-28 ramps of 100 and 100 ms and a start speed of 30 rpm; on 2026-08-13 an acceleration of 100 ms again, although 800 ms had been written since July. That fits values that are lost without power. It is not proof, and the source took the 30 rpm for a remainder of a test with the manufacturer's program. H3 checks it.
+
+The driver can tell the difference only if its values are not those after switching on. Therefore the ramps are 99 ms, not 100 ms: the same driving behavior, but a mark that no motor has from the factory. If a motor rounds the value, the driver sees a loss of power too often, never too seldom.
 
 ### Known Gap: No Watchdog in the Motors
 

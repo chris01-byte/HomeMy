@@ -506,8 +506,9 @@ class NodeSafetyContractTests(unittest.TestCase):
 
     def test_verified_ramp_configuration_is_fail_closed(self):
         config = CONFIG_PATH.read_text(encoding='utf-8')
-        self.assertIn('accel_ms: 100', config)
-        self.assertIn('decel_ms: 100', config)
+        # Nicht 100: Den Wert haben die Motoren nach dem Einschalten, und _notice_power_loss saehe keinen Unterschied.
+        self.assertIn('accel_ms: 99', config)
+        self.assertIn('decel_ms: 99', config)
         self.assertIn('start_speed_rpm: 5', config)
         # Der Motor muss eine Rampe beenden, bevor der naechste Sollwert kommt.
         self.assertIn('modbus_write_period_s: 0.10', config)
@@ -520,6 +521,82 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertIn('if not self._write_ramps():', connect_source)
         self.assertIn(
             "self._mark_bus_fault('rampen_nicht_bestaetigt')", connect_source)
+
+    def power_node(self):
+        """Node ohne ROS, in dessen Motoren unsere Werte stehen."""
+        node = method_class(
+            '_settings', '_settings_kept', '_notice_power_loss', '_on_cmd_vel', '_poll_encoder_feedback')()
+        node.left_motor_id, node.right_motor_id = 1, 2
+        node.accel_register, node.decel_register, node.start_speed_register = 0x1E, 0x1F, 0x20
+        node.accel_ms, node.decel_ms, node.start_speed_rpm = 99, 99, 5
+        node.motors = {(motor, register): value for motor in (1, 2)
+                       for register, value in ((0x1E, 99), (0x1F, 99), (0x20, 5))}
+        node._read_register = lambda motor, register: node.motors[motor, register]
+        node.motors_on_since, node.wait_for_zero = None, False
+        node.cmd_v = node.cmd_w = 0.1
+        node.max_linear = node.max_angular = 1.0
+        node._clamp = lambda value, low, high: max(low, min(high, value))
+        node._twist_to_wheels = lambda v, w: (v, w)
+        node.active_wheel_cmd = (0.1, 0.1)
+        node.get_clock = lambda: type('Clock', (), {'now': lambda _self: None})()
+        node.get_logger = lambda: Logger()
+        return node
+
+    @staticmethod
+    def command(v, w=0.0):
+        return type('Message', (), {
+            'linear': type('Linear', (), {'x': v})(), 'angular': type('Angular', (), {'z': w})()})()
+
+    def test_without_power_the_motors_forget_and_the_robot_waits_for_a_zero_command(self):
+        # 100, 100, 30: so lasen sich die Motoren von Amadeus. Jeder Wert fuer sich verraet es, auch an nur einem Motor.
+        for motor, register, value in ((1, 0x1E, 100), (2, 0x1F, 100), (2, 0x20, 30)):
+            with self.subTest(motor=motor, register=register):
+                node = self.power_node()
+                node.motors[motor, register] = value
+                self.assertTrue(node._notice_power_loss())
+                self.assertIsNotNone(node.motors_on_since)
+                self.assertEqual((node.cmd_v, node.cmd_w, node.active_wheel_cmd.rpm_left), (0.0, 0.0, 0.0))
+                node._on_cmd_vel(self.command(0.1))         # das Steuerkreuz ist noch gedrueckt, der Auftrag laeuft noch
+                self.assertEqual((node.cmd_v, node.active_wheel_cmd), (0.0, (0.0, 0.0)))
+                node._on_cmd_vel(self.command(0.0))
+                node._on_cmd_vel(self.command(0.1))
+                self.assertEqual((node.cmd_v, node.active_wheel_cmd), (0.1, (0.1, 0.0)))
+
+    def test_a_pulled_usb_cable_changes_nothing_in_the_motors_and_heals_by_itself(self):
+        node = self.power_node()
+        self.assertTrue(node._notice_power_loss())
+        self.assertIsNone(node.motors_on_since)
+        node._on_cmd_vel(self.command(0.1))
+        self.assertEqual(node.cmd_v, 0.1)
+
+    def test_nothing_is_written_before_it_is_known_whether_the_motors_had_power(self):
+        node = self.power_node()
+        node.motors[2, 0x1F] = None                         # antwortet nicht
+        node.motors[1, 0x20] = 30
+        self.assertFalse(node._notice_power_loss())
+        self.assertIsNone(node.motors_on_since)
+        source = method_source('_connect_modbus')
+        self.assertLess(source.index('if not self._stop_both_motors(force=True):'),
+                        source.index('if not self._notice_power_loss():'))
+        self.assertLess(source.index("self._mark_bus_fault('rampen_nicht_lesbar')"),
+                        source.index('if not self._write_ramps():'))
+
+    def test_a_short_loss_of_power_is_noticed_without_a_new_connection(self):
+        for start_speed, failures, fault, accepted in (
+                (5, 0, [], 1), (5, 2, [], 1), (30, 2, ['motoren_waren_stromlos'], 0), (None, 2, [], 0)):
+            with self.subTest(start_speed=start_speed, failures=failures):
+                node = self.power_node()
+                node.motors[2, 0x20] = start_speed
+                node.rs485_ready, node.encoder_tracker = True, object()
+                node.encoder_last_poll, node.encoder_feedback_period_s = 0.0, 0.0
+                node.encoder_consecutive_failures, node.encoder_feedback_ok = failures, True
+                node._read_encoder_pair = lambda: ('links', 'rechts')
+                faults, failed, pairs = [], [], []
+                node._mark_bus_fault, node._encoder_failure = faults.append, failed.append
+                node._accept_encoder_pair = lambda pair, at: pairs.append(pair)
+                node._poll_encoder_feedback()
+                self.assertEqual((faults, len(pairs)), (fault, accepted))
+                self.assertEqual(failed, ['rampen_nicht_lesbar'] if start_speed is None else [])
 
     def test_new_client_epoch_resets_encoder_baseline(self):
         adapter = method_class('_prepare_encoder_reconnect')

@@ -27,6 +27,7 @@ Im Trockenlauf meldet der Treiber auf `/odom` die *befohlene* Bewegung, nicht ei
 - Bleibt `/cmd_vel` 0,25 s aus, stoppt er beide Motoren, auch wenn der Rechner in diesem Augenblick seine Uhr zurückstellt.
 - NaN oder unendliche Werte verwirft er und stoppt.
 - Die Odometrie kommt aus den absoluten Encoderzählern der Motoren, nicht aus den Sollwerten. Bremswege und kurze Buslücken gehen so nicht verloren.
+- **Waren die Motoren stromlos, wartet er auf einen Nullbefehl.** Am Prototyp nimmt der Not-Halt-Schalter nur den Motoren den Strom, und kein Programm erfährt davon. Ohne Strom vergessen die Motoren aber die Rampen, die der Treiber hineingeschrieben hat. Deshalb liest er sie bei jedem Verbindungsaufbau und nach jeder Lücke in den Antworten zuerst zurück. Fehlt etwas, meldet er `motors_on_since` mit dem Zeitpunkt und fährt erst wieder, wenn einmal null befohlen wurde. Den laufenden Auftrag beendet daraufhin die Bewegungsfreigabe (`docs/decisions/2026-12-24-after-an-emergency-stop.md`). Ein gezogenes USB-Kabel ändert in den Motoren nichts und heilt wie bisher von selbst.
 - Unplausible Zählersprünge, veraltete Rückmeldungen und Busfehler sperren die Fahrt und stoppen. Nach einem Busfehler baut er die Verbindung neu auf und beginnt mit einem Stopp.
 - Er meldet seinen Zustand auf `/homemy/drivebase/state_json` und liefert `odom → base_link`, solange keine IMU-Fusion läuft.
 
@@ -44,7 +45,7 @@ Die Stufen H0 bis H5 stehen im Vertrag. Kurz:
    ros2 run homemy_drivebase ess23_readonly_check --confirm-stack-stopped
    ```
 
-   Das Werkzeug sendet ausschließlich Leseabfragen.
+   Das Werkzeug sendet ausschließlich Leseabfragen. Es zeigt auch die beiden Rampen. Nach dem Einschalten dürfen dort nicht die 99 ms aus der Konfiguration stehen, an Amadeus waren es 100 ms. Stehen sie nach Schritt H3 und einmal Aus und Ein noch da, behalten diese Motoren ihre Werte ohne Strom, und der Treiber kann den Not-Halt-Schalter nicht bemerken. Dann nicht weitermachen.
 2. **H2, nur lesen:** Zähler je Motorumdrehung bestimmen, Rad von Hand drehen:
 
    ```bash
@@ -69,7 +70,7 @@ Der RS485-Adapter bekommt über eine udev-Regel den festen Namen `/dev/homemy_dr
 
 ## Tests
 
-- 74 Tests ohne ROS und ohne Hardware, von Amadeus übernommen: Sicherheitsverdrahtung des Knotens, Encoder-Odometrie mit Überlauf und Sprüngen, Lese-Werkzeug.
+- 80 Tests ohne ROS und ohne Hardware, 74 davon von Amadeus übernommen: Sicherheitsverdrahtung des Knotens, Encoder-Odometrie mit Überlauf und Sprüngen, Lese-Werkzeug.
 - In `homemy_bringup` fährt der Treiber im Ende-zu-Ende-Test simulierte Motoren: Kartierfahrt, Fahrten zu Räumen, Neustarts.
 
 ```bash

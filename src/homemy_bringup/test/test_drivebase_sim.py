@@ -137,6 +137,8 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
                 lambda: bench.drive_state is not None and bench.drive_state["rs485_ready"]
                 and bench.drive_state["encoder_feedback_ok"], 40, "driver connected to the simulated motors")
 
+            # The motors were just switched on, so the driver waits for a zero command first. The motion gate sends it until it opens.
+            bench.spin(0.3, command=(0.0, 0.0))
             # Straight ahead: the commanded speed arrives at the wheels.
             bench.steadily(3.0, command=(0.20, 0.0))
             distance, yaw = bench.moved(1.0, until=bench.commanded)
@@ -191,5 +193,47 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
             bench.spin(3.0, command=(0.20, 0.0))
             assert bench.moved(1.0)[0] >= 0.15
             assert bench.sim["bus_crc_errors"] == 0
+        finally:
+            bench.close()
+
+
+def test_after_a_loss_of_motor_power_the_robot_waits_for_a_zero_command_but_not_after_a_cut_bus():
+    """The emergency stop of the prototype only cuts the power of the motors (docs/decisions/2026-12-24-after-an-emergency-stop.md)."""
+
+    held = (0.15, 0.0)          # the direction pad stays pressed all the time
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+        bench = Bench(stack)
+        ready = lambda: (bench.drive_state is not None and bench.drive_state["rs485_ready"]          # noqa: E731
+                         and bench.drive_state["encoder_feedback_ok"])
+        try:
+            bench.spin_until(ready, 40, "driver connected to the simulated motors")
+            switched_on = bench.drive_state["motors_on_since"]
+            assert switched_on is not None      # freshly switched on, with the values of the factory
+            bench.spin(0.3, command=(0.0, 0.0))
+            bench.steadily(1.5, command=held)
+            assert bench.moved(1.0, until=bench.commanded)[0] > 0.10
+
+            # The USB cable is pulled and plugged in again: it goes on by itself.
+            set_parameter(stack, "homemy_sim_base", "bus_silent", True)
+            bench.spin_until(lambda: not ready(), 5, "driver notices the cut bus", command=held)
+            set_parameter(stack, "homemy_sim_base", "bus_silent", False)
+            bench.spin_until(ready, 15, "driver reconnects", command=held)
+            bench.steadily(1.5, command=held)
+            assert bench.moved(1.0, until=bench.commanded)[0] > 0.10
+            assert bench.drive_state["motors_on_since"] == switched_on
+
+            # The switch takes the power from the motors and gives it back.
+            set_parameter(stack, "homemy_sim_base", "motor_power", False)
+            bench.spin_until(lambda: not ready(), 5, "driver notices the motors without power", command=held)
+            set_parameter(stack, "homemy_sim_base", "motor_power", True)
+            bench.spin_until(ready, 15, "driver reconnects", command=held)
+            bench.steadily(2.0, command=held)
+            assert bench.moved(2.0, until=bench.commanded)[0] < 0.002, "drove on by itself"
+            assert bench.drive_state["motors_on_since"] > switched_on
+
+            # Let go once, press again.
+            bench.spin(0.3, command=(0.0, 0.0))
+            bench.steadily(1.5, command=held)
+            assert bench.moved(1.0, until=bench.commanded)[0] > 0.10
         finally:
             bench.close()
