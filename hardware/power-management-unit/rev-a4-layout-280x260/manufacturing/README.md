@@ -38,6 +38,9 @@ Das Werk bestückt 433 SMD-Teile in 149 Zeilen, alle auf der Oberseite. 19 bedra
 ## Vor einer Bestellung
 
 - Alle Bestellnummern, Bestände und Lebenszyklen neu abfragen. Nicht bei Händlern gefunden wurde `EKYC101ELL221MK20S` (`C501`); für `C2012X7S2A105K125AE`, `C0805X104K1RACTU`, `GRM21BR71E225KE11L` und `GRM21BR71H105KA12L` ist der Lebenszyklus unklar.
+- `C3` (33 µF Folie) sowie `C312` und `C313` (470 µF / 100 V) haben am Lager keinen gleichwertigen Ersatz: zuerst beschaffen. Für `C3` nie weniger als 33 µF, für `C312` und `C313` nur Typen mit mindestens 2,9 A Rippelstrom (100 kHz, 105 °C) und höchstens 26 mΩ.
+- Hersteller fragen oder am Muster messen: Anlauf von `U1` mit 100 Ω an `VS` bei 28 bis 42 V, Messeingänge von `U1` und `U2` mit Filter, Haltespannung der Schutzdiode PTVS1-043C-H.
+- Mean Well fragen, ob Ein- und Ausgang des DDR-30L-5 bei Kleinspannung eine gemeinsame Masse haben dürfen (die Platine verbindet sie).
 - Anschlussfolge von `BSS84AK` und `MBR10100-E3/4W` am Datenblatt bestätigen.
 - Fertiger bestätigen lassen: Dicke 1,60 bis 1,86 mm, chemisch Zinn, Hülsenkupfer der Einpresslöcher, Verschluss der zwölf Vias unter `U3` und `U4`, Restabstand an 42 V.
 - Muster von `J20`/`J22` mit Gegenstecker an einer 1,6 mm dicken Kante stecken.

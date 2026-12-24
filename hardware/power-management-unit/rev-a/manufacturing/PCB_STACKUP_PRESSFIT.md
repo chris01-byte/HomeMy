@@ -1,5 +1,7 @@
 # Lagenaufbau und Pressfit-Prozess
 
+> **Für A4 gilt der Bestelltext** `../../rev-a4-layout-280x260/manufacturing/bestellunterlagen/HomeMy_PMU_A4_PCB_fabrication_notes.txt`: fertige Dicke 1,60 bis 1,86 mm, chemisch Zinn, FR-4 mit Tg 125 bis 135 °C, 48 Einpresslöcher mit Rohbohrung 1,600 +0/−0,030 mm. Schienen, Isolierfolie und die 31 Verschraubungslöcher dieser älteren Unterlage gibt es seit A3 nicht mehr; Lochzahlen und Dicken unten sind überholt. Einpresswerte: `../../rev-a4-layout-280x260/MONTAGE.md`, Abschnitt 3.
+
 Status: verbindliche **Fertigungsanforderung für Rev A-P1**. Engineering prototype – not production qualified. Schichtdicken, Laminatartikel, Mikroschliff und Einpresskraftkurve müssen am bestellten Fertigungslos bestätigt werden. Quelle: Würth7461103, Revision001.005 vom2025-09-11, Seiten1 und3; archivierte Herstellerquelle und SHA-256 im Quellprojekt unter `evidence/chopper/source_manifest.json`. Für Rev A2 gibt es noch keine `PRESSFIT_HOLES.csv`; die 48 Einpressbohrungen sind in den Bohrdaten nur als eigenes Werkzeug 1,475 mm erkennbar (Befund GP-24 der Gegenprüfung vom 2026-11-16). Die A2-Bohrdaten enthalten außerdem 683 Bohrungen 0,30 mm und 18 Bohrungen 0,20 mm, die in den drei Bohrklassen unten nicht aufgeführt sind.
 
 ## Leiterplatte

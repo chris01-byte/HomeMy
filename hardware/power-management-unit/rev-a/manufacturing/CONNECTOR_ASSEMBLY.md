@@ -1,5 +1,7 @@
 # Anschluss- und Gehäusemontage Rev A
 
+> **Für Rev A4 gilt [`MONTAGE.md`](../../rev-a4-layout-280x260/MONTAGE.md)** (Reihenfolge, Drehmomente, Kabelplan, Steckerbelegung aus der Netzliste). Diese Datei bleibt als ältere Grundlage liegen; Pin 3 von J16 und J17 ist `CAN_GND`, nicht `LOGIC_GND`.
+
 Diese Unterlage ergänzt die exakten Pin-Netze in `../design/chopper-parts.json` und die Herstellerquellen in `../evidence/chopper/source_manifest.json`. Die Leiterplatte ist ein Engineering-Prototyp. Montage- und Kabelartikel, die als Auswahlpunkt gekennzeichnet sind, dürfen nicht ohne passende mechanische Prüfung als bereits beschafft oder qualifiziert gelten.
 
 Die verbindlichen Bauteilrichtungen, Gate-/Pin-1-Koordinaten und M5-Anschlussflächen waren für die entfernte 360 × 300-Platine in `ASSEMBLY_ORIENTATION.md` dokumentiert. Für Revision A2 gibt es diese Unterlage noch nicht; die Ausrichtung der M5-Klemmen ist offen (Befund GP-10 und GP-24 der Gegenprüfung vom 2026-11-16).
@@ -34,7 +36,7 @@ J7..J15: PCB-Header Phoenix1776508, zweiPole5.08 mm, Gegenstück1777989. Acht Ge
 | J9 | PC_BUCK_IN_P | PC_N |—|1.0 mm² |
 | J10 | LOGIC_BUCK_IN_P | LOGIC_BUCK_N |—|1.0 mm² |
 | J11 | +5V | LOGIC_5V_N |—|1.0 mm²,5-V-Wandlerausgang |
-| J12 | MOTION_BUS_P | CHOP_DRAIN |—|1.5 mm², verdrilltes Paar zur5-Ω-Bank |
+| J12 | MOTION_BUS_P | CHOP_DRAIN |—|2 × 2,5 mm², verdrilltes Paar zur 4,1-Ω-Bank |
 | J13 | LIFT_24V_SAMPLE | LIFT_24V_N |—|DNP optional; separater externer24-V-Abgriff |
 | J14 | CHOP_NTC | CHOP_GND |—|0.25 mm², eigener analoger NTC |
 | J15 | CHOP_TEMP_ADC | LOGIC_GND |—|0.25 mm², unabhängiger Telemetrie-NTC |
@@ -48,7 +50,7 @@ J18-Rückstrom undC246 gehen aufLOGIC_5V_N unmittelbar zumJ11.2/NT8. Die gemeins
 
 J16/J17: JSTBM04B-GHS-TBT(LF)(SN), GegenstückeGHR-04V-S×2, KontakteSSHL-002T-P0.2×8 plus Reserve. Pin1CAN_H,2CAN_L,3LOGIC_GND,4CHASSIS. CAN_H/CAN_L verdrillen; Pin4 ist Schirm/Chassis, kein Versorgungsrückleiter. Passendes JST-Crimpwerkzeug und zugehörigen Leiter-/Isolationsbereich beim Konfektionierer festlegen. Abschlüsse gemäß Gesamtnetz, nicht automatisch beide Boardanschlüsse terminieren.
 
-Externe Bremseinheit: zweiRH10010R00FE01 parallel, je10 Ω/100 W, jede auf eigener305×305×3.2-mm-Aluminiumplatte. Diese Montagebasis entspricht gerundet der Herstellerplatte12×12×0.125 Zoll je Widerstand; die Wärmeabgabe hängt weiterhin von Luftführung/Einbau ab. Befestigungslochbild und Anschlussgewinde nach derRH100-Zeichnung im archiviertenVishay30201-Datenblatt verwenden, nicht aus einemRH050-Gehäuse übertragen. Die konkret gebohrte Widerstandsplatte ist noch kein Teil dieser Busbar-Fräszeichnung; Lochbildübernahme und Artikelprüfung des angeliefertenRH100 bleiben Fertigungsarbeitspunkte.
+Externe Bremseinheit: zwei Widerstände 8,2 Ω/100 W ±1 % der Reihe RH100 parallel (4,1 Ω; vorher RH10010R00FE01, je 10 Ω), jede auf eigener305×305×3.2-mm-Aluminiumplatte. Diese Montagebasis entspricht gerundet der Herstellerplatte12×12×0.125 Zoll je Widerstand; die Wärmeabgabe hängt weiterhin von Luftführung/Einbau ab. Befestigungslochbild und Anschlussgewinde nach derRH100-Zeichnung im archiviertenVishay30201-Datenblatt verwenden, nicht aus einemRH050-Gehäuse übertragen. Die konkret gebohrte Widerstandsplatte ist noch kein Teil dieser Busbar-Fräszeichnung; Lochbildübernahme und Artikelprüfung des angeliefertenRH100 bleiben Fertigungsarbeitspunkte.
 
 Beide NTCs elektrisch getrennt nahe der thermisch ungünstigen Widerstands-Gehäusestelle befestigen. Fixierung/Isolierung müssen den ausgewählten NTC und die Gehäusetemperatur vertragen; ein lose in der Luft hängender NTC erfüllt die analoge Abschaltfunktion nicht. Die genaue Wärmeübergangszeit vom Heizkörper zum Sensor ist zu messen. LeistungspaarJ12 kurz und gemeinsam führen, Schleifenfläche begrenzen, Abstand zu CAN/NTC. Externe Widerstandsanschlüsse gegen Berührung und Kurzschluss abdecken, Kabel am Plattenträger zugentlasten.
 
