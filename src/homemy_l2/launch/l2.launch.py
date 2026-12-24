@@ -8,17 +8,32 @@ protection:=true adds Nav2's collision monitor and the stop latch; they need odo
 """
 
 import os
+import signal
 from pathlib import Path
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction, SetEnvironmentVariable
+from launch.actions import (DeclareLaunchArgument, EmitEvent, ExecuteProcess, LogInfo, OpaqueFunction,
+                            RegisterEventHandler, SetEnvironmentVariable)
+from launch.event_handlers import OnProcessExit
+from launch.events import matches_action
+from launch.events.process import SignalProcess
 from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
 HEAL = {"output": "screen", "respawn": True, "respawn_delay": 1.0}        # a crashed program comes back by itself
+
+
+def anew(manager, context):
+    """The lifecycle manager starts again together with the monitor.
+
+    On its own it notices after 4 s that the monitor is gone, tells it to stop, and waits for the answer without a limit.
+    If the monitor was not back by then, on a busy computer, both stood still for good.
+    """
+    return [] if context.is_shutdown else [EmitEvent(event=SignalProcess(signal_number=signal.SIGTERM,
+                                                                         process_matcher=matches_action(manager)))]
 
 
 def start(context):
@@ -52,11 +67,13 @@ def start(context):
                             parameters=[config]))
     if is_true("protection"):
         nav2 = str(Path(get_package_share_directory("homemy_l2")) / "config" / "nav2_l2.yaml")
+        monitor = Node(package="nav2_collision_monitor", executable="collision_monitor", name="collision_monitor",
+                       parameters=[nav2], **HEAL)
+        manager = Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
+                       parameters=[{"autostart": True, "node_names": ["collision_monitor"]}], **HEAL)
         actions += [
-            Node(package="nav2_collision_monitor", executable="collision_monitor", name="collision_monitor",
-                 parameters=[nav2], **HEAL),
-            Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
-                 parameters=[{"autostart": True, "node_names": ["collision_monitor"]}], **HEAL),
+            monitor, manager,
+            RegisterEventHandler(OnProcessExit(target_action=monitor, on_exit=lambda _, context: anew(manager, context))),
             Node(package="homemy_l2", executable="speed_governor", name="speed_governor", **HEAL),
             Node(package="homemy_l2", executable="stop_latch", name="stop_latch", parameters=[nav2], **HEAL)]
     return actions

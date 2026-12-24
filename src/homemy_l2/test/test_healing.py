@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -37,13 +38,17 @@ class Robot:
         self.command = self.node.create_publisher(Twist, "cmd_vel_smoothed", 1)
         self.odometry = TransformBroadcaster(self.node)
         self.release = self.node.create_client(Trigger, "stop_latch/release")
-        self.speed, self.moving_at, self.states = 0.0, 0.0, []
+        self.speed, self.moving_at, self.monitored_at, self.states = 0.0, 0.0, 0.0, []
         self.node.create_subscription(Twist, "cmd_vel_protected", self._protected, 10)
+        self.node.create_subscription(Twist, "cmd_vel_monitored", self._monitored, 10)
         self.node.create_subscription(String, "stop_latch/state", lambda m: self.states.append(m.data), 10)
 
     def _protected(self, msg):
         if msg.linear.x > 0.1:
             self.moving_at = time.time()
+
+    def _monitored(self, _):
+        self.monitored_at = time.time()
 
     def run(self, seconds):
         end = time.time() + seconds
@@ -75,16 +80,17 @@ def processes(name):
     return [int(pid) for pid in found.stdout.split()]
 
 
-@pytest.fixture(scope="module")
-def robot(tmp_path_factory):
+@contextmanager
+def running(tmp_path_factory, *arguments):
     env = dict(os.environ, ROBOTERARM_KOERPER=str(BODY_MODEL), XDG_RUNTIME_DIR=str(tmp_path_factory.mktemp("run")))
     del env["FASTDDS_BUILTIN_TRANSPORTS"]                   # the launch file has to set it
     file = tmp_path_factory.mktemp("log") / "launch.log"
     log = file.open("w")
     launch = subprocess.Popen([sys.executable, shutil.which("ros2"), "launch", "homemy_l2", "l2.launch.py", "sim:=true", "arms:=false",
-                               "protection:=true"], env=env, stdout=log, stderr=log, start_new_session=True)
+                               "protection:=true", *arguments], env=env, stdout=log, stderr=log, start_new_session=True)
     rclpy.init()
     r = Robot()
+    r.log = file
     try:
         assert r.release.wait_for_service(20), file.read_text()[-2000:]
         for _ in range(15):
@@ -103,6 +109,29 @@ def robot(tmp_path_factory):
         except subprocess.TimeoutExpired:
             os.killpg(launch.pid, signal.SIGKILL)
         rclpy.shutdown()
+
+
+@pytest.fixture(scope="module")
+def robot(tmp_path_factory):
+    with running(tmp_path_factory) as r:
+        yield r
+
+
+def test_the_monitor_comes_back_even_if_it_starts_slowly(tmp_path_factory):
+    """On a busy computer it took longer than 4 s. Nav2's lifecycle manager then told the dead monitor to stop and waited
+    for its answer for good, and the robot stood still until somebody started everything anew (CI, 2026-12-23)."""
+    slowly = tmp_path_factory.mktemp("slowly") / "slowly.sh"
+    slowly.write_text('sleep 5\nexec "$@"\n')
+    with running(tmp_path_factory, f"launch-prefix:=sh {slowly}", "launch-prefix-filter:=collision_monitor") as robot:
+        [monitor] = processes("collision_monitor")
+        os.kill(monitor, signal.SIGKILL)
+        robot.run(1.0)
+        start = time.time()
+        while time.time() - robot.monitored_at > 0.3:
+            assert time.time() - start < 25, robot.log.read_text()[-3000:]
+            robot.run(0.1)
+        print(f"watches again after {1 + time.time() - start:.1f} s")
+        assert processes("collision_monitor") != [monitor]
 
 
 def test_nobody_uses_shared_memory(robot):
