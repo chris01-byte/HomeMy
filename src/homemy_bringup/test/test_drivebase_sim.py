@@ -71,6 +71,21 @@ class Bench:
                 next_publish = time.monotonic() + 0.05
             self.executor.spin_once(timeout_sec=0.01)
 
+    def steadily(self, seconds, command, patience=30.0):
+        """Command for so long without a gap, and wait until the ground truth up to the last command has arrived.
+
+        A busy machine stands still for a moment now and then. Then no command arrives, and the driver brakes, as it must.
+        """
+
+        began, last, give_up = None, None, time.monotonic() + patience
+        while began is None or last - began < seconds:
+            assert time.monotonic() < give_up, f"no {seconds:.0f} s without a gap in the commands"
+            self.spin(0.05, command)
+            if last is None or self.commanded - last > 0.15:        # the driver waits 0.25 s
+                began = self.commanded
+            last = self.commanded
+        self.spin_until(lambda: self.truth and self.truth[-1][0] >= last, 5, "ground truth up to the last command")
+
     def spin_until(self, predicate, timeout, what, command=None):
         end = time.monotonic() + timeout
         while time.monotonic() < end:
@@ -123,7 +138,7 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
                 and bench.drive_state["encoder_feedback_ok"], 40, "driver connected to the simulated motors")
 
             # Straight ahead: the commanded speed arrives at the wheels.
-            bench.spin(3.0, command=(0.20, 0.0))
+            bench.steadily(3.0, command=(0.20, 0.0))
             distance, yaw = bench.moved(1.0, until=bench.commanded)
             assert 0.17 <= distance <= 0.22, distance
             assert abs(yaw) < 0.03
