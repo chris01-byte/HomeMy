@@ -35,3 +35,19 @@ Der aktive Agentenkontext soll klein, aktuell und nach Themen getrennt bleiben. 
 - Vor Parameteraenderungen messen oder einen klaren Test formulieren.
 - Tests, bekannte Grenzen und Rueckfallweg in der passenden Dokumentation festhalten.
 - `main` bleibt ein nachvollziehbar getesteter Stand.
+
+## Mehrere Sitzungen
+
+Zwei Sitzungen arbeiten gleichzeitig am selben Roboter, jede auf ihrem Zweig. Regeln des Eigentuemers vom 2026-12-24 ([Entscheidung](docs/decisions/2026-12-24-several-sessions-one-robot.md)):
+
+1. Jedes Gebiet gehoert einer Sitzung. Wuensche an ein fremdes Gebiet gehen mit Messung oder Test an dessen Sitzung, statt sie selbst einzubauen.
+2. Nach jedem fertigen Baustein wird zusammengefuehrt: den anderen Zweig in den eigenen mergen, testen, hochladen und der anderen Sitzung den Commit nennen.
+3. Was fuer beide Sitzungen gilt, steht in dieser Datei und nicht nur im Chat.
+4. GitHub fuehrt nach jedem Push beide Zweige probeweise zusammen (`Branches fit together`). Ist das rot, geht Zusammenfuehren vor neuer Arbeit.
+
+| Zweig | Gebiet |
+| --- | --- |
+| `claude/l2-integration` | `src/homemy_l2`, `hardware/l2-mount`, `tools/l2_mount`, `tools/lidar_study` |
+| `claude/fahrsimulation` | `src/homemy_navigation`, `src/homemy_mission`, `src/homemy_motion_gate`, `src/homemy_simulation`, `src/homemy_bringup`, `tools/fahrsimulation*` |
+
+Gemeinsames wie `contracts/`, `docs/`, `context/` und `CURRENT_STATE.md`: erst zusammenfuehren, dann klein aendern und gleich hochladen. Eine neue Sitzung traegt ihren Zweig hier und in `.github/workflows/branches.yml` ein.
