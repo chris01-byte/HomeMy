@@ -94,4 +94,29 @@ Neuaufbau mit `werkzeuge/a4_bauen.sh` aus dem unveränderten Stand A3, PCB-SHA-2
 | Engstellen | keine Brücke unter 1 mm zwischen großen Flächen | `reports/2026-12-23-a4-nacharbeit-engstellen.json` |
 | Erwärmung bei 50 A dauernd | höchstens 50 K offen, 71 K eingebaut, jeweils an `RSH1` (Rechnung) | `reports/2026-12-23-a4-nacharbeit-erwaermung.json` |
 
-Offen: Firmware, Prüfstand-Anleitung und die übrigen Unterlagen für A4; Prüfung durch eine Fachperson. Nichts davon ist an einer gebauten Platine gemessen.
+Offen zu diesem Stand: Prüfung durch eine Fachperson. Nichts davon ist an einer gebauten Platine gemessen.
+
+## Schritt 7 – C204 auf 2,2 µF (2026-12-24)
+
+Entscheidung des Projektinhabers: Bei gehaltenem Taster soll der Roboter die Arme ablegen, bevor die Hardware trennt. `U16` trennt nach 6,4 s je µF an `C204`:
+
+| `C204` | früheste | typisch | späteste Zeit (0 bis 60 °C) |
+|---|---|---|---|
+| 1 µF (bisher) | 4,0 s | 6,5 s | 10,6 s |
+| 2,2 µF | 8,8 s | 14,2 s | 23,3 s |
+
+- Bauteil: TDK `C2012X7R1H225K125AE`, 2,2 µF ±10 %, 50 V, X7R, 0805, weiche Anschlüsse; bei mehreren Händlern gelistet (Abfrage 2026-12-24). `C254` bleibt 1 µF.
+- Nachteil: Reagiert die Firmware nicht mehr, dauert das harte Ausschalten bis zu 23 s. Die Antriebe sperrt der Hardware-Watchdog in diesem Fall nach höchstens 1,84 s.
+- Geändert sind nur Wert, Nummer und Datenblattverweis in Schaltplan, Symbol und Platine (acht Zeilen). Ein vollständiger Neuaufbau mit `werkzeuge/a4_bauen.sh` ergab denselben Schaltplan und dieselbe Platine; dabei weichen drei der 467 Flächenfüllungen um ein bis zwei Randpunkte ab (Rundung). Übernommen ist deshalb das schon geprüfte Kupfer.
+
+PCB-SHA-256 `5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df`:
+
+| Prüfung | Ergebnis | Bericht |
+|---|---|---|
+| ERC, DRC mit und ohne Neufüllen, offene Verbindungen, Schaltplanabgleich | je 0 | `reports/2026-12-24-a4-c204-pruefung.json` |
+| Netzliste gegen A3 | keine unbeabsichtigte Abweichung | `reports/2026-12-24-a4-c204-netzvergleich.json` |
+| Gerber- und Bohrdaten | gegenüber Schritt 6 nur neue Datumszeilen; Gegenprüfung mit gerbv ohne Abweichung | `reports/2026-12-24-a4-c204-gerber-gegenpruefung.json` |
+
+Masse, Stromverteilung, Engstellen und Erwärmung aus Schritt 6 gelten weiter, weil das Kupfer gleich ist.
+
+Offen: Prüfstand-Anleitung und die übrigen Unterlagen für A4; Prüfung durch eine Fachperson. Die Zeit bei gehaltenem Taster ist am Prototyp zu messen. Nichts davon ist an einer gebauten Platine gemessen.

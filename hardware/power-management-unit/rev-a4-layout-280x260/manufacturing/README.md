@@ -29,11 +29,11 @@ Das ZIP für den Fertiger entsteht mit `a4_fertigung.py --paket`; es wird nicht 
 
 ## Aufteilung
 
-Das Werk bestückt 433 SMD-Teile in 148 Zeilen, alle auf der Oberseite. 19 bedrahtete Teile werden von Hand gelötet (`C501` erst nach der ersten Einschaltstufe), `J1` bis `J6` eingepresst. Leer bleiben `C244`, `D40`, `J13`, `J23`, `R243`, `R244` und `R415`.
+Das Werk bestückt 433 SMD-Teile in 149 Zeilen, alle auf der Oberseite. 19 bedrahtete Teile werden von Hand gelötet (`C501` erst nach der ersten Einschaltstufe), `J1` bis `J6` eingepresst. Leer bleiben `C244`, `D40`, `J13`, `J23`, `R243`, `R244` und `R415`.
 
 ## Gegenprüfung
 
-`a3_gerber_gegenpruefung.py` zeichnet alle Lagen mit gerbv und vergleicht sie mit der Platine, dazu jede Bohrung und jede Position: keine Abweichung, Bericht `../reports/2026-12-23-a4-gerber-gegenpruefung.json`.
+`a3_gerber_gegenpruefung.py` zeichnet alle Lagen mit gerbv und vergleicht sie mit der Platine, dazu jede Bohrung und jede Position: keine Abweichung, Bericht `../reports/2026-12-24-a4-c204-gerber-gegenpruefung.json`.
 
 ## Vor einer Bestellung
 

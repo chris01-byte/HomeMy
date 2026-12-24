@@ -29,6 +29,7 @@ Freigabe zum Zeichnen: Projektinhaber, 2026-12-23. Die genaue Aufstellung aller 
 | A4-23 | Abstände | 42 V: 0,5 mm an Lötflächen und Flächen, 0,3 mm unter Lack, 2 mm zum Rand; Ringe um die Befestigungslöcher | Kriech- und Luftstrecken |
 | A4-24 | Aufdruck | Funktion, Spannung und Polung an Steckern, Schraubseite der Klemmen, Punkt und „1“ an den vier großen Schutzdioden, Bezeichner am Bauteil, Revision im Schriftfeld | Montage und Messung |
 | A4-25 | Regeln und Nachweise | BATT_N-Bezugsmassen in eigener Prüfgruppe, Liste aller Kupferinseln der Leistungsnetze | Fehler in der Masseführung fallen auf |
+| A4-26 | Taster-Baustein `U16`: `C204` | 2,2 µF statt 1 µF, gleiche Bauform, Kupfer unverändert (Projektinhaber, 2026-12-24) | bei gehaltenem Taster trennt die Hardware erst nach 8,8 bis 23,3 s statt 4,0 bis 10,6 s; bis dahin liegen die Arme |
 
 ## Folgen für die Firmware
 

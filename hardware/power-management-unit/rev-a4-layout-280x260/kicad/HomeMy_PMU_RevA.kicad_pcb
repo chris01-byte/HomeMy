@@ -74992,7 +74992,7 @@
 				)
 			)
 		)
-		(property "Value" "1u 50V X7R soft"
+		(property "Value" "2.2u 50V X7R soft"
 			(at 0 1.68 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -75004,7 +75004,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C2012X7R1H105K125AE"
+		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C2012X7R1H225K125AE"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -75038,7 +75038,7 @@
 				)
 			)
 		)
-		(property "MPN" "C2012X7R1H105K125AE"
+		(property "MPN" "C2012X7R1H225K125AE"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)

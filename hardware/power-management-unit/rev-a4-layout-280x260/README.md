@@ -4,7 +4,7 @@
 
 A4 ist eine Überarbeitung von [Rev A3](../rev-a3-layout-280x260/README.md) (PCB-SHA-256 `3082e9aa…b952`). A3 bleibt unverändert als Vergleichsstand liegen.
 
-- Was sich gegenüber A3 ändert und warum: [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md) (Kennungen A4-01 bis A4-25).
+- Was sich gegenüber A3 ändert und warum: [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md) (Kennungen A4-01 bis A4-26).
 - Stand der Arbeit und Prüfergebnisse je Schritt: [A4_ARBEITSPROTOKOLL.md](A4_ARBEITSPROTOKOLL.md).
 - Fertigungsdaten, Stücklisten, Bestelltexte und Bestückungszeichnung (Entwurf): [manufacturing/README.md](manufacturing/README.md).
 - KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`. Projekt- und Dateinamen sind absichtlich wie in A3; die Revision steht im Schriftfeld.

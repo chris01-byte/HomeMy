@@ -611,7 +611,7 @@ Verzögerungen, Einbruch-Stopp und die Rückfahrt unter 20 % Ladezustand bleiben
 
 **Umsetzung:** Firmware FW-15 und FW-69. Ohne Strom können die Arme nicht geordnet fahren. Deshalb gehen sie ab dem ersten Moment des Drucks in die Ablage, und die Firmware schaltet ab 5 s aus, sobald sie liegen, ohne auf den Rechner zu warten.
 
-**Offen:** Der Taster-Baustein U16 trennt bei gehaltenem Taster unabhängig von der Firmware, mit C204 = 1 µF nach 4,0 bis 10,6 s. Wer länger hält, lässt noch erhobene Arme fallen.
+**Bauteil C204 (entschieden 2026-12-24):** Der Taster-Baustein U16 trennt bei gehaltenem Taster unabhängig von der Firmware, mit 1 µF schon nach 4,0 bis 10,6 s. C204 wird 2,2 µF: Dann sind es 8,8 bis 23,3 s, und die Arme liegen vorher (Vorgabe an die Bewegungssteuerung: höchstens 8 s). **Restrisiko:** Reagiert die Firmware nicht mehr, dauert das harte Ausschalten bis zu 23 s; die Antriebe sperrt der Hardware-Watchdog nach höchstens 1,84 s. **Rückfallweg:** C204 mit 1 µF bestücken.
 
 **Nicht gewählt:** Ein zweiter kurzer Druck, der die Arme in ihrer Stellung hält. **Restrisiko:** Nach dem Ausschalten bewegen sich die Arme bis zu 10 s, auch wenn jemand eingeklemmt ist. Sofort anhalten kann nur der Stopp-Taster an J22; er muss von allen Seiten erreichbar sein.
 

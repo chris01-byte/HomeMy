@@ -39,7 +39,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-12 | Herunterfahren: zuerst die Arme ablegen und Motion sperren (FW-64), dann Linux herunterfahren lassen (Frist 90 s, Startwert), dann `ESP_MAIN_HOLD` lösen. | A16, Vertrag `customer-power-on`, E4a |
 | FW-13 | Meldet sich Linux nach dem Einschalten nicht innerhalb von 120 s (Startwert), geht die Firmware in den Fehlerzustand. | A16 |
 | FW-14 | Kein automatisches Wiedereinschalten nach Abschaltung oder Fehler. | SW-003 (gesperrt) |
-| FW-15 | Taster halten: Die Arme gehen ab dem ersten Moment in die Ablage, nach 3 s warnt der Streifen, nach 5 s schaltet die Firmware ab, sobald die Arme liegen, ohne auf Linux zu warten. Unabhängig davon trennt die Hardware (U16) bei gehaltenem Taster; ihre Zeit muss länger sein als das Ablegen. | A11, Vertrag `customer-power-on`, Entscheidung 2026-12-23 |
+| FW-15 | Taster halten: Die Arme gehen ab dem ersten Moment in die Ablage, nach 3 s warnt der Streifen, nach 5 s schaltet die Firmware ab, sobald die Arme liegen, ohne auf Linux zu warten. Unabhängig davon trennt die Hardware (U16) bei gehaltenem Taster nach 8,8–23,3 s. | A11, Vertrag `customer-power-on`, Entscheidung 2026-12-23 |
 | FW-16 | Einschaltsperre: Liegt der Akku nach dem Einschalten weniger als 0,5 V über Stufe 3 (unter 33,5 V mit den Startwerten), löst die Firmware die Selbsthaltung wieder und zeigt „Akku leer“, bevor der Rechner schreibt (`pmu-behavior.md`). | Entscheidung 2026-12-23, MAIN-003 |
 
 ### Watchdog und Lebenszeichen

@@ -1,7 +1,7 @@
 HomeMy PMU Rev A4 - PCB fabrication notes
 ==========================================
 Status: CANDIDATE - NOT RELEASED FOR ORDER
-Board file SHA-256: cf25fb6167a6a6d9ed722c255d6fda9d03e10bc4d0ec30f0523095a61536729b
+Board file SHA-256: 5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df
 
 1  Board
 - Size 280 x 260 mm (routing follows the centre line of the Edge.Cuts line), 4 layers.

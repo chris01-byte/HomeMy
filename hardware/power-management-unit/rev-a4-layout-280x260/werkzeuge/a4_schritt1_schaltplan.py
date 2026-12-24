@@ -113,7 +113,8 @@ WERTE = [
     *[(r, *K100_WEICH, 'A4-20') for r in ('C7', 'C207', 'C209', 'C236')],
     *[(r, '10n 100V X7R soft', 'C0805X103K1RACTU', KEMET, 'A4-20') for r in ('C202', 'C242')],
     ('C9', '4.7uF25V X7R soft', 'C1206X475K3RACTU', KEMET, 'A4-20'), ('C29', '4.7uF25V X7R soft', 'C1206X475K3RACTU', KEMET, 'A4-20'),
-    ('C204', '1u 50V X7R soft', 'C2012X7R1H105K125AE', TDK + 'C2012X7R1H105K125AE', 'A4-20'),
+    # Zwangs-Aus von U16 bei gehaltenem Taster: 8,8 bis 23,3 s statt 4,0 bis 10,6 s, damit die Arme vorher liegen
+    ('C204', '2.2u 50V X7R soft', 'C2012X7R1H225K125AE', TDK + 'C2012X7R1H225K125AE', 'A4-26'),
     ('C254', '1u 50V X7R soft', 'C2012X7R1H105K125AE', TDK + 'C2012X7R1H105K125AE', 'A4-20'),
     ('C22', '1uF100V X7R soft', 'C1210X105K1RACTU', KEMET, 'A4-20'), ('C27', '1uF100V X7R soft', 'C1210X105K1RACTU', KEMET, 'A4-20'),
     *[(r, *K100, 'A4-20') for r in ('C205 C206 C208 C210 C211 C212 C213 C214 C215 C216 C217 C218 C219 C220 C221 C222 C223 C224 C225 C226 '

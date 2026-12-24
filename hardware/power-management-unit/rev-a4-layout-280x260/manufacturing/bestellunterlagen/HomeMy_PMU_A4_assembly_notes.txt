@@ -1,10 +1,10 @@
 HomeMy PMU Rev A4 - assembly notes
 ===================================
 Status: CANDIDATE - NOT RELEASED FOR ORDER
-Board file SHA-256: cf25fb6167a6a6d9ed722c255d6fda9d03e10bc4d0ec30f0523095a61536729b
+Board file SHA-256: 5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df
 
 1  Scope
-- Assemble all 433 SMD parts in HomeMy_PMU_A4_BOM_factory.csv (148 lines), all on the top side. Placement: HomeMy_PMU_A4_placement_factory.csv.
+- Assemble all 433 SMD parts in HomeMy_PMU_A4_BOM_factory.csv (149 lines), all on the top side. Placement: HomeMy_PMU_A4_placement_factory.csv.
 - Do NOT assemble: C244, D40, J13, J23, R243, R244, R415. The paste layer also has openings at C244, D40, NT9, NT10, R243, R244, R415; this is intended (empty places and net ties).
 - Through-hole parts and the press-fit terminals J1-J6 are fitted by the customer afterwards.
 - Do not power the assembly.

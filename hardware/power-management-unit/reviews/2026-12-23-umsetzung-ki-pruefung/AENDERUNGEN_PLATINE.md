@@ -11,6 +11,7 @@ Stand 2026-12-23. **Umgesetzt in der Fassung A4** (`../../rev-a4-layout-280x260/
 | `R400` | 1 kΩ | 4,7 kΩ ±1 % | 0805; RC0805FR-074K7L | aus der Zeile mit 7 Widerständen 1 kΩ herauslösen | K-005 | 1a | ja, A4-03 |
 | `C21`, `C26` | 100 nF/100 V X7R | 1 µF/100 V X7S ±10 % | 0805; C2012X7S2A105K125AB | aus der Zeile mit `C1`, `C8`, `C30` herauslösen | K-003, K-022 | 1a | ja, A4-04 |
 | `C251` | 100 nF | **33 nF ±5 %, X7R oder C0G** | 0805, vorhandener Platz; Typ beim Umsetzen festlegen | **steht in der Sammelzeile mit 46 gleichen Kondensatoren (GRM21BR71C104KA01L) und muss dort heraus** | K-008 | 4 | ja, A4-03 (C0G, GRM2165C1H333JA01D) |
+| `C204` | 1 µF | 2,2 µF ±10 %, X7R, 50 V, weiche Anschlüsse | 0805; C2012X7R1H225K125AE | aus der Zeile mit `C254` herauslösen, `C254` bleibt 1 µF | K-103 | 12, Teil 2 (2026-12-24) | ja, A4-26 |
 | Elko, neu | – | 220 µF/100 V ±20 %, höchstens 0,05 Ω | radial Ø 12,5 × 20 mm; EKYC101ELL221MK20S | von Hand nach Stufe T2, nicht vom Werk | K-003 | 1a | ja, A4-01 (`C501`) |
 | Widerstand in Reihe zum Elko, neu | – | 0,15 Ω ±1 %, 1 W | 2512; WSL2512R1500FEA | vom Werk bestückt; Impulsfestigkeit bestätigen lassen | K-003 | 1a | ja, A4-01 (`R501`) |
 
@@ -92,5 +93,6 @@ Ohne Zusatz: an der Platine, in der Stückliste oder im Bestelltext erledigt. �
 | A4-23 | K-078, K-176, K-290 (t), K-292 |
 | A4-24 | K-034, K-046, K-056, K-064 (t), K-069, K-115, K-179, K-188, K-189, K-282 |
 | A4-25 | K-175, K-299 (t) |
+| A4-26 | K-103, K-060 (t) |
 
 Darüber hinaus ohne vorherige Entscheidung mitgenommen, weil es nur kleine Kupfer-, Wert- oder Druckänderungen sind: Punkte aus Paket P10 und die Punkte der Nachprüfung (Schritt 6 im Arbeitsprotokoll von A4).
