@@ -245,6 +245,24 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
+def free_udp_ports(count: int) -> list[int]:
+    """Ports for simulated devices, below the first one that ROS ever takes (7400 + 250 x domain).
+
+    The system hands out ports from 32768 on, and that is where ROS has its own in the domains used here. One of them was
+    the port of the simulated L2: its driver could not listen, no cloud ever came, and the stop latch stayed closed.
+    """
+
+    found = []
+    for port in random.sample(range(2000, 7400), 5400):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        found.append(port)
+        if len(found) == count:
+            return found
+    raise RuntimeError("no free UDP port below 7400")
 
 
 @contextmanager

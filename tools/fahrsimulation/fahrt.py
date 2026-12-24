@@ -14,8 +14,8 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
-import socket
 import sys
 import time
 from datetime import datetime, timezone
@@ -23,14 +23,17 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
-from e2e_support import launched, set_parameter  # noqa: E402
+from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
 from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
+from homemy_simulation.home import Home  # noqa: E402
+
 from rekorder import LATCHED, Rekorder, drehen  # noqa: E402
+from tueren import durchfahrten  # noqa: E402
 
 APP = REPO / "tools" / "fahrsimulation_app" / "daten"
 WELTEN = REPO / "src" / "homemy_simulation" / "worlds"
@@ -46,6 +49,30 @@ ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten
 # zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
 EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
          "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch", "velocity_smoother", "motion_gate")
+
+
+def eingriffe(protokoll):
+    """Wie oft musste etwas eingreifen? Aus dem Protokoll der Software: Riegel des L2 nach der ersten Freigabe zu, zurückgesetzt, neuer Anlauf."""
+    riegel, offen = 0, False
+    for zeile in protokoll.splitlines():
+        if "stop latch open" in zeile:
+            offen = True
+        elif offen and "stop latch closed" in zeile:
+            riegel, offen = riegel + 1, False
+    return dict(l2_riegel=riegel, zurueck=protokoll.count("goes back on the way it has just come"), neue_anlaeufe=protokoll.count("Goal failed"),
+                zu_spaet=protokoll.count(ZU_SPAET))
+
+
+def auszug(protokoll, letzte=60):
+    """Jede Warnung beim ersten Mal, dann das Ende. Ohne die Kostenkarten, die fünfmal je Sekunde dasselbe melden."""
+    zeilen = [z for z in protokoll.splitlines() if "observation buffer" not in z and "CMD:" not in z]
+    neu, gesehen = [], set()
+    for zeile in zeilen[:-letzte]:
+        ohne_zahlen = re.sub(r"[\d.]+", "", zeile)
+        if re.search(r"\[(WARN|ERROR|FATAL)\]|Traceback|Error:", zeile) and ohne_zahlen not in gesehen:
+            gesehen.add(ohne_zahlen)
+            neu.append(zeile)
+    return "\n".join([*neu, "[...]", *zeilen[-letzte:]])
 
 
 class Gescheitert(Exception):
@@ -162,12 +189,6 @@ class Springer:
 def winkel(w):
     """Zwischen -π und +π, auch nach dem Runden."""
     return max(-3.1415, min(3.1415, round(math.atan2(math.sin(w), math.cos(w)), 4)))
-
-
-def freier_port():
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def ziel(raum):
@@ -332,7 +353,8 @@ def main():
     if args.l2:
         os.environ["XDG_RUNTIME_DIR"] = str(arbeit)             # dort merkt sich der Riegel seine Freigabe
         os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
-        argumente += ["use_l2:=true", *(f"l2_{seite}_port:={freier_port()}" for seite in ("lidar", "host"))]
+        lidar, host = free_udp_ports(2)
+        argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}"]
     if args.rollen:
         argumente.append(f"casters_mm:={args.rollen}")
     argumente += args.startwert
@@ -348,7 +370,7 @@ def main():
         except Gescheitert as fehler:
             gut, grund = False, str(fehler)
             if f.rek.t0 is None:
-                print(Path(stack["log"]).read_text()[-6000:])
+                print(auszug(Path(stack["log"]).read_text(errors="replace")))       # es ging gar nicht erst los
                 raise
             f.rek.ereignis(grund, "schlecht")
         f.warte(1.0)
@@ -358,9 +380,9 @@ def main():
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
-        zu_spaet = Path(stack["log"]).read_text(errors="replace").count(ZU_SPAET)
-        if zu_spaet > 10:
-            zahlen.append([f"{zu_spaet}-mal", "kam der Prüfrechner nicht mit"])
+        griff_ein = eingriffe(Path(stack["log"]).read_text(errors="replace"))
+        if griff_ein["zu_spaet"] > 10:
+            zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
         dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
         ende = f.lage()
@@ -373,7 +395,9 @@ def main():
     (lager / f"{kennung}.tuerweg").write_text("\n".join(f.rek.tuerweg))
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
-    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, zu_spaet=zu_spaet,
+    seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
+    tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
+    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
     return 0 if gut else 1
 
