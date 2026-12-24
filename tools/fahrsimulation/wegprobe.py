@@ -53,6 +53,10 @@ ANTWORT, BEFEHL = (2, 7), 4
 # So oft je Sekunde und so weit (m) springt die Ortung, während er fährt. Mit dem Wandern dazwischen sind das 1,7 cm Streuung je
 # Achse, wie in 104 Fahrten der ganzen Software; dort sprang sie bei 3 % der Antworten über 2 cm, einmal 6,4 cm zwischen den Pfosten.
 SPRUENGE = 0.27, 0.0092
+# So oft zeigt ein Blick des L2 eine Klinke nicht, obwohl sie da ist, und so oft beginnt damit eine Zeit von 5 bis 12 s, in der er
+# sie gar nicht zeigt: 4 von 15 Blicken in Fahrten der ganzen Software, einmal 10 s lang (24.12.2026). Solange sie hier jeder
+# Blick zeigte, fiel nicht auf, dass die Türregel sie zu leicht vergaß.
+UEBERSEHEN = 0.20, 0.05
 # An so vielen engen Türen hält ihn etwas fest, irgendwo von 0,5 m davor bis 0,8 m dahinter und 1 bis 20 s lang (--anhalten).
 ANHALTEN = 0.0
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
@@ -105,6 +109,7 @@ class Wohnung:
         self.klinken = np.array([b[:4] for k in daten.get("bodies", []) if k["name"] == "Türklinken" for b in k["boxes"]]).reshape(-1, 4)
         # Der L2 sieht sie mit seinem Rauschen bis zu 0,5 cm größer; hier in der Mitte davon.
         self.klinkenpunkte = np.array([(x, y) for x0, x1, y0, y1 in self.klinken for x in np.linspace(x0, x1, 7) for y in (y0 - 0.0025, y1 + 0.0025)]).reshape(-1, 2)
+        self.verdeckt = {}                                          # je Klinke: von wann bis wann der L2 sie nicht zeigt
         self.tueren = [clear_opening(d, [(k[0], k[2], k[1], k[3]) for k in self.kisten]) for d in self.welt.doors]
 
     def physik(self, x, y, g):
@@ -135,12 +140,19 @@ class Wohnung:
         return np.stack([LIDAR[0] + r[gut] * np.cos(WINKEL[gut]), r[gut] * np.sin(WINKEL[gut])], axis=1)
 
 
-    def l2(self, x, y, g, rng):
-        """Was der Filter des L2 von den Klinken als vorstehend meldet, relativ zur Achse: 1 bis 6 Punkte je sichtbarer Klinke."""
+    def l2(self, x, y, g, rng, t):
+        """Was der Filter des L2 von den Klinken als vorstehend meldet, relativ zur Achse: 1 bis 6 Punkte je sichtbarer Klinke.
+
+        Hinter dem Roboter verdeckt der Turm die Sicht."""
         auge, aus = lagen(np.array(L2), x, y, g), [np.empty((0, 2))]
-        for x0, x1, y0, y1 in self.klinken:
+        for nummer, (x0, x1, y0, y1) in enumerate(self.klinken):
             weg = np.array([(x0 + x1) / 2, (y0 + y1) / 2]) - auge
             fern = math.hypot(*weg)
+            bis = self.verdeckt.get(nummer, (0.0, 0.0))
+            if not bis[0] <= t < bis[1] and rng.random() < UEBERSEHEN[1]:
+                bis = self.verdeckt[nummer] = t, t + rng.uniform(5.0, 12.0)
+            if bis[0] <= t < bis[1] or rng.random() < UEBERSEHEN[0] or math.cos(math.atan2(weg[1], weg[0]) - g) < -0.2:
+                continue
             if fern < 3.0 and raycast(self.welt.obstacles, auge, np.array([math.atan2(weg[1], weg[0])]), 4.0)[0] > fern - 0.02:
                 n = rng.integers(1, 7)
                 aus.append(np.stack([rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)], 1) + rng.normal(0.0, 0.007, (n, 2)))
@@ -337,6 +349,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
     rahmen = None                                                       # wo sie bei der letzten Antwort auf der Karte begann
+    wohnung.verdeckt.clear()
     offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
     vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
     halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
@@ -378,7 +391,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 if regel:
                     regel.look((kx, ky), punkte, abs(w) > 0.10)
                     if abs(w) < 0.10 and len(wohnung.klinken):
-                        regel.look_beside((kx, ky, kg), lagen(wohnung.l2(ex, ey, eg, rng), kx, ky, kg))
+                        regel.look_beside((kx, ky, kg), lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg), punkte)
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late)
                     if zurueck.going and not ging:
@@ -421,6 +434,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 a = math.atan2(ende[1], ende[0]) - kg
                 a = math.atan2(math.sin(a), math.cos(a))
                 vs, ws, wartet = 0.0, math.copysign(0.20, a) if abs(a) > 0.15 else 0.0, wartet + SCHRITT
+                if wartet < 40.0:                                       # am Ende dieses kurzen Wegs beginnt die Uhr des Reglers neu
+                    stand = (t, x, y)
             elif R["use_rotate_to_heading"] and abs(a) > R["rotate_to_heading_min_angle"]:
                 vs, ws = 0.0, math.copysign(R["rotate_to_heading_angular_vel"], a)
             else:

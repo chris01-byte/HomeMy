@@ -300,7 +300,7 @@ class DoorPathNode(Node):
         points = moved(cloud_points(cloud, self.height), *self._sensor(cloud.header))
         near = lambda p: p[np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]) < 2.5]     # noqa: E731
         if self.evade and (self.turned_at is None or self.get_clock().now() - self.turned_at > self.settle):
-            self.doors.look_beside(robot, near(points))
+            self.doors.look_beside(robot, near(points), near(scan))
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _sensor(self, header: Header) -> tuple:

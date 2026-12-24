@@ -185,7 +185,7 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
     before, status = ask(node, planned())
     assert status["reason"] == "" and status["doors"][0]["measured"]
     drawer = np.array([(x, y, height) for x in np.arange(0.95, 1.25, 0.02) for y in np.arange(0.35, 0.68, 0.02)])      # x, y on the map
-    for _ in range(2):                                  # after the first look it still waits: a handle could be in the way
+    for _ in range(Limits().looks):                     # after the first looks it still waits: a handle could be in the way
         node.cloud = cloud(node, drawer - (0.6 - 0.0906, 0.85, 0.0), age)
         after, _ = ask(node, planned())
     way = np.array([(p.pose.position.x, p.pose.position.y) for p in after.poses])
