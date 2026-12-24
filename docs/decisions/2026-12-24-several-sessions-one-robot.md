@@ -20,7 +20,7 @@ Not selected: one branch for both, where one unfinished change stops the other s
 
 ## Evidence
 
-The merge of 2026-12-24, 10:22 (`a68d280`): conflicts in 12 files. Besides, Git had put five things in twice without a word: the scan callback of the filter, the parameter `scan_topic`, a fixture, and two tests. They were found by hand then; `fit.py` finds exactly these five in the same merge. Every later merge of that day, with one owner per area, had at most one conflict, in the list of the simulated drives, which both sessions edit to start them.
+The merge of 2026-12-24, 10:22 (`a68d280`): conflicts in 12 files. Besides, Git had put five things in twice without a word: the scan callback of the filter, the parameter `scan_topic`, a fixture, and two tests. They were found by hand then; `fit.py` finds exactly these five in the same merge. Every later merge of that day, with one owner per area, had at most one conflict, in the list of the simulated drives, which both sessions edited to start them. Now each has a file of its own for that (`tools/fahrsimulation/anlass/`).
 
 The same day both sessions searched for the same error at the same time and both built a remedy, one of which was thrown away.
 
@@ -30,7 +30,7 @@ The same day both sessions searched for the same error at the same time and both
 
 ## Validation
 
-`python3 -m unittest discover -s tools/branches`: 16 tests with small repositories. Replayed with six real merges.
+`python3 -m unittest discover -s tools/branches`: 16 tests with small repositories. Replayed with six real merges. First run on GitHub, with two commits here and three there: joined in 13 s, then 1308 tests of the joined state in 27 minutes, no error. The red case has only been seen in the tests and the replays.
 
 ## Risks and Rollback
 

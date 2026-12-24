@@ -48,6 +48,6 @@ Zwei Sitzungen arbeiten gleichzeitig am selben Roboter, jede auf ihrem Zweig. Re
 | Zweig | Gebiet |
 | --- | --- |
 | `claude/l2-integration` | `src/homemy_l2`, `hardware/l2-mount`, `tools/l2_mount`, `tools/lidar_study` |
-| `claude/fahrsimulation` | `src/homemy_navigation`, `src/homemy_mission`, `src/homemy_motion_gate`, `src/homemy_simulation`, `src/homemy_bringup`, `tools/fahrsimulation*` |
+| `claude/fahrsimulation` | alles andere unter `src/` ausser `homemy_gripper`, dazu `contracts/ros`, `contracts/api`, `tools/fahrsimulation*` |
 
-Gemeinsames wie `contracts/`, `docs/`, `context/` und `CURRENT_STATE.md`: erst zusammenfuehren, dann klein aendern und gleich hochladen. Eine neue Sitzung traegt ihren Zweig hier und in `.github/workflows/branches.yml` ein.
+Der Rest gehoert niemandem fest, zum Beispiel `ios/`, `contracts/hardware`, `docs/` und `CURRENT_STATE.md`: erst zusammenfuehren, dann klein aendern und gleich hochladen. Eine neue Sitzung traegt ihren Zweig hier und in `.github/workflows/branches.yml` ein.
