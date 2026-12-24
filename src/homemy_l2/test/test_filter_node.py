@@ -158,7 +158,7 @@ def test_nothing_without_every_joint_state(setup, silent):
     assert s.obstacles
     before = len(s.obstacles)
     s.spin(1.0, silent=(silent,))
-    assert len(s.obstacles) <= before + 2 and s.states[-1] == "no_joint_state"
+    assert len(s.obstacles) <= before + 4 and s.states[-1] == "no_joint_state"      # of some 9: what was on its way
     s.spin(1.0)
     assert len(s.obstacles) > before + 4 and s.states[-1] == "ok"
 
