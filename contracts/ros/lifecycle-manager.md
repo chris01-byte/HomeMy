@@ -6,6 +6,8 @@ Status: proposed (2026-12-23). Owner: HomeMy platform. Implements the states of 
 
 The lifecycle manager is the only place that decides the lifecycle state of HomeMy. It publishes it on `/homemy/lifecycle/state`; `pmu_bridge` forwards it to the PMU, which shows it on the LED strip and allows motion only in READY, READY_LIMITED and OPERATING. No state enables motion: READY only allows a later, separate MOTION_ENABLE.
 
+Only one source may speak: `lifecycle_bridge`, the stand-in with fixed values for robots without a PMU (`system-lifecycle.md`), listens for 0.5 s before it starts and falls silent until its next start as soon as another node sends `/homemy/lifecycle/state` or `/homemy/safety/estop`. It does not come back when the PMU chain dies; then the motion gate closes.
+
 ## Checks
 
 | Check | Mandatory | OK when |
@@ -61,7 +63,7 @@ Each record has code, severity, component, message, recommended action, time and
 
 ## Validation
 
-`src/homemy_boot_manager/test/test_core.py` (all transitions with a simulated clock, no lock-in through the LED, shutdown waiting for locked motion and its timeout, fault codes) and `test_chain.py` (simulated PMU → PMU service → `pmu_bridge` → `boot_manager` with ROS 2: new PMU fails the self-test, commissioning, recovery through SELF_TEST, READY without motion, OPERATING, button press → SHUTTING_DOWN → poweroff; broken temperature sensor and empty battery with motion enabled: arms laid down by a stand-in motion controller, then LOCKED, only then FAULT or poweroff). Not tested: systemd, a real robot computer, real mandatory services.
+`src/homemy_boot_manager/test/test_core.py` (all transitions with a simulated clock, no lock-in through the LED, shutdown waiting for locked motion and its timeout, fault codes) and `test_chain.py` (simulated PMU → PMU service → `pmu_bridge` → `boot_manager` with ROS 2: new PMU fails the self-test, commissioning, recovery through SELF_TEST, READY without motion, the motion gate closing on an emergency stop and on a silent PMU even with `lifecycle_bridge` running beside it, OPERATING, button press → SHUTTING_DOWN → poweroff; broken temperature sensor and empty battery with motion enabled: arms laid down by a stand-in motion controller, then LOCKED, only then FAULT or poweroff). Not tested: systemd, a real robot computer, real mandatory services.
 
 ## Rollback
 

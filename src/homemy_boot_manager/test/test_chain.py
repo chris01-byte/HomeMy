@@ -285,7 +285,8 @@ def test_the_motion_gate_hears_this_chain(chain):
     """The names, the durability, and the emergency stop that homemy_motion_gate waits for (contracts/ros/motion-gate.md).
 
     Both sides had all their own tests green and did not hear each other (2026-12-24). And if the PMU or its service falls
-    silent, "not pressed" must not live on: the gate has to close, and open again when the PMU is back."""
+    silent, "not pressed" must not live on: the gate has to close, and open again when the PMU is back. The bridge with the
+    fixed values runs beside it all the time, because robot.launch.py always starts it."""
     node, page, base, _, _, procs = chain
     latched, gate_says = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL), {}
     node.create_subscription(String, "/homemy/motion_gate/status_json", lambda m: gate_says.update(json.loads(m.data)), latched)
@@ -311,6 +312,9 @@ def test_the_motion_gate_hears_this_chain(chain):
                              "-p", "protect_manual_driving:=false",
                              "-p", f"geometry_file:={REPO / 'src' / 'homemy_description' / 'config' / 'geometry.yaml'}"], env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    bridge = subprocess.Popen([sys.executable, "-m", "homemy_boot_manager.lifecycle_bridge_node"], env=dict(os.environ, PYTHONPATH=
+                              os.pathsep.join([str(MANAGER), os.environ.get("PYTHONPATH", "")])),
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         wait(lambda: gate_says.get("reasons") == ["lifecycle_not_ready"], 15.0)     # it hears both; a new PMU is not ready
         post(page, "/api/login", {"password": "nur-fuer-den-test-1"})
@@ -326,5 +330,6 @@ def test_the_motion_gate_hears_this_chain(chain):
         sim(base, "permit 0")                                                       # emergency stop pressed
         wait(lambda: not gate_says["open"] and "estop_pressed" in gate_says["reasons"], 1.0)
     finally:
-        gate.terminate()
-        gate.wait(10)
+        for p in (gate, bridge):
+            p.terminate()
+            p.wait(10)
