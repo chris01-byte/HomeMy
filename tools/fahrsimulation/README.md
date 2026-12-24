@@ -54,6 +54,14 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 „Zuhause 2“ hat an jeder Tür ein offenes Blatt mit Klinke. Die Klinken sieht nur der L2: Fahrten durch diese Türen brauchen `--l2`, sonst stößt ein Arm dagegen.
 
+**Ortungssprünge:** `--spruenge 3.6` setzt die Ortung in jeder engen Tür einmal auf die andere Seite, 3,6 cm neben die wahre Lage. So sprang sie am 24.12.2026 von selbst, und der Roboter blieb in der Tür stehen.
+
+**Reicht der Rechner?** Die Roboter-Software, die nachgebildeten Geräte und der L2 brauchen zusammen etwa drei Kerne. Kommt der Rechner nicht mit, hält der L2 zu Recht an, weil seine Daten zu alt sind. Die Ausgabe nennt das unter `zu_spaet`; über 40 sagt die Fahrt nichts über die Fahrregeln.
+
+## Lange Fahrten auf GitHub
+
+Ändert sich `reihe.json`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich.
+
 ## Schnell rechnen statt fahren
 
 `wegprobe.py` lässt den echten Planer, die echte Türregel und die echte Schutzregel gegen ein Rechenmodell von Regler und Roboter laufen, mit verzogener Karte, ungenauer Ortung und Laserrauschen. Das ersetzt keine Fahrt, zeigt aber in einer Minute, wo es klemmt:

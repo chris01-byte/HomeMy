@@ -24,11 +24,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
 from e2e_support import launched, set_parameter  # noqa: E402
+from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
+from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
-from rekorder import LATCHED, Rekorder  # noqa: E402
+from rekorder import LATCHED, Rekorder, drehen  # noqa: E402
 
 APP = REPO / "tools" / "fahrsimulation_app" / "daten"
 WELTEN = REPO / "src" / "homemy_simulation" / "worlds"
@@ -110,6 +112,51 @@ class Fahrt:
         sx, sy, w = self.start_karte
         dx, dy = x - sx, y - sy
         return math.cos(w) * dx + math.sin(w) * dy, -math.sin(w) * dx + math.cos(w) * dy
+
+
+class Springer:
+    """Setzt die Ortung in jeder engen Tür einmal auf die andere Seite der wahren Lage, ``weite`` m daneben.
+
+    Am 24.12.2026 sprang sie zwischen den Pfosten von selbst, von 2,8 cm auf der einen auf 3,6 cm auf der anderen Seite. Der
+    Roboter fand die Tür nicht wieder und blieb darin stehen.
+    """
+
+    def __init__(self, f, weite):
+        self.f, self.weite, self.war = f, weite, None
+        self.tueren = [(d["name"], d["box"]) for d in f.welt["doors"] if max(d["box"][1] - d["box"][0], d["box"][3] - d["box"][2]) < 0.75]
+        self.setzen = f.node.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
+        f.node.create_timer(0.05, self.schauen)
+
+    def schauen(self):
+        x, y, w = self.f.lage()                                             # die Achse
+        for name, (x0, x1, y0, y1) in self.tueren:
+            quer = x1 - x0 < y1 - y0                                        # die Wand steht quer zu x
+            weg, seite, vorn = x - (x0 + x1) / 2, y - (y0 + y1) / 2, math.cos(w)
+            if not quer:
+                weg, seite, vorn = seite, weg, math.sin(w)
+            if self.war == name and math.hypot(weg, seite) > 0.9:
+                self.war = None
+            if self.war != name and abs(vorn) > 0.9 and abs(seite) < 0.15 and -0.02 < math.copysign(weg, weg * vorn) < 0.12:
+                self.war = name
+                self.springen(name, (x, y, w), int(quer))
+
+    def springen(self, name, wahr, achse):
+        """achse: 0 oder 1, x oder y der Wohnung, zur Seite in dieser Tür."""
+        kx, ky, dreh = self.f.rek.kartenlage()                              # die Karte in der Wohnung
+        t = self.f.rek.puffer.lookup_transform("map", "base_link", Time()).transform
+        glaubt = drehen([[t.translation.x, t.translation.y]], dreh)[0] + (kx, ky)
+        fehler = glaubt[achse] - wahr[achse]
+        neu = [wahr[0], wahr[1]]
+        neu[achse] -= math.copysign(self.weite, fehler)
+        (x, y), = drehen([[neu[0] - kx, neu[1] - ky]], -dreh)
+        m = PoseWithCovarianceStamped()
+        m.header.frame_id, m.header.stamp = "map", self.f.node.get_clock().now().to_msg()
+        m.pose.pose.position.x, m.pose.pose.position.y, m.pose.pose.orientation = float(x), float(y), t.rotation
+        m.pose.covariance[0] = m.pose.covariance[7] = 0.01 ** 2
+        m.pose.covariance[35] = math.radians(0.5) ** 2
+        self.setzen.publish(m)
+        weit = 100 * (abs(fehler) + self.weite)
+        self.f.rek.ereignis(f"{name}: Ortung absichtlich um {weit:.1f} cm zur Seite versetzt.".replace(".", ",", 1), quelle="Prüfung")
 
 
 def winkel(w):
@@ -230,6 +277,8 @@ def raum(f, args):
     rek.beginnen()
     rek.ereignis("Eingeschaltet. Der Roboter kennt seine Lage von vorhin.")
     f.warte(1.0)
+    if args.spruenge:
+        f.springer = Springer(f, args.spruenge / 100)
     for name in args.ziel.split(","):
         in_raum(f, args, name, args.frist)
         f.warte(1.5)
@@ -250,6 +299,8 @@ def main():
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
     p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
+    p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
+                   help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
