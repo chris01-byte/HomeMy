@@ -68,6 +68,7 @@ Standard message types for now; dedicated `homemy_interfaces` messages replace t
 - **PMU asks** (button, undervoltage stage 3, temperature, idle, motion switch defect): status request SHUTDOWN_PENDING. The lifecycle manager enters SHUTTING_DOWN, stops motion as planned, waits for LOCKED and powers Linux off (`lifecycle-manager.md`); `pmu_bridge` sends `shutdown_takeover`. Without the manager the service can do the poweroff itself (`--poweroff-on-request`, 10 s after the request).
 - **Linux powers off** (any reason): `homemy-pmu-poweroff.service` runs after the file systems are unmounted and sends SHUTDOWN_REQUEST and POWEROFF_READY; the PMU switches off `poweroff_after_ready_ms` (10 s) later.
 - **Linux reboots:** nothing is sent. The PMU sees the heartbeat missing (LED red, motion locked) and stays on; Linux returns well within `linux_lost_poweroff_min`.
+- **Work on the computer without Linux** (BIOS, USB stick): switch the robot off and on first and do not let Linux start; the 10 min below only count after a first heartbeat. See `deployment/systemd/README.md`.
 - **Linux hangs or crashed:** no heartbeat; after `linux_lost_poweroff_min` (start 10 min, 3–120) the PMU switches off by itself (LINUX_LOST_POWEROFF).
 
 ## Validation

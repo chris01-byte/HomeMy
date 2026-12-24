@@ -6,14 +6,14 @@ The prototype retains the locked topology: external 60 A fuse, four-terminal mai
 
 ## Revision A3 differences (2026-12-18)
 
-The text below describes Revision A and A2. Revision A3 (`../../rev-a3-layout-280x260/`) differs as listed here. Reasons: `../../reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`; implemented state and checks: `../../rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`. All values are calculated, not measured.
+The text below describes Revision A and A2. Revision A3 (`../../rev-a3-layout-280x260/`) differs in these main points; the complete lists are `a3_schritt1_schaltplan.py` and, for the present board, `../../rev-a4-layout-280x260/werkzeuge/a4_schritt1_schaltplan.py`. Also changed in A3 but not in the table: C7, type of C3, divider R417/R29 at the enable input of U1, R418, C406, R416, C408–C410. Reasons: `../../reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`; implemented state and checks: `../../rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md`. All values are calculated, not measured.
 
 | Item | A2 | A3 |
 |---|---|---|
 | Main overcurrent (R22, R64) | 18.2 kΩ, 200 Ω, 65 A | 14.7 kΩ, 301 Ω, 80 A |
 | Main undervoltage delay (C6 on `MAIN_UVLO`) | 1 nF | 47 µF, about 0.5 s |
 | Motion MOSFETs Q7–Q10 | PSMN1R0-100ASFJ | PSMN1R4-100ASEJ, rated for linear operation |
-| Motion gate ramp | none | C400 47 nF in series with 10 Ω from `MOTION_GATE_DRIVE` to `BATT_N` |
+| Motion gate ramp | none | C400 47 nF in series with R400 = 1 kΩ from `MOTION_GATE_DRIVE` to `BATT_N` (Rev A4: 4.7 kΩ; **never below 1 kΩ**, larger is allowed). D415 always stays fitted |
 | Motion fault timer C10 | 33 µF | 10 µF (TDK B32522C0106J000), 0.12–0.23 s |
 | U5 undervoltage input | no filter | C401 15 µF on `MOTION_LATCH_UV_SENSE`, 0.13–0.2 s |
 | eFuse overvoltage dividers R43, R53 | 374 kΩ | 402 kΩ, 49.44 V |

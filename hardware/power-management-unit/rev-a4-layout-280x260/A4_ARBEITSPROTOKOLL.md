@@ -119,4 +119,16 @@ PCB-SHA-256 `5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df`:
 
 Masse, Stromverteilung, Engstellen und Erwärmung aus Schritt 6 gelten weiter, weil das Kupfer gleich ist.
 
-Offen: Prüfstand-Anleitung und die übrigen Unterlagen für A4; Prüfung durch eine Fachperson. Die Zeit bei gehaltenem Taster ist am Prototyp zu messen. Nichts davon ist an einer gebauten Platine gemessen.
+Die Zeit bei gehaltenem Taster ist am Prototyp zu messen.
+
+## Schritt 8 – Unterlagen für Aufbau und Inbetriebnahme (2026-12-24)
+
+Am Schaltplan und an der Leiterplatte ist nichts geändert, die Prüfsumme aus Schritt 7 gilt weiter.
+
+- **Prüfstand-Anleitung** in elf Stufen, **Messliste**, **Wartung**, **Montage** mit Kabelplan, **Bedienung**, **Gesamtübersicht** und Stromlaufplan als PDF. Die Firmware-Meldungen der Anleitung sind mit dem Firmware-Kern am PC durchgespielt.
+- `werkzeuge/a4_messliste.py` rechnet 129 Widerstände, 15 Diodentests und die Sollfenster der Schutzstufen aus Schaltplan und Platine und vergleicht jeden Messkontakt in den Anleitungen mit der Netzliste: `reports/2026-12-24-a4-messliste.json`.
+- `werkzeuge/a4_zweignetze.py` rechnet die kleinen Abgänge, für die KiCad keine Mindestbreite kennt: zusammen 3,36 W, höchstens 18,2 K Übertemperatur bei gleichzeitiger Last (Grenze 20 K, eingebaut, 40 °C): `reports/2026-12-24-a4-zweignetze.json`.
+- `nachweise/V0_RECHNUNGEN.md` sagt für jede vor der Bestellung verlangte Rechnung, ob sie vorliegt und wo.
+- `mechanik/lochbild.csv` und `.svg`: Lochbild für den Träger, gleiche Lochlage wie A3.
+
+Offen: Prüfung durch eine Fachperson, Zusagen der Hersteller, Bau. Nichts davon ist an einer gebauten Platine gemessen.

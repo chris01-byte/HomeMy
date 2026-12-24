@@ -75,7 +75,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | Nr. | Anforderung | Quelle |
 |---|---|---|
 | FW-50 | Warnung über 45 A nach 1 s, sofortiger Stopp über 50 A nach 2 s ohne Unterbrechung (Startwerte). Zusätzlich der Mittelwert über 5 s mit denselben Schwellen: über 45 A Warnung, über 50 A geordneter Stopp mit Quittung, weil kurze Lücken im Strom die 2 s sonst immer neu beginnen lassen. Das hält den Dauerstrom des BMS (50 A) ein. | SW-001 |
-| FW-51 | Der Software-Stopp wirkt, bevor das Motion-Gate bei 57–64 A nach 0,35–0,68 s auslöst. | Grundsatz |
+| FW-51 | Zwischen 50 und 58 A stoppt die Software nach 2 s. Darüber schaltet das Motion-Gate selbst nach 0,11–0,21 s ab (Schwelle 58–66 A); die Software greift dort nicht vorher ein. | Grundsatz |
 | FW-52 | Ruhestromprüfung: Ist Motion eingeschaltet, aber keine Bewegung angefordert, und liegt der Motion-Strom (`MOTION_IMON_ADC`) länger als die Prüfzeit über der Ruhestromschwelle, sperrt die Firmware Motion und meldet einen Fehler. Die Schwelle liegt über dem gemessenen Haltestrom im Stillstand und möglichst unter der Belastbarkeit der dünnsten Leitung (Lift-Wandler, 1,0 mm², rund 13 A). Die Abgänge haben keine eigenen Sicherungen (E3); diese Prüfung ist der einzige Schutz gegen einen schleichenden Leitungsfehler unter 50 A, und sie wirkt nur im Stillstand. | E3 (GP-19) |
 | FW-53 | Strom neben den Antrieben: Liegt der Akkustrom bei offenem Gate länger als 1 s um mehr als 11 A (nach Zweipunktabgleich 10 A) über dem Motion-Strom, stoppt die Firmware geordnet. Fließen bei gesperrtem Gate länger als 1 s mehr als 8 A aus dem Akku, öffnet sie den Hauptschalter sofort. | SW-001 |
 | FW-54 | Rückstrom in den Akku ab 0,5 A länger als 0,3 s melden und die Rückladung protokollieren; bei mehr als 3 As oder bei Wiederholung innerhalb von 10 min geordnet stoppen. | BAT-003, Entscheidung 2026-12-23 |
@@ -99,7 +99,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | FW-70 | Eingänge auswerten: `MAIN_FAULT_GPIO_N`, `MOTION_FLT_N`, `MOTION_TEMP_FLT_N`, `CHOP_FAULT_N`, `CHOP_ACTIVE_N`, `INA_ALERT_N`. | Stromlaufplan Seite 10 |
 | FW-71 | LED-Zustände ohne Linux anzeigen: OFF, BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN. | CTRL-004, Vertrag `customer-power-on` |
 | FW-72 | Ursache jeder Abschaltung und jedes Motion-Stopps nichtflüchtig protokollieren, mit Messwerten zum Zeitpunkt des Ereignisses. | `CURRENT_STATE.md`, Schritt 6 |
-| FW-73 | Dauer und Häufigkeit von `CHOP_ACTIVE_N` erfassen; Überwachung nach FW-88. | SIMULATION.md |
+| FW-73 | `CHOP_ACTIVE_N` sagt nur, ob der Chopper in den letzten 10 ms gearbeitet hat; Einschaltdauer und Häufigkeit gibt das langsame Optokoppler-Signal nicht her, die Zähler sind ein Anhalt. Belastung der Bremswiderstände nach FW-88. | SIMULATION.md |
 | FW-74 | Der Chopper wird aus dem Motion-Bus versorgt und meldet „bereit“ (IO48) erst nach dem Öffnen des Gates. Die PMU meldet die Antriebe erst als freigegeben, wenn die Bereitmeldung innerhalb `chop_ready_wait_ms` nach dem Hochlaufen da ist; sonst schließt sie sofort, bevor sich etwas bewegt. Fällt die Meldung im Betrieb weg: Fehler, geplanter Stopp (FW-64), über `ov_no_chopper_stop_mv` sofort. | E13 (GP-18), 2026-12-19 |
 | FW-75 | Datenschreiber: Ereignisprotokoll, Aufzeichnungen um jeden Stopp oder Fehler (10 s fein, 120 s grob) und Verlauf im Flash; Aufbau in `contracts/hardware/pmu-recorder.md`. | Wunsch des Projektinhabers 2026-12-19 |
 
@@ -148,7 +148,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
-- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a3-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
+- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
 
 ## Änderungsverlauf

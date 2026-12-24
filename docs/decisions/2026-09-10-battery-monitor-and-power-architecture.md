@@ -3,9 +3,11 @@
 Status: accepted architecture; complete Revision-A measurement prototype authorized; Revision-B production validation pending.  
 Date: 2026-09-10.
 
+> **Partly superseded** by `hardware/power-management-unit/requirements.yaml` and the dated owner decisions it names.
+
 ## Context
 
-This decision records the agreed battery, power-path, monitoring, regeneration-protection, customer power-button, status-indicator, compute-power, actuator, and communication assumptions for the HomeMy prototype. The resulting central subsystem is named the HomeMy Power Management Unit (PMU). It is the current design memory for later schematic, firmware, Linux, and commissioning work.
+This decision records the agreed battery, power-path, monitoring, regeneration-protection, customer power-button, status-indicator, compute-power, actuator, and communication assumptions for the HomeMy prototype. The central subsystem is named the HomeMy Power Management Unit (PMU).
 
 Values marked **initial** are accepted starting points for commissioning, not measured final limits. No real-hardware protection test has yet validated this architecture.
 

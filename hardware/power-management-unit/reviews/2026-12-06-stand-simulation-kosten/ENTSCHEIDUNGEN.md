@@ -1,6 +1,6 @@
 # Entscheidungen des Projektinhabers zu den Befunden (ab 2026-12-06)
 
-Fortlaufendes Protokoll. Jede Entscheidung legt fest, was in Revision A3 umgesetzt wird. **Umgesetzt ist davon noch nichts**; das KiCad-Projekt ist unverändert, alle Freigaben bleiben `false`. Die Befunde bleiben in `../2026-11-16-rev-a2-gegenpruefung/findings.json` offen, bis die Änderung in A3 nachgewiesen ist.
+Fortlaufendes Protokoll. Die Entscheidungen sind in Revision A3 und A4 in KiCad umgesetzt, aber an keiner gebauten Platine nachgewiesen; alle Freigaben bleiben `false`. Bei Widersprüchen gilt diese Datei nach `requirements.yaml`, der jüngste Nachtrag zuerst. Die Befunde bleiben in `../2026-11-16-rev-a2-gegenpruefung/findings.json` offen, bis der Nachweis vorliegt.
 
 ## Grundsatz: Software schaltet zuerst, Hardware ist Rückfallebene — festgelegt 2026-12-06
 
@@ -66,7 +66,7 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 ### E2a Motion-Gate ohne Einschaltstromstoß (GP-04) — entschieden 2026-12-06
 
-**Entscheidung:** Q7–Q10 werden PSMN1R0-100ASEJ (gleicher Footprint). Neu kommen ein Kondensator 47 nF / 100 V und ein Widerstand 10 Ω in Reihe von `MOTION_GATE_DRIVE` nach `BATT_N`.
+**Entscheidung:** Q7–Q10 werden PSMN1R0-100ASEJ (gleicher Footprint). Neu kommen ein Kondensator 47 nF / 100 V und ein Widerstand 10 Ω in Reihe von `MOTION_GATE_DRIVE` nach `BATT_N` (gebaut mit 1 kΩ, in A4 4,7 kΩ; nie unter 1 kΩ).
 
 *Geändert am 2026-12-07 mit E13 (F10): Q7–Q10 werden PSMN1R4-100ASEJ, weil PSMN1R0-100ASEJ erst ab April 2027 lieferbar ist. Gate-Kondensator und Widerstand bleiben.*
 
@@ -119,8 +119,9 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Bekannte Grenzen:**
 - 47 µF in Bauform 0805: Toleranz ±20 %; der Isolationswiderstand (mindestens rund 1 MΩ) hebt die Schwelle um bis zu 1 %. Bauteil in A3 auswählen und nachrechnen.
-- Die Schwellen von Hauptschalter und Motion-Gate überlappen mit ihren Toleranzen. In A3 prüfen, ob die Motion-Schwelle höher gelegt wird.
-- Beim Anstecken des Akkus dauert es rund 0,7 s, bis der Hauptschalter freigibt. Der Taster ist davon nicht betroffen (er wirkt über den EN-Eingang).
+- Die Schwellen von Hauptschalter und Motion-Gate überlappen mit ihren Toleranzen (28,0–30,5 V und 28,3–30,2 V). Ergebnis der Prüfung: nicht verändert; die Reihenfolge stellen Firmware und Filterzeiten her. Hängt die Firmware, kann der Rechner zuerst ausgehen. Beide Schwellen werden bei der Inbetriebnahme gemessen.
+- Der Leckstrom von C6 hebt die Schwelle um bis zu 0,3 V an, und C6 hat bei kleiner Spannung 27 bis 32 % weniger Kapazität: Ein Einbruch auf 25 V wird typisch nur 0,35 s überbrückt; die 0,5 s gelten für flache Einbrüche. Unter rund 33,7 V kann das Einschalten ausbleiben.
+- Beim Anstecken des Akkus dauert es rund 0,7 s (bis 1,7 s, bei leerem Akku bis 2,9 s), bis der Hauptschalter freigibt. Ein früherer Tastendruck führt zu einem Fehlstart: 3 s warten, nach einem Fehlstart 6 s.
 
 **Folgen:**
 - Revision A3: C6 neuer Wert, gleicher Footprint; neuer Bestückplatz für den Filter an U5 (Layoutänderung).
@@ -165,7 +166,7 @@ Rechenwege und Toleranzen: [WERTVORSCHLAEGE.md](WERTVORSCHLAEGE.md).
 
 **Schutz, der bleibt:**
 - Kurzschluss: Motion-Gate ab 86–115 A in Mikrosekunden.
-- Überlast: Software-Stopp über 50 A nach 2 s (SW-001, FW-50); Motion-Gate ab 57–64 A nach 0,35–0,68 s.
+- Überlast: Software-Stopp über 50 A nach 2 s (SW-001, FW-50); Motion-Gate ab 57–64 A nach 0,35–0,68 s (seit C10 = 10 µF nach 0,11–0,21 s, mit A4 ab 58–66 A).
 - Fehlerstrom im Stillstand: neue Ruhestromprüfung der Firmware (FW-52).
 
 **Restrisiko, vom Projektinhaber getragen:** Ein schleichender Fehler in einem Abgang, etwa durchgescheuerte Isolation, wird während einer Bewegung nicht begrenzt, solange sein Strom unter 50 A bleibt. Die Leitungen vertragen dauerhaft etwa (Richtwerte, warm verlegt): Lift-Wandler 1,0 mm² rund 13 A, Fahrantrieb 1,5 mm² rund 17 A, Gelenkzuleitungen 1–2,5 mm² 13–23 A, Arme 4 mm² rund 30 A. Im beaufsichtigten Prototyp ist das ein kleines Risiko, beim Kunden ein Brandrisiko. GP-19 bleibt deshalb in `findings.json` offen und ist vor einer Freigabe für den Kundeneinsatz neu zu bewerten.
@@ -458,7 +459,7 @@ Den Ladezustand schätzt die Firmware aus Entladestrom (INA228) und Ladestrom (H
 
 **Nachtrag 2026-12-18 zu F8:** Der Projektinhaber bestätigt die Erweiterung der benannten Ausnahme: Sie gilt je Feinraster-IC für die eigenen Pads untereinander und für Bahnen und Vias, die in den Gehäuseumriss desselben Bausteins hineinreichen, jeweils 0,2 mm. Grund: Die Anschlussbahn eines Nachbarpins beginnt auf dessen Pad und kann nicht weiter entfernt liegen als das Pad selbst. Regeltext und Netzliste: `rev-a3-layout-280x260/werkzeuge/a3_hv_regel.py`.
 
-**Nachtrag 2026-12-18 zu F9 (A3-36, Fernfühl-Diode Q11):** Der Rückleiter wurde nicht gezeichnet. Eine dünne Bahn im Netz `BATT_N` müsste Mitglied einer Ausnahmegruppe werden, was die Projektregeln für Masseverbindungen ausschließen; eine getrennte Messmasse bräuchte ein eigenes Netz mit Netzbrücke, also eine Schaltplanänderung. **Der Projektinhaber entscheidet: Die Messleitung bleibt in A3, wie sie ist.** Geschätzter Messfehler unter 1 K. Für Rev B vorgemerkt: eigenes Messnetz mit Netzbrücke am Massepin von U2.
+**Nachtrag 2026-12-18 zu F9 (A3-36, Fernfühl-Diode Q11):** Der Rückleiter wurde nicht gezeichnet. Eine dünne Bahn im Netz `BATT_N` müsste Mitglied einer Ausnahmegruppe werden, was die Projektregeln für Masseverbindungen ausschließen; eine getrennte Messmasse bräuchte ein eigenes Netz mit Netzbrücke, also eine Schaltplanänderung. **Der Projektinhaber entscheidet: Die Messleitung bleibt in A3, wie sie ist.** Geschätzter Messfehler unter 1 K. Für Rev B vorgemerkt: eigenes Messnetz mit Netzbrücke am Massepin von U2. **Berichtigung 2026-12-24:** Der Versatz ist größer als dort angenommen, 2,2 bis 3,7 mV bei 50 A. Ein ruhender Versatz hebt sich in der Messung von U2 auf; eine Änderung zwischen seinen beiden Teilmessungen zählt mit 4,2 K je Millivolt. Die Leitung bleibt so, bei pulsierendem Motorstrom ist die Meldung zu beobachten.
 
 **Restrisiko und Grenzen:**
 - F2: Stromstöße über 57 A werden nur noch rund 0,12 s geduldet. Am Prototyp die Stromspitzen der Antriebe messen (MOT-004, Rev B). Die 10-µF-Folie ist derzeit nicht auf Lager (28 Wochen).

@@ -1,8 +1,8 @@
 schema_version: 2
 project: HomeMy
 artifact: power_management_unit
-revision: "0.2-rev-a"
-date: "2026-09-10"
+revision: "0.3-rev-a4"
+date: "2026-12-24"
 handoff_state: complete_rev_a_prototype_authorized
 
 release_state:
@@ -25,6 +25,8 @@ status_vocabulary:
 
 source_precedence:
   - hardware/power-management-unit/requirements.yaml
+  # dated decisions of the project owner; they replace older statements of all documents below
+  - hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md
   - hardware/power-management-unit/ASTRA_PCB_HANDOFF.md
   - hardware/power-management-unit/interfaces-and-layout.md
   - docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md
@@ -49,11 +51,12 @@ battery:
   BAT-003:
     status: LOCKED
     regenerative_current_into_battery_allowed: false
+    short_reverse_charge_exception_max_as_per_braking: 3   # owner decision 2026-12-23: the reverse blocking reacts late
     separate_charge_and_discharge_ports: true
   BAT-004:
     status: REV_A_ENERGIZATION_GATE
     external_main_fuse_nominal_a: 60
-    minimum_dc_voltage_rating_v: 42
+    minimum_dc_voltage_rating_v: 42                        # equals the full battery; MONTAGE.md asks for at least 58 V
     preferred_dc_voltage_rating_v: 60
     required_evidence: exact_part_and_time_current_curve
 
@@ -146,6 +149,7 @@ main_switch:
     status: PROVISIONAL
     hardware_uv_trip_v: 29.0
     hardware_uv_delay_s: 0.5
+    # holds for shallow dips only; a dip to 25 V is bridged for typically 0.35 s (0.2 to 0.8 s)
     # owner decision 2026-12-23 (was 32.0): checked by the firmware (FW-16); the main switch alone closes from 30.8 to
     # 33.6 V on, depending on the specimen
     restart_recovery_voltage_v: 33.5
@@ -201,6 +205,7 @@ software_supervision:
       warn_delay_s: 1
       stop_above_a: 50
       stop_delay_s: 2
+      # immediate stop, arms may drop (E4a); the 5 s mean above 50 A stops as planned (owner decision 2026-12-23)
   SW-002:
     status: PROVISIONAL
     # owner decision 2026-12-23: raised by 1.5 V each, so that under load the shutdown with parked arms comes before
@@ -254,7 +259,7 @@ brake_chopper:
     off_below_v: 42.4
     on_at_v: 43.0
     warning_at_v: 43.5
-    controlled_stop_at_v: 45.0
+    motion_stop_at_v: 45.0  # immediate, arms may drop (E4a)
     hardware_motion_off_at_v: 46.0
   CHOP-005:
     status: PROVISIONAL
@@ -299,7 +304,7 @@ logic_5v_branch:
     software_current_limit_required: false
   LOGIC-002:
     status: REV_A_ASSUMPTION
-    exact_converter_and_pinout: null
+    exact_converter_and_pinout: mean_well_ddr_30l_5  # owner decision E5 (2026-12-16/18)
     galvanic_isolation_required: true  # owner decision E5 2026-12-07 (GP-07): no on-board 5 V overvoltage protection; coded J11 plug
     required_module_tests:
       - startup_inrush
@@ -419,16 +424,18 @@ mechanical_and_layout:
     inner_copper_oz: 1
   PCB-002:
     status: LOCKED
+    # owner decision E1 (2026-12-06) removed all copper bars: copper pours and vias only, shown by calculation and by the
+    # temperature measurement on the prototype
     high_current_strategy:
       - broad_outer_layer_pours
       - dense_via_arrays
-      - calculated_copper_strip_or_busbar
     ordinary_trace_only_for_45_to_60a: false
   PCB-003:
     status: LOCKED
     high_current_terminals_minimum_design_current_a: 70
     battery_wire_mm2: 6.0
     arm_wire_mm2: 4.0
+    # applies to the board and the battery, not to the connectors supplied with the RobStride joints
     xt_series_final_product_connector: false
   PCB-004:
     status: REV_A_ASSUMPTION

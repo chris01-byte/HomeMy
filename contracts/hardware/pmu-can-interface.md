@@ -27,7 +27,7 @@ Assumption to verify (B11): the RobStride joints use 29-bit identifiers in their
 
 ## Identifier Allocation
 
-Lower identifier wins arbitration; events and heartbeat come first.
+Within the PMU range the lower identifier wins arbitration; events and heartbeat come first. The extended frames of the RobStride joints (upper 11 bits 0x040 to 0x100) win against the whole PMU range. The control rate of the joints is therefore 100 Hz, at most 125 Hz: with all twelve joints 100 Hz gives about 40 % bus load, 200 Hz about 77 % (COM-001: 50 %).
 
 | ID | Direction | Message | Period |
 |---|---|---|---|
@@ -195,7 +195,7 @@ PMU cyclic traffic: about 35 frames/s; Linux cyclic traffic: about 11 frames/s. 
 
 - `tools/contracts/check_pmu_parameters.py` passes (done for this draft).
 - Simulated PMU against the Linux service on a virtual CAN interface: every command, every parameter operation with refusals, log read, update including interrupted transfer and rollback, heartbeat loss, bus-off.
-- Motorless hardware tests: time from heartbeat loss to locked motion, self-hold across PMU_RESTART, update with idle joints, bus load with all twelve joints (B11).
+- Motorless hardware tests: time from heartbeat loss to locked motion, self-hold across PMU_RESTART, update with idle joints, bus load and largest gap between two heartbeats with all twelve joints (B11).
 
 No test has been run on hardware or in simulation.
 

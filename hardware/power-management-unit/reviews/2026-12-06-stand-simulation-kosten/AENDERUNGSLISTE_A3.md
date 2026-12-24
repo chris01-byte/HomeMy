@@ -1,5 +1,7 @@
 # Änderungsliste für Revision A3 (Vorbereitung)
 
+> **Berichtigung 2026-12-24.** Die gebaute Fassung A3 weicht an diesen Stellen bewusst von der Liste ab; es gilt die Platine: `R400` = 1 kΩ statt 10 Ω (**nie unter 1 kΩ**, in A4 4,7 kΩ; `D415` bleibt immer bestückt), `R406` = 22 kΩ, `R410` = 330 kΩ, `R411` bis `R413` = 100 kΩ. `D405` und `D406` sitzen neben `U3` und `U4`, nicht an den Steckern. Der Masseanschluss von `D2` (A3-30) wurde erst mit A4 richtig umgesetzt. Alle Werte von A4: `../../rev-a4-layout-280x260/werkzeuge/a4_schritt1_schaltplan.py`.
+
 Stand 2026-12-07. **Entwurf, alle Fragen entschieden (E13). Im KiCad-Projekt ist nichts umgesetzt.** Alle Freigaben (Fertigung, Bestückung, Einschalten, Produktion) bleiben `false`.
 
 Die Liste fasst zusammen, was A3 gegenüber A2 ändert. Quellen sind die Entscheidungen E1–E12 in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) und die Befunde in `../2026-11-16-rev-a2-gegenpruefung/BEFUNDE.md`. Wo noch nichts entschieden ist, steht ein Vorschlag mit dem Vermerk **Freigabe nötig**. Die gesammelten Fragen an den Projektinhaber stehen in Abschnitt 7. Am 2026-12-07 sind F1–F11 entschieden (E13).

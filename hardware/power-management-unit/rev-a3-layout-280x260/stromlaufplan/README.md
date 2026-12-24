@@ -9,6 +9,8 @@ Zwei Fassungen desselben Schaltplans der Platine Rev A3 (280 × 260 mm):
 
 Maßgeblich bleibt das KiCad-Projekt `../kicad/`. Die lesbare Fassung ist eine geprüfte Darstellung, keine zweite Quelle: Beim Bauen wird jede gezeichnete Linie und jede Netzfahne gegen die KiCad-Netzliste abgeglichen. Stand 2026-12-18: 458 Bauteile, jedes genau einmal, alle Anschlüsse vollständig, 0 Fehler, 0 Warnungen ([pruefbericht.json](pruefbericht.json)).
 
+**Geprüft sind die Verbindungen, nicht Texte und Werte (Hinweis 2026-12-24).** Falsch beschriftet sind: Seite 6 „Abschalten bei 46,1 V“ (richtig 49,4 V), Seite 1 Bremswiderstände 2 × 10 Ω (richtig 2 × 8,2 Ω), `C6`, `C406` und `C405` mit „3V“ (richtig 6,3 V), Seite 3 Verzögerung durch `R416` und `C401` (richtig `R62`, `R63` und `C401`). Für A4 gilt der Plan in `../../rev-a4-layout-280x260/stromlaufplan/`.
+
 Keine Freigabe: Alle Freigaben in `../release-status.json` sind `false`.
 
 ## Seiten der lesbaren Fassung

@@ -9,7 +9,7 @@ A3 ist eine Kopie von [Rev A2](../rev-a2-layout-280x260/README.md) (PCB-SHA-256 
 - Was schon geändert ist, was offen ist und was nicht gelungen ist, steht im [A3_ARBEITSPROTOKOLL.md](A3_ARBEITSPROTOKOLL.md). Dort stehen auch die Prüfergebnisse je Arbeitsschritt.
 - KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`. Projekt- und Dateinamen sind absichtlich wie in A2, damit die Verweise zwischen Schaltplan und Leiterplatte gültig bleiben. Die Revision steht im Schriftfeld.
 - Schaltungsauslegung, Berechnungen und Datenblätter: [`../rev-a/`](../rev-a/README.md).
-- Firmware aufspielen und ohne Motoren prüfen: [`PRUEFSTAND_ANLEITUNG.md`](PRUEFSTAND_ANLEITUNG.md) (Entwurf, noch nicht durchgeführt).
+- Firmware aufspielen und ohne Motoren prüfen: [`PRUEFSTAND_ANLEITUNG.md`](PRUEFSTAND_ANLEITUNG.md) (Entwurf, noch nicht durchgeführt; nur für A3, ersetzt durch die [Fassung für A4](../rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md)).
 
 ## Werkzeuge
 

@@ -23,6 +23,19 @@ This directory will hold HomeMy-owned systemd unit and target templates once the
 
 Contract: `contracts/ros/pmu-linux.md`. Code is expected under `/opt/homemy` (repository) and `/opt/homemy/install` (colcon).
 
+## Computer Setup (checklist, not carried out)
+
+The PMU switches the computer off and on by its supply, so these settings belong to every installation:
+
+1. BIOS: switch on when power returns ("restore on AC power loss: power on"); package power limit 65 W, checked after every start.
+2. Service account: polkit rule above, for `power-off` and `power-off-multiple-sessions`, so that an open SSH session does not block the shutdown.
+3. No suspend or hibernation, no unattended updates or reboots.
+4. File system with journal: the supply can end without warning (hard button press, battery protection).
+5. `can0` with 1 Mbit/s and `restart-ms` (`80-homemy-can0.network`).
+6. Acceptance: ten times off and on with the button, once with an open SSH session; the PMU log must show POWER_OFF without SHUTDOWN_TIMEOUT.
+
+**Working on the computer without running Linux** (BIOS, USB stick, installation): once a heartbeat has been seen, the PMU switches off after `linux_lost_poweroff_min` (10 min). Switch the robot off and on first and go straight into the BIOS or the USB stick: without a first heartbeat that time does not run. Otherwise set the parameter to 120 min without saving it.
+
 ## Rules
 
 Unit files must use explicit paths, a non-interactive service account, deterministic environment files, restart policy, ordered dependencies, and journald logging. They must not depend on a desktop login, shell startup files, a developer terminal, or embedded credentials.

@@ -7,6 +7,10 @@ A4 ist eine Überarbeitung von [Rev A3](../rev-a3-layout-280x260/README.md) (PCB
 - Was sich gegenüber A3 ändert und warum: [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md) (Kennungen A4-01 bis A4-26).
 - Stand der Arbeit und Prüfergebnisse je Schritt: [A4_ARBEITSPROTOKOLL.md](A4_ARBEITSPROTOKOLL.md).
 - Fertigungsdaten, Stücklisten, Bestelltexte und Bestückungszeichnung (Entwurf): [manufacturing/README.md](manufacturing/README.md).
+- Stromlaufplan als PDF: [stromlaufplan/README.md](stromlaufplan/README.md).
+- **Einstieg:** [GESAMTUEBERSICHT.md](GESAMTUEBERSICHT.md) – was die PMU tut, wer wann schaltet, was nachgewiesen ist, was offen ist. Stand der Rechnungen vor der Bestellung: [nachweise/V0_RECHNUNGEN.md](nachweise/V0_RECHNUNGEN.md).
+- **Inbetriebnahme:** Prüfstand-Anleitung [Teil 1](PRUEFSTAND_ANLEITUNG.md) (Stufen 0 bis 5) und [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md) (Stufen 6 bis 10) mit [MESSLISTE.md](MESSLISTE.md); wiederkehrende Prüfungen: [WARTUNG.md](WARTUNG.md).
+- **Aufbau:** [MONTAGE.md](MONTAGE.md) (Löten, Einpressen, Kabelplan, Stecker, Einbau); Bedienung und Einsatzgrenzen: [BEDIENUNG.md](BEDIENUNG.md). Alles Entwurf, nichts davon ist an einer gebauten Platine erprobt.
 - KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`. Projekt- und Dateinamen sind absichtlich wie in A3; die Revision steht im Schriftfeld.
 - Schaltungsauslegung, Berechnungen und Datenblätter: [`../rev-a/`](../rev-a/README.md).
 
@@ -28,6 +32,9 @@ Die Skripte nutzen die Bibliotheken unter `../rev-a3-layout-280x260/werkzeuge/`.
 | `werkzeuge/a4_masse.py` | Bezugsmasse, Kühlflächen und alle Kupferinseln der Leistungsnetze |
 | `werkzeuge/a4_fertigung.py` | Gerber, Bohrdaten, IPC-Netzliste, Stückliste, Bestückungsdaten und Bestelltexte; bricht ab, wenn die letzte Prüfung nicht zur Platine gehört |
 | `werkzeuge/a4_zeichnung.py` | Bestückungs- und Montagezeichnung als PDF, Maßstab 1:1 auf A3 |
+| `werkzeuge/a4_messliste.py` | rechnet MESSLISTE.md aus Schaltplan und Platine; `--pruefen` vergleicht auch jeden Messkontakt in den Anleitungen (5 Sekunden) |
+| `werkzeuge/a4_lochbild.py` | Lochbild für den Träger: `mechanik/lochbild.csv` und `.svg` |
+| `werkzeuge/a4_zweignetze.py` | Widerstand, Stromdichte und Erwärmung der kleinen Abgänge (rund eine Minute, mit `/usr/bin/python3.12`) |
 | `werkzeuge/a4_bauteil_hilfen.py`, `a4_geometrie.py`, `a4_schaltplan_lib.py`, `a4_wege.json` | Hilfsfunktionen, schnelle Abstandsprüfung, gespeicherte Leitungswege |
 
 Stromverteilung, Engstellen und Erwärmung rechnen die Skripte von A3 (`a3_stromverteilung.py`, `a3_engstellen.py`, `a3_erwaermung.py`); sie nehmen den KiCad-Ordner von A4 als Argument. Die Fertigungsdaten prüft `a3_gerber_gegenpruefung.py` mit dem Programm gerbv gegen die Platine.

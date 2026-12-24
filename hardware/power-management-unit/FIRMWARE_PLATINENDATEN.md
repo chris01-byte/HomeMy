@@ -8,17 +8,17 @@ Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Tolera
 
 | Hardware-Schutz | Schwelle (Toleranz) | wirkt nach |
 |---|---|---|
-| Hauptschalter Unterspannung | 29,0 V (28,0–30,4 V) | rund 0,5 s |
+| Hauptschalter Unterspannung | 29,1 V (28,0–30,5 V) | typisch 0,35 bis 0,5 s, bei tiefen Einbrüchen ab 0,2 s |
 | Hauptschalter schließt nach dem Tastendruck erst ab | 31,7 V (30,8–33,6 V) | darunter bleibt alles dunkel; die Firmware verlangt 33,5 V (FW-16) |
-| Motion-Gate Unterspannung (Latch) | 29,3 V (27,9–30,7 V) | 0,1–0,2 s; bei tiefen Einbrüchen ab rund 23 ms |
+| Motion-Gate Unterspannung (Latch) | 29,2 V (28,3–30,2 V), überlappt mit dem Hauptschalter | 0,1–0,2 s; bei tiefen Einbrüchen ab rund 23 ms |
 | Hauptschalter Überspannung | 44,5 V (43,2–47,0 V) | sofort |
 | Motion-Stopp bei Überspannung (Chopper-Komparator) | 46,0 V (45,7–46,3 V) | sofort, Latch |
 | eFuses PC und 5 V, Überspannung | 49,4 V (48,3–50,6 V) | sofort |
 | Bremschopper ein / aus | 43,0 V (42,7–43,3 V) / 42,4 V (42,1–42,7 V) | sofort |
 | Bremsbank, Temperatur (J14) | 84 °C (82–86 °C) | sofort, Latch |
-| Motion-Gate Überstrom | 60 A (57–64 A) | 0,35–0,68 s |
+| Motion-Gate Überstrom | 62 A (58–66 A) | 0,11–0,21 s |
 | Hauptschalter Überstrom | 81 A (59–105 A, je Platine messen) | 0,33–0,77 s |
-| Motion-Gate Kurzschluss | 86–115 A | Mikrosekunden, in der Einschaltrampe zu spät (FW-67) |
+| Motion-Gate Kurzschluss | 88–118 A | Mikrosekunden, in der Einschaltrampe zu spät (FW-67) |
 | Hauptschalter Kurzschluss | 102–134 A | Mikrosekunden |
 | Watchdog (TPS3431) | kein `ESP_WDI` | 1,36–1,84 s, sperrt Motion; danach 0,17–0,23 s keine Freigabe möglich |
 | Startfenster | kein `ESP_MAIN_HOLD` | 4,80–5,27 s, schaltet ab |
@@ -47,6 +47,8 @@ Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Tolera
 | Ausgang, Eingang | `CAN_TX`, `CAN_STB`, `CAN_RX` | IO17, IO41, IO16 | CAN |
 | Ausgang | `LED_DATA_3V3` | IO18 | LED-Streifen |
 | Bus | `I2C_SDA`, `I2C_SCL` | IO9, IO10 | INA228 |
+
+An IO35 bis IO38 liegen die Signale hinter Reihenwiderständen (100 bis 330 kΩ, Netznamen mit `_ESP_N`): Dort dürfen keine internen Pull-up- oder Pull-down-Widerstände eingeschaltet werden.
 
 Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt und Hauptversorgung ein. Das Latch löscht sich selbst, sobald eine Bedingung fehlt (Fehler von Motion-Gate oder Chopper, Übertemperatur, Watchdog, Freigabekontakt J22). Einzelheiten: lesbarer Stromlaufplan, Seiten 9 und 10.
 

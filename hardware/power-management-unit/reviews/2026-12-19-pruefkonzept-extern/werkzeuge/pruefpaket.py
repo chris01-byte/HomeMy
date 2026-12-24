@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prüfpakete für die externe Prüfung der PMU Rev A3 erzeugen (Phase 1 und Phase 2).
+"""Prüfpakete für die externe Prüfung der PMU Rev A4 erzeugen (Phase 1 und Phase 2); das Paket für A3 baut Commit 6c418a4.
 
 Aufruf:
   python3 pruefpaket.py --ausgabe <ordner ausserhalb des repositorys> [--erlaube-aenderungen]
@@ -23,20 +23,22 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 P = 'hardware/power-management-unit/'
 A3 = P + 'rev-a3-layout-280x260/'
-PCB = A3 + 'kicad/HomeMy_PMU_RevA.kicad_pcb'
-STATUS = A3 + 'release-status.json'
+A4 = P + 'rev-a4-layout-280x260/'
+PCB = A4 + 'kicad/HomeMy_PMU_RevA.kicad_pcb'
+STATUS = A4 + 'release-status.json'
 KICAD_VERSION = '10.0.9'
 
-# Phase 1: alles, was zur Prüfung gebraucht wird (PRUEFKONZEPT.md, Abschnitt 4.2).
+# Phase 1: alles, was zur Prüfung gebraucht wird (PRUEFKONZEPT.md, Abschnitt 4.2, und NACHTRAG_A4.md).
 PHASE1 = [
     'AGENTS.md',
     P + 'reviews/2026-12-19-pruefkonzept-extern/',
     P + 'AGENTS.md', P + 'README.md', P + 'requirements.yaml', P + 'ASTRA_PCB_HANDOFF.md',
     P + 'interfaces-and-layout.md', P + 'REQUIREMENTS_TRACEABILITY.md', P + 'REV_A_ASSUMPTIONS.md',
     P + 'REV_B_VALIDATION.md', P + 'verification-plan.md', P + 'DESIGN_REVIEW_AND_BRINGUP.md',
-    P + 'FIRMWARE_ANFORDERUNGEN.md',
+    P + 'FIRMWARE_ANFORDERUNGEN.md', P + 'FIRMWARE_PLATINENDATEN.md',
     P + 'rev-a/',
-    A3,
+    A4,
+    A3 + 'kicad/', A3 + 'stromlaufplan/', A3 + 'werkzeuge/', A3 + 'README.md', A3 + 'A3_ARBEITSPROTOKOLL.md',
     P + 'reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md',
     P + 'reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md',
     P + 'reviews/2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md',
@@ -50,7 +52,8 @@ PHASE1 = [
     'contracts/hardware/pmu-',
     'contracts/hardware/customer-power-on.md',
     'contracts/ros/',
-    'src/homemy_pmu_service/',
+    'src/homemy_pmu_service/', 'src/homemy_pmu_bridge/', 'src/homemy_boot_manager/',
+    'deployment/',
     'tools/contracts/',
 ]
 
@@ -79,13 +82,13 @@ AUSSCHLUSS = ('__pycache__/', '.pyc', '.kicad_prl', 'fp-info-cache', '.DS_Store'
 KONTONAME = re.compile(rb'(?:/Users/|[Cc]:[\\/]+Users[\\/]+)(?![<.\xe2])[A-Za-z0-9._-]+')
 
 LIESMICH = {
-    1: """HomeMy PMU Rev A3 - Prüfpaket Phase 1
+    1: """HomeMy PMU Rev A4 - Prüfpaket Phase 1
 =====================================
 
 Inhalt: alles, was für die unabhängige Prüfung gebraucht wird. Pfade wie im Repository.
 Beginnen Sie mit:
-  hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/README.md
-  hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/GESAMTUEBERSICHT.md
+  hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/NACHTRAG_A4.md
+  hardware/power-management-unit/rev-a4-layout-280x260/GESAMTUEBERSICHT.md
   hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/PRUEFKONZEPT.md
 
 Prüfgegenstand: PCB-SHA-256 {pcb}, Commit {commit}, KiCad {kicad}.
@@ -95,7 +98,7 @@ für diese Prüfung gilt abweichend das Prüfkonzept: diese Unterlagen erst in P
 Alle Freigaben sind false. Keine Bestellung, Bestückung oder Bestromung auf Grund dieses Pakets.
 MANIFEST.json nennt SHA-256 und Größe jeder Datei.
 """,
-    2: """HomeMy PMU Rev A3 - Prüfpaket Phase 2 (Abgleich)
+    2: """HomeMy PMU Rev A4 - Prüfpaket Phase 2 (Abgleich)
 ================================================
 
 Erst öffnen, wenn der eigene Prüfbericht abgegeben ist.
@@ -211,7 +214,7 @@ def main():
     aus.mkdir(parents=True, exist_ok=True)
     for n, fl in ((1, p1), (2, p2)):
         manifest = {
-            'paket': 'HomeMy PMU Rev A3 Pruefpaket Phase %d' % n,
+            'paket': 'HomeMy PMU Rev A4 Pruefpaket Phase %d' % n,
             'commit': commit,
             'ungespeicherte_aenderungen': geaendert,
             'pcb_sha256': ist,
@@ -220,7 +223,7 @@ def main():
             'freigaben': {k: v for k, v in status.items() if isinstance(v, bool)},
             'dateien': [{'pfad': f, 'sha256': sha256(root / f), 'bytes': (root / f).stat().st_size} for f in fl],
         }
-        name = 'HomeMy_PMU_A3_Pruefpaket_%s_%s.zip' % ('Phase1' if n == 1 else 'Phase2_Abgleich', commit[:7])
+        name = 'HomeMy_PMU_A4_Pruefpaket_%s_%s.zip' % ('Phase1' if n == 1 else 'Phase2_Abgleich', commit[:7])
         ziel = aus / name
         zip_schreiben(ziel, root, fl, manifest, LIESMICH[n].format(pcb=ist, commit=commit, kicad=KICAD_VERSION))
         print('%s: %d Dateien, %.1f MB, SHA-256 %s' % (ziel, len(fl), ziel.stat().st_size / 1e6, sha256(ziel)))

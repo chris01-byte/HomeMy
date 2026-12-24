@@ -33,6 +33,25 @@ Was an Platine, Stückliste und Bestelltext beschlossen ist, steht Zeile für Ze
 - Dabei geänderte Werte, die der Projektinhaber früher bestätigt hatte: Freigabe frühestens 3 s nach dem Start (vorher 0,5 s; Grund: Versorgung von U2), Hochlauffrist mindestens 0,25 s, Warnung am Bremswiderstand höchstens 70 °C (vorher bis 200 °C, falscher Fühlerkennwert), Frist „Antriebe aus“ 1 s statt 2 s, Speichern der Einstellungen nur bei gesperrten Antrieben. Grenzen des Ladestromsensors folgen dem 47-kΩ-Widerstand in seiner Signalleitung. Alle übrigen Grenzen sind unverändert.
 - Am Prüfstand nachzuweisen (P7): Absturz mit offenem Gate, hängende Regelaufgabe, Kurzschlussabbruch, Hochlaufstrom, Stopp über J15, überbrückter Schalter, Öffnen des Hauptschalters.
 
+## Stand 2026-12-24 (Anleitungen, Montage, Unterlagen: P7, P8, P9)
+
+- **Von 326 Befunden sind 267 umgesetzt, 35 auf die nächste Fassung verschoben, 16 mit ihrem Restrisiko angenommen und 8 offen.** Alle neun hohen Befunde sind umgesetzt. „Umgesetzt“ heißt: in Platine, Firmware oder Unterlagen erledigt und am Rechner geprüft. **Der Nachweis an einer gebauten Platine fehlt bei allen.**
+- P7: Prüfstand-Anleitung in zwei Teilen mit Messliste und Wartung. Die Abläufe sind mit dem Firmware-Kern am PC durchgespielt. Ein unabhängiger KI-Leser hat sie danach gegen Netzliste, Rechnung und Firmware geprüft und 20 Punkte gefunden, alle eingearbeitet; darunter die Polungsprobe am Akkustecker vor dem ersten Anstecken und das Ablegen der Arme vor jeder Stopp-Probe.
+- Beim Durchspielen fielen zwei falsche Meldungen der Firmware nach dem Ausschalten auf; beide sind berichtigt und mit einem Test belegt.
+- P8: Montageanleitung mit Kabelplan, Steckerkodierung und Prüfungen nach dem Einbau; externe Stückliste erweitert.
+- P9: Gesamtübersicht, Nachtrag zum Prüfkonzept, Anforderungen, Matrix, Annahmen und ältere Unterlagen auf A4 nachgeführt. Die kleinen Abgänge der Platine sind jetzt gerechnet (höchstens 18,2 K, Grenze 20 K).
+
+| Offen | Was fehlt | Fällig |
+|---|---|---|
+| K-065 | Entscheidung: Strombegrenzung im Kabel des LED-Streifens | vor dem ersten Einschalten |
+| K-066 | Entscheidung: Überspannungsschutz hinter den Wandlern für Rechner und Lift | vor dem ersten Einschalten |
+| K-013 | `C3`, `C312`, `C313` zuerst beschaffen, sie haben keinen gleichwertigen Ersatz | vor der Bestellung |
+| K-178 | drei Fragen an die Hersteller von `U1`, `U2`, `D1` oder Versuche am Muster | vor der Bestellung |
+| K-180 | Machbarkeit bei mindestens zwei Fertigern anfragen | vor der Bestellung |
+| K-121 | Umbau an `Q41`, erst wenn der Stopp über `J15` am Prüfstand nachgewiesen ist | vor Versuchen mit Antrieben |
+| K-146 | Laufnummern der Kennzeichen, brauchen eigene ROS-Nachrichten | vor Versuchen mit Antrieben |
+| K-308 | Sicherheitsvertrag der Bewegungssteuerung durch den Projektinhaber | vor Versuchen mit Antrieben |
+
 ## Entscheidungen des Projektinhabers
 
 Nummern wie in [`MASSNAHMEN.md`](../2026-12-21-externe-pruefung-ki/MASSNAHMEN.md).
