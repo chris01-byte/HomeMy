@@ -7,6 +7,7 @@ import array
 import json
 import math
 import os
+import threading
 import time
 from collections import deque
 
@@ -14,9 +15,9 @@ import numpy as np
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped
-from rclpy.executors import ExternalShutdownException
+from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import Imu, JointState, LaserScan, PointCloud2, PointField
 from std_msgs.msg import Float32, String
@@ -68,7 +69,7 @@ def cloud_message(points, frame, stamp):
 
 
 class JointHistory:
-    """Joint positions over the last second."""
+    """Joint positions over the last second. Filled in one thread and read in another."""
 
     def __init__(self, names):
         self.names, self.states = list(names), deque()
@@ -88,9 +89,10 @@ class JointHistory:
 
     def at(self, t, tolerance):
         """Positions at time t between two states, or None if the nearest is further than tolerance away."""
-        if not self.states or min(abs(s[0] - t) for s in self.states) > tolerance:
+        states = list(self.states)
+        if not states or min(abs(s[0] - t) for s in states) > tolerance:
             return None
-        times, values = zip(*self.states)
+        times, values = zip(*states)
         values = np.array(values)
         return {name: float(np.interp(t, times, values[:, i])) for i, name in enumerate(self.names)}
 
@@ -113,16 +115,28 @@ class L2Filter(Node):
         self.filter = ObstacleFilter(robot, FilterLimits(
             **{name: param(name, value) for name, value in vars(FilterLimits()).items()}), pose=self.pose)
 
+        # The positions of arms, lift and robot come in a thread of their own. This node reads one message of each kind
+        # between two clouds. On a slow computer it fell behind, and the protection stopped the robot (2026-12-24).
+        self.inputs, self.broken = Node("l2_filter_inputs", context=self.context, start_parameter_services=False,
+                                        cli_args=["--ros-args", "-r", "__node:=l2_filter_inputs"]), None
+        small = self.inputs.create_subscription
         self.arms = {name: JointHistory(arm.names) for name in robot.arms}
+        self.held_until = dict.fromkeys(self.arms, 0.0)
         for name, history in self.arms.items():
-            self.create_subscription(JointState, param(f"joint_states.{name}", f"arm_{name}/joint_states"), history.add, 50)
-            self.create_subscription(String, param(f"gripper_status.{name}", f"arm_{name}/greifer/status"),
-                                     lambda msg, name=name: self._gripper(name, msg), 10)
-        self.held_until = {}
+            small(JointState, param(f"joint_states.{name}", f"arm_{name}/joint_states"), history.add, 50)
+            small(String, param(f"gripper_status.{name}", f"arm_{name}/greifer/status"),
+                  lambda msg, name=name: self._gripper(name, msg), 10)
         lift_topic, self.lift_lowered = param("lift.topic", "lift/joint_states"), param("lift.fixed", 0.0)
         self.lift = JointHistory([param("lift.joint", "lift")]) if lift_topic else None
         if self.lift:
-            self.create_subscription(JointState, lift_topic, self.lift.add, 50)
+            small(JointState, lift_topic, self.lift.add, 50)
+        small(Imu, "l2/imu", self._imu, 50)
+        self.odom, self.buffer = param("odom_frame", "odom"), Buffer()
+        self.listener = TransformListener(self.buffer, self.inputs)
+        self.reader = SingleThreadedExecutor(context=self.context)
+        self.reader.add_node(self.inputs)
+        self.thread = threading.Thread(target=self._read_inputs, daemon=True)
+        self.thread.start()
 
         self.near_pub = self.create_publisher(PointCloud2, "l2/obstacles_near", 5)
         self.obstacles_pub = self.create_publisher(PointCloud2, "l2/obstacles", 5)
@@ -132,18 +146,29 @@ class L2Filter(Node):
         self.arms_free_pub = self.create_publisher(JointState, "l2/arms_free", 5)
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
-        # First, so that the odometry that has arrived during the last cloud is read before the next one.
-        self.odom, self.buffer = param("odom_frame", "odom"), Buffer()
-        self.listener = TransformListener(self.buffer, self)
-        self.create_subscription(PointCloud2, "l2/points", self._cloud, 2)
-        self.create_subscription(Imu, "l2/imu", self._imu, 50)
+        # Only the newest cloud and scan: whoever cannot keep up must not work through old ones.
+        self.create_subscription(PointCloud2, "l2/points", self._cloud, 1)
         self.plane, self.in_a_door, self.watch_rear = PlaneMemory(), -math.inf, param("watch_rear", True)
         if scan := param("scan_topic", "scan_masked"):
-            self.create_subscription(LaserScan, scan, self._scan, qos_profile_sensor_data)
+            self.create_subscription(LaserScan, scan, self._scan, QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
             self.create_subscription(Float32, door, self._door, 10)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
         self.create_timer(0.1, self._watch)
+
+    def _read_inputs(self):
+        try:
+            self.reader.spin()
+        except ExternalShutdownException:
+            pass
+        except Exception as error:                  # the program must end, so that it is started again
+            self.broken = error
+
+    def destroy_node(self):
+        self.reader.shutdown()
+        self.thread.join(1.0)
+        self.inputs.destroy_node()
+        super().destroy_node()
 
     def _publish_mount(self, lidar, imu):
         poses = []
@@ -214,7 +239,7 @@ class L2Filter(Node):
         if not result.floor_seen:
             self._report("floor_unseen", "too little floor in view: the last known one is used", True, values)
         elif where is None:
-            self._report("no_odometry", "the robot is taken for standing still while obstacles are remembered", True, values)
+            self._report("no_odometry", "the position is missing: what is measured now counts but is not remembered", True, values)
         elif math.isnan(result.back):
             self._report("rear_unseen", "no present scan of the base: only short ways back", True, values)
         elif self.filter.scan.inside > MASK_ERROR:
@@ -244,18 +269,37 @@ class L2Filter(Node):
             self.filter.on_gravity(self.pose.up(q.w, q.x, q.y, q.z))
 
     def _where(self, stamp):
-        """(x, y, yaw) of the robot in the odometry frame, None without odometry."""
-        for at in (Time.from_msg(stamp), Time()):       # it may lag behind a little: then its newest value
-            try:
-                found = self.buffer.lookup_transform(self.odom, self.frame, at)
-            except TransformException:
-                continue
-            if abs(seconds(stamp) - seconds(found.header.stamp)) < ODOMETRY_LAG:
-                t = found.transform
-                return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
-        return None
+        """(x, y, yaw) of the robot in the odometry frame, None without odometry.
+
+        If the odometry comes late, its last movement is carried on for a moment.
+        """
+        def place(at):
+            found = self.buffer.lookup_transform(self.odom, self.frame, at)
+            t = found.transform
+            return seconds(found.header.stamp), (t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w))
+
+        try:
+            return place(Time.from_msg(stamp))[1]
+        except TransformException:
+            pass
+        try:
+            newest, here = place(Time())
+        except TransformException:
+            return None
+        late = seconds(stamp) - newest
+        if abs(late) >= ODOMETRY_LAG:
+            return None
+        try:
+            _, there = place(Time(seconds=newest - ODOMETRY_LAG / 2))
+        except TransformException:
+            return here
+        share = max(0.0, late) / (ODOMETRY_LAG / 2)
+        turned = math.remainder(here[2] - there[2], 2 * math.pi)
+        return here[0] + share * (here[0] - there[0]), here[1] + share * (here[1] - there[1]), here[2] + share * turned
 
     def _watch(self):
+        if self.broken is not None:
+            raise self.broken
         if self.last_cloud is None or time.monotonic() - self.last_cloud > CLOUD_TIMEOUT:
             self._report("no_cloud", "no cloud from the driver", False)
 
@@ -282,13 +326,17 @@ class L2Filter(Node):
 
 def main(args=None):
     rclpy.init(args=args)
+    node = L2Filter()
     try:
-        rclpy.spin(L2Filter())
+        rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     except Exception:
         if rclpy.ok():                              # a signal shuts ROS down in the middle of a callback
             raise
+    finally:
+        rclpy.try_shutdown()                        # ends the thread that reads the inputs as well
+        node.thread.join(1.0)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 import json
 import math
+import threading
 import time
 
 import numpy as np
@@ -87,6 +88,14 @@ class Setup:
         t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", to_stamp(time.time()), 1.0
         self.odometry.sendTransform(t)
 
+    def send_joints(self, silent=()):
+        for name, pub in self.joint_pubs.items():
+            if name not in silent:
+                q = {"lift": 0.1} if name == "lift" else ANGLES
+                msg = JointState(name=list(q), position=list(q.values()))
+                msg.header.stamp = to_stamp(time.time())
+                pub.publish(msg)
+
     def send_scan(self):
         scan = self.scanner.scan(self.around, time.time())
         msg = LaserScan(angle_min=float(scan.angle_min), angle_increment=float(scan.increment), range_min=0.02,
@@ -97,12 +106,7 @@ class Setup:
     def spin(self, seconds, silent=(), gripper=None):
         start, began = time.time(), self.sensor.now
         while (now := time.time() - start) < seconds:
-            for name, pub in self.joint_pubs.items():
-                if name not in silent:
-                    q = {"lift": 0.1} if name == "lift" else ANGLES
-                    msg = JointState(name=list(q), position=list(q.values()))
-                    msg.header.stamp = to_stamp(time.time())
-                    pub.publish(msg)
+            self.send_joints(silent)
             if "odometry" not in silent:
                 self.send_odometry()
             if "scan" not in silent and time.time() >= self.next_scan:
@@ -247,6 +251,75 @@ def test_missing_odometry_is_reported(setup):
     assert s.obstacles and s.states[-1] == "no_odometry" and s.values["usable"] == "true"
     s.spin(1.5)
     assert s.states[-1] == "ok"
+
+
+def test_late_odometry_is_carried_on_for_a_moment(setup):
+    node, start = setup().filter, time.time()
+    for i in range(20):                                                 # until 0.38 s, 0.3 m/s and 0.5 rad/s
+        t = TransformStamped(child_frame_id="base_footprint")
+        t.header.frame_id, t.header.stamp = "odom", to_stamp(start + 0.02 * i)
+        t.transform.translation.x = 0.3 * 0.02 * i
+        t.transform.rotation.z, t.transform.rotation.w = math.sin(0.005 * i), math.cos(0.005 * i)
+        node.buffer.set_transform(t, "test")
+    for late in (0.21, 0.38, 0.45, 0.55):
+        assert node._where(to_stamp(start + late)) == pytest.approx((0.3 * late, 0.0, 0.5 * late), abs=1e-3)
+    assert node._where(to_stamp(start + 0.60)) is None
+
+
+def test_a_filter_that_is_always_busy_does_not_fall_behind_its_inputs(setup):
+    """On a slow computer it read one position of robot and arms for each cloud, while 6 and 12 had come."""
+    s, running = setup(), threading.Event()
+    silent = ("odometry", "arm_rechts", "arm_links", "lift")
+
+    def drive():
+        while not running.wait(0.01):
+            s.send_odometry()
+            s.send_joints()
+
+    def slowly(*args, process=s.filter.filter.process):
+        result, end = process(*args), time.perf_counter() + 0.13
+        while time.perf_counter() < end:
+            pass
+        return result
+
+    s.filter.filter.process = slowly
+    thread = threading.Thread(target=drive)
+    thread.start()
+    try:
+        s.spin(1.5, silent=silent)
+        s.states.clear()
+        s.spin(4.0, silent=silent)
+    finally:
+        running.set()
+        thread.join()
+    assert set(s.states) == {"ok"}
+
+
+def test_an_error_in_the_thread_of_the_inputs_ends_the_program(setup, monkeypatch):
+    """Otherwise it would go on without them for good, and nobody would start it again."""
+    def broken(self, msg):
+        raise RuntimeError("broken input")
+    monkeypatch.setattr(JointHistory, "add", broken)
+    s = setup()
+    with pytest.raises(RuntimeError, match="broken input"):
+        s.spin(3.0)
+
+
+def test_takes_the_newest_cloud_and_leaves_out_what_it_missed(setup):
+    s = setup(with_arms=False, lift__topic="")
+    s.spin(1.0)
+    s.obstacles.clear()
+    now = time.time()
+    for i in range(3):
+        cloud = next(c for _, g in s.sensor.advance(s.sensor.now + 0.2) for c in s.stream.feed(g, now + 0.1 * i)[0])
+        msg = cloud_message(cloud, "l2_lidar")
+        msg.header.stamp = to_stamp(now + 0.1 * i)
+        s.cloud_pub.publish(msg)
+    time.sleep(0.2)
+    end = time.time() + 1.0
+    while time.time() < end:
+        s.executor.spin_once(timeout_sec=0.01)
+    assert [m.header.stamp for m in s.obstacles] == [to_stamp(now + 0.2)]
 
 
 def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):

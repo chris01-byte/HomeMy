@@ -102,6 +102,9 @@ shapes in the arm's URDF.
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
   place that arms, tower or the self filter hide stays for up to 60 s, until a ray passes its place
   or the robot has moved so that it can see it again.
+- **On a slow computer** it takes the newest cloud and scan and leaves out the others. Odometry that comes late is carried on
+  for up to 0.2 s. What is measured without a known position counts at once but is not remembered: a post remembered in the
+  wrong place once held the robot in a narrow door for 60 s (simulation, 2026-12-24).
 - The floor does not jump: a low platform in front of the wheels does not become the floor. The
   IMU of the L2 decides: a tilted robot feels it. Without `l2/imu` nothing is published after 2.5 s
   (`floor_differs`), and the new floor is taken over after 10 s.
@@ -109,7 +112,7 @@ shapes in the arm's URDF.
 | `state` | Usable |
 | --- | --- |
 | `ok`, `floor_unseen` | yes |
-| `no_odometry` | yes; the robot is taken for standing still |
+| `no_odometry` | yes; the robot is taken for standing still, and what is measured meanwhile is not remembered |
 | `no_cloud`, `no_joint_state`, `bad_joint_state`, `floor_differs` | no |
 
 Checked against the real surfaces from the CAD and the arm meshes
