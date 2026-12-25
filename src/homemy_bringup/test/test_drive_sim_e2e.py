@@ -268,6 +268,11 @@ def mapping_run_then_drive_to_rooms(stack):
         # The app switches mapping mode on; the person starts to drive.
         enabled = mode_command(control, "enable", "ios-mode-1")
         assert enabled["ok"] and enabled["mapping_mode"]["state"] == "active"
+        # Who has held the pad since before the motors got their power has to let go once (motion-gate.md, rule 6). On a busy
+        # computer the drive reaches them that late.
+        set_parameter(stack, "homemy_sim_controller", "driving", False)
+        probe.spin(0.5)
+        set_parameter(stack, "homemy_sim_controller", "driving", True)
         probe.spin_until(lambda: probe.travel() > 0.8, 40, "robot drives")
 
         # The person lets go of the direction pad: the robot stops.
