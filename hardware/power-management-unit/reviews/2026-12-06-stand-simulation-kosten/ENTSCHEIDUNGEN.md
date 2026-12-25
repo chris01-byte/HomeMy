@@ -183,7 +183,7 @@ Drei Teilfragen: E4a Arme beim Abschalten, E4b defekter Motion-Schalter, E4c Not
 
 ### E4a Arme beim Abschalten — entschieden 2026-12-06
 
-**Ausgangslage:** Jede Abschaltung von Motion nimmt allen Antrieben sofort den Strom. Die Armgelenke lassen sich ohne Strom von außen drehen und haben keine Bremsen; die Arme fallen. Ob der Lift von selbst hält, hängt von seiner Mechanik ab und ist offen.
+**Ausgangslage:** Jede Abschaltung von Motion nimmt allen Antrieben sofort den Strom. Die Armgelenke lassen sich ohne Strom von außen drehen und haben keine Bremsen; die Arme fallen. Der Lift hält ohne Strom, denn seine Spindel ist selbsthemmend, ebenso die Getriebe der beiden Fahrmotoren (Projektinhaber, 2026-12-25).
 
 **Entscheidung:** Variante A. Vor jedem geplanten Abschalten von Motion legen Linux und Firmware die Arme in einer Ablageposition ab; erst dann trennt das Motion-Gate. Geplant sind: Herunterfahren, Laden und die Unterspannungsstufe „Motion sperren". Meldet Linux die Ablage nicht innerhalb einer Höchstzeit, sperrt die Firmware trotzdem.
 
@@ -690,6 +690,8 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 **Warum nicht gleich alles:** Nach unseren Unterlagen behalten die Radmotoren ihre letzte Drehzahl, bis sie einen Stopp bekommen. Heute hält sie bei einem Rechnerausfall nur das Trennen des Stroms an.
 
 **Restrisiko:** Bis Schritt 2 fallen erhobene Arme bei einem Rechnerausfall weiterhin, danach noch bei Not-Halt, Kurzschluss, gefährlicher Spannung, Schalterdefekt und Ausfall der PMU. Während des geordneten Stopps bleiben die Antriebe bis zu 20 s versorgt; Räder und Lift muss die Robotersoftware selbst anhalten. Für das Fahren tut sie das seit dem 2026-12-25 in unter 0,5 s; vorher fuhr der Roboter bis zum Trennen weiter (gemessen mit der nachgebildeten PMU). Für den Lift gibt es noch kein Programm.
+
+**Hinweis des Projektinhabers vom 2026-12-25:** Trägt der Roboter etwas, sind die Arme auch während der Fahrt oben. Muss die PMU den Strom trennen, weil sich ein Rad nicht anhalten lässt oder das Fahrprogramm abgestürzt ist, fallen dann Arm und Gegenstand. Das Trennen darf deshalb nur das letzte Mittel sein; vorher muss ein anderer Weg die Räder anhalten. Offen.
 
 **Folgen:** Keine Änderung an der Platine. Einzelheiten und Voraussetzungen: `../../../../docs/decisions/2026-12-25-arms-go-down-first.md`. Geprüft nur mit der nachgebildeten PMU.
 
