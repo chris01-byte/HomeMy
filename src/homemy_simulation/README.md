@@ -53,6 +53,7 @@ Eine Weltdatei mit `"format": 2` (`worlds/zuhause_1.json`) startet denselben Pr�
 - **Motorrampen** (`motor_ramps: true`): Die simulierten ESS23-RS folgen ihren Registern 0x001E und 0x001F so, wie es an Amadeus gemessen wurde.
 - **IMU:** Drehraten und Beschleunigung aus der Physik, am Einbauort in der Mitte der Bodenplatte.
 - **Unitree L2** (`use_l2:=true`, eigenes Programm `sim_l2`): 65.000 Strahlen je Sekunde in dieselbe Wohnung, von der wahren Lage des Roboters aus, samt Neigung. Er schickt die Pakete des Geräts über UDP an den unveränderten Treiber aus `homemy_l2`. Ist der Rechner zu beschäftigt, dreht sein Kopf langsamer; er verstummt nicht und holt nichts nach.
+- **Menschen** (`people.py`): `"people": [{"name": "Anna", "at": [x, y, Winkel]}]` in der Weltdatei. Zwei Beine, Rumpf und Kopf; der kleine LiDAR sieht zwei Schienbeine, der L2 auch den Rest. `/homemy/sim/people_json` schickt sie los: `{"name": "Anna", "way": [[x, y], ...], "speed": 0.8, "face": Winkel}`. Beim Gehen schwingen die Beine. Niemand läuft in den Roboter hinein: Wer auf ihn zugeht, bleibt 35 cm davor stehen. Fährt der Roboter in einen Menschen, zählt das als Berührung.
 - `/homemy/sim/state_json`: wahre Lage, Neigung, Tempo, Abstand und Berührung mit 25 Hz, für Aufnahmen.
 
 Start mit `homemy_bringup/launch/home_sim.launch.py`, ganze Fahrten mit `tools/fahrsimulation/`. Dort steht auch, was angenommen ist. Ohne MuJoCo überspringen sich die Prüfungen in `test_mujoco_world.py`.

@@ -11,6 +11,7 @@ import json
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
+from homemy_simulation.people import Person
 from homemy_simulation.world import subtract_box
 
 Box3 = Tuple[float, float, float, float, float, float]  # x0, x1, y0, y1, z0, z1
@@ -65,6 +66,7 @@ class Home:
         self.wall_height = float(data["walls"]["height"])
         self.wall_thickness = float(data["walls"]["thickness"])
         self.parts = self._walls() + self._furniture()
+        self.people = [Person(str(p["name"]), *(float(v) for v in p["at"])) for p in data.get("people", ())]
 
     @staticmethod
     def from_file(path: str) -> "Home":

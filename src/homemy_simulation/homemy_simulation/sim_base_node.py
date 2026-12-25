@@ -64,6 +64,7 @@ from tf2_ros import TransformBroadcaster
 
 from homemy_simulation.ess23_sim import Ess23Bus, Ess23Motor, PtyBusServer
 from homemy_simulation.hwt601_sim import GRAVITY, Hwt601Bus
+from homemy_simulation.people import SPEED
 from homemy_simulation.stl27l_sim import PtyStream, Stl27lDevice
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry
 
@@ -230,6 +231,7 @@ class SimBase(Node):
         self.ticks = 0
 
         self.create_subscription(Twist, str(value("cmd_topic")), self._on_cmd, 10)
+        self.create_subscription(String, "/homemy/sim/people_json", self._on_people, 10)
         self.lidar_interface = str(value("lidar_interface"))
         if self.lidar_interface not in ("scan", "raw", "serial"):
             raise ValueError("lidar_interface must be 'scan', 'raw', or 'serial'")
@@ -332,6 +334,17 @@ class SimBase(Node):
         if self.imu_server is not None:
             self.imu_server.close()
         return super().destroy_node()
+
+    def _on_people(self, message: String) -> None:
+        """{"name", "way": [[x, y], ...], "speed": m/s, "face": rad}: this person of the world file sets off now."""
+
+        try:
+            order = json.loads(message.data)
+            with self.lock:
+                person = next(p for p in self.world.people if p.name == order["name"])
+                person.go(order["way"], float(order.get("speed", SPEED)), order.get("face"))
+        except (ValueError, KeyError, TypeError, AttributeError, StopIteration) as error:
+            self.get_logger().error(f"SIMULATION: nobody can do that: {message.data} ({error!r})")
 
     def _on_fault_parameters(self, parameters):
         for parameter in parameters:
@@ -516,7 +529,8 @@ class SimBase(Node):
         with self.lock:
             world = self.world
             (pitch, roll), centre, (v, w) = world.tilt, world.centre.copy(), world.body_velocity
-            clearance, nearest = world.clearance()
+            clearance, nearest = min(world.clearance(), world.clearance_to_people())
+            people, beside_people = [person.state() for person in world.people], world.nearest_to_a_person
             wheels, travel, touched = world.wheel_angles.copy(), world.travel, world.touched if world.collision else ""
             metres = 2.0 * math.pi * self.wheel_radius / 60.0 / (self.gear_ratio if self.motors else 1.0)
             left, right = ((sign * rpm * metres for sign, rpm in zip(self.motor_signs, self.asked)) if self.motors
@@ -526,7 +540,8 @@ class SimBase(Node):
             "height": round(float(centre[2]), 5), "pitch": round(pitch, 5), "roll": round(roll, 5), "v": round(v, 4), "w": round(w, 4),
             "v_asked": round((left + right) / 2, 4), "w_asked": round((right - left) / self.geometry.wheel_separation, 4),
             "wheels": [round(float(a) / self.wheel_radius, 4) for a in wheels], "clearance": round(clearance, 4),
-            "nearest": nearest, "travel": round(travel, 3), "touched": touched})))
+            "nearest": nearest, "travel": round(travel, 3), "touched": touched,
+            **({"people": people, "beside_people": round(min(beside_people, 99.0), 4)} if people else {})})))
 
     def _scan(self) -> None:
         if self.lidar_interface == "raw":

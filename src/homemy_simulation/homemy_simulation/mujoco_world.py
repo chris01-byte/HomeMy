@@ -20,6 +20,7 @@ import numpy as np
 import yaml
 
 from homemy_simulation.home import Home
+from homemy_simulation.people import PARTS, bodies_xml
 
 HOME, WEBS, HULL, SHOWN = 1, 2, 3, 4      # geom groups: home; ring webs and struts; outer shape; wheels
 CASTER_X, CASTER_Y = -0.150, 0.170        # the axis on which a caster swivels, homemy.step; size in mass_model.yaml
@@ -32,6 +33,7 @@ TYRE_SOFTNESS, TYRE_GRIP = "0.02 0.7", 0.8
 CARPET = 'priority="2" solref="0.02 1" solimp="0.8 0.8 0.001"'
 SERVO_KP, SERVO_KV = 1500.0, 30.0        # Nm/rad and Nm s/rad: a closed-loop stepper follows its position
 MOST_BEHIND = 0.05                        # rad the wheel may lag behind its target, then the motor loses steps
+REACH = 0.33                              # m from the middle of the robot to its farthest corner
 
 # The outer shape in level slices: (z0, z1, half length, half width, corner radius, x of the middle).
 # Base and bell from homemy.step and hardware/bell, arms hanging as in robot-geometry.md.
@@ -128,7 +130,7 @@ def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float,
   </default>
   <worldbody>
     <geom name="ground" type="plane" size="40 40 0.1" group="{HOME}" contype="2" conaffinity="1" friction="0.8"/>
-    {"".join(homes)}
+    {"".join(homes)}{"".join(bodies_xml(i, p, HOME) for i, p in enumerate(home.people))}
     <body name="homemy" pos="0 0 0">
       <freejoint name="free"/>
       <inertial pos="{centre[0]:.5f} {centre[1]:.5f} {centre[2]:.5f}" mass="{own:.4f}" fullinertia="{ixx:.5f} {iyy:.5f} {izz:.5f} {ixy:.5f} {ixz:.5f} {iyz:.5f}"/>
@@ -168,8 +170,12 @@ class HomeWorld3D:
         self.hull = {i for i in range(self.model.ngeom) if self.model.geom_group[i] == HULL}
         solid = [(b, p.name) for p in home.parts if p.kind != "floor" for b in p.boxes]
         self.solid, self.solid_names = np.array([b for b, _ in solid]), [n for _, n in solid]
+        self.people = home.people
+        self.people_at = [self.model.body_mocapid[named(mujoco.mjtObj.mjOBJ_BODY, f"person_{i}_{k}")]
+                          for i in range(len(self.people)) for k in range(PARTS)]
         self.start = np.asarray(start if start is not None else home.start, dtype=float)
         self.travel, self.minimum_clearance, self.collision, self.touched = 0.0, math.inf, False, ""
+        self.nearest_to_a_person = math.inf         # m, while the robot moved
         self.leftover, self.since_check = 0.0, 1.0
         self.place(self.start)
 
@@ -180,6 +186,7 @@ class HomeWorld3D:
         if not in_a_door and self.room_of((x, y)) is None:
             raise ValueError("the pose lies in no room")
         mujoco.mj_resetData(self.model, self.data)
+        self.show_people()
         q = self.data.qpos
         q[:3] = x - self.shift * math.cos(yaw), y - self.shift * math.sin(yaw), 0.0
         q[3:7] = math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)
@@ -194,6 +201,13 @@ class HomeWorld3D:
         self.target = self.data.qpos[self.wheel_q].copy()
         self.wheel_zero = np.array([self.data.qpos[a] for a in self.wheel_q])
         self.minimum_clearance = self.clearance()[0]
+
+    def show_people(self) -> None:
+        """Puts the bodies of the people where they are now; seen from the next step or ``mj_kinematics`` on."""
+
+        for at, (x, y, yaw) in zip(self.people_at, (place for person in self.people for place in person.places())):
+            self.data.mocap_pos[at] = x, y, 0.0
+            self.data.mocap_quat[at] = math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)
 
     def room_of(self, point: Sequence[float]) -> Optional[str]:
         return self.home.room_of(float(point[0]), float(point[1]))
@@ -255,6 +269,10 @@ class HomeWorld3D:
         steps = int(self.leftover / self.dt)
         self.leftover -= steps * self.dt
         before = self.pose
+        if self.people:
+            for person in self.people:
+                person.advance(steps * self.dt, (*self.centre[:2], REACH))
+            self.show_people()
         while steps > 0:
             n = min(steps, 5)
             steps -= n
@@ -270,14 +288,30 @@ class HomeWorld3D:
             for own, other in (pair, pair[::-1]):
                 if own in self.hull and other not in self.hull:
                     name = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, other)       # home_<part>_<box>
-                    self.collision, self.touched = True, self.home.parts[int(name.split("_")[1])].name if name.startswith("home_") else name
+                    self.collision, self.touched = True, self._called(name)
         self.since_check += span
         if self.since_check >= 0.05:
             self.since_check = 0.0
             self.minimum_clearance = min(self.minimum_clearance, self.clearance()[0])
+            if self.people and math.hypot(after[0] - before[0], after[1] - before[1]) > 0.01 * span:
+                self.nearest_to_a_person = min(self.nearest_to_a_person, self.clearance_to_people()[0])
+
+    def _called(self, geom: str) -> str:
+        """home_<part>_<box> or person_<number>_<part>"""
+
+        kind, *number = geom.split("_")
+        return {"home": self.home.parts, "person": self.people}[kind][int(number[0])].name if kind in ("home", "person") else geom
+
+    def clearance_to_people(self) -> Tuple[float, str]:
+        boxes = [(box, person.name) for person in self.people for box in person.boxes()]
+        return self._clearance(np.array([b for b, _ in boxes]), [name for _, name in boxes]) if boxes else (math.inf, "")
 
     def clearance(self) -> Tuple[float, str]:
         """Smallest level distance of the outer shape to walls and furniture, height by height, and to what."""
+
+        return self._clearance(self.solid, self.solid_names)
+
+    def _clearance(self, solid: np.ndarray, names: List[str]) -> Tuple[float, str]:
 
         x, y, _ = self.centre
         yaw = self.pose[2]
@@ -286,18 +320,18 @@ class HomeWorld3D:
         parts += [(z0, z1, x0, x1, s * y0 if s > 0 else -y1, s * y1 if s > 0 else -y0, 0.0) for z0, z1, x0, x1, y0, y1 in ARMS for s in (1, -1)]
         # From the middle of the robot to every box. A part of the shape reaches only so far from the middle: no box is nearer
         # to it than that less the reach, and the nearest at most that plus the reach. Of 1400 boxes a few dozen are left.
-        away = np.hypot(np.maximum(np.maximum(self.solid[:, 0] - x, x - self.solid[:, 1]), 0.0),
-                        np.maximum(np.maximum(self.solid[:, 2] - y, y - self.solid[:, 3]), 0.0))
+        away = np.hypot(np.maximum(np.maximum(solid[:, 0] - x, x - solid[:, 1]), 0.0),
+                        np.maximum(np.maximum(solid[:, 2] - y, y - solid[:, 3]), 0.0))
         for z0, z1, x0, x1, y0, y1, r in parts:
-            level = np.flatnonzero((self.solid[:, 4] < z1) & (self.solid[:, 5] > z0))
+            level = np.flatnonzero((solid[:, 4] < z1) & (solid[:, 5] > z0))
             if not len(level):
                 continue
             reach = math.hypot(max(abs(x0), abs(x1)), max(abs(y0), abs(y1))) + r
             near = level[away[level] <= away[level].min() + 2.0 * reach]
-            d = _rectangles(self.solid[near], (x0, x1, y0, y1), x, y, yaw) - r
+            d = _rectangles(solid[near], (x0, x1, y0, y1), x, y, yaw) - r
             i = int(d.argmin())
             if d[i] < best:
-                best, what = float(d[i]), self.solid_names[int(near[i])]
+                best, what = float(d[i]), names[int(near[i])]
         return max(0.0, best), what
 
     # --- sensors -----------------------------------------------------------------------------------
