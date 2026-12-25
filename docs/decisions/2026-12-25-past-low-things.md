@@ -27,9 +27,13 @@ Whole software in real time, second home, shoe rack 10 cm high and 80 cm long in
 | Free beside the rack | before | now |
 | --- | --- | --- |
 | 86 cm | no stop | not repeated |
-| 80 cm | there no stop; back three stops and one step back | not repeated |
+| 80 cm | there no stop; back three stops and one step back | no stop, there in 86 s, back in 122 s |
 | 77 cm | there one stop; back six stops, three steps back, not past it after 130 s | not repeated |
-| 74 cm | five stops, three steps back, not past it after 150 s | no stop, no step back, there in 98 s, back in 130 s; never more than 1 cm beside the middle |
+| 74 cm | five stops, three steps back, not past it after 150 s | no stop, there in 98 s, back in 130 s; never more than 1 cm beside the middle |
+| 72 cm | not tried | there in 133 s, back in 166 s with three steps back; the motion gate closed 77 times, the L2 never stopped it |
+| 70 cm | not tried | not past it after 170 s; the motion gate closed 134 times, the L2 never stopped it |
+
+"No stop" means neither the L2 nor the motion gate, and no step back. The drive `regal` in `tools/fahrsimulation/reihe.json` repeats the one with 74 cm on GitHub.
 
 Calculated drives (`wegprobe.py`, now with the speed governor of the L2), six each:
 
@@ -38,6 +42,7 @@ Calculated drives (`wegprobe.py`, now with the speed governor of the L2), six ea
 | 74 cm there | 6 arrived, L2 4 stops, gate 16 | 6 arrived, L2 none, gate 4 |
 | 74 cm back, out of a door right beside it | 3 arrived, L2 17 stops, 142 s | 6 arrived, no stop |
 | 72 cm there | not tried | 6 arrived, but the gate stops it 94 times beside the wall opposite |
+| 72 cm back | not tried | 6 arrived, gate 12 stops |
 | Third home, seven more low things at random places, any room to any other | 32 of 32, L2 one stop of 9 s | 24 of 24 at the first try, no stop at all |
 | Second home, the same | 32 of 32, L2 3 stops, 25 s | 32 of 32 at the first try, L2 3 stops, 28 s |
 | First home, the same; second home as it is; third with closed doors in the hall | | 24 of 24 each at the first try, no stop at all |
@@ -53,6 +58,6 @@ No contact in any of them.
 ## Risks and Rollback
 
 - The gap between a wall and a thing that the small LiDAR sees but the map does not know, such as a suitcase, is not treated this way: it could be somebody's legs.
-- Below 74 cm nothing is claimed. At 72 cm the small LiDAR is the limit, not the L2: the motion gate wants 3 cm beside the wall opposite, and it stopped the calculated robot again and again.
+- Below 74 cm the L2 is no longer the limit. It is the motion gate, which wants 3 cm beside the wall opposite that the small LiDAR sees: 62 cm of robot, twice 3 cm, and what is left for steering and noise.
 - Not tested: the real robot, and the real noise of the L2 at low things.
 - Rollback: revert the commit.
