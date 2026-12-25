@@ -1,17 +1,21 @@
 """Tests of the mission logic (no ROS)."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 
 from homemy_mission.mission_core import (
+    ENDING,
     NO_PROGRESS_S,
     PHASE_WAITING_RETRY,
     STATE_CANCELED,
     STATE_FAILED,
     STATE_RUNNING,
     STATE_SUCCEEDED,
+    STOPPED_HINTS,
+    TABLE_RESULTS,
     CommandError,
     Mission,
     MissionPolicy,
@@ -312,3 +316,18 @@ def test_an_order_to_a_table_names_a_place_on_it_and_perhaps_an_arm():
         parse_command('{"command": "go_to_room", "room_id": "a", "request_id": "r", "table": {"x": 1, "y": 2}}')
     with pytest.raises(CommandError):
         parse_command('{"command": "go_to_table", "room_id": "a", "request_id": "r", "table": {"x": NaN, "y": 2}}')
+
+
+def test_the_contract_and_the_app_have_words_for_every_result():
+    """The app showed a bare "too_close": the new result was in the contract, and nobody had told the app (found by the PMU session, 2026-12-25)."""
+
+    repository = Path(__file__).resolve().parents[3]
+    [row] = [line for line in (repository / "contracts" / "api" / "app-bridge.md").read_text(encoding="utf-8").splitlines()
+             if line.startswith("| `mission.result` |")]
+    promised = set(re.findall(r"`([a-z_]+)(?::<code>)?`", row.split("|")[2]))
+    assert {*ENDING.values(), *TABLE_RESULTS.values(), *STOPPED_HINTS} <= promised
+    swift = (repository / "ios" / "HomeMy" / "HomeMy" / "Models" / "MissionModels.swift").read_text(encoding="utf-8")
+    words = swift[swift.index("static func result("):swift.index("static func blockReason(")]
+    known = set(re.findall(r'"([a-z_]+)"', "".join(re.findall(r"case [^:]*:", words))))
+    beginnings = tuple(re.findall(r'hasPrefix\("([a-z_]+)"\)', words))
+    assert not {result for result in promised if result not in known and not result.startswith(beginnings)}
