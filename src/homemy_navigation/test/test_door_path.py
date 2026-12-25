@@ -1,12 +1,13 @@
 """Doors: found on the saved map, measured by the LiDAR, driven straight through the middle."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, juts, measure, on_the_floor,
-                                         resample, seen_by_the_l2_alone, sides, slipped, straighten)
+from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, juts, measure, not_reached,
+                                         on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, turns_there)
 
 HALF_CELL = 0.025
 WALL_X, NEXT_X = 2.0, 3.9               # two walls across the way, 1.9 m apart
@@ -765,6 +766,67 @@ def test_without_room_beside_the_handle_nothing_is_tried(width, waiting):
         path = doors.result(robot, scan)
     assert doors.waiting == waiting and not doors.passages[0].fitted
     assert doors.precise is bool(waiting) and (waiting != "") == (path[-1, 0] < WALL_X)     # a wide door: the planner's path
+
+
+def into_a_hall(width, begin=0.93, hall=1.05, side=-1):
+    """(doors, scan, shoes, route) out of a room into a hall. Opposite, at the other wall, stand shoes that only the L2 sees."""
+
+    front, back = WALL_X - 0.05, WALL_X + 0.05
+    other = np.array([(back + hall, y) for y in np.arange(0.3, 1.71, 0.01)])
+    scan = np.vstack([scan_of(WALL_X, 1.0, width=width, noise=0.004), other + RNG.normal(0.0, 0.005, other.shape)])
+    shoes = np.array([(x, 1.0 + side * y) for x in np.arange(front + begin, back + hall - 0.02, 0.03) for y in np.arange(0.325, 0.55, 0.03)])
+    walls = np.vstack([wall(WALL_X, 1.0, width=width - 0.03), wall(back + hall + 0.05)])
+    doors = DoorPath(walls, HALF_CELL)
+    route = resample([(0.6, 1.0), (back + hall / 2, 1.0), (back + hall / 2, 1.0 - side * 1.6)], 0.05)
+    doors.set_path(route)
+    return doors, scan, shoes + RNG.normal(0.0, 0.007, shoes.shape), route
+
+
+@pytest.mark.parametrize("side", [1, -1])
+@pytest.mark.parametrize("hall, begin", [(1.05, 0.93), (1.05, 0.80), (0.95, 0.75), (1.20, 0.95)])
+@pytest.mark.parametrize("width", [0.68, 0.74, 0.78])
+def test_shoes_at_the_other_wall_of_a_hall_do_not_bar_the_door(width, hall, begin, side):
+    """An open leaf may be as long as that, so they count as something to go straight past. Behind them is only the wall: there was no way, and
+    the robot stood in front of an open door for three minutes (GitHub, 2026-12-25). It turns off before it comes to them."""
+
+    doors, scan, shoes, route = into_a_hall(width, begin, hall, side)
+    robot = (1.0, 1.02, 0.0)
+    for _ in range(4):
+        doors.look(robot, scan)
+        doors.look_beside(robot, shoes)
+        path = doors.result(robot, scan, shoes)
+    [p] = doors.passages
+    assert p.beside(doors.limits).keys() == {(1, side)} == p.short_of       # it knows them ...
+    assert not doors.waiting and p.fitted and not p.passes() and 0.37 < p.after < begin     # ... and turns before it is there
+    assert np.abs(between(path, p.seen)[:, 1]).max() < 0.015 and path[-1] == pytest.approx(route[-1])
+    assert clearance(path, shoes) > Limits().half_width + Limits().margin
+    # There it turns: no leaf and no post is beside its arms any more. While it does, it still knows that it need not go past the shoes.
+    for turned in (0.0, -side * math.radians(50.0), -side * math.radians(90.0)):
+        robot = (*p.used.point(p.after), turned)
+        doors.look(robot, scan, turning=True)
+        path = doors.result(robot, scan, shoes)
+        assert not doors.waiting and not p.holds_the_arms(robot, doors.limits) and p.short_of
+        assert p.seen.local(path)[:, 0].max() < begin - 0.10 and clearance(path, shoes) > Limits().half_width + Limits().margin
+
+
+@pytest.mark.parametrize("hall, where", [(0.52, 0.52), (0.30, 0.43), (0.90, 0.62), (None, 0.62)])
+def test_it_turns_where_the_route_goes_along_the_hall(hall, where):
+    """Half-way between the shoes and the other wall, as the planner has it. Never so near to the threshold that a caster swings back onto it,
+    and in a wide hall or straight ahead where it always turned."""
+
+    door = Door(WALL_X - 0.05, 1.0, 0.0, 0.74, True)
+    route = [(1.0, 1.0), (door.x + (hall or 3.0), 1.0), *([(door.x + hall, 3.0)] if hall else [])]
+    assert turns_there(resample(route, 0.05)[20:], door, 0.10, Limits()) == pytest.approx(where, abs=0.01)
+
+
+def test_a_handle_beside_which_it_cannot_turn_has_to_be_passed():
+    door = Door(WALL_X - 0.05, 1.0, 0.0, 0.68, True)
+    scan, handle = with_a_leaf(0.68, 1)
+    out = {key: replace(jut, views=4) for key, jut in juts(door, handle, Limits(), scan).items()}
+    assert out.keys() == {(1, 1)}
+    assert not not_reached(door, out, scan, Limits(), 0.10)                 # its leaf is 0.34 m beside the axle
+    assert not_reached(door, out, scan_of(WALL_X, 1.0, width=0.68), Limits(), 0.10) == {(1, 1)}         # the same without a leaf
+    assert not not_reached(door, {(-1, 1): out[1, 1]}, scan, Limits(), 0.10) and not not_reached(door, {}, scan, Limits(), 0.10)
 
 
 def test_a_handle_is_forgotten_when_the_door_is_seen_without_it_but_not_from_beside_it():

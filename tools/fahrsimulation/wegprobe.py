@@ -5,7 +5,8 @@ Aufruf: python3 wegprobe.py <welt.json> [--fahrten 40] [--saat 1] [--kerne 4] [-
 Mit --physik fährt der Roboter aus der 3D-Simulation: mit Reifen, Stützrollen und Schwellen, etwa zehnmal langsamer.
 
 Dazu eine verzogene Karte, eine ungenaue Ortung und Laserrauschen. Türklinken sieht der Unitree L2 (hier: wenige ungenaue
-Punkte), und seine Haltezonen halten davor an. Kein Ersatz für fahrt.py: Motoren, Reifen, AMCL und die Takte von Nav2
+Punkte), ebenso alles andere, was nicht in der Ebene des kleinen Lasers steht: Schuhe, Tischplatten, Waschbecken. Seine
+Haltezonen halten davor an. Mit --schuhe stehen bei jeder Reihe andere niedrige Dinge an den Wänden. Kein Ersatz für fahrt.py: Motoren, Reifen, AMCL und die Takte von Nav2
 fehlen. Gedacht, um in Sekunden zu sehen, WO ein Weg klemmt, bevor die langen Fahrten laufen.
 """
 import argparse
@@ -33,7 +34,7 @@ if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung 
 from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import smooth_near  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline  # noqa: E402
-from homemy_navigation.door_path import DoorPath, WayBack  # noqa: E402
+from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone  # noqa: E402
 from homemy_navigation.spin_watch import SpinWatch  # noqa: E402
 from homemy_simulation.home import Home, clear_opening  # noqa: E402
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry, raycast  # noqa: E402
@@ -95,7 +96,7 @@ def rand(vieleck, abstand):
 class Wohnung:
     """Grundriss auf Laserhöhe, dazu Räume mit Fahrzielen."""
 
-    def __init__(self, datei, tuerbreite=None, physik=False, rollen=None):
+    def __init__(self, datei, tuerbreite=None, physik=False, rollen=None, schuhe=0, rng=None):
         daten = json.loads(Path(datei).read_text())
         self.daten, self.rollen, self.koerper = daten if physik else None, rollen, None
         self.hoehe = GEOMETRIE["lidar"]["z"] if "z" in GEOMETRIE.get("lidar", {}) else 0.164
@@ -115,11 +116,60 @@ class Wohnung:
             self.welt = FloorPlanWorld.from_file(str(datei), geo)
             self.ziele = {"wohnzimmer": (3.0, 1.0, math.pi), "kueche": (6.2, 0.6, 0.0), "schlafzimmer": (8.3, 2.2, 0.0)}
         self.kisten = np.array([[*b.min(0), *b.max(0)] for b in self.welt.obstacles])
+        # Was nur der L2 sieht: über oder unter der Ebene des kleinen Lasers, höchstens so hoch wie der Roboter. Klinken zählen für sich.
+        hoch = GEOMETRIE["hanging_arms"]["z_bottom"]
+        neben = [(*b[:4], b[5] > hoch) for k in daten.get("bodies", []) if k["name"] != "Türklinken" for b in k.get("boxes", [])
+                 if len(b) > 5 and b[5] > 0.02 and b[4] < 1.40 and not b[4] <= self.hoehe <= b[5]]
+        self.nur_l2 = np.array([b[:4] for b in neben]).reshape(-1, 4)
+        if schuhe:
+            mehr = self._schuhe(schuhe, rng)
+            daten["bodies"] += [dict(name="Schuhe", farbe="#6b4a3a", boxes=[[*k, 0.0, 0.10]]) for k in mehr]
+            neben, self.nur_l2 = neben + [(*k, False) for k in mehr], np.vstack([self.nur_l2, np.reshape(mehr, (-1, 4))])
+        self.fuer_arme = np.array([b[4] for b in neben], dtype=bool)                            # so hoch, dass auch ein Arm daran käme
+        flaechen = [np.stack(np.meshgrid(np.r_[np.arange(x0, x1, 0.03), x1], np.r_[np.arange(y0, y1, 0.03), y1]), -1).reshape(-1, 2) for x0, x1, y0, y1 in self.nur_l2]
+        self.flaechen = np.vstack([np.empty((0, 2)), *flaechen])
         self.klinken = np.array([b[:4] for k in daten.get("bodies", []) if k["name"] == "Türklinken" for b in k["boxes"]]).reshape(-1, 4)
         # Der L2 sieht sie mit seinem Rauschen bis zu 0,5 cm größer; hier in der Mitte davon.
         self.klinkenpunkte = np.array([(x, y) for x0, x1, y0, y1 in self.klinken for x in np.linspace(x0, x1, 7) for y in (y0 - 0.0025, y1 + 0.0025)]).reshape(-1, 2)
+        self.klinkenpunkte = np.vstack([self.klinkenpunkte, self.flaechen])                     # davor halten seine Haltezonen
         self.verdeckt = {}                                          # je Klinke: von wann bis wann der L2 sie nicht zeigt
         self.tueren = [clear_opening(d, [(k[0], k[2], k[1], k[3]) for k in self.kisten]) for d in self.welt.doors]
+
+    def _schuhe(self, anzahl, rng):
+        """Niedrige Dinge an zufälligen Stellen der Wände. Daneben bleibt Platz zum Vorbeifahren, und vor keiner Tür liegt etwas im Weg."""
+        tueren = [((d[0] + d[1]) / 2, (d[2] + d[3]) / 2, d[1] - d[0] < d[3] - d[2]) for d in self.welt.doors]
+        gefunden = []
+        for _ in range(4000):
+            if len(gefunden) == anzahl:
+                break
+            x0, x1, y0, y1 = list(self.welt.rooms.values())[int(rng.integers(len(self.welt.rooms)))]
+            tief, breit, an = rng.uniform(0.18, 0.32), rng.uniform(0.20, 0.45), rng.uniform(0.005, 0.03)
+            wand, laengs = int(rng.integers(4)), None
+            if wand < 2:
+                laengs = rng.uniform(y0, y1 - breit)
+                k = (x0 + an, x0 + an + tief, laengs, laengs + breit) if wand == 0 else (x1 - an - tief, x1 - an, laengs, laengs + breit)
+            else:
+                laengs = rng.uniform(x0, x1 - breit)
+                k = (laengs, laengs + breit, y0 + an, y0 + an + tief) if wand == 2 else (laengs, laengs + breit, y1 - an - tief, y1 - an)
+            mitte = np.array([(k[0] + k[1]) / 2, (k[2] + k[3]) / 2])
+            ecken = rand(np.array([[k[0], k[2]], [k[1], k[2]], [k[1], k[3]], [k[0], k[3]]]), 0.04)
+            # An einer Wand steht es wirklich, und in den Raum hinein sind noch 75 cm frei, auch von anderen niedrigen Dingen.
+            hinein = {0: 0.0, 1: math.pi, 2: math.pi / 2, 3: -math.pi / 2}[wand]
+            vor, quer = np.array([math.cos(hinein), math.sin(hinein)]), np.array([-math.sin(hinein), math.cos(hinein)])
+            platz = mitte + np.array([(tief / 2 + a) * vor + b * quer for a in np.arange(0.01, 0.75, 0.04) for b in np.linspace(-breit / 2 - 0.05, breit / 2 + 0.05, 7)])
+            dinge = np.vstack([self.kisten, self.nur_l2[:, [0, 2, 1, 3]], np.reshape(gefunden, (-1, 4))[:, [0, 2, 1, 3]]])
+            if self.abstand(ecken) < 0.004 or self.abstand(platz, dinge) == 0.0:
+                continue
+            if raycast(self.welt.obstacles, mitte, np.array([hinein + math.pi]), 5.0)[0] > tief / 2 + 0.06:
+                continue
+            # Nicht dort, wo er aus einer Tür kommt oder in sie hineinfährt, und an keinem Ziel.
+            quer = [np.abs((ecken - t[:2])[:, 1 if t[2] else 0]).min() for t in tueren if np.abs((ecken - t[:2])[:, 0 if t[2] else 1]).min() < 1.3]
+            if min(quer, default=9.0) < 0.33 or min(np.hypot(*(ecken - z[:2]).T).min() for z in self.ziele.values()) < 0.60:
+                continue
+            if gefunden and min(np.hypot(*(np.array([(g[0] + g[1]) / 2, (g[2] + g[3]) / 2]) - mitte)) for g in gefunden) < 1.2:
+                continue
+            gefunden.append(tuple(round(float(v), 3) for v in k))
+        return gefunden
 
     def physik(self, x, y, g):
         """Der Roboter der 3D-Simulation mit der Achse bei x, y, oder nichts."""
@@ -177,6 +227,12 @@ class Wohnung:
             if fern < 3.0 and self.strahl(auge, np.array([math.atan2(weg[1], weg[0])]), 4.0)[0] > fern - 0.02:
                 n = rng.integers(1, 7)
                 aus.append(np.stack([rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)], 1) + rng.normal(0.0, 0.007, (n, 2)))
+        nah = self.flaechen[np.hypot(*(self.flaechen - auge).T) < 2.5]
+        if len(nah):                                                # groß und deutlich: Die übersieht er kaum
+            weg = nah - auge
+            winkel, fern = np.arctan2(weg[:, 1], weg[:, 0]), np.hypot(*weg.T)
+            frei = (np.cos(winkel - g) > -0.2) & (self.strahl(auge, winkel, 4.0) > fern - 0.02) & (rng.random(len(nah)) < 0.7)
+            aus.append(nah[frei] + rng.normal(0.0, 0.007, (int(frei.sum()), 2)))
         p = np.vstack(aus) - (x, y)
         c, s = math.cos(g), math.sin(g)
         p = p @ np.array([[c, -s], [s, c]])
@@ -304,9 +360,13 @@ class Planer:
         self.ordner = tempfile.TemporaryDirectory(prefix="wegprobe-")
         ordner = Path(self.ordner.name)
         if hasattr(verzug, "bild"):
-            bild, self.null, self.waende = verzug.bild, verzug.null, verzug.waende
+            bild, self.null, self.waende = verzug.bild.copy(), verzug.null, verzug.waende
         else:
             bild = self._zeichnen(wohnung, verzug, rng)
+        # Der Planer kennt, was nur der L2 sieht, aus dessen Schicht der Kostenkarte; die Türregel kennt es nicht von der Karte.
+        z = ((verzug.karte(wohnung.flaechen) - self.null) / KASTEN).astype(int) if len(wohnung.flaechen) else np.empty((0, 2), int)
+        z = z[(z >= 0).all(1) & (z < bild.shape[::-1]).all(1)]
+        bild[z[:, 1], z[:, 0]] = 0
         (ordner / "karte.pgm").write_bytes(f"P5\n{bild.shape[1]} {bild.shape[0]}\n255\n".encode() + bild[::-1].tobytes())
         (ordner / "karte.yaml").write_text(yaml.safe_dump(dict(
             image="karte.pgm", resolution=KASTEN, origin=[float(self.null[0]), float(self.null[1]), 0.0], negate=0,
@@ -438,7 +498,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     regel, zurueck, raeder = None, WayBack(), SpinWatch()
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2)
-        regel.with_l2 = len(wohnung.klinken) > 0
+        regel.with_l2 = len(wohnung.klinkenpunkte) > 0
     v = w = 0.0
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
@@ -484,16 +544,20 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 punkte = lagen(wohnung.scan(ex, ey, eg, rng), kx, ky, kg)
                 if regel:
                     regel.look((kx, ky), punkte, abs(w) > 0.10)
-                    if abs(w) < 0.10 and len(wohnung.klinken):
-                        regel.look_beside((kx, ky, kg), lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg), punkte)
-                    alt, p = p, dicht(regel.result((kx, ky, kg), punkte))
+                    mehr = np.empty((0, 2))                                 # wie im Knoten: was nur der L2 sieht, geht zweimal an die Türregel
+                    if len(wohnung.klinkenpunkte):
+                        mehr = lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg)
+                        if abs(w) < 0.10:
+                            regel.look_beside((kx, ky, kg), mehr, punkte)
+                        mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
+                    alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
                                                                     **(dict(wedged=regel.wedged, on_map=rahmen) if hasattr(regel, "wedged") else {}))
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
                         regel.start_again()
-                        p = dicht(regel.result((kx, ky, kg), punkte))
+                        p = dicht(regel.result((kx, ky, kg), punkte, mehr))
                     if t - stand[0] < 100.0 and len(spur) > 5:
                         d = richtung(p) - richtung(alt)
                         spruenge.append(abs(math.degrees(math.atan2(math.sin(d), math.cos(d)))))
@@ -553,7 +617,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     klemmen.append(("Räder drehen durch", round(x, 3), round(y, 3), round(math.degrees(g), 1)))
                 frei = schutz.check(v, w, sicht, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
                 wer = "" if frei else "Freigabe"
-                if frei and len(wohnung.klinken) and (abs(v) > 0.001 or abs(w) > 0.001):        # die Haltezonen des L2
+                if frei and len(wohnung.klinkenpunkte) and (abs(v) > 0.001 or abs(w) > 0.001):  # die Haltezonen des L2
                     zone = next((z for z in HALTEZONEN if z.linear[0] <= v <= z.linear[1] + 1e-6 and z.turning[0] <= w <= z.turning[1]), HALTEZONEN[-1])
                     c, s, d = math.cos(g), math.sin(g), wohnung.klinkenpunkte - (x, y)
                     d = np.stack([c * d[:, 0] + s * d[:, 1] + AXLE, -s * d[:, 0] + c * d[:, 1]], 1)
@@ -611,6 +675,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 kleinster = min(kleinster, wohnung.abstand(lagen(umriss, x, y, g)))
                 if len(wohnung.klinken):
                     kleinster = min(kleinster, wohnung.abstand(lagen(arm, x, y, g), wohnung.klinken[:, [0, 2, 1, 3]]))
+                for teil, welche in ((umriss, slice(None)), (arm, wohnung.fuer_arme)):
+                    if len(dinge := wohnung.nur_l2[welche]):
+                        kleinster = min(kleinster, wohnung.abstand(lagen(teil, x, y, g), dinge[:, [0, 2, 1, 3]]))
                 spur.append((x, y, g))
             if math.hypot(x - stand[1], y - stand[2]) > 0.10:
                 stand = (t, x, y)
@@ -645,10 +712,10 @@ def drehungen(spur):
 
 
 def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer=None, abstand=None, rutschen=(0.0, 0.0), nur=(),
-          sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None):
+          sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None, schuhe=0):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # damit auch der Planer endet
     rng, ende = np.random.default_rng(saat), time.time() + sekunden
-    wohnung = Wohnung(datei, tuer, physik, rollen)
+    wohnung = Wohnung(datei, tuer, physik, rollen, schuhe, np.random.default_rng(1000 + saat))
     verzug = EigeneKarte(karte, wohnung) if karte else Verzug(rng, wohnung.welt.start)
     planer = Planer(wohnung, verzug, rng, domain, werte)
     aus = []
@@ -686,6 +753,7 @@ if __name__ == "__main__":
     a.add_argument("--abstand", type=float, help="Schutzabstand der Bewegungsfreigabe NUR in dieser Rechnung, m")
     a.add_argument("--karte", help="auf der Karte fahren, die der Roboter mit fahrt.py --lager <Ordner> selbst gemacht hat")
     a.add_argument("--kasten", type=float, default=KASTEN, help="Kästchengröße der Karte, m")
+    a.add_argument("--schuhe", type=int, default=0, metavar="N", help="je Reihe N andere niedrige Dinge an den Wänden, die nur der L2 sieht")
     a.add_argument("--rutschen", default="0,0", help="Streuung an jeder Schwelle: cm,Grad")
     a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
     a.add_argument("--anhalten", type=float, default=0.0, help="an so vielen engen Türen (0 bis 1) hält ihn etwas 1 bis 20 s lang fest")
@@ -701,7 +769,7 @@ if __name__ == "__main__":
         start = [float(v) for v in args.von.split(",")] if args.von else None
         reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
-              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte)
+              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte, args.schuhe)
         sys.exit(0)
     je = max(1, args.fahrten // args.kerne)
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")

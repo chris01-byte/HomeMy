@@ -24,6 +24,8 @@ This happens at the worst place. The casters come to the threshold when the axle
 
 **Driving round it** (`door_path.py`, `Jut`, `Lane`). Between the posts HomeMy stays in the middle. From 5 cm behind the wall it moves over in two arcs, 7.5 cm on 0.60 m in a 0.68 m door and 2.5 cm in one of 0.78 m, as far as there is room on the other side. The arms then pass the handle 5 cm away. In front of a door it is the same backwards: the robot must be on that line 0.50 m before the handle. Without room beside the handle it does not try: "blocked".
 
+**What it need not go past (2026-12-25).** Up to 1 m behind the wall everything that only the L2 sees counted as a handle, for an open leaf may be that long. Shoes at the other side of a hall, 0.93 m behind a door, as well: the way had to go straight on past them, and there is the wall. So a door below 0.75 m counted as blocked, for as long as the shoes stood there. Now HomeMy looks first whether it can turn on the spot before it comes to them, with 3 cm to spare (`not_reached`). Then they are an obstacle like any other. Beside a leaf it cannot turn, so a real handle is passed as before. And it turns where the planner's route goes along the hall, half-way between the shoes and the wall behind the robot, and no longer always 0.60 m behind the door (`turns_there`).
+
 **After slipping.** The leaf is measured again every second, now also when the position has turned by up to 12 degrees (5 before). The way back to the line begins in the direction in which the robot already drives; before, a path worked out anew every second never got there. Between the posts and beside the leaf the controller `Through` drives, which is `Door` without turning on the spot, because there the motion gate allows none, and with a shorter look ahead (0.14 m). Behind the door the robot goes on for 0.62 m instead of 0.50 before it turns, until its casters are off the threshold.
 
 **Over to the line beside the handle** (`to_the_side`). Behind the threshold the robot is straight again, near the middle of the door, and after 0.27 m its arm is at the handle. From where it is then the path is the quickest way over: turn in on a radius of 0.30 m, go on at 22 degrees at most, turn back onto the line, and never so far that the rear of the arm swings into the leaf. What is left of the quickest way is the quickest way from there on. So every answer carries on with the last one, wherever the robot is by then and however late it comes. For that the released side margin holds everywhere between the middle of the door and the line round the handle, and there up to 26 degrees askew instead of 10.
@@ -113,6 +115,18 @@ What did not work on the way there, and why it is built like this:
 - Back to the line behind the threshold as everywhere else: the robot turned by 28 degrees within 3 s, lost the released margin, and stood fast between leaf and handle. The calculation had not shown it, the complete software did.
 - Waiting for the L2 at a place in front of the door: it turned to and fro on the spot, and while it turns, the L2 does not count. Now it stands where it is and faces the door.
 - A detour to a new start when the robot stands close to the door and beside the line: it kept changing its mind. The right shape of the zone `creep` made it unnecessary.
+
+- Knowing no low things in the calculated drives. The complete software met shoes in one home and got past them as long as it did not take the door there, 78 cm wide, for one below 75 cm. In one green drive it had stood there for 49 s, and in the next one it gave up in front of the open door after three minutes (GitHub, ac8832d, 2026-12-25). `wegprobe.py` now shows the L2 everything that is not in the plane of the small LiDAR, and `--schuhe` puts low things at other places of the walls in every series.
+
+**Low things in the hall**, calculated drives that show the L2 everything beside the plane of the small LiDAR, before and with the rule of 2026-12-25:
+
+| Drives | before | now |
+| --- | --- | --- |
+| Third home, from and to the kitchen, whose hall has shoes opposite the door | 8 of 11 arrived, 7 times "blocked" | 12 of 12, all at the first try |
+| Second home with its 68 cm doors, without and with seven more low things | 23 of 23, 21 of 21 | 24 of 24, 21 of 21, the same distances |
+| First home, seven more low things | 32 of 32 | 32 of 32, the same drives |
+
+No contact in any of them. Whole software, the kitchen door 4 cm narrower so that it always counts as narrow: before "blocked" for 150 s until the time was up, now in the bathroom after 116 s and at the other end of the hall after 130 s.
 
 Tests: `test_door_path.py`, `test_door_path_node.py`, `test_spin_watch.py`, `test_nav2_profile.py`, `test_mission_node.py`; in `homemy_l2` `test_obstacles.py`, `test_filter_node.py`, `test_zones.py`.
 
