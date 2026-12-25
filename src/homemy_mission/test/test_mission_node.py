@@ -54,13 +54,31 @@ def test_a_broken_message_changes_nothing(node):
     assert node.said[-1]["message"] == "Auftrag läuft."
 
 
-def gives_up(node, code):
+def gives_up(node, code, status=GoalStatus.STATUS_ABORTED):
     """Nav2 ends the present attempt with this error."""
 
     node.goal_epoch += 1
-    result = SimpleNamespace(status=GoalStatus.STATUS_ABORTED, result=SimpleNamespace(error_code=code))
+    result = SimpleNamespace(status=status, result=SimpleNamespace(error_code=code))
     node._on_result(node.goal_epoch, SimpleNamespace(result=lambda: result))
     return node.said[-1]
+
+
+def test_there_but_not_turned_is_tried_again_and_said_at_last(node):
+    """Within 18 cm of the goal Nav2 calls it a success even if the controller gave up: the robot stood up to 73 degrees askew
+    (simulation, found by the L2 session, 2026-12-24)."""
+
+    for attempt in (2, 3):
+        said = gives_up(node, 105, GoalStatus.STATUS_SUCCEEDED)
+        assert (said["mission"]["state"], said["mission"]["attempt"]) == ("running", attempt)
+    said = gives_up(node, 105, GoalStatus.STATUS_SUCCEEDED)
+    assert (said["mission"]["state"], said["mission"]["result"]) == ("succeeded", "arrived")
+    assert said["message"] == "Ziel erreicht. HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
+
+
+def test_the_second_attempt_can_arrive_like_any_other(node):
+    gives_up(node, 105, GoalStatus.STATUS_SUCCEEDED)
+    said = gives_up(node, 0, GoalStatus.STATUS_SUCCEEDED)
+    assert said["mission"]["state"] == "succeeded" and said["message"] == "Ziel erreicht."
 
 
 def answer(node, epoch, canceled):
