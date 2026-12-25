@@ -47,8 +47,8 @@ Source resistance: the same value as `source_resistance_mohm` in the PMU. Starts
 
 | Failure | Reaction |
 |---|---|
-| One base drive reports an alarm or does not answer (both polled every 50 to 100 ms) | stop the other one at once (register 0x0027 bit 9); if that fails, MOTION_STOP_NOW |
-| No answer of any RS485 drive for 0.3 s | MOTION_STOP_NOW, although raised arms drop: wheels may keep their last speed, and nothing else stops them (`../hardware/drivebase-commissioning.md`, "Known Gap") |
+| One base drive reports an alarm or does not answer (both polled every 50 to 100 ms) | stop the other one at once; if that fails, MOTION_STOP_NOW. Built for the base on 2026-12-25 (`motion-gate.md`, rules 6 and 8) with the stop command proven on the source robot, 0x0027 = 0x0100; open for the lift |
+| No answer of any RS485 drive for 0.3 s | MOTION_STOP_NOW, although raised arms drop: wheels may keep their last speed, and nothing else stops them (`../hardware/drivebase-commissioning.md`, "Known Gap"). Built for the base: also when the drive program falls silent for 1 s while a wheel turns |
 | No answer of a joint for 0.3 s | hold the other joints, planned stop; the joint itself keeps its last set point |
 | Motion controller hangs or restarts | the bridge notices it by the running number of `motion_flags` (`pmu-linux.md`) and reports FAULT |
 

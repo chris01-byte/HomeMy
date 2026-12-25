@@ -486,6 +486,34 @@ def test_an_emergency_stop_that_nobody_heard(chain):
         gate.wait(lambda: gate.says["open"], 5.0)
 
 
+@pytest.mark.parametrize("ends", ["the wire of one motor breaks", "the drive program dies"])
+def test_a_wheel_that_nobody_can_stop_loses_its_power(chain, ends):
+    """A motor that hears nothing any more keeps its speed (contracts/ros/motion-control.md, "Supervision"). The motion gate asks
+    for the power to be cut, and it must not do so again once somebody has enabled motion."""
+    node, page, _, _, _, _ = chain
+    with motion_gate(node, page) as gate:
+        drive, says = node.create_publisher(String, "/homemy/drivebase/state_json", 10), {"ready": True, "turning": None, "cannot_stop": None}
+        node.create_timer(0.05, lambda: says and drive.publish(String(data=json.dumps(says))))
+        gate.wait(lambda: gate.says.get("reasons"), 15.0)
+        gate.commission()
+        gate.ahead.linear.x = 0.1
+        gate.enable()
+        gate.wait(lambda: gate.says["open"], 2.0)
+        says["turning"] = "both"
+        time.sleep(1.5)
+        assert gate.pmu["motion_state"] == "ENABLED"
+        still = {"ready": False, "turning": "left", "cannot_stop": "left"}
+        if ends.startswith("the wire"):
+            says.update(still)
+        else:
+            says.clear()
+        gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 3.0)
+        says.update(still)
+        gate.enable()
+        time.sleep(2.0)
+        assert gate.pmu["motion_state"] == "ENABLED"
+
+
 def test_nobody_waits_at_full_speed():
     """The cause of the pauses on GitHub: warnings about the connection of a subscription, see QUIET in homemy_pmu_bridge/node.py.
     How late everything came was luck, and worse on a fast computer; so this looks at the subscriptions themselves."""
