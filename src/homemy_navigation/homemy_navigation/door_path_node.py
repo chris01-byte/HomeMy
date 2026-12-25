@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import math
+import threading
 from typing import Optional
 
 import numpy as np
@@ -38,8 +39,8 @@ from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionServer
-from rclpy.clock import Clock, ClockType
 from rclpy.duration import Duration
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
@@ -182,7 +183,7 @@ class DoorPathNode(Node):
         self.may_go_back_on_floor = bool(value("go_back_on_floor"))
         self.settle, self.turned_at = Duration(seconds=float(value("settle_s"))), None
         self.tf = Buffer(node=self)
-        self.tf_listener = TransformListener(self.tf, self)
+        self.tf_listener = TransformListener(self.tf, None, spin_thread=True)         # it goes on listening while an answer is worked out
         self.map: Optional[OccupancyGrid] = None
         self.scan: Optional[LaserScan] = None
         self.cloud: Optional[PointCloud2] = None
@@ -202,8 +203,10 @@ class DoorPathNode(Node):
         self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
         self.spin_pub = self.create_publisher(Header, "/homemy/door_path/wheels_spin_since", 10)     # for the localization_manager
         self.steers_back_pub = self.create_publisher(Bool, "/homemy/door_path/steers_back", 10)     # for the stop latch of the L2
-        self.side_for, self.fitted_at = Duration(seconds=float(value("side_margin_s"))), None
-        self.create_timer(0.2, self._tell, clock=Clock(clock_type=ClockType.STEADY_TIME))
+        self.side_for = Duration(seconds=float(value("side_margin_s")))
+        # Since the last answer: (Margin, where the odometry's frame lay on the map, does it go back on a measured way, when that was)
+        self.holds: Optional[tuple] = None
+        self.done = threading.Event()
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
         self.on_map: Optional[tuple] = None             # where the odometry's frame lay on the map at the last answer, (x, y, yaw)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)
@@ -216,7 +219,7 @@ class DoorPathNode(Node):
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
     def _on_map(self, message: OccupancyGrid) -> None:
-        self.map, self.doors = message, None
+        self.map, self.doors, self.holds = message, None, None
 
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
@@ -306,11 +309,6 @@ class DoorPathNode(Node):
         q = transform.rotation
         return transform.translation.x, transform.translation.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
 
-    def _robot(self) -> tuple:
-        """x, y, yaw of the robot on the map as it lay at the last answer, and from there on as the wheels have turned."""
-
-        return on(self.on_map, self._pose(self.odom_frame, self.base_frame, Time()))
-
     def _more(self, robot: tuple, scan: np.ndarray) -> np.ndarray:
         """What only the L2 sees within 2.5 m, in the frame of the path. Nothing without a fresh cloud.
 
@@ -378,7 +376,8 @@ class DoorPathNode(Node):
             self.plan = "anew"
         if back is None and self.way_back.stands_by:
             back = standing(robot, original)
-        self.fitted_at = self.get_clock().now()
+        going = self.way_back.going
+        self.holds = self.doors.margin(going), self.on_map, going and not self.way_back.wedged, self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
                       stands_out_cm=[round(100 * (p.width() / 2 - jut.tip), 1) for jut in p.beside(self.doors.limits).values()],
@@ -408,21 +407,34 @@ class DoorPathNode(Node):
         self.arrived_at = goal if near else None
         return near
 
+    def keep_telling(self) -> None:
+        """Five times a second, in a thread of its own: an answer takes a slow computer half a second, and so long nobody may wait for this
+        (``Margin``)."""
+
+        while not self.done.wait(0.2):
+            try:
+                self._tell()
+            except Exception as error:                  # noqa: BLE001 - silence means the usual margin
+                self.get_logger().error(f"Cannot tell the margin: {type(error).__name__}: {error}", throttle_duration_sec=5.0)
+
     def _tell(self) -> None:
-        """Five times a second while it holds: how little room is enough beside the robot, and that it goes back on the way
+        """While the last answer holds: how little room is enough beside the robot, and that it goes back on the way
         measured here. Silence means the usual margin, and the L2 lets it go back only as its last commands led here: beside a
         wall that is what the owner has allowed, however long ago it came, and the scanner must see the rear."""
 
-        if self.doors is None or self.fitted_at is None or self.get_clock().now() - self.fitted_at > self.side_for:
+        if (holds := self.holds) is None:
             return
-        if self.way_back.going and not self.way_back.wedged:
+        margin, on_map, steers_back, since = holds
+        if self.get_clock().now() - since > self.side_for:
+            return
+        if steers_back:
             self.steers_back_pub.publish(Bool(data=True))
         try:
-            margin = self.doors.margin_to_tell(self._robot(), self.way_back.going)
+            beside = margin.at(on(on_map, self._pose(self.odom_frame, self.base_frame, Time())))
         except TransformException:
             return
-        if margin is not None:
-            self.side_pub.publish(Float32(data=margin))
+        if beside is not None:
+            self.side_pub.publish(Float32(data=beside))
 
     def _execute(self, goal_handle) -> SmoothPath.Result:
         started = self.get_clock().now()
@@ -460,16 +472,24 @@ class DoorPathNode(Node):
         goal_handle.succeed()
         return result
 
+    def destroy_node(self) -> None:
+        self.done.set()
+        self.tf_listener.executor.shutdown()            # it has a thread of its own as well
+        super().destroy_node()
+
 
 def main(args=None) -> None:
     rclpy.init(args=args)
     node = DoorPathNode()
+    telling = threading.Thread(target=node.keep_telling, daemon=True)
+    telling.start()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
+        telling.join(1.0)
         if rclpy.ok():
             rclpy.shutdown()
 

@@ -2,6 +2,8 @@
 
 import json
 import math
+import threading
+import time
 
 import numpy as np
 import pytest
@@ -282,9 +284,42 @@ def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_aga
     stand(node, DOOR_X - 0.2, DOOR_Y + OFF)
     node._tell()
     assert told == [0.005]
-    node.fitted_at -= Duration(seconds=3)               # the tree has stopped asking
+    node.holds = *node.holds[:3], node.holds[3] - Duration(seconds=3)       # the tree has stopped asking
     node._tell()
     assert told == [0.005]
+
+
+def test_it_goes_on_telling_while_it_works_out_the_next_answer(node):
+    """That took a slow computer half a second. So long nobody told the margin, the motion gate fell back to 3 cm in the middle of the door and
+    shut, 25 times in one drive (GitHub, 2026-12-25)."""
+
+    told, at_work = [], []
+    node.side_pub.publish = lambda message: told.append((round(message.data, 4), bool(at_work)))
+    node.map = grid(half=0.33)
+    stand(node, 1.0, 0.95)
+    node.scan = scan(node, 1.0, 0.95, half=0.34)
+    ask(node, planned())
+    stand(node, DOOR_X - 0.2, DOOR_Y + OFF)
+    works_out = node.doors.result
+
+    def slowly(*known):
+        at_work.append(1)
+        node.doors.passages[0].seen = None                              # half way through, nothing about the door is known any more
+        until = time.monotonic() + 1.0
+        while time.monotonic() < until:
+            np.linalg.inv(np.random.rand(60, 60))
+        at_work.clear()
+        return works_out(*known)
+
+    node.doors.result = slowly
+    telling = threading.Thread(target=node.keep_telling)
+    telling.start()
+    try:
+        ask(node, planned())
+    finally:
+        node.done.set()
+        telling.join(2.0)
+    assert not telling.is_alive() and sum(during for _, during in told) >= 3 and {margin for margin, during in told if during} == {0.005}
 
 
 def test_when_the_position_on_the_map_leaps_in_front_of_a_narrow_door_the_robot_does_not_notice(node):

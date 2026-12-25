@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -764,6 +764,7 @@ def not_reached(door: Door, out: dict, obstacles: np.ndarray, limits: Limits, de
 # Behind it the controller, which looks 0.14 m ahead, begins to turn about 7 cm earlier. When a threshold straightens the
 # robot 0.24 m behind the front, the arms are just leaving the posts: then it must not be more than 1.5 cm beside the middle.
 BEND_BEFORE, BEND_BEHIND, BEND_LONGEST = 0.05, 0.08, 0.60
+ARMS_IN = -0.15                 # m along the way through a door: from there on the arms are between the posts, or soon will be
 DEEPER = 0.12                   # m: posts that go further back than that are no usual ones, and then their depth counts
 
 
@@ -1347,7 +1348,7 @@ class Passage:
             return False
         along, across = self.seen.local([robot[:2]])[0]
         beside = [jut.end + 0.10 for key, jut in self.beside(limits).items() if key[0] > 0 and key not in self.short_of]
-        return -0.15 < along < max([0.30, self.far() + 0.20, *beside]) and abs(across) < 0.15
+        return ARMS_IN < along < max([0.30, self.far() + 0.20, *beside]) and abs(across) < 0.15
 
     def handle_unknown(self, limits: Limits) -> bool:
         """An arm could meet a handle here, and the L2 has not yet had a good look. One look in four does not show a handle that is there."""
@@ -1695,6 +1696,50 @@ class WayBack:
         return self.waits is not None and now - self.waits < 5.0
 
 
+@dataclass(frozen=True)
+class Margin:
+    """How close the robot may come at its sides until the next answer, wherever it is then (contracts/ros/motion-gate.md).
+
+    Nothing that is worked out meanwhile changes it, so it can be told all the time. While it was told only between two answers and a slow
+    computer took half a second for one, the motion gate fell back to its usual 3 cm in the middle of a door 68 cm wide and shut 25 times,
+    until the mission gave up (GitHub, 2026-12-25).
+    """
+
+    doors: Tuple[Tuple[Door, Lane, float, float], ...]      # the narrow ones ahead: as measured, the line through it, and along that from where to where
+    creeps: bool                        # beside a wall or furniture, at 0.05 m/s at most
+    back: bool                          # it goes back on the way it has just come. However askew it is then, it comes no closer to anything
+    #                                     than it has already been; with the usual margin it was wedged in at 31 degrees (simulation, 2026-12-24)
+    limits: Limits
+
+    def in_a_door(self, robot) -> Optional[float]:
+        """Only on the measured line through a narrow door, None everywhere else. The motion gate decides whether it follows."""
+
+        for seen, lane, begins, ends in self.doors:
+            along, across = lane.door.local([robot[:2]])[0]
+            # On the bend round a handle it may be on the line, on the axis of the door, or anywhere between, and look
+            # along one of them: a threshold turns it straight again, and then it has to get back to the line beside the leaf.
+            turned, bend, aside = math.remainder(robot[2] - lane.door.yaw, 2.0 * math.pi), lane.slope(along), float(lane.across(along))
+            right, left = min(0.0, bend) - self.limits.askew, max(0.0, bend) + self.limits.askew
+            if self.limits.over_from < along < lane.handle_behind:          # there it moves over as steeply as it may (to_the_side)
+                most = self.limits.steepest + self.limits.turns_over
+                right, left = (right, max(left, most)) if lane.behind > 0.0 else (min(right, -most), left)
+            straight = right < turned < left or self.back and abs(turned) < math.radians(45.0)
+            room = seen.width / 2 - self.limits.half_width + 0.01
+            if begins < along < ends and min(0.0, aside) - room < across < max(0.0, aside) + room and straight:
+                return self.limits.side_tight if seen.width < self.limits.tight else self.limits.side
+        return None
+
+    def at(self, robot) -> Optional[float]:
+        """What the motion gate and the L2 are told: ``in_a_door``, or the full 3 cm while the robot manoeuvres at 0.05 m/s at most.
+
+        That is no more than the motion gate allows anyway. But then the L2 leaves to it what the small LiDAR sees (PROTECTION.md of
+        homemy_l2, owner decision 2026-12-25), instead of holding the robot a second time for the same wall.
+        """
+
+        margin = self.in_a_door(robot)
+        return self.limits.margin if margin is None and (self.creeps or self.back) else margin
+
+
 class DoorPath:
     """Keeps the doors of the present path and what the LiDAR has measured of them."""
 
@@ -1956,48 +2001,31 @@ class DoorPath:
             p.careful = p.careful or p.entered and not p.passed
         self.last, self.at = None, max(0, self.at - int(0.6 / self.limits.step))
 
-    def side_margin(self, robot, back: bool = False) -> Optional[float]:
-        """How close the robot may come at its sides, where it is now: only on the measured line through a narrow door.
+    def margin(self, back: bool = False) -> Margin:
+        """How close the robot may come at its sides, from this answer to the next one. back: it goes back on its own way (WayBack)."""
 
-        None everywhere else. The motion gate decides whether it follows (contracts/ros/motion-gate.md).
-        back: it goes back on the way it has just come (WayBack). However askew it is then, it comes no closer to anything
-        than it has already been; with the usual margin it was wedged in at 31 degrees (simulation, 2026-12-24).
-        """
-
+        doors = []
         for p in self.passages:
             if p.passed or p.seen is None or not p.narrow(self.limits):
                 continue
-            lane, after = p.used, p.after + 0.05
-            if not p.fitted or lane is None:
+            if p.fitted and p.used is not None:
+                doors.append((p.seen, p.used, -self.limits.before, p.after + 0.05))
+            elif p.fresh:
                 # No way leads on, and it stands between the posts: there as well. While this was silent, the L2 guarded the
                 # posts, its latch stayed closed, and the robot could not go back to look again from in front of the door: a
                 # post seen in the wrong place for a moment kept it there until the mission gave up (simulation, 2026-12-24).
-                if not (p.fresh and p.holds_the_arms(robot, self.limits)):
-                    continue
-                lane, after = Lane(p.seen), 0.30
-            along, across = lane.door.local([robot[:2]])[0]
-            # On the bend round a handle it may be on the line, on the axis of the door, or anywhere between, and look
-            # along one of them: a threshold turns it straight again, and then it has to get back to the line beside the leaf.
-            turned, bend, aside = math.remainder(robot[2] - lane.door.yaw, 2.0 * math.pi), lane.slope(along), float(lane.across(along))
-            right, left = min(0.0, bend) - self.limits.askew, max(0.0, bend) + self.limits.askew
-            if self.limits.over_from < along < lane.handle_behind:          # there it moves over as steeply as it may (to_the_side)
-                most = self.limits.steepest + self.limits.turns_over
-                right, left = (right, max(left, most)) if lane.behind > 0.0 else (min(right, -most), left)
-            straight = right < turned < left or back and abs(turned) < math.radians(45.0)
-            room = p.seen.width / 2 - self.limits.half_width + 0.01
-            if -self.limits.before < along < after and min(0.0, aside) - room < across < max(0.0, aside) + room and straight:
-                return self.limits.side_tight if p.seen.width < self.limits.tight else self.limits.side
-        return None
+                doors.append((p.seen, Lane(p.seen), ARMS_IN, 0.30))
+        return Margin(tuple(doors), self.creeps, back, self.limits)
+
+    def side_margin(self, robot, back: bool = False) -> Optional[float]:
+        """``Margin.in_a_door`` as things are now."""
+
+        return self.margin(back).in_a_door(robot)
 
     def margin_to_tell(self, robot, back: bool = False) -> Optional[float]:
-        """What the motion gate and the L2 are told: ``side_margin``, or the full 3 cm while the robot manoeuvres at 0.05 m/s at most.
+        """``Margin.at`` as things are now."""
 
-        That is no more than the motion gate allows anyway. But then the L2 leaves to it what the small LiDAR sees (PROTECTION.md of
-        homemy_l2, owner decision 2026-12-25), instead of holding the robot a second time for the same wall.
-        """
-
-        margin = self.side_margin(robot, back)
-        return self.limits.margin if margin is None and (self.creeps or back) else margin
+        return self.margin(back).at(robot)
 
     def _still_fits(self, ahead: List[Passage], robot, scan: np.ndarray, more: np.ndarray) -> bool:
         """The last path is still right: no door has moved, and nothing came close.
