@@ -21,6 +21,8 @@ from nav2_msgs.srv import IsPathValid                                           
 from nav_msgs.msg import Path                                                   # noqa: E402
 from rclpy.action import ActionClient, ActionServer                             # noqa: E402
 from rclpy.executors import MultiThreadedExecutor                               # noqa: E402
+from rclpy.qos import DurabilityPolicy, QoSProfile                              # noqa: E402
+from std_msgs.msg import String                                                 # noqa: E402
 from tf2_ros import TransformBroadcaster                                        # noqa: E402
 
 CONFIG = pathlib.Path(__file__).resolve().parents[1] / "config"
@@ -32,9 +34,11 @@ class Robot:
 
     def __init__(self) -> None:
         self.node = rclpy.create_node("around_the_tree")
-        self.drives, self.asked = [], 0
+        self.drives, self.asked, self.plans, self.takes, self.words, self.finds, self.driven = [], 0, 0, 0.6, [], 9, None
         self.x, self.yaw = 0.0, 0.0
         node = self.node
+        self.word = node.create_publisher(String, "/homemy/door_path/plan",
+                                          QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.tf = TransformBroadcaster(node)
         node.create_timer(0.02, self._tell)
         self.parts = [ActionServer(node, ComputePathToPose, "compute_path_to_pose", self._plan),
@@ -54,15 +58,22 @@ class Robot:
         self.tf.sendTransform(t)
 
     def _plan(self, handle):
+        self.plans += 1
+        if self.plans > self.finds:
+            handle.abort()
+            return ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH)
         path = Path(header=handle.request.goal.header)
         for k in range(5):
             pose = PoseStamped(header=path.header)
             pose.pose.position.x, pose.pose.orientation.w = self.x + (GOAL - self.x) * k / 4, 1.0
+            pose.pose.position.y = 0.01 * self.plans                    # to tell them apart
             path.poses.append(pose)
         handle.succeed()
         return ComputePathToPose.Result(path=path)
 
     def _doors(self, handle):
+        self.word.publish(String(data=self.words.pop(0) if self.words else "keep"))
+        self.driven = round(100 * handle.request.path.poses[0].pose.position.y)
         handle.succeed()
         return SmoothPath.Result(path=handle.request.path, was_completed=True)
 
@@ -71,7 +82,7 @@ class Robot:
         return response
 
     def _follow(self, handle):
-        time.sleep(0.4)
+        time.sleep(self.takes - 0.2)
         how, self.x, self.yaw = self.drives[min(self.asked, len(self.drives) - 1)]
         self.asked += 1
         time.sleep(0.2)
@@ -90,9 +101,10 @@ class Robot:
     def navigate(self, *drives):
         """(status, error code, number of times that the controller was asked)."""
 
-        self.drives, self.asked, self.x, self.yaw = list(drives), 0, 0.0, 0.0
+        self.drives, self.asked, self.plans, self.x, self.yaw = list(drives), 0, 0, 0.0, 0.0
         goal = NavigateToPose.Goal()
         goal.pose.header.frame_id, goal.pose.pose.position.x, goal.pose.pose.orientation.w = "map", GOAL, 1.0
+        goal.pose.header.stamp = self.node.get_clock().now().to_msg()       # else it is the same goal as before, and its path still holds
         sent = self.client.send_goal_async(goal)
         self.wait(sent.done, 10.0, "goal not answered")
         assert sent.result().accepted
@@ -129,6 +141,20 @@ def robot():
 
 def test_a_drive_that_reaches_the_goal_has_arrived(robot):
     assert robot.navigate(("succeeded", GOAL - 0.12, 0.1)) == (GoalStatus.STATUS_SUCCEEDED, 0, 1)
+
+
+def test_it_plans_anew_only_when_door_path_asks_for_it(robot):
+    """Something new stood 0.32 m beside the path. That is valid for the planner, and the robot drove on until it stood beside it
+    (whole software, Zuhause 3, 2026-12-25)."""
+
+    robot.takes = 3.6
+    try:
+        for words, finds, plans, driven in (([], 9, 1, 1), (["keep", "anew"], 9, 2, 2), (["keep", "anew"], 1, 2, 1)):
+            robot.words, robot.finds = list(words), finds
+            assert robot.navigate(("succeeded", GOAL - 0.12, 0.1))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0)
+            assert (robot.plans, robot.driven) == (plans, driven)       # where the planner finds no other, the old path still holds
+    finally:
+        robot.takes, robot.finds = 0.6, 9
 
 
 def test_a_drive_that_breaks_off_beside_the_goal_says_so(robot):

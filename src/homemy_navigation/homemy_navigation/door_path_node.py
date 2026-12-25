@@ -196,6 +196,7 @@ class DoorPathNode(Node):
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
+        self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
         self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
         self.spin_pub = self.create_publisher(Header, "/homemy/door_path/wheels_spin_since", 10)     # for the localization_manager
@@ -205,7 +206,7 @@ class DoorPathNode(Node):
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
         self.on_map: Optional[tuple] = None             # where the odometry's frame lay on the map at the last answer, (x, y, yaw)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)
-        self.told = ""
+        self.told, self.plan = "", "keep"
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
@@ -363,6 +364,8 @@ class DoorPathNode(Node):
             result = self.doors.result(robot, points, more)             # it has gone back: anew from here
         if back is None and self.wheels.spinning:
             self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
+        if back is None and self.doors.plan_anew(robot, np.vstack([points, more]), self._seconds()):
+            self.plan = "anew"
         self.fitted_at = self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
@@ -414,6 +417,7 @@ class DoorPathNode(Node):
         result = SmoothPath.Result(path=planned, was_completed=True)
         status = dict(doors=[], reason="", waiting="", controller=FOLLOW)
         try:
+            self.plan = "keep"
             if len(planned.poses) > 2:
                 shown, status["doors"] = self._fit(planned)
                 status["waiting"] = "wheels spin" if self.spins else self.doors.waiting
@@ -434,6 +438,7 @@ class DoorPathNode(Node):
             self.told = text
             self.status_pub.publish(String(data=text))
         self.path_pub.publish(shown)
+        self.plan_pub.publish(String(data=self.plan))
         self.controller_pub.publish(String(data=status["controller"]))
         self.lets_go = (*self.at[:2], self.doors.over_for) if status["controller"] == OVER and self.at is not None else None
         goal_handle.succeed()

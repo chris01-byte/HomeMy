@@ -1496,6 +1496,7 @@ class DoorPath:
     def __init__(self, walls: np.ndarray, half_cell: float, limits: Limits = Limits()) -> None:
         self.walls, self.half_cell, self.limits = np.asarray(walls, dtype=float).reshape(-1, 2), half_cell, limits
         self.planned, self.path, self.last, self.passages = None, None, None, []    # the planner's path, the same from in front of the door
+        self.asked: List[float] = []            # when it asked for a new one because something stands beside it
         self.made = None                                # the last path where it was worked out: since then put_right may have moved it
         self.fine, self.at = None, 0                    # the path in steps of 5 cm, and how far the robot has come on it
         self.precise, self.inside, self.over, self.waiting = False, False, False, ""
@@ -1828,6 +1829,33 @@ class DoorPath:
         if self.over and len(robot) > 2:
             return self._over_the_threshold(threshold, robot)
         return self.last
+
+    def room_beside(self, robot, seen: np.ndarray) -> float:
+        """So near the path of the planner comes to something that the LiDARs see, on the next 2 m, m. Not in line with a door: there it has its own."""
+
+        way = self.fine[self.at:self.at + int(2.0 / self.limits.step)]
+        way = way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) > 0.20]          # where it stands it stands
+        for p in self.passages:
+            q = (p.seen or p.door).local(way)
+            way = way[(q[:, 0] < -self.limits.before) | (q[:, 0] > p.after) | (np.abs(q[:, 1]) > 0.35)]
+        if len(way) == 0:
+            return math.inf
+        return clearance(way, seen[np.all((seen > way.min(axis=0) - 0.6) & (seen < way.max(axis=0) + 0.6), axis=1)])
+
+    def plan_anew(self, robot, seen: np.ndarray, now: float) -> bool:
+        """Something stands so near the path that the robot would stop beside it. The planner may know a better way.
+
+        It keeps a path until something stands within the circle it knows, 0.26 m; the arms need 0.31. It had planned while the robot looked
+        the other way, then the L2 saw shoes 0.32 m beside the path, and only after the robot had stood there it planned anew, up to
+        17 times (whole software, Zuhause 3, 2026-12-25). Three times at most, 2 s apart: there may be no better way.
+        """
+
+        if self.room_beside(robot, seen) > self.limits.half_width + self.limits.margin:
+            self.asked = []
+        elif not self.inside and len(self.asked) < 3 and (not self.asked or now - self.asked[-1] > 2.0):
+            self.asked.append(now)
+            return True
+        return False
 
     def _moves_over(self, p: Passage, robot) -> bool:
         """It is on its way round a handle behind the door, or on the threshold before that (to_the_side)."""

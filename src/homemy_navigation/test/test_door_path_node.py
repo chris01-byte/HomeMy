@@ -204,6 +204,32 @@ def test_near_a_narrow_door_the_exact_controller_drives(node):
     assert told == ["FollowPath", "Door"]
 
 
+def test_when_something_stands_beside_the_path_it_asks_the_planner_for_another_one(node, monkeypatch):
+    """0.32 m beside it: valid for the planner, which knows 0.26 m, and too near for the arms. At most three times: there may be no other."""
+
+    clock, words = [100.0], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.plan_pub.publish = lambda message: words.append(message.data)
+    node.map = grid()
+    node.map.data = [0] * len(node.map.data)                            # no door on the way
+    stand(node, 0.8, 0.86)
+    node.scan = scan(node, 0.8, 0.86)
+    nothing = [math.inf] * len(node.scan.ranges)
+    k = round((math.atan2(0.32, 1.0 - LIDAR_X) + math.pi) / node.scan.angle_increment)         # 1 m ahead
+    box = nothing[:k - 4] + [math.hypot(0.32, 1.0 - LIDAR_X)] * 9 + nothing[k + 5:]
+    node.scan.ranges = nothing
+    ask(node, planned())
+    assert words == ["keep"]
+    node.scan.ranges = box
+    for _ in range(9):
+        clock[0] += 1.0
+        ask(node, planned())
+    assert words[1:] == ["anew", "keep", "keep", "anew", "keep", "keep", "anew", "keep", "keep"]
+    for node.scan.ranges in (nothing, box):                             # it has gone: then it counts from the beginning
+        ask(node, planned())
+    assert words[-2:] == ["keep", "anew"]
+
+
 def cloud(node, points, age=0.0) -> PointCloud2:
     """Points in base_footprint, in the format of homemy_l2."""
 
