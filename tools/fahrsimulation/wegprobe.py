@@ -93,6 +93,13 @@ def rand(vieleck, abstand):
                       for a, b in zip(vieleck, np.roll(vieleck, -1, axis=0))])
 
 
+def sockelrand(abstand):
+    """Der Sockel ohne die Arme: Nur er kommt an ein flaches Schuhregal heran, die Arme hängen 34 cm darüber."""
+    u, r = GEOMETRIE["base_outline"], GEOMETRIE["base_outline"]["corner_radius"]
+    mitten = [(u["x_max"] - r, u["y_half"] - r, 0), (u["x_min"] + r, u["y_half"] - r, 90), (u["x_min"] + r, r - u["y_half"], 180), (u["x_max"] - r, r - u["y_half"], 270)]
+    return rand(np.array([(x + r * math.cos(math.radians(a + d)), y + r * math.sin(math.radians(a + d))) for x, y, a in mitten for d in range(0, 91, 15)]), abstand)
+
+
 class Wohnung:
     """Grundriss auf Laserhöhe, dazu Räume mit Fahrzielen."""
 
@@ -483,7 +490,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                                     (arme["x_min"], arme["x_max"], arme["y_outer"])), abstand,
                             TOR["protection_horizon_s"], min_lookahead_m=TOR["protection_min_lookahead_m"],
                             min_points=TOR["protection_min_points"])
-    umriss, fein = rand(UMRISS, 0.015), rand(UMRISS, 0.01)
+    umriss, fein, sockel = rand(UMRISS, 0.015), rand(UMRISS, 0.01), sockelrand(0.015)
     arm = rand(np.array([[arme["x_min"], arme["y_outer"]], [arme["x_max"], arme["y_outer"]], [arme["x_max"], -arme["y_outer"]],
                          [arme["x_min"], -arme["y_outer"]]]), 0.015)
     zelle = NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"]
@@ -675,7 +682,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 kleinster = min(kleinster, wohnung.abstand(lagen(umriss, x, y, g)))
                 if len(wohnung.klinken):
                     kleinster = min(kleinster, wohnung.abstand(lagen(arm, x, y, g), wohnung.klinken[:, [0, 2, 1, 3]]))
-                for teil, welche in ((umriss, slice(None)), (arm, wohnung.fuer_arme)):
+                for teil, welche in ((sockel, slice(None)), (arm, wohnung.fuer_arme)):
                     if len(dinge := wohnung.nur_l2[welche]):
                         kleinster = min(kleinster, wohnung.abstand(lagen(teil, x, y, g), dinge[:, [0, 2, 1, 3]]))
                 spur.append((x, y, g))
