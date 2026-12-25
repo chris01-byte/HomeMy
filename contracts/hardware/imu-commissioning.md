@@ -27,6 +27,7 @@ HWT601 --RS485--> hwt601_imu --/imu/data_raw--> yaw_rate --/imu/yaw_rate--> (opt
 
 | Topic | Type | Content |
 | --- | --- | --- |
+| `/wheel/standstill` | `geometry_msgs/TwistWithCovarianceStamped`, frame `base_link` | from the drive driver, only while the encoders have said nothing for 0.3 s: zero speed, for the EKF |
 | `/imu/data_raw` | `sensor_msgs/Imu`, frame `imu_link` | acceleration and angular rate in the sensor's own axes; no orientation |
 | `/homemy/imu/status_json` | `std_msgs/String` | reader: connected, fresh, rate, accepted and rejected samples |
 | `/imu/yaw_rate` | `sensor_msgs/Imu`, frame `base_link` | only `angular_velocity.z`: chassis yaw rate with the bias removed |
@@ -38,7 +39,7 @@ HWT601 --RS485--> hwt601_imu --/imu/data_raw--> yaw_rate --/imu/yaw_rate--> (opt
 - **Bias.** The gyro's zero offset is learned only while the wheel odometry reports standstill (below 0.005 m/s and 0.005 rad/s for 1 s) over a window of 5 s. A window with too much scatter or an implausibly large mean is rejected and tried again. Afterwards the bias follows slowly (30 s time constant) while standing, and is frozen while the wheels turn. If the wheels stand but the gyro turns faster than 0.03 rad/s, somebody is moving the robot: nothing is learned.
 - **No output without a bias.** Before the first bias, and with stale, invalid, or backward-stamped samples, `/imu/yaw_rate` carries nothing.
 - **Mounting.** One parameter names the sensor axis that is vertical, one its sign. Both are HomeMy measurements (step I3).
-- **Fusion (opt-in).** A planar EKF (`robot_localization`) takes forward speed from the wheels and the yaw rate from both, the gyro with about 75 times the weight of the wheels. If the gyro falls silent, the wheels' yaw rate carries on, which is the odometry HomeMy has without the IMU. The source robot instead refused any fallback to encoder yaw; HomeMy chooses the fallback because its default odometry is the encoder odometry anyway, and a frozen heading would be worse.
+- **Fusion (opt-in).** A planar EKF (`robot_localization`) takes forward speed from the wheels and the yaw rate from both, the gyro with about 75 times the weight of the wheels. If the gyro falls silent, the wheels' yaw rate carries on, which is the odometry HomeMy has without the IMU. The source robot instead refused any fallback to encoder yaw; HomeMy chooses the fallback because its default odometry is the encoder odometry anyway, and a frozen heading would be worse. **While the encoders say nothing**, the drive driver says zero on `/wheel/standstill`, with the variances of the wheels. Without it the filter goes on with the last speed: after an emergency stop at 0.10 m/s it was 62 cm further after 6 s, and the robot had rolled 2 cm (measured with the real `ekf_node`, 2026-12-25; the source robot found the same). If both motors are silent they nearly always have no power, and the wheels stand. If only the bus is cut they turn until the driver is connected again or the PMU cuts the power, about 1 s; that way is missing in the fused odometry, not in that of the wheels.
 
 The thresholds are proposals. Bias and noise limits are results of step I2, the weights of step I4.
 

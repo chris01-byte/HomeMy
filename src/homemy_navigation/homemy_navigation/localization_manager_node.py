@@ -188,6 +188,7 @@ class LocalizationManager(Node):
         self.spin_sigma = (float(value("spin_sigma_xy_m")), float(value("spin_sigma_yaw_deg")))
         self.trusted = TrustedWay()
         self.look: Optional[Look] = None
+        self.heard_drive = False
         self.moved = False          # somebody has moved the robot: the position is wrong, even where it looks right
         self.motors_on_since = "unheard"        # as the drive reports it, None: it has noticed nothing since its own start
         self.wheels_count, self.uncounted = False, False    # whether the motors hold the wheels and count their turns now, and whether
@@ -273,6 +274,7 @@ class LocalizationManager(Node):
 
         self.initial_pose_pub = self.create_publisher(PoseWithCovarianceStamped, str(value("initial_pose_topic")), 10)
         self.ready_pub = self.create_publisher(Bool, str(value("ready_topic")), 10)
+        self.moved_pub = self.create_publisher(Header, "/homemy/localization/moved", 10)
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping_active, LATCHED)
         self.create_subscription(String, str(value("map_status_topic")), self._on_map_status, LATCHED)
@@ -340,6 +342,8 @@ class LocalizationManager(Node):
     def _on_wheels_spin(self, message: Header) -> None:
         before = self.trusted.at(message.stamp.sec + message.stamp.nanosec * 1e-9)
         if self.mode == MODE_NAVIGATION and self.target is None and before is not None:
+            if self.look is not None and self.look.maybe_moved:
+                self._tell_moved(None)
             self.look = Look(before, time.monotonic(), "where the wheels began to spin")
             self.guard.reset("wheels_spun")
 
@@ -365,11 +369,16 @@ class LocalizationManager(Node):
             self.motors_on_since = since
         if not ready:
             return
+        if not self.heard_drive:                        # it has just started: who knows what happened before
+            self.heard_drive = True
+            self._tell_moved(None)
         if self.uncounted:
             pose = self._robot_pose()
             if self.mode == MODE_NAVIGATION and self.target is None and pose is not None:
                 self.look = Look(pose, now, "where it stood", maybe_moved=True, before=self.before)
                 self.obstacles.pose_set()
+            else:
+                self._tell_moved(None)
         self.uncounted, self.before = False, None           # else only the connection was gone: the motors held the wheels
 
     def _where_it_stood(self, latest: float) -> Optional[Tuple[LaserScan, Pose]]:
@@ -407,15 +416,19 @@ class LocalizationManager(Node):
             return
         if self.mode != MODE_NAVIGATION or self.target is not None or now - look.asked_at > 5.0:
             self.look = None                            # the search of the whole map takes over
+            if look.maybe_moved:
+                self._tell_moved(None)
             return
         if self.moving_at is None or self.latest_scan_at is None or self.latest_scan_at < max(self.moving_at + 0.4, look.asked_at):
             return
         self.look = None
         laser, scorer = self._laser_in_base(), self._ensure_scorer()
         points = self._scan_points_in_laser_frame(self.latest_scan)
+        moved = been_moved(look.before[0].ranges, self.latest_scan.ranges) if look.before else None
+        if look.maybe_moved:
+            self._tell_moved(moved)
         if laser is None or scorer is None or len(points) < self.planner.config.minimum_scan_points:
             return
-        moved = been_moved(look.before[0].ranges, self.latest_scan.ranges) if look.before else None
         if moved:
             self._was_moved(look, points, laser, scorer)
             return
@@ -427,6 +440,12 @@ class LocalizationManager(Node):
         elif look.maybe_moved and moved is None and found.score > BETTER_ELSEWHERE + search_around(
                 scorer, points, pose=look.near, **laser, **NEARBY).score:
             self._nobody_knows(look.where)
+
+    def _tell_moved(self, moved: Optional[bool]) -> None:
+        """To those who remember on which way the robot has come. False: it stands where it stood. None: nobody can say."""
+
+        if moved is not False:
+            self.moved_pub.publish(Header(stamp=self.get_clock().now().to_msg(), frame_id="moved" if moved else "unknown"))
 
     def _was_moved(self, look: Look, points: np.ndarray, laser: dict, scorer: MapScorer) -> None:
         """The two scans say so. How far they know as well, even where the map hardly knows the room."""

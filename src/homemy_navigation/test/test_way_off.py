@@ -1,0 +1,295 @@
+"""Away from a wall beside which there is no room to turn (way_off.py), and where door_path.py uses it. All places are invented."""
+
+import math
+import pathlib
+
+import numpy as np
+import pytest
+import yaml
+
+from homemy_navigation import way_off as w
+from homemy_navigation.door_path import Door, DoorPath, Limits, Spot, WayBack, on_the_floor, resample
+
+SRC = pathlib.Path(__file__).resolve().parents[2]
+SHAPE = yaml.safe_load((SRC / "homemy_description" / "config" / "geometry.yaml").read_text())
+GATE = 0.030                            # m, what the motion gate keeps free (homemy_motion_gate/config)
+
+
+def wall(a, b, step=0.006):
+    a, b = np.array(a, dtype=float), np.array(b, dtype=float)
+    return a + np.linspace(0.0, 1.0, round(float(np.hypot(*(b - a))) / step))[:, None] * (b - a)
+
+
+def from_the_outline(points):
+    """Distance of points in base_link from the robot as geometry.yaml describes it: the round base and the hanging arms."""
+
+    def box(x_min, x_max, half, radius):
+        q = np.abs(points - ((x_max + x_min) / 2, 0.0)) - ((x_max - x_min) / 2 - radius, half - radius)
+        return np.linalg.norm(np.maximum(q, 0.0), axis=1) + np.minimum(q.max(axis=1), 0.0) - radius
+
+    base, arms = SHAPE["base_outline"], SHAPE["hanging_arms"]
+    return np.minimum(box(base["x_min"], base["x_max"], base["y_half"], base["corner_radius"]), box(arms["x_min"], arms["x_max"], arms["y_outer"], 0.0))
+
+
+def least_room(poses, points):
+    found = []
+    for x, y, yaw in poses:
+        c, s, q = math.cos(yaw), math.sin(yaw), points - (x, y)
+        found.append(from_the_outline(np.stack([c * q[:, 0] + s * q[:, 1], -s * q[:, 0] + c * q[:, 1]], axis=1)).min())
+    return np.array(found)
+
+
+# A wall along y = 0, the robot beside it, and a way that leads away from it into the room.
+WALL = np.vstack([wall((-3.0, 0.0), (3.0, 0.0)), wall((-3.0, 0.0), (-3.0, 4.0)), wall((3.0, 0.0), (3.0, 4.0))])
+
+
+def into_the_room(robot, to=(0.0, 2.5)):
+    return resample([robot[:2], to], 0.05)
+
+
+def test_the_outline_is_that_of_the_model():
+    assert np.abs(from_the_outline(w.EDGE)).max() < 0.0005
+    turned = max(np.hypot(*w.EDGE.T))
+    assert turned <= w.SWEEP < turned + 0.002
+    assert w.ROOMS[-1][0] > GATE and w.SWEEP + GATE < Limits().turning_radius + Limits().margin + 0.001
+
+
+def test_the_circles_cover_the_rim_of_the_stop_zone_at_creeping_speed():
+    """homemy_l2/zones.py: ahead of the base 5 cm, ahead of the arms 5.5 cm, 2 cm beside them. The frame there is the middle of the robot."""
+
+    source = (SRC / "homemy_l2" / "homemy_l2" / "zones.py").read_text()
+    axle, front, side = 0.0906, 0.200, 0.31
+    assert "AXLE = 0.0906 " in source and "FRONT, REAR = 0.200," in source and "SIDE = 0.31 " in source and "TAIL = 0.28 " in source
+    stops = math.ceil(100 * (front + 0.05 * 0.30 + 0.05 ** 2 + 0.03) - 1e-6) / 100
+    assert w.AHEAD[1] == pytest.approx(stops - axle, abs=0.002) and w.AHEAD[2] == 0.28 and w.BESIDE == pytest.approx(side + 0.02)
+    room = w.Room(np.array([[0.150, 0.10]]), 0.0, 0.0)
+    assert room.held(np.array([[0.0, 0.0, 0.0]]))[0] and not room.held(np.array([[-0.03, 0.0, 0.0]]))[0]
+
+
+def test_distances_are_exact_although_the_map_of_them_is_coarse():
+    points = np.vstack([wall((-1.0, 0.35), (1.0, 0.38)), wall((0.4, -1.0), (0.45, 1.0)), [(-0.3, -0.4), (-0.31, -0.4), (0.0, -0.5)]])
+    points = points + np.random.default_rng(1).normal(0.0, 0.004, points.shape)
+    poses = np.column_stack([np.random.default_rng(2).uniform(-0.5, 0.5, (40, 2)), np.random.default_rng(3).uniform(-3.0, 3.0, 40)])
+    told = w.Room(points, 0.0, 0.0).at(poses, w.EDGE)
+    c, s = np.cos(poses[:, 2:3]), np.sin(poses[:, 2:3])
+    at = np.stack([poses[:, :1] + c * w.EDGE[:, 0] - s * w.EDGE[:, 1], poses[:, 1:2] + s * w.EDGE[:, 0] + c * w.EDGE[:, 1]], axis=-1)
+    true = np.sqrt(((at[:, :, None] - points) ** 2).sum(-1)).min(axis=2)
+    assert (told >= true - 1e-6).all() and np.quantile(told - true, 0.95) < 0.004 and (told - true).max() < 0.010
+
+
+@pytest.mark.parametrize("heading, away", [(0.0, 0.365), (180.0, 0.365), (20.0, 0.365), (200.0, 0.375), (-15.0, 0.37)])
+def test_beside_a_wall_it_comes_away_with_turns_and_curves_that_the_motion_gate_lets_pass(heading, away):
+    """The mission gave up there: the arms were 4 cm from the wall, and the controller only tried to turn on the spot."""
+
+    robot = (0.0, away, math.radians(heading))
+    path = into_the_room(robot)
+    here = np.array([robot])
+    room = w.Room(WALL, *robot[:2])
+    assert not w.can_turn(room, here, w.towards(here, path, 0.30), np.full((1, len(w.STARTS)), w.KEEPS))[0]
+    way = w.way_off(robot, path, WALL)
+    assert way is not None and np.allclose(way[0], robot)
+    steps = np.hypot(*np.diff(way[:, :2], axis=0).T)
+    assert ((steps < 1e-9) | (np.abs(steps - w.STEP) < 0.002)).all() and np.abs(np.diff(way[:, 2])).max() < w.TURN + 0.001
+    ahead = np.diff(way[:, 0]) * np.cos(way[:-1, 2]) + np.diff(way[:, 1]) * np.sin(way[:-1, 2])
+    assert (ahead > -1e-9).all()                                            # never backwards: there it sees least
+    assert (least_room(way, WALL) > min(GATE, least_room(way[:1], WALL)[0]) - 0.001).all()
+    turns = np.linspace(0.0, w.towards(way[-1:], path, 0.30)[0], 20)        # and from there it can turn towards its way
+    assert least_room([(*way[-1, :2], way[-1, 2] + turn) for turn in turns], WALL).min() > GATE
+
+
+def test_it_takes_the_way_with_more_room_if_there_is_one():
+    way = w.way_off((0.0, 0.375, 0.0), into_the_room((0.0, 0.375)), WALL)
+    assert least_room(way, WALL).min() > 0.04
+
+
+def test_it_does_not_turn_all_the_way_round_where_a_short_curve_will_do():
+    """With the nose past the wall there was room for that beside a door post: 300 degrees and 29 s, where a short curve did as well
+    (whole software, 2026-12-25)."""
+
+    way = w.way_off((0.0, 0.365, 0.0), into_the_room((0.0, 0.365), (-0.5, 2.5)), WALL)
+    assert abs(way[-1, 2] - way[0, 2]) < math.pi and len(way) < 25
+
+
+@pytest.mark.parametrize("robot, why", [((0.0, 0.335, math.radians(-12.0)), "an arm 3 cm from the wall, and the nose towards it"),
+                                        ((0.0, 0.270, math.radians(-90.0)), "the nose 5 cm in front of the wall: the L2 holds it")])
+def test_where_only_backwards_leads_out_it_says_so(robot, why):
+    assert w.way_off(robot, into_the_room(robot), WALL) is None, why
+
+
+def test_it_reckons_with_the_gate_that_looks_a_second_ahead_and_not_at_the_plan():
+    """At the end of a turn the gate still sees the arms 11 degrees further on. The robot needed 8 degrees, there was room for those, the gate
+    stopped it again and again, and the mission gave up (whole software, 2026-12-25)."""
+
+    here, turn = np.array([[0.0, 0.0, math.radians(8.0)]]), np.array([math.radians(-8.0)])          # after that it looks along a wall to its left
+    for away, free in ((0.361, False), (0.385, True)):
+        room = w.Room(wall((-2.0, away), (2.0, away)), 0.0, 0.0)
+        assert room.parts(np.array([[0.0, 0.0, 0.0]])).min() > w.KEEPS                      # there is room at the end of the turn
+        assert w.can_turn(room, here, turn, np.full((1, len(w.STARTS)), w.KEEPS))[0] == free
+
+
+def test_it_is_quick_enough_for_an_answer_every_second():
+    """Also where nothing leads out, and everything has been tried."""
+
+    import time
+    points, took = np.vstack([WALL, wall((-0.8, 0.95), (0.9, 0.95)), wall((0.9, 0.0), (0.9, 0.95))]), []
+    for robot in ((0.0, 0.365, 0.0), (0.3, 0.36, math.pi), (0.0, 0.345, -0.15)):
+        began = time.process_time()
+        w.way_off(robot, into_the_room(robot), points)
+        took.append(time.process_time() - began)
+    assert max(took) < 1.0                                                  # 0.15 s on the development computer
+
+
+# In door_path.py
+
+def in_a_room():
+    return DoorPath(np.array([[-9.0, -9.0]]), 0.025)
+
+
+def drive_out(robot, path, points, seconds=60):
+    """The robot does what every answer says, once a second: turns 0.2 rad/s, or 5 cm on the path. (its poses, what it was told)"""
+
+    doors, poses, told = in_a_room(), [tuple(robot)], []
+    doors.set_path(path, robot[:2])
+    for _ in range(seconds):
+        way = doors.result(poses[-1], points)
+        x, y, yaw = poses[-1]
+        look = 0.14 if doors.inside else 0.20 if doors.precise else 0.30
+        turn = float(w.towards(np.array([poses[-1]]), way, look)[0])
+        told.append((doors.precise, doors.inside, doors.wedged, turn))
+        if doors.wedged:
+            break
+        if not doors.inside and abs(turn) > (0.10 if doors.precise else 0.35):
+            poses.append((x, y, yaw + math.copysign(min(0.2, abs(turn)), turn)))
+        else:
+            poses.append(tuple(w.moved(np.array([poses[-1]]), 0.0, 0.05, 2.0 * math.sin(turn) / look)[0]))
+        if math.dist(poses[-1][:2], robot[:2]) > 0.8:
+            break
+    return np.array(poses), told
+
+
+@pytest.mark.parametrize("heading, away", [(0.0, 0.365), (20.0, 0.365), (180.0, 0.365), (200.0, 0.375)])
+def test_the_door_rule_leads_it_away_from_the_wall_and_then_lets_it_drive(heading, away):
+    robot = (0.0, away, math.radians(heading))
+    poses, told = drive_out(robot, into_the_room(robot), WALL)
+    assert math.dist(poses[-1][:2], robot[:2]) > 0.8 and poses[-1][1] > 0.9 and len(poses) < 45
+    assert told[0][0] and not told[-1][0]                                   # at first exactly, at the end as always
+    room = least_room(poses, WALL)
+    assert room.min() > min(GATE, room[0]) - 0.002
+
+
+def test_with_room_around_it_nothing_changes():
+    doors, robot = in_a_room(), (0.0, 0.60, 0.0)
+    path = into_the_room(robot)
+    doors.set_path(path, robot[:2])
+    assert np.array_equal(doors.result(robot, WALL), path) and not (doors.precise or doors.inside or doors.wedged)
+
+
+def test_right_beside_a_wall_it_creeps_although_the_way_on_is_free():
+    """At its usual speed the L2 wants 3 cm beside the arms and 10 cm ahead of the whole front. It held the robot 5 cm from a wall for
+    two minutes (whole software, 2026-12-25)."""
+
+    ahead = lambda robot: resample([robot[:2], (2.5, robot[1] + 0.2)], 0.05)                # noqa: E731
+    for away, creeps in ((0.358, True), (0.380, False)):
+        doors, robot = in_a_room(), (0.0, away, 0.0)
+        doors.set_path(ahead(robot), robot[:2])
+        assert np.array_equal(doors.result(robot, WALL), ahead(robot)) and doors.precise is creeps and not doors.inside
+
+
+def test_beside_a_door_post_it_turns_a_little_while_it_drives():
+    """It had waited for somebody beside a post. The way on was 6 degrees to the right: turning on the spot an arm would have come
+    too near, the motion gate held it, and it stood there for 23 s (GitHub, 2026-12-25)."""
+
+    post = wall((-0.104, -0.353), (-0.104, -0.90))                          # its corner: 5 cm from the arm before the turn and after it
+    robot, path = (0.0, 0.0, math.radians(14.0)), resample([(0.0, 0.0), (0.8, 0.0), (1.4, -0.6)], 0.05)
+    here, room = np.array([robot]), w.Room(post, 0.0, 0.0)
+    turn = w.towards(here, path, 0.20)
+    assert not w.can_turn(room, here, turn, np.full((1, len(w.STARTS)), w.KEEPS))[0]
+    doors = in_a_room()
+    doors.set_path(path, robot[:2])
+    doors.precise = True
+    way = doors._out_of_here(path, robot, post)
+    assert doors.inside and doors.precise and not doors.wedged              # the controller that only drives curves
+    assert abs(w.towards(here, way, 0.14)[0]) < math.radians(25.0) and np.hypot(*way[-1]) > 0.30
+
+
+def test_somebody_in_front_of_it_is_waited_for():
+    """Only what stands beside it makes it look for a way out. In front of it somebody may stand, and leave again."""
+
+    robot = (0.0, 0.0, 0.0)
+    feet = np.vstack([wall((0.19, -0.15), (0.19, 0.15), 0.01)])
+    doors, path = in_a_room(), resample([(0.0, 0.0), (2.0, 0.0)], 0.05)
+    doors.set_path(path, robot[:2])
+    assert np.array_equal(doors.result(robot, feet), path) and not (doors.wedged or doors.inside) and doors.off is None
+
+
+def test_when_the_path_becomes_another_one_the_way_out_does_as_well():
+    robot = (0.0, 0.365, 0.0)
+    doors = in_a_room()
+    doors.set_path(into_the_room(robot, (-1.5, 2.0)), robot[:2])
+    doors._out_of_here(into_the_room(robot, (-1.5, 2.0)), robot, WALL)
+    assert abs(doors.off[-1, 2]) > math.radians(125.0)
+    doors._out_of_here(into_the_room(robot, (0.8, 2.0)), robot, WALL)
+    assert abs(doors.off[-1, 2]) < math.radians(105.0)
+    ahead = into_the_room(robot, (2.5, 0.50))
+    assert np.array_equal(doors._out_of_here(ahead, robot, WALL), ahead) and doors.off is None              # it can simply go
+
+
+def test_the_position_put_right_moves_the_way_out_along():
+    robot = (0.0, 0.365, 0.0)
+    doors = in_a_room()
+    doors.set_path(into_the_room(robot), robot[:2])
+    doors.result(robot, WALL)
+    before = doors.off.copy()
+    assert doors.put_right(robot, (0.03, 0.375, 0.02))
+    assert np.allclose(doors.off[0], (0.03, 0.375, 0.02)) and np.allclose(np.diff(doors.off[:, 2]), np.diff(before[:, 2]))
+
+
+# Back on its own way
+
+def driven(by_hand, turns=0.0, pushed=0.0):
+    """A robot that has come 0.8 m forwards to (0, 0), heading 0.3 rad in the odometry, and then has turned a little on the spot."""
+
+    back = WayBack()
+    for i in range(81):
+        run = -0.8 + 0.01 * i
+        back.drive(-100.0 + 0.1 * i, run * math.cos(0.3), run * math.sin(0.3), 0.3)
+    if pushed:
+        back.drive(-50.0, 0.0, pushed, 0.3)
+    back.drive(-40.0, 0.0, pushed, 0.3 + turns)
+    return back
+
+
+def asks(back, seconds, on_map=(1.0, 2.0, -0.3), wedged=lambda t: True, robot=(1.0, 2.0, 0.0)):
+    for t in range(seconds):
+        way = back.ask(float(t), on_the_floor(robot), wedged=wedged(t), on_map=on_map)
+        if way is not None:
+            return t, way
+    return None, None
+
+
+def test_wedged_in_beside_a_wall_it_goes_back_on_the_way_on_which_it_was_driven_there():
+    """Somebody parks it at the wall with the controller. It has not navigated on that way, but its wheels have told it."""
+
+    t, way = asks(driven(True, turns=0.04), 20)
+    assert 4 <= t <= 5                                                      # somebody who stands in front of it may just be leaving
+    assert np.allclose(way[0, :2], (1.0, 2.0)) and np.hypot(*(way[-1, :2] - way[0, :2])) == pytest.approx(0.30, abs=0.03)
+    assert np.allclose(way[:, 1], 2.0, atol=0.02) and way[-1, 0] < 0.75     # straight back, where it came from
+
+
+def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():
+    assert asks(driven(True, pushed=0.2), 20) == (None, None)
+    assert asks(driven(True), 40, wedged=lambda t: t % 4 != 3) == (None, None)
+    back = driven(True)
+    back.ask(-1.0, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
+    back.tries = [((1.0, 2.0), None)] * 3
+    assert asks(back, 20) == (None, None)
+
+
+def test_wedged_in_at_a_door_to_which_somebody_drove_it_it_goes_back_as_well():
+    """It has not navigated there, so it knows no way relative to that door, only what its wheels have told."""
+
+    back, door = driven(True), Door(1.8, 2.0, 0.0, 0.68)
+    spot = Spot((1.8, 2.0), door, (-0.8, 0.0, 0.0))
+    found = [back.ask(float(t), spot, wedged=True, on_map=(1.0, 2.0, -0.3)) for t in range(7)]
+    way = next(way for way in found if way is not None)
+    assert np.allclose(way[0, :2], (1.0, 2.0)) and way[-1, 0] == pytest.approx(0.70, abs=0.03)

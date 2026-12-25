@@ -340,6 +340,20 @@ class EncoderOdometryTests(unittest.TestCase):
         self.assertTrue(after_rebase.accepted)
         self.assert_pose(tracker, 0.2, 0.0, 0.0)
 
+    def test_motors_that_had_power_all_the_time_tell_the_way_of_any_gap(self):
+        """HomeMY: das Datenkabel war ab, die Zaehler liefen weiter. Das gilt fuer genau eine Luecke."""
+        tracker = odometry(max_recovery_gap_s=2.0)
+        tracker.update(0, 0, 0.0)
+        tracker.catch_up()
+        gap = tracker.update(120, 120, 40.0)
+        self.assertTrue(gap.accepted)
+        self.assertAlmostEqual(tracker.x_m, 1.20)
+        self.assertEqual(tracker.update(240, 240, 80.0).reason, 'luecke_zu_lang_rebaseline')
+        self.assertAlmostEqual(tracker.x_m, 1.20)
+        tracker.catch_up()                                  # auch dann nur, was die Motoren in dieser Zeit schaffen
+        self.assertTrue(tracker.update(240 + 700_000, 240, 82.5).reason.startswith('unplausibles_delta'))
+        self.assertAlmostEqual(tracker.x_m, 1.20)
+
     def test_jump_filter_accepts_boundary_and_rejects_one_count_more(self):
         # 60 rpm * 1 s / 60 * 100 Counts = exakt 100 plausible Counts.
         tracker = odometry(

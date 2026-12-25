@@ -47,6 +47,7 @@ def generate_launch_description():
                         "geometry_file": share("homemy_description", "config", "geometry.yaml"),
                         "drive_interface": "modbus",
                         "modbus_port_link": port,
+                        "motor_ramps": True,            # they follow their ramp registers, like the real ones
                     }
                 ],
             ),

@@ -271,6 +271,57 @@ def test_when_one_motor_fails_the_other_does_not_turn_the_robot_for_long():
             bench.close()
 
 
+def test_after_a_very_short_stop_both_wheels_turn_as_told():
+    """Driving back, 50 ms of zero, then turning in small steps, as Nav2 commands it behind a table. The motors count each ramp from
+    the previous speed that they were told, not from their real one: one wheel had a quarter of its speed after 1.2 s, and the driver
+    called its motor defective (GitHub, "geschoben", 2026-12-25)."""
+
+    steps = (0.013, 0.015, 0.031, 0.058, 0.058, 0.089, 0.089, 0.106, 0.116, 0.120, 0.159, 0.159, 0.186, 0.190)
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+        bench = Bench(stack)
+        try:
+            bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["ready"] and bench.sim is not None,
+                             30, "driver ready", (0.0, 0.0))
+            for _ in range(4):
+                bench.steadily(1.2, (-0.049, -0.107))
+                for w in (0.0, *steps):
+                    bench.spin(0.05, (0.0, w))
+                bench.steadily(0.6, (0.0, 0.194))
+                path = [p for p in bench.truth if bench.commanded - 0.3 <= p[0] <= bench.commanded]
+                rate = math.remainder(path[-1][3] - path[0][3], 2.0 * math.pi) / (path[-1][0] - path[0][0])
+                assert bench.drive_state["motor_fault"] is None
+                assert rate > 0.95 * 0.194 * 0.99 / 1.02, rate              # the robot is built a little otherwise than the driver thinks
+        finally:
+            bench.close()
+
+
+def test_after_a_short_cut_of_the_bus_the_robot_soon_stops_and_knows_how_far_it_came():
+    """The motors go on with their last speed until somebody tells them to stop. The next try came only after 2 s: 27 cm further. And the
+    counters began anew with every connection, so that the wheels told 2 cm of them (2026-12-25)."""
+
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+        bench = Bench(stack)
+        try:
+            bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["encoder_feedback_ok"] and bench.odom is not None, 30,
+                             "the driver reads the counters")
+            bench.spin(0.3, (0.0, 0.0))                 # after switching on, the driver waits for a zero command
+            bench.steadily(1.5, (0.10, 0.0))
+            began, before = bench.truth[-1], bench.odom
+            bench.meanwhile((0.10, 0.0), lambda: set_parameter(stack, "homemy_sim_base", "bus_silent", True))
+            bench.spin(1.0, (0.10, 0.0))
+            back = bench.truth[-1]
+            set_parameter(stack, "homemy_sim_base", "bus_silent", False)
+            bench.spin_until(lambda: bench.drive_state["rs485_ready"] and bench.drive_state["encoder_feedback_ok"], 15, "driver reconnects")
+            bench.spin(1.0)
+            after, whole = math.dist(back[1:3], bench.truth[-1][1:3]), math.dist(began[1:3], bench.truth[-1][1:3])
+            told = math.dist(before[:2], bench.odom[:2])
+            print(f"RESULT cut bus: {100 * whole:.1f} cm, {100 * after:.1f} of them after the bus was back; the wheels told {100 * told:.1f} cm")
+            assert whole > 0.08 and after < 0.12
+            assert abs(told - whole) < 0.02, (told, whole)
+        finally:
+            bench.close()
+
+
 def test_after_a_loss_of_motor_power_the_robot_waits_for_a_zero_command_but_not_after_a_cut_bus():
     """The emergency stop of the prototype only cuts the power of the motors (docs/decisions/2026-12-24-after-an-emergency-stop.md)."""
 

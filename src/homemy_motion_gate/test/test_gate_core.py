@@ -175,6 +175,32 @@ def test_silent_controller_stops():
     assert "command_stale" in decision.reasons
 
 
+HEARD = replace(CONFIG, with_controller_link=True)
+
+
+@pytest.mark.parametrize("link", [None, Stamped(False, NOW - 0.05), Stamped(True, NOW - 0.25), Stamped(True, NOW + 1.0)],
+                         ids=["never heard", "lost", "the watchdog is silent", "from the future"])
+def test_a_controller_that_is_not_heard_stops_whatever_its_driver_repeats(link):
+    """After a silent radio loss joy_node goes on with the last direction for up to 20 s, always fresh (owner decision 2026-12-25)."""
+
+    inputs = replace(mapping_inputs((0.2, 0.0)), controller_link=link)
+    decision = step(inputs, gate=MotionGate(HEARD))
+    assert not decision.open and decision.command == (0.0, 0.0) and decision.reasons == ("controller_link_lost",)
+    assert step(inputs).open                                            # without a watchdog nobody asks
+
+
+def test_a_controller_that_is_heard_drives_and_so_does_one_that_comes_back():
+    gate = MotionGate(HEARD)
+    heard = replace(mapping_inputs(), controller_link=Stamped(True, NOW - 0.05))
+    assert step(heard, gate=gate).command == (0.12, 0.0)
+    assert not step(replace(heard, controller_link=Stamped(False, NOW)), gate=gate).open
+    assert step(heard, gate=gate).command == (0.12, 0.0)
+
+
+def test_a_mission_does_not_need_the_controller():
+    assert step(mission_inputs(), gate=MotionGate(HEARD)).open
+
+
 def test_stale_command_closes():
     inputs = mapping_inputs()
     inputs.teleop_command = Stamped((0.1, 0.0), NOW - 0.3)

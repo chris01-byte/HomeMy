@@ -35,6 +35,16 @@ odometry_ekf:
     odom0_differential: false
     odom0_relative: false
 
+    # While the encoders say nothing, the driver says zero here, as surely as the wheels would. Without it the filter goes on with the
+    # last speed: after an emergency stop at 0.10 m/s it was 62 cm further after 6 s, and the robot had rolled 2 cm (2026-12-25).
+    twist0: /wheel/standstill
+    twist0_config: [false, false, false,
+                    false, false, false,
+                    true,  false, false,
+                    false, false, true,
+                    false, false, false]
+    twist0_queue_size: 5
+
     # From the gyro: the yaw rate only, already in base_link and bias-free.
     # No orientation (the sensor has no absolute heading) and no acceleration.
     imu0: /imu/yaw_rate

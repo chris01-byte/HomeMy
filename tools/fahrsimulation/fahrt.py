@@ -49,6 +49,9 @@ STATUS = {"modus": "/homemy/mapping_mode/status_json", "karte": "/homemy/map_man
 
 
 ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten des L2, die zu alt bei ihm ankommen
+# Öfter als das, und der Auftrag gelang nicht: Schuld war der Rechner. Auf GitHub stand der Roboter so mit 241 alten Meldungen drei
+# Minuten in einer Tür, durch die er am selben Tag ohne eine einzige fuhr (25.12.2026). Eigener Rückgabewert, wie EX_TEMPFAIL.
+ZU_LANGSAM, RECHNER_ZU_LANGSAM = 100, 75
 # Auf dem Roboter hat die Software den Rechner für sich, hier teilt sie ihn mit der nachgebildeten Welt. Als der Prüfrechner
 # zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
 EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
@@ -291,6 +294,44 @@ class Ausfall:
             self.signal(signal.SIGCONT)
 
 
+class Funkabriss:
+    """Beim Kartieren reißt der Funk zum Controller ab, während die Person vorwärts drückt, je Fahrt dreimal für so viele Sekunden.
+
+    Der Joystick-Treiber wiederholt dann die letzte Richtung. HomeMY muss stehen, bis der Funk wieder da ist, und danach
+    weiterfahren (Entscheidung des Projektinhabers, docs/decisions/2026-12-25-stop-when-the-controller-is-lost.md).
+    """
+
+    WEITER = 0.15           # m darf er danach noch rollen
+    ALLE = 4.0              # m zwischen zwei Abrissen
+
+    def __init__(self, f, dauer):
+        self.f, self.dauer, self.noch, self.ab, self.bis = f, dauer, 3, 2.0, None
+        self.zuegig = self.los = self.steht = None
+
+    def setzen(self, weg):
+        set_parameter(self.f.stack, "homemy_sim_controller", "radio_lost", weg)
+
+    def schauen(self):
+        jetzt, z = time.monotonic(), self.f.rek.zustand
+        if self.bis is None:
+            self.zuegig = (self.zuegig or jetzt) if z["v"] > 0.1 else None
+            if self.noch and z["travel"] >= self.ab and self.zuegig and jetzt - self.zuegig > 1.0:
+                self.noch, self.los, self.steht, self.bis = self.noch - 1, z["travel"], None, jetzt + self.dauer
+                self.setzen(True)
+                self.f.rek.ereignis("Der Funk zum Controller reißt ab. Der Treiber ruft weiter „vorwärts“.", quelle="Prüfung")
+            return
+        weiter = self.f.rek.zustand["travel"] - self.los
+        if self.steht is None and abs(z["v"]) < 0.003:
+            self.steht = jetzt
+            self.f.rek.ereignis(f"HomeMY steht nach {100 * weiter:.0f} cm.", quelle="Prüfung")
+        if weiter > self.WEITER and self.noch >= 0 and not self.f.ohne_waechter:
+            raise Gescheitert(f"rollt ohne Funk weiter, schon {100 * weiter:.0f} cm")
+        if jetzt >= self.bis:
+            self.setzen(False)
+            self.ab, self.bis, self.zuegig = z["travel"] + self.ALLE, None, None
+            self.f.rek.ereignis("Der Funk ist wieder da.", quelle="Prüfung")
+
+
 class Nothalt:
     """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang. Danach darf sich nichts bewegen, bis ein
     neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
@@ -465,8 +506,23 @@ def kartieren(f, args):
     gesamt, zuletzt = len(f.welt["mapping_route"]["waypoints"]), None
     set_parameter(f.stack, "homemy_sim_controller", "driving", True)
     ende = time.monotonic() + args.frist
+    funk = Funkabriss(f, args.funkabriss) if args.funkabriss else None
+    bewegt = time.monotonic(), None
     while not (f.bediener and f.bediener["done"]):
-        f.warte(0.2)
+        f.warte(0.05 if funk else 0.2)
+        if funk:
+            funk.schauen()
+        # Wer schon drückt, wenn die Motoren erst Strom bekommen, muss einmal loslassen (Regel 6 der Bewegungsfreigabe). Ein Mensch merkt
+        # das und drückt neu. Dieser hier hielt auf einem langsamen Rechner zehn Minuten lang fest (GitHub, 25.12.2026).
+        lage = tuple(round(rek.zustand[k], 2) for k in ("x", "y", "yaw"))
+        if lage != bewegt[1] or funk and funk.bis is not None:
+            bewegt = time.monotonic(), lage
+        elif time.monotonic() - bewegt[0] > 5.0:
+            rek.ereignis(f"Er rührt sich nicht ({', '.join(f.status['tor']['reasons']) or 'Freigabe offen'}): Der Mensch lässt los und drückt neu.")
+            set_parameter(f.stack, "homemy_sim_controller", "driving", False)
+            f.warte(0.5)
+            set_parameter(f.stack, "homemy_sim_controller", "driving", True)
+            bewegt = time.monotonic(), None
         raum = next((r["titel"] for r in f.welt["rooms"].values()
                      if r["box"][0] <= rek.zustand["x"] <= r["box"][1] and r["box"][2] <= rek.zustand["y"] <= r["box"][3]), zuletzt)
         if raum != zuletzt:
@@ -475,7 +531,8 @@ def kartieren(f, args):
         if rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
         if time.monotonic() > ende:
-            raise Gescheitert(f"Route nach {args.frist:.0f} s nicht fertig, Wegpunkt {f.bediener['waypoint_index']} von {gesamt}")
+            raise Gescheitert(f"Route nach {args.frist:.0f} s nicht fertig, Wegpunkt {f.bediener['waypoint_index']} von {gesamt}, "
+                              f"Freigabe: {', '.join(f.status['tor']['reasons']) or 'offen'}")
     f.warte(1.0)
     f.befehl("modus", command="disable")
     rek.ereignis("Alle Räume abgefahren, die Karte wird gespeichert.")
@@ -633,6 +690,8 @@ def main():
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
     p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
+    p.add_argument("--funkabriss", type=float, default=0.0, metavar="S",
+                   help="beim Kartieren dreimal so lange kein Funk zum Controller, während die Person vorwärts drückt")
     p.add_argument("--nothalt", default="", metavar="ART",
                    help="je Auftrag knopf, schalter, schieben, motor, ziel oder nichts, mit Komma getrennt: Not-Halt oder Ausfall eines "
                         "Fahrmotors mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
@@ -687,6 +746,7 @@ def main():
     with launched("home_sim.launch.py", argumente, ready_timeout=60.0, storage_root=str(arbeit)) as stack:
         f = Fahrt(stack, welt, start)
         f.start_karte = f.rek.start = tuple(start_karte)
+        f.ohne_waechter = any(a.startswith("motion_gate_params_file:=") for a in args.startwert)       # zum Vergleich mit früher
         try:
             {"kartieren": kartieren, "raum": raum}[args.was](f, args)
         except Gescheitert as fehler:
@@ -727,6 +787,9 @@ def main():
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
+    if not gut and not args.ausfall and griff_ein["zu_spaet"] > ZU_LANGSAM:
+        print(f"Der Prüfrechner kam {griff_ein['zu_spaet']}-mal nicht mit. Diese Fahrt sagt nichts über den Roboter.")
+        return RECHNER_ZU_LANGSAM
     return 0 if gut else 1
 
 

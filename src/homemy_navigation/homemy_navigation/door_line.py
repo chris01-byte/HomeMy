@@ -30,6 +30,7 @@ SCALE = 0.004                   # m less room cost e times as much. With 6 mm a 
                                 # crosses the threshold a little askew; the noise of the LiDAR then made the motion gate stop the robot there
 FIRM = 0.004                    # m, noise of a measured surface: nearer the robot must not plan to come
 KEEP = 0.05                     # price of 5 cm beside the line that it is on, on 2.5 cm: of many ways alike the same one again
+SIDE = 1.0                      # price of beginning 5 cm away from the side from which the robot comes; the square of that
 BEND = 0.15                     # price of 2 degrees more on 2.5 cm, a radius of 0.72 m
 THRESHOLD = 0.5                 # how likely there is one. At 0.05 m/s its edge turns the robot square to it, by up to 12 degrees
 BESIDE = 1000.0                 # so much more at most does a place cost than the next one, 1 cm beside it. Between them the mean counts, and a tenth of
@@ -95,7 +96,8 @@ def room_along(course: np.ndarray, points: np.ndarray, arms: tuple, half_width: 
 
 
 def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: float, begin: float, end: float,
-             straight: tuple, start: Optional[tuple] = None, guarded: float = 0.02, apart: float = 0.0, last: Optional[np.ndarray] = None) -> Optional[np.ndarray]:
+             straight: tuple, start: Optional[tuple] = None, guarded: float = 0.02, apart: float = 0.0, last: Optional[np.ndarray] = None,
+             side: Optional[float] = None) -> Optional[np.ndarray]:
     """Rows of (along, across, direction, room) from ``begin`` to ``end``; None: nothing leads through.
 
     points: what the small LiDAR sees, handles: what only the L2 sees, both relative to the door: x through it, y to the left.
@@ -107,6 +109,7 @@ def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: f
     apart: so much of the room to ``points`` does not count, because the motion gate asks for it.
     last: the line that was found before. A metre in front of the door many are as good, and with another one every second the
         robot turned to and fro there (calculated drive, 2026-12-24).
+    side: without a start, so far across the robot is: the line begins there rather than on the other side.
     """
 
     steps = max(2, round((end - begin) / (ALONG * CELL[0])) + 1)
@@ -151,7 +154,8 @@ def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: f
             value[k] = (1.0 - likely) * value[k] + likely * np.minimum(value[k][:, STEEPEST:STEEPEST + 1], value[k] + STUCK)
 
     if start is None:
-        first = int(np.argmin(value[0, :, STEEPEST]))
+        coming = 0.0 if side is None else SIDE * ((across - min(max(side, -WIDEST), WIDEST)) / 0.05) ** 2
+        first = int(np.argmin(value[0, :, STEEPEST] + coming))
         y, yaw = float(across[first]), 0.0
     else:
         y, yaw = start

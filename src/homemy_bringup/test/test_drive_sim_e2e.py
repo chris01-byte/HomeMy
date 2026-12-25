@@ -303,6 +303,22 @@ def mapping_run_then_drive_to_rooms(stack):
         set_parameter(stack, "homemy_sim_controller", "connected", True)
         probe.spin_until(lambda: probe.gate["open"], 10, "driving continues when the controller is back")
 
+        # Out of range: the driver of the joystick repeats "forward", and only the watchdog tells that nobody presses it any more.
+        resumed_at = time.monotonic()
+        probe.spin_until(lambda: probe.moved_since(resumed_at) > 0.10, 20, "drives again")
+        set_parameter(stack, "homemy_sim_controller", "radio_lost", True)
+        lost_at = time.monotonic()
+        probe.spin(1.0)
+        stopped_at = time.monotonic()
+        probe.spin(1.0)
+        assert probe.moved_since(stopped_at) < 0.005 and probe.moved_since(lost_at) < 0.15
+        assert "controller_link_lost" in probe.gate["reasons"]
+        control.drain()
+        status = control.wait_status(MODE_STATUS, lambda s: not s["mapping_mode"]["controller_connected"])
+        assert status["mapping_mode"]["state"] == "active"
+        set_parameter(stack, "homemy_sim_controller", "radio_lost", False)
+        probe.spin_until(lambda: probe.gate["open"], 10, "driving continues with the radio back")
+
         # Emergency stop pressed and released.
         set_parameter(stack, "lifecycle_bridge", "estop_pressed", True)
         probe.spin(1.0)

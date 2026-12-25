@@ -111,26 +111,36 @@ def end_reason_for_lifecycle(state: Optional[str]) -> Optional[str]:
 
 
 class ControllerTracker:
-    """Connection and activity of the wireless controller, from Joy messages.
+    """Connection and activity of the wireless controller.
 
-    The controller counts as connected while Joy messages keep arriving; the
-    joystick driver republishes its state at a fixed rate while Linux has the
-    controller (``autorepeat_rate`` of ``joy_node``). As on Amadeus there is
-    no separate supervision of the radio link (owner decision 2026-11-19).
+    The controller counts as connected while Joy messages keep arriving and,
+    ``with_link``, while it is itself heard (``/homemy/controller/link``).
+    The joystick driver alone proves nothing: after a silent radio loss it
+    repeats the last state until Linux removes the controller.
 
     Any axis beyond the dead zone or any pressed button counts as input and
-    keeps mapping mode from ending.
+    keeps mapping mode from ending, but not what the driver only repeats.
     """
 
-    def __init__(self, timeout_s: float, deadzone: float) -> None:
+    def __init__(self, timeout_s: float, deadzone: float, with_link: bool = False) -> None:
         if not math.isfinite(timeout_s) or timeout_s <= 0:
             raise ValueError("timeout_s must be positive")
         if not math.isfinite(deadzone) or not 0 <= deadzone < 1:
             raise ValueError("deadzone must be in [0, 1)")
         self.timeout_s = timeout_s
         self.deadzone = deadzone
+        self.with_link = with_link
+        self.heard_at: Optional[float] = None
         self.last_message_at: Optional[float] = None
         self.last_input_at: Optional[float] = None
+
+    def update_link(self, up: bool, now: float) -> None:
+        """What the radio-link watchdog says."""
+
+        self.heard_at = now if up else None
+
+    def _heard(self, now: float) -> bool:
+        return not self.with_link or self.heard_at is not None and 0 <= now - self.heard_at <= self.timeout_s
 
     def update(self, axes: Sequence[float], buttons: Sequence[int], now: float) -> bool:
         """Record one Joy message. Returns True when it carried any input."""
@@ -139,6 +149,7 @@ class ControllerTracker:
         active = any(
             math.isfinite(value) and abs(value) > self.deadzone for value in axes
         ) or any(button != 0 for button in buttons)
+        active = active and self._heard(now)
         if active:
             self.last_input_at = now
         return active
@@ -147,6 +158,7 @@ class ControllerTracker:
         return (
             self.last_message_at is not None
             and 0 <= now - self.last_message_at <= self.timeout_s
+            and self._heard(now)
         )
 
 

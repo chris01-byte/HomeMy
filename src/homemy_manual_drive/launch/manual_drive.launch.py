@@ -1,8 +1,9 @@
-"""Controller driving on the real robot: joystick driver and teleop.
+"""Controller driving on the real robot: joystick driver, teleop, radio-link watchdog.
 
 The teleop output goes to the motion gate (/homemy/cmd_vel/teleop), never to
-the drive. Without mapping mode and the other gate conditions, nothing moves.
-In simulation the joystick driver is replaced (see homemy_simulation).
+the drive. Without mapping mode, a controller that is heard, and the other
+gate conditions, nothing moves. In simulation the joystick driver and the
+watchdog are replaced (see homemy_simulation).
 """
 
 from launch import LaunchDescription
@@ -22,7 +23,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "start_joy_driver",
                 default_value="true",
-                description="false leaves out the joystick driver; the simulation replaces it.",
+                description="false leaves out the joystick driver and the watchdog; the simulation replaces them.",
             ),
             Node(
                 package="joy",
@@ -37,6 +38,16 @@ def generate_launch_description():
                 name="teleop_twist_joy_node",
                 parameters=[params_file],
                 remappings=[("/cmd_vel", "/homemy/cmd_vel/teleop"), ("cmd_vel", "/homemy/cmd_vel/teleop")],
+            ),
+            Node(
+                package="homemy_manual_drive",
+                executable="controller_link",
+                name="controller_link",
+                output="screen",
+                respawn=True,           # without it nobody drives by hand; back again, it has to hear the controller first
+                respawn_delay=1.0,
+                parameters=[params_file],
+                condition=IfCondition(LaunchConfiguration("start_joy_driver")),
             ),
         ]
     )

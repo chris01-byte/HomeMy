@@ -159,6 +159,19 @@ def test_commissioned_profile_drives_through_all_three_real_drivers():
             assert probe.drive["rs485_ready"] is True
             probe.spin_until(lambda: probe.map is not None, 30, "map from the real LiDAR chain")
 
+            # Out of range with the pad held: the driver of the joystick goes on with "forward", and nobody hears that the
+            # person lets go. The robot stands, and with the radio back it does what the person does (owner decision 2026-12-25).
+            set_parameter(stack, "homemy_sim_controller", "radio_lost", True)
+            lost_at = time.monotonic()
+            probe.spin(1.0)
+            stopped_at = time.monotonic()
+            probe.spin(1.5)
+            assert probe.gate["reasons"] == ["controller_link_lost"] and probe.gate["mode"] == "mapping"
+            assert probe.moved_since(stopped_at) < 0.005 and probe.moved_since(lost_at) < 0.15
+            set_parameter(stack, "homemy_sim_controller", "radio_lost", False)
+            back_at = time.monotonic()
+            probe.spin_until(lambda: probe.gate["open"] and probe.moved_since(back_at) > 0.05, 10, "drives on with the radio back")
+
             set_parameter(stack, "homemy_sim_controller", "driving", False)
             probe.spin(1.0)
             released_at = time.monotonic()

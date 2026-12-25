@@ -58,13 +58,17 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **Aufnahme von GitHub in die App:** Fahrten mit `"ausgeben": true` in `reihe.json` schreiben ihre Aufnahme verkleinert in die Ausgabe des Laufs; `aufnahme.py lesen` holt sie dort heraus. Als Artefakt `fahrt-<Name>` liegen sie 14 Tage lang vollständig bereit.
 
+**Rührt sich der Roboter beim Kartieren 5 s lang nicht,** obwohl die Person drückt, lässt sie los und drückt neu, wie jeder Mensch. Das ist nötig, wenn die Motoren erst Strom bekommen, während sie schon drückt (Regel 6 in `contracts/ros/motion-gate.md`).
+
+**Funkabriss beim Kartieren:** `kartieren --funkabriss 6` lässt dreimal für 6 s den Funk zum Controller abreißen, während die Person vorwärts drückt. Der Joystick-Treiber wiederholt die Richtung weiter. HomeMY muss nach höchstens 15 cm stehen und danach von selbst weiterfahren.
+
 **Ausfall des L2:** `--ausfall 15` hält in jedem Auftrag nach 1,5 m den Treiber des L2 für 15 s an. Der Roboter muss stehen bleiben und danach ohne neuen Befehl ankommen.
 
 **Not-Halt in der Tür:** `--nothalt knopf,schalter` drückt im ersten Auftrag den Not-Halt-Knopf und im zweiten den Schalter des Prototyps, jeweils mitten in der ersten engen Tür und 8 s lang. Beim Knopf erfährt es die Software, beim Schalter verlieren nur die Motoren den Strom. Danach muss der Roboter 12 s lang genau dort stehen bleiben, und der Auftrag muss mit dem richtigen Grund beendet sein. Dann gibt das Fahrprogramm denselben Auftrag noch einmal, und er muss aus der Tür heraus ankommen. Mit `schieben` rollt außerdem jemand den stromlosen Roboter so weit zurück, wie Platz ist (25 bis 45 cm), und dreht ihn etwas; er muss sich vor dem neuen Auftrag selbst wiederfinden. `ziel` macht dasselbe erst nach der Ankunft, 10 cm und 20°, und der nächste Auftrag beginnt von dort. Mit `motor` schaltet sich dort der linke Fahrmotor ab und antwortet weiter: Der Roboter muss es merken, sich höchstens noch 10° drehen und stehen bleiben, bis ein Mensch den Not-Halt gedrückt und gelöst und einen neuen Auftrag gegeben hat.
 
 **Gründlich kartieren:** `kartieren --gruendlich` nimmt die Route `mapping_route_thorough` der Wohnung. In Zuhause 2 fährt der nachgebildete Mensch dann auch durch die 68-cm-Tür in die Küche hinein, bis 1 m vor den Tisch. Die Reihe „tisch“ kartiert so, die anderen bleiben bei der kürzeren Route, damit sie vergleichbar bleiben.
 
-**Menschen:** `--menschen kuechentuer,gegenverkehr` lässt dem Roboter je Auftrag einen Menschen begegnen. `begegnungen.json` sagt, wo er zuerst steht, wann er losgeht, wohin, und wie lange er bleibt. Beide Laserscanner sehen ihn. Er läuft nicht in den Roboter hinein: Wer auf ihn zugeht, bleibt 35 cm davor stehen.
+**Menschen:** `--menschen kuechentuer,gegenverkehr` lässt dem Roboter je Auftrag einen Menschen begegnen. `begegnungen.json` sagt, wo er zuerst steht, wann er losgeht, wohin, und wie lange er bleibt. Beide Laserscanner sehen ihn. Er läuft nicht in den Roboter hinein: Wer auf ihn zugeht, bleibt 35 cm davor stehen. Und er zwängt sich nicht an ihm vorbei, wo kein Platz für seine Schultern ist, sondern wartet. In Zuhause 2 und 3 gibt es je vier Begegnungen.
 
 **An den Tisch:** `--ziel kuechentisch,flur` gibt den Auftrag `go_to_table`. HomeMY fährt mit Nav2 vor den Tisch, misst seine Kante mit dem L2 und fährt an sie heran, bis der Arm die Stelle erreicht. Vor dem nächsten Auftrag muss er erst vom Tisch weg. Die Tische stehen unter `tische` in der Wohnungsdatei: Stelle auf dem Tisch, wie weit sie hinter der Kante liegt, Arm und Startplatz.
 
@@ -74,7 +78,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 ## Lange Fahrten auf GitHub
 
-Ändert sich `reihe.json` oder eine Datei im Ordner `anlass`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich. Wer eine Probe braucht, schreibt den Grund in die Datei seines Zweigs, etwa `anlass/fahrsimulation.txt`, und nur dorthin: So ändern zwei Zweige nie dieselbe Zeile. Kommt beim Zusammenführen die Datei eines anderen Zweigs mit, wird auch gefahren.
+Ändert sich `reihe.json` oder eine Datei im Ordner `anlass`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich. Wer eine Probe braucht, schreibt den Grund in die Datei seines Zweigs, etwa `anlass/fahrsimulation.txt`, und nur dorthin: So ändern zwei Zweige nie dieselbe Zeile. Kommt beim Zusammenführen die Datei eines anderen Zweigs mit, wird auch gefahren. Kam der Prüfrechner bei einer gescheiterten Fahrt öfter als 100-mal nicht mit, wiederholt GitHub sie einmal: `fahrt.py` endet dann mit 75. Scheitert sie auf einem Rechner, der mitkam, oder zweimal, bleibt sie rot.
 
 ## Schnell rechnen statt fahren
 
@@ -85,6 +89,8 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 ```
 
 `--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. `--anhalten 1` hält ihn an jeder engen Tür irgendwo 1 bis 20 s lang fest, wie es der Riegel des L2 tut, und jedes zweite Mal auch rückwärts. Der L2 ist hier so unzuverlässig wie sein echter Filter: Er übersieht manche Klinke (`UEBERSEHEN`) und meldet manchmal das ganze Türblatt als vorstehend (`GANZES_BLATT`). `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
+
+`--schuhe 7` stellt bei jeder Reihe sieben andere niedrige Dinge an die Wände, die nur der L2 sieht. Was in der Wohnung sonst über oder unter der Ebene des kleinen Lasers steht, etwa Tischplatten, Waschbecken und die Schuhe in „Zuhause 3“, zeigt er in jedem Fall.
 
 `--karte <Ordner>` rechnet auf der Karte, die der Roboter mit `fahrt.py kartieren --lager <Ordner>` selbst gemacht hat. Dort fehlen Wandstücke, die sein Laser nie sah, und genau daran scheiterte die Türregel einmal, obwohl auf der gerechneten Karte alles gelang.
 

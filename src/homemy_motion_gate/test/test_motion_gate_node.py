@@ -73,6 +73,7 @@ def harness(request):
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
         "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
         "pmu": driver.create_publisher(DiagnosticStatus, "/pmu/status", 10),
+        "link": driver.create_publisher(Bool, "/homemy/controller/link", 10),
     }
     h.pmu, h.cuts = None, 0                             # (motion_state, estop_seq); how often the gate wanted the power cut
 
@@ -87,7 +88,7 @@ def harness(request):
     h.pubs = pubs
     h.mission, h.posts, h.door = False, [], None        # posts: (x, y) in base_link
     h.wall_at = None
-    h.silent, h.sees = False, True
+    h.silent, h.sees, h.link = False, True, None
     h.command = (0.15, 0.0)
 
     def publish_inputs():
@@ -100,6 +101,8 @@ def harness(request):
         pubs["estop"].publish(Bool(data=False))
         if h.pmu is not None:
             pubs["pmu"].publish(DiagnosticStatus(values=[KeyValue(key=k, value=v) for k, v in zip(("motion_state", "estop_seq"), h.pmu)]))
+        if h.link is not None:
+            pubs["link"].publish(Bool(data=h.link))
         if not h.silent:
             twist = Twist()
             twist.linear.x, twist.angular.z = h.command
@@ -173,11 +176,33 @@ def test_mapping_command_passes_and_stops_on_release_silence_and_obstacle(harnes
     assert harness.out[-1] == pytest.approx((-0.1, 0.0))
 
 
+@pytest.mark.parametrize("harness", [[Parameter("controller_link_topic", value="/homemy/controller/link"),
+                                      Parameter("protect_manual_driving", value=False)]], indirect=True)
+def test_the_controller_must_be_heard(harness):
+    """The driver of the joystick repeats the held direction all the time."""
+
+    harness.run(1.0)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["controller_link_lost"]
+    harness.link = True
+    harness.run(0.6)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0)) and harness.status[-1]["open"] is True
+    harness.link = False
+    harness.run(0.3)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["controller_link_lost"]
+    harness.link = True
+    harness.run(0.3)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0))
+    harness.link = None                                 # the watchdog itself is gone
+    harness.run(0.5)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["controller_link_lost"]
+
+
 def test_the_owner_drives_by_hand_without_collision_protection():
     """Owner decision 2026-12-23; the values of the robot."""
 
     values = yaml.safe_load(CONFIG.read_text())["motion_gate"]["ros__parameters"]
     assert values["protect_manual_driving"] is False and values["mapping_max_linear_mps"] == 0.20
+    assert values["controller_link_topic"] == "/homemy/controller/link"     # and stops when the controller is lost (2026-12-25)
 
 
 @pytest.mark.parametrize("harness", [[Parameter("protect_manual_driving", value=False)]], indirect=True)

@@ -12,7 +12,7 @@ Until now the arm was meant to fall into its hanging pose at every loss of bus o
 
 Not selected: falling as the safe state (as before), and a brake at J2 that closes without power. Only the brake would also cover a loss of power; it needs a mechanical change of the arm.
 
-Arm repository, branch `claude/halten-statt-fallen` (its `docs/fallsicherheit.md`):
+Arm repository, in its `main` since 2026-12-25 (its `docs/fallsicherheit.md`):
 
 - The motors' own watchdog is off. Without the bus each motor keeps its last set point.
 - The node `arm_waechter` lets no command through that takes the force from a motor that holds. After a fault it holds until a person releases again or has the arm lowered; the arm stays up meanwhile.
@@ -51,5 +51,5 @@ Until step 2: work with raised arms only where they may fall.
 - The arm does not let go when it is stuck somewhere either. It then presses with at most its torque limits, about 20 to 30 N at the hand. `arm/freigeben` with false makes it yield, otherwise the emergency stop.
 - A motor switches itself off when the voltage sags (undervoltage fault); then its joint falls. The supply needs reserve for both arms, base and lift at once.
 - The motors keep holding after all programs have ended. Lower the arms before stopping the software or switching off the power.
-- **The first real motor holds without the bus (2026-12-25):** an RS02 on a table, 1 Nm at most, stood 0.02° off its pose after 70 s with the USB cable pulled, still in operation (`tools/haltetest` in the arm repository, branch `claude/haltetest-rs02`). Still to show: the same with an RS00 (J5, J6), and that a motor keeps to its torque limit. No arm moves before that.
+- **The first real motor holds without the bus (2026-12-25):** an RS02 on a table, 1 Nm at most, stood 0.02° off its pose after 70 s with the USB cable pulled, still in operation (`tools/haltetest` in the arm repository). Still to show: the same with an RS00 (J5, J6), and that a motor keeps to its torque limit. No arm moves before that.
 - Rollback: the arm repository's commit `80cf87f`; then the motors let go 0.2 s after the last set point.

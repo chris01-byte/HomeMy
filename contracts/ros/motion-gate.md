@@ -23,6 +23,7 @@ Inputs:
 | `/pmu/status` | `diagnostic_msgs/DiagnosticStatus` | only on a robot with a PMU (`pmu_status_topic`): `motion_state` and `estop_seq`, see rule 8 | 1.0 s |
 | `/homemy/localization/ready` | `std_msgs/Bool` | position on the map is trusted | 1.0 s |
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
+| `/homemy/controller/link` | `std_msgs/Bool` | the controller itself is heard ([`manual-drive.md`](../hardware/manual-drive.md)) | 0.2 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
 | `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door | 0.5 s |
@@ -42,7 +43,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
 
    | Mode | Condition | Commands from | Additionally required |
    | --- | --- | --- | --- |
-   | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | nothing; a released or silent controller gives zero |
+   | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | the controller is heard, `controller_link_lost` otherwise (owner decision 2026-12-25); released gives zero |
    | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready, fresh scan |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.
@@ -62,7 +63,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    - The gate is open only while `/pmu/status` says `motion_state` = `ENABLED` and is not older than 1 s. Otherwise the reason is `pmu_not_enabled`. So the wheels stand while the PMU has the arms laid down for up to 20 s before it cuts the power; the lifecycle state stays READY in that time on purpose. It is a pause: a running mission waits as for a drive that does not answer.
    - Another `estop_seq` than the one heard before counts as an emergency stop (rule 6), also if nobody here saw the button. Empty means not known and changes nothing.
    - `motors_on_since` counts for nothing there: every enable gives the motors their power back, and that would end the order that asked for it.
-   - **A wheel that nobody can stop loses its power at once** ([`motion-control.md`](motion-control.md), "Supervision"). When the drive reports `cannot_stop`, or falls silent for 1 s after it reported `turning`, the gate calls `/pmu/motion_stop_now`, every 0.3 s until the PMU has locked motion or the drive has stopped the motor. Raised arms drop then; while driving they hang down. Only what begins while the motors have power counts, so the gate does not cut it again right after somebody has enabled motion. Without a PMU only the emergency-stop switch helps; the reason `wheel_cannot_be_stopped` lets the mission manager say so.
+   - **A wheel that nobody can stop loses its power at once** ([`motion-control.md`](motion-control.md), "Supervision"). When the drive reports `cannot_stop`, or falls silent for 1 s after it reported `turning`, the gate calls `/pmu/motion_stop_now`, every 0.3 s until the PMU has locked motion or the drive has stopped the motor. Raised arms drop then, and what they hold with them: while the robot carries something its arms are up during the drive (owner, 2026-12-25). So this is the last resort, and a way to stop the wheels before it is open ([`drivebase-commissioning.md`](../hardware/drivebase-commissioning.md), "Known Gap"). Only what begins while the motors have power counts, so the gate does not cut it again right after somebody has enabled motion. Without a PMU only the emergency-stop switch helps; the reason `wheel_cannot_be_stopped` lets the mission manager say so.
 
 When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own watchdog is always fed with a known command.
 

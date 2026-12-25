@@ -5,18 +5,22 @@
   <version>0.1.0</version>
   <description>
     Manual driving with the wireless DualShock 4: the teleop profile that
-    sends direction-pad commands to the motion gate.
+    sends direction-pad commands to the motion gate, and a watchdog that says
+    whether the controller is still heard.
   </description>
   <maintainer email="homemy@example.com">HomeMy</maintainer>
   <license>MIT</license>
 
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <exec_depend>joy</exec_depend>
   <exec_depend>teleop_twist_joy</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
-  <test_depend>python3-yaml</test_depend>
 
   <export>
     <build_type>ament_python</build_type>

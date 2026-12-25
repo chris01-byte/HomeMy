@@ -354,6 +354,12 @@ S0 bis S4 können sofort beginnen und brauchen weder Fahrgestell noch PMU. S1 is
 | --- | --- |
 | E22 | Den Prototyp im Labor sichert ein externer, hardwareseitig eingebauter Not-Halt-Schalter. Er wirkt ohne Software. Die Überbrückung meldet der Software deshalb weiter fest „Not-Halt nicht gedrückt“. |
 
+### Entschieden am 25.12.2026
+
+| Nr. | Entscheidung |
+| --- | --- |
+| E23 | E18 ist aufgehoben: Reißt die Funkverbindung zum Controller ab, hält HomeMy an, auch wenn der Joystick-Treiber die letzte Richtung noch wiederholt. Seit dem 23.12.2026 gibt es beim Fahren von Hand keinen Kollisionsschutz mehr, der das auffangen würde (`docs/decisions/2026-12-25-stop-when-the-controller-is-lost.md`). |
+
 ## 11. Risiken und offene Messungen
 
 - **Kippen beim Greifen nach vorn.** Die Antriebsachse liegt 108 mm hinter der Vorderkante, vorn gibt es keine Stützrolle. Die Grenzen des Arbeitsraums müssen aus Gewichten und Schwerpunkt berechnet werden.

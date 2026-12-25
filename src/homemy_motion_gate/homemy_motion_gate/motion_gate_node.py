@@ -84,6 +84,7 @@ class MotionGateNode(Node):
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
         declare("estop_topic", "/homemy/safety/estop")
         declare("drive_state_topic", "/homemy/drivebase/state_json")
+        declare("controller_link_topic", "")       # /homemy/controller/link: who drives by hand must be heard
         declare("pmu_status_topic", "")             # /pmu/status on a robot with a PMU
         declare("pmu_stop_now_service", "/pmu/motion_stop_now")
         declare("localization_ready_topic", "/homemy/localization/ready")
@@ -98,6 +99,7 @@ class MotionGateNode(Node):
         declare("lifecycle_timeout_s", 3.0)
         declare("estop_timeout_s", 1.0)
         declare("command_timeout_s", 0.25)
+        declare("controller_link_timeout_s", 0.2)
         declare("localization_timeout_s", 1.0)
         declare("scan_timeout_s", 0.3)
         declare("drive_timeout_s", 1.0)
@@ -138,17 +140,21 @@ class MotionGateNode(Node):
                 lifecycle_timeout_s=float(value("lifecycle_timeout_s")),
                 estop_timeout_s=float(value("estop_timeout_s")),
                 command_timeout_s=float(value("command_timeout_s")),
+                controller_link_timeout_s=float(value("controller_link_timeout_s")),
                 localization_timeout_s=float(value("localization_timeout_s")),
                 scan_timeout_s=float(value("scan_timeout_s")),
                 drive_timeout_s=float(value("drive_timeout_s")),
                 clear_time_s=float(value("clear_time_s")),
                 protect_manual_driving=bool(value("protect_manual_driving")),
+                with_controller_link=bool(value("controller_link_topic")),
                 with_pmu=bool(value("pmu_status_topic")),
                 pmu_timeout_s=float(value("pmu_timeout_s")),
             )
         )
         if not self.gate.config.protect_manual_driving:
             self.get_logger().warning("Driving by hand has no collision protection (protect_manual_driving: false).")
+        if not self.gate.config.with_controller_link:
+            self.get_logger().warning("After a silent radio loss a held direction goes on for up to 20 s (no controller_link_topic).")
         self.door_side_min, self.door_side_timeout = float(value("door_side_margin_min_m")), float(value("door_side_margin_timeout_s"))
         self.door_side_speed = float(value("door_side_margin_max_linear_mps"))
         if not 0.0 < self.door_side_min <= self.guard.margin_m:
@@ -181,6 +187,8 @@ class MotionGateNode(Node):
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
         self.create_subscription(Bool, str(value("estop_topic")), self._on_estop, 10)
         self.create_subscription(String, str(value("drive_state_topic")), self._on_drive, 1)
+        if self.gate.config.with_controller_link:
+            self.create_subscription(Bool, str(value("controller_link_topic")), self._setter("controller_link"), 10)
         if self.gate.config.with_pmu:
             self.create_subscription(DiagnosticStatus, str(value("pmu_status_topic")), self._on_pmu, 10)
             self.stop_now = self.create_client(Trigger, str(value("pmu_stop_now_service")))

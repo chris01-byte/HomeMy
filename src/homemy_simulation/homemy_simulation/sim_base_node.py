@@ -205,6 +205,9 @@ class SimBase(Node):
                                 str(value("mass_file")), float(value("total_kg")), str(value("casters_mm")))
         self.physical = hasattr(self.world, "imu")
         self.motor_ramps = bool(value("motor_ramps"))
+        if self.motor_ramps and not self.physical:
+            # The flat home has a lag of its own in place of the ramps. Both together delayed the wheels twice.
+            self.world.tau_up_s = self.world.tau_down_s = 1e-3
         start_pose = [float(v) for v in value("start_pose")]
         if len(start_pose) == 3:
             self.world.place(start_pose)

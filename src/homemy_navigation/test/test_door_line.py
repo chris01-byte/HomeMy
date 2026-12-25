@@ -8,7 +8,7 @@ import pytest
 
 from homemy_navigation.door_line import STEEPEST, TURN, room_along, roomiest
 from homemy_navigation.door_path import (Door, DoorPath, Lane, Limits, back_of_the_wall, depth_of_the_frame, follow, juts, measure, resample,
-                                          sides)
+                                          sides, straighten)
 
 L = Limits()
 FRONT, WIDE = 2.0, 0.68                 # the face of the wall, and the clear width of the door around y = 1
@@ -383,3 +383,38 @@ def test_the_line_goes_on_from_where_the_robot_is_and_does_not_steer_on_the_thre
     real = min(room_along(found, in_the_door(truth), L.arms, L.half_width), room_along(found, in_the_door(handle), L.arms, L.half_width) - 0.023)
     assert found[:, 3].min() == pytest.approx(real, abs=0.005)
     assert roomiest(in_the_door(scan), in_the_door(handle), L.arms, L.half_width, 0.02, 1.0, (0.19, 0.33, 0.39), (0.0, 0.6)) is None      # wedged in
+
+
+def tight_door(half_right, half_left=0.34):
+    """A narrow door whose right post seems to stand closer to its axis than it does: one noisy view from far away."""
+
+    return np.vstack([line((FRONT, 1.0 + half_left), (FRONT, 2.5)), line((FRONT, 1.0 - half_right), (FRONT, -0.5)),
+                      line((FRONT, 1.0 + half_left), (FRONT + 0.10, 1.0 + half_left)), line((FRONT, 1.0 - half_right), (FRONT + 0.10, 1.0 - half_right))])
+
+
+def through(points, robot, last_line=None):
+    path = resample([robot[:2], (1.75, 1.0), (5.5, 1.0)], 0.05)
+    return straighten(path, Door(FRONT, 1.0, 0.0, WIDE), points, robot=robot, depth=0.10, last_line=last_line)
+
+
+def test_from_far_away_a_little_less_room_on_the_usual_line_makes_it_search_no_other():
+    """5 mm for a moment, where it had 3 cm: noise. The robot took a searched line and kept to such ones for 22 answers, which began now to
+    the left and now to the right of the door, 20 s long (calculated drive, 2026-12-25)."""
+
+    beside, before = (FRONT - 0.90, 0.40, 0.6), (FRONT - 0.30, 1.0, 0.0)
+    usual = through(tight_door(0.34), beside)[3]
+    assert usual.course is None
+    noisy = tight_door(0.3155)
+    assert through(noisy, beside, usual)[3].course is None                  # still a metre away, and the usual line was good a second ago
+    searched = through(noisy, before, usual)[3]
+    assert searched.course is not None                                      # right in front of it the view is exact: that counts
+    assert through(tight_door(0.34), beside, searched)[3].course is None    # and from beside it the usual line again, as soon as it has room
+    assert through(tight_door(0.34), before, searched)[3].course is not None                # on a searched line it stays on it
+
+
+def test_the_searched_line_begins_on_the_side_from_which_the_robot_comes():
+    walls = tight_door(0.345, 0.345) - (FRONT, 1.0)
+    straight = (0.19, 0.27, 0.33)
+    left, right = (roomiest(walls, np.empty((0, 2)), L.arms, L.half_width, -0.80, 1.0, straight, side=side) for side in (0.6, -0.6))
+    assert left[0, 1] > 0.10 and right[0, 1] < -0.10
+    assert np.abs(left[(left[:, 0] > -0.15) & (left[:, 0] < 0.30), 1]).max() < 0.03        # between the posts it is in the middle all the same

@@ -125,6 +125,14 @@ Erwartet:
 ls /dev/input/js0
 ```
 
+HomeMy fährt von Hand nur, solange er den Controller hört. Nach dem Bauen der Software einmal mit dem Controller durch die Wohnung gehen, während dieses Programm zuhört; es bewegt nichts:
+
+```bash
+ros2 run homemy_manual_drive controller_link_check 300
+```
+
+Am Ende steht, ob die Grenze von 0,15 s passt. Wenn nicht, den vorgeschlagenen Wert als `link_timeout_s` eintragen (Vertrag `contracts/hardware/manual-drive.md`, Schritt M1).
+
 ## 4. Gesperrt starten
 
 Die örtliche Datei anlegen. Die Vorlage enthält nur Kommentare und schaltet nichts frei:
@@ -220,7 +228,7 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 3. Startprofil starten, in der App den Kartiermodus einschalten.
 4. Steuerkreuz kurz nach oben: Beide Räder müssen vorwärts drehen. Dreht eines rückwärts, `invert_left` oder `invert_right` umstellen.
 5. Loslassen: Die Räder stehen innerhalb einer halben Sekunde.
-6. Steuerkreuz halten und den Controller ausschalten: notieren, wie lange die Räder weiterdrehen.
+6. Steuerkreuz halten und den Controller ausschalten, danach noch einmal halten und außer Reichweite gehen: Die Räder müssen jedes Mal nach deutlich weniger als einer halben Sekunde stehen. Zeit notieren.
 7. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. Dann, nur aufgebockt, **das Steuerkreuz gedrückt halten und den Schalter lösen: Die Räder müssen stehen bleiben**, bis das Steuerkreuz einmal losgelassen wurde. Im Protokoll steht „Die Motoren waren ohne Strom“. Der Treiber merkt das nur daran, dass die Motoren ohne Strom vergessen, was er in sie geschrieben hat. Das ist bisher eine Annahme (`contracts/hardware/drivebase-commissioning.md`). Drehen die Räder von selbst weiter: nicht weitermachen und das Ergebnis im Vertrag festhalten.
 8. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
 

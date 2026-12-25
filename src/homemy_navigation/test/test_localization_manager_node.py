@@ -3,6 +3,7 @@
 import json
 import math
 import pathlib
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -41,6 +42,8 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
     mount.transform.translation.x, mount.transform.translation.y = geometry.lidar_xy
     mount.transform.rotation.w = 1.0
     node.tf_buffer.set_transform_static(mount, "test")
+    node.told, node.moved_pub = [], SimpleNamespace(publish=lambda message: node.told.append(message.frame_id))
+    node.heard_drive = True                     # else it says once that it does not know, see below
     node.sent = []
     node._send_initial_pose = lambda pose, sigmas, source, matched=1.0: node.sent.append((pose, sigmas, source, matched))
     rng = np.random.default_rng(5)
@@ -147,6 +150,7 @@ def test_a_robot_that_was_pushed_without_motor_power_finds_itself_or_knows_that_
     manager.sees(NOW, moving=False)
     [(pose, *_)] = manager.sent
     assert math.dist(pose[:2], NOW[:2]) < 0.04 and abs(math.degrees(pose[2] - NOW[2])) < 1.5
+    assert manager.told == ["unknown"]                                  # no scan from before says how it came here
 
     # Too far for this search. At its rim the scan fits well and is wrong.
     monkeypatch.setattr(manager, "_robot_pose", lambda *_: (NOW[0], NOW[1] + 0.75, NOW[2]))
@@ -200,18 +204,47 @@ def test_pushed_where_the_map_hardly_knows_the_room_it_knows_how_far_it_was_move
     [(pose, _, source, matched)] = manager.sent
     assert math.dist(pose[:2], PUSHED[:2]) < 0.03 and abs(math.degrees(pose[2] - PUSHED[2])) < 1.5
     assert source == "how far it was moved" and 0.4 < matched < 0.8 and not manager.moved
+    assert manager.told == ["moved"]                                    # whoever remembers a way back forgets it
 
 
 def test_pushed_too_far_there_it_does_not_trust_its_position_any_more(hardly_known):
     without_power(hardly_known, until=8.0)
     hardly_known.sees((7.0, 2.2, 0.4), moving=False)
     assert hardly_known.sent == [] and hardly_known.moved and not hardly_known.guard.ready
+    assert hardly_known.told == ["moved"]
 
 
 def test_not_pushed_it_goes_on_trusting_its_position_there(hardly_known):
     without_power(hardly_known, until=8.0)
     hardly_known.sees(HERE, moving=False)
     assert hardly_known.sent == [] and not hardly_known.moved and hardly_known.guard.ready and hardly_known.look is None
+    assert hardly_known.told == []                                      # and it still knows on which way it came
+
+
+def test_after_its_own_start_it_cannot_know_what_happened_before(manager):
+    manager.heard_drive = False
+    drive(manager, False, None)
+    assert manager.told == []
+    drive(manager, True, None)
+    drive(manager, True, None)
+    assert manager.told == ["unknown"]
+
+
+@pytest.mark.parametrize("why", ["no scan", "mapping", "it spins"])
+def test_if_nobody_can_say_whether_it_was_pushed_it_says_so(hardly_known, why):
+    """Then nobody may go back on the way that was known before."""
+
+    manager = hardly_known
+    if why == "mapping":
+        manager.mode = lm.MODE_MAPPING
+    without_power(manager, until=8.0)
+    if why == "no scan":
+        manager.clock += 6.0
+        manager._match_nearby(manager.clock)
+    elif why == "it spins":
+        manager.trusted.add(manager.clock, HERE)
+        manager._on_wheels_spin(spin_since(int(manager.clock)))
+    assert manager.told == ["unknown"]
 
 
 def test_a_connection_that_was_gone_for_a_moment_says_nothing_about_the_wheels(hardly_known):
@@ -220,7 +253,7 @@ def test_a_connection_that_was_gone_for_a_moment_says_nothing_about_the_wheels(h
     drive(hardly_known, False, None)
     assert hardly_known.before is not None
     drive(hardly_known, True, None)
-    assert hardly_known.before is None and hardly_known.look is None
+    assert hardly_known.before is None and hardly_known.look is None and hardly_known.told == []
 
 
 def test_after_a_motor_that_could_not_be_stopped_it_looks_how_far_the_robot_has_come(hardly_known):
@@ -233,7 +266,7 @@ def test_after_a_motor_that_could_not_be_stopped_it_looks_how_far_the_robot_has_
     manager.sees(PUSHED, moving=False)
     [(pose, _, source, _matched)] = manager.sent
     assert math.dist(pose[:2], PUSHED[:2]) < 0.03 and abs(math.degrees(pose[2] - PUSHED[2])) < 1.5
-    assert source == "how far it was moved" and not manager.moved
+    assert source == "how far it was moved" and not manager.moved and manager.told == ["moved"]
 
 
 @pytest.mark.parametrize("broken", ["{", "[]", "3", "null"])

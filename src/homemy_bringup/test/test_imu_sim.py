@@ -15,6 +15,7 @@ import math
 import random
 import time
 
+import pytest
 from geometry_msgs.msg import PoseStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.executors import SingleThreadedExecutor
@@ -231,5 +232,30 @@ def test_fused_odometry_follows_the_gyro_and_falls_back_to_the_wheels():
             bench.spin(1.0)
             set_parameter(stack, "homemy_sim_base", "imu_silent", False)
             bench.spin_until(lambda: bench.yaw["ready"], 15, "gyro back")
+        finally:
+            bench.close()
+
+
+def test_without_power_for_the_motors_the_fused_odometry_stands():
+    """The filter went on with the last speed: 62 cm in the 6 s after an emergency stop, and the robot had rolled 2 cm (2026-12-25)."""
+
+    with launched_plain("imu_sim.launch.py", arguments(True)) as stack:
+        bench, at = Bench(stack), {}
+        try:
+            for topic, kind, pose in (("/odom", Odometry, lambda m: m.pose.pose), ("/homemy/sim/ground_truth", PoseStamped, lambda m: m.pose)):
+                bench.node.create_subscription(
+                    kind, topic, lambda m, topic=topic, pose=pose: at.__setitem__(topic, (pose(m).position.x, pose(m).position.y)), 50)
+            bench.spin_until(lambda: bench.yaw is not None and bench.yaw["ready"], 40, "bias learned")
+            bench.spin_until(lambda: len(at) == 2, 20, "fused odometry")
+            bench.spin(0.3, (0.0, 0.0))
+            bench.spin(3.0, (0.10, 0.0))
+            before = dict(at)
+            set_parameter(stack, "homemy_sim_base", "motor_power", False)
+            bench.spin(4.0, (0.10, 0.0))
+            way = {topic: math.dist(before[topic], at[topic]) for topic in at}
+            print(f"RESULT no motor power: fused odometry {100 * way['/odom']:.1f} cm, truth {100 * way['/homemy/sim/ground_truth']:.1f} cm")
+            assert way["/homemy/sim/ground_truth"] < 0.06
+            assert way["/odom"] < 0.10
+            assert bench.odom_rate["/odom"] == pytest.approx(0.0, abs=0.01)
         finally:
             bench.close()

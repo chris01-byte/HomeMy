@@ -24,6 +24,8 @@
 #  TOPICS:
 #    Eingang : /cmd_vel             (geometry_msgs/Twist)
 #    Ausgang : /odom                (nav_msgs/Odometry)
+#    Ausgang : /wheel/standstill    (geometry_msgs/TwistWithCovarianceStamped)
+#              Tempo null, solange die Encoder nichts sagen; fuer die Fusion
 #    Ausgang : /homemy/drivebase/state_json (std_msgs/String, Diagnose)
 #
 #  PARAMETER-INDEX (Defaults; echte Werte in config/homemy_drivebase.yaml)
@@ -47,7 +49,7 @@ import rclpy
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rcl_interfaces.msg import SetParametersResult
-from geometry_msgs.msg import Twist, TransformStamped
+from geometry_msgs.msg import Twist, TransformStamped, TwistWithCovarianceStamped
 from nav_msgs.msg import Odometry
 from std_msgs.msg import String
 from tf2_ros import TransformBroadcaster
@@ -88,6 +90,7 @@ class BaseHardware(Node):
         # -------------------------------------------------------------------
         self.declare_parameter('cmd_vel_topic', '/cmd_vel')
         self.declare_parameter('odom_topic', '/odom')
+        self.declare_parameter('standstill_topic', '/wheel/standstill')
         self.declare_parameter('state_topic', '/homemy/drivebase/state_json')
 
         # -------------------------------------------------------------------
@@ -281,6 +284,9 @@ class BaseHardware(Node):
         self.yaw = 0.0
         self.modbus_client = None
         self.last_modbus_write = 0.0
+        self.confirmed_at = 0.0         # wann beide Motoren zuletzt einen Sollwert oder den Halt bestaetigt haben
+        # So lange braucht ein Motor, bis er ihn erreicht hat. 12 ms weniger, weil das Schreiben des naechsten selbst dauert.
+        self.ramp_wait_s = max(0.0, max(self.accel_ms, self.decel_ms) / 1000.0 - 0.012)
         self.last_sent_left_rpm = None
         self.last_sent_right_rpm = None
         self.rs485_ready = False
@@ -288,6 +294,10 @@ class BaseHardware(Node):
         self.last_feedback_read = 0.0
         self.last_reconnect_try = 0.0
         self.reconnect_period_s = 2.0
+        # Dreht sich womoeglich noch ein Motor, zaehlt jeder Zentimeter: Nach 1 s ohne Verbindung rollte der Roboter 27 cm weit, weil
+        # der naechste Stopp erst nach 2 s kam (Simulation, 25.12.2026). Danach kommt die Verbindung entweder bald wieder oder nicht.
+        self.urgent_period_s, self.urgent_for_s = 0.3, 10.0
+        self.cannot_stop_since = None
         self.modbus_read_failures = 0
         self.meas_motor_rpm_left = None
         self.meas_motor_rpm_right = None
@@ -346,6 +356,9 @@ class BaseHardware(Node):
         self.cmd_sub = self.create_subscription(
             Twist, self.cmd_vel_topic, self._on_cmd_vel, 1)
         self.odom_pub = self.create_publisher(Odometry, self.odom_topic, 10)
+        self.standstill_pub = self.create_publisher(
+            TwistWithCovarianceStamped, str(gp('standstill_topic').value), 10)
+        self.odom_published_at = None                   # monotone Zeit
         self.state_pub = self.create_publisher(String, self.state_topic, 10)
         self.tf_broadcaster = TransformBroadcaster(self) if self.publish_tf else None
 
@@ -562,6 +575,9 @@ class BaseHardware(Node):
 
         if publish_odom:
             self._publish_odom(now, odom_v, odom_w)
+            self.odom_published_at = time.monotonic()
+        elif self._odometry_is_missing():
+            self._publish_standstill(now)
         self._publish_state(now, timed_out)
         self._throttled_log(timed_out)
 
@@ -605,6 +621,29 @@ class BaseHardware(Node):
             tf.transform.translation.y = self.y
             tf.transform.rotation = msg.pose.pose.orientation
             self.tf_broadcaster.sendTransform(tf)
+
+    def _odometry_is_missing(self):
+        """Seit 0,3 s kein gueltiges Encoderpaar mehr, nachdem schon welche kamen."""
+        return self.odom_published_at is not None and time.monotonic() - self.odom_published_at > 0.3
+
+    def _publish_standstill(self, stamp):
+        """Tempo null, so sicher wie die Raeder es melden wuerden.
+
+        WARUM: Mit use_imu_fusion rechnet der Filter sonst mit dem letzten
+        Tempo weiter. Nach einem Not-Halt bei 0,10 m/s waren das in 6 s 62 cm,
+        gerollt waren es 2 cm (gemessen am echten ekf_node, 25.12.2026; auf
+        Amadeus dasselbe). Schweigen beide Motoren, fehlt ihnen fast immer der
+        Strom, und die Raeder stehen. Ist nur das Datenkabel ab, drehen sie
+        womoeglich noch, bis die PMU den Strom nimmt: rund 1 s lang.
+        """
+        msg = TwistWithCovarianceStamped()
+        msg.header.stamp = stamp.to_msg()
+        msg.header.frame_id = self.base_frame_id
+        for axis in (7, 14, 21, 28):
+            msg.twist.covariance[axis] = 1e6
+        msg.twist.covariance[0] = self.odom_twist_linear_variance
+        msg.twist.covariance[35] = self.odom_twist_angular_variance
+        self.standstill_pub.publish(msg)
 
     def _publish_state(self, stamp, timed_out: bool):
         payload = {
@@ -701,10 +740,6 @@ class BaseHardware(Node):
                 self.get_logger().warn(f'Alten RS485-Client schliessen fehlgeschlagen: {exc}')
             self.modbus_client = None
 
-        # Jeder neue Client ist eine neue Zaehler-Epoche. Der Motorcontroller
-        # koennte zwischenzeitlich neu gestartet und sein Zaehler auf null
-        # gesetzt worden sein. Deshalb niemals eine alte Baseline ueber einen
-        # echten Reconnect hinweg verwenden.
         self._prepare_encoder_reconnect()
         client = None
         try:
@@ -744,6 +779,15 @@ class BaseHardware(Node):
         if not self._notice_power_loss():
             self._mark_bus_fault('rampen_nicht_lesbar')
             return
+        # Waren die Motoren ohne Strom, beginnen ihre Zaehler neu: niemals die
+        # alte Baseline. Hatten sie immer Strom, zaehlten sie weiter, und die
+        # naechste Probe holt den Weg der Luecke nach. Er fehlte sonst: nach
+        # 1 s ohne Verbindung 25 von 27 cm (Simulation, 25.12.2026).
+        if self.encoder_tracker is not None:
+            if self.loss_noticed:
+                self.encoder_tracker.reset_baseline()
+            else:
+                self.encoder_tracker.catch_up()
         if not self._write_ramps():
             self._mark_bus_fault('rampen_nicht_bestaetigt')
             return
@@ -758,8 +802,7 @@ class BaseHardware(Node):
             'Raeder muessen frei drehen, Not-Aus bereithalten.')
 
     def _prepare_encoder_reconnect(self):
-        if self.encoder_tracker is not None:
-            self.encoder_tracker.reset_baseline()
+        self.follow_watch.forget()
         self.encoder_connection_initialized = False
         self.encoder_new_measurement = False
         self.encoder_feedback_ok = False
@@ -920,7 +963,8 @@ class BaseHardware(Node):
         if self.rs485_ready:
             return
         now = time.monotonic()
-        if now - self.last_reconnect_try < self.reconnect_period_s:
+        urgent = self.cannot_stop and now - self.cannot_stop_since < self.urgent_for_s
+        if now - self.last_reconnect_try < (self.urgent_period_s if urgent else self.reconnect_period_s):
             return
         self.last_reconnect_try = now
         self.get_logger().warn('RS485 nicht bereit - versuche Neuaufbau ...',
@@ -932,7 +976,15 @@ class BaseHardware(Node):
             return False
 
         now = time.monotonic()
-        if now - self.last_modbus_write < self.modbus_write_period_s:
+        # Der Motor rechnet jede Rampe vom VORIGEN Sollwert aus, nicht von seiner
+        # wirklichen Drehzahl. Hat er den vorigen noch nicht erreicht, holt er den
+        # Rest nur im Tempo des neuen, oft winzigen Schritts auf. So schlich ein Rad
+        # nach "rueckwaerts, 50 ms Halt, drehen" noch nach 1,2 s mit einem Viertel
+        # seines Tempos, und der Waechter hielt den Motor fuer ausgefallen
+        # (Simulation, 25.12.2026). Deshalb zaehlt auch, wann beide Motoren den
+        # letzten Sollwert oder Halt bestaetigt haben.
+        if (now - self.last_modbus_write < self.modbus_write_period_s or
+                now - self.confirmed_at < self.ramp_wait_s):
             return True
         self.last_modbus_write = now
 
@@ -999,6 +1051,7 @@ class BaseHardware(Node):
         """Beide Motoren haben diese Drehzahlen bestaetigt."""
         self.last_sent_left_rpm = left_rpm
         self.last_sent_right_rpm = right_rpm
+        self.confirmed_at = time.monotonic()
         left, right = self._quantize_motor_rpm(left_rpm), self._quantize_motor_rpm(right_rpm)
         self.follow_watch.told(time.monotonic(),
                                (-left if self.invert_left else left) / self.rpm_scale,
@@ -1018,6 +1071,10 @@ class BaseHardware(Node):
         # Eine Antwort kann verloren gehen. Mit der Leseanfrage davor schweigt der Motor nach dem zweiten Versuch rund 0,3 s.
         silent = [motor_id for motor_id in silent if not self._write_motor_stop(motor_id)]
         self.cannot_stop = self._name_of(self.started)
+        if self.cannot_stop is None:
+            self.cannot_stop_since = None
+        elif self.cannot_stop_since is None:
+            self.cannot_stop_since = time.monotonic()
         if not silent:
             self._note_confirmed(0.0, 0.0)
             return True
@@ -1124,9 +1181,8 @@ class BaseHardware(Node):
         if pair is None:
             self._encoder_failure("baseline_nicht_lesbar")
             return False
-        # Beim ersten Start oder nach einem neuen Modbus-Client entsteht nur
-        # die Baseline. Kurze Lesefehler innerhalb desselben Clients behalten
-        # sie; ein echter Reconnect rebased bewusst gegen Controllerresets.
+        # Beim ersten Start und nach einem Stromausfall der Motoren entsteht
+        # nur die Baseline. Sonst holt diese Probe den Weg der Luecke nach.
         self._accept_encoder_pair(pair, sample_time)
         if self.encoder_connection_initialized:
             self.modbus_read_failures = 0

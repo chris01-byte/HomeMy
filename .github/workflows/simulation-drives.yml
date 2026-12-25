@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   list:
@@ -22,10 +23,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "drives=$(jq -c .fahrten tools/fahrsimulation/reihe.json)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A branch often takes over the commit of another one unchanged. What drives there already, or has arrived, need not drive twice.
+          before=0
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            before=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/simulation-drives.yml/runs?head_sha=$GITHUB_SHA&per_page=50" \
+              --jq "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.status != \"completed\" or .conclusion == \"success\"))] | length")
+          fi
+          if [ "$before" -gt 0 ]; then
+            echo "Commit $GITHUB_SHA drives on another branch already."
+            echo "drives=[]" >> "$GITHUB_OUTPUT"
+          else
+            echo "drives=$(jq -c .fahrten tools/fahrsimulation/reihe.json)" >> "$GITHUB_OUTPUT"
+          fi
 
   drive:
     needs: list
+    if: ${{ needs.list.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base
@@ -45,6 +61,7 @@ jobs:
       OUTAGE: ${{ matrix.drive.ausfall_s || 0 }}
       STOPS: ${{ matrix.drive.nothalt || '' }}
       THOROUGH: ${{ matrix.drive.gruendlich && '--gruendlich' || '' }}
+      RADIO: ${{ matrix.drive.funkabriss_s || 0 }}
       PEOPLE: ${{ matrix.drive.menschen || '' }}
     steps:
       - uses: actions/checkout@v4
@@ -68,15 +85,24 @@ jobs:
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source install/setup.bash
           mkdir -p aufnahme
-          python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
+          lscpu | grep -E "Model name|^CPU\(s\)"        # some of these computers are much slower than others
+          python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH --funkabriss "$RADIO" --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
             --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
       - name: Drive from room to room
         run: |
           source /opt/ros/jazzy/setup.bash
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source install/setup.bash
-          python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
-            --ausfall "$OUTAGE" --nothalt "$STOPS" --menschen "$PEOPLE" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+          drive() {
+            python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
+              --ausfall "$OUTAGE" --nothalt "$STOPS" --menschen "$PEOPLE" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+          }
+          # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so once more.
+          # A drive that fails on a computer that kept up stays failed, and so does one that fails twice.
+          code=0
+          drive || code=$?
+          if [ "$code" = 75 ]; then code=0; drive || code=$?; fi
+          exit "$code"
       - name: Print the recording for the app
         if: ${{ !cancelled() && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |

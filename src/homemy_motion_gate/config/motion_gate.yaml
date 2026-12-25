@@ -15,6 +15,10 @@ motion_gate:
     lifecycle_timeout_s: 3.0
     estop_timeout_s: 1.0
     command_timeout_s: 0.25
+    # Who drives by hand must be heard: otherwise a held direction goes on for up to 20 s after a silent radio loss
+    # (owner decision 2026-12-25, contracts/hardware/manual-drive.md). "" switches it off, here and in homemy_mapping_mode.
+    controller_link_topic: /homemy/controller/link
+    controller_link_timeout_s: 0.2
     localization_timeout_s: 1.0
     scan_timeout_s: 0.3
     clear_time_s: 0.5

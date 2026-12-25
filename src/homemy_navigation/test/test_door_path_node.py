@@ -13,7 +13,7 @@ from nav2_msgs.action import SmoothPath                               # noqa: E4
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
-from std_msgs.msg import String  # noqa: E402
+from std_msgs.msg import Header, String  # noqa: E402
 
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import DoorPathNode             # noqa: E402
@@ -506,6 +506,116 @@ def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monke
     here = node.good[4].poses                                           # on the map; the controller gets it by the wheels
     assert status["waiting"] == "" and back.header.frame_id == "odom" and here[0].pose.position.x == pytest.approx(edge, abs=0.01)
     assert here[-1].pose.position.x == pytest.approx(edge - 0.45, abs=0.04)                 # 15 cm behind the 30 cm, the goal tolerance
+
+
+def beside_a_wall(node, away, front=None) -> LaserScan:
+    """A wall to the right of the robot, ``away`` from its axle and parallel to it, and one in front of it."""
+
+    message = scan(node, 0.0, DOOR_Y)
+    angles = message.angle_min + np.arange(2160) * message.angle_increment
+    with np.errstate(divide="ignore"):
+        side = np.where(np.sin(angles) < -0.02, -away / np.sin(angles), np.inf)
+        ahead = np.where(np.cos(angles) > 0.02, ((front or 99.0) - LIDAR_X) / np.cos(angles), np.inf)
+    message.ranges = np.minimum(np.minimum(side, ahead), 9.0).astype(np.float32).tolist()
+    return message
+
+
+def away_from_the_wall() -> Path:
+    path = planned()
+    path.poses = path.poses[:40]
+    for i, pose in enumerate(path.poses):
+        pose.pose.position.x, pose.pose.position.y = -2.0 - 0.01 * i, 0.5 + 0.05 * i
+    return path
+
+
+def test_beside_a_wall_it_is_led_out_by_the_two_controllers_for_doors(node):
+    """The arm 6 cm from the wall, the way on 100 degrees to the left: the motion gate would stop every turn on the spot."""
+
+    node.map = grid()
+    stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+    node.scan = beside_a_wall(node, 0.37)
+    path, status = ask(node, away_from_the_wall())
+    assert status["controller"] == "Through" and path.header.frame_id == "odom" and status["waiting"] == ""
+    first, last = path.poses[0].pose.position, path.poses[-1].pose.position
+    assert first.x == pytest.approx(3.0, abs=0.01) and last.x > 3.3 and abs(last.y - 0.5) < 0.2     # forwards, along the wall
+    node.scan = beside_a_wall(node, 0.60)
+    path, status = ask(node, away_from_the_wall())
+    assert status["controller"] == "FollowPath" and path.header.frame_id == "map"
+
+
+def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(node, monkeypatch):
+    """Something stands right in front of it as well. Nothing is measured here, so it does not say that it steers along a measured way."""
+
+    clock, word = [100.0], []
+    node.steers_back_pub.publish = word.append
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map = grid()
+    for x in np.arange(2.0, 3.001, 0.01):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", float(x), 0.5
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        clock[0] += 0.1
+    clock[0] += 600.0                                                   # it has stood there for ten minutes
+    stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+    told = []
+    for _ in range(6):
+        node.scan = beside_a_wall(node, 0.345, front=0.20)
+        path, status = ask(node, away_from_the_wall())
+        told.append(json.loads(node.told)["controller"])
+        clock[0] += 1.0
+    assert told[-1] == "Back" and "Back" not in told[:4]
+    assert path.poses[-1].pose.position.x == pytest.approx(3.0 - 0.45, abs=0.04)                # 15 cm behind the 30 cm, the goal tolerance
+    node._tell()
+    assert word == []
+
+
+@pytest.mark.parametrize("moved", [False, True])
+def test_moved_while_nobody_counted_its_wheels_it_knows_no_way_back(node, monkeypatch, moved):
+    """After an emergency stop somebody has pushed it a little, and a person gives the next order. The wheels tell nothing of the push, so the
+    old way led to where it had never been (test stand of the L2 session, 2026-12-25). Here it stands in a narrow door and does not get on."""
+
+    clock, y = [100.0], DOOR_Y + OFF
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map = grid(0.325)
+
+    def at(x, wheels):
+        stand(node, x, y, wheels=(wheels, y))
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", wheels, y
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        node.scan = scan(node, x, y, 0.34)
+        ask(node, planned())
+        clock[0] += 1.0
+        return json.loads(node.told)["controller"]
+
+    for x in np.arange(1.20, 1.66, 0.05):
+        at(float(x), float(x) - 5.0)
+    clock[0] += 20.0
+    if moved:
+        node._on_moved(Header(frame_id="moved"))
+    said = [at(1.50, 1.65 - 5.0) for _ in range(12)]                    # 15 cm further back, and the wheels still say 1.65
+    assert ("Back" in said) is not moved
+
+
+def test_the_doors_stay_where_they_are_when_it_was_the_robot_that_moved(node):
+    """Otherwise the position on the map is put right, and what the robot has measured goes along (see above)."""
+
+    node.map, y = grid(half=0.325), DOOR_Y + OFF
+    for x in (1.0, 1.4):
+        stand(node, x, y, wheels=(x - 3.0, y))
+        node.scan = scan(node, x, y, half=0.34)
+        ask(node, planned())
+    seen = lambda: (node.doors.passages[0].seen.x, node.doors.passages[0].seen.y)       # noqa: E731
+    before = seen()
+    node._on_moved(Header(frame_id="unknown"))
+    stand(node, 1.4, y - 0.06, wheels=(1.4 - 3.0, y))
+    node._put_right("map")
+    assert seen() == before
+    stand(node, 1.4, y - 0.01, wheels=(1.4 - 3.0, y))                   # from then on it is put right as always
+    node._put_right("map")
+    assert seen()[1] == pytest.approx(before[1] + 0.05, abs=0.001)
 
 
 def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_tries_again(node, monkeypatch):

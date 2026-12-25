@@ -7,3 +7,11 @@
 25.12.2026: Das Laserbild sagt, wie weit die Räder an einer Schwelle gerutscht sind (e33dc5f)
 25.12.2026: Drei freigegebene Verbesserungen des L2 (0952c66), Antriebstest unter Last (b427fca)
 25.12.2026: Ausfall eines Fahrmotors in der engen Tür als neunte Fahrt
+25.12.2026: Menschen im engen Eck-Flur der dritten Wohnung als zehnte Fahrt
+25.12.2026: Der Motorschutz hält keinen gesunden, nur langsam folgenden Motor mehr an
+25.12.2026: HomeMY rangiert sich von Wänden und Türpfosten frei und fährt ruhiger an Türen
+25.12.2026: Antrieb nach einer Funkstille der Motoren, und kein Weg zurück nach dem Wegschieben
+25.12.2026: Halt, wenn der Funk zum Controller abreißt; die Runde kartiert mit drei Abrissen
+25.12.2026: Schuhe im Flur gelten nicht mehr als Türklinke (rote Fahrt menschen_eng an ac8832d)
+25.12.2026: Der nachgebildete Mensch am Controller lässt los und setzt zurück (zwei rote Kartierfahrten an 85d9715)
+25.12.2026: Klinken an weit offenen Türblättern; Umdrehen im schmalen Flur auf der Stelle
