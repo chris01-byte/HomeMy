@@ -37,7 +37,8 @@ def test_advances_through_waypoints_and_stops_at_the_end():
 
 
 def farthest_beside(person, line, late, before_x):
-    """How far the axle gets from the line, in metres. Commands arrive so many cycles late, and the motors have their ramps.
+    """How far the axle gets from the line, in metres. Commands arrive so many cycles late, the drive takes over a new one only every
+    0.1 s, and the motors have their ramps.
 
     Only before x: where it turns round, it rolls on over the end for as long as the command is late.
     """
@@ -45,11 +46,14 @@ def farthest_beside(person, line, late, before_x):
     x, y, yaw, wheels, orders, worst = *line[0], 0.0, np.zeros(2), [(0.0, 0.0)] * late, 0.0
     a, b = np.array(line[:-1], dtype=float), np.array(line[1:], dtype=float)
     leg = b - a
-    for _ in range(20 * 240):
+    turn = forward = 0.0
+    for tick in range(20 * 240):
         if person.done:
             return worst
         orders.append(person.press((x, y, yaw)))
-        turn, forward = orders.pop(0)
+        arrived = orders.pop(0)
+        if tick % 2:
+            turn, forward = arrived
         goal = np.array([0.12 * forward - 0.4 * turn * 0.2, 0.12 * forward + 0.4 * turn * 0.2])
         for _ in range(5):
             wheels += np.clip(goal - wheels, -0.02, 0.02)

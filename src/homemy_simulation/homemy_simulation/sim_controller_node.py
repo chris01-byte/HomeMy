@@ -41,6 +41,8 @@ BUTTON_TURBO = 5
 
 
 TAP_EVERY, TAP_LENGTH = 8, 2       # calls at 20 Hz: a tap of 0.1 s at most every 0.4 s
+# The drive takes over a new command only every 0.1 s: half of all taps of 0.05 s never reached the wheels (whole software, 2026-12-25).
+LINE_TAP_EVERY = 6
 TAP_FROM = math.radians(1.5)
 
 
@@ -153,10 +155,10 @@ class LineFollower:
         elif not self.turning and abs(error) > self.start_turn:
             self.turning = True
         turn = math.copysign(1.0, error)
+        tap = self.calls % (LINE_TAP_EVERY if abs(error) < 0.05 else LINE_TAP_EVERY - 2) < TAP_LENGTH
         if self.turning:                    # the last degrees with taps: the robot turns on for a moment after each
-            return (turn if abs(error) > 0.25 or self.calls % 5 == 0 else 0.0), 0.0
-        tap = abs(error) > self.tap_from and self.calls % 5 < (1 if abs(error) < 0.05 else 2)
-        return (turn if tap else 0.0), 1.0
+            return (turn if abs(error) > 0.25 or tap else 0.0), 0.0
+        return (turn if tap and abs(error) > self.tap_from else 0.0), 1.0
 
 
 def load_route(world_file: str) -> List[Tuple[float, float]]:
