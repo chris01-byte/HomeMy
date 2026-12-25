@@ -194,7 +194,7 @@ class Rekorder:
         self.plaene.append(dict(t=round(self.jetzt(), 2), xy=punkte))
 
     def _tuer(self, m):
-        """Je eine Zeile im Protokoll: Tür gemessen, Klinke erkannt, Roboter wartet davor."""
+        """Je eine Zeile im Protokoll: Tür gemessen, Klinke erkannt, Roboter wartet davor, Weg zu knapp."""
         if self.t0 is None:
             return
         stand = json.loads(m.data)
@@ -203,6 +203,8 @@ class Rekorder:
             self.wartet = stand["waiting"]
             if self.wartet:
                 self.logs.append([round(self.jetzt(), 2), "info", "door_path", "Wartet vor der Tür: " + WARTEN.get(self.wartet, self.wartet)])
+        if stand.get("asks_for_another_path"):
+            self.logs.append([round(self.jetzt(), 2), "info", "door_path", "Neben dem geplanten Weg steht etwas: Er sucht einen anderen"])
         for t in stand["doors"]:
             if t.get("stands_out_cm") and all(math.dist((t["x"], t["y"]), o) > 0.3 for o in self.klinken):
                 self.klinken.append((t["x"], t["y"]))

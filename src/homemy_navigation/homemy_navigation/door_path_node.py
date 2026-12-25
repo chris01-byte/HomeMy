@@ -433,6 +433,7 @@ class DoorPathNode(Node):
             else:
                 self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
         result.smoothing_duration = (self.get_clock().now() - started).to_msg()
+        status["asks_for_another_path"] = self.plan == "anew"
         text = json.dumps(status)
         if text != self.told:
             self.told = text

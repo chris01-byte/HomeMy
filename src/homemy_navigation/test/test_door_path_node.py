@@ -221,10 +221,12 @@ def test_when_something_stands_beside_the_path_it_asks_the_planner_for_another_o
     ask(node, planned())
     assert words == ["keep"]
     node.scan.ranges = box
+    told = []
     for _ in range(9):
         clock[0] += 1.0
-        ask(node, planned())
-    assert words[1:] == ["anew", "keep", "keep", "anew", "keep", "keep", "anew", "keep", "keep"]
+        status = ask(node, planned())[1]                                # None: the same as before
+        told.append(status and status["asks_for_another_path"])
+    assert words[1:] == ["anew", "keep", "keep"] * 3 and told == [True, False, None] * 3
     for node.scan.ranges in (nothing, box):                             # it has gone: then it counts from the beginning
         ask(node, planned())
     assert words[-2:] == ["keep", "anew"]
