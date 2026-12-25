@@ -8,6 +8,8 @@ V1 knows two missions, "drive to a room" and "drive to a table", and
   trusted position, rooms bound to the loaded map, and navigation available;
 - a failed drive is a pause, not the end: wait, then try again, up to a
   fixed number of attempts (healing ladder; owner decision 2026-11-17);
+- a way that is shut, or something ahead, is a longer pause: whoever stands
+  there may go again;
 - a lost position stops the robot through the motion gate; the mission
   waits a bounded time for it to come back;
 - so does a missing input of the obstacle protection, through the stop latch of
@@ -162,6 +164,8 @@ class MissionPolicy:
     # So often at most an attempt is not counted, because the protection lacked an input. Else an L2 that comes and goes
     # would keep the robot in the same place for ever.
     max_pauses: int = 10
+    # Somebody stood in the kitchen door for 25 s, and the mission had used up its attempts after 14 (simulation, 2026-12-25).
+    shut_grace_s: float = 120.0
     closer_m: float = 1.0               # it is another place when so much less is left to drive
     max_failures: int = 9               # wherever
 
@@ -172,16 +176,18 @@ class MissionPolicy:
             raise ValueError("closer_m must be positive")
         if self.max_pauses < 0:
             raise ValueError("max_pauses must not be negative")
-        for value in (self.retry_wait_s, self.localization_grace_s, self.protection_grace_s):
+        for value in (self.retry_wait_s, self.localization_grace_s, self.protection_grace_s, self.shut_grace_s):
             if not (math.isfinite(value) and value >= 0):
                 raise ValueError("waiting times must be finite and not negative")
 
 
 def latch_waits_for(state: str) -> tuple:
-    """(input that is missing or "", whether a person is needed) from ``/stop_latch/state`` (homemy_l2, PROTECTION.md)."""
+    """(input that is missing or "", whether a person is needed, whether something is in the way) from ``/stop_latch/state``
+    (homemy_l2, PROTECTION.md)."""
 
     doing = state.rsplit("; ", 1)[-1] if state.startswith("closed: ") else ""
-    return doing.removeprefix("waits for: ") if doing.startswith("waits for: ") else "", doing == "needs a person"
+    missing = doing.removeprefix("waits for: ") if doing.startswith("waits for: ") else ""
+    return missing, doing == "needs a person", doing in ("waits for a clear way", "goes back to look again")
 
 
 def ended_by(gate_reasons) -> Optional[str]:
@@ -193,6 +199,7 @@ def ended_by(gate_reasons) -> Optional[str]:
 
 
 SAME_FAULT_S = 3.0      # a drive that ends so soon after a gap ended because of it: Nav2 notices it later than the latch
+SAME_SHUT_S = 15.0      # a way that is found shut again so soon was so in between; else the robot has driven meanwhile
 
 
 @dataclass
@@ -216,6 +223,8 @@ class Mission:
     protection_lost_at: Optional[float] = None
     protection_missed_at: Optional[float] = None    # last time at which an input was missing
     pauses: int = 0
+    shut_at: Optional[float] = None                 # since when there is no way
+    shut_seen_at: float = -math.inf                 # last time at which there was none
     askew: bool = False                 # it is there, but it could not turn as it should
     failures: int = 0                   # all of this order
     counted_from_m: Optional[float] = None      # what was left to drive at the first failure of the present count
@@ -259,10 +268,16 @@ class Mission:
         self.distance_remaining_m = 0.0
         self.note(now, "arrived")
 
-    def drive_failed(self, now: float, reason: str) -> None:
-        """Nav2 gave up. Retry after a pause, or end the mission: after three attempts at one place, or nine altogether."""
+    def drive_failed(self, now: float, reason: str, shut: bool = False, held_up_for: float = 0.0) -> None:
+        """Nav2 gave up. Retry after a pause, or end the mission: after three attempts at one place, or nine altogether.
+
+        ``shut``: no way leads there now, or something is ahead. That costs no attempt but time, ``shut_grace_s`` each time.
+        ``held_up_for``: so long it had stood still already when Nav2 gave up.
+        """
 
         self.note(now, f"attempt {self.attempt} failed: {reason}")
+        if shut and self._waits_for_a_way(now, reason, now - held_up_for):
+            return
         gap = self.protection_missed_at is not None and now - self.protection_missed_at < SAME_FAULT_S
         if (self.protection_lost_at is not None or gap) and self.pauses < self.policy.max_pauses:
             self.pauses += 1
@@ -283,6 +298,20 @@ class Mission:
         self.attempt += 1
         self.phase = PHASE_WAITING_RETRY
         self.retry_at = now + self.policy.retry_wait_s
+
+    def _waits_for_a_way(self, now: float, reason: str, since: float) -> bool:
+        """False: it happened too often, now it counts like any other failure. So it always does without ``shut_grace_s``."""
+
+        if since - self.shut_seen_at > SAME_SHUT_S:
+            if self.pauses >= self.policy.max_pauses or not self.policy.shut_grace_s:
+                return False
+            self.shut_at, self.pauses = since, self.pauses + 1
+        self.shut_seen_at = now
+        if now - self.shut_at < self.policy.shut_grace_s:
+            self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
+        else:
+            self.fail(now, reason)
+        return True
 
     def goal_due(self, now: float) -> bool:
         """The goal of the present step is to be sent, for the first time or once more.
@@ -357,6 +386,15 @@ HINTS = {
 # Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.
 NO_WAY = {205, 206, 208}
 NO_WAY_HINT = "Dorthin ist gerade kein freier Weg zu finden."
+WAITS_FOR_A_WAY_HINT = NO_WAY_HINT + " HomeMY wartet, vielleicht steht nur jemand im Weg."
+# Errors of nav2_msgs/action/FollowPath: the controller sees something ahead on its costmap, or the robot does not get on. The
+# latter has many reasons; it was something in the way if the stop latch of the L2 or the motion gate said so just before.
+AHEAD, NO_PROGRESS = {104, 106}, 105
+NO_PROGRESS_S = 20.0            # so long it stands still before that: movement_time_allowance in homemy_navigation/config/nav2.yaml
+BLOCKED = {"obstacle", "obstacle_clear_wait"}       # reasons of the motion gate: driving on would bring something too close
+AHEAD_HINT = "Etwas steht im Weg oder zu dicht neben HomeMY."
+WAITS_FOR_IT_HINT = AHEAD_HINT + " HomeMY wartet, bis der Weg frei ist."
+STILL_AHEAD_HINT = AHEAD_HINT + " Räum es weg oder schieb HomeMY ein Stück davon weg."
 MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."

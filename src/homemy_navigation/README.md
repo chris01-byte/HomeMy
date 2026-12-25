@@ -46,9 +46,27 @@ An einer echten Karte ist das nicht geprüft.
 
 **„Standort sicher“** (`/homemy/localization/ready`, 5 Hz) meldet er nur, wenn AMCL sicher ist **und** mindestens 80 % der LiDAR-Endpunkte höchstens 15 cm neben einer belegten Kartenzelle liegen; zum Halten reichen 60 %. Das ist die Lehre aus Amadeus: Dort meldete AMCL einmal sicher eine Lage, die 1,95 m falsch war. Die letzte sichere Lage sichert er alle 2 s, gebunden an den Fingerabdruck der Karte.
 
-**Kein Weg gefunden** (`/homemy/localization/look_again` vom Auftrag, `no way`): Dann gleicht er den Laserblick im Stand mit der Karte ab, bis 60 cm und 60° um die geglaubte Lage, und räumt danach die Hinderniskarte. An 206 Laserbildern aus Fahrten der Simulation lag dieser Abgleich im Mittel 1,6 cm und höchstens 4,9 cm neben der wahren Lage; AMCL lag an 493 Bildern 2,3 und höchstens 15 cm daneben.
+**Kein Weg gefunden, oder etwas steht im Weg** (`/homemy/localization/look_again` vom Auftrag): Dann gleicht er den Laserblick im Stand mit der Karte ab, bis 60 cm und 60° um die geglaubte Lage, und räumt danach beide Hinderniskarten. Auch die örtliche: Von Weitem sieht der L2 Kopf und Schultern eines Menschen, dicht davor reicht kein Strahl mehr so hoch. Der Platz blieb belegt, als niemand mehr dort stand, und der Roboter gab 55 cm vor dem Ziel auf (ganze Software, 25.12.2026). Was wirklich noch da ist, trägt der L2 aus seinem Gedächtnis sofort wieder ein. An 206 Laserbildern aus Fahrten der Simulation lag dieser Abgleich im Mittel 1,6 cm und höchstens 4,9 cm neben der wahren Lage; AMCL lag an 493 Bildern 2,3 und höchstens 15 cm daneben.
 
-**Nach einem Not-Halt** (dasselbe Topic, `maybe moved`): Ohne Motorstrom kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Derselbe Abgleich findet ihn dann sofort wieder. Steht er weiter weg, passt der Laserblick am Rand der Suche oft gut und ist trotzdem falsch; dann gilt der Standort als unsicher, bis die Suche über die ganze Karte ihn gefunden hat. Gerechnet an 180 zufälligen Standorten in drei Wohnungen, darunter einer, deren Karte zwei Räume kaum kennt, mit je 14 Schüben von 0 bis 150 cm und Drehungen bis 180°: Er setzte in keinem der 2520 Fälle eine falsche Lage. In 9 von 1440 Fällen mit mindestens 70 cm oder 90° vertraute er zunächst der alten Lage weiter; das bemerkt erst die laufende Prüfung beim Fahren. Die frühere Suche, nur bis 12 cm und 14°, hielt nach 30 cm Schub in 7 von 10 Fällen eine falsche Lage für sicher.
+**Hatten die Motoren keinen Strom,** etwa nach einem Not-Halt, kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Sobald sie wieder Strom haben (`/homemy/drivebase/state_json`), vergleicht er zwei Laserbilder: das letzte von vor dem Stromverlust und das erste danach (`scan_pair.py`).
+
+- Ist höchstens ein Drittel der Strahlenbündel um mehr als 3 cm anders, steht er noch dort.
+- Sonst rechnet er aus, wie weit er bewegt wurde, bis 60 cm und 60°. Dafür braucht er die Karte nicht, es geht also auch in einem Raum, den sie kaum kennt. Kennt sie ihn, berichtigt sie das Ergebnis noch um höchstens 20 cm und 10°.
+- Passen die Bilder nicht zusammen, gilt der Standort als unsicher, bis die Suche über die ganze Karte ihn gefunden hat. Beide müssen zueinander passen, auch das alte zum neuen: Einmal passte ein Bild aus der Küche fast ganz zu dem aus dem Flur davor, umgekehrt aber nur zu zwei Dritteln.
+- Bis der Antrieb den Stromverlust bemerkt, vergehen bis zu 0,4 s, in denen der Roboter ungezählt weiterrollt. Deshalb gilt das Bild von 0,6 s davor.
+
+Gerechnet am 25.12.2026 mit diesem Knoten, an 180 Orten in drei Wohnungen, deren Karte dort nur 60 bis 80 % des Laserbilds kennt:
+
+| Geschoben und gedreht | findet sich wieder | weiß, dass er es nicht weiß | früher, nur mit der Karte (120 Orte) |
+| --- | --- | --- | --- |
+| 5 cm, 4° | 180 von 180 | 0 | 0, in 64 Fällen vertraute er unbemerkt der alten Lage |
+| 10 cm, 20° | 180 von 180 | 0 | 2, in 19 Fällen unbemerkt falsch |
+| 25 cm, 12° | 179 von 180 | 1 | 5, in 14 Fällen unbemerkt falsch |
+| 40 cm, 12° | 178 von 180 | 2 | 9, in 4 Fällen unbemerkt falsch |
+| 55 cm, 30° | 135 von 178 | 43 | 10 |
+| 80 cm und mehr oder ab 90° | 0 von 838 | 838 | nicht verglichen |
+
+Eine falsche Lage setzte er in diesen 1916 Fällen nie, auch nicht in 641 weiteren mit zwei Menschen neben dem Roboter; dort fand er sich nach 25 cm in 58 von 60 Fällen wieder. Ohne ein Bild von vorher, zum Beispiel gleich nach dem Einschalten, bleibt es beim Abgleich mit der Karte bis 60 cm und 60°: Passt der Laserblick am Rand der Suche besser, gilt der Standort als unsicher.
 
 Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsicherheit, Herkunft der Startlage, Stand der Suche, geschätzte Lage).
 
@@ -63,6 +81,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 - Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
 - Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
 - unbekannte Zellen sind nie frei (`allow_unknown: false`);
+- der Planer hält mehr Abstand zu Wänden und Ecken, als Nav2 vorgibt (`w_traversal_cost` 4 statt 2). An der Ecke eines 1,05 m breiten Flurs führte der Weg sonst 38 cm neben der Kante vorbei. Beim Drehen brauchen die Arme 34,5 cm und die Bewegungsfreigabe 3 cm mehr; gerechnet auf der eigenen Karte des Roboters blieb er dort in 3 von 29 Fahrten stehen, jetzt in keiner von 40. Die Wege werden 1 bis 3 % länger;
 - zwischen den Pfosten einer engen Tür wird nicht neu geplant: Dort führt die gemessene Linie, und auf der Karte kann der Platz des Roboters als belegt gelten;
 - Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag. Einzige Ausnahme: Er klemmt in einer Tür (siehe unten);
 - die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
@@ -77,7 +96,7 @@ Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbe
 
 Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je Seite, die gespeicherte Karte liegt aber 2 bis 5 cm neben der Wirklichkeit. Deshalb misst der Knoten `door_path` jede Tür beim Anfahren selbst:
 
-1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür.
+1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür. Ihre Richtung ergibt sich aus der Wand, in der sie sitzt, und daraus, in welcher Richtung alle Wände ringsum rechtwinklig stehen. Am Ende eines 1,10 m breiten Flurs bleiben neben der Tür nur 6 und 15 cm Wand; damit allein galt sie als 12° schräg, und der Roboter stand schief zwischen den Pfosten. Verglichen an 1938 Türen auf fünf Karten, die der Roboter in den drei Wohnungen der Simulation selbst gemacht hat: höchstens 3,5° daneben statt 36°.
 2. Der LiDAR misst einmal je Sekunde die Öffnung und ihre Richtung, aus Wand, Pfosten und offenem Türblatt.
 3. Was nur der L2 sieht, zählt beim Anfahren und dahinter als Hindernis. Vermessen wird die Tür allein mit dem genaueren kleinen Laser.
 4. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,62 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.

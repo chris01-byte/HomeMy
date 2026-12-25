@@ -294,8 +294,10 @@ class StaleObstacles:
     """What the global costmap saw before the position was known lies in the wrong place.
 
     Such marks can close a door that the robot does not see from where it stands, and nothing ever clears
-    them. So the costmap is emptied once after every new initial pose, before the position is reported as
-    ready. ``step`` says what to do: "fine", "call" the clearing service now, or "wait".
+    them. So the costmaps are emptied once after every new initial pose, before the position is reported as
+    ready, and whenever the robot does not get on: from afar the L2 also sees the head of somebody who stands
+    there, from nearby no ray reaches that high any more, and the place stayed occupied when nobody was there
+    (simulation, 2026-12-25). ``step`` says what to do: "fine", "call" the clearing services now, or "wait".
     """
 
     def __init__(self, timeout_s: float = 2.0, settle_s: float = 1.5) -> None:

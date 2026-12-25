@@ -34,7 +34,7 @@ class HomeView:
     """The scene for SimulatedL2: ``cast`` answers for rays in base_footprint, wherever the robot stands."""
 
     def __init__(self, world: HomeWorld3D) -> None:
-        self.model, self.data, self.body, self.shift = world.model, world.data, world.body, world.shift
+        self.world, self.model, self.data, self.body, self.shift = world, world.model, world.data, world.body, world.shift
         self.rotation, self.turning = np.eye(3), 0.0
         pose = world.pose
         self.follow(dict(x=float(world.centre[0]), y=float(world.centre[1]), yaw=float(pose[2]), height=0.0, pitch=0.0, roll=0.0, v=0.0, w=0.0,
@@ -42,6 +42,8 @@ class HomeView:
 
     def follow(self, state: dict) -> None:
         self.state = state
+        for person, now in zip(self.world.people, state.get("people", ())):
+            person.follow(now)
 
     def place(self, now: float) -> None:
         """Puts the robot where it is now; the state is up to 40 ms old, so it is carried on with its speed."""
@@ -56,6 +58,7 @@ class HomeView:
         q = self.data.qpos
         q[:3] = axle[0] - self.shift * math.cos(yaw), axle[1] - self.shift * math.sin(yaw), s["height"]
         mujoco.mju_mat2Quat(q[3:7], self.rotation.ravel())
+        self.world.show_people()
         mujoco.mj_kinematics(self.model, self.data)
 
     def cast(self, origins: np.ndarray, directions: np.ndarray) -> np.ndarray:

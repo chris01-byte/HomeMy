@@ -44,12 +44,15 @@ jobs:
       LEAPS: ${{ matrix.drive.spruenge_cm || 0 }}
       OUTAGE: ${{ matrix.drive.ausfall_s || 0 }}
       STOPS: ${{ matrix.drive.nothalt || '' }}
+      THOROUGH: ${{ matrix.drive.gruendlich && '--gruendlich' || '' }}
+      PEOPLE: ${{ matrix.drive.menschen || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
           apt-get update
-          rosdep update --rosdistro jazzy
+          # A download that failed for a moment had cost a whole drive (2026-12-25).
+          for pause in 10 30 60 0; do rosdep update --rosdistro jazzy && break; sleep "$pause"; done
           rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
           apt-get install -y python3-pip
           python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
@@ -65,7 +68,7 @@ jobs:
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source install/setup.bash
           mkdir -p aufnahme
-          python3 tools/fahrsimulation/fahrt.py kartieren --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
+          python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
             --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
       - name: Drive from room to room
         run: |
@@ -73,7 +76,7 @@ jobs:
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source install/setup.bash
           python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
-            --ausfall "$OUTAGE" --nothalt "$STOPS" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+            --ausfall "$OUTAGE" --nothalt "$STOPS" --menschen "$PEOPLE" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
       - name: Print the recording for the app
         if: ${{ !cancelled() && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |

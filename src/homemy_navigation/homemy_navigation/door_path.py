@@ -48,6 +48,9 @@ class Limits:
     side: float = 0.01                  # so close may the robot come at its sides there (owner, 2026-12-23) ...
     side_tight: float = 0.005           # ... and here, below ``tight``
     tight: float = 0.70
+    # So far may it look beside the line there. It needs hardly more room for that, 62.8 cm at 10 degrees and less beyond instead of
+    # 62.0. With 10 degrees it stood fast in a door after somebody had pushed it there and turned it by 12 (simulation, 2026-12-25).
+    askew: float = math.radians(20.0)
     narrowest: float = 0.635            # measured: below this the robot does not fit
     map_error: float = 0.13             # so much narrower may a gap be on the map: every one that the planner lets through is known
     door_width: float = 1.00            # wider openings need no help
@@ -155,15 +158,37 @@ def opening(door: Door, points: np.ndarray, half_cell: float, rank: int = 1) -> 
     return half_cell - right[rank - 1], left[rank - 1] - half_cell
 
 
+SQUARE = 16.0           # so many pieces of 5 cm of wall on one line is it worth when all walls around stand square to it; 10 to 30 are as good
+
+
+def squareness(door: Door, points: np.ndarray, turns: np.ndarray) -> np.ndarray:
+    """0 to 1 for each turn from the door's yaw: how well the points pile up on lines along and across it."""
+
+    q, step, cells = door.local(points), 0.03, 120
+    if len(q) == 0:
+        return np.zeros(len(turns))
+    c, s = np.cos(turns)[:, None], np.sin(turns)[:, None]
+    score, row = np.zeros(len(turns)), np.repeat(np.arange(len(turns)), len(q))
+    for values in (c * q[:, 0] + s * q[:, 1], -s * q[:, 0] + c * q[:, 1]):
+        for shift in (0.0, step / 2):
+            at = np.clip(np.floor((values + shift) / step).astype(int).ravel() + cells // 2, 0, cells - 1)
+            score += (np.bincount(row * cells + at, minlength=len(turns) * cells).reshape(len(turns), cells).astype(float) ** 2).sum(axis=1)
+    least, most = score.min(), score.max()
+    return (score - least) / (most - least) if most > least else np.zeros(len(turns))
+
+
 def fit(door: Door, points: np.ndarray, half_cell: float, rank: int = 1, search: float = math.radians(40.0)) -> Optional[Door]:
     """The door square to its wall and in the middle of its opening, from obstacle points around it.
 
-    The wall is the direction in which points on both sides of the opening lie on one common line.
+    The wall is the direction in which points on both sides of the opening lie on one common line, and to which the walls
+    around stand square. At the end of a corridor hardly wider than the door only 15 and 6 cm of its wall were left on the
+    map: on both sides lay more points on a line 12 degrees askew (whole software, 2026-12-25).
     """
 
     points = points[np.hypot(points[:, 0] - door.x, points[:, 1] - door.y) < 1.1]
     best, found = 0.0, None
-    for turn in np.arange(-search, search + 1e-9, math.radians(2.0)):
+    turns = np.arange(-search, search + 1e-9, math.radians(2.0))
+    for turn, square in zip(turns, squareness(door, points, turns)):
         q = replace(door, yaw=door.yaw + turn).local(points)
         q = q[(np.abs(q[:, 0]) < 0.35) & (np.abs(q[:, 1]) > 0.25)]
         if len(q) < 4:
@@ -172,7 +197,7 @@ def fit(door: Door, points: np.ndarray, half_cell: float, rank: int = 1, search:
             wall = q[np.abs(q[:, 0] - at) < 0.035, 1]
             sides = [len(np.unique(np.floor(side / 0.05))) for side in (wall[wall > 0.0], -wall[wall < 0.0])]
             # A corner next to the door leaves little wall on one side: both count, but none may be missing.
-            score = sum(sides) - 0.02 * abs(math.degrees(turn)) - abs(at) if min(sides) >= 2 else 0.0
+            score = sum(sides) - 0.02 * abs(math.degrees(turn)) - abs(at) + SQUARE * square if min(sides) >= 2 else 0.0
             if score > best:
                 best, found = score, (turn, at)
     if found is None:
@@ -288,14 +313,17 @@ def doors_on(path, walls: np.ndarray, half_cell: float, limits: Limits = Limits(
 
 
 def askew_to(gap: Door, other: Door, limits: Limits) -> bool:
-    """The next opening is so near and so far beside the axis of this one that nobody goes straight through both.
+    """The next opening is so near and so far beside the axis of this one, or so askew to it, that nobody goes straight through both.
 
     Between a table and a cupboard was a gap of 0.96 m, and 0.8 m behind it a door of 0.68 m, 0.22 m further to the side. Straight
     out of the gap led beside the door, and the robot turned to and fro in front of it (calculated drives, 2026-12-24).
+    A hall of 1.05 m is itself such a gap between two doors, and square to them (Zuhause 3, 2026-12-25).
     """
 
     along, across = gap.local([(other.x, other.y)])[0]
-    return abs(math.cos(gap.yaw - other.yaw)) > 0.9 and abs(along) < limits.before + 0.30 and abs(across) > 0.10
+    if abs(math.cos(gap.yaw - other.yaw)) > 0.9:
+        return abs(along) < limits.before + 0.30 and abs(across) > 0.10
+    return math.hypot(along, across) < limits.before + 0.30
 
 
 def measure(door: Door, scan: np.ndarray, limits: Limits = Limits(), yaw: Optional[float] = None, straight: bool = False) -> Optional[Door]:
@@ -1669,7 +1697,7 @@ class DoorPath:
             # On the bend round a handle it may be on the line, on the axis of the door, or anywhere between, and look
             # along one of them: a threshold turns it straight again, and then it has to get back to the line beside the leaf.
             turned, bend, aside = math.remainder(robot[2] - lane.door.yaw, 2.0 * math.pi), lane.slope(along), float(lane.across(along))
-            right, left = min(0.0, bend) - math.radians(10.0), max(0.0, bend) + math.radians(10.0)
+            right, left = min(0.0, bend) - self.limits.askew, max(0.0, bend) + self.limits.askew
             if self.limits.over_from < along < lane.handle_behind:          # there it moves over as steeply as it may (to_the_side)
                 most = self.limits.steepest + self.limits.turns_over
                 right, left = (right, max(left, most)) if lane.behind > 0.0 else (min(right, -most), left)

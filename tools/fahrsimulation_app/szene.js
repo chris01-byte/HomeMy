@@ -103,6 +103,31 @@ function Szene(canvas) {
     r.shadowMap.needsUpdate = true;
   }
 
+  /* Menschen, die dem Roboter begegnen: so groß wie in der Simulation (people.py), Hüfte auf 0,84 m */
+  const leute = new T.Group(), HUEFTE = 0.84, SCHRITT = 0.55; welt.add(leute);
+  function mensch() {
+    const m = new T.Group(), hose = mat('#2c3a52'), hemd = mat('#8a6fc4'), haut = mat('#dcae8c'), schuh = mat('#23201f'), haar = mat('#4b372b');
+    const teil = (g, farbe, x, y, z, wohin = m) => { const k = new T.Mesh(g, farbe); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; wohin.add(k); return k; };
+    const rolle = (r, l) => new T.CapsuleGeometry(r, l, 6, 14).rotateX(Math.PI / 2);             // steht aufrecht
+    const glied = (y, z, bauen) => { const g = new T.Group(); g.position.set(0, y, z); bauen(g); m.add(g); return g; };
+    const bein = y => glied(y, HUEFTE, g => { teil(rolle(0.062, 0.66), hose, 0, 0, -0.41, g); teil(new T.SphereGeometry(0.075, 14, 10).scale(1.75, 0.7, 0.62), schuh, 0.05, 0, -HUEFTE + 0.046, g); });
+    const arm = y => glied(y, 1.36, g => { teil(rolle(0.042, 0.46), hemd, 0, 0, -0.26, g); teil(new T.SphereGeometry(0.045, 12, 10), haut, 0, 0, -0.56, g); });
+    m.beine = [bein(0.1), bein(-0.1)]; m.arme = [arm(0.225), arm(-0.225)];
+    teil(rolle(0.13, 0.34).scale(0.88, 1.4, 1), hemd, 0, 0, 1.14); teil(rolle(0.12, 0.08).scale(0.9, 1.32, 1), hose, 0, 0, 0.9);
+    teil(rolle(0.045, 0.08), haut, 0, 0, 1.47); teil(new T.SphereGeometry(0.108, 20, 16).scale(1, 0.86, 1.12), haut, 0, 0, 1.61);
+    teil(new T.SphereGeometry(0.116, 20, 12, 0, 2 * Math.PI, 0, 1.75).rotateX(Math.PI / 2).rotateY(-0.35).scale(1, 0.88, 1.1), haar, -0.01, 0, 1.625);
+    leute.add(m); return m;
+  }
+  /* wer: je Mensch x, y, yaw, weg (gelaufen, m) und ob er gerade geht */
+  function menschen(wer) {
+    while (leute.children.length < wer.length) mensch();
+    leute.children.forEach((m, i) => {
+      const w = wer[i]; m.visible = !!w; if (!w) return;
+      const s = w.geht ? Math.atan2(SCHRITT / 2 * Math.sin(Math.PI * w.weg / SCHRITT), HUEFTE) : 0;
+      m.position.set(w.x, w.y, 0); m.rotation.z = w.yaw; m.beine[0].rotation.y = -s; m.beine[1].rotation.y = s; m.arme[0].rotation.y = 0.8 * s; m.arme[1].rotation.y = -0.8 * s;
+    });
+  }
+
   const roboter = new T.Group(), knoten = {basis: roboter}; roboter.visible = false; welt.add(roboter); roboter.rotation.order = 'ZYX';
   /* Runde Flächen glatt, Kanten über 40 Grad scharf. Stoff bekommt dazu ein Gewebe, das auf jeder Seite gerade sitzt. */
   function netz(p, ix, stoff) {
@@ -200,6 +225,6 @@ function Szene(canvas) {
     r.render(welt, kamera);
   }
   waendeOben.an = false; waendeOben.visible = false; karte.visible = true;
-  return {zuhause, dazu, modell, stelle, blick, scan, wolke, zeigeKarte, malen, spur: xy => band(spur, xy, 0.022), plan: xy => band(plan, xy, 0.03),
+  return {zuhause, dazu, menschen, modell, stelle, blick, scan, wolke, zeigeKarte, malen, spur: xy => band(spur, xy, 0.022), plan: xy => band(plan, xy, 0.03),
     ebene(name, an) { ebenen[name].an = an; ebenen[name].visible = an; }, art: () => art, info: () => r.info.render};
 }

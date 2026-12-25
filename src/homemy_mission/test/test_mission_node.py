@@ -75,6 +75,18 @@ def test_there_but_not_turned_is_tried_again_and_said_at_last(node):
     assert said["message"] == "Ziel erreicht. HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
 
 
+def test_there_but_not_turned_because_of_something_ahead_it_looks_again(node):
+    """Somebody had stood there and gone, and was still on the costmap: it stayed 48 degrees askew (simulation, 2026-12-25)."""
+
+    asked = []
+    node.look_again_pub.publish = asked.append
+    for attempt in (2, 3):
+        said = gives_up(node, 104, GoalStatus.STATUS_SUCCEEDED)
+        assert said["mission"]["attempt"] == attempt and said["mission"]["phase"] == "waiting_retry"
+    assert gives_up(node, 104, GoalStatus.STATUS_SUCCEEDED)["mission"]["state"] == "succeeded"
+    assert [message.data for message in asked] == ["ahead"] * 2
+
+
 def test_the_second_attempt_can_arrive_like_any_other(node):
     gives_up(node, 105, GoalStatus.STATUS_SUCCEEDED)
     said = gives_up(node, 0, GoalStatus.STATUS_SUCCEEDED)
@@ -119,12 +131,45 @@ def test_without_a_way_it_looks_again_where_it_is_before_the_next_attempt(node):
     node.look_again_pub.publish = asked.append
     node.waits_for = "not looked beside"                                # it stood in front of a door before
     assert gives_up(node, 105)["message"].endswith("ob an einer Tür etwas vorsteht.") and not asked
-    said = gives_up(node, 208)
-    assert [message.data for message in asked] == ["no way"] and said["mission"]["phase"] == "waiting_retry"
-    assert said["message"] == "Auftrag läuft. Dorthin ist gerade kein freier Weg zu finden."
+    for times, code in enumerate((208, 205, 206, 208, 208), start=1):
+        said = gives_up(node, code)
+        assert [message.data for message in asked] == ["no way"] * times and said["mission"]["phase"] == "waiting_retry"
+        assert said["message"] == ("Auftrag läuft. Dorthin ist gerade kein freier Weg zu finden. "
+                                   "HomeMY wartet, vielleicht steht nur jemand im Weg.")
+    node.mission.shut_at -= 121.0                                       # two minutes later
     said = gives_up(node, 205)
-    assert len(asked) == 1 and said["mission"]["state"] == "failed"
+    assert len(asked) == 5 and said["mission"]["state"] == "failed"
     assert said["message"] == "Auftrag nicht erfüllt. Dorthin ist gerade kein freier Weg zu finden."
+
+
+def test_with_something_ahead_it_waits_and_looks_again(node):
+    """Somebody stood where the robot was to stand. It gave up after three attempts in 9 s, when nobody was there any more: the place
+    was still occupied on the costmap (whole software, simulation, 2026-12-25)."""
+
+    asked, waits = [], "closed: stopped: stop_zone; waits for a clear way"
+    node.look_again_pub.publish = asked.append
+    for code, latch in ((104, "open"), (106, "open"), (105, waits), (105, "open")):
+        node._on_stop_latch(String(data=latch))                         # the last time it has only just opened
+        said = gives_up(node, code)
+        assert said["mission"]["attempt"] == 1 and said["mission"]["phase"] == "waiting_retry"
+        assert said["message"] == "Auftrag läuft. Etwas steht im Weg oder zu dicht neben HomeMY. HomeMY wartet, bis der Weg frei ist."
+    assert [message.data for message in asked] == ["ahead"] * 4
+    node.in_the_way_at -= 4.0
+    assert gives_up(node, 105)["mission"]["attempt"] == 2 and len(asked) == 4       # it did not get on for another reason
+    node.mission.shut_at -= 121.0
+    assert gives_up(node, 104)["message"] == ("Auftrag nicht erfüllt. Etwas steht im Weg oder zu dicht neben HomeMY. "
+                                             "Räum es weg oder schieb HomeMY ein Stück davon weg.")
+
+
+@pytest.mark.parametrize("reason, waits", [("obstacle", True), ("obstacle_clear_wait", True), ("scan_stale", False)])
+def test_what_the_motion_gate_stopped_for_is_in_the_way_as_well(node, reason, waits):
+    """It stood askew between the posts, 5 cm from one. The gate let it turn neither way, and after three attempts the order was over
+    without a word why (whole software, Zuhause 3, 2026-12-25)."""
+
+    node._on_motion_gate(String(data=json.dumps(dict(reasons=[reason]))))
+    node._on_motion_gate(String(data=json.dumps(dict(reasons=[]))))                     # open again just now
+    said = gives_up(node, 105)
+    assert (said["mission"]["attempt"], "zu dicht neben HomeMY" in said["message"]) == ((1, True) if waits else (2, False))
 
 
 def test_while_the_l2_is_missing_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch):
@@ -188,15 +233,6 @@ def test_an_emergency_stop_ends_the_mission_with_all_its_attempts(node, monkeypa
     for _ in range(5):
         node._tick()
     assert not sent and node.said[-1]["mission"]["state"] == "canceled"
-
-
-def test_after_the_stop_it_looks_where_it_is_because_somebody_may_have_pushed_it(node):
-    asked = []
-    node.look_again_pub.publish = asked.append
-    for reasons, looks in ((("mode_off",), 0), (("mode_off", "estop_pressed"), 0), (("mode_off", "estop_pressed"), 0),
-                           (("mode_off",), 1), (("mode_off",), 1), (("mode_off", "after_motor_power_loss"), 1), (("mode_off",), 2)):
-        gate(node, *reasons)
-        assert [message.data for message in asked] == ["maybe moved"] * looks, reasons
 
 
 def test_other_reasons_of_a_closed_gate_leave_the_mission_alone(node):

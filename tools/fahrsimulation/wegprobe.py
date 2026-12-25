@@ -10,6 +10,7 @@ fehlen. Gedacht, um in Sekunden zu sehen, WO ein Weg klemmt, bevor die langen Fa
 """
 import argparse
 import collections
+import ctypes
 import json
 import math
 import os
@@ -22,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import yaml
+from scipy.spatial import cKDTree
 
 QUELLE = Path(__file__).resolve().parents[2] / "src"
 for paket in ("homemy_navigation", "homemy_simulation", "homemy_lidar_bringup", "homemy_motion_gate", "homemy_l2"):
@@ -46,7 +48,7 @@ UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # 
 UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]))
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
 L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
-STRAHLEN, SCHRITT, KASTEN = 1080, 0.05, 0.05
+STRAHLEN, SCHRITT, KASTEN = 1080, 0.05, 0.03                      # Kästchen wie auf den Karten des Roboters (slam_toolbox.yaml)
 # So lange rechnet die Türregel an einer Antwort, und so lange braucht ein Fahrbefehl bis zum Rad, in Schritten. Ohne das sah
 # diese Rechnung nicht, dass der L2 den Roboter mit einem zu trägen Bogen in jeder zweiten engen Tür anhielt (24.12.2026).
 ANTWORT, BEFEHL = (2, 7), 4
@@ -202,6 +204,61 @@ class Verzug:
         return q + sum(a * np.sin((p * k).sum(-1, keepdims=True) + f) for a, k, f in self.welle)
 
 
+class EigeneKarte:
+    """Die Karte, die der Roboter mit fahrt.py selbst gemacht hat, und wie sie neben der Wohnung liegt.
+
+    Auf der gerechneten Karte sieht man jede Wand ganz. Auf der eigenen blieben neben einer Tür am Ende des Flurs nur 6 und
+    15 cm Wand, und daran scheiterte die Türregel, obwohl hier 66 von 66 Fahrten gelangen (25.12.2026).
+    """
+
+    def __init__(self, lager, wohnung):
+        lager = Path(lager).expanduser()
+        ordner = max((lager / "speicher" / "maps" / "wohnung").glob("*/map.yaml")).parent
+        self.angaben = yaml.safe_load((ordner / "map.yaml").read_text())
+        with open(ordner / self.angaben["image"], "rb") as datei:
+            zeilen = []
+            while len(zeilen) < 3:
+                zeile = datei.readline()
+                zeilen += [] if zeile.startswith(b"#") else [zeile]
+            breite, hoehe = map(int, zeilen[1].split())
+            self.bild = np.frombuffer(datei.read(), np.uint8).reshape(hoehe, breite)[::-1]
+        kasten, self.null = self.angaben["resolution"], np.array(self.angaben["origin"][:2])
+        y, x = np.nonzero((255 - self.bild.astype(float)) / 255 > self.angaben["occupied_thresh"])
+        self.waende = self.null + (np.stack([x, y], 1) + 0.5) * kasten
+        self.start = np.array(json.loads((lager / "lage.json").read_text())["start_karte"], dtype=float)
+        self.dreh = -self.start[2]
+        self._vermessen(wohnung)
+
+    def _vermessen(self, wohnung):
+        """Um wie viel die Karte an jeder Stelle neben den Wänden ringsum liegt: Daran richtet sich dort auch die Ortung aus."""
+        punkte, quer = [], []
+        for x0, y0, x1, y1 in wohnung.kisten:
+            if max(x1 - x0, y1 - y0) > 0.4:
+                for a, b, n in (((x0, y0), (x1, y0), 1), ((x0, y1), (x1, y1), 1), ((x0, y0), (x0, y1), 0), ((x1, y0), (x1, y1), 0)):
+                    k = max(2, round(math.dist(a, b) / 0.03))
+                    punkte.append(np.linspace(a, b, k))
+                    quer += [n] * k
+        punkte, quer = np.vstack(punkte), np.array(quer)
+        weite, naechste = cKDTree(self.waende).query(lagen(punkte - self.start[:2], 0.0, 0.0, self.dreh))
+        zurueck = lagen(self.waende[naechste], *self.start)              # die nächste belegte Stelle der Karte, in der Wohnung
+        self.gitter = np.array([(x, y) for x0, x1, y0, y1 in wohnung.welt.rooms.values()
+                                for x in np.arange(x0, x1 + 0.3, 0.3) for y in np.arange(y0, y1 + 0.3, 0.3)])
+        self.neben = np.zeros_like(self.gitter)
+        for i, g in enumerate(self.gitter):
+            nah = (np.hypot(*(punkte - g).T) < 2.0) & (weite < 0.12)
+            for n in (0, 1):
+                eine = nah & (quer == n)
+                self.neben[i, n] = np.median(zurueck[eine, n] - punkte[eine, n]) if eine.sum() > 20 else 0.0
+        self.baum = cKDTree(self.gitter)
+
+    def karte(self, p):
+        p = np.asarray(p, dtype=float)
+        weite, nah = self.baum.query(p, k=6)
+        gewicht = np.exp(-(weite / 0.3) ** 2) + 1e-9
+        versatz = (self.neben[nah] * gewicht[..., None]).sum(-2) / gewicht.sum(-1)[..., None]
+        return lagen(p + versatz - self.start[:2], 0.0, 0.0, self.dreh)
+
+
 class Halt:
     """Ein absichtlicher Halt an einer engen Tür, wie ihn der Riegel des L2 macht. Jeder zweite sperrt auch rückwärts."""
 
@@ -226,8 +283,13 @@ class Halt:
         return False
 
 
+def mit_mir_enden():
+    """Endet dieses Programm, enden auch die von Nav2. Übrig gebliebene beantworteten die nächste Reihe mit ihrer alten Karte (25.12.2026)."""
+    ctypes.CDLL(None).prctl(1, signal.SIGKILL)          # 1: PR_SET_PDEATHSIG
+
+
 class Planer:
-    """map_server und planner_server von Nav2 mit den echten Einstellungen, auf einer Karte aus dem Grundriss."""
+    """map_server und planner_server von Nav2 mit den echten Einstellungen, auf einer Karte aus dem Grundriss oder der eigenen."""
 
     def __init__(self, wohnung, verzug, rng, domain, werte):
         os.environ["ROS_DOMAIN_ID"] = str(domain)
@@ -237,32 +299,12 @@ class Planer:
         from rclpy.action import ActionClient
         self.rclpy, self.art = rclpy, ComputePathToPose
         self.ordner = tempfile.TemporaryDirectory(prefix="wegprobe-")
-        ecken = []
-        for x0, y0, x1, y1 in wohnung.kisten:
-            ecken.append(rand(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), 0.01))
-        p = np.vstack(ecken)
-        raeume = list(wohnung.welt.rooms.values()) + wohnung.tueren
-        nah = np.zeros(len(p), dtype=bool)
-        for x0, x1, y0, y1 in raeume:                       # nur was ein Raum oder eine Tür zeigt, steht in der Karte
-            nah |= (p[:, 0] > x0 - 0.012) & (p[:, 0] < x1 + 0.012) & (p[:, 1] > y0 - 0.012) & (p[:, 1] < y1 + 0.012)
-        waende = verzug.karte(p[nah]) + rng.normal(0.0, 0.004, (int(nah.sum()), 2))
-        self.null = waende.min(0) - 0.5 - rng.uniform(0, KASTEN, 2)
-        breite, hoehe = np.ceil((waende.max(0) + 0.5 - self.null) / KASTEN).astype(int)
-        bild = np.full((hoehe, breite), 205, np.uint8)
-        fein = np.arange(0.0, 1.0, KASTEN / 3)
-        for x0, x1, y0, y1 in raeume:
-            gx, gy = np.meshgrid(np.arange(x0, x1, KASTEN / 3), np.arange(y0, y1, KASTEN / 3))
-            z = ((verzug.karte(np.stack([gx.ravel(), gy.ravel()], 1)) - self.null) / KASTEN).astype(int)
-            bild[z[:, 1], z[:, 0]] = 254
-        z = ((waende - self.null) / KASTEN).astype(int)
-        anzahl = np.zeros_like(bild, dtype=int)
-        np.add.at(anzahl, (z[:, 1], z[:, 0]), 1)
-        bild[anzahl >= 2] = 0
-        del fein
-        y, x = np.nonzero(bild == 0)
-        self.waende = np.stack([self.null[0] + (x + 0.5) * KASTEN, self.null[1] + (y + 0.5) * KASTEN], 1)
         ordner = Path(self.ordner.name)
-        (ordner / "karte.pgm").write_bytes(f"P5\n{breite} {hoehe}\n255\n".encode() + bild[::-1].tobytes())
+        if hasattr(verzug, "bild"):
+            bild, self.null, self.waende = verzug.bild, verzug.null, verzug.waende
+        else:
+            bild = self._zeichnen(wohnung, verzug, rng)
+        (ordner / "karte.pgm").write_bytes(f"P5\n{bild.shape[1]} {bild.shape[0]}\n255\n".encode() + bild[::-1].tobytes())
         (ordner / "karte.yaml").write_text(yaml.safe_dump(dict(
             image="karte.pgm", resolution=KASTEN, origin=[float(self.null[0]), float(self.null[1]), 0.0], negate=0,
             occupied_thresh=0.65, free_thresh=0.25, mode="trinary")))
@@ -296,8 +338,33 @@ class Planer:
                 raise RuntimeError("Der Planer von Nav2 nennt nach 60 s keinen Weg zwischen den ersten beiden Zielen")
             time.sleep(0.3)
 
+    def _zeichnen(self, wohnung, verzug, rng):
+        ecken = []
+        for x0, y0, x1, y1 in wohnung.kisten:
+            ecken.append(rand(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), 0.01))
+        p = np.vstack(ecken)
+        raeume = list(wohnung.welt.rooms.values()) + wohnung.tueren
+        nah = np.zeros(len(p), dtype=bool)
+        for x0, x1, y0, y1 in raeume:                       # nur was ein Raum oder eine Tür zeigt, steht in der Karte
+            nah |= (p[:, 0] > x0 - 0.012) & (p[:, 0] < x1 + 0.012) & (p[:, 1] > y0 - 0.012) & (p[:, 1] < y1 + 0.012)
+        waende = verzug.karte(p[nah]) + rng.normal(0.0, 0.004, (int(nah.sum()), 2))
+        self.null = waende.min(0) - 0.5 - rng.uniform(0, KASTEN, 2)
+        breite, hoehe = np.ceil((waende.max(0) + 0.5 - self.null) / KASTEN).astype(int)
+        bild = np.full((hoehe, breite), 205, np.uint8)
+        for x0, x1, y0, y1 in raeume:
+            gx, gy = np.meshgrid(np.arange(x0, x1, KASTEN / 3), np.arange(y0, y1, KASTEN / 3))
+            z = ((verzug.karte(np.stack([gx.ravel(), gy.ravel()], 1)) - self.null) / KASTEN).astype(int)
+            bild[z[:, 1], z[:, 0]] = 254
+        z = ((waende - self.null) / KASTEN).astype(int)
+        anzahl = np.zeros_like(bild, dtype=int)
+        np.add.at(anzahl, (z[:, 1], z[:, 0]), 1)
+        bild[anzahl >= 2] = 0
+        y, x = np.nonzero(bild == 0)
+        self.waende = np.stack([self.null[0] + (x + 0.5) * KASTEN, self.null[1] + (y + 0.5) * KASTEN], 1)
+        return bild
+
     def _los(self, *befehl):
-        self.prozesse.append(subprocess.Popen(befehl, stdout=self.log, stderr=self.log, start_new_session=True))
+        self.prozesse.append(subprocess.Popen(befehl, stdout=self.log, stderr=self.log, start_new_session=True, preexec_fn=mit_mir_enden))
 
     def weg(self, von, nach):
         for name in self.namen:
@@ -562,11 +629,11 @@ def tuerversatz(wohnung, spur):
 
 
 def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer=None, abstand=None, rutschen=(0.0, 0.0), nur=(),
-          sekunden=math.inf, wandern=1.0, physik=False, rollen=None):
+          sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # damit auch der Planer endet
     rng, ende = np.random.default_rng(saat), time.time() + sekunden
     wohnung = Wohnung(datei, tuer, physik, rollen)
-    verzug = Verzug(rng, wohnung.welt.start)
+    verzug = EigeneKarte(karte, wohnung) if karte else Verzug(rng, wohnung.welt.start)
     planer = Planer(wohnung, verzug, rng, domain, werte)
     aus = []
     try:
@@ -600,7 +667,8 @@ if __name__ == "__main__":
     a.add_argument("--nur", default="", help="nur Fahrten von oder zu diesen Räumen, zum Beispiel kueche,bad")
     a.add_argument("--tuer", type=float, help="lichte Weite der engen Türen in zuhause_2, m")
     a.add_argument("--abstand", type=float, help="Schutzabstand der Bewegungsfreigabe NUR in dieser Rechnung, m")
-    a.add_argument("--kasten", type=float, default=0.05, help="Kästchengröße der Karte, m")
+    a.add_argument("--karte", help="auf der Karte fahren, die der Roboter mit fahrt.py --lager <Ordner> selbst gemacht hat")
+    a.add_argument("--kasten", type=float, default=KASTEN, help="Kästchengröße der Karte, m")
     a.add_argument("--rutschen", default="0,0", help="Streuung an jeder Schwelle: cm,Grad")
     a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
     a.add_argument("--anhalten", type=float, default=0.0, help="an so vielen engen Türen (0 bis 1) hält ihn etwas 1 bis 20 s lang fest")
@@ -616,7 +684,7 @@ if __name__ == "__main__":
         start = [float(v) for v in args.von.split(",")] if args.von else None
         reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
-              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen)
+              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte)
         sys.exit(0)
     je = max(1, args.fahrten // args.kerne)
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")

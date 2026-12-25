@@ -60,7 +60,11 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **Ausfall des L2:** `--ausfall 15` hält in jedem Auftrag nach 1,5 m den Treiber des L2 für 15 s an. Der Roboter muss stehen bleiben und danach ohne neuen Befehl ankommen.
 
-**Not-Halt in der Tür:** `--nothalt knopf,schalter` drückt im ersten Auftrag den Not-Halt-Knopf und im zweiten den Schalter des Prototyps, jeweils mitten in der ersten engen Tür und 8 s lang. Beim Knopf erfährt es die Software, beim Schalter verlieren nur die Motoren den Strom. Danach muss der Roboter 12 s lang genau dort stehen bleiben, und der Auftrag muss mit dem richtigen Grund beendet sein. Dann gibt das Fahrprogramm denselben Auftrag noch einmal, und er muss aus der Tür heraus ankommen. Mit `schieben` rollt außerdem jemand den stromlosen Roboter so weit zurück, wie Platz ist (25 bis 45 cm), und dreht ihn etwas; er muss sich vor dem neuen Auftrag selbst wiederfinden.
+**Not-Halt in der Tür:** `--nothalt knopf,schalter` drückt im ersten Auftrag den Not-Halt-Knopf und im zweiten den Schalter des Prototyps, jeweils mitten in der ersten engen Tür und 8 s lang. Beim Knopf erfährt es die Software, beim Schalter verlieren nur die Motoren den Strom. Danach muss der Roboter 12 s lang genau dort stehen bleiben, und der Auftrag muss mit dem richtigen Grund beendet sein. Dann gibt das Fahrprogramm denselben Auftrag noch einmal, und er muss aus der Tür heraus ankommen. Mit `schieben` rollt außerdem jemand den stromlosen Roboter so weit zurück, wie Platz ist (25 bis 45 cm), und dreht ihn etwas; er muss sich vor dem neuen Auftrag selbst wiederfinden. `ziel` macht dasselbe erst nach der Ankunft, 10 cm und 20°, und der nächste Auftrag beginnt von dort.
+
+**Gründlich kartieren:** `kartieren --gruendlich` nimmt die Route `mapping_route_thorough` der Wohnung. In Zuhause 2 fährt der nachgebildete Mensch dann auch durch die 68-cm-Tür in die Küche hinein, bis 1 m vor den Tisch. Die Reihe „tisch“ kartiert so, die anderen bleiben bei der kürzeren Route, damit sie vergleichbar bleiben.
+
+**Menschen:** `--menschen kuechentuer,gegenverkehr` lässt dem Roboter je Auftrag einen Menschen begegnen. `begegnungen.json` sagt, wo er zuerst steht, wann er losgeht, wohin, und wie lange er bleibt. Beide Laserscanner sehen ihn. Er läuft nicht in den Roboter hinein: Wer auf ihn zugeht, bleibt 35 cm davor stehen.
 
 **An den Tisch:** `--ziel kuechentisch,flur` gibt den Auftrag `go_to_table`. HomeMY fährt mit Nav2 vor den Tisch, misst seine Kante mit dem L2 und fährt an sie heran, bis der Arm die Stelle erreicht. Vor dem nächsten Auftrag muss er erst vom Tisch weg. Die Tische stehen unter `tische` in der Wohnungsdatei: Stelle auf dem Tisch, wie weit sie hinter der Kante liegt, Arm und Startplatz.
 
@@ -82,6 +86,8 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 
 `--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. `--anhalten 1` hält ihn an jeder engen Tür irgendwo 1 bis 20 s lang fest, wie es der Riegel des L2 tut, und jedes zweite Mal auch rückwärts. Der L2 ist hier so unzuverlässig wie sein echter Filter: Er übersieht manche Klinke (`UEBERSEHEN`) und meldet manchmal das ganze Türblatt als vorstehend (`GANZES_BLATT`). `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
 
+`--karte <Ordner>` rechnet auf der Karte, die der Roboter mit `fahrt.py kartieren --lager <Ordner>` selbst gemacht hat. Dort fehlen Wandstücke, die sein Laser nie sah, und genau daran scheiterte die Türregel einmal, obwohl auf der gerechneten Karte alles gelang.
+
 `--physik` ersetzt das Rechenmodell des Roboters durch den aus der 3D-Simulation, mit Reifen, Stützrollen und Schwellen. Das dauert etwa zehnmal länger (rund 5 s je Türfahrt), zeigt aber, was dem Rechenmodell entgeht: Auf einer Schwelle rutscht ein Rad, und der Roboter dreht sich anders, als er glaubt. Steht nur ein Rad darauf, neigt er sich, und ein Arm kommt dem Pfosten bis zu 1,4 cm näher; eine Berührung zählt mit. `--rollen 30,8` nimmt andere Stützrollen (Durchmesser und Nachlauf in mm), auch bei `fahrt.py`.
 
 ## Was die Simulation kann und was nicht
@@ -92,4 +98,5 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 - **Angenommen:** Gewichtsverteilung (35 kg, geschätzt sind 30 bis 40), Reifensteife, Haftung. Akku und PC sitzen mittig im ersten Drittel des Gehäuses; gelesen als unteres Drittel der Höhe.
 - **Unitree L2:** Rauschen 1 cm und Drehzahl des Kopfes sind angenommen, die Arme melden keine Gelenkstellung.
 - **Teppiche** (`"weich": true` in der Weltdatei) geben unter den Stützrollen 3,6 mm nach; angenommen.
-- **Fehlt noch:** bewegte Menschen, Glas und Spiegel, abgeschrägte Schwellen.
+- **Menschen** gehen feste Wege und bleiben vor dem Roboter stehen, wenn sie auf ihn zugehen; sie weichen ihm nicht aus. Ihre Beine bewegen sich, ihre Arme nicht.
+- **Fehlt noch:** Glas und Spiegel, abgeschrägte Schwellen, Haustiere.

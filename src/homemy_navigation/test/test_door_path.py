@@ -275,8 +275,10 @@ def test_less_room_beside_the_robot_is_enough_only_on_the_measured_line_of_a_nar
     doors.look((1.0, 0.7), scan)
     doors.result((1.0, 0.7, 0.0), scan)
     assert doors.side_margin((1.7, 1.0, 0.0)) == 0.005 and doors.side_margin((WALL_X + 0.1, 1.01, 0.05)) == 0.005
-    for elsewhere in ((0.9, 1.0, 0.0), (1.7, 1.06, 0.0), (1.7, 1.0, 0.25), (WALL_X + 0.9, 1.0, 0.0)):
+    for elsewhere in ((0.9, 1.0, 0.0), (1.7, 1.06, 0.0), (1.7, 1.0, 0.38), (WALL_X + 0.9, 1.0, 0.0)):
         assert doors.side_margin(elsewhere) is None, elsewhere           # far away, beside it, askew, behind it
+    # Somebody may have pushed it there. It stood fast at 11 degrees, 1.6 cm beside the leaf, though it had only to turn straight.
+    assert doors.side_margin((1.7, 1.02, math.radians(-15.0))) == 0.005
     doors.look((WALL_X + 0.8, 1.0), scan)
     assert doors.side_margin((1.7, 1.0, 0.0)) is None                    # passed
 
@@ -653,7 +655,7 @@ def test_on_the_bend_round_a_handle_the_robot_is_still_on_the_measured_line():
     assert math.degrees(p.used.slope(0.35)) < -11.0
     for turned in (p.used.slope(0.35), 0.0, math.radians(8.0), p.used.slope(0.35) - math.radians(8.0)):
         assert doors.side_margin((x, y, p.seen.yaw + turned)) == 0.005
-    for askew in (math.radians(12.0), p.used.slope(0.35) - math.radians(16.0)):
+    for askew in (math.radians(22.0), p.used.slope(0.35) - math.radians(22.0)):
         assert doors.side_margin((x, y, p.seen.yaw + askew)) is None     # the usual margin
 
 
@@ -1534,7 +1536,7 @@ def test_behind_the_threshold_it_moves_over_the_quickest_way_and_carries_on_with
     # answer made it 24 degrees, and with a limit of 20 it stood fast beside the leaf (simulation, 2026-12-24).
     x, y = map(float, p.seen.world(0.52, -0.03))
     assert all(doors.side_margin((x, y, p.seen.yaw + math.radians(turned))) == 0.005 for turned in (-18.0, -24.0))
-    assert all(doors.side_margin((x, y, p.seen.yaw + math.radians(turned))) is None for turned in (-27.0, 12.0))
+    assert all(doors.side_margin((x, y, p.seen.yaw + math.radians(turned))) is None for turned in (-36.0, 22.0))
     # Back on its own way it needs no more room than it had there, however askew it is.
     assert doors.side_margin((x, y, p.seen.yaw - math.radians(31.0)), back=True) == 0.005
     # A threshold turns it straight 0.24 m behind the front of the wall, where the arms leave the posts: 3 cm are left there.
@@ -1637,8 +1639,8 @@ def test_a_false_view_between_the_posts_does_not_lock_the_robot_in():
     here, _ = look(0.02, handle)
     assert doors.waiting == "blocked" and doors.spot(here).in_a_door
     assert doors.side_margin(here) == doors.side_margin(here, back=True) == Limits().side_tight
-    for beside in ((here[0], here[1] + 0.05, 0.0), (here[0], here[1], 0.25), (here[0] + 0.40, here[1], 0.0)):
-        assert doors.side_margin(beside) is None                        # only in the middle, straight, between the posts
+    for beside in ((here[0], here[1] + 0.05, 0.0), (here[0], here[1], 0.38), (here[0] + 0.40, here[1], 0.0)):
+        assert doors.side_margin(beside) is None                        # only in the middle, about straight, between the posts
     doors.start_again()
     for _ in range(6):
         here, path = look(-0.28, handle)
@@ -1773,6 +1775,42 @@ def test_a_goal_right_behind_the_door_stays_where_it_is():
         path = doors.result((*map(float, p.seen.world(behind, -aside)), 0.0), scan)
         assert not doors.waiting and path[-1] == pytest.approx(goal)
     assert not doors.over
+
+
+END_OF_A_HALL = (                       # cells of 3 cm that the robot mapped at the study of Zuhause 3; 0.75 m of free rows between the blocks
+"""
+# # # ####     #
+######################
+#######################
+                    ###
+                    #####
+                     ######## #### ## ################
+                      ################################
+                         #############################
+""", """
+                     #####
+                    ######
+                    ### ##
+                    ######
+                    ######
+                    ######
+###################### #################################
+########################################################
+""")
+
+
+def test_where_the_map_shows_hardly_any_wall_beside_the_door_the_walls_around_give_its_direction():
+    """Beside this door at the end of a hall of 1.10 m only 6 and 15 cm of its wall are left. On a line 12 degrees askew lie more
+    points: the robot came to stand askew between the posts, and on the way in the door was not found at all (2026-12-25)."""
+
+    above, below = (picture.strip("\n").split("\n") for picture in END_OF_A_HALL)
+    rows = above + [""] * 24 + below
+    walls = np.array([(0.03 * j, -0.03 * i) for i, row in enumerate(rows) for j, cell in enumerate(row) if cell == "#"])
+    middle = -0.03 * (len(above) + 12)
+    for ends, yaw in (([(1.85, middle), (0.65, middle + 0.25), (-0.6, middle)], math.pi), ([(1.85, middle), (-0.6, middle)], math.pi),
+                      ([(-0.6, middle), (1.85, middle)], 0.0), ([(-0.6, middle + 0.1), (0.7, middle - 0.1), (1.85, middle)], 0.0)):
+        [door] = doors_on(resample(ends, 0.05), walls, 0.015)
+        assert abs(math.degrees(math.remainder(door.yaw - yaw, 2 * math.pi))) < 4.0 and abs(door.x - 0.69) < 0.12
 
 
 def test_it_leaves_one_door_before_it_turns_so_that_the_l2_sees_the_next():

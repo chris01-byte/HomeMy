@@ -27,8 +27,11 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, String
 
 from homemy_mission.mission_core import (
+    AHEAD,
     APPROACH,
     ASKEW_HINT,
+    BLOCKED,
+    DRIVE,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
     ENDING,
@@ -36,17 +39,24 @@ from homemy_mission.mission_core import (
     LEAVE,
     MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
+    NO_PROGRESS,
+    NO_PROGRESS_S,
     NO_WAY,
     NO_WAY_HINT,
     PERSON_HINT,
+    PHASE_WAITING_RETRY,
     PMU_HINT,
     PMU_NOT_ENABLED,
+    SAME_FAULT_S,
     STATE_CANCELED,
     STATE_SUCCEEDED,
+    STILL_AHEAD_HINT,
     STOPPED_HINTS,
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
     TABLE_RESULTS,
+    WAITS_FOR_A_WAY_HINT,
+    WAITS_FOR_IT_HINT,
     CommandError,
     Mission,
     MissionPolicy,
@@ -92,6 +102,7 @@ class MissionManager(Node):
         declare("localization_grace_s", 30.0)
         declare("protection_grace_s", 180.0)
         declare("max_pauses", 10)
+        declare("shut_grace_s", 120.0)
         declare("room_status_timeout_s", 6.0)
         declare("input_timeout_s", 3.0)
         declare("status_period_s", 0.5)
@@ -101,7 +112,7 @@ class MissionManager(Node):
 
         self.policy = MissionPolicy(int(value("max_attempts")), float(value("retry_wait_s")),
                                     float(value("localization_grace_s")), float(value("protection_grace_s")),
-                                    int(value("max_pauses")))
+                                    int(value("max_pauses")), float(value("shut_grace_s")))
         self.bt_xml = str(value("bt_xml"))
         self.room_timeout = float(value("room_status_timeout_s"))
         self.input_timeout = float(value("input_timeout_s"))
@@ -124,7 +135,9 @@ class MissionManager(Node):
         self.gate_reasons: list = []        # why the motion gate is closed
         self.gate_at: Optional[float] = None
         self.waits_for = ""                 # what keeps the robot from driving on, from door_path
-        self.no_way = False                 # the planner found none in the last attempt
+        self.hindered = ""                  # what ended the last attempt: "no way" or "ahead"
+        self.in_the_way = False             # whether the stop latch of the L2 waits for a clear way
+        self.in_the_way_at = -math.inf      # when it last did, or the motion gate was closed because of something near
         self.missing, self.person_needed = "", False        # what the stop latch of the L2 waits for
         self.last_status = None
         self.last_status_at = 0.0
@@ -173,16 +186,15 @@ class MissionManager(Node):
         self.lifecycle, self.lifecycle_at = message.data.strip().upper(), time.monotonic()
 
     def _on_motion_gate(self, message: String) -> None:
-        stopped = ended_by(self.gate_reasons) is not None
         try:
             self.gate_reasons = [str(reason) for reason in json.loads(message.data)["reasons"]]
         except (ValueError, KeyError, TypeError):
             return
         self.gate_at = time.monotonic()
+        if BLOCKED & set(self.gate_reasons):
+            self.in_the_way_at = self.gate_at
         if (result := ended_by(self.gate_reasons)) is not None:
             self._cancel(result)
-        elif stopped:                       # over; without power the robot could be pushed, and its wheels reported nothing
-            self.look_again_pub.publish(String(data="maybe moved"))
 
     def _drive_missing(self) -> bool:
         return any(reason in self.gate_reasons for reason in ("drive_not_ready", PMU_NOT_ENABLED))
@@ -197,7 +209,9 @@ class MissionManager(Node):
             self._cancel(ENDING[self.waits_for], failed=True)
 
     def _on_stop_latch(self, message: String) -> None:
-        self.missing, self.person_needed = latch_waits_for(message.data)
+        if self.in_the_way:
+            self.in_the_way_at = time.monotonic()
+        self.missing, self.person_needed, self.in_the_way = latch_waits_for(message.data)
         if self.mission is not None and self.mission.running:
             self.mission.protection(self.missing, time.monotonic())     # at once: a short gap is over before the next tick
 
@@ -294,7 +308,7 @@ class MissionManager(Node):
         else:
             client, goal = self.nav, NavigateToPose.Goal(behavior_tree=self.bt_xml)
             self._on_map(goal.pose, *mission.goal)
-        self.no_way = False
+        self.hindered = ""
         self.goal_epoch += 1
         epoch = self.goal_epoch
         self.goal_handle = None
@@ -335,6 +349,9 @@ class MissionManager(Node):
             return
         status = None if result is None else result.status
         code = getattr(getattr(result, "result", None), "error_code", 0)
+        ahead = code in AHEAD or code == NO_PROGRESS and (self.in_the_way or now - self.in_the_way_at < SAME_FAULT_S)
+        if self.mission.step == DRIVE and status != GoalStatus.STATUS_CANCELED:
+            self.hindered = "no way" if code in NO_WAY else "ahead" if ahead else ""
         if status == GoalStatus.STATUS_SUCCEEDED:
             self.mission.step_done(now, f"broke off at the goal:{code}" if code else "")
         elif status == GoalStatus.STATUS_CANCELED:
@@ -345,14 +362,15 @@ class MissionManager(Node):
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
         else:
-            self.mission.drive_failed(now, f"navigation_failed:{code}")
-            self.no_way = code in NO_WAY
-            if self.no_way and self.mission.running:
-                # Perhaps there is one. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
-                # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
-                # 2026-12-24). So before the next attempt it looks where it is and what is really there.
-                self.look_again_pub.publish(String(data="no way"))
-                self.mission.note(now, "no way: looks again where it is and what is there")
+            self.mission.drive_failed(now, f"navigation_failed:{code}", shut=bool(self.hindered),
+                                      held_up_for=NO_PROGRESS_S if code == NO_PROGRESS else 0.0)
+        if self.hindered and self.mission.running and self.mission.phase == PHASE_WAITING_RETRY:
+            # Perhaps nothing is there. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
+            # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
+            # 2026-12-24). So before the next attempt it looks where it is and what is really there. At the goal as well: there it
+            # stayed 48 degrees askew because of somebody who had gone (2026-12-25).
+            self.look_again_pub.publish(String(data=self.hindered))
+            self.mission.note(now, self.hindered + ": looks again where it is and what is there")
         self._publish(force=True)
 
     def _cancel(self, reason: str, failed: bool = False) -> None:
@@ -404,7 +422,10 @@ class MissionManager(Node):
             return MISSING_INPUT_HINT
         if self.person_needed:
             return PERSON_HINT
-        return NO_WAY_HINT if self.no_way else HINTS.get(self.waits_for)
+        if self.hindered:
+            waiting, failed = {"no way": (WAITS_FOR_A_WAY_HINT, NO_WAY_HINT), "ahead": (WAITS_FOR_IT_HINT, STILL_AHEAD_HINT)}[self.hindered]
+            return waiting if running else failed
+        return HINTS.get(self.waits_for)
 
     def _publish(self, force: bool = False, event: str = "status", ok: bool = True,
                  request_id: Optional[str] = None, message: str = "", block_reason: Optional[str] = None) -> None:
