@@ -1777,6 +1777,42 @@ def test_a_goal_right_behind_the_door_stays_where_it_is():
     assert not doors.over
 
 
+END_OF_A_HALL = (                       # cells of 3 cm that the robot mapped at the study of Zuhause 3; 0.75 m of free rows between the blocks
+"""
+# # # ####     #
+######################
+#######################
+                    ###
+                    #####
+                     ######## #### ## ################
+                      ################################
+                         #############################
+""", """
+                     #####
+                    ######
+                    ### ##
+                    ######
+                    ######
+                    ######
+###################### #################################
+########################################################
+""")
+
+
+def test_where_the_map_shows_hardly_any_wall_beside_the_door_the_walls_around_give_its_direction():
+    """Beside this door at the end of a hall of 1.10 m only 6 and 15 cm of its wall are left. On a line 12 degrees askew lie more
+    points: the robot came to stand askew between the posts, and on the way in the door was not found at all (2026-12-25)."""
+
+    above, below = (picture.strip("\n").split("\n") for picture in END_OF_A_HALL)
+    rows = above + [""] * 24 + below
+    walls = np.array([(0.03 * j, -0.03 * i) for i, row in enumerate(rows) for j, cell in enumerate(row) if cell == "#"])
+    middle = -0.03 * (len(above) + 12)
+    for ends, yaw in (([(1.85, middle), (0.65, middle + 0.25), (-0.6, middle)], math.pi), ([(1.85, middle), (-0.6, middle)], math.pi),
+                      ([(-0.6, middle), (1.85, middle)], 0.0), ([(-0.6, middle + 0.1), (0.7, middle - 0.1), (1.85, middle)], 0.0)):
+        [door] = doors_on(resample(ends, 0.05), walls, 0.015)
+        assert abs(math.degrees(math.remainder(door.yaw - yaw, 2 * math.pi))) < 4.0 and abs(door.x - 0.69) < 0.12
+
+
 def test_it_leaves_one_door_before_it_turns_so_that_the_l2_sees_the_next():
     """With its casters still at the edge of the first threshold it turned towards the next door, round the corner in the same hall.
     The wheels slipped, and it went back three times and gave up (calculated drive, 2026-12-24)."""

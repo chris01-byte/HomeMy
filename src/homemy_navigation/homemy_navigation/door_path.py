@@ -158,15 +158,37 @@ def opening(door: Door, points: np.ndarray, half_cell: float, rank: int = 1) -> 
     return half_cell - right[rank - 1], left[rank - 1] - half_cell
 
 
+SQUARE = 16.0           # so many pieces of 5 cm of wall on one line is it worth when all walls around stand square to it; 10 to 30 are as good
+
+
+def squareness(door: Door, points: np.ndarray, turns: np.ndarray) -> np.ndarray:
+    """0 to 1 for each turn from the door's yaw: how well the points pile up on lines along and across it."""
+
+    q, step, cells = door.local(points), 0.03, 120
+    if len(q) == 0:
+        return np.zeros(len(turns))
+    c, s = np.cos(turns)[:, None], np.sin(turns)[:, None]
+    score, row = np.zeros(len(turns)), np.repeat(np.arange(len(turns)), len(q))
+    for values in (c * q[:, 0] + s * q[:, 1], -s * q[:, 0] + c * q[:, 1]):
+        for shift in (0.0, step / 2):
+            at = np.clip(np.floor((values + shift) / step).astype(int).ravel() + cells // 2, 0, cells - 1)
+            score += (np.bincount(row * cells + at, minlength=len(turns) * cells).reshape(len(turns), cells).astype(float) ** 2).sum(axis=1)
+    least, most = score.min(), score.max()
+    return (score - least) / (most - least) if most > least else np.zeros(len(turns))
+
+
 def fit(door: Door, points: np.ndarray, half_cell: float, rank: int = 1, search: float = math.radians(40.0)) -> Optional[Door]:
     """The door square to its wall and in the middle of its opening, from obstacle points around it.
 
-    The wall is the direction in which points on both sides of the opening lie on one common line.
+    The wall is the direction in which points on both sides of the opening lie on one common line, and to which the walls
+    around stand square. At the end of a corridor hardly wider than the door only 15 and 6 cm of its wall were left on the
+    map: on both sides lay more points on a line 12 degrees askew (whole software, 2026-12-25).
     """
 
     points = points[np.hypot(points[:, 0] - door.x, points[:, 1] - door.y) < 1.1]
     best, found = 0.0, None
-    for turn in np.arange(-search, search + 1e-9, math.radians(2.0)):
+    turns = np.arange(-search, search + 1e-9, math.radians(2.0))
+    for turn, square in zip(turns, squareness(door, points, turns)):
         q = replace(door, yaw=door.yaw + turn).local(points)
         q = q[(np.abs(q[:, 0]) < 0.35) & (np.abs(q[:, 1]) > 0.25)]
         if len(q) < 4:
@@ -175,7 +197,7 @@ def fit(door: Door, points: np.ndarray, half_cell: float, rank: int = 1, search:
             wall = q[np.abs(q[:, 0] - at) < 0.035, 1]
             sides = [len(np.unique(np.floor(side / 0.05))) for side in (wall[wall > 0.0], -wall[wall < 0.0])]
             # A corner next to the door leaves little wall on one side: both count, but none may be missing.
-            score = sum(sides) - 0.02 * abs(math.degrees(turn)) - abs(at) if min(sides) >= 2 else 0.0
+            score = sum(sides) - 0.02 * abs(math.degrees(turn)) - abs(at) + SQUARE * square if min(sides) >= 2 else 0.0
             if score > best:
                 best, found = score, (turn, at)
     if found is None:
@@ -291,14 +313,17 @@ def doors_on(path, walls: np.ndarray, half_cell: float, limits: Limits = Limits(
 
 
 def askew_to(gap: Door, other: Door, limits: Limits) -> bool:
-    """The next opening is so near and so far beside the axis of this one that nobody goes straight through both.
+    """The next opening is so near and so far beside the axis of this one, or so askew to it, that nobody goes straight through both.
 
     Between a table and a cupboard was a gap of 0.96 m, and 0.8 m behind it a door of 0.68 m, 0.22 m further to the side. Straight
     out of the gap led beside the door, and the robot turned to and fro in front of it (calculated drives, 2026-12-24).
+    A hall of 1.05 m is itself such a gap between two doors, and square to them (Zuhause 3, 2026-12-25).
     """
 
     along, across = gap.local([(other.x, other.y)])[0]
-    return abs(math.cos(gap.yaw - other.yaw)) > 0.9 and abs(along) < limits.before + 0.30 and abs(across) > 0.10
+    if abs(math.cos(gap.yaw - other.yaw)) > 0.9:
+        return abs(along) < limits.before + 0.30 and abs(across) > 0.10
+    return math.hypot(along, across) < limits.before + 0.30
 
 
 def measure(door: Door, scan: np.ndarray, limits: Limits = Limits(), yaw: Optional[float] = None, straight: bool = False) -> Optional[Door]:
