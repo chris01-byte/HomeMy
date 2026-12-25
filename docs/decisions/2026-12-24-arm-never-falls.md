@@ -20,7 +20,7 @@ Arm repository, branch `claude/halten-statt-fallen` (its `docs/fallsicherheit.md
 
 ## Evidence
 
-- Simulation with the real driver, 2026-12-24: 15 causes triggered with a raised arm, among them bus and USB cable out for 0.5 to 8 s, driver, watchdog and bridge killed, one motor failed, motors too hot. The arm held (0.0°, one motor failed: 0.1°) or went down slowly. The version before fell.
+- Simulation with the real driver, 2026-12-25: 18 causes triggered with a raised arm, among them bus and USB cable out for 0.5 to 8 s, a bus cable loose inside the arm, driver, watchdog and bridge frozen or killed, one motor failed, motors too hot. The arm held (0.0°, one motor failed: 0.1°) or went down slowly. The version before fell.
 - Manual of the motors: `canTimeout` 0 switches the watchdog off, the factory setting. That the motor then keeps its last set point is stated by another free driver for these motors, and not measured yet.
 
 ## Impact
@@ -47,6 +47,7 @@ Until then: work with raised arms only where they may fall.
 ## Risks and Rollback
 
 - The arm does not let go when it is stuck somewhere either. It then presses with at most its torque limits, about 20 to 30 N at the hand. `arm/freigeben` with false makes it yield, otherwise the emergency stop.
+- A motor switches itself off when the voltage sags (undervoltage fault); then its joint falls. The supply needs reserve for both arms, base and lift at once.
 - The motors keep holding after all programs have ended. Lower the arms before stopping the software or switching off the power.
 - **A real motor has not shown yet that it holds without the bus.** The supervised test for it is `tools/haltetest` in the arm repository (one motor on a table, 1 Nm at most). No arm moves before that.
 - Rollback: the arm repository's commit `80cf87f`; then the motors let go 0.2 s after the last set point.
