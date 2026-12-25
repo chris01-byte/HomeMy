@@ -51,7 +51,8 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          rosdep update --rosdistro jazzy
+          # A download that failed for a moment had cost a whole drive (2026-12-25).
+          for pause in 10 30 60 0; do rosdep update --rosdistro jazzy && break; sleep "$pause"; done
           rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
           apt-get install -y python3-pip
           python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
