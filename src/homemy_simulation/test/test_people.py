@@ -8,9 +8,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-pytest.importorskip("mujoco")
-from homemy_simulation.mujoco_world import HOME, HULL, cast, load  # noqa: E402
-from homemy_simulation.people import KEEPS_AWAY, Person  # noqa: E402
+from homemy_simulation.people import KEEPS_AWAY, Person
+
+try:
+    from homemy_simulation.mujoco_world import HOME, HULL, cast, load
+except ImportError:
+    load = None
+
+needs_mujoco = pytest.mark.skipif(load is None, reason="needs MuJoCo, see requirements-mujoco.txt")
 
 SRC = Path(__file__).resolve().parents[2]
 GEOMETRY = str(SRC / "homemy_description" / "config" / "geometry.yaml")
@@ -41,6 +46,7 @@ def test_somebody_walks_along_a_way_and_stands_again():
     assert math.dist(*(leg[:2] for leg in anna.places()[1:])) == pytest.approx(0.2)            # feet beside each other
 
 
+@needs_mujoco
 def test_nobody_walks_into_the_robot(world):
     [anna] = world.people
     anna.go([(0.2, 2.0)])
@@ -56,6 +62,7 @@ def test_nobody_walks_into_the_robot(world):
     assert anna.walking and anna.y > 2.7                                                    # past it and away from it she may go
 
 
+@needs_mujoco
 def test_both_lidars_see_somebody(world):
     [anna] = world.people
     anna.yaw = math.pi                                                                      # she looks at the robot
@@ -78,6 +85,7 @@ def test_both_lidars_see_somebody(world):
     assert (world.laser(1440, 12.0)[1][np.abs(angles) < 0.1] > 3.0).all()                    # she has gone
 
 
+@needs_mujoco
 def test_the_robot_that_drives_into_somebody_touches_her(world):
     gap, name = world.clearance_to_people()
     assert name == "Anna" and gap == pytest.approx(1.5 + 0.0906 - 0.2 - 0.16, abs=0.03)     # to her nearer foot
@@ -88,6 +96,7 @@ def test_the_robot_that_drives_into_somebody_touches_her(world):
     assert world.touched == "Anna" and world.nearest_to_a_person < 0.02
 
 
+@needs_mujoco
 def test_the_l2_follows_where_people_are(world):
     from homemy_simulation.sim_l2_node import HomeView
 
@@ -99,6 +108,7 @@ def test_the_l2_follows_where_people_are(world):
     assert before - after == pytest.approx(0.5, abs=0.03)
 
 
+@needs_mujoco
 def test_a_home_without_people_is_as_before():
     world = load(str(SRC / "homemy_simulation" / "worlds" / "zuhause_2.json"), GEOMETRY, MASS)
     assert world.people == [] and world.model.nmocap == 0 and world.clearance_to_people() == (math.inf, "")

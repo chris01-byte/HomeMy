@@ -5,15 +5,13 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from test_relocalization_in_apartment import geometry, sectors, world  # noqa: F401
 
-pytest.importorskip("scipy")
-from test_relocalization_in_apartment import geometry, sectors, world  # noqa: E402, F401
-
-from homemy_lidar_bringup.scan_mask_core import apply_mask  # noqa: E402
-from homemy_navigation import scan_pair  # noqa: E402
-from homemy_navigation.scan_pair import after_step, been_moved, step_between  # noqa: E402
-from homemy_simulation.home import Home  # noqa: E402
-from homemy_simulation.world import FloorPlanWorld  # noqa: E402
+from homemy_lidar_bringup.scan_mask_core import apply_mask
+from homemy_navigation import scan_pair
+from homemy_navigation.scan_pair import after_step, been_moved, step_between
+from homemy_simulation.home import Home
+from homemy_simulation.world import FloorPlanWorld
 
 PLACES = [(6.2, 0.6, 0.3), (1.5, 1.5, -1.0), (6.3, 3.2, 2.2)]
 
