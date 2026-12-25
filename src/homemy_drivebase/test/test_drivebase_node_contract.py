@@ -95,8 +95,8 @@ class Logger:
 class Watch:
     """Merkt sich, was dem Waechter gesagt wurde (follow_watch.py)."""
 
-    def __init__(self, blames=None):
-        self.heard, self.blames, self.forgot = [], blames, 0
+    def __init__(self, blames=None, stands=True):
+        self.heard, self.blames, self.forgot, self.stand, self.asked = [], blames, 0, stands, []
 
     def told(self, _now, left_rpm, right_rpm):
         self.heard.append((left_rpm, right_rpm))
@@ -106,6 +106,10 @@ class Watch:
 
     def forget(self):
         self.forgot += 1
+
+    def stands(self, since):
+        self.asked.append(since)
+        return self.stand
 
 
 class Tracker:
@@ -359,7 +363,8 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.left_motor_id, node.right_motor_id, node.invert_left, node.invert_right = 1, 2, False, False
         node.rpm_register, node.command_register, node.velocity_start_value, node.stop_value = 0x001D, 0x0027, 2, 0x0100
         node.last_sent_left_rpm, node.last_sent_right_rpm = 10.0, 10.0
-        node.started, node.follow_watch, node._command_timed_out = {1, 2}, Watch(), lambda: False
+        node.started, node.follow_watch, node._command_timed_out = {1, 2}, Watch(stands=False), lambda: False
+        node.odometry_source, node.stand_wait_s = 'encoder_position', 0.12
         writes = []
         node._write_register = lambda *order: writes.append(order) or True
         turn = type('Command', (), {'rpm_left': -5.0, 'rpm_right': 5.0})()
@@ -368,6 +373,10 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertTrue(node._send_rs485_velocity(turn))            # der naechste Durchlauf nach 20 ms
         self.assertEqual(len(writes), stopped)
         time.sleep(0.055)
+        self.assertTrue(node._send_rs485_velocity(turn))            # die Rampe waere fertig, aber die Raeder drehen sich noch
+        self.assertEqual(len(writes), stopped)
+        self.assertAlmostEqual(node.follow_watch.asked[-1], node.confirmed_at + 0.1)
+        node.follow_watch.stand = True
         self.assertTrue(node._send_rs485_velocity(turn))
         self.assertGreater(len(writes), stopped)
         faster = type('Command', (), {'rpm_left': -6.0, 'rpm_right': 6.0})()
@@ -376,6 +385,15 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertEqual(len(writes), sent)
         self.assertTrue(node._stop_both_motors(force=True))         # der Halt wartet nie
         self.assertEqual(len(writes), sent + 2)
+        node.follow_watch.stand = False                             # und auf Raeder, die nie zur Ruhe kommen, wartet er nicht ewig
+        time.sleep(0.125)
+        self.assertTrue(node._send_rs485_velocity(faster))
+        self.assertGreater(len(writes), sent + 2)
+        self.assertTrue(node._stop_both_motors(force=True))
+        node.odometry_source, sent = 'speed', len(writes)  # ohne Geber gibt es nichts abzuwarten
+        time.sleep(0.055)
+        self.assertTrue(node._send_rs485_velocity(turn))
+        self.assertGreater(len(writes), sent)
 
     def test_failed_setpoint_never_sends_a_start(self):
         adapter = method_class(

@@ -287,6 +287,8 @@ class BaseHardware(Node):
         self.confirmed_at = 0.0         # wann beide Motoren zuletzt einen Sollwert oder den Halt bestaetigt haben
         # So lange braucht ein Motor, bis er ihn erreicht hat. 12 ms weniger, weil das Schreiben des naechsten selbst dauert.
         self.ramp_wait_s = max(0.0, max(self.accel_ms, self.decel_ms) / 1000.0 - 0.012)
+        # Nach einem Halt wartet der naechste Sollwert, bis beide Raeder stehen, aber hoechstens so lange.
+        self.stand_wait_s = 1.0
         self.last_sent_left_rpm = None
         self.last_sent_right_rpm = None
         self.rs485_ready = False
@@ -985,6 +987,18 @@ class BaseHardware(Node):
         # letzten Sollwert oder Halt bestaetigt haben.
         if (now - self.last_modbus_write < self.modbus_write_period_s or
                 now - self.confirmed_at < self.ramp_wait_s):
+            return True
+        # Ein Halt kommt sofort, auch kurz nach einem winzigen letzten Sollwert.
+        # Dann bremst der Motor nur in dessen Tempo aus, bis zu 0,7 s lang, und
+        # diesen Rueckstand nahm er mit in die naechste Drehung: vom Tisch
+        # rueckwaerts und gleich in die andere Richtung hinkte ein Rad mit 30 von
+        # 50 U/min hinterher, und der Waechter hielt ihn fuer ausgefallen
+        # (Simulation, 25.12.2026; nachgerechnet in 20 von 200 Umkehrungen).
+        # Zu bremsen beginnt er 0,1 s nach dem Halt: Vorher zaehlt keine Antwort.
+        if (self.last_sent_left_rpm == 0.0 and self.last_sent_right_rpm == 0.0 and
+                self.odometry_source == "encoder_position" and
+                now - self.confirmed_at < self.stand_wait_s and
+                not self.follow_watch.stands(self.confirmed_at + 0.1)):
             return True
         self.last_modbus_write = now
 

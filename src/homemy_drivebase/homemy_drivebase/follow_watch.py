@@ -15,9 +15,10 @@ before it has reached the last one, it closes the rest of the gap only as
 slowly as the new, often tiny step demands (measured on Amadeus): after
 driving back, 50 ms of standing and turning on the spot one wheel had a
 quarter of its speed after 1.2 s, and this watch stopped a healthy robot
-(simulation, 2026-12-25). The driver no longer sends a speed that early. But
-who turns faster and faster towards what was told is alive in any case; a
-motor in alarm stands still.
+(simulation, 2026-12-25). The driver no longer sends a speed that early, and
+after a stop it waits until both wheels stand (``stands``). But who turns
+faster and faster towards what was told is alive in any case; a motor in alarm
+stands still.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from typing import Deque, Optional, Tuple
 
 LEFT, RIGHT, BOTH = 'left', 'right', 'both'
 SPEEDS_UP = 0.03                # of the told speed: so much faster in the second half of the time than in the first
+STANDS_RPM = 4.0                # slower than that a motor stands: 3 mm/s of the wheel
 
 
 class FollowWatch:
@@ -73,6 +75,14 @@ class FollowWatch:
             self.told_rpm.popleft()
         missing = [name for name, index in ((LEFT, 1), (RIGHT, 2)) if not self._follows(now, index)]
         return BOTH if len(missing) == 2 else missing[0] if missing else None
+
+    def stands(self, since: float) -> bool:
+        """Two answers from after ``since`` show that neither motor turns any more."""
+
+        if len(self.turned) < 2 or self.turned[-2][0] < since:
+            return False
+        (then, *before), (now, *after) = self.turned[-2], self.turned[-1]
+        return all(abs(b - a) / (now - then) * 60.0 < STANDS_RPM for a, b in zip(before, after))
 
     def _follows(self, now: float, index: int) -> bool:
         """Over the shortest time that is long enough. One that stood still long ago and turns now is not to blame."""
