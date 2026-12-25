@@ -160,9 +160,12 @@ class SimBase(Node):
         # bus_silent cuts the simulated bus; encoder_jump_counts shifts both
         # position counters once; motor_power false is the emergency stop of the
         # prototype, which cuts the power of the motors. Without power somebody
-        # can roll the robot by push_m and turn it by push_deg.
+        # can roll the robot by push_m and turn it by push_deg. The motor faults
+        # are "", "alarm" and "cut", see Ess23Bus.set_fault.
         declare("bus_silent", False)
         declare("motor_power", True)
+        declare("left_motor_fault", "")
+        declare("right_motor_fault", "")
         declare("push_m", 0.0)
         declare("push_deg", 0.0)
         declare("encoder_jump_counts", 0)
@@ -369,6 +372,12 @@ class SimBase(Node):
             elif parameter.name == "motor_power":
                 self.bus.set_power(bool(parameter.value))
                 self.get_logger().warning(f"SIMULATION: motor power = {self.bus.power}.")
+            elif parameter.name in ("left_motor_fault", "right_motor_fault"):
+                try:
+                    self.bus.set_fault(self.motors[parameter.name == "right_motor_fault"].motor_id, str(parameter.value))
+                except ValueError as error:
+                    return SetParametersResult(successful=False, reason=str(error))
+                self.get_logger().warning(f"SIMULATION: {parameter.name} = {parameter.value!r}.")
             elif parameter.name in ("push_m", "push_deg") and float(parameter.value) != 0.0:
                 refused = self._push(**{parameter.name: float(parameter.value)})
                 if refused:

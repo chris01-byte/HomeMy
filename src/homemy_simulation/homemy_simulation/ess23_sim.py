@@ -15,7 +15,8 @@ Modelled, following the registers the Amadeus driver was proven with:
 - absolute position 0x000A/0x000B (32 bit, word order from 0x0019) and
   actual speed 0x000C, read as one block;
 - segment 0x0011, word order 0x0019, encoder resolution 0x0101;
-- a loss of the motor power, see ``Ess23Bus.set_power``.
+- a loss of the motor power, see ``Ess23Bus.set_power``;
+- the failure of one motor, see ``Ess23Bus.set_fault``.
 
 Like the real motors as far as known, a simulated motor has no watchdog: it
 keeps its last setpoint until it is told to stop.
@@ -49,6 +50,8 @@ RAMP_DEFAULT_MS = 100
 # 2026-07-28 and 2026-08-13); an 800 written before was gone.
 FACTORY = {REG_ACCEL: RAMP_DEFAULT_MS, REG_DECEL: RAMP_DEFAULT_MS, REG_START_SPEED: 30}
 MOTOR_LATENCY_S = 0.09          # Amadeus: 0.13 s from command to motion, of which about 0.04 s are the driver
+ALARM, CUT = "alarm", "cut"
+FAULTS = ("", ALARM, CUT)
 BRAKE_SHARE = 0.12              # share of the distance to the real speed that counts when braking (assumed there)
 COMMAND_START = 0x0002
 COMMAND_STOP = 0x0100
@@ -94,13 +97,14 @@ class Ess23Motor:
     writes: int = 0
     latency_s: float = MOTOR_LATENCY_S
     turning_rpm: float = 0.0        # speed the motor really has, see ``advance``
+    fault: str = ""                 # one of FAULTS, see ``Ess23Bus.set_fault``
     _goal: float = 0.0
     _rate: float = 0.0
     _time: Optional[float] = None
     _pending: deque = field(default_factory=deque)
 
     def target_rpm(self) -> float:
-        return float(self.setpoint_rpm) if self.running else 0.0
+        return float(self.setpoint_rpm) if self.running and self.fault != ALARM else 0.0
 
     def advance(self, now: float) -> float:
         """Speed of the motor at ``now`` (time.monotonic), following its ramps.
@@ -113,6 +117,10 @@ class Ess23Motor:
 
         if self._time is None:
             self._time = now
+        if self.fault == ALARM:
+            self._pending.clear()
+            self._time, self._goal, self._rate, self.turning_rpm = now, 0.0, 0.0, 0.0
+            return 0.0
         while self._pending and self._pending[0][0] + self.latency_s <= now:
             at, goal = self._pending.popleft()
             self._run(max(self._time, at + self.latency_s))
@@ -138,6 +146,7 @@ class Ess23Motor:
         """Stand still, count from zero, and forget everything that was written."""
 
         self.setpoint_rpm, self.running, self.stored = 0, False, dict(FACTORY)
+        self.fault = CUT if self.fault == CUT else ""       # switching off and on ends an alarm, it mends no wire
         self._pending.clear()
         self._goal = self._rate = self.turning_rpm = 0.0
         self.offset_counts -= self.position_counts
@@ -172,7 +181,7 @@ class Ess23Motor:
         if address == REG_COMMAND:
             self.stored[address] = value
             if value == COMMAND_START:
-                self.running = True
+                self.running = self.fault != ALARM
             elif value == COMMAND_STOP:
                 self.running = False
             self._pending.append((time.monotonic(), self.target_rpm()))
@@ -207,6 +216,23 @@ class Ess23Bus:
                 for motor in self.motors.values():
                     motor.lose_power()
 
+    def set_fault(self, motor_id: int, fault: str) -> None:
+        """One motor fails, the other goes on.
+
+        alarm: It has switched itself off, for example because of too much current. It still answers and takes every
+               command, but it stands still, and the gear holds the wheel. Only switching the power off and on ends that
+               (ESS23-RS user manual V1.0, page 12), or "" here.
+        cut:   Its wire to the bus is broken. It hears and answers nothing, and keeps its last speed.
+        """
+
+        if fault not in FAULTS:
+            raise ValueError(f"{fault!r} is none of {FAULTS}")
+        with self.lock:
+            motor = self.motors[motor_id]
+            motor.fault = fault
+            if fault == ALARM:
+                motor.running = False
+
     def feed(self, data: bytes) -> bytes:
         """Add received bytes; return the bytes to send back."""
 
@@ -230,7 +256,7 @@ class Ess23Bus:
         address = frame[2] << 8 | frame[3]
         value = frame[4] << 8 | frame[5]
         motor = self.motors.get(motor_id)
-        if motor is None:
+        if motor is None or motor.fault == CUT:
             return b""  # another device's address: stay silent, as on a real bus
         self.requests += 1
         with self.lock:

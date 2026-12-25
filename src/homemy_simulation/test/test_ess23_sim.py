@@ -1,6 +1,7 @@
 """Tests of the simulated ESS23-RS motors, including the real Modbus client."""
 
 import os
+import time
 
 import pytest
 
@@ -64,6 +65,43 @@ def test_without_power_the_motors_forget_what_was_written_and_count_from_zero():
     bus.set_power(True)
     turned_so_far(5200)
     assert bus.feed(start_speed)[3:5] == bytes((0, 30)) and motor.target_rpm() == 0.0 and motor.position_counts == 0
+
+
+def test_one_motor_fails_and_the_other_goes_on():
+    motors = [Ess23Motor(1, latency_s=0.0), Ess23Motor(2, latency_s=0.0)]
+    bus = Ess23Bus(motors)
+    setpoint, start, stop = ((REG_SETPOINT, 60), (REG_COMMAND, COMMAND_START), (REG_COMMAND, COMMAND_STOP))
+
+    def write(motor_id, order):
+        return bus.feed(request(motor_id, 0x06, *order))
+
+    clock = [time.monotonic()]
+
+    def speeds():                       # one second later
+        clock[0] += 1.0
+        return [motor.advance(clock[0]) for motor in motors]
+
+    assert speeds() == [0.0, 0.0]
+    for motor_id in (1, 2):
+        write(motor_id, setpoint), write(motor_id, start)
+    assert speeds() == [60.0, 60.0]
+
+    bus.set_fault(1, "alarm")
+    assert speeds() == [0.0, 60.0]
+    assert write(1, setpoint) and write(1, start) and speeds() == [0.0, 60.0]       # it takes everything and stands still
+    bus.set_power(False)
+    bus.set_power(True)
+    assert speeds() == [0.0, 0.0] and motors[0].fault == ""                         # the only way out of an alarm
+    for motor_id in (1, 2):
+        write(motor_id, setpoint), write(motor_id, start)
+    assert speeds() == [60.0, 60.0]
+
+    bus.set_fault(2, "cut")
+    assert write(1, stop) and not write(2, stop) and speeds() == [0.0, 60.0]        # nobody can stop it but the power switch
+    bus.set_power(False)
+    assert speeds() == [0.0, 0.0] and motors[1].fault == "cut"
+    with pytest.raises(ValueError, match="none of"):
+        bus.set_fault(1, "tired")
 
 
 def test_position_block_follows_the_word_order():
