@@ -9,6 +9,15 @@ the driver reported that all was well (simulation, 2026-12-25).
 What a motor has to do at least follows from the slowest speed that it was
 told lately. It is only judged after a time in which it can have reached that
 speed, and only over a way that is long enough to be sure.
+
+A motor that is still on its way there is not to blame. If a new speed comes
+before it has reached the last one, it closes the rest of the gap only as
+slowly as the new, often tiny step demands (measured on Amadeus): after
+driving back, 50 ms of standing and turning on the spot one wheel had a
+quarter of its speed after 1.2 s, and this watch stopped a healthy robot
+(simulation, 2026-12-25). The driver no longer sends a speed that early. But
+who turns faster and faster towards what was told is alive in any case; a
+motor in alarm stands still.
 """
 
 from __future__ import annotations
@@ -18,6 +27,7 @@ from collections import deque
 from typing import Deque, Optional, Tuple
 
 LEFT, RIGHT, BOTH = 'left', 'right', 'both'
+SPEEDS_UP = 0.03                # of the told speed: so much faster in the second half of the time than in the first
 
 
 class FollowWatch:
@@ -67,7 +77,7 @@ class FollowWatch:
     def _follows(self, now: float, index: int) -> bool:
         """Over the shortest time that is long enough. One that stood still long ago and turns now is not to blame."""
 
-        for then, *turns in reversed(self.turned):
+        for number, (then, *turns) in enumerate(reversed(self.turned)):
             if now - then < self.span_s:
                 continue
             slowest = self._slowest(then - self.settle_s, index)
@@ -75,8 +85,17 @@ class FollowWatch:
                 return True                                 # going further back does not make it faster
             told = slowest * (now - then) / 60.0
             if abs(told) >= self.turns:
-                return (self.turned[-1][index] - turns[index - 1]) / told >= self.share
+                return (self.turned[-1][index] - turns[index - 1]) / told >= self.share or self._speeds_up(number, index, slowest)
         return True
+
+    def _speeds_up(self, number: int, index: int, told_rpm: float) -> bool:
+        """Is it on its way to the told speed? Seen over the last ``number`` answers and the one before them."""
+
+        if number < 2:
+            return False
+        first, middle, last = (self.turned[-1 - k] for k in (number, number // 2, 0))
+        before, after = ((b[index] - a[index]) / (b[0] - a[0]) * 60.0 for a, b in ((first, middle), (middle, last)))
+        return (after - before) / told_rpm > SPEEDS_UP
 
     def _slowest(self, since: float, index: int) -> float:
         """The slowest speed told since then, 0 if it changed its direction or nothing is known about that time."""

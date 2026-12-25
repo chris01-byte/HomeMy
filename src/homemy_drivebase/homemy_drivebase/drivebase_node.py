@@ -281,6 +281,9 @@ class BaseHardware(Node):
         self.yaw = 0.0
         self.modbus_client = None
         self.last_modbus_write = 0.0
+        self.confirmed_at = 0.0         # wann beide Motoren zuletzt einen Sollwert oder den Halt bestaetigt haben
+        # So lange braucht ein Motor, bis er ihn erreicht hat. 12 ms weniger, weil das Schreiben des naechsten selbst dauert.
+        self.ramp_wait_s = max(0.0, max(self.accel_ms, self.decel_ms) / 1000.0 - 0.012)
         self.last_sent_left_rpm = None
         self.last_sent_right_rpm = None
         self.rs485_ready = False
@@ -932,7 +935,15 @@ class BaseHardware(Node):
             return False
 
         now = time.monotonic()
-        if now - self.last_modbus_write < self.modbus_write_period_s:
+        # Der Motor rechnet jede Rampe vom VORIGEN Sollwert aus, nicht von seiner
+        # wirklichen Drehzahl. Hat er den vorigen noch nicht erreicht, holt er den
+        # Rest nur im Tempo des neuen, oft winzigen Schritts auf. So schlich ein Rad
+        # nach "rueckwaerts, 50 ms Halt, drehen" noch nach 1,2 s mit einem Viertel
+        # seines Tempos, und der Waechter hielt den Motor fuer ausgefallen
+        # (Simulation, 25.12.2026). Deshalb zaehlt auch, wann beide Motoren den
+        # letzten Sollwert oder Halt bestaetigt haben.
+        if (now - self.last_modbus_write < self.modbus_write_period_s or
+                now - self.confirmed_at < self.ramp_wait_s):
             return True
         self.last_modbus_write = now
 
@@ -999,6 +1010,7 @@ class BaseHardware(Node):
         """Beide Motoren haben diese Drehzahlen bestaetigt."""
         self.last_sent_left_rpm = left_rpm
         self.last_sent_right_rpm = right_rpm
+        self.confirmed_at = time.monotonic()
         left, right = self._quantize_motor_rpm(left_rpm), self._quantize_motor_rpm(right_rpm)
         self.follow_watch.told(time.monotonic(),
                                (-left if self.invert_left else left) / self.rpm_scale,

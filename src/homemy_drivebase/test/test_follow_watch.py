@@ -76,6 +76,37 @@ def test_speeding_up_and_slowing_down_blames_nobody():
     assert drive(lambda t: (0.12 * math.sin(t), 0.12 * math.sin(t + 0.4)), until=20.0) is None
 
 
+def test_a_motor_that_only_creeps_towards_its_speed_is_not_blamed():
+    """The orders of the drive that stopped by itself (GitHub, "geschoben", 2026-12-25): driving back, 50 ms of standing, then turning
+    with small steps. The next speed came before the wheel stood, and it closed the rest of the gap only at the pace of those steps."""
+
+    motor, watch, dt, now = Motor(), FollowWatch(SETTLE_S), 0.005, 0.0
+    orders = [(0.0, -0.0714), (2.0, 0.0), (2.05, 0.003), (2.15, 0.006), (2.25, 0.0116), (2.35, 0.0178), (2.45, 0.0212), (2.55, 0.024),
+              (2.65, 0.0318), (2.75, 0.0372), (2.85, 0.038), (2.95, 0.0388)]
+    watch.told(0.0, 0.0, 0.0)
+    slowest = 1.0
+    while now < 9.0:                                                        # it takes 4 s, the last step was that small
+        now += dt
+        motor.run(now, dt)
+        if orders and now >= orders[0][0]:
+            rpm = orders.pop(0)[1] * RPM_PER_MPS
+            motor.tell(now, rpm)
+            watch.told(now, rpm, rpm)
+        if round(now / dt) % 10 == 0:                                       # both motors alike, 20 answers per second
+            assert watch.measured(now, motor.turns, motor.turns) is None, now
+            slowest = min(slowest, motor.rpm / motor.goal) if now > 3.4 else slowest
+    assert slowest < 0.5 and motor.rpm > 0.95 * motor.goal                  # it was slow indeed, and it got there
+
+    motor.dead = True                                                       # and this one is found at once
+    found = None
+    while found is None:
+        now += dt
+        motor.run(now, dt)
+        if round(now / dt) % 10 == 0:
+            found = watch.measured(now, motor.turns, motor.turns)
+    assert found == "both" and now < 9.5
+
+
 @pytest.mark.parametrize("speed, within_s", [(0.2, 0.2), (0.12, 0.2), (-0.12, 0.2), (0.05, 0.25), (0.02, 0.45), (0.01, 0.8)])
 def test_a_motor_that_dies_while_driving_is_found(speed, within_s):
     for index, name in ((0, "left"), (1, "right")):

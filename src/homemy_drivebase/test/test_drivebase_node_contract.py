@@ -251,6 +251,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.started = set()
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
+        node.confirmed_at, node.ramp_wait_s = 0.0, 0.087
         node.gear_ratio = 1.0
         node.max_motor_rpm = 700.0
         node.left_motor_id = 1
@@ -285,6 +286,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.rs485_ready = True
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
+        node.confirmed_at, node.ramp_wait_s = 0.0, 0.087
         node.gear_ratio = 1.0
         node.max_motor_rpm = 700.0
         node.left_motor_id = 1
@@ -313,6 +315,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.rs485_ready = True
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
+        node.confirmed_at, node.ramp_wait_s = 0.0, 0.087
         node.gear_ratio = 1.0
         node.max_motor_rpm = 700.0
         node.left_motor_id = 1
@@ -340,6 +343,34 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertEqual(node.last_sent_right_rpm, 25.0)
         self.assertEqual(node.follow_watch.heard, [(15.0, -25.0)])      # vorwaerts positiv, auch rechts
 
+    def test_no_new_speed_before_the_motors_have_reached_the_last_one_or_stand(self):
+        """Der Motor rechnet jede Rampe vom vorigen Sollwert aus. Kam der naechste zu frueh, schlich ein Rad noch nach 1,2 s."""
+        node = method_class('_send_rs485_velocity', '_write_motor_setpoint', '_note_confirmed', '_write_motor_start', '_stop_both_motors',
+                            '_write_motor_stop', '_name_of', '_quantize_motor_rpm', '_clamp')()
+        node.rs485_ready, node.last_modbus_write, node.modbus_write_period_s = True, 0.0, 0.0
+        node.confirmed_at, node.ramp_wait_s = 0.0, 0.05
+        node.gear_ratio, node.max_motor_rpm, node.rpm_scale = 1.0, 700.0, 1.0
+        node.left_motor_id, node.right_motor_id, node.invert_left, node.invert_right = 1, 2, False, False
+        node.rpm_register, node.command_register, node.velocity_start_value, node.stop_value = 0x001D, 0x0027, 2, 0x0100
+        node.last_sent_left_rpm, node.last_sent_right_rpm = 10.0, 10.0
+        node.started, node.follow_watch, node._command_timed_out = {1, 2}, Watch(), lambda: False
+        writes = []
+        node._write_register = lambda *order: writes.append(order) or True
+        turn = type('Command', (), {'rpm_left': -5.0, 'rpm_right': 5.0})()
+        self.assertTrue(node._stop_both_motors(force=True))
+        stopped = len(writes)
+        self.assertTrue(node._send_rs485_velocity(turn))            # der naechste Durchlauf nach 20 ms
+        self.assertEqual(len(writes), stopped)
+        time.sleep(0.055)
+        self.assertTrue(node._send_rs485_velocity(turn))
+        self.assertGreater(len(writes), stopped)
+        faster = type('Command', (), {'rpm_left': -6.0, 'rpm_right': 6.0})()
+        sent = len(writes)
+        self.assertTrue(node._send_rs485_velocity(faster))
+        self.assertEqual(len(writes), sent)
+        self.assertTrue(node._stop_both_motors(force=True))         # der Halt wartet nie
+        self.assertEqual(len(writes), sent + 2)
+
     def test_failed_setpoint_never_sends_a_start(self):
         adapter = method_class(
             '_send_rs485_velocity', '_write_motor_setpoint',
@@ -348,6 +379,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.rs485_ready = True
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
+        node.confirmed_at, node.ramp_wait_s = 0.0, 0.087
         node.gear_ratio = 1.0
         node.max_motor_rpm = 700.0
         node.left_motor_id = 1
@@ -378,6 +410,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.rs485_ready = True
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
+        node.confirmed_at, node.ramp_wait_s = 0.0, 0.087
         node.gear_ratio = 1.0
         node.max_motor_rpm = 700.0
         node.left_motor_id = 1
@@ -422,6 +455,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.started = set()
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
+        node.confirmed_at, node.ramp_wait_s = 0.0, 0.087
         node.gear_ratio = 1.0
         node.max_motor_rpm = 700.0
         node.left_motor_id = 1
