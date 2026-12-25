@@ -1,0 +1,225 @@
+"""Tests des Motortests mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle (Pseudo-Terminal, Linux und Mac).
+
+    python3 -m unittest discover -s tools/radmotortest
+
+Der Motor hier laeuft auf Wunsch ohne Signal weiter oder haelt nach einer Zeit an. Was der echte tut, ist gerade die Frage.
+"""
+import json
+import os
+import pty
+import select
+import signal
+import sys
+import tempfile
+import threading
+import time
+import tty
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import radmotortest as r  # noqa: E402
+
+JE_UMDREHUNG = 4000
+
+
+class Motor(threading.Thread):
+    """ESS-Motor an einem Pseudo-Terminal. haelt_nach: so viele Sekunden ohne gueltige Anfrage, None: nie."""
+    def __init__(self, ordner, nr=1, haelt_nach=None, hoert_stopp=True, echo=False, umgekehrt=False, ruckelt=False):
+        super().__init__(daemon=True)
+        self.port, self.nr, self.haelt_nach, self.hoert_stopp, self.echo = str(Path(ordner) / "adapter"), nr, haelt_nach, hoert_stopp, echo
+        self.reg = {0x0000: 0x0305, 0x0001: 0x0100, 0x0011: JE_UMDREHUNG, 0x0019: int(umgekehrt)}
+        self.lage, self.v, self.ziel, self.taub, self.ende, self.ruckelt = 7.0e4, 0.0, None, False, False, ruckelt
+        self.zuletzt = self.zeit = time.monotonic()
+        self.geschrieben, self.schloss = [], threading.Lock()
+        self.einstecken()
+        self.start()
+
+    def einstecken(self):
+        self.fd, slave = pty.openpty()
+        tty.setraw(self.fd)
+        name = os.ttyname(slave)
+        self.slave = slave                          # offen halten, sonst endet das Terminal mit dem ersten Programm
+        if os.path.islink(self.port):
+            os.unlink(self.port)
+        os.symlink(name, self.port)
+
+    def abziehen(self):
+        os.unlink(self.port)
+        os.close(self.slave)
+        os.close(self.fd)
+        self.fd = None
+
+    def rechnen(self):
+        jetzt = time.monotonic()
+        dt, self.zeit = jetzt - self.zeit, jetzt
+        if self.haelt_nach is not None and jetzt - self.zuletzt > self.haelt_nach:
+            self.v, self.ziel = 0.0, None
+        if self.ziel is not None:
+            schritt = self.v * dt * (0.2 if self.ruckelt and jetzt % 0.4 < 0.2 else 1.0)
+            rest = self.ziel - self.lage
+            self.lage += max(-schritt, min(schritt, rest))
+        else:
+            self.lage += self.v * dt
+
+    def run(self):
+        puffer = b""
+        while not self.ende:
+            with self.schloss:
+                self.rechnen()
+                fd = self.fd
+            if fd is None:
+                time.sleep(0.01)
+                continue
+            try:
+                if not select.select([fd], [], [], 0.002)[0]:
+                    continue
+                puffer += os.read(fd, 256)
+            except (OSError, ValueError):
+                puffer = b""
+                time.sleep(0.01)
+                continue
+            laenge = 8 if len(puffer) < 7 or puffer[1] != 16 else 9 + puffer[6]
+            if len(puffer) < laenge:
+                continue
+            f, puffer = puffer[:laenge], b""
+            if self.echo and not self.taub:
+                os.write(fd, f)
+            if self.taub or f[0] != self.nr or r.crc(f[:-2]) != f[-2:]:
+                continue
+            with self.schloss:
+                self.rechnen()
+                self.zuletzt = time.monotonic()
+                a = self.antwort(f)
+            os.write(fd, a + r.crc(a))
+
+    def antwort(self, f):
+        adresse, zahl = f[2] << 8 | f[3], f[4] << 8 | f[5]
+        if f[1] == 3:
+            w = int(self.lage) & 0xFFFFFFFF
+            hoch, tief = w >> 16, w & 0xFFFF
+            self.reg[0x0A], self.reg[0x0B] = (tief, hoch) if self.reg[0x19] else (hoch, tief)
+            return f[:2] + bytes((2 * zahl,)) + b"".join(self.reg.get(adresse + i, 0).to_bytes(2, "big") for i in range(zahl))
+        werte = [zahl] if f[1] == 6 else [f[7 + 2 * i] << 8 | f[8 + 2 * i] for i in range(zahl)]
+        for i, w in enumerate(werte):
+            self.geschrieben.append((adresse + i, w))
+            self.reg[adresse + i] = w
+        if adresse == r.BEFEHL and werte[0] == r.LAUF:
+            self.v, self.ziel = self.reg[r.DREHZAHL] / 60 * JE_UMDREHUNG, None
+        elif adresse == r.BEFEHL and werte[0] == r.STOPP and self.hoert_stopp:
+            self.v, self.ziel = 0.0, None
+        elif adresse == r.BEFEHL and werte[0] == r.ZIEL:
+            a, b = self.reg[0x24], self.reg[0x25]
+            z = (b << 16 | a) if self.reg[0x19] else (a << 16 | b)
+            self.ziel, self.v = z - (1 << 32) if z >= 1 << 31 else z, self.reg[0x23] / 60 * JE_UMDREHUNG
+        return f[:6]
+
+
+class Radmotortest(unittest.TestCase):
+    def lauf(self, nur, antworten=None, dauer=1.5, waehrend=None, **motor):
+        """Das ganze Programm. antworten: Text in der Frage -> Antwort, sonst Enter."""
+        with tempfile.TemporaryDirectory() as ordner:
+            m, gesagt, datei = Motor(ordner, **motor), [], Path(ordner) / "e.json"
+            antworten = {"JA": "JA", **(antworten or {})}
+
+            def frage(text):
+                return next((a for k, a in antworten.items() if k in text), "")
+
+            def sag(text=""):
+                gesagt.append(str(text))
+                if waehrend:
+                    waehrend(m, str(text))
+            try:
+                rc = r.main(["--port", m.port, "--nur", nur, "--dauer", str(dauer), "--ergebnis", str(datei)], frage, sag)
+                time.sleep(0.05)
+                with m.schloss:
+                    dreht = m.v != 0 and m.ziel is None
+                return rc, json.loads(datei.read_text()) if datei.exists() else None, "\n".join(gesagt), m.geschrieben, dreht
+            finally:
+                m.ende = True
+                m.join()
+
+    def test_a_motor_that_runs_on(self):
+        rc, e, text, _, dreht = self.lauf("stille,absturz")
+        self.assertEqual((rc, dreht), (0, False))
+        for name in ("stille", "absturz"):
+            self.assertEqual(e["ergebnis"][name]["urteil"], "läuft weiter", e["ergebnis"])
+        self.assertIn("=> Ohne Signal läuft der Motor weiter.", text)
+        self.assertAlmostEqual(e["schritte_je_umdrehung"], JE_UMDREHUNG, delta=120)
+
+    def test_a_motor_that_stops_by_itself(self):
+        rc, e, text, _, _ = self.lauf("stille,absturz", haelt_nach=0.4)
+        self.assertEqual(rc, 0)
+        for name in ("stille", "absturz"):
+            self.assertEqual(e["ergebnis"][name]["urteil"], "bleibt stehen")
+            self.assertAlmostEqual(e["ergebnis"][name]["weitergelaufen_s"], 0.4, delta=0.12)
+        self.assertIn("von selbst stehen, spätestens nach 0.", text)
+
+    def test_the_data_cable(self):
+        def hand(m, text):
+            if "JETZT das Datenkabel" in text:
+                threading.Timer(0.5, setattr, (m, "taub", True)).start()
+            elif "wieder anstecken" in text:
+                threading.Timer(0.5, setattr, (m, "taub", False)).start()
+        for haelt_nach, urteil, auge in ((None, "läuft weiter", "j"), (0.3, "bleibt stehen", "n")):
+            rc, e, text, _, dreht = self.lauf("kabel", {"weitergedreht": auge}, waehrend=hand, haelt_nach=haelt_nach)
+            self.assertEqual((rc, dreht, e["ergebnis"]["kabel"]["urteil"], e["ergebnis"]["kabel"]["gesehen"]), (0, False, urteil, auge))
+
+    def test_the_usb_plug(self):
+        def hand(m, text):
+            if "JETZT den USB" in text:
+                threading.Timer(0.5, self.unter_schloss, (m, m.abziehen)).start()
+            elif "wieder anstecken" in text:
+                threading.Timer(0.5, self.unter_schloss, (m, m.einstecken)).start()
+        rc, e, text, _, dreht = self.lauf("usb", waehrend=hand)
+        self.assertEqual((rc, dreht, e["ergebnis"]["usb"]["urteil"]), (0, False, "läuft weiter"), text)
+
+    @staticmethod
+    def unter_schloss(m, tun):
+        with m.schloss:
+            tun()
+
+    def test_steps(self):
+        rc, e, _, _, _ = self.lauf("schritte")
+        s = e["ergebnis"]["schritte"]
+        self.assertEqual((rc, s["urteil"]), (0, "läuft rund"), s)
+        self.assertLess(s["nachlauf_umdrehungen"], 0.25)
+        self.assertEqual(self.lauf("schritte", ruckelt=True)[1]["ergebnis"]["schritte"]["urteil"], "ruckelt")
+
+    def test_nothing_moves_without_yes(self):
+        rc, e, text, geschrieben, _ = self.lauf("stille", {"JA": "ja"})
+        self.assertEqual((rc, e, geschrieben), (1, None, []))
+        self.assertIn("Nichts gemacht", text)
+
+    def test_a_motor_that_ignores_the_stop(self):
+        rc, e, text, _, _ = self.lauf("stille", hoert_stopp=False)
+        self.assertEqual((rc, e["ergebnis"]), (3, {}))
+        self.assertIn("STROM AUS", text)
+
+    def test_ctrl_c_stops_the_motor(self):
+        def hand(m, text):
+            if "kein einziges Signal" in text:
+                threading.Timer(0.2, os.kill, (os.getpid(), signal.SIGINT)).start()
+        rc, _, text, geschrieben, dreht = self.lauf("stille", waehrend=hand)
+        self.assertEqual((rc, dreht, geschrieben[-1]), (1, False, (r.BEFEHL, r.STOPP)), text)
+
+    def test_other_address_word_order_and_an_adapter_that_hears_itself(self):
+        rc, e, _, _, _ = self.lauf("stille,schritte", nr=3, echo=True, umgekehrt=True, haelt_nach=0.4)
+        self.assertEqual((rc, e["motor"]["adresse"], e["ergebnis"]["stille"]["urteil"]), (0, 3, "bleibt stehen"))
+        self.assertLess(e["ergebnis"]["schritte"]["nachlauf_umdrehungen"], 0.25)
+
+    def test_known_frames_of_the_manual(self):
+        self.assertEqual((bytes.fromhex("010600270100") + r.crc(bytes.fromhex("010600270100"))).hex(), "0106002701003851")
+        self.assertEqual(r.crc(bytes.fromhex("010600270002")).hex(), "b800")
+
+    def test_speed_limit(self):
+        with self.assertRaises(SystemExit), open(os.devnull, "w") as nichts:
+            sys.stderr, alt = nichts, sys.stderr
+            try:
+                r.main(["--rpm", "400"])
+            finally:
+                sys.stderr = alt
+
+
+if __name__ == "__main__":
+    unittest.main()

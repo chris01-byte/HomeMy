@@ -1,0 +1,56 @@
+# Radmotortest: Was macht ein ESS-Motor ohne Signal?
+
+Dreht **einen** ESS23-RS (Räder) oder ESS17-RS (Lift) am Tisch langsam, lässt die Verbindung auf vier Arten abreißen und misst mit dem Encoder des Motors, ob und wie schnell er von selbst stehen bleibt. Dazu ein Versuch mit kurzen Positionsschritten.
+
+**Warum:** Davon hängt ab, ob die Stromplatine bei einem Rechnerausfall den Strom für die Arme anlassen darf ([Entscheidung](../../docs/decisions/2026-12-25-arms-go-down-first.md), Schritt 2). Das Handbuch sagt, der Motor läuft weiter; der Projektinhaber hat ihn stehen bleiben sehen.
+
+## Vorher
+
+- Eine Person ist dabei und gibt jeden Versuch einzeln frei. Der Schalter oder Stecker der Stromversorgung ist sofort erreichbar: **Der Motor kann weiterlaufen, ohne dass das Programm ihn anhalten kann.**
+- Motor festgeklemmt, am besten ohne Rad und ohne Getriebe. Ein Streifen Klebeband an der Welle macht die Drehung sichtbar.
+- 24 bis 36 V am Motor, USB-RS485-Adapter an A und B. Nur dieser eine Motor hängt am Adapter. Schalter SW1 am Motor auf ON ist Adresse 1; gefunden werden 1 bis 31.
+- Kein anderes Programm benutzt den Adapter.
+
+## Starten
+
+Die Datei `radmotortest.py` genügt. Im Ordner, in dem sie liegt:
+
+Mac oder Linux:
+
+```bash
+python3 -m venv motortest && ./motortest/bin/pip install pyserial
+```
+
+```bash
+./motortest/bin/python radmotortest.py
+```
+
+Windows:
+
+```bash
+py -m pip install pyserial
+```
+
+```bash
+py radmotortest.py
+```
+
+Das Programm sucht zuerst Adapter und Motor. Es bewegt sich nichts, bevor `JA` eingetippt ist. Danach fragt es vor jedem Versuch: Enter = los, `s` = auslassen, `q` = Schluss. Einzelne Versuche: `--nur stille,kabel`. Langsamer oder schneller: `--rpm 30` bis `--rpm 150`, Vorgabe 60.
+
+| Versuch | Was passiert | Steht für |
+| --- | --- | --- |
+| `stille` | Das Programm sendet 10 s nichts | Fahrprogramm hängt |
+| `absturz` | Ein zweites Programm wird mitten in der Fahrt abgeschossen | Fahrprogramm stürzt ab |
+| `kabel` | Sie ziehen das Datenkabel am Motor ab | Kabelbruch |
+| `usb` | Sie ziehen den USB-Stecker am Rechner ab | Adapter oder Rechner fällt aus |
+| `schritte` | Alle 0,1 s ein neues Ziel kurz vor der Welle, dann nichts mehr | Ersatz, falls der Motor sonst weiterläuft |
+
+## Ergebnis
+
+Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach dem letzten Signal“ oder „LÄUFT WEITER“. Alle Messwerte liegen in `radmotortest_ergebnis.json`; darin steht nichts Persönliches.
+
+## Grenzen
+
+- Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
+- Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
+- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle: `python3 -m unittest discover -s tools/radmotortest` (11 Tests, Linux oder Mac, braucht pyserial).
