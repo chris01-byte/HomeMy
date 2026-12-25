@@ -16,6 +16,7 @@ Die App beruht auf der Amadeus-App (`ios/Robotersteuerung` in roboter_ws, Commit
 - Karte speichern, sobald der Kartiermodus beendet ist.
 - Räume als Flächen einzeichnen, benennen, optional mit Fahrziel und Blickrichtung, und wieder löschen.
 - Zu einem Raum fahren lassen: „Hinfahren“ am gewählten Raum mit Fahrziel. Die Auftragskarte im Tab **Roboter** zeigt Ziel, Fortschritt und Ergebnis und bietet „Auftrag abbrechen“. Ist eine Fahrt nicht möglich, nennt sie den Grund, zum Beispiel dass der Roboter seine Position in der Karte noch sucht.
+- Sagen, warum der Arm einen Gegenstand nicht bewegt hat, zum Beispiel weil er zu schwer ist. Der Hinweis steht über allen Tabs, bis jemand **Verstanden** tippt oder ein späterer Griff gelingt. Bisher nur mit dem Mock, denn der Arm ist am Roboter noch nicht eingebunden.
 
 ## Was die App nicht kann
 
@@ -138,6 +139,7 @@ Der Mock lässt sich über einen zweiten Port steuern, um Sonderfälle zu prüfe
 | `http://127.0.0.1:9091/mission-block?reason=not_localized` | „Hinfahren“ wird abgelehnt, mit Grund |
 | `http://127.0.0.1:9091/mission-unblock` | „Hinfahren“ wieder möglich |
 | `http://127.0.0.1:9091/mission-fail` | Der laufende Auftrag scheitert |
+| `http://127.0.0.1:9091/grasp?result=zu_schwer` | Der Arm hat einen Gegenstand nicht bewegt; der Hinweis erscheint. Auch `nicht_gefunden`, `nicht_erreichbar`, `leer`, `verloren`, `abgebrochen`; `gegriffen` räumt ihn weg |
 | `http://127.0.0.1:9091/close` | Verbindung wird getrennt |
 | `http://127.0.0.1:9091/reset` | Ausgangszustand |
 | `http://127.0.0.1:9091/events` | Alle empfangenen Nachrichten |

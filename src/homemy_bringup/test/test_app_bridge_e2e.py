@@ -12,13 +12,16 @@ Everything is simulated. No hardware is used and nothing can move.
 
 from __future__ import annotations
 
+import json
 import math
+import threading
 import time
 
 import pytest
 
 from nav_msgs.msg import OccupancyGrid
 from rclpy.qos import DurabilityPolicy, QoSProfile
+from std_msgs.msg import String
 
 from e2e_support import WebSocketClient, launched, publish_json, record, set_parameter
 
@@ -29,6 +32,7 @@ MAP_COMMAND = "/homemy/map_manager/command_json"
 MAP_STATUS = "/homemy/map_manager/status_json"
 ROOM_COMMAND = "/homemy/room_manager/command_json"
 ROOM_STATUS = "/homemy/room_manager/status_json"
+GRASP_REPORT = "/homemy/arm/grasp_json"
 AUTO_END_S = 4.0
 # MapRosbridgeProtocol.statusQueueLength of the app.
 STATUS_QUEUE = 10
@@ -233,6 +237,42 @@ def test_saved_map_reaches_a_device_that_was_early_and_one_that_is_late():
         assert late.wait_for(is_map, timeout=15)["msg"]["data"] == list(saved.data)
         early.close()
         late.close()
+
+
+def test_the_app_learns_why_the_arm_did_not_move_an_object(stack):
+    """The arm is not bound in yet, so the test speaks for it, as ``contracts/griff.md`` of its repository says: latched, and
+    the last report again every second. One app was there before the first grasp, one connects later."""
+
+    subscription = {"op": "subscribe", "topic": GRASP_REPORT, "type": "std_msgs/String"}
+    report = {"schema_version": 1, "id": "e2e-1", "ergebnis": "zu_schwer", "gegenstand": "Dose",
+              "text": "„Dose“ ist zu schwer: etwa 1,2 kg. Der Arm darf höchstens 0,85 kg heben.",
+              "gewicht_kg": 1.19, "gewicht_mindestens": False, "erlaubt_kg": 0.85, "zeit": time.time()}
+    early = WebSocketClient(stack["port"])
+    early.send(subscription)
+    time.sleep(2.0)
+    arm = stack["node"].create_publisher(
+        String, GRASP_REPORT, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+    over = threading.Event()
+
+    def speak():
+        while not over.wait(1.0):
+            arm.publish(String(data=json.dumps(report, ensure_ascii=False)))
+
+    speaker = threading.Thread(target=speak, daemon=True)
+    speaker.start()
+    late = None
+    try:
+        assert early.wait_status(GRASP_REPORT, timeout=15) == report
+        late = WebSocketClient(stack["port"])
+        late.send(subscription)
+        assert late.wait_status(GRASP_REPORT, timeout=15) == report
+    finally:
+        over.set()
+        speaker.join()
+        stack["node"].destroy_publisher(arm)
+        early.close()
+        if late is not None:
+            late.close()
 
 
 def test_an_answer_arrives_even_if_the_next_message_follows_at_once(map_link):

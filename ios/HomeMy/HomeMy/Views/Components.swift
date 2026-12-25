@@ -131,3 +131,47 @@ struct StopButton: View {
         .accessibilityHint("Hält den Roboter an und beendet den Kartiermodus.")
     }
 }
+
+/// Sagt, warum der Arm einen Gegenstand nicht bewegt hat. Bleibt über allen
+/// Tabs stehen, bis jemand „Verstanden“ tippt.
+struct GraspNoticeBanner: View {
+    let report: GraspReport
+    let confirm: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: GraspNotice.systemImage(report))
+                .font(.title2)
+                .foregroundStyle(RobotPalette.highlight)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(GraspNotice.title(report))
+                        .font(.headline)
+                    Spacer()
+                    Text(GraspNotice.timeText(report))
+                        .font(.caption)
+                        .foregroundStyle(RobotPalette.muted)
+                }
+                Text(report.text)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Verstanden", action: confirm)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(RobotPalette.accent)
+                    .frame(minHeight: 44)
+            }
+        }
+        .foregroundStyle(RobotPalette.text)
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RobotPalette.surfaceRaised)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(RobotPalette.highlight)
+                .frame(height: 2)
+        }
+        .accessibilityElement(children: .contain)
+    }
+}

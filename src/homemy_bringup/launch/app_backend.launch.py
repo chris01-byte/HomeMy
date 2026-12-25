@@ -30,6 +30,7 @@ APP_SUBSCRIBE_TOPICS = (
     "'/homemy/map_manager/status_json', "
     "'/homemy/room_manager/status_json', "
     "'/homemy/mission/status_json', "
+    "'/homemy/arm/grasp_json', "
     "'/map']"
 )
 

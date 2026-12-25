@@ -8,7 +8,7 @@ struct RosbridgeProtocolTests {
     @Test
     func setupFramesAdvertiseCommandAndSubscribeStatus() throws {
         let frames = try RosbridgeProtocol.setupFrames().map(jsonObject)
-        #expect(frames.count == 4)
+        #expect(frames.count == 5)
 
         #expect(frames[0]["op"] as? String == "advertise")
         #expect(frames[0]["topic"] as? String == "/homemy/mapping_mode/command_json")
@@ -22,6 +22,8 @@ struct RosbridgeProtocolTests {
         #expect(frames[2]["topic"] as? String == "/homemy/mission/command_json")
         #expect(frames[3]["op"] as? String == "subscribe")
         #expect(frames[3]["topic"] as? String == "/homemy/mission/status_json")
+        #expect(frames[4]["op"] as? String == "subscribe")
+        #expect(frames[4]["topic"] as? String == "/homemy/arm/grasp_json")
     }
 
     @Test

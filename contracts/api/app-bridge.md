@@ -15,7 +15,7 @@ It does not define manual driving itself. Controller input, speed limits, and th
 - The app opens two connections: one for control (mapping mode, missions, and stop) and one for the map and rooms. Large map messages can then never delay a stop request.
 - The app sends no motor commands and publishes to no velocity topic.
 - The bridge listens on the loopback interface by default. Opening it to the network is an explicit launch argument.
-- The bridge accepts only the topics in the table below: the app may publish to the four command topics and subscribe to the four status topics and `/map`. Services and actions are refused. A velocity command cannot pass the bridge.
+- The bridge accepts only the topics in the table below: the app may publish to the four command topics and subscribe to the four status topics, the grasp result and `/map`. Services and actions are refused. A velocity command cannot pass the bridge.
 - This version has no authentication and no encryption. By owner decision of 2026-11-19 the laboratory prototype runs without access control, on a trusted laboratory network only. Authentication is required before customer use, because the mapping-mode switch travels over this bridge.
 
 ## Topics
@@ -31,6 +31,7 @@ It does not define manual driving itself. Controller input, speed limits, and th
 | `/homemy/room_manager/status_json` | `std_msgs/String` | robot to app | room overlay state |
 | `/homemy/mission/command_json` | `std_msgs/String` | app to robot | drive to a room, cancel |
 | `/homemy/mission/status_json` | `std_msgs/String` | robot to app | mission state |
+| `/homemy/arm/grasp_json` | `std_msgs/String` | robot to app | how the last grasp ended, and why an object was not moved |
 
 `/map` is latched: every publisher offers it as reliable and transient local, because the saved map is published only once. The app may connect at any time, also before a map exists. It therefore names the type and exactly this QoS (keep last, depth 1) in the `type` and `qos` fields of its subscription, and renews the subscription every 4 seconds until the first map arrives. Without the two fields the bridge takes both values from the publishers it knows at the first subscription. In the first seconds after a start there are none: the bridge then drops the subscription without telling the app, or opens one that never delivers the saved map to a second device while the first stays connected.
 
@@ -219,6 +220,43 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 - "Drive there" is offered only for a room with a navigation goal, when the control connection is up, the mission status is fresh, no mission is running, and `start_block_reason` is null.
 - Cancel is offered while a mission runs or its state is unknown, once the robot has reported any mission status.
 
+## Grasp Result
+
+When the arm leaves an object where it is, the app says why, so that nobody is left wondering (owner's request of 2026-12-25). The first case is an object that is too heavy: the arm lifts everything 3 cm first, weighs it, and puts down what weighs more than it may carry.
+
+The report comes unchanged from the arm, which keeps the format in `contracts/griff.md` of its repository; its keys are German. HomeMy's launch of the arm maps its topic `arm/griff` to `/homemy/arm/grasp_json`.
+
+```json
+{
+  "schema_version": 1,
+  "id": "5f0c2f6a9b1d4c7e8a3b6d5e4f1c2b3a",
+  "ergebnis": "zu_schwer",
+  "gegenstand": "Dose",
+  "text": "„Dose“ ist zu schwer: etwa 1,2 kg. Der Arm darf höchstens 0,85 kg heben. Der Gegenstand steht wieder an seinem Platz.",
+  "gewicht_kg": 1.21,
+  "gewicht_mindestens": false,
+  "erlaubt_kg": 0.85,
+  "zeit": 1798186000.0
+}
+```
+
+| Field | Values |
+| --- | --- |
+| `id` | new for every grasp, at most 64 characters |
+| `ergebnis` | `gegriffen` (grasped), `zu_schwer` (too heavy, put down again), `nicht_gefunden` (not found), `nicht_erreichbar` (out of reach), `leer` (gone when the gripper closed), `verloren` (slipped out), `abgebrochen` (stopped for another reason) |
+| `gegenstand` | name of the object for a person, or null |
+| `text` | one or two German sentences for the person |
+| `gewicht_kg`, `erlaubt_kg` | measured and allowed weight, null if it was not weighed |
+| `gewicht_mindestens` | true if it may weigh more than measured, or something holds it |
+| `zeit` | robot time in seconds |
+
+Rules:
+
+- The robot reports every grasp, also a successful one, and repeats the last report every second. Before the first grasp it sends nothing.
+- The app shows a notice for every result except `gegriffen`, above all tabs. It stays until a person confirms it or a later grasp succeeds. A confirmed `id` never comes back, not even after the app restarts.
+- The app shows a result it does not know with its `text`.
+- The notice is information only. No action in the app depends on it.
+
 ## Failure Behavior
 
 - Missing, malformed, or stale status never enables an action in the app. It only disables.
@@ -228,8 +266,9 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 ## Validation
 
 - `ios/HomeMy/Tools/mock_rosbridge.py` implements this contract without ROS, with synthetic data only.
-- Swift tests cover frame encoding, status decoding, rejection of invalid payloads, and the app rules above, for mapping mode and missions. Python tests cover the mock, including missions.
-- The robot side has unit and ROS-level tests per package, and two end-to-end tests that talk to the simulation over the real bridge with the app's frames. `test_app_bridge_e2e.py`: mapping run, saving, rooms, stop, the saved map for a device that connected before it was published and for one that connects later, the bridge allowlist, the automatic end, a disconnected controller, and a lifecycle fault. `test_drive_sim_e2e.py`: a real mapping run in the test stand, saving, rooms, drive to a room, cancel, refusal while mapping, a restart where the robot stood, and a restart after the robot was carried elsewhere, where it finds itself by searching the map and then drives.
+- Swift tests cover frame encoding, status decoding, rejection of invalid payloads, and the app rules above, for mapping mode, missions and the grasp result. Python tests cover the mock, including missions and the grasp result.
+- The grasp result is not published on HomeMy yet, because the arm is not bound in. A report recorded from the arm's own simulation is decoded by the app's Swift code.
+- The robot side has unit and ROS-level tests per package, and two end-to-end tests that talk to the simulation over the real bridge with the app's frames. `test_app_bridge_e2e.py`: mapping run, saving, rooms, stop, the saved map for a device that connected before it was published and for one that connects later, the grasp result for both likewise, the bridge allowlist, the automatic end, a disconnected controller, and a lifecycle fault. `test_drive_sim_e2e.py`: a real mapping run in the test stand, saving, rooms, drive to a room, cancel, refusal while mapping, a restart where the robot stood, and a restart after the robot was carried elsewhere, where it finds itself by searching the map and then drives.
 - Frames recorded from that test are decoded by the app's own Swift code (`ios/HomeMy/HomeMyTests/BackendFixtureTests.swift`); the app computes the same map fingerprint as the map store and unlocks room editing.
 - Nothing has run on robot hardware. Simulation results are not robot acceptance.
 

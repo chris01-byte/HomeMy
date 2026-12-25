@@ -25,6 +25,8 @@
 		A10000000000000000000010 /* BackendFixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* BackendFixtureTests.swift */; };
 		A10000000000000000000011 /* MissionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* MissionModels.swift */; };
 		A10000000000000000000012 /* MissionProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* MissionProtocolTests.swift */; };
+		A10000000000000000000013 /* ArmModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* ArmModels.swift */; };
+		A10000000000000000000014 /* GraspReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* GraspReportTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,6 +62,8 @@
 		B10000000000000000000014 /* MissionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionModels.swift; sourceTree = "<group>"; };
 		B10000000000000000000015 /* MissionProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionProtocolTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000016 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
+		B10000000000000000000017 /* ArmModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArmModels.swift; sourceTree = "<group>"; };
+		B10000000000000000000018 /* GraspReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraspReportTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +113,7 @@
 			children = (
 				B10000000000000000000002 /* RobotModels.swift */,
 				B10000000000000000000014 /* MissionModels.swift */,
+				B10000000000000000000017 /* ArmModels.swift */,
 				B1000000000000000000000D /* RobotMapModels.swift */,
 			);
 			path = Models;
@@ -143,6 +148,7 @@
 				B10000000000000000000012 /* RobotMapProtocolTests.swift */,
 				B10000000000000000000013 /* BackendFixtureTests.swift */,
 				B10000000000000000000015 /* MissionProtocolTests.swift */,
+				B10000000000000000000018 /* GraspReportTests.swift */,
 			);
 			path = HomeMyTests;
 			sourceTree = "<group>";
@@ -260,6 +266,7 @@
 				A10000000000000000000001 /* HomeMyApp.swift in Sources */,
 				A10000000000000000000002 /* RobotModels.swift in Sources */,
 				A10000000000000000000011 /* MissionModels.swift in Sources */,
+				A10000000000000000000013 /* ArmModels.swift in Sources */,
 				A1000000000000000000000A /* RobotMapModels.swift in Sources */,
 				A10000000000000000000003 /* RosbridgeProtocol.swift in Sources */,
 				A1000000000000000000000B /* MapRosbridgeProtocol.swift in Sources */,
@@ -280,6 +287,7 @@
 				A1000000000000000000000F /* RobotMapProtocolTests.swift in Sources */,
 				A10000000000000000000010 /* BackendFixtureTests.swift in Sources */,
 				A10000000000000000000012 /* MissionProtocolTests.swift in Sources */,
+				A10000000000000000000014 /* GraspReportTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
