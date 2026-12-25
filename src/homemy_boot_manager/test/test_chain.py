@@ -257,6 +257,13 @@ def test_arms_are_laid_down_before_anything_locks(chain):
     assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first
 
 
+def start_bridge_again(procs):
+    """As systemd does after a crash of pmu_bridge."""
+    procs[2].wait(5)
+    procs[2] = subprocess.Popen(procs[2].args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(
+        os.environ, PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")])))
+
+
 def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
     """Owner decision 2026-12-24: when the robot software falls silent, the PMU service has the arms laid down first. Killed while
     motion is enabled: pmu_bridge, which systemd starts again after a second, then the lifecycle manager, which stays away."""
@@ -292,9 +299,7 @@ def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
     enable()
     procs[2].kill()
     time.sleep(1.0)
-    procs[2].wait(5)
-    procs[2] = subprocess.Popen(procs[2].args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(
-        os.environ, PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")])))
+    start_bridge_again(procs)
     wait(lambda: stops)
     assert stops == ["0"]                                            # 0: the arms are down; 1: the time was over
 
@@ -418,7 +423,9 @@ def test_the_motion_gate_hears_this_chain(chain):
             silent.send_signal(signal.SIGSTOP)
             gate.closed_by("estop_stale", 4.0)
             silent.send_signal(signal.SIGCONT)
-            gate.enable()                                                                 # without a heartbeat the PMU has locked
+            time.sleep(1.5)
+            if silent is procs[1]:                                                        # without a heartbeat the PMU has locked
+                gate.enable()
             gate.wait(lambda: gate.says["open"], 5.0)
         sim(base, "permit 0")                                                             # emergency stop pressed
         gate.closed_by("estop_pressed")
@@ -454,7 +461,7 @@ def test_the_wheels_stop_before_the_arms_go_down(chain):
 
 
 def test_an_emergency_stop_that_nobody_heard(chain):
-    """Pressed and released while the PMU service hangs: /homemy/safety/estop never says true. The PMU has logged it, and
+    """Pressed and released while pmu_bridge is down: /homemy/safety/estop never says true. The PMU has logged it, and
     estop_seq in /pmu/status tells afterwards (contracts/ros/pmu-linux.md)."""
     node, page, base, _, _, procs = chain
     with motion_gate(node, page) as gate:
@@ -466,11 +473,12 @@ def test_an_emergency_stop_that_nobody_heard(chain):
         gate.enable()
         gate.wait(lambda: gate.says["open"], 2.0)
         number = gate.pmu["estop_seq"]
-        procs[1].send_signal(signal.SIGSTOP)
+        procs[2].kill()
         sim(base, "permit 0")
         time.sleep(1.0)
         sim(base, "permit 1")
-        procs[1].send_signal(signal.SIGCONT)
+        time.sleep(0.5)
+        start_bridge_again(procs)
         gate.enable()
         time.sleep(1.0)
         assert gate.says["reasons"] == ["after_estop"] and gate.pmu["estop_seq"] != number and not any(heard)

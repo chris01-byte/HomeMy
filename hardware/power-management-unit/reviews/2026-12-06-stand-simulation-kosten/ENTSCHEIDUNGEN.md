@@ -689,7 +689,7 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 
 **Warum nicht gleich alles:** Nach unseren Unterlagen behalten die Radmotoren ihre letzte Drehzahl, bis sie einen Stopp bekommen. Heute hält sie bei einem Rechnerausfall nur das Trennen des Stroms an.
 
-**Restrisiko:** Bis Schritt 2 fallen erhobene Arme bei einem Rechnerausfall weiterhin, danach noch bei Not-Halt, Kurzschluss, gefährlicher Spannung, Schalterdefekt und Ausfall der PMU. Während des geordneten Stopps bleiben die Antriebe bis zu 20 s versorgt; Räder und Lift muss die Robotersoftware selbst anhalten. **Das tut sie für das Fahren noch nicht** (gemessen am 2026-12-25 mit der nachgebildeten PMU) und muss es vor der ersten Bewegung mit PMU können.
+**Restrisiko:** Bis Schritt 2 fallen erhobene Arme bei einem Rechnerausfall weiterhin, danach noch bei Not-Halt, Kurzschluss, gefährlicher Spannung, Schalterdefekt und Ausfall der PMU. Während des geordneten Stopps bleiben die Antriebe bis zu 20 s versorgt; Räder und Lift muss die Robotersoftware selbst anhalten. Für das Fahren tut sie das seit dem 2026-12-25 in unter 0,5 s; vorher fuhr der Roboter bis zum Trennen weiter (gemessen mit der nachgebildeten PMU). Für den Lift gibt es noch kein Programm.
 
 **Folgen:** Keine Änderung an der Platine. Einzelheiten und Voraussetzungen: `../../../../docs/decisions/2026-12-25-arms-go-down-first.md`. Geprüft nur mit der nachgebildeten PMU.
 

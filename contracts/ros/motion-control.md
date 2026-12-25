@@ -11,7 +11,7 @@ Sixteen: twelve arm joints (RobStride RS00, RS02) on CAN, two base drives and tw
 ## When Motion Is Allowed
 
 - Move only while the PMU reports ENABLED. In STOPPING_PLANNED only what PARK_ARMS asks for: stop base and lift, lay down the arms. In every other state, and without a PMU status younger than 0.5 s, stop base and lift and discard task and setpoints.
-- **For the base this is not built yet (gate).** Measured on 2026-12-25 with the simulated PMU: the motion gate stays open during a planned stop, and the robot drives on until motion locks, now up to 20 s. The motion gate (`motion-gate.md`) has to close as soon as the PMU is not ENABLED.
+- For the base the motion gate does this (`motion-gate.md`, rule 8; there a status may be 1 s old). Before 2026-12-25 it did not, and the robot drove on during a planned stop until motion locked.
 - Move only after an enable that the motion controller has requested itself, never because the PMU became ENABLED for another reason: otherwise an old task would start when somebody enables on the service page.
 - The robot software may enable again and acknowledge faults by itself after every stop (owner decisions 2026-12-19 and 2026-12-23). After an emergency stop (`/homemy/safety/estop`) the running order has ended: enable only for a new order by a person, not for one that the software gives itself; whether one came in between tells `estop_seq` in `/pmu/status` (`pmu-linux.md`; owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`).
 - ENABLED comes about 2.4 s after the request: the PMU first warns on the LED strip. After 5 min without movement (MOTION_IDLE all the time) it asks for parked arms and locks; for the next task the motion controller enables again.

@@ -27,7 +27,6 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
 
 1. An arm motor holds its position without computer and bus (`tools/haltetest` in the arm repository).
 2. Wheels and lift stop by themselves when their program, their bus or the computer dies: short position steps, or a stop on loss of communication inside the motors.
-3. The motion gate closes as soon as the PMU is not ENABLED (open, measured below).
 
 Then a silent computer no longer cuts the power. The arms hold, and after a waiting time the PMU lowers them itself over the CAN bus it shares with the joints: one fixed frame per motor, damping only. That ends the rule that the PMU sends only 11-bit identifiers, so it needs its own review.
 
@@ -36,12 +35,12 @@ Not selected: leaving the power on for a silent computer right away, because of 
 ## Evidence
 
 - Firmware core: every cause of the table with parked and with missing arms, both limits for the current, letting go of the button. Nine planted faults were all noticed.
-- Whole chain with the simulated PMU, 2026-12-25: during a planned stop **the motion gate stays open and the robot drives on** at 0.1 m/s until motion locks. This was so before with 10 s. Reported to the owner of the motion gate, `claude/fahrsimulation`.
+- Whole chain with the simulated PMU, 2026-12-25: during a planned stop **the motion gate stayed open and the robot drove on** at 0.1 m/s until motion locked. This was so before with 10 s. Repaired the same day (`contracts/ros/motion-gate.md`, rule 8): the gate now closes within 0.5 s of the stop, while the drives still have their power (`src/homemy_boot_manager/test/test_chain.py`; without the rule the test fails).
 - The current limit: 13 200 A²s for 1.0 mm² copper from 70 to 160 °C without any cooling. The firmware computes it with the times that are set.
 
 ## Risks and Rollback
 
-- The drives keep their power up to 20 s after such a cause. Base and lift have to stop within 1 s by software; until the motion gate does that, step 1 lengthens the drive. No PMU exists yet, and it must be done before the first movement with one (`contracts/ros/motion-control.md`, **gate**).
+- The drives keep their power up to 20 s after such a cause. Base and lift have to stop within 1 s by software: the base does (motion gate), the lift has no program yet (`contracts/ros/motion-control.md`).
 - Until step 2, raised arms still drop when the computer dies.
 - After step 2 they still drop at an emergency stop, a short circuit, dangerous voltage, a defect of a power switch, and when the PMU itself fails: its restart clears the enable in hardware, which only a new board could change.
 - Nothing has run on hardware.
