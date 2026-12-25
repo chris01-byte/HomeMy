@@ -21,6 +21,7 @@ from tf2_ros import Buffer, TransformListener
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 MANY = QoSProfile(depth=1000, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 TAKT = 0.05                 # s zwischen zwei Lagen in der Datei
+MENSCHEN_TAKT = 0.1
 STRAHLEN = 540              # so viele Richtungen je Scan behält die Datei
 SCAN_PAUSE = 0.24           # s zwischen zwei gespeicherten Scans
 KARTEN_PAUSE = 4.0
@@ -99,6 +100,7 @@ class Rekorder:
         self.letzter_scan = self.letzte_karte = self.letzte_wolke = 0.0
         self.wolken = []            # (t, Punkte in der Wohnung): was der L2 nach dem Filter als Hindernis meldet
         self.zustand = None
+        self.menschen = []          # (t, [[x, y, Winkel, gelaufener Weg, geht gerade], ...])
         self.scan_art = None
         self.puffer = Buffer(node=node)
         self.zuhoerer = TransformListener(self.puffer, node)
@@ -130,9 +132,15 @@ class Rekorder:
         self.marken.append([round(self.jetzt(), 2), art, text])
         self.logs.append([round(self.jetzt(), 2), "ereignis", quelle, text])
 
+    def sagt(self, text):
+        """Was die HomeMY-App dem Menschen gerade anzeigt"""
+        self.logs.append([round(self.jetzt(), 2), "info", "mission", text])
+
     def _lage(self, m):
         z = json.loads(m.data)
         self.zustand = z
+        if self.t0 is not None and "people" in z:
+            self.menschen.append((z["time"] - self.t0, z["people"]))
         if self.t0 is not None:
             self.lagen.append((z["time"] - self.t0, z["x"], z["y"], z["yaw"], z["pitch"], z["roll"], z["height"], z["v"], z["w"], z["v_asked"],
                                z["w_asked"], z["clearance"], z["wheels"][0], z["wheels"][1]))
@@ -261,6 +269,12 @@ class Rekorder:
                      scans=dict(t=[round(s[0], 2) for s in scans], n=n, winkel0=winkel0, schritt=schritt,
                                 mm=b64(np.concatenate([s[1] for s in scans]) if scans else [], "<u2")),
                      karten=karten, plaene=plaene, kartenlage=[round(v, 4) for v in lage], logs=zusammenfassen(self.logs), marken=self.marken, zahlen=zahlen)
+        if self.menschen:
+            zeiten, stand = np.array([m[0] for m in self.menschen]), np.array([m[1] for m in self.menschen], dtype=float)
+            takte = np.arange(0.0, t[-1], MENSCHEN_TAKT)
+            nummer = np.clip(np.searchsorted(zeiten, takte), 0, len(zeiten) - 1)         # nicht mitteln: Wer steht, dessen Beine stehen
+            daten["menschen"] = dict(takt=MENSCHEN_TAKT, wer=[{name: b64(stand[nummer, n, i], "<f4") for i, name in enumerate(("x", "y", "yaw", "weg", "geht"))}
+                                                             for n in range(stand.shape[1])])
         if dazu:
             daten["dazu"] = [dict(farbe=d["farbe"], kisten=d["boxes"]) for d in dazu]
         if self.wolken:

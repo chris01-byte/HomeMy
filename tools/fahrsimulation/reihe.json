@@ -5,6 +5,8 @@
     {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6, "ausgeben": true},
     {"name": "ausfall", "zuhause": "zuhause_2", "ziele": "kueche,bad", "ausfall_s": 15, "ausgeben": true},
     {"name": "nothalt", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer", "nothalt": "knopf,schalter,schieben", "ausgeben": true},
-    {"name": "tisch", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "gruendlich": true, "ausgeben": true}
+    {"name": "tisch", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "gruendlich": true, "ausgeben": true},
+    {"name": "geschoben", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "nothalt": "ziel", "ausgeben": true},
+    {"name": "menschen", "zuhause": "zuhause_2", "ziele": "kueche,schlafzimmer,wohnzimmer,bad", "menschen": "kuechentuer,gegenverkehr,am_ziel,vorbei", "ausgeben": true}
   ]
 }

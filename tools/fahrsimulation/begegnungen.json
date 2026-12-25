@@ -1,0 +1,22 @@
+{
+  "kuechentuer": {
+    "zuhause": "zuhause_2", "steht": [7.2, 1.2, 3.14], "was": "kommt aus der Küche und bleibt in der Tür stehen",
+    "wenn_naeher_m": 1.7, "an": [4.8, 1.36], "kommt": [[5.6, 1.2], [4.8, 1.36]], "schaut": 3.14, "bleibt_s": 25, "geht": [[5.6, 1.2], [7.2, 1.2]]
+  },
+  "gegenverkehr": {
+    "zuhause": "zuhause_2", "steht": [7.7, 5.2, 3.14], "was": "kommt HomeMY im Flur entgegen, der Flur ist zu schmal für beide",
+    "wenn_naeher_m": 2.4, "an": [4.2, 5.2], "kommt": [[5.6, 5.45], [4.8, 5.42], [4.2, 5.2], [4.18, 4.2]], "bleibt_s": 15, "geht": [[4.2, 5.2], [4.8, 5.42], [5.6, 5.45], [7.7, 5.2]]
+  },
+  "vorbei": {
+    "zuhause": "zuhause_2", "steht": [2.6, 5.4, 0.0], "was": "läuft dicht vor HomeMY durch den Flur in die Küche",
+    "wenn_naeher_m": 0.6, "an": [3.55, 2.4], "kommt": [[3.55, 5.4], [4.2, 5.0], [4.35, 2.9], [4.4, 1.7], [4.8, 1.36], [5.6, 1.2], [7.2, 1.2]], "bleibt_s": 600, "geht": []
+  },
+  "am_ziel": {
+    "zuhause": "zuhause_2", "steht": [2.7, 3.6, -1.57], "was": "stellt sich dicht vor HomeMY genau dorthin, wo er im Wohnzimmer stehen soll",
+    "wenn_naeher_m": 1.25, "an": [2.3, 2.4], "kommt": [[2.3, 2.4]], "schaut": 0.0, "bleibt_s": 20, "geht": [[2.3, 1.2], [1.6, 0.9]]
+  },
+  "steht_im_zimmer": {
+    "zuhause": "zuhause_2", "steht": [2.65, 5.35, 3.14], "was": "steht im Arbeitszimmer mitten im Weg und bleibt dort",
+    "wenn_naeher_m": 0.0, "an": [2.65, 5.35], "kommt": [], "bleibt_s": 600, "geht": []
+  }
+}

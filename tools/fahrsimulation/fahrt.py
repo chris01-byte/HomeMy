@@ -153,8 +153,9 @@ class Fahrt:
         self.node = stack["node"]
         self.executor = SingleThreadedExecutor(context=stack["context"])
         self.executor.add_node(self.node)
-        self.status, self.bediener, self.anlage, self.auftrag, self.nothalt = {}, None, None, 0, None
+        self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
+        self.gesagt = ""
         self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
         alle = QoSProfile(depth=50, reliability=LATCHED.reliability, durability=LATCHED.durability)
         for k, t in STATUS.items():
@@ -167,6 +168,9 @@ class Fahrt:
         self.status[von] = meldung
         if meldung.get("request_id"):
             self.antworten[meldung["request_id"]] = meldung
+        if von == "mission" and self.rek.t0 is not None and meldung.get("message") not in ("", None, self.gesagt):
+            self.gesagt = meldung["message"]                # steht so in der HomeMY-App
+            self.rek.sagt(self.gesagt)
 
     def warte(self, sekunden):
         ende = time.monotonic() + sekunden
@@ -294,9 +298,11 @@ class Nothalt:
     knopf:    Die Software erfährt davon, wie später von der PMU.
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
     schieben: Wie schalter, und jemand rollt den Roboter zurück, so weit es geht, und dreht ihn ein wenig. Die Räder melden davon nichts.
+    ziel:     Wie schieben, aber erst am Ziel des Auftrags und nur ein Stück. Der nächste Auftrag beginnt von dort.
     """
 
     SCHUEBE = {"push_m": (-0.45, -0.40, -0.35, -0.30, -0.25), "push_deg": (12.0, -12.0, 8.0, -8.0)}       # der erste, für den Platz ist
+    AM_ZIEL = {"push_m": (-0.10, -0.06), "push_deg": (20.0, -20.0)}
 
     ARTEN = {"knopf": ("lifecycle_bridge", "estop_pressed", True, "emergency_stop", "Not-Halt gedrückt, mitten in der"),
              "schalter": ("homemy_sim_base", "motor_power", False, "motor_power_lost", "Not-Halt am Schalter, die Motoren sind ohne Strom, mitten in der")}
@@ -322,9 +328,30 @@ class Nothalt:
                 else ParameterValue(type=ParameterType.PARAMETER_DOUBLE, double_value=wert))
         return self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=name, value=wert)]))
 
-    def schieben(self):
+    def am_ziel(self):
+        """Der Roboter ist angekommen."""
+        if self.arten[self.f.auftrag - 1:self.f.auftrag] != ["ziel"]:
+            return
+        self.art = self.ARTEN["schalter"]
+        self.setzen(self.art[1], self.art[2])
+        self.f.rek.ereignis("Not-Halt am Schalter, die Motoren sind ohne Strom.", quelle="Prüfung")
+        self.f.warte(4.0)
+        self.schieben(self.AM_ZIEL)
+        self.f.warte(1.0)
+        self.setzen(self.art[1], not self.art[2])
+        self.f.rek.ereignis("Not-Halt gelöst.", quelle="Prüfung")
+        self.f.warte(5.0)
+        self.wiedergefunden()
+
+    def wiedergefunden(self):
+        self.f.bis(lambda: self.f.status["ortung"].get("ready"), 60, "die Ortung nach dem Schieben")
+        self.f.rek.unwissend.append((self.geschoben_um, self.f.rek.jetzt()))
+        weit = 100 * self.f.rek.ortungsfehler()[-1, 1]
+        self.f.rek.ereignis(f"HomeMY weiß wieder, wo er steht, auf {weit:.0f} cm genau.")
+
+    def schieben(self, schuebe):
         getan, self.geschoben_um = {}, self.f.rek.jetzt()
-        for name, werte in self.SCHUEBE.items():
+        for name, werte in schuebe.items():
             for wert in werte:
                 ruf = self.setzen(name, wert)
                 self.f.bis(ruf.done, 10.0, "Antwort der Simulation")
@@ -343,7 +370,7 @@ class Nothalt:
         self.f.warte(max(0.0, 8.0 - (time.monotonic() - self.seit)))
         geschoben = self.arten[self.f.auftrag - 1] == "schieben"
         if geschoben:
-            self.schieben()
+            self.schieben(self.SCHUEBE)
             self.f.warte(1.0)
         self.seit, vorher = None, self.f.lage()
         self.setzen(self.art[1], not self.art[2])
@@ -357,11 +384,46 @@ class Nothalt:
             raise Gescheitert(f"nach dem Not-Halt endete der Auftrag mit {auftrag['state']}, {auftrag['result']}")
         self.f.rek.ereignis("12 Sekunden später: HomeMY steht noch genau dort und wartet auf einen neuen Auftrag.")
         if geschoben:
-            self.f.bis(lambda: self.f.status["ortung"].get("ready"), 60, "die Ortung nach dem Schieben")
-            self.f.rek.unwissend.append((self.geschoben_um, self.f.rek.jetzt()))
-            weit = 100 * self.f.rek.ortungsfehler()[-1, 1]
-            self.f.rek.ereignis(f"HomeMY weiß wieder, wo er steht, auf {weit:.0f} cm genau.")
+            self.wiedergefunden()
         return True
+
+
+class Begegnungen:
+    """Menschen, die dem Roboter begegnen, je Auftrag höchstens einer (begegnungen.json): Er kommt, sobald der Roboter nahe genug ist,
+    bleibt eine Weile und geht wieder."""
+
+    def __init__(self, f, namen, vorrat):
+        self.f, self.namen, self.vorrat, self.auftrag, self.bis, self.art = f, namen, vorrat, 0, None, None
+        self.senden = f.node.create_publisher(String, "/homemy/sim/people_json", 10)
+
+    def losschicken(self, name, weg, schaut=None):
+        self.senden.publish(String(data=json.dumps(dict(name=name, way=weg, face=schaut))))
+
+    def schauen(self):
+        """Zehnmal je Sekunde während eines Auftrags."""
+        f, jetzt = self.f, time.monotonic()
+        if self.bis is not None and jetzt >= self.bis:
+            self.bis = None
+            if self.art["geht"]:
+                self.losschicken(self.name, self.art["geht"])
+                f.rek.ereignis(f"{self.name} geht wieder.", quelle="Prüfung")
+        name = self.namen[f.auftrag - 1] if f.auftrag <= len(self.namen) else ""
+        if self.auftrag == f.auftrag or not name:
+            return
+        art = self.vorrat[name]
+        if math.dist(f.lage()[:2], art["an"]) > art["wenn_naeher_m"] > 0.0:
+            return
+        self.auftrag, self.art, self.name = f.auftrag, art, mensch(name)
+        weg = sum(math.dist(a, b) for a, b in zip([art["steht"][:2], *art["kommt"]], art["kommt"]))
+        self.bis = jetzt + weg / 0.8 + art["bleibt_s"]
+        if art["kommt"]:
+            self.losschicken(self.name, art["kommt"], art.get("schaut"))
+        f.rek.ereignis(f"{self.name} {art['was']}.", quelle="Prüfung")
+
+
+def mensch(begegnung):
+    """Der Name, unter dem die nachgebildete Welt ihn kennt"""
+    return "Mensch " + begegnung
 
 
 def winkel(w):
@@ -430,6 +492,8 @@ def zu_ende(f, frist, wohin, dort):
     beginn = time.monotonic()
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
+        if f.begegnungen is not None:
+            f.begegnungen.schauen()
         if f.nothalt is not None:
             f.nothalt.schauen()
             if f.nothalt.seit is not None:
@@ -518,12 +582,15 @@ def raum(f, args):
     if args.spruenge:
         f.springer = Springer(f, args.spruenge / 100)
     f.nothalt = Nothalt(f, args.nothalt.split(",")) if args.nothalt else None
+    f.begegnungen = Begegnungen(f, args.menschen.split(","), args.begegnungen) if args.menschen else None
     ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
     try:
         for name in args.ziel.split(","):
             f.auftrag += 1
             (an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, name, args.frist)
             f.warte(1.5)
+            if f.nothalt is not None:
+                f.nothalt.am_ziel()
     finally:
         if ausfall:
             ausfall.ende()
@@ -549,7 +616,9 @@ def main():
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
     p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
     p.add_argument("--nothalt", default="", metavar="ART",
-                   help="je Auftrag knopf, schalter, schieben oder nichts, mit Komma getrennt: Not-Halt mitten in der ersten engen Tür")
+                   help="je Auftrag knopf, schalter, schieben, ziel oder nichts, mit Komma getrennt: Not-Halt mitten in der ersten engen Tür, "
+                        "bei ziel erst nach der Ankunft")
+    p.add_argument("--menschen", default="", metavar="NAME", help="je Auftrag eine Begegnung aus begegnungen.json oder nichts, mit Komma getrennt")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
@@ -561,6 +630,11 @@ def main():
     if any(d["zuhause"] != args.zuhause for d in dazu):
         p.error("ein Gegenstand gehört in eine andere Wohnung")
     welt["bodies"] = welt["bodies"] + dazu
+    args.begegnungen = json.loads((Path(__file__).parent / "begegnungen.json").read_text(encoding="utf-8"))
+    menschen = [name for name in args.menschen.split(",") if name]
+    if any(args.begegnungen[name]["zuhause"] != args.zuhause for name in menschen):
+        p.error("eine Begegnung gehört in eine andere Wohnung")
+    welt["people"] = [dict(name=mensch(name), at=args.begegnungen[name]["steht"]) for name in dict.fromkeys(menschen)]
     if args.gruendlich:
         welt["mapping_route"] = welt["mapping_route_thorough"]
     if args.was == "kartieren":
@@ -609,6 +683,8 @@ def main():
         ort = [] if o is None else [weit for t, weit in o if not any(von <= t <= bis for von, bis in f.rek.unwissend)]
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
+        if menschen:
+            zahlen.append([f"{100 * z['beside_people']:.0f} cm", "kleinster Abstand zu Menschen beim Fahren"])
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
         gemeldet = Path(stack["log"]).read_text(errors="replace")
         griff_ein = eingriffe(gemeldet)
