@@ -586,6 +586,37 @@ def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
     assert held[len(way) - 1] == 0
 
 
+class Turned:
+    """A door around a robot that has turned and slipped a little, without its wheels noticing."""
+
+    def __init__(self, boxes, x, y, yaw):
+        self.scene, self.at, self.turn = Boxes(boxes), np.array([x, y, 0.0]), rpy(0, 0, yaw)
+
+    def cast(self, o, d):
+        return self.scene.cast(o @ self.turn.T + self.at, d @ self.turn.T)
+
+
+@pytest.mark.parametrize("turned_deg, slipped", [(6, 0.0), (-5, 0.02)])
+def test_posts_leave_no_ghosts_when_the_robot_turns_in_a_door_and_nobody_notices(turned_deg, slipped):
+    """On the threshold of a 68 cm door. The posts, remembered where the odometry puts them, held it for 60 s."""
+    boxes, f, now = narrow_door(ahead=-0.05, handle=False), ObstacleFilter(ROBOT), 0.0
+    outline, yaw = outline_at(boxes, 0.164), math.radians(turned_deg)
+
+    def seen(x, y, yaw):
+        c, s = math.cos(yaw), math.sin(yaw)
+        return next(clouds(Turned(boxes, x, y, yaw), 1, HANGING)), (outline - [x, y]) @ np.array([[c, -s], [s, c]])
+
+    for x in np.arange(-0.60, 0.0, 0.0115):
+        now += 0.23
+        cloud, surfaces = seen(x, 0.0, 0.0)
+        f.process(cloud, HANGING, 0.0, (), now, (x, 0.0, 0.0), surfaces, True)
+    cloud, surfaces = seen(AXLE * (1 - math.cos(yaw)), slipped - AXLE * math.sin(yaw), yaw)
+    for _ in range(25):
+        now += 0.23
+        ahead, left, right = f.process(cloud, HANGING, 0.0, (), now, (0.0, 0.0, 0.0), surfaces, True).arms_free
+        assert ahead == LOOK_AHEAD and min(left, right) > math.radians(70)
+
+
 def test_counting_row_for_row_gives_the_same_as_all_pairs():
     rng = np.random.default_rng(6)
     found, counts = rng.uniform((-0.9, -0.9, 0.0), (0.9, 0.9, 1.35), (700, 3)), rng.integers(1, 80, 700)

@@ -81,6 +81,11 @@ gate, which guards them to half a centimetre with the small LiDAR (owner decisio
   What one of its struts hides counts as seen for up to 60 s, or the robot could not go back after standing there;
 - what the small LiDAR sees right behind the base, 20 cm to each side.
 
+Whether something stands out is decided when it is measured. Later the odometry may be wrong: on the threshold of a door the
+robot turned by 5 to 10 degrees and its wheels did not notice. The posts, remembered where the odometry put them, then stood
+out from the real ones and held the robot for up to 60 s, in two of six passages through a 67 cm door (simulation,
+2026-12-25). They no longer do.
+
 Without the message (0.5 s), a fresh scan (0.5 s), or the odometry everything counts again. `door_side_margin_topic: ""` in
 [`config/l2.yaml`](config/l2.yaml) switches the rule off.
 
