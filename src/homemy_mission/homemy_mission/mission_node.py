@@ -28,9 +28,9 @@ from std_msgs.msg import Bool, String
 
 from homemy_mission.mission_core import (
     AHEAD,
-    AHEAD_HINT,
     APPROACH,
     ASKEW_HINT,
+    BLOCKED,
     DRIVE,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
@@ -40,6 +40,7 @@ from homemy_mission.mission_core import (
     MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
     NO_PROGRESS,
+    NO_PROGRESS_S,
     NO_WAY,
     NO_WAY_HINT,
     PERSON_HINT,
@@ -49,6 +50,7 @@ from homemy_mission.mission_core import (
     SAME_FAULT_S,
     STATE_CANCELED,
     STATE_SUCCEEDED,
+    STILL_AHEAD_HINT,
     STOPPED_HINTS,
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
@@ -134,7 +136,8 @@ class MissionManager(Node):
         self.gate_at: Optional[float] = None
         self.waits_for = ""                 # what keeps the robot from driving on, from door_path
         self.hindered = ""                  # what ended the last attempt: "no way" or "ahead"
-        self.in_the_way, self.in_the_way_at = False, -math.inf     # whether the stop latch of the L2 waits for a clear way, and last did
+        self.in_the_way = False             # whether the stop latch of the L2 waits for a clear way
+        self.in_the_way_at = -math.inf      # when it last did, or the motion gate was closed because of something near
         self.missing, self.person_needed = "", False        # what the stop latch of the L2 waits for
         self.last_status = None
         self.last_status_at = 0.0
@@ -188,6 +191,8 @@ class MissionManager(Node):
         except (ValueError, KeyError, TypeError):
             return
         self.gate_at = time.monotonic()
+        if BLOCKED & set(self.gate_reasons):
+            self.in_the_way_at = self.gate_at
         if (result := ended_by(self.gate_reasons)) is not None:
             self._cancel(result)
 
@@ -357,7 +362,8 @@ class MissionManager(Node):
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
         else:
-            self.mission.drive_failed(now, f"navigation_failed:{code}", shut=bool(self.hindered))
+            self.mission.drive_failed(now, f"navigation_failed:{code}", shut=bool(self.hindered),
+                                      held_up_for=NO_PROGRESS_S if code == NO_PROGRESS else 0.0)
         if self.hindered and self.mission.running and self.mission.phase == PHASE_WAITING_RETRY:
             # Perhaps nothing is there. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
             # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
@@ -417,7 +423,7 @@ class MissionManager(Node):
         if self.person_needed:
             return PERSON_HINT
         if self.hindered:
-            waiting, failed = {"no way": (WAITS_FOR_A_WAY_HINT, NO_WAY_HINT), "ahead": (WAITS_FOR_IT_HINT, AHEAD_HINT)}[self.hindered]
+            waiting, failed = {"no way": (WAITS_FOR_A_WAY_HINT, NO_WAY_HINT), "ahead": (WAITS_FOR_IT_HINT, STILL_AHEAD_HINT)}[self.hindered]
             return waiting if running else failed
         return HINTS.get(self.waits_for)
 

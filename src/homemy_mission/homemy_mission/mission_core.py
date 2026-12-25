@@ -268,14 +268,15 @@ class Mission:
         self.distance_remaining_m = 0.0
         self.note(now, "arrived")
 
-    def drive_failed(self, now: float, reason: str, shut: bool = False) -> None:
+    def drive_failed(self, now: float, reason: str, shut: bool = False, held_up_for: float = 0.0) -> None:
         """Nav2 gave up. Retry after a pause, or end the mission: after three attempts at one place, or nine altogether.
 
         ``shut``: no way leads there now, or something is ahead. That costs no attempt but time, ``shut_grace_s`` each time.
+        ``held_up_for``: so long it had stood still already when Nav2 gave up.
         """
 
         self.note(now, f"attempt {self.attempt} failed: {reason}")
-        if shut and self._waits_for_a_way(now, reason):
+        if shut and self._waits_for_a_way(now, reason, now - held_up_for):
             return
         gap = self.protection_missed_at is not None and now - self.protection_missed_at < SAME_FAULT_S
         if (self.protection_lost_at is not None or gap) and self.pauses < self.policy.max_pauses:
@@ -298,13 +299,13 @@ class Mission:
         self.phase = PHASE_WAITING_RETRY
         self.retry_at = now + self.policy.retry_wait_s
 
-    def _waits_for_a_way(self, now: float, reason: str) -> bool:
+    def _waits_for_a_way(self, now: float, reason: str, since: float) -> bool:
         """False: it happened too often, now it counts like any other failure. So it always does without ``shut_grace_s``."""
 
-        if now - self.shut_seen_at > SAME_SHUT_S:
+        if since - self.shut_seen_at > SAME_SHUT_S:
             if self.pauses >= self.policy.max_pauses or not self.policy.shut_grace_s:
                 return False
-            self.shut_at, self.pauses = now, self.pauses + 1
+            self.shut_at, self.pauses = since, self.pauses + 1
         self.shut_seen_at = now
         if now - self.shut_at < self.policy.shut_grace_s:
             self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
@@ -387,10 +388,13 @@ NO_WAY = {205, 206, 208}
 NO_WAY_HINT = "Dorthin ist gerade kein freier Weg zu finden."
 WAITS_FOR_A_WAY_HINT = NO_WAY_HINT + " HomeMY wartet, vielleicht steht nur jemand im Weg."
 # Errors of nav2_msgs/action/FollowPath: the controller sees something ahead on its costmap, or the robot does not get on. The
-# latter has many reasons; it was something in the way if the stop latch of the L2 waited for that just before.
+# latter has many reasons; it was something in the way if the stop latch of the L2 or the motion gate said so just before.
 AHEAD, NO_PROGRESS = {104, 106}, 105
-AHEAD_HINT = "Etwas steht im Weg."
+NO_PROGRESS_S = 20.0            # so long it stands still before that: movement_time_allowance in homemy_navigation/config/nav2.yaml
+BLOCKED = {"obstacle", "obstacle_clear_wait"}       # reasons of the motion gate: driving on would bring something too close
+AHEAD_HINT = "Etwas steht im Weg oder zu dicht neben HomeMY."
 WAITS_FOR_IT_HINT = AHEAD_HINT + " HomeMY wartet, bis der Weg frei ist."
+STILL_AHEAD_HINT = AHEAD_HINT + " Räum es weg oder schieb HomeMY ein Stück davon weg."
 MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."

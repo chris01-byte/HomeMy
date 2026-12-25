@@ -175,7 +175,7 @@ class HomeWorld3D:
                           for i in range(len(self.people)) for k in range(PARTS)]
         self.start = np.asarray(start if start is not None else home.start, dtype=float)
         self.travel, self.minimum_clearance, self.collision, self.touched = 0.0, math.inf, False, ""
-        self.nearest_to_a_person = math.inf         # m, while the robot moved
+        self.nearest_to_a_person = math.inf         # m, while the robot moved and the person stood
         self.leftover, self.since_check = 0.0, 1.0
         self.place(self.start)
 
@@ -294,7 +294,7 @@ class HomeWorld3D:
             self.since_check = 0.0
             self.minimum_clearance = min(self.minimum_clearance, self.clearance()[0])
             if self.people and math.hypot(after[0] - before[0], after[1] - before[1]) > 0.01 * span:
-                self.nearest_to_a_person = min(self.nearest_to_a_person, self.clearance_to_people()[0])
+                self.nearest_to_a_person = min(self.nearest_to_a_person, self.clearance_to_people(standing=True)[0])
 
     def _called(self, geom: str) -> str:
         """home_<part>_<box> or person_<number>_<part>"""
@@ -302,8 +302,10 @@ class HomeWorld3D:
         kind, *number = geom.split("_")
         return {"home": self.home.parts, "person": self.people}[kind][int(number[0])].name if kind in ("home", "person") else geom
 
-    def clearance_to_people(self) -> Tuple[float, str]:
-        boxes = [(box, person.name) for person in self.people for box in person.boxes()]
+    def clearance_to_people(self, standing: bool = False) -> Tuple[float, str]:
+        """``standing``: only to those who stand. Who walks past the robot comes as near as he likes."""
+
+        boxes = [(box, person.name) for person in self.people if not (standing and person.walking) for box in person.boxes()]
         return self._clearance(np.array([b for b, _ in boxes]), [name for _, name in boxes]) if boxes else (math.inf, "")
 
     def clearance(self) -> Tuple[float, str]:

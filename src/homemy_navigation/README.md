@@ -81,6 +81,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 - Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
 - Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
 - unbekannte Zellen sind nie frei (`allow_unknown: false`);
+- der Planer hält mehr Abstand zu Wänden und Ecken, als Nav2 vorgibt (`w_traversal_cost` 4 statt 2). An der Ecke eines 1,05 m breiten Flurs führte der Weg sonst 38 cm neben der Kante vorbei. Beim Drehen brauchen die Arme 34,5 cm und die Bewegungsfreigabe 3 cm mehr; gerechnet auf der eigenen Karte des Roboters blieb er dort in 3 von 29 Fahrten stehen, jetzt in keiner von 40. Die Wege werden 1 bis 3 % länger;
 - zwischen den Pfosten einer engen Tür wird nicht neu geplant: Dort führt die gemessene Linie, und auf der Karte kann der Platz des Roboters als belegt gelten;
 - Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag. Einzige Ausnahme: Er klemmt in einer Tür (siehe unten);
 - die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
@@ -95,7 +96,7 @@ Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbe
 
 Mit hängenden Armen ist HomeMy 62 cm breit. In einer 80-cm-Tür bleiben 9 cm je Seite, die gespeicherte Karte liegt aber 2 bis 5 cm neben der Wirklichkeit. Deshalb misst der Knoten `door_path` jede Tür beim Anfahren selbst:
 
-1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür.
+1. Die gespeicherte Karte sagt, wo auf dem Weg eine Engstelle unter 1,00 m ist. Eine Kiste oder ein Mensch macht keine Tür. Ihre Richtung ergibt sich aus der Wand, in der sie sitzt, und daraus, in welcher Richtung alle Wände ringsum rechtwinklig stehen. Am Ende eines 1,10 m breiten Flurs bleiben neben der Tür nur 6 und 15 cm Wand; damit allein galt sie als 12° schräg, und der Roboter stand schief zwischen den Pfosten. Verglichen an 1938 Türen auf fünf Karten, die der Roboter in den drei Wohnungen der Simulation selbst gemacht hat: höchstens 3,5° daneben statt 36°.
 2. Der LiDAR misst einmal je Sekunde die Öffnung und ihre Richtung, aus Wand, Pfosten und offenem Türblatt.
 3. Was nur der L2 sieht, zählt beim Anfahren und dahinter als Hindernis. Vermessen wird die Tür allein mit dem genaueren kleinen Laser.
 4. Der Weg läuft dort gerade durch die gemessene Mitte, von höchstens 0,80 m davor bis 0,62 m dahinter, neben einem offenen Türblatt so weit, bis die Arme beim Drehen frei sind.

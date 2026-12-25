@@ -1,10 +1,12 @@
 """Tests of the mission logic (no ROS)."""
 
 import json
+from pathlib import Path
 
 import pytest
 
 from homemy_mission.mission_core import (
+    NO_PROGRESS_S,
     PHASE_WAITING_RETRY,
     STATE_CANCELED,
     STATE_FAILED,
@@ -178,6 +180,20 @@ def test_every_time_that_the_way_is_shut_it_waits_anew_but_not_for_ever():
         assert m.running and m.attempt == attempt
         no_way(m, 400.0 + 5.0 * attempt)
     assert m.state == STATE_FAILED
+
+
+def test_standing_still_for_long_is_no_new_beginning():
+    """Nav2 needs 20 s to notice that the robot does not get on. Each time the two minutes began anew (build server, 2026-12-25)."""
+
+    m, now = mission(retry_wait_s=3.0), 110.0
+    while m.running:
+        m.driving(now)
+        now += NO_PROGRESS_S + 0.4
+        m.drive_failed(now, "navigation_failed:105", shut=True, held_up_for=NO_PROGRESS_S)
+        now += 3.0
+    assert 230.0 <= now <= 260.0 and m.pauses == 1 and m.failures == 0
+    nav2 = Path(__file__).resolve().parents[2] / "homemy_navigation" / "config" / "nav2.yaml"
+    assert f"movement_time_allowance: {NO_PROGRESS_S}" in nav2.read_text(encoding="utf-8")
 
 
 def test_without_patience_a_shut_way_costs_attempts_as_it_did_before():

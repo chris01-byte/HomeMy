@@ -319,7 +319,10 @@ planner_server:
       plugin: "nav2_theta_star_planner::ThetaStarPlanner"
       how_many_corners: 8
       w_euc_cost: 1.0
-      w_traversal_cost: 2.0
+      # Free space counts twice as much as Nav2 has it. With 2.0 the path cut the corner of a hall of 1.05 m at 38 cm. The arms
+      # sweep 34.5 cm and the motion gate wants 3 cm more: 3 of 29 drives ended there (calculated on a map that the robot
+      # had made, 2026-12-25). Now it is 42 cm, as much as there is; paths get 1 to 3 % longer, and 8.0 brings no more.
+      w_traversal_cost: 4.0
       w_heuristic_cost: 1.0
       allow_unknown: false
     # Only when Theta* finds no path: it knows no tolerance, so a chair on the goal would end the mission.

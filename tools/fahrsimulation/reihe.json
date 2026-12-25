@@ -6,6 +6,7 @@
     {"name": "ausfall", "zuhause": "zuhause_2", "ziele": "kueche,bad", "ausfall_s": 15, "ausgeben": true},
     {"name": "nothalt", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer", "nothalt": "knopf,schalter,schieben", "ausgeben": true},
     {"name": "tisch", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "gruendlich": true, "ausgeben": true},
+    {"name": "andere_wohnung", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,kinderzimmer,schlafzimmer,arbeitszimmer,flur", "gruendlich": true, "ausgeben": true},
     {"name": "geschoben", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "nothalt": "ziel", "ausgeben": true},
     {"name": "menschen", "zuhause": "zuhause_2", "ziele": "kueche,schlafzimmer,wohnzimmer,bad", "menschen": "kuechentuer,gegenverkehr,am_ziel,vorbei", "ausgeben": true}
   ]

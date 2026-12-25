@@ -13,7 +13,7 @@
   },
   "am_ziel": {
     "zuhause": "zuhause_2", "steht": [2.7, 3.6, -1.57], "was": "stellt sich dicht vor HomeMY genau dorthin, wo er im Wohnzimmer stehen soll",
-    "wenn_naeher_m": 1.25, "an": [2.3, 2.4], "kommt": [[2.3, 2.4]], "schaut": 0.0, "bleibt_s": 20, "geht": [[2.3, 1.2], [1.6, 0.9]]
+    "wenn_naeher_m": 1.25, "an": [2.3, 2.4], "kommt": [[2.3, 2.4]], "schaut": 0.0, "bleibt_s": 20, "geht": [[1.6, 2.6], [1.3, 1.2]]
   },
   "steht_im_zimmer": {
     "zuhause": "zuhause_2", "steht": [2.65, 5.35, 3.14], "was": "steht im Arbeitszimmer mitten im Weg und bleibt dort",
