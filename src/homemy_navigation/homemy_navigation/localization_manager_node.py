@@ -44,6 +44,7 @@ import os
 import time
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Deque, Optional, Tuple
 
@@ -64,8 +65,9 @@ from std_msgs.msg import Bool, Header, String
 from std_srvs.srv import Empty
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from homemy_navigation.global_scan_matcher import MapScorer, SearchResult, search_around, search_global_pose
+from homemy_navigation.global_scan_matcher import MapScorer, SearchResult, search_around, search_global_pose, transform_points
 from homemy_navigation.relocalization_core import STATE_SEARCHING, SearchConfig, SearchPlanner
+from homemy_navigation.scan_pair import after_step, been_moved, step_between
 from homemy_navigation.localization_core import (
     MODE_IDLE,
     MODE_MAPPING,
@@ -87,15 +89,32 @@ from homemy_navigation.localization_core import (
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 SETTLED = {State.PRIMARY_STATE_UNCONFIGURED, State.PRIMARY_STATE_INACTIVE, State.PRIMARY_STATE_ACTIVE, State.PRIMARY_STATE_FINALIZED}
-MAYBE_MOVED = "maybe moved"         # from the mission manager after an emergency stop; else it asks because it finds no way
+# Of the scans that the robot remembers, the one from so long before the drive reported that it had lost its motors: it notices that
+# after 0.4 s at most, and until then the robot rolled on uncounted.
+UNNOTICED_S = 0.6
 # At the rim the scan has to fit better by so much than where the robot was thought to be. For robots at rest no place was ever better
 # by more than 0.001, for those pushed by 30 cm it was 0.03 to 0.25 (105 scans each, simulation, 2026-12-24).
 NEARBY = dict(reach_m=0.10, reach_deg=8.0)
+BESIDE = dict(reach_m=0.20, reach_deg=10.0)         # around where two scans say that the robot was moved to
 BETTER_ELSEWHERE = 0.01
+
+
+Pose = Tuple[float, float, float]
 
 
 class StepFailed(Exception):
     pass
+
+
+@dataclass
+class Look:
+    """The next scan at rest is to be matched with the map near there."""
+
+    near: Pose
+    asked_at: float
+    where: str
+    maybe_moved: bool = False                               # the motors had no power
+    before: Optional[Tuple[LaserScan, Pose]] = None         # what the robot saw when it still had, and where it was
 
 
 class LocalizationManager(Node):
@@ -140,6 +159,7 @@ class LocalizationManager(Node):
         declare("spin_sigma_xy_m", 0.05)
         declare("spin_sigma_yaw_deg", 2.0)
         declare("odom_topic", "/odom")
+        declare("drive_state_topic", "/homemy/drivebase/state_json")
         declare("search_start_after_s", 5.0)
         declare("search_minimum_scan_points", 200)
         declare("nearby_minimum_endpoint_ratio", 0.85)      # for a match near where the robot stands; there is no next place to lead
@@ -166,9 +186,12 @@ class LocalizationManager(Node):
         self.stored_sigma = (float(value("stored_sigma_xy_m")), float(value("stored_sigma_yaw_deg")))
         self.spin_sigma = (float(value("spin_sigma_xy_m")), float(value("spin_sigma_yaw_deg")))
         self.trusted = TrustedWay()
-        self.look_near, self.look_asked_at, self.look_where = None, 0.0, ""       # the pose near which the next scan at rest is matched
+        self.look: Optional[Look] = None
         self.moved = False          # somebody has moved the robot: the position is wrong, even where it looks right
-        self.maybe_moved = False    # only after an emergency stop, when the motors may have had no power
+        self.motors_on_since = "unheard"        # as the drive reports it, None: it has noticed nothing since its own start
+        self.wheels_count, self.power_was_off = False, False        # whether the motors hold the wheels and count their turns now
+        self.scans: Deque[Tuple[float, LaserScan]] = deque()        # of the last second in which they did
+        self.before: Optional[Tuple[LaserScan, Pose]] = None        # the last one, and where that was
         self.save_pose_period_s = float(value("save_pose_period_s"))
         self.service_timeout_s = float(value("service_timeout_s"))
         self.nomotion_updates = int(value("nomotion_updates"))
@@ -257,6 +280,7 @@ class LocalizationManager(Node):
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, 10)
         self.create_subscription(Header, str(value("wheels_spin_topic")), self._on_wheels_spin, 10)
         self.create_subscription(String, str(value("look_again_topic")), self._on_look_again, 10)
+        self.create_subscription(String, str(value("drive_state_topic")), self._on_drive, 10)
         self.create_timer(0.2, self._tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     # ------------------------------------------------------------ inputs
@@ -314,13 +338,50 @@ class LocalizationManager(Node):
     def _on_wheels_spin(self, message: Header) -> None:
         before = self.trusted.at(message.stamp.sec + message.stamp.nanosec * 1e-9)
         if self.mode == MODE_NAVIGATION and self.target is None and before is not None:
-            self.look_near, self.look_asked_at, self.look_where = before, time.monotonic(), "where the wheels began to spin"
-            self.maybe_moved = False
+            self.look = Look(before, time.monotonic(), "where the wheels began to spin")
             self.guard.reset("wheels_spun")
 
+    def _on_drive(self, message: String) -> None:
+        """Without power the motors neither hold the wheels nor count their turns. Somebody may push the robot then, and nothing reports
+        it. When they have their power back, the drive tells it (contracts/ros/motion-gate.md)."""
+
+        try:
+            state = json.loads(message.data)
+            since, ready = state.get("motors_on_since"), state.get("ready")
+        except (ValueError, AttributeError):
+            return
+        now = time.monotonic()
+        if self.wheels_count and not ready:
+            self.before = self._where_it_stood(now - UNNOTICED_S)
+        self.wheels_count = bool(ready)
+        if since is not None and self.motors_on_since not in ("unheard", since):
+            self.power_was_off = True
+        if since is not None or self.motors_on_since == "unheard":
+            self.motors_on_since = since
+        if not ready:
+            return
+        if self.power_was_off:
+            pose = self._robot_pose()
+            if self.mode == MODE_NAVIGATION and self.target is None and pose is not None:
+                self.look = Look(pose, now, "where it stood", maybe_moved=True, before=self.before)
+                self.obstacles.pose_set()
+        self.power_was_off, self.before = False, None       # else only the connection was gone: the motors held the wheels
+
+    def _where_it_stood(self, latest: float) -> Optional[Tuple[LaserScan, Pose]]:
+        """The last scan not later than that, and the robot's position then. None: it was not trusted, or there is no such scan."""
+
+        scan = next((scan for at, scan in reversed(self.scans) if at <= latest), None)
+        self.scans.clear()
+        if scan is None or self.mode != MODE_NAVIGATION:
+            return None
+        stamp = scan.header.stamp
+        pose = self._robot_pose(rclpy.time.Time.from_msg(stamp))
+        if pose is None or self.trusted.at(stamp.sec + stamp.nanosec * 1e-9) is None:
+            return None
+        return scan, pose
+
     def _on_look_again(self, message: String) -> None:
-        """No way is found from where the robot stands, or there was an emergency stop. Is it there, and is what the costmap remembers
-        still true?
+        """No way is found from where the robot stands. Is it there, and is what the costmap remembers still true?
 
         In 493 scans from a robot at rest the match was 1.6 cm off on average and 4.8 cm at worst, AMCL 2.3 and 15 cm; a
         door of 68 cm is closed on the costmap from about 6 cm on (simulation, 2026-12-24). The position stays trusted
@@ -329,35 +390,67 @@ class LocalizationManager(Node):
         """
 
         pose = self._robot_pose()
-        if self.mode == MODE_NAVIGATION and self.target is None and self.look_near is None and pose is not None:
-            self.look_near, self.look_asked_at, self.look_where = pose, time.monotonic(), "where it stood"
-            self.maybe_moved = message.data == MAYBE_MOVED
+        if self.mode == MODE_NAVIGATION and self.target is None and self.look is None and pose is not None:
+            self.look = Look(pose, time.monotonic(), "where it stood")
             self.obstacles.pose_set()
 
     def _match_nearby(self, now: float) -> None:
         """As soon as the robot has come to rest and there is a scan from there."""
 
-        if self.look_near is None:
+        look = self.look
+        if look is None:
             return
-        if self.mode != MODE_NAVIGATION or self.target is not None or now - self.look_asked_at > 5.0:
-            self.look_near = None                       # the search of the whole map takes over
+        if self.mode != MODE_NAVIGATION or self.target is not None or now - look.asked_at > 5.0:
+            self.look = None                            # the search of the whole map takes over
             return
-        if self.moving_at is None or self.latest_scan_at is None or self.latest_scan_at < self.moving_at + 0.4:
+        if self.moving_at is None or self.latest_scan_at is None or self.latest_scan_at < max(self.moving_at + 0.4, look.asked_at):
             return
-        near, self.look_near = self.look_near, None
+        self.look = None
         laser, scorer = self._laser_in_base(), self._ensure_scorer()
         points = self._scan_points_in_laser_frame(self.latest_scan)
         if laser is None or scorer is None or len(points) < self.planner.config.minimum_scan_points:
             return
-        found = search_around(scorer, points, pose=near, **laser)
+        moved = been_moved(look.before[0].ranges, self.latest_scan.ranges) if look.before else None
+        if moved:
+            self._was_moved(look, points, laser, scorer)
+            return
+        found = search_around(scorer, points, pose=look.near, **laser)
         if found.endpoint_within_0_15_m_ratio < self.nearby_ratio:
             return                                      # beside something new, or in a room that the map hardly knows: no evidence
         if not found.at_rim:
-            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + self.look_where)
-        elif self.maybe_moved and found.score > search_around(scorer, points, pose=near, **laser, **NEARBY).score + BETTER_ELSEWHERE:
-            self.moved = True
-            self.guard.reset("moved")
-            self.get_logger().warning("The robot is not " + self.look_where + ": somebody must have moved it.")
+            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + look.where)
+        elif look.maybe_moved and moved is None and found.score > BETTER_ELSEWHERE + search_around(
+                scorer, points, pose=look.near, **laser, **NEARBY).score:
+            self._nobody_knows(look.where)
+
+    def _was_moved(self, look: Look, points: np.ndarray, laser: dict, scorer: MapScorer) -> None:
+        """The two scans say so. How far they know as well, even where the map hardly knows the room."""
+
+        step = step_between(self._scan_points_in_laser_frame(look.before[0]), points, **laser)
+        if step is None:
+            self._nobody_knows(look.where)
+            return
+        self.get_logger().info(f"Somebody has moved the robot by {100 * math.hypot(*step[:2]):.0f} cm and "
+                               f"{math.degrees(step[2]):.0f} deg while its motors had no power.")
+        there = after_step(look.before[1], step)
+        found = search_around(scorer, points, pose=there, **laser, **BESIDE)        # the position before was not exact either
+        if found.endpoint_within_0_15_m_ratio >= self.nearby_ratio and not found.at_rim:
+            there = found.x_m, found.y_m, found.yaw_rad
+        self._send_initial_pose(there, self.spin_sigma, "how far it was moved", self._agreement(there, points, laser))
+
+    def _nobody_knows(self, where: str) -> None:
+        self.moved = True                               # until the search of the whole map has found the robot
+        self.guard.reset("moved")
+        self.get_logger().warning("The robot is not " + where + ": somebody must have moved it.")
+
+    def _agreement(self, pose: Pose, points: np.ndarray, laser: dict) -> float:
+        """How much of the scan fits the map if the robot stands there."""
+
+        index = self._ensure_index()
+        if index is None:
+            return 0.0
+        points = transform_points(points, laser["laser_translation_x"], laser["laser_translation_y"], laser["laser_yaw_rad"])
+        return index.agreement(transform_points(points, *pose))[0]
 
     def _standing_still(self, now: float) -> bool:
         if self.odom_at is None or self.moving_at is None or now - self.odom_at > 1.0:
@@ -368,9 +461,13 @@ class LocalizationManager(Node):
         now = time.monotonic()
         self.latest_scan = message
         self.latest_scan_at = now
+        if self.wheels_count:
+            self.scans.append((now, message))
+            while now - self.scans[0][0] > 2 * UNNOTICED_S:
+                self.scans.popleft()
         if self.mode != MODE_NAVIGATION or self.target is not None or self._ensure_index() is None:
             return
-        if self.look_near is not None and not self.guard.ready:
+        if self.look is not None and not self.guard.ready:
             return                                      # after the wheels have spun: the match first
         if self.moved:
             return                                      # in a corridor the scan fits a metre further on as well
@@ -417,9 +514,9 @@ class LocalizationManager(Node):
         record = records[0]
         return SavedMapRef(record.fingerprint, os.path.join(str(record.path), "map.yaml"), record.version)
 
-    def _robot_pose(self) -> Optional[Tuple[float, float, float]]:
+    def _robot_pose(self, stamp: rclpy.time.Time = rclpy.time.Time()) -> Optional[Pose]:
         try:
-            transform = self.tf_buffer.lookup_transform(self.map_frame, self.base_frame, rclpy.time.Time())
+            transform = self.tf_buffer.lookup_transform(self.map_frame, self.base_frame, stamp)
         except TransformException:
             return None
         t = transform.transform.translation

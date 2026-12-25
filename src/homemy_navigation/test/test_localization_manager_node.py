@@ -1,5 +1,6 @@
 """The localization manager after the wheels have spun: the robot stands where it stood, a little turned."""
 
+import json
 import math
 import pathlib
 
@@ -41,7 +42,7 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
     mount.transform.rotation.w = 1.0
     node.tf_buffer.set_transform_static(mount, "test")
     node.sent = []
-    node._send_initial_pose = lambda pose, sigmas, source: node.sent.append((pose, sigmas, source))
+    node._send_initial_pose = lambda pose, sigmas, source, matched=1.0: node.sent.append((pose, sigmas, source, matched))
     rng = np.random.default_rng(5)
 
     def sees(pose, moving, beside=25.0):
@@ -56,7 +57,7 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
         angles, ranges = world.laser(720, 25.0, 0.01, rng)
         ranges = np.where(np.abs(angles) < 0.9, np.minimum(ranges, beside), ranges)
         scan = LaserScan(angle_min=float(angles[0]), angle_increment=2 * math.pi / 720, range_min=0.05, range_max=25.0)
-        scan.header.frame_id = "lidar_link"
+        scan.header.frame_id, scan.header.stamp.sec = "lidar_link", int(node.clock)
         scan.ranges = [float(r) for r in apply_mask(ranges, float(angles[0]), 2 * math.pi / 720, sectors)]
         node._on_scan(scan)
         node._match_nearby(node.clock)
@@ -65,6 +66,20 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
     yield node
     node.destroy_node()
     rclpy.shutdown(context=context)
+
+
+def drive(manager, ready, since):
+    manager._on_drive(String(data=json.dumps({"ready": ready, "motors_on_since": since})))
+
+
+def without_power(manager, until):
+    """The motors lose their power now and have it back ``until`` seconds later. The wheels report nothing in between."""
+
+    drive(manager, False, manager.motors_on_since)
+    manager.clock += until
+    drive(manager, False, manager.clock)
+    drive(manager, True, manager.clock)
+    drive(manager, True, manager.clock)
 
 
 def spin_since(seconds):
@@ -83,7 +98,7 @@ def test_after_the_wheels_have_spun_it_finds_itself_near_where_it_stood_as_soon_
     manager.sees(NOW, moving=True)
     assert manager.sent == []                                           # it still turns: not yet
     manager.sees(NOW, moving=False)
-    [(pose, sigmas, _)] = manager.sent
+    [(pose, sigmas, *_)] = manager.sent
     assert math.dist(pose[:2], NOW[:2]) < 0.04 and abs(math.degrees(pose[2] - NOW[2])) < 1.5
     assert sigmas == (0.05, 2.0)
     manager.sees(NOW, moving=False)
@@ -93,12 +108,12 @@ def test_after_the_wheels_have_spun_it_finds_itself_near_where_it_stood_as_soon_
 def test_it_does_not_guess(manager):
     manager._on_wheels_spin(spin_since(50))                             # nobody knows where it was
     manager.sees(NOW, moving=False)
-    assert manager.sent == [] and manager.look_near is None
+    assert manager.sent == [] and manager.look is None
     manager.trusted.add(49.0, (3.0, 1.5, 0.0))                          # and there the scan does not fit at all
     manager._on_wheels_spin(spin_since(50))
     manager.sees(NOW, moving=False)
     manager.sees(NOW, moving=False)
-    assert manager.sent == [] and manager.look_near is None             # the search of the whole map takes over
+    assert manager.sent == [] and manager.look is None             # the search of the whole map takes over
 
 
 def test_without_a_way_it_looks_where_it_stands_and_forgets_old_obstacles(manager, monkeypatch):
@@ -111,32 +126,36 @@ def test_without_a_way_it_looks_where_it_stands_and_forgets_old_obstacles(manage
     manager._on_look_again(String(data="no way"))
     assert manager.guard.ready and manager.obstacles.stale              # nobody plans before the costmap is empty
     manager.sees(NOW, moving=False)
-    [(pose, sigmas, _)] = manager.sent
+    [(pose, sigmas, *_)] = manager.sent
     assert math.dist(pose[:2], NOW[:2]) < 0.04 and abs(math.degrees(pose[2] - NOW[2])) < 1.5 and sigmas == (0.05, 2.0)
     manager.obstacles.stale = False                                     # beside something big that the map does not know
     manager._on_look_again(String(data="no way"))
     manager.sees(NOW, moving=False, beside=0.45)
-    assert len(manager.sent) == 1 and manager.look_near is None and manager.obstacles.stale     # the costmap is emptied all the same
+    assert len(manager.sent) == 1 and manager.look is None and manager.obstacles.stale     # the costmap is emptied all the same
     assert manager.guard.ready and not manager.moved                    # where little fits, the trust could not be gained anew
 
 
-def test_a_robot_that_was_pushed_after_an_emergency_stop_finds_itself_or_knows_that_it_does_not_know(manager, monkeypatch):
-    """Without motor power its wheels report nothing. The search up to 12 cm took a wrong place for certain in 7 of 10 cases after
-    30 cm (simulation, 2026-12-24)."""
+def test_a_robot_that_was_pushed_without_motor_power_finds_itself_or_knows_that_it_does_not_know(manager, monkeypatch):
+    """Its wheels report nothing, and here it has not seen anything before that. The search up to 12 cm took a wrong place for certain
+    in 7 of 10 cases after 30 cm (simulation, 2026-12-24)."""
 
-    monkeypatch.setattr(manager, "_robot_pose", lambda: (NOW[0] + 0.30, NOW[1] - 0.25, NOW[2] + math.radians(35.0)))
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: (NOW[0] + 0.30, NOW[1] - 0.25, NOW[2] + math.radians(35.0)))
     manager.sees(NOW, moving=False)
     manager.guard.ready = True
-    manager._on_look_again(String(data=lm.MAYBE_MOVED))
+    drive(manager, False, None)
+    without_power(manager, until=8.0)
     manager.sees(NOW, moving=False)
-    [(pose, _, _)] = manager.sent
+    [(pose, *_)] = manager.sent
     assert math.dist(pose[:2], NOW[:2]) < 0.04 and abs(math.degrees(pose[2] - NOW[2])) < 1.5
 
     # Too far for this search. At its rim the scan fits well and is wrong.
-    monkeypatch.setattr(manager, "_robot_pose", lambda: (NOW[0], NOW[1] + 0.75, NOW[2]))
-    for reason, moved in (("no way", False), (lm.MAYBE_MOVED, True)):
-        manager.guard.ready = True
-        manager._on_look_again(String(data=reason))
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: (NOW[0], NOW[1] + 0.75, NOW[2]))
+    for power_lost in (False, True):
+        manager.guard.ready, moved = True, power_lost
+        if power_lost:
+            without_power(manager, until=8.0)
+        else:
+            manager._on_look_again(String(data="no way"))
         manager.sees(NOW, moving=False)
         assert len(manager.sent) == 1 and manager.moved is moved and manager.guard.ready is not moved
     monkeypatch.setattr(manager.guard, "update", lambda check: pytest.fail("trusted again without a search"))
@@ -144,6 +163,70 @@ def test_a_robot_that_was_pushed_after_an_emergency_stop_finds_itself_or_knows_t
     manager.sees(NOW, moving=False)
     lm.LocalizationManager._send_initial_pose(manager, NOW, (0.1, 3.0), "global_search")
     assert not manager.moved                                            # found
+
+
+HERE = (6.3, 3.2, 2.2)                          # in the bedroom, which the map knows from its door only
+PUSHED = (HERE[0] - 0.10, HERE[1] + 0.05, HERE[2] + math.radians(20.0))
+
+
+@pytest.fixture
+def hardly_known(manager, monkeypatch):
+    """The robot has stood there for a while, sure of its position. Half of the scan fits the map there."""
+
+    info, data = manager.latest_map.info, np.array(manager.latest_map.data, dtype=np.int16).reshape(manager.latest_map.info.height, -1)
+    x = info.origin.position.x + (np.arange(info.width) + 0.5) * info.resolution
+    data[:, x > 7.2] = -1
+    manager.latest_map.data = data.ravel().tolist()
+    manager.latest_map.header.frame_id = "map"
+    manager._on_map(manager.latest_map)
+    manager.asked_for = []
+    monkeypatch.setattr(manager, "_robot_pose", lambda stamp=None: manager.asked_for.append(stamp) or HERE)
+    drive(manager, True, None)
+    for _ in range(4):
+        manager.sees(HERE, moving=False)
+        manager.trusted.add(manager.clock, HERE)
+    manager.guard.ready = True
+    return manager
+
+
+def test_pushed_where_the_map_hardly_knows_the_room_it_knows_how_far_it_was_moved(hardly_known):
+    """It believed to stand where it stood before the push, planned from there and found no way three times (simulation, 2026-12-25)."""
+
+    manager = hardly_known
+    without_power(manager, until=8.0)
+    stamp = next(stamp for stamp in manager.asked_for if stamp is not None)
+    assert manager.clock - 8.0 - 1.0 == stamp.nanoseconds * 1e-9         # until the drive notices it, the robot rolls on uncounted
+    manager.sees(PUSHED, moving=False)
+    [(pose, _, source, matched)] = manager.sent
+    assert math.dist(pose[:2], PUSHED[:2]) < 0.03 and abs(math.degrees(pose[2] - PUSHED[2])) < 1.5
+    assert source == "how far it was moved" and 0.4 < matched < 0.8 and not manager.moved
+
+
+def test_pushed_too_far_there_it_does_not_trust_its_position_any_more(hardly_known):
+    without_power(hardly_known, until=8.0)
+    hardly_known.sees((7.0, 2.2, 0.4), moving=False)
+    assert hardly_known.sent == [] and hardly_known.moved and not hardly_known.guard.ready
+
+
+def test_not_pushed_it_goes_on_trusting_its_position_there(hardly_known):
+    without_power(hardly_known, until=8.0)
+    hardly_known.sees(HERE, moving=False)
+    assert hardly_known.sent == [] and not hardly_known.moved and hardly_known.guard.ready and hardly_known.look is None
+
+
+def test_a_connection_that_was_gone_for_a_moment_says_nothing_about_the_wheels(hardly_known):
+    """The motors held them all the time, so the scan from before is no use at the next loss of power either."""
+
+    drive(hardly_known, False, None)
+    assert hardly_known.before is not None
+    drive(hardly_known, True, None)
+    assert hardly_known.before is None and hardly_known.look is None
+
+
+@pytest.mark.parametrize("broken", ["{", "[]", "3", "null"])
+def test_a_broken_message_of_the_drive_is_ignored(manager, broken):
+    manager._on_drive(String(data=broken))
+    assert manager.motors_on_since == "unheard"
 
 
 def answers(state, label):
@@ -200,8 +283,8 @@ def test_the_position_is_checked_on_while_it_looks_again_but_not_after_the_wheel
     manager.trusted.add(49.0, NOW)
     manager._on_wheels_spin(spin_since(50))
     manager.sees(NOW, moving=True)
-    assert manager.look_near is not None and checks == []
-    manager.look_near, manager.guard.ready = None, True
+    assert manager.look is not None and checks == []
+    manager.look, manager.guard.ready = None, True
     manager._on_look_again(String(data="no way"))
     manager.sees(NOW, moving=True)
-    assert manager.look_near is not None and len(checks) == 1
+    assert manager.look is not None and len(checks) == 1

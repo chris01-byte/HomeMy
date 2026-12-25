@@ -173,7 +173,6 @@ class MissionManager(Node):
         self.lifecycle, self.lifecycle_at = message.data.strip().upper(), time.monotonic()
 
     def _on_motion_gate(self, message: String) -> None:
-        stopped = ended_by(self.gate_reasons) is not None
         try:
             self.gate_reasons = [str(reason) for reason in json.loads(message.data)["reasons"]]
         except (ValueError, KeyError, TypeError):
@@ -181,8 +180,6 @@ class MissionManager(Node):
         self.gate_at = time.monotonic()
         if (result := ended_by(self.gate_reasons)) is not None:
             self._cancel(result)
-        elif stopped:                       # over; without power the robot could be pushed, and its wheels reported nothing
-            self.look_again_pub.publish(String(data="maybe moved"))
 
     def _drive_missing(self) -> bool:
         return any(reason in self.gate_reasons for reason in ("drive_not_ready", PMU_NOT_ENABLED))

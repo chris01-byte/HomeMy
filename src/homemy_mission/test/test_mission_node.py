@@ -190,15 +190,6 @@ def test_an_emergency_stop_ends_the_mission_with_all_its_attempts(node, monkeypa
     assert not sent and node.said[-1]["mission"]["state"] == "canceled"
 
 
-def test_after_the_stop_it_looks_where_it_is_because_somebody_may_have_pushed_it(node):
-    asked = []
-    node.look_again_pub.publish = asked.append
-    for reasons, looks in ((("mode_off",), 0), (("mode_off", "estop_pressed"), 0), (("mode_off", "estop_pressed"), 0),
-                           (("mode_off",), 1), (("mode_off",), 1), (("mode_off", "after_motor_power_loss"), 1), (("mode_off",), 2)):
-        gate(node, *reasons)
-        assert [message.data for message in asked] == ["maybe moved"] * looks, reasons
-
-
 def test_other_reasons_of_a_closed_gate_leave_the_mission_alone(node):
     for reasons in (("scan_stale",), ("estop_stale",), ("obstacle",), ()):
         assert gate(node, *reasons)["mission"]["state"] == "running"

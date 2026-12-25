@@ -24,7 +24,7 @@ In der App gibt es `go_to_table` noch nicht, nur für Werkzeuge.
 
 ## Nach einem Not-Halt
 
-**Der Roboter steht, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Meldet die Bewegungsfreigabe einen Not-Halt, endet der laufende Auftrag mit allen Anläufen als „abgebrochen“, Ergebnis `emergency_stop`. Waren die Motoren stromlos, wie beim Schalter am Prototyp, heißt es `motor_power_lost`. Das Lösen bringt nichts zurück. Solange der Knopf gedrückt ist, lehnt der Knoten neue Aufträge ab, danach nimmt er sie sofort wieder an. Ohne Motorstrom kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Deshalb lässt der Knoten nach jedem Not-Halt einmal nachsehen, wo der Roboter steht (`/homemy/localization/look_again`).
+**Der Roboter steht, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Meldet die Bewegungsfreigabe einen Not-Halt, endet der laufende Auftrag mit allen Anläufen als „abgebrochen“, Ergebnis `emergency_stop`. Waren die Motoren stromlos, wie beim Schalter am Prototyp, heißt es `motor_power_lost`. Das Lösen bringt nichts zurück. Solange der Knopf gedrückt ist, lehnt der Knoten neue Aufträge ab, danach nimmt er sie sofort wieder an. Ohne Motorstrom kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Das prüft der Ortungsverwalter von selbst, sobald die Motoren wieder Strom haben (`src/homemy_navigation/README.md`).
 
 Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fährt nichts.
 
@@ -50,6 +50,6 @@ Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fä
 | Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
-| Ausgang | `/homemy/localization/look_again` | `std_msgs/String`: `no way` oder nach einem Not-Halt `maybe moved` |
+| Ausgang | `/homemy/localization/look_again` | `std_msgs/String`: `no way` |
 | Aktion | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |
 | Aktion | `/table_leave`, `/table_approach` (nur mit L2) | `nav2_msgs/action/UndockRobot`, `DockRobot` |
