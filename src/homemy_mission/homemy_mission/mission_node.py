@@ -31,6 +31,7 @@ from homemy_mission.mission_core import (
     AHEAD_HINT,
     APPROACH,
     ASKEW_HINT,
+    DRIVE,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
     ENDING,
@@ -42,6 +43,7 @@ from homemy_mission.mission_core import (
     NO_WAY,
     NO_WAY_HINT,
     PERSON_HINT,
+    PHASE_WAITING_RETRY,
     PMU_HINT,
     PMU_NOT_ENABLED,
     SAME_FAULT_S,
@@ -342,6 +344,9 @@ class MissionManager(Node):
             return
         status = None if result is None else result.status
         code = getattr(getattr(result, "result", None), "error_code", 0)
+        ahead = code in AHEAD or code == NO_PROGRESS and (self.in_the_way or now - self.in_the_way_at < SAME_FAULT_S)
+        if self.mission.step == DRIVE and status != GoalStatus.STATUS_CANCELED:
+            self.hindered = "no way" if code in NO_WAY else "ahead" if ahead else ""
         if status == GoalStatus.STATUS_SUCCEEDED:
             self.mission.step_done(now, f"broke off at the goal:{code}" if code else "")
         elif status == GoalStatus.STATUS_CANCELED:
@@ -352,15 +357,14 @@ class MissionManager(Node):
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
         else:
-            ahead = code in AHEAD or code == NO_PROGRESS and (self.in_the_way or now - self.in_the_way_at < SAME_FAULT_S)
-            self.hindered = "no way" if code in NO_WAY else "ahead" if ahead else ""
             self.mission.drive_failed(now, f"navigation_failed:{code}", shut=bool(self.hindered))
-            if self.hindered and self.mission.running:
-                # Perhaps nothing is there. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
-                # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
-                # 2026-12-24). So before the next attempt it looks where it is and what is really there.
-                self.look_again_pub.publish(String(data=self.hindered))
-                self.mission.note(now, self.hindered + ": looks again where it is and what is there")
+        if self.hindered and self.mission.running and self.mission.phase == PHASE_WAITING_RETRY:
+            # Perhaps nothing is there. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
+            # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
+            # 2026-12-24). So before the next attempt it looks where it is and what is really there. At the goal as well: there it
+            # stayed 48 degrees askew because of somebody who had gone (2026-12-25).
+            self.look_again_pub.publish(String(data=self.hindered))
+            self.mission.note(now, self.hindered + ": looks again where it is and what is there")
         self._publish(force=True)
 
     def _cancel(self, reason: str, failed: bool = False) -> None:

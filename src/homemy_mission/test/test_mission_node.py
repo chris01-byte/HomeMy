@@ -75,6 +75,18 @@ def test_there_but_not_turned_is_tried_again_and_said_at_last(node):
     assert said["message"] == "Ziel erreicht. HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
 
 
+def test_there_but_not_turned_because_of_something_ahead_it_looks_again(node):
+    """Somebody had stood there and gone, and was still on the costmap: it stayed 48 degrees askew (simulation, 2026-12-25)."""
+
+    asked = []
+    node.look_again_pub.publish = asked.append
+    for attempt in (2, 3):
+        said = gives_up(node, 104, GoalStatus.STATUS_SUCCEEDED)
+        assert said["mission"]["attempt"] == attempt and said["mission"]["phase"] == "waiting_retry"
+    assert gives_up(node, 104, GoalStatus.STATUS_SUCCEEDED)["mission"]["state"] == "succeeded"
+    assert [message.data for message in asked] == ["ahead"] * 2
+
+
 def test_the_second_attempt_can_arrive_like_any_other(node):
     gives_up(node, 105, GoalStatus.STATUS_SUCCEEDED)
     said = gives_up(node, 0, GoalStatus.STATUS_SUCCEEDED)
