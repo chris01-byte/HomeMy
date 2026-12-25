@@ -10,44 +10,44 @@ Wie eine Navigation ihn abliefern könnte: 0,95 bis 1,60 m vor der Kante, bis 20
 
 | Reihe | gelungen | Abstand zur Kante | schief, höchstens | neben der Mitte des Greiffelds | hin | zurück, drehen, abfahren |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 cm Messrauschen | 40 von 40 | 28.1 bis 28.7 cm | 1.1° | 9.3 cm | 12 bis 17 s | 24 s |
-| 2 cm Messrauschen | 20 von 20 | 28.6 bis 29.8 cm | 2.0° | 5.7 cm | 14 bis 19 s | 26 s |
+| 1 cm Messrauschen | 20 von 20 | 28.0 bis 28.5 cm | 0.6° | 9.6 cm | 14 bis 19 s | 31 s |
+| 2 cm Messrauschen | 20 von 20 | 28.3 bis 29.5 cm | 1.8° | 9.8 cm | 14 bis 19 s | 32 s |
 
-Keine Berührung und kein Ruf nach einer Person in allen 122 Fahrten. Am engsten wird es, während der Arm am Tisch arbeitet: 2.5 cm zwischen „Bereit“ und der Platte, an Tischen von 0,78 m. Beim Hinfahren bleiben mindestens 11 cm, beim Zurückfahren 4 cm.
+Keine Berührung und kein Ruf nach einer Person in allen 94 Fahrten. Am engsten wird es, während der Arm am Tisch arbeitet: 2.4 cm zwischen „Bereit“ und der Platte. Beim Hinfahren bleiben mindestens 7 cm, beim Zurückfahren 4 cm.
 
-**Wiederholt mit dem Schutz, der nach dem Zusammenführen mit der Fahrsimulation gilt** (24.12.2026, 1 cm Messrauschen): 20 von 20 zufälligen Starts und 54 von 54 der Fälle unten verliefen wie gewünscht. Abstand zur Kante 27,2 bis 28,9 cm, keine Berührung, kein Ruf nach einer Person, am engsten wieder 2,5 cm.
+**Mit dem Tempo der echten Kette:** Seit dem 24.12.2026 abends steht der `velocity_smoother` davor (0,12 m/s vor, 0,05 m/s zurück, 0,25 rad/s), und die Kantenmessung zählt nur noch das, was zum Tisch gehört. Vorher waren mit bis zu 0,15 m/s ebenfalls alle gelungen.
 
 ## Knappe Starts und Störfälle
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
-| gerade davor | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.1° | 14 s hin |
-| nur 0,75 m davor, 20 cm daneben | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.9° | 18 s hin |
-| 40 Grad schief | ganze Aufgabe gelungen, 28.4 bis 28.5 cm, höchstens 0.2° | 17 s hin |
-| 35 cm daneben | ganze Aufgabe gelungen, 28.4 bis 28.4 cm, höchstens 0.2° | 18 s hin |
-| Tisch 0,60 m hoch | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.2° | 14 s hin |
-| Tisch 0,79 m hoch | ganze Aufgabe gelungen, 28.4 bis 28.5 cm, höchstens 0.1° | 15 s hin |
-| Gegenstand an der linken Tischecke | ganze Aufgabe gelungen, 28.2 bis 28.7 cm, höchstens 0.6° | 16 s hin |
-| Gegenstand an der rechten Tischecke | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.3° | 14 s hin |
-| Tischdecke hängt 20 cm herunter | ganze Aufgabe gelungen, 28.9 bis 28.9 cm, höchstens 0.1° | 14 s hin |
-| Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.4° | 22 s hin |
-| Netzwerkkabel 2 s ab, beim Fahren | ganze Aufgabe gelungen, 28.2 bis 28.5 cm, höchstens 0.1° | 20 s hin |
-| Netzwerkkabel 2 s ab, beim Kriechen | ganze Aufgabe gelungen, 28.6 bis 28.8 cm, höchstens 0.2° | 35 s hin |
-| L2 startet neu, 40 s | ganze Aufgabe gelungen, 28.3 bis 28.5 cm, höchstens 0.3° | 57 s hin |
-| Scan vom Sockel fehlt 5 s | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.1° | 14 s hin |
-| schwache Bremse 0,25 m/s², 0,25 s | ganze Aufgabe gelungen, 27.2 bis 27.3 cm, höchstens 0.1° | 14 s hin |
-| Odometrie 10 % falsch | ganze Aufgabe gelungen, 28.7 bis 28.9 cm, höchstens 0.1° | 15 s hin |
-| Person steht 10 s hinter ihm | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.1° | 14 s hin |
-| Scan fehlt beim Zurück 8 s | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.1° | 14 s hin |
-| Stuhl steht davor | lehnt ab: etwas steht vor der Kante, steht 130 cm davor | 12 s |
-| Arbeitsplatte 0,90 m | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
+| gerade davor | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
+| nur 0,75 m davor, 20 cm daneben | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.7° | 20 s hin |
+| 40 Grad schief | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.4° | 20 s hin |
+| 35 cm daneben | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.5° | 21 s hin |
+| Tisch 0,60 m hoch | ganze Aufgabe gelungen, 28.0 bis 28.0 cm, höchstens 0.1° | 16 s hin |
+| Tisch 0,79 m hoch | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.2° | 16 s hin |
+| Gegenstand an der linken Tischecke | ganze Aufgabe gelungen, 28.2 bis 28.8 cm, höchstens 0.7° | 18 s hin |
+| Gegenstand an der rechten Tischecke | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.3° | 16 s hin |
+| Tischdecke hängt 20 cm herunter | ganze Aufgabe gelungen, 28.9 bis 29.0 cm, höchstens 0.1° | 16 s hin |
+| Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.4 bis 28.5 cm, höchstens 0.6° | 23 s hin |
+| Netzwerkkabel 2 s ab, beim Fahren | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.2° | 21 s hin |
+| Netzwerkkabel 2 s ab, beim Kriechen | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.5° | 21 s hin |
+| L2 startet neu, 40 s | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.4° | 59 s hin |
+| Scan vom Sockel fehlt 5 s | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
+| schwache Bremse 0,25 m/s², 0,25 s | ganze Aufgabe gelungen, 27.3 bis 27.5 cm, höchstens 0.1° | 16 s hin |
+| Odometrie 10 % falsch | ganze Aufgabe gelungen, 28.6 bis 28.9 cm, höchstens 0.1° | 16 s hin |
+| Person steht 10 s hinter ihm | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
+| Scan fehlt beim Zurück 8 s | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
+| Stuhl steht davor | lehnt ab: etwas steht vor der Kante oder die Kante ist rund, steht 130 cm davor | 12 s |
+| Arbeitsplatte 0,90 m | lehnt ab: der Tisch ist 0,90 m hoch, steht 130 cm davor | 12 s |
 | Wand statt Tisch | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
 | runder Tisch, 1,2 m | lehnt ab: die Kante ist rund, steht 130 cm davor | 12 s |
-| Arm schon beim ersten Halt in „Bereit“ | **kommt nicht an**: Der Schutz hält ihn 33 cm vor der Kante auf | 72 s |
-| Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.2 bis 28.4 cm, höchstens 0.1° | 14 s hin |
-| Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.2 bis 28.5 cm, höchstens 0.4° | 20 s hin |
-| nur 0,65 m davor, 10 cm daneben | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.4° | 16 s hin |
-| Vase und Teller am Tischrand | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.3° | 15 s hin |
+| Arm schon beim ersten Halt in „Bereit“ | **kommt nicht an**: Der Schutz hält ihn 33 cm vor der Kante auf | 74 s |
+| Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
+| Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.5° | 21 s hin |
+| nur 0,65 m davor, 10 cm daneben | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 18 s hin |
+| Vase und Teller am Tischrand | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.1° | 16 s hin |
 
 ## Was die Simulation gezeigt hat
 
@@ -69,6 +69,6 @@ Behobene Fehler:
 - Der Tisch steht still und ist ein Kasten mit Beinen. Glasplatten fehlen, das misst Stufe D2.
 - Ein Stuhl vor dem Platz beendet die Anfahrt mit einer Begründung. Einen anderen Platz muss der Planer wählen.
 - Lage der Räder, Bremse und Reaktion sind Annahmen (0,5 m/s², 0,1 s).
-- Es gibt noch keinen ROS-Knoten für die Anfahrt.
+- In der ganzen Simulation, mit den echten Programmen und einer Küche voller Möbel, fährt [`tischfahrt.py`](../tischfahrt.py); Ergebnisse in [`src/homemy_l2/README.md`](../../../src/homemy_l2/README.md#table-approach). Dort zeigte sich, was hier fehlte: Hier steht der Tisch immer frei im Raum.
 
 Wiederholen: `python tischanfahrt.py alles <arm.urdf>`.
