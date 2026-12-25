@@ -25,7 +25,7 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
 
 **Step 2, only after these have been shown on real parts:**
 
-1. An arm motor holds its position without computer and bus (`tools/haltetest` in the arm repository).
+1. The arm motors hold their position without computer and bus (`tools/haltetest` in the arm repository). Partly shown on 2026-12-25 by the owner: one RS02 (J1 to J4) on a table, 1 Nm at most, stood 0.02° off after 70 s with the USB cable pulled. Open: the RS00 (J5, J6), whether a motor keeps to its torque limit, and longer and repeated runs (bench guide, section 17).
 2. Wheels and lift stop by themselves when their program, their bus or the computer dies: short position steps, or a stop on loss of communication inside the motors.
 
 Then a silent computer no longer cuts the power. The arms hold, and after a waiting time the PMU lowers them itself over the CAN bus it shares with the joints: one fixed frame per motor, damping only. That ends the rule that the PMU sends only 11-bit identifiers, so it needs its own review.
