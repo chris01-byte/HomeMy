@@ -56,6 +56,7 @@ function Szene(canvas) {
     const g = new T.BoxGeometry(b[1] - b[0], b[3] - b[2], b[5] - b[4]), k = new T.Mesh(g, m);
     k.position.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2); k.castShadow = schatten; k.receiveShadow = true; gruppe.add(k);
     if (kanten) { const e = new T.LineSegments(new T.EdgesGeometry(g), kante); e.position.copy(k.position); gruppe.add(e); }
+    return k;
   }
 
   /* Viele Quader aus einem Stoff in einem Netz: Eine Wohnung aus einer Laserkarte hat über tausend, einzeln ruckelt das Handy. */
@@ -71,10 +72,10 @@ function Szene(canvas) {
     const k = new T.Mesh(g, m); k.castShadow = schatten; k.receiveShadow = true; gruppe.add(k); muster.dispose();
   }
 
-  let grenze = [0, 1, 0, 1], wohnung = null;
+  let grenze = [0, 1, 0, 1], wohnung = null; const hohe = [];              // Türblätter und Schränke, die den Blick auf den Roboter verdecken können
   function zuhause(d) {
     if (wohnung) { welt.remove(wohnung); for (const g of [wohnung, waendeOben]) g.traverse(k => k.geometry?.dispose()); }
-    wohnung = new T.Group(); welt.add(wohnung); waendeOben.clear(); fern.clear();
+    wohnung = new T.Group(); welt.add(wohnung); waendeOben.clear(); fern.clear(); hohe.length = 0;
     const SCHNITT = 1.0, wandM = mat('#f2ece1'), kopfM = mat('#d6cbb9'), obenM = mat('#f2ece1', {transparent: true, opacity: 0.16, depthWrite: false});
     const xs = d.raeume.flatMap(r => [r.box[0], r.box[1]]), ys = d.raeume.flatMap(r => [r.box[2], r.box[3]]);
     grenze = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -88,7 +89,7 @@ function Szene(canvas) {
     bund(waende.filter(b => b[4] < SCHNITT).map(b => [...b.slice(0, 5), Math.min(b[5], SCHNITT)]), wandM, wohnung);
     bund(waende.filter(b => b[4] < SCHNITT).map(b => [...b.slice(0, 4), Math.min(b[5], SCHNITT), Math.min(b[5], SCHNITT) + 0.002]), kopfM, wohnung, false);
     bund([...waende.filter(b => b[5] > SCHNITT).map(b => [...b.slice(0, 4), Math.max(b[4], SCHNITT), b[5]]), ...d.teile.filter(t => t.art === 'lintel').flatMap(t => t.kisten)], obenM, waendeOben, false);
-    for (const t of d.teile) if (t.art !== 'wall' && t.art !== 'lintel') for (const b of t.kisten) kiste(b, mat(t.farbe), wohnung, t.art !== 'floor', t.art !== 'floor');
+    for (const t of d.teile) if (t.art !== 'wall' && t.art !== 'lintel') for (const b of t.kisten) { const k = kiste(b, mat(t.farbe), wohnung, t.art !== 'floor', t.art !== 'floor'); if (b[5] > 0.9 && t.art !== 'floor') hohe.push([b, k.material]); }
     const mx = (grenze[0] + grenze[1]) / 2, my = (grenze[2] + grenze[3]) / 2, w = Math.max(grenze[1] - grenze[0], grenze[3] - grenze[2]) * 0.75;
     sonne.position.set(mx - 5, my - 4, 11); sonne.target.position.set(mx, my, 0);
     Object.assign(sonne.shadow.camera, {left: -w, right: w, top: w, bottom: -w, near: 1, far: 26}); sonne.shadow.camera.updateProjectionMatrix();
@@ -217,12 +218,30 @@ function Szene(canvas) {
   function groesse() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w && h) { r.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); } }
   new ResizeObserver(groesse).observe(canvas); groesse();
   const auge = new T.Vector3();
+  /* Geht der Blick von der Kamera zur Mitte des Roboters durch diesen Quader? */
+  function verdeckt(b, von, nach) {
+    let a = 0, e = 1;
+    for (let i = 0; i < 3; i++) {
+      const d = nach[i] - von[i], u = b[2 * i], o = b[2 * i + 1];
+      if (Math.abs(d) < 1e-9) { if (von[i] < u || von[i] > o) return false; continue; }
+      const s = (u - von[i]) / d, t = (o - von[i]) / d; a = Math.max(a, Math.min(s, t)); e = Math.min(e, Math.max(s, t));
+    }
+    return a < e;
+  }
+  function durchsichtig() {
+    const von = kamera.position.toArray(), z = lage && art !== 'robotersicht' ? [[lage.x, lage.y, 0.35], [lage.x, lage.y, 1.0]] : [];
+    for (const [b, m] of hohe) {
+      const soll = z.some(p => verdeckt(b, von, p)) ? 0.22 : 1; if (Math.abs(m.opacity - soll) < 0.01) continue;
+      m.opacity += 0.25 * (soll - m.opacity); if (Math.abs(m.opacity - soll) < 0.02) m.opacity = soll;
+      if (m.transparent !== (m.opacity < 1)) { m.transparent = m.opacity < 1; m.needsUpdate = true; } m.depthWrite = !m.transparent;
+    }
+  }
   function malen() {
     if (art === 'robotersicht' && lage) {
       roboter.updateMatrixWorld(); auge.set(0.045, 0, 1.244).applyMatrix4(roboter.matrixWorld); kamera.position.copy(auge);
       auge.set(1.045, 0, 1.244 - Math.tan(18.94 * Math.PI / 180)).applyMatrix4(roboter.matrixWorld); kamera.lookAt(auge);
     } else griff.update();
-    r.render(welt, kamera);
+    durchsichtig(); r.render(welt, kamera);
   }
   waendeOben.an = false; waendeOben.visible = false; karte.visible = true;
   return {zuhause, dazu, menschen, modell, stelle, blick, scan, wolke, zeigeKarte, malen, spur: xy => band(spur, xy, 0.022), plan: xy => band(plan, xy, 0.03),
