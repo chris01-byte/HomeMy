@@ -307,7 +307,7 @@ class Planer:
         (ordner / "karte.pgm").write_bytes(f"P5\n{bild.shape[1]} {bild.shape[0]}\n255\n".encode() + bild[::-1].tobytes())
         (ordner / "karte.yaml").write_text(yaml.safe_dump(dict(
             image="karte.pgm", resolution=KASTEN, origin=[float(self.null[0]), float(self.null[1]), 0.0], negate=0,
-            occupied_thresh=0.65, free_thresh=0.25, mode="trinary")))
+            occupied_thresh=0.65, free_thresh=0.196, mode="trinary")))          # wie die Karten des Roboters: Unbekanntes ist nicht frei
         p = json.loads(json.dumps(NAV2))
         for pfad, wert in werte.items():
             *weg, letzter = pfad.split(".")
