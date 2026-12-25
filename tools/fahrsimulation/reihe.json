@@ -9,6 +9,7 @@
     {"name": "tisch", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "gruendlich": true, "ausgeben": true},
     {"name": "andere_wohnung", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,kinderzimmer,schlafzimmer,arbeitszimmer,flur", "gruendlich": true, "ausgeben": true},
     {"name": "geschoben", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "nothalt": "ziel", "ausgeben": true},
-    {"name": "menschen", "zuhause": "zuhause_2", "ziele": "kueche,schlafzimmer,wohnzimmer,bad", "menschen": "kuechentuer,gegenverkehr,am_ziel,vorbei", "ausgeben": true}
+    {"name": "menschen", "zuhause": "zuhause_2", "ziele": "kueche,schlafzimmer,wohnzimmer,bad", "menschen": "kuechentuer,gegenverkehr,am_ziel,vorbei", "ausgeben": true},
+    {"name": "menschen_eng", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,schlafzimmer,flur", "gruendlich": true, "menschen": "aus_der_wohnkueche,badtuer,um_die_ecke,hinterher", "ausgeben": true}
   ]
 }

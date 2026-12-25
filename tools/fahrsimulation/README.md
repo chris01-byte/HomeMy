@@ -64,7 +64,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **Gründlich kartieren:** `kartieren --gruendlich` nimmt die Route `mapping_route_thorough` der Wohnung. In Zuhause 2 fährt der nachgebildete Mensch dann auch durch die 68-cm-Tür in die Küche hinein, bis 1 m vor den Tisch. Die Reihe „tisch“ kartiert so, die anderen bleiben bei der kürzeren Route, damit sie vergleichbar bleiben.
 
-**Menschen:** `--menschen kuechentuer,gegenverkehr` lässt dem Roboter je Auftrag einen Menschen begegnen. `begegnungen.json` sagt, wo er zuerst steht, wann er losgeht, wohin, und wie lange er bleibt. Beide Laserscanner sehen ihn. Er läuft nicht in den Roboter hinein: Wer auf ihn zugeht, bleibt 35 cm davor stehen.
+**Menschen:** `--menschen kuechentuer,gegenverkehr` lässt dem Roboter je Auftrag einen Menschen begegnen. `begegnungen.json` sagt, wo er zuerst steht, wann er losgeht, wohin, und wie lange er bleibt. Beide Laserscanner sehen ihn. Er läuft nicht in den Roboter hinein: Wer auf ihn zugeht, bleibt 35 cm davor stehen. Und er zwängt sich nicht an ihm vorbei, wo kein Platz für seine Schultern ist, sondern wartet. In Zuhause 2 und 3 gibt es je vier Begegnungen.
 
 **An den Tisch:** `--ziel kuechentisch,flur` gibt den Auftrag `go_to_table`. HomeMY fährt mit Nav2 vor den Tisch, misst seine Kante mit dem L2 und fährt an sie heran, bis der Arm die Stelle erreicht. Vor dem nächsten Auftrag muss er erst vom Tisch weg. Die Tische stehen unter `tische` in der Wohnungsdatei: Stelle auf dem Tisch, wie weit sie hinter der Kante liegt, Arm und Startplatz.
 

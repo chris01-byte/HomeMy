@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from homemy_simulation.people import KEEPS_AWAY, SQUEEZES_BY, Person
+from homemy_simulation.people import FOOT, KEEPS_AWAY, SQUEEZES_BY, Person
 
 try:
     from homemy_simulation.mujoco_world import HOME, HULL, cast, load
@@ -98,6 +98,21 @@ def test_nobody_squeezes_past_the_robot_where_there_is_no_room():
     assert ben.x == pytest.approx(3.0)
 
 
+def test_who_follows_the_robot_closely_takes_short_steps():
+    """Full steps at 35 cm distance kicked it from behind (simulation, 2026-12-25)."""
+
+    ben, robot = Person("Ben", 0.0, 0.0, 0.0), [1.2, 0.0, 0.33]
+    ben.go([(9.0, 0.0)])
+    toes, behind = [], []
+    for _ in range(2000):                                                   # 20 s; it drives at 0.1 m/s
+        robot[0] += 0.001
+        ben.advance(0.01, robot)
+        toes.append(robot[0] - robot[2] - max(leg[0] for leg in ben.places()[1:]) - FOOT[1])
+        behind.append(robot[0] - robot[2] - ben.x)
+    assert ben.x > 2.0 and KEEPS_AWAY - 0.01 < min(behind[500:]) < max(behind[500:]) < KEEPS_AWAY + 0.02
+    assert min(toes) > 0.04
+
+
 @needs_mujoco
 def test_both_lidars_see_somebody(world):
     [anna] = world.people
@@ -149,7 +164,7 @@ def test_the_l2_follows_where_people_are(world):
 
     view = HomeView(world)
     before = view.cast(np.array([[0.2, 0.0, 1.0]]), np.array([[1.0, 0.0, 0.0]]))[0]
-    state = dict(view.state, people=[[2.0, 2.0, math.pi / 2, 0.0, False]])
+    state = dict(view.state, people=[[2.0, 2.0, math.pi / 2, 0.0, False, None]])
     view.follow(state)
     after = view.cast(np.array([[0.2, 0.0, 1.0]]), np.array([[1.0, 0.0, 0.0]]))[0]
     assert before - after == pytest.approx(0.5, abs=0.03)

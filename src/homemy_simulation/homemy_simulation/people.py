@@ -15,6 +15,7 @@ KEEPS_AWAY = 0.35               # m: nobody walks into the robot; who walks towa
 SQUEEZES_BY = 0.28              # m: nor past it where there is no room, half a pair of shoulders and 4 cm
 HIP = 0.10                      # m from the middle of the body to the middle of a leg
 SHIN, FOOT = 0.06, (-0.07, 0.19, -0.045, 0.045, 0.0, 0.08)
+TOES_AWAY = 0.05                # m between the toes and the robot
 LEG_TOP, SHOULDER, HEAD_AT, HEAD = 0.84, 1.42, 1.60, 0.11
 TRUNK = ((-0.13, 0.11), (0.0, 0.13), (0.13, 0.11))         # upright cylinders beside each other: place to the side, radius
 PARTS = 3                       # bodies that move by themselves: the trunk with the head, the left leg, the right leg
@@ -33,6 +34,7 @@ class Person:
     face: Optional[float] = None                # where the person looks once arrived
     walked: float = 0.0
     walking: bool = False                       # at this moment
+    room: float = math.inf                      # for a foot ahead of the other: who follows the robot closely takes short steps
 
     def go(self, way: Sequence[Sequence[float]], speed: float = SPEED, face: Optional[float] = None) -> None:
         way = [(float(x), float(y)) for x, y in way]
@@ -44,7 +46,9 @@ class Person:
     def advance(self, span: float, robot: Optional[Sequence[float]] = None) -> None:
         """``robot``: (x, y, reach) of the robot, nearer to which nobody walks."""
 
-        left, self.walking = self.speed * span, False
+        left, self.walking, self.room = self.speed * span, False, math.inf
+        if robot is not None:
+            self.room = max(0.0, math.hypot(robot[0] - self.x, robot[1] - self.y) - robot[2] - FOOT[1] - TOES_AWAY)
         while self.way and left > 0.0:
             x, y = self.way[0]
             far = math.hypot(x - self.x, y - self.y)
@@ -70,10 +74,11 @@ class Person:
         """Trunk, left leg, right leg: where they are now. One foot stays on the floor while the other goes on.
 
         With legs that swung like a pendulum somebody who went away from the robot kicked it: the foot behind came 27 cm nearer
-        in the first moment (build server, 2026-12-25).
+        in the first moment (build server, 2026-12-25). And with full steps so did somebody who followed it 35 cm behind.
         """
 
         swing = STRIDE / math.pi * math.asin(math.sin(math.pi * self.walked / STRIDE)) if self.walking else 0.0
+        swing = max(-self.room, min(self.room, swing))
         c, s = math.cos(self.yaw), math.sin(self.yaw)
         legs = [(self.x + c * ahead - s * aside, self.y + s * ahead + c * aside, self.yaw) for ahead, aside in ((swing, HIP), (-swing, -HIP))]
         return [(self.x, self.y, self.yaw), *legs]
@@ -88,10 +93,12 @@ class Person:
         return [(x - r, x + r, y - r, y + r, z0, z1) for x, y, r, z0, z1 in round_ones]
 
     def state(self) -> list:
-        return [round(self.x, 3), round(self.y, 3), round(self.yaw, 3), round(self.walked, 3), self.walking]
+        room = round(self.room, 3) if math.isfinite(self.room) else None
+        return [round(self.x, 3), round(self.y, 3), round(self.yaw, 3), round(self.walked, 3), self.walking, room]
 
     def follow(self, state: Sequence) -> None:
-        self.x, self.y, self.yaw, self.walked, self.walking = state
+        self.x, self.y, self.yaw, self.walked, self.walking, room = state
+        self.room = math.inf if room is None else room
 
 
 def bodies_xml(index: int, person: Person, group: int) -> str:
