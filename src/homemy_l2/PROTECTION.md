@@ -16,7 +16,9 @@ latch use `l2/obstacles_near`, governor and latch also `l2/arms_free`.
 
 Reduces speed and turning to what the free way allows, on the same curve, so that a hard stop is
 rarely needed. Close to an obstacle it holds the robot and lets it go on once the way is clear.
-Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. With data
+Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. Where an arm
+must not turn any further, a slight curve of 2 m radius or more is driven as a straight line: with something
+8 degrees beside an arm, a curve of 17 m held the robot for good though the way ahead was free. With data
 older than 0.35 s it slows down, until the latch stops the robot at 0.5 s. It is comfort, not
 protection: the monitor and the latch do not rely on it.
 
