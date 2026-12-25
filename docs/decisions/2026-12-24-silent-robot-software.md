@@ -1,6 +1,6 @@
 # When the Robot Software Falls Silent, the Arms Go Down First
 
-Status: accepted, owner decision of 2026-12-24. Built and tested with the simulated power board only.
+Status: accepted, owner decision of 2026-12-24. Built and tested with the simulated power board only. Since 2026-12-25 the PMU gives the arms 20 s instead of 10 s ([decision](2026-12-25-arms-go-down-first.md)); the 10 s and 12 s below are the state before.
 
 ## Context
 

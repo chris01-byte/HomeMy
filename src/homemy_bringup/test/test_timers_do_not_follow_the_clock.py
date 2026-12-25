@@ -18,8 +18,7 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 
 SRC = Path(__file__).resolve().parents[2]
-# The simulated world never runs on the robot. homemy_l2 has a session of its own, which knows about it.
-LEFT_OUT = {"homemy_simulation", "homemy_l2"}
+LEFT_OUT = {"homemy_simulation"}        # the simulated world never runs on the robot
 PROGRAMS = sorted(p for p in SRC.glob("homemy_*/homemy_*/**/*.py") if p.relative_to(SRC).parts[0] not in LEFT_OUT)
 
 

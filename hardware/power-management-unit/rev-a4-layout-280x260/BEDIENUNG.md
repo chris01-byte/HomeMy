@@ -18,9 +18,9 @@ Stand 2026-12-24, **Entwurf für den Prototyp.** Nichts davon ist an einer gebau
 ## 2. Ein- und Ausschalten
 
 - **Einschalten:** Taster kurz drücken. Nach dem Anstecken des Akkus vorher 3 s warten. Bleibt alles dunkel oder blinkt nur das erste Zehntel des Streifens rot: Akku laden. Nach einem Fehlstart 6 s warten.
-- **Ausschalten:** Taster kurz drücken. Die Arme bewegen sich noch bis zu 10 s in die Ablage.
-- **Halten:** Nach 3 s blitzt der Streifen violett, nach 5 s geht der Roboter aus, sobald die Arme liegen. Reagiert die Steuerung nicht mehr, trennt die Hardware nach 9 bis 23 s. Geht er auch nach 25 s nicht aus: loslassen, 1 s warten, noch einmal halten; hilft das nicht, Akku trennen.
-- **Sofort anhalten:** Stopp-Taster. Die Arme können fallen. Der Roboter bleibt unter Spannung. **Vor dem Entriegeln den Auftrag abbrechen oder den Steuerknüppel loslassen,** sonst kann er von selbst weiterfahren. Künftig soll er stehen bleiben, bis ein Mensch einen neuen Auftrag gibt; das ist noch nicht eingebaut.
+- **Ausschalten:** Taster kurz drücken. Die Arme bewegen sich noch bis zu 20 s in die Ablage.
+- **Halten:** Nach 3 s blitzt der Streifen violett. **Hört das Blitzen nach 5 s auf, loslassen:** Der Roboter geht aus, sobald die Arme liegen. Wer weiter hält, trennt nach 9 bis 23 s hart, und noch erhobene Arme fallen. Das ist nur richtig, wenn die Steuerung nicht mehr reagiert. Geht er auch nach 25 s nicht aus: loslassen, 1 s warten, noch einmal halten; hilft das nicht, Akku trennen.
+- **Sofort anhalten:** Stopp-Taster. Die Arme können fallen. Der Roboter bleibt unter Spannung. Nach dem Entriegeln bleibt er stehen, bis ein Mensch einen neuen Auftrag gibt (für das Fahren gebaut, nur in der Simulation geprüft). **Trotzdem vor dem Entriegeln den Auftrag abbrechen oder den Steuerknüppel loslassen.**
 - **Jemand ist eingeklemmt:** Stopp gedrückt lassen, Arme von Hand wegheben, Lift an der Spindel zurückdrehen. Nie zum Befreien entriegeln.
 
 ## 3. Der LED-Streifen

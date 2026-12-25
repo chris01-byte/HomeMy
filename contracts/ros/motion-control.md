@@ -11,6 +11,7 @@ Sixteen: twelve arm joints (RobStride RS00, RS02) on CAN, two base drives and tw
 ## When Motion Is Allowed
 
 - Move only while the PMU reports ENABLED. In STOPPING_PLANNED only what PARK_ARMS asks for: stop base and lift, lay down the arms. In every other state, and without a PMU status younger than 0.5 s, stop base and lift and discard task and setpoints.
+- For the base the motion gate does this (`motion-gate.md`, rule 8; there a status may be 1 s old). Before 2026-12-25 it did not, and the robot drove on during a planned stop until motion locked.
 - Move only after an enable that the motion controller has requested itself, never because the PMU became ENABLED for another reason: otherwise an old task would start when somebody enables on the service page.
 - The robot software may enable again and acknowledge faults by itself after every stop (owner decisions 2026-12-19 and 2026-12-23). After an emergency stop (`/homemy/safety/estop`) the running order has ended: enable only for a new order by a person, not for one that the software gives itself; whether one came in between tells `estop_seq` in `/pmu/status` (`pmu-linux.md`; owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`).
 - ENABLED comes about 2.4 s after the request: the PMU first warns on the LED strip. After 5 min without movement (MOTION_IDLE all the time) it asks for parked arms and locks; for the next task the motion controller enables again.
@@ -22,7 +23,7 @@ Every loss of the motion bus is a power failure for the drives: limits, supervis
 
 1. Read back identifier and type of each drive. Joints use the private RobStride protocol with 29-bit identifiers only; no node may send an 11-bit identifier in 0x300–0x33F.
 2. Joints: stop command with fault reset (type 4), read position, mode and limits, set and read back mode, torque, speed and current limit with the volatile write (type 18), take the present position as setpoint, then enable (type 3).
-3. `CAN_TIMEOUT` of every joint 4000 to 10000 (0.2 to 0.5 s), stored once and read back after every start.
+3. `CAN_TIMEOUT` of every joint 0 (off): without the bus a joint keeps its last set point instead of letting go (owner decision 2026-12-24, the arm never falls because of a dropout). Only the program `arm_waechter` of the arm sets it. **Gate:** one real motor on a table has shown that it holds without the bus (`tools/haltetest` in the arm repository).
 4. Lift: reference run. Base: distance counters start at the present position.
 5. A joint whose working range times its additional reduction exceeds 360° has lost its absolute position; it needs an absolute encoder on the joint side or a mechanical stop within one turn.
 
@@ -47,17 +48,17 @@ Source resistance: the same value as `source_resistance_mohm` in the PMU. Starts
 | Failure | Reaction |
 |---|---|
 | One base drive reports an alarm or does not answer (both polled every 50 to 100 ms) | stop the other one at once (register 0x0027 bit 9); if that fails, MOTION_STOP_NOW |
-| No answer of any RS485 drive for 0.3 s | MOTION_STOP_NOW |
-| No answer of a joint for 0.3 s | hold the other joints, planned stop; the joint itself goes torque-free after `CAN_TIMEOUT` |
+| No answer of any RS485 drive for 0.3 s | MOTION_STOP_NOW, although raised arms drop: wheels may keep their last speed, and nothing else stops them (`../hardware/drivebase-commissioning.md`, "Known Gap") |
+| No answer of a joint for 0.3 s | hold the other joints, planned stop; the joint itself keeps its last set point |
 | Motion controller hangs or restarts | the bridge notices it by the running number of `motion_flags` (`pmu-linux.md`) and reports FAULT |
 
-The base is moved with short position steps that replace each other, not with speed commands: without new commands it then stops by itself. Joints move only with a position gain above 0. RS485 adapters are assigned by serial number or USB port, and the four Modbus addresses are checked for being different at start.
+The base is moved with short position steps that replace each other, not with speed commands: without new commands it then stops by itself. This is required but not built: `homemy_drivebase` commands speeds. Until it is, a silent computer has to lock motion at once (`docs/decisions/2026-12-25-arms-go-down-first.md`, step 2). Joints move only with a position gain above 0. RS485 adapters are assigned by serial number or USB port, and the four Modbus addresses are checked for being different at start.
 
 ## Requests of the PMU
 
 | Request | Who | Within | Answer |
 |---|---|---|---|
-| PARK_ARMS | motion controller, also without a lifecycle state: the manager may be the program that has failed | stop everything, then lay down the arms with limited force and speed, 8 s at most; if something is in the way, move back instead of standing still | ARMS_PARKED: cleared when the request arrives, for at least 0.5 s, then set from the measured positions of all twelve joints; MOTION_IDLE from the measured standstill of all sixteen drives. The PMU locks motion when both are set. Gaps of a joint's answer below 0.3 s do not change the flags. |
+| PARK_ARMS | motion controller, also without a lifecycle state: the manager may be the program that has failed | stop base and lift within 1 s, then lay down the arms with limited force and speed, 15 s at most; if something is in the way, move back instead of standing still; if it cannot plan, `arm/freigeben` with false lowers them in about 10 s | ARMS_PARKED: cleared when the request arrives, for at least 0.5 s, then set from the measured positions of all twelve joints; MOTION_IDLE from the measured standstill of all sixteen drives. The PMU locks motion when both are set. Gaps of a joint's answer below 0.3 s do not change the flags. |
 | REDUCE_LOAD | motion controller | 0.5 s | current down to the smallest limit above; with a hot resistor bank flatter braking ramps |
 | CHARGING | motion controller | base stands within 1 s | MOTION_IDLE |
 | DRIVES_OFF | motion controller | 1 s | DRIVES_OFF: all sixteen disabled and read back, or motion bus below 12 V |
@@ -68,7 +69,7 @@ Without a chopper (CHOP_NOT_READY) flat braking ramps apply from the first loss 
 
 ## Restart and Update of the Computer
 
-A planned stop comes before every restart, poweroff and software update. The first systemd unit to be stopped triggers it (`ExecStop` calls `/pmu/motion_stop_planned` and waits for LOCKED, time limit above 15 s); in the signal handler of a service it would come too late.
+A planned stop comes before every restart, poweroff and software update. The first systemd unit to be stopped triggers it (`ExecStop` calls `/pmu/motion_stop_planned` and waits for LOCKED, time limit above 25 s); in the signal handler of a service it would come too late.
 
 ## Acceptance (**gate**, on blocks, a person present)
 

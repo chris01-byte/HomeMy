@@ -41,6 +41,9 @@ l2_filter:
     # In a narrow door on the measured line the motion gate guards posts and leaf to half a centimetre with that scan, and
     # the stop zones of the L2 guard only what stands out from them by 3 cm. "" switches that off.
     door_side_margin_topic: /homemy/door_path/side_margin
+    # Without power, as after the emergency stop switch, the motors do not notice when somebody pushes the robot. The drive
+    # reports when they have it back. If the scan of the base has changed meanwhile, everything remembered is forgotten. "": never.
+    drive_state_topic: /homemy/drivebase/state_json
     held:                       # room for an object while the gripper reports that it holds one
       link: arm_grasp_point
       below: 0.08               # m; a 30 cm bottle, gripped 5 to 6 cm above its bottom as the arm does

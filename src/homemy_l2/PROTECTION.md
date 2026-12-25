@@ -64,7 +64,8 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 - **A command counts only if the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
   then the robot has not moved. Without the odometry every command counts.
 - **Moved by somebody else, it forgets its way.** Driving by hand does not pass the latch (owner decision 2026-12-23): when
-  the wheels turn by more than 3 cm or 5 degrees without a command from here, the way back begins anew.
+  the wheels turn by more than 3 cm or 5 degrees without a command from here, the way back begins anew. Motors without
+  power count no turns: pushed then, the robot keeps a way that is wrong by as much, and only the scan guards the rear.
 - Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
   measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
 - Turning to and fro on the spot counts only as the net angle.
@@ -119,6 +120,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |
 | No scan from the base | drives on, goes back less far |
+| Somebody pushed it while its motors had no power, as after the emergency stop switch | the filter sees that in the scan of the base and forgets what it remembered: that would hold the robot for up to 60 s in the wrong place |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 

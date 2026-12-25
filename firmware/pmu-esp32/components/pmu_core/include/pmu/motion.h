@@ -25,7 +25,8 @@
  *
  * Planned stop (FW-64): the gate stays open until Linux has laid down the arms and all drives stand still, at most
  * arms_park_max_ms. A report left over from the last time does not count: ARMS_PARKED must have been clear at the
- * request or since. Any immediate cause still closes the gate at once.
+ * request or since. Any immediate cause still closes the gate at once, and so does a battery current that stays above
+ * i_stop_ma for PMU_MO_PARK_I_MS: base and lift stand still by then, so that is a fault and not work.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -45,6 +46,8 @@
 #define PMU_MO_FALL_S 3u              /* with the drives off: enough if the bus has fallen in each of the last seconds */
 #define PMU_MO_FALL_MV 200            /* ... by this much */
 #define PMU_MO_DROP_MS 20u            /* motion bus below the system bus while the gate is open */
+#define PMU_MO_PARK_I_MS 1000u        /* planned stop: at most this long above i_stop_ma without a break */
+#define PMU_MO_CABLE_A2S 13200        /* what the thinnest outgoing cable bears: 1.0 mm2 copper from 70 to 160 degC */
 #define PMU_MO_BLIND_MS 600000u       /* enabled this long without one MOTION_IDLE: the checks that need it are blind */
 
 typedef struct {
@@ -73,7 +76,7 @@ typedef struct {
     int32_t low_mv, sec_mv;   /* deepest value; value one second ago */
     uint32_t low_ms, sec_ms;
     uint8_t fall_seconds;
-    pmu_delay_t f_drop;
+    pmu_delay_t f_drop, f_park_i, idle_hard;
     uint32_t enabled_ms;      /* time the bus ramp completed */
     uint32_t moved_ms;        /* last time MOTION_IDLE was not reported while enabled */
     bool idle_seen;           /* MOTION_IDLE was reported since the enable */

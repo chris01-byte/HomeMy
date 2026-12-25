@@ -24,6 +24,10 @@ PLANE_PAUSE = 0.25              # s between two of them
 PLANE_BEAMS = 1100              # of each: more cost time and show nothing new at 3 cm
 PLANE_REACH = 4.5               # m; a little more than max_range of the filter
 
+# Has somebody moved the robot between two scans? Measured at 28 places in two virtual homes (2026-12-25): up to four people
+# around it change 30 % of the bundles at most, 5 cm of pushing at least 32 % and mostly 63, 5 degrees of turning at least 41.
+BUNDLE, ELSEWHERE, MOVED = 9, 0.03, 1 / 3       # rays, m, share of the bundles that end elsewhere
+
 
 @dataclass
 class Scan:
@@ -101,6 +105,20 @@ class ScanView:
         """The same as obstacles: two rays make a sure one, one alone may be noise."""
         places = self.places(stamp, where)
         return np.repeat(places, np.where(self.rays >= 2, MIN_POINTS, 1), axis=0) if len(places) else places
+
+
+def been_moved(before, now):
+    """Two scans of a robot that did not drive. True as well if they cannot tell."""
+    if before is None or now is None or len(before.ranges) != len(now.ranges):
+        return True
+    a, b = (np.asarray(scan.ranges, float)[:len(scan.ranges) // BUNDLE * BUNDLE].reshape(-1, BUNDLE) for scan in (before, now))
+    both = np.isfinite(a) & np.isfinite(b) & (np.fmin(a, b) < PLANE_REACH)
+    known = both.sum(axis=1) > BUNDLE // 2
+    if known.sum() < len(known) / 10:
+        return True
+    with np.errstate(invalid="ignore"):
+        further = np.nanmedian(np.where(both, b - a, np.nan)[known], axis=1)
+    return bool((np.abs(further) > ELSEWHERE).mean() > MOVED)
 
 
 class PlaneMemory:

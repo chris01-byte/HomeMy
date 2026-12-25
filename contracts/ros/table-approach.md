@@ -12,8 +12,9 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, 0.28 m before its edge (0.25 to 0.30 m) |
-| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. Succeeds at once if the robot does not stand at a table that it has approached |
+| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none |
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
+| `/table_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch: a table stands right ahead, so the robot has come straight |
 
 Goal of `/table_approach`:
 
@@ -59,12 +60,13 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 | The place is missed by too much | goes back and tries again, three attempts |
 | Canceled, order ended, somebody else steers | asks for zero speed and ends |
 | The program crashes | it is started again and still knows the table for `/table_leave`; the running goal is lost, and the robot stands |
+| The whole software is started again at a table | `/table_leave` finds the table by its edge. The stop latch has forgotten the way back; without `straight_back` it lets the robot go nowhere |
 
 ## Known Limits
 
 - Straight edges only. Round tables, worktops, and a chair in front of the place are refused with a reason; choosing another place is the caller's task.
 - On the way back the stop latch follows the way that the robot has come. If it came from the side, it ends turned.
-- A person who has driven the robot to a table by hand has to drive it away again: that table is not known here.
+- A person who has driven the robot to a table by hand has to drive it away again: `/table_leave` finds the table, but the stop latch knows no way back, as after a restart (`straight_back`).
 
 ## Validation
 

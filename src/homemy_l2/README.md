@@ -45,6 +45,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 - **No usable data, no cloud.** Consumers only need to check the age of `l2/points`. An old or
   missing cloud means: do not rely on the L2.
 - Time stamps are arrival times on this computer. The L2's own clock is not used.
+- When that clock is set back, every program goes on. Set back by more than 10 s, the robot stands until it has caught up,
+  because TF drops all new positions; `homemy-clock.service` therefore sets it only before the robot software starts.
 - A cloud takes 0.115 s. The driver removes the robot's turning during that time with the L2's
   own gyroscope; without IMU data (`imu_per_s` 0) a turning robot smears its clouds.
 - The driver publishes no TF; the filter does. Frame `l2_lidar`: origin in the centre of the
@@ -101,7 +103,8 @@ shapes in the arm's URDF.
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
   place that arms, tower or the self filter hide stays for up to 60 s, until a ray passes its place
-  or the robot has moved so that it can see it again.
+  or the robot has moved so that it can see it again. All of it is forgotten if somebody has pushed the robot while its motors
+  had no power: the drive reports when they have it back, and the scan of the base tells whether the robot stands elsewhere.
 - **On a slow computer** it takes the newest cloud and scan and leaves out the others. Odometry that comes late is carried on
   for up to 0.2 s. What is measured without a known position counts at once but is not remembered: a post remembered in the
   wrong place once held the robot in a narrow door for 60 s (simulation, 2026-12-24).
@@ -167,7 +170,10 @@ leaves it out.
 
 - It only asks for speeds, in front of the velocity smoother. Everything that protects the robot lies behind it.
 - It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
-- After a crash it is started again and still knows the table at which the robot stands.
+- After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
+  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
+  there the robot cannot turn. Without `straight_back` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) the stop latch, which
+  knows no way back then, still lets it go nowhere.
 
 By hand, without the mission manager (`order_topic:=""`), for a place 1.3 m ahead of the robot:
 

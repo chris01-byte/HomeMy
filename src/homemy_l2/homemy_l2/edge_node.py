@@ -5,6 +5,7 @@ import math
 import numpy as np
 import rclpy
 from geometry_msgs.msg import PoseWithCovarianceStamped
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
@@ -40,7 +41,7 @@ class TableEdge(Node):
         self.edge_pub = self.create_publisher(PoseWithCovarianceStamped, "l2/table_edge", 5)
         self.state_pub = self.create_publisher(String, "l2/table_edge/state", 5)
         self.subscription = None
-        self.create_timer(0.5, self._listen_on_demand)
+        self.create_timer(0.5, self._listen_on_demand, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def _listen_on_demand(self):
         wanted = self.edge_pub.get_subscription_count() + self.state_pub.get_subscription_count() > 0

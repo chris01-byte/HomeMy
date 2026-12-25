@@ -40,7 +40,7 @@ Hauptschalter aus, Netzteil A abgezogen. 5 V an `J11`, ESP32 im Reset (`J21` Pin
 
 ## 12. Stufe 8: Motion-Schalter ohne Antriebe (eigene Freigabe)
 
-**Voraussetzungen:** Stufen 0 bis 7 bestanden und durchgesehen, Freigabe erteilt, eine Person am Netzteil. `J3` bis `J8` frei und isoliert, Bank an `J12` mit echten Fühlern an `J14` und `J15` (10-kΩ-Widerstände entfernt), **echter Stopp-Taster an `J22`, keine Brücke**. Netzteil A 36 V / 3 A, 5 V vom Labornetzteil an `J11`, `J9` und `J10` leer. Dienst mit `--linux-state READY`; diese Angabe nur hier und in Stufe 9. Weil keine Robotersoftware „Arme abgelegt“ meldet, dauert ein geordneter Stopp immer 10 s.
+**Voraussetzungen:** Stufen 0 bis 7 bestanden und durchgesehen, Freigabe erteilt, eine Person am Netzteil. `J3` bis `J8` frei und isoliert, Bank an `J12` mit echten Fühlern an `J14` und `J15` (10-kΩ-Widerstände entfernt), **echter Stopp-Taster an `J22`, keine Brücke**. Netzteil A 36 V / 3 A, 5 V vom Labornetzteil an `J11`, `J9` und `J10` leer. Dienst mit `--linux-state READY`; diese Angabe nur hier und in Stufe 9. Weil keine Robotersoftware „Arme abgelegt“ meldet, dauert ein geordneter Stopp immer 20 s.
 
 | Nr. | Schritt | Soll |
 |---|---|---|
@@ -50,11 +50,11 @@ Hauptschalter aus, Netzteil A abgezogen. 5 V an `J11`, ESP32 im Reset (`J21` Pin
 | 8.4 | **Stopp-Taster drücken**, Kontakt, `TP42`, `TP21`, `TP10` mitschreiben | `TP42` low nach 1,5 bis 4,0 ms, `TP21` höchstens 10 µs später, `TP41` low; 0x0406. Fällt `TP21` erst nach 10 ms oder später, hat nur die Firmware gesperrt: **abbrechen** |
 | 8.5 | **Watchdog:** freigeben, Dienst beenden | 0x0501 nach 0,5 s, `TP21` low; `TP41` low 1,85 bis 2,35 s nach dem letzten Lebenszeichen |
 | 8.6 | **Jede Löschleitung:** je neu freigeben, dann `TP22`, `TP23`, `TP43` über 330 Ω und `TP29` über 2,2 kΩ kurz an `TP16` | `TP21` low in weniger als 1 ms, `TP41` bleibt danach low; 0x0402, 0x0403, 0x0407, 0x0404 |
-| 8.7 | **Überstrom mit Messstrom** (Zelle wie 5.5): 3,9 kΩ an `C11.1`, Draht an `C11.2`; danach 47 kΩ an `C12.1`, Draht an `C12.2`; danach wieder ablöten | `C11`: aus nach 0,11 bis 0,21 s, 0x0402. Mit 3 kΩ zusätzlich kein 0x0402; der Messstrom täuscht dann 47 A vor, deshalb sind 0x0204 nach 1 s und ein geordneter Stopp nach 11 s richtig. `C12`: sofort aus, 0x0402; mit 68 kΩ zusätzlich bleibt es ein |
+| 8.7 | **Überstrom mit Messstrom** (Zelle wie 5.5): 3,9 kΩ an `C11.1`, Draht an `C11.2`; danach 47 kΩ an `C12.1`, Draht an `C12.2`; danach wieder ablöten | `C11`: aus nach 0,11 bis 0,21 s, 0x0402. Mit 3 kΩ zusätzlich kein 0x0402; der Messstrom täuscht dann 47 A vor, deshalb sind 0x0204 nach 1 s und ein geordneter Stopp nach 21 s richtig. `C12`: sofort aus, 0x0402; mit 68 kΩ zusätzlich bleibt es ein |
 | 8.8 | 33 kΩ parallel zu `R63` (`R63.1` nach `R63.2`) bei 36 V | `TP22` low, Freigabe gelöscht |
 | 8.9 | 33 Ω / 50 W an `J3`–`J4`, freigeben, „Busspannung abgleichen“, geordnet stoppen, speichern (geht nur bei gesperrten Antrieben). **33 Ω spannungsfrei wieder abnehmen** | **Gegenprobe von Hand:** Akku, Systembus und Motion-Bus auf der Seite je höchstens 0,3 V neben dem Multimeter; Motion-Strom bei gesperrten Antrieben 0 ±0,5 A; Temperaturen gleich Raum ±5 K |
 | 8.10 | Fühler an `J15` durch die Dekade ersetzen: 1,6 kΩ (rund 72 °C), dann 1,3 kΩ (rund 79 °C); danach `J14` abziehen | 0x0305; 0x0307 und geordneter Stopp; 0x0404 sofort. Quittieren geht erst, wenn der Fühler steckt oder der Motion-Bus leer ist |
-| 8.11 | „Geordnet stoppen“ | 10 s Zustand „stoppt geordnet“, dann 0x040C mit Wert 1 |
+| 8.11 | „Geordnet stoppen“ | 20 s Zustand „stoppt geordnet“, dann 0x040C mit Wert 1 |
 | 8.12 | **Abbruch auf einen Kurzschluss, begrenzte Energie:** 22 mF an `J1`/`J2`, geladen über Netzteil A; 1 Ω / 100 W an `J3`–`J4`; freigeben | 0x0410, Gate schließt bei rund 15 A, noch in der Rampe; ohne Quittung keine neue Freigabe. **Danach die 22 mF entladen, 22 mF und 1 Ω entfernen,** sonst misslingen alle folgenden Schritte |
 | 8.13 | Aus- und einschalten, **nicht freigeben** (danach lehnt die PMU Updates ab), Prüffassung 0.99.0 aufspielen. Je mit offenem Gate eine Taste an `J21`: `c` (Absturz), `r` (Neustart), `h` (Regelaufgabe hängt); `TP21`, `TP34`, `TP6` mitschreiben | `c`: `TP21` low, bevor der Absturzbericht erscheint. `r`: `TP21` low mit den ersten Befehlen des neuen Starts, spätestens nach 0,5 s. `h`: `TP21` low durch den Hardware-Watchdog nach höchstens 1,84 s, Neustart nach 2 s. `TP34` nie mit Puls. `TP6` bleibt an. Nach dem Neustart keine Freigabe von selbst. `c` und `h` zusammen höchstens zweimal, sonst 0x0509 und Herunterfahren; dann `J21` Pin 5 kurz an Masse |
 | 8.14 | Aus- und einschalten, nicht freigeben, **Betriebsfassung aufspielen, Version prüfen.** Dann bei gesperrten Antrieben 1 kΩ / 2 W von `TP6` nach `TP10` | nach 5 s 0x0408, Hauptschalter öffnet. Brücke weg, neu starten, „Defekt Motion-Schalter löschen“ |
@@ -94,8 +94,8 @@ Vor dem Einbau und vor jedem Versuch mit Antrieben abhaken:
 
 ## 16. Bedienung in Kürze (gleicher Text für Aufkleber und Anleitung)
 
-> **Kurz drücken:** Ein- oder Ausschalten. Beim Ausschalten bewegen sich die Arme noch bis zu 10 Sekunden.
-> **Halten:** nach 3 Sekunden Warnung am Streifen, nach 5 Sekunden aus, sobald die Arme liegen. Loslassen, wenn der Streifen dunkel ist.
+> **Kurz drücken:** Ein- oder Ausschalten. Beim Ausschalten bewegen sich die Arme noch bis zu 20 Sekunden.
+> **Halten:** nach 3 Sekunden blitzt der Streifen violett. Hört das Blitzen nach 5 Sekunden auf, loslassen: Der Roboter geht aus, sobald die Arme liegen. Wer weiter hält, trennt hart, und die Arme können fallen.
 > **Sofort anhalten: Stopp-Taster.** Die Arme können dabei fallen.
 > **Streifen blinkt gelb:** Die Antriebe werden freigegeben oder sind es. Abstand halten.
 
@@ -113,3 +113,12 @@ Außerdem: Nach dem Anstecken des Akkus 3 s warten. Nach einem Fehlstart 6 s. Un
 | Alles dunkel nach dem Tastendruck | 3 s nach dem Anlegen gewartet? Spannung über 33,7 V? Sperrdraht an `R29.1`? |
 | Neustart in Schleife | Ausgabe an `J21` sichern, nach Stufe 1 neu aufspielen |
 | Hauptschalter geht beim Update-Neustart aus | abbrechen: Die Haltefunktion von `ESP_MAIN_HOLD` wirkt nicht wie erwartet |
+
+## 17. Vor Schritt 2 der Arm-Regel: zwei Versuche
+
+Erst wenn beide bestanden sind, darf die PMU den Strom bei einem Rechnerausfall anlassen ([Entscheidung](../../../docs/decisions/2026-12-25-arms-go-down-first.md)). Beide nur mit ausdrücklicher Freigabe und einer anwesenden Person am Netzteil, ohne PMU und ohne Roboterarm.
+
+| Nr. | Versuch | Soll |
+|---|---|---|
+| 17.1 | **Ein Armmotor auf dem Tisch** mit `tools/haltetest` aus dem Arm-Projekt, höchstens 1 Nm. Während er hält: Programm beenden, CAN-Stecker ziehen, Rechner hart ausschalten, je zehnmal | Die Marke an der Welle bleibt stehen, mindestens 10 min; Wicklungstemperatur aufschreiben. Lässt er auch nur einmal los: Schritt 2 entfällt |
+| 17.2 | **Räder und Lift**, Roboter aufgebockt, Räder frei, Lift ohne Last in der Mitte. Bei langsamer Bewegung: Fahrprogramm mit `kill -9` beenden, USB-Stecker ziehen, Rechner hart ausschalten, je zehnmal | Alles steht in höchstens 0,5 s. Nach den Unterlagen drehen die Räder heute weiter; dann zuerst das Fahrprogramm ändern (`contracts/hardware/drivebase-commissioning.md`, „Known Gap“), Versuch wiederholen |

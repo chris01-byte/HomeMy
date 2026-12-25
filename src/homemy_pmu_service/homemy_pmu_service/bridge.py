@@ -21,7 +21,7 @@ REPORTER_GAP_S = 1.0         # after the reporting program has gone: silent at l
 # The robot software falls silent while motion is enabled: the arms are laid down before the heartbeat says FAULT, which locks
 # at once (owner decision 2026-12-24, contracts/ros/pmu-linux.md).
 SILENT = "SILENT"            # reported by pmu_bridge: it lives, but the lifecycle manager has said nothing for 0.5 s
-ARMS_FIRST_S = 12.0          # at most so long: arms_park_max_ms of the PMU (10 s) and 2 s
+ARMS_FIRST_S = 32.0          # the PMU itself ends the stop after arms_park_max_ms (20 s, at most 30 s); this only if it does not
 BRIDGE_BACK_S = 4.0          # without pmu_bridge nobody hears "lay down the arms": time for systemd to start it again
 PMU_GAP_S = 1.0              # a status after a longer silence: the PMU may have started again or logged something unheard
 PERMIT_LOOP = 5              # inhibit bit and motion states (contracts/hardware/pmu-can-interface.md)

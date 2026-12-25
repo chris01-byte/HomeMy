@@ -11,6 +11,7 @@ try:
     import rclpy
     from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
     from rclpy.executors import SingleThreadedExecutor
+    from rclpy.parameter import Parameter
     from sensor_msgs.msg import PointCloud2
     from std_msgs.msg import String
     from tf2_ros import TransformBroadcaster
@@ -32,11 +33,12 @@ SPEED, EDGE = 0.15, 0.80
 class Approach:
     """Robot that drives straight towards a table, with odometry."""
 
-    def __init__(self, odometry=True):
+    def __init__(self, odometry=True, **overrides):
         self.start, self.odometry = time.time(), odometry
         self.scene, self.sensor = Boxes(table(EDGE) + room(4.0)), SimulatedL2(self, Pose.mounted())
         self.stream, self.filter = Stream(), ObstacleFilter(RobotModel(load_body(BODY_MODEL), None))
-        self.node, self.edge_node = rclpy.create_node("approach"), TableEdge()
+        self.node, self.edge_node = rclpy.create_node("approach"), TableEdge(
+            parameter_overrides=[Parameter(name, value=value) for name, value in overrides.items()])
         self.tf = TransformBroadcaster(self.node)
         self.pub = self.node.create_publisher(PointCloud2, "l2/surroundings", 5)
         self.executor = SingleThreadedExecutor()
@@ -116,3 +118,12 @@ def test_works_only_while_somebody_listens(approach):
     a = approach()
     a.run(1.5)
     assert a.edge_node.subscription is None and a.pub.get_subscription_count() == 0
+
+
+def test_starts_when_the_clock_was_set_back(approach):
+    """Its timer would stand still for as long. Here the clock stands still: use_sim_time, and nobody sends /clock."""
+    a = approach(use_sim_time=True)
+    found = []
+    a.node.create_subscription(PoseWithCovarianceStamped, "l2/table_edge", found.append, 10)
+    a.run(2.5)
+    assert len(found) > 5

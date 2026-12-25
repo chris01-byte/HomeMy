@@ -257,6 +257,13 @@ def test_arms_are_laid_down_before_anything_locks(chain):
     assert 0.5 < marker.stat().st_mtime - (time.time() - (time.monotonic() - locked)) < 4.0   # bus empty first
 
 
+def start_bridge_again(procs):
+    """As systemd does after a crash of pmu_bridge."""
+    procs[2].wait(5)
+    procs[2] = subprocess.Popen(procs[2].args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(
+        os.environ, PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")])))
+
+
 def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
     """Owner decision 2026-12-24: when the robot software falls silent, the PMU service has the arms laid down first. Killed while
     motion is enabled: pmu_bridge, which systemd starts again after a second, then the lifecycle manager, which stays away."""
@@ -292,9 +299,7 @@ def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
     enable()
     procs[2].kill()
     time.sleep(1.0)
-    procs[2].wait(5)
-    procs[2] = subprocess.Popen(procs[2].args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(
-        os.environ, PYTHONPATH=os.pathsep.join([str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")])))
+    start_bridge_again(procs)
     wait(lambda: stops)
     assert stops == ["0"]                                            # 0: the arms are down; 1: the time was over
 
@@ -341,6 +346,63 @@ def test_the_chain_does_not_wait_for_the_disk(tmp_path):
         assert not list((tmp_path / "ros_log").glob("*"))
 
 
+class Gate:
+    """The real motion gate as robot.launch.py starts it on a robot with a PMU, and somebody who holds the direction pad."""
+    def __init__(self, node, page):
+        self.node, self.page, self.says, self.pmu, self.ahead = node, page, {}, {}, Twist()
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        node.create_subscription(String, "/homemy/motion_gate/status_json", lambda m: self.says.update(json.loads(m.data)), latched)
+        node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: self.pmu.update({kv.key: kv.value for kv in m.values}), 10)
+        self.mapping = node.create_publisher(Bool, "/homemy/mapping_mode/active", latched)
+        self.pad = node.create_publisher(Twist, "/homemy/cmd_vel/teleop", 5)
+        node.create_timer(0.05, self.drive_by_hand)
+
+    def drive_by_hand(self):
+        self.mapping.publish(Bool(data=True))
+        self.pad.publish(self.ahead)
+
+    def wait(self, cond, timeout):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if cond():
+                return
+            time.sleep(0.02)
+        raise AssertionError(f"the motion gate says {self.says.get('reasons')}, the PMU {self.pmu.get('motion_state')} "
+                             f"{self.pmu.get('inhibit_bits')}")
+
+    def closed_by(self, reason, timeout=1.0):
+        self.wait(lambda: not self.says["open"] and reason in self.says["reasons"], timeout)
+
+    def commission(self):
+        post(self.page, "/api/login", {"password": "nur-fuer-den-test-1"})
+        assert post(self.page, "/api/params/save", {})["status"] == 0
+        assert call(self.node, Trigger, "/pmu/fault_acknowledge", Trigger.Request()).success
+
+    def enable(self):
+        """Motion, once nothing speaks against it any more; after a stop the PMU makes everybody wait."""
+        self.wait(lambda: (self.pmu.get("motion_state"), self.pmu.get("inhibit_bits")) == ("LOCKED", ""), 20.0)
+        self.wait(lambda: post(self.page, "/api/command", {"command": "MOTION_ENABLE"})["result_text"] == "angenommen", 10.0)
+        self.wait(lambda: self.pmu["motion_state"] == "ENABLED", 10.0)
+
+
+@contextmanager
+def motion_gate(node, page):
+    path = os.environ.get("PYTHONPATH", "")
+    programs = [subprocess.Popen([sys.executable, "-m", module, *parameters], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(package), path])))
+                for package, module, parameters in (
+                    (REPO / "src" / "homemy_motion_gate", "homemy_motion_gate.motion_gate_node",
+                     ["--ros-args", "-p", "protect_manual_driving:=false", "-p", "pmu_status_topic:=/pmu/status",
+                      "-p", f"geometry_file:={REPO / 'src' / 'homemy_description' / 'config' / 'geometry.yaml'}"]),
+                    (MANAGER, "homemy_boot_manager.lifecycle_bridge_node", []))]
+    try:
+        yield Gate(node, page)
+    finally:
+        for p in programs:
+            p.terminate()
+            p.wait(10)
+
+
 def test_the_motion_gate_hears_this_chain(chain):
     """The names, the durability, and the emergency stop that homemy_motion_gate waits for (contracts/ros/motion-gate.md).
 
@@ -349,59 +411,79 @@ def test_the_motion_gate_hears_this_chain(chain):
     fixed values runs beside it all the time, in case somebody starts it on a robot with a PMU. After an emergency stop the
     robot stands until a new order comes (docs/decisions/2026-12-24-after-an-emergency-stop.md)."""
     node, page, base, _, _, procs = chain
-    latched, gate_says = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL), {}
-    node.create_subscription(String, "/homemy/motion_gate/status_json", lambda m: gate_says.update(json.loads(m.data)), latched)
-    mapping = node.create_publisher(Bool, "/homemy/mapping_mode/active", latched)
-    stick, ahead = node.create_publisher(Twist, "/homemy/cmd_vel/teleop", 5), Twist()
-    ahead.linear.x = 0.1
-
-    def drive_by_hand():
-        mapping.publish(Bool(data=True))
-        stick.publish(ahead)
-    node.create_timer(0.05, drive_by_hand)
-
-    def wait(cond, timeout):
-        end = time.monotonic() + timeout
-        while time.monotonic() < end:
-            if cond():
-                return
-            time.sleep(0.05)
-        raise AssertionError(f"the motion gate says {gate_says.get('reasons')}")
-
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO / "src" / "homemy_motion_gate"), os.environ.get("PYTHONPATH", "")]))
-    gate = subprocess.Popen([sys.executable, "-m", "homemy_motion_gate.motion_gate_node", "--ros-args",
-                             "-p", "protect_manual_driving:=false",
-                             "-p", f"geometry_file:={REPO / 'src' / 'homemy_description' / 'config' / 'geometry.yaml'}"], env=env,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    bridge = subprocess.Popen([sys.executable, "-m", "homemy_boot_manager.lifecycle_bridge_node"], env=dict(os.environ, PYTHONPATH=
-                              os.pathsep.join([str(MANAGER), os.environ.get("PYTHONPATH", "")])),
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        wait(lambda: gate_says.get("reasons") == ["lifecycle_not_ready"], 15.0)     # it hears both; a new PMU is not ready
-        post(page, "/api/login", {"password": "nur-fuer-den-test-1"})
-        assert post(page, "/api/params/save", {})["status"] == 0
-        assert call(node, Trigger, "/pmu/fault_acknowledge", Trigger.Request()).success
-        wait(lambda: gate_says.get("open"), 20.0)
-        assert gate_says["command"]["linear_mps"] == pytest.approx(0.1)
-        for silent in procs[:2]:                                                    # the PMU, then its service hangs
+    with motion_gate(node, page) as gate:
+        gate.wait(lambda: "lifecycle_not_ready" in gate.says.get("reasons", []), 15.0)    # it hears the chain: a new PMU is not ready
+        gate.commission()
+        gate.wait(lambda: gate.says["reasons"] == ["pmu_not_enabled"], 20.0)              # READY alone moves nothing
+        gate.ahead.linear.x = 0.1
+        gate.enable()
+        gate.wait(lambda: gate.says["open"], 2.0)
+        assert gate.says["command"]["linear_mps"] == pytest.approx(0.1)
+        for silent in procs[:2]:                                                          # the PMU, then its service hangs
             silent.send_signal(signal.SIGSTOP)
-            wait(lambda: not gate_says["open"] and "estop_stale" in gate_says["reasons"], 4.0)
+            gate.closed_by("estop_stale", 4.0)
             silent.send_signal(signal.SIGCONT)
-            wait(lambda: gate_says["open"], 20.0)
-        sim(base, "permit 0")                                                       # emergency stop pressed
-        wait(lambda: not gate_says["open"] and "estop_pressed" in gate_says["reasons"], 1.0)
-        sim(base, "permit 1")                                                       # released, but the pad is still held:
-        wait(lambda: gate_says["reasons"] == ["after_estop"], 20.0)                 # it waits for a new order
+            time.sleep(1.5)
+            if silent is procs[1]:                                                        # without a heartbeat the PMU has locked
+                gate.enable()
+            gate.wait(lambda: gate.says["open"], 5.0)
+        sim(base, "permit 0")                                                             # emergency stop pressed
+        gate.closed_by("estop_pressed")
+        sim(base, "permit 1")                                                             # released, but the pad is still held:
+        gate.enable()
         time.sleep(1.0)
-        assert gate_says["reasons"] == ["after_estop"]
-        ahead.linear.x = 0.0
-        wait(lambda: gate_says["open"], 5.0)
-        ahead.linear.x = 0.1
-        wait(lambda: gate_says["open"] and gate_says["command"]["linear_mps"] == pytest.approx(0.1), 5.0)
-    finally:
-        for p in (gate, bridge):
-            p.terminate()
-            p.wait(10)
+        assert gate.says["reasons"] == ["after_estop"]                                    # it waits for a new order
+        gate.ahead.linear.x = 0.0
+        gate.wait(lambda: gate.says["open"], 5.0)
+        gate.ahead.linear.x = 0.1
+        gate.wait(lambda: gate.says["open"] and gate.says["command"]["linear_mps"] == pytest.approx(0.1), 5.0)
+
+
+def test_the_wheels_stop_before_the_arms_go_down(chain):
+    """During a planned stop the drives keep their power for up to 20 s. The robot drove on all that time (2026-12-25)."""
+    node, page, base, _, _, _ = chain
+    with motion_gate(node, page) as gate:
+        gate.wait(lambda: gate.says.get("reasons"), 15.0)
+        gate.commission()
+        arms = MotionController(node, park_s=2.0)
+        gate.ahead.linear.x = 0.1
+        gate.enable()
+        gate.wait(lambda: gate.says["open"], 2.0)
+        sim(base, "ntc 0")                                                                # a broken sensor: arms first
+        gate.wait(lambda: gate.pmu["motion_state"] == "STOPPING_PLANNED", 5.0)
+        gate.closed_by("pmu_not_enabled", 0.5)
+        assert gate.pmu["motion_state"] == "STOPPING_PLANNED" and gate.says["command"]["linear_mps"] == 0.0
+        gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 5.0)
+        sim(base, "ntc 1")
+        arms.flags = 0
+        gate.enable()
+        gate.wait(lambda: gate.says["open"], 2.0)                                         # a pause, not the end of the order
+
+
+def test_an_emergency_stop_that_nobody_heard(chain):
+    """Pressed and released while pmu_bridge is down: /homemy/safety/estop never says true. The PMU has logged it, and
+    estop_seq in /pmu/status tells afterwards (contracts/ros/pmu-linux.md)."""
+    node, page, base, _, _, procs = chain
+    with motion_gate(node, page) as gate:
+        heard = []
+        node.create_subscription(Bool, "/homemy/safety/estop", lambda m: heard.append(m.data), 10)
+        gate.wait(lambda: gate.says.get("reasons"), 15.0)
+        gate.commission()
+        gate.ahead.linear.x = 0.1
+        gate.enable()
+        gate.wait(lambda: gate.says["open"], 2.0)
+        number = gate.pmu["estop_seq"]
+        procs[2].kill()
+        sim(base, "permit 0")
+        time.sleep(1.0)
+        sim(base, "permit 1")
+        time.sleep(0.5)
+        start_bridge_again(procs)
+        gate.enable()
+        time.sleep(1.0)
+        assert gate.says["reasons"] == ["after_estop"] and gate.pmu["estop_seq"] != number and not any(heard)
+        gate.ahead.linear.x = 0.0
+        gate.wait(lambda: gate.says["open"], 5.0)
 
 
 def test_nobody_waits_at_full_speed():

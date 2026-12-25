@@ -15,6 +15,7 @@ try:
     from nav2_msgs.action import DockRobot, UndockRobot
     from rclpy.action import ActionClient
     from rclpy.executors import SingleThreadedExecutor
+    from rclpy.node import Node
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from std_msgs.msg import Bool, String
@@ -22,7 +23,7 @@ try:
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
-from homemy_l2 import table_node
+from homemy_l2 import filter_node, table_node
 from homemy_l2.drive import VirtualRobot
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import cloud_message
@@ -119,7 +120,8 @@ def drive(caller, robot, monkeypatch, kind, limit, **goal):
     monkeypatch.setattr(node.timer, "reset", lambda: None)                      # only this loop calls it
     handle = caller.ask(kind, **goal)
     assert handle, "refused"
-    monkeypatch.setattr(table_node, "time", Clock)
+    for program in (table_node, filter_node):
+        monkeypatch.setattr(program, "time", Clock)
     node.started, node._ordered = Clock.monotonic(), lambda: True
 
     def surroundings(stamp, points, where):
@@ -148,7 +150,8 @@ def drive(caller, robot, monkeypatch, kind, limit, **goal):
     return status, result, fastest
 
 
-def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch):
+@pytest.mark.parametrize("crashes", [True, False])
+def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch, crashes):
     c, world = caller(), table(0.0) + room(4.0)
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
     robot.wait(0.9)
@@ -160,13 +163,14 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch)
     c.spin(lambda: c.states[-1].startswith("stands at the table") and {f.state for f in c.feedback} == {table_node.LOOKS, table_node.DRIVES})
     assert c.file.exists()
 
-    # The program crashes and is started again. It still knows the table.
+    # The program crashes and is started again. It still knows the table. After a proper restart it looks what is ahead.
+    if not crashes:
+        c.file.unlink()
     again = caller()
-    assert again.node.table == pytest.approx(c.node.table)
+    assert again.node.table == (pytest.approx(c.node.table) if crashes else None)
     c.executor.remove_node(c.node)
-    c.node.destroy_node = lambda: None              # it is gone, but for its file
-    for server in c.node.servers:
-        server.destroy()
+    Node.destroy_node(c.node)                       # it is gone, but for its file; else the next tests would hear its last state
+    c.node.destroy_node = lambda: None
     status, result, speeds = drive(again, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
     assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
     assert -robot.x == pytest.approx(0.68, abs=0.03) and speeds[0] > -0.055 and not again.file.exists()

@@ -9,6 +9,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from nav2_msgs.msg import CollisionMonitorState
 from nav_msgs.msg import Odometry
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
@@ -16,7 +17,7 @@ from sensor_msgs.msg import JointState, PointCloud2
 from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 
-from .filter_node import ARMS_FREE, read_cloud, seconds
+from .filter_node import ARMS_FREE, measured_at, read_cloud
 from .latch import Latch, LatchLimits, close_by, in_the_way
 from .parameters import parameter
 
@@ -50,8 +51,9 @@ class StopLatch(Node):
         if topic := parameter(self, "steered_back_topic", "/homemy/door_path/steers_back"):     # "": only as the last commands led here
             make(Bool, topic, lambda m: m.data and self.latch.on_steered_back(time.monotonic()), 5)
             make(Odometry, "odom", lambda m: self.latch.on_wheels(m.twist.twist.linear.x, m.twist.twist.angular.z, time.monotonic()), qos_profile_sensor_data)
+        make(Bool, "table_approach/right_ahead", lambda m: m.data and self.latch.on_table_ahead(time.monotonic()), 5)
         self.create_service(Trigger, "stop_latch/release", self._release)
-        self.create_timer(0.05, self._publish)
+        self.create_timer(0.05, self._publish, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def _command(self, msg):
         self.latch.on_command(msg.linear.x, msg.angular.z, time.monotonic())
@@ -64,12 +66,11 @@ class StopLatch(Node):
 
     def _obstacles(self, msg):
         points, _ = read_cloud(msg)
-        age = time.time() - seconds(msg.header.stamp)
-        self.latch.on_obstacles(time.monotonic() - age, *in_the_way(points), close_by(points))
+        self.latch.on_obstacles(measured_at(msg.header), *in_the_way(points), close_by(points))
 
     def _arms(self, msg):
         value = dict(zip(msg.name, msg.position))
-        self.latch.on_arms(time.monotonic() - time.time() + seconds(msg.header.stamp), *(value[n] for n in ARMS_FREE))
+        self.latch.on_arms(measured_at(msg.header), *(value[n] for n in ARMS_FREE))
 
     def _release(self, _, response):
         response.success, response.message = self.latch.release(time.monotonic())

@@ -96,7 +96,7 @@ void pmu_bat_update(pmu_battery_t *b, const pmu_params_t *p, const pmu_bat_input
     int32_t thr = P(CHARGE_THRESHOLD_MA);
 
     /* FW-93: below the valid range (an open cable reads 0 V over the pull-down) charging could not be seen any more:
-     * planned stop. Above it a foreign voltage may be on the sensor cable: immediate stop. */
+     * planned stop. Above it a foreign voltage may be on the sensor cable: planned as well, 47 kOhm keep it off the input. */
     bool present = P(CHARGE_SENSOR_PRESENT) != 0;
     bool low = present && (!VALID(in->hall_mv) || in->hall_mv < P(HALL_VALID_MIN_MV));
     bool high = present && VALID(in->hall_mv) && in->hall_mv > P(HALL_VALID_MAX_MV);     /* also PMU_ADC_OVERRANGE */

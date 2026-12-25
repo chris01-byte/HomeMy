@@ -47,7 +47,7 @@ class BootManagerNode(Node):
         self.fault_log = p("fault_log_path", "/var/lib/homemy/faults.jsonl")
         cfg = core.Config(boot_grace_s=p("boot_grace_s", 5.0), settle_s=p("settle_s", 2.0),
                           self_test_timeout_s=p("self_test_timeout_s", 60.0),
-                          shutdown_motion_timeout_s=p("shutdown_motion_timeout_s", 12.0),
+                          shutdown_motion_timeout_s=p("shutdown_motion_timeout_s", 32.0),
                           motion_control=p("motion_control_diagnostic", ""),
                           software_version=p("software_version", "0.1.0"))
         self.lc = core.Lifecycle(cfg, time.monotonic())

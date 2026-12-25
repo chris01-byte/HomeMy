@@ -8,7 +8,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState, PointCloud2
 
-from .filter_node import ARMS_FREE, read_cloud, seconds
+from .filter_node import ARMS_FREE, measured_at, read_cloud
 from .governor import Governor
 
 
@@ -22,16 +22,12 @@ class SpeedGovernor(Node):
         make(PointCloud2, "l2/obstacles_near", self._obstacles, 2)
         make(JointState, "l2/arms_free", self._arms, 2)
 
-    @staticmethod
-    def _measured(header):
-        return time.monotonic() - time.time() + seconds(header.stamp)
-
     def _obstacles(self, msg):
-        self.governor.on_obstacles(self._measured(msg.header), read_cloud(msg)[0])
+        self.governor.on_obstacles(measured_at(msg.header), read_cloud(msg)[0])
 
     def _arms(self, msg):
         value = dict(zip(msg.name, msg.position))
-        self.governor.on_arms(self._measured(msg.header), *(value[name] for name in ARMS_FREE))
+        self.governor.on_arms(measured_at(msg.header), *(value[name] for name in ARMS_FREE))
 
     def _command(self, msg):
         msg.linear.x, msg.angular.z = map(float, self.governor.limit(msg.linear.x, msg.angular.z, time.monotonic()))

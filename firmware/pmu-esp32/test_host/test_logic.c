@@ -197,7 +197,7 @@ static void test_monitor(void)
     run(&m, &p, &x, &e, &t, t + 1050);
     CHECK(m.i_stage == 1 && pmu_ev_active(&e, PMU_EV_I_WARN));
     run(&m, &p, &x, &e, &t, t + 1000);
-    CHECK(m.i_stage == 2 && pmu_ev_stop(&e) == PMU_STOP_NOW);
+    CHECK(m.i_stage == 2 && pmu_ev_stop(&e) == PMU_STOP_PLANNED);
     x = normal();
     run(&m, &p, &x, &e, &t, t + 2100);
     CHECK(m.i_stage == 0 && pmu_ev_active(&e, PMU_EV_I_STOP) && pmu_ev_waiting_for_ack(&e));
@@ -267,7 +267,7 @@ static void test_monitor(void)
     CHECK(!pmu_ev_active(&e, PMU_EV_MAIN_SWITCH_HOT));
     x.th20_dc = 450;
     run(&m, &p, &x, &e, &t, t + 2100);
-    CHECK(pmu_ev_active(&e, PMU_EV_MAIN_SWITCH_HOT) && pmu_ev_stop(&e) == PMU_STOP_NOW);
+    CHECK(pmu_ev_active(&e, PMU_EV_MAIN_SWITCH_HOT) && pmu_ev_stop(&e) == PMU_STOP_PLANNED);
 
     /* A short gap of the battery values does not restart a running delay. */
     x = normal();
@@ -313,7 +313,7 @@ static void test_mean_current(void)
 {
     static const struct { double (*ma)(uint32_t); uint8_t kind; uint32_t from, to; } CASES[] = {
         {c_52, PMU_STOP_PLANNED, 8000, 20000}, {c_58, PMU_STOP_PLANNED, 6000, 12000}, {c_gap, PMU_STOP_PLANNED, 6000, 12000},
-        {c_miss, PMU_STOP_PLANNED, 6000, 14000}, {c_49, PMU_STOP_NONE, 0, 0}, {c_flat, PMU_STOP_NOW, 2000, 2020}};
+        {c_miss, PMU_STOP_PLANNED, 6000, 14000}, {c_49, PMU_STOP_NONE, 0, 0}, {c_flat, PMU_STOP_PLANNED, 2000, 2020}};
     for (size_t i = 0; i < sizeof CASES / sizeof CASES[0]; i++) {
         uint8_t stop;
         uint32_t t = mean_current(CASES[i].ma, &stop);
@@ -402,7 +402,7 @@ static void test_lifecycle(void)
     lc_run(&lc, &in, &p, &e, &t, 3000 + 10100);
     CHECK(lc.out.released && !lc.out.main_hold);
 
-    /* Linux stops answering during shutdown: the hold is released after 90 s (SHUTDOWN_TIMEOUT). */
+    /* Linux stops answering during shutdown: the hold is released after 100 s (SHUTDOWN_TIMEOUT). */
     t = 0;
     pmu_ev_init(&e, ram_log(&l), nt, &n);
     pmu_lc_init(&lc, 0);
@@ -412,9 +412,9 @@ static void test_lifecycle(void)
     lc_run(&lc, &in, &p, &e, &t, 1100);
     CHECK(lc.out.shutdown_pending && lc.shutdown_cause == PMU_EV_T_SHUTDOWN);
     in.hb_valid = false;
-    lc_run(&lc, &in, &p, &e, &t, 1100 + 89900);
+    lc_run(&lc, &in, &p, &e, &t, 1100 + 99900);
     CHECK(!lc.out.released);
-    lc_run(&lc, &in, &p, &e, &t, 1100 + 90100);
+    lc_run(&lc, &in, &p, &e, &t, 1100 + 100100);
     CHECK(lc.out.released);
 
     /* Button while the computer is still booting: the wish is kept, nobody is cut off after 10 s. The first heartbeat
@@ -435,13 +435,13 @@ static void test_lifecycle(void)
     lc_run(&lc, &in, &p, &e, &t, t + 10100);
     CHECK(lc.out.released && n.value == PMU_EV_BUTTON_SHUTDOWN);
 
-    /* Without any answer the hold is released after 90 s; an empty battery does not wait that long. */
+    /* Without any answer the hold is released after 100 s; an empty battery does not wait that long. */
     t = 0;
     pmu_lc_init(&lc, 0);
     in = (pmu_lc_input_t){.motion_locked = true, .button_short = true};
-    lc_run(&lc, &in, &p, &e, &t, 89900);
+    lc_run(&lc, &in, &p, &e, &t, 99900);
     CHECK(!lc.out.released);
-    lc_run(&lc, &in, &p, &e, &t, 90100);
+    lc_run(&lc, &in, &p, &e, &t, 100100);
     CHECK(lc.out.released);
     t = 0;
     pmu_ev_init(&e, ram_log(&l), nt, &n);

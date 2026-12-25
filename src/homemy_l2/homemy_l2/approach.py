@@ -12,11 +12,11 @@ edge comes from the object. Distances to the edge are those of the J1 axes, whic
 
 import math
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
-from .zones import AXLE
+from .zones import AXLE, SWING
 
 SHOULDER = 0.26                 # m, the J1 axes beside the robot's centre
 OUTWARD = 0.05                  # m, middle of the grasp region beside the shoulder: 22 cm outward to 12 cm inward
@@ -55,6 +55,8 @@ ASKEW, FACING = math.radians(35), math.radians(10)      # turned away further th
 HELD = 3.0                      # s without progress at the table: the stop zone holds it, close enough or not
 AGAIN = 0.45                    # m it goes back for another try
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
+LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
+TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
 
 
 def wrap(angle):
@@ -102,6 +104,7 @@ class TableApproach:
         self.best, self.best_at = None, None
         self.tries, self.away, self.at_table, self.then = 0, 0.0, False, ""
         self.unseen = False                     # gave up because there was no edge to work at
+        self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it does not look for that
         self.history = []                       # (time, state, why) for people and reports
 
     @classmethod
@@ -111,6 +114,14 @@ class TableApproach:
         on = distance * c - along * s, distance * s + along * c
         approach = cls(on, None, limits)
         approach.track.seen.append((-math.inf, direction, on, math.nan))
+        return approach
+
+    @classmethod
+    def at_unknown_place(cls, where, limits=None):
+        """Does it stand at a table? Nobody knows after a restart, or when somebody has driven it there by hand. Only to leave it."""
+        x, y, yaw = where
+        approach = cls((x + math.cos(yaw), y + math.sin(yaw)), None, replace(limits or ApproachLimits(), lowest=0.0, highest=math.inf))
+        approach.state, approach.ahead = "looks whether it stands at a table", []
         return approach
 
     def edge(self):
@@ -146,6 +157,8 @@ class TableApproach:
 
     def on_edge(self, at, where, edge, why=""):
         """An edge measured at this time and seen from here (x, y, yaw), or None and the reason."""
+        if self.ahead is not None and (edge or not why.startswith("waiting")):
+            self.ahead.append(edge is not None and edge.distance < self.limits.stop)       # further away it can turn
         if edge is None:
             self.no_edge = why
         elif self.limits.lowest <= edge.height <= self.limits.highest:
@@ -174,7 +187,7 @@ class TableApproach:
         """Speeds (m/s, rad/s) to ask for at this moment."""
         if self.since is None:
             self._go(self.state, now)
-        step = {"looks for the edge": self._look, "turns to the table": self._face, "drives to the table": self._drive, "checks the place": self._check,
+        step = {"looks whether it stands at a table": self._look_ahead, "looks for the edge": self._look, "turns to the table": self._face, "drives to the table": self._drive, "checks the place": self._check,
                 "turns square": self._turn, "creeps to the table": self._creep, "goes back": self._back,
                 "goes back to try again": self._back}.get(self.state)
         return step(now, where) if step else (0.0, 0.0)
@@ -193,6 +206,14 @@ class TableApproach:
         if self.best is None or left < self.best - 0.01:
             self.best, self.best_at = left, now
         return now - self.best_at
+
+    def _look_ahead(self, now, where):
+        if sum(self.ahead) >= AT_LEAST and self.too_close_to_turn(where):
+            self.leave(now)
+            self.why = "a table that it did not know"
+        elif len(self.ahead) >= LOOKS or now - self.since > LOOKED:
+            self._go("is away", now, "stands at no table")
+        return 0.0, 0.0
 
     def _look(self, now, where):
         if self.track.fresh(now) and len(self.track.seen) >= SURE:
@@ -293,6 +314,8 @@ class TableApproach:
         if waited > HELD and distance > (self.limits.stop - 0.02 if trying else self.limits.away_least):
             # Its known way ends here. Trying again it now goes sideways along the edge.
             return self._go("looks for the edge" if trying else "is away", now)
+        if self.ahead and waited > HELD and distance > TURNS:       # better than to stand there for good
+            return self._go("is away", now, "can go back no further, but turn with hanging arms")
         if waited > self.limits.patience:
             return self._give_up(now, "the way back is blocked")
         return -self.limits.back, 0.0
