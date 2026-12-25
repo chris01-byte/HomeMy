@@ -235,7 +235,11 @@ def test_a_new_order_is_taken_as_soon_as_the_button_is_released_and_not_without_
     assert len(sent) == 1
 
 
-def test_while_the_drive_does_not_answer_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch):
+@pytest.mark.parametrize("reason, hint", [
+    ("drive_not_ready", "Der Antrieb antwortet nicht, HomeMY wartet darauf."),
+    ("pmu_not_enabled", "Die PMU hat die Motoren nicht freigegeben, HomeMY wartet darauf."),      # a pause as well, no emergency stop
+])
+def test_while_the_drive_cannot_move_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch, reason, hint):
     """A pulled USB cable had cost all three attempts after 11 s (simulation, 2026-12-24)."""
 
     sent, clock = [], [1000.0]
@@ -249,7 +253,7 @@ def test_while_the_drive_does_not_answer_the_mission_waits_and_then_goes_on_by_i
             node._tick()
 
     later(1.0, True)
-    assert gate(node, "drive_not_ready", "command_stale")["message"] == "Auftrag läuft. Der Antrieb antwortet nicht, HomeMY wartet darauf."
+    assert gate(node, reason, "command_stale")["message"] == "Auftrag läuft. " + hint
     later(9.0, False)                       # without wheels there is no odometry, and the position is trusted no longer
     assert gives_up(node, 105)["mission"]["attempt"] == 1
     later(60.0, False)

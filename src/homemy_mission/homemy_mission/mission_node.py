@@ -39,6 +39,8 @@ from homemy_mission.mission_core import (
     NO_WAY,
     NO_WAY_HINT,
     PERSON_HINT,
+    PMU_HINT,
+    PMU_NOT_ENABLED,
     STATE_CANCELED,
     STATE_SUCCEEDED,
     STOPPED_HINTS,
@@ -183,7 +185,7 @@ class MissionManager(Node):
             self.look_again_pub.publish(String(data="maybe moved"))
 
     def _drive_missing(self) -> bool:
-        return "drive_not_ready" in self.gate_reasons
+        return any(reason in self.gate_reasons for reason in ("drive_not_ready", PMU_NOT_ENABLED))
 
     def _on_door_path(self, message: String) -> None:
         try:
@@ -397,7 +399,7 @@ class MissionManager(Node):
         if not running and self.mission.result in ("protection_lost", "drive_lost"):
             return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
         if running and self._drive_missing():
-            return DRIVE_HINT
+            return PMU_HINT if PMU_NOT_ENABLED in self.gate_reasons else DRIVE_HINT
         if running and self.missing:
             return MISSING_INPUT_HINT
         if self.person_needed:

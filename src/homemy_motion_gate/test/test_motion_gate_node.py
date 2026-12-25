@@ -9,6 +9,7 @@ import time
 import pytest
 import rclpy
 import yaml
+from diagnostic_msgs.msg import DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped, Twist
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
@@ -70,7 +71,9 @@ def harness(request):
         "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
         "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
+        "pmu": driver.create_publisher(DiagnosticStatus, "/pmu/status", 10),
     }
+    h.pmu = None                                        # (motion_state, estop_seq)
     h.pubs = pubs
     h.mission, h.posts, h.door = False, [], None        # posts: (x, y) in base_link
     h.wall_at = None
@@ -85,6 +88,8 @@ def harness(request):
             pubs["door"].publish(Float32(data=h.door))
         pubs["lifecycle"].publish(String(data="READY"))
         pubs["estop"].publish(Bool(data=False))
+        if h.pmu is not None:
+            pubs["pmu"].publish(DiagnosticStatus(values=[KeyValue(key=k, value=v) for k, v in zip(("motion_state", "estop_seq"), h.pmu)]))
         if not h.silent:
             twist = Twist()
             twist.linear.x, twist.angular.z = h.command
@@ -257,6 +262,50 @@ def test_the_first_loss_of_motor_power_after_the_start_counts(harness):
         harness.pubs["drive"].publish(String(data=json.dumps({"motors_on_since": since})))
         harness.run(1.0)
     assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["after_motor_power_loss"]
+
+
+WITH_PMU = pytest.mark.parametrize("harness", [[Parameter("pmu_status_topic", value="/pmu/status")]], indirect=True)
+
+
+@WITH_PMU
+def test_with_a_pmu_nothing_moves_unless_it_has_enabled_motion_and_that_is_only_a_pause(harness):
+    """It lays the arms down for up to 20 s before it cuts the power. The robot drove on all that time (chain test, 2026-12-25)."""
+
+    harness.mission = True
+    for pmu, drives in ((None, False), (("LOCKED", "4"), False), (("ENABLED", "4"), True), (("STOPPING_PLANNED", "4"), False),
+                        (("LOCKED", ""), False), (("ENABLED", ""), True), (("ENABLED", "4"), True), (("", ""), False)):
+        harness.pmu = pmu
+        harness.run(0.6)
+        assert (harness.out[-1][0] > 0.1) is drives, pmu
+        assert harness.status[-1]["reasons"] == ([] if drives else ["pmu_not_enabled"]), pmu
+    harness.pmu = ("ENABLED", "4")
+    harness.run(0.6)
+    harness.pmu = None                                  # its status stops coming
+    harness.run(1.5)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["pmu_not_enabled"]
+
+
+@WITH_PMU
+def test_with_a_pmu_its_count_tells_of_an_emergency_stop_and_the_power_of_the_motors_does_not(harness):
+    harness.mission, harness.pmu = True, ("ENABLED", "4")
+    for since in (100.0, 200.0):                        # every enable gives the motors their power back
+        harness.pubs["drive"].publish(String(data=json.dumps({"motors_on_since": since})))
+        harness.run(0.6)
+        assert harness.out[-1][0] > 0.1
+    harness.pmu = ("ENABLED", "9")                      # pressed and released while its service was away
+    harness.run(0.6)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["after_estop"]
+    harness.mission = False                             # the mission manager has ended the order
+    harness.run(0.3)
+    harness.mission = True                              # a new one
+    harness.run(0.6)
+    assert harness.out[-1][0] > 0.1
+
+
+def test_without_a_pmu_nobody_waits_for_one(harness):
+    harness.pmu = ("LOCKED", "4")
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0))
 
 
 def test_output_is_zero_at_a_fixed_rate_without_inputs():
