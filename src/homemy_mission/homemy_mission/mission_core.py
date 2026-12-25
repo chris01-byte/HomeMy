@@ -152,7 +152,7 @@ def start_block_reason(running: bool, pre: Preconditions) -> Optional[str]:
 
 @dataclass(frozen=True)
 class MissionPolicy:
-    max_attempts: int = 3
+    max_attempts: int = 3               # at one place
     retry_wait_s: float = 3.0
     # Long enough for a search of the whole map: two searches on different
     # scans, then the scan check.
@@ -162,10 +162,14 @@ class MissionPolicy:
     # So often at most an attempt is not counted, because the protection lacked an input. Else an L2 that comes and goes
     # would keep the robot in the same place for ever.
     max_pauses: int = 10
+    closer_m: float = 1.0               # it is another place when so much less is left to drive
+    max_failures: int = 9               # wherever
 
     def __post_init__(self) -> None:
-        if self.max_attempts < 1:
-            raise ValueError("max_attempts must be at least 1")
+        if not 1 <= self.max_attempts <= self.max_failures:
+            raise ValueError("max_attempts must be at least 1 and not above max_failures")
+        if not self.closer_m > 0.0:
+            raise ValueError("closer_m must be positive")
         if self.max_pauses < 0:
             raise ValueError("max_pauses must not be negative")
         for value in (self.retry_wait_s, self.localization_grace_s, self.protection_grace_s):
@@ -213,6 +217,8 @@ class Mission:
     protection_missed_at: Optional[float] = None    # last time at which an input was missing
     pauses: int = 0
     askew: bool = False                 # it is there, but it could not turn as it should
+    failures: int = 0                   # all of this order
+    counted_from_m: Optional[float] = None      # what was left to drive at the first failure of the present count
     history: list = field(default_factory=list)
 
     @property
@@ -244,7 +250,8 @@ class Mission:
             self.arrived(now)
             return False
         self.step = steps[steps.index(self.step) + 1]
-        self.phase, self.attempt, self.retry_at, self.distance_remaining_m = PHASE_STARTING, 1, now, None
+        self.phase, self.attempt, self.retry_at = PHASE_STARTING, 1, now
+        self.distance_remaining_m = self.counted_from_m = None
         return True
 
     def arrived(self, now: float) -> None:
@@ -253,7 +260,7 @@ class Mission:
         self.note(now, "arrived")
 
     def drive_failed(self, now: float, reason: str) -> None:
-        """Nav2 gave up. Retry after a pause, or end the mission."""
+        """Nav2 gave up. Retry after a pause, or end the mission: after three attempts at one place, or nine altogether."""
 
         self.note(now, f"attempt {self.attempt} failed: {reason}")
         gap = self.protection_missed_at is not None and now - self.protection_missed_at < SAME_FAULT_S
@@ -262,7 +269,15 @@ class Mission:
             self.note(now, "not counted: something was missing")
             self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
             return
-        if self.attempt >= self.policy.max_attempts:
+        # The attempts count for one place. On a way of 9 m two harmless failures, 5 m apart, had left only one more for the rest
+        # (whole software, simulation, 2026-12-25).
+        left = self.distance_remaining_m
+        if left is not None and self.counted_from_m is not None and self.counted_from_m - left > self.policy.closer_m:
+            self.attempt, self.counted_from_m = 1, left
+        elif self.counted_from_m is None:
+            self.counted_from_m = left
+        self.failures += 1
+        if self.attempt >= self.policy.max_attempts or self.failures >= self.policy.max_failures:
             self.state, self.phase, self.result = STATE_FAILED, "failed", reason
             return
         self.attempt += 1

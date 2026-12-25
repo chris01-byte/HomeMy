@@ -322,7 +322,7 @@ class MissionManager(Node):
     def _on_feedback(self, epoch: int, feedback) -> None:
         if epoch == self.goal_epoch and self.mission is not None and self.mission.running:
             distance = getattr(feedback.feedback, "distance_remaining", math.nan)       # the table actions have none
-            if math.isfinite(distance):
+            if math.isfinite(distance) and distance > 0.0:              # 0: Nav2 has no path yet
                 self.mission.distance_remaining_m = float(distance)
 
     def _on_result(self, epoch: int, future) -> None:
