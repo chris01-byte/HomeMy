@@ -1,3 +1,4 @@
 {
- "schublade": {"zuhause": "zuhause_1", "name": "Offene Schublade", "farbe": "#d08a3c", "boxes": [[5.46, 5.82, 0.98, 1.42, 0.5, 0.68]]}
+ "schublade": {"zuhause": "zuhause_1", "name": "Offene Schublade", "farbe": "#d08a3c", "boxes": [[5.46, 5.82, 0.98, 1.42, 0.5, 0.68]]},
+ "schuhregal": {"zuhause": "zuhause_2", "name": "Schuhregal", "farbe": "#6b4a3a", "boxes": [[4.34, 4.75, 4.1, 4.9, 0.0, 0.10]]}
 }
