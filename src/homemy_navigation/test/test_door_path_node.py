@@ -166,6 +166,32 @@ def test_the_answer_is_never_an_empty_path(node):
         assert math.dist((path.poses[-1].pose.position.x, path.poses[-1].pose.position.y), (x, y)) < 0.1
 
 
+def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node):
+    """At 15 cm it went on turning to and fro between the way and the heading of the goal (found by the L2 session, 2026-12-24)."""
+
+    node.map = grid()
+    node.map.data = [0] * len(node.map.data)
+    route, end = planned(), planned().poses[-1].pose
+    heading = end.orientation.z, end.orientation.w
+
+    def answer(away, given=route):
+        stand(node, end.position.x - away, end.position.y)
+        node.scan = scan(node, end.position.x - away, end.position.y)
+        path, status = ask(node, given)
+        assert status is None or status["reason"] == ""
+        here = [(p.pose.position.x, p.pose.orientation.z, p.pose.orientation.w) for p in path.poses]
+        if path == given:
+            return "drives"
+        assert here == 2 * [pytest.approx((end.position.x - away, *heading))], here
+        return "turns"
+
+    assert [answer(away) for away in (0.40, 0.16, 0.149, 0.16, 0.175, 0.14)] == ["drives", "drives", "turns", "turns", "turns", "turns"]
+    assert [answer(away) for away in (0.185, 0.16, 0.14)] == ["drives", "drives", "turns"]
+    other = planned()                                       # the next order leads to the same place, but looks the other way
+    other.poses[-1].pose.orientation.z = -0.6
+    assert answer(0.16, other) == "drives"
+
+
 def test_near_a_narrow_door_the_exact_controller_drives(node):
     told = []
     node.controller_pub.publish = lambda message: told.append(message.data)
