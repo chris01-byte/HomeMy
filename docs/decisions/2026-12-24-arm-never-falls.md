@@ -33,7 +33,7 @@ It cuts both arms, base and lift together (`TOP-003`). The owner decided its par
 | --- | --- |
 | Causes that leave time: high battery current, high current at a standstill, warm main switch, foreign voltage on the charge sensor | step 1, built and tested with the simulated power board: the arms go down first and get 20 s |
 | Joint parameter `CAN_TIMEOUT` | 0 (off), set only by `arm_waechter` |
-| Computer silent for 0.5 s | **still cuts the power, raised arms drop.** Step 2 keeps it on, once two things are shown on real parts: an arm motor holds without the bus (`tools/haltetest`), and wheels and lift stop on their own |
+| Computer silent for 0.5 s | **still cuts the power, raised arms drop.** Step 2 keeps it on, once two things are shown on real parts: the arm motors hold without the bus (`tools/haltetest`; the RS02 does, 2026-12-25, the RS00 is still to be tested), and wheels and lift stop on their own |
 | Emergency stop, short circuit, dangerous voltage, defect of a power switch, restart of the power board | cut at once, the arms drop |
 
 Wheels and lift do **not** stop on their own today: `homemy_drivebase` commands speeds, a wheel motor keeps its last speed until it gets a stop, and the lift has no program yet (`contracts/hardware/drivebase-commissioning.md`, "Known Gap"). An earlier version of this file called that solved; it is an open precondition. Leaving the power on would let the robot roll on.
@@ -51,5 +51,5 @@ Until step 2: work with raised arms only where they may fall.
 - The arm does not let go when it is stuck somewhere either. It then presses with at most its torque limits, about 20 to 30 N at the hand. `arm/freigeben` with false makes it yield, otherwise the emergency stop.
 - A motor switches itself off when the voltage sags (undervoltage fault); then its joint falls. The supply needs reserve for both arms, base and lift at once.
 - The motors keep holding after all programs have ended. Lower the arms before stopping the software or switching off the power.
-- **A real motor has not shown yet that it holds without the bus.** The supervised test for it is `tools/haltetest` in the arm repository (one motor on a table, 1 Nm at most). No arm moves before that.
+- **The first real motor holds without the bus (2026-12-25):** an RS02 on a table, 1 Nm at most, stood 0.02° off its pose after 70 s with the USB cable pulled, still in operation (`tools/haltetest` in the arm repository, branch `claude/haltetest-rs02`). Still to show: the same with an RS00 (J5, J6), and that a motor keeps to its torque limit. No arm moves before that.
 - Rollback: the arm repository's commit `80cf87f`; then the motors let go 0.2 s after the last set point.
