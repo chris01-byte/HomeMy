@@ -419,6 +419,22 @@ def test_whole_numbers_are_accepted_as_parameters():
     node.destroy_node()
 
 
+def test_latch_goes_on_when_the_clock_is_set_back(tmp_path):
+    """It says zero 20 times a second while it is closed. A timer that follows the clock would stand still, as here: no /clock."""
+    if not rclpy.ok():
+        rclpy.init()
+    node = StopLatch(parameter_overrides=[Parameter("use_sim_time", value=True), Parameter("in_use_file", value=str(tmp_path / "in_use"))])
+    said, executor = [], SingleThreadedExecutor()
+    node.create_subscription(Twist, "cmd_vel_protected", said.append, 30)
+    executor.add_node(node)
+    end = time.monotonic() + 1.5
+    while time.monotonic() < end:
+        executor.spin_once(timeout_sec=0.05)
+    executor.shutdown()
+    node.destroy_node()
+    assert 20 <= len(said) <= 31
+
+
 def test_with_the_governor_it_stops_and_goes_on_by_itself(world):
     world.request = world.planner
     world.open_latch()

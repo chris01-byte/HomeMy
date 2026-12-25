@@ -83,6 +83,7 @@ class LatchLimits:
     self_release_after: float = 2.5     # s of healthy inputs and a clear way; 0: only a person, no self-help
     allow_reverse: bool = False         # anywhere behind, while the rear is seen; else only the way it came
     step_back: float = 0.0              # m; so far straight back to look again without a known way, if the rear is seen
+    straight_back: float = 0.0          # m; so far straight back from a table right ahead without a known way, if the rear is seen
 
 
 class Latch:
@@ -112,6 +113,7 @@ class Latch:
         self.told_since, self.rolls_until = None, -math.inf         # since when it tells the drive to move, without a break
         self.pushed = 0.0, 0.0                      # m and rad that it has moved without being told
         self.stands_at = 0.0                        # when the drive will have come to rest
+        self.table_at = -math.inf                   # last word that a table stands right ahead
         self.hidden, self.gone_back = False, 0.0    # something may be hidden; share of the way back done
         self.no_way_back = False                    # therefore it needs a person: it could not go back to look again
         self.near = {}                              # direction -> (m, rad) driven when something was very close there
@@ -160,6 +162,10 @@ class Latch:
     def on_steered_back(self, now):
         """Somebody has measured the way that the robot has come, and steers back along it."""
         self.steered_at = now
+
+    def on_table_ahead(self, now):
+        """A table edge has been measured, too close ahead to turn. Whoever drove the robot here: it has come straight."""
+        self.table_at = now
 
     def _steered(self, now):
         return self.steered_at is not None and now - self.steered_at <= STEERED
@@ -382,6 +388,9 @@ class Latch:
 
     def _go_back(self, now, dt, speed=BACK_SPEED):
         """One step back on the way the robot has just come, slowly. Zero where that way ends or is blocked."""
+        left = self.limits.straight_back - self.backed[0]
+        if not self.way and self.rear_seen and now - self.table_at <= STEERED and left > 1e-6:
+            self.way.append((BACK_SPEED, 0.0, left / BACK_SPEED))
         if not self.way or not self._way_open(now) or now < self.stands_at:     # while rolling it would leave its way
             return 0.0, 0.0
         linear, turning, seconds = self.way[-1]

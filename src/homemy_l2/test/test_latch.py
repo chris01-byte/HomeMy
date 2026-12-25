@@ -459,6 +459,23 @@ def test_without_a_known_way_it_steps_back_only_if_allowed_and_seen(back, step_b
         assert set(out) == {(0.0, 0.0)} and d.latch.needs_person
 
 
+@pytest.mark.parametrize("straight_back, back, table, gone", [
+    (0.45, 2.0, True, 0.45), (0.45, 0.25, True, 0.20), (0.45, math.nan, True, 0.0), (0.45, 2.0, False, 0.0), (0.0, 2.0, True, 0.0)])
+def test_straight_back_from_a_table_without_a_known_way_only_if_allowed_and_seen(straight_back, back, table, gone):
+    """After a restart at a table: it has come straight, for it cannot turn there. back: m that the scan of the base shows free."""
+    d = Drive(straight_back=straight_back)
+    d.run(0.6)
+    assert d.latch.release(d.now)[0]
+    out = []
+    for _ in range(240):
+        d.back = back + sum(v for v, _ in out) / 20
+        if table:
+            d.latch.on_table_ahead(d.now)
+        out += d.run(0.05, (-0.05, 0.0))
+    assert -sum(v for v, _ in out) / 20 == pytest.approx(gone, abs=0.02) and out[-1] == (0.0, 0.0)
+    assert all(turning == 0.0 for _, turning in out)
+
+
 def test_what_was_close_at_a_table_is_forgotten_after_going_back(moving):
     moving.back = 0.8
     moving.run(3.0, (0.2, 0.0))

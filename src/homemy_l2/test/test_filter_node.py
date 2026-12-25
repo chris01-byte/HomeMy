@@ -25,9 +25,9 @@ except ImportError:
 
 from homemy_l2.drive import SCANNER, Scanner
 from homemy_l2.driver_node import cloud_message, to_stamp
-from homemy_l2.filter_node import JointHistory, L2Filter, read_cloud
+from homemy_l2.filter_node import JointHistory, L2Filter, measured_at, read_cloud
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, narrow_door, table
+from homemy_l2.scene import Boxes, Pose, narrow_door, room, table
 from homemy_l2.shapes import Solids
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
@@ -59,6 +59,7 @@ class Setup:
         make(JointState, "l2/arms_free", self.arms_free.append, 10)
         self.odometry = TransformBroadcaster(self.node)
         self.gripper = self.node.create_publisher(String, "arm_rechts/greifer/status", 10)
+        self.drive = self.node.create_publisher(String, "/homemy/drivebase/state_json", 10)
         make(TFMessage, "/tf_static", lambda m: self.transforms.extend(m.transforms),
              QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.cloud_pub = self.node.create_publisher(PointCloud2, "l2/points", 5)
@@ -103,7 +104,7 @@ class Setup:
         msg.header.frame_id, msg.header.stamp = "lidar_link", to_stamp(scan.stamp)
         self.scan_pub.publish(msg)
 
-    def spin(self, seconds, silent=(), gripper=None):
+    def spin(self, seconds, silent=(), gripper=None, drive=None):
         start, began = time.time(), self.sensor.now
         while (now := time.time() - start) < seconds:
             self.send_joints(silent)
@@ -114,6 +115,8 @@ class Setup:
                 self.send_scan()
             if gripper is not None:
                 self.gripper.publish(String(data=gripper))
+            if drive is not None:
+                self.drive.publish(String(data=json.dumps(drive)))
             for t, datagram in self.sensor.advance(began + now):
                 for cloud in self.stream.feed(datagram, start - began + t)[0]:
                     self.cloud_pub.publish(cloud_message(cloud, "l2_lidar"))
@@ -168,12 +171,22 @@ def test_nothing_without_every_joint_state(setup, silent):
     assert len(s.obstacles) > before + 4 and s.states[-1] == "ok"
 
 
-def test_no_cloud_is_reported(setup):
-    s = setup(with_arms=False, lift__topic="")
+@pytest.mark.parametrize("clock_stands", [False, True])
+def test_no_cloud_is_reported(setup, clock_stands):
+    """Also when the clock was set back. A timer that follows it stands still for as long, as here: nobody sends /clock."""
+    s = setup(with_arms=False, lift__topic="", use_sim_time=clock_stands)
     end = time.time() + 0.5
     while time.time() < end:
         s.executor.spin_once(timeout_sec=0.05)
     assert s.states[-1] == "no_cloud"
+
+
+@pytest.mark.parametrize("age, counts_as", [(0.3, 0.3), (-5.0, 0.0)])
+def test_nothing_was_measured_in_the_future(age, counts_as):
+    """The clock was set back by 5 s: the last cloud before that would count as fresh for as long, whether another came or not."""
+    msg = PointCloud2()
+    msg.header.stamp = to_stamp(time.time() - age)
+    assert time.monotonic() - measured_at(msg.header) == pytest.approx(counts_as, abs=0.05)
 
 
 def test_robot_without_arms_needs_no_joint_states(setup):
@@ -243,6 +256,20 @@ def test_silent_gripper_counts_as_empty(setup):
     assert s.values["holding"] == "1"
     s.spin(2.3)
     assert s.values["holding"] == "0"
+
+
+@pytest.mark.parametrize("since, pushed, forgets", [(2.0, 0.2, True), (2.0, 0.0, False), (1.0, 0.2, False)])
+def test_forgets_only_if_somebody_moved_the_robot_while_its_motors_had_no_power(setup, monkeypatch, since, pushed, forgets):
+    """since: when they had it back, as the drive says. The same as before: only the drive was out of reach, they held the wheels."""
+    s, forgotten = setup(with_arms=False, lift__topic=""), []
+    monkeypatch.setattr(s.filter.filter, "forget", lambda: forgotten.append(True))
+    s.around = Boxes(room())
+    s.spin(0.8, drive=["no", "state"])
+    s.spin(0.8, drive={"motors_on_since": 1.0, "ready": True})
+    s.around = Boxes(room(2.5 - pushed, 2.0, 2.0 + pushed))
+    s.spin(0.5, drive={"motors_on_since": 1.0, "ready": False})
+    s.spin(0.5, drive={"motors_on_since": since, "ready": True})
+    assert len(forgotten) == forgets
 
 
 def test_missing_odometry_is_reported(setup):

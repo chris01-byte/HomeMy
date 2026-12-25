@@ -375,8 +375,7 @@ class ObstacleFilter:
 
     def __init__(self, robot, limits=None, seed=0, pose=None):
         self.robot, self.limits, self.pose = robot, limits or FilterLimits(), pose or Pose.mounted()
-        self.outline = robot.outline()
-        self.scan, self.watch_rear = ScanView(self.outline, _seen_from), True
+        self.outline, self.watch_rear = robot.outline(), True
         self.rng = np.random.default_rng(seed)
         self.view = None, (0.0, 0.0)
         self.floor = None                           # smoothed plane
@@ -384,8 +383,13 @@ class ObstacleFilter:
         self.level = None                           # slope of a level floor as the IMU feels it
         self.holding = ()
         self.place = None                           # last known position of the robot
-        self.kept = deque()                         # (stamp, position of the robot, obstacles, weights)
         self.noise = NOISE                          # m along the ray, measured at the floor
+        self.forget()
+
+    def forget(self):
+        """Everything it remembers may be somewhere else: the robot has been moved, and the odometry does not know."""
+        self.scan = ScanView(self.outline, _seen_from)      # of the scanner in the base
+        self.kept = deque()                         # (stamp, position of the robot, obstacles, weights)
         self.low = deque()                          # the same with every point near the floor ahead
         self.out = None, np.empty((0, 3)), np.empty(0)      # what stands out: (position of the robot, points, seen at)
         self.near = None                            # (position, points, weights, last seen, rays seen through)

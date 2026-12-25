@@ -136,6 +136,36 @@ def test_leaves_a_table_that_it_only_remembers(away):
     assert not world.approach.too_close_to_turn(world.at)
 
 
+@pytest.mark.parametrize("x, yaw, height, there", [
+    (-0.28, 0, 0.75, True), (-0.45, 20, 0.75, True), (-0.28, 0, 0.90, True), (-0.55, 0, 0.75, False), (-0.28, 0, None, False)])
+def test_looks_whether_it_stands_at_a_table(x, yaw, height, there):
+    """After a restart nobody knows. A worktop counts as well. From 0.50 m on it can turn. height None: nothing is ahead."""
+    world = World(x, 0.0, yaw, height=height)
+    world.seen, world.approach = height is not None, TableApproach.at_unknown_place(world.at)
+    world.run(3, lambda a: a.done or a.state == "goes back")
+    assert world.approach.state == ("goes back" if there else "is away") and world.now < 0.6
+    if there:
+        assert world.approach.edge()[0] == pytest.approx(0.0, abs=0.02)
+        assert world.run(30) == "is away" and -world.at[0] == pytest.approx(0.68, abs=0.02)
+
+
+def test_without_any_cloud_it_does_not_look_for_long():
+    a, here = TableApproach.at_unknown_place((0.0, 0.0, 0.0)), (0.0, 0.0, 0.0)
+    for i in range(30):
+        a.on_edge(0.1 * i, here, None, "waiting for clouds and odometry")
+        assert a.update(0.1 * i, here) == (0.0, 0.0) and not a.done
+    a.update(3.1, here)
+    assert a.state == "is away"
+
+
+@pytest.mark.parametrize("x, way_back, ends", [(-0.28, 0.0, "gave up"), (-0.28, 0.25, "is away"), (-0.48, 0.0, "is away")])
+def test_tries_to_turn_if_it_cannot_go_far_back_from_a_table_it_did_not_know(x, way_back, ends):
+    """The latch lets it go back only on its own way, and forgets that in a restart. With hanging arms 0.47 m are enough."""
+    world = World(x)
+    world.way_back, world.approach = way_back, TableApproach.at_unknown_place(world.at)
+    assert world.run(90) == ends
+
+
 @pytest.mark.parametrize("at, close", [
     ((-0.28, 0.0, 0), True), ((-0.55, 0.3, 40), True), ((-0.65, 0.0, 0), False), ((-0.3, 2.0, 0), False),
     ((-0.3, 0.0, 180), False), ((0.9, 0.0, 180), False)])

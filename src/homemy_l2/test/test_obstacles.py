@@ -8,7 +8,7 @@ from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
-from homemy_l2.drive import VirtualRobot
+from homemy_l2.drive import Scanner, VirtualRobot
 from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
@@ -507,6 +507,16 @@ def test_what_the_arm_hides_stays_and_what_could_be_seen_goes():
     for i in range(3):                                                  # the arm is gone, the place is empty
         after = f.process(floor_points(), HANGING, 0.0, (), 4.6 + 0.1 * i).obstacles
     assert at(after, bottle.mean(axis=0)) == 0
+
+
+def test_forgets_what_the_arm_hides_when_the_robot_has_been_moved():
+    f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
+    for i in range(5):
+        f.process(np.vstack([bottle, floor_points()]), HANGING, 0.0, (), 0.1 * i)
+    f.scan.update(Scanner().scan(Boxes([((-0.7, -0.1, 0), (-0.6, 0.1, 1.0))]), 0.5))
+    assert f.process(floor_points(), CARRY, 0.0, (), 0.5).arms_free[0] < 0.25 and len(f.scan.places(0.5))
+    f.forget()
+    assert f.process(floor_points(), CARRY, 0.0, (), 0.6).arms_free[0] == LOOK_AHEAD and not len(f.scan.places(0.6))
 
 
 def test_gripped_object_is_forgotten_after_a_long_approach_too():
