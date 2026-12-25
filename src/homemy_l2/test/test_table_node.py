@@ -22,7 +22,7 @@ try:
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
-from homemy_l2 import table_node
+from homemy_l2 import filter_node, table_node
 from homemy_l2.drive import VirtualRobot
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import cloud_message
@@ -119,7 +119,8 @@ def drive(caller, robot, monkeypatch, kind, limit, **goal):
     monkeypatch.setattr(node.timer, "reset", lambda: None)                      # only this loop calls it
     handle = caller.ask(kind, **goal)
     assert handle, "refused"
-    monkeypatch.setattr(table_node, "time", Clock)
+    for program in (table_node, filter_node):
+        monkeypatch.setattr(program, "time", Clock)
     node.started, node._ordered = Clock.monotonic(), lambda: True
 
     def surroundings(stamp, points, where):

@@ -25,7 +25,7 @@ except ImportError:
 
 from homemy_l2.drive import SCANNER, Scanner
 from homemy_l2.driver_node import cloud_message, to_stamp
-from homemy_l2.filter_node import JointHistory, L2Filter, read_cloud
+from homemy_l2.filter_node import JointHistory, L2Filter, measured_at, read_cloud
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, narrow_door, table
 from homemy_l2.shapes import Solids
@@ -168,12 +168,22 @@ def test_nothing_without_every_joint_state(setup, silent):
     assert len(s.obstacles) > before + 4 and s.states[-1] == "ok"
 
 
-def test_no_cloud_is_reported(setup):
-    s = setup(with_arms=False, lift__topic="")
+@pytest.mark.parametrize("clock_stands", [False, True])
+def test_no_cloud_is_reported(setup, clock_stands):
+    """Also when the clock was set back. A timer that follows it stands still for as long, as here: nobody sends /clock."""
+    s = setup(with_arms=False, lift__topic="", use_sim_time=clock_stands)
     end = time.time() + 0.5
     while time.time() < end:
         s.executor.spin_once(timeout_sec=0.05)
     assert s.states[-1] == "no_cloud"
+
+
+@pytest.mark.parametrize("age, counts_as", [(0.3, 0.3), (-5.0, 0.0)])
+def test_nothing_was_measured_in_the_future(age, counts_as):
+    """The clock was set back by 5 s: the last cloud before that would count as fresh for as long, whether another came or not."""
+    msg = PointCloud2()
+    msg.header.stamp = to_stamp(time.time() - age)
+    assert time.monotonic() - measured_at(msg.header) == pytest.approx(counts_as, abs=0.05)
 
 
 def test_robot_without_arms_needs_no_joint_states(setup):

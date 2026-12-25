@@ -45,6 +45,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 - **No usable data, no cloud.** Consumers only need to check the age of `l2/points`. An old or
   missing cloud means: do not rely on the L2.
 - Time stamps are arrival times on this computer. The L2's own clock is not used.
+- When that clock is set back, every program goes on. Set back by more than 10 s, the robot stands until it has caught up,
+  because TF drops all new positions; `homemy-clock.service` therefore sets it only before the robot software starts.
 - A cloud takes 0.115 s. The driver removes the robot's turning during that time with the L2's
   own gyroscope; without IMU data (`imu_per_s` 0) a turning robot smears its clouds.
 - The driver publishes no TF; the filter does. Frame `l2_lidar`: origin in the centre of the

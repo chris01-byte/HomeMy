@@ -14,6 +14,7 @@ import numpy as np
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
@@ -46,6 +47,11 @@ GRAVITY = 0.4                   # s over which the direction of gravity is avera
 
 def seconds(stamp):
     return stamp.sec + stamp.nanosec * 1e-9
+
+
+def measured_at(header):
+    """When this was measured, on time.monotonic(). Never in the future: the clock of the computer may have been set back."""
+    return time.monotonic() - max(0.0, time.time() - seconds(header.stamp))
 
 
 def read_cloud(msg):
@@ -178,7 +184,8 @@ class L2Filter(Node):
         if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
             self.create_subscription(Float32, door, self._door, 10)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
-        self.create_timer(0.1, self._watch)
+        # Not the wall clock, here and in the other programs: when it is set back, a timer that follows it stands still for as long.
+        self.create_timer(0.1, self._watch, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def destroy_node(self):
         self.inputs.destroy_node()
