@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from homemy_l2.approach import ApproachLimits
 from homemy_l2.drive import BLIND, ODOMETRY, SCANNER
 from homemy_l2.latch import STEERED_BACK, UNSEEN_BACK_AGE
 from homemy_l2.zones import ARMS_FRONT, AXLE, FRONT, REAR, SIDE, SWING
@@ -55,6 +56,13 @@ def test_topics():
     gate = parameters("homemy_motion_gate/config/motion_gate.yaml", "motion_gate")
     mask = parameters("homemy_lidar_bringup/config/scan_mask.yaml", "scan_mask")
     assert "/" + ours["scan_topic"].lstrip("/") == mask["output_topic"] == gate["scan_topic"]
+    assert ours["drive_state_topic"] == parameters("homemy_drivebase/config/homemy_drivebase.yaml", "drivebase")["state_topic"]
+
+
+def test_the_latch_lets_it_go_back_from_a_table_as_far_as_the_table_program_wants_and_hardly_further():
+    """Owner, 2026-12-25: 45 cm at most, also after a restart, when nobody knows how the robot has come."""
+    limits, latch = ApproachLimits(), yaml.safe_load((OURS / "nav2_l2.yaml").read_text())["stop_latch"]["ros__parameters"]
+    assert limits.away - limits.stand_least <= latch["straight_back"] <= 0.45
 
 
 def test_the_latch_ends_the_way_back_where_door_path_does():

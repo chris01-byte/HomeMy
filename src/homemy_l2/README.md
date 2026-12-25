@@ -81,7 +81,7 @@ shapes in the arm's URDF.
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
 | `l2/obstacles_near` | the same up to 1.7 m, and what the scanner in the base sees all around: for the protection; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
-| `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
+| `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s before it was measured, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
 | `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm, a held object or the rear, which swings out, comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all; `back` (m) free behind the base, NaN while no scan shows the rear |
@@ -172,8 +172,8 @@ leaves it out.
 - It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
   when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
-  there the robot cannot turn. Without `straight_back` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) the stop latch, which
-  knows no way back then, still lets it go nowhere.
+  there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
+  (`straight_back`, [protection](PROTECTION.md#going-back)).
 
 By hand, without the mission manager (`order_topic:=""`), for a place 1.3 m ahead of the robot:
 
@@ -183,7 +183,7 @@ ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \
 ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_time: 90.0}"
 ```
 
-Checked in simulation on 2026-12-24, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
+Checked in simulation on 2026-12-24 and 25, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
 programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager:
 
 | Drive | Stands before the edge | Then |
@@ -193,6 +193,7 @@ programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` play
 | emergency stop while it creeps | the order ends, it stands still after the release; with a new order it leaves, comes again, 26.9 cm | the same |
 | L2 silent for 5 s while it creeps | waits, goes on by itself, 27.6 cm | the same |
 | the program is killed at the table | started again, still knows the table | the same |
+| everything is switched off and on at the table | knows its place at once on a map with the kitchen in it, finds the table in 0.4 s, 1 mm off | straight back to 68 cm, in the hall after 81 s (2026-12-25) |
 | Nav2 leaves it 69 and 70° askew | turns to the table by itself, 27.4 cm | the same |
 | a chair pushed in at that very place, its back at the edge | refuses after 60 s, 57 cm before the edge | leaves to 73 cm, Nav2 goes on |
 
