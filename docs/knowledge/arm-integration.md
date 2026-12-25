@@ -26,7 +26,7 @@ Owner's decision of 2026-12-24: the arm holds its pose or goes down slowly; it m
 | Path planning (MoveIt) | every path planned, checked by an independent collision check, then driven exactly |
 | Calibration at a wall board | ChArUco board 0.60 m in front of the shoulder, board centre 1.00 m high, 24 poses; fingertip within 1.4 mm after calibration and one correction step |
 | Re-measuring with the Gemini | position within 1 mm at 8 of 8 places |
-| Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. A pulled USB cable drops nothing; up to 5 s it goes on by itself (2026-12-25). The fake gives 13 % more force until the G4 calibration |
+| Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. A pulled cable or power cut drops nothing, and it keeps its reference (2026-12-25). The fake gives 13 % more force until G4 calibration |
 | First grasp (C5) | 10 of 10 grasps at one place with `homemy_gripper`, carried in "carry at the table"; empty grasp and loss detected |
 | Weighing while lifting (2026-12-25) | the arm lifts every object 3 cm first and weighs it from its joint torques, within 0.03 kg in simulation. Allowed are 0.85 kg; from 0.95 kg measured it puts the object down again |
 | Contact physics (MuJoCo) | optional since 2026-12-22 (`physik:=mujoco`): 20 of 20 grasps with real contact; 20 N per finger hold can, cup and box with at least 2.7 times the force needed. If the power fails at the table, hand or object hits it after 0.12 to 0.16 s |
