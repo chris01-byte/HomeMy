@@ -82,7 +82,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 ## Schnell rechnen statt fahren
 
-`wegprobe.py` lässt den echten Planer, die echte Türregel und die echte Schutzregel gegen ein Rechenmodell von Regler und Roboter laufen, mit verzogener Karte, ungenauer Ortung und Laserrauschen. Das ersetzt keine Fahrt, zeigt aber in einer Minute, wo es klemmt:
+`wegprobe.py` lässt den echten Planer, die echte Türregel, die echte Schutzregel sowie Tempowächter und Haltezonen des L2 gegen ein Rechenmodell von Regler und Roboter laufen, mit verzogener Karte, ungenauer Ortung und Laserrauschen. Das ersetzt keine Fahrt, zeigt aber in einer Minute, wo es klemmt:
 
 ```bash
 python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kueche,bad

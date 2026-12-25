@@ -5,9 +5,10 @@ Aufruf: python3 wegprobe.py <welt.json> [--fahrten 40] [--saat 1] [--kerne 4] [-
 Mit --physik fährt der Roboter aus der 3D-Simulation: mit Reifen, Stützrollen und Schwellen, etwa zehnmal langsamer.
 
 Dazu eine verzogene Karte, eine ungenaue Ortung und Laserrauschen. Türklinken sieht der Unitree L2 (hier: wenige ungenaue
-Punkte), ebenso alles andere, was nicht in der Ebene des kleinen Lasers steht: Schuhe, Tischplatten, Waschbecken. Seine
-Haltezonen halten davor an. Mit --schuhe stehen bei jeder Reihe andere niedrige Dinge an den Wänden. Kein Ersatz für fahrt.py: Motoren, Reifen, AMCL und die Takte von Nav2
-fehlen. Gedacht, um in Sekunden zu sehen, WO ein Weg klemmt, bevor die langen Fahrten laufen.
+Punkte), ebenso alles andere, was nicht in der Ebene des kleinen Lasers steht: Schuhe, Tischplatten, Waschbecken. Davor
+bremst sein Tempowächter, und seine Haltezonen halten an. Mit --schuhe stehen bei jeder Reihe andere niedrige Dinge an den
+Wänden. Kein Ersatz für fahrt.py: Motoren, Reifen, AMCL und die Takte von Nav2 fehlen. Gedacht, um in Sekunden zu sehen,
+WO ein Weg klemmt, bevor die langen Fahrten laufen.
 """
 import argparse
 import collections
@@ -31,6 +32,7 @@ for paket in ("homemy_navigation", "homemy_simulation", "homemy_lidar_bringup", 
     sys.path.insert(0, str(QUELLE / paket))
 if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung der Pakete, zum Vergleichen
     sys.path.insert(0, os.environ["WEGPROBE_VERSUCH"])
+from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import smooth_near  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline  # noqa: E402
@@ -502,7 +504,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
         if wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05:
             break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
-    regel, zurueck, raeder = None, WayBack(), SpinWatch()
+    regel, zurueck, raeder, waechter = None, WayBack(), SpinWatch(), Governor() if len(wohnung.klinkenpunkte) else None
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2)
         regel.with_l2 = len(wohnung.klinkenpunkte) > 0
@@ -613,7 +615,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             ws = max(-0.25, min(0.25, ws))
             v += max(-0.30 * SCHRITT, min(0.12 * SCHRITT, vs - v)) if vs >= 0.0 else max(-0.12 * SCHRITT, min(0.30 * SCHRITT, vs - v))
             w += (lambda d: max(-d, min(d, ws - w)))((0.60 if abs(ws) < abs(w) else 0.30) * SCHRITT)
-            unterwegs.append((v, w))
+            # Der Tempowächter des L2 bremst, bevor eine Haltezone etwas berührt. Ohne ihn hielt der L2 hier neben einer Wand, an der der
+            # Roboter in der ganzen Software langsam weiterfährt (25.12.2026).
+            bv, bw = waechter.limit(v, w, t) if waechter else (v, w)
+            unterwegs.append((bv, bw))
             fahr, dreh = unterwegs.popleft()
             if int(round(t / SCHRITT)) % 2 == 0:                          # Schutzregel und Kollisionsprüfung mit 10 Hz
                 sicht = wohnung.scan(x, y, g, rng)
@@ -622,14 +627,18 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 if echt is not None and raeder.look(*rad, *wohnung.strahlen(sicht), LIDAR[0]) and not davor:
                     zurueck.spun(raeder.since)
                     klemmen.append(("Räder drehen durch", round(x, 3), round(y, 3), round(math.degrees(g), 1)))
-                frei = schutz.check(v, w, sicht, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
-                wer = "" if frei else "Freigabe"
-                if frei and len(wohnung.klinkenpunkte) and (abs(v) > 0.001 or abs(w) > 0.001):  # die Haltezonen des L2
-                    zone = next((z for z in HALTEZONEN if z.linear[0] <= v <= z.linear[1] + 1e-6 and z.turning[0] <= w <= z.turning[1]), HALTEZONEN[-1])
+                if waechter:                                            # was der L2 meldet
                     c, s, d = math.cos(g), math.sin(g), wohnung.klinkenpunkte - (x, y)
                     d = np.stack([c * d[:, 0] + s * d[:, 1] + AXLE, -s * d[:, 0] + c * d[:, 1]], 1)
                     if neben is None:                                   # ohne die Meldung der Türregel bewacht er auch Pfosten und Blatt
                         d = np.vstack([d, sicht + (AXLE, 0.0)])
+                    waechter.on_obstacles(t, d)
+                    waechter.on_arms(t, *(math.inf,) * 5)
+                    bv, bw = waechter.limit(v, w, t)
+                frei = schutz.check(bv, bw, sicht, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
+                wer = "" if frei else "Freigabe"
+                if frei and waechter and (abs(bv) > 0.001 or abs(bw) > 0.001):  # die Haltezonen des L2
+                    zone = next((z for z in HALTEZONEN if z.linear[0] <= bv <= z.linear[1] + 1e-6 and z.turning[0] <= bw <= z.turning[1]), HALTEZONEN[-1])
                     frei = zone.holds(*d.T).sum() < 2
                     wer = "" if frei else "L2"
                 if halt and halt.haelt(t, x, y, v):
@@ -803,5 +812,5 @@ if __name__ == "__main__":
         print(f"   {n}-mal {art} bei x {x} y {y}")
     if args.ausfuehrlich:
         for f in alle:
-            if f["klemmen"] or not f["an"]:
+            if f["klemmen"] or not f["an"] or max(map(abs, f["tueren"]), default=0.0) > 1.0:
                 print("  ", f)
