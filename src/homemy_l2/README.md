@@ -170,7 +170,10 @@ leaves it out.
 
 - It only asks for speeds, in front of the velocity smoother. Everything that protects the robot lies behind it.
 - It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
-- After a crash it is started again and still knows the table at which the robot stands.
+- After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
+  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
+  there the robot cannot turn. Without `straight_back` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) the stop latch, which
+  knows no way back then, still lets it go nowhere.
 
 By hand, without the mission manager (`order_topic:=""`), for a place 1.3 m ahead of the robot:
 

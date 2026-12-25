@@ -67,6 +67,7 @@ class TableNode(Node):
         self.file, self.boot = Path(parameter(self, "table_file", "") or table_file()), BOOT_ID.read_text()
         self.table = self._remembered()             # the edge of the last table, None once the robot can turn again
         self.command_pub = self.create_publisher(Twist, "cmd_vel_nav_raw", 1)
+        self.ahead_pub = self.create_publisher(Bool, "table_approach/right_ahead", 5)       # for the stop latch
         self.state_pub, self.state = self.create_publisher(
             String, "table_approach/state", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)), None
         if self.order:                              # "": without orders, for trials
@@ -97,9 +98,8 @@ class TableNode(Node):
         self.finder.clouds.clear()
         self.position_stamp, self.position_at = None, -math.inf
         self.told_at, self.buffer = -math.inf, Buffer()
-        self.listening = [self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 10)]
-        if not self.leaving:
-            self.listening.append(self.create_subscription(PointCloud2, "l2/surroundings", self._on_cloud, 2))
+        self.listening = [self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 10),
+                          self.create_subscription(PointCloud2, "l2/surroundings", self._on_cloud, 2)]
         self.listener = TransformListener(self.buffer, self)
         self.timer.reset()
 
@@ -132,7 +132,7 @@ class TableNode(Node):
     # ---- what it knows ---------------------------------------------------------------------------------------------
 
     def _on_cloud(self, msg):
-        if self.run is None:
+        if self.run is None or self.run.state.startswith("goes back"):      # by the odometry alone
             return
         points, _ = read_cloud(msg)
         stamp, where = seconds(msg.header.stamp), self._place(msg.header.frame_id, Time.from_msg(msg.header.stamp))
@@ -218,12 +218,10 @@ class TableNode(Node):
                     self._end(NOT_ARRIVED, "no position")
                 return
             run = TableApproach.at_known_edge(*self.table, self.limits) if self.table else None
-            if run is None or not run.too_close_to_turn(where):
-                self.table = None
-                self._say("is away")
-                self._end(0, "stands at no table")
-                return
-            run.leave(now)
+            if run and run.too_close_to_turn(where):
+                run.leave(now)
+            else:
+                run, self.table = TableApproach.at_unknown_place(where, self.limits), None
         else:
             o, frame = request.dock_pose.pose.position, request.dock_pose.header.frame_id
             if request.use_dock_id or request.navigate_to_staging_pose or request.dock_type not in ARMS:
@@ -246,6 +244,8 @@ class TableNode(Node):
     def _drive(self, now, where):
         run, before = self.run, self.run.state
         self._steer(*run.update(now, where))
+        if self.leaving and run.state == "goes back":
+            self.ahead_pub.publish(Bool(data=True))
         if run.state != before:
             self._remember()
         self._say(f"{run.state}: {run.why}" if run.why else run.state)

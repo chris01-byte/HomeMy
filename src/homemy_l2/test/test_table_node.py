@@ -149,7 +149,8 @@ def drive(caller, robot, monkeypatch, kind, limit, **goal):
     return status, result, fastest
 
 
-def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch):
+@pytest.mark.parametrize("crashes", [True, False])
+def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch, crashes):
     c, world = caller(), table(0.0) + room(4.0)
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
     robot.wait(0.9)
@@ -161,9 +162,11 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch)
     c.spin(lambda: c.states[-1].startswith("stands at the table") and {f.state for f in c.feedback} == {table_node.LOOKS, table_node.DRIVES})
     assert c.file.exists()
 
-    # The program crashes and is started again. It still knows the table.
+    # The program crashes and is started again. It still knows the table. After a proper restart it looks what is ahead.
+    if not crashes:
+        c.file.unlink()
     again = caller()
-    assert again.node.table == pytest.approx(c.node.table)
+    assert again.node.table == (pytest.approx(c.node.table) if crashes else None)
     c.executor.remove_node(c.node)
     c.node.destroy_node = lambda: None              # it is gone, but for its file
     for server in c.node.servers:

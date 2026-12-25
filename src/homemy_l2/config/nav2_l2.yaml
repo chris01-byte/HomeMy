@@ -145,5 +145,6 @@ stop_latch:
     self_release_after: 2.5             # s of healthy inputs and a clear way after any stop; 0: only a person
                                         # use 0 in stages D3 and D4
     allow_reverse: false                # true: anywhere the scan of the base shows free; else only back the way it came
+    straight_back: 0.0                  # m; 0.45: straight back from a table right ahead even without a known way, if the scan shows it free
     step_back: 0.0                      # m; 0.12: a step back without a known way to look again, if the scan shows it free
     steered_back_topic: /homemy/door_path/steers_back       # that way is measured and steered along; "": as the last commands led here
