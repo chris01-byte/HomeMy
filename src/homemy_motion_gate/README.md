@@ -15,7 +15,9 @@ Er entscheidet 20-mal je Sekunde neu und sendet auf `/cmd_vel` immer einen Befeh
 
 Immer nötig: genau eine Betriebsart aktiv, Lebenszyklus READY, READY_LIMITED oder OPERATING, Not-Halt frisch als gelöst gemeldet, frischer Befehl. Fehlt etwas oder ist es veraltet, bleibt das Gate zu. Nichts davon rastet ein: Sobald die Bedingungen wieder erfüllt sind, geht es weiter.
 
-**Einzige Ausnahme ist der Not-Halt. Danach steht der Roboter, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Das Gate öffnet sich erst wieder, wenn der laufende Auftrag einmal zu Ende war. Von Hand heißt das: wenn das Steuerkreuz einmal losgelassen wurde. Dasselbe gilt, wenn der Antrieb meldet, dass die Motoren stromlos waren, denn so wirkt der Schalter am Prototyp.
+**Ausnahmen sind der Not-Halt und ein Fahrmotor, der nicht mitdreht. Danach steht der Roboter, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Das Gate öffnet sich erst wieder, wenn der laufende Auftrag einmal zu Ende war. Von Hand heißt das: wenn das Steuerkreuz einmal losgelassen wurde. Dasselbe gilt, wenn der Antrieb meldet, dass die Motoren stromlos waren, denn so wirkt der Schalter am Prototyp.
+
+**Ein Rad, das sich nicht mehr anhalten lässt,** verliert auf einem Roboter mit PMU sofort den Strom: Meldet der Treiber `cannot_stop`, oder verstummt er, während sich die Räder drehen, ruft das Gate `/pmu/motion_stop_now` auf ([Vertrag](../../contracts/ros/motion-gate.md), Regel 8). Ohne PMU hilft nur der Not-Halt-Schalter, und die App sagt das.
 
 Die Geschwindigkeit wird auf die Grenzen der Betriebsart begrenzt, beim Kartieren 0,20 m/s und 0,70 rad/s, im Auftrag 0,12 m/s und 0,25 rad/s.
 

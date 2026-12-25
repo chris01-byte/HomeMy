@@ -1,10 +1,11 @@
 """Decision logic of the motion gate. Pure Python; no ROS.
 
 The gate is the one place on HomeMy that lets drive commands reach the
-drive. Every cycle it decides afresh from the latest inputs. Only one thing
-latches here: after an emergency stop the robot waits for a new order
-(docs/decisions/2026-12-24-after-an-emergency-stop.md). Hardware faults latch
-in hardware and in the lifecycle state, not in this module.
+drive. Every cycle it decides afresh from the latest inputs. Only two things
+latch here: after an emergency stop and after the failure of a drive motor
+the robot waits for a new order (docs/decisions/
+2026-12-24-after-an-emergency-stop.md). Other hardware faults latch in
+hardware and in the lifecycle state, not in this module.
 
 Rules (contracts/ros/motion-gate.md):
 
@@ -21,10 +22,11 @@ Rules (contracts/ros/motion-gate.md):
 - After an emergency stop each mode stays shut until what asked for motion
   there has ended once: the mission, or the pressed direction pad. The new
   order is the reset. The same after a loss of motor power, which is the
-  emergency stop of the prototype.
+  emergency stop of the prototype, and after a motor did not turn as told.
 - On a robot with a PMU the PMU must report that it has enabled motion. It
   gives the motors their power, and while it lays the arms down before it
-  cuts that, nothing else may move.
+  cuts that, nothing else may move. When a wheel may go on turning that no
+  command reaches any more, the PMU is asked to cut the power at once.
 - In a drive mission the localization must be reported ready.
 - The command is clamped to the mode's speed limits.
 - The reactive protection may block the command; after a block the command
@@ -49,6 +51,9 @@ MODE_CONFLICT = "conflict"
 
 AFTER_ESTOP = "after_estop"
 AFTER_POWER_LOSS = "after_motor_power_loss"
+AFTER_MOTOR_FAULT = "after_motor_fault"
+
+MOTORS_HAVE_POWER = frozenset({"ENABLED", "STOPPING_PLANNED"})      # motion states of the PMU
 
 ALLOWED_LIFECYCLE_STATES = frozenset({"READY", "READY_LIMITED", "OPERATING"})
 
@@ -114,6 +119,7 @@ class GateInputs:
     teleop_command: Optional[Stamped[Tuple[float, float]]] = None
     nav_command: Optional[Stamped[Tuple[float, float]]] = None
     drive_ready: Optional[Stamped[bool]] = None
+    drive_cannot_stop: bool = False     # a motor may go on turning, because it does not answer the stop
     pmu_enabled: Optional[Stamped[bool]] = None
     scan_received_at: Optional[float] = None
 
@@ -193,6 +199,8 @@ def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mod
     if inputs.drive_ready is not None and not (
             fresh(inputs.drive_ready, now, config.drive_timeout_s) and inputs.drive_ready.value):
         reasons.append("drive_not_ready")
+    if inputs.drive_cannot_stop:
+        reasons.append("wheel_cannot_be_stopped")
 
     if protected(mode, config) and (
         inputs.scan_received_at is None
@@ -274,3 +282,37 @@ class MotionGate:
             if 0 <= now - self.last_block_at < self.config.clear_time_s:
                 return GateDecision(mode, False, (0.0, 0.0), ("obstacle_clear_wait",), requested)
         return GateDecision(mode, True, command, (), requested)
+
+
+@dataclass
+class PowerCut:
+    """When to ask the PMU to cut the motor power at once.
+
+    Without a new command a motor keeps its speed (contracts/hardware/drivebase-commissioning.md, "Known Gap"). If it does not
+    answer the stop either, or the drive program has died while the wheels turned, nothing but the power stops it
+    (contracts/ros/motion-control.md, "Supervision"). Asked again until the power is off or the drive reaches the motors.
+    """
+
+    drive_timeout_s: float = 1.0
+    again_s: float = 0.3
+    needed: bool = False
+    asking: bool = False
+    asked_at: float = -math.inf
+
+    def step(self, now: float, cannot_stop: bool, turning: bool, drive_heard_at: Optional[float], power: Optional[bool]) -> bool:
+        """``turning``: a motor was told to turn and has not confirmed a stop since. ``power``: do the motors have it, None: not known.
+        Returns whether to ask now."""
+
+        silent = drive_heard_at is not None and now - drive_heard_at > self.drive_timeout_s
+        needed = cannot_stop or (turning and silent)
+        # Only what begins now counts. After the power has been off, the motors do not answer at once either: an emergency stop is
+        # over, somebody has enabled motion again, and the drive is still looking for its motors.
+        if needed and not self.needed:
+            self.asking = True
+        self.needed = needed
+        if not needed or power is False:
+            self.asking = False
+        if not self.asking or now - self.asked_at < self.again_s:
+            return False
+        self.asked_at = now
+        return True

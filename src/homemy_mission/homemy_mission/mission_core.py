@@ -195,6 +195,8 @@ def ended_by(gate_reasons) -> Optional[str]:
 
     if {"estop_pressed", "after_estop"} & set(gate_reasons):
         return "emergency_stop"
+    if "after_motor_fault" in gate_reasons:
+        return "motor_fault"
     return "motor_power_lost" if "after_motor_power_loss" in gate_reasons else None
 
 
@@ -399,6 +401,10 @@ MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet da
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."
 DRIVE_HINT = "Der Antrieb antwortet nicht, HomeMY wartet darauf."
+# A reason of the motion gate: a motor does not answer the stop. Either it has no power, as while the switch of the prototype is
+# pressed, or it hears nothing any more and keeps its speed.
+CANNOT_STOP = "wheel_cannot_be_stopped"
+CANNOT_STOP_HINT = "Der Antrieb antwortet nicht. Dreht sich noch ein Rad, drück sofort den Not-Halt!"
 PMU_NOT_ENABLED = "pmu_not_enabled"        # a reason of the motion gate on a robot with a PMU: a pause, like a drive that does not answer
 PMU_HINT = "Die PMU hat die Motoren nicht freigegeben, HomeMY wartet darauf."
 DRIVE_TOO_LONG_HINT = "Der Antrieb hat zu lange nicht geantwortet."
@@ -406,6 +412,8 @@ ASKEW_HINT = "HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
 STOPPED_HINTS = {
     "emergency_stop": "Der Not-Halt wurde gedrückt. HomeMY fährt erst mit einem neuen Auftrag weiter.",
     "motor_power_lost": "Die Motoren waren ohne Strom, zum Beispiel durch den Not-Halt. HomeMY fährt erst mit einem neuen Auftrag weiter.",
+    "motor_fault": "Ein Fahrmotor dreht nicht mit, vielleicht klemmt ein Rad. Drück einmal den Not-Halt und löse ihn wieder. "
+                   "HomeMY fährt erst mit einem neuen Auftrag weiter.",
 }
 # What the table approach reports (contracts/ros/table-approach.md): its error code -> the result of the mission.
 TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge"}

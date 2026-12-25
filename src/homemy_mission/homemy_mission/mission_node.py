@@ -31,6 +31,8 @@ from homemy_mission.mission_core import (
     APPROACH,
     ASKEW_HINT,
     BLOCKED,
+    CANNOT_STOP,
+    CANNOT_STOP_HINT,
     DRIVE,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
@@ -417,6 +419,8 @@ class MissionManager(Node):
         if not running and self.mission.result in ("protection_lost", "drive_lost"):
             return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
         if running and self._drive_missing():
+            if CANNOT_STOP in self.gate_reasons:
+                return CANNOT_STOP_HINT
             return PMU_HINT if PMU_NOT_ENABLED in self.gate_reasons else DRIVE_HINT
         if running and self.missing:
             return MISSING_INPUT_HINT

@@ -287,12 +287,13 @@ def test_invalid_policy_is_refused():
         MissionPolicy(retry_wait_s=float("nan"))
 
 
-def test_only_an_emergency_stop_and_motors_without_power_end_a_mission_at_the_motion_gate():
+def test_only_an_emergency_stop_and_failed_motors_end_a_mission_at_the_motion_gate():
     assert ended_by(["mode_off"]) is ended_by([]) is None
     for heals in ("estop_missing", "estop_stale", "lifecycle_stale", "scan_stale", "localization_not_ready", "obstacle"):
         assert ended_by([heals, "command_stale"]) is None
     assert ended_by(["estop_pressed", "command_stale"]) == ended_by(["after_estop"]) == "emergency_stop"
     assert ended_by(["after_motor_power_loss"]) == "motor_power_lost"
+    assert ended_by(["drive_not_ready", "after_motor_fault"]) == "motor_fault"
 
 
 def test_an_order_to_a_table_names_a_place_on_it_and_perhaps_an_arm():

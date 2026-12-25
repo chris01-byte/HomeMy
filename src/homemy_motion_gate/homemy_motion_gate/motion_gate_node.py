@@ -28,16 +28,20 @@ from rclpy.qos import (
 )
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool, Float32, String
+from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
+    AFTER_MOTOR_FAULT,
     AFTER_POWER_LOSS,
     MODE_MISSION,
+    MOTORS_HAVE_POWER,
     GateConfig,
     GateInputs,
     ModeLimits,
     MotionGate,
+    PowerCut,
     Stamped,
     fresh,
     protected,
@@ -81,6 +85,7 @@ class MotionGateNode(Node):
         declare("estop_topic", "/homemy/safety/estop")
         declare("drive_state_topic", "/homemy/drivebase/state_json")
         declare("pmu_status_topic", "")             # /pmu/status on a robot with a PMU
+        declare("pmu_stop_now_service", "/pmu/motion_stop_now")
         declare("localization_ready_topic", "/homemy/localization/ready")
         declare("scan_topic", "/scan_masked")
         declare("publish_rate_hz", 20.0)
@@ -151,7 +156,10 @@ class MotionGateNode(Node):
         self.door_side: Optional[Stamped] = None
         self.base_frame = str(value("base_frame"))
         self.inputs = GateInputs()
-        self.motors_on_since = "unheard"        # as the drive reports it, None: it has noticed nothing since its own start
+        self.drive_events: dict = {}            # when what happened to the motors, as the drive reports it, None: nothing so far
+        self.turning = False                    # a motor was told to turn and has not confirmed a stop since
+        self.power_cut = PowerCut(drive_timeout_s=float(value("drive_timeout_s")))
+        self.motion_state: Optional[Stamped] = None                 # of the PMU
         self.estop_seq = ""                     # the number of the last emergency stop in the log of the PMU, "": not heard yet
         self.points = np.empty((0, 2))
         self.tf_buffer = Buffer()
@@ -175,6 +183,7 @@ class MotionGateNode(Node):
         self.create_subscription(String, str(value("drive_state_topic")), self._on_drive, 1)
         if self.gate.config.with_pmu:
             self.create_subscription(DiagnosticStatus, str(value("pmu_status_topic")), self._on_pmu, 10)
+            self.stop_now = self.create_client(Trigger, str(value("pmu_stop_now_service")))
         self.create_subscription(
             Bool, str(value("localization_ready_topic")), self._setter("localization_ready"), 10
         )
@@ -202,28 +211,51 @@ class MotionGateNode(Node):
             self.gate.stopped(AFTER_ESTOP)          # now: it may be released before the next cycle
 
     def _on_drive(self, message: String) -> None:
-        """The switch of the prototype only cuts the power of the motors. The drive notices that when it reaches them again.
+        """The drive notices what nobody else can see: that its motors had no power, which is all that the switch of the prototype
+        does, that one does not turn as told, and that one does not even answer the stop.
 
-        With a PMU that says nothing: every enable gives the motors their power back, and it would end the order that asked for it.
+        With a PMU new power says nothing: every enable gives it, and it would end the order that asked for it.
         """
 
         try:
             state = json.loads(message.data)
-            since, ready = state.get("motors_on_since"), state.get("ready")
+            ready = state.get("ready")
         except (ValueError, AttributeError):
             return
         if isinstance(ready, bool):
             self.inputs.drive_ready = Stamped(ready, self._now())
-        if since is not None and self.motors_on_since not in ("unheard", since) and not self.gate.config.with_pmu:
+        self.inputs.drive_cannot_stop, self.turning = bool(state.get("cannot_stop")), bool(state.get("turning"))
+        if self._happened("power", state.get("motors_on_since")) and not self.gate.config.with_pmu:
             self.gate.stopped(AFTER_POWER_LOSS)
-        if since is not None or self.motors_on_since == "unheard":
-            self.motors_on_since = since
+        if self._happened("fault", state.get("motor_fault_since")):
+            self.gate.stopped(AFTER_MOTOR_FAULT)
+
+    def _happened(self, what: str, since) -> bool:
+        """Has it happened since the drive was heard last? The first time that is heard may be an old one."""
+
+        before = self.drive_events.get(what, "unheard")
+        if since is not None or before == "unheard":
+            self.drive_events[what] = since
+        return since is not None and before not in ("unheard", since)
+
+    def _cut_the_power_if_nothing_else_helps(self, now: float) -> None:
+        state = self.motion_state
+        power = state.value in MOTORS_HAVE_POWER if fresh(state, now, self.gate.config.pmu_timeout_s) else None
+        drive = self.inputs.drive_ready
+        if not self.power_cut.step(now, self.inputs.drive_cannot_stop, self.turning, drive.received_at if drive else None, power):
+            return
+        asked = self.stop_now.service_is_ready()
+        if asked:
+            self.stop_now.call_async(Trigger.Request())
+        self.get_logger().error("A wheel may go on turning, and no command reaches it any more: "
+                                + ("the PMU cuts the motor power." if asked else "press the emergency stop, the PMU does not answer."))
 
     def _on_pmu(self, message: DiagnosticStatus) -> None:
         """Whether the PMU has enabled motion, and whether there was an emergency stop that nobody here has heard of
         (contracts/ros/pmu-linux.md)."""
 
         values = {item.key: item.value for item in message.values}
+        self.motion_state = Stamped(values.get("motion_state"), self._now())
         self.inputs.pmu_enabled = Stamped(values.get("motion_state") == "ENABLED", self._now())
         number = values.get("estop_seq", "")
         if number:                                  # empty: not known at the moment
@@ -291,6 +323,8 @@ class MotionGateNode(Node):
 
     def _tick(self) -> None:
         now = self._now()
+        if self.gate.config.with_pmu:
+            self._cut_the_power_if_nothing_else_helps(now)
         decision = self.gate.step(self.inputs, now, self._protection)
         twist = Twist()
         twist.linear.x = float(decision.command[0])

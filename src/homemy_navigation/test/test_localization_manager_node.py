@@ -68,8 +68,8 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
     rclpy.shutdown(context=context)
 
 
-def drive(manager, ready, since):
-    manager._on_drive(String(data=json.dumps({"ready": ready, "motors_on_since": since})))
+def drive(manager, ready, since, cannot_stop=None):
+    manager._on_drive(String(data=json.dumps({"ready": ready, "motors_on_since": since, "cannot_stop": cannot_stop})))
 
 
 def without_power(manager, until):
@@ -221,6 +221,19 @@ def test_a_connection_that_was_gone_for_a_moment_says_nothing_about_the_wheels(h
     assert hardly_known.before is not None
     drive(hardly_known, True, None)
     assert hardly_known.before is None and hardly_known.look is None
+
+
+def test_after_a_motor_that_could_not_be_stopped_it_looks_how_far_the_robot_has_come(hardly_known):
+    """Its wire broke while it turned. It went on and turned the robot by 27 degrees per second (simulation, 2026-12-25)."""
+
+    manager = hardly_known
+    drive(manager, False, None, cannot_stop="left")
+    manager.clock += 1.5
+    drive(manager, True, None)                                          # the driver reaches it again and has stopped it
+    manager.sees(PUSHED, moving=False)
+    [(pose, _, source, _matched)] = manager.sent
+    assert math.dist(pose[:2], PUSHED[:2]) < 0.03 and abs(math.degrees(pose[2] - PUSHED[2])) < 1.5
+    assert source == "how far it was moved" and not manager.moved
 
 
 @pytest.mark.parametrize("broken", ["{", "[]", "3", "null"])

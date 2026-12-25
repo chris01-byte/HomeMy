@@ -24,7 +24,7 @@ In der App gibt es `go_to_table` noch nicht, nur für Werkzeuge.
 
 ## Nach einem Not-Halt
 
-**Der Roboter steht, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Meldet die Bewegungsfreigabe einen Not-Halt, endet der laufende Auftrag mit allen Anläufen als „abgebrochen“, Ergebnis `emergency_stop`. Waren die Motoren stromlos, wie beim Schalter am Prototyp, heißt es `motor_power_lost`. Das Lösen bringt nichts zurück. Solange der Knopf gedrückt ist, lehnt der Knoten neue Aufträge ab, danach nimmt er sie sofort wieder an. Ohne Motorstrom kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Das prüft der Ortungsverwalter von selbst, sobald die Motoren wieder Strom haben (`src/homemy_navigation/README.md`).
+**Der Roboter steht, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Meldet die Bewegungsfreigabe einen Not-Halt, endet der laufende Auftrag mit allen Anläufen als „abgebrochen“, Ergebnis `emergency_stop`. Waren die Motoren stromlos, wie beim Schalter am Prototyp, heißt es `motor_power_lost`, und wenn ein Fahrmotor nicht mitdreht, `motor_fault`. Das Lösen bringt nichts zurück. Solange der Knopf gedrückt ist, lehnt der Knoten neue Aufträge ab, danach nimmt er sie sofort wieder an. Ohne Motorstrom kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Das prüft der Ortungsverwalter von selbst, sobald die Motoren wieder Strom haben (`src/homemy_navigation/README.md`).
 
 Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fährt nichts.
 
