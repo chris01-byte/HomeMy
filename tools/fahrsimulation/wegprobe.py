@@ -561,7 +561,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
-                                                                    **(dict(wedged=regel.wedged, on_map=rahmen) if hasattr(regel, "wedged") else {}))
+                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), on_map=rahmen).items() if v is not None})
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
@@ -595,7 +595,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             a = math.atan2(quer, vorn)
             if zurueck.going:
                 pass
-            elif raeder.spinning and regel:                             # wie der Knoten: Der Weg endet hier
+            elif (raeder.spinning or getattr(zurueck, "stands_by", False)) and regel:       # wie der Knoten: Der Weg endet hier
                 vs = ws = 0.0
             elif getattr(regel, "waiting", "") and math.hypot(*(p[-1] - (kx, ky))) < 0.15:
                 ende = p[-1] - p[max(0, len(p) - 3)]                    # vor der Tür: zur Tür drehen, messen, notfalls warten

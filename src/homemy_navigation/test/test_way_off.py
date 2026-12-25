@@ -222,6 +222,11 @@ def test_somebody_in_front_of_it_is_waited_for():
     doors, path = in_a_room(), resample([(0.0, 0.0), (2.0, 0.0)], 0.05)
     doors.set_path(path, robot[:2])
     assert np.array_equal(doors.result(robot, feet), path) and not (doors.wedged or doors.inside) and doors.off is None
+    assert not doors.clear                                                  # so it does not go back for that person either
+    assert np.array_equal(doors.result(robot, feet + (1.0, 0.0)), path) and not doors.clear             # nothing beside it at all
+    beside = wall((-0.5, 0.355), (0.5, 0.355))
+    assert np.array_equal(doors.result(robot, beside), path) and doors.clear and doors.creeps
+    assert np.array_equal(doors.result(robot, np.vstack([beside, feet])), path) and not doors.clear and doors.creeps
 
 
 def test_when_the_path_becomes_another_one_the_way_out_does_as_well():
@@ -261,9 +266,9 @@ def driven(by_hand, turns=0.0, pushed=0.0):
     return back
 
 
-def asks(back, seconds, on_map=(1.0, 2.0, -0.3), wedged=lambda t: True, robot=(1.0, 2.0, 0.0)):
+def asks(back, seconds, on_map=(1.0, 2.0, -0.3), wedged=lambda t: True, robot=(1.0, 2.0, 0.0), **more):
     for t in range(seconds):
-        way = back.ask(float(t), on_the_floor(robot), wedged=wedged(t), on_map=on_map)
+        way = back.ask(float(t), on_the_floor(robot), wedged=wedged(t), on_map=on_map, **more)
         if way is not None:
             return t, way
     return None, None
@@ -276,6 +281,51 @@ def test_wedged_in_beside_a_wall_it_goes_back_on_the_way_on_which_it_was_driven_
     assert 4 <= t <= 5                                                      # somebody who stands in front of it may just be leaving
     assert np.allclose(way[0, :2], (1.0, 2.0)) and np.hypot(*(way[-1, :2] - way[0, :2])) == pytest.approx(0.30, abs=0.03)
     assert np.allclose(way[:, 1], 2.0, atol=0.02) and way[-1, 0] < 0.75     # straight back, where it came from
+
+
+def test_until_it_goes_back_it_stands_and_does_not_turn_away_from_its_way():
+    """The controller turned it towards the path, 39 degrees in those four seconds, as far as the motion gate let it. So askew to its way it
+    could not go back, and stood at the wall for good in 6 of 10 calculated drives (2026-12-25)."""
+
+    back, stood = driven(True), []
+    for t in range(7):
+        way = back.ask(float(t), on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
+        stood.append((back.stands_by, way is not None))
+    assert stood == [(True, False)] * 4 + [(False, True)] * 3
+    for pushed, tries in ((0.2, 0), (0.0, 3)):                              # it knows no way, or has tried it three times: then it may as well turn
+        back = driven(True, pushed=pushed)
+        back.ask(-1.0, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
+        back.tries = [((1.0, 2.0), None)] * tries
+        assert asks(back, 9) == (None, None) and not back.stands_by
+
+
+def test_with_room_to_go_on_it_goes_back_all_the_same_when_it_does_not_get_on():
+    """There was room for the next turn, 4.2 cm, but not in every scan of the motion gate. That held it, and it stood there for a minute
+    (whole software, 2026-12-25)."""
+
+    t, way = asks(driven(True), 20, wedged=lambda t: False, clear=True)
+    assert 4 <= t <= 5 and way[-1, 0] < 0.75
+    assert asks(driven(True), 20, wedged=lambda t: False, clear=False) == (None, None)              # somebody stands in front of it
+    assert asks(driven(True), 20, wedged=lambda t: False, clear=True, held=True) == (None, None)    # the L2 waits for data
+    back = driven(True)
+    for t in range(20):                                                                             # it does get on, if slowly
+        back.drive(float(t), 0.0, 0.0, 0.3 + 0.02 * t)
+        assert back.ask(float(t), on_the_floor((1.0, 2.0, 0.02 * t)), clear=True, on_map=(1.0, 2.0, -0.3)) is None
+
+
+def test_put_right_while_it_goes_back_it_has_not_left_its_way():
+    """The position leapt by 4 cm. It stopped after 6 cm, because it seemed to have left its way, and knew no way any more (calculated
+    drive, 2026-12-25). When its wheels have spun, the position is right and the wheels are not: then its way stays where it was."""
+
+    back, here, says = driven(True), (1.0, 2.0, 0.0), (1.0, 2.04, 0.0)
+    _, way = asks(back, 20)
+    back.put_right(here, says)
+    assert np.allclose(back.ask(5.0, on_the_floor(says), wedged=True, on_map=(1.0, 2.04, -0.3)), way + (0.0, 0.04, 0.0))
+    back = driven(True)
+    asks(back, 20, spinning=True)
+    track = list(back.track)
+    back.put_right(here, says)
+    assert back.going and back.track == track
 
 
 def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():

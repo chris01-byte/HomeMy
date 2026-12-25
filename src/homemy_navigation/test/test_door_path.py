@@ -291,6 +291,18 @@ def test_less_room_beside_the_robot_is_enough_only_on_the_measured_line_of_a_nar
         assert doors.side_margin((1.7, 1.0, 0.0)) == margin, width
 
 
+def test_who_waits_beside_a_wall_for_a_door_is_not_stuck_there():
+    """It has room to go on and stands all the same, but not because the motion gate holds it: it must not go back (WayBack)."""
+
+    doors, scan = narrow_door()
+    seen = np.vstack([scan, [(x, 1.36) for x in np.arange(0.0, WALL_X, 0.01)]])             # 5 cm beside the arm
+    doors.set_path(resample([(0.0, 1.0), (4.0, 1.0)], 0.05))
+    end = doors.result((0.9, 1.0, 0.0), seen)[-1]
+    assert doors.waiting == "not measured" and doors.creeps and doors.clear                 # not there yet
+    doors.result((*end, 0.0), seen)
+    assert doors.waiting == "not measured" and doors.creeps and not doors.clear
+
+
 def test_a_wide_door_never_makes_the_robot_wait():
     doors, scan = DoorPath(wall(WALL_X, 1.0), HALF_CELL), scan_of(WALL_X, 1.0)
     doors.set_path(slanted())

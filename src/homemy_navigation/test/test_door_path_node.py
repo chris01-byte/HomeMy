@@ -602,6 +602,9 @@ def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(no
         node.scan = beside_a_wall(node, 0.345, front=0.20)
         path, status = ask(node, away_from_the_wall())
         told.append(json.loads(node.told)["controller"])
+        if told[-1] != "Back":                                          # somebody may just be leaving. Until then it stands
+            assert len(path.poses) == 2 and path.poses[0].pose == path.poses[1].pose
+            assert (path.poses[0].pose.position.x, path.poses[0].pose.position.y) == pytest.approx((3.0, 0.5), abs=0.01)
         clock[0] += 1.0
     assert told[-1] == "Back" and "Back" not in told[:4]
     assert path.poses[-1].pose.position.x == pytest.approx(3.0 - 0.45, abs=0.04)                # 15 cm behind the 30 cm, the goal tolerance

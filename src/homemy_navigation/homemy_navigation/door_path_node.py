@@ -286,7 +286,7 @@ class DoorPathNode(Node):
         spot = self.doors.where(robot, self.wheels.spinning)
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
-                                self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.on_map)
+                                self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.on_map)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -376,6 +376,8 @@ class DoorPathNode(Node):
             self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
         if back is None and self.doors.plan_anew(robot, np.vstack([points, more]), self._seconds()):
             self.plan = "anew"
+        if back is None and self.way_back.stands_by:
+            back = standing(robot, original)
         self.fitted_at = self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,

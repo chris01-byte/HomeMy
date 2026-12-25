@@ -1444,12 +1444,19 @@ class WayBack:
         self.waits: Optional[float] = None      # since then it would go back, but the door has not been measured afresh
         self.wedged_since: Optional[float] = None       # since then it can neither turn nor get out forwards
         self.wedged = False                     # that is why it goes back
+        self.stands_by = False                  # it soon will: until then it must not turn away from its way
 
     def put_right(self, said, says) -> None:
-        """``DoorPath.put_right``. The way in a door goes along with that door; elsewhere the localization says where it was."""
+        """``DoorPath.put_right``. The way in a door goes along with that door; elsewhere the localization says where it was.
+
+        Not beside a wall: that way the wheels have told, a moment ago. When the position was put right by 4 cm while it went back there,
+        it seemed to have left its way, stopped after 6 cm, and knew no way any more (calculated drive, 2026-12-25).
+        """
 
         if self.place is not None:
             self.door = door_carried(self.door, said, says)
+        elif self.going and self.wedged:
+            self.track = [(t, *map(float, carried([(x, y)], said, says)[0]), yaw + says[2] - said[2]) for t, x, y, yaw in self.track]
 
     def forget(self) -> None:
         """Somebody has moved the robot while nobody counted its wheels: it came to where it stands now on none of the ways it knows."""
@@ -1498,15 +1505,16 @@ class WayBack:
         return began
 
     def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True, held: bool = False,
-            wedged: bool = False, on_map: Optional[tuple] = None) -> Optional[np.ndarray]:
+            wedged: bool = False, clear: bool = False, on_map: Optional[tuple] = None) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
         Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
         (spin_watch.py), so it is stuck although the odometry moves. allowed: may it begin to go back here?
         held: the stop latch of the L2 waits for data. Then nothing is in the way, and going back would only lose what it has
         gained: on a slow computer it went back 24 cm again and again (simulation, 2026-12-24).
-        wedged: right beside a wall it cannot turn, and nothing leads on forwards (``DoorPath.wedged``). on_map: where the odometry
-        begins on the map; so it also knows the way on which somebody has driven it there by hand.
+        wedged: right beside a wall it cannot turn, and nothing leads on forwards (``DoorPath.wedged``). clear: there it does have room to go
+        on (``DoorPath.clear``). If it stands all the same, the motion gate sees it otherwise, and that is as good as wedged. on_map: where
+        the odometry begins on the map; so it also knows the way on which somebody has driven it there by hand.
         """
 
         if self.asked_at is None or now - self.asked_at > 3.0:
@@ -1523,13 +1531,16 @@ class WayBack:
         if spot is not None and self.stuck_at is None:
             self._remember(now, spot)
         if self.stuck_at is None:
-            stands = now - self.asked_since >= self.limits.stuck_after and not self._moved(now, self.limits.stuck_after)
-            waits, self.waits = self.waits, None
-            # It does not stand still there: it tries to turn again and again, a tenth of a degree each time.
+            def stands(seconds: float) -> bool:
+                return now - self.asked_since >= seconds and not self._moved(now, seconds)
+
+            waits, self.waits, self.stands_by = self.waits, None, False
             self.wedged_since = (now if self.wedged_since is None else self.wedged_since) if wedged else None
-            wedged = wedged and now - self.wedged_since >= self.limits.wedged_for
-            if spot is None or not allowed or not (spinning or wedged or stands and spot.in_a_door):
+            not_yet = wedged and now - self.wedged_since < self.limits.wedged_for and not spinning
+            wedged = wedged or clear and stands(self.limits.wedged_for)
+            if spot is None or not allowed or not (spinning or wedged or stands(self.limits.stuck_after) and spot.in_a_door):
                 return None
+            as_it_was = self.track, self.place, self.door
             if wedged and on_map is not None and (spot.place is None or len(self.track) < 3):       # it has not navigated on this way
                 spot = on_the_floor((*spot.door.world(*spot.pose[:2]), spot.door.yaw + spot.pose[2]), self.limits)
                 self._seen_from(spot)
@@ -1547,6 +1558,12 @@ class WayBack:
             self.stuck_at, self.gone, self.rolled, self.rolls_since, self.wedged = now, 0.0, 0.0, now, wedged and not spinning
             if len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least:
                 self.stuck_at = None
+                return None
+            if not_yet:
+                # Somebody who stands in front may just be leaving. Until then it stands: turned as far as the motion gate let it, 39 degrees in
+                # four seconds, it was too askew to its way to go back, and stood there for good (calculated drive, 2026-12-25).
+                self.stuck_at, self.stands_by = None, True
+                self.track, self.place, self.door = as_it_was
                 return None
             self.tries.append(here)
             return way
@@ -1689,6 +1706,7 @@ class DoorPath:
         self.fine, self.at = None, 0                    # the path in steps of 5 cm, and how far the robot has come on it
         self.precise, self.inside, self.over, self.waiting = False, False, False, ""
         self.creeps = False                             # beside a wall or furniture, at 0.05 m/s at most: here it manoeuvres
+        self.clear = False                              # beside something it has room to go on, by its own reckoning
         self.waits_at: Optional[Passage] = None         # the door that it waits for
         self.too_late = False                           # to move over in front of the handle: only back leads on
         self.over_for = 0.0                             # m straight on until it may steer again, while ``over``
@@ -2019,7 +2037,7 @@ class DoorPath:
     def result(self, robot, scan: np.ndarray, more: np.ndarray = np.empty((0, 2))) -> np.ndarray:
         """The path to drive now: through the doors on it, and where there is no room to turn towards it, first out of there."""
 
-        path, self.wedged, self.creeps = self._through_the_doors(robot, scan, more), False, False
+        path, self.wedged, self.creeps, self.clear = self._through_the_doors(robot, scan, more), False, False, False
         if self.inside and not self.over and self._turns_round(path, robot, np.vstack([scan, more, self._handles_near(robot, scan)])):
             self.inside = False
         path = self._beside_low_things(path, robot, scan, more)
@@ -2027,7 +2045,9 @@ class DoorPath:
         if len(robot) < 3 or self.inside or self.over or self.side_margin(robot) is not None:
             self.off = None
             return path
-        return self._out_of_here(path, robot, np.vstack([scan, more, self._handles_near(robot, scan)]))
+        path = self._out_of_here(path, robot, np.vstack([scan, more, self._handles_near(robot, scan)]))
+        self.clear = self.clear and math.dist(path[-1], robot[:2]) > 0.20   # at its end it stands because it has come there, or waits for a door
+        return path
 
     def _beside_low_things(self, path: np.ndarray, robot, scan: np.ndarray, more: np.ndarray) -> np.ndarray:
         """The path, through the next narrow place that only the L2 shows, on its middle line and with a straight run before it."""
@@ -2105,10 +2125,10 @@ class DoorPath:
         room, turn = Room(seen, *robot[:2]), towards(here, path, look)
         least = np.minimum(room.parts(here) - 0.001, KEEPS)
         if abs(turn[0]) > turns_from:
-            free = can_turn(room, here, turn, least)[0]
+            free = self.clear = bool(can_turn(room, here, turn, least)[0])
         else:                                           # only what is beside it. In front of it somebody may stand, and then it waits
             ahead = np.vstack([moved(here, 0.0, step, 2.0 * math.sin(turn[0]) / look) for step in (0.03, 0.06)])
-            free = (room.parts(ahead) >= least)[:, SIDES].all()
+            free, self.clear = (room.parts(ahead) >= least)[:, SIDES].all(), bool(room.good(ahead, least).all())
         if free:
             return path
         if plan is None or not self._still_leads_out(plan, path, here, room, look):
@@ -2116,7 +2136,7 @@ class DoorPath:
         if plan is None or len(plan) < 2:
             self.wedged = True
             return path
-        self.off, self.creeps = plan, True
+        self.off, self.creeps, self.clear = plan, True, True
         rest, self.precise = self.off[self.off_at:], True
         moves = np.hypot(*np.diff(rest[:, :2], axis=0).T) > 0.001
         begin = int(moves.argmax()) if moves.any() else len(moves)          # so many turns on the spot come first

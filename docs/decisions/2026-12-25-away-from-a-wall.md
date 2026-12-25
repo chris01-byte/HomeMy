@@ -21,6 +21,12 @@ On the spot the robot sweeps 0.343 m around its wheel axle (rear corners of the 
 
 **Back only where nothing leads out forwards.** After 4 s the robot goes back up to 30 cm on its own way, three times at one place, like in a door. It does not tell the stop latch of the L2 that it steers along a measured way, so the rule of the latch holds: only the way it knows, only while the scan sees the rear free. A way on which somebody has driven it by hand the latch knows from the wheels (added the same evening, owner decision 2026-12-25). Only where it knows no way does the robot stay, and the app says what to do.
 
+**Until it goes back it stands** (added the same evening). In those 4 s the controller turned it on the spot towards the path, as far as the motion gate let it: by 39 to 100 degrees. So askew to its own way it cannot go back, and it stood at the wall for good. Before, the L2 had held it there by chance; with one protection beside a wall nothing did (found by the L2 session, one of three places). Where it knows no way back, or has tried it three times, it turns as before.
+
+**It also goes back when there would be room to go on, but it does not get on for 4 s.** The search finds a turn with 4.2 cm, and the motion gate, which looks at every scan, does not let it pass. That counts as wedged in. Not when something stands in front of it: then it waits.
+
+**When the localization puts the position right while it goes back, its way goes along.** The wheels have told that way a moment ago. After a leap of 4 cm it seemed to have left it, stopped after 6 cm, and knew no way any more.
+
 **Somebody in front of it is waited for.** Only what stands beside the arms starts the search.
 
 **On the measured line through a narrow door the door rule decides alone.** There an arm may come closer than the search wants. When both had a say, they took turns, the way back began anew each time, and the robot gave up beside a handle (one calculated drive of 33).
@@ -51,6 +57,16 @@ Calculated drives (`tools/fahrsimulation/wegprobe.py`: real planner, door rule, 
 | Third home, any room to any other | 24 of 24 | 33 of 33 |
 | Second home | 35 of 35 | 54 of 54 |
 | Third home with seven handles of closed doors in its hall, any room to any other (later the same day) | 39 of 40 | 40 of 40 |
+
+With standing until it goes back (added the same evening), again calculated, the last 60 cm driven there by hand:
+
+| | before | now |
+|---|---|---|
+| The place in the hall that the L2 session found | 4 of 10 free | 8 of 8 |
+| Its two other places, in the bathroom and beside a shelf | not counted | 8 of 8 and 12 of 12 |
+| 57 new random starts 2.5 to 5.5 cm beside something | 30 free | 35 free, none lost |
+
+Whole software: free after 32, 33 and 25 s at the three places. At 19 of the 57 starts the planner names no way at all, because the wheel axle is too close to something, for example with the nose at a wall. The robot does not get away from there by itself.
 
 Three of the 32 starts are gaps of 59 cm with no way out at all. The three drives from the door post that fail begin so close to it that only backwards leads out, and a calculated drive knows no way there.
 
