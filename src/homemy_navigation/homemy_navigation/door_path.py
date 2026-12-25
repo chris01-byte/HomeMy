@@ -556,8 +556,11 @@ def join(path: np.ndarray, to: np.ndarray, yaw: float, obstacles: np.ndarray, li
         for i in np.argsort(cost)[:: max(1, len(cost) // 12)][:12]:
             if i not in tried:                          # once for all four, and only what is near enough to matter
                 line = resample([path[i], to], limits.step) if length[i] > limits.step else to[None]
-                near = np.all((obstacles > line.min(axis=0) - 0.6) & (obstacles < line.max(axis=0) + 0.6), axis=1)
-                tried[i] = line, clearance(line, obstacles[near])
+                near = obstacles[np.all((obstacles > line.min(axis=0) - 0.6) & (obstacles < line.max(axis=0) + 0.6), axis=1)]
+                free = clearance(line, near)
+                if i == 0 and turn_free and free < keep + limits.slack + 0.05 and clearance(line[:6], near) > clearance(line[:1], near) - 0.01:
+                    free = clearance(line[6:], near) if len(line) > 6 else free     # it stands close to something, and goes away from it
+                tried[i] = line, free
             line, free = tried[i]
             if free > room:
                 return float(cost[i]) + 6.0 * (keep + limits.slack + 0.05 - room), np.vstack([path[:i + 1], line])
@@ -906,6 +909,9 @@ def way_out(lane: Lane, obstacles: np.ndarray, limits: Limits, start: float = 0.
     return min(found)[1] if found else None
 
 
+NEAR = 2.0              # m from a door: there it is measured, and what the LiDAR sees counts, not the map
+
+
 def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(), keep: int = 0,
                following: Optional[Door] = None, standing: bool = True, out: Optional[dict] = None,
                last: Optional[float] = None, through: Optional[float] = None, robot=None, depth: Optional[float] = None,
@@ -927,7 +933,11 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
         return None
     rest = crossing(p, following, middle + 1) if following is not None else None
     rest = len(p) - 1 if rest is None else rest
-    obstacles = obstacles[np.hypot(obstacles[:, 0] - door.x, obstacles[:, 1] - door.y) < 2.0]
+    # For the way there and on from it all of them count. With those around the door alone it left the path 4.6 m before one, straight
+    # at it, across the corner of the hall: 20 cm beside that the robot stood fast (calculated drives, 2026-12-25).
+    stretch = p[max(0, keep - 1):rest + 1]
+    known = obstacles[np.all((obstacles > stretch.min(axis=0) - 1.0) & (obstacles < stretch.max(axis=0) + 1.0), axis=1)]
+    obstacles = obstacles[np.hypot(obstacles[:, 0] - door.x, obstacles[:, 1] - door.y) < NEAR]
     begin = -0.30 if through is None else through - 0.14                        # the arms hang up to 0.14 m behind the axle
     lane = Lane.through(door, obstacles, limits, out, *(() if through is None else (begin - 0.02,)))
     usual = lane.room(obstacles, limits, out, begin, depth, reach, apart) if lane is not None and depth is not None else -math.inf
@@ -950,16 +960,16 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
     def driven(lane: Optional[Lane]) -> Optional[tuple]:
         """The whole path over this line, or None: no room beside a handle, something stands in the door, or no way leads to it."""
 
-        around = np.vstack([obstacles, jut_points(door, out or {})])
+        around, further = (np.vstack([those, jut_points(door, out or {})]) for those in (obstacles, known))
         if lane is None or occupied(lane, around, limits, begin):
             return None
         after = way_out(lane, around, limits, max(0.0, begin))
-        head = approach(p, keep, middle, lane, around, limits, standing, last)
+        head = approach(p, keep, middle, lane, further, limits, standing, last)
         if after is None or head is None or head[1] > after - limits.step:
             return None
         head, start = head
         line = np.array([lane.point(a) for a in np.arange(start, after, limits.step)])
-        tail = join(p[rest:max(middle, keep):-1], line[-1], door.yaw + math.pi, around, limits, False)             # the same, seen from the goal
+        tail = join(p[rest:max(middle, keep):-1], line[-1], door.yaw + math.pi, further, limits, False)            # the same, seen from the goal
         if tail is None:
             return None
         return np.vstack([head, line, tail[1][::-1], p[rest + 1:]]), len(head) + len(line), after, lane, start
@@ -1883,7 +1893,8 @@ class DoorPath:
         for p, following, why in zip(ahead, ahead[1:] + [None], reasons):
             door, standing = p.seen or p.door, p is ahead[0]
             exact = p.seen is not None and p.narrow(self.limits)
-            obstacles = np.vstack([calm(door, scan, p.picture) if p.seen is not None else self.walls, more])
+            seen = [calm(door, scan, p.picture), self.walls[np.hypot(self.walls[:, 0] - door.x, self.walls[:, 1] - door.y) > NEAR]]
+            obstacles = np.vstack([*(seen if p.seen is not None else [self.walls]), more])
             p.bent = p.beside(self.limits)
             behind = p.behind_it(robot)
             made = None if why else straighten(path, door, obstacles, self.limits, keep,

@@ -545,6 +545,29 @@ def test_the_way_to_the_door_keeps_off_the_corner_of_a_bed():
     assert doors.passages[0].fitted and clearance(beside, bed) > 0.34
 
 
+@pytest.mark.parametrize("measured", [False, True])
+def test_on_the_way_to_a_far_door_it_does_not_cut_the_corner_of_the_hall(measured):
+    """Only what stands within 2 m of the door counted. From round the corner, 4.6 m before it, the way led straight at the door, 14 cm
+    beside the corner, and the robot stood fast there in 3 of 5 calculated drives (Zuhause 3, 2026-12-25)."""
+
+    corner, far, step = (0.0, 0.0), 4.6, 0.03
+    below = [(x, dy) for x in np.arange(0.0, far, step) for dy in (0.0, -step)] + [(dx, y) for y in np.arange(-3.0, 0.0, step) for dx in (0.0, step)]
+    outside = [(-1.05, y) for y in np.arange(-3.0, 1.1, step)] + [(x, 1.1) for x in np.arange(-1.05, far, step)]
+    end = [(far + dx, y) for y in np.arange(0.0, 1.1, step) for dx in (0.0, 0.05, 0.10) if abs(y - 0.60) > 0.36]
+    walls = np.array(below + outside + end)
+    doors = DoorPath(walls, step / 2)
+    doors.set_path(resample([(-0.42, -0.30), (-0.40, 0.15), (-0.25, 0.38), (0.20, 0.60), (far + 1.5, 0.60)], 0.05))
+    [door] = doors.passages
+    assert door.door.x == pytest.approx(far, abs=0.06)
+    if measured:                                                        # then the scan counts, and it shows no wall behind the corner
+        door.seen = Door(door.door.x, door.door.y, door.door.yaw, 0.75, True)
+        scan = walls[(walls[:, 0] > -0.3) | (walls[:, 1] > 0.0)]
+    else:
+        scan = walls
+    path = doors.result((-0.40, 0.15, math.radians(65.0)), scan)
+    assert door.fitted and clearance(path, np.array([corner])) > 0.36 and abs(path[-1, 0] - far - 1.5) < 0.06
+
+
 def drawer(x0=0.71, x1=1.07, y0=0.68, y1=1.12, noise=0.01):
     """An open drawer as the L2 sees it from above. The small LiDAR looks past below it."""
 
