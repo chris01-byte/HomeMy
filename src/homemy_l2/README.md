@@ -172,8 +172,8 @@ leaves it out.
 - It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
   when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
-  there the robot cannot turn. Without `straight_back` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) the stop latch, which
-  knows no way back then, still lets it go nowhere.
+  there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
+  (`straight_back`, [protection](PROTECTION.md#going-back)).
 
 By hand, without the mission manager (`order_topic:=""`), for a place 1.3 m ahead of the robot:
 
@@ -183,7 +183,7 @@ ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \
 ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_time: 90.0}"
 ```
 
-Checked in simulation on 2026-12-24, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
+Checked in simulation on 2026-12-24 and 25, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
 programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager:
 
 | Drive | Stands before the edge | Then |
@@ -193,6 +193,7 @@ programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` play
 | emergency stop while it creeps | the order ends, it stands still after the release; with a new order it leaves, comes again, 26.9 cm | the same |
 | L2 silent for 5 s while it creeps | waits, goes on by itself, 27.6 cm | the same |
 | the program is killed at the table | started again, still knows the table | the same |
+| everything is switched off and on at the table | knows its place at once on a map with the kitchen in it, finds the table in 0.4 s, 1 mm off | straight back to 68 cm, in the hall after 81 s (2026-12-25) |
 | Nav2 leaves it 69 and 70° askew | turns to the table by itself, 27.4 cm | the same |
 | a chair pushed in at that very place, its back at the edge | refuses after 60 s, 57 cm before the edge | leaves to 73 cm, Nav2 goes on |
 

@@ -60,13 +60,13 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 | The place is missed by too much | goes back and tries again, three attempts |
 | Canceled, order ended, somebody else steers | asks for zero speed and ends |
 | The program crashes | it is started again and still knows the table for `/table_leave`; the running goal is lost, and the robot stands |
-| The whole software is started again at a table | `/table_leave` finds the table by its edge. The stop latch has forgotten the way back; without `straight_back` it lets the robot go nowhere |
+| The whole software is started again at a table | `/table_leave` finds the table by its edge. The stop latch has forgotten the way back and lets the robot go straight back by up to 45 cm (owner decision 2026-12-25), while the small LiDAR sees that it is free |
 
 ## Known Limits
 
 - Straight edges only. Round tables, worktops, and a chair in front of the place are refused with a reason; choosing another place is the caller's task.
 - On the way back the stop latch follows the way that the robot has come. If it came from the side, it ends turned.
-- A person who has driven the robot to a table by hand has to drive it away again: `/table_leave` finds the table, but the stop latch knows no way back, as after a restart (`straight_back`).
+- After a restart, or when a person has driven the robot to a table by hand, it leaves only while the small LiDAR sees the rear. That sees one height, 0.16 m: lower things and an open drawer behind the robot are touched at 5 cm/s.
 
 ## Validation
 
