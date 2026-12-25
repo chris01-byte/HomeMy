@@ -48,6 +48,9 @@ class Limits:
     side: float = 0.01                  # so close may the robot come at its sides there (owner, 2026-12-23) ...
     side_tight: float = 0.005           # ... and here, below ``tight``
     tight: float = 0.70
+    # So far may it look beside the line there. It needs hardly more room for that, 62.8 cm at 10 degrees and less beyond instead of
+    # 62.0. With 10 degrees it stood fast in a door after somebody had pushed it there and turned it by 12 (simulation, 2026-12-25).
+    askew: float = math.radians(20.0)
     narrowest: float = 0.635            # measured: below this the robot does not fit
     map_error: float = 0.13             # so much narrower may a gap be on the map: every one that the planner lets through is known
     door_width: float = 1.00            # wider openings need no help
@@ -1669,7 +1672,7 @@ class DoorPath:
             # On the bend round a handle it may be on the line, on the axis of the door, or anywhere between, and look
             # along one of them: a threshold turns it straight again, and then it has to get back to the line beside the leaf.
             turned, bend, aside = math.remainder(robot[2] - lane.door.yaw, 2.0 * math.pi), lane.slope(along), float(lane.across(along))
-            right, left = min(0.0, bend) - math.radians(10.0), max(0.0, bend) + math.radians(10.0)
+            right, left = min(0.0, bend) - self.limits.askew, max(0.0, bend) + self.limits.askew
             if self.limits.over_from < along < lane.handle_behind:          # there it moves over as steeply as it may (to_the_side)
                 most = self.limits.steepest + self.limits.turns_over
                 right, left = (right, max(left, most)) if lane.behind > 0.0 else (min(right, -most), left)
