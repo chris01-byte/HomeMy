@@ -242,7 +242,8 @@ struct BackendFixtureTests {
     func anEmergencyStopEndsTheMissionAndTheAppSaysWhatToDo() throws {
         for (name, result) in [
             ("mission_emergency_stop", "emergency_stop"),
-            ("mission_motor_power_lost", "motor_power_lost")
+            ("mission_motor_power_lost", "motor_power_lost"),
+            ("mission_motor_fault", "motor_fault")
         ] {
             let status = try missionStatus(name)
             #expect(status.mission.state == .canceled)

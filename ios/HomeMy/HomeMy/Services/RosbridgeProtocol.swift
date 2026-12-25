@@ -6,17 +6,20 @@ enum RosbridgeTopics {
     static let mappingModeStatus = "/homemy/mapping_mode/status_json"
     static let missionCommand = "/homemy/mission/command_json"
     static let missionStatus = "/homemy/mission/status_json"
+    static let graspReport = "/homemy/arm/grasp_json"
 }
 
 enum RosbridgeEvent: Equatable {
     case mappingModeStatus(MappingModeStatus)
     case missionStatus(MissionStatus)
+    case graspReport(GraspReport)
 }
 
 enum RosbridgeProtocolError: LocalizedError, Equatable {
     case invalidTextFrame
     case invalidMappingModeStatus
     case invalidMissionStatus
+    case invalidGraspReport
     case invalidCommand
 
     var errorDescription: String? {
@@ -27,6 +30,8 @@ enum RosbridgeProtocolError: LocalizedError, Equatable {
             return "Der Kartiermodus-Status ist unvollständig oder ungültig."
         case .invalidMissionStatus:
             return "Der Auftragsstatus ist unvollständig oder ungültig."
+        case .invalidGraspReport:
+            return "Die Meldung des Arms ist unvollständig oder ungültig."
         case .invalidCommand:
             return "Der Befehl enthält ungültige Werte."
         }
@@ -62,6 +67,11 @@ enum RosbridgeProtocol {
             encode(SubscribeFrame(
                 op: "subscribe",
                 topic: RosbridgeTopics.missionStatus,
+                type: "std_msgs/String"
+            )),
+            encode(SubscribeFrame(
+                op: "subscribe",
+                topic: RosbridgeTopics.graspReport,
                 type: "std_msgs/String"
             ))
         ]
@@ -138,6 +148,15 @@ enum RosbridgeProtocol {
                 throw RosbridgeProtocolError.invalidMissionStatus
             }
             return .missionStatus(status)
+        }
+        if frame.topic == RosbridgeTopics.graspReport {
+            guard let reportJSON = frame.msg?.data,
+                  let reportData = reportJSON.data(using: .utf8),
+                  let report = try? decoder.decode(GraspReport.self, from: reportData),
+                  report.isValid else {
+                throw RosbridgeProtocolError.invalidGraspReport
+            }
+            return .graspReport(report)
         }
         guard frame.topic == RosbridgeTopics.mappingModeStatus else {
             return nil

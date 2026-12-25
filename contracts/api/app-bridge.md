@@ -15,7 +15,7 @@ It does not define manual driving itself. Controller input, speed limits, and th
 - The app opens two connections: one for control (mapping mode, missions, and stop) and one for the map and rooms. Large map messages can then never delay a stop request.
 - The app sends no motor commands and publishes to no velocity topic.
 - The bridge listens on the loopback interface by default. Opening it to the network is an explicit launch argument.
-- The bridge accepts only the topics in the table below: the app may publish to the four command topics and subscribe to the four status topics and `/map`. Services and actions are refused. A velocity command cannot pass the bridge.
+- The bridge accepts only the topics in the table below: the app may publish to the four command topics and subscribe to the four status topics, the grasp result and `/map`. Services and actions are refused. A velocity command cannot pass the bridge.
 - This version has no authentication and no encryption. By owner decision of 2026-11-19 the laboratory prototype runs without access control, on a trusted laboratory network only. Authentication is required before customer use, because the mapping-mode switch travels over this bridge.
 
 ## Topics
@@ -31,6 +31,7 @@ It does not define manual driving itself. Controller input, speed limits, and th
 | `/homemy/room_manager/status_json` | `std_msgs/String` | robot to app | room overlay state |
 | `/homemy/mission/command_json` | `std_msgs/String` | app to robot | drive to a room, cancel |
 | `/homemy/mission/status_json` | `std_msgs/String` | robot to app | mission state |
+| `/homemy/arm/grasp_json` | `std_msgs/String` | robot to app | how the last grasp ended, and why an object was not moved |
 
 `/map` is latched: every publisher offers it as reliable and transient local, because the saved map is published only once. The app may connect at any time, also before a map exists. It therefore names the type and exactly this QoS (keep last, depth 1) in the `type` and `qos` fields of its subscription, and renews the subscription every 4 seconds until the first map arrives. Without the two fields the bridge takes both values from the publishers it knows at the first subscription. In the first seconds after a start there are none: the bridge then drops the subscription without telling the app, or opens one that never delivers the saved map to a second device while the first stays connected.
 
@@ -188,7 +189,7 @@ Published at least twice per second and on every change, reliable and latched.
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
 | `mission.command` | `go_to_room`, `go_to_table` |
 | `mission.phase` | while running: `starting`, `leaving_table`, `driving`, `approaching_table`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
-| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `table_leave_failed`, `table_no_edge`, `table_not_reached`, `table_invalid`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
+| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `motor_fault`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `table_leave_failed`, `table_no_edge`, `table_not_reached`, `table_invalid`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
 | `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `emergency_stop` (pressed now), `drive_not_ready` (the drive does not answer, on the prototype also while its switch is pressed), `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` or `go_to_table_result` also `room_invalid` or `table_unavailable` |
 
 `arrived` means at the place. If the robot could not turn there as the goal says, not even in the last attempt, `message` says so.
@@ -204,9 +205,10 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 - A failed drive is a pause: the robot waits 3 s and tries again, up to three attempts. Only then the mission ends as `failed`, and the robot is ready for the next command.
 - **While no way leads there or something stands in the way, the mission waits for up to 120 s** and looks every few seconds whether the way is free, because whoever stands in a door may go again. That costs no attempt. `phase` is `waiting_retry`, and `message` says what it waits for. Then it ends as `failed` with `navigation_failed:<code>`. If the robot gets on in between and is held up again later, the time starts anew, at most ten times in one mission.
 - **After an emergency stop the robot stands until a person gives a new order** (owner decision 2026-12-24). The stop ends the running mission with all its attempts, as `canceled` with `emergency_stop`, or with `motor_power_lost` when the motors had no power, as with the switch of the prototype. Releasing the button brings nothing back. The next `go_to_room` is accepted as soon as the button is released; nothing has to be confirmed. Every `go_to_room` counts as given by a person. Before the software sends one by itself, such as a schedule or a plan of the AI, this contract needs a mark for it, because such an order must not move the robot after an emergency stop.
+- **When a drive motor does not turn as told, both are stopped, and the mission ends as `canceled` with `motor_fault`.** Usually the motor has switched itself off; pressing and releasing the emergency stop once ends that. The next `go_to_room` is accepted at once and tries again.
 - A lost position stops the robot through the motion gate. While it stands, the robot searches the whole map for its position. The mission waits up to 30 s for the position to come back, then ends as `failed` with `localization_lost`.
 - While the obstacle protection lacks data, for example because the L2 restarts itself after a fault, the robot stands. The mission waits up to 180 s and goes on by itself; an attempt that ends because of it is not counted, at most ten times. Then it ends as `failed` with `protection_lost`. `message` says what the robot waits for, and also when the protection needs a release by a person.
-- The same while the drive does not answer, for example because its USB cable was pulled; after 180 s the mission ends as `failed` with `drive_lost`. If the motors had no power meanwhile, it ends with `motor_power_lost` as soon as the drive answers again.
+- The same while the drive does not answer, for example because its USB cable was pulled. A motor that was turning then may go on turning, and `message` asks for the emergency stop if it does. After 180 s the mission ends as `failed` with `drive_lost`. If the motors had no power meanwhile, it ends with `motor_power_lost` as soon as the drive answers again.
 - While the robot waits in front of a door, `message` says why, for example "Auftrag läuft. In einer Tür steht etwas im Weg."
 - When the wheels spin without moving the robot, such as at the edge of a carpet, the mission ends as `failed` with `wheels_spin`. In a door the robot first goes back up to 30 cm on its own way and tries again.
 - Starting mapping mode cancels a running mission. A fault or shutdown ends it.
@@ -218,6 +220,43 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 - "Drive there" is offered only for a room with a navigation goal, when the control connection is up, the mission status is fresh, no mission is running, and `start_block_reason` is null.
 - Cancel is offered while a mission runs or its state is unknown, once the robot has reported any mission status.
 
+## Grasp Result
+
+When the arm leaves an object where it is, the app says why, so that nobody is left wondering (owner's request of 2026-12-25). The first case is an object that is too heavy: the arm lifts everything 3 cm first, weighs it, and puts down what weighs more than it may carry.
+
+The report comes unchanged from the arm, which keeps the format in `contracts/griff.md` of its repository; its keys are German. HomeMy's launch of the arm maps its topic `arm/griff` to `/homemy/arm/grasp_json`.
+
+```json
+{
+  "schema_version": 1,
+  "id": "5f0c2f6a9b1d4c7e8a3b6d5e4f1c2b3a",
+  "ergebnis": "zu_schwer",
+  "gegenstand": "Dose",
+  "text": "„Dose“ ist zu schwer: etwa 1,2 kg. Der Arm darf höchstens 0,85 kg heben. Der Gegenstand steht wieder an seinem Platz.",
+  "gewicht_kg": 1.21,
+  "gewicht_mindestens": false,
+  "erlaubt_kg": 0.85,
+  "zeit": 1798186000.0
+}
+```
+
+| Field | Values |
+| --- | --- |
+| `id` | new for every grasp, at most 64 characters |
+| `ergebnis` | `gegriffen` (grasped), `zu_schwer` (too heavy, put down again), `nicht_gefunden` (not found), `nicht_erreichbar` (out of reach), `leer` (gone when the gripper closed), `verloren` (slipped out), `abgebrochen` (stopped for another reason) |
+| `gegenstand` | name of the object for a person, or null |
+| `text` | one or two German sentences for the person |
+| `gewicht_kg`, `erlaubt_kg` | measured and allowed weight, null if it was not weighed |
+| `gewicht_mindestens` | true if it may weigh more than measured, or something holds it |
+| `zeit` | robot time in seconds |
+
+Rules:
+
+- The robot reports every grasp, also a successful one, and repeats the last report every second. Before the first grasp it sends nothing.
+- The app shows a notice for every result except `gegriffen`, above all tabs. It stays until a person confirms it or a later grasp succeeds. A confirmed `id` never comes back, not even after the app restarts.
+- The app shows a result it does not know with its `text`.
+- The notice is information only. No action in the app depends on it.
+
 ## Failure Behavior
 
 - Missing, malformed, or stale status never enables an action in the app. It only disables.
@@ -227,8 +266,9 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 ## Validation
 
 - `ios/HomeMy/Tools/mock_rosbridge.py` implements this contract without ROS, with synthetic data only.
-- Swift tests cover frame encoding, status decoding, rejection of invalid payloads, and the app rules above, for mapping mode and missions. Python tests cover the mock, including missions.
-- The robot side has unit and ROS-level tests per package, and two end-to-end tests that talk to the simulation over the real bridge with the app's frames. `test_app_bridge_e2e.py`: mapping run, saving, rooms, stop, the saved map for a device that connected before it was published and for one that connects later, the bridge allowlist, the automatic end, a disconnected controller, and a lifecycle fault. `test_drive_sim_e2e.py`: a real mapping run in the test stand, saving, rooms, drive to a room, cancel, refusal while mapping, a restart where the robot stood, and a restart after the robot was carried elsewhere, where it finds itself by searching the map and then drives.
+- Swift tests cover frame encoding, status decoding, rejection of invalid payloads, and the app rules above, for mapping mode, missions and the grasp result. Python tests cover the mock, including missions and the grasp result.
+- The grasp result is not published on HomeMy yet, because the arm is not bound in. A report recorded from the arm's own simulation is decoded by the app's Swift code.
+- The robot side has unit and ROS-level tests per package, and two end-to-end tests that talk to the simulation over the real bridge with the app's frames. `test_app_bridge_e2e.py`: mapping run, saving, rooms, stop, the saved map for a device that connected before it was published and for one that connects later, the grasp result for both likewise, the bridge allowlist, the automatic end, a disconnected controller, and a lifecycle fault. `test_drive_sim_e2e.py`: a real mapping run in the test stand, saving, rooms, drive to a room, cancel, refusal while mapping, a restart where the robot stood, and a restart after the robot was carried elsewhere, where it finds itself by searching the map and then drives.
 - Frames recorded from that test are decoded by the app's own Swift code (`ios/HomeMy/HomeMyTests/BackendFixtureTests.swift`); the app computes the same map fingerprint as the map store and unlocks room editing.
 - Nothing has run on robot hardware. Simulation results are not robot acceptance.
 

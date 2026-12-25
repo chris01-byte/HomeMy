@@ -432,7 +432,8 @@ def mapping_run_then_drive_to_rooms(stack):
             # With the switch the order used to fail by itself after 11 s. How long the stop lasts must not decide anything.
             for number, stop in enumerate((
                     ("lifecycle_bridge", "estop_pressed", True, False, "emergency_stop", 1.0, {}),
-                    ("homemy_sim_base", "motor_power", False, True, "motor_power_lost", 15.0, {"push_m": -0.25, "push_deg": 25.0})), 1):
+                    ("homemy_sim_base", "motor_power", False, True, "motor_power_lost", 15.0, {"push_m": -0.25, "push_deg": 25.0}),
+                    ("homemy_sim_base", "left_motor_fault", "alarm", "", "motor_fault", 3.0, {})), 1):
                 an_emergency_stop_ends_the_order(stack, probe, missions, number, *stop)
             # Meanwhile no order is taken.
             for node, parameter, stop, released, reason, blocked in (

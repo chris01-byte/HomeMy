@@ -541,6 +541,33 @@ class MissionMockTests(unittest.TestCase):
         self.assertIsNone(self.state.mission)
 
 
+class ArmMockTests(unittest.TestCase):
+    """Payload of contracts/api/app-bridge.md, section Grasp Result."""
+
+    def setUp(self):
+        self.state = mock.RobotState()
+
+    def test_nothing_is_reported_before_the_first_grasp(self):
+        self.assertIsNone(self.state.grasp_report)
+
+    def test_every_result_has_a_text_and_an_id_of_its_own(self):
+        seen = set()
+        for result in mock.GRASP_TEXTS:
+            report = self.state.finish_grasp(result)
+            self.assertEqual(set(report), {'schema_version', 'id', 'ergebnis', 'gegenstand', 'text', 'gewicht_kg',
+                                           'gewicht_mindestens', 'erlaubt_kg', 'zeit'})
+            self.assertEqual(report['ergebnis'], result)
+            self.assertTrue(report['text'])
+            seen.add(report['id'])
+        self.assertEqual(len(seen), len(mock.GRASP_TEXTS))
+
+    def test_too_heavy_names_both_weights(self):
+        report = self.state.finish_grasp('zu_schwer')
+        self.assertGreater(report['gewicht_kg'], report['erlaubt_kg'])
+        self.assertIn('1,6 kg', report['text'])
+        self.assertIn('0,85 kg', report['text'])
+
+
 class WebSocketClient:
     """Minimal RFC 6455 text client, enough to drive the mock in a test."""
 
@@ -673,6 +700,15 @@ class MappingModeWireTests(unittest.TestCase):
         })
         refused = self.client.receive_status(topic, lambda status: not status['ok'])
         self.assertEqual(refused['mapping_mode']['state'], 'off')
+
+    def test_the_app_learns_why_an_object_was_not_moved(self):
+        for topic in (mock.GRASP_REPORT_TOPIC, mock.MAPPING_MODE_STATUS_TOPIC):
+            self.client.send({'op': 'subscribe', 'topic': topic, 'type': 'std_msgs/String'})
+        self.publish_command('enable', 'wire-grasp-1')          # the subscription is in place when this is answered
+        self.client.receive_status(mock.MAPPING_MODE_STATUS_TOPIC, lambda s: s['request_id'] == 'wire-grasp-1')
+        mock.broadcast_grasp_report(mock.STATE.finish_grasp('zu_schwer'))
+        report = self.client.receive_status(mock.GRASP_REPORT_TOPIC, lambda r: True)
+        self.assertEqual(report['ergebnis'], 'zu_schwer')
 
 
 if __name__ == '__main__':

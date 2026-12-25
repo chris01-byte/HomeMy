@@ -17,6 +17,7 @@ KEEP_BACK = 0.03                # m, the same when it creeps back
 KEEP_ARMS = 0.08                # m, and so is the distance to an arm or a held object
 KEEP_TURN = math.radians(9)     # so far from an arm that the filter does not hide the obstacle
 KEEP_ROUND = 0.85               # turns slowly before something enters the round zone: 7 cm outside of it
+STRAIGHT = 2.0                  # m, radius from which on a curve is as good as straight ahead
 CREEP = SPEEDS[0]               # who asks for this or less wants to get close, such as to a table
 STALE, LOST = 0.35, 0.50        # s; older data slow the robot down, until the latch closes at 0.5 s
 STILL = 1e-3
@@ -91,7 +92,7 @@ class Governor:
         return speed if stopping_angle(speed, age) <= free else 0.0
 
     def limit(self, linear, turning, now):
-        """The command, slower if necessary, on the same curve."""
+        """The command, slower if necessary, on the same curve. Where it must not turn, a slight curve becomes a straight line."""
         linear, turning = self._limit(linear, turning, now)
         self.speed = max(0.0, linear)
         return linear, turning
@@ -111,5 +112,9 @@ class Governor:
         elif linear < -STILL:
             share = min(share, self._backward(-linear) / -linear)
         if abs(turning) > STILL:
-            share = min(share, self._turn(turning, now) / abs(turning))
+            allowed = self._turn(turning, now)
+            if allowed == 0.0 and STRAIGHT * abs(turning) < abs(linear):
+                turning = 0.0           # a curve of 17 m radius held it in a door for 50 s, though the way ahead was free (2026-12-24)
+            else:
+                share = min(share, allowed / abs(turning))
         return linear * share, turning * share

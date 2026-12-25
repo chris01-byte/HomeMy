@@ -9,6 +9,7 @@ final class RobotController: NSObject, ObservableObject {
     static let defaultBridgeURL = "ws://homemy.local:9090/"
 
     private static let bridgeURLDefaultsKey = "homemy_bridge_url"
+    private static let confirmedGraspDefaultsKey = "homemy_confirmed_grasp"
 
     @Published var bridgeURL: String
     @Published private(set) var connectionState: RobotConnectionState = .disconnected
@@ -21,6 +22,8 @@ final class RobotController: NSObject, ObservableObject {
     @Published private(set) var missionStatusEverReceived = false
     @Published private(set) var pendingMissionCommand: PendingMissionCommand?
     @Published private(set) var pendingMissionCancel: PendingMissionCommand?
+    @Published private(set) var graspReport: GraspReport?
+    @Published private var confirmedGraspID: String?
     @Published private(set) var lastConnectionError: String?
     @Published private(set) var logEntries: [RobotLogEntry] = []
 
@@ -44,6 +47,9 @@ final class RobotController: NSObject, ObservableObject {
         bridgeURL = UserDefaults.standard.string(
             forKey: RobotController.bridgeURLDefaultsKey
         ) ?? RobotController.defaultBridgeURL
+        confirmedGraspID = UserDefaults.standard.string(
+            forKey: RobotController.confirmedGraspDefaultsKey
+        )
         super.init()
     }
 
@@ -108,6 +114,21 @@ final class RobotController: NSObject, ObservableObject {
             connected: connectionState.isConnected,
             statusIsFresh: mappingStatusIsFresh,
             snapshot: mappingSnapshot
+        )
+    }
+
+    // MARK: Arm
+
+    /// Warum der Arm zuletzt etwas nicht bewegt hat, solange es niemand bestätigt hat.
+    var graspNotice: GraspReport? {
+        GraspNotice.pending(report: graspReport, confirmedID: confirmedGraspID)
+    }
+
+    func confirmGraspNotice() {
+        confirmedGraspID = graspReport?.id
+        UserDefaults.standard.set(
+            confirmedGraspID,
+            forKey: RobotController.confirmedGraspDefaultsKey
         )
     }
 
@@ -333,6 +354,15 @@ final class RobotController: NSObject, ObservableObject {
             addLog(text + reason, kind: current.state == .failed ? .warning : .info)
         case .idle:
             break
+        }
+    }
+
+    /// Der Roboter wiederholt seine letzte Meldung jede Sekunde; neu ist sie nur mit neuer Kennung.
+    private func apply(_ report: GraspReport) {
+        guard report != graspReport else { return }
+        graspReport = report
+        if graspNotice != nil {
+            addLog(report.text, kind: .warning)
         }
     }
 
@@ -659,6 +689,8 @@ final class RobotController: NSObject, ObservableObject {
                 apply(status)
             case let .missionStatus(status):
                 apply(status)
+            case let .graspReport(report):
+                apply(report)
             }
         } catch {
             addProtocolError(error.localizedDescription)

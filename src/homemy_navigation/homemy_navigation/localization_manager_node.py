@@ -190,7 +190,8 @@ class LocalizationManager(Node):
         self.look: Optional[Look] = None
         self.moved = False          # somebody has moved the robot: the position is wrong, even where it looks right
         self.motors_on_since = "unheard"        # as the drive reports it, None: it has noticed nothing since its own start
-        self.wheels_count, self.power_was_off = False, False        # whether the motors hold the wheels and count their turns now
+        self.wheels_count, self.uncounted = False, False    # whether the motors hold the wheels and count their turns now, and whether
+        #                                                     the robot may have moved while they did not
         self.scans: Deque[Tuple[float, LaserScan]] = deque()        # of the last second in which they did
         self.before: Optional[Tuple[LaserScan, Pose]] = None        # the last one, and where that was
         self.save_pose_period_s = float(value("save_pose_period_s"))
@@ -344,7 +345,8 @@ class LocalizationManager(Node):
 
     def _on_drive(self, message: String) -> None:
         """Without power the motors neither hold the wheels nor count their turns. Somebody may push the robot then, and nothing reports
-        it. When they have their power back, the drive tells it (contracts/ros/motion-gate.md)."""
+        it. When they have their power back, the drive tells it (contracts/ros/motion-gate.md). And a motor that no longer answers
+        while it turns goes on turning, and nobody counts that."""
 
         try:
             state = json.loads(message.data)
@@ -356,17 +358,19 @@ class LocalizationManager(Node):
             self.before = self._where_it_stood(now - UNNOTICED_S)
         self.wheels_count = bool(ready)
         if since is not None and self.motors_on_since not in ("unheard", since):
-            self.power_was_off = True
+            self.uncounted = True
+        if state.get("cannot_stop") is not None:
+            self.uncounted = True
         if since is not None or self.motors_on_since == "unheard":
             self.motors_on_since = since
         if not ready:
             return
-        if self.power_was_off:
+        if self.uncounted:
             pose = self._robot_pose()
             if self.mode == MODE_NAVIGATION and self.target is None and pose is not None:
                 self.look = Look(pose, now, "where it stood", maybe_moved=True, before=self.before)
                 self.obstacles.pose_set()
-        self.power_was_off, self.before = False, None       # else only the connection was gone: the motors held the wheels
+        self.uncounted, self.before = False, None           # else only the connection was gone: the motors held the wheels
 
     def _where_it_stood(self, latest: float) -> Optional[Tuple[LaserScan, Pose]]:
         """The last scan not later than that, and the robot's position then. None: it was not trusted, or there is no such scan."""
@@ -431,8 +435,8 @@ class LocalizationManager(Node):
         if step is None:
             self._nobody_knows(look.where)
             return
-        self.get_logger().info(f"Somebody has moved the robot by {100 * math.hypot(*step[:2]):.0f} cm and "
-                               f"{math.degrees(step[2]):.0f} deg while its motors had no power.")
+        self.get_logger().info(f"The robot was moved by {100 * math.hypot(*step[:2]):.0f} cm and "
+                               f"{math.degrees(step[2]):.0f} deg while its wheels were not counted.")
         there = after_step(look.before[1], step)
         found = search_around(scorer, points, pose=there, **laser, **BESIDE)        # the position before was not exact either
         if found.endpoint_within_0_15_m_ratio >= self.nearby_ratio and not found.at_rim:

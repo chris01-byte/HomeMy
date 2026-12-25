@@ -92,6 +92,22 @@ class Logger:
         pass
 
 
+class Watch:
+    """Merkt sich, was dem Waechter gesagt wurde (follow_watch.py)."""
+
+    def __init__(self, blames=None):
+        self.heard, self.blames, self.forgot = [], blames, 0
+
+    def told(self, _now, left_rpm, right_rpm):
+        self.heard.append((left_rpm, right_rpm))
+
+    def measured(self, _now, _left, _right):
+        return self.blames
+
+    def forget(self):
+        self.forgot += 1
+
+
 class Tracker:
     def __init__(self):
         self.initialized = True
@@ -176,8 +192,9 @@ class NodeSafetyContractTests(unittest.TestCase):
 
     def test_stop_failure_is_not_recorded_as_success(self):
         adapter = method_class(
-            '_stop_both_motors', '_write_motor_stop', '_mark_bus_fault')
+            '_stop_both_motors', '_write_motor_stop', '_mark_bus_fault', '_name_of')
         node = adapter()
+        node.started = {1, 2}
         node.rs485_ready = True
         node.left_motor_id = 1
         node.right_motor_id = 2
@@ -199,13 +216,39 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertNotEqual(node.last_sent_left_rpm, 0.0)
         self.assertNotEqual(node.last_sent_right_rpm, 0.0)
         self.assertEqual(node.encoder_last_failure_reason, 'stop_nicht_bestaetigt')
+        self.assertEqual(node.cannot_stop, 'both')
+
+    def test_a_motor_that_does_not_answer_the_stop_is_asked_twice_and_then_named(self):
+        for answers, cannot_stop, asked in (
+                ({1: [True], 2: [True]}, None, [1, 2]),
+                ({1: [False, True], 2: [True]}, None, [1, 2, 1]),               # eine Antwort ging verloren
+                ({1: [False, False], 2: [True]}, 'left', [1, 2, 1]),            # Leitung gerissen
+                ({1: [True], 2: [False, False]}, 'right', [1, 2, 2])):
+            with self.subTest(answers=str(answers)):
+                node = method_class('_stop_both_motors', '_write_motor_stop', '_name_of')()
+                node.rs485_ready, node.left_motor_id, node.right_motor_id = True, 1, 2
+                node.command_register, node.stop_value, node.started = 0x0027, 0x0100, {1, 2}
+                node.get_logger, node._mark_bus_fault, node._note_confirmed = (lambda: Logger()), (lambda _why: None), (lambda *_rpm: None)
+                calls = []
+                node._write_register = lambda motor, *_rest: calls.append(motor) or answers[motor].pop(0)
+                self.assertEqual(node._stop_both_motors(force=True), cannot_stop is None)
+                self.assertEqual((node.cannot_stop, calls), (cannot_stop, asked))
+
+    def test_a_motor_that_never_started_does_not_go_on_turning(self):
+        node = method_class('_stop_both_motors', '_write_motor_stop', '_name_of')()
+        node.rs485_ready, node.left_motor_id, node.right_motor_id = True, 1, 2
+        node.command_register, node.stop_value, node.started = 0x0027, 0x0100, set()
+        node.get_logger, node._mark_bus_fault, node._write_register = (lambda: Logger()), (lambda _why: None), (lambda *_order: False)
+        self.assertFalse(node._stop_both_motors(force=True))                    # etwa vor dem Einschalten der Motoren
+        self.assertIsNone(node.cannot_stop)
 
     def test_setpoints_for_both_motors_precede_any_start(self):
         adapter = method_class(
-            '_send_rs485_velocity', '_write_motor_setpoint',
+            '_send_rs485_velocity', '_write_motor_setpoint', '_note_confirmed',
             '_write_motor_start', '_quantize_motor_rpm', '_clamp')
         node = adapter()
         node.rs485_ready = True
+        node.started = set()
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
         node.gear_ratio = 1.0
@@ -219,6 +262,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.last_sent_left_rpm = None
         node.last_sent_right_rpm = None
         node._handle_drive_write_failure = lambda stage: self.fail(stage)
+        node.follow_watch, node.invert_left, node.invert_right = Watch(), False, True
         node._command_timed_out = lambda: False  # vor und zwischen Starts
         calls = []
         node._write_register = lambda motor, address, value: (
@@ -230,6 +274,8 @@ class NodeSafetyContractTests(unittest.TestCase):
             [(motor, address) for motor, address, _ in calls],
             [(1, 0x001D), (2, 0x001D), (1, 0x0027), (2, 0x0027)],
         )
+        self.assertEqual(node.started, {1, 2})
+        self.assertEqual(node.follow_watch.heard, [(10.0, -20.0)])      # vorwaerts positiv, auch rechts
 
     def test_unchanged_running_setpoint_does_not_restart_ramp(self):
         adapter = method_class(
@@ -261,7 +307,7 @@ class NodeSafetyContractTests(unittest.TestCase):
 
     def test_running_speed_change_updates_setpoints_without_restart(self):
         adapter = method_class(
-            '_send_rs485_velocity', '_write_motor_setpoint',
+            '_send_rs485_velocity', '_write_motor_setpoint', '_note_confirmed',
             '_write_motor_start', '_quantize_motor_rpm', '_clamp')
         node = adapter()
         node.rs485_ready = True
@@ -278,6 +324,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.last_sent_left_rpm = 10.0
         node.last_sent_right_rpm = 20.0
         node._handle_drive_write_failure = lambda stage: self.fail(stage)
+        node.follow_watch, node.invert_left, node.invert_right = Watch(), False, True
         node._command_timed_out = lambda: False
         calls = []
         node._write_register = lambda motor, address, value: (
@@ -291,6 +338,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         )
         self.assertEqual(node.last_sent_left_rpm, 15.0)
         self.assertEqual(node.last_sent_right_rpm, 25.0)
+        self.assertEqual(node.follow_watch.heard, [(15.0, -25.0)])      # vorwaerts positiv, auch rechts
 
     def test_failed_setpoint_never_sends_a_start(self):
         adapter = method_class(
@@ -371,6 +419,7 @@ class NodeSafetyContractTests(unittest.TestCase):
             '_write_motor_start', '_quantize_motor_rpm', '_clamp')
         node = adapter()
         node.rs485_ready = True
+        node.started = set()
         node.last_modbus_write = 0.0
         node.modbus_write_period_s = 0.0
         node.gear_ratio = 1.0
@@ -525,7 +574,8 @@ class NodeSafetyContractTests(unittest.TestCase):
     def power_node(self):
         """Node ohne ROS, in dessen Motoren unsere Werte stehen."""
         node = method_class(
-            '_settings', '_settings_kept', '_notice_power_loss', '_write_ramps', '_on_cmd_vel', '_poll_encoder_feedback')()
+            '_settings', '_settings_kept', '_notice_power_loss', '_write_ramps', '_on_cmd_vel', '_poll_encoder_feedback',
+            '_forget_command', '_motor_does_not_follow')()
         node.left_motor_id, node.right_motor_id = 1, 2
         node.accel_register, node.decel_register, node.start_speed_register = 0x1E, 0x1F, 0x20
         node.accel_ms, node.decel_ms, node.start_speed_rpm = 99, 99, 5
@@ -533,6 +583,7 @@ class NodeSafetyContractTests(unittest.TestCase):
                        for register, value in ((0x1E, 99), (0x1F, 99), (0x20, 5))}
         node._read_register = lambda motor, register: node.motors[motor, register]
         node.motors_on_since, node.wait_for_zero, node.loss_noticed = None, False, False
+        node.motor_fault = node.motor_fault_since = None
         node.cmd_v = node.cmd_w = 0.1
         node.max_linear = node.max_angular = 1.0
         node._clamp = lambda value, low, high: max(low, min(high, value))
@@ -561,6 +612,38 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node._on_cmd_vel(self.command(0.0))
                 node._on_cmd_vel(self.command(0.1))
                 self.assertEqual((node.cmd_v, node.active_wheel_cmd), (0.1, (0.1, 0.0)))
+
+    def test_when_one_motor_does_not_turn_both_stop_and_wait_for_a_zero_command(self):
+        node, stops, faults = self.power_node(), [], []
+        node._stop_both_motors = lambda force: stops.append(force) or True
+        node._mark_bus_fault = faults.append
+        node._motor_does_not_follow('left')
+        since = node.motor_fault_since
+        self.assertEqual((stops, faults, node.motor_fault, node.cmd_v), ([True], [], 'left', 0.0))
+        node._on_cmd_vel(self.command(0.1))                 # der Auftrag weiss es noch nicht
+        self.assertEqual(node.cmd_v, 0.0)
+        node._on_cmd_vel(self.command(0.0))
+        node._on_cmd_vel(self.command(0.1))                 # der naechste Auftrag versucht es wieder
+        self.assertEqual(node.cmd_v, 0.1)
+        node._motor_does_not_follow('left')
+        self.assertGreater(node.motor_fault_since, since)
+        node.motors[1, 0x20] = 30                           # aus- und eingeschaltet, das loescht den Alarm
+        self.assertTrue(node._notice_power_loss())
+        self.assertIsNone(node.motor_fault)
+
+    def test_motors_that_lost_their_power_too_briefly_for_a_missing_answer_are_not_called_defective(self):
+        node, faults = self.power_node(), []
+        node._stop_both_motors, node._mark_bus_fault = lambda force: True, faults.append
+        node.motors[1, 0x20] = node.motors[2, 0x20] = 30
+        node._motor_does_not_follow('both')
+        self.assertEqual((faults, node.motor_fault), (['motoren_waren_stromlos'], None))
+
+    def test_a_motor_that_cannot_be_asked_any_more_counts_as_defective(self):
+        node = self.power_node()
+        node._stop_both_motors = lambda force: False
+        node.motors[1, 0x20] = None
+        node._motor_does_not_follow('left')
+        self.assertEqual((node.motor_fault, node.cmd_v), ('left', 0.0))
 
     def test_as_long_as_our_values_do_not_get_in_it_is_the_same_loss_of_power(self):
         """Beim zweiten Verbinden zaehlte derselbe Stromausfall noch einmal und beendete eine Fahrt, die inzwischen lief."""

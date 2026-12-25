@@ -1,0 +1,7 @@
+{
+ "msg": {
+  "data": "{\"schema_version\": 1, \"id\": \"84d1618dffbf47c787efab5d8f72cbb4\", \"ergebnis\": \"zu_schwer\", \"gegenstand\": \"Dose\", \"text\": \"„Dose“ ist zu schwer: etwa 1,2 kg. Der Arm darf höchstens 0,85 kg heben. Der Gegenstand steht wieder an seinem Platz.\", \"gewicht_kg\": 1.19, \"gewicht_mindestens\": false, \"erlaubt_kg\": 0.85, \"zeit\": 1798190507.0853245}"
+ },
+ "op": "publish",
+ "topic": "/homemy/arm/grasp_json"
+}

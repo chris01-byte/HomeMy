@@ -161,23 +161,42 @@ def thin(points, size):
 
 
 def condense(points, weights, size):
-    """(points, weights): the weighted mean of every cell and how many points it stands for."""
+    """(points, weights): the weighted mean of every cell and how many points it stands for.
+
+    weights: one for every point, or columns of which the first is that one and the others are only added up.
+    """
     if not len(points):
         return points, weights
     index, _ = cells(points, size)
-    total = np.bincount(index, weights)
-    return np.column_stack([np.bincount(index, weights * points[:, i]) / total for i in range(3)]), total
+    columns = weights.reshape(len(points), -1).T
+    total = np.stack([np.bincount(index, column) for column in columns], axis=-1)
+    means = np.column_stack([np.bincount(index, columns[0] * points[:, i]) / total[:, 0] for i in range(3)])
+    return means, total.reshape(-1, *weights.shape[1:])
 
 
-def _where_they_begin(points, size, share=0.05):
+def _where_they_begin(points, index, counts, share=0.05):
     """x at which the points of every cell begin, seen from the robot: only this share of them is nearer, by noise.
 
     The mean lies up to 2.5 cm behind the edge of a thing that fills the cell. For the end of a door handle that was the
     difference between inside and outside the stop zone (simulation, 2026-12-24).
     """
-    index, counts = cells(points, size)
-    order = np.lexsort((np.abs(points[:, 0]), index))
+    order = np.argsort(index + np.abs(points[:, 0]) / 10.0)         # by cell, and in each cell the nearest first
     return points[order[np.cumsum(counts) - counts + (share * (counts - 1)).astype(int)], 0]
+
+
+def _around(found, counts, along, height):
+    """For every cell the sum and the greatest of the counts within this distance in x and z.
+
+    Row for row: all pairs at once took 40 ms when somebody had walked away close to the robot and left 2 000 cells.
+    """
+    total, most, order = np.zeros(len(found)), np.zeros(len(found)), np.argsort(found[:, 2])
+    x, z, counts = found[order, 0], found[order, 2], counts[order]
+    for begin in range(0, len(z), 64):
+        some = slice(begin, begin + 64)
+        low, high = np.searchsorted(z, z[some][[0, -1]] + [-height, height], side="left")
+        near = (np.abs(x[some, None] - x[low:high]) < along) & (np.abs(z[some, None] - z[low:high]) < height)
+        total[order[some]], most[order[some]] = near @ counts[low:high], (near * counts[low:high]).max(axis=1)
+    return total, most
 
 
 def _in_cells_of(points, others, size):
@@ -198,6 +217,7 @@ STANDS_OUT = 0.03               # m; a door handle stands out by 5 cm, the avera
 
 NEAR_THE_ROBOT = 1.5            # m
 SURE = 3                        # measured points in a cell that let it count alone, where a handle fills only one or two
+STOOD_OUT = 0.25                # share of the points of a remembered cell that stood out when they were measured
 # Single points of the last clouds, 7.5 cm along the way and 4 cm in height around a cell: a handle has 116 to 290 there, the
 # noise of a leaf right beside the L2 up to 11 (synthetic L2, noise 1 cm, 2.5 s).
 SURE_OUT, OUT_AROUND = 25, (0.075, 0.04)
@@ -236,15 +256,15 @@ def without_strays(points, weights, size):
         return points, weights
     key = np.floor(points / size).astype(np.int64) + (1 << 20)
     code = (key[:, 0] << 42) | (key[:, 1] << 21) | key[:, 2]
-    order = np.argsort(code)
+    order, counts = np.argsort(code), weights.reshape(len(points), -1)[:, 0]
     known, best = code[order], np.zeros(len(points))
     for x in (-1, 0, 1):
         for y in (-1, 0, 1):
             for z in ((-1, 0, 1) if x == y == 0 else (0,)):
                 other = code + (x << 42) + (y << 21) + z
                 at = np.minimum(np.searchsorted(known, other), len(known) - 1)
-                best = np.maximum(best, np.where(known[at] == other, weights[order[at]], 0.0))
-    keep = weights >= STRAYS * best
+                best = np.maximum(best, np.where(known[at] == other, counts[order[at]], 0.0))
+    keep = counts >= STRAYS * best
     return points[keep], weights[keep]
 
 
@@ -496,7 +516,7 @@ class ObstacleFilter:
         Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
         to pass through its place, or the robot has to move so that it can see the place again.
         """
-        nothing = np.empty((0, 3)), np.empty(0)
+        nothing = np.empty((0, 3)), np.empty((0, 2))
         if not self.near:
             return nothing
         then, points, weights, last, through = self.near
@@ -526,7 +546,7 @@ class ObstacleFilter:
 
     def _note_near(self, obstacles, weights, stamp, where):
         """Remembers the present result for the moment when parts of it go out of sight."""
-        known = self.near if self.near else (where, np.empty((0, 3)), *(np.empty(0),) * 3)
+        known = self.near if self.near else (where, np.empty((0, 3)), np.empty((0, 2)), np.empty(0), np.empty(0))
         close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < 0.9
         n = int(close.sum())
         self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
@@ -590,21 +610,20 @@ class ObstacleFilter:
             stays[old[in_view]] = False
         known = np.vstack([known[stays], near])
         self.out = where, known, np.concatenate([seen[stays], np.full(len(near), 0.0 if stamp is None else stamp)])
-        found, points_in_it = condense(known, np.ones(len(known)), self.limits.voxel)
-        beside = (np.abs(found[:, None, ::2] - found[None, :, ::2]) < OUT_AROUND).all(axis=2)       # x and z
-        if not len(found):
-            return found, np.zeros(0, bool)
-        index, _ = cells(known, self.limits.voxel)
+        if not len(known):
+            return known, np.zeros(0, bool)
+        index, points_in_it = cells(known, self.limits.voxel)
+        found = np.column_stack([np.bincount(index, column) / points_in_it for column in known.T])
+        total, most = _around(found, points_in_it, *OUT_AROUND)
         present = np.bincount(index, np.concatenate([age[stays] < self.limits.memory, np.ones(len(near), bool)])) > 0
-        found[:, 0] = _where_they_begin(known, self.limits.voxel)
+        found[:, 0] = _where_they_begin(known, index, points_in_it)
         # Right beside a handle the noise of the leaf would borrow its points: such a cell is much weaker than the handle's.
-        sure = (beside @ points_in_it >= SURE_OUT) & (points_in_it >= STRAYS * (beside * points_in_it).max(axis=1))
+        sure = (total >= SURE_OUT) & (points_in_it >= STRAYS * most)
         return found[sure], present[sure]
 
-    def _out_in_a_door(self, obstacles, weights, close, every_point):
+    def _out_in_a_door(self, obstacles, stood_out, measured, close, every_point):
         """What stands out from posts and leaf, so that two points of it are enough for the stop zones."""
-        out = standing_out(obstacles, close, cell=0.005)
-        measured = np.append(weights, np.ones(len(obstacles) - len(weights)))
+        out = stood_out & standing_out(obstacles, close, cell=0.005)
         return np.vstack([obstacles[out], np.repeat(obstacles[out & (measured >= SURE)], MIN_POINTS - 1, axis=0),
                           np.repeat(every_point, MIN_POINTS, axis=0)])
 
@@ -674,6 +693,14 @@ class ObstacleFilter:
             counts = np.bincount(index, candidates[:, 2] < top + 0.15)     # a table top above does not count
             candidates = candidates[~low | (counts[index] >= limits.low_points)]
         obstacles, weights = condense(candidates, np.ones(len(candidates)), limits.voxel)
+        if surfaces is not None and stamp is not None:
+            # The last 3 s do not show what a strut hides while the robot stands. Posts then stood out from nothing, and
+            # the robot could not go back (simulation, 2026-12-24).
+            surfaces = np.vstack([surfaces, self.scan.places(stamp, where)[:, :2]])
+        # How many points, and how many of them stood out when they were measured. Later the odometry may be wrong: on the
+        # threshold of a door the robot turned by some degrees and the wheels did not notice. The remembered posts then stood
+        # out from the real ones, and held it for 60 s (simulation, 2026-12-25).
+        weights = np.column_stack([weights, weights * (1.0 if surfaces is None else standing_out(obstacles, surfaces))])
         if stamp is not None:
             self._forget_gripped(moving, holding, where)
             obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where, lost), limits.voxel),
@@ -687,14 +714,12 @@ class ObstacleFilter:
         if stamp is not None:
             low = self._low_ahead(rest, stamp, where, lost)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
-        if surfaces is not None and stamp is not None:
-            # The last 3 s do not show what a strut hides while the robot stands. Posts then stood out from nothing, and
-            # the robot could not go back (simulation, 2026-12-24).
-            surfaces = np.vstack([surfaces, self.scan.places(stamp, where)[:, :2]])
+        weights = np.vstack([weights, np.ones((len(obstacles) - len(weights), 2))])
+        stood_out = weights[:, 1] >= STOOD_OUT * weights[:, 0]
         alone, guarded = obstacles, obstacles
         in_a_door = in_a_door and surfaces is not None and not lost
         if surfaces is not None:
-            alone = obstacles[standing_out(obstacles, surfaces)]
+            alone = obstacles[stood_out & standing_out(obstacles, surfaces)]
             close = surfaces[np.hypot(surfaces[:, 0], surfaces[:, 1]) < NEAR_THE_ROBOT]
             if not lost:
                 every_point, present = self._every_point_out(candidates, close, moving, stamp, where)
@@ -702,7 +727,7 @@ class ObstacleFilter:
                 # of it only when it was right beside it (simulation, 2026-12-24).
                 alone = np.vstack([alone, every_point[present]])
             if in_a_door:
-                guarded = self._out_in_a_door(obstacles, weights, close, every_point)
+                guarded = self._out_in_a_door(obstacles, stood_out, weights[:, 0], close, every_point)
         around, back = np.empty((0, 3)), math.nan
         seen_behind = self.watch_rear and stamp is not None and self.scan.fresh(stamp)
         if seen_behind:

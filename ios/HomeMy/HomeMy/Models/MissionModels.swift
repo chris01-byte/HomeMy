@@ -250,6 +250,9 @@ enum MissionText {
             return "der Not-Halt wurde gedrückt; weiter geht es erst mit einem neuen Auftrag"
         case "motor_power_lost":
             return "die Motoren waren ohne Strom, zum Beispiel durch den Not-Halt; weiter geht es erst mit einem neuen Auftrag"
+        case "motor_fault":
+            return "ein Fahrmotor dreht nicht mit, vielleicht klemmt ein Rad; Not-Halt drücken und wieder lösen, "
+                + "weiter geht es erst mit einem neuen Auftrag"
         case "drive_lost":
             return "der Antrieb hat zu lange nicht geantwortet"
         case "localization_lost":

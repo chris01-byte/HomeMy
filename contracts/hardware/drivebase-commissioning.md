@@ -20,6 +20,8 @@ The initial HomeMy drivebase profile is non-moving. It must keep dry-run enabled
 - Low-depth command queueing, finite-value validation, and synthetic regression tests.
 
 - Loss of motor power (HomeMy, owner decision 2026-12-24): at every connection, and after every gap in the answers, the driver reads the ramp and start-speed registers before it writes them. Values that are not its own mean that the motors had no power, on the prototype through the emergency-stop switch. It then reports a new `motors_on_since` and moves only after a zero command; the motion gate ends the order (`../ros/motion-gate.md`, rule 6). Unreadable registers are never overwritten: that would destroy the evidence.
+- A motor that does not turn as told (HomeMy, 2026-12-25, `src/homemy_drivebase/homemy_drivebase/follow_watch.py`): an ESS23-RS in alarm has switched itself off but still answers and takes every command, and the self-locking gear holds its wheel. The other motor would turn the robot about it. The driver compares the encoder positions with the speeds that both motors have confirmed. If one turns less than half of what it must, or the wrong way, it stops both within about 0.2 s, reports `motor_fault` with a new `motor_fault_since`, and moves only after a zero command; the motion gate ends the order. Overcurrent and position-error alarms end only by switching the power off and on (manual V1.0, page 12, quoted in review finding K-117), on the prototype with the emergency-stop switch.
+- A motor that does not answer the stop: the driver asks twice, then reports it as `cannot_stop`. See the known gap below.
 
 The source uses FC03 for reads and FC06 for writes. Exact register mapping and response behavior must be verified on each HomeMy controller before use.
 
@@ -43,7 +45,7 @@ Do not reuse source values for wheel radius, effective track width, gear ratio, 
 1. H0: verify the robot is stationary, motion is hardware-gated, and no uncontrolled drive process owns the serial port.
 2. H1: perform read-only controller identification and encoder-register checks with no motor command.
 3. H2: verify encoder units, word order, signs, and controller configuration using the approved read-only or lifted-wheel procedure.
-4. H3: after explicit approval, perform a bounded, low-speed raised-wheel direction and watchdog check. Then verify that the controllers forget what was written once they have no power: switch their power off and on, and read them with `ess23_readonly_check`. It must not show the ramps of the driver (99 ms). Otherwise the driver cannot notice the emergency-stop switch.
+4. H3: after explicit approval, perform a bounded, low-speed raised-wheel direction and watchdog check. Then verify that the controllers forget what was written once they have no power: switch their power off and on, and read them with `ess23_readonly_check`. It must not show the ramps of the driver (99 ms). Otherwise the driver cannot notice the emergency-stop switch. Last, with both wheels turning slowly, pull the bus plug of one motor: the driver must stop the other one and report the right side as `cannot_stop`. Then press the emergency stop.
 5. H4: calibrate straight travel and turning against independent external references; use both short and long distances to separate fixed offsets from scale error.
 6. H5: verify stale feedback, transport fault, controller reset, reconnect, emergency stop, start, and shutdown behavior all close the motion gate.
 
@@ -66,6 +68,9 @@ Validated in simulation only:
 
 - 2026-12-24, same file: the motors lose their power while the direction pad stays held. After the power is back the robot moves less than 2 mm until a zero command came once; with a cut bus instead it goes on by itself.
 
+- 2026-12-25, same file: one motor goes into alarm at 0.2 m/s. Before, the robot turned by 137 degrees within 5 s and the driver reported no fault; now it turns by 5 to 6 degrees and stands. Healthy motors always reached 100 % of what they must (more than 200,000 comparisons with random commands and with 0.05 to 0.22 s until they start); 50 % counts as a fault.
+- The bus wire of one motor breaks at 0.2 m/s: the driver stops the other one, and the robot turns on by 27 degrees per second, also without any command, until the power is cut.
+
 The simulated motors follow the registers the source driver was proven with. They are no evidence about the HomeMy motors.
 
 ### Assumption: Without Power the Motors Forget What Was Written
@@ -76,7 +81,7 @@ The driver can tell the difference only if its values are not those after switch
 
 ### Known Gap: No Watchdog in the Motors
 
-As far as known, an ESS23-RS keeps its last commanded speed until it receives a stop. If the driver process dies or the USB adapter fails while the robot moves, software can no longer stop it. The simulation reproduces this: with the bus cut, the simulated motors keep turning. On the prototype the external hardware emergency-stop switch covers this case (owner decision 2026-11-20). H5 checks in the motor manual and on the motor whether a stop on communication loss can be configured.
+As far as known, an ESS23-RS keeps its last commanded speed until it receives a stop. If the driver process dies or the USB adapter fails while the robot moves, software can no longer stop it. The simulation reproduces this: with the bus cut, the simulated motors keep turning. On the prototype the external hardware emergency-stop switch covers this case (owner decision 2026-11-20). On a robot with a PMU the motion gate has the power cut (2026-12-25, `../ros/motion-gate.md`, rule 8). H5 checks in the motor manual and on the motor whether a stop on communication loss can be configured.
 
 ## Validation
 

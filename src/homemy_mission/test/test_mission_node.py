@@ -219,6 +219,7 @@ def gate(node, *reasons):
     (("estop_pressed", "command_stale"), "emergency_stop", "Auftrag abgebrochen. Der Not-Halt wurde gedrückt."),
     (("after_estop",), "emergency_stop", "Auftrag abgebrochen. Der Not-Halt wurde gedrückt."),      # over before anybody noticed
     (("after_motor_power_loss",), "motor_power_lost", "Auftrag abgebrochen. Die Motoren waren ohne Strom"),
+    (("after_motor_fault",), "motor_fault", "Auftrag abgebrochen. Ein Fahrmotor dreht nicht mit"),
 ])
 def test_an_emergency_stop_ends_the_mission_with_all_its_attempts(node, monkeypatch, reasons, result, message):
     canceled, sent = [], []
@@ -305,6 +306,14 @@ def test_while_the_drive_cannot_move_the_mission_waits_and_then_goes_on_by_itsel
     node._publish(force=True)
     assert node.said[-1]["mission"]["result"] == "drive_lost"
     assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Der Antrieb hat zu lange nicht geantwortet."
+
+
+def test_when_a_wheel_cannot_be_stopped_the_status_asks_for_the_emergency_stop(node):
+    """Without a PMU nothing else helps: the motor hears nothing any more and keeps its speed."""
+
+    said = gate(node, "drive_not_ready", "wheel_cannot_be_stopped", "command_stale")
+    assert said["mission"]["state"] == "running"
+    assert said["message"] == "Auftrag läuft. Der Antrieb antwortet nicht. Dreht sich noch ein Rad, drück sofort den Not-Halt!"
 
 
 def test_when_the_stop_latch_needs_a_person_the_status_says_so(node):

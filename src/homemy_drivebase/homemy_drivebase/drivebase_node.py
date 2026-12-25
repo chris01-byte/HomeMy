@@ -60,6 +60,7 @@ from .encoder_odometry import (
     decode_position_words,
     u32_to_i32,
 )
+from .follow_watch import FollowWatch
 
 ModbusSerialClient: Any
 try:
@@ -329,6 +330,15 @@ class BaseHardware(Node):
         self.motors_on_since = None
         self.loss_noticed = False           # und seitdem kamen unsere Werte noch nicht wieder hinein
         self.wait_for_zero = False
+        # Dreht jeder Motor, wie befohlen? Siehe _motor_does_not_follow. 0,13 s vergehen, bis er anlaeuft (gemessen an Amadeus).
+        self.follow_watch = FollowWatch(settle_s=0.25 + max(self.accel_ms, self.decel_ms) / 1000.0)
+        self.turns_left = self.turns_right = 0.0        # Motorumdrehungen, vorwaerts positiv
+        self.motor_fault = None                         # 'left', 'right' oder 'both'
+        self.motor_fault_since = None
+        # Motoren, die seit ihrem letzten bestaetigten Halt gestartet wurden. Bestaetigt einer den Halt nicht, dreht er womoeglich
+        # weiter: Ohne neuen Befehl behaelt er seine Drehzahl, und nur Strom weg haelt ihn dann noch an.
+        self.started = set()
+        self.cannot_stop = None                         # 'left', 'right' oder 'both'
 
         # -------------------------------------------------------------------
         # Publisher / Subscriber
@@ -627,6 +637,13 @@ class BaseHardware(Node):
             # Seit wann die Motoren wieder Strom haben, null: nichts bemerkt, seit dieser Treiber laeuft
             'motors_on_since': self.motors_on_since,
             'wait_for_zero': self.wait_for_zero,
+            # Welcher Motor zuletzt nicht wie befohlen gedreht hat, und seit wann; null: keiner
+            'motor_fault': self.motor_fault,
+            'motor_fault_since': self.motor_fault_since,
+            # Welcher Motor seit seinem letzten bestaetigten Halt gestartet wurde, und welcher sich womoeglich weiterdreht,
+            # weil er auf den Halt nicht antwortet; null: keiner
+            'turning': self._name_of(self.started),
+            'cannot_stop': self.cannot_stop,
             'encoder_position_left_u32': (self.encoder_left_feedback.position_u32
                                           if self.encoder_left_feedback else None),
             'encoder_position_right_u32': (self.encoder_right_feedback.position_u32
@@ -819,13 +836,41 @@ class BaseHardware(Node):
         if not kept and not self.loss_noticed:
             self.loss_noticed = True
             self.motors_on_since = time.time()
-            self.wait_for_zero = True
-            self.cmd_v = self.cmd_w = 0.0
-            self.active_wheel_cmd = WheelCommand()
+            self.motor_fault = None         # ein Alarm endet damit
+            self._forget_command()
             self.get_logger().warn(
                 'Die Motoren waren ohne Strom (Einschalten oder Not-Halt). '
                 'Fahrt erst wieder nach einem Nullbefehl.')
         return True
+
+    def _forget_command(self):
+        """Fahrt erst wieder nach einem Nullbefehl."""
+        self.wait_for_zero = True
+        self.cmd_v = self.cmd_w = 0.0
+        self.active_wheel_cmd = WheelCommand()
+
+    def _motor_does_not_follow(self, which):
+        """Ein Motor dreht nicht, wie befohlen: beide anhalten.
+
+        WARUM: Ein ESS23 in Alarm (Ueberstrom, Lageabweichung) schaltet sich
+        ab, antwortet aber weiter. Der andere drehte den Roboter dann um das
+        stehende Rad, bei 0,2 m/s mit 27 Grad je Sekunde, und dieser Treiber
+        meldete, alles sei in Ordnung (Simulation, 25.12.2026). Den Alarm
+        loescht erst Aus- und Einschalten.
+
+        Den Auftrag beendet die Bewegungsfreigabe, sobald sie ein neues
+        motor_fault_since sieht (contracts/ros/motion-gate.md, Regel 6). Der
+        naechste Auftrag darf es wieder versuchen.
+        """
+        self._stop_both_motors(force=True)
+        if self._settings_kept() is False:
+            self._mark_bus_fault('motoren_waren_stromlos')      # so kurz, dass keine Antwort fehlte
+            return
+        self.motor_fault, self.motor_fault_since = which, time.time()
+        self._forget_command()
+        self.get_logger().error(
+            f'Motor dreht nicht wie befohlen ({which}): beide angehalten. '
+            'Rad blockiert oder Motor in Alarm? Den loescht erst Aus- und Einschalten.')
 
     def _write_ramps(self):
         """Beschleunigungs- und Bremsrampe in die Motoren schreiben.
@@ -935,8 +980,7 @@ class BaseHardware(Node):
             self._stop_both_motors(force=True)
             return False
         if was_moving:
-            self.last_sent_left_rpm = left_rpm
-            self.last_sent_right_rpm = right_rpm
+            self._note_confirmed(left_rpm, right_rpm)
             return True
         if not self._write_motor_start(self.left_motor_id):
             self._handle_drive_write_failure('start_links')
@@ -948,9 +992,17 @@ class BaseHardware(Node):
             self._handle_drive_write_failure('start_rechts')
             return False
 
+        self._note_confirmed(left_rpm, right_rpm)
+        return True
+
+    def _note_confirmed(self, left_rpm, right_rpm):
+        """Beide Motoren haben diese Drehzahlen bestaetigt."""
         self.last_sent_left_rpm = left_rpm
         self.last_sent_right_rpm = right_rpm
-        return True
+        left, right = self._quantize_motor_rpm(left_rpm), self._quantize_motor_rpm(right_rpm)
+        self.follow_watch.told(time.monotonic(),
+                               (-left if self.invert_left else left) / self.rpm_scale,
+                               (-right if self.invert_right else right) / self.rpm_scale)
 
     def _send_stop_if_needed(self):
         return self._stop_both_motors(force=False)
@@ -961,15 +1013,17 @@ class BaseHardware(Node):
             return True
         if not self.rs485_ready:
             return False
-        left_ok = self._write_motor_stop(self.left_motor_id)
-        right_ok = self._write_motor_stop(self.right_motor_id)
-        if left_ok and right_ok:
-            self.last_sent_left_rpm = 0.0
-            self.last_sent_right_rpm = 0.0
+        silent = [motor_id for motor_id in (self.left_motor_id, self.right_motor_id)
+                  if not self._write_motor_stop(motor_id)]
+        # Eine Antwort kann verloren gehen. Mit der Leseanfrage davor schweigt der Motor nach dem zweiten Versuch rund 0,3 s.
+        silent = [motor_id for motor_id in silent if not self._write_motor_stop(motor_id)]
+        self.cannot_stop = self._name_of(self.started)
+        if not silent:
+            self._note_confirmed(0.0, 0.0)
             return True
         self.get_logger().error(
-            f'Stop nicht von beiden Motoren bestaetigt: '
-            f'links={left_ok}, rechts={right_ok}; Reconnect erforderlich')
+            f'Stop nicht bestaetigt ({self._name_of(silent)}); Reconnect erforderlich. '
+            f'Dreht sich womoeglich weiter: {self.cannot_stop or "keiner"}')
         self._mark_bus_fault('stop_nicht_bestaetigt')
         return False
 
@@ -992,11 +1046,20 @@ class BaseHardware(Node):
         return self._write_register(motor_id, self.rpm_register, signed_rpm & 0xFFFF)
 
     def _write_motor_start(self, motor_id: int) -> bool:
+        self.started.add(motor_id)          # vorher: Auch ohne Antwort kann der Start angekommen sein
         return self._write_register(
             motor_id, self.command_register, self.velocity_start_value)
 
     def _write_motor_stop(self, motor_id: int) -> bool:
-        return self._write_register(motor_id, self.command_register, self.stop_value)
+        stopped = self._write_register(motor_id, self.command_register, self.stop_value)
+        if stopped:
+            self.started.discard(motor_id)
+        return stopped
+
+    def _name_of(self, motor_ids):
+        """'left', 'right', 'both' oder None."""
+        left, right = self.left_motor_id in motor_ids, self.right_motor_id in motor_ids
+        return 'both' if left and right else 'left' if left else 'right' if right else None
 
     def _latch_encoder_config_fault(self, reason):
         """Sperrt Fahrt bis zum Neustart; Reconnect heilt Konfigfehler nicht."""
@@ -1110,6 +1173,10 @@ class BaseHardware(Node):
             self.yaw = self.encoder_tracker.yaw_rad
             self.meas_v = update.linear_velocity_mps
             self.meas_w = update.angular_velocity_radps
+            self.turns_left += update.left_delta_counts / self.encoder_counts_per_motor_revolution
+            self.turns_right += update.right_delta_counts / self.encoder_counts_per_motor_revolution
+        else:
+            self.follow_watch.forget()
         if update.reason.startswith("unplausibles_delta") or \
                 update.reason.startswith("mehrdeutiges_delta"):
             self.get_logger().warn(f"Encoderprobe verworfen: {update.reason}")
@@ -1125,6 +1192,10 @@ class BaseHardware(Node):
             self.encoder_consecutive_failures = self.encoder_failure_stop_count
         self.encoder_connection_initialized = self.encoder_feedback_ok
         self.feedback_ok = self.encoder_feedback_ok
+        if update.accepted:
+            which = self.follow_watch.measured(timestamp, self.turns_left, self.turns_right)
+            if which is not None:
+                self._motor_does_not_follow(which)
 
     def _read_encoder_pair(self):
         if self.encoder_left_high_word_first is None or \

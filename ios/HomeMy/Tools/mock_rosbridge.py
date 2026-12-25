@@ -17,6 +17,7 @@ import socketserver
 import struct
 import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -37,6 +38,18 @@ MAPPING_MODE_COMMAND_TOPIC = '/homemy/mapping_mode/command_json'
 MAPPING_MODE_COMMANDS = ('enable', 'disable', 'stop')
 MISSION_STATUS_TOPIC = '/homemy/mission/status_json'
 MISSION_COMMAND_TOPIC = '/homemy/mission/command_json'
+GRASP_REPORT_TOPIC = '/homemy/arm/grasp_json'
+# What the arm writes to a person, contracts/griff.md in the arm repository.
+GRASP_TEXTS = {
+    'gegriffen': '„Dose“ ist im Greifer.',
+    'zu_schwer': '„Dose“ ist zu schwer: etwa 1,6 kg. Der Arm darf höchstens 0,85 kg heben. '
+                 'Der Gegenstand steht wieder an seinem Platz.',
+    'nicht_gefunden': '„Dose“ wurde nicht gefunden. An der gemeldeten Stelle steht nichts.',
+    'nicht_erreichbar': '„Dose“ ist für den Arm nicht erreichbar.',
+    'leer': '„Dose“ war beim Zugreifen nicht mehr da.',
+    'verloren': '„Dose“ ist aus dem Greifer gerutscht. Bitte nachsehen.',
+    'abgebrochen': 'Der Griff wurde abgebrochen. Bitte nachsehen, wo der Gegenstand steht.',
+}
 MOCK_MISSION_DURATION_S = 12.0
 MOCK_MISSION_DISTANCE_M = 4.0
 DEFAULT_AUTO_END_TIMEOUT_S = 300.0
@@ -277,6 +290,7 @@ class RobotState:
             self.mission = None
             self.mission_started_at = None
             self.mission_block_override = None
+            self.grasp_report = None
 
     def advance_map(self):
         with self.lock:
@@ -793,6 +807,25 @@ class RobotState:
                 return 'ended'
             return None
 
+    # ------------------------------------------------------------- arm
+
+    def finish_grasp(self, result):
+        """The arm reports how a grasp ended. Unknown results are not part of the contract."""
+        weighed = result in ('gegriffen', 'zu_schwer')
+        with self.lock:
+            self.grasp_report = {
+                'schema_version': 1,
+                'id': uuid.uuid4().hex,
+                'ergebnis': result,
+                'gegenstand': 'Dose',
+                'text': GRASP_TEXTS[result],
+                'gewicht_kg': {'gegriffen': 0.4, 'zu_schwer': 1.62}.get(result),
+                'gewicht_mindestens': False,
+                'erlaubt_kg': 0.85 if weighed else None,
+                'zeit': time.time(),
+            }
+            return dict(self.grasp_report)
+
     # ------------------------------------------------------------- missions
 
     def _mission_dict(self):
@@ -932,6 +965,7 @@ class WebSocketHandler(socketserver.BaseRequestHandler):
         self.map_manager_status_subscribed = False
         self.semantic_status_subscribed = False
         self.mission_status_subscribed = False
+        self.grasp_report_subscribed = False
 
     @property
     def map_subscribed(self):
@@ -1077,6 +1111,8 @@ class WebSocketHandler(socketserver.BaseRequestHandler):
                     MISSION_STATUS_TOPIC,
                     json.dumps(STATE.mission_status(), ensure_ascii=False, separators=(',', ':')),
                 ))
+            if topic == GRASP_REPORT_TOPIC:
+                self.grasp_report_subscribed = True         # as on the robot: silent until the first grasp
             if topic == MAP_TOPIC:
                 subscription_id = frame.get('id') or MAP_TOPIC
                 if STATE.is_map_available():
@@ -1099,6 +1135,8 @@ class WebSocketHandler(socketserver.BaseRequestHandler):
                 self.semantic_status_subscribed = False
             if topic == MISSION_STATUS_TOPIC:
                 self.mission_status_subscribed = False
+            if topic == GRASP_REPORT_TOPIC:
+                self.grasp_report_subscribed = False
             if topic == MAP_TOPIC and subscription_id is None:
                 self.map_subscription_ids.clear()
             elif subscription_id in self.map_subscription_ids:
@@ -1199,6 +1237,14 @@ class ControlHandler(BaseHTTPRequestHandler):
             failed = STATE.fail_mission()
             broadcast_mission_status(STATE.mission_status())
             self._json({'ok': failed})
+            return
+        if parsed.path == '/grasp':
+            result = (query.get('result') or ['zu_schwer'])[0]
+            if result not in GRASP_TEXTS:
+                self._json({'ok': False, 'known': list(GRASP_TEXTS)})
+                return
+            broadcast_grasp_report(STATE.finish_grasp(result))
+            self._json({'ok': True, 'ergebnis': result})
             return
         if parsed.path in ('/controller-connect', '/controller-disconnect'):
             with STATE.lock:
@@ -1412,6 +1458,20 @@ def broadcast_mission_status(payload):
             client.send_text(text)
 
 
+def broadcast_grasp_report(payload):
+    if payload is None:
+        return
+    text = ros_publish(
+        GRASP_REPORT_TOPIC,
+        json.dumps(payload, ensure_ascii=False, separators=(',', ':')),
+    )
+    with STATE.lock:
+        clients = list(STATE.clients)
+    for client in clients:
+        if client.grasp_report_subscribed:
+            client.send_text(text)
+
+
 def telemetry_loop():
     while True:
         STATE.tick_mission()
@@ -1428,6 +1488,7 @@ def telemetry_loop():
         if not status_paused:
             broadcast_mapping_status(STATE.mapping_mode_status())
             broadcast_mission_status(STATE.mission_status())
+            broadcast_grasp_report(STATE.grasp_report)
         time.sleep(0.35)
 
 
@@ -1446,6 +1507,10 @@ def main():
             '  GET /mission-block?reason=not_localized  refuse go_to_room\n'
             '  GET /mission-unblock        allow go_to_room again\n'
             '  GET /mission-fail           let the running mission fail\n'
+            'Arm controls:\n'
+            '  GET /grasp?result=zu_schwer the arm did not move an object; the app says why.\n'
+            '                              Also gegriffen, nicht_gefunden, nicht_erreichbar, leer,\n'
+            '                              verloren, abgebrochen\n'
             'Map test controls:\n'
             '  GET /map-update  publish the next deterministic map revision\n'
             '  GET /map-reset   restore and publish the initial test apartment\n'

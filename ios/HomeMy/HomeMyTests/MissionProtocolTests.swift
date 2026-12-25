@@ -200,7 +200,7 @@ struct MissionProtocolTests {
 
     @Test
     func textsExplainWhyAMissionEnded() {
-        for result in ["app_cancel", "mapping_started", "emergency_stop", "motor_power_lost", "drive_lost", "localization_lost",
+        for result in ["app_cancel", "mapping_started", "emergency_stop", "motor_power_lost", "motor_fault", "drive_lost", "localization_lost",
                        "protection_lost", "wheels_spin", "table_leave_failed", "table_no_edge", "table_not_reached",
                        "table_invalid", "navigation_failed:103"] {
             let text = MissionText.result(result)

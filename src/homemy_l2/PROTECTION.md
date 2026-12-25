@@ -16,7 +16,9 @@ latch use `l2/obstacles_near`, governor and latch also `l2/arms_free`.
 
 Reduces speed and turning to what the free way allows, on the same curve, so that a hard stop is
 rarely needed. Close to an obstacle it holds the robot and lets it go on once the way is clear.
-Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. With data
+Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. Where an arm
+must not turn any further, a slight curve of 2 m radius or more is driven as a straight line: with something
+8 degrees beside an arm, a curve of 17 m held the robot for good though the way ahead was free. With data
 older than 0.35 s it slows down, until the latch stops the robot at 0.5 s. It is comfort, not
 protection: the monitor and the latch do not rely on it.
 
@@ -58,9 +60,12 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 | --- | --- | --- |
 | its own, for example away from a table | 60 cm and 200°, without a time limit | the latch drives its last commands backwards |
 | the same while no scan shows the rear | 30 cm and 60°, within 60 s | the same |
+| none known, but `table_approach` has found an edge closer than 0.50 m ahead, as after a restart (owner decision 2026-12-25) | 45 cm, only while the scan shows the rear | straight back: the robot cannot turn there, so it has come straight |
 | measured by `door_path`: stuck in a door, or wheels spinning at a carpet (owner decision 2026-12-23) | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
 
 - If something stands within 5 cm behind the base, it waits until it has left.
+- `straight_back: 0` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches the way from a table off. After a restart at a
+  table somebody then has to drive the robot away.
 - **A command counts only if the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
   then the robot has not moved. Without the odometry every command counts.
 - **Moved by somebody else, it forgets its way.** Driving by hand does not pass the latch (owner decision 2026-12-23): when
@@ -80,6 +85,11 @@ gate, which guards them to half a centimetre with the small LiDAR (owner decisio
 - what stands out by more than 3 cm from everything the small LiDAR has seen within the last 3 s, such as a door handle.
   What one of its struts hides counts as seen for up to 60 s, or the robot could not go back after standing there;
 - what the small LiDAR sees right behind the base, 20 cm to each side.
+
+Whether something stands out is decided when it is measured. Later the odometry may be wrong: on the threshold of a door the
+robot turned by 5 to 10 degrees and its wheels did not notice. The posts, remembered where the odometry put them, then stood
+out from the real ones and held the robot for up to 60 s, in two of six passages through a 67 cm door (simulation,
+2026-12-25). They no longer do.
 
 Without the message (0.5 s), a fresh scan (0.5 s), or the odometry everything counts again. `door_side_margin_topic: ""` in
 [`config/l2.yaml`](config/l2.yaml) switches the rule off.

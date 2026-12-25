@@ -7,6 +7,7 @@ import pytest
 
 from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
+    AFTER_MOTOR_FAULT,
     AFTER_POWER_LOSS,
     MODE_CONFLICT,
     MODE_MAPPING,
@@ -16,6 +17,7 @@ from homemy_motion_gate.gate_core import (
     GateInputs,
     ModeLimits,
     MotionGate,
+    PowerCut,
     Stamped,
 )
 
@@ -373,3 +375,41 @@ def test_invalid_configuration_is_refused():
         GateConfig(mapping_limits=ModeLimits(0.2, 0.7), mission_limits=ModeLimits(0.2, 0.7), command_timeout_s=0.0)
     with pytest.raises(ValueError):
         ModeLimits(-0.1, 0.5)
+
+
+def test_the_power_is_cut_only_for_a_wheel_that_got_out_of_hand_while_it_had_power():
+    def asked(steps, cut=None):
+        """Every 0.05 s for so many seconds each. ``steps``: (seconds, cannot stop, turning, is the drive heard, power). Returns when
+        the PMU was asked."""
+
+        cut, now, heard, times = cut or PowerCut(drive_timeout_s=1.0, again_s=0.3), 0.0, 0.0, []
+        for seconds, cannot_stop, turning, is_heard, power in steps:
+            for _ in range(round(seconds / 0.05)):
+                now += 0.05
+                heard = now if is_heard else heard
+                if cut.step(now, cannot_stop, turning, heard, power):
+                    times.append(round(now, 2))
+        return times
+
+    drives, stands = (1.0, False, True, True, True), (1.0, False, False, True, True)
+    assert asked([stands, drives, stands]) == []
+    assert asked([drives, (0.1, True, True, True, True), (1.0, True, True, True, False)]) == [1.05]     # the wire of a motor breaks
+    assert asked([drives, (0.7, True, True, True, True), stands]) == [1.05, 1.35, 1.65]     # nobody cuts it, and then the drive stops it
+    assert asked([drives, (0.7, True, True, True, None), stands]) == [1.05, 1.35, 1.65]     # nothing is known of the PMU
+    assert asked([drives, (1.2, False, True, False, True)]) == [pytest.approx(2.0, abs=0.06)]     # the drive program has died
+    assert asked([stands, (3.0, False, False, False, True)]) == []                          # while the wheels stood
+    # An emergency stop on the way: the power goes first, and when it comes back the motors take a while to answer.
+    assert asked([drives, (0.3, False, True, True, False), (3.0, True, True, True, False), (2.0, True, True, True, True), stands]) == []
+    # And later it happens in earnest.
+    cut = PowerCut(drive_timeout_s=1.0, again_s=0.3)
+    assert asked([drives, (0.1, True, True, True, True), (1.0, True, True, True, False), stands, drives, (0.1, True, True, True, True)], cut) == [1.05, 4.15]
+
+
+def test_a_drive_that_was_never_heard_is_not_silent():
+    assert not PowerCut().step(100.0, False, True, None, True)
+
+
+def test_a_failed_motor_waits_for_a_new_order_like_an_emergency_stop():
+    gate = MotionGate(CONFIG)
+    gate.stopped(AFTER_MOTOR_FAULT)
+    assert gate.waiting == {MODE_MISSION: AFTER_MOTOR_FAULT, MODE_MAPPING: AFTER_MOTOR_FAULT}
