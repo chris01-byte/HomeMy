@@ -49,6 +49,7 @@ async function ladeFahrt(e, beginn = 0) {
     for (const k in d.spur) if (typeof d.spur[k] === 'string') d.spur[k] = f32(d.spur[k]);
     if (d.scans) d.scans.mm = new Uint16Array(roh(d.scans.mm));
     if (d.l2) { d.l2.p = new Int16Array(roh(d.l2.p)); d.l2.ab = [0]; d.l2.n.forEach((n, i) => d.l2.ab.push(d.l2.ab[i] + n)); }
+    for (const w of d.menschen?.wer || []) for (const k in w) w[k] = f32(w[k]);
     (d.karten || []).forEach(k => k.zellen = entrollen(k.zellen, k.b * k.h));
     fahrt = Object.assign(d, {eintrag: e}); t = Math.min(beginn, d.dauer); letzterScan = letzteWolke = letzteKarte = letzterPlan = letzteSpur = dran = -1;
     $('zeit').max = d.dauer; $('start').disabled = false; $('verlauf').hidden = false;
@@ -62,9 +63,14 @@ async function ladeFahrt(e, beginn = 0) {
 const suche = (zeiten, z) => { let a = 0, b = zeiten.length; while (a < b) { const m = (a + b) >> 1; if (zeiten[m] <= z) a = m + 1; else b = m; } return a - 1; };
 const an = (feld, z) => { const s = fahrt.spur[feld]; if (!s || !s.length) return 0; const i = Math.min(s.length - 1, Math.max(0, z / fahrt.takt)), k = Math.floor(i), r = i - k, n = Math.min(s.length - 1, k + 1); let d = s[n] - s[k]; if (feld === 'yaw') d = Math.atan2(Math.sin(d), Math.cos(d)); return s[k] + d * r; };
 const lage = z => ({x: an('x', z), y: an('y', z), yaw: an('yaw', z), nick: an('nick', z), roll: an('roll', z), hoehe: an('hoehe', z), radL: an('radL', z), radR: an('radR', z)});
+/* Zwischen zwei Lagen gleitet, wer geht; Drehung und Schritt gelten ab der nächsten. */
+const menschen = z => (fahrt.menschen?.wer || []).map(w => {
+  const i = Math.min(w.x.length - 1, z / fahrt.menschen.takt), k = Math.floor(i), n = Math.min(w.x.length - 1, k + 1), m = f => w[f][k] + (w[f][n] - w[f][k]) * (i - k);
+  return {x: m('x'), y: m('y'), weg: m('weg'), yaw: w.yaw[k], geht: w.geht[k]};
+});
 let malen = true;
 function stellen() {
-  if (!fahrt || !szene) return; const p = lage(t); szene.stelle(p); malen = true;
+  if (!fahrt || !szene) return; const p = lage(t); szene.stelle(p); szene.menschen(menschen(t)); malen = true;
   if (fahrt.scans) {
     const s = fahrt.scans, i = suche(s.t, t);
     if (i !== letzterScan) {
