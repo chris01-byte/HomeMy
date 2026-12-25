@@ -23,7 +23,7 @@ class Config:
     boot_grace_s: float = 5.0             # BOOTING ends when the PMU answers, at the latest after this
     settle_s: float = 2.0                 # mandatory checks must hold this long before READY
     self_test_timeout_s: float = 60.0     # SELF_TEST -> FAULT if a mandatory check is still missing
-    shutdown_motion_timeout_s: float = 12.0   # wait for locked motion: arms_park_max_ms of the PMU (10 s) + 2 s
+    shutdown_motion_timeout_s: float = 32.0   # wait for locked motion: the PMU locks after arms_park_max_ms (20 s, at most 30 s)
     bus_empty_v: float = 12.0             # the drives stand still for lack of supply below this motion bus voltage
     bus_empty_wait_s: float = 2.0         # after "locked": wait this long for it before the poweroff
     motion_control: str = ""              # name of the diagnostic of the motion controller, the program that parks the arms

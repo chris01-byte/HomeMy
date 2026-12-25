@@ -105,11 +105,11 @@ Firmware-Werte sind Startwerte und einstellbar, Hardware-Werte sind fest. Fenste
 | Strom | nach | wer | Wirkung |
 |---|---|---|---|
 | 1,2–1,4 A | 3–11 ms | Begrenzer im LED-Kabel | Streifen dunkel, Rest läuft |
-| 12 A im Stillstand | 2 s | Firmware, Motion-Strom | Antriebe sofort gesperrt |
+| 12 A im Stillstand | 2 s | Firmware, Motion-Strom | geordneter Stopp; ab 24,5 A Antriebe sofort gesperrt |
 | 15 A in der Einschaltrampe | 0,2 ms | Firmware | Gate schließt, Quittung nötig |
 | 45 A | 1 s | Firmware | Warnung, weniger Last |
 | 50 A im Mittel über 5 s | – | Firmware | geordneter Stopp |
-| 50 A | 2 s | Firmware | sofortiger Stopp |
+| 50 A | 2 s | Firmware | geordneter Stopp; bleibt der Strom dabei 1 s darüber, Antriebe sofort gesperrt |
 | 58–66 A (nur Antriebe) | 0,11–0,21 s | Motion-Gate | sofortiger Stopp, Speicher |
 | 59–105 A (gesamt) | 0,33–0,77 s | Hauptschalter | alles aus |
 | 88–118 A (nur Antriebe) | 2,7–5 µs | Motion-Gate, Kurzschluss | sofortiger Stopp, Speicher |
@@ -149,7 +149,7 @@ Die Firmware-Grenzen sind über die Service-Seite jederzeit änderbar, auch im B
 
 - **Aus:** Nur Akku/BMS, die Abschaltdomäne des LM74930 und ein stromsparender Weck-Latch sind versorgt (CTRL-002). ESP32, LED, PC und 5-V-Wandler sind stromlos.
 - **Start:** Kurzer Tastendruck (ca. 174 ms Entprellung) gibt ein Startfenster von 4,80–5,27 s. In dieser Zeit muss der ESP32 die Selbsthaltung `ESP_MAIN_HOLD` (IO14) setzen. Die Selbsthaltung allein schaltet den Hauptschalter nie ein (ODER-Glied U22 mit dem Startfenster auf den KILL-Eingang von U16 LTC2954).
-- **Aus per Taster:** kurzer Druck = geordnetes Herunterfahren. Gehalten: nach 3 s Warnung, nach 5 s aus, sobald die Arme liegen (Firmware); unabhängig davon trennt die Hardware nach 8,8–23,3 s (`C204` = 2,2 µF).
+- **Aus per Taster:** kurzer Druck = geordnetes Herunterfahren. Gehalten: nach 3 s Warnung, nach 5 s loslassen und aus, sobald die Arme liegen (Firmware); unabhängig davon trennt die Hardware nach 8,8–23,3 s (`C204` = 2,2 µF).
 - **Schwacher Akku:** Unter 33,5 V bricht die Firmware das Einschalten ab; unter 30,7–33,7 V schließt der Hauptschalter gar nicht erst.
 - **Antriebe:** Das Motion-Gate ist im Grundzustand aus. Es braucht eine geschlossene Stopp-Schleife an J22, einen bedienten Watchdog, ein gesetztes Freigabe-Latch (Reset-Flanke und Anforderung über IO11/IO12) und keinen Fehler. Kein automatischer Wiederanlauf nach Fehler oder Neustart (SW-003). Vor jeder Freigabe blinkt der Streifen 2 s gelb, solange sie gilt blinken seine Enden; nach 5 min Stillstand sperrt die Firmware selbst.
 - **Laden:** Bis zum eigenen Projekt Ladestation nur am Akku bei ausgeschaltetem Roboter. Ein Sensor an J24 kann Laden erkennen und die Antriebe sperren (CTRL-006, E10); er ist nicht vorhanden und in der Firmware abgeschaltet.
@@ -206,7 +206,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | E1 Kupferschienen | entfallen; Rückleiter breiter im Kupfer | Wärme an RSH1 (111 °C geschätzt eingebaut); Messung in der Erprobung, bis dahin höchstens 35 A dauernd |
 | E3 Abgänge (GP-19) | keine Sicherung je Abgang (gesperrte Anforderungen) | dünne Leitungen nur gemeinsam geschützt; Ruhestromprüfung der Firmware |
 | Lift-Wandler 20 A (2026-12-16) | Modul ohne Typenschild, 20 A | schützt J8 (12 A) und 1,0 mm² nicht mehr; vom Eigentümer getragen |
-| E4a Arme | Ablegen vor geplantem Abschalten, auch bei leerem Akku, Hitze und Messausfall | Kurzschluss, Überstrom, Überspannung, Einbruch, Stopp-Taster und fehlendes Lebenszeichen lassen die Arme fallen (keine Bremsen) |
+| E4a Arme | Ablegen vor geplantem Abschalten, bis zu 20 s, seit 2026-12-25 überall, wo die Zeit reicht | Kurzschluss, gefährliche Spannung, Schalterdefekt, Stopp-Taster und fehlendes Lebenszeichen lassen die Arme fallen (keine Bremsen); das Lebenszeichen folgt als Schritt 2 |
 | E4b Motion-Schalter defekt | Erkennung durch Firmware über `MOTION_BUS_ADC` | zwei Fehler gleichzeitig (FET + ESP32) bleiben unerkannt |
 | E4c Stopp-Taster | einkanalig an J22 auf den Freigabespeicher; kein zweiter Abschaltweg, kein eigener Trennschalter | ein Einzelfehler kann ihn unwirksam machen; vor jeder Versuchsreihe erproben, der Akkustecker muss erreichbar sein |
 | E5 5-V-Eingang | kein Überspannungsschutz; galvanisch getrennter Wandler, Stecker teilweise kodiert | `J11` nimmt weiter jeden 42-V-Stecker auf; Verwechslung oder Wandlerfehler trifft die ganze Logik |
@@ -217,7 +217,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | Basismaterial | Tg 130 (Press-fit-Qualifikation) | wenig Wärmereserve; Firmware-Temperaturstufen |
 | FW-74 Chopper-Bereitmeldung | Platine unverändert, Firmware prüft nach Hochlauf | kurz ohne Chopper bei geplantem Stopp nach Ausfall der Meldung |
 | Freigabe der Antriebe | Robotersoftware und Service-Seite jederzeit; nach einem Not-Halt nur für einen neuen Auftrag eines Menschen (2026-12-24, in der Robotersoftware noch nicht eingebaut) | wer am Roboter arbeitet, muss den Stopp-Taster verriegelt lassen oder den Akku trennen |
-| Robotersoftware schweigt | erst Arme ablegen, dann sperren (2026-12-24); ohne jedes Lebenszeichen weiter Sperre nach 0,5 s | die Antriebe bleiben bis zu 10 s länger an, ohne Verbindung zu ROS bis zu 4 s |
+| Robotersoftware schweigt | erst Arme ablegen, dann sperren (2026-12-24); ohne jedes Lebenszeichen weiter Sperre nach 0,5 s | die Antriebe bleiben bis zu 20 s länger an, ohne Verbindung zu ROS bis zu 4 s |
 | Grenzen im Betrieb änderbar | jederzeit, Bereiche unverändert | falsche Werte im Betrieb; Gegenprobe von Hand nach jedem Abgleich |
 | Kurzschlüsse | Akkuleitung und Kurzschluss direkt auf der Platine werden nicht beherrscht; Rechner kann bei starkem Kurzschluss mit ausgehen | danach gilt die Platine als beschädigt |
 

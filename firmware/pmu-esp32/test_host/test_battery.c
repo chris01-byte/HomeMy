@@ -110,7 +110,7 @@ static void test_hall_invalid(void)
     F.in.hall_mv = PMU_ADC_OVERRANGE;                  /* short to 3.3 V: 2.2 V at the pin, perhaps a foreign voltage */
     run(500, 10);
     CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && !pmu_bat_charging(&F.b) && !F.b.no_signal);
-    CHECK(pmu_ev_stop(&F.e) == PMU_STOP_NOW && last_value(&F.notes, PMU_EV_HALL_SIGNAL_INVALID) == 3300);
+    CHECK(pmu_ev_stop(&F.e) == PMU_STOP_PLANNED && last_value(&F.notes, PMU_EV_HALL_SIGNAL_INVALID) == 3300);
     hall_amps(0.0);
     run(300, 10);
     CHECK(!pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && !pmu_ev_active(&F.e, PMU_EV_CHARGE_SENSOR_OFF));

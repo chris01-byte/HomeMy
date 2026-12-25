@@ -55,7 +55,10 @@ uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32
 
 void pmu_mo_stop_planned(pmu_motion_t *m, uint32_t now_ms)
 {
-    if (m->phase == PMU_MO_PH_ENABLED) phase(m, PMU_MO_PH_PARKING, now_ms);
+    if (m->phase == PMU_MO_PH_ENABLED) {
+        phase(m, PMU_MO_PH_PARKING, now_ms);
+        pmu_delay_init(&m->f_park_i, now_ms);
+    }
     else if (m->phase != PMU_MO_PH_LOCKED && m->phase != PMU_MO_PH_PARKING) lock(m, now_ms);
 }
 
@@ -108,6 +111,12 @@ static void fail(pmu_motion_t *m, pmu_events_t *e, uint16_t code, int32_t value,
     pmu_ev_set(e, code, true, value, now);
     pmu_ev_set(e, code, false, value, now);
     lock(m, now);
+}
+
+/* The outgoing cables have no fuses (E3). Does the thinnest one last until the arms are down? 20 s: up to 24.5 A. */
+static bool cable_lasts(int32_t ma, const pmu_params_t *p)
+{
+    return (int64_t)ma * ma / 1000000 * (P(IDLE_CHECK_MS) + P(ARMS_PARK_MAX_MS)) / 1000 <= PMU_MO_CABLE_A2S;
 }
 
 void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t *p, pmu_events_t *e, uint32_t now)
@@ -209,6 +218,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         m->enabled_ms = m->moved_ms = now;
         m->idle_seen = false;
         pmu_delay_init(&m->idle, now);
+        pmu_delay_init(&m->idle_hard, now);
         pmu_delay_init(&m->f_drop, now);
         break;
     }
@@ -224,12 +234,17 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             fail(m, e, PMU_EV_MOTION_BUS_DROP, drop, now);
             break;
         }
-        /* Idle current check (FW-52): current flows although Linux reports standstill. */
-        bool hi = in->motion_idle && in->motion_ma != PMU_MEAS_INVALID && in->motion_ma > P(IDLE_CURRENT_MA);
+        /* Idle current check (FW-52): current flows although Linux reports standstill. The event asks for a planned stop:
+         * arms that hold something heavy must not drop. If a cable would not last that long, the gate closes at once. */
+        int32_t i_idle = in->motion_idle && in->motion_ma != PMU_MEAS_INVALID ? in->motion_ma : 0;
         uint32_t ic = (uint32_t)P(IDLE_CHECK_MS);
-        if (pmu_delay_update(&m->idle, hi, now, ic, 0)) {
+        if (pmu_delay_update(&m->idle_hard, !cable_lasts(i_idle, p), now, ic, 0)) {
             fail(m, e, PMU_EV_IDLE_CURRENT, in->motion_ma, now);
             break;
+        }
+        if (pmu_delay_update(&m->idle, i_idle > P(IDLE_CURRENT_MA), now, ic, 0) && !pmu_ev_active(e, PMU_EV_IDLE_CURRENT)) {
+            pmu_ev_set(e, PMU_EV_IDLE_CURRENT, true, in->motion_ma, now);
+            pmu_ev_set(e, PMU_EV_IDLE_CURRENT, false, in->motion_ma, now);
         }
         if (in->motion_idle) m->idle_seen = true;
         else m->moved_ms = now;
@@ -247,8 +262,10 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         }
         m->idle_warning = false;
         bool parked = m->park_news && in->arms_parked && in->motion_idle;
-        if (parked || dt >= (uint32_t)P(ARMS_PARK_MAX_MS)) {
-            pmu_ev_log(e, PMU_EV_MOTION_STOPPED_PLANNED, parked ? 0 : 1, now);  /* 1: time limit */
+        int32_t i = in->batt_ma != PMU_MEAS_INVALID ? in->batt_ma : in->motion_ma;
+        bool high = pmu_delay_update(&m->f_park_i, i != PMU_MEAS_INVALID && i > P(I_STOP_MA), now, PMU_MO_PARK_I_MS, 0);
+        if (parked || high || dt >= (uint32_t)P(ARMS_PARK_MAX_MS)) {
+            pmu_ev_log(e, PMU_EV_MOTION_STOPPED_PLANNED, parked ? 0 : high ? 2 : 1, now);  /* 1: time limit, 2: current */
             lock(m, now);
         }
         break;

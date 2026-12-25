@@ -663,7 +663,7 @@ Rechnung: `../../rev-a4-layout-280x260/reports/2026-12-24-a4-wandlerfehler.json`
 
 Das ergänzt den Nachtrag vom 2026-12-23 zur Freigabe nach einem Stopp: Die Software darf die Antriebe weiter selbst freigeben, nach einem Not-Halt aber nur für einen solchen neuen Auftrag. An Platine und PMU-Firmware ändert sich nichts; die PMU meldet den Not-Halt als `/homemy/safety/estop`.
 
-**Stand:** In der Robotersoftware noch nicht eingebaut. Bis dahin gilt: Auftrag abbrechen oder Steuerknüppel loslassen, erst dann den Not-Halt entriegeln.
+**Stand:** Für das Fahren seit dem 2026-12-24 gebaut, nur in der Simulation geprüft; für Arme und Lift offen. Bis zur Prüfung am Roboter gilt weiter: Auftrag abbrechen oder Steuerknüppel loslassen, erst dann den Not-Halt entriegeln.
 
 ## Nachtrag 2026-12-24: Vier Änderungen auf der Rechnerseite
 
@@ -677,3 +677,20 @@ Das ergänzt den Nachtrag vom 2026-12-23 zur Freigabe nach einem Stopp: Die Soft
 An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nicht auf echter Hardware.
 
 **Rückfallweg:** Jede Änderung ist ein eigener Commit und lässt sich einzeln zurücknehmen.
+
+## Nachtrag 2026-12-25: Der Arm fällt nicht mehr wegen Aussetzern (ergänzt E4a)
+
+**Ausgangslage:** Neue Regel des Projektinhabers vom 2026-12-24 (getroffen in der Sitzung für den Roboterarm): Der Arm fällt nicht wegen Aussetzern von Rechner, Programm oder Leitung. Er hält seine Stellung oder senkt sich langsam ab; fallen darf er nur, wenn der Strom weg ist. Die PMU trennte aber auch in Fällen sofort, die Zeit lassen, und gab den Armen nur 10 s.
+
+**Entscheidung des Projektinhabers** (Antwort „ja“ auf den Vorschlag in zwei Schritten):
+
+1. **Sofort, nur in der Software:** Die Arme bekommen 20 s. Zu hoher Akkustrom, zu hoher Strom im Stillstand, ein zu warmer Hauptschalter und fremde Spannung am Ladestromsensor stoppen geordnet. Zwei Grenzen bleiben sofort: Der Akkustrom liegt trotz stehender Räder noch 1 s über 50 A, oder die dünnste Leitung hielte den Strom nicht bis zum Ende aus (über 24,5 A). Die Frist für das Herunterfahren steigt auf 100 s, und das Blitzen beim gehaltenen Taster endet nach 5 s als Zeichen zum Loslassen.
+2. **Erst nach zwei Versuchen am Prüfstand:** Bei einem Rechnerausfall bleibt der Strom an, und die PMU senkt die Arme selbst langsam ab. Vorher muss gezeigt sein, dass ein echter Armmotor ohne Rechner hält und dass Räder und Lift von selbst stehen bleiben.
+
+**Warum nicht gleich alles:** Nach unseren Unterlagen behalten die Radmotoren ihre letzte Drehzahl, bis sie einen Stopp bekommen. Heute hält sie bei einem Rechnerausfall nur das Trennen des Stroms an.
+
+**Restrisiko:** Bis Schritt 2 fallen erhobene Arme bei einem Rechnerausfall weiterhin, danach noch bei Not-Halt, Kurzschluss, gefährlicher Spannung, Schalterdefekt und Ausfall der PMU. Während des geordneten Stopps bleiben die Antriebe bis zu 20 s versorgt; Räder und Lift muss die Robotersoftware selbst anhalten. **Das tut sie für das Fahren noch nicht** (gemessen am 2026-12-25 mit der nachgebildeten PMU) und muss es vor der ersten Bewegung mit PMU können.
+
+**Folgen:** Keine Änderung an der Platine. Einzelheiten und Voraussetzungen: `../../../../docs/decisions/2026-12-25-arms-go-down-first.md`. Geprüft nur mit der nachgebildeten PMU.
+
+**Rückfallweg:** `stopp: sofort` je Ereignis in `../../../../contracts/hardware/pmu-events.yaml`, `arms_park_max_ms` auf 10 s.

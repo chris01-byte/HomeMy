@@ -339,22 +339,28 @@ static void cause_hot(void) { W.board.th20_c = W.board.th21_c = 85; }
 static void cause_ntc(void) { W.board.th20_open = true; }
 static void cause_ina(void) { W.board.ina_off = true; }
 static void cause_hall(void) { W.board.hall_off = true; }
+static void cause_hall_high(void) { W.board.hall_zero_v = 1.0; }       /* foreign voltage on the sensor cable */
+static void cause_main_hot(void) { W.board.th20_c = W.board.th21_c + 10; }
+
+static uint32_t park_max(void) { return (uint32_t)pmu_param_get(&W.app.params, PMU_P_ARMS_PARK_MAX_MS); }
 
 static void test_arms_first(void)
 {
-    /* Empty battery, hot board and failed measurements: the arms are laid down before motion is locked (E4a). */
+    /* Everything that leaves the time: the arms are laid down before motion is locked (E4a). */
     static const struct { void (*make)(void); uint16_t event; uint32_t delay_ms; uint8_t inhibit; bool shutdown; } CASES[] = {
         {cause_empty, PMU_EV_UV_SHUTDOWN, 5000, PMU_INH_FAULT_ACTIVE, true},
         {cause_hot, PMU_EV_T_SHUTDOWN, 2000, PMU_INH_FAULT_ACTIVE, true},
         {cause_ntc, PMU_EV_T_SENSOR_INVALID, 2000, PMU_INH_FAULT_ACTIVE, false},
         {cause_ina, PMU_EV_MEAS_INVALID, 1000, PMU_INH_FAULT_ACTIVE, false},
-        {cause_hall, PMU_EV_HALL_NO_SIGNAL, 200, PMU_INH_CHARGING, false}};
+        {cause_hall, PMU_EV_HALL_NO_SIGNAL, 200, PMU_INH_CHARGING, false},
+        {cause_hall_high, PMU_EV_HALL_SIGNAL_INVALID, 200, PMU_INH_FAULT_ACTIVE, false},
+        {cause_main_hot, PMU_EV_MAIN_SWITCH_HOT, 2000, PMU_INH_FAULT_ACK, false}};
     for (size_t i = 0; i < sizeof CASES / sizeof CASES[0]; i++) {
         bool asked;
         enabled();
         W.lx.park_ms = 4000;
         CASES[i].make();
-        uint32_t took = until_locked(20000, &asked);
+        uint32_t took = until_locked(30000, &asked);
         CHECK(asked && saw(&W.bus, CASES[i].event) && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0);
         CHECK(took >= CASES[i].delay_ms + 4000 && took <= CASES[i].delay_ms + 4300);
         run_ms(20);
@@ -364,8 +370,8 @@ static void test_arms_first(void)
         /* Nobody lays down the arms: locked after arms_park_max_ms. */
         enabled();
         CASES[i].make();
-        took = until_locked(20000, &asked);
-        CHECK(asked && took >= CASES[i].delay_ms + 10000 && took <= CASES[i].delay_ms + 10050);
+        took = until_locked(30000, &asked);
+        CHECK(asked && park_max() == 20000 && took >= CASES[i].delay_ms + park_max() && took <= CASES[i].delay_ms + park_max() + 50);
         CHECK(event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1);
     }
 
@@ -389,6 +395,60 @@ static void test_arms_first(void)
     W.board.permit = false;
     run_ms(20);
     CHECK(!W.pins.motion_request && status()[2] == PMU_MS_LOCKED);
+}
+
+static void test_current_too_high(void)
+{
+    /* 53 A from the battery for 2 s: base and lift stop, the current falls, and the arms have time to go down (FW-50). */
+    bool asked;
+    enabled();
+    W.lx.park_ms = 4000;
+    W.lx.flags = 0;
+    W.board.motion_a = 50;
+    run_ms(1900);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && (status()[3] & PMU_RQ_PARK_ARMS) && saw(&W.bus, PMU_EV_I_STOP));
+    W.board.motion_a = 8;
+    uint32_t took = until_locked(30000, &asked);
+    CHECK(asked && took >= 3700 && took <= 4300 && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0);
+    run_ms(100);
+    CHECK(inhibit() & 1u << PMU_INH_FAULT_ACK);
+
+    /* It does not fall: that is no work any more but a fault. Locked 1 s after the stop began. */
+    enabled();
+    W.lx.park_ms = 4000;
+    W.lx.flags = 0;
+    W.board.motion_a = 50;
+    took = until_locked(30000, &asked);
+    CHECK(asked && took >= 2950 && took <= 3150 && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 2);
+
+    /* The same during a stop for another reason; a gap starts the second anew. */
+    enabled();
+    W.lx.flags = 0;
+    command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
+    for (int k = 0; k < 3; k++) {
+        W.board.motion_a = 50;
+        run_ms(900);
+        W.board.motion_a = 8;
+        run_ms(100);
+    }
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED);
+    W.board.motion_a = 50;
+    run_ms(1100);
+    CHECK(status()[2] == PMU_MS_LOCKED && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 2);
+
+    /* The next stop has its own second. */
+    W.board.motion_a = 0;
+    run_ms(12000);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    run_ms(3000);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.motion_a = 50;
+    run_ms(100);
+    command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
+    run_ms(800);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED);
 }
 
 static void test_empty_battery_under_load(void)
@@ -435,8 +495,8 @@ static void test_old_parked_report(void)
     W.lx.flags = PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
     run_ms(500);
     command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
-    uint32_t took = until_locked(20000, &asked);
-    CHECK(took >= 10000 && took <= 10050 && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1);
+    uint32_t took = until_locked(30000, &asked);
+    CHECK(took >= park_max() && took <= park_max() + 50 && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1);
 }
 
 static void test_enable_after_start(void)
@@ -760,7 +820,7 @@ static void test_lock_after_standstill(void)
 static void test_button_held(void)
 {
     /* The arms go down from the first moment on. Warning after 3 s; from 5 s on the PMU no longer waits for Linux. */
-    static const struct { uint32_t park_ms, off_from, off_to; } CASES[] = {{2000, 5000, 5060}, {6000, 6000, 6300}, {0, 10000, 10100}};
+    static const struct { uint32_t park_ms, off_from, off_to; } CASES[] = {{2000, 5000, 5060}, {6000, 6000, 6300}, {0, 20000, 20100}};
     for (size_t i = 0; i < sizeof CASES / sizeof CASES[0]; i++) {
         enabled();
         W.lx.park_ms = CASES[i].park_ms;
@@ -772,11 +832,25 @@ static void test_button_held(void)
         CHECK(W.pins.led_state == PMU_LC_SHUTTING_DOWN);
         run_ms(200);
         CHECK(W.pins.led_state == PMU_LED_BUTTON_HELD && W.pins.main_hold);
-        while (W.pins.main_hold && W.t - t0 < 20000) run_ms(10);
+        while (W.pins.main_hold && W.t - t0 < 30000) run_ms(10);
         CHECK(W.t - t0 >= CASES[i].off_from && W.t - t0 <= CASES[i].off_to && !W.pins.motion_request);
         CHECK(event_value(PMU_EV_POWER_OFF) == PMU_EV_BUTTON_FORCED_OFF && saw(&W.bus, PMU_EV_BUTTON_FORCED_OFF));
         CHECK(event_value(PMU_EV_MOTION_STOPPED_PLANNED) == (CASES[i].park_ms ? 0 : 1));
     }
+
+    /* Let go after 5 s, when the flashing ends: it waits for the arms and then switches off without Linux. */
+    enabled();
+    W.lx.park_ms = 12000;
+    W.board.button = true;
+    run_ms(4900);
+    CHECK(W.pins.led_state == PMU_LED_BUTTON_HELD);
+    run_ms(200);
+    CHECK(W.pins.led_state == PMU_LC_SHUTTING_DOWN && saw(&W.bus, PMU_EV_BUTTON_FORCED_OFF));
+    W.board.button = false;
+    run_ms(6000);
+    CHECK(W.pins.main_hold && W.pins.motion_request);
+    run_ms(1300);
+    CHECK(!W.pins.main_hold && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0);
 
     /* Let go after 4 s: an ordinary shutdown that waits for Linux. */
     enabled();
@@ -986,16 +1060,31 @@ static void test_chopper_supervision(void)
 
 static void test_idle_current_and_ack(void)
 {
+    /* More time for the arms means less current that a cable bears for so long: 22 A for 22 s, but not for 32 s. */
+    for (int k = 0; k < 2; k++) {
+        enabled();
+        CHECK(pmu_param_write(&W.app.params, 0x0405, k ? 30000 : 20000, true, 0) == PMU_PS_OK);
+        W.lx.flags = PMU_HB_MOTION_IDLE;
+        W.board.motion_a = 22.0;
+        run_ms(2200);
+        CHECK(status()[2] == (k ? PMU_MS_LOCKED : PMU_MS_STOPPING_PLANNED) && saw(&W.bus, PMU_EV_IDLE_CURRENT));
+    }
+
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
     run_ms(400);
     W.lx.flags = PMU_HB_MOTION_IDLE;
-    W.board.motion_a = 15.0;                                   /* 15 A although Linux reports standstill */
+    W.board.motion_a = 15.0;                                   /* 15 A although Linux reports standstill: arms first */
+    run_ms(1900);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && (status()[3] & PMU_RQ_PARK_ARMS) && saw(&W.bus, PMU_EV_IDLE_CURRENT));
+    W.board.motion_a = 26.0;                                   /* more than the thinnest cable bears that long: at once */
     run_ms(1900);
     CHECK(W.pins.motion_request);
     run_ms(300);
-    CHECK(!W.pins.motion_request && saw(&W.bus, PMU_EV_IDLE_CURRENT));
+    CHECK(!W.pins.motion_request && event_value(PMU_EV_IDLE_CURRENT) > 14000);
     CHECK(inhibit() & 1u << PMU_INH_FAULT_ACK && inhibit() & 1u << PMU_INH_FAULT_ACTIVE);
     CHECK(W.pins.led_state == PMU_LC_FAULT);
     W.board.motion_a = 0;
@@ -1421,12 +1510,12 @@ static void test_hall_and_soc_in_app(void)
     run_ms(300);
     CHECK(!(inhibit() & 1u << PMU_INH_CHARGING));
 
-    /* Too high a voltage on the sensor cable: immediate stop. */
+    /* Too high a voltage on the sensor cable: nothing about the drives, so the arms go down first. */
     enabled();
     W.lx.park_ms = 4000;
     W.board.hall_zero_v = 1.0;
     run_ms(300);
-    CHECK(status()[2] == PMU_MS_LOCKED && saw(&W.bus, PMU_EV_HALL_SIGNAL_INVALID));
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && saw(&W.bus, PMU_EV_HALL_SIGNAL_INVALID));
 
     /* Robot without the sensor: works after the setting, which only locked drives allow. */
     world_init();
@@ -1831,6 +1920,7 @@ int main(void)
 {
     test_start_enable_planned_stop();
     test_arms_first();
+    test_current_too_high();
     test_empty_battery_under_load();
     test_old_parked_report();
     test_enable_after_start();

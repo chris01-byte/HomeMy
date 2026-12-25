@@ -705,7 +705,8 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     store_defects(a);
     /* Displayed state: the button first, then what the lifecycle says; the warning only replaces the states of Linux. */
     a->led_shown = a->lc.out.led_state;
-    if (held >= PMU_BUTTON_WARN_MS && !a->lc.out.released) a->led_shown = PMU_LED_BUTTON_HELD;
+    /* The flashing ends after 5 s: let go now. Whoever goes on holding makes the hardware cut the power while the arms go down. */
+    if (held >= PMU_BUTTON_WARN_MS && held < PMU_BUTTON_FORCE_MS && !a->lc.out.released) a->led_shown = PMU_LED_BUTTON_HELD;
     else if (pmu_mo_warning(&a->mo) && a->led_shown <= PMU_LC_OPERATING) a->led_shown = PMU_LED_MOTION_WARNING;
     if (a->lc.out.released) pmu_bat_save(&a->bat, false);         /* last count before the PMU switches off */
 

@@ -87,6 +87,6 @@ Stand: 37 Tests, 0 Fehler, zusammen mit Firmware und ROS-Paketen auch über `fir
 ## Grenzen
 
 - Eine ganze Aufzeichnung über den echten Bus zu lesen dauert etwa 8 s; die Seite zeigt solange „Lese Aufzeichnung …“.
-- „Arme abgelegt“ und „Stillstand“ kann nur die Robotersoftware melden. Mit festem Zustand (`--linux-state`) meldet der Dienst am echten Bus keines von beiden: Ein geordneter Stopp dauert dann die volle Höchstzeit (10 s), und ein Update geht nur, solange die Antriebe seit dem Start der PMU nicht freigegeben waren.
+- „Arme abgelegt“ und „Stillstand“ kann nur die Robotersoftware melden. Mit festem Zustand (`--linux-state`) meldet der Dienst am echten Bus keines von beiden: Ein geordneter Stopp dauert dann die volle Höchstzeit (20 s), und ein Update geht nur, solange die Antriebe seit dem Start der PMU nicht freigegeben waren.
 - Der Weg über SocketCAN ist geschrieben, aber noch nicht mit einem echten oder virtuellen CAN-Bus getestet.
 - Sitzungen liegen nur im Speicher; nach einem Neustart des Dienstes neu anmelden.
