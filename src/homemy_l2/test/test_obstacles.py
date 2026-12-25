@@ -9,7 +9,7 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, FilterLimits, ObstacleFilter, arms_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
@@ -584,6 +584,14 @@ def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
     standing = [i for i, x in enumerate(way) if x == 0.02]
     assert all(held[i] >= 2 for i in standing)
     assert held[len(way) - 1] == 0
+
+
+def test_counting_row_for_row_gives_the_same_as_all_pairs():
+    rng = np.random.default_rng(6)
+    found, counts = rng.uniform((-0.9, -0.9, 0.0), (0.9, 0.9, 1.35), (700, 3)), rng.integers(1, 80, 700)
+    beside = (np.abs(found[:, None, ::2] - found[None, :, ::2]) < OUT_AROUND).all(axis=2)
+    total, most = _around(found, counts, *OUT_AROUND)
+    assert np.array_equal(total, beside @ counts) and np.array_equal(most, (beside * counts).max(axis=1))
 
 
 def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_the_door_is_measured():

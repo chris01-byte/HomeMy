@@ -169,15 +169,29 @@ def condense(points, weights, size):
     return np.column_stack([np.bincount(index, weights * points[:, i]) / total for i in range(3)]), total
 
 
-def _where_they_begin(points, size, share=0.05):
+def _where_they_begin(points, index, counts, share=0.05):
     """x at which the points of every cell begin, seen from the robot: only this share of them is nearer, by noise.
 
     The mean lies up to 2.5 cm behind the edge of a thing that fills the cell. For the end of a door handle that was the
     difference between inside and outside the stop zone (simulation, 2026-12-24).
     """
-    index, counts = cells(points, size)
-    order = np.lexsort((np.abs(points[:, 0]), index))
+    order = np.argsort(index + np.abs(points[:, 0]) / 10.0)         # by cell, and in each cell the nearest first
     return points[order[np.cumsum(counts) - counts + (share * (counts - 1)).astype(int)], 0]
+
+
+def _around(found, counts, along, height):
+    """For every cell the sum and the greatest of the counts within this distance in x and z.
+
+    Row for row: all pairs at once took 40 ms when somebody had walked away close to the robot and left 2 000 cells.
+    """
+    total, most, order = np.zeros(len(found)), np.zeros(len(found)), np.argsort(found[:, 2])
+    x, z, counts = found[order, 0], found[order, 2], counts[order]
+    for begin in range(0, len(z), 64):
+        some = slice(begin, begin + 64)
+        low, high = np.searchsorted(z, z[some][[0, -1]] + [-height, height], side="left")
+        near = (np.abs(x[some, None] - x[low:high]) < along) & (np.abs(z[some, None] - z[low:high]) < height)
+        total[order[some]], most[order[some]] = near @ counts[low:high], (near * counts[low:high]).max(axis=1)
+    return total, most
 
 
 def _in_cells_of(points, others, size):
@@ -590,15 +604,15 @@ class ObstacleFilter:
             stays[old[in_view]] = False
         known = np.vstack([known[stays], near])
         self.out = where, known, np.concatenate([seen[stays], np.full(len(near), 0.0 if stamp is None else stamp)])
-        found, points_in_it = condense(known, np.ones(len(known)), self.limits.voxel)
-        beside = (np.abs(found[:, None, ::2] - found[None, :, ::2]) < OUT_AROUND).all(axis=2)       # x and z
-        if not len(found):
-            return found, np.zeros(0, bool)
-        index, _ = cells(known, self.limits.voxel)
+        if not len(known):
+            return known, np.zeros(0, bool)
+        index, points_in_it = cells(known, self.limits.voxel)
+        found = np.column_stack([np.bincount(index, column) / points_in_it for column in known.T])
+        total, most = _around(found, points_in_it, *OUT_AROUND)
         present = np.bincount(index, np.concatenate([age[stays] < self.limits.memory, np.ones(len(near), bool)])) > 0
-        found[:, 0] = _where_they_begin(known, self.limits.voxel)
+        found[:, 0] = _where_they_begin(known, index, points_in_it)
         # Right beside a handle the noise of the leaf would borrow its points: such a cell is much weaker than the handle's.
-        sure = (beside @ points_in_it >= SURE_OUT) & (points_in_it >= STRAYS * (beside * points_in_it).max(axis=1))
+        sure = (total >= SURE_OUT) & (points_in_it >= STRAYS * most)
         return found[sure], present[sure]
 
     def _out_in_a_door(self, obstacles, weights, close, every_point):
