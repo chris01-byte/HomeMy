@@ -20,6 +20,7 @@ Inputs:
 | `/homemy/lifecycle/state` | `std_msgs/String`, latched | lifecycle state | 3.0 s |
 | `/homemy/safety/estop` | `std_msgs/Bool` | emergency stop pressed | 1.0 s |
 | `/homemy/drivebase/state_json` | `std_msgs/String` | `ready`: the drive can move now; `motors_on_since`: when the drive found motors that had no power before, null if it noticed nothing since its start | `ready` 1.0 s; `motors_on_since` none, see rule 6 |
+| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus` | only on a robot with a PMU (`pmu_status_topic`): `motion_state` and `estop_seq`, see rule 8 | 1.0 s |
 | `/homemy/localization/ready` | `std_msgs/Bool` | position on the map is trusted | 1.0 s |
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
@@ -56,6 +57,11 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    - An emergency stop counts even if it is over before the next cycle.
 7. **Nothing else latches here.** When any other cause is gone, the gate opens again at the next cycle. Hardware faults latch in hardware and in the lifecycle state (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
 
+8. **On a robot with a PMU the PMU has the say over the motors** ([`pmu-linux.md`](pmu-linux.md), [`motion-control.md`](motion-control.md)). `robot.launch.py` sets `pmu_status_topic` together with `use_lifecycle_bridge:=false`; without it nothing of this applies.
+   - The gate is open only while `/pmu/status` says `motion_state` = `ENABLED` and is not older than 1 s. Otherwise the reason is `pmu_not_enabled`. So the wheels stand while the PMU has the arms laid down for up to 20 s before it cuts the power; the lifecycle state stays READY in that time on purpose. It is a pause: a running mission waits as for a drive that does not answer.
+   - Another `estop_seq` than the one heard before counts as an emergency stop (rule 6), also if nobody here saw the button. Empty means not known and changes nothing.
+   - `motors_on_since` counts for nothing there: every enable gives the motors their power back, and that would end the order that asked for it.
+
 When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own watchdog is always fed with a known command.
 
 ## Reactive Protection
@@ -79,7 +85,7 @@ Known gaps:
 
 ## Validation So Far
 
-Simulation only. 2026-12-24: the wait for a new order with 8 unit tests (mission, by hand, ended while pressed, between two cycles, silent mission manager or controller, idle robot) and 3 ROS tests (press and release within one cycle, motors without power, what the drive says first), and the drive that cannot move with 1 unit test. The ROS tests fail without rule 6. In the whole software both kinds of emergency stop end the running order, and the robot stands until a new one comes (`src/homemy_bringup/test/test_drive_sim_e2e.py`). 2026-12-23: driving by hand without protection (unit and ROS test: at a wall, without a scan, with emergency stop, lifecycle, silent controller, speed limit; a mission stops at the same wall); the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
+Simulation only. 2026-12-25: rule 8 with 3 ROS tests (each motion state, no status any more, another `estop_seq`, new power for the motors, no PMU). 2026-12-24: the wait for a new order with 8 unit tests (mission, by hand, ended while pressed, between two cycles, silent mission manager or controller, idle robot) and 3 ROS tests (press and release within one cycle, motors without power, what the drive says first), and the drive that cannot move with 1 unit test. The ROS tests fail without rule 6. In the whole software both kinds of emergency stop end the running order, and the robot stands until a new one comes (`src/homemy_bringup/test/test_drive_sim_e2e.py`). 2026-12-23: driving by hand without protection (unit and ROS test: at a wall, without a scan, with emergency stop, lifecycle, silent controller, speed limit; a mission stops at the same wall); the smaller side margin with unit tests of the check (0.68 m door, offsets, ahead, behind, askew), a ROS test (only slowly, only in a mission, only while it is told, never below 0.5 cm), and the first drive through a 0.68 m door at the first attempt.
 
 2026-11-19:
 
@@ -92,7 +98,7 @@ Simulation only. 2026-12-24: the wait for a new order with 8 unit tests (mission
 
 - Arm side of the gate (drive or arms, measured standstill), software concept section 5.4.
 - The PMU motion gate and its link to this node.
-- **With a PMU, `motors_on_since` can no longer stand for an emergency stop.** Every `MOTION_ENABLE` gives the motors their power back, so the value changes at the start of each order, and rule 6 would end the very order that asked for it. When the part that asks for `MOTION_ENABLE` is built, the PMU's count of emergency stops must decide instead (`estop_seq`, contracts of the PMU), and the drive's value only where there is no PMU.
+- With a PMU nobody asks for `MOTION_ENABLE` yet. An order would have to: until then the drive is not ready, and orders are refused.
 - A short obstacle memory for the blind sectors.
 - Measured margins, speeds, and clear time.
 

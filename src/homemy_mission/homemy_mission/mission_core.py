@@ -212,6 +212,7 @@ class Mission:
     protection_lost_at: Optional[float] = None
     protection_missed_at: Optional[float] = None    # last time at which an input was missing
     pauses: int = 0
+    askew: bool = False                 # it is there, but it could not turn as it should
     history: list = field(default_factory=list)
 
     @property
@@ -226,9 +227,18 @@ class Mission:
         self.phase = self.step
         self.note(now, f"attempt {self.attempt} accepted: {self.step}")
 
-    def step_done(self, now: float) -> bool:
-        """The present step has succeeded; returns True when another one follows."""
+    def step_done(self, now: float, broke_off: str = "") -> bool:
+        """The present step has succeeded; returns True when another one follows.
 
+        ``broke_off``: Nav2 counts a robot within 18 cm of the goal as arrived even if the drive broke off there, and then it may still
+        look anywhere. At a table the approach turns it. In a room it tries again, and in the end being there is enough.
+        """
+
+        if broke_off and self.step == DRIVE and self.table is None:
+            if self.attempt < self.policy.max_attempts:
+                self.drive_failed(now, broke_off)
+                return False
+            self.askew = True
         steps = [LEAVE, DRIVE] + [APPROACH] * (self.table is not None)
         if self.step == steps[-1]:
             self.arrived(now)
@@ -336,7 +346,10 @@ MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet da
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."
 DRIVE_HINT = "Der Antrieb antwortet nicht, HomeMY wartet darauf."
+PMU_NOT_ENABLED = "pmu_not_enabled"        # a reason of the motion gate on a robot with a PMU: a pause, like a drive that does not answer
+PMU_HINT = "Die PMU hat die Motoren nicht freigegeben, HomeMY wartet darauf."
 DRIVE_TOO_LONG_HINT = "Der Antrieb hat zu lange nicht geantwortet."
+ASKEW_HINT = "HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
 STOPPED_HINTS = {
     "emergency_stop": "Der Not-Halt wurde gedrückt. HomeMY fährt erst mit einem neuen Auftrag weiter.",
     "motor_power_lost": "Die Motoren waren ohne Strom, zum Beispiel durch den Not-Halt. HomeMY fährt erst mit einem neuen Auftrag weiter.",

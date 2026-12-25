@@ -1,8 +1,12 @@
 """Tests of the simulated operator's direction-pad decisions."""
 
+import json
 import math
 
-from homemy_simulation.sim_controller_node import RouteFollower
+import numpy as np
+import pytest
+
+from homemy_simulation.sim_controller_node import LineFollower, RouteFollower, load_follower
 
 
 def test_turns_first_then_drives_straight():
@@ -30,3 +34,51 @@ def test_advances_through_waypoints_and_stops_at_the_end():
     assert follower.index == 1
     assert follower.press((1.0, 0.95, math.pi / 2)) == (0.0, 0.0)
     assert follower.done
+
+
+def farthest_beside(person, line, late, before_x):
+    """How far the axle gets from the line, in metres. Commands arrive so many cycles late, the drive takes over a new one only every
+    0.1 s, and the motors have their ramps.
+
+    Only before x: where it turns round, it rolls on over the end for as long as the command is late.
+    """
+
+    x, y, yaw, wheels, orders, worst = *line[0], 0.0, np.zeros(2), [(0.0, 0.0)] * late, 0.0
+    a, b = np.array(line[:-1], dtype=float), np.array(line[1:], dtype=float)
+    leg = b - a
+    turn = forward = 0.0
+    for tick in range(20 * 240):
+        if person.done:
+            return worst
+        orders.append(person.press((x, y, yaw)))
+        arrived = orders.pop(0)
+        if tick % 2:
+            turn, forward = arrived
+        goal = np.array([0.12 * forward - 0.4 * turn * 0.2, 0.12 * forward + 0.4 * turn * 0.2])
+        for _ in range(5):
+            wheels += np.clip(goal - wheels, -0.02, 0.02)
+            yaw += (wheels[1] - wheels[0]) / 0.4 * 0.01
+            x, y = x + wheels.mean() * math.cos(yaw) * 0.01, y + wheels.mean() * math.sin(yaw) * 0.01
+        at = np.clip(((np.array([x, y]) - a) * leg).sum(axis=1) / (leg ** 2).sum(axis=1), 0.0, 1.0)
+        if x < before_x:
+            worst = max(worst, float(np.hypot(*(a + at[:, None] * leg - (x, y)).T).min()))
+    raise AssertionError(f"not done, on the way to point {person.index}")
+
+
+@pytest.mark.parametrize("late", [2, 5])
+def test_a_practised_person_keeps_to_a_curved_line_and_comes_back(late):
+    """Through a door of 68 cm HomeMy has 3 cm on each side."""
+
+    curve = [(round(0.06 * i, 3), round(0.12 * (math.cos(math.pi * 0.06 * i / 1.2) - 1), 4)) for i in range(28)]
+    line = curve + [(2.2, -0.6)] + curve[::-1]
+    person = LineFollower(line)
+    assert farthest_beside(person, line, late, before_x=1.3) < 0.005
+    assert person.done and person.press((0.0, 0.0, 0.0)) == (0.0, 0.0)
+
+
+def test_the_world_says_who_steers(tmp_path):
+    for person, kind in (({}, RouteFollower), ({"taps": True}, RouteFollower), ({"line": True, "ahead_m": 0.2}, LineFollower)):
+        (tmp_path / "home.json").write_text(json.dumps({"mapping_route": {"waypoints": [[0, 0], [1, 0]], "person": person}}))
+        follower = load_follower(str(tmp_path / "home.json"))
+        assert type(follower) is kind and follower.waypoints == [(0.0, 0.0), (1.0, 0.0)]
+    assert follower.ahead == 0.2

@@ -65,6 +65,8 @@ Simulation, 2026-12-24. The three rows of the table above are tests now:
 | The switch cuts the motor power for 17 s, order running | the order waits, and ends as `motor_power_lost` when the power is back; the same standstill; a new order drives | the same |
 | Driven by hand, the direction pad still held | the robot stays until the pad has been let go once, with the button (whole software) and with the switch (drive program: less than 2 mm in 2 s) | the same and `test_drivebase_sim.py` |
 | No stop: the USB cable of the drive is pulled | drives on by itself, as before | `test_drivebase_sim.py` |
+| Button, and on the next order the switch, in the middle of a door of 68 cm | 0.0 cm and 0.0 degrees in the 12 s after the release; the new order drives on out of the door | drive `nothalt` of `tools/fahrsimulation` |
+| The switch in the middle of such a door, and somebody rolls the robot 40 cm back and turns it by 12 degrees | it finds itself again within 12 s, 3 cm beside the truth; the new order arrives | the same |
 | The button at the simulated power board, the direction pad still held | after the release the motion gate stays shut until the pad has been let go once | `src/homemy_boot_manager/test/test_chain.py` |
 
 Also new: while the drive does not answer, an order waits for up to 180 s instead of failing after 11 s, and the app says why. After every emergency stop the robot looks where it stands, because it may have been pushed.

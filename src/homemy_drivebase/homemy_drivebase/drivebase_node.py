@@ -327,6 +327,7 @@ class BaseHardware(Node):
         self.encoder_config_fault_latched = False
         # Waren die Motoren ohne Strom? Siehe _notice_power_loss.
         self.motors_on_since = None
+        self.loss_noticed = False           # und seitdem kamen unsere Werte noch nicht wieder hinein
         self.wait_for_zero = False
 
         # -------------------------------------------------------------------
@@ -807,11 +808,16 @@ class BaseHardware(Node):
         Der Treiber faehrt dann erst wieder, wenn einmal null befohlen wurde. Den
         Auftrag beendet die Bewegungsfreigabe, sobald sie ein neues
         motors_on_since sieht (contracts/ros/motion-gate.md, Regel 6).
+
+        Scheitert danach das Schreiben der Werte, stehen beim naechsten
+        Verbinden immer noch die alten in den Motoren. Das ist derselbe
+        Stromausfall und beendet nicht den Auftrag, den inzwischen jemand gab.
         """
         kept = self._settings_kept()
         if kept is None:
             return False
-        if not kept:
+        if not kept and not self.loss_noticed:
+            self.loss_noticed = True
             self.motors_on_since = time.time()
             self.wait_for_zero = True
             self.cmd_v = self.cmd_w = 0.0
@@ -846,6 +852,7 @@ class BaseHardware(Node):
                         f'Anfahrparameter Motor {motor_id}, Reg 0x{register:04X} '
                         'nicht bestaetigt')
                     return False
+        self.loss_noticed = False
         self.get_logger().info(
             f'Anfahrverhalten bestaetigt: Beschleunigen {self.accel_ms} ms, '
             f'Bremsen {self.decel_ms} ms, Startdrehzahl {self.start_speed_rpm} rpm.')

@@ -293,10 +293,10 @@ class Nothalt:
 
     knopf:    Die Software erfährt davon, wie später von der PMU.
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
-    schieben: Wie schalter, und jemand rollt den Roboter 45 cm zurück und dreht ihn ein wenig. Die Räder melden davon nichts.
+    schieben: Wie schalter, und jemand rollt den Roboter zurück, so weit es geht, und dreht ihn ein wenig. Die Räder melden davon nichts.
     """
 
-    GESCHOBEN = {"push_m": -0.45, "push_deg": 12.0}
+    SCHUEBE = {"push_m": (-0.45, -0.40, -0.35, -0.30, -0.25), "push_deg": (12.0, -12.0, 8.0, -8.0)}       # der erste, für den Platz ist
 
     ARTEN = {"knopf": ("lifecycle_bridge", "estop_pressed", True, "emergency_stop", "Not-Halt gedrückt, mitten in der"),
              "schalter": ("homemy_sim_base", "motor_power", False, "motor_power_lost", "Not-Halt am Schalter, die Motoren sind ohne Strom, mitten in der")}
@@ -323,12 +323,18 @@ class Nothalt:
         return self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=name, value=wert)]))
 
     def schieben(self):
-        for name, wert in self.GESCHOBEN.items():
-            ruf = self.setzen(name, wert)
-            self.f.bis(ruf.done, 10.0, "Antwort der Simulation")
-            if not ruf.result().results[0].successful:
+        getan, self.geschoben_um = {}, self.f.rek.jetzt()
+        for name, werte in self.SCHUEBE.items():
+            for wert in werte:
+                ruf = self.setzen(name, wert)
+                self.f.bis(ruf.done, 10.0, "Antwort der Simulation")
+                if ruf.result().results[0].successful:
+                    getan[name] = wert
+                    break
+            else:
                 raise Gescheitert(f"ließ sich nicht schieben: {ruf.result().results[0].reason}")
-        self.f.rek.ereignis("Jemand rollt HomeMY von Hand 45 cm zurück und dreht ihn etwas. Die Räder merken davon nichts.", quelle="Prüfung")
+        self.f.rek.ereignis(f"Jemand rollt HomeMY von Hand {-100 * getan['push_m']:.0f} cm zurück und dreht ihn um {abs(getan['push_deg']):.0f}°. "
+                            "Die Räder merken davon nichts.", quelle="Prüfung")
 
     def loesen(self):
         """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""
@@ -352,6 +358,7 @@ class Nothalt:
         self.f.rek.ereignis("12 Sekunden später: HomeMY steht noch genau dort und wartet auf einen neuen Auftrag.")
         if geschoben:
             self.f.bis(lambda: self.f.status["ortung"].get("ready"), 60, "die Ortung nach dem Schieben")
+            self.f.rek.unwissend.append((self.geschoben_um, self.f.rek.jetzt()))
             weit = 100 * self.f.rek.ortungsfehler()[-1, 1]
             self.f.rek.ereignis(f"HomeMY weiß wieder, wo er steht, auf {weit:.0f} cm genau.")
         return True
@@ -596,7 +603,7 @@ def main():
         f.warte(1.0)
         z, a = f.rek.zustand, f.anlage or {}
         o = f.rek.ortungsfehler()
-        ort = [] if o is None else o[:, 1].tolist()
+        ort = [] if o is None else [weit for t, weit in o if not any(von <= t <= bis for von, bis in f.rek.unwissend)]
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.

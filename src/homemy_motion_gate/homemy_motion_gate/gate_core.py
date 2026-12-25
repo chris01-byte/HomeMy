@@ -22,6 +22,9 @@ Rules (contracts/ros/motion-gate.md):
   there has ended once: the mission, or the pressed direction pad. The new
   order is the reset. The same after a loss of motor power, which is the
   emergency stop of the prototype.
+- On a robot with a PMU the PMU must report that it has enabled motion. It
+  gives the motors their power, and while it lays the arms down before it
+  cuts that, nothing else may move.
 - In a drive mission the localization must be reported ready.
 - The command is clamped to the mode's speed limits.
 - The reactive protection may block the command; after a block the command
@@ -80,6 +83,8 @@ class GateConfig:
     drive_timeout_s: float = 1.0
     clear_time_s: float = 0.5
     protect_manual_driving: bool = True
+    with_pmu: bool = False
+    pmu_timeout_s: float = 1.0
 
     def __post_init__(self) -> None:
         for name in (
@@ -90,6 +95,7 @@ class GateConfig:
             "localization_timeout_s",
             "scan_timeout_s",
             "drive_timeout_s",
+            "pmu_timeout_s",
         ):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0):
@@ -108,6 +114,7 @@ class GateInputs:
     teleop_command: Optional[Stamped[Tuple[float, float]]] = None
     nav_command: Optional[Stamped[Tuple[float, float]]] = None
     drive_ready: Optional[Stamped[bool]] = None
+    pmu_enabled: Optional[Stamped[bool]] = None
     scan_received_at: Optional[float] = None
 
 
@@ -177,6 +184,9 @@ def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mod
         reasons.append("estop_stale")
     elif inputs.estop_pressed.value:
         reasons.append("estop_pressed")
+
+    if config.with_pmu and not (fresh(inputs.pmu_enabled, now, config.pmu_timeout_s) and inputs.pmu_enabled.value):
+        reasons.append("pmu_not_enabled")
 
     # The drive stops by itself when it cannot go on. This tells the others why nothing moves. A simulation without the drive
     # program never says anything here.

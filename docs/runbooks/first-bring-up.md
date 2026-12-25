@@ -234,6 +234,8 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 
 Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus einschalten, mit dem Steuerkreuz langsam durch den Raum fahren, Kartiermodus beenden, Karte speichern, einen Raum einzeichnen.
 
+**In jeden Raum ganz hineinfahren und bis etwa 1 m vor jeden Tisch**, an dem HomeMY später arbeiten soll, nicht nur durch die Tür hineinschauen. Was der Laser beim Kartieren nicht sah, kennt die Karte nicht. In der Simulation verlor der Roboter dann schon in der Tür zu so einem Raum das Vertrauen in seine Lage und blieb stehen, und nach einem Neustart am Tisch fand er sich nicht wieder. Von Hand gibt es keinen Kollisionsschutz: Durch enge Türen (unter 75 cm) in kurzen Tippern fahren, links und rechts bleiben bei 68 cm nur 3 cm.
+
 „Hinfahren“ erst, wenn Fahren und Anhalten in Abschnitt 7 sauber waren. Beim ersten Auftrag einen großen Karton auf den Weg stellen, Person am Not-Halt: Der Roboter muss davor anhalten oder um ihn herumfahren.
 
 **Nach einem Not-Halt steht der Roboter, bis er einen neuen Auftrag bekommt** (`docs/decisions/2026-12-24-after-an-emergency-stop.md`). Am Prototyp gilt das nur, wenn in Abschnitt 7.2 Schritt 7 bestanden ist. Beim ersten Mal trotzdem erst den Auftrag in der App abbrechen, dann den Schalter lösen.

@@ -69,6 +69,8 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 
 Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbetriebnahme.
 
+**Ankunft:** Ab 15 cm vor dem Ziel dreht sich der Roboter nur noch in die gewünschte Richtung. Genau auf dieser Grenze pendelte er zwischen „bin da“ und „bin nicht da“ und drehte sich hin und her, bis die Zeit um war. Deshalb gilt er jetzt als da, bis seine Lage mehr als 18 cm daneben liegt (`door_path`, gefunden von der L2-Sitzung in der Simulation, 24.12.2026).
+
 **Mit dem Unitree L2** (`use_l2:=true`, ausgeliefert `false`) kommt `config/nav2_with_l2.yaml` dazu: Beide Kostenkarten kennen dann auch Tischplatten und offene Schubladen. Die Fahrbefehle laufen vor der Bewegungsfreigabe durch Tempowächter, Haltezonen und Riegel aus `homemy_l2`. Entscheidung und Zahlen: `docs/decisions/2026-12-23-l2-in-navigation.md`.
 
 ## Gerade durch Türen

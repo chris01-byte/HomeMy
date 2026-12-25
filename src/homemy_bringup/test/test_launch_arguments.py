@@ -14,6 +14,7 @@ from collections import defaultdict
 
 from launch import LaunchContext
 from launch.launch_description_sources import get_launch_description_from_python_launch_file
+from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
 
 SRC = pathlib.Path(__file__).resolve().parents[2]
 SHARED = {
@@ -36,6 +37,12 @@ def test_no_two_launch_files_declare_the_same_argument():
     assert clashes == {}
 
 
+def pmu_topic_of_the_motion_gate(profile, context):
+    [value] = [dict(e.launch_arguments)["pmu_status_topic"] for e in profile.entities
+               if "pmu_status_topic" in dict(getattr(e, "launch_arguments", ()))]
+    return perform_substitutions(context, normalize_to_list_of_substitutions(value))
+
+
 def test_a_robot_with_a_pmu_starts_without_the_bridge_that_only_says_fixed_values():
     profile = get_launch_description_from_python_launch_file(str(SRC / "homemy_bringup" / "launch" / "robot.launch.py"))
     bridge, = (e for e in profile.entities if getattr(e, "node_executable", None) == "lifecycle_bridge")
@@ -43,5 +50,7 @@ def test_a_robot_with_a_pmu_starts_without_the_bridge_that_only_says_fixed_value
     context = LaunchContext()
     argument.execute(context)
     assert bridge.condition.evaluate(context) is True           # as delivered: the prototype has no PMU
+    assert pmu_topic_of_the_motion_gate(profile, context) == ""
     context.launch_configurations["use_lifecycle_bridge"] = "false"
     assert bridge.condition.evaluate(context) is False
+    assert pmu_topic_of_the_motion_gate(profile, context) == "/pmu/status"      # nothing moves unless the PMU has enabled motion

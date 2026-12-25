@@ -202,6 +202,7 @@ def test_in_front_of_a_door_the_robot_waits_but_not_for_ever():
     tolerance = NAV2["bt_navigator_navigate_to_pose_rclcpp_node"]["ros__parameters"]["goal_reached_tol"]
     arrived = NAV2["controller_server"]["ros__parameters"]["goal_checker"]["xy_goal_tolerance"]
     assert arrived < tolerance <= arrived + 0.05                # stuck 20 cm beside the goal is not arrived
+    assert float(re.search(r'declare\("goal_left_m", ([\d.]+)\)', DOOR_NODE)[1]) == tolerance
 
 
 def test_controller_and_goal_checker_agree_on_what_arrived_means():

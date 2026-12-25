@@ -116,6 +116,7 @@ class Bench:
     def turn(self, radians, rate=0.5):
         """Turn in place by about ``radians`` (measured on the ground truth), then stand."""
 
+        self.spin(0.3, (0.0, 0.0))      # as the motion gate always does: after a loss of motor power the drive waits for a zero command
         start = self.truth.total
         command = (0.0, math.copysign(rate, radians))
         self.spin_until(lambda: abs(self.truth.total - start) >= abs(radians) - 0.05, 60, "turn", command)

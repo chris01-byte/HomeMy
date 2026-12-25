@@ -16,6 +16,7 @@ from typing import Optional, Tuple
 import numpy as np
 import rclpy
 import yaml
+from diagnostic_msgs.msg import DiagnosticStatus
 from geometry_msgs.msg import Twist
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
@@ -79,6 +80,7 @@ class MotionGateNode(Node):
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
         declare("estop_topic", "/homemy/safety/estop")
         declare("drive_state_topic", "/homemy/drivebase/state_json")
+        declare("pmu_status_topic", "")             # /pmu/status on a robot with a PMU
         declare("localization_ready_topic", "/homemy/localization/ready")
         declare("scan_topic", "/scan_masked")
         declare("publish_rate_hz", 20.0)
@@ -94,6 +96,7 @@ class MotionGateNode(Node):
         declare("localization_timeout_s", 1.0)
         declare("scan_timeout_s", 0.3)
         declare("drive_timeout_s", 1.0)
+        declare("pmu_timeout_s", 1.0)
         declare("clear_time_s", 0.5)
         declare("protect_manual_driving", True)
         declare("protection_margin_m", 0.05)
@@ -135,6 +138,8 @@ class MotionGateNode(Node):
                 drive_timeout_s=float(value("drive_timeout_s")),
                 clear_time_s=float(value("clear_time_s")),
                 protect_manual_driving=bool(value("protect_manual_driving")),
+                with_pmu=bool(value("pmu_status_topic")),
+                pmu_timeout_s=float(value("pmu_timeout_s")),
             )
         )
         if not self.gate.config.protect_manual_driving:
@@ -147,6 +152,7 @@ class MotionGateNode(Node):
         self.base_frame = str(value("base_frame"))
         self.inputs = GateInputs()
         self.motors_on_since = "unheard"        # as the drive reports it, None: it has noticed nothing since its own start
+        self.estop_seq = ""                     # the number of the last emergency stop in the log of the PMU, "": not heard yet
         self.points = np.empty((0, 2))
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -167,6 +173,8 @@ class MotionGateNode(Node):
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
         self.create_subscription(Bool, str(value("estop_topic")), self._on_estop, 10)
         self.create_subscription(String, str(value("drive_state_topic")), self._on_drive, 1)
+        if self.gate.config.with_pmu:
+            self.create_subscription(DiagnosticStatus, str(value("pmu_status_topic")), self._on_pmu, 10)
         self.create_subscription(
             Bool, str(value("localization_ready_topic")), self._setter("localization_ready"), 10
         )
@@ -194,7 +202,10 @@ class MotionGateNode(Node):
             self.gate.stopped(AFTER_ESTOP)          # now: it may be released before the next cycle
 
     def _on_drive(self, message: String) -> None:
-        """The switch of the prototype only cuts the power of the motors. The drive notices that when it reaches them again."""
+        """The switch of the prototype only cuts the power of the motors. The drive notices that when it reaches them again.
+
+        With a PMU that says nothing: every enable gives the motors their power back, and it would end the order that asked for it.
+        """
 
         try:
             state = json.loads(message.data)
@@ -203,10 +214,22 @@ class MotionGateNode(Node):
             return
         if isinstance(ready, bool):
             self.inputs.drive_ready = Stamped(ready, self._now())
-        if since is not None and self.motors_on_since not in ("unheard", since):
+        if since is not None and self.motors_on_since not in ("unheard", since) and not self.gate.config.with_pmu:
             self.gate.stopped(AFTER_POWER_LOSS)
         if since is not None or self.motors_on_since == "unheard":
             self.motors_on_since = since
+
+    def _on_pmu(self, message: DiagnosticStatus) -> None:
+        """Whether the PMU has enabled motion, and whether there was an emergency stop that nobody here has heard of
+        (contracts/ros/pmu-linux.md)."""
+
+        values = {item.key: item.value for item in message.values}
+        self.inputs.pmu_enabled = Stamped(values.get("motion_state") == "ENABLED", self._now())
+        number = values.get("estop_seq", "")
+        if number:                                  # empty: not known at the moment
+            if self.estop_seq not in ("", number):
+                self.gate.stopped(AFTER_ESTOP)
+            self.estop_seq = number
 
     def _on_lifecycle(self, message: String) -> None:
         self.inputs.lifecycle_state = Stamped(str(message.data).strip(), self._now())

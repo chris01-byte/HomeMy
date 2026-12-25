@@ -28,6 +28,7 @@ from std_msgs.msg import Bool, String
 
 from homemy_mission.mission_core import (
     APPROACH,
+    ASKEW_HINT,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
     ENDING,
@@ -38,7 +39,10 @@ from homemy_mission.mission_core import (
     NO_WAY,
     NO_WAY_HINT,
     PERSON_HINT,
+    PMU_HINT,
+    PMU_NOT_ENABLED,
     STATE_CANCELED,
+    STATE_SUCCEEDED,
     STOPPED_HINTS,
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
@@ -181,7 +185,7 @@ class MissionManager(Node):
             self.look_again_pub.publish(String(data="maybe moved"))
 
     def _drive_missing(self) -> bool:
-        return "drive_not_ready" in self.gate_reasons
+        return any(reason in self.gate_reasons for reason in ("drive_not_ready", PMU_NOT_ENABLED))
 
     def _on_door_path(self, message: String) -> None:
         try:
@@ -332,7 +336,7 @@ class MissionManager(Node):
         status = None if result is None else result.status
         code = getattr(getattr(result, "result", None), "error_code", 0)
         if status == GoalStatus.STATUS_SUCCEEDED:
-            self.mission.step_done(now)
+            self.mission.step_done(now, f"broke off at the goal:{code}" if code else "")
         elif status == GoalStatus.STATUS_CANCELED:
             self.mission.cancel(now, "navigation_canceled")
         elif self.mission.step == APPROACH:                     # it has tried three times by itself
@@ -386,12 +390,16 @@ class MissionManager(Node):
     def _hint(self, running: bool) -> Optional[str]:
         """Why the robot does not get on, or did not, for people."""
 
+        if self.mission is None:
+            return None
+        if self.mission.state == STATE_SUCCEEDED:
+            return ASKEW_HINT if self.mission.askew else None
         if self.mission.state == STATE_CANCELED:
             return STOPPED_HINTS.get(self.mission.result)
         if not running and self.mission.result in ("protection_lost", "drive_lost"):
             return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
         if running and self._drive_missing():
-            return DRIVE_HINT
+            return PMU_HINT if PMU_NOT_ENABLED in self.gate_reasons else DRIVE_HINT
         if running and self.missing:
             return MISSING_INPUT_HINT
         if self.person_needed:
@@ -416,7 +424,7 @@ class MissionManager(Node):
                 "failed": "Auftrag nicht erfüllt.",
                 "canceled": "Auftrag abgebrochen.",
             }[mission["state"]]
-            if mission["state"] in ("running", "failed", "canceled") and (hint := self._hint(running)):
+            if hint := self._hint(running):
                 message += " " + hint
         payload = {
             "schema_version": 1,

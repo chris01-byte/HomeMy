@@ -112,7 +112,7 @@ def test_the_order_to_a_table_ends_when_the_robot_stands_there_and_the_arm_can_w
     r.later(0.4)
     for action in (node.leave, node.nav):
         action.accept()
-        action.finish(DONE)
+        action.finish(DONE, 105 * (action is node.nav))         # there, but turned wrongly: the approach turns it by itself
         r.later(0.1)
     assert (node.nav.goals[0].pose.pose.position.x, node.nav.goals[0].pose.pose.position.y) == (0.5, -2.0)
     [goal] = node.approach.goals

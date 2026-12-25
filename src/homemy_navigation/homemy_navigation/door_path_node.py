@@ -164,6 +164,7 @@ class DoorPathNode(Node):
         declare("turning_rps", 0.10)
         declare("bridge_s", 3.0)
         declare("goal_tolerance_m", 0.15)       # xy_goal_tolerance of the controller server
+        declare("goal_left_m", 0.18)            # goal_reached_tol of the navigation tree
         declare("side_margin_s", 2.5)           # so long after the last measurement
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
         declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)
@@ -206,6 +207,7 @@ class DoorPathNode(Node):
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)
         self.told = ""
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
+        self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
         self.position_known = False
         self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
@@ -373,7 +375,23 @@ class DoorPathNode(Node):
                  for p in self.doors.passages if not p.passed]
         if back is None and len(result) < 2:
             back = standing(robot, original)                # a path without poses would end the drive
+        goal = original.poses[-1].pose
+        q = goal.orientation
+        goal = goal.position.x, goal.position.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
+        if back is None and not self.doors.inside and self._stays_at(goal, math.dist(robot[:2], goal[:2])):
+            back = standing((*robot[:2], goal[2]), original)
         return back or (original if result is self.doors.path else as_path(result, original)), ahead
+
+    def _stays_at(self, goal: tuple, away: float) -> bool:
+        """It has come to the goal, and there it only turns, until its position is clearly beside it.
+
+        15 cm beside the goal the position moved by a centimetre to and fro. Each time the robot turned back to the way there or
+        on to the heading of the goal, until the progress checker gave up, up to 73 degrees askew (simulation, 2026-12-24).
+        """
+
+        near = away < (self.goal_left if self.arrived_at == goal else self.beyond)
+        self.arrived_at = goal if near else None
+        return near
 
     def _tell(self) -> None:
         """Five times a second while it holds: how little room is enough beside the robot, and that it goes back on the way
