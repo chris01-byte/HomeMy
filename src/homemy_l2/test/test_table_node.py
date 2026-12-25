@@ -15,6 +15,7 @@ try:
     from nav2_msgs.action import DockRobot, UndockRobot
     from rclpy.action import ActionClient
     from rclpy.executors import SingleThreadedExecutor
+    from rclpy.node import Node
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from std_msgs.msg import Bool, String
@@ -168,9 +169,8 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     again = caller()
     assert again.node.table == (pytest.approx(c.node.table) if crashes else None)
     c.executor.remove_node(c.node)
-    c.node.destroy_node = lambda: None              # it is gone, but for its file
-    for server in c.node.servers:
-        server.destroy()
+    Node.destroy_node(c.node)                       # it is gone, but for its file; else the next tests would hear its last state
+    c.node.destroy_node = lambda: None
     status, result, speeds = drive(again, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
     assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
     assert -robot.x == pytest.approx(0.68, abs=0.03) and speeds[0] > -0.055 and not again.file.exists()
