@@ -81,6 +81,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 - Umriss: die abgerundete HomeMy-Grundfläche, `base_link` auf der Antriebsachse;
 - Hindernisquelle: der maskierte LiDAR-Scan; keine VL53, noch keine OAK-Tiefe;
 - unbekannte Zellen sind nie frei (`allow_unknown: false`);
+- der Planer hält mehr Abstand zu Wänden und Ecken, als Nav2 vorgibt (`w_traversal_cost` 4 statt 2). An der Ecke eines 1,05 m breiten Flurs führte der Weg sonst 38 cm neben der Kante vorbei. Beim Drehen brauchen die Arme 34,5 cm und die Bewegungsfreigabe 3 cm mehr; gerechnet auf der eigenen Karte des Roboters blieb er dort in 3 von 29 Fahrten stehen, jetzt in keiner von 40. Die Wege werden 1 bis 3 % länger;
 - zwischen den Pfosten einer engen Tür wird nicht neu geplant: Dort führt die gemessene Linie, und auf der Karte kann der Platz des Roboters als belegt gelten;
 - Verhaltensbaum ohne Recovery (`config/navigate_to_pose_no_recovery.xml`): kein Drehen, kein Zurücksetzen auf eigene Faust; geheilt wird im Auftrag. Einzige Ausnahme: Er klemmt in einer Tür (siehe unten);
 - die Befehle gehen über den Glätter an `/homemy/cmd_vel/nav`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
