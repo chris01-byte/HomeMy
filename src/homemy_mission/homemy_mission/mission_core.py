@@ -384,6 +384,7 @@ HINTS = {
     "not looked beside": "Der L2 sieht noch nach, ob an einer Tür etwas vorsteht.",
     "too narrow": "Eine Tür ist zu schmal.",
     "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
+    "too close": "HomeMY steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam. Fahr ihn bitte von Hand ein Stück davon weg.",
 }
 # Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.
 NO_WAY = {205, 206, 208}
@@ -418,7 +419,8 @@ STOPPED_HINTS = {
 # What the table approach reports (contracts/ros/table-approach.md): its error code -> the result of the mission.
 TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge"}
 TABLE_NOT_REACHED, TABLE_LEAVE_FAILED = "table_not_reached", "table_leave_failed"
-ENDING = {"wheels spin": "wheels_spin"}         # driving on would only polish the floor: the mission ends with this result
+# The mission ends at once with this result: driving on would only polish the floor, and out of a place too close to a wall only a person helps.
+ENDING = {"wheels spin": "wheels_spin", "too close": "too_close"}
 
 
 def idle_dict() -> dict:

@@ -190,7 +190,7 @@ Published at least twice per second and on every change, reliable and latched.
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
 | `mission.command` | `go_to_room`, `go_to_table` |
 | `mission.phase` | while running: `starting`, `leaving_table`, `driving`, `approaching_table`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
-| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `motor_fault`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `table_leave_failed`, `table_no_edge`, `table_not_reached`, `table_invalid`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
+| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `motor_fault`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `too_close`, `table_leave_failed`, `table_no_edge`, `table_not_reached`, `table_invalid`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
 | `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `emergency_stop` (pressed now), `drive_not_ready` (the drive does not answer, on the prototype also while its switch is pressed), `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` or `go_to_table_result` also `room_invalid` or `table_unavailable` |
 
 `arrived` means at the place. If the robot could not turn there as the goal says, not even in the last attempt, `message` says so.
@@ -212,6 +212,7 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 - The same while the drive does not answer, for example because its USB cable was pulled. A motor that was turning then may go on turning, and `message` asks for the emergency stop if it does. After 180 s the mission ends as `failed` with `drive_lost`. If the motors had no power meanwhile, it ends with `motor_power_lost` as soon as the drive answers again.
 - While the robot waits in front of a door, `message` says why, for example "Auftrag läuft. In einer Tür steht etwas im Weg."
 - When the wheels spin without moving the robot, such as at the edge of a carpet, the mission ends as `failed` with `wheels_spin`. In a door the robot first goes back up to 30 cm on its own way and tries again.
+- When the robot stands so close to something that no way can begin there, for example with its nose at a wall, it first goes back up to 30 cm on the way on which it has come. If it does not know that way, for example right after switching on, the mission ends after about 20 s as `failed` with `too_close`, and `message` asks to drive it away from there by hand.
 - Starting mapping mode cancels a running mission. A fault or shutdown ends it.
 - After a restart no mission continues by itself.
 

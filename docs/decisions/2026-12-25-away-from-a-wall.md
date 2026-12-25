@@ -21,11 +21,13 @@ On the spot the robot sweeps 0.343 m around its wheel axle (rear corners of the 
 
 **Back only where nothing leads out forwards.** After 4 s the robot goes back up to 30 cm on its own way, three times at one place, like in a door. It does not tell the stop latch of the L2 that it steers along a measured way, so the rule of the latch holds: only the way it knows, only while the scan sees the rear free. A way on which somebody has driven it by hand the latch knows from the wheels (added the same evening, owner decision 2026-12-25). Only where it knows no way does the robot stay, and the app says what to do.
 
-**Until it goes back it stands** (added the same evening). In those 4 s the controller turned it on the spot towards the path, as far as the motion gate let it: by 39 to 100 degrees. So askew to its own way it cannot go back, and it stood at the wall for good. Before, the L2 had held it there by chance; with one protection beside a wall nothing did (found by the L2 session, one of three places). Where it knows no way back, or has tried it three times, it turns as before.
+**Until it goes back it stands** (added the same evening). In those 4 s the controller turned it on the spot towards the path, as far as the motion gate let it: by 39 to 100 degrees. So askew to its own way it cannot go back, and it stood at the wall for good. Before, the L2 had held it there by chance; with one protection beside a wall nothing did (found by the L2 session, one of three places). Where it knows no way back, or has tried it three times, it turns as before. While it gets on straight ahead it neither stands nor goes back: one answer that saw too little room beside a shoe rack had stopped it there, and it went back 26 cm for nothing (GitHub, "regal").
 
 **It also goes back when there would be room to go on, but it does not get on for 4 s.** The search finds a turn with 4.2 cm, and the motion gate, which looks at every scan, does not let it pass. That counts as wedged in. Not when something stands in front of it: then it waits.
 
 **When the localization puts the position right while it goes back, its way goes along.** The wheels have told that way a moment ago. After a leap of 4 cm it seemed to have left it, stopped after 6 cm, and knew no way any more.
+
+**No way from where it stands: back first, then the way from there** (added the same evening). With its nose closer than about 10 cm to a wall the wheel axle lies where the costmap says that no robot can be, and the planner names no way at all. Whoever had parked it like that with the controller heard "no free way" after two minutes, for every order. Now the tree asks `door_path` for a way from 30 cm further back on the way on which the robot has come (action `plan_from_behind`). It is wedged in where it stands, so it goes back as described above and then follows that way. If the map does not know what stands so close, it may be a person, and the robot waits for 20 s first. If it does not know on which way it came, for example right after switching on, the mission ends after 20 s with `too_close`, and the app asks to drive it away from there by hand.
 
 **Somebody in front of it is waited for.** Only what stands beside the arms starts the search.
 
@@ -64,9 +66,11 @@ With standing until it goes back (added the same evening), again calculated, the
 |---|---|---|
 | The place in the hall that the L2 session found | 4 of 10 free | 8 of 8 |
 | Its two other places, in the bathroom and beside a shelf | not counted | 8 of 8 and 12 of 12 |
-| 57 new random starts 2.5 to 5.5 cm beside something | 30 free | 35 free, none lost |
+| 51 new random starts 2.5 to 5.5 cm beside something | 29 free | 34 free, none lost |
 
-Whole software: free after 32, 33 and 25 s at the three places. At 19 of the 57 starts the planner names no way at all, because the wheel axle is too close to something, for example with the nose at a wall. The robot does not get away from there by itself.
+Whole software: free after 32, 33 and 25 s at the three places.
+
+At 14 of those 51 starts the planner names no way at all. With the way from further back, 44 other random places with the nose 3 to 7 cm from something, the last 60 cm driven there by hand, calculated: all 44 free, 19 before, 2.4 cm at the least from anything. Of the 51 starts it is now free from 46. Any room to any other in the second and third home: 64 of 64 at the first attempt, as before. Whole software, nose 5 cm from the wall of a hall: before, given up after 125 s without moving; now free after 27 s, and there after 120 s.
 
 Three of the 32 starts are gaps of 59 cm with no way out at all. The three drives from the door post that fail begin so close to it that only backwards leads out, and a calculated drive knows no way there.
 

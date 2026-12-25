@@ -47,6 +47,20 @@ def test_spinning_wheels_end_the_mission_with_that_reason(node):
     assert said["message"].startswith("Auftrag nicht erfüllt. Die Räder drehen durch")
 
 
+def test_too_close_to_a_wall_without_a_way_back_only_a_person_can_help(node):
+    """The planner finds no way from there. Without that word the mission waited for two minutes and said that perhaps somebody was in the way."""
+
+    gives_up(node, 208)
+    said = door_path(node, "too close")
+    assert said["mission"]["state"] == "failed" and said["mission"]["result"] == "too_close"
+    assert said["message"].startswith("Auftrag nicht erfüllt. HomeMY steht zu dicht an etwas") and "von Hand" in said["message"]
+    node.mission = Mission("kueche", "Küche", (1.0, 2.0, 0.0), MissionPolicy(3, 3.0, 30.0), time.monotonic(), step=DRIVE)
+    node.hindered = ""
+    node.mission.driving(time.monotonic())                              # the next order, somebody has moved it
+    node._publish(force=True)
+    assert node.said[-1]["message"] == "Auftrag läuft."
+
+
 def test_a_broken_message_changes_nothing(node):
     for data in ("{", "[]", json.dumps({"waiting": 3})):
         node._on_door_path(String(data=data))

@@ -52,6 +52,11 @@
                     <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"
                                        server_timeout="2000"
                                        error_code_id="{compute_path_error_code}"/>
+                    <!-- No way from here. When the robot stands with its nose at a wall, there may be one from 30 cm further back on
+                         the way on which it has come. door_path asks the planner for that, and leads the robot back first. -->
+                    <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred" server_name="plan_from_behind"
+                                       server_timeout="2000"
+                                       error_code_id="{compute_path_error_code}"/>
                   </Fallback>
                   <!-- Straight through doors, on the line that the LiDAR measures (door_path). Until it takes the question,
                        the robot drives on along its last path; the planner's own knows neither leaf nor handle. -->

@@ -1,24 +1,28 @@
 """The node around door_path: map, scan, and position in, the driven path out; in any doubt the planner's path."""
 
+import asyncio
 import json
 import math
+import pathlib
 import threading
 import time
 
 import numpy as np
 import pytest
+import yaml
 
 rclpy = pytest.importorskip("rclpy")
 
+from action_msgs.msg import GoalStatus                               # noqa: E402
 from geometry_msgs.msg import PoseStamped, TransformStamped          # noqa: E402
-from nav2_msgs.action import SmoothPath                               # noqa: E402
+from nav2_msgs.action import ComputePathToPose, SmoothPath            # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
 from std_msgs.msg import Header, String  # noqa: E402
 
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
-from homemy_navigation.door_path_node import DoorPathNode             # noqa: E402
+from homemy_navigation.door_path_node import OCCUPIED_WITHIN, PERHAPS_WITHIN, DoorPathNode              # noqa: E402
 
 DOOR_X, DOOR_Y, OFF = 2.0, 1.0, 0.04          # the real door lies 4 cm beside the one on the map
 LIDAR_X = 0.0694
@@ -645,6 +649,75 @@ def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(no
     assert path.poses[-1].pose.position.x == pytest.approx(3.0 - 0.45, abs=0.04)                # 15 cm behind the 30 cm, the goal tolerance
     node._tell()
     assert word == []
+
+
+class Planner:
+    """Nav2's planner, which finds a way from everywhere but the place where the robot stands."""
+
+    def __init__(self, finds=True):
+        self.starts, self.finds = [], finds
+
+    def server_is_ready(self):
+        return True
+
+    async def send_goal_async(self, goal):
+        assert goal.use_start and goal.goal.pose.position.x == -3.0 and goal.planner_id == "Centred"
+        self.starts.append((goal.start.pose.position.x, goal.start.pose.position.y))
+        self.accepted, status = True, GoalStatus.STATUS_SUCCEEDED if self.finds else GoalStatus.STATUS_ABORTED
+
+        async def answer():
+            return type("Answer", (), dict(status=status, result=ComputePathToPose.Result(path=away_from_the_wall())))
+        self.get_result_async = answer
+        return self
+
+
+def no_way_from_here(node, planner):
+    """The tree asks for a way from further back. (did it get one, its error code)"""
+
+    goal = Goal(Path())
+    goal.request, goal.failed = ComputePathToPose.Goal(planner_id="Centred"), False
+    goal.request.goal.header.frame_id, goal.request.goal.pose.position.x = "map", -3.0
+    goal.abort = lambda: setattr(goal, "failed", True)
+    node.planner = planner
+    result = asyncio.run(node._plan_from_behind(goal))
+    assert goal.done is not goal.failed and goal.done is (len(result.path.poses) > 0)
+    return goal.done, result.error_code
+
+
+NOSE_AT_THE_WALL = DOOR_X - 0.05 - 0.16         # the axle 16 cm from the wall, the nose 5 cm
+
+
+def test_it_knows_how_close_to_a_wall_the_planner_lets_no_way_begin():
+    config = yaml.safe_load((pathlib.Path(__file__).resolve().parents[1] / "config" / "nav2.yaml").read_text())
+    costmap = config["global_costmap"]["global_costmap"]["ros__parameters"]
+    assert costmap["robot_radius"] == OCCUPIED_WITHIN < PERHAPS_WITHIN < OCCUPIED_WITHIN + 2 * costmap["resolution"]
+
+
+@pytest.mark.parametrize("x, box, comes, at_first, later", [
+    (NOSE_AT_THE_WALL, False, "by hand", True, True), (0.5, False, "by hand", False, False),        # in the middle of the room something else is wrong
+    (0.5, True, "by hand", False, True),                                # a box that the map does not know: perhaps somebody who leaves again
+    (NOSE_AT_THE_WALL, False, "carried", False, False)])
+def test_with_its_nose_at_a_wall_it_asks_for_a_way_from_where_it_has_come(node, monkeypatch, x, box, comes, at_first, later):
+    clock, told = [100.0], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.status_pub.publish = lambda message: told.append(json.loads(message.data)["waiting"])
+    node.map = grid()
+    for run in np.arange(-0.8, 0.001, 0.01):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", 5.0 + float(run), 0.0
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+    if comes == "carried":
+        node._on_moved(Header(frame_id="moved"))
+    stand(node, x, -0.5, wheels=(5.0, 0.0))
+    planner = Planner()
+    for wait, finds in ((0.0, at_first), (5.0, at_first), (21.0, later), (22.0, later)):
+        clock[0] = 100.0 + wait
+        node.scan = beside_a_wall(node, 9.0, front=0.16 if box else None)
+        assert no_way_from_here(node, planner) == ((True, 0) if finds else (False, ComputePathToPose.Result.NO_VALID_PATH))
+    assert all(start == pytest.approx((x - 0.30, -0.5), abs=0.03) for start in planner.starts), (x, planner.starts)
+    assert told == (["too close"] * 2 if comes == "carried" else [])    # then only a person can help
+    assert no_way_from_here(node, Planner(finds=False)) == (False, ComputePathToPose.Result.NO_VALID_PATH)
 
 
 @pytest.mark.parametrize("moved", [False, True])

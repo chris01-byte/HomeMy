@@ -255,8 +255,10 @@ def test_the_tree_has_no_recovery_behaviours():
 def test_the_centred_planner_comes_first_and_every_planner_exists():
     server = NAV2["planner_server"]["ros__parameters"]
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
-    another, *order = [e.get("planner_id") for e in tree.iter("ComputePathToPose")]
+    another, *order, behind = [e.get("planner_id") for e in tree.iter("ComputePathToPose")]
     assert order == server["planner_plugins"] and another == order[0]
+    # Only when neither finds a way from here, door_path is asked for one from further back.
+    assert [e.get("server_name") for e in tree.iter("ComputePathToPose")] == [None] * (1 + len(order)) + ["plan_from_behind"] and behind == order[0]
     assert "theta_star" in server[order[0]]["plugin"] and server[order[-1]]["tolerance"] > 0.0
     depends = {e.text for e in ET.parse(PACKAGE / "package.xml").iter("exec_depend")}
     assert {server[name]["plugin"].split("::")[0] for name in order} <= depends

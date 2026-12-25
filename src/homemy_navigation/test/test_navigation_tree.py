@@ -35,6 +35,7 @@ class Robot:
     def __init__(self) -> None:
         self.node = rclpy.create_node("around_the_tree")
         self.drives, self.asked, self.plans, self.takes, self.words, self.finds, self.driven = [], 0, 0, 0.6, [], 9, None
+        self.behind = None                      # the way that door_path finds from further back
         self.x, self.yaw = 0.0, 0.0
         node = self.node
         self.word = node.create_publisher(String, "/homemy/door_path/plan",
@@ -43,6 +44,7 @@ class Robot:
         node.create_timer(0.02, self._tell)
         self.parts = [ActionServer(node, ComputePathToPose, "compute_path_to_pose", self._plan),
                       ActionServer(node, SmoothPath, "door_path", self._doors),
+                      ActionServer(node, ComputePathToPose, "plan_from_behind", self._plan_from_behind),
                       ActionServer(node, FollowPath, "follow_path", self._follow),
                       node.create_service(IsPathValid, "is_path_valid", self._valid)]
         self.change = node.create_client(ChangeState, "/bt_navigator/change_state")
@@ -70,6 +72,15 @@ class Robot:
             path.poses.append(pose)
         handle.succeed()
         return ComputePathToPose.Result(path=path)
+
+    def _plan_from_behind(self, handle):
+        if self.behind is None:
+            handle.abort()
+            return ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH)
+        self.plans, self.finds, finds = self.behind, 99, self.finds
+        result = self._plan(handle)
+        self.finds = finds
+        return result
 
     def _doors(self, handle):
         self.word.publish(String(data=self.words.pop(0) if self.words else "keep"))
@@ -155,6 +166,18 @@ def test_it_plans_anew_only_when_door_path_asks_for_it(robot):
             assert (robot.plans, robot.driven) == (plans, driven)       # where the planner finds no other, the old path still holds
     finally:
         robot.takes, robot.finds = 0.6, 9
+
+
+def test_where_no_way_begins_door_path_is_asked_for_one_from_further_back(robot):
+    """The robot stood with its nose at a wall, and every order failed (whole software, 2026-12-25)."""
+
+    robot.finds = 0
+    try:
+        assert robot.navigate(("succeeded", GOAL - 0.12, 0.1)) == (GoalStatus.STATUS_ABORTED, ComputePathToPose.Result.NO_VALID_PATH, 0)
+        robot.behind = 6
+        assert robot.navigate(("succeeded", GOAL - 0.12, 0.1)) == (GoalStatus.STATUS_SUCCEEDED, 0, 1) and robot.driven == 7
+    finally:
+        robot.finds, robot.behind = 9, None
 
 
 def test_a_drive_that_breaks_off_beside_the_goal_says_so(robot):

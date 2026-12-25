@@ -535,7 +535,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
 
     for anlauf in range(1, 4):
         raeder.reset()
+        zurueck.drive(t, *rad)
         roh = planer.weg(geglaubt()[:2], ziel)
+        if roh is None and regel and hasattr(zurueck, "further_back") and (hinten := zurueck.further_back(radrahmen(geglaubt(), rad))):
+            roh = planer.weg(hinten[:2], ziel)                      # wie plan_from_behind im Knoten: Er steht zu dicht an etwas und setzt erst zurück
         if roh is None:
             klemmen.append(("kein Weg", round(x, 2), round(y, 2)))
             t += 3.0
@@ -561,7 +564,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
-                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), on_map=rahmen).items() if v is not None})
+                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen).items() if v is not None})
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:

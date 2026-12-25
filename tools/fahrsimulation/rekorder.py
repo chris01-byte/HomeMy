@@ -90,6 +90,7 @@ def drehen(punkte, a):
 
 
 WARTEN = {"not measured": "Der Laser hat sie noch nicht gemessen", "not looked beside": "Der L2 sieht nach, ob etwas vorsteht", "blocked": "Es steht etwas darin", "too narrow": "Sie ist zu schmal"}
+KOMMT_NICHT_WEG = {"wheels spin": "Die Räder drehen durch", "too close": "Er steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam"}
 
 
 class Rekorder:
@@ -203,7 +204,8 @@ class Rekorder:
         if stand["waiting"] != self.wartet:
             self.wartet = stand["waiting"]
             if self.wartet:
-                self.logs.append([round(self.jetzt(), 2), "info", "door_path", "Wartet vor der Tür: " + WARTEN.get(self.wartet, self.wartet)])
+                self.logs.append([round(self.jetzt(), 2), "info", "door_path",
+                                  KOMMT_NICHT_WEG.get(self.wartet) or "Wartet vor der Tür: " + WARTEN.get(self.wartet, self.wartet)])
         if stand.get("asks_for_another_path"):
             self.logs.append([round(self.jetzt(), 2), "info", "door_path", "Neben dem geplanten Weg steht etwas: Er sucht einen anderen"])
         neben = stand.get("low_thing")

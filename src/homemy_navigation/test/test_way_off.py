@@ -299,6 +299,23 @@ def test_until_it_goes_back_it_stands_and_does_not_turn_away_from_its_way():
         assert asks(back, 9) == (None, None) and not back.stands_by
 
 
+def test_while_it_gets_on_straight_ahead_it_neither_stops_nor_goes_back():
+    """In a gap of 74 cm beside a shoe rack one answer saw too little room. It stopped there, stood for four seconds, and went back 26 cm,
+    although nothing held it (GitHub, 2026-12-25)."""
+
+    def drives(speed, turns):
+        back, x = driven(True), 1.0
+        for t in range(8):
+            x += speed
+            back.drive(float(t), (x - 1.0) * math.cos(0.3), (x - 1.0) * math.sin(0.3), 0.3)
+            if back.ask(t + 0.1, on_the_floor((x, 2.0, 0.0)), wedged=t > 1, turns=turns, on_map=(1.0, 2.0, -0.3)) is not None or back.stands_by:
+                return True
+        return False
+
+    assert not drives(0.05, turns=False)
+    assert drives(0.0, turns=False) and drives(0.05, turns=True)            # it does not get on, or would turn beside the wall
+
+
 def test_with_room_to_go_on_it_goes_back_all_the_same_when_it_does_not_get_on():
     """There was room for the next turn, 4.2 cm, but not in every scan of the motion gate. That held it, and it stood there for a minute
     (whole software, 2026-12-25)."""
@@ -326,6 +343,23 @@ def test_put_right_while_it_goes_back_it_has_not_left_its_way():
     track = list(back.track)
     back.put_right(here, says)
     assert back.going and back.track == track
+
+
+def test_it_knows_a_place_further_back_from_where_a_way_may_begin():
+    """With its nose at a wall the planner finds no way from where it stands. 30 cm further back there is one."""
+
+    there = driven(True, turns=0.04).further_back((1.0, 2.0, -0.3))
+    assert there == pytest.approx((0.70, 2.0, 0.0), abs=0.03)
+    assert driven(True, pushed=0.2).further_back((1.0, 2.0, -0.3)) is None
+    back = WayBack()
+    assert back.further_back((0.0, 0.0, 0.0)) is None                       # just switched on
+    for i in range(9):
+        back.drive(0.1 * i, 0.01 * i, 0.0, 0.0)
+    assert back.further_back((0.0, 0.0, 0.0)) is None                       # 8 cm are not worth it
+    back = driven(True)
+    for i in range(1, 26):                                                  # it has gone back 25 cm: not further and further
+        back.drive(-30.0 + i, -0.01 * i * math.cos(0.3), -0.01 * i * math.sin(0.3), 0.3)
+    assert back.further_back((1.0, 2.0, -0.3)) is None
 
 
 def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():

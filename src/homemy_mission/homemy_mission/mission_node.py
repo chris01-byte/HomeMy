@@ -426,10 +426,12 @@ class MissionManager(Node):
             return MISSING_INPUT_HINT
         if self.person_needed:
             return PERSON_HINT
+        if not running and self.mission.result in ENDING.values():
+            return next(HINTS[why] for why, result in ENDING.items() if result == self.mission.result)
         if self.hindered:
             waiting, failed = {"no way": (WAITS_FOR_A_WAY_HINT, NO_WAY_HINT), "ahead": (WAITS_FOR_IT_HINT, STILL_AHEAD_HINT)}[self.hindered]
             return waiting if running else failed
-        return HINTS.get(self.waits_for)
+        return None if running and self.waits_for in ENDING else HINTS.get(self.waits_for)          # that was the mission before
 
     def _publish(self, force: bool = False, event: str = "status", ok: bool = True,
                  request_id: Optional[str] = None, message: str = "", block_reason: Optional[str] = None) -> None:

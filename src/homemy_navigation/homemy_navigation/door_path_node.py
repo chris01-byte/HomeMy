@@ -35,10 +35,11 @@ from typing import Optional
 
 import numpy as np
 import rclpy
+from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped
-from nav2_msgs.action import SmoothPath
+from nav2_msgs.action import ComputePathToPose, SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
-from rclpy.action import ActionServer
+from rclpy.action import ActionClient, ActionServer
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -55,6 +56,9 @@ from homemy_navigation.spin_watch import SpinWatch
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 OCCUPIED = 65
 HELD_FOR = 3.0          # s after the data are back: the stop latch needs 2.5 s to open. When they come and go it changes ten times a second
+OCCUPIED_WITHIN = 0.26  # m from the axle to the middle of an occupied cell: robot_radius of the global costmap, no way begins there
+PERHAPS_WITHIN = 0.30   # and here it may be so: the robot stands anywhere in its cell, and its position is a little off
+SOMEBODY = 20.0         # s: so long it may be a person who stands in front of it and leaves again
 FOLLOW, EXACT, THROUGH, OVER, BACK = "FollowPath", "Door", "Through", "Over", "Back"      # controllers in nav2.yaml
 
 
@@ -208,6 +212,9 @@ class DoorPathNode(Node):
         self.holds: Optional[tuple] = None
         self.done = threading.Event()
         self.server = ActionServer(self, SmoothPath, "door_path", self._execute)
+        self.planner = ActionClient(self, ComputePathToPose, "compute_path_to_pose")
+        self.from_behind = ActionServer(self, ComputePathToPose, "plan_from_behind", self._plan_from_behind)
+        self.no_way_since = self.no_way_at = -math.inf  # the planner finds none from here: first and last time that the tree has asked for this
         self.on_map: Optional[tuple] = None             # where the odometry's frame lay on the map at the last answer, (x, y, yaw)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)
         self.told, self.plan = "", "keep"
@@ -289,7 +296,8 @@ class DoorPathNode(Node):
         spot = self.doors.where(robot, self.wheels.spinning)
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
-                                self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.on_map)
+                                self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.doors.turns,
+                                self.on_map)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -461,16 +469,77 @@ class DoorPathNode(Node):
                 self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
         result.smoothing_duration = (self.get_clock().now() - started).to_msg()
         status["asks_for_another_path"] = self.plan == "anew"
-        text = json.dumps(status)
-        if text != self.told:
-            self.told = text
-            self.status_pub.publish(String(data=text))
+        self._say(status)
         self.path_pub.publish(shown)
         self.plan_pub.publish(String(data=self.plan))
         self.controller_pub.publish(String(data=status["controller"]))
         self.lets_go = (*self.at[:2], self.doors.over_for) if status["controller"] == OVER and self.at is not None else None
         goal_handle.succeed()
         return result
+
+    async def _plan_from_behind(self, goal_handle) -> ComputePathToPose.Result:
+        """The way to the goal from a little further back on the way on which the robot has come.
+
+        The tree asks when the planner finds none from here. Somebody had parked the robot with its nose 5 cm from a wall. There its axle is
+        closer to the wall than any robot can be, says the costmap, and every order failed after two minutes (whole software, 2026-12-25). From
+        30 cm further back there is a way. The robot is wedged in here, so it goes back first (``WayBack``) and then follows that way.
+        """
+
+        request, now = goal_handle.request, self._seconds()
+        if now - self.no_way_at > 30.0:
+            self.no_way_since = now
+        self.no_way_at = now
+        result = ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH)
+        try:
+            start = self._further_back(request.goal.header.frame_id, now - self.no_way_since)
+        except Exception as error:                      # noqa: BLE001 - then there is no way, as the planner said
+            self.get_logger().warning(f"No way from further back: {type(error).__name__}: {error}", throttle_duration_sec=5.0)
+            start = None
+        if start is not None and self.planner.server_is_ready():
+            asked = await self.planner.send_goal_async(ComputePathToPose.Goal(goal=request.goal, start=start, use_start=True,
+                                                                              planner_id=request.planner_id))
+            if asked.accepted:
+                answer = await asked.get_result_async()
+                if answer.status == GoalStatus.STATUS_SUCCEEDED:
+                    self.get_logger().info("No way from here, too close to something. There is one from further back, where it has come from.")
+                    goal_handle.succeed()
+                    return answer.result
+        goal_handle.abort()
+        return result
+
+    def _further_back(self, frame: str, waits: float) -> Optional[PoseStamped]:
+        """Where the robot was ``Limits.back`` before, when it now stands so close to something that no way can begin here."""
+
+        if self.map is None or self.map.header.frame_id != frame:
+            return None
+        if self.doors is None:
+            self.doors = DoorPath(occupied_points(self.map), self.map.info.resolution / 2)
+        robot = self._put_right(frame)
+        away = lambda p: np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).min(initial=math.inf)         # noqa: E731
+        nearest = away(self.doors.walls)
+        if nearest > PERHAPS_WITHIN and waits >= SOMEBODY:                      # until then it may be a person: the map does not know it
+            seen = [moved(points, *self._sensor(message.header)) for message, points in (
+                (self.scan, self.scan and scan_points(self.scan, 1.0)), (self.cloud, self.cloud and cloud_points(self.cloud, self.height)))
+                    if message is not None]
+            nearest = min(map(away, seen), default=math.inf)
+        if nearest > PERHAPS_WITHIN:
+            return None
+        there = self.way_back.further_back(self.on_map) if self.may_go_back_on_floor else None
+        if there is None:
+            if waits >= SOMEBODY and nearest < OCCUPIED_WITHIN:         # the localization has looked meanwhile where it stands: that alone may help
+                self.told = ""                          # every mission must hear it
+                self._say(dict(doors=[], low_thing=None, reason="", waiting="too close", controller=FOLLOW, asks_for_another_path=False))
+            return None
+        pose = PoseStamped(header=Header(frame_id=frame, stamp=self.get_clock().now().to_msg()))
+        pose.pose.position.x, pose.pose.position.y = there[:2]
+        pose.pose.orientation.z, pose.pose.orientation.w = math.sin(there[2] / 2), math.cos(there[2] / 2)
+        return pose
+
+    def _say(self, status: dict) -> None:
+        text = json.dumps(status)
+        if text != self.told:
+            self.told = text
+            self.status_pub.publish(String(data=text))
 
     def destroy_node(self) -> None:
         self.done.set()
