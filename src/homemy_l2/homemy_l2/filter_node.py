@@ -27,7 +27,7 @@ from .frames import IMU_IN_L2, Pose, quaternion_wxyz
 from .obstacles import FilterLimits, ObstacleFilter
 from .parameters import parameter
 from .robot_model import ArmModel, HeldObject, RobotModel, load_body
-from .scan import PlaneMemory, Scan
+from .scan import PlaneMemory, Scan, been_moved
 
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
 HISTORY = 1.0                   # s of joint states kept
@@ -183,6 +183,9 @@ class L2Filter(Node):
             self.create_subscription(LaserScan, scan, self._scan, QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
             self.create_subscription(Float32, door, self._door, 10)
+        self.motors_on_since, self.last_scan, self.held_scan = "unheard", None, None
+        if drive := param("drive_state_topic", "/homemy/drivebase/state_json"):         # "": it is never moved by hand
+            small(String, drive, self._drive, 10)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
         # Not the wall clock, here and in the other programs: when it is set back, a timer that follows it stands still for as long.
         self.create_timer(0.1, self._watch, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -214,6 +217,22 @@ class L2Filter(Node):
     def _door(self, msg):
         if msg.data > 0.0:                              # never for NaN
             self.in_a_door = time.monotonic()
+
+    def _drive(self, msg):
+        """Without power the motors neither hold the wheels nor count their turns. When they have it back, the drive tells it."""
+        try:
+            state = json.loads(msg.data)
+            since, ready = state.get("motors_on_since"), state.get("ready")
+        except (ValueError, AttributeError):
+            return
+        if since is not None and self.motors_on_since not in ("unheard", since) and been_moved(self.held_scan, self.last_scan):
+            self.get_logger().info("the robot was moved while its motors had no power: what was remembered is forgotten")
+            self.filter.forget()
+            self.plane = PlaneMemory()
+        if since is not None or self.motors_on_since == "unheard":
+            self.motors_on_since = since
+        if ready:
+            self.held_scan = self.last_scan         # the last one while the motors held the wheels
 
     def _cloud(self, msg):
         started = time.perf_counter()
@@ -281,7 +300,7 @@ class L2Filter(Node):
         ranges[ranges < msg.range_min] = np.nan
         scan = Scan(seconds(msg.header.stamp), ranges, msg.angle_min, msg.angle_increment,
                     (t.translation.x, t.translation.y, t.translation.z), 2 * math.atan2(t.rotation.z, t.rotation.w))
-        where = self._where(msg.header.stamp)
+        where, self.last_scan = self._where(msg.header.stamp), scan
         for view in (self.filter.scan, self.plane):
             view.update(scan, where)
 
