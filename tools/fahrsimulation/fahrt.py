@@ -323,7 +323,7 @@ class Nothalt:
         return self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=name, value=wert)]))
 
     def schieben(self):
-        getan = {}
+        getan, self.geschoben_um = {}, self.f.rek.jetzt()
         for name, werte in self.SCHUEBE.items():
             for wert in werte:
                 ruf = self.setzen(name, wert)
@@ -358,6 +358,7 @@ class Nothalt:
         self.f.rek.ereignis("12 Sekunden später: HomeMY steht noch genau dort und wartet auf einen neuen Auftrag.")
         if geschoben:
             self.f.bis(lambda: self.f.status["ortung"].get("ready"), 60, "die Ortung nach dem Schieben")
+            self.f.rek.unwissend.append((self.geschoben_um, self.f.rek.jetzt()))
             weit = 100 * self.f.rek.ortungsfehler()[-1, 1]
             self.f.rek.ereignis(f"HomeMY weiß wieder, wo er steht, auf {weit:.0f} cm genau.")
         return True
@@ -602,7 +603,7 @@ def main():
         f.warte(1.0)
         z, a = f.rek.zustand, f.anlage or {}
         o = f.rek.ortungsfehler()
-        ort = [] if o is None else o[:, 1].tolist()
+        ort = [] if o is None else [weit for t, weit in o if not any(von <= t <= bis for von, bis in f.rek.unwissend)]
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.

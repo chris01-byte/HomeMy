@@ -105,6 +105,7 @@ class Rekorder:
         self.gemessen = []          # Türen, die seit dem letzten Ereignis schon im Protokoll stehen
         self.klinken, self.wartet = [], ""
         self.tuerweg = []           # (t, Meldung von door_path im Wortlaut), für die Fehlersuche
+        self.unwissend = []         # (von, bis): jemand hat den Roboter weggeschoben, und er kann noch nicht wissen, wo er steht
         self.ortung = []            # (t, x, y, Winkel in der Karte, x, y, Winkel in der Wohnung), jeweils die Achse
         node.create_subscription(String, "/homemy/sim/state_json", self._lage, 50)
         node.create_subscription(LaserScan, "/scan", self._scan, qos_profile_sensor_data)

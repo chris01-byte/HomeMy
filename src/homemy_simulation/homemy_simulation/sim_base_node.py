@@ -68,6 +68,9 @@ from homemy_simulation.stl27l_sim import PtyStream, Stl27lDevice
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry
 
 
+PUSHED_CLEAR_M = 0.015          # nobody pushes the robot closer to anything by hand
+
+
 def open_world(path, geometry, geometry_data, wheel_radius, mass_file, total_kg, casters_mm=""):
     """The flat test stand or, for a world file of format 2, the home with physics."""
 
@@ -372,9 +375,11 @@ class SimBase(Node):
             return "the motors hold the wheels"
         with self.lock:
             x, y, yaw = self.world.pose
-            nearest = self.world.minimum_clearance
+            nearest, self.world.minimum_clearance = self.world.minimum_clearance, math.inf
             try:
                 self.world.place((x + push_m * math.cos(yaw), y + push_m * math.sin(yaw), yaw + math.radians(push_deg)), in_a_door=True)
+                if self.world.minimum_clearance < PUSHED_CLEAR_M:
+                    raise ValueError("nobody pushes it so close to something")
             except ValueError as error:
                 self.world.place((x, y, yaw), in_a_door=True)
                 return str(error)
