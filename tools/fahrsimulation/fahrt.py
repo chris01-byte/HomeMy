@@ -418,32 +418,65 @@ def kartieren(f, args):
     f.warte(3.0)
 
 
-def in_raum(f, args, raum_name, frist):
-    rek, raum = f.rek, f.welt["rooms"][raum_name]
-    zx, zy, zw = ziel(raum)
-    rek.ereignis(f"Auftrag: Fahre in Raum {raum['titel']}.")
-    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
-    f.befehl("mission", command="go_to_room", room_id=raum_name)
+def zu_ende(f, frist, wohin, dort):
+    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt dieser Prüfung hat ihn beendet, er ist noch einmal zu geben."""
+    beginn = time.monotonic()
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
         if f.nothalt is not None:
             f.nothalt.schauen()
             if f.nothalt.seit is not None:
                 break
-        if rek.zustand["touched"]:
-            raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
+        if f.rek.zustand["touched"]:
+            raise Gescheitert(f"Berührung mit {f.rek.zustand['touched']}")
         if time.monotonic() - beginn > frist:
-            x, y, _ = f.lage()
-            raise Gescheitert(f"nach {frist:.0f} s nicht in {raum['titel']}, noch {math.hypot(zx - x, zy - y):.2f} m entfernt")
+            raise Gescheitert(f"nach {frist:.0f} s nicht in {wohin}, noch {math.dist(dort, f.lage()[:2]):.2f} m entfernt")
     if f.nothalt is not None and f.nothalt.loesen():
-        return in_raum(f, args, raum_name, frist)
+        return False
     ergebnis = f.status["mission"]["mission"]["state"]
     f.warte(1.0)
-    x, y, w = f.lage()
-    fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
     if ergebnis != "succeeded":
         auftrag = f.status["mission"]
-        raise Gescheitert(f"Auftrag {raum['titel']} endete mit „{ergebnis}“ ({auftrag['mission'].get('result')}): {auftrag.get('message', '')}")
+        raise Gescheitert(f"Auftrag {wohin} endete mit „{ergebnis}“ ({auftrag['mission'].get('result')}): {auftrag.get('message', '')}")
+    return True
+
+
+def an_tisch(f, args, name, frist):
+    """Mit Nav2 vor den Tisch und dann an seine Kante, die der L2 misst (contracts/ros/table-approach.md)."""
+    rek, tisch = f.rek, f.welt["tische"][name]
+    (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
+    rek.ereignis(f"Auftrag: Fahre an den {tisch['titel']}.")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+
+    def karte(x, y):
+        return dict(zip("xy", (round(v, 3) for v in f.zu_karte(x, y))))
+
+    f.befehl("mission", command="go_to_table", room_id=tisch["raum"], table=karte(x, y), arm=tisch["arm"],
+             start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
+    if not zu_ende(f, frist, tisch["titel"], (sx, sy)):
+        return an_tisch(f, args, name, frist)
+    z, (vor, quer) = rek.zustand, (math.cos(sw), math.sin(sw))              # die Mitte des Roboters, nicht seine Achse
+    ab = (x - z["x"]) * vor + (y - z["y"]) * quer - tisch["kante"]
+    daneben = (sx - z["x"]) * quer - (sy - z["y"]) * vor
+    schief = math.degrees(math.remainder(z["yaw"] - sw, 2 * math.pi))
+    if not (0.25 <= ab <= 0.30 and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
+        raise Gescheitert(f"steht {100 * ab:.1f} cm vor der Kante, {schief:+.1f}° schief, {100 * daneben:+.0f} cm neben der Linie: so kann der Arm nicht arbeiten")
+    rek.ereignis(f"Steht am {tisch['titel']}: {100 * ab:.1f} cm vor der Kante, {abs(schief):.1f}° schief, {rek.zustand['travel'] - weg0:.1f} m "
+                 f"in {time.monotonic() - beginn:.0f} s. Jetzt könnte der Arm arbeiten.")
+    f.warte(6.0)
+    return ab
+
+
+def in_raum(f, args, raum_name, frist):
+    rek, raum = f.rek, f.welt["rooms"][raum_name]
+    zx, zy, zw = ziel(raum)
+    rek.ereignis(f"Auftrag: Fahre in Raum {raum['titel']}.")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+    f.befehl("mission", command="go_to_room", room_id=raum_name)
+    if not zu_ende(f, frist, raum["titel"], (zx, zy)):
+        return in_raum(f, args, raum_name, frist)
+    x, y, w = f.lage()
+    fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
     rek.ereignis(f"Angekommen in {raum['titel']}: {100 * fehler:.0f} cm neben dem Ziel, {dreh:.0f}° verdreht, {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
     return fehler
 
@@ -482,7 +515,7 @@ def raum(f, args):
     try:
         for name in args.ziel.split(","):
             f.auftrag += 1
-            in_raum(f, args, name, args.frist)
+            (an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, name, args.frist)
             f.warte(1.5)
     finally:
         if ausfall:
@@ -492,7 +525,7 @@ def raum(f, args):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("was", choices=["kartieren", "raum"])
-    p.add_argument("--ziel", default="kueche", help="Räume, mit Komma getrennt, in dieser Reihenfolge")
+    p.add_argument("--ziel", default="kueche", help="Räume oder Tische, mit Komma getrennt, in dieser Reihenfolge")
     p.add_argument("--zuhause", default="zuhause_1")
     p.add_argument("--lager", required=True, help="Ordner für Karte, Räume und Endlage")
     p.add_argument("--kennung", help="Name der Aufnahme, sonst Szenario und Zeit")

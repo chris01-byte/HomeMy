@@ -104,6 +104,16 @@
    "boden": "parkett"
   }
  },
+ "tische": {
+  "kuechentisch": {
+   "titel": "Küchentisch",
+   "raum": "kueche",
+   "stelle": [6.15, 2.17],
+   "kante": 0.15,
+   "arm": "links",
+   "start": [6.46, 1.11, 1.5708]
+  }
+ },
  "doors": [
   {
    "name": "Wohnzimmertür",
