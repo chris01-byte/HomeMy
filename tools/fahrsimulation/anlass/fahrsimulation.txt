@@ -17,3 +17,4 @@
 25.12.2026: Klinken an weit offenen Türblättern; Umdrehen im schmalen Flur auf der Stelle
 25.12.2026: Mittig an flachen Dingen vorbei, Klinken auch hinter der Tür
 25.12.2026: Nach einem Halt erst anfahren, wenn beide Räder stehen; neben Wänden bremst nur noch ein Schutz; Stand 0ab9885 der L2-Sitzung
+25.12.2026: Türmeldung aus einem eigenen Faden (rote Fahrt „menschen_eng“ an 625fc85), eingeklemmt stehen bleiben bis zum Zurücksetzen, Stand ddf3181 der L2-Sitzung
