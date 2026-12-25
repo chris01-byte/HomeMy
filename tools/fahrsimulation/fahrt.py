@@ -299,7 +299,11 @@ class Nothalt:
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
     schieben: Wie schalter, und jemand rollt den Roboter zurück, so weit es geht, und dreht ihn ein wenig. Die Räder melden davon nichts.
     ziel:     Wie schieben, aber erst am Ziel des Auftrags und nur ein Stück. Der nächste Auftrag beginnt von dort.
+    motor:    Kein Not-Halt: Der linke Fahrmotor schaltet sich ab und antwortet weiter. HomeMY muss es merken und beide anhalten, sonst
+              dreht ihn der rechte um das stehende Rad. Danach drückt ein Mensch den Not-Halt und löst ihn, das löscht den Alarm.
     """
+
+    MOTOR_GRAD = 10.0       # höchstens so weit darf er sich nach dem Ausfall eines Motors noch drehen
 
     SCHUEBE = {"push_m": (-0.45, -0.40, -0.35, -0.30, -0.25), "push_deg": (12.0, -12.0, 8.0, -8.0)}       # der erste, für den Platz ist
     AM_ZIEL = {"push_m": (-0.10, -0.06), "push_deg": (20.0, -20.0)}
@@ -307,9 +311,10 @@ class Nothalt:
     ARTEN = {"knopf": ("lifecycle_bridge", "estop_pressed", True, "emergency_stop", "Not-Halt gedrückt, mitten in der"),
              "schalter": ("homemy_sim_base", "motor_power", False, "motor_power_lost", "Not-Halt am Schalter, die Motoren sind ohne Strom, mitten in der")}
     ARTEN["schieben"] = ARTEN["schalter"]
+    ARTEN["motor"] = ("homemy_sim_base", "left_motor_fault", "alarm", "motor_fault", "Der linke Fahrmotor schaltet sich ab, mitten in der")
 
     def __init__(self, f, arten):
-        self.f, self.arten, self.auftrag, self.art, self.seit = f, arten, 0, None, None
+        self.f, self.arten, self.auftrag, self.art, self.seit, self.stand = f, arten, 0, None, None, None
         self.dienste = {art[0]: f.node.create_client(SetParameters, f"/{art[0]}/set_parameters") for art in self.ARTEN.values()}
         f.bis(lambda: all(d.service_is_ready() for d in self.dienste.values()), 20, "Schalter für den Not-Halt")
 
@@ -320,11 +325,13 @@ class Nothalt:
         for name, box in enge_tueren(self.f.welt):
             if in_der_tuer(box, self.f.lage())[0]:
                 self.auftrag, self.art, self.seit = self.f.auftrag, self.ARTEN[self.arten[self.f.auftrag - 1]], time.monotonic()
+                self.stand = self.f.lage()
                 self.setzen(self.art[1], self.art[2])
                 self.f.rek.ereignis(f"{self.art[4]} {name}.", quelle="Prüfung")
 
     def setzen(self, name, wert):
         wert = (ParameterValue(type=ParameterType.PARAMETER_BOOL, bool_value=wert) if isinstance(wert, bool)
+                else ParameterValue(type=ParameterType.PARAMETER_STRING, string_value=wert) if isinstance(wert, str)
                 else ParameterValue(type=ParameterType.PARAMETER_DOUBLE, double_value=wert))
         return self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=name, value=wert)]))
 
@@ -368,12 +375,22 @@ class Nothalt:
         if self.seit is None:
             return False
         self.f.warte(max(0.0, 8.0 - (time.monotonic() - self.seit)))
-        geschoben = self.arten[self.f.auftrag - 1] == "schieben"
+        geschoben, motor = (self.arten[self.f.auftrag - 1] == art for art in ("schieben", "motor"))
         if geschoben:
             self.schieben(self.SCHUEBE)
             self.f.warte(1.0)
+        if motor:
+            grad = abs(math.degrees(math.remainder(self.f.lage()[2] - self.stand[2], 2.0 * math.pi)))
+            gemerkt, weit = self.f.status["mission"]["mission"]["result"] == self.art[3], f"{grad:.1f}".replace(".", ",")
+            self.f.rek.ereignis(f"HomeMY hat es {'gemerkt und steht' if gemerkt else 'nicht gemerkt'}. "
+                                f"Er hat sich danach noch um {weit}° gedreht.")
+            if grad > self.MOTOR_GRAD:
+                raise Gescheitert(f"nach dem Ausfall eines Motors noch um {grad:.0f}° gedreht")
+            self.setzen("motor_power", False)
+            self.f.rek.ereignis("Ein Mensch drückt den Not-Halt. Das löscht den Alarm des Motors.", quelle="Prüfung")
+            self.f.warte(3.0)
         self.seit, vorher = None, self.f.lage()
-        self.setzen(self.art[1], not self.art[2])
+        self.setzen(*(("motor_power", True) if motor else (self.art[1], not self.art[2])))
         self.f.rek.ereignis("Not-Halt gelöst.", quelle="Prüfung")
         self.f.warte(12.0)
         nachher, auftrag = self.f.lage(), self.f.status["mission"]["mission"]
@@ -617,8 +634,8 @@ def main():
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
     p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
     p.add_argument("--nothalt", default="", metavar="ART",
-                   help="je Auftrag knopf, schalter, schieben, ziel oder nichts, mit Komma getrennt: Not-Halt mitten in der ersten engen Tür, "
-                        "bei ziel erst nach der Ankunft")
+                   help="je Auftrag knopf, schalter, schieben, motor, ziel oder nichts, mit Komma getrennt: Not-Halt oder Ausfall eines "
+                        "Fahrmotors mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
     p.add_argument("--menschen", default="", metavar="NAME", help="je Auftrag eine Begegnung aus begegnungen.json oder nichts, mit Komma getrennt")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",

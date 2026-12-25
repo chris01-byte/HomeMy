@@ -6,3 +6,4 @@
 25.12.2026: Ein schmaler Flur ist keine Tür (21f5b94), neu planen, bevor HomeMY vor etwas steht (ad5fffb)
 25.12.2026: Das Laserbild sagt, wie weit die Räder an einer Schwelle gerutscht sind (e33dc5f)
 25.12.2026: Drei freigegebene Verbesserungen des L2 (0952c66), Antriebstest unter Last (b427fca)
+25.12.2026: Ausfall eines Fahrmotors in der engen Tür als neunte Fahrt
