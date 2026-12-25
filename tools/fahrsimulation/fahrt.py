@@ -684,7 +684,7 @@ def main():
         zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
                   [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
         if menschen:
-            zahlen.append([f"{100 * z['beside_people']:.0f} cm", "kleinster Abstand zu Menschen beim Fahren"])
+            zahlen.append([f"{100 * z['beside_people']:.0f} cm", "näher fuhr er an keinen Menschen heran"])
         # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
         gemeldet = Path(stack["log"]).read_text(errors="replace")
         griff_ein = eingriffe(gemeldet)

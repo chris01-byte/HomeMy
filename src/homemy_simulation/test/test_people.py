@@ -97,6 +97,17 @@ def test_the_robot_that_drives_into_somebody_touches_her(world):
 
 
 @needs_mujoco
+def test_only_what_the_robot_does_counts_as_coming_near(world):
+    [anna] = world.people
+    anna.go([(1.7, 2.6), (1.0, 2.6)])                                                       # past it, not into it
+    for _ in range(60):
+        world.integrate_span((0.02, 0.0), 0.05)
+        if anna.walking:
+            assert world.clearance_to_people(standing=True) == (math.inf, "")
+    assert world.nearest_to_a_person > 0.05 and not world.collision
+
+
+@needs_mujoco
 def test_the_l2_follows_where_people_are(world):
     from homemy_simulation.sim_l2_node import HomeView
 
