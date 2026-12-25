@@ -388,11 +388,13 @@ NO_WAY = {205, 206, 208}
 NO_WAY_HINT = "Dorthin ist gerade kein freier Weg zu finden."
 WAITS_FOR_A_WAY_HINT = NO_WAY_HINT + " HomeMY wartet, vielleicht steht nur jemand im Weg."
 # Errors of nav2_msgs/action/FollowPath: the controller sees something ahead on its costmap, or the robot does not get on. The
-# latter has many reasons; it was something in the way if the stop latch of the L2 waited for that just before.
+# latter has many reasons; it was something in the way if the stop latch of the L2 or the motion gate said so just before.
 AHEAD, NO_PROGRESS = {104, 106}, 105
 NO_PROGRESS_S = 20.0            # so long it stands still before that: movement_time_allowance in homemy_navigation/config/nav2.yaml
-AHEAD_HINT = "Etwas steht im Weg."
+BLOCKED = {"obstacle", "obstacle_clear_wait"}       # reasons of the motion gate: driving on would bring something too close
+AHEAD_HINT = "Etwas steht im Weg oder zu dicht neben HomeMY."
 WAITS_FOR_IT_HINT = AHEAD_HINT + " HomeMY wartet, bis der Weg frei ist."
+STILL_AHEAD_HINT = AHEAD_HINT + " Räum es weg oder schieb HomeMY ein Stück davon weg."
 MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."

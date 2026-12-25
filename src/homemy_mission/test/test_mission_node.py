@@ -152,12 +152,24 @@ def test_with_something_ahead_it_waits_and_looks_again(node):
         node._on_stop_latch(String(data=latch))                         # the last time it has only just opened
         said = gives_up(node, code)
         assert said["mission"]["attempt"] == 1 and said["mission"]["phase"] == "waiting_retry"
-        assert said["message"] == "Auftrag läuft. Etwas steht im Weg. HomeMY wartet, bis der Weg frei ist."
+        assert said["message"] == "Auftrag läuft. Etwas steht im Weg oder zu dicht neben HomeMY. HomeMY wartet, bis der Weg frei ist."
     assert [message.data for message in asked] == ["ahead"] * 4
     node.in_the_way_at -= 4.0
     assert gives_up(node, 105)["mission"]["attempt"] == 2 and len(asked) == 4       # it did not get on for another reason
     node.mission.shut_at -= 121.0
-    assert gives_up(node, 104)["message"] == "Auftrag nicht erfüllt. Etwas steht im Weg."
+    assert gives_up(node, 104)["message"] == ("Auftrag nicht erfüllt. Etwas steht im Weg oder zu dicht neben HomeMY. "
+                                             "Räum es weg oder schieb HomeMY ein Stück davon weg.")
+
+
+@pytest.mark.parametrize("reason, waits", [("obstacle", True), ("obstacle_clear_wait", True), ("scan_stale", False)])
+def test_what_the_motion_gate_stopped_for_is_in_the_way_as_well(node, reason, waits):
+    """It stood askew between the posts, 5 cm from one. The gate let it turn neither way, and after three attempts the order was over
+    without a word why (whole software, Zuhause 3, 2026-12-25)."""
+
+    node._on_motion_gate(String(data=json.dumps(dict(reasons=[reason]))))
+    node._on_motion_gate(String(data=json.dumps(dict(reasons=[]))))                     # open again just now
+    said = gives_up(node, 105)
+    assert (said["mission"]["attempt"], "zu dicht neben HomeMY" in said["message"]) == ((1, True) if waits else (2, False))
 
 
 def test_while_the_l2_is_missing_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch):
