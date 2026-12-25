@@ -2118,6 +2118,40 @@ def test_a_hall_hardly_wider_than_a_metre_is_no_door():
     assert last.y == pytest.approx(4.55, abs=0.08) and 0.80 < last.width < 0.90
 
 
+@pytest.mark.parametrize("hall, gap, doors", [(1.02, 0.98, 0), (1.10, 0.90, 1)])
+def test_between_two_doors_beside_it_a_hall_is_no_door_where_the_map_draws_it_a_little_narrower(hall, gap, doors):
+    """1.05 m wide, on the map 0.98 m in one place and 1.02 m beside it: that was a door, just where the robot stood and had to turn round
+    (calculated drive, Zuhause 3, 2026-12-25). Where something really juts out by 20 cm it still is one."""
+
+    along, walls = np.arange(-2.5, 3.5, 0.05), []
+    for side, (begin, end) in ((1.0, (1.35, 2.15)), (-1.0, (-0.75, -0.05))):        # the doors in the walls of the hall
+        for deep in (0.0, 0.05, 0.10):
+            face = np.full(len(along), hall / 2 + HALF_CELL + deep)
+            face[(np.abs(along - 0.7) < 0.11) & (deep == 0.0) & (side > 0)] -= hall - gap
+            walls.append(np.stack([along, side * face], axis=1)[(along < begin) | (along > end)])
+    found = doors_on(resample([(-2.0, 0.0), (3.0, 0.0)], 0.05), np.vstack(walls), HALF_CELL)
+    assert len(found) == doors
+
+
+@pytest.mark.parametrize("width, yaw, turns", [(0.96, 0.0, True), (0.96, math.pi, False), (0.70, 0.0, False)])
+def test_between_posts_it_turns_on_the_spot_only_with_room_and_a_way_that_leads_back(width, yaw, turns):
+    """It stood in a wide gap beside a handle, and the way led back. Not allowed to turn on the spot it drove a curve to the wall, and stood there
+    for good (calculated drive, 2026-12-25)."""
+
+    doors = DoorPath(wall(WALL_X, 1.0, width=width), HALF_CELL)
+    doors.set_path(resample([(WALL_X + 0.12, 1.0), (0.4, 1.0)], 0.05))
+    robot, scan = (WALL_X + 0.12, 1.0, yaw), scan_of(WALL_X, 1.0, width=width, seen_from=1.0)
+    leaf = np.stack([WALL_X - np.arange(0.08, 0.80, 0.01), np.full(72, 1.0 + 0.41)], axis=1)
+    handle = np.stack([WALL_X - RNG.uniform(0.60, 0.73, 6), 1.0 + 0.41 - RNG.uniform(0.045, 0.06, 6)], axis=1)
+    for _ in range(3):
+        doors.look(robot, np.vstack([scan, leaf]))
+        doors.look_beside(robot, handle, np.vstack([scan, leaf]))
+    doors.result(robot, np.vstack([scan, leaf]))
+    [p] = doors.passages
+    assert p.exact(Limits()) and p.beside(Limits())
+    assert doors.inside is not turns
+
+
 @pytest.mark.parametrize("drawn, room", [(0.55, 1.15), (0.55, 0.95), (0.62, 0.95)])
 def test_a_door_beside_the_hall_that_the_map_draws_far_too_narrow_is_measured_from_in_front_of_it(drawn, room):
     """The map drew a door 13 cm too narrow, and only right in front of it is the robot believed so much more. It never got there: in

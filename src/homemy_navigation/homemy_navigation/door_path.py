@@ -336,17 +336,19 @@ def is_the_hall(gap: Door, doors: List[Door], walls: np.ndarray, half_cell: floa
     With a line of its own there the robot turned to and fro in front of the doors beside it (5 of 35 calculated drives), turned
     while its arms were still in a door, and was led back to the middle beside shoes that the L2 sees no more from close by. The
     planner knows them all the time, and goes past them (whole software, Zuhause 3, 2026-12-25).
+    Between two doors at its sides that hall is just as narrow on both sides of the gap, 0.6 to 0.9 m away. The robot stood there and had
+    to turn round. "Between the posts" it did so in a curve, and that led to the wall (calculated drive, 2026-12-25).
     """
 
     if gap.width < limits.wide:
         return False
     if any(abs(math.cos(gap.yaw - d.yaw)) < 0.5 and math.dist((gap.x, gap.y), (d.x, d.y)) < limits.before + 0.30 for d in doors if d is not gap):
         return True
+    ways = []
     for way in (1.0, -1.0):
         on = [opening(replace(gap, x=float(x), y=float(y)), walls, half_cell) for x, y in (gap.world(way * a) for a in (0.30, 0.45, 0.60, 0.75, 0.90))]
-        if all(e is not None and e[1] - e[0] < gap.width + 0.06 for e in on):
-            return True
-    return False
+        ways.append([e is not None and e[1] - e[0] < gap.width + 0.06 for e in on])
+    return any(all(narrow) for narrow in ways) or all(any(narrow[2:]) for narrow in ways)
 
 
 def measure(door: Door, scan: np.ndarray, limits: Limits = Limits(), yaw: Optional[float] = None, straight: bool = False) -> Optional[Door]:
@@ -1945,11 +1947,25 @@ class DoorPath:
         """The path to drive now: through the doors on it, and where there is no room to turn towards it, first out of there."""
 
         path, self.wedged = self._through_the_doors(robot, scan, more), False
+        if self.inside and not self.over and self._turns_round(path, robot, np.vstack([scan, more, self._wide_open(robot, scan)])):
+            self.inside = False
         # On the measured line through a narrow door it may come much closer, and there the way back has its own rules (WayBack).
         if len(robot) < 3 or self.inside or self.over or self.side_margin(robot) is not None:
             self.off = None
             return path
         return self._out_of_here(path, robot, np.vstack([scan, more, self._wide_open(robot, scan)]))
+
+    @staticmethod
+    def _turns_round(path: np.ndarray, robot, seen: np.ndarray) -> bool:
+        """The way leads somewhere else than the robot looks, and there is room to turn on the spot, although it is between two posts.
+
+        In a gap of 0.99 m beside a handle it was not to turn on the spot. The way led back, so it drove a curve, 20 cm to the side,
+        and there it stood 3 cm beside the wall for good (calculated drive, Zuhause 3 with closed doors in the hall, 2026-12-25).
+        """
+
+        if len(robot) < 3 or len(path) < 2 or clearance(np.array([robot[:2]], dtype=float), seen) < SWEEP + KEEPS + 0.005:
+            return False
+        return abs(float(towards(np.array([robot], dtype=float), path, 0.20)[0])) > math.radians(45.0)
 
     def _out_of_here(self, path: np.ndarray, robot, seen: np.ndarray) -> np.ndarray:
         """The path, or the next piece of the way out: a turn on the spot as far as there is room, or a curve forwards.

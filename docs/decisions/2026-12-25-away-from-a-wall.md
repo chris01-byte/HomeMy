@@ -23,6 +23,13 @@ On the spot the robot sweeps 0.343 m around its wheel axle (rear corners of the 
 
 **On the measured line through a narrow door the door rule decides alone.** There an arm may come closer than the search wants. When both had a say, they took turns, the way back began anew each time, and the robot gave up beside a handle (one calculated drive of 33).
 
+**Turning round in a narrow hall** (added the same evening). The hall of the third home is 1.05 m wide. Between two doors at its sides the map showed it 0.99 m wide in one place and 1.02 m elsewhere, so that place counted as a door, 31 times on 143 planned ways. That did no harm until the robot stood there and had to turn round, with the handle of a closed door beside it. "Between the posts" it does not turn on the spot. It drove a curve, 20 cm to the side, and there it stood 3 cm beside the wall for good. Two changes:
+
+- A wide gap is a piece of the hall when 0.6 to 0.9 m away the hall is just as narrow on both sides of it. Real doors and gaps between furniture stay: none of the ten doors of the second and third home is lost.
+- Between posts it may turn on the spot after all when the way leads more than 45 degrees elsewhere and 38.5 cm around the axle are free.
+
+Whole software in that hall with the seven handles: turned round, bathroom, bedroom, and back, 19.6 m in 412 s, no stop by the L2 and no step back.
+
 Three faults in front of doors came to light on the way. All three made the robot turn to and fro:
 
 - As soon as the line through the door was less than 25 cm beside it, the path leapt there. Now it comes to the line at a slant, but not past a handle in front of the wall: the robot has to be beside that first.
@@ -41,6 +48,7 @@ Calculated drives (`tools/fahrsimulation/wegprobe.py`: real planner, door rule, 
 | Turned on that way, of that on the spot | 186 degrees, 9 s | 164 degrees, 7 s |
 | Third home, any room to any other | 24 of 24 | 33 of 33 |
 | Second home | 35 of 35 | 54 of 54 |
+| Third home with seven handles of closed doors in its hall, any room to any other (later the same day) | 39 of 40 | 40 of 40 |
 
 Three of the 32 starts are gaps of 59 cm with no way out at all. The three drives from the door post that fail begin so close to it that only backwards leads out, and a calculated drive knows no way there.
 
@@ -59,7 +67,7 @@ A third start shows the limit: an arm 5.6 cm from a wall, the robot turned 8 deg
 
 ## Validation
 
-- `homemy_navigation`: 383 tests passed, 27 of them in `test/test_way_off.py`; the new ones for slanted paths and for one noisy view fail with the software before.
+- `homemy_navigation`: 383 tests passed, 27 of them in `test/test_way_off.py`; the new ones for slanted paths and for one noisy view fail with the software before. With the narrow hall 427, of which the two new cases for it fail with the software before.
 - `homemy_bringup` (all but the long drives), `homemy_drivebase`, `homemy_motion_gate`, `homemy_mission` and `homemy_simulation`: all passed.
 - Calculated drives and drives with the whole software as listed above, no contact with anything in any of them. Second home, whole software, kitchen and bathroom through three narrow doors: no stop and no second attempt.
 - The ten long drives on GitHub start with this commit; their results are in pull request 4.
