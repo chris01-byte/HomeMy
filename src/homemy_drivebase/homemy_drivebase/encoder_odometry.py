@@ -160,6 +160,7 @@ class EncoderOdometry:
         self._left_position_u32: int | None = None
         self._right_position_u32: int | None = None
         self._sample_time_s: float | None = None
+        self._any_gap = False
         self.accepted_update_count = 0
         self.rejected_update_count = 0
         self.rebase_count = 0
@@ -182,6 +183,10 @@ class EncoderOdometry:
         self._right_position_u32 = None
         self._sample_time_s = None
 
+    def catch_up(self) -> None:
+        """Die naechste Probe holt die ganze Luecke nach, wie lang sie auch war: Die Motoren hatten immer Strom und zaehlten weiter."""
+        self._any_gap = True
+
     def update(self, left_position_u32: int, right_position_u32: int,
                sample_time_s: float) -> EncoderUpdate:
         self._validate_position(left_position_u32)
@@ -199,7 +204,8 @@ class EncoderOdometry:
         dt = sample_time_s - self._sample_time_s
         if dt <= 0.0:
             return self._reject('nicht_monotoner_zeitstempel')
-        if dt > self.max_recovery_gap_s:
+        any_gap, self._any_gap = self._any_gap, False
+        if dt > self.max_recovery_gap_s and not any_gap:
             self._rebase(left_position_u32, right_position_u32, sample_time_s)
             return EncoderUpdate(False, True, 'luecke_zu_lang_rebaseline', sample_dt_s=dt)
 

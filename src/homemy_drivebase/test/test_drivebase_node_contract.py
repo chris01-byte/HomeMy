@@ -111,11 +111,14 @@ class Watch:
 class Tracker:
     def __init__(self):
         self.initialized = True
-        self.reset_calls = 0
+        self.reset_calls = self.catch_up_calls = 0
 
     def reset_baseline(self):
         self.initialized = False
         self.reset_calls += 1
+
+    def catch_up(self):
+        self.catch_up_calls += 1
 
 
 class NodeSafetyContractTests(unittest.TestCase):
@@ -194,7 +197,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         adapter = method_class(
             '_stop_both_motors', '_write_motor_stop', '_mark_bus_fault', '_name_of')
         node = adapter()
-        node.started = {1, 2}
+        node.started, node.cannot_stop_since = {1, 2}, None
         node.rs485_ready = True
         node.left_motor_id = 1
         node.right_motor_id = 2
@@ -229,16 +232,19 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node.rs485_ready, node.left_motor_id, node.right_motor_id = True, 1, 2
                 node.command_register, node.stop_value, node.started = 0x0027, 0x0100, {1, 2}
                 node.get_logger, node._mark_bus_fault, node._note_confirmed = (lambda: Logger()), (lambda _why: None), (lambda *_rpm: None)
+                node.cannot_stop_since = 5.0                                    # von einem frueheren Mal
                 calls = []
                 node._write_register = lambda motor, *_rest: calls.append(motor) or answers[motor].pop(0)
                 self.assertEqual(node._stop_both_motors(force=True), cannot_stop is None)
                 self.assertEqual((node.cannot_stop, calls), (cannot_stop, asked))
+                self.assertEqual(node.cannot_stop_since, 5.0 if cannot_stop else None)
 
     def test_a_motor_that_never_started_does_not_go_on_turning(self):
         node = method_class('_stop_both_motors', '_write_motor_stop', '_name_of')()
         node.rs485_ready, node.left_motor_id, node.right_motor_id = True, 1, 2
         node.command_register, node.stop_value, node.started = 0x0027, 0x0100, set()
         node.get_logger, node._mark_bus_fault, node._write_register = (lambda: Logger()), (lambda _why: None), (lambda *_order: False)
+        node.cannot_stop_since = None
         self.assertFalse(node._stop_both_motors(force=True))                    # etwa vor dem Einschalten der Motoren
         self.assertIsNone(node.cannot_stop)
 
@@ -735,10 +741,69 @@ class NodeSafetyContractTests(unittest.TestCase):
                 self.assertEqual((faults, len(pairs)), (fault, accepted))
                 self.assertEqual(failed, ['rampen_nicht_lesbar'] if start_speed is None else [])
 
-    def test_new_client_epoch_resets_encoder_baseline(self):
+    def test_a_motor_that_perhaps_still_turns_is_told_to_stop_again_soon(self):
+        node = method_class('_ensure_rs485')()
+        node.encoder_config_fault_latched, node.rs485_ready, node.get_logger = False, False, lambda: Logger()
+        node.reconnect_period_s, node.urgent_period_s, node.urgent_for_s = 2.0, 0.3, 10.0
+        for cannot_stop, since, last_try, tries in (
+                ('left', 100.0, 101.0, 0), ('left', 100.0, 100.9, 1),           # alle 0,3 s
+                ('left', 90.0, 100.5, 0), ('left', 90.0, 99.0, 1),              # nach 10 s wieder alle 2 s
+                (None, None, 100.5, 0), (None, None, 99.0, 1)):                 # es dreht sich keiner
+            with self.subTest(cannot_stop=cannot_stop, since=since, last_try=last_try):
+                node.cannot_stop, node.cannot_stop_since, node.last_reconnect_try, node.tried = cannot_stop, since, last_try, 0
+
+                def connect():
+                    node.tried += 1
+                node._connect_modbus = connect
+                node._ensure_rs485.__globals__['time'] = type('Clock', (), {'monotonic': staticmethod(lambda: 101.25)})
+                node._ensure_rs485()
+                self.assertEqual(node.tried, tries)
+
+    def test_the_way_of_a_gap_counts_only_if_the_motors_had_power_all_the_time(self):
+        class Client:
+            def __init__(self, **_settings):
+                pass
+
+            def connect(self):
+                return True
+
+            def close(self):
+                pass
+
+        for lost_power, resets, caught_up in ((False, 0, 1), (True, 1, 0)):
+            with self.subTest(lost_power=lost_power):
+                node = method_class('_connect_modbus')()
+                node._connect_modbus.__globals__['ModbusSerialClient'] = Client
+                node.encoder_tracker, node.loss_noticed, node.modbus_client = Tracker(), False, None
+                node.rs485_port, node.baudrate, node.modbus_timeout_s, node.modbus_retries = 'port', 115200, 0.1, 0
+                node.get_logger, node.odometry_source = (lambda: Logger()), 'encoder_position'
+                node._prepare_encoder_reconnect = lambda: None
+                node._stop_both_motors = lambda force: True
+
+                def notice(node=node, lost_power=lost_power):
+                    node.loss_noticed = lost_power
+                    return True
+
+                def initialize(node=node):
+                    node.known = (node.encoder_tracker.reset_calls, node.encoder_tracker.catch_up_calls)
+                    return True
+                node._notice_power_loss, node._write_ramps, node._initialize_encoder_feedback = notice, (lambda: True), initialize
+                node._connect_modbus()
+                self.assertEqual(node.known, (resets, caught_up))               # und das vor der ersten neuen Probe
+
+    def test_without_encoders_it_says_that_it_stands_but_not_before_they_have_ever_spoken(self):
+        node = method_class('_odometry_is_missing')()
+        node._odometry_is_missing.__globals__['time'] = type('Clock', (), {'monotonic': staticmethod(lambda: 100.0)})
+        for published_at, missing in ((None, False), (99.9, False), (99.6, True), (10.0, True)):
+            node.odom_published_at = published_at
+            self.assertEqual(node._odometry_is_missing(), missing)
+        source = method_source('_update')
+        self.assertLess(source.index('if publish_odom:'), source.index('elif self._odometry_is_missing():'))
+
+    def test_a_new_client_knows_nothing_of_what_the_last_one_measured(self):
         adapter = method_class('_prepare_encoder_reconnect')
         node = adapter()
-        node.encoder_tracker = Tracker()
+        node.encoder_tracker, node.follow_watch = Tracker(), Watch()
         node.encoder_connection_initialized = True
         node.encoder_feedback_ok = True
         node.encoder_last_success = 1.0
@@ -751,8 +816,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         node.feedback_ok = True
 
         node._prepare_encoder_reconnect()
-        self.assertEqual(node.encoder_tracker.reset_calls, 1)
-        self.assertFalse(node.encoder_tracker.initialized)
+        self.assertEqual(node.follow_watch.forgot, 1)
         self.assertFalse(node.encoder_connection_initialized)
         self.assertIsNone(node.encoder_last_success)
         self.assertIsNone(node.encoder_left_high_word_first)

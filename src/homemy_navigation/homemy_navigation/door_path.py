@@ -1360,6 +1360,13 @@ class WayBack:
         if self.place is not None:
             self.door = door_carried(self.door, said, says)
 
+    def forget(self) -> None:
+        """Somebody has moved the robot while nobody counted its wheels: it came to where it stands now on none of the ways it knows."""
+
+        self.wheels, self.track = self.wheels[-1:], []
+        self.stuck_at = self.waits = self.wedged_since = None
+        self.stood = self.wedged = False
+
     def drive(self, now: float, x: float, y: float, yaw: float) -> None:
         """Position from the odometry, as often as it comes."""
 

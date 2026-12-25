@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   list:
@@ -22,10 +23,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "drives=$(jq -c .fahrten tools/fahrsimulation/reihe.json)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A branch often takes over the commit of another one unchanged. What drives there already, or has arrived, need not drive twice.
+          before=0
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            before=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/simulation-drives.yml/runs?head_sha=$GITHUB_SHA&per_page=50" \
+              --jq "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.status != \"completed\" or .conclusion == \"success\"))] | length")
+          fi
+          if [ "$before" -gt 0 ]; then
+            echo "Commit $GITHUB_SHA drives on another branch already."
+            echo "drives=[]" >> "$GITHUB_OUTPUT"
+          else
+            echo "drives=$(jq -c .fahrten tools/fahrsimulation/reihe.json)" >> "$GITHUB_OUTPUT"
+          fi
 
   drive:
     needs: list
+    if: ${{ needs.list.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base

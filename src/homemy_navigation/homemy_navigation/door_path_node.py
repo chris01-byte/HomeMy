@@ -194,6 +194,7 @@ class DoorPathNode(Node):
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
+        self.create_subscription(Header, "/homemy/localization/moved", self._on_moved, 10)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
@@ -210,7 +211,7 @@ class DoorPathNode(Node):
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
-        self.position_known = False
+        self.position_known = self.moved = False
         self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
@@ -241,6 +242,15 @@ class DoorPathNode(Node):
         if (lost and self.scan is not None and self.lidar_x is not None and self.at is not None and not self.wheels.spinning
                 and self.wheels.lost(*self.at, *self._beams(self.scan), lidar_x=self.lidar_x)):
             self._spin()
+
+    def _on_moved(self, message: Header) -> None:
+        """Somebody has moved the robot, or nobody can say that nobody has. The way back would lead over a way that it never came, and what it
+        has measured of the doors stays where it is when the position is put right: this time it was the robot that moved."""
+
+        if self.way_back.track or len(self.way_back.wheels) > 1:
+            self.get_logger().info(f"Forgets on which way the robot has come ({message.frame_id}).")
+        self.way_back.forget()
+        self.moved = True
 
     def _spin(self) -> None:
         self.get_logger().warning("The wheels turn, but the robot does not move: the LiDAR sees the same picture.")
@@ -331,10 +341,10 @@ class DoorPathNode(Node):
         Not while its wheels have spun: then they told a way that it never went, and the position goes back to where it stands.
         """
 
-        said = self.on_map
+        said, moved, self.moved = self.on_map, self.moved, False
         wheels, self.on_map = self._pose(self.odom_frame, self.base_frame, Time()), self._pose(frame, self.odom_frame, Time())
         robot = on(self.on_map, wheels)
-        if said not in (None, self.on_map) and not self.way_back.stood and self.doors.put_right(on(said, wheels), robot):
+        if said not in (None, self.on_map) and not moved and not self.way_back.stood and self.doors.put_right(on(said, wheels), robot):
             self.way_back.put_right(on(said, wheels), robot)
         return robot
 
