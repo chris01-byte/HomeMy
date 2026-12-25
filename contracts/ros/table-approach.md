@@ -60,6 +60,7 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 | The place is missed by too much | goes back and tries again, three attempts |
 | Canceled, order ended, somebody else steers | asks for zero speed and ends |
 | The program crashes | it is started again and still knows the table for `/table_leave`; the running goal is lost, and the robot stands |
+| Somebody may have moved the robot while its wheels did not count (`localization.md`) | it forgets the table and looks for an edge ahead, as after a restart |
 | The whole software is started again at a table | `/table_leave` finds the table by its edge. The stop latch has forgotten the way back and lets the robot go straight back by up to 45 cm (owner decision 2026-12-25), while the small LiDAR sees that it is free |
 
 ## Known Limits

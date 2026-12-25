@@ -508,6 +508,38 @@ def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monke
     assert here[-1].pose.position.x == pytest.approx(edge - 0.45, abs=0.04)                 # 15 cm behind the 30 cm, the goal tolerance
 
 
+def test_it_goes_past_a_shoe_rack_that_only_the_l2_sees_in_the_middle_and_says_so(node):
+    """A hall of 1.15 m along x, and at its left wall a rack 10 cm high that leaves 0.74 m."""
+
+    node.map = grid()
+    cells = np.zeros((100, 120), dtype=np.int8)
+    cells[[38, 62], :] = 100                                            # y 0.40 to 0.45 and 1.60 to 1.65
+    node.map.data = cells.ravel().tolist()
+    x, y = -0.5, 1.02
+    stand(node, x, y)
+    footprint = TransformStamped()
+    footprint.header.frame_id, footprint.child_frame_id = "base_link", "base_footprint"
+    footprint.transform.translation.x, footprint.transform.rotation.w = -0.0906, 1.0
+    node.tf.set_transform_static(footprint, "test")
+    node.scan = scan(node, x, y)
+    angles = node.scan.angle_min + np.arange(2160) * node.scan.angle_increment
+    with np.errstate(divide="ignore"):
+        node.scan.ranges = np.where(np.sin(angles) > 0.0, (1.60 - y) / np.sin(angles), (0.45 - y) / np.sin(angles)).clip(0.0, 9.0).astype(np.float32).tolist()
+    path = planned()
+    for pose in path.poses:                                             # as the planner draws it: in the middle only behind the front edge
+        pose.pose.position.x -= 0.5
+        pose.pose.position.y = float(np.interp(pose.pose.position.x, [0.4, 1.1], [1.02, 0.85]))
+    rack = np.array([(a, b, 0.10) for a in np.arange(1.0, 1.8, 0.02) for b in np.arange(1.19, 1.60, 0.02)])
+    for _ in range(2):
+        node.cloud = cloud(node, rack - (x - 0.0906, y, 0.0))
+        answer, status = ask(node, path)
+    assert status["low_thing"]["width_m"] == pytest.approx(0.74, abs=0.03) and status["low_thing"]["length_m"] == pytest.approx(0.8, abs=0.08)
+    way = np.array([(p.pose.position.x, p.pose.position.y) for p in answer.poses])
+    beside = way[(way[:, 0] > 0.65) & (way[:, 0] < 1.9)]
+    assert len(beside) > 20 and np.abs(beside[:, 1] - 0.82).max() < 0.02
+    assert status["controller"] == "FollowPath" and answer.poses[-1] == path.poses[-1]
+
+
 def beside_a_wall(node, away, front=None) -> LaserScan:
     """A wall to the right of the robot, ``away`` from its axle and parallel to it, and one in front of it."""
 
@@ -529,8 +561,11 @@ def away_from_the_wall() -> Path:
 
 
 def test_beside_a_wall_it_is_led_out_by_the_two_controllers_for_doors(node):
-    """The arm 6 cm from the wall, the way on 100 degrees to the left: the motion gate would stop every turn on the spot."""
+    """The arm 6 cm from the wall, the way on 100 degrees to the left: the motion gate would stop every turn on the spot.
+    Meanwhile it tells the full 3 cm, so that the L2 leaves the wall that the small LiDAR sees to the motion gate."""
 
+    told = []
+    node.side_pub.publish = lambda message: told.append(round(message.data, 4))
     node.map = grid()
     stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
     node.scan = beside_a_wall(node, 0.37)
@@ -538,9 +573,13 @@ def test_beside_a_wall_it_is_led_out_by_the_two_controllers_for_doors(node):
     assert status["controller"] == "Through" and path.header.frame_id == "odom" and status["waiting"] == ""
     first, last = path.poses[0].pose.position, path.poses[-1].pose.position
     assert first.x == pytest.approx(3.0, abs=0.01) and last.x > 3.3 and abs(last.y - 0.5) < 0.2     # forwards, along the wall
+    node._tell()
+    assert told == [0.03]
     node.scan = beside_a_wall(node, 0.60)
     path, status = ask(node, away_from_the_wall())
     assert status["controller"] == "FollowPath" and path.header.frame_id == "map"
+    node._tell()
+    assert told == [0.03]                                               # at the usual speed the L2 guards everything again
 
 
 def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(node, monkeypatch):

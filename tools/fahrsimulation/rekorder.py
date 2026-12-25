@@ -105,7 +105,7 @@ class Rekorder:
         self.puffer = Buffer(node=node)
         self.zuhoerer = TransformListener(self.puffer, node)
         self.gemessen = []          # Türen, die seit dem letzten Ereignis schon im Protokoll stehen
-        self.klinken, self.wartet = [], ""
+        self.klinken, self.niedrig, self.wartet = [], [], ""
         self.tuerweg = []           # (t, Meldung von door_path im Wortlaut), für die Fehlersuche
         self.unwissend = []         # (von, bis): jemand hat den Roboter weggeschoben, und er kann noch nicht wissen, wo er steht
         self.ortung = []            # (t, x, y, Winkel in der Karte, x, y, Winkel in der Wohnung), jeweils die Achse
@@ -129,6 +129,7 @@ class Rekorder:
         print(f"[{self.jetzt():6.1f}] {text}", flush=True)
         self.gemessen.clear()
         self.klinken.clear()
+        self.niedrig.clear()
         self.marken.append([round(self.jetzt(), 2), art, text])
         self.logs.append([round(self.jetzt(), 2), "ereignis", quelle, text])
 
@@ -205,6 +206,11 @@ class Rekorder:
                 self.logs.append([round(self.jetzt(), 2), "info", "door_path", "Wartet vor der Tür: " + WARTEN.get(self.wartet, self.wartet)])
         if stand.get("asks_for_another_path"):
             self.logs.append([round(self.jetzt(), 2), "info", "door_path", "Neben dem geplanten Weg steht etwas: Er sucht einen anderen"])
+        neben = stand.get("low_thing")
+        if neben and all(math.dist((neben["x"], neben["y"]), o) > 0.5 for o in self.niedrig):
+            self.niedrig.append((neben["x"], neben["y"]))
+            self.logs.append([round(self.jetzt(), 2), "info", "door_path",
+                              f"Neben etwas Niedrigem bleiben {100 * neben['width_m']:.0f} cm: Er stellt sich in die Mitte und fährt gerade hindurch"])
         for t in stand["doors"]:
             if t.get("stands_out_cm") and all(math.dist((t["x"], t["y"]), o) > 0.3 for o in self.klinken):
                 self.klinken.append((t["x"], t["y"]))

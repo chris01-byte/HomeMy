@@ -17,7 +17,9 @@ On the spot the robot sweeps 0.343 m around its wheel axle (rear corners of the 
 
 **It creeps with an arm less than 5.5 cm beside something.** At more than 0.05 m/s the L2 wants 3 cm beside the arms and 10 cm ahead of the whole front. It held the robot 5 cm from a wall although the way on was free.
 
-**Back only where nothing leads out forwards.** After 4 s the robot goes back up to 30 cm on its own way, three times at one place, like in a door. It does not tell the stop latch of the L2 that it steers along a measured way, so the rule of the latch holds: only the way it knows, only while the scan sees the rear free. A way on which somebody has driven it by hand the latch does not know yet; there the robot stays, and the app says what to do.
+**Beside a wall one protection is enough** (added the same evening, owner decision 2026-12-25). While the robot creeps there, follows a way out, or goes back, `door_path` tells the full 3 cm on `/homemy/door_path/side_margin`. For the motion gate that changes nothing. The L2 then leaves to it what the small LiDAR sees, instead of holding the robot a second time for the same wall, and goes on guarding what only the L2 sees, what a strut hides, and what is right behind the base.
+
+**Back only where nothing leads out forwards.** After 4 s the robot goes back up to 30 cm on its own way, three times at one place, like in a door. It does not tell the stop latch of the L2 that it steers along a measured way, so the rule of the latch holds: only the way it knows, only while the scan sees the rear free. A way on which somebody has driven it by hand the latch knows from the wheels (added the same evening, owner decision 2026-12-25). Only where it knows no way does the robot stay, and the app says what to do.
 
 **Somebody in front of it is waited for.** Only what stands beside the arms starts the search.
 
@@ -63,7 +65,7 @@ A third start shows the limit: an arm 5.6 cm from a wall, the robot turned 8 deg
 
 ## Impact
 
-`homemy_navigation` only: `way_off.py`, `door_path.py`, `door_path_node.py`, `door_line.py`. No contract, no message and no limit changes, and no new parameter. Motion gate, stop zones and stop latch stay as they are. A search takes 0.05 to 0.3 s on the development computer, and only while the robot stands closer than 0.38 m to something.
+`homemy_navigation` only: `way_off.py`, `door_path.py`, `door_path_node.py`, `door_line.py`. No contract, no message and no limit changes, and no new parameter. Motion gate, stop zones and stop latch stay as they are, but for the two points added the same evening. A search takes 0.05 to 0.3 s on the development computer, and only while the robot stands closer than 0.38 m to something.
 
 ## Validation
 

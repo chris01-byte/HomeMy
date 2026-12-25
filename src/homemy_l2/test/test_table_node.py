@@ -18,7 +18,7 @@ try:
     from rclpy.node import Node
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
-    from std_msgs.msg import Bool, String
+    from std_msgs.msg import Bool, Header, String
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
@@ -44,6 +44,7 @@ class Caller:
         for node in (self.node, self.me):
             self.executor.add_node(node)
         self.order_pub, self.nav = self.me.create_publisher(Bool, table_node.TableNode.ORDER, 1), self.me.create_publisher(Twist, "cmd_vel_nav_raw", 1)
+        self.moved = self.me.create_publisher(Header, "/homemy/localization/moved", 10)
         self.tf, self.fixed = TransformBroadcaster(self.me), StaticTransformBroadcaster(self.me)
         self.commands, self.states, self.feedback = [], [""], []           # the first state may still be on its way
         self.me.create_subscription(Twist, "cmd_vel_nav_raw", lambda m: self.commands.append((m.linear.x, m.angular.z)), 50)
@@ -180,6 +181,19 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     before = robot.x
     status, result, _ = drive(again, robot, monkeypatch, UndockRobot, 5)
     assert result.success and "no table" in result.error_msg and robot.x == pytest.approx(before, abs=0.001)
+
+
+@pytest.mark.parametrize("word", ["moved", "unknown"])
+def test_forgets_the_table_when_somebody_may_have_moved_the_robot(caller, word):
+    """By its wheels it still stood there, and without a table ahead it would have gone back all the same."""
+    c = caller()
+    c.node.table = 0.0, -0.7, 0.0                   # 0.30 m ahead
+    c.file.write_text("the same")
+    c.ask(UndockRobot, max_undocking_time=60.0)
+    c.spin(lambda: c.states[-1] == "goes back")
+    c.moved.publish(Header(frame_id=word))
+    c.spin(lambda: c.states[-1] == "looks whether it stands at a table")
+    assert c.node.table is None and not c.file.exists()
 
 
 def test_refuses_without_an_order_and_while_it_is_busy(caller):

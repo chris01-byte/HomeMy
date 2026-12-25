@@ -416,7 +416,7 @@ class DoorPathNode(Node):
         if self.way_back.going and not self.way_back.wedged:
             self.steers_back_pub.publish(Bool(data=True))
         try:
-            margin = self.doors.side_margin(self._robot(), self.way_back.going)
+            margin = self.doors.margin_to_tell(self._robot(), self.way_back.going)
         except TransformException:
             return
         if margin is not None:
@@ -426,11 +426,13 @@ class DoorPathNode(Node):
         started = self.get_clock().now()
         planned = shown = goal_handle.request.path      # shown: the answer on the map
         result = SmoothPath.Result(path=planned, was_completed=True)
-        status = dict(doors=[], reason="", waiting="", controller=FOLLOW)
+        status = dict(doors=[], low_thing=None, reason="", waiting="", controller=FOLLOW)
         try:
             self.plan = "keep"
             if len(planned.poses) > 2:
                 shown, status["doors"] = self._fit(planned)
+                if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
+                    status["low_thing"] = dict(x=round(gap.x, 2), y=round(gap.y, 2), width_m=round(gap.width, 2), length_m=round(gap.length, 2))
                 status["waiting"] = "wheels spin" if self.spins else self.doors.waiting
                 status["controller"] = (BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)

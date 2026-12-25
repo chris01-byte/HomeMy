@@ -129,6 +129,18 @@ def test_a_motor_that_turns_the_wrong_way_is_found():
     assert set(found[:7]) == {None} and "right" in found and "left" not in found
 
 
+def test_both_stand_when_two_answers_after_the_stop_show_no_turn():
+    watch, seen = FollowWatch(SETTLE_S), []
+    assert not watch.stands(0.0)                                            # nobody knows
+    for t, left, right in ((1.00, 3.0, 5.0), (1.05, 3.0, 5.04), (1.10, 3.0, 5.05), (1.15, 3.0, 5.052), (1.20, 3.0, 5.052)):
+        watch.measured(t, left, right)                                      # the right one rolls out: 48, 12, 2, 0 rpm
+        seen.append(watch.stands(1.0))
+    assert seen == [False, False, False, True, True]
+    assert watch.stands(1.15) and not watch.stands(1.16)                    # an answer from before the stop took effect tells nothing
+    watch.forget()
+    assert not watch.stands(1.0)
+
+
 def test_new_counters_and_unknown_speeds_blame_nobody():
     watch = FollowWatch(SETTLE_S)
     assert [watch.measured(t / 20.0, 0.0, 0.0) for t in range(1, 40)] == [None] * 39        # nobody has told them anything

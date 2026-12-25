@@ -15,3 +15,5 @@
 25.12.2026: Schuhe im Flur gelten nicht mehr als Türklinke (rote Fahrt menschen_eng an ac8832d)
 25.12.2026: Der nachgebildete Mensch am Controller lässt los und setzt zurück (zwei rote Kartierfahrten an 85d9715)
 25.12.2026: Klinken an weit offenen Türblättern; Umdrehen im schmalen Flur auf der Stelle
+25.12.2026: Mittig an flachen Dingen vorbei, Klinken auch hinter der Tür
+25.12.2026: Nach einem Halt erst anfahren, wenn beide Räder stehen; neben Wänden bremst nur noch ein Schutz; Stand 0ab9885 der L2-Sitzung
