@@ -14,9 +14,11 @@ Back means: on the way it came. While the scanner of the base sees the rear, tha
 and without a time limit, and the robot waits if something is behind it.
 
 It knows that way from its own commands and drives them backwards. A command counts only if the wheels turn: the
-motion gate behind this program may be shut. Wheels that spin make the way wrong all the same: at the edge of a carpet
-that turned the robot by 31 degrees, against an open door (simulation, 2026-12-23). While door_path has measured the
-way with the LiDAR and steers along it, the command steers, 30 cm at most (owner, 2026-12-23).
+motion gate behind this program may be shut. If somebody drives the robot by hand, which does not pass this program,
+the wheels tell the way: where it has just been there is room, whoever drove it there. Wheels that spin make the way
+wrong all the same: at the edge of a carpet that turned the robot by 31 degrees, against an open door (simulation,
+2026-12-23). While door_path has measured the way with the LiDAR and steers along it, the command steers, 30 cm at most
+(owner, 2026-12-23).
 """
 
 import math
@@ -43,7 +45,7 @@ STEERED = 0.5                   # s so long the word holds that the way back is 
 WHEELS_FRESH = 0.2              # s; without a present odometry every command counts
 WHEELS_STAND, WHEELS_STAND_TURN = 0.005, 0.02               # m/s and rad/s
 FOLLOWS = 0.3                   # s until the wheels turn after a command (assumed 0.1 s), and a little more
-PUSHED, PUSHED_ANGLE = 0.03, math.radians(5)                # so far it may move without a command and still know its way
+PUSHED, PUSHED_ANGLE = 0.03, math.radians(5)                # so far it rolls without a command from here before that counts
 BACK_SPEED, BACK_TURN = 0.05, 0.2                           # m/s and rad/s
 LOOK_AGAIN, LOOK_AGAIN_ANGLE = 0.12, math.radians(15)       # how far it goes back
 LOOK_AGAIN_LEAST = 0.3          # share of that which is still worth something
@@ -178,12 +180,20 @@ class Latch:
             return
         self.rolled_at = now
         if self.told_since is None and now > self.rolls_until:
-            # Somebody drives it by hand, which does not pass this program, or pushes it: its way began somewhere else.
-            self.pushed = self.pushed[0] + linear * seconds, self.pushed[1] + turning * seconds
-            if abs(self.pushed[0]) > PUSHED or abs(self.pushed[1]) > PUSHED_ANGLE:
-                self._forget_way()
+            self._by_hand(linear * seconds, turning * seconds, now)
         elif linear < -WHEELS_STAND and self._steered(now):
             self._undo(-linear * seconds, turning * seconds)
+
+    def _by_hand(self, distance, angle, now):
+        """So far the wheels have turned without a command from here. Forwards that is its way as well, backwards it leaves it."""
+        distance, angle = self.pushed = self.pushed[0] + distance, self.pushed[1] + angle
+        if distance < -PUSHED:
+            self._forget_way()
+        elif distance > PUSHED or abs(angle) > PUSHED_ANGLE:
+            ahead = max(distance, 0.0)
+            seconds = max(ahead / BACK_SPEED, abs(angle) / BACK_TURN)
+            self._remember_way(ahead / seconds, angle / seconds, now, seconds)
+            self.pushed = distance - ahead, 0.0
 
     def _wheels_known(self, now):
         return self.wheels_at is not None and now - self.wheels_at <= WHEELS_FRESH

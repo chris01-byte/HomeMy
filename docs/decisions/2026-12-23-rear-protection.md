@@ -11,6 +11,7 @@ The L2 at the tower front sees nothing behind the robot. Until now it could go b
 - **Second source, same protection.** The L2 filter adds the scan to the near obstacles. Stop zones, governor, latch and the free angle of the rear use both. Nav2's costmap keeps the scan as its own source.
 - **A scan replaces what it sees. What it cannot see is remembered** for up to 60 s: in the blind sectors and behind other things.
 - **Back on its own way:** up to 60 cm and without a time limit while the scan shows a free way; 5 to 10 cm/s. If somebody stands there, it waits until they have left.
+- **A way on which somebody has driven it by hand counts like its own** (owner decision 2026-12-25). The wheels tell it. Before, the robot stood in a narrow corner of the hall until somebody drove it out again.
 - **Straight back from a table without a known way** (owner decision 2026-12-25): up to 45 cm at 5 cm/s, only once `table_approach` has found the robot at a table, at an edge closer than 0.50 m ahead, and while the scan shows the way free. A restart makes the latch forget its way, and the robot stood at the table until somebody drove it away. So close to an edge it cannot turn, so it has come straight, whoever drove it. `straight_back: 0` switches it off.
 - **Without a present scan** the old rule holds: 30 cm, 60 s. The robot does not stop because of it.
 - **Not in doors, not at carpets:** where `door_path` has measured the way back, 30 cm stay the limit ([owner decision](2026-12-23-door-handles-and-backing-up.md)). The robot waits there too if something stands behind it.
@@ -19,6 +20,7 @@ The L2 at the tower front sees nothing behind the robot. Until now it could go b
 - The place of the scanner comes only from the frames (`lidar_link`), never from a value in this package.
 - Prepared, but off: `step_back`, up to 12 cm straight back without a known way if the scan shows it free. With the governor no drive of the series needs a person any more, so it would gain little, and the scan sees only one height: a table top behind the robot is invisible to it.
 - Not selected: reverse anywhere the scan is free (same reason), and the scan as a second source of Nav2's monitor (no memory for the blind sectors).
+- Not selected either (2026-12-25): up to 30 cm straight back beside furniture without a known way. At 300 random places closer than 5 cm to something, in three homes, the robot went back at 135 and touched something at 14, mostly the washbasin, which the scan does not see.
 
 ## Evidence
 

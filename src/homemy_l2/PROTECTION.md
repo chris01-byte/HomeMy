@@ -58,7 +58,7 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 
 | Way | How far | Who steers |
 | --- | --- | --- |
-| its own, for example away from a table | 60 cm and 200°, without a time limit | the latch drives its last commands backwards |
+| its own, for example away from a table, or the one on which somebody has driven it by hand (owner decision 2026-12-25) | 60 cm and 200°, without a time limit | the latch drives its last commands, or what the wheels told, backwards |
 | the same while no scan shows the rear | 30 cm and 60°, within 60 s | the same |
 | none known, but `table_approach` has found an edge closer than 0.50 m ahead, as after a restart (owner decision 2026-12-25) | 45 cm, only while the scan shows the rear | straight back: the robot cannot turn there, so it has come straight |
 | measured by `door_path`: stuck in a door, or wheels spinning at a carpet (owner decision 2026-12-23) | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
@@ -68,9 +68,10 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
   table somebody then has to drive the robot away.
 - **A command counts only if the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
   then the robot has not moved. Without the odometry every command counts.
-- **Moved by somebody else, it forgets its way.** Driving by hand does not pass the latch (owner decision 2026-12-23): when
-  the wheels turn by more than 3 cm or 5 degrees without a command from here, the way back begins anew. Motors without
-  power count no turns: pushed then, the robot keeps a way that is wrong by as much, and only the scan guards the rear.
+- **Driven by hand, it knows its way as well.** That does not pass the latch, but the wheels tell it: where the robot has
+  just been there is room, whoever drove it there. By hand backwards, by more than 3 cm, it leaves that way and forgets it.
+  Motors without power count no turns: pushed then, the robot keeps a way that is wrong by as much, and only the scan
+  guards the rear.
 - Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
   measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
 - Turning to and fro on the spot counts only as the net angle.
