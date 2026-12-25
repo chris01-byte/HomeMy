@@ -561,8 +561,11 @@ def away_from_the_wall() -> Path:
 
 
 def test_beside_a_wall_it_is_led_out_by_the_two_controllers_for_doors(node):
-    """The arm 6 cm from the wall, the way on 100 degrees to the left: the motion gate would stop every turn on the spot."""
+    """The arm 6 cm from the wall, the way on 100 degrees to the left: the motion gate would stop every turn on the spot.
+    Meanwhile it tells the full 3 cm, so that the L2 leaves the wall that the small LiDAR sees to the motion gate."""
 
+    told = []
+    node.side_pub.publish = lambda message: told.append(round(message.data, 4))
     node.map = grid()
     stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
     node.scan = beside_a_wall(node, 0.37)
@@ -570,9 +573,13 @@ def test_beside_a_wall_it_is_led_out_by_the_two_controllers_for_doors(node):
     assert status["controller"] == "Through" and path.header.frame_id == "odom" and status["waiting"] == ""
     first, last = path.poses[0].pose.position, path.poses[-1].pose.position
     assert first.x == pytest.approx(3.0, abs=0.01) and last.x > 3.3 and abs(last.y - 0.5) < 0.2     # forwards, along the wall
+    node._tell()
+    assert told == [0.03]
     node.scan = beside_a_wall(node, 0.60)
     path, status = ask(node, away_from_the_wall())
     assert status["controller"] == "FollowPath" and path.header.frame_id == "map"
+    node._tell()
+    assert told == [0.03]                                               # at the usual speed the L2 guards everything again
 
 
 def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(node, monkeypatch):
