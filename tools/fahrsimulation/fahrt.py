@@ -406,7 +406,7 @@ class Begegnungen:
             self.bis = None
             if self.art["geht"]:
                 self.losschicken(self.name, self.art["geht"])
-                f.rek.ereignis(f"{self.name} geht wieder.", quelle="Prüfung")
+                f.rek.ereignis("Der Mensch geht wieder.", quelle="Prüfung")
         name = self.namen[f.auftrag - 1] if f.auftrag <= len(self.namen) else ""
         if self.auftrag == f.auftrag or not name:
             return
@@ -418,7 +418,7 @@ class Begegnungen:
         self.bis = jetzt + weg / 0.8 + art["bleibt_s"]
         if art["kommt"]:
             self.losschicken(self.name, art["kommt"], art.get("schaut"))
-        f.rek.ereignis(f"{self.name} {art['was']}.", quelle="Prüfung")
+        f.rek.ereignis(f"Ein Mensch {art['was']}.", quelle="Prüfung")
 
 
 def mensch(begegnung):
