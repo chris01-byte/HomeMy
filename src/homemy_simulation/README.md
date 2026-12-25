@@ -47,6 +47,8 @@ Die Kartierroute führt durch alle Räume. Ein Test prüft, dass jede Strecke 5 
 
 Eine Weltdatei mit `"format": 2` (`worlds/zuhause_1.json`) startet denselben Prüfstand mit echter Physik (MuJoCo, `mujoco_world.py`). Alles hinter den Geräten bleibt gleich. Neu ist, was die Geräte messen und tun:
 
+Es gibt drei erfundene Wohnungen: `zuhause_1` mit Türen von 80 bis 90 cm, `zuhause_2` mit einem 1,15 m breiten Flur und zwei 68-cm-Türen und `zuhause_3` mit einem nur 1,05 m breiten Flur um die Ecke, engen Türen in Längs- und Querwänden, Kochinsel, Stehlampe und Schuhen am Boden. Neue Regeln müssen in allen drei bestehen.
+
 - **Möbel in ihrer Höhe** (`home.py`): Der STL-27L sieht auf 0,164 m Tischbeine, keine Platten. Eine Datei beschreibt die Wohnung für Physik, Laser, Grundriss und App.
 - **Gewicht und Rollen:** Tabelle in `config/mass_model.yaml`, Parameter `total_kg` und `casters_mm` (Durchmesser und Nachlauf der beiden Schwenkrollen hinten). Zwei Antriebsräder, hängende Arme.
 - **Schwellen und Teppiche:** `floor_patches` der Weltdatei; mit `"weich": true` gibt die Fläche nach wie ein Teppich.

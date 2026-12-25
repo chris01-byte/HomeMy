@@ -96,10 +96,11 @@ def test_an_open_leaf_narrows_the_opening():
     assert clear_opening(turned, [leaf]) == (1.03, 1.71, 4.75, 4.85)
 
 
-def test_the_second_home_has_two_narrow_doors_with_an_open_leaf():
-    doors = dict(Home.from_file(str(FOLDER / "zuhause_2.json")).clear_doors(0.164))
+@pytest.mark.parametrize("file, narrow", [("zuhause_2.json", {"Küchentür", "Badtür"}), ("zuhause_3.json", {"Badtür", "Schlafzimmertür"})])
+def test_two_doors_of_these_homes_are_narrow_and_have_an_open_leaf(file, narrow):
+    doors = dict(Home.from_file(str(FOLDER / file)).clear_doors(0.164))
     width = {name: round(max(box[1] - box[0], box[3] - box[2]), 3) for name, box in doors.items()}
-    assert width["Küchentür"] == width["Badtür"] == 0.68 and min(width.values()) == 0.68
+    assert {name for name, w in width.items() if w == 0.68} == narrow and min(width.values()) == 0.68
 
 
 def test_chair_has_legs_and_a_back_on_the_named_side():
