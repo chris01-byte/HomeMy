@@ -829,6 +829,55 @@ def test_a_handle_beside_which_it_cannot_turn_has_to_be_passed():
     assert not not_reached(door, {(-1, 1): out[1, 1]}, scan, Limits(), 0.10) and not not_reached(door, {}, scan, Limits(), 0.10)
 
 
+def wide_open(aside=0.50):
+    """(doors, scan, handle): the leaf behind a 0.74 m door stands wide open, 0.50 m to the right of the way, with its handle 6 cm out of it."""
+
+    along = np.arange(0.08, 0.82, 0.01)
+    leaf = np.stack([WALL_X + along, np.full(len(along), 1.0 - aside)], axis=1)
+    handle = np.stack([WALL_X + RNG.uniform(0.60, 0.73, 6), 1.0 - aside + RNG.uniform(0.045, 0.06, 6)], axis=1)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.71), HALF_CELL)
+    doors.set_path(resample([(0.6, 1.0), (2.9, 1.0), (3.1, 2.6)], 0.05))
+    return doors, np.vstack([scan_of(WALL_X, 1.0, width=0.74), leaf + RNG.normal(0.0, 0.005, leaf.shape)]), handle
+
+
+def test_the_handle_of_a_leaf_that_stands_wide_open_is_known_and_does_not_bend_the_way():
+    doors, scan, handle = wide_open()
+    for _ in range(3):
+        doors.look((1.0, 1.0, 0.0), scan)
+        doors.look_beside((1.0, 1.0, 0.0), handle, scan)
+    path = doors.result((1.0, 1.0, 0.0), scan)
+    [p] = doors.passages
+    assert not p.out and p.wide.keys() == {(1, -1)} and p.wide[1, -1].tip == pytest.approx(0.44, abs=0.012)
+    assert doors.waiting == "" and np.abs(between(path, p.seen)[:, 1]).max() < 0.012
+    assert not juts(p.seen, handle, Limits(), scan_of(WALL_X, 1.0, width=0.74), wide=True)          # without a leaf it is something else
+    # Planned anew it is still there, although the door may lie behind the robot.
+    doors.set_path(resample([(3.0, 1.0), (5.0, 1.2)], 0.05))
+    before = doors._wide_open((2.8, 1.0), scan)
+    assert not doors.passages and len(before) and clearance(before, handle) < 0.02
+    assert not len(doors._wide_open((4.8, 1.0), scan))
+    # It goes along when the localization puts itself right, and it counts no longer when somebody has moved the leaf.
+    assert doors.put_right((2.8, 1.0, 0.0), (2.83, 1.02, 0.0))
+    assert doors._wide_open((2.83, 1.02), scan + [0.03, 0.02]) == pytest.approx(before + [0.03, 0.02])
+    assert not len(doors._wide_open((2.83, 1.02), scan_of(WALL_X, 1.0, width=0.74)))
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_beside_the_handle_of_a_leaf_that_stands_wide_open_it_does_not_turn_on_the_spot(known):
+    """Behind the door the way goes on to the left. Turning there, the right arm swings back towards the handle, 7 cm beside it. The L2 stopped
+    the robot, nothing told it why, and it stood there for good (calculated drive in the owner's lab apartment, 2026-12-25)."""
+
+    doors, scan, handle = wide_open()
+    for _ in range(3):
+        doors.look((1.0, 1.0, 0.0), scan)
+        doors.look_beside((1.0, 1.0, 0.0), handle if known else handle[:0], scan)
+    robot = (WALL_X + 0.74, 0.91, 0.0)
+    assert 0.345 < clearance(np.array([robot[:2]]), handle) < 0.375 and clearance(np.array([robot[:2]]), scan) > 0.39
+    doors.set_path(resample([robot[:2], (2.8, 1.8)], 0.05))                 # planned anew: nearly straight to the left
+    path = doors.result(robot, scan)
+    turns = abs(math.atan2(path[4, 1] - path[0, 1], path[4, 0] - path[0, 0])) > math.radians(45.0)
+    assert turns is not known and (doors.off is not None or doors.wedged) is known
+
+
 def test_a_handle_is_forgotten_when_the_door_is_seen_without_it_but_not_from_beside_it():
     scan, handle = with_a_leaf(0.78, 1)
     doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.75), HALF_CELL), (0.6, 1.0, 0.0)
