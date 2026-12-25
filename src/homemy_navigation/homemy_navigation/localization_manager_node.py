@@ -435,8 +435,8 @@ class LocalizationManager(Node):
         if step is None:
             self._nobody_knows(look.where)
             return
-        self.get_logger().info(f"Somebody has moved the robot by {100 * math.hypot(*step[:2]):.0f} cm and "
-                               f"{math.degrees(step[2]):.0f} deg while its motors had no power.")
+        self.get_logger().info(f"The robot was moved by {100 * math.hypot(*step[:2]):.0f} cm and "
+                               f"{math.degrees(step[2]):.0f} deg while its wheels were not counted.")
         there = after_step(look.before[1], step)
         found = search_around(scorer, points, pose=there, **laser, **BESIDE)        # the position before was not exact either
         if found.endpoint_within_0_15_m_ratio >= self.nearby_ratio and not found.at_rim:
