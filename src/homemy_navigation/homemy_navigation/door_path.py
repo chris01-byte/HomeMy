@@ -33,6 +33,7 @@ from dataclasses import dataclass, field, replace
 from typing import List, Optional
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 
@@ -512,6 +513,29 @@ def back_of_the_wall(door: Door, scan: np.ndarray) -> Optional[float]:
     return float(np.median(near[:, 0])) if len(near) >= 8 and wide > 0.08 else None
 
 
+def slipped(then: np.ndarray, now: np.ndarray) -> Optional[float]:
+    """So much further along the door everything seems to stand now than then, m. Two scans, both in the frame of the door. None: they do not tell.
+
+    Wheels that slip carry the position on, and with it all that the robot sees. The posts and the leaf only tell how it stands across the
+    door; for the way along it the back of the wall had to be in sight. Where furniture hid that, the robot believed itself 5 cm further than
+    it was after a threshold, took the handle for so much nearer, and went back up to seven times (whole software, 2026-12-25). Against the
+    truth of the simulation this is 3 mm off as a rule and 8 mm at most (70 views), and it takes 10 ms.
+    """
+
+    then, now = then[np.hypot(then[:, 0], then[:, 1]) < 3.0], now[np.hypot(now[:, 0], now[:, 1]) < 2.5]
+    if min(len(then), len(now)) < 50:
+        return None
+    around, now = cKDTree(then), now[::max(1, len(now) // 500)]
+    beside = lambda by: float(np.minimum(around.query(now - (by, 0.0), distance_upper_bound=0.03)[0], 0.03).mean())    # noqa: E731
+    coarse = np.arange(-0.12, 0.1201, 0.01)
+    away = np.array([beside(by) for by in coarse])
+    best = int(away.argmin())
+    if not 3 <= best < len(coarse) - 3 or min(away[best - 3], away[best + 3]) - away[best] < 0.0015:
+        return None                                     # further than that, or only walls that run along the way
+    fine = coarse[best] + np.arange(-0.008, 0.0081, 0.002)
+    return float(fine[int(np.argmin([beside(by) for by in fine]))])
+
+
 def depth_of_the_frame(door: Door, scan: np.ndarray) -> Optional[float]:
     """How far behind the front of the wall the shorter of the two posts ends, m, seen from in front of the door.
 
@@ -633,9 +657,12 @@ def juts(door: Door, points: np.ndarray, limits: Limits, scan: np.ndarray = np.e
                 continue
             behind = surface[(np.abs(direction * surface[:, 0] - np.median(away[those])) < 0.12) & (side * surface[:, 1] > 0.10), 1] * side
             leaf = float(np.median(np.sort(behind)[:10])) if len(behind) >= 4 else math.inf
+            # From close by the L2 sees a dozen points of a handle, and one alone is noise: it stood out 2.5 cm further than all others,
+            # and the robot went back in front of a handle that it would have passed (whole software, 2026-12-25).
+            nearest = float(np.sort(tip[those])[int(those.sum() >= 8)])
             # Behind a surface less than 0.22 m from the axis the robot does not fit anyway: that is a wall seen from beside the door.
-            if leaf > 0.22 and tip[those].min() > min(limits.half_width, leaf) - limits.deepest:
-                found[direction, side] = Jut(float(tip[those].min()), float(away[those].min()), float(away[those].max()))
+            if leaf > 0.22 and nearest > min(limits.half_width, leaf) - limits.deepest:
+                found[direction, side] = Jut(nearest, float(away[those].min()), float(away[those].max()))
     return found
 
 
@@ -1142,6 +1169,7 @@ class Passage:
     back: Optional[float] = None        # so far behind its front the back of the wall is, seen when the robot had just come through
     frame: Optional[float] = None       # so far behind its front the posts end, seen from in front of the door
     votes: Optional[np.ndarray] = None  # what all views from there say about its direction (axis)
+    scene: Optional[np.ndarray] = None  # all that the robot saw between the posts, before its casters came to a threshold, from the door
     out: dict = field(default_factory=dict)         # what stands out there and only the L2 sees: juts
     bent: dict = field(default_factory=dict)        # those that the last path goes round
     careful: bool = False               # the robot was stuck in it and has gone back
@@ -1526,7 +1554,7 @@ class DoorPath:
         for door in doors_on(self.path, self.walls, self.half_cell, self.limits):
             same = next((k for k in known if k.seen is not None and math.hypot(k.door.x - door.x, k.door.y - door.y) < 0.3
                          and math.cos(k.door.yaw - door.yaw) > 0.9), Passage(door))
-            self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back,
+            self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back, scene=same.scene,
                                          out=same.out or self._remembered(door), looked=0 if same.passed else same.looked))
 
     def _remembered(self, door: Door) -> dict:
@@ -1613,7 +1641,11 @@ class DoorPath:
                 if not tracked and (abs(turn) > math.radians(4.0) or abs(aside) > 0.05):
                     # It was somewhere else than thought: from beside it, two walls became handles 0.1 m from its axis, and the
                     # robot waited in front of an open door until the mission gave up (calculated drive, 2026-12-24).
-                    p.picture, p.out, p.votes, p.frame, p.looked = {}, {}, None, None, 0
+                    p.picture, p.out, p.votes, p.frame, p.scene, p.looked = {}, {}, None, None, None, 0
+                if p.scene is not None and along > 0.0:     # still better: all that it saw before
+                    level = replace(seen, x=seen.x - deep * math.cos(seen.yaw), y=seen.y - deep * math.sin(seen.yaw))
+                    slip = slipped(p.scene, level.local(scan))
+                    further = further if slip is None else slip if abs(slip) > 0.01 else 0.0
                 # In front of the wall it sees its front, and that is what the robot needs. Later, which face it saw does not matter.
                 deep = 0.0 if along < -0.20 else deep - further
                 x, y = seen.x - deep * math.cos(seen.yaw), seen.y - deep * math.sin(seen.yaw)
@@ -1624,6 +1656,10 @@ class DoorPath:
                 seen = replace(seen, x=before.x + new * (x - before.x), y=before.y + new * (y - before.y), yaw=before.yaw + new * turn,
                                width=before.width + new * (seen.width - before.width))
             p.seen, p.left_out, p.fresh = seen, 0, True
+            if along < -0.20:
+                p.scene = None                          # from here on it sees the front of the wall again
+            elif 0.0 < along < self.limits.over_from and not further:
+                p.scene = seen.local(scan)
             if along < 0.0:
                 for key, value in sides(seen, scan).items():
                     p.picture[key] = 0.7 * p.picture.get(key, value) + 0.3 * value

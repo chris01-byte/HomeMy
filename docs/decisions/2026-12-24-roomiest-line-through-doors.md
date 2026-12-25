@@ -30,6 +30,10 @@ With random invented doors three weak points showed up:
 
 **It is found again after a threshold has turned the robot far.** The door was looked for within 12 degrees. After a turn of 14 it was lost for good, and everything behind it was driven 15 degrees beside the line. Now it is also looked for as if the robot had turned on the spot, by up to 25 degrees.
 
+**How deep it is in the door, two scans tell** (`slipped`, added on 2026-12-25). While a threshold turns the robot square, its wheels slip, and it believes itself up to 6 cm further than it is. The back of the wall showed that, but where furniture hides it nothing did: the robot took the handle for so much nearer and went back up to seven times. Now everything that it saw between the posts, before its casters came to a threshold, is compared with what it sees now.
+
+**One point alone does not make a handle longer** (2026-12-25). From close by the L2 sees a dozen points of it. One of them stood out 2.5 cm further than all others, and the robot went back.
+
 **Surfaces that were seen many times are calmer.** One view is noisy by 6 mm, and the nearest of its points decides. For the search, points of posts and leaf are put where those surfaces were seen on average; whatever stands out by 2 cm or more stays where it is.
 
 **The handle counts from its leaf.** On a leaf that comes a little into the way, the handle comes further in as well. Until now it was taken for an obstacle. And what stands out by less than 2.5 cm of a surface that the small LiDAR has seen there is that surface: when the L2 showed a whole wall for a moment, points of a post stayed as a handle. If a door turns out to be more than 5 cm or 4 degrees from where it was thought to be, what was seen beside it until then is forgotten.
@@ -64,13 +68,16 @@ Calculated drives with the planner, the full physics, and thresholds, in the inv
 
 Direction of the measured door over the whole way through, with a position that drifts, 24 random doors for each angle of the leaf (80, 85, 90, 97 degrees): never more than 3 degrees off, 1.3 degrees in 95 of 100 views. Before, 27 of 100 views were off by more than 3 degrees at 85 degrees, 0.25 m in front of the door. The middle is right to 1 cm.
 
-Thresholds in the full physics, 0.05 m/s, 5 mm: turned back by 2.7, 6.1, 8.8, and 11.8 degrees after an approach at 3, 6, 9, and 12 degrees.
+Thresholds in the full physics, 0.05 m/s, 5 mm: turned back by 2.7, 6.1, 8.8, and 11.8 degrees after an approach at 3, 6, 9, and 12 degrees. That is with a sharp edge. With one that rises in three steps of 2, 1.5, and 1.5 mm over 8 mm an approach at 12 degrees leaves 11: a rounded or bevelled threshold hardly turns the robot (2026-12-25).
+
+How far the wheels have slipped, compared with the truth of the simulation (complete software, a narrow door with a threshold, there and back twice): 70 views, 3 mm off as a rule and 8 mm at most, with a slip of up to 5.6 cm; 10 ms each.
 
 ## Limits
 
 - Leaves that lean far into the way on the side from which the robot comes stay impassable. A person has to open them further.
 - The search trusts what the LiDARs see. What neither of them shows is not planned for; the protection is the same as before.
 - Never run on the robot. Its real casters and thresholds may behave differently.
+- Where a handle stands 13 cm into the way behind a sharp threshold, the robot may still have to go back once: turned square, it has 5 mm too little room for the way round it.
 
 ## Rollback
 
