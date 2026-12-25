@@ -62,6 +62,8 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **Not-Halt in der Tür:** `--nothalt knopf,schalter` drückt im ersten Auftrag den Not-Halt-Knopf und im zweiten den Schalter des Prototyps, jeweils mitten in der ersten engen Tür und 8 s lang. Beim Knopf erfährt es die Software, beim Schalter verlieren nur die Motoren den Strom. Danach muss der Roboter 12 s lang genau dort stehen bleiben, und der Auftrag muss mit dem richtigen Grund beendet sein. Dann gibt das Fahrprogramm denselben Auftrag noch einmal, und er muss aus der Tür heraus ankommen. Mit `schieben` rollt außerdem jemand den stromlosen Roboter so weit zurück, wie Platz ist (25 bis 45 cm), und dreht ihn etwas; er muss sich vor dem neuen Auftrag selbst wiederfinden.
 
+**Gründlich kartieren:** `kartieren --gruendlich` nimmt die Route `mapping_route_thorough` der Wohnung. In Zuhause 2 fährt der nachgebildete Mensch dann auch durch die 68-cm-Tür in die Küche hinein, bis 1 m vor den Tisch. Die Reihe „tisch“ kartiert so, die anderen bleiben bei der kürzeren Route, damit sie vergleichbar bleiben.
+
 **An den Tisch:** `--ziel kuechentisch,flur` gibt den Auftrag `go_to_table`. HomeMY fährt mit Nav2 vor den Tisch, misst seine Kante mit dem L2 und fährt an sie heran, bis der Arm die Stelle erreicht. Vor dem nächsten Auftrag muss er erst vom Tisch weg. Die Tische stehen unter `tische` in der Wohnungsdatei: Stelle auf dem Tisch, wie weit sie hinter der Kante liegt, Arm und Startplatz.
 
 **Ortungssprünge:** `--spruenge 3.6` setzt die Ortung in jeder engen Tür einmal auf die andere Seite, 3,6 cm neben die wahre Lage. So sprang sie am 24.12.2026 von selbst, und der Roboter blieb in der Tür stehen.

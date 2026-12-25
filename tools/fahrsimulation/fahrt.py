@@ -541,6 +541,7 @@ def main():
     p.add_argument("--rollen", default="", help="andere Stützrollen: Raddurchmesser und Nachlauf in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
     p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
+    p.add_argument("--gruendlich", action="store_true", help="beim Kartieren auch durch enge Türen hinein (mapping_route_thorough der Wohnung)")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
     p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
@@ -560,6 +561,8 @@ def main():
     if any(d["zuhause"] != args.zuhause for d in dazu):
         p.error("ein Gegenstand gehört in eine andere Wohnung")
     welt["bodies"] = welt["bodies"] + dazu
+    if args.gruendlich:
+        welt["mapping_route"] = welt["mapping_route_thorough"]
     if args.was == "kartieren":
         start = start_karte = welt["start"]
         shutil.rmtree(lager / "speicher", ignore_errors=True)

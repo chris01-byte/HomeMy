@@ -44,6 +44,7 @@ jobs:
       LEAPS: ${{ matrix.drive.spruenge_cm || 0 }}
       OUTAGE: ${{ matrix.drive.ausfall_s || 0 }}
       STOPS: ${{ matrix.drive.nothalt || '' }}
+      THOROUGH: ${{ matrix.drive.gruendlich && '--gruendlich' || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -65,7 +66,7 @@ jobs:
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source install/setup.bash
           mkdir -p aufnahme
-          python3 tools/fahrsimulation/fahrt.py kartieren --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
+          python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
             --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
       - name: Drive from room to room
         run: |
