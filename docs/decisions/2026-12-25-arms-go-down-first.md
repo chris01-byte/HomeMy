@@ -26,7 +26,9 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
 **Step 2, only after these have been shown on real parts:**
 
 1. The arm motors hold their position without computer and bus (`tools/haltetest` in the arm repository). Partly shown on 2026-12-25 by the owner: one RS02 (J1 to J4) on a table, 1 Nm at most, stood 0.02° off after 70 s with the USB cable pulled. Open: the RS00 (J5, J6), whether a motor keeps to its torque limit, and longer and repeated runs (bench guide, section 17).
-2. Wheels and lift stop by themselves when their program, their bus or the computer dies: short position steps, or a stop on loss of communication inside the motors.
+2. Wheels and lift stop by themselves when their program, their bus or the computer dies. The manual of the motors (StepperOnline, Modbus Series Bus Driver Function Manual V1.0) knows no stop on lost communication, but two other ways, neither tried yet:
+   - Short position steps: a new step may interrupt a running one (0x0027 bit 3, PDF p. 16). Whether the motor stops in between is not said.
+   - A stop signal: an input X0 to X3 as emergency stop with inverted level (0x0041 to 0x0044 = 6, 0x0040; PDF p. 28, 73, 86). If the 24 V signal goes away, the motor stops and keeps its power, whatever the software does. The lift motors are of the same series. Board A4 has no output for it; it would take a small module in the cable. After every power-up the setting of the inputs has to be checked, because the two manuals disagree on whether it is kept.
 
 Then a silent computer no longer cuts the power. The arms hold, and after a waiting time the PMU lowers them itself over the CAN bus it shares with the joints: one fixed frame per motor, damping only. That ends the rule that the PMU sends only 11-bit identifiers, so it needs its own review.
 
