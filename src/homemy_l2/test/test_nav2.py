@@ -21,7 +21,7 @@ try:
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from sensor_msgs.msg import JointState, PointCloud2
-    from std_msgs.msg import Bool
+    from std_msgs.msg import Bool, Header
     from std_srvs.srv import Trigger
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
     PROGRAMS = [Path(get_package_prefix(p)) / "lib" / p / n for p, n in (
@@ -480,3 +480,12 @@ def test_latch_remembers_its_release_over_a_crash_only(world, tmp_path):
     assert start().latch.needs_person
     file.write_text("another boot")
     assert start().latch.needs_person
+
+
+@pytest.mark.parametrize("word", ["moved", "unknown"])
+def test_latch_hears_that_somebody_may_have_moved_the_robot(world, word):
+    told = world.node.create_publisher(Header, "/homemy/localization/moved", 10)
+    world.until(told.get_subscription_count, 5)
+    world.latch.latch.way.append((0.1, 0.0, 2.0))
+    told.publish(Header(frame_id=word))
+    world.until(lambda: not world.latch.latch.way, 3)

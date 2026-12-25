@@ -103,8 +103,8 @@ shapes in the arm's URDF.
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
   place that arms, tower or the self filter hide stays for up to 60 s, until a ray passes its place
-  or the robot has moved so that it can see it again. All of it is forgotten if somebody has pushed the robot while its motors
-  had no power: the drive reports when they have it back, and the scan of the base tells whether the robot stands elsewhere.
+  or the robot has moved so that it can see it again. All of it is forgotten if somebody may have pushed the robot while its
+  motors had no power (`/homemy/localization/moved`, [contract](../../contracts/ros/localization.md)).
 - **On a slow computer** it takes the newest cloud and scan and leaves out the others. Odometry that comes late is carried on
   for up to 0.2 s. What is measured without a known position counts at once but is not remembered: a post remembered in the
   wrong place once held the robot in a narrow door for 60 s (simulation, 2026-12-24).

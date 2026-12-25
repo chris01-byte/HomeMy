@@ -58,7 +58,7 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 
 | Way | How far | Who steers |
 | --- | --- | --- |
-| its own, for example away from a table | 60 cm and 200°, without a time limit | the latch drives its last commands backwards |
+| its own, for example away from a table, or the one on which somebody has driven it by hand (owner decision 2026-12-25) | 60 cm and 200°, without a time limit | the latch drives its last commands, or what the wheels told, backwards |
 | the same while no scan shows the rear | 30 cm and 60°, within 60 s | the same |
 | none known, but `table_approach` has found an edge closer than 0.50 m ahead, as after a restart (owner decision 2026-12-25) | 45 cm, only while the scan shows the rear | straight back: the robot cannot turn there, so it has come straight |
 | measured by `door_path`: stuck in a door, or wheels spinning at a carpet (owner decision 2026-12-23) | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
@@ -68,9 +68,12 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
   table somebody then has to drive the robot away.
 - **A command counts only if the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
   then the robot has not moved. Without the odometry every command counts.
-- **Moved by somebody else, it forgets its way.** Driving by hand does not pass the latch (owner decision 2026-12-23): when
-  the wheels turn by more than 3 cm or 5 degrees without a command from here, the way back begins anew. Motors without
-  power count no turns: pushed then, the robot keeps a way that is wrong by as much, and only the scan guards the rear.
+- **Driven by hand, it knows its way as well.** That does not pass the latch, but the wheels tell it: where the robot has
+  just been there is room, whoever drove it there. By hand backwards, by more than 3 cm, it leaves that way and forgets it.
+- **Moved while its wheels did not count, it forgets its way**, for example pushed with the emergency stop pressed. The
+  localization tells it ([`/homemy/localization/moved`](../../contracts/ros/localization.md)). Without that word it went back
+  39 cm on a way it had never come, and only the scan guarded the rear (simulation, 2026-12-25). If it had needed a person
+  because there was no way back, being moved was the help. `moved_topic: ""` in the two files of `config` switches this off.
 - Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
   measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
 - Turning to and fro on the spot counts only as the net angle.
@@ -85,6 +88,10 @@ gate, which guards them to half a centimetre with the small LiDAR (owner decisio
 - what stands out by more than 3 cm from everything the small LiDAR has seen within the last 3 s, such as a door handle.
   What one of its struts hides counts as seen for up to 60 s, or the robot could not go back after standing there;
 - what the small LiDAR sees right behind the base, 20 cm to each side.
+
+**Beside a wall or furniture**, while the robot manoeuvres at up to 0.05 m/s, `door_path` may send the same message with the
+full 3 cm of the motion gate. The same rule holds, but for one thing: the motion gate remembers nothing, so the L2 goes on
+guarding what the small LiDAR has seen and cannot see at this moment, such as a chair leg behind one of its struts.
 
 Whether something stands out is decided when it is measured. Later the odometry may be wrong: on the threshold of a door the
 robot turned by 5 to 10 degrees and its wheels did not notice. The posts, remembered where the odometry put them, then stood
@@ -130,7 +137,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |
 | No scan from the base | drives on, goes back less far |
-| Somebody pushed it while its motors had no power, as after the emergency stop switch | the filter sees that in the scan of the base and forgets what it remembered: that would hold the robot for up to 60 s in the wrong place |
+| Somebody pushed it while its motors had no power, as after the emergency stop switch, or nobody can exclude it | the localization tells it, and everybody forgets: the filter what it remembered around the robot, which would hold it for up to 60 s in the wrong place, the latch its way back, the table program the edge |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 

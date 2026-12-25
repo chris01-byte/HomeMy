@@ -20,14 +20,14 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import Imu, JointState, LaserScan, PointCloud2, PointField
-from std_msgs.msg import Float32, String
+from std_msgs.msg import Float32, Header, String
 from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, TransformListener
 
 from .frames import IMU_IN_L2, Pose, quaternion_wxyz
 from .obstacles import FilterLimits, ObstacleFilter
 from .parameters import parameter
 from .robot_model import ArmModel, HeldObject, RobotModel, load_body
-from .scan import PlaneMemory, Scan, been_moved
+from .scan import PlaneMemory, Scan
 
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
 HISTORY = 1.0                   # s of joint states kept
@@ -41,6 +41,9 @@ GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper:
 # In a narrow door, while door_path says that the robot is on the measured line (the same message lets the motion gate go
 # closer there), the measurement of the small LiDAR counts even for the stop zones: see obstacles.standing_out.
 IN_A_DOOR = 0.5                 # s the message counts
+# With the full margin of the motion gate, 0.03 m, the robot manoeuvres beside a wall or furniture. A chair leg may be there
+# that a strut hides from the small LiDAR at this moment. The motion gate remembers nothing, so the L2 goes on guarding it.
+MANOEUVRES = 0.029              # m
 ODOMETRY_LAG = 0.2              # s
 GRAVITY = 0.4                   # s over which the direction of gravity is averaged
 
@@ -178,14 +181,14 @@ class L2Filter(Node):
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         # Only the newest cloud and scan: whoever cannot keep up must not work through old ones.
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 1)
-        self.plane, self.in_a_door, self.filter.watch_rear = PlaneMemory(), -math.inf, param("watch_rear", True)
+        self.plane, self.filter.watch_rear = PlaneMemory(), param("watch_rear", True)
+        self.in_a_door, self.side_margin = -math.inf, 0.0
         if scan := param("scan_topic", "scan_masked"):
             self.create_subscription(LaserScan, scan, self._scan, QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
             self.create_subscription(Float32, door, self._door, 10)
-        self.motors_on_since, self.last_scan, self.held_scan = "unheard", None, None
-        if drive := param("drive_state_topic", "/homemy/drivebase/state_json"):         # "": it is never moved by hand
-            small(String, drive, self._drive, 10)
+        if moved := param("moved_topic", "/homemy/localization/moved"):                 # "": its wheels always count
+            small(Header, moved, self._moved, 10)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
         # Not the wall clock, here and in the other programs: when it is set back, a timer that follows it stands still for as long.
         self.create_timer(0.1, self._watch, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -216,23 +219,13 @@ class L2Filter(Node):
 
     def _door(self, msg):
         if msg.data > 0.0:                              # never for NaN
-            self.in_a_door = time.monotonic()
+            self.in_a_door, self.side_margin = time.monotonic(), msg.data
 
-    def _drive(self, msg):
-        """Without power the motors neither hold the wheels nor count their turns. When they have it back, the drive tells it."""
-        try:
-            state = json.loads(msg.data)
-            since, ready = state.get("motors_on_since"), state.get("ready")
-        except (ValueError, AttributeError):
-            return
-        if since is not None and self.motors_on_since not in ("unheard", since) and been_moved(self.held_scan, self.last_scan):
-            self.get_logger().info("the robot was moved while its motors had no power: what was remembered is forgotten")
-            self.filter.forget()
-            self.plane = PlaneMemory()
-        if since is not None or self.motors_on_since == "unheard":
-            self.motors_on_since = since
-        if ready:
-            self.held_scan = self.last_scan         # the last one while the motors held the wheels
+    def _moved(self, msg):
+        """While its wheels did not count, somebody has moved the robot, or nobody can say that nobody has."""
+        self.get_logger().info(f"what was remembered around the robot is forgotten ({msg.frame_id})")
+        self.filter.forget()
+        self.plane = PlaneMemory()
 
     def _cloud(self, msg):
         started = time.perf_counter()
@@ -255,7 +248,7 @@ class L2Filter(Node):
             where, stamp = self._where(msg.header.stamp), seconds(msg.header.stamp)
             in_a_door = time.monotonic() - self.in_a_door < IN_A_DOOR
             result = self.filter.process(self.pose.to_base(points), angles, lowered, holding, stamp, where,
-                                         self.plane.around(where, stamp), in_a_door)
+                                         self.plane.around(where, stamp), in_a_door, self.side_margin > MANOEUVRES)
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return
@@ -300,7 +293,7 @@ class L2Filter(Node):
         ranges[ranges < msg.range_min] = np.nan
         scan = Scan(seconds(msg.header.stamp), ranges, msg.angle_min, msg.angle_increment,
                     (t.translation.x, t.translation.y, t.translation.z), 2 * math.atan2(t.rotation.z, t.rotation.w))
-        where, self.last_scan = self._where(msg.header.stamp), scan
+        where = self._where(msg.header.stamp)
         for view in (self.filter.scan, self.plane):
             view.update(scan, where)
 
