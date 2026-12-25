@@ -2,9 +2,9 @@
 
 Pure numpy and scipy, no ROS. door_path.py decides when it is needed and drives it.
 
-Turning, the rear corners of the base and the hanging arms sweep 0.345 m around the axle, and 3 cm more must be free. With an
-arm 4 cm from a wall the robot could therefore not turn towards its path. The controller tried nothing else: it stood for two
-minutes, and the mission gave up (whole software, 2026-12-25). Of 120 random places right beside walls, posts and furniture a few turns
+Turning, the rear corners of the base and the hanging arms sweep 0.343 m around the axle, and 3 cm more must be free. With an arm
+3.6 cm beside the leg of a chair the robot could therefore not turn towards its path. The controller tried nothing else: it stood for
+two minutes, and the mission gave up (whole software, 2026-12-25). Of 120 random places right beside walls, posts and furniture a few turns
 and gentle curves forwards lead out of 50. From the others only the way back does (``door_path.WayBack``).
 
 The search: from where the robot stands, turns by 10 degrees and curves of 5 cm, all about a second long, until it can turn

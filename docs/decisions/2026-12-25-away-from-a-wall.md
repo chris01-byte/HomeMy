@@ -7,7 +7,7 @@ Status: proposed, tested in simulation only. Uses what the owner has already all
 On the spot the robot sweeps 0.343 m around its wheel axle (rear corners of the base, hanging arms), and the motion gate wants 3 cm more. So closer than 0.375 m to a wall, a door post or a table it cannot turn. The controllers of Nav2 do nothing else when the way on lies to the side: they turned, the gate held them, and after 20 s without progress the same began again.
 
 - Beside a door post, where it had waited for somebody, HomeMy stood for 23 s: the way on was 6 degrees to the right (GitHub, "menschen_eng", 2026-12-25).
-- Started with an arm 3.6 cm from a wall, it stood for 136 s, and the mission gave up (whole software). Somebody who parks it at a wall with the controller gets that every time.
+- Started at a desk with an arm 3.6 cm beside the leg of a chair, it stood for 136 s, and the mission gave up (whole software). Somebody who parks it close beside something with the controller gets that every time.
 - Of 120 random places right beside walls, furniture and posts (two homes, any heading) there was a way out of every one, in geometry: from 82 by turns and curves forwards, from the others with up to 30 cm backwards.
 - What the motion gate really lets pass is less. It wants 3 cm in every single scan, looks 1 s ahead along the present command, and opens again only after 0.5 s without a break. With 1 cm of noise it stops an arm that is 4.0 cm beside a wall in 14 of 100 scans, one at 3.6 cm in 86; to turn at 0.2 rad/s an arm needs 6 cm. So turns and curves forwards lead out of 50 of 120 places.
 
@@ -49,7 +49,7 @@ Whole software in real time:
 | | before | now |
 |---|---|---|
 | From beside the door post to the bathroom, 2.4 m | 82 to 98 s, 224 to 366 degrees on the spot | 65 to 69 s, 84 to 122 degrees |
-| Start with an arm 3.6 cm from a wall, looking 13 degrees away from it | 136 s without moving, given up | free after 8 s, through two narrow doors in the kitchen after 164 s |
+| Start at a desk with an arm 3.6 cm beside the leg of a chair | 136 s without moving, given up | free after 8 s, through two narrow doors in the kitchen after 164 s |
 
 A third start shows the limit: an arm 5.6 cm from a wall, the robot turned 8 degrees towards it. Going on along the wall would bring the arm to less than 4.2 cm, so the search finds nothing. The robot turned by 2 degrees whenever the gate opened for a moment, and was free after 82 s. A slower turn, for which the gate looks less far ahead, would solve only one or two of 60 such places.
 
