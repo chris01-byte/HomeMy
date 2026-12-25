@@ -1824,15 +1824,19 @@ class DoorPath:
         return self.last
 
     def _stands_in_it(self, p: Passage, more: np.ndarray) -> bool:
-        """Straight on, the robot would come too near to something that only the L2 sees. One point alone is noise.
+        """On the way of the planner the robot would come too near to something that only the L2 sees. One point alone is noise.
 
-        A handle of a door that stands open into the hall, 36 cm from its middle, is none of that (calculated drive, 2026-12-25).
+        A handle of a door that stands open into the hall, 36 cm from its middle, is none of that (calculated drive, 2026-12-25),
+        nor are shoes that stand where it does not come by: out of the kitchen and across the hall to the bathroom it was led
+        along the hall between, turned while its arms were still in the kitchen door, and stuck (build server, 2026-12-25).
         """
 
-        enough = self.limits.half_width + self.limits.margin
-        q = (p.seen or p.door).local(more)
-        near = (np.abs(q[:, 1]) < enough) & (q[:, 0] > -self.limits.before) & (q[:, 0] < p.after)
-        return int(near.sum()) > 1 or any(jut.tip < enough for jut in p.beside(self.limits).values())
+        door = p.seen or p.door
+        there, along = np.vstack([more, jut_points(door, p.beside(self.limits))]), door.local(self.fine)
+        way = self.fine[(along[:, 0] > -self.limits.before) & (along[:, 0] < p.after) & (np.abs(along[:, 1]) < 0.6)]
+        if len(there) < 2 or len(way) == 0:
+            return False
+        return int((np.hypot(*(there[:, None] - way[None]).T).min(axis=0) < self.limits.half_width + self.limits.margin).sum()) > 1
 
     def _moves_over(self, p: Passage, robot) -> bool:
         """It is on its way round a handle behind the door, or on the threshold before that (to_the_side)."""

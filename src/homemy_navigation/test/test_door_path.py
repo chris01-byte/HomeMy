@@ -1893,6 +1893,13 @@ def test_a_hall_hardly_wider_than_a_metre_counts_only_where_something_stands_in_
     doors.set_path(np.vstack([way[:1] + 0.001, way[1:]]))               # planned anew: it is still the same hall
     assert not doors.passages[0].hall
 
+    across = DoorPath(np.vstack([wall(WALL_X, y, width=0.72, y0=-2.5), hall]), HALF_CELL)       # past the shoes only by 0.6 m
+    across.set_path(resample([(middle, 0.55), (middle, 0.75), (WALL_X - 0.25, y), (4.0, y)], 0.05))
+    for p in across.passages:
+        p.hall = p.door.width > 0.85
+    across.result((middle, 0.55, math.pi / 2), scan, shoes - (0.0, 0.25))
+    assert all(p.hall for p in across.passages if p.door.width > 0.85)
+
 
 @pytest.mark.parametrize("drawn, room", [(0.55, 1.15), (0.55, 0.95), (0.62, 0.95)])
 def test_a_door_beside_the_hall_that_the_map_draws_far_too_narrow_is_measured_from_in_front_of_it(drawn, room):
