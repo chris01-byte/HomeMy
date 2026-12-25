@@ -63,7 +63,9 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 | none known, but `table_approach` has found an edge closer than 0.50 m ahead, as after a restart (owner decision 2026-12-25) | 45 cm, only while the scan shows the rear | straight back: the robot cannot turn there, so it has come straight |
 | measured by `door_path`: stuck in a door, or wheels spinning at a carpet (owner decision 2026-12-23) | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
 
-- If something stands within 5 cm behind the base, it waits until it has left.
+- If something stands within 5 cm behind the base, it waits until it has left. The same if there is no room to turn, but only
+  where the way back turns by 4 degrees or more within 5 cm: less the filter cannot tell from no room at all, and beside a
+  wall one degree in 40 cm held the robot for good (simulation, 2026-12-25).
 - `straight_back: 0` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches the way from a table off. After a restart at a
   table somebody then has to drive the robot away.
 - **A command counts only if the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and

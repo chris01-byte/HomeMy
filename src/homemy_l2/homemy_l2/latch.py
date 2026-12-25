@@ -40,6 +40,7 @@ WAY_BACK, WAY_BACK_ANGLE = 0.60, math.radians(200)          # how much of its wa
 UNSEEN_BACK, UNSEEN_BACK_ANGLE = 0.30, math.radians(60)     # how much of that it goes while nobody sees the rear
 UNSEEN_BACK_AGE = 60.0          # s; afterwards somebody may stand behind it
 TURN_FREE = math.radians(4)     # the smallest free angle that the filter tells from none
+TURNS_WITHIN = 0.05             # m of the way back over which a turn has to be that large before it needs room
 STEERED_BACK = 0.30             # m along a way that door_path has measured, in a door or at the edge of a carpet
 STEERED = 0.5                   # s so long the word holds that the way back is measured
 WHEELS_FRESH = 0.2              # s; without a present odometry every command counts
@@ -400,12 +401,29 @@ class Latch:
         return (self.way_at is not None and now - self.way_at <= UNSEEN_BACK_AGE
                 and self.backed[0] < UNSEEN_BACK and self.backed[1] < UNSEEN_BACK_ANGLE)
 
-    def _free_behind(self, linear, turning, now):
-        """Is there room for this step back, as far as the rear is seen?"""
+    def _free_behind(self, linear, angle, now):
+        """Is there room for this step back, as far as the rear is seen? angle: rad that it is about to turn."""
         if not self.rear_seen:
             return True
         return ((linear >= -STILL or self.back > stopping_distance(linear, now - self.arms_at))
-                and (abs(turning) <= STILL or self.arms_free[1 if turning > 0 else 2] >= TURN_FREE))
+                and (abs(angle) < TURN_FREE or self.arms_free[1 if angle > 0 else 2] >= TURN_FREE))
+
+    def _turns_back(self):
+        """So far the robot turns on the next 5 cm of its way back, rad. 0 while it goes straight.
+
+        Every way has small turns to and fro, driven by hand or not. Right beside a wall the filter finds no room to turn at
+        all, and one degree in 40 cm held the robot there for good (simulation, 2026-12-25).
+        """
+        if abs(self.way[-1][1]) <= STILL:
+            return 0.0
+        angle, left = 0.0, TURNS_WITHIN
+        for linear, turning, seconds in reversed(self.way):
+            distance = abs(linear) * seconds
+            angle -= turning * seconds * min(1.0, left / max(distance, 1e-9))
+            left -= distance
+            if left <= 0.0:
+                break
+        return angle
 
     def _go_back(self, now, dt, speed=BACK_SPEED):
         """One step back on the way the robot has just come, slowly. Zero where that way ends or is blocked."""
@@ -417,7 +435,7 @@ class Latch:
         linear, turning, seconds = self.way[-1]
         slower = min(1.0, min(speed, 2 * BACK_SPEED) / max(abs(linear), 1e-9), BACK_TURN / max(abs(turning), 1e-9))
         back = -linear * slower, -turning * slower
-        self.behind = not self._free_behind(*back, now)
+        self.behind = not self._free_behind(back[0], self._turns_back(), now)
         if self.behind:
             return 0.0, 0.0
         if self._held_back(now):
