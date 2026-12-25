@@ -58,6 +58,8 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **Aufnahme von GitHub in die App:** Fahrten mit `"ausgeben": true` in `reihe.json` schreiben ihre Aufnahme verkleinert in die Ausgabe des Laufs; `aufnahme.py lesen` holt sie dort heraus. Als Artefakt `fahrt-<Name>` liegen sie 14 Tage lang vollständig bereit.
 
+**Rührt sich der Roboter beim Kartieren 5 s lang nicht,** obwohl die Person drückt, lässt sie los und drückt neu, wie jeder Mensch. Das ist nötig, wenn die Motoren erst Strom bekommen, während sie schon drückt (Regel 6 in `contracts/ros/motion-gate.md`).
+
 **Funkabriss beim Kartieren:** `kartieren --funkabriss 6` lässt dreimal für 6 s den Funk zum Controller abreißen, während die Person vorwärts drückt. Der Joystick-Treiber wiederholt die Richtung weiter. HomeMY muss nach höchstens 15 cm stehen und danach von selbst weiterfahren.
 
 **Ausfall des L2:** `--ausfall 15` hält in jedem Auftrag nach 1,5 m den Treiber des L2 für 15 s an. Der Roboter muss stehen bleiben und danach ohne neuen Befehl ankommen.

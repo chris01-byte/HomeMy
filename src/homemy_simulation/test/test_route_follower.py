@@ -76,6 +76,38 @@ def test_a_practised_person_keeps_to_a_curved_line_and_comes_back(late):
     assert person.done and person.press((0.0, 0.0, 0.0)) == (0.0, 0.0)
 
 
+def test_too_near_to_a_post_the_person_goes_back_a_little_and_tries_again():
+    line = [(round(0.06 * i, 3), 0.0) for i in range(30)]
+    person, x, backwards = LineFollower(line, back_m=0.30), 0.0, []
+    for _ in range(2000):
+        # At 0.9 m it comes too near every time, however it drives there. The fourth time it goes on.
+        turn, drive = person.press((x, 0.0, 0.0), 0.006 if 0.9 < x < 0.96 else 0.03)
+        if drive < 0.0 and (not backwards or backwards[-1][1] < x):
+            backwards.append((x, x))
+        elif drive < 0.0:
+            backwards[-1] = backwards[-1][0], x
+        x += 0.005 * drive
+        if person.done:
+            break
+    assert person.done and len(backwards) == 3
+    assert all(begun == pytest.approx(0.905, abs=0.011) and begun - ended == pytest.approx(0.295, abs=0.011) for begun, ended in backwards)
+
+
+@pytest.mark.parametrize("aside, askew", [(0.03, 0.0), (-0.01, 8.0), (0.01, -8.0)])
+def test_going_back_the_person_gets_straight_again(aside, askew):
+    person = LineFollower([(round(0.06 * i, 3), 0.0) for i in range(30)])
+    x, y, yaw = 1.2, aside, math.radians(askew)
+    while person.press((x, 0.0, 0.0), 0.03) and person.index < 20:          # it has come so far
+        pass
+    person.turning = False
+    assert person.press((x, y, yaw), 0.005)[1] == -1.0
+    while person.back_from is not None:
+        turn, drive = person.press((x, y, yaw), 0.03)
+        yaw += 0.4 * 0.05 * turn
+        x, y = x + 0.12 * 0.05 * drive * math.cos(yaw), y + 0.12 * 0.05 * drive * math.sin(yaw)
+    assert 0.38 < 1.2 - x < 0.44 and abs(y) < 0.012 and abs(math.degrees(yaw)) < 3.5
+
+
 def test_the_world_says_who_steers(tmp_path):
     for person, kind in (({}, RouteFollower), ({"taps": True}, RouteFollower), ({"line": True, "ahead_m": 0.2}, LineFollower)):
         (tmp_path / "home.json").write_text(json.dumps({"mapping_route": {"waypoints": [[0, 0], [1, 0]], "person": person}}))

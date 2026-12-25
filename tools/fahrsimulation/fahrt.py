@@ -507,10 +507,22 @@ def kartieren(f, args):
     set_parameter(f.stack, "homemy_sim_controller", "driving", True)
     ende = time.monotonic() + args.frist
     funk = Funkabriss(f, args.funkabriss) if args.funkabriss else None
+    bewegt = time.monotonic(), None
     while not (f.bediener and f.bediener["done"]):
         f.warte(0.05 if funk else 0.2)
         if funk:
             funk.schauen()
+        # Wer schon drückt, wenn die Motoren erst Strom bekommen, muss einmal loslassen (Regel 6 der Bewegungsfreigabe). Ein Mensch merkt
+        # das und drückt neu. Dieser hier hielt auf einem langsamen Rechner zehn Minuten lang fest (GitHub, 25.12.2026).
+        lage = tuple(round(rek.zustand[k], 2) for k in ("x", "y", "yaw"))
+        if lage != bewegt[1] or funk and funk.bis is not None:
+            bewegt = time.monotonic(), lage
+        elif time.monotonic() - bewegt[0] > 5.0:
+            rek.ereignis(f"Er rührt sich nicht ({', '.join(f.status['tor']['reasons']) or 'Freigabe offen'}): Der Mensch lässt los und drückt neu.")
+            set_parameter(f.stack, "homemy_sim_controller", "driving", False)
+            f.warte(0.5)
+            set_parameter(f.stack, "homemy_sim_controller", "driving", True)
+            bewegt = time.monotonic(), None
         raum = next((r["titel"] for r in f.welt["rooms"].values()
                      if r["box"][0] <= rek.zustand["x"] <= r["box"][1] and r["box"][2] <= rek.zustand["y"] <= r["box"][3]), zuletzt)
         if raum != zuletzt:
@@ -519,7 +531,8 @@ def kartieren(f, args):
         if rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
         if time.monotonic() > ende:
-            raise Gescheitert(f"Route nach {args.frist:.0f} s nicht fertig, Wegpunkt {f.bediener['waypoint_index']} von {gesamt}")
+            raise Gescheitert(f"Route nach {args.frist:.0f} s nicht fertig, Wegpunkt {f.bediener['waypoint_index']} von {gesamt}, "
+                              f"Freigabe: {', '.join(f.status['tor']['reasons']) or 'offen'}")
     f.warte(1.0)
     f.befehl("modus", command="disable")
     rek.ereignis("Alle Räume abgefahren, die Karte wird gespeichert.")

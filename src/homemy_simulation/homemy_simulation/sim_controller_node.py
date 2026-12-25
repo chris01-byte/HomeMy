@@ -76,8 +76,8 @@ class RouteFollower:
     def done(self) -> bool:
         return self.index >= len(self.waypoints)
 
-    def press(self, pose: Tuple[float, float, float]) -> Tuple[float, float]:
-        """Return (turn axis, drive axis) for the current pose."""
+    def press(self, pose: Tuple[float, float, float], room: float = math.inf) -> Tuple[float, float]:
+        """Return (turn axis, drive axis) for the current pose. room: this person does not look at it."""
 
         while not self.done:
             tx, ty = self.waypoints[self.index]
@@ -111,11 +111,20 @@ class LineFollower:
 
     ``RouteFollower`` only heads for the next point, which leaves it a few centimetres beside the line on the way there. This one
     looks at the line a little ahead of the robot. It stops and turns only at sharp bends.
+
+    Beside the robot it sees how much room there is. Nearer than ``too_near_m`` to something it goes back along the line until it has
+    left the door, steering straight on the way, and tries again, three times at one place. Before it could, one drive in some thirty
+    grazed a post at the bedroom door of the third home, where the best line leaves 3 cm (GitHub, 2026-12-25). Only 0.15 m back it had
+    no way left to get straight, and the next try was worse.
     """
 
     def __init__(self, waypoints: List[Tuple[float, float]], ahead_m: float = 0.12, sharp_deg: float = 25.0,
-                 start_turn_deg: float = 9.0, stop_turn_deg: float = 1.5, tap_from_deg: float = 0.8) -> None:
+                 start_turn_deg: float = 9.0, stop_turn_deg: float = 1.5, tap_from_deg: float = 0.8,
+                 too_near_m: float = 0.010, back_m: float = 0.40) -> None:
         self.waypoints = list(waypoints)
+        self.too_near, self.back = too_near_m, back_m
+        self.back_from: Optional[Tuple[float, float]] = None        # there it began to go back
+        self.tried: List[Tuple[float, float]] = []                  # and there it has before
         self.index = 0                      # of the point it is on the way to
         self.ahead = ahead_m
         self.sharp, self.start_turn, self.stop_turn, self.tap_from = (
@@ -135,11 +144,35 @@ class LineFollower:
         return (leg + 1 >= len(self.lengths)
                 or abs(math.remainder(self.headings[leg + 1] - self.headings[leg], 2 * math.pi)) > self.sharp)
 
-    def press(self, pose: Tuple[float, float, float]) -> Tuple[float, float]:
-        """Return (turn axis, drive axis) for the current pose."""
+    def _beside(self, leg: int, x: float, y: float) -> float:
+        (ax, ay), heading = self.waypoints[leg], self.headings[leg]
+        along = min(self.lengths[leg], max(0.0, (x - ax) * math.cos(heading) + (y - ay) * math.sin(heading)))
+        return math.hypot(ax + along * math.cos(heading) - x, ay + along * math.sin(heading) - y)
+
+    def _back(self, x: float, y: float, yaw: float) -> Tuple[float, float]:
+        """Backwards along the line: looking a little to the side on which the robot is, it comes back onto it."""
+
+        self.index = min(range(max(1, self.index - 3), self.index + 1), key=lambda i: self._beside(i - 1, x, y))
+        (ax, ay), heading = self.waypoints[self.index - 1], self.headings[self.index - 1]
+        aside = (y - ay) * math.cos(heading) - (x - ax) * math.sin(heading)
+        error = math.remainder(heading + max(-0.12, min(0.12, 3.0 * aside)) - yaw, 2 * math.pi)
+        self.calls += 1
+        tap = self.calls % LINE_TAP_EVERY < TAP_LENGTH
+        return (math.copysign(1.0, error) if tap and abs(error) > self.tap_from else 0.0), -1.0
+
+    def press(self, pose: Tuple[float, float, float], room: float = math.inf) -> Tuple[float, float]:
+        """Return (turn axis, drive axis) for the current pose. room: to the nearest thing around the robot, m."""
 
         x, y, yaw = pose
         self.index = max(self.index, 1)     # the first point only says where the line begins
+        if self.back_from is not None:
+            if math.dist(self.back_from, (x, y)) < self.back:
+                return self._back(x, y, yaw)
+            self.back_from, self.turning = None, room > 0.04            # and on from there, first towards the line if there is room to turn
+        elif room < self.too_near and not self.turning and not self.done and sum(math.dist(p, (x, y)) < 0.10 for p in self.tried) < 3:
+            self.back_from = x, y
+            self.tried.append((x, y))
+            return self._back(x, y, yaw)
         along = 0.0
         while not self.done:
             leg = self.index - 1
@@ -191,6 +224,7 @@ class SimController(Node):
         declare = self.declare_parameter
         declare("joy_topic", "/joy")
         declare("ground_truth_topic", "/homemy/sim/ground_truth")
+        declare("state_topic", "/homemy/sim/state_json")        # how much room there is, as a person sees it; only the 3D world says so
         declare("status_topic", "/homemy/sim/operator_status")
         declare("rate_hz", 20.0)
         declare("connected", True)
@@ -213,6 +247,7 @@ class SimController(Node):
                 raise ValueError("follow_route needs world_file")
             self.follower = load_follower(world_file)
         self.pose: Optional[Tuple[float, float, float]] = None
+        self.room = math.inf
         self.pressed: Optional[Joy] = None                  # what the driver repeats while the radio is lost ...
         self.lost_since: Optional[float] = None             # ... since then
 
@@ -221,6 +256,8 @@ class SimController(Node):
         self.link_pub = self.create_publisher(Bool, self.get_parameter("link_topic").value, 10)
         self.status_pub = self.create_publisher(String, self.get_parameter("status_topic").value, 10)
         self.create_subscription(PoseStamped, self.get_parameter("ground_truth_topic").value, self._on_pose, 10)
+        if self.follower is not None:
+            self.create_subscription(String, self.get_parameter("state_topic").value, self._on_state, 10)
         self.create_timer(1.0 / rate, self._on_tick)
         self.get_logger().warning("SIMULATION: simulierter Controller.")
 
@@ -228,6 +265,9 @@ class SimController(Node):
         q = message.pose.orientation
         yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
         self.pose = (message.pose.position.x, message.pose.position.y, yaw)
+
+    def _on_state(self, message: String) -> None:
+        self.room = float(json.loads(message.data)["clearance"])
 
     def _on_tick(self) -> None:
         if not self.get_parameter("connected").value:
@@ -250,7 +290,7 @@ class SimController(Node):
         message.buttons = [0] * int(self.get_parameter("button_count").value)
         if self.follower is not None:
             if self.pose is not None and self.get_parameter("driving").value:
-                turn, drive = self.follower.press(self.pose)
+                turn, drive = self.follower.press(self.pose, self.room)
                 message.axes[AXIS_TURN] = turn
                 message.axes[AXIS_DRIVE] = drive
                 if drive and self.get_parameter("turbo_on_straights").value:
