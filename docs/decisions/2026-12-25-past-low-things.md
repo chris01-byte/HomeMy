@@ -18,6 +18,8 @@ The difference is the way there. The path of the planner reached the middle only
 - At a door that one decides alone: in its straight run, and for whatever stands in its direction from 0.5 m before it to 1.0 m behind it. Something at an open leaf, taken for a low thing, had moved the line through a door 1.5 cm aside, and the robot stood fast at the handle behind it (1 of 32 calculated drives). The run past a low thing ends where that of the next door begins.
 - The planner is not asked for another path because it comes near such a thing: the line does not.
 
+**Tried and left out:** on the bend onto that line the robot stops about every 5 cm to turn by 5 degrees, because the exact controller (`Door`) turns on the spot as soon as its point 0.20 m ahead is 6 degrees aside. Driven by the controller without such turns (`Through`), the way back took 123 s instead of 130 s, with four short stops instead of seven (whole software, one drive). But over 24 calculated drives from the same starts the motion gate closed 17 times instead of 6: the robot came out less square. In front of doors the same change saved few stops, and once it led through 2.6 cm beside the middle.
+
 **Nobody counts as a low thing.** Of a person the small LiDAR sees the legs. What only the L2 sees within 0.35 m of something that the small LiDAR sees and the map does not know narrows no way in this sense: beside a person the robot waits or goes round as before.
 
 ## Evidence
