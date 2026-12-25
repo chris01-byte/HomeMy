@@ -439,7 +439,8 @@ def kartieren(f, args):
     rek = f.rek
     f.bis(lambda: rek.zustand and "tor" in f.status and "modus" in f.status, 60, "Software läuft")
     vorrang(f.node.context.get_domain_id())
-    f.bis(lambda: f.status["modus"]["mapping_mode"]["controller_connected"], 30, "Controller verbunden")
+    # Auch bis das Kartieren freigegeben ist: Auf einem langsamen Rechner kam „enable“ zu früh und wurde abgelehnt (GitHub, 25.12.2026).
+    f.bis(lambda: (m := f.status["modus"]["mapping_mode"])["controller_connected"] and not m["enable_block_reason"], 60, "Kartiermodus bereit")
     f.warte(2.0)
     rek.beginnen()
     rek.ereignis("Alles gestartet. Der Kartiermodus wird eingeschaltet.")
