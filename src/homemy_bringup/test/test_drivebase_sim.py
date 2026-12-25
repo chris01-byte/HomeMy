@@ -14,6 +14,7 @@ import json
 import math
 import random
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from geometry_msgs.msg import PoseStamped, Twist
@@ -34,8 +35,9 @@ class Bench:
         self.sim = None
         self.truth = []  # (time, x, y, yaw)
         self.commanded = None  # time of the last command
+        self.braked = -math.inf  # last time that the driver said it had to stop, because no command or no answer of a motor had come
         self.odom = None
-        self.node.create_subscription(String, "/homemy/drivebase/state_json", self._setter("drive_state"), 10)
+        self.node.create_subscription(String, "/homemy/drivebase/state_json", self._on_drive_state, 10)
         self.node.create_subscription(String, "/homemy/sim/status_json", self._setter("sim"), 10)
         self.node.create_subscription(PoseStamped, "/homemy/sim/ground_truth", self._on_truth, 10)
         self.node.create_subscription(Odometry, "/odom", self._on_odom, 10)
@@ -45,6 +47,11 @@ class Bench:
         def callback(message):
             setattr(self, name, json.loads(message.data))
         return callback
+
+    def _on_drive_state(self, message):
+        state = self.drive_state = json.loads(message.data)
+        if state["timed_out"] or state["encoder_stale"] or not state["encoder_feedback_ok"] or not state["rs485_ready"]:
+            self.braked = self.node.get_clock().now().nanoseconds * 1e-9
 
     def _on_truth(self, message):
         q = message.pose.orientation
@@ -71,20 +78,32 @@ class Bench:
                 next_publish = time.monotonic() + 0.05
             self.executor.spin_once(timeout_sec=0.01)
 
-    def steadily(self, seconds, command, patience=30.0):
+    def steadily(self, seconds, command, patience=60.0):
         """Command for so long without a gap, and wait until the ground truth up to the last command has arrived.
 
-        A busy machine stands still for a moment now and then. Then no command arrives, and the driver brakes, as it must.
+        A busy machine stands still for a moment now and then. Then no command arrives, or no answer of a motor, and the driver
+        brakes, as it must, and says so: the time begins anew. One that brakes again and again never gets through.
         """
 
         began, last, give_up = None, None, time.monotonic() + patience
-        while began is None or last - began < seconds:
-            assert time.monotonic() < give_up, f"no {seconds:.0f} s without a gap in the commands"
-            self.spin(0.05, command)
-            if last is None or self.commanded - last > 0.15:        # the driver waits 0.25 s
-                began = self.commanded
-            last = self.commanded
-        self.spin_until(lambda: self.truth and self.truth[-1][0] >= last, 5, "ground truth up to the last command")
+        while began is None or self.braked >= began:                        # a stop at the very end shows only afterwards
+            began = None
+            while began is None or last - began < seconds:
+                assert time.monotonic() < give_up, f"no {seconds:.1f} s without a stop; drive state: {self.drive_state}"
+                self.spin(0.05, command)
+                if began is None or self.commanded - last > 0.15 or self.braked >= began:       # the driver waits 0.25 s
+                    began = self.commanded
+                last = self.commanded
+            self.spin_until(lambda: self.truth and self.truth[-1][0] >= last, 5, "ground truth up to the last command")
+
+    def meanwhile(self, command, work):
+        """Go on commanding while ``work`` runs. A parameter takes longer to set than the 0.25 s that the driver waits for a command."""
+
+        with ThreadPoolExecutor(1) as pool:
+            done = pool.submit(work)
+            while not done.done():
+                self.spin(0.05, command)
+            done.result()
 
     def spin_until(self, predicate, timeout, what, command=None):
         end = time.monotonic() + timeout
@@ -153,8 +172,8 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
             assert bench.moved(1.0)[0] < 0.005
 
             # Turning left on the spot: signs and geometry.
-            bench.spin(3.0, command=(0.0, 0.5))
-            distance, yaw = bench.moved(1.0)
+            bench.steadily(3.0, command=(0.0, 0.5))
+            distance, yaw = bench.moved(1.0, until=bench.commanded)
             assert 0.40 <= yaw <= 0.55, yaw  # counter-clockwise, positive
             assert distance < 0.02
             bench.spin(1.5)
@@ -168,16 +187,19 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
             # The bus is cut while driving. The driver notices and reports it.
             # It cannot reach the motors any more: they keep turning, which is
             # the known gap that the hardware emergency stop covers.
-            bench.spin(1.5, command=(0.15, 0.0))
-            set_parameter(stack, "homemy_sim_base", "bus_silent", True)
-            bench.spin_until(lambda: not bench.drive_state["rs485_ready"] or not bench.drive_state["encoder_feedback_ok"],
-                             5, "driver notices the cut bus", command=(0.15, 0.0))
-            bench.spin(1.0)
-            assert bench.moved(1.0)[0] > 0.05  # still rolling: nothing can stop it by software
-            # The bus returns: the driver reconnects, and its first act is a stop.
-            set_parameter(stack, "homemy_sim_base", "bus_silent", False)
-            bench.spin_until(lambda: bench.drive_state["rs485_ready"] and bench.drive_state["encoder_feedback_ok"],
-                             15, "driver reconnects")
+            connected = lambda: bench.drive_state["rs485_ready"] and bench.drive_state["encoder_feedback_ok"]        # noqa: E731
+            for _ in range(4):
+                bench.steadily(1.5, command=(0.15, 0.0))
+                bench.meanwhile((0.15, 0.0), lambda: set_parameter(stack, "homemy_sim_base", "bus_silent", True))
+                bench.spin_until(lambda: not connected(), 5, "driver notices the cut bus", command=(0.15, 0.0))
+                bench.spin(1.0)
+                rolls = bench.moved(1.0)[0]
+                # The bus returns: the driver reconnects, and its first act is a stop.
+                set_parameter(stack, "homemy_sim_base", "bus_silent", False)
+                bench.spin_until(connected, 15, "driver reconnects")
+                if rolls > 0.05:
+                    break                               # else the driver had stopped it in the very moment of the cut: once more
+            assert rolls > 0.05  # nothing can stop it by software
             bench.spin(1.5)
             assert bench.moved(1.0)[0] < 0.005
 
@@ -191,8 +213,8 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
             assert bench.drive_state["encoder_rejected_updates"] + bench.drive_state["encoder_rebases"] >= 1
             # And driving works again afterwards.
             bench.spin_until(lambda: bench.drive_state["encoder_feedback_ok"], 10, "encoder feedback healthy again")
-            bench.spin(3.0, command=(0.20, 0.0))
-            assert bench.moved(1.0)[0] >= 0.15
+            bench.steadily(3.0, command=(0.20, 0.0))
+            assert bench.moved(1.0, until=bench.commanded)[0] >= 0.15
             assert bench.sim["bus_crc_errors"] == 0
         finally:
             bench.close()
