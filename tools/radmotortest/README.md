@@ -1,6 +1,6 @@
 # Radmotortest: Was macht ein ESS-Motor ohne Signal?
 
-Dreht **einen** ESS23-RS (Räder) oder ESS17-RS (Lift) am Tisch langsam, lässt die Verbindung auf vier Arten abreißen und misst mit dem Encoder des Motors, ob und wie schnell er von selbst stehen bleibt. Dazu ein Versuch mit kurzen Positionsschritten.
+Dreht **einen** ESS23-RS (Räder) oder ESS17-RS (Lift) am Tisch langsam, lässt die Verbindung auf vier Arten abreißen und misst mit dem Encoder des Motors, ob und wie schnell er von selbst stehen bleibt. Dazu ein Versuch mit kurzen Positionsschritten und einer, wie lange er nach einem Stopp nachdreht.
 
 **Warum:** Davon hängt ab, ob die Stromplatine bei einem Rechnerausfall den Strom für die Arme anlassen darf ([Entscheidung](../../docs/decisions/2026-12-25-arms-go-down-first.md), Schritt 2). Das Handbuch sagt, der Motor läuft weiter; der Projektinhaber hat ihn stehen bleiben sehen.
 
@@ -44,6 +44,7 @@ Das Programm sucht zuerst Adapter und Motor. Es bewegt sich nichts, bevor `JA` e
 | `kabel` | Sie ziehen das Datenkabel am Motor ab | Kabelbruch |
 | `usb` | Sie ziehen den USB-Stecker am Rechner ab | Adapter oder Rechner fällt aus |
 | `schritte` | Alle 0,1 s ein neues Ziel kurz vor der Welle, dann nichts mehr | Ersatz, falls der Motor sonst weiterläuft |
+| `nachlauf` | Viermal anlaufen und anhalten, dreimal davon 20, 40 und 60 ms nach einer winzigen Drehzahl | Offener Punkt in [`drivebase-commissioning.md`](../../contracts/hardware/drivebase-commissioning.md): Bremst er dann nur langsam? |
 
 ## Ergebnis
 
@@ -53,4 +54,4 @@ Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach de
 
 - Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
 - Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
-- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle: `python3 -m unittest discover -s tools/radmotortest` (11 Tests, Linux oder Mac, braucht pyserial).
+- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle: `python3 -m unittest discover -s tools/radmotortest` (12 Tests, Linux oder Mac, braucht pyserial).

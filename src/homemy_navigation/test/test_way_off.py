@@ -193,6 +193,8 @@ def test_right_beside_a_wall_it_creeps_although_the_way_on_is_free():
         doors, robot = in_a_room(), (0.0, away, 0.0)
         doors.set_path(ahead(robot), robot[:2])
         assert np.array_equal(doors.result(robot, WALL), ahead(robot)) and doors.precise is creeps and not doors.inside
+        assert doors.side_margin(robot) is None and doors.margin_to_tell(robot) == (0.03 if creeps else None)
+        assert doors.margin_to_tell(robot, back=True) == 0.03               # 0.05 m/s as well
 
 
 def test_beside_a_door_post_it_turns_a_little_while_it_drives():

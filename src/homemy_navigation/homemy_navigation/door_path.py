@@ -1688,6 +1688,7 @@ class DoorPath:
         self.made = None                                # the last path where it was worked out: since then put_right may have moved it
         self.fine, self.at = None, 0                    # the path in steps of 5 cm, and how far the robot has come on it
         self.precise, self.inside, self.over, self.waiting = False, False, False, ""
+        self.creeps = False                             # beside a wall or furniture, at 0.05 m/s at most: here it manoeuvres
         self.waits_at: Optional[Passage] = None         # the door that it waits for
         self.too_late = False                           # to move over in front of the handle: only back leads on
         self.over_for = 0.0                             # m straight on until it may steer again, while ``over``
@@ -1970,6 +1971,16 @@ class DoorPath:
                 return self.limits.side_tight if p.seen.width < self.limits.tight else self.limits.side
         return None
 
+    def margin_to_tell(self, robot, back: bool = False) -> Optional[float]:
+        """What the motion gate and the L2 are told: ``side_margin``, or the full 3 cm while the robot manoeuvres at 0.05 m/s at most.
+
+        That is no more than the motion gate allows anyway. But then the L2 leaves to it what the small LiDAR sees (PROTECTION.md of
+        homemy_l2, owner decision 2026-12-25), instead of holding the robot a second time for the same wall.
+        """
+
+        margin = self.side_margin(robot, back)
+        return self.limits.margin if margin is None and (self.creeps or back) else margin
+
     def _still_fits(self, ahead: List[Passage], robot, scan: np.ndarray, more: np.ndarray) -> bool:
         """The last path is still right: no door has moved, and nothing came close.
 
@@ -2008,7 +2019,7 @@ class DoorPath:
     def result(self, robot, scan: np.ndarray, more: np.ndarray = np.empty((0, 2))) -> np.ndarray:
         """The path to drive now: through the doors on it, and where there is no room to turn towards it, first out of there."""
 
-        path, self.wedged = self._through_the_doors(robot, scan, more), False
+        path, self.wedged, self.creeps = self._through_the_doors(robot, scan, more), False, False
         if self.inside and not self.over and self._turns_round(path, robot, np.vstack([scan, more, self._handles_near(robot, scan)])):
             self.inside = False
         path = self._beside_low_things(path, robot, scan, more)
@@ -2088,7 +2099,8 @@ class DoorPath:
         if beside > SWEEP + KEEPS + 0.005:
             return path
         # At more than 0.05 m/s the L2 wants 3 cm beside the arms and 10 cm ahead: 5 cm from a wall it held the robot for two minutes.
-        self.precise = self.precise or beside < self.limits.half_width + self.limits.creeps_below
+        self.creeps = beside < self.limits.half_width + self.limits.creeps_below
+        self.precise = self.precise or self.creeps
         look, turns_from = (0.20, 0.10) if self.precise else (0.30, 0.35)
         room, turn = Room(seen, *robot[:2]), towards(here, path, look)
         least = np.minimum(room.parts(here) - 0.001, KEEPS)
@@ -2104,7 +2116,7 @@ class DoorPath:
         if plan is None or len(plan) < 2:
             self.wedged = True
             return path
-        self.off = plan
+        self.off, self.creeps = plan, True
         rest, self.precise = self.off[self.off_at:], True
         moves = np.hypot(*np.diff(rest[:, :2], axis=0).T) > 0.001
         begin = int(moves.argmax()) if moves.any() else len(moves)          # so many turns on the spot come first

@@ -416,7 +416,7 @@ class DoorPathNode(Node):
         if self.way_back.going and not self.way_back.wedged:
             self.steers_back_pub.publish(Bool(data=True))
         try:
-            margin = self.doors.side_margin(self._robot(), self.way_back.going)
+            margin = self.doors.margin_to_tell(self._robot(), self.way_back.going)
         except TransformException:
             return
         if margin is not None:
