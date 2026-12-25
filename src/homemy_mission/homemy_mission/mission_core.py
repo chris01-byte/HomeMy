@@ -1,7 +1,7 @@
 """Mission logic of HomeMy without ROS: commands, preconditions, and the run.
 
-V1 knows one mission, "drive to a room", and "cancel". Rules
-(contracts/api/app-bridge.md, section Missions):
+V1 knows two missions, "drive to a room" and "drive to a table", and
+"cancel". Rules (contracts/api/app-bridge.md, section Missions):
 
 - one mission at a time;
 - a mission starts only with mapping mode off, a ready lifecycle state, a
@@ -15,6 +15,8 @@ V1 knows one mission, "drive to a room", and "cancel". Rules
 - and so does a drive that does not answer, through the motion gate;
 - an emergency stop ends the mission: the robot stands until a person gives a
   new order (owner decision 2026-12-24);
+- a robot that stands at a table goes away from it before anything else, for
+  turning there would touch it (contracts/ros/table-approach.md, rule 4);
 - cancel is always accepted and idempotent; starting mapping cancels too.
 """
 
@@ -42,6 +44,10 @@ PHASE_WAITING_RETRY = "waiting_retry"
 PHASE_WAITING_LOCALIZATION = "waiting_localization"
 PHASE_CANCELING = "canceling"
 
+# The steps of a mission, in this order. What the robot does during them, for the status.
+LEAVE, DRIVE, APPROACH = "leaving_table", PHASE_DRIVING, "approaching_table"
+ARMS = ("rechts", "links")
+
 
 class CommandError(ValueError):
     def __init__(self, message: str, request_id: Optional[str] = None) -> None:
@@ -55,6 +61,18 @@ class MissionCommand:
     request_id: str
     room_id: Optional[str] = None
     room_name: Optional[str] = None
+    table: Optional[tuple] = None       # x, y on the table in the map frame, and the arm that shall reach it, "" for none
+    start: Optional[tuple] = None       # x, y, yaw from where it goes to the table, None: the goal of the room
+
+
+def parse_numbers(payload: dict, field_name: str, names: tuple, request_id: str) -> tuple:
+    numbers = payload.get(field_name)
+    if not isinstance(numbers, dict) or set(numbers) != set(names):
+        raise CommandError(f"{field_name} needs {', '.join(names)}", request_id)
+    for value in numbers.values():
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise CommandError(f"{field_name} must have finite numbers", request_id)
+    return tuple(float(numbers[name]) for name in names)
 
 
 def parse_command(text: str) -> MissionCommand:
@@ -74,16 +92,25 @@ def parse_command(text: str) -> MissionCommand:
         if set(payload) - {"command", "request_id"}:
             raise CommandError("cancel takes no further fields", request_id)
         return MissionCommand("cancel", request_id)
-    if command == "go_to_room":
-        if set(payload) - {"command", "request_id", "room_id", "room"}:
-            raise CommandError("unknown fields in go_to_room", request_id)
+    if command in ("go_to_room", "go_to_table"):
+        known = {"command", "request_id", "room_id", "room"} | ({"table", "arm", "start"} if command == "go_to_table" else set())
+        if set(payload) - known:
+            raise CommandError(f"unknown fields in {command}", request_id)
         room_id, room = payload.get("room_id"), payload.get("room")
         for value in (room_id, room):
             if value is not None and (not isinstance(value, str) or not value.strip() or len(value) > ROOM_REF_MAX):
                 raise CommandError("room_id and room must be non-empty strings", request_id)
         if room_id is None and room is None:
-            raise CommandError("go_to_room needs room_id or room", request_id)
-        return MissionCommand("go_to_room", request_id, room_id=room_id, room_name=room)
+            raise CommandError(f"{command} needs room_id or room", request_id)
+        table = start = None
+        if command == "go_to_table":
+            arm = payload.get("arm", "")
+            if arm not in ("", *ARMS):
+                raise CommandError("arm must be rechts or links", request_id)
+            table = (*parse_numbers(payload, "table", ("x", "y"), request_id), arm)
+            if "start" in payload:
+                start = parse_numbers(payload, "start", ("x", "y", "yaw"), request_id)
+        return MissionCommand(command, request_id, room_id=room_id, room_name=room, table=table, start=start)
     raise CommandError("unknown command", request_id)
 
 
@@ -166,13 +193,15 @@ SAME_FAULT_S = 3.0      # a drive that ends so soon after a gap ended because of
 
 @dataclass
 class Mission:
-    """One go_to_room run. Times are monotonic seconds."""
+    """One go_to_room or go_to_table run. Times are monotonic seconds."""
 
     room_id: str
     room_name: str
     goal: tuple  # x, y, yaw in the map frame
     policy: MissionPolicy
     started_at: float
+    table: Optional[tuple] = None       # see MissionCommand
+    step: str = LEAVE
     state: str = STATE_RUNNING
     phase: str = PHASE_STARTING
     attempt: int = 1
@@ -194,8 +223,19 @@ class Mission:
         del self.history[:-20]
 
     def driving(self, now: float) -> None:
-        self.phase = PHASE_DRIVING
-        self.note(now, f"attempt {self.attempt} accepted")
+        self.phase = self.step
+        self.note(now, f"attempt {self.attempt} accepted: {self.step}")
+
+    def step_done(self, now: float) -> bool:
+        """The present step has succeeded; returns True when another one follows."""
+
+        steps = [LEAVE, DRIVE] + [APPROACH] * (self.table is not None)
+        if self.step == steps[-1]:
+            self.arrived(now)
+            return False
+        self.step = steps[steps.index(self.step) + 1]
+        self.phase, self.attempt, self.retry_at, self.distance_remaining_m = PHASE_STARTING, 1, now, None
+        return True
 
     def arrived(self, now: float) -> None:
         self.state, self.phase, self.result = STATE_SUCCEEDED, "arrived", "arrived"
@@ -219,11 +259,15 @@ class Mission:
         self.phase = PHASE_WAITING_RETRY
         self.retry_at = now + self.policy.retry_wait_s
 
-    def retry_due(self, now: float) -> bool:
-        """The pause is over, the position is trusted, for without it there is nothing to plan from, and nothing is missing: without
-        its inputs the protection lets nothing move, and the costmaps are too old."""
+    def goal_due(self, now: float) -> bool:
+        """The goal of the present step is to be sent, for the first time or once more.
 
-        return (self.running and self.phase == PHASE_WAITING_RETRY and self.retry_at is not None and now >= self.retry_at
+        The pause is over, the position is trusted, for without it there is nothing to plan from, and nothing is missing: without
+        its inputs the protection lets nothing move, and the costmaps are too old.
+        """
+
+        return (self.running and self.phase in (PHASE_STARTING, PHASE_WAITING_RETRY)
+                and self.retry_at is not None and now >= self.retry_at
                 and self.localization_lost_at is None and self.protection_lost_at is None)
 
     def localization(self, ready: bool, now: float) -> bool:
@@ -265,7 +309,7 @@ class Mission:
     def as_dict(self) -> dict:
         return {
             "state": self.state,
-            "command": "go_to_room",
+            "command": "go_to_room" if self.table is None else "go_to_table",
             "room_id": self.room_id,
             "room_name": self.room_name,
             "phase": self.phase,
@@ -297,6 +341,9 @@ STOPPED_HINTS = {
     "emergency_stop": "Der Not-Halt wurde gedrückt. HomeMY fährt erst mit einem neuen Auftrag weiter.",
     "motor_power_lost": "Die Motoren waren ohne Strom, zum Beispiel durch den Not-Halt. HomeMY fährt erst mit einem neuen Auftrag weiter.",
 }
+# What the table approach reports (contracts/ros/table-approach.md): its error code -> the result of the mission.
+TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge"}
+TABLE_NOT_REACHED, TABLE_LEAVE_FAILED = "table_not_reached", "table_leave_failed"
 ENDING = {"wheels spin": "wheels_spin"}         # driving on would only polish the floor: the mission ends with this result
 
 

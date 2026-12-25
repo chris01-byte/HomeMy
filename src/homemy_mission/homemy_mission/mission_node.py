@@ -1,12 +1,13 @@
-"""ROS node of the mission manager: drive to a room on command from the app.
+"""ROS node of the mission manager: drive to a room, or on to a table there, on command from the app.
 
 Inputs: ``/homemy/mission/command_json`` (app), the room overlay status, the
 localization status and ready signal, mapping mode, the lifecycle state, and
 the status of the motion gate, which ends a mission after an emergency stop.
 Outputs: ``/homemy/mission/status_json`` (latched) for the app and
 ``/homemy/mission/drive_active`` (latched Bool) for the motion gate. Drive
-goals go to Nav2 (``navigate_to_pose``) with the recovery-free tree; the
-motion gate decides whether its commands reach the drive.
+goals go to Nav2 (``navigate_to_pose``) with the recovery-free tree, and near
+a table to ``table_leave`` and ``table_approach`` of homemy_l2; the motion gate
+decides whether their commands reach the drive.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from typing import Optional
 
 import rclpy
 from action_msgs.msg import GoalStatus
-from nav2_msgs.action import NavigateToPose
+from nav2_msgs.action import DockRobot, NavigateToPose, UndockRobot
 from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
@@ -26,10 +27,12 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, String
 
 from homemy_mission.mission_core import (
+    APPROACH,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
     ENDING,
     HINTS,
+    LEAVE,
     MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
     NO_WAY,
@@ -37,6 +40,9 @@ from homemy_mission.mission_core import (
     PERSON_HINT,
     STATE_CANCELED,
     STOPPED_HINTS,
+    TABLE_LEAVE_FAILED,
+    TABLE_NOT_REACHED,
+    TABLE_RESULTS,
     CommandError,
     Mission,
     MissionPolicy,
@@ -52,6 +58,9 @@ from homemy_mission.room_goal import decode_semantic_map_status, resolve_room_go
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 COMMANDS = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
 READY_STATES = {"READY", "READY_LIMITED"}  # to start; a running mission ends only on FAULT or SHUTTING_DOWN
+ORDER_KNOWN_S = 0.3         # until everybody has heard that an order is active: the table actions refuse goals before
+TABLE_PROGRAM_S = 30.0      # so long it may take to come back after a crash; it still knows then whether the robot stands at a table
+LEAVE_S = 90.0              # it waits so long for somebody behind the robot
 
 
 class MissionManager(Node):
@@ -70,6 +79,8 @@ class MissionManager(Node):
         declare("motion_gate_status_topic", "/homemy/motion_gate/status_json")
         declare("stop_latch_state_topic", "/stop_latch/state")          # of the L2; without it nobody publishes there
         declare("navigate_action", "/navigate_to_pose")
+        declare("table_approach_action", "/table_approach")             # of homemy_l2; without it there are no tables
+        declare("table_leave_action", "/table_leave")
         declare("look_again_topic", "/homemy/localization/look_again")
         declare("bt_xml", "")
         declare("max_attempts", 3)
@@ -115,6 +126,9 @@ class MissionManager(Node):
         self.last_status_at = 0.0
 
         self.nav = ActionClient(self, NavigateToPose, str(value("navigate_action")))
+        self.leave = ActionClient(self, UndockRobot, str(value("table_leave_action")))
+        self.approach = ActionClient(self, DockRobot, str(value("table_approach_action")))
+        self.with_tables = False            # the table program has been there since the start of this one
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.active_pub = self.create_publisher(Bool, str(value("drive_active_topic")), LATCHED)
         self.look_again_pub = self.create_publisher(String, str(value("look_again_topic")), 10)
@@ -220,42 +234,67 @@ class MissionManager(Node):
             self._publish(force=True, event="cancel_result", ok=True, request_id=command.request_id,
                           message="Auftrag abgebrochen." if self.mission is not None else "Kein Auftrag aktiv.")
             return
-        running = self.mission is not None and self.mission.running
+        running, result = self.mission is not None and self.mission.running, command.command + "_result"
         reason = start_block_reason(running, self._preconditions())
+        if reason is None and command.table is not None and not self.approach.server_is_ready():
+            reason = "table_unavailable"
         if reason is not None:
-            self._publish(force=True, event="go_to_room_result", ok=False, request_id=command.request_id,
+            self._publish(force=True, event=result, ok=False, request_id=command.request_id,
                           message=f"Fahrt nicht möglich: {reason}", block_reason=reason)
             return
         snapshot, error = self._snapshot()
         goal, error = (None, error) if snapshot is None else resolve_room_goal(
             snapshot, room_name=command.room_name, room_id=command.room_id)
         if goal is None:
-            self._publish(force=True, event="go_to_room_result", ok=False, request_id=command.request_id,
+            self._publish(force=True, event=result, ok=False, request_id=command.request_id,
                           message=f"Raum nicht anfahrbar: {error}", block_reason="room_invalid")
             return
         now = time.monotonic()
-        self.mission = Mission(goal.room_id, goal.room_name, (goal.x, goal.y, goal.yaw), self.policy, now)
-        self.mission.note(now, f"go_to_room {goal.room_name}")
-        self._send_goal()
-        self._publish(force=True, event="go_to_room_result", ok=True, request_id=command.request_id,
+        self.mission = Mission(goal.room_id, goal.room_name, command.start or (goal.x, goal.y, goal.yaw), self.policy, now, command.table)
+        self.mission.retry_at = now + ORDER_KNOWN_S * self.leave.server_is_ready()
+        self.mission.note(now, f"{command.command} {goal.room_name}")
+        self.active_pub.publish(Bool(data=True))            # at once: the table actions need to know it
+        self._publish(force=True, event=result, ok=True, request_id=command.request_id,
                       message=f"Fahrt zu {goal.room_name} gestartet.")
 
-    # ------------------------------------------------------------ Nav2
+    # ------------------------------------------------------------ Nav2 and the table
+
+    def _on_map(self, pose, x: float, y: float, yaw: float = 0.0):
+        pose.header.frame_id = "map"
+        pose.header.stamp = self.get_clock().now().to_msg()
+        pose.pose.position.x, pose.pose.position.y = float(x), float(y)
+        pose.pose.orientation.z, pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        return pose
+
+    def _next_goal(self, now: float) -> None:
+        mission = self.mission
+        mission.retry_at = now + self.policy.retry_wait_s       # once more only if nobody answers at all
+        if mission.step == LEAVE and not self.leave.server_is_ready():
+            if self.with_tables:                                # it may stand at one, and turning there would touch it
+                mission.retry_at = now
+                if now - mission.started_at > TABLE_PROGRAM_S:
+                    self._cancel(TABLE_LEAVE_FAILED, failed=True)
+                return
+            mission.step_done(now)                              # nobody here has ever driven to a table
+            mission.retry_at = now + self.policy.retry_wait_s
+        self._send_goal()
 
     def _send_goal(self) -> None:
         mission = self.mission
-        goal = NavigateToPose.Goal()
-        goal.pose.header.frame_id = "map"
-        goal.pose.header.stamp = self.get_clock().now().to_msg()
-        x, y, yaw = mission.goal
-        goal.pose.pose.position.x, goal.pose.pose.position.y = float(x), float(y)
-        goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
-        goal.behavior_tree = self.bt_xml
+        if mission.step == LEAVE:
+            client, goal = self.leave, UndockRobot.Goal(max_undocking_time=LEAVE_S)
+        elif mission.step == APPROACH:
+            x, y, arm = mission.table
+            client, goal = self.approach, DockRobot.Goal(use_dock_id=False, navigate_to_staging_pose=False, dock_type=arm)
+            self._on_map(goal.dock_pose, x, y)
+        else:
+            client, goal = self.nav, NavigateToPose.Goal(behavior_tree=self.bt_xml)
+            self._on_map(goal.pose, *mission.goal)
         self.no_way = False
         self.goal_epoch += 1
         epoch = self.goal_epoch
         self.goal_handle = None
-        self.goal_future = self.nav.send_goal_async(goal, feedback_callback=lambda f: self._on_feedback(epoch, f))
+        self.goal_future = client.send_goal_async(goal, feedback_callback=lambda f: self._on_feedback(epoch, f))
         self.goal_future.add_done_callback(lambda future: self._on_goal_response(epoch, future))
 
     def _on_goal_response(self, epoch: int, future) -> None:
@@ -278,7 +317,7 @@ class MissionManager(Node):
 
     def _on_feedback(self, epoch: int, feedback) -> None:
         if epoch == self.goal_epoch and self.mission is not None and self.mission.running:
-            distance = feedback.feedback.distance_remaining
+            distance = getattr(feedback.feedback, "distance_remaining", math.nan)       # the table actions have none
             if math.isfinite(distance):
                 self.mission.distance_remaining_m = float(distance)
 
@@ -291,12 +330,17 @@ class MissionManager(Node):
         if not self.mission.running:
             return
         status = None if result is None else result.status
+        code = getattr(getattr(result, "result", None), "error_code", 0)
         if status == GoalStatus.STATUS_SUCCEEDED:
-            self.mission.arrived(now)
+            self.mission.step_done(now)
         elif status == GoalStatus.STATUS_CANCELED:
             self.mission.cancel(now, "navigation_canceled")
+        elif self.mission.step == APPROACH:                     # it has tried three times by itself
+            self.mission.note(now, getattr(result.result, "error_msg", ""))
+            self.mission.fail(now, TABLE_RESULTS.get(code, TABLE_NOT_REACHED))
+        elif self.mission.step == LEAVE:
+            self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
         else:
-            code = getattr(getattr(result, "result", None), "error_code", 0)
             self.mission.drive_failed(now, f"navigation_failed:{code}")
             self.no_way = code in NO_WAY
             if self.no_way and self.mission.running:
@@ -323,6 +367,7 @@ class MissionManager(Node):
     def _tick(self) -> None:
         now = time.monotonic()
         mission = self.mission
+        self.with_tables = self.with_tables or self.leave.server_is_ready()
         if mission is not None and mission.running:
             if self.mapping_active:
                 self._cancel("mapping_started")
@@ -333,9 +378,8 @@ class MissionManager(Node):
                 self._cancel("localization_lost", failed=True)
             elif mission.protection("the drive" if self._drive_missing() else self.missing, now):
                 self._cancel("drive_lost" if self._drive_missing() else "protection_lost", failed=True)
-            elif mission.retry_due(now):
-                mission.retry_at = now + self.policy.retry_wait_s       # once more only if Nav2 does not answer at all
-                self._send_goal()
+            elif mission.goal_due(now):
+                self._next_goal(now)
         self.active_pub.publish(Bool(data=bool(mission is not None and mission.running)))
         self._publish()
 
@@ -381,7 +425,7 @@ class MissionManager(Node):
             "request_id": request_id,
             "message": message,
             "mission": mission,
-            "start_block_reason": block_reason if event == "go_to_room_result" and not ok else current_block,
+            "start_block_reason": current_block if block_reason is None else block_reason,
             "time": time.time(),
         }
         self.status_pub.publish(String(data=json.dumps(payload, ensure_ascii=False, allow_nan=False)))

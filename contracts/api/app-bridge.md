@@ -141,16 +141,18 @@ Not yet covered: saving a second map after rooms exist, and moving rooms to a ne
 
 ## Missions
 
-V1 knows one mission: drive to a room. The robot drives to the room's stored navigation goal. The motion gate decides whether navigation commands reach the drive (`contracts/ros/motion-gate.md`).
+V1 knows two missions. **Drive to a room:** the robot drives to the room's stored navigation goal. **Drive to a table:** from there on to a table, until an arm can reach a place on it (`contracts/ros/table-approach.md`). The app does not offer the second one yet; it is for tools and later for the arm. The motion gate decides whether navigation commands reach the drive (`contracts/ros/motion-gate.md`).
 
 ### Commands
 
 ```json
 {"command": "go_to_room", "room_id": "kueche", "request_id": "ios-go-1"}
+{"command": "go_to_table", "room_id": "kueche", "table": {"x": 1.5, "y": -2.0}, "start": {"x": 1.8, "y": -3.0, "yaw": 1.57}, "arm": "links", "request_id": "tool-1"}
 {"command": "cancel", "request_id": "ios-cancel-2"}
 ```
 
 - `go_to_room` names a room of the room overlay by `room_id` (or, for tools, by `room` name). The room must have a navigation goal.
+- `go_to_table` also names a place on the table, in metres in the map frame, and optionally the arm that shall reach it, `rechts` or `links`. `start` says where the robot drives first: in front of the table, 0.85 to 1.30 m from its edge and at most 25 cm beside the line on which it will stand (an arm works 31 cm beside the middle of the robot). Without `start` it is the navigation goal of the room.
 - `cancel` ends the running mission. It is always accepted and idempotent. The app repeats it until the status no longer reports `running`, for at most four seconds. The app's stop button sends `cancel` as well as the mapping-mode `stop`.
 
 ### Status
@@ -182,11 +184,12 @@ Published at least twice per second and on every change, reliable and latched.
 
 | Field | Values |
 | --- | --- |
-| `event` | `status`, `go_to_room_result`, `cancel_result`, `command_result` (a refused, malformed command) |
+| `event` | `status`, `go_to_room_result`, `go_to_table_result`, `cancel_result`, `command_result` (a refused, malformed command) |
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
-| `mission.phase` | while running: `starting`, `driving`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
-| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
-| `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `emergency_stop` (pressed now), `drive_not_ready` (the drive does not answer, on the prototype also while its switch is pressed), `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` also `room_invalid` |
+| `mission.command` | `go_to_room`, `go_to_table` |
+| `mission.phase` | while running: `starting`, `leaving_table`, `driving`, `approaching_table`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
+| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `table_leave_failed`, `table_no_edge`, `table_not_reached`, `table_invalid`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
+| `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `emergency_stop` (pressed now), `drive_not_ready` (the drive does not answer, on the prototype also while its switch is pressed), `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` or `go_to_table_result` also `room_invalid` or `table_unavailable` |
 
 In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are null, and `attempt` and `max_attempts` are 0.
 
@@ -194,6 +197,8 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 
 - One mission at a time.
 - `go_to_room` is accepted only with mapping mode off, the emergency stop released, the motion gate alive, a lifecycle state of READY or READY_LIMITED, a trusted position on the saved map (`/homemy/localization/ready`), rooms bound to exactly the loaded map (same fingerprint), and navigation available.
+- **Every mission first goes away from a table** if the robot stands at one, because turning there would touch it. At any other place this takes no time. If it cannot get away, for example because somebody stands behind it, the mission ends after three attempts as `failed` with `table_leave_failed`.
+- `go_to_table` ends as `succeeded` when the robot stands at the table; it then stands still, and the arm can work. If it finds no edge, or does not get there, the mission ends at once as `failed`: the approach has tried three times by itself.
 - A failed drive is a pause: the robot waits 3 s and tries again, up to three attempts. Only then the mission ends as `failed`, and the robot is ready for the next command.
 - **After an emergency stop the robot stands until a person gives a new order** (owner decision 2026-12-24). The stop ends the running mission with all its attempts, as `canceled` with `emergency_stop`, or with `motor_power_lost` when the motors had no power, as with the switch of the prototype. Releasing the button brings nothing back. The next `go_to_room` is accepted as soon as the button is released; nothing has to be confirmed. Every `go_to_room` counts as given by a person. Before the software sends one by itself, such as a schedule or a plan of the AI, this contract needs a mark for it, because such an order must not move the robot after an emergency stop.
 - A lost position stops the robot through the motion gate. While it stands, the robot searches the whole map for its position. The mission waits up to 30 s for the position to come back, then ends as `failed` with `localization_lost`.

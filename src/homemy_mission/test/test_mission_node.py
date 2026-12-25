@@ -11,7 +11,7 @@ rclpy = pytest.importorskip("rclpy")
 from action_msgs.msg import GoalStatus                               # noqa: E402
 from std_msgs.msg import String                                      # noqa: E402
 
-from homemy_mission.mission_core import Mission, MissionPolicy       # noqa: E402
+from homemy_mission.mission_core import DRIVE, Mission, MissionPolicy        # noqa: E402
 from homemy_mission.mission_node import MissionManager               # noqa: E402
 
 
@@ -21,7 +21,7 @@ def node():
     node = MissionManager()
     node.said = []
     node.status_pub.publish = lambda message: node.said.append(json.loads(message.data))
-    node.mission = Mission("kueche", "Küche", (1.0, 2.0, 0.0), MissionPolicy(3, 3.0, 30.0), time.monotonic())
+    node.mission = Mission("kueche", "Küche", (1.0, 2.0, 0.0), MissionPolicy(3, 3.0, 30.0), time.monotonic(), step=DRIVE)
     node.mission.driving(time.monotonic())
     yield node
     node.destroy_node()
@@ -80,7 +80,7 @@ def test_the_order_after_one_that_ended_between_two_attempts_is_driven(node, end
     assert node.mission.phase == "waiting_retry"
     node._cancel(ending)
     node._tick()
-    node.mission = Mission("bad", "Bad", (1.0, 2.0, 0.0), MissionPolicy(3, 3.0, 30.0), time.monotonic())
+    node.mission = Mission("bad", "Bad", (1.0, 2.0, 0.0), MissionPolicy(3, 3.0, 30.0), time.monotonic(), step=DRIVE)
     node.goal_epoch, canceled = node.goal_epoch + 1, []                 # as _send_goal does
     answer(node, node.goal_epoch, canceled)
     assert not canceled and node.mission.phase == "driving"
@@ -212,7 +212,9 @@ def test_a_new_order_is_taken_as_soon_as_the_button_is_released_and_not_without_
     gate(node, "mode_off", "drive_not_ready")                           # the switch of the prototype is pressed
     assert order() == (False, "drive_not_ready") and not sent
     gate(node, "mode_off")
-    assert order()[0] is True and len(sent) == 1
+    assert order()[0] is True
+    node._tick()
+    assert len(sent) == 1
 
 
 def test_while_the_drive_does_not_answer_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch):

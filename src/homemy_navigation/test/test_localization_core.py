@@ -109,6 +109,19 @@ def test_hysteresis_holds_and_then_drops():
     assert not guard.is_ready(1.6)
 
 
+def test_after_a_match_no_more_can_be_asked_for_than_fitted_there():
+    """A chair before the robot hides a fifth of the walls: 78 % fit where it stands, and 80 % were asked for."""
+
+    guard = ReadinessGuard(ReadinessConfig())
+    for matched, agreement, ready in ((1.0, 0.77, False), (0.78, 0.77, True), (0.78, 0.69, False), (0.62, 0.59, False), (0.62, 0.61, True)):
+        guard.reset("initial_pose_set", matched)
+        for t in range(3):
+            guard.update(good(float(t), agreement=agreement))
+        assert guard.ready is ready, (matched, agreement)
+    guard.reset("switching")
+    assert not guard.update(good(9.0, agreement=0.77)) and guard.acquire_agreement == 0.80
+
+
 def test_stale_checks_drop_readiness():
     guard = ReadinessGuard(ReadinessConfig(check_timeout_s=1.0))
     guard.update(good(0.0))

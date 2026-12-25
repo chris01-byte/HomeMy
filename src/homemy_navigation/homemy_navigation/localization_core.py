@@ -155,12 +155,16 @@ class ReadinessGuard:
         self.good_in_row = 0
         self.last: Optional[Check] = None
         self.reason = "no_check"
+        self.acquire_agreement = config.acquire_agreement
 
-    def reset(self, reason: str) -> None:
+    def reset(self, reason: str, matched: float = 1.0) -> None:
+        """``matched``: how much of the scan fitted where a match has just put the robot. No more can be asked for afterwards."""
+
         self.ready = False
         self.good_in_row = 0
         self.last = None
         self.reason = reason
+        self.acquire_agreement = min(self.config.acquire_agreement, max(self.config.hold_agreement, matched - 0.08))
 
     def update(self, check: Check) -> bool:
         c = self.config
@@ -179,12 +183,12 @@ class ReadinessGuard:
             self.good_in_row = 0
             self.reason = "scan_disagrees" if check.agreement < c.hold_agreement else "uncertain"
             return False
-        if (check.agreement >= c.acquire_agreement and check.sigma_xy_m <= c.acquire_sigma_xy_m
+        if (check.agreement >= self.acquire_agreement and check.sigma_xy_m <= c.acquire_sigma_xy_m
                 and check.sigma_yaw_deg <= c.acquire_sigma_yaw_deg):
             self.good_in_row += 1
         else:
             self.good_in_row = 0
-            self.reason = "scan_disagrees" if check.agreement < c.acquire_agreement else "uncertain"
+            self.reason = "scan_disagrees" if check.agreement < self.acquire_agreement else "uncertain"
         if self.good_in_row >= c.acquire_checks:
             self.ready = True
             self.reason = "ok"

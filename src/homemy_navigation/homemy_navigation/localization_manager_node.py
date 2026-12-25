@@ -86,6 +86,7 @@ from homemy_navigation.localization_core import (
 )
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+SETTLED = {State.PRIMARY_STATE_UNCONFIGURED, State.PRIMARY_STATE_INACTIVE, State.PRIMARY_STATE_ACTIVE, State.PRIMARY_STATE_FINALIZED}
 MAYBE_MOVED = "maybe moved"         # from the mission manager after an emergency stop; else it asks because it finds no way
 # At the rim the scan has to fit better by so much than where the robot was thought to be. For robots at rest no place was ever better
 # by more than 0.001, for those pushed by 30 cm it was 0.03 to 0.25 (105 scans each, simulation, 2026-12-24).
@@ -141,9 +142,7 @@ class LocalizationManager(Node):
         declare("odom_topic", "/odom")
         declare("search_start_after_s", 5.0)
         declare("search_minimum_scan_points", 200)
-        declare("search_minimum_score", 0.85)
-        declare("search_minimum_endpoint_ratio", 0.85)
-        declare("search_minimum_score_ratio", 1.05)
+        declare("nearby_minimum_endpoint_ratio", 0.85)      # for a match near where the robot stands; there is no next place to lead
         declare("search_pause_after_failure_s", 10.0)
         declare("search_sigma_xy_m", 0.15)
         declare("search_sigma_yaw_deg", 5.0)
@@ -179,11 +178,9 @@ class LocalizationManager(Node):
         self.planner = SearchPlanner(SearchConfig(
             start_after_s=float(value("search_start_after_s")),
             minimum_scan_points=int(value("search_minimum_scan_points")),
-            minimum_score=float(value("search_minimum_score")),
-            minimum_endpoint_ratio=float(value("search_minimum_endpoint_ratio")),
-            minimum_score_ratio=float(value("search_minimum_score_ratio")),
             pause_after_failure_s=float(value("search_pause_after_failure_s")),
         ))
+        self.nearby_ratio = float(value("nearby_minimum_endpoint_ratio"))
         self.search_sigma = (float(value("search_sigma_xy_m")), float(value("search_sigma_yaw_deg")))
         self.search_max_range_m = float(value("search_max_range_m"))
         self.standstill = (float(value("standstill_linear_mps")), float(value("standstill_angular_rps")),
@@ -353,7 +350,7 @@ class LocalizationManager(Node):
         if laser is None or scorer is None or len(points) < self.planner.config.minimum_scan_points:
             return
         found = search_around(scorer, points, pose=near, **laser)
-        if found.endpoint_within_0_15_m_ratio < self.planner.config.minimum_endpoint_ratio:
+        if found.endpoint_within_0_15_m_ratio < self.nearby_ratio:
             return                                      # beside something new, or in a room that the map hardly knows: no evidence
         if not found.at_rim:
             self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + self.look_where)
@@ -493,7 +490,7 @@ class LocalizationManager(Node):
                 result = future.result()
             except Exception as exception:  # noqa: BLE001 - any failure of the search is "no result"
                 error = f"search_failed: {exception}"
-            found = self.planner.note_result(now, result, error)
+            found = self.planner.note_result(now, result, error, None if self.moved else self._robot_pose())
             if result is not None:
                 best = result.best
                 self.get_logger().info(
@@ -503,7 +500,8 @@ class LocalizationManager(Node):
             else:
                 self.get_logger().warning(f"Global search without result: {error}.")
             if found is not None:
-                self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.search_sigma, "global_search")
+                self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.search_sigma, "global_search",
+                                        found.endpoint_within_0_15_m_ratio)
                 self.not_trusted_since = now
             return
 
@@ -556,6 +554,8 @@ class LocalizationManager(Node):
 
             def after(response):
                 state = response.current_state.id
+                if state not in SETTLED:            # else it could become active right after it was found not to be
+                    raise StepFailed(f"{key}: still {response.current_state.label}")
                 plan = []
                 if active:
                     if state == State.PRIMARY_STATE_UNCONFIGURED:
@@ -654,7 +654,7 @@ class LocalizationManager(Node):
             self.initial_pose_sent_at = None
             self.get_logger().info("No pose known on the saved map; the whole map will be searched.")
 
-    def _send_initial_pose(self, pose, sigmas, source: str) -> None:
+    def _send_initial_pose(self, pose, sigmas, source: str, matched: float = 1.0) -> None:
         message = PoseWithCovarianceStamped()
         message.header.frame_id = self.map_frame
         message.header.stamp = self.get_clock().now().to_msg()
@@ -667,7 +667,7 @@ class LocalizationManager(Node):
         self.initial_pose_source = source
         self.initial_pose_sent_at = time.monotonic()
         self.nomotion_left = self.nomotion_updates
-        self.guard.reset("initial_pose_set")
+        self.guard.reset("initial_pose_set", matched)
         self.moved = False
         self.obstacles.pose_set()
         self.get_logger().info(f"Initial pose from {source}: x={pose[0]:.2f} y={pose[1]:.2f} yaw={math.degrees(pose[2]):.1f} deg.")

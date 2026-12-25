@@ -386,24 +386,3 @@ def search_around(
         endpoint_within_0_15_m_ratio=float(ratios[i]),
         at_rim=(max(abs(x - pose[0]), abs(y - pose[1])) > reach_m - 0.06
                 or abs(turned) > math.radians(reach_deg - 4.0)))
-
-
-def result_is_accepted(
-        result: SearchResult, *, minimum_score: float,
-        minimum_endpoint_ratio: float, minimum_score_ratio: float):
-    """Fail-closed Qualitaetsgrenze fuer das globale Suchergebnis."""
-    best = result.best
-    reasons = []
-    if best.score < minimum_score:
-        reasons.append(
-            f'Gesamtscore {best.score:.3f} < {minimum_score:.3f}')
-    if best.endpoint_within_0_15_m_ratio < minimum_endpoint_ratio:
-        reasons.append(
-            'Wandtrefferquote '
-            f'{best.endpoint_within_0_15_m_ratio:.3f} '
-            f'< {minimum_endpoint_ratio:.3f}')
-    if result.score_ratio < minimum_score_ratio:
-        reasons.append(
-            f'Bestenabstand {result.score_ratio:.3f} '
-            f'< {minimum_score_ratio:.3f}')
-    return not reasons, reasons
