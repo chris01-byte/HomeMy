@@ -109,6 +109,36 @@ def test_failed_drive_waits_and_retries_then_ends():
     assert m.state == STATE_FAILED and m.result == "aborted"
 
 
+def test_the_attempts_count_for_one_place():
+    """On a way of 9 m two harmless failures, 5 m apart, had left only one more for the rest (whole software, 2026-12-25)."""
+
+    m = mission(retry_wait_s=0.0)
+    counts = []
+    for left in (8.8, 8.7, 3.0, 2.9, 2.8):
+        m.distance_remaining_m = left
+        counts.append(m.attempt)
+        m.drive_failed(110.0, "navigation_failed:105")
+    assert counts == [1, 2, 3, 2, 3] and m.state == STATE_FAILED        # the third at the second place is the last
+
+
+def test_it_does_not_go_on_failing_for_ever_however_far_it_gets():
+    m = mission(retry_wait_s=0.0)
+    for k in range(9):
+        assert m.running
+        m.distance_remaining_m = 20.0 - 1.5 * k
+        m.drive_failed(110.0, "navigation_failed:105")
+    assert m.state == STATE_FAILED
+
+
+@pytest.mark.parametrize("left", [(None, None, None), (None, 5.0, 4.9), (5.0, 7.0, 6.5)])
+def test_without_coming_closer_three_attempts_are_all(left):
+    m = mission(retry_wait_s=0.0)
+    for metres in left:
+        m.distance_remaining_m = metres
+        m.drive_failed(110.0, "navigation_failed:207")
+    assert m.state == STATE_FAILED
+
+
 def test_it_does_not_try_again_before_the_position_is_trusted():
     """While it looks again where it is, there is nothing to plan from."""
 

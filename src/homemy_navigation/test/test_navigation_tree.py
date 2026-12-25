@@ -10,7 +10,6 @@ import time
 import pytest
 
 rclpy = pytest.importorskip("rclpy")
-pytest.importorskip("nav2_msgs")
 
 from action_msgs.msg import GoalStatus                                          # noqa: E402
 from ament_index_python.packages import PackageNotFoundError, get_package_prefix  # noqa: E402
