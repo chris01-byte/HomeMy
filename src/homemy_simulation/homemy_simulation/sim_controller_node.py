@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Stand-in for the wireless controller, joy_node, and the person using it.
+"""Stand-in for the wireless controller, joy_node, the radio-link watchdog, and the person using them.
 
-Simulation only. Publishes ``sensor_msgs/Joy`` on ``/joy`` at ``rate_hz``
-while ``connected`` is true, in the DualShock 4 layout of the ROS joystick
-driver (axis 6 direction pad left/right, left = +1; axis 7 up/down, up = +1;
-button 5 = R1). With ``connected`` false nothing is published, as when the
-controller is switched off.
+Simulation only. Publishes at ``rate_hz`` while ``connected`` is true:
+
+- ``sensor_msgs/Joy`` on ``/joy`` in the DualShock 4 layout of the ROS
+  joystick driver (axis 6 direction pad left/right, left = +1; axis 7
+  up/down, up = +1; button 5 = R1);
+- ``std_msgs/Bool`` on ``/homemy/controller/link``: the controller is heard.
+
+With ``connected`` false nothing is published, as when the controller is
+switched off. With ``radio_lost`` true it is out of range: the driver repeats
+what was pressed last, whatever the person does, the watchdog says after
+``link_timeout_s`` that the controller is not heard, and after
+``supervision_timeout_s`` Linux removes it.
 
 What is pressed:
 
@@ -21,19 +28,21 @@ What is pressed:
 Parameters can be changed at runtime, e.g.:
 
     ros2 param set /homemy_sim_controller driving false
+    ros2 param set /homemy_sim_controller radio_lost true
 """
 
 from __future__ import annotations
 
 import json
 import math
+import time
 from typing import List, Optional, Tuple, Union
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
 from rclpy.node import Node
 from sensor_msgs.msg import Joy
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 
 AXIS_TURN = 6
 AXIS_DRIVE = 7
@@ -185,6 +194,10 @@ class SimController(Node):
         declare("status_topic", "/homemy/sim/operator_status")
         declare("rate_hz", 20.0)
         declare("connected", True)
+        declare("link_topic", "/homemy/controller/link")
+        declare("radio_lost", False)
+        declare("link_timeout_s", 0.15)
+        declare("supervision_timeout_s", 20.0)
         declare("driving", True)
         declare("follow_route", False)
         declare("world_file", "")
@@ -200,9 +213,12 @@ class SimController(Node):
                 raise ValueError("follow_route needs world_file")
             self.follower = load_follower(world_file)
         self.pose: Optional[Tuple[float, float, float]] = None
+        self.pressed: Optional[Joy] = None                  # what the driver repeats while the radio is lost ...
+        self.lost_since: Optional[float] = None             # ... since then
 
         rate = float(self.get_parameter("rate_hz").value)
         self.joy_pub = self.create_publisher(Joy, self.get_parameter("joy_topic").value, 10)
+        self.link_pub = self.create_publisher(Bool, self.get_parameter("link_topic").value, 10)
         self.status_pub = self.create_publisher(String, self.get_parameter("status_topic").value, 10)
         self.create_subscription(PoseStamped, self.get_parameter("ground_truth_topic").value, self._on_pose, 10)
         self.create_timer(1.0 / rate, self._on_tick)
@@ -215,6 +231,16 @@ class SimController(Node):
 
     def _on_tick(self) -> None:
         if not self.get_parameter("connected").value:
+            return
+        now = time.monotonic()
+        self.lost_since = (self.lost_since or now) if self.get_parameter("radio_lost").value else None
+        lost_for = now - self.lost_since if self.lost_since else 0.0
+        if lost_for > self.get_parameter("supervision_timeout_s").value:
+            return
+        self.link_pub.publish(Bool(data=lost_for <= self.get_parameter("link_timeout_s").value))
+        if self.lost_since and self.pressed is not None:
+            self.pressed.header.stamp = self.get_clock().now().to_msg()
+            self.joy_pub.publish(self.pressed)
             return
 
         message = Joy()
@@ -238,6 +264,7 @@ class SimController(Node):
             axis = int(self.get_parameter("drive_axis").value)
             if self.get_parameter("driving").value and 0 <= axis < len(message.axes):
                 message.axes[axis] = 1.0
+        self.pressed = message
         self.joy_pub.publish(message)
 
 

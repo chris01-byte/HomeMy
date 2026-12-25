@@ -16,9 +16,9 @@ Rules (contracts/ros/motion-gate.md):
   closes the gate; it never opens it.
 - The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the
   emergency stop must be reported released.
-- In mapping mode the controller command itself is the only controller
-  condition: pressed drives, released stops (owner decision 2026-11-19, as
-  on Amadeus; no separate supervision of the radio link).
+- In mapping mode pressed drives and released stops, but only while the
+  controller itself is heard: after a silent radio loss its driver repeats
+  a held direction for up to 20 s (owner decision 2026-12-25).
 - After an emergency stop each mode stays shut until what asked for motion
   there has ended once: the mission, or the pressed direction pad. The new
   order is the reset. The same after a loss of motor power, which is the
@@ -83,11 +83,13 @@ class GateConfig:
     lifecycle_timeout_s: float = 3.0
     estop_timeout_s: float = 1.0
     command_timeout_s: float = 0.25
+    controller_link_timeout_s: float = 0.2
     localization_timeout_s: float = 1.0
     scan_timeout_s: float = 0.3
     drive_timeout_s: float = 1.0
     clear_time_s: float = 0.5
     protect_manual_driving: bool = True
+    with_controller_link: bool = False
     with_pmu: bool = False
     pmu_timeout_s: float = 1.0
 
@@ -97,6 +99,7 @@ class GateConfig:
             "lifecycle_timeout_s",
             "estop_timeout_s",
             "command_timeout_s",
+            "controller_link_timeout_s",
             "localization_timeout_s",
             "scan_timeout_s",
             "drive_timeout_s",
@@ -117,6 +120,7 @@ class GateInputs:
     estop_pressed: Optional[Stamped[bool]] = None
     localization_ready: Optional[Stamped[bool]] = None
     teleop_command: Optional[Stamped[Tuple[float, float]]] = None
+    controller_link: Optional[Stamped[bool]] = None
     nav_command: Optional[Stamped[Tuple[float, float]]] = None
     drive_ready: Optional[Stamped[bool]] = None
     drive_cannot_stop: bool = False     # a motor may go on turning, because it does not answer the stop
@@ -209,6 +213,9 @@ def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mod
         reasons.append("scan_stale")
 
     if mode == MODE_MAPPING:
+        if config.with_controller_link and not (
+                fresh(inputs.controller_link, now, config.controller_link_timeout_s) and inputs.controller_link.value):
+            reasons.append("controller_link_lost")
         if not fresh(inputs.teleop_command, now, config.command_timeout_s):
             reasons.append("command_stale")
     elif mode == MODE_MISSION:

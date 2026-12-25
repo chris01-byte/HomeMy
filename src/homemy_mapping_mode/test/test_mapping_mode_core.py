@@ -263,6 +263,21 @@ def test_controller_connection_follows_message_age():
     assert tracker.last_input_at is None
 
 
+def test_what_the_driver_only_repeats_is_neither_a_connection_nor_input():
+    """After a silent radio loss it goes on with the held direction. Mapping mode has to end by itself all the same."""
+
+    tracker = ControllerTracker(timeout_s=0.5, deadzone=0.2, with_link=True)
+    held = [0.0] * 7 + [1.0]
+    assert not tracker.update(held, [0], now=1.0) and not tracker.connected(1.0)
+    tracker.update_link(True, now=1.1)
+    assert tracker.update(held, [0], now=1.2) and tracker.connected(1.2)
+    tracker.update_link(False, now=1.3)
+    assert not tracker.update(held, [0], now=1.35) and not tracker.connected(1.35)
+    assert tracker.last_input_at == 1.2
+    tracker.update_link(True, now=2.0)                                  # then the watchdog falls silent
+    assert not tracker.update(held, [0], now=2.6) and not tracker.connected(2.6)
+
+
 def test_controller_input_is_any_axis_beyond_deadzone_or_any_button():
     tracker = ControllerTracker(timeout_s=0.5, deadzone=0.2)
     assert not tracker.update([0.15, -0.19, 0.0], [0, 0], now=1.0)

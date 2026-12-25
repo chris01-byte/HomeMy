@@ -27,5 +27,5 @@ Commissioning: as delivered the LiDAR is locked (`alignment_confirmed: false`), 
 
 ## Risks and Rollback
 
-- **A silent loss of the radio link weighs more now.** On 2026-11-19 the owner accepted that the robot keeps driving when the link breaks while a direction is held, until Linux removes the controller. One reason was that the obstacle protection remains. It does not any more. How long that lasts is measured in step M2 with raised wheels. A watchdog that closes this gap was built and is in the history (commit `b372d69`); whether to bring it back is open.
+- **A silent loss of the radio link weighs more now.** On 2026-11-19 the owner accepted that the robot keeps driving when the link breaks while a direction is held, until Linux removes the controller. One reason was that the obstacle protection remains. It does not any more. Closed on 2026-12-25: [the robot stops when the controller is lost](2026-12-25-stop-when-the-controller-is-lost.md).
 - Rollback: `protect_manual_driving: true`.

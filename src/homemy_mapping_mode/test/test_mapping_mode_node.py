@@ -53,6 +53,7 @@ class Harness:
             String, "/homemy/mapping_mode/command_json", COMMANDS)
         self.lifecycle = self.helper.create_publisher(String, "/homemy/lifecycle/state", LATCHED)
         self.joy = self.helper.create_publisher(Joy, "/joy", 10)
+        self.link = self.helper.create_publisher(Bool, "/homemy/controller/link", 10)
         self.executor = SingleThreadedExecutor(context=self.context)
         self.executor.add_node(self.node)
         self.executor.add_node(self.helper)
@@ -86,7 +87,9 @@ class Harness:
     def ready(self, state="READY"):
         self.lifecycle.publish(String(data=state))
 
-    def joy_message(self, pressed=False):
+    def joy_message(self, pressed=False, link=None):
+        if link is not None:
+            self.link.publish(Bool(data=link))
         message = Joy()
         message.axes = [0.0] * 8
         message.buttons = [0] * 13
@@ -151,6 +154,14 @@ def test_controller_connection_and_input(harness):
     )
     # No more Joy messages: the controller counts as disconnected again.
     h.spin_until(lambda: h.statuses and not h.statuses[-1]["mapping_mode"]["controller_connected"])
+
+
+def test_a_controller_out_of_range_is_not_connected_although_its_driver_goes_on(harness):
+    h = harness(controller_timeout_s=0.3, controller_link_topic="/homemy/controller/link")
+    h.ready()
+    connected = lambda: h.statuses and h.statuses[-1]["mapping_mode"]["controller_connected"]       # noqa: E731
+    h.spin_until(connected, feed=lambda: h.joy_message(link=True))
+    h.spin_until(lambda: not connected(), feed=lambda: h.joy_message(pressed=True, link=False))
 
 
 def test_stop_ends_mapping_mode_from_any_state(harness):

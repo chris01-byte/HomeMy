@@ -11,3 +11,4 @@
 25.12.2026: Der Motorschutz hält keinen gesunden, nur langsam folgenden Motor mehr an
 25.12.2026: HomeMY rangiert sich von Wänden und Türpfosten frei und fährt ruhiger an Türen
 25.12.2026: Antrieb nach einer Funkstille der Motoren, und kein Weg zurück nach dem Wegschieben
+25.12.2026: Halt, wenn der Funk zum Controller abreißt; die Runde kartiert mit drei Abrissen

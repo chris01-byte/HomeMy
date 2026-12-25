@@ -23,6 +23,7 @@ Inputs:
 | `/pmu/status` | `diagnostic_msgs/DiagnosticStatus` | only on a robot with a PMU (`pmu_status_topic`): `motion_state` and `estop_seq`, see rule 8 | 1.0 s |
 | `/homemy/localization/ready` | `std_msgs/Bool` | position on the map is trusted | 1.0 s |
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
+| `/homemy/controller/link` | `std_msgs/Bool` | the controller itself is heard ([`manual-drive.md`](../hardware/manual-drive.md)) | 0.2 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
 | `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door | 0.5 s |
@@ -42,7 +43,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
 
    | Mode | Condition | Commands from | Additionally required |
    | --- | --- | --- | --- |
-   | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | nothing; a released or silent controller gives zero |
+   | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | the controller is heard, `controller_link_lost` otherwise (owner decision 2026-12-25); released gives zero |
    | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready, fresh scan |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.

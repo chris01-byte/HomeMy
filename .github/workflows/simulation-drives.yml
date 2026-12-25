@@ -61,6 +61,7 @@ jobs:
       OUTAGE: ${{ matrix.drive.ausfall_s || 0 }}
       STOPS: ${{ matrix.drive.nothalt || '' }}
       THOROUGH: ${{ matrix.drive.gruendlich && '--gruendlich' || '' }}
+      RADIO: ${{ matrix.drive.funkabriss_s || 0 }}
       PEOPLE: ${{ matrix.drive.menschen || '' }}
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +86,7 @@ jobs:
           source install/setup.bash
           mkdir -p aufnahme
           lscpu | grep -E "Model name|^CPU\(s\)"        # some of these computers are much slower than others
-          python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
+          python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH --funkabriss "$RADIO" --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
             --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
       - name: Drive from room to room
         run: |

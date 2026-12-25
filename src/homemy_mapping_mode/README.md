@@ -4,7 +4,7 @@ Schaltet den Kartiermodus von HomeMy. Die App schaltet ihn ein und aus, der Robo
 
 Der Knoten bewegt nichts. Er sendet keinen Fahrbefehl und öffnet keinen Antrieb. Er meldet nur, ob der Kartiermodus aktiv ist. Dass „aus“ zu Stillstand führt, ist Aufgabe der Bewegungsfreigabe (`src/homemy_motion_gate`).
 
-„Controller verbunden“ heißt: In den letzten 0,5 s kam eine `/joy`-Nachricht. Eine eigene Überwachung der Funkverbindung gibt es nicht (Entscheidung vom 19.11.2026, siehe `contracts/hardware/manual-drive.md`).
+„Controller verbunden“ heißt: In den letzten 0,5 s kam eine `/joy`-Nachricht, und der Controller selbst ist zu hören (`/homemy/controller/link`, siehe `contracts/hardware/manual-drive.md`). Nach einem stillen Funkabriss wiederholt der Joystick-Treiber die letzte Taste noch bis zu 20 s lang; das zählt weder als Verbindung noch als Eingabe.
 
 ## slam_toolbox
 
@@ -15,7 +15,8 @@ Ob slam_toolbox misst, entscheidet der Lokalisierungs-Manager in `homemy_navigat
 | Richtung | Topic | Typ | Zweck |
 | --- | --- | --- | --- |
 | Eingang | `/homemy/mapping_mode/command_json` | `std_msgs/String` | `enable`, `disable`, `stop` aus der App |
-| Eingang | `/joy` | `sensor_msgs/Joy` | Controller: Verbindung und Eingabe |
+| Eingang | `/joy` | `sensor_msgs/Joy` | Controller: Eingabe |
+| Eingang | `/homemy/controller/link` | `std_msgs/Bool` | Controller ist zu hören |
 | Eingang | `/homemy/lifecycle/state` | `std_msgs/String` | Zustand des Roboters, z. B. `READY` |
 | Ausgang | `/homemy/mapping_mode/status_json` | `std_msgs/String` | Status für die App, latched, alle 0,5 s und bei jeder Änderung |
 | Ausgang | `/homemy/mapping_mode/active` | `std_msgs/Bool` | Kartiermodus aktiv, für Bewegungsfreigabe und Kartierung |
@@ -32,7 +33,7 @@ Ob slam_toolbox misst, entscheidet der Lokalisierungs-Manager in `homemy_navigat
 
 ## Annahmen, die am Roboter zu prüfen sind
 
-- **Controller-Erkennung:** Der Controller gilt als verbunden, solange `/joy` höchstens 0,5 s alt ist. Das setzt voraus, dass `joy_node` den Zustand bei verbundenem Controller fortlaufend sendet (`autorepeat_rate`). Am HomeMy-Rechner mit dem DualShock prüfen.
+- **Controller-Erkennung:** Der Controller gilt als verbunden, solange `/joy` höchstens 0,5 s alt und er selbst zu hören ist. Das setzt voraus, dass `joy_node` den Zustand bei verbundenem Controller fortlaufend sendet (`autorepeat_rate`). Am HomeMy-Rechner mit dem DualShock prüfen.
 - **Lebenszyklus:** Den Lebenszyklus-Manager gibt es noch nicht. Er muss seinen Zustand latched und mindestens alle 3 s senden. In der Simulation übernimmt das `homemy_simulation`.
 
 ## Parameter

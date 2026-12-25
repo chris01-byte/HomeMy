@@ -23,6 +23,12 @@ setup(
     zip_safe=True,
     maintainer="HomeMy",
     maintainer_email="homemy@example.com",
-    description="Manual driving with the wireless controller: the teleop profile.",
+    description="Manual driving with the wireless controller: the teleop profile and the radio-link watchdog.",
     license="MIT",
+    entry_points={
+        "console_scripts": [
+            "controller_link = homemy_manual_drive.controller_link_node:main",
+            "controller_link_check = homemy_manual_drive.link_check:main",
+        ],
+    },
 )
