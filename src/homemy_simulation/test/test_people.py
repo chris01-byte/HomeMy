@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from homemy_simulation.people import KEEPS_AWAY, Person
+from homemy_simulation.people import KEEPS_AWAY, SQUEEZES_BY, Person
 
 try:
     from homemy_simulation.mujoco_world import HOME, HULL, cast, load
@@ -75,6 +75,27 @@ def test_nobody_walks_into_the_robot(world):
     anna.go([(beside, 3.5)])
     world.integrate_span((0.0, 0.0), 1.0)
     assert anna.walking and anna.y > 2.7                                                    # past it and away from it she may go
+
+
+def test_nobody_squeezes_past_the_robot_where_there_is_no_room():
+    """At the corner of a hall somebody who walked behind the robot cut the corner and pushed it (simulation, 2026-12-25)."""
+
+    ben, robot = Person("Ben", 0.0, 0.0, 0.0), [1.5, 0.5, 0.33]             # half a metre beside his way
+    ben.go([(3.0, 0.0)])
+    nearest = math.inf
+    for step in range(200):
+        ben.advance(0.05, robot)
+        nearest = min(nearest, math.dist((ben.x, ben.y), robot[:2]))
+        robot[0] += 0.02 if step > 100 else 0.0                             # after 5 s it drives on
+        if step == 100:
+            assert not ben.walking and 0.9 < ben.x < 1.2                    # he waits
+    assert nearest >= 0.33 + SQUEEZES_BY - 1e-6 and ben.x > 2.0             # and goes on behind it
+
+    ben, robot = Person("Ben", 0.0, 0.0, 0.0), (1.5, 0.65, 0.33)            # 15 cm more are enough
+    ben.go([(3.0, 0.0)])
+    for _ in range(100):
+        ben.advance(0.05, robot)
+    assert ben.x == pytest.approx(3.0)
 
 
 @needs_mujoco

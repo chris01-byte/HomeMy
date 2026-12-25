@@ -18,5 +18,21 @@
   "steht_im_zimmer": {
     "zuhause": "zuhause_2", "steht": [2.65, 5.35, 3.14], "was": "steht im Arbeitszimmer mitten im Weg und bleibt dort",
     "wenn_naeher_m": 0.0, "an": [2.65, 5.35], "kommt": [], "bleibt_s": 600, "geht": []
+  },
+  "aus_der_wohnkueche": {
+    "zuhause": "zuhause_3", "steht": [6.2, 0.8, 3.14], "was": "will aus der Wohnküche heraus und trifft HomeMY in der Tür",
+    "wenn_naeher_m": 1.2, "an": [4.1, 1.65], "kommt": [[5.4, 1.65], [4.7, 1.65]], "schaut": 3.14, "bleibt_s": 15, "geht": [[5.6, 2.2], [6.1, 2.6]]
+  },
+  "badtuer": {
+    "zuhause": "zuhause_3", "steht": [0.85, 1.3, 0.0], "was": "will aus dem Bad heraus und bleibt in der Tür stehen",
+    "wenn_naeher_m": 1.3, "an": [2.95, 1.0], "kommt": [[1.6, 1.0], [2.6, 1.0]], "schaut": 0.0, "bleibt_s": 12, "geht": [[1.6, 1.0], [0.85, 1.3]]
+  },
+  "um_die_ecke": {
+    "zuhause": "zuhause_3", "steht": [10.2, 5.6, 3.14], "was": "kommt HomeMY im schmalen Flur um die Ecke entgegen",
+    "wenn_naeher_m": 0.7, "an": [3.6, 4.6], "kommt": [[9.3, 5.45], [6.5, 5.45], [4.4, 5.45]], "bleibt_s": 15, "geht": [[6.5, 5.45], [9.3, 5.45], [10.2, 5.6]]
+  },
+  "hinterher": {
+    "zuhause": "zuhause_3", "steht": [6.7, 6.8, 3.14], "was": "geht dicht hinter HomeMY her durch den Flur",
+    "wenn_naeher_m": 0.9, "an": [3.6, 5.2], "kommt": [[5.42, 6.6], [5.42, 5.5], [4.2, 5.45], [3.55, 5.0], [3.55, 3.75]], "bleibt_s": 40, "geht": [[3.55, 5.0], [4.2, 5.45], [5.42, 5.5], [5.42, 6.6], [6.7, 6.8]]
   }
 }

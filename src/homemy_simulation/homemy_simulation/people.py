@@ -12,6 +12,7 @@ from typing import List, Optional, Sequence, Tuple
 SPEED = 0.8                     # m/s, an easy walk at home
 STRIDE = 0.55                   # m from one foot to the other
 KEEPS_AWAY = 0.35               # m: nobody walks into the robot; who walks towards it waits there
+SQUEEZES_BY = 0.28              # m: nor past it where there is no room, half a pair of shoulders and 4 cm
 HIP = 0.10                      # m from the middle of the body to the middle of a leg
 SHIN, FOOT = 0.06, (-0.07, 0.19, -0.045, 0.045, 0.0, 0.08)
 LEG_TOP, SHOULDER, HEAD_AT, HEAD = 0.84, 1.42, 1.60, 0.11
@@ -53,9 +54,11 @@ class Person:
             step = min(left, far)
             there = self.x + step * (x - self.x) / far, self.y + step * (y - self.y) / far
             if robot is not None:
-                away = math.hypot(robot[0] - there[0], robot[1] - there[1])
+                away, before = (math.hypot(robot[0] - at[0], robot[1] - at[1]) for at in (there, (self.x, self.y)))
                 towards = ((robot[0] - self.x) * (x - self.x) + (robot[1] - self.y) * (y - self.y)) / far / max(away, 1e-6)
-                if towards > 0.5 and away < robot[2] + KEEPS_AWAY:          # within 60 degrees of straight at it; past it is fine
+                if towards > 0.5 and away < robot[2] + KEEPS_AWAY:          # within 60 degrees of straight at it
+                    return
+                if away < min(before, robot[2] + SQUEEZES_BY):              # past it: somebody pushed the robot in a hall (2026-12-25)
                     return
             self.yaw = math.atan2(y - self.y, x - self.x)
             self.x, self.y = there
