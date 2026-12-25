@@ -1,6 +1,6 @@
 # Several Sessions, One Robot
 
-Status: accepted, owner decision of 2026-12-24. The power board joined as the third session the same evening, also by owner decision.
+Status: accepted, owner decision of 2026-12-24. The power board joined as the third session the same evening, the arm as the fourth on 2026-12-25, both by owner decision.
 
 ## Context
 
@@ -37,5 +37,5 @@ The branch of the power board had been apart since 2026-11-16. A trial merge had
 ## Risks and Rollback
 
 - A contradiction that is no conflict, defines nothing twice, and fails no test stays unseen, such as two rules that each make sense alone. What two packages must agree on therefore belongs in a test that reads both, such as `src/homemy_l2/test/test_same_robot.py`. That was so with the power board.
-- The check knows only the branches named in the workflow. Arm and bell have their own and are not in it.
+- The check knows only the branches named in the workflow. The bell has its own and is not in it.
 - Rollback: delete `.github/workflows/branches.yml`; without it `ros-checks.yml` works as before.

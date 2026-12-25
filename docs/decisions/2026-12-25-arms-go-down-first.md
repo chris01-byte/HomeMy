@@ -4,7 +4,7 @@ Status: accepted, owner decision of 2026-12-25 ("ja" to two steps). Step 1 built
 
 ## Context
 
-The arm must not drop because of a dropout; it holds or goes down slowly, and falls only when the power is gone (owner decision of 2026-12-24, `2026-12-24-arm-never-falls.md` on the branch `claude/elegant-volta-xvjv5r` of the arm work). The power board (PMU) cuts both arms, base and lift together. It did so at once for causes that leave time, and gave the arms 10 s, just what the arm needs to go down.
+The arm must not drop because of a dropout; it holds or goes down slowly, and falls only when the power is gone ([owner decision of 2026-12-24](2026-12-24-arm-never-falls.md)). The power board (PMU) cuts both arms, base and lift together. It did so at once for causes that leave time, and gave the arms 10 s, just what the arm needs to go down.
 
 Simply leaving the power on is no answer for a dead computer: the wheel motors keep their last speed until somebody stops them (`contracts/hardware/drivebase-commissioning.md`, "Known Gap"). The robot would roll on, and only the emergency stop could end it.
 

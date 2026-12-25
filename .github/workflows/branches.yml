@@ -1,6 +1,6 @@
 name: Branches fit together
 
-# Three sessions work on this robot, each on a branch of its own (AGENTS.md, "Mehrere Sitzungen"). Every push to one of them is
+# Four sessions work on this robot, each on a branch of its own (AGENTS.md, "Mehrere Sitzungen"). Every push to one of them is
 # joined with each of the others, only here and only for this check. Red: Git cannot join them, something would be defined twice, or
 # the tests fail with the joined state. A session with a branch of its own enters it in both lists.
 on:
@@ -9,6 +9,7 @@ on:
       - claude/l2-integration
       - claude/fahrsimulation
       - claude/elegant-galileo-ymh7qq
+      - claude/elegant-volta-xvjv5r
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ concurrency:                    # only the newest push of a branch counts
   cancel-in-progress: true
 
 env:
-  BRANCHES: claude/l2-integration claude/fahrsimulation claude/elegant-galileo-ymh7qq
+  BRANCHES: claude/l2-integration claude/fahrsimulation claude/elegant-galileo-ymh7qq claude/elegant-volta-xvjv5r
 
 jobs:
   join:
