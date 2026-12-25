@@ -145,7 +145,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Entladekurve und Kapazität des echten Akkus messen; danach die Startwerte der Stufen (FW-40, FW-42) und die Rückfahrschwelle (FW-45) abstimmen. Prüfen, ob die Reserve zwischen Stufe 2 und Stufe 3 für die längste Fahrt zur Station reicht.
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Ob keine Bewegung angefordert ist, meldet Linux im Lebenszeichen (Kennzeichen MOTION_IDLE, Vertrag). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Projekt Ladestation; LED-Anzeige für „Laden“ offen.
-- Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält; klären, ob der Lift ohne Strom hält.
+- Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält. Lift und Räder halten ohne Strom, Spindel und Getriebe sind selbsthemmend (Projektinhaber, 2026-12-25).
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
 - Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
