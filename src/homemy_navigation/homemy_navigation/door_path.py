@@ -313,17 +313,21 @@ def doors_on(path, walls: np.ndarray, half_cell: float, limits: Limits = Limits(
 
 
 def askew_to(gap: Door, other: Door, limits: Limits) -> bool:
-    """The next opening is so near and so far beside the axis of this one, or so askew to it, that nobody goes straight through both.
+    """The next opening is so near and so far beside the axis of this one that nobody goes straight through both.
 
     Between a table and a cupboard was a gap of 0.96 m, and 0.8 m behind it a door of 0.68 m, 0.22 m further to the side. Straight
     out of the gap led beside the door, and the robot turned to and fro in front of it (calculated drives, 2026-12-24).
-    A hall of 1.05 m is itself such a gap between two doors, and square to them (Zuhause 3, 2026-12-25).
     """
 
     along, across = gap.local([(other.x, other.y)])[0]
-    if abs(math.cos(gap.yaw - other.yaw)) > 0.9:
-        return abs(along) < limits.before + 0.30 and abs(across) > 0.10
-    return math.hypot(along, across) < limits.before + 0.30
+    return abs(math.cos(gap.yaw - other.yaw)) > 0.9 and abs(along) < limits.before + 0.30 and abs(across) > 0.10
+
+
+def is_the_hall(gap: Door, doors: List[Door], limits: Limits) -> bool:
+    """This wide gap is only the hall in front of another door, square to it: beside that door both of its walls end."""
+
+    return gap.width >= limits.wide and any(abs(math.cos(gap.yaw - d.yaw)) < 0.5 and math.dist((gap.x, gap.y), (d.x, d.y)) < limits.before + 0.30
+                                            for d in doors if d is not gap)
 
 
 def measure(door: Door, scan: np.ndarray, limits: Limits = Limits(), yaw: Optional[float] = None, straight: bool = False) -> Optional[Door]:
@@ -1129,6 +1133,7 @@ class Passage:
     bent: dict = field(default_factory=dict)        # those that the last path goes round
     careful: bool = False               # the robot was stuck in it and has gone back
     looked: int = 0                     # so often the L2 has looked through it from in front of it, standing or driving straight
+    hall: bool = False                  # only the hall in front of another door: it counts once something stands in it that only the L2 sees
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
     place: Optional[float] = None       # ... so far from the wall, < 0: there it has the most room to turn
 
@@ -1505,11 +1510,13 @@ class DoorPath:
             if not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0]:
                 self.path = np.vstack([(k.seen or k.door).world(-0.30), (k.seen or k.door).world(-0.05), path])
         self.fine, self.at = resample(self.path, self.limits.step), 0
-        for door in doors_on(self.path, self.walls, self.half_cell, self.limits):
+        found = doors_on(self.path, self.walls, self.half_cell, self.limits)
+        for door in found:
             same = next((k for k in known if k.seen is not None and math.hypot(k.door.x - door.x, k.door.y - door.y) < 0.3
                          and math.cos(k.door.yaw - door.yaw) > 0.9), Passage(door))
             self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back,
-                                         out=same.out or self._remembered(door), looked=0 if same.passed else same.looked))
+                                         out=same.out or self._remembered(door), looked=0 if same.passed else same.looked,
+                                         hall=is_the_hall(door, found, self.limits) and (same.hall or same.door is door)))
 
     def _remembered(self, door: Door) -> dict:
         """The handles seen at this door earlier. They count at once.
@@ -1649,7 +1656,7 @@ class DoorPath:
         """Where the robot (x, y, yaw) is at the door that it drives through, or None."""
 
         for p in self.passages:
-            if p.passed or p.seen is None:
+            if p.passed or p.seen is None or p.hall:
                 continue
             fits = p.fitted and p.used is not None
             along, across = (p.used if fits else Lane(p.seen)).beside([robot[:2]])[0]
@@ -1762,7 +1769,11 @@ class DoorPath:
         and ``waiting`` (why the path ends in front of a door, or "").
         """
 
-        ahead = [p for p in self.passages if not p.passed]
+        # A hall hardly wider than 1 m needs no line of its own: with one the robot turned to and fro in front of the doors beside it
+        # in 5 of 35 calculated drives. But without one it stopped beside shoes for 80 s (whole software, Zuhause 3, 2026-12-25).
+        for p in self.passages:
+            p.hall = p.hall and not self._stands_in_it(p, more)
+        ahead = [p for p in self.passages if not p.passed and not p.hall]
         for p in ahead:
             # There one view alone decides nothing: beside posts and leaf the noise is a few centimetres.
             q = np.abs((p.seen or p.door).local(more))
@@ -1811,6 +1822,17 @@ class DoorPath:
         if self.over and len(robot) > 2:
             return self._over_the_threshold(threshold, robot)
         return self.last
+
+    def _stands_in_it(self, p: Passage, more: np.ndarray) -> bool:
+        """Straight on, the robot would come too near to something that only the L2 sees. One point alone is noise.
+
+        A handle of a door that stands open into the hall, 36 cm from its middle, is none of that (calculated drive, 2026-12-25).
+        """
+
+        enough = self.limits.half_width + self.limits.margin
+        q = (p.seen or p.door).local(more)
+        near = (np.abs(q[:, 1]) < enough) & (q[:, 0] > -self.limits.before) & (q[:, 0] < p.after)
+        return int(near.sum()) > 1 or any(jut.tip < enough for jut in p.beside(self.limits).values())
 
     def _moves_over(self, p: Passage, robot) -> bool:
         """It is on its way round a handle behind the door, or on the threshold before that (to_the_side)."""
