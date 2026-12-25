@@ -406,7 +406,7 @@ class Begegnungen:
             self.bis = None
             if self.art["geht"]:
                 self.losschicken(self.name, self.art["geht"])
-                f.rek.ereignis(f"{self.name} geht wieder.", quelle="Prüfung")
+                f.rek.ereignis("Der Mensch geht wieder.", quelle="Prüfung")
         name = self.namen[f.auftrag - 1] if f.auftrag <= len(self.namen) else ""
         if self.auftrag == f.auftrag or not name:
             return
@@ -418,7 +418,7 @@ class Begegnungen:
         self.bis = jetzt + weg / 0.8 + art["bleibt_s"]
         if art["kommt"]:
             self.losschicken(self.name, art["kommt"], art.get("schaut"))
-        f.rek.ereignis(f"{self.name} {art['was']}.", quelle="Prüfung")
+        f.rek.ereignis(f"Ein Mensch {art['was']}.", quelle="Prüfung")
 
 
 def mensch(begegnung):
@@ -439,7 +439,8 @@ def kartieren(f, args):
     rek = f.rek
     f.bis(lambda: rek.zustand and "tor" in f.status and "modus" in f.status, 60, "Software läuft")
     vorrang(f.node.context.get_domain_id())
-    f.bis(lambda: f.status["modus"]["mapping_mode"]["controller_connected"], 30, "Controller verbunden")
+    # Auch bis das Kartieren freigegeben ist: Auf einem langsamen Rechner kam „enable“ zu früh und wurde abgelehnt (GitHub, 25.12.2026).
+    f.bis(lambda: (m := f.status["modus"]["mapping_mode"])["controller_connected"] and not m["enable_block_reason"], 60, "Kartiermodus bereit")
     f.warte(2.0)
     rek.beginnen()
     rek.ereignis("Alles gestartet. Der Kartiermodus wird eingeschaltet.")

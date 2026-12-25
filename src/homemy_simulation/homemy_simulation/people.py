@@ -38,6 +38,7 @@ class Person:
         if not (0.0 < speed <= 3.0 and all(math.isfinite(v) for point in way for v in point)):
             raise ValueError("a way needs points and a speed up to 3 m/s")
         self.way, self.speed, self.face = way, float(speed), face
+        self.walked = 0.0 if not self.walking else self.walked              # from standing, everybody starts with the legs together
 
     def advance(self, span: float, robot: Optional[Sequence[float]] = None) -> None:
         """``robot``: (x, y, reach) of the robot, nearer to which nobody walks."""
@@ -63,9 +64,13 @@ class Person:
             self.yaw, self.face = self.face, None
 
     def places(self) -> List[Place]:
-        """Trunk, left leg, right leg: where they are now. The legs swing with the way that was walked."""
+        """Trunk, left leg, right leg: where they are now. One foot stays on the floor while the other goes on.
 
-        swing = STRIDE / 2 * math.sin(math.pi * self.walked / STRIDE) if self.walking else 0.0
+        With legs that swung like a pendulum somebody who went away from the robot kicked it: the foot behind came 27 cm nearer
+        in the first moment (build server, 2026-12-25).
+        """
+
+        swing = STRIDE / math.pi * math.asin(math.sin(math.pi * self.walked / STRIDE)) if self.walking else 0.0
         c, s = math.cos(self.yaw), math.sin(self.yaw)
         legs = [(self.x + c * ahead - s * aside, self.y + s * ahead + c * aside, self.yaw) for ahead, aside in ((swing, HIP), (-swing, -HIP))]
         return [(self.x, self.y, self.yaw), *legs]

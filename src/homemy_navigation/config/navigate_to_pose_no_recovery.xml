@@ -28,7 +28,22 @@
                            way at all, and the robot would stop in the door. -->
                       <Fallback name="BetweenThePostsOrValid">
                         <ScriptCondition code="controller == 'Through' || controller == 'Over' || controller == 'Back'"/>
-                        <IsPathValid path="{path}" server_timeout="2000"/>
+                        <!-- The path is valid until something stands within 0.26 m of it, and the arms need more. door_path says
+                             so before the robot stands beside it, and the planner is asked for another one. If it finds none, the
+                             old one still holds. (A selector of planners is what reads a word from a topic.) -->
+                        <Sequence name="ValidAndWideEnough">
+                          <IsPathValid path="{path}" server_timeout="2000"/>
+                          <PlannerSelector selected_planner="{plan}" default_planner="keep" topic_name="/homemy/door_path/plan"/>
+                          <Fallback name="WideEnoughOrAnother">
+                            <ScriptCondition code="plan != 'anew'"/>
+                            <Sequence name="Another">
+                              <ComputePathToPose goal="{goal}" path="{another}" planner_id="Centred" server_timeout="2000"
+                                                 error_code_id="{another_error_code}"/>
+                              <SetBlackboard value="{another}" output_key="path"/>
+                            </Sequence>
+                            <AlwaysSuccess/>
+                          </Fallback>
+                        </Sequence>
                       </Fallback>
                     </ReactiveSequence>
                     <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred"

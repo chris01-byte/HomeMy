@@ -1,3 +1,7 @@
 24.12.2026: Enge Türen auf der Linie mit dem meisten Platz (door_line.py); gemeinsamer Stand mit L2 und PMU (0ff2e0c)
 24.12.2026: Neun Fehler der Türregel aus Übungsfahrten behoben, Zeitgeber mit gleichmäßiger Zeit; gemeinsamer Stand mit L2 und PMU (f565aea)
 25.12.2026: Not-Halt mit Wegschieben (2e95aec), zweiter Versuch bei abgebrochener Ankunft (e0a3414), SLAM nur noch vom localization_manager geschaltet (ecc345e)
+25.12.2026: Schmaler Flur und Flurecke in Zuhause 3 (772960e, c211dbb), Gang der Menschen berichtigt (929aaff)
+25.12.2026: Schmaler Flur zählt nur neben dem geplanten Weg (59fa1ab)
+25.12.2026: Ein schmaler Flur ist keine Tür (21f5b94), neu planen, bevor HomeMY vor etwas steht (ad5fffb)
+25.12.2026: Das Laserbild sagt, wie weit die Räder an einer Schwelle gerutscht sind (e33dc5f)

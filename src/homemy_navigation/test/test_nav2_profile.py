@@ -117,14 +117,30 @@ def test_drives_like_amadeus():
 
 def test_the_controller_drives_the_door_path_or_the_planners_path():
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
-    [smooth], [copy], [follow] = (list(tree.iter(tag)) for tag in ("SmoothPath", "SetBlackboard", "FollowPath"))
+    [smooth], [_, copy], [follow] = (list(tree.iter(tag)) for tag in ("SmoothPath", "SetBlackboard", "FollowPath"))
     assert smooth.get("server_name") == "door_path" and 'executable="door_path"' in LAUNCH
     assert smooth.get("unsmoothed_path") == copy.get("value") == "{path}"
     assert smooth.get("smoothed_path") == "{" + copy.get("output_key") + "}" == follow.get("path")
     [either] = [e for e in tree.iter("Fallback") if smooth in list(e)]
     assert list(either) == [smooth, copy]                       # the copy only when the door path fails
-    planning = {e.get("path") for e in tree.iter("ComputePathToPose")} | {e.get("path") for e in tree.iter("IsPathValid")}
-    assert planning == {"{path}"}
+    first, *planning = [e.get("path") for e in tree.iter("ComputePathToPose")]
+    assert first == "{another}" and {*planning, *(e.get("path") for e in tree.iter("IsPathValid"))} == {"{path}"}
+
+
+def test_when_the_path_is_tight_the_planner_is_asked_for_another_one():
+    """And if it finds none, the old one still holds: a planner that finds nothing would empty it, and the drive would break off
+    (whole software, Zuhause 3, 2026-12-25). What it says then is no reason to call the drive a failure either."""
+
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [wide] = [e for e in tree.iter("Sequence") if e.get("name") == "ValidAndWideEnough"]
+    valid, word, either = list(wide)
+    assert (valid.tag, word.tag, either.tag) == ("IsPathValid", "PlannerSelector", "Fallback")
+    assert f'"{word.get("topic_name")}"' in DOOR_NODE and 'self.plan = "anew"' in DOOR_NODE and word.get("default_planner") == "keep"
+    enough, another, still = list(either)
+    assert enough.get("code") == f"{word.get('selected_planner')[1:-1]} != 'anew'" and still.tag == "AlwaysSuccess"
+    plan, copy = list(another)
+    assert plan.get("path") == copy.get("value") == "{another}" and copy.get("output_key") == "path" and plan.get("goal") == "{goal}"
+    assert plan.get("error_code_id")[1:-1] not in NAV2["bt_navigator"]["ros__parameters"]["error_code_names"]
 
 
 def test_door_path_chooses_the_controller():
@@ -149,11 +165,11 @@ def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
     [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, OVER, BACK = ((?:\"\w+\", ){4}\"\w+\")", DOOR_NODE, re.MULTILINE)
     usual, _, *between = ast.literal_eval(names)
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
-    [condition], [valid], [new_goal] = (list(tree.iter(tag)) for tag in ("ScriptCondition", "IsPathValid", "GlobalUpdatedGoal"))
+    [condition, _], [valid], [new_goal] = (list(tree.iter(tag)) for tag in ("ScriptCondition", "IsPathValid", "GlobalUpdatedGoal"))
     assert condition.get("code").split(" || ") == [f"controller == '{name}'" for name in between]
     [either] = [e for e in tree.iter("Fallback") if condition in list(e)]
-    [keep] = list(tree.iter("ReactiveSequence"))
-    assert list(either) == [condition, valid] and [list(keep)[0].tag, list(keep)[1]] == ["Inverter", either] and new_goal in list(keep.iter())
+    [keep], [wide] = list(tree.iter("ReactiveSequence")), [e for e in tree.iter("Sequence") if valid in list(e)]
+    assert list(either) == [condition, wide] and [list(keep)[0].tag, list(keep)[1]] == ["Inverter", either] and new_goal in list(keep.iter())
     first = tree.find(".//Sequence[@name='StageByStage']")[0]
     assert first.tag == "Script" and first.get("code") == f"controller := '{usual}'"       # else the first tick reads nothing
 
@@ -239,8 +255,8 @@ def test_the_tree_has_no_recovery_behaviours():
 def test_the_centred_planner_comes_first_and_every_planner_exists():
     server = NAV2["planner_server"]["ros__parameters"]
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
-    order = [e.get("planner_id") for e in tree.iter("ComputePathToPose")]
-    assert order == server["planner_plugins"]
+    another, *order = [e.get("planner_id") for e in tree.iter("ComputePathToPose")]
+    assert order == server["planner_plugins"] and another == order[0]
     assert "theta_star" in server[order[0]]["plugin"] and server[order[-1]]["tolerance"] > 0.0
     depends = {e.text for e in ET.parse(PACKAGE / "package.xml").iter("exec_depend")}
     assert {server[name]["plugin"].split("::")[0] for name in order} <= depends

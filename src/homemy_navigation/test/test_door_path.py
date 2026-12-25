@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, juts, measure, on_the_floor,
-                                         resample, seen_by_the_l2_alone, sides, straighten)
+                                         resample, seen_by_the_l2_alone, sides, slipped, straighten)
 
 HALF_CELL = 0.025
 WALL_X, NEXT_X = 2.0, 3.9               # two walls across the way, 1.9 m apart
@@ -543,6 +543,29 @@ def test_the_way_to_the_door_keeps_off_the_corner_of_a_bed():
     path = doors.result((0.2, -0.2), scan)
     beside = path[(path[:, 0] > 0.25) & (path[:, 0] < 1.5)]              # what lies behind the robot stays as it was
     assert doors.passages[0].fitted and clearance(beside, bed) > 0.34
+
+
+@pytest.mark.parametrize("measured", [False, True])
+def test_on_the_way_to_a_far_door_it_does_not_cut_the_corner_of_the_hall(measured):
+    """Only what stands within 2 m of the door counted. From round the corner, 4.6 m before it, the way led straight at the door, 14 cm
+    beside the corner, and the robot stood fast there in 3 of 5 calculated drives (Zuhause 3, 2026-12-25)."""
+
+    corner, far, step = (0.0, 0.0), 4.6, 0.03
+    below = [(x, dy) for x in np.arange(0.0, far, step) for dy in (0.0, -step)] + [(dx, y) for y in np.arange(-3.0, 0.0, step) for dx in (0.0, step)]
+    outside = [(-1.05, y) for y in np.arange(-3.0, 1.1, step)] + [(x, 1.1) for x in np.arange(-1.05, far, step)]
+    end = [(far + dx, y) for y in np.arange(0.0, 1.1, step) for dx in (0.0, 0.05, 0.10) if abs(y - 0.60) > 0.36]
+    walls = np.array(below + outside + end)
+    doors = DoorPath(walls, step / 2)
+    doors.set_path(resample([(-0.42, -0.30), (-0.40, 0.15), (-0.25, 0.38), (0.20, 0.60), (far + 1.5, 0.60)], 0.05))
+    [door] = doors.passages
+    assert door.door.x == pytest.approx(far, abs=0.06)
+    if measured:                                                        # then the scan counts, and it shows no wall behind the corner
+        door.seen = Door(door.door.x, door.door.y, door.door.yaw, 0.75, True)
+        scan = walls[(walls[:, 0] > -0.3) | (walls[:, 1] > 0.0)]
+    else:
+        scan = walls
+    path = doors.result((-0.40, 0.15, math.radians(65.0)), scan)
+    assert door.fitted and clearance(path, np.array([corner])) > 0.36 and abs(path[-1, 0] - far - 1.5) < 0.06
 
 
 def drawer(x0=0.71, x1=1.07, y0=0.68, y1=1.12, noise=0.01):
@@ -1401,9 +1424,63 @@ def test_wheels_that_slip_do_not_carry_the_robot_through_the_door():
         doors.look((x, 1.0), from_behind)
     assert p.far() == pytest.approx(2.05 - p.seen.x, abs=0.015)
     deep = p.seen.local([(2.19, 1.0)])[0, 0]
-    for slipped in (0.05, 0.10, 0.12):                                  # for the position the robot has moved on, the scan with it
-        doors.look((2.19 + slipped, 1.0), from_behind + (slipped, 0.0))
-        assert p.seen.local([(2.19 + slipped, 1.0)])[0, 0] == pytest.approx(deep, abs=0.02)
+    for by in (0.05, 0.10, 0.12):                                       # for the position the robot has moved on, the scan with it
+        doors.look((2.19 + by, 1.0), from_behind + (by, 0.0))
+        assert p.seen.local([(2.19 + by, 1.0)])[0, 0] == pytest.approx(deep, abs=0.02)
+
+
+def kitchen():
+    """What the LiDAR sees from between the posts: two walls of the room behind the door, and through the door the wall of the hall."""
+
+    line = lambda a, b, n: np.stack([np.linspace(a[0], b[0], n), np.linspace(a[1], b[1], n)], axis=1)       # noqa: E731
+    walls = np.vstack([line((1.90, -1.10), (1.90, 1.00), 160), line((0.60, -1.10), (1.85, -1.10), 90), line((-0.95, -0.28), (-0.95, 0.28), 50)])
+    return walls + RNG.normal(0.0, 0.006, walls.shape)
+
+
+def test_two_scans_tell_how_far_the_wheels_have_slipped():
+    then = kitchen()
+    for slip in (-0.03, 0.0, 0.02, 0.056, 0.08):
+        assert slipped(then, kitchen() + (slip, 0.0)) == pytest.approx(slip, abs=0.006)
+    legs = np.vstack([RNG.normal((x, y), 0.03, (40, 2)) for x, y in ((1.0, -0.4), (1.1, -0.2))])          # somebody has come in
+    assert slipped(then, np.vstack([kitchen(), legs]) + (0.05, 0.0)) == pytest.approx(0.05, abs=0.006)
+    hall = lambda: np.stack([RNG.uniform(-2.0, 2.0, 400), np.r_[np.full(200, -0.5), np.full(200, 0.5)] + RNG.normal(0.0, 0.006, 400)], axis=1)     # noqa: E731
+    assert slipped(hall(), hall() + (0.05, 0.0)) is None                                                    # two bare walls beside the way
+    assert slipped(then, then[:40]) is None and slipped(then, kitchen() + (0.30, 0.0)) is None           # too little, too far
+
+
+def test_wheels_that_slip_do_not_carry_the_robot_through_the_door_where_furniture_hides_the_back_of_the_wall():
+    """It believed itself 5 cm further than it was after the threshold, the handle so much nearer, and went back seven times (whole software,
+    lab apartment, 2026-12-25)."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for _ in range(3):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    [p] = doors.passages
+    door = scan[(np.abs(scan[:, 0] - 1.95) > 0.03) | (np.abs(scan[:, 1] - 1.0) < 0.36)]                  # posts and leaf; the robot is past the wall
+    inside = lambda: np.vstack([door, kitchen() + (WALL_X, 1.0)])       # noqa: E731
+    for x in (2.00, 2.05, 2.10):
+        doors.look((x, 1.0), inside())
+    assert p.fresh and p.back is None and p.scene is not None
+    deep, handles = p.seen.local([(2.10, 1.0)])[0, 0], {key: (jut.begin, jut.end) for key, jut in p.beside(doors.limits).items()}
+    for by in (0.0, 0.05, 0.09, 0.09, 0.14):                            # for the position the robot has moved on, the scan with it
+        doors.look((2.10 + by, 1.0), inside() + (by, 0.0))
+        assert p.fresh and p.seen.local([(2.10 + by, 1.0)])[0, 0] == pytest.approx(deep, abs=0.012)
+    assert handles and handles == {key: (jut.begin, jut.end) for key, jut in p.beside(doors.limits).items()}
+
+
+def test_of_many_points_on_a_handle_one_alone_does_not_count():
+    """One of 13 stood out 2.5 cm further than the others, and the robot went back (whole software, lab apartment, 2026-12-25). Of a few all count."""
+
+    door = Door(WALL_X, 1.0, 0.0, 0.68, True)
+    points = lambda n: np.stack([np.linspace(WALL_X + 0.62, WALL_X + 0.72, n), np.full(n, 1.0 + 0.34 - 0.055)], axis=1)            # noqa: E731
+    out = np.array([[WALL_X + 0.67, 1.0 + 0.34 - 0.078]])
+    for n, tip in ((12, 0.285), (4, 0.262)):
+        jut = juts(door, np.vstack([points(n), out]), Limits())[1, 1]
+        assert (jut.tip, jut.begin, jut.end) == (pytest.approx(tip), pytest.approx(0.62), pytest.approx(0.72))
 
 
 @pytest.mark.parametrize("width, waits", [(0.68, True), (0.78, True), (0.90, False)])
@@ -1822,7 +1899,7 @@ def test_it_leaves_one_door_before_it_turns_so_that_the_l2_sees_the_next():
     doors = DoorPath(np.vstack([wall(WALL_X, 1.0, width=0.65), wall(next_x, next_y, width=0.65)]), HALF_CELL)
     doors.with_l2 = True
     doors.set_path(resample([(0.0, 1.0), (WALL_X + 0.35, 1.0), (next_x - 0.45, next_y), (next_x + 2.0, next_y)], 0.05))
-    first, second = doors.passages
+    first, second = doors.passages                                      # and not the hall between them
     nothing = np.empty((0, 2))
     for _ in range(3):
         doors.look((1.1, 1.0), scan)
@@ -1839,6 +1916,23 @@ def test_it_leaves_one_door_before_it_turns_so_that_the_l2_sees_the_next():
     doors.look((x, y), scan)
     path = doors.result((x, y, 0.0), scan)
     assert not first.passed and doors.waiting == "not looked beside" and path[-1, 0] < next_x and path[-1, 1] > 1.3
+
+
+def test_a_hall_hardly_wider_than_a_metre_is_no_door():
+    """With a line of its own there the robot turned to and fro, was led along the hall when it only had to cross it, and back to the middle
+    beside shoes that the L2 no longer saw from close by (whole software, Zuhause 3, 2026-12-25). A real door is narrower than what follows."""
+
+    west, y = np.linspace(-3.0, 4.5, 300), 1.0
+    hall = np.stack([np.full(300, WALL_X - 0.05 - 1.02), west], axis=1)
+    walls = np.vstack([wall(WALL_X, y, width=0.78, y0=-3.0, y1=4.5), hall])                 # one door in the wall of the hall
+    middle = WALL_X - 0.05 - 1.02 / 2
+    into = resample([(middle, -1.5), (middle, 0.75), (WALL_X - 0.25, y), (4.0, y)], 0.05)
+    assert [round(d.width, 1) for d in doors_on(into, walls, HALF_CELL)] == [0.8]
+    assert doors_on(resample([(middle, -2.5), (middle, 4.0)], 0.05), walls, HALF_CELL) == []                    # past the door, along the hall
+    # At the end of the hall stands a wall with a door of 0.88 m: that one counts, though it is hardly narrower.
+    end = np.array([(x, 4.5 + dy) for x in np.arange(WALL_X - 1.12, WALL_X, 0.025) for dy in (0.0, 0.05, 0.10) if abs(x - middle) > 0.44])
+    [last] = doors_on(resample([(middle, 1.8), (middle, 6.0)], 0.05), np.vstack([walls, end]), HALF_CELL)
+    assert last.y == pytest.approx(4.55, abs=0.08) and 0.80 < last.width < 0.90
 
 
 @pytest.mark.parametrize("drawn, room", [(0.55, 1.15), (0.55, 0.95), (0.62, 0.95)])
@@ -1859,7 +1953,7 @@ def test_a_door_beside_the_hall_that_the_map_draws_far_too_narrow_is_measured_fr
         path = doors.result((x, y, yaw), scan)
         doors.look_beside((x, y, yaw), np.empty((0, 2)))
         said.append(doors.waiting)
-        if not doors.waiting and door.seen is not None:
+        if not doors.waiting and door.seen is not None and path[-1, 0] > 3.5:       # now it leads through
             break
         way = path[int(np.hypot(path[:, 0] - x, path[:, 1] - y).argmin()):]
         at = way[min(len(way) - 1, 3)]
