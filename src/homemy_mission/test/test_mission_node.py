@@ -119,12 +119,33 @@ def test_without_a_way_it_looks_again_where_it_is_before_the_next_attempt(node):
     node.look_again_pub.publish = asked.append
     node.waits_for = "not looked beside"                                # it stood in front of a door before
     assert gives_up(node, 105)["message"].endswith("ob an einer Tür etwas vorsteht.") and not asked
-    said = gives_up(node, 208)
-    assert [message.data for message in asked] == ["no way"] and said["mission"]["phase"] == "waiting_retry"
-    assert said["message"] == "Auftrag läuft. Dorthin ist gerade kein freier Weg zu finden."
+    for times, code in enumerate((208, 205, 206, 208, 208), start=1):
+        said = gives_up(node, code)
+        assert [message.data for message in asked] == ["no way"] * times and said["mission"]["phase"] == "waiting_retry"
+        assert said["message"] == ("Auftrag läuft. Dorthin ist gerade kein freier Weg zu finden. "
+                                   "HomeMY wartet, vielleicht steht nur jemand im Weg.")
+    node.mission.shut_at -= 121.0                                       # two minutes later
     said = gives_up(node, 205)
-    assert len(asked) == 1 and said["mission"]["state"] == "failed"
+    assert len(asked) == 5 and said["mission"]["state"] == "failed"
     assert said["message"] == "Auftrag nicht erfüllt. Dorthin ist gerade kein freier Weg zu finden."
+
+
+def test_with_something_ahead_it_waits_and_looks_again(node):
+    """Somebody stood where the robot was to stand. It gave up after three attempts in 9 s, when nobody was there any more: the place
+    was still occupied on the costmap (whole software, simulation, 2026-12-25)."""
+
+    asked, waits = [], "closed: stopped: stop_zone; waits for a clear way"
+    node.look_again_pub.publish = asked.append
+    for code, latch in ((104, "open"), (106, "open"), (105, waits), (105, "open")):
+        node._on_stop_latch(String(data=latch))                         # the last time it has only just opened
+        said = gives_up(node, code)
+        assert said["mission"]["attempt"] == 1 and said["mission"]["phase"] == "waiting_retry"
+        assert said["message"] == "Auftrag läuft. Etwas steht im Weg. HomeMY wartet, bis der Weg frei ist."
+    assert [message.data for message in asked] == ["ahead"] * 4
+    node.in_the_way_at -= 4.0
+    assert gives_up(node, 105)["mission"]["attempt"] == 2 and len(asked) == 4       # it did not get on for another reason
+    node.mission.shut_at -= 121.0
+    assert gives_up(node, 104)["message"] == "Auftrag nicht erfüllt. Etwas steht im Weg."
 
 
 def test_while_the_l2_is_missing_the_mission_waits_and_then_goes_on_by_itself(node, monkeypatch):

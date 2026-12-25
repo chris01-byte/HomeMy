@@ -135,7 +135,8 @@ class LocalizationManager(Node):
         declare("slam_node", "/slam_toolbox")
         declare("map_server_node", "/map_server")
         declare("amcl_node", "/amcl")
-        declare("clear_costmap_service", "/global_costmap/clear_entirely_global_costmap")
+        declare("clear_costmap_services", ["/global_costmap/clear_entirely_global_costmap",
+                                           "/local_costmap/clear_entirely_local_costmap"])
         declare("map_frame", "map")
         declare("base_frame", "base_link")
         declare("mapping_active_timeout_s", 2.0)
@@ -235,8 +236,8 @@ class LocalizationManager(Node):
         self.load_map_client = self.create_client(LoadMap, f"{str(value('map_server_node')).rstrip('/')}/load_map")
         self.nomotion_client = self.create_client(
             Empty, f"{str(value('amcl_node')).rstrip('/')}/request_nomotion_update")
-        self.clear_client = self.create_client(ClearEntireCostmap, str(value("clear_costmap_service")))
-        self.clearing = None
+        self.clear_clients = [self.create_client(ClearEntireCostmap, str(name)) for name in value("clear_costmap_services")]
+        self.clearing = []
         self.obstacles = StaleObstacles()
 
         self.tf_buffer = Buffer()
@@ -381,7 +382,7 @@ class LocalizationManager(Node):
         return scan, pose
 
     def _on_look_again(self, message: String) -> None:
-        """No way is found from where the robot stands. Is it there, and is what the costmap remembers still true?
+        """The robot does not get on from where it stands. Is it there, and is what the costmaps remember still true?
 
         In 493 scans from a robot at rest the match was 1.6 cm off on average and 4.8 cm at worst, AMCL 2.3 and 15 cm; a
         door of 68 cm is closed on the costmap from about 6 cm on (simulation, 2026-12-24). The position stays trusted
@@ -790,10 +791,11 @@ class LocalizationManager(Node):
         self._match_nearby(now)
         ready = self.mode == MODE_NAVIGATION and self.target is None and self.guard.is_ready(now)
         if ready:
-            todo = self.obstacles.step(now, self.clear_client.service_is_ready(), self.clearing is not None and self.clearing.done())
+            present = [client for client in self.clear_clients if client.service_is_ready()]
+            todo = self.obstacles.step(now, bool(present), all(future.done() for future in self.clearing))
             if todo == "call":
-                self.clearing = self.clear_client.call_async(ClearEntireCostmap.Request())
-                self.get_logger().info("Position known: the global costmap forgets what it saw before.")
+                self.clearing = [client.call_async(ClearEntireCostmap.Request()) for client in present]
+                self.get_logger().info("Position known: the costmaps forget what they saw before.")
             ready = todo == "fine"
         if (not ready and self.mode == MODE_NAVIGATION and self.target is None and self.nomotion_left > 0
                 and now - self.nomotion_at >= self.nomotion_period_s and self.nomotion_client.service_is_ready()):

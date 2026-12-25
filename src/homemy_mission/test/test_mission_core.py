@@ -149,6 +149,52 @@ def test_it_does_not_try_again_before_the_position_is_trusted():
     assert not m.localization(True, 126.0) and m.goal_due(126.0)
 
 
+def no_way(m, now):
+    m.driving(now - 0.5)
+    m.drive_failed(now, "navigation_failed:208", shut=True)
+
+
+def test_while_the_way_is_shut_it_waits_for_two_minutes():
+    """Somebody stood in the kitchen door for 25 s, and the mission had used up its attempts after 14 (simulation, 2026-12-25)."""
+
+    m = mission(retry_wait_s=3.0)
+    no_way(m, 110.0)
+    now = 110.0
+    while now < 229.0:
+        assert m.running and m.attempt == 1 and m.failures == 0 and m.phase == PHASE_WAITING_RETRY
+        assert not m.goal_due(now + 2.9) and m.goal_due(now + 3.0)
+        now += 4.0
+        no_way(m, now)
+    assert now == 230.0 and m.state == STATE_FAILED and m.result == "navigation_failed:208"
+
+
+def test_every_time_that_the_way_is_shut_it_waits_anew_but_not_for_ever():
+    m = mission(retry_wait_s=3.0, max_pauses=2)
+    for since in (110.0, 260.0):
+        for now in range(int(since), int(since) + 100, 5):
+            no_way(m, float(now))
+            assert m.running and m.attempt == 1
+    for attempt in (1, 2, 3):                                           # the third time it counts like any other failure
+        assert m.running and m.attempt == attempt
+        no_way(m, 400.0 + 5.0 * attempt)
+    assert m.state == STATE_FAILED
+
+
+def test_without_patience_a_shut_way_costs_attempts_as_it_did_before():
+    m = mission(retry_wait_s=3.0, shut_grace_s=0.0)
+    for attempt in (1, 2, 3):
+        assert m.running and m.attempt == attempt
+        no_way(m, 110.0 + 4.0 * attempt)
+    assert m.state == STATE_FAILED
+
+
+def test_other_failures_still_cost_attempts_while_the_way_is_shut():
+    m = mission(retry_wait_s=3.0)
+    no_way(m, 110.0)
+    m.drive_failed(116.0, "navigation_failed:105")
+    assert m.attempt == 2 and m.failures == 1
+
+
 def test_while_the_protection_lacks_an_input_no_attempt_is_lost():
     """The L2 was missing for 15 s, and the mission had used up its three attempts after 11 (simulation, 2026-12-24)."""
 
@@ -185,16 +231,16 @@ def test_it_does_not_wait_for_the_protection_for_ever():
     assert m.state == STATE_FAILED and m.pauses == 2 and m.attempt == 3
 
 
-@pytest.mark.parametrize("state, missing, person", [
-    ("open", "", False),
-    ("closed: stopped: invalid source; waits for: no present obstacle cloud", "no present obstacle cloud", False),
-    ("closed: stopped: stop_zone; waits for a clear way", "", False),
-    ("closed: stopped: stop_zone; goes back to look again", "", False),
-    ("closed: start; needs a person", "", True),
-    ("", "", False),
+@pytest.mark.parametrize("state, missing, person, in_the_way", [
+    ("open", "", False, False),
+    ("closed: stopped: invalid source; waits for: no present obstacle cloud", "no present obstacle cloud", False, False),
+    ("closed: stopped: stop_zone; waits for a clear way", "", False, True),
+    ("closed: stopped: stop_zone; goes back to look again", "", False, True),
+    ("closed: start; needs a person", "", True, False),
+    ("", "", False, False),
 ])
-def test_what_the_stop_latch_waits_for(state, missing, person):
-    assert latch_waits_for(state) == (missing, person)
+def test_what_the_stop_latch_waits_for(state, missing, person, in_the_way):
+    assert latch_waits_for(state) == (missing, person, in_the_way)
 
 
 def test_lost_position_waits_a_bounded_time():

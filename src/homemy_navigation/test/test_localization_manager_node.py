@@ -229,6 +229,35 @@ def test_a_broken_message_of_the_drive_is_ignored(manager, broken):
     assert manager.motors_on_since == "unheard"
 
 
+def test_both_costmaps_forget_what_nobody_can_see_any_more(manager, monkeypatch):
+    """From nearby no ray of the L2 reaches as high as a head, and the place of somebody who had gone stayed occupied."""
+
+    class Clear:
+        def __init__(self, there):
+            self.there, self.asked = there, 0
+
+        def service_is_ready(self):
+            return self.there
+
+        def call_async(self, _request):
+            self.asked += 1
+            return type("Future", (), {"done": lambda _self: True})()
+
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: NOW)
+    monkeypatch.setattr(manager.guard, "is_ready", lambda _now: True)
+    monkeypatch.setattr(lm, "save_last_pose", lambda *_: None)
+    manager.loaded = manager.saved = lm.SavedMapRef("the map", "map.yaml", 1)
+    for there in ((True, True), (True, False)):                         # one of them may not run yet
+        manager.clear_clients = [Clear(t) for t in there]
+        manager._on_look_again(String(data="ahead"))
+        for _ in range(4):
+            manager._tick()
+            manager.clock += 1.0
+        assert [client.asked for client in manager.clear_clients] == [int(t) for t in there]
+        assert not manager.obstacles.stale
+        manager.look = None
+
+
 def answers(state, label):
     """A lifecycle node in this state; ``asked`` collects the transitions."""
 
