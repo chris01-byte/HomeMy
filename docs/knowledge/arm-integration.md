@@ -26,13 +26,13 @@ Owner's decision of 2026-12-24: the arm holds its pose or goes down slowly; it m
 | Path planning (MoveIt) | every path planned, checked by an independent collision check, then driven exactly |
 | Calibration at a wall board | ChArUco board 0.60 m in front of the shoulder, board centre 1.00 m high, 24 poses; fingertip within 1.4 mm after calibration and one correction step |
 | Re-measuring with the Gemini | position within 1 mm at 8 of 8 places |
-| Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. A pulled cable or power cut drops nothing, and it keeps its reference (2026-12-25). The fake gives 13 % more force until G4 calibration |
-| First grasp (C5) | 10 of 10 grasps at one place with `homemy_gripper`, carried in "carry at the table"; empty grasp and loss detected |
+| Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. A pulled cable or power cut drops nothing, and it keeps its reference (2026-12-25). |
+| Grasp from where HomeMy stops at a table | 40 simulated arrivals, tables 0.72 to 0.78 m high: object always in view, though reported up to 9 cm off; all 120 grasps planned, 3 driven. Reach behind the edge from 0.28 m: 25 cm; tables of 0.65 m 21, 0.60 m 19, 0.55 m 15. Open: the arm's table comes from a file, not from `l2/table_edge` |
 | Weighing while lifting (2026-12-25) | the arm lifts every object 3 cm first and weighs it from its joint torques, within 0.03 kg in simulation. Allowed are 0.85 kg; from 0.95 kg measured it puts the object down again |
-| Contact physics (MuJoCo) | optional since 2026-12-22 (`physik:=mujoco`): 20 of 20 grasps with real contact; 20 N per finger hold can, cup and box with at least 2.7 times the force needed. If the power fails at the table, hand or object hits it after 0.12 to 0.16 s |
-| Simulation clock | lockstep since 2026-12-21: the arm's motor fake drives the clock and waits each 10 ms control cycle for the set points; all nodes follow it except the watchdog, the gripper driver and its fake. On a loaded 4-core machine all six flow checks pass and grasping reaches 10 of 10 (8 of 10 without lockstep the same day) |
+| Contact physics (MuJoCo) | optional since 2026-12-22 (`physik:=mujoco`): 90 of 90 grasps with real contact; 20 N per finger hold can, cup and box with at least 2.7 times the force needed. If the power fails at the table, hand or object hits it after 0.12 to 0.16 s |
+| Simulation clock | lockstep: the arm's motor fake drives the clock and waits in each 10 ms cycle for the set points; all nodes follow it except the watchdog, the gripper driver and its fake |
 
-No motor, servo or camera has been read on hardware yet.
+On hardware so far: one RS02 and one RS00 on a bench.
 
 ## Body model used by the arm planning
 
