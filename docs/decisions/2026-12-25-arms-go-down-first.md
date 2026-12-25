@@ -36,6 +36,7 @@ Not selected: leaving the power on for a silent computer right away, because of 
 
 - Firmware core: every cause of the table with parked and with missing arms, both limits for the current, letting go of the button. Nine planted faults were all noticed.
 - Whole chain with the simulated PMU, 2026-12-25: during a planned stop **the motion gate stayed open and the robot drove on** at 0.1 m/s until motion locked. This was so before with 10 s. Repaired the same day (`contracts/ros/motion-gate.md`, rule 8): the gate now closes within 0.5 s of the stop, while the drives still have their power (`src/homemy_boot_manager/test/test_chain.py`; without the rule the test fails).
+- Do 20 s last? The arm work measured in simulation: at most 11.0 s from twelve poses, the highest among them, empty and with 0.85 kg. Only one arm at a time; both together are not measured.
 - The current limit: 13 200 A²s for 1.0 mm² copper from 70 to 160 °C without any cooling. The firmware computes it with the times that are set.
 
 ## Risks and Rollback
