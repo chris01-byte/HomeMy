@@ -40,6 +40,7 @@ from homemy_mission.mission_core import (
     MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
     NO_PROGRESS,
+    NO_PROGRESS_S,
     NO_WAY,
     NO_WAY_HINT,
     PERSON_HINT,
@@ -357,7 +358,8 @@ class MissionManager(Node):
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
         else:
-            self.mission.drive_failed(now, f"navigation_failed:{code}", shut=bool(self.hindered))
+            self.mission.drive_failed(now, f"navigation_failed:{code}", shut=bool(self.hindered),
+                                      held_up_for=NO_PROGRESS_S if code == NO_PROGRESS else 0.0)
         if self.hindered and self.mission.running and self.mission.phase == PHASE_WAITING_RETRY:
             # Perhaps nothing is there. The position had been corrected by 6 cm in a door of 68 cm: its posts were on the costmap
             # twice, 54 cm apart, and three attempts failed from a place where the robot could not see that (simulation,
