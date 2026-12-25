@@ -647,12 +647,13 @@ class ObstacleFilter:
             self.view = key, seen_turns(self.robot.fixed(), moving, self.pose)
         return self.view[1]
 
-    def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None, in_a_door=False):
+    def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None, in_a_door=False, hidden_too=False):
         """points: (n, 3) in base_footprint as measured; the next three as in RobotModel.moving.
 
         surfaces: (n, 2) what the small LiDAR sees, more exactly than the L2; None without it.
         in_a_door: a narrow one, on the measured line. There the motion gate guards the surfaces to half a centimetre with
         the small LiDAR, and the L2, which stops at 2 cm, guards only what stands out from them.
+        hidden_too: the same beside furniture. There it also guards what the small LiDAR has seen and cannot see now.
         stamp: s, None: nothing is remembered. where: (x, y, yaw) of the robot in a fixed frame at that
         time, None: it stands still.
 
@@ -732,9 +733,10 @@ class ObstacleFilter:
         seen_behind = self.watch_rear and stamp is not None and self.scan.fresh(stamp)
         if seen_behind:
             around = self.scan.obstacles(stamp, where)
-            around = around[outside(around, moving, limits.arm_margin)]                 # a hand low enough to be scanned
+            counts = outside(around, moving, limits.arm_margin)                         # a hand low enough to be scanned
             if in_a_door:                           # the motion gate guards posts and leaf; right behind the base counts twice
-                around = around[(around[:, 0] < REAR) & (np.abs(around[:, 1]) < RIGHT_BEHIND)]
+                counts &= (around[:, 0] < REAR) & (np.abs(around[:, 1]) < RIGHT_BEHIND) | self.scan.hidden(stamp) & hidden_too
+            around = around[counts]
         near = np.vstack([guarded, around])
         if seen_behind:
             back = back_free(near)

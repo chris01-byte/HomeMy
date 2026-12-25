@@ -149,6 +149,22 @@ def test_the_plane_memory_keeps_what_a_strut_hides_for_some_seconds():
     assert not at(plane.around((0.0, 0.0, 0.0), 9.0), x, y)
 
 
+@pytest.mark.parametrize("beside_furniture", [True, False])
+def test_beside_furniture_it_goes_on_guarding_what_a_strut_hides(beside_furniture):
+    """The motion gate remembers nothing: while the robot turns beside a chair, nobody else would know of the hidden leg."""
+    x, y = behind_the_strut()
+    f, scanner = ObstacleFilter(BARE), Scanner(noise=0.005)
+
+    def near(ahead, stamp):
+        legs, where = [leg(x + ahead, y), leg(x + ahead, -y - 0.25)], (-ahead, 0.0, 0.0)            # one of them stays in view
+        f.scan.update(scanner.scan(Boxes(legs), stamp), where)
+        return f.process(np.empty((0, 3)), {}, 0.0, (), stamp, where, outline_at(legs, SCANNER[2]), True, beside_furniture).near
+
+    assert not len(near(0.15, 0.0))                                     # what it sees at this moment the motion gate sees as well
+    points = near(0.0, 0.1)
+    assert at(points, x, y) == len(points) >= MIN_POINTS * beside_furniture and bool(len(points)) == beside_furniture
+
+
 def test_a_low_hand_is_not_an_obstacle():
     f = ObstacleFilter(ROBOT)
     hand = next(s for s in ROBOT.moving(HANGING, 0.0) if s.centre[1] < 0)

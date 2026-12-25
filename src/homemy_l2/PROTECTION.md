@@ -89,6 +89,10 @@ gate, which guards them to half a centimetre with the small LiDAR (owner decisio
   What one of its struts hides counts as seen for up to 60 s, or the robot could not go back after standing there;
 - what the small LiDAR sees right behind the base, 20 cm to each side.
 
+**Beside a wall or furniture**, while the robot manoeuvres at up to 0.05 m/s, `door_path` may send the same message with the
+full 3 cm of the motion gate. The same rule holds, but for one thing: the motion gate remembers nothing, so the L2 goes on
+guarding what the small LiDAR has seen and cannot see at this moment, such as a chair leg behind one of its struts.
+
 Whether something stands out is decided when it is measured. Later the odometry may be wrong: on the threshold of a door the
 robot turned by 5 to 10 degrees and its wheels did not notice. The posts, remembered where the odometry put them, then stood
 out from the real ones and held the robot for up to 60 s, in two of six passages through a 67 cm door (simulation,

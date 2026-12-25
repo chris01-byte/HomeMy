@@ -99,7 +99,13 @@ class ScanView:
 
     def obstacles(self, stamp, where=None):
         """The same as obstacles: two rays make a sure one, one alone may be noise."""
-        places = self.places(stamp, where)
+        return self._sure(self.places(stamp, where))
+
+    def hidden(self, stamp):
+        """Which of the obstacles the last scan did not see: behind a strut, for example. They are only remembered."""
+        return self._sure(self.at < self.stamp if self.fresh(stamp) else np.empty(0, bool))
+
+    def _sure(self, places):
         return np.repeat(places, np.where(self.rays >= 2, MIN_POINTS, 1), axis=0) if len(places) else places
 
 

@@ -41,6 +41,9 @@ GRIPPER_TIMEOUT = 1.0           # s; an older report counts as an empty gripper:
 # In a narrow door, while door_path says that the robot is on the measured line (the same message lets the motion gate go
 # closer there), the measurement of the small LiDAR counts even for the stop zones: see obstacles.standing_out.
 IN_A_DOOR = 0.5                 # s the message counts
+# With the full margin of the motion gate, 0.03 m, the robot manoeuvres beside a wall or furniture. A chair leg may be there
+# that a strut hides from the small LiDAR at this moment. The motion gate remembers nothing, so the L2 goes on guarding it.
+MANOEUVRES = 0.029              # m
 ODOMETRY_LAG = 0.2              # s
 GRAVITY = 0.4                   # s over which the direction of gravity is averaged
 
@@ -178,7 +181,8 @@ class L2Filter(Node):
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         # Only the newest cloud and scan: whoever cannot keep up must not work through old ones.
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 1)
-        self.plane, self.in_a_door, self.filter.watch_rear = PlaneMemory(), -math.inf, param("watch_rear", True)
+        self.plane, self.filter.watch_rear = PlaneMemory(), param("watch_rear", True)
+        self.in_a_door, self.side_margin = -math.inf, 0.0
         if scan := param("scan_topic", "scan_masked"):
             self.create_subscription(LaserScan, scan, self._scan, QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
@@ -215,7 +219,7 @@ class L2Filter(Node):
 
     def _door(self, msg):
         if msg.data > 0.0:                              # never for NaN
-            self.in_a_door = time.monotonic()
+            self.in_a_door, self.side_margin = time.monotonic(), msg.data
 
     def _moved(self, msg):
         """While its wheels did not count, somebody has moved the robot, or nobody can say that nobody has."""
@@ -244,7 +248,7 @@ class L2Filter(Node):
             where, stamp = self._where(msg.header.stamp), seconds(msg.header.stamp)
             in_a_door = time.monotonic() - self.in_a_door < IN_A_DOOR
             result = self.filter.process(self.pose.to_base(points), angles, lowered, holding, stamp, where,
-                                         self.plane.around(where, stamp), in_a_door)
+                                         self.plane.around(where, stamp), in_a_door, self.side_margin > MANOEUVRES)
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return
