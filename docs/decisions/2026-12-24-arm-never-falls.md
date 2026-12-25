@@ -1,0 +1,55 @@
+# The Arm Never Falls Because of a Dropout
+
+Status: accepted, owner decision of 2026-12-24. The arm's part is built and tested in simulation only. The power board's part was decided on 2026-12-25 and is kept by the PMU work, see below.
+
+## Context
+
+Until now the arm was meant to fall into its hanging pose at every loss of bus or power (decision of 2026-12-21). The arm is expensive and heavy: in the simulation the hand lands at 3 to 6 m/s after a fall. Lowered slowly it is 0.33 m/s at most.
+
+## Decision
+
+**A dropout of bus, adapter, program or computer never drops the arm. It holds its pose or goes down slowly. It may fall only in a real emergency, when the power is gone.**
+
+Not selected: falling as the safe state (as before), and a brake at J2 that closes without power. Only the brake would also cover a loss of power; it needs a mechanical change of the arm.
+
+Arm repository, branch `claude/halten-statt-fallen` (its `docs/fallsicherheit.md`):
+
+- The motors' own watchdog is off. Without the bus each motor keeps its last set point.
+- The node `arm_waechter` lets no command through that takes the force from a motor that holds. After a fault it holds until a person releases again or has the arm lowered; the arm stays up meanwhile.
+- `arm/freigeben` with false lowers a raised arm in about 10 s, without driver or path planning, and only then switches the motors off.
+
+## Evidence
+
+- Simulation with the real driver, 2026-12-25: 18 causes triggered with a raised arm, among them bus and USB cable out for 0.5 to 8 s, a bus cable loose inside the arm, driver, watchdog and bridge frozen or killed, one motor failed, motors too hot. The arm held (0.0°, one motor failed: 0.1°) or went down slowly. The version before fell.
+- Manual of the motors: `canTimeout` 0 switches the watchdog off, the factory setting. That the motor then keeps its last set point is stated by another free driver for these motors, and not measured yet.
+
+## Impact
+
+### The Power Board
+
+It cuts both arms, base and lift together (`TOP-003`). The owner decided its part on 2026-12-25 in two steps. The authority is `docs/decisions/2026-12-25-arms-go-down-first.md` on the branch of the PMU work (`claude/elegant-galileo-ymh7qq`); in short:
+
+| Case | State |
+| --- | --- |
+| Causes that leave time: high battery current, high current at a standstill, warm main switch, foreign voltage on the charge sensor | step 1, built and tested with the simulated power board: the arms go down first and get 20 s |
+| Joint parameter `CAN_TIMEOUT` | 0 (off), set only by `arm_waechter` |
+| Computer silent for 0.5 s | **still cuts the power, raised arms drop.** Step 2 keeps it on, once two things are shown on real parts: an arm motor holds without the bus (`tools/haltetest`), and wheels and lift stop on their own |
+| Emergency stop, short circuit, dangerous voltage, defect of a power switch, restart of the power board | cut at once, the arms drop |
+
+Wheels and lift do **not** stop on their own today: `homemy_drivebase` commands speeds, a wheel motor keeps its last speed until it gets a stop, and the lift has no program yet (`contracts/hardware/drivebase-commissioning.md`, "Known Gap"). An earlier version of this file called that solved; it is an open precondition. Leaving the power on would let the robot roll on.
+
+20 s are enough for the arm: from the highest poses, empty and with 0.85 kg, lowering takes 11.0 s at most (Simulation, one arm, 2026-12-25). If the arm comes to rest on something first, the motors stay on as a brake and `arm/freigeben` reports a failure.
+
+Until step 2: work with raised arms only where they may fall.
+
+## Validation
+
+`python3 tools/context/brief.py --check` passes. In the arm repository: unit tests, the flows `ablauf_halten.py`, `ablauf_sim.py` and `ablauf_planung.py`, and planted faults (results in its `docs/fallsicherheit.md`). Nothing has run on hardware.
+
+## Risks and Rollback
+
+- The arm does not let go when it is stuck somewhere either. It then presses with at most its torque limits, about 20 to 30 N at the hand. `arm/freigeben` with false makes it yield, otherwise the emergency stop.
+- A motor switches itself off when the voltage sags (undervoltage fault); then its joint falls. The supply needs reserve for both arms, base and lift at once.
+- The motors keep holding after all programs have ended. Lower the arms before stopping the software or switching off the power.
+- **A real motor has not shown yet that it holds without the bus.** The supervised test for it is `tools/haltetest` in the arm repository (one motor on a table, 1 Nm at most). No arm moves before that.
+- Rollback: the arm repository's commit `80cf87f`; then the motors let go 0.2 s after the last set point.
