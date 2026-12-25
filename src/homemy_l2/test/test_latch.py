@@ -356,6 +356,23 @@ def test_goes_back_on_a_way_on_which_somebody_has_driven_it_by_hand(steered):
     assert steered or way(out)[1] == pytest.approx(-0.7, abs=0.1) and not drive.latch.closed
 
 
+@pytest.mark.parametrize("by_hand", [True, False])
+@pytest.mark.parametrize("wobble, drift, goes", [(0.0, 0.005, True), (0.06, 0.0, True), (0.0, 0.02, True), (0.0, 0.25, False)])
+def test_small_turns_on_its_way_need_no_room_beside_a_wall(moving, by_hand, wobble, drift, goes):
+    """One degree in 40 cm held it in a corner for good: the filter knows no free angle below 4 degrees (simulation, 2026-12-25)."""
+    moving.back = 0.8
+    moving.latch.way.clear()
+    for i in range(160):                                                # 0.4 m; at last the robot turns by 14 degrees every 5 cm
+        turning = drift + (wobble if i // 8 % 2 else -wobble)
+        if by_hand:
+            moving.latch.on_wheels(0.05, turning, moving.now)
+        moving.run(0.05, None if by_hand else (0.05, turning))
+    moving.run(1.0)
+    moving.arms = (0.8, 0.0, 0.0)
+    gone = way(moving.run(10.0, (-0.05, 0.0)))[0]
+    assert gone == pytest.approx(-0.4 if goes else 0.0, abs=0.05) and moving.latch.behind != goes
+
+
 @pytest.mark.parametrize("sure", [True, False])
 def test_forgets_its_way_when_it_was_moved_while_its_wheels_did_not_count(moving, sure):
     """Pushed aside with the emergency stop pressed, it went back 39 cm on a way it had never come (simulation, 2026-12-25)."""

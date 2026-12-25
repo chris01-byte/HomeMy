@@ -9,7 +9,9 @@ Source: simulation in `chris01-byte/roboterarm-robstride` and in `tools/lidar_st
 | Shoulder (J1 axis) to table edge | 0.25 to 0.30 m |
 | At 0.20 m | the "bereit" pose already hits the edge |
 | Tower front to table edge | then 0.11 to 0.16 m |
-| Tested grasp region, one arm | 6 to 26 cm behind the edge, 0.22 m outward to 0.12 m inward of that arm's shoulder |
+| Tested grasp region, one arm, from 0.28 m | 5 to 25 cm behind the edge, 0.25 m outward to 0.15 m inward of that arm's shoulder; within 10 cm of the middle of that up to 29 cm |
+| The same at lower tables | up to 21 cm behind the edge at 0.65 m height, 19 cm at 0.60 m, 15 cm at 0.55 m; near the middle 4 cm more. From 0.30 m 2 cm less |
+| Grasps from where the robot stopped | 40 calculated arrivals: the object was always in view, 120 of 120 grasps planned, three driven with contact physics (arm repository, 11951b8, 2026-12-25) |
 | Grasp map at the test table | 21 to 22 of 30 places graspable with a side grasp |
 
 The base and the lower bell may pass under the table top. The tower decides the distance.

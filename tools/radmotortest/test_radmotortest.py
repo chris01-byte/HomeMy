@@ -25,11 +25,12 @@ JE_UMDREHUNG = 4000
 
 class Motor(threading.Thread):
     """ESS-Motor an einem Pseudo-Terminal. haelt_nach: so viele Sekunden ohne gueltige Anfrage, None: nie."""
-    def __init__(self, ordner, nr=1, haelt_nach=None, hoert_stopp=True, echo=False, umgekehrt=False, ruckelt=False):
+    def __init__(self, ordner, nr=1, haelt_nach=None, hoert_stopp=True, echo=False, umgekehrt=False, ruckelt=False, rollt_aus=0.0):
         super().__init__(daemon=True)
         self.port, self.nr, self.haelt_nach, self.hoert_stopp, self.echo = str(Path(ordner) / "adapter"), nr, haelt_nach, hoert_stopp, echo
         self.reg = {0x0000: 0x0305, 0x0001: 0x0100, 0x0011: JE_UMDREHUNG, 0x0019: int(umgekehrt)}
         self.lage, self.v, self.ziel, self.taub, self.ende, self.ruckelt = 7.0e4, 0.0, None, False, False, ruckelt
+        self.rollt_aus, self.sollwert_um, self.steht_um = rollt_aus, 0.0, None       # Sekunden, nach einem ganz frischen Sollwert
         self.zuletzt = self.zeit = time.monotonic()
         self.geschrieben, self.schloss = [], threading.Lock()
         self.einstecken()
@@ -55,6 +56,8 @@ class Motor(threading.Thread):
         dt, self.zeit = jetzt - self.zeit, jetzt
         if self.haelt_nach is not None and jetzt - self.zuletzt > self.haelt_nach:
             self.v, self.ziel = 0.0, None
+        if self.steht_um is not None and jetzt > self.steht_um:
+            self.v, self.steht_um = 0.0, None
         if self.ziel is not None:
             schritt = self.v * dt * (0.2 if self.ruckelt and jetzt % 0.4 < 0.2 else 1.0)
             rest = self.ziel - self.lage
@@ -104,10 +107,15 @@ class Motor(threading.Thread):
         for i, w in enumerate(werte):
             self.geschrieben.append((adresse + i, w))
             self.reg[adresse + i] = w
+        if adresse == r.DREHZAHL and self.v:
+            self.sollwert_um = time.monotonic()
         if adresse == r.BEFEHL and werte[0] == r.LAUF:
             self.v, self.ziel = self.reg[r.DREHZAHL] / 60 * JE_UMDREHUNG, None
         elif adresse == r.BEFEHL and werte[0] == r.STOPP and self.hoert_stopp:
-            self.v, self.ziel = 0.0, None
+            if self.v and self.rollt_aus and time.monotonic() - self.sollwert_um < 0.1:
+                self.steht_um = time.monotonic() + self.rollt_aus
+            elif self.steht_um is None:
+                self.v, self.ziel = 0.0, None
         elif adresse == r.BEFEHL and werte[0] == r.ZIEL:
             a, b = self.reg[0x24], self.reg[0x25]
             z = (b << 16 | a) if self.reg[0x19] else (a << 16 | b)
@@ -185,6 +193,18 @@ class Radmotortest(unittest.TestCase):
         self.assertEqual((rc, s["urteil"]), (0, "läuft rund"), s)
         self.assertLess(s["nachlauf_umdrehungen"], 0.25)
         self.assertEqual(self.lauf("schritte", ruckelt=True)[1]["ergebnis"]["schritte"]["urteil"], "ruckelt")
+
+    def test_a_stop_right_after_a_tiny_speed(self):
+        rc, e, text, geschrieben, dreht = self.lauf("nachlauf", rollt_aus=0.5)
+        halt = e["ergebnis"]["nachlauf"]["halt"]
+        self.assertEqual((rc, dreht, list(halt)), (0, False, ["0", "20", "40", "60"]))
+        self.assertLess(halt["0"]["steht_nach_s"], 0.05)
+        for ms in ("20", "40", "60"):
+            self.assertAlmostEqual(halt[ms]["steht_nach_s"], 0.5, delta=0.08)
+            self.assertAlmostEqual(halt[ms]["umdrehungen"], 0.5, delta=0.08)
+        self.assertEqual(geschrieben.count((r.DREHZAHL, 2)), 3)
+        self.assertIn("20 ms nach winziger Drehzahl", text)
+        self.assertNotIn("=>", text)                            # sagt nichts darueber, was ohne Signal passiert
 
     def test_nothing_moves_without_yes(self):
         rc, e, text, geschrieben, _ = self.lauf("stille", {"JA": "ja"})

@@ -5,7 +5,7 @@ Dreht EINEN ESS23-RS oder ESS17-RS am Tisch langsam, genau mit den Befehlen von 
 abreissen und rechnet aus dem Encoder des Motors aus, wie lange er ohne Signal weitergelaufen ist. Anleitung: README.md.
 
     python3 radmotortest.py                 alles der Reihe nach, mit Fragen vor jedem Versuch
-    python3 radmotortest.py --nur stille    nur einzelne Versuche: stille,absturz,kabel,usb,schritte
+    python3 radmotortest.py --nur stille    nur einzelne Versuche: stille,absturz,kabel,usb,schritte,nachlauf
 
 Braucht nur Python ab 3.8 und pyserial. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
 """
@@ -27,7 +27,8 @@ VERSUCHE = {
     "absturz": "Das Programm wird mitten in der Fahrt abgeschossen",
     "kabel": "Sie ziehen das Datenkabel am Motor ab",
     "usb": "Sie ziehen den USB-Stecker am Rechner ab",
-    "schritte": "Kurze Positionsschritte, die sich gegenseitig ersetzen"}
+    "schritte": "Kurze Positionsschritte, die sich gegenseitig ersetzen",
+    "nachlauf": "Wie lange dreht er nach einem Stopp nach? Viermal, es dauert eine Viertelminute"}
 
 
 class KeineAntwort(Exception):
@@ -297,6 +298,25 @@ class Test:
                     urteil="läuft rund" if rund > 0.7 else "ruckelt")
 
 
+    def nachlauf(self):
+        """Stopp aus der Fahrt, danach 20, 40 und 60 ms nach einer winzigen Drehzahl: Dann bremst er vielleicht nur in deren Tempo."""
+        halt = {}
+        for ms in (0, 20, 40, 60):
+            self.anlaufen(1.2)
+            if ms:
+                self.m.schreib(DREHZAHL, 2)
+                time.sleep(ms / 1000)
+            self.m.schreib(BEFEHL, STOPP)
+            anfang, p = time.time(), []
+            while time.time() < anfang + 1.5:
+                p.append((time.time() - anfang, self.m.lage()))
+            steht = next(t for t, q in p if abs(weg(q, p[-1][1])) <= 3)
+            halt[ms] = dict(steht_nach_s=round(steht, 2), umdrehungen=round(abs(weg(p[0][1], p[-1][1])) / self.je_umdrehung, 3))
+            self.roh[f"nachlauf_{ms}"] = p
+            self.m.stopp()
+        return dict(urteil="gemessen", halt=halt)
+
+
 def anschluesse():
     from serial.tools import list_ports
     return [p.device for p in list_ports.comports() if p.vid is not None]
@@ -429,6 +449,9 @@ def satz(name, r):
     if name == "schritte":
         return (f"{'läuft rund' if r['urteil'] == 'läuft rund' else 'ruckelt'} (langsamstes Stück {100 * r['langsamstes_stueck']:.0f} % "
                 f"der Drehzahl), ohne neue Schritte steht er nach {r['nachlauf_umdrehungen']} Umdrehungen")
+    if name == "nachlauf":
+        return "steht nach " + ", ".join(f"{h['steht_nach_s']} s ({'normaler Stopp' if not ms else f'{ms} ms nach winziger Drehzahl'})"
+                                         for ms, h in r["halt"].items())
     auge = {"j": ", Sie haben ihn weiterdrehen sehen", "n": ", Sie haben ihn stehen sehen"}.get(r.get("gesehen"), "")
     if r["urteil"] == "läuft weiter":
         return f"LÄUFT WEITER, die ganzen {r['ohne_signal_s']} s ohne Signal{auge}"
@@ -439,7 +462,7 @@ def schluss(ergebnis, sag):
     sag("\n==================== Zusammenfassung ====================")
     for name, r in ergebnis.items():
         sag(f"{name:9s} {satz(name, r)}")
-    ohne = [r for n, r in ergebnis.items() if n != "schritte" and r["urteil"] != "nicht gemacht"]
+    ohne = [r for n, r in ergebnis.items() if n not in ("schritte", "nachlauf") and r["urteil"] != "nicht gemacht"]
     if ohne and all(r["urteil"] == "bleibt stehen" for r in ohne):
         sag(f"=> Ohne Signal bleibt der Motor von selbst stehen, spätestens nach {max(r['weitergelaufen_s'] for r in ohne):.1f} s.")
     elif ohne and all(r["urteil"] == "läuft weiter" for r in ohne):
