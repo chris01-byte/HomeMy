@@ -24,8 +24,8 @@ ereignisse:
   - {code: 0x0112, name: OV_NO_CHOPPER_STOP, bezeichnung: "Überspannung ohne Chopper: Antriebe gestoppt", stufe: stopp, loeschen: auto, stopp: sofort, wert: "Spannung, mV", quelle: FW-74}
   # 0x02 Strom
   - {code: 0x0201, name: I_WARN, bezeichnung: "Akkustrom hoch: Warnung", stufe: warnung, loeschen: auto, wert: "Akkustrom oder sein Mittelwert, mA", quelle: FW-50}
-  - {code: 0x0202, name: I_STOP, bezeichnung: "Akkustrom zu hoch: Antriebe gestoppt", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "Akkustrom, mA", quelle: FW-50}
-  - {code: 0x0203, name: IDLE_CURRENT, bezeichnung: "Strom im Stillstand zu hoch", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Strom, mA", quelle: FW-52}
+  - {code: 0x0202, name: I_STOP, bezeichnung: "Akkustrom zu hoch: Antriebe gestoppt", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Akkustrom, mA", quelle: FW-50}
+  - {code: 0x0203, name: IDLE_CURRENT, bezeichnung: "Strom im Stillstand zu hoch", stufe: fehler, loeschen: quittung, stopp: geplant, wert: "Motion-Strom, mA", quelle: FW-52}
   - {code: 0x0204, name: CURRENT_MISMATCH, bezeichnung: "Strom fließt an den Antrieben vorbei oder eine Strommessung ist falsch", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Akkustrom minus Motion-Strom, mA", quelle: FW-53}
   - {code: 0x0205, name: LOCKED_CURRENT, bezeichnung: "Hoher Strom trotz gesperrter Antriebe: Hauptschalter öffnet", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Akkustrom, mA", quelle: FW-53}
   - {code: 0x0206, name: REVERSE_CURRENT, bezeichnung: "Strom fließt in den Akku zurück", stufe: warnung, loeschen: auto, wert: "Akkustrom, mA (negativ)", quelle: FW-54}
@@ -55,7 +55,7 @@ ereignisse:
   - {code: 0x0409, name: RAMP_TIMEOUT, bezeichnung: "Motion-Bus läuft nicht hoch", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Motion-Bus, mV", quelle: FW-63}
   - {code: 0x040A, name: PC_EFUSE_FAULT, bezeichnung: "PC-Sicherung hat abgeschaltet", stufe: warnung, loeschen: auto, wert: "-", quelle: "IO15, A3-16"}
   - {code: 0x040B, name: INA_ALERT, bezeichnung: "Strommessung meldet Grenzwert", stufe: warnung, loeschen: auto, wert: "Alarmregister INA228", quelle: FW-30}
-  - {code: 0x040C, name: MOTION_STOPPED_PLANNED, bezeichnung: "Antriebe geordnet gestoppt", stufe: info, loeschen: auto, wert: "0 Arme abgelegt und Stillstand gemeldet, 1 Höchstzeit abgelaufen", quelle: FW-64}
+  - {code: 0x040C, name: MOTION_STOPPED_PLANNED, bezeichnung: "Antriebe geordnet gestoppt", stufe: info, loeschen: auto, wert: "0 Arme abgelegt und Stillstand gemeldet, 1 Höchstzeit abgelaufen, 2 Akkustrom blieb über i_stop_ma", quelle: FW-64}
   - {code: 0x040D, name: MAIN_SWITCH_STUCK, bezeichnung: "Hauptschalter öffnet nicht: Akku trennen", stufe: fehler, loeschen: service, stopp: sofort, wert: "Akkustrom, mA, oder Systembus, mV, 2 s nach dem Ausschalten", quelle: FW-87}
   - {code: 0x040E, name: MAIN_OFF_LATE, bezeichnung: "Hauptschalter öffnet spät oder nicht", stufe: info, loeschen: auto, wert: "Akkustrom 0,1 s nach dem Ausschalten, mA", quelle: FW-87}
   - {code: 0x040F, name: MAIN_SWITCH_OPENED, bezeichnung: "Hauptschalter hat von selbst geöffnet", stufe: info, loeschen: auto, wert: "-", quelle: FW-87}
@@ -63,7 +63,7 @@ ereignisse:
   - {code: 0x0411, name: RAMP_TOO_FAST, bezeichnung: "Einschaltrampe fehlt", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Hochlaufzeit, ms", quelle: FW-67}
   - {code: 0x0412, name: MAIN_SWITCH_DROP, bezeichnung: "Hauptschalter nicht durchgesteuert", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Spannung am Hauptschalter, mV", quelle: FW-87}
   - {code: 0x0413, name: MOTION_BUS_DROP, bezeichnung: "Motion-Bus bricht im Betrieb ein", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Abstand zum Systembus, mV", quelle: FW-68}
-  - {code: 0x0414, name: MAIN_SWITCH_HOT, bezeichnung: "Hauptschalter wärmer als erwartet", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Unterschied zum Motion-Schalter, 0,1 K", quelle: FW-87}
+  - {code: 0x0414, name: MAIN_SWITCH_HOT, bezeichnung: "Hauptschalter wärmer als erwartet", stufe: fehler, loeschen: quittung, stopp: geplant, wert: "Unterschied zum Motion-Schalter, 0,1 K", quelle: FW-87}
   - {code: 0x0415, name: HW_MOTION_UNDERVOLTAGE, bezeichnung: "Motion-Gate: Unterspannung am Systembus (Hardware)", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "Systembus, mV", quelle: "FW-70, E2d"}
   - {code: 0x0416, name: IDLE_LOCK, bezeichnung: "Antriebe nach Stillstand gesperrt", stufe: info, loeschen: auto, wert: "Minuten ohne Bewegung", quelle: FW-69}
   - {code: 0x0417, name: STANDSTILL_UNKNOWN, bezeichnung: "Linux meldet nie Stillstand: Ruhestromprüfung und Sperre nach Stillstand wirken nicht", stufe: warnung, loeschen: auto, wert: "Minuten seit der Freigabe", quelle: "FW-52, FW-69"}
@@ -84,7 +84,7 @@ ereignisse:
   # 0x06 Laden
   - {code: 0x0601, name: CHARGING_START, bezeichnung: "Laden begonnen", stufe: info, loeschen: auto, wert: "Ladestrom, mA", quelle: FW-91}
   - {code: 0x0602, name: CHARGING_END, bezeichnung: "Laden beendet", stufe: info, loeschen: auto, wert: "geladene Ladung, mAh", quelle: FW-92}
-  - {code: 0x0603, name: HALL_SIGNAL_INVALID, bezeichnung: "Ladestromsensor: Spannung zu hoch", stufe: fehler, loeschen: auto, stopp: sofort, wert: "Sensorspannung, mV (3300 = Messbereich überschritten)", quelle: FW-93}
+  - {code: 0x0603, name: HALL_SIGNAL_INVALID, bezeichnung: "Ladestromsensor: Spannung zu hoch", stufe: fehler, loeschen: auto, stopp: geplant, wert: "Sensorspannung, mV (3300 = Messbereich überschritten)", quelle: FW-93}
   - {code: 0x0604, name: BATTERY_CAPACITY_MEASURED, bezeichnung: "Akkukapazität gemessen", stufe: info, loeschen: auto, wert: "Kapazität aus dem Zyklus voll bis Stufe 3, mAh", quelle: "FW-45, pmu-battery.md"}
   - {code: 0x0605, name: SOC_SET_FULL, bezeichnung: "Ladezustand auf „voll“ gesetzt", stufe: info, loeschen: auto, wert: "Schätzung davor, 0,1 % (65535 = unbekannt)", quelle: "FW-45, pmu-battery.md"}
   - {code: 0x0606, name: HALL_NO_SIGNAL, bezeichnung: "Ladestromsensor ohne Signal: Laden wäre nicht erkennbar", stufe: stopp, loeschen: auto, stopp: geplant, wert: "Sensorspannung, mV", quelle: FW-93}

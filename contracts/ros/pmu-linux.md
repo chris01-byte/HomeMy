@@ -23,7 +23,7 @@ The heartbeat to the PMU carries the state of the whole chain, not only of the s
 | Lifecycle state from the bridge younger than 0.5 s | that state | as reported |
 | Bridge silent (> 0.5 s) or its connection closed, for at least 1 s; motion locked or still starting | FAULT | motion stays or gets locked, LED red |
 | The same with motion enabled | arms first, see below, for at most 4 s without the bridge | planned stop, then locked, LED red |
-| Bridge receives no lifecycle state for `lifecycle_timeout_s` (0.5 s) and sends SILENT instead of a state | as above, with motion enabled for at most 12 s | as above |
+| Bridge receives no lifecycle state for `lifecycle_timeout_s` (0.5 s) and sends SILENT instead of a state | as above, with motion enabled until the PMU has locked | as above |
 | Bridge started, no lifecycle state received yet | BOOTING (or `fixed_lifecycle_state` while no lifecycle manager exists) | motion inhibited |
 | `motion_flags` older than 0.5 s, running number going back, or new start identifier (open: needs the `homemy_interfaces` message) | bridge sends FAULT, then SELF_TEST; a new enable is needed | motion locked |
 | CAN disturbed | frames are dropped, shown as `link_error` and never sent later; the heartbeat goes on as soon as the bus allows | HEARTBEAT_LOST while it lasts |
@@ -34,7 +34,7 @@ Bench and simulation use a fixed state instead (`--linux-state`, `--linux-source
 
 **Arms first (owner decision 2026-12-24, `docs/decisions/2026-12-24-silent-robot-software.md`).** FAULT locks motion at once, and raised arms drop. When the robot software falls silent while motion is enabled, or reports BOOTING or SELF_TEST because it has just started again, the service sends MOTION_STOP_PLANNED and keeps the last ready state in the heartbeat until motion is LOCKED; only then FAULT or the reported state follows. The time is limited:
 
-- 12 s (`ARMS_FIRST_S`: `arms_park_max_ms` and 2 s) while `pmu_bridge` is there, because it carries PARK_ARMS to the motion controller and its flags back;
+- as long as the PMU itself waits for the arms (`arms_park_max_ms`, 20 s; the service ends it after 32 s in any case, `ARMS_FIRST_S`) while `pmu_bridge` is there, because it carries PARK_ARMS to the motion controller and its flags back;
 - 4 s (`BRIDGE_BACK_S`) after its last word, because without it nobody hears PARK_ARMS and the wheels may still turn; systemd starts it again after 0.5 s; in tests that waited 1 s it was heard again after 1.5 to 3.5 s in all.
 
 A FAULT that the lifecycle manager reports itself still locks at once: it does so only when the arms are down or nobody can lay them down. Without any heartbeat (service or computer dead) the PMU locks after 0.5 s as before.

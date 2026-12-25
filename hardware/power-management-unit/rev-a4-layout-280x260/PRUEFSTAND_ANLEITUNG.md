@@ -162,9 +162,9 @@ cd src/homemy_pmu_service && python3 -m homemy_pmu_service --can can0 --linux-st
 | 4.7 | **Jede Fehlerleitung einmal**, je 5 s an `TP16`: `TP22` über 330 Ω, `TP23` über 330 Ω, `TP29` über 2,2 kΩ, `TP37` über 1 kΩ | 0x0402, 0x0403, 0x0404 (nach 3 s), 0x040A. Es wechselt immer **nur der eine** Eingang. Danach „Fehler quittieren“ |
 | 4.8 | `J15` abziehen und stecken; `TH20` mit einer Pinzette kurzschließen; `TH21` mit dem Finger wärmen | nach 2 s 0x0308; nach 2 s 0x0304; nur `TH21` steigt |
 | 4.9 | Dienst beenden, 10 s warten, starten | Streifen nach 0,5 s rot, 0x0501; `TP43` pulst wie in 1.5; danach wieder gelb. Hauptschalter bleibt ein |
-| 4.10 | Taster kurz | 0x0504, Streifen violett; ohne Meldung „Linux ist aus“ nach 90 s 0x0503 und 0x0506, `TP6` fällt, Zustand „aus“ |
+| 4.10 | Taster kurz | 0x0504, Streifen violett; ohne Meldung „Linux ist aus“ nach 100 s 0x0503 und 0x0506, `TP6` fällt, Zustand „aus“ |
 | 4.11 | Im Zustand „aus“: Taster kurz | startet normal |
-| 4.12 | Taster **8 s halten** | nach 3 s schnelles violettes Blitzen, nach 5 s 0x050B und aus |
+| 4.12 | Taster **8 s halten** | nach 3 s schnelles violettes Blitzen; nach 5 s endet es, 0x050B und aus |
 | 4.13 | **Zwangs-Aus der Hardware:** `J21` Pin 5 fest an Masse (ESP32 steht), freies Ende des Drahts an `TP14` mit `TP33` verbinden (Selbsthaltung). Taster kurz; nach 6 s neu drücken und halten | Hauptschalter öffnet nach **8,8 bis 23,3 s**, Zeit notieren; 2 s weiter halten, er bleibt aus. Drähte lösen. Öffnet er nach 25 s nicht: Netzteil aus, `U16` prüfen |
 | 4.14 | Im Betrieb `TP19` kurz über 1 kΩ an `TP16` | Hauptschalter sofort aus, bleibt aus; 0x0401, danach 0x0506, dazwischen eventuell 0x0903 |
 | 4.15 | Netzteil auf 34,8 V; 34,3 V; zurück auf 36 V; dann 32,8 V | nach 10 s 0x0101; nach 5 s 0x0102; Meldungen gehen weg; nach 5 s 0x0103 und Herunterfahren |

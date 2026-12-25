@@ -150,7 +150,9 @@ def generate_launch_description():
                 condition=IfCondition(LaunchConfiguration("use_imu")),
             ),
             # ---------------------------------------------- driving and missions
-            include("homemy_motion_gate", "motion_gate.launch.py"),
+            include("homemy_motion_gate", "motion_gate.launch.py", {
+                "pmu_status_topic": PythonExpression(
+                    ["'' if '", LaunchConfiguration("use_lifecycle_bridge"), "'.lower() == 'true' else '/pmu/status'"])}),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(share("homemy_manual_drive", "launch", "manual_drive.launch.py")),
                 condition=IfCondition(LaunchConfiguration("use_controller")),

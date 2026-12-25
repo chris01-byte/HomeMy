@@ -99,9 +99,9 @@ parameter:
   # --- Abläufe, Lebenszeichen, Freigabe (FW-12 bis FW-21, FW-60 bis FW-66)
   - {id: 0x0401, name: heartbeat_stale_ms, bezeichnung: "Lebenszeichen Linux veraltet nach", einheit: ms, klasse: schutz, start: 500, min: 200, max: 1000, quelle: "FW-21, A16", hw: [1360, 360, unter, "Hardware-Watchdog, kürzeste Zeit 1,36 s"]}
   - {id: 0x0402, name: linux_start_timeout_s, bezeichnung: "Frist für den Linux-Start", einheit: s, klasse: betrieb, start: 120, min: 30, max: 600, quelle: "FW-13, A16"}
-  - {id: 0x0403, name: shutdown_timeout_s, bezeichnung: "Frist für das Herunterfahren", einheit: s, klasse: betrieb, start: 90, min: 10, max: 300, quelle: "FW-12, A16"}
+  - {id: 0x0403, name: shutdown_timeout_s, bezeichnung: "Frist für das Herunterfahren", einheit: s, klasse: betrieb, start: 100, min: 10, max: 300, quelle: "FW-12, A16; Arme bis 20 s"}
   - {id: 0x0404, name: poweroff_after_ready_ms, bezeichnung: "Nachlauf nach „Linux fährt aus“", einheit: ms, klasse: betrieb, start: 10000, min: 1000, max: 60000, quelle: Vertrag}
-  - {id: 0x0405, name: arms_park_max_ms, bezeichnung: "Höchstzeit für das Ablegen der Arme", einheit: ms, klasse: betrieb, start: 10000, min: 1000, max: 30000, quelle: "FW-64, E4a"}
+  - {id: 0x0405, name: arms_park_max_ms, bezeichnung: "Höchstzeit für das Ablegen der Arme", einheit: ms, klasse: betrieb, start: 20000, min: 1000, max: 30000, quelle: "FW-64, E4a; Entscheidung 2026-12-25"}
   # 0x0406 (switch_check_drop_mv) entfallen: ersetzt durch 0x0410, Kennung wird nicht wieder vergeben
   - {id: 0x0407, name: switch_check_time_ms, bezeichnung: "Prüfung Motion-Schalter: Zeit je Abfall des gesperrten Motion-Busses", einheit: ms, klasse: betrieb, start: 5000, min: 500, max: 30000, quelle: "FW-65, E4b"}
   - {id: 0x0408, name: drives_off_timeout_ms, bezeichnung: "Frist: Antriebe über CAN abgeschaltet", einheit: ms, klasse: betrieb, start: 1000, min: 500, max: 10000, quelle: "FW-66, E4b"}

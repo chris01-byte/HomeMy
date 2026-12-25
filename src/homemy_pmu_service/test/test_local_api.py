@@ -203,7 +203,8 @@ def test_silence_waits_no_longer_than_it_may(setup, monkeypatch):
     bridge.param("SAVE_ALL")
     bridge.command("FAULT_ACKNOWLEDGE")
     robot = Robot(path, bridge, park_s=None)                       # nobody lays down the arms
-    monkeypatch.setattr(bridge_module, "ARMS_FIRST_S", 1.5)        # 12 s, longer than the PMU waits
+    assert bridge_module.ARMS_FIRST_S * 1000 > bridge.params[0x0405]["max"]        # the PMU ends the stop, not the service
+    monkeypatch.setattr(bridge_module, "ARMS_FIRST_S", 1.5)
     enable(bridge)
     robot.state = "SILENT"
     states, seconds, planned = how_it_stopped(bridge, 5)

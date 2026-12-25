@@ -65,6 +65,9 @@
           </Sequence>
         </Repeat>
       </ForceSuccess>
+      <!-- Only the place counts here, not the heading, and not how the drive ended. If it broke off this close to the goal,
+           the result is a success with the error code of the controller (test/test_navigation_tree.py). The mission manager
+           then tries again. -->
       <GoalReached goal="{goal}" robot_base_frame="base_link"/>
     </Sequence>
   </BehaviorTree>

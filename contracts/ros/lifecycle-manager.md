@@ -38,8 +38,8 @@ Both work with several threads (`MultiThreadedExecutor`), so their subscriptions
 
 1. SHUTTING_DOWN (LED violet), new operations refused.
 2. `/pmu/motion_stop_planned`: the PMU asks for parked arms and locks motion.
-3. Wait until the PMU reports motion LOCKED, at most `shutdown_motion_timeout_s` (12 s = `arms_park_max_ms` + 2 s; otherwise E-SAFE-002), then until the motion bus is below 12 V, at most 2 s more.
-4. `poweroff_command` (`systemctl poweroff`). The poweroff unit then tells the PMU (`pmu-linux.md`), which switches off 10 s later. From the button press to POWEROFF_READY at most 75 s of the 90 s that the PMU waits: `TimeoutStopSec` and `DefaultTimeoutStopSec` 10 s, the first phase limited by `JobTimeoutSec` of `shutdown.target`.
+3. Wait until the PMU reports motion LOCKED, at most `shutdown_motion_timeout_s` (32 s; the PMU itself locks after `arms_park_max_ms`, 20 s; otherwise E-SAFE-002), then until the motion bus is below 12 V, at most 2 s more.
+4. `poweroff_command` (`systemctl poweroff`). The poweroff unit then tells the PMU (`pmu-linux.md`), which switches off 10 s later. From the button press to POWEROFF_READY at most 83 s, or 95 s if the PMU does not lock in time, of the 100 s that the PMU waits: `TimeoutStopSec` and `DefaultTimeoutStopSec` 10 s, the first phase limited by `JobTimeoutSec` of `shutdown.target`.
 
 `pmu_bridge` runs with `take_over_shutdown:=true` so that the PMU service does not power off on its own.
 

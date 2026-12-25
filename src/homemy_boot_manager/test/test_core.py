@@ -115,7 +115,7 @@ def test_shutdown_timeout_records_fault():
     w.run(3)
     w.motion_locked = False
     assert w.lc.request_shutdown("ROS", w.t)[0]
-    w.run(11.8)
+    w.run(31.8)
     assert "poweroff" not in w.actions
     w.run(0.4)
     assert w.actions[-1] == "poweroff" and [f.code for f in w.lc.take_faults()] == ["E-SAFE-002"]
@@ -154,9 +154,9 @@ def test_failed_check_lays_down_the_arms_first():
         else:
             w.mission_ok = False
         w.run(0.1)
-        if broken == "time":                            # nobody parks the arms: not longer than 12 s
+        if broken == "time":                            # nobody parks the arms: not longer than 32 s
             assert w.lc.state != FAULT
-            w.run(11.5)
+            w.run(31.5)
             assert w.lc.state != FAULT
             w.run(0.7)
         assert w.lc.state == FAULT

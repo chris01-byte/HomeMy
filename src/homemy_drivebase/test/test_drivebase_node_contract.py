@@ -525,14 +525,14 @@ class NodeSafetyContractTests(unittest.TestCase):
     def power_node(self):
         """Node ohne ROS, in dessen Motoren unsere Werte stehen."""
         node = method_class(
-            '_settings', '_settings_kept', '_notice_power_loss', '_on_cmd_vel', '_poll_encoder_feedback')()
+            '_settings', '_settings_kept', '_notice_power_loss', '_write_ramps', '_on_cmd_vel', '_poll_encoder_feedback')()
         node.left_motor_id, node.right_motor_id = 1, 2
         node.accel_register, node.decel_register, node.start_speed_register = 0x1E, 0x1F, 0x20
         node.accel_ms, node.decel_ms, node.start_speed_rpm = 99, 99, 5
         node.motors = {(motor, register): value for motor in (1, 2)
                        for register, value in ((0x1E, 99), (0x1F, 99), (0x20, 5))}
         node._read_register = lambda motor, register: node.motors[motor, register]
-        node.motors_on_since, node.wait_for_zero = None, False
+        node.motors_on_since, node.wait_for_zero, node.loss_noticed = None, False, False
         node.cmd_v = node.cmd_w = 0.1
         node.max_linear = node.max_angular = 1.0
         node._clamp = lambda value, low, high: max(low, min(high, value))
@@ -561,6 +561,26 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node._on_cmd_vel(self.command(0.0))
                 node._on_cmd_vel(self.command(0.1))
                 self.assertEqual((node.cmd_v, node.active_wheel_cmd), (0.1, (0.1, 0.0)))
+
+    def test_as_long_as_our_values_do_not_get_in_it_is_the_same_loss_of_power(self):
+        """Beim zweiten Verbinden zaehlte derselbe Stromausfall noch einmal und beendete eine Fahrt, die inzwischen lief."""
+        node = self.power_node()
+        node.rs485_ready = True
+        node.motors[2, 0x20] = 30
+        answers = [False] + 20 * [True]                     # die erste Antwort auf dem Bus geht verloren
+        node._write_register = lambda motor, register, value: answers.pop(0) and not node.motors.update({(motor, register): value})
+        self.assertTrue(node._notice_power_loss())
+        since = node.motors_on_since
+        self.assertFalse(node._write_ramps())
+        node._on_cmd_vel(self.command(0.0))
+        node._on_cmd_vel(self.command(0.1))
+        self.assertTrue(node._notice_power_loss())          # zwei Sekunden spaeter, neu verbunden
+        self.assertEqual((node.motors_on_since, node.wait_for_zero, node.cmd_v), (since, False, 0.1))
+        self.assertTrue(node._write_ramps())
+        node.motors[1, 0x1E] = 100                          # jetzt ist es ein neuer
+        self.assertTrue(node._notice_power_loss())
+        self.assertGreater(node.motors_on_since, since)
+        self.assertTrue(node.wait_for_zero)
 
     def test_a_pulled_usb_cable_changes_nothing_in_the_motors_and_heals_by_itself(self):
         node = self.power_node()
