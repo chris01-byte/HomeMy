@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import math
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, Union
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -95,18 +95,83 @@ class RouteFollower:
         return 0.0, 1.0
 
 
+class LineFollower:
+    """A practised person at the direction pad who keeps to a line through narrow doors, with many short taps. Pure logic; no ROS.
+
+    ``RouteFollower`` only heads for the next point, which leaves it a few centimetres beside the line on the way there. This one
+    looks at the line a little ahead of the robot. It stops and turns only at sharp bends.
+    """
+
+    def __init__(self, waypoints: List[Tuple[float, float]], ahead_m: float = 0.12, sharp_deg: float = 25.0,
+                 start_turn_deg: float = 9.0, stop_turn_deg: float = 1.5, tap_from_deg: float = 0.8) -> None:
+        self.waypoints = list(waypoints)
+        self.index = 0                      # of the point it is on the way to
+        self.ahead = ahead_m
+        self.sharp, self.start_turn, self.stop_turn, self.tap_from = (
+            math.radians(v) for v in (sharp_deg, start_turn_deg, stop_turn_deg, tap_from_deg))
+        self.turning, self.calls = True, 0
+        legs = list(zip(self.waypoints, self.waypoints[1:]))
+        self.lengths = [math.dist(a, b) for a, b in legs]
+        self.headings = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in legs]
+
+    @property
+    def done(self) -> bool:
+        return self.index >= len(self.waypoints)
+
+    def _bend(self, leg: int) -> bool:
+        """The robot has to stop at the end of this leg."""
+
+        return (leg + 1 >= len(self.lengths)
+                or abs(math.remainder(self.headings[leg + 1] - self.headings[leg], 2 * math.pi)) > self.sharp)
+
+    def press(self, pose: Tuple[float, float, float]) -> Tuple[float, float]:
+        """Return (turn axis, drive axis) for the current pose."""
+
+        x, y, yaw = pose
+        self.index = max(self.index, 1)     # the first point only says where the line begins
+        along = 0.0
+        while not self.done:
+            leg = self.index - 1
+            (ax, ay), heading = self.waypoints[leg], self.headings[leg]
+            along = (x - ax) * math.cos(heading) + (y - ay) * math.sin(heading)
+            if along < self.lengths[leg] - (0.02 if self._bend(leg) else 0.0):
+                break
+            self.turning = self.turning or self._bend(leg)
+            self.index += 1
+        if self.done:
+            return 0.0, 0.0
+        leg, rest = self.index - 1, max(0.0, along) + self.ahead
+        while rest > self.lengths[leg] and not self._bend(leg):
+            rest -= self.lengths[leg]
+            leg += 1
+        tx = self.waypoints[leg][0] + rest * math.cos(self.headings[leg])
+        ty = self.waypoints[leg][1] + rest * math.sin(self.headings[leg])
+        error = math.remainder(math.atan2(ty - y, tx - x) - yaw, 2 * math.pi)
+        self.calls += 1
+        if self.turning and abs(error) < self.stop_turn:
+            self.turning = False
+        elif not self.turning and abs(error) > self.start_turn:
+            self.turning = True
+        turn = math.copysign(1.0, error)
+        if self.turning:                    # the last degrees with taps: the robot turns on for a moment after each
+            return (turn if abs(error) > 0.25 or self.calls % 5 == 0 else 0.0), 0.0
+        tap = abs(error) > self.tap_from and self.calls % 5 < (1 if abs(error) < 0.05 else 2)
+        return (turn if tap else 0.0), 1.0
+
+
 def load_route(world_file: str) -> List[Tuple[float, float]]:
     with open(world_file, encoding="utf-8") as handle:
         data = json.load(handle)
     return [(float(x), float(y)) for x, y in data["mapping_route"]["waypoints"]]
 
 
-def load_follower(world_file: str) -> RouteFollower:
-    """The person for this world; ``mapping_route.person`` sets how carefully it steers."""
+def load_follower(world_file: str) -> Union[RouteFollower, LineFollower]:
+    """The person for this world; ``mapping_route.person`` sets how carefully it steers. ``line``: it keeps to the line."""
 
     with open(world_file, encoding="utf-8") as handle:
-        person = json.load(handle)["mapping_route"].get("person", {})
-    return RouteFollower(load_route(world_file), **person)
+        person = dict(json.load(handle)["mapping_route"].get("person", {}))
+    kind = LineFollower if person.pop("line", False) else RouteFollower
+    return kind(load_route(world_file), **person)
 
 
 class SimController(Node):
@@ -126,7 +191,7 @@ class SimController(Node):
         declare("button_count", 13)
         declare("drive_axis", AXIS_DRIVE)
 
-        self.follower: Optional[RouteFollower] = None
+        self.follower: Union[RouteFollower, LineFollower, None] = None
         if self.get_parameter("follow_route").value:
             world_file = str(self.get_parameter("world_file").value)
             if not world_file:
