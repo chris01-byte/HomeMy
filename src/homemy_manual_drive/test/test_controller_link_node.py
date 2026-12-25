@@ -1,6 +1,8 @@
 """The radio-link watchdog as a ROS node. A FIFO stands in for /dev/input/eventN: reports in it keep the link up."""
 
+import contextlib
 import os
+import shutil
 import time
 
 import pytest
@@ -32,10 +34,13 @@ class Bench:
         self.executor.add_node(self.listener)
         self.writers = {}
 
-    def connect(self, name):
+    def appears(self, name):
         (self.root / "sys" / name / "device").mkdir(parents=True)
         os.mkfifo(self.root / "dev" / name)
         (self.root / "sys" / name / "device" / "name").write_text("Wireless Controller Motion Sensors\n")
+
+    def connect(self, name):
+        self.appears(name)
         end = time.monotonic() + 5.0
         while name not in self.writers:                                 # the kernel writes, whether anybody reads or not
             assert time.monotonic() < end, "nobody listens"
@@ -48,7 +53,8 @@ class Bench:
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             for name in reporting:
-                os.write(self.writers[name], REPORT)
+                with contextlib.suppress(BrokenPipeError):              # nobody listens just now
+                    os.write(self.writers[name], REPORT)
             self.executor.spin_once(timeout_sec=0.004)
 
     def close(self):
@@ -94,10 +100,13 @@ def test_with_two_controllers_nobody_can_tell_which_one_steers(bench):
     bench.connect("event7")
     bench.spin(0.4, reporting=["event7"])
     assert bench.heard[-1][1] is True
-    os.close(bench.writers.pop("event7"))
-    for name in ("event8",):
-        (bench.root / "sys" / name / "device").mkdir(parents=True)
-        os.mkfifo(bench.root / "dev" / name)
-        (bench.root / "sys" / name / "device" / "name").write_text("Wireless Controller Motion Sensors\n")
-    bench.spin(0.6)
-    assert bench.heard[-1][1] is False and "More than one" in bench.node.trouble
+
+    bench.appears("event8")                                             # the first one goes on reporting
+    bench.spin(0.5, reporting=["event7"])
+    seen = time.monotonic()
+    bench.spin(0.5, reporting=["event7"])
+    assert not any(up for at, up in bench.heard if at > seen) and "More than one" in bench.node.trouble
+
+    shutil.rmtree(bench.root / "sys" / "event8")                        # switched off again
+    bench.spin(0.6, reporting=["event7"])
+    assert bench.heard[-1][1] is True and bench.node.trouble == ""

@@ -16,7 +16,8 @@ A watchdog for this was built on 2026-11-19 and removed the same day: driving by
 - Mapping mode stays on. As soon as the controller has been heard again for 0.1 s without a gap, the robot does what is pressed, as the owner decided on 2026-11-16. Whoever still holds the pad drives on.
 - The app shows the controller as connected only while it is heard. What the driver merely repeats no longer keeps mapping mode from ending by itself.
 - Missions do not need the controller.
-- If two controllers are connected, nobody can tell which one steers, and nobody drives.
+- If two controllers are connected, nobody can tell which one steers, and nobody drives. A second one is noticed within a second.
+- If the watchdog itself fails, the gate shuts after 0.2 s, and the watchdog is started again.
 
 Not selected: a shorter supervision timeout in Bluetooth. It depends on the adapter, needs root rights, and says nothing when the driver of the joystick hangs.
 
@@ -32,7 +33,7 @@ Whole software, a mapping drive through the second home, "forwards" held while t
 | Way after the loss, 0.12 m/s | 130 cm in 11 s, then it hit the shoe cabinet | 4 to 6 cm, standing after 0.6 s (three times) |
 | Afterwards | | drives on when the radio is back, all rooms, map saved, no contact |
 
-With R1 (0.20 m/s) the way is longer by the speed; the end-to-end test allows 15 cm.
+In the bench with the three real drivers: 6 to 7 cm with R1 at 0.20 m/s (four times, forwards and backwards), 12° when turning at 0.7 rad/s, 4 cm at 0.12 m/s.
 
 ## Impact
 
@@ -41,7 +42,7 @@ With R1 (0.20 m/s) the way is longer by the speed; the end-to-end test allows 15
 ## Validation
 
 - `homemy_manual_drive` 26 tests (new: the parts without ROS, the check program, the node at a FIFO that stands in for the input device), `homemy_motion_gate` 97, `homemy_mapping_mode` 58, `homemy_simulation` 116: all passed.
-- The bench with the three real drivers and a held direction while the radio is lost (`test_robot_profile_sim.py`): passed.
+- The bench with the three real drivers and a held direction while the radio is lost (`test_robot_profile_sim.py`), and the same in the end-to-end test of the mapping drive (`test_drive_sim_e2e.py`): passed.
 - The mapping drive above, and the round of GitHub ("runde") maps with three such losses from now on.
 - Not tested: the real controller, the real Bluetooth adapter, the robot.
 

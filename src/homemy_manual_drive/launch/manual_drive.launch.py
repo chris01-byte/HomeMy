@@ -44,6 +44,8 @@ def generate_launch_description():
                 executable="controller_link",
                 name="controller_link",
                 output="screen",
+                respawn=True,           # without it nobody drives by hand; back again, it has to hear the controller first
+                respawn_delay=1.0,
                 parameters=[params_file],
                 condition=IfCondition(LaunchConfiguration("start_joy_driver")),
             ),

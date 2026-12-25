@@ -64,9 +64,12 @@ class ControllerLinkNode(Node):
             self.get_logger().warning(trouble + " Nobody can drive by hand.")
         self.trouble = trouble
 
+    def _sensors(self) -> list:
+        return motion_sensors(list_input_devices(self.sys_class_input, self.dev_input), self.pattern)
+
     def _read_loop(self) -> None:
         while not self.stop_event.is_set():
-            found = motion_sensors(list_input_devices(self.sys_class_input, self.dev_input), self.pattern)
+            found = self._sensors()
             if len(found) == 1:
                 self._follow(found[0].event_path)
             else:
@@ -83,8 +86,13 @@ class ControllerLinkNode(Node):
         self._say_once("")
         self.get_logger().info(f"Listens to the motion sensors of the controller on {path}.")
         decoder = EventDecoder()
+        looked_at = time.monotonic()
         try:
             while not self.stop_event.is_set():
+                if time.monotonic() - looked_at > self.rescan_period_s:
+                    looked_at = time.monotonic()
+                    if len(self._sensors()) > 1:    # joy_node takes the other one, should it start again
+                        return
                 if not select.select([fd], [], [], 0.05)[0]:
                     continue
                 for data in read_available(fd):
