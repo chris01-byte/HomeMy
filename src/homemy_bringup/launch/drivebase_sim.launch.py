@@ -18,7 +18,6 @@ from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 
 
 def share(package, *parts):
@@ -37,7 +36,6 @@ def generate_launch_description():
                 default_value="false",
                 description="true: unlock the driver against the simulated motors.",
             ),
-            DeclareLaunchArgument("motor_ramps", default_value="true", description="The motors follow their ramp registers, like the real ones."),
             Node(
                 package="homemy_simulation",
                 executable="sim_base",
@@ -49,7 +47,7 @@ def generate_launch_description():
                         "geometry_file": share("homemy_description", "config", "geometry.yaml"),
                         "drive_interface": "modbus",
                         "modbus_port_link": port,
-                        "motor_ramps": ParameterValue(LaunchConfiguration("motor_ramps"), value_type=bool),
+                        "motor_ramps": True,            # they follow their ramp registers, like the real ones
                     }
                 ],
             ),
