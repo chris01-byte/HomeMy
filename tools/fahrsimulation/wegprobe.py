@@ -48,7 +48,10 @@ UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # 
 UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]))
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
 L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
-STRAHLEN, SCHRITT, KASTEN = 1080, 0.05, 0.03                      # Kästchen wie auf den Karten des Roboters (slam_toolbox.yaml)
+STRAHLEN, SCHRITT, KASTEN = 2160, 0.05, 0.03                      # Kästchen wie auf den Karten des Roboters (slam_toolbox.yaml)
+# So lange muss der Weg wieder frei sein, bevor es weitergeht: die Bewegungsfreigabe (clear_time_s) und der Halteriegel des L2. Ohne das
+# kam der Roboter hier von einer Wand weg, an der er mit der ganzen Software zwei Minuten lang stand (25.12.2026).
+WIEDER_AUF = {"Freigabe": TOR["clear_time_s"], "L2": 2.5}
 # So lange rechnet die Türregel an einer Antwort, und so lange braucht ein Fahrbefehl bis zum Rad, in Schritten. Ohne das sah
 # diese Rechnung nicht, dass der L2 den Roboter mit einem zu trägen Bogen in jeder zweiten engen Tür anhielt (24.12.2026).
 ANTWORT, BEFEHL = (2, 7), 4
@@ -470,7 +473,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             continue
         if regel:
             regel.set_path(roh, geglaubt()[:2])
-        p, i, stand, naechster, gesperrt, wartet = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0
+        p, i, stand, naechster, gesperrt, wartet, zu_bis, halter = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0, 0.0, ""
         while t < frist:
             vorhin.append((geglaubt(), (x, y, g), rad))
             if t >= naechster:                                          # Laser und Türregel einmal je Sekunde
@@ -484,7 +487,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if abs(w) < 0.10 and len(wohnung.klinken):
                         regel.look_beside((kx, ky, kg), lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg), punkte)
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte))
-                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late)
+                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
+                                                                    **(dict(wedged=regel.wedged, on_map=rahmen) if hasattr(regel, "wedged") else {}))
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
@@ -569,10 +573,15 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 if not frei and wer:
                     halte[wer + " mal"] += gesperrt == 0.0
                     halte[wer + " s"] += 2 * SCHRITT
-                gesperrt = 0.0 if frei else gesperrt + 2 * SCHRITT
+                if not frei:
+                    halter, zu_bis = wer, t + WIEDER_AUF.get(wer, 0.0)
+                offen_zurueck = halter == "L2" and v < -0.001           # auf der eigenen Spur zurück darf er auch bei geschlossenem Riegel
+                gesperrt = 0.0 if frei and (t >= zu_bis or offen_zurueck) else gesperrt + 2 * SCHRITT
             if gesperrt > 0.0:
-                fahr = dreh = v = w = 0.0
+                fahr = dreh = 0.0
                 unterwegs = collections.deque([(0.0, 0.0)] * BEFEHL)
+                if halter not in WIEDER_AUF:                            # sonst laufen die Befehle davor weiter: Die Freigabe prüft das volle Tempo
+                    v = w = 0.0
             rad = rad[0] + fahr * math.cos(rad[2]) * SCHRITT, rad[1] + fahr * math.sin(rad[2]) * SCHRITT, rad[2] + dreh * SCHRITT
             laut_raedern = np.array([x + fahr * math.cos(g) * SCHRITT, y + fahr * math.sin(g) * SCHRITT, g + dreh * SCHRITT])
             if echt is None:
@@ -628,6 +637,13 @@ def tuerversatz(wohnung, spur):
     return aus
 
 
+def drehungen(spur):
+    """(Grad insgesamt, Sekunden auf der Stelle): ein Weg, der jede Sekunde anders liegt, lässt ihn sich hin und her drehen."""
+    s = np.array(spur).reshape(-1, 3)
+    dreh, fahr = np.abs(np.diff(s[:, 2])), np.hypot(*np.diff(s[:, :2], axis=0).T)
+    return float(np.degrees(dreh.sum())), 4 * SCHRITT * int(((dreh > math.radians(1.0)) & (fahr < 0.002)).sum())
+
+
 def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer=None, abstand=None, rutschen=(0.0, 0.0), nur=(),
           sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # damit auch der Planer endet
@@ -647,7 +663,8 @@ def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer
             a, b = paare[(k + saat) % len(paare)]
             r = fahren(wohnung, planer, verzug, rng, wohnung.ziele[a], wohnung.ziele[b], tuerweg, abstand=abstand, rutschen=rutschen, wandern_mal=wandern)
             aus.append(dict(von=a, nach=b, an=r[0], anlaeufe=r[1], abstand=round(100 * r[2], 1), klemmen=r[3], tueren=tuerversatz(wohnung, r[4]), dauer=round(r[5]),
-                            sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6]), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
+                            sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6]), gedreht=round(drehungen(r[4])[0]),
+                            stelle=round(drehungen(r[4])[1], 1), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
             print("#" + json.dumps(aus[-1], ensure_ascii=False), flush=True)
     finally:
         planer.ende()
@@ -703,6 +720,7 @@ if __name__ == "__main__":
           f"{sum(f['abstand'] <= 0.05 for f in alle)} mit Berührung, kleinster Abstand {min(f['abstand'] for f in alle):.1f} cm, Median {np.median([f['abstand'] for f in alle]):.1f} cm; "
           f"{len(versatz)} Türen, im Mittel {versatz.mean():.1f} cm neben der Mitte, größter {versatz.max():.1f} cm")
     print(f"   Wegsprünge über 15 Grad: {sum(f['spruenge'] for f in alle)} in {sum(f['spruenge'] > 0 for f in alle)} Fahrten, größter {max(f['sprung'] for f in alle)} Grad; Dauer im Median {np.median([f['dauer'] for f in alle]):.0f} s")
+    print(f"   Gedreht je Fahrt im Mittel {np.mean([f['gedreht'] for f in alle]):.0f} Grad, davon {np.mean([f['stelle'] for f in alle]):.1f} s auf der Stelle")
     halte = sum((collections.Counter(f["halte"]) for f in alle), collections.Counter())
     print("   Angehalten:", ", ".join(f"{wer} {halte[wer + ' mal']:.0f}-mal, zusammen {halte[wer + ' s']:.0f} s" for wer in ("Freigabe", "L2")))
     orte = collections.Counter((k[0], round(k[1] * 2) / 2, round(k[2] * 2) / 2) for f in alle for k in f["klemmen"])

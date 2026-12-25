@@ -49,6 +49,9 @@ STATUS = {"modus": "/homemy/mapping_mode/status_json", "karte": "/homemy/map_man
 
 
 ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten des L2, die zu alt bei ihm ankommen
+# Öfter als das, und der Auftrag gelang nicht: Schuld war der Rechner. Auf GitHub stand der Roboter so mit 241 alten Meldungen drei
+# Minuten in einer Tür, durch die er am selben Tag ohne eine einzige fuhr (25.12.2026). Eigener Rückgabewert, wie EX_TEMPFAIL.
+ZU_LANGSAM, RECHNER_ZU_LANGSAM = 100, 75
 # Auf dem Roboter hat die Software den Rechner für sich, hier teilt sie ihn mit der nachgebildeten Welt. Als der Prüfrechner
 # zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
 EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
@@ -727,6 +730,9 @@ def main():
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
+    if not gut and not args.ausfall and griff_ein["zu_spaet"] > ZU_LANGSAM:
+        print(f"Der Prüfrechner kam {griff_ein['zu_spaet']}-mal nicht mit. Diese Fahrt sagt nichts über den Roboter.")
+        return RECHNER_ZU_LANGSAM
     return 0 if gut else 1
 
 

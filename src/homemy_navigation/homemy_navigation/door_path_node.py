@@ -276,7 +276,7 @@ class DoorPathNode(Node):
         spot = self.doors.where(robot, self.wheels.spinning)
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
-                                self.held or self._seconds() - self.held_at < HELD_FOR)
+                                self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.on_map)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -287,7 +287,7 @@ class DoorPathNode(Node):
                 self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again." + left * self.way_back.astray)
             return None
         if not went:
-            why = "Stuck in a door" if spot.in_a_door else "The wheels spin"
+            why = "No room to turn here" if self.way_back.wedged else "Stuck in a door" if spot.in_a_door else "The wheels spin"
             self.get_logger().info(f"{why}: goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
         return back_path(way, self.beyond, original)
 
@@ -398,11 +398,12 @@ class DoorPathNode(Node):
 
     def _tell(self) -> None:
         """Five times a second while it holds: how little room is enough beside the robot, and that it goes back on the way
-        measured here. Silence means the usual margin, and the L2 lets it go back only as its last commands led here."""
+        measured here. Silence means the usual margin, and the L2 lets it go back only as its last commands led here: beside a
+        wall that is what the owner has allowed, however long ago it came, and the scanner must see the rear."""
 
         if self.doors is None or self.fitted_at is None or self.get_clock().now() - self.fitted_at > self.side_for:
             return
-        if self.way_back.going:
+        if self.way_back.going and not self.way_back.wedged:
             self.steers_back_pub.publish(Bool(data=True))
         try:
             margin = self.doors.side_margin(self._robot(), self.way_back.going)
