@@ -123,7 +123,7 @@ function Szene(canvas) {
     while (leute.children.length < wer.length) mensch();
     leute.children.forEach((m, i) => {
       const w = wer[i]; m.visible = !!w; if (!w) return;
-      const s = w.geht ? Math.atan2(SCHRITT / 2 * Math.sin(Math.PI * w.weg / SCHRITT), HUEFTE) : 0;
+      const s = w.geht ? Math.atan2(SCHRITT / Math.PI * Math.asin(Math.sin(Math.PI * w.weg / SCHRITT)), HUEFTE) : 0;
       m.position.set(w.x, w.y, 0); m.rotation.z = w.yaw; m.beine[0].rotation.y = -s; m.beine[1].rotation.y = s; m.arme[0].rotation.y = 0.8 * s; m.arme[1].rotation.y = -0.8 * s;
     });
   }

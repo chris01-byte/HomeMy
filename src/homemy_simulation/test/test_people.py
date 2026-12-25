@@ -46,6 +46,21 @@ def test_somebody_walks_along_a_way_and_stands_again():
     assert math.dist(*(leg[:2] for leg in anna.places()[1:])) == pytest.approx(0.2)            # feet beside each other
 
 
+def test_one_foot_stays_where_it_is_while_the_other_goes_on():
+    """With legs like a pendulum somebody 14 cm in front of the standing robot kicked it when turning to go away (build server, 2026-12-25)."""
+
+    ben = Person("Ben", 0.0, 0.0, math.pi)                                                  # looks at the robot behind him
+    ben.go([(2.0, 0.0)], speed=0.5)
+    feet = []
+    for _ in range(100):                                                                    # half a metre, a little less than a step
+        ben.advance(0.01)
+        feet.append([place[0] for place in ben.places()[1:]])
+    feet = np.array(feet)
+    assert feet.min() > -0.001 and feet.max() > ben.x + 0.04                                # no foot goes back from where he stood
+    still = np.abs(np.diff(feet, axis=0)) < 1e-9
+    assert (still.sum(axis=1) == 1).mean() > 0.95                                           # always one of the two
+
+
 @needs_mujoco
 def test_nobody_walks_into_the_robot(world):
     [anna] = world.people
