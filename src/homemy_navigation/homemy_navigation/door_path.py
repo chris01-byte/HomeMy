@@ -309,6 +309,7 @@ def doors_on(path, walls: np.ndarray, half_cell: float, limits: Limits = Limits(
             continue                                    # a corridor
         if all(math.hypot(door.x - d.x, door.y - d.y) > 0.3 for d in found):
             found.append(door)
+    found = [d for d in found if not is_the_hall(d, found, walls, half_cell, limits)]
     return [d for d in found if d.width < limits.wide or not any(askew_to(d, other, limits) for other in found if other is not d)]
 
 
@@ -323,11 +324,23 @@ def askew_to(gap: Door, other: Door, limits: Limits) -> bool:
     return abs(math.cos(gap.yaw - other.yaw)) > 0.9 and abs(along) < limits.before + 0.30 and abs(across) > 0.10
 
 
-def is_the_hall(gap: Door, doors: List[Door], limits: Limits) -> bool:
-    """This wide gap is only the hall in front of another door, square to it: beside that door both of its walls end."""
+def is_the_hall(gap: Door, doors: List[Door], walls: np.ndarray, half_cell: float, limits: Limits) -> bool:
+    """This wide gap is only a piece of a narrow hall: in front of another door square to it, or where the hall goes on just as narrow.
 
-    return gap.width >= limits.wide and any(abs(math.cos(gap.yaw - d.yaw)) < 0.5 and math.dist((gap.x, gap.y), (d.x, d.y)) < limits.before + 0.30
-                                            for d in doors if d is not gap)
+    With a line of its own there the robot turned to and fro in front of the doors beside it (5 of 35 calculated drives), turned
+    while its arms were still in a door, and was led back to the middle beside shoes that the L2 sees no more from close by. The
+    planner knows them all the time, and goes past them (whole software, Zuhause 3, 2026-12-25).
+    """
+
+    if gap.width < limits.wide:
+        return False
+    if any(abs(math.cos(gap.yaw - d.yaw)) < 0.5 and math.dist((gap.x, gap.y), (d.x, d.y)) < limits.before + 0.30 for d in doors if d is not gap):
+        return True
+    for way in (1.0, -1.0):
+        on = [opening(replace(gap, x=float(x), y=float(y)), walls, half_cell) for x, y in (gap.world(way * a) for a in (0.30, 0.45, 0.60, 0.75, 0.90))]
+        if all(e is not None and e[1] - e[0] < gap.width + 0.06 for e in on):
+            return True
+    return False
 
 
 def measure(door: Door, scan: np.ndarray, limits: Limits = Limits(), yaw: Optional[float] = None, straight: bool = False) -> Optional[Door]:
@@ -1133,7 +1146,6 @@ class Passage:
     bent: dict = field(default_factory=dict)        # those that the last path goes round
     careful: bool = False               # the robot was stuck in it and has gone back
     looked: int = 0                     # so often the L2 has looked through it from in front of it, standing or driving straight
-    hall: bool = False                  # only the hall in front of another door: it counts once something stands in it that only the L2 sees
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
     place: Optional[float] = None       # ... so far from the wall, < 0: there it has the most room to turn
 
@@ -1510,13 +1522,11 @@ class DoorPath:
             if not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0]:
                 self.path = np.vstack([(k.seen or k.door).world(-0.30), (k.seen or k.door).world(-0.05), path])
         self.fine, self.at = resample(self.path, self.limits.step), 0
-        found = doors_on(self.path, self.walls, self.half_cell, self.limits)
-        for door in found:
+        for door in doors_on(self.path, self.walls, self.half_cell, self.limits):
             same = next((k for k in known if k.seen is not None and math.hypot(k.door.x - door.x, k.door.y - door.y) < 0.3
                          and math.cos(k.door.yaw - door.yaw) > 0.9), Passage(door))
             self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back,
-                                         out=same.out or self._remembered(door), looked=0 if same.passed else same.looked,
-                                         hall=is_the_hall(door, found, self.limits) and (same.hall or same.door is door)))
+                                         out=same.out or self._remembered(door), looked=0 if same.passed else same.looked))
 
     def _remembered(self, door: Door) -> dict:
         """The handles seen at this door earlier. They count at once.
@@ -1656,7 +1666,7 @@ class DoorPath:
         """Where the robot (x, y, yaw) is at the door that it drives through, or None."""
 
         for p in self.passages:
-            if p.passed or p.seen is None or p.hall:
+            if p.passed or p.seen is None:
                 continue
             fits = p.fitted and p.used is not None
             along, across = (p.used if fits else Lane(p.seen)).beside([robot[:2]])[0]
@@ -1769,11 +1779,7 @@ class DoorPath:
         and ``waiting`` (why the path ends in front of a door, or "").
         """
 
-        # A hall hardly wider than 1 m needs no line of its own: with one the robot turned to and fro in front of the doors beside it
-        # in 5 of 35 calculated drives. But without one it stopped beside shoes for 80 s (whole software, Zuhause 3, 2026-12-25).
-        for p in self.passages:
-            p.hall = p.hall and not self._stands_in_it(p, more)
-        ahead = [p for p in self.passages if not p.passed and not p.hall]
+        ahead = [p for p in self.passages if not p.passed]
         for p in ahead:
             # There one view alone decides nothing: beside posts and leaf the noise is a few centimetres.
             q = np.abs((p.seen or p.door).local(more))
@@ -1822,21 +1828,6 @@ class DoorPath:
         if self.over and len(robot) > 2:
             return self._over_the_threshold(threshold, robot)
         return self.last
-
-    def _stands_in_it(self, p: Passage, more: np.ndarray) -> bool:
-        """On the way of the planner the robot would come too near to something that only the L2 sees. One point alone is noise.
-
-        A handle of a door that stands open into the hall, 36 cm from its middle, is none of that (calculated drive, 2026-12-25),
-        nor are shoes that stand where it does not come by: out of the kitchen and across the hall to the bathroom it was led
-        along the hall between, turned while its arms were still in the kitchen door, and stuck (build server, 2026-12-25).
-        """
-
-        door = p.seen or p.door
-        there, along = np.vstack([more, jut_points(door, p.beside(self.limits))]), door.local(self.fine)
-        way = self.fine[(along[:, 0] > -self.limits.before) & (along[:, 0] < p.after) & (np.abs(along[:, 1]) < 0.6)]
-        if len(there) < 2 or len(way) == 0:
-            return False
-        return int((np.hypot(*(there[:, None] - way[None]).T).min(axis=0) < self.limits.half_width + self.limits.margin).sum()) > 1
 
     def _moves_over(self, p: Passage, robot) -> bool:
         """It is on its way round a handle behind the door, or on the threshold before that (to_the_side)."""

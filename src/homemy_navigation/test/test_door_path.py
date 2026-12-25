@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (Door, DoorPath, Jut, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, juts, measure, on_the_floor,
+from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, juts, measure, on_the_floor,
                                          resample, seen_by_the_l2_alone, sides, straighten)
 
 HALF_CELL = 0.025
@@ -1845,8 +1845,7 @@ def test_it_leaves_one_door_before_it_turns_so_that_the_l2_sees_the_next():
     doors = DoorPath(np.vstack([wall(WALL_X, 1.0, width=0.65), wall(next_x, next_y, width=0.65)]), HALF_CELL)
     doors.with_l2 = True
     doors.set_path(resample([(0.0, 1.0), (WALL_X + 0.35, 1.0), (next_x - 0.45, next_y), (next_x + 2.0, next_y)], 0.05))
-    first, hall, second = doors.passages
-    assert hall.hall and hall.door.width > 0.85 and abs(math.cos(hall.door.yaw)) < 0.1
+    first, second = doors.passages                                      # and not the hall between them
     nothing = np.empty((0, 2))
     for _ in range(3):
         doors.look((1.1, 1.0), scan)
@@ -1865,40 +1864,21 @@ def test_it_leaves_one_door_before_it_turns_so_that_the_l2_sees_the_next():
     assert not first.passed and doors.waiting == "not looked beside" and path[-1, 0] < next_x and path[-1, 1] > 1.3
 
 
-def test_a_hall_hardly_wider_than_a_metre_counts_only_where_something_stands_in_it():
-    """With a line of its own there the robot turned to and fro in front of the doors beside it (5 of 35 calculated drives). Without
-    one it stopped beside shoes for 80 s: only the L2 sees them, and past them are 10 cm on each side (Zuhause 3, 2026-12-25)."""
+def test_a_hall_hardly_wider_than_a_metre_is_no_door():
+    """With a line of its own there the robot turned to and fro, was led along the hall when it only had to cross it, and back to the middle
+    beside shoes that the L2 no longer saw from close by (whole software, Zuhause 3, 2026-12-25). A real door is narrower than what follows."""
 
-    west, east, y = np.linspace(-2.0, 3.5, 220), WALL_X - 0.05 - 1.05, 1.0
-    hall = np.stack([np.full(220, east), west], axis=1)
-    scan = np.vstack([scan_of(WALL_X, y, width=0.78, noise=0.004), hall])
-    doors = DoorPath(np.vstack([wall(WALL_X, y, width=0.72, y0=-2.5), hall]), HALF_CELL)
-    doors.with_l2, middle = True, WALL_X - 0.05 - 1.05 / 2
-    way = resample([(middle, -1.2), (middle, 0.75), (WALL_X - 0.25, y), (4.0, y)], 0.05)
-    doors.set_path(way)
-    gap, door = doors.passages
-    robot = (middle, -0.7, math.pi / 2)
-    for _ in range(3):
-        doors.look(robot[:2], scan)
-        path = doors.result(robot, scan)
-    assert gap.hall and not door.hall and np.abs(path[path[:, 1] < 0.0, 0] - middle).max() < 0.05                 # straight on
-    gap.out[-1, -1] = Jut(0.36, 0.05, 0.18, 4)                          # the handle of a door that stands open into the hall:
-    doors.result(robot, scan)
-    assert gap.hall                                                     # straight on it passes that anyway
-    gap.out.clear()
-    shoes = np.array([(east + dx, 0.05 + dy) for dx in (0.05, 0.12, 0.20) for dy in (0.0, 0.05, 0.10, 0.15)])
-    path = doors.result(robot, scan, shoes)
-    beside = path[(path[:, 1] > -0.10) & (path[:, 1] < 0.35)]
-    assert not gap.hall and beside[:, 0].min() - (east + 0.20) > 0.35 and (WALL_X - 0.05) - beside[:, 0].max() > 0.35
-    doors.set_path(np.vstack([way[:1] + 0.001, way[1:]]))               # planned anew: it is still the same hall
-    assert not doors.passages[0].hall
-
-    across = DoorPath(np.vstack([wall(WALL_X, y, width=0.72, y0=-2.5), hall]), HALF_CELL)       # past the shoes only by 0.6 m
-    across.set_path(resample([(middle, 0.55), (middle, 0.75), (WALL_X - 0.25, y), (4.0, y)], 0.05))
-    for p in across.passages:
-        p.hall = p.door.width > 0.85
-    across.result((middle, 0.55, math.pi / 2), scan, shoes - (0.0, 0.25))
-    assert all(p.hall for p in across.passages if p.door.width > 0.85)
+    west, y = np.linspace(-3.0, 4.5, 300), 1.0
+    hall = np.stack([np.full(300, WALL_X - 0.05 - 1.02), west], axis=1)
+    walls = np.vstack([wall(WALL_X, y, width=0.78, y0=-3.0, y1=4.5), hall])                 # one door in the wall of the hall
+    middle = WALL_X - 0.05 - 1.02 / 2
+    into = resample([(middle, -1.5), (middle, 0.75), (WALL_X - 0.25, y), (4.0, y)], 0.05)
+    assert [round(d.width, 1) for d in doors_on(into, walls, HALF_CELL)] == [0.8]
+    assert doors_on(resample([(middle, -2.5), (middle, 4.0)], 0.05), walls, HALF_CELL) == []                    # past the door, along the hall
+    # At the end of the hall stands a wall with a door of 0.88 m: that one counts, though it is hardly narrower.
+    end = np.array([(x, 4.5 + dy) for x in np.arange(WALL_X - 1.12, WALL_X, 0.025) for dy in (0.0, 0.05, 0.10) if abs(x - middle) > 0.44])
+    [last] = doors_on(resample([(middle, 1.8), (middle, 6.0)], 0.05), np.vstack([walls, end]), HALF_CELL)
+    assert last.y == pytest.approx(4.55, abs=0.08) and 0.80 < last.width < 0.90
 
 
 @pytest.mark.parametrize("drawn, room", [(0.55, 1.15), (0.55, 0.95), (0.62, 0.95)])
@@ -1912,7 +1892,7 @@ def test_a_door_beside_the_hall_that_the_map_draws_far_too_narrow_is_measured_fr
     doors.with_l2 = True
     middle = WALL_X - 0.05 - room / 2
     doors.set_path(resample([(middle, -1.0), (middle, 0.75), (WALL_X - 0.25, 1.0), (4.0, 1.0)], 0.05))
-    *_, door = doors.passages                                           # a hall below 1 m may count as a gap of its own before it
+    [door] = doors.passages
     x, y, yaw, said = middle, -0.4, math.pi / 2, []
     for _ in range(90):
         doors.look((x, y), scan)
