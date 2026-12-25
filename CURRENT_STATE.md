@@ -45,7 +45,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 
 ## Active Transfer Scope
 
-- ESS23-RS drivebase behavior is adapted from roboter_ws through the non-moving HomeMy commissioning contract (`src/homemy_drivebase`). All HomeMy vehicle measurements remain open.
+- ESS23-RS drivebase behavior is adapted from roboter_ws through the non-moving HomeMy commissioning contract (`src/homemy_drivebase`). If one drive motor does not turn as told, for example because it is in alarm, both stop and the order ends (simulation, 2026-12-25). All HomeMy vehicle measurements remain open.
 - STL-27L driver configuration, scan normalization, and a check tool are adapted (`src/homemy_lidar_bringup`); the scan stays locked away from every consumer until the LiDAR frame and mask are commissioned on HomeMy.
 - robot_navigation may be adapted only as a hardware-independent Nav2 and simulation candidate. Its real profile awaits HomeMy footprint, LiDAR, obstacle protection, movement gate, and safety commissioning.
 - The L2 protection role (`contracts/hardware/obstacle-protection.md`) is new to HomeMy, not a transfer. `src/homemy_l2`: driver, filter, Nav2 stop, edge. OAK depth stays a semantic-perception input.

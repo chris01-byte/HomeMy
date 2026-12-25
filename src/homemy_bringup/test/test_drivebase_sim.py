@@ -220,6 +220,57 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
             bench.close()
 
 
+def test_when_one_motor_fails_the_other_does_not_turn_the_robot_for_long():
+    """A motor in alarm answers as if all were well, one with a broken wire says nothing (homemy_simulation, ess23_sim.py)."""
+
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+        bench, ahead = Bench(stack), (0.2, 0.0)
+
+        def fault(side, what):
+            set_parameter(stack, "homemy_sim_base", f"{side}_motor_fault", what)
+
+        def turned_since(pose):
+            return abs(math.degrees(math.remainder(bench.truth[-1][3] - pose[3], 2.0 * math.pi)))
+
+        try:
+            bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["rs485_ready"] and bench.sim is not None,
+                             30, "driver ready", (0.0, 0.0))
+            bench.steadily(1.5, ahead)
+            assert (bench.drive_state["motor_fault"], bench.drive_state["cannot_stop"]) == (None, None)
+
+            # One switches itself off. Without a watch the other one turned the robot by 137 degrees within 5 s.
+            before = bench.truth[-1]
+            bench.meanwhile(ahead, lambda: fault("left", "alarm"))
+            bench.spin_until(lambda: bench.drive_state["motor_fault"] is not None, 5, "the driver notices it", ahead)
+            bench.spin(1.0, ahead)                      # the order goes on, the robot does not
+            assert bench.drive_state["motor_fault"] == "left" and bench.moved(0.5)[0] < 0.002 and turned_since(before) < 25.0
+
+            # The next order may try again, and ends the same way.
+            since = bench.drive_state["motor_fault_since"]
+            bench.spin(0.3, (0.0, 0.0))
+            bench.spin_until(lambda: bench.drive_state["motor_fault_since"] > since, 5, "it is noticed again", ahead)
+
+            # Switched off and on, the alarm is gone.
+            for power in (False, True):
+                set_parameter(stack, "homemy_sim_base", "motor_power", power)
+                bench.spin_until(lambda: bench.drive_state["rs485_ready"] is power, 15, f"motor power {power}", (0.0, 0.0))
+            bench.steadily(1.5, ahead)
+            assert bench.drive_state["motor_fault"] is None and bench.moved(1.0, until=bench.commanded)[0] > 0.15
+
+            # The wire of the other one breaks. It cannot be stopped any more, and the driver says so.
+            bench.meanwhile(ahead, lambda: fault("right", "cut"))
+            bench.spin_until(lambda: bench.drive_state["cannot_stop"] is not None, 5, "the driver notices it", ahead)
+            assert bench.drive_state["cannot_stop"] == "right" and not bench.drive_state["ready"]
+            bench.spin(1.0, (0.0, 0.0))
+            assert abs(math.degrees(bench.moved(0.5)[1])) > 5.0             # that is why the power has to go
+            fault("right", "")
+            bench.spin_until(lambda: bench.drive_state["ready"], 15, "the driver reaches it again and stops it", (0.0, 0.0))
+            bench.spin(0.5, (0.0, 0.0))
+            assert bench.drive_state["cannot_stop"] is None and bench.moved(0.2)[0] < 0.002
+        finally:
+            bench.close()
+
+
 def test_after_a_loss_of_motor_power_the_robot_waits_for_a_zero_command_but_not_after_a_cut_bus():
     """The emergency stop of the prototype only cuts the power of the motors (docs/decisions/2026-12-24-after-an-emergency-stop.md)."""
 
