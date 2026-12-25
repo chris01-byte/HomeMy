@@ -10,7 +10,7 @@ from homemy_l2.drive import SCANNER, Scanner, VirtualRobot
 from homemy_l2.frames import rpy
 from homemy_l2.obstacles import LOOK_AHEAD, ObstacleFilter, back_free
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
-from homemy_l2.scan import PlaneMemory, Scan, been_moved
+from homemy_l2.scan import PlaneMemory, Scan
 from homemy_l2.scene import Boxes, narrow_door, outline_at, room
 from homemy_l2.zones import MIN_POINTS, REAR
 
@@ -147,31 +147,6 @@ def test_the_plane_memory_keeps_what_a_strut_hides_for_some_seconds():
     assert plane.around(None, 4.0) is None and plane.around((0.0, 0.0, 0.0), 4.9) is None          # no odometry, no fresh scan
     plane.update(scanner.scan(Boxes([leg(x, y)]), 9.0), (0.0, 0.0, 0.0))
     assert not at(plane.around((0.0, 0.0, 0.0), 9.0), x, y)
-
-
-class SeenFrom:
-    """A scene around a robot that does not stand in its middle."""
-
-    def __init__(self, boxes, x, yaw_deg):
-        self.scene, self.x, self.turn = Boxes(boxes), x, rpy(0, 0, math.radians(yaw_deg))
-
-    def cast(self, o, d):
-        return self.scene.cast(o @ self.turn.T + [self.x, 0, 0], d @ self.turn.T)
-
-
-@pytest.mark.parametrize("x, yaw_deg, people, moved", [
-    (0.0, 0, 0, False), (0.0, 0, 2, False), (0.01, 0, 0, False),
-    (0.08, 0, 0, True), (-0.20, 0, 2, True), (0.0, 5, 0, True), (0.0, -40, 2, True)])
-def test_tells_whether_somebody_has_moved_the_robot(x, yaw_deg, people, moved):
-    scanner, home = Scanner(), room()
-    legs = [leg(0.7 * math.cos(a) + 0.16, 0.7 * math.sin(a) + side, 0.12) for a in (0.3, 2.5)[:people] for side in (-0.1, 0.1)]
-    before = scanner.scan(Boxes(home), 0.0)
-    assert been_moved(before, scanner.scan(SeenFrom(home + legs, x, yaw_deg), 10.0)) == moved
-
-
-def test_without_two_scans_it_may_have_been_moved():
-    scan, nothing = Scanner().scan(Boxes(room()), 0.0), Scanner().scan(Boxes([leg(1.0, 0.0)]), 0.0)
-    assert been_moved(None, scan) and been_moved(scan, None) and been_moved(nothing, nothing)
 
 
 def test_a_low_hand_is_not_an_obstacle():

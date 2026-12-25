@@ -356,6 +356,26 @@ def test_goes_back_on_a_way_on_which_somebody_has_driven_it_by_hand(steered):
     assert steered or way(out)[1] == pytest.approx(-0.7, abs=0.1) and not drive.latch.closed
 
 
+@pytest.mark.parametrize("sure", [True, False])
+def test_forgets_its_way_when_it_was_moved_while_its_wheels_did_not_count(moving, sure):
+    """Pushed aside with the emergency stop pressed, it went back 39 cm on a way it had never come (simulation, 2026-12-25)."""
+    moving.back = 0.8
+    moving.run(2.0, (0.2, 0.0))
+    moving.latch.on_moved(sure)
+    assert set(moving.run(5.0, (-0.05, 0.0))) == {(0.0, 0.0)}
+
+
+@pytest.mark.parametrize("sure", [True, False])
+def test_pushing_it_free_is_the_help_it_needed(moving, sure):
+    moving.run(62.0)
+    moving.arms = (0.03, 1.3, 1.3)
+    moving.run(5.0, (0.2, 0.0))
+    assert moving.latch.needs_person and "no way back" in moving.latch.reason
+    moving.latch.on_moved(sure)
+    moving.arms = (0.8, 1.3, 1.3)
+    assert (moving.run(3.0, (0.2, 0.0))[-1] == (0.2, 0.0)) == sure
+
+
 def test_waits_on_a_measured_way_while_somebody_stands_behind_it(moving):
     def steered(seconds, back):
         moving.arms, moving.back = (0.03, 0.0, 0.0), back               # an arm beside a handle does not hold it there

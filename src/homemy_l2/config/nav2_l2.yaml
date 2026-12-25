@@ -149,3 +149,4 @@ stop_latch:
                                         # shows it free, as after a restart (owner, 2026-12-25); 0: never
     step_back: 0.0                      # m; 0.12: a step back without a known way to look again, if the scan shows it free
     steered_back_topic: /homemy/door_path/steers_back       # that way is measured and steered along; "": as the last commands led here
+    moved_topic: /homemy/localization/moved                 # moved while its wheels did not count: the way is forgotten; "": never

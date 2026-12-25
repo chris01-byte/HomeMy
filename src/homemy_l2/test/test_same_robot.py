@@ -56,7 +56,9 @@ def test_topics():
     gate = parameters("homemy_motion_gate/config/motion_gate.yaml", "motion_gate")
     mask = parameters("homemy_lidar_bringup/config/scan_mask.yaml", "scan_mask")
     assert "/" + ours["scan_topic"].lstrip("/") == mask["output_topic"] == gate["scan_topic"]
-    assert ours["drive_state_topic"] == parameters("homemy_drivebase/config/homemy_drivebase.yaml", "drivebase")["state_topic"]
+    table = yaml.safe_load((OURS / "l2.yaml").read_text())["table_approach"]["ros__parameters"]
+    assert ours["moved_topic"] == latch["moved_topic"] == table["moved_topic"]
+    assert f'"{ours["moved_topic"]}"' in read("homemy_navigation/homemy_navigation/localization_manager_node.py")
 
 
 def test_the_latch_lets_it_go_back_from_a_table_as_far_as_the_table_program_wants_and_hardly_further():

@@ -12,6 +12,7 @@ The L2 at the tower front sees nothing behind the robot. Until now it could go b
 - **A scan replaces what it sees. What it cannot see is remembered** for up to 60 s: in the blind sectors and behind other things.
 - **Back on its own way:** up to 60 cm and without a time limit while the scan shows a free way; 5 to 10 cm/s. If somebody stands there, it waits until they have left.
 - **A way on which somebody has driven it by hand counts like its own** (owner decision 2026-12-25). The wheels tell it. Before, the robot stood in a narrow corner of the hall until somebody drove it out again.
+- **Moved while its wheels did not count, it forgets its way** (owner decision 2026-12-25), as the localization tells it ([contract](../../contracts/ros/localization.md)).
 - **Straight back from a table without a known way** (owner decision 2026-12-25): up to 45 cm at 5 cm/s, only once `table_approach` has found the robot at a table, at an edge closer than 0.50 m ahead, and while the scan shows the way free. A restart makes the latch forget its way, and the robot stood at the table until somebody drove it away. So close to an edge it cannot turn, so it has come straight, whoever drove it. `straight_back: 0` switches it off.
 - **Without a present scan** the old rule holds: 30 cm, 60 s. The robot does not stop because of it.
 - **Not in doors, not at carpets:** where `door_path` has measured the way back, 30 cm stay the limit ([owner decision](2026-12-23-door-handles-and-backing-up.md)). The robot waits there too if something stands behind it.

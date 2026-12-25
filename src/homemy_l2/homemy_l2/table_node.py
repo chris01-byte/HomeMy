@@ -24,7 +24,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from sensor_msgs.msg import PointCloud2
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from .approach import ApproachLimits, TableApproach
@@ -72,11 +72,24 @@ class TableNode(Node):
             String, "table_approach/state", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)), None
         if self.order:                              # "": without orders, for trials
             self.create_subscription(Bool, self.order, self._on_order, 5)
+        if moved := parameter(self, "moved_topic", "/homemy/localization/moved"):       # "": its wheels always count
+            self.create_subscription(Header, moved, self._on_moved, 10)
         self.timer = self.create_timer(PERIOD, self._step, clock=Clock(clock_type=ClockType.STEADY_TIME), autostart=False)
         self.servers = [ActionServer(self, kind, name, None, goal_callback=self._may_start, handle_accepted_callback=self._start,
                                      cancel_callback=lambda _: CancelResponse.ACCEPT)
                         for kind, name in ((DockRobot, "table_approach"), (UndockRobot, "table_leave"))]
         self._say("idle, knows the table it stands at" if self.table else "idle")
+
+    def _on_moved(self, _):
+        """Somebody may have moved the robot while its wheels did not count: by them the table is still where it was.
+
+        A goal that runs already looks for the edge anew.
+        """
+        self.run, self.table = None, None
+        self.finder.clouds.clear()
+        self.file.unlink(missing_ok=True)
+        if self.goal is None:
+            self._say("idle")
 
     # ---- goals -----------------------------------------------------------------------------------------------------
 

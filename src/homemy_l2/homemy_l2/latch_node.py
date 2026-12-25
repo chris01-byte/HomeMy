@@ -14,7 +14,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from sensor_msgs.msg import JointState, PointCloud2
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Header, String
 from std_srvs.srv import Trigger
 
 from .filter_node import ARMS_FREE, measured_at, read_cloud
@@ -51,6 +51,8 @@ class StopLatch(Node):
         if topic := parameter(self, "steered_back_topic", "/homemy/door_path/steers_back"):     # "": only as the last commands led here
             make(Bool, topic, lambda m: m.data and self.latch.on_steered_back(time.monotonic()), 5)
             make(Odometry, "odom", lambda m: self.latch.on_wheels(m.twist.twist.linear.x, m.twist.twist.angular.z, time.monotonic()), qos_profile_sensor_data)
+        if topic := parameter(self, "moved_topic", "/homemy/localization/moved"):               # "": its wheels always count
+            make(Header, topic, lambda m: self.latch.on_moved(m.frame_id == "moved"), 10)
         make(Bool, "table_approach/right_ahead", lambda m: m.data and self.latch.on_table_ahead(time.monotonic()), 5)
         self.create_service(Trigger, "stop_latch/release", self._release)
         self.create_timer(0.05, self._publish, clock=Clock(clock_type=ClockType.STEADY_TIME))

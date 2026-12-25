@@ -195,6 +195,17 @@ class Latch:
             self._remember_way(ahead / seconds, angle / seconds, now, seconds)
             self.pushed = distance - ahead, 0.0
 
+    def on_moved(self, sure):
+        """While its wheels did not count, somebody may have moved the robot: it has come here on none of the ways it knows.
+
+        sure: somebody has. Then what was too close to be seen stayed behind, and that was the help it may have needed.
+        """
+        self._forget_way()
+        if sure:
+            self._looked_again()
+            if self.no_way_back:
+                self.needs_person = self.no_way_back = False
+
     def _wheels_known(self, now):
         return self.wheels_at is not None and now - self.wheels_at <= WHEELS_FRESH
 

@@ -17,7 +17,7 @@ try:
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
     from sensor_msgs.msg import JointState, LaserScan, PointCloud2
-    from std_msgs.msg import Float32, String
+    from std_msgs.msg import Float32, Header, String
     from tf2_msgs.msg import TFMessage
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
@@ -59,7 +59,7 @@ class Setup:
         make(JointState, "l2/arms_free", self.arms_free.append, 10)
         self.odometry = TransformBroadcaster(self.node)
         self.gripper = self.node.create_publisher(String, "arm_rechts/greifer/status", 10)
-        self.drive = self.node.create_publisher(String, "/homemy/drivebase/state_json", 10)
+        self.moved = self.node.create_publisher(Header, "/homemy/localization/moved", 10)
         make(TFMessage, "/tf_static", lambda m: self.transforms.extend(m.transforms),
              QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.cloud_pub = self.node.create_publisher(PointCloud2, "l2/points", 5)
@@ -104,7 +104,7 @@ class Setup:
         msg.header.frame_id, msg.header.stamp = "lidar_link", to_stamp(scan.stamp)
         self.scan_pub.publish(msg)
 
-    def spin(self, seconds, silent=(), gripper=None, drive=None):
+    def spin(self, seconds, silent=(), gripper=None):
         start, began = time.time(), self.sensor.now
         while (now := time.time() - start) < seconds:
             self.send_joints(silent)
@@ -115,8 +115,6 @@ class Setup:
                 self.send_scan()
             if gripper is not None:
                 self.gripper.publish(String(data=gripper))
-            if drive is not None:
-                self.drive.publish(String(data=json.dumps(drive)))
             for t, datagram in self.sensor.advance(began + now):
                 for cloud in self.stream.feed(datagram, start - began + t)[0]:
                     self.cloud_pub.publish(cloud_message(cloud, "l2_lidar"))
@@ -258,18 +256,16 @@ def test_silent_gripper_counts_as_empty(setup):
     assert s.values["holding"] == "0"
 
 
-@pytest.mark.parametrize("since, pushed, forgets", [(2.0, 0.2, True), (2.0, 0.0, False), (1.0, 0.2, False)])
-def test_forgets_only_if_somebody_moved_the_robot_while_its_motors_had_no_power(setup, monkeypatch, since, pushed, forgets):
-    """since: when they had it back, as the drive says. The same as before: only the drive was out of reach, they held the wheels."""
+@pytest.mark.parametrize("word", ["moved", "unknown"])
+def test_forgets_what_it_remembers_when_somebody_may_have_moved_the_robot(setup, monkeypatch, word):
     s, forgotten = setup(with_arms=False, lift__topic=""), []
     monkeypatch.setattr(s.filter.filter, "forget", lambda: forgotten.append(True))
-    s.around = Boxes(room())
-    s.spin(0.8, drive=["no", "state"])
-    s.spin(0.8, drive={"motors_on_since": 1.0, "ready": True})
-    s.around = Boxes(room(2.5 - pushed, 2.0, 2.0 + pushed))
-    s.spin(0.5, drive={"motors_on_since": 1.0, "ready": False})
-    s.spin(0.5, drive={"motors_on_since": since, "ready": True})
-    assert len(forgotten) == forgets
+    s.spin(0.8)
+    known = s.filter.plane
+    assert known.scans and not forgotten
+    s.moved.publish(Header(frame_id=word))
+    s.spin(0.3)
+    assert forgotten == [True] and s.filter.plane is not known
 
 
 def test_missing_odometry_is_reported(setup):

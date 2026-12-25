@@ -70,8 +70,10 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
   then the robot has not moved. Without the odometry every command counts.
 - **Driven by hand, it knows its way as well.** That does not pass the latch, but the wheels tell it: where the robot has
   just been there is room, whoever drove it there. By hand backwards, by more than 3 cm, it leaves that way and forgets it.
-  Motors without power count no turns: pushed then, the robot keeps a way that is wrong by as much, and only the scan
-  guards the rear.
+- **Moved while its wheels did not count, it forgets its way**, for example pushed with the emergency stop pressed. The
+  localization tells it ([`/homemy/localization/moved`](../../contracts/ros/localization.md)). Without that word it went back
+  39 cm on a way it had never come, and only the scan guarded the rear (simulation, 2026-12-25). If it had needed a person
+  because there was no way back, being moved was the help. `moved_topic: ""` in the two files of `config` switches this off.
 - Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
   measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
 - Turning to and fro on the spot counts only as the net angle.
@@ -131,7 +133,7 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |
 | No scan from the base | drives on, goes back less far |
-| Somebody pushed it while its motors had no power, as after the emergency stop switch | the filter sees that in the scan of the base and forgets what it remembered: that would hold the robot for up to 60 s in the wrong place |
+| Somebody pushed it while its motors had no power, as after the emergency stop switch, or nobody can exclude it | the localization tells it, and everybody forgets: the filter what it remembered around the robot, which would hold it for up to 60 s in the wrong place, the latch its way back, the table program the edge |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 
