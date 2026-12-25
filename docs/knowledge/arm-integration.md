@@ -6,7 +6,7 @@ Source: the arm repository at `main` `4ac501b` (its `CURRENT_STATE.md`, `docs/ma
 
 ## Top rule: the arm never falls because of a dropout
 
-Owner's decision of 2026-12-24: the arm holds its pose or goes down slowly; it may fall only in a real emergency, when the power is gone. The arm repository does its part on branch `claude/halten-statt-fallen` (Simulation, not in its `main` yet). HomeMy's power board would still drop both arms when the computer is silent for 0.5 s. What has to change, and the rules until then: [`docs/decisions/2026-12-24-arm-never-falls.md`](../decisions/2026-12-24-arm-never-falls.md).
+Owner's decision of 2026-12-24: the arm holds its pose or goes down slowly; it may fall only in a real emergency, when the power is gone. The arm repository does its part on branch `claude/halten-statt-fallen` (Simulation, not in its `main` yet). HomeMy's power board would still drop both arms when the computer is silent for 0.5 s; that changes only after two bench tests (owner decision of 2026-12-25, PMU work). State and the rules until then: [`docs/decisions/2026-12-24-arm-never-falls.md`](../decisions/2026-12-24-arm-never-falls.md).
 
 ## Hardware
 

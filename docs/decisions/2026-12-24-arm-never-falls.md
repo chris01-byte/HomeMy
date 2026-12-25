@@ -1,6 +1,6 @@
 # The Arm Never Falls Because of a Dropout
 
-Status: accepted, owner decision of 2026-12-24. The arm's part is built and tested in simulation only; the power board's part below is open.
+Status: accepted, owner decision of 2026-12-24. The arm's part is built and tested in simulation only. The power board's part was decided on 2026-12-25 and is kept by the PMU work, see below.
 
 ## Context
 
@@ -25,20 +25,22 @@ Arm repository, branch `claude/halten-statt-fallen` (its `docs/fallsicherheit.md
 
 ## Impact
 
-### What Would Still Drop the Arms in HomeMy
+### The Power Board
 
-The power board cuts both arms, base and lift together (`TOP-003`). Its contracts are maintained on the branch of the PMU work; the changes are decided there with the owner.
+It cuts both arms, base and lift together (`TOP-003`). The owner decided its part on 2026-12-25 in two steps. The authority is `docs/decisions/2026-12-25-arms-go-down-first.md` on the branch of the PMU work (`claude/elegant-galileo-ymh7qq`); in short:
 
-| Where | Today | Needed |
-| --- | --- | --- |
-| `pmu-behavior.md`, HEARTBEAT_LOST | the motion bus is cut when the computer is silent for 0.5 s | keep it on, the arms hold by themselves. Base and lift stop on their own: the base through its short position steps (`motion-control.md`), never by speed commands |
-| the same, the computer stays silent | – | after a waiting time the PMU lowers the arms itself: it shares the CAN bus with the joints, and one fixed frame per motor (type 1, position gain 0, damping only) lets them sink slowly. Then cut the bus. This changes the rule that the PMU sends only 11-bit identifiers |
-| `pmu-events.yaml`, `stopp: sofort` | also for causes that leave time: IDLE_CURRENT, I_STOP, MAIN_SWITCH_HOT, CHOP_READY_STUCK, HALL_SIGNAL_INVALID, PARAM_SET_INVALID, PARAM_COPY_DAMAGED | `geplant` (arms down first) wherever the hardware can bear 10 s more. At once only: emergency stop, short circuit, overcurrent found by the hardware, dangerous voltage |
-| restart or crash of the PMU firmware | the gate closes | check whether it can stay open through a restart |
-| `motion-control.md`, `CAN_TIMEOUT` 4000 to 10000 | the joints let go 0.2 to 0.5 s after the bus fails | 0 (off). Only `arm_waechter` sets it |
-| the same, PARK_ARMS | the motion controller lays down the arms | if it cannot plan, it calls `arm/freigeben` with false |
+| Case | State |
+| --- | --- |
+| Causes that leave time: high battery current, high current at a standstill, warm main switch, foreign voltage on the charge sensor | step 1, built and tested with the simulated power board: the arms go down first and get 20 s |
+| Joint parameter `CAN_TIMEOUT` | 0 (off), set only by `arm_waechter` |
+| Computer silent for 0.5 s | **still cuts the power, raised arms drop.** Step 2 keeps it on, once two things are shown on real parts: an arm motor holds without the bus (`tools/haltetest`), and wheels and lift stop on their own |
+| Emergency stop, short circuit, dangerous voltage, defect of a power switch, restart of the power board | cut at once, the arms drop |
 
-Until then: work with raised arms only where they may fall.
+Wheels and lift do **not** stop on their own today: `homemy_drivebase` commands speeds, a wheel motor keeps its last speed until it gets a stop, and the lift has no program yet (`contracts/hardware/drivebase-commissioning.md`, "Known Gap"). An earlier version of this file called that solved; it is an open precondition. Leaving the power on would let the robot roll on.
+
+20 s are enough for the arm: from the highest poses, empty and with 0.85 kg, lowering takes 11.0 s at most (Simulation, one arm, 2026-12-25). If the arm comes to rest on something first, the motors stay on as a brake and `arm/freigeben` reports a failure.
+
+Until step 2: work with raised arms only where they may fall.
 
 ## Validation
 
