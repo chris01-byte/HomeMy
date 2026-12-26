@@ -33,7 +33,7 @@ source ~/homemy_lidar_ws/install/setup.bash
 
 Unter Ubuntu 24.04 lässt sich der Treiber nur mit einem Zusatz für den Compiler bauen (dem Quelltext fehlt eine Einbindung). Das Skript setzt ihn; der Quelltext bleibt, wie er ist.
 
-Fehlt der LiDAR beim Start, beendet sich der Treiber. Die Startdatei startet ihn dann alle drei Sekunden neu, bis der LiDAR da ist. Wird das Kabel im Betrieb gezogen, läuft der Treiber weiter, meldet Zeitüberschreitungen und sendet keine Scans; steckt das Kabel wieder, kommen die Scans zurück.
+Fehlt der LiDAR beim Start, beendet sich der Treiber. Die Startdatei startet ihn dann alle drei Sekunden neu, bis der LiDAR da ist. Verschwindet das Gerät im Betrieb, zum Beispiel durch einen Wackler am USB-Stecker, gibt Linux ihm beim Wiederkommen einen neuen Namen. Der Treiber fragt aber weiter das alte und sendete nie wieder einen Scan (26.12.2026). Deshalb liest die Startdatei mit, was er meldet: Hört er zwei Sekunden lang nichts, wird er beendet und startet von selbst neu. Nach etwa 7 s sind die Scans wieder da.
 
 Er sendet auf `/scan_raw` im Frame `lidar_raw`. Diesen Frame gibt es im Robotermodell absichtlich nicht: Der rohe Scan hat eine wechselnde Strahlenzahl und die Nullrichtung des Geräts, niemand soll ihn im Raum einordnen.
 

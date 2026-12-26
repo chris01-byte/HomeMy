@@ -161,6 +161,7 @@ class PtyStream:
         os.symlink(self.device_path, link_path)
         self.silent = False  # True: the cable is pulled, nothing is sent
         self.bytes_sent = 0
+        self.closed = False
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
@@ -210,7 +211,15 @@ class PtyStream:
             except (BlockingIOError, OSError):
                 pass
 
+    def again(self) -> "PtyStream":
+        """Plugged in again: the same device under a new name, as Linux gives it."""
+
+        return PtyStream(self.device, self.link_path, self.period)
+
     def close(self) -> None:
+        if self.closed:
+            return
+        self.closed = True
         self._stop.set()
         self._thread.join(timeout=1.0)
         for descriptor in (self.master_fd, self.slave_fd):

@@ -77,7 +77,7 @@ HomeMy mounts the LiDAR inside the base behind an open slot. The CAD-derived bli
 3. L2: verify normalized output on a fixed angle grid and test masked-return handling with synthetic input.
 4. L3: use a physical directional target to validate scan direction and the complete LiDAR-to-base frame transform together. L3b: beside a door frame at about 0.4 m, compare the scatter with `near_smoothing_m` 0.0 and 1.5; it must shrink and the edge must stay where it is.
 5. L4: characterize chassis, strut, and slot-web occlusion, then verify the intended mask against live scans.
-6. L5: test reconnect, stale-data detection, and a controlled sensor-loss fault without enabling motion.
+6. L5: test reconnect, stale-data detection, and a controlled sensor-loss fault without enabling motion. Pull the USB plug and put it back: the scans must return by themselves. In the simulation the vendor driver never came back after that until its start file ended and restarted it (2026-12-26); it takes about 7 s.
 7. L6: only after the drivebase, footprint, and safety contracts are commissioned, validate the LiDAR in a separate navigation integration test.
 
 A missing, stale, ambiguous, or invalid scan prevents any dependent future capability from declaring itself ready. It does not justify changing mount parameters by guesswork.
