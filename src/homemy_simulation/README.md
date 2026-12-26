@@ -52,6 +52,7 @@ Es gibt drei erfundene Wohnungen: `zuhause_1` mit Türen von 80 bis 90 cm, `zuha
 - **Möbel in ihrer Höhe** (`home.py`): Der STL-27L sieht auf 0,164 m Tischbeine, keine Platten. Eine Datei beschreibt die Wohnung für Physik, Laser, Grundriss und App.
 - **Gewicht und Rollen:** Tabelle in `config/mass_model.yaml`, Parameter `total_kg` und `casters_mm` (Durchmesser und Nachlauf der beiden Schwenkrollen hinten). Zwei Antriebsräder, hängende Arme.
 - **Schwellen und Teppiche:** `floor_patches` der Weltdatei; mit `"weich": true` gibt die Fläche nach wie ein Teppich.
+- **Ungeeichter Antrieb:** In der Physik dreht sich der Roboter 3,2 % weniger, als die Räder zählen (54 Drehungen, Streuung 0,25°): wirksame Spurweite 0,412 statt der 0,399 m aus dem CAD. An Amadeus waren es 1,7 %. Die Prüffahrten lassen das absichtlich so, denn ankommen soll er auch vor der Eichung (`docs/runbooks/first-bring-up.md`, 7.3).
 - **Motorrampen** (`motor_ramps: true`): Die simulierten ESS23-RS folgen ihren Registern 0x001E und 0x001F so, wie es an Amadeus gemessen wurde.
 - **IMU:** Drehraten und Beschleunigung aus der Physik, am Einbauort in der Mitte der Bodenplatte.
 - **Unitree L2** (`use_l2:=true`, eigenes Programm `sim_l2`): 65.000 Strahlen je Sekunde in dieselbe Wohnung, von der wahren Lage des Roboters aus, samt Neigung. Er schickt die Pakete des Geräts über UDP an den unveränderten Treiber aus `homemy_l2`. Ist der Rechner zu beschäftigt, dreht sein Kopf langsamer; er verstummt nicht und holt nichts nach.
