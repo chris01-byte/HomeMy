@@ -363,7 +363,9 @@ def measure(door: Door, scan: np.ndarray, limits: Limits = Limits(), yaw: Option
 
     yaw: its direction, if that is known. straight: the robot is right in front of it, where no edge is hidden: then it may be
     wider than on the map. One that was 0.14 m wider was never believed, and the robot waited in front of it until the mission
-    gave up (simulation, 2026-12-24).
+    gave up (simulation, 2026-12-24). The same from within, though its own struts may hide a post there: it is in it, however wide it
+    is, and as soon as it rolls it sees the post. 25 cm deep a door of 0.68 m looked up to 0.78 m wide, and the robot stood in it until
+    the mission gave up (whole software, 2026-12-26).
     """
 
     points = scan[np.hypot(scan[:, 0] - door.x, scan[:, 1] - door.y) < 1.4]
@@ -1290,6 +1292,7 @@ class Passage:
     short_of: frozenset = frozenset()               # ... and of them those that it does not come to: it turns off before
     careful: bool = False               # the robot was stuck in it and has gone back
     from_within: bool = False           # it was not measured yet when the robot was in it already (_begun_within)
+    views_within: int = 0               # so many views from there have gone into the picture
     stuck: int = 0                      # so often it has gone back here since it last looked anew for handles
     looked: int = 0                     # so often the L2 has looked through it from in front of it, standing or driving straight
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
@@ -1833,16 +1836,17 @@ class DoorPath:
             back = path[0] - np.arange(0.70, 0.02, -self.limits.step)[:, None] * (math.cos(yaw), math.sin(yaw))
             for door in doors_on(np.vstack([back, path[:40]]), self.walls, self.half_cell, self.limits):
                 (along, across), (further, _) = door.local(path[[0, min(6, len(path) - 1)]])
-                if (not 0.0 <= along < 0.60 or abs(across) > 0.15 or further <= along or math.cos(robot[2] - door.yaw) < 0.8
+                # The map knows the middle of the wall, and the path has to begin in front of its front: up to there it counts as in it.
+                if (not -0.15 <= along < 0.60 or abs(across) > 0.15 or further <= along or math.cos(robot[2] - door.yaw) < 0.8
                         or not Passage(door, cell=2 * self.half_cell).narrow(self.limits)
                         or any(math.dist((door.x, door.y), (k.x, k.y)) < 0.3 for k in known)):
                     continue
-                seen = measure(door, scan, self.limits)
+                seen = measure(door, scan, self.limits, straight=True)
                 if seen is None or seen.width < self.limits.narrowest:
                     continue
                 q = np.abs(seen.local(scan) - (seen.local([robot[:2]])[0, 0], 0.0))
                 if np.any((q[:, 0] < 0.35) & (np.abs(q[:, 1] - seen.width / 2) < 0.10)):
-                    return np.vstack([door.world(-0.35), door.world(-0.10), path])
+                    return np.vstack([door.world(-0.50), door.world(-0.25), path])
         return path
 
     def _remembered(self, door: Door) -> dict:
@@ -1928,10 +1932,10 @@ class DoorPath:
                         if p.votes is not None:         # they count from the new direction
                             p.votes = np.interp(TURNS + 0.5 * (turn or 0.0), TURNS, p.votes)
                 p.from_within = p.from_within or before is None and along > -0.12 and abs(across) < 0.30
-                seen = (measure(p.door, scan, self.limits, yaw, along < -0.30 and abs(across) < 0.4 * -along)
+                seen = (measure(p.door, scan, self.limits, yaw, along < -0.30 and abs(across) < 0.4 * -along or p.from_within)
                         if along < 0.20 or p.from_within and before is None and p.narrow(self.limits) else None)
                 if seen is not None and before is None and p.from_within:
-                    seen = self._begun_within(p, seen, along)
+                    seen = self._begun_within(p, seen, along, scan)
             if seen is None or before is not None and seen.width > before.width + 0.02:
                 continue                                # a hidden edge makes the opening look wider, never narrower (3000 views)
             if before is not None:
@@ -1959,13 +1963,16 @@ class DoorPath:
                 p.scene = None                          # from here on it sees the front of the wall again
             elif 0.0 < along < self.limits.over_from and not further:
                 p.scene = seen.local(scan)
-            if along < 0.0 or p.from_within and not p.picture:
+            # From within only the first views: they stand for the many from in front of it. With one alone that was off by 1 cm the way
+            # between the posts counted as blocked for good (3 of 107 calculated drives, 2026-12-26).
+            if along < 0.0 or p.from_within and p.views_within < 8:
+                p.views_within += along >= 0.0
                 for key, value in sides(seen, scan).items():
                     p.picture[key] = 0.7 * p.picture.get(key, value) + 0.3 * value
                 if along < -0.35 and (deep := depth_of_the_frame(seen, scan)) is not None:
                     p.frame = deep if p.frame is None else 0.7 * p.frame + 0.3 * deep
 
-    def _begun_within(self, p: Passage, seen: Door, along: float) -> Door:
+    def _begun_within(self, p: Passage, seen: Door, along: float, scan: np.ndarray) -> Door:
         """The door as it begins at its front, seen for the first time when the robot was in it already: this program has just started anew.
 
         From behind the wall the LiDAR sees its back, and between the posts neither side, but the map knows where the middle of the wall is.
@@ -1973,11 +1980,17 @@ class DoorPath:
         (whole software, GitHub, 2026-12-26). Deeper than 20 cm it was not measured at all.
         """
 
-        deep = float(p.door.local([(seen.x, seen.y)])[0, 0])
-        behind = along > 0.02 and deep > 0.0
+        deep, aside = map(float, p.door.local([(seen.x, seen.y)])[0])
+        behind = along > 0.02 and deep > 0.0 or along > 0.12        # there it is the back, wherever the position on the map puts it
         p.back = max(0.10, 2.0 * deep) if behind else None
-        x, y = seen.world(-p.back if behind else -0.05 - deep)
-        return replace(seen, x=float(x), y=float(y))
+        # 25 to 40 cm deep its own strut hides a post, and the opening seems to reach to where the wall comes out of its shadow, 8 cm further.
+        # The map tells how wide the door can be: it draws every one 6 to 10 cm too narrow. That is on the side without the leaf, or without
+        # any leaf on that where the door reaches further out than on the map. The arms are past that post already.
+        hidden = max(0.0, seen.width - max(p.door.width + 0.09, self.limits.narrowest + 0.03)) if behind else 0.0
+        q = seen.local(scan)
+        left, right = (np.count_nonzero((q[:, 0] > 0.05) & (q[:, 0] < 0.60) & (np.abs(side * q[:, 1] - seen.width / 2) < 0.03)) > 5 for side in (1, -1))
+        x, y = seen.world(-p.back if behind else -0.05 - deep, math.copysign(hidden / 2, left - right if left != right else -aside))
+        return replace(seen, x=float(x), y=float(y), width=seen.width - hidden)
 
     def look_beside(self, robot, points: np.ndarray, scan: np.ndarray = np.empty((0, 2))) -> None:
         """points: what only the L2 sees, in the frame of the path. Not while turning: then it smears by up to 4 cm.
