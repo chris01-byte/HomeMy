@@ -411,6 +411,7 @@ HINTS = {
     "not looked beside": "Der L2 sieht noch nach, ob an einer Tür etwas vorsteht.",
     "too narrow": "Eine Tür ist zu schmal.",
     "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
+    "turns behind": "In der Tür ist kein Platz zum Umdrehen. HomeMY fährt erst hindurch und dreht dahinter.",
     "too close": "HomeMY steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam. Fahr ihn bitte von Hand ein Stück davon weg.",
 }
 # Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.

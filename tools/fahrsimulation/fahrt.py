@@ -213,14 +213,16 @@ def enge_tueren(welt):
     return [(d["name"], d["box"]) for d in welt["doors"] if max(d["box"][1] - d["box"][0], d["box"][3] - d["box"][2]) < 0.75]
 
 
-def in_der_tuer(box, lage):
-    """(steht die Achse gerade zwischen den Pfosten, wie weit ist sie weg, liegt die Tür quer zu y)"""
+def in_der_tuer(box, lage, bis=0.12):
+    """(steht die Achse gerade zwischen den Pfosten, wie weit ist sie weg, liegt die Tür quer zu y)
+
+    bis: so weit hinter der Mitte der Wand zählt es noch, m."""
     (x0, x1, y0, y1), (x, y, w) = box, lage
     quer = x1 - x0 < y1 - y0                                                # die Wand steht quer zu x
     weg, seite, vorn = x - (x0 + x1) / 2, y - (y0 + y1) / 2, math.cos(w)
     if not quer:
         weg, seite, vorn = seite, weg, math.sin(w)
-    return abs(vorn) > 0.9 and abs(seite) < 0.15 and -0.02 < math.copysign(weg, weg * vorn) < 0.12, math.hypot(weg, seite), quer
+    return abs(vorn) > 0.9 and abs(seite) < 0.15 and bis - 0.14 < math.copysign(weg, weg * vorn) < bis, math.hypot(weg, seite), quer
 
 
 class Springer:
@@ -373,6 +375,8 @@ class Nothalt:
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
     schieben: Wie schalter, und jemand rollt den Roboter zurück, so weit es geht, und dreht ihn ein wenig. Die Räder melden davon nichts.
     ziel:     Wie schieben, aber erst am Ziel des Auftrags und nur ein Stück. Der nächste Auftrag beginnt von dort.
+    abbruch:  Kein Not-Halt: Jemand tippt in der App auf „Abbrechen“. Der nächste Auftrag beginnt mitten in der Tür, bei abbruch@20
+              20 cm weiter drin.
     motor:    Kein Not-Halt: Der linke Fahrmotor schaltet sich ab und antwortet weiter. HomeMY muss es merken und beide anhalten, sonst
               dreht ihn der rechte um das stehende Rad. Danach drückt ein Mensch den Not-Halt und löst ihn, das löscht den Alarm.
     """
@@ -388,16 +392,24 @@ class Nothalt:
     ARTEN["motor"] = ("homemy_sim_base", "left_motor_fault", "alarm", "motor_fault", "Der linke Fahrmotor schaltet sich ab, mitten in der")
 
     def __init__(self, f, arten):
-        self.f, self.arten, self.auftrag, self.art, self.seit, self.stand = f, arten, 0, None, None, None
+        self.f, self.arten, self.auftrag, self.art, self.seit, self.stand, self.abgebrochen = f, arten, 0, None, None, None, 0
         self.dienste = {art[0]: f.node.create_client(SetParameters, f"/{art[0]}/set_parameters") for art in self.ARTEN.values()}
         f.bis(lambda: all(d.service_is_ready() for d in self.dienste.values()), 20, "Schalter für den Not-Halt")
 
     def schauen(self):
         """Zehnmal je Sekunde während eines Auftrags: ist es so weit?"""
-        if self.auftrag == self.f.auftrag or len(self.arten) < self.f.auftrag or self.arten[self.f.auftrag - 1] not in self.ARTEN:
+        if self.auftrag == self.f.auftrag or len(self.arten) < self.f.auftrag:
+            return
+        art, _, tief = self.arten[self.f.auftrag - 1].partition("@")
+        if art not in [*self.ARTEN, "abbruch"]:
             return
         for name, box in enge_tueren(self.f.welt):
-            if in_der_tuer(box, self.f.lage())[0]:
+            if in_der_tuer(box, self.f.lage(), 0.12 + float(tief or 0) / 100)[0]:
+                if art == "abbruch":
+                    self.auftrag = self.abgebrochen = self.f.auftrag
+                    self.f.rek.ereignis(f"Jemand tippt auf „Abbrechen“, mitten in der {name}.", quelle="Prüfung")
+                    self.f.befehl("mission", command="cancel")
+                    return
                 self.auftrag, self.art, self.seit = self.f.auftrag, self.ARTEN[self.arten[self.f.auftrag - 1]], time.monotonic()
                 self.stand = self.f.lage()
                 self.setzen(self.art[1], self.art[2])
@@ -613,7 +625,7 @@ def verdrehen(f, grad):
 
 def zu_ende(f, frist, wohin, dort):
     """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet, er ist noch einmal zu
-    geben."""
+    geben. None: Jemand hat ihn abgebrochen, der nächste folgt."""
     beginn = time.monotonic()
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
@@ -635,6 +647,8 @@ def zu_ende(f, frist, wohin, dort):
         return False
     ergebnis = f.status["mission"]["mission"]["state"]
     f.warte(1.0)
+    if ergebnis == "canceled" and f.nothalt is not None and f.nothalt.abgebrochen == f.auftrag:
+        return None
     if ergebnis != "succeeded":
         auftrag = f.status["mission"]
         raise Gescheitert(f"Auftrag {wohin} endete mit „{ergebnis}“ ({auftrag['mission'].get('result')}): {auftrag.get('message', '')}")
@@ -674,8 +688,8 @@ def in_raum(f, args, raum_name, frist):
     rek.ereignis(f"Auftrag: Fahre in Raum {raum['titel']}.")
     beginn, weg0 = time.monotonic(), rek.zustand["travel"]
     f.befehl("mission", command="go_to_room", room_id=raum_name)
-    if not zu_ende(f, frist, raum["titel"], (zx, zy)):
-        return in_raum(f, args, raum_name, frist)
+    if not (fertig := zu_ende(f, frist, raum["titel"], (zx, zy))):
+        return None if fertig is None else in_raum(f, args, raum_name, frist)
     x, y, w = f.lage()
     fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
     rek.ereignis(f"Angekommen in {raum['titel']}: {100 * fehler:.0f} cm neben dem Ziel, {dreh:.0f}° verdreht, {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
@@ -755,8 +769,8 @@ def main():
     p.add_argument("--funkabriss", type=float, default=0.0, metavar="S",
                    help="beim Kartieren dreimal so lange kein Funk zum Controller, während die Person vorwärts drückt")
     p.add_argument("--nothalt", default="", metavar="ART",
-                   help="je Auftrag knopf, schalter, schieben, motor, ziel oder nichts, mit Komma getrennt: Not-Halt oder Ausfall eines "
-                        "Fahrmotors mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
+                   help="je Auftrag knopf, schalter, schieben, motor, abbruch, ziel oder nichts, mit Komma getrennt: Not-Halt, Ausfall eines "
+                        "Fahrmotors oder Abbruch mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
     p.add_argument("--menschen", default="", metavar="NAME", help="je Auftrag eine Begegnung aus begegnungen.json oder nichts, mit Komma getrennt")
     p.add_argument("--absturz", default="", metavar="PROGRAMM",
                    help="je Auftrag ein Programm, das unterwegs abstürzt, oder nichts, mit Komma getrennt; siehe Absturz")

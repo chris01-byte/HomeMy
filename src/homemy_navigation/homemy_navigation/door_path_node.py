@@ -478,7 +478,7 @@ class DoorPathNode(Node):
                 shown, status["doors"] = self._fit(planned)
                 if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
                     status["low_thing"] = dict(x=round(gap.x, 2), y=round(gap.y, 2), width_m=round(gap.width, 2), length_m=round(gap.length, 2))
-                status["waiting"] = "wheels spin" if self.spins else self.doors.waiting
+                status["waiting"] = "wheels spin" if self.spins else self.doors.waiting or "turns behind" * (self.doors.turns_behind is not None)
                 status["controller"] = (BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
                 result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)
