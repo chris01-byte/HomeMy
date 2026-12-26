@@ -228,6 +228,8 @@ class TableApproach:
     def on_edge(self, at, where, edge, why=""):
         """An edge measured at this time and seen from here (x, y, yaw), or None and the reason. Called for every cloud."""
         self.cloud_at = at
+        if edge is not None and not math.isfinite(edge.distance + edge.angle):
+            edge, why = None, "the edge has no place"
         if edge is not None and not edge.top and (self.state not in FAR_AWAY or at - self.top_at < WINDOW):
             edge, why = None, "no table top behind the edge"        # closer it must see the top, and then it counts more
         elif edge is not None and edge.top:

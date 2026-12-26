@@ -148,7 +148,8 @@ def _upper_end(points, front, limits):
     if not on.any():
         return replace(front, height=math.inf)
     behind, z, strips = behind[on], z[on], np.floor(y[on] / limits.strip).astype(int)
-    end = float(np.median([z[strips == strip].max() for strip in np.unique(strips)]))
+    ends = sorted(z[strips == strip].max() for strip in np.unique(strips))
+    end = float(ends[len(ends) // 2])           # one of them, not the middle between two: there may be no point
     juts_out = float(np.median(behind[(z > end - 0.03) & (z < end + 0.01)]))
     return replace(front, distance=front.distance + juts_out / math.cos(front.angle), height=end, height_error=0.01)
 

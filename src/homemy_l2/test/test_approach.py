@@ -360,6 +360,13 @@ def test_the_last_centimetres_hold_the_stop_zone():
     assert world.run(20) == "stands at the table" and 0.25 < -world.at[0] < 0.30
 
 
+def test_an_edge_without_numbers_counts_as_none():
+    a, here = TableApproach((0.15, 0.0), None), (-1.0, 0.0, 0.0)
+    for wrong in (dict(distance=math.nan), dict(angle=math.nan), dict(distance=math.inf)):
+        a.on_edge(0.0, here, replace(Edge(1.0, 0.0, 0.75, 0.6, -0.6, 0.004, 0.01, 0.002), **wrong))
+    assert not a.track.seen
+
+
 def test_one_wrong_edge_does_not_move_the_table():
     world = World(-1.2, SHOULDER)
     world.run(3)
