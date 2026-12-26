@@ -302,14 +302,27 @@ class Ausfall:
 
 class Absturz:
     """Je Auftrag stürzt ein Programm mitten in der Arbeit ab (kill -9): „bt_navigator“ nach 1,5 m Fahrt, „drivebase@0.5“ nach 0,5 m,
-    „table_approach@approaching_table“ 3 s nach dem Beginn dieses Abschnitts. Mehrere in einem Auftrag mit +."""
+    „table_approach@approaching_table“ 3 s nach dem Beginn dieses Abschnitts. Mehrere in einem Auftrag mit +.
+
+    „usb_lidar“ und „usb_imu“ sind Stecker: 2 s draußen, dann ist das Gerät unter neuem Namen wieder da."""
+
+    STECKER_S = 2.0
 
     def __init__(self, f, liste):
-        self.f, self.liste, self.auftrag, self.offen = f, liste, None, []
+        self.f, self.liste, self.auftrag, self.offen, self.stecken = f, liste, None, [], None
+        self.welt = f.node.create_client(SetParameters, "/homemy_sim_base/set_parameters")
         f.node.create_timer(0.1, self.schauen)
+
+    def stecker(self, draussen):
+        self.welt.call_async(SetParameters.Request(parameters=[Parameter(name="unplugged", value=ParameterValue(
+            type=ParameterType.PARAMETER_STRING, string_value=draussen))]))
 
     def schauen(self):
         jetzt, weg = time.monotonic(), self.f.rek.zustand["travel"]
+        if self.stecken and jetzt >= self.stecken:
+            self.stecken = None
+            self.stecker("")
+            self.f.rek.ereignis("Der Stecker ist wieder drin.", quelle="Prüfung")
         if self.auftrag != self.f.auftrag:
             self.auftrag, self.weg = self.f.auftrag, weg
             wer = self.liste[self.auftrag - 1] if self.auftrag <= len(self.liste) else ""
@@ -322,6 +335,11 @@ class Absturz:
                 eintrag[2] = (seit or jetzt) if wann == abschnitt else None
             if weg >= self.weg + float(wann or 1.5) if nach_metern else seit and jetzt - seit >= 3.0:
                 self.offen.remove(eintrag)
+                if name.startswith("usb_"):
+                    self.stecken = jetzt + self.STECKER_S
+                    self.stecker(name.removeprefix("usb_"))
+                    self.f.rek.ereignis(f"Jemand zieht kurz den USB-Stecker: {name.removeprefix('usb_')}.", quelle="Prüfung")
+                    continue
                 pids = [int(p.name) for p in programme(self.f.node.context.get_domain_id(), [name])]
                 for pid in pids:
                     os.kill(pid, signal.SIGKILL)
@@ -773,7 +791,7 @@ def main():
                         "Fahrmotors oder Abbruch mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
     p.add_argument("--menschen", default="", metavar="NAME", help="je Auftrag eine Begegnung aus begegnungen.json oder nichts, mit Komma getrennt")
     p.add_argument("--absturz", default="", metavar="PROGRAMM",
-                   help="je Auftrag ein Programm, das unterwegs abstürzt, oder nichts, mit Komma getrennt; siehe Absturz")
+                   help="je Auftrag ein Programm, das unterwegs abstürzt, oder ein USB-Stecker, oder nichts, mit Komma getrennt; siehe Absturz")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
