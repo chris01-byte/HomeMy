@@ -17,7 +17,7 @@ they reach the motion gate.
 import signal
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, OpaqueFunction, RegisterEventHandler, TimerAction
+from launch.actions import DeclareLaunchArgument, EmitEvent, RegisterEventHandler
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.events import matches_action
@@ -27,7 +27,6 @@ from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 HEAL = {"output": "screen", "respawn": True, "respawn_delay": 1.0}        # a crashed program comes back by itself
-PATIENCE_S = 4.0                                                         # so long a program may take to end when it is asked to
 
 
 def runs(node):
@@ -35,42 +34,29 @@ def runs(node):
     return node.process_details is not None and not node._subprocess_protocol.complete.done()
 
 
-def tell(nodes, number):
-    return [EmitEvent(event=SignalProcess(signal_number=number, process_matcher=matches_action(node))) for node in nodes]
-
-
 def start_anew_together(nodes):
     """If one of Nav2's programs crashes, the others and their lifecycle manager start anew with it.
 
     The manager notices after 4 s that one is gone, shuts the others down, and waits without a limit for the answer of the one that
     is not there (Nav2 1.3.14, see homemy_l2/launch/l2.launch.py). A manager that only starts anew gives up at once, because three of
-    the four are active already. Nothing is lost with them: the way is planned anew every second, and the costmaps fill themselves.
+    the four are active already.
 
-    The manager, the last of ``nodes``, is killed at once. Asked to end, it had just noticed that the others were going, waited for the
-    dead one and did not hear anything any more; the robot stood still for good (whole software, 2026-12-26).
+    They are killed, not asked to end. Nothing is lost with them: the way is planned anew every second, and the costmaps fill themselves.
+    Asked, each took its own time, and twice the robot stood still for good (whole software, 2026-12-26). Once the manager was waiting
+    for the dead program and did not hear that it should end. Once bt_navigator needed 2 s to end, and the new manager, there after 1 s,
+    asked the old one and waited for its answer.
     """
-    leaving = set()             # stopped from here; their exit is no crash
+    leaving = set()             # killed from here; their exit is no crash
 
     def on_exit(gone):
-        def stop_the_others(_event, context):
+        def end_the_others(_event, context):
             if context.is_shutdown or gone in leaving:
                 leaving.discard(gone)
                 return []
-            others = {node: node.process_details["pid"] for node in nodes if node is not gone and node not in leaving and runs(node)}
+            others = [node for node in nodes if node is not gone and node not in leaving and runs(node)]
             leaving.update(others)
-
-            def insist(_context):
-                """Whoever does not listen would be missing when the new manager sets them all up. His end counts as a crash, so
-                that they start anew once more, this time with him."""
-                deaf = [node for node, pid in others.items() if runs(node) and node.process_details["pid"] == pid]
-                leaving.difference_update(deaf)
-                return tell(deaf, signal.SIGKILL)
-
-            manager = nodes[-1]
-            return [*tell([manager] if manager in others else [], signal.SIGKILL),
-                    *tell([node for node in others if node is not manager], signal.SIGTERM),
-                    TimerAction(period=PATIENCE_S, actions=[OpaqueFunction(function=insist)])]
-        return stop_the_others
+            return [EmitEvent(event=SignalProcess(signal_number=signal.SIGKILL, process_matcher=matches_action(node))) for node in others]
+        return end_the_others
 
     return [RegisterEventHandler(OnProcessExit(target_action=node, on_exit=on_exit(node))) for node in nodes]
 
