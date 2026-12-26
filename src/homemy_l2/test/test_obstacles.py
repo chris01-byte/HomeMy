@@ -9,12 +9,12 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
-from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, back_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
+from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
-from homemy_l2.zones import AXLE, SWING
+from homemy_l2.zones import AXLE, REAR, SWING
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
 FORWARD = {name: {"shoulder": 0.3, "elbow": 1.3} for name in ROBOT.arms}        # lower arms in view
@@ -673,6 +673,19 @@ def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_t
     beside = before.alone[(np.abs(before.alone[:, 1]) < 0.60) & (before.alone[:, 0] < 1.25)]
     assert 1 <= len(beside) < 10 and (np.abs(beside[:, 2] - 1.05) < 0.06).all()     # the handle
     assert np.array_equal(in_front_of_the_door(None).alone, before.obstacles)       # without the small LiDAR all of it
+
+
+def test_way_back_ends_where_the_base_would_touch():
+    """Its rear corners are round. A chair leg beside one of them, 5 mm ahead of the rear edge, counted as free, and the base
+    touched it after 4 to 58 mm."""
+    base = rounded(np.array((REAR, -0.25, 0.0)), np.array((0.20, 0.25, 0.30)), 0.10)
+    for y in (0.0, 0.14, 0.17, 0.20, 0.22, 0.24, 0.249, -0.22, -0.245):
+        touches = min(s.cast(np.array([(-0.5, y, 0.16)]), np.array([(1.0, 0.0, 0.0)]))[0] for s in base) - 0.5
+        for way in (0.004, 0.05, 0.30):
+            found = back_free(np.array([(touches - way, y, 0.16)] * 2))
+            assert found == pytest.approx(way, abs=0.001)
+    assert back_free(np.array([(-0.10, 0.26, 0.16)] * 2)) == LOOK_AHEAD         # beside the base, not behind it
+    assert back_free(np.array([(-0.15, 0.27, 0.16)] * 2)) < 0.05                # 2 cm beside a corner
 
 
 def test_says_what_may_go_out_of_sight():

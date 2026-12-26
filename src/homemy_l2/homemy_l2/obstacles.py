@@ -323,13 +323,19 @@ def arms_free(obstacles, moving, body=()):
     return forward, turns[0], turns[1]
 
 
+CORNER = 0.10                   # m, radius of the rear corners of the base (CAD, robot_model.CORNERS)
+ROOM_BESIDE = 0.03              # m that TAIL is wider than the base
+
+
 def back_free(obstacles):
     """How far the robot can go straight back, m. Up to a height of 0.35 m only the base counts, above it the arms.
 
-    The arms end 14 cm ahead of the rear: a door handle behind one of them is so much further away.
+    The arms end 14 cm ahead of the rear: a door handle behind one of them is so much further away. The corners of the
+    base are round: beside them something may stand further ahead than the rear edge and still be in the way.
     """
     beside = np.abs(obstacles[:, 1])
-    way = np.where(beside < TAIL, REAR, -ARMS_END) - obstacles[:, 0]
+    inwards = np.clip(beside - (TAIL - ROOM_BESIDE - CORNER), 0.0, CORNER)
+    way = np.where(beside < TAIL, REAR + CORNER - np.sqrt(CORNER ** 2 - inwards ** 2), -ARMS_END) - obstacles[:, 0]
     way = way[(way > 0) & (beside < np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03))]
     return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
 
