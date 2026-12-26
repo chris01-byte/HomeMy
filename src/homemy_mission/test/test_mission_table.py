@@ -146,7 +146,7 @@ def at_the_table(r):
     r.node.approach.accept()
 
 
-@pytest.mark.parametrize("code, result", [(902, "table_invalid"), (904, "table_no_edge")])
+@pytest.mark.parametrize("code, result", [(902, "table_invalid"), (904, "table_no_edge"), (906, "table_out_of_reach")])
 def test_an_approach_that_failed_is_not_tried_again_here(robot, code, result):
     """It has tried three times by itself, and where there is no edge there will be none in three seconds."""
 

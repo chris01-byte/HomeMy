@@ -60,7 +60,7 @@ from homemy_mission.mission_core import (
     STILL_AHEAD_HINT,
     STOPPED_HINTS,
     TABLE_BROKE_OFF,
-    TABLE_INVALID,
+    TABLE_NEVER_AGAIN,
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
     TABLE_RESULTS,
@@ -415,7 +415,7 @@ class MissionManager(Node):
             self.mission.cancel(now, "navigation_canceled")
         elif self.mission.step == APPROACH:                     # it has tried three times by itself
             self.mission.note(now, getattr(result.result, "error_msg", ""))
-            passes = code == TABLE_BROKE_OFF or code != TABLE_INVALID and self.mission.in_a_gap(now)
+            passes = code == TABLE_BROKE_OFF or code not in TABLE_NEVER_AGAIN and self.mission.in_a_gap(now)
             (self.mission.start_over if passes else self.mission.fail)(now, TABLE_RESULTS.get(code, TABLE_NOT_REACHED))
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)

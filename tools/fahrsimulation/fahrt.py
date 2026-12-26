@@ -659,7 +659,8 @@ def an_tisch(f, args, name, frist):
     ab = (x - z["x"]) * vor + (y - z["y"]) * quer - tisch["kante"]
     daneben = (sx - z["x"]) * quer - (sy - z["y"]) * vor
     schief = math.degrees(math.remainder(z["yaw"] - sw, 2 * math.pi))
-    if not (0.25 <= ab <= 0.30 and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
+    nah, fern = tisch.get("abstand", (0.25, 0.30))      # je nach Höhe und Tiefe der Stelle (contracts/ros/table-approach.md)
+    if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
         raise Gescheitert(f"steht {100 * ab:.1f} cm vor der Kante, {schief:+.1f}° schief, {100 * daneben:+.0f} cm neben der Linie: so kann der Arm nicht arbeiten")
     rek.ereignis(f"Steht am {tisch['titel']}: {100 * ab:.1f} cm vor der Kante, {abs(schief):.1f}° schief, {rek.zustand['travel'] - weg0:.1f} m "
                  f"in {time.monotonic() - beginn:.0f} s. Jetzt könnte der Arm arbeiten.")

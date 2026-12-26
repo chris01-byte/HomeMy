@@ -444,9 +444,10 @@ STOPPED_HINTS = {
                    "HomeMY fährt erst mit einem neuen Auftrag weiter.",
 }
 # What the table approach reports (contracts/ros/table-approach.md): its error code -> the result of the mission.
-TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge"}
+TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge", 906: "table_out_of_reach"}
 TABLE_NOT_REACHED, TABLE_LEAVE_FAILED = "table_not_reached", "table_leave_failed"
-TABLE_INVALID, TABLE_BROKE_OFF = 902, 905       # never tries again; tries once more, for something may only have passed by
+TABLE_NEVER_AGAIN = {902, 906}          # neither a wrong order nor the reach of the arm changes by itself
+TABLE_BROKE_OFF = 905                   # tries once more, for something may only have passed by
 # Nobody takes on the goal of a step any more, neither the program that did nor a new one.
 NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED}
 PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
