@@ -45,6 +45,7 @@ A goal is refused while another one is running, and while no order is active.
 3. **No Nav2 goal runs meanwhile.** If somebody else steers at the same time, the action ends.
 4. **Before every other drive, and before another approach, call `/table_leave`**, also after an approach that failed or was canceled. Turning at the table would touch it.
 5. **The arm** hangs or stands in "camera front" on the way in, and hangs or stands in "carry at the table" on the way back. Whoever calls makes sure of that.
+6. **Ask again if nothing is heard.** After a crash the program comes back without the goal and cannot say so. Asked for the result once more, it answers with `STATUS_UNKNOWN`. `homemy_mission` asks after 5 s without a word, then calls `/table_leave` and starts over, once per order.
 
 ## Commands
 

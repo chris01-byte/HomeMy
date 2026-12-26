@@ -41,6 +41,7 @@ from homemy_mission.mission_core import (
     LEAVE,
     MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
+    NOBODY,
     NO_PROGRESS,
     NO_PROGRESS_S,
     NO_WAY,
@@ -49,11 +50,14 @@ from homemy_mission.mission_core import (
     PHASE_WAITING_RETRY,
     PMU_HINT,
     PMU_NOT_ENABLED,
+    PROGRAM_HINT,
     SAME_FAULT_S,
     STATE_CANCELED,
     STATE_SUCCEEDED,
     STILL_AHEAD_HINT,
     STOPPED_HINTS,
+    TABLE_BROKE_OFF,
+    TABLE_INVALID,
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
     TABLE_RESULTS,
@@ -75,8 +79,11 @@ LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability
 COMMANDS = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
 READY_STATES = {"READY", "READY_LIMITED"}  # to start; a running mission ends only on FAULT or SHUTTING_DOWN
 ORDER_KNOWN_S = 0.3         # until everybody has heard that an order is active: the table actions refuse goals before
-TABLE_PROGRAM_S = 30.0      # so long it may take to come back after a crash; it still knows then whether the robot stands at a table
+PROGRAM_S = 30.0            # so long a program may take to come back after a crash. That of the tables still knows then whether the
+                            # robot stands at one
 LEAVE_S = 90.0              # it waits so long for somebody behind the robot
+ASK_AGAIN_S = 5.0           # after so long without a word from the program that has the goal, it is asked for the result once more
+SILENT_S = LEAVE_S + 30.0   # after so long the goal counts as lost; on the way from a table nothing is said before the result
 
 
 class MissionManager(Node):
@@ -124,6 +131,8 @@ class MissionManager(Node):
         self.goal_handle = None
         self.goal_future = None
         self.goal_epoch = 0
+        self.heard_at = self.asked_at = 0.0             # when the program that has the goal last said something, and was asked
+        self.unanswered_since: Optional[float] = None   # since when nobody has answered to a goal
         self.room_status_raw: Optional[str] = None
         self.room_status_at: Optional[float] = None
         self.localization_fp: Optional[str] = None
@@ -273,6 +282,7 @@ class MissionManager(Node):
         self.mission = Mission(goal.room_id, goal.room_name, command.start or (goal.x, goal.y, goal.yaw), self.policy, now, command.table)
         self.mission.retry_at = now + ORDER_KNOWN_S * self.leave.server_is_ready()
         self.mission.note(now, f"{command.command} {goal.room_name}")
+        self.unanswered_since = None
         self.active_pub.publish(Bool(data=True))            # at once: the table actions need to know it
         self._publish(force=True, event=result, ok=True, request_id=command.request_id,
                       message=f"Fahrt zu {goal.room_name} gestartet.")
@@ -289,11 +299,14 @@ class MissionManager(Node):
     def _next_goal(self, now: float) -> None:
         mission = self.mission
         mission.retry_at = now + self.policy.retry_wait_s       # once more only if nobody answers at all
+        if self.unanswered_since is None:
+            self.unanswered_since = now
+        elif now - self.unanswered_since > PROGRAM_S:
+            self._cancel(NOBODY[mission.step], failed=True)
+            return
         if mission.step == LEAVE and not self.leave.server_is_ready():
             if self.with_tables:                                # it may stand at one, and turning there would touch it
                 mission.retry_at = now
-                if now - mission.started_at > TABLE_PROGRAM_S:
-                    self._cancel(TABLE_LEAVE_FAILED, failed=True)
                 return
             mission.step_done(now)                              # nobody here has ever driven to a table
             mission.retry_at = now + self.policy.retry_wait_s
@@ -324,6 +337,7 @@ class MissionManager(Node):
                 handle.cancel_goal_async()          # the order had ended before Nav2 answered
             return
         now = time.monotonic()
+        self.unanswered_since = None
         if handle is None or not handle.accepted:
             if self.mission.running:
                 self.mission.drive_failed(now, "goal_rejected")
@@ -333,10 +347,40 @@ class MissionManager(Node):
             handle.cancel_goal_async()
             return
         self.mission.driving(now)
-        handle.get_result_async().add_done_callback(lambda f: self._on_result(epoch, f))
+        self.heard_at = now
+        self._ask(now)
+
+    def _ask(self, now: float) -> None:
+        epoch, self.asked_at = self.goal_epoch, now
+        self.goal_handle.get_result_async().add_done_callback(lambda future: self._on_result(epoch, future))
+
+    def _listen(self, now: float) -> None:
+        """A program that crashed comes back without its goal, and nobody says so: an order to a table ran for ever then (found by
+        the L2 session, 2026-12-26). Asked for the result once more, the new one answers that it does not know the goal."""
+
+        if self.goal_handle is None:
+            return
+        if now - self.heard_at > SILENT_S:
+            self._lost(now, "says nothing any more")
+        elif now - max(self.heard_at, self.asked_at) > ASK_AGAIN_S:
+            self._ask(now)
+
+    def _lost(self, now: float, why: str) -> None:
+        mission = self.mission
+        if self.goal_handle is not None:
+            self.goal_handle.cancel_goal_async()                # perhaps it only was too busy to answer
+        self.goal_handle = None
+        self.goal_epoch += 1
+        mission.note(now, f"the program for {mission.step} {why}")
+        if mission.step == APPROACH:
+            mission.start_over(now, TABLE_NOT_REACHED)
+        else:
+            mission.drive_failed(now, NOBODY[mission.step])
+        self._publish(force=True)
 
     def _on_feedback(self, epoch: int, feedback) -> None:
         if epoch == self.goal_epoch and self.mission is not None and self.mission.running:
+            self.heard_at = time.monotonic()
             distance = getattr(feedback.feedback, "distance_remaining", math.nan)       # the table actions have none
             if math.isfinite(distance) and distance > 0.0:              # 0: Nav2 has no path yet
                 self.mission.distance_remaining_m = float(distance)
@@ -345,11 +389,15 @@ class MissionManager(Node):
         if epoch != self.goal_epoch or self.mission is None:
             return
         self.goal_handle = None
+        self.goal_epoch += 1                                    # asked more than once it answers more than once
         result = future.result()
         now = time.monotonic()
         if not self.mission.running:
             return
         status = None if result is None else result.status
+        if status == GoalStatus.STATUS_UNKNOWN:
+            self._lost(now, "does not know the goal any more")
+            return
         code = getattr(getattr(result, "result", None), "error_code", 0)
         ahead = code in AHEAD or code == NO_PROGRESS and (self.in_the_way or now - self.in_the_way_at < SAME_FAULT_S)
         if self.mission.step == DRIVE and status != GoalStatus.STATUS_CANCELED:
@@ -360,7 +408,8 @@ class MissionManager(Node):
             self.mission.cancel(now, "navigation_canceled")
         elif self.mission.step == APPROACH:                     # it has tried three times by itself
             self.mission.note(now, getattr(result.result, "error_msg", ""))
-            self.mission.fail(now, TABLE_RESULTS.get(code, TABLE_NOT_REACHED))
+            passes = code == TABLE_BROKE_OFF or code != TABLE_INVALID and self.mission.in_a_gap(now)
+            (self.mission.start_over if passes else self.mission.fail)(now, TABLE_RESULTS.get(code, TABLE_NOT_REACHED))
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
         else:
@@ -404,6 +453,8 @@ class MissionManager(Node):
                 self._cancel("drive_lost" if self._drive_missing() else "protection_lost", failed=True)
             elif mission.goal_due(now):
                 self._next_goal(now)
+            else:
+                self._listen(now)
         self.active_pub.publish(Bool(data=bool(mission is not None and mission.running)))
         self._publish()
 
@@ -426,6 +477,8 @@ class MissionManager(Node):
             return MISSING_INPUT_HINT
         if self.person_needed:
             return PERSON_HINT
+        if running and self.unanswered_since is not None and time.monotonic() - self.unanswered_since > self.policy.retry_wait_s:
+            return PROGRAM_HINT
         if not running and self.mission.result in ENDING.values():
             return next(HINTS[why] for why, result in ENDING.items() if result == self.mission.result)
         if self.hindered:
