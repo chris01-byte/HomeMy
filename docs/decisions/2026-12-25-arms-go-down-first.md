@@ -54,7 +54,7 @@ Not selected: leaving the power on for a silent computer right away, because of 
   | crashes, and the wire of one motor is broken | cut in 4 of 6 cases; in the other two nobody did it, and the wheel turned on | goes at once |
   | hangs | cut in 3 of 3 cases, after 1.2 s, before the guard acted | stays on, the guard acts after 0.7 s |
 
-  Test: `test_the_drive_program_is_gone_while_the_wheels_turn` in `src/homemy_boot_manager/test/test_chain.py`.
+  Measured again by the PMU session, 26 of 26 runs as wanted: 6 for each row; also 4 with the USB port gone (power off after 0.2 to 0.5 s) and 4 with the guard dead as well (after 1.6 to 1.9 s). Test: `test_the_drive_program_is_gone_while_the_wheels_turn` in `src/homemy_boot_manager/test/test_chain.py`. If the whole computer dies, no guard helps: that stays with step 2.
 - After step 2 they still drop at an emergency stop, a short circuit, dangerous voltage, a defect of a power switch, and when the PMU itself fails: its restart clears the enable in hardware, which only a new board could change.
 - Nothing has run on hardware.
 - Rollback: `stopp: sofort` for the event in `contracts/hardware/pmu-events.yaml`, or `arms_park_max_ms` back to 10 s.
