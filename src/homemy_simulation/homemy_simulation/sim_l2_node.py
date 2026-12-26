@@ -62,11 +62,19 @@ class HomeView:
         mujoco.mj_kinematics(self.model, self.data)
 
     def cast(self, origins: np.ndarray, directions: np.ndarray) -> np.ndarray:
-        """Distances, inf where nothing is hit. The origins of one sweep lie within a millimetre of each other."""
+        """Distances, inf where nothing is hit. The origins of one sweep lie within a millimetre of each other.
+
+        The homes are drawn without a ceiling, so that one can look into them, but the L2 needs it: the costmaps forget something only
+        when a ray comes back from behind it. Without a ceiling the rays above the walls never did, and a person who had stood close in
+        front of the robot stayed there as a ghost after leaving (found by the L2 session, 2026-12-26).
+        """
 
         self.place(time.time())
         origin = self.data.xpos[self.body] + self.rotation @ np.asarray(origins).mean(axis=0)
-        found = cast(self.model, self.data, origin, np.asarray(directions) @ self.rotation.T, (HOME, HULL), REACH)
+        rays = np.asarray(directions) @ self.rotation.T
+        found = cast(self.model, self.data, origin, rays, (HOME, HULL), REACH)
+        up = rays[:, 2] > 1e-6
+        found[up] = np.minimum(found[up], (self.world.home.wall_height - origin[2]) / rays[up, 2])
         return np.where(found >= REACH, np.inf, found)
 
 
