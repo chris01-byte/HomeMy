@@ -23,3 +23,4 @@
 26.12.2026: Die Wandkante hinter einer Tür gilt nicht mehr als Klinke (rote Fahrt „nachbarn“ an 350dda2); was er über eine Tür weiß, in der er feststeckte, übersteht den nächsten Plan.
 26.12.2026: Nach einem Absturz der Ortung oder des Türprogramms mitten in einer Tür misst HomeMY sie von innen neu (rote Fahrt „absturz“ an a1afaf0), dreht neben einer Klinke nicht mehr auf der Stelle, und der Mensch am Controller fährt gerade über Schwellen (rote Fahrten „tisch“ und „andere_wohnung“).
 26.12.2026: Schief neben einer Klinke dreht HomeMY dort, wo die Arme am meisten Platz haben; Stand 559e871 der L2-Sitzung.
+26.12.2026: Verstummt das Türprogramm in einer engen Tür, steht der Roboter; nach dem Neustart misst es sie aus jeder Tiefe.
