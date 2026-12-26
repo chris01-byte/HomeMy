@@ -54,7 +54,7 @@ Build HomeMy as a safe, modular ROS 2 platform for a household robot. It must su
 - Gamepad driving, the versioned map store, the room overlay, and the map and room parts of the Amadeus iOS app may be adapted from `05439c7`. Gamepad driving needs a HomeMy manual-drive contract first. Autonomous exploration is excluded.
 - VL53 near-field hardware, `vl53_near_field`, CH341/DKMS support, and source VL53-driven collision configuration are excluded from HomeMy.
 - `robot_interfaces` and `safety_monitor` are deferred until HomeMy has a separate need and contract for them.
-- The external AI server, network transport, remote relay, inference backend, LLM planner, and deployment are explicitly deferred and must not be modified.
+- The external AI server, network transport, remote relay, inference backend, LLM planner, and deployment are explicitly deferred and must not be modified. Orders in words and finding objects are built once for Amadeus and HomeMY and get a shared repository, like the arm (`docs/decisions/2026-12-26-one-repository-per-robot.md`).
 
 ## Current Safe State
 

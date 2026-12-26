@@ -44,6 +44,7 @@ Vier Sitzungen arbeiten gleichzeitig am selben Roboter, jede auf ihrem Zweig. Re
 2. Nach jedem fertigen Baustein wird zusammengefuehrt: die anderen Zweige in den eigenen mergen, testen, hochladen und den anderen Sitzungen den Commit nennen.
 3. Was fuer alle Sitzungen gilt, steht in dieser Datei und nicht nur im Chat.
 4. GitHub fuehrt den Zweig nach jedem Push probeweise mit jedem der anderen zusammen (`Branches fit together`). Ist das rot, geht Zusammenfuehren vor neuer Arbeit.
+5. Was fuer Amadeus und HomeMY gilt (Arm, Auftraege in Worten, Gegenstaende finden), liegt in gemeinsamen Repositorys und wird in fester Version eingebunden, nie kopiert ([Entscheidung](docs/decisions/2026-12-26-one-repository-per-robot.md)). Nach `main` kommt der gemeinsame Stand nur als Merge-Commit, nie als Squash, und nur mit einem Ja des Eigentuemers.
 
 | Zweig | Gebiet |
 | --- | --- |
