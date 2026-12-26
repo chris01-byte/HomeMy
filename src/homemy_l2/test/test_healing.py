@@ -157,6 +157,28 @@ def test_the_monitor_comes_back_even_if_it_starts_slowly(tmp_path_factory):
         assert processes("collision_monitor") != [monitor]
 
 
+def test_the_monitor_may_crash_while_it_is_being_set_up(robot):
+    """The lifecycle manager waits for its answer then, without a limit, and did not hear that it should end. The robot stood
+    still for good (found by the session for navigation in its own programs, 2026-12-26)."""
+    for _ in range(5):                              # until the crash falls into that moment
+        before, end = len(robot.log.read_text()), time.time() + 15
+        for pid in processes("collision_monitor"):
+            os.kill(pid, signal.SIGKILL)
+        while "Configuring collision_monitor" not in robot.log.read_text()[before:]:
+            assert time.time() < end, robot.log.read_text()[before:][-3000:]
+        for pid in processes("collision_monitor"):
+            os.kill(pid, signal.SIGSTOP)
+        robot.run(0.5)
+        waits = "Activating collision_monitor" not in robot.log.read_text()[before:]
+        for pid in processes("collision_monitor"):
+            os.kill(pid, signal.SIGKILL)
+        robot.run(1.0)
+        robot.until_it_moves(20)
+        if waits:
+            return
+    raise AssertionError("it was always set up before it could be stopped")
+
+
 def test_nobody_uses_shared_memory(robot):
     """A killed program would leave its lock in there and stop the others for good."""
     for name in PROGRAMS:
