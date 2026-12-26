@@ -182,7 +182,9 @@ leaves it out.
   there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
   (`straight_back`, [protection](PROTECTION.md#going-back)).
 
-By hand, without the mission manager (`order_topic:=""`), for a place 1.3 m ahead of the robot:
+On the complete robot the order `go_to_table` of the mission manager starts it
+([interface](../../contracts/api/app-bridge.md#missions)); without an order the motion gate stays shut. For a trial without gate
+and mission manager, with `order_topic: ""`, for a place 1.3 m ahead of the robot:
 
 ```sh
 ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \

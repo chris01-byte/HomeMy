@@ -33,7 +33,16 @@ Das sind die Werkseinstellungen des L2 (Handbuch v1.1). Ein gewöhnliches Netzwe
 
    Das Programm nennt bei jedem Fehler die Abhilfe und ändert nichts.
 
-**Benutzt dein Heimnetz auch 192.168.1.x**, weiß der PC nicht, wohin er senden soll. Das Prüfprogramm meldet das. Dann bekommt der L2 andere Adressen, mit Unitrees Programm Unilidar 2 (Windows) oder dem Beispiel `set_ip_address` aus `unilidar_sdk2`. Danach die neuen Adressen in `src/homemy_l2/config/l2.yaml` eintragen.
+**Benutzt dein Heimnetz auch 192.168.1.x**, weiß der PC nicht, wohin er senden soll. Das Prüfprogramm meldet das. Dann bekommt der L2 andere Adressen, mit Unitrees Programm Unilidar 2 (Windows) oder dem Beispiel `set_ip_address` aus `unilidar_sdk2`. Danach die neuen Adressen ans Ende von `~/.config/homemy/robot_local.yaml` schreiben, hier als Beispiel:
+
+```yaml
+l2_driver:
+  ros__parameters:
+    lidar_ip: 192.168.77.62
+    host_ip: 192.168.77.2
+```
+
+An `pruefen`, `modus`, `einmessen` und `messen` dann jedes Mal `--lidar 192.168.77.62 --host 192.168.77.2` anhängen.
 
 Ist eine Firewall aktiv: `sudo ufw allow in on enp3s0 from 192.168.1.62 to any port 6201 proto udp`.
 
