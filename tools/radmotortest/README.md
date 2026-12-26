@@ -58,7 +58,7 @@ Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach de
 
 ## Zweites Programm: schritttest.py
 
-Fährt den Motor so, wie `homemy_drivebase` es künftig tun soll: alle 0,11 s Tempo und Ziel in einem Telegramm (FC16 ab 0x0023), dann 0x0027 = 0x000D. Vorgabe der Fahr-Sitzung vom 2026-12-26. Es braucht `radmotortest.py` im selben Ordner, denselben Aufbau und dieselbe Vorsicht. Nach einem einzigen `JA` laufen alle Versuche hintereinander, zusammen zwei bis drei Minuten:
+Fährt den Motor so, wie `homemy_drivebase` es künftig tun soll: alle 0,11 s Tempo und Ziel in einem Telegramm (FC16 ab 0x0023), dann 0x0027 = 0x000D. Vorgabe der Fahr-Sitzung vom 2026-12-26. Es braucht `radmotortest.py` und `fahrt.json` im selben Ordner, denselben Aufbau und dieselbe Vorsicht. Nach einem einzigen `JA` laufen alle Versuche hintereinander, zusammen zwei bis drei Minuten:
 
 ```bash
 cd ~/radmotortest && ./motortest/bin/python schritttest.py
@@ -73,7 +73,7 @@ cd ~/radmotortest && ./motortest/bin/python schritttest.py
 | `nah` | Was tut er, wenn das Ziel näher liegt als sein Bremsweg? |
 | `halt` | Wie schnell steht er aus Schritten heraus? |
 | `luecke` | Läuft er normal weiter, wenn die Ziele 0,2 bis 0,6 s ausbleiben? |
-| `fahrt` | Wie weit weicht er bei einer echten Fahrt aus der Simulation ab? Braucht `fahrt.json` im selben Ordner: `{"takt_s": 0.05, "rpm": [...]}` |
+| `fahrt` | Wie weit weicht er bei einer echten Fahrt aus der Simulation ab? Die Werte stehen in `fahrt.json`: 60 s des linken Rads auf einer Fahrt durch eine 68-cm-Tür und zurück, 44,2 Umdrehungen, elf Halte |
 
 Lehnt der Motor das Sammeltelegramm ab, sendet das Programm Tempo und Ziel einzeln und vermerkt es. Bisher nur mit einem nachgebildeten Motor gelaufen.
 
