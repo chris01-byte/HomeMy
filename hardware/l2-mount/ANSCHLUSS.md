@@ -33,7 +33,7 @@ Das sind die Werkseinstellungen des L2 (Handbuch v1.1). Ein gewöhnliches Netzwe
 
    Das Programm nennt bei jedem Fehler die Abhilfe und ändert nichts.
 
-**Benutzt dein Heimnetz auch 192.168.1.x**, weiß der PC nicht, wohin er senden soll. Das Prüfprogramm meldet das. Dann bekommt der L2 andere Adressen, mit Unitrees Programm Unilidar 2 (Windows) oder dem Beispiel `set_ip_address` aus `unilidar_sdk2`. Danach die neuen Adressen ans Ende von `~/.config/homemy/robot_local.yaml` schreiben, hier als Beispiel:
+**Benutzt dein Heimnetz auch 192.168.1.x**, weiß der PC nicht, wohin er senden soll. Das Prüfprogramm meldet das. Dann bekommt der L2 andere Adressen, mit Unitrees Programm Unilidar 2 (Windows) oder dem Beispiel `set_ip_address` aus `unilidar_sdk2`. Danach Schritt 2 mit der neuen Adresse des PCs wiederholen (vorher `sudo nmcli connection delete l2`) und beide Adressen ans Ende von `~/.config/homemy/robot_local.yaml` schreiben, hier als Beispiel:
 
 ```yaml
 l2_driver:
