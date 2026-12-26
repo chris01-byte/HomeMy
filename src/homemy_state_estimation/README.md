@@ -27,11 +27,11 @@ Der IMU hängt an einem eigenen USB-RS485-Adapter mit dem festen Namen `/dev/hom
 ## Zustand ansehen
 
 ```bash
-ros2 topic echo --once /homemy/imu/status_json
+ros2 topic echo --once --full-length /homemy/imu/status_json
 ```
 
 ```bash
-ros2 topic echo --once /homemy/imu/yaw_rate_status_json
+ros2 topic echo --once --full-length /homemy/imu/yaw_rate_status_json
 ```
 
 Beide stehen auch in der Tabelle von `ros2 run homemy_bringup robot_check`. Mit `ros2 topic echo` gehört `--full-length` dazu, sonst fehlt alles nach dem 128. Zeichen. Die zweite Meldung zeigt, ob der Nullpunkt gelernt ist (`ready`), wie groß er ist (`bias_radps`) und zwei Summen seit dem Lernen: die Drehung laut Gyro (`gyro_yaw_deg`) und laut Rädern (`wheel_yaw_deg`). Ihr Unterschied zeigt, was die Räder nicht sehen.

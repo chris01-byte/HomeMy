@@ -206,6 +206,7 @@ class SimBase(Node):
             self.motors = (Ess23Motor(int(value("left_motor_id"))), Ess23Motor(int(value("right_motor_id"))))
             self.motor_signs = (1.0, -1.0)
             self.bus = Ess23Bus(list(self.motors))
+            self.bus.set_power(bool(value("motor_power")))          # false: switched on with the emergency stop pressed
             self.bus_server = PtyBusServer(self.bus, link, float(value("bus_answer_ms")) / 1000.0)
         self.world = open_world(world_file, self.geometry, geometry, self.wheel_radius,
                                 str(value("mass_file")), float(value("total_kg")), str(value("casters_mm")))
