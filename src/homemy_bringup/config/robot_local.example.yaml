@@ -43,6 +43,14 @@ drivebase:
     # dry_run: false
     # allow_rs485: true
 
+# ----------------------------------------------------------------- Controller
+# Vertrag: contracts/hardware/manual-drive.md
+controller_link:
+  ros__parameters:
+    note: "siehe Kommentare"
+    # M1: nur ändern, wenn controller_link_check einen anderen Wert vorschlägt
+    # link_timeout_s: 0.15
+
 # ---------------------------------------------------------------------- LiDAR
 # Vertrag: contracts/hardware/lidar-commissioning.md
 homemy_stl27l:
@@ -54,7 +62,7 @@ homemy_stl27l:
 scan_normalize:
   ros__parameters:
     note: "siehe Kommentare"
-    # L3: Abweichung, die lidar_check target für den Karton vorn zeigt
+    # L3: der Wert, den lidar_check sectors ausrechnet
     # yaw_offset_deg: 0.0
     # Nach L3 UND L4: gibt den Scan für Kartierung, Standort und Fahren frei
     # alignment_confirmed: true

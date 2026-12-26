@@ -12,10 +12,13 @@ import pathlib
 import re
 from collections import defaultdict
 
+import yaml
 from launch import LaunchContext
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import get_launch_description_from_python_launch_file
 from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
 from launch_ros.actions import Node
+from launch_ros.utilities import evaluate_parameters
 
 SRC = pathlib.Path(__file__).resolve().parents[2]
 SHARED = {
@@ -71,3 +74,36 @@ def test_every_program_of_the_robot_comes_back_after_a_crash():
              for entity in get_launch_description_from_python_launch_file(str(path)).entities if isinstance(entity, Node)]
     assert len(nodes) >= 25
     assert [node.node_executable for node in nodes if not node._ExecuteLocal__respawn] == []
+
+
+def programs_that_read(file, entities, context):
+    """The names of the programs that get this parameter file, down through the included launch files."""
+
+    names = set()
+    for entity in entities:
+        if isinstance(entity, DeclareLaunchArgument):
+            entity.execute(context)
+        elif isinstance(entity, Node):
+            if file in evaluate_parameters(context, entity._Node__parameters):
+                names.add(entity._Node__node_name)
+        elif isinstance(entity, IncludeLaunchDescription):
+            inside = LaunchContext()
+            inside.launch_configurations.update(context.launch_configurations)
+            for name, value in entity.launch_arguments:
+                inside.launch_configurations[name] = perform_substitutions(context, normalize_to_list_of_substitutions(value))
+            names |= programs_that_read(file, entity.launch_description_source.get_launch_description(inside).entities, inside)
+    return names
+
+
+def test_every_section_of_the_local_file_reaches_its_program(tmp_path):
+    """The check of the controller proposes a limit for the local file, and the program with that limit never read it (first-start
+    rehearsal, 2026-12-26)."""
+
+    template = SRC / "homemy_bringup" / "config" / "robot_local.example.yaml"
+    file = tmp_path / "robot_local.yaml"
+    file.write_text(template.read_text())
+    context = LaunchContext()
+    context.launch_configurations["robot_params_file"] = str(file)
+    profile = get_launch_description_from_python_launch_file(str(SRC / "homemy_bringup" / "launch" / "robot.launch.py"))
+    readers = programs_that_read(file, profile.entities, context)
+    assert set(yaml.safe_load(template.read_text())) - {"homemy_robot_local"} <= readers, readers
