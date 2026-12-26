@@ -49,14 +49,15 @@ The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does t
 The program `table_approach` in `src/homemy_l2` steers by the measured edge, through governor, monitor and latch like any other command. How to call it: [contract](../../contracts/ros/table-approach.md). Simulation, 2026-12-24, whole task from the arrival to driving off ([series](../../tools/lidar_study/results/tischanfahrt.md)).
 
 1. Look for the edge towards the reported object, not only straight ahead. If the robot is turned away from it by more than 35°, it turns to it first.
-2. Get onto the line through the standing place at up to 0.12 m/s. The place puts the object in the middle of the grasp region, 5 cm outward of the shoulder.
-3. Stop 0.50 m before the edge, measure anew. With this height and depth the arm's rule says how close to go. If the object lies clearly out of its reach, the robot says so here and goes no further. Otherwise turn square.
+2. Get onto the line through the standing place at up to 0.12 m/s and turn square 0.72 m before the edge. The place puts the object in the middle of the grasp region, 5 cm outward of the shoulder.
+3. Go straight on, stop 0.50 m before the edge and measure anew. With this height and depth the arm's rule says how close to go. If the object lies clearly out of its reach, the robot says so here and goes no further.
 4. Creep there at 0.05 m/s and measure again.
-5. After the grasp straight back to 0.68 m, the arm still in "carry at the table", above 0.79 m as it lifted the object. Then "carry", then turn.
+5. After the grasp straight back to 0.68 m, the arm still in "carry at the table", or as it lifted the object. Then "carry", then turn.
 
 | Rule | Why |
 | --- | --- |
 | The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come within 3 cm of the table top: the protection holds the robot at 0.33 m. |
+| Square at 0.72 m, and no turn after that. | The robot goes back exactly the way that it has come, and the arm may hold the object still over the surface until 0.68 m. When the robot turned square only at 0.50 m, by up to 24°, the object moved up to 17 cm aside on the way back, in 5 of 20 calculated approaches more than 12 cm. Now it is less than 1 cm (2026-12-26). |
 | Back to at least 0.60 m before turning, better 0.68 m. | From 0.58 m on it can turn to both sides with an object in "carry". At 0.50 m, the 0.22 m of the arm's rule, only 16° to the other side. |
 | Surfaces with a straight edge, 0.55 to 0.92 m high. | Owner decision of 2026-12-26, before that up to 0.79 m. Higher the L2, 0.95 m above the floor, sees hardly anything of the top. Round tables are recognised and refused with a reason. |
 | Far away the front of a worktop is enough, at 0.50 m the top must be seen. | From 1 m the L2 looks along a top of 0.92 m at less than 2 degrees. But it sees how far up the front goes, and the edge of the worktop, some centimetres before the doors. |
@@ -88,4 +89,4 @@ The owner decided on 2026-12-20: after lifting, the arm goes to its own fixed po
 
 The fixed pose "tragen" (0, 0, 0, 90, 90, 0)° would put the gripper 1 cm below the table top at the standing distance. The arm moves only while the robot stands, so leaving a table starts with going straight back, the object held in front.
 
-Above 0.79 m the gripper would be inside the worktop in "carry at the table". There the arm lifts the object by 8 cm and keeps still until the robot stands 0.68 m from the edge (arm repository, `griffablauf.traegt_am_tisch`).
+Above 0.79 m the gripper would be inside the worktop in "carry at the table". There the arm lifts the object by 8 cm and keeps still until the robot stands 0.68 m from the edge (arm repository, `griffablauf.traegt_am_tisch`). Its next version often does the same at lower tables, 8 or at least 4 cm above them, whenever it has not seen free room for that pose (arm session, 2026-12-26).
