@@ -192,6 +192,11 @@ def main(args=None) -> int:
             if (name := status.name.partition(":")[0]) in L2_PROGRAMS:
                 l2[name] = (status.level == b"\0", status.message)
 
+    def everybody_heard() -> bool:
+        """The L2 only if it was switched on: its programs are known by name before their first message comes."""
+        with_l2 = latch or "stop_latch" in node.get_node_names()
+        return bool(len(seen) == len(TOPICS) and link and any(scans.values()) and (not with_l2 or latch and len(l2) == len(L2_PROGRAMS)))
+
     for name, topic in TOPICS.items():
         node.create_subscription(String, topic, lambda m, name=name: seen.__setitem__(name, json.loads(m.data)), 10)
     for topic in SCANS:
@@ -204,7 +209,7 @@ def main(args=None) -> int:
         while True:
             began, shown = time.monotonic(), bool(seen)
             while (passed := time.monotonic() - began) < (1.0 if shown else LISTEN_S) or (
-                    not shown and passed < AT_MOST_S and not (len(seen) == len(TOPICS) and link and any(scans.values()))):
+                    not shown and passed < AT_MOST_S and not everybody_heard()):
                 rclpy.spin_once(node, timeout_sec=0.05)
             now, rates = time.monotonic(), {}
             for topic, times in scans.items():
