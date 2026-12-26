@@ -175,6 +175,8 @@ leaves it out.
   that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
   table, and refuses what is higher than 0.79 m.
+- It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
+  hold something still over the surface.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
   when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
   there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm

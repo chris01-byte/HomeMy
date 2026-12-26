@@ -29,9 +29,10 @@ from homemy_l2.sim import Faults
 # Haltungen des Arms in Grad (Arm-Repo, contracts/gelenke.md)
 RUHE, KAMERA_VORN, BEREIT = (0,) * 6, (0, 0, 0, 50, 90, 0), (0, 35, 0, 90, 90, -20)
 TRAGEN, TRAGEN_AM_TISCH = (0, 0, 0, 90, 90, 0), (-55, 88, 134, 107, 161, 41)
-# Über 0,79 m gibt es keine feste Haltung: Griff und 8 cm angehoben, 10 cm hinter der Kante und 5 cm außen neben der Schulter,
-# gerechnet mit roboterarm_planning/erreichbar.py (Arm-Repo 3a83348). Höhe der Fläche: (Griff, angehoben)
-GRIFFE = {0.80: ((-62, 46, 72, 100, 136, -20), (-49, 49, 40, 111, 140, -51)), 0.85: ((-47, 67, 76, 75, 154, -7), (-43, 71, 54, 81, 151, -30)),
+# Hält der Arm still, statt in „Tragen am Tisch“ zu gehen, über 0,79 m immer: Griff und 8 cm angehoben, 10 cm hinter der Kante und
+# 5 cm außen neben der Schulter, gerechnet mit roboterarm_planning/erreichbar.py (Arm-Repo 3a83348). Höhe der Fläche: (Griff, angehoben)
+GRIFFE = {0.75: ((-72, 42, 89, 99, 132, -7), (-62, 42, 59, 115, 137, -38)), 0.80: ((-62, 46, 72, 100, 136, -20), (-49, 49, 40, 111, 140, -51)),
+          0.85: ((-47, 67, 76, 75, 154, -7), (-43, 71, 54, 81, 151, -30)),
           0.90: ((-24, 58, 26, 79, 119, -41), (-21, 70, 17, 79, 119, -55)), 0.92: ((-23, 61, 23, 80, 119, -45), (-20, 73, 16, 78, 119, -58))}
 GREIFFELD = -0.22, 0.12     # m neben der Schulter nach außen und innen, docs/knowledge/table-approach.md
 # velocity_smoother vor der Kette (homemy_navigation/config/nav2.yaml): vor, zurück, drehen, dann Anfahren und Bremsen je Achse
@@ -87,6 +88,7 @@ class Fahrt:
         self.geglaettet = 0.0, 0.0
         r.on_surroundings = self._kante
         self.phase, self.engste = 'hin', {}
+        self.hand, self.quer = None, 0.0        # Gegenstand im Greifer, im Rahmen des Roboters; so weit wandert er über der Fläche zur Seite
         self.wechsel = {}                       # {Zeit: Funktion}, etwas geschieht unterwegs
 
     def _kante(self, stamp, points, where):
@@ -104,6 +106,10 @@ class Fahrt:
         for _ in range(10):
             self.r.step(v, w)
         self.engste[self.phase] = min(self.engste.get(self.phase, 1.0), self.r.gap(coarse=True))
+        if self.hand is not None and self.phase == 'zurueck':       # der Arm hält still, bis der Roboter weg ist
+            c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
+            if self.r.x + c * self.hand[0] - s * self.hand[1] > -DOSE[0] / 2:
+                self.quer = max(self.quer, abs(self.r.y + s * self.hand[0] + c * self.hand[1] - self.ding[1]))
 
     def regeln(self, laenger=120.0):
         """Die Anfahrt fahren lassen, bis sie fertig ist."""
@@ -146,7 +152,8 @@ def aufgabe(auftrag):
                     schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history], hoehe=f.hoehe, soll=a.stand)
     if a.state == 'stands at the table':
         f.phase = 'greifen'
-        hoch = next((GRIFFE[h] for h in sorted(GRIFFE) if f.hoehe > 0.79 and h > f.hoehe - 0.03), None)
+        # An Tischen hält der Arm mal still und mal nicht, das hängt davon ab, ob er dort freien Platz gesehen hat.
+        hoch = next((GRIFFE[h] for h in sorted(GRIFFE) if f.hoehe > 0.79 and h > f.hoehe - 0.03 or seed % 2 and h > f.hoehe - 0.01), None)
         for haltung in (KAMERA_VORN, hoch[0] if hoch else BEREIT):
             r.move_arms(winkel(haltung))
             for _ in range(40):
@@ -158,11 +165,14 @@ def aufgabe(auftrag):
             beim_greifen(f)
         for _ in range(40):
             f.schritt(0.0, 0.0)
+        c, s = math.cos(r.yaw), math.sin(r.yaw)
+        dx, dy = f.ding - [r.x, r.y]
+        f.hand = c * dx + s * dy, -s * dx + c * dy
         r.latch.way_at = (r.latch.way_at or r.now) - 90         # so lange hat der Arm gearbeitet
         f.phase, start = 'zurueck', r.now
-        a.leave(r.now)                                          # der Arm bleibt so lange in „Tragen am Tisch“
+        a.leave(r.now)                                          # der Arm hält so lange still
         ergebnis['zurueck'], ergebnis['zurueck_warum'] = f.regeln(100.0), a.why
-        ergebnis['zurueck_auf'] = round(f.stand()[0], 3)
+        ergebnis['zurueck_auf'], ergebnis['quer'] = round(f.stand()[0], 3), round(f.quer, 4)
         if a.state == 'is away':
             r.move_arms(winkel(TRAGEN), ('rechts',), dose())
             for _ in range(40):
@@ -195,7 +205,7 @@ def dose():
 def gelungen(e):
     return (e['hin'] == 'stands at the table' and -0.03 <= e['abstand'] - e['soll'] <= 0.02 and abs(e['schief']) <= 3
             and GREIFFELD[0] <= e['neben'] <= GREIFFELD[1] and e.get('gedreht', 0) >= 170 and e.get('abgefahren', 0) >= 0.7
-            and min(e['engste'].values()) > 0 and not e['person'])
+            and min(e['engste'].values()) > 0 and e['quer'] < 0.03 and not e['person'])
 
 
 # ---- Reihen --------------------------------------------------------------------------------------------------------

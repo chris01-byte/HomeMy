@@ -3,8 +3,8 @@
 It only asks for speeds; governor, collision monitor and stop latch behind it decide what the robot does.
 The way in (docs/knowledge/table-approach.md, arm repository docs/masterplan.md D3):
 
-    look for the edge -> drive onto the line through the standing place -> stop 0.50 m before the edge and
-    check -> creep to the standing place -> stand -> (the arm works) -> straight back
+    look for the edge -> drive onto the line through the standing place -> turn square 0.72 m before the edge ->
+    straight on, stop at 0.50 m and check -> creep to the standing place -> stand -> (the arm works) -> straight back
 
 Everything is measured in the odometry frame. The edge gives the direction and the distance, the place along the
 edge comes from the object. Distances to the edge are those of the J1 axes, which stand level with the robot's centre.
@@ -12,6 +12,10 @@ edge comes from the object. Distances to the edge are those of the J1 axes, whic
 How far from the edge it stands is the business of the arm: the higher the surface, the further away, 0.28 m from a table
 and 0.43 m from a worktop. The arm's own rule says so (rule, integration/arm), for the height and the depth that were
 measured at the first stop. There the robot also says no if the object lies clearly out of the arm's reach.
+
+The latch goes back exactly the way that the robot has come. The arm keeps still meanwhile and may hold something over the
+surface until the robot stands 0.68 m from the edge. So it does not turn on the last 0.7 m: with a turn of 20 degrees at
+0.50 m the object moved up to 17 cm aside, among what else stands there (calculated, 2026-12-26).
 """
 
 import math
@@ -32,7 +36,8 @@ class ApproachLimits:
     stand: float = 0.28             # m from the edge where the arm has no rule of its own
     closer: float = 0.03            # m, allowed closer than that and further away
     further: float = 0.02
-    stop: float = 0.50              # m, first stop: from here on only straight ahead
+    straight: float = 0.72          # m, from here on only straight ahead, and so straight back until away
+    stop: float = 0.50              # m, first stop
     away: float = 0.68              # m, from here on it can turn with an object in the gripper; 0.58 m is just enough
     away_least: float = 0.60
     lowest: float = 0.55            # m, table tops that the arm can work at with the lift at the top
@@ -69,13 +74,19 @@ ALONG = 1.0                     # m beside its place, along the edge, the robot 
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
 TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
 SPARE = 0.02                    # m that the object may lie nearer or further than reported, and the arm still reaches it
-FAR_AWAY = ("looks for the edge", "turns to the table", "drives to the table")      # there a front without a top is enough
-LOOKING = ("looks for the edge", "turns to the table", "drives to the table", "checks the place", "turns square",
-           "creeps to the table")       # not whether it stands at a table at all: then 3 s must be enough
+HOLD = math.radians(1.0)        # so far askew it goes on without steering: every turn comes again on the way back
+FAR_AWAY = ("looks for the edge", "turns to the table", "drives to the table", "turns square", "goes straight on")
+LOOKING = (*FAR_AWAY, "checks the place", "creeps to the table")        # not whether it stands at a table at all: then 3 s must be
+                                                                        # enough. FAR_AWAY: a front without a top is enough
 
 
 def wrap(angle):
     return math.atan2(math.sin(angle), math.cos(angle))
+
+
+def _hold(turned):
+    """rad/s that keep it square."""
+    return 0.0 if abs(turned) < HOLD else max(-0.08, min(0.08, -turned))
 
 
 def arm_rule():
@@ -159,7 +170,7 @@ class TableApproach:
         self.cloud_at = self.updated_at = None      # when the last cloud was measured, and when it was asked last
         self.top_at = -math.inf                 # when it last saw the top of the table, not only its front
         self.best, self.best_at = None, None
-        self.tries, self.away, self.at_table, self.then = 0, 0.0, False, ""
+        self.tries, self.away, self.at_table = 0, 0.0, False
         self.unseen = False                     # gave up because there was no edge to work at
         self.out_of_reach = False               # gave up because the arm cannot reach the object from here
         self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it does not look for that
@@ -253,9 +264,10 @@ class TableApproach:
             self._go(self.state, now)
         if not self._wait_for_the_l2(now):
             return self._give_up(now, "the L2 is missing")
-        step = {"looks whether it stands at a table": self._look_ahead, "looks for the edge": self._look, "turns to the table": self._face, "drives to the table": self._drive, "checks the place": self._check,
-                "turns square": self._turn, "creeps to the table": self._creep, "goes back": self._back,
-                "goes back to try again": self._back}.get(self.state)
+        step = {"looks whether it stands at a table": self._look_ahead, "looks for the edge": self._look,
+                "turns to the table": self._face, "drives to the table": self._drive, "turns square": self._turn,
+                "goes straight on": self._go_on, "checks the place": self._check, "creeps to the table": self._creep,
+                "goes back": self._back, "goes back to try again": self._back}.get(self.state)
         return step(now, where) if step else (0.0, 0.0)
 
     def _wait_for_the_l2(self, now):
@@ -331,12 +343,11 @@ class TableApproach:
 
     def _drive(self, now, where):
         limits, (distance, beside, turned) = self.limits, self.errors(where)
-        left = max(0.0, distance - limits.stop)
-        # Far away it aims at the middle. Right in front of the table it does not turn aside for a few centimetres.
-        off_line = abs(beside) > limits.beside * (0.9 if left < 0.15 else 0.2)
+        left = max(0.0, distance - limits.straight)
+        # Far away it aims at the middle. Where the straight part begins it does not turn aside for a few centimetres.
+        off_line = abs(beside) > limits.beside * (0.6 if left < 0.15 else 0.2)
         if left <= 0.01 and not off_line:
-            self.then = "checks the place"
-            return self._go("turns square" if abs(turned) > math.radians(limits.turned_deg) else self.then, now)
+            return self._go("goes straight on" if abs(turned) < HOLD else "turns square", now)
         # Turned like this it comes onto its line in the room that is left: at last along the edge, right on it square.
         room = min(CONVERGE, left / math.log(8 * abs(beside) / limits.beside)) if off_line and left < 0.5 else CONVERGE
         off = wrap(-math.copysign(math.atan2(abs(beside), room), beside) - turned)
@@ -349,8 +360,21 @@ class TableApproach:
         turning = max(-limits.turning, min(limits.turning, 1.5 * off))
         if abs(off) > math.radians(30):
             return 0.0, turning                                     # first turns on the spot
-        speed = max(0.03, min(limits.speed, math.sqrt(2 * BRAKE * left + (BRAKE * LAG) ** 2) - BRAKE * LAG))
-        return speed * math.cos(off), turning
+        return self._speed(left) * math.cos(off), turning
+
+    def _speed(self, left):
+        """So fast that it stops there, m/s."""
+        return max(0.03, min(self.limits.speed, math.sqrt(2 * BRAKE * left + (BRAKE * LAG) ** 2) - BRAKE * LAG))
+
+    def _go_on(self, now, where):
+        """Square, and straight ahead to the first stop."""
+        distance, _, turned = self.errors(where)
+        left, fresh = distance - self.limits.stop, self.track.fresh(now)
+        if left <= 0.01:
+            return self._go("checks the place", now)
+        if self._waited(now, left) > self.limits.patience:
+            return self._give_up(now, "something is in the way" if fresh else self.no_edge, not fresh)
+        return (self._speed(left), _hold(turned)) if fresh else (0.0, 0.0)
 
     def _check(self, now, where):
         """Stands and measures anew before the next step."""
@@ -369,19 +393,20 @@ class TableApproach:
             return self._give_up(now, why, out_of_reach=True)
         if abs(beside) > limits.beside:
             return self._again(now, distance, f"{100 * beside:.0f} cm beside the line")
-        self.then = "creeps to the table"
-        return self._go(self.then if abs(turned) < math.radians(1.0) else "turns square", now)
+        if not square and self.tries < limits.tries - 1:
+            return self._again(now, distance, "not square to the edge")
+        return self._go("creeps to the table" if square else "turns square", now)       # the last time rather here than not at all
 
     def _turn(self, now, where):
         *_, turned = self.errors(where)
         if abs(turned) < math.radians(0.7):
-            return self._go(self.then, now)
+            return self._go("goes straight on", now)
         if self._waited(now, abs(turned)) > self.limits.patience:
             return self._give_up(now, "cannot turn")
         return 0.0, -math.copysign(max(0.04, min(self.limits.turning, abs(turned))), turned)
 
     def _creep(self, now, where):
-        limits, (distance, beside, turned) = self.limits, self.errors(where)
+        limits, (distance, _, turned) = self.limits, self.errors(where)
         left, waited = distance - self.stand, self._waited(now, distance)
         if left <= OVERRUN or (waited > HELD and distance <= self.stand + limits.further):
             self.at_table = True
@@ -390,9 +415,7 @@ class TableApproach:
             return self._give_up(now, "something is in the way")
         if not self.track.fresh(now) and left > CLOSE_ENOUGH:
             return 0.0, 0.0
-        # Small corrections to the side at first, square again on the last 10 cm.
-        off = wrap(max(-0.07, min(0.07, -beside / 0.5)) * min(1.0, max(0.0, left - 0.03) / 0.10) - turned)
-        return limits.creep, max(-0.08, min(0.08, off))
+        return limits.creep, _hold(turned)
 
     def _again(self, now, distance, why):
         self.tries += 1
