@@ -257,6 +257,18 @@ def test_removed_table_is_cleared(world):
     assert (world.cost(1.0, 1.7, -0.5, 0.5) >= LETHAL).mean() < 0.01
 
 
+def test_somebody_who_has_come_close_and_left_is_cleared_up_to_the_head(world):
+    """Only rays that come back erase. The ceiling returns those above the walls; in the simulated homes, which had none,
+    20 cells of somebody 0.5 m ahead stayed for good (2026-12-26)."""
+    for x in (1.1, 0.8, 0.5):
+        world.show(with_room([((x, -0.22, 0.0), (x + 0.25, 0.22, 1.75))]))
+        world.run(0.8)
+    assert world.cost(0.4, 1.4, -0.3, 0.3).max() >= LETHAL
+    world.show(with_room())
+    world.run(4.5)                      # the filter remembers it for 2.5 s
+    assert (world.cost(0.25, 1.5, -0.5, 0.5) >= LETHAL).sum() == 0
+
+
 def test_table_behind_the_robot_is_remembered(world):
     world.show(with_room(table(1.0)))
     world.run(1.5)
