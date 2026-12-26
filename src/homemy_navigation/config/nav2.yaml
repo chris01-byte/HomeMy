@@ -241,6 +241,11 @@ local_costmap:
       publish_frequency: 2.0
       global_frame: odom
       robot_base_frame: base_link
+      # It waits for its frame as long as it takes. By default Nav2 gives up after 60 s, and then nobody starts it again: a robot that
+      # stood without a map for a minute, or was switched on with the emergency stop pressed (no wheels, no odom), refused every order
+      # until its software was started anew (first-start rehearsal, 2026-12-26). 95 years, because it counts with the system
+      # clock, which jumps when a computer without a battery hears the time.
+      initial_transform_timeout: 3.0e+9
       rolling_window: true
       width: 4
       height: 4
@@ -277,6 +282,7 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_link
+      initial_transform_timeout: 3.0e+9        # until there is a map, see local_costmap
       resolution: 0.03               # the saved map decides; see slam_toolbox.yaml
       track_unknown_space: true
       # The planner only knows the smallest circle inside the footprint: 0.11 m around the axle. With the

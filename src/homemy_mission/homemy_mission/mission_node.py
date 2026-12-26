@@ -54,6 +54,7 @@ from homemy_mission.mission_core import (
     PMU_NOT_ENABLED,
     ORDER_LOST_HINT,
     PROGRAM_HINT,
+    REJECTED_HINT,
     SAME_FAULT_S,
     STATE_CANCELED,
     STATE_SUCCEEDED,
@@ -486,6 +487,8 @@ class MissionManager(Node):
             return STOPPED_HINTS.get(self.mission.result)
         if not running and self.mission.result in ("protection_lost", "drive_lost"):
             return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
+        if not running and self.mission.result == "goal_rejected":
+            return REJECTED_HINT
         if running and self._drive_missing():
             if CANNOT_STOP in self.gate_reasons:
                 return CANNOT_STOP_HINT

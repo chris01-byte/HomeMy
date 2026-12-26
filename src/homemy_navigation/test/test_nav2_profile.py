@@ -4,6 +4,7 @@ import ast
 import math
 import pathlib
 import re
+import time
 import xml.etree.ElementTree as ET
 
 import yaml
@@ -260,6 +261,16 @@ def test_obstacles_come_from_the_masked_scan():
         assert scan["topic"] == "/scan_masked"
         assert scan["inf_is_valid"] is False
     assert NAV2["amcl"]["ros__parameters"]["scan_topic"] == "/scan_masked"
+
+
+def test_navigation_waits_for_a_map_and_for_the_wheels_as_long_as_it_takes():
+    """After 60 s, Nav2's default, it gave up for good: no order was accepted any more until somebody started the software anew."""
+
+    for costmap in ("local_costmap", "global_costmap"):
+        seconds = NAV2[costmap][costmap]["ros__parameters"]["initial_transform_timeout"]
+        assert isinstance(seconds, float), costmap              # as text Nav2 would refuse it
+        assert seconds > 60 * 365 * 86400, costmap              # the clock may jump from 1970 to today
+        assert time.time() + seconds < 2 ** 63 / 1e9, costmap   # and it counts in nanoseconds
 
 
 def test_the_tree_has_no_recovery_behaviours():

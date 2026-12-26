@@ -452,6 +452,7 @@ TABLE_BROKE_OFF = 905                   # tries once more, for something may onl
 # Nobody takes on the goal of a step any more, neither the program that did nor a new one.
 NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED}
 PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
+REJECTED_HINT = "Die Navigation nimmt keinen Auftrag an. Versuch es gleich noch einmal; hilft das nicht, starte die Software von HomeMY neu."
 DOOR_PATH_SILENT = "door_path_silent"      # a reason of the motion gate: the program that leads through a narrow door has crashed in the middle of it
 ORDER_LOST_HINT = "HomeMY hat den Auftrag vergessen, weil unterwegs ein Programm abgestürzt ist. Gib ihn bitte noch einmal."
 # The mission ends at once with this result: driving on would only polish the floor, and out of a place too close to a wall only a person helps.

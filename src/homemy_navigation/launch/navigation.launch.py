@@ -29,6 +29,12 @@ from launch_ros.substitutions import FindPackageShare
 HEAL = {"output": "screen", "respawn": True, "respawn_delay": 1.0}        # a crashed program comes back by itself
 
 
+def quiet(costmap):
+    """While a costmap waits for its frame (config/nav2.yaml), it says so twice a second. Until the first map that is all day long, and
+    nobody finds anything else on the screen."""
+    return {"ros_arguments": ["--log-level", f"{costmap}.{costmap}:=warn"]}
+
+
 def runs(node):
     """False before its start, and while it is gone and about to come back."""
     return node.process_details is not None and not node._subprocess_protocol.complete.done()
@@ -73,9 +79,9 @@ def generate_launch_description():
     managed = ["controller_server", "planner_server", "velocity_smoother", "bt_navigator"]
     nav2 = [
         *(Node(package="nav2_planner", executable="planner_server", name="planner_server",
-               parameters=files, condition=when(use_l2), **HEAL) for when, files in costmaps),
+               parameters=files, condition=when(use_l2), **quiet("global_costmap"), **HEAL) for when, files in costmaps),
         *(Node(package="nav2_controller", executable="controller_server", name="controller_server",
-               parameters=files, remappings=[("cmd_vel", "cmd_vel_nav_raw")], condition=when(use_l2), **HEAL)
+               parameters=files, remappings=[("cmd_vel", "cmd_vel_nav_raw")], condition=when(use_l2), **quiet("local_costmap"), **HEAL)
           for when, files in costmaps),
         Node(package="nav2_velocity_smoother", executable="velocity_smoother", name="velocity_smoother", parameters=[params],
              remappings=[("cmd_vel", "cmd_vel_nav_raw"), ("cmd_vel_smoothed", smoothed)], **HEAL),
