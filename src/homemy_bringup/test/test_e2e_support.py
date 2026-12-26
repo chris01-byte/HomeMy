@@ -1,20 +1,29 @@
 """What the tests of the whole software lean on."""
 
+import socket
+
 import rclpy
 
-from e2e_support import free_udp_ports, own_domain, story
+from e2e_support import free_udp_ports, own_domain, story, udp_ports_taken
 
 
-def taken():
-    return {int(line.split()[1].split(":")[1], 16) for line in open("/proc/net/udp").read().splitlines()[1:]}
+def test_nobody_can_take_the_port_at_which_the_programs_of_a_simulated_robot_meet():
+    """With another program on it none of them ever heard the other, and the app waited for its map (2026-12-26)."""
+
+    domain = own_domain()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as somebody:
+        somebody.bind(("0.0.0.0", 7400 + 250 * domain))
+        drawn = {own_domain() for _ in range(300)}
+    assert len(drawn) > 50 and domain not in drawn and 0 not in drawn       # 0 is the robot itself
+    assert max(7400 + 250 * one for one in drawn) < 32768                   # from there on Linux gives ports to anybody
 
 
 def test_a_simulated_device_never_gets_a_port_that_ros_takes():
-    before, context = taken(), rclpy.Context()
+    before, context = udp_ports_taken(), rclpy.Context()
     rclpy.init(context=context, domain_id=own_domain())
     node = rclpy.create_node("takes_ports", context=context)
     try:
-        ros = taken() - before
+        ros = udp_ports_taken() - before
     finally:
         node.destroy_node()
         rclpy.shutdown(context=context)
@@ -41,6 +50,5 @@ def test_the_story_of_a_failed_drive_is_not_pushed_out_by_two_warnings_that_take
 
 
 def test_two_simulated_robots_never_share_a_ros_domain():
-    domains = [own_domain() for _ in range(99)]
-    assert len(set(domains)) == 99
-    assert 101 <= min(domains) and max(domains) <= 199
+    domains = [own_domain() for _ in range(90)]         # of 101, as long as others on this computer use no more than 11
+    assert len(set(domains)) == 90

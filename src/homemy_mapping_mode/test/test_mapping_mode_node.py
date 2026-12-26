@@ -36,7 +36,7 @@ COMMANDS = QoSProfile(
 
 class Harness:
     def __init__(self, overrides):
-        domain = 150 + os.getpid() % 70         # 220 to 232 belong to the tests of the PMU chain
+        domain = 10 + os.getpid() % 90
         self.context = rclpy.Context()
         rclpy.init(context=self.context, domain_id=domain)
         parameters = [Parameter(name, value=value) for name, value in overrides.items()]

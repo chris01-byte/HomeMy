@@ -31,7 +31,7 @@ LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability
 @pytest.fixture
 def harness(request):
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 110)
+    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 6)
     gate = MotionGateNode(
         context=context,
         parameter_overrides=[
@@ -410,7 +410,7 @@ def test_without_a_pmu_nobody_waits_for_one(harness):
 
 def test_output_is_zero_at_a_fixed_rate_without_inputs():
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 111)
+    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 7)
     gate = MotionGateNode(context=context, parameter_overrides=[Parameter("geometry_file", value=str(GEOMETRY))])
     listener = rclpy.create_node("zero_listener", context=context)
     received = []
@@ -433,7 +433,7 @@ def test_output_is_zero_at_a_fixed_rate_without_inputs():
 
 def test_missing_geometry_is_refused():
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 112)
+    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 8)
     try:
         with pytest.raises(ValueError):
             MotionGateNode(context=context)

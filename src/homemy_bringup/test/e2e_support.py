@@ -242,18 +242,30 @@ def _environment(domain: int) -> dict:
     return env
 
 
-_DOMAINS = random.sample(range(101, 200), 99)
+_DOMAINS = random.sample(range(1, 102), 101)
+
+
+def udp_ports_taken() -> set[int]:
+    return {int(line.split()[1].split(":")[1], 16) for line in open("/proc/net/udp").read().splitlines()[1:]}
 
 
 def own_domain() -> int:
-    """A ROS domain that no other simulated robot of this test run has.
+    """A ROS domain that nobody on this computer uses. The robot has 0.
 
     Drawn by lot for each, two that ran side by side now and then had the same one, and the app got the map of the other
     robot (build server, 2026-12-24).
+
+    The programs of a domain find each other through one port, 7400 + 250 x domain. Up to domain 101 it is theirs. Above, Linux gives
+    it to any program that asks for some port, and one simulated robot asks a hundred times. If it is gone, they never hear each other
+    (measured 2026-12-26).
     """
 
-    _DOMAINS.insert(0, _DOMAINS.pop())
-    return _DOMAINS[0]
+    taken = udp_ports_taken()
+    for _ in _DOMAINS:
+        _DOMAINS.insert(0, _DOMAINS.pop())
+        if 7400 + 250 * _DOMAINS[0] not in taken:
+            return _DOMAINS[0]
+    raise RuntimeError("no free ROS domain below 102")
 
 
 def _free_port() -> int:
