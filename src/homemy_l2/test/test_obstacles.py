@@ -660,6 +660,41 @@ def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_t
     assert np.array_equal(in_front_of_the_door(None).alone, before.obstacles)       # without the small LiDAR all of it
 
 
+def test_says_what_may_go_out_of_sight():
+    """Only what the small LiDAR does not see: not posts and leaf, whether or not door_path has measured the door, but the edge
+    of a table right in front of a hanging arm."""
+    def seen(boxes, angles=HANGING, surfaces=True, count=24, **more):
+        f, plane = ObstacleFilter(ROBOT), outline_at(boxes, 0.164) if surfaces else None
+        return [f.process(c, angles, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, **more)
+                for i, c in enumerate(clouds(Boxes(boxes), count, angles))][-1]
+
+    door = narrow_door(ahead=0.05, handle=False)
+    for in_a_door in (True, False):
+        result = seen(door, in_a_door=in_a_door)
+        ahead, left, right, body = result.may_vanish
+        assert ahead == LOOK_AHEAD and min(left, right) > math.radians(70) and body > 0.3
+        assert (min(result.arms_free[1:]) < math.radians(25)) == (not in_a_door)
+    assert min(seen(door, surfaces=False).may_vanish[1:3]) < math.radians(25)               # nobody else sees the posts
+    edge = [((0.10, -0.6, 0.72), (0.9, -0.24, 0.75)), ((0.8, -0.5, 0.0), (0.85, -0.45, 0.72))]     # over the base, before the right arm
+    result = seen(edge)
+    assert result.arms_free[0] < 0.08 and result.may_vanish[0] < 0.08
+    lower_arms_level = {name: {"shoulder": 0.0, "elbow": math.pi / 2} for name in ROBOT.arms}
+    wall = [((0.60, -1.0, 0.0), (0.7, 1.0, 2.0))]                           # the motion gate does not know that they reach so far
+    result = seen(wall, lower_arms_level)
+    assert result.may_vanish[0] == result.arms_free[0] < 0.4 and seen(wall).may_vanish[0] > 0.45
+
+
+def test_for_a_moment_nobody_may_know_what_goes_out_of_sight():
+    f, boxes = ObstacleFilter(ROBOT), narrow_door(ahead=0.05, handle=False)
+    plane, told = outline_at(boxes, 0.164), []
+    for i, cloud in enumerate(clouds(Boxes(boxes), 24, HANGING)):
+        there = i < 9                                                       # then position and scan are missing
+        told.append(f.process(cloud, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0) if there else None, plane if there else None).may_vanish)
+    known = [not math.isnan(ahead) for ahead, *_ in told]
+    assert all(known[:9]) and not any(known[9:16]) and all(known[18:])
+    assert min(told[8][1:3]) > math.radians(70) and min(told[-1][1:3]) < math.radians(25)    # after a second it counts all
+
+
 def test_standing_out_needs_something_to_stand_out_from():
     points = np.array([(0.0, 0.0, 1.0), (0.0, 0.02, 1.0), (0.0, 0.05, 1.0)])
     assert standing_out(points, np.empty((0, 2))).all()

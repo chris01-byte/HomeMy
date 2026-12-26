@@ -11,11 +11,12 @@ class Drive:
     def __init__(self, **limits):
         self.latch, self.now, self.arms = Latch(LatchLimits(**limits)), 100.0, (0.8, 1.0, 1.0)
         self.back = math.nan                                # nobody sees the rear
+        self.may_vanish = None                              # as if only the L2 saw what is near
 
     def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False, little_room=False):
         out = []
         for _ in range(round(seconds / 0.05)):
-            self.latch.on_arms(self.now - 0.1, *self.arms, back=self.back)
+            self.latch.on_arms(self.now - 0.1, *self.arms, back=self.back, may_vanish=self.may_vanish)
             self.now += 0.05
             if clouds:
                 self.latch.on_obstacles(self.now - 0.15, blocked, blocked or little_room)
@@ -910,6 +911,38 @@ def test_looks_again_when_something_vanishes_beside_a_gently_held_robot(moving):
     out = moving.run(2.0, (0.0, 0.3))
     assert "out of sight" in moving.latch.reason and max(w for _, w in out) <= 0 and way(out)[1] < -0.15
     assert moving.run(3.0, (0.0, 0.3))[-1] == (0.0, 0.3)
+
+
+def test_posts_that_come_and_go_with_the_word_of_door_path_do_not_send_it_back(moving):
+    """In a door the filter leaves the posts to the motion gate while door_path says so. In every gap of that word they were
+    there and then gone again, and after six gaps the robot had used up its way back (GitHub, 2026-12-26)."""
+    free = moving.may_vanish = (0.8, 1.3, 1.3, math.inf)
+    moving.run(3.0, (0.1, 0.0))
+    for _ in range(8):
+        moving.arms, moving.may_vanish = (0.02, 0.0, 0.0), (math.nan,) * 4      # and nobody knows for a moment what it is
+        out = moving.run(0.2, (0.05, 0.02))
+        moving.may_vanish = free
+        out += moving.run(0.2, (0.05, 0.02))
+        moving.arms = (0.8, 1.3, 1.3)
+        out += moving.run(moving.latch.patience + 0.2, (0.05, 0.02))
+        assert min(v for v, _ in out) == 0.0 and out[-1] == (0.05, 0.02) and not moving.latch.hidden
+        moving.run(2.5, (0.05, 0.02))
+
+
+def test_what_only_the_l2_sees_still_sends_it_back(moving):
+    """The edge of a table, for example: over it the small LiDAR sees nothing. Knowing nothing for a moment changes nothing."""
+    moving.run(3.0, (0.1, 0.0))
+    moving.arms, moving.may_vanish = (0.03, 1.3, 1.3), (0.03, 1.3, 1.3, math.inf)
+    moving.run(1.0)                                                             # the governor holds it
+    moving.arms, moving.may_vanish = (0.8, 1.3, 1.3), (math.nan,) * 4
+    moving.run(0.3)
+    assert "ahead" in moving.latch._too_close()
+    moving.may_vanish = (0.8, 1.3, 1.3, math.inf)
+    assert way(moving.run(3.0, (0.1, 0.0)))[0] == pytest.approx(-0.12, abs=0.01)
+    moving.may_vanish = (0.8, 1.3, 1.3, 0.03)                                   # a drawer right in front of the base
+    assert moving.latch._too_close() == set()
+    moving.run(0.1)
+    assert moving.latch._too_close() == {"ahead"}
 
 
 def test_a_door_post_beside_the_arms_does_not_send_it_back(moving):

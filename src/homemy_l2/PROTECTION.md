@@ -79,6 +79,12 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 - Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
   measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
 - Turning to and fro on the spot counts only as the net angle.
+- **To look again it goes back 12 cm** when something is so close that the L2 is about to lose sight of it: 4 cm ahead of an
+  arm, 4.5 degrees beside one, or 4.5 cm ahead of the body. Only what the small LiDAR does not see can get lost like that,
+  such as the edge of a table (`only_l2_*` in `l2/arms_free`). Posts and walls it goes on seeing, and the motion gate guards
+  them. They used to count too: in a narrow door each gap in the word of `door_path` sent the robot back, until it knew no
+  way any more (GitHub, 2026-12-26). An arm or object that reaches beyond base and hanging arms is not guarded by the motion
+  gate; then everything counts as before.
 
 ## In a narrow door
 

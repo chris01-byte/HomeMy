@@ -25,8 +25,8 @@ import math
 from collections import deque
 from dataclasses import dataclass
 
-from .zones import (BRAKING, DRIVE, MIN_POINTS, TURN_BRAKING, body_distance, stopping_angle, stopping_distance,
-                    with_room, zones)
+from .zones import (BRAKING, DRIVE, MIN_POINTS, TURN_BRAKING, body_ahead, stopping_angle, stopping_distance, with_room,
+                    zones)
 
 STILL = 1e-3                    # m/s or rad/s
 
@@ -69,7 +69,7 @@ def in_the_way(points):
 
 def close_by(points):
     """Is something ahead or beside the body so close that the filter is about to hide it?"""
-    return bool((body_distance(points[points[:, 0] > 0]) < BODY_CLOSE).sum() >= MIN_POINTS) if len(points) else False
+    return body_ahead(points) < BODY_CLOSE
 
 
 def _directions(linear, turning):
@@ -105,6 +105,7 @@ class Latch:
         self.obstacles_at, self.blocked, self.close_by = None, False, False
         self.little_room, self.needs_room = False, False        # ahead; needed after a stop for something ahead
         self.arms_at, self.arms_free, self.turns_seen = None, (0.0, 0.0, 0.0), (0.0, 0.0)
+        self.may_vanish = None                      # free way of arms and body from what only the L2 sees; None: it is like all
         self.back = math.nan                        # m free behind the base, NaN: nobody sees it
         self.way, self.last_output = deque(), None  # (linear, turning, seconds) the robot has just driven
         self.way_at = None
@@ -231,12 +232,16 @@ class Latch:
         """
         self.obstacles_at, self.blocked, self.little_room, self.close_by = at, blocked, little_room, close_by
 
-    def on_arms(self, at, forward, left, right, left_seen=math.inf, right_seen=math.inf, back=math.nan):
+    def on_arms(self, at, forward, left, right, left_seen=math.inf, right_seen=math.inf, back=math.nan, may_vanish=None):
         """How far the robot may drive (m) or turn (rad) before an arm, a held object or its rear touches something.
 
         left_seen, right_seen: how far the L2 sees the way of the arms at all (rad).
         back: m free behind the base, NaN while nobody sees the rear.
+        may_vanish: (forward, left, right, m ahead of the body) only for what goes out of sight when it comes closer. NaN:
+        nobody knows at the moment. None: that holds for everything.
         """
+        if may_vanish is None or not any(map(math.isnan, may_vanish)):
+            self.may_vanish = may_vanish
         self.back = back
         self.arms_at, self.arms_free, self.turns_seen = at, (forward, left, right), (left_seen, right_seen)
 
@@ -254,10 +259,11 @@ class Latch:
 
     def _too_close(self):
         """Directions in which something is about to vanish from sight."""
-        forward, left, right = self.arms_free
-        arms = self.arms_at is not None
-        found = {"ahead"} if self.close_by or (arms and forward < ARM_CLOSE) else set()
-        return found | {side for side, free in (("left", left), ("right", right)) if arms and free < ARM_CLOSE_ANGLE}
+        if self.arms_at is None:
+            return {"ahead"} if self.close_by else set()
+        forward, left, right, body = self.may_vanish or (*self.arms_free, 0.0 if self.close_by else math.inf)
+        found = {"ahead"} if body < BODY_CLOSE or forward < ARM_CLOSE else set()
+        return found | {side for side, free in (("left", left), ("right", right)) if free < ARM_CLOSE_ANGLE}
 
     def _out_of_sight(self, kind, close):
         """Was something very close in this direction, and is gone although the robot has hardly moved?"""

@@ -17,7 +17,7 @@ from sensor_msgs.msg import JointState, PointCloud2
 from std_msgs.msg import Bool, Header, String
 from std_srvs.srv import Trigger
 
-from .filter_node import ARMS_FREE, measured_at, read_cloud
+from .filter_node import ARMS_FREE, MAY_VANISH, measured_at, read_cloud
 from .latch import Latch, LatchLimits, close_by, in_the_way
 from .parameters import parameter
 
@@ -72,7 +72,8 @@ class StopLatch(Node):
 
     def _arms(self, msg):
         value = dict(zip(msg.name, msg.position))
-        self.latch.on_arms(measured_at(msg.header), *(value[n] for n in ARMS_FREE))
+        may_vanish = tuple(value[n] for n in MAY_VANISH if n in value) or None
+        self.latch.on_arms(measured_at(msg.header), *(value[n] for n in ARMS_FREE), may_vanish)
 
     def _release(self, _, response):
         response.success, response.message = self.latch.release(time.monotonic())
