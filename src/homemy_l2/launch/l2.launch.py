@@ -33,9 +33,10 @@ def anew(manager, context):
     """The lifecycle manager starts again together with the monitor.
 
     On its own it notices after 4 s that the monitor is gone, tells it to stop, and waits for the answer without a limit.
-    If the monitor was not back by then, on a busy computer, both stood still for good.
+    If the monitor was not back by then, on a busy computer, both stood still for good. Asked to end (SIGTERM) it did not hear
+    that while it waited for the answer of a monitor that crashed while it was being set up (2026-12-26). It has nothing to lose.
     """
-    return [] if context.is_shutdown else [EmitEvent(event=SignalProcess(signal_number=signal.SIGTERM,
+    return [] if context.is_shutdown else [EmitEvent(event=SignalProcess(signal_number=signal.SIGKILL,
                                                                          process_matcher=matches_action(manager)))]
 
 
