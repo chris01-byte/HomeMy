@@ -178,7 +178,7 @@ class DoorPathNode(Node):
         declare("bridge_s", 3.0)
         declare("first_look_s", 5.0)            # so long after its start the robot waits for the first scan and position
         declare("goal_tolerance_m", 0.15)       # xy_goal_tolerance of the controller server
-        declare("goal_left_m", 0.18)            # goal_reached_tol of the navigation tree
+        declare("goal_left_m", 0.164)           # from the end of the path; goal_reached_tol of the tree less half a cell of the map (config/nav2.yaml)
         declare("side_margin_s", 2.5)           # so long after the last measurement
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
         declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)

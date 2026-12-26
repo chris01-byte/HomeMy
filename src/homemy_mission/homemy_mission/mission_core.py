@@ -248,7 +248,7 @@ class Mission:
     def step_done(self, now: float, broke_off: str = "") -> bool:
         """The present step has succeeded; returns True when another one follows.
 
-        ``broke_off``: Nav2 counts a robot within 18 cm of the goal as arrived even if the drive broke off there, and then it may still
+        ``broke_off``: Nav2 counts a robot within 20 cm of the goal as arrived even if the drive broke off there, and then it may still
         look anywhere. At a table the approach turns it. In a room it tries again, and in the end being there is enough.
         """
 

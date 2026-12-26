@@ -232,7 +232,11 @@ def test_in_front_of_a_door_the_robot_waits_but_not_for_ever():
     tolerance = NAV2["bt_navigator_navigate_to_pose_rclcpp_node"]["ros__parameters"]["goal_reached_tol"]
     arrived = NAV2["controller_server"]["ros__parameters"]["goal_checker"]["xy_goal_tolerance"]
     assert arrived < tolerance <= arrived + 0.05                # stuck 20 cm beside the goal is not arrived
-    assert float(re.search(r'declare\("goal_left_m", ([\d.]+)\)', DOOR_NODE)[1]) == tolerance
+    # The planner's path ends in the middle of a cell, not at the goal, and door_path and the controller count from there. Whatever they call
+    # arrived has to be arrived for the tree as well, or the robot stands there until the mission gives up.
+    beside = math.sqrt(0.5) * 0.05                              # the largest cells of a saved map so far
+    stays = float(re.search(r'declare\("goal_left_m", ([\d.]+)\)', DOOR_NODE)[1])
+    assert arrived + 0.01 < stays and stays + beside < tolerance and arrived + beside < tolerance
 
 
 def test_controller_and_goal_checker_agree_on_what_arrived_means():

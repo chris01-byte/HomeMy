@@ -231,8 +231,8 @@ def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node):
         assert here == 2 * [pytest.approx((end.position.x - away, *heading))], here
         return "turns"
 
-    assert [answer(away) for away in (0.40, 0.16, 0.149, 0.16, 0.175, 0.14)] == ["drives", "drives", "turns", "turns", "turns", "turns"]
-    assert [answer(away) for away in (0.185, 0.16, 0.14)] == ["drives", "drives", "turns"]
+    assert [answer(away) for away in (0.40, 0.16, 0.149, 0.16, 0.163, 0.14)] == ["drives", "drives", "turns", "turns", "turns", "turns"]
+    assert [answer(away) for away in (0.166, 0.16, 0.14)] == ["drives", "drives", "turns"]
     other = planned()                                       # the next order leads to the same place, but looks the other way
     other.poses[-1].pose.orientation.z = -0.6
     assert answer(0.16, other) == "drives"

@@ -71,10 +71,13 @@ bt_navigator:
       - follow_path_error_code
 
 # The node inside bt_navigator in which the tree runs. GoalReached decides whether a stage ended at the goal or only
-# in front of a door: a little more than xy_goal_tolerance, because the position still moves by a few centimetres.
+# in front of a door: more than xy_goal_tolerance, because the position still moves by a few centimetres. And that
+# counts from the end of the path, which the planner puts into the middle of a cell of the map, up to 3.5 cm beside the
+# goal. With 0.18 here and in door_path the robot stood 17.6 cm from that end and 18.1 cm from the goal: the one said
+# "stay", the other "not there yet", three times for 55 s (found by the L2 session, 2026-12-26).
 bt_navigator_navigate_to_pose_rclcpp_node:
   ros__parameters:
-    goal_reached_tol: 0.18
+    goal_reached_tol: 0.20
 
 controller_server:
   ros__parameters:

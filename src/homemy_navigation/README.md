@@ -95,7 +95,7 @@ Stürzt eines der fünf Programme von Nav2 ab, starten alle fünf zusammen neu; 
 
 Alle Werte sind Simulationswerte; die Werte für den Roboter kommen aus der Inbetriebnahme.
 
-**Ankunft:** Ab 15 cm vor dem Ziel dreht sich der Roboter nur noch in die gewünschte Richtung. Genau auf dieser Grenze pendelte er zwischen „bin da“ und „bin nicht da“ und drehte sich hin und her, bis die Zeit um war. Deshalb gilt er jetzt als da, bis seine Lage mehr als 18 cm daneben liegt (`door_path`, gefunden von der L2-Sitzung in der Simulation, 24.12.2026).
+**Ankunft:** Ab 15 cm vor dem Ziel dreht sich der Roboter nur noch in die gewünschte Richtung. Genau auf dieser Grenze pendelte er zwischen „bin da“ und „bin nicht da“ und drehte sich hin und her, bis die Zeit um war. Deshalb gilt er jetzt als da, bis seine Lage mehr als 16,4 cm vom Ende des Wegs entfernt ist (`door_path`, gefunden von der L2-Sitzung in der Simulation, 24.12.2026). Der Planer beendet seinen Weg in der Mitte einer Kartenzelle, bis zu 3,5 cm neben dem Ziel. Dem Navigationsbaum genügen deshalb 20 cm bis zum Ziel; mit gleichen Grenzen sagte der eine „bleib stehen“ und der andere „noch nicht da“ (26.12.2026).
 
 **Mit dem Unitree L2** (`use_l2:=true`, ausgeliefert `false`) kommt `config/nav2_with_l2.yaml` dazu: Beide Kostenkarten kennen dann auch Tischplatten und offene Schubladen. Die Fahrbefehle laufen vor der Bewegungsfreigabe durch Tempowächter, Haltezonen und Riegel aus `homemy_l2`. Entscheidung und Zahlen: `docs/decisions/2026-12-23-l2-in-navigation.md`.
 
