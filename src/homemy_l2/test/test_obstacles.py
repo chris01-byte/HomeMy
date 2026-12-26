@@ -381,6 +381,21 @@ def test_gripped_object_is_forgotten_as_an_obstacle():
     assert after.arms_free[0] == LOOK_AHEAD and len(after.obstacles) > 10       # the table stays
 
 
+@pytest.mark.parametrize("before", [(), ("rechts",)], ids=["just gripped", "report missing for a second"])
+@pytest.mark.parametrize("in_a_door", [False, True])
+def test_a_gripped_object_does_not_hold_the_robot_in_a_door(before, in_a_door):
+    """There every point that stands out is remembered on its own. This memory was not cleaned, and the robot stood for 60 s."""
+    box, now = grasp_points(), 10.0
+    bottle = box.centre + np.random.default_rng(2).uniform([-0.04, -0.04, -0.12], [0.04, 0.04, 0.16], (60, 3))
+    wall, f = np.array([(2.0, y) for y in np.arange(-1.0, 1.0, 0.02)]), ObstacleFilter(CARRYING)
+    for holding, count in ((before, 9), ((), 9), (("rechts",), 1)):
+        for _ in range(count):
+            now += 0.115
+            result = f.process(np.vstack([bottle, floor_points()]), CARRY, 0.0, holding, now, (0.0, 0.0, 0.0), wall, in_a_door)
+        assert (result.arms_free[0] < 0.3) == (not holding)
+    assert result.arms_free == (LOOK_AHEAD, pytest.approx(LOOK_ROUND, abs=0.1), pytest.approx(LOOK_ROUND, abs=0.1))
+
+
 def test_switched_on_right_in_front_of_a_low_platform():
     found = drive_past([((0.28, -1, 0), (1.4, 1, 0.04))], 2.5, seconds=2.4)
     assert np.mean([len(points) > 20 for _, points in found]) > 0.95

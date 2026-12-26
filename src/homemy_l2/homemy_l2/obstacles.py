@@ -614,6 +614,8 @@ class ObstacleFilter:
             known, seen = known[:0], seen[:0]
         where = then if where is None else where
         known = _seen_from(where, then, known)
+        free = outside(known, self.robot.fixed() + moving, 0.0)                         # where the robot is now, nothing is
+        known, seen = known[free], seen[free]
         age = np.zeros(len(seen)) if stamp is None else stamp - seen
         stays = (age < self.limits.memory) | (age < NEAR_AGE) & (np.hypot(known[:, 0], known[:, 1]) < OUT_REACH)
         old = np.flatnonzero(stays & (age >= self.limits.memory))
@@ -653,6 +655,9 @@ class ObstacleFilter:
                 then, points, *rest = self.near
                 keep = outside(_seen_from(where, then, points), moving, self.limits.arm_margin)
                 self.near = then, points[keep], *(part[keep] for part in rest)
+            then, points, seen = self.out           # forgotten here, it held the robot in a door for 60 s (2026-12-26)
+            keep = outside(_seen_from(where, then, points), moving, self.limits.arm_margin)
+            self.out = then, points[keep], seen[keep]
 
     def _seen_turns(self, moving, angles, lowered, holding):
         """The arms mostly stand still while the robot drives, so the last answer is kept."""

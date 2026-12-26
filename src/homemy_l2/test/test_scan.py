@@ -60,6 +60,21 @@ def test_remembers_what_enters_a_blind_sector(view):
     assert not at(look(view, [leg(x, y)], 63.0, (0.0, 0.0, 0.0)), x, y)
 
 
+def test_wheels_that_slip_do_not_put_a_chair_leg_into_the_robot(view):
+    """The leg stood in a blind sector, 4 cm beside the base, and was taken away. By the odometry it then lay inside the base,
+    where no ray can clear it: the robot could not turn for 60 s."""
+    x, y = -0.14, 0.29
+    for i in range(1, 21):
+        ahead = 0.3 - 0.015 * i
+        look(view, [leg(x + ahead, y)], 0.1 * i, (-ahead, 0.0, 0.0))
+    assert len(view.points)
+    for i in range(1, 60):
+        slipped = min(1.0, i / 20)
+        look(view, [], 2.0 + 0.1 * i, (-0.05 * slipped, 0.07 * slipped, math.radians(5) * slipped))
+        assert not any(shape.inside(view.points).any() for shape in view.body)
+    assert not len(view.points)
+
+
 def test_forgets_what_has_left_once_it_sees_the_place(view):
     assert len(look(view, [leg(-0.6, 0.0)], 0.0))
     assert not len(look(view, [], 0.1))

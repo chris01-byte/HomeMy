@@ -71,6 +71,8 @@ class ScanView:
         if self.stamp is not None and 0 <= scan.stamp - self.stamp < self.memory and (where is None) == (self.where is None):
             old = self.seen_from(where, self.where, self.points)
             keep = (scan.stamp - self.at < self.memory) & (np.hypot(old[:, 0], old[:, 1]) < self.near)
+            for shape in self.body:                 # after wheels that slipped: where the robot is, nothing can be
+                keep &= ~shape.inside(old)
             keep[keep] = ~self._seen(old[keep], ranges, scan, px, py)
             points, rays, at = np.vstack([points, old[keep]]), np.append(rays, self.rays[keep]), np.append(at, self.at[keep])
             points, rays, at = _best_of_cells(points, rays, at)
