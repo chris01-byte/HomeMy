@@ -2,7 +2,7 @@
 
 Dreht **einen** ESS23-RS (Räder) oder ESS17-RS (Lift) am Tisch langsam, lässt die Verbindung auf vier Arten abreißen und misst mit dem Encoder des Motors, ob und wie schnell er von selbst stehen bleibt. Dazu ein Versuch mit kurzen Positionsschritten und einer, wie lange er nach einem Stopp nachdreht.
 
-**Warum:** Davon hängt ab, ob die Stromplatine bei einem Rechnerausfall den Strom für die Arme anlassen darf ([Entscheidung](../../docs/decisions/2026-12-25-arms-go-down-first.md), Schritt 2). Das Handbuch sagt, der Motor läuft weiter; der Projektinhaber hat ihn stehen bleiben sehen.
+**Warum:** Davon hängt ab, ob die Stromplatine bei einem Rechnerausfall den Strom für die Arme anlassen darf ([Entscheidung](../../docs/decisions/2026-12-25-arms-go-down-first.md), Schritt 2). Beantwortet am 2026-12-26, siehe [Ergebnis](#ergebnis-am-echten-motor-2026-12-26).
 
 ## Vorher
 
@@ -56,9 +56,26 @@ Das Programm sucht zuerst Adapter und Motor; mit `--suchen` macht es nur das. Es
 
 Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach dem letzten Signal“ oder „LÄUFT WEITER“. Alle Messwerte liegen in `radmotortest_ergebnis.json`, beim nächsten Lauf in `radmotortest_ergebnis_2.json` und so weiter; darin steht nichts Persönliches.
 
+## Ergebnis am echten Motor, 2026-12-26
+
+Gemessen vom Projektinhaber: ein ESS23-RS am Tisch, ohne Getriebe und Last, Adresse 1, 115200 Baud, Modell 0x4EEA, Version 0x0029, 1000 Schritte je Umdrehung eingestellt, 995 bis 998 gemessen.
+
+| Versuch | 60 U/min | 150 U/min (0,12 m/s) |
+| --- | --- | --- |
+| `stille` | **läuft weiter**, 10,07 s ohne Signal | **läuft weiter**, 10,07 s |
+| `absturz` | **läuft weiter**, 10,06 s | nicht gemacht |
+| `kabel`, `usb` | nicht gemessen; gesehen: dreht weiter | nicht gemacht |
+| `schritte` | **läuft rund**, langsamstes Stück 95 %; endet von selbst nach 0,201 Umdrehungen | **läuft rund**, 95 %; nach 0,510 Umdrehungen |
+| `nachlauf`, normaler Stopp | steht nach 0,09 s, 0,058 Umdrehungen | 0,10 s, 0,145 |
+| Stopp 21 bis 23 ms nach Drehzahl 2 | 0,08 s, 0,046 | 0,09 s, 0,119 |
+| Stopp 43 bis 44 ms danach | 0,08 s, 0,034 | 0,09 s, 0,086 |
+| Stopp 64 bis 66 ms danach | 0,07 s, 0,023 | 0,08 s, 0,050 |
+
+Mit Drehzahlbefehlen bleibt der Motor ohne Signal also nicht stehen, in kurzen Positionsschritten schon: gerechnet rund 0,35 s nach dem letzten Ziel. Offen: `kabel` und `usb` als Messung, alles mit Getriebe, Last und zwei Motoren, und ob der Motor seine Einstellungen ohne Strom vergisst.
+
 ## Grenzen
 
 - Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
 - Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
 - Die Adapter geben jede Antwort erst nach bis zu 16 ms weiter. Die Zeiten zählen darum ab dem Senden, und zwischen zwei Messpunkten liegen etwa 20 ms.
-- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (17 Tests, Linux oder Mac, braucht pyserial).
+- Die Tests laufen mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (17 Tests, Linux oder Mac, braucht pyserial).
