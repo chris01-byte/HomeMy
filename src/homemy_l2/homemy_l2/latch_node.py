@@ -25,6 +25,22 @@ from .parameters import parameter
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 
 
+def keep(node, path, text):
+    """Writes a file that helps only after a crash of this program, or removes it (text None).
+
+    A full disk must not stop the robot. It ended this program right after every release (2026-12-26).
+    """
+    new = path.with_name(path.name + ".new")
+    try:
+        if text is None:
+            path.unlink(missing_ok=True)
+        else:
+            new.write_text(text)
+            new.replace(path)                       # never half of it
+    except OSError as error:
+        node.get_logger().error(f"after a crash this will not be known: {error}", throttle_duration_sec=60.0)
+
+
 def in_use_file():
     """Remembers a person's release over a crash of this program, but not over a reboot or a proper exit."""
     return Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / f"homemy_stop_latch_{os.getuid()}"
@@ -50,7 +66,7 @@ class StopLatch(Node):
         make(JointState, "l2/arms_free", self._arms, 2)
         if topic := parameter(self, "steered_back_topic", "/homemy/door_path/steers_back"):     # "": only as the last commands led here
             make(Bool, topic, lambda m: m.data and self.latch.on_steered_back(time.monotonic()), 5)
-            make(Odometry, "odom", lambda m: self.latch.on_wheels(m.twist.twist.linear.x, m.twist.twist.angular.z, time.monotonic()), qos_profile_sensor_data)
+        make(Odometry, "odom", lambda m: self.latch.on_wheels(m.twist.twist.linear.x, m.twist.twist.angular.z, time.monotonic()), qos_profile_sensor_data)
         if topic := parameter(self, "moved_topic", "/homemy/localization/moved"):               # "": its wheels always count
             make(Header, topic, lambda m: self.latch.on_moved(m.frame_id == "moved"), 10)
         make(Bool, "table_approach/right_ahead", lambda m: m.data and self.latch.on_table_ahead(time.monotonic()), 5)
@@ -79,7 +95,7 @@ class StopLatch(Node):
         response.success, response.message = self.latch.release(time.monotonic())
         self.get_logger().info(f"release asked for: {response.message}")
         if response.success:
-            self.in_use.write_text(self.boot)
+            keep(self, self.in_use, self.boot)
         self._publish()
         return response
 
@@ -94,7 +110,7 @@ class StopLatch(Node):
             self.state_pub.publish(String(data=state))
 
     def destroy_node(self):
-        self.in_use.unlink(missing_ok=True)
+        keep(self, self.in_use, None)
         super().destroy_node()
 
 
