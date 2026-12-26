@@ -119,6 +119,7 @@ class Latch:
         self.table_at = -math.inf                   # last word that a table stands right ahead
         self.hidden, self.gone_back = False, 0.0    # something may be hidden; share of the way back done
         self.no_way_back = False                    # therefore it needs a person: it could not go back to look again
+        self.led = 0.0, 0.0                         # m and rad that somebody has driven it by hand since something is hidden
         self.near = {}                              # direction -> (m, rad) driven when something was very close there
         self.driven = 0.0, 0.0                      # m and rad of all commands so far, back counts negative
         self.opened_at, self.failed = None, 0       # last release by itself, and how many did not help
@@ -187,6 +188,10 @@ class Latch:
 
     def _by_hand(self, distance, angle, now):
         """So far the wheels have turned without a command from here. Forwards that is its way as well, backwards it leaves it."""
+        if self.hidden or self.no_way_back:         # somewhere else nothing is hidden: that is the help it may have needed
+            self.led = self.led[0] + distance, self.led[1] + angle
+            if abs(self.led[0]) >= FORGET or abs(self.led[1]) >= FORGET_ANGLE:
+                self._helped()
         distance, angle = self.pushed = self.pushed[0] + distance, self.pushed[1] + angle
         if distance < -PUSHED:
             self._forget_way()
@@ -203,9 +208,7 @@ class Latch:
         """
         self._forget_way()
         if sure:
-            self._looked_again()
-            if self.no_way_back:
-                self.needs_person = self.no_way_back = False
+            self._helped()
 
     def _wheels_known(self, now):
         return self.wheels_at is not None and now - self.wheels_at <= WHEELS_FRESH
@@ -326,13 +329,16 @@ class Latch:
             close = {side for side in wanted if side in close or self._out_of_sight(side, close)}
         else:
             close = set()
-        if self.closed and close:
-            self.hidden, self.gone_back = True, 0.0 if not self.hidden else self.gone_back
+        if self.closed and close and not self.hidden:
+            self.hidden, self.gone_back, self.led = True, 0.0, (0.0, 0.0)
 
         if not still and kind != self.clear_for:    # a clear way to one side says nothing about another
             self.clear_since, self.clear_for = None, kind
         steered = back and self._steered(now)
-        if self.fault or self.needs_person and not (steered and self.no_way_back):
+        if self.no_way_back and self.way and self._way_open(now):       # the scan of the base is there again, for example
+            self.needs_person = self.no_way_back = False
+            self.hidden, self.gone_back = True, 0.0
+        if self.fault or self.needs_person and not (self.no_way_back and (steered or back and self._from_a_table(now))):
             return 0.0, 0.0
         if steered:
             return self._steered_back(now, dt, -linear, turning)
@@ -427,9 +433,8 @@ class Latch:
 
     def _go_back(self, now, dt, speed=BACK_SPEED):
         """One step back on the way the robot has just come, slowly. Zero where that way ends or is blocked."""
-        left = self.limits.straight_back - self.backed[0]
-        if not self.way and self.rear_seen and now - self.table_at <= STEERED and left > 1e-6:
-            self.way.append((BACK_SPEED, 0.0, left / BACK_SPEED))
+        if not self.way and self._from_a_table(now):
+            self.way.append((BACK_SPEED, 0.0, (self.limits.straight_back - self.backed[0]) / BACK_SPEED))
         if not self.way or not self._way_open(now) or now < self.stands_at:     # while rolling it would leave its way
             return 0.0, 0.0
         linear, turning, seconds = self.way[-1]
@@ -448,7 +453,13 @@ class Latch:
         self.driven = self.driven[0] - linear * done, self.driven[1] - turning * done
         self.gone_back += max(abs(linear) * done / LOOK_AGAIN, abs(turning) * done / LOOK_AGAIN_ANGLE)
         self.came = max(0.0, self.came - abs(linear) * done)
+        if self.no_way_back and self.gone_back >= LOOK_AGAIN_LEAST:
+            self._helped()
         return back
+
+    def _from_a_table(self, now):
+        """May it go straight back without a known way? A table is right ahead, and the scan shows the rear."""
+        return self.rear_seen and now - self.table_at <= STEERED and self.limits.straight_back - self.backed[0] > 1e-6
 
     def _steered_back(self, now, dt, speed, turning):
         """Backwards as the command steers, slowly, no further than the robot has just come, and not against something."""
@@ -474,8 +485,7 @@ class Latch:
         self.driven = self.driven[0] - distance, self.driven[1] + angle
         self.gone_back += distance / LOOK_AGAIN
         if (self.hidden or self.no_way_back) and self.gone_back >= LOOK_AGAIN_LEAST:
-            self._looked_again()
-            self.needs_person = self.no_way_back = False
+            self._helped()
         while self.way and distance > 1e-9:
             linear, turning, seconds = self.way.pop()
             done = min(seconds, distance / max(abs(linear), 1e-9))
@@ -516,11 +526,18 @@ class Latch:
             if self.gone_back < LOOK_AGAIN_LEAST:
                 self.reason = f"{self.reason}; too close to see, and no way back to look again"
                 self.needs_person = self.no_way_back = True
+                self.led = 0.0, 0.0
             self._looked_again()
         return step
 
     def _looked_again(self):
         self.hidden, self.gone_back, self.clear_since, self.near, self.stepping = False, 0.0, None, {}, False
+
+    def _helped(self):
+        """It has looked again, or somebody has driven it away. If it needed a person only for that, it no longer does."""
+        self._looked_again()
+        if self.no_way_back:
+            self.needs_person = self.no_way_back = False
 
     @property
     def doing(self):

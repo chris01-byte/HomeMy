@@ -681,6 +681,53 @@ def test_a_measured_way_back_is_as_good_as_its_own_but_replaces_nobody_at_the_st
     assert steered(started, 2.0) == (0.0, 0.0) and started.latch.needs_person
 
 
+@pytest.mark.parametrize("gap", [0.05, 3.0])
+def test_a_gap_of_the_scan_does_not_call_a_person_for_good(moving, gap):
+    """Without a view to the rear a way older than 60 s is closed. The view was back after one scan, and nobody looked again."""
+    moving.back = 0.8
+    moving.run(3.0, (0.1, 0.0))
+    moving.run(61.0)
+    moving.arms, moving.back = (0.03, 1.3, 1.3), math.nan
+    moving.run(gap, (0.1, 0.0))
+    moving.arms, moving.back = (0.8, 1.3, 1.3), 0.8
+    out = moving.run(6.0, (0.1, 0.0))
+    assert way(out[:60])[0] == pytest.approx(-0.12, abs=0.01) and out[-1] == (0.1, 0.0) and not moving.latch.needs_person
+
+
+@pytest.mark.parametrize("speed, seconds, helps", [((-0.1, 0.0), 3.0, True), ((0.0, 0.3), 2.0, True), ((0.1, 0.0), 1.0, False)])
+def test_driving_it_free_by_hand_is_the_help_it_needed(moving, speed, seconds, helps):
+    """Nothing but a command line could release it: somebody drove it into the open, and every order still failed."""
+    moving.run(62.0)
+    moving.arms = (0.03, 1.3, 1.3)
+    moving.run(5.0, (0.2, 0.0))
+    assert moving.latch.needs_person
+    moving.arms = (0.8, 1.3, 1.3)
+    for _ in range(100):                                                # an arm works, and the robot shakes: nobody drives it
+        for shake in (0.02, -0.02):
+            moving.latch.on_wheels(shake, 0.0, moving.now)
+            moving.run(0.05, None)
+    assert moving.latch.needs_person
+    for _ in range(round(seconds / 0.05)):
+        moving.latch.on_wheels(*speed, moving.now)
+        moving.run(0.05, None)
+    assert (moving.run(3.0, (0.2, 0.0))[-1] == (0.2, 0.0)) == helps
+
+
+def test_a_table_ahead_is_a_way_out_even_when_it_already_needs_a_person():
+    drive = Drive(straight_back=0.45)
+    drive.back = 0.8
+    drive.latch.restarted()
+    drive.run(1.0)
+    drive.arms = (0.03, 1.3, 1.3)
+    drive.run(2.0, (0.05, 0.0))
+    assert drive.latch.needs_person
+    out = []
+    for _ in range(240):
+        drive.latch.on_table_ahead(drive.now)
+        out += drive.run(0.05, (-0.05, 0.0))
+    assert way(out)[0] == pytest.approx(-0.45, abs=0.01) and not drive.latch.needs_person
+
+
 def test_does_not_go_back_while_it_is_blind(moving):
     moving.run(1.0, (0.2, 0.0))
     moving.arms = (0.03, 1.3, 1.3)
