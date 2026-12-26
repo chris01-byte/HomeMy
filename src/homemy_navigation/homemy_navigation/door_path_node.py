@@ -89,6 +89,14 @@ def on(frame: tuple, pose: tuple) -> tuple:
     return float(x), float(y), frame[2] + pose[2]
 
 
+def the_same_map(one: OccupancyGrid, other: OccupancyGrid) -> bool:
+    """When it was loaded does not matter."""
+
+    a, b = one.info, other.info
+    return (one.header.frame_id == other.header.frame_id and (a.resolution, a.width, a.height) == (b.resolution, b.width, b.height)
+            and a.origin == b.origin and one.data == other.data)
+
+
 def occupied_points(grid: OccupancyGrid) -> np.ndarray:
     info = grid.info
     rows, columns = np.nonzero(np.asarray(grid.data, dtype=np.int16).reshape(info.height, info.width) >= OCCUPIED)
@@ -168,6 +176,7 @@ class DoorPathNode(Node):
         declare("odom_topic", "/odom")
         declare("turning_rps", 0.10)
         declare("bridge_s", 3.0)
+        declare("first_look_s", 5.0)            # so long after its start the robot waits for the first scan and position
         declare("goal_tolerance_m", 0.15)       # xy_goal_tolerance of the controller server
         declare("goal_left_m", 0.18)            # goal_reached_tol of the navigation tree
         declare("side_margin_s", 2.5)           # so long after the last measurement
@@ -217,6 +226,7 @@ class DoorPathNode(Node):
         self.no_way_since = self.no_way_at = -math.inf  # the planner finds none from here: first and last time that the tree has asked for this
         self.on_map: Optional[tuple] = None             # where the odometry's frame lay on the map at the last answer, (x, y, yaw)
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)
+        self.began, self.first_look = self.get_clock().now(), Duration(seconds=float(value("first_look_s")))
         self.told, self.plan = "", "keep"
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
@@ -226,7 +236,12 @@ class DoorPathNode(Node):
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
     def _on_map(self, message: OccupancyGrid) -> None:
-        self.map, self.doors, self.holds = message, None, None
+        """Another map: everything begins anew. The same one once more is no other: after a crash of the localization it is loaded again, and
+        between the posts of the kitchen door the robot forgot all that it had measured there. It took the back of the wall for its front,
+        moved over 10 cm too late, and stood in front of the handle until the mission gave up (whole software, GitHub, 2026-12-26)."""
+
+        if self.map is None or not the_same_map(self.map, message):
+            self.map, self.doors, self.holds = message, None, None
 
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
@@ -465,6 +480,9 @@ class DoorPathNode(Node):
             if self.good and self.good[0] == planned and started - self.good[1] < Duration(seconds=self.bridge):
                 result.path, status["controller"], shown = self.good[2:]
                 status["reason"] = "bridged: " + status["reason"]
+            elif (here := self._only_just_started(planned.header.frame_id)) is not None:
+                result.path = shown = standing(here, planned)
+                status["controller"], status["waiting"] = THROUGH, "not measured"
             else:
                 self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
         result.smoothing_duration = (self.get_clock().now() - started).to_msg()
@@ -476,6 +494,20 @@ class DoorPathNode(Node):
         self.lets_go = (*self.at[:2], self.doors.over_for) if status["controller"] == OVER and self.at is not None else None
         goal_handle.succeed()
         return result
+
+    def _only_just_started(self, frame: str) -> Optional[tuple]:
+        """Where the robot stands, (x, y, yaw), as long as this program has seen nothing yet after its start, else None.
+
+        The path of the planner knows neither posts nor handle. After a crash in the middle of a door the controller got it for a moment, found a
+        post too near beside it, and the drive was over (whole software, 2026-12-26).
+        """
+
+        if self.good is not None or self.get_clock().now() - self.began > self.first_look:
+            return None
+        try:
+            return self._pose(frame, self.base_frame, Time())
+        except TransformException:
+            return None
 
     async def _plan_from_behind(self, goal_handle) -> ComputePathToPose.Result:
         """The way to the goal from a little further back on the way on which the robot has come.

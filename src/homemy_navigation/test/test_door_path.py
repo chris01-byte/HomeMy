@@ -1468,6 +1468,32 @@ def test_stuck_in_a_door_for_the_second_time_it_looks_again_for_handles():
     assert set(p.beside(doors.limits)) == {(1, 1)} and not p.handle_unknown(doors.limits)
 
 
+@pytest.mark.parametrize("behind", [0.02, 0.08, 0.15, 0.30, 0.45, 0.60])
+def test_begun_anew_in_the_middle_of_a_door_it_measures_it_from_there(behind):
+    """This program had crashed, or somebody had driven the robot into the door. The LiDAR sees the back of the wall there, or no side of
+    it at all. Taken for its front, the handle was 10 cm nearer than it seemed, and the robot stood in front of it until the mission gave up
+    (whole software, GitHub, 2026-12-26). More than 20 cm behind the front the door was never measured."""
+
+    leaf, handle = with_a_leaf(0.68, 1)
+    leaf = leaf[(leaf[:, 0] > WALL_X + 0.10) & (np.abs(leaf[:, 1] - 1.34) < 0.03)]
+    scan = scan_of(WALL_X, 1.0, width=0.68, seen_from=1.0)
+    if behind < 0.05:                                                   # the LiDAR, 0.07 m ahead of the axle, is between the posts itself
+        scan = scan[np.abs(scan[:, 1] - 1.0) < 0.36]
+    scan, front, robot = np.vstack([scan, leaf]), WALL_X - 0.05, (WALL_X - 0.05 + behind, 1.0, 0.0)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.with_l2 = True
+    for replanned in range(3):                                          # three plans, two answers each, from where the robot stands
+        doors.set_path(resample([robot[:2], (4.0, 1.0)], 0.05) + (0.0, 0.0001 * replanned), robot)
+        for _ in range(2):
+            doors.look(robot, scan)
+            doors.look_beside(robot, handle, scan)
+            doors.result(robot, scan)
+    [p] = [p for p in doors.passages if not p.passed]
+    assert p.seen.x == pytest.approx(front, abs=0.02) and p.seen.y == pytest.approx(1.0, abs=0.012) and doors.waiting != "not measured"
+    if behind < 0.45:                                                   # further on its own arm hides the handle
+        assert [jut.begin for (where, _), jut in p.beside(doors.limits).items() if where > 0] == [pytest.approx(handle[:, 0].min() - front, abs=0.035)]
+
+
 @pytest.mark.parametrize("side", [1, -1])
 def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_then_turns(side):
     """Somebody had rolled it out of the door again, 40 cm back and 13 degrees askew, an arm 1.5 cm beside the handle of the open leaf. In

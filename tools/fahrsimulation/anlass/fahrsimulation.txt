@@ -21,3 +21,4 @@
 25.12.2026: Mit der Nase an der Wand erst zurücksetzen, dann losfahren (Ablaufbaum fragt plan_from_behind); geradeaus nicht wegen einer einzelnen Messung stehen bleiben
 26.12.2026: Der Wächter der Motoren schreibt auf, wer nicht steht, und Nav2 startet nach einem Absturz hart gemeinsam neu.
 26.12.2026: Die Wandkante hinter einer Tür gilt nicht mehr als Klinke (rote Fahrt „nachbarn“ an 350dda2); was er über eine Tür weiß, in der er feststeckte, übersteht den nächsten Plan.
+26.12.2026: Nach einem Absturz der Ortung oder des Türprogramms mitten in einer Tür misst HomeMY sie von innen neu (rote Fahrt „absturz“ an a1afaf0), dreht neben einer Klinke nicht mehr auf der Stelle, und der Mensch am Controller fährt gerade über Schwellen (rote Fahrten „tisch“ und „andere_wohnung“).

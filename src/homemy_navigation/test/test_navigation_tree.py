@@ -5,6 +5,7 @@ import os
 import pathlib
 import signal
 import subprocess
+import threading
 import time
 
 import pytest
@@ -36,6 +37,7 @@ class Robot:
         self.node = rclpy.create_node("around_the_tree")
         self.drives, self.asked, self.plans, self.takes, self.words, self.finds, self.driven = [], 0, 0, 0.6, [], 9, None
         self.behind = None                      # the way that door_path finds from further back
+        self.questions, self.dies_at, self.gone = 0, None, threading.Event()     # door_path crashes while it works on this question
         self.x, self.yaw = 0.0, 0.0
         node = self.node
         self.word = node.create_publisher(String, "/homemy/door_path/plan",
@@ -83,6 +85,9 @@ class Robot:
         return result
 
     def _doors(self, handle):
+        self.questions += 1
+        if self.questions == self.dies_at:
+            self.gone.wait(30.0)
         self.word.publish(String(data=self.words.pop(0) if self.words else "keep"))
         self.driven = round(100 * handle.request.path.poses[0].pose.position.y)
         handle.succeed()
@@ -178,6 +183,19 @@ def test_where_no_way_begins_door_path_is_asked_for_one_from_further_back(robot)
         assert robot.navigate(("succeeded", GOAL - 0.12, 0.1)) == (GoalStatus.STATUS_SUCCEEDED, 0, 1) and robot.driven == 7
     finally:
         robot.finds, robot.behind = 9, None
+
+
+def test_a_question_to_door_path_that_is_never_answered_is_asked_again(robot):
+    """It crashed while it worked on an answer. The tree waited for that without an end, and the robot followed its old path, past the goal,
+    until the L2 stopped it (whole software, 2026-12-26)."""
+
+    robot.takes, robot.questions, robot.dies_at = 10.0, 0, 2
+    try:
+        assert robot.navigate(("succeeded", GOAL - 0.12, 0.1))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0)
+        assert robot.questions > 3
+    finally:
+        robot.gone.set()
+        robot.takes, robot.dies_at = 0.6, None
 
 
 def test_a_drive_that_breaks_off_beside_the_goal_says_so(robot):
