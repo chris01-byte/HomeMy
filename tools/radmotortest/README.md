@@ -71,7 +71,11 @@ Gemessen vom Projektinhaber: ein ESS23-RS am Tisch, ohne Getriebe und Last, Adre
 | Stopp 43 bis 44 ms danach | 0,08 s, 0,034 | 0,09 s, 0,086 |
 | Stopp 64 bis 66 ms danach | 0,07 s, 0,023 | 0,08 s, 0,050 |
 
-Mit Drehzahlbefehlen bleibt der Motor ohne Signal also nicht stehen, in kurzen Positionsschritten schon: gerechnet rund 0,35 s nach dem letzten Ziel. Offen: `kabel` und `usb` als Messung, alles mit Getriebe, Last und zwei Motoren, und ob der Motor seine Einstellungen ohne Strom vergisst.
+Mit Drehzahlbefehlen bleibt der Motor ohne Signal also nicht stehen, in kurzen Positionsschritten schon: gerechnet rund 0,35 s nach dem letzten Ziel. Eine zweite Messung von `nachlauf` bei 60 U/min passt dazu: 0,058, 0,044, 0,032 und 0,021 Umdrehungen bei normalem Stopp und 25, 50 und 65 ms nach Drehzahl 2.
+
+**Ohne Strom vergisst der Motor seine Einstellungen.** Rampen und Startdrehzahl (0x001E bis 0x0020) standen nach einem Lauf auf 99, 99 und 5, nach rund 10 s ohne Strom auf 100, 100 und 30. Sie müssen nach jedem Einschalten neu geschrieben werden. Andere Register sind nicht geprüft.
+
+Offen: `kabel` und `usb` als Messung, alles mit Getriebe, Last und zwei Motoren.
 
 ## Grenzen
 

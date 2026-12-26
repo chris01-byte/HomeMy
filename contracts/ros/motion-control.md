@@ -24,7 +24,7 @@ Every loss of the motion bus is a power failure for the drives: limits, supervis
 1. Read back identifier and type of each drive. Joints use the private RobStride protocol with 29-bit identifiers only; no node may send an 11-bit identifier in 0x300–0x33F.
 2. Joints: stop command with fault reset (type 4), read position, mode and limits, set and read back mode, torque, speed and current limit with the volatile write (type 18), take the present position as setpoint, then enable (type 3).
 3. `CAN_TIMEOUT` of every joint 0 (off): without the bus a joint keeps its last set point instead of letting go (owner decision 2026-12-24, the arm never falls because of a dropout). Only the program `arm_waechter` of the arm sets it. **Gate:** one real motor on a table has shown that it holds without the bus (`tools/haltetest` in the arm repository).
-4. Lift: reference run. Base: distance counters start at the present position.
+4. Lift: reference run. Base: distance counters start at the present position. ESS motors: write ramps and start speed again. Without power for 10 s one had forgotten them: 100 ms, 100 ms and 30 rpm instead of 99, 99 and 5 (0x001E to 0x0020, measured 2026-12-26).
 5. A joint whose working range times its additional reduction exceeds 360° has lost its absolute position; it needs an absolute encoder on the joint side or a mechanical stop within one turn.
 
 Scaling of torque and speed comes from the type data (RS00 ±33 rad/s, ±14 Nm; RS02 ±44 rad/s, ±17 Nm). The example in the RS00 manual has `V_MIN` = `V_MAX` = 33 and would command −33 rad/s for every value; a calculation test for −33, 0 and +33 rad/s runs before a joint is supplied (**gate**).
