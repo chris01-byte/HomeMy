@@ -191,20 +191,21 @@ ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_
 ```
 
 Checked in simulation from 2026-12-24 to 26, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
-programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager:
+programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager. All but the first and the
+one with the switch repeated on 2026-12-26, since when it comes and goes straight:
 
 | Drive | Stands before the edge | Then |
 | --- | --- | --- |
 | from the hall through the kitchen door and back, 8.5 m | 27.5 cm | away at 67 cm, Nav2 goes on |
-| table for the left arm; place straight ahead | 27.1 and 27.6 cm | the same |
-| emergency stop while it creeps | the order ends, it stands still after the release; with a new order it leaves, comes again, 26.9 cm | the same |
-| L2 silent for 5 s while it creeps | waits, goes on by itself, 27.6 cm | the same |
+| table for the left arm; place straight ahead | 27.6 cm; 27.6 cm on 2026-12-24 | the same |
+| emergency stop while it creeps | the order ends, it stands still after the release; with a new order it leaves, comes again, 27.2 cm | the same |
+| L2 silent for 5 s while it creeps | waits, goes on by itself, 27.1 cm | the same |
 | the program is killed at the table | started again, still knows the table | the same |
 | everything is switched off and on at the table | knows its place at once on a map with the kitchen in it, finds the table in 0.4 s, 1 mm off | straight back to 68 cm, in the hall after 81 s (2026-12-25) |
-| Nav2 leaves it 69 and 70° askew | turns to the table by itself, 27.4 cm | the same |
-| a chair pushed in at that very place, its back at the edge | refuses after 60 s, 57 cm before the edge | leaves to 73 cm, Nav2 goes on |
+| Nav2 leaves it 67° askew | turns to the table by itself, 27.0 cm | the same |
+| a chair pushed in at that very place, its back at the edge | refuses after 22 s, 94 cm before the edge: what ends there is 0.90 m high | Nav2 goes on |
 
-At most 0.4° askew and 4.3 cm beside the line; the arm needs 25 to 30 cm, 3°, and 17 cm.
+At most 0.6° askew and 4.3 cm beside the line; the arm needs 25 to 30 cm, 3°, and 17 cm.
 
 The worktop of the same kitchen, 0.92 m high, with things on it and wall cupboards above, 1.4 m from the table behind it. Here
 the real mission manager gives the orders, and the arm's rule is there (2026-12-26):
@@ -215,6 +216,7 @@ the real mission manager gives the orders, and the arm's rule is there (2026-12-
 | from there to the kitchen table right behind it | back to 68 cm in 6 s, turns, stands 27.2 to 27.6 cm before the table |
 | back to the worktop with the other arm, an object 19 cm behind the edge | goes closer, 36.3 and 36.7 cm: from there the arm grasps it |
 | an object reported 45 cm behind the edge | says no at the first stop: "the place lies 40 cm behind the edge, the arm reaches 18 cm there"; the next order leaves and arrives |
+| the way back from worktop, table, and worktop | straight: what the arm would hold over the surface moves aside by at most 0.2 cm, the robot turns by at most 0.1° |
 | everything is switched on while the robot stands at the worktop | finds it in 0.5 s, straight back, in the hall after 82 s |
 
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
