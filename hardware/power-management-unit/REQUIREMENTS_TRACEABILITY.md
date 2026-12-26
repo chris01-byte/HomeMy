@@ -59,9 +59,9 @@ Evidence abbreviations: **P** = [power-stage design](rev-a/design/POWER_STAGE.md
 | LOGIC-001 | LOCKED | U4 TPS26631 → J10 external 5 V buck input; J11 regulated 5 V/≥5 A return; no software current limiting credited. | T4/T6 physical full-load test; B05 module validation. |
 | LOGIC-002 | REV_A_ASSUMPTION | J10 pins input+/return, J11 pins regulated 5 V+/return; U12 TLV1117LV33DCYR creates V3V3; W/C. | Converter: Mean Well DDR-30L-5 (E5). Verify module terminals before connection; T6/B05 all required tests. |
 | LOGIC-003 | PROVISIONAL | U14 SN74AHCT1G125DBVR, R248 = 330 Ω, C246 = 1000 µF/10 V; J18 external WS2812B/SK6812-class strip. | T6/T7 signal level, default disabled output, local reservoir and full-load voltage/temperature. |
-| LIFT-001 | LOCKED | J8 motion-bus input to the external 24 V converter on hand, 20 A and input up to 90 V according to the seller, planned 4–5 A output for two ESS17 drives. | Input connector current is not output current. A09 and T6 verify actual module; B04/B05 loaded performance. |
+| LIFT-001 | LOCKED | J8 motion-bus input to the external 24 V converter, Victron Orion-Tr 48/24-5A, galvanically isolated (owner decision 2026-12-26), set to 23.5 V, 5 A (4.2 A at 40 °C) for two ESS17 drives. | Input connector current is not output current. A09 and T6 verify actual module; B04/B05 loaded performance. |
 | LIFT-002 | LOCKED | Passive J8; internal converter OCP plus U2 common motion gate, no lift eFuse. | D1/T4 topology; B04 actual internal OCP/reverse-output behavior. |
-| LIFT-003 | REV_A_ASSUMPTION | C explicit J8 input polarity and J13 DNP output sampling; externally replaceable module. | Exact converter model/pinout remains unknown; verify against its own documentation before connection, then B04/B05. |
+| LIFT-003 | REV_A_ASSUMPTION | C explicit J8 input polarity and J13 DNP output sampling; externally replaceable module, since 2026-12-26 with a data sheet. | Terminals and setting after its own manual (Rev A4 guide, step 6.12), then B04/B05. |
 
 ## Controller, communications and layout
 

@@ -24,7 +24,7 @@ Every loss of the motion bus is a power failure for the drives: limits, supervis
 1. Read back identifier and type of each drive. Joints use the private RobStride protocol with 29-bit identifiers only; no node may send an 11-bit identifier in 0x300–0x33F.
 2. Joints: stop command with fault reset (type 4), read position, mode and limits, set and read back mode, torque, speed and current limit with the volatile write (type 18), take the present position as setpoint, then enable (type 3).
 3. `CAN_TIMEOUT` of every joint 0 (off): without the bus a joint keeps its last set point instead of letting go (owner decision 2026-12-24, the arm never falls because of a dropout). Only the program `arm_waechter` of the arm sets it. **Gate:** one real motor on a table has shown that it holds without the bus (`tools/haltetest` in the arm repository).
-4. Lift: reference run. Base: distance counters start at the present position.
+4. Lift: reference run. Base: distance counters start at the present position. ESS motors: write ramps and start speed again. Without power for 10 s one had forgotten them: 100 ms, 100 ms and 30 rpm instead of 99, 99 and 5 (0x001E to 0x0020, measured 2026-12-26).
 5. A joint whose working range times its additional reduction exceeds 360° has lost its absolute position; it needs an absolute encoder on the joint side or a mechanical stop within one turn.
 
 Scaling of torque and speed comes from the type data (RS00 ±33 rad/s, ±14 Nm; RS02 ±44 rad/s, ±17 Nm). The example in the RS00 manual has `V_MIN` = `V_MAX` = 33 and would command −33 rad/s for every value; a calculation test for −33, 0 and +33 rad/s runs before a joint is supplied (**gate**).
@@ -48,11 +48,11 @@ Source resistance: the same value as `source_resistance_mohm` in the PMU. Starts
 | Failure | Reaction |
 |---|---|
 | One base drive reports an alarm or does not answer (both polled every 50 to 100 ms) | stop the other one at once; if that fails, MOTION_STOP_NOW. Built for the base on 2026-12-25 (`motion-gate.md`, rules 6 and 8) with the stop command proven on the source robot, 0x0027 = 0x0100; open for the lift |
-| No answer of any RS485 drive for 0.3 s | MOTION_STOP_NOW, although raised arms drop: wheels may keep their last speed, and nothing else stops them (`../hardware/drivebase-commissioning.md`, "Known Gap"). Built for the base: also when the drive program falls silent while a wheel turns, but only if its guard process has not stopped every wheel (2026-12-26, `motion-gate.md`, rule 8). So raised arms keep their power when that program only crashes or hangs |
+| No answer of any RS485 drive for 0.3 s | MOTION_STOP_NOW, although raised arms drop: wheels keep their last speed (measured 2026-12-26), and nothing else stops them (`../hardware/drivebase-commissioning.md`, "Known Gap"). Built for the base: also when the drive program falls silent while a wheel turns, but only if its guard process has not stopped every wheel (2026-12-26, `motion-gate.md`, rule 8). So raised arms keep their power when that program only crashes or hangs |
 | No answer of a joint for 0.3 s | hold the other joints, planned stop; the joint itself keeps its last set point |
 | Motion controller hangs or restarts | the bridge notices it by the running number of `motion_flags` (`pmu-linux.md`) and reports FAULT |
 
-The base is moved with short position steps that replace each other, not with speed commands: without new commands it then stops by itself. This is required but not built: `homemy_drivebase` commands speeds. Until it is, a silent computer has to lock motion at once (`docs/decisions/2026-12-25-arms-go-down-first.md`, step 2). Joints move only with a position gain above 0. RS485 adapters are assigned by serial number or USB port, and the four Modbus addresses are checked for being different at start.
+The base is moved with short position steps that replace each other, not with speed commands: without new commands it then stops by itself. This is required but not built: `homemy_drivebase` commands speeds. One real ESS23-RS on a table ran evenly in such steps and ended by itself about 0.35 s after the last one; with speed commands it turned on without a signal (2026-12-26). Until the steps are built, a silent computer has to lock motion at once (`docs/decisions/2026-12-25-arms-go-down-first.md`, step 2). Joints move only with a position gain above 0. RS485 adapters are assigned by serial number or USB port, and the four Modbus addresses are checked for being different at start.
 
 ## Requests of the PMU
 
