@@ -3,3 +3,4 @@
 26.12.2026: Alle Funde der unabhängigen Prüfung am L2 behoben: Halteriegel, Filter, Tischanfahrt
 26.12.2026: Küchenzeile und Standplatz nach Höhe; der Halteriegel fährt seinen Rückweg mit eigenem Tempo
 26.12.2026: Gemeinsamer Stand mit Küchenzeile, neuem Tempo des Rückwegs und der Korrektur an der Badtür (a229c95)
+26.12.2026: HomeMY fährt gerade an den Tisch, also auch gerade zurück
