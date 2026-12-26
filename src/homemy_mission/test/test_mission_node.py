@@ -322,6 +322,11 @@ def test_while_the_drive_cannot_move_the_mission_waits_and_then_goes_on_by_itsel
     assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Der Antrieb hat zu lange nicht geantwortet."
 
 
+def test_when_the_program_that_leads_through_a_door_has_crashed_the_status_says_that_the_robot_waits_for_it(node):
+    assert gate(node, "door_path_silent")["message"] == "Auftrag läuft. Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
+    assert gate(node)["message"] == "Auftrag läuft."
+
+
 def test_when_a_wheel_cannot_be_stopped_the_status_asks_for_the_emergency_stop(node):
     """Without a PMU nothing else helps: the motor hears nothing any more and keeps its speed."""
 

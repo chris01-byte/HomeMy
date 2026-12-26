@@ -34,6 +34,7 @@ from homemy_mission.mission_core import (
     BLOCKED,
     CANNOT_STOP,
     CANNOT_STOP_HINT,
+    DOOR_PATH_SILENT,
     DRIVE,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
@@ -493,7 +494,8 @@ class MissionManager(Node):
             return MISSING_INPUT_HINT
         if self.person_needed:
             return PERSON_HINT
-        if running and self.unanswered_since is not None and time.monotonic() - self.unanswered_since > self.policy.retry_wait_s:
+        if running and (DOOR_PATH_SILENT in self.gate_reasons
+                        or self.unanswered_since is not None and time.monotonic() - self.unanswered_since > self.policy.retry_wait_s):
             return PROGRAM_HINT
         if not running and self.mission.result in ENDING.values():
             return next(HINTS[why] for why, result in ENDING.items() if result == self.mission.result)

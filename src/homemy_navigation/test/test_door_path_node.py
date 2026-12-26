@@ -315,22 +315,28 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
 
 
 def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_again(node):
-    told = []
+    told, leads = [], []
     node.side_pub.publish = lambda message: told.append(round(message.data, 4))
+    node.leads_pub.publish = lambda message: leads.append(message.data)
     node._tell()                                        # nothing known yet
+    assert leads == []                                  # started anew in the middle of a door it says nothing before its first answer
     node.map = grid(half=0.33)
     stand(node, 1.0, 0.95)
     node.scan = scan(node, 1.0, 0.95, half=0.34)
     path, status = ask(node, planned())
     assert status["doors"][0]["measured"] and status["controller"] == "Door"
+    assert not node.at_work
     node._tell()
-    assert told == []                                   # still 1 m away
+    assert told == [] and leads == [False]              # still 1 m away
     stand(node, DOOR_X - 0.2, DOOR_Y + OFF)
     node._tell()
-    assert told == [0.005]
+    assert told == [0.005] and leads == [False, True]
     node.holds = *node.holds[:3], node.holds[3] - Duration(seconds=3)       # the tree has stopped asking
     node._tell()
-    assert told == [0.005]
+    assert told == [0.005] and leads == [False, True, False]
+    node.at_work = True                                 # it cannot finish an answer: the motion gate shall stop the robot
+    node._tell()
+    assert told == [0.005] and leads == [False, True, False]
 
 
 def test_it_goes_on_telling_while_it_works_out_the_next_answer(node):

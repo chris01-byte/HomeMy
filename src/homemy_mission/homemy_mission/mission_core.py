@@ -450,6 +450,7 @@ TABLE_INVALID, TABLE_BROKE_OFF = 902, 905       # never tries again; tries once 
 # Nobody takes on the goal of a step any more, neither the program that did nor a new one.
 NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED}
 PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
+DOOR_PATH_SILENT = "door_path_silent"      # a reason of the motion gate: the program that leads through a narrow door has crashed in the middle of it
 ORDER_LOST_HINT = "HomeMY hat den Auftrag vergessen, weil unterwegs ein Programm abgestürzt ist. Gib ihn bitte noch einmal."
 # The mission ends at once with this result: driving on would only polish the floor, and out of a place too close to a wall only a person helps.
 ENDING = {"wheels spin": "wheels_spin", "too close": "too_close"}

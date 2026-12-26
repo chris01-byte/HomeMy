@@ -1468,7 +1468,7 @@ def test_stuck_in_a_door_for_the_second_time_it_looks_again_for_handles():
     assert set(p.beside(doors.limits)) == {(1, 1)} and not p.handle_unknown(doors.limits)
 
 
-@pytest.mark.parametrize("behind", [0.02, 0.08, 0.15, 0.30, 0.45, 0.60])
+@pytest.mark.parametrize("behind", [-0.03, 0.02, 0.08, 0.15, 0.30, 0.45, 0.60])
 def test_begun_anew_in_the_middle_of_a_door_it_measures_it_from_there(behind):
     """This program had crashed, or somebody had driven the robot into the door. The LiDAR sees the back of the wall there, or no side of
     it at all. Taken for its front, the handle was 10 cm nearer than it seemed, and the robot stood in front of it until the mission gave up
@@ -1488,10 +1488,47 @@ def test_begun_anew_in_the_middle_of_a_door_it_measures_it_from_there(behind):
             doors.look(robot, scan)
             doors.look_beside(robot, handle, scan)
             doors.result(robot, scan)
+        if behind < 0.45:                                               # further on its own arm is at the handle
+            assert doors.waiting == ""
     [p] = [p for p in doors.passages if not p.passed]
     assert p.seen.x == pytest.approx(front, abs=0.02) and p.seen.y == pytest.approx(1.0, abs=0.012) and doors.waiting != "not measured"
     if behind < 0.45:                                                   # further on its own arm hides the handle
         assert [jut.begin for (where, _), jut in p.beside(doors.limits).items() if where > 0] == [pytest.approx(handle[:, 0].min() - front, abs=0.035)]
+
+
+@pytest.mark.parametrize("off", [-0.06, -0.03, 0.03])
+def test_begun_anew_behind_the_wall_it_takes_its_back_for_the_back_wherever_the_position_puts_it(off):
+    """The position on the map was 6 cm off. So the back of the wall seemed to lie in front of its middle and was taken for the front."""
+
+    leaf, handle = with_a_leaf(0.68, 1)
+    leaf = leaf[(leaf[:, 0] > WALL_X + 0.10) & (np.abs(leaf[:, 1] - 1.34) < 0.03)]
+    scan, robot = np.vstack([scan_of(WALL_X, 1.0, width=0.68, seen_from=1.0), leaf]) + (off, 0.0), (WALL_X + 0.40 + off, 1.0, 0.0)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.62), HALF_CELL)
+    doors.set_path(resample([robot[:2], (4.0, 1.0)], 0.05), robot, scan)
+    doors.look(robot, scan)
+    [p] = [p for p in doors.passages if not p.passed]
+    assert p.back >= 0.10 and WALL_X - 0.05 + off - 0.07 < p.seen.x < WALL_X - 0.05 + off + 0.02 and p.seen.y == pytest.approx(1.0, abs=0.015)
+
+
+def test_begun_anew_in_a_door_with_a_post_behind_its_own_strut_it_goes_on_all_the_same():
+    """25 cm deep the strut hides the edge of a post: the door looked 13 cm wider than on the map, that was not believed, and the robot
+    stood there until the mission gave up (whole software, 2026-12-26). The map tells on which side that is."""
+
+    leaf, handle = with_a_leaf(0.68, 1)
+    leaf = leaf[(leaf[:, 0] > WALL_X + 0.10) & (np.abs(leaf[:, 1] - 1.34) < 0.03)]
+    walls = scan_of(WALL_X, 1.0, width=0.68, seen_from=1.0)
+    hidden = np.vstack([walls[(walls[:, 1] > 1.0) | (walls[:, 1] < 1.0 - 0.44)], leaf])
+    doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.61), HALF_CELL), (WALL_X + 0.25, 1.0, 0.0)
+    doors.with_l2 = True
+    for replanned in range(3):
+        doors.set_path(resample([robot[:2], (4.0, 1.0)], 0.05) + (0.0, 0.0001 * replanned), robot, hidden)
+        doors.look(robot, hidden)
+        doors.look_beside(robot, handle, hidden)
+        path = doors.result(robot, hidden)
+    [p] = [p for p in doors.passages if not p.passed]
+    assert doors.waiting == "" and math.dist(path[-1], (4.0, 1.0)) < 0.05
+    assert p.seen.width == pytest.approx(0.70, abs=0.03) and p.seen.y == pytest.approx(1.0, abs=0.02) and p.seen.x == pytest.approx(WALL_X - 0.05, abs=0.02)
+    assert doors.margin_to_tell(robot) == pytest.approx(0.01, abs=0.006)
 
 
 @pytest.mark.parametrize("gap", [0.632, 0.70, 0.85])

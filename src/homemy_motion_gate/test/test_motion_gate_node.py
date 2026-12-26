@@ -71,6 +71,7 @@ def harness(request):
         "nav": driver.create_publisher(Twist, "/homemy/cmd_vel/nav", 10),
         "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
+        "leads": driver.create_publisher(Bool, "/homemy/door_path/leads", 10),
         "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
         "pmu": driver.create_publisher(DiagnosticStatus, "/pmu/status", 10),
         "link": driver.create_publisher(Bool, "/homemy/controller/link", 10),
@@ -86,7 +87,7 @@ def harness(request):
     h.obeys = True
     driver.create_service(Trigger, "/pmu/motion_stop_now", cut)
     h.pubs = pubs
-    h.mission, h.posts, h.door = False, [], None        # posts: (x, y) in base_link
+    h.mission, h.posts, h.door, h.leads = False, [], None, None        # posts: (x, y) in base_link
     h.wall_at = None
     h.silent, h.sees, h.link = False, True, None
     h.command = (0.15, 0.0)
@@ -97,6 +98,8 @@ def harness(request):
         pubs["ready"].publish(Bool(data=True))
         if h.door is not None:
             pubs["door"].publish(Float32(data=h.door))
+        if h.leads is not None:
+            pubs["leads"].publish(Bool(data=h.leads))
         pubs["lifecycle"].publish(String(data="READY"))
         pubs["estop"].publish(Bool(data=False))
         if h.pmu is not None:
@@ -255,6 +258,23 @@ def test_the_smaller_margin_beside_a_door_counts_only_slowly_only_in_a_mission_a
     harness.door, harness.mission = 0.01, False         # with the controller the usual margin counts
     harness.run(1.0)
     assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["mode"] == "mapping"
+
+
+def test_when_door_path_falls_silent_while_it_leads_through_a_door_the_robot_stands_until_it_is_back(harness):
+    harness.mission, harness.command, harness.leads = True, (0.05, 0.0), True
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
+    harness.leads = None                                # it has crashed
+    harness.run(1.5)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["door_path_silent"]
+    harness.leads = True
+    harness.run(0.5)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
+    harness.leads = False                               # out of the door: from now on it may be silent
+    harness.run(0.3)
+    harness.leads = None
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
 
 
 def test_a_stop_that_is_over_within_one_cycle_holds_until_the_pad_is_let_go(harness):
