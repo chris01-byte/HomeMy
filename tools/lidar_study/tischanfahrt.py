@@ -13,6 +13,7 @@ import json
 import math
 import os
 import time
+from dataclasses import replace
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -70,7 +71,7 @@ class Fahrt:
     """Ein Roboter vor einem Tisch, dessen Kante bei x = 0 liegt. abstand: m von der Robotermitte zur Kante."""
 
     def __init__(self, abstand=1.3, seitlich=0.0, schief=0.0, ding=(0.15, 0.0), hoehe=0.75, dazu=(), fehler=(0.0, 0.0),
-                 drift=(0.0, 0.0), seed=0, bremse=0.5, verzug=0.1, faults=None, mute=None, tisch=None, arm='rechts'):
+                 drift=(0.0, 0.0), seed=0, bremse=0.5, verzug=0.1, faults=None, mute=None, tisch=None, arm='rechts', trugbild=0.0):
         self.tisch = (table(0.0, hoehe) if tisch is None else tisch) + list(dazu)
         r, h = DOSE[0] / 2, DOSE[1]
         self.dose = [((ding[0] - r, ding[1] - r, hoehe), (ding[0] + r, ding[1] + r, hoehe + h))] if ding else []
@@ -90,10 +91,14 @@ class Fahrt:
         self.phase, self.engste = 'hin', {}
         self.hand, self.quer = None, 0.0        # Gegenstand im Greifer, im Rahmen des Roboters; so weit wandert er über der Fläche zur Seite
         self.wechsel = {}                       # {Zeit: Funktion}, etwas geschieht unterwegs
+        self.trugbild = math.radians(trugbild)  # so schief sieht die Kante aus, solange er weiter als 0,6 m weg ist
 
     def _kante(self, stamp, points, where):
         view = self.anfahrt.view(where)
-        self.anfahrt.on_edge(stamp, view, *self.finder.add(stamp, points, where, view))
+        kante, warum = self.finder.add(stamp, points, where, view)
+        if kante and kante.distance > 0.6:
+            kante = replace(kante, angle=kante.angle + self.trugbild)
+        self.anfahrt.on_edge(stamp, view, kante, warum)
 
     def schritt(self, v, w):
         """0,05 s lang diesen Befehl geben, durch den velocity_smoother."""
@@ -269,6 +274,8 @@ FAELLE = {
     'Gegenstand an der rechten Tischecke': (dict(ding=(0.15, -0.52)), None),
     'Vase und Teller am Tischrand': (dict(dazu=[((0.03, 0.24, 0.75), (0.13, 0.34, 1.0)), ((0.02, -0.45, 0.75), (0.24, -0.23, 0.77))]), None),
     'Tischdecke hängt 20 cm herunter': (dict(dazu=[((-0.005, -0.6, 0.55), (0.0, 0.6, 0.752))]), None),
+    'Kante sieht von weitem 8 Grad schief aus': (dict(trugbild=8), None),
+    'Küchenzeile sieht von weitem 8 Grad schief aus': (dict(tisch=zeile(0.92, 0.5), hoehe=0.92, trugbild=-8), None),
     'Person tritt für 6 s dazwischen': (dict(dann={3.0: tritt_hin(6)}), None),
     'Netzwerkkabel 2 s ab, beim Fahren': (dict(faults=Faults(unplugged=((5.0, 7.0),))), None),
     'Netzwerkkabel 2 s ab, beim Kriechen': (dict(faults=Faults(unplugged=((12.0, 14.0),))), None),
