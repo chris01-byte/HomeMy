@@ -40,6 +40,7 @@ class ApproachLimits:
     back: float = 0.05              # m/s, the most that the smoother lets through
     tries: int = 3
     patience: float = 60.0          # s without any progress, such as somebody in the way, before it gives up
+    silence: float = 180.0          # s without the L2; it restarts itself after 10 s and may need 120 s to warm up
 
 
 BRAKE, LAG = 0.25, 0.30         # m/s^2 of the last metre and s from the measurement to the wheels, both on the safe side
@@ -50,13 +51,17 @@ UNSEEN, UNSEEN_ASIDE = 1.0, 8.0         # s it drives on without one, and while 
 CLOSE_ENOUGH = 0.12             # m on odometry alone, if the edge is lost right in front of the table
 WINDOW = 1.5                    # s of edges that are averaged
 SURE = 4                        # edges needed before it drives, and after every stop
-LOOK = 10.0                     # s it looks for an edge
+LOOK = 10.0                     # s it looks for an edge, while clouds come
+SILENT = 1.0                    # s without a cloud or a position after which its clocks stand still
+SLIPPED = math.radians(15)      # one edge turned further than this is an outlier, SURE of them in a row are none
 ASKEW, FACING = math.radians(35), math.radians(10)      # turned away further than this from the place it first turns to it
 HELD = 3.0                      # s without progress at the table: the stop zone holds it, close enough or not
 AGAIN = 0.45                    # m it goes back for another try
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
 TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
+LOOKING = ("looks for the edge", "turns to the table", "drives to the table", "checks the place", "turns square",
+           "creeps to the table")       # not whether it stands at a table at all: then 3 s must be enough
 
 
 def wrap(angle):
@@ -68,16 +73,22 @@ class EdgeTrack:
 
     def __init__(self):
         self.seen = deque()                     # (time, direction, distance of the line from the origin, height)
+        self.refused = deque()                  # the same, those that did not fit, since the last one that did
 
     def add(self, at, where, edge):
         x, y, yaw = where
         direction = yaw + edge.angle
         on = x + edge.distance * math.cos(yaw), y + edge.distance * math.sin(yaw)          # on the robot's centre line
-        if self.seen:                           # one outlier does not move the table
-            _, known, *_ = self.value()
-            if abs(wrap(direction - known)) > math.radians(15) and len(self.seen) >= SURE:
+        if len(self.seen) >= SURE and abs(wrap(direction - self.value()[1])) > SLIPPED:
+            # One outlier does not move the table. Several in a row are none: the wheels have slipped, and by the odometry the
+            # table lies somewhere else now. It refused every edge from then on and gave up in front of it (2026-12-26).
+            self.refused.append((at, direction, on, edge.height))
+            if len(self.refused) < SURE:
                 return
-        self.seen.append((at, direction, on, edge.height))
+            self.seen = deque(self.refused)
+        else:
+            self.seen.append((at, direction, on, edge.height))
+        self.refused.clear()
         while at - self.seen[0][0] > WINDOW:
             self.seen.popleft()
 
@@ -101,6 +112,7 @@ class TableApproach:
         self.shoulder = {"rechts": -SHOULDER - OUTWARD, "links": SHOULDER + OUTWARD, None: 0.0}[arm]
         self.track, self.no_edge = EdgeTrack(), ""
         self.state, self.why, self.since = "looks for the edge", "", None
+        self.cloud_at = self.updated_at = None      # when the last cloud was measured, and when it was asked last
         self.best, self.best_at = None, None
         self.tries, self.away, self.at_table, self.then = 0, 0.0, False, ""
         self.unseen = False                     # gave up because there was no edge to work at
@@ -156,7 +168,8 @@ class TableApproach:
         return x + beside * math.sin(direction), y - beside * math.cos(direction), direction
 
     def on_edge(self, at, where, edge, why=""):
-        """An edge measured at this time and seen from here (x, y, yaw), or None and the reason."""
+        """An edge measured at this time and seen from here (x, y, yaw), or None and the reason. Called for every cloud."""
+        self.cloud_at = at
         if self.ahead is not None and (edge or not why.startswith("waiting")):
             self.ahead.append(edge is not None and edge.distance < self.limits.stop)       # further away it can turn
         if edge is None:
@@ -187,10 +200,21 @@ class TableApproach:
         """Speeds (m/s, rad/s) to ask for at this moment."""
         if self.since is None:
             self._go(self.state, now)
+        if not self._wait_for_the_l2(now):
+            return self._give_up(now, "the L2 is missing")
         step = {"looks whether it stands at a table": self._look_ahead, "looks for the edge": self._look, "turns to the table": self._face, "drives to the table": self._drive, "checks the place": self._check,
                 "turns square": self._turn, "creeps to the table": self._creep, "goes back": self._back,
                 "goes back to try again": self._back}.get(self.state)
         return step(now, where) if step else (0.0, 0.0)
+
+    def _wait_for_the_l2(self, now):
+        """While no clouds come, or no position, it cannot look in vain: its clocks stand still. False: that lasts too long."""
+        passed, self.updated_at = 0.0 if self.updated_at is None else now - self.updated_at, now
+        if self.cloud_at is None or self.state not in LOOKING:
+            self.cloud_at = now                     # going back it does not look
+        if passed > SILENT or now - self.cloud_at > SILENT:
+            self.since, self.best_at = self.since + passed, self.best_at + passed
+        return now - self.cloud_at <= self.limits.silence
 
     def _go(self, state, now, why=""):
         self.state, self.why, self.since, self.best, self.best_at = state, why, now, None, now

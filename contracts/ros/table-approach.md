@@ -56,7 +56,8 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 
 | Trouble | What happens |
 | --- | --- |
-| Something is in the way, the L2 or the position is missing | the robot stands, waits up to 60 s, and goes on |
+| Something is in the way, or the position is missing | the robot stands, waits up to 60 s, and goes on |
+| The L2 is missing | the same for up to 180 s: with a blocked head it restarts itself and may need 120 s to warm up. That time counts as nothing else, and the 10 s for looking go on afterwards |
 | The place is missed by too much | goes back and tries again, three attempts |
 | Canceled, order ended, somebody else steers | asks for zero speed and ends |
 | The program crashes | it is started again and still knows the table for `/table_leave`; the running goal is lost, and the robot stands |
