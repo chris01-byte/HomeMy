@@ -106,14 +106,16 @@ def test_the_checksum_is_that_of_modbus():
 
 @pytest.mark.parametrize('then', ['os.kill(os.getpid(), signal.SIGKILL)', 'os.abort()', 'raise SystemExit'])
 def test_when_the_driver_is_gone_both_motors_get_their_stop_at_once(line, then):
-    process, guard = driver(line, 'print(time.monotonic(), flush=True)\n' + then)
+    """Bei os.abort() schreibt Linux auf vielen Rechnern erst einen Speicherabzug, und so lange merkt niemand etwas. Hier darf es das."""
+    process, guard = driver(line, 'import resource\nresource.setrlimit(resource.RLIMIT_CORE, 2 * resource.getrlimit(resource.RLIMIT_CORE)[1:])\n'
+                                  'print(time.monotonic(), flush=True)\n' + then)
     ended = float(process.stdout.readline())
     assert gone(guard)
     assert [frame for _, frame in line.heard] == [LEFT, RIGHT]
     assert ended < line.heard[0][0]                         # solange der Treiber lebt, gehoert die Leitung ihm allein
     print(f'RESULT both motors told {1000 * (line.heard[-1][0] - ended):.0f} ms after the end of the driver')
     assert line.heard[-1][0] - ended < 0.3
-    process.wait(timeout=5)
+    assert not os.WCOREDUMP(os.waitpid(process.pid, 0)[1])
 
 
 def test_a_driver_that_hangs_is_ended_and_both_motors_get_their_stop(line):

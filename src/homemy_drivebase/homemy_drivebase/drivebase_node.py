@@ -1031,7 +1031,7 @@ class BaseHardware(Node):
         try:
             client.socket.set_low_latency_mode(True)
         except (AttributeError, OSError, ValueError) as error:
-            self.get_logger().info(f'USB-Adapter ohne einstellbare Verzoegerung: {error}')
+            self.get_logger().info(f'USB-Adapter ohne einstellbare Verzoegerung: {error}', once=True)
 
     def _ensure_rs485(self):
         """Verbindung selbstheilend halten.

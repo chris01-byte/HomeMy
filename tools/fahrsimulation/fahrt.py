@@ -401,7 +401,7 @@ class Nothalt:
 
     MOTOR_GRAD = 10.0       # höchstens so weit darf er sich nach dem Ausfall eines Motors noch drehen
 
-    SCHUEBE = {"push_m": (-0.45, -0.40, -0.35, -0.30, -0.25), "push_deg": (12.0, -12.0, 8.0, -8.0)}       # der erste, für den Platz ist
+    SCHUEBE = {"push_m": (-0.45, -0.40, -0.35, -0.30, -0.25), "push_deg": (12.0, -12.0, 8.0, -8.0, 4.0, -4.0, 0.0)}     # der erste, für den Platz ist
     AM_ZIEL = {"push_m": (-0.10, -0.06), "push_deg": (20.0, -20.0)}
 
     ARTEN = {"knopf": ("lifecycle_bridge", "estop_pressed", True, "emergency_stop", "Not-Halt gedrückt, mitten in der"),
@@ -471,8 +471,9 @@ class Nothalt:
                     break
             else:
                 raise Gescheitert(f"ließ sich nicht schieben: {ruf.result().results[0].reason}")
-        self.f.rek.ereignis(f"Jemand rollt HomeMY von Hand {-100 * getan['push_m']:.0f} cm zurück und dreht ihn um {abs(getan['push_deg']):.0f}°. "
-                            "Die Räder merken davon nichts.", quelle="Prüfung")
+        gedreht = f"dreht ihn um {abs(getan['push_deg']):.0f}°" if getan["push_deg"] else "hat keinen Platz, ihn zu drehen"
+        self.f.rek.ereignis(f"Jemand rollt HomeMY von Hand {-100 * getan['push_m']:.0f} cm zurück und {gedreht}. Die Räder merken davon nichts.",
+                            quelle="Prüfung")
 
     def loesen(self):
         """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""

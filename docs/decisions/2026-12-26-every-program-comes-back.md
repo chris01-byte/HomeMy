@@ -70,6 +70,7 @@ With the real drive program, its guard, the real motion gate and the PMU in simu
 
 - slam_toolbox killed after 2 m of a mapping run: mapping mode ends with `map_lost`, 16 m² can still be saved, and the robot finds itself on that map to 2 cm (`test_crash_sim.py`).
 - The guard told both motors to stop 9 to 14 ms after the end of the driver (`test_motor_guard.py`).
+- Later that day it was 406 ms on a GitHub computer, after a crash in native code (SIGABRT). Linux first wrote a core dump and only then closed the line to the guard; here a dump of 99 MB took 46 to 58 ms. A desktop Ubuntu hands it to a program of its own. So the driver allows no core dump any more (`prctl`, `PR_SET_DUMPABLE`): 3 to 6 ms again. The price: no core dump for finding the cause of such a crash.
 
 ## Impact
 
