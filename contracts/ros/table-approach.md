@@ -12,7 +12,7 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, 0.28 m before its edge (0.25 to 0.30 m) |
-| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none |
+| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none. If something behind the robot leaves no more room, such a table counts as left from 0.47 m on, enough to turn with hanging arms. Once it has succeeded the table is forgotten |
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
 | `/table_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch: a table stands right ahead, so the robot has come straight |
 
@@ -60,7 +60,7 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 | The place is missed by too much | goes back and tries again, three attempts |
 | Canceled, order ended, somebody else steers | asks for zero speed and ends |
 | The program crashes | it is started again and still knows the table for `/table_leave`; the running goal is lost, and the robot stands |
-| Somebody may have moved the robot while its wheels did not count (`localization.md`) | it forgets the table and looks for an edge ahead, as after a restart |
+| Somebody may have moved the robot while its wheels did not count (`localization.md`) | it forgets the table and looks for an edge ahead, as after a restart. An approach goes on: it begins anew, and if it stands at a table it goes back first |
 | The whole software is started again at a table | `/table_leave` finds the table by its edge. The stop latch has forgotten the way back and lets the robot go straight back by up to 45 cm (owner decision 2026-12-25), while the small LiDAR sees that it is free |
 
 ## Known Limits

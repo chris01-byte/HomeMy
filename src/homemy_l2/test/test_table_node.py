@@ -2,8 +2,10 @@
 
 The way itself runs in the time of the virtual robot, through sensor, filter, and the whole protection."""
 
+import errno
 import math
 import time
+from pathlib import Path
 
 import pytest
 from conftest import BODY_MODEL
@@ -27,6 +29,7 @@ from homemy_l2 import filter_node, table_node
 from homemy_l2.drive import VirtualRobot
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import cloud_message
+from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, room, table
 
@@ -181,6 +184,85 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     before = robot.x
     status, result, _ = drive(again, robot, monkeypatch, UndockRobot, 5)
     assert result.success and "no table" in result.error_msg and robot.x == pytest.approx(before, abs=0.001)
+
+
+def standing_at(x, world, y=0.0):
+    """A virtual robot that has driven to x, looking at the table, and whose latch lets it go straight back from there."""
+    robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=x, limits=LatchLimits(straight_back=0.45))
+    robot.y = y
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    return robot
+
+
+def test_an_approach_that_begins_anew_right_at_the_table_goes_back_first(caller, monkeypatch):
+    """The localization had restarted and did not know whether somebody had moved the robot. 0.35 m before the edge it turned
+    to the object, which lay 41 degrees aside, was held askew by the protection, and the order failed."""
+    c, world = caller(), table(0.0) + room(4.0)
+    robot, turned, told, step = standing_at(-0.56, world, y=0.31), [], [], c.node._step
+
+    def watched():
+        run = c.node.run
+        if run and not told and run.state == "creeps to the table" and robot.x > -0.36:
+            told.append(robot.now)
+            c.node._on_moved(Header(frame_id="unknown"))
+            robot.latch.on_moved(False)
+        elif told and robot.x > -0.55:
+            turned.append(abs(math.degrees(robot.yaw)))
+        step()
+
+    monkeypatch.setattr(c.node, "_step", watched)
+    monkeypatch.setattr(c.node.ahead_pub, "publish", lambda _: robot.latch.on_table_ahead(robot.now))
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 60, x=0.05, y=0.0, dock_type="rechts")
+    assert told and (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
+    assert max(turned) < 4 and -robot.x == pytest.approx(0.28, abs=0.02)
+
+
+def test_a_table_that_it_has_left_is_forgotten_even_if_there_was_no_room_for_more(caller, monkeypatch):
+    """A chair 24 cm behind it: it is away from 0.47 m on. The next order must not find that it still stands too close."""
+    chair = ((-1.05, -0.2, 0.0), (-0.75, 0.2, 0.9))
+    c, world = caller(), table(0.0) + [chair] + room(4.0)
+    robot = standing_at(-0.28, world)
+    monkeypatch.setattr(c.node.ahead_pub, "publish", lambda _: robot.latch.on_table_ahead(robot.now))
+    _, result, _ = drive(c, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
+    assert result.success and "hanging arms" in result.error_msg and 0.45 < -robot.x < 0.55
+    assert c.node.table is None and not c.file.exists()
+
+
+def test_the_position_may_come_after_the_frame_of_the_place(caller):
+    """Every goal builds a new listener. With map -> odom there first, the approach failed after 0.1 s: "no position"."""
+    c = caller()
+    c.fixed.sendTransform(_turned("odom", "map", 0.0, 0.0, 0.0))
+    c.spin(c.node._ordered, odometry=False)
+    goal = DockRobot.Goal(use_dock_id=False, navigate_to_staging_pose=False)
+    goal.dock_pose.header.frame_id, goal.dock_pose.pose.position.x = "map", 0.15
+    assert c.clients[DockRobot].wait_for_server(5)
+    c.clients[DockRobot].send_goal_async(goal)
+    c.spin(lambda: c.node.run, odometry=False)
+    end = time.monotonic() + 0.5
+    c.spin(lambda: time.monotonic() > end, odometry=False)
+    assert c.node.goal and set(c.commands) == {(0.0, 0.0)}
+    end = time.monotonic() + 0.5
+    c.spin(lambda: time.monotonic() > end)
+    assert c.node.goal and c.states[-1] == "looks for the edge"
+
+
+def test_a_full_disk_does_not_end_an_order(caller, monkeypatch):
+    """The file helps only after a crash, and writing it was one: the program ended, and nobody ever answered the goal."""
+    def full(path, *_):
+        path.open("w").close()
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    c = caller()
+    goal = c.ask()
+    c.spin(lambda: c.node.run)
+    c.node.run.track.seen.extend([(time.monotonic(), 0.0, (-0.45, 0.0), 0.75)] * 4)         # an edge 0.55 m ahead
+    monkeypatch.setattr(Path, "write_text", full)
+    goal.cancel_goal_async()
+    status, _ = c.result(goal)
+    assert status == GoalStatus.STATUS_CANCELED and c.node.table and not c.file.exists()
 
 
 @pytest.mark.parametrize("word", ["moved", "unknown"])
