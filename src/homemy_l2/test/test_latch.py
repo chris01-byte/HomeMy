@@ -382,6 +382,17 @@ def test_forgets_its_way_when_it_was_moved_while_its_wheels_did_not_count(moving
     assert set(moving.run(5.0, (-0.05, 0.0))) == {(0.0, 0.0)}
 
 
+@pytest.mark.parametrize("sure, looks", [(True, False), (False, True)])
+def test_what_was_too_close_to_be_seen_may_still_be_there_if_nobody_knows_whether_it_was_moved(moving, sure, looks):
+    """After a mere "unknown" of the localization it drove straight on against something that the filter hid."""
+    moving.run(2.0, (0.2, 0.0))
+    moving.arms = (0.03, 1.3, 1.3)
+    moving.run(1.0)                                                     # the governor holds it
+    moving.latch.on_moved(sure)
+    moving.arms = (0.8, 1.3, 1.3)
+    assert (moving.run(1.0, (0.1, 0.0))[-1] == (0.0, 0.0)) == looks and moving.latch.closed == looks
+
+
 @pytest.mark.parametrize("sure", [True, False])
 def test_pushing_it_free_is_the_help_it_needed(moving, sure):
     moving.run(62.0)
@@ -640,8 +651,7 @@ def test_a_shut_gate_does_not_use_up_the_way_back(moving):
     moving.arms = (0.03, 1.3, 1.3)
     assert wheels(9.0, follow=False)[-1] == (-0.05, 0.0) and moving.latch.doing == "goes back to look again"
     moving.arms = (0.8, 1.3, 1.3)
-    # 12 cm without the 0.3 s that counted until it was clear that the wheels stand
-    assert way(wheels(3.0, follow=True))[0] == pytest.approx(-0.11, abs=0.01) and not moving.latch.needs_person
+    assert way(wheels(3.5, follow=True))[0] == pytest.approx(-0.12, abs=0.01) and not moving.latch.needs_person
     assert moving.run(2.6, (0.2, 0.1))[-1] == (0.2, 0.1)
 
 
@@ -653,8 +663,13 @@ def test_what_a_shut_gate_did_not_let_through_is_no_way(moving):
             moving.latch.on_wheels(0.0, 0.0, moving.now)
             assert moving.run(0.05, command) == [command]
         moving.run(0.6)
-    back = moving.run(20.0, (-0.05, 0.0))                               # 10 cm from the fixture, and 0.3 s of each command
-    assert way(back)[0] == pytest.approx(-0.13, abs=0.01) and abs(way(back)[1]) == pytest.approx(0.11, abs=0.02)
+    for _ in range(15):                                                 # nor does every new try at the shut gate add to it
+        for command, cycles in (((0.1, 0.0), 6), ((0.0, 0.0), 4)):
+            for _ in range(cycles):
+                moving.latch.on_wheels(0.0, 0.0, moving.now)
+                moving.run(0.05, command)
+    back = moving.run(20.0, (-0.05, 0.0))                               # 10 cm and 3 degrees from the fixture
+    assert way(back)[0] == pytest.approx(-0.10, abs=0.01) and way(back)[1] == pytest.approx(-0.05, abs=0.01)
 
 
 def test_a_measured_way_back_is_as_good_as_its_own_but_replaces_nobody_at_the_start(moving):
@@ -726,6 +741,57 @@ def test_a_table_ahead_is_a_way_out_even_when_it_already_needs_a_person():
         drive.latch.on_table_ahead(drive.now)
         out += drive.run(0.05, (-0.05, 0.0))
     assert way(out)[0] == pytest.approx(-0.45, abs=0.01) and not drive.latch.needs_person
+
+
+def leave_a_table(drive, seconds):
+    out = []
+    for _ in range(round(seconds / 0.05)):
+        drive.latch.on_table_ahead(drive.now)
+        out += drive.run(0.05, (-0.05, 0.0))
+    return way(out)[0]
+
+
+def test_what_is_left_of_the_way_from_a_table_is_no_way_elsewhere():
+    """It was canceled after 20 cm. Later the robot went back 15 cm further than it had come, with nobody to see the rear."""
+    drive = Drive(straight_back=0.45)
+    drive.back = 0.8
+    drive.latch.restarted()
+    drive.run(1.0)
+    assert leave_a_table(drive, 4.0) == pytest.approx(-0.2, abs=0.01)
+    drive.run(1.0)
+    drive.latch.on_stop("stop_zone", drive.now)
+    assert drive.run(4.0, (0.05, 0.0))[-1] == (0.05, 0.0)
+    came = way(drive.run(3.0, (0.05, 0.0)))[0]
+    drive.back = math.nan
+    assert -came - 0.09 < way(drive.run(20.0, (-0.05, 0.0)))[0] < -came
+
+
+def test_at_the_next_table_it_may_go_back_again():
+    """Pushed there without power it had not driven forwards since the last one, and its 45 cm were used up."""
+    drive = Drive(straight_back=0.45)
+    drive.back = 0.8
+    drive.latch.restarted()
+    drive.run(1.0)
+    for _ in range(2):
+        assert leave_a_table(drive, 12.0) == pytest.approx(-0.45, abs=0.01)
+        drive.run(1.0)
+        drive.latch.on_moved(True)
+
+
+def test_a_way_driven_in_reverse_does_not_send_it_forwards():
+    """allow_reverse: it had backed out, the scan failed, and "back" led it forwards again, past every check."""
+    drive = Drive(allow_reverse=True)
+    drive.back = 0.8
+    drive.run(1.0)
+    assert drive.latch.release(drive.now)[0]
+    assert way(drive.run(3.0, (-0.1, 0.0)))[0] == pytest.approx(-0.3)
+    drive.back = math.nan
+    assert set(drive.run(3.0, (-0.1, 0.0))) == {(0.0, 0.0)}
+
+
+def test_after_a_day_of_useless_releases_it_still_waits_half_a_minute(moving):
+    moving.latch.failed = 5000                                          # 2 to that power is no float any more
+    assert moving.latch.patience == 30.0
 
 
 def test_does_not_go_back_while_it_is_blind(moving):
