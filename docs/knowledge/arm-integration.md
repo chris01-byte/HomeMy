@@ -2,7 +2,7 @@
 
 HomeMy and Amadeus carry the same six-joint arm. It has its own repository, [`chris01-byte/roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), which each robot pins at a fixed version. Its `CURRENT_STATE.md` and `docs/masterplan.md` are the authority on the arm. This file lists what matters on the HomeMy side.
 
-Source: the arm repository at `main` `4ac501b` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
+Source: the arm repository at `main` `703f9fe` (its `CURRENT_STATE.md`, `docs/masterplan.md` and arm CAD). Current and force values are datasheet values or estimates (Assumed). The results under "What is simulated" are Simulation.
 
 ## Top rule: the arm never falls because of a dropout
 
@@ -27,7 +27,9 @@ Owner's decision of 2026-12-24: the arm holds its pose or goes down slowly; it m
 | Calibration at a wall board | ChArUco board 0.60 m in front of the shoulder, board centre 1.00 m high, 24 poses; fingertip within 1.4 mm after calibration and one correction step |
 | Re-measuring with the Gemini | position within 1 mm at 8 of 8 places |
 | Gripper driver | `homemy_gripper`, bound into the arm's node `greifer`: reference run, opening within 1 mm, grasped, empty, lost and jammed, force estimate, bus watchdog, torque off at 65 °C. A pulled cable or power cut drops nothing, and it keeps its reference (2026-12-25). |
-| Grasp from any measured surface | asks for edge, turn and height (arm `contracts/flaeche.md`, `flaeche/kante` is `l2/table_edge`), without them it stays. 100 of 100 simulated arrivals planned, 0.55 to 0.94 m high. Shoulder to edge: 0.28 m up to 0.75 m, 0.31 at 0.80, 0.40 at 0.85, 0.43 from 0.91. Other things there are unknown to it |
+| Grasp from any measured surface | asks for edge, turn and height (arm `contracts/flaeche.md`, `flaeche/kante` is `l2/table_edge`), without them it stays. 99 of 100 simulated arrivals planned, 0.55 to 0.94 m high. Shoulder to edge: 0.28 m up to 0.75 m, 0.31 at 0.80, 0.40 at 0.85, 0.43 from 0.91 |
+| Obstacles on the surface (2026-12-26) | nobody tells the arm what else stands there. Behind the edge everything is blocked until the wrist camera has seen free space, usually after two looks. On 50 crowded surfaces it came no nearer than 14 mm to anything and made 35 of the 38 possible grasps. Otherwise it stays and reports `zugestellt`. Not covered: glass, and the room beside the robot in front of the edge |
+| Leaving the surface (2026-12-26) | the arm often holds the object still, 4 to 8 cm above the surface, instead of going to "carry at the table". It has checked only the straight way back of the robot, at most 5 mm aside. When the robot stands again, the arm measures the edge anew and plans its way to "carry" with what it has seen; checked 0.68 and 0.60 m from the edge |
 | Weighing while lifting (2026-12-25) | the arm lifts every object 3 cm first and weighs it from its joint torques, within 0.03 kg in simulation. Allowed are 0.85 kg; from 0.95 kg measured it puts the object down again |
 | Contact physics (MuJoCo) | optional since 2026-12-22 (`physik:=mujoco`): 90 of 90 grasps with real contact; 20 N per finger hold can, cup and box with at least 2.7 times the force needed. If the power fails at the table, hand or object hits it after 0.12 to 0.16 s |
 | Simulation clock | lockstep: the arm's motor fake drives the clock and waits in each 10 ms cycle for the set points; all nodes follow it except the watchdog, the gripper driver and its fake |
