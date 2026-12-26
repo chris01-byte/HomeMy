@@ -56,7 +56,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 „Zuhause 2“ hat an jeder Tür ein offenes Blatt mit Klinke. Die Klinken sieht nur der L2: Fahrten durch diese Türen brauchen `--l2`, sonst stößt ein Arm dagegen.
 
-**Aufnahme von GitHub in die App:** Fahrten mit `"ausgeben": true` in `reihe.json` schreiben ihre Aufnahme verkleinert in die Ausgabe des Laufs; `aufnahme.py lesen` holt sie dort heraus. Als Artefakt `fahrt-<Name>` liegen sie 14 Tage lang vollständig bereit.
+**Aufnahme von GitHub in die App:** Fahrten mit `"ausgeben": true` in `reihe.json` schreiben ihre Aufnahme verkleinert in die Ausgabe des Laufs (scheitert schon das Kartieren, dessen Aufnahme); `aufnahme.py lesen` holt sie dort heraus. Als Artefakt `fahrt-<Name>` liegen sie 14 Tage lang vollständig bereit.
 
 **Rührt sich der Roboter beim Kartieren 5 s lang nicht,** obwohl die Person drückt, lässt sie los und drückt neu, wie jeder Mensch. Das ist nötig, wenn die Motoren erst Strom bekommen, während sie schon drückt (Regel 6 in `contracts/ros/motion-gate.md`).
 

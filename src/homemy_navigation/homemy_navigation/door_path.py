@@ -662,19 +662,21 @@ class Jut:
         return Jut(outermost(self.tip, new.tip), middle(begin), middle(end), min(6, max(self.views + 1, sure)), spans)
 
 
-def juts(door: Door, points: np.ndarray, limits: Limits, scan: np.ndarray = np.empty((0, 2)), wide: bool = False) -> dict:
+def juts(door: Door, points: np.ndarray, limits: Limits, scan: np.ndarray = np.empty((0, 2)), wide: bool = False, deep: float = 0.10) -> dict:
     """{(behind the wall 1 or in front of it -1, left 1 or right -1): Jut} from what only the L2 sees.
 
     scan: a leaf that does not stand open quite far enough comes towards the way itself, and its handle with it. How far
     something stands out counts from there; at 85 degrees a handle was taken for an obstacle (simulation, 2026-12-24).
     wide: the handles of leaves that stand further open than that. Straight on nothing meets them, but a turn towards the leaf does.
+    deep: so far behind its front the wall ends. What stands out nearer than 15 cm to either face is the wall itself: its far edge counted as
+    a handle 5 cm behind it, and on the way back that led the robot into a post, for good (whole software, GitHub, 2026-12-26).
     """
 
     q, found, surface, past = door.local(points), {}, door.local(scan), limits.half_width + limits.past
     for direction in (-1, 1):
         for side in (1, -1):
             away, tip = direction * q[:, 0], side * q[:, 1]
-            those = (away > 0.15) & (away < limits.furthest) & (tip > (past if wide else 0.10)) & (tip < (limits.aside if wide else past))
+            those = (away > 0.15 + (deep if direction > 0 else 0.0)) & (away < limits.furthest) & (tip > (past if wide else 0.10)) & (tip < (limits.aside if wide else past))
             if not those.any():
                 continue
             behind = surface[(np.abs(direction * surface[:, 0] - np.median(away[those])) < 0.12) & (side * surface[:, 1] > 0.10), 1] * side
@@ -1287,6 +1289,7 @@ class Passage:
     bent: dict = field(default_factory=dict)        # those that the last path was made for ...
     short_of: frozenset = frozenset()               # ... and of them those that it does not come to: it turns off before
     careful: bool = False               # the robot was stuck in it and has gone back
+    stuck: int = 0                      # so often it has gone back here since it last looked anew for handles
     looked: int = 0                     # so often the L2 has looked through it from in front of it, standing or driving straight
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
     place: Optional[float] = None       # ... so far from the wall, < 0: there it has the most room to turn
@@ -1807,7 +1810,8 @@ class DoorPath:
             same = next((k for k in known if k.seen is not None and math.hypot(k.door.x - door.x, k.door.y - door.y) < 0.3
                          and math.cos(k.door.yaw - door.yaw) > 0.9), Passage(door))
             self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back, scene=same.scene,
-                                         out=same.out or self._remembered(door), wide=same.wide, looked=0 if same.passed else same.looked))
+                                         out=same.out or self._remembered(door), wide=same.wide, frame=same.frame,
+                                         **({} if same.passed else dict(looked=same.looked, careful=same.careful, stuck=same.stuck))))
         self.behind = [b for b in self.behind if apart(b.seen, *(p.seen for p in self.passages if p.seen is not None))]
 
     def _remembered(self, door: Door) -> dict:
@@ -1944,7 +1948,8 @@ class DoorPath:
             ahead = along < 0.0 and (len(robot) < 3 or math.cos(robot[2] - p.seen.yaw) > 0.3)      # the tower hides what is behind it
             p.looked += ahead
             standing = off_the_leaf(p.seen, points, scan, p.picture)
-            for out, fresh in ((p.out, juts(p.seen, standing, self.limits, scan)), (p.wide, juts(p.seen, standing, self.limits, scan, wide=True))):
+            for out, fresh in ((p.out, juts(p.seen, standing, self.limits, scan, deep=p.far())),
+                               (p.wide, juts(p.seen, standing, self.limits, scan, wide=True, deep=p.far()))):
                 for found in (fresh, out):
                     for key in [key for key, jut in found.items() if is_the_surface(key, jut, p.picture)]:
                         del found[key]
@@ -2013,10 +2018,19 @@ class DoorPath:
         return spot
 
     def start_again(self) -> None:
-        """The robot has gone back: the path begins anew where it stands now."""
+        """The robot has gone back: the path begins anew where it stands now.
+
+        Stuck in the same door once more, it no longer trusts the handles that it remembers there, and the L2 looks again. Six times in a
+        row it had tried the same way round a handle that did not exist (whole software, GitHub, 2026-12-26).
+        """
 
         for p in self.passages:
             p.careful = p.careful or p.entered and not p.passed
+        if here := next((p for p in self.passages if not p.passed), None):
+            here.stuck += 1
+            if here.stuck > 1:
+                here.out, here.wide, here.looked, here.stuck = {}, {}, 0, 0
+                self.handles = [h for h in self.handles if math.hypot(h[0].x - here.door.x, h[0].y - here.door.y) > 0.3]
         self.last, self.at = None, max(0, self.at - int(0.6 / self.limits.step))
 
     def margin(self, back: bool = False) -> Margin:
