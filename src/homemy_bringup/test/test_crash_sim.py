@@ -13,7 +13,7 @@ import time
 
 import numpy as np
 
-from e2e_support import WebSocketClient, crash, launched, publish_json, set_parameter
+from e2e_support import WebSocketClient, crash, launched, publish_json
 from test_drive_sim_e2e import MAP_COMMAND, MAP_STATUS, MODE_COMMAND, MODE_STATUS, START, Probe, mode_command
 
 
@@ -29,10 +29,7 @@ def test_a_crash_while_mapping_is_told_and_the_map_until_then_can_be_saved():
             link.wait_status(MODE_STATUS, lambda s: s["mapping_mode"]["enable_block_reason"] is None
                              and s["mapping_mode"]["controller_connected"], 40)
             assert mode_command(link, "enable", "ios-1")["ok"]
-            # Who has held the pad since before the motors got their power has to let go once (motion-gate.md, rule 6).
-            set_parameter(stack, "homemy_sim_controller", "driving", False)
-            probe.spin(0.5)
-            set_parameter(stack, "homemy_sim_controller", "driving", True)
+            probe.let_go_once(stack)
             probe.spin_until(lambda: probe.sim and probe.travel() > 1.5, 60, "the first metres")
             crash(stack, "async_slam_toolbox_node")
             link.drain()
