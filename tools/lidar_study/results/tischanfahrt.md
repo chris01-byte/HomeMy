@@ -1,6 +1,6 @@
 # Virtuelle Tischanfahrt
 
-Stand 24.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
+Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
 
 Gebraucht werden 25 bis 30 cm zwischen Schulter und Kante, höchstens 3° schief. Das Greiffeld reicht 17 cm nach jeder Seite seiner Mitte.
 
@@ -17,37 +17,65 @@ Keine Berührung und kein Ruf nach einer Person in allen 94 Fahrten. Am engsten 
 
 **Mit dem Tempo der echten Kette:** Seit dem 24.12.2026 abends steht der `velocity_smoother` davor (0,12 m/s vor, 0,05 m/s zurück, 0,25 rad/s), und die Kantenmessung zählt nur noch das, was zum Tisch gehört. Vorher waren mit bis zu 0,15 m/s ebenfalls alle gelungen.
 
+## Küchenzeile und Kommode
+
+Seit dem 26.12.2026 fährt HomeMY auch an Flächen bis 0,92 m und wählt den Abstand nach der Regel des Arms. 80 zufällige Starts, 0,85 bis 1,30 m vor der Kante, bis 20 cm neben der Linie, bis 15° schief. Die Fläche ist halb voll gestellt, 4 cm Überstand, Hängeschränke darüber. Der gemeldete Ort des Gegenstands liegt bis 5 cm daneben.
+
+| Höhe | gelungen | Abstand, den der Arm will | Abweichung davon |
+| --- | --- | --- | --- |
+| 0,80 m | 16 von 16 | 31 bis 40 cm | 0,1 bis 0,7 cm |
+| 0,85 m | 16 von 16 | 31 bis 43 cm | 0,1 bis 1,0 cm |
+| 0,88 m | 16 von 16 | 40 bis 43 cm | 0,2 bis 0,9 cm |
+| 0,91 m | 15 von 16 | 37 bis 43 cm | 0,4 bis 1,0 cm |
+| 0,92 m | 16 von 16 | 37 bis 43 cm | 0,4 bis 1,0 cm |
+
+Höchstens 0,7° schief und 8,2 cm neben der Mitte des Greiffelds, in 9 bis 18 s. Beim Hinfahren bleiben mindestens 14 cm, beim Zurückfahren 5,8 cm, und in 28 bis 34 s ist er zurück, gedreht und abgefahren.
+
+Rauscht der L2 stärker als die angenommenen 1 cm, klappt es auch: je 15 von 15 Fahrten mit 1,5 und mit 2 cm, höchstens 1,8 cm neben dem Sollabstand. Mit 2 cm schaut er am ersten Halt vor einer Zeile von 0,91 oder 0,92 m bis zu 9 s, denn nur jede fünfte Wolke zeigt die Platte. Nach 10 s gäbe er auf. Wie stark der echte L2 rauscht, misst Stufe D2.
+
+Der eine Fehlschlag lag am Platz: Für einen Gegenstand 24 cm hinter der Kante nannte die Regel 31 cm Abstand, von wo der Arm nur genau diese Tiefe erreicht. Die Haltung des Arms berührte die Platte um 6 mm. Seitdem zählen nur Plätze, von denen aus er 2 cm mehr und weniger erreicht. Die zweiten 40 Fahrten sind mit dieser Regel gefahren, alle gelungen.
+
+**Gefundener Fehler:** Mit den ersten sechs Starts kam der Roboter fünfmal nicht mehr weg. Der Geschwindigkeitsglätter lässt jede Fahrt mit 5 mm/s auslaufen, und der Halteriegel fuhr dieses letzte Stück ebenso langsam zurück. So langsam rollend galt er als stehend, und sein Rückweg nahm kein Ende. Jetzt fährt er seinen Weg mit 5 cm/s zurück, gleich wie langsam er kam.
+
 ## Knappe Starts und Störfälle
+
+Am 26.12.2026 mit dem Abstand nach Höhe neu gerechnet, jeder Fall zweimal: 66 von 66 wie gewünscht.
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
 | gerade davor | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
 | nur 0,75 m davor, 20 cm daneben | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.7° | 20 s hin |
-| 40 Grad schief | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.4° | 20 s hin |
-| 35 cm daneben | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.5° | 21 s hin |
+| nur 0,65 m davor, 10 cm daneben | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 18 s hin |
+| 40 Grad schief | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.4° | 20 s hin |
+| 35 cm daneben | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.4° | 21 s hin |
 | Tisch 0,60 m hoch | ganze Aufgabe gelungen, 28.0 bis 28.0 cm, höchstens 0.1° | 16 s hin |
-| Tisch 0,79 m hoch | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.2° | 16 s hin |
+| Tisch 0,79 m hoch | ganze Aufgabe gelungen, 31.2 bis 31.3 cm, höchstens 0.2° | 16 s hin |
 | Gegenstand an der linken Tischecke | ganze Aufgabe gelungen, 28.2 bis 28.8 cm, höchstens 0.7° | 18 s hin |
 | Gegenstand an der rechten Tischecke | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.3° | 16 s hin |
-| Tischdecke hängt 20 cm herunter | ganze Aufgabe gelungen, 28.9 bis 29.0 cm, höchstens 0.1° | 16 s hin |
+| Vase und Teller am Tischrand | ganze Aufgabe gelungen, 31.3 bis 31.3 cm, höchstens 0.1° | 15 s hin |
+| Tischdecke hängt 20 cm herunter | ganze Aufgabe gelungen, 29.0 bis 31.9 cm, höchstens 0.2° | 16 s hin |
 | Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.4 bis 28.5 cm, höchstens 0.6° | 23 s hin |
 | Netzwerkkabel 2 s ab, beim Fahren | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.2° | 21 s hin |
 | Netzwerkkabel 2 s ab, beim Kriechen | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.5° | 21 s hin |
-| L2 startet neu, 40 s | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.4° | 59 s hin |
+| L2 startet neu, 40 s | ganze Aufgabe gelungen, 28.2 bis 31.4 cm, höchstens 0.4° | 59 s hin |
 | Scan vom Sockel fehlt 5 s | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
 | schwache Bremse 0,25 m/s², 0,25 s | ganze Aufgabe gelungen, 27.3 bis 27.5 cm, höchstens 0.1° | 16 s hin |
 | Odometrie 10 % falsch | ganze Aufgabe gelungen, 28.6 bis 28.9 cm, höchstens 0.1° | 16 s hin |
 | Person steht 10 s hinter ihm | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
 | Scan fehlt beim Zurück 8 s | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
-| Stuhl steht davor | lehnt ab: etwas steht vor der Kante oder die Kante ist rund, steht 130 cm davor | 12 s |
-| Arbeitsplatte 0,90 m | lehnt ab: der Tisch ist 0,90 m hoch, steht 130 cm davor | 12 s |
+| Stuhl steht davor | fährt vor die Lehne und lehnt dort ab: keine Tischplatte dahinter, steht 81 cm vor dem Tisch | 18 s |
+| Küchenzeile 0,92 m, leer | ganze Aufgabe gelungen, 37.9 bis 40.5 cm, höchstens 0.0° | 14 s hin |
+| Küchenzeile 0,92 m, 1,3 m davor, 15 Grad schief | ganze Aufgabe gelungen, 40.5 bis 40.9 cm, höchstens 0.1° | 14 s hin |
+| Küchenzeile, Kühlschrank gleich daneben | ganze Aufgabe gelungen, 40.5 bis 40.9 cm, höchstens 0.0° | 13 s hin |
+| Kommode 0,85 m, 80 cm breit | ganze Aufgabe gelungen, 38.0 bis 38.2 cm, höchstens 0.9° | 15 s hin |
+| offene Schublade in der Küchenzeile, 30 cm weit | lehnt ab: die Stelle liegt außer Reichweite, steht 52 cm vor der Schublade | 8 s |
+| Anrichte 0,96 m | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
+| Gegenstand 45 cm hinter der Kante | lehnt ab: die Stelle liegt außer Reichweite, steht 52 cm davor | 10 s |
 | Wand statt Tisch | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
 | runder Tisch, 1,2 m | lehnt ab: die Kante ist rund, steht 130 cm davor | 12 s |
 | Arm schon beim ersten Halt in „Bereit“ | **kommt nicht an**: Der Schutz hält ihn 33 cm vor der Kante auf | 74 s |
 | Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.1° | 16 s hin |
 | Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.5° | 21 s hin |
-| nur 0,65 m davor, 10 cm daneben | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 18 s hin |
-| Vase und Teller am Tischrand | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.1° | 16 s hin |
 
 ## Was die Simulation gezeigt hat
 
@@ -71,4 +99,4 @@ Behobene Fehler:
 - Lage der Räder, Bremse und Reaktion sind Annahmen (0,5 m/s², 0,1 s).
 - In der ganzen Simulation, mit den echten Programmen und einer Küche voller Möbel, fährt [`tischfahrt.py`](../tischfahrt.py); Ergebnisse in [`src/homemy_l2/README.md`](../../../src/homemy_l2/README.md#table-approach). Dort zeigte sich, was hier fehlte: Hier steht der Tisch immer frei im Raum.
 
-Wiederholen: `python tischanfahrt.py alles <arm.urdf>`.
+Wiederholen: `python tischanfahrt.py alles <arm.urdf>`, mit `roboterarm_planning` aus dem Arm-Repository in `PYTHONPATH`.

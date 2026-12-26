@@ -151,7 +151,8 @@ navigation and arm. It works only while somebody listens and needs odometry to j
 
 Nothing is reported when something stands in front of the edge, such as an open drawer or a chair.
 It looks for tops from 0.55 to 0.94 m. From 0.9 m upwards it needs to be within about 0.5 m,
-because the L2 then only grazes the top.
+because the L2 then only grazes the top. The table approach, which begins further away, is content with the
+front of something that ends at table height (`from_afar`); this topic never is.
 
 | Simulated with the real surfaces, both arms, head at 4.36 Hz | Largest error | Found |
 | --- | --- | --- |
@@ -170,6 +171,10 @@ leaves it out.
 
 - It only asks for speeds, in front of the velocity smoother. Everything that protects the robot lies behind it.
 - It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
+- How far from the edge the robot stands is the arm's own rule, `roboterarm_planning/standplatz.py`, for the height and depth
+  that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
+  ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
+  table, and refuses what is higher than 0.79 m.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
   when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
   there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
@@ -183,7 +188,7 @@ ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \
 ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_time: 90.0}"
 ```
 
-Checked in simulation on 2026-12-24 and 25, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
+Checked in simulation from 2026-12-24 to 26, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
 programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager:
 
 | Drive | Stands before the edge | Then |
@@ -197,8 +202,21 @@ programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` play
 | Nav2 leaves it 69 and 70° askew | turns to the table by itself, 27.4 cm | the same |
 | a chair pushed in at that very place, its back at the edge | refuses after 60 s, 57 cm before the edge | leaves to 73 cm, Nav2 goes on |
 
-At most 0.4° askew and 4.3 cm beside the line; the arm needs 25 to 30 cm, 3°, and 17 cm. The nodes on their own:
-`test_table_node.py`, `test_approach.py`, `test_edge.py`.
+At most 0.4° askew and 4.3 cm beside the line; the arm needs 25 to 30 cm, 3°, and 17 cm.
+
+The worktop of the same kitchen, 0.92 m high, with things on it and wall cupboards above, 1.4 m from the table behind it. Here
+the real mission manager gives the orders, and the arm's rule is there (2026-12-26):
+
+| Drive | What happens |
+| --- | --- |
+| from the hall to the worktop, an object 13 cm behind its edge | stands 42.1 cm before the edge, 0.0° askew, after 99 s; the arm grasps it from there |
+| from there to the kitchen table right behind it | back to 68 cm in 6 s, turns, stands 27.2 to 27.6 cm before the table |
+| back to the worktop with the other arm, an object 19 cm behind the edge | goes closer, 36.3 and 36.7 cm: from there the arm grasps it |
+| an object reported 45 cm behind the edge | says no at the first stop: "the place lies 40 cm behind the edge, the arm reaches 18 cm there"; the next order leaves and arrives |
+| everything is switched on while the robot stands at the worktop | finds it in 0.5 s, straight back, in the hall after 82 s |
+
+80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
+The nodes on their own: `test_table_node.py`, `test_approach.py`, `test_edge.py`.
 
 ## Navigation and protection
 

@@ -4,15 +4,20 @@ It only asks for speeds; governor, collision monitor and stop latch behind it de
 The way in (docs/knowledge/table-approach.md, arm repository docs/masterplan.md D3):
 
     look for the edge -> drive onto the line through the standing place -> stop 0.50 m before the edge and
-    check -> creep to 0.28 m -> stand -> (the arm works) -> straight back
+    check -> creep to the standing place -> stand -> (the arm works) -> straight back
 
 Everything is measured in the odometry frame. The edge gives the direction and the distance, the place along the
 edge comes from the object. Distances to the edge are those of the J1 axes, which stand level with the robot's centre.
+
+How far from the edge it stands is the business of the arm: the higher the surface, the further away, 0.28 m from a table
+and 0.43 m from a worktop. The arm's own rule says so (rule, integration/arm), for the height and the depth that were
+measured at the first stop. There the robot also says no if the object lies clearly out of the arm's reach.
 """
 
 import math
 from collections import deque
 from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 import numpy as np
 
@@ -24,14 +29,17 @@ OUTWARD = 0.05                  # m, middle of the grasp region beside the shoul
 
 @dataclass
 class ApproachLimits:
-    stand: float = 0.28             # m from the edge; the arm works from 0.25 to 0.30 m
-    stand_least: float = 0.25
-    stand_most: float = 0.30
+    stand: float = 0.28             # m from the edge where the arm has no rule of its own
+    closer: float = 0.03            # m, allowed closer than that and further away
+    further: float = 0.02
     stop: float = 0.50              # m, first stop: from here on only straight ahead
     away: float = 0.68              # m, from here on it can turn with an object in the gripper; 0.58 m is just enough
     away_least: float = 0.60
     lowest: float = 0.55            # m, table tops that the arm can work at with the lift at the top
-    highest: float = 0.79
+    highest: float = 0.93           # m; as far as the L2 sees the top, 0.92 m, and the error of the measurement
+    highest_without_rule: float = 0.79      # m, up to there the arm works from stand
+    too_far: float = 0.09           # m that the object may lie beyond the arm's reach: its place is known to about 5 cm
+    in_front: float = 0.20          # m that it may lie in front of the edge: the arm looks for it itself
     beside: float = 0.08            # m, allowed beside the line at the first stop; the arm reaches 17 cm to each side of it
     turned_deg: float = 3.0         # allowed against the edge at the first stop and at the table
     speed: float = 0.12             # m/s; the velocity smoother and the motion gate let no more through
@@ -60,6 +68,8 @@ AGAIN = 0.45                    # m it goes back for another try
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
 TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
+SPARE = 0.02                    # m that the object may lie nearer or further than reported, and the arm still reaches it
+FAR_AWAY = ("looks for the edge", "turns to the table", "drives to the table")      # there a front without a top is enough
 LOOKING = ("looks for the edge", "turns to the table", "drives to the table", "checks the place", "turns square",
            "creeps to the table")       # not whether it stands at a table at all: then 3 s must be enough
 
@@ -68,54 +78,90 @@ def wrap(angle):
     return math.atan2(math.sin(angle), math.cos(angle))
 
 
+def arm_rule():
+    """(height, depth behind the edge) -> m from the shoulder to the edge, None where the arm does not reach.
+
+    Its own rule, bound in with the arm (integration/arm). Without the package this raises ImportError. At the end of its reach
+    the arm also names places from which it reaches that one depth and none beside it. The place of the object is known to
+    about 5 cm, so those do not count.
+    """
+    from roboterarm_planning.standplatz import bester, spielraum
+
+    def rule(height, depth):
+        away = bester(height, depth)
+        ways = [] if away is None else [spielraum(height, away, depth, hand) for hand in ("waagrecht", "geneigt")]
+        return away if any(room is not None and room >= SPARE - 1e-9 for room in ways) else None
+
+    rule(0.75, 0.12)                # with its table, not only the program
+    return rule
+
+
+class Seen(NamedTuple):
+    """One measured edge in the odometry frame."""
+    at: float                       # s
+    direction: float                # rad, into the table
+    on: tuple                       # (x, y) of a point on it
+    height: float                   # m
+    top: bool = True                # False: only its front, which may lie some centimetres behind the edge
+
+
 class EdgeTrack:
     """The edge in the odometry frame: direction into the table and distance along it, from several measurements."""
 
     def __init__(self):
-        self.seen = deque()                     # (time, direction, distance of the line from the origin, height)
+        self.seen = deque()                     # of Seen
         self.refused = deque()                  # the same, those that did not fit, since the last one that did
 
     def add(self, at, where, edge):
         x, y, yaw = where
         direction = yaw + edge.angle
         on = x + edge.distance * math.cos(yaw), y + edge.distance * math.sin(yaw)          # on the robot's centre line
+        new = Seen(at, direction, on, edge.height, edge.top)
         if len(self.seen) >= SURE and abs(wrap(direction - self.value()[1])) > SLIPPED:
             # One outlier does not move the table. Several in a row are none: the wheels have slipped, and by the odometry the
             # table lies somewhere else now. It refused every edge from then on and gave up in front of it (2026-12-26).
-            self.refused.append((at, direction, on, edge.height))
+            self.refused.append(new)
             if len(self.refused) < SURE:
                 return
             self.seen = deque(self.refused)
         else:
-            self.seen.append((at, direction, on, edge.height))
+            self.seen.append(new)
         self.refused.clear()
-        while at - self.seen[0][0] > WINDOW:
+        while at - self.seen[0].at > WINDOW:
             self.seen.popleft()
 
     def fresh(self, now):
-        return bool(self.seen) and now - self.seen[-1][0] <= FRESH
+        return bool(self.seen) and now - self.seen[-1].at <= FRESH
 
     def value(self):
-        """(time of the last one, direction, distance, height): the medians."""
-        first = self.seen[0][1]
-        direction = first + float(np.median([wrap(d - first) for _, d, *_ in self.seen]))
+        """(time of the last one, direction, distance, height): the medians. A front counts until the top was seen often enough."""
+        tops = [edge for edge in self.seen if edge.top]
+        seen = tops if len(tops) >= SURE else self.seen
+        first = seen[0].direction
+        direction = first + float(np.median([wrap(edge.direction - first) for edge in seen]))
         c, s = math.cos(direction), math.sin(direction)
-        return (self.seen[-1][0], direction, float(np.median([c * x + s * y for _, _, (x, y), _ in self.seen])),
-                float(np.median([h for *_, h in self.seen])))
+        return (self.seen[-1].at, direction, float(np.median([c * edge.on[0] + s * edge.on[1] for edge in seen])),
+                float(np.median([edge.height for edge in seen])))
 
 
 class TableApproach:
-    """object_at: (x, y) of the object in the odometry frame. arm: 'rechts', 'links' or None (the object straight ahead)."""
+    """object_at: (x, y) of the object in the odometry frame. arm: 'rechts', 'links' or None (the object straight ahead).
 
-    def __init__(self, object_at, arm="rechts", limits=None):
-        self.limits, self.object_at = limits or ApproachLimits(), object_at
+    rule: the arm's, (height, m behind the edge) -> m from the shoulder to the edge, or None where it cannot grasp.
+    """
+
+    def __init__(self, object_at, arm="rechts", limits=None, rule=None):
+        self.limits, self.object_at, self.arm, self.rule = limits or ApproachLimits(), object_at, arm, rule
+        self.stand = self.limits.stand          # m from the edge, chosen at the first stop
         self.shoulder = {"rechts": -SHOULDER - OUTWARD, "links": SHOULDER + OUTWARD, None: 0.0}[arm]
         self.track, self.no_edge = EdgeTrack(), ""
         self.state, self.why, self.since = "looks for the edge", "", None
         self.cloud_at = self.updated_at = None      # when the last cloud was measured, and when it was asked last
+        self.top_at = -math.inf                 # when it last saw the top of the table, not only its front
         self.best, self.best_at = None, None
         self.tries, self.away, self.at_table, self.then = 0, 0.0, False, ""
         self.unseen = False                     # gave up because there was no edge to work at
+        self.out_of_reach = False               # gave up because the arm cannot reach the object from here
         self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it does not look for that
         self.history = []                       # (time, state, why) for people and reports
 
@@ -125,14 +171,15 @@ class TableApproach:
         c, s = math.cos(direction), math.sin(direction)
         on = distance * c - along * s, distance * s + along * c
         approach = cls(on, None, limits)
-        approach.track.seen.append((-math.inf, direction, on, math.nan))
+        approach.track.seen.append(Seen(-math.inf, direction, on, math.nan))
         return approach
 
     @classmethod
     def at_unknown_place(cls, where, limits=None):
         """Does it stand at a table? Nobody knows after a restart, or when somebody has driven it there by hand. Only to leave it."""
         x, y, yaw = where
-        approach = cls((x + math.cos(yaw), y + math.sin(yaw)), None, replace(limits or ApproachLimits(), lowest=0.0, highest=math.inf))
+        limits = replace(limits or ApproachLimits(), lowest=0.0, highest=math.inf, highest_without_rule=math.inf)
+        approach = cls((x + math.cos(yaw), y + math.sin(yaw)), None, limits)
         approach.state, approach.ahead = "looks whether it stands at a table", []
         return approach
 
@@ -170,11 +217,15 @@ class TableApproach:
     def on_edge(self, at, where, edge, why=""):
         """An edge measured at this time and seen from here (x, y, yaw), or None and the reason. Called for every cloud."""
         self.cloud_at = at
+        if edge is not None and not edge.top and (self.state not in FAR_AWAY or at - self.top_at < WINDOW):
+            edge, why = None, "no table top behind the edge"        # closer it must see the top, and then it counts more
+        elif edge is not None and edge.top:
+            self.top_at = at
         if self.ahead is not None and (edge or not why.startswith("waiting")):
             self.ahead.append(edge is not None and edge.distance < self.limits.stop)       # further away it can turn
         if edge is None:
             self.no_edge = why
-        elif self.limits.lowest <= edge.height <= self.limits.highest:
+        elif self.limits.lowest <= edge.height <= (self.limits.highest if self.rule else self.limits.highest_without_rule):
             self.track.add(at, where, edge)
         else:
             self.no_edge = f"the table is {edge.height:.2f} m high"
@@ -221,9 +272,27 @@ class TableApproach:
         self.history.append((now, state, why))
         return 0.0, 0.0
 
-    def _give_up(self, now, why, unseen=False):
-        self.unseen = unseen
+    def _give_up(self, now, why, unseen=False, out_of_reach=False):
+        self.unseen, self.out_of_reach = unseen, out_of_reach
         return self._go("gave up", now, why)
+
+    def _choose_the_place(self):
+        """Sets the distance from the edge as the arm wants it. Returns why it cannot reach the object from there, or ""."""
+        if self.rule is None:
+            return ""
+        _, direction, distance, height = self.track.value()
+        x, y = self.object_at
+        depth = math.cos(direction) * x + math.sin(direction) * y - distance            # m behind the edge
+        places = [(abs(depth - at / 100), at / 100, self.rule(height, at / 100)) for at in range(61)]
+        places = [place for place in places if place[2] is not None]
+        if not places:
+            return f"the arm cannot work at {height:.2f} m"
+        _, reached, self.stand = min(places)                                            # the nearest that it can reach
+        if self.arm and depth > reached + self.limits.too_far:
+            return f"the place lies {100 * depth:.0f} cm behind the edge, the arm reaches {100 * reached:.0f} cm there"
+        if self.arm and depth < -self.limits.in_front:
+            return f"the place lies {-100 * depth:.0f} cm in front of the edge"
+        return ""
 
     def _waited(self, now, left):
         """s since the last progress. left: something that shrinks while the robot gets on."""
@@ -275,7 +344,7 @@ class TableApproach:
         if self._waited(now, left + 0.3 * abs(off)) > limits.patience:
             fresh = self.track.fresh(now)
             return self._give_up(now, "something is in the way" if fresh else self.no_edge, not fresh)
-        if now - self.track.seen[-1][0] > (UNSEEN if abs(turned) < math.radians(45) else UNSEEN_ASIDE):
+        if now - self.track.seen[-1].at > (UNSEEN if abs(turned) < math.radians(45) else UNSEEN_ASIDE):
             return 0.0, 0.0
         turning = max(-limits.turning, min(limits.turning, 1.5 * off))
         if abs(off) > math.radians(30):
@@ -285,16 +354,19 @@ class TableApproach:
 
     def _check(self, now, where):
         """Stands and measures anew before the next step."""
-        new = sum(at > self.since + 0.5 for at, *_ in self.track.seen)
+        new = sum(edge.at > self.since + 0.5 for edge in self.track.seen)
         if new < SURE:
             return self._give_up(now, self.no_edge or "no edge", True) if now - self.since > LOOK else (0.0, 0.0)
         limits, (distance, beside, turned) = self.limits, self.errors(where)
         beside -= AXLE * math.sin(turned)                           # that of the J1 axes
         square = abs(turned) <= math.radians(limits.turned_deg)
         if self.at_table:
-            if square and limits.stand_least <= distance <= limits.stand_most:
-                return self._go("stands at the table", now, f"{100 * distance:.1f} cm, {math.degrees(turned):.1f} deg")
+            if square and self.stand - limits.closer <= distance <= self.stand + limits.further:
+                return self._go("stands at the table", now, f"{100 * distance:.1f} cm, {math.degrees(turned):.1f} deg, "
+                                                             f"{100 * self.track.value()[3]:.0f} cm high")
             return self._again(now, distance, "not square to the edge" if not square else f"stands {distance:.2f} m from it")
+        if why := self._choose_the_place():
+            return self._give_up(now, why, out_of_reach=True)
         if abs(beside) > limits.beside:
             return self._again(now, distance, f"{100 * beside:.0f} cm beside the line")
         self.then = "creeps to the table"
@@ -310,8 +382,8 @@ class TableApproach:
 
     def _creep(self, now, where):
         limits, (distance, beside, turned) = self.limits, self.errors(where)
-        left, waited = distance - limits.stand, self._waited(now, distance)
-        if left <= OVERRUN or (waited > HELD and distance <= limits.stand_most):
+        left, waited = distance - self.stand, self._waited(now, distance)
+        if left <= OVERRUN or (waited > HELD and distance <= self.stand + limits.further):
             self.at_table = True
             return self._go("checks the place", now)
         if waited > limits.patience:
