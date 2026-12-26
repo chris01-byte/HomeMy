@@ -203,7 +203,7 @@ def measure_command(args):
     for good, text in result.lines:
         print({True: "ok      ", False: "FEHLER  ", None: "        "}[good] + text)
     measure.save(result, args.datei)
-    print(f"Kennzahlen gespeichert in {args.datei}. Bericht: homemy_l2 messen bericht")
+    print(f"Kennzahlen gespeichert in {args.datei}. Bericht: python3 -m homemy_l2 messen bericht")
     return 0 if result.good else 1
 
 

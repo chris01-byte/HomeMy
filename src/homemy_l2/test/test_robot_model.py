@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from conftest import ARM_URDF, BODY_MODEL
 
+from homemy_l2 import robot_model
 from homemy_l2.frames import Pose, quaternion_wxyz, rpy
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
 from homemy_l2.shapes import Shape
@@ -73,9 +74,15 @@ def test_body_model_of_homemy():
     assert RobotModel(body, None).moving({}, 0.0) == []
 
 
-def test_body_model_must_be_given_and_known(tmp_path):
+def test_body_model_is_found_by_itself_or_must_be_given_and_known(tmp_path, monkeypatch):
+    assert robot_model.find_body() == BODY_MODEL.resolve() and len(load_body("").boxes) == len(load_body(BODY_MODEL).boxes)
+    installed = tmp_path / "install" / "homemy_l2" / "lib" / "homemy_l2" / "robot_model.py"
+    monkeypatch.setattr(robot_model, "__file__", str(installed))
     with pytest.raises(ValueError, match="no body model"):
         load_body("")
+    (tmp_path / robot_model.BODY_MODEL).parent.mkdir(parents=True)              # the clone in which colcon has built it
+    (tmp_path / robot_model.BODY_MODEL).write_text(BODY_MODEL.read_text())
+    assert len(load_body("").boxes) == 33
     path = tmp_path / "body.yaml"
     path.write_text("format: 2\n")
     with pytest.raises(ValueError, match="format 1"):
