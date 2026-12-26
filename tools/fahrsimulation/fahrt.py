@@ -140,6 +140,8 @@ def programme(domaene, namen):
 
 def vorrang(domaene):
     """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
+    if not any(programme(domaene, ["drivebase"])):
+        print("Der Motortreiber ist nicht zu finden, er bekommt keinen Vorrang.", flush=True)
     for p in programme(domaene, EILIG):
         try:
             for faden in (p / "task").iterdir():
@@ -309,7 +311,7 @@ class Absturz:
     STECKER_S = 2.0
 
     def __init__(self, f, liste):
-        self.f, self.liste, self.auftrag, self.offen, self.stecken = f, liste, None, [], None
+        self.f, self.liste, self.auftrag, self.offen, self.stecken, self.fehlt = f, liste, None, [], None, None
         self.welt = f.node.create_client(SetParameters, "/homemy_sim_base/set_parameters")
         f.node.create_timer(0.1, self.schauen)
 
@@ -343,8 +345,10 @@ class Absturz:
                 pids = [int(p.name) for p in programme(self.f.node.context.get_domain_id(), [name])]
                 for pid in pids:
                     os.kill(pid, signal.SIGKILL)
-                self.f.rek.ereignis(f"Das Programm „{name}“ stürzt ab (Absicht)." if pids else f"„{name}“ läuft hier nicht.",
-                                    "gut" if pids else "schlecht", quelle="Prüfung")
+                if pids:
+                    self.f.rek.ereignis(f"Das Programm „{name}“ stürzt ab (Absicht).", quelle="Prüfung")
+                else:
+                    self.fehlt = name               # sonst prüfte die Fahrt still nichts
 
 
 class Funkabriss:
@@ -656,6 +660,8 @@ def zu_ende(f, frist, wohin, dort):
                 break
         if f.rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {f.rek.zustand['touched']}")
+        if f.absturz and f.absturz.fehlt:
+            raise Gescheitert(f"„{f.absturz.fehlt}“ sollte abstürzen, läuft hier aber nicht")
         if f.absturz and f.status["mission"]["mission"]["state"] == "idle":
             f.rek.ereignis("Der Auftrag ist mit seinem Programm abgestürzt. Ein Mensch gibt ihn noch einmal.")
             f.warte(5.0)
