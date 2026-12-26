@@ -1416,6 +1416,37 @@ def test_on_the_way_back_through_the_same_door_the_handle_is_already_known():
     assert p.fitted and p.used.before == pytest.approx(0.075, abs=0.02)
 
 
+@pytest.mark.parametrize("deeper", [-0.03, 0.03, 0.10])
+def test_from_its_goal_right_behind_a_door_it_goes_out_through_the_same_door_again(deeper):
+    """The goal lay 1 m behind the wall, and the next one behind the same door. The first 10 cm of the path led a little deeper into the room.
+    So the robot seemed to be on its way in still, the door was not known in the other direction, and it followed the planner's path to the
+    wall beside it (1 of 32 calculated drives, 2026-12-26)."""
+
+    scan, handle = with_a_leaf(0.68, 1)
+    doors, there = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), (0.92, 1.0, 0.0)
+    doors.set_path(STRAIGHT, there, scan)
+    for _ in range(3):
+        doors.look(there, scan)
+        doors.look_beside(there, handle)
+        doors.result(there, scan)
+    behind, _ = with_a_leaf(0.68, 1, seen_from=1.0)
+    for x in np.arange(1.0, 3.001, 0.1):
+        doors.look((x, 1.0, 0.0), scan if x < 1.9 else behind)
+        doors.result((x, 1.0, 0.0), scan if x < 1.9 else behind)
+    assert not doors.passages[0].passed                                     # so far it would go straight on
+    robot = (3.0, 1.02, math.pi - 0.1)
+    out = resample([robot[:2], (3.0 + deeper, 0.92), (2.8, 0.75), (2.4, 0.70), (2.0, 1.0), (0.5, 1.0)], 0.015)
+    doors.set_path(out, robot, behind)
+    assert [math.cos(p.door.yaw) < -0.99 for p in doors.passages] == [True]
+    for _ in range(3):
+        doors.look(robot, behind)
+        path = doors.result(robot, behind)
+    [p] = doors.passages
+    assert p.fitted and not doors.waiting and p.used.before == pytest.approx(0.075, abs=0.02)     # past the handle, now to the right of it
+    ahead = path[(path[:, 0] < 2.75) & (path[:, 0] > 1.5)]
+    assert clearance(ahead[ahead[:, 0] > 2.5], handle) > 0.335 and np.abs(ahead[ahead[:, 0] < 2.2, 1] - 1.0).max() < 0.02
+
+
 @pytest.mark.parametrize("deep", [0.10, 0.24])
 def test_the_far_edge_of_the_wall_is_no_handle(deep):
     """Two noisy looks of the L2 showed it 5 cm behind the wall and 4 cm in the way. On the way back it lay 5 cm in front of the wall, which
@@ -1651,6 +1682,47 @@ def test_close_to_the_handle_and_almost_on_its_line_the_robot_does_not_go_back_t
     assert p.fitted and p.used.before == pytest.approx(-0.074, abs=0.015)
     assert path[:, 0].min() > robot[0] - 0.06 and np.diff(path[:, 0]).min() > -0.02
     assert abs(np.interp(1.40, path[:, 0], path[:, 1]) - 0.935) < 0.015       # beside the handle it is on the line
+
+
+@pytest.mark.parametrize("where", [(0.98, 1.06, -10.0), (0.95, 1.02, 5.0), (1.05, 1.10, 0.0), (0.85, 0.75, 12.0)])
+def test_beside_the_line_past_a_handle_it_goes_onto_it_wherever_the_route_swings_round_the_leaf(where):
+    """1 m in front of the wall and 13 cm beside the line that leads past the handle. As soon as the planner's route kept more than 30 cm
+    away from the leaf, the way began with a hook, 17 cm back to where the line begins, and else at once. The controllers look 20 and 30 cm
+    ahead and never drove the hook: the robot turned to and fro there until the mission gave up (whole software on GitHub, 2026-12-26)."""
+
+    scan, handle = with_a_leaf(0.68, -1)
+    robot, begins = (*where[:2], math.radians(where[2])), []
+    for swings in (0.0, 0.20, 0.28, 0.31, 0.34, 0.38):
+        doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+        doors.set_path(resample([robot[:2], (1.30, 1.0 - swings), (1.70, 1.0 - swings), (2.0, 1.0), (4.0, 1.0)], 0.05), robot, scan)
+        for _ in range(4):
+            doors.look(robot, scan)
+            doors.look_beside(robot, handle, scan)
+            path = doors.result(robot, scan)
+        [p] = doors.passages
+        assert doors.waiting == "" and p.fitted and p.used.join > 1.0 and p.used.before == pytest.approx(-0.074, abs=0.015), swings
+        assert path[:, 0].min() > robot[0] - 0.03 and np.diff(path[:, 0]).min() > -0.01, swings
+        begins.append(np.interp(np.arange(1.1, 2.0, 0.1), path[:, 0], path[:, 1]))
+    assert np.ptp(begins, axis=0).max() < 0.012                             # the same way each time
+
+
+def test_a_way_back_that_is_shorter_than_the_controllers_look_ahead_is_none():
+    rng, back = np.random.default_rng(2), []
+    for _ in range(60):
+        scan = scan_of(WALL_X, 1.0, width=NARROW, noise=0.004)
+        robot = (rng.uniform(0.7, 1.6), 1.0 + rng.uniform(-0.45, 0.45), rng.uniform(-3.1, 3.1))
+        thing = np.array(robot[:2]) + rng.uniform(-0.8, 0.8, 2) + rng.normal(0.0, 0.02, (6, 2))
+        if clearance(np.array([robot[:2]]), np.vstack([scan, thing])) < 0.36:
+            continue
+        doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+        doors.set_path(resample([robot[:2], (1.5, 1.0 + rng.uniform(-0.2, 0.2)), (2.0, 1.0), (4.0, 1.0)], 0.05), robot, np.vstack([scan, thing]))
+        for _ in range(3):
+            doors.look(robot, np.vstack([scan, thing]))
+            path = doors.result(robot, np.vstack([scan, thing]))
+        ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
+        if not doors.waiting and doors.passages[0].fitted and ahead[:, 0].min() < robot[0] - 0.03:
+            back.append(float(np.hypot(*(ahead[ahead[:, 0].argmin()] - robot[:2]))))
+    assert len(back) > 2 and min(back) > 0.33
 
 
 def test_joining_the_line_tries_every_way_only_once_and_still_finds_the_same():
