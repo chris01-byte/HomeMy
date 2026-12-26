@@ -4,7 +4,9 @@ Echter Code aus src/homemy_l2: Treiber, Filter, Kantenmessung, Anfahrt, Tempo-Re
 Nachgebildet sind Sensoren, Antrieb und Odometrie. Der Arm springt zwischen seinen festen Haltungen, das Greifen
 selbst wird nicht gerechnet, auch nicht, ob der Arm anderen Dingen auf dem Tisch ausweicht. Kein ROS, keine Hardware.
 
-Aufruf: python tischanfahrt.py streuung|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
+Aufruf: python tischanfahrt.py streuung|hoch|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
+
+Wie weit weg er steht, sagt die Regel des Arms. Dafür muss dessen Paket roboterarm_planning in PYTHONPATH liegen (integration/arm).
 """
 import argparse
 import json
@@ -17,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 import testfahrten as T
-from homemy_l2.approach import OUTWARD, SHOULDER, TableApproach
+from homemy_l2.approach import OUTWARD, SHOULDER, TableApproach, arm_rule
 from homemy_l2.drive import Drivetrain, VirtualRobot
 from homemy_l2.edge import EdgeFinder
 from homemy_l2.scene import Boxes, table
@@ -27,6 +29,11 @@ from homemy_l2.sim import Faults
 # Haltungen des Arms in Grad (Arm-Repo, contracts/gelenke.md)
 RUHE, KAMERA_VORN, BEREIT = (0,) * 6, (0, 0, 0, 50, 90, 0), (0, 35, 0, 90, 90, -20)
 TRAGEN, TRAGEN_AM_TISCH = (0, 0, 0, 90, 90, 0), (-55, 88, 134, 107, 161, 41)
+# Hält der Arm still, statt in „Tragen am Tisch“ zu gehen, über 0,79 m immer: Griff und 8 cm angehoben, 10 cm hinter der Kante und
+# 5 cm außen neben der Schulter, gerechnet mit roboterarm_planning/erreichbar.py (Arm-Repo 3a83348). Höhe der Fläche: (Griff, angehoben)
+GRIFFE = {0.75: ((-72, 42, 89, 99, 132, -7), (-62, 42, 59, 115, 137, -38)), 0.80: ((-62, 46, 72, 100, 136, -20), (-49, 49, 40, 111, 140, -51)),
+          0.85: ((-47, 67, 76, 75, 154, -7), (-43, 71, 54, 81, 151, -30)),
+          0.90: ((-24, 58, 26, 79, 119, -41), (-21, 70, 17, 79, 119, -55)), 0.92: ((-23, 61, 23, 80, 119, -45), (-20, 73, 16, 78, 119, -58))}
 GREIFFELD = -0.22, 0.12     # m neben der Schulter nach außen und innen, docs/knowledge/table-approach.md
 # velocity_smoother vor der Kette (homemy_navigation/config/nav2.yaml): vor, zurück, drehen, dann Anfahren und Bremsen je Achse
 TEMPO, RAMPEN = (0.12, 0.05, 0.25), ((0.12, 0.30), (0.30, 0.60))
@@ -35,6 +42,28 @@ DOSE = (0.066, 0.12)        # m Durchmesser und Höhe
 
 def winkel(rechts, links=RUHE):
     return {arm: dict(zip(T._modell.arm.names, np.radians(w))) for arm, w in (('rechts', rechts), ('links', links))}
+
+
+def armregel():
+    """Wo der Arm stehen will, None ohne sein Paket"""
+    try:
+        return arm_rule()
+    except ImportError:
+        return None
+
+
+def zeile(hoehe, darauf=0, seed=0, links=-1.3, rechts=1.3):
+    """Küchenzeile oder Kommode vor einer Wand: 4 cm Überstand, Sockel, Hängeschränke 52 cm darüber. darauf: Anteil der Breite, der voll steht."""
+    teile = [((0.0, links, hoehe - 0.04), (0.61, rechts, hoehe)), ((0.04, links, 0.10), (0.61, rechts, hoehe - 0.04)),
+             ((0.09, links, 0.0), (0.61, rechts, 0.10)), ((0.61, links - 0.5, 0.0), (0.71, rechts + 0.5, 2.5)),
+             ((0.26, links, hoehe + 0.52), (0.61, rechts, 2.2))]
+    z, y = np.random.default_rng(seed), links + 0.1
+    while darauf and y < rechts - 0.3:
+        breit, tief = z.uniform(0.07, 0.30), z.uniform(0.05, 0.35)
+        if z.random() < darauf and not -0.35 < y + breit / 2 < 0.35:        # der Platz des Gegenstands ist frei
+            teile.append(((tief, y, hoehe), (min(0.6, tief + z.uniform(0.07, 0.25)), y + breit, hoehe + z.uniform(0.05, 0.35))))
+        y += breit + z.uniform(0.02, 0.12)
+    return teile
 
 
 class Fahrt:
@@ -54,10 +83,12 @@ class Fahrt:
         r.x, r.y, r.yaw = -abstand, self.ding[1] + SHOULDER + OUTWARD + seitlich, math.radians(schief)
         r.believed = r.x, r.y, r.yaw
         r.track = [(0.0, *r.believed)]
-        self.finder, self.anfahrt = EdgeFinder(), TableApproach(tuple(self.ding + fehler), arm)
+        self.hoehe = hoehe
+        self.finder, self.anfahrt = EdgeFinder(from_afar=True), TableApproach(tuple(self.ding + fehler), arm, rule=armregel())
         self.geglaettet = 0.0, 0.0
         r.on_surroundings = self._kante
         self.phase, self.engste = 'hin', {}
+        self.hand, self.quer = None, 0.0        # Gegenstand im Greifer, im Rahmen des Roboters; so weit wandert er über der Fläche zur Seite
         self.wechsel = {}                       # {Zeit: Funktion}, etwas geschieht unterwegs
 
     def _kante(self, stamp, points, where):
@@ -75,6 +106,10 @@ class Fahrt:
         for _ in range(10):
             self.r.step(v, w)
         self.engste[self.phase] = min(self.engste.get(self.phase, 1.0), self.r.gap(coarse=True))
+        if self.hand is not None and self.phase == 'zurueck':       # der Arm hält still, bis der Roboter weg ist
+            c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
+            if self.r.x + c * self.hand[0] - s * self.hand[1] > -DOSE[0] / 2:
+                self.quer = max(self.quer, abs(self.r.y + s * self.hand[0] + c * self.hand[1] - self.ding[1]))
 
     def regeln(self, laenger=120.0):
         """Die Anfahrt fahren lassen, bis sie fertig ist."""
@@ -114,25 +149,30 @@ def aufgabe(auftrag):
     f.regeln()
     ab, neben, schief = f.stand()
     ergebnis.update(hin=a.state, warum=a.why, dauer=round(r.now, 1), versuche=a.tries + 1, abstand=round(ab, 4), neben=round(neben, 4),
-                    schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history])
+                    schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history], hoehe=f.hoehe, soll=a.stand)
     if a.state == 'stands at the table':
         f.phase = 'greifen'
-        for haltung in (KAMERA_VORN, BEREIT):
+        # An Tischen hält der Arm mal still und mal nicht, das hängt davon ab, ob er dort freien Platz gesehen hat.
+        hoch = next((GRIFFE[h] for h in sorted(GRIFFE) if f.hoehe > 0.79 and h > f.hoehe - 0.03 or seed % 2 and h > f.hoehe - 0.01), None)
+        for haltung in (KAMERA_VORN, hoch[0] if hoch else BEREIT):
             r.move_arms(winkel(haltung))
             for _ in range(40):
                 f.schritt(0.0, 0.0)
-        r.move_arms(winkel(TRAGEN_AM_TISCH), ('rechts',), dose())
+        r.move_arms(winkel(hoch[1] if hoch else TRAGEN_AM_TISCH), ('rechts',), dose())
         f.dose = []
         f.umbauen()
         if beim_greifen:
             beim_greifen(f)
         for _ in range(40):
             f.schritt(0.0, 0.0)
+        c, s = math.cos(r.yaw), math.sin(r.yaw)
+        dx, dy = f.ding - [r.x, r.y]
+        f.hand = c * dx + s * dy, -s * dx + c * dy
         r.latch.way_at = (r.latch.way_at or r.now) - 90         # so lange hat der Arm gearbeitet
         f.phase, start = 'zurueck', r.now
-        a.leave(r.now)                                          # der Arm bleibt so lange in „Tragen am Tisch“
+        a.leave(r.now)                                          # der Arm hält so lange still
         ergebnis['zurueck'], ergebnis['zurueck_warum'] = f.regeln(100.0), a.why
-        ergebnis['zurueck_auf'] = round(f.stand()[0], 3)
+        ergebnis['zurueck_auf'], ergebnis['quer'] = round(f.stand()[0], 3), round(f.quer, 4)
         if a.state == 'is away':
             r.move_arms(winkel(TRAGEN), ('rechts',), dose())
             for _ in range(40):
@@ -163,9 +203,9 @@ def dose():
 
 
 def gelungen(e):
-    return (e['hin'] == 'stands at the table' and 0.25 <= e['abstand'] <= 0.30 and abs(e['schief']) <= 3
+    return (e['hin'] == 'stands at the table' and -0.03 <= e['abstand'] - e['soll'] <= 0.02 and abs(e['schief']) <= 3
             and GREIFFELD[0] <= e['neben'] <= GREIFFELD[1] and e.get('gedreht', 0) >= 170 and e.get('abgefahren', 0) >= 0.7
-            and min(e['engste'].values()) > 0 and not e['person'])
+            and min(e['engste'].values()) > 0 and e['quer'] < 0.03 and not e['person'])
 
 
 # ---- Reihen --------------------------------------------------------------------------------------------------------
@@ -175,6 +215,14 @@ def zufall(seed):
     z = np.random.default_rng(seed).uniform
     return dict(abstand=z(0.95, 1.6), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=(z(0.10, 0.24), z(-0.45, 0.35)),
                 hoehe=[0.72, 0.75, 0.78][seed % 3], fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)))
+
+
+def hohe_flaeche(seed):
+    """Dasselbe an Kommode und Küchenzeile, halb voll gestellt. Aus der Küche wird er 0,85 bis 1,3 m davor abgeliefert."""
+    z, hoehe = np.random.default_rng(seed).uniform, (0.80, 0.85, 0.88, 0.91, 0.92)[seed % 5]
+    ding = z(0.08, 0.18), z(-0.10, 0.10)
+    return dict(abstand=z(0.85, 1.3), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=ding, hoehe=hoehe, tisch=zeile(hoehe, 0.5, seed),
+                fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)))
 
 
 def davor(x0, x1, y0=-0.2, y1=0.2, hoehe=1.7):
@@ -231,7 +279,13 @@ FAELLE = {
     'Person steht 10 s hinter ihm': (dict(beim_greifen=steht_hinten(12)), None),
     'Scan fehlt beim Zurück 8 s': (dict(mute={'scan': ((18.0, 32.0),)}), None),
     'Stuhl steht davor': (dict(dazu=STUHL), ''),
-    'Arbeitsplatte 0,90 m': (dict(tisch=[((0, -0.8, 0.86), (0.6, 0.8, 0.90)), ((0.03, -0.8, 0), (0.6, 0.8, 0.86))], ding=None), ''),
+    'Küchenzeile 0,92 m, leer': (dict(tisch=zeile(0.92), hoehe=0.92), None),
+    'Küchenzeile 0,92 m, 1,3 m davor, 15 Grad schief': (dict(tisch=zeile(0.92, 0.5), hoehe=0.92, abstand=1.3, schief=15), None),
+    'Küchenzeile, Kühlschrank gleich daneben': (dict(tisch=zeile(0.92, links=-0.75) + [((0.0, -1.36, 0.0), (0.61, -0.76, 1.8))], hoehe=0.92), None),
+    'Kommode 0,85 m, 80 cm breit': (dict(tisch=zeile(0.85, links=-0.4, rechts=0.4)[:4], hoehe=0.85), None),
+    'offene Schublade in der Küchenzeile': (dict(tisch=zeile(0.92) + [((-0.30, -0.3, 0.70), (0.04, 0.3, 0.84))], hoehe=0.92), ''),
+    'Anrichte 0,96 m': (dict(tisch=zeile(0.96), hoehe=0.96, ding=None), ''),
+    'Gegenstand 45 cm hinter der Kante': (dict(ding=(0.45, 0.0)), 'the arm reaches'),
     'Wand statt Tisch': (dict(tisch=[((0, -1.5, 0), (0.1, 1.5, 2.4))], ding=None), 'no table top'),
     'runder Tisch, 1,2 m': (dict(tisch=runder_tisch(), ding=(0.15, -0.31)), 'round'),
     'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), ''),
@@ -242,7 +296,7 @@ FAELLE = {
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['streuung', 'faelle', 'alles'])
+    parser.add_argument('was', choices=['streuung', 'hoch', 'faelle', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=40)
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl')
@@ -253,6 +307,8 @@ def main():
     auftraege, start = [], time.time()
     if args.was in ('streuung', 'alles'):
         auftraege += [('streuung', s, zufall(s)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('hoch', 'alles'):
+        auftraege += [('hohe Fläche', s, hohe_flaeche(s)) for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('faelle', 'alles'):
         auftraege += [(n, s) for n in FAELLE if not args.nur or args.nur in n for s in range(args.ab, args.ab + (1 if args.nur else 2))]
     ergebnisse = []

@@ -15,7 +15,7 @@ from action_msgs.msg import GoalStatus                               # noqa: E40
 from rclpy.parameter import Parameter                                # noqa: E402
 from std_msgs.msg import String                                      # noqa: E402
 
-from homemy_mission.mission_core import PROGRAM_HINT                 # noqa: E402
+from homemy_mission.mission_core import PROGRAM_HINT, REJECTED_HINT                 # noqa: E402
 from homemy_mission.mission_node import LEAVE_S, MissionManager      # noqa: E402
 
 DONE, FAILED, UNKNOWN = GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_ABORTED, GoalStatus.STATUS_UNKNOWN
@@ -146,7 +146,7 @@ def at_the_table(r):
     r.node.approach.accept()
 
 
-@pytest.mark.parametrize("code, result", [(902, "table_invalid"), (904, "table_no_edge")])
+@pytest.mark.parametrize("code, result", [(902, "table_invalid"), (904, "table_no_edge"), (906, "table_out_of_reach")])
 def test_an_approach_that_failed_is_not_tried_again_here(robot, code, result):
     """It has tried three times by itself, and where there is no edge there will be none in three seconds."""
 
@@ -236,6 +236,7 @@ def test_when_nobody_answers_any_more_the_order_ends(robot):
     assert r.said[-1]["message"] == "Auftrag läuft. " + PROGRAM_HINT
     r.later(30.0)
     assert r.said[-1]["mission"]["result"] == "goal_rejected" and r.active[-1] is False
+    assert r.said[-1]["message"] == "Auftrag nicht erfüllt. " + REJECTED_HINT
 
 
 @pytest.mark.parametrize("pause", [1.0, 6.0, 300.0])

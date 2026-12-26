@@ -27,6 +27,9 @@ OUTLIERS_FROM = 4               # so viele Streuungen neben der Wand gilt ein Pu
 OUTLIERS = 0.01                 # Anteil der Punkte
 LONGEST_GAP = 0.5               # s, die ein Gegenstand aus der Hindernismeldung verschwinden darf
 EDGE_ERROR, EDGE_ANGLE, EDGE_FOUND = 0.015, 3.0, 0.8        # m, Grad, Anteil
+EDGE_HEIGHT = 0.010             # m; sieht die Handkamera die Fläche weiter daneben, bleibt der Arm stehen
+TOP_SEEN, TOP_FROM = 0.4, 0.35  # Anteil, in dem er so nah (m) die Oberseite sehen muss: am ersten Halt der Tischanfahrt
+WORKTOP, WORKTOP_FROM = 0.88, (0.30, 0.80)      # m; ab dieser Höhe sieht der L2 die Oberseite nur flach, deshalb eigene Messungen
 FLOOR_SEEN = 0.95               # Anteil der Messungen mit erkanntem Boden
 
 # Was Stufe D2 verlangt: Messung und Abstände (m)
@@ -158,22 +161,28 @@ def floor(recording, name, body, ahead=2.0, width=1.2):
     return Result("boden", name, None, lines, dict(geister=share, boden=seen))
 
 
-def edge(recording, distance, body):
-    """Tischkante gegen das Maßband; der Roboter steht gerade davor."""
+def edge(recording, distance, body, height=None):
+    """Kante eines Tischs oder einer Küchenzeile gegen das Maßband; der Roboter steht gerade davor. height: m über dem Boden."""
     clouds = [result.surroundings for _, result in _filtered(recording, body, 0.0)]
-    found = [e for e, _ in (find_edge(np.vstack(pair)) for pair in zip(clouds, clouds[1:])) if e]
-    share = len(found) / (len(clouds) - 1)
+    found = [e for e, _ in (find_edge(np.vstack(pair), from_afar=True) for pair in zip(clouds, clouds[1:])) if e]
+    share, tops = len(found) / (len(clouds) - 1), [e for e in found if e.top]
     if not found:
         return Result("kante", "", distance, [(False, "Keine Tischkante gefunden. Steht etwas davor?")], dict(anteil=0.0))
     d = np.array([e.distance for e in found]) - FRONT
     angle = np.degrees([e.angle for e in found])
     off, turned = float(d.mean() - distance), float(angle.mean())
-    return Result("kante", "", distance, values=dict(anteil=share, fehler=off, streuung=float(d.std()), winkel=turned), lines=[
+    seen, high = len(tops) / (len(clouds) - 1), float(np.mean([e.height for e in tops or found]))
+    near, wrong = distance <= TOP_FROM, None if height is None else high - height
+    return Result("kante", "" if height is None else f"{height:.2f} m hoch", distance,
+                  values=dict(anteil=share, fehler=off, streuung=float(d.std()), winkel=turned, oberseite=seen, hoehe=high), lines=[
         (share >= EDGE_FOUND, f"Gefunden in {100 * share:.0f} % der Messungen, Soll mindestens {100 * EDGE_FOUND:.0f} %."),
         (abs(off) <= EDGE_ERROR, f"Abstand {1000 * off:+.0f} mm neben dem Maßband, Soll höchstens {1000 * EDGE_ERROR:.0f} mm; "
                                  f"Streuung {1000 * d.std():.0f} mm."),
         (abs(turned) <= EDGE_ANGLE, f"Winkel {turned:+.1f} Grad, Soll höchstens {EDGE_ANGLE:.0f} Grad."),
-        (None, f"Höhe {100 * np.mean([e.height for e in found]):.1f} cm.")])
+        (seen >= TOP_SEEN if near else None, f"Oberseite gesehen in {100 * seen:.0f} % der Messungen"
+                                             + (f", Soll so nah mindestens {100 * TOP_SEEN:.0f} %." if near else ".")),
+        (None if wrong is None else abs(wrong) <= EDGE_HEIGHT, f"Höhe {100 * high:.1f} cm" + (
+            "." if wrong is None else f", {1000 * wrong:+.0f} mm neben dem Maßband, Soll höchstens {1000 * EDGE_HEIGHT:.0f} mm."))])
 
 
 def save(result, path):
@@ -217,6 +226,8 @@ def report(entries):
     done = {(e["was"], e["abstand"]) for e in entries}
     missing = [f"{what}" + ("" if at is None else f" {at:.2f} m") for what, ats in WANTED.items() for at in ats
                if not any(w == what and (at is None or abs(d - at) < 0.05) for w, d in done)]
+    missing += [f"kante an der Küchenzeile {at:.2f} m" for at in WORKTOP_FROM
+                if not any(e["was"] == "kante" and abs(e["abstand"] - at) < 0.05 and e["werte"].get("hoehe", 0.0) >= WORKTOP for e in entries)]
     if not any(e["was"] == "erkennen" for e in entries):
         missing.append("erkennen (Glas, Spiegel, schwarze Fläche, Stuhlbein, Haushalt)")
     out.append("Es fehlt noch: " + ", ".join(missing) + "." if missing else "Alle Messungen dieses Programms liegen vor.")

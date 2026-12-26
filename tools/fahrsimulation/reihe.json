@@ -4,7 +4,7 @@
     {"name": "runde", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,arbeitszimmer,wohnzimmer,flur", "funkabriss_s": 6, "ausgeben": true},
     {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6, "ausgeben": true},
     {"name": "ausfall", "zuhause": "zuhause_2", "ziele": "kueche,bad", "ausfall_s": 15, "ausgeben": true},
-    {"name": "nothalt", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer", "nothalt": "knopf,schalter,schieben", "ausgeben": true},
+    {"name": "nothalt", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,flur", "nothalt": "knopf,schalter,schieben,abbruch", "ausgeben": true},
     {"name": "motor", "zuhause": "zuhause_2", "ziele": "kueche,bad", "nothalt": "motor,motor", "ausgeben": true},
     {"name": "tisch", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "gruendlich": true, "ausgeben": true},
     {"name": "andere_wohnung", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,kinderzimmer,schlafzimmer,arbeitszimmer,flur", "gruendlich": true, "ausgeben": true},
@@ -12,7 +12,7 @@
     {"name": "menschen", "zuhause": "zuhause_2", "ziele": "kueche,schlafzimmer,wohnzimmer,bad", "menschen": "kuechentuer,gegenverkehr,am_ziel,vorbei", "ausgeben": true},
     {"name": "menschen_eng", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,schlafzimmer,flur", "gruendlich": true, "menschen": "aus_der_wohnkueche,badtuer,um_die_ecke,hinterher", "ausgeben": true},
     {"name": "regal", "zuhause": "zuhause_2", "ziele": "schlafzimmer,flur", "dazu": "schuhregal", "ausgeben": true},
-    {"name": "absturz", "zuhause": "zuhause_2", "ziele": "kueche,flur,schlafzimmer,kuechentisch", "gruendlich": true, "absturz": "drivebase@0.5+amcl@2.0,bt_navigator+planner_server@1.5+motion_gate@2.5,scan_mask@0.5+controller_server@1.5+door_path@2.5+mission_manager@4.0,localization_manager@0.5+scan_normalize@1.5+table_approach@approaching_table", "ausgeben": true},
+    {"name": "absturz", "zuhause": "zuhause_2", "ziele": "kueche,flur,schlafzimmer,kuechentisch,flur", "gruendlich": true, "absturz": "drivebase@0.5+amcl@2.0,bt_navigator+planner_server@1.5+motion_gate@2.5,scan_mask@0.5+controller_server@1.5+door_path@2.5+mission_manager@4.0,localization_manager@0.5+scan_normalize@1.5+table_approach@approaching_table,usb_lidar@0.6", "ausgeben": true},
     {"name": "verdreht", "zuhause": "zuhause_2", "ziele": "kueche,flur,kueche,flur", "verdreht_grad": 3, "ausgeben": true}
   ]
 }

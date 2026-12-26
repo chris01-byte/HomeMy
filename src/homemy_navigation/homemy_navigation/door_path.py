@@ -1798,6 +1798,7 @@ class DoorPath:
         self.off: Optional[np.ndarray] = None           # poses out of a place where there is no room to turn (way_off.py) ...
         self.off_at = 0                                 # ... and how far the robot has come on them
         self.wedged = False                             # nothing leads out of there forwards: only back on its own way
+        self.turns_behind: Optional[tuple] = None       # (door, along): it goes on through that one first, to turn round from there on
 
     def set_path(self, path, robot=None, scan: Optional[np.ndarray] = None) -> None:
         path = np.asarray(path, dtype=float).reshape(-1, 2)
@@ -1818,6 +1819,9 @@ class DoorPath:
                 self.path = np.vstack([(k.seen or k.door).world(-0.30), (k.seen or k.door).world(-0.05), path])
         if self.path is path and robot is not None and len(robot) > 2 and scan is not None:
             self.path = self._from_in_front(path, robot, scan, [k.door for k in known if k.seen is not None])
+        self.turns_behind = None
+        if robot is not None and len(robot) > 2 and scan is not None and (through := self._on_through(path, robot, scan, known)) is not None:
+            self.path, self.turns_behind = through
         self.fine, self.at = resample(self.path, self.limits.step), 0
         for door in doors_on(self.path, self.walls, self.half_cell, self.limits):
             same = next((k for k in known if k.seen is not None and math.hypot(k.door.x - door.x, k.door.y - door.y) < 0.3
@@ -1855,6 +1859,46 @@ class DoorPath:
                 if np.any((q[:, 0] < 0.35) & (np.abs(q[:, 1] - seen.width / 2) < 0.10)):
                     return np.vstack([door.world(-0.50), door.world(-0.25), path])
         return path
+
+    def _on_through(self, path: np.ndarray, robot, scan: np.ndarray, known: List[Passage]) -> Optional[tuple]:
+        """(path, (door, along)): on through the narrow door in which the robot is, to where it may turn, and from there on it is behind it.
+        None unless the path leads back out of that door and there is no room here to turn round.
+
+        Somebody had stopped it between the posts and sent it back to where it came from. No path in that direction knows the door, the
+        motion gate held the robot, and it stood there until the mission gave up (7 of 30 calculated drives, stopped 8 to 37 cm behind the
+        front of the wall, 2026-12-26). Backwards it may go 30 cm, and from there that is not enough.
+        """
+
+        if self._can_turn_round(robot, scan, known):
+            return None
+        way = resample(path, self.limits.step)
+        for k in known:
+            if k.passed or k.seen is None or not k.narrow(self.limits):
+                continue
+            along, across = map(float, k.seen.local([robot[:2]])[0])
+            before = max([jut.end + self.limits.arms[1] for (where, _), jut in k.beside(self.limits).items() if where < 0], default=0.0)
+            # Between the posts, or beside the handle of a leaf in front of them. Else it finds a way to turn by itself (way_off.py).
+            if not (k.holds_the_arms(robot, self.limits) or -before < along <= 0.0 and abs(across) < 0.25) or math.cos(robot[2] - k.seen.yaw) < 0.7:
+                continue
+            # Behind the front of the wall it comes back through the door. In front of it, it leads away at once.
+            if crossing(way, k.seen) is not None or along > 0.0 and not self._leads_back(path, k.seen) or k.seen.local(way[:20])[:, 0].max() > max(along, 0.0) + 0.30:
+                continue
+            around = np.vstack([scan, self._handles_near(robot, scan), self.walls, jut_points(k.seen, k.beside(self.limits))])
+            line = k.used if k.used is not None else Lane(k.seen)
+            if along <= 0.05 and clearance(line.point(along - 0.28)[None], around) > SWEEP + KEEPS:
+                continue                                # as far as it may go back there is room, and that is quicker (WayBack)
+            free = k.far() + self.limits.swings                              # nearer to the posts it does not turn
+            for there in np.arange(max(along, self.limits.after), self.limits.longest + 0.21, 0.05):
+                if clearance(k.seen.world(there)[None], around) > SWEEP + KEEPS + 0.01:
+                    # The controller calls a goal reached 0.15 m before it.
+                    return np.array([k.seen.world(at) for at in (-0.50, -0.25, there + 0.15)]), (k.seen, free)
+        return None
+
+    def _can_turn_round(self, robot, scan: np.ndarray, passages: List[Passage]) -> bool:
+        """On the spot, past everything that the LiDARs see, and past the handles of these doors."""
+
+        handles = [jut_points(p.seen, p.beside(self.limits)) for p in passages if p.seen is not None]
+        return bool(clearance(np.array([robot[:2]], dtype=float), np.vstack([scan, self._handles_near(robot, scan), *handles])) > SWEEP + KEEPS)
 
     def _leads_back(self, path: np.ndarray, door: Door) -> bool:
         """The path comes back through this door. Then it is the way out that matters, and it begins in front of that.
@@ -2431,6 +2475,9 @@ class DoorPath:
         17 times (whole software, Zuhause 3, 2026-12-25). Three times at most, 2 s apart: there may be no better way.
         """
 
+        if self.turns_behind is not None:                # through the door, and there is room to turn round: from here back to where it was sent
+            door, behind = self.turns_behind
+            return bool(door.local([robot[:2]])[0, 0] > behind) and self._can_turn_round(robot, seen, self.passages)
         if self.room_beside(robot, np.vstack([seen, self._handles_near(robot, seen)])) > self.limits.half_width + self.limits.margin:
             self.asked = []
         elif not self.inside and len(self.asked) < 3 and (not self.asked or now - self.asked[-1] > 2.0):

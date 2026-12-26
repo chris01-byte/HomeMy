@@ -34,7 +34,7 @@ ros2 topic echo --once /homemy/imu/status_json
 ros2 topic echo --once /homemy/imu/yaw_rate_status_json
 ```
 
-Die zweite Meldung zeigt, ob der Nullpunkt gelernt ist (`ready`), wie groß er ist (`bias_radps`) und zwei Summen seit dem Lernen: die Drehung laut Gyro (`gyro_yaw_deg`) und laut Rädern (`wheel_yaw_deg`). Ihr Unterschied zeigt, was die Räder nicht sehen.
+Beide stehen auch in der Tabelle von `ros2 run homemy_bringup robot_check`. Mit `ros2 topic echo` gehört `--full-length` dazu, sonst fehlt alles nach dem 128. Zeichen. Die zweite Meldung zeigt, ob der Nullpunkt gelernt ist (`ready`), wie groß er ist (`bias_radps`) und zwei Summen seit dem Lernen: die Drehung laut Gyro (`gyro_yaw_deg`) und laut Rädern (`wheel_yaw_deg`). Ihr Unterschied zeigt, was die Räder nicht sehen.
 
 Gründe, warum noch keine Drehrate kommt:
 
@@ -55,7 +55,7 @@ Alle Schritte bis I4 sind ohne Motoren.
 | I0 | udev-Regel einrichten, `ros2 launch homemy_state_estimation imu.launch.py` starten. Die erste Meldung oben muss `"ready": true` zeigen. |
 | I1 | Rate etwa 100 Hz. Kabel ziehen: `ready` wird `false`. Kabel stecken: `ready` wird von selbst wieder `true`. |
 | I2 | Roboter ruhig stehen lassen, kalt und warm: `bias_radps` notieren. |
-| I3 | Motoren stromlos. Roboter von Hand nach links drehen: `gyro_yaw_deg` muss steigen. Eine volle Drehung muss 360° ergeben. Sonst `yaw_axis`, `yaw_sign` oder die Skala in `config/hwt601.yaml` anpassen. |
+| I3 | Roboter von Hand etwa eine Vierteldrehung nach links drehen: `gyro_yaw_deg` muss um etwa 90 steigen. Sonst `yaw_axis` oder `yaw_sign` in der örtlichen Datei anpassen. Die Getriebe halten die Räder fest, sie rutschen dabei. Die Skala zeigt sich beim Eichen des Antriebs: fünf volle Drehungen mit dem Controller sind 1800°. |
 | I4 | Mit dem Controller fahren und die beiden Summen vergleichen, auch über eine Fliesenfuge. |
 | I5 | Erst nach der Inbetriebnahme des Antriebs und mit Freigabe einer anwesenden Person: `use_imu_fusion:=true`. |
 

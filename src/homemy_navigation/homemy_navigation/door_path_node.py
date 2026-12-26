@@ -178,7 +178,7 @@ class DoorPathNode(Node):
         declare("bridge_s", 3.0)
         declare("first_look_s", 5.0)            # so long after its start the robot waits for the first scan and position
         declare("goal_tolerance_m", 0.15)       # xy_goal_tolerance of the controller server
-        declare("goal_left_m", 0.18)            # goal_reached_tol of the navigation tree
+        declare("goal_left_m", 0.164)           # from the end of the path; goal_reached_tol of the tree less half a cell of the map (config/nav2.yaml)
         declare("side_margin_s", 2.5)           # so long after the last measurement
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
         declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)
@@ -478,7 +478,7 @@ class DoorPathNode(Node):
                 shown, status["doors"] = self._fit(planned)
                 if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
                     status["low_thing"] = dict(x=round(gap.x, 2), y=round(gap.y, 2), width_m=round(gap.width, 2), length_m=round(gap.length, 2))
-                status["waiting"] = "wheels spin" if self.spins else self.doors.waiting
+                status["waiting"] = "wheels spin" if self.spins else self.doors.waiting or "turns behind" * (self.doors.turns_behind is not None)
                 status["controller"] = (BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
                 result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)

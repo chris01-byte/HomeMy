@@ -72,6 +72,9 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 - **A command counts only once the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
   then the robot has not moved. The first 0.3 s of every try used to count, and 15 tries made half a metre that nobody had
   driven (2026-12-26). Without the odometry every command counts.
+- **It has its own pace,** however slowly the robot came. Every drive ends with 5 mm/s, for the velocity smoother lets it run
+  out. Driven back at that speed the wheels count as standing, and in 5 of 6 calculated approaches the robot did not get
+  away from a worktop any more (2026-12-26).
 - **It ends where it came from,** in curves as well. What it may go straight back from a table is no way it knows: once the
   table is out of the way nothing of it is left.
 - **Driven by hand, it knows its way as well.** That does not pass the latch, but the wheels tell it: where the robot has

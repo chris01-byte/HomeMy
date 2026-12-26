@@ -86,10 +86,17 @@ ros2 launch homemy_bringup robot.launch.py robot_params_file:=$HOME/.config/home
 
 Die Vorlage dafür ist `config/robot_local.example.yaml`. Sie enthält nur Kommentare; wer sie kopiert, schaltet nichts frei. Der ganze Ablauf steht in `docs/runbooks/first-bring-up.md`.
 
+Wie es um den Roboter steht, zeigt in einem zweiten Terminal eine Tabelle: Antrieb, LiDAR, Lagesensor, Controller, Freigabe mit Grund, Aufträge, dazu die Zahlen zum Eichen. Das Programm hört nur zu. Mit `--watch` läuft es weiter, bis Strg-C.
+
+```bash
+ros2 run homemy_bringup robot_check
+```
+
 `test/test_robot_profile_sim.py` prüft dieses Profil an simulierten Geräten (etwa 35 Sekunden; braucht den gebauten Herstellertreiber des LiDAR):
 
 1. Mit der unveränderten Vorlage: Kartiermodus an, Steuerkreuz gedrückt. Es bewegt sich nichts, kein Byte geht an die Motoren, kein Scan erreicht Kartierung oder Freigabe. Die Freigabe selbst ist von Hand offen; gesperrt ist der Antrieb.
 2. Mit den Werten eines „in Betrieb genommenen“ simulierten Roboters: Der Roboter fährt über den echten Antriebstreiber, kartiert mit dem Scan aus dem echten Herstellertreiber, hält beim Loslassen an, und der IMU-Leser liefert.
+3. Die USB-Stecker von Antrieb, LiDAR und Lagesensor sind kurz draußen, und die Geräte kommen unter neuem Namen wieder: Alle drei sind von selbst wieder da.
 
 ## Tests der einzelnen Ketten
 

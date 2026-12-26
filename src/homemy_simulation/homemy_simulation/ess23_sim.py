@@ -288,6 +288,7 @@ class PtyBusServer:
         if os.path.islink(link_path) or os.path.exists(link_path):
             os.unlink(link_path)
         os.symlink(self.device, link_path)
+        self.closed = False
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._serve, daemon=True)
         self._thread.start()
@@ -306,7 +307,15 @@ class PtyBusServer:
                 time.sleep(self.answer_s)
                 os.write(self.master_fd, reply)
 
+    def again(self) -> "PtyBusServer":
+        """Plugged in again: the same bus under a new device name, as Linux gives it."""
+
+        return PtyBusServer(self.bus, self.link_path, self.answer_s)
+
     def close(self) -> None:
+        if self.closed:
+            return
+        self.closed = True
         self._stop.set()
         self._thread.join(timeout=1.0)
         for descriptor in (self.master_fd, self.slave_fd):

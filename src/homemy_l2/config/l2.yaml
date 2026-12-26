@@ -94,11 +94,17 @@ table_approach:
   ros__parameters:
     order_topic: /homemy/mission/drive_active   # only while an order is active; "": always, for trials
     moved_topic: /homemy/localization/moved     # then it forgets the table it stands at; "": never
-    stand: 0.28                 # m from the edge to the shoulder axes; the arm works from 0.25 to 0.30 m
-    stop: 0.50                  # m, first stop; from there only straight ahead
+    # How far from the edge to the shoulder axes: the arm's own rule says it for every height and depth, 0.28 m at a table and
+    # 0.43 m at a worktop (roboterarm_planning/standplatz.py, bound in with integration/arm). Without that package:
+    stand: 0.28                 # m, up to highest_without_rule
+    straight: 0.72              # m, from there only straight ahead, and so straight back until away: the arm may hold something
+    stop: 0.50                  # m, first stop, where it measures anew
     away: 0.68                  # m, from there it can turn with an object in the gripper
     lowest: 0.55                # m, table tops that the arm can work at
-    highest: 0.79
+    highest: 0.93               # m; the L2 sees the top up to 0.92 m
+    highest_without_rule: 0.79
+    too_far: 0.09               # m that the object may lie beyond the arm's reach, else the robot says so at the first stop
+    in_front: 0.20              # m that the reported place may lie in front of the edge
     speed: 0.12                 # m/s, the most that velocity smoother and motion gate let through
     turning: 0.25               # rad/s, the same
     creep: 0.05

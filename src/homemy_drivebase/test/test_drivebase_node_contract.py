@@ -15,6 +15,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 
 
@@ -641,6 +642,28 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertIn('if not self._write_ramps():', connect_source)
         self.assertIn(
             "self._mark_bus_fault('rampen_nicht_bestaetigt')", connect_source)
+
+    def test_standing_still_fills_no_screen(self):
+        """Eine Zeile je Sekunde im Stand verdeckte die Meldungen, nach denen die Anleitung fragt (26.12.2026)."""
+
+        said, wheels = [], SimpleNamespace(rpm_left=0.0, rpm_right=0.0)
+        node = method_class('_throttled_log')()
+        node.last_log_time, node.last_log_moving, node.active_wheel_cmd = 0.0, True, wheels
+        node.cmd_v, node.cmd_w, node.gear_ratio = 0.0, 0.0, 10.0
+        node.get_logger = lambda: SimpleNamespace(info=said.append)
+
+        def seconds(count):
+            before = len(said)
+            for _ in range(count):
+                node.last_log_time -= 1.1
+                node._throttled_log(False)
+            return len(said) - before
+
+        self.assertEqual(seconds(5), 1)
+        wheels.rpm_left = -3.0
+        self.assertEqual(seconds(5), 5)
+        wheels.rpm_left = 0.0
+        self.assertEqual(seconds(5), 1)         # dass er steht, sagt er noch
 
     def power_node(self):
         """Node ohne ROS, in dessen Motoren unsere Werte stehen."""

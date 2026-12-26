@@ -48,6 +48,29 @@ def test_direction_and_its_sign(degrees):
     assert edge.distance == pytest.approx(0.9, abs=0.012)
 
 
+def worktop(x, height=0.92):
+    return [((x, -1.0, height - 0.04), (x + 0.61, 1.0, height)), ((x + 0.04, -1.0, 0.10), (x + 0.61, 1.0, height - 0.04)),
+            ((x + 0.09, -1.0, 0.0), (x + 0.61, 1.0, 0.10)), ((x + 0.61, -1.4, 0.0), (x + 0.71, 1.4, 2.4))]
+
+
+@pytest.mark.parametrize("distance, top", [(1.30, False), (1.0, False), (0.85, False), (0.50, True), (0.43, True)])
+def test_a_worktop_of_092_m_is_found_from_afar_by_its_front(distance, top):
+    """From 1 m away the L2 looks along it at less than 2 degrees: hardly a point behind the edge."""
+    points = surroundings(worktop(distance))
+    edge, why = find_edge(points, from_afar=True)
+    assert edge and edge.top == top, why
+    assert edge.distance == pytest.approx(distance, abs=0.012)                       # not that of the doors, 4 cm behind it
+    assert edge.height == pytest.approx(0.92, abs=0.004 if top else 0.012) and abs(math.degrees(edge.angle)) < 1.5
+    assert (find_edge(points)[0] is not None) == top                                # the arm measures only with the top in view
+
+
+@pytest.mark.parametrize("boxes", [
+    [((0.9, -1.5, 0.0), (1.0, 1.5, 2.4))], [((0.9, -0.3, 0.0), (1.5, 0.3, 1.8)), ((1.2, -1.5, 0.0), (1.3, 1.5, 2.4))],      # a wall, a fridge
+    [((0.6, -0.5, 0.98), (0.85, 0.5, 1.0))], []])                                                                           # a shelf above the L2, nothing
+def test_from_afar_a_wall_or_a_fridge_is_no_table_either(boxes):
+    assert find_edge(surroundings(boxes), from_afar=True)[0] is None
+
+
 @pytest.mark.parametrize("boxes, reason", [
     ([], "too few points"),                                                             # an empty room
     ([((0.8, -1.5, 0), (0.9, 1.5, 2.4))], "no table top behind"),                       # a wall

@@ -1,13 +1,16 @@
 """ROS-level tests of the mapping-mode node: topics, QoS, and timing.
 
 They run the real node in this process with a helper node and need a ROS 2
-installation. Each test uses its own DDS domain so that parallel runs do not
-see each other.
+installation. Each test locks a ROS domain of its own (own_place), so that runs at
+the same time do not see each other. Drawn from the process number it once met the
+domain of the motion gate's tests, heard their READY, and mapping mode counted as
+enabled without anybody having asked for it (GitHub, 2026-12-26).
 """
 
 import json
-import os
+import sys
 import time
+from pathlib import Path
 
 import pytest
 import rclpy
@@ -19,6 +22,9 @@ from sensor_msgs.msg import Joy
 from std_msgs.msg import Bool, Empty, String
 
 from homemy_mapping_mode.mapping_mode_node import MappingModeManager
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "homemy_pmu_bridge" / "test"))
+from chain_support import own_place  # noqa: E402
 
 LATCHED = QoSProfile(
     history=HistoryPolicy.KEEP_LAST,
@@ -36,7 +42,7 @@ COMMANDS = QoSProfile(
 
 class Harness:
     def __init__(self, overrides):
-        domain = 10 + os.getpid() % 90
+        domain, _, self.lock = own_place()
         self.context = rclpy.Context()
         rclpy.init(context=self.context, domain_id=domain)
         parameters = [Parameter(name, value=value) for name, value in overrides.items()]
@@ -103,6 +109,7 @@ class Harness:
         self.node.destroy_node()
         self.helper.destroy_node()
         rclpy.shutdown(context=self.context)
+        self.lock.close()
 
 
 @pytest.fixture
