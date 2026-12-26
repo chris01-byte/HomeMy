@@ -35,3 +35,6 @@ motion_gate:
     door_side_margin_min_m: 0.005
     door_side_margin_max_linear_mps: 0.05
     door_side_margin_timeout_s: 0.5
+    # Whoever leads the robot through a narrow door must be heard. Silent for so long, door_path has crashed: the robot stands until
+    # it is back (docs/decisions/2026-12-26-every-program-comes-back.md).
+    door_path_timeout_s: 1.0

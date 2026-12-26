@@ -214,6 +214,8 @@ class DoorPathNode(Node):
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
         self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
+        self.leads_pub = self.create_publisher(Bool, "/homemy/door_path/leads", 10)      # through a narrow door: then the robot stands without it
+        self.at_work = False                            # on an answer
         self.spin_pub = self.create_publisher(Header, "/homemy/door_path/wheels_spin_since", 10)     # for the localization_manager
         self.steers_back_pub = self.create_publisher(Bool, "/homemy/door_path/steers_back", 10)     # for the stop latch of the L2
         self.side_for = Duration(seconds=float(value("side_margin_s")))
@@ -443,12 +445,17 @@ class DoorPathNode(Node):
     def _tell(self) -> None:
         """While the last answer holds: how little room is enough beside the robot, and that it goes back on the way
         measured here. Silence means the usual margin, and the L2 lets it go back only as its last commands led here: beside a
-        wall that is what the owner has allowed, however long ago it came, and the scanner must see the rear."""
+        wall that is what the owner has allowed, however long ago it came, and the scanner must see the rear.
+
+        And whether it leads the robot through a narrow door. Then silence means that this program is gone, and the motion gate stops the
+        robot. So it says nothing before its first answer, nor when it cannot finish one."""
 
         if (holds := self.holds) is None:
             return
         margin, on_map, steers_back, since = holds
         if self.get_clock().now() - since > self.side_for:
+            if not self.at_work:                        # nobody asks any more: that drive is over
+                self.leads_pub.publish(Bool(data=False))
             return
         if steers_back:
             self.steers_back_pub.publish(Bool(data=True))
@@ -456,6 +463,7 @@ class DoorPathNode(Node):
             beside = margin.at(on(on_map, self._pose(self.odom_frame, self.base_frame, Time())))
         except TransformException:
             return
+        self.leads_pub.publish(Bool(data=beside is not None))
         if beside is not None:
             self.side_pub.publish(Float32(data=beside))
 
@@ -465,7 +473,7 @@ class DoorPathNode(Node):
         result = SmoothPath.Result(path=planned, was_completed=True)
         status = dict(doors=[], low_thing=None, reason="", waiting="", controller=FOLLOW)
         try:
-            self.plan = "keep"
+            self.plan, self.at_work = "keep", True
             if len(planned.poses) > 2:
                 shown, status["doors"] = self._fit(planned)
                 if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
@@ -485,6 +493,8 @@ class DoorPathNode(Node):
                 status["controller"], status["waiting"] = THROUGH, "not measured"
             else:
                 self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
+        finally:
+            self.at_work = False
         result.smoothing_duration = (self.get_clock().now() - started).to_msg()
         status["asks_for_another_path"] = self.plan == "anew"
         self._say(status)

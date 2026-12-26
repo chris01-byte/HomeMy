@@ -11,7 +11,7 @@ Er entscheidet 20-mal je Sekunde neu und sendet auf `/cmd_vel` immer einen Befeh
 | Betriebsart | Befehle kommen von | zusätzlich nötig |
 | --- | --- | --- |
 | Kartieren, also Fahren von Hand (`/homemy/mapping_mode/active`) | Controller, `/homemy/cmd_vel/teleop` | der Controller ist zu hören (`/homemy/controller/link`): Reißt der Funk ab, steht der Roboter. Losgelassen steht er auch. **Kein Kollisionsschutz** |
-| Fahr-Auftrag (`/homemy/mission/drive_active`) | Navigation, `/homemy/cmd_vel/nav` | Standort sicher (`/homemy/localization/ready`), frischer Scan |
+| Fahr-Auftrag (`/homemy/mission/drive_active`) | Navigation, `/homemy/cmd_vel/nav` | Standort sicher (`/homemy/localization/ready`), frischer Scan. In einer engen Tür muss `door_path` zu hören sein (`/homemy/door_path/leads`): Stürzt es dort ab, steht der Roboter nach 1 s, bis es wieder da ist |
 
 Immer nötig: genau eine Betriebsart aktiv, Lebenszyklus READY, READY_LIMITED oder OPERATING, Not-Halt frisch als gelöst gemeldet, frischer Befehl. Fehlt etwas oder ist es veraltet, bleibt das Gate zu. Nichts davon rastet ein: Sobald die Bedingungen wieder erfüllt sind, geht es weiter.
 

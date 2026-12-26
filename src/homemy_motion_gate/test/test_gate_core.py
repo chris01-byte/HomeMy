@@ -388,6 +388,23 @@ def test_a_drive_that_cannot_go_on_or_falls_silent_closes_until_it_is_back():
             assert decision.open is open_ and decision.reasons == (() if open_ else ("drive_not_ready",))
 
 
+def test_who_leads_through_a_narrow_door_must_be_heard():
+    """door_path had crashed in the 68 cm door. The robot followed its last path for six more seconds, cut off the bend round the handle, and
+    from there only the way back led on, which nobody knew any more (whole software, 2026-12-26)."""
+
+    gate, at = MotionGate(CONFIG), lambda inputs, leads, ago: replace(inputs, door_path_leads=Stamped(leads, NOW - ago))     # noqa: E731
+    assert step(mission_inputs(), gate=gate).open                           # nobody has ever led: an older door_path, or none
+    assert step(at(mission_inputs(), True, 0.9), gate=gate).open
+    decision = step(at(mission_inputs(), True, 1.1), gate=gate)
+    assert not decision.open and decision.reasons == ("door_path_silent",)
+    assert step(at(mission_inputs(), True, 0.1), gate=gate).open            # it is back
+    assert step(at(mission_inputs(), False, 60.0), gate=gate).open          # crashed away from every door
+    assert step(at(mapping_inputs(), True, 60.0), gate=gate).open           # by hand
+    over = at(replace(mission_inputs(), mission_drive_active=Stamped(False, NOW)), True, 60.0)
+    step(over, gate=gate)
+    assert step(replace(over, mission_drive_active=Stamped(True, NOW)), gate=gate).open       # the next order begins without a word from it
+
+
 def test_an_idle_robot_takes_the_next_order_right_after_the_release():
     gate, idle = MotionGate(CONFIG), replace(mission_inputs(), mission_drive_active=Stamped(False, NOW))
     step(with_estop(idle, True), gate=gate)

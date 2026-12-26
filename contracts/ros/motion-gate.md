@@ -27,6 +27,7 @@ Inputs:
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
 | `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door, and 0.03 while the robot manoeuvres beside a wall or furniture at 0.05 m/s at most. For this gate 0.03 changes nothing; the L2 then leaves to it what the small LiDAR sees (`src/homemy_l2/PROTECTION.md`). Told five times a second, also while `door_path` works out its next answer | 0.5 s |
+| `/homemy/door_path/leads` | `std_msgs/Bool` | true while the robot follows a way through a narrow door that `door_path` has measured, false otherwise, five times a second. Before its first answer `door_path` says nothing, nor while an answer takes longer than 2.5 s | 1.0 s after true; after false none |
 
 Outputs:
 
@@ -44,7 +45,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    | Mode | Condition | Commands from | Additionally required |
    | --- | --- | --- | --- |
    | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | the controller is heard, `controller_link_lost` otherwise (owner decision 2026-12-25); released gives zero |
-   | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready, fresh scan |
+   | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready, fresh scan, and `door_path` heard while it leads the robot through a narrow door |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.
 2. **The robot must be ready.** The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the emergency stop must be reported released. A drive that says it cannot move, or that has fallen silent, closes the gate as `drive_not_ready`. It stops by itself anyway; the reason is for the mission manager and for people. A setup without the drive program, such as a simple simulation, never says anything, and then nothing is missing.
@@ -57,6 +58,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    - The same holds when a drive motor does not turn as told (a new `motor_fault_since`): a hardware fault, which latches (`docs/decisions/2026-11-17-self-healing-and-latching.md`). Reason: `after_motor_fault`. The new order may try again; if the motor still stands, it ends the same way.
    - What was heard last counts, however long ago. A mission manager or a controller that falls silent has let go of nothing. **So whoever sends commands by hand must send zero when the person lets go; falling silent is not enough.**
    - An emergency stop counts even if it is over before the next cycle.
+   **Who leads through a narrow door must be heard**, `door_path_silent` otherwise (2026-12-26). When `door_path` crashed there, the robot followed its last path for up to six seconds, cut off the bend round the handle, and stuck. Now it stands after 1 s and at most 5 cm until `door_path` is back and has measured the door from where the robot is. It is a pause, and the end of the mission ends it as well. A `door_path` that has never said true is not missed.
 7. **Nothing else latches here.** When any other cause is gone, the gate opens again at the next cycle. Hardware faults latch in hardware and in the lifecycle state (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
 
 8. **On a robot with a PMU the PMU has the say over the motors** ([`pmu-linux.md`](pmu-linux.md), [`motion-control.md`](motion-control.md)). `robot.launch.py` sets `pmu_status_topic` together with `use_lifecycle_bridge:=false`; without it nothing of this applies.
