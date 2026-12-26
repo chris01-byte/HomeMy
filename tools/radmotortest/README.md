@@ -54,11 +54,11 @@ Das Programm sucht zuerst Adapter und Motor; mit `--suchen` macht es nur das. Es
 
 ## Ergebnis
 
-Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach dem letzten Signal“ oder „LÄUFT WEITER“. Alle Messwerte liegen in `radmotortest_ergebnis.json`; darin steht nichts Persönliches.
+Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach dem letzten Signal“ oder „LÄUFT WEITER“. Alle Messwerte liegen in `radmotortest_ergebnis.json`, beim nächsten Lauf in `radmotortest_ergebnis_2.json` und so weiter; darin steht nichts Persönliches.
 
 ## Grenzen
 
 - Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
 - Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
 - Die Adapter geben jede Antwort erst nach bis zu 16 ms weiter. Die Zeiten zählen darum ab dem Senden, und zwischen zwei Messpunkten liegen etwa 20 ms.
-- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (13 Tests, Linux oder Mac, braucht pyserial).
+- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (17 Tests, Linux oder Mac, braucht pyserial).

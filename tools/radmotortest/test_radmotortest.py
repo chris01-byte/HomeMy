@@ -300,6 +300,15 @@ class Radmotortest(unittest.TestCase):
         self.assertEqual((bytes.fromhex("010600270100") + r.crc(bytes.fromhex("010600270100"))).hex(), "0106002701003851")
         self.assertEqual(r.crc(bytes.fromhex("010600270002")).hex(), "b800")
 
+    def test_no_measurement_is_ever_overwritten(self):
+        with tempfile.TemporaryDirectory() as ordner:
+            namen = []
+            for _ in range(3):
+                datei = r.freie_datei(str(Path(ordner) / "ergebnis.json"))
+                datei.write_text("x")
+                namen.append(datei.name)
+        self.assertEqual(namen, ["ergebnis.json", "ergebnis_2.json", "ergebnis_3.json"])
+
     def test_speed_limit(self):
         with self.assertRaises(SystemExit), open(os.devnull, "w") as nichts:
             sys.stderr, alt = nichts, sys.stderr

@@ -374,6 +374,16 @@ def sagen(text=""):
         pass
 
 
+def freie_datei(name):
+    """Frühere Messungen werden nie überschrieben: ergebnis.json, ergebnis_2.json, ..."""
+    pfad = Path(name)
+    nummer = 1
+    while pfad.exists():
+        nummer += 1
+        pfad = Path(name).with_name(f"{Path(name).stem}_{nummer}{Path(name).suffix}")
+    return pfad
+
+
 def kind(port, baud, nr, rpm, umgekehrt):
     """Läuft im zweiten Programm, das beim Versuch "absturz" abgeschossen wird."""
     signale(signal.SIG_DFL)
@@ -503,9 +513,10 @@ def main(argv=None, eingabe=input, sag=sagen):
     if rc == 3:
         sag("\n!!! Der Motor hat das Anhalten nicht bestätigt. Dreht er noch: STROM AUS !!!")
     schluss(ergebnis, sag)
-    Path(o.ergebnis).write_text(json.dumps(dict(motor=kennung, rpm=o.rpm, schritte_je_umdrehung=t.je_umdrehung, system=platform.system(),
-                                                ergebnis=ergebnis, proben=t.roh), indent=1), encoding="utf-8")
-    sag(f"Alle Messwerte stehen in {Path(o.ergebnis).resolve()}")
+    datei = freie_datei(o.ergebnis)
+    datei.write_text(json.dumps(dict(motor=kennung, rpm=o.rpm, schritte_je_umdrehung=t.je_umdrehung, system=platform.system(),
+                                     ergebnis=ergebnis, proben=t.roh), indent=1), encoding="utf-8")
+    sag(f"Alle Messwerte stehen in {datei.resolve()}")
     m.bus.zu()
     return rc
 
