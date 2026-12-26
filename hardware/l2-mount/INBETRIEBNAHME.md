@@ -88,13 +88,7 @@ Weiter ohne Bewegung, Treiber aus, beide Arme hängen. Vorher einmessen (D1b). D
 | Küchenzeile in 0,3 und 0,8 m, so wie sie im Alltag steht, mit allem darauf | `kante --abstand 0.3 --hoehe 0.92` | dasselbe; in 0,3 m sieht der L2 die Oberseite in mindestens 40 % der Messungen*. Dort entscheidet HomeMY später, ob er heranfährt |
 | 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | `dauer` | ohne Fehler; unter 60 °C am Halter*, Unitree erlaubt 85 °C an der Unterseite |
 
-**Sieht er die Oberseite der Küchenzeile zu selten,** rauscht der L2 stärker als angenommen, oder sie ist höher als 0,92 m. Dann vor der ersten Fahrt an die Zeile mit dem gemessenen Rauschen nachrechnen (`tischanfahrt.py hoch <arm.urdf> --rauschen …`) und notfalls diese drei Zeilen ans Ende von `~/.config/homemy/robot_local.yaml` schreiben. HomeMY lehnt hohe Flächen dann ab, Tische gehen weiter:
-
-```yaml
-table_approach:
-  ros__parameters:
-    highest: 0.79
-```
+**Sieht er die Oberseite der Küchenzeile zu selten,** rauscht der L2 stärker als angenommen, oder sie ist höher als 0,92 m. Dann vor der ersten Fahrt an die Zeile mit dem gemessenen Rauschen nachrechnen (`tischanfahrt.py hoch <arm.urdf> --rauschen …`) und notfalls in der örtlichen Datei bei `table_approach` `highest: 0.79` eintragen. HomeMY lehnt hohe Flächen dann ab, Tische gehen weiter.
 
 Hinter dem Gegenstand muss bei `erkennen` 1 m frei sein. Zum Schluss zeigt `messen bericht` alles als Tabelle und nennt, was noch fehlt. **Diese Tabelle gehört ins Repo**, aber ohne Angaben zu deiner Wohnung in den Namen.
 
@@ -111,15 +105,9 @@ Von Hand, mit laufendem Treiber und Filter, also `ros2 launch homemy_l2 l2.launc
 
 Motoren stromlos. Es laufen nur die Programme des L2, keines davon ist mit den Motoren verbunden. Der Fahrbefehl ist nur eine Nachricht.
 
-**Erste Hälfte: Nur du gibst frei.** Dafür diese drei Zeilen ans Ende von `~/.config/homemy/robot_local.yaml` schreiben, ohne `#` und genau so eingerückt:
+**Erste Hälfte: Nur du gibst frei.** Dafür in der örtlichen Datei (`~/.config/homemy/robot_local.yaml`) im Abschnitt `stop_latch` das `#` vor `self_release_after: 0.0` entfernen. Die Einrückung bleibt.
 
-```yaml
-stop_latch:
-  ros__parameters:
-    self_release_after: 0.0
-```
-
-Dann fünf Terminals, in dieser Reihenfolge:
+Dann sechs Terminals, in dieser Reihenfolge:
 
 1. Die Programme des L2 mit dem Schutz. `arms:=false` nur, solange keine Arme montiert sind. Im Protokoll muss „L2: local values of this robot from …“ stehen:
 
@@ -139,23 +127,25 @@ Dann fünf Terminals, in dieser Reihenfolge:
    ros2 topic echo /cmd_vel_protected geometry_msgs/msg/Twist --field linear.x
    ```
 
-4. Freigeben, immer bevor der Fahrbefehl läuft. Es muss `success=True` kommen:
+4. Wie es um den Schutz steht. Die Zeile „L2“ sagt, ob der Riegel offen ist, und wenn nicht, warum:
+
+   ```bash
+   ros2 run homemy_bringup robot_check --watch
+   ```
+
+5. Freigeben, immer bevor der Fahrbefehl läuft. Es muss `success=True` kommen:
 
    ```bash
    ros2 service call /stop_latch/release std_srvs/srv/Trigger
    ```
 
-5. Der Fahrbefehl, Ende mit Strg+C:
+6. Der Fahrbefehl, Ende mit Strg+C:
 
    ```bash
    ros2 topic pub -r 20 /cmd_vel_smoothed geometry_msgs/msg/Twist '{linear: {x: 0.1}}'
    ```
 
-**Erst wenn in Terminal 3 dauernd `0.1` steht, beginnt die Prüfung.** Dafür müssen 2 m vor dem Roboter frei sein. Dann ein Fehler nach dem anderen: In Terminal 3 muss innerhalb von 1 s `0.0` stehen und so bleiben, auch wenn der Fehler behoben ist. Danach den Fahrbefehl mit Strg+C beenden, freigeben, den Fahrbefehl neu starten. Den Grund nennt:
-
-```bash
-ros2 topic echo --once --full-length /stop_latch/state std_msgs/msg/String
-```
+**Erst wenn in Terminal 3 dauernd `0.1` steht, beginnt die Prüfung.** Dafür müssen 2 m vor dem Roboter frei sein. Dann ein Fehler nach dem anderen: In Terminal 3 muss innerhalb von 1 s `0.0` stehen und so bleiben, auch wenn der Fehler behoben ist. Danach den Fahrbefehl mit Strg+C beenden, freigeben, den Fahrbefehl neu starten.
 
 | Fehler | So geht es |
 | --- | --- |
@@ -163,14 +153,14 @@ ros2 topic echo --once --full-length /stop_latch/state std_msgs/msg/String
 | Hand, Karton und Brett in der Schutzzone | bis 10 cm vor den Sockel halten, auch in Höhe des Turms |
 | Filter beendet | `pkill -9 -f homemy_l2/l2_filter` |
 | Kollisionswächter beendet | `pkill -9 -f lib/nav2_collision_monitor/collision_monitor` |
-| PC neu gestartet | danach alle fünf Terminals von vorn; bis zur Freigabe bleibt es bei `0.0` |
+| PC neu gestartet | danach alle sechs Terminals von vorn; bis zur Freigabe bleibt es bei `0.0` |
 | Erst mit montierten Armen: Armstellung weg · Greifermeldung mit Flasche in der Hand weg · Karton vor der gehaltenen Flasche | Programm des Arms beenden, Programm des Greifers beenden, von Hand |
 
 | Abnahme D3 | Soll |
 | --- | --- |
 | Jeder Fall, dreimal | Halt, passende Meldung, kein Weiterfahren von selbst |
 
-**Zweite Hälfte: Der Roboter hilft sich selbst.** Die drei Zeilen wieder löschen, Terminal 1 neu starten, einmal freigeben, den Fahrbefehl starten und laufen lassen. Weiter motorlos.
+**Zweite Hälfte: Der Roboter hilft sich selbst.** Das `#` wieder vor die Zeile setzen, Terminal 1 neu starten, einmal freigeben, den Fahrbefehl starten und laufen lassen. Weiter motorlos.
 
 | Abnahme Selbstheilung | Soll |
 | --- | --- |
@@ -181,7 +171,7 @@ ros2 topic echo --once --full-length /stop_latch/state std_msgs/msg/String
 
 ## D4: Erste Fahrt mit Halt
 
-**Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person: In der örtlichen Datei stehen dieselben drei Zeilen wie in der ersten Hälfte von D3.
+**Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person: In der örtlichen Datei gilt dieselbe Zeile wie in der ersten Hälfte von D3.
 
 **Für diese Stufe fehlt noch ein Programm** (Stand 26.12.2026). Es muss geradeaus auf ein Hindernis zufahren und Bremse, Reaktionszeit und Restabstand messen. Mit einem Auftrag aus der App fährt HomeMY um das Hindernis herum, und von Hand hat er keinen Schutz vor Zusammenstößen.
 
@@ -207,7 +197,7 @@ Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abge
 
 ## D5: Abnahme
 
-Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach Halten und Störungen selbst freigeben: die drei Zeilen aus der örtlichen Datei löschen. Dann gilt der ausgelieferte Wert, 2,5 s.
+Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach Halten und Störungen selbst freigeben: die Zeile in der örtlichen Datei wieder auskommentieren. Dann gilt der ausgelieferte Wert, 2,5 s.
 
 ## Danach: erste Anfahrt an Tisch und Küchenzeile
 

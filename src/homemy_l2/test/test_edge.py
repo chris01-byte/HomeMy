@@ -71,6 +71,15 @@ def test_from_afar_a_wall_or_a_fridge_is_no_table_either(boxes):
     assert find_edge(surroundings(boxes), from_afar=True)[0] is None
 
 
+def test_a_front_that_ends_at_two_heights_still_has_a_distance():
+    """Half of it ends low, half of it high, and in the middle between them lies no point. The distance was not a number then, and
+    the approach drove on with it for 1.5 s (calculated, 2 cm of noise, 2026-12-26)."""
+    y, z = (a.ravel() for a in np.meshgrid(np.arange(-0.395, 0.4, 0.01), np.arange(0.55, 0.905, 0.01)))
+    points = np.column_stack([np.where(z < 0.70, 0.89, 0.90), y, z])[(z < 0.70) | (z > 0.87) & (y > 0)]
+    edge, why = find_edge(points, from_afar=True)
+    assert edge and edge.distance == pytest.approx(0.9, abs=0.005) and edge.height == pytest.approx(0.9, abs=0.01) and not edge.top, why
+
+
 @pytest.mark.parametrize("boxes, reason", [
     ([], "too few points"),                                                             # an empty room
     ([((0.8, -1.5, 0), (0.9, 1.5, 2.4))], "no table top behind"),                       # a wall

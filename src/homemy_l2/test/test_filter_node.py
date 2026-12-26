@@ -339,16 +339,18 @@ def test_takes_the_newest_cloud_and_leaves_out_what_it_missed(setup):
     s.spin(1.0)
     s.obstacles.clear()
     now = time.time()
-    for i in range(3):
+    stamps = [to_stamp(now + 0.1 * i) for i in range(3)]
+    for i, stamp in enumerate(stamps):
         cloud = next(c for _, g in s.sensor.advance(s.sensor.now + 0.2) for c in s.stream.feed(g, now + 0.1 * i)[0])
         msg = cloud_message(cloud, "l2_lidar")
-        msg.header.stamp = to_stamp(now + 0.1 * i)
+        msg.header.stamp = stamp
         s.cloud_pub.publish(msg)
     time.sleep(0.2)
     end = time.time() + 1.0
     while time.time() < end:
         s.executor.spin_once(timeout_sec=0.01)
-    assert [m.header.stamp for m in s.obstacles] == [to_stamp(now + 0.2)]
+    # On a slow machine one from before was still on its way (GitHub, 2026-12-26).
+    assert [m.header.stamp for m in s.obstacles if m.header.stamp in stamps] == stamps[-1:]
 
 
 def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):

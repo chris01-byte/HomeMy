@@ -27,6 +27,10 @@ Der Halteriegel fährt genau den Weg zurück, den der Roboter gekommen ist. Der 
 | 40 zufällige Starts an Küchenzeile und Kommode, dieselben wie unten | 40 von 40 | höchstens 0,2 cm | 12 bis 22 s, vorher 10 bis 16 s |
 | 20 zufällige Starts an Tischen, bei jedem zweiten hält der Arm still | 20 von 20 | höchstens 0,5 cm | 14 bis 20 s |
 
+**Näher als 0,60 m dreht er nie.** Steht er am ersten Halt schief oder daneben, fährt er zurück und setzt neu an, höchstens dreimal, mit der Richtung der Kante, die er aus der Nähe gemessen hat. Bis zum Abend des 26.12.2026 drehte er beim dritten Mal noch bei 0,50 m, und jeder Versuch begann mit dem alten Fehler von weitem. In 120 zufälligen Anfahrten je Rauschen kam das nie vor: Gemessen stand er am ersten Halt höchstens 1,0° schief (1 cm Rauschen), 1,5° (1,5 cm) und 1,5° (2 cm). Sieht die Kante von weitem 8° schief aus, gab er früher nach drei Versuchen auf; jetzt steht er nach dem zweiten richtig, in 4 von 4 Fahrten.
+
+**Behoben dabei:** Endet eine Vorderfront halb tief und halb hoch, war ihre Entfernung von weitem manchmal keine Zahl. Es fiel bei 2 cm Rauschen auf. Die Anfahrt rechnete 1,5 s lang damit weiter und stellte sich zu früh gerade.
+
 ## Küchenzeile und Kommode
 
 Seit dem 26.12.2026 fährt HomeMY auch an Flächen bis 0,92 m und wählt den Abstand nach der Regel des Arms. 80 zufällige Starts, 0,85 bis 1,30 m vor der Kante, bis 20 cm neben der Linie, bis 15° schief. Die Fläche ist halb voll gestellt, 4 cm Überstand, Hängeschränke darüber. Der gemeldete Ort des Gegenstands liegt bis 5 cm daneben.
@@ -49,7 +53,7 @@ Der eine Fehlschlag lag am Platz: Für einen Gegenstand 24 cm hinter der Kante n
 
 ## Knappe Starts und Störfälle
 
-Am 26.12.2026 neu gerechnet, mit dem Abstand nach Höhe und gerade ab 72 cm, jeder Fall zweimal: 66 von 66 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
+Am 26.12.2026 neu gerechnet, mit dem Abstand nach Höhe und gerade ab 72 cm, jeder Fall zweimal: 70 von 70 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
@@ -64,6 +68,8 @@ Am 26.12.2026 neu gerechnet, mit dem Abstand nach Höhe und gerade ab 72 cm, jed
 | Gegenstand an der rechten Tischecke | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.9° | 17 s hin |
 | Vase und Teller am Tischrand | ganze Aufgabe gelungen, 31.2 bis 31.4 cm, höchstens 0.2° | 17 s hin |
 | Tischdecke hängt 20 cm herunter | ganze Aufgabe gelungen, 28.8 bis 28.9 cm, höchstens 0.4° | 17 s hin |
+| Kante sieht von weitem 8° schief aus | ganze Aufgabe gelungen, im zweiten Versuch, 28.2 bis 28.3 cm, höchstens 0.3° | 39 bis 41 s hin |
+| Küchenzeile sieht von weitem 8° schief aus | ganze Aufgabe gelungen, im zweiten Versuch, 37.6 bis 37.7 cm, höchstens 0.2° | 39 bis 43 s hin |
 | Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.4 bis 28.6 cm, höchstens 0.3° | 25 s hin |
 | Netzwerkkabel 2 s ab, beim Fahren | ganze Aufgabe gelungen, 28.1 bis 28.4 cm, höchstens 0.8° | 22 s hin |
 | Netzwerkkabel 2 s ab, beim Kriechen | ganze Aufgabe gelungen, 28.2 bis 28.5 cm, höchstens 0.9° | 22 s hin |
