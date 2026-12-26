@@ -209,9 +209,9 @@ the real mission manager gives the orders, and the arm's rule is there (2026-12-
 
 | Drive | What happens |
 | --- | --- |
-| from the hall to the worktop, an object 13 cm behind its edge | stands 42.1 cm before the edge, 0.0° askew, after 99 s |
-| from there to the kitchen table right behind it | back to 68 cm in 6 s, turns, stands 27.5 cm before the table |
-| back to the worktop with the other arm, an object 19 cm behind the edge | goes closer, 36.7 cm: from there the arm reaches 12 to 20 cm |
+| from the hall to the worktop, an object 13 cm behind its edge | stands 42.1 cm before the edge, 0.0° askew, after 99 s; the arm grasps it from there |
+| from there to the kitchen table right behind it | back to 68 cm in 6 s, turns, stands 27.2 to 27.6 cm before the table |
+| back to the worktop with the other arm, an object 19 cm behind the edge | goes closer, 36.3 and 36.7 cm: from there the arm grasps it |
 | an object reported 45 cm behind the edge | says no at the first stop: "the place lies 40 cm behind the edge, the arm reaches 18 cm there"; the next order leaves and arrives |
 | everything is switched on while the robot stands at the worktop | finds it in 0.5 s, straight back, in the hall after 82 s |
 

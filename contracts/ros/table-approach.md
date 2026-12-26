@@ -48,7 +48,7 @@ A goal is refused while another one is running, and while no order is active.
 3. **No Nav2 goal runs meanwhile.** If somebody else steers at the same time, the action ends.
 4. **Before every other drive, and before another approach, call `/table_leave`**, also after an approach that failed or was canceled. Turning at the table would touch it.
 5. **The arm** hangs or stands in "camera front" on the way in, and hangs or stands in "carry at the table" on the way back. Above 0.79 m the gripper would be inside the worktop in that pose: there the arm holds the object 8 cm above the surface and keeps still until `/table_leave` has succeeded. Whoever calls makes sure of that.
-6. **If the arm then sees the object somewhere else than reported** and cannot reach it from there: `/table_leave`, and `/table_approach` once more with the place that it has measured. The robot chooses its distance anew. The reported place is known to about 5 cm, and that can make the difference at a worktop.
+6. **If the arm then sees the object somewhere else than reported** and cannot reach it from there: `/table_leave`, and `/table_approach` once more with the place that it has measured. The robot chooses its distance anew. This should be rare: calculated for a place that is known to 5 cm, the first distance fits in 94 to 99 of 100 cases.
 7. **Ask again if nothing is heard.** After a crash the program comes back without the goal and cannot say so. Asked for the result once more, it answers with `STATUS_UNKNOWN`. `homemy_mission` asks after 5 s without a word, then calls `/table_leave` and starts over, once per order.
 
 ## Commands

@@ -17,6 +17,7 @@ Not selected: one distance for all heights, for from 0.28 m the arm grasps nothi
 ## Evidence
 
 - Where the arm grasps: arm repository, `src/roboterarm_planning/config/standplatz.yaml`, 3a83348, calculated on 2026-12-26 with HomeMY's body model.
+- The place of an object is known to about 5 cm before the arm looks. With the arm's exact check (`erreichbar.py`) the robot stands right the first time in 99 of 100 cases at a worktop of 0.92 m, and in 94 at a chest of 0.85 m, for objects 5 to 22 cm behind the edge. The table alone says less, for between two of its rows only that counts which works in both.
 - From 1 m away the synthetic L2 finds the top of a 0.92 m worktop in no case, from 0.70 m or closer always, with 1 cm noise. Its front, which ends at 0.92 m, it finds in every case from 0.55 to 1.30 m, and the edge of the worktop to 3 mm. So the robot drives up by the front, and at the first stop it must see the top.
 
 ## Impact
@@ -36,7 +37,7 @@ Simulation, 2026-12-26. Nothing has been checked on the robot.
 | --- | --- |
 | 80 calculated approaches with random starts to worktops and chests of 0.80, 0.85, 0.88, 0.91 and 0.92 m, half full of things ([series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode)) | 79 did the whole task: there, stand, back, turn, drive off. At most 1.0 cm off the distance and 0.7° askew. The last one stood where the arm reaches only one single depth; such places no longer count, and the 40 approaches after that all succeeded |
 | 33 tight starts and faults at tables and worktops, twice each: people in between, cable off, chair, open drawer, round table, object too far away ([same page](../../tools/lidar_study/results/tischanfahrt.md#knappe-starts-und-störfälle)) | 66 of 66 as wanted; no touch, nobody called |
-| The whole software in the kitchen of `zuhause_2`, worktop 0.92 m high, with the real mission manager ([drives](../../src/homemy_l2/README.md#table-approach)) | 42 cm for an object 13 cm behind the edge, 37 cm for 19 cm; 27.5 cm at the table as before; refuses an object 45 cm behind the edge; leaves a worktop that it does not know after switching on |
+| The whole software in the kitchen of `zuhause_2`, worktop 0.92 m high, with the real mission manager ([drives](../../src/homemy_l2/README.md#table-approach)) | 42 cm for an object 13 cm behind the edge, 36 to 37 cm for 19 cm, and by the arm's exact check it grasps both from there; 27.5 cm at the table as before; refuses an object 45 cm behind the edge; leaves a worktop that it does not know after switching on |
 | `test_edge.py`, `test_approach.py`, `test_table_node.py` | pass |
 
 It also showed a fault that had nothing to do with the height: the stop latch drove its way back as slowly as the robot had come to a stand, 5 mm/s, and hardly got away from the edge. Fixed on the same day.
