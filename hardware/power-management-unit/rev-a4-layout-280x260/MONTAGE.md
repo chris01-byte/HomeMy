@@ -72,6 +72,7 @@ Mit halogenfreiem Kleber, nur seitlich, nie über die Ventile: `C312`, `C313`, `
 | 7 Stopp | `J22` | 3 einzeln isolierte Adern, keine Flachleitung, eigene Hülle, nie bei 42 V oder 24 V |
 | 8 Fühler | `J14`, `J15` | je 2 × 0,25 mm², bis zum Fühlerkopf einzeln isoliert, getrennt von `J12` |
 | 9 CAN | `J16`, `J17` | AWG 26, Isolierung höchstens 1,0 mm, CAN_H und CAN_L verdrillt |
+| 10 Lift 24 V | Lift-Wandler zu beiden Liftmotoren | 2 × 2,5 mm² bis kurz vor die Motoren, dünner nur das letzte Stück zum Motorstecker: Im Kurzschluss liefert der Wandler laut Datenblatt bis 25 A |
 
 - Alle Leitungen innerhalb von 50 mm am Träger abfangen, nicht nach oben ziehen: Die Stecker `J7` bis `J18` hängen nur an ihren Lötstiften.
 - Leitungen über Lift und Gelenke: schleppkettentauglich, kleinsten Biegeradius einhalten, an beiden Enden zugentlastet; zweimal im Jahr Durchgang unter Bewegung prüfen.
@@ -121,9 +122,8 @@ Mit halogenfreiem Kleber, nur seitlich, nie über die Ventile: `C312`, `C313`, `
 | 5-V-Wandler DDR-30L-5 | Einsteller auf 5,0 V, mit Lack gesichert. Einbaulage, Freiraum und höchstens 60 °C nach Einbauanleitung. Beim Hersteller fragen, ob die gemeinsame Masse von Ein- und Ausgang zulässig ist |
 | LED-Streifen | `J18` selbst hat keine Strombegrenzung: Begrenzer ins Kabel, höchstens 10 cm hinter dem Stecker (Schaltung unten). Rund 60 LEDs bei 40 % Helligkeit, mehr dimmt die Firmware. Kondensator am Streifen höchstens 470 µF |
 | Schutzdiode PC-Wandler | 5KP13A unmittelbar an den Ausgangsklemmen, **Ring an Plus**, Drähte zusammen höchstens 4 cm, nicht an Kunststoff |
-| Lift-Wandler | Ausgangsspannung vor jedem Anstecken der Antriebe messen |
-| Schutzdiode Lift-Wandler | 15KPA24A ebenso, **Ring an Plus**, mit Glasseidenschlauch auf Metall oder Keramik: Im Fehlerfall wird sie sehr heiß und geht dabei wahrscheinlich kaputt. Danach Diode und Wandler ersetzen. Besser, aber teurer ist ein galvanisch getrennter Wandler (zum Beispiel Victron Orion-Tr 48/24-5A, vor dem Anschluss von 24,2 auf 23,5 V stellen, weil die Liftmotoren laut Handbuch höchstens 24 V vertragen); dann entfällt die Diode |
-| PC- und Lift-Wandler | vor dem ersten Anschluss stromlos messen: Minus am Eingang gegen Minus am Ausgang. Unter 1 kΩ heißt nicht getrennt; ein Defekt kann dann bis 42 V auf den Ausgang legen. Typ, Einsteller und Verhalten bei Überspannung aufschreiben. **Lift-Wandler: vom Projektinhaber gemessen (2026-12-26), nicht getrennt.** PC-Wandler: noch offen |
+| Lift-Wandler | Victron Orion-Tr 48/24-5A, galvanisch getrennt (seit 2026-12-26). **Vor dem ersten Anstecken der Liftmotoren am Labornetzteil auf 23,5 V stellen:** Ab Werk sind es 24,2 V, die Motoren vertragen laut Handbuch höchstens 24 V. Klemmen nach unten, 10 cm Luft darüber und darunter, möglichst unter 40 °C (darüber 3 % weniger Strom je Grad). Die Drahtbrücke am Fernschalter bleibt stecken. Minus am Ausgang nirgends mit der Masse des Roboters verbinden. Es gilt die beiliegende Anleitung. Der alte Wandler ohne Typenschild kommt nicht in den Roboter |
+| PC- und Lift-Wandler | vor dem ersten Anschluss stromlos messen: Minus am Eingang gegen Minus am Ausgang. Lift-Wandler: über 1 MΩ, sonst nicht einbauen. PC-Wandler: Unter 1 kΩ heißt nicht getrennt; ein Defekt kann dann bis 42 V auf den Ausgang legen, dafür sitzt dort die Schutzdiode. Typ, Einsteller und Verhalten bei Überspannung aufschreiben |
 
 **Strombegrenzer im LED-Kabel:** TPS2553DBVR-1 auf einer Adapterplatine SOT-23-6, fertig in Schrumpfschlauch. Die Endung „-1“ ist Pflicht; ohne sie schaltet der Baustein im Kurzschluss immer wieder ein. Vor dem Einbau prüfen (Schritt 6.11).
 

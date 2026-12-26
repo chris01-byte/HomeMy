@@ -327,22 +327,23 @@ lift_24v_branch:
   LIFT-001:
     status: LOCKED
     converter: external
-    input_voltage_preferred_v: [20, 60]
-    output_voltage_v: 24.0
-    output_overvoltage_protection: tvs_15kpa24a  # owner decision 2026-12-24, sacrificial; the motion gate then trips
-    purchased_label_target_a: 10
-    # 2026-12-16: purchased module is claimed 24 V / 20 A, input up to 90 V, no type label (owner data).
-    # See reviews/2026-12-16-angaben-a1-a2-a4/README.md; values below stay as planned.
-    planned_continuous_use_a_range: [4, 5]
+    # Owner decision 2026-12-26: Victron Orion-Tr 48/24-5A, off at 28 V, on again at 30 V. Before: a module without type label,
+    # claimed 24 V / 20 A, input up to 90 V, measured by the owner as not isolated (reviews/2026-12-16-angaben-a1-a2-a4/README.md).
+    input_voltage_preferred_v: [32, 70]
+    output_voltage_v: 23.5                      # set before connection; the ESS17-RS tolerate 24 V at most
+    output_overvoltage_protection: galvanic_isolation  # replaces the TVS 15KPA24A of 2026-12-24
+    purchased_label_target_a: 5
+    planned_continuous_use_a_range: [4, 5]      # the converter gives 100 W at 40 C, that is 4.2 A; two drives at 2 A need 4 A at most
     simultaneous_ess17_count: 2
   LIFT-002:
     status: LOCKED
     branch_efuse: false
     protection: converter_internal_ocp_plus_common_motion_gate
-    # 2026-12-16: the 20 A module no longer protects J8 (12 A) and the 1.0 mm2 wire; owner accepts the residual risk (E3 addendum).
+    # 2026-12-26: at 6.3 A output the converter takes about 6 A, below J8 (12 A) and the 1.0 mm2 wire. A short circuit in that
+    # wire is still only covered by the common motion gate (E3).
   LIFT-003:
     status: REV_A_ASSUMPTION
-    exact_converter_and_pinout: null
+    exact_converter_and_pinout: Victron Orion-Tr 48/24-5A, terminals as in its own manual
 
 controller_and_io:
   CTRL-001:

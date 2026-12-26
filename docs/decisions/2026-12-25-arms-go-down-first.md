@@ -26,9 +26,15 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
 **Step 2, only after these have been shown on real parts:**
 
 1. The arm motors hold their position without computer and bus (`tools/haltetest` in the arm repository). Partly shown on 2026-12-25 by the owner: one RS02 (J1 to J4) on a table, 1 Nm at most, stood 0.02° off after 70 s with the USB cable pulled. Open: the RS00 (J5, J6), whether a motor keeps to its torque limit, and longer and repeated runs (bench guide, section 17).
-2. Wheels and lift stop by themselves when their program, their bus or the computer dies. Without power they do: the spindle of the lift and the gears of the wheels are self-locking (owner, 2026-12-25). With power it is open. The owner expects a motor without a signal to stay where it is. That holds for one that stands or has finished a position step. `homemy_drivebase` starts the speed mode, and there the manual says that the motor "runs at a constant speed" (PDF p. 17). The owner has seen a turning motor stop when the cable came off (2026-12-25); which cable, in which mode and how fast is not written down yet. The motor has one plug for power and data (hardware manual ESS23-RS, PDF p. 9): if that came off, the motor stood because it had no power. **One test decides it:** let a raised wheel turn slowly with the command that `homemy_drivebase` uses, pull the data cable, and measure the time until it stands. `tools/radmotortest` does this with one motor on a table. The manual of the motors (StepperOnline, Modbus Series Bus Driver Function Manual V1.0) knows no stop on lost communication, but two other ways, neither tried yet:
-   - Short position steps: a new step may interrupt a running one (0x0027 bit 3, PDF p. 16). Whether the motor stops in between is not said.
-   - A stop signal: an input X0 to X3 as emergency stop with inverted level (0x0041 to 0x0044 = 6, 0x0040; PDF p. 28, 73, 86). If the 24 V signal goes away, the motor stops and keeps its power, whatever the software does. The lift motors are of the same series. Board A4 has no output for it; it would take a small module in the cable. After every power-up the setting of the inputs has to be checked, because the two manuals disagree on whether it is kept.
+2. Wheels and lift stop by themselves when their program, their bus or the computer dies. **With speed commands they do not, with short position steps they do.** Measured by the owner on 2026-12-26 with a real ESS23-RS on a table, without gearbox and load (`tools/radmotortest`):
+
+   | Motor | Speed commands, then no signal | A new target every 0.1 s, 0.3 s ahead, then no signal |
+   |---|---|---|
+   | 60 rpm | turned on for all 10 s, with the program silent and with it killed; seen also with the USB plug and with A and B pulled | even (slowest part 95 % of the speed), ended by itself after 0.20 revolutions |
+   | 150 rpm, 0.12 m/s | turned on for all 10 s with the program silent | even (95 %), ended by itself after 0.51 revolutions |
+
+   So the manual is right: in speed mode the motor "runs at a constant speed" (StepperOnline, Modbus Series Bus Driver Function Manual V1.0, PDF p. 17). When the owner once saw a motor stop, it probably had no power: power and data share one plug (hardware manual ESS23-RS, PDF p. 9). In steps it stands about 0.35 s after the last target, 4 cm at 0.12 m/s, calculated from the distance; 0.5 s are allowed.
+   **Open:** `homemy_drivebase` still commands speeds and has to change to such steps; the owner decides that with the driving simulation. Then the trial with both wheels, gearboxes and load (bench guide, 17.2). The lift motors are of the same series and not measured; they get steps too. If steps fail on the robot: an input X0 to X3 as emergency stop with inverted level (PDF p. 28, 73, 86), for which board A4 has no output.
 
 Then a silent computer no longer cuts the power. The arms hold, and after a waiting time the PMU lowers them itself over the CAN bus it shares with the joints: one fixed frame per motor, damping only. That ends the rule that the PMU sends only 11-bit identifiers, so it needs its own review.
 
@@ -44,7 +50,7 @@ Not selected: leaving the power on for a silent computer right away, because of 
 ## Risks and Rollback
 
 - The drives keep their power up to 20 s after such a cause. Base and lift have to stop within 1 s by software: the base does (motion gate), the lift has no program yet (`contracts/ros/motion-control.md`).
-- Until step 2, raised arms still drop when the computer dies.
+- Until step 2, raised arms still drop when the computer dies. Cutting the power is right until then: the wheels would turn on (measured 2026-12-26).
 - **While the robot carries something, its arms are up during the drive** (owner, 2026-12-25). If a wheel cannot be stopped or the drive program dies, the PMU cuts the power, and arm and object drop. That is safe for the drive but against the rule for the arm. It must become the last resort: something else has to stop the wheels first.
 - **A guard process stops the wheels, and the power only goes if one of them turns on** ([decision](2026-12-26-every-program-comes-back.md)). Measured on 2026-12-26 with the real drive program, its guard, the real motion gate and the PMU in simulation, at 0.1 m/s:
 

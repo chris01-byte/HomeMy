@@ -139,4 +139,8 @@ Entscheidung des Projektinhabers: Strombegrenzer im LED-Kabel und je eine Schutz
 - `werkzeuge/a4_wandlerfehler.py` rechnet den durchlegierten Wandler mit Diode (88 Fälle, ngspice): am Rechner höchstens 20,3 V für 0,5 ms, danach höchstens 16,5 V, bis `U3` trennt; an den Liftmotoren 28 bis 34 V, bis der Motion-Schalter trennt. Bericht: `reports/2026-12-24-a4-wandlerfehler.json`. Drossel und Kondensatoren der Wandler sind angenommen.
 - Die Firmware dimmt lange oder helle LED-Streifen auf rund 1 A, damit der Begrenzer im Betrieb nicht auslöst.
 
+## Schritt 10 – Getrennter Lift-Wandler (2026-12-26)
+
+Entscheidung des Projektinhabers nach seiner Messung: Victron Orion-Tr 48/24-5A statt des vorhandenen Wandlers, die Schutzdiode am Lift aus Schritt 9 entfällt. Schaltplan und Leiterplatte bleiben, wie sie sind. Geändert: Einkaufsliste, `MONTAGE.md` (Abschnitte 7 und 10), Schritte 6.10 und 6.12, `WARTUNG.md`, Anforderungen LIFT-001 bis LIFT-003. Der Teil zum Lift in `a4_wandlerfehler.py` gilt nur noch für den Rückfallweg.
+
 Offen: Prüfung durch eine Fachperson, Zusagen der Hersteller, Bau. Nichts davon ist an einer gebauten Platine gemessen.
