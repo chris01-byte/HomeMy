@@ -74,7 +74,7 @@ def record(link, seconds, wait, pose):
                     started, end = True, time.monotonic() + seconds
                 clouds.append((cloud.stamp, pose.to_base(cloud.points)))
     if len(clouds) < 5:
-        raise MeasureError("Keine brauchbaren Daten vom L2. Zuerst 'homemy_l2 pruefen' ausführen.")
+        raise MeasureError("Keine brauchbaren Daten vom L2. Zuerst 'python3 -m homemy_l2 pruefen' ausführen.")
     return Recording(clouds, np.mean(ups, axis=0) if ups else None)
 
 

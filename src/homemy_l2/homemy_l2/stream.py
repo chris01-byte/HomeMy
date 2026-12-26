@@ -166,7 +166,7 @@ class Stream:
                        ("dirty_index", "apd_temperature", "imu_temperature", "laser_voltage")})
         for state, broken, text in (
                 ("narrow_view", sweep < limits.min_sweep_deg,
-                 "the L2 is not in wide-angle mode: run 'homemy_l2 modus --weitwinkel'"),
+                 "the L2 is not in wide-angle mode: run 'python3 -m homemy_l2 modus --weitwinkel'"),
                 ("head_stopped", head_hz < limits.min_head_hz, "the head does not turn as it should"),
                 ("loss", loss > limits.max_loss, "too many point packets are missing"),
                 ("sparse", echo < limits.min_echo, "too few echoes: window dirty or covered")):

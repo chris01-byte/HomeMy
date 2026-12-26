@@ -129,7 +129,7 @@ def check_stream(link, wait, seconds):
          f"Pakete: {count['received'] / seconds:.0f}/s, Verlust {100 * loss:.1f} %, beschädigt {last['damaged_total']}."),
         (head >= 3.0, f"Kopf: {head:.2f} Umdrehungen/s (Datenblatt 5,55; aufgezeichnetes Gerät 4,36)."),
         (sweep >= 190, f"Blickwinkel: {sweep:.0f} Grad."
-                       + ("" if sweep >= 190 else " Abhilfe: homemy_l2 modus --weitwinkel")),
+                       + ("" if sweep >= 190 else " Abhilfe: python3 -m homemy_l2 modus --weitwinkel")),
         (echo >= 0.2, f"Messungen mit Echo: {100 * echo:.0f} %, Schmutzwert {max(x['dirty_index'] for x in v):.0f}."),
         (imu > 100, f"IMU: {imu:.0f}/s."),
         (True, f"Höchste Temperaturen: Empfänger {max(x['apd_temperature'] for x in v):.0f} °C, "
