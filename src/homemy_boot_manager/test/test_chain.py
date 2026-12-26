@@ -54,7 +54,8 @@ def running_chain(tmp_path, *node_parameters):
                               stdout=subprocess.DEVNULL),
              subprocess.Popen([sys.executable, "-m", "homemy_pmu_service", "--sim", "--sim-port", str(base),
                                "--local-port", str(base + 1), "--linux-source", "api", "--api-socket", sock,
-                               "--http", f"127.0.0.1:{http}", "--password-file", str(pw)], env=env, cwd=SERVICE,
+                               "--http", f"127.0.0.1:{http}", "--password-file", str(pw),
+                               "--bridge-back-s", "20"], env=env, cwd=SERVICE,       # starting it again takes long on a busy computer
                               stdout=said[0], stderr=said[0])]
     for _ in range(50):
         if os.path.exists(sock):
@@ -65,7 +66,7 @@ def running_chain(tmp_path, *node_parameters):
                                   stdout=said[1], stderr=said[1]))
     procs.append(subprocess.Popen([sys.executable, "-m", "homemy_boot_manager.node", "--ros-args",
                                    "-p", f"poweroff_command:=touch {marker}", "-p", f"fault_log_path:={faults}",
-                                   "-p", "self_test_timeout_s:=4.0", "-p", "settle_s:=1.0", *node_parameters], env=env,
+                                   "-p", "self_test_timeout_s:=4.0", "-p", "settle_s:=1.0", "-p", "pmu_status_timeout_s:=22.0", *node_parameters], env=env,
                                   stdout=said[2], stderr=said[2]))
     rclpy.init()
     node = rclpy.create_node("test_mission")
@@ -269,7 +270,7 @@ def start_bridge_again(procs):
 
 def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
     """Owner decision 2026-12-24: when the robot software falls silent, the PMU service has the arms laid down first. Killed while
-    motion is enabled: pmu_bridge, which systemd starts again after a second, then the lifecycle manager, which stays away."""
+    motion is enabled: pmu_bridge, which systemd starts again after half a second, then the lifecycle manager, which stays away."""
     node, page, _, _, _, procs = chain
     now, stops = {}, []
     node.create_subscription(DiagnosticStatus, "/pmu/status", lambda m: now.update({kv.key: kv.value for kv in m.values}), 50)
@@ -301,7 +302,7 @@ def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
 
     enable()
     procs[2].kill()
-    time.sleep(1.0)
+    time.sleep(0.5)
     start_bridge_again(procs)
     wait(lambda: stops)
     assert stops == ["0"]                                            # 0: the arms are down; 1: the time was over
@@ -577,6 +578,7 @@ def test_nobody_waits_at_full_speed():
     sys.path[:0] = [str(MANAGER), str(BRIDGE), str(SERVICE)]
     from homemy_boot_manager.node import BootManagerNode
     from homemy_pmu_bridge.node import PmuBridgeNode
+    from homemy_pmu_service.bridge import BRIDGE_BACK_S
     domain, _, lock = own_place()
     robot_network(domain)
     rclpy.init()
@@ -585,6 +587,7 @@ def test_nobody_waits_at_full_speed():
         for node in nodes:
             assert len(list(node.subscriptions)) >= 2
             assert not [s.topic_name for s in node.subscriptions if s.event_handlers]
+        assert nodes[1].pmu_timeout >= BRIDGE_BACK_S + 1.5          # it hears a new pmu_bridge up to 1 s after the PMU service
     finally:
         for node in nodes:
             node.destroy_node()

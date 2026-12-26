@@ -18,7 +18,7 @@ This directory will hold HomeMy-owned systemd unit and target templates once the
 - `homemy-pmu-bridge.service`: ROS 2 node `pmu_bridge`; forwards the lifecycle state and leaves the shutdown to the manager.
 - `homemy-boot-manager.service`: lifecycle manager (`contracts/ros/lifecycle-manager.md`); fault records in `/var/lib/homemy/faults.jsonl`.
 - `homemy-clock.service`: waits at most 30 s for the right time, then forbids clock jumps. Every ROS service starts after it (`Wants=` and `After=`), the PMU service does not wait. Goes with `../chrony/homemy.conf`. Decision: `docs/decisions/2026-12-24-clock-only-jumps-at-start.md`.
-- `ros.env`: network settings of every ROS program, for `/etc/homemy/ros.env`. Both ROS units above refuse to start without it.
+- `ros.env`: network settings of every ROS program, for `/etc/homemy/ros.env`. Both ROS units above refuse to start without it. It names `fastdds.xml`, for `/etc/homemy/fastdds.xml`: programs hear a restarted one within 1 s instead of 3 s.
 - `homemy-pmu-poweroff.service`: last step of a poweroff (not reboot), wanted by `poweroff.target`.
 - `80-homemy-can0.network`: CAN interface for systemd-networkd.
 - `../polkit/50-homemy-pmu-poweroff.rules`: lets the service account power the computer off (lifecycle manager, or the PMU service with `--poweroff-on-request`).
