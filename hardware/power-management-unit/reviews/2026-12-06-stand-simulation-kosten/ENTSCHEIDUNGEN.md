@@ -654,7 +654,7 @@ Rechnung: `../../rev-a4-layout-280x260/reports/2026-12-24-a4-wandlerfehler.json`
 **Restrisiko:**
 - Nach dem Auslösen ist der Streifen dunkel und warnt nicht mehr vor freigegebenen Antrieben. Die PMU merkt das nicht. Regel: dunkler Streifen bei laufendem Roboter heißt Stopp drücken und ausschalten.
 - Am Lift wird die Diode in diesem Fehler wahrscheinlich zerstört, und weil der Motion-Schalter trennt, fallen die Arme. Ob die Liftmotoren es überstehen, ist offen (Handbuch: höchstens 24 V). Ganz vermeiden lässt sich das nur mit einem galvanisch getrennten Wandler, zum Beispiel Victron Orion-Tr 48/24-5A (Eingang 32 bis 70 V, aus bei 28 V).
-- **Messung des Projektinhabers vom 2026-12-26:** Der vorhandene Lift-Wandler ist nicht galvanisch getrennt. Dieser Fehlerfall ist also möglich; bis zu einem Tausch ist die Schutzdiode Pflicht.
+- Für den Lift überholt durch den Nachtrag vom 2026-12-26 am Ende: getrennter Wandler statt Diode.
 
 **Rückfallweg:** Die Teile sitzen in den Kabeln und lassen sich ohne Eingriff an der Platine entfernen.
 
@@ -697,3 +697,20 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 **Folgen:** Keine Änderung an der Platine. Einzelheiten und Voraussetzungen: `../../../../docs/decisions/2026-12-25-arms-go-down-first.md`. Geprüft nur mit der nachgebildeten PMU.
 
 **Rückfallweg:** `stopp: sofort` je Ereignis in `../../../../contracts/hardware/pmu-events.yaml`, `arms_park_max_ms` auf 10 s.
+
+## Nachtrag 2026-12-26: Lift-Wandler wird getauscht
+
+**Entscheidung des Projektinhabers:** Der Lift bekommt einen galvanisch getrennten Wandler, Victron Orion-Tr 48/24-5A. An der Platine ändert sich nichts.
+
+**Anlass:** Der Projektinhaber hat den vorhandenen Wandler gemessen, er ist nicht getrennt. Legiert darin der Schalter durch, liegen bis 42 V an den Liftmotoren, die laut Handbuch höchstens 24 V vertragen.
+
+**Warum dieser** (Angaben aus dem Datenblatt des Herstellers): Eingang 32 bis 70 V, aus bei 28 V; die PMU fährt den Roboter schon bei 33 V herunter. 5 A Dauerstrom, bei 40 °C 100 W, also rund 4,2 A; beide Liftmotoren brauchen zusammen höchstens 4 A. Trennung 200 V zwischen Eingang, Ausgang und Gehäuse.
+
+**Folgen:**
+- Die Schutzdiode 15KPA24A entfällt. Die Akkuspannung erreicht die Liftmotoren auch bei einem Defekt des Wandlers nicht mehr.
+- Bei Überlast zieht er höchstens rund 6 A. Das Restrisiko aus dem Nachtrag zu E3 vom 2026-12-16 (19 A aus `J8`) entfällt; ohne Sicherung bleibt nur ein Kurzschluss in der Zuleitung.
+- Vor dem Anschluss auf 23,5 V stellen, ab Werk sind es 24,2 V (Schritt 6.12).
+
+**Restrisiko:** Schließt der Wandler innen kurz, trennt der Motion-Schalter, und erhobene Arme fallen wie bei jedem Kurzschluss; das 48-V-Modell hat laut Datenblatt keine Eingangssicherung. Im Kurzschluss liefert er am Ausgang laut Datenblatt bis 25 A. Die Leitung zum Lift ist deshalb 2,5 mm² stark; das dünne letzte Stück zum Motorstecker hält das nicht dauerhaft aus. Energie, die ein Motor beim Bremsen zurückgibt, kann nicht mehr zum Bremschopper; die 24 V werden beim Absenken und Bremsen gemessen (`REV_B_VALIDATION.md`, B04).
+
+**Rückfallweg:** Der alte Wandler mit Schutzdiode 15KPA24A, wie im Nachtrag vom 2026-12-24.

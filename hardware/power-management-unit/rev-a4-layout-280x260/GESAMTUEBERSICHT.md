@@ -137,7 +137,7 @@ Zwischen rund 13 A und 50 A schützt in den einzelnen Abgängen nichts die Leitu
 | 43,2–47,1 V am Akkueingang | sofort | Hauptschalter | alles aus |
 | 48,2–50,7 V | sofort | Sicherungen `U3`, `U4` | Zweig aus, kommt von selbst wieder |
 | 48–53 V | – | Schutzdioden | begrenzen kurze Spitzen |
-| 14–17 / 27–34 V | sofort | Dioden hinter PC- / Lift-Wandler | begrenzen, bis `U3` / Motion-Gate trennt |
+| 14–17 V | sofort | Diode hinter dem PC-Wandler | begrenzt, bis `U3` trennt |
 
 Die beiden unteren Hardware-Fenster überlappen: Hängt die Firmware, kann der Rechner vor den Antrieben ausgehen.
 
@@ -205,7 +205,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 |---|---|---|
 | E1 Kupferschienen | entfallen; Rückleiter breiter im Kupfer | Wärme an RSH1 (111 °C geschätzt eingebaut); Messung in der Erprobung, bis dahin höchstens 35 A dauernd |
 | E3 Abgänge (GP-19) | keine Sicherung je Abgang (gesperrte Anforderungen) | dünne Leitungen nur gemeinsam geschützt; Ruhestromprüfung der Firmware |
-| Lift-Wandler 20 A (2026-12-16) | Modul ohne Typenschild, 20 A | schützt J8 (12 A) und 1,0 mm² nicht mehr; vom Eigentümer getragen |
+| Lift-Wandler (2026-12-26) | Victron Orion-Tr 48/24-5A, galvanisch getrennt, statt des Moduls mit 20 A und seiner Schutzdiode | Überlast bleibt unter den 12 A von `J8`; ein Kurzschluss in der 42-V-Leitung wird wie bisher nur gemeinsam geschützt, am 24-V-Ausgang fließen dann bis 25 A |
 | E4a Arme | Ablegen vor geplantem Abschalten, bis zu 20 s, seit 2026-12-25 überall, wo die Zeit reicht | Kurzschluss, gefährliche Spannung, Schalterdefekt, Stopp-Taster und fehlendes Lebenszeichen lassen die Arme fallen (keine Bremsen); das Lebenszeichen folgt als Schritt 2 |
 | E4b Motion-Schalter defekt | Erkennung durch Firmware über `MOTION_BUS_ADC` | zwei Fehler gleichzeitig (FET + ESP32) bleiben unerkannt |
 | E4c Stopp-Taster | einkanalig an J22 auf den Freigabespeicher; kein zweiter Abschaltweg, kein eigener Trennschalter | ein Einzelfehler kann ihn unwirksam machen; vor jeder Versuchsreihe erproben, der Akkustecker muss erreichbar sein |
@@ -227,7 +227,7 @@ Vollständig: `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` 
 
 1. Prüfung durch eine Fachperson (`../reviews/2026-12-19-pruefkonzept-extern/`, mit dem Nachtrag für A4).
 2. Zusagen des Fertigers und des Bestückers, Lieferbarkeit aller Teile am Bestelltag.
-3. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC und Lift vermessen (der vorhandene Lift-Wandler ist nicht galvanisch getrennt, gemessen 2026-12-26; Tausch empfohlen, nicht entschieden); Sicherung im Akku ablesen.
+3. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC vermessen, den neuen für den Lift nach 6.12 einstellen; Sicherung im Akku ablesen.
 4. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
 5. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
 6. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md).

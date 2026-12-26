@@ -1,6 +1,6 @@
 # Nachtrag zum Prüfkonzept: Prüfgegenstand ist Rev A4
 
-Stand 2026-12-24. Das [Prüfkonzept](PRUEFKONZEPT.md) vom 2026-12-19 gilt mit allen Regeln, Prüfbereichen, Schweregraden und Formaten weiter. Dieser Nachtrag nennt, was für die überarbeitete Platine anders ist.
+Stand 2026-12-26. Das [Prüfkonzept](PRUEFKONZEPT.md) vom 2026-12-19 gilt mit allen Regeln, Prüfbereichen, Schweregraden und Formaten weiter. Dieser Nachtrag nennt, was für die überarbeitete Platine anders ist.
 
 **Prüfgegenstand:** PMU Rev A4, 280 × 260 mm, PCB-SHA-256 `5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df`, KiCad 10.0.9. Alle Freigaben stehen auf `false`.
 
@@ -28,6 +28,7 @@ Zahlen im Prüfkonzept (zum Beispiel in B04 bis B10) beschreiben den Stand vom 2
 | Sicherungen `U3`, `U4`: sicher ein | 31,4 V | ab 22,4 V, aus bei 15,9 bis 17,0 V |
 | Taster gehalten, Hardware trennt | 4,1–9,5 s | 8,8 bis 23,3 s |
 | Leitung zur Bremsbank | 1,5 mm² mit 15-A-Sicherung | 2 × 2,5 mm² ohne Sicherung |
+| Lift-Wandler an `J8` | 20-A-Modul ohne Typenschild | Victron Orion-Tr 48/24-5A, galvanisch getrennt, auf 23,5 V gestellt (2026-12-26) |
 | Akkustufen der Firmware | 33,5 / 33,0 / 31,5 V | 35,0 / 34,5 / 33,0 V, Einschalten ab 33,5 V |
 
 ## 3. Zusätzlich zu prüfen
@@ -47,4 +48,4 @@ Alle Prüfpunkte B01 bis B20 gelten für A4 vollständig. Besonders lohnt der Bl
 
 ## 4. Bewusst entschieden seit dem Prüfkonzept
 
-Zusätzlich zu Abschnitt 7 des Prüfkonzepts: Gesamtübersicht A4, Abschnitt 8, und die Nachträge vom 2026-12-23 und 2026-12-24 in `ENTSCHEIDUNGEN.md`. Prüfer dürfen und sollen widersprechen, wenn sie das Risiko anders bewerten.
+Zusätzlich zu Abschnitt 7 des Prüfkonzepts: Gesamtübersicht A4, Abschnitt 8, und die Nachträge vom 2026-12-23 bis 2026-12-26 in `ENTSCHEIDUNGEN.md`. Prüfer dürfen und sollen widersprechen, wenn sie das Risiko anders bewerten.
