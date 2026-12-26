@@ -261,6 +261,22 @@ def test_poweroff_ready_command(tmp_path):
     assert "PMU aus" in out
 
 
+def test_the_whole_time_counts_for_a_bridge_that_stays_away(setup):
+    """It counted from 0.5 s before the crash. On a busy computer the new bridge came after 3.9 s: motion had locked at once, and
+    raised arms would have dropped (GitHub, 2026-12-26)."""
+    bridge, api, path, _, _ = setup
+    assert bridge.bridge_back_s == bridge_module.BRIDGE_BACK_S == 4.0          # owner decision 2026-12-24
+    bridge.bridge_back_s = 2.0
+    wait_status(bridge, lambda s: True)
+    bridge.param("SAVE_ALL")
+    bridge.command("FAULT_ACKNOWLEDGE")
+    robot = Robot(path, bridge)
+    enable(bridge)
+    robot.dies()
+    states, seconds, planned = how_it_stopped(bridge, 5)
+    assert states[0] == "READY" and 1.8 < seconds < 2.6 and planned is None
+
+
 def test_one_reporter_and_fault_after_it_is_gone(setup):
     bridge, api, path, sim, base = setup
     a, b = Client(path), Client(path)

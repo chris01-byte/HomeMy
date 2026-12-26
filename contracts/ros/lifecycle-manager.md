@@ -16,7 +16,7 @@ Both work with several threads (`MultiThreadedExecutor`), so their subscriptions
 
 | Check | Mandatory | OK when |
 |---|---|---|
-| PMU (built in) | yes | `/pmu/status` younger than 4 s (STALE counts as none; a crashed `pmu_bridge` is back within that time), and the PMU's own fault flag (`pmu_fault_active`, inhibit bit 14) clear; the PMU sets it only once motion is locked if it stops as planned. Never the LED colour: the LED shows FAULT also when this manager reports FAULT. |
+| PMU (built in) | yes | `/pmu/status` younger than 6 s (STALE counts as none; the PMU service waits 4 s for a crashed `pmu_bridge`, and the manager hears the new one up to 1 s later), and the PMU's own fault flag (`pmu_fault_active`, inhibit bit 14) clear; the PMU sets it only once motion is locked if it stops as planned. Never the LED colour: the LED shows FAULT also when this manager reports FAULT. |
 | `mandatory_diagnostics` (parameter, names in `/diagnostics`) | yes | a status of that name younger than 5 s with level OK or WARN |
 | `motion_control_diagnostic` (parameter) | as listed above | name of the motion controller's diagnostic: if this one fails, nobody can lay down the arms |
 | `optional_diagnostics` (parameter) | no | as above; missing gives READY_LIMITED, e.g. the external AI server |

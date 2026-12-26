@@ -36,7 +36,7 @@ from pathlib import Path
 
 from . import local_api, web
 from . import protocol as P
-from .bridge import PmuBridge, SenderLock, SocketCanTransport, UdpTransport
+from .bridge import BRIDGE_BACK_S, PmuBridge, SenderLock, SocketCanTransport, UdpTransport
 
 TAKEOVER_S = 10.0            # the robot software repeats shutdown_takeover every 2 s while it handles the shutdown
 DEFAULT_PASSWORD_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "homemy" / "pmu-service.pw"
@@ -58,6 +58,8 @@ def main(argv=None):
     ap.add_argument("--linux-source", choices=["fixed", "api"], default=None,
                     help="heartbeat state: fixed or from the robot software (default: api with --can, fixed with --sim)")
     ap.add_argument("--api-socket", default=None, help="local interface for the robot software ('' = off)")
+    ap.add_argument("--bridge-back-s", type=float, default=BRIDGE_BACK_S,
+                    help="motion enabled and pmu_bridge gone: wait so long for it before motion locks; for tests on a slow computer")
     ap.add_argument("--poweroff-on-request", action="store_true", help="systemctl poweroff on a PMU shutdown request")
     ap.add_argument("--poweroff-command", default="systemctl poweroff")
     ap.add_argument("--poweroff-delay", type=float, default=10.0, help="s between request and poweroff")
@@ -90,7 +92,9 @@ def main(argv=None):
     if source == "api" and not sock:
         sys.exit("--linux-source api braucht --api-socket")
     state = a.linux_state or ("READY" if a.sim else "SELF_TEST")
-    bridge = PmuBridge(transport, linux_state=state, linux_source=source).start()
+    bridge = PmuBridge(transport, linux_state=state, linux_source=source)
+    bridge.bridge_back_s = a.bridge_back_s
+    bridge.start()
     bridge.follow_emergency_stops()
     api = None
     if sock:

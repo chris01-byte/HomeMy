@@ -42,7 +42,9 @@ class BootManagerNode(Node):
         self.mandatory = self.declare_parameter("mandatory_diagnostics", Parameter.Type.STRING_ARRAY).value or []
         self.optional = self.declare_parameter("optional_diagnostics", Parameter.Type.STRING_ARRAY).value or []
         self.diag_timeout = p("diagnostic_timeout_s", 5.0)
-        self.pmu_timeout = p("pmu_status_timeout_s", 4.0)      # as long as the PMU service waits for a crashed pmu_bridge
+        # The PMU service waits 4 s for a crashed pmu_bridge, and this program hears the new one up to 1 s later. A FAULT before
+        # that locks motion at once, and raised arms drop. How long the drives keep their power is up to the service.
+        self.pmu_timeout = p("pmu_status_timeout_s", 6.0)
         self.poweroff_command = p("poweroff_command", "systemctl poweroff")
         self.fault_log = p("fault_log_path", "/var/lib/homemy/faults.jsonl")
         cfg = core.Config(boot_grace_s=p("boot_grace_s", 5.0), settle_s=p("settle_s", 2.0),

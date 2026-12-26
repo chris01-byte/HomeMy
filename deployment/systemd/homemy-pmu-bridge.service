@@ -19,6 +19,9 @@ ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/i
 Restart=always
 # Back before the PMU service stops waiting for it (4 s), so that the arms can still be laid down.
 RestartSec=500ms
+# Back in 0.3 s even on a busy computer; without priority 1.4 s with 24 busy programs on 4 cores (2026-12-26). Too late, and
+# the arms drop (contracts/ros/pmu-linux.md, "Arms first").
+Nice=-10
 NoNewPrivileges=yes
 
 [Install]
