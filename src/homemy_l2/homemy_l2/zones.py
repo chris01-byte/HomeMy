@@ -50,6 +50,12 @@ def body_distance(points):
                    for lo, hi in BODY], axis=0)
 
 
+def body_ahead(points):
+    """m from base, tower or L2 to what is nearest ahead or beside; one point alone may be noise."""
+    way = body_distance(points[points[:, 0] > 0]) if len(points) else points
+    return float(np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1]) if len(way) >= MIN_POINTS else math.inf
+
+
 @dataclass
 class Zone:
     name: str

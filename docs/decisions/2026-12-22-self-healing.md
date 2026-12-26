@@ -15,7 +15,7 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 - **Do not give up meanwhile.** While the protection lacks an input the mission waits, up to 180 s, and an attempt that ends because of it is not counted (`homemy_mission`, 2026-12-24).
 - **A person is still needed**
   - after switching on, until [the Power button counts as the release](2026-12-22-power-button-releases.md), and after an emergency stop;
-  - if something is still too close after the robot has gone back, or there is no way back;
+  - if something is still too close after the robot has gone back, or there is no way back. That ends by itself since 2026-12-26, once a way back is open or somebody has moved the robot, by hand or by driving it;
   - in the commissioning stages D3 and D4 (`self_release_after: 0`).
 - Not selected: a person after faults (safest, but no autonomy), and going back without a limit.
 
@@ -26,6 +26,8 @@ The owner's requirement: the robot drives as autonomously as possible and needs 
 2026-12-23: after a crash the collision monitor sometimes did not come back at all (one of two identical CI runs). Nav2's lifecycle manager notices the crash after 4 s, tells the monitor to stop, and waits for the answer without a limit (Nav2 1.3.14, no parameter for it). If the new monitor is not up by then, on a busy computer, it waits for the dead one for good. Now `l2.launch.py` starts the manager anew together with the monitor. With a monitor that needs 5 s to start, the old launch file fails every time, and the new one watches again after 8 s (`test_the_monitor_comes_back_even_if_it_starts_slowly`). The robot stood still in the meantime, also before.
 
 2026-12-24, whole software in the driving simulation, in the kitchen door of 71 cm at 5 cm/s: 16 programs paused for 0.6 s each, as on a busy computer. The robot arrived every time; eight of the pauses did not matter, the others cost at most 3 s each. Repeated soon, they used to cost 9 and 18 s, because "did not help" was measured by time only (10 s, which is 50 cm in a door). Now 10 cm or 10 degrees of progress count as well: 94 instead of 122 s for the same drive, 81 s without any pause. On a computer that was too slow by one core, late clouds added up to a wait of 30 s without any trouble, which never came: the latch stayed closed in the door until the mission failed. Late or missing data no longer lengthen the wait, only an obstacle that is still there. Open, in the mission manager: it gives up for good after 11 s without the L2, although the L2 heals itself.
+
+2026-12-26: an independent review of the L2 programs, ordered by the owner. "Needs a person" for want of a way back was a dead end: one missing scan was enough to get there, and nothing but a service call led out, not even driving the robot into the open. In narrow doors every gap in the word of `door_path` made the latch go 12 cm back. An order was over when somebody stood behind the robot for a minute, because the mission did not know the word for it. All three are reproduced and fixed, with tests in `test_latch.py` and `test_drive.py`.
 
 ## Impact
 

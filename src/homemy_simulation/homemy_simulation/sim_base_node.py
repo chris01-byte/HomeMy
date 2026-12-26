@@ -110,6 +110,9 @@ class SimBase(Node):
         declare("total_kg", 0.0)
         declare("casters_mm", "")
         declare("motor_ramps", False)
+        # So long a motor takes to answer: about 2 ms on the wire at 115200 baud, 1 ms in the motor, 1 ms in the USB adapter if the
+        # driver has told it to hurry. An FTDI chip that nobody has told waits for up to 16 ms.
+        declare("bus_answer_ms", 4.0)
         declare("cmd_topic", "/cmd_vel")
         declare("cmd_timeout_s", 0.25)
         declare("physics_rate_hz", 100.0)
@@ -200,7 +203,7 @@ class SimBase(Node):
             self.motors = (Ess23Motor(int(value("left_motor_id"))), Ess23Motor(int(value("right_motor_id"))))
             self.motor_signs = (1.0, -1.0)
             self.bus = Ess23Bus(list(self.motors))
-            self.bus_server = PtyBusServer(self.bus, link)
+            self.bus_server = PtyBusServer(self.bus, link, float(value("bus_answer_ms")) / 1000.0)
         self.world = open_world(world_file, self.geometry, geometry, self.wheel_radius,
                                 str(value("mass_file")), float(value("total_kg")), str(value("casters_mm")))
         self.physical = hasattr(self.world, "imu")

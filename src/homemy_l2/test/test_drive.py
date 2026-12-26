@@ -160,6 +160,24 @@ def test_passes_a_narrow_door_on_the_measured_line(mute):
     assert robot.x >= 0.45
 
 
+def test_gaps_in_the_word_of_door_path_do_not_send_it_back():
+    """0.4 s without it, the posts right beside the arms. They were there for the latch and then gone again: it went 8 to 12 cm
+    back each time and did not get through the door (GitHub, 2026-12-26)."""
+    door, hanging = narrow_door(ahead=0.0, handle=False), {name: {"shoulder": 0.0, "elbow": 0.0} for name in ARMED.arms}
+    robot = VirtualRobot(ARMED, door, Boxes(door), hanging, x=-0.12, door=(-1.2, 1.0), mute={"door": [(2.5, 2.9)]})
+    robot.y = 0.012
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    furthest, stopped = robot.x, False
+    while robot.now < 7.0:
+        robot.step(0.05, 0.03 * math.sin(3 * robot.now))
+        furthest, stopped = max(furthest, robot.x), stopped or robot.latch.closed
+        assert robot.x > furthest - 0.005
+    assert stopped and robot.x > 0.0 and robot.gap() > 0.015        # it stops for them, and goes on after 2.5 s
+
+
 def test_can_go_back_after_standing_in_a_narrow_door():
     """A strut hides a part of the post from the small LiDAR. After 3 s of standing it seemed to be something else, right
     behind an arm, and the robot could not go back (simulation, 2026-12-24)."""

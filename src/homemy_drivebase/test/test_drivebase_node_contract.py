@@ -7,13 +7,22 @@ Hier werden sicherheitskritische Verdrahtungen geprueft, ohne rclpy zu importier
 """
 
 import ast
+import json
 import math
+import os
+import re
+import sys
+import tempfile
 import time
 from pathlib import Path
 import unittest
 
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PACKAGE_ROOT))
+
+from homemy_drivebase.encoder_odometry import EncoderOdometry  # noqa: E402
+
 NODE_PATH = PACKAGE_ROOT / 'homemy_drivebase' / 'drivebase_node.py'
 CONFIG_PATH = PACKAGE_ROOT / 'config' / 'homemy_drivebase.yaml'
 
@@ -52,7 +61,8 @@ def method_class(*names):
             self.args = args
     namespace = {
         'WheelCommand': AnnotationCommand, 'EncoderUpdate': UpdateResult,
-        'time': time, 'math': math, 'Twist': object}
+        'time': time, 'math': math, 'Twist': object,
+        'json': json, 'os': os, 're': re, 'tempfile': tempfile, 'Path': Path}
     module = ast.fix_missing_locations(ast.Module(body=[dummy], type_ignores=[]))
     exec(compile(module, str(NODE_PATH), "exec"), namespace)
     return namespace["Dummy"]
@@ -795,7 +805,7 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node.encoder_tracker, node.loss_noticed, node.modbus_client = Tracker(), False, None
                 node.rs485_port, node.baudrate, node.modbus_timeout_s, node.modbus_retries = 'port', 115200, 0.1, 0
                 node.get_logger, node.odometry_source = (lambda: Logger()), 'encoder_position'
-                node._prepare_encoder_reconnect = lambda: None
+                node._prepare_encoder_reconnect, node._hurry_the_adapter = (lambda: None), (lambda client: None)
                 node._stop_both_motors = lambda force: True
 
                 def notice(node=node, lost_power=lost_power):
@@ -808,6 +818,76 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node._notice_power_loss, node._write_ramps, node._initialize_encoder_feedback = notice, (lambda: True), initialize
                 node._connect_modbus()
                 self.assertEqual(node.known, (resets, caught_up))               # und das vor der ersten neuen Probe
+
+    def test_the_way_goes_on_after_a_crash_but_not_after_a_new_start_of_the_software(self):
+        """Der neue Treiber begann bei null, und fuer die Ortung sprang der Roboter dorthin (Simulation, 26.12.2026)."""
+        with tempfile.TemporaryDirectory() as folder:
+            def driver(run):
+                node = method_class('_resume_odometry', '_remember_odometry')()
+                node.this_run, node.odometry_file, node.get_logger = run, Path(folder) / 'way', lambda: Logger()
+                node.encoder_tracker = EncoderOdometry(         # ein Zaehlschritt ist ein Zentimeter
+                    wheel_radius_m=1.0 / (2.0 * math.pi), wheel_separation_m=0.5, gear_ratio=1.0,
+                    counts_per_motor_revolution=100.0, max_motor_rpm=6000.0)
+                node.x = node.y = node.yaw = 0.0
+                node._resume_odometry()
+                return node
+
+            first = driver(['boot', 1])
+            first._remember_odometry()                              # noch keine Antwort der Motoren: nichts zu merken
+            self.assertEqual(os.listdir(folder), [])
+            first.encoder_tracker.update(100, 100, 3.0)
+            first.encoder_tracker.update(120, 120, 4.0)
+            first._remember_odometry()
+            second = driver(['boot', 1])
+            self.assertAlmostEqual(second.x, 0.2)
+            self.assertTrue(second.encoder_tracker.update(130, 130, 4.5).accepted)
+            self.assertAlmostEqual(second.encoder_tracker.x_m, 0.3)
+            for other in (['boot', 2], ['another boot', 1]):
+                self.assertEqual(driver(other).x, 0.0)
+            for broken in ('', '{}', '[]', '{"run": ["boot", 1]}', (Path(folder) / 'way').read_text()[:-20]):
+                (Path(folder) / 'way').write_text(broken)
+                self.assertEqual(driver(['boot', 1]).x, 0.0)
+
+    def test_the_guard_of_the_motors_is_there_before_the_first_command_and_hears_from_every_round(self):
+        source = NODE_PATH.read_text(encoding='utf-8')
+        start = source.index('self.motor_guard = MotorGuard(')
+        self.assertLess(source.index('elif not self.dry_run and self.allow_rs485:'), start)     # im Trockenlauf keiner
+        self.assertLess(start, source.index('self._connect_modbus()', start))
+        first = method_source('_update').splitlines()[1:3]
+        self.assertEqual([line.strip() for line in first],
+                         ['if self.motor_guard is not None:', 'self.motor_guard.alive()'])
+
+    def test_the_way_is_kept_in_memory_and_every_port_has_its_own(self):
+        """Mehrmals je Sekunde geschrieben: nicht auf die SSD. Ohne XDG_RUNTIME_DIR, also als Systemdienst, nach /dev/shm."""
+        file, before = method_class('odometry_file').odometry_file, os.environ.pop('XDG_RUNTIME_DIR', None)
+        try:
+            self.assertEqual(file('/dev/homemy_drive'), Path(f'/dev/shm/homemy_odometry_{os.getuid()}_dev_homemy_drive'))
+            self.assertNotEqual(file('/dev/homemy_drive'), file('/tmp/homemy_sim_drive_1'))
+            with tempfile.TemporaryDirectory() as folder:
+                os.environ['XDG_RUNTIME_DIR'] = folder
+                self.assertEqual(file('/dev/homemy_drive').parent, Path(folder))
+        finally:
+            os.environ.pop('XDG_RUNTIME_DIR', None)
+            if before is not None:
+                os.environ['XDG_RUNTIME_DIR'] = before
+
+    def test_the_usb_adapter_is_told_to_hurry_before_anything_else_and_may_refuse(self):
+        """Ein FTDI-Chip sammelt Antworten sonst bis zu 16 ms lang."""
+        for refuses in (None, ValueError, OSError):
+            with self.subTest(refuses=refuses):
+                told = []
+
+                def tell(on, told=told, refuses=refuses):
+                    told.append(on)
+                    if refuses is not None:
+                        raise refuses('unbekannt')
+                node = method_class('_hurry_the_adapter')()
+                node.get_logger = lambda: Logger()
+                node._hurry_the_adapter(type('Client', (), {'socket': type('Port', (), {'set_low_latency_mode': staticmethod(tell)})})())
+                self.assertEqual(told, [True])
+                node._hurry_the_adapter(object())           # ohne Anschluss, wie in anderen Fassungen von pymodbus
+        source = method_source('_connect_modbus')
+        self.assertLess(source.index('self._hurry_the_adapter(client)'), source.index('self._stop_both_motors(force=True)'))
 
     def test_without_encoders_it_says_that_it_stands_but_not_before_they_have_ever_spoken(self):
         node = method_class('_odometry_is_missing')()

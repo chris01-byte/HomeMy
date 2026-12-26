@@ -9,12 +9,12 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
-from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, back_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
+from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
-from homemy_l2.zones import AXLE, SWING
+from homemy_l2.zones import AXLE, REAR, SWING
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
 FORWARD = {name: {"shoulder": 0.3, "elbow": 1.3} for name in ROBOT.arms}        # lower arms in view
@@ -381,6 +381,21 @@ def test_gripped_object_is_forgotten_as_an_obstacle():
     assert after.arms_free[0] == LOOK_AHEAD and len(after.obstacles) > 10       # the table stays
 
 
+@pytest.mark.parametrize("before", [(), ("rechts",)], ids=["just gripped", "report missing for a second"])
+@pytest.mark.parametrize("in_a_door", [False, True])
+def test_a_gripped_object_does_not_hold_the_robot_in_a_door(before, in_a_door):
+    """There every point that stands out is remembered on its own. This memory was not cleaned, and the robot stood for 60 s."""
+    box, now = grasp_points(), 10.0
+    bottle = box.centre + np.random.default_rng(2).uniform([-0.04, -0.04, -0.12], [0.04, 0.04, 0.16], (60, 3))
+    wall, f = np.array([(2.0, y) for y in np.arange(-1.0, 1.0, 0.02)]), ObstacleFilter(CARRYING)
+    for holding, count in ((before, 9), ((), 9), (("rechts",), 1)):
+        for _ in range(count):
+            now += 0.115
+            result = f.process(np.vstack([bottle, floor_points()]), CARRY, 0.0, holding, now, (0.0, 0.0, 0.0), wall, in_a_door)
+        assert (result.arms_free[0] < 0.3) == (not holding)
+    assert result.arms_free == (LOOK_AHEAD, pytest.approx(LOOK_ROUND, abs=0.1), pytest.approx(LOOK_ROUND, abs=0.1))
+
+
 def test_switched_on_right_in_front_of_a_low_platform():
     found = drive_past([((0.28, -1, 0), (1.4, 1, 0.04))], 2.5, seconds=2.4)
     assert np.mean([len(points) > 20 for _, points in found]) > 0.95
@@ -566,6 +581,32 @@ def test_a_handle_is_guarded_wherever_the_cells_of_the_filter_lie(beside):
     assert near[:, 1].min() < y0 + 0.02                                             # where it really begins, for the stop zone
 
 
+def beside_a_wall(*more, count=24):
+    """Every result after 1.4 s in front of a wall on the right whose surfaces the small LiDAR sees, standing, in door mode."""
+    boxes = [((-0.4, -0.45, 0.0), (1.2, -0.34, 2.0)), *more]
+    f, plane = ObstacleFilter(ROBOT), outline_at([*boxes, ((-0.4, 0.40, 0.0), (1.2, 0.45, 1.0))], 0.164)
+    found = [f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, True) for i, c in enumerate(clouds(Boxes(boxes), count, HANGING))]
+    return found[12:]
+
+
+@pytest.mark.parametrize("left", [[], [((-0.4, 0.33, 0.85), (1.2, 0.9, 1.3)), ((-0.4, 0.40, 0.0), (1.2, 0.9, 0.85))]], ids=["", "cabinet"])
+def test_something_large_on_one_side_does_not_hide_a_handle_on_the_other(left):
+    """The points of both were compared, whatever lay between them. The handle was gone, and the arm touched it (calculated
+    drive, 2026-12-26)."""
+    low, high = np.array((0.35, -0.34, 1.04)), np.array((0.48, -0.30, 1.055))
+    for result in beside_a_wall((low, high), *left):
+        assert ((result.near > low - 0.04) & (result.near < high + (0.04, 0.02, 0.04))).all(axis=1).sum() >= 2
+
+
+def test_the_noise_of_a_whole_wall_does_not_add_up_to_something_that_stands_out():
+    """219 points before. Around its axis the L2 measures so densely that a few remain, 4 to 8 cm in front of the wall."""
+    wall = ((0.60, -1.0, 0.0), (0.7, 1.0, 2.0))
+    f, plane = ObstacleFilter(ROBOT), outline_at([wall], 0.164)
+    found = np.vstack([f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, True).near
+                       for i, c in enumerate(clouds(Boxes([wall]), 24, HANGING))])
+    assert ((np.abs(found[:, 1]) > 0.1) | (np.abs(found[:, 2] - 0.79) > 0.1)).sum() < 10
+
+
 def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
     """The robot drives up to it and stops 3 cm in front of it with one arm, for 7 s. Then it goes back, and the handle is gone."""
 
@@ -620,7 +661,7 @@ def test_posts_leave_no_ghosts_when_the_robot_turns_in_a_door_and_nobody_notices
 def test_counting_row_for_row_gives_the_same_as_all_pairs():
     rng = np.random.default_rng(6)
     found, counts = rng.uniform((-0.9, -0.9, 0.0), (0.9, 0.9, 1.35), (700, 3)), rng.integers(1, 80, 700)
-    beside = (np.abs(found[:, None, ::2] - found[None, :, ::2]) < OUT_AROUND).all(axis=2)
+    beside = (np.abs(found[:, None] - found[None]) < OUT_AROUND).all(axis=2)
     total, most = _around(found, counts, *OUT_AROUND)
     assert np.array_equal(total, beside @ counts) and np.array_equal(most, (beside * counts).max(axis=1))
 
@@ -632,6 +673,54 @@ def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_t
     beside = before.alone[(np.abs(before.alone[:, 1]) < 0.60) & (before.alone[:, 0] < 1.25)]
     assert 1 <= len(beside) < 10 and (np.abs(beside[:, 2] - 1.05) < 0.06).all()     # the handle
     assert np.array_equal(in_front_of_the_door(None).alone, before.obstacles)       # without the small LiDAR all of it
+
+
+def test_way_back_ends_where_the_base_would_touch():
+    """Its rear corners are round. A chair leg beside one of them, 5 mm ahead of the rear edge, counted as free, and the base
+    touched it after 4 to 58 mm."""
+    base = rounded(np.array((REAR, -0.25, 0.0)), np.array((0.20, 0.25, 0.30)), 0.10)
+    for y in (0.0, 0.14, 0.17, 0.20, 0.22, 0.24, 0.249, -0.22, -0.245):
+        touches = min(s.cast(np.array([(-0.5, y, 0.16)]), np.array([(1.0, 0.0, 0.0)]))[0] for s in base) - 0.5
+        for way in (0.004, 0.05, 0.30):
+            found = back_free(np.array([(touches - way, y, 0.16)] * 2))
+            assert found == pytest.approx(way, abs=0.001)
+    assert back_free(np.array([(-0.10, 0.26, 0.16)] * 2)) == LOOK_AHEAD         # beside the base, not behind it
+    assert back_free(np.array([(-0.15, 0.27, 0.16)] * 2)) < 0.05                # 2 cm beside a corner
+
+
+def test_says_what_may_go_out_of_sight():
+    """Only what the small LiDAR does not see: not posts and leaf, whether or not door_path has measured the door, but the edge
+    of a table right in front of a hanging arm."""
+    def seen(boxes, angles=HANGING, surfaces=True, count=24, **more):
+        f, plane = ObstacleFilter(ROBOT), outline_at(boxes, 0.164) if surfaces else None
+        return [f.process(c, angles, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, **more)
+                for i, c in enumerate(clouds(Boxes(boxes), count, angles))][-1]
+
+    door = narrow_door(ahead=0.05, handle=False)
+    for in_a_door in (True, False):
+        result = seen(door, in_a_door=in_a_door)
+        ahead, left, right, body = result.may_vanish
+        assert ahead == LOOK_AHEAD and min(left, right) > math.radians(70) and body > 0.3
+        assert (min(result.arms_free[1:]) < math.radians(25)) == (not in_a_door)
+    assert min(seen(door, surfaces=False).may_vanish[1:3]) < math.radians(25)               # nobody else sees the posts
+    edge = [((0.10, -0.6, 0.72), (0.9, -0.24, 0.75)), ((0.8, -0.5, 0.0), (0.85, -0.45, 0.72))]     # over the base, before the right arm
+    result = seen(edge)
+    assert result.arms_free[0] < 0.08 and result.may_vanish[0] < 0.08
+    lower_arms_level = {name: {"shoulder": 0.0, "elbow": math.pi / 2} for name in ROBOT.arms}
+    wall = [((0.60, -1.0, 0.0), (0.7, 1.0, 2.0))]                           # the motion gate does not know that they reach so far
+    result = seen(wall, lower_arms_level)
+    assert result.may_vanish[0] == result.arms_free[0] < 0.4 and seen(wall).may_vanish[0] > 0.45
+
+
+def test_for_a_moment_nobody_may_know_what_goes_out_of_sight():
+    f, boxes = ObstacleFilter(ROBOT), narrow_door(ahead=0.05, handle=False)
+    plane, told = outline_at(boxes, 0.164), []
+    for i, cloud in enumerate(clouds(Boxes(boxes), 24, HANGING)):
+        there = i < 9                                                       # then position and scan are missing
+        told.append(f.process(cloud, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0) if there else None, plane if there else None).may_vanish)
+    known = [not math.isnan(ahead) for ahead, *_ in told]
+    assert all(known[:9]) and not any(known[9:16]) and all(known[18:])
+    assert min(told[8][1:3]) > math.radians(70) and min(told[-1][1:3]) < math.radians(25)    # after a second it counts all
 
 
 def test_standing_out_needs_something_to_stand_out_from():

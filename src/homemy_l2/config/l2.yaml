@@ -104,3 +104,4 @@ table_approach:
     creep: 0.05
     back: 0.05                  # m/s, the most that the velocity smoother lets through
     patience: 60.0              # s without any progress before it gives up
+    silence: 180.0              # s without the L2 before it gives up; until then that time does not count as such

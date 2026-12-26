@@ -19,6 +19,8 @@ def generate_launch_description():
                 package="homemy_motion_gate",
                 executable="motion_gate",
                 name="motion_gate",
+                respawn=True,
+                respawn_delay=1.0,
                 parameters=[
                     LaunchConfiguration("motion_gate_params_file"),
                     {"geometry_file": geometry,

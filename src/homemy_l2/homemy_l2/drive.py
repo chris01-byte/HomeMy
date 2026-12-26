@@ -166,8 +166,8 @@ class VirtualRobot:
     scanner: with the STL-27L in the base; without it nobody sees the rear.
     drift: errors of the odometry, share of the way and share of every turn.
     door: (from, to) in m; between these x door_path would say that the robot is on the measured line of a narrow door.
-    mute: {"clouds", "arms", "monitor", "scan" or "odometry" (for the filter): ((from, to), ...)} in seconds, for faults
-    inside the computer.
+    mute: {"clouds", "arms", "monitor", "door", "scan" or "odometry" (for the filter): ((from, to), ...)} in seconds, for
+    faults inside the computer.
     """
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
@@ -270,7 +270,7 @@ class VirtualRobot:
                 if self.stream.status(arrival).usable and cloud.stamp >= self.arms_since:
                     points = self.sensor.pose.to_base(cloud.points)
                     where = self._known(cloud.stamp)
-                    in_a_door = self.door is not None and self.door[0] < self.x < self.door[1]
+                    in_a_door = self.door is not None and self.door[0] < self.x < self.door[1] and not self._silent("door")
                     result = self.filter.process(points, self.angles, self.lowered, self.holding, cloud.stamp, where,
                                                  self.plane.around(where, cloud.stamp), in_a_door)
                     if self.on_surroundings:
@@ -286,8 +286,9 @@ class VirtualRobot:
             if self.governor:
                 self.governor.on_obstacles(stamp, result.near)
             if not self._silent("arms"):
-                for user in filter(None, (self.latch, self.governor)):
-                    user.on_arms(stamp, *result.arms_free, *result.turns_seen, result.back)
+                self.latch.on_arms(stamp, *result.arms_free, *result.turns_seen, result.back, result.may_vanish)
+                if self.governor:
+                    self.governor.on_arms(stamp, *result.arms_free, *result.turns_seen, result.back)
 
     def _control(self, linear, turning):
         if self.governor:

@@ -244,6 +244,8 @@ enum MappingModeText {
             return "wegen eines Fehlers am Roboter beendet"
         case "shutdown":
             return "beim Ausschalten des Roboters beendet"
+        case "map_lost":
+            return "beendet, weil das Kartenprogramm abgestürzt ist. Die Karte bis dahin kannst du noch speichern"
         case let .some(other):
             return "beendet (\(other))"
         }

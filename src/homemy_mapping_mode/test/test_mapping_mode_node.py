@@ -16,7 +16,7 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Joy
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Empty, String
 
 from homemy_mapping_mode.mapping_mode_node import MappingModeManager
 
@@ -54,6 +54,7 @@ class Harness:
         self.lifecycle = self.helper.create_publisher(String, "/homemy/lifecycle/state", LATCHED)
         self.joy = self.helper.create_publisher(Joy, "/joy", 10)
         self.link = self.helper.create_publisher(Bool, "/homemy/controller/link", 10)
+        self.map_lost = self.helper.create_publisher(Empty, "/homemy/localization/map_lost", 10)
         self.executor = SingleThreadedExecutor(context=self.context)
         self.executor.add_node(self.node)
         self.executor.add_node(self.helper)
@@ -216,6 +217,22 @@ def test_fault_ends_mapping_mode(harness):
                       if s["mapping_mode"]["last_end_reason"] == "fault"), None))
     assert ended["mapping_mode"]["state"] == "off"
     assert ended["mapping_mode"]["enable_block_reason"] == "fault"
+
+
+def test_a_crash_of_the_mapping_program_ends_mapping_mode_and_says_why(harness):
+    """It came back with an empty map, and the person drove on without knowing that the rooms before were missing."""
+
+    h = harness()
+    h.spin_until(lambda: h.statuses and h.map_lost.get_subscription_count())
+    h.map_lost.publish(Empty())
+    h.spin(0.3)
+    assert h.statuses[-1]["mapping_mode"]["last_end_reason"] is None                # nobody was mapping
+    ready = lambda: h.lifecycle.publish(String(data="READY"))  # noqa: E731
+    h.spin_until(lambda: h.statuses[-1]["mapping_mode"]["enable_block_reason"] is None, feed=ready)
+    h.send("enable", "on")
+    h.spin_until(lambda: h.active[-1])
+    h.map_lost.publish(Empty())
+    h.spin_until(lambda: not h.active[-1] and h.statuses[-1]["mapping_mode"]["last_end_reason"] == "map_lost")
 
 
 def test_malformed_command_is_refused(harness):

@@ -110,6 +110,12 @@ class Hwt601SerialTransport:
             raise Hwt601TransportError(
                 f'serielle Schnittstelle {self.port} nicht verfuegbar: '
                 f'{error}') from error
+        # Ein FTDI-Adapter wartet sonst bis zu 16 ms, ob noch etwas kommt. Dann sind 100 Fragen je Sekunde nicht zu schaffen.
+        # Andere Adapter kennen die Einstellung nicht und brauchen sie nicht.
+        try:
+            self._serial.set_low_latency_mode(True)
+        except (AttributeError, OSError, ValueError):
+            pass
 
     def close(self) -> None:
         serial_port = self._serial

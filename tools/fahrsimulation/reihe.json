@@ -11,6 +11,8 @@
     {"name": "geschoben", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "nothalt": "ziel", "ausgeben": true},
     {"name": "menschen", "zuhause": "zuhause_2", "ziele": "kueche,schlafzimmer,wohnzimmer,bad", "menschen": "kuechentuer,gegenverkehr,am_ziel,vorbei", "ausgeben": true},
     {"name": "menschen_eng", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,schlafzimmer,flur", "gruendlich": true, "menschen": "aus_der_wohnkueche,badtuer,um_die_ecke,hinterher", "ausgeben": true},
-    {"name": "regal", "zuhause": "zuhause_2", "ziele": "schlafzimmer,flur", "dazu": "schuhregal", "ausgeben": true}
+    {"name": "regal", "zuhause": "zuhause_2", "ziele": "schlafzimmer,flur", "dazu": "schuhregal", "ausgeben": true},
+    {"name": "absturz", "zuhause": "zuhause_2", "ziele": "kueche,flur,schlafzimmer,kuechentisch", "gruendlich": true, "absturz": "drivebase@0.5+amcl@2.0,bt_navigator+motion_gate@2.5,mission_manager,table_approach@approaching_table", "ausgeben": true},
+    {"name": "verdreht", "zuhause": "zuhause_2", "ziele": "kueche,flur,kueche,flur", "verdreht_grad": 3, "ausgeben": true}
   ]
 }

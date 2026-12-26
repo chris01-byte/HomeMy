@@ -51,6 +51,8 @@ def generate_launch_description():
                 executable="scan_normalize",
                 name="scan_normalize",
                 output="screen",
+                respawn=True,
+                respawn_delay=1.0,
                 parameters=[params_file, overlay],
             ),
         ]

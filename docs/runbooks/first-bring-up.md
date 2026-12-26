@@ -227,10 +227,23 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 2. In der örtlichen Datei `dry_run: false` und `allow_rs485: true` eintragen.
 3. Startprofil starten, in der App den Kartiermodus einschalten.
 4. Steuerkreuz kurz nach oben: Beide Räder müssen vorwärts drehen. Dreht eines rückwärts, `invert_left` oder `invert_right` umstellen.
-5. Loslassen: Die Räder stehen innerhalb einer halben Sekunde.
+5. Loslassen: Die Räder stehen innerhalb einer halben Sekunde. Dann nachsehen, ob der Treiber den USB-Adapter schnell gestellt hat:
+
+   ```bash
+   cat /sys/class/tty/$(basename $(readlink -f /dev/homemy_drive))/device/latency_timer
+   ```
+
+   Erwartet: `1`. Steht dort `16`, wartet der Adapter bei jeder Antwort bis zu 16 ms. Er fährt auch so, meldet den Weg der Räder aber seltener; den Wert melden. Gibt es die Datei nicht, hat der Adapter keinen FTDI-Chip, und es ist nichts zu tun.
 6. Steuerkreuz halten und den Controller ausschalten, danach noch einmal halten und außer Reichweite gehen: Die Räder müssen jedes Mal nach deutlich weniger als einer halben Sekunde stehen. Zeit notieren.
 7. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. Dann, nur aufgebockt, **das Steuerkreuz gedrückt halten und den Schalter lösen: Die Räder müssen stehen bleiben**, bis das Steuerkreuz einmal losgelassen wurde. Im Protokoll steht „Die Motoren waren ohne Strom“. Der Treiber merkt das nur daran, dass die Motoren ohne Strom vergessen, was er in sie geschrieben hat. Das ist bisher eine Annahme (`contracts/hardware/drivebase-commissioning.md`). Drehen die Räder von selbst weiter: nicht weitermachen und das Ergebnis im Vertrag festhalten.
-8. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
+8. Nur aufgebockt: Steuerkreuz halten und in einem zweiten Terminal den Treiber abstürzen lassen:
+
+   ```bash
+   pkill -9 -f lib/homemy_drivebase/drivebase
+   ```
+
+   Die Räder müssen sofort stehen: Ein Wächter neben dem Treiber hält sie an. Etwa 2 s später ist der Treiber wieder da, und die Räder drehen weiter, solange das Steuerkreuz gedrückt ist. Stehen sie nicht sofort: Not-Halt, nicht weitermachen.
+9. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
 
 **7.3 Auf dem Boden (H4).** Freie Fläche, niedrige Geschwindigkeit, Person am Not-Halt.
 

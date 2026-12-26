@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import rclpy
 from rcl_interfaces.msg import Parameter as ParameterMsg, ParameterType, ParameterValue
@@ -371,6 +372,21 @@ def launched_plain(launch_file: str, arguments: list[str]):
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
+
+
+def crash(stack, program: str, how: int = signal.SIGKILL) -> None:
+    """End a program of this launch in the middle of its work, like a fault in it: kill -9. With SIGSTOP it hangs instead."""
+
+    domain, killed = f"ROS_DOMAIN_ID={stack['context'].get_domain_id()}".encode(), 0
+    for folder in Path("/proc").iterdir():
+        try:
+            if (folder.name.isdigit() and domain in (folder / "environ").read_bytes().split(b"\0")
+                    and any(Path(part).name == program and "/lib/" in part for part in (folder / "cmdline").read_text().split("\0"))):
+                os.kill(int(folder.name), how)
+                killed += 1
+        except OSError:
+            continue
+    assert killed, f"{program} does not run"
 
 
 def set_parameter(stack, node_name: str, name: str, value) -> None:

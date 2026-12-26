@@ -113,7 +113,8 @@ def test_stops_gently_without_present_data():
 
 
 @pytest.mark.parametrize("command, passes", [
-    ((0.05, -0.003), (0.05, 0.0)), ((-0.05, -0.02), (-0.05, 0.0)), ((0.05, -0.05), (0.0, 0.0)), ((0.0, -0.003), (0.0, 0.0)), ((0.05, 0.003), (0.05, 0.003))])
+    ((0.05, -0.003), (0.05, 0.0)), ((0.05, -0.05), (0.0, 0.0)), ((0.0, -0.003), (0.0, 0.0)), ((0.05, 0.003), (0.05, 0.003)),
+    ((-0.05, -0.02), (-0.05, -0.02)), ((-0.05, -0.2), (-0.05, -0.2))])      # backwards the latch and the motion gate decide
 def test_where_it_must_not_turn_a_slight_curve_becomes_a_straight_line(command, passes):
     """Something is 8 degrees beside the right arm. The way ahead and behind is free."""
     g = governor(arms=(0.8, 1.3, math.radians(8), math.inf, math.inf, 2.0))

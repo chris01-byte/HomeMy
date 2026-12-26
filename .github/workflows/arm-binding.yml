@@ -1,0 +1,28 @@
+name: Arm binding
+
+on:
+  push:
+    paths:
+      - 'integration/arm/**'
+      - 'src/**/package.xml'
+      - '.github/workflows/arm-binding.yml'
+  pull_request:
+    paths:
+      - 'integration/arm/**'
+      - 'src/**/package.xml'
+      - '.github/workflows/arm-binding.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pinned-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The pinned commit lies on the arm's main, and no package exists twice
+        run: python integration/arm/test_arm_binding.py --online

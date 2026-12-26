@@ -228,6 +228,7 @@ class Mission:
     shut_at: Optional[float] = None                 # since when there is no way
     shut_seen_at: float = -math.inf                 # last time at which there was none
     askew: bool = False                 # it is there, but it could not turn as it should
+    started_over: bool = False          # the approach to the table has broken off once
     failures: int = 0                   # all of this order
     counted_from_m: Optional[float] = None      # what was left to drive at the first failure of the present count
     history: list = field(default_factory=list)
@@ -280,10 +281,7 @@ class Mission:
         self.note(now, f"attempt {self.attempt} failed: {reason}")
         if shut and self._waits_for_a_way(now, reason, now - held_up_for):
             return
-        gap = self.protection_missed_at is not None and now - self.protection_missed_at < SAME_FAULT_S
-        if (self.protection_lost_at is not None or gap) and self.pauses < self.policy.max_pauses:
-            self.pauses += 1
-            self.note(now, "not counted: something was missing")
+        if self._was_missing_something(now):
             self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
             return
         # The attempts count for one place. On a way of 9 m two harmless failures, 5 m apart, had left only one more for the rest
@@ -300,6 +298,35 @@ class Mission:
         self.attempt += 1
         self.phase = PHASE_WAITING_RETRY
         self.retry_at = now + self.policy.retry_wait_s
+
+    def in_a_gap(self, now: float) -> bool:
+        """An input of the obstacle protection is missing, or was until just now."""
+
+        gap = self.protection_missed_at is not None and now - self.protection_missed_at < SAME_FAULT_S
+        return self.protection_lost_at is not None or gap
+
+    def _was_missing_something(self, now: float) -> bool:
+        """What ended just now does not count: it is a pause. Only ``max_pauses`` times."""
+
+        if not self.in_a_gap(now) or self.pauses >= self.policy.max_pauses:
+            return False
+        self.pauses += 1
+        self.note(now, "not counted: something was missing")
+        return True
+
+    def start_over(self, now: float, reason: str) -> None:
+        """The approach to the table broke off for something that passes: away from the table, to where the approach starts, and once
+        more. Only once, except while an input of the protection was missing: what comes twice does not pass."""
+
+        self.note(now, f"approach broke off: {reason}")
+        if not self._was_missing_something(now):
+            if self.started_over:
+                self.fail(now, reason)
+                return
+            self.started_over = True
+        self.step, self.attempt = LEAVE, 1
+        self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
+        self.distance_remaining_m = self.counted_from_m = None
 
     def _waits_for_a_way(self, now: float, reason: str, since: float) -> bool:
         """False: it happened too often, now it counts like any other failure. So it always does without ``shut_grace_s``."""
@@ -419,6 +446,11 @@ STOPPED_HINTS = {
 # What the table approach reports (contracts/ros/table-approach.md): its error code -> the result of the mission.
 TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge"}
 TABLE_NOT_REACHED, TABLE_LEAVE_FAILED = "table_not_reached", "table_leave_failed"
+TABLE_INVALID, TABLE_BROKE_OFF = 902, 905       # never tries again; tries once more, for something may only have passed by
+# Nobody takes on the goal of a step any more, neither the program that did nor a new one.
+NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED}
+PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
+ORDER_LOST_HINT = "HomeMY hat den Auftrag vergessen, weil unterwegs ein Programm abgestürzt ist. Gib ihn bitte noch einmal."
 # The mission ends at once with this result: driving on would only polish the floor, and out of a place too close to a wall only a person helps.
 ENDING = {"wheels spin": "wheels_spin", "too close": "too_close"}
 

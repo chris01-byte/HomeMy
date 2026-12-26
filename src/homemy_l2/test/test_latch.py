@@ -11,11 +11,12 @@ class Drive:
     def __init__(self, **limits):
         self.latch, self.now, self.arms = Latch(LatchLimits(**limits)), 100.0, (0.8, 1.0, 1.0)
         self.back = math.nan                                # nobody sees the rear
+        self.may_vanish = None                              # as if only the L2 saw what is near
 
     def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False, little_room=False):
         out = []
         for _ in range(round(seconds / 0.05)):
-            self.latch.on_arms(self.now - 0.1, *self.arms, back=self.back)
+            self.latch.on_arms(self.now - 0.1, *self.arms, back=self.back, may_vanish=self.may_vanish)
             self.now += 0.05
             if clouds:
                 self.latch.on_obstacles(self.now - 0.15, blocked, blocked or little_room)
@@ -382,6 +383,17 @@ def test_forgets_its_way_when_it_was_moved_while_its_wheels_did_not_count(moving
     assert set(moving.run(5.0, (-0.05, 0.0))) == {(0.0, 0.0)}
 
 
+@pytest.mark.parametrize("sure, looks", [(True, False), (False, True)])
+def test_what_was_too_close_to_be_seen_may_still_be_there_if_nobody_knows_whether_it_was_moved(moving, sure, looks):
+    """After a mere "unknown" of the localization it drove straight on against something that the filter hid."""
+    moving.run(2.0, (0.2, 0.0))
+    moving.arms = (0.03, 1.3, 1.3)
+    moving.run(1.0)                                                     # the governor holds it
+    moving.latch.on_moved(sure)
+    moving.arms = (0.8, 1.3, 1.3)
+    assert (moving.run(1.0, (0.1, 0.0))[-1] == (0.0, 0.0)) == looks and moving.latch.closed == looks
+
+
 @pytest.mark.parametrize("sure", [True, False])
 def test_pushing_it_free_is_the_help_it_needed(moving, sure):
     moving.run(62.0)
@@ -406,6 +418,16 @@ def test_waits_on_a_measured_way_while_somebody_stands_behind_it(moving):
     assert steered(2.0, 0.8)[-1] == (-0.05, 0.03)
     assert steered(2.0, 0.04)[-1] == (0.0, 0.0) and moving.latch.behind and "behind" in moving.latch.doing
     assert steered(1.0, 0.8)[-1] == (-0.05, 0.03) and not moving.latch.needs_person
+
+
+def test_says_so_when_it_waits_for_somebody_behind_it_although_it_is_open(moving):
+    """On its way back out of a door, for example. The mission counted an attempt for every 20 s that somebody stood there,
+    and the order was over after a minute (2026-12-26). It reads the last part."""
+    moving.run(2.0, (0.2, 0.0))
+    for back, state in ((0.8, "open"), (0.04, "closed: something is behind it; waits for a clear way"), (0.8, "open")):
+        moving.back = back
+        moving.run(1.0, (-0.05, 0.0))
+        assert moving.latch.state == state and not moving.latch.closed
 
 
 def test_only_what_the_wheels_have_rolled_counts(moving):
@@ -492,7 +514,7 @@ def test_waits_for_somebody_behind_it_and_then_looks_again(moving):
     moving.run(3.0, (0.2, 0.0))
     moving.back, moving.arms = 0.02, (0.03, 1.3, 1.3)
     assert set(moving.run(40.0, (0.2, 0.0))[1:]) == {(0.0, 0.0)}
-    assert not moving.latch.needs_person and moving.latch.doing == "waits: something is behind it"
+    assert not moving.latch.needs_person and moving.latch.state.endswith("; something is behind it; waits for a clear way")
     moving.back, moving.arms = 0.8, (0.8, 1.3, 1.3)
     assert way(moving.run(3.0, (0.2, 0.0)))[0] == pytest.approx(-0.12, abs=0.01)
     assert moving.run(3.0, (0.2, 0.0))[-1] == (0.2, 0.0)
@@ -640,8 +662,7 @@ def test_a_shut_gate_does_not_use_up_the_way_back(moving):
     moving.arms = (0.03, 1.3, 1.3)
     assert wheels(9.0, follow=False)[-1] == (-0.05, 0.0) and moving.latch.doing == "goes back to look again"
     moving.arms = (0.8, 1.3, 1.3)
-    # 12 cm without the 0.3 s that counted until it was clear that the wheels stand
-    assert way(wheels(3.0, follow=True))[0] == pytest.approx(-0.11, abs=0.01) and not moving.latch.needs_person
+    assert way(wheels(3.5, follow=True))[0] == pytest.approx(-0.12, abs=0.01) and not moving.latch.needs_person
     assert moving.run(2.6, (0.2, 0.1))[-1] == (0.2, 0.1)
 
 
@@ -653,8 +674,13 @@ def test_what_a_shut_gate_did_not_let_through_is_no_way(moving):
             moving.latch.on_wheels(0.0, 0.0, moving.now)
             assert moving.run(0.05, command) == [command]
         moving.run(0.6)
-    back = moving.run(20.0, (-0.05, 0.0))                               # 10 cm from the fixture, and 0.3 s of each command
-    assert way(back)[0] == pytest.approx(-0.13, abs=0.01) and abs(way(back)[1]) == pytest.approx(0.11, abs=0.02)
+    for _ in range(15):                                                 # nor does every new try at the shut gate add to it
+        for command, cycles in (((0.1, 0.0), 6), ((0.0, 0.0), 4)):
+            for _ in range(cycles):
+                moving.latch.on_wheels(0.0, 0.0, moving.now)
+                moving.run(0.05, command)
+    back = moving.run(20.0, (-0.05, 0.0))                               # 10 cm and 3 degrees from the fixture
+    assert way(back)[0] == pytest.approx(-0.10, abs=0.01) and way(back)[1] == pytest.approx(-0.05, abs=0.01)
 
 
 def test_a_measured_way_back_is_as_good_as_its_own_but_replaces_nobody_at_the_start(moving):
@@ -679,6 +705,155 @@ def test_a_measured_way_back_is_as_good_as_its_own_but_replaces_nobody_at_the_st
     started.run(1.0)
     started.latch.came = 0.3
     assert steered(started, 2.0) == (0.0, 0.0) and started.latch.needs_person
+
+
+@pytest.mark.parametrize("gap", [0.05, 3.0])
+def test_a_gap_of_the_scan_does_not_call_a_person_for_good(moving, gap):
+    """Without a view to the rear a way older than 60 s is closed. The view was back after one scan, and nobody looked again."""
+    moving.back = 0.8
+    moving.run(3.0, (0.1, 0.0))
+    moving.run(61.0)
+    moving.arms, moving.back = (0.03, 1.3, 1.3), math.nan
+    moving.run(gap, (0.1, 0.0))
+    moving.arms, moving.back = (0.8, 1.3, 1.3), 0.8
+    out = moving.run(6.0, (0.1, 0.0))
+    assert way(out[:60])[0] == pytest.approx(-0.12, abs=0.01) and out[-1] == (0.1, 0.0) and not moving.latch.needs_person
+
+
+@pytest.mark.parametrize("speed, seconds, helps", [((-0.1, 0.0), 3.0, True), ((0.0, 0.3), 2.0, True), ((0.1, 0.0), 1.0, False)])
+def test_driving_it_free_by_hand_is_the_help_it_needed(moving, speed, seconds, helps):
+    """Nothing but a command line could release it: somebody drove it into the open, and every order still failed."""
+    moving.run(62.0)
+    moving.arms = (0.03, 1.3, 1.3)
+    moving.run(5.0, (0.2, 0.0))
+    assert moving.latch.needs_person
+    moving.arms = (0.8, 1.3, 1.3)
+    for _ in range(100):                                                # an arm works, and the robot shakes: nobody drives it
+        for shake in (0.02, -0.02):
+            moving.latch.on_wheels(shake, 0.0, moving.now)
+            moving.run(0.05, None)
+    assert moving.latch.needs_person
+    for _ in range(round(seconds / 0.05)):
+        moving.latch.on_wheels(*speed, moving.now)
+        moving.run(0.05, None)
+    assert (moving.run(3.0, (0.2, 0.0))[-1] == (0.2, 0.0)) == helps
+
+
+def test_a_table_ahead_is_a_way_out_even_when_it_already_needs_a_person():
+    drive = Drive(straight_back=0.45)
+    drive.back = 0.8
+    drive.latch.restarted()
+    drive.run(1.0)
+    drive.arms = (0.03, 1.3, 1.3)
+    drive.run(2.0, (0.05, 0.0))
+    assert drive.latch.needs_person
+    out = []
+    for _ in range(240):
+        drive.latch.on_table_ahead(drive.now)
+        out += drive.run(0.05, (-0.05, 0.0))
+    assert way(out)[0] == pytest.approx(-0.45, abs=0.01) and not drive.latch.needs_person
+
+
+def leave_a_table(drive, seconds):
+    out = []
+    for _ in range(round(seconds / 0.05)):
+        drive.latch.on_table_ahead(drive.now)
+        out += drive.run(0.05, (-0.05, 0.0))
+    return way(out)[0]
+
+
+@pytest.mark.parametrize("speed", [0.12, 0.08, 0.05])
+@pytest.mark.parametrize("calls", [(0.0,), (0.0, 0.01), (0.0, 0.025), (0.0, 0.015, 0.03)])
+def test_goes_back_as_far_as_it_came_in_a_curve(moving, speed, calls):
+    """A controller that steers changes its command every 50 ms. Back it went up to 45 cm for 36, and turned by 25 degrees
+    for 20 (2026-12-26). calls: when the node asks for the output, s after each command."""
+    latch, now, said = moving.latch, moving.now + 1.0, (0.0, 0.0)
+    latch.way.clear()
+    last = now
+
+    def drive(seconds, command):
+        nonlocal now, last, said
+        total = [0.0, 0.0]
+        for i in range(round(seconds / 0.05)):
+            wanted = command(i)
+            latch.on_arms(now - 0.1, *moving.arms, back=0.8)
+            latch.on_obstacles(now - 0.1, False)
+            latch.on_request(*wanted, now)
+            latch.on_command(*wanted, now)
+            for at in calls:
+                total = [t + s * (now + at - last) for t, s in zip(total, said)]
+                last, said = now + at, latch.output(now + at)
+            now += 0.05
+        return total
+
+    drive(0.5, lambda i: (0.0, 0.0))
+    came = drive(3.0, lambda i: (speed, 0.12 + 0.002 * (i % 7)))
+    drive(1.0, lambda i: (0.0, 0.0))
+    back = drive(20.0, lambda i: (-0.05, 0.0))
+    assert back[0] == pytest.approx(-came[0], abs=0.006) and back[1] == pytest.approx(-came[1], abs=math.radians(0.7))
+    assert not latch.way
+
+
+def test_what_is_left_of_the_way_from_a_table_is_no_way_elsewhere():
+    """It was canceled after 20 cm. Later the robot went back 15 cm further than it had come, with nobody to see the rear."""
+    drive = Drive(straight_back=0.45)
+    drive.back = 0.8
+    drive.latch.restarted()
+    drive.run(1.0)
+    assert leave_a_table(drive, 4.0) == pytest.approx(-0.2, abs=0.01)
+    drive.run(1.0)
+    drive.latch.on_stop("stop_zone", drive.now)
+    assert drive.run(4.0, (0.05, 0.0))[-1] == (0.05, 0.0)
+    came = way(drive.run(3.0, (0.05, 0.0)))[0]
+    drive.back = math.nan
+    assert -came - 0.09 < way(drive.run(20.0, (-0.05, 0.0)))[0] < -came
+
+
+def test_at_the_next_table_it_may_go_back_again():
+    """Pushed there without power it had not driven forwards since the last one, and its 45 cm were used up."""
+    drive = Drive(straight_back=0.45)
+    drive.back = 0.8
+    drive.latch.restarted()
+    drive.run(1.0)
+    for _ in range(2):
+        assert leave_a_table(drive, 12.0) == pytest.approx(-0.45, abs=0.01)
+        drive.run(1.0)
+        drive.latch.on_moved(True)
+
+
+def test_a_way_driven_in_reverse_does_not_send_it_forwards():
+    """allow_reverse: it had backed out, the scan failed, and "back" led it forwards again, past every check."""
+    drive = Drive(allow_reverse=True)
+    drive.back = 0.8
+    drive.run(1.0)
+    assert drive.latch.release(drive.now)[0]
+    assert way(drive.run(3.0, (-0.1, 0.0)))[0] == pytest.approx(-0.3)
+    drive.back = math.nan
+    assert set(drive.run(3.0, (-0.1, 0.0))) == {(0.0, 0.0)}
+
+
+def test_after_a_day_of_useless_releases_it_still_waits_half_a_minute(moving):
+    moving.latch.failed = 5000                                          # 2 to that power is no float any more
+    assert moving.latch.patience == 30.0
+
+
+@pytest.mark.parametrize("steers", [True, False])
+@pytest.mark.parametrize("beside", [0, 5, 15])
+@pytest.mark.parametrize("turning", [0.03, -0.2])
+def test_gets_out_backwards_beside_a_wall_even_if_the_command_turns(moving, steers, beside, turning):
+    """Between its arms and a wall there was no room to turn. A command to go back that also turned a little closed the latch,
+    and it asked for a person (2026-12-26). It goes back on its own way, or on the one that door_path has measured."""
+    moving.latch.way.clear()
+    moving.back = 0.8
+    came = way(moving.run(2.0, (0.1, 0.0)))[0]
+    moving.run(1.0)
+    moving.arms, out = (0.8, math.radians(beside), math.radians(beside)), []
+    for _ in range(200):
+        if steers:
+            moving.latch.on_steered_back(moving.now)
+        out += moving.run(0.05, (-0.05, turning))
+        assert not moving.latch.closed
+    assert way(out)[0] == pytest.approx(-0.3 if steers else -came, abs=0.01)
 
 
 def test_does_not_go_back_while_it_is_blind(moving):
@@ -736,6 +911,38 @@ def test_looks_again_when_something_vanishes_beside_a_gently_held_robot(moving):
     out = moving.run(2.0, (0.0, 0.3))
     assert "out of sight" in moving.latch.reason and max(w for _, w in out) <= 0 and way(out)[1] < -0.15
     assert moving.run(3.0, (0.0, 0.3))[-1] == (0.0, 0.3)
+
+
+def test_posts_that_come_and_go_with_the_word_of_door_path_do_not_send_it_back(moving):
+    """In a door the filter leaves the posts to the motion gate while door_path says so. In every gap of that word they were
+    there and then gone again, and after six gaps the robot had used up its way back (GitHub, 2026-12-26)."""
+    free = moving.may_vanish = (0.8, 1.3, 1.3, math.inf)
+    moving.run(3.0, (0.1, 0.0))
+    for _ in range(8):
+        moving.arms, moving.may_vanish = (0.02, 0.0, 0.0), (math.nan,) * 4      # and nobody knows for a moment what it is
+        out = moving.run(0.2, (0.05, 0.02))
+        moving.may_vanish = free
+        out += moving.run(0.2, (0.05, 0.02))
+        moving.arms = (0.8, 1.3, 1.3)
+        out += moving.run(moving.latch.patience + 0.2, (0.05, 0.02))
+        assert min(v for v, _ in out) == 0.0 and out[-1] == (0.05, 0.02) and not moving.latch.hidden
+        moving.run(2.5, (0.05, 0.02))
+
+
+def test_what_only_the_l2_sees_still_sends_it_back(moving):
+    """The edge of a table, for example: over it the small LiDAR sees nothing. Knowing nothing for a moment changes nothing."""
+    moving.run(3.0, (0.1, 0.0))
+    moving.arms, moving.may_vanish = (0.03, 1.3, 1.3), (0.03, 1.3, 1.3, math.inf)
+    moving.run(1.0)                                                             # the governor holds it
+    moving.arms, moving.may_vanish = (0.8, 1.3, 1.3), (math.nan,) * 4
+    moving.run(0.3)
+    assert "ahead" in moving.latch._too_close()
+    moving.may_vanish = (0.8, 1.3, 1.3, math.inf)
+    assert way(moving.run(3.0, (0.1, 0.0)))[0] == pytest.approx(-0.12, abs=0.01)
+    moving.may_vanish = (0.8, 1.3, 1.3, 0.03)                                   # a drawer right in front of the base
+    assert moving.latch._too_close() == set()
+    moving.run(0.1)
+    assert moving.latch._too_close() == {"ahead"}
 
 
 def test_a_door_post_beside_the_arms_does_not_send_it_back(moving):

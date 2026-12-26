@@ -13,7 +13,7 @@ import numpy as np
 from .frames import SCAN_HEIGHT, Pose
 from .scan import ScanView
 from .shapes import Shape, Solids
-from .zones import ARMS_END, AXLE, FRONT, MIN_POINTS, REAR, SIDE, TAIL
+from .zones import ARMS_END, AXLE, FRONT, MIN_POINTS, REAR, SIDE, TAIL, body_ahead
 
 
 @dataclass
@@ -49,6 +49,8 @@ class Result:
     turns_seen: tuple               # (left, right) in rad: how far the L2 sees the way of the arms
     back: float                     # m free behind the base; NaN: nobody sees the rear at the moment
     alone: np.ndarray               # obstacles that stand out from everything the small LiDAR sees, for costmaps and planning
+    may_vanish: tuple               # arms_free and m ahead of the body, only for what may go out of sight when it comes closer:
+                                    # the small LiDAR does not see it. NaN: nobody knows at the moment
     counts: dict = field(default_factory=dict)
 
 
@@ -184,17 +186,18 @@ def _where_they_begin(points, index, counts, share=0.05):
     return points[order[np.cumsum(counts) - counts + (share * (counts - 1)).astype(int)], 0]
 
 
-def _around(found, counts, along, height):
-    """For every cell the sum and the greatest of the counts within this distance in x and z.
+def _around(found, counts, along, aside, height):
+    """For every cell the sum and the greatest of the counts within this distance in x, y, and z.
 
     Row for row: all pairs at once took 40 ms when somebody had walked away close to the robot and left 2 000 cells.
     """
     total, most, order = np.zeros(len(found)), np.zeros(len(found)), np.argsort(found[:, 2])
-    x, z, counts = found[order, 0], found[order, 2], counts[order]
+    (x, y, z), counts = found[order].T, counts[order]
     for begin in range(0, len(z), 64):
         some = slice(begin, begin + 64)
         low, high = np.searchsorted(z, z[some][[0, -1]] + [-height, height], side="left")
-        near = (np.abs(x[some, None] - x[low:high]) < along) & (np.abs(z[some, None] - z[low:high]) < height)
+        near = ((np.abs(x[some, None] - x[low:high]) < along) & (np.abs(y[some, None] - y[low:high]) < aside)
+                & (np.abs(z[some, None] - z[low:high]) < height))
         total[order[some]], most[order[some]] = near @ counts[low:high], (near * counts[low:high]).max(axis=1)
     return total, most
 
@@ -218,11 +221,13 @@ STANDS_OUT = 0.03               # m; a door handle stands out by 5 cm, the avera
 NEAR_THE_ROBOT = 1.5            # m
 SURE = 3                        # measured points in a cell that let it count alone, where a handle fills only one or two
 STOOD_OUT = 0.25                # share of the points of a remembered cell that stood out when they were measured
-# Single points of the last clouds, 7.5 cm along the way and 4 cm in height around a cell: a handle has 116 to 290 there, the
-# noise of a leaf right beside the L2 up to 11 (synthetic L2, noise 1 cm, 2.5 s).
-SURE_OUT, OUT_AROUND = 25, (0.075, 0.04)
+# Single points of the last clouds, 7.5 cm along the way, 10 cm aside, and 4 cm in height around a cell: a handle has 116 to
+# 290 there, the noise of a leaf right beside the L2 up to 11 (synthetic L2, noise 1 cm, 2.5 s). Without the limit aside a
+# cabinet on the left outweighed a handle on the right, and the noise of a whole wall ahead added up (2026-12-26).
+SURE_OUT, OUT_AROUND = 25, (0.075, 0.10, 0.04)
 OUT_REACH = 0.9                 # m from the robot's centre
 RIGHT_BEHIND = 0.20             # m to each side: the straight part of the rear edge and most of its round corners
+TOLD_APART = 1.0                # s without position or scan in which nobody says what only the L2 sees; then it is everything
 
 
 def standing_out(points, surfaces, by=STANDS_OUT, cell=0.01):
@@ -318,15 +323,30 @@ def arms_free(obstacles, moving, body=()):
     return forward, turns[0], turns[1]
 
 
+CORNER = 0.10                   # m, radius of the rear corners of the base (CAD, robot_model.CORNERS)
+ROOM_BESIDE = 0.03              # m that TAIL is wider than the base
+
+
 def back_free(obstacles):
     """How far the robot can go straight back, m. Up to a height of 0.35 m only the base counts, above it the arms.
 
-    The arms end 14 cm ahead of the rear: a door handle behind one of them is so much further away.
+    The arms end 14 cm ahead of the rear: a door handle behind one of them is so much further away. The corners of the
+    base are round: beside them something may stand further ahead than the rear edge and still be in the way.
     """
     beside = np.abs(obstacles[:, 1])
-    way = np.where(beside < TAIL, REAR, -ARMS_END) - obstacles[:, 0]
+    inwards = np.clip(beside - (TAIL - ROOM_BESIDE - CORNER), 0.0, CORNER)
+    way = np.where(beside < TAIL, REAR + CORNER - np.sqrt(CORNER ** 2 - inwards ** 2), -ARMS_END) - obstacles[:, 0]
     way = way[(way > 0) & (beside < np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03))]
     return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
+
+
+def beyond_the_outline(moving):
+    """Does an arm or a held object reach beyond base and hanging arms? The motion gate guards only those with the small LiDAR."""
+    for s in moving:
+        half = np.abs(s.rotation) @ (s.size / 2 if s.kind == "box" else np.array([s.size[0], s.size[0], s.size[1] / 2]))
+        if s.centre[0] + half[0] > FRONT + 0.01 or abs(s.centre[1]) + half[1] > SIDE + 0.01:
+            return True
+    return False
 
 
 REACHING_OUT = 0.40             # m from the axle; what stays within turns inside the stop zones
@@ -413,6 +433,7 @@ class ObstacleFilter:
         self.low = deque()                          # the same with every point near the floor ahead
         self.out = None, np.empty((0, 3)), np.empty(0)      # what stands out: (position of the robot, points, seen at)
         self.near = None                            # (position, points, weights, last seen, rays seen through)
+        self.told_apart = -math.inf                 # when it last knew what only the L2 sees
 
     def _steady_floor(self, plane, stamp):
         """Is the known floor still right? Updates it with the measured plane, None: no floor in view.
@@ -599,6 +620,8 @@ class ObstacleFilter:
             known, seen = known[:0], seen[:0]
         where = then if where is None else where
         known = _seen_from(where, then, known)
+        free = outside(known, self.robot.fixed() + moving, 0.0)                         # where the robot is now, nothing is
+        known, seen = known[free], seen[free]
         age = np.zeros(len(seen)) if stamp is None else stamp - seen
         stays = (age < self.limits.memory) | (age < NEAR_AGE) & (np.hypot(known[:, 0], known[:, 1]) < OUT_REACH)
         old = np.flatnonzero(stays & (age >= self.limits.memory))
@@ -638,6 +661,9 @@ class ObstacleFilter:
                 then, points, *rest = self.near
                 keep = outside(_seen_from(where, then, points), moving, self.limits.arm_margin)
                 self.near = then, points[keep], *(part[keep] for part in rest)
+            then, points, seen = self.out           # forgotten here, it held the robot in a door for 60 s (2026-12-26)
+            keep = outside(_seen_from(where, then, points), moving, self.limits.arm_margin)
+            self.out = then, points[keep], seen[keep]
 
     def _seen_turns(self, moving, angles, lowered, holding):
         """The arms mostly stand still while the robot drives, so the last answer is kept."""
@@ -727,21 +753,39 @@ class ObstacleFilter:
                 # Before a door as well: with averages alone a handle showed up in every other cloud, and the robot knew
                 # of it only when it was right beside it (simulation, 2026-12-24).
                 alone = np.vstack([alone, every_point[present]])
+                standing = self._out_in_a_door(obstacles, stood_out, weights[:, 0], close, every_point)
             if in_a_door:
-                guarded = self._out_in_a_door(obstacles, stood_out, weights[:, 0], close, every_point)
-        around, back = np.empty((0, 3)), math.nan
-        seen_behind = self.watch_rear and stamp is not None and self.scan.fresh(stamp)
+                guarded = standing
+        scanned = around = np.empty((0, 3))
+        seen_behind, back = self.watch_rear and stamp is not None and self.scan.fresh(stamp), math.nan
         if seen_behind:
-            around = self.scan.obstacles(stamp, where)
-            counts = outside(around, moving, limits.arm_margin)                         # a hand low enough to be scanned
-            if in_a_door:                           # the motion gate guards posts and leaf; right behind the base counts twice
-                counts &= (around[:, 0] < REAR) & (np.abs(around[:, 1]) < RIGHT_BEHIND) | self.scan.hidden(stamp) & hidden_too
-            around = around[counts]
+            scanned = self.scan.obstacles(stamp, where)
+            counts = outside(scanned, moving, limits.arm_margin)                        # a hand low enough to be scanned
+            both = counts                           # the motion gate guards posts and leaf; right behind the base counts twice
+            if in_a_door:
+                both = counts & ((scanned[:, 0] < REAR) & (np.abs(scanned[:, 1]) < RIGHT_BEHIND) | self.scan.hidden(stamp) & hidden_too)
+            scanned, around = scanned[counts], scanned[both]
         near = np.vstack([guarded, around])
         if seen_behind:
             back = back_free(near)
+
+        def free_way(points):
+            return *arms_free(points, moving, self.outline), body_ahead(points)
+
+        # Posts and walls do not go out of sight: the small LiDAR goes on seeing them, and the motion gate guards them. When
+        # the word of door_path paused for 0.4 s, the posts were there for the stop latch and then gone again. It took that
+        # for something hidden and went 12 cm back each time, until it knew no way any more (simulation, 2026-12-26).
+        free = may_vanish = free_way(near)
+        if stamp is not None and not beyond_the_outline(moving):
+            if surfaces is not None and not lost:
+                # Close must be what stands out and the average of all, too: right ahead the L2 measures so densely that the
+                # noise of a wall leaves points 4 to 8 cm in front of it, and they come and go.
+                everything = free_way(np.vstack([obstacles, scanned])) if in_a_door else free
+                self.told_apart, may_vanish = stamp, tuple(map(max, everything, free_way(standing)))
+            elif 0 <= stamp - self.told_apart < TOLD_APART:
+                may_vanish = (math.nan,) * 4
         return Result(obstacles, near, thin(rest, limits.voxel), rest,
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
-                      arms_free(near, moving, self.outline), self._seen_turns(moving, angles, lowered, holding), back, alone,
+                      free[:3], self._seen_turns(moving, angles, lowered, holding), back, alone, may_vanish,
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),
                        "obstacles": len(candidates)})

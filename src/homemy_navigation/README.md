@@ -15,6 +15,8 @@ Standort und Wegplanung von HomeMy.
 | Karte gespeichert (gespeicherte Version = Live-Karte) | aus | Kartenserver lädt genau diese Version; AMCL startet an der letzten SLAM-Lage |
 | Start mit gespeicherter Karte | aus | neueste gespeicherte Version; AMCL startet an der zuletzt gesicherten Lage, wenn sie zu genau dieser Karte gehört; passt sie nicht, sucht der Roboter die ganze Karte ab |
 
+**Nach einem Absturz** kommen AMCL, Kartenserver und slam_toolbox leer zurück. Der Manager sieht jede Sekunde nach und richtet sie wieder ein; AMCL bekommt die letzte bekannte Lage plus den Weg der Räder seitdem. Ist er selbst abgestürzt, übernimmt er die Lage von AMCL, das weiterlief. Stürzt slam_toolbox während einer Kartierfahrt ab, ist seine Karte weg: Der Kartiermodus endet mit `map_lost`, damit es der Mensch merkt, und die Karte bis dahin lässt sich noch speichern ([Entscheidung](../../docs/decisions/2026-12-26-every-program-comes-back.md)).
+
 Im Stand rechnet AMCL nur auf Anfrage nach. Nach dem Setzen der Startlage fordert der Manager deshalb bis zu 30 Nachrechnungen an (`request_nomotion_update`), damit der Scan die Lage bestätigt oder widerlegt. Die gesicherte Lage gilt als genau (15 cm, 8°), weil sich ein ausgeschalteter Roboter nicht bewegt.
 
 ## Selbstfinden in der Karte
@@ -48,6 +50,8 @@ An einer echten Karte ist das nicht geprüft.
 
 **Kein Weg gefunden, oder etwas steht im Weg** (`/homemy/localization/look_again` vom Auftrag): Dann gleicht er den Laserblick im Stand mit der Karte ab, bis 60 cm und 60° um die geglaubte Lage, und räumt danach beide Hinderniskarten. Auch die örtliche: Von Weitem sieht der L2 Kopf und Schultern eines Menschen, dicht davor reicht kein Strahl mehr so hoch. Der Platz blieb belegt, als niemand mehr dort stand, und der Roboter gab 55 cm vor dem Ziel auf (ganze Software, 25.12.2026). Was wirklich noch da ist, trägt der L2 aus seinem Gedächtnis sofort wieder ein. An 206 Laserbildern aus Fahrten der Simulation lag dieser Abgleich im Mittel 1,6 cm und höchstens 4,9 cm neben der wahren Lage; AMCL lag an 493 Bildern 2,3 und höchstens 15 cm daneben.
 
+**In einem Raum, den die Karte kaum kennt,** zählen dabei nur die Laserpunkte, die auf bekannten Boden oder an eine bekannte Wand fallen. Nach dem Umdrehen in der Küche stand die Ortung einmal 3° schief. Vom ganzen Laserbild passten 72 %, verlangt sind 85, und so blieb der Fehler: Auf der Kostenkarte standen die Pfosten der 68-cm-Tür doppelt, 57 cm auseinander, und nach zwei Minuten war der Auftrag gescheitert (Simulation, 26.12.2026). Von den Punkten auf bekanntem Boden passten an 384 von 385 aufgezeichneten Halten mindestens 85 %. Mehr als 10 cm und 6° rückt er so nicht auf einmal, denn mit einem Menschen dicht vor sich lag die beste Lage auch einmal 47 cm daneben.
+
 **Hatten die Motoren keinen Strom,** etwa nach einem Not-Halt, kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Sobald sie wieder Strom haben (`/homemy/drivebase/state_json`), vergleicht er zwei Laserbilder: das letzte von vor dem Stromverlust und das erste danach (`scan_pair.py`). Dasselbe tut er, wenn der Treiber einen Motor eine Zeit lang nicht anhalten konnte (`cannot_stop`): Der hat sich dann weitergedreht, und niemand hat es gezählt. Zeigen die Bilder nicht dasselbe, oder kann er es nicht sagen, meldet er das auf `/homemy/localization/moved`. Dann vergisst jeder, was er im Rahmen der Räder weiß, `door_path` den Weg zurück: Auf ihm wäre der Roboter nie gekommen (`contracts/ros/localization.md`).
 
 - Ist höchstens ein Drittel der Strahlenbündel um mehr als 3 cm anders, steht er noch dort.
@@ -75,6 +79,8 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 `launch/slam.launch.py` startet das Programm slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`; ein- und ausgeschaltet wird es allein vom `localization_manager`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.
 
 ## Fahren mit Nav2
+
+Stürzt eines der fünf Programme von Nav2 ab, starten alle fünf zusammen neu; der Auftrag geht danach weiter.
 
 `launch/navigation.launch.py` startet Kartenserver, AMCL, Planer (Theta*, als Ersatz NavFn), `door_path`, Regler (Regulated Pure Pursuit), Geschwindigkeitsglätter und `bt_navigator`. `config/nav2.yaml` folgt den bei Amadeus real gefahrenen Werten (Commit `05439c7`, Regler aus `71d3a87`):
 

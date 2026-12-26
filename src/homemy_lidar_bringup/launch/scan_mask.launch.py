@@ -21,6 +21,8 @@ def generate_launch_description():
                 package="homemy_lidar_bringup",
                 executable="scan_mask",
                 name="scan_mask",
+                respawn=True,
+                respawn_delay=1.0,
                 parameters=[
                     LaunchConfiguration("scan_mask_params_file"),
                     LaunchConfiguration("scan_mask_overlay_params_file"),
