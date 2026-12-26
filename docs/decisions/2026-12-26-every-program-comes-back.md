@@ -45,7 +45,7 @@ Whole software in the driving simulation, second home, `kill -9` in the middle o
 | Drive driver with its guard | after 2 cm (bench with the real driver, 0.10 m/s); the wheels know the way to 5 mm | 2 to 3 s |
 | Drive driver that hangs instead (SIGSTOP), with its guard | after 0.8 s and 9 cm (at first 2.3 s and 24 cm) | 2 to 3 s later |
 | `scan_mask`, `scan_normalize` | after 0.6 s and 2 cm | 3.5 s |
-| `door_path`, in the middle of a 68 cm door | follows its way for 3 to 31 cm, then waits for the margins of the door, and touches nothing | 6 to 16 s |
+| `door_path`, in the middle of a 68 cm door | after 1.2 s and 2 to 5 cm (at first after 3 to 31 cm) | 2 to 8 s |
 | `table_approach`, on the way to the table | after 1.2 s and 11 cm | 12 s |
 | `bt_navigator`, planner, controller, smoother, both lifecycle managers | after 0.7 to 0.9 s and 3 to 7 cm | 9 to 12 s (11 to 15 s before the others were killed at once) |
 | Motion gate | after 0.6 s and 4 cm | 3 s |
@@ -54,7 +54,9 @@ Whole software in the driving simulation, second home, `kill -9` in the middle o
 | `lifecycle_bridge` | after 1.2 s and 10 cm | 5 s |
 | `robot_state_publisher`, map, room and mapping managers, `yaw_rate`, IMU reader | does not notice | |
 
-One crash showed something only at the second look: when AMCL crashed while the robot was in the 68 cm door of the kitchen, `door_path` forgot the door along with the map. It took the back of the wall for its front, moved over for the handle 10 cm too late, and stood in front of it until the mission gave up (GitHub, one of three drives with that crash). Without a measured door it told no margin either, so the L2 stopped the robot there now and then. When `door_path` itself crashed 35 cm deep in that door, the robot stood for good, and once, when it had been working on an answer, the robot followed its old path for 50 s and 33 cm past the goal, until the L2 stopped it. With the rules in the table all of them arrive.
+One crash showed something only at the second look: when AMCL crashed while the robot was in the 68 cm door of the kitchen, `door_path` forgot the door along with the map. It took the back of the wall for its front, moved over for the handle 10 cm too late, and stood in front of it until the mission gave up (GitHub, one of three drives with that crash). Without a measured door it told no margin either, so the L2 stopped the robot there now and then. When `door_path` itself crashed 35 cm deep in that door, the robot stood for good, and once, when it had been working on an answer, the robot followed its old path for 50 s and 33 cm past the goal, until the L2 stopped it. 
+
+The rule for `door_path` took three attempts. At first the robot went on along its last path until something came too near. The controller that leads over the threshold looks 0.7 m ahead and cut off the bend round the handle: after 6 s and 30 cm it stood in front of that, only the way back led on, and nobody knew that way any more after the restart (1 of 4 crashes there). Stopped at once by the motion gate, it stood 25 cm deep, where its own strut hides a post, and the door was not believed. Since both are solved, 7 of 7 crashes arrived with the whole software, 5 to 54 cm deep, nearest 2 cm, and 176 of 178 calculated restarts anywhere in two such doors, both ways, nearest 1.3 cm. In the other two the robot stands and asks for help.
 
 31 of 33 orders with one to three crashes arrived before that, here and on GitHub. In the two others the robot stood still for good after a crash in Nav2, because the first versions asked the other programs of Nav2 to end instead of killing them. Provoked on purpose with the first version, that happened at the first attempt (`test_start_anew_together.py`). Since they are killed, 12 crashes of Nav2 in the middle of four orders did no harm. One more order failed before its crash, for another reason (the position was 3 degrees askew, `src/homemy_navigation/README.md`).
 

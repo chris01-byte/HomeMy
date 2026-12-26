@@ -46,6 +46,11 @@ Three faults in front of doors came to light on the way. All three made the robo
 - The first turn on the spot cost nothing in the search for the way to the line, so straight across seemed as good as at a slant, and the two took turns: 340 degrees in 36 s in front of one door. Now it counts.
 - One noisy view from 0.9 m away, with 5 mm instead of 3 cm of room on the usual line, made the robot search another line, and it kept to such ones, now from the left and now from the right. Now the usual line stays until it is short by 5 mm more, and comes back as soon as it has room.
 
+Two more came to light on 2026-12-26. A long drive of the L2 session on GitHub ended in the bathroom: 1 m in front of its door, with the handle of the open leaf ahead, the robot turned to and fro until the mission gave up. Nothing was touched.
+
+- The line that leads past a handle begins 1.2 m in front of the wall. From nearer by, the way led back to that place as soon as the planner's route kept more than 30 cm away from the leaf, and otherwise onto the line at once. That hook was 17 cm long, but the controllers look 20 and 30 cm ahead: one drove it, the other left it out. Now the line begins where the robot is, unless something stands on it. And no way leads back by less than 35 cm if there is another one.
+- The goal in the bathroom lies 1 m behind the door, and the next one led out through the same door. When the first 10 cm of the path led a little deeper into the room, the robot seemed to be on its way in still. The door was not found a second time in the other direction, and the robot followed the planner's path, which knows neither leaf nor handle, to the wall beside the door. Now a path that comes back through the door counts as the way out.
+
 ## Evidence
 
 Calculated drives (`tools/fahrsimulation/wegprobe.py`: real planner, door rule, gate, and stop zones; a gate that has closed opens again after 0.5 s without a break, the latch after 2.5 s, as the real ones do):
@@ -81,6 +86,15 @@ Whole software in real time:
 | From beside the door post to the bathroom, 2.4 m | 82 to 98 s, 224 to 366 degrees on the spot | 65 to 69 s, 84 to 122 degrees |
 | Start at a desk with an arm 3.6 cm beside the leg of a chair | 136 s without moving, given up | free after 8 s, through two narrow doors in the kitchen after 164 s |
 
+Out of the bathroom again, from 0.9 to 1.2 m in front of its door and up to 21 cm beside the line, the handle known from the way in (added on 2026-12-26):
+
+| | before | now |
+|---|---|---|
+| 32 calculated starts, 0.9 to 1.1 m away | 27 at the first attempt; the others turned by up to 1000 degrees | 31; the last one showed the second fault |
+| 40 other starts, 0.9 to 1.2 m away | not counted | 40, at least 2.8 cm from the handle, no stop |
+| Any room to any other, second and third home | 107 of 107 | 120 of 120, 2.3 cm at the least |
+| Whole software: into the bathroom, on to the bedroom, three places to stop | 1 of 3 long drives on GitHub gave up there | 3 of 3, through the door 49 to 54 s after the order |
+
 A third start shows the limit: an arm 5.6 cm from a wall, the robot turned 8 degrees towards it. Going on along the wall would bring the arm to less than 4.2 cm, so the search finds nothing. The robot turned by 2 degrees whenever the gate opened for a moment, and was free after 82 s. A slower turn, for which the gate looks less far ahead, would solve only one or two of 60 such places.
 
 ## Impact
@@ -91,6 +105,7 @@ A third start shows the limit: an arm 5.6 cm from a wall, the robot turned 8 deg
 
 - `homemy_navigation`: 383 tests passed, 27 of them in `test/test_way_off.py`; the new ones for slanted paths and for one noisy view fail with the software before. With the narrow hall 427, of which the two new cases for it fail with the software before.
 - `homemy_bringup` (all but the long drives), `homemy_drivebase`, `homemy_motion_gate`, `homemy_mission` and `homemy_simulation`: all passed.
+- With the two faults found on 2026-12-26: 375 tests of `homemy_navigation` passed. Seven of the eight new cases fail with the software before.
 - Calculated drives and drives with the whole software as listed above, no contact with anything in any of them. Second home, whole software, kitchen and bathroom through three narrow doors: no stop and no second attempt.
 - The ten long drives on GitHub start with this commit; their results are in pull request 4.
 - Not tested: the real robot.

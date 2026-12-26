@@ -608,6 +608,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 vs, ws, wartet = 0.0, math.copysign(0.20, a) if abs(a) > 0.15 else 0.0, wartet + SCHRITT
                 if wartet < 40.0:                                       # am Ende dieses kurzen Wegs beginnt die Uhr des Reglers neu
                     stand = (t, x, y)
+            elif math.hypot(*(p[-1] - (kx, ky))) < 0.15 < math.dist(p[-1], ziel):
+                vs = ws = 0.0                                           # das Ende eines Wegstücks: Der Regler nennt es erreicht, und gleich wird neu gefragt
             elif R["use_rotate_to_heading"] and abs(a) > R["rotate_to_heading_min_angle"]:
                 vs, ws = 0.0, math.copysign(R["rotate_to_heading_angular_vel"], a)
             else:
