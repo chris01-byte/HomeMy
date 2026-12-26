@@ -45,6 +45,9 @@ def start_anew_together(nodes):
     The manager notices after 4 s that one is gone, shuts the others down, and waits without a limit for the answer of the one that
     is not there (Nav2 1.3.14, see homemy_l2/launch/l2.launch.py). A manager that only starts anew gives up at once, because three of
     the four are active already. Nothing is lost with them: the way is planned anew every second, and the costmaps fill themselves.
+
+    The manager, the last of ``nodes``, is killed at once. Asked to end, it had just noticed that the others were going, waited for the
+    dead one and did not hear anything any more; the robot stood still for good (whole software, 2026-12-26).
     """
     leaving = set()             # stopped from here; their exit is no crash
 
@@ -63,7 +66,10 @@ def start_anew_together(nodes):
                 leaving.difference_update(deaf)
                 return tell(deaf, signal.SIGKILL)
 
-            return [*tell(others, signal.SIGTERM), TimerAction(period=PATIENCE_S, actions=[OpaqueFunction(function=insist)])]
+            manager = nodes[-1]
+            return [*tell([manager] if manager in others else [], signal.SIGKILL),
+                    *tell([node for node in others if node is not manager], signal.SIGTERM),
+                    TimerAction(period=PATIENCE_S, actions=[OpaqueFunction(function=insist)])]
         return stop_the_others
 
     return [RegisterEventHandler(OnProcessExit(target_action=node, on_exit=on_exit(node))) for node in nodes]
