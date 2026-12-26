@@ -44,12 +44,13 @@ Vier Sitzungen arbeiten gleichzeitig am selben Roboter, jede auf ihrem Zweig. Re
 2. Nach jedem fertigen Baustein wird zusammengefuehrt: die anderen Zweige in den eigenen mergen, testen, hochladen und den anderen Sitzungen den Commit nennen.
 3. Was fuer alle Sitzungen gilt, steht in dieser Datei und nicht nur im Chat.
 4. GitHub fuehrt den Zweig nach jedem Push probeweise mit jedem der anderen zusammen (`Branches fit together`). Ist das rot, geht Zusammenfuehren vor neuer Arbeit.
+5. Was fuer Amadeus und HomeMY gilt (Arm, Auftraege in Worten, Gegenstaende finden), liegt in gemeinsamen Repositorys und wird in fester Version eingebunden, nie kopiert ([Entscheidung](docs/decisions/2026-12-26-one-repository-per-robot.md)). Nach `main` kommt der gemeinsame Stand nur als Merge-Commit, nie als Squash, und nur mit einem Ja des Eigentuemers.
 
 | Zweig | Gebiet |
 | --- | --- |
 | `claude/l2-integration` | `src/homemy_l2`, `hardware/l2-mount`, `tools/l2_mount`, `tools/lidar_study` |
 | `claude/elegant-galileo-ymh7qq` (PMU) | `hardware/power-management-unit`, `firmware`, `deployment`, `src/homemy_pmu_service`, `src/homemy_pmu_bridge`, `src/homemy_boot_manager`, `contracts/hardware/pmu-*`, in `contracts/ros` die Dateien `lifecycle-manager.md`, `motion-control.md` und `pmu-linux.md` |
-| `claude/elegant-volta-xvjv5r` (Arm) | `docs/knowledge/arm-integration.md`, `hardware/arm-body-model`, die Entscheidungen zum Arm in `docs/decisions`; die Software des Arms und die gepflegte Fassung von `homemy_gripper` liegen im Arm-Repository |
-| `claude/fahrsimulation` | alles andere unter `src/` ausser `homemy_gripper`, das Uebrige in `contracts/ros`, dazu `contracts/api`, `tools/fahrsimulation*` |
+| `claude/elegant-volta-xvjv5r` (Arm) | `docs/knowledge/arm-integration.md`, `hardware/arm-body-model`, `integration/arm`, die Entscheidungen zum Arm in `docs/decisions`; die Software des Arms und des Greifers liegt im Arm-Repository |
+| `claude/fahrsimulation` | alles andere unter `src/`, das Uebrige in `contracts/ros`, dazu `contracts/api`, `tools/fahrsimulation*` |
 
 Der Rest gehoert niemandem fest, zum Beispiel `ios/`, `contracts/hardware`, `docs/` und `CURRENT_STATE.md`: erst zusammenfuehren, dann klein aendern und gleich hochladen. Eine neue Sitzung traegt ihren Zweig hier und in `.github/workflows/branches.yml` ein.

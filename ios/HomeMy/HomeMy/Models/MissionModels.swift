@@ -261,6 +261,8 @@ enum MissionText {
             return "dem Kollisionsschutz fehlten zu lange Daten vom L2"
         case "wheels_spin":
             return "die Räder drehen durch, zum Beispiel an einer Teppichkante"
+        case "too_close":
+            return "steht zu dicht an etwas und weiß nicht, wie er dorthin kam; bitte von Hand ein Stück davon wegfahren"
         case "table_leave_failed":
             return "kam nicht vom Tisch weg; steht etwas hinter dem Roboter?"
         case "table_no_edge":
@@ -269,6 +271,8 @@ enum MissionText {
             return "kam nicht bis an den Tisch"
         case let .some(other) where other.hasPrefix("navigation_failed"):
             return "kein Weg gefunden oder Weg blockiert"
+        case "goal_rejected":
+            return "die Navigation hat das Ziel nicht angenommen"
         case let .some(other) where other.hasPrefix("lifecycle_"):
             return "der Roboter meldet einen Fehler oder wird ausgeschaltet"
         case let .some(other):
