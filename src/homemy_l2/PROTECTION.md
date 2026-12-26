@@ -169,7 +169,7 @@ An emergency stop needs nothing here: it [ends the order](../../docs/decisions/2
 is open, too. The mission reads the last part. While an input is missing no drive can
 succeed, but the input comes back by itself, after a restart of the L2 within two minutes: whoever
 gives the robot its orders should wait and not give up (`test_the_state_tells_a_missing_input_from_an_obstacle`).
-`self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.
+`self_release_after: 0.0` (stages D3 and D4) in the robot's local file switches all of this off in the latch.
 
 **All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`.** With the
 shared memory of Fast DDS, killing one program left others without data for good (found on 2026-12-22).

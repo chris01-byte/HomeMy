@@ -73,9 +73,9 @@ stage D2 has measured the real sensor.
 
 Input: `l2/points`, `arm_rechts/joint_states`, `arm_links/joint_states` and `lift/joint_states`
 (joint `lift`, metres below the top), and `arm_rechts/greifer/status`, `arm_links/greifer/status`
-(JSON of the arm's gripper node, only `haelt` is used). The body comes from `ROBOTERARM_KOERPER`
-([`homemy.yaml`](../../hardware/arm-body-model/homemy.yaml)), the arm links from the collision
-shapes in the arm's URDF.
+(JSON of the arm's gripper node, only `haelt` is used). The body comes from
+[`homemy.yaml`](../../hardware/arm-body-model/homemy.yaml) of the clone in which this was built, or from
+the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes in the arm's URDF.
 
 | Output | Content |
 | --- | --- |
@@ -244,11 +244,15 @@ Connecting a real L2: [`ANSCHLUSS.md`](../../hardware/l2-mount/ANSCHLUSS.md). Co
 After `colcon build` (Ubuntu 24.04, ROS 2 Jazzy):
 
 ```sh
-export ROBOTERARM_KOERPER=$PWD/hardware/arm-body-model/homemy.yaml
 ros2 launch homemy_l2 l2.launch.py sim:=true arms:=false   # synthetic L2, robot without arms
 ros2 launch homemy_l2 l2.launch.py                         # real L2 and both arms (roboterarm_description)
 ros2 service call /stop_latch/release std_srvs/srv/Trigger # with protection:=true
 ```
+
+Values of one robot, such as other network addresses or `self_release_after: 0.0` of the stop latch in the stages D3 and D4,
+stand in its local file, `~/.config/homemy/robot_local.yaml` or the one with which the whole robot is started
+(`robot_params_file`): a section per program, `l2_driver`, `l2_filter`, `table_edge`, `collision_monitor`, `stop_latch`,
+`table_approach`. The log names the file. A simulated L2 does not read it.
 
 The tests of the nodes are skipped where ROS 2 is not sourced, those with Nav2 where it is missing.
 

@@ -4,7 +4,9 @@ sim:=true uses the synthetic L2 on this computer instead of the device.
 sim:=home listens to this computer as well, but another program plays the L2: sim_l2 of homemy_simulation.
 arms:=false runs the filter without arms, only while none is mounted.
 filter:=false starts the driver alone.
-The measured mount (homemy_l2 einmessen) is used if its file exists, otherwise the planned one.
+The measured mount (homemy_l2 einmessen) is used if its file exists, otherwise the planned one. So are the local values of this
+robot, with sections for the programs here, such as stop_latch: the file with which the whole robot was started
+(robot_params_file), or without that ~/.config/homemy/robot_local.yaml.
 protection:=true adds Nav2's collision monitor and the stop latch; they need odom and cmd_vel_smoothed.
 With it also comes table_approach, which drives to a table when it is asked to (table_approach:=false: without).
 """
@@ -58,8 +60,13 @@ def start(context):
         for name in ("lidar_port", "host_port"):
             if LaunchConfiguration("l2_" + name).perform(context):
                 local[name] = int(LaunchConfiguration("l2_" + name).perform(context))
+    given = LaunchConfiguration("l2_params_file").perform(context) or context.launch_configurations.get("robot_params_file")
+    of_robot = Path(given or "~/.config/homemy/robot_local.yaml").expanduser()
+    own = [str(of_robot)] if of_robot.is_file() and not simulated else []
+    if own:
+        actions.append(LogInfo(msg=f"L2: local values of this robot from {of_robot}"))
     actions.append(Node(package="homemy_l2", executable="l2_driver", name="l2_driver", **HEAL,
-                        parameters=[config, local]))
+                        parameters=[config, local, *own]))
     if is_true("filter"):
         robot = {"body_model": LaunchConfiguration("body_model"), "with_arms": is_true("arms")}
         if is_true("arms"):
@@ -71,24 +78,24 @@ def start(context):
         measured = [str(mount)] if mount.is_file() and not simulated else []
         actions.append(LogInfo(msg=f"L2 mount: {'measured, ' + str(mount) if measured else 'planned, not measured'}"))
         actions.append(Node(package="homemy_l2", executable="l2_filter", name="l2_filter", **HEAL,
-                            parameters=[config, *measured, robot]))
+                            parameters=[config, *measured, robot, *own]))
         actions.append(Node(package="homemy_l2", executable="table_edge", name="table_edge", **HEAL,
-                            parameters=[config]))
+                            parameters=[config, *own]))
     if is_true("protection"):
         nav2 = str(Path(get_package_share_directory("homemy_l2")) / "config" / "nav2_l2.yaml")
         monitor = Node(package="nav2_collision_monitor", executable="collision_monitor", name="collision_monitor",
-                       parameters=[nav2], **HEAL)
+                       parameters=[nav2, *own], **HEAL)
         manager = Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
                        parameters=[{"autostart": True, "node_names": ["collision_monitor"]}], **HEAL)
         actions += [
             monitor, manager,
             RegisterEventHandler(OnProcessExit(target_action=monitor, on_exit=lambda _, context: anew(manager, context))),
             Node(package="homemy_l2", executable="speed_governor", name="speed_governor", **HEAL),
-            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", parameters=[nav2], **HEAL)]
+            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", parameters=[nav2, *own], **HEAL)]
         if is_true("table_approach"):
             edge = yaml.safe_load(Path(config).read_text())["table_edge"]["ros__parameters"]       # the same edges as table_edge
             actions.append(Node(package="homemy_l2", executable="table_approach", name="table_approach",
-                                parameters=[edge, config], **HEAL))
+                                parameters=[edge, config, *own], **HEAL))
     return actions
 
 
@@ -104,9 +111,11 @@ def generate_launch_description():
         DeclareLaunchArgument("arms", default_value="true"),
         DeclareLaunchArgument("filter", default_value="true"),
         DeclareLaunchArgument("mount_file", default_value="~/.config/homemy/l2_einbau.yaml"),
+        DeclareLaunchArgument("l2_params_file", default_value="",
+                              description="local values, as in homemy_bringup/config/robot_local.example.yaml; empty: those of the robot"),
         DeclareLaunchArgument("protection", default_value="false"),
         DeclareLaunchArgument("table_approach", default_value="true"),
         DeclareLaunchArgument("body_model", default_value=EnvironmentVariable("ROBOTERARM_KOERPER", default_value=""),
-                              description="hardware/arm-body-model/homemy.yaml"),
+                              description="hardware/arm-body-model/homemy.yaml; empty: that of this clone"),
         OpaqueFunction(function=start),
     ])
