@@ -323,17 +323,20 @@ class Latch:
             self.clear_since = None
         elif self.held_since is not None and now - self.held_since > limits.hold_time:
             self.close("collision monitor holds the robot", now, only_data=self.only_data)
-        arms_stop = self._arms_stop(linear, turning, now)
+        free_reverse = limits.allow_reverse and self.rear_seen
+        back = linear < -STILL and not free_reverse
+        # On its way back it does not turn as the command says, or door_path has measured that way, and beside it the motion
+        # gate knows more exactly.
+        arms_stop = self._arms_stop(linear, 0.0 if back else turning, now)
         if arms_stop:
             self.close(arms_stop, now)
-        back = linear < -STILL and not (limits.allow_reverse and self.rear_seen)
         kind = "ahead" if linear > STILL else "back" if linear < -STILL else "left" if turning > 0 else "right"
         close = self._too_close()
         if self._out_of_sight(kind, close) and asked and not still and not self.closed:
             self.close("something very close went out of sight", now)
             close = {kind}
         elif self.closed and asked:                 # what is close beside the robot does not matter ahead
-            wanted = _directions(*self.request)
+            wanted = _directions(self.request[0], 0.0 if self.request[0] < -STILL and not free_reverse else self.request[1])
             close = {side for side in wanted if side in close or self._out_of_sight(side, close)}
         else:
             close = set()

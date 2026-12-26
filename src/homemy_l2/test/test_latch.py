@@ -836,6 +836,25 @@ def test_after_a_day_of_useless_releases_it_still_waits_half_a_minute(moving):
     assert moving.latch.patience == 30.0
 
 
+@pytest.mark.parametrize("steers", [True, False])
+@pytest.mark.parametrize("beside", [0, 5, 15])
+@pytest.mark.parametrize("turning", [0.03, -0.2])
+def test_gets_out_backwards_beside_a_wall_even_if_the_command_turns(moving, steers, beside, turning):
+    """Between its arms and a wall there was no room to turn. A command to go back that also turned a little closed the latch,
+    and it asked for a person (2026-12-26). It goes back on its own way, or on the one that door_path has measured."""
+    moving.latch.way.clear()
+    moving.back = 0.8
+    came = way(moving.run(2.0, (0.1, 0.0)))[0]
+    moving.run(1.0)
+    moving.arms, out = (0.8, math.radians(beside), math.radians(beside)), []
+    for _ in range(200):
+        if steers:
+            moving.latch.on_steered_back(moving.now)
+        out += moving.run(0.05, (-0.05, turning))
+        assert not moving.latch.closed
+    assert way(out)[0] == pytest.approx(-0.3 if steers else -came, abs=0.01)
+
+
 def test_does_not_go_back_while_it_is_blind(moving):
     moving.run(1.0, (0.2, 0.0))
     moving.arms = (0.03, 1.3, 1.3)
