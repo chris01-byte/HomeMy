@@ -27,7 +27,7 @@ from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import Bool, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .approach import ApproachLimits, TableApproach
+from .approach import ApproachLimits, TableApproach, arm_rule
 from .edge import EdgeFinder, EdgeLimits
 from .filter_node import measured_at, read_cloud, seconds
 from .frames import rotation_of
@@ -35,7 +35,8 @@ from .latch_node import BOOT_ID, keep
 from .parameters import parameter
 
 ARMS = {"": None, "rechts": "rechts", "links": "links"}
-NOT_VALID, NO_EDGE, NOT_ARRIVED = 902, 904, 905     # of nav2_msgs/action/DockRobot
+NOT_VALID, NO_EDGE, NOT_ARRIVED, OUT_OF_REACH = 902, 904, 905, 906      # of nav2_msgs/action/DockRobot; 906 there: it stands,
+                                                    # but does not get what it came for
 LOOKS, DRIVES, AGAIN = 2, 3, 5                      # its feedback
 DOES = {"looks for the edge": LOOKS, "checks the place": LOOKS, "looks whether it stands at a table": LOOKS,
         "goes back to try again": AGAIN, "goes back": AGAIN}
@@ -51,6 +52,17 @@ def table_file():
     return Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / f"homemy_table_{os.getuid()}"
 
 
+def rule_of_the_arm(node):
+    """None on a robot without the arm's package, such as most simulations: then 0.28 m, up to 0.79 m high, as before."""
+    try:
+        return arm_rule()
+    except ImportError:
+        node.get_logger().info("no roboterarm_planning here: always the same distance from a table, and none above 0.79 m")
+    except Exception as error:                      # a broken arm package must not keep the robot from its tables
+        node.get_logger().error(f"the arm's rule for the distance does not work: {error}")
+    return None
+
+
 class TableNode(Node):
     ORDER = "/homemy/mission/drive_active"
 
@@ -60,7 +72,8 @@ class TableNode(Node):
         def limits(kind):
             return kind(**{name: parameter(self, name, value) for name, value in vars(kind()).items()})
 
-        self.limits, self.finder = limits(ApproachLimits), EdgeFinder(limits(EdgeLimits), parameter(self, "clouds", 2))
+        self.limits, self.rule = limits(ApproachLimits), rule_of_the_arm(self)
+        self.finder = EdgeFinder(limits(EdgeLimits), parameter(self, "clouds", 2), from_afar=True)
         self.odom, self.base = parameter(self, "odom_frame", "odom"), parameter(self, "base_frame", "base_footprint")
         self.goal, self.run, self.sent, self.others = None, None, deque(maxlen=40), 0
         self.unsure = False                         # an approach must first see whether it stands right at a table, and leave it
@@ -259,7 +272,7 @@ class TableNode(Node):
                 return
             r, p = t.rotation, t.translation
             x, y, _ = rotation_of(r.w, r.x, r.y, r.z) @ np.array([o.x, o.y, o.z]) + [p.x, p.y, p.z]
-            run = TableApproach((x, y), ARMS[request.dock_type], self.limits)
+            run = TableApproach((x, y), ARMS[request.dock_type], self.limits, self.rule)
         self.run = run
 
     def _drive(self, now, where):
@@ -279,7 +292,8 @@ class TableNode(Node):
             self.unsure = False
             self._anew()                            # and now to the table
         elif run.done:
-            self._end(0 if run.state != "gave up" else NO_EDGE if run.unseen else NOT_ARRIVED, run.why)
+            why_not = NO_EDGE if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
+            self._end(why_not if run.state == "gave up" else 0, run.why)
         elif self.leaving and 0 < self.goal.request.max_undocking_time < now - self.started:
             self._end(NOT_ARRIVED, "took longer than max_undocking_time")
 
