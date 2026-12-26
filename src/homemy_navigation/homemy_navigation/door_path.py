@@ -944,6 +944,9 @@ def tightness(lane: Lane, along: float, obstacles: np.ndarray, limits: Limits) -
     return max(0.0, limits.margin + limits.slack - room)
 
 
+HOOK = 0.35             # m: a way back that ends sooner is none. The controllers look up to 0.30 m ahead and leave it out
+
+
 def approach(p: np.ndarray, keep: int, middle: int, lane: Lane, obstacles: np.ndarray, limits: Limits, standing: bool,
              last: Optional[float] = None, through: bool = False, heading: Optional[float] = None) -> Optional[tuple]:
     """(head of the path, start of the straight run) to the point on the lane from which the robot goes straight.
@@ -959,18 +962,21 @@ def approach(p: np.ndarray, keep: int, middle: int, lane: Lane, obstacles: np.nd
     if standing and lane.course is not None and abs(lane.course[0, 0] - q[keep, 0]) < 1e-6:
         return p[:keep], float(q[keep, 0])              # the line begins where the robot is
     if standing and -max(limits.before, lane.join + 0.10) < q[keep, 0] < limits.longest and abs(q[keep, 1]) < 0.25:
-        # Already in front of the door, or in it: on the lane at once, if the route leads there too. Close to a handle and
-        # almost on the lane also if the route keeps away from the leaf: back to where the lane begins it would have to turn
-        # round beside the handle.
+        # Already in front of the door, or in it: on the lane at once, if the route leads there too. Where the lane past a handle has
+        # begun already also if the route swings out round the leaf, unless something stands on the lane. Back to its beginning it would
+        # have to turn round beside the handle. And from 1 m in front of the wall that way was shorter than the controllers look ahead: with
+        # one path back and the next one forwards the robot turned to and fro there, up to 1000 degrees, until the mission gave up (whole
+        # software on GitHub, 2026-12-26).
         along, aside = float(q[keep, 0]), abs(float(lane.beside(p[keep][None])[0, 1]))
-        near = -lane.join < along < 0.0 and aside < 0.06
-        if np.all(np.abs(q[keep:middle + 1, 1]) < 0.30) or near and not occupied(lane, obstacles, limits, along, 0.0):
+        begun = -lane.join < along < 0.0
+        if np.all(np.abs(q[keep:middle + 1, 1]) < 0.30) or begun and not occupied(lane, obstacles, limits, along, 0.0):
             at_once = p[:keep], along
             # A handle in front of the wall: from ``join`` on it must be on the lane beside it. At a slant an arm would pass it at less
             # than the 2 cm at which the L2 stops the robot.
             if not through or aside < 0.08 or along > -max(0.45, lane.join):
                 return at_once
-    ways = []
+    ways, hooks = [], []
+    here = (-float(q[keep, 0]), float(lane.beside(p[keep][None])[0, 1])) if standing else (math.inf, 0.0)
     if middle < keep:
         return None                                     # behind the wall, but beside the lane
     for before in np.arange(0.35, max(limits.longest, lane.join + 0.10) + 0.01, 0.05):
@@ -983,11 +989,12 @@ def approach(p: np.ndarray, keep: int, middle: int, lane: Lane, obstacles: np.nd
         if way is not None:                             # 10 cm more of straight run are worth 17 degrees more of turning
             tight = tightness(lane, -before, obstacles, limits)             # there the motion gate would stop the turn
             other = 0.6 if last is not None and abs(before + last) > 0.03 else 0.0
-            ways.append((way[0] + 3.0 * max(0.0, limits.before - before) + 1.0 * max(0.0, before - limits.before) + 40.0 * tight + other,
-                         float(before), way[1]))
-    if not ways:
+            hook = before > here[0] + 0.02 and math.hypot(before - here[0], here[1]) < HOOK
+            (hooks if hook else ways).append((way[0] + 3.0 * max(0.0, limits.before - before) + 1.0 * max(0.0, before - limits.before)
+                                              + 40.0 * tight + other, float(before), way[1]))
+    if not ways and (at_once is not None or not hooks):
         return at_once
-    _, before, way = min(ways, key=lambda w: w[0])
+    _, before, way = min(ways or hooks, key=lambda w: w[0])
     return np.vstack([p[:keep], way]), -before
 
 
@@ -1807,7 +1814,7 @@ class DoorPath:
                 self.handles.append((k.door, out, k.far()))
         for k in known:                                 # planned anew while the robot is in the door: the path begins behind the wall
             q = (k.seen or k.door).local(path[[0, min(6, len(path) - 1)]])
-            if not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0]:
+            if not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0] and not self._leads_back(path, k.seen or k.door):
                 self.path = np.vstack([(k.seen or k.door).world(-0.30), (k.seen or k.door).world(-0.05), path])
         if self.path is path and robot is not None and len(robot) > 2 and scan is not None:
             self.path = self._from_in_front(path, robot, scan, [k.door for k in known if k.seen is not None])
@@ -1837,7 +1844,7 @@ class DoorPath:
             for door in doors_on(np.vstack([back, path[:40]]), self.walls, self.half_cell, self.limits):
                 (along, across), (further, _) = door.local(path[[0, min(6, len(path) - 1)]])
                 # The map knows the middle of the wall, and the path has to begin in front of its front: up to there it counts as in it.
-                if (not -0.15 <= along < 0.60 or abs(across) > 0.15 or further <= along or math.cos(robot[2] - door.yaw) < 0.8
+                if (not -0.15 <= along < 0.60 or abs(across) > 0.15 or further <= along or self._leads_back(path, door) or math.cos(robot[2] - door.yaw) < 0.8
                         or not Passage(door, cell=2 * self.half_cell).narrow(self.limits)
                         or any(math.dist((door.x, door.y), (k.x, k.y)) < 0.3 for k in known)):
                     continue
@@ -1848,6 +1855,16 @@ class DoorPath:
                 if np.any((q[:, 0] < 0.35) & (np.abs(q[:, 1] - seen.width / 2) < 0.10)):
                     return np.vstack([door.world(-0.50), door.world(-0.25), path])
         return path
+
+    def _leads_back(self, path: np.ndarray, door: Door) -> bool:
+        """The path comes back through this door. Then it is the way out that matters, and it begins in front of that.
+
+        The robot stood at its goal, 1 m behind a door, and its next one lay behind the same door. The first 10 cm of the path led 2 cm deeper
+        into the room, so it seemed to be on its way in still. The door was not found a second time in the other direction, and the robot
+        followed the planner's path, which knows neither leaf nor handle, to the wall beside it (1 of 32 calculated drives, 2026-12-26).
+        """
+
+        return crossing(resample(path, self.limits.step)[::-1], door) is not None
 
     def _remembered(self, door: Door) -> dict:
         """The handles seen at this door earlier. They count at once.

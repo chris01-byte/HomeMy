@@ -46,6 +46,11 @@ Three faults in front of doors came to light on the way. All three made the robo
 - The first turn on the spot cost nothing in the search for the way to the line, so straight across seemed as good as at a slant, and the two took turns: 340 degrees in 36 s in front of one door. Now it counts.
 - One noisy view from 0.9 m away, with 5 mm instead of 3 cm of room on the usual line, made the robot search another line, and it kept to such ones, now from the left and now from the right. Now the usual line stays until it is short by 5 mm more, and comes back as soon as it has room.
 
+Two more came to light on 2026-12-26. A long drive of the L2 session on GitHub ended in the bathroom: 1 m in front of its door, with the handle of the open leaf ahead, the robot turned to and fro until the mission gave up. Nothing was touched.
+
+- The line that leads past a handle begins 1.2 m in front of the wall. From nearer by, the way led back to that place as soon as the planner's route kept more than 30 cm away from the leaf, and otherwise onto the line at once. That hook was 17 cm long, but the controllers look 20 and 30 cm ahead: one drove it, the other left it out. Now the line begins where the robot is, unless something stands on it. And no way leads back by less than 35 cm if there is another one.
+- The goal in the bathroom lies 1 m behind the door, and the next one led out through the same door. When the first 10 cm of the path led a little deeper into the room, the robot seemed to be on its way in still. The door was not found a second time in the other direction, and the robot followed the planner's path, which knows neither leaf nor handle, to the wall beside the door. Now a path that comes back through the door counts as the way out.
+
 ## Evidence
 
 Calculated drives (`tools/fahrsimulation/wegprobe.py`: real planner, door rule, gate, and stop zones; a gate that has closed opens again after 0.5 s without a break, the latch after 2.5 s, as the real ones do):
