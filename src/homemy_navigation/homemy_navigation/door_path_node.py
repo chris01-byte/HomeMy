@@ -386,7 +386,7 @@ class DoorPathNode(Node):
             raise LookupError("no fresh scan")
         points = moved(scan_points(scan, self.scan_range), *self._sensor(scan.header))
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
-        self.doors.set_path(planned, robot)
+        self.doors.set_path(planned, robot, points)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         more = self._more(robot, points)
         result = self.doors.result(robot, points, more)

@@ -1483,7 +1483,7 @@ def test_begun_anew_in_the_middle_of_a_door_it_measures_it_from_there(behind):
     doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
     doors.with_l2 = True
     for replanned in range(3):                                          # three plans, two answers each, from where the robot stands
-        doors.set_path(resample([robot[:2], (4.0, 1.0)], 0.05) + (0.0, 0.0001 * replanned), robot)
+        doors.set_path(resample([robot[:2], (4.0, 1.0)], 0.05) + (0.0, 0.0001 * replanned), robot, scan)
         for _ in range(2):
             doors.look(robot, scan)
             doors.look_beside(robot, handle, scan)
@@ -1492,6 +1492,26 @@ def test_begun_anew_in_the_middle_of_a_door_it_measures_it_from_there(behind):
     assert p.seen.x == pytest.approx(front, abs=0.02) and p.seen.y == pytest.approx(1.0, abs=0.012) and doors.waiting != "not measured"
     if behind < 0.45:                                                   # further on its own arm hides the handle
         assert [jut.begin for (where, _), jut in p.beside(doors.limits).items() if where > 0] == [pytest.approx(handle[:, 0].min() - front, abs=0.035)]
+
+
+@pytest.mark.parametrize("gap", [0.632, 0.70, 0.85])
+@pytest.mark.parametrize("away, looks", [(0.53, -90.0), (0.45, -60.0), (0.53, 0.0), (0.36, 90.0), (0.30, 90.0)])
+def test_with_a_table_behind_or_in_front_of_it_the_robot_stands_in_no_door(gap, away, looks):
+    """With its back to the kitchen table it took the gap between the legs, 0.5 m away, for a door in which it stood, too narrow for it,
+    and waited until the mission gave up (1 of 40 calculated drives, 2026-12-26). It has not come through there: nothing stands beside it.
+    looks: +90 degrees with its nose to the table, as after the mission "to the table"; the way leads away from there."""
+
+    legs = lambda step: np.array([(side * (gap / 2 + a), b) for side in (1, -1) for a in np.arange(0.0, 0.051, step) for b in np.arange(0.0, 0.051, step)])  # noqa: E731
+    wall_ = np.array([(x, 0.70) for x in np.arange(-1.5, 1.5, 0.05)])
+    scan = np.vstack([legs(0.01), wall_]) + RNG.normal(0.0, 0.004, (len(legs(0.01)) + len(wall_), 2))
+    doors, robot = DoorPath(np.vstack([legs(0.05) + (HALF_CELL, 0.0) * np.sign(legs(0.05)[:, :1]), wall_]), HALF_CELL), (0.0, -away, math.radians(looks))
+    path = resample([robot[:2], (0.0, -away - 0.40), (-0.6, -away - 0.80), (-2.5, -away - 0.80)], 0.05)
+    assert doors_on(np.vstack([[(0.0, 0.40)], path]), doors.walls, HALF_CELL)                                             # it does look like one
+    for replanned in range(3):
+        doors.set_path(path + (0.0, 0.0001 * replanned), robot, scan)
+        doors.look(robot, scan)
+        doors.result(robot, scan)
+        assert doors.passages == [] and doors.waiting == "" and not doors.inside
 
 
 @pytest.mark.parametrize("back, aside, short", [(0.37, 0.006, 0.0), (0.40, 0.012, 0.010)])

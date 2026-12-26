@@ -1789,7 +1789,7 @@ class DoorPath:
         self.off_at = 0                                 # ... and how far the robot has come on them
         self.wedged = False                             # nothing leads out of there forwards: only back on its own way
 
-    def set_path(self, path, robot=None) -> None:
+    def set_path(self, path, robot=None, scan: Optional[np.ndarray] = None) -> None:
         path = np.asarray(path, dtype=float).reshape(-1, 2)
         if self.planned is not None and np.array_equal(self.planned, path):
             # The same path once more, and the robot is back at its beginning, driven there by hand: all doors lie ahead again.
@@ -1806,8 +1806,8 @@ class DoorPath:
             q = (k.seen or k.door).local(path[[0, min(6, len(path) - 1)]])
             if not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0]:
                 self.path = np.vstack([(k.seen or k.door).world(-0.30), (k.seen or k.door).world(-0.05), path])
-        if self.path is path and robot is not None:
-            self.path = self._from_in_front(path, robot, [k.door for k in known if k.seen is not None])
+        if self.path is path and robot is not None and len(robot) > 2 and scan is not None:
+            self.path = self._from_in_front(path, robot, scan, [k.door for k in known if k.seen is not None])
         self.fine, self.at = resample(self.path, self.limits.step), 0
         for door in doors_on(self.path, self.walls, self.half_cell, self.limits):
             same = next((k for k in known if k.seen is not None and math.hypot(k.door.x - door.x, k.door.y - door.y) < 0.3
@@ -1817,21 +1817,31 @@ class DoorPath:
                                          **({} if same.passed else dict(looked=same.looked, careful=same.careful, stuck=same.stuck))))
         self.behind = [b for b in self.behind if apart(b.seen, *(p.seen for p in self.passages if p.seen is not None))]
 
-    def _from_in_front(self, path: np.ndarray, robot, known: List[Door]) -> np.ndarray:
-        """The path from in front of the narrow door in which it begins, if that is not one of the measured ones: this program has just
-        started, or somebody has driven the robot there.
+    def _from_in_front(self, path: np.ndarray, robot, scan: np.ndarray, known: List[Door]) -> np.ndarray:
+        """The path from in front of the narrow door in which the robot stands, if that is not one of the measured ones: this program has
+        just started, or somebody has driven the robot there.
 
         A path that begins behind the wall leads through no door. So none was measured, no margin was told, and the motion gate held the
         robot between the posts until the mission gave up (whole software, 2026-12-26).
+        It stands in it only if the LiDAR sees a door there that it fits through, it looks along it, and has a post or the leaf at its side.
+        With its back to the kitchen table, 0.5 m away, it took the gap between the legs for a door, too narrow for it, and waited until
+        the mission gave up (1 of 40 calculated drives, 2026-12-26).
         """
 
         ahead = path[min(6, len(path) - 1)] - path[0]
-        for yaw in (math.atan2(ahead[1], ahead[0]), *robot[2:3]):
+        for yaw in (math.atan2(ahead[1], ahead[0]), robot[2]):
             back = path[0] - np.arange(0.70, 0.02, -self.limits.step)[:, None] * (math.cos(yaw), math.sin(yaw))
             for door in doors_on(np.vstack([back, path[:40]]), self.walls, self.half_cell, self.limits):
                 (along, across), (further, _) = door.local(path[[0, min(6, len(path) - 1)]])
-                if (0.0 <= along < 0.60 and abs(across) < 0.15 and further > along and Passage(door, cell=2 * self.half_cell).narrow(self.limits)
-                        and all(math.dist((door.x, door.y), (k.x, k.y)) > 0.3 for k in known)):
+                if (not 0.0 <= along < 0.60 or abs(across) > 0.15 or further <= along or math.cos(robot[2] - door.yaw) < 0.8
+                        or not Passage(door, cell=2 * self.half_cell).narrow(self.limits)
+                        or any(math.dist((door.x, door.y), (k.x, k.y)) < 0.3 for k in known)):
+                    continue
+                seen = measure(door, scan, self.limits)
+                if seen is None or seen.width < self.limits.narrowest:
+                    continue
+                q = np.abs(seen.local(scan) - (seen.local([robot[:2]])[0, 0], 0.0))
+                if np.any((q[:, 0] < 0.35) & (np.abs(q[:, 1] - seen.width / 2) < 0.10)):
                     return np.vstack([door.world(-0.35), door.world(-0.10), path])
         return path
 
@@ -1917,7 +1927,7 @@ class DoorPath:
                         yaw = now.yaw + 0.5 * (turn or 0.0)
                         if p.votes is not None:         # they count from the new direction
                             p.votes = np.interp(TURNS + 0.5 * (turn or 0.0), TURNS, p.votes)
-                p.from_within = p.from_within or before is None and along > -0.12
+                p.from_within = p.from_within or before is None and along > -0.12 and abs(across) < 0.30
                 seen = (measure(p.door, scan, self.limits, yaw, along < -0.30 and abs(across) < 0.4 * -along)
                         if along < 0.20 or p.from_within and before is None and p.narrow(self.limits) else None)
                 if seen is not None and before is None and p.from_within:
