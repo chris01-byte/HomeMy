@@ -17,7 +17,7 @@ they reach the motion gate.
 import signal
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, EmitEvent, OpaqueFunction, RegisterEventHandler, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.events import matches_action
@@ -27,11 +27,16 @@ from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 HEAL = {"output": "screen", "respawn": True, "respawn_delay": 1.0}        # a crashed program comes back by itself
+PATIENCE_S = 4.0                                                         # so long a program may take to end when it is asked to
 
 
 def runs(node):
     """False before its start, and while it is gone and about to come back."""
     return node.process_details is not None and not node._subprocess_protocol.complete.done()
+
+
+def tell(nodes, number):
+    return [EmitEvent(event=SignalProcess(signal_number=number, process_matcher=matches_action(node))) for node in nodes]
 
 
 def start_anew_together(nodes):
@@ -48,10 +53,17 @@ def start_anew_together(nodes):
             if context.is_shutdown or gone in leaving:
                 leaving.discard(gone)
                 return []
-            others = [node for node in nodes if node is not gone and node not in leaving and runs(node)]
+            others = {node: node.process_details["pid"] for node in nodes if node is not gone and node not in leaving and runs(node)}
             leaving.update(others)
-            return [EmitEvent(event=SignalProcess(signal_number=signal.SIGTERM, process_matcher=matches_action(node)))
-                    for node in others]
+
+            def insist(_context):
+                """Whoever does not listen would be missing when the new manager sets them all up. His end counts as a crash, so
+                that they start anew once more, this time with him."""
+                deaf = [node for node, pid in others.items() if runs(node) and node.process_details["pid"] == pid]
+                leaving.difference_update(deaf)
+                return tell(deaf, signal.SIGKILL)
+
+            return [*tell(others, signal.SIGTERM), TimerAction(period=PATIENCE_S, actions=[OpaqueFunction(function=insist)])]
         return stop_the_others
 
     return [RegisterEventHandler(OnProcessExit(target_action=node, on_exit=on_exit(node))) for node in nodes]

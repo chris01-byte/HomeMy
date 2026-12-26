@@ -18,7 +18,7 @@ Starting a program again is not enough either. A new driver counts its way from 
 | Program | What happens besides |
 |---|---|
 | Drive driver | A small guard process next to it holds a line to it. If the line breaks, the guard tells both motors to stop. If the driver is silent for 2.3 s, the guard ends it first. The new driver goes on with the way where the old one stopped, including what the motors did meanwhile: it keeps the counters of the encoders in a file in memory. |
-| Planner, controller, smoother, `bt_navigator`, their lifecycle manager | One crashes, all five start anew together. The mission asks for its goal once more (`homemy_mission`, 2026-12-26). |
+| Planner, controller, smoother, `bt_navigator`, their lifecycle manager | One crashes, all five start anew together; whoever does not end within 4 s when asked to is killed. The mission asks for its goal once more (`homemy_mission`, 2026-12-26). |
 | AMCL, map server, slam_toolbox | The localization manager looks every second whether they still run as it has set them up, and sets them up again. AMCL gets the last known position plus the way of the wheels since then. |
 | slam_toolbox while a person maps | Its map is gone. Mapping mode ends and the app says why (`map_lost`). The map manager still has the last picture of the map, and the person can save that. |
 | Localization manager | It takes the position from AMCL, which has gone on, and not the stored one. |
