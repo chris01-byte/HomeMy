@@ -45,7 +45,16 @@ Not selected: leaving the power on for a silent computer right away, because of 
 
 - The drives keep their power up to 20 s after such a cause. Base and lift have to stop within 1 s by software: the base does (motion gate), the lift has no program yet (`contracts/ros/motion-control.md`).
 - Until step 2, raised arms still drop when the computer dies.
-- **While the robot carries something, its arms are up during the drive** (owner, 2026-12-25). If a wheel cannot be stopped or the drive program dies, the PMU cuts the power, and arm and object drop. That is safe for the drive but against the rule for the arm. It must become the last resort: something else has to stop the wheels first. Open.
+- **While the robot carries something, its arms are up during the drive** (owner, 2026-12-25). If a wheel cannot be stopped or the drive program dies, the PMU cuts the power, and arm and object drop. That is safe for the drive but against the rule for the arm. It must become the last resort: something else has to stop the wheels first.
+- **A guard process now stops the wheels, but the power still goes** ([decision](2026-12-26-every-program-comes-back.md)). Measured on 2026-12-26 with the real drive program, its guard, the real motion gate and the PMU in simulation, at 0.1 m/s:
+
+  | The drive program | the wheels stand after | the PMU cuts the power |
+  |---|---|---|
+  | crashes | 0.2 s, 2 cm | in 5 of 8 cases, after 1.1 to 1.3 s; the arms drop for nothing |
+  | crashes, and the wire of one motor is broken | that wheel never | in 4 of 6 cases; in the other two nobody does, and it turns on |
+  | hangs | 2.5 s, 24 cm (guard) | in 3 of 3 cases, after 1.2 s, before the guard acts |
+
+  The motion gate only knows whether it hears a drive program within 1 s. The new one is heard after 0.6 to 3.5 s and says that nothing turns, also when it has not reached a motor. Wanted: the power stays on when both motors have confirmed the stop to the guard, and goes when one has not. Both cases are in `src/homemy_boot_manager/test/test_chain.py` (`test_the_drive_program_crashes_while_the_wheels_turn`), marked as expected failures. To be solved in `homemy_drivebase` and `homemy_motion_gate`. Open.
 - After step 2 they still drop at an emergency stop, a short circuit, dangerous voltage, a defect of a power switch, and when the PMU itself fails: its restart clears the enable in hardware, which only a new board could change.
 - Nothing has run on hardware.
 - Rollback: `stopp: sofort` for the event in `contracts/hardware/pmu-events.yaml`, or `arms_park_max_ms` back to 10 s.
