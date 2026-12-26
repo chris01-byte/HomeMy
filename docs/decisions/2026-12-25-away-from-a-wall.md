@@ -86,6 +86,15 @@ Whole software in real time:
 | From beside the door post to the bathroom, 2.4 m | 82 to 98 s, 224 to 366 degrees on the spot | 65 to 69 s, 84 to 122 degrees |
 | Start at a desk with an arm 3.6 cm beside the leg of a chair | 136 s without moving, given up | free after 8 s, through two narrow doors in the kitchen after 164 s |
 
+Out of the bathroom again, from 0.9 to 1.2 m in front of its door and up to 21 cm beside the line, the handle known from the way in (added on 2026-12-26):
+
+| | before | now |
+|---|---|---|
+| 32 calculated starts, 0.9 to 1.1 m away | 27 at the first attempt; the others turned by up to 1000 degrees | 31; the last one showed the second fault |
+| 40 other starts, 0.9 to 1.2 m away | not counted | 40, at least 2.8 cm from the handle, no stop |
+| Any room to any other, second and third home | 107 of 107 | 120 of 120, 2.3 cm at the least |
+| Whole software: into the bathroom, on to the bedroom, three places to stop | 1 of 3 long drives on GitHub gave up there | 3 of 3, through the door 49 to 54 s after the order |
+
 A third start shows the limit: an arm 5.6 cm from a wall, the robot turned 8 degrees towards it. Going on along the wall would bring the arm to less than 4.2 cm, so the search finds nothing. The robot turned by 2 degrees whenever the gate opened for a moment, and was free after 82 s. A slower turn, for which the gate looks less far ahead, would solve only one or two of 60 such places.
 
 ## Impact
@@ -96,6 +105,7 @@ A third start shows the limit: an arm 5.6 cm from a wall, the robot turned 8 deg
 
 - `homemy_navigation`: 383 tests passed, 27 of them in `test/test_way_off.py`; the new ones for slanted paths and for one noisy view fail with the software before. With the narrow hall 427, of which the two new cases for it fail with the software before.
 - `homemy_bringup` (all but the long drives), `homemy_drivebase`, `homemy_motion_gate`, `homemy_mission` and `homemy_simulation`: all passed.
+- With the two faults found on 2026-12-26: 375 tests of `homemy_navigation` passed. Seven of the eight new cases fail with the software before.
 - Calculated drives and drives with the whole software as listed above, no contact with anything in any of them. Second home, whole software, kitchen and bathroom through three narrow doors: no stop and no second attempt.
 - The ten long drives on GitHub start with this commit; their results are in pull request 4.
 - Not tested: the real robot.
