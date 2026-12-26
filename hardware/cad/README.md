@@ -20,3 +20,10 @@ git lfs pull
 
 The bell in this model is V2. Its narrowed replacement is in
 [`hardware/bell/`](../bell/README.md).
+
+## Derived Parts
+
+- [`lidar-window/`](lidar-window/README.md): the slotted acrylic LiDAR window
+  ring "freie Sicht für Lidar" (STEP in the coordinates of `homemy.step`, flat
+  development as DXF, drawing, and checks). It is a separate file; `homemy.step`
+  is unchanged and does not contain this ring.

@@ -41,10 +41,11 @@
       ]
     },
     "lidar": {
-      "when": "STL-27L LiDAR, scan normalization, LiDAR frames, masks, blind sectors, slot webs, or LiDAR commissioning",
+      "when": "STL-27L LiDAR, scan normalization, LiDAR frames, masks, blind sectors, LiDAR window slot and webs, or LiDAR commissioning",
       "files": [
         "contracts/hardware/lidar-commissioning.md",
         "docs/decisions/2026-11-16-lidar-slot-and-support-webs.md",
+        "hardware/cad/lidar-window/README.md",
         "integration/roboter_ws/TRANSFER_MANIFEST.md",
         "src/homemy_lidar_bringup/README.md"
       ]
