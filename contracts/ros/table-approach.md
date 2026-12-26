@@ -32,7 +32,7 @@ Both results have `success`, `error_code`, and the reason in `error_msg`:
 | --- | --- |
 | 902 | the goal is not valid, for example an unknown arm or frame |
 | 904 | no edge to work at: none, lower than 0.55 m, higher than 0.79 m, round, or something stands in front of it |
-| 905 | not arrived: something stays in the way, somebody else steers, the order has ended, no position |
+| 905 | not arrived: something stays in the way, the L2 or the position stays away, somebody else steers, the order has ended |
 
 Feedback of `/table_approach`, once per second and on every change: `state` 2 looks and measures, 3 drives, 5 goes back to try again.
 
