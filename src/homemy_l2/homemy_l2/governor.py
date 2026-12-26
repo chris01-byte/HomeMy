@@ -111,7 +111,9 @@ class Governor:
             share = min(share, self._forward(linear, now) / linear)
         elif linear < -STILL:
             share = min(share, self._backward(-linear) / -linear)
-        if abs(turning) > STILL:
+        # Backwards the latch decides: it drives its own way, or lets door_path steer along the measured one. Both know better
+        # than the free angle beside an arm. With 15 degrees of room a turn of 2 degrees a second stopped the whole way back.
+        if abs(turning) > STILL and linear >= -STILL:
             allowed = self._turn(turning, now)
             if allowed == 0.0 and STRAIGHT * abs(turning) < abs(linear):
                 turning = 0.0           # a curve of 17 m radius held it in a door for 50 s, though the way ahead was free (2026-12-24)

@@ -18,7 +18,8 @@ Reduces speed and turning to what the free way allows, on the same curve, so tha
 rarely needed. Close to an obstacle it holds the robot and lets it go on once the way is clear.
 Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. Where an arm
 must not turn any further, a slight curve of 2 m radius or more is driven as a straight line: with something
-8 degrees beside an arm, a curve of 17 m held the robot for good though the way ahead was free. With data
+8 degrees beside an arm, a curve of 17 m held the robot for good though the way ahead was free. Backwards it leaves the
+turning alone: the latch drives its own way there, or `door_path` steers along a measured one. With data
 older than 0.35 s it slows down, until the latch stops the robot at 0.5 s. It is comfort, not
 protection: the monitor and the latch do not rely on it.
 
@@ -68,8 +69,11 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
   wall one degree in 40 cm held the robot for good (simulation, 2026-12-25).
 - `straight_back: 0` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches the way from a table off. After a restart at a
   table somebody then has to drive the robot away.
-- **A command counts only if the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
-  then the robot has not moved. Without the odometry every command counts.
+- **A command counts only once the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
+  then the robot has not moved. The first 0.3 s of every try used to count, and 15 tries made half a metre that nobody had
+  driven (2026-12-26). Without the odometry every command counts.
+- **It ends where it came from,** in curves as well. What it may go straight back from a table is no way it knows: once the
+  table is out of the way nothing of it is left.
 - **Driven by hand, it knows its way as well.** That does not pass the latch, but the wheels tell it: where the robot has
   just been there is room, whoever drove it there. By hand backwards, by more than 3 cm, it leaves that way and forgets it.
 - **Moved while its wheels did not count, it forgets its way**, for example pushed with the emergency stop pressed. The
@@ -79,6 +83,12 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 - Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
   measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
 - Turning to and fro on the spot counts only as the net angle.
+- **To look again it goes back 12 cm** when something is so close that the L2 is about to lose sight of it: 4 cm ahead of an
+  arm, 4.5 degrees beside one, or 4.5 cm ahead of the body. Only what the small LiDAR does not see can get lost like that,
+  such as the edge of a table (`only_l2_*` in `l2/arms_free`). Posts and walls it goes on seeing, and the motion gate guards
+  them. They used to count too: in a narrow door each gap in the word of `door_path` sent the robot back, until it knew no
+  way any more (GitHub, 2026-12-26). An arm or object that reaches beyond base and hanging arms is not guarded by the motion
+  gate; then everything counts as before.
 
 ## In a narrow door
 
@@ -136,20 +146,24 @@ The L2 does not see the rear. The filter therefore adds the masked scan of the S
 | Clouds, arm position or monitor missing | stands, then the same |
 | Stopped again for an obstacle within 10 s without 10 cm or 10° of progress | doubles the wait, up to 30 s |
 | The planner pauses for up to 1 s meanwhile | the wait goes on where it was |
-| Something was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
+| Something that only the L2 sees was within 5 cm of an arm or 3 cm of the body and is out of sight | goes back up to 12 cm the way it came, or on the way `door_path` has measured, and looks again |
 | Somebody stands behind it then | waits until they have left |
 | No scan from the base | drives on, goes back less far |
 | Somebody pushed it while its motors had no power, as after the emergency stop switch, or nobody can exclude it | the localization tells it, and everybody forgets: the filter what it remembered around the robot, which would hold it for up to 60 s in the wrong place, the latch its way back, the table program the edge |
 | L2 in the wrong mode, head blocked, endless warm-up | the driver restarts the L2 |
 | A program crashes | the launch file starts it again; the latch remembers that it was released |
 
-A person is needed after switching on, and if something is still too close after going back or there
-is no way back, neither its own nor a measured one: service `stop_latch/release`. After a start by the Power button the
-lifecycle manager shall call it ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
+A person is needed after switching on, and if something may be hidden and there is no way back to look again, neither its
+own nor a measured one. The second ends by itself: as soon as a way back is open, when somebody drives the robot 25 cm away
+or turns it by 25 degrees, by hand or by pushing it, or when it stands in front of a table. Until 2026-12-26 it did not, and
+one missing scan of the base was enough to get there. After switching on it takes the service `stop_latch/release`. After a
+start by the Power button the lifecycle manager shall call it
+([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
 An emergency stop needs nothing here: it [ends the order](../../docs/decisions/2026-12-24-after-an-emergency-stop.md) (not built yet).
 `stop_latch/state` says what the robot is doing: `open`, or `closed: <why>; ` and then
 `needs a person`, `waits for: <input that is missing>`, `waits for a clear way`,
-`waits: something is behind it` or `goes back to look again`. While an input is missing no drive can
+`something is behind it; waits for a clear way` or `goes back to look again`. With something behind it, it says so while it
+is open, too. The mission reads the last part. While an input is missing no drive can
 succeed, but the input comes back by itself, after a restart of the L2 within two minutes: whoever
 gives the robot its orders should wait and not give up (`test_the_state_tells_a_missing_input_from_an_obstacle`).
 `self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.

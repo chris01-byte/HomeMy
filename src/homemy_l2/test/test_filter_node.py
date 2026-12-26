@@ -208,13 +208,19 @@ def test_joint_history_interpolates_and_ages():
     assert np.isclose(history.states[-1][0], 10.1)
 
 
+def back_of(s):
+    """m free behind the base in the last message."""
+    return dict(zip(s.arms_free[-1].name, s.arms_free[-1].position))["back"]
+
+
 def test_free_way_of_the_arms_is_published_with_the_clouds(setup):
     s = setup(held__link="tip")
     s.spin(1.5)
     assert len(s.arms_free) == len(s.obstacles) > 5
     assert s.arms_free[-1].header.stamp == s.obstacles[-1].header.stamp
     free = dict(zip(s.arms_free[-1].name, s.arms_free[-1].position))
-    assert list(free) == ["forward", "left", "right", "left_seen", "right_seen", "back"]
+    assert list(free) == ["forward", "left", "right", "left_seen", "right_seen", "back",
+                          "only_l2_forward", "only_l2_left", "only_l2_right", "only_l2_body"]
     assert 0.0 <= free["forward"] <= 0.8 and 0.0 <= free["left_seen"] <= 1.33
 
 
@@ -222,12 +228,12 @@ def test_the_scan_of_the_base_shows_what_is_behind(setup):
     s, near = setup(), []
     s.node.create_subscription(PointCloud2, "l2/obstacles_near", near.append, 10)
     s.spin(1.5)
-    assert s.states[-1] == "ok" and s.arms_free[-1].position[-1] == pytest.approx(0.45 - 0.204, abs=0.02)
+    assert s.states[-1] == "ok" and back_of(s) == pytest.approx(0.45 - 0.204, abs=0.02)
     assert (read_cloud(near[-1])[0][:, 0] < -0.4).any()
     assert not (read_cloud(s.obstacles[-1])[0][:, 0] < 0).any()         # Nav2's costmap has the scan as its own source
     count = len(s.obstacles)
     s.spin(1.5, silent=("scan",))
-    assert s.states[-1] == "rear_unseen" and math.isnan(s.arms_free[-1].position[-1])
+    assert s.states[-1] == "rear_unseen" and math.isnan(back_of(s))
     assert len(s.obstacles) > count + 8                                 # goes on without it
 
 
@@ -372,7 +378,7 @@ def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):
     assert 2 <= len(left) < 15 and (np.abs(left[:, 2] - 1.05) < 0.06).all() and (left[:, 1] < 0.32).all()     # the handle
     s.around = Boxes([*boxes, behind])                                  # somebody steps right behind the robot
     left = drive(0.5, 0.005)
-    assert (left[:, 0] < REAR).sum() >= 2 and s.arms_free[-1].position[-1] == pytest.approx(0.25, abs=0.03)
+    assert (left[:, 0] < REAR).sum() >= 2 and back_of(s) == pytest.approx(0.25, abs=0.03)
     s.around = Boxes(boxes)
     assert len(drive(1.0, float("nan"))) > 40                           # no longer on the measured line
     drive(0.5, 0.005)

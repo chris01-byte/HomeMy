@@ -24,7 +24,7 @@ class World:
         self.at, self.now, self.height, self.noise = (x, y, math.radians(yaw_deg)), 0.0, height, noise
         self.rng, self.seen, self.waiting = np.random.default_rng(seed), True, [(0.0, 0.0)] * 4
         self.approach, self.blocked, self.way_back = TableApproach(object_at, arm), False, 9.0
-        self.fastest, self.sees_deg = 0.0, 180.0
+        self.fastest, self.sees_deg, self.clouds = 0.0, 180.0, True
 
     def edge(self, view):
         x, _, yaw = view
@@ -34,7 +34,7 @@ class World:
     def run(self, seconds, until=lambda a: a.done):
         for i in range(round(seconds / STEP)):
             self.now += STEP
-            if i % 2 == 0:
+            if i % 2 == 0 and self.clouds:
                 view = self.approach.view(self.at)
                 seen = self.seen and abs(math.degrees(wrap(self.at[2]))) < self.sees_deg
                 self.approach.on_edge(self.now - 0.1, view, *((self.edge(view), "") if seen else (None, "nothing there")))
@@ -198,6 +198,32 @@ def test_waits_while_the_edge_or_the_way_is_missing_and_goes_on():
         assert world.run(60) == "stands at the table"
 
 
+@pytest.mark.parametrize("state", ["looks for the edge", "drives to the table", "checks the place", "creeps to the table"])
+def test_waits_while_the_l2_or_the_position_is_missing_in_every_state(state):
+    """The L2 restarts itself when its head is blocked, and may need two minutes to warm up. After 10 s the order was over with
+    "no edge", though the robot stood right in front of the table (2026-12-26)."""
+    for missing in ("clouds", "position"):
+        world = World(-1.2, SHOULDER)
+        world.run(60, until=lambda a: a.state == state)
+        if state == "creeps to the table":
+            world.run(1)
+        if missing == "clouds":
+            world.clouds = False
+            world.run(150, until=lambda a: world.approach.done)
+            world.clouds = True
+        else:
+            world.now += 50.0                           # the node asks nothing then
+        assert not world.approach.done and world.run(60) == "stands at the table", (missing, world.approach.history)
+
+
+def test_gives_up_when_the_l2_does_not_come_back():
+    world = World(-1.2, SHOULDER)
+    world.run(3)
+    world.clouds = False
+    assert world.run(170) == "drives to the table" and world.run(15) == "gave up"
+    assert world.approach.why == "the L2 is missing" and not world.approach.unseen
+
+
 def test_gives_up_when_something_stays_in_the_way():
     world = World(-1.3, SHOULDER)
     world.run(4)
@@ -229,6 +255,48 @@ def test_one_wrong_edge_does_not_move_the_table():
     world.approach.on_edge(world.now, world.at, Edge(0.4, math.radians(30), 0.75, 0.6, -0.6, 0.004, 0.01, 0.002))
     world.approach.on_edge(world.now, world.at, Edge(0.9, 0.0, 0.75, 0.6, -0.6, 0.004, 0.01, 0.002))
     assert world.approach.errors(world.at) == pytest.approx(before, abs=0.01)
+
+
+class Slipped(World):
+    """From some moment on the odometry is turned by this angle against the truth, around the place where that happened."""
+
+    def __init__(self, *args, turned_deg, **more):
+        super().__init__(*args, **more)
+        self.turned, self.around = math.radians(turned_deg), None
+
+    def _moved(self, place, by):
+        (x0, y0), (x, y, yaw), c, s = self.around, place, math.cos(by), math.sin(by)
+        return x0 + c * (x - x0) - s * (y - y0), y0 + s * (x - x0) + c * (y - y0), yaw + by
+
+    def run(self, seconds, until=lambda a: a.done):
+        for i in range(round(seconds / STEP)):
+            self.now += STEP
+            here = self._moved(self.at, self.turned) if self.around else self.at
+            if i % 2 == 0:
+                view = self.approach.view(here)
+                really = self._moved(view, -self.turned) if self.around else view
+                sees = abs(math.degrees(really[2])) < 45
+                self.approach.on_edge(self.now - 0.1, view, *((self.edge(really), "") if sees else (None, "nothing there")))
+            v, w = self.approach.update(self.now, here)
+            self.at = _rolled(self.at, v * STEP, w * STEP)
+            if until(self.approach):
+                break
+        return self.approach.state
+
+
+@pytest.mark.parametrize("turned", [20, -31])
+@pytest.mark.parametrize("where", [-0.9, -0.38])
+def test_sees_the_table_again_after_its_wheels_have_slipped(turned, where):
+    """At the edge of a carpet the odometry turned by 31 degrees (simulation, 2026-12-23)."""
+    world = Slipped(-1.3, SHOULDER, turned_deg=turned)
+    world.run(60, until=lambda a: world.at[0] > where)
+    world.around, since = world.at[:2], world.now
+    world.run(3, until=lambda a: a.done or a.track.seen[-1][0] > since)
+    assert world.now - since < 1.0
+    world.run(60)
+    # The place on the table came from the map, and by the odometry it lies somewhere else now. Square to the edge it is.
+    assert world.approach.state == "stands at the table", world.approach.history
+    assert -world.at[0] == pytest.approx(0.28, abs=0.02) and abs(math.degrees(world.at[2])) < 3
 
 
 def test_looks_at_the_object_first_and_then_square_to_the_edge():

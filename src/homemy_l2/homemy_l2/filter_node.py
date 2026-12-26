@@ -32,6 +32,7 @@ from .scan import PlaneMemory, Scan
 XYZ = [PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, name in enumerate("xyz")]
 HISTORY = 1.0                   # s of joint states kept
 ARMS_FREE = ("forward", "left", "right", "left_seen", "right_seen", "back")        # names in l2/arms_free, m and rad
+MAY_VANISH = tuple("only_l2_" + name for name in ("forward", "left", "right", "body"))      # there too, see Result.may_vanish
 NEAR = 1.7                      # m; as far as the largest zone of the collision monitor. Small and therefore quick
 CLOUD_TIMEOUT = 0.5             # s without a cloud before the node reports it
 MASK_ERROR = 20                 # rays of a scan that end inside the robot before the mask is reported as wrong
@@ -260,7 +261,8 @@ class L2Filter(Node):
         self.obstacles_pub.publish(cloud_message(result.obstacles, self.frame, msg.header.stamp))
         self.alone_pub.publish(cloud_message(result.alone, self.frame, msg.header.stamp))
         self.clearing_pub.publish(cloud_message(result.clearing, self.frame, msg.header.stamp))
-        free = JointState(name=list(ARMS_FREE), position=[*result.arms_free, *result.turns_seen, result.back])
+        free = JointState(name=[*ARMS_FREE, *MAY_VANISH],
+                          position=[*result.arms_free, *result.turns_seen, result.back, *result.may_vanish])
         free.header.frame_id, free.header.stamp = self.frame, msg.header.stamp
         self.arms_free_pub.publish(free)
         if self.surroundings_pub.get_subscription_count():

@@ -70,7 +70,9 @@ def check_stream(link, wait, seconds):
     Verlust und Pausen zählen über die ganze Messung, bei den übrigen Werten gilt die schlechteste Sekunde.
     """
     stream, start = Stream(Limits(cloud_turn=1.0)), time.monotonic()
-    first, clouds, samples, count = {}, [], [], dict(received=0, missing=0, pause=0.0)
+    first, samples = {}, []
+    none = dict(received=0, missing=0, pause=0.0, turns=0, points=0)        # nur zählen: eine Stunde Punktwolken sind 7 GB
+    count = dict(none)
 
     def listen(duration, done=lambda: False):
         begin = time.monotonic()
@@ -81,7 +83,8 @@ def check_stream(link, wait, seconds):
                 before = stream.last_points
                 seq = 0 if stream.latest is None else int(stream.latest["seq"])
                 found, imus = stream.feed(*got)
-                clouds.extend(found)
+                count["turns"] += len(found)
+                count["points"] += sum(len(cloud.points) for cloud in found)
                 now = time.monotonic() - start
                 first.setdefault("packet", now)
                 if imus:
@@ -105,9 +108,8 @@ def check_stream(link, wait, seconds):
                         "länger warten (--warten).")]
     warm = first["points"] - first["packet"]
     lines = [(True, f"Erste Punkte nach {first['points']:.0f} s, davon {warm:.0f} s nach dem ersten Lebenszeichen.")]
-    clouds.clear()
     samples.clear()
-    count.update(received=0, missing=0, pause=0.0)
+    count.update(none)
     listen(seconds)
     samples.append(stream.status(time.time()))
     pause = max(count["pause"], time.time() - stream.last_points)
@@ -132,7 +134,7 @@ def check_stream(link, wait, seconds):
         (imu > 100, f"IMU: {imu:.0f}/s."),
         (True, f"Höchste Temperaturen: Empfänger {max(x['apd_temperature'] for x in v):.0f} °C, "
                f"IMU {max(x['imu_temperature'] for x in v):.0f} °C."),
-        (bool(clouds), f"Punkte je ganzer Umdrehung: {sum(len(c.points) for c in clouds) // max(1, len(clouds))}."),
+        (count["turns"] > 0, f"Punkte je ganzer Umdrehung: {count['points'] // max(1, count['turns'])}."),
     ]
 
 

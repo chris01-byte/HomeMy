@@ -1,6 +1,8 @@
+import weakref
+
 import pytest
 
-from homemy_l2.check import Port, check_ports, ports, run
+from homemy_l2.check import Port, Stream, check_ports, ports, run
 from homemy_l2.cli import main
 from homemy_l2.scene import Boxes, Pose, room
 from homemy_l2.sim import Faults, SimulatedL2
@@ -62,6 +64,21 @@ def test_driver_still_running(on_network, capsys):
         assert not run(lidar, host, 1.0, 0.5, HERE)
         driver.close()
     assert "Treiber beenden" in capsys.readouterr().out
+
+
+def test_a_long_measurement_keeps_no_clouds(on_network, capsys, monkeypatch):
+    """"messen dauer" goes on for an hour. With every cloud in memory it needed 1.9 MB more each second, 7 GB in the end."""
+    clouds, feed = [], Stream.feed
+
+    def watched(stream, *datagram):
+        found, imus = feed(stream, *datagram)
+        clouds.extend(map(weakref.ref, found))
+        assert sum(cloud() is not None for cloud in clouds) < 4
+        return found, imus
+
+    monkeypatch.setattr(Stream, "feed", watched)
+    good, out = check(on_network, capsys)
+    assert good and len(clouds) >= 5 and "Punkte je ganzer Umdrehung: 1" in out
 
 
 def test_command_line_without_an_l2(capsys):
