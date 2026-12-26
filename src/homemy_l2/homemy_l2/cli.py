@@ -145,7 +145,8 @@ def add_measurements(commands):
             ("rauschen", 10, "Streuung gegen eine freie, glatte Wand"),
             ("erkennen", 20, "wird ein Gegenstand gemeldet? 1 m dahinter frei lassen"),
             ("boden", 60, "freier Boden, 2 m vor dem Roboter leer: Hindernisse aus dem Nichts?"),
-            ("kante", 10, "Tischkante gegen das Maßband"), ("dauer", 3600, "Dauerlauf: Verlust, Pausen, Kopf, Temperatur"),
+            ("kante", 10, "Kante von Tisch oder Küchenzeile gegen das Maßband"),
+            ("dauer", 3600, "Dauerlauf: Verlust, Pausen, Kopf, Temperatur"),
             ("bericht", 0, "alle Ergebnisse als Tabelle und was noch fehlt")):
         kind = kinds.add_parser(what, help=text)
         kind.add_argument("--datei", default=str(measure.LOCAL))
@@ -154,6 +155,8 @@ def add_measurements(commands):
             continue
         if what in ("rauschen", "erkennen", "kante"):
             kind.add_argument("--abstand", type=float, required=True, help="ab der Vorderkante des Sockels (m)")
+        if what == "kante":
+            kind.add_argument("--hoehe", type=float, help="Oberkante über dem Boden, mit dem Maßband gemessen (m)")
         if what == "erkennen":
             kind.add_argument("--breite", type=float, default=0.7, help="Bereich, in dem der Gegenstand steht (m)")
         if what in ("erkennen", "boden", "dauer"):
@@ -191,7 +194,7 @@ def measure_command(args):
             result = {"rauschen": lambda: measure.noise(recording, args.abstand, pose, body.boxes),
                       "erkennen": lambda: measure.see(recording, args.name, args.abstand, body, args.breite),
                       "boden": lambda: measure.floor(recording, args.name, body),
-                      "kante": lambda: measure.edge(recording, args.abstand, body)}[args.was]()
+                      "kante": lambda: measure.edge(recording, args.abstand, body, args.hoehe)}[args.was]()
     except measure.MeasureError as error:
         print(f"FEHLER  {error}")
         return 1
