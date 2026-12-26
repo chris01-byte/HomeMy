@@ -26,6 +26,7 @@ TOPICS = {
     "mission": "/homemy/mission/status_json",
 }
 SCANS = ("/scan", "/scan_unconfirmed")
+LATCH = "/stop_latch/state"             # only when the L2 was switched on (use_l2)
 GATE = {
     "mode_off": "weder Kartiermodus noch Auftrag",
     "mode_conflict": "Kartiermodus und Auftrag zugleich",
@@ -60,6 +61,16 @@ IMU = {
     "bias_implausibly_large": "Nullpunkt unglaubwürdig groß",
     "imu_stale": "keine Daten vom Sensor",
 }
+CLOSED = {
+    "start": "seit dem Start",
+    "stopped: stop_zone": "etwas war zu nah",
+    "stopped: invalid source": "die Punkte des L2 kamen zu spät",
+    "needs a person": "ein Mensch muss ihn öffnen",
+    "waits for a clear way": "wartet, bis der Weg frei ist",
+    "waits for: no present obstacle cloud": "wartet auf Punkte vom L2",
+    "goes back to look again": "setzt zurück und sieht noch einmal nach",
+}
+L2_PROGRAMS = {"l2_driver": "Treiber", "l2_filter": "Filter"}
 SILENT = "meldet sich nicht"
 SIDES = {"left": "linke", "right": "rechte"}
 
@@ -113,12 +124,26 @@ def imu_line(imu: Optional[dict], yaw: Optional[dict]) -> str:
     return f"bereit, Nullpunkt {number(yaw.get('bias_radps'), 4, ' rad/s')}"
 
 
+def l2_line(latch: str, programs: Dict[str, Tuple[bool, str]]) -> str:
+    """latch: its state message; programs: the L2's by name, whether they are well and what they say."""
+
+    reason, _, doing = latch.removeprefix("closed: ").partition("; ")
+    words = ", ".join(CLOSED.get(part, part) for part in (reason, doing) if part)
+    said = [f"Riegel {'offen' if latch == 'open' else 'zu (' + words + ')'}"]
+    for name, title in L2_PROGRAMS.items():
+        well, text = programs.get(name, (False, SILENT))
+        said.append(f"{title} {'in Ordnung' if well else text}")
+    return ", ".join(said)
+
+
 def why(reasons: List[str], words: Dict[str, str]) -> str:
     return ", ".join(words.get(reason, reason) for reason in reasons)
 
 
-def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool]) -> List[str]:
-    """The table. ``seen``: the last message of each topic; ``rates``: scans per second; ``link``: whether the controller is heard."""
+def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool], latch: Optional[str] = None,
+           l2: Optional[Dict[str, Tuple[bool, str]]] = None) -> List[str]:
+    """The table. ``seen``: the last message of each topic; ``rates``: scans per second; ``link``: whether the controller is heard;
+    ``latch`` and ``l2``: see l2_line, None without the L2."""
 
     drive, yaw, gate = seen.get("drive"), seen.get("yaw"), seen.get("gate")
     mode = (seen.get("mapping") or {}).get("mapping_mode")
@@ -126,6 +151,7 @@ def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool])
     lines = [
         ("Antrieb", drive_line(drive)),
         ("LiDAR", lidar_line(rates)),
+        *([("L2", l2_line(latch, l2 or {}))] if latch else []),
         ("Lagesensor", imu_line(seen.get("imu"), yaw)),
         ("Controller", SILENT if link is None else "wird gehört" if link else "wird NICHT gehört"),
         ("Kartiermodus", SILENT if mode is None else "an" if mode.get("state") == "active" else "aus"),
@@ -146,8 +172,9 @@ def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool])
 
 def main(args=None) -> int:
     import rclpy
+    from diagnostic_msgs.msg import DiagnosticArray
     from rclpy.node import Node
-    from rclpy.qos import qos_profile_sensor_data
+    from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
     from sensor_msgs.msg import LaserScan
     from std_msgs.msg import Bool, String
 
@@ -157,12 +184,22 @@ def main(args=None) -> int:
     seen: Dict[str, dict] = {}
     scans: Dict[str, List[Tuple[float, float]]] = {topic: [] for topic in SCANS}         # when it came, and its own stamp
     link: List[bool] = []
+    latch: List[str] = []
+    l2: Dict[str, Tuple[bool, str]] = {}
+
+    def diagnostics(message) -> None:
+        for status in message.status:
+            if (name := status.name.partition(":")[0]) in L2_PROGRAMS:
+                l2[name] = (status.level == b"\0", status.message)
+
     for name, topic in TOPICS.items():
         node.create_subscription(String, topic, lambda m, name=name: seen.__setitem__(name, json.loads(m.data)), 10)
     for topic in SCANS:
         node.create_subscription(LaserScan, topic, lambda m, topic=topic: scans[topic].append(
             (time.monotonic(), m.header.stamp.sec + 1e-9 * m.header.stamp.nanosec)), qos_profile_sensor_data)
     node.create_subscription(Bool, "/homemy/controller/link", lambda m: link.append(m.data), 10)
+    node.create_subscription(String, LATCH, lambda m: latch.append(m.data), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+    node.create_subscription(DiagnosticArray, "/diagnostics", diagnostics, 10)
     try:
         while True:
             began, shown = time.monotonic(), bool(seen)
@@ -175,7 +212,7 @@ def main(args=None) -> int:
                 rates[topic] = per_second([stamp for _, stamp in times])
             if watch:
                 print("\033[2J\033[H", end="")
-            print("\n".join(report(seen, rates, link[-1] if link else None)), flush=True)
+            print("\n".join(report(seen, rates, link[-1] if link else None, latch[-1] if latch else None, l2)), flush=True)
             if not watch:
                 return 0
             link.clear()
