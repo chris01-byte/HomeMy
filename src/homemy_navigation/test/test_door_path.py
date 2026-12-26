@@ -1494,21 +1494,23 @@ def test_begun_anew_in_the_middle_of_a_door_it_measures_it_from_there(behind):
         assert [jut.begin for (where, _), jut in p.beside(doors.limits).items() if where > 0] == [pytest.approx(handle[:, 0].min() - front, abs=0.035)]
 
 
+@pytest.mark.parametrize("back, aside, short", [(0.37, 0.006, 0.0), (0.40, 0.012, 0.010)])
 @pytest.mark.parametrize("side", [1, -1])
-def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_then_turns(side):
+def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_then_turns(side, back, aside, short):
     """Somebody had rolled it out of the door again, 40 cm back and 13 degrees askew, an arm 1.5 cm beside the handle of the open leaf. In
     front of a door it stands straight, so nobody looked, and it turned on the spot: past the handle at 3 mm (4 of 12 drives on GitHub,
-    2026-12-26)."""
+    2026-12-26). short: the L2 shows the handle so much shorter than it is. With a fixed limit of 1 cm it then turned all the same."""
 
     scan, handle = with_a_leaf(0.68, -1)
     scan, handle = ((p - (0.0, 1.0)) * (1.0, side) + (0.0, 1.0) for p in (scan, handle))
-    doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), np.array([WALL_X - 0.05 - 0.37, 1.0 - 0.006 * side, 0.227 * side])
+    doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), np.array([WALL_X - 0.05 - back, 1.0 - aside * side, 0.227 * side])
     doors.set_path(STRAIGHT, robot)
     for _ in range(4):
         doors.look(robot, scan)
         doors.look_beside(robot, handle, scan)
     [p] = doors.passages
     known = jut_points(p.seen, p.beside(doors.limits))
+    p.out = {key: replace(jut, tip=jut.tip + short) for key, jut in p.out.items()}
     room = lambda: float(Room(known, *robot[:2]).parts(robot[None]).min())                                                 # noqa: E731
     began, turned = room(), []
     assert len(known) and 0.010 < began < 0.025
@@ -1520,7 +1522,7 @@ def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_t
             turn = float(towards(robot[None], path, 0.20)[0])
             ahead, round_ = (0.0, math.copysign(0.15, turn)) if turned[-1] and abs(turn) > 0.02 else (0.05, 0.5 * turn)
             robot += np.array([ahead * math.cos(robot[2]), ahead * math.sin(robot[2]), round_]) * 0.05
-            assert room() > began - 0.003, turned
+            assert room() > min(began - 0.003, 0.015), turned
     assert not turned[0] and any(turned)                                # first out of there, and then towards the line
     assert abs(robot[2]) < math.radians(6.0)
 

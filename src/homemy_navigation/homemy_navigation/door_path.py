@@ -2147,12 +2147,11 @@ class DoorPath:
         seen, on_its_line = np.vstack([scan, more, self._handles_near(robot, scan)]), self.side_margin(robot) is not None
         if on_its_line:                                 # the line leads round the handles of its door, but where it turns they are in its way
             seen = np.vstack([seen, *(jut_points(p.seen, p.beside(self.limits)) for p in self.passages if p.seen is not None and not p.passed)])
-            if not self._turns_into_something(path, robot, seen):
-                self.off = None
-                return path
+            self.off = None
+            if (ahead := self._ahead_and_then_turn(path, robot, seen)) is not None:
+                path, self.creeps, self.clear, self.precise, self.inside = ahead, True, True, True, True
+            return path
         path = self._out_of_here(path, robot, seen)
-        if on_its_line and self.wedged and (ahead := self._a_little_ahead(robot, seen)) is not None:
-            path, self.wedged, self.creeps, self.clear, self.precise, self.inside = ahead, False, True, True, True, True
         self.clear = self.clear and math.dist(path[-1], robot[:2]) > 0.20   # at its end it stands because it has come there, or waits for a door
         return path
 
@@ -2214,29 +2213,38 @@ class DoorPath:
             return False
         return abs(float(towards(np.array([robot], dtype=float), path, 0.20)[0])) > math.radians(45.0)
 
-    @staticmethod
-    def _turns_into_something(path: np.ndarray, robot, seen: np.ndarray) -> bool:
-        """It is about to turn on the spot in front of a narrow door, and an arm would come nearer than 1 cm to something.
+    def _ahead_and_then_turn(self, path: np.ndarray, robot, seen: np.ndarray) -> Optional[np.ndarray]:
+        """Straight on for a few centimetres, if an arm has more room there to turn towards the path than here. None: it may turn here.
 
-        On its line it stands straight in front of a door, so nobody looked. But rolled back out of the door by hand it stood 13 degrees askew,
-        an arm 1.5 cm beside the handle of the open leaf, and passed it at 3 mm (4 of 12 drives "nothalt" on GitHub, 2026-12-26).
+        In front of a narrow door the robot stands straight, so nobody looked whether it may turn. Somebody had rolled it back and askew beside
+        the handle of the open leaf, and turning on the spot an arm passed that at 3 to 5 mm; 5 cm further on there are 27 mm (whole software,
+        2026-12-26). Only what is better than turning here counts: the L2 knows the end of a handle to a centimetre.
         """
 
+        def turning(at: np.ndarray) -> float:
+            """The least room while it turns there towards its path, a little too far, and then begins to go on."""
+
+            turn = float(towards(at, path, 0.20)[0])
+            turn += math.copysign(0.05, turn)
+            turned = np.vstack([moved(at, turn * share, 0.0, 0.0) for share in np.linspace(0.0, 1.0, 2 + int(abs(turn) / 0.04))])
+            return float(room.parts(np.vstack([turned, moved(turned[-1:], 0.0, 0.04, 0.0)])).min())
+
         here = np.array([robot], dtype=float)
-        turn = towards(here, path, 0.20)
-        if abs(turn[0]) < 0.10 or clearance(here[:, :2], seen) > SWEEP + 0.015:
-            return False
-        room = Room(seen, *robot[:2])
-        return not can_turn(room, here, turn, np.minimum(room.parts(here) - 0.001, 0.010))[0]
-
-    def _a_little_ahead(self, robot, seen: np.ndarray) -> Optional[np.ndarray]:
-        """Straight on as it stands, if that leads an arm away from what is beside it: past the end of a handle 6 cm are enough."""
-
-        here, room = np.array([robot], dtype=float), Room(seen, *robot[:2])
-        now, then = room.parts(here), room.parts(np.vstack([moved(here, 0.0, step, 0.0) for step in (0.02, 0.04, 0.06)]))
-        if (then < np.minimum(now - 0.002, 0.03)).any() or then[-1].min() < now.min() + 0.005:
+        if abs(towards(here, path, 0.20)[0]) < 0.10 or clearance(here[:, :2], seen) > SWEEP + 0.03:
             return None
-        return here[0, :2] + np.arange(0.0, 0.31, self.limits.step)[:, None] * (math.cos(robot[2]), math.sin(robot[2]))
+        room = Room(seen, *robot[:2])
+        best, far, free = turning(here), None, math.inf
+        if best > 0.03:                                 # as everywhere else
+            return None
+        for step in np.arange(0.01, 0.121, 0.01):
+            on = moved(here, 0.0, step, 0.0)
+            free = min(free, float(room.parts(on).min()))
+            if free < best + 0.003:
+                break
+            if min(free, turning(on)) > best + 0.003:
+                best, far = min(free, turning(on)), step
+        # The controller calls a goal reached 0.15 m before it.
+        return None if far is None else here[0, :2] + np.linspace(0.0, far + 0.15, 6)[:, None] * (math.cos(robot[2]), math.sin(robot[2]))
 
     def _out_of_here(self, path: np.ndarray, robot, seen: np.ndarray) -> np.ndarray:
         """The path, or the next piece of the way out: a turn on the spot as far as there is room, or a curve forwards.
