@@ -44,15 +44,16 @@ Whole software in the driving simulation, second home, `kill -9` in the middle o
 | Drive driver with its guard | after 2 cm (bench with the real driver, 0.10 m/s); the wheels know the way to 5 mm | 2 to 3 s |
 | Drive driver that hangs instead (SIGSTOP), with its guard | after 0.8 s and 9 cm (at first 2.3 s and 24 cm) | 2 to 3 s later |
 | `scan_mask`, `scan_normalize` | after 0.6 s and 2 cm | 3.5 s |
-| `door_path`, `table_approach` | the first is not noticed outside of a door; with the second after 1.2 s and 11 cm | 12 s |
-| `bt_navigator`, planner, controller, smoother, both lifecycle managers | after 0.8 to 0.9 s and 3 to 7 cm | 11 to 15 s |
+| `door_path`, in the middle of a 68 cm door | follows its way for 3 to 31 cm, then waits for the margins of the door, and touches nothing | 6 to 16 s |
+| `table_approach`, on the way to the table | after 1.2 s and 11 cm | 12 s |
+| `bt_navigator`, planner, controller, smoother, both lifecycle managers | after 0.7 to 0.9 s and 3 to 7 cm | 9 to 12 s (11 to 15 s before the others were killed at once) |
 | Motion gate | after 0.6 s and 4 cm | 3 s |
 | AMCL, map server | goes on by its wheels for 6 to 7 s, then waits for its position | 12 s |
 | Localization manager | after 1.2 s and 6 cm | 9 s |
 | `lifecycle_bridge` | after 1.2 s and 10 cm | 5 s |
 | `robot_state_publisher`, map, room and mapping managers, `yaw_rate`, IMU reader | does not notice | |
 
-28 of 30 orders with one to three crashes arrived, here and on GitHub. In the two others the robot stood still for good after a crash in Nav2, because the first versions asked the other programs of Nav2 to end instead of killing them. Provoked on purpose with the first version, that happened at the first attempt (`test_start_anew_together.py`). Since they are killed, 12 crashes of Nav2 in the middle of four orders did no harm. One more order failed before its crash, for another reason (the position was 3 degrees askew, `src/homemy_navigation/README.md`).
+31 of 33 orders with one to three crashes arrived, here and on GitHub. In the two others the robot stood still for good after a crash in Nav2, because the first versions asked the other programs of Nav2 to end instead of killing them. Provoked on purpose with the first version, that happened at the first attempt (`test_start_anew_together.py`). Since they are killed, 12 crashes of Nav2 in the middle of four orders did no harm. One more order failed before its crash, for another reason (the position was 3 degrees askew, `src/homemy_navigation/README.md`).
 
 With the real drive program, its guard, the real motion gate and the PMU in simulation, at 0.10 m/s (`test_chain.py`, measured by the PMU session before and here after the note of the guard):
 
@@ -74,6 +75,6 @@ With the real drive program, its guard, the real motion gate and the PMU in simu
 ## Risks and Rollback
 
 - **Never tried with the real motors and the real adapter.** Step H3 of the commissioning kills the driver on purpose, with the wheels off the ground (`../runbooks/first-bring-up.md`, 7.2).
-- The guard ends a healthy driver if the computer keeps it waiting for more than 0.7 s during a drive. Measured: 32 ms at most on a computer that keeps up. The state message has the longest pause so far (`longest_gap_s`); commissioning looks at it.
+- The guard ends a healthy driver if the computer keeps it waiting for more than 0.7 s during a drive. Measured with the whole software: 38 ms at most during a drive, and not more on a computer with a load of 23 on four cores, on which the L2 data come so late that the protection stops the robot anyway. Without a turning wheel, right after the start, it was 246 ms there. The state message has the longest pause so far (`longest_gap_s`); commissioning looks at it.
 - A program that crashes again and again is started again and again. The robot stands meanwhile; the log tells.
 - Rollback: `respawn=False` in the launch file, and in `drivebase_node.py` no `MotorGuard`.
