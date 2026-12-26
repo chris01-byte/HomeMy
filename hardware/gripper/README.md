@@ -22,7 +22,7 @@ parallel. The project documents are in German.
 
 ## Driver
 
-Grasp check and grip-force feedback: [`src/homemy_gripper`](../../src/homemy_gripper/README.md), contract [`contracts/hardware/gripper-force-feedback.md`](../../contracts/hardware/gripper-force-feedback.md).
+Grasp check and grip-force feedback: [`homemy_gripper`](https://github.com/chris01-byte/roboterarm-robstride/tree/main/src/homemy_gripper) in the arm repository, contract [`contracts/hardware/gripper-force-feedback.md`](../../contracts/hardware/gripper-force-feedback.md).
 
 ## Regenerating
 

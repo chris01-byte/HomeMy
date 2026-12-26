@@ -1,0 +1,12 @@
+# The arm, shared by HomeMy and Amadeus, pinned to one tested commit of its main
+# (docs/decisions/2026-12-26-one-repository-per-robot.md). It is not copied into
+# this repository and not changed here. A newer arm reaches HomeMy only when
+# this commit is changed.
+#
+# Fetch and build it with build_arm.sh next to this file; the script reads url
+# and version from here.
+repositories:
+  roboterarm-robstride:
+    type: git
+    url: https://github.com/chris01-byte/roboterarm-robstride.git
+    version: 3a833481f4059bcb6c5399888d0e07f958339685

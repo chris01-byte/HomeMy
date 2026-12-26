@@ -3,7 +3,7 @@
 Status: proposed; simulation and motorless tests only. No real-hardware run is recorded.
 Owner: HomeMy manipulation integration (gripper).
 Hardware: [`hardware/gripper/85mm-xl330`](../../hardware/gripper/85mm-xl330/README.md), DYNAMIXEL XL330-M077-T driving a self-locking Tr8x2 lead screw.
-Implementation: [`src/homemy_gripper`](../../src/homemy_gripper/README.md).
+Implementation: [`homemy_gripper`](https://github.com/chris01-byte/roboterarm-robstride/tree/main/src/homemy_gripper) in the arm repository, bound in at one commit ([`integration/arm`](../../integration/arm/README.md)). There the node `greifer` drives it.
 
 ## Scope
 
@@ -17,7 +17,7 @@ The robot needs to know whether the gripper holds something and roughly how hard
 - After referencing, a person confirms that the gripper stands wide open, because a wrong direction cannot be detected by software.
 - Goal current is limited to 1000 mA by default and 1470 mA at most.
 - Abort, error, overtemperature (65 °C) and program exit switch the torque off. The self-locking screw keeps fingers and grip in place.
-- The multi-turn encoder position is lost at power-up; every power cycle requires a new reference run.
+- The multi-turn encoder position is lost at power-up. The driver alone requires a new reference run then. The arm's node `greifer` remembers the position (Simulation, 2026-12-25): the screw does not move without power, so it compares the angle within one turn and only asks for a reference run if that differs. A person releases the gripper in any case.
 
 ## Interface
 
@@ -56,7 +56,7 @@ The force is the value at the moment of grasping. While holding, the goal curren
 
 ## Commissioning Sequence
 
-1. G0: unit tests and the simulation demo pass (`python -m pytest -q test`, `python -m homemy_gripper sim`).
+1. G0: unit tests and the simulation demo pass in the arm repository (`python -m pytest -q src/homemy_gripper/test`, `python -m homemy_gripper sim`).
 2. G1: read-only `status`: servo ID, supply 4.8 to 5.2 V, temperature, no hardware error. No motion.
 3. G2: `richtung` with a person present: a quarter turn at 150 mA; record the closing direction.
 4. G3: `referenz` three times with an empty gripper; the gripper must stand wide open each time.
