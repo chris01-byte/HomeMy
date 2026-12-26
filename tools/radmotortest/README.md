@@ -56,6 +56,27 @@ Das Programm sucht zuerst Adapter und Motor; mit `--suchen` macht es nur das. Es
 
 Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach dem letzten Signal“ oder „LÄUFT WEITER“. Alle Messwerte liegen in `radmotortest_ergebnis.json`, beim nächsten Lauf in `radmotortest_ergebnis_2.json` und so weiter; darin steht nichts Persönliches.
 
+## Zweites Programm: schritttest.py
+
+Fährt den Motor so, wie `homemy_drivebase` es künftig tun soll: alle 0,11 s Tempo und Ziel in einem Telegramm (FC16 ab 0x0023), dann 0x0027 = 0x000D. Vorgabe der Fahr-Sitzung vom 2026-12-26. Es braucht `radmotortest.py` im selben Ordner, denselben Aufbau und dieselbe Vorsicht. Nach einem einzigen `JA` laufen alle Versuche hintereinander, zusammen zwei bis drei Minuten:
+
+```bash
+cd ~/radmotortest && ./motortest/bin/python schritttest.py
+```
+
+| Versuch | Frage |
+| --- | --- |
+| `anlauf` | Wie lange nach dem Startbefehl beginnt er zu drehen? |
+| `tempo` | Wie lange dauert jeder Wechsel zwischen 60, 150, 30, 10 und 150 U/min? |
+| `langsam` | Läuft er bei 5 und 2 U/min gleichmäßig? |
+| `umkehr` | Kehrt er durch ein Ziel hinter der Welle ruhig um? Läuft er mehr als eine halbe Umdrehung falsch, hält das Programm an |
+| `nah` | Was tut er, wenn das Ziel näher liegt als sein Bremsweg? |
+| `halt` | Wie schnell steht er aus Schritten heraus? |
+| `luecke` | Läuft er normal weiter, wenn die Ziele 0,2 bis 0,6 s ausbleiben? |
+| `fahrt` | Wie weit weicht er bei einer echten Fahrt aus der Simulation ab? Braucht `fahrt.json` im selben Ordner: `{"takt_s": 0.05, "rpm": [...]}` |
+
+Lehnt der Motor das Sammeltelegramm ab, sendet das Programm Tempo und Ziel einzeln und vermerkt es. Bisher nur mit einem nachgebildeten Motor gelaufen.
+
 ## Ergebnis am echten Motor, 2026-12-26
 
 Gemessen vom Projektinhaber: ein ESS23-RS am Tisch, ohne Getriebe und Last, Adresse 1, 115200 Baud, Modell 0x4EEA, Version 0x0029, 1000 Schritte je Umdrehung eingestellt, 995 bis 998 gemessen.
@@ -82,4 +103,4 @@ Offen: `kabel` und `usb` als Messung, alles mit Getriebe, Last und zwei Motoren.
 - Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
 - Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
 - Die Adapter geben jede Antwort erst nach bis zu 16 ms weiter. Die Zeiten zählen darum ab dem Senden, und zwischen zwei Messpunkten liegen etwa 20 ms.
-- Die Tests laufen mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (17 Tests, Linux oder Mac, braucht pyserial).
+- Die Tests laufen mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (27 Tests, Linux oder Mac, braucht pyserial).
