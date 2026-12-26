@@ -184,17 +184,18 @@ def _where_they_begin(points, index, counts, share=0.05):
     return points[order[np.cumsum(counts) - counts + (share * (counts - 1)).astype(int)], 0]
 
 
-def _around(found, counts, along, height):
-    """For every cell the sum and the greatest of the counts within this distance in x and z.
+def _around(found, counts, along, aside, height):
+    """For every cell the sum and the greatest of the counts within this distance in x, y, and z.
 
     Row for row: all pairs at once took 40 ms when somebody had walked away close to the robot and left 2 000 cells.
     """
     total, most, order = np.zeros(len(found)), np.zeros(len(found)), np.argsort(found[:, 2])
-    x, z, counts = found[order, 0], found[order, 2], counts[order]
+    (x, y, z), counts = found[order].T, counts[order]
     for begin in range(0, len(z), 64):
         some = slice(begin, begin + 64)
         low, high = np.searchsorted(z, z[some][[0, -1]] + [-height, height], side="left")
-        near = (np.abs(x[some, None] - x[low:high]) < along) & (np.abs(z[some, None] - z[low:high]) < height)
+        near = ((np.abs(x[some, None] - x[low:high]) < along) & (np.abs(y[some, None] - y[low:high]) < aside)
+                & (np.abs(z[some, None] - z[low:high]) < height))
         total[order[some]], most[order[some]] = near @ counts[low:high], (near * counts[low:high]).max(axis=1)
     return total, most
 
@@ -218,9 +219,10 @@ STANDS_OUT = 0.03               # m; a door handle stands out by 5 cm, the avera
 NEAR_THE_ROBOT = 1.5            # m
 SURE = 3                        # measured points in a cell that let it count alone, where a handle fills only one or two
 STOOD_OUT = 0.25                # share of the points of a remembered cell that stood out when they were measured
-# Single points of the last clouds, 7.5 cm along the way and 4 cm in height around a cell: a handle has 116 to 290 there, the
-# noise of a leaf right beside the L2 up to 11 (synthetic L2, noise 1 cm, 2.5 s).
-SURE_OUT, OUT_AROUND = 25, (0.075, 0.04)
+# Single points of the last clouds, 7.5 cm along the way, 10 cm aside, and 4 cm in height around a cell: a handle has 116 to
+# 290 there, the noise of a leaf right beside the L2 up to 11 (synthetic L2, noise 1 cm, 2.5 s). Without the limit aside a
+# cabinet on the left outweighed a handle on the right, and the noise of a whole wall ahead added up (2026-12-26).
+SURE_OUT, OUT_AROUND = 25, (0.075, 0.10, 0.04)
 OUT_REACH = 0.9                 # m from the robot's centre
 RIGHT_BEHIND = 0.20             # m to each side: the straight part of the rear edge and most of its round corners
 

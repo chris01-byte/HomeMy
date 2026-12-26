@@ -566,6 +566,32 @@ def test_a_handle_is_guarded_wherever_the_cells_of_the_filter_lie(beside):
     assert near[:, 1].min() < y0 + 0.02                                             # where it really begins, for the stop zone
 
 
+def beside_a_wall(*more, count=24):
+    """Every result after 1.4 s in front of a wall on the right whose surfaces the small LiDAR sees, standing, in door mode."""
+    boxes = [((-0.4, -0.45, 0.0), (1.2, -0.34, 2.0)), *more]
+    f, plane = ObstacleFilter(ROBOT), outline_at([*boxes, ((-0.4, 0.40, 0.0), (1.2, 0.45, 1.0))], 0.164)
+    found = [f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, True) for i, c in enumerate(clouds(Boxes(boxes), count, HANGING))]
+    return found[12:]
+
+
+@pytest.mark.parametrize("left", [[], [((-0.4, 0.33, 0.85), (1.2, 0.9, 1.3)), ((-0.4, 0.40, 0.0), (1.2, 0.9, 0.85))]], ids=["", "cabinet"])
+def test_something_large_on_one_side_does_not_hide_a_handle_on_the_other(left):
+    """The points of both were compared, whatever lay between them. The handle was gone, and the arm touched it (calculated
+    drive, 2026-12-26)."""
+    low, high = np.array((0.35, -0.34, 1.04)), np.array((0.48, -0.30, 1.055))
+    for result in beside_a_wall((low, high), *left):
+        assert ((result.near > low - 0.04) & (result.near < high + (0.04, 0.02, 0.04))).all(axis=1).sum() >= 2
+
+
+def test_the_noise_of_a_whole_wall_does_not_add_up_to_something_that_stands_out():
+    """219 points before. Around its axis the L2 measures so densely that a few remain, 4 to 8 cm in front of the wall."""
+    wall = ((0.60, -1.0, 0.0), (0.7, 1.0, 2.0))
+    f, plane = ObstacleFilter(ROBOT), outline_at([wall], 0.164)
+    found = np.vstack([f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, True).near
+                       for i, c in enumerate(clouds(Boxes([wall]), 24, HANGING))])
+    assert ((np.abs(found[:, 1]) > 0.1) | (np.abs(found[:, 2] - 0.79) > 0.1)).sum() < 10
+
+
 def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
     """The robot drives up to it and stops 3 cm in front of it with one arm, for 7 s. Then it goes back, and the handle is gone."""
 
@@ -620,7 +646,7 @@ def test_posts_leave_no_ghosts_when_the_robot_turns_in_a_door_and_nobody_notices
 def test_counting_row_for_row_gives_the_same_as_all_pairs():
     rng = np.random.default_rng(6)
     found, counts = rng.uniform((-0.9, -0.9, 0.0), (0.9, 0.9, 1.35), (700, 3)), rng.integers(1, 80, 700)
-    beside = (np.abs(found[:, None, ::2] - found[None, :, ::2]) < OUT_AROUND).all(axis=2)
+    beside = (np.abs(found[:, None] - found[None]) < OUT_AROUND).all(axis=2)
     total, most = _around(found, counts, *OUT_AROUND)
     assert np.array_equal(total, beside @ counts) and np.array_equal(most, (beside * counts).max(axis=1))
 
