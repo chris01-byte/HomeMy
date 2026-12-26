@@ -433,6 +433,7 @@ class MissionManager(Node):
             self.mission.cancel(time.monotonic(), reason)
         if self.goal_handle is not None:
             self.goal_handle.cancel_goal_async()
+        self.goal_handle = None                                 # else the next order would ask it for its result
         self.goal_epoch += 1  # late callbacks of the old goal are ignored
 
     # ------------------------------------------------------------ loop
