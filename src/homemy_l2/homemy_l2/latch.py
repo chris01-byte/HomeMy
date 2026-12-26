@@ -449,26 +449,36 @@ class Latch:
         straight = not self.way and self._from_a_table(now)                     # no way that it knows, so it is not kept
         if not (self.way or straight) or not self._way_open(now) or now < self.stands_at:       # rolling it would leave its way
             return 0.0, 0.0
-        linear, turning, seconds = (BACK_SPEED, 0.0, math.inf) if straight else self.way[-1]
-        slower = min(1.0, min(speed, 2 * BACK_SPEED) / max(abs(linear), 1e-9), BACK_TURN / max(abs(turning), 1e-9))
-        back = -linear * slower, -turning * slower
+        way = deque([(BACK_SPEED, 0.0, (self.limits.straight_back - self.backed[0]) / BACK_SPEED)]) if straight else self.way
+
+        def slower(linear, turning):
+            return min(1.0, min(speed, 2 * BACK_SPEED) / max(abs(linear), 1e-9), BACK_TURN / max(abs(turning), 1e-9))
+
+        linear, turning, _ = way[-1]
+        back = -linear * slower(linear, turning), -turning * slower(linear, turning)
         self.behind = not self._free_behind(back[0], 0.0 if straight else self._turns_back(), now)
         if self.behind:
             return 0.0, 0.0
-        if self._stands(now):
+        if self._stands(now) or dt <= 0.0:
             return back
-        done = min(seconds, slower * dt)
-        if not straight:
-            self.way.pop()
+        distance, angle, left, pieces = 0.0, 0.0, dt, 0
+        while way and left > 1e-9:
+            linear, turning, seconds = way.pop()
+            pieces, share = pieces + 1, slower(linear, turning)
+            done = min(seconds, share * left)
+            left -= done / share
+            distance, angle = distance + linear * done, angle + turning * done
             if seconds - done > 1e-6:
-                self.way.append((linear, turning, seconds - done))
-        self.backed = self.backed[0] + abs(linear) * done, self.backed[1] + abs(turning) * done
-        self.driven = self.driven[0] - linear * done, self.driven[1] - turning * done
-        self.gone_back += max(abs(linear) * done / LOOK_AGAIN, abs(turning) * done / LOOK_AGAIN_ANGLE)
-        self.came = max(0.0, self.came - abs(linear) * done)
+                way.append((linear, turning, seconds - done))
+            self.backed = self.backed[0] + abs(linear) * done, self.backed[1] + abs(turning) * done
+            self.gone_back += max(abs(linear) * done / LOOK_AGAIN, abs(turning) * done / LOOK_AGAIN_ANGLE)
+        self.driven = self.driven[0] - distance, self.driven[1] - angle
+        self.came = max(0.0, self.came - abs(distance))
         if self.no_way_back and self.gone_back >= LOOK_AGAIN_LEAST:
             self._helped()
-        return back
+        # A controller that steers makes a new piece every 50 ms. A whole cycle for the last bit of each led the robot up to
+        # a quarter too far.
+        return back if pieces == 1 and left <= 1e-9 else (-distance / dt, -angle / dt)
 
     def _from_a_table(self, now):
         """May it go straight back without a known way? A table is right ahead, and the scan shows the rear."""

@@ -751,6 +751,38 @@ def leave_a_table(drive, seconds):
     return way(out)[0]
 
 
+@pytest.mark.parametrize("speed", [0.12, 0.08, 0.05])
+@pytest.mark.parametrize("calls", [(0.0,), (0.0, 0.01), (0.0, 0.025), (0.0, 0.015, 0.03)])
+def test_goes_back_as_far_as_it_came_in_a_curve(moving, speed, calls):
+    """A controller that steers changes its command every 50 ms. Back it went up to 45 cm for 36, and turned by 25 degrees
+    for 20 (2026-12-26). calls: when the node asks for the output, s after each command."""
+    latch, now, said = moving.latch, moving.now + 1.0, (0.0, 0.0)
+    latch.way.clear()
+    last = now
+
+    def drive(seconds, command):
+        nonlocal now, last, said
+        total = [0.0, 0.0]
+        for i in range(round(seconds / 0.05)):
+            wanted = command(i)
+            latch.on_arms(now - 0.1, *moving.arms, back=0.8)
+            latch.on_obstacles(now - 0.1, False)
+            latch.on_request(*wanted, now)
+            latch.on_command(*wanted, now)
+            for at in calls:
+                total = [t + s * (now + at - last) for t, s in zip(total, said)]
+                last, said = now + at, latch.output(now + at)
+            now += 0.05
+        return total
+
+    drive(0.5, lambda i: (0.0, 0.0))
+    came = drive(3.0, lambda i: (speed, 0.12 + 0.002 * (i % 7)))
+    drive(1.0, lambda i: (0.0, 0.0))
+    back = drive(20.0, lambda i: (-0.05, 0.0))
+    assert back[0] == pytest.approx(-came[0], abs=0.006) and back[1] == pytest.approx(-came[1], abs=math.radians(0.7))
+    assert not latch.way
+
+
 def test_what_is_left_of_the_way_from_a_table_is_no_way_elsewhere():
     """It was canceled after 20 cm. Later the robot went back 15 cm further than it had come, with nobody to see the rear."""
     drive = Drive(straight_back=0.45)
