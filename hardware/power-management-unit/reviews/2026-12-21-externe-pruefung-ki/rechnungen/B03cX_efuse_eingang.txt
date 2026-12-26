@@ -1,0 +1,54 @@
+Induktivitätsbelag Zuleitung 4,4 mm: Rückleiter In2 (1,28 mm) 0.213 nH/mm, Rückleiter In1 (0,15 mm) 0.038 nH/mm
+  U3: Länge rund 157 mm + 9 mm Hals -> 7 bis 38 nH, Widerstand 8.8 mOhm
+  U4: Länge rund 108 mm + 9 mm Hals -> 5 bis 27 nH, Widerstand 6.0 mOhm
+C21/C26 wirksam: 42 V 67 nF, 60 V 49 nF, 67 V 44 nF
+
+TI Gl. (14) mit I = 45 A + Anstieg in 1 µs (42 V / (L_Kabel + L_Zul)):
+  L_Kabel 0.05 µH L_Zul  8 nH: I 769 A; 67 nF: 308 V; 1 µF/100 V (490 nF wirksam): 140 V
+  L_Kabel 0.05 µH L_Zul 20 nH: I 645 A; 67 nF: 394 V; 1 µF/100 V (490 nF wirksam): 172 V
+  L_Kabel 0.05 µH L_Zul 37 nH: I 528 A; 67 nF: 434 V; 1 µF/100 V (490 nF wirksam): 187 V
+  L_Kabel 0.30 µH L_Zul  8 nH: I 181 A; 67 nF: 105 V; 1 µF/100 V (490 nF wirksam): 65 V
+  L_Kabel 0.30 µH L_Zul 20 nH: I 176 A; 67 nF: 138 V; 1 µF/100 V (490 nF wirksam): 78 V
+  L_Kabel 0.30 µH L_Zul 37 nH: I 170 A; 67 nF: 168 V; 1 µF/100 V (490 nF wirksam): 89 V
+  L_Kabel 0.80 µH L_Zul  8 nH: I 97 A; 67 nF: 76 V; 1 µF/100 V (490 nF wirksam): 54 V
+  L_Kabel 0.80 µH L_Zul 20 nH: I 96 A; 67 nF: 95 V; 1 µF/100 V (490 nF wirksam): 61 V
+  L_Kabel 0.80 µH L_Zul 37 nH: I 95 A; 67 nF: 113 V; 1 µF/100 V (490 nF wirksam): 68 V
+
+Simulation (ngspice): Spitzenspannung an IN von U3 beim Kurzschluss hinter C22, Abschaltung 1 µs nach 45 A
+L_Kabel    L_Zul    t_ab     | C21 100 nF: I_max U_IN  U_SYS | 1 µF/100 V: U_IN
+ 0.03 µH     8 nH    50 ns |    320 A     92 V    49 V |    62 V
+ 0.03 µH     8 nH   100 ns |    320 A     49 V    49 V |    49 V
+ 0.03 µH     8 nH   200 ns |    320 A     49 V    49 V |    49 V
+ 0.03 µH     8 nH   500 ns |    320 A     49 V    49 V |    49 V
+ 0.03 µH    20 nH    50 ns |    295 A    198 V    49 V |   127 V
+ 0.03 µH    20 nH   100 ns |    295 A    125 V    49 V |    64 V
+ 0.03 µH    20 nH   200 ns |    295 A     61 V    49 V |    51 V
+ 0.03 µH    20 nH   500 ns |    295 A     49 V    49 V |    50 V
+ 0.03 µH    37 nH    50 ns |    263 A    309 V    49 V |   138 V
+ 0.03 µH    37 nH   100 ns |    263 A    222 V    49 V |    85 V
+ 0.03 µH    37 nH   200 ns |    263 A    140 V    49 V |    60 V
+ 0.03 µH    37 nH   500 ns |    263 A     59 V    49 V |    56 V
+ 0.24 µH     8 nH    50 ns |    144 A    115 V    48 V |    89 V
+ 0.24 µH     8 nH   100 ns |    144 A     83 V    48 V |    57 V
+ 0.24 µH     8 nH   200 ns |    144 A     55 V    48 V |    49 V
+ 0.24 µH     8 nH   500 ns |    145 A     49 V    49 V |    49 V
+ 0.24 µH    20 nH    50 ns |    140 A    175 V    48 V |   113 V
+ 0.24 µH    20 nH   100 ns |    140 A    130 V    48 V |    75 V
+ 0.24 µH    20 nH   200 ns |    140 A     96 V    48 V |    56 V
+ 0.24 µH    20 nH   500 ns |    142 A     62 V    49 V |    49 V
+ 0.24 µH    37 nH    50 ns |    147 A    227 V    48 V |   113 V
+ 0.24 µH    37 nH   100 ns |    147 A    180 V    48 V |    79 V
+ 0.24 µH    37 nH   200 ns |    148 A    138 V    49 V |    66 V
+ 0.24 µH    37 nH   500 ns |    150 A     90 V    49 V |    55 V
+ 0.80 µH     8 nH    50 ns |     79 A     84 V    48 V |    64 V
+ 0.80 µH     8 nH   100 ns |     79 A     59 V    48 V |    48 V
+ 0.80 µH     8 nH   200 ns |     79 A     48 V    48 V |    48 V
+ 0.80 µH     8 nH   500 ns |     79 A     49 V    48 V |    48 V
+ 0.80 µH    20 nH    50 ns |     77 A    112 V    48 V |    75 V
+ 0.80 µH    20 nH   100 ns |     77 A     87 V    48 V |    54 V
+ 0.80 µH    20 nH   200 ns |     77 A     68 V    48 V |    49 V
+ 0.80 µH    20 nH   500 ns |     79 A     52 V    48 V |    49 V
+ 0.80 µH    37 nH    50 ns |     79 A    136 V    48 V |    81 V
+ 0.80 µH    37 nH   100 ns |     79 A    111 V    48 V |    59 V
+ 0.80 µH    37 nH   200 ns |     80 A     92 V    48 V |    52 V
+ 0.80 µH    37 nH   500 ns |     83 A     70 V    48 V |    51 V

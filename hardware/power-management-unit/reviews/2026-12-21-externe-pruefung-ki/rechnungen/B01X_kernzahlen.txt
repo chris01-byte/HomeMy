@@ -1,0 +1,20 @@
+B01-04  Abschaltzeit Motion-Gate t = -R*C*ln(1 - V/(I*R)), R33 = 100k, Leckstrom 1 µA im langsamen Fall
+   A3 C10 10 µF ±5 %    mit PET-Daten: Gate aus 0.117 / 0.158 / 0.228 s;  FLT 0.107 / 0.144 / 0.209 s
+   A2 C10 33 µF ±10 %   mit PET-Daten: Gate aus 0.364 / 0.522 / 0.789 s;  FLT 0.336 / 0.475 / 0.723 s
+   FW-50 stoppt nach 2 s: weder 0,35-0,68 s (A2) noch 0,12-0,23 s (A3) werden unterboten; kleinster einstellbarer Wert i_stop_delay_ms = 100 ms
+   C7 100 nF an R27||R28 = 9.87 kΩ: 0.99 ms; mit 1 nF 9.9 µs
+   NTC 1100 Ω: B 3977 -> 84.1 °C, Firmware mit B 3380 -> 97.1 °C
+B01-06  C406 an MOTION_UVLO: R35||R36 = 9.58 kΩ
+   Bus 28 V: 1.19 V am Kondensator; C406 37.5 µF -> 0.36 s (Nennwert 0,45 s), mit -20/+20 % und -15 % X5R 0.24..0.43 s; C401 14.3 µF -> 0.137 s
+   Bus 36 V: 1.53 V am Kondensator; C406 34.8 µF -> 0.33 s (Nennwert 0,45 s), mit -20/+20 % und -15 % X5R 0.23..0.40 s; C401 13.7 µF -> 0.131 s
+   Bus 42 V: 1.78 V am Kondensator; C406 32.8 µF -> 0.31 s (Nennwert 0,45 s), mit -20/+20 % und -15 % X5R 0.21..0.38 s; C401 13.2 µF -> 0.126 s
+B01-05  D415: C400 auf Bus+12 V = 54 V, Klemme 15 V: R400 1 kΩ -> 39 mA, 10 Ω -> 3.9 A
+B01-07  Bank 2 x 8,2 Ω ±1 %: 43 V nominal 10.49 A / 451 W
+   43.316 V (höchste Einschaltschwelle, letzter Punkt mit Taktbetrieb): 10.67 A, J12-Abstand zu 12 A 1.33 A, Rippel bei D = 0,5 je Elko 2.67 A
+   46.000 V (dauernd ein, kein Takt): 11.33 A, J12-Abstand zu 12 A 0.67 A, Rippel bei D = 0,5 je Elko 2.83 A
+   größte Taktfrequenz bei 43,3 V, 752 µF, 0,577 V: 6.15 kHz; zulässiger Rippel dort (zwischen 1 und 10 kHz logarithmisch) 3.04 A; bei 4,7 kHz (940 µF, 0,6 V) 3.01 A
+   Zeittafel CHOPPER_MECHANICS Z. 43: 1,339 s bei 43 V ergeben mit 4.059 Ω 610 J statt 500 J (+22 %); richtig wären 1.10 s
+B01-10/-11  eFuse: OVP 402k 48.36/49.44/50.53 V, mit 374k 46.08 V; SHDN-Freigabe spätestens 26.39 V (Widerstände nominal), 26.88 V mit ±1 %; mit 68k 31.41 V
+   Haupt-Überspannung steigend 43.18/44.52/46.98 V (GES 4.2 nennt 44-45 V)
+B01-12  Ersatzteiler 2 x 10 kΩ mit R403: 1.5714 V, Abweichung -79 mV = -0.60 A; Abgleich nur bei |I| <= 0,30 A (charge_threshold_ma), app.c; 1-kΩ-Teiler: 1.6418 V
+B01-01  Toleranz ±10 % von 1,6 mm: 1.44..1.76 mm; Nennaufbau 70+150+35+1090+35+150+70 = 1600 µm, also genau die Untergrenze der eigenen Vorgabe

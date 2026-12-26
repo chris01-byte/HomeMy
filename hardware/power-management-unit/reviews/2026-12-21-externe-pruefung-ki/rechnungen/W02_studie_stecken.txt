@@ -1,0 +1,10 @@
+ESR  20 mΩ + 30 mΩ Kabel, Abschaltzeit 100 ns: 0.03 µH 103 V 0.05 µH 99 V 0.1 µH 90 V 0.15 µH 84 V 0.2 µH 80 V 0.3 µH 74 V 0.45 µH 68 V 0.7 µH 64 V 1 µH 62 V 2 µH 58 V 5 µH 50 V 10 µH 48 V 20 µH 46 V | über 67 V bis 0.45 bis 0.70 µH
+ESR  20 mΩ + 30 mΩ Kabel, Abschaltzeit 200 ns: 0.03 µH 73 V 0.05 µH 76 V 0.1 µH 72 V 0.15 µH 68 V 0.2 µH 66 V 0.3 µH 61 V 0.45 µH 58 V 0.7 µH 56 V 1 µH 55 V 2 µH 53 V 5 µH 47 V 10 µH 46 V 20 µH 45 V | über 67 V bis 0.15 bis 0.20 µH
+ESR  20 mΩ + 30 mΩ Kabel, Abschaltzeit 400 ns: 0.03 µH 60 V 0.05 µH 60 V 0.1 µH 58 V 0.15 µH 56 V 0.2 µH 55 V 0.3 µH 53 V 0.45 µH 51 V 0.7 µH 50 V 1 µH 50 V 2 µH 48 V 5 µH 46 V 10 µH 45 V 20 µH 44 V | über 67 V bis nie µH
+ESR  50 mΩ + 30 mΩ Kabel, Abschaltzeit 100 ns: 0.03 µH 92 V 0.05 µH 90 V 0.1 µH 84 V 0.15 µH 80 V 0.2 µH 77 V 0.3 µH 72 V 0.45 µH 67 V 0.7 µH 63 V 1 µH 62 V 2 µH 58 V 5 µH 50 V 10 µH 48 V 20 µH 46 V | über 67 V bis 0.30 bis 0.45 µH
+ESR  50 mΩ + 30 mΩ Kabel, Abschaltzeit 200 ns: 0.03 µH 67 V 0.05 µH 71 V 0.1 µH 68 V 0.15 µH 66 V 0.2 µH 63 V 0.3 µH 60 V 0.45 µH 57 V 0.7 µH 56 V 1 µH 55 V 2 µH 53 V 5 µH 47 V 10 µH 46 V 20 µH 45 V | über 67 V bis 0.10 bis 0.15 µH
+ESR  50 mΩ + 30 mΩ Kabel, Abschaltzeit 400 ns: 0.03 µH 59 V 0.05 µH 58 V 0.1 µH 57 V 0.15 µH 55 V 0.2 µH 54 V 0.3 µH 52 V 0.45 µH 51 V 0.7 µH 50 V 1 µH 50 V 2 µH 48 V 5 µH 46 V 10 µH 45 V 20 µH 44 V | über 67 V bis nie µH
+ESR 200 mΩ + 30 mΩ Kabel, Abschaltzeit 100 ns: 0.03 µH 67 V 0.05 µH 69 V 0.1 µH 68 V 0.15 µH 67 V 0.2 µH 66 V 0.3 µH 65 V 0.45 µH 62 V 0.7 µH 61 V 1 µH 61 V 2 µH 56 V 5 µH 50 V 10 µH 47 V 20 µH 46 V | über 67 V bis 0.10 bis 0.15 µH
+ESR 200 mΩ + 30 mΩ Kabel, Abschaltzeit 200 ns: 0.03 µH 58 V 0.05 µH 57 V 0.1 µH 58 V 0.15 µH 57 V 0.2 µH 56 V 0.3 µH 55 V 0.45 µH 54 V 0.7 µH 54 V 1 µH 55 V 2 µH 51 V 5 µH 47 V 10 µH 46 V 20 µH 45 V | über 67 V bis nie µH
+ESR 200 mΩ + 30 mΩ Kabel, Abschaltzeit 400 ns: 0.03 µH 53 V 0.05 µH 53 V 0.1 µH 53 V 0.15 µH 52 V 0.2 µH 51 V 0.3 µH 50 V 0.45 µH 50 V 0.7 µH 50 V 1 µH 49 V 2 µH 49 V 5 µH 46 V 10 µH 45 V 20 µH 44 V | über 67 V bis nie µH
+fertig

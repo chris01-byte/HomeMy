@@ -1,0 +1,240 @@
+### T09_takt mot
+Teil mot: 844 diskrete Zustaende (648 Netzbelegungen), 1396 Zonen, 16940 Uebergaenge, groesste Tiefe 7 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  keine Regel verletzt
+
+### T09_takt mot starr
+Teil mot ESP kann erstarren: 2524 diskrete Zustaende (648 Netzbelegungen), 8408 Zonen, 85440 Uebergaenge, groesste Tiefe 10 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  keine Regel verletzt
+
+### T09_takt aon
+Teil aon: 2720 diskrete Zustaende (328 Netzbelegungen), 4077 Zonen, 22139 Uebergaenge, groesste Tiefe 32 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Ausblendung (285 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Loslassen entprellen (285 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Loslassen entprellen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+
+### T09_takt aon einbruch
+Teil aon mit AON-Einbruechen: 6070 diskrete Zustaende (765 Netzbelegungen), 12473 Zonen, 106501 Uebergaenge, groesste Tiefe 32 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (im Startfenster) (120 Zonen), kuerzeste Folge (7 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U17-Schwelle             -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=2
+      AON kehrt zurueck                  -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, HOLD haelt) (24 Zonen), kuerzeste Folge (10 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      AON unter U17-Schwelle             -> U16 EIN/Loslassen entprellen, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=2
+      U16 Zeit abgelaufen                -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=2
+      AON kehrt zurueck                  -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, hoechstens 30 us) (12 Zonen), kuerzeste Folge (10 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U17-Schwelle             -> U16 EIN/Loslassen entprellen, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=2
+      U16 Zeit abgelaufen                -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=2
+      AON kehrt zurueck                  -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U21 Startfenster endet             -> U16 EIN, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, nur bis zum Ende der Ausblendzeit) (12 Zonen), kuerzeste Folge (14 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U16-Schwelle             -> U16 ohne Versorgung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=1
+      AON kehrt zurueck                  -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U21 Startfenster endet             -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U17-Schwelle             -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=2
+      AON kehrt zurueck                  -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Ausblendung (285 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Loslassen entprellen (285 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Loslassen entprellen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+
+### T09_takt aon pegel
+Teil aon LTC2954 pegelgesteuert: 3978 diskrete Zustaende (328 Netzbelegungen), 11659 Zonen, 64245 Uebergaenge, groesste Tiefe 34 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (152 Zonen), kuerzeste Folge (8 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=0, Startfenster=1, Fehlerspeicher=1, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 Sperrzeit, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 Sperrzeit, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Ausblendung (1357 Zonen), kuerzeste Folge (11 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Entprellung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/INT, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/langer Druck, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/langer Druck, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/langer Druck, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Loslassen entprellen (1347 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Loslassen entprellen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+
+### T09_takt aon einbruch pegel
+Teil aon mit AON-Einbruechen LTC2954 pegelgesteuert: 7274 diskrete Zustaende (765 Netzbelegungen), 22268 Zonen, 190283 Uebergaenge, groesste Tiefe 34 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (im Startfenster) (296 Zonen), kuerzeste Folge (7 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U17-Schwelle             -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=2
+      AON kehrt zurueck                  -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, HOLD haelt) (24 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Entprellung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      AON unter U17-Schwelle             -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=2
+      U21 Startfenster endet             -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=2
+      AON kehrt zurueck                  -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, hoechstens 30 us) (12 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Entprellung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U17-Schwelle             -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=2
+      AON kehrt zurueck                  -> U16 EIN, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U21 Startfenster endet             -> U16 EIN, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, nur bis zum Ende der Ausblendzeit) (12 Zonen), kuerzeste Folge (14 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U16-Schwelle             -> U16 ohne Versorgung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=1
+      AON kehrt zurueck                  -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U21 Startfenster endet             -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      AON unter U17-Schwelle             -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=2
+      AON kehrt zurueck                  -> U16 EIN/Ausblendung, AON_WAKE_EN=0, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=0, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=0, AON=3
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Ausblendung (1357 Zonen), kuerzeste Folge (11 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Entprellung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/INT, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/langer Druck, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/langer Druck, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/langer Druck, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+  VERLETZT: R4 langer Druck schaltet nicht aus; Druck begann im Zustand U16 EIN/Loslassen entprellen (1347 Zonen), kuerzeste Folge (9 Ereignisse):
+      Anfang                             -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U17 gibt AON_RESET_N frei          -> U16 AUS, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 AUS/Entprellung, AON_WAKE_EN=0, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      R262/C254 folgt                    -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster losgelassen                 -> U16 EIN/Ausblendung, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U16 Zeit abgelaufen                -> U16 EIN/Loslassen entprellen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Taster gedrueckt                   -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=1, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      U21 Startfenster endet             -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+      Beobachter 2                       -> U16 EIN/wartet auf Loslassen, AON_WAKE_EN=1, KILL=1, Startfenster=0, Fehlerspeicher=0, SW_POWER_SEEN=0, HOLD=1, AON=3
+
+### Abhilfe zu B07-01 in der Firmware: HOLD spaetestens <ms> nach dem Wegfall des Systembusses loesen (nur R3; R4 wie oben)
+fwbus=20 ms:
+Teil aon mit AON-Einbruechen mit Abhilfe fwbus: 5870 diskrete Zustaende (765 Netzbelegungen), 13605 Zonen, 114251 Uebergaenge, groesste Tiefe 36 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (im Startfenster) (60 Zonen), kuerzeste Folge (7 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, hoechstens 30 us) (12 Zonen), kuerzeste Folge (10 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, nur bis zum Ende der Ausblendzeit) (12 Zonen), kuerzeste Folge (14 Ereignisse):
+fwbus=100 ms:
+Teil aon mit AON-Einbruechen mit Abhilfe fwbus: 5870 diskrete Zustaende (765 Netzbelegungen), 14189 Zonen, 119793 Uebergaenge, groesste Tiefe 36 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (im Startfenster) (60 Zonen), kuerzeste Folge (7 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, hoechstens 30 us) (12 Zonen), kuerzeste Folge (10 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, nur bis zum Ende der Ausblendzeit) (12 Zonen), kuerzeste Folge (14 Ereignisse):
+fwbus=119 ms:
+Teil aon mit AON-Einbruechen mit Abhilfe fwbus: 5870 diskrete Zustaende (765 Netzbelegungen), 14189 Zonen, 119793 Uebergaenge, groesste Tiefe 36 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (im Startfenster) (60 Zonen), kuerzeste Folge (7 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, hoechstens 30 us) (12 Zonen), kuerzeste Folge (10 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, nur bis zum Ende der Ausblendzeit) (12 Zonen), kuerzeste Folge (14 Ereignisse):
+fwbus=121 ms:
+Teil aon mit AON-Einbruechen mit Abhilfe fwbus: 5974 diskrete Zustaende (765 Netzbelegungen), 16761 Zonen, 143871 Uebergaenge, groesste Tiefe 36 Ereignisse, PRE_N und CLR_N zugleich tief: 0 Mal
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (im Startfenster) (141 Zonen), kuerzeste Folge (7 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, HOLD haelt) (33 Zonen), kuerzeste Folge (11 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, hoechstens 30 us) (12 Zonen), kuerzeste Folge (10 Ereignisse):
+  VERLETZT: R3 Hauptweg schaltet ohne neuen Tastendruck ein (nach dem Startfenster, nur bis zum Ende der Ausblendzeit) (12 Zonen), kuerzeste Folge (14 Ereignisse):

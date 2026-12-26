@@ -1,0 +1,62 @@
+== Kapazitaet im Parameter 0 mAh
+  beste Zelle neu          EVE       5 A: Bitte erstmals bei  7.5 %, verschwindet  1-mal wieder, danach 10.1 min gesetzt und  0.3 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  beste Zelle neu          EVE      10 A: Bitte erstmals bei  7.6 %, verschwindet  1-mal wieder, danach  5.0 min gesetzt und  0.9 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  beste Zelle neu          EVE      19 A: Bitte erstmals bei  7.0 %, verschwindet  1-mal wieder, danach  3.7 min gesetzt und  0.7 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  beste Zelle neu          Samsung   5 A: Bitte erstmals bei  8.0 %, verschwindet  1-mal wieder, danach  8.3 min gesetzt und  0.7 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  beste Zelle neu          Samsung  10 A: Bitte erstmals bei  7.6 %, verschwindet  1-mal wieder, danach  3.9 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 3, SOC_DOCK 0
+  beste Zelle neu          Samsung  19 A: Bitte erstmals bei  7.0 %, verschwindet  1-mal wieder, danach  2.9 min gesetzt und  0.4 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  typisch neu              EVE       5 A: Bitte erstmals bei  7.7 %, verschwindet  0-mal wieder, danach  9.5 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 0
+  typisch neu              EVE      10 A: Bitte erstmals bei  7.6 %, verschwindet  1-mal wieder, danach  5.8 min gesetzt und  0.1 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 1, SOC_DOCK 0
+  typisch neu              EVE      19 A: Bitte erstmals bei  7.1 %, verschwindet  0-mal wieder, danach 10.5 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 2, SOC_DOCK 0
+  typisch neu              Samsung   5 A: Bitte erstmals bei  8.0 %, verschwindet  0-mal wieder, danach  8.8 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 0
+  typisch neu              Samsung  10 A: Bitte erstmals bei  7.8 %, verschwindet  0-mal wieder, danach  5.0 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 2, SOC_DOCK 0
+  typisch neu              Samsung  19 A: Bitte erstmals bei  7.4 %, verschwindet  0-mal wieder, danach  9.2 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 0
+  typisch gealtert         EVE       5 A: Bitte erstmals bei  8.1 %, verschwindet  0-mal wieder, danach 10.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 0
+  typisch gealtert         EVE      10 A: Bitte erstmals bei  8.1 %, verschwindet  0-mal wieder, danach  9.5 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 0
+  typisch gealtert         EVE      19 A: Bitte erstmals bei  8.2 %, verschwindet  0-mal wieder, danach 15.7 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 0
+  typisch gealtert         Samsung   5 A: Bitte erstmals bei  8.3 %, verschwindet  0-mal wieder, danach  9.2 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 0
+  typisch gealtert         Samsung  10 A: Bitte erstmals bei  8.6 %, verschwindet  1-mal wieder, danach  8.8 min gesetzt und  0.1 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 1, SOC_DOCK 0
+  typisch gealtert         Samsung  19 A: Bitte erstmals bei  8.9 %, verschwindet  1-mal wieder, danach 14.8 min gesetzt und  0.1 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 1, SOC_DOCK 0
+  schlechteste neu 25 Grad EVE       5 A: Bitte erstmals bei  8.8 %, verschwindet  1-mal wieder, danach 10.1 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  schlechteste neu 25 Grad EVE      10 A: Bitte erstmals bei  9.7 %, verschwindet  1-mal wieder, danach 15.1 min gesetzt und  0.6 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 3, SOC_DOCK 0
+  schlechteste neu 25 Grad EVE      19 A: Bitte erstmals bei 11.9 %, verschwindet  2-mal wieder, danach 27.8 min gesetzt und  1.0 min nicht gesetzt; Ereignisse UV_DOCK 3, UV_WARN 4, SOC_DOCK 0
+  schlechteste neu 25 Grad Samsung   5 A: Bitte erstmals bei  9.3 %, verschwindet  1-mal wieder, danach  9.8 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  schlechteste neu 25 Grad Samsung  10 A: Bitte erstmals bei 10.3 %, verschwindet  1-mal wieder, danach 14.2 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 3, SOC_DOCK 0
+  schlechteste neu 25 Grad Samsung  19 A: Bitte erstmals bei 13.8 %, verschwindet  3-mal wieder, danach 26.9 min gesetzt und  1.5 min nicht gesetzt; Ereignisse UV_DOCK 4, UV_WARN 5, SOC_DOCK 0
+  typisch gealtert 0 Grad  EVE       5 A: Bitte erstmals bei  8.8 %, verschwindet  1-mal wieder, danach 10.1 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  typisch gealtert 0 Grad  EVE      10 A: Bitte erstmals bei  9.8 %, verschwindet  1-mal wieder, danach 15.5 min gesetzt und  0.6 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 3, SOC_DOCK 0
+  typisch gealtert 0 Grad  EVE      19 A: Bitte erstmals bei 12.8 %, verschwindet  4-mal wieder, danach 28.8 min gesetzt und  1.8 min nicht gesetzt; Ereignisse UV_DOCK 5, UV_WARN 4, SOC_DOCK 0
+  typisch gealtert 0 Grad  Samsung   5 A: Bitte erstmals bei  9.3 %, verschwindet  1-mal wieder, danach  9.9 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 0
+  typisch gealtert 0 Grad  Samsung  10 A: Bitte erstmals bei 10.4 %, verschwindet  1-mal wieder, danach 14.5 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 4, SOC_DOCK 0
+  typisch gealtert 0 Grad  Samsung  19 A: Bitte erstmals bei 14.8 %, verschwindet  5-mal wieder, danach 27.8 min gesetzt und  2.5 min nicht gesetzt; Ereignisse UV_DOCK 6, UV_WARN 4, SOC_DOCK 0
+== Kapazitaet im Parameter 17500 mAh
+  beste Zelle neu          EVE       5 A: Bitte erstmals bei 13.6 %, verschwindet  0-mal wieder, danach 26.8 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  beste Zelle neu          EVE      10 A: Bitte erstmals bei 10.8 %, verschwindet  0-mal wieder, danach  9.9 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  beste Zelle neu          EVE      19 A: Bitte erstmals bei  7.2 %, verschwindet  1-mal wieder, danach  4.3 min gesetzt und  0.2 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  beste Zelle neu          Samsung   5 A: Bitte erstmals bei 15.7 %, verschwindet  0-mal wieder, danach 29.8 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  beste Zelle neu          Samsung  10 A: Bitte erstmals bei 12.8 %, verschwindet  0-mal wieder, danach 11.4 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  beste Zelle neu          Samsung  19 A: Bitte erstmals bei  8.6 %, verschwindet  0-mal wieder, danach  4.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  typisch neu              EVE       5 A: Bitte erstmals bei 15.7 %, verschwindet  0-mal wieder, danach 31.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 1
+  typisch neu              EVE      10 A: Bitte erstmals bei 14.8 %, verschwindet  0-mal wieder, danach 16.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 1, SOC_DOCK 1
+  typisch neu              EVE      19 A: Bitte erstmals bei 12.3 %, verschwindet  0-mal wieder, danach 14.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 2, SOC_DOCK 1
+  typisch neu              Samsung   5 A: Bitte erstmals bei 18.3 %, verschwindet  0-mal wieder, danach 37.1 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 1, SOC_DOCK 1
+  typisch neu              Samsung  10 A: Bitte erstmals bei 16.8 %, verschwindet  0-mal wieder, danach 18.8 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  typisch neu              Samsung  19 A: Bitte erstmals bei 14.2 %, verschwindet  0-mal wieder, danach 14.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 1
+  typisch gealtert         EVE       5 A: Bitte erstmals bei 17.9 %, verschwindet  0-mal wieder, danach 37.4 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 1
+  typisch gealtert         EVE      10 A: Bitte erstmals bei 17.8 %, verschwindet  0-mal wieder, danach 23.2 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 1
+  typisch gealtert         EVE      19 A: Bitte erstmals bei 17.9 %, verschwindet  0-mal wieder, danach 23.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 1
+  typisch gealtert         Samsung   5 A: Bitte erstmals bei 19.5 %, verschwindet  0-mal wieder, danach 40.2 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 1
+  typisch gealtert         Samsung  10 A: Bitte erstmals bei 19.9 %, verschwindet  0-mal wieder, danach 24.8 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 1, UV_WARN 1, SOC_DOCK 1
+  typisch gealtert         Samsung  19 A: Bitte erstmals bei 19.7 %, verschwindet  0-mal wieder, danach 23.2 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 1, SOC_DOCK 1
+  schlechteste neu 25 Grad EVE       5 A: Bitte erstmals bei 19.0 %, verschwindet  0-mal wieder, danach 38.8 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  schlechteste neu 25 Grad EVE      10 A: Bitte erstmals bei 19.0 %, verschwindet  0-mal wieder, danach 29.0 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  schlechteste neu 25 Grad EVE      19 A: Bitte erstmals bei 12.0 %, verschwindet  2-mal wieder, danach 28.0 min gesetzt und  1.0 min nicht gesetzt; Ereignisse UV_DOCK 3, UV_WARN 5, SOC_DOCK 1
+  schlechteste neu 25 Grad Samsung   5 A: Bitte erstmals bei  9.3 %, verschwindet  1-mal wieder, danach  9.8 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  schlechteste neu 25 Grad Samsung  10 A: Bitte erstmals bei 10.5 %, verschwindet  1-mal wieder, danach 14.4 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 3, SOC_DOCK 1
+  schlechteste neu 25 Grad Samsung  19 A: Bitte erstmals bei 13.8 %, verschwindet  4-mal wieder, danach 26.8 min gesetzt und  1.8 min nicht gesetzt; Ereignisse UV_DOCK 5, UV_WARN 5, SOC_DOCK 1
+  typisch gealtert 0 Grad  EVE       5 A: Bitte erstmals bei 19.0 %, verschwindet  0-mal wieder, danach 38.7 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  typisch gealtert 0 Grad  EVE      10 A: Bitte erstmals bei 19.0 %, verschwindet  0-mal wieder, danach 29.3 min gesetzt und  0.0 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 3, SOC_DOCK 1
+  typisch gealtert 0 Grad  EVE      19 A: Bitte erstmals bei 12.2 %, verschwindet  3-mal wieder, danach 28.6 min gesetzt und  1.3 min nicht gesetzt; Ereignisse UV_DOCK 4, UV_WARN 4, SOC_DOCK 1
+  typisch gealtert 0 Grad  Samsung   5 A: Bitte erstmals bei  9.3 %, verschwindet  1-mal wieder, danach  9.9 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 2, SOC_DOCK 1
+  typisch gealtert 0 Grad  Samsung  10 A: Bitte erstmals bei 10.5 %, verschwindet  1-mal wieder, danach 14.8 min gesetzt und  0.5 min nicht gesetzt; Ereignisse UV_DOCK 2, UV_WARN 3, SOC_DOCK 1
+  typisch gealtert 0 Grad  Samsung  19 A: Bitte erstmals bei 14.8 %, verschwindet  5-mal wieder, danach 27.8 min gesetzt und  2.7 min nicht gesetzt; Ereignisse UV_DOCK 6, UV_WARN 5, SOC_DOCK 1

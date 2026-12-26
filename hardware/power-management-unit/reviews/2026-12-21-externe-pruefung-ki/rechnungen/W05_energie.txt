@@ -1,0 +1,31 @@
+Kondensatorbank: E = 0,5 C U^2
+     470 uF: 12 V 0.03 J  24 V 0.14 J  42 V 0.41 J  50 V 0.59 J
+    1000 uF: 12 V 0.07 J  24 V 0.29 J  42 V 0.88 J  50 V 1.25 J
+    4700 uF: 12 V 0.34 J  24 V 1.35 J  42 V 4.15 J  50 V 5.88 J
+V1 Luftspule: 22 Windungen auf 30 mm Rohr, Wickellänge 33 mm:
+   N 10, D 30 mm, Länge 15 mm: 3.1 uH
+   N 15, D 30 mm, Länge 24 mm: 5.3 uH
+   N 22, D 30 mm, Länge 33 mm: 9.2 uH
+   N 34, D 30 mm, Länge 51 mm: 15.9 uH
+   N 52, D 30 mm, Länge 78 mm: 26.2 uH
+V1a (VIN gegen Masse gezogen, L_q = 47 uH): Strom und Energie in L nach der Impulsdauer
+   12 V:  0.5 us  0.1 A  0.00 mJ   1.0 us  0.3 A  0.00 mJ   3.0 us  0.8 A  0.01 mJ  10.0 us  2.6 A  0.15 mJ  20.0 us  5.1 A  0.61 mJ
+   24 V:  0.5 us  0.3 A  0.00 mJ   1.0 us  0.5 A  0.01 mJ   3.0 us  1.5 A  0.06 mJ  10.0 us  5.1 A  0.61 mJ  20.0 us 10.2 A  2.45 mJ
+   42 V:  0.5 us  0.4 A  0.00 mJ   1.0 us  0.9 A  0.02 mJ   3.0 us  2.7 A  0.17 mJ  10.0 us  8.9 A  1.88 mJ  20.0 us 17.9 A  7.51 mJ
+V1c: Spitze an VIN ohne Klemmung nach dem Abschalten: I sqrt(L/C): 27 A, 10 uH, 100 nF -> 270 V (deshalb Schutzdiode nötig)
+V1c: selbsttätiger Neustart in den Kurzschluss: HGATE-Anstieg 55 uA / (10 nF + 1,8 nF) = 4.7 V/ms; von der Schwelle bis 20 A rund 0,7 V, also 0.15 ms; Energie in Q3: 12 V 18 mJ  24 V 36 mJ  42 V 63 mJ
+V1d: Haltezeit VS mit 1 uF/100 V (wirksam 0,41 uF bei 40 V), 1 mA: Abfall in 20 us 0.05 V; Einschaltstrom über 100 Ohm bei 42 V: 0.42 A
+V2: Durchlass bis zum Abschalten höchstens 130 A x 42 V x 2 us = 11 mJ; Zuleitung 80 nH bei 130 A 0.68 mJ
+V3: Last 100 us lang: 7.5 A 32 mJ  11.2 A 47 mJ  15.0 A 63 mJ; Bank 1000 uF verliert 0.75 V  1.12 V  1.50 V
+V3: Lastwiderstand bei 38 V: 7.5 A -> 5.1 Ohm  11.2 A -> 3.4 Ohm  15.0 A -> 2.5 Ohm
+V3: DGATE-Zusatz: 72 nF minus rund 8 nF des neuen Q4 = 64 nF (62 nF oder 68 nF, C0G oder Folie, 25 V)
+V4: Ausgang 100 uF bei 42 V: 88 mJ; Pumpenstrom 100 uA an 72 nF: 1.4 V/ms; an C_BST 9,4 uF: 12 V nach 1.1 s
+V4d: Abschalten mit offenem SRC, Gate 121 nF, von 12 V auf 3 V: 10.9 ms bei 100 uA; danach fällt die Source mit 2.1 V/ms (100 uA/47 nF)
+V5: Speicher 470 uF: Umsatz in der Diode, wenn sie von U0 bis U_h leitet:
+   U0 47.0 V, U_h 45.0 V: 0.94 mC, 43 mJ
+   U0 47.0 V, U_h 43.0 V: 1.88 mC, 85 mJ
+   U0 45.5 V, U_h 42.1 V: 1.60 mC, 70 mJ
+V5: Zündimpuls 1 uF, 150 V, 4,7 Ohm: Spitze (150-53)/4,7 = 21 A, Zeitkonstante 4.7 us, Energie 11.2 mJ
+Durchbruch PTVS1 kleinster Wert 48,0 V bei 25 Grad C, 0,1 %/K: 0 Grad C 46.8 V, -10 Grad C 46.3 V
+EVM TPS26630-33EVM mit R5 = 22,6 kOhm: UVLO 21.7 V, OVP 49.9 V; PGTH mit R13 = 27 kOhm: 21.9 V fallend
+LM74930Q1EVM: OV-Schwellen mit R15 100 kOhm, R14 1,65 kOhm: steigend 0,6 V -> 37.0 V, fallend 0,55 V -> 33.9 V

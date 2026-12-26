@@ -1,0 +1,60 @@
+Fuehlerspannung:  {-10: 2.05, 0: 1.85, 10: 1.61, 20: 1.37, 25: 1.25, 35: 1.02}
+Fenster der Falschmeldung (VCC): von VNTC+Grenze bis rund 2,39 V (REF 2,308 V + 0,08 V)
+
+A. U30 leitet bis 0 V durch (Annahme des Befunds): die Schiene folgt dem Bus, Entladung ueber R332 22k und Eigenverbrauch
+   Bus 0.94 mF, Fuehler   0 C: tiefster Pegel 0.57 V, unter 1,5 V 0.10 s, unter 0,825 V 0.03 s
+   Bus 0.94 mF, Fuehler  10 C: tiefster Pegel 1.18 V, unter 1,5 V 0.04 s, unter 0,825 V 0.00 s
+   Bus 0.94 mF, Fuehler  20 C: tiefster Pegel 1.72 V, unter 1,5 V 0.00 s, unter 0,825 V 0.00 s
+   Bus 0.94 mF, Fuehler  25 C: tiefster Pegel 1.97 V, unter 1,5 V 0.00 s, unter 0,825 V 0.00 s
+   Bus 4.34 mF, Fuehler   0 C: tiefster Pegel 0.56 V, unter 1,5 V 0.48 s, unter 0,825 V 0.12 s
+   Bus 4.34 mF, Fuehler  10 C: tiefster Pegel 1.18 V, unter 1,5 V 0.18 s, unter 0,825 V 0.00 s
+   Bus 4.34 mF, Fuehler  20 C: tiefster Pegel 1.72 V, unter 1,5 V 0.00 s, unter 0,825 V 0.00 s
+   Bus 4.34 mF, Fuehler  25 C: tiefster Pegel 1.97 V, unter 1,5 V 0.00 s, unter 0,825 V 0.00 s
+
+B. U30 sperrt bei VUV (Datenblatt 7.3.4): die Schiene laeuft aus C301/C309 aus, der Bus bleibt stehen
+   VUV 6.5 V, Fuehler   0 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 0.56 V, unter 1,5 V 1.29 ms, unter 0,825 V 0.33 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 13 % bzw.  3 %
+   VUV 6.5 V, Fuehler   0 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 3.70 ms, unter 0,825 V 2.84 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 37 % bzw. 28 %
+   VUV 6.5 V, Fuehler  10 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.18 V, unter 1,5 V 0.50 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  5 % bzw.  0 %
+   VUV 6.5 V, Fuehler  10 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.95 ms, unter 0,825 V 2.09 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 30 % bzw. 21 %
+   VUV 6.5 V, Fuehler  20 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.72 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 6.5 V, Fuehler  20 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.14 ms, unter 0,825 V 1.28 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 21 % bzw. 13 %
+   VUV 6.5 V, Fuehler  25 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.97 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 6.5 V, Fuehler  25 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 1.73 ms, unter 0,825 V 0.88 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 17 % bzw.  9 %
+   VUV 5.5 V, Fuehler   0 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 0.56 V, unter 1,5 V 1.29 ms, unter 0,825 V 0.33 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 13 % bzw.  3 %
+   VUV 5.5 V, Fuehler   0 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 3.70 ms, unter 0,825 V 2.84 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 37 % bzw. 28 %
+   VUV 5.5 V, Fuehler  10 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.18 V, unter 1,5 V 0.50 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  5 % bzw.  0 %
+   VUV 5.5 V, Fuehler  10 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.95 ms, unter 0,825 V 2.09 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 30 % bzw. 21 %
+   VUV 5.5 V, Fuehler  20 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.72 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 5.5 V, Fuehler  20 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.14 ms, unter 0,825 V 1.28 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 21 % bzw. 13 %
+   VUV 5.5 V, Fuehler  25 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.97 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 5.5 V, Fuehler  25 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 1.73 ms, unter 0,825 V 0.88 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 17 % bzw.  9 %
+   VUV 4.0 V, Fuehler   0 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 0.56 V, unter 1,5 V 1.29 ms, unter 0,825 V 0.33 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 13 % bzw.  3 %
+   VUV 4.0 V, Fuehler   0 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 3.70 ms, unter 0,825 V 2.84 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 37 % bzw. 28 %
+   VUV 4.0 V, Fuehler  10 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.18 V, unter 1,5 V 0.50 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  5 % bzw.  0 %
+   VUV 4.0 V, Fuehler  10 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.95 ms, unter 0,825 V 2.09 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 30 % bzw. 21 %
+   VUV 4.0 V, Fuehler  20 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.72 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 4.0 V, Fuehler  20 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.14 ms, unter 0,825 V 1.28 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 21 % bzw. 13 %
+   VUV 4.0 V, Fuehler  25 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.97 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 4.0 V, Fuehler  25 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 1.73 ms, unter 0,825 V 0.88 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 17 % bzw.  9 %
+   VUV 3.5 V, Fuehler   0 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 0.56 V, unter 1,5 V 1.29 ms, unter 0,825 V 0.33 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 13 % bzw.  3 %
+   VUV 3.5 V, Fuehler   0 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.07 ms, unter 0,825 V 1.22 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 21 % bzw. 12 %
+   VUV 3.5 V, Fuehler  10 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.18 V, unter 1,5 V 0.50 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  5 % bzw.  0 %
+   VUV 3.5 V, Fuehler  10 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.07 ms, unter 0,825 V 1.22 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 21 % bzw. 12 %
+   VUV 3.5 V, Fuehler  20 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.72 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 3.5 V, Fuehler  20 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 2.07 ms, unter 0,825 V 1.22 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 21 % bzw. 12 %
+   VUV 3.5 V, Fuehler  25 C, CTR 150 %, Grenze VCC-1.5 V: tiefster Pegel 1.97 V, unter 1,5 V 0.00 ms, unter 0,825 V 0.00 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung  0 % bzw.  0 %
+   VUV 3.5 V, Fuehler  25 C, CTR 200 %, Grenze VCC-2.0 V: tiefster Pegel 0.05 V, unter 1,5 V 1.73 ms, unter 0,825 V 0.88 ms -> Trefferwahrscheinlichkeit der 10-ms-Abtastung 17 % bzw.  9 %
+
+C. ungünstigste Ecke ohne Sperre (CTR 200 %, Grenze VCC-2,0 V, Eigenverbrauch 25 % kleiner)
+   Bus 0.94 mF, Fuehler   0 C: tiefster Pegel 0.05 V, unter 1,5 V 0.39 s
+   Bus 0.94 mF, Fuehler  10 C: tiefster Pegel 0.05 V, unter 1,5 V 0.31 s
+   Bus 0.94 mF, Fuehler  20 C: tiefster Pegel 0.05 V, unter 1,5 V 0.22 s
+   Bus 0.94 mF, Fuehler  25 C: tiefster Pegel 0.05 V, unter 1,5 V 0.18 s
+   Bus 4.34 mF, Fuehler   0 C: tiefster Pegel 0.05 V, unter 1,5 V 1.78 s
+   Bus 4.34 mF, Fuehler  10 C: tiefster Pegel 0.05 V, unter 1,5 V 1.42 s
+   Bus 4.34 mF, Fuehler  20 C: tiefster Pegel 0.05 V, unter 1,5 V 1.03 s
+   Bus 4.34 mF, Fuehler  25 C: tiefster Pegel 0.05 V, unter 1,5 V 0.84 s
+   Bus 5.20 mF, Fuehler   0 C: tiefster Pegel 0.05 V, unter 1,5 V 2.13 s
+   Bus 5.20 mF, Fuehler  10 C: tiefster Pegel 0.05 V, unter 1,5 V 1.70 s
+   Bus 5.20 mF, Fuehler  20 C: tiefster Pegel 0.05 V, unter 1,5 V 1.24 s
+   Bus 5.20 mF, Fuehler  25 C: tiefster Pegel 0.05 V, unter 1,5 V 1.00 s

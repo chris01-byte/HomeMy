@@ -1,0 +1,71 @@
+W04: Rückspeisung der wirklichen Antriebe: Grenze je Gelenk, dieselben Bewegungen, schnelle Bewegungen, fallende Arme, Schieben von Hand.
+
+Modell W04_antriebe.py. Rückspeisung gibt es erst, wenn die mechanische Bremsleistung die Kupferverluste, Reibung und Elektronik übersteigt.
+Bremsen mit Moment T bei Drehzahl w: P = T·w - Reibung·w - 3·R·(T/kt)² - 1,5 W. Größter Wert bei T = kt²·w/(6·R).
+Strom bezogen auf 43,0 V (Einschaltschwelle des Choppers): 8,6 A = 370 W (Vorgabe), 10,5 A = 451 W (Bank 4,1 Ohm).
+1) Größte Rückspeiseleistung eines Gelenks bei bestmöglichem Bremsen (W; Moment in Nm), Strangwiderstand min / Kennlinie / max
+   RS02  2 rad/s ( 19 1/min):    2 W ( 3.5 Nm)     0 W ( 1.5 Nm)     0 W ( 1.2 Nm)
+   RS02  4 rad/s ( 38 1/min):   11 W ( 6.3 Nm)     3 W ( 2.7 Nm)     2 W ( 2.1 Nm)
+   RS02  6 rad/s ( 57 1/min):   25 W ( 8.8 Nm)     9 W ( 3.9 Nm)     6 W ( 3.0 Nm)
+   RS02  8 rad/s ( 76 1/min):   44 W (10.8 Nm)    17 W ( 5.0 Nm)    13 W ( 3.9 Nm)
+   RS02 10 rad/s ( 95 1/min):   67 W (12.5 Nm)    28 W ( 6.0 Nm)    20 W ( 4.7 Nm)
+   RS02 12 rad/s (115 1/min):   92 W (13.9 Nm)    40 W ( 7.0 Nm)    30 W ( 5.5 Nm)
+   RS02 15 rad/s (143 1/min):  136 W (15.8 Nm)    62 W ( 8.4 Nm)    47 W ( 6.6 Nm)
+   RS02 20 rad/s (191 1/min):  217 W (17.0 Nm)   107 W (10.3 Nm)    82 W ( 8.3 Nm)
+   RS02 25 rad/s (239 1/min):  300 W (17.0 Nm)   160 W (12.0 Nm)   125 W ( 9.8 Nm)
+   RS02 30 rad/s (286 1/min):  382 W (17.0 Nm)   222 W (13.5 Nm)   175 W (11.1 Nm)
+   RS02 35 rad/s (334 1/min):  464 W (17.0 Nm)   290 W (14.8 Nm)   231 W (12.3 Nm)
+   RS02: Mindestdrehzahl für jede Rückspeisung bei Nennmoment: 2.2/5.2/6.9 rad/s; bei halber Werksgrenze: 3.0/7.5/10.0 rad/s
+   RS00  2 rad/s ( 19 1/min):    3 W ( 4.9 Nm)     0 W ( 1.1 Nm)     0 W ( 1.0 Nm)
+   RS00  4 rad/s ( 38 1/min):   16 W ( 8.3 Nm)     1 W ( 1.8 Nm)     1 W ( 1.7 Nm)
+   RS00  6 rad/s ( 57 1/min):   34 W (10.9 Nm)     5 W ( 2.5 Nm)     4 W ( 2.3 Nm)
+   RS00  8 rad/s ( 76 1/min):   57 W (12.9 Nm)     9 W ( 3.2 Nm)     8 W ( 2.9 Nm)
+   RS00 10 rad/s ( 95 1/min):   83 W (14.0 Nm)    16 W ( 3.9 Nm)    14 W ( 3.5 Nm)
+   RS00 12 rad/s (115 1/min):  110 W (14.0 Nm)    23 W ( 4.5 Nm)    21 W ( 4.1 Nm)
+   RS00 15 rad/s (143 1/min):  151 W (14.0 Nm)    36 W ( 5.4 Nm)    33 W ( 5.0 Nm)
+   RS00 20 rad/s (191 1/min):  217 W (14.0 Nm)    64 W ( 6.8 Nm)    58 W ( 6.3 Nm)
+   RS00 25 rad/s (239 1/min):  284 W (14.0 Nm)    98 W ( 8.1 Nm)    90 W ( 7.5 Nm)
+   RS00: Mindestdrehzahl für jede Rückspeisung bei Nennmoment: 1.4/7.1/7.8 rad/s; bei halber Werksgrenze: 1.8/10.2/11.3 rad/s
+
+2) Drehzahl am Antrieb, ab der alle acht RS02 und vier RS00 zusammen die Grenze erreichen, wenn alle zugleich bestmöglich bremsen (Verbraucher im Roboter nicht abgezogen / 60 W abgezogen)
+   8,6 A (370 W)              Widerstand min      : zwölf Gelenke 6.5 / 7.0 rad/s;  J1 bis J3 beider Arme 9.8 / 10.5 rad/s
+   8,6 A (370 W)              Widerstand Kennlinie: zwölf Gelenke 11.5 / 12.5 rad/s;  J1 bis J3 beider Arme 15.0 / 16.2 rad/s
+   8,6 A (370 W)              Widerstand max      : zwölf Gelenke 13.0 / 14.0 rad/s;  J1 bis J3 beider Arme 17.5 / 18.8 rad/s
+   10,5 A (451 W)             Widerstand min      : zwölf Gelenke 7.0 / 7.5 rad/s;  J1 bis J3 beider Arme 10.8 / 11.5 rad/s
+   10,5 A (451 W)             Widerstand Kennlinie: zwölf Gelenke 12.8 / 13.5 rad/s;  J1 bis J3 beider Arme 16.8 / 17.8 rad/s
+   10,5 A (451 W)             Widerstand max      : zwölf Gelenke 14.2 / 15.2 rad/s;  J1 bis J3 beider Arme 19.2 / 20.5 rad/s
+   11,2 A bei 46 V (516 W)    Widerstand min      : zwölf Gelenke 7.5 / 8.0 rad/s;  J1 bis J3 beider Arme 11.8 / 12.5 rad/s
+   11,2 A bei 46 V (516 W)    Widerstand Kennlinie: zwölf Gelenke 13.5 / 14.2 rad/s;  J1 bis J3 beider Arme 18.0 / 19.0 rad/s
+   11,2 A bei 46 V (516 W)    Widerstand max      : zwölf Gelenke 15.2 / 16.2 rad/s;  J1 bis J3 beider Arme 20.8 / 22.0 rad/s
+
+3) Dieselben Bewegungen und schnellere (mittlerer Arm, 1 kg, beide Arme, 60 s): größte Rückspeisung der Gelenke brutto und nach Abzug aller Verbraucher am Bus
+   ruhig                                    Hand bis 0.6 m/s, R min      : brutto höchstens    0 W =  0.0 A, je Einzelgelenk summiert (nur bremsende)    3 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 4.4 A
+   ruhig                                    Hand bis 0.6 m/s, R Kennlinie: brutto höchstens    0 W =  0.0 A, je Einzelgelenk summiert (nur bremsende)    0 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 5.0 A
+   zügig                                    Hand bis 1.8 m/s, R min      : brutto höchstens   37 W =  0.9 A, je Einzelgelenk summiert (nur bremsende)   57 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 5.0 A
+   zügig                                    Hand bis 1.8 m/s, R Kennlinie: brutto höchstens    0 W =  0.0 A, je Einzelgelenk summiert (nur bremsende)   19 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 6.3 A
+   schnell                                  Hand bis 2.9 m/s, R min      : brutto höchstens   66 W =  1.5 A, je Einzelgelenk summiert (nur bremsende)  105 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 5.8 A
+   schnell                                  Hand bis 2.9 m/s, R Kennlinie: brutto höchstens   10 W =  0.2 A, je Einzelgelenk summiert (nur bremsende)   47 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 8.3 A
+   sehr schnell                             Hand bis 4.4 m/s, R min      : brutto höchstens  192 W =  4.5 A, je Einzelgelenk summiert (nur bremsende)  226 W; netto höchstens   64 W =  1.5 A, größte Energie je Vorgang 1.49 J; Akkustrom-Mittel 7.4 A
+   sehr schnell                             Hand bis 4.4 m/s, R Kennlinie: brutto höchstens   39 W =  0.9 A, je Einzelgelenk summiert (nur bremsende)  109 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 12.7 A
+   Werksvorgabe 10 rad/s, 10 rad/s² (PP)    Hand bis 7.3 m/s, R min      : brutto höchstens   59 W =  1.4 A, je Einzelgelenk summiert (nur bremsende)   92 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 5.2 A
+   Werksvorgabe 10 rad/s, 10 rad/s² (PP)    Hand bis 7.3 m/s, R Kennlinie: brutto höchstens    0 W =  0.0 A, je Einzelgelenk summiert (nur bremsende)   39 W; netto höchstens    0 W =  0.0 A, größte Energie je Vorgang 0.00 J; Akkustrom-Mittel 6.8 A
+
+4) Größtmögliches Bremsen: Bewegungsenergie beider Arme und davon rückgewinnbarer Anteil (Trägheiten wie W04_groesstlast.txt)
+   zügig 2,5 rad/s                                    Bewegungsenergie beider Arme 13.8 J (Rotoren 0.4 J) | R min: höchstens 127 W = 2.9 A, höchstens 3.4 J zurück | R Kennlinie: höchstens 26 W = 0.6 A, höchstens 0.8 J zurück
+   schnell 4 rad/s                                    Bewegungsenergie beider Arme 35.2 J (Rotoren 1.1 J) | R min: höchstens 326 W = 7.6 A, höchstens 14.2 J zurück | R Kennlinie: höchstens 94 W = 2.2 A, höchstens 7.5 J zurück
+   an der Kennliniengrenze (Endwerte der Größtlast)   Bewegungsenergie beider Arme 109.2 J (Rotoren 5.3 J) | R min: höchstens 1713 W = 39.8 A, höchstens 70.6 J zurück | R Kennlinie: höchstens 637 W = 14.8 A, höchstens 53.5 J zurück
+
+5) Fallende Arme
+   leicht  Schulter waagrecht 10 Nm, Trägheit 0.48 kg·m²; Fall um 90° setzt 10 J frei. Stromlos: höchstens 5.6 rad/s am Gelenk = 17 rad/s am RS02 -> Gegenspannung 17 V Spitze verkettet; der Bus wird nie über 16 V gehoben. Aktiv gehalten: Rückspeisung erst über 1.0 rad/s am Gelenk, bei 5.6 rad/s 36 W je Arm (1.7 A für beide)
+   mittel  Schulter waagrecht 18 Nm, Trägheit 1.08 kg·m²; Fall um 90° setzt 18 J frei. Stromlos: höchstens 5.5 rad/s am Gelenk = 16 rad/s am RS02 -> Gegenspannung 17 V Spitze verkettet; der Bus wird nie über 15 V gehoben. Aktiv gehalten: Rückspeisung erst über 1.7 rad/s am Gelenk, bei 5.5 rad/s 62 W je Arm (2.9 A für beide)
+   schwer  Schulter waagrecht 33 Nm, Trägheit 2.29 kg·m²; Fall um 90° setzt 33 J frei. Stromlos: höchstens 5.2 rad/s am Gelenk = 16 rad/s am RS02 -> Gegenspannung 16 V Spitze verkettet; der Bus wird nie über 14 V gehoben. Aktiv gehalten: Rückspeisung erst über 3.1 rad/s am Gelenk, bei 5.2 rad/s 64 W je Arm (3.0 A für beide)
+
+6) Von Hand bewegt, PMU aus oder Motion gesperrt (Antriebe stromlos, Gleichrichtung über die Dioden der Umrichter; Schutz gegen Drehen ohne Strom laut RS00 PDF-S. 49 dämpft zusätzlich)
+   Handgeschwindigkeit 0.5 m/s: J1 1 rad/s -> 1 V; J2 2 rad/s -> 3 V; J3 3 rad/s -> 3 V; J5 3 rad/s -> 4 V
+   Handgeschwindigkeit 1.0 m/s: J1 2 rad/s -> 2 V; J2 5 rad/s -> 5 V; J3 6 rad/s -> 6 V; J5 7 rad/s -> 9 V
+   Handgeschwindigkeit 2.0 m/s: J1 3 rad/s -> 3 V; J2 10 rad/s -> 10 V; J3 11 rad/s -> 11 V; J5 13 rad/s -> 17 V
+   Handgeschwindigkeit 3.0 m/s: J1 5 rad/s -> 5 V; J2 15 rad/s -> 15 V; J3 17 rad/s -> 17 V; J5 20 rad/s -> 26 V
+   43 V am Bus brauchen 384 bis 469 1/min am RS02 (44 rad/s) und 300 bis 367 1/min am RS00 (35 rad/s); 12 V (Antrieb läuft an) 127 und 100 1/min
+
+7) Fahrantrieb: Bewegungsenergie der Basis 25/40/60 kg bei 0,5/1,0 m/s: 3/12/5/20/8/30 J. Das 10:1-Getriebe ist selbsthemmend (Architekturbeschluss Z. 51), der Wirkungsgrad rückwärts ist im Stillstand null; am Motor bleibt nur die Rotorenergie: 2 x 0,5 x 5e-5 kg·m² x (133 rad/s)² = 0.89 J bei 1 m/s (Rad 150 mm, Annahme).
+   Ist das Getriebe in Bewegung nicht selbsthemmend (Wirkungsgrad rückwärts bis 30 % angenommen), sind es höchstens 9 J bei 60 kg und 1 m/s in 1 s, also 18 W = 0.4 A, vor Abzug der Schrittmotorverluste (rund 25 W).

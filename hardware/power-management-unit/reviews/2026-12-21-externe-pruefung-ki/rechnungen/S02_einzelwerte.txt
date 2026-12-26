@@ -1,0 +1,31 @@
+a) Falscher NTC an J14 (Schaltpunkt R = 1100 Ohm aus R311 10k, R312/R313 90,9k/10k):
+   NTCLE100E3103, bestellt    Abschaltung bei 84 Grad C; Spannung bei 25 Grad C 1.25 V (Bruchmeldung erst ab 2,475 V)
+   10k B3435                  Abschaltung bei 96 Grad C; Spannung bei 25 Grad C 1.25 V (Bruchmeldung erst ab 2,475 V)
+   10k B3380                  Abschaltung bei 97 Grad C; Spannung bei 25 Grad C 1.25 V (Bruchmeldung erst ab 2,475 V)
+   100k B3950 (3D-Drucker)    Abschaltung bei 179 Grad C; Spannung bei 25 Grad C 2.27 V (Bruchmeldung erst ab 2,475 V)
+b) Multimeter im 10-A-Bereich parallel zum Akku (häufigster Messfehler): 42 V / (0,08 + 0,03 + 0,05) = 262 A bis zur Sicherung des Messgeräts oder 60-A-Sicherung (99..235 ms)
+c) Heiße Teile im Betrieb (Entwurf, eingebaut 40 Grad C, 50 A): RSH1 110, Q7/Q8 105, J1 88 Grad C (nachweise/erwaermung_a3.json); Bank bis 84 Grad C (Abschaltung J14). Blankes Metall verbrennt die Haut bei 1 s Berührung ab rund 65..70 Grad C (ISO 13732-1).
+d) UART-Adapter mit 5-V-Pegel an J21.2: U65 (TMUX1511, Grenze 6 V) leitet durch, IO44 klemmt bei rund 3,6..4,0 V: (5 - 3,8)/(50..300 Ohm) = 4..24 mA in die Schutzdiode des ESP32
+e) LED-Leiste verpolt an J18: jede LED leitet über ihre Substratdiode; Wandler begrenzt bei 6,6..9 A, V5V bricht auf rund 1 V ein, Logik aus, Hauptschalter aus
+f) D63-Fahne (MOTION_BUS_P) an Gehäusedeckel mit BATT_N-Verbindung: Quelle 80 mOhm + 5 mOhm -> 494 A, Motion-Kurzschlussabschaltung ab 86..115 A in Mikrosekunden, davor 0,5*C*U² = 3.8 J aus Bus und Antrieben
+g) C3 (33 µF am Zeitglied des Hauptschalters) vergessen: TMR lädt mit rund 82 µA nur Streukapazität (50 pF): 1,2 V nach 0.7 µs statt 0,5 s; jeder Stromstoß über 58..101 A schaltet den Roboter ab. Am Prüfstand (1 A) unsichtbar.
+h) C10 vergessen: ebenso am Motion-Gate ab 57..64 A.
+i) Akkukabel 6 mm² vor der Sicherung (Sicherung am falschen Ende): Kurzschluss 42 V / (0,06..0,1 Ohm) = 420..700 A, nur das BMS trennt; adiabatisch bis 160 Grad C Isolierung: (115*6)²/I² = 1.0..2.7 s
+j) MOSFET vom Werk um 180 Grad verdreht: Q1..Q3 -> Drain, Source und Gate liegen am selben Netz: Systembus über die Dioden von Q4..Q6 ohne Tastendruck unter Spannung (41,3 V); Q7/Q8 -> Motion-Bus dauernd versorgt, Firmware meldet Schalterdefekt vor der ersten Freigabe (FW-65)
+k) PC an U4: Grenze 1.83/1.98/2.13 A (±7,7 %, B09_schwellen); 65 W am Akku brauchen 1.55 A bei 42 V, 1.81 A bei 36 V, 1.97 A bei 33 V, 2.06 A bei 31,5 V; sicher ausreichend erst über 35.6 V, sicher zu wenig unter 30.5 V
+l) SoC nach Akkutausch: Zähler bleibt gespeichert. Anzeige 90 %, neuer Akku 40 % voll: 20-%-Schwelle nach 12.2 Ah Entladung, der Akku hat nur 7.0 Ah; Rückfahrt erst über die Spannungsstufe 33,0 V
+m) Prüfhilfe 10 kOhm an J14 vergessen: CHOP_NTC = 1,25 V, dauernd "25 Grad C": die einzige Hardware-Übertemperaturabschaltung der Bank ist blind, ohne Meldung; 10 kOhm an J15: Anzeige dauernd 25 Grad C
+n) Schukostecker-Erde über Lötkolben: Akku-Minus über PC/HDMI geerdet, geerdete Lötspitze an BATT_SENSED_P: 42 V / (0,08 + 0,5) = 72 A, unter dem Ansprechen der 60-A-Sicherung
+o) C312 oder C313 verkehrt herum: ein verpolter Elko leitet ab rund 1 V. Über das Motion-Gate: (42 - 1)/(80 + 10 + 130 mOhm) = 186 A -> Kurzschlussabschaltung (86..115 A), Freigabe weg, Elko gast; an einer 1-A-Quelle (T5) fließt 1 A bei 1..2 V: 1..2 W, der Bus kommt nicht hoch, Ventil öffnet nach Minuten
+p) Labornetzteil 36 V hängt noch an J1/J2, Akku 42 V kommt dazu: (42 - 36)/(80 + 50 + 20 mOhm) = 40 A rückwärts in das Netzteil, die 60-A-Sicherung hält
+q) Alter (30 V) und neuer Akku (42 V) kurz parallel: 12 V/(2 x 80 + 30 mOhm) = 63 A Ausgleichsstrom, die 60-A-Sicherung löst erst nach Minuten aus
+r) Netzteil in Reihenschaltung oder verstellt (60 V, 1 A) an J1/J2: D1 bricht bei 48..53 V durch und nimmt 48..53 W; Gehäuse DFN 8 x 6 x 2,5 mm (0,12 cm³, rund 0,3 J/K mit Lötstelle, Annahme) -> rund 170 K/s, nach rund 1 s über 175 Grad C, legiert durch; U1 (70 V) und U11 (85 V) bleiben dabei im Grenzwert
+s) Zu dünnes Kabel an J3 bis J8: das Motion-Gate löst erst ab 57 A aus. Adiabatisch bis 160 Grad C (PVC, 115 As^0,5/mm²) bei 57 A: 0.25 mm² 0.3 s, 0.50 mm² 1.0 s, 0.75 mm² 2.3 s, 1.00 mm² 4.1 s, 1.50 mm² 9.2 s, 2.50 mm² 25.4 s ; bei 25 A Dauerstrom ist 1,0 mm² schon überlastet
+t) Kalte Lötstelle an einem massiv angebundenen Pin: 10 mOhm bei 8.6 A 0.7 W, 50 mOhm bei 8.6 A 3.7 W, 50 mOhm bei 10.2 A 5.2 W, 10 mOhm bei 25.0 A 6.2 W
+u) DDR-30L-5: Einsteller 4,5..5,5 V (Datenblatt); bei 5,5 V bleiben U12 (empfohlen bis 5,5 V), U13 und U14 im Bereich; Überspannungsabschaltung erst 5,75..7 V
+w) LED-Leiste mit eigenem 1000-µF-Elko bei laufendem Roboter an J18 gesteckt: V5V fällt durch Ladungsteilung auf 2.5 V (ohne eigene Ausgangskapazität des Wandlers) oder 3.3 V (mit 1000 µF im Wandler); U12 braucht rund 0,1 V Abstand, U26 (G33) setzt bei 3,00..3,13 V an V3V3 zurück -> im ersten Fall sicher, im zweiten knapp nicht: Hauptschalter aus, Arme fallen
+x) Fingerring über J1/J2 oder Kabelschuh und Masse: 42 V/(80 + 20 mOhm) = 420 A, rund 2 mOhm im Ring -> 353 W, 3 g Gold: 905 K/s; Sicherung öffnet nach 39..92 ms -> 35..83 K
+y) Quelle am Motion-Bus verpolt (T5, 1 A): D60 leitet in Flussrichtung, der Bus klemmt bei rund -1 V, 1 W in D60; die Elkos liegen mit 1 V verpolt, U30 (IN -0,3 V) außerhalb des Grenzwerts
+z) Stecker J12 unter 8,6..10 A oder J9 unter 1,5 A gezogen: 42 V Gleichspannung halten einen Lichtbogen bis zu wenigen mm (Brennspannung 12..20 V); bei 0,1..0,5 m/s Ziehgeschwindigkeit 6..30 ms, 0.8..6.0 J am Kontakt
+aa) FTDI-Kabel (6-polig: GND, CTS, VCC 5 V, TXD, RXD, RTS) unverändert auf J21 gesteckt: VCC 5 V liegt auf J21.3 = ESP_UART_TX. U65 leitet, der Treiber von IO43 schiebt den Strom nach V3V3: (5 - 3,8 V)/(30..60 Ohm) = 20..40 mA; das bleibt meist unter dem Verbrauch (80..150 mA), V3V3 steigt dann nicht; der Anschluss IO43 liegt aber über seiner Grenze (Pegel höchstens V3V3 + 0,3 V). TXD liegt auf ESP_BOOT_N, RXD auf ESP_CHIP_EN: Aufspielen geht nicht
+bb) 1G14 (invertierend) statt 1G17 an U61, gleiches Gehäuse und gleiche Pins: J22 offen ergibt "Freigabe", J22 geschlossen ergibt "gesperrt"; der Not-Halt wirkt verkehrt herum. Prüfschritt B8 zeigt es (Eingang MOTION_PERMIT_SENSE vertauscht)

@@ -1,0 +1,7 @@
+Klemme J3/J4 25 nH, ohne Wandler, C312/C313 über 13 nH (wie B05X, B05)         I 189 A, COMMON min -18.9 V, SRC-Pin -19.0 V, VDS 50.4 V
+Klemme J3/J4 25 nH, ohne Wandler, C312/C313 über 50 nH (Feldrechnung)          I 238 A, COMMON min -57.9 V, SRC-Pin -58.0 V, VDS 73.8 V
+Klemme J3/J4 25 nH, PC-Wandler 400 µF, 13 nH (wie B05X)                        I 343 A, COMMON min -37.6 V, SRC-Pin -37.7 V, VDS 54.6 V
+Klemme J3/J4 25 nH, PC-Wandler 400 µF, 50 nH                                   I 466 A, COMMON min -83.3 V, SRC-Pin -83.3 V, VDS 106.4 V
+Klemme J3/J4 25 nH, PC-Wandler 400 µF, 50 nH, dazu 8 nH statt 2 nH bis J3      I 353 A, COMMON min -82.6 V, SRC-Pin -82.6 V, VDS 106.9 V
+Armleitung 0,3 µH, ohne Wandler, 13 nH (wie B05X)                              I 144 A, COMMON min -6.8 V, SRC-Pin -6.9 V, VDS 49.9 V
+Armleitung 0,3 µH, ohne Wandler, 50 nH                                         I 141 A, COMMON min -58.6 V, SRC-Pin -58.6 V, VDS 81.0 V

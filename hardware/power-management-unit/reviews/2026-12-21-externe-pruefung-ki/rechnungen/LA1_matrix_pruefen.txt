@@ -1,0 +1,15 @@
+2 MHz f 2000000.0 h 1.0 Asymmetrie 0.0 L eig nH [2.2800e-01 4.1200e-01 9.4611e+02] R eig mOhm [1.811000e-01 1.936000e-01 2.581495e+02]
+50 kHz f 50000.0 h 1.0 Asymmetrie 0.0 L eig nH [2.980000e-01 5.950000e-01 1.020011e+03] R eig mOhm [9.99000e-02 1.01700e-01 1.10837e+02]
+--- Schleifen (nur Kupfer, ohne Bauteile)
+J1 -> D1 -> J2                                                 L  16.78 /  18.22 nH   R   4.94 /   2.59 mOhm (2 MHz / 50 kHz)
+J1 -> RSH1 -> Q123 -> Q456 -> C409/410 -> J2                   L  18.35 /  20.85 nH   R   7.10 /   3.55 mOhm (2 MHz / 50 kHz)
+J1 ... -> C408 -> J2                                           L  19.75 /  23.28 nH   R   9.69 /   5.12 mOhm (2 MHz / 50 kHz)
+C409/410 -> D2                                                 L   1.88 /   2.36 nH   R   3.02 /   1.77 mOhm (2 MHz / 50 kHz)
+C409/410 -> D404                                               L   1.70 /   3.20 nH   R   3.97 /   1.93 mOhm (2 MHz / 50 kHz)
+C409/410 -> C408                                               L   3.06 /   5.16 nH   R   6.43 /   3.67 mOhm (2 MHz / 50 kHz)
+C409/410 -> U3                                                 L  22.00 /  45.98 nH   R  54.30 /  22.94 mOhm (2 MHz / 50 kHz)
+C409/410 -> U4                                                 L  19.18 /  39.98 nH   R  46.07 /  20.06 mOhm (2 MHz / 50 kHz)
+C409/410 -> RSH2 -> Q7 -> Q9 -> J3/J4                          L  19.47 /  24.38 nH   R  14.32 /   7.90 mOhm (2 MHz / 50 kHz)
+C312 -> J3/J4                                                  L  50.02 /  99.31 nH   R 102.95 /  36.78 mOhm (2 MHz / 50 kHz)
+Q9D -> C312 -> U2GND (SRC-Schleife)                            L  51.70 /  97.82 nH   R 100.86 /  36.83 mOhm (2 MHz / 50 kHz)
+Q9D -> R415 -> U2GND                                           L  15.48 /  16.82 nH   R   8.09 /   5.45 mOhm (2 MHz / 50 kHz)

@@ -1,0 +1,31 @@
+Ein einziger Abtastwert low bei freigegebenen Antrieben, unveraenderter Kern
+  low von 9.9 bis 11.1 ms (Abtastung alle 10 ms), Linux antwortet: ja
+          +0.01 s  0x0504 BUTTON_SHUTDOWN          Stufe 0 Wert 0
+    nach 20 ms                                     t=    +0.02 s  LED=SHUTTING_DOWN   Kern-LED=SHUTTING_DOWN   Motion=STOPPING_PLANNED  PMU-Zustand=3 Sperre=0x2000 HOLD=1
+          +4.09 s  0x040C MOTION_STOPPED_PLANNED   Stufe 0 Wert 0
+         +20.02 s  Linux: POWEROFF_READY
+         +20.50 s  0x0501 HEARTBEAT_LOST           Stufe 2 Wert 0
+         +30.02 s  0x0506 POWER_OFF                Stufe 0 Wert 1284
+         +30.02 s  ESP_MAIN_HOLD = 0
+      PARK_ARMS gesendet: ja; Hauptschalter aus: ja
+  low von 9.9 bis 11.1 ms (Abtastung alle 10 ms), Linux antwortet: nein
+          +0.01 s  0x0504 BUTTON_SHUTDOWN          Stufe 0 Wert 0
+    nach 20 ms                                     t=    +0.02 s  LED=SHUTTING_DOWN   Kern-LED=SHUTTING_DOWN   Motion=STOPPING_PLANNED  PMU-Zustand=3 Sperre=0x2000 HOLD=1
+         +10.02 s  0x040C MOTION_STOPPED_PLANNED   Stufe 0 Wert 1
+         +90.01 s  0x0503 SHUTDOWN_TIMEOUT         Stufe 0 Wert 0
+         +90.01 s  0x0506 POWER_OFF                Stufe 0 Wert 1284
+         +90.01 s  ESP_MAIN_HOLD = 0
+      PARK_ARMS gesendet: ja; Hauptschalter aus: ja
+  low von 3.0 bis 7.0 ms (Abtastung alle 10 ms), Linux antwortet: ja
+    nach 20 ms                                     t=    +0.02 s  LED=OPERATING(cyan) Kern-LED=OPERATING(cyan) Motion=ENABLED           PMU-Zustand=2 Sperre=0x0000 HOLD=1
+      PARK_ARMS gesendet: nein; Hauptschalter aus: nein
+Erkennung eines Tastendrucks (INT-Impuls) in % der Lagen zum Takt
+  Impuls ms | n=1   n=2   n=3 ohne Pause | n=1   n=2   n=3 mit 45 ms Pause | n=2 mit 400 ms Pause
+        26  | 100.0 100.0  59.4          |  75.8  64.5  40.8              |  40.0
+        29  | 100.0 100.0  89.9          |  78.8  67.5  52.7              |  40.0
+        32  | 100.0 100.0 100.0          |  82.0  70.6  58.8              |  40.0
+        41  | 100.0 100.0 100.0          |  90.8  79.5  67.8              |  40.0
+        60  | 100.0 100.0 100.0          | 100.0  98.9  89.0              |  40.0
+        80  | 100.0 100.0 100.0          | 100.0 100.0 100.0              |  40.0
+       120  | 100.0 100.0 100.0          | 100.0 100.0 100.0              |  40.0
+       200  | 100.0 100.0 100.0          | 100.0 100.0 100.0              |  40.0

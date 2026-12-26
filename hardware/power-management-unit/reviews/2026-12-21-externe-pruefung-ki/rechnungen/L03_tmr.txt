@@ -1,0 +1,16 @@
+== Kleinster Abstand der Lötflächen am Zeitglied zu fremdem Kupfer, je Aussenlage ==
+  C3.1 (34.25|151.00) F: 0.501 mm zu BATT_N, auf 100 % des Umfangs näher als 0,55 mm
+  C3.1 (34.25|151.00) B: 0.501 mm zu BATT_N, auf 100 % des Umfangs näher als 0,55 mm
+  C10.1 (124.25|151.00) F: 0.501 mm zu BATT_N, auf 86 % des Umfangs näher als 0,55 mm
+  C10.1 (124.25|151.00) B: 0.501 mm zu CHOPPER_N, auf 100 % des Umfangs näher als 0,55 mm
+  C10.1 (136.75|151.00) F: 0.501 mm zu BATT_N, auf 86 % des Umfangs näher als 0,55 mm
+  C10.1 (136.75|151.00) B: 0.501 mm zu BATT_N, auf 100 % des Umfangs näher als 0,55 mm
+== Ab welchem Nebenschluss löst die Überstromabschaltung nicht mehr aus? (Timerstrom x (100 k || R) < Schwelle) ==
+  U1 LM74930-Q1   ungünstig Gesamtwiderstand 21.5 kOhm -> Nebenschluss unter 27.5 kOhm schaltet die Überstromabschaltung aus
+  U1 LM74930-Q1   typisch   Gesamtwiderstand 14.1 kOhm -> Nebenschluss unter 16.4 kOhm schaltet die Überstromabschaltung aus
+  U1 LM74930-Q1   günstig   Gesamtwiderstand 11.3 kOhm -> Nebenschluss unter 12.8 kOhm schaltet die Überstromabschaltung aus
+  U2 TPS48110-Q1  ungünstig Gesamtwiderstand 17.8 kOhm -> Nebenschluss unter 21.7 kOhm schaltet die Überstromabschaltung aus
+  U2 TPS48110-Q1  typisch   Gesamtwiderstand 14.6 kOhm -> Nebenschluss unter 17.1 kOhm schaltet die Überstromabschaltung aus
+  U2 TPS48110-Q1  günstig   Gesamtwiderstand 12.2 kOhm -> Nebenschluss unter 13.9 kOhm schaltet die Überstromabschaltung aus
+Soll am fertigen Teil ohne Versorgung: TP20 gegen BATT_N und TP24 gegen BATT_N je rund 100 kOhm (R24, R33), nach dem Aufladen von 33 uF bzw. 10 uF durch das Messgerät.
+Ladezeit am Ohmmeter (Zeitkonstante 100 k x C): C3 3.3 s, C10 1.0 s; nach 5 Zeitkonstanten ablesen.

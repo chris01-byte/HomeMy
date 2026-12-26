@@ -1,0 +1,67 @@
+VCC 3.234 V: VT+ 1.591..2.048 V, VT- 0.987..1.320 V
+VCC 3.300 V: VT+ 1.622..2.084 V, VT- 1.014..1.354 V
+VCC 3.366 V: VT+ 1.653..2.120 V, VT- 1.041..1.388 V
+
+Pull-up am I2C-Kabel, SCL auf J22.2 (Bus ruht):
+    3.3 V, 10000 Ohm: 0.42 V (0.37..0.47) sicher offen
+    3.3 V,  4700 Ohm: 0.77 V (0.70..0.85) sicher offen
+    3.3 V,  2350 Ohm: 1.22 V (1.11..1.33) sicher offen
+    3.3 V,  2200 Ohm: 1.26 V (1.15..1.38) sicher offen
+    3.3 V,  1567 Ohm: 1.51 V (1.38..1.63) je nach Baustein
+    3.3 V,  1500 Ohm: 1.54 V (1.41..1.67) je nach Baustein
+    3.3 V,  1175 Ohm: 1.71 V (1.58..1.85) je nach Baustein
+    3.3 V,  1000 Ohm: 1.82 V (1.69..1.96) je nach Baustein
+    3.3 V,   966 Ohm: 1.84 V (1.71..1.98) je nach Baustein
+    3.3 V,   680 Ohm: 2.06 V (1.92..2.21) je nach Baustein
+    3.3 V,    50 Ohm: 2.80 V (2.64..2.95) sicher „geschlossen“
+    5.0 V, 10000 Ohm: 0.64 V (0.57..0.71) sicher offen
+    5.0 V,  4700 Ohm: 1.17 V (1.06..1.29) sicher offen
+    5.0 V,  2350 Ohm: 1.84 V (1.68..2.01) je nach Baustein
+    5.0 V,  2200 Ohm: 1.91 V (1.75..2.09) je nach Baustein
+    5.0 V,  1567 Ohm: 2.28 V (2.10..2.47) je nach Baustein
+    5.0 V,  1500 Ohm: 2.33 V (2.15..2.52) sicher „geschlossen“
+    5.0 V,  1175 Ohm: 2.59 V (2.39..2.80) sicher „geschlossen“
+    5.0 V,  1000 Ohm: 2.76 V (2.55..2.97) sicher „geschlossen“
+    5.0 V,   966 Ohm: 2.79 V (2.59..3.00) sicher „geschlossen“
+    5.0 V,   680 Ohm: 3.12 V (2.91..3.35) sicher „geschlossen“
+    5.0 V,    50 Ohm: 4.24 V (4.01..4.47) sicher „geschlossen“
+
+Grenzwerte bei VCC 3,3 V:
+   3.3 V: möglich ab Rp <= 1332 Ohm, sicher ab Rp <= 655 Ohm
+   5.0 V: möglich ab Rp <= 2904 Ohm, sicher ab Rp <= 1879 Ohm
+   zulässig nach I2C (UM10204, 3 mA bei 0,4 V): Rp min 967 Ohm an 3,3 V, 1533 Ohm an 5 V
+
+Unversorgtes Gerät (Pull-ups verbinden SDA und SCL über seine Versorgung):
+   2 x 1000 Ohm: 1.26 V
+   2 x 2200 Ohm: 0.78 V
+   2 x 4700 Ohm: 0.44 V
+
+UART-Adapter (Stecker GND/RX/TX von J21) auf J22: TX in Ruhe 3,3 V an J22.2, Quellwiderstand 30 Ohm
+   Adaptermasse = LOGIC_GND: 2.83 V; Strom über R401 15.0 mA
+   Adaptermasse frei (nur an J22.1): 5.03 V, 3.35 mA
+
+Bestimmungsgemäßer Kreis: Strom 1.70 mA, Pegel 2.55 V
+   Schleifenwiderstand (Kontakte, Kabel) bis 435 Ohm: sicher geschlossen
+   Schleifenwiderstand (Kontakte, Kabel) bis 1112 Ohm: höchstens möglich
+
+Wirkung der an anderer Stelle vorgeschlagenen Werte (Schwelle U61 bei 3,3 V: möglich ab 1,62 V, sicher ab 2,08 V):
+   heute 220/220/1500                         3.3 V/10.0 k: 0.42 V | 3.3 V/4.7 k: 0.77 V | 3.3 V/2.2 k: 1.26 V | 5.0 V/4.7 k: 1.17 V | 5.0 V/2.2 k: 1.91 V
+   F06-01 Variante 1, U05-03: 120/120/1500    3.3 V/10.0 k: 0.43 V | 3.3 V/4.7 k: 0.78 V | 3.3 V/2.2 k: 1.30 V | 5.0 V/4.7 k: 1.19 V | 5.0 V/2.2 k: 1.96 V
+   F06-01 Variante 2: 220/220/2700            3.3 V/10.0 k: 0.69 V | 3.3 V/4.7 k: 1.17 V | 3.3 V/2.2 k: 1.74 V | 5.0 V/4.7 k: 1.77 V | 5.0 V/2.2 k: 2.64 V
+   zu B08-05: 3300 je Ader, R238 32k          3.3 V/10.0 k: 2.33 V | 3.3 V/4.7 k: 2.64 V | 3.3 V/2.2 k: 2.82 V | 5.0 V/4.7 k: 4.00 V | 5.0 V/2.2 k: 4.27 V
+
+I2C-Stecker um 180 Grad gedreht auf J22: SCL liegt wieder auf Pin 2 (Mittelstift), SDA auf Pin 3 (LOGIC_GND), Masse des Geräts auf Pin 1 (über R401 an 3,3 V).
+   a) Gerät hängt an derselben Masse wie die PMU: Pegel wie oben, dazu 15 mA durch R401.
+   b) Gerät ohne eigene Verbindung zur Masse der PMU (z. B. USB-Adapter an einem Laptop im Akkubetrieb): die Spannungen addieren sich.
+      Ohne Schutzdiode im Gerät wären es mehr; jeder übliche Baustein hat eine Diode von Masse nach SDA, sie hält die Gerätemasse bei rund 0,7 V.
+      3.3 V, 10000 Ohm: U61.2 0.51 V (ohne Diode 0.81 V) offen
+      3.3 V,  4700 Ohm: U61.2 0.93 V (ohne Diode 1.43 V) offen
+      3.3 V,  2200 Ohm: U61.2 1.53 V (ohne Diode 2.18 V) offen
+      3.3 V,  1000 Ohm: U61.2 2.21 V (ohne Diode 2.80 V) sicher „geschlossen“
+      5.0 V, 10000 Ohm: U61.2 0.73 V (ohne Diode 1.02 V) offen
+      5.0 V,  4700 Ohm: U61.2 1.33 V (ohne Diode 1.79 V) offen
+      5.0 V,  2200 Ohm: U61.2 2.18 V (ohne Diode 2.75 V) sicher „geschlossen“
+      5.0 V,  1000 Ohm: U61.2 3.14 V (ohne Diode 3.52 V) sicher „geschlossen“
+      Grenze bei 3.3 V: möglich ab Rp <= 1979 Ohm (richtig herum 1332 Ohm)
+      Grenze bei 5.0 V: möglich ab Rp <= 3551 Ohm (richtig herum 2904 Ohm)
+   UART-Adapter potentialfrei mit Diode an RX: U61.2 3.43 V

@@ -1,0 +1,48 @@
+Kurzschlussschwelle U1: 103 / 120 / 133 A
+
+== typisch: I(HGATE) 55 uA, 42 V, Quelle 80 mOhm, 25 Grad ==
+nur Platine 0,94 mF, drei gleiche FETs                     Imax   21 A  geladen                    Bus 40.3 V nach  6.83 ms | FET:    6 A, E 0.25 J, t_eq  2.15 ms, SOA-Ausnutzung 0.09, dTj   4 K
+nur Platine 0,94 mF, 0,2 V Unterschied                     Imax   21 A  geladen                    Bus 40.4 V nach  6.97 ms | FET:   11 A, E 0.36 J, t_eq  1.62 ms, SOA-Ausnutzung 0.14, dTj   7 K
+nur Platine 0,94 mF, ein FET allein                        Imax   26 A  geladen                    Bus 40.3 V nach  7.08 ms | FET:   23 A, E 0.74 J, t_eq  1.24 ms, SOA-Ausnutzung 0.45, dTj  18 K
+mit Antrieben 3,92 mF, drei gleiche FETs                   Imax   88 A  geladen                    Bus 36.7 V nach  7.23 ms | FET:   24 A, E 0.82 J, t_eq  1.40 ms, SOA-Ausnutzung 0.44, dTj  18 K
+mit Antrieben 3,92 mF, 0,2 V Unterschied                   Imax   87 A  geladen                    Bus 36.8 V nach  7.39 ms | FET:   39 A, E 1.30 J, t_eq  1.32 ms, SOA-Ausnutzung 0.76, dTj  30 K
+mit Antrieben 3,92 mF, ein FET allein                      Imax   86 A  geladen                    Bus 36.4 V nach  7.58 ms | FET:   70 A, E 2.42 J, t_eq  1.36 ms, SOA-Ausnutzung 1.40, dTj  57 K
+mit Antrieben und Lift 4,34 mF, drei gleiche FETs          Imax   95 A  geladen                    Bus 36.2 V nach  7.26 ms | FET:   26 A, E 0.88 J, t_eq  1.40 ms, SOA-Ausnutzung 0.47, dTj  20 K
+mit Antrieben und Lift 4,34 mF, 0,2 V Unterschied          Imax   93 A  geladen                    Bus 36.2 V nach  7.42 ms | FET:   41 A, E 1.39 J, t_eq  1.34 ms, SOA-Ausnutzung 0.80, dTj  32 K
+mit Antrieben und Lift 4,34 mF, ein FET allein             Imax   92 A  geladen                    Bus 35.9 V nach  7.62 ms | FET:   74 A, E 2.60 J, t_eq  1.39 ms, SOA-Ausnutzung 1.48, dTj  61 K
+
+== langsam: 39 uA, Ciss 1,4-fach, Crss 2,6-fach (Datenblatt max), SCP max ==
+4,34 mF, drei gleiche FETs                                 Imax   37 A  geladen                    Bus 40.2 V nach 16.69 ms | FET:   11 A, E 1.11 J, t_eq  3.84 ms, SOA-Ausnutzung 0.39, dTj  13 K
+4,34 mF, 0,2 V Unterschied                                 Imax   36 A  geladen                    Bus 40.3 V nach 16.98 ms | FET:   20 A, E 1.80 J, t_eq  3.43 ms, SOA-Ausnutzung 0.67, dTj  22 K
+4,34 mF, ein FET allein                                    Imax   40 A  geladen                    Bus 40.3 V nach 17.19 ms | FET:   37 A, E 3.26 J, t_eq  3.19 ms, SOA-Ausnutzung 1.36, dTj  43 K
+
+== schnell: 75 uA, Ciss 0,6-fach, Crss 0,1-fach (Datenblatt min), SCP min ==
+4,34 mF, drei gleiche FETs                                 Imax  105 A  SCP trennt nach 2.48 ms    Bus  4.0 V nach  2.48 ms | FET:   35 A, E 0.21 J, t_eq  0.21 ms, SOA-Ausnutzung 0.18, dTj  15 K
+4,34 mF, 0,2 V Unterschied                                 Imax  106 A  SCP trennt nach 2.56 ms    Bus  4.2 V nach  2.56 ms | FET:   56 A, E 0.33 J, t_eq  0.21 ms, SOA-Ausnutzung 0.28, dTj  26 K
+4,34 mF, ein FET allein                                    Imax  104 A  SCP trennt nach 2.67 ms    Bus  4.3 V nach  2.67 ms | FET:  104 A, E 0.64 J, t_eq  0.22 ms, SOA-Ausnutzung 0.56, dTj  51 K
+
+== warm (Gehäuse 60 und 90 Grad), sonst typisch ==
+4,34 mF, 60 Grad, drei gleiche FETs                        Imax   86 A  geladen                    Bus 36.0 V nach  7.00 ms | FET:   23 A, E 0.91 J, t_eq  1.69 ms, SOA-Ausnutzung 0.56, dTj  19 K
+4,34 mF, 60 Grad, 0,2 V Unterschied                        Imax   86 A  geladen                    Bus 36.0 V nach  7.16 ms | FET:   34 A, E 1.28 J, t_eq  1.62 ms, SOA-Ausnutzung 0.82, dTj  27 K
+4,34 mF, 60 Grad, ein FET allein                           Imax   87 A  geladen                    Bus 35.8 V nach  7.48 ms | FET:   69 A, E 2.68 J, t_eq  1.58 ms, SOA-Ausnutzung 1.83, dTj  59 K
+4,34 mF, 90 Grad, drei gleiche FETs                        Imax   85 A  geladen                    Bus 35.9 V nach  6.78 ms | FET:   23 A, E 0.91 J, t_eq  1.68 ms, SOA-Ausnutzung 0.78, dTj  19 K
+4,34 mF, 90 Grad, 0,2 V Unterschied                        Imax   85 A  geladen                    Bus 35.9 V nach  6.95 ms | FET:   31 A, E 1.25 J, t_eq  1.67 ms, SOA-Ausnutzung 1.09, dTj  27 K
+4,34 mF, 90 Grad, ein FET allein                           Imax   84 A  geladen                    Bus 35.8 V nach  7.34 ms | FET:   67 A, E 2.71 J, t_eq  1.66 ms, SOA-Ausnutzung 2.41, dTj  58 K
+
+== Bus noch geladen (Neustart kurz nach dem Abschalten), typisch ==
+4,34 mF, Bus vorher  5 V, drei gleiche FETs                Imax   83 A  geladen                    Bus 36.4 V nach  7.20 ms | FET:   22 A, E 0.68 J, t_eq  1.45 ms, SOA-Ausnutzung 0.31, dTj  15 K
+4,34 mF, Bus vorher 10 V, drei gleiche FETs                Imax   71 A  geladen                    Bus 36.7 V nach  7.11 ms | FET:   19 A, E 0.51 J, t_eq  1.49 ms, SOA-Ausnutzung 0.19, dTj  11 K
+4,34 mF, Bus vorher 12 V, drei gleiche FETs                Imax   67 A  geladen                    Bus 36.8 V nach  7.07 ms | FET:   18 A, E 0.44 J, t_eq  1.50 ms, SOA-Ausnutzung 0.16, dTj  10 K
+4,34 mF, Bus vorher 15 V, drei gleiche FETs                Imax   61 A  geladen                    Bus 37.0 V nach  7.01 ms | FET:   16 A, E 0.36 J, t_eq  1.53 ms, SOA-Ausnutzung 0.11, dTj   8 K
+4,34 mF, Bus vorher 20 V, drei gleiche FETs                Imax   52 A  geladen                    Bus 37.4 V nach  6.88 ms | FET:   13 A, E 0.24 J, t_eq  1.60 ms, SOA-Ausnutzung 0.05, dTj   5 K
+4,34 mF, Bus vorher 25 V, drei gleiche FETs                Imax   41 A  geladen                    Bus 37.9 V nach  6.70 ms | FET:   10 A, E 0.14 J, t_eq  1.73 ms, SOA-Ausnutzung 0.03, dTj   3 K
+4,34 mF, Bus vorher 30 V, drei gleiche FETs                Imax   29 A  geladen                    Bus 38.5 V nach  6.48 ms | FET:    7 A, E 0.07 J, t_eq  2.08 ms, SOA-Ausnutzung 0.01, dTj   1 K
+4,34 mF, Bus vorher 35 V, drei gleiche FETs                Imax   15 A  geladen                    Bus 39.7 V nach  6.13 ms | FET:    3 A, E 0.02 J, t_eq  4.00 ms, SOA-Ausnutzung 0.00, dTj   0 K
+
+== 36 V, andere Quellwiderstände, drei gleiche FETs ==
+4,34 mF, 36 V, 80 mOhm                                     Imax   80 A  geladen                    Bus 30.5 V nach  7.18 ms | FET:   22 A, E 0.64 J, t_eq  1.46 ms, SOA-Ausnutzung 0.29, dTj  14 K
+4,34 mF, 42 V, 60 mOhm                                     Imax  101 A  geladen                    Bus 37.4 V nach  7.25 ms | FET:   29 A, E 0.94 J, t_eq  1.34 ms, SOA-Ausnutzung 0.51, dTj  22 K
+4,34 mF, 42 V, 100 mOhm                                    Imax   89 A  geladen                    Bus 35.0 V nach  7.27 ms | FET:   24 A, E 0.83 J, t_eq  1.46 ms, SOA-Ausnutzung 0.43, dTj  18 K
+
+== Gegenprobe Schrittweite (typisch, drei gleiche FETs) ==
+4,34 mF, dt 0,25 us                                        Imax   95 A  geladen                    Bus 36.2 V nach  7.26 ms | FET:   26 A, E 0.88 J, t_eq  1.41 ms, SOA-Ausnutzung 0.47, dTj  20 K

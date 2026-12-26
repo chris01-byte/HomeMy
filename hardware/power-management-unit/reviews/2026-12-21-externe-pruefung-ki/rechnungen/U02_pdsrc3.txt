@@ -1,0 +1,3 @@
+C400 220 nF, R400 1 k      PD-SRC max 17.00 V, 4.3 us über 16 V, VGS 16.98 V (44s)
+C400 220 nF, R400 4,7 k    PD-SRC max 14.33 V, 0.0 us über 16 V, VGS 14.67 V (43s)
+C400 220 nF, R400 10 k     PD-SRC max 13.65 V, 0.0 us über 16 V, VGS 14.66 V (53s)

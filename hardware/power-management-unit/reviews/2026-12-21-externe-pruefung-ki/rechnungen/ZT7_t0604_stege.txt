@@ -1,0 +1,13 @@
+C3.2 (61.75|151.00) BATT_N: F 4 Stege [1.24, 1.24, 1.24, 1.24]  In1 frei  In2 frei  B 4 Stege [1.24, 1.24, 1.24, 1.24]  
+C3.1 (34.25|151.00) MAIN_TMR: F frei  In1 1 Stege [0.2]  In2 frei  B frei  
+C10.2 (151.75|151.00) BATT_N: F frei  In1 frei  In2 frei  B 4 Stege [1.24, 1.24, 1.24, 1.24]  
+C10.1 (124.25|151.00) MOTION_TMR: F 1 Stege [0.5]  In1 1 Stege [0.2]  In2 frei  B frei  
+C10.1 (136.75|151.00) MOTION_TMR: F 1 Stege [0.5]  In1 frei  In2 frei  B frei  
+J18.1 (110.00|249.00) V5V: F frei  In1 1 Stege [5.09]  In2 frei  B frei  
+J12.1 (269.00|160.00) MOTION_BUS_P: F 1 Stege [8.49]  In1 frei  In2 ringsum  B 1 Stege [8.49]  
+J7.1 (269.00|108.00) MOTION_BUS_P: F 1 Stege [8.49]  In1 frei  In2 ringsum  B 1 Stege [8.49]  
+J22.3 (213.00|233.08) LOGIC_GND: F frei  In1 ringsum  In2 frei  B 2 Stege [2.26, 2.17]  
+C313.1 (255.00|195.00) MOTION_BUS_P: F ringsum  In1 frei  In2 1 Stege [7.69]  B frei  
+D63.1 (230.00|205.00) MOTION_BUS_P: F 3 Stege [1.2, 1.2, 1.2]  In1 1 Stege [0.2]  In2 2 Stege [1.2, 1.2]  B frei  
+D63.2 (230.00|199.92) CHOP_DRAIN: F 4 Stege [1.23, 1.22, 1.24, 1.24]  In1 1 Stege [0.2]  In2 frei  B frei  
+J8.2 (269.00|128.92) LIFT_N: F frei  In1 4 Stege [1.2, 1.25, 1.2, 1.25]  In2 4 Stege [1.19, 1.25, 1.19, 1.25]  B frei  

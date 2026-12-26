@@ -1,0 +1,21 @@
+Randbedingungen W02, Akku 33 bis 42 V
+Lq µH |  Anteil der Stopps mit V(BATT_SENSED_P) unter -1 V bei 20/30/45/60/80 A (400 Ziehungen); Median der tiefsten Spannung bei 60 A
+0.200 |   0 %   0 %   0 %   0 %   1 %   Median 30 V, 10-%-Wert 19 V
+0.300 |   0 %   0 %   0 %   0 %   1 %   Median 29 V, 10-%-Wert 17 V
+0.400 |   0 %   0 %   0 %   2 %   1 %   Median 28 V, 10-%-Wert 15 V
+0.560 |   0 %   0 %   0 %   1 %   4 %   Median 28 V, 10-%-Wert 11 V
+0.750 |   0 %   0 %   1 %   9 %  15 %   Median 26 V, 10-%-Wert 1 V
+0.955 |   0 %   1 %   9 %  24 %  32 %   Median 18 V, 10-%-Wert -14 V
+1.500 |   1 %  23 %  43 %  41 %  32 %   Median 17 V, 10-%-Wert -44 V
+2.220 |  18 %  47 %  43 %  33 %  21 %   Median 20 V, 10-%-Wert -50 V
+
+mit mindestens 3 µH Eingangsdrossel im 5-V-Wandler
+Lq µH |  Anteil der Stopps mit V(BATT_SENSED_P) unter -1 V bei 20/30/45/60/80 A (400 Ziehungen); Median der tiefsten Spannung bei 60 A
+0.200 |   0 %   0 %   0 %   0 %   0 %   Median 30 V, 10-%-Wert 21 V
+0.300 |   0 %   0 %   0 %   0 %   1 %   Median 28 V, 10-%-Wert 15 V
+0.400 |   0 %   0 %   0 %   3 %   0 %   Median 27 V, 10-%-Wert 14 V
+0.560 |   0 %   0 %   0 %   2 %   5 %   Median 29 V, 10-%-Wert 13 V
+0.750 |   0 %   0 %   0 %   8 %  21 %   Median 27 V, 10-%-Wert 3 V
+0.955 |   0 %   0 %  14 %  24 %  32 %   Median 17 V, 10-%-Wert -18 V
+1.500 |   0 %  30 %  43 %  42 %  34 %   Median 17 V, 10-%-Wert -44 V
+2.220 |  21 %  51 %  43 %  30 %  20 %   Median 19 V, 10-%-Wert -50 V

@@ -1,0 +1,12 @@
+Eingang            HF 3 V: Scheitel am Pin (f, Tor)   Fehler nach Mittelung (Effektivw.) Büschel 1 kV Spitze  Entladung 8 kV Spitze
+TEMP_MAIN_ADC        717 mV (80 MHz, I2C J23           )  10.14 K (3 V)    3.38 K (1 V)      9.4 V für  50 ns    112.1 V für  50 ns
+TEMP_MOTION_ADC      668 mV (80 MHz, I2C J23           )   9.45 K (3 V)    3.15 K (1 V)      7.9 V für  50 ns     83.5 V für  50 ns
+SYS_BUS_ADC           61 mV (80 MHz, Bankfuehler J14   )   0.49 V (3 V)    0.16 V (1 V)      2.2 V für  50 ns     53.5 V für  50 ns
+MOTION_BUS_ADC        37 mV (80 MHz, Bankfuehler J14   )   0.30 V (3 V)    0.10 V (1 V)      1.7 V für  50 ns     42.5 V für  50 ns
+MOTION_IMON_ADC       39 mV (80 MHz, Bankfuehler J14   )   1.30 A (3 V)    0.43 A (1 V)      2.1 V für  50 ns     34.8 V für  50 ns
+HALL_ADC              11 mV (80 MHz, Bankfuehler J14   )   0.03 A (3 V)    0.01 A (1 V)      0.4 V für  23 ns     11.4 V für  50 ns
+CHOP_TEMP_ADC         11 mV (80 MHz, Ladesensor J24 (D4)   0.16 K (3 V)    0.05 K (1 V)      0.6 V für  29 ns     15.9 V für  50 ns
+Trefferwahrscheinlichkeit eines Einzelimpulses je Messwert (4 Proben zu rund 20 us in 10 ms): Impulsdauer 0,1 us -> 4e-5; Büschel 5 kHz: 75 Impulse in 15 ms -> rund 0,2 bis 0,5 % der Messwerte während des Büschels.
+TEMP-Leitungen nach Einspeisestelle, 3 V, größter Wert 20 bis 80 MHz (mV Scheitel):
+  TEMP_MAIN_ADC    J16/J17 419, J20 397, J22 89, J24 117, J18 102, J14 100, J15 78, J1/J2 100, J3/J4 28, J7 32, J8 22, J9 118, J10 111, J11 131, J12 59, J21 199, J23 717, H3 88
+  TEMP_MOTION_ADC  J16/J17 453, J20 443, J22 624, J24 631, J18 321, J14 326, J15 643, J1/J2 596, J3/J4 341, J7 305, J8 318, J9 639, J10 584, J11 483, J12 306, J21 454, J23 668, H3 575

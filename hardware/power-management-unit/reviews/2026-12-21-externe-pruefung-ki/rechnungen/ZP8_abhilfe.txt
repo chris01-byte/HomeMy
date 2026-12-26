@@ -1,0 +1,75 @@
+=== unveränderter Kern
+  Durchsuchen 300 ms: Befehl liegt vor der ersten Runde in der Schlange      Antwort 0/0; Anforderung 20 ms nach der ersten Runde
+  Durchsuchen 300 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 300 ms: Rahmen von früher, danach kein Lebenszeichen          Antwort 0/0; Anforderung 20 ms nach der ersten Runde, aus nach 510 ms
+  Durchsuchen 300 ms: dahinter MOTION_STOP_NOW des Dienstes                  Antwort 1/0; Anforderung nie
+  Durchsuchen 1000 ms: Befehl liegt vor der ersten Runde in der Schlange     Antwort 0/0; Anforderung 20 ms nach der ersten Runde
+  Durchsuchen 1000 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 1000 ms: Rahmen von früher, danach kein Lebenszeichen         Antwort 0/0; Anforderung 20 ms nach der ersten Runde, aus nach 510 ms
+  Durchsuchen 1000 ms: dahinter MOTION_STOP_NOW des Dienstes                 Antwort 1/0; Anforderung nie
+  Durchsuchen 3000 ms: Befehl liegt vor der ersten Runde in der Schlange     Antwort 0/0; Anforderung 20 ms nach der ersten Runde
+  Durchsuchen 3000 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 3000 ms: Rahmen von früher, danach kein Lebenszeichen         Antwort 0/0; Anforderung 20 ms nach der ersten Runde, aus nach 510 ms
+  Durchsuchen 3000 ms: dahinter MOTION_STOP_NOW des Dienstes                 Antwort 1/0; Anforderung nie
+  Durchsuchen 300 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 2/11; Anforderung nie
+  Durchsuchen 1000 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 0/0; Anforderung 40 ms nach der ersten Runde
+  Durchsuchen 3000 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 0/0; Anforderung 40 ms nach der ersten Runde
+  Normalfall: Befehl 200 ms nach der ersten Runde                            Antwort 0/0; Anforderung 220 ms nach der ersten Runde
+  Normalfall: Befehl 600 ms nach der ersten Runde                            Antwort 0/0; Anforderung 620 ms nach der ersten Runde
+  Normalfall: Befehl 1000 ms nach der ersten Runde                           Antwort 0/0; Anforderung 1020 ms nach der ersten Runde
+  Laden mit 5 A, Durchsuchen 10 ms                                           Antwort 0/0; Anforderung 20 ms nach der ersten Runde, aus nach 490 ms
+  Laden mit 5 A, Durchsuchen 100 ms                                          Antwort 0/0; Anforderung 20 ms nach der ersten Runde, aus nach 400 ms
+  Laden mit 5 A, Durchsuchen 300 ms                                          Antwort 0/0; Anforderung 20 ms nach der ersten Runde, aus nach 200 ms
+  Laden mit 5 A, Durchsuchen 490 ms                                          Antwort 0/0; Anforderung nie
+  Laden mit 5 A, Durchsuchen 510 ms                                          Antwort 0/0; Anforderung nie
+  Laden mit 5 A, Durchsuchen 1000 ms                                         Antwort 0/0; Anforderung nie
+=== Variante A: Sperrbits 0 und 10 in pmu_app_init() vorbelegt
+  Durchsuchen 300 ms: Befehl liegt vor der ersten Runde in der Schlange      Antwort 2/1; Anforderung nie
+  Durchsuchen 300 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 300 ms: Rahmen von früher, danach kein Lebenszeichen          Antwort 2/1; Anforderung nie
+  Durchsuchen 300 ms: dahinter MOTION_STOP_NOW des Dienstes                  Antwort 1/0; Anforderung nie
+  Durchsuchen 1000 ms: Befehl liegt vor der ersten Runde in der Schlange     Antwort 2/1; Anforderung nie
+  Durchsuchen 1000 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 1000 ms: Rahmen von früher, danach kein Lebenszeichen         Antwort 2/1; Anforderung nie
+  Durchsuchen 1000 ms: dahinter MOTION_STOP_NOW des Dienstes                 Antwort 1/0; Anforderung nie
+  Durchsuchen 3000 ms: Befehl liegt vor der ersten Runde in der Schlange     Antwort 2/1; Anforderung nie
+  Durchsuchen 3000 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 3000 ms: Rahmen von früher, danach kein Lebenszeichen         Antwort 2/1; Anforderung nie
+  Durchsuchen 3000 ms: dahinter MOTION_STOP_NOW des Dienstes                 Antwort 1/0; Anforderung nie
+  Durchsuchen 300 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 2/11; Anforderung nie
+  Durchsuchen 1000 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 0/0; Anforderung 40 ms nach der ersten Runde
+  Durchsuchen 3000 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 0/0; Anforderung 40 ms nach der ersten Runde
+  Normalfall: Befehl 200 ms nach der ersten Runde                            Antwort 0/0; Anforderung 220 ms nach der ersten Runde
+  Normalfall: Befehl 600 ms nach der ersten Runde                            Antwort 0/0; Anforderung 620 ms nach der ersten Runde
+  Normalfall: Befehl 1000 ms nach der ersten Runde                           Antwort 0/0; Anforderung 1020 ms nach der ersten Runde
+  Laden mit 5 A, Durchsuchen 10 ms                                           Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 100 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 300 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 490 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 510 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 1000 ms                                         Antwort 2/1; Anforderung nie
+=== Variante B: A + Startverzögerung ab dem ersten Takt + zwei Lebenszeichen in verschiedenen Takten
+  Durchsuchen 300 ms: Befehl liegt vor der ersten Runde in der Schlange      Antwort 2/1; Anforderung nie
+  Durchsuchen 300 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 300 ms: Rahmen von früher, danach kein Lebenszeichen          Antwort 2/1; Anforderung nie
+  Durchsuchen 300 ms: dahinter MOTION_STOP_NOW des Dienstes                  Antwort 1/0; Anforderung nie
+  Durchsuchen 1000 ms: Befehl liegt vor der ersten Runde in der Schlange     Antwort 2/1; Anforderung nie
+  Durchsuchen 1000 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 1000 ms: Rahmen von früher, danach kein Lebenszeichen         Antwort 2/1; Anforderung nie
+  Durchsuchen 1000 ms: dahinter MOTION_STOP_NOW des Dienstes                 Antwort 1/0; Anforderung nie
+  Durchsuchen 3000 ms: Befehl liegt vor der ersten Runde in der Schlange     Antwort 2/1; Anforderung nie
+  Durchsuchen 3000 ms: CAN erst nach dem Init, alter Befehl kommt 1-2 ms danach Antwort 2/1; Anforderung nie
+  Durchsuchen 3000 ms: Rahmen von früher, danach kein Lebenszeichen         Antwort 2/1; Anforderung nie
+  Durchsuchen 3000 ms: dahinter MOTION_STOP_NOW des Dienstes                 Antwort 1/0; Anforderung nie
+  Durchsuchen 300 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 2/11; Anforderung nie
+  Durchsuchen 1000 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 2/11; Anforderung nie
+  Durchsuchen 3000 ms: CAN erst nach dem Init, Rahmen beiderseits eines Takts Antwort 2/11; Anforderung nie
+  Normalfall: Befehl 200 ms nach der ersten Runde                            Antwort 2/11; Anforderung nie
+  Normalfall: Befehl 600 ms nach der ersten Runde                            Antwort 0/0; Anforderung 620 ms nach der ersten Runde
+  Normalfall: Befehl 1000 ms nach der ersten Runde                           Antwort 0/0; Anforderung 1020 ms nach der ersten Runde
+  Laden mit 5 A, Durchsuchen 10 ms                                           Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 100 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 300 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 490 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 510 ms                                          Antwort 2/1; Anforderung nie
+  Laden mit 5 A, Durchsuchen 1000 ms                                         Antwort 2/1; Anforderung nie

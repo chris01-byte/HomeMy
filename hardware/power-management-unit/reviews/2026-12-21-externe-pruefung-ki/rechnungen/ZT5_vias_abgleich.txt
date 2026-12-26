@@ -1,0 +1,36 @@
+44er-Liste: 44 Vias verglichen, 44 gleich
+nicht in der 44er-Liste: PB_CONNECTOR 21.07|221.40 D407.1, R205.1 | J20.1
+nicht in der 44er-Liste: PB_LTC_N 55.56|209.88 U16.2 | U19.3
+nicht in der 44er-Liste: PB_LTC_N 54.89|217.56 U16.2 | U19.3
+nicht in der 44er-Liste: WAKE_KILL 72.17|217.26 Q20.3, R213.2, R214.1 | U16.8
+nicht in der 44er-Liste: WAKE_KILL 116.61|220.50 Q20.3, R213.2, R214.1 | U16.8
+nicht in der 44er-Liste: AON_WAKE_EN 145.91|230.76 R417.1, TP18.1, U50.6 | R216.1, U25.4 | U54.6
+nicht in der 44er-Liste: AON_WAKE_EN 117.74|158.15 R417.1
+nicht in der 44er-Liste: AON_WAKE_EN 184.86|237.91 U54.6
+nicht in der 44er-Liste: AON_WAKE_EN 132.00|230.30 R216.1, U25.4, U54.6 | R417.1, TP18.1, U50.6
+nicht in der 44er-Liste: AON_WAKE_EN 179.70|208.60 U50.6
+nicht in der 44er-Liste: AON_WAKE_EN 185.22|234.81 U54.6
+nicht in der 44er-Liste: AON_WAKE_EN 142.00|230.80 R216.1, U25.4, U54.6 | R417.1, TP18.1, U50.6
+nicht in der 44er-Liste: WAKE_RAW_EN 87.03|219.94 U64.4
+nicht in der 44er-Liste: AON_RESET_N 145.31|224.17 U25.6
+nicht in der 44er-Liste: AON_RESET_N 113.39|222.69 U25.6
+nicht in der 44er-Liste: MAIN_LATCH_OK 135.62|229.29 U25.3 | U23.3
+nicht in der 44er-Liste: MAIN_LATCH_OK 134.87|216.41 U25.3 | U23.3
+nicht in der 44er-Liste: MAIN_EN 115.90|154.20 R29.1, U1.6, U1.7 | R417.2
+nicht in der 44er-Liste: MAIN_EN 124.38|118.31 R29.1, U1.6, U1.7 | R417.2
+nicht in der 44er-Liste: MAIN_EN 67.92|105.41 R29.1, U1.6, U1.7 | R417.2
+nicht in der 44er-Liste: MAIN_EN 68.01|118.30 R29.1, U1.6, U1.7 | R417.2
+nicht in der 44er-Liste: MOTION_PERMIT_CONNECTOR 185.46|221.00 D401.1, J22.2 | R239.1
+nicht in der 44er-Liste: MOTION_PERMIT_CONNECTOR 215.46|231.00 D401.1, J22.2 | R239.1
+nicht in der 44er-Liste: MOTION_PERMIT_CONNECTOR 215.46|233.00 D401.1, J22.2 | R239.1
+nicht in der 44er-Liste: MOTION_PERMIT_CONNECTOR 210.80|223.60 D401.1, J22.2 | R239.1
+nicht in der 44er-Liste: MOTION_GATE_EN 204.50|210.50 R39.1, TP21.1, U2.3 | R237.1, U54.4
+nicht in der 44er-Liste: MOTION_GATE_EN 206.50|167.40 R39.1, TP21.1, U2.3 | R237.1, U54.4
+nicht in der 44er-Liste: MOTION_GATE_EN 206.50|155.20 R39.1, TP21.1, U2.3 | R237.1, U54.4
+nicht in der 44er-Liste: MOTION_GATE_EN 204.50|203.90 R39.1, TP21.1, U2.3 | R237.1, U54.4
+nicht in der 44er-Liste: MOTION_GATE_EN 206.50|146.00 R39.1, TP21.1, U2.3 | R237.1, U54.4
+nicht in der 44er-Liste: MOTION_GATE_EN 204.50|230.05 R39.1, TP21.1, U2.3 | R237.1, U54.4
+nicht in der 44er-Liste: MOTION_GATE_EN 186.50|235.30 R39.1, TP21.1, U2.3 | R237.1, U54.4
+nicht in der 44er-Liste: MOTION_GATE_EN 205.19|110.11 R39.1, U2.3 | R237.1, U54.4 | TP21.1
+nicht in der 44er-Liste: MOTION_GATE_EN 164.16|98.34 R237.1, TP21.1, U54.4 | R39.1 | U2.3
+nicht in der 44er-Liste: MOTION_GATE_EN 168.08|97.59 U2.3

@@ -1,0 +1,18 @@
+D1a: Brücke stirbt, einzige Quelle: Antriebe gesperrt nach 0.48 s
+D1b: Brücke stirbt, vergessenes Programm meldet READY: in 12 s nicht gesperrt, Zustand 3
+D1d: Vergleich ohne vergessenes Programm: gesperrt nach 10.03 s (arms_park_max_ms 10 s)
+D1c: Brücke lebt, Arme oben; vergessenes Programm meldet „Arme abgelegt“; kurzer Tastendruck: Antriebe gesperrt nach 0.02 s
+D2: Brücke meldet FAULT (100 ms Takt), zweites Programm OPERATING (50 ms Takt): in 15 s nicht gesperrt
+D2: Brücke meldet FAULT (100 ms Takt), zweites Programm OPERATING (10 ms Takt): gesperrt nach 3.12 s
+U: „update“ bei laufendem Dienst und freigegebenen Antrieben: erstes eigenes Lebenszeichen +0.952 s nach dem Aufruf, Antriebe gesperrt 0.006 s danach; Bitten der PMU bis dahin {0}
+   Ausgabe des Aufrufs: Update fehlgeschlagen: Antriebe sind nicht gesperrt | Rückgabe 1
+   Ereignisse der PMU auf 0x300 seit dem Aufruf: []
+D1a: Brücke stirbt, einzige Quelle: Antriebe gesperrt nach 0.51 s
+D1b: Brücke stirbt, vergessenes Programm meldet READY: in 12 s nicht gesperrt, Zustand 3
+D1d: Vergleich ohne vergessenes Programm: gesperrt nach 10.02 s (arms_park_max_ms 10 s)
+D1c: Brücke lebt, Arme oben; vergessenes Programm meldet „Arme abgelegt“; kurzer Tastendruck: Antriebe gesperrt nach 0.01 s
+D2: Brücke meldet FAULT (100 ms Takt), zweites Programm OPERATING (50 ms Takt): gesperrt nach 8.45 s
+D2: Brücke meldet FAULT (100 ms Takt), zweites Programm OPERATING (10 ms Takt): in 15 s nicht gesperrt
+U: „update“ bei laufendem Dienst und freigegebenen Antrieben: erstes eigenes Lebenszeichen +1.132 s nach dem Aufruf, Antriebe gesperrt 0.003 s danach; Bitten der PMU bis dahin {0}
+   Ausgabe des Aufrufs: Update fehlgeschlagen: Antriebe sind nicht gesperrt | Rückgabe 1
+   Ereignisse der PMU auf 0x300 seit dem Aufruf: []

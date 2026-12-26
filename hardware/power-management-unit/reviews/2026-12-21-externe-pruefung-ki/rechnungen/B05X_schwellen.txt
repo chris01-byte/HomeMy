@@ -1,0 +1,21 @@
+RSH2 min/typ/max mit 1 % und 100 ppm/K ueber 80 K: 0.4910 0.5000 0.5090 mOhm
+Ueberstrom: 57.4 / 61.2 / 64.2 A
+Kurzschluss Gl. 11: 43.8 / 50.0 / 56.5 mV ; aus Tabelle: 43.7 / 50.0 / 56.4 mV
+  -> 85.8 / 100.0 / 115.1 A
+Zeitglied C10 10 uF +-5 %, PET: TK +600e-6/K (S. 3), Feuchte 600e-6/%rF, Drift 3 %
+  C10 wirksam: 9.02 / 10 / 11.40 uF (Elektronik 0 degC bis 90 degC)
+  FLT_I (loescht U27, wirksam)   108 / 144 / 205 ms
+  eigene Abschaltung U2          118 / 158 / 224 ms
+  Verriegelung: V(TMR) bei 2,1/2,5/3,3 uA x 100 k = 0.21/0.25/0.33 V, V(TMR_LOW) 0,15/0,2/0,22 V, V(TMR_OC) min 1,112 V
+EN/UVLO von U2 (C406 mit DC-Bias-Kurve; Faktor 0,8*0,85*0,9 / 1 / 1,2*1,15):
+  SYS 42 V: Freigabe nach 0.26 / 0.43 / 0.61 s
+  SYS 36 V: Freigabe nach 0.35 / 0.59 / 0.84 s
+  SYS 33 V: Freigabe nach 0.43 / 0.73 / 1.06 s
+  SYS 30 V: Freigabe nach 0.58 / 1.02 / 1.55 s
+  SYS 29 V: Freigabe nach 0.68 / 1.24 / 2.03 s
+  Abfall: SYS von 42 auf 0 V, EN/UVLO unter 1,13/1,11/1,10 V nach 0.09 / 0.16 / 0.23 s
+  Abfall auf V(ENF) 0,9/0,7/0,3 V nach 0.15 / 0.34 / 0.95 s
+C_BST wirksam (KEMET -38 % bei 12 V): 4.24 / 5.83 / 6.41 uF
+Zeit bis V(BST_UVLOR): 0.34 / 0.66 / 0.96 s
+Zeit bis 11,7 V: 0.48 / 0.88 / 1.27 s
+IMON: Verstaerkung am Pin 67.50, 33.750 mV/A am Pin, 11.250 mV/A an R61

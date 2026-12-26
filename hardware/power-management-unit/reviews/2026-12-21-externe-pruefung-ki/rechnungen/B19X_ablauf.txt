@@ -1,0 +1,28 @@
+Ersatz an J24: Spannung und angezeigter Strom (Empfindlichkeit 132 mV/A, Nullpunkt 1650 mV)
+   2 x  10.0 kOhm, R403 99 kOhm, 3V3 = 3.234 V: 1539 mV -> -0.84 A
+   2 x  10.0 kOhm, R403 100 kOhm, 3V3 = 3.300 V: 1571 mV -> -0.60 A
+   2 x  10.0 kOhm, R403 101 kOhm, 3V3 = 3.366 V: 1604 mV -> -0.35 A
+   2 x   4.7 kOhm, R403 99 kOhm, 3V3 = 3.234 V: 1580 mV -> -0.53 A
+   2 x   4.7 kOhm, R403 100 kOhm, 3V3 = 3.300 V: 1612 mV -> -0.29 A
+   2 x   4.7 kOhm, R403 101 kOhm, 3V3 = 3.366 V: 1645 mV -> -0.04 A
+   2 x   2.2 kOhm, R403 99 kOhm, 3V3 = 3.234 V: 1599 mV -> -0.38 A
+   2 x   2.2 kOhm, R403 100 kOhm, 3V3 = 3.300 V: 1632 mV -> -0.14 A
+   2 x   2.2 kOhm, R403 101 kOhm, 3V3 = 3.366 V: 1665 mV -> +0.11 A
+   2 x   1.0 kOhm, R403 99 kOhm, 3V3 = 3.234 V: 1609 mV -> -0.31 A
+   2 x   1.0 kOhm, R403 100 kOhm, 3V3 = 3.300 V: 1642 mV -> -0.06 A
+   2 x   1.0 kOhm, R403 101 kOhm, 3V3 = 3.366 V: 1675 mV -> +0.19 A
+B1: Akku 36 V, Systembus 0 V (MOTION_FLT_N low)            PMU Fehler           LED Fehler       Sperrgründe ['Linux nicht bereit', 'Fehler wartet auf Quittung', 'Einstellungssatz ungültig', 'Fehler aktiv']
+      Ereignisse: 0x402 Motion-Gate: Überstrom (Hardware)
+B2: Hauptpfad ein (MOTION_FLT_N high)                      PMU Fehler           LED Fehler       Sperrgründe ['Linux nicht bereit', 'Fehler wartet auf Quittung', 'Einstellungssatz ungültig', 'Fehler aktiv']
+B4: gespeichert und quittiert                              PMU läuft            LED Selbsttest   Sperrgründe ['Linux nicht bereit']
+B6 mit 2 x 10 kOhm (1571 mV): abgelehnt im jetzigen Zustand nicht möglich, Ladestrom -0.59, Nullpunkt danach 1650 mV
+B6 mit 2 x 1 kOhm (1642 mV): erledigt , Ladestrom -0.06, Nullpunkt danach 1642 mV
+B7: J24 abgezogen                                          PMU Fehler           LED Fehler       Sperrgründe ['Linux nicht bereit', 'Fehler aktiv']
+B7: wieder gesteckt                                        PMU läuft            LED Selbsttest   Sperrgründe ['Linux nicht bereit']
+B8: J22 offen                                              PMU läuft            LED Selbsttest   Sperrgründe ['Linux nicht bereit', 'Not-Halt-Schleife offen']
+B8: wieder geschlossen                                     PMU läuft            LED Selbsttest   Sperrgründe ['Linux nicht bereit']
+B10: Dienst beendet (kein Lebenszeichen)                   PMU läuft            LED Fehler       Sperrgründe ['kein Lebenszeichen von Linux']
+B10: Dienst wieder da                                      PMU läuft            LED Selbsttest   Sperrgründe ['Linux nicht bereit']
+MAIN_FAULT_N 30 ms low beim Einschalten                    PMU Fehler           LED Fehler       Sperrgründe ['Linux nicht bereit', 'Fehler aktiv']
+   danach quittiert                                        PMU Fehler           LED Fehler       Sperrgründe ['Linux nicht bereit', 'Fehler aktiv']
+   nach Neustart des ESP32                                 PMU läuft            LED Selbsttest   Sperrgründe ['Linux nicht bereit']

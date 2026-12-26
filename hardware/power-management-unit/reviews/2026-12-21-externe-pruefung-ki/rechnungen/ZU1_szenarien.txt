@@ -1,0 +1,112 @@
+### unveränderter Kern
+
+== S1  U04-01: kurzer Tastendruck bei laufendem Auftrag, Arme oben ==
+Ablage dauert 4 s                                              Gate zu nach 4.130 s   PARK_ARMS nach 0.020 s   Wert 0, Auftragsbewegung beendet
+Ablage dauert 8 s                                              Gate zu nach 8.130 s   PARK_ARMS nach 0.020 s   Wert 0, Auftragsbewegung beendet
+Linux meldet die Ablage nie (Startwert 10 s)                   Gate zu nach 10.020 s  PARK_ARMS nach 0.020 s   Wert 1, Auftragsbewegung beendet
+nie gemeldet, arms_park_max_ms = 30000                         Gate zu nach 30.020 s  PARK_ARMS nach 0.020 s   Wert 1, Auftragsbewegung beendet
+nie gemeldet, arms_park_max_ms = 1000 (kleinster Wert)         Gate zu nach 1.020 s   PARK_ARMS nach 0.020 s   Wert 1, Auftragsbewegung beendet
+kein Empfänger für PARK_ARMS (W09-03): Auftrag läuft weiter Gate zu nach 10.020 s  PARK_ARMS nach 0.020 s   Wert 1, Auftragsbewegung lief bis zuletzt
+-- zweiter Druck 2 s später, dritter nach 4 s (Ablage 8 s):
+   Gate zu nach 8.130 s: weitere Drücke ändern nichts
+-- Not-Halt zum Vergleich (Firmwareweg, 20 Phasenlagen):
+   ESP_MOTION_REQUEST weg nach 1 bis 10 ms (die Hardware löscht das Latch vorher, siehe ZU1_zahlen)
+-- MOTION_STOP_NOW (Service-Seite, /pmu/motion_stop_now) während der Ablage:
+   Gate zu nach 0.010 s, Herunterfahren läuft weiter: PMU-Zustand 3
+
+== S2  U04-01/N38-01: dieselbe Ablage ohne Tastendruck, und Stopp mit abgelegten Armen bei fahrender Basis ==
+Arme oben      Taster kurz                        Gate zu nach 4.127 s bis 4.216 s, PARK_ARMS gesendet, Basis beim Sperren 0.00 m/s
+Arme oben      Befehl MOTION_STOP_PLANNED         Gate zu nach 4.116 s bis 4.205 s, PARK_ARMS gesendet, Basis beim Sperren 0.00 m/s
+Arme oben      Ladebeginn 2 A                     Gate zu nach 4.605 s bis 4.694 s, PARK_ARMS gesendet, Basis beim Sperren 0.00 m/s
+Arme oben      TH21 = 75 °C                      Gate zu nach 6.105 s bis 6.194 s, PARK_ARMS gesendet, Basis beim Sperren 0.00 m/s
+Arme oben      Chopper-Bereitmeldung fällt weg   Gate zu nach 4.405 s bis 4.494 s, PARK_ARMS gesendet, Basis beim Sperren 0.00 m/s
+Arme oben      Linux meldet SHUTTING_DOWN         Gate zu nach 4.216 s bis 4.305 s, PARK_ARMS gesendet, Basis beim Sperren 0.00 m/s
+Arme abgelegt  Taster kurz                        Gate zu nach 0.011 s bis 0.020 s, PARK_ARMS nie gesendet, Basis beim Sperren 0.60 m/s
+Arme abgelegt  Befehl MOTION_STOP_PLANNED         Gate zu nach 0.001 s bis 0.010 s, PARK_ARMS nie gesendet, Basis beim Sperren 0.60 m/s
+Arme abgelegt  Ladebeginn 2 A                     Gate zu nach 0.491 s bis 0.500 s, PARK_ARMS nie gesendet, Basis beim Sperren 0.60 m/s
+Arme abgelegt  TH21 = 75 °C                      Gate zu nach 1.991 s bis 2.000 s, PARK_ARMS nie gesendet, Basis beim Sperren 0.60 m/s
+Arme abgelegt  Chopper-Bereitmeldung fällt weg   Gate zu nach 0.291 s bis 0.300 s, PARK_ARMS nie gesendet, Basis beim Sperren 0.60 m/s
+Arme abgelegt  Linux meldet SHUTTING_DOWN         Gate zu nach 0.016 s bis 0.105 s, PARK_ARMS nie gesendet, Basis beim Sperren 0.60 m/s
+
+== S3  U04-04: Ereignisse auf dem Rechner ==
+Dienst beendet oder Linux-Neustart: Lebenszeichen endet                        Gate zu nach 0.410 bis 0.506 s, PARK_ARMS in 0 von 25, Arme danach zu 100 % oben
+Zustand FAULT (Pflichtprüfung ausgefallen)                                    Gate zu nach 0.010 bis 0.106 s, PARK_ARMS in 0 von 25, Arme danach zu 100 % oben
+Zustand SELF_TEST (Neustart der Ablaufverwaltung)                              Gate zu nach 0.010 bis 0.106 s, PARK_ARMS in 0 von 25, Arme danach zu 100 % oben
+geordneter Stopp vor FAULT, FAULT erst nach LOCKED                             Gate zu nach 4.114 bis 4.210 s, PARK_ARMS in 25 von 25, Arme danach zu 0 % oben
+geordneter Stopp, aber FAULT schon nach 0,5 s (Robotersoftware endet zuerst)   Gate zu nach 0.510 bis 0.606 s, PARK_ARMS in 25 von 25, Arme danach zu 89 % oben
+
+== S4  U04-05: Fehlerstrom rund 25 A im Stillstand, MOTION_IDLE gesetzt, 10 min ==
+einmaliges Ansprechen ohne Software: Gate zu nach 2.00 s, 1.95 kJ an der Fehlerstelle
+Freigabe im selben Takt wie die Abschaltung: Ergebnis 0 (0 = angenommen), 30 ms danach Zustand 0, Anforderung 0: wird im nächsten Takt verworfen
+Freigabe ohne Quittung danach: Ergebnis 2 (2 = abgelehnt), Grund 3, Sperrgründe 0x4004
+Software quittiert nach 0,1 s, Zustand bleibt READY                       274 Freigaben, Gate offen  93.2 %, Fehlerstrom  558.9 s (93.2 %), Fehlerstelle    541 kJ
+Software quittiert nach 0,5 s, Zustand bleibt READY                       231 Freigaben, Gate offen  78.8 %, Fehlerstrom  472.9 s (78.8 %), Fehlerstelle    457 kJ
+Software quittiert nach 0,1 s, Ablaufverwaltung nach Vertrag (2 s)        142 Freigaben, Gate offen  48.6 %, Fehlerstrom  291.7 s (48.6 %), Fehlerstelle    282 kJ
+Software quittiert nach 1,0 s, Ablaufverwaltung nach Vertrag (2 s)        117 Freigaben, Gate offen  40.1 %, Fehlerstrom  240.7 s (40.1 %), Fehlerstelle    233 kJ
+Einbruch unter 31 V 0,1 s nach jeder Freigabe (DIP_STOP), 60 s            353 Freigaben, Gate offen  70.6 %, Fehlerstrom    0.0 s ( 0.0 %), Fehlerstelle      0 kJ
+dasselbe mit Ablaufverwaltung nach Vertrag, 60 s                          353 Freigaben, Gate offen  70.6 %, Fehlerstrom    0.0 s ( 0.0 %), Fehlerstelle      0 kJ
+-- MOTION_IDLE nie gesetzt, 25 A, 1 h:
+   Gate bleibt offen, Fehlerstrom 3600 s, Ereignisse 0
+-- MOTION_IDLE mit Lücken von 0,1 s (ein Lebenszeichen):
+   Lücke alle 0.6 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 0.8 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 1.0 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 1.2 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 1.4 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 1.6 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 1.8 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 2.0 s: 10 min lang keine Abschaltung, Ereignisse 0
+   Lücke alle 2.2 s: Gate zu nach 2.72 s
+   Lücke alle 2.4 s: Gate zu nach 2.92 s
+
+== S5  W09-05/N38-01: Kennzeichen ARMS_PARKED veraltet ==
+veraltet, Arme oben und in Bewegung, Taster                              Gate zu nach 0.011 s bis 0.020 s, PARK_ARMS in  0/10, Arme 100 % oben, Basis 0.00 m/s, Ereigniswert 0
+veraltet, Arme oben, stehen still (MOTION_IDLE stimmt), Taster           Gate zu nach 0.011 s bis 0.020 s, PARK_ARMS in  0/10, Arme 100 % oben, Basis 0.00 m/s, Ereigniswert 0
+richtig, Arme oben, stehen still, Taster (Gegenprobe)                    Gate zu nach 4.127 s bis 4.216 s, PARK_ARMS in 10/10, Arme   0 % oben, Basis 0.00 m/s, Ereigniswert 0
+richtig, Arme abgelegt, Basis fährt 0,6 m/s, Taster                     Gate zu nach 0.011 s bis 0.020 s, PARK_ARMS in  0/10, Arme   0 % oben, Basis 0.60 m/s, Ereigniswert 0
+richtig, Arme abgelegt, alles steht, Taster                              Gate zu nach 0.011 s bis 0.020 s, PARK_ARMS in  0/10, Arme   0 % oben, Basis 0.00 m/s, Ereigniswert 0
+falsches Bit nur in EINEM Lebenszeichen, 1 s nach dem Druck              Gate zu nach 1.016 s bis 1.105 s, PARK_ARMS in 10/10, Arme  77 % oben, Basis 0.00 m/s, Ereigniswert 0
+veraltet, Arme oben still, MOTION_IDLE nur bei gemessenem Stillstand     Gate zu nach 0.011 s bis 0.020 s, PARK_ARMS in  0/10, Arme 100 % oben, Basis 0.00 m/s, Ereigniswert 0
+-- Eintrag im Flash-Protokoll zu MOTION_STOPPED_PLANNED (32 Byte, Vertrag Zeile 168):
+   Nr. 4: 04 00 00 00 00 00 00 00 1C 0C 00 00 0C 04 00 73 A9 9A D0 02 9F 9A 9F 9A 5A 02 90 01 C2 01 2C 01
+   Bytes 16-31 = Akku 39593 mV, 720*10 mA, SYS 39583 mV, MOTION 39583 mV, Motion 602*10 mA, TH20 400, TH21 450, J15 300 (0,1 °C): kein Feld für den Wert 0/1
+-- DRIVES_OFF, ARMS_PARKED und MOTION_IDLE zugleich gemeldet, 9 A, Bewegung läuft, 10 s:
+   Gate offen, Ereignisse 0
+-- Haltestrom gegen Ruhestromprüfung (MOTION_IDLE gesetzt):
+    6.0 A: Gate zu nie
+   11.0 A: Gate zu nie
+   12.5 A: Gate zu 2.000 s
+   14.0 A: Gate zu 2.000 s
+
+== S6  W09-06/B08-03: Not-Halt, entriegelt, Freigabe ==
+nach dem Entriegeln Sperrgründe 0x0000, wartende Quittungen in 0 von 40 Läufen; ENABLED 61 bis 70 ms nach dem Befehl
+-- kürzester Not-Halt, bei dem die Wiederfreigabe sofort möglich ist (T07-01):
+   Not-Halt  20 ms: erneut ENABLED nach 70 ms, Bus vor der Freigabe zuletzt 38.8 V
+   Not-Halt  80 ms: erneut ENABLED nach 70 ms, Bus vor der Freigabe zuletzt 38.8 V
+   Not-Halt 140 ms: erneut ENABLED nach 70 ms, Bus vor der Freigabe zuletzt 38.8 V
+   Not-Halt 200 ms: erneut ENABLED nach 70 ms, Bus vor der Freigabe zuletzt 38.8 V
+-- Ereignisse der PMU bei einer Freigabe:
+   0 Ereignisse (weder Protokoll noch CAN melden die Freigabe oder ihre Quelle)
+-- SERVICE_SESSION im Lebenszeichen:
+   Freigabe angenommen, Sperrgründe 0x0000: die PMU wertet Bit 3 nicht aus
+
+== S7  U04-02: vergessene Freigabe ==
+idle_poweroff_min = 30, Antriebe gesperrt    LED vorher 3, jetzt 7; Abschalten beginnt nach 30.0 min, Hauptschalter aus nach 31.5 min; nach 0.5 h Gate zu, Ereignisse 3
+idle_poweroff_min = 30, Antriebe freigegeben LED vorher 3, jetzt 3; Abschalten beginnt nach 0.0 min, Hauptschalter aus nach 0.0 min; nach 4.0 h Gate offen, Ereignisse 0
+
+== S8  Prüfung der Empfehlungen ==
+-- Handschlag: Linux löscht ARMS_PARKED beim Empfang von PARK_ARMS und bildet es aus der gemessenen Lage neu:
+   vorher veraltet, Arme oben, stehen still     Gate zu nach 0.000 bis 0.000 s (0 = binnen 60 ms), Arme 100 % oben, Basis 0.00 m/s
+   vorher veraltet, Arme oben, in Bewegung      Gate zu nach 0.000 bis 0.000 s (0 = binnen 60 ms), Arme 100 % oben, Basis 0.00 m/s
+   Arme abgelegt, Basis fährt 0,6 m/s          Gate zu nach 0.000 bis 0.000 s (0 = binnen 60 ms), Arme   0 % oben, Basis 0.60 m/s
+   Arme abgelegt, alles steht                   Gate zu nach 0.000 bis 0.000 s (0 = binnen 60 ms), Arme   0 % oben, Basis 0.00 m/s
+-- Ablage bleibt bei Widerstand auf halber Höhe stehen (Empfehlung 2 zu U04-01), Startwerte:
+   Gate zu nach 10.020 s mit den Armen zu 50 % oben: Die Höchstzeit läuft trotzdem ab, die Arme fallen dann
+-- Vertragsregel aus N38-01 ohne Firmwareänderung (ARMS_PARKED nur bei stehender Basis):
+   Arme abgelegt, Basis fährt 0,6 m/s                        Gate zu nach 1.230 s, Basis 0.00 m/s, Arme 0 % oben
+   Kennzeichen veraltet, Arme oben (Einwand W09)              Gate zu nach 0.020 s, Basis 0.00 m/s, Arme 100 % oben
+-- CAN-Vertrag Zeile 111 wörtlich (Bewegung nur im Zustand ENABLED), kurzer Tastendruck, Arme oben:
+   nur bewegen in ENABLED: Zustand wechselt auf STOPPING_PLANNED, Ablage beginnt nie, Gate zu nach 10.02 s, Arme 100 % oben
+   dazu Stopprahmen Typ 4 an alle Gelenke beim Verlassen von ENABLED (Pflicht BS-01): Gelenke 0.02 s nach dem Druck ohne Moment, Arme 100 % oben
+-- zweiter kurzer Druck 0,4 s nach dem ersten (ungeduldiger Doppeldruck), Ablage dauert 4 s:
+   Gate zu nach 4.130 s, Arme zu 0 % oben

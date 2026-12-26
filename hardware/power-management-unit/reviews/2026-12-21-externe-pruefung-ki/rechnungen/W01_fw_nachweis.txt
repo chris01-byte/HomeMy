@@ -1,0 +1,102 @@
+B | I2C tot (INA228 ohne Antwort)                              | Ausgangszustand ok | Sperre nach 1000 ms (0x4000) | Ereignisse: 0x0903@1000
+C | I2C tot (INA228 ohne Antwort)                              | Ausgangszustand ok | Sperre nach 1000 ms (0x4000) | Gate-Befehl weg nach 1000 ms | Hauptschalter aus nach 8010 ms | Ereignisse: 0x0903@1000 0x0408@6000 0x0506@8010
+D | I2C tot (INA228 ohne Antwort)                              | Ausgangszustand ok | Sperre nach 1000 ms (0x4000) | Gate-Befehl weg nach 1000 ms | Hauptschalter aus nach 8010 ms | Ereignisse: 0x0903@1000 0x0408@6000 0x0506@8010
+B | TH20 kurz / R260 offen (0 mV)                              | Ausgangszustand ok | Sperre nach 2000 ms (0x4000) | Ereignisse: 0x0304@2000
+C | TH20 kurz / R260 offen (0 mV)                              | Ausgangszustand ok | Sperre nach 2000 ms (0x4000) | Gate-Befehl weg nach 2000 ms | Ereignisse: 0x0304@2000
+D | TH20 kurz / R260 offen (0 mV)                              | Ausgangszustand ok | Sperre nach 2000 ms (0x4000) | Gate-Befehl weg nach 2000 ms | Ereignisse: 0x0304@2000 0x0605@2690
+B | TH20 offen, ADC-Saettigung 3100 mV                         | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | TH20 offen, ADC-Saettigung 3100 mV                         | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | TH20 offen, ADC-Saettigung 3100 mV                         | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | CAN/Lebenszeichen weg                                      | Ausgangszustand ok | Sperre nach 510 ms (0x001) | Ereignisse: 0x0501@510
+C | CAN/Lebenszeichen weg                                      | Ausgangszustand ok | Sperre nach 510 ms (0x001) | Gate-Befehl weg nach 510 ms | Ereignisse: 0x0501@510
+D | CAN/Lebenszeichen weg                                      | Ausgangszustand ok | Sperre nach 510 ms (0x001) | Gate-Befehl weg nach 510 ms | Ereignisse: 0x0501@510 0x0605@2690
+B | CHOP_READY weg, Chopper arbeitet                           | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | CHOP_READY weg, Chopper arbeitet                           | Ausgangszustand ok | Sperre nach 300 ms (0x010) | Gate-Befehl weg nach 10300 ms | Ereignisse: 0x0405@300 0x040C@10300
+D | CHOP_READY weg, Chopper arbeitet                           | Ausgangszustand ok | Sperre nach 300 ms (0x010) | Gate-Befehl weg nach 10300 ms | Ereignisse: 0x0405@300 0x0605@2690 0x040C@10300
+B | HALL_ADC 0 mV                                              | Ausgangszustand ok | Sperre nach 200 ms (0x4000) | Ereignisse: 0x0603@200
+C | HALL_ADC 0 mV                                              | Ausgangszustand ok | Sperre nach 200 ms (0x4000) | Gate-Befehl weg nach 200 ms | Ereignisse: 0x0603@200
+D | HALL_ADC 0 mV                                              | Ausgangszustand ok | Sperre nach 200 ms (0x4000) | Gate-Befehl weg nach 200 ms | Ereignisse: 0x0603@200 0x0605@2690
+B | HALL_ADC 3300 mV                                           | Ausgangszustand ok | Sperre nach 200 ms (0x4000) | Ereignisse: 0x0603@200
+C | HALL_ADC 3300 mV                                           | Ausgangszustand ok | Sperre nach 200 ms (0x4000) | Gate-Befehl weg nach 200 ms | Ereignisse: 0x0603@200
+D | HALL_ADC 3300 mV                                           | Ausgangszustand ok | Sperre nach 200 ms (0x4000) | Gate-Befehl weg nach 200 ms | Ereignisse: 0x0603@200 0x0605@2690
+B | VBUS-Eingang INA228 offen (0 V)                            | Ausgangszustand ok | Sperre nach 20 ms (0x040) | Ereignisse: 0x0104@20 0x0102@5000 0x0103@5000 0x0101@10000
+C | VBUS-Eingang INA228 offen (0 V)                            | Ausgangszustand ok | Sperre nach 20 ms (0x040) | Gate-Befehl weg nach 20 ms | Hauptschalter aus nach 7030 ms | Ereignisse: 0x0104@20 0x0102@5000 0x0103@5000 0x0408@5020 0x0506@7030 0x0101@10000
+D | VBUS-Eingang INA228 offen (0 V)                            | Ausgangszustand ok | Sperre nach 20 ms (0x040) | Gate-Befehl weg nach 20 ms | Hauptschalter aus nach 7030 ms | Ereignisse: 0x0104@20 0x0102@5000 0x0103@5000 0x0408@5020 0x0506@7030 0x0101@10000
+B | INA228 Strom -327,7 A                                      | Ausgangszustand ok | Sperre nach 5000 ms (0x4040) | Ereignisse: 0x0102@5000 0x0103@5000 0x0101@10000
+C | INA228 Strom -327,7 A                                      | Ausgangszustand ok | Sperre nach 5000 ms (0x4040) | Gate-Befehl weg nach 5000 ms | Ereignisse: 0x0102@5000 0x0103@5000 0x0101@10000
+D | INA228 Strom -327,7 A                                      | Ausgangszustand ok | Sperre nach 5000 ms (0x4040) | Gate-Befehl weg nach 5000 ms | Ereignisse: 0x0102@5000 0x0103@5000 0x0101@10000
+B | MOTION_BUS_ADC 0 V                                         | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | MOTION_BUS_ADC 0 V                                         | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | MOTION_BUS_ADC 0 V                                         | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | MOTION_BUS_ADC 53 %                                        | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | MOTION_BUS_ADC 53 %                                        | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | MOTION_BUS_ADC 53 %                                        | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | Latch U27 von Hardware geloescht                           | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | Latch U27 von Hardware geloescht                           | Ausgangszustand ok | Sperre nach 20 ms (0x004) | Gate-Befehl weg nach 10 ms | Ereignisse: 0x0407@10
+D | Latch U27 von Hardware geloescht                           | Ausgangszustand ok | Sperre nach 20 ms (0x004) | Gate-Befehl weg nach 10 ms | Ereignisse: 0x0407@10 0x0605@2690
+B | J22 offen                                                  | Ausgangszustand ok | Sperre nach 10 ms (0x020) | Ereignisse: 0x0406@10
+C | J22 offen                                                  | Ausgangszustand ok | Sperre nach 10 ms (0x020) | Gate-Befehl weg nach 10 ms | Ereignisse: 0x0406@10
+D | J22 offen                                                  | Ausgangszustand ok | Sperre nach 10 ms (0x020) | Gate-Befehl weg nach 10 ms | Ereignisse: 0x0406@10 0x0605@2690
+B | Motion-Gate faellt ohne Latch-Loeschung (C400/D415/R418)   | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | Motion-Gate faellt ohne Latch-Loeschung (C400/D415/R418)   | Ausgangszustand ok | Sperre nach 1150 ms (0x010) | Gate-Befehl weg nach 11150 ms | Ereignisse: 0x0405@1150 0x040C@11150
+D | Motion-Gate faellt ohne Latch-Loeschung (C400/D415/R418)   | Ausgangszustand ok | Sperre nach 1460 ms (0x010) | Gate-Befehl weg nach 11460 ms | Ereignisse: 0x0405@1460 0x0605@2690 0x040C@11460
+B | CHOP_FAULT_N low                                           | Ausgangszustand ok | Sperre nach 10 ms (0x004) | Ereignisse: 0x0404@10
+C | CHOP_FAULT_N low                                           | Ausgangszustand ok | Sperre nach 10 ms (0x004) | Gate-Befehl weg nach 10 ms | Ereignisse: 0x0404@10
+D | CHOP_FAULT_N low                                           | Ausgangszustand ok | Sperre nach 10 ms (0x004) | Gate-Befehl weg nach 10 ms | Ereignisse: 0x0404@10 0x0605@2690
+B | IMON Faktor 0,61 im Stillstand, Fehlerstrom 18 A           | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | IMON Faktor 0,61 im Stillstand, Fehlerstrom 18 A           | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | IMON Faktor 0,61 im Stillstand, Fehlerstrom 18 A           | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | CHOP_ACTIVE_N dauernd low                                  | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | CHOP_ACTIVE_N dauernd low                                  | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | CHOP_ACTIVE_N dauernd low                                  | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | SYS_BUS_ADC 0 V                                            | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | SYS_BUS_ADC 0 V                                            | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | SYS_BUS_ADC 0 V                                            | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | Chopper tot beim Bremsen, Bus +2 V/ms                      | Ausgangszustand ok | Sperre nach 40 ms (0x080) | Bus beim Befehl 0 V | Ereignisse: 0x0110@40 0x0111@40
+C | Chopper tot beim Bremsen, Bus +2 V/ms                      | Ausgangszustand ok | Sperre nach 20 ms (0x080) | Gate-Befehl weg nach 20 ms | Hauptschalter aus nach 7030 ms | Bus beim Befehl 77 V | Ereignisse: 0x0112@20 0x0110@20 0x0111@20 0x0408@5020 0x0506@7030
+D | Chopper tot beim Bremsen, Bus +2 V/ms                      | Ausgangszustand ok | Sperre nach 20 ms (0x080) | Gate-Befehl weg nach 20 ms | Hauptschalter aus nach 7030 ms | Bus beim Befehl 83 V | Ereignisse: 0x0112@20 0x0110@20 0x0111@20 0x0605@2690 0x0408@5020 0x0506@7030
+B | Motion-Schalter durchlegiert, dann J22 offen               | Ausgangszustand ok | Sperre nach 10 ms (0x020) | Ereignisse: 0x0406@10
+C | Motion-Schalter durchlegiert, dann J22 offen               | Ausgangszustand ok | Sperre nach 10 ms (0x020) | Gate-Befehl weg nach 10 ms | Hauptschalter aus nach 7020 ms | Ereignisse: 0x0406@10 0x0408@5010 0x0506@7020
+D | Motion-Schalter durchlegiert, dann J22 offen               | Ausgangszustand ok | Sperre nach 10 ms (0x020) | Gate-Befehl weg nach 10 ms | Hauptschalter aus nach 7020 ms | Ereignisse: 0x0406@10 0x0605@2690 0x0408@5010 0x0506@7020
+B | Takteingang U27.1 offen (Latch nicht setzbar)              | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | Takteingang U27.1 offen (Latch nicht setzbar)              | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | Takteingang U27.1 offen (Latch nicht setzbar)              | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | MOTION_BUS_ADC 90 %                                        | Ausgangszustand ok | Sperre keine | Ereignisse: keine
+C | MOTION_BUS_ADC 90 %                                        | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: keine
+D | MOTION_BUS_ADC 90 %                                        | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Ereignisse: 0x0605@2690
+B | Gate-Ansteuerung 20 ms unterbrochen                        | Ausgangszustand ok | Sperre keine | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: keine
+C | Gate-Ansteuerung 20 ms unterbrochen                        | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Bus kleinster Wert 7 V, am Ende 37 V | Ereignisse: keine
+D | Gate-Ansteuerung 20 ms unterbrochen                        | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Bus kleinster Wert 13 V, am Ende 43 V | Ereignisse: 0x0605@2690
+B | Gate-Ansteuerung 100 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: keine
+C | Gate-Ansteuerung 100 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Bus kleinster Wert 0 V, am Ende 37 V | Ereignisse: keine
+D | Gate-Ansteuerung 100 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Bus kleinster Wert 0 V, am Ende 43 V | Ereignisse: 0x0605@2690
+B | Gate-Ansteuerung 200 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: keine
+C | Gate-Ansteuerung 200 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Bus kleinster Wert 0 V, am Ende 37 V | Ereignisse: keine
+D | Gate-Ansteuerung 200 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Gate-Befehl bleibt 30 s | Bus kleinster Wert 0 V, am Ende 43 V | Ereignisse: 0x0605@2690
+B | Gate-Ansteuerung 300 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: keine
+C | Gate-Ansteuerung 300 ms unterbrochen                       | Ausgangszustand ok | Sperre nach 320 ms (0x010) | Gate-Befehl weg nach 10320 ms | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: 0x0405@320 0x040C@10320
+D | Gate-Ansteuerung 300 ms unterbrochen                       | Ausgangszustand ok | Sperre nach 320 ms (0x010) | Gate-Befehl weg nach 10320 ms | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: 0x0405@320 0x0605@2690 0x040C@10320
+B | Gate-Ansteuerung 500 ms unterbrochen                       | Ausgangszustand ok | Sperre keine | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: keine
+C | Gate-Ansteuerung 500 ms unterbrochen                       | Ausgangszustand ok | Sperre nach 320 ms (0x010) | Gate-Befehl weg nach 10320 ms | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: 0x0405@320 0x040C@10320
+D | Gate-Ansteuerung 500 ms unterbrochen                       | Ausgangszustand ok | Sperre nach 320 ms (0x010) | Gate-Befehl weg nach 10320 ms | Bus kleinster Wert 0 V, am Ende 0 V | Ereignisse: 0x0405@320 0x0605@2690 0x040C@10320
+N | kein Fehler                                                | Befehl angenommen | Gate-Befehl bleibt 30 s | Bus hoechstens 37 V | Ereignisse: keine
+N | I2C tot (INA228 ohne Antwort)                              | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: keine
+N | TH20 kurz / R260 offen (0 mV)                              | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: keine
+N | TH20 offen, ADC-Saettigung 3100 mV                         | Befehl angenommen | Gate-Befehl bleibt 30 s | Bus hoechstens 37 V | Ereignisse: keine
+N | CAN/Lebenszeichen weg                                      | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: keine
+N | CHOP_READY weg, Chopper arbeitet                           | Befehl angenommen | Gate-Befehl 30 bis 360 ms | Bus hoechstens 37 V | Ereignisse: 0x0405@360
+N | HALL_ADC 0 mV                                              | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: keine
+N | HALL_ADC 3300 mV                                           | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: keine
+N | VBUS-Eingang INA228 offen (0 V)                            | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: 0x0101@3500
+N | INA228 Strom -327,7 A                                      | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: 0x0101@3500
+N | MOTION_BUS_ADC 0 V                                         | Befehl angenommen | Gate-Befehl 30 bis 530 ms | Bus hoechstens 37 V | Ereignisse: 0x0409@530
+N | MOTION_BUS_ADC 53 %                                        | Befehl angenommen | Gate-Befehl 30 bis 530 ms | Bus hoechstens 37 V | Ereignisse: 0x0409@530
+N | Latch U27 von Hardware geloescht                           | Befehl angenommen | Bus hoechstens 0 V | Ereignisse: 0x0407@70
+N | J22 offen                                                  | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: keine
+N | Motion-Gate faellt ohne Latch-Loeschung (C400/D415/R418)   | Befehl angenommen | Gate-Befehl 30 bis 530 ms | Bus hoechstens 0 V | Ereignisse: 0x0409@530
+N | CHOP_FAULT_N low                                           | Befehl abgelehnt | Bus hoechstens 0 V | Ereignisse: keine
+N | IMON Faktor 0,61 im Stillstand, Fehlerstrom 18 A           | Befehl angenommen | Gate-Befehl bleibt 30 s | Bus hoechstens 37 V | Ereignisse: keine
+N | CHOP_ACTIVE_N dauernd low                                  | Befehl angenommen | Gate-Befehl bleibt 30 s | Bus hoechstens 37 V | Ereignisse: keine
+N | SYS_BUS_ADC 0 V                                            | Befehl angenommen | Gate-Befehl bleibt 30 s | Bus hoechstens 37 V | Ereignisse: keine
+N | Takteingang U27.1 offen (Latch nicht setzbar)              | Befehl angenommen | Bus hoechstens 0 V | Ereignisse: 0x0407@70
+N | MOTION_BUS_ADC 90 %                                        | Befehl angenommen | Gate-Befehl 30 bis 530 ms | Bus hoechstens 37 V | Ereignisse: 0x0409@530

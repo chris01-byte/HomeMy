@@ -1,0 +1,377 @@
+=== 1 Sollpfad (alle Leistungs-FETs leitend, parallele FETs zusammengefasst) ===
+  BATT_FUSED_P     -> BATT_SENSED_P    über RSH1(RSH)
+  BATT_SENSED_P    -> MAIN_COMMON      über Q1(KANAL), Q2(KANAL), Q3(KANAL)
+  MAIN_COMMON      -> SYS_BUS_P        über Q4(KANAL), Q5(KANAL), Q6(KANAL)
+  SYS_BUS_P        -> MOTION_SENSED_P  über RSH2(RSH)
+  MOTION_SENSED_P  -> MOTION_COMMON    über Q7(KANAL), Q8(KANAL)
+  MOTION_COMMON    -> MOTION_BUS_P     über Q9(KANAL), Q10(KANAL)
+  J1: ['BATT_FUSED_P']  J2: ['BATT_N']
+  Sicherungen in der Netzliste (Referenz F*): keine
+
+=== 2 Wege von der Akkuseite bei gesperrten Kanälen (Körperdioden leiten in Flussrichtung), ohne Weg über eine Masse ===
+  MAIN_KELVIN_P                       0 Ohm  BATT_FUSED_P =[KELVIN RSH1]=> MAIN_KELVIN_P
+  BATT_SENSED_P                  0.0005 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P
+  MAIN_KELVIN_N                  0.0005 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[KELVIN RSH1]=> MAIN_KELVIN_N
+  INA_IN_P                           10 Ohm  BATT_FUSED_P =[KELVIN RSH1]=> MAIN_KELVIN_P =[R R223 10 Ohm]=> INA_IN_P
+  INA_IN_N                           10 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[KELVIN RSH1]=> MAIN_KELVIN_N =[R R224 10 Ohm]=> INA_IN_N
+  INA_VBUS                           10 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R225 10 Ohm]=> INA_VBUS
+  MAIN_CS_P                        49.9 Ohm  BATT_FUSED_P =[KELVIN RSH1]=> MAIN_KELVIN_P =[R R21 49.9 Ohm]=> MAIN_CS_P
+  MAIN_ISCP                        3650 Ohm  BATT_FUSED_P =[KELVIN RSH1]=> MAIN_KELVIN_P =[R R23 3650 Ohm]=> MAIN_ISCP
+  AON_FEED_MID                     4990 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID
+  AON_LDO_IN                       9980 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN
+  AON_3V3                          9981 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN =[IC U15]=> AON_3V3
+  PB_RAW_N                    1.998e+04 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN =[IC U15]=> AON_3V3 =[R R204 10000 Ohm]=> PB_RAW_N
+  PB_CONNECTOR                2.098e+04 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN =[IC U15]=> AON_3V3 =[R R204 10000 Ohm]=> PB_RAW_N =[R R205 1000 Ohm]=> PB_CONNECTOR
+  MAIN_FAULT_N                5.698e+04 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN =[IC U15]=> AON_3V3 =[R R215 47000 Ohm]=> MAIN_FAULT_N
+  WAKE_EN_OD                  5.698e+04 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN =[IC U15]=> AON_3V3 =[R R206 47000 Ohm]=> WAKE_EN_OD
+  AON_FB                       1.84e+05 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN =[IC U15]=> AON_3V3 =[R R202 174000 Ohm]=> AON_FB
+  MAIN_UVLO                    5.23e+05 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R25 523000 Ohm]=> MAIN_UVLO
+  MAIN_OV                      7.32e+05 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R27 732000 Ohm]=> MAIN_OV
+  STARTUP_DIV                  1.01e+06 Ohm  BATT_FUSED_P =[RSH RSH1]=> BATT_SENSED_P =[R R200 4990 Ohm]=> AON_FEED_MID =[R R201 4990 Ohm]=> AON_LDO_IN =[IC U15]=> AON_3V3 =[R R209 1e+06 Ohm]=> STARTUP_DIV
+  Ziel MAIN_COMMON      nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel SYS_BUS_P        nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel MOTION_SENSED_P  nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel MOTION_COMMON    nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel MOTION_BUS_P     nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel V5V              nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel V3V3             nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel PC_BUCK_IN_P     nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+  Ziel LOGIC_BUCK_IN_P  nicht erreichbar über R, D, NT, RSH, Körperdioden, IC-Durchgänge
+
+=== 3 Wege vom Systembus bei gesperrtem Motion-Gate und gesperrtem Hauptschalter ===
+  Ziel BATT_SENSED_P    nicht erreichbar
+  Ziel MAIN_COMMON      nicht erreichbar
+  Ziel MOTION_COMMON    nicht erreichbar
+  Ziel MOTION_BUS_P     nicht erreichbar
+--- vom Motion-Bus rückwärts
+  Ziel MOTION_COMMON    nicht erreichbar
+  Ziel MOTION_SENSED_P  nicht erreichbar
+  Ziel SYS_BUS_P        nicht erreichbar
+  Ziel MAIN_COMMON      nicht erreichbar
+  Ziel BATT_SENSED_P    nicht erreichbar
+--- vom Systembus rückwärts zum Akku
+  Ziel BATT_SENSED_P  nicht erreichbar
+
+=== 4 Alle Anschlüsse je Schiene (parallele Pins zusammengefasst) ===
+  BATT_FUSED_P
+      D1     Pin 1                      43V bidirectional low-clamp TVS            -> BATT_N
+      J1     Pin 1,2,3,4,5,6,7,8        Battery M5 160A class                      
+      RSH1   Pin 1                      0.5mR 1% four-terminal10W@70C terminal     -> BATT_SENSED_P, MAIN_KELVIN_N, MAIN_KELVIN_P
+      TP1    Pin 1                      BATT_FUSED_P                               
+  BATT_SENSED_P
+      C1     Pin 1                      100nF100V X7R                              -> BATT_N
+      C2     Pin 2                      1uF25V X7R                                 -> MAIN_CAP
+      Q1     Pin 7,8,9,10,11,12,13      100V N-MOS .99mR@25C/2.3mR@175C 10V        -> MAIN_COMMON, Q1_G
+      Q2     Pin 7,8,9,10,11,12,13      100V N-MOS .99mR@25C/2.3mR@175C 10V        -> MAIN_COMMON, Q2_G
+      Q3     Pin 7,8,9,10,11,12,13      100V N-MOS .99mR@25C/2.3mR@175C 10V        -> MAIN_COMMON, Q3_G
+      R25    Pin 1                      523K 0.1% 25ppm/K                          -> MAIN_UVLO
+      R27    Pin 1                      732K 0.1% 25ppm/K                          -> MAIN_OV
+      R200   Pin 1                      4.99k                                      -> AON_FEED_MID
+      R225   Pin 1                      10                                         -> INA_VBUS
+      RSH1   Pin 4                      0.5mR 1% four-terminal10W@70C terminal     -> BATT_FUSED_P, MAIN_KELVIN_N, MAIN_KELVIN_P
+      TP2    Pin 1                      BATT_SENSED_P                              
+      U1     Pin 22                     LM74930-Q1                                 
+  MAIN_KELVIN_P
+      R21    Pin 1                      49R9 0.1% 25ppm/K                          -> MAIN_CS_P
+      R23    Pin 1                      3K65 0.1% 25ppm/K                          -> MAIN_ISCP
+      R223   Pin 1                      10                                         -> INA_IN_P
+      RSH1   Pin 2                      0.5mR 1% four-terminal10W@70C terminal     -> BATT_FUSED_P, BATT_SENSED_P, MAIN_KELVIN_N
+      TP3    Pin 1                      MAIN_KELVIN_P                              
+  MAIN_KELVIN_N
+      C4     Pin 2                      1nF50V5% C0G                               -> MAIN_CS_P
+      C5     Pin 2                      1nF50V5% C0G                               -> MAIN_ISCP
+      R224   Pin 1                      10                                         -> INA_IN_N
+      RSH1   Pin 3                      0.5mR 1% four-terminal10W@70C terminal     -> BATT_FUSED_P, BATT_SENSED_P, MAIN_KELVIN_P
+      TP4    Pin 1                      MAIN_KELVIN_N                              
+      U1     Pin 19                     LM74930-Q1                                 
+  MAIN_COMMON
+      Q1     Pin 2,3,4,5,6              100V N-MOS .99mR@25C/2.3mR@175C 10V        -> BATT_SENSED_P, Q1_G
+      Q2     Pin 2,3,4,5,6              100V N-MOS .99mR@25C/2.3mR@175C 10V        -> BATT_SENSED_P, Q2_G
+      Q3     Pin 2,3,4,5,6              100V N-MOS .99mR@25C/2.3mR@175C 10V        -> BATT_SENSED_P, Q3_G
+      Q4     Pin 2,3,4,5,6              100V N-MOS .99mR@25C/2.3mR@175C 10V        -> Q4_G, SYS_BUS_P
+      Q5     Pin 2,3,4,5,6              100V N-MOS .99mR@25C/2.3mR@175C 10V        -> Q5_G, SYS_BUS_P
+      Q6     Pin 2,3,4,5,6              100V N-MOS .99mR@25C/2.3mR@175C 10V        -> Q6_G, SYS_BUS_P
+      R11    Pin 2                      10M 1%                                     -> Q1_G
+      R12    Pin 2                      10M 1%                                     -> Q2_G
+      R13    Pin 2                      10M 1%                                     -> Q3_G
+      R14    Pin 2                      10M 1%                                     -> Q4_G
+      R15    Pin 2                      10M 1%                                     -> Q5_G
+      R16    Pin 2                      10M 1%                                     -> Q6_G
+      TP5    Pin 1                      MAIN_COMMON                                
+      U1     Pin 2,15                   LM74930-Q1                                 
+  SYS_BUS_P
+      C21    Pin 1                      100nF100V X7R                              -> BATT_N
+      C26    Pin 1                      100nF100V X7R                              -> BATT_N
+      C408   Pin 1                      4.7uF100V X7S                              -> BATT_N
+      C409   Pin 1                      4.7uF100V X7S                              -> BATT_N
+      C410   Pin 1                      4.7uF100V X7S                              -> BATT_N
+      D2     Pin 1                      43V bidirectional low-clamp TVS            -> BATT_N
+      D404   Pin 1                      STPS3H100U 100V 3A                         -> BATT_N
+      Q4     Pin 7,8,9,10,11,12,13      100V N-MOS .99mR@25C/2.3mR@175C 10V        -> MAIN_COMMON, Q4_G
+      Q5     Pin 7,8,9,10,11,12,13      100V N-MOS .99mR@25C/2.3mR@175C 10V        -> MAIN_COMMON, Q5_G
+      Q6     Pin 7,8,9,10,11,12,13      100V N-MOS .99mR@25C/2.3mR@175C 10V        -> MAIN_COMMON, Q6_G
+      R35    Pin 1                      226K 0.1% 25ppm/K                          -> MOTION_UVLO
+      R41    Pin 1                      191K 0.1% 25ppm/K                          -> PC_UVLO
+      R43    Pin 1                      402K 0.1% 25ppm/K                          -> PC_OVP
+      R45    Pin 1                      1M 1%                                      -> PC_SHDN
+      R51    Pin 1                      191K 0.1% 25ppm/K                          -> LOGIC_UVLO
+      R53    Pin 1                      402K 0.1% 25ppm/K                          -> LOGIC_OVP
+      R55    Pin 1                      1M 1%                                      -> LOGIC_SHDN
+      R62    Pin 1                      226K 0.1% 25ppm/K                          -> MOTION_LATCH_UV_SENSE
+      R250   Pin 1                      100k                                       -> SYS_DIV_MID
+      R418   Pin 1                      100R                                       -> MOTION_VS
+      RSH2   Pin 1                      0.5mR 1% four-terminal10W@70C terminal     -> MOTION_KELVIN_N, MOTION_KELVIN_P, MOTION_SENSED_P
+      TP6    Pin 1                      SYS_BUS_P                                  
+      U1     Pin 24                     LM74930-Q1                                 
+      U3     Pin 1,2,5                  TPS26631 eFuse latch-off                   
+      U4     Pin 1,2,5                  TPS26631 eFuse latch-off                   
+  MOTION_KELVIN_P
+      R30    Pin 1                      100R 0.1% 25ppm/K                          -> MOTION_CS_P
+      R32    Pin 1                      2K74 0.1% 25ppm/K                          -> MOTION_ISCP
+      RSH2   Pin 2                      0.5mR 1% four-terminal10W@70C terminal     -> MOTION_KELVIN_N, MOTION_SENSED_P, SYS_BUS_P
+      TP7    Pin 1                      MOTION_KELVIN_P                            
+  MOTION_KELVIN_N
+      C11    Pin 2                      1nF50V5% C0G                               -> MOTION_CS_P
+      C12    Pin 2                      1nF50V5% C0G                               -> MOTION_ISCP
+      RSH2   Pin 3                      0.5mR 1% four-terminal10W@70C terminal     -> MOTION_KELVIN_P, MOTION_SENSED_P, SYS_BUS_P
+      TP8    Pin 1                      MOTION_KELVIN_N                            
+      U2     Pin 17                     TPS48110-Q1                                
+  MOTION_SENSED_P
+      Q7     Pin 7,8,9,10,11,12,13      100V N-MOS 1.36mR@25C linear-mode          -> MOTION_COMMON, Q7_G
+      Q8     Pin 7,8,9,10,11,12,13      100V N-MOS 1.36mR@25C linear-mode          -> MOTION_COMMON, Q8_G
+      RSH2   Pin 4                      0.5mR 1% four-terminal10W@70C terminal     -> MOTION_KELVIN_N, MOTION_KELVIN_P, SYS_BUS_P
+  MOTION_COMMON
+      C9     Pin 2                      4.7uF25V X7R                               -> MOTION_BST
+      C29    Pin 2                      4.7uF25V X7R                               -> MOTION_BST
+      D415   Pin 2                      BZT52C15 15V                               -> MOTION_GATE_DRIVE
+      Q7     Pin 2,3,4,5,6              100V N-MOS 1.36mR@25C linear-mode          -> MOTION_SENSED_P, Q7_G
+      Q8     Pin 2,3,4,5,6              100V N-MOS 1.36mR@25C linear-mode          -> MOTION_SENSED_P, Q8_G
+      Q9     Pin 2,3,4,5,6              100V N-MOS 1.36mR@25C linear-mode          -> MOTION_BUS_P, Q9_G
+      Q10    Pin 2,3,4,5,6              100V N-MOS 1.36mR@25C linear-mode          -> MOTION_BUS_P, Q10_G
+      R17    Pin 2                      10M 1%                                     -> Q7_G
+      R18    Pin 2                      10M 1%                                     -> Q8_G
+      R19    Pin 2                      10M 1%                                     -> Q9_G
+      R20    Pin 2                      10M 1%                                     -> Q10_G
+      TP9    Pin 1                      MOTION_COMMON                              
+      U2     Pin 13                     TPS48110-Q1                                
+  MOTION_BUS_P
+      C300   Pin 1                      1uF 100V                                   -> CHOP_GND
+      C312   Pin 1                      470uF 100V20% high-ripple MOTION bulk      -> CHOPPER_N
+      C313   Pin 1                      470uF 100V20% high-ripple MOTION bulk      -> CHOPPER_N
+      D60    Pin 1                      43V standoff TVS 1500W                     -> CHOPPER_N
+      D63    Pin 1                      100V 10A resistor cable freewheel          -> CHOP_DRAIN
+      D64    Pin 1                      BAT46WS 100V Schottky                      -> CHOP_10V
+      J3     Pin 1,2,3,4,5,6,7,8        Left arm + M5 160A class                   
+      J5     Pin 1,2,3,4,5,6,7,8        Right arm + M5 160A class                  
+      J7     Pin 1                      Drive 8A peak                              -> DRIVE_N
+      J8     Pin 1                      24V lift-buck INPUT                        -> LIFT_N
+      J12    Pin 1                      External resistor bank                     -> CHOP_DRAIN
+      Q9     Pin 7,8,9,10,11,12,13      100V N-MOS 1.36mR@25C linear-mode          -> MOTION_COMMON, Q9_G
+      Q10    Pin 7,8,9,10,11,12,13      100V N-MOS 1.36mR@25C linear-mode          -> MOTION_COMMON, Q10_G
+      R254   Pin 1                      100k                                       -> MOT_DIV_MID
+      R302   Pin 1                      160k 0.1%                                  -> CHOP_SENSE_TOP
+      R308   Pin 1                      174k 0.1%                                  -> CHOP_OV_SENSE
+      R332   Pin 1                      22.0k1% motion-bulk discharge              -> CHOPPER_N
+      R415   Pin 1                      4.7k DNP                                   -> BATT_N  UNBESTÜCKT
+      TP10   Pin 1                      MOTION_BUS_P                               
+      U30    Pin 5,8                    100V LDO, nominal 10V                      -> CHOP_10V, CHOP_FB, CHOP_GND
+  PC_BUCK_IN_P
+      C22    Pin 1                      1uF100V X7R                                -> BATT_N
+      D405   Pin 1                      PMEG10020ELR 100V 2A                       -> BATT_N
+      J9     Pin 1                      12V PC-buck INPUT                          -> PC_N
+      R47    Pin 1                      191K 0.1% 25ppm/K                          -> PC_PGTH
+      TP11   Pin 1                      PC_BUCK_IN_P                               
+      U3     Pin 17,18                  TPS26631 eFuse latch-off                   
+  LOGIC_BUCK_IN_P
+      C27    Pin 1                      1uF100V X7R                                -> BATT_N
+      D406   Pin 1                      PMEG10020ELR 100V 2A                       -> BATT_N
+      J10    Pin 1                      5V logic-buck INPUT                        -> LOGIC_BUCK_N
+      R57    Pin 1                      191K 0.1% 25ppm/K                          -> LOGIC_PGTH
+      TP12   Pin 1                      LOGIC_BUCK_IN_P                            
+      U4     Pin 17,18                  TPS26631 eFuse latch-off                   
+  V5V
+      C207   Pin 1                      100n                                       -> LOGIC_GND
+      C209   Pin 1                      100n                                       -> LOGIC_GND
+      C236   Pin 1                      100n                                       -> LOGIC_GND
+      C237   Pin 1                      10u                                        -> LOGIC_GND
+      C246   Pin 1                      1000u 10V                                  -> LOGIC_5V_N
+      J11    Pin 1                      5V converter OUTPUT return                 -> LOGIC_5V_N
+      J18    Pin 1                      5V LED strip 5A                            -> LED_DATA_OUT, LOGIC_5V_N
+      R246   Pin 1                      10k                                        -> LED_OE_N
+      TP13   Pin 1                      V5V                                        
+      U12    Pin 3                      TLV1117LV33DCYR                            -> LOGIC_GND, V3V3
+      U13    Pin 3                      TCAN1042HGVDRQ1                            -> CAN_H, CAN_L, CAN_RX, CAN_STB, CAN_TX, LOGIC_GND, V3V3
+      U14    Pin 5                      SN74AHCT1G125DBVR                          -> LED_BUFFER_OUT, LED_DATA_3V3, LED_OE_N, LOGIC_GND
+  V3V3
+      C30    Pin 1                      100nF100V X7R                              -> LOGIC_GND
+      C205   Pin 1                      100n                                       -> LOGIC_GND
+      C206   Pin 1                      100n                                       -> LOGIC_GND
+      C208   Pin 1                      100n                                       -> LOGIC_GND
+      C221   Pin 1                      100n                                       -> LOGIC_GND
+      C222   Pin 1                      100n                                       -> LOGIC_GND
+      C223   Pin 1                      100n                                       -> LOGIC_GND
+      C224   Pin 1                      100n                                       -> LOGIC_GND
+      C225   Pin 1                      100n                                       -> LOGIC_GND
+      C226   Pin 1                      100n                                       -> LOGIC_GND
+      C228   Pin 1                      100n                                       -> LOGIC_GND
+      C234   Pin 1                      100n                                       -> LOGIC_GND
+      C235   Pin 1                      100n                                       -> LOGIC_GND
+      C238   Pin 1                      10u                                        -> LOGIC_GND
+      C239   Pin 1                      10u                                        -> LOGIC_GND
+      C240   Pin 1                      100n                                       -> LOGIC_GND
+      C258   Pin 1                      100n                                       -> LOGIC_GND
+      C402   Pin 1                      1u                                         -> LOGIC_GND
+      C405   Pin 1                      22uF6.3V X5R                               -> LOGIC_GND
+      R220   Pin 1                      10k                                        -> ESP_BOOT_N
+      R221   Pin 1                      10k                                        -> BUTTON_INT_N
+      R226   Pin 1                      4.7k                                       -> I2C_SDA
+      R227   Pin 1                      4.7k                                       -> I2C_SCL
+      R228   Pin 1                      10k                                        -> INA_ALERT_N
+      R229   Pin 1                      10k                                        -> MOTION_FLT_N
+      R230   Pin 1                      10k                                        -> MOTION_TEMP_FLT_N
+      R231   Pin 1                      10k                                        -> CHOP_FAULT_N
+      R232   Pin 1                      10k                                        -> CHOP_ACTIVE_N
+      R233   Pin 1                      10k                                        -> ESP_WDO_N
+      R241   Pin 1                      10k                                        -> CAN_TX
+      R242   Pin 1                      10k                                        -> CAN_STB
+      R260   Pin 1                      10k                                        -> TEMP_MAIN_ADC
+      R261   Pin 1                      10k                                        -> TEMP_MOTION_ADC
+      R263   Pin 2                      10k                                        -> ESP_UART_RX
+      R324   Pin 1                      10.0k 0.1%                                 -> CHOP_TEMP_CONNECTOR
+      R401   Pin 1                      220R                                       -> MOTION_PERMIT_SUPPLY
+      R406   Pin 1                      22k                                        -> CHOP_READY_N
+      R408   Pin 1                      10k                                        -> PC_EFUSE_FAULT_N
+      TP14   Pin 1                      V3V3                                       
+      U5     Pin 6                      Latched motion SYS undervoltage detector   -> LOGIC_GND, MOTION_FLT_N, MOTION_LATCH_UV_IN, MOTION_UV_REF
+      U10    Pin 2                      ESP32-S3-WROOM-1-N8                        
+      U11    Pin 6                      INA228AIDGSR                               -> I2C_SCL, I2C_SDA, INA_ALERT_N, INA_IN_N, INA_IN_P, INA_VBUS, LOGIC_GND
+      U12    Pin 2                      TLV1117LV33DCYR                            -> LOGIC_GND, V5V
+      U13    Pin 5                      TCAN1042HGVDRQ1                            -> CAN_H, CAN_L, CAN_RX, CAN_STB, CAN_TX, LOGIC_GND, V5V
+      U26    Pin 3                      TPS3839G33DBZR                             -> LOGIC_GND, SW_RESET_N
+      U27    Pin 2,7,8                  SN74LVC1G74DCUR                            -> ESP_MOTION_RESET, LOGIC_GND, MOTION_ARMED, MOTION_CLEAR_N
+      U28    Pin 5                      SN74LVC1G11DBVR                            -> CHOP_FAULT_N, LOGIC_GND, MOTION_FAULTS_OK, MOTION_FLT_N, MOTION_TEMP_FLT_N
+      U29    Pin 5                      SN74LVC1G11DBVR                            -> ESP_CHIP_EN, ESP_WDO_N, LOGIC_GND, MOTION_LOCAL_OK, MOTION_PERMIT
+      U50    Pin 5                      SN74LVC1G11DBVR                            -> AON_WAKE_EN, LOGIC_GND, MOTION_CLEAR_N, MOTION_FAULTS_OK, MOTION_LOCAL_OK
+      U51    Pin 1,3,5                  TPS3431SDRBR                               -> ESP_WDI, ESP_WDO_N, LOGIC_GND
+      U54    Pin 5                      SN74LVC1G11DBVR                            -> AON_WAKE_EN, ESP_MOTION_REQUEST, LOGIC_GND, MOTION_ARMED, MOTION_GATE_EN
+      U60    Pin 14                     TMUX1511PWR                                
+      U61    Pin 5                      SN74LVC1G17DBVR                            -> LOGIC_GND, MOTION_PERMIT, MOTION_PERMIT_RAW
+      U65    Pin 14                     TMUX1511PWR                                
+      U401   Pin 4,5                    TPS22943 40mA current-limited switch       -> HALL_SUPPLY, LOGIC_GND
+  AON_3V3
+      C201   Pin 1                      1u                                         -> LOGIC_GND
+      C210   Pin 1                      100n                                       -> LOGIC_GND
+      C211   Pin 1                      100n                                       -> LOGIC_GND
+      C212   Pin 1                      100n                                       -> LOGIC_GND
+      C213   Pin 1                      100n                                       -> LOGIC_GND
+      C214   Pin 1                      100n                                       -> LOGIC_GND
+      C215   Pin 1                      100n                                       -> LOGIC_GND
+      C216   Pin 1                      100n                                       -> LOGIC_GND
+      C217   Pin 1                      100n                                       -> LOGIC_GND
+      C218   Pin 1                      100n                                       -> LOGIC_GND
+      C219   Pin 1                      100n                                       -> LOGIC_GND
+      C220   Pin 1                      100n                                       -> LOGIC_GND
+      C227   Pin 1                      100n                                       -> LOGIC_GND
+      C229   Pin 1                      100n                                       -> LOGIC_GND
+      C230   Pin 1                      100n                                       -> LOGIC_GND
+      C231   Pin 1                      100n                                       -> LOGIC_GND
+      C232   Pin 1                      100n                                       -> LOGIC_GND
+      C233   Pin 1                      100n                                       -> LOGIC_GND
+      C255   Pin 1                      100n                                       -> LOGIC_GND
+      C256   Pin 1                      100n                                       -> LOGIC_GND
+      C257   Pin 1                      100n                                       -> LOGIC_GND
+      R202   Pin 1                      174k                                       -> AON_FB
+      R204   Pin 1                      10k                                        -> PB_RAW_N
+      R206   Pin 1                      47k                                        -> WAKE_EN_OD
+      R209   Pin 1                      1M                                         -> STARTUP_DIV
+      R215   Pin 1                      47k                                        -> MAIN_FAULT_N
+      TP17   Pin 1                      AON_3V3                                    
+      U15    Pin 5                      LT3014BIS5#TRPBF                           -> AON_FB, AON_LDO_IN, LOGIC_GND
+      U16    Pin 1                      LTC2954ITS8-1#TRPBF                        -> BUTTON_INT_N, LOGIC_GND, PB_LTC_N, WAKE_EN_OD, WAKE_KILL, WAKE_ONT, WAKE_PDT
+      U17    Pin 3                      TPS3839K33DBZR                             -> AON_RESET_N, LOGIC_GND
+      U18    Pin 8                      SN74LVC1G74DCUR                            -> AON_RESET_N, BUTTON_ARMED, BUTTON_ARM_SET_N, LOGIC_GND
+      U19    Pin 8                      SN74LVC2G00DCUR                            -> AON_RESET_N, BUTTON_ARMED, BUTTON_ARM_SET_N, LOGIC_GND, PB_LTC_N, PB_PRESSED, PB_RELEASED
+      U20    Pin 5                      SN74LVC1G14DBVR                            -> LOGIC_GND, PB_PRESSED, PB_RAW_N
+      U21    Pin 5                      LTC6993IS6-1#TRPBF                         -> LOGIC_GND, STARTUP_DIV, STARTUP_GRANT, STARTUP_RSET, WAKE_RAW_EN
+      U22    Pin 5                      SN74LVC1G32DBVR                            -> ESP_MAIN_HOLD_AON, KILL_HOLD_OR, LOGIC_GND, STARTUP_GRANT
+      U23    Pin 8                      SN74LVC1G74DCUR                            -> LOGIC_GND, MAIN_FAULT_LATCHED, MAIN_FAULT_SET_N, MAIN_LATCH_OK, WAKE_RAW_EN
+      U24    Pin 8                      SN74LVC2G00DCUR                            -> LOGIC_GND, MAIN_CAPTURE_EN, MAIN_FAULT_ANY, MAIN_FAULT_SET_N, SW_POWER_CLK, SW_RESET_ASSERTED
+      U25    Pin 5                      SN74LVC1G11DBVR                            -> AON_RESET_N, AON_WAKE_EN, LOGIC_GND, MAIN_LATCH_OK, WAKE_RAW_EN
+      U53    Pin 5                      SN74LVC1G14DBVR                            -> LOGIC_GND, MAIN_FAULT_ASSERTED, MAIN_FAULT_N
+      U55    Pin 2,7,8                  SN74LVC1G74DCUR                            -> LOGIC_GND, SW_POWER_CLK, SW_POWER_SEEN, WAKE_RAW_EN
+      U56    Pin 5                      SN74LVC1G14DBVR                            -> LOGIC_GND, SW_RESET_ASSERTED, SW_RESET_N
+      U57    Pin 5,6                    SN74LVC1G11DBVR                            -> LOGIC_GND, SW_BROWNOUT, SW_POWER_SEEN, SW_RESET_ASSERTED
+      U58    Pin 5                      SN74LVC1G32DBVR                            -> LOGIC_GND, MAIN_FAULT_ANY, MAIN_FAULT_ASSERTED, SW_BROWNOUT
+      U59    Pin 5                      SN74LVC1G14DBVR                            -> LOGIC_GND, PB_PRESSED, PB_RELEASED
+      U62    Pin 5                      SN74LVC1G17DBVR                            -> LOGIC_GND, MAIN_CAPTURE_DELAYED, MAIN_CAPTURE_RC
+      U63    Pin 5                      SN74LVC1G11DBVR                            -> AON_RESET_N, LOGIC_GND, MAIN_CAPTURE_DELAYED, MAIN_CAPTURE_EN, WAKE_RAW_EN
+      U64    Pin 5                      SN74LVC1G17DBVR                            -> LOGIC_GND, WAKE_EN_OD, WAKE_RAW_EN
+  CHOP_10V
+      C301   Pin 1                      10uF 25V                                   -> CHOP_GND
+      C302   Pin 1                      100nF 50V                                  -> CHOP_GND
+      C304   Pin 1                      100nF 50V                                  -> CHOP_GND
+      C308   Pin 1                      100nF 50V                                  -> CHOP_GND
+      C309   Pin 1                      1uF 25V                                    -> CHOP_GND
+      D64    Pin 2                      BAT46WS 100V Schottky                      -> MOTION_BUS_P
+      D416   Pin 2                      BAT54S                                     -> CHOP_GND, CHOP_NTC_CMP
+      Q43    Pin 2                      Qualified fault LED power                  -> CHOP_FAULT_PWR, CHOP_QUALIFY_N
+      R300   Pin 1                      75.0k 0.1%                                 -> CHOP_FB
+      R307   Pin 1                      10.0k 0.1%                                 -> CHOP_REQUEST
+      R310   Pin 1                      10.0k 0.1%                                 -> CHOP_OV_OK
+      R316   Pin 1                      10.0k 0.1%                                 -> CHOP_THERMAL_OK
+      R318   Pin 1                      10.0k 0.1%                                 -> CHOP_DISABLE
+      R323   Pin 1                      4.70k 0.1%                                 -> CHOP_ACTIVE_LED_A
+      R330   Pin 1                      100k 0.1%                                  -> CHOP_QUALIFY_N
+      TP27   Pin 1                      CHOP_10V                                   
+      U30    Pin 1                      100V LDO, nominal 10V                      -> CHOP_FB, CHOP_GND, MOTION_BUS_P
+      U31    Pin 2                      2.5V high-grade reference                  -> CHOP_GND, CHOP_REF2V5
+      U32    Pin 3                      Independent analog chopper/OV/NTC window   
+      U33    Pin 1                      4A source/8A sink driver                   -> CHOP_DISABLE, CHOP_DRIVE_H, CHOP_DRIVE_L, CHOP_GND, CHOP_REQUEST
+
+=== 5 Bauteile, die zwei oder mehr Massenetze berühren ===
+  C245   1n                                             CHASSIS / LOGIC_GND
+  D411   MBR140SF 40V 1A                                BATT_N / LOGIC_GND
+  D412   MBR140SF 40V 1A                                BATT_N / LOGIC_GND
+  D413   MBR140SF 40V 1A                                BATT_N / LOGIC_GND
+  D414   MBR140SF 40V 1A                                BATT_N / LOGIC_GND
+  J16    CAN backbone IN                                CAN_GND / CHASSIS
+  J17    CAN backbone OUT                               CAN_GND / CHASSIS
+  NT1    ARM_L_N to BATT_N at star                      ARM_L_N / BATT_N
+  NT2    ARM_R_N to BATT_N at star                      ARM_R_N / BATT_N
+  NT3    DRIVE_N to BATT_N at star                      BATT_N / DRIVE_N
+  NT4    LIFT_N to BATT_N at star                       BATT_N / LIFT_N
+  NT5    PC_N to BATT_N at star                         BATT_N / PC_N
+  NT6    LOGIC_BUCK_N to BATT_N at star                 BATT_N / LOGIC_BUCK_N
+  NT7    CHOPPER_N to BATT_N at star                    BATT_N / CHOPPER_N
+  NT8    LOGIC_5V_N to BATT_N at star                   BATT_N / LOGIC_5V_N
+  NT9    LOGIC_GND to BATT_N at star                    BATT_N / LOGIC_GND
+  NT10   Chopper local analog reference                 CHOPPER_N / CHOP_GND
+  R245   1M                                             CHASSIS / LOGIC_GND
+  R419   100R                                           CAN_GND / LOGIC_GND
+  U400   Isolated chopper ready                         CHOP_GND / LOGIC_GND
+
+=== 6 Bausteine und ihre Bezugsmasse; Signale, die zwischen Bezugsmassen wechseln ===
+  Bezug BATT_N                   U1 U2 U3 U4
+  Bezug LOGIC_GND                U5 U10 U11 U12 U13 U14 U15 U16 U17 U18 U19 U20 U21 U22 U23 U24 U25 U26 U27 U28 U29 U34 U35 U50 U51 U53 U54 U55 U56 U57 U58 U59 U60 U61 U62 U63 U64 U65 U401
+  Bezug CHOP_GND                 U30 U31 U32 U33 U36
+  Bezug CHOP_GND/LOGIC_GND       U400
+  Netz CAN_H                      CAN_GND: J16 J17 | CHASSIS: J16 J17 | LOGIC_GND: D40 U13
+  Netz CAN_L                      CAN_GND: J16 J17 | CHASSIS: J16 J17 | LOGIC_GND: D40 U13
+  Netz CHOP_ACTIVE_LED_K          CHOP_GND: Q42 | LOGIC_GND: U35
+  Netz CHOP_GATE                  CHOPPER_N: Q40 | CHOP_GND: D62 Q42 R321
+  Netz CHOP_READY_LED_A           CHOP_GND: U400 | LOGIC_GND: U400
+  Netz CHOP_READY_N               CHOP_GND: U400 | LOGIC_GND: U400
+  Netz LED_DATA_OUT               LOGIC_5V_N: J18 | LOGIC_GND: D409 R249
+  Netz LOGIC_BUCK_IN_P            BATT_N: C27 D406 U4 | LOGIC_BUCK_N: J10
+  Netz MAIN_FAULT_N               BATT_N: U1 | LOGIC_GND: C407 U53 U60
+  Netz MOTION_FLT_N               BATT_N: U2 | LOGIC_GND: U5 U28
+  Netz MOTION_GATE_EN             BATT_N: R39 U2 | LOGIC_GND: R237 U54
+  Netz MOTION_IMON_INPUT          BATT_N: C28 R61 | LOGIC_GND: U60
+  Netz MOTION_TEMP_FLT_N          BATT_N: U2 | LOGIC_GND: U28
+  Netz PC_BUCK_IN_P               BATT_N: C22 D405 U3 | PC_N: J9
+  Netz V5V                        LOGIC_5V_N: C246 J11 J18 | LOGIC_GND: C207 C209 C236 C237 U12 U13 U14
+
+=== 7 Kondensatoren zwischen verschiedenen Domänen (Wechselstrompfade) ===
+  C245   1n                       CHASSIS -- LOGIC_GND
+
+Unbestückt: ['C244', 'J13', 'R243', 'R244', 'R415']

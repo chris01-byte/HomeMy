@@ -1,0 +1,68 @@
+* HomeMy PMU Rev A2: Bremschopper-Regelschleife, grober Funktionstest (keine Auslegungssimulation)
+*
+* Aufruf in diesem Verzeichnis:  ngspice -b chopper_regelschleife.cir
+* Die Datei .spiceinit (set ngbehavior=psa) muss im selben Verzeichnis liegen.
+* Herstellermodelle sind nicht im Repository. Vier Dateien nach modelle/ kopieren, siehe ../../SIMULATION.md.
+*
+* Enthalten:  U30 TPS7A4001 (10 V), U32A LM339B (Modell LM2901), U33 UCC27511, Q40 IPT015N10N5 (Stufe L0),
+*             Teiler R302/R303/R304, Rueckkopplung 2,69 MOhm vom Gate, Gate-Widerstaende, 940 uF Bus.
+* Vereinfacht: Referenz U31 als ideale 2,5-V-Quelle (das REF5025-Modell konvergiert in der Schleife nicht),
+*             Freilaufdiode allgemein, Widerstandsbank als 5 Ohm + 2 uH, Rueckspeisung als ideale Stromquelle,
+*             Bus ueber ideale Diode vorgeladen (Motion-Gate nicht enthalten).
+* Fehlt:      TPS3808-Freigabe, Q41-Q44, Optokoppler, NTC-Fenster, 46-V-Komparator, Toleranzen.
+*
+.param R304=10k      ; Vorschlag GP-17: 9.76k
+.param IREGEN=5      ; Rueckspeisestrom in A (Annahme, kein Messwert)
+.lib "modelle/tps7a4001_trans.lib"
+.lib "modelle/lm2901.lib"
+.lib "modelle/UCC27511_TRANS.LIB"
+.lib "modelle/OptiMOS5_100V_Spice.lib"
+* Bus auf 42 V vorladen, danach Rueckspeisung
+VPRE pre 0 PWL(0 0 0.5m 42)
+DPRE pre bus DPRE
+.model DPRE D(IS=1e-9 RS=0.2)
+IREG 0 bus PWL(0 0 3m 0 3.05m {IREGEN})
+CBUS bus cb 940u
+RESR cb 0 12.5m
+R332 bus 0 22k
+C300 bus 0 1u
+* 10-V-Versorgung
+XU30 v10 0 bus bus fb 0 TPS7A4001_TRANS
+R300 v10 fb 75k
+R301 fb 0 10k
+C301 v10 0 10u
+VREF ref 0 2.5
+* Komparator mit Hysterese
+R302 bus st 160k
+R303 st sense 1.4k
+R304 sense 0 {R304}
+C305 sense 0 100p
+RFB gate sense 2.69meg
+XU32A sense ref v10 0 req LM2901
+R307 v10 req 10k
+* Treiber und Schalter
+XU33 req 0 0 v10 outh outl UCC27511_TRANS
+R319 outh gate 10
+R320 outl gate 2.2
+R321 gate 0 47k
+XQ40 drn gate 0 IPT015N10N5_L0
+RBANK bus n1 5
+LBANK n1 drn 2u
+DFW drn bus DFW
+.model DFW D(IS=1e-6 N=1.5 RS=10m CJO=300p)
+.options method=gear gmin=1e-10 reltol=0.003 abstol=10n vntol=100u
+.tran 1u 9m
+.control
+run
+meas tran u10 find v(v10) at=2.9m
+meas tran bus_max max v(bus) from=4m to=9m
+meas tran bus_min min v(bus) from=4m to=9m
+let mitte = (bus_max + bus_min)/2
+meas tran t1 when v(bus)=mitte rise=3
+meas tran t2 when v(bus)=mitte rise=13
+let f_chopper_hz = 10/(t2-t1)
+print f_chopper_hz
+meas tran i_bank_max max i(LBANK)
+rusage time
+.endc
+.end

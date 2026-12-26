@@ -1,0 +1,29 @@
+1) Kabelpaar 6 mm² (Leiter feindrähtig, Durchmesser rund 3,4 mm, Silikonmantel außen 6,0 bis 7,0 mm), Länge 0,6 m je Ader
+   eng, Achsabstand 6,5 mm    L = 0.320 µH (schnell) bis 0.380 µH (Gleichstrom), mit Stirnseiten 0.320 µH; je Meter 0.53 µH/m
+   locker gebündelt, 10 mm    L = 0.422 µH (schnell) bis 0.482 µH (Gleichstrom), mit Stirnseiten 0.429 µH; je Meter 0.70 µH/m
+   2 cm                       L = 0.584 µH (schnell) bis 0.644 µH (Gleichstrom), mit Stirnseiten 0.602 µH; je Meter 0.97 µH/m
+   5 cm                       L = 0.793 µH (schnell) bis 0.853 µH (Gleichstrom), mit Stirnseiten 0.855 µH; je Meter 1.32 µH/m
+   10 cm Abstand              L = 0.940 µH (schnell) bis 1.000 µH (Gleichstrom), mit Stirnseiten 1.092 µH; je Meter 1.57 µH/m
+   20 cm Abstand              L = 1.072 µH (schnell) bis 1.132 µH (Gleichstrom), mit Stirnseiten 1.429 µH; je Meter 1.79 µH/m
+
+2) Akkupack 10S7P, 290 x 118 x 70 mm, Zellen stehend (65 mm), 14 x 5 Zellen, Raster 20 mm x 20 mm
+   Anordnung gerade    Rückleiter    3 mm neben der Verbinderebene: geometrische Schleife 0.183 µH
+   Anordnung gerade    Rückleiter   10 mm neben der Verbinderebene: geometrische Schleife 0.204 µH
+   Anordnung gerade    Rückleiter   30 mm neben der Verbinderebene: geometrische Schleife 0.265 µH
+   Anordnung gerade    Rückleiter   75 mm neben der Verbinderebene: geometrische Schleife 0.380 µH
+   Anordnung gefaltet  Rückleiter    3 mm neben der Verbinderebene: geometrische Schleife 0.141 µH
+   Anordnung gefaltet  Rückleiter   10 mm neben der Verbinderebene: geometrische Schleife 0.148 µH
+   Anordnung gefaltet  Rückleiter   30 mm neben der Verbinderebene: geometrische Schleife 0.172 µH
+   Anordnung gefaltet  Rückleiter   75 mm neben der Verbinderebene: geometrische Schleife 0.232 µH
+   Wickelanteil 10/7 x Lcc: 25R 38,6 nH -> 55 nH; VTC5 27,6 -> 39; NCR18650E 81,5 -> 116; 26J 135 -> 193; MJ1 226,8 -> 324 nH
+
+3) Sicherungshalter und Anschlussleitung des Akkus (Schleife öffnet sich um den Halter: rund 100 x 40 mm; Leitung 0 bis 0,3 m eng)
+   Ausbuchtung  60 x 20 mm: 0.068 µH
+   Ausbuchtung 100 x 40 mm: 0.154 µH
+   Ausbuchtung 150 x 60 mm: 0.266 µH
+   Anschlussleitung 0,1 / 0,2 / 0,3 m eng (6,5 mm): 0.052 / 0.105 / 0.159 µH
+
+4) Zusammenstellung (µH)
+   min  Pack-Geometrie 0.14 + Wickel 0.03 + Kabel 0,6 m 0.32 + Halter/Anschluss 0.07 = 0.56 µH
+   typ  Pack-Geometrie 0.20 + Wickel 0.12 + Kabel 0,6 m 0.43 + Halter/Anschluss 0.21 = 0.96 µH
+   max  Pack-Geometrie 0.38 + Wickel 0.32 + Kabel 0,6 m 1.09 + Halter/Anschluss 0.42 = 2.22 µH

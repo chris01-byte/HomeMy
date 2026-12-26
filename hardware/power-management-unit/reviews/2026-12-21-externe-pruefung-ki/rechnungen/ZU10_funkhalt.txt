@@ -1,0 +1,10 @@
+Funkabriss    10 ms, Software wartet             : vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 39.8 V, danach gesperrt, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss    10 ms, Software wiederholt die Freigabe: vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 39.8 V, danach FREIGEGEBEN nach 550 ms, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss    30 ms, Software wartet             : vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 39.4 V, danach gesperrt, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss    30 ms, Software wiederholt die Freigabe: vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 39.4 V, danach FREIGEGEBEN nach 530 ms, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss   200 ms, Software wartet             : vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 36.0 V, danach gesperrt, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss   200 ms, Software wiederholt die Freigabe: vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 36.0 V, danach FREIGEGEBEN nach 360 ms, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss  1500 ms, Software wartet             : vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 10.0 V, danach gesperrt, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss  1500 ms, Software wiederholt die Freigabe: vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen 10.0 V, danach FREIGEGEBEN nach 580 ms, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss 60000 ms, Software wartet             : vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen  0.0 V, danach gesperrt, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406
+Funkabriss 60000 ms, Software wiederholt die Freigabe: vorher Zustand 3, waehrend offen 0, Bus beim Wiederkommen  0.0 V, danach FREIGEGEBEN nach 580 ms, Sperrbits leer nach 10 ms (jetzt 0x0000), Ereignisse: 0x0406

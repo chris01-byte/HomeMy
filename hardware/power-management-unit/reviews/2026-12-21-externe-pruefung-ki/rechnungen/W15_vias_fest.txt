@@ -1,0 +1,44 @@
+D1.2 BATT_N
+   (31.9, 69.0) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (34913, 'groß')}
+   (31.9, 70.35) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (34913, 'groß')}
+   (31.9, 71.7) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (34913, 'groß')}
+   (31.9, 73.05) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (34913, 'groß')}
+D2.2 BATT_N
+   (104.9, 82.0) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+   (104.9, 83.35) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+   (104.9, 84.7) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+   (104.9, 86.05) Via vorhanden BATT_N {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+D61.2 CHOPPER_N
+   (222.8, 191.75) Via vorhanden CHOPPER_N {'F.Cu': (23, 'groß'), 'B.Cu': (3037, 'groß')}
+   (222.8, 193.1) Via vorhanden CHOPPER_N {'F.Cu': (23, 'groß'), 'B.Cu': (3037, 'groß')}
+   (227.2, 191.75) Via vorhanden CHOPPER_N {'F.Cu': (23, 'groß'), 'B.Cu': (3037, 'groß')}
+   (227.2, 193.1) Via vorhanden CHOPPER_N {'F.Cu': (23, 'groß'), 'B.Cu': (3037, 'groß')}
+NT9.1 LOGIC_GND
+   (106.2, 151.6) Via vorhanden LOGIC_GND {'F.Cu': (17, 'groß'), 'In1.Cu': (51602, 'groß')}
+   (107.55, 151.6) Via vorhanden LOGIC_GND {'F.Cu': (17, 'groß'), 'In1.Cu': (51602, 'groß')}
+   (108.9, 151.6) Via vorhanden LOGIC_GND {'F.Cu': (17, 'groß'), 'In1.Cu': (51602, 'groß')}
+U12 V3V3
+   (83.4, 151.0) Via vorhanden V3V3 {'F.Cu': (36, 'groß'), 'In2.Cu': (14727, 'groß')}
+   (83.4, 152.6) Via vorhanden V3V3 {'F.Cu': (36, 'groß'), 'In2.Cu': (14727, 'groß')}
+   (85.4, 152.6) Via vorhanden V3V3 {'F.Cu': (36, 'groß'), 'In2.Cu': (14727, 'groß')}
+   (87.4, 152.6) Via vorhanden V3V3 {'F.Cu': (36, 'groß'), 'In2.Cu': (14727, 'groß')}
+   (89.4, 152.6) Via vorhanden V3V3 {'F.Cu': (36, 'groß'), 'In2.Cu': (14727, 'groß')}
+   (87.4, 151.0) Via vorhanden V3V3 {'F.Cu': (36, 'groß'), 'In2.Cu': (14727, 'groß')}
+Leistungsvias ab 0,4 mm Bohrung ohne große Teilfläche auf In1, In2 oder B.Cu:
+   BATT_N (104.9, 84.7) {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+   BATT_N (40.0, 176.0) {'In2.Cu': (64, 'KLEIN')}
+   BATT_N (104.9, 82.0) {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+   BATT_N (104.9, 86.05) {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+   BATT_N (104.9, 83.35) {'F.Cu': (43, 'KLEIN'), 'In2.Cu': (82, 'KLEIN')}
+   SYS_BUS_P (112.0, 153.66) {'F.Cu': (41, 'KLEIN')}
+   V5V (77.95, 151.9) {'F.Cu': (8, 'groß')}
+   V5V (77.95, 154.1) {'F.Cu': (8, 'groß'), 'In1.Cu': (78, 'KLEIN')}
+   V5V (77.95, 153.0) {'F.Cu': (8, 'groß'), 'In1.Cu': (78, 'KLEIN')}
+   V5V (79.05, 151.9) {'F.Cu': (8, 'groß')}
+   V5V (79.05, 154.1) {'F.Cu': (8, 'groß'), 'In1.Cu': (78, 'KLEIN')}
+   V5V (79.05, 153.0) {'F.Cu': (8, 'groß'), 'In1.Cu': (78, 'KLEIN')}
+   LOGIC_BUCK_IN_P (93.2, 172.8) {'F.Cu': (8, 'groß')}
+   LOGIC_BUCK_IN_P (94.3, 174.8) {'F.Cu': (8, 'groß')}
+   LOGIC_BUCK_IN_P (93.2, 173.8) {'F.Cu': (8, 'groß')}
+   LOGIC_BUCK_IN_P (93.2, 174.8) {'F.Cu': (8, 'groß')}
+Anzahl 16 von 1283

@@ -1,0 +1,214 @@
+
+===== Kurzschluss: Klemme J3/J4, 42 V, Bausteine typisch
+  SRC U2 (V): typisch -78.47 
+     PC-Wandler Drossel          -78.48 bei 0.02 µH |    -63.11 bei 5 µH
+     Fehler R                    -80.36 bei 0.5 mΩ |    -65.03 bei 10 mΩ
+     Fehler L (Klemme)           -67.43 bei 5 nH |    -78.98 bei 100 nH
+     Akkuspannung                -70.67 bei 33 V |    -78.47 bei 42 V
+     PC-Wandler ESR              -78.24 bei 20 mΩ |     -70.9 bei 200 mΩ
+     Akku L                      -78.16 bei 0.5603 µH |    -71.66 bei 2.2212 µH
+     Akku R (µs)                  -78.4 bei 23.8929 mΩ |    -75.92 bei 147.9 mΩ
+  Flanke CS- (V/µs): typisch 170.6 
+     PC-Wandler Drossel           171.4 bei 0.02 µH |     120.2 bei 5 µH
+     Fehler L (Klemme)            189.7 bei 5 nH |     122.3 bei 100 nH
+     Akkuspannung                 124.2 bei 33 V |     170.6 bei 42 V
+     PC-Wandler ESR               176.7 bei 20 mΩ |     127.8 bei 200 mΩ
+     Akku L                       178.9 bei 0.5603 µH |     129.9 bei 2.2212 µH
+     Fehler R                     175.6 bei 0.5 mΩ |     132.8 bei 10 mΩ
+     Akku R (µs)                  174.5 bei 23.8929 mΩ |     143.9 bei 147.9 mΩ
+  I(RSH1) Spitze (A): typisch 165.4 
+     Akku L                       234.1 bei 0.5603 µH |     85.14 bei 2.2212 µH
+     Kabel J9 Länge               100.3 bei 0.2 m |     175.4 bei 1 m
+     Akku R (µs)                  175.3 bei 23.8929 mΩ |     117.9 bei 147.9 mΩ
+     Fehler L (Klemme)            183.5 bei 5 nH |     123.8 bei 100 nH
+     Akkuspannung                 134.5 bei 33 V |     165.4 bei 42 V
+     Fehler R                       172 bei 0.5 mΩ |     135.7 bei 10 mΩ
+     PC-Wandler Drossel           164.2 bei 0.02 µH |       191 bei 5 µH
+  Rückstrom U3 (A): typisch 180.1 
+     PC-Wandler Drossel           183.9 bei 0.02 µH |     44.03 bei 5 µH
+     PC-Wandler ESR               211.1 bei 20 mΩ |     96.01 bei 200 mΩ
+     Kabel J9 Länge               193.3 bei 0.2 m |       128 bei 1 m
+     Fehler L (Klemme)            199.1 bei 5 nH |       136 bei 100 nH
+     Akkuspannung                 142.4 bei 33 V |     180.1 bei 42 V
+     Fehler R                     188.2 bei 0.5 mΩ |     143.8 bei 10 mΩ
+     PC-Wandler C                 158.7 bei 100 µF |     183.2 bei 1000 µF
+  VS U1 kleinste (V): typisch 8.688 
+     Fehler L (Klemme)            1.028 bei 5 nH |     19.68 bei 100 nH
+     Fehler R                     8.072 bei 0.5 mΩ |      11.6 bei 10 mΩ
+     Akkuspannung                 6.346 bei 33 V |     8.688 bei 42 V
+     PC-Wandler Drossel           8.811 bei 0.02 µH |     6.679 bei 5 µH
+     Kabel J9 Länge                10.3 bei 0.2 m |     7.771 bei 1 m
+     5-V-Wandler Drossel          9.518 bei 0.3 µH |     8.388 bei 10 µH
+     Akku L                       9.517 bei 0.5603 µH |     7.914 bei 2.2212 µH
+  U30 Eingang (V): typisch -3.919 
+     Fehler R                    -4.677 bei 0.5 mΩ |     1.783 bei 10 mΩ
+     PC-Wandler Drossel          -3.913 bei 0.02 µH |     1.624 bei 5 µH
+     PC-Wandler ESR                -3.9 bei 20 mΩ |   -0.7187 bei 200 mΩ
+     Akku L                      -3.768 bei 0.5603 µH |    -1.024 bei 2.2212 µH
+     Fehler L (Klemme)           -2.886 bei 5 nH |    -1.176 bei 100 nH
+     Akkuspannung                -6.047 bei 33 V |    -3.919 bei 42 V
+     Kabel J9 Länge              -2.335 bei 0.2 m |    -2.661 bei 1 m
+  Abschaltstrom U2 (A): typisch 361.2 
+     PC-Wandler Drossel           362.8 bei 0.02 µH |     266.1 bei 5 µH
+     Fehler L (Klemme)            455.1 bei 5 nH |     280.6 bei 100 nH
+     Akkuspannung                 290.1 bei 33 V |     361.2 bei 42 V
+     PC-Wandler ESR               385.2 bei 20 mΩ |       299 bei 200 mΩ
+     Akku L                       409.7 bei 0.5603 µH |       302 bei 2.2212 µH
+     Fehler R                     372.5 bei 0.5 mΩ |     312.5 bei 10 mΩ
+     Akku R (µs)                  368.3 bei 23.8929 mΩ |     325.9 bei 147.9 mΩ
+  Häufigkeit mit Streuung aller Größen (N = 500): 
+    SRC U2 (V)             über der Grenze in  93.2 % | 5/50/95 %:    -76.8    -55.4    -27.8 | beherrschend: entpr2 -0.30, tsc2 -0.28, Fehler R +0.28, Akku L +0.26
+    Flanke CS- (V/µs)      über der Grenze in  93.6 % | 5/50/95 %:     58.7    102.0    171.2 | beherrschend: kGd -0.42, entpr2 +0.30, Fehler L (Klemme) -0.29, Akku L -0.25
+    I(RSH1) Spitze (A)     über der Grenze in  41.6 % | 5/50/95 %:     61.2    112.1    187.3 | beherrschend: entpr2 +0.57, Akku L -0.54, Fehler L (Klemme) -0.23, Akku R (µs) -0.19
+    U1 löst aus            über der Grenze in  16.0 % | 5/50/95 %:      0.0      0.0      1.0 | beherrschend: entpr1 -0.40, entpr2 +0.28, Akku L -0.26, Akku R (µs) -0.14
+    U1 über Schwelle       über der Grenze in  32.0 % | 5/50/95 %:      0.0      0.0      1.0 | beherrschend: entpr2 +0.41, Akku L -0.37, Fehler L (Klemme) -0.20, Lsh1 +0.17
+    Rückstrom U3 (A)       über der Grenze in  98.2 % | 5/50/95 %:     56.4    117.6    182.7 | beherrschend: PC-Wandler Drossel -0.58, entpr2 +0.34, Kabel J9 Länge -0.29, PC-Wandler ESR -0.28
+    OVP U3                 über der Grenze in  77.2 % | 5/50/95 %:      0.0      1.0      1.0 | beherrschend: Vbr2 +0.64, dfold -0.37, Vovpr -0.21, kQ -0.10
+    VS U1 kleinste (V)     über der Grenze in  10.4 % | 5/50/95 %:      1.2      6.7     15.2 | beherrschend: Fehler L (Klemme) +0.96, PC-Wandler Drossel -0.19, Akkuspannung +0.14, Kabel J9 Länge -0.13
+    VDS Q7 (V)             über der Grenze in  20.8 % | 5/50/95 %:     55.0     86.3    112.0 | beherrschend: Akku L -0.30, entpr2 +0.29, PC-Wandler Drossel -0.28, Akkuspannung +0.25
+    U30 Eingang (V)        über der Grenze in  26.0 % | 5/50/95 %:     -4.9      3.6     14.0 | beherrschend: entpr2 -0.41, tsc2 -0.29, Fehler R +0.28, kGd +0.28
+    I2t U3 (A²s)           über der Grenze in   0.0 % | 5/50/95 %:      0.0      0.1      0.2 | beherrschend: entpr2 +0.52, PC-Wandler Drossel -0.48, Kabel J9 Länge -0.22, tsc2 +0.20
+    Abschaltstrom U2 (A)   über der Grenze in   0.0 % | 5/50/95 %:    152.8    290.9    395.3 | beherrschend: Fehler L (Klemme) -0.48, tsc2 +0.46, PC-Wandler Drossel -0.25, entpr2 +0.24
+
+===== Kurzschluss: Armkabelende, 42 V, Bausteine typisch
+  SRC U2 (V): typisch -30.92 
+     Armkabel bis Fehler         -74.19 bei 0.2 m |    -14.55 bei 2.5 m
+     Akku R (µs)                 -32.33 bei 23.8929 mΩ |    -25.87 bei 147.9 mΩ
+     Akku L                      -34.55 bei 0.5603 µH |    -26.47 bei 2.2212 µH
+     PC-Wandler C                -27.52 bei 100 µF |    -31.59 bei 1000 µF
+     PC-Wandler ESR              -32.97 bei 20 mΩ |    -28.57 bei 200 mΩ
+     5-V-Wandler Drossel         -31.91 bei 0.3 µH |    -29.18 bei 10 µH
+     Antriebe C (Faktor)         -31.95 bei 0.4 - |    -30.61 bei 1.8 -
+  Flanke CS- (V/µs): typisch 51.41 
+     Armkabel bis Fehler          107.7 bei 0.2 m |     51.68 bei 2.5 m
+     Akku L                        57.1 bei 0.5603 µH |     48.74 bei 2.2212 µH
+     Akkuspannung                 46.55 bei 33 V |     51.41 bei 42 V
+     PC-Wandler ESR               54.59 bei 20 mΩ |     48.76 bei 200 mΩ
+     PC-Wandler Drossel           51.28 bei 0.02 µH |     48.44 bei 5 µH
+     Akku R (µs)                  53.55 bei 23.8929 mΩ |     48.75 bei 147.9 mΩ
+     PC-Wandler C                 49.02 bei 100 µF |     52.42 bei 1000 µF
+  I(RSH1) Spitze (A): typisch 70.76 
+     Armkabel bis Fehler          106.4 bei 0.2 m |        66 bei 2.5 m
+     PC-Wandler Drossel           70.22 bei 0.02 µH |     97.14 bei 5 µH
+     Akku L                        87.6 bei 0.5603 µH |     44.89 bei 2.2212 µH
+     Akku R (µs)                  75.61 bei 23.8929 mΩ |     48.42 bei 147.9 mΩ
+     PC-Wandler ESR               66.05 bei 20 mΩ |     85.75 bei 200 mΩ
+     Kabel J9 Länge               63.21 bei 0.2 m |     78.96 bei 1 m
+     5-V-Wandler Drossel          63.19 bei 0.3 µH |     76.91 bei 10 µH
+  Rückstrom U3 (A): typisch 59.22 
+     Armkabel bis Fehler          115.5 bei 0.2 m |     37.04 bei 2.5 m
+     PC-Wandler Drossel           59.78 bei 0.02 µH |     20.62 bei 5 µH
+     PC-Wandler ESR                69.9 bei 20 mΩ |     32.01 bei 200 mΩ
+     PC-Wandler C                 44.43 bei 100 µF |     61.45 bei 1000 µF
+     Kabel J9 Länge               69.56 bei 0.2 m |     46.85 bei 1 m
+     Akkuspannung                 49.93 bei 33 V |     59.22 bei 42 V
+     Akku L                        52.9 bei 0.5603 µH |     68.39 bei 2.2212 µH
+  VS U1 kleinste (V): typisch 31.5 
+     Akkuspannung                 16.45 bei 33 V |      31.5 bei 42 V
+     Armkabel bis Fehler          23.01 bei 0.2 m |     33.12 bei 2.5 m
+     PC-Wandler Drossel           31.52 bei 0.02 µH |     29.92 bei 5 µH
+     Akku L                       32.51 bei 0.5603 µH |     29.98 bei 2.2212 µH
+     Akku R (µs)                  31.77 bei 23.8929 mΩ |     30.19 bei 147.9 mΩ
+     PC-Wandler ESR               31.98 bei 20 mΩ |     30.37 bei 200 mΩ
+     PC-Wandler C                 30.81 bei 100 µF |      31.6 bei 1000 µF
+  U30 Eingang (V): typisch 16.94 
+     Armkabel bis Fehler          1.352 bei 0.2 m |     22.28 bei 2.5 m
+     Akkuspannung                 10.64 bei 33 V |     16.94 bei 42 V
+     Akku R (µs)                  16.47 bei 23.8929 mΩ |     18.37 bei 147.9 mΩ
+     Akku L                        15.8 bei 0.5603 µH |     18.13 bei 2.2212 µH
+     PC-Wandler C                 18.04 bei 100 µF |     16.71 bei 1000 µF
+     PC-Wandler ESR               16.28 bei 20 mΩ |     17.51 bei 200 mΩ
+     5-V-Wandler Drossel          16.71 bei 0.3 µH |     17.46 bei 10 µH
+  Abschaltstrom U2 (A): typisch 151.3 
+     Armkabel bis Fehler          244.5 bei 0.2 m |     122.4 bei 2.5 m
+     Akkuspannung                 138.2 bei 33 V |     151.3 bei 42 V
+     Akku R (µs)                  153.9 bei 23.8929 mΩ |     139.9 bei 147.9 mΩ
+     Akku L                       158.5 bei 0.5603 µH |     140.5 bei 2.2212 µH
+     PC-Wandler C                 144.1 bei 100 µF |     152.5 bei 1000 µF
+     PC-Wandler ESR               155.3 bei 20 mΩ |       145 bei 200 mΩ
+     PC-Wandler Drossel           151.1 bei 0.02 µH |     146.8 bei 5 µH
+  Häufigkeit mit Streuung aller Größen (N = 500): 
+    SRC U2 (V)             über der Grenze in  40.4 % | 5/50/95 %:    -53.0    -26.1     -9.5 | beherrschend: Armkabel bis Fehler +0.69, Lsh2 +0.37, kGd +0.36, kQ +0.32
+    Flanke CS- (V/µs)      über der Grenze in  21.0 % | 5/50/95 %:     38.5     49.9     72.9 | beherrschend: kQ -0.65, Armkabel bis Fehler -0.35, Lsh2 -0.22, Rpd -0.22
+    I(RSH1) Spitze (A)     über der Grenze in   0.8 % | 5/50/95 %:     48.4     67.2     98.2 | beherrschend: Akku L -0.54, Armkabel bis Fehler -0.35, Akku R (µs) -0.33, Lsh2 -0.33
+    U1 löst aus            über der Grenze in   0.2 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: Vbr1 -0.08, Lsh1 +0.07, Armkabel bis Fehler -0.07, Lac +0.07
+    U1 über Schwelle       über der Grenze in   0.4 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: PC-Wandler Drossel +0.10, Vscp2 +0.09, 5-V-Wandler ESR +0.09, Akku R (µs) -0.09
+    Rückstrom U3 (A)       über der Grenze in  63.6 % | 5/50/95 %:     29.4     50.4     83.0 | beherrschend: Armkabel bis Fehler -0.58, PC-Wandler ESR -0.42, PC-Wandler Drossel -0.32, Kabel J9 Länge -0.24
+    OVP U3                 über der Grenze in  77.2 % | 5/50/95 %:      0.0      1.0      1.0 | beherrschend: Vbr2 +0.64, Vovpr -0.26, dfold -0.21, trev -0.12
+    VS U1 kleinste (V)     über der Grenze in   0.0 % | 5/50/95 %:     20.6     26.9     31.7 | beherrschend: Akkuspannung +0.73, Armkabel bis Fehler +0.44, PC-Wandler Drossel -0.17, Vbr1 -0.14
+    VDS Q7 (V)             über der Grenze in   1.4 % | 5/50/95 %:     44.2     60.3     87.5 | beherrschend: Armkabel bis Fehler -0.60, kGd -0.41, kQ -0.36, Lsh2 -0.35
+    U30 Eingang (V)        über der Grenze in   0.0 % | 5/50/95 %:      6.9     15.8     21.8 | beherrschend: Armkabel bis Fehler +0.73, Lsh2 +0.29, kGd +0.29, Akkuspannung +0.23
+    I2t U3 (A²s)           über der Grenze in   0.0 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: PC-Wandler ESR -0.44, PC-Wandler Drossel -0.41, Lsh2 -0.32, Akku L +0.31
+    Abschaltstrom U2 (A)   über der Grenze in   0.0 % | 5/50/95 %:    116.8    143.1    190.0 | beherrschend: Armkabel bis Fehler -0.78, Lsh2 -0.44, Vscp2 +0.22, Akku L -0.18
+
+===== Kurzschluss: Liftkabelende, 42 V, Bausteine typisch
+  SRC U2 (V): typisch -21.01 
+     Liftkabel bis Fehler        -64.38 bei 0.1 m |    -3.666 bei 1.5 m
+     Akku R (µs)                 -22.42 bei 23.8929 mΩ |    -14.94 bei 147.9 mΩ
+     Akku L                      -25.84 bei 0.5603 µH |    -15.26 bei 2.2212 µH
+     PC-Wandler C                -17.03 bei 100 µF |    -21.65 bei 1000 µF
+     PC-Wandler ESR              -23.53 bei 20 mΩ |    -17.74 bei 200 mΩ
+     5-V-Wandler Drossel         -22.69 bei 0.3 µH |    -18.79 bei 10 µH
+     PC-Wandler Drossel          -20.91 bei 0.02 µH |    -18.97 bei 5 µH
+  Flanke CS- (V/µs): typisch 54.75 
+     Liftkabel bis Fehler         113.8 bei 0.1 m |     56.96 bei 1.5 m
+     Akku L                        54.1 bei 0.5603 µH |     55.79 bei 2.2212 µH
+     Akku R (µs)                  54.54 bei 23.8929 mΩ |     55.76 bei 147.9 mΩ
+     Akkuspannung                  53.8 bei 33 V |     54.75 bei 42 V
+     PC-Wandler C                 55.44 bei 100 µF |     54.63 bei 1000 µF
+     PC-Wandler ESR               54.38 bei 20 mΩ |     55.36 bei 200 mΩ
+     5-V-Wandler Drossel          54.47 bei 0.3 µH |     55.15 bei 10 µH
+  I(RSH1) Spitze (A): typisch 67.44 
+     Liftkabel bis Fehler         112.1 bei 0.1 m |     65.37 bei 1.5 m
+     Akku L                       84.96 bei 0.5603 µH |     43.24 bei 2.2212 µH
+     PC-Wandler Drossel           66.98 bei 0.02 µH |     90.86 bei 5 µH
+     Akku R (µs)                   72.4 bei 23.8929 mΩ |     45.02 bei 147.9 mΩ
+     PC-Wandler ESR               63.45 bei 20 mΩ |     81.93 bei 200 mΩ
+     Kabel J9 Länge               60.61 bei 0.2 m |     74.86 bei 1 m
+     5-V-Wandler Drossel          60.84 bei 0.3 µH |     73.02 bei 10 µH
+  Rückstrom U3 (A): typisch 54.92 
+     Liftkabel bis Fehler         119.3 bei 0.1 m |        27 bei 1.5 m
+     PC-Wandler Drossel           55.39 bei 0.02 µH |     19.02 bei 5 µH
+     PC-Wandler ESR               66.38 bei 20 mΩ |     27.16 bei 200 mΩ
+     PC-Wandler C                 41.86 bei 100 µF |     57.22 bei 1000 µF
+     Kabel J9 Länge               64.82 bei 0.2 m |     43.15 bei 1 m
+     Akkuspannung                  43.2 bei 33 V |     54.92 bei 42 V
+     Akku L                       50.62 bei 0.5603 µH |     60.66 bei 2.2212 µH
+  VS U1 kleinste (V): typisch 32.62 
+     Akkuspannung                 16.54 bei 33 V |     32.62 bei 42 V
+     Liftkabel bis Fehler         19.79 bei 0.1 m |     33.15 bei 1.5 m
+     Akku R (µs)                  32.85 bei 23.8929 mΩ |     31.62 bei 147.9 mΩ
+     Akku L                       33.32 bei 0.5603 µH |     31.67 bei 2.2212 µH
+     PC-Wandler Drossel           32.63 bei 0.02 µH |     31.98 bei 5 µH
+     PC-Wandler ESR               32.98 bei 20 mΩ |     31.99 bei 200 mΩ
+     PC-Wandler C                 32.08 bei 100 µF |     32.71 bei 1000 µF
+  U30 Eingang (V): typisch 20.1 
+     Liftkabel bis Fehler         3.596 bei 0.1 m |     25.69 bei 1.5 m
+     Akkuspannung                 14.02 bei 33 V |      20.1 bei 42 V
+     Akku R (µs)                  19.68 bei 23.8929 mΩ |     21.77 bei 147.9 mΩ
+     Akku L                        18.6 bei 0.5603 µH |     21.61 bei 2.2212 µH
+     PC-Wandler C                 21.27 bei 100 µF |      19.9 bei 1000 µF
+     PC-Wandler ESR               19.33 bei 20 mΩ |     20.84 bei 200 mΩ
+     5-V-Wandler Drossel          19.67 bei 0.3 µH |     20.69 bei 10 µH
+  Abschaltstrom U2 (A): typisch 142.1 
+     Liftkabel bis Fehler         251.4 bei 0.1 m |       108 bei 1.5 m
+     Akkuspannung                 126.4 bei 33 V |     142.1 bei 42 V
+     Akku R (µs)                  145.3 bei 23.8929 mΩ |     128.3 bei 147.9 mΩ
+     Akku L                       152.3 bei 0.5603 µH |     128.8 bei 2.2212 µH
+     PC-Wandler C                 133.4 bei 100 µF |     143.5 bei 1000 µF
+     PC-Wandler ESR               147.7 bei 20 mΩ |     134.2 bei 200 mΩ
+     PC-Wandler Drossel             142 bei 0.02 µH |     136.6 bei 5 µH
+  Häufigkeit mit Streuung aller Größen (N = 500): 
+    SRC U2 (V)             über der Grenze in  19.2 % | 5/50/95 %:    -44.0    -16.2     -0.8 | beherrschend: Liftkabel bis Fehler +0.71, kGd +0.35, Lsh2 +0.31, kQ +0.30
+    Flanke CS- (V/µs)      über der Grenze in  27.2 % | 5/50/95 %:     37.5     52.0     75.7 | beherrschend: kQ -0.76, Rpd -0.25, Liftkabel bis Fehler -0.24, Lsh2 -0.16
+    I(RSH1) Spitze (A)     über der Grenze in   0.4 % | 5/50/95 %:     46.1     65.0     96.3 | beherrschend: Akku L -0.50, Akku R (µs) -0.33, Liftkabel bis Fehler -0.31, Lsh2 -0.31
+    U1 löst aus            über der Grenze in   0.2 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: Vbr1 -0.08, Lsh1 +0.07, Liftkabel bis Fehler -0.07, Lac +0.07
+    U1 über Schwelle       über der Grenze in   0.4 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: PC-Wandler Drossel +0.10, Vscp2 +0.09, 5-V-Wandler ESR +0.09, Akku R (µs) -0.09
+    Rückstrom U3 (A)       über der Grenze in  53.8 % | 5/50/95 %:     24.1     46.2     85.4 | beherrschend: Liftkabel bis Fehler -0.65, PC-Wandler ESR -0.39, PC-Wandler Drossel -0.29, Kabel J9 Länge -0.23
+    OVP U3                 über der Grenze in  76.8 % | 5/50/95 %:      0.0      1.0      1.0 | beherrschend: Vbr2 +0.62, Vovpr -0.26, dfold -0.22, trev -0.12
+    VS U1 kleinste (V)     über der Grenze in   0.0 % | 5/50/95 %:     19.9     27.5     32.7 | beherrschend: Akkuspannung +0.72, Liftkabel bis Fehler +0.45, Vbr1 -0.14, PC-Wandler Drossel -0.13
+    VDS Q7 (V)             über der Grenze in   0.2 % | 5/50/95 %:     37.3     52.1     78.4 | beherrschend: Liftkabel bis Fehler -0.59, kGd -0.39, kQ -0.35, Lsh2 -0.29
+    U30 Eingang (V)        über der Grenze in   0.0 % | 5/50/95 %:      9.8     19.1     25.0 | beherrschend: Liftkabel bis Fehler +0.68, kGd +0.32, Lsh2 +0.28, kQ +0.26
+    I2t U3 (A²s)           über der Grenze in   0.0 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: PC-Wandler ESR -0.44, PC-Wandler Drossel -0.41, Akku L +0.31, Lsh2 -0.29
+    Abschaltstrom U2 (A)   über der Grenze in   0.0 % | 5/50/95 %:    105.0    134.2    190.2 | beherrschend: Liftkabel bis Fehler -0.78, Lsh2 -0.36, Akku L -0.18, Akku R (µs) -0.16
+Zeit 372 s

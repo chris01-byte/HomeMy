@@ -1,0 +1,142 @@
+
+================================================================================================================
+1  Aus der Netzliste abgeleitete Kette
+================================================================================================================
+U54  SN74LVC1G11DBVR  UND      A_1=ESP_MOTION_REQUEST, B_3=MOTION_ARMED, C_6=AON_WAKE_EN -> MOTION_GATE_EN
+U27  SN74LVC1G74DCUR  FF       CLK_1=ESP_MOTION_RESET, D_2=V3V3, CLR_N_6=MOTION_CLEAR_N, PRE_N_7=V3V3 -> MOTION_ARMED
+U50  SN74LVC1G11DBVR  UND      A_1=MOTION_LOCAL_OK, B_3=MOTION_FAULTS_OK, C_6=AON_WAKE_EN -> MOTION_CLEAR_N
+U29  SN74LVC1G11DBVR  UND      A_1=ESP_CHIP_EN, B_3=ESP_WDO_N, C_6=MOTION_PERMIT -> MOTION_LOCAL_OK
+U28  SN74LVC1G11DBVR  UND      A_1=MOTION_FLT_N, B_3=MOTION_TEMP_FLT_N, C_6=CHOP_FAULT_N -> MOTION_FAULTS_OK
+U61  SN74LVC1G17DBVR  SCHMITT  A_2=MOTION_PERMIT_RAW -> MOTION_PERMIT
+Netze im Modell (24): MOTION_GATE_EN, ESP_MOTION_REQUEST, MOTION_ARMED, AON_WAKE_EN, ESP_MOTION_RESET, MOTION_CLEAR_N, MOTION_LOCAL_OK, MOTION_FAULTS_OK, ESP_CHIP_EN, ESP_WDO_N, MOTION_PERMIT, MOTION_FLT_N, MOTION_TEMP_FLT_N, CHOP_FAULT_N, MOTION_PERMIT_RAW, MOTION_PERMIT_CONNECTOR, MOTION_PERMIT_SUPPLY, MOTION_ARMED_SENSE, MAIN_EN, SW_RESET_N, MOTION_PERMIT_SENSE, MOTION_FLT_ESP_N, MOTION_TEMP_FLT_ESP_N, CHOP_FAULT_ESP_N
+Widerstände: R237=10000, R39=100000, R234=100000, R240=1000, R216=10000, R417=100000, R235=100000, R218=1000, R219=100000, R233=10000, R402=1000, R229=10000, R411=100000, R230=10000, R412=100000, R231=10000, R413=100000, R238=1500, R239=220, R401=220, R29=100000, R217=10000
+Fremde Treiber an Netzen der Kette (aus der Netzliste, Pin-Typ Ausgang/Open-Drain):
+   ESP_MOTION_REQUEST       U10.19 (IO11_19, output)
+   AON_WAKE_EN              U25.4 (Y_4, Always-on-Bereich, hier Eingang des Modells)
+   ESP_MOTION_RESET         U10.20 (IO12_20, output)
+   ESP_WDO_N                U51.7 (WDO_N_7, open_collector)
+   MOTION_FLT_N             U2.5 (FLT_I_N_5, open_collector); U5.1 (OUT_OD_1, open_collector)
+   MOTION_TEMP_FLT_N        U2.4 (FLT_T_N_4, open_collector)
+   CHOP_FAULT_N             U34.4 (C_4, open_collector)
+
+================================================================================================================
+2  Fehlerfreie Kette: alle Eingangskombinationen
+================================================================================================================
+4608 stationäre Fälle (8 Bedingungen, REQUEST/RESET je L/H/hochohmig, Latch vorher 0/1): 0 Abweichungen von
+   CLR_N = UND aller 8 Bedingungen,  Q = 0 sobald eine fehlt,  Gate = REQUEST & Q & AON_WAKE_EN
+   Pegel an U2.INP: high mindestens 3.29 V (nötig 2,0 V), low höchstens 0.000 V (erlaubt 0,8 V)
+24 Übergangsklassen (CLR, Taktflanke, Q, Merker): 0 mal Q = 1 ohne neue RESET-Flanke seit der letzten fehlenden Bedingung
+
+================================================================================================================
+3  Abläufe (Reihenfolgen) mit dem Netzmodell
+================================================================================================================
+   Hochlauf, J22 offen, Software tut nichts                                       Gate L (erwartet L) ok
+   Hochlauf, J22 zu, ESP hochohmig                                                Gate L (erwartet L) ok
+   normale Freigabe: Flanke, dann Anforderung                                     Gate H (erwartet H) ok
+   Anforderung ohne Flanke                                                        Gate L (erwartet L) ok
+   J22 offen: Flanke und Anforderung (Software versucht es)                       Gate L (erwartet L) ok
+   J22 offen: Software taktet RESET dauernd, REQUEST = 1                          Gate L (erwartet L) ok
+   Betrieb, dann J22 offen, REQUEST bleibt 1                                      Gate L (erwartet L) ok
+   … danach J22 wieder zu, REQUEST bleibt 1                                       Gate L (erwartet L) ok
+   RESET steht auf 1, J22 öffnet und schließt                                     Gate L (erwartet L) ok
+   Software taktet RESET dauernd: J22 öffnet und schließt                         Gate H (erwartet H) ok
+   Watchdog-Puls (WDO low, dann high), REQUEST bleibt 1                           Gate L (erwartet L) ok
+   Resetleitung EN kurz low (J21.5), REQUEST bleibt 1                             Gate L (erwartet L) ok
+   Interner Neustart des ESP32 (EN bleibt high): Latch bleibt gesetzt, REQUEST = 1 genügt Gate H (erwartet H) ok
+   Unterspannung U5, dann Erholung, REQUEST bleibt 1                              Gate L (erwartet L) ok
+
+================================================================================================================
+3b  Versorgungszustände
+================================================================================================================
+V3V3 = 0 V, AON_WAKE_EN = high: U2.INP höchstens 0.091 V bei 10 uA Leckstrom aus U54 (Grenze 0,8 V) -> Gate aus
+nur 5 V an J11, Always-on ohne Signal: AON_WAKE_EN höchstens 0.095 V (VIL 0,8 V) -> CLR_N low und U54 gesperrt
+V3V3 im nicht zugesicherten Bereich 0,8-1,65 V: Selbst bei INP = high lädt U2 die Gates nur über R34 (180 kOhm, 121 nF);
+   bis UGS = 2,0 V (kleinste Schwelle) vergehen 3.9 ms. U12 gibt erst ab 1,95 V Eingang aus (SBVS160C S. 5) und durchläuft den Bereich in rund 0,1 ms -> kein Einschalten
+   Zusätzlich hält U26 ESP_CHIP_EN bis 120-350 ms nach dem Hochlauf low, U5 meldet bis zum Laden von C401 Unterspannung.
+NT9 offen, LOGIC_GND 0.30 V über BATT_N (typisch): U2.INP im Aus-Zustand 0.30 V (Grenze 0,8 V) -> Not-Halt wirkt weiter
+NT9 offen, LOGIC_GND 0.55 V über BATT_N (Datenblattmaximum bei 1 A): U2.INP im Aus-Zustand 0.55 V (Grenze 0,8 V) -> Not-Halt wirkt weiter
+
+================================================================================================================
+4  Einzelfehler: Not-Halt aus dem Betrieb (J22 öffnet)
+================================================================================================================
+138 Einzelfehler: Pin offen, Ausgang hängt, Kurzschluss benachbarter Pins, Bauteil offen/kurz, Kabelfehler.
+Gate L = sicher aus, H = bleibt ein, X = nicht garantiert (schwebend/Pegelkonflikt).
+HW = nur Hardware (ESP32 hängt, REQUEST = 1);  +WD = zusätzlich Watchdog nach 1,36-1,84 s;  +FW = Firmware liest IO47/IO42 (rund 10 ms).
+
+4a  Not-Halt wirkungslos oder nicht garantiert, auch mit laufender Firmware: 14
+Fehler                                                                     HW   +WD  +FW  | PERMIT  ARMED   | Start ok fällt vorher Gate ohne 
+                                                                                          | IO47    IO42    | J22 zu   auf?         Zutun     
+U54.2 (GND_2) offen                                                        X    X    X    | L       L       | X        ja           X         
+U54 Ausgang hängt H                                                        H    H    H    | L       L       | H        nein         H         
+U61.3 (GND_3) offen                                                        X    L    X    | X       X       | X        ja           L         
+U61.4 (Y_4) offen                                                          X    L    X    | X       X       | X        ja           L         
+U61.2 (A_2) offen                                                          X    L    X    | X       X       | X        ja           L         
+U61.5 (VCC_5) offen                                                        X    L    X    | X       X       | X        ja           L         
+U61 Ausgang hängt H                                                        H    L    H    | H       H       | H        nein         L         
+U54 Pin 4-5 kurz (MOTION_GATE_EN / V3V3)                                   H    H    H    | L       L       | H        nein         H         
+U29 Pin 5-6 kurz (V3V3 / MOTION_PERMIT)                                    H    L    H    | H       H       | H        nein         L         
+U61 Pin 4-5 kurz (MOTION_PERMIT / V3V3)                                    H    L    H    | H       H       | H        nein         L         
+J22 Pin 1-2 kurz (MOTION_PERMIT_SUPPLY / MOTION_PERMIT_CONNECTOR)          H    L    H    | H       H       | H        nein         L         
+R238 (1.5k) offen                                                          X    L    X    | X       X       | H        nein         L         
+Kabel: J22.2 gegen 3,3 V                                                   H    L    H    | H       H       | H        nein         L         
+Kabel: J22.2 gegen 5 V                                                     H    L    H    | H       H       | H        nein         L         
+
+4b  Hardware-Pfad wirkungslos, Firmware fängt den Not-Halt über REQUEST ab: 20
+Fehler                                                                     HW   +WD  +FW  | PERMIT  ARMED   | Start ok fällt vorher Gate ohne 
+                                                                                          | IO47    IO42    | J22 zu   auf?         Zutun     
+U54.3 (B_3) offen                                                          X    X    L    | L       L       | X        ja           L         
+U27.4 (GND_4) offen                                                        X    X    L    | L       X       | X        ja           L         
+U27.5 (Q_5) offen                                                          X    X    L    | L       X       | X        ja           L         
+U27.6 (CLR_N_6) offen                                                      X    X    L    | L       X       | X        ja           L         
+U27.8 (VCC_8) offen                                                        X    X    L    | L       X       | X        ja           L         
+U27 Ausgang hängt H                                                        H    H    L    | L       H       | H        nein         L         
+U50.2 (GND_2) offen                                                        X    X    L    | L       X       | X        ja           L         
+U50.4 (Y_4) offen                                                          X    X    L    | L       X       | X        ja           L         
+U50.1 (A_1) offen                                                          X    X    L    | L       X       | X        ja           L         
+U50.5 (VCC_5) offen                                                        X    X    L    | L       X       | X        ja           L         
+U50 Ausgang hängt H                                                        H    H    L    | L       H       | H        nein         L         
+U29.2 (GND_2) offen                                                        X    X    L    | L       X       | X        ja           L         
+U29.4 (Y_4) offen                                                          X    X    L    | L       X       | X        ja           L         
+U29.6 (C_6) offen                                                          X    L    L    | L       X       | X        ja           L         
+U29.5 (VCC_5) offen                                                        X    X    L    | L       X       | X        ja           L         
+U29 Ausgang hängt H                                                        H    H    L    | L       H       | H        nein         L         
+U27 Pin 5-6 kurz (MOTION_ARMED / MOTION_CLEAR_N)                           X    X    L    | L       X       | X        nein         L         
+U27 Pin 6-7 kurz (MOTION_CLEAR_N / V3V3)                                   H    H    L    | L       H       | H        nein         L         
+U50 Pin 4-5 kurz (MOTION_CLEAR_N / V3V3)                                   H    H    L    | L       H       | H        nein         L         
+U29 Pin 4-5 kurz (MOTION_LOCAL_OK / V3V3)                                  H    H    L    | L       H       | H        nein         L         
+    davon ohne Meldung (IO42 bleibt high, während IO47 low ist; Firmware vergleicht das nicht): 6
+
+4c  Gate geht ohne Freigabe von selbst ein oder ist nicht garantiert aus: 3
+Fehler                                                                     HW   +WD  +FW  | PERMIT  ARMED   | Start ok fällt vorher Gate ohne 
+                                                                                          | IO47    IO42    | J22 zu   auf?         Zutun     
+U54.2 (GND_2) offen                                                        X    X    X    | L       L       | X        ja           X         
+U54 Ausgang hängt H                                                        H    H    H    | L       L       | H        nein         H         
+U54 Pin 4-5 kurz (MOTION_GATE_EN / V3V3)                                   H    H    H    | L       L       | H        nein         H         
+
+4d  Freigabe durch Software trotz offener Schleife möglich oder nicht ausgeschlossen: 33
+    U54.2 (GND_2) offen [X]; U54.3 (B_3) offen [X]; U54 Ausgang hängt H [H]; U27.4 (GND_4) offen [X]; U27.5 (Q_5) offen [X]; U27.6 (CLR_N_6) offen [X]; U27.8 (VCC_8) offen [X]; U27 Ausgang hängt H [H]; U50.2 (GND_2) offen [X]; U50.4 (Y_4) offen [X]; U50.1 (A_1) offen [X]; U50.5 (VCC_5) offen [X]; U50 Ausgang hängt H [H]; U29.2 (GND_2) offen [X]; U29.4 (Y_4) offen [X]; U29.6 (C_6) offen [X]; U29.5 (VCC_5) offen [X]; U29 Ausgang hängt H [H]; U61.3 (GND_3) offen [X]; U61.4 (Y_4) offen [X]; U61.2 (A_2) offen [X]; U61.5 (VCC_5) offen [X]; U61 Ausgang hängt H [H]; U54 Pin 4-5 kurz (MOTION_GATE_EN / V3V3) [H]; U27 Pin 6-7 kurz (MOTION_CLEAR_N / V3V3) [H]; U50 Pin 4-5 kurz (MOTION_CLEAR_N / V3V3) [H]; U29 Pin 4-5 kurz (MOTION_LOCAL_OK / V3V3) [H]; U29 Pin 5-6 kurz (V3V3 / MOTION_PERMIT) [H]; U61 Pin 4-5 kurz (MOTION_PERMIT / V3V3) [H]; J22 Pin 1-2 kurz (MOTION_PERMIT_SUPPLY / MOTION_PERMIT_CONNECTOR) [H]; R238 (1.5k) offen [X]; Kabel: J22.2 gegen 3,3 V [H]; Kabel: J22.2 gegen 5 V [H]
+
+4e  Not-Halt bleibt wirksam: 104 von 138
+    U54.6 (C_6) offen; U54.1 (A_1) offen; U54.4 (Y_4) offen; U54.5 (VCC_5) offen; U54 Ausgang hängt L; U27.1 (CLK_1) offen; U27.2 (D_2) offen; U27.7 (PRE_N_7) offen; U27 Ausgang hängt L; U50.6 (C_6) offen; U50.3 (B_3) offen; U50 Ausgang hängt L; U29.1 (A_1) offen; U29.3 (B_3) offen; U29 Ausgang hängt L; U28.6 (C_6) offen; U28.2 (GND_2) offen; U28.4 (Y_4) offen; U28.1 (A_1) offen; U28.3 (B_3) offen; U28.5 (VCC_5) offen; U28 Ausgang hängt L; U28 Ausgang hängt H; U61 Ausgang hängt L; U51.7 (WDO_N_7) offen; U26.2 (RESET_N_2) offen; U34.4 (C_4) offen; U54 Pin 1-2 kurz (ESP_MOTION_REQUEST / LOGIC_GND); U54 Pin 2-3 kurz (LOGIC_GND / MOTION_ARMED); U54 Pin 5-6 kurz (V3V3 / AON_WAKE_EN); U27 Pin 1-2 kurz (ESP_MOTION_RESET / V3V3); U50 Pin 1-2 kurz (MOTION_LOCAL_OK / LOGIC_GND); U50 Pin 2-3 kurz (LOGIC_GND / MOTION_FAULTS_OK); U50 Pin 5-6 kurz (V3V3 / AON_WAKE_EN); U29 Pin 1-2 kurz (ESP_CHIP_EN / LOGIC_GND); U29 Pin 2-3 kurz (LOGIC_GND / ESP_WDO_N); U28 Pin 1-2 kurz (MOTION_FLT_N / LOGIC_GND); U28 Pin 2-3 kurz (LOGIC_GND / MOTION_TEMP_FLT_N); U28 Pin 4-5 kurz (MOTION_FAULTS_OK / V3V3); U28 Pin 5-6 kurz (V3V3 / CHOP_FAULT_N); U61 Pin 2-3 kurz (MOTION_PERMIT_RAW / LOGIC_GND); U26 Pin 1-2 kurz (LOGIC_GND / SW_RESET_N); U34 Pin 3-4 kurz (LOGIC_GND / CHOP_FAULT_N); J22 Pin 2-3 kurz (MOTION_PERMIT_CONNECTOR / LOGIC_GND); U2 Pin 2-3 kurz (BATT_N / MOTION_GATE_EN); U2 Pin 3-4 kurz (MOTION_GATE_EN / MOTION_TEMP_FLT_N); U2 Pin 4-5 kurz (MOTION_TEMP_FLT_N / MOTION_FLT_N); U2 Pin 5-6 kurz (MOTION_FLT_N / BATT_N); U5 Pin 1-2 kurz (MOTION_FLT_N / LOGIC_GND); R237 (10k) offen; R237 (10k) kurz; R39 (100K 1%) offen; R39 (100K 1%) kurz; R234 (100k) offen; R234 (100k) kurz; R240 (1k) offen; R240 (1k) kurz; R216 (10k) offen; R216 (10k) kurz; R417 (100k) offen; R417 (100k) kurz; R235 (100k) offen; R235 (100k) kurz; R218 (1k) offen; R218 (1k) kurz; R219 (100k) offen; R219 (100k) kurz; R233 (10k) offen; R233 (10k) kurz; R402 (1k) offen; R402 (1k) kurz; R229 (10k) offen; R229 (10k) kurz; R411 (100k) offen; R411 (100k) kurz; R230 (10k) offen; R230 (10k) kurz; R412 (100k) offen; R412 (100k) kurz; R231 (10k) offen; R231 (10k) kurz; R413 (100k) offen; R413 (100k) kurz; R238 (1.5k) kurz; R239 (220R) offen; R239 (220R) kurz; R401 (220R) offen; R401 (220R) kurz; R29 (100k) offen; R29 (100k) kurz; R217 (10k) offen; R217 (10k) kurz; C243 (100n) kurz; D401 (TPD1E10B06) kurz; D400 (TPD1E10B06) kurz; J22.1 Ader oder Stift offen; J22.2 Ader oder Stift offen; Kabel: J22.1 gegen Masse; Kabel: J22.2 gegen Masse; U10.24 (IO47 PERMIT_SENSE) offen; U10.35 (IO42 ARMED_SENSE) offen; U10.19 (IO11 REQUEST) offen; U10.20 (IO12 RESET) offen; U2.3 (INP) offen
+
+================================================================================================================
+5  Einzelfehler im Leistungsteil (nicht im Logikmodell, Quellen genannt)
+================================================================================================================
+ - Q7 oder Q8 Drain-Source durchlegiert
+      Motion-Bus über die Dioden von Q9/Q10 dauernd an SYS_BUS_P (rund 0,7 V darunter); J22, Latch, Watchdog wirkungslos. Firmware: Hauptschalter öffnet nach 7,0 s (Linux stumm) bis 95 s (Linux bestätigt DRIVES_OFF), siehe B08_fw_szenarien.txt
+ - U2 Gate-Ausgang hängt high
+      TI SFFS364 S. 5: 13 % der Chip-Ausfälle ("Gate output stuck high"), Ausfallrate 9 FIT gesamt, 3 FIT Chip (S. 4); Wirkung wie oben
+ - U2.14 (PD) Lötstelle offen
+      TI SFFS364 S. 7: "external FET does not turn OFF". Gates entladen sich nur über R17-R20 (je 10 MOhm); C400 nach BATT_N hält das Gate, Q7/Q8 arbeiten über 1 s linear (B08_abschalten.txt: 66 J bei 5 A, 336 J bei 20 A) -> Zerstörung wahrscheinlich
+ - MOTION_GATE_EN-Leitung (237 mm, 10 Vias) unterbrochen
+      R39 (100 kOhm an U2) und interner Pull-down ziehen INP auf low -> sicher
+ - D415 oder C400 kurz
+      Gate-Source bzw. Gate-Masse kurz -> Antriebe aus
+ - U51 Ausgang WDO dauernd hochohmig
+      Watchdog wirkungslos, Not-Halt bleibt wirksam; fällt nicht auf
+
+================================================================================================================
+6  Vergleich: je 10 kOhm nach LOGIC_GND an den fünf inneren Freigabenetzen
+================================================================================================================
+Hardware-Pfad nicht garantiert: 34 -> 26 Einzelfehler; auch mit Firmware nicht garantiert: 14 -> 12
+entfallen: U27.5 (Q_5) offen, U27.8 (VCC_8) offen, U29.4 (Y_4) offen, U29.5 (VCC_5) offen, U50.4 (Y_4) offen, U50.5 (VCC_5) offen, U61.4 (Y_4) offen, U61.5 (VCC_5) offen

@@ -1,0 +1,327 @@
+(version 1)
+# Only intrinsic same-package pad spacing uses 0.15 mm; routes retain the 0.20 mm netclass clearance.
+# High-current rules: netclass defaults alone are NOT DRC minimums.
+(rule "PWR_BATTERY power copper"
+  (condition "A.hasNetclass('PWR_BATTERY')")
+  (constraint track_width (min 4mm) (opt 6mm)))
+(rule "PWR_BATTERY outer power connections"
+  (layer outer)
+  (condition "A.hasNetclass('PWR_BATTERY')")
+  (constraint connection_width (min 1.0mm)))
+(rule "PWR_BATTERY power vias"
+  (condition "A.Type == 'Via' && A.hasNetclass('PWR_BATTERY')")
+  (constraint via_diameter (min 0.8mm))
+  (constraint hole_size (min 0.4mm)))
+(rule "PWR_SYS power copper"
+  (condition "A.hasNetclass('PWR_SYS')")
+  (constraint track_width (min 4mm) (opt 6mm)))
+(rule "PWR_SYS outer power connections"
+  (layer outer)
+  (condition "A.hasNetclass('PWR_SYS')")
+  (constraint connection_width (min 1.0mm)))
+(rule "PWR_SYS power vias"
+  (condition "A.Type == 'Via' && A.hasNetclass('PWR_SYS')")
+  (constraint via_diameter (min 0.8mm))
+  (constraint hole_size (min 0.4mm)))
+(rule "PWR_MOTION power copper"
+  (condition "A.hasNetclass('PWR_MOTION')")
+  (constraint track_width (min 4mm) (opt 6mm)))
+(rule "PWR_MOTION outer power connections"
+  (layer outer)
+  (condition "A.hasNetclass('PWR_MOTION')")
+  (constraint connection_width (min 1.0mm)))
+(rule "PWR_MOTION power vias"
+  (condition "A.Type == 'Via' && A.hasNetclass('PWR_MOTION')")
+  (constraint via_diameter (min 0.8mm))
+  (constraint hole_size (min 0.4mm)))
+(rule "PWR_ARM power copper"
+  (condition "A.hasNetclass('PWR_ARM')")
+  (constraint track_width (min 6mm) (opt 6mm)))
+(rule "PWR_ARM outer power connections"
+  (layer outer)
+  (condition "A.hasNetclass('PWR_ARM')")
+  (constraint connection_width (min 1.0mm)))
+(rule "PWR_ARM power vias"
+  (condition "A.Type == 'Via' && A.hasNetclass('PWR_ARM')")
+  (constraint via_diameter (min 0.8mm))
+  (constraint hole_size (min 0.4mm)))
+(rule "Reviewed PWR_TAP_CONTROL"
+  (condition "A.memberOfGroup('PWR_TAP_CONTROL')")
+  (constraint track_width (min 0.2mm))
+  (constraint connection_width (min 0.2mm))
+  (constraint via_diameter (min 0.6mm))
+  (constraint hole_size (min 0.3mm)))
+(rule "Reviewed PWR_SYS_BRANCH_SPINE"
+  (condition "A.memberOfGroup('PWR_SYS_BRANCH_SPINE')")
+  (constraint track_width (min 0.8mm))
+  (constraint connection_width (min 0.8mm))
+  (constraint via_diameter (min 0.6mm))
+  (constraint hole_size (min 0.3mm)))
+(rule "Reviewed PWR_SYS_BRANCH_FANOUT"
+  (condition "A.memberOfGroup('PWR_SYS_BRANCH_FANOUT')")
+  (constraint track_width (min 0.25mm))
+  (constraint connection_width (min 0.25mm))
+  (constraint via_diameter (min 0.6mm))
+  (constraint hole_size (min 0.3mm)))
+# Engstellen an Abgriffen (L-04, einzeln geprueft am 2026-12-18): Die folgenden 30 Widerstaende (4,99 kOhm bis 1 MOhm)
+# haengen mit einem Pad ueber eine schmale Stichbahn an einem Leistungsnetz und fuehren hoechstens 10 mA.
+# Nachweis: nachweise/engstellen_a3.json (werkzeuge/a3_engstellen.py). 19 Regeln ohne schmale Stelle am Bauteil
+# sind geloescht. Eine neue Regel dieser Art braucht einen Eintrag im Arbeitsprotokoll.
+(rule "Bias/reference pad neck R25"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R25') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R26"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R26') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R27"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R27') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R31"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R31') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R35"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R35') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R36"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R36') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R39"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R39') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R40"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R40') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R41"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R41') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R42"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R42') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R43"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R43') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R44"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R44') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R45"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R45') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R46"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R46') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R48"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R48') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R50"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R50') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R52"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R52') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R53"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R53') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R54"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R54') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R55"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R55') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R56"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R56') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R58"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R58') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R59"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R59') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R61"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R61') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R62"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R62') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R200"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R200') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R250"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R250') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R254"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R254') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R302"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R302') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Bias/reference pad neck R308"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R308') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+
+# 42-V-Abstandsregeln (A4). Kein Schutzlack. Netzliste, Werte und Begründung der Ausnahmen: werkzeuge/a4_hv_regel.py.
+(rule "HV42 tracks and vias under solder mask"
+  (layer outer)
+  (condition "(A.NetName == 'AON_FEED_MID' || A.NetName == 'AON_LDO_IN' || A.NetName == 'BATT_FUSED_P' || A.NetName == 'BATT_SENSED_P' || A.NetName == 'CHOP_DRAIN' || A.NetName == 'CHOP_IN' || A.NetName == 'INA_IN_N' || A.NetName == 'INA_IN_P' || A.NetName == 'INA_VBUS' || A.NetName == 'LOGIC_BUCK_IN_P' || A.NetName == 'MAIN_CAP' || A.NetName == 'MAIN_COMMON' || A.NetName == 'MAIN_CS_P' || A.NetName == 'MAIN_DGATE' || A.NetName == 'MAIN_HGATE' || A.NetName == 'MAIN_ISCP' || A.NetName == 'MAIN_KELVIN_N' || A.NetName == 'MAIN_KELVIN_N_TP' || A.NetName == 'MAIN_KELVIN_P' || A.NetName == 'MAIN_KELVIN_P_TP' || A.NetName == 'MAIN_VS' || A.NetName == 'MOTION_BST' || A.NetName == 'MOTION_BUS_P' || A.NetName == 'MOTION_COMMON' || A.NetName == 'MOTION_CSN_F' || A.NetName == 'MOTION_CSP_F' || A.NetName == 'MOTION_CS_P' || A.NetName == 'MOTION_GATE_DRIVE' || A.NetName == 'MOTION_ISCP' || A.NetName == 'MOTION_KELVIN_N' || A.NetName == 'MOTION_KELVIN_N_TP' || A.NetName == 'MOTION_KELVIN_P' || A.NetName == 'MOTION_KELVIN_P_TP' || A.NetName == 'MOTION_PU' || A.NetName == 'MOTION_SENSED_P' || A.NetName == 'MOTION_VS' || A.NetName == 'PC_BUCK_IN_P' || A.NetName == 'Q10_G' || A.NetName == 'Q1_G' || A.NetName == 'Q2_G' || A.NetName == 'Q3_G' || A.NetName == 'Q4_G' || A.NetName == 'Q5_G' || A.NetName == 'Q6_G' || A.NetName == 'Q7_G' || A.NetName == 'Q8_G' || A.NetName == 'Q9_G' || A.NetName == 'SYS_BUS_DAMP' || A.NetName == 'SYS_BUS_P') && A.Net != B.Net")
+  (constraint clearance (min 0.3mm)))
+(rule "HV42 zones outer layers"
+  (layer outer)
+  (condition "(A.NetName == 'AON_FEED_MID' || A.NetName == 'AON_LDO_IN' || A.NetName == 'BATT_FUSED_P' || A.NetName == 'BATT_SENSED_P' || A.NetName == 'CHOP_DRAIN' || A.NetName == 'CHOP_IN' || A.NetName == 'INA_IN_N' || A.NetName == 'INA_IN_P' || A.NetName == 'INA_VBUS' || A.NetName == 'LOGIC_BUCK_IN_P' || A.NetName == 'MAIN_CAP' || A.NetName == 'MAIN_COMMON' || A.NetName == 'MAIN_CS_P' || A.NetName == 'MAIN_DGATE' || A.NetName == 'MAIN_HGATE' || A.NetName == 'MAIN_ISCP' || A.NetName == 'MAIN_KELVIN_N' || A.NetName == 'MAIN_KELVIN_N_TP' || A.NetName == 'MAIN_KELVIN_P' || A.NetName == 'MAIN_KELVIN_P_TP' || A.NetName == 'MAIN_VS' || A.NetName == 'MOTION_BST' || A.NetName == 'MOTION_BUS_P' || A.NetName == 'MOTION_COMMON' || A.NetName == 'MOTION_CSN_F' || A.NetName == 'MOTION_CSP_F' || A.NetName == 'MOTION_CS_P' || A.NetName == 'MOTION_GATE_DRIVE' || A.NetName == 'MOTION_ISCP' || A.NetName == 'MOTION_KELVIN_N' || A.NetName == 'MOTION_KELVIN_N_TP' || A.NetName == 'MOTION_KELVIN_P' || A.NetName == 'MOTION_KELVIN_P_TP' || A.NetName == 'MOTION_PU' || A.NetName == 'MOTION_SENSED_P' || A.NetName == 'MOTION_VS' || A.NetName == 'PC_BUCK_IN_P' || A.NetName == 'Q10_G' || A.NetName == 'Q1_G' || A.NetName == 'Q2_G' || A.NetName == 'Q3_G' || A.NetName == 'Q4_G' || A.NetName == 'Q5_G' || A.NetName == 'Q6_G' || A.NetName == 'Q7_G' || A.NetName == 'Q8_G' || A.NetName == 'Q9_G' || A.NetName == 'SYS_BUS_DAMP' || A.NetName == 'SYS_BUS_P') && A.Net != B.Net && (A.Type == 'Zone' || B.Type == 'Zone')")
+  (constraint clearance (min 0.5mm)))
+(rule "HV42 pad clearance outer layers"
+  (layer outer)
+  (condition "(A.NetName == 'AON_FEED_MID' || A.NetName == 'AON_LDO_IN' || A.NetName == 'BATT_FUSED_P' || A.NetName == 'BATT_SENSED_P' || A.NetName == 'CHOP_DRAIN' || A.NetName == 'CHOP_IN' || A.NetName == 'INA_IN_N' || A.NetName == 'INA_IN_P' || A.NetName == 'INA_VBUS' || A.NetName == 'LOGIC_BUCK_IN_P' || A.NetName == 'MAIN_CAP' || A.NetName == 'MAIN_COMMON' || A.NetName == 'MAIN_CS_P' || A.NetName == 'MAIN_DGATE' || A.NetName == 'MAIN_HGATE' || A.NetName == 'MAIN_ISCP' || A.NetName == 'MAIN_KELVIN_N' || A.NetName == 'MAIN_KELVIN_N_TP' || A.NetName == 'MAIN_KELVIN_P' || A.NetName == 'MAIN_KELVIN_P_TP' || A.NetName == 'MAIN_VS' || A.NetName == 'MOTION_BST' || A.NetName == 'MOTION_BUS_P' || A.NetName == 'MOTION_COMMON' || A.NetName == 'MOTION_CSN_F' || A.NetName == 'MOTION_CSP_F' || A.NetName == 'MOTION_CS_P' || A.NetName == 'MOTION_GATE_DRIVE' || A.NetName == 'MOTION_ISCP' || A.NetName == 'MOTION_KELVIN_N' || A.NetName == 'MOTION_KELVIN_N_TP' || A.NetName == 'MOTION_KELVIN_P' || A.NetName == 'MOTION_KELVIN_P_TP' || A.NetName == 'MOTION_PU' || A.NetName == 'MOTION_SENSED_P' || A.NetName == 'MOTION_VS' || A.NetName == 'PC_BUCK_IN_P' || A.NetName == 'Q10_G' || A.NetName == 'Q1_G' || A.NetName == 'Q2_G' || A.NetName == 'Q3_G' || A.NetName == 'Q4_G' || A.NetName == 'Q5_G' || A.NetName == 'Q6_G' || A.NetName == 'Q7_G' || A.NetName == 'Q8_G' || A.NetName == 'Q9_G' || A.NetName == 'SYS_BUS_DAMP' || A.NetName == 'SYS_BUS_P') && A.Net != B.Net && (A.Type == 'Pad' || B.Type == 'Pad')")
+  (constraint clearance (min 0.5mm)))
+(rule "HV42 board edge"
+  (condition "(A.NetName == 'AON_FEED_MID' || A.NetName == 'AON_LDO_IN' || A.NetName == 'BATT_FUSED_P' || A.NetName == 'BATT_SENSED_P' || A.NetName == 'CHOP_DRAIN' || A.NetName == 'CHOP_IN' || A.NetName == 'INA_IN_N' || A.NetName == 'INA_IN_P' || A.NetName == 'INA_VBUS' || A.NetName == 'LOGIC_BUCK_IN_P' || A.NetName == 'MAIN_CAP' || A.NetName == 'MAIN_COMMON' || A.NetName == 'MAIN_CS_P' || A.NetName == 'MAIN_DGATE' || A.NetName == 'MAIN_HGATE' || A.NetName == 'MAIN_ISCP' || A.NetName == 'MAIN_KELVIN_N' || A.NetName == 'MAIN_KELVIN_N_TP' || A.NetName == 'MAIN_KELVIN_P' || A.NetName == 'MAIN_KELVIN_P_TP' || A.NetName == 'MAIN_VS' || A.NetName == 'MOTION_BST' || A.NetName == 'MOTION_BUS_P' || A.NetName == 'MOTION_COMMON' || A.NetName == 'MOTION_CSN_F' || A.NetName == 'MOTION_CSP_F' || A.NetName == 'MOTION_CS_P' || A.NetName == 'MOTION_GATE_DRIVE' || A.NetName == 'MOTION_ISCP' || A.NetName == 'MOTION_KELVIN_N' || A.NetName == 'MOTION_KELVIN_N_TP' || A.NetName == 'MOTION_KELVIN_P' || A.NetName == 'MOTION_KELVIN_P_TP' || A.NetName == 'MOTION_PU' || A.NetName == 'MOTION_SENSED_P' || A.NetName == 'MOTION_VS' || A.NetName == 'PC_BUCK_IN_P' || A.NetName == 'Q10_G' || A.NetName == 'Q1_G' || A.NetName == 'Q2_G' || A.NetName == 'Q3_G' || A.NetName == 'Q4_G' || A.NetName == 'Q5_G' || A.NetName == 'Q6_G' || A.NetName == 'Q7_G' || A.NetName == 'Q8_G' || A.NetName == 'Q9_G' || A.NetName == 'SYS_BUS_DAMP' || A.NetName == 'SYS_BUS_P')")
+  (constraint edge_clearance (min 2.0mm)))
+# Freigabe des Motion-Schalters hinter dem Speicher: Ein Schluss zu einer dauernd hohen Leitung hielte die Antriebe ein.
+# Ausgenommen sind nur die Lötflächen von U54 untereinander (Raster 0,95 mm).
+(rule "Gate enable spacing tracks and zones"
+  (condition "(A.NetName == 'MOTION_GATE_EN' || A.NetName == 'MOTION_INP_U2') && (B.NetName == 'AON_3V3' || B.NetName == 'AON_WAKE_EN' || B.NetName == 'ESP_CHIP_EN' || B.NetName == 'SW_RESET_N' || B.NetName == 'V3V3' || B.NetName == 'V5V') && A.Type != 'Pad' && !B.memberOfFootprint('U54')")
+  (constraint clearance (min 0.5mm)))
+(rule "Gate enable spacing pads"
+  (condition "(A.NetName == 'MOTION_GATE_EN' || A.NetName == 'MOTION_INP_U2') && B.NetName == 'V3V3' && A.Type == 'Pad' && B.Type != 'Pad'")
+  (constraint clearance (min 0.5mm)))
+# Kabelschirm: Widerstand und Kondensator sind für 400 V und 1 kV gewählt
+(rule "Cable shield spacing outer layers"
+  (layer outer)
+  (condition "A.NetName == 'CHASSIS' && A.Net != B.Net")
+  (constraint clearance (min 0.5mm)))
+# Bezugs- und Signalmassen an BATT_N: eigene Gruppe statt PWR_TAP_CONTROL. Schutzdioden, eFuse-Masse und Kühlflächen gehören
+# nicht hinein; werkzeuge/a4_masse.py prüft die angeschlossenen Lötflächen gegen eine Liste.
+(rule "Reviewed BATT_N reference ground"
+  (condition "A.memberOfGroup('BATT_N_BEZUG')")
+  (constraint track_width (min 0.2mm))
+  (constraint connection_width (min 0.2mm))
+  (constraint via_diameter (min 0.6mm))
+  (constraint hole_size (min 0.3mm)))
+# Vias 0,6/0,3 mm in den Kühlflächen von U3 und U4 (je sechs, von der Rückseite verschlossen)
+(rule "Reviewed eFuse exposed-pad vias"
+  (condition "A.memberOfGroup('EFUSE_KUEHLFLAECHE')")
+  (constraint via_diameter (min 0.6mm))
+  (constraint hole_size (min 0.3mm)))
+# C6: Unterspannungsteiler von U1
+(rule "Bias/reference pad neck C6"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('C6') && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# C406: Unterspannungsteiler von U2
+(rule "Bias/reference pad neck C406"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('C406') && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# C506: Stützkondensator 100 nF an U2, Masse über die Bezugsinsel von Pin 6
+(rule "Bias/reference pad neck C506"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('C506') && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# R33: Zeitglied MOTION_TMR an U2
+(rule "Bias/reference pad neck R33"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R33') && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# Schmale Anbindung an Leistungsflächen gegen einseitiges Aufschmelzen: Steuer- und Messströme unter 10 mA
+(rule "Solder-balance pad neck R11"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R11') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R12"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R12') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R13"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R13') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R14"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R14') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R15"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R15') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R16"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R16') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R17"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R17') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R18"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R18') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R19"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R19') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R20"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R20') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R24"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R24') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R29"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R29') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R64"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R64') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R225"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R225') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R250"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R250') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R332"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R332') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck R400"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('R400') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck C13"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('C13') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+(rule "Solder-balance pad neck C505"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('C505') && (A.hasNetclass('PWR_BATTERY') || A.hasNetclass('PWR_SYS') || A.hasNetclass('PWR_MOTION') || A.hasNetclass('PWR_ARM'))")
+  (constraint connection_width (min 0.2mm)))
+# U3 Pin 8: Massepin 0,25 mm breit
+(rule "Bias/reference pin neck U3.8"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U3') && A.Pad_Number == '8' && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# U3 Pin 25: Kühlfläche, Brücke zu Pin 8 0,2 mm breit
+(rule "Bias/reference pin neck U3.25"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U3') && A.Pad_Number == '25' && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# U4 Pin 8: Massepin 0,25 mm breit
+(rule "Bias/reference pin neck U4.8"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U4') && A.Pad_Number == '8' && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# U4 Pin 25: Kühlfläche, Brücke zu Pin 8 0,2 mm breit
+(rule "Bias/reference pin neck U4.25"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U4') && A.Pad_Number == '25' && A.NetName == 'BATT_N'")
+  (constraint connection_width (min 0.2mm)))
+# Ausnahme U1 (LM74930, VQFN-24, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U1 pin pitch and fan-out"
+  (layer outer)
+  (condition "(A.memberOfFootprint('U1') || A.intersectsCourtyard('U1')) && (B.memberOfFootprint('U1') || B.intersectsCourtyard('U1')) && A.Type != 'Zone' && B.Type != 'Zone'")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U2 (TPS48110, VSSOP-19, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U2 pin pitch and fan-out"
+  (layer outer)
+  (condition "(A.memberOfFootprint('U2') || A.intersectsCourtyard('U2')) && (B.memberOfFootprint('U2') || B.intersectsCourtyard('U2')) && A.Type != 'Zone' && B.Type != 'Zone'")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U3 (TPS26631, VQFN-24, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U3 pin pitch and fan-out"
+  (layer outer)
+  (condition "(A.memberOfFootprint('U3') || A.intersectsCourtyard('U3')) && (B.memberOfFootprint('U3') || B.intersectsCourtyard('U3')) && A.Type != 'Zone' && B.Type != 'Zone'")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U4 (TPS26631, VQFN-24, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U4 pin pitch and fan-out"
+  (layer outer)
+  (condition "(A.memberOfFootprint('U4') || A.intersectsCourtyard('U4')) && (B.memberOfFootprint('U4') || B.intersectsCourtyard('U4')) && A.Type != 'Zone' && B.Type != 'Zone'")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U11 (INA228, MSOP-10, Raster 0,5 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U11 pin pitch and fan-out"
+  (layer outer)
+  (condition "(A.memberOfFootprint('U11') || A.intersectsCourtyard('U11')) && (B.memberOfFootprint('U11') || B.intersectsCourtyard('U11')) && A.Type != 'Zone' && B.Type != 'Zone'")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U15 (LT3014B, SOT-23-5, Raster 0,95 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U15 pin pitch and fan-out"
+  (layer outer)
+  (condition "(A.memberOfFootprint('U15') || A.intersectsCourtyard('U15')) && (B.memberOfFootprint('U15') || B.intersectsCourtyard('U15')) && A.Type != 'Zone' && B.Type != 'Zone'")
+  (constraint clearance (min 0.2mm)))
+# Ausnahme U30 (TPS7A4001, HVSSOP-8, Raster 0,65 mm): eigene Pins untereinander und Anschlussbahnen im Gehäuseumriss, 0,2 mm.
+(rule "HV42 exception U30 pin pitch and fan-out"
+  (layer outer)
+  (condition "(A.memberOfFootprint('U30') || A.intersectsCourtyard('U30')) && (B.memberOfFootprint('U30') || B.intersectsCourtyard('U30')) && A.Type != 'Zone' && B.Type != 'Zone'")
+  (constraint clearance (min 0.2mm)))

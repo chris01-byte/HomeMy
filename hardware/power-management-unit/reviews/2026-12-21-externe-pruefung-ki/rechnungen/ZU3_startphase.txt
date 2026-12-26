@@ -1,0 +1,4 @@
+Rahmen in 60 s: 2102; in der Schlange (kommen bei Linux an, sobald es quittiert): 65, aus der Zeit 0 bis 1.80 s; verworfen: 2037 = can_error_count
+Ereignisse, die Linux noch bekommt: [(0.0, 'POWER_ON'), (0.0, 'PARAM_SAVED')]
+Ereignisse, die Linux nie bekommt : [(10.0, 'UV_WARN'), (20.0, 'PERMIT_LOOP_OPEN'), (25.0, 'RECORDING_SAVED')]
+Im Flash-Protokoll stehen         : [(0.0, 'POWER_ON'), (0.0, 'PARAM_SAVED'), (10.0, 'UV_WARN'), (20.0, 'PERMIT_LOOP_OPEN'), (25.0, 'RECORDING_SAVED')]

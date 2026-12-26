@@ -1,0 +1,21 @@
+Zeilen ohne Kopf: {'7.1': 26, '7.2': 55, '7.3': 9, '7.4': 120} Summe 210
+GES 102/FW 140 Haupt-Überstrom                 79.83 A
+GES 104/FW 133/PS 70 Haupt-UV fallend/steigend 29.03 / 31.67 V
+GES 104/PS 77 Motion-Latch U5                  29.31 V (1,242 V · 23,6)
+GES 105 Chopper ein/aus                        43.000 / 42.400 V
+GES 105 Hauptschalter-Überspannung             44.52 V nominal, Datenblattgrenzen 43.18 bis 46.98 V -> „44–45 V“ ohne Toleranz hält nicht
+GES 105 eFuse                                  49.44 V
+GES 115/WI 46 LTC6993                          5.033 s (DIV 0.4701 -> Code 7, N = 2^21; RSET 120k)
+PK 298 IMON                                    11.250 -> 10.465 mV/A
+PK 362 Bank bei 43 V                           10.49 A, 451.0 W
+PS 20 R46/R56                                  82K 1% / 82K 1%
+PS 55 R34                                      180K 1%
+PS 74 Motion-Überstrom                         59.95 A (R31 39K7 0.1% 25ppm/K)
+PS 76 Motion-UVLO                              27.85 / 26.20 V
+WI 18 R407                                     10k
+WI 42 R206/R207                                47k / 1M
+WI 58 C204                                     1u
+WI 101 U12                                     TLV1117LV33DCYR
+GES 131 CAN                                    {'10': 'CAN_TX', '9': 'CAN_RX', '34': 'CAN_STB'}
+FW 163/168                                     {'35': 'MOTION_ARMED_SENSE', '11': 'LED_DATA_3V3'}
+AN 10 unbestückt                               ['C244', 'J13', 'R243', 'R244', 'R415']

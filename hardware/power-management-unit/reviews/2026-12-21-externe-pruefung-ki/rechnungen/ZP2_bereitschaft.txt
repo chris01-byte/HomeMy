@@ -1,0 +1,10 @@
+   VSYS   guenstig  typisch  unguenstig (s)
+   42.0      0.46     0.91     1.40
+   40.0      0.46     0.92     1.43
+   36.0      0.47     0.96     1.52
+   33.0      0.48     1.00     1.60
+   30.0      0.58     1.08     1.73
+   29.0      0.69     1.33     1.94
+   28.5      0.77     1.56     2.62
+Einschaltschwelle U2: 27.38 / 27.85 / 28.32 V am Systembus
+C(BST) allein: 0.71 s (9,4 uF, 7,6 V, 100 uA); 470 nF: 36 ms

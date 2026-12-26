@@ -1,0 +1,50 @@
+ZU6: eigener Nachbau des Chopper-Anlaufs (U03-01) aus der Netzliste, ngspice.
+
+Quellen: modell/netz.net (Verschaltung, Werte); TPS7A4001 SBVS162B S. 5 (Strombegrenzung 51/117-128/200 mA), S. 8 (309 mA im Text);
+REF5025 SBOS410O S. 7, 12, 13 (Ladestrom aus Bild 6-15: 1 µF in 135 µs = 18,5 mA; Bild 6-16: 10 µF in 1,2 ms = 21 mA; Bild 6-12: 25-33 mA);
+TPS3808 SBVS050N S. 6 (VPOR höchstens 0,8 V bei 15 µA; VOL 0,3 V bei 0,4 mA ab 1,3 V); VOS618A Rev. 1.6 S. 3, 5, 6 (CTR 100..200 % bei 1 mA,
+Bild 11/13 Abhängigkeit, Tabelle ton 5 µs bei 2 mA/100 Ohm, 14 µs bei 1,6 mA/1,9 kOhm); BSS84 Rev. 06 S. 5; MMBT3904.
+Zwei Modelle des Fototransistors:
+  verz  : reine Verzögerung 1. Ordnung (tau aus Bild 14/16), wirkt sofort -> ungünstig (schnell)
+  ladung: Basisladung (Cbe, Ccb) muss erst von 0 V aufgeladen werden -> näher an der Physik
+
+Grundfall und Einzelvariationen (Schwelle U28 1,4 V; VIL 0,8 V, VIH 2,0 V)
+Fall                                          If mA  LEDus    V10   REFan  REFaus  FLTmin t<1,4us   t0 ms
+verz14 Grundfall VPOR 0,80                     0.36   18.6   3.24   0.650   0.809    1.22     4.3    7.11 
+verz14 VPOR 0,60                               0.00    0.0    nan     nan     nan    3.30     0.0     nan 
+verz14 VPOR 0,70                               0.33    6.8   3.11   0.650   0.707    2.33     0.0    7.11 
+verz14 85 Grad                                 0.41   36.0   3.24   0.506   0.816    1.43     0.0    7.09 
+verz14 0 Grad                                  0.34   11.7   3.24   0.709   0.809    1.61     0.0    7.12 
+verz14 ILIM 51 mA                              0.23   18.2   2.61   0.651   0.807    2.22     0.0    7.41 
+verz14 ILIM 200 mA                             0.48   18.8   3.83   0.649   0.810    0.16    17.4    7.04 
+verz14 ILIM 309 mA                             0.66   19.4   4.73   0.648   0.814    0.06    28.4    7.00 
+verz14 IREF 12 mA                              0.50   32.2   3.93   0.642   0.808    0.08    34.6    7.16 
+verz14 IREF 30 mA                              0.29   11.9   2.89   0.660   0.812    2.13     0.0    7.09 
+verz14 CTR 200                                 0.36   18.6   3.24   0.650   0.809    0.52    13.5    7.11 
+verz14 CTR 200, ILIM 309                       0.66   19.4   4.73   0.648   0.814    0.04    33.8    7.00 
+verz14 CTR 200, IREF 12                        0.50   32.2   3.93   0.642   0.808    0.05    41.0    7.16 
+verz14 CTR 200, ILIM 309, IREF 12              0.97   33.4   6.22   0.639   0.811    0.02    61.0    7.04 
+verz14 CTR 100, ILIM 309, IREF 12              0.97   33.4   6.22   0.639   0.811    0.03    49.0    7.04 
+verz14 schnelle Busrampe 0,1 ms                0.37   18.6   3.24   0.650   0.809    1.15     5.3    0.29 
+verz14 langsame Rampe 1 s                      0.36   18.6   3.24   0.650   0.809    1.22     4.3  155.03 
+verz14 R329 10k, schlimmster Fall              0.00    0.0    nan     nan     nan    3.30     0.0     nan 
+verz14 R329 10k, schlimmster Fall 85           0.00    0.0    nan     nan     nan    3.30     0.0     nan 
+ladung Grundfall VPOR 0,80                     0.36   18.6   3.24   0.650   0.809    3.25     0.0    7.11 
+ladung VPOR 0,60                               0.00    0.0    nan     nan     nan    3.30     0.0     nan 
+ladung VPOR 0,70                               0.33    6.9   3.11   0.650   0.707    3.30     0.0    7.11 
+ladung 85 Grad                                 0.41   36.0   3.24   0.506   0.816    2.98     0.0    7.09 
+ladung 0 Grad                                  0.34   11.8   3.24   0.709   0.809    3.30     0.0    7.12 
+ladung ILIM 51 mA                              0.23   18.2   2.61   0.651   0.807    3.30     0.0    7.41 
+ladung ILIM 200 mA                             0.48   18.8   3.83   0.649   0.810    3.01     0.0    7.04 
+ladung ILIM 309 mA                             0.66   19.4   4.73   0.648   0.814    2.40     0.0    7.00 
+ladung IREF 12 mA                              0.50   32.2   3.93   0.642   0.808    2.31     0.0    7.16 
+ladung IREF 30 mA                              0.29   11.9   2.89   0.660   0.812    3.30     0.0    7.09 
+ladung CTR 200                                 0.36   18.6   3.24   0.650   0.809    3.12     0.0    7.11 
+ladung CTR 200, ILIM 309                       0.66   19.4   4.73   0.648   0.814    1.87     0.0    7.00 
+ladung CTR 200, IREF 12                        0.50   32.2   3.93   0.642   0.808    1.76     0.0    7.16 
+ladung CTR 200, ILIM 309, IREF 12              0.97   33.4   6.22   0.639   0.811    0.10    56.8    7.04 
+ladung CTR 100, ILIM 309, IREF 12              0.97   33.4   6.22   0.639   0.811    0.74    28.8    7.04 
+ladung schnelle Busrampe 0,1 ms                0.37   18.6   3.24   0.650   0.809    3.25     0.0    0.29 
+ladung langsame Rampe 1 s                      0.36   18.6   3.24   0.650   0.809    3.14     0.0  155.03 
+ladung R329 10k, schlimmster Fall              0.00    0.0    nan     nan     nan    3.30     0.0     nan 
+ladung R329 10k, schlimmster Fall 85           0.00    0.0    nan     nan     nan    3.29     0.0     nan 

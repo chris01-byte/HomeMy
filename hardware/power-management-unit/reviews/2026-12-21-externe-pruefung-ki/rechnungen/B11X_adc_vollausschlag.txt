@@ -1,0 +1,20 @@
+Schwelle "offen" der Firmware: > 3267 mV
+eFuse-Werte, bei denen ein offener Fühler als gültig gilt: 232 von 256
+  Anzeige Fühler offen: -50.1 bis -16.8 °C
+  Vollausschlag mV: 2851 bis 3229
+  ungültig bei Dout (900, 923) gemeldet z. B. 5090 5075 mV; ohne Überlauf wären es 3246 bis 3231 mV
+Dout  Vollausschlag  ohne Überlauf  Anzeige
+  900     5090 mV       3246 mV   ungültig
+  923     5075 mV       3231 mV   ungültig
+  924     3229 mV       3230 mV   -50.1 °C
+  950     3203 mV       3204 mV   -45.3 °C
+ 1000     3133 mV       3134 mV   -36.3 °C
+ 1050     3047 mV       3049 mV   -28.7 °C
+ 1086     2981 mV       2983 mV   -24.1 °C
+ 1087     2981 mV       2981 mV   -24.1 °C
+ 1100     2955 mV       2957 mV   -22.5 °C
+ 1155     2851 mV       2852 mV   -16.8 °C
+Vollausschlag <= 3000 mV (Hall-Grenze hall_valid_max_mv): 80 von 256
+kleinster Vollausschlag über alle eFuse-Werte (ohne Überlauf gerechnet): 2852 mV
+NTC-Anzeige an einer Schwelle von 2800 mV: -14.3 °C, 2900 mV: -19.4 °C
+Fühler kurz: 0 mV -> None ; +50 mV -> 198.77280741309386

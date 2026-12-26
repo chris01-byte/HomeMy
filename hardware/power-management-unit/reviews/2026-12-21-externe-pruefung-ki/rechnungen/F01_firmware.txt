@@ -1,0 +1,59 @@
+
+1) gesund: Freigabe, 40 A für 30 s
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   3.01 s  Befehl Antriebe freigeben: Antwort 0, Grund 0, Detail 0x0000
+      t=  14.01 s  Ereignis SOC_SET_FULL, Wert 65535
+      t=  34.01 s  unter Last                         Akku 38000 mV, Systembus 37973 mV, Motion-Bus 37973 mV, Strom 40000 mA, Motion-Phase 6, HOLD 1, freigegeben-Zustand released 0
+
+2) Q4-Q6 nur über Körperdioden (DGATE aus), 0,65 V Abfall: Freigabe, 40 A für 60 s, TH20 wie im Wärmemodell
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   3.01 s  Befehl Antriebe freigeben: Antwort 0, Grund 0, Detail 0x0000
+      t=  14.01 s  Ereignis SOC_SET_FULL, Wert 65535
+      t=  18.01 s  nach 14 s (FET über 175 °C)      Akku 38000 mV, Systembus 37306 mV, Motion-Bus 37306 mV, Strom 40000 mA, Motion-Phase 6, HOLD 1, freigegeben-Zustand released 0
+      t=  37.01 s  Ereignis T_WARN, Wert 610
+      t=  57.01 s  Ereignis T_STOP, Wert 710
+      t=  64.01 s  nach 60 s                          Akku 38000 mV, Systembus 37306 mV, Motion-Bus 37306 mV, Strom 40000 mA, Motion-Phase 7, HOLD 1, freigegeben-Zustand released 0
+
+3) wie 2, davor Abgleich der Busspannungen (FW-34) bei 2 A
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   3.01 s  Befehl Antriebe freigeben: Antwort 0, Grund 0, Detail 0x0000
+      t=   4.01 s  vor dem Abgleich                   Akku 38000 mV, Systembus 37352 mV, Motion-Bus 37352 mV, Strom 2000 mA, Motion-Phase 6, HOLD 1, freigegeben-Zustand released 0
+      t=   4.01 s  Befehl Busspannung abgleichen: Antwort 1, Grund 0, Detail 0x0000
+      t=   4.11 s  nach dem Abgleich                  Akku 38000 mV, Systembus 37999 mV, Motion-Bus 37999 mV, Strom 2000 mA, Motion-Phase 6, HOLD 1, freigegeben-Zustand released 0
+
+4) Q1-Q3 im Linearbetrieb: 4 V Abfall entstehen im Betrieb bei 40 A
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   3.01 s  Befehl Antriebe freigeben: Antwort 0, Grund 0, Detail 0x0000
+      t=  14.01 s  Ereignis SOC_SET_FULL, Wert 65535
+      t=  14.01 s  nach 10 s                          Akku 38000 mV, Systembus 33971 mV, Motion-Bus 33971 mV, Strom 40000 mA, Motion-Phase 6, HOLD 1, freigegeben-Zustand released 0
+
+5) Hauptschalter öffnet nicht (Q1 Drain-Source kurz): Herunterfahren
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   3.01 s  Befehl Herunterfahren: Antwort 0, Grund 0, Detail 0x0000
+      t=   3.51 s  Befehl Linux fährt aus: Antwort 0, Grund 0, Detail 0x0000
+      t=  13.52 s  Ereignis POWER_OFF, Wert 0
+      t=  14.01 s  HOLD gelöst                       Akku 38000 mV, Systembus 37352 mV, Motion-Bus 0 mV, Strom 2000 mA, Motion-Phase 0, HOLD 0, freigegeben-Zustand released 1
+      t= 134.01 s  120 s später                      Akku 38000 mV, Systembus 37352 mV, Motion-Bus 0 mV, Strom 2000 mA, Motion-Phase 0, HOLD 0, freigegeben-Zustand released 1
+      Statusrahmen in dieser Zeit: 1200, aktive Ereignisse ab Stufe Fehler: 0
+
+6) Q7 durchlegiert während des Betriebs UND Hauptschalter öffnet nicht (Weg E4b)
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   3.01 s  Befehl Antriebe freigeben: Antwort 0, Grund 0, Detail 0x0000
+      t=   5.01 s  Befehl Antriebe sofort stoppen: Antwort 1, Grund 0, Detail 0x0000
+      t=  10.01 s  Ereignis MOTION_SWITCH_DEFECT, Wert 37996
+      t=  12.02 s  Ereignis POWER_OFF, Wert 1032
+      t=  13.01 s  8 s nach dem Stopp                 Akku 38000 mV, Systembus 37996 mV, Motion-Bus 37996 mV, Strom 12000 mA, Motion-Phase 0, HOLD 0, freigegeben-Zustand released 1
+      t= 133.01 s  weitere 120 s                      Akku 38000 mV, Systembus 37996 mV, Motion-Bus 37996 mV, Strom 12000 mA, Motion-Phase 0, HOLD 0, freigegeben-Zustand released 1
+      aktive Ereignisse ab Stufe Fehler: 1
+
+7) Rückstromsperre defekt: Bremsen mit -8,6 A in den Akku, 20 s
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   3.01 s  Befehl Antriebe freigeben: Antwort 0, Grund 0, Detail 0x0000
+      t=  24.01 s  beim Bremsen                       Akku 38000 mV, Systembus 38502 mV, Motion-Bus 38502 mV, Strom -8600 mA, Motion-Phase 6, HOLD 1, freigegeben-Zustand released 0
+
+8) Sense-Anschluss RSH1.2 offen: INA228 am negativen Anschlag
+      t=   2.01 s  Befehl Fehler quittieren: Antwort 1, Grund 0, Detail 0x0000
+      t=   5.00 s  Ereignis UV_DOCK, Wert 11786
+      t=   5.00 s  Ereignis UV_SHUTDOWN, Wert 11786
+      t=  10.00 s  Ereignis UV_WARN, Wert 11786
+      t=  23.01 s  nach 23 s                          Akku 38000 mV, Systembus 37996 mV, Motion-Bus 0 mV, Strom -327680 mA, Motion-Phase 0, HOLD 1, freigegeben-Zustand released 0

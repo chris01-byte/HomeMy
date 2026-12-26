@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="930" viewBox="-25 -25 330.0 310.0" font-family="sans-serif">
+<rect x="-25" y="-25" width="330.0" height="310.0" fill="white"/>
+<rect x="0" y="0" width="280" height="260" fill="none" stroke="black" stroke-width="0.5"/>
+<text x="140" y="-12" font-size="7" text-anchor="middle">PMU Rev A3 – Befestigungslöcher, Ansicht von oben (Bestückungsseite), Platine 280 × 260 mm</text>
+<text x="140" y="274" font-size="5" text-anchor="middle">Maße in mm ab linker und oberer Kante; kupferfreier Ring 1,5 mm um jedes Loch; Tabelle: lochbild.csv</text>
+<circle cx="9" cy="9" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="6" y1="9" x2="12" y2="9" stroke="black" stroke-width="0.15"/>
+<line x1="9" y1="6" x2="9" y2="12" stroke="black" stroke-width="0.15"/>
+<text x="13" y="8" font-size="5" text-anchor="start">H1 Ø3.2</text>
+<text x="13" y="14" font-size="4.2" text-anchor="start">x 9 / y 9</text>
+<circle cx="271" cy="9" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="268" y1="9" x2="274" y2="9" stroke="black" stroke-width="0.15"/>
+<line x1="271" y1="6" x2="271" y2="12" stroke="black" stroke-width="0.15"/>
+<text x="267" y="8" font-size="5" text-anchor="end">H2 Ø3.2</text>
+<text x="267" y="14" font-size="4.2" text-anchor="end">x 271 / y 9</text>
+<circle cx="202" cy="251" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="199" y1="251" x2="205" y2="251" stroke="black" stroke-width="0.15"/>
+<line x1="202" y1="248" x2="202" y2="254" stroke="black" stroke-width="0.15"/>
+<text x="206" y="250" font-size="5" text-anchor="start">H3 Ø3.2</text>
+<text x="206" y="256" font-size="4.2" text-anchor="start">x 202 / y 251</text>
+<circle cx="64" cy="251" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="61" y1="251" x2="67" y2="251" stroke="black" stroke-width="0.15"/>
+<line x1="64" y1="248" x2="64" y2="254" stroke="black" stroke-width="0.15"/>
+<text x="68" y="250" font-size="5" text-anchor="start">H4 Ø3.2</text>
+<text x="68" y="256" font-size="4.2" text-anchor="start">x 64 / y 251</text>
+<circle cx="22" cy="81" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="19" y1="81" x2="25" y2="81" stroke="black" stroke-width="0.15"/>
+<line x1="22" y1="78" x2="22" y2="84" stroke="black" stroke-width="0.15"/>
+<text x="26" y="80" font-size="5" text-anchor="start">H5 Ø3.2</text>
+<text x="26" y="86" font-size="4.2" text-anchor="start">x 22 / y 81</text>
+<circle cx="140" cy="12" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="137" y1="12" x2="143" y2="12" stroke="black" stroke-width="0.15"/>
+<line x1="140" y1="9" x2="140" y2="15" stroke="black" stroke-width="0.15"/>
+<text x="144" y="11" font-size="5" text-anchor="start">H6 Ø3.2</text>
+<text x="144" y="17" font-size="4.2" text-anchor="start">x 140 / y 12</text>
+<circle cx="252" cy="66" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="249" y1="66" x2="255" y2="66" stroke="black" stroke-width="0.15"/>
+<line x1="252" y1="63" x2="252" y2="69" stroke="black" stroke-width="0.15"/>
+<text x="248" y="65" font-size="5" text-anchor="end">H7 Ø3.2</text>
+<text x="248" y="71" font-size="4.2" text-anchor="end">x 252 / y 66</text>
+<circle cx="140" cy="100.8" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="137" y1="100.8" x2="143" y2="100.8" stroke="black" stroke-width="0.15"/>
+<line x1="140" y1="97.8" x2="140" y2="103.8" stroke="black" stroke-width="0.15"/>
+<text x="144" y="99.8" font-size="5" text-anchor="start">H8 Ø3.2</text>
+<text x="144" y="105.8" font-size="4.2" text-anchor="start">x 140 / y 100.8</text>
+<circle cx="217.8" cy="186" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="214.8" y1="186" x2="220.8" y2="186" stroke="black" stroke-width="0.15"/>
+<line x1="217.8" y1="183" x2="217.8" y2="189" stroke="black" stroke-width="0.15"/>
+<text x="221.8" y="185" font-size="5" text-anchor="start">H9 Ø3.2</text>
+<text x="221.8" y="191" font-size="4.2" text-anchor="start">x 217.8 / y 186</text>
+<circle cx="21" cy="178" r="1.6" fill="none" stroke="black" stroke-width="0.4"/>
+<line x1="18" y1="178" x2="24" y2="178" stroke="black" stroke-width="0.15"/>
+<line x1="21" y1="175" x2="21" y2="181" stroke="black" stroke-width="0.15"/>
+<text x="25" y="177" font-size="5" text-anchor="start">H10 Ø3.2</text>
+<text x="25" y="183" font-size="4.2" text-anchor="start">x 21 / y 178</text>
+</svg>

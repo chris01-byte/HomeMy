@@ -1,0 +1,8 @@
+ohne Bruch                                   Chopper ein 42.95 / aus 42.4, 46-V-Meldung 46.0, heiß Meldung True Sperre True, Fühler offen Meldung True, bereit True, Gate bei 40 V False, bei 44,5 V True
+Via (184,67|158,89): R302.1 und R308.1 ab    Chopper ein None / aus None, 46-V-Meldung None, heiß Meldung True Sperre True, Fühler offen Meldung True, bereit True, Gate bei 40 V False, bei 44,5 V False
+Referenzbahn: U32.4 und U32.7 ab             Chopper ein None / aus None, 46-V-Meldung None, heiß Meldung True Sperre True, Fühler offen Meldung True, bereit True, Gate bei 40 V False, bei 44,5 V False
+Via (179,65|174,94): U32.13 und U32.14 ab    Chopper ein 42.95 / aus 42.4, 46-V-Meldung 46.0, heiß Meldung False Sperre False, Fühler offen Meldung False, bereit True, Gate bei 40 V False, bei 44,5 V True
+Bahn (173,29|176,35): U32.3 ab               Chopper ein 39.95 / aus None, 46-V-Meldung None, heiß Meldung False Sperre False, Fühler offen Meldung False, bereit True, Gate bei 40 V True, bei 44,5 V True
+U32.12 (Masse, Via 179,65|176,32) ab         Chopper ein 39.95 / aus None, 46-V-Meldung None, heiß Meldung False Sperre False, Fühler offen Meldung False, bereit True, Gate bei 40 V True, bei 44,5 V True
+Via (166,00|213,67): U28.6 und R231.2 ab     Chopper ein 42.95 / aus 42.4, 46-V-Meldung 40.0, heiß Meldung True Sperre True, Fühler offen Meldung True, bereit True, Gate bei 40 V False, bei 44,5 V True
+Hinweis zur letzten Zeile: Im Modell fehlt der Leitung CHOP_FAULT_N der Pull-up; am Eingang U28.6 hält R231 dann „kein Fehler“, IO38 und TP29 (jenseits des Bruchs) haben keinen Pull-up mehr.

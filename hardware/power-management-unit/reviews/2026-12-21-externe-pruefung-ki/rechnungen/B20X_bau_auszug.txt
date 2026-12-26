@@ -1,0 +1,43 @@
+# Auszug der wirksamen Einstellungen aus dem eigenen Bau (ESP-IDF v5.5.7, Commit 90072eb93770, sdkconfig.defaults des Pakets, echte Vertragsprüfung aus A/nachgereicht)
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_BOOTLOADER_LOG_LEVEL=3
+# CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP is not set
+# CONFIG_BOOTLOADER_SKIP_VALIDATE_ON_POWER_ON is not set
+# CONFIG_BOOTLOADER_SKIP_VALIDATE_ALWAYS is not set
+CONFIG_ESPTOOLPY_FLASHMODE="dio"
+CONFIG_ESPTOOLPY_FLASHFREQ="80m"
+# CONFIG_I2C_ISR_IRAM_SAFE is not set
+# CONFIG_TWAI_ISR_IN_IRAM is not set
+CONFIG_ESP_BROWNOUT_DET_LVL=7
+# CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT is not set
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+CONFIG_ESP_INT_WDT=y
+CONFIG_ESP_INT_WDT_TIMEOUT_MS=300
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+# CONFIG_ESP_TASK_WDT_PANIC is not set
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=y
+CONFIG_FREERTOS_HZ=1000
+# CONFIG_SPI_FLASH_AUTO_SUSPEND is not set
+# CONFIG_SPI_FLASH_ROM_IMPL is not set
+CONFIG_SPI_FLASH_YIELD_DURING_ERASE=y
+CONFIG_SPI_FLASH_ERASE_YIELD_DURATION_MS=20
+CONFIG_SPI_FLASH_ERASE_YIELD_TICKS=1
+CONFIG_CONSOLE_UART_BAUDRATE=115200
+CONFIG_ESP_TASK_WDT=y
+# Abbildgrößen
+20640 build/esp32/bootloader/bootloader.bin
+346752 build/esp32/pmu_esp32.bin
+# Vertragsprüfung
+77 parameters, 13 rules, 56 events, param_table_crc32 = 0xFD16FCF7, 0 errors
+# Vorhandene Host-Tests des Pakets, mit der echten Vertragsprüfung gebaut
+1/6 Test #1: test_core ........................   Passed    0.01 sec
+2/6 Test #2: test_logic .......................   Passed    0.05 sec
+3/6 Test #3: test_app .........................   Passed    0.81 sec
+4/6 Test #4: test_recorder ....................   Passed    0.02 sec
+5/6 Test #5: test_battery .....................   Passed    0.02 sec
+6/6 Test #6: test_update ......................   Passed    0.05 sec
+100% tests passed, 0 tests failed out of 6

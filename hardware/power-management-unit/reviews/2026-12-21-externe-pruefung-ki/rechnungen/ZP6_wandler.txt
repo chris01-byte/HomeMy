@@ -1,0 +1,7 @@
+PC-Wandler (12 V), Längsschalter kurz, PC nimmt 10 W: 15,5 V überschritten nach 61 µs, nach 1 ms 24 V, nach 19 ms 42 V (U3 liefert höchstens 5,96 A)
+PC-Wandler (12 V), Längsschalter kurz, PC nimmt 57 W: 15,5 V überschritten nach 68 µs, nach 1 ms 23 V, nach 19 ms 42 V (U3 liefert höchstens 5,96 A)
+   mit Kurzschließer ab 15,5 V: Ausgang höchstens 16.0 V, Stoß bis 137 A aus den Elkos, danach U3-Ausgang bei 0.3 V und 6.0 A -> U3 begrenzt und verriegelt nach höchstens 25,5 + 162 ms
+Lift-Wandler (24 V), Längsschalter kurz: Spitze an den Hubantrieben 46 V, danach dauernd 42 V; Stoß 79 A
+   mit Kurzschließer bei 28,5 V ohne eigene Sicherung: Ausgang höchstens 28.9 V, Fehlerstrom nach 5 ms 253 A (Schwelle U2 86..115 A) -> Motion-Gate trennt sofort, Arme fallen
+   Leitung 1,0 mm² PVC: zulässig (115 x A)² = 13225 A²s; bei 253 A bis zur Abschaltung in 10 µs..1 ms höchstens 64 A²s
+Dauerleistung aus U3 bei 42 V: 116..135 W (I(OL) 2,75..3,21 A)

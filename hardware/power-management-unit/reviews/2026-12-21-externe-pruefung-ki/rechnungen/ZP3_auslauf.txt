@@ -1,0 +1,14 @@
+niedrigster Pegel an CHOP_FAULT_N während des Auslaufens (VIL SN74LVC1G11 0,8 V, ESP32 0,825 V; übliche Schaltschwelle rund 1,5 V)
+Fühler | Grenze VCC-1,0 V: Klasse 100 %, 200 % | VCC-1,25 V | VCC-1,5 V
+   -10 °C (2.12 V) | 1.18, 0.02 | 0.66, 0.02 | 0.15, 0.02
+    -5 °C (2.02 V) | 1.38, 0.02 | 0.91, 0.02 | 0.37, 0.02
+     0 °C (1.91 V) | 1.63, 0.02 | 1.14, 0.02 | 0.66, 0.02
+     5 °C (1.79 V) | 1.87, 0.44 | 1.41, 0.02 | 0.95, 0.02
+    10 °C (1.66 V) | 2.09, 0.89 | 1.70, 0.10 | 1.22, 0.02
+    15 °C (1.53 V) | 2.37, 1.43 | 1.97, 0.63 | 1.53, 0.02
+    20 °C (1.39 V) | 3.30, 3.30 | 2.22, 1.13 | 1.80, 0.30
+    25 °C (1.25 V) | 3.30, 3.30 | 2.56, 1.82 | 2.06, 0.82
+    30 °C (1.12 V) | 3.30, 3.30 | 3.30, 3.30 | 2.31, 1.31
+    35 °C (0.99 V) | 3.30, 3.30 | 3.30, 3.30 | 3.30, 3.30
+Zeit im Bereich 3,4 bis 2,6 V am Bus über R332 22 kOhm mit 0.94 mF: 6 s, beginnend 52 s nach dem Stopp bei 42 V
+Zeit im Bereich 3,4 bis 2,6 V am Bus über R332 22 kOhm mit 4.94 mF: 29 s, beginnend 273 s nach dem Stopp bei 42 V

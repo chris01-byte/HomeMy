@@ -1,0 +1,61 @@
+Leitungskapazitäten: HYS_MID 2.2 pF, HYS_MID2 8.6 pF, CHOP_SENSE zusätzlich 10.6 pF
+Zeitkonstanten: HYS_MID 1.4 us, HYS_MID2 4.4 us, CHOP_SENSE 1.03 us
+Fall                                                              f/kHz     D/%   Zusatz-    Zyklen
+                                                                                impulse je Zyklus          
+-- idealer Rückkopplungswiderstand (wie Entwurf und erster Prüfer), ohne wirksame Induktivität im Messkreis
+ideal, 0,94 mF, ESR 25 mOhm je Elko, 5,2 A                         5.20    50.8      0.00        52   Bus 42.37..43.02 V  I_C 2.58 A
+ideal, 0,94 mF, ESR 50 mOhm je Elko, 5,2 A                         6.90    51.0      0.00        69   Bus 42.37..43.02 V  I_C 2.57 A
+ideal, 0,94 mF, ESR 75 mOhm je Elko, 5,2 A                        10.20    51.5      0.00       102   Bus 42.37..43.02 V  I_C 2.55 A
+ideal, 0,94 mF, ESR 100 mOhm je Elko, 5,2 A                       19.70    53.1      0.00       197   Bus 42.37..43.02 V  I_C 2.51 A
+ideal, 0,94 mF, ESR 110 mOhm je Elko, 5,2 A                        0.10    54.7    310.00         1   Bus 42.37..43.02 V  I_C 2.47 A
+ideal, 0,94 mF, ESR 125 mOhm je Elko, 5,2 A                        0.10    60.9    749.00         1   Bus 42.35..43.02 V  I_C 2.29 A
+ideal, 0,94 mF, ESR 150 mOhm je Elko, 5,2 A                        0.10    66.0   1318.00         1   Bus 42.28..43.04 V  I_C 2.08 A
+-- ideal, aber mit 10 / 15 nH im Messkreis
+ideal, 10 nH, ESR 15 mOhm je Elko, 5,2 A                           4.80    50.4      0.00        48   Bus 42.37..43.02 V  I_C 2.58 A
+ideal, 10 nH, ESR 25 mOhm je Elko, 5,2 A                           5.20    50.8      0.00        52   Bus 42.37..43.02 V  I_C 2.58 A
+ideal, 10 nH, ESR 50 mOhm je Elko, 5,2 A                           6.90    51.0      0.00        69   Bus 42.37..43.02 V  I_C 2.57 A
+ideal, 15 nH, ESR 15 mOhm je Elko, 5,2 A                           4.80    50.4      0.00        48   Bus 42.37..43.02 V  I_C 2.58 A
+ideal, 15 nH, ESR 25 mOhm je Elko, 5,2 A                           5.20    50.8      1.02        52   Bus 20.33..43.02 V  I_C 2.58 A
+ideal, 15 nH, ESR 50 mOhm je Elko, 5,2 A                           6.90    51.2      1.00        69   Bus 19.98..43.02 V  I_C 2.57 A
+-- mit Leitungskapazität, ohne wirksame Induktivität im Messkreis
+Leitung, 0,94 mF, ESR 10 mOhm je Elko, 5,2 A                       4.50    50.8      0.00        45   Bus 42.37..43.02 V  I_C 2.58 A
+Leitung, 0,94 mF, ESR 15 mOhm je Elko, 5,2 A                       4.80    50.4      0.00        48   Bus 42.37..43.02 V  I_C 2.58 A
+Leitung, 0,94 mF, ESR 20 mOhm je Elko, 5,2 A                       5.00    51.1      0.98        50   Bus 42.37..43.02 V  I_C 2.57 A
+Leitung, 0,94 mF, ESR 25 mOhm je Elko, 5,2 A                       5.10    51.0      1.02        51   Bus 42.37..43.02 V  I_C 2.57 A
+Leitung, 0,94 mF, ESR 35 mOhm je Elko, 5,2 A                       5.60    51.7      3.00        56   Bus 42.37..43.02 V  I_C 2.55 A
+Leitung, 0,94 mF, ESR 50 mOhm je Elko, 5,2 A                       6.30    52.3      4.05        63   Bus 42.37..43.03 V  I_C 2.53 A
+Leitung, 0,94 mF, ESR 75 mOhm je Elko, 5,2 A                       7.70    56.5     10.88        77   Bus 42.37..43.03 V  I_C 2.40 A
+Leitung, 0,94 mF, ESR 100 mOhm je Elko, 5,2 A                      0.00    69.8   2905.00         0   Bus 42.41..42.88 V  I_C 1.80 A
+-- mit Leitungskapazität und 10 / 15 nH im Messkreis (ESL der Elkos 2 x 18 nH parallel, Weg C- bis Q40-Source)
+Leitung, 10 nH, ESR 15 mOhm je Elko, 5,2 A                         4.70    50.8      3.00        47   Bus 27.52..43.02 V  I_C 2.57 A
+Leitung, 10 nH, ESR 25 mOhm je Elko, 5,2 A                         5.00    51.2      3.04        50   Bus 27.69..43.02 V  I_C 2.57 A
+Leitung, 10 nH, ESR 50 mOhm je Elko, 5,2 A                         6.20    52.3      6.06        62   Bus 27.46..43.03 V  I_C 2.53 A
+Leitung, 15 nH, ESR 15 mOhm je Elko, 5,2 A                         4.60    50.8      3.04        46   Bus 19.85..43.02 V  I_C 2.57 A
+Leitung, 15 nH, ESR 25 mOhm je Elko, 5,2 A                         5.10    51.4      4.94        51   Bus 19.86..43.03 V  I_C 2.56 A
+Leitung, 15 nH, ESR 50 mOhm je Elko, 5,2 A                         6.20    52.5      8.00        62   Bus 19.90..43.03 V  I_C 2.52 A
+-- Leitungskapazität halbiert (Unsicherheit)
+halbe Leitungskapazität, 10 nH, ESR 25 mOhm                        5.10    51.2      2.02        51   Bus 27.69..43.02 V  I_C 2.57 A
+halbe Leitungskapazität, 10 nH, ESR 50 mOhm                        6.60    51.6      3.00        66   Bus 27.46..43.02 V  I_C 2.55 A
+-- weitere Betriebsfälle mit Leitungskapazität, 10 nH
+8,6 A, neu                                                         2.90    83.6      4.00        29   Bus 27.28..43.04 V  I_C 1.93 A
+1 A, neu                                                           1.80    10.1      4.00        36   Bus 27.93..43.01 V  I_C 1.52 A
+Bank 2 uH, 5,2 A                                                   5.10    51.2      3.98        51   Bus 35.07..43.03 V  I_C 2.57 A
+Bank 20 uH, 5,2 A                                                  5.00    52.8      1.98        50   Bus 23.71..43.02 V  I_C 2.53 A
+Lebensende 282 uF, 50 mOhm, 5,2 A                                  9.50    53.3      6.00        95   Bus 27.77..43.04 V  I_C 2.49 A
+mit Antrieben 4,3 mF gesamt (naeherungsweise), 8,6 A               0.68    83.4      5.00        19   Bus 27.07..43.01 V  I_C 1.93 A
+-- ein Widerstand der Rückkopplung offen (keine Hysterese), 10 nH
+   Umschaltungen je Sekunde 528600
+-- Abhilfen
+C305 = 1 nF, neu, 10 nH                                            4.50    50.9      0.00        45   Bus 42.32..43.07 V  I_C 2.58 A
+C305 = 1 nF, 50 mOhm, 10 nH                                        5.60    51.5      0.98        56   Bus 39.11..43.07 V  I_C 2.56 A
+C305 = 2,2 nF, 50 mOhm, 10 nH                                      4.50    51.2      0.00        45   Bus 42.27..43.12 V  I_C 2.58 A
+-- Beginn des dauernden Flatterns und Abhilfe C305 (Leitungskapazität, 10 nH, 5,2 A)
+   ESR  25 mOhm je Elko: C305 100 pF  20200 Einschaltungen/s | C305 2,2 nF   3700 /s, Bus 42.26..43.13 V
+   ESR  50 mOhm je Elko: C305 100 pF  43800 Einschaltungen/s | C305 2,2 nF   4500 /s, Bus 42.27..43.12 V
+   ESR  60 mOhm je Elko: C305 100 pF  61800 Einschaltungen/s | C305 2,2 nF   5000 /s, Bus 42.27..43.12 V
+   ESR  70 mOhm je Elko: C305 100 pF  88800 Einschaltungen/s | C305 2,2 nF   5700 /s, Bus 42.27..43.12 V
+   ESR  80 mOhm je Elko: C305 100 pF 140100 Einschaltungen/s | C305 2,2 nF  12500 /s, Bus 41.02..43.11 V
+   ESR  90 mOhm je Elko: C305 100 pF 363000 Einschaltungen/s | C305 2,2 nF  27800 /s, Bus 36.29..43.10 V
+   ESR 100 mOhm je Elko: C305 100 pF 367200 Einschaltungen/s | C305 2,2 nF 114900 /s, Bus 40.61..42.89 V
+   C305 2,2 nF, 8,6 A, neu: 2.20 kHz, Zusatzimpulse 0, Bus bis 43.18 V
+   C305 2,2 nF, 1 A, neu: 1.35 kHz, Zusatzimpulse 0, Bus bis 43.03 V

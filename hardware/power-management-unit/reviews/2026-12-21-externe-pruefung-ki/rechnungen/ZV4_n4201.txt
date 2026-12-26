@@ -1,0 +1,21 @@
+===== unveränderter Kern
+  taster   Linux braucht 8 s, Schreiben 1.3 s: Hauptschalter aus nach 18.4 s; Protokoll [(0.01, 'BUTTON_SHUTDOWN'), (0.81, 'HEARTBEAT_LOST'), (7.1, 'RECORDING_SAVED'), (18.41, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 1/2/5/15/16/16; Aufzeichnung des echten Fehlers überschrieben beim 16. Ausschalten
+  software Linux braucht 8 s, Schreiben 1.3 s: Hauptschalter aus nach 18.2 s; Protokoll [(0.61, 'HEARTBEAT_LOST'), (6.9, 'RECORDING_SAVED'), (18.16, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 1/2/5/15/16/16; Aufzeichnung des echten Fehlers überschrieben beim 16. Ausschalten
+  taster   Linux braucht 2 s, Schreiben 9.0 s: Hauptschalter aus nach 12.4 s; Protokoll [(0.01, 'BUTTON_SHUTDOWN'), (0.81, 'HEARTBEAT_LOST'), (12.41, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 0/0/0/0/0/0; Aufzeichnung des echten Fehlers noch da
+===== Abhilfe des Finders
+  taster   Linux braucht 8 s, Schreiben 1.3 s: Hauptschalter aus nach 18.4 s; Protokoll [(0.01, 'BUTTON_SHUTDOWN'), (18.41, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 0/0/0/0/0/0; Aufzeichnung des echten Fehlers noch da
+  software Linux braucht 8 s, Schreiben 1.3 s: Hauptschalter aus nach 18.2 s; Protokoll [(18.16, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 0/0/0/0/0/0; Aufzeichnung des echten Fehlers noch da
+  taster   Linux braucht 2 s, Schreiben 9.0 s: Hauptschalter aus nach 12.4 s; Protokoll [(0.01, 'BUTTON_SHUTDOWN'), (12.41, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 0/0/0/0/0/0; Aufzeichnung des echten Fehlers noch da
+===== eigene Fassung
+  taster   Linux braucht 8 s, Schreiben 1.3 s: Hauptschalter aus nach 18.4 s; Protokoll [(0.01, 'BUTTON_SHUTDOWN'), (18.41, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 0/0/0/0/0/0; Aufzeichnung des echten Fehlers noch da
+  software Linux braucht 8 s, Schreiben 1.3 s: Hauptschalter aus nach 18.2 s; Protokoll [(18.16, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 0/0/0/0/0/0; Aufzeichnung des echten Fehlers noch da
+  taster   Linux braucht 2 s, Schreiben 9.0 s: Hauptschalter aus nach 12.4 s; Protokoll [(0.01, 'BUTTON_SHUTDOWN'), (12.41, 'POWER_OFF')]
+           falsche Aufzeichnungen nach 1/2/5/15/16/18 Ausschaltvorgängen: 0/0/0/0/0/0; Aufzeichnung des echten Fehlers noch da

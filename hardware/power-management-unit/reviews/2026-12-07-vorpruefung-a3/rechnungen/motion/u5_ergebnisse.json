@@ -1,0 +1,53 @@
+{
+ "einbruch_36_24V_50ms": {
+  "fltmin": 3.3,
+  "t_uv_off": 0.01003657,
+  "t_uv_on": 0.06002069,
+  "gate_end": 1.0,
+  "inp_min": 1.375972
+ },
+ "einbruch_36_24V_200ms": {
+  "fltmin": 0.03,
+  "t_flt_low": 0.1290512,
+  "t_flt_high": 0.2544491,
+  "t_uv_off": 0.01003657,
+  "t_uv_on": 0.2100207,
+  "gate_end": 0.0,
+  "inp_min": 1.14332
+ },
+ "einbruch_33_25V_50ms": {
+  "fltmin": 3.3,
+  "t_uv_off": 0.01003657,
+  "t_uv_on": 0.06002069,
+  "gate_end": 1.0,
+  "inp_min": 1.298671
+ },
+ "einbruch_42_20V_100ms": {
+  "fltmin": 3.3,
+  "t_uv_off": 0.01003657,
+  "t_uv_on": 0.1100207,
+  "gate_end": 1.0,
+  "inp_min": 1.312196
+ },
+ "einbruch_36_27V_500ms_nur_U5": {
+  "fltmin": 0.03,
+  "t_flt_low": 0.2097832,
+  "t_flt_high": 0.5496748,
+  "gate_end": 0.0,
+  "inp_min": 1.155809
+ },
+ "start_42V": {
+  "fltmin": 0.03,
+  "t_flt_high": 0.17323,
+  "t_uv_on": 0.0006640176,
+  "gate_end": 0.0,
+  "inp_min": 3.097334e-09
+ },
+ "start_31V": {
+  "fltmin": 0.03,
+  "t_flt_high": 0.4246446,
+  "t_uv_on": 0.0009140176,
+  "gate_end": 0.0,
+  "inp_min": 2.286128e-09
+ }
+}

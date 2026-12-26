@@ -1,0 +1,80 @@
+Teil  Pin       Groesse                      normal  Fehler+  Fehler- |     min     max | Urteil / Quelle / Bemerkung
+U1    22        VS                            42.40    58.70   -57.00 |    -1.0    70.0 | FEHLER- UNTER MIN [TI SNOSDF6 S. 5] Akkukabel-Kurzschluss, D1 bidirektional
+U1    18/19/20  ISCP, CS-, CS+                42.40    58.70   -57.00 |    -1.0    70.0 | FEHLER- UNTER MIN [TI SNOSDF6 S. 5] wie VS; Rueckseite des Messwiderstands
+U1    2         A                             42.40    58.70   -57.00 |   -65.0    70.0 | ok [TI SNOSDF6 S. 5]
+U1    24        C gegen GND                   43.60    58.70    -1.00 |    -1.0    70.0 | ok [TI SNOSDF6 S. 5]
+U1    24-2      C gegen A                      0.10   100.60    -1.20 |    -5.0    85.0 | FEHLER+ UEBER MAX [TI SNOSDF6 S. 5] SYS geladen, COMMON auf D1-Klemmspannung
+U1    15-22     OUT gegen VS                   0.00     1.20   -58.70 |   -65.0    16.5 | ok [TI SNOSDF6 S. 5]
+U1    23-22     CAP gegen VS                  13.20    14.10     0.00 |    -0.3    15.0 | ok [TI SNOSDF6 S. 5]
+U1    23-15     CAP gegen OUT                 14.10    72.80     0.00 |    -0.3    85.0 | ok [TI SNOSDF6 S. 5]
+U1    4         UVLO                           0.80     1.11     0.00 |    -0.3    70.0 | ok [TI SNOSDF6 S. 5]
+U1    5         OV                             0.57     0.79     0.00 |    -0.3    70.0 | ok [TI SNOSDF6 S. 5]
+U1    6/7       EN/MODE                        1.70     4.80     0.00 |    -0.3    70.0 | ok [TI SNOSDF6 S. 5]
+U1    9         TMR                            1.40     1.40     0.00 |    -0.3     5.5 | ok [TI SNOSDF6 S. 5]
+U1    12        FLT                            3.45     3.45     0.00 |    -1.0    70.0 | ok [TI SNOSDF6 S. 5]
+U2    20        VS (100 Ohm/100 nF)           43.60    58.70    -1.00 |    -1.0   100.0 | ok [TI SLUSEE5E S. 7]
+U2    17/18/19  CS-, CS+, ISCP                43.60    58.70    -1.00 |    -1.0   100.0 | ok [TI SLUSEE5E S. 7]
+U2    13        SRC                           43.60    58.70    -5.20 |   -30.0   100.0 | ok [TI SLUSEE5E S. 7]
+U2    12        BST gegen GND                 56.60    71.70    -5.20 |   -30.0   112.0 | ok [TI SLUSEE5E S. 7]
+U2    12/14/15  BST/PD/PU gegen SRC           13.00    15.60     0.00 |    -0.3    16.0 | ok [TI SLUSEE5E S. 7]
+U2    1         EN/UVLO                        1.85     2.49     0.00 |    -1.0    20.0 | ok [TI SLUSEE5E S. 7]
+U2    3/4/5     INP, FLT_T, FLT_I              3.35     3.35     0.00 |    -1.0    20.0 | ok [TI SLUSEE5E S. 7]
+U2    7         IMON                           2.30     7.50     0.00 |    -1.0     7.5 | ok [TI SLUSEE5E S. 7] interne Begrenzung
+U3    1/2/5     IN, IN_SYS                    43.60    58.70    -1.00 |    -0.3    67.0 | FEHLER- UNTER MIN [TI SLVSE94G S. 5] IN -0,3 V; negativ nur bei Zweitfehler (D404 klemmt bei rund -1 V)
+U3    17/18     OUT                           43.60    58.70    -0.80 |    -0.3    67.0 | FEHLER- UNTER MIN [TI SLVSE94G S. 5] Schottky am Ausgang wie von TI vorgesehen (S. 37-38)
+U3    6         UVLO                           2.17     2.93     0.00 |    -0.3    67.0 | ok [TI SLVSE94G S. 5]
+U3    7         OVP                            1.06     1.43     0.00 |    -0.3     5.5 | ok [TI SLVSE94G S. 5]
+U3    12        SHDN                           3.37     4.53     0.00 |    -0.3     5.5 | ok [TI SLVSE94G S. 5]
+U3    15        PGTH                           2.17     2.93     0.00 |    -0.3    67.0 | ok [TI SLVSE94G S. 5]
+U4    1/2/5     IN, IN_SYS                    43.60    58.70    -1.00 |    -0.3    67.0 | FEHLER- UNTER MIN [TI SLVSE94G S. 5] IN -0,3 V; negativ nur bei Zweitfehler (D404 klemmt bei rund -1 V)
+U4    17/18     OUT                           43.60    58.70    -0.80 |    -0.3    67.0 | FEHLER- UNTER MIN [TI SLVSE94G S. 5] Schottky am Ausgang wie von TI vorgesehen (S. 37-38)
+U4    6         UVLO                           2.17     2.93     0.00 |    -0.3    67.0 | ok [TI SLVSE94G S. 5]
+U4    7         OVP                            1.06     1.43     0.00 |    -0.3     5.5 | ok [TI SLVSE94G S. 5]
+U4    12        SHDN                           3.37     4.53     0.00 |    -0.3     5.5 | ok [TI SLVSE94G S. 5]
+U4    15        PGTH                           2.17     2.93     0.00 |    -0.3    67.0 | ok [TI SLVSE94G S. 5]
+U5    3         IN+                            1.85     2.49     0.00 |    -0.5     7.0 | ok [TI SBOS300C S. 4 (B-Fassung)] auch bei V3V3 = 0 zulaessig
+U5    6         V+                             3.35     3.35     0.00 |    -0.5     7.0 | ok [TI SBOS300C S. 4 (B-Fassung)]
+U5    1         OUT                            3.35     3.35     0.00 |    -0.5     7.0 | ok [TI SBOS300C S. 4 (B-Fassung)]
+U11   8/9/10    VBUS, IN-, IN+                42.40    58.70   -57.00 |    -0.3    85.0 | FEHLER- UNTER MIN [TI SLYS021A S. 3] 10 Ohm je Pin: bis rund 5 A statt 5 mA
+U11   6         VS                             3.35     3.35     0.00 |    -0.3     6.0 | ok [TI SLYS021A S. 3]
+U11   3/4/5     ALERT, SDA, SCL                3.35     3.35     0.00 |    -0.3     6.0 | ok [TI SLYS021A S. 3]
+U13   3         VCC                            5.10     7.00     0.00 |    -0.3     7.0 | ok [TI SLLSES9D S. 6] E5 entschieden: Wandler schaltet erst bei 5,75..7 V ab
+U13   5         VIO                            3.35     3.35     0.00 |    -0.3     7.0 | ok [TI SLLSES9D S. 6]
+U13   6/7       CANL, CANH                     5.00    42.40   -42.40 |   -70.0    70.0 | ok [TI SLLSES9D S. 6] Kabelkurzschluss gegen Akku
+U13   1/8       TXD, STB                       3.35     3.35     0.00 |    -0.3     3.5 | ok [TI SLLSES9D S. 6]
+U15   1         IN (9,98 kOhm)                42.40    58.70   -57.00 |   -80.0    80.0 | ok [Linear 3014bfa S. 2]
+U15   4         ADJ                            1.24     1.24     0.00 |    -7.0     7.0 | ok [Linear 3014bfa S. 2]
+U15   5         OUT                            3.45     3.45     0.00 |   -60.0    60.0 | ok [Linear 3014bfa S. 2]
+U16   1         VIN                            3.45     3.45     0.00 |    -0.3    33.0 | ok [Linear 2954fa S. 2]
+U16   2         PB                             3.45     3.45     0.00 |    -6.0    33.0 | ok [Linear 2954fa S. 2]
+U16   5         INT                            3.45     3.45     0.00 |    -0.3    10.0 | ok [Linear 2954fa S. 2]
+U16   6         EN                             3.45     3.45     0.00 |    -0.3    33.0 | ok [Linear 2954fa S. 2]
+U16   8         KILL                           3.45     3.45     0.00 |    -0.3     7.0 | ok [Linear 2954fa S. 2]
+U16   3/7       ONT, PDT                       1.30     1.30     0.00 |    -0.3     2.7 | ok [Linear 2954fa S. 2]
+U21   5         V+                             3.45     3.45     0.00 |     0.0     6.0 | ok [Linear 69931234fb S. 2]
+U21   1         TRIG gegen V+                  0.00     0.00     0.00 |   -99.0     0.3 | ok [Linear 69931234fb S. 2] U64 an derselben Versorgung
+U30   5/8       EN, IN                        46.00    69.40    -6.00 |    -0.3   105.0 | FEHLER- UNTER MIN [TI SBVS162B S. 4] Kurzschluss am Armkabel: Bus schwingt negativ
+U30   1-8       OUT gegen IN                 -33.00    10.00   -60.00 |  -105.0     0.3 | FEHLER+ UEBER MAX [TI SBVS162B S. 4] Bus bricht schneller zusammen als CHOP_10V
+U30   2         FB                             1.19     1.21     0.00 |    -0.3     2.0 | ok [TI SBVS162B S. 4]
+U31   2         VIN                           10.25    10.65     0.00 |    -0.3    18.0 | ok [TI SBOS410O S. 5]
+U31   6         VOUT                           2.50     2.60     0.00 |    -0.3     5.5 | ok [TI SBOS410O S. 5]
+U32   3         VCC                           10.25    10.65     0.00 |    -0.3    38.0 | ok [TI SLCS006Z S. 5 (B-Fassung)]
+U32   5         IN1+                           2.69     4.06    -0.35 |    -0.3    38.0 | FEHLER- UNTER MIN [TI SLCS006Z S. 5 (B-Fassung)] negativ nur ueber 160 kOhm, 37 uA
+U32   6         IN2-                           2.50     3.78    -0.33 |    -0.3    38.0 | FEHLER- UNTER MIN [TI SLCS006Z S. 5 (B-Fassung)] negativ nur ueber 174 kOhm
+U32   9/10      IN3+/IN4-                      2.50    10.70    -0.40 |    -0.3    38.0 | FEHLER- UNTER MIN [TI SLCS006Z S. 5 (B-Fassung)] BAT54S, 10 kOhm
+U32   1/2/13/14 Ausgaenge                     10.25    10.65     0.00 |    -0.3    38.0 | ok [TI SLCS006Z S. 5 (B-Fassung)]
+U33   1         VDD                           10.25    10.65     0.00 |    -0.3    20.0 | ok [TI SLUSAW9F S. 7]
+U33   5/6       IN-, IN+                      10.25    10.65     0.00 |    -0.3    20.0 | ok [TI SLUSAW9F S. 7]
+U33   3         OUTL                          10.25    15.90     0.00 |    -0.3    20.0 | ok [TI SLUSAW9F S. 7] D62 15 V am Gate
+U34   4-3       VCE                            3.35     3.35     0.00 |    -7.0    80.0 | ok [Vishay 83465 S. 2]
+U34   1         IF in mA                       2.00     2.10     0.00 |     0.0    50.0 | ok [Vishay 83465 S. 2]
+U35   4-3       VCE                            3.35     3.35     0.00 |    -7.0    80.0 | ok [Vishay 83465 S. 2]
+U35   1         IF in mA                       2.00     2.10     0.00 |     0.0    50.0 | ok [Vishay 83465 S. 2]
+U400  4-3       VCE                            3.35     3.35     0.00 |    -7.0    80.0 | ok [Vishay 83465 S. 2]
+U400  1         IF in mA                       2.00     2.10     0.00 |     0.0    50.0 | ok [Vishay 83465 S. 2]
+U36   6         VDD                            2.50     2.60     0.00 |    -0.3     7.0 | ok [TI SBVS050N S. 5]
+U36   1/3/5     RESET, MR, SENSE               2.50     2.60     0.00 |    -0.3     7.0 | ok [TI SBVS050N S. 5]
+U51   1/3/5/6/7 VDD, EN, SET1, WDI, WDO        3.35     3.35     0.00 |    -0.3     7.0 | ok [TI SNVSB66A S. 4]
+U401  1/4/5     VOUT, ON, VIN                  3.35     3.35     0.00 |    -0.3     6.0 | ok [TI SLVS832D S. 3]
+
+Zeilen mit Ueberschreitung: 13

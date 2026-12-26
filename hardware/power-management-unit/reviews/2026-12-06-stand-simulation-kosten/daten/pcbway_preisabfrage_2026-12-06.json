@@ -1,0 +1,4103 @@
+{
+ "meta": {
+  "purpose": "Price research only. Nothing ordered, no login, no upload, no cart, no personal data entered.",
+  "lookup_date_utc": "2026-12-06 (approx. 16:20-17:00 UTC)",
+  "pcbway_server_date_sent_by_form": "2026-12-07 (GMT+8)",
+  "currency": "USD as displayed by the site (EN / USD)",
+  "visitor_state": "anonymous visitor, no account (no member discount, no coupon applied)",
+  "method": "Headless Chromium (Playwright) drove the public calculator pages by clicking the form options and the \"Calculate\" button. Prices were read from the page and from the JSON the page itself fetches on Calculate: POST https://www.pcbway.com/Quote/GetDeliveryDays/ (prices + build times), GET https://www.pcbway.com/order/CalcShip (shipping + weight), POST https://www.pcbway.com/Quote/CalcOrderOnline/ (total), GET https://www.pcbway.com/Order/GetShipTypeIncludePrice (shipping method list). No bot wall or captcha was encountered.",
+  "destination": "Germany",
+  "caveats": [
+   "Every quote carries the site notice \"Final price is subject to our review.\"",
+   "Advanced-options section of the form says: \"We may add extra cost for these special options which will be confirmed after review.\"",
+   "Customs duties and German import VAT are not included in any figure.",
+   "The calculator has no input for hole count (about 1950 plated holes) or for the number/diameter of press-fit holes; these cannot influence the instant quote."
+  ],
+  "hinweis": "Bereinigte Kopie der Preisabfrage; Bildschirmfotos und Rohdaten der Sitzung sind nicht im Repository. Dateinamen in screenshot-Feldern sind nur Verweise."
+ },
+ "board_requested": {
+  "size_mm": "280 x 260",
+  "layers": 4,
+  "material": "FR-4",
+  "thickness_mm": 1.6,
+  "outer_copper": "2 oz (70 um)",
+  "inner_copper": "1 oz (35 um)",
+  "min_track_spacing": "0.2 mm (8/8 mil) nominal, 0.15 mm (about 6 mil) clearance in places",
+  "min_hole": "0.3 mm vias, 18 holes of 0.2 mm",
+  "finish": "ENIG 1U\" (HASL lead-free for comparison)",
+  "mask_silk": "green / white",
+  "vias": "tented",
+  "plated_holes": "about 1950, of which 48 press-fit (finished 1.475 mm, tight tolerance)",
+  "quantities": [
+   5,
+   10
+  ]
+ },
+ "option_availability_observed_in_standard_calculator": {
+  "fr4_tg_for_4_layers": "With 4 layers selected the generic buttons \"TG 130-140\", \"TG 150-160\" and \"TG 170-180\" are greyed out (class \"unclickbtn\"); only \"S1000H TG150\" (pre-selected default) and \"S1000-2M TG170\" can be chosen. Observed for both 1 oz and 2 oz outer copper. A TG130-140 price therefore does not exist in the standard calculator for this board; it exists in the Advanced PCB calculator (\"Tg140 FR-4\", Shengyi S1141).",
+  "tg_buttons_state": {
+   "tgOptions_2layer_1oz_default": [
+    {
+     "id": "atg130",
+     "text": "TG 130-140",
+     "cls": "filter-tag",
+     "visible": true
+    },
+    {
+     "id": "atg150",
+     "text": "TG 150-160",
+     "cls": "filter-tag active",
+     "visible": true
+    },
+    {
+     "id": "atg170",
+     "text": "TG 170-180",
+     "cls": "filter-tag",
+     "visible": true
+    },
+    {
+     "id": "S1000HTG150",
+     "text": "S1000H TG150",
+     "cls": "filter-tag",
+     "visible": true
+    },
+    {
+     "id": "S1000HTG170",
+     "text": "S1000-2M TG170",
+     "cls": "filter-tag",
+     "visible": true
+    }
+   ],
+   "tgHidden_2layer_1oz_default": "TG150",
+   "tgOptions_4layer_1oz": [
+    {
+     "id": "atg130",
+     "text": "TG 130-140",
+     "cls": "filter-tag unclickbtn",
+     "visible": true
+    },
+    {
+     "id": "atg150",
+     "text": "TG 150-160",
+     "cls": "filter-tag unclickbtn",
+     "visible": true
+    },
+    {
+     "id": "atg170",
+     "text": "TG 170-180",
+     "cls": "filter-tag unclickbtn",
+     "visible": true
+    },
+    {
+     "id": "S1000HTG150",
+     "text": "S1000H TG150",
+     "cls": "filter-tag active",
+     "visible": true
+    },
+    {
+     "id": "S1000HTG170",
+     "text": "S1000-2M TG170",
+     "cls": "filter-tag",
+     "visible": true
+    }
+   ],
+   "tgHidden_4layer_1oz": "S1000H TG150",
+   "tgOptions_4layer_2oz": [
+    {
+     "id": "atg130",
+     "text": "TG 130-140",
+     "cls": "filter-tag unclickbtn",
+     "visible": true
+    },
+    {
+     "id": "atg150",
+     "text": "TG 150-160",
+     "cls": "filter-tag unclickbtn",
+     "visible": true
+    },
+    {
+     "id": "atg170",
+     "text": "TG 170-180",
+     "cls": "filter-tag unclickbtn",
+     "visible": true
+    },
+    {
+     "id": "S1000HTG150",
+     "text": "S1000H TG150",
+     "cls": "filter-tag active",
+     "visible": true
+    },
+    {
+     "id": "S1000HTG170",
+     "text": "S1000-2M TG170",
+     "cls": "filter-tag",
+     "visible": true
+    }
+   ],
+   "tgHidden_4layer_2oz": "S1000H TG150"
+  },
+  "form_note_for_2oz": "*Requirement of Min Track/Spacing: ≥ 6.5/6.5mil for sample orders, or ≥ 7/7mil for bulk orders. (shown under \"Finished copper\" when 2 oz Cu is selected)",
+  "form_note_inner_1oz": "*Requirement of Min Track/Spacing: ≥ 3/3mil for sample orders, or ≥ 3.5/3.5mil for bulk orders. (shown under \"Inner Copper\" 1 oz)",
+  "press_fit_option": "Checkbox \"Press-fit holes\" under \"Customized Services and Advanced Options\". Tooltip: \"Press-fit holes are holes are designed to accept components with press-fit pins. ... Tolerance：+/-0.05mm.\"",
+  "line_switch": "With 2 oz outer copper, selecting 6/6 mil OR min hole 0.2 mm OR press-fit holes moves the quote from FactoryId 1 (4-5 days, express options offered) to FactoryId 2 (9-10 days, no express option). With 1 oz outer copper, 6/6 mil and 0.2 mm min hole did not change price or line (reference runs). Min hole 0.25 mm at 2 oz did not change price or line.",
+  "hasl_tg170_form_quirk": "Selecting \"S1000-2M TG170\" after \"HASL lead free\" silently switched the finish back to ENIG; selecting TG first and HASL second worked. Only runs whose transmitted parameters matched the intended set are reported."
+ },
+ "pcb_quotes_standard_calculator": [
+  {
+   "id": "pcb_q5_base",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 328.66,
+   "pcb_price_per_piece_usd": 65.73,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 328.66
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 430.29
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 384.79
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 378.88,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_base_full.png"
+  },
+  {
+   "id": "pcb_q5_s1000_2m_tg170",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 334.05,
+   "pcb_price_per_piece_usd": 66.81,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 334.05
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 435.55
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 390.18
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 384.27,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_s1000_2m_tg170_full.png"
+  },
+  {
+   "id": "pcb_q5_lw6",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 503.54,
+   "pcb_price_per_piece_usd": 100.71,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 503.54
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 553.76,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_lw6_full.png"
+  },
+  {
+   "id": "pcb_q5_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 518.88,
+   "pcb_price_per_piece_usd": 103.78,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 518.88
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 569.1,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_hole02_full.png"
+  },
+  {
+   "id": "pcb_q5_lw6_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 518.88,
+   "pcb_price_per_piece_usd": 103.78,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 518.88
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 569.1,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_lw6_hole02_full.png"
+  },
+  {
+   "id": "pcb_q5_hasl",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 290.95,
+   "pcb_price_per_piece_usd": 58.19,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 290.95
+    },
+    {
+     "build_time": "express 24hours",
+     "hours": 24,
+     "pcb_price_usd": 612.57
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 403.2
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 347.07
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 341.17,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_hasl_full.png"
+  },
+  {
+   "id": "pcb_q5_hasl_lw6_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 490.48,
+   "pcb_price_per_piece_usd": 98.1,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 490.48
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 540.7,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_hasl_lw6_hole02_full.png"
+  },
+  {
+   "id": "pcb_q5_pressfit",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 518.88,
+   "pcb_price_per_piece_usd": 103.78,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 518.88
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 569.1,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_pressfit_full.png"
+  },
+  {
+   "id": "pcb_q5_pressfit_lw6_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 534.49,
+   "pcb_price_per_piece_usd": 106.9,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 534.49
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 584.71,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_pressfit_lw6_hole02_full.png"
+  },
+  {
+   "id": "pcb_q5_cu1oz_ref",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "1 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 248.43,
+   "pcb_price_per_piece_usd": 49.69,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 248.43
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 352.01
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 295.9
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 298.65,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_cu1oz_ref_full.png"
+  },
+  {
+   "id": "pcb_q5_hole025",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.25",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 328.66,
+   "pcb_price_per_piece_usd": 65.73,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 328.66
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 430.29
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 384.79
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 378.88,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_hole025_full.png"
+  },
+  {
+   "id": "pcb_q5_pressfit_lw6_hole02_s1000_2m_tg170",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 534.49,
+   "pcb_price_per_piece_usd": 106.9,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 534.49
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 584.71,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_pressfit_lw6_hole02_s1000_2m_tg170_full.png"
+  },
+  {
+   "id": "pcb_q5_lw6_hole02_s1000_2m_tg170",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 518.88,
+   "pcb_price_per_piece_usd": 103.78,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 518.88
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 569.1,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_lw6_hole02_s1000_2m_tg170_full.png"
+  },
+  {
+   "id": "pcb_q5_hasl_pressfit",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 490.48,
+   "pcb_price_per_piece_usd": 98.1,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 490.48
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 540.7,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_hasl_pressfit_full.png"
+  },
+  {
+   "id": "pcb_q5_cu1oz_lw6_ref",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "1 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 248.43,
+   "pcb_price_per_piece_usd": 49.69,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 248.43
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 352.01
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 295.9
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 298.65,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_cu1oz_lw6_ref_full.png"
+  },
+  {
+   "id": "pcb_q5_cu1oz_hole02_ref",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "1 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 248.43,
+   "pcb_price_per_piece_usd": 49.69,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 248.43
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 352.01
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 295.9
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 298.65,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_cu1oz_hole02_ref_full.png"
+  },
+  {
+   "id": "pcb_q5_hasl_s1000_2m_tg170_fixed",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 296.33,
+   "pcb_price_per_piece_usd": 59.27,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 296.33
+    },
+    {
+     "build_time": "express 24hours",
+     "hours": 24,
+     "pcb_price_usd": 617.83
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 408.58
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 352.47
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 346.55,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q5_hasl_s1000_2m_tg170_fixed_full.png"
+  },
+  {
+   "id": "pcb_q10_base",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 425.91,
+   "pcb_price_per_piece_usd": 42.59,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 425.91
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 535.46
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 480.68
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 491.9,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_base_full.png"
+  },
+  {
+   "id": "pcb_q10_s1000_2m_tg170",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 436.43,
+   "pcb_price_per_piece_usd": 43.64,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 436.43
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 545.97
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 491.2
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 502.42,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_s1000_2m_tg170_full.png"
+  },
+  {
+   "id": "pcb_q10_lw6",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 670.82,
+   "pcb_price_per_piece_usd": 67.08,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 670.82
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 736.81,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_lw6_full.png"
+  },
+  {
+   "id": "pcb_q10_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 701.78,
+   "pcb_price_per_piece_usd": 70.18,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 701.78
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 767.77,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_hole02_full.png"
+  },
+  {
+   "id": "pcb_q10_lw6_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 701.78,
+   "pcb_price_per_piece_usd": 70.18,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 701.78
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 767.77,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_lw6_hole02_full.png"
+  },
+  {
+   "id": "pcb_q10_hasl",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 398.72,
+   "pcb_price_per_piece_usd": 39.87,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 398.72
+    },
+    {
+     "build_time": "express 24hours",
+     "hours": 24,
+     "pcb_price_usd": 708.88
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 498.65
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 443.87
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 464.71,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_hasl_full.png"
+  },
+  {
+   "id": "pcb_q10_hasl_lw6_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 673.37,
+   "pcb_price_per_piece_usd": 67.34,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 673.37
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 739.36,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_hasl_lw6_hole02_full.png"
+  },
+  {
+   "id": "pcb_q10_pressfit",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 701.78,
+   "pcb_price_per_piece_usd": 70.18,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 701.78
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 767.77,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_pressfit_full.png"
+  },
+  {
+   "id": "pcb_q10_pressfit_lw6_hole02",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 733.01,
+   "pcb_price_per_piece_usd": 73.3,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 733.01
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 799,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_pressfit_lw6_hole02_full.png"
+  },
+  {
+   "id": "pcb_q10_cu1oz_ref",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "1 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 325.97,
+   "pcb_price_per_piece_usd": 32.6,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 325.97
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 427.66
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 382.1
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 391.96,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_cu1oz_ref_full.png"
+  },
+  {
+   "id": "pcb_q10_hole025",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.25",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 425.91,
+   "pcb_price_per_piece_usd": 42.59,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 425.91
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 535.46
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 480.68
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 491.9,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_hole025_full.png"
+  },
+  {
+   "id": "pcb_q10_pressfit_lw6_hole02_s1000_2m_tg170",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 733.01,
+   "pcb_price_per_piece_usd": 73.3,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 733.01
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 799,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_pressfit_lw6_hole02_s1000_2m_tg170_full.png"
+  },
+  {
+   "id": "pcb_q10_lw6_hole02_s1000_2m_tg170",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 1U\")",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 701.78,
+   "pcb_price_per_piece_usd": 70.18,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 701.78
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 767.77,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_lw6_hole02_s1000_2m_tg170_full.png"
+  },
+  {
+   "id": "pcb_q10_hasl_pressfit",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000H TG150",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 673.37,
+   "pcb_price_per_piece_usd": 67.34,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 673.37
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 739.36,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_hasl_pressfit_full.png"
+  },
+  {
+   "id": "pcb_q10_hasl_s1000_2m_tg170_fixed",
+   "calculator": "Standard PCB instant quote (https://www.pcbway.com/orderonline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "FR-4",
+    "fr4_tg": "S1000-2M TG170",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "Tenting vias",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)"
+   },
+   "standard_build_time": "4-5 days",
+   "pcb_price_usd": 409.48,
+   "pcb_price_per_piece_usd": 40.95,
+   "production_line_factory_id": 1,
+   "all_build_time_options": [
+    {
+     "build_time": "4-5 days",
+     "hours": 96,
+     "pcb_price_usd": 409.48
+    },
+    {
+     "build_time": "express 24hours",
+     "hours": 24,
+     "pcb_price_usd": 719.26
+    },
+    {
+     "build_time": "express 48hours",
+     "hours": 48,
+     "pcb_price_usd": 509.16
+    },
+    {
+     "build_time": "express 72hours",
+     "hours": 72,
+     "pcb_price_usd": 454.39
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 475.47,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/pcb_q10_hasl_s1000_2m_tg170_fixed_full.png"
+  }
+ ],
+ "pcb_quotes_advanced_calculator": [
+  {
+   "id": "advpcb_q5_tg140",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg140 FR-4",
+    "fr4_tg": "Tg140 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 439.07,
+   "pcb_price_per_piece_usd": 87.81,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 439.07
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 489.29,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q5_tg140_full.png"
+  },
+  {
+   "id": "advpcb_q5_tg150",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 453.84,
+   "pcb_price_per_piece_usd": 90.77,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 453.84
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 504.06,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q5_tg150_full.png"
+  },
+  {
+   "id": "advpcb_q5_tg170",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg170 FR-4",
+    "fr4_tg": "Tg170 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 461.22,
+   "pcb_price_per_piece_usd": 92.24,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 461.22
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 511.44,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q5_tg170_full.png"
+  },
+  {
+   "id": "advpcb_q5_tg150_hasl",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 446.7,
+   "pcb_price_per_piece_usd": 89.34,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 446.7
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 496.92,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q5_tg150_hasl_full.png"
+  },
+  {
+   "id": "advpcb_q5_tg150_lw6_hole02",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 468.61,
+   "pcb_price_per_piece_usd": 93.72,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 468.61
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 518.83,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q5_tg150_lw6_hole02_full.png"
+  },
+  {
+   "id": "advpcb_q5_tg150_pressfit",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 482.24,
+   "pcb_price_per_piece_usd": 96.45,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 482.24
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 532.46,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q5_tg150_pressfit_full.png"
+  },
+  {
+   "id": "advpcb_q5_tg170_pressfit_lw6_hole02",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 5,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg170 FR-4",
+    "fr4_tg": "Tg170 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 504.39,
+   "pcb_price_per_piece_usd": 100.88,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 504.39
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.27,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 554.61,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q5_tg170_pressfit_lw6_hole02_full.png"
+  },
+  {
+   "id": "advpcb_q10_tg140",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg140 FR-4",
+    "fr4_tg": "Tg140 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 586.75,
+   "pcb_price_per_piece_usd": 58.68,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 586.75
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 652.74,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q10_tg140_full.png"
+  },
+  {
+   "id": "advpcb_q10_tg150",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 616.29,
+   "pcb_price_per_piece_usd": 61.63,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 616.29
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 682.28,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q10_tg150_full.png"
+  },
+  {
+   "id": "advpcb_q10_tg170",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg170 FR-4",
+    "fr4_tg": "Tg170 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 631.05,
+   "pcb_price_per_piece_usd": 63.11,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 631.05
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 697.04,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q10_tg170_full.png"
+  },
+  {
+   "id": "advpcb_q10_tg150_hasl",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "HASL lead free",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 579.36,
+   "pcb_price_per_piece_usd": 57.94,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 579.36
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 645.35,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q10_tg150_hasl_full.png"
+  },
+  {
+   "id": "advpcb_q10_tg150_lw6_hole02",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": false,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 645.82,
+   "pcb_price_per_piece_usd": 64.58,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 645.82
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 711.81,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q10_tg150_lw6_hole02_full.png"
+  },
+  {
+   "id": "advpcb_q10_tg150_pressfit",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg150 FR-4",
+    "fr4_tg": "Tg150 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "8/8mil",
+    "min_hole_mm": "0.3",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 644.69,
+   "pcb_price_per_piece_usd": 64.47,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 644.69
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 710.68,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q10_tg150_pressfit_full.png"
+  },
+  {
+   "id": "advpcb_q10_tg170_pressfit_lw6_hole02",
+   "calculator": "Advanced PCB instant quote (https://www.pcbway.com/HighQualityOrderOnline.aspx)",
+   "quantity_pcs": 10,
+   "options_sent_to_calculator": {
+    "size_mm": "280 x 260",
+    "board_type": "Single pieces, 1 design",
+    "layers": 4,
+    "material": "Tg170 FR-4",
+    "fr4_tg": "Tg170 FR-4",
+    "thickness_mm": "1.6",
+    "min_track_spacing": "6/6mil",
+    "min_hole_mm": "0.2",
+    "solder_mask": "Green",
+    "silkscreen": "White",
+    "edge_connector_gold_fingers": "No",
+    "surface_finish": "Immersion gold (ENIG 2U\")",
+    "via_process": "(no such option on this calculator)",
+    "finished_outer_copper": "2 oz Cu",
+    "inner_copper_oz": "1",
+    "press_fit_holes": true,
+    "impedance_control": false,
+    "castellated_holes": false,
+    "hole_copper": "Standard (20um)",
+    "ship_to": "Germany (country id 49)",
+    "ship_method": "DHL (id 1)",
+    "pcb_type": "Through hole board",
+    "board_spec": "IPC 6012 Class 2",
+    "note": "ENIG 2U\" is the thinnest gold offered on this calculator (no 1U\" option); no via-process option on this form"
+   },
+   "standard_build_time": "9-10 days",
+   "pcb_price_usd": 689.28,
+   "pcb_price_per_piece_usd": 68.93,
+   "production_line_factory_id": 2,
+   "all_build_time_options": [
+    {
+     "build_time": "9-10 days",
+     "hours": 216,
+     "pcb_price_usd": 689.28
+    }
+   ],
+   "shipping_dhl_germany": {
+    "price_usd": 65.99,
+    "weight_kg_assumed_by_site": 2.55,
+    "transit_business_days": "2-4"
+   },
+   "total_pcb_plus_dhl_usd": 755.27,
+   "site_notes": [
+    "Final price is subject to our review.",
+    "Notice: Customs duties and VAT are not included!"
+   ],
+   "real_calculator_output": true,
+   "screenshot": "shots/advpcb_q10_tg170_pressfit_lw6_hole02_full.png"
+  }
+ ],
+ "shipping_to_germany": {
+  "note": "Shipping depends on quantity (weight) only in these runs; the same figures were returned for every option set of a given quantity.",
+  "pcb_5_pcs": {
+   "weight_kg_assumed_by_site": 1.27,
+   "methods": [
+    {
+     "method": "DHL",
+     "price_usd": 50.22,
+     "transit_business_days": "2-4",
+     "site_text": "DHL $50.22 2-4 business days"
+    },
+    {
+     "method": "Design Delivery via Email",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Design Delivery via Email $0.00 business days"
+    },
+    {
+     "method": "DHL(DTP)",
+     "price_usd": 50.22,
+     "transit_business_days": "2-4",
+     "site_text": "DHL(DTP) $50.22 2-4 business days"
+    },
+    {
+     "method": "DHL(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "DHL(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-IP(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "FedEx-IP(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-FICP",
+     "price_usd": 39.95,
+     "transit_business_days": "4-6",
+     "site_text": "FedEx-FICP $39.95 4-6 business days"
+    },
+    {
+     "method": "FedEx-FICP(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "FedEx-FICP(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-IP",
+     "price_usd": 38.97,
+     "transit_business_days": "4-6",
+     "site_text": "FedEx-IP $38.97 4-6 business days"
+    },
+    {
+     "method": "Global Standard Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Standard Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "Global Economy Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Economy Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "Global Direct Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Direct Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "EMS",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "EMS This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "China Post",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "China Post Product amount ≤ $60"
+    },
+    {
+     "method": "PostNL International Mail",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "PostNL International Mail Product amount ≤ $80"
+    },
+    {
+     "method": "E-packet",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "E-packet Product amount ≤ $60"
+    },
+    {
+     "method": "Other shipping way",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Other shipping way Contact us for more shipping methods"
+    }
+   ],
+   "screenshot": "shots/pcb_q5_base_shipmethods_DE.png"
+  },
+  "pcb_10_pcs": {
+   "weight_kg_assumed_by_site": 2.55,
+   "methods": [
+    {
+     "method": "DHL",
+     "price_usd": 65.99,
+     "transit_business_days": "2-4",
+     "site_text": "DHL $65.99 2-4 business days"
+    },
+    {
+     "method": "Design Delivery via Email",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Design Delivery via Email $0.00 business days"
+    },
+    {
+     "method": "DHL(DTP)",
+     "price_usd": 65.99,
+     "transit_business_days": "2-4",
+     "site_text": "DHL(DTP) $65.99 2-4 business days"
+    },
+    {
+     "method": "DHL(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "DHL(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-IP(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "FedEx-IP(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-FICP",
+     "price_usd": 47.2,
+     "transit_business_days": "4-6",
+     "site_text": "FedEx-FICP $47.20 4-6 business days"
+    },
+    {
+     "method": "FedEx-FICP(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "FedEx-FICP(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-IP",
+     "price_usd": 49.16,
+     "transit_business_days": "4-6",
+     "site_text": "FedEx-IP $49.16 4-6 business days"
+    },
+    {
+     "method": "Global Standard Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Standard Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "Global Economy Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Economy Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "Global Direct Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Direct Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "EMS",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "EMS This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "China Post",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "China Post China Post isn't available for the parcel over 2kg weight."
+    },
+    {
+     "method": "PostNL International Mail",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "PostNL International Mail PostNL isn't available for the parcel over 2kg weight."
+    },
+    {
+     "method": "E-packet",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "E-packet E-packet isn't available for the parcel over 2kg weight."
+    },
+    {
+     "method": "Other shipping way",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Other shipping way Contact us for more shipping methods"
+    }
+   ],
+   "screenshot": "shots/pcb_q10_base_shipmethods_DE.png"
+  },
+  "dhl_tooltip": "There might be import custom duties&Tax and DHL custom clearance fee, if your order value exceed the custom threshold. The specifics are subject to the customs of the destination country.",
+  "dhl_dtp_tooltip": "DHL DTP service will pre-pay the custom & tax fee. DHL may contact receivers for necessary information or clarification to clear shipments, regardless of the Incoterm used.",
+  "assembly_only_page": {
+   "weight_kg_assumed_by_site": 0.5,
+   "methods": [
+    {
+     "method": "DHL",
+     "price_usd": 33.16,
+     "transit_business_days": "2-4",
+     "site_text": "DHL $33.16 2-4 business days"
+    },
+    {
+     "method": "Design Delivery via Email",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Design Delivery via Email $0.00 business days"
+    },
+    {
+     "method": "DHL(DTP)",
+     "price_usd": 33.16,
+     "transit_business_days": "2-4",
+     "site_text": "DHL(DTP) $33.16 2-4 business days"
+    },
+    {
+     "method": "DHL(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "DHL(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-IP(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "FedEx-IP(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-FICP",
+     "price_usd": 27.29,
+     "transit_business_days": "4-6",
+     "site_text": "FedEx-FICP $27.29 4-6 business days"
+    },
+    {
+     "method": "FedEx-FICP(IOSS)",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "FedEx-FICP(IOSS) This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "FedEx-IP",
+     "price_usd": 30.23,
+     "transit_business_days": "4-6",
+     "site_text": "FedEx-IP $30.23 4-6 business days"
+    },
+    {
+     "method": "Global Standard Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Standard Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "Global Economy Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Economy Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "Global Direct Shipping",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Global Direct Shipping Product amount ≤ $150.00"
+    },
+    {
+     "method": "EMS",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "EMS This logistics is not available. (Please contact your service representative if you have to choose this option.)"
+    },
+    {
+     "method": "China Post",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "China Post Product amount ≤ $60"
+    },
+    {
+     "method": "PostNL International Mail",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "PostNL International Mail Product amount ≤ $80"
+    },
+    {
+     "method": "E-packet",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "E-packet Product amount ≤ $60"
+    },
+    {
+     "method": "Other shipping way",
+     "price_usd": null,
+     "transit_business_days": null,
+     "site_text": "Other shipping way Contact us for more shipping methods"
+    }
+   ],
+   "screenshot": "shots/smt_shipmethods_DE_A_q2.png"
+  }
+ },
+ "assembly_quotes": [
+  {
+   "id": "smt_A_q2_turnkey",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "A",
+   "quantity_assembled": 2,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 111,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 0,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 150.37,
+   "assembly_fee_per_piece_usd": 75.19,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1475.05
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 1857.69
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 2737.6
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_A_q2_turnkey_full.png"
+  },
+  {
+   "id": "smt_A_q5_turnkey",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "A",
+   "quantity_assembled": 5,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 111,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 0,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 299.47,
+   "assembly_fee_per_piece_usd": 59.89,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1475.05
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 1857.69
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 2737.6
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_A_q5_turnkey_full.png"
+  },
+  {
+   "id": "smt_B_q2_turnkey",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 2,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 156.2,
+   "assembly_fee_per_piece_usd": 78.1,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1620.6
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2118.87
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3361.39
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q2_turnkey_full.png"
+  },
+  {
+   "id": "smt_B_q5_turnkey",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 5,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 313.93,
+   "assembly_fee_per_piece_usd": 62.79,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1620.6
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2118.87
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3361.39
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q5_turnkey_full.png"
+  },
+  {
+   "id": "smt_A_q2_kitted",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "A",
+   "quantity_assembled": 2,
+   "options_sent_to_calculator": {
+    "parts_supply": "Kitted or Consigned (customer supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 111,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 0,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 200.49,
+   "assembly_fee_per_piece_usd": 100.25,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1966.73
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2476.92
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3650.13
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_A_q2_kitted_full.png"
+  },
+  {
+   "id": "smt_A_q5_kitted",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "A",
+   "quantity_assembled": 5,
+   "options_sent_to_calculator": {
+    "parts_supply": "Kitted or Consigned (customer supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 111,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 0,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 399.3,
+   "assembly_fee_per_piece_usd": 79.86,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1966.73
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2476.92
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3650.13
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_A_q5_kitted_full.png"
+  },
+  {
+   "id": "smt_B_q2_kitted",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 2,
+   "options_sent_to_calculator": {
+    "parts_supply": "Kitted or Consigned (customer supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 208.27,
+   "assembly_fee_per_piece_usd": 104.14,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 2160.8
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2825.16
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 4481.85
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q2_kitted_full.png"
+  },
+  {
+   "id": "smt_B_q5_kitted",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 5,
+   "options_sent_to_calculator": {
+    "parts_supply": "Kitted or Consigned (customer supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 418.57,
+   "assembly_fee_per_piece_usd": 83.71,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 2160.8
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2825.16
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 4481.85
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q5_kitted_full.png"
+  },
+  {
+   "id": "smt_B_q5_turnkey_conformal",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 5,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "Yes",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 313.93,
+   "assembly_fee_per_piece_usd": 62.79,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1620.6
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2118.87
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3361.39
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q5_turnkey_conformal_full.png"
+  },
+  {
+   "id": "smt_B_q5_turnkey_pressfitasm",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 5,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "Yes",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 313.93,
+   "assembly_fee_per_piece_usd": 62.79,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1620.6
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2118.87
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3361.39
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q5_turnkey_pressfitasm_full.png"
+  },
+  {
+   "id": "smt_B_q5_turnkey_conformal_pressfitasm",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 5,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "Yes",
+    "press_fit_assembly": "Yes",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 313.93,
+   "assembly_fee_per_piece_usd": 62.79,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1620.6
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2118.87
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3361.39
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q5_turnkey_conformal_pressfitasm_full.png"
+  },
+  {
+   "id": "smt_A_q10_turnkey_ref",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "A",
+   "quantity_assembled": 10,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 111,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 0,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 548.23,
+   "assembly_fee_per_piece_usd": 54.82,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1475.05
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 1857.69
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 2737.6
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_A_q10_turnkey_ref_full.png"
+  },
+  {
+   "id": "smt_B_q10_turnkey_ref",
+   "calculator": "Assembly instant quote (https://www.pcbway.com/quotesmt.aspx)",
+   "scenario": "B",
+   "quantity_assembled": 10,
+   "options_sent_to_calculator": {
+    "parts_supply": "Turnkey (PCBWay supply parts)",
+    "board_type": "Single pieces",
+    "assembly_side": "Top side",
+    "unique_parts": 120,
+    "smd_parts_per_board": 327,
+    "bga_qfp_parts_per_board": 30,
+    "through_hole_parts_per_board": 19,
+    "sensitive_components": "No",
+    "accept_china_alternatives": "No",
+    "function_test": "No",
+    "firmware_loading": "No",
+    "conformal_coating": "No",
+    "press_fit_assembly": "No",
+    "depanel": "No",
+    "xray_tests": 0,
+    "ship_to": "Germany (country id 49)"
+   },
+   "assembly_fee_usd": 577.14,
+   "assembly_fee_per_piece_usd": 57.71,
+   "build_time": "5-6 days",
+   "other_quantity_tiers_shown": [
+    {
+     "quantity": 20,
+     "assembly_fee_usd": 1620.6
+    },
+    {
+     "quantity": 50,
+     "assembly_fee_usd": 2118.87
+    },
+    {
+     "quantity": 200,
+     "assembly_fee_usd": 3361.39
+    }
+   ],
+   "shipping_shown_for_assembly_only_quote": {
+    "method": "DHL",
+    "price_usd": 33.16,
+    "weight_kg_assumed_by_site": 0.5,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30,
+    "note": "assembly-only page knows no board size; 0.50 kg is a placeholder weight"
+   },
+   "what_the_fee_covers": "Labour/assembly service only. Site text: \"Price does not include PCB fabrication or the cost of components, exact quotation will be updated after all the files you uploaded pass review\"",
+   "real_calculator_output": true,
+   "screenshot": "shots/smt_B_q10_turnkey_ref_full.png"
+  }
+ ],
+ "combined_pcb_plus_stencil_or_assembly": [
+  {
+   "id": "combo_pcb_q5_base_plus_stencil_450x550mm",
+   "kind": "pcb+stencil",
+   "calculator": "Standard PCB instant quote with \"SMD-Stencil\"/\"Assembly Service\" ticked (https://www.pcbway.com/orderonline.aspx)",
+   "pcb": {
+    "quantity_pcs": 5,
+    "option_set": "baseline: 280x260 mm, 4L FR-4 S1000H TG150, 1.6 mm, 2 oz outer / 1 oz inner, 8/8 mil, 0.3 mm, ENIG 1U\", green/white, tented vias",
+    "price_usd": 328.66,
+    "build_time": "4-5 days"
+   },
+   "stencil": {
+    "type": "Framework",
+    "size": "450×550mm",
+    "side": "Top Side",
+    "thickness_mm": "0.12",
+    "quantity": 1,
+    "price_usd": 45,
+    "build_time": "1-2days"
+   },
+   "assembly": null,
+   "shipping_dhl_germany": {
+    "price_usd": 82.23,
+    "weight_kg_assumed_by_site": 3.27,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": 0
+   },
+   "total_shown_usd": 455.89,
+   "real_calculator_output": true,
+   "screenshot": "shots/combo_pcb_q5_base_plus_stencil_450x550mm_full.png"
+  },
+  {
+   "id": "combo_pcb_q5_base_plus_stencil_584x584mm",
+   "kind": "pcb+stencil",
+   "calculator": "Standard PCB instant quote with \"SMD-Stencil\"/\"Assembly Service\" ticked (https://www.pcbway.com/orderonline.aspx)",
+   "pcb": {
+    "quantity_pcs": 5,
+    "option_set": "baseline: 280x260 mm, 4L FR-4 S1000H TG150, 1.6 mm, 2 oz outer / 1 oz inner, 8/8 mil, 0.3 mm, ENIG 1U\", green/white, tented vias",
+    "price_usd": 328.66,
+    "build_time": "4-5 days"
+   },
+   "stencil": {
+    "type": "Framework",
+    "size": "584×584mm",
+    "side": "Top Side",
+    "thickness_mm": "0.12",
+    "quantity": 1,
+    "price_usd": 50,
+    "build_time": "1-2days"
+   },
+   "assembly": null,
+   "shipping_dhl_germany": {
+    "price_usd": 98.48,
+    "weight_kg_assumed_by_site": 4.27,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": 0
+   },
+   "total_shown_usd": 477.14,
+   "real_calculator_output": true,
+   "screenshot": "shots/combo_pcb_q5_base_plus_stencil_584x584mm_full.png"
+  },
+  {
+   "id": "combo_pcb_q5_base_plus_assembly_A_q2_turnkey",
+   "kind": "pcb+assembly",
+   "calculator": "Standard PCB instant quote with \"SMD-Stencil\"/\"Assembly Service\" ticked (https://www.pcbway.com/orderonline.aspx)",
+   "pcb": {
+    "quantity_pcs": 5,
+    "option_set": "baseline: 280x260 mm, 4L FR-4 S1000H TG150, 1.6 mm, 2 oz outer / 1 oz inner, 8/8 mil, 0.3 mm, ENIG 1U\", green/white, tented vias",
+    "price_usd": 328.66,
+    "build_time": "4-5 days"
+   },
+   "stencil": null,
+   "assembly": {
+    "scenario": "A",
+    "quantity_assembled": 2,
+    "parts_supply": "Turnkey",
+    "unique_parts": 111,
+    "smd_parts": 327,
+    "bga_qfp_parts": 30,
+    "through_hole_parts": 0,
+    "assembly_fee_usd": 150.37,
+    "build_time": "5-6 days"
+   },
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.77,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30
+   },
+   "total_shown_usd": 499.25,
+   "real_calculator_output": true,
+   "screenshot": "shots/combo_pcb_q5_base_plus_assembly_A_q2_turnkey_full.png"
+  },
+  {
+   "id": "combo_pcb_q5_base_plus_assembly_A_q5_turnkey",
+   "kind": "pcb+assembly",
+   "calculator": "Standard PCB instant quote with \"SMD-Stencil\"/\"Assembly Service\" ticked (https://www.pcbway.com/orderonline.aspx)",
+   "pcb": {
+    "quantity_pcs": 5,
+    "option_set": "baseline: 280x260 mm, 4L FR-4 S1000H TG150, 1.6 mm, 2 oz outer / 1 oz inner, 8/8 mil, 0.3 mm, ENIG 1U\", green/white, tented vias",
+    "price_usd": 328.66,
+    "build_time": "4-5 days"
+   },
+   "stencil": null,
+   "assembly": {
+    "scenario": "A",
+    "quantity_assembled": 5,
+    "parts_supply": "Turnkey",
+    "unique_parts": 111,
+    "smd_parts": 327,
+    "bga_qfp_parts": 30,
+    "through_hole_parts": 0,
+    "assembly_fee_usd": 299.47,
+    "build_time": "5-6 days"
+   },
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.77,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30
+   },
+   "total_shown_usd": 648.35,
+   "real_calculator_output": true,
+   "screenshot": "shots/combo_pcb_q5_base_plus_assembly_A_q5_turnkey_full.png"
+  },
+  {
+   "id": "combo_pcb_q5_base_plus_assembly_B_q2_turnkey",
+   "kind": "pcb+assembly",
+   "calculator": "Standard PCB instant quote with \"SMD-Stencil\"/\"Assembly Service\" ticked (https://www.pcbway.com/orderonline.aspx)",
+   "pcb": {
+    "quantity_pcs": 5,
+    "option_set": "baseline: 280x260 mm, 4L FR-4 S1000H TG150, 1.6 mm, 2 oz outer / 1 oz inner, 8/8 mil, 0.3 mm, ENIG 1U\", green/white, tented vias",
+    "price_usd": 328.66,
+    "build_time": "4-5 days"
+   },
+   "stencil": null,
+   "assembly": {
+    "scenario": "B",
+    "quantity_assembled": 2,
+    "parts_supply": "Turnkey",
+    "unique_parts": 120,
+    "smd_parts": 327,
+    "bga_qfp_parts": 30,
+    "through_hole_parts": 19,
+    "assembly_fee_usd": 156.2,
+    "build_time": "5-6 days"
+   },
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.77,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30
+   },
+   "total_shown_usd": 505.08,
+   "real_calculator_output": true,
+   "screenshot": "shots/combo_pcb_q5_base_plus_assembly_B_q2_turnkey_full.png"
+  },
+  {
+   "id": "combo_pcb_q5_base_plus_assembly_B_q5_turnkey",
+   "kind": "pcb+assembly",
+   "calculator": "Standard PCB instant quote with \"SMD-Stencil\"/\"Assembly Service\" ticked (https://www.pcbway.com/orderonline.aspx)",
+   "pcb": {
+    "quantity_pcs": 5,
+    "option_set": "baseline: 280x260 mm, 4L FR-4 S1000H TG150, 1.6 mm, 2 oz outer / 1 oz inner, 8/8 mil, 0.3 mm, ENIG 1U\", green/white, tented vias",
+    "price_usd": 328.66,
+    "build_time": "4-5 days"
+   },
+   "stencil": null,
+   "assembly": {
+    "scenario": "B",
+    "quantity_assembled": 5,
+    "parts_supply": "Turnkey",
+    "unique_parts": 120,
+    "smd_parts": 327,
+    "bga_qfp_parts": 30,
+    "through_hole_parts": 19,
+    "assembly_fee_usd": 313.93,
+    "build_time": "5-6 days"
+   },
+   "shipping_dhl_germany": {
+    "price_usd": 50.22,
+    "weight_kg_assumed_by_site": 1.77,
+    "transit_business_days": "2-4",
+    "order_discount_shown_usd": -30
+   },
+   "total_shown_usd": 662.81,
+   "real_calculator_output": true,
+   "screenshot": "shots/combo_pcb_q5_base_plus_assembly_B_q5_turnkey_full.png"
+  }
+ ],
+ "stencil": {
+  "real_calculator_output": [
+   {
+    "size": "450×550mm",
+    "type": "Framework",
+    "side": "Top Side",
+    "thickness_mm": "0.12",
+    "price_usd": 45,
+    "build_time": "1-2days",
+    "dhl_germany_with_5_pcbs_usd": 82.23,
+    "weight_kg_with_5_pcbs": 3.27,
+    "screenshot": "shots/combo_pcb_q5_base_plus_stencil_450x550mm_full.png"
+   },
+   {
+    "size": "584×584mm",
+    "type": "Framework",
+    "side": "Top Side",
+    "thickness_mm": "0.12",
+    "price_usd": 50,
+    "build_time": "1-2days",
+    "dhl_germany_with_5_pcbs_usd": 98.48,
+    "weight_kg_with_5_pcbs": 4.27,
+    "screenshot": "shots/combo_pcb_q5_base_plus_stencil_584x584mm_full.png"
+   }
+  ],
+  "valid_area_note": "Stencil size list in the form: 370x470 mm (valid area 190x290), 420x520 (240x340), 450x550 (270x370), 584x584 (380x380), 550x650 (350x450), 736x736 (500x500). 450x550 mm is the smallest framed size whose stated valid area covers 260 x 280 mm.",
+  "price_list_read_from_page": {
+   "source": "https://www.pcbway.com/pcb-assembly.html (stencil quote widget)",
+   "real_calculator_output": false,
+   "framework_prices_usd": {
+    "370x470": 15,
+    "420x520": 25,
+    "450x550": 45,
+    "584x584": 50,
+    "550x650": 50,
+    "736x736": 65
+   }
+  },
+  "included_in_assembly": [
+   {
+    "quote": "There is no need to submit a stencil order because we will make stencil accordingly by default. After you submit PCBA inquiry, we will quote for the assembling cost which already includes the stencil cost.",
+    "url": "https://www.pcbway.com/helpcenter/pcb_assembly_ordering/Should_I_submit_a_stencil_order_for_SMT_project_made_by_PCBWay_.html"
+   },
+   {
+    "quote": "Our online instant quote system gives the rough idea of the cost of PCBA which include the tooling, laser cut steel stencil, and labor. In case of Turn-key or partial Turn-key PCBA, the cost of parts will be added.",
+    "url": "https://www.pcbway.com/assembly-faq.html (Q10)"
+   },
+   {
+    "quote": "PCBA provides free stencil",
+    "url": "https://www.pcbway.com/pcb-assembly.html"
+   },
+   {
+    "quote": "Usually we will not ship the stencil back to you,it will be stored in our warehouse for the use of repeat order in the future. If you really need it, the SMD-stencil will be shipped to you,while you have to pay for the extra shipping cost for stencil.",
+    "url": "https://www.pcbway.com/helpcenter/pcb_assembly_ordering/Will_you_ship_the_stencil_back_to_me_after_assembling_finished__.html"
+   }
+  ]
+ },
+ "assembly_public_statements": {
+  "real_calculator_output": false,
+  "turnkey": [
+   {
+    "quote": "With our wide and powerful network of parts sourcing, we offer Turn-key PCBA service. We do not mark up on the parts cost. Considering the big price gap between different suppliers, we only source from reliable suppliers who may have no price advantages. We will always ask for your approval before making any decisions.",
+    "url": "https://www.pcbway.com/assembly-capabilities.html"
+   },
+   {
+    "quote": "Some components cost is higher than Digikey or other supplier, please check reasons below. 1.The cost we quoted includes the shipping cost, customs charge, Labor procurement cost and so on. 2.Some parts are easily damaged or lost during assembly, so we consider the cost to buy more parts for assembly in. 3.Influenced by exchange rate changing. 4.With the needed quantity, that is favorable cost we could get from the supplier.",
+    "url": "https://www.pcbway.com/helpcenter/pcb_assembly_ordering/Why_the_unit_cost_of_components_is_higher_than_suppliers_such_as_Digiky_.html"
+   },
+   {
+    "quote": "We have very good cooperative relationship with some authorized and famous distributors, such as Digi-key Electronics, Mouser Electronics, Farnell element14, Arrow Electronics, Avnet, etc ... Local supplier is our top choice since they have a lot of stock locally ... Only when components are not available locally will we arrange purchasing from above international distributors. It will take about 5-7 business days to obtain the components under the circumstances.",
+    "url": "https://www.pcbway.com/pcb_prototype/Electronic_Components.html"
+   },
+   {
+    "quote": "Before SMT order get approved, the assembly cost is just the estimated price for assembly only, it doesn’t include components cost. And the lead time is just the estimated lead time for assembly process only. Components’ lead time isn’t counted in.",
+    "url": "https://www.pcbway.com/helpcenter/pcb_assembly_ordering/Assembly_cost_will_be_showed_after_submit_order_is_components_cost_included_.html"
+   }
+  ],
+  "sourcing_fee_or_markup_percentage": "No percentage or fixed sourcing fee is published. The only statements found are the two quoted above (\"We do not mark up on the parts cost\" vs. quoted part cost \"includes the shipping cost, customs charge, Labor procurement cost and so on\").",
+  "attrition_extra_parts": [
+   {
+    "quote": "Resistors, Capacitors, Diodes (0603, 0805, 1206, 2225, SOT, SOD, MELF - packages) require a minimum of 50 pieces and have to exceed the required quantity by 30 pieces. ... Resistors, Capacitors, Diodes (0201, 0402, mini Melf, miniature packages) require a minimum of 100 pieces have to exceed the required quantity by 50 pieces. ... A small number of excess (1-5 pieces based on the total quantity of assemblies) is requested for expensive parts such as IC, BGA, QFP, Connectors, etc.",
+    "url": "https://www.pcbway.com/helpcenter/pcb_assembly_ordering/What_issues_should_be_paid_attention_to_for_customer_supplied_components_.html (same text in https://www.pcbway.com/assembly-faq.html Q6)",
+    "applies_to": "consigned/kitted parts"
+   },
+   {
+    "quote": "Spare-part table for quantity 1-20 PCS: SMD resistor/capacitor/inductor 01005-0805 >10 PCS; diode/transistor SOD/SOT >5 PCS; SMA-SMC >3 PCS; coil inductor/aluminium capacitor/crystal >2 PCS; SMD IC SOP6-16/QFN8-16/BGA4-16pin >2 PCS; IC with over 16 pins 0; connectors >2 PCS; DIP components >2 PCS; others >2 PCS. \"Regardless of whether 1PCS or 1000PCS is produced, there will be 10-20PCS for each material to be removed to make enough space for the loading feeders\"",
+    "url": "https://www.pcbway.com/smt_ordering_guide.html (PCBA material preparation specifications PCBWay20181230-01)"
+   },
+   {
+    "quote": "Excessive parts do exist because we will ask for some percentage of overage for consigned/kitted orders, or we will buy more for the same purpose for those Turn-key orders. You can either ask us to ship back to you these unused parts together with the loaded boards, or keep them in our shelf for your next order.",
+    "url": "https://www.pcbway.com/assembly-faq.html (Q9)"
+   }
+  ],
+  "quantities": [
+   {
+    "quote": "There is no problem to choose different quantity for PCBs and assembled boards, but the PCB quantity should be larger than assembled boards. ... the MOQ for PCB is 5 and no MOQ for assembled boards.",
+    "url": "https://www.pcbway.com/helpcenter/pcb_assembly_ordering/Can_you_choose_to_have_different_quantity_for_PCB_and_assembled_boards_respectively_.html"
+   }
+  ],
+  "press_fit_insertion_and_conformal_coating": {
+   "offered": "Both are selectable Yes/No options (\"Press-fit assembly\", \"Conformal coating\") under \"Customized Services and Advanced Options\" of the assembly calculator.",
+   "price": "Not listed. Form text above these options: \"Below options, their cost is not included in the online quotation\". Switching either or both to Yes left the quoted fee unchanged (scenario B, 5 pcs: $313.93 in all three runs).",
+   "evidence_screenshots": [
+    "shots/smt_B_q5_turnkey_conformal_full.png",
+    "shots/smt_B_q5_turnkey_pressfitasm_full.png",
+    "shots/smt_B_q5_turnkey_conformal_pressfitasm_full.png"
+   ]
+  },
+  "other": [
+   {
+    "quote": "Currently we do not use other’s PCB to assemble at our facilities.",
+    "url": "https://www.pcbway.com/assembly-faq.html (Q2)"
+   },
+   {
+    "quote": "IPC-A-610 Class 2.",
+    "url": "https://www.pcbway.com/assembly-faq.html (Q16, assembly standard)"
+   }
+  ]
+ },
+ "capability_check": {
+  "real_calculator_output": false,
+  "max_board_size_4_layers": [
+   {
+    "quote": "Maximum PCB Size(Dimension): Single-sided PCB and double-sided PCB: 600*1200mm; Multilayer PCB: 560*1150mm (min 3*3mm). Any sizes beyond this dimension, please view the below \"Advanced PCB\" or contact sales rep.",
+    "url": "https://www.pcbway.com/capabilities.html (table \"PCB Capabilities - Standard PCB\")"
+   },
+   {
+    "quote": "No. 29 Maximum finished board size: Single and double side PCB 508×610mm; Multilayer Layer PCB 508×600mm (Normal process). Beyond this range needs to be reviewed.",
+    "url": "https://www.pcbway.com/capabilities.html (table \"Advanced PCB Capabilities\")"
+   },
+   {
+    "quote": "The maximum size of single and double-sided boards is 600mm*1200mm; the maximum size of multi-layer boards is 600mm*700mm.",
+    "url": "https://www.pcbway.com/helpcenter/ordering_parameter_instruction/Board_Size.html"
+   },
+   {
+    "quote": "Maximum board size 20*30inch(508*762mm) ... Max PCB size 609*889mm",
+    "url": "https://www.pcbway.com/advanced-pcb-capabilities.html"
+   }
+  ],
+  "min_track_space_2oz_outer": [
+   {
+    "quote": "No. 15 The min width/spacing of outer layer (before compensation), copper thickness 70um: Normal process ≥7/8mil; Medium difficulty ≥6/7mil; Unable to make <5/6 mil.",
+    "url": "https://www.pcbway.com/capabilities.html (table \"Advanced PCB Capabilities\")"
+   },
+   {
+    "quote": "The Min Track/Spacing for Outer Layer (Before Compensation), 2 oz: Normal Process ≥7/8mil, Medium Difficulty ≥6/7mil, High Difficulty <5/6 mil. Inner layer 1 oz: Normal ≥4/5 mil, Medium ≥4/4 mil, High <3.5/4 mil. \"Note: We strongly suggest to design trace width/spacing above 6mil(0.15mm) to save cost.\"",
+    "url": "https://www.pcbway.com/helpcenter/ordering_parameter_instruction/What_is_the_Min_Track_Spacing_for_1oz__2oz__3oz__Copper_weight_.html (values are in an image on that page)"
+   },
+   {
+    "quote": "*Requirement of Min Track/Spacing: ≥ 6.5/6.5mil for sample orders, or ≥ 7/7mil for bulk orders.",
+    "url": "https://www.pcbway.com/orderonline.aspx (note displayed when \"2 oz Cu\" finished copper is selected)"
+   },
+   {
+    "quote": "No. 17 Minimum weld ring (outer layer), copper thickness 70um: via hole ≥7mil (normal) / ≥6mil (medium); component hole ≥12mil (normal) / ≥10mil (medium). No. 23 green solder mask bridge, copper thickness ≥2OZ: 5 mil (normal) / 4 mil (medium).",
+    "url": "https://www.pcbway.com/capabilities.html (table \"Advanced PCB Capabilities\")"
+   }
+  ],
+  "hole_tolerance": [
+   {
+    "quote": "Finished Hole Size Tolerance(CNC): PTH: +/-0.08mm, NPTH: +/-0.05mm. For example, if plated through hole size is 0.6mm, the finished hole diameter ranges from 0.52mm to 0.68mm will be considered acceptable.",
+    "url": "https://www.pcbway.com/capabilities.html (table \"PCB Capabilities - Standard PCB\")"
+   },
+   {
+    "quote": "No. 9 hole diameter tolerance: PTH ±0.075mm or no customer requirements (Normal process); ±0.05≤ hole diameter tolerance <±0.75mm [sic] (Medium difficulty); <±0.05mm (High difficulty/non-standard review). NPTH ≥±0.075mm (normal). Special hole - pressfit: ≤±0.05 (Normal process column). No. 8 Hole position tolerances ±0.075mm (normal), ±0.05mm (non-standard review).",
+    "url": "https://www.pcbway.com/capabilities.html (table \"Advanced PCB Capabilities\")"
+   },
+   {
+    "quote": "Tolerance of the finished hole size: 0-0.3mm ±0.08mm; 0.31-0.8mm ±0.08mm; 0.81-1.60mm ±0.05mm; 1.61-2.49mm ±0.075mm; 2.5-6.0mm +0.15/-0mm.",
+    "url": "https://www.pcbway.com/advanced-pcb-capabilities.html"
+   },
+   {
+    "quote": "Press-fit holes are generally plated through holes with tighter tolerances than standard (typically +/-0.05mm). ... it is crucial to accurately define these tolerances in your PCB data, and ensure that the \"Press-fit holes\" parameter is checked in the order details.",
+    "url": "https://www.pcbway.com/helpcenter/ordering_parameter_instruction/What_is_a_Press_Fit_Hole_.html"
+   },
+   {
+    "quote": "Drill Sizes (CNC) 0.15-6.0mm. Min drill size is 0.15mm, max drill is 6.0mm. Any holes greater than 6mm or smaller than 0.2mm will be subject to extra charges.",
+    "url": "https://www.pcbway.com/capabilities.html (table \"PCB Capabilities - Standard PCB\")"
+   },
+   {
+    "quote": "No. 5 Drill diameter (Nc drill): 0.20mm≤Drill diameter≤6.5mm ... hole diameter 0.2mm: maximum board thickness 1.6mm; hole diameter 0.25mm: maximum board thickness 2.0mm; hole diameter 0.3mm≤Ф≤0.35mm, maximum board thickness 3.2 mm. No. 21 Hole copper thickness, through hole: 18-25 µm (normal).",
+    "url": "https://www.pcbway.com/capabilities.html (table \"Advanced PCB Capabilities\")"
+   }
+  ],
+  "what_makes_this_board_special": [
+   {
+    "finding": "Size 280 x 260 mm is inside every published maximum and is not a \"super long board\".",
+    "quote": "What is super long board? It refers to PCB with two sides larger than 457MM or one side larger than 609MM.",
+    "url": "https://www.pcbway.com/helpcenter/paymentproblems/What_PCBs_will_be_charged_of_extra_cost_.html"
+   },
+   {
+    "finding": "ENIG on a large board: extra cost possible at review.",
+    "quote": "5.2 If PCB required ENIG, ENEPIG, hard gold on whole board or the area of gold is large, the extra cost depends on gold area, the larger area the higher cost.",
+    "url": "https://www.pcbway.com/helpcenter/paymentproblems/What_PCBs_will_be_charged_of_extra_cost_.html"
+   },
+   {
+    "finding": "Instant quote is not final.",
+    "quote": "Generally, the final prices are based on PCB Instant Quote, but due to the complexity of PCB design, not all extra costs can be included. ... will incur additional costs when reviewing PCB file, and these costs cannot be calculated online.",
+    "url": "https://www.pcbway.com/helpcenter/paymentproblems/What_PCBs_will_be_charged_of_extra_cost_.html"
+   },
+   {
+    "finding": "Observed in the calculator (real output): with 2 oz outer copper, 6/6 mil or 0.2 mm min hole or press-fit holes each move the job to the 9-10 day line (FactoryId 2) adding $174.88-$190.22 (5 pcs) / $244.91-$275.87 (10 pcs) to the baseline ENIG PCB price ($205.83 / $307.10 with all three together); none of the runs produced a \"manual quote\" message.",
+    "quote": null,
+    "url": "https://www.pcbway.com/orderonline.aspx"
+   },
+   {
+    "finding": "The 0.15 mm (5.9 mil) clearance is below the form note for 2 oz outer copper (≥6.5/6.5 mil for sample orders) and below the \"Medium difficulty\" 2 oz outer-layer limit (≥6/7 mil); it is within the 1 oz inner-layer limits.",
+    "quote": null,
+    "url": "see min_track_space_2oz_outer"
+   },
+   {
+    "finding": "Standard-calculator base material for 4 layers is fixed to ShengYi S1000H TG150 or S1000-2M TG170.",
+    "quote": "*Normally, the base material of Multi-layer PCB is automatically upgraded to TG150 for FREE with more stable and higher quality. Except for some parameters (eg.: Weighty finished copper; Greater board thickness; Custom stackup; Via in pad/ Via filled with resin, etc.)",
+    "url": "https://www.pcbway.com/orderonline.aspx (hidden note in page source, element atg130_p_4layer)"
+   }
+  ]
+ },
+ "not_obtained": [
+  "TG130-140 price in the standard calculator: option is greyed out for 4 layers (only S1000H TG150 and S1000-2M TG170 selectable). Obtained instead from the Advanced PCB calculator (Tg140 FR-4).",
+  "TG150-160 / TG170-180 generic buttons in the standard calculator: greyed out for 4 layers; S1000-2M TG170 and (advanced calculator) Tg150/Tg170 FR-4 were quoted instead.",
+  "Any price effect of the hole count (about 1950) or of the number of press-fit holes (48): the calculators have no such input; press-fit is a single checkbox.",
+  "ENIG 1U\" in the Advanced PCB calculator: only 2U\" and 3U\" are offered there; advanced-calculator ENIG prices are for 2U\".",
+  "Price for press-fit connector insertion and for conformal coating: not published; excluded from the online assembly quote by the form's own note.",
+  "Component (BOM) cost and any sourcing fee: not obtainable without uploading a BOM; no fee percentage is published.",
+  "A firm/reviewed quote: requires Gerber upload and an account, which was out of scope.",
+  "Shipping for 10 PCBs together with assembly, and shipping for the advanced-line quotes with a stencil: not run.",
+  "Customs duties / import VAT amounts for Germany: not shown by the calculator (IOSS variants are marked \"This logistics is not available\")."
+ ]
+}

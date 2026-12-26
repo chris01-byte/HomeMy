@@ -1,0 +1,34 @@
+1 Speicher leer: Zustand FEHLT, Freigabe moeglich 0, Startwert i_stop 50000
+  Satzgroesse 434 Byte, Puffer beim Laden 482 Byte
+2 Stromausfall beim Speichern an 4547 Stellen: danach neuer Satz 1, vorheriger 4546, noch aelterer 0, ungueltig 0, faelschlich OK 0
+3 vor dem Bitfehler: i_stop 47000 mA, Revision 2, Zustand OK
+  ein Bit in der neuesten Kopie gekippt: i_stop 48000 mA, Revision 1, Zustand OK, Freigabe moeglich 1, migrated 0
+  danach gespeichert (45,5 A): Status 0, Revision 2 - dieselbe Nummer wie der verlorene Satz mit 47 A, i_stop 45500
+  auch die zweite Kopie beschaedigt: Zustand FEHLT (gemeldet wird 1 = fehlt, nicht 2 = Pruefsumme), Freigabe moeglich 0
+4a aeltere Tabelle, i_stop 58 A jetzt ueber dem Maximum: Zustand OK, i_stop 50000, migrated 1, Freigabe moeglich 1, unsaved 0
+4b frueherer Startwert imon 11250 uV/A gespeichert, neue Firmware bringt 10465: aktiv 11250, migrated 0, Zustand OK
+4c alter Satz verletzt eine Regel (uv_shutdown 33,2 V > uv_dock 33,0 V): Zustand TABELLE, Freigabe moeglich 0, uv_shutdown 31500 (Startwerte), migrated 0
+5 neue Firmware mit  1 zusaetzlichen Parametern speichert 1-mal, dann Rueckkehr: Zustand OK, i_stop 34000 mA, Freigabe moeglich 1 (Satz 440 Byte)
+5 neue Firmware mit  1 zusaetzlichen Parametern speichert 2-mal, dann Rueckkehr: Zustand OK, i_stop 34000 mA, Freigabe moeglich 1 (Satz 440 Byte)
+5 neue Firmware mit  8 zusaetzlichen Parametern speichert 1-mal, dann Rueckkehr: Zustand OK, i_stop 34000 mA, Freigabe moeglich 1 (Satz 482 Byte)
+5 neue Firmware mit  8 zusaetzlichen Parametern speichert 2-mal, dann Rueckkehr: Zustand OK, i_stop 34000 mA, Freigabe moeglich 1 (Satz 482 Byte)
+5 neue Firmware mit  9 zusaetzlichen Parametern speichert 1-mal, dann Rueckkehr: Zustand OK, i_stop 35000 mA, Freigabe moeglich 1 (Satz 488 Byte)
+5 neue Firmware mit  9 zusaetzlichen Parametern speichert 2-mal, dann Rueckkehr: Zustand FEHLT, i_stop 50000 mA, Freigabe moeglich 0 (Satz 488 Byte)
+5 neue Firmware mit 12 zusaetzlichen Parametern speichert 1-mal, dann Rueckkehr: Zustand OK, i_stop 35000 mA, Freigabe moeglich 1 (Satz 506 Byte)
+5 neue Firmware mit 12 zusaetzlichen Parametern speichert 2-mal, dann Rueckkehr: Zustand FEHLT, i_stop 50000 mA, Freigabe moeglich 0 (Satz 506 Byte)
+6 Schreiben i_stop 56001                             -> Status 4, Rueckgabe 50000, vorher 50000 nachher 50000
+6 Schreiben i_stop 4999                              -> Status 3, Rueckgabe 50000, vorher 50000 nachher 50000
+6 Schreiben i_stop -1                                -> Status 3, Rueckgabe 50000, vorher 50000 nachher 50000
+6 Schreiben i_stop als float 50.0                    -> Status 4, Rueckgabe 50000, vorher 50000 nachher 50000
+6 Schreiben i_stop 0x7FFFFFFF                        -> Status 4, Rueckgabe 50000, vorher 50000 nachher 50000
+6 Schreiben i_stop 0x80000000                        -> Status 3, Rueckgabe 50000, vorher 50000 nachher 50000
+6 Schreiben bool 2                                   -> Status 4, Rueckgabe 0, vorher 0 nachher 0
+6 Schreiben bool -1                                  -> Status 3, Rueckgabe 0, vorher 0 nachher 0
+6 Schreiben dip_stop 31001 bei uv_shutdown 31500     -> Status 0, Rueckgabe 31001, vorher 31000 nachher 31001
+6 Schreiben dip_stop 31501 bei uv_shutdown 31500     -> Status 5, Rueckgabe 31001, vorher 31001 nachher 31001
+6 Schreiben unbekannt                                -> Status 1, Rueckgabe 0, vorher -1 nachher -1
+6 Schreiben nur lesbar                               -> Status 2, Rueckgabe 0, vorher 0 nachher 0
+6 Schreiben shutdown_timeout 10 s bei arms_park 10000 -> Status 5, Rueckgabe 90, vorher 90 nachher 90
+6 Schreiben arms_park 9999                           -> Status 0, Rueckgabe 9999, vorher 10000 nachher 9999
+6 Schreiben shutdown_timeout 10 s bei arms_park 9999 -> Status 0, Rueckgabe 10, vorher 90 nachher 10
+7 Flash-Fehler beim Speichern: Status 7 (7 = Speicherfehler), aktiv 41000, unsaved 1, Zustand OK

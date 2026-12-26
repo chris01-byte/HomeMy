@@ -1,0 +1,10 @@
+
+taster: Hauptschalter aus nach 18.3 s; Ablauf [(0.01, 'Gate zu'), (0.17, 'LM SHUTTING_DOWN'), (0.27, 'LM poweroff'), (0.29, 'Linux: Dienste beendet, letztes Lebenszeichen'), (8.27, 'POWEROFF_READY'), (18.27, 'ESP_MAIN_HOLD = 0')]
+  Ereignisse: [(0.0, 'BUTTON_SHUTDOWN'), (0.01, 'MOTION_STOPPED_PLANNED'), (0.72, 'HEARTBEAT_LOST'), (5.72, 'RECORDING_SAVED'), (18.27, 'POWER_OFF')]
+  LED: [(0.0, 'in Betrieb'), (0.0, 'faehrt herunter (violett)')]
+  Aufzeichnungen dabei geschrieben: 1
+
+software: Hauptschalter aus nach 18.2 s; Ablauf [(0.0, 'LM SHUTTING_DOWN'), (0.0, 'Gate zu'), (0.17, 'LM poweroff'), (0.19, 'Linux: Dienste beendet, letztes Lebenszeichen'), (8.17, 'POWEROFF_READY'), (18.17, 'ESP_MAIN_HOLD = 0')]
+  Ereignisse: [(0.0, 'MOTION_STOPPED_PLANNED'), (0.62, 'HEARTBEAT_LOST'), (5.62, 'RECORDING_SAVED'), (18.17, 'POWER_OFF')]
+  LED: [(0.0, 'in Betrieb'), (0.12, 'faehrt herunter (violett)'), (0.62, 'FEHLER (rot)'), (8.17, 'faehrt herunter (violett)')]
+  Aufzeichnungen dabei geschrieben: 1

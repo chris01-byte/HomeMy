@@ -1,0 +1,6 @@
+Strom auf F und B  Flaechen      M = +0.47 nH
+Strom auf F und B  Shuntelement  M = +0.46 nH
+   zusammen M = +0.93 nH -> Vorhalt 1.9 us an 0,5 mOhm; bei 10 A/us +9 mV (Schwelle 43-57 mV)
+Strom nur auf F    Flaechen      M = +0.50 nH
+Strom nur auf F    Shuntelement  M = +0.46 nH
+   zusammen M = +0.96 nH -> Vorhalt 1.9 us an 0,5 mOhm; bei 10 A/us +10 mV (Schwelle 43-57 mV)

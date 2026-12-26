@@ -1,0 +1,707 @@
+{
+ "basis": "940 µF Platine + 4 × 72 µF RobStride 00 + 8 × 286 µF RobStride 02 + 2 × 202,4 µF ESS23 = 3921 µF (gemessen 2026-12-06); dazu Lift-Wandler als Spanne",
+ "annahmen": {
+  "R_quelle_ohm": [
+   0.06,
+   0.1
+  ],
+  "uv_latch_V": [
+   27.89,
+   30.73
+  ],
+  "soa_125C": "0,7 × 25-°C-Kurve (grob)",
+  "modell": "inrush_sim.py, ein FET trägt alles"
+ },
+ "ergebnisse": {
+  "3921uF (Lift 0 uF) | heute: ASF, kein Gate-C, 25 °C": {
+   "Cload_uF": 3920.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.58,
+   "Ipk_A": 59.7,
+   "Ppk_W": 1322,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 1.68,
+   "at_ms_Vds_I_lim": [
+    2.88,
+    30.2,
+    42.8,
+    25.5
+   ],
+   "einbruch_V": [
+    3.6,
+    6.0
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.3,
+    36.7
+   ]
+  },
+  "3921uF (Lift 0 uF) | ASE, kein Gate-C, 25 °C": {
+   "Cload_uF": 3920.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.58,
+   "Ipk_A": 59.7,
+   "Ppk_W": 1322,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.55,
+   "at_ms_Vds_I_lim": [
+    3.29,
+    25.3,
+    51.7,
+    93.7
+   ],
+   "einbruch_V": [
+    3.6,
+    6.0
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.3,
+    36.7
+   ]
+  },
+  "3921uF (Lift 0 uF) | ASE, kein Gate-C, 125 °C (0,7x)": {
+   "Cload_uF": 3920.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.58,
+   "Ipk_A": 59.7,
+   "Ppk_W": 1322,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.79,
+   "at_ms_Vds_I_lim": [
+    3.29,
+    25.3,
+    51.7,
+    65.6
+   ],
+   "einbruch_V": [
+    3.6,
+    6.0
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.3,
+    36.7
+   ]
+  },
+  "3921uF (Lift 0 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x)": {
+   "Cload_uF": 3920.8,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 46.59,
+   "Ipk_A": 3.9,
+   "Ppk_W": 152,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.14,
+   "at_ms_Vds_I_lim": [
+    13.52,
+    29.7,
+    3.8,
+    28.1
+   ],
+   "einbruch_V": [
+    0.2,
+    0.4
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    30.9,
+    31.1
+   ]
+  },
+  "3921uF (Lift 0 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x), 5 A Last während Rampe": {
+   "Cload_uF": 3920.8,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 48.37,
+   "Ipk_A": 8.8,
+   "Ppk_W": 355,
+   "E_J": 8.35,
+   "worst_ratio_vs_SOA_singleFET": 0.32,
+   "at_ms_Vds_I_lim": [
+    14.18,
+    30.0,
+    8.7,
+    27.3
+   ],
+   "einbruch_V": [
+    0.5,
+    0.9
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.2,
+    31.6
+   ]
+  },
+  "3921uF (Lift 0 uF) | ASE, Gate-C 100 nF, 125 °C (0,7x)": {
+   "Cload_uF": 3920.8,
+   "t_delay_ms": 10.99,
+   "ramp_ms": 92.94,
+   "Ipk_A": 1.8,
+   "Ppk_W": 75,
+   "E_J": 3.46,
+   "worst_ratio_vs_SOA_singleFET": 0.09,
+   "at_ms_Vds_I_lim": [
+    28.06,
+    29.2,
+    1.8,
+    20.2
+   ],
+   "einbruch_V": [
+    0.1,
+    0.2
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    30.8,
+    30.9
+   ]
+  },
+  "4391uF (Lift 470 uF) | heute: ASF, kein Gate-C, 25 °C": {
+   "Cload_uF": 4390.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.75,
+   "Ipk_A": 64.7,
+   "Ppk_W": 1425,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 1.84,
+   "at_ms_Vds_I_lim": [
+    3.0,
+    30.2,
+    46.2,
+    25.1
+   ],
+   "einbruch_V": [
+    3.9,
+    6.5
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.6,
+    37.2
+   ]
+  },
+  "4391uF (Lift 470 uF) | ASE, kein Gate-C, 25 °C": {
+   "Cload_uF": 4390.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.75,
+   "Ipk_A": 64.7,
+   "Ppk_W": 1425,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.61,
+   "at_ms_Vds_I_lim": [
+    3.43,
+    25.3,
+    55.8,
+    92.0
+   ],
+   "einbruch_V": [
+    3.9,
+    6.5
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.6,
+    37.2
+   ]
+  },
+  "4391uF (Lift 470 uF) | ASE, kein Gate-C, 125 °C (0,7x)": {
+   "Cload_uF": 4390.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.75,
+   "Ipk_A": 64.7,
+   "Ppk_W": 1425,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.87,
+   "at_ms_Vds_I_lim": [
+    3.43,
+    25.3,
+    55.8,
+    64.4
+   ],
+   "einbruch_V": [
+    3.9,
+    6.5
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.6,
+    37.2
+   ]
+  },
+  "4391uF (Lift 470 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x)": {
+   "Cload_uF": 4390.8,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 46.77,
+   "Ipk_A": 4.3,
+   "Ppk_W": 169,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.15,
+   "at_ms_Vds_I_lim": [
+    13.58,
+    29.8,
+    4.3,
+    28.0
+   ],
+   "einbruch_V": [
+    0.3,
+    0.4
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.0,
+    31.1
+   ]
+  },
+  "4391uF (Lift 470 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x), 5 A Last während Rampe": {
+   "Cload_uF": 4390.8,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 48.49,
+   "Ipk_A": 9.2,
+   "Ppk_W": 372,
+   "E_J": 8.78,
+   "worst_ratio_vs_SOA_singleFET": 0.34,
+   "at_ms_Vds_I_lim": [
+    14.21,
+    30.0,
+    9.2,
+    27.2
+   ],
+   "einbruch_V": [
+    0.6,
+    0.9
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.3,
+    31.6
+   ]
+  },
+  "4391uF (Lift 470 uF) | ASE, Gate-C 100 nF, 125 °C (0,7x)": {
+   "Cload_uF": 4390.8,
+   "t_delay_ms": 10.99,
+   "ramp_ms": 93.16,
+   "Ipk_A": 2.1,
+   "Ppk_W": 84,
+   "E_J": 3.87,
+   "worst_ratio_vs_SOA_singleFET": 0.1,
+   "at_ms_Vds_I_lim": [
+    28.13,
+    29.2,
+    2.1,
+    20.1
+   ],
+   "einbruch_V": [
+    0.1,
+    0.2
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    30.8,
+    30.9
+   ]
+  },
+  "4921uF (Lift 1000 uF) | heute: ASF, kein Gate-C, 25 °C": {
+   "Cload_uF": 4920.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.92,
+   "Ipk_A": 70.0,
+   "Ppk_W": 1536,
+   "E_J": 4.34,
+   "worst_ratio_vs_SOA_singleFET": 2.03,
+   "at_ms_Vds_I_lim": [
+    3.13,
+    30.2,
+    49.9,
+    24.6
+   ],
+   "einbruch_V": [
+    4.2,
+    7.0
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.9,
+    37.7
+   ]
+  },
+  "4921uF (Lift 1000 uF) | ASE, kein Gate-C, 25 °C": {
+   "Cload_uF": 4920.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.92,
+   "Ipk_A": 70.0,
+   "Ppk_W": 1536,
+   "E_J": 4.34,
+   "worst_ratio_vs_SOA_singleFET": 0.67,
+   "at_ms_Vds_I_lim": [
+    3.57,
+    25.3,
+    60.2,
+    90.4
+   ],
+   "einbruch_V": [
+    4.2,
+    7.0
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.9,
+    37.7
+   ]
+  },
+  "4921uF (Lift 1000 uF) | ASE, kein Gate-C, 125 °C (0,7x)": {
+   "Cload_uF": 4920.8,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 5.92,
+   "Ipk_A": 70.0,
+   "Ppk_W": 1536,
+   "E_J": 4.34,
+   "worst_ratio_vs_SOA_singleFET": 0.95,
+   "at_ms_Vds_I_lim": [
+    3.57,
+    25.3,
+    60.2,
+    63.3
+   ],
+   "einbruch_V": [
+    4.2,
+    7.0
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    34.9,
+    37.7
+   ]
+  },
+  "4921uF (Lift 1000 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x)": {
+   "Cload_uF": 4920.8,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 46.96,
+   "Ipk_A": 4.8,
+   "Ppk_W": 188,
+   "E_J": 4.34,
+   "worst_ratio_vs_SOA_singleFET": 0.17,
+   "at_ms_Vds_I_lim": [
+    13.64,
+    29.8,
+    4.8,
+    27.9
+   ],
+   "einbruch_V": [
+    0.3,
+    0.5
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.0,
+    31.2
+   ]
+  },
+  "4921uF (Lift 1000 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x), 5 A Last während Rampe": {
+   "Cload_uF": 4920.8,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 48.62,
+   "Ipk_A": 9.7,
+   "Ppk_W": 391,
+   "E_J": 9.27,
+   "worst_ratio_vs_SOA_singleFET": 0.36,
+   "at_ms_Vds_I_lim": [
+    14.25,
+    30.0,
+    9.7,
+    27.1
+   ],
+   "einbruch_V": [
+    0.6,
+    1.0
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.3,
+    31.7
+   ]
+  },
+  "4921uF (Lift 1000 uF) | ASE, Gate-C 100 nF, 125 °C (0,7x)": {
+   "Cload_uF": 4920.8,
+   "t_delay_ms": 10.99,
+   "ramp_ms": 93.4,
+   "Ipk_A": 2.3,
+   "Ppk_W": 94,
+   "E_J": 4.34,
+   "worst_ratio_vs_SOA_singleFET": 0.11,
+   "at_ms_Vds_I_lim": [
+    28.2,
+    29.3,
+    2.3,
+    20.1
+   ],
+   "einbruch_V": [
+    0.1,
+    0.2
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    30.8,
+    30.9
+   ]
+  },
+  "6121uF (Lift 2200 uF) | heute: ASF, kein Gate-C, 25 °C": {
+   "Cload_uF": 6120.800000000001,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 6.3,
+   "Ipk_A": 81.5,
+   "Ppk_W": 1772,
+   "E_J": 5.4,
+   "worst_ratio_vs_SOA_singleFET": 2.43,
+   "at_ms_Vds_I_lim": [
+    3.39,
+    30.1,
+    57.7,
+    23.8
+   ],
+   "einbruch_V": [
+    4.9,
+    8.2
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    35.6,
+    38.9
+   ]
+  },
+  "6121uF (Lift 2200 uF) | ASE, kein Gate-C, 25 °C": {
+   "Cload_uF": 6120.800000000001,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 6.3,
+   "Ipk_A": 81.5,
+   "Ppk_W": 1772,
+   "E_J": 5.4,
+   "worst_ratio_vs_SOA_singleFET": 0.8,
+   "at_ms_Vds_I_lim": [
+    3.86,
+    25.2,
+    69.6,
+    87.2
+   ],
+   "einbruch_V": [
+    4.9,
+    8.2
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    35.6,
+    38.9
+   ]
+  },
+  "6121uF (Lift 2200 uF) | ASE, kein Gate-C, 125 °C (0,7x)": {
+   "Cload_uF": 6120.800000000001,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 6.3,
+   "Ipk_A": 81.5,
+   "Ppk_W": 1772,
+   "E_J": 5.4,
+   "worst_ratio_vs_SOA_singleFET": 1.14,
+   "at_ms_Vds_I_lim": [
+    3.86,
+    25.2,
+    69.6,
+    61.1
+   ],
+   "einbruch_V": [
+    4.9,
+    8.2
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    35.6,
+    38.9
+   ]
+  },
+  "6121uF (Lift 2200 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x)": {
+   "Cload_uF": 6120.800000000001,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 47.35,
+   "Ipk_A": 5.9,
+   "Ppk_W": 232,
+   "E_J": 5.4,
+   "worst_ratio_vs_SOA_singleFET": 0.21,
+   "at_ms_Vds_I_lim": [
+    13.76,
+    29.9,
+    5.9,
+    27.7
+   ],
+   "einbruch_V": [
+    0.4,
+    0.6
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.1,
+    31.3
+   ]
+  },
+  "6121uF (Lift 2200 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x), 5 A Last während Rampe": {
+   "Cload_uF": 6120.800000000001,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 48.9,
+   "Ipk_A": 10.8,
+   "Ppk_W": 433,
+   "E_J": 10.37,
+   "worst_ratio_vs_SOA_singleFET": 0.4,
+   "at_ms_Vds_I_lim": [
+    14.32,
+    30.1,
+    10.8,
+    27.0
+   ],
+   "einbruch_V": [
+    0.6,
+    1.1
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.3,
+    31.8
+   ]
+  },
+  "6121uF (Lift 2200 uF) | ASE, Gate-C 100 nF, 125 °C (0,7x)": {
+   "Cload_uF": 6120.800000000001,
+   "t_delay_ms": 10.99,
+   "ramp_ms": 93.89,
+   "Ipk_A": 2.9,
+   "Ppk_W": 116,
+   "E_J": 5.4,
+   "worst_ratio_vs_SOA_singleFET": 0.14,
+   "at_ms_Vds_I_lim": [
+    28.36,
+    29.3,
+    2.9,
+    20.0
+   ],
+   "einbruch_V": [
+    0.2,
+    0.3
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    30.9,
+    31.0
+   ]
+  },
+  "8621uF (Lift 4700 uF) | heute: ASF, kein Gate-C, 25 °C": {
+   "Cload_uF": 8620.800000000001,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 6.96,
+   "Ipk_A": 103.1,
+   "Ppk_W": 2213,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 3.22,
+   "at_ms_Vds_I_lim": [
+    3.84,
+    30.0,
+    72.3,
+    22.5
+   ],
+   "einbruch_V": [
+    6.2,
+    10.3
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    36.9,
+    41.0
+   ]
+  },
+  "8621uF (Lift 4700 uF) | ASE, kein Gate-C, 25 °C": {
+   "Cload_uF": 8620.800000000001,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 6.96,
+   "Ipk_A": 103.1,
+   "Ppk_W": 2213,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 1.06,
+   "at_ms_Vds_I_lim": [
+    4.37,
+    25.1,
+    87.2,
+    82.5
+   ],
+   "einbruch_V": [
+    6.2,
+    10.3
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    36.9,
+    41.0
+   ]
+  },
+  "8621uF (Lift 4700 uF) | ASE, kein Gate-C, 125 °C (0,7x)": {
+   "Cload_uF": 8620.800000000001,
+   "t_delay_ms": 5.66,
+   "ramp_ms": 6.96,
+   "Ipk_A": 103.1,
+   "Ppk_W": 2213,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 1.51,
+   "at_ms_Vds_I_lim": [
+    4.37,
+    25.1,
+    87.2,
+    57.7
+   ],
+   "einbruch_V": [
+    6.2,
+    10.3
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    36.9,
+    41.0
+   ]
+  },
+  "8621uF (Lift 4700 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x)": {
+   "Cload_uF": 8620.800000000001,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 48.06,
+   "Ipk_A": 8.3,
+   "Ppk_W": 320,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.3,
+   "at_ms_Vds_I_lim": [
+    13.99,
+    30.1,
+    8.3,
+    27.4
+   ],
+   "einbruch_V": [
+    0.5,
+    0.8
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.2,
+    31.5
+   ]
+  },
+  "8621uF (Lift 4700 uF) | ASE, Gate-C 47 nF, 125 °C (0,7x), 5 A Last während Rampe": {
+   "Cload_uF": 8620.800000000001,
+   "t_delay_ms": 8.16,
+   "ramp_ms": 49.44,
+   "Ipk_A": 13.1,
+   "Ppk_W": 520,
+   "E_J": 12.65,
+   "worst_ratio_vs_SOA_singleFET": 0.49,
+   "at_ms_Vds_I_lim": [
+    14.48,
+    30.3,
+    13.1,
+    26.7
+   ],
+   "einbruch_V": [
+    0.8,
+    1.3
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    31.5,
+    32.0
+   ]
+  },
+  "8621uF (Lift 4700 uF) | ASE, Gate-C 100 nF, 125 °C (0,7x)": {
+   "Cload_uF": 8620.800000000001,
+   "t_delay_ms": 10.98,
+   "ramp_ms": 94.79,
+   "Ipk_A": 4.0,
+   "Ppk_W": 161,
+   "E_J": 7.6,
+   "worst_ratio_vs_SOA_singleFET": 0.2,
+   "at_ms_Vds_I_lim": [
+    28.64,
+    29.4,
+    4.0,
+    19.9
+   ],
+   "einbruch_V": [
+    0.2,
+    0.4
+   ],
+   "uv_ausloesung_ab_leerlauf_V": [
+    30.9,
+    31.1
+   ]
+  }
+ }
+}

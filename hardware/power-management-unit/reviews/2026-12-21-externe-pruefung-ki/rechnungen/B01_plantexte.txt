@@ -1,0 +1,227 @@
+##### seite_01_uebersicht.py
+   1: Seite 1: Übersicht (Blockschaltbild), Inhaltsverzeichnis und Lesehilfe. Enthält keine Bauteile.
+   6: Übersicht, Inhalt und Lesehilfe
+  11: Energieverteilung und Steuerung (Blockschaltbild)
+  12: Akku 36 V (10S7P) / 27,5–42 V, mit BMS
+  13: Sicherung 60 A / (extern)
+  14: J1/J2, TVS D1 / Shunt RSH1 / (Messung INA228) / Seite 2, 11
+  15: Hauptschalter / LM74930, Q1–Q6 / Seite 2
+  23: eFuse U3 (PC, 3 A) / Seite 6
+  25: J9 → PC-Wandler 12 V / (extern) → Linux-PC
+  27: eFuse U4 (5 V, 2 A) / Seite 6
+  29: J10 → 5-V-Wandler / (extern, ≥ 5 A)
+  31: J11: 5 V zurück → V5V / 3,3-V-Regler U12 (S. 10), LED J18 (S. 12)
+  33: Shunt RSH2 und / Motion-Gate TPS48110 / Q7–Q10 · Seite 3
+  36: J3/J4: Arm links (bis 25 A)
+  36: J5/J6: Arm rechts (bis 25 A)
+  37: J7: Fahrantrieb 2 × ESS23
+  37: J8: 24-V-Lift-Wandler → 2 × ESS17
+  38: J12: Bremschopper Q40 (S. 4/5) / → Bremswiderstände 2 × 10 Ω
+  43: alle Abgänge: Seite 4
+  46: Always-on-Versorgung / LT3014B aus BATT_SENSED_P / Seite 7
+  47: Ein/Aus-Taster J20 / Taster-Controller LTC2954 / Seite 7
+  48: Startfenster, Selbsthaltung, / Hauptfehler-Latch / Seite 8
+  52: AON_WAKE_EN (Ein/Aus)
+  53: ESP32-S3: Lebenszyklus, / Überwachung, CAN, LED / Seite 10
+  56: Messwerte: INA228, / Busspannungen, Temperaturen / Seite 11
+  58: Motion-Freigabe-Latch, / Watchdog, Freigabe J22 / Seite 9
+  60: ESP_MOTION_REQUEST / _RESET, Watchdog
+  65: CAN J16/J17 (1 Mbit/s) zu den / 12 Gelenkantrieben · Seite 12
+  66: Sternpunkt: alle Rückleiter treffen / nur an NT1–NT9 auf BATT_N · Seite 13
+  79: • Rote, dicke Linie: Hochstrompfad. Punkt: Verbindung. Kreuzende Linien ohne Punkt sind NICHT verbunden. / • Fahne mit Netzname (z. B. „SYS_BUS_P → 3,6“): verbunden mit allen gleichnamigen Fahnen; die Zahlen nennen die Seiten. / • Massesymbol mit Name: BATT_N (Leistungsmasse), LOGIC_GND (Logik), CHOP_GND (Chopper-Analogteil) u. a. sind /   getrennte Netze und treffen sich nur am Sternpunkt (Seite 13). Rotes Kreuz: Anschluss bewusst offen. Grau: nicht bestückt. / • IC-Kästen zeigen Funktion und Pinnummern, nicht die Gehäuseanordnung. Jede Verbindung ist automatisch gegen die /   KiCad-Netzliste geprüft (pruefbericht.json); maßgeblich bleibt das KiCad-Projekt.
+##### seite_02_hauptschalter.py
+   1: Seite 2: Batterieeingang, Hauptshunt und Hauptschalter (LM74930, Q1–Q6).
+   3: Batterieeingang und Hauptschalter
+  43: Q1–Q6: PSMN1R0-100ASFJ, 100 V, je 0,99 mΩ (25 °C)
+ 143: Der Akku (J1/J2, extern mit 60 A abgesichert) speist über den / Hauptshunt RSH1 den Knoten BATT_SENSED_P. Q1–Q3 und Q4–Q6 sind / gegeneinander geschaltete MOSFET-Bänke mit gemeinsamer Source / (MAIN_COMMON): Q1–Q3 (HGATE) schalten ab, Q4–Q6 (DGATE) arbeiten / als ideale Diode und sperren Rückstrom in den Akku. / U1 misst den Strom am Shunt (Kelvin-Abgriff, Filter R21/C4 und / R23/C5), überwacht Unter-/Überspannung (Teiler R25/R26, R27/R28) / und schaltet bei Fehlern ab (Zeitglied C3/R24, Latch-Betrieb). / Ein-/Ausschalten über AON_WAKE_EN (Seite 8), Fehlermeldung / über MAIN_FAULT_N. Rote Linien: Hochstrompfad. / Neu in A3: D404 leitet negative Spitzen am Systembus ab, C408–C410 / stützen ihn. R417 trennt den Freigabeeingang (MAIN_EN) von AON_WAKE_EN, / C6 verzögert die Unterspannungsabschaltung auf rund 0,5 s.
+##### seite_03_motion_gate.py
+   1: Seite 3: Motion-Gate – Shunt RSH2, Q7–Q10, TPS48110 (U2), SYS-Unterspannungsmelder U5, Q11, IMON-Teiler.
+  35: Q7–Q10: PSMN1R4-100ASEJ, 100 V, je 1,36 mΩ (25 °C)
+  46: TPS48110AQDGXRQ1 · Motion-Gate-Treiber
+  86: Kurzschluss ≈ 100 A
+ 107: EN/UVLO: ein 27,9 V, aus 26,2 V
+ 160: SYS-Unterspannung, unabhängig (U5)
+ 161: Schwelle ≈ 29,3 V (Referenz 1,242 V); A3: Filter R416/C401, 0,13–0,2 s / Open-Drain-Ausgang, Wired-OR mit U2 FLT_I_N
+ 187: A3: Einschaltrampe und Gate-Schutz
+ 202: Das Motion-Gate schaltet den Motorbus MOTION_BUS_P (Arme, Fahr- / antrieb, Lift, Bremschopper) vom Systembus. RSH2 misst den Strom / (Kelvin-Abgriff, Filter R30/C11 und R32/C12). Q7/Q8 und Q9/Q10 sind / gegeneinander geschaltete MOSFET-Paare mit gemeinsamer Source. / U2 schaltet über PU und R34 = 180 kΩ langsam ein und über PD direkt / ab. Überstrom ≈ 60 A (R31), Kurzschluss ≈ 100 A (R32), Unterspannung / EN/UVLO 27,9 V ein / 26,2 V aus; OV bewusst auf Masse. / Freigabe über MOTION_GATE_EN; FLT_I/FLT_T gehen an das Motion-Latch. / U5 zieht MOTION_FLT_N bei SYS < 29,3 V unabhängig auf Low, damit / auch diese Unterspannung gespeichert wird. Q11: Übertemperatur / ≈ 150 °C. IMON-Teiler R59–R61: 11,25 mV/A, am ADC mit R258 10,465 mV/A. / Neu in A3: C400/R400 verlängern die Einschaltrampe, D415 begrenzt die / Gate-Source-Spannung auf 15 V. R418 und C8 entkoppeln VS. C406 und der / Filter R416/C401 verzögern die beiden Unterspannungsabschaltungen.
+##### seite_04_motion_abgaenge_chopper.py
+   1: Seite 4: MOTION_BUS_P mit Abgängen J3–J8, Bus-Kondensatoren und Bremschopper-Leistungsteil (Q40, U33).
+   5: Motion-Bus, Abgänge und Bremschopper-Leistungsteil
+   9: Wie p.add, für R/C des Chopper-Blatts: deren Anschlussnamen sind in der Netzliste Netznamen /     statt 1/2. Die Symbolanschlüsse 1/2 werden hier über die Pinnummer zugeordnet; Pin 1 liegt bei (x, y).
+  16:  doppelt gezeichnet
+  16:  ist auf Seite 
+  32: Entladewiderstand, Platz (A3)
+  42: Fahrantrieb 2 × ESS23
+  43: Lift-Wandler 24 V
+  52: Messabgriff Lift 24 V (nur Messung)
+  60: Bremschopper: Gate-Treiber, Leistungsteil und Bus-Kondensatoren
+  78: Bremswiderstand 4,1 Ω
+  92: → NT7 / NT10, Seite 13
+  96: UCC27511 · Gate-Treiber
+ 129: MOTION_BUS_P kommt vom Motion-Gate (Seite 3) und versorgt die Arme J3/J5, den Fahrantrieb J7 / und den 24-V-Lift-Wandler J8; A3 hat dafür keine Kupferschiene mehr. Die Rückleiter / ARM_L_N, ARM_R_N, DRIVE_N und LIFT_N laufen getrennt zum Sternpunkt (Seite 13). / C312/C313 (2 × 470 µF/100 V) puffern den Bus, D60 begrenzt Spitzen, R332 entlädt ihn. / Bremschopper: Steigt der Bus beim Bremsen über 43 V, schaltet Q40 die externe Widerstandsbank / an J12 (A3: 2 × 8,2 Ω/100 W parallel) zu, unter 42,4 V wieder ab (Steuerung Seite 5). / D63 führt den Strom der Widerstands-Zuleitung zum Bus zurück, D61 klemmt Drainspitzen. / U33 treibt das Gate (Ein 10 Ω, Aus 2,2 Ω); R321 hält es ohne Treiber aus, D62 begrenzt auf 15 V. / CHOPPER_N und CHOP_GND sind getrennte Netze, nur über NT10 (Seite 13) verbunden. / J12: beide Pins führen Busspannung. R415 ist in A3 ein unbestückter Platz für einen / Entladewiderstand. Rote Linien: Hochstrompfad.
+##### seite_05_chopper_steuerung.py
+   1: Seite 5: Analoge Bremschopper-Steuerung (U30 10-V-LDO, U31 Referenz, U32 Komparatoren, U36, Optokoppler).
+   9: Wie p.add, für R/C des Chopper-Blatts: deren Anschlussnamen sind in der Netzliste Netznamen /     statt 1/2. Die Symbolanschlüsse 1/2 werden hier über die Pinnummer zugeordnet; Pin 1 liegt bei (x, y).
+  16:  doppelt gezeichnet
+  16:  ist auf Seite 
+  28: Senkrechtes Zweipol-Bauteil, Pin 1 oben bei (x, y).
+  33: TPS7A4001 · LDO 10 V
+  61: REF5025 · Referenz 2,5 V
+ 133: NTC Bremswiderstand
+ 199: A3: Bereit-Meldung (Ruhestromprinzip)
+ 242: Logikseite (LOGIC_GND), galvanisch getrennt
+ 302: Referenzwächter, 12–28 ms
+ 303: ein 43,0 V · aus 42,4 V
+ 304: 46,0 V → CHOP_FAULT_N
+ 304: K2 · Überspannung
+ 305: K3 zu heiß ≈ 84 °C (< 0,248 V) / K4 Fühler offen (> 2,475 V)
+ 305: K3/K4 · NTC-Fenster
+ 308: Analoge Steuerung, versorgt aus dem Motion-Bus (U30, 10 V) – arbeitet ohne ESP32. / K1: Bus über R302/R303/R304 gegen 2,5 V (U31); Rückkopplung vom Gate (R305/R306/R331) / gibt Hysterese: Chopper ein bei 43,0 V, aus bei 42,4 V (CHOP_REQUEST → U33). / K2: unabhängige Überspannung 46 V (R308/R309) → CHOP_FAULT_N, Chopper läuft weiter. / K3/K4: NTC-Fenster an J14: zu heiß (≈ 84 °C) oder Fühler offen/kurz → Treiber aus (Q41) / und CHOP_FAULT_N. U36 gibt erst 12–28 ms nach stabiler Referenz frei (Q44, Q43, Q41). / U34/U35 trennen galvanisch: CHOP_FAULT_N und CHOP_ACTIVE_N (Gate an, Q42) auf LOGIC_GND. / Die Pull-ups von CHOP_FAULT_N/CHOP_ACTIVE_N sitzen auf der Logikseite (Seite 9). / D64 entlädt CHOP_10V in den Bus, wenn dieser abfällt. / J15: zweiter, getrennter NTC für die ESP32-Telemetrie (Rückleiter nie gemeinsam). / Neu in A3: U400 meldet „Chopper bereit“; fällt die Versorgung der Steuerung aus, erlischt / die Meldung. R421/D416 und D410 schützen den NTC-Eingang, R414/D408 den Eingang J15.
+##### seite_06_efuses.py
+   1: Seite 6: eFuses U3 (PC-Wandler) und U4 (5-V-Wandler), Ausgänge J9/J10.
+   3: eFuses für PC- und 5-V-Wandler
+   9: Kanal 1: PC-Wandler 12 V
+   9: PC-Wandler 12 V / (extern)
+  12: 5-V-Logikwandler / (extern), Ausgang / zurück über J11 (V5V)
+  12: Kanal 2: 5-V-Logikwandler
+  30: TPS26631 · eFuse, Latch-off
+  37: Unterspannung: Start bei 24,1 V
+  38: Überspannung: Abschalten bei 46,1 V
+  39: SHDN aus SYS: Latch-Reset durch Aus/Ein
+ 112: U3 und U4 (TPS26631) sind gleich aufgebaute eFuses am SYS_BUS_P. / U3 speist den externen 12-V-PC-Wandler (J9), U4 den externen / 5-V-Logikwandler (J10). Betrieb mit Latch-off (MODE offen); / B_GATE und DRV offen, IN und IN_SYS verbunden: kein eigener / Rückstromschutz, die Sperre zum Akku bildet der Hauptschalter (S. 2). / Strombegrenzung über ILIM: 6,04 kΩ ≈ 2,98 A (PC), 9,09 kΩ ≈ 1,98 A / (5 V); Überlastimpulse bis etwa zum Doppelten werden kurz zugelassen. / Teiler 191 k/10 k: Start ab 24,1 V; 402 k/10 k: Abschalten ab 49,4 V. / SHDN über 1 MΩ/82 kΩ aus SYS_BUS_P: der 5-V-Zweig startet ohne / ESP32; ein Latch-off wird nur durch Aus-/Einschalten zurückgesetzt. / dV/dt 22 nF: ≈ 18 ms Anlauf auf 42 V. PGTH-Teiler 191 k/10 k am / Ausgang. PGOOD führt nur auf Testpunkte. / Neu in A3: FLT_N von U3 geht über R408/R409 an den ESP32 (IO15). / D405/D406 leiten negative Spitzen an den Wandlereingängen ab.
+##### seite_07_aon_taster.py
+   1: Seite 7: Always-on-Versorgung (U15, U17), Ein/Aus-Taster J20 mit Entprellung, Release-to-Arm-Sperre / (U18/U19), Taster-Controller LTC2954 (U16) und Puffer U64.
+   4: Always-on-Versorgung und Ein/Aus-Taster
+  16: Beschriftung (Ref fett, darunter Text) linksbündig, erste Zeile bei (x, y).
+  22: Beschriftung links über dem Kasten, rechtsbündig bis x = right (Standard: 3 Einheiten vor rechter Kante).
+  30: Abblockkondensator am Versorgungspin oben: Abzweig mit Versorgungssymbol, C daneben, Masse unten.
+  43: Name einer seiteninternen Leitung (nur Beschriftung).
+  49: Always-on-Versorgung AON_3V3 (nur Weck-Logik)
+  58: LT3014B · LDO bis 80 V
+  59: LT3014B · LDO bis 80 V
+  76: AON_3V3 = 1,22 V · (1 + 174k/100k) ≈ 3,34 V
+  79: TPS3839K33 · Reset < 2,93 V
+  80: TPS3839K33 · Reset < 2,93 V
+  88: U15 (LT3014B) speist nur die Weck-Logik: aus BATT_SENSED_P über die / strombegrenzenden Vorwiderstände R200/R201 entsteht AON_3V3 (≈ 3,34 V). / U17 hält AON_RESET_N low, solange AON_3V3 unter ≈ 2,93 V liegt (A3: K33). / Taster J20 (schließt nach LOGIC_GND) wird mit R205/R204/C202 entprellt; / die Schmitt-Inverter U20/U59 liefern PB_PRESSED und PB_RELEASED. / Release-to-Arm: U18 wird erst gesetzt (BUTTON_ARMED), wenn der Taster / nach gültiger AON-Spannung losgelassen ist; erst dann gibt U19 einen / Tastendruck als PB an U16 weiter. Ein beim Anstecken gedrückter Taster / startet daher nichts. U16 (LTC2954-1) gibt EN nach ≈ 174 ms Druck frei / (C203), meldet Tastendrücke über INT an den ESP32 und schaltet nach / ≈ 6,5 s Druck (C204) oder bei KILL = low ab. U64 puffert EN zu / WAKE_RAW_EN (Startfenster und Hauptfreigabe auf Seite 8).
+ 102: Ein/Aus-Taster, Entprellung und Release-to-Arm-Sperre
+ 117: SN74LVC1G14 · Schmitt-Inverter
+ 118: SN74LVC1G14 · Schmitt-Inverter
+ 128: SN74LVC1G14 · Schmitt-Inverter
+ 129: SN74LVC1G14 · Schmitt-Inverter
+ 141: SN74LVC2G00 · 2× NAND
+ 142: SN74LVC2G00 · 2× NAND
+ 151: SN74LVC1G74 · D-Flipflop
+ 152: SN74LVC1G74 · D-Flipflop
+ 165: Taster-Controller LTC2954 und Puffer
+ 169: LTC2954-1 · Taster-Controller
+ 183: C203: Einschaltverzögerung ≈ 174 ms / C204: Zwangs-Aus nach ≈ 6,5 s
+ 191: SN74LVC1G17 · Schmitt-Puffer
+ 192: SN74LVC1G17 · Schmitt-Puffer
+##### seite_08_startfenster_hauptlatch.py
+   1: Seite 8: Startfenster (U21), Selbsthaltung (U22, KILL), Hauptfehler-Latch U23 mit Erfassungslogik / (U24, U53, U55–U58, U62, U63), Hauptfreigabe U25 -> AON_WAKE_EN.
+   4: Startfenster, Selbsthaltung und Hauptfehler-Latch
+  16: Beschriftung (Ref fett, darunter Text) linksbündig, erste Zeile bei (x, y).
+  22: Beschriftung links über dem Kasten, rechtsbündig bis x = right (Standard: 3 Einheiten vor rechter Kante).
+  30: Abblockkondensator am Versorgungspin oben: Abzweig mit Versorgungssymbol, C daneben, Masse unten.
+  43: Name einer seiteninternen Leitung (nur Beschriftung).
+  48: Gatter mit einem Eingang (LVC1G14/LVC1G17): A links, Y rechts, NC/GND unten, VCC oben.
+  59: Erfassungsfenster nach dem Einschalten
+  64: SN74LVC1G17 · Schmitt-Puffer
+  69: SN74LVC1G11 · UND
+  70: SN74LVC1G11 · UND
+  76: Erfassung ab ≈ 1–5,5 ms nach steigender WAKE_RAW_EN-Flanke (R262 · C254 = 4,7 ms)
+  79: Hauptfehler und Einbruch der geschalteten 3,3 V
+  84: SN74LVC1G14 · Schmitt-Inverter
+  97: SN74LVC1G74 · D-Flipflop
+ 122: SN74LVC1G14 · Schmitt-Inverter
+ 127: SN74LVC1G11 · UND
+ 128: SN74LVC1G11 · UND
+ 138: SN74LVC1G32 · ODER
+ 139: SN74LVC1G32 · ODER
+ 147: Startfenster und Selbsthaltung (KILL)
+ 150: LTC6993-1 · Monoflop ≈ 5 s
+ 151: LTC6993-1 · Monoflop ≈ 5 s
+ 166: SN74LVC1G32 · ODER
+ 167: SN74LVC1G32 · ODER
+ 199: Hauptfehler-Latch und Hauptfreigabe
+ 201: SN74LVC2G00 · NAND
+ 202: SN74LVC2G00 · NAND
+ 216: SN74LVC1G74 · D-Flipflop
+ 235: SN74LVC1G11 · UND
+ 236: SN74LVC1G11 · UND
+ 252: Startfenster: Jede steigende Flanke von WAKE_RAW_EN startet das nicht nachtriggerbare / Monoflop U21 (≈ 5,0 s; RSET R208 = 120k, Teiler R209/R210 → DIVCODE 7). / U22 hält WAKE_KILL high, solange STARTUP_GRANT oder ESP_MAIN_HOLD anliegt; ohne / Haltesignal schaltet U16 (Seite 7) ab. R222/R212 halten den Haltepfad low, solange der ESP32 nicht treibt. / Hauptfehler-Latch U23 wird gesetzt, wenn nach dem Erfassungsfenster (U62/U63, ≈ 1–5,5 ms) / MAIN_FAULT_N low ist oder SW_RESET_N nach einmal erreichter V3V3 wieder low wird (U55–U58). / Neu in A3: U55 wird über U56 und das zweite Gatter von U24 getaktet (SW_POWER_CLK); C407 filtert MAIN_FAULT_N. / Dann sperrt U25 AON_WAKE_EN und Q20 zieht WAKE_KILL low; nur WAKE_RAW_EN = low löscht es. / AON_WAKE_EN = WAKE_RAW_EN · MAIN_LATCH_OK · AON_RESET_N (EN des LM74930, Seite 2).
+##### seite_09_motion_freigabe.py
+   1: Seite 9: Motion-Freigabe-Latch U27 mit Löschbedingungen (U28, U29, U50), Gate-Freigabe U54, / Watchdog U51 und Freigabeeingang J22 mit Schmitt-Puffer U61.
+   4: Motion-Freigabe und Watchdog
+  16: Beschriftung (Ref fett, darunter Text) linksbündig, erste Zeile bei (x, y).
+  22: Beschriftung links über dem Kasten, rechtsbündig bis x = right (Standard: 3 Einheiten vor rechter Kante).
+  30: Abblockkondensator am Versorgungspin oben: Abzweig mit Versorgungssymbol, C daneben, Masse unten.
+  43: Name einer seiteninternen Leitung (nur Beschriftung).
+  48: SN74LVC1G11 (UND, 3 Eingänge): Eingänge links in der gegebenen Reihenfolge, Y rechts.
+  50: SN74LVC1G11 · UND
+  51: SN74LVC1G11 · UND
+  57: Pull-up nach V3V3: senkrechter Widerstand, unteres Ende 2 Einheiten über der Leitung.
+  66: Motion-Fehlermeldungen (Open-Drain, Pull-up 10k)
+  78: nur Meldung, nicht Teil der Freigabelogik
+  82: Watchdog und Freigabeeingang J22
+  84: TPS3431 · Watchdog 1,6 s
+  92: CWD offen, SET1 = high: WDO_N wird low, wenn / 1,6 s (1,36–1,84 s) keine Flanke an ESP_WDI kommt
+ 120: SN74LVC1G17 · Schmitt-Puffer
+ 121: SN74LVC1G17 · Schmitt-Puffer
+ 130: A3: Versorgung und Rücklesen des Freigabeeingangs J22
+ 140: R401 begrenzt den Strom bei Kurzschluss im Kabel, / D400 und D401 (am Stecker) schützen gegen ESD. / R402 führt den Zustand der Schleife an den ESP32 (IO47).
+ 145: J22: potentialfreier Kontakt Pin 1–2 oder 3,3 V ±5 % an Pin 2 (kein 24-V-Eingang); offen = keine Freigabe
+ 149: Motion-Freigabe-Latch und Gate-Freigabe
+ 160: SN74LVC1G74 · D-Flipflop
+ 205: U27 ist das Motion-Freigabe-Latch (Versorgung V3V3). D und PRE_N liegen fest auf high; / nur eine steigende Flanke an ESP_MOTION_RESET setzt MOTION_ARMED, und nur solange / MOTION_CLEAR_N high ist. U28, U29 und U50 löschen das Latch asynchron, sobald eine / Bedingung fehlt: /    MOTION_CLEAR_N = MOTION_FLT_N · MOTION_TEMP_FLT_N · CHOP_FAULT_N /                      · ESP_CHIP_EN · ESP_WDO_N · MOTION_PERMIT · AON_WAKE_EN / U54 gibt das Motion-Gate (TPS48110, Seite 3) frei: /    MOTION_GATE_EN = ESP_MOTION_REQUEST · MOTION_ARMED · AON_WAKE_EN / Das Verschwinden eines Fehlers setzt das Latch nicht wieder. Watchdog U51 löscht es, / wenn der ESP32 ESP_WDI nicht mehr umschaltet. R234/R235/R236 halten die ESP32-Ausgänge / low, solange der ESP32 sie nicht treibt.
+##### seite_10_esp32.py
+   1: Seite 10: ESP32-S3 U10 mit allen GPIO-Netzen, 3,3-V-Regler U12, Wächter U26, Service-UART J21/U65.
+   3: ESP32-S3, 3,3-V-Versorgung und Service
+  37: offen: Strapping-Pins IO3/IO45/IO46, / USB D−/D+
+  64: A3: R410 330 kΩ, R411–R413 100 kΩ; / IO8, IO15, IO47, IO48 neu belegt
+  66: Analogeingänge (ADC)
+  67: Fehler- und Statuseingänge
+  83: Motion, Watchdog, Selbsthaltung
+ 128: Service-UART J21, Trennschalter U65
+ 151: 3,3-V-Regler U12, Spannungswächter U26
+ 155: U10 (ESP32-S3-WROOM-1-N8) überwacht die PMU: Analogwerte über die / Trennschalter auf Seite 11, Fehler- und Statusmeldungen der Leistungs- / teile, Strom/Spannung per I²C (INA228). Er hält die Hauptversorgung / (ESP_MAIN_HOLD), fordert Motion an, bedient den Watchdog und / kommuniziert über CAN; Strapping-Pins IO3/45/46 bleiben offen. / U12 erzeugt V3V3 aus dem externen 5-V-Wandler (V5V, max. 5,5 V). / U26 überwacht V3V3 (Schwelle 3,08 V, 120–350 ms Verzögerung) und / liefert SW_RESET_N; damit schalten U60, U65 und die LED-Freigabe / erst bei gültiger 3,3-V-Versorgung durch. / J21 ist nur UART-Service ohne Stromeinspeisung: U65 trennt TX/RX / bei abgeschalteter Platine; R264 zieht TX auf Masse, R263 (A3) RX auf / V3V3. BOOT (GPIO0) und EN nur potentialfrei gegen Pin 1 (GND) tasten. / Neu in A3: IO8 Ladestrom (Hall-Sensor), IO15 Fehler der PC-eFuse, / IO47 Freigabeschleife J22, IO48 Chopper bereit; Schutzwiderstände / R410–R413 vor IO35–IO38.
+##### seite_11_messwerte.py
+   1: Seite 11: Messwerte – INA228 am Hauptshunt, NTC-Temperaturen, Analogschalter U60 mit Busspannungsteilern.
+   3: Messwerte: INA228, Busspannungen, Temperaturen
+  36: A0 = A1 = GND → I²C-Adresse 0x40
+  51: Strom und Spannung am Hauptshunt RSH1 (INA228)
+  54: TH20: bei Q1–Q6 (Hauptschalter)
+  55: TH21: bei Q7–Q10 (Motion-Gate)
+  66: Temperaturen der MOSFET-Bänke (NTC 10 kΩ, B 3380 K)
+ 113: Teiler 2 × 100 kΩ / 10 kΩ; / mit 100 kΩ am ADC: 1/23
+ 114: Analogschalter U60: Messsignale zum ESP32
+ 118: A3: Eingang für den Hall-Stromsensor (Ladestrom)
+ 119: U401 begrenzt den Strom zum Sensor auf rund 40 mA: Ein Kurzschluss im Kabel zieht V3V3 nicht herunter.
+ 122: TPS22943 · Strombegrenzung
+ 147: U11 (INA228) misst den Akkustrom am Hauptshunt RSH1 über eigene / Kelvin-Leitungen und Filter R223/R224/C241 (Eckfrequenz ≈ 80 kHz) / sowie die Akkuspannung BATT_SENSED_P (R225/C242). Adresse 0x40, / Messbereich ±163,84 mV; Daten per I²C an den ESP32, Grenzwert- / meldung über INA_ALERT_N. J23 ist ein I²C-Servicezugang. / TH20/TH21 (10-kΩ-NTC mit 10-kΩ-Vorwiderstand) liefern die / Temperatur der beiden MOSFET-Bänke an ADC-Eingänge des ESP32. / U60 trennt vier Signale, die auch bei abgeschaltetem 3,3-V-Netz / anliegen können (SYS- und Motion-Bus-Teiler, Motion-IMON, / Hauptfehler), vom ESP32. Alle Schalter folgen SW_RESET_N, also / dem Spannungswächter der 3,3-V-Versorgung (U26, Seite 10). / Teiler 200 kΩ / 10 kΩ, mit 100-kΩ-ADC-Pulldown 1/23: 42 V → 1,83 V. / Neu in A3: J24 nimmt den Hall-Stromsensor für den Ladestrom auf / (HALL_ADC an IO8); R259 ist jetzt 330 kΩ.
+##### seite_12_can_led_5v.py
+   1: Seite 12: CAN-Transceiver U13 mit Backbone J16/J17, LED-Puffer U14 und 5-V-Eingang J11/J18.
+   3: CAN, LED-Streifen und 5-V-Eingang
+  69: CAN-Bus: Transceiver U13, Backbone J16 → J17
+  72: 5-V-Wandler, Ausgang
+  73: LED-Streifen 5 V / 5 A
+ 116: 5-V-Eingang J11 und LED-Streifen J18
+ 117: Laststrom des LED-Streifens (bis 5 A): J11 → J18 und zurück über / LOGIC_5V_N (rot) direkt zum Sternpunkt, nicht über LOGIC_GND
+ 122: U13 setzt CAN_TX/CAN_RX des ESP32 (VIO = 3,3 V) auf den Bus um / (VCC = 5 V). R242 hält STB hoch: ohne ESP-Ansteuerung bleibt / der Transceiver im Standby, R241 hält TXD rezessiv. / J16/J17 führen den Backbone durch; D40 schützt CAN_H/CAN_L / gegen Transienten (kein 42-V-Dauerfehler). / R243/R244/C244: Split-Terminierung 120,8 Ω, nur bestücken, / wenn die PMU ein Busende ist. CHASSIS ist über 1 MΩ ∥ 1 nF/1 kV / an LOGIC_GND gekoppelt. / U14 setzt die LED-Daten auf 5 V um; OE_N bleibt über R246 hoch / (Ausgang hochohmig), bis Q21 bei gültigem SW_RESET_N einschaltet. / J11 bringt die externe 5-V-Versorgung zurück; C246 (1000 µF) / puffert am LED-Ausgang, LOGIC_5V_N führt zum Sternpunkt (NT8). / Neu in A3: R419 (100 Ω) verbindet die Masse der CAN-Stecker / (CAN_GND) mit LOGIC_GND; D409 schützt den LED-Datenausgang.
+##### seite_13_sternpunkt.py
+   1: Seite 13: Sternpunkt – alle Rückleiter treffen über NT1–NT9 auf BATT_N; Schottky-Paare D411–D414 (A3).
+   3: Sternpunkt und Massen
+  12: J4 · linker Arm (RobStride), Minus
+  13: J6 · rechter Arm (RobStride), Minus
+  14: J7 · Fahrantrieb 2 × ESS23, Minus
+  15: J8 · Eingang 24-V-Lift-Wandler, Minus
+  18: J9 · Eingang PC-Wandler, Minus
+  19: J10 · Eingang 5-V-Wandler, Minus
+  20: J11 / J18 · 5-V-Ausgang und LED-Streifen, Minus
+  21: Logikmasse: ESP32, CAN, INA228, Analogteil
+  49: Bezugsmasse der analogen Chopper-Steuerung
+  50: Bremschopper, Source Q40
+  75: Motion-Bus: Hochstrom-Rückleiter
+  76: Wandler und Logik
+  77: A3: Schottky-Paare Logikmasse – BATT_N
+  80: Sternpunkt der Platine: Jeder Minus-Rückleiter läuft als eigenes Netz / bis zu seiner Netzbrücke (NT1–NT9) und trifft erst hier auf BATT_N. / So fließt kein Laststrom (Arme, Fahrantrieb, Lift, Chopper, Wandler, / LED-Streifen) über die Logikmasse oder durch Mess- und Kelvinbereiche. / NT10 verbindet die analoge Chopper-Masse CHOP_GND lokal an der / Q40-Source mit CHOPPER_N; erst NT7 führt CHOPPER_N zum Stern. / D411–D414 (A3) sind zwei antiparallele Schottky-Paare. Sie begrenzen / die Spannung zwischen Logikmasse und BATT_N, falls die Verbindung / über NT9 ausfällt. Rot: Hochstrom-Rückleiter.

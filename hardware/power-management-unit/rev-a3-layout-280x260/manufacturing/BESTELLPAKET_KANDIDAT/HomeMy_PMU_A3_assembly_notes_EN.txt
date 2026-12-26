@@ -1,0 +1,21 @@
+HomeMy PMU Rev A3 - assembly notes
+===================================
+Status: CANDIDATE - NOT RELEASED FOR ORDER
+
+Scope
+- Assemble all 378 SMD parts listed in HomeMy_PMU_A3_BOM_Werksbestueckung.csv (143 lines). All of them are on the top side.
+- Placement data: HomeMy_PMU_A3_Positionen_Werksbestueckung.csv. Units mm, origin and axes as in the Gerber files (Y is negative),
+  rotation as exported by KiCad 10. Please confirm polarity and pin 1 of all ICs, diodes, the MOSFETs
+  Q1-Q10 and the polarised parts in your DFM preview before production.
+- Do NOT assemble (left empty on purpose): C244, J13, R243, R244, R415.
+- Do NOT assemble the through-hole parts and the press-fit terminals J1-J6; they are fitted by the customer.
+
+Solder paste
+- Stencil thickness 0.15 mm.
+- The paste layer contains split windows: six windows per MOSFET thermal pad (Q1-Q10) and four windows on U1.
+  Do not merge them into one opening and do not add paste to pads that have none in the paste layer.
+
+Parts
+- Use the exact manufacturer part numbers. No substitutes without approval; this applies in particular to the
+  0.1 % resistors, the MOSFETs, the shunts RSH1/RSH2, the protection diodes and all ICs.
+- Moisture-sensitive parts (ESP32-S3 module U10, ICs) according to their MSL.

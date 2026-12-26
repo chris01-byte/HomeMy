@@ -1,0 +1,7 @@
+nur B.Cu und In1                                 145 pF/m  -> 40,0 mm: 5.8 pF
+dazu In2-Fläche einseitig im Abstand 0,2 mm      150 pF/m  -> 40,0 mm: 6.0 pF
+In2-Fläche beidseitig 0,2 mm                     155 pF/m  -> 40,0 mm: 6.2 pF
+CHOP_HYS_MID2 auf In2: 40.0 mm, 8.02 mm2
+   B.Cu (0,15 mm darunter) : CHOPPER_N 91 %
+   In1.Cu (1,09 mm darüber) : CHOP_GND 85 %
+   In2.Cu im Umkreis von 0,30 mm: nichts

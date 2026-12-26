@@ -1,0 +1,72 @@
+1) Größte Zahl von Steckverbindern, die sich gegenseitig vollständig sperren (in beiden Richtungen):
+   1 Kodierplätze: 1
+   2 Kodierplätze: 2
+   3 Kodierplätze: 3
+   4 Kodierplätze: 6
+2) Lassen sich die empfohlenen Kodierungen mit zwei Plätzen überhaupt ausführen?
+   E5 (J11 gegen alle Stecker mit Akkuspannung, beide Richtungen)           möglich (18 Belegungen)
+   S02-03 (J12 gegen J8 und J15, J9 gegen J10) ohne J11                     möglich (36 Belegungen)
+   S02-03 zusammen mit E5                                                   NICHT möglich
+   F07-03 (J12, J14/J15 gegeneinander und gegen J7 bis J11)                 NICHT möglich
+   B09-05 (J9, J10, J11 gegeneinander)                                      NICHT möglich
+3) Nur die gefährlichen Richtungen sperren (Stecker -> falsche Buchse), zwei Plätze; Gewicht 3 = Schutzfunktion umgangen oder Logik zerstört, 2 = Geräteschaden:
+   höchstens 13 von 16 Richtungen zugleich sperrbar; beste gewichtete Belegung (6 gleichwertige) sperrt 13:
+     J7/J8    Grundleiste (CR-MSTB): Platz 1          Stecker (CP-MSTB): Platz 2
+     J9       Grundleiste (CR-MSTB): Platz 1          Stecker (CP-MSTB): Platz 2
+     J10      Grundleiste (CR-MSTB): Platz 1 und 2    Stecker (CP-MSTB): frei
+     J11      Grundleiste (CR-MSTB): Platz 2          Stecker (CP-MSTB): Platz 1
+     J12      Grundleiste (CR-MSTB): Platz 1          Stecker (CP-MSTB): Platz 2
+     J14/J15  Grundleiste (CR-MSTB): Platz 2          Stecker (CP-MSTB): Platz 1
+     J12      -> J14/J15  gesperrt  Bank am Fühlereingang: Chopper ohne Bank, keine Meldung
+     J12      -> J7/J8    PASST     Bank dauernd am Motion-Bus, keine Meldung bis 84 °C
+     J9       -> J10      gesperrt  PC an der 1,98-A-eFuse, keine Meldung
+     J7/J8    -> J9       PASST     Antrieb vor dem Motion-Gate (Prüfstand)
+     J7/J8    -> J10      gesperrt  Antrieb vor dem Motion-Gate (Prüfstand)
+     J7/J8    -> J11      gesperrt  geladene Eingangselkos (bis 42 V) auf die 5-V-Schiene
+     J9       -> J11      gesperrt  geladener PC-Wandlereingang auf die 5-V-Schiene
+     J10      -> J11      PASST     geladener Eingang des 5-V-Wandlers auf die 5-V-Schiene (in E5 eigens genannt)
+     J11      -> J12      gesperrt  5-V-Wandlerausgang als Bremsbank: beim Choppern 42 V am Ausgang, Bank fehlt
+     J11      -> J7/J8    gesperrt  42 V auf den 5-V-Ausgang des Wandlers
+     J11      -> J9       gesperrt  42 V auf den 5-V-Ausgang des Wandlers
+     J11      -> J10      gesperrt  42 V auf den 5-V-Ausgang des Wandlers
+     J14/J15  -> J12      gesperrt  Fühler an der Bankbuchse, Bank fehlt
+     J14/J15  -> J7/J8    gesperrt  Fühler an 42 V
+     J14/J15  -> J9       gesperrt  Fühler an 42 V
+     J14/J15  -> J10      gesperrt  Fühler an 42 V
+   alle Richtungen mit Gewicht 3 zugleich sperrbar: ja (22 Belegungen)
+4) E5 als feste Bedingung (J11 gegen J7 bis J10 und J12 in beiden Richtungen gesperrt), dazu so viele der 16 Richtungen wie möglich:
+   höchstens 12 von 16 (2 Belegungen)
+   einfaches Schema mit zwei Klassen: J11, J14, J15 = Grundleiste Platz 1 / Stecker Platz 2; J7 bis J10, J12 = Grundleiste Platz 2 / Stecker Platz 1
+   E5 erfüllt: True; gesperrt 12 von 16
+     J12      -> J14/J15  gesperrt  Bank am Fühlereingang: Chopper ohne Bank, keine Meldung
+     J12      -> J7/J8    PASST     Bank dauernd am Motion-Bus, keine Meldung bis 84 °C
+     J9       -> J10      PASST     PC an der 1,98-A-eFuse, keine Meldung
+     J7/J8    -> J9       PASST     Antrieb vor dem Motion-Gate (Prüfstand)
+     J7/J8    -> J10      PASST     Antrieb vor dem Motion-Gate (Prüfstand)
+     J7/J8    -> J11      gesperrt  geladene Eingangselkos (bis 42 V) auf die 5-V-Schiene
+     J9       -> J11      gesperrt  geladener PC-Wandlereingang auf die 5-V-Schiene
+     J10      -> J11      gesperrt  geladener Eingang des 5-V-Wandlers auf die 5-V-Schiene (in E5 eigens genannt)
+     J11      -> J12      gesperrt  5-V-Wandlerausgang als Bremsbank: beim Choppern 42 V am Ausgang, Bank fehlt
+     J11      -> J7/J8    gesperrt  42 V auf den 5-V-Ausgang des Wandlers
+     J11      -> J9       gesperrt  42 V auf den 5-V-Ausgang des Wandlers
+     J11      -> J10      gesperrt  42 V auf den 5-V-Ausgang des Wandlers
+     J14/J15  -> J12      gesperrt  Fühler an der Bankbuchse, Bank fehlt
+     J14/J15  -> J7/J8    gesperrt  Fühler an 42 V
+     J14/J15  -> J9       gesperrt  Fühler an 42 V
+     J14/J15  -> J10      gesperrt  Fühler an 42 V
+5) Ausweg für eine neue Platine (Rev B): unterschiedliche Polzahl je Funktion. Mit einem Platz je Pol sperren sich 3-polig höchstens 3, 4-polig höchstens 6 Anschlüsse gegenseitig;
+   Stecker verschiedener Polzahl passen mechanisch nicht ineinander, dann ist gar keine Kodierung nötig.
+6) Beste Belegung, wenn alle Richtungen mit Gewicht 3 gesperrt sein müssen (Schutzfunktion umgangen oder Logik zerstört):
+   gesperrt 10 von 16; E5 in beiden Richtungen erfüllt: False
+     J7/J8    Grundleiste (CR-MSTB): Platz 1          Stecker (CP-MSTB): Platz 2
+     J9       Grundleiste (CR-MSTB): Platz 2          Stecker (CP-MSTB): Platz 1
+     J10      Grundleiste (CR-MSTB): Platz 2          Stecker (CP-MSTB): Platz 1
+     J11      Grundleiste (CR-MSTB): Platz 1 und 2    Stecker (CP-MSTB): frei
+     J12      Grundleiste (CR-MSTB): Platz 2          Stecker (CP-MSTB): Platz 1
+     J14/J15  Grundleiste (CR-MSTB): Platz 1          Stecker (CP-MSTB): Platz 2
+     offen: J9       -> J10      PC an der 1,98-A-eFuse, keine Meldung
+     offen: J11      -> J12      5-V-Wandlerausgang als Bremsbank: beim Choppern 42 V am Ausgang, Bank fehlt
+     offen: J11      -> J7/J8    42 V auf den 5-V-Ausgang des Wandlers
+     offen: J11      -> J9       42 V auf den 5-V-Ausgang des Wandlers
+     offen: J11      -> J10      42 V auf den 5-V-Ausgang des Wandlers
+     offen: J14/J15  -> J7/J8    Fühler an 42 V

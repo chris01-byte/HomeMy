@@ -1,0 +1,47 @@
+== 1. Kupferinseln je Leistungsnetz und Lage (nach inspect_power_islands.py): Stücke mit mindestens zwei Vias, kleiner als 5 % der größten Fläche
+  MAIN_COMMON      F.Cu      14.2 mm² (größte 1310) Rahmen [68.6, 58.9, 72.2, 63.6] Vias 2 Pads ['R12.2'] Zone 
+  MOTION_COMMON    F.Cu      27.3 mm² (größte 1064) Rahmen [159.4, 79.1, 167.5, 84.0] Vias 3 Pads [] Zone 
+  BATT_N           F.Cu      43.2 mm² (größte 4714) Rahmen [31.2, 68.3, 38.4, 74.3] Vias 4 Pads ['D1.2'] Zone A3/D1_2_BATT_N
+  BATT_N           F.Cu      43.1 mm² (größte 4714) Rahmen [104.2, 80.7, 111.3, 86.7] Vias 5 Pads ['D2.2'] Zone A3/D2_2_BATT_N
+  BATT_N           F.Cu      21.2 mm² (größte 4714) Rahmen [103.1, 92.5, 108.1, 96.7] Vias 2 Pads ['C409.2'] Zone A3/C409_2_BATT_N
+  BATT_N           F.Cu      15.5 mm² (größte 4714) Rahmen [106.5, 95.2, 111.5, 98.8] Vias 3 Pads ['D404.2'] Zone A3/D404_2_BATT_N
+  BATT_N           F.Cu      14.1 mm² (größte 4714) Rahmen [118.5, 93.4, 122.0, 97.5] Vias 2 Pads ['C408.2'] Zone A3/C408_2_BATT_N
+  BATT_N           F.Cu      13.4 mm² (größte 4714) Rahmen [207.5, 94.9, 212.7, 97.5] Vias 2 Pads ['R415.2'] Zone A3/R415_2_BATT_N
+  BATT_N           F.Cu      13.2 mm² (größte 4714) Rahmen [93.9, 92.7, 99.0, 95.3] Vias 2 Pads ['C410.2'] Zone A3/C410_2_BATT_N
+  BATT_N           F.Cu       7.1 mm² (größte 4714) Rahmen [97.7, 181.1, 100.3, 183.8] Vias 2 Pads ['D406.2'] Zone A3/D406_2_BATT_N
+  BATT_N           F.Cu       7.0 mm² (größte 4714) Rahmen [47.4, 164.3, 50.1, 166.9] Vias 2 Pads ['D405.2'] Zone A3/D405_2_BATT_N
+  BATT_N           In2.Cu   263.7 mm² (größte 34913) Rahmen [25.0, 137.0, 31.0, 183.0] Vias 2 Pads ['NT5.2', 'NT5.2'] Zone A2/EFUSE_BATTERY_REFERENCE_STEM
+  BATT_N           In2.Cu    82.3 mm² (größte 34913) Rahmen [103.2, 79.2, 112.8, 88.8] Vias 5 Pads [] Zone A2/BATTERY_CONTROL_REFERENCE
+  BATT_N           In2.Cu    63.8 mm² (größte 34913) Rahmen [32.0, 173.0, 43.0, 183.0] Vias 3 Pads [] Zone A2/U3_EXPOSED_PAD_GROUND
+  V3V3             In2.Cu   175.0 mm² (größte 14727) Rahmen [170.3, 205.9, 219.0, 215.3] Vias 2 Pads [] Zone A2/3V3_LOWER_REFERENCE
+  LOGIC_GND        In1.Cu   902.3 mm² (größte 51602) Rahmen [109.0, 154.3, 134.2, 235.8] Vias 7 Pads [] Zone A2/LOGIC_REFERENCE
+  LOGIC_GND        In1.Cu   163.0 mm² (größte 51602) Rahmen [214.7, 211.2, 238.6, 233.1] Vias 2 Pads [] Zone A2/LOGIC_REFERENCE
+  LOGIC_GND        In1.Cu    10.2 mm² (größte 51602) Rahmen [177.6, 212.9, 192.4, 213.6] Vias 3 Pads [] Zone A2/LOGIC_REFERENCE
+  LOGIC_GND        B.Cu      24.5 mm² (größte 5954) Rahmen [207.7, 217.7, 224.2, 219.9] Vias 2 Pads [] Zone A2/LOGIC_BACK_REFERENCE
+== 2. Messpunkte (nach review_placement_access.py): Lücke zum nächsten fremden Pad und Rand einer 3-mm-Messspitze zum nächsten Bauteilumriss
+  TP7   MOTION_KELVIN_P      nächstes fremdes Pad 1.29 mm (C406.1 MOTION_UVLO); Messspitze Ø 3 mm zum Umriss von C406: +0.53 mm
+  TP8   MOTION_KELVIN_N      nächstes fremdes Pad 1.80 mm (R35.2 MOTION_UVLO); Messspitze Ø 3 mm zum Umriss von R35: +1.06 mm
+  TP12  LOGIC_BUCK_IN_P      nächstes fremdes Pad 1.37 mm (R54.2 BATT_N); Messspitze Ø 3 mm zum Umriss von R54: +0.58 mm
+  TP13  V5V                  nächstes fremdes Pad 1.04 mm (R218.2 ESP_CHIP_EN); Messspitze Ø 3 mm zum Umriss von R218: +0.19 mm
+  TP14  V3V3                 nächstes fremdes Pad 1.17 mm (C307.1 CHOP_NTC); Messspitze Ø 3 mm zum Umriss von C307: +0.35 mm
+  TP19  MAIN_FAULT_N         nächstes fremdes Pad 1.04 mm (R258.1 MOTION_IMON_ADC); Messspitze Ø 3 mm zum Umriss von R258: +0.19 mm
+  TP26  CHOP_GATE            nächstes fremdes Pad 1.35 mm (Q40.2 CHOPPER_N); Messspitze Ø 3 mm zum Umriss von Q40: +0.60 mm
+  TP28  CHOP_REF2V5          nächstes fremdes Pad 0.80 mm (TP29.1 CHOP_FAULT_N); Messspitze Ø 3 mm zum Umriss von R311: +4.56 mm
+  TP29  CHOP_FAULT_N         nächstes fremdes Pad 0.80 mm (TP28.1 CHOP_REF2V5); Messspitze Ø 3 mm zum Umriss von R314: +3.07 mm
+  TP34  ESP_MOTION_RESET     nächstes fremdes Pad 1.00 mm (R410.2 MAIN_FAULT_ESP_N); Messspitze Ø 3 mm zum Umriss von R410: +0.23 mm
+  TP35  LIFT_24V_SAMPLE      nächstes fremdes Pad 1.47 mm (D407.1 PB_CONNECTOR); Messspitze Ø 3 mm zum Umriss von D407: +0.71 mm
+  TP37  PC_EFUSE_FAULT_N     nächstes fremdes Pad 1.56 mm (C20.2 BATT_N); Messspitze Ø 3 mm zum Umriss von C20: +0.81 mm
+  TP38  PC_EFUSE_PGOOD       nächstes fremdes Pad 1.37 mm (R40.2 BATT_N); Messspitze Ø 3 mm zum Umriss von R40: +0.58 mm
+  TP39  LOGIC_EFUSE_FAULT_N  nächstes fremdes Pad 1.56 mm (C25.2 BATT_N); Messspitze Ø 3 mm zum Umriss von C25: +0.81 mm
+  TP40  LOGIC_EFUSE_PGOOD    nächstes fremdes Pad 1.63 mm (U4.23 unconnected-(U4-NC-Pad23)); Messspitze Ø 3 mm zum Umriss von U4: +0.88 mm
+  Messpunkte mit weniger als 2,0 mm zum fremden Pad: 15 von 40 ; Messspitze ragt in einen Umriss: 0
+== 3. M5-Klemmen: Drehung im A3-Stand gegen die Richtungstabelle der Fassung A (J1, J2, J3, J5: -Y; J4, J6: +Y)
+   J1 Drehung 0.0 | Texte „M5 FACE“ im Umkreis 15 mm: []
+   J2 Drehung 180.0 | Texte „M5 FACE“ im Umkreis 15 mm: []
+   J3 Drehung 0.0 | Texte „M5 FACE“ im Umkreis 15 mm: []
+   J4 Drehung 90.0 | Texte „M5 FACE“ im Umkreis 15 mm: []
+   J5 Drehung 0.0 | Texte „M5 FACE“ im Umkreis 15 mm: []
+   J6 Drehung 90.0 | Texte „M5 FACE“ im Umkreis 15 mm: []
+== 4. Sperrflächen an U10:
+   True Lagen ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu'] Bahnen/Vias/Pads/Flächen/Bauteile verboten: True True True True True Rahmen [220.0, 238.8, 268.0, 259.8]
+ohne Courtyard: []

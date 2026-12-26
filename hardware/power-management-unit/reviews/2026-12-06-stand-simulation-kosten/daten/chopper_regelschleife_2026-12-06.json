@@ -1,0 +1,55 @@
+{
+ "werkzeug": "ngspice-42, set ngbehavior=psa",
+ "schaltung": "chopper_regelschleife.cir: TPS7A4001, LM2901 (für LM339B), UCC27511, IPT015N10N5 Stufe L0, 940 µF mit 12,5 mΩ, Bank 5 Ω + 2 µH, Sprung des Rückspeisestroms bei 3 ms, Auswertung 4–9 ms",
+ "vereinfachungen": [
+  "Referenz als ideale 2,5-V-Quelle",
+  "Freilaufdiode allgemein",
+  "Rückspeisung als ideale Stromquelle",
+  "Motion-Gate, TPS3808-Freigabe, Optokoppler, NTC-Fenster und 46-V-Komparator nicht enthalten",
+  "nur typische Modellwerte"
+ ],
+ "ergebnisse": {
+  "heutige Werte, 2 A": {
+   "u10_V": 10.068,
+   "bus_min_V": 42.38,
+   "bus_max_V": 43.0,
+   "bus_max_bei_ms": 8.15,
+   "f_chopper_kHz": 3.14,
+   "i_bank_max_A": 8.57
+  },
+  "heutige Werte, 5 A": {
+   "u10_V": 10.068,
+   "bus_min_V": 42.38,
+   "bus_max_V": 43.0,
+   "bus_max_bei_ms": 8.95,
+   "f_chopper_kHz": 4.24,
+   "i_bank_max_A": 8.58
+  },
+  "heutige Werte, 8 A": {
+   "u10_V": 10.068,
+   "bus_min_V": 42.39,
+   "bus_max_V": 43.01,
+   "bus_max_bei_ms": 5.16,
+   "f_chopper_kHz": null,
+   "i_bank_max_A": 8.58,
+   "hinweis": "weniger als 13 Schaltspiele im Zeitfenster: Chopper fast dauernd ein"
+  },
+  "heutige Werte, 10 A": {
+   "u10_V": 10.068,
+   "bus_min_V": 44.08,
+   "bus_max_V": 47.95,
+   "bus_max_bei_ms": 9.0,
+   "f_chopper_kHz": null,
+   "i_bank_max_A": 9.59,
+   "hinweis": "Bus steigt am Ende des Zeitfensters noch: Chopper dauernd ein, Bank nimmt den Strom nicht auf"
+  },
+  "Vorschlag GP-17 (R304 = 9,76 kOhm), 5 A": {
+   "u10_V": 10.068,
+   "bus_min_V": 43.37,
+   "bus_max_V": 44.0,
+   "bus_max_bei_ms": 6.43,
+   "f_chopper_kHz": 4.4,
+   "i_bank_max_A": 8.77
+  }
+ }
+}

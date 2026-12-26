@@ -1,0 +1,19 @@
+Zonen auf V3V3 : [('F.Cu', 18.5), ('F.Cu', 903.4), ('F.Cu', 15568.0)]
+Leiterbahnlaenge je Lage/Breite [mm]: {('B.Cu', 0.25): 3.3, ('F.Cu', 0.2): 245.6, ('F.Cu', 0.25): 6.0, ('In1.Cu', 0.2): 69.2, ('In1.Cu', 0.5): 72.5, ('In2.Cu', 0.2): 207.1}
+Zoneninseln [Lage, mm2]: [('In2.Cu', 18.5), ('In2.Cu', 893.8), ('In2.Cu', 9.6), ('In2.Cu', 14933.1), ('In2.Cu', 458.0), ('In2.Cu', 176.9)]
+U12.2 -> U10.2: R = 97 mOhm, Laenge 45 mm, Abschnitte: {'F.Cu w=0.20': 26.0, 'In1.Cu w=0.20': 18.1, 'In2.Cu w=0.20': 0.9} Vias: 6 Zonenuebergaenge: 6
+    Spannungsabfall bei 100 mA: 10 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 355 mA: 35 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 500 mA: 49 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+U12.2 -> U26.3: R = 22 mOhm, Laenge 15 mm, Abschnitte: {'F.Cu w=0.20': 15.0} Vias: 0 Zonenuebergaenge: 0
+    Spannungsabfall bei 100 mA: 2 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 355 mA: 8 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 500 mA: 11 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+U12.2 -> C239.1: R = 86 mOhm, Laenge 37 mm, Abschnitte: {'F.Cu w=0.20': 18.3, 'In1.Cu w=0.20': 18.1, 'In2.Cu w=0.20': 0.9} Vias: 6 Zonenuebergaenge: 6
+    Spannungsabfall bei 100 mA: 9 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 355 mA: 30 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 500 mA: 43 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+U12.2 -> U51.1: R = 68 mOhm, Laenge 27 mm, Abschnitte: {'F.Cu w=0.20': 8.6, 'In1.Cu w=0.20': 18.1} Vias: 4 Zonenuebergaenge: 2
+    Spannungsabfall bei 100 mA: 7 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 355 mA: 24 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)
+    Spannungsabfall bei 500 mA: 34 mV (Hin; Rueckweg LOGIC_GND-Flaeche nicht gerechnet)

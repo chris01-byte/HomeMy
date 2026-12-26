@@ -1,0 +1,18 @@
+ausgewertet: 193 Widerstandskanten; nicht lesbar: []
+Messung (Akku getrennt)          nur Platine            Halbleiter leiten (Grenzfall) dazu Geräte mit je 5 kOhm Eingang an J3 und J9/J10 (Annahme)
+J1 gegen J2                        310.22 kOhm              9.67 kOhm                    9.67 kOhm
+J3 gegen J2                         16.26 kOhm             16.26 kOhm                    3.82 kOhm
+J9.1 gegen J2                      201.00 kOhm             25.10 kOhm                    2.27 kOhm
+J10.1 gegen J2                     201.00 kOhm             25.10 kOhm                    2.27 kOhm
+J1 gegen J3                        326.48 kOhm             25.93 kOhm                   13.49 kOhm
+J9.1 gegen J3                      217.26 kOhm             41.36 kOhm                    6.10 kOhm
+J10.1 gegen J3                     217.26 kOhm             41.36 kOhm                    6.10 kOhm
+J1 gegen J9.1                      511.22 kOhm             34.77 kOhm                   11.94 kOhm
+J1 gegen J10.1                     511.22 kOhm             34.77 kOhm                   11.94 kOhm
+Gestell gegen J3 (schwimmend)     1016.26 kOhm           1016.26 kOhm                 1003.82 kOhm
+Gestell gegen J1 (schwimmend)     1310.22 kOhm           1009.67 kOhm                 1009.67 kOhm
+Gestell mit Minus verbunden: Gestell gegen J3    16.26 kOhm; Bank an J12: J12.2 gegen J3 4,1 Ohm, also mit J3 mitgeprüft
+Strom aus dem Netzteil bei AUS, 36 V:
+   Teiler der Akkuseite 0.116 mA (dazu Messeingang VBUS der INA228, 1 MOhm: 0.036 mA)
+   Dauerversorgung U15: hinter R200 + R201 = 9,98 kOhm, also höchstens 3.61 mA, selbst wenn U15 kurzgeschlossen wäre
+   obere Grenze zusammen 3.76 mA -> 20 mA Strombegrenzung genügen für Schritt B1 in jedem Fall

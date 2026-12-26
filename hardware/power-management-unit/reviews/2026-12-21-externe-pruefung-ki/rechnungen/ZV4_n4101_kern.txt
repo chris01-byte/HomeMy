@@ -1,0 +1,23 @@
+Abfall um 3 V rechnerisch: C·3 V/I; danach Flanke 10 ms, Hochlauf 47 ms, Bereitmeldung
+Arme halten, ruhig 93 W            Freigabe   0 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 2..32 ms, ENABLED nach 71..80 ms; neue Protokolleinträge []
+Arme halten, ruhig 93 W            Freigabe 100 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 122..131 ms, ENABLED nach 172..181 ms; neue Protokolleinträge []
+zügig 155 W                        Freigabe   0 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 2..32 ms, ENABLED nach 81..90 ms; neue Protokolleinträge []
+zügig 155 W                        Freigabe 100 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 122..131 ms, ENABLED nach 172..181 ms; neue Protokolleinträge []
+Stillstand stromarm, C typ         Freigabe   0 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 2..122 ms, ENABLED nach 141..150 ms; neue Protokolleinträge []
+Stillstand stromarm, C typ         Freigabe 100 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 122..131 ms, ENABLED nach 142..151 ms; neue Protokolleinträge []
+Stillstand, C max, Ruhestrom min   Freigabe   0 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 2..362 ms, ENABLED nach 381..390 ms; neue Protokolleinträge []
+Stillstand, C max, Ruhestrom min   Freigabe 100 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 361..370 ms, ENABLED nach 381..390 ms; neue Protokolleinträge []
+Stillstand, C min, Ruhestrom max   Freigabe   0 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 2..62 ms, ENABLED nach 81..90 ms; neue Protokolleinträge []
+Stillstand, C min, Ruhestrom max   Freigabe 100 ms nach dem Stopp: Stopp erledigt, Sperrgründe danach 0x0000, Freigabe angenommen; Gate offen nach 122..131 ms, ENABLED nach 142..161 ms; neue Protokolleinträge []
+
+Geordneter Stopp durch eine Person, Robotersoftware fragt alle 100 ms neu an (Arme brauchen 3 s):
+  Stopp: ('angenommen', 0)
+      2 ms: Freigabe ('abgelehnt', 65), Zustand STOPPING_PLANNED
+   3170 ms: Freigabe ('angenommen', 0), Zustand ARMING
+   3266 ms: Freigabe ('erledigt', 0), Zustand ENABLED
+  Meldungen auf CAN: [(3080, 'MOTION_STOPPED_PLANNED', 0)]
+  Protokoll: [(3080, 'MOTION_STOPPED_PLANNED')]
+
+Statusrahmen 0x302 nach einem Stopp der Seite und nach einem Stopp der Robotersoftware (Byte 1 bis 7):
+   Seite 52 00 00 00 00 00 00
+   ros 52 00 00 00 00 00 00

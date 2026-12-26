@@ -39,6 +39,8 @@ No level may be skipped during physical bring-up because a lower-level test appe
 
 ### Electrical calculations
 
+Status per item for Rev A4: `rev-a4-layout-280x260/nachweise/V0_RECHNUNGEN.md`.
+
 - Calculate main and motion MOSFET conduction, switching/turn-off, pulse, SOA, and thermal behavior with maximum hot RDS(on), not typical room-temperature values.
 - Include 25 A, 45 A, 50 A, 60 A, 100/120 A short transient, and 150 A for 1-3 s where the stage can experience it.
 - Calculate paralleled-FET gate charge, drive time, individual gate resistors, current sharing, and layout imbalance sensitivity.
@@ -58,6 +60,8 @@ No level may be skipped during physical bring-up because a lower-level test appe
 - Confirm all required test points remain accessible after assembly and installation.
 - Confirm the ESP32 antenna keep-out against enclosure metal, busbars, battery, and harnesses.
 - Obtain project-owner review of the Revision-A schematic, BOM, layout, calculations, and assumptions list before ordering; a second qualified review is strongly preferred.
+
+**Rev A4:** V1 to V3 are carried out with [PRUEFSTAND_ANLEITUNG.md](rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md) (stages 0–5) and [Teil 2](rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md) (stages 6–10); contacts and target values are in [MESSLISTE.md](rev-a4-layout-280x260/MESSLISTE.md), recurring checks in [WARTUNG.md](rev-a4-layout-280x260/WARTUNG.md).
 
 ## V1: incoming PCB and unpowered assembly
 
@@ -102,12 +106,13 @@ Use a current-limited supply with an explicit energy limit. Start below nominal 
 - Verify hard trips latch and require the intended deliberate reset.
 - Verify motion faults do not require the external main fuse to open.
 - Increase load only after each lower-current result passes and is reviewed.
+- Until the temperature rise at 20, 30, 40 and 50 A has been measured in the enclosure, plan with at most 35 A continuous. The board sensors read 8 to 17 K (calculated) below the hottest point; take the real difference from this measurement. Between 50 A and the motion overcurrent threshold (Rev A4: 58–66 A) only the sensors and the firmware protect the board from overheating; Q11 acts too late and does not count.
 
 ### Inrush and no-precharge decision
 
 - Test with the final external 12 V, 24 V, and 5 V converters and representative output capacitance.
 - Capture peak current, duration, battery/simulator sag, gate waveform, connector behavior, and FET temperature.
-- Repeat at 27.5 V, 36 V, and 42 V and across expected temperature extremes.
+- Repeat the starts at 35 V, 36 V, and 42 V and across expected temperature extremes, then lower the voltage to 31.0 V while running. Below about 33.7 V the main switch may not close, and the firmware refuses a start below 33.5 V.
 - Keep the no-precharge decision only if all limits and reliable starts pass with margin.
 
 ### Brake chopper
@@ -118,15 +123,23 @@ Use a current-limited supply with an explicit energy limit. Start below nominal 
 - Apply the calculated worst approved pulse and repetition pattern; remain below manufacturer pulse curves and chassis temperature limits.
 - Test chopper open, MOSFET/gate stuck off, and a controlled stuck-on simulation.
 - Verify a chopper fault cannot drive current into the battery.
-- Treat any TVS conduction during normal chopper cycling as a failure.
+- Treat conduction of D60 during normal chopper cycling as a failure. D61 at the drain of Q40 conducts briefly at every turn-off; accept at most 25 K above ambient after 60 s with 5 A. Above 85 V at the drain increase R320.
+- D2, D60 and D61 have 43 V stand-off, the switch-on threshold of the chopper: record the current of system and motion bus at 46 V. Operation is limited to 0 °C and above. Do not raise the chopper or 46 V thresholds without selecting these diodes anew.
 
 ### Small branches and external converters
 
-- Characterize the PC converter and 5 V converter separately at 27.5 V, 36 V, and 42 V.
+- Characterize the PC converter and 5 V converter alone on a bench supply at 27.5 V, 36 V, and 42 V.
 - Measure efficiency, startup current, current limit, short response, thermal equilibrium, output ripple, input transients, and recovery.
 - Demonstrate the PC eFuse allows normal startup while protecting its harness. Confirm the 65 W policy separately in Linux/BIOS; do not infer it from the eFuse setting.
 - Demonstrate the 5 V converter supports the maximum physical LED/logic load without relying on a software current limit.
-- Characterize the 24 V lift converter with two electronic loads up to the planned 4-5 A continuous total and its labelled 10 A claim only within safe test limits.
+- Characterize the 24 V lift converter with two electronic loads up to the planned 4-5 A continuous total. The purchased module is claimed 24 V / 20 A (owner data 2026-12-16), not the planned 10 A; test above 10 A output only while the J8 input current stays below 12 A.
+- The PC and lift converters are unbranded modules without type label or datasheet (owner statement 2026-12-16). Their bench record is the only evidence; vendor claims (60 V / 200 W, 90 V / 20 A) are not proof. Before either is connected to the PMU, record on a current-limited bench supply, without motors:
+  - input withstand at the highest system voltage with margin: PC converter 51 V (eFuse overvoltage trip up to 50.6 V), lift converter 47 V (motion hardware stop up to 46.3 V), each for at least 10 minutes with the planned load;
+  - input turn-on and turn-off thresholds, and the delay from input applied to output in regulation with the real load connected (replaces EW-03 for the PC converter: it takes power no earlier than 150 ms after the input is applied and has at most 1000 µF at its input, or it has at most 470 µF and takes at most 5 W during the first 150 ms; otherwise U3 latches off while starting);
+  - no-load input current at 27.5 V, 36 V and 42 V (needed for the firmware quiescent-current check);
+  - output overshoot at start and at load release;
+  - continuity between input minus and output minus (non-isolated expected; record the result);
+  - the lift branch has no fuse (owner decision 2026-12-16, residual risk accepted): never rely on the converter current limit to protect J8 or the 1.0 mm² input wire.
 
 ## V4: Linux lifecycle with motion inhibited
 
@@ -141,7 +154,12 @@ Use a current-limited supply with an explicit energy limit. Start below nominal 
 
 ## V5: bounded actuator evidence
 
-Requires an attending person's explicit authorization, physical restraints/stands, a reachable emergency stop or service disconnect, cleared workspace, and a written single-test limit.
+- With pulsed motor current watch whether MOTION_TEMP_FLT_N responds briefly: ground shift between Q11 and U2 counts with 4.2 K per millivolt if it changes between the two measurements of U2.
+- Record the battery temperature at 10, 25 and 45 A.
+- Before each test series confirm that the LED strip lights up: its cable limiter latches off after a short circuit and the PMU does not notice.
+- Log the INA228 current during every braking: at most 3 As into the battery per braking (BAT-003, owner decision 2026-12-23).
+
+Requires an attending person's explicit authorization, physical restraints/stands, a tested emergency stop at J22 within reach and the battery connection within reach (owner decision 2026-12-23: no separate switch), cleared workspace, and a written single-test limit.
 
 - Test one ESS23 drive channel at a time, then the pair, while capturing supply current and regenerative bus voltage.
 - Test one ESS17 lift at a time without payload, then both, while capturing 24 V output overshoot during commanded lowering/deceleration and forced stop.
@@ -153,7 +171,7 @@ Requires an attending person's explicit authorization, physical restraints/stand
 ## V6: integrated coordination
 
 - Exercise representative simultaneous drive, lift, arm, compute, sensor, and LED loads while keeping normal battery current no greater than 45 A.
-- Demonstrate warn/derate above 45 A, controlled motion stop above 50 A, and independent hardware protection without opening the 60 A fuse during expected recoverable faults.
+- Demonstrate warn/derate above 45 A, immediate motion stop above 50 A for 2 s (the arms may drop; the 5 s mean above 50 A stops as planned), and independent hardware protection without opening the 60 A fuse during expected recoverable faults.
 - Test low-battery warning, task rejection, controlled shutdown, hardware undervoltage latch, and deliberate restart after voltage recovery.
 - Verify the full CAN traffic target at 1 Mbit/s and 100 Hz joint updates remains below 50 percent measured utilization with adequate error margin.
 - Measure worst-case enclosure and chassis temperatures at the approved duty cycle and ambient range.

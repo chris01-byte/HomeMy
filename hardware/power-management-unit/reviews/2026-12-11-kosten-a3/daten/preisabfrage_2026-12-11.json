@@ -1,0 +1,389 @@
+{
+ "hinweis": "Preisabfragen vom 2026-12-11, 16:15-16:40 UTC, als anonymer Besucher. Kein Konto, kein Upload, kein Warenkorb, keine Bestellung. Alle Preise in US-Dollar ohne Zoll und Einfuhrumsatzsteuer. 'rechner' = Ausgabe des Online-Rechners, 'seite' = Angabe auf einer offiziellen Seite.",
+ "wechselkurs": {
+  "quelle": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+  "datum": "2026-12-11",
+  "usd_je_eur": 1.082
+ },
+ "pcbway": {
+  "bestueckung": {
+   "art": "rechner",
+   "url": "https://www.pcbway.com/quotesmt.aspx",
+   "optionen": "Turnkey, Einzelplatinen, nur Oberseite, keine Zusatzleistungen, Bauzeit 5-6 Tage",
+   "laeufe": [
+    {
+     "umfang": "S0",
+     "positionen_smd_fein_tht": [
+      21,
+      220,
+      4,
+      0
+     ],
+     "stueck": 2,
+     "lohn_usd": 92.3,
+     "je_stueck_usd": 46.1,
+     "weitere_staffeln_usd": {
+      "20": 409.02,
+      "50": 506.39,
+      "200": 840.6
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:18:19.545Z"
+    },
+    {
+     "umfang": "S0",
+     "positionen_smd_fein_tht": [
+      21,
+      220,
+      4,
+      0
+     ],
+     "stueck": 5,
+     "lohn_usd": 192.72,
+     "je_stueck_usd": 38.5,
+     "weitere_staffeln_usd": {
+      "20": 409.02,
+      "50": 506.39,
+      "200": 840.6
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:18:43.887Z"
+    },
+    {
+     "umfang": "S1",
+     "positionen_smd_fein_tht": [
+      94,
+      308,
+      0,
+      0
+     ],
+     "stueck": 2,
+     "lohn_usd": 144.54,
+     "je_stueck_usd": 72.3,
+     "weitere_staffeln_usd": {
+      "20": 1036.61,
+      "50": 1146.92,
+      "200": 1395.68
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:19:07.559Z"
+    },
+    {
+     "umfang": "S1",
+     "positionen_smd_fein_tht": [
+      94,
+      308,
+      0,
+      0
+     ],
+     "stueck": 5,
+     "lohn_usd": 285.02,
+     "je_stueck_usd": 57.0,
+     "weitere_staffeln_usd": {
+      "20": 1036.61,
+      "50": 1146.92,
+      "200": 1395.68
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:19:31.133Z"
+    },
+    {
+     "umfang": "S2",
+     "positionen_smd_fein_tht": [
+      124,
+      359,
+      14,
+      0
+     ],
+     "stueck": 2,
+     "lohn_usd": 160.01,
+     "je_stueck_usd": 80.0,
+     "weitere_staffeln_usd": {
+      "20": 1419.77,
+      "50": 1670.55,
+      "200": 2219.29
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:19:54.708Z"
+    },
+    {
+     "umfang": "S2",
+     "positionen_smd_fein_tht": [
+      124,
+      359,
+      14,
+      0
+     ],
+     "stueck": 5,
+     "lohn_usd": 323.82,
+     "je_stueck_usd": 64.8,
+     "weitere_staffeln_usd": {
+      "20": 1419.77,
+      "50": 1670.55,
+      "200": 2219.29
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:20:18.572Z"
+    },
+    {
+     "umfang": "S3",
+     "positionen_smd_fein_tht": [
+      132,
+      378,
+      28,
+      0
+     ],
+     "stueck": 2,
+     "lohn_usd": 165.84,
+     "je_stueck_usd": 82.9,
+     "weitere_staffeln_usd": {
+      "20": 1627.44,
+      "50": 2008.57,
+      "200": 2866.41
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:20:42.240Z"
+    },
+    {
+     "umfang": "S3",
+     "positionen_smd_fein_tht": [
+      132,
+      378,
+      28,
+      0
+     ],
+     "stueck": 5,
+     "lohn_usd": 338.27,
+     "je_stueck_usd": 67.7,
+     "weitere_staffeln_usd": {
+      "20": 1627.44,
+      "50": 2008.57,
+      "200": 2866.41
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:21:05.908Z"
+    },
+    {
+     "umfang": "S4",
+     "positionen_smd_fein_tht": [
+      142,
+      378,
+      28,
+      19
+     ],
+     "stueck": 2,
+     "lohn_usd": 171.67,
+     "je_stueck_usd": 85.8,
+     "weitere_staffeln_usd": {
+      "20": 1780.6,
+      "50": 2277.36,
+      "200": 3495.28
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:21:29.684Z"
+    },
+    {
+     "umfang": "S4",
+     "positionen_smd_fein_tht": [
+      142,
+      378,
+      28,
+      19
+     ],
+     "stueck": 5,
+     "lohn_usd": 352.72,
+     "je_stueck_usd": 70.5,
+     "weitere_staffeln_usd": {
+      "20": 1780.6,
+      "50": 2277.36,
+      "200": 3495.28
+     },
+     "zielland_im_lauf": "USA (Formularvorgabe)",
+     "zeit_utc": "2026-12-11T16:21:53.346Z"
+    }
+   ],
+   "kontrolllauf_deutschland": "S3, 5 Stueck, Zielland Deutschland bestaetigt: 338.27 (gleich). Die uebrigen neun Laeufe wurden nicht mit Deutschland wiederholt.",
+   "versand_nur_bestueckung_deutschland_usd": 33.16,
+   "rabatt": "Bei gemeinsamer Bestellung von Platine und Bestueckung 30.00 Frachtabzug; Platinen- und Lohnpreis bleiben gleich.",
+   "nicht_enthalten": "Bauteile, Leiterplatte, Aufschluesselung des Lohns (Ruesten, Schablone, je Teil)"
+  },
+  "leiterplatte": {
+   "art": "rechner",
+   "url": "https://www.pcbway.com/orderonline.aspx",
+   "gemeinsam": "280 x 260 mm, 4 Lagen, FR-4 S1000H TG150, 1,6 mm, gruen/weiss, Vias abgedeckt, aussen 2 oz, innen 1 oz, 5 Stueck, Deutschland, DHL",
+   "varianten": [
+    {
+     "id": "a",
+     "beschreibung": "6/6 mil, Bohrung 0,2 mm, ENIG, Press-fit",
+     "preis_usd": 534.49,
+     "bauzeit": "9-10 Tage",
+     "mit_dhl_usd": 584.71
+    },
+    {
+     "id": "b",
+     "beschreibung": "8/8 mil, Bohrung 0,3 mm, ENIG, Press-fit",
+     "preis_usd": 518.88,
+     "bauzeit": "9-10 Tage",
+     "mit_dhl_usd": 569.1
+    },
+    {
+     "id": "c",
+     "beschreibung": "6/6 mil, Bohrung 0,2 mm, HASL bleifrei, Press-fit",
+     "preis_usd": 506.1,
+     "bauzeit": "9-10 Tage",
+     "mit_dhl_usd": 556.32
+    },
+    {
+     "id": "d",
+     "beschreibung": "8/8 mil, Bohrung 0,3 mm, ENIG, ohne Press-fit",
+     "preis_usd": 328.66,
+     "bauzeit": "4-5 Tage",
+     "mit_dhl_usd": 378.88
+    }
+   ],
+   "versand_dhl_usd": 50.22,
+   "gewicht_kg": 1.27,
+   "kombination": "Variante d + Bestueckung S3 (5 Stueck) 338.27 + DHL 50.22 (1,77 kg) - 30.00 = 687.15",
+   "laeufe": [
+    {
+     "lauf": "a_enig_6mil_h02_pressfit",
+     "zeit_utc": "2026-12-11T16:24:01.297Z",
+     "zielland": "Deutschland",
+     "seitentext": "Pricing And Build Time | Price Comparison Matrix | PCB Price | Build Time | Qty | Total | 9-10 days | 5 | $534.49 | Final price is subject to our review. | Shipping Cost: | $50.22 |  GERMANY  | DHL 2-4 business days, wt:1.27kg  | Shipment Date | 2026/12/21 AM | Delivery Date | 2026/12/24 | PCB Cost:  | $534.49 | Shipping: | $50.22 | Total: | $584.71 | Notice: Customs duties and VAT are not included! | Save to Cart"
+    },
+    {
+     "lauf": "b_enig_8mil_h03_pressfit",
+     "zeit_utc": "2026-12-11T16:24:41.590Z",
+     "zielland": "Deutschland",
+     "seitentext": "Pricing And Build Time | Price Comparison Matrix | PCB Price | Build Time | Qty | Total | 9-10 days | 5 | $518.88 | Final price is subject to our review. | Shipping Cost: | $50.22 |  GERMANY  | DHL 2-4 business days, wt:1.27kg  | Shipment Date | 2026/12/21 AM | Delivery Date | 2026/12/24 | PCB Cost:  | $518.88 | Shipping: | $50.22 | Total: | $569.10 | Notice: Customs duties and VAT are not included! | Save to Cart"
+    },
+    {
+     "lauf": "c_hasl_6mil_h02_pressfit",
+     "zeit_utc": "2026-12-11T16:25:15.163Z",
+     "zielland": "Deutschland",
+     "seitentext": "Pricing And Build Time | Price Comparison Matrix | PCB Price | Build Time | Qty | Total | 9-10 days | 5 | $506.10 | Final price is subject to our review. | Shipping Cost: | $50.22 |  GERMANY  | DHL 2-4 business days, wt:1.27kg  | Shipment Date | 2026/12/21 AM | Delivery Date | 2026/12/24 | PCB Cost:  | $506.10 | Shipping: | $50.22 | Total: | $556.32 | Notice: Customs duties and VAT are not included! | Save to Cart"
+    },
+    {
+     "lauf": "d_enig_8mil_h03_nopf",
+     "zeit_utc": "2026-12-11T16:25:49.448Z",
+     "zielland": "Deutschland",
+     "seitentext": "Pricing And Build Time | Price Comparison Matrix | PCB Price | Build Time | Qty | Total | 4-5 days | 5 | $328.66 |  48hours  | 5 | $430.29 |  72hours  | 5 | $384.79 | Final price is subject to our review. | Shipping Cost: | $50.22 |  GERMANY  | DHL 2-4 business days, wt:1.27kg  | Shipment Date | 2026/12/16 AM | Delivery Date | 2026/12/19 | PCB Cost:  | $328.66 | Shipping: | $50.22 | Total: | $378.88 | Notice: Customs duties and VAT are not included! | Save to Cart"
+    },
+    {
+     "lauf": "e_combo_d_plus_asm_S3_q5",
+     "zeit_utc": "2026-12-11T16:26:22.043Z",
+     "zielland": "Deutschland",
+     "seitentext": "Pricing And Build Time | Price Comparison Matrix | PCB Price | Build Time | Qty | Total | 4-5 days | 5 | $328.66 | Assembly Service Price | Per Piece | Qty | Total | 67.7/pcs | 5 | $338.27 | 81.4/pcs | 20 | $1627.44 | 40.2/pcs | 50 | $2008.57 | 14.3/pcs | 200 | $2866.41 | Final price is subject to our review. | Shipping Cost: | $50.22 |  GERMANY  | DHL 2-4 business days, wt:1.77kg  | PCB Cost:  | $328.66 | Assembly Service Cost: | $338.27 | Shipping: | $50.22 | Order discount: | $-30.00 | Total: | $687.15 | Notice: Customs duties and VAT are not included! | Save to Cart"
+    },
+    {
+     "lauf": "f_smt_only_S3_q5_germany",
+     "zeit_utc": "2026-12-11T16:26:57.355Z",
+     "zielland": "Deutschland",
+     "seitentext": "Pricing And Build Time | Assembly Service Price | Per Piece | Qty | Total | 67.7/pcs | 5 | $338.27 | 81.4/pcs | 20 | $1627.44 | 40.2/pcs | 50 | $2008.57 | 14.3/pcs | 200 | $2866.41 | Final price is subject to our review. | Shipping Cost: | $33.16 |  GERMANY  | DHL 2-4 business days, wt:0.50kg  | Assembly Service Cost: | $338.27 | Shipping: | $33.16 | Order discount: | $-30.00 | Total: | - | Notice: Customs duties and VAT are not included! | Save to Cart"
+    }
+   ]
+  }
+ },
+ "jlcpcb": {
+  "leiterplatte": {
+   "art": "rechner",
+   "url": "https://cart.jlcpcb.com/quote",
+   "gemeinsam": "FR-4, 4 Lagen, 280 x 260 mm, 5 Stueck, 1,6 mm, gruen/weiss, FR4 TG155, aussen 2 oz, ENIG 1 U\", Vias 'Plugged' (die Option 'Tented' war gesperrt), Bauzeit 3-4 Tage",
+   "varianten": [
+    {
+     "beschreibung": "ENIG, innen 1 oz, kleinste Bohrung 0,3 mm",
+     "preis_usd": 182.96
+    },
+    {
+     "beschreibung": "ENIG, innen 0,5 oz",
+     "preis_usd": 163.41
+    },
+    {
+     "beschreibung": "HASL bleifrei, innen 1 oz",
+     "preis_usd": 164.76
+    },
+    {
+     "beschreibung": "HASL bleifrei, innen 0,5 oz",
+     "preis_usd": 145.21
+    },
+    {
+     "beschreibung": "ENIG, innen 1 oz, FR4 TG135",
+     "preis_usd": 177.85
+    },
+    {
+     "beschreibung": "ENIG, innen 1 oz, Press-fit",
+     "preis_usd": 234.11
+    },
+    {
+     "beschreibung": "ENIG, innen 1 oz, kleinste Bohrung 0,2 mm (Formular fuegt 4-Draht-Test hinzu)",
+     "preis_usd": 229.89
+    },
+    {
+     "beschreibung": "ENIG, innen 1 oz, kleinste Bohrung 0,2 mm, Press-fit",
+     "preis_usd": 281.04
+    }
+   ],
+   "press_fit_aufpreis_usd": 51.15,
+   "versand_deutschland_usd": {
+    "gewicht_kg": 1.54,
+    "DHL Express": 33.76,
+    "DHL Express (DDP)": 33.76,
+    "FedEx Express": 30.81,
+    "FedEx Express (DDP)": 37.46,
+    "UPS Worldwide Express Saver": 39.88,
+    "EuroPacket": 26.99
+   }
+  },
+  "bestueckung_gebuehren": {
+   "art": "seite",
+   "url": "https://jlcpcb.com/help/article/pcb-assembly-price",
+   "stand_der_seite": "2026-10-22",
+   "hinweis": "Kein Sofortpreis ohne Gerber-Upload. Werte in USD.",
+   "economic": {
+    "ruesten": 8.18,
+    "schablone": 1.53,
+    "je_loetstelle": 0.0016,
+    "feeder_je_extended_teil": 3.07,
+    "grosse_platine_ueber_650_cm2": 57.46,
+    "platzierung_bestaetigen": 0.45
+   },
+   "standard": {
+    "ruesten_einseitig": 25.56,
+    "schablone_einseitig": 8.21,
+    "je_loetstelle": 0.0016,
+    "feeder_je_teilenummer": 1.53,
+    "grosse_platine_ueber_650_cm2": 57.46,
+    "verpackung": "0.50 + 0.00003 x Flaeche in cm2",
+    "bearbeitung_mindestens": 14.93,
+    "platzierung_bestaetigen": 0.45,
+    "vorrichtungen_1_bis_29_stueck": 16.42,
+    "lagerung_schablone_vorrichtung_je": 4.93
+   },
+   "handloeten": {
+    "je_loetstelle": 0.0164,
+    "je_auftrag": 3.58
+   },
+   "mindestmenge": "2 bestueckte Platinen (bei 5 gefertigten)"
+  }
+ },
+ "nicht_ermittelt": [
+  "PCBWay: Aufschluesselung des Bestueckungslohns; Bauteilpreise (brauchen Stuecklisten-Upload und Konto)",
+  "PCBWay: neun der zehn Bestueckungslaeufe mit Zielland Deutschland",
+  "JLCPCB: Sofortpreis fuer Bestueckung und Versand bestueckter Platinen (Gerber-Upload noetig)",
+  "JLCPCB: ob 2 oz Kupfer und Press-fit-Bohrungen bei Bestueckungsauftraegen angenommen werden",
+  "JLCPCB: kleinste Leiterbahn/Abstand bei 2 oz (Platine: 0,20 mm)",
+  "JLCPCB: Preis mit abgedeckten statt verschlossenen Vias; Press-fit mit HASL (Option gesperrt)",
+  "Einfluss der Bohrungszahl (2225) und der 18 Bohrungen in Pads auf den geprueften Preis",
+  "Zoll und Einfuhrumsatzsteuer"
+ ],
+ "quellen": [
+  "https://www.pcbway.com/quotesmt.aspx",
+  "https://www.pcbway.com/orderonline.aspx",
+  "https://cart.jlcpcb.com/quote",
+  "https://jlcpcb.com/help/article/pcb-assembly-price",
+  "https://jlcpcb.com/help/article/pcb-assembly-faqs",
+  "https://jlcpcb.com/capabilities/pcb-assembly-capabilities",
+  "https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype",
+  "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+ ]
+}

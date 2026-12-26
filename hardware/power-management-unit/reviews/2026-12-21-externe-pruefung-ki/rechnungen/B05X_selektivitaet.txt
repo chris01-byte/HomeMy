@@ -1,0 +1,21 @@
+Quelle 1.5 uH / 60 mOhm
+ Klemme 25 nH, Rechner und Logik aus                           Motion aus 9.4 us, I(Quelle) max 202 A | 102 A/3.5 us: loest aus nach 9.6 us; 120.3 A/3.5 us: loest aus nach 10.5 us; 120.3 A/5.5 us: loest aus nach 12.5 us; 134 A/5.5 us: loest aus nach 13.2 us
+ Klemme 25 nH, PC-Wandler 400 uF an SYS                        Motion aus 6.4 us, I(Quelle) max 132 A | 102 A/3.5 us: loest aus nach 9.8 us; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 0,3 uH/10 mOhm, ohne Wandler                       Motion aus 16.0 us, I(Quelle) max 144 A | 102 A/3.5 us: loest aus nach 17.6 us; 120.3 A/3.5 us: loest aus nach 19.1 us; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 0,3 uH/10 mOhm, mit Wandler                        Motion aus 10.6 us, I(Quelle) max 70 A | 102 A/3.5 us: nein; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 1 uH/40 mOhm, ohne Wandler                         Motion aus 28.5 us, I(Quelle) max 122 A | 102 A/3.5 us: loest aus nach 29.8 us; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 1 uH/40 mOhm, mit Wandler                          Motion aus 19.5 us, I(Quelle) max 62 A | 102 A/3.5 us: nein; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+Quelle 1.0 uH / 60 mOhm
+ Klemme 25 nH, Rechner und Logik aus                           Motion aus 8.9 us, I(Quelle) max 256 A | 102 A/3.5 us: loest aus nach 8.0 us; 120.3 A/3.5 us: loest aus nach 8.7 us; 120.3 A/5.5 us: loest aus nach 10.7 us; 134 A/5.5 us: loest aus nach 11.2 us
+ Klemme 25 nH, PC-Wandler 400 uF an SYS                        Motion aus 6.3 us, I(Quelle) max 180 A | 102 A/3.5 us: loest aus nach 8.1 us; 120.3 A/3.5 us: loest aus nach 8.8 us; 120.3 A/5.5 us: loest aus nach 10.8 us; 134 A/5.5 us: nein
+ Armleitung 0,3 uH/10 mOhm, ohne Wandler                       Motion aus 13.7 us, I(Quelle) max 151 A | 102 A/3.5 us: loest aus nach 15.1 us; 120.3 A/3.5 us: loest aus nach 16.4 us; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 0,3 uH/10 mOhm, mit Wandler                        Motion aus 10.2 us, I(Quelle) max 90 A | 102 A/3.5 us: nein; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 1 uH/40 mOhm, ohne Wandler                         Motion aus 24.8 us, I(Quelle) max 124 A | 102 A/3.5 us: loest aus nach 26.0 us; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 1 uH/40 mOhm, mit Wandler                          Motion aus 18.2 us, I(Quelle) max 72 A | 102 A/3.5 us: nein; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+Quelle 0.8 uH / 40 mOhm
+ Klemme 25 nH, Rechner und Logik aus                           Motion aus 6.6 us, I(Quelle) max 257 A | 102 A/3.5 us: loest aus nach 7.3 us; 120.3 A/3.5 us: loest aus nach 7.8 us; 120.3 A/5.5 us: loest aus nach 9.8 us; 134 A/5.5 us: loest aus nach 10.2 us
+ Klemme 25 nH, PC-Wandler 400 uF an SYS                        Motion aus 6.3 us, I(Quelle) max 226 A | 102 A/3.5 us: loest aus nach 7.4 us; 120.3 A/3.5 us: loest aus nach 7.9 us; 120.3 A/5.5 us: loest aus nach 9.9 us; 134 A/5.5 us: loest aus nach 10.3 us
+ Armleitung 0,3 uH/10 mOhm, ohne Wandler                       Motion aus 12.5 us, I(Quelle) max 168 A | 102 A/3.5 us: loest aus nach 13.5 us; 120.3 A/3.5 us: loest aus nach 14.6 us; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 0,3 uH/10 mOhm, mit Wandler                        Motion aus 9.7 us, I(Quelle) max 106 A | 102 A/3.5 us: nein; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 1 uH/40 mOhm, ohne Wandler                         Motion aus 21.7 us, I(Quelle) max 133 A | 102 A/3.5 us: loest aus nach 22.7 us; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein
+ Armleitung 1 uH/40 mOhm, mit Wandler                          Motion aus 17.0 us, I(Quelle) max 83 A | 102 A/3.5 us: nein; 120.3 A/3.5 us: nein; 120.3 A/5.5 us: nein; 134 A/5.5 us: nein

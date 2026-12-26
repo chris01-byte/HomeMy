@@ -1,0 +1,19 @@
+ Rb mOhm Lb uH | VS-Beschaltung                          | Abschaltstrom | V(COMMON) max | VS min | OUT gegen VS max (Grenze 16,5 V) | Dauer
+    80   0.7    | heute: VS direkt                        |    306 A |  61.1 V |  -1.6 V |   8.0 V | -
+    80   0.7    | 100 Ohm, 1 uF wirksam 0,49 uF           |    306 A |  61.1 V |  35.5 V |  25.4 V | 0.6 us
+    80   0.7    | 220 Ohm, 0,49 uF                        |    306 A |  61.1 V |  38.9 V |  22.2 V | 0.4 us
+    80   0.7    | 100 Ohm, 1,0 uF wirksam                 |    306 A |  61.1 V |  38.6 V |  22.4 V | 0.5 us
+    80   0.7    | 100 Ohm, 0,49 uF, Diode COMMON->VS      |    306 A |  60.3 V |  35.5 V |  11.7 V | -
+    80   0.7    | 10 kOhm, 0,49 uF, Diode (TI)            |    306 A |  60.4 V |  41.9 V |  10.2 V | -
+    80   1.5    | heute: VS direkt                        |    222 A |  58.2 V |  -1.4 V |   7.9 V | -
+    80   1.5    | 100 Ohm, 1 uF wirksam 0,49 uF           |    222 A |  58.1 V |  33.8 V |  24.2 V | 0.7 us
+    80   1.5    | 220 Ohm, 0,49 uF                        |    222 A |  58.1 V |  38.0 V |  20.1 V | 0.4 us
+    80   1.5    | 100 Ohm, 1,0 uF wirksam                 |    222 A |  58.1 V |  37.7 V |  20.4 V | 0.4 us
+    80   1.5    | 100 Ohm, 0,49 uF, Diode COMMON->VS      |    222 A |  57.7 V |  33.8 V |   9.9 V | -
+    80   1.5    | 10 kOhm, 0,49 uF, Diode (TI)            |    222 A |  57.8 V |  41.9 V |   8.2 V | -
+   150   1.0    | heute: VS direkt                        |    205 A |  56.7 V |  -1.6 V |   8.0 V | -
+   150   1.0    | 100 Ohm, 1 uF wirksam 0,49 uF           |    205 A |  56.7 V |  34.4 V |  22.1 V | 0.7 us
+   150   1.0    | 220 Ohm, 0,49 uF                        |    205 A |  56.7 V |  38.3 V |  18.3 V | 0.3 us
+   150   1.0    | 100 Ohm, 1,0 uF wirksam                 |    205 A |  56.7 V |  38.0 V |  18.6 V | 0.4 us
+   150   1.0    | 100 Ohm, 0,49 uF, Diode COMMON->VS      |    205 A |  56.3 V |  34.4 V |   8.8 V | -
+   150   1.0    | 10 kOhm, 0,49 uF, Diode (TI)            |    205 A |  56.4 V |  41.9 V |   7.3 V | -

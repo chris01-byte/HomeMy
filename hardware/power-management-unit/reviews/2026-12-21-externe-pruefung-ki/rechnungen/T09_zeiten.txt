@@ -1,0 +1,24 @@
+Quellen: LTC2954 Rev. B S. 3 und 9; LTC6993 Rev. F S. 4, 12; TPS3839 SBVS193D S. 7/8; TPS3431 SNVSB66A S. 6;
+         SN74LVC1G14 SCES218AA S. 7; SN74LVC1G17 SCES351Y S. 6; Stueckliste (R 1 %, C202 X7R 10 %, C203 C0G 5 %, C204/C254 X7R 10 %).
+  Zeitglied                                            min       typ       max
+  U16 t_DB,ON + t_ONT (C203 22 nF)                 138.467   174.026   234.500 ms
+  U16 t_KILL,ON BLANK                              400.000   512.000   650.000 ms
+  U16 t_DB,OFF                                      26.000    32.000    41.000 ms
+  U16 t_INT,MIN                                     26.000    32.000    41.000 ms
+  U16 t_PDT (C204 1 uF)                           3958.600  6411.256 10542.667 ms
+  U16 langer Druck gesamt (t_PD,MIN + t_PDT)      4010.600  6475.256 10624.667 ms
+  U16 t_EN,LOCKOUT                                 200.000   256.000   325.000 ms
+  U21 Startfenster                                4801.931  5033.165  5270.035 ms
+  U21 t_START (500 t_MASTER)                         1.200     1.200     1.200 ms
+  U17/U26 t_d Reset-Freigabe                       120.000   200.000   350.000 ms
+  U17/U26 t_PD bei Einbruch                          0.020     0.020     0.050 ms
+  U51 t_WD                                        1360.000  1600.000  1840.000 ms
+  U51 t_RST (WDO low)                              170.000   200.000   230.000 ms
+  U62 Fehler-Erfassung nach WAKE_RAW_EN (R262/C254)     2.280     3.868     6.042 ms
+  U20 Druck (R205/R204/C202)                         7.698    11.000    17.696 us
+  U20 Loslassen                                     44.436    70.000   110.581 us
+  U61 J22 schliessen                                22.580    41.584    74.529 us
+  U61 J22 oeffnen                                   76.501   126.208   199.851 us
+  R215/C407 MAIN_FAULT_N Anstieg                    26.588    34.839    47.024 us
+Pegel: AON_WAKE_EN -> MAIN_EN = 0,5 x AON (R417/R29) = 1.58..1.77 V gegen V(ENR) max 1,05 V, V(ENF) min 0,41 V
+       WAKE_KILL high = 2.90 V gegen 0,63 V; J22 geschlossen 2.55 V am Eingang von U61 gegen VT+ max 2,1 V (bei V3V3 = 3,3 V)

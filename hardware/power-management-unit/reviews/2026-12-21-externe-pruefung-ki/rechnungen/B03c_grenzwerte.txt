@@ -1,0 +1,28 @@
+Q1–Q6 PSMN1R0-100ASFJ          VDS            normal     42.4 V ( 42 %)  Fehler       60 V ( 60 %)  Grenze    100 V  S. 3             Klemmung D1/D2; bei -55 °C 90 V (S. 6)
+Q1–Q6                          VGS            normal     14.5 V ( 72 %)  Fehler       15 V ( 75 %)  Grenze     20 V  S. 3             HGATE–OUT max 14,5 V, DGATE–A max 14 V, Absolutwert U1 15 V
+Q1–Q6                          ID je FET      normal     16.7 A (  4 %)  Fehler       50 A ( 11 %)  Grenze    460 A  S. 3             50 A dauernd bzw. 150 A für 3 s, Aufteilung gleichmäßig angenommen
+Q7–Q10 PSMN1R4-100ASEJ         VDS            normal     43.6 V ( 44 %)  Fehler     69.4 V ( 69 %)  Grenze    100 V  S. 3             D60 begrenzt den Motion-Bus
+Q7–Q10                         VGS            normal       13 V ( 65 %)  Fehler     16.2 V ( 81 %)  Grenze     20 V  S. 3             BST–SRC max 13,0 V; D415 klemmt 13,8–15,6 V bei 25 °C, bis 16,2 V bei 69 °C
+Q40 IPT015N10N5                VDS            normal     43.6 V ( 44 %)  Fehler     69.4 V ( 69 %)  Grenze    100 V  S. 3             D61 und D63 am Drain
+Q40                            VGS            normal     10.1 V ( 50 %)  Fehler     10.6 V ( 53 %)  Grenze     20 V  S. 3             D62 15 V
+Q41 2N7002                     VGS            normal     10.1 V ( 34 %)  Fehler     10.6 V ( 35 %)  Grenze     30 V  S. 2             auch -10 V, solange Q44 sperrt
+Q41/Q42 2N7002                 VDS            normal     10.1 V ( 17 %)  Fehler     10.6 V ( 18 %)  Grenze     60 V  S. 2             
+Q43 BSS84                      |VGS|          normal     10.1 V ( 50 %)  Fehler     10.6 V ( 53 %)  Grenze     20 V  S. 4             
+Q43 BSS84                      |VDS|          normal     10.1 V ( 20 %)  Fehler     10.6 V ( 21 %)  Grenze     50 V  S. 4             Strom höchstens 3,8 mA
+Q44 MMBT3904                   VCE            normal     10.1 V ( 25 %)  Fehler     10.6 V ( 26 %)  Grenze     40 V  S. 2             IC 1,1 mA, IB 0,16 mA
+Q11 MMBT3904                   IC             normal  0.00016 A (  0 %)  Fehler  0.00016 A (  0 %)  Grenze    0.2 A  S. 2             Diodenstrom U2 160 µA
+Q20 BSS138BK                   VDS            normal     3.42 V (  6 %)  Fehler      3.6 V (  6 %)  Grenze     60 V  S. 3             VGS 3,3 V gegen VGS(th) max 1,6 V
+Q21 BSS138BK                   VDS            normal     5.25 V (  9 %)  Fehler        6 V ( 10 %)  Grenze     60 V  S. 3             
+D1, D2 PTVS1-043C-H            Dauerspannung  normal     43.6 V (101 %)  Fehler       46 V (107 %)  Grenze     43 V  S. 1             D1 42,4 V; D2 beim Bremsen bis 43,6 V, höchstens 46 V, unter VBR min 48 V (25 °C)
+D60, D61 SMCJ43A               Dauerspannung  normal     43.6 V (101 %)  Fehler     46.9 V (109 %)  Grenze     43 V  S. 2             über VWM, unter VBR min 47,8 V; Leckstrom < 1 mA
+D62 BZT52H-C15                 Dauerspannung  normal     10.1 V ( 73 %)  Fehler     10.6 V ( 77 %)  Grenze   13.8 V  S. 6             IR 50 nA bei 10,5 V
+D63 MBR10100                   VR             normal     43.6 V ( 44 %)  Fehler     69.4 V ( 69 %)  Grenze    100 V  S. 1             Freilaufstrom bis 10,6 A nur µs
+D64 BAT46W(S)                  VR             normal     43.6 V ( 44 %)  Fehler     69.4 V ( 69 %)  Grenze    100 V  S. 1 (BAT46W)    Teilenummer BAT46WS-E3-08 gibt es nicht
+D65, D66 1N4148WS              VR             normal     10.1 V ( 13 %)  Fehler     10.6 V ( 14 %)  Grenze     75 V  S. 1             IF 1,8 mA
+D404 STPS3H100U                VR             normal     43.6 V ( 44 %)  Fehler       60 V ( 60 %)  Grenze    100 V  S. 2             IFSM 75 A/10 ms; 150 A für 0,1 ms = 0,8 A²s gegen 28 A²s
+D405, D406 PMEG10020ELR        VR             normal     43.6 V ( 44 %)  Fehler       60 V ( 60 %)  Grenze    100 V  S. 2             IFSM 50 A
+D411–D414 MBR140SF             VR             normal     0.55 V (  1 %)  Fehler      0.9 V (  2 %)  Grenze     40 V  S. 2             antiparallel, Spannung = Flussspannung des Gegenpaars
+D415 BZT52C15                  Dauerspannung  normal       13 V ( 94 %)  Fehler       13 V ( 94 %)  Grenze   13.8 V  S. 2             Abstand 0,8 V bei 25 °C
+D416 BAT54S                    VR             normal     10.1 V ( 34 %)  Fehler     10.6 V ( 35 %)  Grenze     30 V  S. 2             
+RSH1/RSH2 CSS4J-4026R-L500F    P              normal     1.25 W ( 21 %)  Fehler    11.25 W (188 %)  Grenze      6 W  S. 1, 3          10 W bei 70 °C, bei 110 °C Klemme 60 % = 6 W; 11,25 W nur 3 s (33,75 J), Kurzzeitprüfung 50 W/5 s
+TH20/TH21 NCP18XH103           P              normal  0.00027 W (  0 %)  Fehler  0.00027 W (  0 %)  Grenze    0.1 W  S. 3             3,3 V über 10 kOhm

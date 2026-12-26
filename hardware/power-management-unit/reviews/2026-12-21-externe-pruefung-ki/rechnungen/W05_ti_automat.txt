@@ -1,0 +1,111 @@
+
+##### HGATE_CTRL: Zustände {0: 'POWEROFF', 1: 'HGATEON', 2: 'RETRYTIMER', 3: 'WAIT_DEGLITCH', 4: 'discharge_ctimer', 5: 'discharge_ctimer_2', 6: 'SHUTDOWN', 7: 'CP_LOW', 8: 'OV_state', 9: 'SCP_state', 10: 'UV_state', 11: 'OV_inter_state', 12: 'OVC_32_cycles_discharge', 13: 'OVC_32_cycles_charge', 14: 'OCP_FLT_state', 15: 'OVC_TMR_90_perc', 16: 'OVC_first_half_HG_off', 17: 'OVC_first_half_HG_on'}
+  POWEROFF -> HGATEON | V(VS)>2.6 & (V(VCAP)-V(C))>6.6 & V(EN)>0.8 | 0.0 micro secs (POWERUP) Z.710
+  POWEROFF -> CP_LOW | (V(VCAP)-V(C))<6.6 & V(VS)>2.6 & V(EN)>0.8 | 0.0 micro secs (cold_powerup) Z.711
+  HGATEON -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff1) Z.714
+  HGATEON -> WAIT_DEGLITCH | V(VS)>2.6 & V(ILIM)>1.22 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5 & V(OV)<0.6 & V(UV)>0.55 & (V(Iscp)-V(CSm))<0.02 | 0.0 micro secs (VLIM_exceeded) Z.712
+  HGATEON -> SHUTDOWN | V(EN)<0.7 & V(VS)>2.1 | 0.0 micro secs (shdn_from_HGATEon) Z.715
+  HGATEON -> CP_LOW | V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))<5.5 & (V(Iscp)-V(CSm))<0.02 | 0.0 micro secs (cp_low_from_HGATE_on) Z.716
+  HGATEON -> OV_state | V(OV)>0.6 & V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(ILIM)<1.22 & (V(Iscp)-V(CSm))<0.02 & V(OV_CLAMP)<0.59 | 0.0 micro secs (OV_detected) Z.717
+  HGATEON -> SCP_state | V(VS)>2.1 & V(EN)>0.7 & V(OV)<0.6 & V(UV)>0.55 & (V(Iscp)-V(CSm))>0.02 | 0.0 micro secs (SCP_from_HGATE_ON) Z.719
+  HGATEON -> UV_state | V(UV)<0.55 & V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5 | 0.0 micro secs (UV_from_Hgate_ON) Z.720
+  HGATEON -> OV_inter_state | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(OV_CLAMP)>0.59 & V(ILIM)<1.22 & (V(Iscp)-V(CSm))<0.02 | 0.0 micro secs (OVC_triggered_from_HGATE_ON) Z.721
+  RETRYTIMER -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff3) Z.723
+  RETRYTIMER -> discharge_ctimer_2 | V(TMR)>1.1 & V(VS)>2.1 & V(EN)>0.7 & V(UV)>0.55 | 0.0 micro secs (retry_timer_elapsed) Z.724
+  RETRYTIMER -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_retrytimer) Z.725
+  RETRYTIMER -> UV_state | V(UV)<0.55 & V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5 | 0.0 micro secs (UV_from_RetryTimer) Z.726
+  WAIT_DEGLITCH -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff2) Z.728
+  WAIT_DEGLITCH -> HGATEON | V(VS)>2.6 & V(ILIM)<1.22 & V(EN)>0.7 & V(UV)>0.55 & (V(Iscp)-V(CSm))<0.02 | 0.0 micro secs (not_a_real_over_curr) Z.727
+  WAIT_DEGLITCH -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (shdn_from_waittimer) Z.729
+  WAIT_DEGLITCH -> SCP_state | V(VS)>2.1 & V(EN)>0.7 & V(UV)>0.55 & (V(Iscp)-V(CSm))>0.02 | 0.0 micro secs (SCP_from_waitdeglitch) Z.730
+  WAIT_DEGLITCH -> UV_state | V(UV)<0.55 & V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5 | 0.0 micro secs (UV_from_WaitDeglitch) Z.731
+  WAIT_DEGLITCH -> OCP_FLT_state | V(ILIM)>1.22 & V(EN)>0.7 & V(VS)>2.1 & V(UV)>0.55 & V(TMR)>0.99 & (V(Iscp)-V(CSm))<0.02 | 0.0 micro secs (FLT_hit_from_wait_deglitch) Z.732
+  discharge_ctimer -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff_from_dis_CTMR) Z.735
+  discharge_ctimer -> RETRYTIMER | V(EN)>0.7 & V(VS)>2.1 & V(UV)>0.55 & V(TMR)<0.05 | 0.0 micro secs (go_for_retrytimer) Z.734
+  discharge_ctimer -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_dischTMR) Z.736
+  discharge_ctimer -> UV_state | V(UV)<0.55 & V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5 | 0.0 micro secs (UV_from_dischargetimer) Z.737
+  discharge_ctimer_2 -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff_from_dis_CTMR2) Z.740
+  discharge_ctimer_2 -> HGATEON | V(EN)>0.7 & V(VS)>2.1 & V(OV)<0.6 & V(UV)>0.55 & V(TMR)<0.05 & V(OC_retry_count_32)>V(THR_net) | 0.0 micro secs (OC_SC_32_cycles_done) Z.739
+  discharge_ctimer_2 -> RETRYTIMER | V(EN)>0.7 & V(VS)>2.1 & V(UV)>0.55 & V(TMR)<0.05 & V(OC_retry_count_32)<V(THR_net) | 0.0 micro secs (retry_OC_SC_32_cycles) Z.743
+  discharge_ctimer_2 -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_dischTMR2) Z.741
+  SHUTDOWN -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff_from_shdn) Z.744
+  SHUTDOWN -> CP_LOW | V(VS)>2.6 & (V(VCAP)-V(C))<6.6 & V(EN)>0.8 | 0.0 micro secs (CP_low_from_SHDN) Z.745
+  CP_LOW -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (H_poweroff_from_cplow) Z.747
+  CP_LOW -> HGATEON | (V(VCAP)-V(C))>6.6 & V(EN)>0.7 & V(VS)>2.1 & V(UV)>0.55 | 0.0 micro secs (cp_high_now) Z.746
+  CP_LOW -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_CPLOW) Z.748
+  OV_state -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff_from_OV) Z.749
+  OV_state -> HGATEON | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(OV)<0.55 & V(UV)>0.55 & V(OV_CLAMP)<0.45 | 0.0 micro secs (HGATE_exit_from_OV) Z.750
+  OV_state -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OV_state) Z.752
+  OV_state -> OV_inter_state | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(TMR)>0.99 & V(OV_CLAMP)>0.59 | 0.0 micro secs (OVC_triggered_from_OV_state) Z.753
+  SCP_state -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff_from_scp) Z.755
+  SCP_state -> discharge_ctimer | V(EN)>0.7 & V(VS)>2.1 & V(OV)<0.6 & V(UV)>0.55 & V(TMR)>1.1 | 0.0 micro secs (discharge_ctimer_from_SCP) Z.756
+  SCP_state -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_SCP) Z.757
+  UV_state -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (power_off_from_UV) Z.759
+  UV_state -> HGATEON | V(VS)>2.6 & (V(VCAP)-V(C))>6.6 & V(EN)>0.8 & V(EN)>0.7 & V(UV)>0.6 | 0.0 micro secs (recover_from_UV) Z.758
+  UV_state -> SHUTDOWN | V(EN)<0.7 & V(VS)>2.1 | 0.0 micro secs (Shutdown_from_UV) Z.760
+  UV_state -> CP_LOW | V(UV)<0.55 & V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(C))>5.5 | 0.0 micro secs (CP_LOW_from_UV) Z.761
+  OV_inter_state -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (ov_inter_state_to_poweroff) Z.764
+  OV_inter_state -> HGATEON | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(OV)<0.55 & V(OV_CLAMP)<0.45 | 0.0 micro secs (HGATE_ON_from_OV_inter) Z.762
+  OV_inter_state -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OV_inter) Z.765
+  OV_inter_state -> OVC_first_half_HG_off | V(OV)>0.6 & V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(OV_CLAMP)>0.59 | 0.0 micro secs (OVC_timer_start) Z.766
+  OVC_32_cycles_discharge -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (OVC_32_cyc_disch_to_poweroff) Z.774
+  OVC_32_cycles_discharge -> HGATEON | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(TMR)<0.05 & V(OVC_retry_count_32)>V(THR_net) | 0.0 micro secs (OVC_32_cycles_done) Z.772
+  OVC_32_cycles_discharge -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OVC_32_disch) Z.775
+  OVC_32_cycles_discharge -> OVC_32_cycles_charge | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(TMR)<0.05 & V(OVC_retry_count_32)<V(THR_net) | 0.0 micro secs (OVC_32_cycles_TMR_low) Z.769
+  OVC_32_cycles_charge -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff_from_32_cycles_charge) Z.777
+  OVC_32_cycles_charge -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OVC_32_charge) Z.778
+  OVC_32_cycles_charge -> OVC_32_cycles_discharge | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(TMR)>1.1 | 0.0 micro secs (OVC_32_cycles_TMR_high) Z.776
+  OCP_FLT_state -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (POWEROFF_from_OCP_FLT) Z.781
+  OCP_FLT_state -> discharge_ctimer | V(TMR)>1.1 & V(EN)>0.7 & V(VS)>2.1 & V(UV)>0.55 | 0.0 micro secs (HGATE_OFF_from_OCP) Z.779
+  OCP_FLT_state -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OCP_FLT) Z.780
+  OVC_TMR_90_perc -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (POWEROFF_from_OVC_TMR_90_perc) Z.785
+  OVC_TMR_90_perc -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OVC_TMR_90_perc) Z.784
+  OVC_TMR_90_perc -> OVC_32_cycles_discharge | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(OV_CLAMP)>0.45 & V(TMR)>1.1 | 0.0 micro secs (OVC_TMR_first_hlaf_cyc) Z.782
+  OVC_first_half_HG_off -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (power_off_from_OVC_FH_HG_off) Z.789
+  OVC_first_half_HG_off -> HGATEON | V(VS)>2.1 & V(EN)>0.8 & V(UV)>0.55 & V(OV_CLAMP)<0.45 | 0.0 micro secs (HGATE_ON_from_OVC_FH_off) Z.791
+  OVC_first_half_HG_off -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OVC_FH_HG_off) Z.790
+  OVC_first_half_HG_off -> OVC_TMR_90_perc | V(VS)>2.1 & V(EN)>0.8 & V(TMR)>0.99 & V(OV_CLAMP)>0.45 | 0.0 micro secs (OVC_FLT_from_OVC_HG_off) Z.788
+  OVC_first_half_HG_off -> OVC_first_half_HG_on | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(OV_CLAMP)>0.59 & V(OV)<0.55 & V(TMR)<0.99 | 0.0 micro secs (Hgate_ON_OVC_first_half) Z.786
+  OVC_first_half_HG_on -> POWEROFF | V(VS)<2.1 | 0.0 micro secs (poweroff_from_OVC_HG_on) Z.798
+  OVC_first_half_HG_on -> HGATEON | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(OV_CLAMP)<0.45 | 0.0 micro secs (HGATE_ON_from_OVC_first_half) Z.794
+  OVC_first_half_HG_on -> SHUTDOWN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (SHDN_from_OVC_FH_HG_on) Z.799
+  OVC_first_half_HG_on -> OVC_TMR_90_perc | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(TMR)>0.99 & V(OV_CLAMP)>0.59 | 0.0 micro secs (OVC_FLT_from_OVC_HG_on) Z.796
+  OVC_first_half_HG_on -> OVC_first_half_HG_off | V(VS)>2.1 & V(EN)>0.8 & (V(VCAP)-V(C))>6.6 & V(UV)>0.55 & V(OV_CLAMP)>0.59 & V(OV)>0.6 & V(TMR)<0.99 | 0.0 micro secs (Hgate_OFF_OVC_first_half) Z.792
+
+##### DGATE_CTRL: Zustände {0: 'D_POWEROFF', 1: 'D_CP_LOW', 2: 'REGULATION', 3: 'FULL_COND', 4: 'REV_BLOCK', 5: 'DGATE_SHDN_STATE'}
+  D_POWEROFF -> D_CP_LOW | V(A)>2.45 & (V(VCAP)-V(VS))<5.5 & V(EN)>0.8 | 0.0 micro secs (d_cp_low_at_powerup) Z.2312
+  D_POWEROFF -> FULL_COND | V(A)>2.45 & (V(VCAP)-V(VS))>6.6 & (V(A)-V(C))>0.177 & V(EN)>0.8 | 0.0 micro secs (d_short_interr_end) Z.2313
+  D_POWEROFF -> DGATE_SHDN_STATE | V(A)>2.45 & V(EN)<0.8 | 0.0 micro secs (DGATEshdn_from_poweroff) Z.2314
+  D_CP_LOW -> D_POWEROFF | V(A)<2.25 | 0.0 micro secs (poweroff_from_cplow) Z.2316
+  D_CP_LOW -> FULL_COND | V(A)>2.25 & (V(VCAP)-V(VS))>6.6 & (V(A)-V(C))>0.177 & V(EN)>0.7 | 0.0 micro secs (full_cond_from_cplow) Z.2315
+  D_CP_LOW -> DGATE_SHDN_STATE | V(EN)<0.7 & V(A)>2.25 | 0.0 micro secs (DGATEshdn_from_CPlow) Z.2317
+  REGULATION -> D_POWEROFF | V(A)<2.25 | 0.0 micro secs (poweroff_from_regulation) Z.2320
+  REGULATION -> D_CP_LOW | V(A)>2.25 & (V(VCAP)-V(VS))<5.5 & (V(A)-V(C))>-0.0105 & V(EN)>0.7 | 0.0 micro secs (cp_low_from_reg) Z.2318
+  REGULATION -> FULL_COND | V(A)>2.25 & (V(A)-V(C))>0.177 & (V(VCAP)-V(VS))>5.5 & V(EN)>0.7 | 0.0 micro secs (very_high_curr) Z.2319
+  REGULATION -> REV_BLOCK | V(A)>2.25 & (V(A)-V(C))<-0.0105 & V(EN)>0.7 & V(MODE)>1.05 | 0.0 micro secs (rev_curr_from_regulation) Z.2321
+  REGULATION -> DGATE_SHDN_STATE | V(EN)<0.7 & V(A)>2.25 | 0.0 micro secs (DGATEshdn_from_reg) Z.2322
+  FULL_COND -> D_POWEROFF | V(A)<2.25 | 0.0 micro secs (poweroff_from_fullcond) Z.2326
+  FULL_COND -> D_CP_LOW | V(A)>2.25 & (V(VCAP)-V(VS))<5.5 & (V(A)-V(C))>-0.0105 & V(EN)>0.7 | 0.0 micro secs (cp_low_from_full_cond) Z.2325
+  FULL_COND -> REGULATION | V(A)>2.25 & (V(A)-V(C))<0.0104 & (V(A)-V(C))>-0.0105 & (V(VCAP)-V(VS))>5.5 & V(EN)>0.7 | 0.0 micro secs (low_curr_now) Z.2323
+  FULL_COND -> REV_BLOCK | V(A)>2.25 & (V(A)-V(C))<-0.0105 & V(EN)>0.7 & V(MODE)>1.05 | 0.0 micro secs (fast_rev_curr) Z.2327
+  FULL_COND -> DGATE_SHDN_STATE | V(EN)<0.7 & V(A)>2.25 | 0.0 micro secs (DGATEshdn_from_FULLcond) Z.2328
+  REV_BLOCK -> D_POWEROFF | V(A)<2.25 | 0.0 micro secs (poweroff_from_rev_block) Z.2329
+  REV_BLOCK -> D_CP_LOW | V(A)>2.25 & (V(VCAP)-V(VS))<5.5 & V(EN)>0.7 | 0.0 micro secs (cp_low_from_revblock) Z.2330
+  REV_BLOCK -> FULL_COND | V(A)>2.25 & (V(A)-V(C))>0.177 & (V(VCAP)-V(VS))>5.5 & V(EN)>0.7 | 0.0 micro secs (fullcond_from_revblock) Z.2331
+  REV_BLOCK -> DGATE_SHDN_STATE | V(EN)<0.7 & V(A)>2.25 | 0.0 micro secs (DGATEshdn_from_REVblock) Z.2332
+  DGATE_SHDN_STATE -> D_POWEROFF | V(A)<2.25 | 0.0 micro secs (DGATEpoweroff_from_SHDN) Z.2333
+  DGATE_SHDN_STATE -> D_CP_LOW | (V(VCAP)-V(VS))<5.5 & V(EN)>0.8 & V(A)>2.25 | 0.0 micro secs (DGATE_CPlow_after_SHDN) Z.2335
+  DGATE_SHDN_STATE -> FULL_COND | (V(VCAP)-V(VS))>6.6 & (V(A)-V(C))>0.177 & V(EN)>0.8 & V(A)>2.25 | 0.0 micro secs (DGATE_short_shdn_end) Z.2334
+
+##### CP: Zustände {0: 'VCAP_OFF', 1: 'VCAP_LOW', 2: 'VCAP_HIGH', 3: 'VCAP_SHDN'}
+  VCAP_OFF -> VCAP_LOW | V(VS)>2.6 & (V(VCAP)-V(VS))<12.2 & V(EN)>0.8 | 0.0 micro secs (VCAP_COLD_WAKEUP) Z.2879
+  VCAP_OFF -> VCAP_HIGH | V(VS)>2.6 & V(EN)>0.8 & (V(VCAP)-V(VS))>13.2 | 0.0 micro secs (VCAP_SHORT_INTR) Z.2880
+  VCAP_LOW -> VCAP_OFF | V(VS)<2.1 | 0.0 micro secs (POWEROFF2) Z.2882
+  VCAP_LOW -> VCAP_HIGH | V(VS)>2.1 & (V(VCAP)-V(VS))>13.2 & V(EN)>0.7 | 0.0 micro secs (VCAP_CHARGED_ENOUGH) Z.2881
+  VCAP_LOW -> VCAP_SHDN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (VCAPshdn_from_VCAPlow) Z.2883
+  VCAP_HIGH -> VCAP_OFF | V(VS)<2.1 | 0.0 micro secs (POWEROFF1) Z.2885
+  VCAP_HIGH -> VCAP_LOW | V(VS)>2.1 & (V(VCAP)-V(VS))<12.2 & V(EN)>0.7 | 0.0 micro secs (VCAP_DISCHARGED) Z.2884
+  VCAP_HIGH -> VCAP_SHDN | V(VS)>2.1 & V(EN)<0.7 | 0.0 micro secs (VCAPshdn_from_VCAPhigh) Z.2886
+  VCAP_SHDN -> VCAP_OFF | V(VS)<2.1 | 0.0 micro secs (VCAPoff_from_VCAPshdn) Z.2887
+  VCAP_SHDN -> VCAP_LOW | V(VS)>2.1 & V(EN)>0.7 & (V(VCAP)-V(VS))<12.2 | 0.0 micro secs (VCAPlow_from_VCAPshdn) Z.2888
+  VCAP_SHDN -> VCAP_HIGH | V(EN)>0.8 & V(VS)>2.6 & (V(VCAP)-V(VS))>13.2 | 0.0 micro secs (vcap_short_shdn_end) Z.2889

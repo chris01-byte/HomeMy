@@ -1,0 +1,36 @@
+B07-01: Der 5-V-Zweig hält die 3,3 V, solange die Eingangskondensatoren hinter U3/U4 und C408-410 über 18 V bleiben (PC-Wandler speist über die Körperdiode von U3 zurück).
+   544 µF (5 V) +    0 µF (PC), 33 V: 0.21 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 1.7 / 1.0 / 0.6 W
+   544 µF (5 V) +    0 µF (PC), 42 V: 0.39 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 3.3 / 2.0 / 1.1 W
+   680 µF (5 V) +    0 µF (PC), 33 V: 0.26 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 2.2 / 1.3 / 0.7 W
+   680 µF (5 V) +    0 µF (PC), 42 V: 0.49 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 4.1 / 2.4 / 1.4 W
+   680 µF (5 V) +  100 µF (PC), 33 V: 0.29 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 2.5 / 1.5 / 0.8 W
+   680 µF (5 V) +  100 µF (PC), 42 V: 0.56 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 4.6 / 2.8 / 1.6 W
+   680 µF (5 V) +  470 µF (PC), 33 V: 0.42 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 3.5 / 2.1 / 1.2 W
+   680 µF (5 V) +  470 µF (PC), 42 V: 0.81 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 6.7 / 4.0 / 2.3 W
+   816 µF (5 V) + 1000 µF (PC), 33 V: 0.66 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 5.5 / 3.3 / 1.9 W
+   816 µF (5 V) + 1000 µF (PC), 42 V: 1.27 J; reicht für 120/200/350 ms bis zu einer Gesamtleistung von 10.5 / 6.3 / 3.6 W
+
+T07-01: Nachlauf t = C (42² - U²)/(2 P) bis 18 V Bus
+   2508 µF: 10 W 0.181 s 50 W 0.036 s 100 W 0.018 s 500 W 0.004 s 1500 W 0.001 s
+   4331 µF: 10 W 0.312 s 50 W 0.062 s 100 W 0.031 s 500 W 0.006 s 1500 W 0.002 s
+   6670 µF: 10 W 0.480 s 50 W 0.096 s 100 W 0.048 s 500 W 0.010 s 1500 W 0.003 s
+
+B10-01: Zeit von 43,5 auf 50 V bei 370 W: 940 µF 0.77 ms 2508 µF 2.06 ms 4331 µF 3.56 ms 6670 µF 5.48 ms; Kapazität, die 30/100 J ohne Klemme aufnimmt: 99 / 329 mF
+
+B16-09: Strom, bei dem D60 50 V erreicht: VBR 47,8 V (min.) 2.9 A; typ. (50,3 V) schon bei 0 A darüber; Zeit 43 -> 50 V bei 8,6 A: 2508 µF 2.0 ms 4331 µF 3.5 ms 6670 µF 5.4 ms
+
+B09-05 (c): V5V nach Anstecken eines auf 42 V geladenen Wandlereingangs C an J11 mit rund 1000 µF an V5V (Prüfer: 12 V bei 410 µF): 100 µF 8 V 410 µF 16 V 680 µF 20 V 1000 µF 23 V; Grenze 6 V ab 28 µF
+
+U05-01: Klemmenspannung unter 31,0 V bei 45 A liegt an, sobald die Ruhespannung unter 31 V + 45 A x R fällt: 29 mΩ 32.3 V 56 mΩ 33.5 V 87 mΩ 34.9 V 122 mΩ 36.5 V 179 mΩ 39.1 V
+
+B06-02: eingestellter Widerstand, unter dem der Einbruch erst nach Stufe 3 kommt: 0,5 V / I = 6 A 83 mΩ 10 A 50 mΩ 15 A 33 mΩ 25 A 20 mΩ 45 A 11 mΩ; Stufe 2 (33,0 V) vor dem Einbruch nur bei wirklichem R unter 2,0 V / I = 10 A 200 mΩ 15 A 133 mΩ 25 A 80 mΩ 45 A 44 mΩ
+
+B03C-03: Leistung im Riss 0,45/1/5 Ω bei Quelle 25/46/122 mΩ: 25 mΩ: 88 A 3518 W 41 A 1679 W 8 A 349 W | 46 mΩ: 85 A 3227 W 40 A 1612 W 8 A 346 W | 122 mΩ: 73 A 2426 W 37 A 1401 W 8 A 336 W
+
+F07-06: Kurzschluss der Ladeleitung (2 x 1 m, 1,5 mm², 23 mΩ) bei Quelle 24/41/148 mΩ: 808 A 609 A 239 A; 1,5 mm² erreicht 160 °C bei I²t = 22317 A²s: 0.03 s 0.06 s 0.39 s
+
+B03X-21: Quellwiderstand 24 bis 148 mΩ gegen 300 bis 3000 mΩ Bahnwiderstand der Diode: Einfluss höchstens 31 %
+
+F01-03: Kurzschlussstrom ohne Kurzschlussstufe bei Quelle 24/41/148 mΩ (+3 mΩ): 1556 A 955 A 278 A
+
+Rückspeisung des Motion-Bus in einen Kurzschluss am Systembus (Gleichstromwiderstände, gemeinsamer Weg RSH2, Q7..Q10, Platine und Fehler): 4 mΩ: 2570 A nach 17 µs, über 500 A 107 µs, 0.14 J je Transistor | 6 mΩ: 2303 A nach 16 µs, über 500 A 114 µs, 0.12 J je Transistor | 10 mΩ: 1904 A nach 14 µs, über 500 A 125 µs, 0.09 J je Transistor

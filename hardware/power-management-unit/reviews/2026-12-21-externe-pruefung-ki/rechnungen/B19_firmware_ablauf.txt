@@ -1,0 +1,73 @@
+Stufe A (nur 5 V an J11): AON_3V3 = 0 -> MAIN_FAULT_N low (R215 an AON_3V3); SYS = 0 -> U5 zieht MOTION_FLT_N low; J22, J24, J15 offen
+   t=  0.00 s  Ereignis 0x0505 POWER_ON               Stufe 0  Wert 0
+   t=  0.01 s  Ereignis 0x0401 HW_MAIN_FAULT          Stufe 4  Wert 0
+   t=  0.01 s  Ereignis 0x0402 HW_MOTION_OVERCURRENT  Stufe 2  Wert 0
+   t=  0.01 s  Ereignis 0x0406 PERMIT_LOOP_OPEN       Stufe 2  Wert 0
+   t=  0.01 s  Ereignis 0x0703 PARAM_SET_INVALID      Stufe 3  Wert 1
+   t=  0.02 s  Ereignis 0x0104 DIP_STOP               Stufe 2  Wert 0
+   t=  0.20 s  Ereignis 0x0603 HALL_SIGNAL_INVALID    Stufe 3  Wert 0
+   t=  5.00 s  Ereignis 0x0102 UV_DOCK                Stufe 1  Wert 0
+   t=  5.00 s  Ereignis 0x0103 UV_SHUTDOWN            Stufe 4  Wert 0
+   t= 10.00 s  Ereignis 0x0101 UV_WARN                Stufe 1  Wert 0
+   t= 15.00 s  Ereignis 0x0506 POWER_OFF              Stufe 0  Wert 259
+   -> nach 20 s: LED SHUTTING_DOWN (violett), ESP_MAIN_HOLD 0, Akku 0 mV, Ladestrom -99999 mA, aktive Ereignisse: UV_WARN UV_DOCK UV_SHUTDOWN DIP_STOP HW_MAIN_FAULT HW_MOTION_OVERCURRENT PERMIT_LOOP_OPEN HALL_SIGNAL_INVALID PARAM_SET_INVALID
+
+Stufe B1: 36 V am Akkueingang, Hauptpfad aus, ESP32 neu gestartet, Linux 'Selbsttest'; U5 low (SYS = 0); FLT_N des LM74930 im Aus-Zustand als offen angenommen
+   t=  0.00 s  Ereignis 0x0505 POWER_ON               Stufe 0  Wert 0
+   t=  0.01 s  Ereignis 0x0402 HW_MOTION_OVERCURRENT  Stufe 2  Wert 0
+   t=  0.01 s  Ereignis 0x0703 PARAM_SET_INVALID      Stufe 3  Wert 1
+   -> B1 nach 3 s: LED FAULT (rot blinkend), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom -598 mA, aktive Ereignisse: HW_MOTION_OVERCURRENT PARAM_SET_INVALID
+B2: Taster, Hauptpfad ein
+   -> B2 nach 6 s: LED FAULT (rot blinkend), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom -598 mA, aktive Ereignisse: HW_MOTION_OVERCURRENT PARAM_SET_INVALID
+B4: Speichern
+   t=  9.25 s  Ereignis 0x0702 PARAM_SAVED            Stufe 0  Wert 1
+   -> nach Speichern: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom -598 mA, aktive Ereignisse: HW_MOTION_OVERCURRENT
+   Quittieren: Ergebnis 1, quittiert 1
+   -> nach Quittieren: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom -598 mA, aktive Ereignisse:
+B6: Ersatz 2 x 10 kOhm mit R403 100 kOhm (1571 mV)   Ladestrom  -598 mA -> Abgleich REJECTED, Nullpunkt danach 1650 mV
+   t= 25.75 s  Ereignis 0x0701 PARAM_CHANGED          Stufe 0  Wert 1286
+B6: Ersatz 2 x 1 kOhm mit R403 (1642 mV)             Ladestrom   -60 mA -> Abgleich DONE, Nullpunkt danach 1642 mV
+   t= 33.85 s  Ereignis 0x0701 PARAM_CHANGED          Stufe 0  Wert 1286
+B6: Sensor ideal (1650 mV)                           Ladestrom    60 mA -> Abgleich DONE, Nullpunkt danach 1650 mV
+B7: Kabel J24 ab
+   t= 34.15 s  Ereignis 0x0603 HALL_SIGNAL_INVALID    Stufe 3  Wert 0
+   -> ab: LED FAULT (rot blinkend), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom -99999 mA, aktive Ereignisse: HALL_SIGNAL_INVALID
+   -> gesteckt: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse:
+B8: J22 offen
+   t= 34.96 s  Ereignis 0x0406 PERMIT_LOOP_OPEN       Stufe 2  Wert 0
+   -> offen: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse: PERMIT_LOOP_OPEN
+   -> zu: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse:
+B10: Dienst beendet
+   t= 35.82 s  Ereignis 0x0501 HEARTBEAT_LOST         Stufe 2  Wert 0
+   -> 1 s: LED FAULT (rot blinkend), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse: HEARTBEAT_LOST
+   -> wieder da: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse:
+B11: Taster kurz
+   t= 45.86 s  Ereignis 0x0504 BUTTON_SHUTDOWN        Stufe 0  Wert 0
+   t=135.86 s  Ereignis 0x0503 SHUTDOWN_TIMEOUT       Stufe 0  Wert 0
+   t=135.86 s  Ereignis 0x0506 POWER_OFF              Stufe 0  Wert 1284
+   Selbsthaltung gelöst nach 90.0 s
+   -> B11: LED SHUTTING_DOWN (violett), ESP_MAIN_HOLD 0, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse:
+
+Neustart vor dem naechsten Einschalten (Hauptpfad aus, SYS = 0): Einstellungssatz gespeichert
+   t=  0.00 s  Ereignis 0x0505 POWER_ON               Stufe 0  Wert 0
+   t=  0.01 s  Ereignis 0x0402 HW_MOTION_OVERCURRENT  Stufe 2  Wert 0
+   -> nach Neustart, vor dem Taster: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse: HW_MOTION_OVERCURRENT
+   -> nach dem Taster, ohne Quittieren: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse: HW_MOTION_OVERCURRENT
+
+Variante: FLT_N des LM74930 im Aus-Zustand oder beim Einschalten einmal low abgetastet
+   t=  0.00 s  Ereignis 0x0505 POWER_ON               Stufe 0  Wert 0
+   t=  0.01 s  Ereignis 0x0401 HW_MAIN_FAULT          Stufe 4  Wert 0
+   t=  0.01 s  Ereignis 0x0402 HW_MOTION_OVERCURRENT  Stufe 2  Wert 0
+   -> nach Taster und Quittieren: LED FAULT (rot blinkend), ESP_MAIN_HOLD 1, Akku 36000 mV, Ladestrom 0 mA, aktive Ereignisse: HW_MAIN_FAULT
+
+B13-B15: Unterspannung
+   t=  0.00 s  Ereignis 0x0505 POWER_ON               Stufe 0  Wert 0
+   t= 11.00 s  Ereignis 0x0101 UV_WARN                Stufe 1  Wert 33401
+   -> 33,4 V: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 33400 mV, Ladestrom 0 mA, aktive Ereignisse: UV_WARN
+   t= 18.00 s  Ereignis 0x0102 UV_DOCK                Stufe 1  Wert 32901
+   -> 32,9 V: LED SELF_TEST (gelb wandernd), ESP_MAIN_HOLD 1, Akku 32900 mV, Ladestrom 0 mA, aktive Ereignisse: UV_WARN UV_DOCK
+   t= 25.00 s  Ereignis 0x0103 UV_SHUTDOWN            Stufe 4  Wert 31401
+   -> 31,4 V: LED SHUTTING_DOWN (violett), ESP_MAIN_HOLD 1, Akku 31400 mV, Ladestrom 0 mA, aktive Ereignisse: UV_WARN UV_DOCK UV_SHUTDOWN
+   t=115.00 s  Ereignis 0x0503 SHUTDOWN_TIMEOUT       Stufe 0  Wert 0
+   t=115.00 s  Ereignis 0x0506 POWER_OFF              Stufe 0  Wert 259
+   Selbsthaltung gelöst 95.0 s nach dem Absenken

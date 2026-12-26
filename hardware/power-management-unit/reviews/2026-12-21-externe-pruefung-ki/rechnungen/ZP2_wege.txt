@@ -1,0 +1,28 @@
+MOTION_COMMON      U2.13   -> Q7.3    Bahn   34.0 mm, 3 Vias Via(170.10|100.25) Via(182.28|101.21) Via(182.27|84.38)  | ueber Flaeche F 1064 mm2 bei (170|52)
+MOTION_COMMON      U2.13   -> D415.2  Bahn   15.3 mm, 2 Vias Via(170.10|100.25) Via(182.28|101.21)  | ueber Flaeche F 5 mm2 bei (182|103)
+MOTION_COMMON      C9.2    -> U2.13   Bahn   16.3 mm, 2 Vias Via(182.28|101.21) Via(170.10|100.25)
+MOTION_COMMON      C29.2   -> U2.13   Bahn   20.0 mm, 3 Vias Via(182.28|104.73) Via(182.28|101.21) Via(170.10|100.25)
+MOTION_BST         C9.1    -> U2.12   Bahn    6.8 mm, 0 Vias 
+MOTION_BST         C29.1   -> U2.12   Bahn   10.8 mm, 0 Vias 
+MAIN_COMMON        U1.15   -> Q1.3    Bahn   23.1 mm, 5 Vias Via(74.55|102.27) Via(66.82|102.39) Via(65.55|102.52) Via(65.26|91.92) Via(77.00|67.00)  | ueber Flaeche B 1549 mm2 bei (75|55), Flaeche F 1310 mm2 bei (75|55)
+MAIN_COMMON        U1.2    -> Q4.3    Bahn   12.9 mm, 4 Vias Via(66.82|102.39) Via(65.55|102.52) Via(65.26|91.92) Via(77.00|67.00)  | ueber Flaeche B 1549 mm2 bei (75|55), Flaeche F 1310 mm2 bei (75|55)
+SYS_BUS_P          U1.24   -> Q4.13   Bahn   36.3 mm, 4 Vias Via(66.27|101.50) Via(66.71|91.94) Via(86.76|92.58) Via(94.30|34.00)  | ueber Flaeche B 2666 mm2 bei (105|55), Flaeche F 2605 mm2 bei (104|55)
+MOTION_KELVIN_P    RSH2.2  -> R30.1   Bahn  114.1 mm, 2 Vias Via(120.97|45.00) Via(180.24|100.36)
+MOTION_KELVIN_P    RSH2.2  -> R32.1   Bahn  120.1 mm, 3 Vias Via(120.97|45.00) Via(180.24|100.36) Via(180.30|94.40)
+MOTION_KELVIN_N    RSH2.3  -> U2.17   Bahn  113.0 mm, 2 Vias Via(129.03|45.00) Via(177.42|100.00)
+MAIN_KELVIN_P      RSH1.2  -> R21.1   Bahn   87.7 mm, 2 Vias Via(31.50|45.00) Via(66.80|96.60)
+MAIN_KELVIN_P      RSH1.2  -> R23.1   Bahn  102.0 mm, 3 Vias Via(31.50|45.00) Via(66.80|96.60) Via(78.20|100.30)
+MOTION_GATE_DRIVE  U2.14   -> R7.1    Bahn   86.6 mm, 4 Vias Via(175.89|100.88) Via(179.79|62.08) Via(179.79|42.07) Via(163.19|44.00)
+MOTION_GATE_DRIVE  U2.14   -> R8.1    Bahn  123.4 mm, 5 Vias Via(175.89|100.88) Via(179.79|62.08) Via(179.79|42.07) Via(163.19|44.00) Via(160.32|79.57)
+MOTION_GATE_DRIVE  U2.14   -> R9.1    Bahn   84.1 mm, 4 Vias Via(175.89|100.88) Via(179.79|62.08) Via(179.79|42.07) Via(179.79|27.39)
+MOTION_GATE_DRIVE  U2.14   -> R10.1   Bahn   49.1 mm, 2 Vias Via(175.89|100.88) Via(179.79|62.08)
+MOTION_GATE_DRIVE  U2.14   -> R34.2   Bahn   17.3 mm, 2 Vias Via(175.89|100.88) Via(179.48|110.09)
+MOTION_GATE_DRIVE  U2.14   -> C400.1  Bahn   26.3 mm, 2 Vias Via(175.89|100.88) Via(186.70|103.20)
+MOTION_GATE_DRIVE  U2.14   -> D415.1  Bahn   24.2 mm, 2 Vias Via(175.89|100.88) Via(186.70|103.20)
+MOTION_PU          U2.15   -> R34.1   Bahn   14.9 mm, 0 Vias 
+MOTION_TEMP_FLT_N  U2.4    -> U28.3   Bahn  180.6 mm, 6 Vias Via(169.67|98.83) Via(174.70|165.70) Via(185.86|200.67) Via(156.40|208.00) Via(156.40|209.80) Via(159.93|221.03)
+MOTION_FLT_N       U2.5    -> U28.1   Bahn  160.4 mm, 8 Vias Via(168.40|99.18) Via(170.94|102.52) Via(175.50|169.00) Via(180.84|201.80) Via(180.84|207.40) Via(158.50|207.40) Via(158.50|209.80) Via(159.56|215.09)
+MOTION_FLT_N       U5.1    -> U28.1   Bahn  178.6 mm, 8 Vias Via(193.96|98.09) Via(170.94|102.52) Via(175.50|169.00) Via(180.84|201.80) Via(180.84|207.40) Via(158.50|207.40) Via(158.50|209.80) Via(159.56|215.09)
+MOTION_VS          C8.1    -> U2.20   Bahn   10.6 mm, 0 Vias 
+SYS_BUS_P          R418.1  -> RSH2.1  Bahn   62.8 mm, 6 Vias Via(171.30|91.20) Via(172.52|93.49) Via(169.97|95.48) Via(156.10|94.62) Via(156.16|89.40) Via(126.10|89.42)  | ueber Flaeche F 2605 mm2 bei (104|55)
+MOTION_GATE_EN     U54.4   -> U2.3    Bahn  219.4 mm, 10 Vias Via(186.50|235.30) Via(204.50|230.05) Via(204.50|210.50) Via(204.50|203.90) Via(206.50|167.40) Via(206.50|155.20) Via(206.50|146.00) Via(205.19|110.11) Via(164.16|98.34) Via(168.08|97.59)

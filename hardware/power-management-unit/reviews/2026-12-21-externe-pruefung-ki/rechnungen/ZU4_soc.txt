@@ -1,0 +1,92 @@
+== A. Bis zu welcher wirklichen Ladung setzt ein Laststoss von 12 s den Vollpunkt (95 %)?  Parameter 80 mOhm, soc_full_mv 40,8 V
+  beste Zelle neu (R_S min)  R(1 s) 28, R(10 s) 29.0, R(5 min) 35 mOhm
+     EVE 25P           2 A:  90 %    3 A:  89 %    5 A:  88 %   10 A:  85 %   15 A:  83 %   19 A:  81 %   25 A:  78 %   40 A:  70 %   45 A:  68 %
+     Samsung 25R       2 A:  93 %    3 A:  92 %    5 A:  90 %   10 A:  87 %   15 A:  85 %   19 A:  83 %   25 A:  80 %   40 A:  73 %   45 A:  70 %
+     Kennlinie U05     2 A:  89 %    3 A:  88 %    5 A:  87 %   10 A:  83 %   15 A:  80 %   19 A:  78 %   25 A:  75 %   40 A:  68 %   45 A:  65 %
+  typisch neu                R(1 s) 50, R(10 s) 56.5, R(5 min) 68 mOhm
+     EVE 25P           2 A:  91 %    3 A:  91 %    5 A:  90 %   10 A:  88 %   15 A:  87 %   19 A:  86 %   25 A:  85 %   40 A:  82 %   45 A:  81 %
+     Samsung 25R       2 A:  94 %    3 A:  93 %    5 A:  92 %   10 A:  91 %   15 A:  89 %   19 A:  88 %   25 A:  87 %   40 A:  83 %   45 A:  82 %
+     Kennlinie U05     2 A:  90 %    3 A:  89 %    5 A:  89 %   10 A:  87 %   15 A:  85 %   19 A:  84 %   25 A:  82 %   40 A:  78 %   45 A:  77 %
+  typisch gealtert           R(1 s) 67, R(10 s) 76.4, R(5 min) 93 mOhm
+     EVE 25P           2 A:  92 %    3 A:  92 %    5 A:  92 %   10 A:  91 %   15 A:  91 %   19 A:  91 %   25 A:  90 %   40 A:  90 %   45 A:  90 %
+     Samsung 25R       2 A:  94 %    3 A:  94 %    5 A:  94 %   10 A:  94 %   15 A:  94 %   19 A:  94 %   25 A:  93 %   40 A:  92 %   45 A:  92 %
+     Kennlinie U05     2 A:  90 %    3 A:  90 %    5 A:  90 %   10 A:  90 %   15 A:  90 %   19 A:  89 %   25 A:  89 %   40 A:  89 %   45 A:  89 %
+  schlechteste neu 25 Grad   R(1 s) 105, R(10 s) 121.6, R(5 min) 146 mOhm
+     EVE 25P           2 A:  93 %    3 A:  93 %    5 A:  93 %   10 A:  93 %   15 A:  93 %   19 A:  93 %   25 A:  93 %   40 A:  93 %   45 A:  93 %
+     Samsung 25R       2 A:  95 %    3 A:  95 %    5 A:  95 %   10 A:  95 %   15 A:  95 %   19 A:  95 %   25 A:  95 %   40 A:  95 %   45 A:  95 %
+     Kennlinie U05     2 A:  90 %    3 A:  90 %    5 A:  90 %   10 A:  90 %   15 A:  90 %   19 A:  90 %   25 A:  90 %   40 A:  90 %   45 A:  90 %
+
+== B. Fahrbetrieb nach dem Laden auf 95 %, Kapazitaet 17500 mAh von Hand eingetragen; wirkliche Restladung (%) beim Ereignis
+  Akku / Kennlinie / Last                                       Anzahl  letzter  SOC_DOCK UV_DOCK  Stufe 3  Einbruch BMS
+  beste Zelle neu (R_S min)  EVE 25P      4 A, je 72 s 12 s 10 A     5  85.9    10.9     7.5     3.8      –       –  
+  beste Zelle neu (R_S min)  EVE 25P      4 A, je 72 s 12 s 25 A    13  78.8     3.9     7.5     3.9     4.8      –  
+  beste Zelle neu (R_S min)  EVE 25P      4 A, je 72 s 12 s 40 A    17  71.1     4.0     7.1     4.0     5.7      –  
+  beste Zelle neu (R_S min)  EVE 25P      4 A, je 65 s 5 s 25 A      1  89.1    14.1     7.5     4.1     4.5      –  
+  beste Zelle neu (R_S min)  EVE 25P      10 A gleichmaessig         0  95.0    20.0     6.7     3.9     3.9      –  
+  beste Zelle neu (R_S min)  EVE 25P      19 A gleichmaessig         0  95.0    20.0     5.6     4.2     4.7      –  
+  beste Zelle neu (R_S min)  Samsung 25R  4 A, je 72 s 12 s 10 A     7  87.6    12.6     7.6     4.6      –       –  
+  beste Zelle neu (R_S min)  Samsung 25R  4 A, je 72 s 12 s 25 A    13  80.5     5.5     7.7     4.6     5.4      –  
+  beste Zelle neu (R_S min)  Samsung 25R  4 A, je 72 s 12 s 40 A    16  74.6     4.7     7.1     4.7     6.4      –  
+  beste Zelle neu (R_S min)  Samsung 25R  4 A, je 65 s 5 s 25 A      1  91.4    16.4     7.7     4.7     5.1      –  
+  beste Zelle neu (R_S min)  Samsung 25R  10 A gleichmaessig         0  95.0    20.0     7.1     4.7     4.7      –  
+  beste Zelle neu (R_S min)  Samsung 25R  19 A gleichmaessig         0  95.0    20.0     6.1     4.9     5.3      –  
+  typisch neu                EVE 25P      4 A, je 72 s 12 s 10 A     6  89.3    14.3     7.6     4.2     4.4      –  
+  typisch neu                EVE 25P      4 A, je 72 s 12 s 25 A    10  85.6    10.6     7.8     4.1     6.5      –  
+  typisch neu                EVE 25P      4 A, je 72 s 12 s 40 A    10  82.6     7.6     8.0     4.3     8.9      –  
+  typisch neu                EVE 25P      4 A, je 65 s 5 s 25 A      4  92.0    17.0     8.0     4.1     6.4      –  
+  typisch neu                EVE 25P      10 A gleichmaessig         0  95.0    20.0     7.6     4.3     4.7      –  
+  typisch neu                EVE 25P      19 A gleichmaessig         0  95.0    20.0     7.3     4.2     6.2      –  
+  typisch neu                Samsung 25R  4 A, je 72 s 12 s 10 A     5  91.6    16.6     8.1     4.8     5.0      –  
+  typisch neu                Samsung 25R  4 A, je 72 s 12 s 25 A     8  87.4    12.3     7.8     4.8     7.0      –  
+  typisch neu                Samsung 25R  4 A, je 72 s 12 s 40 A     9  83.7     8.7     8.2     4.9     9.1      –  
+  typisch neu                Samsung 25R  4 A, je 65 s 5 s 25 A      2  93.7    18.7     8.0     4.9     6.9      –  
+  typisch neu                Samsung 25R  10 A gleichmaessig         0  95.0    20.0     7.8     5.0     5.3      –  
+  typisch neu                Samsung 25R  19 A gleichmaessig         0  95.0    20.0     7.5     4.9     6.6      –  
+  typisch gealtert           EVE 25P      4 A, je 72 s 12 s 10 A     2  93.2    18.2     8.1     4.4     5.0      –  
+  typisch gealtert           EVE 25P      4 A, je 72 s 12 s 25 A     2  92.5    17.5     8.0     4.4     8.1      –  
+  typisch gealtert           EVE 25P      4 A, je 72 s 12 s 40 A     2  91.7    16.7     8.1     4.3    12.4      –  
+  typisch gealtert           EVE 25P      4 A, je 65 s 5 s 25 A      3  93.1    18.1     8.2     4.4     7.7      –  
+  typisch gealtert           EVE 25P      10 A gleichmaessig         0  95.0    20.0     8.3     4.3     5.3      –  
+  typisch gealtert           EVE 25P      19 A gleichmaessig         0  95.0    20.0     8.6     4.3     7.4      –  
+  typisch gealtert           Samsung 25R  4 A, je 72 s 12 s 10 A     0  95.0    20.0     8.3     5.0     5.6      –  
+  typisch gealtert           Samsung 25R  4 A, je 72 s 12 s 25 A     0  95.0    20.0     8.8     5.0     8.2      –  
+  typisch gealtert           Samsung 25R  4 A, je 72 s 12 s 40 A     0  95.0    20.0     8.4     5.0    14.6      –  
+  typisch gealtert           Samsung 25R  4 A, je 65 s 5 s 25 A      0  95.0    20.0     8.5     5.0     7.8      –  
+  typisch gealtert           Samsung 25R  10 A gleichmaessig         0  95.0    20.0     8.6     5.0     5.8      –  
+  typisch gealtert           Samsung 25R  19 A gleichmaessig         0  95.0    20.0     9.0     5.0     7.7      –  
+
+== C. Kapazitaet nach Vertrag eingelernt (Lauf 1 mit 0 = nicht eingelernt bis Stufe 3), gemessenen Wert uebernommen, Lauf 2 mit derselben oder anderer Last
+  beste Zelle neu (R_S min)  EVE 25P      Einlernen mit Stoessen 10 A: gemessen 15107 mAh (wirklich 17500), letzter Vollpunkt bei  86 %; danach Betrieb mit 10 A: SOC_DOCK bei wirklich 21.1 %, UV_DOCK bei  7.5 %
+  beste Zelle neu (R_S min)  EVE 25P      Einlernen mit Stoessen 25 A: gemessen 13791 mAh (wirklich 17500), letzter Vollpunkt bei  79 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich 19.7 %, UV_DOCK bei  7.5 %
+  beste Zelle neu (R_S min)  EVE 25P      Einlernen mit Stoessen 40 A: gemessen 12367 mAh (wirklich 17500), letzter Vollpunkt bei  71 %; danach Betrieb mit 40 A: SOC_DOCK bei wirklich 18.1 %, UV_DOCK bei  7.1 %
+  beste Zelle neu (R_S min)  EVE 25P      Einlernen mit Stoessen  4 A: gemessen 16789 mAh (wirklich 17500), letzter Vollpunkt bei  95 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich  6.8 %, UV_DOCK bei  7.5 %
+  beste Zelle neu (R_S min)  EVE 25P      Einlernen mit Stoessen 25 A: gemessen 13791 mAh (wirklich 17500), letzter Vollpunkt bei  79 %; danach Betrieb mit  4 A: SOC_DOCK bei wirklich 35.9 %, UV_DOCK bei  7.4 %
+  beste Zelle neu (R_S min)  Samsung 25R  Einlernen mit Stoessen 10 A: gemessen 15275 mAh (wirklich 17500), letzter Vollpunkt bei  88 %; danach Betrieb mit 10 A: SOC_DOCK bei wirklich 22.1 %, UV_DOCK bei  7.6 %
+  beste Zelle neu (R_S min)  Samsung 25R  Einlernen mit Stoessen 25 A: gemessen 13972 mAh (wirklich 17500), letzter Vollpunkt bei  80 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich 20.6 %, UV_DOCK bei  7.7 %
+  beste Zelle neu (R_S min)  Samsung 25R  Einlernen mit Stoessen 40 A: gemessen 12860 mAh (wirklich 17500), letzter Vollpunkt bei  75 %; danach Betrieb mit 40 A: SOC_DOCK bei wirklich 19.4 %, UV_DOCK bei  7.1 %
+  beste Zelle neu (R_S min)  Samsung 25R  Einlernen mit Stoessen  4 A: gemessen 16642 mAh (wirklich 17500), letzter Vollpunkt bei  95 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich  9.2 %, UV_DOCK bei  7.7 %
+  beste Zelle neu (R_S min)  Samsung 25R  Einlernen mit Stoessen 25 A: gemessen 13972 mAh (wirklich 17500), letzter Vollpunkt bei  80 %; danach Betrieb mit  4 A: SOC_DOCK bei wirklich 35.1 %, UV_DOCK bei  7.7 %
+  typisch neu                EVE 25P      Einlernen mit Stoessen 10 A: gemessen 15683 mAh (wirklich 17500), letzter Vollpunkt bei  89 %; danach Betrieb mit 10 A: SOC_DOCK bei wirklich 22.1 %, UV_DOCK bei  7.6 %
+  typisch neu                EVE 25P      Einlernen mit Stoessen 25 A: gemessen 15014 mAh (wirklich 17500), letzter Vollpunkt bei  86 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich 21.3 %, UV_DOCK bei  7.8 %
+  typisch neu                EVE 25P      Einlernen mit Stoessen 40 A: gemessen 14424 mAh (wirklich 17500), letzter Vollpunkt bei  83 %; danach Betrieb mit 40 A: SOC_DOCK bei wirklich 20.8 %, UV_DOCK bei  8.0 %
+  typisch neu                EVE 25P      Einlernen mit Stoessen  4 A: gemessen 16733 mAh (wirklich 17500), letzter Vollpunkt bei  95 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich 13.9 %, UV_DOCK bei  7.8 %
+  typisch neu                EVE 25P      Einlernen mit Stoessen 25 A: gemessen 15014 mAh (wirklich 17500), letzter Vollpunkt bei  86 %; danach Betrieb mit  4 A: SOC_DOCK bei wirklich 30.6 %, UV_DOCK bei  7.8 %
+  typisch neu                Samsung 25R  Einlernen mit Stoessen 10 A: gemessen 15976 mAh (wirklich 17500), letzter Vollpunkt bei  92 %; danach Betrieb mit 10 A: SOC_DOCK bei wirklich 23.1 %, UV_DOCK bei  8.1 %
+  typisch neu                Samsung 25R  Einlernen mit Stoessen 25 A: gemessen 15201 mAh (wirklich 17500), letzter Vollpunkt bei  87 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich 22.2 %, UV_DOCK bei  7.8 %
+  typisch neu                Samsung 25R  Einlernen mit Stoessen 40 A: gemessen 14516 mAh (wirklich 17500), letzter Vollpunkt bei  84 %; danach Betrieb mit 40 A: SOC_DOCK bei wirklich 21.5 %, UV_DOCK bei  8.2 %
+  typisch neu                Samsung 25R  Einlernen mit Stoessen  4 A: gemessen 16605 mAh (wirklich 17500), letzter Vollpunkt bei  95 %; danach Betrieb mit 25 A: SOC_DOCK bei wirklich 16.2 %, UV_DOCK bei  7.8 %
+  typisch neu                Samsung 25R  Einlernen mit Stoessen 25 A: gemessen 15201 mAh (wirklich 17500), letzter Vollpunkt bei  87 %; danach Betrieb mit  4 A: SOC_DOCK bei wirklich 29.8 %, UV_DOCK bei  8.1 %
+
+== D. Abhilfe ohne Programm: source_resistance_mohm auf den gemessenen oder einen kleinen Wert
+  beste Zelle neu (R_S min)  Parameter  80 mOhm: letzter Vollpunkt bei 78.8 %, SOC_DOCK bei  3.9 %, UV_DOCK bei  7.5 %, Stufe 3 bei  3.9 %, erster Einbruch-Stopp bei  4.8 %
+  beste Zelle neu (R_S min)  Parameter  55 mOhm: letzter Vollpunkt bei 84.8 %, SOC_DOCK bei  9.8 %, UV_DOCK bei  7.7 %, Stufe 3 bei  4.1 %, erster Einbruch-Stopp bei  4.8 %
+  beste Zelle neu (R_S min)  Parameter  40 mOhm: letzter Vollpunkt bei 88.2 %, SOC_DOCK bei 13.2 %, UV_DOCK bei  7.7 %, Stufe 3 bei  4.2 %, erster Einbruch-Stopp bei  4.8 %
+  beste Zelle neu (R_S min)  Parameter  30 mOhm: letzter Vollpunkt bei 95.0 %, SOC_DOCK bei 20.0 %, UV_DOCK bei  7.8 %, Stufe 3 bei  4.3 %, erster Einbruch-Stopp bei  4.8 %
+  typisch neu                Parameter  80 mOhm: letzter Vollpunkt bei 85.6 %, SOC_DOCK bei 10.6 %, UV_DOCK bei  7.8 %, Stufe 3 bei  4.1 %, erster Einbruch-Stopp bei  6.5 %
+  typisch neu                Parameter  55 mOhm: letzter Vollpunkt bei 93.1 %, SOC_DOCK bei 18.1 %, UV_DOCK bei  8.0 %, Stufe 3 bei  4.3 %, erster Einbruch-Stopp bei  6.5 %
+  typisch neu                Parameter  40 mOhm: letzter Vollpunkt bei 94.0 %, SOC_DOCK bei 19.0 %, UV_DOCK bei  8.9 %, Stufe 3 bei  4.5 %, erster Einbruch-Stopp bei  6.5 %
+  typisch neu                Parameter  30 mOhm: letzter Vollpunkt bei 95.0 %, SOC_DOCK bei 20.0 %, UV_DOCK bei  9.7 %, Stufe 3 bei  4.6 %, erster Einbruch-Stopp bei  6.5 %
+  typisch gealtert           Parameter  80 mOhm: letzter Vollpunkt bei 92.5 %, SOC_DOCK bei 17.5 %, UV_DOCK bei  8.0 %, Stufe 3 bei  4.4 %, erster Einbruch-Stopp bei  8.1 %
+  typisch gealtert           Parameter  55 mOhm: letzter Vollpunkt bei 95.0 %, SOC_DOCK bei 20.0 %, UV_DOCK bei  9.1 %, Stufe 3 bei  4.6 %, erster Einbruch-Stopp bei  8.1 %
+  typisch gealtert           Parameter  40 mOhm: letzter Vollpunkt bei 95.0 %, SOC_DOCK bei 20.0 %, UV_DOCK bei 10.7 %, Stufe 3 bei  4.7 %, erster Einbruch-Stopp bei  8.1 %
+  typisch gealtert           Parameter  30 mOhm: letzter Vollpunkt bei 95.0 %, SOC_DOCK bei 20.0 %, UV_DOCK bei 12.4 %, Stufe 3 bei  4.8 %, erster Einbruch-Stopp bei  8.1 %

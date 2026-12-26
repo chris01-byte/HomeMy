@@ -1,0 +1,35 @@
+S05        Pruefung der vorhandenen Firmware (Kern pmu_core, unveraendert) gegen einzelne Anforderungen
+E13/F6     Start: Zustand 3 (3 = ENABLED)
+E13/F6     Bus 44,5 V, Chopper 20 s nicht aktiv: Zustand 3, Antriebe ein, Ereignisse OV_WARN 1 OV_STOP 0 CHOP_NOT_READY 0 OV_NO_CHOPPER_STOP 0 CHOP_DUTY_WARN 0
+E13/F6     Bus 45,4 V: Antriebe aus, OV_STOP 1
+E13/F6     0,5 s später Freigabe: Ergebnis 0, Zustand 3 -> kein Quittieren, keine Sperre wegen ausgefallenem Chopper
+FW-66      Schalter defekt erkannt 1, Selbsthaltung 0
+FW-66      nach Neustart: Sperrgründe 0x0000, LED 3 (3 = READY)
+FW-66      Freigabe ohne Quittung: Ergebnis 0 (0 = angenommen), Zustand 3 (3 = ENABLED)
+FW-32      Schreiben von shunt_main_uohm 500 -> 450: Status 0, angezeigter Akkustrom vorher 40.00 A, nachher 40.00 A (Umrechnung liegt zudem fest in board.c: vsh*5/8)
+FW-84      Zustand 3, WRITE i_stop bei laufenden Antrieben: Status 6 (6 = MOTION_ACTIVE), i_stop = 30000 mA
+FW-84      RESTORE_START bei laufenden Antrieben: Status 0, i_stop jetzt 50000 mA, Schalter protection_change_motion_off = 0
+E10        ohne Hall-Sensor (0 V): Freigabe 2 (2 = abgelehnt), kleinster erlaubter Wert hall_valid_min 100 mV Status 0, danach Freigabe 2
+FW-51      Akkustrom 52 A: Software sperrt nach 2.00 s; Hardware (U2, C10 10 uF) bei > 57,6-63,8 A nach 0,11-0,23 s
+FW-51      Akkustrom 56 A: Software sperrt nach 2.00 s; Hardware (U2, C10 10 uF) bei > 57,6-63,8 A nach 0,11-0,23 s
+FW-51      Akkustrom 60 A: Software sperrt nach 2.00 s; Hardware (U2, C10 10 uF) bei > 57,6-63,8 A nach 0,11-0,23 s
+E11        Stufe 1 (33,2 V, 11 s): UV_WARN 1, LED-Zustand 3 (3 = READY gruen, 4 = amber)
+FW-15      Taster gehalten, keine Ablagemeldung: Firmware sperrt Motion nach 10.0 s; Hardware trennt nach 3,9-10,0 s (typ. 6,5 s)
+SW-001/002 45 A an 60 mOhm: Sofort-Stopp (31,0 V gemessen) schon unter 33.7 V Ruhespannung; Rueckfahrschwelle 33,0 V
+SW-001/002 45 A an 80 mOhm: Sofort-Stopp (31,0 V gemessen) schon unter 34.6 V Ruhespannung; Rueckfahrschwelle 33,0 V
+SW-001/002 45 A an 100 mOhm: Sofort-Stopp (31,0 V gemessen) schon unter 35.5 V Ruhespannung; Rueckfahrschwelle 33,0 V
+FW-63      "Bus erreicht" gilt ab Akku minus switch_check_drop_mv: Start 3000 mV, erlaubt bis 10000 mV
+MAIN-003   Start bei 31,8 V (unter restart_recovery_voltage 32,0 V): Freigabe 0, Zustand 3, Herunterfahren 0
+SW-001     1900 ms 56 A / 100 ms 45 A (Mittel 55.5 A): nach 60.0 s Antriebe ein, I_WARN 1, I_STOP 0
+SW-001     90 ms 56 A / 10 ms 49 A (Mittel 55.3 A): nach 60.0 s Antriebe ein, I_WARN 1, I_STOP 0
+FW-13/21   Linux nie da: nach 125 s LINUX_START_TIMEOUT 1, LED 6 (6 = FAULT); Selbsthaltung nach 4.0 h noch 1
+FW-21      Linux faellt aus: Selbsthaltung geloest nach 10.2 min
+MAIN-003   Start bei 30.8 V: Selbsthaltung geloest nach 15.0 s (LED nach 4 s 1, UV_SHUTDOWN 1) - der Rechner war bis dahin versorgt
+MAIN-003   Start bei 31.1 V: Selbsthaltung geloest nach 15.0 s (LED nach 4 s 1, UV_SHUTDOWN 1) - der Rechner war bis dahin versorgt
+MAIN-003   Start bei 31.4 V: bleibt ein, LED nach 4 s 1, Freigabe 0, Zustand 3
+MAIN-003   Start bei 31.7 V: bleibt ein, LED nach 4 s 1, Freigabe 0, Zustand 3
+MAIN-003   Start bei 32.0 V: bleibt ein, LED nach 4 s 1, Freigabe 0, Zustand 3
+FW-84      REVERT_ALL bei laufenden Antrieben (Zustand 3): Status 0, i_stop jetzt 50000 mA, Schalter 0
+E11        Stufe 2 (32,5 V, 11 s): UV_DOCK 1, LED-Zustand 3
+SW-001     Stromwarnung (47 A, 3 s): I_WARN 1, LED-Zustand 3
+Modellpruefungen 46, Fehler 0

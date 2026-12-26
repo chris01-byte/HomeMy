@@ -1,0 +1,8 @@
+// Template, not installed or tested: lets the service account "homemy" power the computer off when the PMU asks for
+// it (homemy-boot-manager.service, or homemy-pmu.service --poweroff-on-request). Nothing else.
+polkit.addRule(function (action, subject) {
+    if ((action.id == "org.freedesktop.login1.power-off" ||
+         action.id == "org.freedesktop.login1.power-off-multiple-sessions") && subject.user == "homemy") {
+        return polkit.Result.YES;
+    }
+});

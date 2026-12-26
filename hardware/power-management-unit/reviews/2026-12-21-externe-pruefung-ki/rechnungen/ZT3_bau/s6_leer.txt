@@ -1,0 +1,9 @@
+Variante: unveraenderter Kern
+  31,3 V Ruhe, 2 A gesamt (1,5 + 0,5), Ablegen 4 s           | Akku gemessen 31.14 V | Ereignis Stufe 3  5.00 s, DIP_STOP   nan s | PARK_ARMS   nan s, STOPPING_PLANNED nein | Antriebe gesperrt  5.00 s | Linux aus  25.01 s | HOLD=0  35.01 s
+  31,4 V Ruhe, 4 A gesamt (2 + 2), Ablegen 4 s               | Akku gemessen 31.08 V | Ereignis Stufe 3  5.00 s, DIP_STOP   nan s | PARK_ARMS   nan s, STOPPING_PLANNED nein | Antriebe gesperrt  5.00 s | Linux aus  25.01 s | HOLD=0  35.01 s
+  31,45 V Ruhe, 5,5 A gesamt (2,5 + 3), Ablegen 4 s          | Akku gemessen 31.01 V | Ereignis Stufe 3  5.00 s, DIP_STOP   nan s | PARK_ARMS   nan s, STOPPING_PLANNED nein | Antriebe gesperrt  5.00 s | Linux aus  25.01 s | HOLD=0  35.01 s
+  31,4 V Ruhe, 6 A gesamt (2 + 4), Ablegen 4 s               | Akku gemessen 30.92 V | Ereignis Stufe 3  5.00 s, DIP_STOP  0.02 s | PARK_ARMS   nan s, STOPPING_PLANNED nein | Antriebe gesperrt  0.02 s | Linux aus  25.01 s | HOLD=0  35.01 s
+  31,45 V Ruhe, 4 A, beim Ablegen 8 A (2 + 6)                | Akku gemessen 31.13 V | Ereignis Stufe 3  5.00 s, DIP_STOP   nan s | PARK_ARMS   nan s, STOPPING_PLANNED nein | Antriebe gesperrt  5.00 s | Linux aus  25.01 s | HOLD=0  35.01 s
+  31,3 V Ruhe, 2 A, Linux meldet Ablage nie                  | Akku gemessen 31.14 V | Ereignis Stufe 3  5.00 s, DIP_STOP   nan s | PARK_ARMS   nan s, STOPPING_PLANNED nein | Antriebe gesperrt  5.00 s | Linux aus  25.01 s | HOLD=0  35.01 s
+  85 Grad C schlagartig (T_SHUTDOWN)                         | Akku gemessen 38.00 V | Ereignis Stufe 3  2.00 s, DIP_STOP   nan s | PARK_ARMS   nan s, STOPPING_PLANNED nein | Antriebe gesperrt  2.00 s | Linux aus  22.01 s | HOLD=0  32.01 s
+  72 Grad C, 6 s spaeter 82 Grad C, Ablegen 8 s              | Akku gemessen 38.00 V | Ereignis Stufe 3  8.01 s, DIP_STOP   nan s | PARK_ARMS  2.00 s, STOPPING_PLANNED ja   | Antriebe gesperrt  8.01 s | Linux aus  28.02 s | HOLD=0  38.02 s

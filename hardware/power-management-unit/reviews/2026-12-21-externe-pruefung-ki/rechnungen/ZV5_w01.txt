@@ -1,0 +1,52 @@
+A. Kritischer Teilschluss (typisch / ungünstig), Vergleich mit W01-02
+  C7   U1 Überspannung über 47 V                                               1.77e+05 / -          | W01-02: 177 k
+  C305 Chopper ein über 45,66 V (untere Grenze der 46-V-Stufe)                 1.52e+05 / 1.74e+05   | W01-02: 152 / 176 k
+  C305 Chopper ein über 46,0 V (Nennwert der 46-V-Stufe)                       1.35e+05 / -          | W01-02: -
+  C306 46-V-Stufe über 48 V                                                    2.18e+05 / 2.66e+05   | W01-02: 218 / 269 k
+  C204 PDT erreicht 1,2 V nicht (1,3 V bei 2,4 uA)                                4e+05 / 5.42e+05   | W01-02: 400 / 540 k
+  C28/C251 IMON 12 A angezeigt erst bei 13 A                                   8.37e+04 / 1.35e+05   | W01-02: 84 / 134 k
+  C9/C29 BST-SRC unter Unterspannungsschwelle                                   6.5e+04 / 8.62e+04   | W01-02: 65 / 86 k
+  C10  TMR von U2 erreicht 1,2 V nicht (R33 100 k parallel)                    1.71e+04 / 2.17e+04   | W01-02: 17 / 22 k
+  C3   TMR von U1 erreicht 1,2 V nicht (R24 100 k parallel)                    1.64e+04 / 2.75e+04   | W01-02: 16 / 27 k
+  C404 Ladestrom 1 A bleibt unerkannt (Nullpunkt 1,65 V, 132 mV/A, R404 1 k)   1.25e+04 / 1.25e+04   | W01-02: 10 k
+  C404 schon 0,3 A Schwelle um 0,3 A verschoben                                4.07e+04 / -          | W01-02: -
+  C254 U62 schaltet nicht (VT+ 1,85 / 2,08 V bei 3,3 V, R262 4,7 k)            5.84e+03 / 9.23e+03   | W01-02: 5,3 / 8,5 k
+  C5   U1 Kurzschlussstufe über 150 A                                          4.92e+03 / 9.6e+03    | W01-02: 4,9 / 8,7 k
+  C12  U2 Kurzschlussstufe über 130 A                                          1.32e+03 / 2.76e+03   | W01-02: 1,3 / 2,1 k
+  C13  Delta-V an Q11 unter der Auslöseschwelle (150 C: 101 mV)                     674 / 736        | W01-02: 0,7 k
+  C400: Gate-Source-Spannung bei Leck R nach Masse, BST-SRC 12 V, SRC 42 V, R34 180 k, Teilerstrom R17..R20 2,5 MOhm
+    R 3.00 MOhm: UGS 8.4 V, Strom aus BST 20 uA (Ladepumpe 80/100/126 uA)
+    R 2.00 MOhm: UGS 7.1 V, Strom aus BST 27 uA (Ladepumpe 80/100/126 uA)
+    R 1.44 MOhm: UGS 5.6 V, Strom aus BST 35 uA (Ladepumpe 80/100/126 uA)
+    R 1.10 MOhm: UGS 4.1 V, Strom aus BST 44 uA (Ladepumpe 80/100/126 uA)
+    R 0.80 MOhm: UGS 2.0 V, Strom aus BST 56 uA (Ladepumpe 80/100/126 uA)
+
+B. Kleinste schädliche Abweichung eines Teilerwiderstands (übrige Teile Nennwert)
+  R302: Ausschaltschwelle fällt auf 42.00 V bei -1.02 % (Akku voll, ohne Spannungsabfall)
+  R302: Ausschaltschwelle fällt auf 41.56 V bei -2.13 % (Akku voll, Bank zieht 10,2 A über 43 mOhm (typisch))
+  R302: Ausschaltschwelle fällt auf 41.73 V bei -1.70 % (Akku voll, 26 mOhm (kleinster Quellwiderstand))
+  R304: Ausschaltschwelle fällt auf 42.00 V bei +1.01 % (Akku voll, ohne Spannungsabfall)
+  R304: Ausschaltschwelle fällt auf 41.56 V bei +2.13 % (Akku voll, Bank zieht 10,2 A über 43 mOhm (typisch))
+  R304: Ausschaltschwelle fällt auf 41.73 V bei +1.70 % (Akku voll, 26 mOhm (kleinster Quellwiderstand))
+  Gegenrechnung W01-02: R302 -1,8 % -> aus 41.69 V; R304 +1,8 % -> aus 41.69 V
+  Leistung der Bank dann: 41,6 V²/4,1 Ohm = 422 W, 42 V: 430 W
+
+C. Fenster einer gesunden Platine (Herstellerwiderstände 0,1 %, 25 ppm/K; IC-Grenzen; Pinströme)
+  25 C
+  U1 Unterspannung aus (V)                 28.08 / 29.03 / 30.41 | Vorschlag W01-02: 28,0 bis 30,4
+  U1 Überspannung (V)                      43.32 / 44.52 / 46.98 | Vorschlag W01-02: 43,2 bis 47,0
+  U5 Latch-Unterspannung, fallend (V)      28.57 / 29.24 / 29.91 | Vorschlag W01-02: 28,7 bis 29,9
+  Chopper ein (V)                          42.83 / 43.00 / 43.17 | Vorschlag W01-02: 42,6 bis 43,4
+  Chopper aus (V)                          42.21 / 42.40 / 42.58 | Vorschlag W01-02: 42,0 bis 42,8
+  46-V-Stufe (V)                           45.81 / 46.00 / 46.18 | Vorschlag W01-02: 45,6 bis 46,4
+  0..60 C
+  U1 Unterspannung aus (V)                 28.02 / 29.03 / 30.47 | Vorschlag W01-02: 28,0 bis 30,4
+  U1 Überspannung (V)                      43.24 / 44.52 / 47.08 | Vorschlag W01-02: 43,2 bis 47,0
+  U5 Latch-Unterspannung, fallend (V)      28.35 / 29.24 / 30.14 | Vorschlag W01-02: 28,7 bis 29,9
+  Chopper ein (V)                          42.71 / 43.00 / 43.28 | Vorschlag W01-02: 42,6 bis 43,4
+  Chopper aus (V)                          42.10 / 42.40 / 42.70 | Vorschlag W01-02: 42,0 bis 42,8
+  46-V-Stufe (V)                           45.69 / 46.00 / 46.30 | Vorschlag W01-02: 45,6 bis 46,4
+  U1 Überstromzeit (s)                     0.35 / 0.50 / 0.90 | Vorschlag W01-02: 0,35 bis 0,90
+  U2 Überstromzeit (s)                     0.12 / 0.16 / 0.21 | Vorschlag W01-02: 0,12 bis 0,21
+  langer Tastendruck (s), Tabellenpunkt    5.46 / 6.48 / 9.96 | Vorschlag W01-02: 4,0 bis 9,7
+  dasselbe mit X7R +-7,5 % (0..60 C)       5.06 / 6.40 / 10.71 | Vorschlag W01-02: 4,0 bis 9,7

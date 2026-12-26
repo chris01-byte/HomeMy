@@ -1,0 +1,30 @@
+Ablauf                                                                                          heute   Pruefversion
+P2b Bewegungssteuerung haengt, nicht als Pflichtdiagnose eingetragen: Gate zu              nie (60 s)         0.37 s
+    Streuung mit der Pruefversion ueber die Phase: 0.37 s, 0.35 s, 0.33 s, 0.31 s, 0.39 s ; Weg der Basis 0.24 m
+P4a ARMS_PARKED steht veraltet, Arme erhoben und in Bewegung, kurzer Tastendruck: Gate zu         0.02 s         4.27 s
+    Pruefversion: Bitte PARK_ARMS gesendet: True
+P11a Lage von Gelenk 1 im MIT-Protokoll lesen (Rahmen 0x301): Gate zu                          0.01 s     nie (60 s)
+P9 Freigabe der Service-Seite (Quelle 2) / der Robotersoftware (Quelle 1) nach einem Not-Halt:
+    OPERATING, keine Sitzung     heute: angenommen / angenommen                    Pruefversion: abgelehnt (Grund 65) / angenommen
+    OPERATING, Sitzung offen     heute: angenommen / angenommen                    Pruefversion: abgelehnt (Grund 65) / abgelehnt (Grund 65)
+    READY, Sitzung offen         heute: angenommen / angenommen                    Pruefversion: angenommen / abgelehnt (Grund 65)
+    READY, keine Sitzung         heute: angenommen / angenommen                    Pruefversion: abgelehnt (Grund 65) / angenommen
+P1 Normalablauf kurzer Tastendruck: Gate zu                                                    4.17 s         4.17 s
+    Hauptschalter aus nach 26.3 s
+
+Hosttests des Projekts (test_host, Paket) gegen beide Kerne:
+  unveraendert  test_core      142 checks, 0 failures
+  unveraendert  test_logic     83 checks, 0 failures
+  unveraendert  test_app       162 checks, 0 failures
+  unveraendert  test_recorder  30 checks, 0 failures
+  unveraendert  test_battery   40 checks, 0 failures
+  unveraendert  test_update    30 checks, 0 failures
+  Pruefversion  test_core      142 checks, 0 failures
+  Pruefversion  test_logic     83 checks, 0 failures
+  Pruefversion  test_app       FAIL test_app.c:193: status()[2] == PMU_MS_LOCKED && !W.pins.motion_request && saw(&W.bus, PMU_EV_MOTION_STOPPED_PLANNED) | FAIL test_app.c:195: !saw(&W.bus, PMU_EV_MOTION_SWITCH_DEFECT) && W.board.bus_v < 37.0 | FAIL test_app.c:251: status()[2] == PMU_MS_LOCKED && !W.pins.motion_request | 162 check
+  Pruefversion  test_recorder  30 checks, 0 failures
+  Pruefversion  test_battery   40 checks, 0 failures
+  Pruefversion  test_update    30 checks, 0 failures
+
+Umfang der Pruefversion:
+   15 Zeilen dazu oder geaendert, 6 ersetzt, in 5 Dateien

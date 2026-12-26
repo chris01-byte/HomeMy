@@ -1,0 +1,71 @@
+# Table approach
+
+Source: simulation in `chris01-byte/roboterarm-robstride` and in `tools/lidar_study/`, with a 0.75 m table and the lift at the top.
+
+## Where the robot must stand
+
+| Fact | Value |
+| --- | --- |
+| Shoulder (J1 axis) to table edge | 0.25 to 0.30 m |
+| At 0.20 m | the "bereit" pose already hits the edge |
+| Tower front to table edge | then 0.11 to 0.16 m |
+| Tested grasp region, one arm, from 0.28 m | 5 to 25 cm behind the edge, 0.25 m outward to 0.15 m inward of that arm's shoulder; within 10 cm of the middle of that up to 29 cm |
+| The same at lower tables | up to 21 cm behind the edge at 0.65 m height, 19 cm at 0.60 m, 15 cm at 0.55 m; near the middle 4 cm more. From 0.30 m 2 cm less |
+| Grasps from where the robot stopped | 40 calculated arrivals: the object was always in view, 120 of 120 grasps planned, three driven with contact physics (arm repository, 11951b8, 2026-12-25) |
+| Grasp map at the test table | 21 to 22 of 30 places graspable with a side grasp |
+
+The base and the lower bell may pass under the table top. The tower decides the distance.
+
+## Measuring the edge
+
+The OAK alone cannot measure it at the standing position (see [sensors.md](sensors.md)). The Unitree L2 sees the edge on the whole way in:
+
+1. Find the horizontal plane of the table top in front.
+2. In 5 cm strips across, take the front-most points of the top and its edge face.
+3. Fit a line through them.
+
+The 95 % error from 1.5 m down to the standing position, in a 0.1 s scan, is ≤ 9.2 mm in distance, ≤ 1.9° in direction and ≤ 1.1 mm in height. Points on the robot itself must be filtered out first, or the tower front looks like an edge. What stands beside or behind the table must not count either: a fridge whose front is in line with the edge, or the wall. Only the longest connected piece of the edge and 0.40 m of top behind it are the table. With free-standing tables this never showed; in the first simulated kitchen the robot gave up in front of the table.
+
+The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does this with a full head turn. With the real surfaces and the slower head it stays within 7.6 mm, 1.1° and 1.1 mm at the standing position (Simulation, 2026-12-22).
+
+## Driving there and back
+
+The program `table_approach` in `src/homemy_l2` steers by the measured edge, through governor, monitor and latch like any other command. How to call it: [contract](../../contracts/ros/table-approach.md). Simulation, 2026-12-24, whole task from the arrival to driving off ([series](../../tools/lidar_study/results/tischanfahrt.md)).
+
+1. Look for the edge towards the reported object, not only straight ahead. If the robot is turned away from it by more than 35°, it turns to it first.
+2. Get onto the line through the standing place at up to 0.12 m/s. The place puts the object in the middle of the grasp region, 5 cm outward of the shoulder.
+3. Stop 0.50 m before the edge, measure anew, turn square.
+4. Creep to 0.28 m at 0.05 m/s and measure again.
+5. After the grasp straight back to 0.68 m, the arm still in "carry at the table". Then "carry", then turn.
+
+| Rule | Why |
+| --- | --- |
+| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come within 3 cm of the table top: the protection holds the robot at 0.33 m. |
+| Back to at least 0.60 m before turning, better 0.68 m. | From 0.58 m on it can turn to both sides with an object in "carry". At 0.50 m, the 0.22 m of the arm's rule, only 16° to the other side. |
+| Tables with a straight edge, 0.55 to 0.79 m high. | Round tables and worktops are recognised and refused with a reason. |
+| Start at least 0.75 m before the edge if it is up to 20 cm off, 0.65 m if up to 10 cm. | Closer it has no room to get onto its line. |
+
+If something is in the way or the L2 is missing, it waits up to 60 s and goes on. A chair in front of the place, a wall or a wrong height ends it with a reason; choosing another place is the planner's task.
+
+## Finding and grasping the object
+
+| Step | Who | Result in simulation |
+| --- | --- | --- |
+| Report | OAK | position to about 5 cm |
+| Search view and closer view | Gemini on the arm | position within 1 mm, width within 2 mm |
+| Pre-grasp, open, approach | arm planning | gripper point within 1.25 mm across the jaws |
+| Close | gripper, force limit | 20 N per finger, the jaws centre the object by about 0.7 mm |
+| Lift 30 mm, carry, put down, release, retreat | arm planning and gripper | 10 of 10 grasps; "nothing grasped" and "lost" detected |
+
+## Carrying at the table
+
+The owner decided on 2026-12-20: after lifting, the arm goes to its own fixed pose "carry at the table" (`tragen_am_tisch`, (−55, 88, 134, 107, 161, 41)°). The rules are in the arm repository's `contracts/gelenke.md`; the pose was computed there in commit `c59fff3`.
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Object | upright, grasp point 14 cm above the table top, 0.32 m in front of the J1 axis, 3 cm towards the robot centre | Simulation |
+| Clearance | at least 8 cm to the table top with can, cup or box; 3.7 cm to the body and the L2 housing | Simulation |
+| Valid while | the table top lies at least 0.26 m below `arm_base_link`: tables up to 0.79 m with the lift at the top | Simulation |
+| Switch to "tragen" | after at least 0.22 m straight back; the J1 axis then stands 0.47 m in front of the table edge. HomeMy goes back to 0.60 m or more first, see above | Simulation |
+
+The fixed pose "tragen" (0, 0, 0, 90, 90, 0)° would put the gripper 1 cm below the table top at the standing distance. The arm moves only while the robot stands, so leaving a table starts with going straight back, the object held in front. Higher tables such as kitchen worktops need their own pose (arm masterplan, D2).

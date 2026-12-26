@@ -1,0 +1,30 @@
+gerastert 46 s
+h je Seite, Luft | Strom | TH20 TH21 | RSH1 RSH2 | Q7 Tj | F.Cu max | Verlust
+   5 W/m2K  40 C |  40 A |  66.9  68.1 |  72.9  75.6 |  72.8 |  76.5 | 10.1 W
+   5 W/m2K  40 C |  45 A |  75.1  77.1 |  82.7  86.5 |  83.2 |  87.6 | 13.3 W
+   5 W/m2K  40 C |  50 A |  85.0  87.9 |  94.3  99.5 |  95.8 | 100.8 | 17.0 W
+     -> Warnung/Stopp/Herunterfahren (60/70/80 C am waermeren Fuehler) ab 34 / 41 / 46 A
+   4 W/m2K  40 C |  40 A |  72.5  73.6 |  78.5  81.4 |  78.7 |  82.2 | 10.4 W
+   4 W/m2K  40 C |  45 A |  82.7  84.6 |  90.3  94.3 |  91.3 |  95.4 | 13.7 W
+   4 W/m2K  40 C |  50 A |  95.1  98.1 | 104.4 110.1 | 106.9 | 111.5 | 17.7 W
+     -> Warnung/Stopp/Herunterfahren (60/70/80 C am waermeren Fuehler) ab 32 / 38 / 43 A
+   7 W/m2K  40 C |  40 A |  60.3  61.7 |  66.3  68.7 |  65.8 |  69.6 | 9.9 W
+   7 W/m2K  40 C |  45 A |  66.3  68.4 |  73.9  77.2 |  73.6 |  78.3 | 12.8 W
+   7 W/m2K  40 C |  50 A |  73.4  76.3 |  82.7  87.2 |  83.1 |  88.6 | 16.3 W
+     -> Warnung/Stopp/Herunterfahren (60/70/80 C am waermeren Fuehler) ab 39 / 46 / 52 A
+  12 W/m2K  40 C |  40 A |  53.0  54.5 |  58.9  60.9 |  57.8 |  61.8 | 9.6 W
+  12 W/m2K  40 C |  45 A |  56.7  58.8 |  64.2  66.9 |  63.0 |  68.0 | 12.4 W
+  12 W/m2K  40 C |  50 A |  61.0  63.8 |  70.2  73.8 |  69.1 |  75.1 | 15.6 W
+     -> Warnung/Stopp/Herunterfahren (60/70/80 C am waermeren Fuehler) ab 46 / 55 / 62 A
+   7 W/m2K  25 C |  40 A |  44.0  45.0 |  50.0  52.1 |  48.8 |  53.0 | 9.2 W
+   7 W/m2K  25 C |  45 A |  49.7  51.2 |  57.3  60.1 |  56.0 |  61.2 | 12.0 W
+   7 W/m2K  25 C |  50 A |  56.3  58.5 |  65.7  69.5 |  64.8 |  70.9 | 15.2 W
+     -> Warnung/Stopp/Herunterfahren (60/70/80 C am waermeren Fuehler) ab 51 / 57 / 61 A
+   7 W/m2K  60 C |  40 A |  82.0  84.0 |  87.9  90.9 |  88.4 |  91.8 | 10.8 W
+   7 W/m2K  60 C |  45 A |  88.5  91.3 |  96.0 100.1 |  97.1 | 101.2 | 14.0 W
+   7 W/m2K  60 C |  50 A |  96.2 100.2 | 105.4 110.9 | 107.6 | 112.2 | 17.8 W
+     -> Warnung/Stopp/Herunterfahren (60/70/80 C am waermeren Fuehler) ab 0 / 27 / 37 A
+   4 W/m2K  60 C |  40 A |  95.2  97.0 | 101.2 104.7 | 102.6 | 105.5 | 11.3 W
+   4 W/m2K  60 C |  45 A | 106.4 109.2 | 113.9 118.9 | 116.6 | 119.9 | 14.9 W
+   4 W/m2K  60 C |  50 A | 120.2 124.4 | 129.3 136.3 | 134.1 | 137.5 | 19.4 W
+     -> Warnung/Stopp/Herunterfahren (60/70/80 C am waermeren Fuehler) ab 0 / 22 / 31 A

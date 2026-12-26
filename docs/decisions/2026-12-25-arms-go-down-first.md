@@ -1,0 +1,53 @@
+# The Power Board Lays Down the Arms Before It Cuts the Power
+
+Status: accepted, owner decision of 2026-12-25 ("ja" to two steps). Step 1 built and tested with the simulated power board only. Step 2 waits for two bench tests.
+
+## Context
+
+The arm must not drop because of a dropout; it holds or goes down slowly, and falls only when the power is gone ([owner decision of 2026-12-24](2026-12-24-arm-never-falls.md)). The power board (PMU) cuts both arms, base and lift together. It did so at once for causes that leave time, and gave the arms 10 s, just what the arm needs to go down.
+
+Simply leaving the power on is no answer for a dead computer: the wheel motors keep their last speed until somebody stops them (`contracts/hardware/drivebase-commissioning.md`, "Known Gap"). The robot would roll on, and only the emergency stop could end it.
+
+## Decision
+
+**Step 1, now, software only.** Wherever the time allows, the arms go down first, and they get 20 s instead of 10 s.
+
+| Cause | Before | Now |
+| --- | --- | --- |
+| Battery current above 50 A for 2 s | locked at once | arms first; still above 50 A for 1 s during the stop: locked at once |
+| Current at a standstill above 12 A for 2 s | locked at once | arms first; above 24.5 A at once, because the thinnest cable does not bear more for that long |
+| Main switch warmer than expected | locked at once | arms first |
+| Foreign voltage on the charge current sensor | locked at once | arms first |
+| Emergency stop, short circuit, dangerous voltage, defect of a power switch | locked at once | unchanged |
+| Computer silent for 0.5 s | locked at once | unchanged until step 2 |
+
+Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button ends after 5 s, the moment to let go: whoever goes on holding lets the hardware cut the power after 9 to 23 s, and arms still on their way drop.
+
+**Step 2, only after these have been shown on real parts:**
+
+1. The arm motors hold their position without computer and bus (`tools/haltetest` in the arm repository). Partly shown on 2026-12-25 by the owner: one RS02 (J1 to J4) on a table, 1 Nm at most, stood 0.02° off after 70 s with the USB cable pulled. Open: the RS00 (J5, J6), whether a motor keeps to its torque limit, and longer and repeated runs (bench guide, section 17).
+2. Wheels and lift stop by themselves when their program, their bus or the computer dies. Without power they do: the spindle of the lift and the gears of the wheels are self-locking (owner, 2026-12-25). With power it is open. The owner expects a motor without a signal to stay where it is. That holds for one that stands or has finished a position step. `homemy_drivebase` starts the speed mode, and there the manual says that the motor "runs at a constant speed" (PDF p. 17). The owner has seen a turning motor stop when the cable came off (2026-12-25); which cable, in which mode and how fast is not written down yet. **One test decides it:** let a raised wheel turn slowly with the command that `homemy_drivebase` uses, pull the data cable, and measure the time until it stands. `tools/radmotortest` does this with one motor on a table. The manual of the motors (StepperOnline, Modbus Series Bus Driver Function Manual V1.0) knows no stop on lost communication, but two other ways, neither tried yet:
+   - Short position steps: a new step may interrupt a running one (0x0027 bit 3, PDF p. 16). Whether the motor stops in between is not said.
+   - A stop signal: an input X0 to X3 as emergency stop with inverted level (0x0041 to 0x0044 = 6, 0x0040; PDF p. 28, 73, 86). If the 24 V signal goes away, the motor stops and keeps its power, whatever the software does. The lift motors are of the same series. Board A4 has no output for it; it would take a small module in the cable. After every power-up the setting of the inputs has to be checked, because the two manuals disagree on whether it is kept.
+
+Then a silent computer no longer cuts the power. The arms hold, and after a waiting time the PMU lowers them itself over the CAN bus it shares with the joints: one fixed frame per motor, damping only. That ends the rule that the PMU sends only 11-bit identifiers, so it needs its own review.
+
+Not selected: leaving the power on for a silent computer right away, because of the wheels. Separate switches for the arms and for base and lift: the strongest solution, but a new board; to be decided with the second motion switch that is planned before use at a customer.
+
+## Evidence
+
+- Firmware core: every cause of the table with parked and with missing arms, both limits for the current, letting go of the button. Nine planted faults were all noticed.
+- Whole chain with the simulated PMU, 2026-12-25: during a planned stop **the motion gate stayed open and the robot drove on** at 0.1 m/s until motion locked. This was so before with 10 s. Repaired the same day (`contracts/ros/motion-gate.md`, rule 8): the gate now closes within 0.5 s of the stop, while the drives still have their power (`src/homemy_boot_manager/test/test_chain.py`; without the rule the test fails).
+- Do 20 s last? The arm work measured in simulation: at most 11.0 s from twelve poses, the highest among them, empty and with 0.85 kg. Only one arm at a time; both together are not measured.
+- The current limit: 13 200 A²s for 1.0 mm² copper from 70 to 160 °C without any cooling. The firmware computes it with the times that are set.
+
+## Risks and Rollback
+
+- The drives keep their power up to 20 s after such a cause. Base and lift have to stop within 1 s by software: the base does (motion gate), the lift has no program yet (`contracts/ros/motion-control.md`).
+- Until step 2, raised arms still drop when the computer dies.
+- **While the robot carries something, its arms are up during the drive** (owner, 2026-12-25). If a wheel cannot be stopped or the drive program dies, the PMU cuts the power, and arm and object drop. That is safe for the drive but against the rule for the arm. It must become the last resort: something else has to stop the wheels first. Open.
+- After step 2 they still drop at an emergency stop, a short circuit, dangerous voltage, a defect of a power switch, and when the PMU itself fails: its restart clears the enable in hardware, which only a new board could change.
+- Nothing has run on hardware.
+- Rollback: `stopp: sofort` for the event in `contracts/hardware/pmu-events.yaml`, or `arms_park_max_ms` back to 10 s.
+
+Details: `contracts/hardware/pmu-behavior.md`, section "Planned stop".

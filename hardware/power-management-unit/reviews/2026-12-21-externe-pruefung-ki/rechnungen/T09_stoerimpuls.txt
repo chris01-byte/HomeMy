@@ -1,0 +1,95 @@
+== Betrieb, Antriebe frei: AON_WAKE_EN=1 MOTION_GATE_EN=1 {'BUTTON_ARMED': 1, 'Hauptfehlerspeicher': 0, 'SW_POWER_SEEN': 1, 'Motion-Latch': 1}
+   AON_RESET_N            1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   AON_WAKE_EN            1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   CHOP_FAULT_N           1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   ESP_CHIP_EN            1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   ESP_MOTION_REQUEST     1->0 : waehrend des Impulses: GATE_EN=0
+   ESP_WDO_N              1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   MAIN_FAULT_ANY         0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; Motion-Gate 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   MAIN_FAULT_ASSERTED    0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; Motion-Gate 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   MAIN_FAULT_N           1->0 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; Motion-Gate 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   MAIN_FAULT_SET_N       1->0 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; Motion-Gate 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   MAIN_LATCH_OK          1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   MOTION_ARMED           1->0 : waehrend des Impulses: GATE_EN=0
+   MOTION_CLEAR_N         1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   MOTION_FAULTS_OK       1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   MOTION_FLT_N           1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   MOTION_GATE_EN         1->0 : waehrend des Impulses: GATE_EN=0
+   MOTION_LOCAL_OK        1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   MOTION_PERMIT          1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   MOTION_PERMIT_RAW      1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   MOTION_TEMP_FLT_N      1->0 : dauerhaft: Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: GATE_EN=0
+   SW_BROWNOUT            0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; Motion-Gate 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   SW_RESET_ASSERTED      0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; Motion-Gate 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   SW_RESET_N             1->0 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; Motion-Gate 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0
+   WAKE_EN_OD             1->0 : dauerhaft: SW_POWER_SEEN 1->0, Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0, Startfenster neu ausgeloest
+   WAKE_RAW_EN            1->0 : dauerhaft: SW_POWER_SEEN 1->0, Motion-Latch 1->0; Motion-Gate 1->0; waehrend des Impulses: AON_WAKE_EN=0, GATE_EN=0, Startfenster neu ausgeloest
+   ohne Folge: BUTTON_ARMED BUTTON_ARM_SET_N ESP_MAIN_HOLD_AON ESP_MOTION_RESET KILL_HOLD_OR MAIN_CAPTURE_DELAYED MAIN_CAPTURE_EN MAIN_CAPTURE_RC MAIN_FAULT_LATCHED PB_LTC_N PB_PRESSED PB_RAW_N PB_RELEASED STARTUP_GRANT SW_POWER_CLK SW_POWER_SEEN
+== Betrieb, Antriebe per Software gesperrt (Latch gesetzt): AON_WAKE_EN=1 MOTION_GATE_EN=0 {'BUTTON_ARMED': 1, 'Hauptfehlerspeicher': 0, 'SW_POWER_SEEN': 1, 'Motion-Latch': 1}
+   AON_RESET_N            1->0 : dauerhaft: Motion-Latch 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   AON_WAKE_EN            1->0 : dauerhaft: Motion-Latch 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   CHOP_FAULT_N           1->0 : dauerhaft: Motion-Latch 1->0
+   ESP_CHIP_EN            1->0 : dauerhaft: Motion-Latch 1->0
+   ESP_MOTION_REQUEST     0->1 : waehrend des Impulses: GATE_EN=1
+   ESP_WDO_N              1->0 : dauerhaft: Motion-Latch 1->0
+   MAIN_FAULT_ANY         0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_FAULT_ASSERTED    0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_FAULT_N           1->0 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_FAULT_SET_N       1->0 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_LATCH_OK          1->0 : dauerhaft: Motion-Latch 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MOTION_CLEAR_N         1->0 : dauerhaft: Motion-Latch 1->0
+   MOTION_FAULTS_OK       1->0 : dauerhaft: Motion-Latch 1->0
+   MOTION_FLT_N           1->0 : dauerhaft: Motion-Latch 1->0
+   MOTION_GATE_EN         0->1 : waehrend des Impulses: GATE_EN=1
+   MOTION_LOCAL_OK        1->0 : dauerhaft: Motion-Latch 1->0
+   MOTION_PERMIT          1->0 : dauerhaft: Motion-Latch 1->0
+   MOTION_PERMIT_RAW      1->0 : dauerhaft: Motion-Latch 1->0
+   MOTION_TEMP_FLT_N      1->0 : dauerhaft: Motion-Latch 1->0
+   SW_BROWNOUT            0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   SW_RESET_ASSERTED      0->1 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   SW_RESET_N             1->0 : dauerhaft: Hauptfehlerspeicher 0->1, Motion-Latch 1->0; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   WAKE_EN_OD             1->0 : dauerhaft: SW_POWER_SEEN 1->0, Motion-Latch 1->0; waehrend des Impulses: AON_WAKE_EN=0, Startfenster neu ausgeloest
+   WAKE_RAW_EN            1->0 : dauerhaft: SW_POWER_SEEN 1->0, Motion-Latch 1->0; waehrend des Impulses: AON_WAKE_EN=0, Startfenster neu ausgeloest
+   ohne Folge: BUTTON_ARMED BUTTON_ARM_SET_N ESP_MAIN_HOLD_AON ESP_MOTION_RESET KILL_HOLD_OR MAIN_CAPTURE_DELAYED MAIN_CAPTURE_EN MAIN_CAPTURE_RC MAIN_FAULT_LATCHED MOTION_ARMED PB_LTC_N PB_PRESSED PB_RAW_N PB_RELEASED STARTUP_GRANT SW_POWER_CLK SW_POWER_SEEN
+== Betrieb, Antriebe gesperrt, Latch geloescht: AON_WAKE_EN=1 MOTION_GATE_EN=0 {'BUTTON_ARMED': 1, 'Hauptfehlerspeicher': 0, 'SW_POWER_SEEN': 1, 'Motion-Latch': 0}
+   AON_RESET_N            1->0 : waehrend des Impulses: AON_WAKE_EN=0
+   AON_WAKE_EN            1->0 : waehrend des Impulses: AON_WAKE_EN=0
+   ESP_MOTION_RESET       0->1 : dauerhaft: Motion-Latch 0->1
+   MAIN_FAULT_ANY         0->1 : dauerhaft: Hauptfehlerspeicher 0->1; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_FAULT_ASSERTED    0->1 : dauerhaft: Hauptfehlerspeicher 0->1; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_FAULT_N           1->0 : dauerhaft: Hauptfehlerspeicher 0->1; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_FAULT_SET_N       1->0 : dauerhaft: Hauptfehlerspeicher 0->1; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   MAIN_LATCH_OK          1->0 : waehrend des Impulses: AON_WAKE_EN=0
+   MOTION_GATE_EN         0->1 : waehrend des Impulses: GATE_EN=1
+   SW_BROWNOUT            0->1 : dauerhaft: Hauptfehlerspeicher 0->1; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   SW_RESET_ASSERTED      0->1 : dauerhaft: Hauptfehlerspeicher 0->1; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   SW_RESET_N             1->0 : dauerhaft: Hauptfehlerspeicher 0->1; AON_WAKE_EN 1->0; waehrend des Impulses: AON_WAKE_EN=0
+   WAKE_EN_OD             1->0 : dauerhaft: SW_POWER_SEEN 1->0; waehrend des Impulses: AON_WAKE_EN=0, Startfenster neu ausgeloest
+   WAKE_RAW_EN            1->0 : dauerhaft: SW_POWER_SEEN 1->0; waehrend des Impulses: AON_WAKE_EN=0, Startfenster neu ausgeloest
+   ohne Folge: BUTTON_ARMED BUTTON_ARM_SET_N CHOP_FAULT_N ESP_CHIP_EN ESP_MAIN_HOLD_AON ESP_MOTION_REQUEST ESP_WDO_N KILL_HOLD_OR MAIN_CAPTURE_DELAYED MAIN_CAPTURE_EN MAIN_CAPTURE_RC MAIN_FAULT_LATCHED MOTION_ARMED MOTION_CLEAR_N MOTION_FAULTS_OK MOTION_FLT_N MOTION_LOCAL_OK MOTION_PERMIT MOTION_PERMIT_RAW MOTION_TEMP_FLT_N PB_LTC_N PB_PRESSED PB_RAW_N PB_RELEASED STARTUP_GRANT SW_POWER_CLK SW_POWER_SEEN
+== Fehlstart: Hauptfehler gespeichert, U16 noch in der Ausblendzeit, FLT wieder frei: AON_WAKE_EN=0 MOTION_GATE_EN=0 {'BUTTON_ARMED': 1, 'Hauptfehlerspeicher': 1, 'SW_POWER_SEEN': 0, 'Motion-Latch': 0}
+   AON_WAKE_EN            0->1 : waehrend des Impulses: AON_WAKE_EN=1
+   MAIN_LATCH_OK          0->1 : waehrend des Impulses: AON_WAKE_EN=1
+   MOTION_GATE_EN         0->1 : waehrend des Impulses: GATE_EN=1
+   SW_POWER_CLK           0->1 : dauerhaft: SW_POWER_SEEN 0->1
+   SW_RESET_ASSERTED      1->0 : dauerhaft: SW_POWER_SEEN 0->1
+   SW_RESET_N             0->1 : dauerhaft: SW_POWER_SEEN 0->1
+   WAKE_EN_OD             1->0 : dauerhaft: Hauptfehlerspeicher 1->0; AON_WAKE_EN 0->1; waehrend des Impulses: Startfenster neu ausgeloest
+   WAKE_RAW_EN            1->0 : dauerhaft: Hauptfehlerspeicher 1->0; AON_WAKE_EN 0->1; waehrend des Impulses: Startfenster neu ausgeloest
+   ohne Folge: AON_RESET_N BUTTON_ARMED BUTTON_ARM_SET_N CHOP_FAULT_N ESP_CHIP_EN ESP_MAIN_HOLD_AON ESP_MOTION_REQUEST ESP_MOTION_RESET ESP_WDO_N KILL_HOLD_OR MAIN_CAPTURE_DELAYED MAIN_CAPTURE_EN MAIN_CAPTURE_RC MAIN_FAULT_ANY MAIN_FAULT_ASSERTED MAIN_FAULT_LATCHED MAIN_FAULT_N MAIN_FAULT_SET_N MOTION_ARMED MOTION_CLEAR_N MOTION_FAULTS_OK MOTION_FLT_N MOTION_LOCAL_OK MOTION_PERMIT MOTION_PERMIT_RAW MOTION_TEMP_FLT_N PB_LTC_N PB_PRESSED PB_RAW_N PB_RELEASED STARTUP_GRANT SW_BROWNOUT SW_POWER_SEEN
+== Fehlstart wie vor, FLT steht noch an: AON_WAKE_EN=0 MOTION_GATE_EN=0 {'BUTTON_ARMED': 1, 'Hauptfehlerspeicher': 1, 'SW_POWER_SEEN': 0, 'Motion-Latch': 0}
+   AON_WAKE_EN            0->1 : waehrend des Impulses: AON_WAKE_EN=1
+   MAIN_LATCH_OK          0->1 : waehrend des Impulses: AON_WAKE_EN=1
+   MOTION_GATE_EN         0->1 : waehrend des Impulses: GATE_EN=1
+   SW_POWER_CLK           0->1 : dauerhaft: SW_POWER_SEEN 0->1
+   SW_RESET_ASSERTED      1->0 : dauerhaft: SW_POWER_SEEN 0->1
+   SW_RESET_N             0->1 : dauerhaft: SW_POWER_SEEN 0->1
+   WAKE_EN_OD             1->0 : waehrend des Impulses: Startfenster neu ausgeloest
+   WAKE_RAW_EN            1->0 : waehrend des Impulses: Startfenster neu ausgeloest
+   ohne Folge: AON_RESET_N BUTTON_ARMED BUTTON_ARM_SET_N CHOP_FAULT_N ESP_CHIP_EN ESP_MAIN_HOLD_AON ESP_MOTION_REQUEST ESP_MOTION_RESET ESP_WDO_N KILL_HOLD_OR MAIN_CAPTURE_DELAYED MAIN_CAPTURE_EN MAIN_CAPTURE_RC MAIN_FAULT_ANY MAIN_FAULT_ASSERTED MAIN_FAULT_LATCHED MAIN_FAULT_N MAIN_FAULT_SET_N MOTION_ARMED MOTION_CLEAR_N MOTION_FAULTS_OK MOTION_FLT_N MOTION_LOCAL_OK MOTION_PERMIT MOTION_PERMIT_RAW MOTION_TEMP_FLT_N PB_LTC_N PB_PRESSED PB_RAW_N PB_RELEASED STARTUP_GRANT SW_BROWNOUT SW_POWER_SEEN
+== Aus (nur Always-on): AON_WAKE_EN=0 MOTION_GATE_EN=0 {'BUTTON_ARMED': 1, 'Hauptfehlerspeicher': 0, 'SW_POWER_SEEN': 0, 'Motion-Latch': 0}
+   AON_WAKE_EN            0->1 : waehrend des Impulses: AON_WAKE_EN=1
+   MOTION_GATE_EN         0->1 : waehrend des Impulses: GATE_EN=1
+   WAKE_EN_OD             0->1 : waehrend des Impulses: AON_WAKE_EN=1, Startfenster neu ausgeloest
+   WAKE_RAW_EN            0->1 : waehrend des Impulses: AON_WAKE_EN=1, Startfenster neu ausgeloest
+   ohne Folge: AON_RESET_N BUTTON_ARMED BUTTON_ARM_SET_N CHOP_FAULT_N ESP_CHIP_EN ESP_MAIN_HOLD_AON ESP_MOTION_REQUEST ESP_MOTION_RESET ESP_WDO_N KILL_HOLD_OR MAIN_CAPTURE_DELAYED MAIN_CAPTURE_EN MAIN_CAPTURE_RC MAIN_FAULT_ANY MAIN_FAULT_ASSERTED MAIN_FAULT_LATCHED MAIN_FAULT_N MAIN_FAULT_SET_N MAIN_LATCH_OK MOTION_ARMED MOTION_CLEAR_N MOTION_FAULTS_OK MOTION_FLT_N MOTION_LOCAL_OK MOTION_PERMIT MOTION_PERMIT_RAW MOTION_TEMP_FLT_N PB_LTC_N PB_PRESSED PB_RAW_N PB_RELEASED STARTUP_GRANT SW_BROWNOUT SW_POWER_CLK SW_POWER_SEEN SW_RESET_ASSERTED SW_RESET_N

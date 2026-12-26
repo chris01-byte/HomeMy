@@ -1,0 +1,22 @@
+1. Lebenszeichen nach einer Pause, in der niemand quittiert
+  Puffer 10 Rahmen, PMU  0.5 s ohne Quittung: Lebenszeichen vorher 10 je s, in den 2 s danach 20; Fehlertext: -
+  Puffer 10 Rahmen, PMU  0.8 s ohne Quittung: Lebenszeichen vorher 10 je s, in den 2 s danach 20; Fehlertext: -
+  Puffer 10 Rahmen, PMU  1.5 s ohne Quittung: Lebenszeichen vorher 11 je s, in den 2 s danach 0; Fehlertext: OSError: [Errno 105] No buffer space available
+  Puffer 10 Rahmen, PMU  2.5 s ohne Quittung: Lebenszeichen vorher 10 je s, in den 2 s danach 0; Fehlertext: OSError: [Errno 105] No buffer space available
+  Puffer 20 Rahmen, PMU  0.5 s ohne Quittung: Lebenszeichen vorher 10 je s, in den 2 s danach 20; Fehlertext: -
+  Puffer 20 Rahmen, PMU  0.8 s ohne Quittung: Lebenszeichen vorher 10 je s, in den 2 s danach 20; Fehlertext: -
+  Puffer 20 Rahmen, PMU  1.5 s ohne Quittung: Lebenszeichen vorher 10 je s, in den 2 s danach 20; Fehlertext: -
+  Puffer 20 Rahmen, PMU  2.5 s ohne Quittung: Lebenszeichen vorher 10 je s, in den 2 s danach 0; Fehlertext: OSError: [Errno 105] No buffer space available
+2. Freigabebefehl, während die PMU stumm ist (Neustart oder aus)
+  Puffer 10, Befehl 0.1 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 2 x MOTION_ENABLE, 7 x Lebenszeichen
+  Puffer 10, Befehl 0.5 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 1 x MOTION_ENABLE, 8 x Lebenszeichen
+  Puffer 10, Befehl 1.0 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 0 x MOTION_ENABLE, 9 x Lebenszeichen
+  Puffer 10, Befehl 2.0 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 0 x MOTION_ENABLE, 9 x Lebenszeichen
+  Puffer 10, Befehl 5.0 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 0 x MOTION_ENABLE, 9 x Lebenszeichen
+  Puffer 20, Befehl 0.1 s nach dem Verstummen: TimeoutError: PMU antwortet nicht                    Rahmen in der Schlange: 3 x MOTION_ENABLE, 10 x Lebenszeichen
+  Puffer 20, Befehl 0.5 s nach dem Verstummen: TimeoutError: PMU antwortet nicht                    Rahmen in der Schlange: 3 x MOTION_ENABLE, 14 x Lebenszeichen
+  Puffer 20, Befehl 1.0 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 2 x MOTION_ENABLE, 16 x Lebenszeichen
+  Puffer 20, Befehl 2.0 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 0 x MOTION_ENABLE, 18 x Lebenszeichen
+  Puffer 20, Befehl 5.0 s nach dem Verstummen: OSError ENOBUFS (vom Aufrufer nicht erwartet)        Rahmen in der Schlange: 0 x MOTION_ENABLE, 18 x Lebenszeichen
+3. Empfang nach einem kurzen Ausfall der Schnittstelle (ENETDOWN)
+  vorher 9 Rahmen empfangen (verbunden: True); in 1,5 s nach dem Fehler 0 neue (verbunden: False); Fehlertext: OSError: [Errno 100] Network is down

@@ -1,0 +1,25 @@
+H1 über den Weiterleiter (wie SSH-Tunnel)
+   vorher: Seite „gesperrt“, „PMU verbunden“ | PMU gesperrt
+   0 s: Funkloch beginnt, die Robotersoftware gibt frei. PMU freigegeben
+   0 s: Seite „gesperrt“, „PMU verbunden“, Meldung „Fehler quittieren: erledigt“ | PMU freigegeben
+   30 s: Klick auf „Sofort stoppen“ (geklickt)
+   31 s: Seite „gesperrt“, „PMU verbunden“, Meldung „…“ | PMU freigegeben
+   100 s: unverändert bis hierher, neue Bilder seit Beginn 0
+   100 s: Funkloch endet
+   110 s: Seite „freigegeben“, „PMU verbunden“, Meldung „…“ | PMU freigegeben
+   165 s: Seite „freigegeben“, „PMU verbunden“, Meldung „Sofort stoppen: Failed to fetch“ | PMU freigegeben
+   Stopp kam innerhalb von 100 s nicht an
+   203 s: Seite „freigegeben“, „PMU verbunden“, Meldung „Sofort stoppen: Failed to fetch“ | PMU freigegeben
+H2 direkt
+   vorher: Seite „gesperrt“, „PMU verbunden“ | PMU gesperrt
+   0 s: Funkloch beginnt, die Robotersoftware gibt frei. PMU freigegeben
+   0 s: Seite „gesperrt“, „PMU verbunden“, Meldung „“ | PMU freigegeben
+   30 s: Klick auf „Sofort stoppen“ (geklickt)
+   31 s: Seite „gesperrt“, „PMU verbunden“, Meldung „…“ | PMU freigegeben
+   130 s: unverändert bis hierher, neue Bilder seit Beginn 0
+   130 s: Funkloch endet
+   164 s: Seite „gesperrt“, „PMU verbunden“, Meldung „Sofort stoppen: Failed to fetch“ | PMU freigegeben
+   216 s: Seite „freigegeben“, „PMU verbunden“, Meldung „Sofort stoppen: Failed to fetch“ | PMU freigegeben
+   Stopp kam innerhalb von 100 s nicht an
+   234 s: Seite „freigegeben“, „PMU verbunden“, Meldung „Sofort stoppen: Failed to fetch“ | PMU freigegeben
+Ende 0

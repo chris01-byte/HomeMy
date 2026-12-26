@@ -1,0 +1,48 @@
+ideal (0,3 pF Bauteile)  ESL  0 nH, ESR  10 mOhm je Elko:    4750 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.37..43.02 V
+ideal (0,3 pF Bauteile)  ESL  0 nH, ESR  25 mOhm je Elko:    5000 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.37..43.02 V
+ideal (0,3 pF Bauteile)  ESL  0 nH, ESR  50 mOhm je Elko:    6750 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.37..43.02 V
+ideal (0,3 pF Bauteile)  ESL  0 nH, ESR  75 mOhm je Elko:   10250 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.37..43.02 V
+ideal (0,3 pF Bauteile)  ESL  0 nH, ESR  90 mOhm je Elko:   47000 Einschaltungen/s, Zusatzimpulse je Zyklus   3.00, Bus 42.35..43.02 V
+ideal (0,3 pF Bauteile)  ESL  0 nH, ESR 110 mOhm je Elko:  479750 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.38..42.85 V
+Leitung 2,2/8,6 pF       ESL  0 nH, ESR  10 mOhm je Elko:    4500 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.37..43.02 V
+Leitung 2,2/8,6 pF       ESL  0 nH, ESR  25 mOhm je Elko:   10250 Einschaltungen/s, Zusatzimpulse je Zyklus   0.95, Bus 42.37..43.02 V
+Leitung 2,2/8,6 pF       ESL  0 nH, ESR  50 mOhm je Elko:   25750 Einschaltungen/s, Zusatzimpulse je Zyklus   3.12, Bus 42.37..43.02 V
+Leitung 2,2/8,6 pF       ESL  0 nH, ESR  75 mOhm je Elko:  305250 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.43..42.77 V
+Leitung 2,2/8,6 pF       ESL  0 nH, ESR  90 mOhm je Elko:  320750 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.41..42.81 V
+Leitung 2,2/8,6 pF       ESL  0 nH, ESR 110 mOhm je Elko:  340500 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.38..42.86 V
+Leitung halb             ESL  0 nH, ESR  10 mOhm je Elko:    4750 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.37..43.02 V
+Leitung halb             ESL  0 nH, ESR  25 mOhm je Elko:   10250 Einschaltungen/s, Zusatzimpulse je Zyklus   1.05, Bus 42.37..43.02 V
+Leitung halb             ESL  0 nH, ESR  50 mOhm je Elko:   19750 Einschaltungen/s, Zusatzimpulse je Zyklus   1.93, Bus 42.37..43.02 V
+Leitung halb             ESL  0 nH, ESR  75 mOhm je Elko:  340750 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.44..42.77 V
+Leitung halb             ESL  0 nH, ESR  90 mOhm je Elko:  353500 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.41..42.81 V
+Leitung halb             ESL  0 nH, ESR 110 mOhm je Elko:  369250 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.38..42.86 V
+Leitung, C305 2,2 nF     ESL  0 nH, ESR  10 mOhm je Elko:    3250 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.26..43.13 V
+Leitung, C305 2,2 nF     ESL  0 nH, ESR  25 mOhm je Elko:    3500 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.26..43.13 V
+Leitung, C305 2,2 nF     ESL  0 nH, ESR  50 mOhm je Elko:    4500 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.26..43.12 V
+Leitung, C305 2,2 nF     ESL  0 nH, ESR  75 mOhm je Elko:    6000 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.27..43.11 V
+Leitung, C305 2,2 nF     ESL  0 nH, ESR  90 mOhm je Elko:   14000 Einschaltungen/s, Zusatzimpulse je Zyklus   1.00, Bus 42.28..43.10 V
+Leitung, C305 2,2 nF     ESL  0 nH, ESR 110 mOhm je Elko:   97500 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.32..42.89 V
+ideal (0,3 pF Bauteile)  ESL 10 nH, ESR  10 mOhm je Elko:    9000 Einschaltungen/s, Zusatzimpulse je Zyklus   1.00, Bus 42.33..43.02 V
+ideal (0,3 pF Bauteile)  ESL 10 nH, ESR  25 mOhm je Elko:   10250 Einschaltungen/s, Zusatzimpulse je Zyklus   1.05, Bus 42.34..43.02 V
+ideal (0,3 pF Bauteile)  ESL 10 nH, ESR  50 mOhm je Elko:   13750 Einschaltungen/s, Zusatzimpulse je Zyklus   1.04, Bus 42.36..43.02 V
+ideal (0,3 pF Bauteile)  ESL 10 nH, ESR  75 mOhm je Elko:   91000 Einschaltungen/s, Zusatzimpulse je Zyklus   9.71, Bus 42.37..43.02 V
+ideal (0,3 pF Bauteile)  ESL 10 nH, ESR  90 mOhm je Elko:  647500 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.41..42.84 V
+ideal (0,3 pF Bauteile)  ESL 10 nH, ESR 110 mOhm je Elko:  640250 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.38..42.90 V
+Leitung 2,2/8,6 pF       ESL 10 nH, ESR  10 mOhm je Elko:    9000 Einschaltungen/s, Zusatzimpulse je Zyklus   1.00, Bus 42.33..43.02 V
+Leitung 2,2/8,6 pF       ESL 10 nH, ESR  25 mOhm je Elko:   15000 Einschaltungen/s, Zusatzimpulse je Zyklus   2.00, Bus 42.34..43.02 V
+Leitung 2,2/8,6 pF       ESL 10 nH, ESR  50 mOhm je Elko:   48500 Einschaltungen/s, Zusatzimpulse je Zyklus   6.76, Bus 42.36..43.07 V
+Leitung 2,2/8,6 pF       ESL 10 nH, ESR  75 mOhm je Elko:  429500 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.43..42.80 V
+Leitung 2,2/8,6 pF       ESL 10 nH, ESR  90 mOhm je Elko:  434500 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.40..42.84 V
+Leitung 2,2/8,6 pF       ESL 10 nH, ESR 110 mOhm je Elko:  443000 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.37..42.90 V
+Leitung halb             ESL 10 nH, ESR  10 mOhm je Elko:    9000 Einschaltungen/s, Zusatzimpulse je Zyklus   1.00, Bus 42.33..43.02 V
+Leitung halb             ESL 10 nH, ESR  25 mOhm je Elko:   15250 Einschaltungen/s, Zusatzimpulse je Zyklus   1.90, Bus 42.34..43.02 V
+Leitung halb             ESL 10 nH, ESR  50 mOhm je Elko:   31500 Einschaltungen/s, Zusatzimpulse je Zyklus   3.85, Bus 42.36..43.02 V
+Leitung halb             ESL 10 nH, ESR  75 mOhm je Elko:  135000 Einschaltungen/s, Zusatzimpulse je Zyklus  17.00, Bus 42.37..43.02 V
+Leitung halb             ESL 10 nH, ESR  90 mOhm je Elko:  470000 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.40..42.84 V
+Leitung halb             ESL 10 nH, ESR 110 mOhm je Elko:  475500 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.37..42.90 V
+Leitung, C305 2,2 nF     ESL 10 nH, ESR  10 mOhm je Elko:    3250 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.26..43.13 V
+Leitung, C305 2,2 nF     ESL 10 nH, ESR  25 mOhm je Elko:    3500 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.26..43.13 V
+Leitung, C305 2,2 nF     ESL 10 nH, ESR  50 mOhm je Elko:    4500 Einschaltungen/s, Zusatzimpulse je Zyklus   0.00, Bus 42.26..43.12 V
+Leitung, C305 2,2 nF     ESL 10 nH, ESR  75 mOhm je Elko:   11500 Einschaltungen/s, Zusatzimpulse je Zyklus   1.00, Bus 42.27..43.11 V
+Leitung, C305 2,2 nF     ESL 10 nH, ESR  90 mOhm je Elko:   20750 Einschaltungen/s, Zusatzimpulse je Zyklus   2.07, Bus 42.28..43.10 V
+Leitung, C305 2,2 nF     ESL 10 nH, ESR 110 mOhm je Elko:  103750 Einschaltungen/s, Zusatzimpulse je Zyklus  -1.00, Bus 42.32..42.92 V

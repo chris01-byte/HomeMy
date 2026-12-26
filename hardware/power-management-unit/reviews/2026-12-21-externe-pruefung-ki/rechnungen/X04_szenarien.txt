@@ -1,0 +1,213 @@
+X04 Szenarien am unveraenderten pmu_core (virtuelle Zeit, Schritt 10 ms)
+
+S1 Not-Halt im Betrieb druecken und entriegeln (Linux OPERATING)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.50 s  Antriebe freigegeben                                       LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+           2.51 s  Ereignis 0x0406 Stufe 2 Wert 0
+       3.00 s  Not-Halt gedrueckt, 0,5 s spaeter                          LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0020  Halten=1
+      13.00 s  Not-Halt seit 10 s gedrueckt                               LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0020  Halten=1
+      13.02 s  Not-Halt entriegelt, 20 ms spaeter                         LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+             MOTION_ENABLE der Robotersoftware 20 ms nach dem Entriegeln: angenommen, Grund 0, Detail 0
+      15.02 s  2 s spaeter ohne jede Handlung einer Person                LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+
+S2 Hardware-Ueberstrom des Motion-Gates (Stufe stopp, Quittung noetig), Linux READY
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           2.51 s  Ereignis 0x0402 Stufe 2 Wert 0
+       7.55 s  5 s nach Ueberstromabschaltung, nicht quittiert            LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0004  Halten=1
+             MOTION_ENABLE: abgelehnt, Grund 3, Detail 0
+
+S3 Taste lang gedrueckt halten im Betrieb (Arme nicht abgelegt)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.50 s  vor dem Druck                                              LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+           2.51 s  Ereignis 0x0504 Stufe 0 Wert 0
+       2.54 s  Druck erkannt (INT)                                        LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=STOPPING_PLANNED  Sperrgruende=0x2000  Halten=1
+       6.60 s  4,1 s: frueheste Hardware-Abschaltung                      LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=STOPPING_PLANNED  Sperrgruende=0x2000  Halten=1
+       8.98 s  6,48 s: nominelle Hardware-Abschaltung                     LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=STOPPING_PLANNED  Sperrgruende=0x2000  Halten=1
+      12.00 s  9,5 s: spaeteste Hardware-Abschaltung                      LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=STOPPING_PLANNED  Sperrgruende=0x2000  Halten=1
+          12.52 s  Ereignis 0x040C Stufe 0 Wert 1
+      13.00 s  10,5 s (waere ohne Hardware-Abschaltung)                   LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x2000  Halten=1
+
+S4 Kurzer Druck, waehrend der PC noch startet (noch kein Lebenszeichen)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+      20.00 s  20 s nach dem Einschalten                                  LED(Pin)=BOOTING(blau)  LED(Meldung)=BOOTING(blau)  Antriebe=LOCKED  Sperrgruende=0x0001  Halten=1
+          20.01 s  Ereignis 0x0504 Stufe 0 Wert 0
+          30.01 s  Ereignis 0x0506 Stufe 0 Wert 1284
+             Selbsthaltung geloest 10.01 s nach dem Druck
+      30.01 s  Ende                                                       LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x2001  Halten=0
+
+S5 Kurzer Druck, waehrend Linux haengt
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           5.51 s  Ereignis 0x0501 Stufe 2 Wert 0
+      10.00 s  5 s ohne Lebenszeichen                                     LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x0001  Halten=1
+          10.01 s  Ereignis 0x0504 Stufe 0 Wert 0
+         100.01 s  Ereignis 0x0503 Stufe 0 Wert 0
+         100.01 s  Ereignis 0x0506 Stufe 0 Wert 1284
+             Selbsthaltung geloest 90.01 s nach dem Druck
+     100.01 s  Ende                                                       LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x2001  Halten=0
+
+S5b PC startet nie: wie lange bleibt der Roboter an?
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+     119.00 s  119 s                                                      LED(Pin)=BOOTING(blau)  LED(Meldung)=BOOTING(blau)  Antriebe=LOCKED  Sperrgruende=0x0001  Halten=1
+         120.00 s  Ereignis 0x0502 Stufe 3 Wert 0
+     121.00 s  121 s                                                      LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x4001  Halten=1
+   43321.00 s  12 h spaeter                                               LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x4001  Halten=1
+
+S6 Betriebsdauer: LED-Anzeige nach 24,86 Tagen (kein LED-Test gewesen)
+      10.00 s  10 s nach dem Einschalten                                  LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+  2147000.00 s  24,85 Tage                                                 LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+  2148000.00 s  24,87 Tage                                                 LED(Pin)=DUNKEL/UNKNOWN  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+  2148003.00 s  Antriebe freigegeben bei dunkler LED                       LED(Pin)=DUNKEL/UNKNOWN  LED(Meldung)=READY(gruen)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+  2148006.00 s  Linux meldet FAULT                                         LED(Pin)=DUNKEL/UNKNOWN  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x0002  Halten=1
+  4294000.00 s  49,70 Tage                                                 LED(Pin)=DUNKEL/UNKNOWN  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+    1032.70 s  49,72 Tage (Zaehler uebergelaufen)                         LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+
+S7 wie S6, aber am ersten Tag einmal LED-Test (gruen, 5 s) auf der Service-Seite
+      16.00 s  6 s nach dem LED-Test                                      LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+  2147600.00 s  24,86 Tage                                                 LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+  2147603.00 s  Linux meldet FAULT                                         LED(Pin)=READY(gruen)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x0002  Halten=1
+  2147608.00 s  Lebenszeichen fehlt                                        LED(Pin)=READY(gruen)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x0001  Halten=1
+
+S8 LED-Test mit Zustand 0 (dunkel), 255 s, bei freigegebenen Antrieben
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       3.50 s  LED-Test Zustand 0                                         LED(Pin)=DUNKEL/UNKNOWN  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+     256.50 s  254 s spaeter                                              LED(Pin)=DUNKEL/UNKNOWN  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+
+S9 Strom rueckwaerts aus dem Ladeanschluss (-8 A am Hall-Sensor)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+      62.00 s  60 s mit -8 A                                              LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+          62.20 s  Ereignis 0x0603 Stufe 3 Wert 290
+      67.00 s  5 s mit -10,3 A                                            LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x4000  Halten=1
+
+S10 Startwerte bei freigegebenen Antrieben trotz protection_change_motion_off = 1
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           1.00 s  Ereignis 0x0701 Stufe 0 Wert 1036
+           1.00 s  Ereignis 0x0701 Stufe 0 Wert 513
+           1.00 s  Ereignis 0x0701 Stufe 0 Wert 515
+           1.00 s  Ereignis 0x0701 Stufe 0 Wert 1286
+             aktiv: i_stop=30000 mA, hall_zero=1700 mV
+       2.50 s  freigegeben                                                LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+             WRITE i_stop 40 A: Status 6 (6 = Antriebe nicht gesperrt)
+           2.50 s  Ereignis 0x0701 Stufe 0 Wert 513
+           2.50 s  Ereignis 0x0701 Stufe 0 Wert 515
+           2.50 s  Ereignis 0x0701 Stufe 0 Wert 1036
+           2.50 s  Ereignis 0x0701 Stufe 0 Wert 1286
+           2.50 s  Ereignis 0x0704 Stufe 0 Wert 0
+             RESTORE_START: Status 0, aktiv: i_stop=50000 mA, hall_zero=1650 mV, Schalter=0
+
+S11 Motion-Schalter durchlegiert; Roboter wird nach der Abschaltung wieder eingeschaltet
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+      30.00 s  30 s nach dem Einschalten                                  LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+             Motion-Bus 40.0 V bei gesperrten Antrieben, keine Meldung
+          35.00 s  Ereignis 0x0408 Stufe 3 Wert 39928
+          37.01 s  Ereignis 0x0506 Stufe 0 Wert 1032
+      37.01 s  20 s nach MOTION_ENABLE                                    LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x6200  Halten=0
+
+S12 Akku wird leer (Linux OPERATING, 3 A)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+          11.00 s  Ereignis 0x0101 Stufe 1 Wert 33400
+      13.00 s  33,4 V Ruhespannung, 12 s                                  LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+          18.00 s  Ereignis 0x0102 Stufe 1 Wert 32900
+      19.00 s  32,9 V, 6 s (Bitte zur Ladestation)                        LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+          24.00 s  Ereignis 0x0103 Stufe 4 Wert 31400
+      25.00 s  31,4 V, 6 s                                                LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x6040  Halten=1
+         114.00 s  Ereignis 0x0503 Stufe 0 Wert 0
+         114.00 s  Ereignis 0x0506 Stufe 0 Wert 259
+     114.00 s  bis Abschaltung                                            LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x6040  Halten=0
+
+S13 Laden
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           1.50 s  Ereignis 0x0601 Stufe 0 Wert 2000
+      11.00 s  Laden mit 2 A                                              LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0008  Halten=1
+
+S14 Sofort stoppen auf der Service-Seite, Robotersoftware gibt 20 ms spaeter wieder frei
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.50 s  freigegeben                                                LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+             STOP_NOW: erledigt, Grund 0, Detail 0
+       2.52 s  20 ms danach                                               LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+             MOTION_ENABLE: angenommen, Grund 0, Detail 0
+       3.52 s  1 s danach                                                 LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+
+S15 Stecker des Ladestromsensors (J24) im Betrieb abgezogen
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           2.70 s  Ereignis 0x0603 Stufe 3 Wert 0
+       2.80 s  0,3 s danach                                               LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x4000  Halten=1
+       3.30 s  0,5 s nach dem Stecken                                     LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+             MOTION_ENABLE: angenommen, Grund 0, Detail 0
+
+S16 Quittieren, waehrend die Ursache noch ansteht
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           1.01 s  Ereignis 0x0402 Stufe 2 Wert 0
+             FAULT_ACKNOWLEDGE: erledigt, Grund 0, Detail 0 (Detail = Zahl quittierter Fehler)
+       2.00 s  danach                                                     LED(Pin)=READY(gruen)  LED(Meldung)=READY(gruen)  Antriebe=LOCKED  Sperrgruende=0x0004  Halten=1
+
+S17 Hardwarepfad des Not-Halt ausgefallen (Latch U27 wird von J22 nicht mehr geloescht)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.50 s  freigegeben                                                LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+           2.51 s  Ereignis 0x0406 Stufe 2 Wert 0
+      62.50 s  Not-Halt seit 60 s gedrueckt                               LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0020  Halten=1
+             MOTION_ARMED_SENSE steht noch auf 1; Meldung der PMU: siehe oben (nur 0x0406)
+      64.10 s  entriegelt und wieder freigegeben                          LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+
+S18 Ladegeraet mit Kabel: Strom faellt unter 0,3 A oder Steckdose wird abgeschaltet, Kabel steckt noch
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.50 s  freigegeben                                                LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+           3.00 s  Ereignis 0x0601 Stufe 0 Wert 2000
+          13.00 s  Ereignis 0x040C Stufe 0 Wert 1
+             Stecker des Ladegeraets gesteckt: Antriebe noch 10.50 s in Betrieb (Arme fahren zur Ablage)
+      13.00 s  Laden                                                      LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0008  Halten=1
+          18.00 s  Ereignis 0x0602 Stufe 0 Wert 5
+      18.20 s  5,2 s nach dem Wegfall des Ladestroms, Kabel steckt        LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0000  Halten=1
+             MOTION_ENABLE: angenommen, Grund 0, Detail 0
+      19.70 s  faehrt mit gestecktem Kabel                                LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+
+S19 Kurzer Druck im Betrieb: wie lange bewegen sich die Arme noch?
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           2.51 s  Ereignis 0x0504 Stufe 0 Wert 0
+          12.52 s  Ereignis 0x040C Stufe 0 Wert 1
+             Antriebe noch 10.02 s nach dem Druck in Betrieb, Bitte PARK_ARMS an Linux
+
+S20 Doppelter Druck beim Einschalten: zweiter Druck 3 s nach dem Start
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           3.01 s  Ereignis 0x0504 Stufe 0 Wert 0
+       3.65 s  0,5 s nach dem zweiten Druck                               LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x2001  Halten=1
+          13.01 s  Ereignis 0x0506 Stufe 0 Wert 1284
+      13.01 s  danach                                                     LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x2001  Halten=0
+
+S21 Unterspannung Stufe 3 bei freigegebenen Antrieben, Arme nicht abgelegt (Soll nach E4a/E11/FW-40: geplanter Stopp)
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.50 s  freigegeben                                                LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+           7.50 s  Ereignis 0x0102 Stufe 1 Wert 32000
+          12.50 s  Ereignis 0x0101 Stufe 1 Wert 32000
+      14.50 s  32,0 V: Stufe 2                                            LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=ENABLED  Sperrgruende=0x0000  Halten=1
+          19.50 s  Ereignis 0x0103 Stufe 4 Wert 31300
+      19.50 s  Stufe 3 erreicht                                           LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x4040  Halten=1
+             Antriebe gesperrt 0.00 s nach Erreichen der Stufe 3 (geplant waeren bis 10 s fuer die Arme)
+      19.60 s  0,1 s spaeter                                              LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x6040  Halten=1
+
+S22 Platinentemperatur 70 und 80 Grad bei freigegebenen Antrieben
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           4.50 s  Ereignis 0x0301 Stufe 1 Wert 720
+           4.50 s  Ereignis 0x0302 Stufe 2 Wert 720
+       4.50 s  72 Grad: Stopp beginnt                                     LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=STOPPING_PLANNED  Sperrgruende=0x0100  Halten=1
+           4.60 s  Ereignis 0x040C Stufe 0 Wert 0
+       4.70 s  Arme abgelegt                                              LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0100  Halten=1
+       9.70 s  5 s spaeter                                                LED(Pin)=OPERATING(tuerkis)  LED(Meldung)=OPERATING(tuerkis)  Antriebe=LOCKED  Sperrgruende=0x0100  Halten=1
+          11.70 s  Ereignis 0x0303 Stufe 4 Wert 820
+      12.70 s  82 Grad, 3 s                                               LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x6100  Halten=1
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+           4.50 s  Ereignis 0x0301 Stufe 1 Wert 820
+           4.50 s  Ereignis 0x0302 Stufe 2 Wert 820
+           4.50 s  Ereignis 0x0303 Stufe 4 Wert 820
+             Sprung auf 82 Grad: Antriebe LOCKED nach 2.00 s
+       4.50 s  danach                                                     LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x4100  Halten=1
+
+S23 Abschalten bei Nichtgebrauch / Herunterfahren ueber die Robotersoftware bei freigegebenen Antrieben
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.60 s  0,1 s nach SHUTDOWN_REQUEST                                LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=STOPPING_PLANNED  Sperrgruende=0x2000  Halten=1
+       3.60 s  Linux meldet SHUTTING_DOWN                                 LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=STOPPING_PLANNED  Sperrgruende=0x2002  Halten=1
+           3.70 s  Ereignis 0x040C Stufe 0 Wert 0
+       3.70 s  Arme abgelegt                                              LED(Pin)=SHUTTING_DOWN(violett)  LED(Meldung)=SHUTTING_DOWN(violett)  Antriebe=LOCKED  Sperrgruende=0x2002  Halten=1
+
+S24 Lebenszeichen FAULT der Robotersoftware bei freigegebenen Antrieben
+           0.00 s  Ereignis 0x0505 Stufe 0 Wert 0
+       2.70 s  Linux FAULT                                                LED(Pin)=FAULT(rot blinkend)  LED(Meldung)=FAULT(rot blinkend)  Antriebe=LOCKED  Sperrgruende=0x0002  Halten=1

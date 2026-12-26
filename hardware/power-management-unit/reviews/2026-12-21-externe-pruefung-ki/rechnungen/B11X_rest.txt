@@ -1,0 +1,14 @@
+INA228: 15,1 Bit rauschfrei -> 9.33 uV Spitze-Spitze = 18.7 mA, also +-9.3 mA; 0,1 A liest 0.084 ... 0.116 A
+J15 (Vishay NTCLE100E3103GB0, 2 %):  60 °C -> Anzeige 66.7 °C, mit Toleranzen 62 ... 72 °C
+J15 (Vishay NTCLE100E3103GB0, 2 %):  80 °C -> Anzeige 91.8 °C, mit Toleranzen 84 ... 101 °C
+J15 (Vishay NTCLE100E3103GB0, 2 %): 100 °C -> Anzeige 117.9 °C, mit Toleranzen 106 ... 135 °C
+J15 (Vishay NTCLE100E3103GB0, 2 %): 150 °C -> Anzeige 187.7 °C, mit Toleranzen 149 ... 269 °C
+Warnung 100 °C bei wahren 86.5 °C
+TH20 Q1 28.2 mm, Q2 13.0 mm, Q3 28.2 mm, Q4 30.2 mm, Q5 17.0 mm, Q6 30.2 mm, RSH1 38.3 mm
+TH21 Q7 37.7 mm, Q8 14.0 mm, Q9 38.5 mm, Q10 16.0 mm, RSH2 48.3 mm, Q11 8.5 mm
+U1 LM74930 Kurzschlussschwelle 52.1 / 60.1 / 65.8 mV = 103 / 120 / 133 A (Shunt +-1 %)
+U2 TPS48110 Kurzschlussschwelle 43.9 / 50.0 / 56.4 mV = 87 / 100 / 114 A (Shunt +-1 %)
+I2C: 50 pF an 4,7 kOhm -> tr 199 ns
+I2C: 65 pF an 4,7 kOhm -> tr 259 ns
+I2C: 75 pF an 4,7 kOhm -> tr 299 ns
+Labornetzteil mit 1000 / 2200 uF Ausgangskondensator, 36 V, Schluss an TP3 über 0,25 Ohm: I2t = 2.6 / 5.7 A2s gegen 3,9 A2s

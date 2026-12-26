@@ -1,0 +1,72 @@
+V1  Fühler TH20 offen (Eingang liegt über R260 an 3,3 V), eFuse-Referenz 1000
+    Rohwert 4095 -> 3133 mV -> Anzeige TH20 -36.3 °C; T_SENSOR_INVALID NEIN; Freigabe danach: erlaubt (ENABLED)
+    Hauptschalterbereich wird 110 °C heiß (Fühler offen): nach 20 s Temperaturstufe 0, Antriebe ENABLED
+    über alle eFuse-Werte 900..1155: Bruch unerkannt bei 256 von 256
+      t=  0.00 s  Ereignis POWER_ON                 Wert 0
+      t=  0.01 s  Ereignis PARAM_SET_INVALID        Wert 1
+      t=  0.01 s  Ereignis PARAM_SAVED              Wert 1
+    Gegenprobe Fühler heil bei 110 °C: Stufe 3, Anzeige 110.2 °C
+
+V2  INA228 antwortet nicht mehr (I2C gestört), Motion-Schalter gesund
+    Freigabe: ENABLED
+      t=  2.01 s  Ereignis MEAS_INVALID             Wert 1
+      t=  7.01 s  Ereignis MOTION_SWITCH_DEFECT     Wert 0
+      t=  9.02 s  Ereignis POWER_OFF                Wert 1032
+    Motion-Bus zuletzt 0.0 V (Schalter offen). Als Schalterdefekt gewertet: JA; Selbsthaltung gelöst 8.0 s nach dem I2C-Ausfall
+      t=  0.00 s  Ereignis POWER_ON                 Wert 0
+      t=  0.01 s  Ereignis PARAM_SET_INVALID        Wert 1
+      t=  0.01 s  Ereignis PARAM_SAVED              Wert 1
+    Antwortet Linux auf DRIVES_OFF: Abschalten nach 96.0 s (Frist shutdown_timeout_s, ohne POWEROFF_READY)
+
+V3  Motion-Schalter defekt (Q7/Q8 kurzgeschlossen): erkennt die Prüfung nach dem Stopp das bei Messfehler?
+    Akku 38 V, Diode 0.6 V, Messfehler Motion-Bus +0.00 V: angezeigt 0.62 V unter Akku; Defekt erkannt: ja; erneute Freigabe: gesperrt
+    Akku 38 V, Diode 0.6 V, Messfehler Motion-Bus -1.00 V: angezeigt 1.61 V unter Akku; Defekt erkannt: ja; erneute Freigabe: gesperrt
+    Akku 38 V, Diode 0.6 V, Messfehler Motion-Bus -2.00 V: angezeigt 2.63 V unter Akku; Defekt erkannt: ja; erneute Freigabe: gesperrt
+    Akku 42 V, Diode 0.8 V, Messfehler Motion-Bus -2.23 V: angezeigt 3.04 V unter Akku; Defekt erkannt: NEIN; erneute Freigabe: ERLAUBT
+    switch_check_drop_mv = 1000 (erlaubt): Antwort 0; Messfehler nur -0,5 V: Defekt erkannt: NEIN
+
+V4  Chopper regelt bei 43,2 V (Bremsen), Messfehler der Busspannung
+    Messfehler +0.0 V: OV_WARN nein, OV_STOP nein, Antriebe ENABLED
+    Messfehler +1.0 V: OV_WARN ja, OV_STOP nein, Antriebe ENABLED
+    Messfehler +2.0 V: OV_WARN ja, OV_STOP JA, Antriebe LOCKED
+
+V5  Freigabe-Latch U27 nach einem Software-Stopp und beim Laden
+    5 s nach MOTION_STOP_NOW: Zustand LOCKED, REQUEST 0, MOTION_ARMED 1
+    J22 geöffnet: MOTION_ARMED 0
+
+V6  Fehlerimpuls von U2 (FLT_I) kürzer als die Abfragezeit
+    Impuls 0,26 ms: HW_MOTION_OVERCURRENT NEIN, LATCH_CLEARED ja
+    Meldung 30 ms lang: HW_MOTION_OVERCURRENT ja, LATCH_CLEARED nein
+    Unterspannung an U5 (gleiche Leitung MOTION_FLT_N): Meldung HW_MOTION_OVERCURRENT ("Überstrom")
+
+V7  Langer Tastendruck bei freigegebenen Antrieben: Zustand bis zur Hardware-Abschaltung (4,1..9,5 s)
+    0.1 s nach dem Drücken: STOPPING_PLANNED, MOTION_REQUEST 1
+    4.1 s nach dem Drücken: STOPPING_PLANNED, MOTION_REQUEST 1
+    6.5 s nach dem Drücken: STOPPING_PLANNED, MOTION_REQUEST 1
+    9.5 s nach dem Drücken: STOPPING_PLANNED, MOTION_REQUEST 1
+
+V8  Flash-Einträge vor dem Setzen der Ausgänge (ein Zeitschritt mit Not-Halt)
+    REQUEST vorher 1, nachher 0; Protokolleinträge in diesem Schritt vor board_write: 1
+
+V9  Parameter shunt_main_uohm 500 -> 550: Antwort 0, Akkustrom vorher 20000 mA, nachher 20000 mA
+
+V10 Reaktion auf jede Fehlerleitung bei freigegebenen Antrieben (Leitung wird fest auf den Fehlerpegel gelegt)
+    Leitung (Pegel)                    Ereignis                   REQUEST=0    Zustand    nach Ende der Ursache    Sperrgründe nach Ende
+    IO35 MAIN_FAULT_ESP_N low          HW_MAIN_FAULT              10 ms        LOCKED     bleibt aktiv (Quittung/Neustart) 0x4000
+    IO36 MOTION_FLT_ESP_N low          HW_MOTION_OVERCURRENT      10 ms        LOCKED     bleibt aktiv (Quittung/Neustart) 0x0004
+    IO37 MOTION_TEMP_FLT_ESP_N low     HW_MOTION_OVERTEMP         10 ms        LOCKED     bleibt aktiv (Quittung/Neustart) 0x0004
+    IO38 CHOP_FAULT_ESP_N low          HW_CHOP_FAULT              10 ms        LOCKED     bleibt aktiv (Quittung/Neustart) 0x0004
+    IO39 CHOP_ACTIVE_N low             keins                      nie (20 s)   ENABLED    erledigt                 0x0000
+    IO40 INA_ALERT_N low               INA_ALERT                  nie (20 s)   ENABLED    erledigt                 0x0000
+    IO47 MOTION_PERMIT_SENSE low       PERMIT_LOOP_OPEN           10 ms        LOCKED     erledigt                 0x0000
+    IO48 CHOP_READY_GPIO_N high        CHOP_NOT_READY             10300 ms     LOCKED     erledigt                 0x0000
+    IO15 PC_EFUSE_FAULT_GPIO_N low     PC_EFUSE_FAULT             nie (20 s)   ENABLED    erledigt                 0x0000
+    IO42 MOTION_ARMED_SENSE low        LATCH_CLEARED              10 ms        LOCKED     bleibt aktiv (Quittung/Neustart) 0x0004
+    IO21 BUTTON_INT_N low              BUTTON_SHUTDOWN            10020 ms     LOCKED     erledigt                 0x2000
+
+V11 Not-Halt offen (IO47 low), aber Freigabe-Latch meldet weiter gesetzt (U27 oder Leitung defekt)
+    Ereignisse: PERMIT_LOOP_OPEN; Meldung eines Latch-Fehlers: keine
+    Not-Halt wieder geschlossen, Latch hängt weiter: neue Freigabe ERLAUBT
+
+V12 Chopper-Dauerwarnung eingeschaltet (chop_warn_duty_permille = 100, also 10 %), IO39 20 s lang low
+    Antwort auf das Setzen 0, Freigabe ja, gemessene Einschaltdauer 1000 ms je s, CHOP_DUTY_WARN nicht gemeldet, Ereignisse insgesamt 0

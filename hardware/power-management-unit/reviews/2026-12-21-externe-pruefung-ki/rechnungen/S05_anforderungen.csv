@@ -1,0 +1,548 @@
+quelle;kennung;kurztext;ergebnis;beleg;befund
+requirements.yaml;REL.a;Schaltplan und Layout für Rev A vollständig;erfüllt;"Netzliste 458 Symbole, Platine 471 Footprints; laeufe/a3_pruefen.log: ERC 0, DRC 0 (neu gefüllt und gespeichert), offen 0, Parität 0";
+requirements.yaml;REL.b;Bestellung nur nach Durchsicht durch einen Menschen;erst später messbar;"release-status.json: alle Freigaben false, independent_review_complete false; Prüfweg M steht aus";
+requirements.yaml;REL.c;keine Nutzung in Produktion;erfüllt;"release-status.json production_release false; Bestückungsdruck „DRAFT - NOT RELEASED“";
+requirements.yaml;BAT-001.a;Li-Ion 10s7p, 36 V nominal;nicht prüfbar;"Eigenschaft des Akkus; auf der Platine nur Betriebsbereich prüfbar";
+requirements.yaml;BAT-001.b;höchste Spannung 42,0 V;erfüllt;"niedrigste Betriebsgrenzen am Akkupfad: U3/U4 60 V empfohlen/67 V absolut, LM74930 65/70 V, INA228 85 V, LT3014B 80 V (Datenblätter); Haupt-OV frühestens 43,05 V (S05_schwellen.txt)";siehe B04-02, B16-02 (Spitzen)
+requirements.yaml;BAT-001.c;BMS-Abschaltung 27,5 V;erfüllt;"Hardware trennt vorher: Haupt-UV fallend 27,9/29,0/30,5 V; nur bei der unteren Ecke 0,4 V Abstand";
+requirements.yaml;BAT-001.d;17,5 Ah, 630 Wh;nicht prüfbar;"Akkudaten; Firmware nutzt sie nicht als Startwert (battery_capacity_mah = 0, „nicht eingelernt“)";
+requirements.yaml;BAT-002.a;höchstens 50 A dauernd;teilweise;"Hardware begrenzt erst bei 57,6-63,8 A (Motion) bzw. 61,8-101,6 A (Haupt); 50 A hält nur die Firmware ein (i_stop_ma 50000, 2 s)";bekannt: B14-03, B06X-01
+requirements.yaml;BAT-002.b;150 A für 1-3 s überstehen;teilweise;"Shunts: 33,75 J gegen 250 J Prüfbedingung (CSS4J, 5 x 10 W, 5 s); alle Abschaltungen der Platine liegen darunter (Haupt-Kurzschluss 103-133 A), für Kupfer, FETs und Stecker keine 150-A-Rechnung im Paket";"unkritisch (U1 trennt vorher); Rechnungen: neu: S05-05"
+requirements.yaml;BAT-002.c;Spitze kein Betriebsziel;erfüllt;Parametergrenzen i_warn/i_stop höchstens 56 A (pmu-parameters.yaml 0x0201, 0x0203);
+requirements.yaml;BAT-003.a;keine Rückspeisung in den Akku;teilweise;"U1.7 MODE = MAIN_EN (1,67 V > 1,05 V), Q4-Q6 Drain an SYS_BUS_P, U1.24 C an SYS_BUS_P, kein anderer Pfad SYS -> BATT; der schnelle Vergleicher braucht -5...-16 mV (LM74930 S. 8), 8,6 A an drei parallelen FETs erzeugen nur rund 3 mV: dann sperrt erst die langsame Regelung, bis dahin fließt kurz Strom in den Akku";bekannt: B04-07
+requirements.yaml;BAT-003.b;getrennte Lade- und Entladeanschlüsse;nicht prüfbar;"außerhalb der Platine; kein Ladeanschluss in der Netzliste, Ladestrom nur über Hall-Sensor J24";
+requirements.yaml;BAT-004.a;externe Sicherung 60 A;nicht erfüllt;A3_EXTERNE_STUECKLISTE.csv EXT_FUSE „nicht ausgewählt“;bekannt offen: B06-05 (Prüftor E0)
+requirements.yaml;BAT-004.b;mindestens 42 V DC, besser 60 V;nicht erfüllt;"kein Teil festgelegt; geeignet wären Littelfuse BF1 58 V oder MIDI 70 V (index_nutzer.json)";bekannt offen: B06-05 (Prüftor E0)
+requirements.yaml;BAT-004.c;genaues Teil und Zeit-Strom-Kennlinie;nicht erfüllt;"fehlt; Prüftor E0 offen";bekannt offen: B06-05 (Prüftor E0)
+requirements.yaml;TOP-001.a;Pluspfad: 60-A-Sicherung zuerst;nicht prüfbar;"extern; J1 liegt unmittelbar an BATT_FUSED_P, vor RSH1 hängen nur D1, TP1";
+requirements.yaml;TOP-001.b;dann Hauptshunt 0,5 mOhm;erfüllt;RSH1.1 BATT_FUSED_P, RSH1.4 BATT_SENSED_P, CSS4J-4026R-L500F;
+requirements.yaml;TOP-001.c;dann LM74930 mit Rücken-an-Rücken-FETs;erfüllt;Q1-Q3 Drain BATT_SENSED_P, Q4-Q6 Drain SYS_BUS_P, gemeinsame Source MAIN_COMMON;
+requirements.yaml;TOP-001.d;dann Systembus;erfüllt;kein weiteres Bauteil zwischen BATT_SENSED_P und SYS_BUS_P (Netzliste);
+requirements.yaml;TOP-002.a;Abzweig PC-eFuse TPS26631;erfüllt;U3 IN/IN_SYS an SYS_BUS_P, OUT an PC_BUCK_IN_P -> J9.1;
+requirements.yaml;TOP-002.b;Abzweig 5-V-eFuse TPS26631;erfüllt;U4 IN an SYS_BUS_P, OUT an LOGIC_BUCK_IN_P -> J10.1;
+requirements.yaml;TOP-002.c;Abzweig Motion-Gate TPS48110;erfüllt;"RSH2 -> Q7/Q8 -> Q9/Q10 -> MOTION_BUS_P, U2 TPS48110AQDGXRQ1; sonst nur Kleinverbraucher (C408-C410, D2, D404, R62, R250, R418)";
+requirements.yaml;TOP-003.a;linker Arm passiv;erfüllt;J3 MOTION_BUS_P, J4 ARM_L_N, kein aktives Bauteil;siehe B14-01
+requirements.yaml;TOP-003.b;rechter Arm passiv;erfüllt;J5 MOTION_BUS_P, J6 ARM_R_N;siehe B14-01
+requirements.yaml;TOP-003.c;Fahrantrieb;erfüllt;J7.1 MOTION_BUS_P, J7.2 DRIVE_N;siehe B14-01
+requirements.yaml;TOP-003.d;Eingang Lift-Wandler;erfüllt;J8.1 MOTION_BUS_P, J8.2 LIFT_N;siehe B14-01
+requirements.yaml;TOP-003.e;unabhängiger analoger Bremschopper;erfüllt;U30-U33, U36, Q40 aus MOTION_BUS_P versorgt, keine Verbindung zu ESP-Ausgängen;
+requirements.yaml;TOP-004.a;keine Vorladung bestückt;erfüllt;keine Vorladeschaltung in der Netzliste;
+requirements.yaml;TOP-004.b;Einschaltstrom messen;erst später messbar;"direkt geschaltet 14,3 µF (C408-C410, C21, C26); Messung V3";
+requirements.yaml;TOP-005.a;keine Schmelzsicherungen in Abgängen;nicht erfüllt;"auf der Platine erfüllt; die externe Stückliste führt aber EXT_RBANK_SICHERUNG „Träge Sicherung 15 A im Bankkabel“ (CH-04)";bekannt: B01-03, B02-01, B10X-01
+requirements.yaml;TOP-005.b;einzige Schmelzsicherung ist die Akkusicherung;nicht erfüllt;"wie TOP-005.a; keine Entscheidung des Projektinhabers dazu in ENTSCHEIDUNGEN.md, requirements.yaml unverändert";bekannt: B01-03, B02-01, B10X-01
+requirements.yaml;TOP-006.a;Leistung sternförmig;erfüllt;NT1-NT8 führen jeden Rückleiter getrennt auf BATT_N (Netzliste);
+requirements.yaml;TOP-006.b;CAN linear;erfüllt;J16 und J17 mit denselben Netzen CAN_H/CAN_L/CAN_GND/CHASSIS;
+requirements.yaml;TOP-006.c;kein Hochstrom über Logikmasse;erfüllt;"LOGIC_GND nur über NT9 und D411-D414 an BATT_N; LED-Rückleiter LOGIC_5V_N über NT8";siehe B12X-01, B13-02 (CAN-Masse)
+requirements.yaml;MON-001.a;INA228;erfüllt;"U11 INA228AIDGSR; Firmware prüft Kennung 0x228 (board.c ina_setup)";
+requirements.yaml;MON-001.b;highside nach der Hauptsicherung;erfüllt;R223/R224 an MAIN_KELVIN_P/N von RSH1, VBUS an BATT_SENSED_P;
+requirements.yaml;MON-001.c;Versorgung 3,3 V;erfüllt;U11.6 V3V3;
+requirements.yaml;MON-002.a;0,5 mOhm;erfüllt;RSH1 CSS4J-4026R-L500F 1 %;
+requirements.yaml;MON-002.b;Vierleiter-Kelvin;erfüllt;"Pads 1/4 Kraft, 2/3 Messung getrennte Netze; Fühlleitungen 0,2 mm, führen nur µA";
+requirements.yaml;MON-002.c;mindestens 10 W dauernd;erfüllt;"10 W bei 70 °C Anschlusstemperatur, bei 50 A 1,25 W; bei gerechneten 110 °C bleibt über 5 W";
+requirements.yaml;MON-002.d;Pulsenergie mindestens 34 J;erfüllt;5 x 10 W für 5 s = 250 J, Änderung höchstens 0,5 % (Bourns, Seite 1);
+requirements.yaml;MON-002.e;genaues Teil und Footprint;erfüllt;Teilenummer in Stückliste, eigener Footprint mit vier Pads;siehe B03X-41
+requirements.yaml;MON-003.a;Messbereich 163,84 mV;erfüllt;board.c schreibt INA_CONFIG = 0x0000, ADCRANGE = 0;
+requirements.yaml;MON-003.b;Endwert 327,68 A;erfüllt;"163,84 mV / 0,5 mOhm; Umrechnung 312,5 nV -> 0,625 mA (board.c)";
+requirements.yaml;MON-004.a;gemeinsamer Shunt: Gleichtakt;erfüllt;"42 V, höchstens TVS-Pegel; U1 65/70 V, INA228 85 V";
+requirements.yaml;MON-004.b;Polarität;erfüllt;Entladen positiv an CS+/IN+ (RSH1.2 = MAIN_KELVIN_P an der Akkuseite);
+requirements.yaml;MON-004.c;Wechselwirkung der Filter;erfüllt;"getrennte Abgriffe ab den Fühlerpads von RSH1 (U1 auf In2, U11 auf In1), gemeinsam ist nur das Pad; Filter U1 und U11 getrennt (S05_kelvin.txt)";
+requirements.yaml;MON-004.d;Auslöseschwellen;teilweise;"Haupt-Überstrom nur typisch 79,8 A, Band 61,8-101,6 A; Datenblatt spezifiziert den Verstärker nur bis 30 mV";bekannt: B04-05
+requirements.yaml;MON-004.e;Kelvin-Führung;erfüllt;je eigener Zweig von den Fühlerpads zu U1 und U11, kein Laststrom (S05_kelvin.txt);
+requirements.yaml;MON-004.f;Fehlerunabhängigkeit;erfüllt;"Masseschluss in U11 zieht 4,2 A über R223/R224: Fühlspannung von U1 ändert sich um höchstens 2,9 mV (S05_kelvin.txt), bis der 0805-Widerstand (rund 175 W) durchbrennt; danach fehlt nur die Messung";
+requirements.yaml;MAIN-001.a;LM74930-Q1;erfüllt;U1 LM74930QRGERQ1;
+requirements.yaml;MAIN-001.b;Rücken an Rücken;erfüllt;Q1-Q3 gegen Q4-Q6, gemeinsame Source;
+requirements.yaml;MAIN-001.c;drei FETs je Bank;erfüllt;3 + 3;
+requirements.yaml;MAIN-001.d;100 V;erfüllt;PSMN1R0-100ASF, 100 V;
+requirements.yaml;MAIN-001.e;Rückstromsperre;erfüllt;siehe BAT-003.a;siehe B02X-02, B04X-02
+requirements.yaml;MAIN-001.f;Wiederanlauf nur mit Taster;teilweise;"nach jedem Fehler verriegelt (S05_ablauf.txt Fälle 7a-7c, 8, 14, 15); nach einem Kontaktaussetzer, der AON_3V3 nur unter die Schwelle von U17 senkt, geht der Hauptschalter ohne Tastendruck wieder ein (Fall 16a)";bekannt: B07-01
+requirements.yaml;MAIN-002.a;höchstens 1,5 mOhm bei 25 °C;erfüllt;0,99 mOhm bei 10 V, 1,35 mOhm bei 7 V (Nexperia, Kennwerte);
+requirements.yaml;MAIN-002.b;heiß höchstens 2,5 mOhm;erfüllt;"je Transistor 1,6 mOhm bei 100 °C und 2,3 mOhm bei 175 °C (10 V), je Bank ein Drittel; für 9,2 V Gate nennt das Datenblatt keinen Wert, die Kennlinie lässt unter 2,5 mOhm erwarten";
+requirements.yaml;MAIN-002.c;Nachweise SOA, Zth, Gate, Abschalten, Verfügbarkeit;teilweise;"POWER_STAGE.md gilt für A2-Werte; kein 150-A-Fall und keine Abschaltrechnung für A3 im Paket";"neu: S05-05; bekannt: B04-01"
+requirements.yaml;MAIN-003.a;Unterspannung 29,0 V;teilweise;"27,9/29,0/30,5 V; Leckstrom von C6 kommt hinzu";bekannt: B06-06, B04-06
+requirements.yaml;MAIN-003.b;Verzögerung 0,5 s;teilweise;C6 47 µF: 0,70 s bei Einbruch auf 27,5 V, 0,24 s auf 20 V, 0,09 s auf 0 V (S05_schwellen.txt);"hingenommen (E2d); siehe B07-03"
+requirements.yaml;MAIN-003.c;Wiederanlauf erst ab 32,0 V;teilweise;"Komparator steigend 30,6/31,7/33,5 V; Firmware prüft 32 V nicht: Freigabe bei 31,8 V angenommen (S05_firmware.txt)";neu: S05-01
+requirements.yaml;MAIN-003.d;Überspannung 44,0-45,0 V;nicht erfüllt;"43,05/44,52/47,12 V; das geforderte Fenster ist mit LM74930 (V(OVR) 0,585-0,63 V) nicht erreichbar";bekannt: B06-10 (A03 nennt es selbst)
+requirements.yaml;MAIN-003.e;Überstrom 80 A;teilweise;R22 14,7k + R64 301: 79,8 A typisch, Band 61,8-101,6 A;bekannt: B04-05, B06-04
+requirements.yaml;MAIN-003.f;Überstrom-Verzögerung 0,5 s;erfüllt;bis zum Fehlerlatch 0,34/0,46/0,75 s (C3 33 µF, R24);
+requirements.yaml;MAIN-003.g;Kurzschluss 120 A;erfüllt;R23 3,65k: 103/120/133 A, unter 150 A;
+requirements.yaml;MOT-001.a;TPS48110-Q1;erfüllt;U2 TPS48110AQDGXRQ1;
+requirements.yaml;MOT-001.b;Rücken an Rücken, 2 je Bank, 100 V;erfüllt;Q7/Q8 und Q9/Q10 PSMN1R4-100ASEJ;
+requirements.yaml;MOT-001.c;Grundzustand aus;erfüllt;"MOTION_GATE_EN über R39 100k und R237 10k auf low; U27 startet gelöscht (S05_ablauf.txt Fälle 4, 13)";
+requirements.yaml;MOT-001.d;nach Fehler nur ausdrücklicher Reset durch ESP32;erfüllt;"FLT_I/FLT_T, U5, CHOP_FAULT_N löschen U27; nur steigende Flanke ESP_MOTION_RESET setzt (Fälle 9-13)";siehe B08-03
+requirements.yaml;MOT-002.a;heiß 2,0-2,5 mOhm;erfüllt;"2,2 mOhm bei 100 °C, 3,1 mOhm bei 175 °C; bis rund 125 °C unter 2,5 mOhm (PSMN1R4-100ASE)";
+requirements.yaml;MOT-002.b;Nachweise SOA, Zth, Gate;teilweise;"Einschaltrampe gerechnet (daten/a3_einschalten_asf_ase.json); Abschalten bei Kurzschluss und Avalanche nicht";"neu: S05-05; bekannt: B05-01"
+requirements.yaml;MOT-003.a;0,5 mOhm, Kelvin;erfüllt;RSH2 CSS4J-4026R-L500F, MOTION_KELVIN_P/N;
+requirements.yaml;MOT-003.b;mindestens 5 W;erfüllt;10 W;
+requirements.yaml;MOT-004.a;Überstrom 60 A;erfüllt;R31 39,7k, R30 100: 57,6/60,0/63,8 A;
+requirements.yaml;MOT-004.b;Verzögerung 0,16 s;erfüllt;C10 10 µF ±5 %, R33 100k: 0,11/0,14/0,19 s bis FLT_I, 0,12/0,16/0,21 s nativ;siehe B06X-01
+requirements.yaml;MOT-004.c;Kurzschluss 100 A;erfüllt;R32 2,74k: 87/100/114 A;
+requirements.yaml;MOT-004.d;einstellbar, Toleranz dokumentiert;erfüllt;"C10, R31, R32 tauschbar; ENTSCHEIDUNGEN E13/F2";
+requirements.yaml;MOT-004.e;Abstimmung mit gemessenen Motorströmen;erst später messbar;REV_B_VALIDATION B07;
+requirements.yaml;MOT-005;keine eFuse, kein FET, kein Shunt je Arm;erfüllt;Netzliste J3-J6;
+requirements.yaml;SW-001.a;normal bis 45 A;teilweise;"Parameter vorhanden; Hardware lässt 45 A zu, die Temperaturstufen im eingebauten Zustand nicht dauernd (siehe E1.N.1)";bekannt: B14-02, B11-10, B06X-05
+requirements.yaml;SW-001.b;Warnung über 45 A nach 1 s;erfüllt;monitor.c, i_warn_ma 45000, 1000 ms;
+requirements.yaml;SW-001.c;Stopp über 50 A nach 2 s;teilweise;"bei gleichmäßigem Strom ja (52 und 56 A nach 2,00 s); jeder Messwert unter 50 A setzt die Zeit zurück: 56 A mit 10 ms langen Einbrüchen auf 49 A (Mittel 55,3 A) läuft 60 s ohne Stopp (S05_firmware.txt)";bekannt: B06X-01
+requirements.yaml;SW-002.a;Ruhespannung aus Spannung und Strom;erfüllt;pmu_rest_mv, source_resistance_mohm 80;siehe B20X-05
+requirements.yaml;SW-002.b;Warnung unter 33,5 V nach 10 s;erfüllt;monitor.c, uv_warn 33500/10000;
+requirements.yaml;SW-002.c;Ladestation unter 33,0 V nach 5 s;erfüllt;uv_dock 33000/5000, PMU_RQ_GO_TO_DOCK;
+requirements.yaml;SW-002.d;Herunterfahren unter 31,5 V nach 5 s;erfüllt;uv_shutdown 31500/5000, lifecycle.c;
+requirements.yaml;SW-002.e;Einbruch unter 31,0 V, 20 ms, Motion aus;erfüllt;"dip_stop 31000/20, INA228 alle 6,5 ms, Zyklus 10 ms: höchstens rund 40 ms; Hardware U5 28,1-30,3 V nach 0,03-0,2 s";siehe B06-02
+requirements.yaml;SW-002.f;Ladestation unter 20 %;erfüllt;soc_dock_permille 200, battery.c;
+requirements.yaml;SW-003.a;kein selbsttätiges Losfahren;erfüllt;"motion.c startet nur mit MOTION_ENABLE; Hardware Fälle 10-13; nach dem Entriegeln des Not-Halts genügt ein neuer Befehl ohne Quittung";siehe B08-03
+requirements.yaml;SW-003.b;kein selbsttätiger Wiederanlauf;teilweise;"S05_ablauf.txt Fälle 3, 6, 7, 8, 14, 15 bestanden; Ausnahme Fall 16a, Motion-Latch bleibt auch dort gelöscht";bekannt: B07-01
+requirements.yaml;CHOP-001.a;am Motion-Bus, Motorseite;erfüllt;R302, U30.8, J12.1 an MOTION_BUS_P hinter Q9/Q10;
+requirements.yaml;CHOP-001.b;unabhängig, analog, ohne Firmware;erfüllt;"U32 Komparator -> U33 -> Q40; ESP liest nur über Optokoppler";siehe B10-01, B02X-01
+requirements.yaml;CHOP-001.c;keine Sicherung im Zweig;nicht erfüllt;externe Stückliste EXT_RBANK_SICHERUNG 15 A (CH-04), siehe TOP-005;bekannt: B01-03, B02-01, B10X-01
+requirements.yaml;CHOP-002.a;zwei 8,2 Ohm, 100 W parallel;teilweise;Wert entschieden (CH-01), Bestellnummer offen (EXT_RBANK);bekannt: B01-07, B10-07
+requirements.yaml;CHOP-002.b;4,1 Ohm, 10,5 A, 451 W bei 43 V;erfüllt;"nachgerechnet 10,49 A, 451 W; bis 11,3 A bei 46,34 V, 11,9 A mit -5 %";
+requirements.yaml;CHOP-002.c;dokumentierte Pulsenergie 500 J;nicht prüfbar;"Teil nicht festgelegt; Vishay-RH100-Reihe 5 x 100 W, 5 s belegt 2500 J je Widerstand nur bei Montage auf Blech";bekannt: B01-07, B10-07
+requirements.yaml;CHOP-002.d;auf Metall montiert;nicht prüfbar;extern (EXT_AL_PANELS);
+requirements.yaml;CHOP-003;Teile festgelegt, FET 100 V;erfüllt;Q40 IPT015N10N5ATMA1, U32 LM339BIPWR, U31 REF5025IDR, U33 UCC27511DBVR, NTC NTCLE100E3103GB0;siehe B03C-01 (D64)
+requirements.yaml;CHOP-004.a;aus unter 42,4 V;erfüllt;42,08/42,40/42,73 V;
+requirements.yaml;CHOP-004.b;ein bei 43,0 V;erfüllt;42,69/43,00/43,31 V;
+requirements.yaml;CHOP-004.c;Warnung 43,5 V;erfüllt;"ov_warn_mv 43500; über ADC mit ±1,2 V Fehler ohne Abgleich";
+requirements.yaml;CHOP-004.d;geregelter Stopp 45,0 V;teilweise;"Firmware sperrt bei 45,0 V sofort (monitor.c, pmu_monitor_stop_now); E4a und der CAN-Vertrag legen den Sofort-Stopp fest, requirements.yaml verlangt weiter „controlled_stop“";neu: S05-06
+requirements.yaml;CHOP-004.e;Hardware Motion aus 46,0 V;erfüllt;U32B: 45,64/46,00/46,37 V -> U34 -> U28 -> U27;siehe B02X-01, B10X-02
+requirements.yaml;CHOP-005.a;keine 24-V-Klemme bestückt;erfüllt;J13 unbestückt;
+requirements.yaml;CHOP-005.b;Stecker oder Messpunkt vorgesehen;erfüllt;J13, TP35, TP36;
+requirements.yaml;CHOP-005.c;24-V-Bus beim Absenken messen;erst später messbar;V5/B04;
+requirements.yaml;PC-001.a;TPS26631;erfüllt;U3 TPS26631RGER;
+requirements.yaml;PC-001.b;Wandlereingang 8-55 V;nicht prüfbar;"Modul ohne Typenschild; eFuse trennt erst bei 48,2-50,7 V";bekannt offen: B09-02 (Wandler ohne Unterlagen)
+requirements.yaml;PC-001.c;12 V Ausgang;nicht prüfbar;extern;bekannt offen: B09-02 (Wandler ohne Unterlagen)
+requirements.yaml;PC-001.d;kein eigener Stromsensor;erfüllt;U3.13 IMON offen;
+requirements.yaml;PC-002;65 W Budget über Linux/BIOS;erst später messbar;außerhalb der Platine, V4;
+requirements.yaml;PC-003.a;3,0 A bei schwachem Akku zulässig;teilweise;"R40 6,04k: 2,77/2,98/3,19 A; die untere Ecke liegt unter 3,0 A (65 W bei 27,5 V brauchen 2,36 A)";bekannt: B09-03
+requirements.yaml;PC-003.b;eFuse schützt Leitung, begrenzt nicht genau 65 W;erfüllt;Betriebsart Latch-off (MODE offen), Pulse bis 2 x I(OL) für 20-31 ms;siehe B09-03
+requirements.yaml;PC-004;Modulprüfungen;erst später messbar;verification-plan V3, noch keine Messung;bekannt offen: B09-02 (Wandler ohne Unterlagen)
+requirements.yaml;LOGIC-001.a;TPS26631;erfüllt;U4 TPS26631RGER, 1,84/1,98/2,12 A;
+requirements.yaml;LOGIC-001.b;externer Wandler 5,0 V;erfüllt;Mean Well DDR-30L-5 festgelegt, 18-75 V Eingang;
+requirements.yaml;LOGIC-001.c;mindestens 5 A;erfüllt;"DDR-30L-5 6 A; Eingang bei 27,5 V rund 1,1 A, unter U4-Grenze";siehe B09X-03
+requirements.yaml;LOGIC-001.d;keine Software-Strombegrenzung nötig;erfüllt;Firmware begrenzt nur Helligkeit, keine Schutzfunktion;
+requirements.yaml;LOGIC-002.a;genauer Wandler und Anschluss;erfüllt;DDR-30L-5 (E5, 2026-12-16);
+requirements.yaml;LOGIC-002.b;galvanisch getrennt;erfüllt;"I/P-O/P 4 kV DC (DDR-30-SPEC 2026-03-31); auf der Platine liegen J10.2 und J11.2 beide an BATT_N";
+requirements.yaml;LOGIC-002.c;Modulprüfungen;erst später messbar;V3;bekannt offen: B09-02 (Wandler ohne Unterlagen)
+requirements.yaml;LOGIC-003.a;WS2812B/SK6812;erfüllt;led.c 0,35/0,9 und 0,7/0,55 µs;
+requirements.yaml;LOGIC-003.b;Pegelwandler 74AHCT125;erfüllt;U14 SN74AHCT1G125 an V5V;siehe B09-04
+requirements.yaml;LOGIC-003.c;Serienwiderstand 220-330 Ohm;erfüllt;R248 330 Ohm;
+requirements.yaml;LOGIC-003.d;1000 µF, mindestens 10 V;erfüllt;C246 EEU-FR1A102 1000 µF 10 V, 39 mm neben J18;
+requirements.yaml;LIFT-001.a;externer Wandler 20-60 V auf 24 V;nicht prüfbar;Modul ohne Typenschild (laut Verkäufer bis 90 V);bekannt offen: B09-02 (Wandler ohne Unterlagen)
+requirements.yaml;LIFT-001.b;10 A Zielwert;nicht erfüllt;"gekauft sind 24 V/20 A; Kommentar in requirements.yaml";bekannt: B14-01, B06-09 (E3, Nachtrag, angenommen)
+requirements.yaml;LIFT-001.c;4-5 A dauernd, zwei ESS17;erst später messbar;V5;
+requirements.yaml;LIFT-002.a;keine eFuse im Zweig;erfüllt;Netzliste J8;
+requirements.yaml;LIFT-002.b;Schutz durch Wandler-Strombegrenzung und Motion-Gate;teilweise;"20-A-Modul begrenzt nicht auf 12 A (J8) und 13 A (1,0 mm²); Motion-Gate erst ab 57,6 A";bekannt: B14-01, B06-09 (E3, Nachtrag, angenommen)
+requirements.yaml;LIFT-003;genauer Wandler und Anschluss;nicht prüfbar;keine Unterlagen;bekannt offen: B09-02 (Wandler ohne Unterlagen)
+requirements.yaml;CTRL-001;ESP32-S3-WROOM-1 Modul;erfüllt;"U10 ESP32-S3-WROOM-1-N8, 8 MB, kein PSRAM; IO35-IO37 frei verfügbar";
+requirements.yaml;CTRL-002.a;Aus-Zustand: nur BMS, LM74930, Weckdomäne versorgt;erfüllt;an BATT_SENSED_P ungeschaltet nur U1, Teiler R25-R28, U15 über R200/R201, INA228-Eingänge;siehe B02-03, B15-09
+requirements.yaml;CTRL-002.b;ESP32, LED, PC, 5-V-Wandler stromlos;erfüllt;"alle hinter SYS_BUS_P; Trennung über U60/U65 (SEL an SW_RESET_N) und Ioff der LVC-Bausteine";
+requirements.yaml;CTRL-003.a;kurzer Druck startet;erfüllt;"Fall 2: 0,174 s (0,15-0,25 s); in den ersten 0,4-1,7 s nach dem Anstecken des Akkus wird der Start als Unterspannung verriegelt (C6)";siehe B07-03, B07-04
+requirements.yaml;CTRL-003.b;ESP32 übernimmt Selbsthaltung;erfüllt;"Fall 4; app_main ruft board_keep_main_hold als erstes auf";siehe B07-05
+requirements.yaml;CTRL-003.c;kurzer Druck bittet um Herunterfahren;erfüllt;"Fall 5; lifecycle.c button_short";
+requirements.yaml;CTRL-003.d;langer Druck erzwingt Aus;erfüllt;Fall 6: 4,1/6,5/10,0 s, auch bei hängender Selbsthaltung;siehe B07X-01
+requirements.yaml;CTRL-003.e;kein automatischer Neustart;teilweise;Fälle 3, 7, 8, 14, 15 bestanden, Fall 16a nicht;bekannt: B07-01
+requirements.yaml;CTRL-003.f;Motion bleibt in Übergängen aus;erfüllt;"U50.6/U54.6 an AON_WAKE_EN; R234-R237 low";
+requirements.yaml;CTRL-004.a;keine eingebaute Anzeige;erfüllt;Stückliste;
+requirements.yaml;CTRL-004.b;adressierbare LED-Leiste;erfüllt;J18, U14, led.c;siehe B09-04, B12X-02
+requirements.yaml;CTRL-004.c;HDMI zur Entwicklung;nicht prüfbar;Linux-PC;
+requirements.yaml;CTRL-005.a;Eingang zum Sperren der Antriebe;erfüllt;J22 -> R239 -> U61 -> U29 -> U50 -> U27 CLR;siehe B08-01
+requirements.yaml;CTRL-005.b;offen oder stromlos: Motion aus;erfüllt;"R238 1,5k zieht MOTION_PERMIT_RAW auf 0; Fall 10; ein Kurzschluss der beiden Adern wirkt wie geschlossen";siehe B02-02 (Kurzschluss der Adern)
+requirements.yaml;CTRL-005.c;kein Hauptschalter für Kunden;erfüllt;Stückliste;
+requirements.yaml;CTRL-005.d;endgültige Stopp-Architektur;erst später messbar;"Rev B; einkanalig (E4c)";bekannt: B08-01
+requirements.yaml;CTRL-006.a;analoger Hall-Sensor an der Ladeleitung;erfüllt;J24, HALL_ADC an IO8;siehe B03X-21
+requirements.yaml;CTRL-006.b;dreipolig 3,3 V, Signal, Masse;erfüllt;J24.1 HALL_SUPPLY über U401, J24.2, J24.3;
+requirements.yaml;CTRL-006.c;während des Ladens Motion gesperrt;erfüllt;app.c PMU_INH_CHARGING, test_app;
+requirements.yaml;CTRL-006.d;nach dem Laden nur mit neuer Anforderung;erfüllt;test_charging_in_app;
+requirements.yaml;CTRL-006.e;Signal außerhalb des Bereichs: Fehler und Sperre;teilweise;"0 V wird erkannt (S05_firmware.txt E10); ein Schluss nach 3,3 V liegt je nach Kalibrierwert des ADC unter hall_valid_max_mv = 3000 mV und gilt dann als Laden, sperrt also ebenfalls";bekannt: B11-06, B20X-03
+requirements.yaml;CTRL-006.f;Schwellen und Zeiten als Parameter;erfüllt;0x0501-0x0507;
+requirements.yaml;COM-001.a;klassisches CAN 1 Mbit/s;erfüllt;can.c TWAI_TIMING_CONFIG_1MBITS, U13 TCAN1042HGV;
+requirements.yaml;COM-001.b;12 Gelenke, 100 Hz, Buslast unter 50 %;erst später messbar;"gerechnet rund 39 %; Messung B11";
+requirements.yaml;COM-002.a;lineares Rückgrat;erfüllt;J16/J17 parallel, CAN_H 62 mm, CAN_L 54 mm auf der Platine;
+requirements.yaml;COM-002.b;120 Ohm, genau zwei Abschlüsse;erst später messbar;"R243/R244/C244 unbestückt, also keiner auf der PMU; PRUEFSTAND_ANLEITUNG.md behauptet das Gegenteil";bekannt: B12-02, B02X-03, B01-12
+requirements.yaml;COM-002.c;isolierter USB-CAN-Adapter;nicht prüfbar;extern;
+requirements.yaml;COM-003;CAN-Baustein, ESD und Schirm festgelegt;erfüllt;U13, D40 ESD2CAN24 (13 mm neben J16), C245/R245, R419;siehe B03B-04, B12-07
+requirements.yaml;COM-004;kein RS485 auf der Platine;erfüllt;Stückliste;
+requirements.yaml;PCB-001.a;4 Lagen;erfüllt;Lagenaufbau in der Platinendatei;
+requirements.yaml;PCB-001.b;außen 2 oz, innen 1 oz;teilweise;"Lagenaufbau in der Platinendatei 70/35/35/70 µm; in den Fertigungsangaben fehlt die Dicke 1,60 +0,10/-0,00 mm aus PCB_STACKUP_PRESSFIT.md";bekannt: B01-01, B17-01, B17-05
+requirements.yaml;PCB-002.a;breite Flächen außen;erfüllt;"alle zehn Leistungsnetze auf F.Cu und B.Cu als Flächen; Widerstand der Hauptabschnitte 77 bis 921 µOhm (laeufe/stromverteilung.log)";
+requirements.yaml;PCB-002.b;dichte Viafelder;erfüllt;"187 BATT_N-Vias 0,8/0,4; 85 zusätzliche an Shunts und FETs";
+requirements.yaml;PCB-002.c;berechnete Kupferschiene (LOCKED);nicht erfüllt;"BB1-BB7, NB1-NB8 entfallen (E1); Netzliste ohne BC1-BC15; requirements.yaml weiter LOCKED „calculated_copper_strip_or_busbar“";bekannt: B01-09, B02-04
+requirements.yaml;PCB-002.d;45-60 A nicht nur in Leiterbahnen;erfüllt;Hauptpfad nur Flächen, keine Bahn unter 4 mm außerhalb der Ausnahmegruppen (S05_geometrie);
+requirements.yaml;PCB-003.a;Klemmen mindestens 70 A;erfüllt;"7461103, 160 A bei 20 °C laut Hersteller; Platine begrenzt";
+requirements.yaml;PCB-003.b;Akkuleitung 6 mm², Arme 4 mm²;erst später messbar;"externe Stückliste; Kabelschuhe nicht ausgewählt";
+requirements.yaml;PCB-003.c;keine XT-Stecker;erfüllt;Stückliste;
+requirements.yaml;PCB-004;großzügiger Umriss, Maße dokumentiert;erfüllt;"280 x 260 mm, mechanik/lochbild.csv; Gehäuse offen";
+requirements.yaml;PCB-005.a;genaues Armanschlussteil;erfüllt;J3-J6 7461103 M5;
+requirements.yaml;PCB-005.b;Ableitung über Querschnitt und Umgebung;nicht erfüllt;Kabelschuhe und Leitungen nicht ausgewählt (EXT_LUG_ARMS), keine Derating-Rechnung im Paket;"bekannt offen: B14-07, B03X-22; neu: S05-05"
+requirements.yaml;PCB-005.c;25 A je Arm;erst später messbar;H1 0,58 W, H2 0,22 W bei 25 A (laeufe/stromverteilung.log);
+requirements.yaml;PCB-006.a;Chopper-Stecker, Pulsstrom 8,6 A;nicht erfüllt;"Vorgabe überholt: CHOP-002 verlangt 10,5 A bei 43 V; wirklich bis 11,3 A (11,9 A bei -5 %) an J12 mit 12 A Nennstrom";bekannt: B01-07
+requirements.yaml;PCB-006.b;Nachweis Kontakt, Leitung, Pulsableitung;teilweise;"Phoenix 1776508/1777989 12 A; 1,5 mm²; Derating-Kurven nur für ähnliche Paarungen (nutzer/phoenix_*)";bekannt: B01-07
+requirements.yaml;DESIGN-COMPLETE.a;alle REV_A_DESIGN-Punkte abgeschlossen;teilweise;"offen bleiben die Rechnungen zu MAIN-002/MOT-002 (V0), PCB-005.b und PCB-006; MON-004 ist technisch in Ordnung";neu: S05-05 (teilweise B06-10)
+requirements.yaml;DESIGN-COMPLETE.b;TPS26631-Grenzen und Betriebsart;erfüllt;R40/R50, MODE offen = Latch;
+requirements.yaml;DESIGN-COMPLETE.c;TVS-Koordination;teilweise;"PTVS1-043C-H ohne garantierte Obergrenze der Klemmspannung; U3/U4 67 V, U1 70 V absolut (POWER_STAGE.md nennt es selbst offen)";bekannt: B04-02, B16-01, B16-02, B16-11, B03X-42
+requirements.yaml;DESIGN-COMPLETE.d;Annahmen zu externen Wandlern;erfüllt;A09;
+requirements.yaml;DESIGN-COMPLETE.e;vorläufige Mechanik dokumentiert;erfüllt;mechanik/, A12 (Text noch A2);bekannt: B01-08
+requirements.yaml;GATE.a;strombegrenztes Netzteil für die Inbetriebnahme;erst später messbar;PRUEFSTAND_ANLEITUNG.md 36 V/1 A;
+requirements.yaml;GATE.b;erreichbare Trennstelle vor Tests mit Antrieben;nicht erfüllt;in der externen Stückliste gibt es keine Trennstelle im Akkupfad, nur EXT_PERMISSION an J22;bekannt: B08X-02
+requirements.yaml;REVB.alle;neun Prüftore für Rev B;erst später messbar;Messungen am Prototyp;
+FIRMWARE_ANFORDERUNGEN.md;FW-00;Grundsatz: Hardware greift im normalen Betrieb nie vor der Software ein;teilweise;"gilt für Unterspannung und Überspannung; beim Strom nicht: über 57,6-63,8 A trennt U2 nach 0,11-0,23 s, die Software erst nach 2 s";bekannt: B01-04, B06-08, B20-04
+FIRMWARE_ANFORDERUNGEN.md;FW-01.a;Schwellen, Verzögerungen, Kalibrierwerte als Parameter;teilweise;"77 Parameter; ohne jede Wirkung sind shunt_main_uohm (0x0609) und chop_warn_duty_permille (0x0307): kein Zugriff im Code";bekannt: B20-11, B11-07, B11X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-01.b;ändern ohne Programmänderung;erfüllt;param_service.c WRITE/SAVE_ALL;
+FIRMWARE_ANFORDERUNGEN.md;FW-02.a;versionierter Satz im Flash;erfüllt;params.c Blob mit CRC und Revision, storage.c zwei Kopien;
+FIRMWARE_ANFORDERUNGEN.md;FW-02.b;Version wird gemeldet;erfüllt;Parameter 0x0003;
+FIRMWARE_ANFORDERUNGEN.md;FW-03;Werte hinter der Hardware-Grenze werden abgelehnt;teilweise;"min/max je Parameter wirken; für den Strom reicht das nicht, weil i_stop_delay_ms bis 10 s erlaubt ist und die Hardware ab 57,6 A nach 0,11 s trennt";bekannt: B01-04, B06-08, B20-04
+FIRMWARE_ANFORDERUNGEN.md;FW-04;ohne gültigen Satz Startwerte und Motion gesperrt;erfüllt;"params.c, PMU_INH_PARAM_SET; Eigentest test_app";
+FIRMWARE_ANFORDERUNGEN.md;FW-10;Selbsthaltung spätestens 4,7 s nach dem Druck;erst später messbar;"app_main setzt IO14 zuerst; Hardware-Fenster 4,80-5,27 s; Startzeit von Wandler, Überwacher (0,12-0,35 s) und Bootloader messen";
+FIRMWARE_ANFORDERUNGEN.md;FW-11;kurzer Druck: geordnetes Herunterfahren;erfüllt;lifecycle.c, Fall 5;
+FIRMWARE_ANFORDERUNGEN.md;FW-12;Arme ablegen, Motion sperren, Linux 90 s, dann Selbsthaltung lösen;erfüllt;stop_planned bei shutting_down, shutdown_timeout_s 90, released;
+FIRMWARE_ANFORDERUNGEN.md;FW-13;Linux meldet sich nicht in 120 s: Fehlerzustand;erfüllt;linux_start_timeout_s, LINUX_START_TIMEOUT Stufe fehler;
+FIRMWARE_ANFORDERUNGEN.md;FW-14;kein automatisches Wiedereinschalten;teilweise;"siehe MAIN-001.f und SW-003.b; die Firmware löst die Selbsthaltung bei einem kurzen Akku-Aussetzer nicht";bekannt: B07-01
+FIRMWARE_ANFORDERUNGEN.md;FW-15;langer Druck: Hardware schaltet ab, Firmware sperrt vorher Motion;teilweise;"Firmware startet nur den geplanten Stopp; ohne Ablagemeldung sperrt sie nach 10,0 s, die Hardware trennt nach 4,1-10,0 s (S05_firmware.txt). Motion fällt dann gleichzeitig mit dem Hauptschalter (U54.6)";bekannt: B20-13
+FIRMWARE_ANFORDERUNGEN.md;FW-20.a;ESP_WDI nur aus der Hauptschleife und mit gültigem Lebenszeichen;erfüllt;board_write aus control_task, wdi_enable = hbv;siehe B20-05
+FIRMWARE_ANFORDERUNGEN.md;FW-20.b;Hardware sperrt nach 1,36-1,84 s;erfüllt;"U51 TPS3431 CWD offen, SET1 = 1; Fall 9a";siehe B07-06, B20-06
+FIRMWARE_ANFORDERUNGEN.md;FW-21.a;Lebenszeichen 100 ms, Sperre nach 500 ms;erfüllt;"heartbeat_stale_ms 500; test_heartbeat_and_permit_loss";
+FIRMWARE_ANFORDERUNGEN.md;FW-21.b;nach 10 min ohne Lebenszeichen abschalten;erfüllt;"Linux war da und fällt aus: Selbsthaltung gelöst nach 10,2 min (S05_firmware.txt). Hat sich Linux seit dem Einschalten nie gemeldet, bleibt die PMU mit Fehleranzeige ein (4 h simuliert); so legt es pmu-can-interface.md fest, pmu-linux.md (Rollback) sagt das Gegenteil";
+FIRMWARE_ANFORDERUNGEN.md;FW-30.a;Akkuspannung und -strom über INA228;erfüllt;board.c ina_measure, LSB nachgerechnet;
+FIRMWARE_ANFORDERUNGEN.md;FW-30.b;INA_ALERT_N auswerten;teilweise;Leitung wird gelesen, aber die Firmware schreibt kein Grenzwertregister (SOVL/BUVL/TEMP_LIMIT bleiben auf 7FFFh/0h): der Alarm kann nie kommen;bekannt: B20-11, B11-07, B11X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-31;SYS/MOTION-Bus 1/23, IMON 10,465 mV/A, drei Temperaturen;erfüllt;"R250-R253, R254-R257: 23,0; IMON 10,465 mV/A nachgerechnet; IO1, IO2, IO4";
+FIRMWARE_ANFORDERUNGEN.md;FW-32;Kalibrierwerte für Spannung, Strom, Temperatur sind Parameter;teilweise;Akkustrom nicht kalibrierbar: board.c rechnet fest vsh*5/8, Parameter 0x0609 ohne Wirkung (S05_firmware.txt: 40,00 A vor und nach -10 %);bekannt: B20-11, B11-07, B11X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-33;Messrate passend zu FW-42 und FW-51;teilweise;"FW-42 ja (10-ms-Zyklus, INA 6,5 ms); FW-51 mit 2 s Verzögerung nicht";bekannt: B01-04, B06-08, B20-04
+FIRMWARE_ANFORDERUNGEN.md;FW-34;Busspannungen auf ±0,2 V bei 45 V kalibrieren;erst später messbar;"ein Abgleichpunkt; Datenblattfehler des ADC ±50 mV = ±1,15 V, Rest nach Abgleich nur messbar";bekannt: B11-04, B20-03
+FIRMWARE_ANFORDERUNGEN.md;FW-40;drei Unterspannungsstufen;erfüllt;monitor.c;
+FIRMWARE_ANFORDERUNGEN.md;FW-41;Schwellen über 30,7 V plus Messfehler;erfüllt;"min 31000 mV für alle vier Parameter; U5 höchstens 30,3-30,7 V";
+FIRMWARE_ANFORDERUNGEN.md;FW-42;Einbruch: Sperre vor der Hardware-Latch, höchstens 50 ms;teilweise;"im Normalfall 20 ms + Zyklus gegen 0,14 s Filter an U5; während einer Flash-Löschung steht der Regelzyklus (main.c, storage.c: Löschen im Regeltask)";bekannt: B20-08
+FIRMWARE_ANFORDERUNGEN.md;FW-43;Lasteinbruch über Quellwiderstand herausrechnen;erfüllt;pmu_rest_mv;siehe B06-07
+FIRMWARE_ANFORDERUNGEN.md;FW-44;Motion-Stopp bei 45,0 V, Hardware-Abschaltung erkennen;erfüllt;ov_stop_mv, HW_CHOP_FAULT, LATCH_CLEARED;
+FIRMWARE_ANFORDERUNGEN.md;FW-45;Ladezustand schätzen und Kapazität einlernen;erfüllt;"battery.c; Übernahme von Hand";
+FIRMWARE_ANFORDERUNGEN.md;FW-50;Warnung 45 A/1 s, Stopp 50 A/2 s;teilweise;siehe SW-001.c;bekannt: B06X-01
+FIRMWARE_ANFORDERUNGEN.md;FW-51;Software-Stopp vor dem Motion-Gate (57-64 A nach 0,35-0,68 s);nicht erfüllt;"nicht erfüllbar: Stopp nach 2,00 s (52, 56, 60 A), Hardware seit A3 nach 0,11-0,23 s; Text nennt noch die A2-Zeit";bekannt: B01-04, B06-08, B20-04
+FIRMWARE_ANFORDERUNGEN.md;FW-52.a;Ruhestromprüfung vorhanden;erfüllt;motion.c IDLE_CURRENT;
+FIRMWARE_ANFORDERUNGEN.md;FW-52.b;Schwelle unter der Belastbarkeit der dünnsten Leitung (13 A);nicht erfüllt;"ADC mit 12-dB-Bereich ±50 mV = ±4,8 A, dazu ±0,8 A aus U2: Grenze 12 A löst zwischen 6,5 und 17,5 A aus; J8 hat 12 A Nennstrom";bekannt: B11-03, B05X-01, B11-04, B20-03
+FIRMWARE_ANFORDERUNGEN.md;FW-60;keine selbsttätige Freigabe;erfüllt;motion.c;siehe B08-03
+FIRMWARE_ANFORDERUNGEN.md;FW-61;Freigabe in zwei Schritten mit Rückmeldung;erfüllt;PULSE 20 ms, WAIT_ARMED über IO42;siehe B20-06
+FIRMWARE_ANFORDERUNGEN.md;FW-62;gelöschtes Latch nur auf Anforderung neu setzen;erfüllt;LATCH_CLEARED mit Quittung;siehe B08-03
+FIRMWARE_ANFORDERUNGEN.md;FW-63;warten, bis der Motion-Bus die Busspannung erreicht;teilweise;als erreicht gilt Akku minus switch_check_drop_mv (3 V, einstellbar bis 10 V): bei 0,9 V/ms Rampe höchstens 3 bzw. 11 ms zu früh, danach folgt noch die Bereitmeldung des Choppers;gesehen, ohne Folge
+FIRMWARE_ANFORDERUNGEN.md;FW-64;geplantes Sperren mit Ablage der Arme;erfüllt;PARKING, arms_park_max_ms;
+FIRMWARE_ANFORDERUNGEN.md;FW-65;Prüfung des Motion-Schalters vor Freigabe und nach Stopp;erfüllt;"CHECK und post_check; Entladung ohne Antriebe rund 9 mA: 940 µF 0,3 s, 5,3 mF rund 1,8 s für 3 V";siehe B05-04, B05X-02, B20-02
+FIRMWARE_ANFORDERUNGEN.md;FW-66.a;bei Defekt keine Freigabe, Antriebe über CAN aus, herunterfahren;erfüllt;switch_defect, DRIVES_OFF, force_off nach 2 s;
+FIRMWARE_ANFORDERUNGEN.md;FW-66.b;Fehler nichtflüchtig, nur mit Service-Quittung löschbar;nicht erfüllt;"nur RAM-Merker und Protokolleintrag; nach Neustart Sperrgründe 0x0000, Freigabe ohne Quittung angenommen (S05_firmware.txt)";bekannt: B08X-01, B20X-01, B05X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-70;Fehlereingänge auswerten;teilweise;"alle sechs werden gelesen (app.c); Abfrage alle 10 ms, FLT_I von U2 steht nach dem Löschen des Latches weit kürzer an, INA_ALERT_N kann nie ansprechen";bekannt: B05-02, B20-07, B20-09, B07X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-71;LED-Zustände ohne Linux;erfüllt;led.c acht Zustände;
+FIRMWARE_ANFORDERUNGEN.md;FW-72;Ursache jeder Abschaltung protokollieren;teilweise;"Ereignisse mit Messwerten des vorigen Zyklus (events.c, Schnappschuss am Zyklusende); kurze Hardware-Meldungen werden verpasst, POWER_ON nennt den Neustartgrund nicht (app.c: Wert 0)";bekannt: B05-02, B20-07, B20-09, B07X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-73.a;Dauer und Häufigkeit von CHOP_ACTIVE_N erfassen;teilweise;gezählt wird alle 10 ms (app.c), der Chopper taktet mit rund 1-5 kHz: Einschaltdauer und Häufigkeit sind so nicht messbar;bekannt: B10-06
+FIRMWARE_ANFORDERUNGEN.md;FW-73.b;Warnung bei langer Einschaltdauer;nicht erfüllt;Parameter chop_warn_duty_permille und Ereignis CHOP_DUTY_WARN angelegt, im Code nicht verwendet;bekannt: B20-11, B11-07, B11X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-74;Chopper-Bereitmeldung nach dem Hochlauf;erfüllt;"WAIT_CHOPPER 300 ms; Hardware 12-28 ms nach Referenz (U36)";
+FIRMWARE_ANFORDERUNGEN.md;FW-75;Datenschreiber;erfüllt;recorder.c;siehe B20-08
+FIRMWARE_ANFORDERUNGEN.md;FW-80;CAN 1 Mbit/s nach Vertrag;teilweise;"can.c; Vertrag verlangt Ereignis CAN_BUS_OFF, die Firmware meldet es nicht (nur Fehlerzähler)";bekannt: B20-11, B11-07, B11X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-81;Service über UART J21, erstes Aufspielen über J11;erst später messbar;"U65 trennt RX/TX; ESP_BOOT_N und ESP_CHIP_EN liegen unmittelbar an J21; Ablauf noch nicht durchgeführt";
+FIRMWARE_ANFORDERUNGEN.md;FW-82;Update über CAN mit Prüfsumme;erfüllt;"update.c; test_update";
+FIRMWARE_ANFORDERUNGEN.md;FW-83;Neustart ohne Abschaltung;erst später messbar;"gpio_hold_en an IO14 (RTC-Pin); nur am Prototyp messbar";siehe B20-09
+FIRMWARE_ANFORDERUNGEN.md;FW-84.a;Parameter lesen, schreiben, speichern, protokollieren;erfüllt;param_service.c, PARAM_CHANGED;
+FIRMWARE_ANFORDERUNGEN.md;FW-84.b;Schalter protection_change_motion_off sperrt Schutzgrenzen bei laufenden Antrieben;teilweise;WRITE wird abgelehnt (Status 6), RESTORE_START und REVERT_ALL ändern bei laufenden Antrieben alle Grenzen und schalten den Schalter selbst aus (S05_firmware.txt: 30 A -> 50 A);neu: S05-02
+FIRMWARE_ANFORDERUNGEN.md;FW-90;Laden am Hall-Sensor erkennen;erfüllt;"battery.c; IO8";
+FIRMWARE_ANFORDERUNGEN.md;FW-91;beim Laden Motion geplant sperren;erfüllt;stop_planned = charging;
+FIRMWARE_ANFORDERUNGEN.md;FW-92;Ende des Ladens gibt nicht selbst frei;erfüllt;test_charging_in_app;
+FIRMWARE_ANFORDERUNGEN.md;FW-93.a;Signal außerhalb des Bereichs: Fehler und Sperre;teilweise;siehe CTRL-006.e;bekannt: B11-06, B20X-03
+FIRMWARE_ANFORDERUNGEN.md;FW-93.b;Nullpunkt nur ohne Ladung kalibrieren;teilweise;"app.c lehnt den Abgleich ab, sobald der angezeigte Strom über ±300 mA liegt, also ab 40 mV Abweichung; der erlaubte Bereich 1500-1800 mV ist so nicht nutzbar";bekannt: B11X-01, B20X-02
+FIRMWARE_ANFORDERUNGEN.md;FW-94;Ladestrom mitzählen;erfüllt;battery.c;siehe B11-08
+FIRMWARE_ANFORDERUNGEN.md;FW-3.1.a;Tabelle der Hardware-Grenzen: Haupt-UV 29,0 V, 0,5 s;erfüllt;siehe MAIN-003;
+FIRMWARE_ANFORDERUNGEN.md;FW-3.1.b;Motion-Latch 29,3 V, 0,1-0,2 s;erfüllt;R62/R63, C401 15 µF: 0,14 s;
+FIRMWARE_ANFORDERUNGEN.md;FW-3.1.c;Haupt-OV 43,2-47,0 V;erfüllt;43,05-47,12 V mit Leckstrom;
+FIRMWARE_ANFORDERUNGEN.md;FW-3.1.d;Motion-Überstrom „0,35-0,68 s, unverändert“;nicht erfüllt;A3: 0,11-0,23 s (C10 10 µF);bekannt: B01-04, B06-08, B20-04
+FIRMWARE_ANFORDERUNGEN.md;FW-3.1.e;eFuses 48,3-50,6 V;erfüllt;48,16-50,74 V;
+FIRMWARE_ANFORDERUNGEN.md;FW-3.1.f;Haupt-Überstrom 58-97 A;erfüllt;61,8-101,6 A (Tabellenwerte linear);
+FIRMWARE_ANFORDERUNGEN.md;FW-3.2;Pinbelegung (22 Signale);erfüllt;"alle Pins von U10 gegen board.c und Tabelle abgeglichen; vier Netze heißen auf A3 ..._ESP_N";bekannt: B01-15
+FIRMWARE_ANFORDERUNGEN.md;FW-3.3;Messbereiche;teilweise;"Teiler, IMON und INA228 nachgerechnet; B = 3380 gilt nur für TH20/TH21, nicht für den Bankfühler an J15 (NTCLE100E3103, B = 3977)";bekannt: B11-05, B20-10
+DESIGN_REVIEW_AND_BRINGUP.md;D0.a;Unterlagen, Stückliste, Schaltplan, Platine, Rechnungen gleich;nicht erfüllt;"REQUIREMENTS_TRACEABILITY.md beschreibt A2 (65 A, 2 x 10 Ohm, sieben Schienen, vier Löcher, PSMN1R0 im Motion-Gate); FIRMWARE_ANFORDERUNGEN 3.1; POWER_STAGE A3-Tabelle nennt 10 Ohm statt 1 kOhm (R400)";bekannt: B01-08, B01-16, B01-04, B01-05
+DESIGN_REVIEW_AND_BRINGUP.md;D0.b;Revision A3 durchgängig;teilweise;"Schriftfelder A3; Dokumente unter rev-a/ und Zuordnung A2";bekannt: B01-08, B01-16
+DESIGN_REVIEW_AND_BRINGUP.md;D0.c;ERC/DRC-Berichte, jede Ausnahme durchgesehen;erfüllt;"keine Ausschlüsse im Projekt (drc_exclusions leer); 30 Engstellen- und 7 Abstandsregeln mit Begründung";
+DESIGN_REVIEW_AND_BRINGUP.md;D1.a;Pfad Sicherung -> RSH1 -> Bänke -> SYS und drei Abzweige;erfüllt;TOP-001, TOP-002;
+DESIGN_REVIEW_AND_BRINGUP.md;D1.b;gemeinsames Motion-Gate, passive Arme;erfüllt;MOT-005;
+DESIGN_REVIEW_AND_BRINGUP.md;D1.c;keine Abgangssicherung, keine Vorladung;teilweise;"auf der Platine ja; externe Stückliste 15 A im Bankkabel";bekannt: B01-03, B02-01, B10X-01
+DESIGN_REVIEW_AND_BRINGUP.md;D1.d;getrennte 24-V-Messung, Chopper hinter dem Gate;erfüllt;J13/TP35/TP36 nur LIFT_24V_*, U30 an MOTION_BUS_P;
+DESIGN_REVIEW_AND_BRINGUP.md;D1.e;FET-Orientierung, Rückstromsperre;erfüllt;Drain/Source je Bank gegensinnig;siehe B04-07
+DESIGN_REVIEW_AND_BRINGUP.md;D1.f;Motion im Grundzustand aus, bewusste Rücksetzung;erfüllt;Fälle 4-15;
+DESIGN_REVIEW_AND_BRINGUP.md;D1.g;CAN-Rückgrat;erfüllt;COM-002;
+DESIGN_REVIEW_AND_BRINGUP.md;D2.a;U1 Kühlfläche bleibt ohne Netz;erfüllt;U1.25 unconnected (Netzliste);
+DESIGN_REVIEW_AND_BRINGUP.md;D2.b;U12 Fahne ist 3,3-V-Ausgang;erfüllt;U12.2 V3V3;
+DESIGN_REVIEW_AND_BRINGUP.md;D2.c;U2 ohne Pin 16;erfüllt;Netzliste U2 springt von 15 auf 17;
+DESIGN_REVIEW_AND_BRINGUP.md;D2.d;U51, U11, Q1-Q10, Q40, D63, Shunts nach Zeichnung;erfüllt;"Pin für Pin gegen die Datenblätter: TPS3431 S. 3 (VDD 1 ... ENOUT 8), INA228 Tab. 5-1 (A1 1 ... IN+ 10), PSMN1R0/1R4 Tab. 2 (G 1, S 2-6, D 7-12, Fahne 13), IPT015N10N5 (G 1, S 2-8, D Fahne), MBR10100 (K 1, A 2); Shunts Kraft 1/4, Messung 2/3";siehe B03X-41 (Fühlerpads der Shunts)
+DESIGN_REVIEW_AND_BRINGUP.md;D2.e;NC-Pins, Grenzwerte, unbestückte Optionen;erfüllt;"NC-Pins offen (U1.8/17/21, U2.11, U3/U4.19-24); C244, J13, R243, R244, R415 unbestückt";
+DESIGN_REVIEW_AND_BRINGUP.md;D3.a;Schwellen- und Zeitmodelle;erfüllt;S05_schwellen.txt;
+DESIGN_REVIEW_AND_BRINGUP.md;D3.b;native Wiederanläufe und externe Latches;teilweise;"MOT-001.d erfüllt; MAIN-001.f mit der Lücke nach einem Akku-Aussetzer";bekannt: B07-01
+DESIGN_REVIEW_AND_BRINGUP.md;D3.c;AON-Startmaske und Haltefrist;erfüllt;Maske 2,5-5,1 ms, Frist 4,80 s;
+DESIGN_REVIEW_AND_BRINGUP.md;D3.d;Shuntfehler-Unabhängigkeit entschieden;teilweise;"keine Entscheidung im Paket; technisch unkritisch (MON-004.f, S05_kelvin.txt)";neu: S05-05 (teilweise B06-10)
+DESIGN_REVIEW_AND_BRINGUP.md;D3.e;Haupt-RDS(on) bei 9,2 V entschieden;teilweise;"keine Entscheidung im Paket; Rechnungen verwenden 10-V-Werte, technisch unkritisch (MAIN-002.b)";neu: S05-05 (teilweise B06-10)
+DESIGN_REVIEW_AND_BRINGUP.md;D3.f;Motion-Start mit voller Kapazität;erfüllt;"Rechnung des Entwurfs (a3_einschalten_asf_ase.json): höchstens 0,59 der SOA bei 4,7 mF und 5 A Last; eigene Energiebilanz 4,1 J + 4,9 J in 47 ms";siehe B05-01, B06-01 (Kurzschluss)
+DESIGN_REVIEW_AND_BRINGUP.md;D3.g;Boost-Kondensator wirksam;erfüllt;C9 + C29 9,4 µF nominal gegen vier Gates mit höchstens 1,46 µC;
+DESIGN_REVIEW_AND_BRINGUP.md;D3.h;TVS-Spitzen;teilweise;keine garantierte Obergrenze (POWER_STAGE.md);bekannt: B04-02, B16-02, B16-11
+DESIGN_REVIEW_AND_BRINGUP.md;D3.i;Wiederholbelastung der Widerstände;nicht erfüllt;keine Pulskurve, Teil offen;bekannt offen: B10-07 (Bank ohne Bestellnummer)
+DESIGN_REVIEW_AND_BRINGUP.md;D4.a;Kelvin vor Flächen, getrennte INA/U1-Filter;erfüllt;MON-002.b, MON-004.c;siehe B11X-03
+DESIGN_REVIEW_AND_BRINGUP.md;D4.b;gleiche FET-Kraftwege;teilweise;"Q1-Q3/Q4-Q6 bei y 30/55/80, Shunts bei y 50: symmetrisch angeordnet; keine Aufteilungsrechnung im Paket (Prüfer B04: höchstens 4-8 %)";neu: S05-05 (teilweise B06-10)
+DESIGN_REVIEW_AND_BRINGUP.md;D4.c;kurze Gate- und Schaltschleifen;teilweise;MOTION_GATE_DRIVE 166 mm, CHOP_GATE 131 mm (99 mm Stichleitung auf In2), 0,2 mm breit;"gesehen, unkritisch (B10, B16); Folge siehe B10X-03"
+DESIGN_REVIEW_AND_BRINGUP.md;D4.d;keine Schiene überbrückt Shunt/FET;erfüllt;keine Schienen;
+DESIGN_REVIEW_AND_BRINGUP.md;D4.e;Rückleiter bis zum Stern;erfüllt;NT1-NT8;siehe B13-04, B17-14
+DESIGN_REVIEW_AND_BRINGUP.md;D4.f;vier Befestigungslöcher;teilweise;"es sind zehn (E7); Text veraltet; 1,5 mm Ring überall eingehalten (S05_geometrie2.txt)";bekannt: B19-09
+DESIGN_REVIEW_AND_BRINGUP.md;D4.g;Antennen-Sperrfläche auf allen Lagen;erfüllt;U10-Sperrfläche (220-268, 238,8-259,8), In1/In2/B frei;
+DESIGN_REVIEW_AND_BRINGUP.md;D5.a;Pinbelegung = Firmware, Strapping-Pins frei;erfüllt;IO3, IO45, IO46 offen, IO0 mit 10k nach V3V3 und J21;siehe B12-08
+DESIGN_REVIEW_AND_BRINGUP.md;D5.b;Service-Zugang speist den ausgeschalteten ESP nicht;teilweise;"RX/TX über U65 getrennt; ESP_BOOT_N und ESP_CHIP_EN (J21.4/5) und I2C (J23) liegen ohne Trennung an U10 und V3V3";bekannt: B07-09, B12-04
+DESIGN_REVIEW_AND_BRINGUP.md;D5.c;Grundzustände aller GPIO;teilweise;"Pull-Widerstände an allen Steuerleitungen; IO3 schwebt; fünf Analogeingänge liegen beim Start zwischen 1,4 und 2,0 V (Teiler, NTC), die der Hersteller dort ausschließt";bekannt: B11-01, B12-01, B12-08
+DESIGN_REVIEW_AND_BRINGUP.md;D5.d;Watchdog aus der überwachten Schleife, READY gibt nichts frei;erfüllt;FW-20, FW-60;
+DESIGN_REVIEW_AND_BRINGUP.md;D6.a;Fertiger bestätigt Lagen, Dicke 1,60-1,70 mm, Einpressprozess;teilweise;"Fertigungsangaben nennen nur „finished thickness 1.6 mm“; die Pflichttoleranz +0,10/-0,00 fehlt, Bestätigung offen";bekannt: B01-01, B17-01
+DESIGN_REVIEW_AND_BRINGUP.md;D6.b;Höhen, Polarität, Drehmoment, Kabel, Abdeckungen;nicht erfüllt;"Kabelschuhe, Leitungen, Abdeckungen, Kleber, Sicherung „nicht ausgewählt“; keine Montageanleitung für A3";bekannt: B18-04, B14-07
+DESIGN_REVIEW_AND_BRINGUP.md;D6.c;Einpressklemmen nicht löten;erfüllt;assembly notes;siehe B14-08
+DESIGN_REVIEW_AND_BRINGUP.md;D6.d;Verfügbarkeit geprüft;nicht erfüllt;BESTELLPAKET README: Lieferbarkeit der 143 Teilenummern nicht geprüft;bekannt: B01-13, B03C-08, B17-12
+DESIGN_REVIEW_AND_BRINGUP.md;D7;Bestellprotokoll durch den Projektinhaber;erst später messbar;offen;
+DESIGN_REVIEW_AND_BRINGUP.md;E0-Tor;Akkuanschluss: Sicherung, BMS, Polarität;nicht erfüllt;Sicherung nicht ausgewählt;bekannt offen: B06-05 (Prüftor E0)
+DESIGN_REVIEW_AND_BRINGUP.md;E1-Tor;erster Aufbau mit begrenzter Quelle;erst später messbar;Prüfstand-Anleitung Stufe A/B;
+DESIGN_REVIEW_AND_BRINGUP.md;E2-Tor;Antriebstest: erreichbare Trennung, J22 nicht überbrückt;nicht erfüllt;Trennstelle im Akkupfad nirgends vorgesehen;bekannt: B08X-02
+DESIGN_REVIEW_AND_BRINGUP.md;T0;unbestromte Prüfung;erst später messbar;TP3/TP4, TP7/TP8 Kelvin vorhanden;siehe B17-08, B18-06
+DESIGN_REVIEW_AND_BRINGUP.md;T1;Logik und Wecken;erst später messbar;Pflichtsignale WAKE_RAW_EN, STARTUP_GRANT, WAKE_KILL, SW_RESET_N, Latch-Ausgang ohne Messpunkt;bekannt: B19-01, B19-05
+DESIGN_REVIEW_AND_BRINGUP.md;T2;Haupt- und Motion-Anlauf;erst später messbar;"kein Messpunkt an MAIN_HGATE, MAIN_DGATE, MOTION_GATE_DRIVE, MOTION_BST; Messen an 0805-Pads";bekannt: B19-01, B19-04
+DESIGN_REVIEW_AND_BRINGUP.md;T3;Schutzschwellen;erst später messbar;TP19, TP20, TP22-TP25;siehe B19-10
+DESIGN_REVIEW_AND_BRINGUP.md;T4;Zweige;erst später messbar;TP11, TP12, TP37-TP40;
+DESIGN_REVIEW_AND_BRINGUP.md;T5;Chopper mit Energiequelle;erst später messbar;"TP26-TP30; CHOP_DRAIN ohne Messpunkt; Text rechnet mit 8,6 A statt 10,5 A";bekannt: B19-09
+DESIGN_REVIEW_AND_BRINGUP.md;T6;Module, CAN, LED;erst später messbar;Abschluss fehlt auf der PMU;bekannt: B12-02, B02X-03, B01-12
+DESIGN_REVIEW_AND_BRINGUP.md;T7;Firmware mit gesperrtem Motion;erst später messbar;"noch nicht durchgeführt; Host-Tests des Kerns 6 von 6 bestanden (eigene Kopie)";
+DESIGN_REVIEW_AND_BRINGUP.md;T8;Entscheidung zum Zusammenbau;erst später messbar;noch nicht getroffen;
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.1;Akku mit gedrücktem Taster: kein Start;erfüllt;Fall 1;
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.2;kurzer Start rund 174 ms;erfüllt;Fall 2 (0,15-0,25 s);
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.3;ohne Selbsthaltung aus nach 4,80-5,27 s, höchstens 5,4 s;erfüllt;Fall 3 min/typ/max;siehe B07-04
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.4;Selbsthaltung bis 4,7 s, gibt Motion nicht frei;erfüllt;Fall 4;
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.5;kurzer Druck im Betrieb nur Bitte;erfüllt;Fall 5;
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.6;langer Druck 4,1-9,5 s;teilweise;"Fall 6; Datenblattgrenzen 4,1-10,0 s, obere Ecke außerhalb";bekannt: B20-13
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.7;Hauptfehler nach 1-5,5 ms verriegelt;erfüllt;"Fall 7a-7c; Maske 2,5-5,1 ms";siehe B07X-02
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.8;3,3-V-Einbruch setzt Hauptlatch;erfüllt;Fall 8;siehe B19-07, B07-05
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.9;ESP-Reset oder Watchdog löscht Motion;erfüllt;"Fälle 9a, 9b; ein interner Neustart des ESP32 zieht ESP_CHIP_EN nicht, dort wirken R234 und der Watchdog";siehe B07-02, B20-09
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.10;Freigabe entfernt;erfüllt;Fall 10;
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.11;Strom-, Temperatur-, Unterspannungs-, Chopperfehler löschen U27;erfüllt;"Fälle 11; U5.1 an MOTION_FLT_N";
+DESIGN_REVIEW_AND_BRINGUP.md;Taster.12;46-V-Fehler: Motion aus, Chopper arbeitet weiter;erfüllt;CHOP_OV_OK führt nur auf D65/U34, nicht auf U33 (Netzliste);
+DESIGN_REVIEW_AND_BRINGUP.md;STOP;Abbruchkriterien und Protokoll;erfüllt;PRUEFSTAND_ANLEITUNG Abschnitt 0 und 6;siehe B19-03
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.1;jede Kennung einem Blatt, Teil, Netz, Messpunkt oder einer Rechnung zugeordnet;teilweise;alle 56 Kennungen stehen in REQUIREMENTS_TRACEABILITY.md, der Inhalt beschreibt aber A2 (MAIN-003, MOT-002, CHOP-002, PCB-002, PCB-004);bekannt: B01-08
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.2;Grenzwerte bei Anstecken, Chopper, Kabelinduktivität, Verpolung, Masseversatz;teilweise;Verpolung zerstört U1/U11 (E6), TVS-Obergrenze offen, Masseversatz durch D411-D414 begrenzt;bekannt: B03A-01, B04-02, B09-01, B16-10
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.3;Gehäuse, Pins, Kühlflächen, NC, Pulls nach Datenblatt;erfüllt;"eigene Stichprobe U1, U2, U11, U12, U51, Q1-Q10, Q40, D63, Shunts ohne Abweichung (D2); vollständige Prüfung in Bereich B03";siehe B03X-41 (Fühlerpads der Shunts)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.4;Fehler- und Freigabeleitungen definiert, wenn der ESP32 aus ist, startet oder fehlt;erfüllt;R29, R39, R216, R217, R219, R222, R212, R214, R234-R238, R241, R242, R246, R247 bzw. Pull-ups R215, R228-R233, R406, R408 (Netzliste);siehe B08-08
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.5;Motion-Gate ohne Firmware aus;erfüllt;MOT-001.c;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.6;offener oder stromloser Sperreingang hält Motion aus;erfüllt;CTRL-005.b;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.7;Wecklatch startet aus stromlosem Zustand, nie von selbst;teilweise;Fälle 1, 2, 7, 15 bestanden, 16a (battery reconnection) nicht;bekannt: B07-01
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.8;"Pegel I2C, CAN, ADC; keine Rückspeisung in stromlose Domänen";teilweise;"U60/U65, Ioff in Ordnung; J21.4, J21.5 und J23 direkt an der 3,3-V-Domäne";bekannt: B07-09, B12-04
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-S.9;Chopper-Steuerung bleibt aus der Motorseite versorgt;erfüllt;U30.8 und U30.5 an MOTION_BUS_P;siehe B02X-01
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.1;Verluste, Abschalten, Puls, SOA, Wärme mit heißem RDS(on);teilweise;"Dauerfall 50 A mit 100-°C-Werten (erwaermung.json), Einschalten gerechnet; Abschalten nur als Überschlag für die Hauptbank (0,126 J in 25 µs), für Q7-Q10 der A3 nicht";neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.2;25, 45, 50, 60, 100/120 und 150 A für 1-3 s;teilweise;"calculated.json rechnet 45, 50, 60 und 65 A mit 2,3 mOhm für alle zehn Transistoren (A2); für Q7-Q10 der A3 (3,1 mOhm heiß) nur 45 A (2,2 mOhm) und 50 A; 25 A und 100-133 A für bis zu 0,9 s fehlen, 150 A nur für die Shunts";neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.3;Gate-Ladung, Zeiten, Einzelwiderstände, Stromteilung, Empfindlichkeit gegen Layout;teilweise;"Gate-Ladung und Einzelwiderstände ja; Stromteilung und Layoutempfindlichkeit fehlen im Paket (Prüfbereich B04: höchstens 4-8 % Abweichung)";neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.4;Shunts bei Gleichstrom und Puls, Anschlusserwärmung, Messfehler durch Kupfer und Filter;teilweise;"Verlust und Puls ja; Messfehler durch Leitungen nicht im Paket. Eigene Rechnung: gemeinsames Leitungsstück von U1 und U11 unter 1 mOhm (S05_kelvin.txt), also vernachlässigbar";neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.5;Toleranzen für UV, OV, OC, SC, Chopper, ADC;erfüllt;"calculated.json, CHOPPER_MECHANICS; hier unabhängig bestätigt (S05_schwellen.txt); ADC-Fehler des ESP32 (±50 mV) fehlt";bekannt: B11-04, B20-03
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.6;Koordination darstellen: Motoren, Software, Motion, Haupt, Sicherung, BMS;nicht erfüllt;"im Paket gibt es keine Zeit-Strom-Darstellung; Sicherungskennlinie fehlt";bekannt: B06-10
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.7;Zeitglied des TPS48110 realisierbar;erfüllt;10 µF Folie, S05_schwellen.txt;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.8;Grenzen, Startausblendung, Rückregelung, Wiederanlauf der TPS26631;erfüllt;R40, R50, C20, C25, MODE offen;siehe B09-07
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.9;Chopper-Energie aus Bewegungs- und Lageenergie abschätzen;nicht erfüllt;"keine Rechnung im Paket; ersetzt durch die Vorgabe „höchstens 8,6 A“, die keine Unterlage auf Software oder Antriebe überträgt";neu: S05-05, S05-03
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-E.10;CAN: Abschluss, Stichlänge, Gleichtakt, ESD-Weg, Schirm;teilweise;"Stich 62 mm, Abschluss extern; Gleichtakt bei Masseversatz nicht gerechnet";neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-L.1;Lagenaufbau vom Fertiger bestätigt;erst später messbar;offen;bekannt: B01-01, B17-01
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-L.2;Schleifen, Symmetrie, Kelvin, Stern, Abstände, Vias, Stecker, Wärme durchgesehen;teilweise;"Rechnungen für zehn Hauptabschnitte; Abgänge J7-J12 nicht (A3-51)";bekannt: B14-04, B14-05
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-L.3;Trennung Chopper/Gate von INA228, ADC, CAN, Taster;teilweise;"INA228 (30 / 80) weit weg; CHOP_GATE läuft 99 mm auf In2 am Teiler R302-R304 vorbei bis Q42";"gesehen, unkritisch (B10, B16); Folge siehe B10X-03"
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-L.4;alle nötigen Messpunkte erreichbar;teilweise;"40 Messpunkte auf der Oberseite; Pflichtsignale ohne Punkt (siehe IL.12)";bekannt: B19-01
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-L.5;Antennen-Freiraum;erfüllt;15 mm um die Antenne kupferfrei, Funk aus;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-L.6;Durchsicht durch den Projektinhaber, zweite Fachprüfung;erst später messbar;läuft (Prüfweg M und K);
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-R.1;jeder REV_A_DESIGN-Punkt hat genaues Teil;teilweise;siehe DESIGN-COMPLETE.a;neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-R.2;jede REV_A_ASSUMPTION mit Wert, Einstellweg, Messpunkt, Messung;teilweise;A05 bis A12 beschreiben A2 (ASF, 5 Ohm, Schienen);bekannt: B01-08
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-R.3;Prüftore vor Bestromung geschlossen oder gekennzeichnet;erfüllt;E0 in allen Unterlagen als offen gekennzeichnet;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-R.4;Durchsicht durch den Projektinhaber;erst später messbar;offen;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-R.5;keine ungeprüften Ausnahmen in ERC/DRC;erfüllt;D0.c;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;V0-R.6;Inbetriebnahme mit begrenzter Quelle, ohne Antriebe, mit Trennstelle;teilweise;Trennstelle fehlt in der externen Stückliste;bekannt: B08X-02
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.1;Bereiche Akku/Haupt-FET, Motion-FET, Chopper, Analog, Digital/Funk getrennt;erfüllt;Lageplan: Haupt x 15-120/y 20-92, Motion x 125-215/y 20-92, Chopper rechts y 150-216, ESP unten rechts;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.2;FETs, Shunts, Klemmen dicht beieinander;erfüllt;RSH1 15 mm neben J1, RSH2 zwischen Q4-Q6 und Q7/Q8;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.3;45-60 A nicht nur in Leiterbahnen, beide Außenlagen, Viafelder, Kupferschiene;teilweise;Außenlagen und Vias ja, Schiene entfallen (E1);bekannt: B01-09, B02-04
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.4;parallele FETs elektrisch und thermisch symmetrisch;teilweise;"Anordnung ja; Q2/Q5 liegen auf der Achse der Shunts, Q1/Q3 25 mm daneben; keine Rechnung";neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.5;jeder Shunt-Fühler als gleiches Kelvinpaar ohne Laststrom;erfüllt;"getrennte Zweige ab den Fühlerpads; Leitungswiderstände P/N je Zweig: U1 262-302/270-274 mOhm, U11 117/129 mOhm, U2 324-333/322-332 mOhm (S05_kelvin.txt); kein Laststrom";siehe B11X-03 (Länge an RSH2)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.6;Schalt- und Gate-Schleifen kurz, fern von INA228, Teilern, CAN, Antenne, Taster;teilweise;siehe V0-L.3 und D4.c;"gesehen, unkritisch (B10, B16); Folge siehe B10X-03"
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.7;durchgehende Bezugsfläche unter CAN und Digital;teilweise;"In1 LOGIC_GND ist im unteren Bereich durch 5-V-Flächen (8 mm) unterbrochen, auch unter J16/J17; CAN-Weg J16 bis U13 nur 24 und 43 mm";gesehen, ohne Folge
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.8;Antennen-Sperrfläche am Platinenrand;erfüllt;Modulkante 15 mm vom Rand, Fläche bis y 259,8 frei;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.9;Bremswiderstandsstecker und Chopper-FET am Rand, fern vom ESP32;teilweise;"J12 am rechten Rand; Q40 43 mm vom Rand und 36 mm vom ESP-Modul; D60 3 mm und C313 20 mm neben dem Modul, an der Seite gegenüber der Antenne";gesehen, ohne Folge
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.10;Temperaturfühler an den heißesten Stellen von Shunts und FET-Bänken;nicht erfüllt;"kein Fühler an RSH1/RSH2; TH20 38 mm von RSH1, 13 mm von Q2; TH21 48 mm von RSH2, 14 mm von Q8; laeufe/erwaermung.json: bis 24 K unter der wärmsten Stelle; im Nachtrag zu E1 hingenommen";bekannt: B14-03, B11-10 (Lage hingenommen)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.11;100-V-Halbleiter in Akku- und Motion-Domäne;teilweise;"FETs, Dioden 100 V; U1 70 V, U3/U4 67 V, U11 85 V, U15 80 V hängen an der nicht garantierten TVS-Klemmung";bekannt: B04-02, B09-01, B03X-42
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.12;Messpunkte: Spannungen, Kelvin, alle Freigaben, alle Fehlerleitungen, Chopper-Gate, CAN, Massen;nicht erfüllt;ohne Messpunkt: 18 von 22 Freigabe-/Rücksetzsignalen (u. a. MAIN_EN, WAKE_RAW_EN, WAKE_KILL, MOTION_ARMED, MOTION_CLEAR_N, MOTION_PERMIT), INA_ALERT_N, ESP_WDO_N, CHOP_READY_N, MAIN_FAULT_LATCHED, CHOP_GND;bekannt: B19-01
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.13;Programmierzugang ohne Bestromung der Antriebe;erfüllt;"J21; Motion braucht SYS und Latch";
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.14;Netzbrücken an Massetreffpunkten;erfüllt;NT1-NT10;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IL.15;Mechanikannahmen dokumentiert;erfüllt;mechanik/;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IG.1;Bestellung: Teile, Footprints, Pins, Grundzustände, Messpunkte festgelegt;teilweise;Messpunkte unvollständig;bekannt: B19-01
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IG.2;Schaltplan, Layout, ERC/DRC;erfüllt;REL.a;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IG.3;Rechnungen zeigen sicheren Arbeitsbereich;teilweise;siehe V0-E;neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IG.4;Sicherung und Kennlinie vor Akkubetrieb;nicht erfüllt;offen;bekannt offen: B06-05 (Prüftor E0)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IG.5;Sperreingang vorhanden, Motion aus;erfüllt;CTRL-005;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.1;Mindestbreite 4 mm (Arme 6 mm) der Leistungsbahnen;erfüllt;S05_geometrie: alle 370 schmaleren Stücke gehören zu den drei Ausnahmegruppen, 0 ohne Gruppe;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.2;Leistungsvias mindestens 0,8/0,4 mm;erfüllt;88 kleinere Vias, alle in PWR_TAP_CONTROL;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.3;Leistungsflächen mit 1,2 mm Mindestfüllbreite;teilweise;"die übernommenen Leistungsflächen 1,2 mm; 13 neue A3-Flächen an D1, D2, D404-D406, C406, C408-C410, D415, R415 und NT9 nur 0,25 mm; die DRC-Regel „Verbindungsbreite mindestens 1,0 mm“ gilt auf den Außenlagen auch dort und meldet 0";gesehen, ohne Folge
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.4;Verbindungsbreite außen mindestens 1,0 mm;erfüllt;"DRC 0; laeufe/engstellen.log: 0 Brücken zwischen großen Flächen";siehe B13-04 (CHOPPER_N)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.5;Lastpfade mit den zwingenden Busbars beurteilt;nicht erfüllt;"Schienen entfallen; Regeltext nicht nachgezogen";bekannt: B01-16
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.6;Ausnahmegruppen eingefroren, Prüfskript audit_high_current.py;teilweise;"die Erfassung high-current-tap-capture.json gehört zur entfernten 360-mm-Platine; für A3 sind die Gruppen (436/16/6 statt 480/6/6) im Arbeitsprotokoll neu bewertet und durch nachweise/engstellen_a3.json ersetzt; keine dünne Leistungsbahn außerhalb der Gruppen (S05_geometrie.txt)";bekannt: B01-16 (Regeltext veraltet)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.7;Schutzdioden und Massen nicht in den Ausnahmegruppen;erfüllt;D1, D2, D60, D61, D404-D406 hängen an Flächen (engstellen.log);
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.8;nach jeder Kupferänderung neue Engstellenprüfung;erfüllt;nachweise/engstellen_a3.json, laeufe/engstellen.log;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E1;J1-J6 beidseitig massiv, 1,475 mm;erfüllt;48 Bohrungen 1,475 mm, Land 2,10 mm, Flächen F und B;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E2;RSH1/RSH2 vier Kraftfächer;erfüllt;6 Vias je Kraftpad;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E3;Q1-Q10 jeder Anschluss angebunden;erfüllt;engstellen.log ohne Q-Pads;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E4;BC1-BC15 Kontaktwiderstand;erfüllt;entfallen mit E1;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E5;BATT_N unter SYS-Abgang über B.Cu und BB7;teilweise;"BB7 entfallen; B 50 mm und In2 42 mm bei x 112-118 (Arbeitsprotokoll), Rückleiter trägt 1,63 W bei 50 A";gesehen, ohne Folge
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E6;Arme und NT1/NT2;erfüllt;ARM_L_N 921 µOhm, ARM_R_N 347 µOhm je Weg;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E7;Q40/J12: 9,3 A Anfangsstrom, Drainhals 3 mm;teilweise;"Strom jetzt 10,3-11,9 A; CHOP_DRAIN nur auf F, nicht nachgerechnet";bekannt: B13-04, B01-07
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E8;Drive/Lift Rückwege;erfüllt;"DRIVE_N 1805 mm² auf F; LIFT_N je 1279 mm² auf In1 und In2";
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;HC.E9;U3/U4/J11 Zuleitungen;erfüllt;0,25/0,8/1,25 mm nur in den Gruppen;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.1;Akku ±: M5 oder Klemme mit mindestens 70 A;erfüllt;J1, J2 Würth 7461103, 160 A bei 20 °C;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.2;linker Arm: verriegelt, 4 mm², 25 A dauernd;erfüllt;J3, J4 7461103 M5;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.3;rechter Arm wie IF.2;erfüllt;J5, J6 7461103 M5;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.4;Fahrantrieb: 2-polig, rund 8 A Spitze, 1,5 mm²;erfüllt;J7 Phoenix 1776508 mit Schraubflansch, 12 A Nennstrom;siehe B14-01, B06-09
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.5;Lift-Wandler: 2-polig, 4-5 A, 1 mm²;erfüllt;"J8 1776508; Wandler kann 20 A Ausgang";siehe B14-01, B06-09
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.6;24-V-Klemme: Servicestecker, unbestückt;erfüllt;J13 unbestückt, TP35, TP36;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.7;PC-Wandler: rund 3 A, 0,75 mm²;erfüllt;J9 1776508;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.8;5-V-Wandler Eingang;erfüllt;J10 1776508;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.9;5 V zurück: bis 5 A, 1 mm²;erfüllt;J11 1776508;bekannt: B09-05
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.10;Bremswiderstand: verriegelt, über dem 8,6-A-Puls;teilweise;"J12 1776508, 12 A; der Puls beträgt jetzt 10,5 A bei 43 V und bis 11,3-11,9 A bei 46,34 V";bekannt: B01-07
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.11;LED-Leiste: verriegelt, 3-polig;erfüllt;J18 Phoenix 1776511;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.12;Taster: verriegelt, 2- oder 3-polig;nicht erfüllt;J20 ist eine Stiftleiste TSW-102 ohne Verriegelung;bekannt: B03B-03, B18-05, B08-06
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.13;"Sperreingang J22: verriegelt; offen, stromlos, abgezogen = Motion aus";nicht erfüllt;"Verhalten erfüllt (CTRL-005); der Stecker ist eine Stiftleiste TSW-103 ohne Verriegelung und baugleich mit J23";bekannt: B03B-03, B18-05, B08-06
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.14;CAN: JST GH 4-polig;erfüllt;J16, J17 BM04B-GHS-TBT;bekannt: B03B-06
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.15;NTC und Service: verriegelt, 0,14-0,25 mm²;teilweise;"J14, J15 Phoenix mit Schraubflansch, J24 JST GH; J21, J23 Stiftleisten ohne Verriegelung";bekannt: B03B-06
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.16;keine XT-Stecker;erfüllt;Stückliste;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;IF.17;Mechanikannahme: Umriss, vier Löcher, Antenne am Rand, Kühlkontakt;teilweise;"280 x 260 mm, zehn Löcher (E7); Antenne 15 mm innerhalb des Rands, Funk aus";gesehen, ohne Folge
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.1;vollständiges KiCad-Projekt, vierlagig;erfüllt;17 Blätter, 458 Symbole, Parität 0;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.2;Zuordnung jeder Kennung;teilweise;alle 56 vorhanden, Inhalt teilweise A2;bekannt: B01-08, B01-16
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.3;Stückliste mit Hersteller, Gehäuse, Nennwerten, Lebenszyklus, Lieferant, Ersatzteil;teilweise;A3_STUECKLISTE_PLATINE.csv hat nur Referenz, Stück, Teilenummer, Wert, Footprint, Bestückung;bekannt: B01-13, B03C-08
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.4;FET-Rechnungen für 25, 45, 50, 60, 120 A und 150 A/1-3 s;teilweise;siehe V0-E.1 bis V0-E.3;neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.5;Shunt: Verlust, Puls, Kelvinfehler, Schwellen;teilweise;siehe V0-E.4;neu: S05-05 (teilweise B06-10)
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.6;Selektivität mit Toleranzen;nicht erfüllt;siehe V0-E.6;bekannt: B06-10
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.7;Chopper: Schwellen, Leistung, Puls, SOA, Stecker, Wärme;teilweise;CHOPPER_MECHANICS.md rechnet mit 5 Ohm statt 4,1 Ohm;bekannt: B01-07
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.8;eFuse: Grenze, Zeitglied, Wiederholung;erfüllt;"calculated.json, R40/R50, MODE offen; Überspannungsteiler in ENTSCHEIDUNGEN E2e";
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.9;Steckertabelle und Kabelbaumströme;teilweise;Tabelle beschreibt teilweise A2 (J12, J15, J16/J17, J22, J24);bekannt: B03B-08
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.10;Zeitdiagramm für Start, Halten, kurzen und langen Druck;teilweise;"Zeiten nur als Text und Tabelle (WAKE_IO.md, DESIGN_REVIEW); Ablauf hier nachgebildet (S05_ablauf.txt)";gesehen, ohne Folge
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.11;ERC/DRC ohne ungeprüfte Ausnahmen;erfüllt;D0.c;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.12;Bestückungszeichnung, Gerber, Bohrdaten, Positionen, Stückliste;teilweise;Bestückungszeichnung fehlt, der Rest liegt vor (laeufe/gerber.log ohne Abweichung);bekannt: B17-08
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.13;REV_A_ASSUMPTIONS.md vollständig;teilweise;A02, A04 bis A06, A08, A12 beschreiben A2;bekannt: B01-08, B01-16
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.14;REV_B_VALIDATION.md;erfüllt;B01-B14 vorhanden;
+verification-plan.md V0 / interfaces-and-layout.md / HIGH_CURRENT_RULES.md;LI.15;Freigabedaten: Prototyp, keine Produktion;erfüllt;release-status.json, alle Freigaben false;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E0.1;Grundsatz Software zuerst, Hardware dahinter;teilweise;siehe FW-00;bekannt: B01-04, B06-08, B20-04
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E0.2;Kurzschluss, Chopper, Watchdog, Startfenster, Latch bleiben Hardware;erfüllt;U1, U2, U32/U33, U51, U21, U27;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.1;BB1-BB7, NB1-NB8 entfallen;erfüllt;Netzliste ohne BC1-BC15;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.2;BATT_N bei x 206-220 durchgehend, Rückleiter verbreitert;erfüllt;"laeufe/stromverteilung.log Abschnitt I 650 µOhm, 1,63 W; Flächen F/In2/B";siehe B17-14
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.3;ARM_R_N auf 12 mm;teilweise;10,6 mm (Arbeitsprotokoll 3c), 0,22 W bei 25 A;hingenommen (A3_ARBEITSPROTOKOLL)
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.4;Vias an Shunts und FET-Fahnen;erfüllt;"85 zusätzliche; je Kraftpad 6";
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.5;Verluste neu gerechnet;erfüllt;4,69 W, von mir über laeufe bestätigt;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.6;externe Stückliste, MECHANICAL_BUILD.md, Schienendatei angepasst;teilweise;"Stückliste ja; MECHANICAL_BUILD.md nur Hinweis, keine Montageanleitung für A3";bekannt: B18-04, B14-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.7;requirements.yaml zu PCB-002;nicht erfüllt;PCB-002 weiter LOCKED mit Kupferschiene;bekannt: B01-09, B02-04
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E1.N.1;Nachtrag: RSH1 bleibt, Temperaturstufen der Firmware berücksichtigen den Fühlerabstand;teilweise;"60/70/80 °C an TH20/TH21; eingebaut (40 °C, 5 W/m²K) erreicht TH21 70 °C schon bei 38,6 A und 80 °C bei 44,5 A Dauerstrom; 45 A normal (SW-001) und 50 A (BAT-002) sind so nicht dauernd fahrbar";bekannt: B14-02, B11-10, B06X-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;BMS.1;jede Abschaltung mit oberer Toleranz unter 150 A und schneller als 1 s;erfüllt;Haupt-Kurzschluss 133 A, Haupt-Überstrom 101,6 A nach höchstens 0,75 s (nativ 0,90 s);
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;BMS.2;50 A dauernd hält die Software ein;teilweise;siehe SW-001.c: nur bei gleichmäßigem Strom;bekannt: B06X-01
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A5.1;Rückspeisung aller Antriebe zusammen höchstens 8,6 A, begrenzt durch Bewegungssteuerung;nicht erfüllt;in keinem Vertrag (pmu-linux.md, lifecycle-manager.md, system-lifecycle.md), keiner FW-Nummer und keinem Prüfschritt als Anforderung an Software oder Antriebe;neu: S05-03
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A5.2;Bank 2 x 8,2 Ohm;teilweise;"Wert in CHOP-002; Bestellnummer offen; PCB-006, FW-73, DESIGN_REVIEW, HIGH_CURRENT_RULES nennen weiter 8,6/9,3 A";bekannt: B01-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A5.3;Firmware überwacht nur, Warnung über 43,5 V;erfüllt;OV_WARN;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2a.1;Q7-Q10 linearfest;erfüllt;PSMN1R4-100ASEJ (Änderung mit E13/F10);
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2a.2;47 nF in Reihe mit 10 Ohm;nicht erfüllt;"C400 47 nF, R400 ist 1 kOhm; Wirkung auf die Rampe 0,04 V, beim Abschalten günstiger; Entscheidung und POWER_STAGE.md nicht nachgezogen";bekannt: B01-05, B05-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2a.3;Rampe 47 ms, 3,9 A;erst später messbar;"nachgerechnet 46 ms bei 43 µA in 47 nF; Messung V3";
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2b;R259 330 kOhm;erfüllt;2,93 V am Knoten, R410 330k zum ESP32;siehe B12-09
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2c;80 A, Zeitglied bleibt;erfüllt;MAIN-003.e/f;siehe B04X-01, B06X-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2d.1;C6 47 µF, rund 0,5 s, Taster nicht betroffen;teilweise;"Verzögerung siehe MAIN-003.b; der Taster ist betroffen: Start kurz nach dem Anstecken wird verriegelt (MAIN_UVLO lädt mit rund 0,47 s)";bekannt: B07-03
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2d.2;Filter an U5 0,1-0,2 s;erfüllt;C401 15 µF, R416;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2d.3;Isolationswiderstand von C6 vor der Bestellung prüfen (mindestens rund 1 MOhm);nicht prüfbar;"die TDK-Spezifikation nennt keinen Wert, sondern verweist auf die Produktseite; 1 MOhm parallel zu R26 hebt die Schwelle um 1 %, 0,2 MOhm um 5 %";bekannt: B03C-04, B04-06
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2e;R43/R53 402 kOhm, Wandler mindestens 51 V;teilweise;"48,2-50,7 V; DDR-30L-5 75 V; PC-Wandler nur Verkäuferangabe 60 V";bekannt offen: B09-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E2f;Chopper-Schwellen bleiben;erfüllt;R304 10,0k;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E3.1;keine Sicherungen in den Abgängen;teilweise;siehe TOP-005 (Bankkabel);bekannt: B01-03, B02-01, B10X-01
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E3.2;Schutz durch Ruhestromprüfung FW-52;nicht erfüllt;Prüfung wegen ADC-Fehler 6,5-17,5 A statt 12 A;bekannt: B11-03, B05X-01, B06-09
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E3.3;Akkuleitung 6 mm² Silikon;erfüllt;externe Stückliste EXT_AKKUKABEL;siehe B14-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E3.N;Lift-Wandler 20 A ohne Sicherung;erfüllt;"Restrisiko angenommen; J8 12 A";bekannt: B14-01, B06-09 (E3, Nachtrag, angenommen)
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4a.1;Arme vor geplantem Abschalten ablegen;erfüllt;FW-64;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4a.2;Ablageposition und Rückmeldung in Linux/ROS;teilweise;"Kennzeichen ARMS_PARKED vorhanden; Ablageposition nirgends festgelegt";offen laut FIRMWARE_ANFORDERUNGEN Abschnitt 5
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4b.1;Schalterprüfung vor Freigabe und nach Stopp;erfüllt;FW-65;siehe B05-04, B20-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4b.2;zweiter Weg über Hauptschalter;erfüllt;force_off;siehe B08-04, B05X-03
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4b.3;Roboter bleibt bis zur Reparatur gesperrt;nicht erfüllt;"Sperre nur im Arbeitsspeicher; nach Aus/Ein wieder freigebbar, wenn die Prüfung einmal besteht";bekannt: B08X-01, B20X-01, B05X-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4b.4;Entladewiderstand, falls Entladung zu langsam;erst später messbar;R415 vorgesehen, unbestückt;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4c.1;J22 einkanalig auf das Latch;erfüllt;Netzliste;bekannt: B08-01, B03B-03, B18-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4c.2;Schutzwiderstand an Pin 1;erfüllt;R401 220 Ohm: 15 mA bei Kurzschluss;siehe B08-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4c.3;Kontaktstrom einige mA;erfüllt;1,70 mA;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4c.4;ESD-Dioden an Pin 1 und 2;erfüllt;D400, D401;siehe B08-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E4c.5;Leseeingang;erfüllt;R402 an IO47;siehe B08-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E5.1;galvanisch getrennter 5-V-Wandler;erfüllt;DDR-30L-5;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E5.2;Stecker an J11 mechanisch kodiert;nicht erfüllt;"J7-J12, J14, J15 alle 1776508; EXT_MATE_2P acht gleiche 1777989, keine Kodierprofile in der Stückliste; GESAMTUEBERSICHT nennt J11 „Stecker kodiert (E5)“";bekannt offen: B09-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E5.3;Kabel beschriften;erst später messbar;EXT_CABLES offen;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E5.N;Einsteller auf 5,0 V sichern, in die Montageanleitung;nicht erfüllt;"es gibt keine Montageanleitung für A3 (manufacturing/README.md); nur Hinweis in der externen Stückliste";bekannt: B18-04, B09-06
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E6.1;J2 um 180° gedreht;teilweise;"in der Platinendatei 180°; alle acht Stifte liegen auf demselben Netz und das Lochbild ist symmetrisch, auf der Platine kennzeichnet nichts die Lage";bekannt: B03B-01, B15-03, B17-07, B18-03
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E6.2;Plus/Minus und Ausrichtung groß gedruckt;teilweise;"BATT +, BATT -, KABEL; der Pfeil liegt bei J2 (20 / 112) wie bei J1 6 mm oberhalb der Mitte, also auf der Seite von J1 statt auf der gedrehten Seite";bekannt: B15X-01, B03B-01
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E6.3;Isolierkappen;teilweise;EXT_KAPPEN steht in der externen Stückliste, Teil „nicht ausgewählt“, ohne Temperaturangabe;bekannt: B18-04, B14-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E6.4;Gegenhalten in der Montageanleitung;teilweise;steht in CONNECTOR_ASSEMBLY.md (Stand A2), nicht in einer A3-Anleitung;bekannt: B18-04, B14-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E7.1;höchstens sechs neue Löcher;erfüllt;H5-H10;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E7.2;1,5 mm kupferfrei um jedes Loch;erfüllt;kleinster gemessener Wert 1,5 mm auf allen Lagen (S05_geometrie2.txt);siehe B18-01, B15-02, B13X-01
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E7.3;C312, C313, D63 kleben, Fahne isolieren;erst später messbar;"vier Sperrflächen; Kleber und Isolierung „nicht ausgewählt“";"bekannt: B18-04, B18-07; siehe B15-01"
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E7.4;Durchbiegung und Lochzeichnung;erfüllt;mechanik/;siehe B18-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E8.1;kein Schutzlack, 42-V-Stellen 0,4 mm;erfüllt;"Regel in .kicad_dru, DRC 0; sieben benannte Ausnahmen";siehe B15-06, B15-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E8.2;Flussmittelreste nach dem Bestücken entfernen;nicht erfüllt;in HomeMy_PMU_A3_assembly_notes_EN.txt keine Vorgabe zu Flussmittel oder Reinigung;bekannt: B15-04, B17-09
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E9;Kontonamen, zurückgestellt;nicht prüfbar;betrifft nicht die Hardware;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E10.1;Hall-Eingang mit Strombegrenzung, Serienwiderstand, ESD, Filter, Pull-down;erfüllt;U401 40 mA, R404 1k, D402/D403, C404 100 nF, R403 100k;siehe B03X-21
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E10.2;Kurzschluss im Sensorkabel lässt 3,3 V stehen;erfüllt;"U401 TPS22943; C402 1 µF und C405 22 µF davor";
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E10.3;Signal an IO8;erfüllt;HALL_ADC U10.12;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E10.4;Sperre betrifft alle Antriebe;erfüllt;gemeinsames Motion-Gate;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E10.5;Rückfallweg: ohne Sensor Laden nur ausgeschaltet;nicht erfüllt;"ohne Sensor liest IO8 0 V, die Firmware sperrt Motion dauernd (HALL_SIGNAL_INVALID, Stufe fehler); hall_valid_min_mv lässt höchstens 100 mV zu; kein Parameter „kein Sensor“";neu: S05-04
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E11.1;drei Stufen, schnelle Stufe, Ladezustand;erfüllt;SW-002;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E11.2;Stufe 1: Meldung und LED;teilweise;"Ereignis ja; LED bleibt grün (S05_firmware.txt: Zustand 3)";neu: S05-04
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E12.1;Update im Betrieb mit Rückfall;erfüllt;update.c, storage.c;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E12.2;Selbsthaltung über Neustart;erst später messbar;IO14 RTC-fähig;siehe B20-09
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E12.3;Werkstattanleitung;erfüllt;PRUEFSTAND_ANLEITUNG.md Stufe A (Entwurf);siehe B19-03 bis B19-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F1;neuer Ordner A3;erfüllt;vorhanden;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F2;C10 10 µF WIMA 100 V;teilweise;"bestückt wird TDK B32522C0106J000 63 V; Wert gleich, an 1,3 V unkritisch";unkritisch, begründet in der Vorprüfung
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F3;J22-Werte;erfüllt;220/220 Ohm, 1,5k, 100 nF;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F4;Hall-Sensor, Lastschalter statt Sicherung;erfüllt;TPS22943DCKR;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F5;PC-eFuse-Fehler an IO15;erfüllt;R408, R409 10k;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F6.a;Bereitmeldung nach Ruhestromprinzip;erfüllt;U400 über R405 aus CHOP_FAULT_PWR, IO48 low = bereit;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F6.b;Komparator U32 deckt die Plausibilitätsprüfung der Firmware ab (Bus über 43,5 V, Chopper nicht aktiv);nicht erfüllt;"steht in keiner FW-Nummer, keinem Ereignis, keinem Code; Versuch: 20 s bei 44,5 V ohne Chopper-Aktivität bleiben die Antriebe freigegeben, nur OV_WARN (S05_firmware.txt)";bekannt: B10-03
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F7.a;NT9 robust;erfüllt;Brücke 4 x 2 mm, vier Vias 0,8/0,4;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F7.b;zwei Schottky-Paare an zwei Stellen;teilweise;D411-D414 MBR140SFT1G vorhanden, aber alle 4,9-12,4 mm neben NT9 (S05_a3liste.txt);bekannt: B13X-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F7.c;0,55 V Versatz unter den Low-Schwellen prüfen;teilweise;"Nachweis fehlt im Paket; eigene Rechnung: MAIN_EN über R417/R29 halbiert 0,28 V < 0,41 V, MOTION_GATE_EN bis rund 0,65 V < 0,8 V, also ausreichend";gesehen, ohne Folge
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F8;42-V-Regel mit Ausnahmen;erfüllt;E8.1;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F9.a;A3-07 SHDN 82k;erfüllt;"R46, R56; sicher ein ab 26,9 V";
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F9.b;A3-17 Serienwiderstände 10k an IO35-IO38;teilweise;R410 330k, R411-R413 100k (Arbeitsprotokoll nennt den Grund);bekannt: B01-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F9.c;A3-18/19 Schottky-Dioden;erfüllt;D404-D406;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F9.d;A3-20 ESD-Dioden;erfüllt;D407-D410;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F9.e;A3-22 Platz für Entladewiderstand;erfüllt;R415;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F9.f;A3-35 2 mm vom Rand;erfüllt;größte x-Lage 278,0 mm;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F9.g;A3-36 Q11 als Paar;nicht erfüllt;nicht umgesetzt, am 2026-12-18 so entschieden;entschieden, siehe B13-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F10;PSMN1R4-100ASEJ, Datenblatt vergleichen;erfüllt;Product data sheet 20.10.2025 liegt vor;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;E13.F11;nur Prüfsumme;erfüllt;SHA-256 in update.c, keine Signatur;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;D415.N;Klemmdiode bleibt, Messung bei Kurzschluss;erst später messbar;Netzliste D415 an MOTION_GATE_DRIVE/MOTION_COMMON;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;MAT.N;FR-4 Tg 130;erfüllt;Fertigungsangaben Tg 125-135 °C;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;FWN.1;Temperaturstufen 60/70/80 °C;erfüllt;Parameter 600/700/800 dC;"bekannt: B14-02, B11-10; siehe B20-01, B11-02 (offener Fühler)"
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;FWN.2;Schutzgrenzen jederzeit änderbar, Schalter vorhanden;teilweise;siehe FW-84.b;neu: S05-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;FWN.3;Abschalten bei Nichtgebrauch „nie“;erfüllt;idle_poweroff_min 0;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;FWN.4;WLAN und Bluetooth aus;erfüllt;sdkconfig BT aus, kein Aufruf von WLAN;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;FWN.5;Service-Seite fragt bei Schutzgrenzen nach;nicht prüfbar;Linux-Dienst, nicht Teil dieser Prüfung;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;GRENZ.N;feste Grenzen bestätigt;erfüllt;pmu-parameters.yaml stimmt mit dem Nachtrag überein;siehe B20-03, B06-07, B20X-04
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;FW74.N.1;Platine unverändert, Bereitmeldung nach dem Hochlauf;erfüllt;FW-74;siehe B04-04, B02X-01 (Restrisiko falsch begründet)
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;FW74.N.2;Wegfall im Betrieb: geplanter Stopp, über 43,5 V sofort;erfüllt;app.c chop_loss, ov_no_chop;siehe B04-04, B02X-01
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-01;R43, R53 402 kOhm 0,1 %;erfüllt;Netzliste (S05_a3liste.txt);
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-02;R259 330 kOhm;erfüllt;Netzliste;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-03;R22 14,7 kOhm, R64 301 Ohm;erfüllt;Netzliste;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-04;C6 47 µF X5R 6,3 V, Isolationswiderstand vorher prüfen;teilweise;"C2012X5R0J476M125AC bestückt; Prüfung des Isolationswiderstands (mindestens 1 MOhm) nicht belegt";bekannt: B03C-04, B04-06
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-05;Q7-Q10 PSMN1R4-100ASEJ;erfüllt;Netzliste;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-06;C10 10 µF;erfüllt;"TDK B32522C0106J000 63 V statt der genannten WIMA-Type 100 V; an 1,3 V unkritisch";
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-07;R46, R56 82 kOhm;erfüllt;Netzliste;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-10;47 nF in Reihe mit 10 Ohm;nicht erfüllt;"C400 47 nF, R400 ist 1 kOhm; Rampe unverändert, Text nicht nachgezogen";bekannt: B01-05, B05-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-11;C401 15 µF an U5;erfüllt;Netzliste;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-12;J22 mit 220/220 Ohm, 1,5 kOhm, 100 nF, zwei ESD-Dioden;erfüllt;R401, R239, R238, C243, D400, D401;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-13;MOTION_PERMIT über 1 kOhm an IO47;erfüllt;R402, Netz MOTION_PERMIT_SENSE an U10;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-14;Hall-Eingang J24;erfüllt;J24, U401, R403, R404, C404, D402, D403;siehe B03X-21
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-15;Bereitmeldung an IO48, Pull-up 10 kOhm;teilweise;"U400, R405 4,7 kOhm, R407 10 kOhm; Pull-up R406 ist 22 kOhm";bekannt: B01-05, B05-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-16;PC-eFuse-Fehler an IO15;erfüllt;R408, R409 je 10 kOhm;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-17;10 kOhm in Reihe an IO35-IO38;nicht erfüllt;R410 330 kOhm, R411-R413 100 kOhm;bekannt: B01-05, B05-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-18;Schottky-Diode an SYS_BUS_P;erfüllt;D404 STPS3H100U;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-19;Schottky-Dioden an J9, J10;erfüllt;D405, D406 PMEG10020ELR;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-20;ESD-Dioden an J20, J14, J15, LED;erfüllt;D407-D410;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-21;zwei antiparallele Paare an zwei Stellen, z. B. bei U1 und U2;teilweise;D411-D414 alle neben NT9;bekannt: B13X-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-22;Platz für Entladewiderstand;erfüllt;R415 unbestückt an MOTION_BUS_P/BATT_N;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-30;D1, D2, D60, D61 breit und mit mehreren Vias 0,8/0,4 angebunden;teilweise;"BATT_N- bzw. CHOPPER_N-Seite je vier Vias 0,8/0,4, Busseite in der Fläche; die vier Vias an D1.2 schmelzen bei einem Kurzschluss der Diode vor der Akkusicherung";bekannt: B14X-01
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-31;Schienen entfernt, BATT_N durchgehend, ARM_R_N 12 mm, Vias ergänzt;teilweise;"bis auf ARM_R_N (10,6 mm) umgesetzt; keine BB-/NB-/BC-Bauteile in der Netzliste";hingenommen (A3_ARBEITSPROTOKOLL)
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-32;NT9 mindestens 2 mm mit mindestens vier Vias, NT10 ebenso;erfüllt;"je zwei Pads 2 x 2 mm; NT9 sieben Vias im LOGIC_GND, BATT_N in der F-Fläche; NT10 vier und neun Vias";
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-33;42-V-Abstandsregel 0,4 mm;erfüllt;Regel in .kicad_dru, DRC 0;siehe B15-06, B15-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-34;Landmuster, Pin-1-Marken (auch J1-J6), Paste, V3V3 an U51, D63 1,3 mm;teilweise;"Padabstände 0,20 mm und mehr, D63 1,3 mm, V3V3 läuft um U51 herum; an J1-J6 fehlt die Marke";bekannt: B03B-01, B15-03, B15X-01, B18-03
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-35;MOTION_BUS_P mindestens 2 mm vom rechten Rand;erfüllt;größte x-Lage der Fläche 278,0 mm, Bahnen und Vias bis 249,4 mm;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-36;Q11 als Leitungspaar;nicht erfüllt;nicht umgesetzt, vom Projektinhaber am 2026-12-18 so entschieden;entschieden, siehe B13-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-40;J2 gedreht, Polaritäts- und Ausrichtungsdruck;teilweise;siehe E6.1 und E6.2;bekannt: B03B-01, B15-03, B15X-01, B18-03
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-41;sechs neue Löcher, Ring 1,5 mm um alle zehn, Lochzeichnung;erfüllt;H1-H10, kleinster Abstand 1,5 mm auf allen Lagen (S05_geometrie2.txt), mechanik/;siehe B18-01, B15-02, B13X-01
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-42;Halter oder Kleber für C312/C313 und D63, Isolierung der Fahne;teilweise;"zwei Klebeflächen und Sperrflächen; Kleber und Isolierung nicht ausgewählt; C3 (33 µF, Rastermaß 27,5 mm) nicht bedacht";bekannt: B18-04, B18-07
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-43;Durchbiegung nachgerechnet;erfüllt;"0,34 mm bei 10 N an elf Punkten; Ecke unten rechts nicht erfasst";bekannt: B18-02
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-50;ERC 0, DRC 0, Parität 0, nichts offen;erfüllt;laeufe/a3_pruefen.log;
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-51;Leistungspfade mit Breiten- und Stromkriterium;teilweise;zehn Hauptabschnitte gerechnet, kein Grenzwert, Abgänge J7-J12 nicht;bekannt: B14-04, B14-05
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-52;Fertigungsdaten, Stückliste, Stromlaufplan neu;erfüllt;"laeufe/gerber.log ohne Abweichung; Stromlaufplan mit einzelnen falschen Zahlen";siehe B01-10
+ENTSCHEIDUNGEN.md, AENDERUNGSLISTE_A3.md;A3-53;Unterlagen angepasst;teilweise;REQUIREMENTS_TRACEABILITY, REV_A_ASSUMPTIONS, FIRMWARE_ANFORDERUNGEN 3.1, HIGH_CURRENT_RULES weiter A2/A1;bekannt: B01-08, B01-16

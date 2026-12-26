@@ -1,0 +1,4 @@
+heute 100n         unguenstige Ecke: tiefste Spannung an U61.2 waehrend 1 ms Oeffnung 0.000 V; Ausgang U61.4 faellt nach 0.067 ms -> Freigabe-Latch geloescht
+B08-06 1u          unguenstige Ecke: tiefste Spannung an U61.2 waehrend 1 ms Oeffnung 1.008 V; Ausgang U61.4 faellt nach 0.679 ms -> Freigabe-Latch geloescht
+nur C243 2,2u      unguenstige Ecke: tiefste Spannung an U61.2 waehrend 1 ms Oeffnung 1.660 V; Ausgang U61.4 bleibt high
+T08-01 2,2u/120R   unguenstige Ecke: tiefste Spannung an U61.2 waehrend 1 ms Oeffnung 1.853 V; Ausgang U61.4 bleibt high

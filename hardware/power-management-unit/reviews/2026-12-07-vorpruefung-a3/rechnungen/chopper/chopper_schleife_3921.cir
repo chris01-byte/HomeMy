@@ -1,0 +1,94 @@
+* PMU A3-Vorpruefung: Bremschopper-Regelschleife mit 3921 uF
+* Aufruf ueber simulationen.py (ersetzt .param-Zeilen und TVS-Werte); einzeln: ngspice -b chopper_schleife_3921.cir
+* Aufgebaut auf chopper_regelschleife_original.cir (Kopie aus dem Repository). Uebernommen: U30 TPS7A4001 und U32A (LM2901)
+* (U32A nur in der Gegenprobe) als Herstellermodell, Teiler, Rueckkopplung 2,69 MOhm vom Gate, Gate-Widerstaende.
+* Geaendert, weil das Original mit grosser Buskapazitaet oder begrenzter Schrittweite nicht konvergiert ("timestep too small"
+* am Gate von Q40): Treiber U33 und Q40 sind hier Schalter (Treiber: Schwellen 2,2/1,2 V, 5 Ohm / 0,4 Ohm; Q40: 1,5 mOhm,
+* Schwelle 3,3 V, Ciss 12 nF, Coss 2 nF). Die Schaltflanken mit Herstellermodellen rechnet chopper_schaltflanke.cir.
+* Komparator U32A: Verhaltensmodell (Verstaerkung, 1 us Verzoegerung, offener Kollektor), weil das Herstellermodell LM2901
+* mit begrenzter Schrittweite am Treiberschalter haengen bleibt. Gegenprobe mit LM2901 ohne Schrittweitenbegrenzung:
+* simulationen.py, Fall "Gegenprobe".
+* Neu: Antriebskapazitaet CEXT hinter Kabel (10 mOhm + 1 uH, ESR 30 mOhm: Annahmen), Rueckspeisung ab 8 ms auf der
+* Antriebsseite, TVS D60/D61 (SMCJ43A als Diode mit BV). Der 46-V-Komparator wirkt nicht zurueck (Motion-Stopp beendet die
+* Rueckspeisung nicht). Referenz ideal 2,5 V; U36/Q41-Q44 fehlen (IN- = Freigabe dauernd); typische Modellwerte.
+.param R304=10k
+.param IREGEN=5
+.param CEXT=2981u
+.param RBANK=5
+.param LBANK=2u
+.lib "modelle/tps7a4001_trans.lib"
+.lib "modelle/lm2901.lib"
+VPRE pre 0 PWL(0 0 3m 42)
+DPRE pre bus DPRE
+.model DPRE D(IS=1e-9 RS=0.05)
+IREG 0 ext PWL(0 0 8m 0 8.05m {IREGEN})
+CBUS bus cb 940u
+RESR cb 0 12.5m
+RCAB bus ex1 10m
+LCAB ex1 ext 1u
+CEXT ext ce {CEXT}
+RESRE ce 0 30m
+R332 bus 0 22k
+C300 bus 0 1u
+D60 0 bus DTVS
+.model DTVS D(BV=50.3 IBV=1m RS=0.88 CJO=1n)
+XU30 v10 0 bus bus fb 0 TPS7A4001_TRANS
+R300 v10 fb 75k
+R301 fb 0 10k
+C301 v10 0 10u
+VREF ref 0 2.5
+R302 bus st 160k
+R303 st sense 1.4k
+R304 sense 0 {R304}
+C305 sense 0 100p
+RFB gate sense 2.69meg
+*XU32A sense ref v10 0 req LM2901
+BCMP cmpi 0 V = 5*(1+tanh(2000*(v(sense)-v(ref))))
+RCMP cmpi cmpd 1k
+CCMP cmpd 0 1n
+SOC req 0 0 cmpd SWOC
+.model SWOC SW(VT=-5 VH=1 RON=30 ROFF=100MEG)
+R307 v10 req 10k
+CREQ req 0 10p
+SH v10 outh req 0 SWH
+SL outl 0 0 req SWL
+.model SWH SW(VT=1.7 VH=0.5 RON=5 ROFF=10MEG)
+.model SWL SW(VT=-1.7 VH=0.5 RON=0.4 ROFF=10MEG)
+R319 outh gate 10
+R320 outl gate 2.2
+R321 gate 0 47k
+CISS gate 0 12n
+SQ drn 0 gate 0 SWQ
+.model SWQ SW(VT=3.3 VH=0.2 RON=1.5m ROFF=1MEG)
+CQ drn 0 2n
+VLB bus nb 0
+RBANK nb n1 {RBANK}
+LBANK n1 drn {LBANK}
+DFW drn bus DFW
+D61 0 drn DTVS
+.model DFW D(IS=1e-6 N=1.5 RS=10m CJO=300p)
+.options method=gear gmin=1e-10 reltol=0.003 abstol=10n vntol=100u
+.tran 1u 40m 0 5u
+.control
+run
+let icb = v(cb)/12.5m
+let pb = i(vlb)*i(vlb)*5
+meas tran u10 find v(v10) at=7.9m
+meas tran bus_max max v(bus) from=12m to=39.9m
+meas tran bus_min min v(bus) from=12m to=39.9m
+meas tran bus_end find v(bus) at=39.9m
+meas tran g_avg avg v(gate) from=12m to=39.9m
+meas tran tg1 when v(gate)=5 rise=4
+meas tran tg2 when v(gate)=5 rise=14
+meas tran icb_rms rms icb from=12m to=39.9m
+meas tran pbank avg pb from=12m to=39.9m
+meas tran ibank_max max i(vlb) from=8m to=39.9m
+meas tran ibank_avg avg i(vlb) from=12m to=39.9m
+meas tran vdrn_max max v(drn) from=8m to=39.9m
+meas tran t45 when v(bus)=45 rise=1
+meas tran t46 when v(bus)=46 rise=1
+meas tran von find v(bus) when v(gate)=5 rise=6
+meas tran voff find v(bus) when v(gate)=5 fall=6
+rusage time
+.endc
+.end

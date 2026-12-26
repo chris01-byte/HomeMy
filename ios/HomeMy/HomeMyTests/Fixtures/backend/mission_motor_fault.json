@@ -1,0 +1,7 @@
+{
+ "msg": {
+  "data": "{\"schema_version\": 1, \"event\": \"status\", \"ok\": true, \"request_id\": null, \"message\": \"Auftrag abgebrochen. Ein Fahrmotor dreht nicht mit, vielleicht klemmt ein Rad. Drück einmal den Not-Halt und löse ihn wieder. HomeMY fährt erst mit einem neuen Auftrag weiter.\", \"mission\": {\"state\": \"canceled\", \"command\": \"go_to_room\", \"room_id\": \"kueche\", \"room_name\": \"Küche\", \"phase\": \"canceled\", \"attempt\": 1, \"max_attempts\": 3, \"distance_remaining_m\": 5.69, \"result\": \"motor_fault\"}, \"start_block_reason\": \"emergency_stop\", \"time\": 1798191379.8166718}"
+ },
+ "op": "publish",
+ "topic": "/homemy/mission/status_json"
+}

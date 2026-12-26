@@ -1,0 +1,418 @@
+{
+ "efuse_uvlo_ein_V": [
+  23.45,
+  24.12,
+  24.8
+ ],
+ "efuse_uvlo_aus_V": [
+  21.74,
+  22.55,
+  23.3
+ ],
+ "efuse_ovp_A3_402k_aus_V": [
+  48.06,
+  49.44,
+  50.83
+ ],
+ "efuse_ovp_A3_402k_wieder_ein_V": [
+  44.54,
+  46.23,
+  47.77
+ ],
+ "efuse_ovp_A2_374k_aus_V": [
+  44.8,
+  46.08,
+  47.38
+ ],
+ "efuse_pgood_ein_V": [
+  23.45,
+  24.12,
+  24.8
+ ],
+ "shdn_pegel": [
+  {
+   "Vbus": 22.55,
+   "min_1pct": 1.678,
+   "nom": 1.709,
+   "max_1pct": 1.741,
+   "nom_mit_internem_1M": 1.779,
+   "A2_68k_nom": 1.436
+  },
+  {
+   "Vbus": 25.0,
+   "min_1pct": 1.86,
+   "nom": 1.895,
+   "max_1pct": 1.93,
+   "nom_mit_internem_1M": 1.951,
+   "A2_68k_nom": 1.592
+  },
+  {
+   "Vbus": 26.4,
+   "min_1pct": 1.964,
+   "nom": 2.001,
+   "max_1pct": 2.038,
+   "nom_mit_internem_1M": 2.05,
+   "A2_68k_nom": 1.681
+  },
+  {
+   "Vbus": 27.97,
+   "min_1pct": 2.081,
+   "nom": 2.12,
+   "max_1pct": 2.159,
+   "nom_mit_internem_1M": 2.161,
+   "A2_68k_nom": 1.781
+  },
+  {
+   "Vbus": 29.03,
+   "min_1pct": 2.16,
+   "nom": 2.2,
+   "max_1pct": 2.241,
+   "nom_mit_internem_1M": 2.235,
+   "A2_68k_nom": 1.848
+  },
+  {
+   "Vbus": 30.71,
+   "min_1pct": 2.285,
+   "nom": 2.327,
+   "max_1pct": 2.371,
+   "nom_mit_internem_1M": 2.354,
+   "A2_68k_nom": 1.955
+  },
+  {
+   "Vbus": 36.0,
+   "min_1pct": 2.678,
+   "nom": 2.728,
+   "max_1pct": 2.779,
+   "nom_mit_internem_1M": 2.726,
+   "A2_68k_nom": 2.292
+  },
+  {
+   "Vbus": 42.0,
+   "min_1pct": 3.125,
+   "nom": 3.183,
+   "max_1pct": 3.242,
+   "nom_mit_internem_1M": 3.149,
+   "A2_68k_nom": 2.674
+  },
+  {
+   "Vbus": 49.44,
+   "min_1pct": 3.678,
+   "nom": 3.747,
+   "max_1pct": 3.817,
+   "nom_mit_internem_1M": 3.673,
+   "A2_68k_nom": 3.148
+  },
+  {
+   "Vbus": 50.8,
+   "min_1pct": 3.779,
+   "nom": 3.85,
+   "max_1pct": 3.922,
+   "nom_mit_internem_1M": 3.769,
+   "A2_68k_nom": 3.234
+  },
+  {
+   "Vbus": 52.8,
+   "min_1pct": 3.928,
+   "nom": 4.001,
+   "max_1pct": 4.076,
+   "nom_mit_internem_1M": 3.91,
+   "A2_68k_nom": 3.362
+  },
+  {
+   "Vbus": 60.0,
+   "min_1pct": 4.464,
+   "nom": 4.547,
+   "max_1pct": 4.632,
+   "nom_mit_internem_1M": 4.417,
+   "A2_68k_nom": 3.82
+  },
+  {
+   "Vbus": 67.0,
+   "min_1pct": 4.985,
+   "nom": 5.078,
+   "max_1pct": 5.172,
+   "nom_mit_internem_1M": 4.91,
+   "A2_68k_nom": 4.266
+  },
+  {
+   "Vbus": 70.0,
+   "min_1pct": 5.208,
+   "nom": 5.305,
+   "max_1pct": 5.404,
+   "nom_mit_internem_1M": 5.121,
+   "A2_68k_nom": 4.457
+  }
+ ],
+ "shdn_2V_erreicht_bei_Vbus": {
+  "A3_82k_nom": 26.39,
+  "A3_82k_unguenstig_1pct": 26.88,
+  "A2_68k_nom": 31.41
+ },
+ "shdn_5V_empfohlen_erreicht_bei_Vbus_nom": 66.0,
+ "shdn_5V5_absmax_erreicht_bei_Vbus_unguenstig": 71.2,
+ "U3_IOL_A": [
+  2.757,
+  2.98,
+  3.204
+ ],
+ "U4_IOL_A": [
+  1.822,
+  1.98,
+  2.139
+ ],
+ "U3_puls_2x_A_fuer_ms": [
+  5.96,
+  [
+   20,
+   25.5,
+   31
+  ]
+ ],
+ "U4_puls_2x_A_fuer_ms": [
+  3.96,
+  [
+   20,
+   25.5,
+   31
+  ]
+ ],
+ "begrenzung_max_dauer_ms": [
+  129,
+  162,
+  202
+ ],
+ "last_PC_65W_A": {
+  "bei_27.97V": 2.32,
+  "bei_22.55V": 2.88
+ },
+ "last_DDR30L5_A": {
+  "voll_27.97V": 1.25,
+  "voll_22.55V": 1.55,
+  "150pct_ueberlast_27.97V": 1.87
+ },
+ "dvdt_steilheit_V_pro_s": [
+  1806,
+  2273,
+  2768
+ ],
+ "rampe_42V_ms": [
+  15.17,
+  18.48,
+  23.26
+ ],
+ "rampe_42V_ms_nach_Gl2": 19.22,
+ "einschaltverzoegerung_us": 1831.0,
+ "einschaltstrom_A_je_C_uF_min_typ_max": {
+  "100": [
+   0.18,
+   0.23,
+   0.28
+  ],
+  "220": [
+   0.4,
+   0.5,
+   0.61
+  ],
+  "470": [
+   0.85,
+   1.07,
+   1.3
+  ],
+  "625": [
+   1.13,
+   1.42,
+   1.73
+  ],
+  "1000": [
+   1.81,
+   2.27,
+   2.77
+  ],
+  "2200": [
+   3.97,
+   5.0,
+   6.09
+  ]
+ },
+ "C_max_ohne_Begrenzung_uF": {
+  "U3_typ": 1311,
+  "U3_unguenstig": 996,
+  "U4_typ": 871,
+  "U4_unguenstig": 658
+ },
+ "A3_16_FLT": {
+  "low_pegel_max_mV": 42.3,
+  "high_abfall_durch_leck_mV": 2.0,
+  "strom_low_mA": 0.33,
+  "abs_max_FLT_V": 67,
+  "sink_max_mA": 10
+ },
+ "A3_19_unterschwingen_zusaetzlich_zur_Diodenspannung": {
+  "U3_J9_34mm_0.3nH/mm": {
+   "L_nH": 10.2,
+   "Z0_Ohm": 0.101,
+   "dV_bei_2xIOL_V": 0.6,
+   "dV_bei_3xIOL_V": 0.9,
+   "dV_bei_45A_V": 4.5
+  },
+  "U3_J9_34mm_0.8nH/mm": {
+   "L_nH": 27.2,
+   "Z0_Ohm": 0.165,
+   "dV_bei_2xIOL_V": 0.98,
+   "dV_bei_3xIOL_V": 1.47,
+   "dV_bei_45A_V": 7.4
+  },
+  "U4_J10_80mm_0.3nH/mm": {
+   "L_nH": 24.0,
+   "Z0_Ohm": 0.155,
+   "dV_bei_2xIOL_V": 0.61,
+   "dV_bei_3xIOL_V": 0.92,
+   "dV_bei_45A_V": 7.0
+  },
+  "U4_J10_80mm_0.8nH/mm": {
+   "L_nH": 64.0,
+   "Z0_Ohm": 0.253,
+   "dV_bei_2xIOL_V": 1.0,
+   "dV_bei_3xIOL_V": 1.5,
+   "dV_bei_45A_V": 11.4
+  }
+ },
+ "A3_19_abs_min_OUT_V": -0.3,
+ "AON_3V3_V": [
+  3.193,
+  3.343,
+  3.498
+ ],
+ "AON_abfall_an_R200_R201_V": {
+  "aus_0.2mA": 2.0,
+  "ein_0.6mA": 5.99
+ },
+ "A3_02_MAIN_FAULT_pegel_V": {
+  "A3_nom": 2.926,
+  "A3_min_AONmin_1pct_5uA_leck": 2.581,
+  "A3_max": 3.069,
+  "A2_100k_nom": 2.274,
+  "ESP32_VIH_min_bei_3V35": 2.513,
+  "U53_VTplus_max_bei_AONmax_interpoliert": 2.16
+ },
+ "EW03_einbruch_MAIN_FAULT_N_V": {
+  "CS50pF_CD20pF": 2.39,
+  "CS42pF_CD30pF": 1.95,
+  "CS35pF_CD35pF": 1.67,
+  "CS30pF_CD40pF": 1.43
+ },
+ "EW03_U53_VTminus_max_V": 1.3,
+ "EW03_mit_1nF": 3.21,
+ "EW01_wettlauf": {
+  "Rquelle_100Ohm": {
+   "anstieg_10_90_ns": 22.0,
+   "steilheit_ns_pro_V_bei_1V5": 5.6,
+   "fenster_typ_ns_(1,5V->1,85V)": 2.2,
+   "fenster_max_ns_(0,8V->2,05V)": 6.9
+  },
+  "Rquelle_300Ohm": {
+   "anstieg_10_90_ns": 66.0,
+   "steilheit_ns_pro_V_bei_1V5": 16.7,
+   "fenster_typ_ns_(1,5V->1,85V)": 6.5,
+   "fenster_max_ns_(0,8V->2,05V)": 20.8
+  },
+  "Rquelle_800Ohm": {
+   "anstieg_10_90_ns": 176.0,
+   "steilheit_ns_pro_V_bei_1V5": 44.4,
+   "fenster_typ_ns_(1,5V->1,85V)": 17.3,
+   "fenster_max_ns_(0,8V->2,05V)": 55.5
+  }
+ },
+ "EW01_grenzen": {
+  "U23_PRE_mindestpuls_ns": 2.7,
+  "U55_CLK_max_ns_pro_V": 10,
+  "U56_VTplus_3V": [
+   1.5,
+   1.87
+  ],
+  "U55_CLK_VIL_VIH": [
+   0.8,
+   2.0
+  ]
+ },
+ "ruhestrom_aus_uA": {
+  "U15_LT3014B_IQ_uA (Annahme 7, nicht belegt)": 7.0,
+  "R202+R203": 12.2,
+  "U16_LTC2954_uA (6 laut Herstellerseite)": 6.0,
+  "U17_TPS3839 (0,15 typ / 0,5 max)": 0.15,
+  "R206_47k (EN im AUS-Zustand low)": 71.1,
+  "R209+R210": 1.8,
+  "U21_LTC6993_uA (Annahme 100, nicht belegt)": 100.0,
+  "16x_74LVC (typ. je ~0,1; max je 10)": 1.6,
+  "R25+R26_Haupt-UV-Teiler": 78.8,
+  "R27+R28_Haupt-OV-Teiler": 56.6,
+  "U1_LM74930_I(SHDN) (2,5 typ / 5 max)": 2.5
+ },
+ "ruhestrom_aus_summe_uA": 337.8,
+ "ruhestrom_mAh_pro_30_Tage": 243.0,
+ "ruhestrom_anteil_von_17.5Ah_pro_30_Tage_pct": 1.39,
+ "taster": {
+  "strom_A2_uA": 33.1,
+  "low_pegel_A2_V": 0.033,
+  "strom_R204_10k_uA": 304.0,
+  "low_pegel_R204_10k_V": 0.318,
+  "U20_VTminus_min_V": 0.84,
+  "loslass_tau_R204_10k_ms": 0.1
+ },
+ "U12_verlust": {
+  "mittel_0.2A_V5V_5.0": {
+   "P_W": 0.34,
+   "dT_K_bei_62.9K/W": 21.0
+  },
+  "mittel_0.2A_V5V_5.5": {
+   "P_W": 0.44,
+   "dT_K_bei_62.9K/W": 28.0
+  },
+  "WLAN_spitze_0.5A_V5V_5.0": {
+   "P_W": 0.85,
+   "dT_K_bei_62.9K/W": 53.0
+  },
+  "WLAN_spitze_0.5A_V5V_5.5": {
+   "P_W": 1.1,
+   "dT_K_bei_62.9K/W": 69.0
+  }
+ },
+ "U12_grenzen": {
+  "VIN_abs_max_V": 6.0,
+  "VIN_empfohlen_max_V": 5.5,
+  "DDR30L5_OVP_V": [
+   5.75,
+   7.0
+  ],
+  "DDR30L5_einstellbereich_V": [
+   4.5,
+   5.5
+  ],
+  "ESP32_spitze_mA": 355
+ },
+ "zeitglieder": {
+  "LTC6993_tOUT_s": [
+   4.8,
+   5.033,
+   5.27
+  ],
+  "LTC6993_DIV_verhaeltnis_min_nom_max": [
+   0.4651,
+   0.4701,
+   0.475
+  ],
+  "LTC6993_DIVCODE7_fenster": [
+   0.4375,
+   0.5
+  ],
+  "LTC2954_tONT_ms_22nF": 142.0,
+  "LTC2954_tPDT_s_1uF": 6.41,
+  "U62_maske_ms_min_nom_max": [
+   2.11,
+   3.34,
+   5.31
+  ],
+  "KILL_high_pegel_V": 3.04,
+  "HOLD_pegel_an_U22_min_V": 2.36
+ }
+}

@@ -1,0 +1,200 @@
+== Elkos: Kupfer unter dem Becher (Kreis = Durchmesser aus Datenblatt), Lage F und B
+C312 Mitte (255.00 | 175.50) [('1', 'MOTION_BUS_P', 255.0, 178.0, 2.4, 2.4), ('2', 'CHOPPER_N', 255.0, 173.0, 2.4, 2.4)]
+   Becher  F.Cu {'MOTION_BUS_P': (30.17, ['flaeche', 'pad']), 'CHOPPER_N': (4.51, ['pad']), 'CHOP_DRAIN': (25.3, ['flaeche'])}
+   +1 mm   F.Cu {'MOTION_BUS_P': (34.6, ['flaeche', 'pad']), 'CHOPPER_N': (4.51, ['pad']), 'CHOP_DRAIN': (38.59, ['flaeche'])}
+   +2 mm   F.Cu {'MOTION_BUS_P': (38.91, ['flaeche', 'pad']), 'CHOPPER_N': (4.51, ['pad']), 'CHOP_DRAIN': (49.36, ['flaeche'])}
+   CHOP_DRAIN     kleinster Abstand zur Bechermitte 3.00 mm, also 3.25 mm unter dem Rand; Arten ['flaeche']
+   MOTION_BUS_P   kleinster Abstand zur Bechermitte 0.50 mm, also 5.75 mm unter dem Rand; Arten ['flaeche', 'pad']
+   CHOPPER_N      kleinster Abstand zur Bechermitte 1.30 mm, also 4.95 mm unter dem Rand; Arten ['pad']
+C313 Mitte (255.00 | 192.50) [('1', 'MOTION_BUS_P', 255.0, 195.0, 2.4, 2.4), ('2', 'CHOPPER_N', 255.0, 190.0, 2.4, 2.4)]
+   Becher  F.Cu {'MOTION_BUS_P': (30.17, ['flaeche', 'pad']), 'CHOPPER_N': (4.8, ['pad', 'via']), 'CHOP_DRAIN': (6.38, ['flaeche'])}
+   +1 mm   F.Cu {'MOTION_BUS_P': (34.6, ['flaeche', 'pad']), 'CHOPPER_N': (4.8, ['pad', 'via']), 'CHOP_DRAIN': (16.31, ['flaeche'])}
+   +2 mm   F.Cu {'MOTION_BUS_P': (38.91, ['flaeche', 'pad']), 'CHOPPER_N': (4.8, ['pad', 'via']), 'CHOP_DRAIN': (29.78, ['flaeche'])}
+   CHOP_DRAIN     kleinster Abstand zur Bechermitte 5.00 mm, also 1.25 mm unter dem Rand; Arten ['flaeche']
+   MOTION_BUS_P   kleinster Abstand zur Bechermitte 0.50 mm, also 5.75 mm unter dem Rand; Arten ['flaeche', 'pad']
+   CHOPPER_N      kleinster Abstand zur Bechermitte 1.30 mm, also 4.95 mm unter dem Rand; Arten ['pad', 'via']
+C246 Mitte (151.50 | 245.00) [('1', 'V5V', 149.0, 245.0, 2.0, 2.0), ('2', 'LOGIC_5V_N', 154.0, 245.0, 2.0, 2.0)]
+   Becher  F.Cu {'V5V': (3.94, ['pad']), 'LOGIC_5V_N': (3.14, ['pad']), 'I2C_SCL': (0.32, ['bahn'])}
+   +1 mm   F.Cu {'V5V': (3.94, ['pad']), 'LOGIC_5V_N': (3.14, ['pad']), 'I2C_SCL': (1.18, ['bahn'])}
+   +2 mm   F.Cu {'V5V': (3.94, ['pad']), 'LOGIC_5V_N': (3.14, ['pad']), 'I2C_SDA': (0.25, ['bahn']), 'I2C_SCL': (1.7, ['bahn'])}
+
+== Befestigungslöcher: Abstand Kupfer ab Lochwand (Radius 1,6 mm) und Fläche unter Kopf/Scheibe (Ring ab Lochwand)
+H1 (9.0 | 9.0)
+   F   {}
+   In1 {'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'BATT_N': (1.5, 'flaeche')}
+   B   {}
+H2 (271.0 | 9.0)
+   F   {}
+   In1 {'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'BATT_N': (1.5, 'flaeche')}
+   B   {}
+H3 (202.0 | 251.0)
+   F   {}
+   In1 {'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'CAN_RX': (1.6, 'bahn'), 'V3V3': (2.101, 'flaeche')}
+   B   {'LOGIC_GND': (1.5, 'flaeche')}
+     SW 5,5 über Ecken 6,35         B zentrisch: {'LOGIC_GND': 1.43}
+     Scheibe 7,0                    B zentrisch: {'LOGIC_GND': 8.25}
+     Scheibe 9,0                    B zentrisch: {'LOGIC_GND': 33.38}
+H4 (64.0 | 251.0)
+   F   {}
+   In1 {'V5V': (1.5, 'flaeche'), 'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'V3V3': (1.5, 'flaeche')}
+   B   {'LOGIC_GND': (1.5, 'flaeche')}
+     SW 5,5 über Ecken 6,35         B zentrisch: {'LOGIC_GND': 1.43}
+     Scheibe 7,0                    B zentrisch: {'LOGIC_GND': 8.25}
+     Scheibe 9,0                    B zentrisch: {'LOGIC_GND': 33.38}
+H5 (22.0 | 81.0)
+   F   {'I2C_SDA': (2.357, 'via'), 'I2C_SCL': (2.958, 'bahn')}
+   In1 {'LOGIC_GND': (1.5, 'flaeche'), 'I2C_SDA': (2.357, 'via')}
+   In2 {'BATT_N': (1.5, 'flaeche'), 'I2C_SDA': (2.357, 'via')}
+   B   {'I2C_SDA': (2.357, 'via')}
+     Scheibe 9,0                    F zentrisch: {'I2C_SDA': 0.3}
+     Scheibe 9,0                    F mit 0,1 mm Lochspiel: {'I2C_SDA': 0.35, 'I2C_SCL': 0.01}
+     Scheibe 9,0                    B zentrisch: {'I2C_SDA': 0.27}
+H6 (140.0 | 12.0)
+   F   {}
+   In1 {'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'BATT_N': (1.5, 'flaeche')}
+   B   {}
+H7 (252.0 | 66.0)
+   F   {}
+   In1 {'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'BATT_N': (1.5, 'flaeche')}
+   B   {}
+H8 (140.0 | 100.8)
+   F   {'BATT_N': (1.6, 'flaeche')}
+   In1 {'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'BATT_N': (1.5, 'flaeche')}
+   B   {'BATT_N': (1.6, 'flaeche')}
+     SW 5,5 über Ecken 6,35         F mit 0,1 mm Lochspiel: {'BATT_N': 0.07}
+     SW 5,5 über Ecken 6,35         B mit 0,1 mm Lochspiel: {'BATT_N': 0.07}
+     Scheibe 7,0                    F zentrisch: {'BATT_N': 0.57}
+     Scheibe 7,0                    B zentrisch: {'BATT_N': 0.57}
+     Scheibe 9,0                    F zentrisch: {'BATT_N': 5.66}
+     Scheibe 9,0                    B zentrisch: {'BATT_N': 5.66}
+H9 (217.8 | 186.0)
+   F   {'CHOP_DRAIN': (1.6, 'flaeche')}
+   In1 {'CHOP_GND': (1.5, 'flaeche')}
+   In2 {'V3V3': (1.5, 'flaeche')}
+   B   {'LOGIC_GND': (1.5, 'flaeche'), 'CHOPPER_N': (2.406, 'flaeche')}
+     SW 5,5 über Ecken 6,35         F mit 0,1 mm Lochspiel: {'CHOP_DRAIN': 0.07}
+     SW 5,5 über Ecken 6,35         B zentrisch: {'LOGIC_GND': 1.43}
+     Scheibe 7,0                    F zentrisch: {'CHOP_DRAIN': 0.57}
+     Scheibe 7,0                    B zentrisch: {'LOGIC_GND': 8.25}
+     Scheibe 9,0                    F zentrisch: {'CHOP_DRAIN': 5.66}
+     Scheibe 9,0                    B zentrisch: {'CHOPPER_N': 0.46, 'LOGIC_GND': 31.67}
+H10 (21.0 | 178.0)
+   F   {'PC_OVP': (1.898, 'bahn'), 'PC_UVLO': (2.613, 'bahn')}
+   In1 {'LOGIC_GND': (1.5, 'flaeche')}
+   In2 {'BATT_N': (1.5, 'flaeche')}
+   B   {'LOGIC_BUCK_IN_P': (2.4, 'bahn')}
+     Scheibe 7,0                    F mit 0,1 mm Lochspiel: {'PC_OVP': 0.12}
+     Scheibe 9,0                    F zentrisch: {'PC_OVP': 1.08, 'PC_UVLO': 0.5}
+     Scheibe 9,0                    B zentrisch: {'LOGIC_BUCK_IN_P': 1.34}
+
+== Kupfer zum Platinenrand (0..280 | 0..260), kleinster Wert je Netz und Lage unter 2,6 mm
+   ('B', 'LOGIC_GND') (1.0, 'flaeche', (56.4, 241.0)) 
+   ('In1', 'LOGIC_GND') (1.0, 'flaeche', (233.4, 130.0)) 
+   ('In2', 'BATT_N') (1.0, 'flaeche', (129.7, 129.5)) 
+   ('B', 'LOGIC_5V_N') (1.2, 'flaeche', (80.8, 241.4)) 
+   ('B', 'TEMP_MOTION_ADC') (1.2, 'via', (215.4, 258.5)) 
+   ('F', 'TEMP_MOTION_ADC') (1.2, 'via', (215.4, 258.5)) 
+   ('In1', 'TEMP_MOTION_ADC') (1.2, 'via', (215.4, 258.5)) 
+   ('In2', 'TEMP_MOTION_ADC') (1.2, 'via', (215.4, 258.5)) 
+   ('B', 'ESP_MAIN_HOLD') (1.956, 'via', (216.3, 257.7)) 
+   ('F', 'ESP_MAIN_HOLD') (1.956, 'via', (216.3, 257.7)) 
+   ('In1', 'ESP_MAIN_HOLD') (1.956, 'via', (216.3, 257.7)) 
+   ('In2', 'ESP_MAIN_HOLD') (1.956, 'via', (216.3, 257.7)) 
+   ('B', 'MOTION_BUS_P') (2.0, 'flaeche', (276.5, 68.5)) HOCHVOLT
+   ('F', 'MOTION_BUS_P') (2.0, 'flaeche', (265.5, 195.0)) HOCHVOLT
+   ('In1', 'BATT_SENSED_P') (2.0, 'bahn', (4.0, 119.5)) HOCHVOLT
+   ('In2', 'MOTION_BUS_P') (2.0, 'flaeche', (202.2, 162.0)) HOCHVOLT
+   ('In2', 'V3V3') (2.0, 'flaeche', (42.4, 201.0)) 
+   ('B', 'I2C_SCL') (2.1, 'via', (134.2, 257.6)) 
+   ('F', 'I2C_SCL') (2.1, 'via', (134.2, 257.6)) 
+   ('In1', 'I2C_SCL') (2.1, 'via', (134.2, 257.6)) 
+   ('In2', 'I2C_SCL') (2.1, 'via', (134.2, 257.6)) 
+   ('F', 'LOGIC_GND') (2.2, 'via', (277.5, 234.1)) 
+   ('In2', 'LOGIC_GND') (2.2, 'via', (277.5, 234.1)) 
+
+== BATT_SENSED_P auf In1
+  Stücke 7, Länge 241.2 mm
+   4.00 breit, 159.0 lang, von (4.00 | 199.00) nach (4.00 | 40.00)
+   4.00 breit, 49.0 lang, von (4.00 | 40.00) nach (53.00 | 40.00)
+   4.00 breit, 14.0 lang, von (18.00 | 199.00) nach (4.00 | 199.00)
+   4.00 breit, 8.7 lang, von (26.70 | 191.47) nach (18.00 | 191.47)
+   4.00 breit, 7.5 lang, von (18.00 | 191.47) nach (18.00 | 199.00)
+   0.20 breit, 1.5 lang, von (69.21 | 97.48) nach (69.87 | 98.87)
+   0.20 breit, 1.5 lang, von (69.87 | 98.87) nach (69.87 | 100.34)
+  4-mm-Teil: Länge 238.2 mm, Fläche 962 mm², Randabstand 2.00 mm
+  Nachbarn auf In1 unter 0,6 mm: {'LOGIC_GND': (0.3, 'flaeche', (233.4, 130.0))}
+  Kantenlänge mit LOGIC_GND im Abstand unter 0,35 mm: 475 mm von 486 mm
+  gegenüber auf F {'BATT_SENSED_P': (66.56, ['flaeche', 'via']), 'BATT_FUSED_P': (62.84, ['flaeche']), 'AON_FEED_MID': (3.55, ['bahn', 'pad']), 'LOGIC_GND': (0.12, ['pad'])}
+  gegenüber auf In2 {'BATT_N': (813.16, ['flaeche']), 'LOGIC_BUCK_N': (70.66, ['flaeche']), 'V3V3': (12.11, ['flaeche']), 'BATT_SENSED_P': (6.25, ['bahn', 'via']), 'I2C_SDA': (0.8, ['bahn'])}
+  gegenüber auf B {'LOGIC_GND': (80.03, ['flaeche']), 'BATT_SENSED_P': (66.56, ['flaeche', 'via']), 'BATT_FUSED_P': (62.84, ['flaeche']), 'LOGIC_BUCK_IN_P': (2.95, ['bahn']), 'I2C_SCL': (0.92, ['bahn'])}
+
+== 3,3-V-Schiene, ADC- und ESP32-Leitungen neben Kupfer mit > 30 V unter 0,30 mm (alle Lagen, ohne Flächen)
+   ('F', 'V3V3', 'MAIN_COMMON') 1 (0.212, 'bahn', 'via', (71.0, 59.0))
+   ('F', 'V3V3', 'MOTION_COMMON') 1 (0.282, 'bahn', 'via', (182.3, 84.4))
+   ('In1', 'TEMP_MAIN_ADC', 'MAIN_COMMON') 10 (0.207, 'bahn', 'via', (75.0, 65.0))
+   ('In1', 'TEMP_MAIN_ADC', 'MAIN_DGATE') 1 (0.222, 'bahn', 'via', (83.8, 101.5))
+   ('In1', 'TEMP_MAIN_ADC', 'SYS_BUS_P') 1 (0.3, 'bahn', 'via', (112.0, 153.7))
+   ('In2', 'V3V3', 'BATT_SENSED_P') 1 (0.273, 'bahn', 'via', (53.0, 87.0))
+   ('In2', 'V3V3', 'MAIN_COMMON') 4 (0.273, 'bahn', 'via', (73.0, 87.0))
+   ('In2', 'V3V3', 'MAIN_KELVIN_P') 1 (0.2, 'via', 'bahn', (35.5, 68.8))
+   ('In2', 'V3V3', 'MOTION_KELVIN_P') 1 (0.214, 'bahn', 'via', (155.0, 95.1))
+   ('B', 'AON_WAKE_EN', 'SYS_BUS_P') 1 (0.335, 'via', 'via', (116.9, 158.6))
+   ('B', 'BATT_N', 'BATT_SENSED_P') 1 (0.266, 'via', 'bahn', (60.2, 93.3))
+   ('B', 'CHOP_REQUEST', 'MOTION_BUS_P') 1 (0.298, 'bahn', 'via', (217.4, 167.8))
+   ('F', 'AON_WAKE_EN', 'SYS_BUS_P') 2 (0.335, 'via', 'via', (116.9, 158.6))
+   ('F', 'BATT_N', 'LOGIC_BUCK_IN_P') 2 (0.275, 'pad', 'pad', (92.0, 174.8))
+   ('F', 'BATT_N', 'MAIN_COMMON') 5 (0.25, 'pad', 'pad', (71.9, 103.2))
+   ('F', 'BATT_N', 'MAIN_HGATE') 5 (0.25, 'pad', 'pad', (71.9, 103.8))
+   ('F', 'BATT_N', 'MAIN_ISCP') 2 (0.307, 'via', 'bahn', (72.3, 101.8))
+   ('F', 'BATT_N', 'MOTION_VS') 3 (0.213, 'via', 'bahn', (171.2, 92.6))
+   ('F', 'BATT_N', 'PC_BUCK_IN_P') 2 (0.275, 'pad', 'pad', (42.0, 174.8))
+   ('F', 'BATT_N', 'SYS_BUS_P') 6 (0.275, 'pad', 'pad', (38.0, 174.8))
+   ('F', 'LOGIC_EFUSE_FAULT_N', 'SYS_BUS_P') 1 (0.225, 'via', 'bahn', (86.8, 173.6))
+   ('F', 'LOGIC_EFUSE_PGOOD', 'LOGIC_BUCK_IN_P') 4 (0.25, 'pad', 'bahn', (92.6, 175.2))
+   ('F', 'LOGIC_GND', 'AON_LDO_IN') 1 (0.35, 'pad', 'pad', (31.9, 194.1))
+   ('F', 'LOGIC_GND', 'INA_IN_P') 1 (0.272, 'via', 'bahn', (33.0, 78.1))
+   ('F', 'LOGIC_GND', 'INA_VBUS') 5 (0.2, 'pad', 'pad', (32.1, 80.0))
+   ('F', 'LOGIC_UVLO', 'SYS_BUS_P') 5 (0.25, 'pad', 'bahn', (87.4, 176.8))
+   ('F', 'MAIN_OV', 'MAIN_HGATE') 3 (0.202, 'bahn', 'via', (62.4, 103.3))
+   ('F', 'MAIN_UVLO', 'MAIN_COMMON') 1 (0.331, 'bahn', 'via', (65.5, 102.5))
+   ('F', 'MOTION_TEMP_DIODE', 'MOTION_COMMON') 1 (0.287, 'bahn', 'via', (171.0, 77.0))
+   ('F', 'MOTION_TEMP_FLT_N', 'MOTION_PU') 2 (0.25, 'via', 'bahn', (169.8, 99.6))
+   ('F', 'PC_EFUSE_PGOOD', 'PC_BUCK_IN_P') 4 (0.25, 'pad', 'bahn', (42.6, 175.2))
+   ('F', 'PC_SHDN', 'SYS_BUS_P') 3 (0.25, 'bahn', 'bahn', (27.2, 186.9))
+   ('F', 'PC_UVLO', 'SYS_BUS_P') 5 (0.25, 'pad', 'bahn', (37.4, 176.8))
+   ('F', 'unconnected-(U1-NC-Pad17)', 'MAIN_ISCP') 2 (0.25, 'pad', 'pad', (71.9, 101.8))
+   ('F', 'unconnected-(U1-NC-Pad21)', 'BATT_SENSED_P') 3 (0.223, 'pad', 'bahn', (69.8, 100.7))
+   ('F', 'unconnected-(U1-NC-Pad21)', 'MAIN_CS_P') 2 (0.25, 'pad', 'pad', (70.8, 101.1))
+   ('F', 'unconnected-(U1-SW-Pad3)', 'MAIN_COMMON') 2 (0.25, 'pad', 'pad', (68.1, 102.2))
+   ('F', 'unconnected-(U2-NC-Pad11)', 'MOTION_BST') 2 (0.2, 'pad', 'pad', (171.2, 100.8))
+   ('F', 'unconnected-(U3-B_GATE-Pad3)', 'SYS_BUS_P') 2 (0.25, 'pad', 'bahn', (37.4, 175.2))
+   ('F', 'unconnected-(U3-DRV-Pad4)', 'SYS_BUS_P') 2 (0.25, 'pad', 'bahn', (37.4, 176.8))
+   ('F', 'unconnected-(U30-NC-Pad6)', 'MOTION_BUS_P') 4 (0.2, 'pad', 'pad', (220.7, 172.0))
+   ('F', 'unconnected-(U30-NC-Pad7)', 'MOTION_BUS_P') 5 (0.2, 'pad', 'pad', (220.7, 170.0))
+   ('F', 'unconnected-(U4-B_GATE-Pad3)', 'SYS_BUS_P') 2 (0.25, 'pad', 'bahn', (87.4, 175.2))
+   ('F', 'unconnected-(U4-DRV-Pad4)', 'SYS_BUS_P') 2 (0.25, 'pad', 'bahn', (87.4, 176.8))
+   ('In1', 'AON_WAKE_EN', 'SYS_BUS_P') 1 (0.335, 'via', 'via', (116.9, 158.6))
+   ('In1', 'BATT_N', 'MAIN_KELVIN_N') 1 (0.262, 'bahn', 'via', (72.8, 99.7))
+   ('In1', 'BATT_N', 'MOTION_COMMON') 3 (0.307, 'bahn', 'via', (175.0, 79.0))
+   ('In1', 'BATT_N', 'SYS_BUS_P') 1 (0.21, 'bahn', 'via', (111.0, 89.0))
+   ('In1', 'CHOP_10V', 'MOTION_BUS_P') 1 (0.241, 'via', 'bahn', (217.4, 164.4))
+   ('In1', 'LOGIC_GND', 'BATT_SENSED_P') 1 (0.312, 'bahn', 'via', (45.0, 77.0))
+   ('In1', 'LOGIC_GND', 'MAIN_COMMON') 4 (0.213, 'bahn', 'via', (71.0, 67.0))
+   ('In1', 'MOTION_TEMP_FLT_N', 'MOTION_COMMON') 1 (0.291, 'bahn', 'via', (170.1, 100.2))
+   ('In2', 'AON_WAKE_EN', 'SYS_BUS_P') 1 (0.335, 'via', 'via', (116.9, 158.6))
+   ('In2', 'BATT_N', 'LOGIC_BUCK_IN_P') 2 (0.293, 'bahn', 'via', (76.1, 184.6))
+   ('In2', 'BATT_N', 'MAIN_COMMON') 1 (0.202, 'via', 'bahn', (70.6, 103.1))
+   ('In2', 'BATT_N', 'MOTION_KELVIN_N') 1 (0.275, 'via', 'bahn', (148.8, 92.8))
+   ('In2', 'BATT_N', 'SYS_BUS_P') 4 (0.213, 'via', 'bahn', (162.6, 94.3))
+   ('In2', 'CHOP_NTC', 'MOTION_BUS_P') 1 (0.207, 'via', 'bahn', (178.2, 179.7))
+   ('In2', 'CHOP_NTC_CMP', 'MOTION_BUS_P') 1 (0.207, 'via', 'bahn', (178.2, 179.7))
+   ('In2', 'LOGIC_GND', 'BATT_SENSED_P') 4 (0.228, 'bahn', 'via', (45.0, 75.0))
+   ('In2', 'LOGIC_GND', 'MOTION_COMMON') 2 (0.202, 'bahn', 'via', (175.0, 83.0))
+   ('In2', 'MOTION_FLT_N', 'MOTION_GATE_DRIVE') 1 (0.282, 'bahn', 'via', (186.7, 103.2))

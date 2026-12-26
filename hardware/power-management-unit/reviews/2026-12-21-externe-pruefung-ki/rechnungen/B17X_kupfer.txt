@@ -1,0 +1,53 @@
+== F.Cu: 7067 Objekte, ohne Netzangabe {('flaeche', 'EtchedComponent', 'NT4'): 1, ('flaeche', 'EtchedComponent', 'NT1'): 1, ('flaeche', 'EtchedComponent', 'NT9'): 1, ('flaeche', 'EtchedComponent', 'NT2'): 1, ('flaeche', 'EtchedComponent', 'NT10'): 1, ('flaeche', 'EtchedComponent', 'NT8'): 1, ('flaeche', 'EtchedComponent', 'NT5'): 1, ('flaeche', 'EtchedComponent', 'NT3'): 1, ('flaeche', 'EtchedComponent', 'NT6'): 1, ('flaeche', 'EtchedComponent', 'NT7'): 1, ('blitz', 'FiducialPad,Global', 'FID1'): 1, ('blitz', 'FiducialPad,Global', 'FID2'): 1, ('blitz', 'FiducialPad,Global', 'FID3'): 1}
+   Bahnbreiten (kleinste): [(0.2, 3301), (0.205, 17), (0.25, 30), (0.3, 30), (0.5, 4)]
+   Netzpaare mit Abstand 0 (Netzbrücken): [(('ARM_L_N', 'BATT_N'), (209.0, 114.0)), (('ARM_R_N', 'BATT_N'), (257.8, 114.0)), (('BATT_N', 'CHOPPER_N'), (128.0, 143.0)), (('BATT_N', 'DRIVE_N'), (158.0, 133.0)), (('BATT_N', 'LIFT_N'), (188.0, 143.0)), (('BATT_N', 'LOGIC_5V_N'), (86.0, 133.0)), (('BATT_N', 'LOGIC_BUCK_N'), (56.0, 133.0)), (('BATT_N', 'LOGIC_GND'), (108.5, 150.0)), (('BATT_N', 'PC_N'), (26.0, 133.0)), (('CHOPPER_N', 'CHOP_GND'), (229.3, 174.2))]
+   kleinster Abstand sonst: 0.2000 mm; Paare < 0,2005: 63; < 0,2035 (8 mil): 111; < 0,255: 326
+   Beispiele: [(0.19999999999998863, ('AON_3V3', 'BUTTON_ARM_SET_N'), (48.85, 208.4)), (0.19999999999998863, ('AON_3V3', 'MAIN_FAULT_SET_N'), (135.85, 215.4)), (0.19999999999998863, ('AON_3V3', 'SW_POWER_CLK'), (114.15, 232.6))]
+   Kupferfläche 33070 mm2 = 45.4 %; Abstand zum Rand mindestens 1.200 mm
+   Kupferreste schmaler als 0,195 mm mit > 0,004 mm2: 1 [(275.14, 233.86, 0.01)]
+   Spalte schmaler als 0,195 mm mit > 0,004 mm2: 34 [(274.87, 231.11, 0.1671), (194.79, 209.02, 0.091), (11.32, 240.96, 0.0751), (178.7, 177.92, 0.0728), (131.15, 193.53, 0.0708), (186.16, 235.15, 0.0481), (24.39, 242.31, 0.0477), (143.91, 210.49, 0.047)]
+   Restring min: {(0.2, 'ComponentDrill'): 0.15, (0.3, 'ViaDrill'): 0.149, (0.4, 'ComponentDrill'): 0.2, (0.4, 'ViaDrill'): 0.199, (1.0, 'ComponentDrill'): 0.349, (1.1, 'ComponentDrill'): 0.748, (1.2, 'ComponentDrill'): 0.599, (1.3, 'ComponentDrill'): 0.449, (1.4, 'ComponentDrill'): 0.34, (1.475, 'ComponentDrill'): 0.311}
+== In1: 2857 Objekte, ohne Netzangabe {}
+   Bahnbreiten (kleinste): [(0.2, 486), (0.205, 14), (0.25, 3), (0.5, 4), (4.0, 5)]
+   Netzpaare mit Abstand 0 (Netzbrücken): [(('ARM_L_N', 'BATT_N'), (219.0, 114.0)), (('ARM_R_N', 'BATT_N'), (247.8, 114.0)), (('BATT_N', 'CHOPPER_N'), (128.0, 133.0)), (('BATT_N', 'DRIVE_N'), (158.0, 143.0)), (('BATT_N', 'LIFT_N'), (188.0, 133.0)), (('BATT_N', 'LOGIC_5V_N'), (86.0, 133.0)), (('BATT_N', 'LOGIC_BUCK_N'), (56.0, 133.0)), (('BATT_N', 'PC_N'), (26.0, 133.0))]
+   kleinster Abstand sonst: 0.2000 mm; Paare < 0,2005: 4; < 0,2035 (8 mil): 7; < 0,255: 45
+   Beispiele: [(0.19999999999998863, ('ESP_WDI', 'MOTION_PERMIT_SENSE'), (239.1, 219.8)), (0.19999999999998866, ('AON_WAKE_EN', 'SW_RESET_ASSERTED'), (129.9, 230.6)), (0.19999999999998866, ('CHOP_FAULT_ESP_N', 'I2C_SCL'), (198.1, 212.6))]
+   Kupferfläche 64935 mm2 = 89.2 %; Abstand zum Rand mindestens 1.000 mm
+   Kupferreste schmaler als 0,195 mm mit > 0,004 mm2: 3 [(270.87, 132.52, 0.0072), (257.98, 103.74, 0.0046), (219.18, 103.74, 0.0046)]
+   Spalte schmaler als 0,195 mm mit > 0,004 mm2: 13 [(206.38, 228.0, 0.0186), (110.42, 97.8, 0.0158), (23.0, 231.28, 0.0106), (133.01, 248.29, 0.0082), (168.43, 73.58, 0.0079), (179.26, 255.0, 0.0075), (233.46, 227.74, 0.0067), (4.37, 201.41, 0.0065)]
+   Restring min: {(0.2, 'ComponentDrill'): 0.15, (0.3, 'ViaDrill'): 0.149, (0.4, 'ComponentDrill'): 0.2, (0.4, 'ViaDrill'): 0.199, (1.0, 'ComponentDrill'): 0.349, (1.1, 'ComponentDrill'): 0.748, (1.2, 'ComponentDrill'): 0.599, (1.3, 'ComponentDrill'): 0.449, (1.4, 'ComponentDrill'): 0.34, (1.475, 'ComponentDrill'): 0.311}
+== In2: 2744 Objekte, ohne Netzangabe {}
+   Bahnbreiten (kleinste): [(0.2, 401), (0.205, 8), (0.25, 10)]
+   Netzpaare mit Abstand 0 (Netzbrücken): [(('ARM_L_N', 'BATT_N'), (209.0, 114.0)), (('ARM_R_N', 'BATT_N'), (257.8, 114.0)), (('BATT_N', 'CHOPPER_N'), (128.0, 143.0)), (('BATT_N', 'DRIVE_N'), (158.0, 143.0)), (('BATT_N', 'LIFT_N'), (188.0, 133.0)), (('BATT_N', 'LOGIC_5V_N'), (86.0, 143.0)), (('BATT_N', 'LOGIC_BUCK_N'), (56.0, 133.0)), (('BATT_N', 'PC_N'), (26.0, 133.0))]
+   kleinster Abstand sonst: 0.2000 mm; Paare < 0,2005: 4; < 0,2035 (8 mil): 8; < 0,255: 38
+   Beispiele: [(0.19999999999998863, ('AON_WAKE_EN', 'LOGIC_GND'), (148.9, 209.3)), (0.19999999999998863, ('I2C_SCL', 'TEMP_MAIN_ADC'), (132.0, 257.5)), (0.20000000000000018, ('I2C_SCL', 'I2C_SDA'), (7.5, 183.83))]
+   Kupferfläche 59906 mm2 = 82.3 %; Abstand zum Rand mindestens 1.000 mm
+   Kupferreste schmaler als 0,195 mm mit > 0,004 mm2: 2 [(41.6, 181.11, 0.1596), (44.6, 164.81, 0.0099)]
+   Spalte schmaler als 0,195 mm mit > 0,004 mm2: 10 [(40.39, 45.74, 0.0168), (23.01, 231.29, 0.0082), (31.21, 186.1, 0.0068), (31.11, 186.1, 0.0068), (93.0, 233.93, 0.0067), (206.51, 218.24, 0.006), (122.55, 173.03, 0.0058), (122.55, 162.39, 0.0058)]
+   Restring min: {(0.2, 'ComponentDrill'): 0.15, (0.3, 'ViaDrill'): 0.149, (0.4, 'ComponentDrill'): 0.2, (0.4, 'ViaDrill'): 0.199, (1.0, 'ComponentDrill'): 0.349, (1.1, 'ComponentDrill'): 0.748, (1.2, 'ComponentDrill'): 0.599, (1.3, 'ComponentDrill'): 0.449, (1.4, 'ComponentDrill'): 0.34, (1.475, 'ComponentDrill'): 0.311}
+== B.Cu: 2721 Objekte, ohne Netzangabe {}
+   Bahnbreiten (kleinste): [(0.2, 301), (0.205, 17), (0.25, 26), (0.5, 6), (0.8, 8)]
+   Netzpaare mit Abstand 0 (Netzbrücken): [(('ARM_L_N', 'BATT_N'), (209.0, 114.0)), (('ARM_R_N', 'BATT_N'), (257.8, 114.0)), (('BATT_N', 'CHOPPER_N'), (128.0, 143.0)), (('BATT_N', 'DRIVE_N'), (158.0, 143.0)), (('BATT_N', 'LIFT_N'), (188.0, 143.0)), (('BATT_N', 'LOGIC_5V_N'), (86.0, 143.0)), (('BATT_N', 'LOGIC_BUCK_N'), (56.0, 133.0)), (('BATT_N', 'PC_N'), (26.0, 143.0))]
+   kleinster Abstand sonst: 0.2000 mm; Paare < 0,2005: 4; < 0,2035 (8 mil): 4; < 0,255: 28
+   Beispiele: [(0.19999999999998863, ('CHOPPER_N', 'CHOP_REQUEST'), (231.5, 168.6)), (0.19999999999998863, ('MOTION_TEMP_FLT_N', 'SYS_BUS_ADC'), (208.6, 225.9)), (0.19999999999998866, ('I2C_SCL', 'TEMP_MAIN_ADC'), (134.18, 257.3))]
+   Kupferfläche 50529 mm2 = 69.4 %; Abstand zum Rand mindestens 1.000 mm
+   Kupferreste schmaler als 0,195 mm mit > 0,004 mm2: 0 []
+   Spalte schmaler als 0,195 mm mit > 0,004 mm2: 9 [(224.11, 224.25, 0.1602), (193.71, 213.75, 0.0602), (23.0, 231.28, 0.0106), (133.01, 248.29, 0.0082), (179.26, 255.0, 0.0075), (184.35, 255.0, 0.0047), (181.81, 255.0, 0.0047), (245.16, 216.61, 0.0046)]
+   Restring min: {(0.2, 'ComponentDrill'): 0.15, (0.3, 'ViaDrill'): 0.149, (0.4, 'ComponentDrill'): 0.2, (0.4, 'ViaDrill'): 0.199, (1.0, 'ComponentDrill'): 0.349, (1.1, 'ComponentDrill'): 0.748, (1.2, 'ComponentDrill'): 0.599, (1.3, 'ComponentDrill'): 0.449, (1.4, 'ComponentDrill'): 0.34, (1.475, 'ComponentDrill'): 0.311}
+
+Loch zu Loch, kleinste:
+   (0.335, (213.9, 228.4, 0.3, 'ViaDrill'), (213.0, 228.0, 1.0, 'ComponentDrill'))
+   (0.407, (230.6, 224.7, 0.3, 'ViaDrill'), (230.7, 224.0, 0.3, 'ViaDrill'))
+   (0.532, (230.0, 228.3, 0.3, 'ViaDrill'), (230.7, 227.85, 0.3, 'ViaDrill'))
+   (0.532, (231.977, 223.863, 0.3, 'ViaDrill'), (232.3, 224.63, 0.3, 'ViaDrill'))
+   (0.548, (58.994, 108.554, 0.3, 'ViaDrill'), (59.804, 108.304, 0.3, 'ViaDrill'))
+   (0.555, (134.87, 216.412, 0.3, 'ViaDrill'), (135.23, 217.187, 0.3, 'ViaDrill'))
+   (0.56, (256.3, 224.5, 0.3, 'ViaDrill'), (257.0, 225.0, 0.3, 'ViaDrill'))
+   (0.563, (133.95, 195.95, 0.3, 'ViaDrill'), (134.1, 195.1, 0.3, 'ViaDrill'))
+   (0.565, (208.6, 223.7, 0.3, 'ViaDrill'), (209.03, 222.95, 0.3, 'ViaDrill'))
+   (0.576, (229.824, 226.57, 0.3, 'ViaDrill'), (230.7, 226.57, 0.3, 'ViaDrill'))
+   (0.594, (135.0, 232.2, 0.3, 'ViaDrill'), (135.204, 231.33, 0.3, 'ViaDrill'))
+   (0.595, (140.349, 234.344, 0.3, 'ViaDrill'), (141.243, 234.395, 0.3, 'ViaDrill'))
+   (0.6, (40.0, 245.0, 0.4, 'ViaDrill'), (40.0, 246.0, 0.4, 'ViaDrill'))
+   (0.6, (40.0, 246.0, 0.4, 'ViaDrill'), (40.0, 247.0, 0.4, 'ViaDrill'))
+mit Bauteilloch > 0,45 mm: [(0.335, (213.9, 228.4, 0.3, 'ViaDrill'), (213.0, 228.0, 1.0, 'ComponentDrill')), (0.858, (211.6, 231.1, 0.3, 'ViaDrill'), (213.0, 230.54, 1.0, 'ComponentDrill')), (0.97, (256.72, 189.974, 0.3, 'ViaDrill'), (255.0, 190.0, 1.2, 'ComponentDrill')), (1.065, (16.19, 46.19, 1.475, 'ComponentDrill'), (16.19, 48.73, 1.475, 'ComponentDrill')), (1.065, (16.19, 48.73, 1.475, 'ComponentDrill'), (16.19, 51.27, 1.475, 'ComponentDrill')), (1.065, (16.19, 51.27, 1.475, 'ComponentDrill'), (16.19, 53.81, 1.475, 'ComponentDrill')), (1.065, (16.19, 108.19, 1.475, 'ComponentDrill'), (16.19, 110.73, 1.475, 'ComponentDrill')), (1.065, (16.19, 110.73, 1.475, 'ComponentDrill'), (16.19, 113.27, 1.475, 'ComponentDrill'))]

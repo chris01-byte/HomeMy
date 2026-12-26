@@ -1,0 +1,74 @@
+== 1 Busteiler SYS/MOTION (R250+R251=200k, R252=10k, R253=100k, C247 1n, C248 100n) ==
+ nominal: Faktor U60 ein 1/23.00, U60 aus (S-Seite) 1/21.00
+    30.7 V -> ADC-Pin 1.335 V | S-Pin bei U60 aus 1.462 V
+    31.0 V -> ADC-Pin 1.348 V | S-Pin bei U60 aus 1.476 V
+    36.8 V -> ADC-Pin 1.600 V | S-Pin bei U60 aus 1.752 V
+    42.0 V -> ADC-Pin 1.826 V | S-Pin bei U60 aus 2.000 V
+    45.0 V -> ADC-Pin 1.957 V | S-Pin bei U60 aus 2.143 V
+    46.0 V -> ADC-Pin 2.000 V | S-Pin bei U60 aus 2.190 V
+    52.8 V -> ADC-Pin 2.296 V | S-Pin bei U60 aus 2.514 V
+    65.0 V -> ADC-Pin 2.826 V | S-Pin bei U60 aus 3.095 V
+    69.4 V -> ADC-Pin 3.017 V | S-Pin bei U60 aus 3.305 V
+   3,3 V am Pin bei 75.9 V Bus, 3,6 V bei 82.8 V; S-Pin 3,6 V (U60 aus) bei 75.6 V
+ 1 % unguenstig: Faktor U60 ein 1/22.56, U60 aus (S-Seite) 1/20.60
+    30.7 V -> ADC-Pin 1.361 V | S-Pin bei U60 aus 1.490 V
+    31.0 V -> ADC-Pin 1.374 V | S-Pin bei U60 aus 1.505 V
+    36.8 V -> ADC-Pin 1.631 V | S-Pin bei U60 aus 1.786 V
+    42.0 V -> ADC-Pin 1.861 V | S-Pin bei U60 aus 2.038 V
+    45.0 V -> ADC-Pin 1.994 V | S-Pin bei U60 aus 2.184 V
+    46.0 V -> ADC-Pin 2.039 V | S-Pin bei U60 aus 2.233 V
+    52.8 V -> ADC-Pin 2.340 V | S-Pin bei U60 aus 2.563 V
+    65.0 V -> ADC-Pin 2.881 V | S-Pin bei U60 aus 3.155 V
+    69.4 V -> ADC-Pin 3.076 V | S-Pin bei U60 aus 3.368 V
+   3,3 V am Pin bei 74.5 V Bus, 3,6 V bei 81.2 V; S-Pin 3,6 V (U60 aus) bei 74.2 V
+ Quellimpedanz am ADC-Pin 8.70 kOhm, tau = 0.88 ms, fg = 181 Hz, 1 % eingeschwungen nach 4.0 ms
+ ADC-Fehler laut Datenblatt Tab. 5-6 umgerechnet auf den Bus (x23): ATTEN2 +-10 mV = +-0.23 V (nur bis 1,6 V = 36.8 V Bus); ATTEN3 +-50 mV = +-1.15 V
+ FW-34 Ziel +-0,2 V bei 45 V entspricht +-8.7 mV am Pin (45 V -> 1.957 V, nur ATTEN3)
+ Vorschlag R252/R256 = 6.81k: 1/32.37; 46 V -> 1.421 V, 49 V -> 1.514 V, 52,8 V -> 1.631 V, 65 V -> 2.008 V; +-10 mV = +-0.32 V Bus
+ Vorschlag R252/R256 = 6.65k: 1/33.08; 46 V -> 1.391 V, 49 V -> 1.481 V, 52,8 V -> 1.596 V, 65 V -> 1.965 V; +-10 mV = +-0.33 V Bus
+== 2 MOTION_IMON (R59 10k, R60 20k, R61 10k, R258 100k; TPS4811: I_IMON = 0,9*Vsns/RSET, RSET=R30=100, Rsns 0,5 mOhm) ==
+ 10.465 mV/A am ADC; 50 A 0.523 V, 64 A 0.670 V, 115 A 1.203 V; V(IMON)max 5,5 V (DS 8.3.4) -> ADC max 1.72 V; ATTEN0 (0..0,85 V) reicht bis 81 A, +-5 mV = +-0.48 A
+== 3 NTC 10k B3380 an 10k Pull-up (TEMP_MAIN/MOTION, Beta-Naeherung) ==
+  -20 degC: R =  75.02k, U = 2.912 V,  18.1 mV/K -> +-50 mV = +-2.8 K, +-10 mV = +-0.6 K, +-5 mV = +-0.3 K
+    0 degC: R =  28.22k, U = 2.437 V,  28.9 mV/K -> +-50 mV = +-1.7 K, +-10 mV = +-0.3 K, +-5 mV = +-0.2 K
+   25 degC: R =  10.00k, U = 1.650 V,  31.4 mV/K -> +-50 mV = +-1.6 K, +-10 mV = +-0.3 K, +-5 mV = +-0.2 K
+   70 degC: R =   2.26k, U = 0.609 V,  14.2 mV/K -> +-50 mV = +-3.5 K, +-10 mV = +-0.7 K, +-5 mV = +-0.4 K
+   85 degC: R =   1.50k, U = 0.430 V,   9.8 mV/K -> +-50 mV = +-5.1 K, +-10 mV = +-1.0 K, +-5 mV = +-0.5 K
+   95 degC: R =   1.16k, U = 0.343 V,   7.7 mV/K -> +-50 mV = +-6.5 K, +-10 mV = +-1.3 K, +-5 mV = +-0.7 K
+  110 degC: R =   0.81k, U = 0.247 V,   5.3 mV/K -> +-50 mV = +-9.5 K, +-10 mV = +-1.9 K, +-5 mV = +-1.0 K
+== 4 A3-17 Serienwiderstand Rs an Fehlerleitungen mit 10k-Pull-up (IO36/37/38), ebenso IO15, IO48 ==
+ ESP32-S3: VIH >= 2.475 V, VIL <= 0.825 V, Leckstrom 50 nA; SN74LVC1G11 (U28): VIH 2,0 V, VIL 0,8 V
+ Rs=    0k: Fehler aktiv + GPIO faelschlich HIGH: Leitung    nan mV, Senkenstrom   inf mA | kein Fehler + GPIO faelschlich LOW: Leitung 0.00 V | Pin-Low mit int. Pull-up 45k: 0.01 V | Pin-High mit int. Pull-down 45k: 2.70 V | Leckfehler 0.0 mV, tau(20 pF) 0.00 us
+ Rs=   10k: Fehler aktiv + GPIO faelschlich HIGH: Leitung     58 mV, Senkenstrom  0.66 mA | kein Fehler + GPIO faelschlich LOW: Leitung 1.65 V | Pin-Low mit int. Pull-up 45k: 0.60 V | Pin-High mit int. Pull-down 45k: 2.28 V | Leckfehler 0.5 mV, tau(20 pF) 0.20 us
+ Rs=   22k: Fehler aktiv + GPIO faelschlich HIGH: Leitung     43 mV, Senkenstrom  0.48 mA | kein Fehler + GPIO faelschlich LOW: Leitung 2.27 V | Pin-Low mit int. Pull-up 45k: 1.09 V | Pin-High mit int. Pull-down 45k: 1.93 V | Leckfehler 1.1 mV, tau(20 pF) 0.44 us
+ Rs=   47k: Fehler aktiv + GPIO faelschlich HIGH: Leitung     36 mV, Senkenstrom  0.40 mA | kein Fehler + GPIO faelschlich LOW: Leitung 2.72 V | Pin-Low mit int. Pull-up 45k: 1.69 V | Pin-High mit int. Pull-down 45k: 1.46 V | Leckfehler 2.4 mV, tau(20 pF) 0.94 us
+ Rs=  100k: Fehler aktiv + GPIO faelschlich HIGH: Leitung     32 mV, Senkenstrom  0.36 mA | kein Fehler + GPIO faelschlich LOW: Leitung 3.00 V | Pin-Low mit int. Pull-up 45k: 2.28 V | Pin-High mit int. Pull-down 45k: 0.96 V | Leckfehler 5.0 mV, tau(20 pF) 2.00 us
+ Optokoppler U34 (VOS618A-3, CTR min 100 % bei IF 1 mA/VCE 5 V; VCEsat-Test IF 1 mA, IC 0,25 mA): IF = (10-1,2-0,6-0,3)/4,7k = 1.68 mA
+   Rs=10k: noetiger IC bei GPIO HIGH 0.66 mA -> CTR(sat) >= 39 % (ohne Fehlansteuerung 0,33 mA -> 20 %)
+   Rs=47k: noetiger IC bei GPIO HIGH 0.40 mA -> CTR(sat) >= 24 % (ohne Fehlansteuerung 0,33 mA -> 20 %)
+== 5 MAIN_FAULT_N (R215 47k an AON_3V3 3,193..3,499 V, U60, R259 330k, Rs an IO35; LM74930 R(FLT) <= 60 Ohm; U53 LVC1G14: VT+ <= 1,87 V, VT- 0,84..1,16 V bei 3 V) ==
+ AON 3.193 V: High am IO35 = 2.795 V (VIH 2.475 V bei VDD 3,3; 2.513 V bei 3,35)
+ AON 3.343 V: High am IO35 = 2.926 V (VIH 2.475 V bei VDD 3,3; 2.513 V bei 3,35)
+ AON 3.499 V: High am IO35 = 3.063 V (VIH 2.475 V bei VDD 3,3; 2.513 V bei 3,35)
+ Rs=10k: GPIO faelschlich LOW -> MAIN_FAULT_N = 0.57 V (unter VT- -> Hauptfehler-Latch); GPIO HIGH + FLT aktiv -> 24 mV; Leckfehler 0.5 mV
+ Rs=47k: GPIO faelschlich LOW -> MAIN_FAULT_N = 1.56 V (bleibt HIGH); GPIO HIGH + FLT aktiv -> 8 mV; Leckfehler 2.4 mV
+ Rs=100k: GPIO faelschlich LOW -> MAIN_FAULT_N = 2.07 V (bleibt HIGH); GPIO HIGH + FLT aktiv -> 6 mV; Leckfehler 5.0 mV
+ Rs=220k: GPIO faelschlich LOW -> MAIN_FAULT_N = 2.47 V (bleibt HIGH); GPIO HIGH + FLT aktiv -> 5 mV; Leckfehler 11.0 mV
+== 6 Hall-Eingang IO8 (ACS71240-010B3: 1,65 V, 132 mV/A, VSAT 0,3 / VCC-0,3 V, RL >= 10k, CL <= 4,7 nF) ==
+ Rs=1k, Pull-down 100k, C=100n: Faktor 0.9901; 0 A -> 1.634 V; +10 A -> 2.941 V; -10 A -> 0.327 V; Saettigung 3,0 V -> 2.970 V; Kurzschluss nach 3,3 V -> 3.267 V; Kabel ab -> 0 V
+    Last am Sensor 101 kOhm; tau = 99 us, fg = 1607 Hz; Rauschen 150 uA/rtHz -> 7.5 mA eff; Ladeschwelle 0,3 A = 39.2 mV; Sensor-Offsetdrift +-15 mV = +-0.11 A, mit Lebensdauer +-28 mV = +-0.21 A
+ Rs=10k, Pull-down 20k, C=100n: Faktor 0.6667; 0 A -> 1.100 V; +10 A -> 1.980 V; -10 A -> 0.220 V; Saettigung 3,0 V -> 2.000 V; Kurzschluss nach 3,3 V -> 2.200 V; Kabel ab -> 0 V
+    Last am Sensor 30 kOhm; tau = 667 us, fg = 239 Hz; Rauschen 150 uA/rtHz -> 2.9 mA eff; Ladeschwelle 0,3 A = 26.4 mV; Sensor-Offsetdrift +-15 mV = +-0.11 A, mit Lebensdauer +-28 mV = +-0.21 A
+ Versorgung: PTC 1206L005 (Werte aus Aenderungsliste 4.3: Rmin 3,6 Ohm, nach Ausloesung bis 20 Ohm): Kurzschlussstrom vor dem Ausloesen 3,3/3,6 = 0.92 A; Abfall bei 12 mA: 43..240 mV
+   mit ESP32-Spitze 0,355 A: 1.27 A > Strombegrenzung U12 min. 1,1 A -> V3V3 nicht garantiert
+   TPS22943 (ILIM 40/65/80 mA, rON typ 0,5 Ohm bei 3,3 V): Abfall bei 12 mA 6 mV; Kurzschluss <= 80 mA; Verlust im Schalter <= 0.26 W
+== 7 UART0-RX (R263 100k nach Masse gegen internen Pull-up 45k typ, kein Programmer) ==
+ RPU 30k: U0RXD = 2.54 V (VIH 2.475 V, VIL 0.825 V)
+ RPU 45k: U0RXD = 2.28 V (VIH 2.475 V, VIL 0.825 V)
+ RPU 60k: U0RXD = 2.06 V (VIH 2.475 V, VIL 0.825 V)
+== 8 EN-Kontakt J21.5 nach Masse: Last an U26 = 3,3/1k + 3,3/10k = 3.63 mA (VOH-Angabe TPS3839: VDD-0,4 V bei 2 mA)
+== 9 ESD an J15 (C310 100 nF direkt an IO4, kein Serienwiderstand): 150 pF/8 kV = 1.2 uC -> 12 V an 100 nF ohne Ableitung; TPD1E10B06 leitet erst ab 6 V, IO4-Schutzdiode ab ca. VDD+0,6 = 3,9 V
+   mit 1 kOhm zwischen Stecker/Diode und IO4: Strom in den Pin <= (10 V-3,9 V)/1k = 6.1 mA
+== 10 LED-Daten: Diode an LED_DATA_OUT hinter R248 330 Ohm: Reststrom in U14 <= (10-5,5)/330 = 14 mA; tau 330 Ohm x 12 pF = 4.0 ns
+== 11 Taster J20: Druck tau = 1k x 10n = 10 us; Loslassen 100k x 10n = 1 ms; Kontaktstrom 33 uA
+== 12 Watchdog TPS3431S, CWD offen, SET1 high: tWD 1,36/1,60/1,84 s; tRST 170/200/230 ms; WDI: fallende Flanke

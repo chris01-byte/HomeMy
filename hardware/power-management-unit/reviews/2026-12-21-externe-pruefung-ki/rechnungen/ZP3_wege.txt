@@ -1,0 +1,21 @@
+MOTION_FLT_N         U2.5    -> U28.1    160.4 mm Leiterweg, Luftlinie 120.4 mm, 7 Vias, 342 mOhm, Lagen {'F': 6.7, 'In1': 84.5, 'B': 40.5, 'In2': 28.7}
+MOTION_FLT_N         U5.1    -> U28.1    178.6 mm Leiterweg, Luftlinie 125.7 mm, 8 Vias, 387 mOhm, Lagen {'F': 6.8, 'In2': 53.5, 'In1': 77.8, 'B': 40.5}
+MOTION_TEMP_FLT_N    U2.4    -> U28.3    180.6 mm Leiterweg, Luftlinie 122.8 mm, 6 Vias, 380 mOhm, Lagen {'F': 5.0, 'In1': 72.1, 'B': 52.0, 'In2': 51.6}
+CHOP_REF2V5          U31.6   -> U32.4     25.4 mm Leiterweg, Luftlinie  24.4 mm, 0 Vias, 32 mOhm, Lagen {'F': 25.4}
+CHOP_REF2V5          U31.6   -> U32.7     27.7 mm Leiterweg, Luftlinie  24.5 mm, 0 Vias, 35 mOhm, Lagen {'F': 27.7}
+CHOP_REF2V5          U31.6   -> U36.6     26.2 mm Leiterweg, Luftlinie  21.7 mm, 0 Vias, 33 mOhm, Lagen {'F': 26.2}
+CHOP_10V             U32.3   -> C304.1    23.0 mm Leiterweg, Luftlinie   7.0 mm, 2 Vias, 29 mOhm, Lagen {'F': 8.8, 'B': 14.2}
+CHOP_10V             U33.1   -> C308.1     7.3 mm Leiterweg, Luftlinie   7.0 mm, 0 Vias, 9 mOhm, Lagen {'F': 7.3}
+CHOP_10V             U33.1   -> C309.1    10.2 mm Leiterweg, Luftlinie   9.4 mm, 0 Vias, 13 mOhm, Lagen {'F': 10.2}
+CHOP_GATE            R320.2  -> Q42.1    114.8 mm Leiterweg, Luftlinie  81.1 mm, 2 Vias, 220 mOhm, Lagen {'F': 15.5, 'In2': 99.3}
+CHOP_GATE            R320.2  -> Q40.1      3.7 mm Leiterweg, Luftlinie   3.4 mm, 0 Vias, 5 mOhm, Lagen {'F': 3.7}
+CHOP_FAULT_N         U34.4   -> U28.6     38.3 mm Leiterweg, Luftlinie  17.9 mm, 2 Vias, 48 mOhm, Lagen {'F': 12.1, 'B': 26.3}
+CHOP_THERMAL_OK      U32.13  -> R316.2    22.0 mm Leiterweg, Luftlinie  14.4 mm, 2 Vias, 50 mOhm, Lagen {'F': 3.9, 'In1': 18.1}
+CHOP_THERMAL_OK      U32.13  -> Q41.1     79.1 mm Leiterweg, Luftlinie  59.0 mm, 2 Vias, 194 mOhm, Lagen {'F': 3.2, 'In1': 76.0}
+MOTION_BUS_P         R302.1  -> R308.1    40.5 mm Leiterweg, Luftlinie  22.9 mm, 3 Vias, 97 mOhm, Lagen {'F': 3.3, 'In1': 16.1, 'In2': 21.0}
+CHOP_GND             J14.2   -> NT10.1     6.0 mm Leiterweg, Luftlinie  51.6 mm, 2 Vias, 3 mOhm, Lagen {'F': 6.0}, über Fläche F #0 13 mm²; Fläche In1 #0 3598 mm²
+CHOP_GND             C304.2  -> U32.12     3.0 mm Leiterweg, Luftlinie   7.0 mm, 2 Vias, 4 mOhm, Lagen {'F': 3.0}, über Fläche In1 #0 3598 mm²
+CHOP_GND             U33.4   -> NT10.1     3.3 mm Leiterweg, Luftlinie  19.8 mm, 2 Vias, 4 mOhm, Lagen {'F': 3.3}, über Fläche F #0 13 mm²; Fläche In1 #0 3598 mm²
+CHOP_GND             C308.2  -> NT10.1     2.2 mm Leiterweg, Luftlinie  22.7 mm, 2 Vias, 3 mOhm, Lagen {'F': 2.2}, über Fläche F #0 13 mm²; Fläche In1 #0 3598 mm²
+CHOP_10V             U30.1   -> C301.1     9.1 mm Leiterweg, Luftlinie   7.3 mm, 0 Vias, 11 mOhm, Lagen {'F': 9.1}
+CHOP_10V             U30.1   -> D64.2     19.7 mm Leiterweg, Luftlinie  10.5 mm, 0 Vias, 25 mOhm, Lagen {'F': 19.7}

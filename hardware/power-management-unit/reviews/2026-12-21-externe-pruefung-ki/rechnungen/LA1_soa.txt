@@ -1,0 +1,19 @@
+Stützwerte SOA 42 V, 25 °C (A) bei 0,1/1/10 ms: ASF 251/20/7, 1R4-ASE 141/55/26, 1R0-ASE 250/100/42
+Zth(1 ms), Zth(10 ms) aus dem Ersatznetz: ASF 0.0373 0.0812, ASE 0.0673 0.1351 K/W
+
+1) Hauptschalter lädt den Systembus (PSMN1R0-100ASF, Tmb 60 °C)
+  C  14 uF typ                            Strom max   3.0 A | je FET   1.0 A, E 0.012 J, Pmax   21 W, t_eq 0.60 ms bei 32 V | SOA-Ausnutzung 0.01 | Tj 61 °C | Dauer 1.6 ms
+  C  14 uF schnell                        Strom max   4.7 A | je FET   1.6 A, E 0.009 J, Pmax   28 W, t_eq 0.33 ms bei 31 V | SOA-Ausnutzung 0.01 | Tj 61 °C | Dauer 0.9 ms
+  C  14 uF ein FET trägt alles, schnell   Strom max   4.5 A | je FET   4.5 A, E 0.028 J, Pmax   82 W, t_eq 0.34 ms bei 32 V | SOA-Ausnutzung 0.03 | Tj 62 °C | Dauer 1.1 ms
+  C 114 uF typ                            Strom max  11.9 A | je FET   4.0 A, E 0.042 J, Pmax   63 W, t_eq 0.67 ms bei 29 V | SOA-Ausnutzung 0.04 | Tj 62 °C | Dauer 2.0 ms
+  C 114 uF schnell                        Strom max  21.9 A | je FET   7.3 A, E 0.036 J, Pmax   97 W, t_eq 0.38 ms bei 29 V | SOA-Ausnutzung 0.04 | Tj 62 °C | Dauer 1.2 ms
+  C 114 uF ein FET trägt alles, schnell   Strom max  19.0 A | je FET  19.0 A, E 0.111 J, Pmax  281 W, t_eq 0.39 ms bei 29 V | SOA-Ausnutzung 0.12 | Tj 66 °C | Dauer 1.4 ms
+  C 234 uF typ                            Strom max  21.1 A | je FET   7.0 A, E 0.073 J, Pmax  102 W, t_eq 0.71 ms bei 29 V | SOA-Ausnutzung 0.07 | Tj 63 °C | Dauer 2.2 ms
+  C 234 uF schnell                        Strom max  37.5 A | je FET  12.5 A, E 0.063 J, Pmax  163 W, t_eq 0.39 ms bei 28 V | SOA-Ausnutzung 0.07 | Tj 64 °C | Dauer 1.3 ms
+  C 234 uF ein FET trägt alles, schnell   Strom max  34.9 A | je FET  34.9 A, E 0.192 J, Pmax  460 W, t_eq 0.42 ms bei 28 V | SOA-Ausnutzung 0.21 | Tj 71 °C | Dauer 1.5 ms
+  C 280 uF typ                            Strom max  24.5 A | je FET   8.2 A, E 0.084 J, Pmax  117 W, t_eq 0.71 ms bei 28 V | SOA-Ausnutzung 0.09 | Tj 63 °C | Dauer 2.3 ms
+  C 280 uF schnell                        Strom max  42.4 A | je FET  14.1 A, E 0.073 J, Pmax  185 W, t_eq 0.39 ms bei 28 V | SOA-Ausnutzung 0.08 | Tj 64 °C | Dauer 1.4 ms
+  C 280 uF ein FET trägt alles, schnell   Strom max  39.9 A | je FET  39.8 A, E 0.220 J, Pmax  516 W, t_eq 0.43 ms bei 28 V | SOA-Ausnutzung 0.23 | Tj 72 °C | Dauer 1.5 ms
+  C 484 uF typ                            Strom max  37.7 A | je FET  12.6 A, E 0.127 J, Pmax  174 W, t_eq 0.73 ms bei 28 V | SOA-Ausnutzung 0.13 | Tj 65 °C | Dauer 2.5 ms
+  C 484 uF schnell                        Strom max  61.6 A | je FET  20.5 A, E 0.109 J, Pmax  261 W, t_eq 0.42 ms bei 27 V | SOA-Ausnutzung 0.11 | Tj 66 °C | Dauer 1.5 ms
+  C 484 uF ein FET trägt alles, schnell   Strom max  58.7 A | je FET  58.7 A, E 0.332 J, Pmax  752 W, t_eq 0.44 ms bei 27 V | SOA-Ausnutzung 0.34 | Tj 78 °C | Dauer 1.7 ms

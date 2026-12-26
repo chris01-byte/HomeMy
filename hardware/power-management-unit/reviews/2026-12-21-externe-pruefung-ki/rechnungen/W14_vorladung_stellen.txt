@@ -1,0 +1,46 @@
+W14 Stellen für eine nachträgliche Vorladung am Hauptschalter
+Unbestückte Plätze der Platine: C244 (10n, 08_can_led_io), R243 (60.4, 08_can_led_io), R244 (60.4, 08_can_led_io), J13 (24V lift clamp DNP, 09_connectors_testpoints), R415 (4.7k DNP, 10_a3_ergaenzungen)
+Bauteile am Netz MAIN_HGATE: ['R1', 'R2', 'R3', 'U1']
+Bauteile am Netz MOTION_GATE_DRIVE: ['C400', 'D415', 'R10', 'R34', 'R7', 'R8', 'R9', 'U2'] (dort C400 und R400 als Rampe, A3-10)
+
+BATT_SENSED_P gegen SYS_BUS_P: nächste Lötflächen
+     0.8 mm  U1.22 (69.8|101.1) 0.2x0.6  –  U1.24 (68.8|101.1) 0.2x0.6
+     6.3 mm  C2.2 (73.5|95.0) 1.1x1.8  –  U1.24 (68.8|101.1) 0.2x0.6
+     6.4 mm  R200.1 (22.0|194.3) 1.2x2.6  –  R45.1 (24.0|185.9) 1.0x1.4
+     7.9 mm  C1.1 (77.0|98.0) 1.0x1.4  –  U1.24 (68.8|101.1) 0.2x0.6
+     9.7 mm  R25.1 (59.0|96.9) 1.0x1.4  –  U1.24 (68.8|101.1) 0.2x0.6
+    13.7 mm  TP2.1 (58.0|90.0) 2.0x2.0  –  U1.24 (68.8|101.1) 0.2x0.6
+    14.9 mm  C2.2 (73.5|95.0) 1.1x1.8  –  Q6.13 (90.0|80.0) 10.8x7.3
+    15.3 mm  C1.1 (77.0|98.0) 1.0x1.4  –  Q6.13 (90.0|80.0) 10.8x7.3
+
+MAIN_HGATE gegen BATT_N: nächste Lötflächen
+     0.2 mm  U1.14 (71.9|103.8) 0.6x0.2  –  U1.13 (71.9|104.2) 0.6x0.2
+     0.8 mm  U1.14 (71.9|103.8) 0.6x0.2  –  U1.16 (71.9|102.8) 0.6x0.2
+     5.8 mm  U1.14 (71.9|103.8) 0.6x0.2  –  R24.2 (68.9|110.0) 1.0x1.4
+     5.9 mm  R3.1 (66.7|89.4) 1.0x1.4  –  R26.2 (63.0|96.1) 1.0x1.4
+     6.1 mm  U1.14 (71.9|103.8) 0.6x0.2  –  R29.2 (65.0|105.1) 1.0x1.4
+     7.3 mm  U1.14 (71.9|103.8) 0.6x0.2  –  C6.2 (64.0|101.0) 1.0x1.4
+     8.1 mm  U1.14 (71.9|103.8) 0.6x0.2  –  C1.2 (77.0|96.0) 1.0x1.4
+    10.3 mm  R3.1 (66.7|89.4) 1.0x1.4  –  C6.2 (64.0|101.0) 1.0x1.4
+
+MAIN_EN gegen BATT_N: nächste Lötflächen
+     0.4 mm  R29.1 (65.0|106.9) 1.0x1.4  –  R29.2 (65.0|105.1) 1.0x1.4
+     2.3 mm  U1.6 (68.1|104.2) 0.6x0.2  –  R29.2 (65.0|105.1) 1.0x1.4
+     2.7 mm  U1.7 (68.8|104.9) 0.2x0.6  –  U1.13 (71.9|104.2) 0.6x0.2
+     3.1 mm  U1.7 (68.8|104.9) 0.2x0.6  –  R29.2 (65.0|105.1) 1.0x1.4
+
+AON_WAKE_EN gegen LOGIC_GND: nächste Lötflächen
+     0.4 mm  R216.1 (145.0|236.9) 1.0x1.4  –  R216.2 (145.0|235.1) 1.0x1.4
+     1.0 mm  U25.4 (146.1|229.9) 1.3x0.6  –  U25.2 (143.9|229.0) 1.3x0.6
+     1.0 mm  U50.6 (179.1|209.1) 1.3x0.6  –  U50.2 (176.9|210.0) 1.3x0.6
+
+Messpunkte: TP2 BATT_SENSED_P (58.0, 90.0), TP6 SYS_BUS_P (102.0, 113.0), Abstand 49.6 mm; TP5 MAIN_COMMON (84.0, 64.0); TP15 BATT_N (104.0, 124.0); TP18 AON_WAKE_EN (126.0, 181.0)
+   alle 2,0 mm rund, einseitig auf F.Cu, ohne Loch
+
+Einschaltstrom heute: direkt am Systembus 3 x 4,7 µF + 2 x 0,1 µF; laut B04.1 0,8 A typisch, höchstens 10,8 A, 2 bis 14 mJ.
+Falls doch nötig (Gl. 2, C(dVdT) = Cout x I(HGATE) / I(inrush), I(HGATE) 55 µA):
+   Cout    14.3 µF (heutiger Systembus), Ziel 1 A: C(dVdT) =      0.8 nF, Rampe     0.6 ms
+   Cout    14.3 µF (heutiger Systembus), Ziel 5 A: C(dVdT) =      0.2 nF, Rampe     0.1 ms
+   Cout  4337.0 µF (Motion-Bus bei durchlegiertem Q7/Q8), Ziel 1 A: C(dVdT) =    238.5 nF, Rampe   182.2 ms
+   Cout  4337.0 µF (Motion-Bus bei durchlegiertem Q7/Q8), Ziel 5 A: C(dVdT) =     47.7 nF, Rampe    36.4 ms
+Achtung: Eine langsamere HGATE-Rampe verlängert beim Start in einen Kurzschluss den Linearbetrieb von Q1–Q3 (B04-01) und darf nicht ohne neue SOA-Rechnung bestückt werden.

@@ -1,0 +1,44 @@
+Teil 1: Freigabelogik
+   U27: {'CLK': 'ESP_MOTION_RESET', 'GND': 'LOGIC_GND', 'Q': 'MOTION_ARMED', 'CLR_N': 'MOTION_CLEAR_N', 'D': 'V3V3', 'PRE_N': 'V3V3', 'VCC': 'V3V3', 'Q_N': 'unconnected-(U27-Q_N-Pad3)'}
+   Gate:
+   MOTION_GATE_EN = UND(ESP_MOTION_REQUEST, MOTION_ARMED, AON_WAKE_EN)  [U54]
+   Löschen des Latch:
+   MOTION_CLEAR_N = UND(MOTION_LOCAL_OK, MOTION_FAULTS_OK, AON_WAKE_EN)  [U50]
+      MOTION_LOCAL_OK = UND(ESP_CHIP_EN, ESP_WDO_N, MOTION_PERMIT)  [U29]
+      MOTION_FAULTS_OK = UND(MOTION_FLT_N, MOTION_TEMP_FLT_N, CHOP_FAULT_N)  [U28]
+   1 von 512 Kombinationen geben das Gate frei; dabei low: [()]
+   Pull-downs am Gate-Freigabenetz: [('R237', '10k'), ('R39', '100K 1%')]
+   Ruhezustand ESP_MOTION_REQUEST   [('R234', '100k', 'LOGIC_GND')]
+   Ruhezustand ESP_MOTION_RESET     [('R235', '100k', 'LOGIC_GND')]
+   Ruhezustand ESP_WDI              [('R236', '100k', 'LOGIC_GND')]
+   Ruhezustand ESP_MAIN_HOLD        [('R211', '10k', 'ESP_MAIN_HOLD_AON'), ('R222', '100k', 'LOGIC_GND')]
+   Ruhezustand ESP_CHIP_EN          [('R218', '1k', 'SW_RESET_N'), ('R219', '100k', 'LOGIC_GND')]
+   Ruhezustand SW_RESET_N           [('R217', '10k', 'LOGIC_GND'), ('R218', '1k', 'ESP_CHIP_EN')]
+   Ruhezustand MOTION_PERMIT_RAW    [('R238', '1.5k', 'LOGIC_GND'), ('R239', '220R', 'MOTION_PERMIT_CONNECTOR')]
+
+Teil 2: J22 (Pin 1 = 3,3 V über R401, Pin 2 = Rückleitung über R239 auf R238, Pin 3 = LOGIC_GND)
+    {'3': 'LOGIC_GND', '2': 'MOTION_PERMIT_CONNECTOR', '1': 'MOTION_PERMIT_SUPPLY'}
+   offen (Kabel ab oder gerissen)                 RAW = 0.00 V, Strom aus 3,3 V 0.0 mA -> MOTION_PERMIT = low
+   Schleife geschlossen (Pin 1 - Pin 2)           RAW = 2.55 V, Strom aus 3,3 V 1.7 mA -> MOTION_PERMIT = high
+   Kurzschluss Pin 2 - Pin 3                      RAW = 0.00 V, Strom aus 3,3 V 0.0 mA -> MOTION_PERMIT = low
+   Kurzschluss Pin 1 - Pin 3                      RAW = 0.00 V, Strom aus 3,3 V 15.0 mA -> MOTION_PERMIT = low
+   Schleife geschlossen und Pin 1/2 nach Masse    RAW = 0.00 V, Strom aus 3,3 V 15.0 mA -> MOTION_PERMIT = low
+   3,3 V fehlt, Schleife geschlossen              RAW = 0.00 V, Strom aus 3,3 V 0.0 mA -> MOTION_PERMIT = low
+
+Teil 3: INP von U2 ohne treibendes U54 (V3V3 = 0): R237 10 kOhm || R39 100 kOhm = 9.09 kOhm; Ioff U54 10 µA max -> 91 mV, TPS48110 V(INP_L) min 800 mV (SLUSEE5E S. 9)
+
+Teil 4: Chopper-Steuerung und ihre Verbindungen nach außen
+   Netze der Steuerung: CHOP_10V CHOP_ACTIVE_LED_A CHOP_ACTIVE_LED_K CHOP_DISABLE CHOP_DRAIN CHOP_DRIVE_H CHOP_DRIVE_L CHOP_FAULT_LED_A CHOP_FAULT_LED_K CHOP_FAULT_PWR CHOP_FB CHOP_GATE CHOP_GND CHOP_HYS_MID CHOP_HYS_MID2 CHOP_NTC CHOP_NTC_CMP CHOP_OV_OK CHOP_OV_SENSE CHOP_QUALIFY_BASE CHOP_QUALIFY_N CHOP_READY_LED_A CHOP_REF2V5 CHOP_REF_READY CHOP_REF_SENSE CHOP_REQUEST CHOP_SENSE CHOP_SENSE_TOP CHOP_TEMP_HIGH CHOP_TEMP_LOW CHOP_THERMAL_OK
+   C300  1uF 100V                                     innen: CHOP_GND                           außen: MOTION_BUS_P
+   D61   43V drain spike clamp                        innen: CHOP_DRAIN                         außen: CHOPPER_N
+   D63   100V 10A resistor cable freewheel            innen: CHOP_DRAIN                         außen: MOTION_BUS_P
+   D64   BAT46WS 100V Schottky                        innen: CHOP_10V                           außen: MOTION_BUS_P
+   J12   External resistor bank                       innen: CHOP_DRAIN                         außen: MOTION_BUS_P
+   NT10  Chopper local analog reference               innen: CHOP_GND                           außen: CHOPPER_N
+   Q40   100V chopper NMOS                            innen: CHOP_DRAIN, CHOP_GATE              außen: CHOPPER_N
+   R302  160k 0.1%                                    innen: CHOP_SENSE_TOP                     außen: MOTION_BUS_P
+   R308  174k 0.1%                                    innen: CHOP_OV_SENSE                      außen: MOTION_BUS_P
+   U30   100V LDO, nominal 10V                        innen: CHOP_10V, CHOP_FB, CHOP_GND        außen: MOTION_BUS_P
+   U34   Isolated analog fault                        innen: CHOP_FAULT_LED_A, CHOP_FAULT_LED_K außen: CHOP_FAULT_N, LOGIC_GND
+   U35   Isolated chopper active                      innen: CHOP_ACTIVE_LED_A, CHOP_ACTIVE_LED außen: CHOP_ACTIVE_N, LOGIC_GND
+   U400  Isolated chopper ready                       innen: CHOP_GND, CHOP_READY_LED_A         außen: CHOP_READY_N, LOGIC_GND

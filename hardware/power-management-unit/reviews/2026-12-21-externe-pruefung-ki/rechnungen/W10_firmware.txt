@@ -1,0 +1,35 @@
+Ergebniscodes: DONE=1 ACCEPTED=0 REJECTED=2; Grund STATE=0x41; INH_CHARGING Bit 3 (Grund 4)
+1) Nullabgleich des Ladestromsensors bei verschiedenen Spannungen an HALL_ADC (Startwerte)
+Teiler 2x10k nominal                         HALL  1571.0 mV  Anzeige  -0.60 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 0 Grund 0
+Teiler 2x10k, 3,3 V -2 %                     HALL  1539.0 mV  Anzeige  -0.84 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 0 Grund 0
+Teiler 2x10k, 3,3 V +2 %                     HALL  1604.0 mV  Anzeige  -0.35 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 0 Grund 0
+-50 mV (ADC-Grenze)                          HALL  1600.0 mV  Anzeige  -0.38 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 0 Grund 0
+-40 mV                                       HALL  1610.0 mV  Anzeige  -0.30 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 0 Grund 0
+-39 mV                                       HALL  1611.0 mV  Anzeige  -0.01 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 1 Grund 0x00 -> Nullpunkt 1613 mV  Freigabe Erg 0 Grund 0
+-35 mV                                       HALL  1615.0 mV  Anzeige  -0.01 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 1 Grund 0x00 -> Nullpunkt 1617 mV  Freigabe Erg 0 Grund 0
+Mitte                                        HALL  1650.0 mV  Anzeige  +0.00 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 1 Grund 0x00 -> Nullpunkt 1650 mV  Freigabe Erg 0 Grund 0
++35 mV                                       HALL  1685.0 mV  Anzeige  +0.01 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 1 Grund 0x00 -> Nullpunkt 1683 mV  Freigabe Erg 0 Grund 0
++39 mV                                       HALL  1689.0 mV  Anzeige  +0.01 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 1 Grund 0x00 -> Nullpunkt 1687 mV  Freigabe Erg 0 Grund 0
++40 mV                                       HALL  1690.0 mV  Anzeige  +0.30 A  Laden 1  Sperrgruende 0x0008  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 2 Grund 4
++45 mV                                       HALL  1695.0 mV  Anzeige  +0.34 A  Laden 1  Sperrgruende 0x0008  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 2 Grund 4
++50 mV (ADC-Grenze)                          HALL  1700.0 mV  Anzeige  +0.38 A  Laden 1  Sperrgruende 0x0008  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 2 Grund 4
++65 mV                                       HALL  1715.0 mV  Anzeige  +0.49 A  Laden 1  Sperrgruende 0x0008  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 2 Grund 4
++78 mV (ADC + Sensor)                        HALL  1728.0 mV  Anzeige  +0.59 A  Laden 1  Sperrgruende 0x0008  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 2 Grund 4
+Teiler 2x1k nominal                          HALL  1642.0 mV  Anzeige  -0.01 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 1 Grund 0x00 -> Nullpunkt 1643 mV  Freigabe Erg 0 Grund 0
+Teiler 2x1k, 3,3 V -2 %                      HALL  1609.0 mV  Anzeige  -0.31 A  Laden 0  Sperrgruende 0x0000  Nullabgleich Erg 2 Grund 0x41 -> Nullpunkt 1650 mV  Freigabe Erg 0 Grund 0
+
+2) Dauer 'Laden' durch Nullpunktfehler +50 mV, 60 s: Laden 1, Sperrgruende 0x0008, gezaehlte Ladung 22494 mAs (scheinbar)
+   Abhilfe von Hand: Parameter 0x0506 = 1700 schreiben -> Status 0, Laden 0, Sperrgruende 0x0000
+
+3) Stufe A (nur J11): MAIN_FAULT_N und MOTION_FLT_N low, Akku/Bus 0 V
+   Ereignisse: 0x0401 0x0402 0x0104
+   nach Wiederkehr der Leitungen und Quittung: 0x0401 aktiv 1, 0x0402 aktiv 1
+
+4) Bank-Warnung: wahre Temperatur -> Anzeige -> Ereignis 0x0305, Forderungen an Linux
+   80 C -> Anzeige 91.8 C, Ereignis 0x0305 nein, Forderungen 00
+   82 C -> Anzeige 94.3 C, Ereignis 0x0305 nein, Forderungen 00
+   84 C -> Anzeige 97.0 C, Ereignis 0x0305 nein, Forderungen 00
+   86 C -> Anzeige 99.5 C, Ereignis 0x0305 nein, Forderungen 00
+   88 C -> Anzeige 102.1 C, Ereignis 0x0305 ja, Forderungen 00
+   90 C -> Anzeige 104.6 C, Ereignis 0x0305 ja, Forderungen 00
+   92 C -> Anzeige 107.2 C, Ereignis 0x0305 ja, Forderungen 00

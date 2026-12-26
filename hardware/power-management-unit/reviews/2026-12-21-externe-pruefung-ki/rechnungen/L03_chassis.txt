@@ -1,0 +1,35 @@
+Weg J16.4 -> C245.1: 23.7 mm
+Weg J16.4 -> R245.1: 25.8 mm
+Weg J17.4 -> C245.1: 41.2 mm
+Weg J17.4 -> R245.1: 43.3 mm
+Abstand CHASSIS gegen CAN_H     F.Cu 0.204 mm
+Abstand CHASSIS gegen CAN_L     F.Cu 0.202 mm
+Abstand CHASSIS gegen CAN_GND   F.Cu 0.202 mm
+Abstand CHASSIS gegen LOGIC_GND F.Cu 0.237 mm
+   blanke Lötfläche J17.1 CAN_H bis CHASSIS-Kupfer 0.204 mm, bis blanke CHASSIS-Lötfläche 3.150 mm
+   blanke Lötfläche J17.2 CAN_L bis CHASSIS-Kupfer 0.202 mm, bis blanke CHASSIS-Lötfläche 1.900 mm
+   blanke Lötfläche J17.3 CAN_GND bis CHASSIS-Kupfer 0.202 mm, bis blanke CHASSIS-Lötfläche 0.650 mm
+   blanke Lötfläche J16.1 CAN_H bis CHASSIS-Kupfer 1.137 mm, bis blanke CHASSIS-Lötfläche 3.150 mm
+   blanke Lötfläche J16.2 CAN_L bis CHASSIS-Kupfer 1.714 mm, bis blanke CHASSIS-Lötfläche 1.900 mm
+   blanke Lötfläche J16.3 CAN_GND bis CHASSIS-Kupfer 0.553 mm, bis blanke CHASSIS-Lötfläche 0.650 mm
+Schirm bei 4 kV Kontakt (150 pF), C245 = 1 nF: 508 V (Ladungsteilung, Leitung + Fläche 30 pF)
+Schirm bei 8 kV Kontakt (150 pF), C245 = 1 nF: 1017 V (Ladungsteilung, Leitung + Fläche 30 pF)
+Schirm bei 4 kV Kontakt (150 pF), C245 = 0 nF: 3333 V (Ladungsteilung, Leitung + Fläche 30 pF)
+Schirm bei 8 kV Kontakt (150 pF), C245 = 0 nF: 6667 V (Ladungsteilung, Leitung + Fläche 30 pF)
+Induktivität J17.4 -> C245 rund 13 nH; bei 30 A Spitze und 0,8 ns Anstieg (IEC 61000-4-2, 8 kV) 494 V
+== Nachbarnetze von CHASSIS je Lage, Abstand < 0,45 mm ==
+F Kupfer von CHASSIS 12.3 mm2, Bereich [18.9, 249.3, 52.2, 254.9]
+   CAN_GND        0.202 mm bei (50.77 | 250.90)
+   CAN_H          0.204 mm bei (47.71 | 252.88)
+   CAN_L          0.202 mm bei (49.52 | 250.90)
+   LOGIC_GND      0.237 mm bei (22.80 | 252.86)
+In1 Kupfer von CHASSIS 0.6 mm2, Bereich [31.2, 252.8, 37.2, 253.8]
+   LOGIC_GND      0.300 mm bei (31.46 | 252.82)
+In2 Kupfer von CHASSIS 0.6 mm2, Bereich [31.2, 252.8, 37.2, 253.8]
+   V3V3           0.300 mm bei (31.46 | 252.82)
+B Kupfer von CHASSIS 2.1 mm2, Bereich [31.2, 252.8, 37.2, 254.4]
+   LOGIC_GND      0.300 mm bei (31.87 | 253.51)
+Durchschlag in Luft (Paschen, Näherung U = 24,22 d + 6,08 sqrt(d) kV, d in cm, 1 bar, 20 °C) für 0,202 mm: 1.35 kV
+Schirm bei 8 kV Kontakt ohne C245, Kabel 0 m: 6.7 kV
+Schirm bei 8 kV Kontakt ohne C245, Kabel 1 m: 4.3 kV
+Schirm bei 8 kV Kontakt ohne C245, Kabel 3 m: 2.5 kV

@@ -1,0 +1,18 @@
+1 m Kabel, 0,75 uH   I0  45 A, Rd 30 mOhm: OUT Anfang -1.90 V, nach 5 us -1.31 V, unter -2 V fuer  0.0 us, Strom null nach 20.6 us
+1 m Kabel, 0,75 uH   I0  45 A, Rd 40 mOhm: OUT Anfang -2.35 V, nach 5 us -1.50 V, unter -2 V fuer  1.8 us, Strom null nach 19.1 us
+1 m Kabel, 0,75 uH   I0  60 A, Rd 30 mOhm: OUT Anfang -2.35 V, nach 5 us -1.60 V, unter -2 V fuer  2.0 us, Strom null nach 23.3 us
+1 m Kabel, 0,75 uH   I0  60 A, Rd 40 mOhm: OUT Anfang -2.95 V, nach 5 us -1.85 V, unter -2 V fuer  4.2 us, Strom null nach 21.5 us
+1 m Kabel, 0,75 uH   I0  70 A, Rd 30 mOhm: OUT Anfang -2.65 V, nach 5 us -1.79 V, unter -2 V fuer  3.5 us, Strom null nach 24.8 us
+1 m Kabel, 0,75 uH   I0  70 A, Rd 40 mOhm: OUT Anfang -3.35 V, nach 5 us -2.09 V, unter -2 V fuer  5.5 us, Strom null nach 22.8 us
+1 m Kabel, 0,75 uH   I0 100 A, Rd 30 mOhm: OUT Anfang -3.55 V, nach 5 us -2.36 V, unter -2 V fuer  7.1 us, Strom null nach 28.3 us
+1 m Kabel, 0,75 uH   I0 100 A, Rd 40 mOhm: OUT Anfang -4.55 V, nach 5 us -2.80 V, unter -2 V fuer  8.6 us, Strom null nach 25.9 us
+am Stecker, 60 nH    I0  45 A, Rd 30 mOhm: OUT Anfang -1.90 V, nach 5 us -0.00 V, unter -2 V fuer  0.0 us, Strom null nach  2.2 us
+am Stecker, 60 nH    I0  45 A, Rd 40 mOhm: OUT Anfang -2.35 V, nach 5 us -0.00 V, unter -2 V fuer  0.2 us, Strom null nach  2.0 us
+am Stecker, 60 nH    I0  60 A, Rd 30 mOhm: OUT Anfang -2.35 V, nach 5 us -0.00 V, unter -2 V fuer  0.3 us, Strom null nach  2.6 us
+am Stecker, 60 nH    I0  60 A, Rd 40 mOhm: OUT Anfang -2.95 V, nach 5 us -0.00 V, unter -2 V fuer  0.5 us, Strom null nach  2.3 us
+am Stecker, 60 nH    I0  70 A, Rd 30 mOhm: OUT Anfang -2.65 V, nach 5 us -0.00 V, unter -2 V fuer  0.5 us, Strom null nach  2.7 us
+am Stecker, 60 nH    I0  70 A, Rd 40 mOhm: OUT Anfang -3.35 V, nach 5 us -0.00 V, unter -2 V fuer  0.7 us, Strom null nach  2.4 us
+am Stecker, 60 nH    I0 100 A, Rd 30 mOhm: OUT Anfang -3.55 V, nach 5 us -0.00 V, unter -2 V fuer  0.9 us, Strom null nach  3.2 us
+am Stecker, 60 nH    I0 100 A, Rd 40 mOhm: OUT Anfang -4.55 V, nach 5 us -0.00 V, unter -2 V fuer  1.0 us, Strom null nach  2.8 us
+U3: OUT-Pin bis Kathode D405 11.1 mm, bis C22 4.6 mm; Massepad bis Anode 14.2 mm
+U4: OUT-Pin bis Kathode D406 8.1 mm, bis C27 4.6 mm; Massepad bis Anode 10.6 mm

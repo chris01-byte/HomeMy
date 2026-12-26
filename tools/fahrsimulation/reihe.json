@@ -1,0 +1,16 @@
+{
+  "zweck": "Diese Prüffahrten laufen auf GitHub, sobald sich diese Datei oder eine im Ordner anlass ändert (.github/workflows/simulation-drives.yml).",
+  "fahrten": [
+    {"name": "runde", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,arbeitszimmer,wohnzimmer,flur", "funkabriss_s": 6, "ausgeben": true},
+    {"name": "nachbarn", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer,kueche,bad", "spruenge_cm": 3.6, "ausgeben": true},
+    {"name": "ausfall", "zuhause": "zuhause_2", "ziele": "kueche,bad", "ausfall_s": 15, "ausgeben": true},
+    {"name": "nothalt", "zuhause": "zuhause_2", "ziele": "kueche,bad,schlafzimmer", "nothalt": "knopf,schalter,schieben", "ausgeben": true},
+    {"name": "motor", "zuhause": "zuhause_2", "ziele": "kueche,bad", "nothalt": "motor,motor", "ausgeben": true},
+    {"name": "tisch", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "gruendlich": true, "ausgeben": true},
+    {"name": "andere_wohnung", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,kinderzimmer,schlafzimmer,arbeitszimmer,flur", "gruendlich": true, "ausgeben": true},
+    {"name": "geschoben", "zuhause": "zuhause_2", "ziele": "kuechentisch,flur", "nothalt": "ziel", "ausgeben": true},
+    {"name": "menschen", "zuhause": "zuhause_2", "ziele": "kueche,schlafzimmer,wohnzimmer,bad", "menschen": "kuechentuer,gegenverkehr,am_ziel,vorbei", "ausgeben": true},
+    {"name": "menschen_eng", "zuhause": "zuhause_3", "ziele": "wohnkueche,bad,schlafzimmer,flur", "gruendlich": true, "menschen": "aus_der_wohnkueche,badtuer,um_die_ecke,hinterher", "ausgeben": true},
+    {"name": "regal", "zuhause": "zuhause_2", "ziele": "schlafzimmer,flur", "dazu": "schuhregal", "ausgeben": true}
+  ]
+}

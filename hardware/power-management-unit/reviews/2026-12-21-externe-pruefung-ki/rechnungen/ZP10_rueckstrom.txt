@@ -1,0 +1,31 @@
+Kanal plus Kupfer 25 Grad: 0.30 mOhm -> DGATE voll durchgesteuert ab 34 A (10,4 mV)
+
+Gesunde Sperre: Dauer des Rückstroms und Rückladung nach vorherigem Laststrom über rund 35 A (Gate voll geladen)
+                                                  8,6 A      4 A    1,5 A
+typisch (13,5 uA, 11,5 V, QG typ, -10,5 mV)       44 ms    44 ms    44 ms   Rückladung bei 8,6 A 0.38 As
+Senke min (5 uA), sonst typisch                   95 ms    96 ms    96 ms   Rückladung bei 8,6 A 0.82 As
+ungünstig (5 uA, 14 V, QG max, -16 mV)           186 ms   186 ms   186 ms   Rückladung bei 8,6 A 1.60 As
+günstig (13,5 uA, 9,2 V, QG min, -5 mV)           14 ms    15 ms    15 ms   Rückladung bei 8,6 A 0.12 As
+  nach Teillast unter 35 A (Regelbetrieb, VGS rund 5,0 V):
+    typisch        4 ms
+    ungünstig     13 ms
+
+Bremsvorgang: Dauer bei 8,6 A in den Motion-Bus (43 V, 370 W); in den Akku fließt nur, was die Grundlast nicht aufnimmt: 95 W (65 W Rechner, 30 W 5-V-Zweig) sind bei 42 V 2,3 A, 25 W sind 0,6 A
+    10 J:    27 ms bei voller Leistung; Rückladung mit defekter Sperre 0.17 As (0.0 mAh) bei 95 W, 0.22 As (0.1 mAh) bei 25 W Grundlast
+    25 J:    68 ms bei voller Leistung; Rückladung mit defekter Sperre 0.43 As (0.1 mAh) bei 95 W, 0.54 As (0.2 mAh) bei 25 W Grundlast
+    50 J:   135 ms bei voller Leistung; Rückladung mit defekter Sperre 0.86 As (0.2 mAh) bei 95 W, 1.08 As (0.3 mAh) bei 25 W Grundlast
+   100 J:   270 ms bei voller Leistung; Rückladung mit defekter Sperre 1.71 As (0.5 mAh) bei 95 W, 2.16 As (0.6 mAh) bei 25 W Grundlast
+   200 J:   541 ms bei voller Leistung; Rückladung mit defekter Sperre 3.43 As (1.0 mAh) bei 95 W, 4.33 As (1.2 mAh) bei 25 W Grundlast
+   500 J:  1351 ms bei voller Leistung; Rückladung mit defekter Sperre 8.56 As (2.4 mAh) bei 95 W, 10.82 As (3.0 mAh) bei 25 W Grundlast
+
+Meldeschwellen aus den drei Befunden gegen die gesunde Sperre (ungünstig 186 ms, typisch 44 ms):
+  B02X-02: unter -1 A länger als 20 ms               Fehlalarm bei gesunder Sperre: typisch JA   ungünstig JA  ; erkennt defekte Sperre erst ab 7 J je Bremsung
+  B11X-04: unter -1 A länger als rund 100 ms         Fehlalarm bei gesunder Sperre: typisch nein ungünstig JA  ; erkennt defekte Sperre erst ab 37 J je Bremsung
+  B04X-02: unter -2 A länger als 0,5 s               Fehlalarm bei gesunder Sperre: typisch nein ungünstig nein; erkennt defekte Sperre erst ab 185 J je Bremsung
+  eigener Vorschlag: unter -0,5 A länger als 0,3 s   Fehlalarm bei gesunder Sperre: typisch nein ungünstig nein; erkennt defekte Sperre erst ab 111 J je Bremsung
+
+Busspannung bei defekter Sperre: Ruhespannung + 8,6 A x R
+  R  60 mOhm: 42,0 V -> 42.52 V, 40,8 V (95 %) -> 41.32 V; Chopper ein 42,68/43,0/43,32 V
+  R  80 mOhm: 42,0 V -> 42.69 V, 40,8 V (95 %) -> 41.49 V; Chopper ein 42,68/43,0/43,32 V
+  R 100 mOhm: 42,0 V -> 42.86 V, 40,8 V (95 %) -> 41.66 V; Chopper ein 42,68/43,0/43,32 V
+Zellstrom 8,6 A / 7 = 1.23 A je Zelle (2,5 Ah), 0,49 C; Ladung je 500-J-Bremsung 3.3 mAh von 17500 mAh = 0.019 %

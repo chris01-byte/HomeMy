@@ -1,0 +1,7 @@
+oben y<155 {'F.Cu': 66.4, 'In1': 91.8, 'In2': 88.7, 'B.Cu': 65.8}
+unten y>155 {'F.Cu': 14.5, 'In1': 85.4, 'In2': 72.8, 'B.Cu': 74.7}
+ganz {'F.Cu': 45.4, 'In1': 89.2, 'In2': 82.3, 'B.Cu': 69.4}
+  oben y<155, Unterschied 2 ppm/K, 130 -> 25 Grad: Krümmung -9.41e-07 1/mm, Pfeilhöhe über 280 mm 0.01 mm = 0.00 %
+  oben y<155, Unterschied 4 ppm/K, 130 -> 25 Grad: Krümmung -1.88e-06 1/mm, Pfeilhöhe über 280 mm 0.02 mm = 0.01 %
+  unten y>155, Unterschied 2 ppm/K, 130 -> 25 Grad: Krümmung 4.20e-05 1/mm, Pfeilhöhe über 280 mm 0.41 mm = 0.15 %
+  unten y>155, Unterschied 4 ppm/K, 130 -> 25 Grad: Krümmung 8.41e-05 1/mm, Pfeilhöhe über 280 mm 0.82 mm = 0.29 %

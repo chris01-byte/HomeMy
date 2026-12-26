@@ -1,0 +1,25 @@
+Ausgangslage: {"verbindung":"PMU verbunden","antriebe":"freigegeben","meldung":"Fehler quittieren: erledigt","anmeldefenster":false,"strom":1} | PMU wirklich: freigegeben
+
+1. Welche Anfragen sendet die Seite, wenn jemand nur zusieht und zwischen den Reitern wechselt?
+   5 s ohne Bedienung: 0 Anfragen, 19 Bilder über den Live-Strom
+   15 Wechsel zwischen Übersicht, Ereignisse, Ein-/Ausgänge, Aufzeichnungen, Einstellungen: 0 Anfragen
+   Reiter „Firmware“: GET /api/update
+   offene Zeitgeber der Seite für Anfragen: updateTimer = null
+
+2. Gegenprobe: 7 h 59 min nach der letzten Anfrage
+   nach „Sofort stoppen“: {"verbindung":"PMU verbunden","antriebe":"gesperrt","meldung":"Sofort stoppen: erledigt","anmeldefenster":false,"strom":1} | PMU wirklich: gesperrt
+
+3. Die Robotersoftware gibt wieder frei; 8 h 1 min nach der letzten Anfrage
+   Anzeige: {"verbindung":"PMU verbunden","antriebe":"freigegeben","meldung":"Sofort stoppen: erledigt","anmeldefenster":false,"strom":1}, 20 neue Bilder in 5 s | PMU wirklich: freigegeben
+   an der Stelle des Stoppknopfs liegt obenauf: Knopf
+   Klick auf „Sofort stoppen“: Anmeldefenster nach 91 ms
+   Lage danach: {"verbindung":"PMU verbunden","antriebe":"freigegeben","meldung":"Sofort stoppen: Anmeldung nötig","anmeldefenster":true,"strom":"zu"} | PMU wirklich: freigegeben
+   Anfrage und Antwort: POST /api/command 401
+   an der Stelle des Stoppknopfs liegt jetzt obenauf: login
+   Live-Strom nach dem Klick: 0 Bilder in 3 s (die Seite schließt ihn)
+
+4. Anmelden: Holt die Seite den Stopp nach?
+   Eingabetaste bis Fenster zu: 516 ms
+   3 s später: {"verbindung":"PMU verbunden","antriebe":"freigegeben","meldung":"Sofort stoppen: Anmeldung nötig","anmeldefenster":false,"strom":1} | PMU wirklich: freigegeben
+   Anfragen: POST /api/login 200, GET /api/state 200, GET /api/stream 200
+   zweiter Klick: {"verbindung":"PMU verbunden","antriebe":"gesperrt","meldung":"Sofort stoppen: erledigt","anmeldefenster":false,"strom":1} | PMU wirklich: gesperrt

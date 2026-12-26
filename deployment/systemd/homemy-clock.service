@@ -1,0 +1,20 @@
+# Template, not installed or tested on the robot. The clock jumps only before the robot software starts
+# (docs/decisions/2026-12-24-clock-only-jumps-at-start.md). Needs chrony; systemd-timesyncd jumps at any time.
+[Unit]
+Description=HomeMy: set the clock, then no more jumps
+Requires=chrony.service
+After=chrony.service
+# After a restart chrony may jump again, so this has to follow it.
+PartOf=chrony.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# At most 30 s: without a network the robot starts with the time of the built-in clock.
+ExecStart=-/usr/bin/chronyc waitsync 30 0.1 0.0 1
+# From here on the clock is only corrected slowly, also when the network comes later.
+ExecStart=/usr/bin/chronyc makestep 1 0
+TimeoutStartSec=60
+
+[Install]
+WantedBy=homemy.target

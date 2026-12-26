@@ -1,0 +1,5 @@
+Paar 60 °C 0.005 Ohm 23 A 99 °C SOA 0.30 Firmware | 0.1 Ohm 18 A 98 °C SOA 0.28 Firmware | 0.3 Ohm 17 A 100 °C SOA 0.29 Firmware | 1 Ohm 16 A 95 °C SOA 0.28 Firmware | 2.7 Ohm 15 A 75 °C SOA 0.14 eingeschaltet | 8 Ohm 5 A 66 °C SOA 0.05 eingeschaltet
+Paar 97 °C, Nullfehler −2 A 0.005 Ohm 26 A 142 °C SOA 0.38 Firmware | 0.1 Ohm 21 A 141 °C SOA 0.36 Firmware | 0.3 Ohm 18 A 140 °C SOA 0.36 Firmware | 1 Ohm 18 A 133 °C SOA 0.32 Firmware | 2.7 Ohm 15 A 112 °C SOA 0.15 eingeschaltet | 8 Ohm 5 A 102 °C SOA 0.05 eingeschaltet
+allein 60 °C 0.005 Ohm 21 A 119 °C SOA 0.46 Firmware | 0.1 Ohm 18 A 118 °C SOA 0.43 Firmware | 0.3 Ohm 17 A 121 °C SOA 0.46 Firmware | 1 Ohm 16 A 112 °C SOA 0.42 Firmware | 2.7 Ohm 15 A 83 °C SOA 0.20 eingeschaltet | 8 Ohm 5 A 68 °C SOA 0.07 eingeschaltet
+allein 97 °C, −2 A 0.005 Ohm 22 A 163 °C SOA 0.56 Firmware | 0.1 Ohm 20 A 163 °C SOA 0.55 Firmware | 0.3 Ohm 19 A 167 °C SOA 0.58 Firmware | 1 Ohm 18 A 153 °C SOA 0.51 Firmware | 2.7 Ohm 15 A 120 °C SOA 0.23 eingeschaltet | 8 Ohm 5 A 105 °C SOA 0.08 eingeschaltet
+normal 7,7 mF + 5 A, Nullfehler +2 A, 97 °C 12.5 A 134 °C eingeschaltet

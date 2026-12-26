@@ -1,0 +1,11 @@
+größter Lochabstand H2-H4: 318.5 mm; Spiel je Seite bei Nennmaß (3,2-3,0)/2 = 0,10 mm, mit 6g 0,11..0,163 mm, mit Lochtoleranz 0,085..0,188 mm
+Gewinde fest im Träger, Lage +-0.05 mm je Achse: alle zehn passen in 99 %
+Gewinde fest im Träger, Lage +-0.10 mm je Achse: alle zehn passen in 57 %
+Gewinde fest im Träger, Lage +-0.15 mm je Achse: alle zehn passen in 10 %
+Gewinde fest im Träger, Lage +-0.20 mm je Achse: alle zehn passen in 0 %
+Gewinde fest im Träger, Lage +-0.30 mm je Achse: alle zehn passen in 0 %
+Wärmedehnung Platine 80 °C gegen Aluminiumträger 45 °C: 325 um/m, auf 159 mm vom Mittelpunkt 0.052 mm
+   mit Wärme, Lage +-0.05: 87 %
+   mit Wärme, Lage +-0.10: 38 %
+lose Abstandshalter, Durchgangsloch 3.4 mm im Träger, Lage +-0,20 / +-0,30: 100 / 83 %
+lose Abstandshalter, Durchgangsloch 3.6 mm im Träger, Lage +-0,20 / +-0,30: 100 / 100 %

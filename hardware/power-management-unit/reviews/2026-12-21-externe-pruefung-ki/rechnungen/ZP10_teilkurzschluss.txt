@@ -1,0 +1,30 @@
+1) Hauptschalter Überstrom 61.3 / 79.8 / 102.5 A nach 0,34..0,78 s, Kurzschluss 103 / 120 / 133 A
+   Fehler-R   Akkustrom  Leistung am Fehlerort (42 V, Quelle 80 mOhm)   Reaktion
+    0.45 Ohm    79.2 A      2826 W    Hauptschalter nur je nach Toleranz; Firmware sperrt nur Motion
+    0.60 Ohm    61.8 A      2289 W    Hauptschalter nur je nach Toleranz; Firmware sperrt nur Motion
+    0.80 Ohm    47.7 A      1822 W    nur I_STOP: Motion gesperrt, Hauptschalter bleibt ein
+    1.00 Ohm    38.9 A      1512 W    keine (bis 50 A Gesamtstrom)
+    1.70 Ohm    23.6 A       946 W    keine (bis 50 A Gesamtstrom)
+    3.00 Ohm    13.6 A       558 W    keine (bis 50 A Gesamtstrom)
+    5.00 Ohm     8.3 A       342 W    keine (bis 50 A Gesamtstrom)
+   10.00 Ohm     4.2 A       174 W    keine (bis 50 A Gesamtstrom)
+   20.00 Ohm     2.1 A        87 W    keine (bis 50 A Gesamtstrom)
+
+2) Sicherung 60 A, kürzeste Zeit (log-log zwischen den Tabellenpunkten):
+    55 A: BF1 58 V   > 100 h, MIDI 70 V   > 100 h
+    60 A: BF1 58 V   360000 s, MIDI 70 V   360000 s
+    66 A: BF1 58 V    14400 s, MIDI 70 V    37878 s
+    70 A: BF1 58 V     5498 s, MIDI 70 V     9433 s
+    80 A: BF1 58 V      618 s, MIDI 70 V      402 s
+    90 A: BF1 58 V       90 s, MIDI 70 V       90 s
+   100 A: BF1 58 V       26 s, MIDI 70 V       17 s
+
+3) Zeit, bis der wärmere Fühler (TH20 | TH21) 80 Grad erreicht, Umgebung und Start 40 Grad, Fehler an C408:
+   Leistung   Kupferdeckung 50 % / 75 % / 100 %      (Feld 5 x 5 mm am Fehlerort zu diesem Zeitpunkt)
+     100 W      47 s /    43 s /    42 s      1379 Grad /  977 Grad /  767 Grad
+     200 W      32 s /    27 s /    25 s      2595 Grad / 1813 Grad / 1409 Grad
+     400 W      23 s /    19 s /    17 s      4949 Grad / 3435 Grad / 2646 Grad
+    1000 W      17 s /    14 s /    12 s      11793 Grad / 8123 Grad / 6226 Grad
+    2000 W      14 s /    11 s /    10 s      22908 Grad / 15714 Grad / 12035 Grad
+   danach t_delay_ms 2 s, dann Herunterfahren: 10 s Nachlauf nach POWEROFF_READY, sonst shutdown_timeout_s 90 s (einstellbar bis 300 s)
+   Beispiel 400 W: Hauptschalter offen frühestens 31 s, spätestens 111 s nach Fehlerbeginn; Wärme am Fehlerort bis dahin 13 bis 45 kJ

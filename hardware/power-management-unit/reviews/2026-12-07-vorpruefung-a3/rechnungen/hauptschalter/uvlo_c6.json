@@ -1,0 +1,373 @@
+{
+ "tau_s": {
+  "min": 0.285,
+  "nom": 0.466,
+  "max": 0.643
+ },
+ "C_wirksam_uF": {
+  "min": 28.8,
+  "nom": 47.0,
+  "max": 64.9
+ },
+ "A_Anstecken_Zeit_bis_Freigabe_s": {
+  "42V": {
+   "nom": 0.653,
+   "min": 0.379,
+   "max": 1.008
+  },
+  "38V": {
+   "nom": 0.835,
+   "min": 0.477,
+   "max": 1.337
+  },
+  "36V": {
+   "nom": 0.986,
+   "min": 0.556,
+   "max": 1.654
+  },
+  "34V": {
+   "nom": 1.248,
+   "min": 0.681,
+   "max": 2.454
+  },
+  "33V": {
+   "nom": 1.495,
+   "min": 0.782,
+   "max": null
+  },
+  "32V": {
+   "nom": 2.129,
+   "min": 0.955,
+   "max": null
+  }
+ },
+ "B_Sprung_Zeit_bis_UV_Abschaltung_s": {
+  "42->28.5V": {
+   "nom": 1.508,
+   "schnellst": 0.583,
+   "langsamst": null
+  },
+  "42->28V": {
+   "nom": 1.215,
+   "schnellst": 0.522,
+   "langsamst": 2.993
+  },
+  "42->27V": {
+   "nom": 0.931,
+   "schnellst": 0.436,
+   "langsamst": 1.66
+  },
+  "42->25V": {
+   "nom": 0.67,
+   "schnellst": 0.335,
+   "langsamst": 1.087
+  },
+  "42->20V": {
+   "nom": 0.415,
+   "schnellst": 0.218,
+   "langsamst": 0.64
+  },
+  "42->10V": {
+   "nom": 0.242,
+   "schnellst": 0.13,
+   "langsamst": 0.365
+  },
+  "42->0V": {
+   "nom": 0.172,
+   "schnellst": 0.094,
+   "langsamst": 0.258
+  },
+  "36->28.5V": {
+   "nom": 1.234,
+   "schnellst": 0.416,
+   "langsamst": null
+  },
+  "36->28V": {
+   "nom": 0.955,
+   "schnellst": 0.362,
+   "langsamst": 2.633
+  },
+  "36->27V": {
+   "nom": 0.693,
+   "schnellst": 0.291,
+   "langsamst": 1.332
+  },
+  "36->25V": {
+   "nom": 0.468,
+   "schnellst": 0.211,
+   "langsamst": 0.807
+  },
+  "36->20V": {
+   "nom": 0.266,
+   "schnellst": 0.127,
+   "langsamst": 0.435
+  },
+  "36->10V": {
+   "nom": 0.145,
+   "schnellst": 0.071,
+   "langsamst": 0.232
+  },
+  "36->0V": {
+   "nom": 0.1,
+   "schnellst": 0.05,
+   "langsamst": 0.158
+  },
+  "33->28.5V": {
+   "nom": 0.996,
+   "schnellst": 0.27,
+   "langsamst": null
+  },
+  "33->28V": {
+   "nom": 0.736,
+   "schnellst": 0.228,
+   "langsamst": 2.331
+  },
+  "33->27V": {
+   "nom": 0.505,
+   "schnellst": 0.175,
+   "langsamst": 1.071
+  },
+  "33->25V": {
+   "nom": 0.319,
+   "schnellst": 0.12,
+   "langsamst": 0.602
+  },
+  "33->20V": {
+   "nom": 0.17,
+   "schnellst": 0.068,
+   "langsamst": 0.301
+  },
+  "33->10V": {
+   "nom": 0.088,
+   "schnellst": 0.036,
+   "langsamst": 0.153
+  },
+  "33->0V": {
+   "nom": 0.06,
+   "schnellst": 0.025,
+   "langsamst": 0.103
+  },
+  "31.5->28.5V": {
+   "nom": 0.807,
+   "schnellst": 0.155,
+   "langsamst": null
+  },
+  "31.5->28V": {
+   "nom": 0.57,
+   "schnellst": 0.127,
+   "langsamst": 2.102
+  },
+  "31.5->27V": {
+   "nom": 0.371,
+   "schnellst": 0.093,
+   "langsamst": 0.886
+  },
+  "31.5->25V": {
+   "nom": 0.223,
+   "schnellst": 0.061,
+   "langsamst": 0.469
+  },
+  "31.5->20V": {
+   "nom": 0.113,
+   "schnellst": 0.033,
+   "langsamst": 0.223
+  },
+  "31.5->10V": {
+   "nom": 0.057,
+   "schnellst": 0.017,
+   "langsamst": 0.109
+  },
+  "31.5->0V": {
+   "nom": 0.038,
+   "schnellst": 0.012,
+   "langsamst": 0.073
+  }
+ },
+ "C_Lastsprung_Zeit_bis_UV_s": {
+  "OCV36V_60mOhm_45A(->33.3V)": {
+   "nom": null,
+   "schnellst": null
+  },
+  "OCV36V_60mOhm_80A(->31.2V)": {
+   "nom": null,
+   "schnellst": null
+  },
+  "OCV36V_100mOhm_45A(->31.5V)": {
+   "nom": null,
+   "schnellst": null
+  },
+  "OCV36V_100mOhm_80A(->28.0V)": {
+   "nom": 0.955,
+   "schnellst": 0.362
+  },
+  "OCV34V_60mOhm_45A(->31.3V)": {
+   "nom": null,
+   "schnellst": null
+  },
+  "OCV34V_60mOhm_80A(->29.2V)": {
+   "nom": null,
+   "schnellst": 0.435
+  },
+  "OCV34V_100mOhm_45A(->29.5V)": {
+   "nom": null,
+   "schnellst": 0.513
+  },
+  "OCV34V_100mOhm_80A(->26.0V)": {
+   "nom": 0.452,
+   "schnellst": 0.181
+  },
+  "OCV33V_60mOhm_45A(->30.3V)": {
+   "nom": null,
+   "schnellst": null
+  },
+  "OCV33V_60mOhm_80A(->28.2V)": {
+   "nom": 0.817,
+   "schnellst": 0.243
+  },
+  "OCV33V_100mOhm_45A(->28.5V)": {
+   "nom": 0.996,
+   "schnellst": 0.27
+  },
+  "OCV33V_100mOhm_80A(->25.0V)": {
+   "nom": 0.319,
+   "schnellst": 0.12
+  },
+  "OCV32V_60mOhm_45A(->29.3V)": {
+   "nom": null,
+   "schnellst": 0.299
+  },
+  "OCV32V_60mOhm_80A(->27.2V)": {
+   "nom": 0.449,
+   "schnellst": 0.13
+  },
+  "OCV32V_100mOhm_45A(->27.5V)": {
+   "nom": 0.502,
+   "schnellst": 0.141
+  },
+  "OCV32V_100mOhm_80A(->24.0V)": {
+   "nom": 0.216,
+   "schnellst": 0.071
+  }
+ },
+ "D_Haltezeit_bei_Unterbrechung_s": {
+  "42V": {
+   "nom": 0.172,
+   "max": 0.263
+  },
+  "36V": {
+   "nom": 0.1,
+   "max": 0.162
+  },
+  "33V": {
+   "nom": 0.06,
+   "max": 0.105
+  }
+ },
+ "E_Erholung_nach_UV_bis_Freigabe_s": {
+  "36V": {
+   "nom": 0.222,
+   "max": 0.676
+  },
+  "34V": {
+   "nom": 0.353,
+   "max": 1.324
+  },
+  "33V": {
+   "nom": 0.509,
+   "max": null
+  }
+ },
+ "F_fruehestes_EN_nach_Anstecken_s": [
+  0.294,
+  0.524
+ ],
+ "F_Hinweis": "Tastendruck frueher als Zeile A => UVLO noch aktiv => FLT low => Hauptfehler-Latch nach 1-5,5 ms; zweiter Tastendruck noetig",
+ "F_Startfenster_s": {
+  "Firmware_Halt_spaetestens": 4.7,
+  "Verzug_durch_C6_bei_geladenem_C6": 0.0
+ },
+ "H_Ereignisse_nominal": [
+  [
+   "EN_high",
+   0.6
+  ],
+  [
+   "Latch_EN_low",
+   0.606
+  ],
+  [
+   "UVLO_frei",
+   0.986
+  ],
+  [
+   "EN_high",
+   3.0
+  ],
+  [
+   "UV_aus",
+   5.693
+  ],
+  [
+   "Latch_EN_low",
+   5.693
+  ],
+  [
+   "EN_high",
+   5.793
+  ],
+  [
+   "Latch_EN_low",
+   5.799
+  ],
+  [
+   "UVLO_frei",
+   6.046
+  ],
+  [
+   "EN_high",
+   7.193
+  ]
+ ],
+ "H_Ereignisse_Cmin_Schwellen_unguenstig": [
+  [
+   "EN_high",
+   0.6
+  ],
+  [
+   "Latch_EN_low",
+   0.606
+  ],
+  [
+   "UVLO_frei",
+   0.733
+  ],
+  [
+   "EN_high",
+   3.0
+  ],
+  [
+   "UV_aus",
+   5.291
+  ],
+  [
+   "Latch_EN_low",
+   5.291
+  ],
+  [
+   "EN_high",
+   5.391
+  ],
+  [
+   "Latch_EN_low",
+   5.396
+  ],
+  [
+   "UVLO_frei",
+   5.751
+  ],
+  [
+   "EN_high",
+   6.791
+  ]
+ ]
+}

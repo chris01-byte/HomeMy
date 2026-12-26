@@ -1,0 +1,12 @@
+Pad TP12.1 LOGIC_BUCK_IN_P bei (74.00 | 176.00)
+     blank    1.432 mm  Pad R54.2      BATT_N
+     blank    2.430 mm  Pad R54.1      LOGIC_OVP
+     blank    2.615 mm  Pad R53.1      SYS_BUS_P
+     lackiert 0.551 mm  Bahn           LOGIC_OVP
+Pad TP11.1 PC_BUCK_IN_P bei (40.00 | 169.00)
+     blank    2.552 mm  Pad C21.2      BATT_N
+     lackiert 0.560 mm  Bahn           SYS_BUS_P
+Pad J10.1 LOGIC_BUCK_IN_P bei (11.00 | 185.00)
+Pad J10.2 LOGIC_BUCK_N bei (11.00 | 190.08)
+Pad J9.1 PC_BUCK_IN_P bei (11.00 | 159.00)
+Pad J9.2 PC_N bei (11.00 | 164.08)

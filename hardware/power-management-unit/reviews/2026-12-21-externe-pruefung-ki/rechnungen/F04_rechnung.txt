@@ -1,0 +1,95 @@
+1. Schwellen der eFuses U3/U4 und Folgen falscher oder offener Widerstände (min / typ / max)
+   UVLO steigend    23.56 /  24.12 /  24.68 V
+   UVLO fallend     21.84 /  22.55 /  23.19 V
+   OVP steigend     48.30 /  49.44 /  50.59 V
+   PGTH steigend    23.56 /  24.12 /  24.68 V
+   SHDN bei 42/29 V: 3.18 / 2.20 V (ein ab 2 V, aus unter 0,8 V); R45 offen: höchstens 82k x 10 uA = 0.82 V -> aus
+   R46 offen: bis 42 uA über 1 MOhm in den SHDN-Pin (Grenzwert 5,5 V wird nur von der internen Klemme gehalten); eFuse bleibt ein
+   R43/R53 offen oder R44/R54 kurz (OVP < 0,18..0,24 V): interne Schwelle 33,2 / 34,3 / 35,4 V -> Ausgang aus bei vollem Akku; Wiederkehr unter 32,7..35,0 V
+   R44/R54 +20 %: OVP bei 41.4 V -> Ausgang aus bei vollem Akku; R43/R53 +50 %: OVP bei 74 V -> Schutzfunktion weg (Grenzwert IN 67 V)
+   U3/U4 Pin 6-7 verbunden (UVLO-OVP): Knoten = U x 0.03718, 1,2 V bei 32.3 V -> Ausgang aus darüber
+   R40: I(OL) = 18/R = 2.76 / 2.98 / 3.19 A (+-7..8 %); R +50 %: 1.99 A; R halbiert: 6.0 A; R offen oder unter der Kurzschlusserkennung: Ausgang aus
+   R50: I(OL) = 18/R = 1.83 / 1.98 / 2.12 A (+-7..8 %); R +50 %: 1.32 A; R halbiert: 4.0 A; R offen oder unter der Kurzschlusserkennung: Ausgang aus
+   U3 Pin 14-15 verbunden (FLT-PGTH) bei 42 V: PC_EFUSE_FAULT_N = 2.68 V (ESP32 sicher high ab 2.47 V) -> Meldung unbestimmt
+   U3 Pin 14-15 verbunden (FLT-PGTH) bei 29 V: PC_EFUSE_FAULT_N = 2.35 V (ESP32 sicher high ab 2.47 V) -> Meldung unbestimmt
+   U3/U4 Pin 16-17 verbunden (PGOOD-OUT): Entladetransistor 36/70/130 Ohm an der Ausgangsrampe: bei 42 V bis 0.32 / 0.60 / 1.17 A, 25 W (zulässig 10 mA)
+   C20/C25 Leckstrom: Ladestrom 1,775..2,225 uA, Verstärkung 25: voller Ausgang (42 V) braucht 1,68 V am dVdT-Pin -> Leckwiderstand unter 0.95 MOhm hält den Ausgang unten
+
+2. eFuse-Transistor durchlegiert (TI SFFS689: "OUT stuck on" 5 %, "short any two pins" 5 % der Chipausfälle; 17..25 FIT je Baustein)
+   erlaubte Grundlast ohne Antriebe: höchstens I(OL)max U3 + U4 = 3.19 + 2.14 = 5.3 A
+   Leitung 0,75 mm2 (24,6 mOhm/m, Aussendurchmesser 2,4 mm, Wärmeübergang 10 W/m2K, je Ader):
+       3 A: Enderwärmung    3 K, adiabatisch 70 -> 160 °C in  826.6 s
+      10 A: Enderwärmung   37 K, adiabatisch 70 -> 160 °C in   74.4 s
+      15 A: Enderwärmung  103 K, adiabatisch 70 -> 160 °C in   33.1 s
+      20 A: Enderwärmung  266 K, adiabatisch 70 -> 160 °C in   18.6 s
+      30 A: Enderwärmung keine (thermisches Davonlaufen), adiabatisch 70 -> 160 °C in    8.3 s
+      40 A: Enderwärmung keine (thermisches Davonlaufen), adiabatisch 70 -> 160 °C in    4.6 s
+      58 A: Enderwärmung keine (thermisches Davonlaufen), adiabatisch 70 -> 160 °C in    2.2 s
+   Ohne eFuse-Begrenzung greift erst der Hauptschalter (58..97 A). Zwischen rund 15 A und 58 A ist die Leitung ungeschützt.
+
+3. Keramikkondensator teilweise leitend (Riss, Feuchte): größte Verlustleistung im Kondensator, ohne dass ein Schutzbaustein abschaltet
+   (Anschlussbahnen 0,20 mm x 70 um = 0,014 mm2: +300 K bei rund 5,5 A, durchgebrannt in 1 s bei rund 4 A adiabatisch, siehe F04_anschlussbahnen.txt)
+   C21, C26 (SYS_BUS_P)       U = 42.0 V, Stromgrenze  58.0 A, Nutzlast 0.6..5.3 A, Bahn hält rund 5.5 A -> bis  231 W im Kondensator; nächste Grenze: Bahn brennt durch (Lichtbogen bei 42 V); Hauptschalter erst 58..97 A
+   C22 (PC_BUCK_IN_P)         U = 42.0 V, Stromgrenze   3.2 A, Nutzlast 0.7..1.9 A, Bahn hält rund 5.5 A -> bis  105 W im Kondensator; nächste Grenze: eFuse U3
+   C27 (LOGIC_BUCK_IN_P)      U = 42.0 V, Stromgrenze   2.1 A, Nutzlast 0.1..0.9 A, Bahn hält rund 5.5 A -> bis   86 W im Kondensator; nächste Grenze: eFuse U4
+   C209 (V5V)                 U =  5.0 V, Stromgrenze   9.0 A, Nutzlast 0.3..3.9 A, Bahn hält rund 5.5 A -> bis   28 W im Kondensator; nächste Grenze: Bahn; Konstantstrom des DDR-30L-5 (6,6..9 A)
+   C206, C208 (V3V3)          U =  3.3 V, Stromgrenze   1.6 A, Nutzlast 0.1..0.3 A, Bahn hält rund 5.5 A -> bis    5 W im Kondensator; nächste Grenze: U12 min. 1,1 A, dann Übertemperatur
+   Wärmewiderstand eines 0805 auf kleinen Pads rund 150..250 K/W (1210 rund 60..100 K/W): 1,5 W am 0805 bedeuten schon 225..375 K Übertemperatur.
+   Betriebsstrom ohne Antriebe höchstens 5,3 A: ein Akkustrom über rund 8 A bei gesperrten Antrieben ist immer ein Fehler (siehe B06X-02).
+
+4. C242 (10 nF/100 V) oder U11 Pin 7-8: Akkuspannung nur über R225 = 10 Ohm (RC0805, 1/8 W), auch bei ausgeschaltetem Roboter
+   harter Kurzschluss: I = 4.2 A, P(R225) = 176 W = 1411-fache Nennleistung
+      Schichttemperatur nach 1 ms (halbunendliches Al2O3, k=25 W/mK): +418 K
+      Schichttemperatur nach 2 ms (halbunendliches Al2O3, k=25 W/mK): +591 K
+      Schichttemperatur nach 5 ms (halbunendliches Al2O3, k=25 W/mK): +935 K
+      -> R225 brennt in wenigen ms durch; danach liest VBUS 0 V (Firmware: DIP_STOP nach 20 ms, Selbsthaltung nach rund 7 s gelöst)
+   teilweise leitend (Rc):
+      Rc =    10 Ohm: I = 2.100 A, P(C242) = 44.10 W, P(R225) =  44.10 W, Anzeige 21.00 V statt 42 V (-50.0 %)
+      Rc =    50 Ohm: I = 0.700 A, P(C242) = 24.50 W, P(R225) =   4.90 W, Anzeige 35.00 V statt 42 V (-16.7 %)
+      Rc =    85 Ohm: I = 0.442 A, P(C242) = 16.61 W, P(R225) =   1.95 W, Anzeige 37.58 V statt 42 V (-10.5 %)
+      Rc =   120 Ohm: I = 0.323 A, P(C242) = 12.53 W, P(R225) =   1.04 W, Anzeige 38.77 V statt 42 V (-7.7 %)
+      Rc =   200 Ohm: I = 0.200 A, P(C242) =  8.00 W, P(R225) =   0.40 W, Anzeige 40.00 V statt 42 V (-4.8 %)
+      Rc =   365 Ohm: I = 0.112 A, P(C242) =  4.58 W, P(R225) =   0.13 W, Anzeige 40.88 V statt 42 V (-2.7 %)
+      Rc =   700 Ohm: I = 0.059 A, P(C242) =  2.45 W, P(R225) =   0.03 W, Anzeige 41.41 V statt 42 V (-1.4 %)
+      Rc =  1400 Ohm: I = 0.030 A, P(C242) =  1.24 W, P(R225) =   0.01 W, Anzeige 41.70 V statt 42 V (-0.7 %)
+      Rc =  3000 Ohm: I = 0.014 A, P(C242) =  0.58 W, P(R225) =   0.00 W, Anzeige 41.86 V statt 42 V (-0.3 %)
+      Rc = 10000 Ohm: I = 0.004 A, P(C242) =  0.18 W, P(R225) =   0.00 W, Anzeige 41.96 V statt 42 V (-0.1 %)
+      Bereich rund 100 Ohm..1,4 kOhm: 1,3..14 W im 0805-Kondensator, R225 (unter 1,5 W) hält eine Zeit lang, kein Baustein schaltet ab, Anzeigefehler unter 10 %
+   Zeitlich unbegrenzt (R225 innerhalb 0,125 W): Rc ab 366 Ohm -> bis 4.6 W in C242; Akku leer nach 6 Tagen
+   Abhilfe über R225 (Kurzschluss hinter R225 bei 42 V; Messfehler mit 0,8/1,0/1,2 MOhm Eingangswiderstand des VBUS-Pins):
+      R225 =  1.0 kOhm:  42.0 mA, P(R225) = 1.764 W (zulässig 0,125 W), größte Leistung in C242 0.441 W, Fehler -0.12 / -0.10 / -0.08 %
+      R225 =  4.7 kOhm:   8.9 mA, P(R225) = 0.375 W (zulässig 0,125 W), größte Leistung in C242 0.094 W, Fehler -0.58 / -0.47 / -0.39 %
+      R225 = 10.0 kOhm:   4.2 mA, P(R225) = 0.176 W (zulässig 0,125 W), größte Leistung in C242 0.044 W, Fehler -1.23 / -0.99 / -0.83 %
+      R225 = 15.0 kOhm:   2.8 mA, P(R225) = 0.118 W (zulässig 0,125 W), größte Leistung in C242 0.029 W, Fehler -1.84 / -1.48 / -1.23 %
+
+5. 42 V auf V3V3 (Schluss am Temperaturfühler, U11 innen Pin zu Pin): Zeit bis 6,5 V (Grenzwert der LVC-Bausteine)
+   Kapazität an V3V3 laut Netzliste: 44.5 uF (19 Kondensatoren), wirksam rund 31 uF
+   metallischer Schluss MAIN_COMMON -> V3V3 (0,1 Ohm)   I =  369.80 A -> 6,5 V nach 0.3 us
+   über Eingangsklemme des ESP32 (rund 2 Ohm)           I =   17.42 A -> 6,5 V nach 5.7 us
+   U11 innen, über R223/R224/R225 (10 Ohm)              I =    3.50 A -> 6,5 V nach 28.5 us
+   dto. mit 100 Ohm                                     I =    0.17 A -> 6,5 V nach 586.4 us
+   dto. mit 1 kOhm (nur R225 möglich)                   I =    0.00 A -> unter der Eigenlast der 3,3-V-Schiene, kein Anstieg
+   Grenzwerte: ESP32-S3 3,6 V; TMUX1511 6 V; SN74LVC1G11/1G74/1G17 6,5 V; TPS3431, TPS3839, TLV3011B 7 V. An V3V3 hängen Latch U27, U28, U29, U50, U54, Watchdog U51, U5, U61, U26, U10.
+
+6. U13 Pin 3-4 verbunden (V5V - CAN_RX): Strom über die Klemme von IO16 nach V3V3
+   V3V3 steigt auf rund 5 V - 0,9..1,1 V - I x R = 3,7..4,1 V (Eigenlast 0,15..0,35 A); ESP32 über Grenzwert 3,6 V. RXD liest dauernd high -> kein Lebenszeichen -> Antriebe nach 0,5 s gesperrt.
+
+7. U13 TXD offen oder Sender defekt: Busabschaltung des ESP32
+   32 Fehlversuche bis Bus-off = 704 bit = 0.70 ms; Wiederanlauf nur im 100-ms-Takt von can_supervise(): initiate_recovery, 100 ms später twai_start
+   Empfangsfenster bis zum nächsten eigenen Rahmen 10..50 ms je 200..250 ms; Lebenszeichen alle 100 ms kommt nur zeitweise an (Firmware-Lauf D2: erster Stopp nach 0,8 s, danach Wechsel).
+
+8. Verwechslung der baugleichen Stiftleisten J22 (Not-Halt) und J23 (I2C), beide TSW-103-07-G-S, ohne Kodierung
+   I2C-Gerät mit Pull-ups 4.7 kOhm an 3.3 V auf J22: U61-Eingang 0.77 V (Schwelle SN74LVC1G17 bei 3,3 V: steigend 1,62..2,08 V) -> Freigabe nicht möglich
+   I2C-Gerät mit Pull-ups 2.2 kOhm an 3.3 V auf J22: U61-Eingang 1.26 V (Schwelle SN74LVC1G17 bei 3,3 V: steigend 1,62..2,08 V) -> Freigabe nicht möglich
+   I2C-Gerät mit Pull-ups 4.7 kOhm an 5.0 V auf J22: U61-Eingang 1.17 V (Schwelle SN74LVC1G17 bei 3,3 V: steigend 1,62..2,08 V) -> Freigabe nicht möglich
+   I2C-Gerät mit Pull-ups 2.2 kOhm an 5.0 V auf J22: U61-Eingang 1.91 V (Schwelle SN74LVC1G17 bei 3,3 V: steigend 1,62..2,08 V) -> Freigabe je nach Baustein möglich, obwohl kein Not-Halt angeschlossen ist
+   I2C-Gerät mit Pull-ups 1.0 kOhm an 3.3 V auf J22: U61-Eingang 1.82 V (Schwelle SN74LVC1G17 bei 3,3 V: steigend 1,62..2,08 V) -> Freigabe je nach Baustein möglich, obwohl kein Not-Halt angeschlossen ist
+   I2C-Gerät mit Pull-ups 1.0 kOhm an 5.0 V auf J22: U61-Eingang 2.76 V (Schwelle SN74LVC1G17 bei 3,3 V: steigend 1,62..2,08 V) -> Freigabe steht, obwohl kein Not-Halt angeschlossen ist
+   Not-Halt-Stecker auf J23: SDA und SCL verbunden -> I2C tot; J22 offen -> Antriebe gesperrt (sicher).
+
+9. Messfehler des INA228-Stromkanals
+   C241 mit Leckwiderstand 20 Ohm                 Anzeige 50 % des wahren Stroms; Stopp (50 A) erst bei 100 A
+   C241 mit Leckwiderstand 200 Ohm                Anzeige 91 % des wahren Stroms; Stopp (50 A) erst bei 55 A
+   R223 oder R224 = 1 kOhm (Falschbestückung)     Anzeige 99 % des wahren Stroms; Stopp (50 A) erst bei 51 A
+   R223 oder R224 = 10 kOhm                       Anzeige 90 % des wahren Stroms; Stopp (50 A) erst bei 55 A
+   Rückfall: Motion-Gate 57..64 A nach 0,12..0,23 s, Hauptschalter 58..97 A. Dazwischen (50..57 A) begrenzt nur der Akku (BMS, 50 A dauernd) und die Platinentemperatur.

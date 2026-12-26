@@ -1,0 +1,61 @@
+B06X: kleinere Gegenrechnungen zu B06-02 bis B06-09 und zu den neuen Befunden. Eingangswerte: B06X_schwellen.txt (eigene Tabelle), Datenblaetter wie angegeben.
+1) Akkusicherung 60 A: Oeffnungszeit min/max in s, log-log zwischen den Tabellenpunkten
+   Littelfuse BF1 58 V (r4, S. 3)
+       80 A:    618.40 s ...    nie/k.A.
+       90 A:     90.00 s ...      1.00 h
+      101 A:     23.02 s ...    856.04 s
+      115 A:      4.96 s ...    169.92 s
+      134 A:      1.60 s ...     38.51 s
+      150 A:      0.84 s ...     14.52 s
+      200 A:      0.24 s ...      2.39 s
+      300 A:      0.10 s ...      1.00 s
+   Littelfuse MIDI 70 V (r4, S. 3)
+       80 A:    402.33 s ...    nie/k.A.
+       90 A:     90.00 s ...    500.00 s
+      101 A:     14.82 s ...    198.67 s
+      115 A:      1.95 s ...     70.29 s
+      134 A:      0.72 s ...     25.14 s
+      150 A:      0.52 s ...     12.45 s
+      200 A:      0.24 s ...      3.01 s
+      300 A:      0.10 s ...      1.00 s
+   Zum Vergleich: Haupt-Ueberstrom spaetestens 0,78 s (61..102 A), Haupt-Kurzschluss us (102..134 A), BMS-Vorgabe 150 A >= 1 s
+   Dauerstrom laut Lastminderung: BF1 60 A bei 20 C, 55 A bei 65 C, 50 A bei 85 C (S. 4); MIDI 70 V 54 / 46 / 42 A (S. 3); gefordert 50 A dauernd
+
+2) Lastsprung 4 A -> 4 A + I_Motion, wer trennt zuerst? (V_Ruhe 32/33/34/35/36 V, I 30/45/57/64/80 A, R 80/100/120/160 mOhm = 100 Faelle)
+   typisch                                  Firmware laeuft: Hauptschalter zuerst in   0 von 100
+   typisch                                  Firmware haengt: Hauptschalter zuerst in   0 von 100
+   Haupt empfindlich, tau mit DC-Bias       Firmware laeuft: Hauptschalter zuerst in   5 von 100; z. B. (V, A, mOhm, ms Haupt, ms Motion) [(32, 45, 160.0, 33, 36), (32, 57, 160.0, 26, 36)]
+   Haupt empfindlich, tau mit DC-Bias       Firmware haengt: Hauptschalter zuerst in  84 von 100; z. B. (V, A, mOhm, ms Haupt, ms Motion) [(32, 30, 80.0, 177, 1840), (32, 30, 100.0, 120, 1840)]
+     dito + C6-Kleinsignalwert              Firmware laeuft: Hauptschalter zuerst in  10 von 100; z. B. (V, A, mOhm, ms Haupt, ms Motion) [(32, 45, 160.0, 24, 36), (32, 57, 120.0, 31, 36)]
+     dito + C6-Kleinsignalwert              Firmware haengt: Hauptschalter zuerst in  85 von 100; z. B. (V, A, mOhm, ms Haupt, ms Motion) [(32, 30, 80.0, 128, 1840), (32, 30, 100.0, 86, 1840)]
+     dito + R_iso 1 MOhm (+0,29 V)          Firmware laeuft: Hauptschalter zuerst in  17 von 100; z. B. (V, A, mOhm, ms Haupt, ms Motion) [(32, 30, 160.0, 24, 36), (32, 45, 120.0, 27, 36)]
+     dito + R_iso 1 MOhm (+0,29 V)          Firmware haengt: Hauptschalter zuerst in  88 von 100; z. B. (V, A, mOhm, ms Haupt, ms Motion) [(32, 30, 80.0, 88, 1840), (32, 30, 100.0, 59, 1840)]
+
+3) Bremswiderstand: Hardware-Abschaltung (J14) gegen Firmware-Warnung (J15). NTCLE100E3103: B25/85 = 3977 K +-0,75 %, R25 +-2 %; Firmware rechnet mit ntc_beta_k = 3380 K
+   Umschaltwiderstand J14 = 1100 Ohm -> 84.1 C typ, 82.2 ... 86.1 C (R25 2 %, B 0,75 %, Offset 5,5 mV)
+   Anzeige der Firmware bei wirklich 60 / 70 / 84,1 C: 67.1 / 79.4 / 97.1 C
+   Warnung bei angezeigten 100 C <=> wirklich 86.4 C (R = 1024 Ohm), dazu 2 s Verzoegerung
+   Warnung 80 C angezeigt <=> wirklich 70.5 C
+
+4) t = (k S / I)^2, k = 115 (PVC 70 -> 160 C): 1.0 mm2 30 A 14.7 s, 1.0 mm2 40 A 8.3 s, 1.0 mm2 50 A 5.3 s, 1.5 mm2 30 A 33.1 s, 1.5 mm2 40 A 18.6 s, 1.5 mm2 50 A 11.9 s
+   Lift-Wandler 24 V 20 A, 90 %: 19.0 A bei 28 V, 16.2 A bei 33 V
+
+5) Anstieg des Motion-Busses ohne Chopper bei 8,6 A: 3921 uF 2.2 V/ms, 43,5 -> 50 V in 3.0 ms, 752 uF 11.4 V/ms, 43,5 -> 50 V in 0.6 ms
+   Energie von 43 auf 50 V: 1.28 J (3921 uF); D60 SMCJ43A bei 8,6 A rund 55 V = 470 W
+
+6) Rueckstrom, ab dem der schnelle Vergleicher von U1 sperrt (V_AC_REV -5/-10,5/-16 mV, SNOSDF6 S. 8); Q4-Q6 PSMN1R0-100ASF 0,78/0,99 mOhm bei 25 C, 1,2/1,6 bei 100 C, zu dritt:
+    5.0 mV: 19 A (25 C typ) / 9 A (100 C max)
+   10.5 mV: 40 A (25 C typ) / 20 A (100 C max)
+   16.0 mV: 62 A (25 C typ) / 30 A (100 C max)
+   -> 8,6 A bleiben darunter (2.2 mV typ, 4.6 mV bei 1,6 mOhm); dann entlaedt nur die Regelung das Gate (5 min / 13,5 typ uA): voll durchgesteuert 11,5 -> 5 V bei 94 nF: 45 ms typ, 122 ms mit 5 uA
+   Voll durchgesteuert ist das Gate nur oberhalb 40 A Vorwaertsstrom (10,4 mV Regelspannung); darunter kuerzer.
+
+7) Rampe, unguenstig: Haupt 61,3 A / 0,327 s, Motion 64,2 A / 0,198 s: Hauptschalter zuerst unterhalb von 30 A/s (Systemstrom 1.0 A), 46 A/s (Systemstrom 3.0 A), 57 A/s (Systemstrom 4.5 A)
+
+8) Temperaturstufen der Firmware (60/70/80 C am NTC) gegen Dauerstrom, 40 C Umgebung; Uebertemperatur bei 50 A aus laeufe/erwaermung.log, quadratisch umgerechnet
+   frei an der Luft, TH21 29,6 K      Warnung ab 41 A, Stopp ab 50 A, Herunterfahren ab 58 A; bei 50 A zeigt TH21 70 C
+   eingebaut und warm, TH21 50,4 K    Warnung ab 31 A, Stopp ab 39 A, Herunterfahren ab 45 A; bei 50 A zeigt TH21 90 C
+
+9) Systemstrom ohne Motion hoechstens U3 + U4 = 5.33 A (Grenzen 3.19 + 2.14 A); Fehlerleistung bei 40 V: 20 A 0.8 kW, 40 A 1.5 kW, 55 A 2.0 kW, 75 A 2.5 kW
+
+10) BMS 27,5 V = 2,75 V je Zelle. Mittlere Zellspannung an den Stufen: Haupt min 28,0 2.80 V (Abstand 0.05 V), Haupt typ 29,06 2.91 V (Abstand 0.16 V), U5 typ 29,3 2.93 V (Abstand 0.18 V), Einbruch 31,0 3.10 V (Abstand 0.35 V), Stufe 3 31,5 3.15 V (Abstand 0.40 V)

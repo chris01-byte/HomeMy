@@ -1,0 +1,67 @@
+1. Montagevorspannkraft bei 2,2 Nm (VDI 2230, Kopfauflage im Mittel 6,9 mm)
+   mu=0.08: F = 3607 N, K = 0.122, Anteil der Streckgrenze 8.8 (A_S 14,2 mm2, 640 MPa) 40 %, Pressung auf Lasche (50 mm2) 72 MPa
+   mu=0.10: F = 3011 N, K = 0.146, Anteil der Streckgrenze 8.8 (A_S 14,2 mm2, 640 MPa) 33 %, Pressung auf Lasche (50 mm2) 60 MPa
+   mu=0.12: F = 2584 N, K = 0.170, Anteil der Streckgrenze 8.8 (A_S 14,2 mm2, 640 MPa) 28 %, Pressung auf Lasche (50 mm2) 52 MPa
+   mu=0.14: F = 2263 N, K = 0.194, Anteil der Streckgrenze 8.8 (A_S 14,2 mm2, 640 MPa) 25 %, Pressung auf Lasche (50 mm2) 45 MPa
+   mu=0.16: F = 2013 N, K = 0.219, Anteil der Streckgrenze 8.8 (A_S 14,2 mm2, 640 MPa) 22 %, Pressung auf Lasche (50 mm2) 40 MPa
+   mu=0.20: F = 1649 N, K = 0.267, Anteil der Streckgrenze 8.8 (A_S 14,2 mm2, 640 MPa) 18 %, Pressung auf Lasche (50 mm2) 33 MPa
+
+2. Setzen mit glatter Scheibe (1,0 mm), Verlust der Vorspannung
+  DIN 46234, 1,0 mm: Klemmlaenge 2.0 mm (0.40 d), Nachgiebigkeit Schraube 3.10, Teile 0.30, zusammen 3.40 nm/N
+    mu=0.08 F0=3607 N, elastischer Weg 12.3 um:  | Rz<10: Rest 1107 N (- 69 %) | Rz 10-40: Rest  666 N (- 82 %) | Rz 40-160: Rest    0 N (-100 %) | 1986: 2.4 um: Rest 2898 N (- 20 %)
+    mu=0.10 F0=3011 N, elastischer Weg 10.2 um:  | Rz<10: Rest  511 N (- 83 %) | Rz 10-40: Rest   70 N (- 98 %) | Rz 40-160: Rest    0 N (-100 %) | 1986: 2.4 um: Rest 2302 N (- 24 %)
+    mu=0.14 F0=2263 N, elastischer Weg 7.7 um:  | Rz<10: Rest    0 N (-100 %) | Rz 10-40: Rest    0 N (-100 %) | Rz 40-160: Rest    0 N (-100 %) | 1986: 2.4 um: Rest 1555 N (- 31 %)
+    mu=0.20 F0=1649 N, elastischer Weg 5.6 um:  | Rz<10: Rest    0 N (-100 %) | Rz 10-40: Rest    0 N (-100 %) | Rz 40-160: Rest    0 N (-100 %) | 1986: 2.4 um: Rest  941 N (- 43 %)
+  Klauke 94R5/95R5, 2,0 mm: Klemmlaenge 3.0 mm (0.60 d), Nachgiebigkeit Schraube 3.49, Teile 0.49, zusammen 3.98 nm/N
+    mu=0.08 F0=3607 N, elastischer Weg 14.3 um:  | Rz<10: Rest 1468 N (- 59 %) | Rz 10-40: Rest 1091 N (- 70 %) | Rz 40-160: Rest  336 N (- 91 %) | 1986: 2.8 um: Rest 2911 N (- 19 %)
+    mu=0.10 F0=3011 N, elastischer Weg 12.0 um:  | Rz<10: Rest  873 N (- 71 %) | Rz 10-40: Rest  495 N (- 84 %) | Rz 40-160: Rest    0 N (-100 %) | 1986: 2.8 um: Rest 2315 N (- 23 %)
+    mu=0.14 F0=2263 N, elastischer Weg 9.0 um:  | Rz<10: Rest  125 N (- 94 %) | Rz 10-40: Rest    0 N (-100 %) | Rz 40-160: Rest    0 N (-100 %) | 1986: 2.8 um: Rest 1568 N (- 31 %)
+    mu=0.20 F0=1649 N, elastischer Weg 6.6 um:  | Rz<10: Rest    0 N (-100 %) | Rz 10-40: Rest    0 N (-100 %) | Rz 40-160: Rest    0 N (-100 %) | 1986: 2.8 um: Rest  953 N (- 42 %)
+
+3. Spannscheibe nach Almen/Laszlo
+   DIN 6796 M5 11/5,3/1,2, h=1.30: bis flach 0.10 mm, rechnerische Kraft flach 1825 N (doppelt: 3650 N), 20 um vor flach 1461 N
+   DIN 6796 M5 11/5,3/1,2, h=1.35: bis flach 0.15 mm, rechnerische Kraft flach 2738 N (doppelt: 5475 N), 20 um vor flach 2375 N
+   DIN 6796 M5 11/5,3/1,2, h=1.45: bis flach 0.25 mm, rechnerische Kraft flach 4563 N (doppelt: 9125 N), 20 um vor flach 4206 N
+   DIN 6796 M5 11/5,3/1,2, h=1.55: bis flach 0.35 mm, rechnerische Kraft flach 6388 N (doppelt: 12776 N), 20 um vor flach 6038 N
+   Schnorr VS5 9/5,3/0,9, h=0.95: bis flach 0.05 mm, rechnerische Kraft flach  665 N (doppelt: 1331 N), 20 um vor flach  400 N
+   Schnorr VS5 9/5,3/0,9, h=1.10: bis flach 0.20 mm, rechnerische Kraft flach 2661 N (doppelt: 5323 N), 20 um vor flach 2402 N
+   Schnorr VS5 9/5,3/0,9, h=1.30: bis flach 0.40 mm, rechnerische Kraft flach 5323 N (doppelt: 10645 N), 20 um vor flach 5083 N
+
+4. Rest der Vorspannung mit Spannscheibe statt glatter Scheibe (Setzen 3 Flaechen + Gewinde: 8,5 / 10 / 13 um)
+   h=1.30 mu=0.08 F0=3607 N, flach ab 1825 N: Rest 1782 N (-51 %) | 1757 N (-51 %) | 1705 N (-53 %)
+   h=1.30 mu=0.10 F0=3011 N, flach ab 1825 N: Rest 1748 N (-42 %) | 1722 N (-43 %) | 1671 N (-45 %)
+   h=1.30 mu=0.14 F0=2263 N, flach ab 1825 N: Rest 1705 N (-25 %) | 1679 N (-26 %) | 1628 N (-28 %)
+   h=1.30 mu=0.20 F0=1649 N, flach ab 1825 N: Rest 1503 N (- 9 %) | 1478 N (-10 %) | 1426 N (-14 %)
+   h=1.35 mu=0.08 F0=3607 N, flach ab 2738 N: Rest 2643 N (-27 %) | 2617 N (-27 %) | 2566 N (-29 %)
+   h=1.35 mu=0.10 F0=3011 N, flach ab 2738 N: Rest 2608 N (-13 %) | 2583 N (-14 %) | 2531 N (-16 %)
+   h=1.35 mu=0.14 F0=2263 N, flach ab 2738 N: Rest 2118 N (- 6 %) | 2092 N (- 8 %) | 2041 N (-10 %)
+   h=1.35 mu=0.20 F0=1649 N, flach ab 2738 N: Rest 1503 N (- 9 %) | 1478 N (-10 %) | 1426 N (-14 %)
+   h=1.45 mu=0.08 F0=3607 N, flach ab 4563 N: Rest 3463 N (- 4 %) | 3438 N (- 5 %) | 3387 N (- 6 %)
+   h=1.45 mu=0.10 F0=3011 N, flach ab 4563 N: Rest 2866 N (- 5 %) | 2841 N (- 6 %) | 2790 N (- 7 %)
+   h=1.45 mu=0.14 F0=2263 N, flach ab 4563 N: Rest 2117 N (- 6 %) | 2092 N (- 8 %) | 2040 N (-10 %)
+   h=1.45 mu=0.20 F0=1649 N, flach ab 4563 N: Rest 1502 N (- 9 %) | 1476 N (-10 %) | 1424 N (-14 %)
+   h=1.55 mu=0.08 F0=3607 N, flach ab 6388 N: Rest 3463 N (- 4 %) | 3437 N (- 5 %) | 3386 N (- 6 %)
+   h=1.55 mu=0.10 F0=3011 N, flach ab 6388 N: Rest 2865 N (- 5 %) | 2839 N (- 6 %) | 2788 N (- 7 %)
+   h=1.55 mu=0.14 F0=2263 N, flach ab 6388 N: Rest 2115 N (- 7 %) | 2089 N (- 8 %) | 2036 N (-10 %)
+   h=1.55 mu=0.20 F0=1649 N, flach ab 6388 N: Rest 1498 N (- 9 %) | 1472 N (-11 %) | 1418 N (-14 %)
+
+5. Engewiderstand Lasche auf Klemme (Holm, Sn/Sn, Haerte 50..150 MPa, rho-Mittel Cu/Ms 4,2e-8 Ohm m)
+   F= 3000 N: 5..8 uOhm
+   F= 2000 N: 6..10 uOhm
+   F= 1000 N: 8..14 uOhm
+   F=  500 N: 12..20 uOhm
+   F=  200 N: 19..32 uOhm
+   F=   50 N: 37..64 uOhm
+   F=   10 N: 83..144 uOhm
+
+6. Außendurchmesser: Klemme 9,0 mm breit, Oberkante 5,0 mm über der Achse; Lasche DIN 46234 rund 10 mm, Klauke 94R5 9,0 mm, 95R5 9,5 mm breit
+   DIN 6796 M5, Auflage am Rand 11                h=1.35: 3011 -> 2583 N (-14 %) | 2263 -> 2092 N (- 8 %) | 1649 -> 1478 N (-10 %)
+   DIN 6796 M5, Auflage am Rand 11                h=1.55: 3011 -> 2839 N (- 6 %) | 2263 -> 2089 N (- 8 %) | 1649 -> 1472 N (-11 %)
+   DIN 6796 M5, Auflage nur bis 10 (Ringlasche)   h=1.35: 3011 -> 2686 N (-11 %) | 2263 -> 2047 N (-10 %) | 1649 -> 1432 N (-13 %)
+   DIN 6796 M5, Auflage nur bis 10 (Ringlasche)   h=1.55: 3011 -> 2794 N (- 7 %) | 2263 -> 2044 N (-10 %) | 1649 -> 1427 N (-13 %)
+   Schnorr VS5 9,0 x 0,9                          h=0.95: 3011 ->  635 N (-79 %) | 2263 ->  604 N (-73 %) | 1649 ->  579 N (-65 %)
+   Schnorr VS5 9,0 x 0,9                          h=1.10: 3011 -> 2551 N (-15 %) | 2263 -> 2138 N (- 6 %) | 1649 -> 1523 N (- 8 %)
+   Schnorr VS5 9,0 x 0,9                          h=1.30: 3011 -> 2887 N (- 4 %) | 2263 -> 2134 N (- 6 %) | 1649 -> 1514 N (- 8 %)
+
+7. Vergleich DIN 6796:2009-08 (fasten.it) und Schnorr S. 33, Kleinstmaß h:
+    M2 0.50/0.5, M2.5 0.61/0.6, M3 0.72/0.7, M3.5 0.92/0.9, M4 1.12/1.1, M5 1.35/1.3, M6 1.70/1.7, M7 2.00/2.0, M8 2.24/2.2, M10 2.80/2.8, M12 3.43/3.4, M14 4.04/4.0, M16 4.58/4.6, M18 5.08/5.1, M20 5.60/5.6, M22 6.15/6.1, M24 6.77/6.8, M27 7.30/7.3, M30 8.00/8.0 -> alle Schnorr-Werte sind die DIN-Werte auf eine Stelle gerundet: True

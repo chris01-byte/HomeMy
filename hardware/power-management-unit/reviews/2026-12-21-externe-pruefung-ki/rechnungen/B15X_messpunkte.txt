@@ -1,0 +1,8 @@
+TP6 (0.401, 'SYS_BUS_P', 'flaeche', 'BATT_N')
+TP30 (0.401, 'CHOP_ACTIVE_N', 'flaeche', 'MOTION_BUS_P')
+TP39 (0.402, 'LOGIC_EFUSE_FAULT_N', 'bahn', 'SYS_BUS_P')
+TP37 (0.402, 'PC_EFUSE_FAULT_N', 'bahn', 'SYS_BUS_P')
+TP10 (0.502, 'MOTION_BUS_P', 'flaeche', 'DRIVE_N')
+TP12 (0.551, 'LOGIC_BUCK_IN_P', 'bahn', 'LOGIC_OVP')
+TP11 (0.56, 'PC_BUCK_IN_P', 'bahn', 'SYS_BUS_P')
+H9 F.Courtyard S_CIRCLE Radius 3.45 mm

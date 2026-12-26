@@ -1,0 +1,23 @@
+Grundlast: 2.58 mA bei 42 V über Widerstände, Chopper-Steuerung 5,0 / 6,4 / 8,0 mA
+
+Stopp im Stillstand, Bus = Akku 38 V; Abfall 3,0 V unter Akku (Startwert):
+   ohne Antriebe und Lift (Prüfstand)              0.22 /  0.33 /  0.82 s (Maximum mit Messfehler +2.2 V)  -> bei 5 s ausreichend, bei erlaubten 0,5 s Fehlalarm möglich
+   mit Lift-Wandler, ohne Antriebe                 0.34 /  0.47 /  1.11 s (Maximum mit Messfehler +2.2 V)  -> bei 5 s ausreichend, bei erlaubten 0,5 s Fehlalarm möglich
+   13 Antriebe je 470 uF, je 10 mA                 0.16 /  0.16 /  0.29 s (Maximum mit Messfehler +2.2 V)  -> bei 5 s ausreichend, bei erlaubten 0,5 s ausreichend
+   13 Antriebe je 470 uF, ohne Eigenverbrauch      2.13 /  2.59 /  5.53 s (Maximum mit Messfehler +2.2 V)  -> bei 5 s FEHLALARM, bei erlaubten 0,5 s Fehlalarm möglich
+
+Stopp aus dem Bremsen, Bus 43,3 V, Akku 33 V; Abfall 3,0 V unter Akku (Startwert):
+   ohne Antriebe und Lift (Prüfstand)              0.98 /  1.45 /  2.41 s (Maximum mit Messfehler +2.0 V)  -> bei 5 s ausreichend, bei erlaubten 0,5 s Fehlalarm möglich
+   mit Lift-Wandler, ohne Antriebe                 1.50 /  2.08 /  3.30 s (Maximum mit Messfehler +2.0 V)  -> bei 5 s ausreichend, bei erlaubten 0,5 s Fehlalarm möglich
+   13 Antriebe je 470 uF, je 10 mA                 0.69 /  0.72 /  0.86 s (Maximum mit Messfehler +2.0 V)  -> bei 5 s ausreichend, bei erlaubten 0,5 s Fehlalarm möglich
+   13 Antriebe je 470 uF, ohne Eigenverbrauch      9.43 / 11.47 / 16.35 s (Maximum mit Messfehler +2.0 V)  -> bei 5 s FEHLALARM, bei erlaubten 0,5 s Fehlalarm möglich
+
+Defekter Schalter (Q7/Q8 leitend): Bus = Akku - Durchlassspannung der Bodydioden Q9/Q10 (0,45 .. 0,8 V je nach Strom und Temperatur)
+   Akku 33 V, Diode 0.6 V: angezeigter Abfall unabgeglichen bis 2.61 V, abgeglichen bis 0.80 V; Schwelle 3,0 V: erkannt (Reserve 0.39 V) / erkannt (Reserve 2.20 V); kleinster erlaubter Wert 1,0 V: NICHT erkannt / erkannt
+   Akku 33 V, Diode 0.8 V: angezeigter Abfall unabgeglichen bis 2.80 V, abgeglichen bis 1.00 V; Schwelle 3,0 V: erkannt (Reserve 0.20 V) / erkannt (Reserve 2.00 V); kleinster erlaubter Wert 1,0 V: NICHT erkannt / NICHT erkannt (keine Reserve)
+   Akku 38 V, Diode 0.6 V: angezeigter Abfall unabgeglichen bis 2.74 V, abgeglichen bis 0.80 V; Schwelle 3,0 V: erkannt (Reserve 0.26 V) / erkannt (Reserve 2.20 V); kleinster erlaubter Wert 1,0 V: NICHT erkannt / erkannt
+   Akku 38 V, Diode 0.8 V: angezeigter Abfall unabgeglichen bis 2.93 V, abgeglichen bis 1.00 V; Schwelle 3,0 V: erkannt (Reserve 0.07 V) / erkannt (Reserve 2.00 V); kleinster erlaubter Wert 1,0 V: NICHT erkannt / NICHT erkannt (keine Reserve)
+   Akku 42 V, Diode 0.6 V: angezeigter Abfall unabgeglichen bis 2.84 V, abgeglichen bis 0.80 V; Schwelle 3,0 V: erkannt (Reserve 0.16 V) / erkannt (Reserve 2.20 V); kleinster erlaubter Wert 1,0 V: NICHT erkannt / erkannt
+   Akku 42 V, Diode 0.8 V: angezeigter Abfall unabgeglichen bis 3.04 V, abgeglichen bis 1.00 V; Schwelle 3,0 V: NICHT erkannt / erkannt (Reserve 2.00 V); kleinster erlaubter Wert 1,0 V: NICHT erkannt / NICHT erkannt (keine Reserve)
+Teilweise leitender Schalter: mit 13 Antrieben im Ruhezustand (0,13 .. 0,52 A) fällt der Bus um 3 V, sobald der Fehlerwiderstand über 5 .. 18 Ohm liegt; ohne Antriebe (9 mA) über 267 Ohm.
+Nicht erfasst: Q9/Q10 kurzgeschlossen (Rücksperre fehlt); der Bus fällt dann wie bei gesundem Schalter.

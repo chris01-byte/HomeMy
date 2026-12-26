@@ -1,0 +1,20 @@
+NTC-Teiler (IO1, IO2, IO4): Spannung steht dauernd an, verbotenes Fenster 1,4 … 2,0 V
+   TH20/TH21 (IO1, IO2) NCP18XH103F03RB     Vorwiderstand 10 k: verboten zwischen  13.8 °C und  33.3 °C; bei 25 °C 1.65 V, bei 80 °C 0.47 V
+   TH20/TH21 (IO1, IO2) NCP18XH103F03RB     Vorwiderstand 22 k: verboten zwischen  -5.0 °C und  12.4 °C; bei 25 °C 1.03 V, bei 80 °C 0.23 V
+   J15 (IO4) NTCLE100E3103GB0               Vorwiderstand 10 k: verboten zwischen  15.4 °C und  32.1 °C; bei 25 °C 1.65 V, bei 80 °C 0.37 V
+   J15 (IO4) NTCLE100E3103GB0               Vorwiderstand 22 k: verboten zwischen  -0.8 °C und  14.3 °C; bei 25 °C 1.03 V, bei 80 °C 0.18 V
+Hall-Sensor (IO8): Ruhewert 1,65 V; ausserhalb des Fensters nur unter -1.9 A oder ueber 2.7 A
+SYS_BUS_ADC (IO7): U60 schliesst gleichzeitig mit CHIP_PU
+   R252 = 10.00 k: 1/23.0, tau 0.88 ms
+      30 V: Endwert 1.304 V, bleibt unter 1,4 V
+      33 V: Endwert 1.435 V, ueber 1,4 V ab 3.27 ms -> 1.73 ms der ersten 5 ms im verbotenen Fenster
+      36 V: Endwert 1.565 V, ueber 1,4 V ab 1.97 ms -> 3.03 ms der ersten 5 ms im verbotenen Fenster
+      40 V: Endwert 1.739 V, ueber 1,4 V ab 1.44 ms -> 3.56 ms der ersten 5 ms im verbotenen Fenster
+      42 V: Endwert 1.826 V, ueber 1,4 V ab 1.28 ms -> 3.72 ms der ersten 5 ms im verbotenen Fenster
+   R252 = 6.98 k: 1/31.7, tau 0.64 ms
+      30 V: Endwert 0.948 V, bleibt unter 1,4 V
+      33 V: Endwert 1.043 V, bleibt unter 1,4 V
+      36 V: Endwert 1.137 V, bleibt unter 1,4 V
+      40 V: Endwert 1.264 V, bleibt unter 1,4 V
+      42 V: Endwert 1.327 V, bleibt unter 1,4 V
+MOTION_BUS_ADC, MOTION_IMON_ADC (IO6, IO5): beim Einschalten 0 V (Motion gesperrt), zulaessig.

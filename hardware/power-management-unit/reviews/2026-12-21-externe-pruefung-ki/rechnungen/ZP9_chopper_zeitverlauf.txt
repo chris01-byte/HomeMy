@@ -1,0 +1,7 @@
+Einspeisung 50 % des Bankstroms (hoechster Rippelstrom); ohne Laufzeiten von Komparator und Treiber
+  TI 9,97 V, KYC 470 uF 25 mOhm    ein 43.00 V aus 42.40 V  f 5.9 kHz  Rippelstrom je Kondensator 2.63 A eff  Bus 42.40 bis 43.00 V
+  JSMSEMI 6,80 V, KYC 470 uF       ein 43.00 V aus 42.59 V  f 10.0 kHz  Rippelstrom je Kondensator 2.63 A eff  Bus 42.59 bis 43.00 V
+  TI, KZN 390 uF 26 mOhm           ein 43.00 V aus 42.40 V  f 7.2 kHz  Rippelstrom je Kondensator 2.63 A eff  Bus 42.40 bis 43.00 V
+  TI, AISHI 470 uF 50 mOhm         ein 43.00 V aus 42.40 V  f 8.2 kHz  Rippelstrom je Kondensator 2.62 A eff  Bus 42.40 bis 43.00 V
+  TI, KYC ohne ESR                 ein 43.00 V aus 42.40 V  f 4.7 kHz  Rippelstrom je Kondensator 2.63 A eff  Bus 42.40 bis 43.00 V
+  JSMSEMI, KYC ohne ESR            ein 43.00 V aus 42.59 V  f 6.8 kHz  Rippelstrom je Kondensator 2.64 A eff  Bus 42.59 bis 43.00 V

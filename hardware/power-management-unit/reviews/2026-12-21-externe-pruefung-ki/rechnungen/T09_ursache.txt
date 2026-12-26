@@ -1,0 +1,32 @@
+Je 2000 Versuche, Antriebe laufen (ENABLED), Firmware-Takt 10 ms, unveraenderter Quelltext aus dem Pruefpaket
+
+U2 Ueberstrom oder Kurzschluss: FLT_I low bis 0,26 ms nach INP low
+    98.0 %  LATCH_CLEARED
+     2.0 %  HW_MOTION_OVERCURRENT
+   neue Freigabe ohne Quittung moeglich: 0.0 %
+
+U5 Unterspannung am Systembus, 20..200 ms low (Akku bleibt ueber 31 V)
+   100.0 %  HW_MOTION_OVERCURRENT
+   neue Freigabe ohne Quittung moeglich: 0.0 %
+
+U2 Uebertemperatur, >= 512 ms low
+   100.0 %  HW_MOTION_OVERTEMP
+   neue Freigabe ohne Quittung moeglich: 0.0 %
+
+Chopper-Ueberspannung, Bus nach 0,05..2 ms wieder unter 46 V
+    88.6 %  LATCH_CLEARED
+    11.4 %  HW_CHOP_FAULT
+   neue Freigabe ohne Quittung moeglich: 0.0 %
+
+J22 Wackelkontakt 0,3..5 ms offen
+    73.8 %  LATCH_CLEARED
+    26.2 %  PERMIT_LOOP_OPEN
+   neue Freigabe ohne Quittung moeglich: 26.2 %
+
+J22 geoeffnet, 200 ms
+   100.0 %  PERMIT_LOOP_OPEN
+   neue Freigabe ohne Quittung moeglich: 100.0 %
+
+Watchdog-Impuls (keine Leitung zum ESP32)
+   100.0 %  LATCH_CLEARED
+   neue Freigabe ohne Quittung moeglich: 0.0 %

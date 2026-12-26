@@ -1,0 +1,86 @@
+Parameter: switch_check_time 5000 ms, drives_off_timeout 2000 ms, shutdown_timeout 90 s, poweroff_after_ready 10000 ms, drop 3000 mV
+
+A  Not-Halt 5 s gedrückt, dann entriegelt; Linux sendet genau ein neues MOTION_ENABLE
+   Betrieb                                              Zustand 3, REQUEST 1, Latch 1, Bus 40.0 V, Sperrbits 0x0000
+   20 ms nach dem Drücken                              Zustand 0, REQUEST 0, Latch 0, Bus 37.7 V, Sperrbits 0x0020
+   5 s gedrückt                                        Zustand 0, REQUEST 0, Latch 0, Bus 15.7 V, Sperrbits 0x0020
+   Freigabe bei gedrücktem Not-Halt: abgelehnt, Grund 0
+   20 ms nach dem Entriegeln                            Zustand 0, REQUEST 0, Latch 0, Bus 15.6 V, Sperrbits 0x0000
+   3 s nach dem Entriegeln ohne Kommando                Zustand 0, REQUEST 0, Latch 0, Bus 11.9 V, Sperrbits 0x0000
+   ein MOTION_ENABLE ohne Quittung: ANGENOMMEN
+   danach                                               Zustand 3, REQUEST 1, Latch 1, Bus 40.0 V, Sperrbits 0x0000
+      Ereignisse: PERMIT_LOOP_OPEN(0)@2660ms
+
+B  Kurze Unterbrechung der Schleife (Dauer d) genau zwischen bzw. über Abtastungen: welche Meldung, welche Quittung?
+   Unterbrechung  1 ms, 10 Phasenlagen:  9-mal Quittung nötig (LATCH_CLEARED),  1-mal sofort wieder einschaltbar (PERMIT_LOOP_OPEN)
+   Unterbrechung  5 ms, 10 Phasenlagen:  5-mal Quittung nötig (LATCH_CLEARED),  5-mal sofort wieder einschaltbar (PERMIT_LOOP_OPEN)
+   Unterbrechung  9 ms, 10 Phasenlagen:  1-mal Quittung nötig (LATCH_CLEARED),  9-mal sofort wieder einschaltbar (PERMIT_LOOP_OPEN)
+   Unterbrechung 13 ms, 10 Phasenlagen:  0-mal Quittung nötig (LATCH_CLEARED), 10-mal sofort wieder einschaltbar (PERMIT_LOOP_OPEN)
+   Unterbrechung 17 ms, 10 Phasenlagen:  0-mal Quittung nötig (LATCH_CLEARED), 10-mal sofort wieder einschaltbar (PERMIT_LOOP_OPEN)
+   Unterbrechung 21 ms, 10 Phasenlagen:  0-mal Quittung nötig (LATCH_CLEARED), 10-mal sofort wieder einschaltbar (PERMIT_LOOP_OPEN)
+
+C  Linux wiederholt MOTION_ENABLE alle 100 ms
+   5 s gedrückt                                        Zustand 0, REQUEST 0, Latch 0, Bus 15.7 V, Sperrbits 0x0020
+   Bus über 30 V nach 83 ms, Zustand ENABLED nach 160 ms allein durch das Entriegeln
+
+D  Löschpfad der Hardware tot (CLR_N an 3,3 V), 20 Betätigungen von je 2 s
+   20 Freigaben, 20-mal Latch = 1 bei offener Schleife
+   andere Meldungen als PERMIT_LOOP_OPEN: 0
+
+E  Motion-Schalter leitet dauernd, Not-Halt im Betrieb
+   Linux reagiert nicht                                   Defekt erkannt nach 5.01 s bei 39.3 V, Hauptschalter öffnet nach 7.02 s
+      Ereignisse: PERMIT_LOOP_OPEN(0)@2660ms MOTION_SWITCH_DEFECT(39307)@7660ms POWER_OFF(1032)@9670ms
+   Linux meldet DRIVES_OFF und POWEROFF_READY nach 20 s   Defekt erkannt nach 5.01 s bei 39.3 V, Hauptschalter öffnet nach 35.05 s
+      Ereignisse: PERMIT_LOOP_OPEN(0)@2660ms MOTION_SWITCH_DEFECT(39307)@7660ms POWER_OFF(1032)@37700ms
+   Linux meldet DRIVES_OFF, aber nie POWEROFF_READY       Defekt erkannt nach 5.01 s bei 39.3 V, Hauptschalter öffnet nach 95.02 s
+      Ereignisse: PERMIT_LOOP_OPEN(0)@2660ms MOTION_SWITCH_DEFECT(39307)@7660ms SHUTDOWN_TIMEOUT(0)@97670ms POWER_OFF(1032)@97670ms
+
+F  Motion-Schalter leitet von Anfang an, keine Freigabe angefordert, 10 min
+   nach 10 min                                          Zustand 0, REQUEST 0, Latch 0, Bus 39.3 V, Sperrbits 0x0000
+      Ereignisse: keine
+   dann MOTION_ENABLE: ANGENOMMEN
+   6 s später                                          Zustand 0, REQUEST 0, Latch 0, Bus 39.3 V, Sperrbits 0x6200
+      Ereignisse: MOTION_SWITCH_DEFECT(39307)@606850ms
+
+G  Not-Halt, Antriebe speisen nach dem Stopp zurück (Arme fallen, Leistung P für die Dauer d): falsche Meldung 'Schalter defekt'?
+    25 W,  1.0 s: keine Falschmeldung
+    25 W,  4.9 s: keine Falschmeldung
+    25 W,  6.0 s: MOTION_SWITCH_DEFECT, Roboter fährt herunter
+    40 W,  1.0 s: keine Falschmeldung
+    40 W,  4.9 s: keine Falschmeldung
+    40 W,  6.0 s: MOTION_SWITCH_DEFECT, Roboter fährt herunter
+    60 W,  1.0 s: keine Falschmeldung
+    60 W,  4.9 s: keine Falschmeldung
+    60 W,  6.0 s: MOTION_SWITCH_DEFECT, Roboter fährt herunter
+
+H  Zeit bis zum Abfall um 3 V bei gesundem Schalter
+   mit Antrieben 4337 uF, 19 W  26 ms
+   nur Platine 1128 uF          397 ms
+
+I  Defekt erkannt, Hauptschalter aus, danach neuer Start mit demselben Flash (Parameter und Ereignisprotokoll bleiben), Schalter weiter durchlegiert
+   Not-Halt, Defekt gemeldet, Hauptschalter offen bei t = 9670 ms; letzte Einträge im Protokoll: 6
+   60 s nach dem neuen Start                            Zustand 0, REQUEST 0, Latch 0, Bus 39.3 V, Sperrbits 0x0000
+      Ereignisse: POWER_ON(0)@9670ms
+   PMU_STATUS: LED-Zustand 5 (5 = OPERATING wie von Linux gemeldet, 6 = FAULT), Sperrbit 'Schalter defekt' NICHT gesetzt
+   MOTION_ENABLE: ANGENOMMEN
+   6 s später                                          Zustand 0, REQUEST 0, Latch 0, Bus 39.3 V, Sperrbits 0x6200
+      Ereignisse: MOTION_SWITCH_DEFECT(39307)@74670ms
+
+J  Vorschlag des ersten Prüfers, Prüfzeit 0,5 s (switch_check_time_ms = 500), mit Rückspeisung nach dem Not-Halt
+    25 W,  0.2 s: keine Falschmeldung
+    25 W,  0.4 s: keine Falschmeldung
+    25 W,  0.6 s: FALSCHMELDUNG Schalter defekt
+    25 W,  1.0 s: FALSCHMELDUNG Schalter defekt
+    40 W,  0.2 s: keine Falschmeldung
+    40 W,  0.4 s: keine Falschmeldung
+    40 W,  0.6 s: FALSCHMELDUNG Schalter defekt
+    40 W,  1.0 s: FALSCHMELDUNG Schalter defekt
+    60 W,  0.2 s: keine Falschmeldung
+    60 W,  0.4 s: keine Falschmeldung
+    60 W,  0.6 s: FALSCHMELDUNG Schalter defekt
+    60 W,  1.0 s: FALSCHMELDUNG Schalter defekt
+
+K  Vorschlag des ersten Prüfers: Quittung über einen kurzen Druck auf J20. Was tut die Firmware heute bei diesem Druck?
+   0,3 s nach kurzem Druck auf J20                      Zustand 0, REQUEST 0, Latch 0, Bus 18.0 V, Sperrbits 0x2000
+   PMU-Zustand 3 (3 = SHUTTING_DOWN)
+      Ereignisse: PERMIT_LOOP_OPEN(0)@2660ms BUTTON_SHUTDOWN(0)@5860ms

@@ -1,0 +1,66 @@
+SMD-Pads F.Cu: 1266  HeatsinkPad: 22  Maskenöffnungen F: 1390  B: 105  Pastenöffnungen: 1347
+
+== Vias (0,3/0,4 ViaDrill) deren Bohrung eine Maskenöffnung F.Mask berührt ==
+U4.25(BATT_N)                                                (  90.000| 176.000) d=0.30  Loch in Maske 100.0 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 4.537 mm2
+D415.1(MOTION_GATE_DRIVE)                                    ( 186.700| 103.200) d=0.30  Loch in Maske 100.0 %  Loch unter Paste 100.0 %  Pastenfläche der Öffnung 1.036 mm2
+U10.24(MOTION_PERMIT_SENSE)                                  ( 239.600| 219.800) d=0.30  Loch in Maske 100.0 %  Loch unter Paste 100.0 %  Pastenfläche der Öffnung 1.350 mm2
+R408.1(V3V3)                                                 ( 251.500| 217.300) d=0.30  Loch in Maske 100.0 %  Loch unter Paste 100.0 %  Pastenfläche der Öffnung 1.381 mm2
+R408.2(PC_EFUSE_FAULT_N)                                     ( 253.400| 217.300) d=0.30  Loch in Maske 100.0 %  Loch unter Paste 100.0 %  Pastenfläche der Öffnung 1.381 mm2
+U3.25(BATT_N)                                                (  40.000| 176.000) d=0.40  Loch in Maske 100.0 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 4.537 mm2
+TP7.1(MOTION_KELVIN_P)                                       ( 155.000|  95.100) d=0.30  Loch in Maske  88.1 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 0.000 mm2
+TP8.1(MOTION_KELVIN_N)                                       ( 151.500|  91.400) d=0.30  Loch in Maske  88.1 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 0.000 mm2
+TP3.1(MAIN_KELVIN_P)                                         (  49.000|  95.100) d=0.30  Loch in Maske  88.1 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 0.000 mm2
+U56.4(SW_RESET_ASSERTED)                                     ( 130.000| 233.700) d=0.30  Loch in Maske  70.8 %  Loch unter Paste  70.8 %  Pastenfläche der Öffnung 0.776 mm2
+TP34.1(ESP_MOTION_RESET)                                     ( 214.334| 213.100) d=0.30  Loch in Maske  65.0 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 0.000 mm2
+J16.3(CAN_GND)                                               (  35.900| 251.600) d=0.30  Loch in Maske  60.6 %  Loch unter Paste  60.6 %  Pastenfläche der Öffnung 1.001 mm2
+(Testpunkt o.ä.)                                             ( 213.900| 228.400) d=0.30  Loch in Maske  29.2 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 0.000 mm2
+R421.1(CHOP_NTC)                                             ( 180.700| 180.300) d=0.30  Loch in Maske  28.0 %  Loch unter Paste  28.0 %  Pastenfläche der Öffnung 1.381 mm2
+U400.3(LOGIC_GND)                                            ( 148.900| 209.600) d=0.30  Loch in Maske  11.1 %  Loch unter Paste  11.1 %  Pastenfläche der Öffnung 0.971 mm2
+R410.1(MAIN_FAULT_GPIO_N)                                    ( 210.300| 215.300) d=0.30  Loch in Maske  10.9 %  Loch unter Paste  10.9 %  Pastenfläche der Öffnung 1.381 mm2
+TP4.1(MAIN_KELVIN_N)                                         (  49.000|  91.900) d=0.30  Loch in Maske  10.1 %  Loch unter Paste   0.0 %  Pastenfläche der Öffnung 0.000 mm2
+R258.1(MOTION_IMON_ADC)                                      ( 145.588| 179.500) d=0.30  Loch in Maske   8.1 %  Loch unter Paste   8.1 %  Pastenfläche der Öffnung 1.381 mm2
+C402.2(LOGIC_GND)                                            ( 271.700| 224.500) d=0.30  Loch in Maske   2.3 %  Loch unter Paste   2.3 %  Pastenfläche der Öffnung 1.396 mm2
+D416.1(CHOP_GND)                                             ( 185.700| 175.600) d=0.30  Loch in Maske   0.3 %  Loch unter Paste   0.3 %  Pastenfläche der Öffnung 0.866 mm2
+R403.2(LOGIC_GND)                                            ( 277.500| 234.100) d=0.30  Loch in Maske   0.2 %  Loch unter Paste   0.2 %  Pastenfläche der Öffnung 1.381 mm2
+Anzahl 21
+
+== Vias, deren Lochrand < 0,15 mm von einer F-Maskenöffnung mit SMD-Pad entfernt ist (ohne Berührung) ==
+Abstand Lochrand-Öffnung 0.004 mm  ( 179.700| 208.600) d=0.30  U50.6(AON_WAKE_EN)
+Abstand Lochrand-Öffnung 0.015 mm  ( 264.500| 235.600) d=0.30  C405.2(LOGIC_GND)
+Abstand Lochrand-Öffnung 0.015 mm  ( 264.500| 237.500) d=0.30  C405.1(V3V3)
+Abstand Lochrand-Öffnung 0.015 mm  ( 128.300| 198.000) d=0.30  C407.2(LOGIC_GND)
+Abstand Lochrand-Öffnung 0.015 mm  ( 207.500|  99.400) d=0.30  C401.2(LOGIC_GND)
+Abstand Lochrand-Öffnung 0.015 mm  ( 256.300| 224.500) d=0.30  C404.2(LOGIC_GND)
+Abstand Lochrand-Öffnung 0.030 mm  ( 204.800| 215.600) d=0.30  R263.2(V3V3)
+Abstand Lochrand-Öffnung 0.050 mm  (  66.800|  96.600) d=0.30  R21.1(MAIN_KELVIN_P)
+Abstand Lochrand-Öffnung 0.050 mm  ( 177.000| 233.000) d=0.30  U29.5(V3V3)
+Abstand Lochrand-Öffnung 0.050 mm  ( 188.000| 233.000) d=0.30  U54.5(V3V3)
+Abstand Lochrand-Öffnung 0.050 mm  ( 254.500| 218.400) d=0.30  R409.1(PC_EFUSE_FAULT_N)
+Abstand Lochrand-Öffnung 0.100 mm  ( 267.600| 224.800) d=0.30  R414.1(CHOP_TEMP_CONNECTOR)
+Abstand Lochrand-Öffnung 0.120 mm  ( 274.600| 228.600) d=0.30  C403.2(LOGIC_GND)
+Abstand Lochrand-Öffnung 0.140 mm  ( 197.588| 187.912) d=0.30  TP28.1(CHOP_REF2V5)
+Abstand Lochrand-Öffnung 0.147 mm  (  56.700| 209.950) d=0.30  U19.4(LOGIC_GND)
+Anzahl 15
+
+== ComponentDrill 0,2/0,4 in SMD-/Heatsink-Pads ==
+(217.950|169.780) d=0.20 F-Maske []  Loch unter Paste 0 %
+(217.950|171.000) d=0.20 F-Maske [('U30.None', 1.0)]  Loch unter Paste 23 %
+(217.950|172.220) d=0.20 F-Maske []  Loch unter Paste 0 %
+(219.050|169.780) d=0.20 F-Maske []  Loch unter Paste 0 %
+(219.050|171.000) d=0.20 F-Maske [('U30.None', 1.0)]  Loch unter Paste 23 %
+(219.050|172.220) d=0.20 F-Maske []  Loch unter Paste 0 %
+(244.100|228.840) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(244.100|230.240) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(244.800|228.140) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(244.800|229.540) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(244.800|230.940) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(245.500|228.840) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(245.500|230.240) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(246.200|228.140) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(246.200|229.540) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(246.200|230.940) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(246.900|228.840) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+(246.900|230.240) d=0.20 F-Maske [('U10.None', 1.0), ('U10.None', 1.0)]  Loch unter Paste 0 %
+0,4-mm-ComponentDrill (NT1-NT8): 144 davon in F-Maskenöffnung: 0
+0,4-mm-ComponentDrill in B-Maskenöffnung: 0
+Vias, die eine B-Maskenöffnung berühren: [(213.9, 228.4, 0.3)]

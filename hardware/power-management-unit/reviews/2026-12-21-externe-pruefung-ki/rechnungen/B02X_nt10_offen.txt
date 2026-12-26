@@ -1,0 +1,9 @@
+Steuerstrom bei 42 V: 7.24 mA
+C300 mit DC-Bias (TDK)                         VGS erreicht: 2.2 V nach 0.17 ms, 3 V nach 0.23 ms, 3.8 V nach 0.29 ms, 20 V nach 1.88 ms, 30 V nach 3.15 ms, 35 V nach 3.91 ms; VGS nach 200 ms 42.0 V
+C300 -10 % Toleranz                            VGS erreicht: 2.2 V nach 0.15 ms, 3 V nach 0.21 ms, 3.8 V nach 0.26 ms, 20 V nach 1.69 ms, 30 V nach 2.84 ms, 35 V nach 3.53 ms; VGS nach 200 ms 42.0 V
+C300 fest 1 uF (Annahme des ersten Pruefers)   VGS erreicht: 2.2 V nach 0.31 ms, 3 V nach 0.42 ms, 3.8 V nach 0.53 ms, 20 V nach 2.84 ms, 30 V nach 4.30 ms, 35 V nach 5.09 ms; VGS nach 200 ms 42.0 V
+Bank: 10.2 A, 430 W (2 x 100 W Nennleistung)
+Ausfall im Betrieb (Firmware laeuft): chop_ready_wait_ms 300 ms Filter + arms_park_max_ms 10 s (hoechstens 30 s) -> 4.4 kJ (13.0 kJ); 28 V: 2.0 kJ
+Ausfall schon vor der Freigabe: CHOP_GND folgt dem Bus ueber C300 (Teiler C300/Ciss = 0.978), U30 bekommt keine Spannung, keine Bereitmeldung;
+   motion.c schliesst nach Rampe (rund 47 ms) + chop_ready_wait_ms 300 ms: 151 J je Freigabeversuch, VGS dabei bis 41 V
+Firmware haengt: Watchdog 1,36-1,84 s loescht das Freigabe-Latch: 792 J

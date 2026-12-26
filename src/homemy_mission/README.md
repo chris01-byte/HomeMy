@@ -1,0 +1,56 @@
+# homemy_mission
+
+Auftragssteuerung von HomeMy. Version 1 kennt zwei Aufträge: **zu einem Raum fahren** und **an einen Tisch fahren**. Dazu kommt **Abbrechen**. Die Schnittstelle zur App steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md), Abschnitt Missions.
+
+**Stand:** in der Simulation getestet. Am Roboter nie gelaufen.
+
+## Ablauf
+
+1. Die App sendet `go_to_room` mit der Raum-ID.
+2. Der Knoten prüft: kein Auftrag läuft, Kartiermodus aus, Roboter bereit, Standort sicher, Räume gehören zur geladenen Karte, Navigation bereit. Fehlt etwas, lehnt er ab und nennt den Grund.
+3. Er löst das Fahrziel des Raums auf. Der Code dafür ist aus Amadeus übernommen (`semantic_room_goal.py`, Commit `05439c7`), samt Tests.
+4. Er schickt das Ziel an Nav2 (`navigate_to_pose`) mit dem Verhaltensbaum ohne Recovery aus `homemy_navigation`.
+5. Er meldet `/homemy/mission/drive_active`. Nur damit öffnet die Bewegungsfreigabe die Navigation.
+
+## Am Tisch
+
+Jeder Auftrag hat bis zu drei Schritte ([Vertrag](../../contracts/ros/table-approach.md)):
+
+1. **Weg vom Tisch** (`/table_leave`), falls der Roboter an einem steht. Dort zu drehen, würde ihn berühren. Steht er an keinem, dauert das nichts. Das Programm dafür gehört zum L2. War es schon einmal da und fehlt gerade, wartet der Auftrag bis zu 30 s darauf, denn nur dieses Programm weiß, ob der Roboter an einem Tisch steht.
+2. **Fahren** mit Nav2 zum Fahrziel des Raums.
+3. **An den Tisch** (`/table_approach`), nur bei `go_to_table`. Danach endet der Auftrag, der Roboter steht, und der Arm kann arbeiten.
+
+In der App gibt es `go_to_table` noch nicht, nur für Werkzeuge.
+
+## Nach einem Not-Halt
+
+**Der Roboter steht, bis ein Mensch ihm einen neuen Auftrag gibt** ([Entscheidung](../../docs/decisions/2026-12-24-after-an-emergency-stop.md), 24.12.2026). Meldet die Bewegungsfreigabe einen Not-Halt, endet der laufende Auftrag mit allen Anläufen als „abgebrochen“, Ergebnis `emergency_stop`. Waren die Motoren stromlos, wie beim Schalter am Prototyp, heißt es `motor_power_lost`, und wenn ein Fahrmotor nicht mitdreht, `motor_fault`. Das Lösen bringt nichts zurück. Solange der Knopf gedrückt ist, lehnt der Knoten neue Aufträge ab, danach nimmt er sie sofort wieder an. Ohne Motorstrom kann jemand den Roboter geschoben haben, und die Räder melden davon nichts. Das prüft der Ortungsverwalter von selbst, sobald die Motoren wieder Strom haben (`src/homemy_navigation/README.md`).
+
+Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fährt nichts.
+
+## Selbstheilung
+
+- Antwortet der Antrieb nicht, zum Beispiel weil sein USB-Kabel gezogen ist, wartet der Auftrag bis zu 180 s und fährt dann von selbst weiter. Ein Anlauf, der daran scheitert, zählt nicht. Vorher gab der Auftrag nach 11 s auf (Simulation, 24.12.2026). Dauert es zu lange, endet er mit `drive_lost`. Neue Aufträge lehnt der Knoten so lange ab (`drive_not_ready`).
+- Scheitert eine Fahrt, wartet der Knoten 3 s und versucht es erneut, höchstens dreimal an derselben Stelle und neunmal im ganzen Auftrag. Erst dann endet der Auftrag als „nicht erfüllt“, und der Roboter ist wieder bereit. Eine andere Stelle ist es, wenn mindestens 1 m weniger zu fahren bleibt. Vorher galten drei Anläufe für den ganzen Weg: Zwei harmlose Fehlschläge, 5 m auseinander, ließen für den Rest nur noch einen übrig (ganze Software, 25.12.2026).
+- Findet der Planer keinen freien Weg oder steht etwas im Weg, sieht der Roboter vor dem nächsten Versuch noch einmal genau hin (`/homemy/localization/look_again`): Der Ortungsverwalter gleicht den Laserblick im Stand mit der Karte ab und räumt beide Hinderniskarten. Schon 6 cm falsche Lage schließen auf ihr eine enge Tür, und im Stand berichtigt sich das nicht von selbst.
+- **Steht jemand im Weg, wartet er bis zu 120 s** (`shut_grace_s`) und sieht alle paar Sekunden nach, ohne dass es einen Anlauf kostet: Wer in der Tür steht, geht meistens wieder. Das gilt, wenn der Planer keinen Weg findet, wenn der Regler etwas vor sich sieht (`FollowPath` 104 oder 106) und wenn er nicht vorankommt (105), während der Riegel des L2 auf freien Weg wartet oder die Bewegungsfreigabe wegen eines Hindernisses sperrt. Die Meldung sagt so lange „Dorthin ist gerade kein freier Weg zu finden. HomeMY wartet, vielleicht steht nur jemand im Weg.“ oder „Etwas steht im Weg oder zu dicht neben HomeMY. HomeMY wartet, bis der Weg frei ist.“ Bleibt es dabei, endet der Auftrag mit dem Rat, es wegzuräumen oder HomeMY ein Stück davon wegzuschieben: Steht er näher als 3 cm an etwas, etwa weil ihn jemand schief zwischen zwei Türpfosten geschoben hat, kommt er meistens nicht allein heraus. Kommt er zwischendurch voran und wird später wieder aufgehalten, beginnt die Zeit von vorn, höchstens zehnmal je Auftrag. Vorher gab der Auftrag nach 14 s auf, während ein Mensch 25 s lang in der Küchentür stand (ganze Software, Simulation, 25.12.2026).
+- **Am Ziel, aber verdreht:** Bricht Nav2 die Fahrt weniger als 18 cm vor dem Ziel ab, meldet es trotzdem „erreicht“, nur mit einem Fehlercode. So stand der Roboter bis zu 73° falsch herum: Genau 15 cm neben dem Ziel drehte er sich hin und her, bis die Zeit um war. Das verhindert jetzt `door_path` (`src/homemy_navigation/README.md`), aber auch ein Hindernis kann ihn dort aufhalten. Deshalb versucht er es noch einmal. Klappt auch der letzte Versuch nicht ganz, ist er angekommen, und die Meldung sagt dazu, dass er sich nicht drehen konnte. Vor einem Tisch ist das gleichgültig, dort dreht ihn die Tischanfahrt.
+- Ein neuer Versuch beginnt erst, wenn der Standort sicher ist.
+- Ist der Standort nicht mehr sicher, hält die Bewegungsfreigabe den Roboter an. Der Auftrag wartet bis zu 30 s, dass der Roboter sich wiederfindet; so lange braucht höchstens eine Suche über die ganze Karte.
+- Fehlen dem Kollisionsschutz Daten, zum Beispiel weil der L2 sich nach einer Störung neu startet, hält sein Riegel den Roboter an. Der Auftrag wartet bis zu 180 s darauf (120 s braucht der L2 höchstens zum Warmlaufen) und fährt dann von selbst weiter. Ein Anlauf, der daran scheitert, zählt nicht, höchstens zehnmal je Auftrag. Ohne das gab der Auftrag nach 11 s endgültig auf, obwohl der L2 nach 15 s wieder da war (Simulation, 24.12.2026). Dauert es zu lange, endet der Auftrag mit `protection_lost`. Abschalten lässt sich das Warten, indem `stop_latch_state_topic` auf ein Topic zeigt, auf dem niemand sendet. Braucht der Riegel eine Freigabe, steht das in der Meldung.
+- Beginnt der Kartiermodus, wird der Auftrag abgebrochen. Ein Fehler oder das Ausschalten beenden ihn.
+- Nach einem Neustart läuft kein Auftrag von selbst weiter.
+
+## Schnittstellen
+
+| Richtung | Topic | Typ |
+| --- | --- | --- |
+| Eingang | `/homemy/mission/command_json` | `std_msgs/String` |
+| Eingang | `/homemy/room_manager/status_json`, `/homemy/localization/status_json`, `/homemy/localization/ready`, `/homemy/mapping_mode/active`, `/homemy/lifecycle/state` | |
+| Eingang | `/homemy/motion_gate/status_json` | `std_msgs/String`, latched |
+| Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
+| Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
+| Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
+| Ausgang | `/homemy/localization/look_again` | `std_msgs/String`: `no way` oder `ahead`, nur für das Protokoll |
+| Aktion | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |
+| Aktion | `/table_leave`, `/table_approach` (nur mit L2) | `nav2_msgs/action/UndockRobot`, `DockRobot` |

@@ -1,0 +1,40 @@
+Lage 0 Kupferanteil 0.47
+Lage 1 Kupferanteil 0.91
+Lage 2 Kupferanteil 0.83
+Lage 3 Kupferanteil 0.71
+h= 4.0 W/m2K je Seite: 1 W an J1   -> J1   14.03 K/W, J1 14.03, J2 3.09, RSH1 9.75, TH20 (73|55) 4.41 K/W, Mittel 1.72
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +65 K (ohne Kabel +70 K), TH20 +20.5 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +71 K (ohne Kabel +88 K), TH20 +22.3 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +109 K (ohne Kabel +139 K), TH20 +34.4 K
+h= 4.0 W/m2K je Seite: 1 W an J2   -> J2   11.36 K/W, J1 3.09, J2 11.36, RSH1 2.93, TH20 (73|55) 2.39 K/W, Mittel 1.72
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +55 K (ohne Kabel +57 K), TH20 +11.6 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +60 K (ohne Kabel +71 K), TH20 +12.6 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +92 K (ohne Kabel +112 K), TH20 +19.5 K
+h= 4.0 W/m2K je Seite: 1 W an RSH1 -> RSH1 12.47 K/W, J1 9.75, J2 2.93, RSH1 12.47, TH20 (73|55) 4.93 K/W, Mittel 1.72
+h= 5.0 W/m2K je Seite: 1 W an J1   -> J1   13.06 K/W, J1 13.06, J2 2.54, RSH1 8.87, TH20 (73|55) 3.73 K/W, Mittel 1.37
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +62 K (ohne Kabel +65 K), TH20 +17.6 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +67 K (ohne Kabel +82 K), TH20 +19.2 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +103 K (ohne Kabel +129 K), TH20 +29.5 K
+h= 5.0 W/m2K je Seite: 1 W an J2   -> J2   10.65 K/W, J1 2.54, J2 10.65, RSH1 2.40, TH20 (73|55) 1.92 K/W, Mittel 1.37
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +52 K (ohne Kabel +53 K), TH20 +9.4 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +57 K (ohne Kabel +67 K), TH20 +10.3 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +88 K (ohne Kabel +105 K), TH20 +15.8 K
+h= 5.0 W/m2K je Seite: 1 W an RSH1 -> RSH1 11.63 K/W, J1 8.87, J2 2.40, RSH1 11.63, TH20 (73|55) 4.25 K/W, Mittel 1.37
+h= 7.0 W/m2K je Seite: 1 W an J1   -> J1   11.71 K/W, J1 11.71, J2 1.84, RSH1 7.64, TH20 (73|55) 2.85 K/W, Mittel 0.98
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +56 K (ohne Kabel +59 K), TH20 +13.8 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +61 K (ohne Kabel +73 K), TH20 +15.0 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +95 K (ohne Kabel +116 K), TH20 +23.1 K
+h= 7.0 W/m2K je Seite: 1 W an J2   -> J2   9.66 K/W, J1 1.84, J2 9.66, RSH1 1.73, TH20 (73|55) 1.35 K/W, Mittel 0.98
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +48 K (ohne Kabel +48 K), TH20 +6.7 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +53 K (ohne Kabel +60 K), TH20 +7.3 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +81 K (ohne Kabel +96 K), TH20 +11.3 K
+h= 7.0 W/m2K je Seite: 1 W an RSH1 -> RSH1 10.48 K/W, J1 7.64, J2 1.73, RSH1 10.48, TH20 (73|55) 3.37 K/W, Mittel 0.98
+h=12.0 W/m2K je Seite: 1 W an J1   -> J1   9.75 K/W, J1 9.75, J2 1.03, RSH1 5.93, TH20 (73|55) 1.76 K/W, Mittel 0.57
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +49 K (ohne Kabel +49 K), TH20 +8.8 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +53 K (ohne Kabel +61 K), TH20 +9.5 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +81 K (ohne Kabel +96 K), TH20 +14.7 K
+h=12.0 W/m2K je Seite: 1 W an J2   -> J2   8.24 K/W, J1 1.03, J2 8.24, RSH1 0.96, TH20 (73|55) 0.71 K/W, Mittel 0.57
+      Kontakt 2 mOhm bei 50 A = 5.0 W: Klemme +42 K (ohne Kabel +41 K), TH20 +3.6 K
+      Kontakt 10 mOhm bei 25 A = 6.2 W: Klemme +46 K (ohne Kabel +52 K), TH20 +4.0 K
+      Kontakt 44 mOhm bei 15 A = 9.9 W: Klemme +71 K (ohne Kabel +82 K), TH20 +6.1 K
+h=12.0 W/m2K je Seite: 1 W an RSH1 -> RSH1 8.88 K/W, J1 5.93, J2 0.96, RSH1 8.88, TH20 (73|55) 2.25 K/W, Mittel 0.57

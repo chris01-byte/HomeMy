@@ -1,0 +1,14 @@
+    Last    5 V | Akku min  AON min | Schaltvorgänge des Hauptschalters nach Beginn der Überlast (ms)
+  3.0 Ohm    J11 |   0.42 V   2.89 V | aus@4.6 EIN@204.6 aus@209.3 EIN@409.4 aus@414.2 EIN@614.3 aus@619.0 EIN@819.1 aus@823.8 EIN@1023.8 aus@1028.5 EIN@1228.6 aus@1233.3 EIN@1433.3
+  3.0 Ohm Wandl. |   2.85 V   2.92 V | aus@4.6
+  4.7 Ohm    J11 |   0.42 V   2.92 V | aus@4.8 EIN@204.8 aus@209.6 EIN@409.6 aus@414.4 EIN@614.4 aus@619.2 EIN@819.2 aus@824.0 EIN@1024.0 aus@1028.8 EIN@1228.8 aus@1233.6 EIN@1433.7
+  4.7 Ohm Wandl. |   4.23 V   2.92 V | aus@4.8
+  6.0 Ohm    J11 |   0.42 V   2.92 V | aus@5.4 EIN@205.5 aus@211.1 EIN@411.1 aus@416.8 EIN@616.9 aus@622.5 EIN@822.5 aus@828.2 EIN@1028.3 aus@1033.9 EIN@1233.9 aus@1239.6 EIN@1439.7
+  6.0 Ohm Wandl. |   5.22 V   2.92 V | aus@5.4
+  7.5 Ohm    J11 |   0.42 V   2.92 V | aus@7.4 EIN@207.4 aus@214.9 EIN@414.9 aus@422.4 EIN@622.4 aus@629.9 EIN@829.9 aus@837.4 EIN@1037.5 aus@1044.9 EIN@1245.0 aus@1252.4 EIN@1452.5
+  7.5 Ohm Wandl. |   6.27 V   2.92 V | aus@7.4
+ 10.0 Ohm    J11 |   0.42 V   2.92 V | aus@14.2 EIN@214.2 aus@228.4 EIN@428.4 aus@442.6 EIN@642.6 aus@656.8 EIN@856.8 aus@871.0 EIN@1071.0 aus@1085.2 EIN@1285.2 aus@1299.4 EIN@1499.4
+ 10.0 Ohm Wandl. |   7.88 V   2.92 V | aus@14.2
+ 15.0 Ohm    J11 |  10.63 V   3.34 V | bleibt ein
+ 15.0 Ohm Wandl. |  10.63 V   3.34 V | bleibt ein
+Überlast 6 Ohm schon vor dem Tastendruck, keine 5 V an J11: 25 Einschaltungen zwischen 0.77 und 5.70 s, danach aus; Startfenster H@0.77 L@5.80

@@ -1,0 +1,14 @@
+NEU2 zu B06X-01: Startwerte aus der Parametertabelle (45 A/1 s, 50 A/2 s), 600 s je Fall, -1 = nie
+51 A gleichmaessig                             Mittel  51.0 A  Effektiv  51.0 A  Warnung    1.00 s  Stopp    2.00 s
+60 A gleichmaessig                             Mittel  60.0 A  Effektiv  60.0 A  Warnung    1.00 s  Stopp    2.00 s
+52 A +- 3 A Sinus 0,7 Hz                       Mittel  52.0 A  Effektiv  52.0 A  Warnung    1.00 s  Stopp   -1.00 s  (kein Stopp in 600 s)
+55 A +- 6 A Sinus 0,7 Hz                       Mittel  55.0 A  Effektiv  55.2 A  Warnung    1.00 s  Stopp   -1.00 s  (kein Stopp in 600 s)
+55 A +- 6 A Sinus 5 Hz                         Mittel  55.0 A  Effektiv  55.2 A  Warnung    1.00 s  Stopp   -1.00 s  (kein Stopp in 600 s)
+58 A +- 9 A Sinus 1 Hz                         Mittel  58.0 A  Effektiv  58.3 A  Warnung    1.00 s  Stopp   -1.00 s  (kein Stopp in 600 s)
+55 A +- 6 A Sinus 0,3 Hz (Gegenprobe)          Mittel  55.0 A  Effektiv  55.2 A  Warnung    1.00 s  Stopp    2.00 s
+55 A +- 4 A Sinus 0,7 Hz (Gegenprobe)          Mittel  55.0 A  Effektiv  55.1 A  Warnung    1.00 s  Stopp    2.00 s
+60 A, alle 2 s 50 ms auf 45 A                  Mittel  59.6 A  Effektiv  59.7 A  Warnung    1.00 s  Stopp   -1.00 s  (kein Stopp in 600 s)
+60 A 0,9 s, 44 A 20 ms                         Mittel  59.7 A  Effektiv  59.7 A  Warnung   -1.00 s  Stopp   -1.00 s  (kein Stopp in 600 s)
+70 A 1,0 s, 30 A 1,0 s                         Mittel  50.0 A  Effektiv  53.8 A  Warnung    1.00 s  Stopp   -1.00 s  (kein Stopp in 600 s)
+60 A 1,9 s, 49 A 10 ms (kurzer Einbruch)       Mittel  59.9 A  Effektiv  59.9 A  Warnung    1.00 s  Stopp    2.00 s
+60 A 1,9 s, 20 A 3 ms (sehr kurzer Einbruch)   Mittel  59.9 A  Effektiv  59.9 A  Warnung    1.00 s  Stopp    3.91 s

@@ -1,0 +1,20 @@
+Fehlerarten 410 an 69 Bauteilen, verschiedene Simulatorfehler 332, Zeilen 1640
+Zeilen ohne vollstaendige Felder: 0
+Klasse G im Aus-Zustand: 23 (davon F05-05: ['J20-06'])
+  Selbststart ueber den Tasterweg: 15 ['C202-01', 'J20-03', 'J20-04', 'J20-05', 'J20-13', 'J20-14', 'R204-01', 'U19-05', 'U19-15', 'U20-02', 'U20-03', 'U20-04', 'U20-05', 'U20-07', 'U20-10']
+  Selbststart ueber die Freigabekette: 7 ['U16-01', 'U16-06', 'U16-18', 'U25-01', 'U25-12', 'U64-02', 'U64-10']
+  unabhaengig vom Pegel offener Eingaenge: 15, abhaengig: ['R204-01', 'U19-05', 'U20-02', 'U20-04', 'U20-05', 'U25-01', 'U64-02']
+Klasse G im eingeschalteten Zustand: ['J20-04', 'J20-05', 'J20-06', 'J20-13', 'J20-14', 'U25-01', 'U25-12']
+F05-02: KILL haengt high 15, Freigabe haengt high 9
+  nur bei high schwebendem Eingang: 7 ['U16-08', 'U21-04', 'U21-06', 'U22-01', 'U22-02', 'U64-02', 'U25-01']; Pegel nicht eindeutig: ['U16-04', 'U25-09']; Zeitgeber (erst bei angestecktem Akku): ['R208-01', 'U21-03']; uebrige: 13
+F05-03 Zwangs-Aus          3, in allen Annahmen  3: ['C204-01', 'U16-13', 'U16-14']
+F05-03 Hauptfehler-Latch  27, in allen Annahmen  8: ['C254-01', 'R262-01', 'U23-07', 'U24-01', 'U24-02', 'U24-07', 'U24-08', 'U24-18', 'U53-02', 'U53-04', 'U53-05', 'U53-09', 'U58-01', 'U58-04', 'U58-05', 'U58-09', 'U62-02', 'U62-04', 'U62-05', 'U62-07', 'U62-09', 'U63-01', 'U63-03', 'U63-04', 'U63-05', 'U63-06', 'U63-11']
+F05-03 erste 512 ms        9, in allen Annahmen  6: ['R215-02', 'U23-03', 'U23-06', 'U23-14', 'U23-18', 'U24-04', 'U24-14', 'U25-03', 'U58-06']
+F05-03 Release-to-Arm     15, in allen Annahmen  2: ['U17-01', 'U17-06', 'U18-05', 'U18-07', 'U18-08', 'U18-16', 'U19-01', 'U19-06', 'U19-07', 'U19-17', 'U59-02', 'U59-03', 'U59-04', 'U59-05', 'U59-10']
+F05-03 3,3-V-Einbruch     24, in allen Annahmen 12: ['U24-03', 'U24-05', 'U24-06', 'U24-15', 'U24-16', 'U55-01', 'U55-02', 'U55-05', 'U55-06', 'U55-08', 'U55-15', 'U56-02', 'U56-03', 'U56-04', 'U56-05', 'U56-09', 'U56-10', 'U57-01', 'U57-03', 'U57-04', 'U57-05', 'U57-06', 'U57-11', 'U58-02']
+F05-03 Summe 78
+Hauptschalter faellt nach dem Fehler im Betrieb ab: 144 (in allen Annahmen 111); spaeter als 12 ms: ['C202-01', 'J20-03', 'J20-14', 'R204-01', 'U16-15', 'U19-05', 'U19-15', 'U20-02', 'U20-03', 'U20-04', 'U20-05', 'U20-07', 'U20-10']; danach wieder ein: ['U16-13']
+Widerstand halbiert/verdoppelt: 42 Faelle, mit Wirkung: ['R202-03 Wert halbiert', 'R203-04 Wert verdoppelt', 'R208-04 Wert verdoppelt', 'R209-03 Wert halbiert', 'R209-04 Wert verdoppelt', 'R210-03 Wert halbiert', 'R210-04 Wert verdoppelt']
+Kondensatoren an AON_3V3: 21, kurz: Klassen Counter({'SSSS': 21})
+Laeufe 29636; Schleife J22 bei offenem Gate geoeffnet 1160, Gate sofort und dauerhaft zu 1160; Gate ohne Anforderung offen 0
+Zuordnung: {'–': 1256, 'neu (F05-01)': 32, 'vgl. B20-13': 33, 'neu (F05-03)': 204, 'neu (F05-05), vgl. B08-05 für J22': 4, 'vgl. B12-03 (Fremdspannung am CAN)': 3, 'B07-08, Ergänzung: HOLD wird ab rund 6,7 V nicht mehr erkannt, Hauptschalter fällt ab': 20, 'neu (F05-02)': 48, 'B07X-01, Folge für E4b und fehlende Meldung neu (F05-02)': 18, 'neu (F05-04)': 14, 'neu (F05-01), Netz AON_WAKE_EN vgl. B15X-03': 2, 'neu (F05-02), Netz AON_WAKE_EN vgl. B15X-03': 6}

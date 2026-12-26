@@ -2,6 +2,8 @@
 
 Status: proposed for HomeMy; no perception, manipulation, or source runtime code has been copied.
 
+Update 2026-11-17: superseded in one point by `2026-11-17-self-healing-and-latching.md`. Where this record says that recovery never resumes motion automatically, the robot now observes again and retries by itself within fixed limits.
+
 ## Context
 
 HomeMy needs a future perception path that can find a requested household object, derive usable local 3D geometry, propose a grasp, and reject unsafe or uncertain execution. The path must remain compatible with the existing rule that local obstacle protection, the movement gate, and the independent emergency stop are separate from semantic perception.
@@ -37,7 +39,7 @@ The pipeline is conditional, not a mandatory per-frame sequence. Detection runs 
 
 ## Safety and Availability Boundary
 
-Semantic perception and manipulation are not the primary obstacle-protection path. STL-27L floor and near-field coverage, the local OAK 4D protection role, the movement gate, and the independent emergency stop remain governed by the obstacle-protection and navigation contracts.
+Semantic perception and manipulation are not the primary obstacle-protection path. STL-27L floor and near-field coverage, the local OAK-D-S2 protection role, the movement gate, and the independent emergency stop remain governed by the obstacle-protection and navigation contracts.
 
 A semantic result must never delay, suppress, or veto an immediate local protection response. Remote AI, network availability, image relays, LLM planning, and off-board inference are not required for an immediate stop or for the basic validity checks before a local grasp.
 

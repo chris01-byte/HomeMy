@@ -1,0 +1,19 @@
+B07 - Laufzeit- und Hazardprüfung der asynchronen Setz-/Löschlogik (AON-Seite) mit zufälligen Gatterlaufzeiten.
+
+Verknüpfung aus der Netzliste (wie B07_zustandsmodell.py). Laufzeiten bei 3,3 V +-0,3 V, -40..85 °C, 15..50 pF (min..max):
+  1G11 1,2..4,9 ns (SCES487J Abschn. 5.6/5.7)  2G00 1,1..4,3 ns (SCES193N 7.7)  1G32 0,9..4,5 ns (SCES219W 5.6 ff.)
+  1G14/1G17 1,5..5,5 ns (SCES351Y 5.6/5.7)  1G74: /PRE,/CLR->Q 1,7..5,9 ns; CLK->Q 2,2..5,9 ns; Mindestpuls 2,7 ns (SCES794G 6.6/6.7)
+Leitungen: 6,5 ps/mm mal Netzlänge aus platine_bahnen.json, anteilig 0..100 % je Empfänger.
+Gezählt werden je Übergang: falscher Endzustand, kurze Fehlimpulse auf AON_WAKE_EN und auf /PRE von U23.
+
+AON-Reset endet, Taster offen                                                              Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+AON-Reset endet, Taster gedrückt                                                           Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+AON-Reset endet und Taster wird gleichzeitig losgelassen                                   Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+Start: WAKE_RAW_EN steigt                                                                  Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+3,3 V gut: SW_RESET_N steigt                                                               Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+3,3 V bricht ein: SW_RESET_N fällt                                                         Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+Hauptfehler                                                                                Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+Abschaltung: WAKE_RAW_EN fällt mit anstehendem Fehler                                      Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 4000 von 4000
+Fehler und WAKE_RAW_EN fallen gleichzeitig                                                 Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 179 | /PRE und /CLR zugleich low: 251 von 4000
+AON-Reset endet, U16 hält EN noch, 3,3 V schon weg (Lücke aus B07_akku_unterbrechung)      Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: 3998, 4.4..14.9 ns | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000
+AON-Reset endet, U16 hält EN noch, 3,3 V steht noch                                        Endzustand anders als erwartet: nie | Impulse auf AON_WAKE_EN: keine | /PRE U23 kürzer 2,7 ns: 0 | /PRE und /CLR zugleich low: 0 von 4000

@@ -1,0 +1,36 @@
+==== Probe 1: Gesamturteil ohne_abweichung = False
+  F_Cu: fehlt 1151 zuviel 0 Bildpunkte; Stellen {'fehlt_stellen': [{'x_mm': 190, 'y_mm': 226, 'bildpunkte': 451}, {'x_mm': 191, 'y_mm': 225, 'bildpunkte': 449}, {'x_mm': 189, 'y_mm': 227, 'bildpunkte': 172}, {'x_mm': 190, 'y_mm': 225, 'bildpunkte': 28}, {'x_mm': 189, 'y_mm': 226, 'bildpunkte': 21}, {'x_mm': 191, 'y_mm': 226, 'bildpunkte': 15}, {'x_mm': 190, 'y_mm': 227, 'bildpunkte': 15}], 'zuviel_stellen': []}
+  In2_Cu: fehlt 0 zuviel 852 Bildpunkte; Stellen {'fehlt_stellen': [], 'zuviel_stellen': [{'x_mm': 139, 'y_mm': 99, 'bildpunkte': 160}, {'x_mm': 140, 'y_mm': 99, 'bildpunkte': 160}, {'x_mm': 139, 'y_mm': 100, 'bildpunkte': 160}, {'x_mm': 140, 'y_mm': 100, 'bildpunkte': 160}, {'x_mm': 139, 'y_mm': 98, 'bildpunkte': 97}, {'x_mm': 140, 'y_mm': 98, 'bildpunkte': 97}, {'x_mm': 139, 'y_mm': 101, 'bildpunkte': 9}, {'x_mm': 140, 'y_mm': 101, 'bildpunkte': 9}]}
+  B_Cu: fehlt 0 zuviel 800 Bildpunkte; Stellen {'fehlt_stellen': [], 'zuviel_stellen': [{'x_mm': 219, 'y_mm': 185, 'bildpunkte': 299}, {'x_mm': 219, 'y_mm': 186, 'bildpunkte': 257}, {'x_mm': 220, 'y_mm': 185, 'bildpunkte': 133}, {'x_mm': 220, 'y_mm': 186, 'bildpunkte': 111}]}
+  F_Mask: fehlt 2305 zuviel 0 Bildpunkte; Stellen {'fehlt_stellen': [{'x_mm': 179, 'y_mm': 232, 'bildpunkte': 636}, {'x_mm': 179, 'y_mm': 233, 'bildpunkte': 605}, {'x_mm': 180, 'y_mm': 232, 'bildpunkte': 546}, {'x_mm': 180, 'y_mm': 233, 'bildpunkte': 518}], 'zuviel_stellen': []}
+  F_Paste: fehlt 152 zuviel 104 Bildpunkte; Stellen {'fehlt_stellen': [{'x_mm': 79, 'y_mm': 47, 'bildpunkte': 136}, {'x_mm': 79, 'y_mm': 46, 'bildpunkte': 16}], 'zuviel_stellen': [{'x_mm': 80, 'y_mm': 47, 'bildpunkte': 100}, {'x_mm': 80, 'y_mm': 46, 'bildpunkte': 4}]}
+  Bohrungen metallisiert {'in_datei': 2305, 'auf_platine': 2306, 'nur_in_datei': 2, 'nur_auf_platine': 3, 'groesste_lageabweichung_mm': 0.001, 'beispiele': [[28.75, 46.8, 0.4], [16.19, 46.19, 1.4], [4.371, 202.136, 0.3], [28.7, 46.8, 0.4], [16.19, 46.19, 1.475]]}
+  Bohrungen nicht_metallisiert {'in_datei': 10, 'auf_platine': 10, 'nur_in_datei': 0, 'nur_auf_platine': 0, 'groesste_lageabweichung_mm': 0.0, 'beispiele': []}
+  Positionsdatei {'zeilen': 380, 'abweichend': ['Q7: dx 0.0000 dy 0.0000 Drehung 0.00 Seite bottom/top', 'U1: dx 0.0000 dy 0.0000 Drehung -180.00 Seite top/top'], 'nur_in_datei': [], 'nur_auf_platine': ['R25'], 'unbestueckt_nicht_in_datei': ['C244', 'R243', 'R244', 'R415']}
+  nur Fertigungsdateien {'metallisierte_loecher_ohne_kupfer': {'F_Cu': 0, 'B_Cu': 0}, 'npth_mit_kupfer_im_umkreis_0_2_mm': 2, 'paste_in_maske': {'F': {'bildpunkte_ausserhalb_der_maskenoeffnung': 2360, 'stellen': [{'x_mm': 179, 'y_mm': 232, 'bildpunkte': 636}, {'x_mm': 179, 'y_mm': 233, 'bildpunkte': 592}, {'x_mm': 180, 'y_mm': 232, 'bildpunkte': 516}, {'x_mm': 180, 'y_mm': 233, 'bildpunkte': 480}, {'x_mm': 80, 'y_mm': 47, 'bildpunkte': 130}, {'x_mm': 80, 'y_mm': 46, 'bildpunkte': 6}]}, 'B': {'bildpunkte_ausserhalb_der_maskenoeffnung': 0, 'stellen': []}}, 'umriss_aussenkante_mm': [-0.025, -0.025, 280.025, 260.025], 'kupfer_ausserhalb_des_umrisses_bildpunkte': 0}
+  Jobdatei {'lagen_genannt': 11, 'groesse_mm': [280.05, 260.05], 'lagenzahl': 4, 'dicke_mm': 1.6}
+  Eingesetzt:
+    1 Bahnstück entfernt | F_Cu.gtl | [189.119, 227.912]
+    2 Einpressloch mit 1,400 statt 1,475 mm | PTH.drl | X16.19Y-46.19
+    3 Via 0,3 mm fehlt | PTH.drl | X4.371Y-202.136
+    4 Via 0,4 mm um 0,05 mm versetzt | PTH.drl | X28.7Y-46.8
+    6 Q7 auf der Unterseite | ENTWURF_SMD_positionen.csv | 
+    5 U1 um 180° verdreht | ENTWURF_SMD_positionen.csv | 
+    7 R25 fehlt in der Positionsdatei | ENTWURF_SMD_positionen.csv | 
+    8 Öffnung im Lötstopp fehlt | F_Mask.gts | X179987500Y-233000000D03*
+    9 Pastenfenster 0,15 mm versetzt | F_Paste.gtp | X79850000Y-47412500D03*
+    10 Kupferfleck Ø0.800000 mm im Freiraum von H9 | B_Cu.gbl | X219.9 Y186.0
+    11 Bahn 0,2 mm quer durch den Freiraum von H8 auf In2 (BATT_N an das Loch) | In2_Cu.g2 | X140 Y101→98,5
+==== Probe 2: Gesamturteil ohne_abweichung = True
+  Bohrungen metallisiert {'in_datei': 2306, 'auf_platine': 2306, 'nur_in_datei': 0, 'nur_auf_platine': 0, 'groesste_lageabweichung_mm': 0.001, 'beispiele': []}
+  Bohrungen nicht_metallisiert {'in_datei': 10, 'auf_platine': 10, 'nur_in_datei': 0, 'nur_auf_platine': 0, 'groesste_lageabweichung_mm': 0.0, 'beispiele': []}
+  Positionsdatei {'zeilen': 381, 'abweichend': [], 'nur_in_datei': [], 'nur_auf_platine': [], 'unbestueckt_nicht_in_datei': ['C244', 'R243', 'R244', 'R415']}
+  nur Fertigungsdateien {'metallisierte_loecher_ohne_kupfer': {'F_Cu': 0, 'B_Cu': 0}, 'npth_mit_kupfer_im_umkreis_0_2_mm': 0, 'paste_in_maske': {'F': {'bildpunkte_ausserhalb_der_maskenoeffnung': 0, 'stellen': []}, 'B': {'bildpunkte_ausserhalb_der_maskenoeffnung': 0, 'stellen': []}}, 'umriss_aussenkante_mm': [-0.025, -0.025, 280.025, 260.025], 'kupfer_ausserhalb_des_umrisses_bildpunkte': 0}
+  Jobdatei {'lagen_genannt': 11, 'groesse_mm': [280.05, 260.05], 'lagenzahl': 2, 'dicke_mm': 0.8}
+  Eingesetzt:
+    1 Bahn 0.5 mm auf 0.59 mm verbreitert (0,045 mm je Seite) | F_Cu.gtl | [124.3, 151.0]
+    2 zusätzlicher Schlitz 10 mm (G85) in der NPTH-Datei | NPTH.drl | X100 Y60 bis X110 Y60
+    3 Kopf der PTH-Datei sagt „NonPlated … NPTH“ | PTH.drl | 
+    4 Jobdatei: 2 Lagen, 0,8 mm, HAL | job.gbrjob | 
+    5 Werttext von R25 in der Positionsdatei falsch | ENTWURF_SMD_positionen.csv | 
+    6 Lötstoppöffnung 0,04 mm versetzt | F_Mask.gts | X175950000Y-95200000D03*

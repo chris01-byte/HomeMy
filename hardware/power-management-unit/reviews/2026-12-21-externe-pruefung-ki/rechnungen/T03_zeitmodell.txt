@@ -1,0 +1,120 @@
+T03: Zeitmodell der unveraenderten Dateien main.c, board.c, can.c, led.c, storage.c und pmu_core (Quellen und Annahmen: rechnungen/T03_sim).
+Annahmen: 45 ms je Sektor, 0,5 ms je Schreibvorgang, 35 us je Lesezugriff, 40 us je ADC-Wandlung, 60 us + Buszeit je I2C-Zugriff, 0,12 ms Rechenzeit je Schritt, tWD 1360 ms, tRST 200 ms.
+
+### boot
+Start: ESP_MAIN_HOLD 0.000 ms nach app_main; erster Regelschritt 935 ms nach app_main (Lesezeit je Eintrag 25 us, 35079 Flash-Zugriffe)
+Start: ESP_MAIN_HOLD 0.000 ms nach app_main; erster Regelschritt 1286 ms nach app_main (Lesezeit je Eintrag 35 us, 35079 Flash-Zugriffe)
+Start: ESP_MAIN_HOLD 0.000 ms nach app_main; erster Regelschritt 2163 ms nach app_main (Lesezeit je Eintrag 60 us, 35079 Flash-Zugriffe)
+
+### fahrt
+Fahrt 60 s, ohne Sektorwechsel                             Schritte  5999, Abstand Mittel  10.00 ms, groesster    47.5 ms, >20 ms: 1, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken    65.5 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+
+### verlauf
+Fahrt 60 s, Verlauf loescht Sektor (45 ms)                 Schritte  5999, Abstand Mittel  10.00 ms, groesster    47.5 ms, >20 ms: 2, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken    65.5 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+Fahrt 60 s, Verlauf loescht Sektor (120 ms)                Schritte  5999, Abstand Mittel  10.00 ms, groesster   122.5 ms, >20 ms: 2, >50 ms: 2
+   groesster Abstand fallender WDI-Flanken   140.5 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 120.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+Fahrt 60 s, Verlauf loescht Sektor (300 ms)                Schritte  5999, Abstand Mittel  10.00 ms, groesster   302.5 ms, >20 ms: 2, >50 ms: 2
+   groesster Abstand fallender WDI-Flanken   320.6 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 300.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+Fahrt 60 s, Verlauf loescht Sektor (400 ms)                Schritte  5999, Abstand Mittel  10.00 ms, groesster   402.6 ms, >20 ms: 2, >50 ms: 2
+   groesster Abstand fallender WDI-Flanken   420.6 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 400.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+Fahrt 60 s, Verlauf loescht Sektor (500 ms)                Schritte  5999, Abstand Mittel  10.00 ms, groesster   502.6 ms, >20 ms: 2, >50 ms: 2
+   groesster Abstand fallender WDI-Flanken   520.6 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 500.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+
+### flut
+CAN-Flut: 1 Parameter-Schreiber je ms                      Schritte   779, Abstand Mittel  25.55 ms, groesster   112.8 ms, >20 ms: 155, >50 ms: 155
+   groesster Abstand fallender WDI-Flanken   121.4 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 0, REQUEST zuletzt aus 0 ms
+CAN-Flut: 2 Parameter-Schreiber je ms                      Schritte     0, Abstand Mittel   0.00 ms, groesster     0.0 ms, >20 ms: 0, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken     0.0 ms; U51 ausgeloest: 12; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 1, REQUEST zuletzt aus 0 ms
+CAN-Flut: 7 Parameter-Schreiber je ms                      Schritte     0, Abstand Mittel   0.00 ms, groesster     0.0 ms, >20 ms: 0, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken     0.0 ms; U51 ausgeloest: 12; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 1, REQUEST zuletzt aus 0 ms
+CAN-Flut: 7 Lebenszeichen je ms                            Schritte  1999, Abstand Mittel  10.00 ms, groesster    10.0 ms, >20 ms: 0, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken    20.0 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 0.5 ms; CAN: FIFO-Verlust 0, TX voll 0
+CAN: SAVE_ALL alle 200 ms (5 je s)                         Schritte  1999, Abstand Mittel  10.00 ms, groesster    98.0 ms, >20 ms: 100, >50 ms: 100
+   groesster Abstand fallender WDI-Flanken    99.9 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.4 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 0, ESP_MOTION_REQUEST zuletzt aus bei 0 ms (0 = nie)
+CAN: SAVE_ALL alle 100 ms (10 je s)                        Schritte  1999, Abstand Mittel  10.00 ms, groesster    98.0 ms, >20 ms: 200, >50 ms: 198
+   groesster Abstand fallender WDI-Flanken    99.9 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.4 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 0, ESP_MOTION_REQUEST zuletzt aus bei 0 ms (0 = nie)
+CAN: SAVE_ALL alle 60 ms (17 je s)                         Schritte  1928, Abstand Mittel  10.34 ms, groesster   240.4 ms, >20 ms: 323, >50 ms: 320
+   groesster Abstand fallender WDI-Flanken   290.5 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.4 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 0, ESP_MOTION_REQUEST zuletzt aus bei 0 ms (0 = nie)
+CAN: SAVE_ALL alle 40 ms (25 je s)                         Schritte     1, Abstand Mittel  10.00 ms, groesster    10.0 ms, >20 ms: 0, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken     0.0 ms; U51 ausgeloest: 12; laengster Flash-Zugriff 45.4 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 1, ESP_MOTION_REQUEST zuletzt aus bei 0 ms (0 = nie)
+
+### rueckkehr
+Rueckkehr des Lebenszeichens nach 2,0 bis 3,75 s: 4 von 36 sofortigen Freigaben enden mit LATCH_CLEARED (1, quittierpflichtig); Ausfalldauer s: 3.40 3.45 3.50 3.55
+
+### laufzeit
+Laufzeit   0.00 Tage, ein I2C-Lesefehler: danach 7592 I2C-Zugriffe in 25 s, Akkumessung in Ordnung, Antriebe laufen weiter, MOTION_SWITCH_DEFECT nein, Selbsthaltung bleibt
+   Ereignisse:
+Laufzeit  24.80 Tage, ein I2C-Lesefehler: danach 7592 I2C-Zugriffe in 25 s, Akkumessung in Ordnung, Antriebe laufen weiter, MOTION_SWITCH_DEFECT nein, Selbsthaltung bleibt
+   Ereignisse:
+Laufzeit  24.90 Tage, ein I2C-Lesefehler: danach 91 I2C-Zugriffe in 25 s, Akkumessung FEHLT, Antriebe gestoppt, MOTION_SWITCH_DEFECT JA, Selbsthaltung GELOEST
+   Ereignisse: 0903@2678 0408@7678 0904@8525 0506@9708
+Laufzeit  40.00 Tage, ein I2C-Lesefehler: danach 91 I2C-Zugriffe in 25 s, Akkumessung FEHLT, Antriebe gestoppt, MOTION_SWITCH_DEFECT JA, Selbsthaltung GELOEST
+   Ereignisse: 0903@2678 0408@7678 0904@8525 0506@9708
+Laufzeit  49.60 Tage, ein I2C-Lesefehler: danach 91 I2C-Zugriffe in 25 s, Akkumessung FEHLT, Antriebe gestoppt, MOTION_SWITCH_DEFECT JA, Selbsthaltung GELOEST
+   Ereignisse: 0903@2678 0408@7678 0904@8525 0506@9708
+
+### ina
+INA228 faellt waehrend der Fahrt aus (antwortet nicht)     Schritte  2529, Abstand Mittel  10.00 ms, groesster    71.0 ms, >20 ms: 19, >50 ms: 1
+   groesster Abstand fallender WDI-Flanken   116.9 ms; U51 ausgeloest: 11; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Ereignisse: 0903@2678 0408@7678 0904@8525 0506@9708
+   Antriebe aus nach 998 ms; MOTION_SWITCH_DEFECT: JA; Selbsthaltung geloest nach 8074 ms (0 = nein); echter Motion-Bus dabei 0.0 V
+INA228 faellt waehrend der Fahrt aus (Bus klemmt)          Schritte  2529, Abstand Mittel  10.00 ms, groesster    92.7 ms, >20 ms: 18, >50 ms: 2
+   groesster Abstand fallender WDI-Flanken    94.7 ms; U51 ausgeloest: 11; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Ereignisse: 0903@2678 0408@7678 0904@8525 0506@9708
+   Antriebe aus nach 998 ms; MOTION_SWITCH_DEFECT: JA; Selbsthaltung geloest nach 8074 ms (0 = nein); echter Motion-Bus dabei 0.0 V
+
+### ina_kurz
+I2C ohne Antwort          1 ms gestoert: Antriebe gestoppt in  0 von 10 Lagen; Akkumessung fehlt bis 11 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort          5 ms gestoert: Antriebe gestoppt in  0 von 10 Lagen; Akkumessung fehlt bis 15 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort         10 ms gestoert: Antriebe gestoppt in  0 von 10 Lagen; Akkumessung fehlt bis 20 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort         12 ms gestoert: Antriebe gestoppt in  2 von 10 Lagen (nach 991 bis 992 ms); Akkumessung fehlt bis 1012 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort         15 ms gestoert: Antriebe gestoppt in  5 von 10 Lagen (nach 991 bis 995 ms); Akkumessung fehlt bis 1015 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort         20 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort         30 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort        100 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort        300 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C ohne Antwort        900 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt            1 ms gestoert: Antriebe gestoppt in  0 von 10 Lagen; Akkumessung fehlt bis 11 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt            5 ms gestoert: Antriebe gestoppt in  0 von 10 Lagen; Akkumessung fehlt bis 15 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt           10 ms gestoert: Antriebe gestoppt in  0 von 10 Lagen; Akkumessung fehlt bis 20 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt           12 ms gestoert: Antriebe gestoppt in  2 von 10 Lagen (nach 991 bis 992 ms); Akkumessung fehlt bis 1012 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt           15 ms gestoert: Antriebe gestoppt in  5 von 10 Lagen (nach 991 bis 995 ms); Akkumessung fehlt bis 1015 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt           20 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt           30 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt          100 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt          300 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+I2C Bus klemmt          900 ms gestoert: Antriebe gestoppt in 10 von 10 Lagen (nach 991 bis 1000 ms); Akkumessung fehlt bis 1020 ms nach Beginn; Schalterdefekt 0, Selbsthaltung geloest 0
+
+### param
+SAVE_ALL waehrend der Fahrt                                Schritte   299, Abstand Mittel  10.00 ms, groesster    52.2 ms, >20 ms: 1, >50 ms: 1
+   groesster Abstand fallender WDI-Flanken    62.2 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+RESTORE_START waehrend der Fahrt                           Schritte   299, Abstand Mittel  10.00 ms, groesster    30.3 ms, >20 ms: 1, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken    40.3 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 0.5 ms; CAN: FIFO-Verlust 0, TX voll 0
+
+### aus
+Taster, dann POWEROFF_READY nach 12 s: Zustand SHUTTING_DOWN 1, Selbsthaltung geloest 22.1 s nach dem Tastendruck
+Taster, 2 s spaeter PMU_RESTART: Zustand SHUTTING_DOWN 1, PMU startet 2.0 s nach dem Tastendruck neu (esp_restart), Selbsthaltung gehalten 1: das Herunterfahren ist vergessen
+   ANGEHALTEN: esp_restart bei 22007.833 ms
+Neue Firmware unbestaetigt, Taster 105 s nach dem Start: Zustand SHUTTING_DOWN 1, PMU startet 15.1 s nach dem Tastendruck neu (esp_restart), Selbsthaltung gehalten 1: das Herunterfahren ist vergessen
+   ANGEHALTEN: esp_restart bei 120053.932 ms
+Neustart ohne Linux (Rechner schon aus): nach 30 min Selbsthaltung 1, LED-Zustand 6 (6 = FAULT), CAN-Fehlerzaehler 0
+
+### flut mit 0,1 ms je Schreibvorgang
+CAN-Flut: 1 Parameter-Schreiber je ms                      Schritte  1999, Abstand Mittel  10.00 ms, groesster    65.5 ms, >20 ms: 156, >50 ms: 156
+   groesster Abstand fallender WDI-Flanken    73.5 ms; U51 ausgeloest: 0; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 0
+   Latch geloescht 0, REQUEST zuletzt aus 0 ms
+CAN-Flut: 2 Parameter-Schreiber je ms                      Schritte     2, Abstand Mittel  10.00 ms, groesster    10.0 ms, >20 ms: 0, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken     0.0 ms; U51 ausgeloest: 12; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 10548
+   Latch geloescht 1, REQUEST zuletzt aus 0 ms
+CAN-Flut: 7 Parameter-Schreiber je ms                      Schritte     0, Abstand Mittel   0.00 ms, groesster     0.0 ms, >20 ms: 0, >50 ms: 0
+   groesster Abstand fallender WDI-Flanken     0.0 ms; U51 ausgeloest: 12; laengster Flash-Zugriff 45.0 ms; CAN: FIFO-Verlust 0, TX voll 5058
+   Latch geloescht 1, REQUEST zuletzt aus 0 ms

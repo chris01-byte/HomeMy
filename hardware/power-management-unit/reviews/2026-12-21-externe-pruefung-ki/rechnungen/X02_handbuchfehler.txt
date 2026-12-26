@@ -1,0 +1,18 @@
+(int) von NaN: x86-64 INT_MIN (untere 16 Bit 0), ARM Cortex-M/-A 0 -> in beiden Faellen Bytes 00 00
+RS00 S. 54 V_MIN 33.0f / V_MAX 33.0f (Druckfehler)         Soll   0.00 -> Bytes 00 00 -> Antrieb versteht   -33.00 rad/s
+RS00 S. 54 V_MIN 33.0f / V_MAX 33.0f (Druckfehler)         Soll   1.00 -> Bytes 00 00 -> Antrieb versteht   -33.00 rad/s
+RS00 richtig: V_MIN -33.0f                                 Soll   1.00 -> Bytes 83 E0 -> Antrieb versteht     1.00 rad/s
+RS02 S. 52 / RS00 S. 48 P_MIN: 12.57f / P_MAX: 12.57f      Soll   0.00 -> Bytes 00 00 -> Antrieb versteht   -12.57 rad
+richtig: P_MIN -12.57f                                     Soll   0.50 -> Bytes 85 16 -> Antrieb versteht     0.50 rad
+RS02 mit den Grenzen der Tabelle S. 49 (33 rad/s)          Soll   1.00 -> Bytes 83 E0 -> Antrieb versteht     1.33 rad/s
+RS02 mit den Grenzen der Tabelle S. 49 (14 Nm)             Soll   5.00 -> Bytes AD B6 -> Antrieb versteht     6.07 Nm
+
+Folge im Betriebsartregler t = Kd*(v_soll - v) + Kp*(p_soll - p) + t_ff (RS00 S. 51):
+  RS00 in Ruhe, Kd 0.2, v_soll -33 rad/s: -6.6 Nm, begrenzt auf 14 Nm
+  RS00 in Ruhe, Kd 0.6, v_soll -33 rad/s: -19.8 Nm, begrenzt auf 14 Nm
+  RS00 in Ruhe, Kd 1.0, v_soll -33 rad/s: -33.0 Nm, begrenzt auf 14 Nm
+
+ESS-RS S. 28: Softwaregrenze ueber 0019h einschalten = Wortfolge der 32-bit-Register vertauschen (S. 30):
+  geschrieben 0x0024=0000 0x0025=03E8 (1000 Schritte = 1 Umdr. bei 1000 je Umdr.) -> gelesen 65536000 Schritte = 65536 Umdr.
+  geschrieben 0x0024=0000 0x0025=1388 (5000 Schritte = 5 Umdr. bei 1000 je Umdr.) -> gelesen 327680000 Schritte = 327680 Umdr.
+  geschrieben 0x0024=0001 0x0025=86A0 (100000 Schritte = 100 Umdr. bei 1000 je Umdr.) -> gelesen -2036334591 Schritte = -2036335 Umdr.

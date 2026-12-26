@@ -1,0 +1,59 @@
+1) Messstrom, Spannung und Eigenerwaermung (R260/R261 10 kOhm)
+   T degC |  R Ohm | I mA (min/nenn/max)   | U am Fuehler V | U fuer 0,1 K frei (S. 6) | P mW | Eigenerw. Platine/frei K
+      -20 |  68237 | 0.040 / 0.042 / 0.044 |     2.878      |        2.612             | 0.121 | 0.040 / 0.121
+        0 |  27219 | 0.086 / 0.089 / 0.092 |     2.413      |        1.650             | 0.214 | 0.071 / 0.214
+       25 |  10000 | 0.161 / 0.165 / 0.169 |     1.650      |        1.000             | 0.272 | 0.091 / 0.272
+       40 |   5834 | 0.203 / 0.208 / 0.214 |     1.216      |        0.764             | 0.253 | 0.084 / 0.253
+       60 |   3014 | 0.247 / 0.254 / 0.261 |     0.764      |        0.549             | 0.194 | 0.065 / 0.194
+       70 |   2228 | 0.262 / 0.270 / 0.277 |     0.601      |        0.472             | 0.162 | 0.054 / 0.162
+       80 |   1668 | 0.275 / 0.283 / 0.291 |     0.472      |        0.408             | 0.133 | 0.044 / 0.133
+       85 |   1452 | 0.280 / 0.288 / 0.296 |     0.418      |        0.381             | 0.121 | 0.040 / 0.121
+       90 |   1268 | 0.285 / 0.293 / 0.301 |     0.371      |        0.356             | 0.109 | 0.036 / 0.109
+   groesste Verlustleistung im Fuehler 0.283 mW -> hoechstens 0.094 K auf der Platine, 0.283 K frei
+   Mit 33 kOhm statt 10 kOhm (Abhilfe zu B12-01): I = 0.077 mA bei 25 degC, 0.095 mA bei 80 degC; ungünstigst 80 degC 0.098 mA
+   Alte Haendlerangabe 310 uA: 0,31 mA^2 x 10 kOhm = 0.96 mW, also rund 1 K frei (andere Festlegung, kein Widerspruch)
+
+2) Was die einzige Lebensdauerpruefung unter Spannung abdeckt (S. 9, 5.5: 85 degC, 0,100 mA, 1000 h, hoechstens 1 %)
+   Pruefung: 1452 Ohm x 0,100 mA = 0.145 V am Fuehler
+   A3 bei 85 degC: 0.288 mA und 0.418 V, also das 2.9-Fache; bei 45 degC 1.09 V, bei 25 degC 1.65 V
+
+3) Temperatur am Fuehler nach der Waermerechnung des Entwurfs (eingebaut, 40 degC Luft, 5 W/(m2K); quadratisch mit dem Strom)
+    8.0 A: TH20 41, TH21 41 degC
+   19.0 A: TH20 47, TH21 47 degC
+   26.0 A: TH20 52, TH21 54 degC
+   38.6 A: TH20 67, TH21 70 degC
+   50.0 A: TH20 86, TH21 90 degC
+   Bei 60 degC Luft (warmes Gehaeuse) und 19 A: TH20 67, TH21 67 degC
+
+4) Teilschluss durch Silberwanderung: Nebenschluss Rs parallel zum Fuehler, der eine Stufe der Firmware ausloest
+   wahr 25 degC (10000 Ohm): 60 degC ab Rs = 4.4 kOhm; 70 degC ab Rs = 2.9 kOhm; 80 degC ab Rs = 2.1 kOhm
+   wahr 45 degC (4917 Ohm): 60 degC ab Rs = 8.0 kOhm; 70 degC ab Rs = 4.2 kOhm; 80 degC ab Rs = 2.6 kOhm
+   wahr 60 degC (3014 Ohm): 60 degC ab Rs = (schon erreicht); 70 degC ab Rs = 9.1 kOhm; 80 degC ab Rs = 4.0 kOhm
+   harter Schluss: unter 101 Ohm (33 mV) gilt der Fuehler als ungueltig
+
+5) Zu hoher Widerstand (Anschluss oder Loetstelle verschlechtert): Anzeige zu kalt, Stufe kommt zu spaet
+   Widerstand x 1.01: wahr 80 degC -> Anzeige 80.6 degC; Herunterfahren (80) erst bei wahr 79.5 degC
+   Widerstand x 1.05: wahr 80 degC -> Anzeige 79.1 degC; Herunterfahren (80) erst bei wahr 80.8 degC
+   Widerstand x 1.10: wahr 80 degC -> Anzeige 77.4 degC; Herunterfahren (80) erst bei wahr 82.5 degC
+   Widerstand x 1.20: wahr 80 degC -> Anzeige 74.3 degC; Herunterfahren (80) erst bei wahr 85.7 degC
+   Widerstand x 1.50: wahr 80 degC -> Anzeige 66.5 degC; Herunterfahren (80) erst bei wahr 94.0 degC
+   Widerstand x 2.00: wahr 80 degC -> Anzeige 57.0 degC; Herunterfahren (80) erst bei wahr 105.1 degC
+   Reihenwiderstand  100 Ohm: wahr 80 degC -> Anzeige 78.8 degC; Herunterfahren erst bei wahr 81.3 degC
+   Reihenwiderstand  300 Ohm: wahr 80 degC -> Anzeige 74.9 degC; Herunterfahren erst bei wahr 86.1 degC
+   Reihenwiderstand 1000 Ohm: wahr 80 degC -> Anzeige 64.3 degC; Herunterfahren erst bei wahr 112.6 degC
+   Reihenwiderstand 3000 Ohm: wahr 80 degC -> Anzeige 46.5 degC; Herunterfahren erst bei wahr nie (Anzeige bleibt darunter)
+
+6) Vergleich TH20 gegen TH21: was darf ein gesundes Paar im unguenstigsten Fall abweichen? (ADC +/-50 mV gegenlaeufig, NTC-Grenzen, Vorwiderstand 1 %)
+   bei 15 degC: 4.3 K Messfehler, mit 5 K echtem Unterschied (Waermerechnung 50 A: 4,6 K) 9.3 K
+   bei 25 degC: 4.2 K Messfehler, mit 5 K echtem Unterschied (Waermerechnung 50 A: 4,6 K) 9.2 K
+   bei 40 degC: 5.3 K Messfehler, mit 5 K echtem Unterschied (Waermerechnung 50 A: 4,6 K) 10.3 K
+   bei 50 degC: 6.3 K Messfehler, mit 5 K echtem Unterschied (Waermerechnung 50 A: 4,6 K) 11.3 K
+   bei 60 degC: 7.7 K Messfehler, mit 5 K echtem Unterschied (Waermerechnung 50 A: 4,6 K) 12.7 K
+   bei 70 degC: 9.6 K Messfehler, mit 5 K echtem Unterschied (Waermerechnung 50 A: 4,6 K) 14.6 K
+   Grenze 5 K findet bei 25 degC einen Nebenschluss unter 49.3 kOhm und einen Reihenwiderstand ueber 2.1 kOhm
+   Grenze 12 K findet bei 25 degC einen Nebenschluss unter 18.4 kOhm und einen Reihenwiderstand ueber 5.9 kOhm
+   Grenze 15 K findet bei 25 degC einen Nebenschluss unter 14.0 kOhm und einen Reihenwiderstand ueber 7.9 kOhm
+   1 kOhm in Reihe verfaelscht bei wahr 25 degC um -2.5 K
+   1 kOhm in Reihe verfaelscht bei wahr 60 degC um -9.2 K
+   1 kOhm in Reihe verfaelscht bei wahr 70 degC um -12.5 K
+   1 kOhm in Reihe verfaelscht bei wahr 80 degC um -16.6 K

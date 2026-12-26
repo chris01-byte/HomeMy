@@ -1,0 +1,22 @@
+1) Wirkung einer Verbindung C- mit P- (gemeinsame Masse im Roboter)
+  Ueberladeschutz: BMS oeffnet CHG                        Variante A: Ladestrom B- -> P- -> Verbindung -> C- ueber DSG (Kanal ein)             => Laden laeuft weiter
+  Ueberladeschutz: BMS oeffnet CHG                        Variante B: Verbindung liegt parallel zum CHG-FET                                    => Laden laeuft weiter
+  Unterspannung/Ueberstrom/Kurzschluss: BMS oeffnet DSG   Variante A: Laststrom P- -> Verbindung -> C- -> B- ueber CHG (Kanal oder Koerperdiode) => Entladen laeuft weiter
+  Unterspannung/Ueberstrom/Kurzschluss: BMS oeffnet DSG   Variante B: Laststrom nur ueber DSG, CHG sitzt dahinter                              => Entladen wird getrennt
+
+2) Stromteilung im Normalbetrieb (Variante A, beide Gruppen ein), Entladestrom 25 A und 50 A
+  Lademinus 1,0 m 0,75 mm2, Entlademinus 0,6 m 6 mm2      R(P-Weg) 7.0 mOhm, R(C-Weg) 39.4 mOhm: Anteil 15 % = 3.8 A bei 25 A, 7.5 A bei 50 A
+  Lademinus 0,5 m 1,5 mm2, Entlademinus 0,6 m 6 mm2       R(P-Weg) 7.0 mOhm, R(C-Weg) 19.6 mOhm: Anteil 26 % = 6.6 A bei 25 A, 13.1 A bei 50 A
+
+3) Fall Variante A nach dem Abschalten von DSG: Koerperdiode CHG fuehrt den ganzen Laststrom
+   5 A * 0,8 V =    4 W in den Lade-Transistoren (fuer 2 bis 10 A Ladestrom ausgelegt)
+  25 A * 0,8 V =   20 W in den Lade-Transistoren (fuer 2 bis 10 A Ladestrom ausgelegt)
+  50 A * 0,8 V =   40 W in den Lade-Transistoren (fuer 2 bis 10 A Ladestrom ausgelegt)
+
+4) Was nach dem Verlust des Ueberladeschutzes bleibt: nur die Spannungsgrenze des Ladegeraets, 42,0 V fuer die ganze Kette
+  eine Gruppe liegt  50 mV ueber den neun anderen: 4.245 V bei 42,0 V (uebliche Abschaltschwelle 4,25 bis 4,28 V)
+  eine Gruppe liegt 100 mV ueber den neun anderen: 4.290 V bei 42,0 V (uebliche Abschaltschwelle 4,25 bis 4,28 V)
+  eine Gruppe liegt 200 mV ueber den neun anderen: 4.380 V bei 42,0 V (uebliche Abschaltschwelle 4,25 bis 4,28 V)
+
+5) Messung ohne Oeffnen des Packs: Multimeter zwischen Minus der Ladebuchse und Minus des Entladeanschlusses
+   bei 10 A Entladestrom: wenige mV bis einige 10 mV = getrennte Transistoren (Variante A oder B); 0,0 mV und 0 Ohm = gemeinsamer Anschluss

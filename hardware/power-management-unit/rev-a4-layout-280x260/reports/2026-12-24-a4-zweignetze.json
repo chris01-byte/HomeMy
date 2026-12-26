@@ -1,0 +1,559 @@
+{
+ "pcb_sha256": "5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df",
+ "kriterium_k": 20.0,
+ "bestanden": true,
+ "fehler": [],
+ "uebertemperatur_max_k": 18.2,
+ "waermebilanz_w": [
+  3.765,
+  3.765
+ ],
+ "abgaenge": [
+  {
+   "weg": "Motion-Bus -> J7",
+   "netz": "MOTION_BUS_P",
+   "strom_a": 8.0,
+   "widerstand_mohm": 2.127,
+   "spannungsabfall_mv": 17.14,
+   "verlust_w": 0.1361,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 30.9,
+     "ort_mm": [
+      271.7,
+      106.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 2.8,
+     "ort_mm": [
+      248.3,
+      20.9
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 2.8,
+     "ort_mm": [
+      248.3,
+      20.9
+     ]
+    },
+    "B": {
+     "max_a_mm2": 30.9,
+     "ort_mm": [
+      271.7,
+      106.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 16.1
+  },
+  {
+   "weg": "J7 -> NT3",
+   "netz": "DRIVE_N",
+   "strom_a": 8.0,
+   "widerstand_mohm": 4.101,
+   "spannungsabfall_mv": 32.81,
+   "verlust_w": 0.2624,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 59.8,
+     "ort_mm": [
+      157.5,
+      143.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 8.9,
+     "ort_mm": [
+      156.3,
+      141.1
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 3.4,
+     "ort_mm": [
+      153.3,
+      141.1
+     ]
+    },
+    "B": {
+     "max_a_mm2": 2.8,
+     "ort_mm": [
+      153.3,
+      141.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 16.3
+  },
+  {
+   "weg": "Motion-Bus -> J8",
+   "netz": "MOTION_BUS_P",
+   "strom_a": 12.0,
+   "widerstand_mohm": 2.598,
+   "spannungsabfall_mv": 31.37,
+   "verlust_w": 0.3741,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 45.6,
+     "ort_mm": [
+      271.7,
+      132.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 4.3,
+     "ort_mm": [
+      248.3,
+      20.9
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 11.6,
+     "ort_mm": [
+      275.1,
+      109.9
+     ]
+    },
+    "B": {
+     "max_a_mm2": 45.4,
+     "ort_mm": [
+      271.7,
+      132.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 16.1
+  },
+  {
+   "weg": "J8 -> NT4",
+   "netz": "LIFT_N",
+   "strom_a": 12.0,
+   "widerstand_mohm": 2.742,
+   "spannungsabfall_mv": 32.9,
+   "verlust_w": 0.3948,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 9.2,
+     "ort_mm": [
+      183.3,
+      141.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 93.0,
+     "ort_mm": [
+      187.5,
+      143.1
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 94.4,
+     "ort_mm": [
+      187.5,
+      143.1
+     ]
+    },
+    "B": {
+     "max_a_mm2": 9.3,
+     "ort_mm": [
+      183.3,
+      141.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 16.0
+  },
+  {
+   "weg": "J3 -> J12 (Bremsen)",
+   "netz": "MOTION_BUS_P",
+   "strom_a": 11.2,
+   "widerstand_mohm": 3.038,
+   "spannungsabfall_mv": 34.02,
+   "verlust_w": 0.381,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 50.4,
+     "ort_mm": [
+      275.1,
+      158.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 4.1,
+     "ort_mm": [
+      248.3,
+      20.9
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 28.8,
+     "ort_mm": [
+      275.1,
+      109.9
+     ]
+    },
+    "B": {
+     "max_a_mm2": 50.6,
+     "ort_mm": [
+      275.1,
+      158.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 16.1
+  },
+  {
+   "weg": "J12 -> Q40",
+   "netz": "CHOP_DRAIN",
+   "strom_a": 11.2,
+   "widerstand_mohm": 2.957,
+   "spannungsabfall_mv": 33.12,
+   "verlust_w": 0.3709,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 119.4,
+     "ort_mm": [
+      251.9,
+      157.5
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 1.9,
+     "ort_mm": [
+      267.9,
+      154.5
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 0.1,
+     "ort_mm": [
+      230.3,
+      199.1
+     ]
+    },
+    "B": {
+     "max_a_mm2": 0.1,
+     "ort_mm": [
+      230.3,
+      199.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 18.2
+  },
+  {
+   "weg": "Q40 -> NT7",
+   "netz": "CHOPPER_N",
+   "strom_a": 11.2,
+   "widerstand_mohm": 4.731,
+   "spannungsabfall_mv": 52.99,
+   "verlust_w": 0.5935,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 51.8,
+     "ort_mm": [
+      231.7,
+      170.5
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 5.5,
+     "ort_mm": [
+      123.3,
+      141.1
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 14.2,
+     "ort_mm": [
+      123.3,
+      141.1
+     ]
+    },
+    "B": {
+     "max_a_mm2": 80.8,
+     "ort_mm": [
+      239.7,
+      160.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 14.9
+  },
+  {
+   "weg": "Systembus -> U3, U4",
+   "netz": "SYS_BUS_P",
+   "strom_a": 5.7,
+   "widerstand_mohm": 8.185,
+   "spannungsabfall_mv": 51.26,
+   "verlust_w": 0.2659,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 88.6,
+     "ort_mm": [
+      37.1,
+      174.7
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 0.0,
+     "ort_mm": [
+      156.1,
+      89.9
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 0.0,
+     "ort_mm": [
+      128.5,
+      89.5
+     ]
+    },
+    "B": {
+     "max_a_mm2": 6.4,
+     "ort_mm": [
+      113.3,
+      89.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 6.1
+  },
+  {
+   "weg": "U3 -> J9",
+   "netz": "PC_BUCK_IN_P",
+   "strom_a": 3.6,
+   "widerstand_mohm": 4.227,
+   "spannungsabfall_mv": 15.22,
+   "verlust_w": 0.0548,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 92.1,
+     "ort_mm": [
+      42.5,
+      174.7
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 51.2,
+     "ort_mm": [
+      40.3,
+      161.9
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 0.1,
+     "ort_mm": [
+      11.9,
+      158.9
+     ]
+    },
+    "B": {
+     "max_a_mm2": 4.3,
+     "ort_mm": [
+      43.3,
+      174.7
+     ]
+    }
+   },
+   "uebertemperatur_k": 5.0
+  },
+  {
+   "weg": "J9 -> NT5",
+   "netz": "PC_N",
+   "strom_a": 3.6,
+   "widerstand_mohm": 0.756,
+   "spannungsabfall_mv": 2.72,
+   "verlust_w": 0.0098,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 1.6,
+     "ort_mm": [
+      21.3,
+      141.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 1.9,
+     "ort_mm": [
+      21.3,
+      141.1
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 4.8,
+     "ort_mm": [
+      21.3,
+      141.1
+     ]
+    },
+    "B": {
+     "max_a_mm2": 21.7,
+     "ort_mm": [
+      25.5,
+      142.9
+     ]
+    }
+   },
+   "uebertemperatur_k": 3.9
+  },
+  {
+   "weg": "U4 -> J10",
+   "netz": "LOGIC_BUCK_IN_P",
+   "strom_a": 2.1,
+   "widerstand_mohm": 4.61,
+   "spannungsabfall_mv": 9.68,
+   "verlust_w": 0.0203,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 53.5,
+     "ort_mm": [
+      92.5,
+      174.7
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 0.0,
+     "ort_mm": [
+      12.1,
+      184.7
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 0.2,
+     "ort_mm": [
+      11.9,
+      185.1
+     ]
+    },
+    "B": {
+     "max_a_mm2": 15.2,
+     "ort_mm": [
+      93.3,
+      175.1
+     ]
+    }
+   },
+   "uebertemperatur_k": 5.1
+  },
+  {
+   "weg": "J10 -> NT6",
+   "netz": "LOGIC_BUCK_N",
+   "strom_a": 2.1,
+   "widerstand_mohm": 2.78,
+   "spannungsabfall_mv": 5.84,
+   "verlust_w": 0.0123,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 0.9,
+     "ort_mm": [
+      48.3,
+      141.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 1.1,
+     "ort_mm": [
+      48.3,
+      141.1
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 24.9,
+     "ort_mm": [
+      11.5,
+      191.5
+     ]
+    },
+    "B": {
+     "max_a_mm2": 10.8,
+     "ort_mm": [
+      55.5,
+      142.9
+     ]
+    }
+   },
+   "uebertemperatur_k": 5.0
+  },
+  {
+   "weg": "J11 -> J18, U12",
+   "netz": "V5V",
+   "strom_a": 6.0,
+   "widerstand_mohm": 9.436,
+   "spannungsabfall_mv": 58.32,
+   "verlust_w": 0.3397,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 17.2,
+     "ort_mm": [
+      79.3,
+      151.3
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 85.6,
+     "ort_mm": [
+      11.5,
+      209.5
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 72.7,
+     "ort_mm": [
+      91.9,
+      205.5
+     ]
+    },
+    "B": {
+     "max_a_mm2": 1.2,
+     "ort_mm": [
+      78.9,
+      152.3
+     ]
+    }
+   },
+   "uebertemperatur_k": 6.1
+  },
+  {
+   "weg": "J18, NT8 -> J11",
+   "netz": "LOGIC_5V_N",
+   "strom_a": 6.0,
+   "widerstand_mohm": 4.106,
+   "spannungsabfall_mv": 27.05,
+   "verlust_w": 0.1478,
+   "stromdichte": {
+    "F": {
+     "max_a_mm2": 0.4,
+     "ort_mm": [
+      78.3,
+      141.1
+     ]
+    },
+    "I1": {
+     "max_a_mm2": 0.5,
+     "ort_mm": [
+      78.3,
+      141.1
+     ]
+    },
+    "I2": {
+     "max_a_mm2": 14.4,
+     "ort_mm": [
+      84.3,
+      184.1
+     ]
+    },
+    "B": {
+     "max_a_mm2": 66.3,
+     "ort_mm": [
+      85.5,
+      250.3
+     ]
+    }
+   },
+   "uebertemperatur_k": 6.0
+  }
+ ]
+}

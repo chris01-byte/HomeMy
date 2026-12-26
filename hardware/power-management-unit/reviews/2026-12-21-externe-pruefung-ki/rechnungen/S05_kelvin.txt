@@ -1,0 +1,31 @@
+MAIN_KELVIN_P Anschlüsse: ['R21.1', 'R223.1', 'R23.1', 'RSH1.2', 'TP3.1']
+   4,2 A über R223 : Spannungsabfall an R21.1    2.9 mV
+   4,2 A über R223 : Spannungsabfall an R223.1   491.9 mV
+   4,2 A über R223 : Spannungsabfall an R23.1    2.9 mV
+   4,2 A über R223 : Spannungsabfall an RSH1.2   0.0 mV
+   4,2 A über R223 : Spannungsabfall an TP3.1    2.9 mV
+MAIN_KELVIN_N Anschlüsse: ['C4.2', 'C5.2', 'R224.1', 'RSH1.3', 'TP4.1', 'U1.19']
+   4,2 A über R224 : Spannungsabfall an C4.2     0.0 mV
+   4,2 A über R224 : Spannungsabfall an C5.2     0.0 mV
+   4,2 A über R224 : Spannungsabfall an R224.1   543.5 mV
+   4,2 A über R224 : Spannungsabfall an RSH1.3   0.0 mV
+   4,2 A über R224 : Spannungsabfall an TP4.1    0.0 mV
+   4,2 A über R224 : Spannungsabfall an U1.19    0.0 mV
+
+Zweige ab Fühlerpad: Widerstand bei 80 °C
+   MAIN_KELVIN_P    -> R21.1    262 mOhm
+   MAIN_KELVIN_P    -> R223.1   117 mOhm
+   MAIN_KELVIN_P    -> R23.1    302 mOhm
+   MAIN_KELVIN_P    -> TP3.1    204 mOhm
+   MAIN_KELVIN_N    -> C4.2     270 mOhm
+   MAIN_KELVIN_N    -> C5.2     272 mOhm
+   MAIN_KELVIN_N    -> R224.1   129 mOhm
+   MAIN_KELVIN_N    -> TP4.1    193 mOhm
+   MAIN_KELVIN_N    -> U1.19    274 mOhm
+   MOTION_KELVIN_P  -> R30.1    324 mOhm
+   MOTION_KELVIN_P  -> R32.1    333 mOhm
+   MOTION_KELVIN_P  -> TP7.1    256 mOhm
+   MOTION_KELVIN_N  -> C11.2    322 mOhm
+   MOTION_KELVIN_N  -> C12.2    332 mOhm
+   MOTION_KELVIN_N  -> TP8.1    234 mOhm
+   MOTION_KELVIN_N  -> U2.17    326 mOhm
