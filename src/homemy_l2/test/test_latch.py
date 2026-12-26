@@ -419,6 +419,16 @@ def test_waits_on_a_measured_way_while_somebody_stands_behind_it(moving):
     assert steered(1.0, 0.8)[-1] == (-0.05, 0.03) and not moving.latch.needs_person
 
 
+def test_says_so_when_it_waits_for_somebody_behind_it_although_it_is_open(moving):
+    """On its way back out of a door, for example. The mission counted an attempt for every 20 s that somebody stood there,
+    and the order was over after a minute (2026-12-26). It reads the last part."""
+    moving.run(2.0, (0.2, 0.0))
+    for back, state in ((0.8, "open"), (0.04, "closed: something is behind it; waits for a clear way"), (0.8, "open")):
+        moving.back = back
+        moving.run(1.0, (-0.05, 0.0))
+        assert moving.latch.state == state and not moving.latch.closed
+
+
 def test_only_what_the_wheels_have_rolled_counts(moving):
     """The motion gate behind the latch was still shut, and the way back was used up before the robot moved."""
 
@@ -503,7 +513,7 @@ def test_waits_for_somebody_behind_it_and_then_looks_again(moving):
     moving.run(3.0, (0.2, 0.0))
     moving.back, moving.arms = 0.02, (0.03, 1.3, 1.3)
     assert set(moving.run(40.0, (0.2, 0.0))[1:]) == {(0.0, 0.0)}
-    assert not moving.latch.needs_person and moving.latch.doing == "waits: something is behind it"
+    assert not moving.latch.needs_person and moving.latch.state.endswith("; something is behind it; waits for a clear way")
     moving.back, moving.arms = 0.8, (0.8, 1.3, 1.3)
     assert way(moving.run(3.0, (0.2, 0.0)))[0] == pytest.approx(-0.12, abs=0.01)
     assert moving.run(3.0, (0.2, 0.0))[-1] == (0.2, 0.0)

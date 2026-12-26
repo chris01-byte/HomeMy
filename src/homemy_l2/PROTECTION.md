@@ -149,7 +149,7 @@ lifecycle manager shall call it ([decision](../../docs/decisions/2026-12-22-powe
 An emergency stop needs nothing here: it [ends the order](../../docs/decisions/2026-12-24-after-an-emergency-stop.md) (not built yet).
 `stop_latch/state` says what the robot is doing: `open`, or `closed: <why>; ` and then
 `needs a person`, `waits for: <input that is missing>`, `waits for a clear way`,
-`waits: something is behind it` or `goes back to look again`. While an input is missing no drive can
+`something is behind it; waits for a clear way` or `goes back to look again`. While an input is missing no drive can
 succeed, but the input comes back by itself, after a restart of the L2 within two minutes: whoever
 gives the robot its orders should wait and not give up (`test_the_state_tells_a_missing_input_from_an_obstacle`).
 `self_release_after: 0` (stages D3 and D4) switches all of this off in the latch.

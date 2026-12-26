@@ -570,16 +570,23 @@ class Latch:
 
     @property
     def doing(self):
-        """What happens next, for people."""
-        if not self.closed:
-            return "drives"
-        if self.needs_person:
+        """What happens next, for people. The mission knows these words, or the last part of them (PROTECTION.md)."""
+        if self.closed and self.needs_person:
             return "needs a person"
         if self.fault:
             return f"waits for: {self.fault}"
-        if self.behind:
-            return "waits: something is behind it"
+        if self.behind:                             # with other words an order was over while somebody stood there for a minute
+            return "something is behind it; waits for a clear way"
+        if not self.closed:
+            return "drives"
         return "goes back to look again" if self.hidden else "waits for a clear way"
+
+    @property
+    def state(self):
+        """For /stop_latch/state."""
+        if self.closed:
+            return f"closed: {self.reason}; {self.doing}"
+        return f"closed: {self.doing}" if self.behind else "open"
 
     def release(self, now):
         """A person opens the latch. Returns (done, why)."""
