@@ -243,12 +243,43 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
    ```
 
    Die Räder müssen sofort stehen: Ein Wächter neben dem Treiber hält sie an. Etwa 2 s später ist der Treiber wieder da, und die Räder drehen weiter, solange das Steuerkreuz gedrückt ist. Stehen sie nicht sofort: Not-Halt, nicht weitermachen.
+
+   Dasselbe noch einmal, aber diesmal bleibt der Treiber hängen:
+
+   ```bash
+   pkill -STOP -f lib/homemy_drivebase/drivebase
+   ```
+
+   Die Räder müssen nach höchstens 1 s stehen, danach geht es genauso weiter. Auf einem Roboter mit PMU darf der Motorstrom beide Male nicht ausgehen.
+
+   Zuletzt nachsehen, wie lange der Treiber von sich aus höchstens geschwiegen hat, am besten nach einer Weile mit laufender Navigation:
+
+   ```bash
+   ros2 topic echo --once /homemy/drivebase/state_json | grep -o '"longest_gap_s": [0-9.]*'
+   ```
+
+   Nach 0,7 s hält ihn der Wächter für hängen geblieben. Erwartet: unter 0,2. Bei mehr als 0,4 den Wert melden, dann ist der Rechner überlastet.
 9. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
 
 **7.3 Auf dem Boden (H4).** Freie Fläche, niedrige Geschwindigkeit, Person am Not-Halt.
 
-- Einen Meter geradeaus fahren und mit dem Maßband vergleichen: `wheel_radius_m` anpassen.
-- Eine volle Drehung auf der Stelle: `wheel_separation_m` anpassen. Der IMU hilft dabei: `gyro_yaw_deg` gegen `wheel_yaw_deg`.
+**Zuerst eichen, sonst findet er später schmale Türen nicht.** Beim Drehen zählten die Räder in der Simulation 3,2 % zu viel, an Amadeus waren es 1,7 %. Nach einer halben Drehung sind das 3 bis 6°, und in einem Raum, den die Karte kaum kennt, ist die Tür damit für den Planer zu (26.12.2026). Erst die Strecke, dann die Drehung, denn der Radius steckt in beidem.
+
+1. **Strecke:** Einmal 0,3 m und einmal 2,5 m geradeaus fahren, beide mit dem Maßband oder einem Lasermessgerät von einem festen Punkt aus messen und dazu die Meter der Räder ablesen (Unterschied von `x` vorher und nachher, Start in Blickrichtung):
+
+   ```bash
+   ros2 topic echo /odom --field pose.pose.position --once
+   ```
+
+   Neuer `wheel_radius_m` = alter × (gemessen lang − gemessen kurz) ÷ (Räder lang − Räder kurz). Mit nur einer Strecke steckt ein fester Versatz beim Anfahren im Ergebnis (Erfahrung mit Amadeus).
+2. **Drehung,** mit dem neuen Radius: Richtung auf dem Boden anzeichnen, fünf volle Drehungen nach links, bis er wieder genau so steht. `wheel_yaw_deg` vorher und nachher ablesen:
+
+   ```bash
+   ros2 topic echo --once /homemy/imu/yaw_rate_status_json
+   ```
+
+   Neue `wheel_separation_m` = alte × (Grad der Räder) ÷ 1800. Zählen die Räder zu viel, wird sie also **größer**. Dasselbe nach rechts; beide Ergebnisse müssen auf 0,5 % zusammenpassen, den Mittelwert eintragen. `gyro_yaw_deg` sollte dabei um etwa 1800 steigen.
+3. **Nachprüfen:** Mit den neuen Werten eine volle Drehung in jede Richtung. Die Räder müssen auf 2° stimmen.
 - **Nicht auf ein Hindernis zufahren.** Von Hand gibt es keinen Kollisionsschutz, der Roboter fährt dagegen (`docs/decisions/2026-12-23-no-collision-protection-by-hand.md`). Ob er vor Hindernissen anhält, zeigt erst ein Auftrag, Abschnitt 8.
 
 ## 8. Erste Kartierfahrt

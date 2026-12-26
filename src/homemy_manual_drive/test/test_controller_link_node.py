@@ -21,7 +21,7 @@ class Bench:
     def __init__(self, root):
         self.root = root
         self.context = rclpy.Context()
-        rclpy.init(context=self.context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 100)
+        rclpy.init(context=self.context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 5)
         (root / "sys").mkdir()
         (root / "dev").mkdir()
         settings = dict(sys_class_input=str(root / "sys"), dev_input=str(root / "dev"), rescan_period_s=0.1, link_topic="/test/link")

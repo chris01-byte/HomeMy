@@ -80,7 +80,7 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 
 ## Fahren mit Nav2
 
-Stürzt eines der fünf Programme von Nav2 ab, starten alle fünf zusammen neu; der Auftrag geht danach weiter.
+Stürzt eines der fünf Programme von Nav2 ab, starten alle fünf zusammen neu; der Auftrag geht danach weiter. Die anderen werden dabei sofort hart beendet, zu verlieren haben sie nichts. Gebeten brauchte jedes unterschiedlich lange, und zweimal blieb HomeMY für immer stehen (ganze Software, 26.12.2026): Ihr Verwalter (`lifecycle_manager`) wartete ohne Ende auf das tote Programm, oder der neue fragte einen alten `bt_navigator`, der gerade erst aufhörte.
 
 `launch/navigation.launch.py` startet Kartenserver, AMCL, Planer (Theta*, als Ersatz NavFn), `door_path`, Regler (Regulated Pure Pursuit), Geschwindigkeitsglätter und `bt_navigator`. `config/nav2.yaml` folgt den bei Amadeus real gefahrenen Werten (Commit `05439c7`, Regler aus `71d3a87`):
 

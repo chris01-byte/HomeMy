@@ -35,6 +35,10 @@ on:
 permissions:
   contents: read
 
+concurrency:                    # only the newest push of a branch counts, but every commit on main
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.join }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
+  cancel-in-progress: true
+
 jobs:
   jazzy:
     runs-on: ubuntu-24.04

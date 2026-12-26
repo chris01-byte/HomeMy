@@ -67,7 +67,7 @@ from .encoder_odometry import (
     u32_to_i32,
 )
 from .follow_watch import FollowWatch
-from .motor_guard import MotorGuard, write_frame
+from .motor_guard import MotorGuard, left_turning, write_frame
 
 ModbusSerialClient: Any
 try:
@@ -86,14 +86,14 @@ class WheelCommand:
     rpm_right: float = 0.0
 
 
-def odometry_file(port: str) -> Path:
-    """Haelt den Weg ueber einen Absturz dieses Programms hinweg fest, nicht ueber sein ordentliches Ende.
+def memory_file(what: str, port: str) -> Path:
+    """Was ueber einen Absturz dieses Programms hinweg bekannt bleiben soll.
 
-    Im Arbeitsspeicher: Der Treiber schreibt sie nach jeder Antwort der Motoren, das soll nicht jedes Mal auf die SSD.
+    Im Arbeitsspeicher: Den Weg schreibt der Treiber nach jeder Antwort der Motoren, das soll nicht jedes Mal auf die SSD.
     """
     folder = next(folder for folder in (os.environ.get('XDG_RUNTIME_DIR'), '/dev/shm', tempfile.gettempdir())
                   if folder and os.access(folder, os.W_OK))
-    return Path(folder) / f'homemy_odometry_{os.getuid()}_{re.sub(r"[^A-Za-z0-9]+", "_", port).strip("_")}'
+    return Path(folder) / f'homemy_{what}_{os.getuid()}_{re.sub(r"[^A-Za-z0-9]+", "_", port).strip("_")}'
 
 
 class BaseHardware(Node):
@@ -337,7 +337,8 @@ class BaseHardware(Node):
             )
         # Derselbe Lauf der Software: seit dem Einschalten des Rechners, vom selben Startprogramm.
         self.this_run = [Path('/proc/sys/kernel/random/boot_id').read_text().strip(), os.getppid()]
-        self.odometry_file = odometry_file(self.rs485_port)
+        self.odometry_file = memory_file('odometry', self.rs485_port)
+        self.stop_note = memory_file('stop', self.rs485_port)
         if self.encoder_tracker is not None and not self.dry_run and self.allow_rs485:
             self._resume_odometry()
         self.encoder_last_poll = 0.0
@@ -396,13 +397,17 @@ class BaseHardware(Node):
                 'dry_run=false, aber allow_rs485=false. RS485 bleibt blockiert. '
                 'Setze allow_rs485=true erst nach aufgebocktem Radtest und Not-Aus-Pruefung.')
         elif not self.dry_run and self.allow_rs485:
-            # Stirbt dieses Programm oder haengt es, haelt sein Waechter die Motoren an. Ein Durchgang dauert auch an einem stummen
-            # Bus keine 14 Antwortfristen.
+            # Ist der vorige Treiber abgestuerzt und ein Motor hat dem Waechter den Halt nicht bestaetigt, weiss es auch der neue.
+            self.started = left_turning(self.stop_note, (self.left_motor_id, self.right_motor_id))
+            if self.started:
+                self.get_logger().error(f'Vom vorigen Treiber dreht sich womoeglich noch ein Motor: {self._name_of(self.started)}')
+            # Stirbt dieses Programm oder haengt es, haelt sein Waechter die Motoren an.
             self.motor_guard = MotorGuard(
                 self.rs485_port, self.baudrate,
                 [write_frame(motor_id, self.command_register, self.stop_value)
                  for motor_id in (self.left_motor_id, self.right_motor_id)],
-                silent_s=max(2.0, 20.0 * self.modbus_timeout_s))
+                self.stop_note, silent_s=max(0.4, 4.0 * self.modbus_timeout_s * (1 + self.modbus_retries)))
+            self._sign_of_life()
             self._connect_modbus()
 
         self.get_logger().info(
@@ -531,9 +536,12 @@ class BaseHardware(Node):
         return WheelCommand(v_left, v_right, rpm_left, rpm_right)
 
     # ======================= Hauptupdate ===============================
-    def _update(self):
+    def _sign_of_life(self):
         if self.motor_guard is not None:
-            self.motor_guard.alive()
+            self.motor_guard.alive(self.started)
+
+    def _update(self):
+        self._sign_of_life()
         # Watchdog zuerst und ausschliesslich gegen monotone Echtzeit. Ein
         # stehender/rueckwaerts springender ROS-Clock darf den Motor-Stopp
         # niemals ueberspringen.
@@ -741,6 +749,11 @@ class BaseHardware(Node):
             # weil er auf den Halt nicht antwortet; null: keiner
             'turning': self._name_of(self.started),
             'cannot_stop': self.cannot_stop,
+            # Verstummt dieses Programm, steht hier, welche Motoren den Halt danach nicht bestaetigt haben (motor_guard.py)
+            'stop_note': str(self.stop_note),
+            'pid': os.getpid(),
+            # So lange schwieg es hoechstens, waehrend sich ein Motor drehte. Nach 0,7 s beendet es der Waechter.
+            'longest_gap_s': round(self.motor_guard.longest_gap_s, 3) if self.motor_guard else None,
             'encoder_position_left_u32': (self.encoder_left_feedback.position_u32
                                           if self.encoder_left_feedback else None),
             'encoder_position_right_u32': (self.encoder_right_feedback.position_u32
@@ -813,6 +826,7 @@ class BaseHardware(Node):
             if not client.connect():
                 client.close()
                 self._mark_bus_fault('rs485_connect_fehlgeschlagen')
+                self._judge_who_turns_on()
                 self.get_logger().error(
                     f'RS485-Verbindung fehlgeschlagen: {self.rs485_port}')
                 return
@@ -826,6 +840,7 @@ class BaseHardware(Node):
                 except Exception:
                     pass
             self._mark_bus_fault('rs485_connect_exception')
+            self._judge_who_turns_on()
             self.get_logger().error(
                 f'RS485-Verbindungsaufbau fehlgeschlagen: {exc}')
             return
@@ -1154,11 +1169,7 @@ class BaseHardware(Node):
                   if not self._write_motor_stop(motor_id)]
         # Eine Antwort kann verloren gehen. Mit der Leseanfrage davor schweigt der Motor nach dem zweiten Versuch rund 0,3 s.
         silent = [motor_id for motor_id in silent if not self._write_motor_stop(motor_id)]
-        self.cannot_stop = self._name_of(self.started)
-        if self.cannot_stop is None:
-            self.cannot_stop_since = None
-        elif self.cannot_stop_since is None:
-            self.cannot_stop_since = time.monotonic()
+        self._judge_who_turns_on()
         if not silent:
             self._note_confirmed(0.0, 0.0)
             return True
@@ -1167,6 +1178,14 @@ class BaseHardware(Node):
             f'Dreht sich womoeglich weiter: {self.cannot_stop or "keiner"}')
         self._mark_bus_fault('stop_nicht_bestaetigt')
         return False
+
+    def _judge_who_turns_on(self):
+        """Wer gestartet wurde und den Halt nicht bestaetigt, dreht sich womoeglich weiter."""
+        self.cannot_stop = self._name_of(self.started)
+        if self.cannot_stop is None:
+            self.cannot_stop_since = None
+        elif self.cannot_stop_since is None:
+            self.cannot_stop_since = time.monotonic()
 
     def _handle_drive_write_failure(self, stage):
         self.get_logger().error(
@@ -1195,6 +1214,7 @@ class BaseHardware(Node):
         stopped = self._write_register(motor_id, self.command_register, self.stop_value)
         if stopped:
             self.started.discard(motor_id)
+            self._sign_of_life()            # stuerzt er jetzt ab, dreht sich dieser nicht mehr
         return stopped
 
     def _name_of(self, motor_ids):
@@ -1457,6 +1477,7 @@ class BaseHardware(Node):
         """Liest FC03-Register atomar; unterstuetzt pymodbus-3.x-Keywords."""
         if self.modbus_client is None or count < 1:
             return None
+        self._sign_of_life()
         try:
             for kw in ("device_id", "slave", "unit"):
                 try:
@@ -1488,6 +1509,7 @@ class BaseHardware(Node):
     def _write_register(self, motor_id: int, address: int, value: int) -> bool:
         if self.modbus_client is None:
             return False
+        self._sign_of_life()                # vor einem Start: Der Waechter weiss schon, dass sich der Motor gleich dreht
         try:
             # Slave-Adressierung je nach pymodbus-Version: 3.7+/3.14 device_id=,
             # 3.0-3.6 slave=, 2.x unit=. Reihenfolge = neueste zuerst.

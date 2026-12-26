@@ -296,8 +296,8 @@ class PowerCut:
     """When to ask the PMU to cut the motor power at once.
 
     Without a new command a motor keeps its speed (contracts/hardware/drivebase-commissioning.md, "Known Gap"). If it does not
-    answer the stop either, or the drive program has died while the wheels turned, nothing but the power stops it
-    (contracts/ros/motion-control.md, "Supervision"). Asked again until the power is off or the drive reaches the motors.
+    answer the stop either, or the drive program has died while the wheels turned and nobody knows that they stand, nothing but the
+    power stops it (contracts/ros/motion-control.md, "Supervision"). Asked again until the power is off or the drive reaches the motors.
     """
 
     drive_timeout_s: float = 1.0
