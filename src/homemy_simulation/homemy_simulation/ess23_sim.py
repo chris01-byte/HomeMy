@@ -18,8 +18,9 @@ Modelled, following the registers the Amadeus driver was proven with:
 - a loss of the motor power, see ``Ess23Bus.set_power``;
 - the failure of one motor, see ``Ess23Bus.set_fault``.
 
-Like the real motors as far as known, a simulated motor has no watchdog: it
-keeps its last setpoint until it is told to stop.
+Like a real motor, a simulated one has no watchdog: it keeps its last setpoint
+until it is told to stop, and without power it forgets its ramps (both measured
+on a real one on a table, 2026-12-26, tools/radmotortest).
 """
 
 from __future__ import annotations

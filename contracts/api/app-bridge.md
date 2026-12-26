@@ -247,7 +247,7 @@ The report comes unchanged from the arm, which keeps the format in `contracts/gr
 | Field | Values |
 | --- | --- |
 | `id` | new for every grasp, at most 64 characters |
-| `ergebnis` | `gegriffen` (grasped), `zu_schwer` (too heavy, put down again), `nicht_gefunden` (not found), `nicht_erreichbar` (out of reach), `leer` (gone when the gripper closed), `verloren` (slipped out), `abgebrochen` (stopped for another reason) |
+| `ergebnis` | `gegriffen` (grasped), `zu_schwer` (too heavy, put down again), `nicht_gefunden` (not found), `nicht_erreichbar` (out of reach), `zugestellt` (no way to it on which the arm surely touches nothing else; `text` asks to make room), `leer` (gone when the gripper closed), `verloren` (slipped out), `abgebrochen` (stopped for another reason) |
 | `gegenstand` | name of the object for a person, or null |
 | `text` | one or two German sentences for the person |
 | `gewicht_kg`, `erlaubt_kg` | measured and allowed weight, null if it was not weighed |
