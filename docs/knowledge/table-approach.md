@@ -59,7 +59,7 @@ The program `table_approach` in `src/homemy_l2` steers by the measured edge, thr
 | The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come within 3 cm of the table top: the protection holds the robot at 0.33 m. |
 | Back to at least 0.60 m before turning, better 0.68 m. | From 0.58 m on it can turn to both sides with an object in "carry". At 0.50 m, the 0.22 m of the arm's rule, only 16° to the other side. |
 | Surfaces with a straight edge, 0.55 to 0.92 m high. | Owner decision of 2026-12-26, before that up to 0.79 m. Higher the L2, 0.95 m above the floor, sees hardly anything of the top. Round tables are recognised and refused with a reason. |
-| Far away the front of a worktop is enough, at 0.50 m the top must be seen. | From 1 m the L2 looks along a top of 0.92 m at less than 2 degrees. Then the distance is up to 4 cm wrong, for the doors lie behind the edge. |
+| Far away the front of a worktop is enough, at 0.50 m the top must be seen. | From 1 m the L2 looks along a top of 0.92 m at less than 2 degrees. But it sees how far up the front goes, and the edge of the worktop, some centimetres before the doors. |
 | Say no at the first stop if the object lies more than 9 cm beyond the reach. | The camera knows its place to about 5 cm. Before, the robot crept to the edge and only the arm noticed. |
 | Start at least 0.75 m before the edge if it is up to 20 cm off, 0.65 m if up to 10 cm. | Closer it has no room to get onto its line. |
 
