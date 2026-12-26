@@ -79,13 +79,13 @@ Zeigt Rate, Strahlenzahlen und Alter der Scans (Schritte L1 und L2).
 ros2 run homemy_lidar_bringup lidar_check target
 ```
 
-Zeigt jede Sekunde, in welcher Richtung das nächste Objekt steht (Schritt L3). Ein Karton genau vor dem Roboter muss bei etwa 0° erscheinen. Trägt man ihn nach links, muss der Winkel steigen.
+Zeigt jede Sekunde, in welcher Richtung das nächste Objekt steht (Schritt L3). Ein Karton genau vor dem Roboter muss bei etwa 0° erscheinen. Trägt man ihn nach links, muss der Winkel steigen. Was näher als 0,45 m ist, zählt nicht, das ist der Roboter selbst.
 
 ```bash
 ros2 run homemy_lidar_bringup lidar_check sectors
 ```
 
-Sucht die eigenen Teile des Roboters im Scan und vergleicht sie mit der Maske (Schritt L4). Eigene Teile erkennt es daran, dass sie nah sind und sich über viele Scans gar nicht bewegen.
+Sucht die eigenen Teile des Roboters im Scan und vergleicht sie mit der Maske (Schritte L3 und L4). Eigene Teile erkennt es daran, dass sie nah sind und sich über viele Scans gar nicht bewegen. Liegen sie alle um denselben Winkel daneben, ist der LiDAR so weit verdreht eingebaut: Dann nennt es den Wert für `yaw_offset_deg`, auf wenige Zehntelgrad genau. Mit einem Karton gelang das nicht (Probe des ersten Starts, 26.12.2026). Ob der Scan gespiegelt ist, verraten die Streben nicht, denn sie sind links und rechts gleich; das zeigt nur der Karton. Örtliche Werte aus `~/.config/homemy/robot_local.yaml` gelten auch hier.
 
 ## Schritte am Roboter
 
@@ -95,9 +95,9 @@ Alle Schritte sind ohne Motoren. Der Roboter steht still.
 | --- | --- |
 | L0 | Treiber mit dem Skript bauen, udev-Regel einrichten, `ros2 launch homemy_lidar_bringup stl27l.launch.py` starten und beenden. |
 | L1, L2 | `lidar_check stats` auf `/scan_raw` und auf `/scan_unconfirmed`: Rate etwa 10 Hz, wechselnde Strahlenzahl am Eingang, feste 2160 am Ausgang. |
-| L3 | `lidar_check target` mit einem Karton vorn, dann links. Stimmt der Winkel vorn nicht, `yaw_offset_deg` um die Abweichung ändern. Sinkt der Winkel nach links, `laser_scan_dir` umstellen. Danach wiederholen. |
+| L3 | Erst `lidar_check sectors`: Es nennt den Wert für `yaw_offset_deg`. Dann `lidar_check target` mit einem Karton vorn, dann links. Sinkt der Winkel nach links, `laser_scan_dir` umstellen und von vorn beginnen. |
 | L3b | Eine Tür seitlich im Abstand von etwa 40 cm: `/scan` einmal mit `near_smoothing_m: 0.0` und einmal mit `1.5` aufnehmen. Die Streuung am Rahmen muss sinken, die Kante darf nicht wandern. Sinkt sie kaum, rauschen Nachbarstrahlen gemeinsam, und die Mittelung hilft am echten Gerät nicht. |
-| L4 | `lidar_check sectors`: Jeder feste Reflex muss in der Maske liegen, und jeder Maskensektor muss sich zeigen. Sonst die Sektoren in `config/scan_mask.yaml` anpassen. |
+| L4 | `lidar_check sectors`: Jeder feste Reflex muss in der Maske liegen, und jeder Maskensektor muss sich zeigen. Sonst die Sektoren in der örtlichen Datei anpassen. |
 | danach | `alignment_confirmed: true` setzen und die gemessenen Werte im Vertrag festhalten. |
 
 ## Prüfung
