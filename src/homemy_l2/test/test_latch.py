@@ -794,6 +794,29 @@ def test_goes_back_as_far_as_it_came_in_a_curve(moving, speed, calls):
     assert not latch.way
 
 
+@pytest.mark.parametrize("ahead", [(1.0, 0.0), (0.0, 1.0), (1.0, 1.5)])
+def test_goes_back_at_its_own_pace_however_slowly_it_came_to_a_stand(moving, ahead):
+    """The velocity smoother ends a drive with 5 mm/s, and no wheel turns that slowly. The latch gave the same speed on the way
+    back and waited for the wheels: the robot stood at the kitchen counter for good (calculated approaches, 2026-12-26)."""
+    drive, gone = moving, [0.0, 0.0]
+    drive.latch._forget_way()
+
+    def step(request):
+        for v, w in drive.run(0.05, request):
+            wheels = v if abs(v) >= 0.01 else 0.0, w if abs(w) >= 0.03 else 0.0
+            gone[0], gone[1] = gone[0] + 0.05 * wheels[0], gone[1] + 0.05 * wheels[1]
+            drive.latch.on_wheels(*wheels, drive.now)
+
+    for speed in [0.05] * 60 + [0.035, 0.02, 0.005]:
+        step((speed * ahead[0], speed * ahead[1]))
+    there = list(gone)
+    for _ in range(40):                             # it stands, the arm works
+        step((0.0, 0.0))
+    for _ in range(80):
+        step((-0.05, 0.0))
+    assert math.hypot(gone[0], gone[1]) < 0.2 * math.hypot(*there), (there, gone)
+
+
 def test_what_is_left_of_the_way_from_a_table_is_no_way_elsewhere():
     """It was canceled after 20 cm. Later the robot went back 15 cm further than it had come, with nobody to see the rear."""
     drive = Drive(straight_back=0.45)

@@ -460,11 +460,13 @@ class Latch:
             return 0.0, 0.0
         way = deque([(BACK_SPEED, 0.0, (self.limits.straight_back - self.backed[0]) / BACK_SPEED)]) if straight else self.way
 
-        def slower(linear, turning):
-            return min(1.0, min(speed, 2 * BACK_SPEED) / max(abs(linear), 1e-9), BACK_TURN / max(abs(turning), 1e-9))
+        def pace(linear, turning):
+            """So much faster than on the way here. The last bit before a stop was driven with 5 mm/s, and no wheel turns so slowly:
+            with that speed the robot stood at the table for good (2026-12-26)."""
+            return min(min(speed, 2 * BACK_SPEED) / max(abs(linear), 1e-9), BACK_TURN / max(abs(turning), 1e-9))
 
         linear, turning, _ = way[-1]
-        back = -linear * slower(linear, turning), -turning * slower(linear, turning)
+        back = -linear * pace(linear, turning), -turning * pace(linear, turning)
         self.behind = not self._free_behind(back[0], 0.0 if straight else self._turns_back(), now)
         if self.behind:
             return 0.0, 0.0
@@ -473,7 +475,7 @@ class Latch:
         distance, angle, left, pieces = 0.0, 0.0, dt, 0
         while way and left > 1e-9:
             linear, turning, seconds = way.pop()
-            pieces, share = pieces + 1, slower(linear, turning)
+            pieces, share = pieces + 1, pace(linear, turning)
             done = min(seconds, share * left)
             left -= done / share
             distance, angle = distance + linear * done, angle + turning * done
