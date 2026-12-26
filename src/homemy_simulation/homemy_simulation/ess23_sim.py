@@ -94,6 +94,8 @@ class Ess23Motor:
     position_counts: int = 0  # signed, wraps as uint32 on the bus
     offset_counts: int = 0    # between the turns of the wheel and what the motor counts
     speed_rpm: float = 0.0
+    counts_per_s: float = 0.0       # and since when: see ``counts``
+    fed_at: Optional[float] = None
     stored: Dict[int, int] = field(default_factory=lambda: dict(FACTORY))
     writes: int = 0
     latency_s: float = MOTOR_LATENCY_S
@@ -152,8 +154,21 @@ class Ess23Motor:
         self._goal = self._rate = self.turning_rpm = 0.0
         self.offset_counts -= self.position_counts
 
-    def read(self, address: int) -> Optional[int]:
-        position = self.position_counts & 0xFFFFFFFF
+    def counts(self) -> int:
+        """What its counter shows now.
+
+        The way of the wheels is worked out every few hundredths of a second, and on a busy computer later. The counter of a real motor
+        waits for nobody: one that stood for a moment and leapt then was taken for a motor in alarm (GitHub, 2026-12-26).
+        """
+
+        if self.fed_at is None:
+            return self.position_counts
+        return self.position_counts + int(round(self.counts_per_s * min(0.5, max(0.0, time.monotonic() - self.fed_at))))
+
+    def read(self, address: int, counts: Optional[int] = None) -> Optional[int]:
+        """counts: for a block that is read at once, so that both halves of the position fit together."""
+
+        position = (self.counts() if counts is None else counts) & 0xFFFFFFFF
         high, low = position >> 16, position & 0xFFFF
         if address == REG_POSITION:
             return high if self.high_word_first else low
@@ -264,7 +279,8 @@ class Ess23Bus:
             if function == 0x03:
                 if not 1 <= value <= 125:
                     return with_crc(bytes((motor_id, 0x83, EXCEPTION_ILLEGAL_ADDRESS)))
-                words = [motor.read(address + offset) for offset in range(value)]
+                counts = motor.counts()
+                words = [motor.read(address + offset, counts) for offset in range(value)]
                 if any(word is None for word in words):
                     return with_crc(bytes((motor_id, 0x83, EXCEPTION_ILLEGAL_ADDRESS)))
                 payload = b"".join(bytes((word >> 8, word & 0xFF)) for word in words)

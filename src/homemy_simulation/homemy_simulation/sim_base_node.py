@@ -458,12 +458,13 @@ class SimBase(Node):
         metres_per_revolution = 2.0 * math.pi * self.wheel_radius
         v, w = self.world.velocity
         half = self.geometry.wheel_separation / 2.0
-        speeds = (v - w * half, v + w * half)
+        speeds, now = (v - w * half, v + w * half), time.monotonic()
         with self.bus.lock:
             for motor, sign, metres, speed in zip(self.motors, self.motor_signs, self.world.wheel_angles, speeds):
                 revolutions = sign * metres / metres_per_revolution * self.gear_ratio
                 motor.position_counts = int(round(revolutions * self.counts_per_revolution)) + motor.offset_counts
                 motor.speed_rpm = sign * speed / metres_per_revolution * 60.0 * self.gear_ratio
+                motor.counts_per_s, motor.fed_at = motor.speed_rpm / 60.0 * self.counts_per_revolution, now
 
     def _physics(self) -> None:
         now = time.monotonic()
