@@ -7,6 +7,7 @@ base_footprint.
 
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import yaml
@@ -103,10 +104,20 @@ class BodyModel:
     lift_travel: float
 
 
-def load_body(path):
-    """Read a body model of format 1. Boxes that stand for an arm at rest are left out."""
+BODY_MODEL = Path("hardware") / "arm-body-model" / "homemy.yaml"
+
+
+def find_body():
+    """The body model of the clone in which this was built, or None. On a new computer nobody has set ROBOTERARM_KOERPER yet, and the
+    first command of the commissioning failed for that (rehearsed, 2026-12-26)."""
+    return next((folder / BODY_MODEL for folder in Path(__file__).resolve().parents if (folder / BODY_MODEL).is_file()), None)
+
+
+def load_body(path=""):
+    """Read a body model of format 1. Boxes that stand for an arm at rest are left out. path: empty for the one of this clone."""
+    path = path or find_body()
     if not path:
-        raise ValueError("no body model given: set body_model or ROBOTERARM_KOERPER")
+        raise ValueError(f"no body model found: set body_model or ROBOTERARM_KOERPER to {BODY_MODEL} of HomeMy")
     with open(path, encoding="utf-8") as source:
         data = yaml.safe_load(source)
     if data.get("format") != 1:

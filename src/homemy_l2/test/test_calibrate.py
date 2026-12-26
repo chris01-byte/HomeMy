@@ -3,6 +3,7 @@ import pytest
 import yaml
 from conftest import BODY_MODEL
 
+from homemy_l2 import robot_model
 from homemy_l2 import calibrate as c
 from homemy_l2.cli import main
 from homemy_l2.robot_model import load_body
@@ -79,5 +80,6 @@ def test_command_saves_only_when_asked(on_network, tmp_path, capsys):
 
 def test_command_without_body_model(capsys, monkeypatch):
     monkeypatch.delenv("ROBOTERARM_KOERPER", raising=False)
+    monkeypatch.setattr(robot_model, "find_body", lambda: None)
     assert main(["einmessen", "--wand", "0.8"]) == 1
     assert "Geht nicht" in capsys.readouterr().out
