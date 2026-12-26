@@ -19,6 +19,7 @@ from typing import Optional
 
 import rclpy
 from action_msgs.msg import GoalStatus
+from action_msgs.srv import CancelGoal
 from nav2_msgs.action import DockRobot, NavigateToPose, UndockRobot
 from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
@@ -50,6 +51,7 @@ from homemy_mission.mission_core import (
     PHASE_WAITING_RETRY,
     PMU_HINT,
     PMU_NOT_ENABLED,
+    ORDER_LOST_HINT,
     PROGRAM_HINT,
     SAME_FAULT_S,
     STATE_CANCELED,
@@ -157,6 +159,10 @@ class MissionManager(Node):
         self.leave = ActionClient(self, UndockRobot, str(value("table_leave_action")))
         self.approach = ActionClient(self, DockRobot, str(value("table_approach_action")))
         self.with_tables = False            # the table program has been there since the start of this one
+        # If this program has crashed, its goals still run, and nobody else ends them. Nav2 would steer against the way from a table.
+        self.leftovers = [self.create_client(CancelGoal, f"{str(value(name))}/_action/cancel_goal")
+                          for name in ("navigate_action", "table_leave_action", "table_approach_action")]
+        self.order_lost = False
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.active_pub = self.create_publisher(Bool, str(value("drive_active_topic")), LATCHED)
         self.look_again_pub = self.create_publisher(String, str(value("look_again_topic")), 10)
@@ -442,6 +448,11 @@ class MissionManager(Node):
         now = time.monotonic()
         mission = self.mission
         self.with_tables = self.with_tables or self.leave.server_is_ready()
+        if self.goal_epoch:
+            self.leftovers = []                                 # from now on the goals are its own
+        for client in [client for client in self.leftovers if client.service_is_ready()]:
+            client.call_async(CancelGoal.Request()).add_done_callback(self._on_leftovers)       # without an id: all of them
+            self.leftovers.remove(client)
         if mission is not None and mission.running:
             if self.mapping_active:
                 self._cancel("mapping_started")
@@ -459,11 +470,15 @@ class MissionManager(Node):
         self.active_pub.publish(Bool(data=bool(mission is not None and mission.running)))
         self._publish()
 
+    def _on_leftovers(self, future) -> None:
+        if future.result() is not None and future.result().goals_canceling:
+            self.order_lost = True              # the app would only say that there is no order
+
     def _hint(self, running: bool) -> Optional[str]:
         """Why the robot does not get on, or did not, for people."""
 
         if self.mission is None:
-            return None
+            return ORDER_LOST_HINT if self.order_lost else None
         if self.mission.state == STATE_SUCCEEDED:
             return ASKEW_HINT if self.mission.askew else None
         if self.mission.state == STATE_CANCELED:
@@ -492,8 +507,8 @@ class MissionManager(Node):
         now = time.monotonic()
         mission = self.mission.as_dict() if self.mission is not None else idle_dict()
         running = self.mission is not None and self.mission.running
-        current_block = start_block_reason(running, self._preconditions())
-        view = (json.dumps(mission, sort_keys=True), current_block)
+        current_block, hint = start_block_reason(running, self._preconditions()), self._hint(running)
+        view = (json.dumps(mission, sort_keys=True), current_block, hint)
         if not force and view == self.last_status and now - self.last_status_at < self.status_period:
             return
         self.last_status, self.last_status_at = view, now
@@ -505,7 +520,7 @@ class MissionManager(Node):
                 "failed": "Auftrag nicht erfüllt.",
                 "canceled": "Auftrag abgebrochen.",
             }[mission["state"]]
-            if hint := self._hint(running):
+            if hint:
                 message += " " + hint
         payload = {
             "schema_version": 1,
@@ -513,6 +528,7 @@ class MissionManager(Node):
             "ok": ok,
             "request_id": request_id,
             "message": message,
+            "hint": hint,
             "mission": mission,
             "start_block_reason": current_block if block_reason is None else block_reason,
             "time": time.time(),

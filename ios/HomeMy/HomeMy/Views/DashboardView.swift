@@ -249,7 +249,8 @@ struct DashboardView: View {
                     )
                 }
 
-                if controller.missionStatusIsFresh, let snapshot = controller.missionSnapshot {
+                if controller.missionStatusIsFresh, let status = controller.missionStatus {
+                    let snapshot = status.mission
                     Text(MissionText.state(snapshot))
                         .font(.headline)
                     if let phase = MissionText.phase(snapshot) {
@@ -257,13 +258,14 @@ struct DashboardView: View {
                             .font(.caption)
                             .foregroundStyle(RobotPalette.muted)
                     }
-                    if let result = MissionText.result(snapshot.result) {
-                        Text(result)
+                    if let reason = MissionText.reason(status) {
+                        Text(reason)
                             .font(.caption)
                             .foregroundStyle(RobotPalette.highlight)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if snapshot.state != .running,
-                       let reason = MissionText.blockReason(controller.missionStatus?.startBlockReason) {
+                       let reason = MissionText.blockReason(status.startBlockReason) {
                         Label(reason, systemImage: "info.circle")
                             .font(.caption)
                             .foregroundStyle(RobotPalette.highlight)

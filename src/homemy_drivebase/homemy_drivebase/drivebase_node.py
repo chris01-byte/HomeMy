@@ -41,8 +41,12 @@
 
 import json
 import math
+import os
+import re
+import tempfile
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import rclpy
@@ -63,6 +67,7 @@ from .encoder_odometry import (
     u32_to_i32,
 )
 from .follow_watch import FollowWatch
+from .motor_guard import MotorGuard, write_frame
 
 ModbusSerialClient: Any
 try:
@@ -79,6 +84,16 @@ class WheelCommand:
     v_right_mps: float = 0.0
     rpm_left: float = 0.0
     rpm_right: float = 0.0
+
+
+def odometry_file(port: str) -> Path:
+    """Haelt den Weg ueber einen Absturz dieses Programms hinweg fest, nicht ueber sein ordentliches Ende.
+
+    Im Arbeitsspeicher: Der Treiber schreibt sie nach jeder Antwort der Motoren, das soll nicht jedes Mal auf die SSD.
+    """
+    folder = next(folder for folder in (os.environ.get('XDG_RUNTIME_DIR'), '/dev/shm', tempfile.gettempdir())
+                  if folder and os.access(folder, os.W_OK))
+    return Path(folder) / f'homemy_odometry_{os.getuid()}_{re.sub(r"[^A-Za-z0-9]+", "_", port).strip("_")}'
 
 
 class BaseHardware(Node):
@@ -320,6 +335,11 @@ class BaseHardware(Node):
                 max_delta_factor=self.encoder_max_delta_factor,
                 max_recovery_gap_s=self.encoder_max_recovery_gap_s,
             )
+        # Derselbe Lauf der Software: seit dem Einschalten des Rechners, vom selben Startprogramm.
+        self.this_run = [Path('/proc/sys/kernel/random/boot_id').read_text().strip(), os.getppid()]
+        self.odometry_file = odometry_file(self.rs485_port)
+        if self.encoder_tracker is not None and not self.dry_run and self.allow_rs485:
+            self._resume_odometry()
         self.encoder_last_poll = 0.0
         self.encoder_last_success = None
         self.encoder_feedback_ok = False
@@ -351,6 +371,7 @@ class BaseHardware(Node):
         # weiter: Ohne neuen Befehl behaelt er seine Drehzahl, und nur Strom weg haelt ihn dann noch an.
         self.started = set()
         self.cannot_stop = None                         # 'left', 'right' oder 'both'
+        self.motor_guard = None
 
         # -------------------------------------------------------------------
         # Publisher / Subscriber
@@ -375,6 +396,13 @@ class BaseHardware(Node):
                 'dry_run=false, aber allow_rs485=false. RS485 bleibt blockiert. '
                 'Setze allow_rs485=true erst nach aufgebocktem Radtest und Not-Aus-Pruefung.')
         elif not self.dry_run and self.allow_rs485:
+            # Stirbt dieses Programm oder haengt es, haelt sein Waechter die Motoren an. Ein Durchgang dauert auch an einem stummen
+            # Bus keine 14 Antwortfristen.
+            self.motor_guard = MotorGuard(
+                self.rs485_port, self.baudrate,
+                [write_frame(motor_id, self.command_register, self.stop_value)
+                 for motor_id in (self.left_motor_id, self.right_motor_id)],
+                silent_s=max(2.0, 20.0 * self.modbus_timeout_s))
             self._connect_modbus()
 
         self.get_logger().info(
@@ -504,6 +532,8 @@ class BaseHardware(Node):
 
     # ======================= Hauptupdate ===============================
     def _update(self):
+        if self.motor_guard is not None:
+            self.motor_guard.alive()
         # Watchdog zuerst und ausschliesslich gegen monotone Echtzeit. Ein
         # stehender/rueckwaerts springender ROS-Clock darf den Motor-Stopp
         # niemals ueberspringen.
@@ -587,6 +617,32 @@ class BaseHardware(Node):
         self.yaw = self._normalize_angle(self.yaw + w * dt)
         self.x += v * math.cos(self.yaw) * dt
         self.y += v * math.sin(self.yaw) * dt
+
+    def _resume_odometry(self):
+        """Nach einem Absturz dort weiterrechnen, wo der vorige Treiber aufgehoert hat.
+
+        WARUM: Der neue begann bei null, und fuer die Ortung sprang der Roboter dorthin. Die Motoren halten ohne Treiber ihre
+        Drehzahl und zaehlen weiter; aus dem gemerkten Stand der Encoder folgt genau der Weg, den niemand mitgelesen hat.
+        """
+        try:
+            known = json.loads(self.odometry_file.read_text())
+            if known['run'] != self.this_run:
+                return
+            self.encoder_tracker.resume(known)
+        except (OSError, ValueError, KeyError, TypeError):
+            return
+        self.x, self.y, self.yaw = self.encoder_tracker.x_m, self.encoder_tracker.y_m, self.encoder_tracker.yaw_rad
+        self.get_logger().warn('Nach einem Absturz neu gestartet: Der Weg geht dort weiter, wo er aufhoerte.')
+
+    def _remember_odometry(self):
+        if not self.encoder_tracker.initialized:
+            return
+        new = self.odometry_file.with_name(f'{self.odometry_file.name}.new')
+        try:
+            new.write_text(json.dumps({'run': self.this_run, **self.encoder_tracker.memory()}))
+            os.replace(new, self.odometry_file)
+        except OSError as error:
+            self.get_logger().warn(f'Weg nicht festgehalten: {error}', throttle_duration_sec=60.0)
 
     def _publish_odom(self, stamp, v: float, w: float):
         msg = Odometry()
@@ -760,6 +816,7 @@ class BaseHardware(Node):
                 self.get_logger().error(
                     f'RS485-Verbindung fehlgeschlagen: {self.rs485_port}')
                 return
+            self._hurry_the_adapter(client)
             self.modbus_client = client
             self.rs485_ready = True
         except Exception as exc:
@@ -947,6 +1004,19 @@ class BaseHardware(Node):
             f'Anfahrverhalten bestaetigt: Beschleunigen {self.accel_ms} ms, '
             f'Bremsen {self.decel_ms} ms, Startdrehzahl {self.start_speed_rpm} rpm.')
         return True
+
+    def _hurry_the_adapter(self, client):
+        """Der USB-Adapter soll jede Antwort sofort weitergeben.
+
+        WARUM: Ein FTDI-Chip wartet sonst bis zu 16 ms, ob noch etwas kommt, und jede Frage an einen Motor haelt den Treiber so lange
+        auf. Mit 20 statt 4 ms je Antwort kam der Weg der Raeder 12,7- statt 16,7-mal je Sekunde; gefahren und gehalten hat er auch
+        so (Simulation, 26.12.2026). An Amadeus setzte das eine udev-Regel auf 1 ms (docs/82-ftdi-latency.rules); hier kann sie
+        niemand vergessen. Andere Adapter kennen die Einstellung nicht und brauchen sie nicht.
+        """
+        try:
+            client.socket.set_low_latency_mode(True)
+        except (AttributeError, OSError, ValueError) as error:
+            self.get_logger().info(f'USB-Adapter ohne einstellbare Verzoegerung: {error}')
 
     def _ensure_rs485(self):
         """Verbindung selbstheilend halten.
@@ -1247,6 +1317,7 @@ class BaseHardware(Node):
             self.turns_right += update.right_delta_counts / self.encoder_counts_per_motor_revolution
         else:
             self.follow_watch.forget()
+        self._remember_odometry()
         if update.reason.startswith("unplausibles_delta") or \
                 update.reason.startswith("mehrdeutiges_delta"):
             self.get_logger().warn(f"Encoderprobe verworfen: {update.reason}")
@@ -1473,6 +1544,7 @@ class BaseHardware(Node):
                 self._write_motor_stop(self.right_motor_id)
             if self.modbus_client is not None:
                 self.modbus_client.close()
+            self.odometry_file.unlink(missing_ok=True)          # ein ordentliches Ende: der naechste beginnt bei null
         except Exception:
             pass
         super().destroy_node()

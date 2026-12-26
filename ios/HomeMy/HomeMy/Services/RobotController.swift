@@ -350,7 +350,7 @@ final class RobotController: NSObject, ObservableObject {
         case .succeeded:
             addLog(text, kind: .success)
         case .failed, .canceled:
-            let reason = MissionText.result(current.result).map { " – \($0)" } ?? ""
+            let reason = MissionText.reason(status).map { " – \($0)" } ?? ""
             addLog(text + reason, kind: current.state == .failed ? .warning : .info)
         case .idle:
             break

@@ -14,12 +14,47 @@ commands to the protection of homemy_l2 (/cmd_vel_smoothed) instead; from there
 they reach the motion gate.
 """
 
+import signal
+
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, EmitEvent, RegisterEventHandler
 from launch.conditions import IfCondition, UnlessCondition
+from launch.event_handlers import OnProcessExit
+from launch.events import matches_action
+from launch.events.process import SignalProcess
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+
+HEAL = {"output": "screen", "respawn": True, "respawn_delay": 1.0}        # a crashed program comes back by itself
+
+
+def runs(node):
+    """False before its start, and while it is gone and about to come back."""
+    return node.process_details is not None and not node._subprocess_protocol.complete.done()
+
+
+def start_anew_together(nodes):
+    """If one of Nav2's programs crashes, the others and their lifecycle manager start anew with it.
+
+    The manager notices after 4 s that one is gone, shuts the others down, and waits without a limit for the answer of the one that
+    is not there (Nav2 1.3.14, see homemy_l2/launch/l2.launch.py). A manager that only starts anew gives up at once, because three of
+    the four are active already. Nothing is lost with them: the way is planned anew every second, and the costmaps fill themselves.
+    """
+    leaving = set()             # stopped from here; their exit is no crash
+
+    def on_exit(gone):
+        def stop_the_others(_event, context):
+            if context.is_shutdown or gone in leaving:
+                leaving.discard(gone)
+                return []
+            others = [node for node in nodes if node is not gone and node not in leaving and runs(node)]
+            leaving.update(others)
+            return [EmitEvent(event=SignalProcess(signal_number=signal.SIGTERM, process_matcher=matches_action(node)))
+                    for node in others]
+        return stop_the_others
+
+    return [RegisterEventHandler(OnProcessExit(target_action=node, on_exit=on_exit(node))) for node in nodes]
 
 
 def generate_launch_description():
@@ -32,30 +67,30 @@ def generate_launch_description():
     bt_xml = PathJoinSubstitution([share, "config", "navigate_to_pose_no_recovery.xml"])
     costmaps = ((UnlessCondition, [params]), (IfCondition, [params, l2_layers]))
     managed = ["controller_server", "planner_server", "velocity_smoother", "bt_navigator"]
+    nav2 = [
+        *(Node(package="nav2_planner", executable="planner_server", name="planner_server",
+               parameters=files, condition=when(use_l2), **HEAL) for when, files in costmaps),
+        *(Node(package="nav2_controller", executable="controller_server", name="controller_server",
+               parameters=files, remappings=[("cmd_vel", "cmd_vel_nav_raw")], condition=when(use_l2), **HEAL)
+          for when, files in costmaps),
+        Node(package="nav2_velocity_smoother", executable="velocity_smoother", name="velocity_smoother", parameters=[params],
+             remappings=[("cmd_vel", "cmd_vel_nav_raw"), ("cmd_vel_smoothed", smoothed)], **HEAL),
+        Node(package="nav2_bt_navigator", executable="bt_navigator", name="bt_navigator",
+             parameters=[params, {"default_nav_to_pose_bt_xml": bt_xml}], **HEAL),
+        Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="lifecycle_manager_navigation",
+             parameters=[{"autostart": True, "node_names": managed, "bond_timeout": 4.0}], **HEAL),
+    ]
     return LaunchDescription(
         [
             DeclareLaunchArgument("nav2_params_file", default_value=PathJoinSubstitution([share, "config", "nav2.yaml"])),
             DeclareLaunchArgument("storage_root", default_value="~/.local/share/homemy"),
             DeclareLaunchArgument("use_l2", default_value="false"),
-            Node(package="nav2_map_server", executable="map_server", name="map_server",
-                 output="screen", parameters=[params]),
-            Node(package="nav2_amcl", executable="amcl", name="amcl", output="screen", parameters=[params]),
-            *(Node(package="nav2_planner", executable="planner_server", name="planner_server",
-                   output="screen", parameters=files, condition=when(use_l2)) for when, files in costmaps),
-            *(Node(package="nav2_controller", executable="controller_server", name="controller_server",
-                   output="screen", parameters=files, remappings=[("cmd_vel", "cmd_vel_nav_raw")], condition=when(use_l2))
-              for when, files in costmaps),
-            Node(package="nav2_velocity_smoother", executable="velocity_smoother", name="velocity_smoother",
-                 output="screen", parameters=[params],
-                 remappings=[("cmd_vel", "cmd_vel_nav_raw"), ("cmd_vel_smoothed", smoothed)]),
-            Node(package="nav2_bt_navigator", executable="bt_navigator", name="bt_navigator",
-                 output="screen", parameters=[params, {"default_nav_to_pose_bt_xml": bt_xml}]),
-            Node(package="nav2_lifecycle_manager", executable="lifecycle_manager",
-                 name="lifecycle_manager_navigation", output="screen",
-                 parameters=[{"autostart": True, "node_names": managed, "bond_timeout": 4.0}]),
-            Node(package="homemy_navigation", executable="door_path", name="door_path", output="screen"),
-            Node(package="homemy_navigation", executable="localization_manager", name="localization_manager",
-                 output="screen",
+            Node(package="nav2_map_server", executable="map_server", name="map_server", parameters=[params], **HEAL),
+            Node(package="nav2_amcl", executable="amcl", name="amcl", parameters=[params], **HEAL),
+            *nav2,
+            *start_anew_together(nav2),
+            Node(package="homemy_navigation", executable="door_path", name="door_path", **HEAL),
+            Node(package="homemy_navigation", executable="localization_manager", name="localization_manager", **HEAL,
                  parameters=[{"maps_root": [storage_root, "/maps"],
                               "last_pose_file": [storage_root, "/localization/last_pose.json"]}]),
         ]

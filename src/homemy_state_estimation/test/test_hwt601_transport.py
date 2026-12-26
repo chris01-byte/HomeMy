@@ -65,6 +65,22 @@ def link():
         yield transport
 
 
+@pytest.mark.parametrize('refuses', [None, ValueError, OSError])
+def test_the_adapter_is_told_to_hurry_and_may_refuse(refuses):
+    """An FTDI chip gathers answers for up to 16 ms. A pseudo-terminal and other chips do not know the setting."""
+    told = []
+
+    class Adapter(FakeSerial):
+        def set_low_latency_mode(self, on):
+            told.append(on)
+            if refuses is not None:
+                raise refuses('unknown')
+
+    transport = Hwt601SerialTransport('/dev/homemy_imu', 115200, 0.03, 0x50, serial_factory=Adapter)
+    transport.open()
+    assert told == [True] and transport.is_open
+
+
 def test_fragmented_reply_is_reassembled(link):
     original = link._serial.read
     link._serial.read = lambda length: original(min(length, 1))

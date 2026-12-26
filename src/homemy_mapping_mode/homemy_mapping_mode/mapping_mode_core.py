@@ -34,6 +34,7 @@ END_APP_STOP = "app_stop"
 END_INACTIVITY = "inactivity_timeout"
 END_FAULT = "fault"
 END_SHUTDOWN = "shutdown"
+END_MAP_LOST = "map_lost"           # slam_toolbox has crashed, and its map is gone
 
 BLOCK_NOT_READY = "not_ready"
 BLOCK_FAULT = "fault"
@@ -223,6 +224,14 @@ class MappingMode:
             self._end(END_INACTIVITY)
             return END_INACTIVITY
         return None
+
+    def map_lost(self) -> bool:
+        """Returns whether that ended the mode."""
+
+        if self.active:
+            self._end(END_MAP_LOST)
+            return True
+        return False
 
     def remaining(self, now: float) -> Optional[float]:
         if not self.active or self.last_activity_at is None:

@@ -276,10 +276,11 @@ class Ess23Bus:
 
 
 class PtyBusServer:
-    """Serves an Ess23Bus on a pseudo-terminal and links it to a fixed path."""
+    """Serves an Ess23Bus on a pseudo-terminal and links it to a fixed path. ``answer_s``: so long every answer takes."""
 
-    def __init__(self, bus: Ess23Bus, link_path: str) -> None:
+    def __init__(self, bus: Ess23Bus, link_path: str, answer_s: float = 0.0) -> None:
         self.bus = bus
+        self.answer_s = answer_s
         self.link_path = link_path
         self.master_fd, self.slave_fd = os.openpty()
         tty.setraw(self.slave_fd)  # no echo, no line handling, like a serial adapter
@@ -302,6 +303,7 @@ class PtyBusServer:
                 continue
             reply = self.bus.feed(data)
             if reply:
+                time.sleep(self.answer_s)
                 os.write(self.master_fd, reply)
 
     def close(self) -> None:

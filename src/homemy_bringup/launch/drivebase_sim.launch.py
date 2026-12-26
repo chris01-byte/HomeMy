@@ -18,6 +18,7 @@ from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def share(package, *parts):
@@ -31,6 +32,11 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("sim_id", default_value="driver_only"),
+            DeclareLaunchArgument(
+                "bus_answer_ms",
+                default_value="4.0",
+                description="So long a simulated motor takes to answer. 20: behind a USB adapter that nobody has told to hurry.",
+            ),
             DeclareLaunchArgument(
                 "unlocked",
                 default_value="false",
@@ -48,6 +54,7 @@ def generate_launch_description():
                         "drive_interface": "modbus",
                         "modbus_port_link": port,
                         "motor_ramps": True,            # they follow their ramp registers, like the real ones
+                        "bus_answer_ms": ParameterValue(LaunchConfiguration("bus_answer_ms"), value_type=float),
                     }
                 ],
             ),
@@ -56,6 +63,8 @@ def generate_launch_description():
                 executable="drivebase",
                 name="drivebase",
                 output="screen",
+                respawn=True,
+                respawn_delay=0.2,
                 condition=IfCondition(unlocked),
                 parameters=[delivered, share("homemy_simulation", "config", "sim_drivebase.yaml"), {"rs485_port": port}],
             ),
@@ -64,6 +73,8 @@ def generate_launch_description():
                 executable="drivebase",
                 name="drivebase",
                 output="screen",
+                respawn=True,
+                respawn_delay=0.2,
                 condition=UnlessCondition(unlocked),
                 parameters=[delivered, {"rs485_port": port}],
             ),

@@ -15,6 +15,8 @@ Standort und Wegplanung von HomeMy.
 | Karte gespeichert (gespeicherte Version = Live-Karte) | aus | Kartenserver lädt genau diese Version; AMCL startet an der letzten SLAM-Lage |
 | Start mit gespeicherter Karte | aus | neueste gespeicherte Version; AMCL startet an der zuletzt gesicherten Lage, wenn sie zu genau dieser Karte gehört; passt sie nicht, sucht der Roboter die ganze Karte ab |
 
+**Nach einem Absturz** kommen AMCL, Kartenserver und slam_toolbox leer zurück. Der Manager sieht jede Sekunde nach und richtet sie wieder ein; AMCL bekommt die letzte bekannte Lage plus den Weg der Räder seitdem. Ist er selbst abgestürzt, übernimmt er die Lage von AMCL, das weiterlief. Stürzt slam_toolbox während einer Kartierfahrt ab, ist seine Karte weg: Der Kartiermodus endet mit `map_lost`, damit es der Mensch merkt, und die Karte bis dahin lässt sich noch speichern ([Entscheidung](../../docs/decisions/2026-12-26-every-program-comes-back.md)).
+
 Im Stand rechnet AMCL nur auf Anfrage nach. Nach dem Setzen der Startlage fordert der Manager deshalb bis zu 30 Nachrechnungen an (`request_nomotion_update`), damit der Scan die Lage bestätigt oder widerlegt. Die gesicherte Lage gilt als genau (15 cm, 8°), weil sich ein ausgeschalteter Roboter nicht bewegt.
 
 ## Selbstfinden in der Karte
@@ -75,6 +77,8 @@ Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsi
 `launch/slam.launch.py` startet das Programm slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`; ein- und ausgeschaltet wird es allein vom `localization_manager`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.
 
 ## Fahren mit Nav2
+
+Stürzt eines der fünf Programme von Nav2 ab, starten alle fünf zusammen neu; der Auftrag geht danach weiter.
 
 `launch/navigation.launch.py` startet Kartenserver, AMCL, Planer (Theta*, als Ersatz NavFn), `door_path`, Regler (Regulated Pure Pursuit), Geschwindigkeitsglätter und `bt_navigator`. `config/nav2.yaml` folgt den bei Amadeus real gefahrenen Werten (Commit `05439c7`, Regler aus `71d3a87`):
 

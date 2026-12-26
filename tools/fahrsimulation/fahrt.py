@@ -157,6 +157,7 @@ class Fahrt:
         self.executor = SingleThreadedExecutor(context=stack["context"])
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
+        self.absturz = None
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         self.gesagt = ""
         self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
@@ -298,8 +299,8 @@ class Ausfall:
 
 
 class Absturz:
-    """Je Auftrag stürzt ein Programm mitten in der Arbeit ab (kill -9): „bt_navigator“ nach 1,5 m Fahrt, „table_approach@approaching_table“
-    3 s nach dem Beginn dieses Abschnitts. Mehrere in einem Auftrag mit +."""
+    """Je Auftrag stürzt ein Programm mitten in der Arbeit ab (kill -9): „bt_navigator“ nach 1,5 m Fahrt, „drivebase@0.5“ nach 0,5 m,
+    „table_approach@approaching_table“ 3 s nach dem Beginn dieses Abschnitts. Mehrere in einem Auftrag mit +."""
 
     def __init__(self, f, liste):
         self.f, self.liste, self.auftrag, self.offen = f, liste, None, []
@@ -314,11 +315,10 @@ class Absturz:
         abschnitt = self.f.status["mission"]["mission"]["phase"]
         for eintrag in list(self.offen):
             name, wann, seit = eintrag
-            if wann and wann != abschnitt:
-                eintrag[2] = None
-            elif wann and seit is None:
-                eintrag[2] = jetzt
-            elif jetzt - seit >= 3.0 if wann else weg >= self.weg + 1.5:
+            nach_metern = not wann or wann.replace(".", "").isdigit()
+            if not nach_metern:
+                eintrag[2] = (seit or jetzt) if wann == abschnitt else None
+            if weg >= self.weg + float(wann or 1.5) if nach_metern else seit and jetzt - seit >= 3.0:
                 self.offen.remove(eintrag)
                 pids = [int(p.name) for p in programme(self.f.node.context.get_domain_id(), [name])]
                 for pid in pids:
@@ -596,7 +596,8 @@ def kartieren(f, args):
 
 
 def zu_ende(f, frist, wohin, dort):
-    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt dieser Prüfung hat ihn beendet, er ist noch einmal zu geben."""
+    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet, er ist noch einmal zu
+    geben."""
     beginn = time.monotonic()
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
@@ -608,6 +609,10 @@ def zu_ende(f, frist, wohin, dort):
                 break
         if f.rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {f.rek.zustand['touched']}")
+        if f.absturz and f.status["mission"]["mission"]["state"] == "idle":
+            f.rek.ereignis("Der Auftrag ist mit seinem Programm abgestürzt. Ein Mensch gibt ihn noch einmal.")
+            f.warte(5.0)
+            return False
         if time.monotonic() - beginn > frist:
             raise Gescheitert(f"nach {frist:.0f} s nicht in {wohin}, noch {math.dist(dort, f.lage()[:2]):.2f} m entfernt")
     if f.nothalt is not None and f.nothalt.loesen():
@@ -692,7 +697,7 @@ def raum(f, args):
     f.nothalt = Nothalt(f, args.nothalt.split(",")) if args.nothalt else None
     f.begegnungen = Begegnungen(f, args.menschen.split(","), args.begegnungen) if args.menschen else None
     ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
-    absturz = Absturz(f, args.absturz.split(",")) if args.absturz else None         # noqa: F841 (lebt durch seine Uhr)
+    f.absturz = Absturz(f, args.absturz.split(",")) if args.absturz else None
     try:
         for name in args.ziel.split(","):
             f.auftrag += 1

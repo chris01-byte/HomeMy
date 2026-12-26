@@ -116,6 +116,8 @@ struct MissionStatus: Decodable, Equatable, Sendable {
     let ok: Bool
     let requestID: String?
     let message: String
+    /// Worauf der Roboter wartet oder warum es nicht ging, in seinen Worten. Ältere Software schickt das Feld nicht.
+    let hint: String?
     let mission: MissionSnapshot
     let startBlockReason: String?
     let time: Double
@@ -126,6 +128,7 @@ struct MissionStatus: Decodable, Equatable, Sendable {
         case ok
         case requestID = "request_id"
         case message
+        case hint
         case mission
         case startBlockReason = "start_block_reason"
         case time
@@ -135,6 +138,7 @@ struct MissionStatus: Decodable, Equatable, Sendable {
         schemaVersion == 1 &&
             MissionStatus.knownEvents.contains(event) &&
             !message.isEmpty &&
+            (hint.map { !$0.isEmpty } ?? true) &&
             time.isFinite &&
             (startBlockReason.map { !$0.isEmpty } ?? true) &&
             mission.isValid
@@ -236,6 +240,11 @@ enum MissionText {
         case .none:
             return nil
         }
+    }
+
+    /// Warum es nicht weitergeht oder ging. Der Roboter weiß es genauer als der Vertrag, seine Worte gehen vor.
+    static func reason(_ status: MissionStatus) -> String? {
+        status.hint ?? result(status.mission.result)
     }
 
     static func result(_ result: String?) -> String? {

@@ -98,7 +98,7 @@ Published at least once per second and on every change, reliable and latched for
 | `controller_connected` | whether the wireless controller is connected |
 | `auto_end_timeout_s` | seconds without controller input after which mapping mode ends by itself; greater than zero |
 | `auto_end_remaining_s` | seconds left while `active`; null while `off` |
-| `last_end_reason` | null, `app_disable`, `app_stop`, `inactivity_timeout`, `fault`, or `shutdown` |
+| `last_end_reason` | null, `app_disable`, `app_stop`, `inactivity_timeout`, `fault`, `shutdown`, or `map_lost`: the program that draws the map has crashed. What was mapped until then can still be saved |
 | `enable_block_reason` | null, or the reason why `enable` would be refused now: `not_ready`, `fault`, or `shutting_down` |
 | `time` | robot time in seconds |
 
@@ -168,6 +168,7 @@ Published at least twice per second and on every change, reliable and latched.
   "ok": true,
   "request_id": null,
   "message": "Auftrag läuft.",
+  "hint": null,
   "mission": {
     "state": "running",
     "command": "go_to_room",
@@ -187,6 +188,7 @@ Published at least twice per second and on every change, reliable and latched.
 | Field | Values |
 | --- | --- |
 | `event` | `status`, `go_to_room_result`, `go_to_table_result`, `cancel_result`, `command_result` (a refused, malformed command) |
+| `hint` | null, or a sentence or two for people: what the robot waits for, or why it did not get there. The app shows it. `message` ends with the same words (added 2026-12-26; until then the app showed neither) |
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
 | `mission.command` | `go_to_room`, `go_to_table` |
 | `mission.phase` | while running: `starting`, `leaving_table`, `driving`, `approaching_table`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
@@ -195,7 +197,7 @@ Published at least twice per second and on every change, reliable and latched.
 
 `arrived` means at the place. If the robot could not turn there as the goal says, not even in the last attempt, `message` says so.
 
-In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are null, and `attempt` and `max_attempts` are 0.
+In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are null, and `attempt` and `max_attempts` are 0. If the mission manager has crashed during an order, the order is gone, and `hint` asks for it once more.
 
 ### Rules for the Robot
 

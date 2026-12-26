@@ -264,6 +264,32 @@ def test_a_canceled_order_does_not_take_the_next_one_with_it(robot, pause):
     assert node.nav.asked == [] and node.mission.running and r.sent() == (2, 1, 0)
 
 
+def test_a_new_one_of_this_program_ends_what_the_crashed_one_has_left_behind(robot):
+    """The goals of the crashed one still ran. Nav2 steered on while the next order went away from the table, and that ended."""
+
+    r, node, asked = robot, robot.node, []
+
+    def client(name, ready, running=()):
+        def call_async(request):
+            asked.append((name, bytes(request.goal_info.goal_id.uuid)))
+            answer = SimpleNamespace(result=lambda: SimpleNamespace(goals_canceling=list(running)))
+            return SimpleNamespace(add_done_callback=lambda callback: callback(answer))
+        return SimpleNamespace(service_is_ready=lambda: ready, call_async=call_async)
+
+    node.leftovers = [client("table", True), client("leave", False)]
+    r.later(1.0)
+    assert asked == [("table", bytes(16))]      # once, and without an id: all of them
+    assert r.said[-1]["mission"]["state"] == "idle" and r.said[-1]["hint"] is None and r.said[-1]["message"] == "Kein Auftrag."
+    node.leftovers.append(client("nav", True, ["the goal of the crashed one"]))
+    r.later(1.5)
+    assert r.said[-1]["mission"]["state"] == "idle" and "noch einmal" in r.said[-1]["hint"]
+    r.order(ROOM)
+    r.later(0.4)
+    assert node.goal_epoch == 1 and r.said[-1]["hint"] is None
+    r.later(0.1)
+    assert node.leftovers == []                 # from now on the goals are its own
+
+
 def test_nothing_is_lost_while_the_way_from_the_table_waits_for_somebody_behind_the_robot(robot):
     r, node = robot, robot.node
     r.order(ROOM)

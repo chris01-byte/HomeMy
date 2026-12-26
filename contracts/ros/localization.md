@@ -13,6 +13,7 @@ Says whether the position on the map can be trusted, and whether the robot stand
 | --- | --- | --- |
 | `/homemy/localization/ready` | `std_msgs/Bool`, 5 Hz | the position is trusted. Silent for 1 s: it is not |
 | `/homemy/localization/moved` | `std_msgs/Header`, once, not latched | the robot may stand somewhere else than its wheels say. `frame_id`: `moved`, or `unknown` if nobody can exclude it |
+| `/homemy/localization/map_lost` | `std_msgs/Empty`, once, not latched | slam_toolbox has crashed, and its map is gone. Mapping mode ends (`map_lost`), so that the person knows; the map manager still has the last picture of the map, which can be saved |
 | `/homemy/localization/look_again` | `std_msgs/String`, to the manager | the robot does not get on: compare the scan with the map again |
 | `/homemy/localization/status_json` | `std_msgs/String`, latched | mode, reason, position, for the app and the log |
 

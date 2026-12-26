@@ -84,7 +84,7 @@ The driver can tell the difference only if its values are not those after switch
 
 ### Known Gap: No Watchdog in the Motors
 
-As far as known, an ESS23-RS keeps its last commanded speed until it receives a stop. If the driver process dies or the USB adapter fails while the robot moves, software can no longer stop it. The simulation reproduces this: with the bus cut, the simulated motors keep turning. On the prototype the external hardware emergency-stop switch covers this case (owner decision 2026-11-20). On a robot with a PMU the motion gate has the power cut (2026-12-25, `../ros/motion-gate.md`, rule 8). H5 checks in the motor manual and on the motor whether a stop on communication loss can be configured.
+As far as known, an ESS23-RS keeps its last commanded speed until it receives a stop. If the USB adapter or the computer fails while the robot moves, software can no longer stop it. If only the driver process dies or hangs, its guard process stops both motors, 10 to 15 ms after the crash or 2.3 s after the last sign of life, and the driver starts again (2026-12-26, `../../docs/decisions/2026-12-26-every-program-comes-back.md`). Without that the robot drove on by 1.6 m into a cabinet, in the simulation. The simulation reproduces this: with the bus cut, the simulated motors keep turning. On the prototype the external hardware emergency-stop switch covers this case (owner decision 2026-11-20). On a robot with a PMU the motion gate has the power cut (2026-12-25, `../ros/motion-gate.md`, rule 8). H5 checks in the motor manual and on the motor whether a stop on communication loss can be configured.
 
 ## Validation
 

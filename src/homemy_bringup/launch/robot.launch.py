@@ -116,6 +116,8 @@ def generate_launch_description():
                 package="homemy_boot_manager",
                 executable="lifecycle_bridge",
                 name="lifecycle_bridge",
+                respawn=True,
+                respawn_delay=1.0,
                 output="screen",
                 condition=IfCondition(LaunchConfiguration("use_lifecycle_bridge")),
             ),
@@ -126,6 +128,10 @@ def generate_launch_description():
                 executable="drivebase",
                 name="drivebase",
                 output="screen",
+                # Without it the motors keep their last speed. After a crash the robot drove on by 1.6 m into a cabinet; now the new
+                # driver stops them first of all (simulation, 2026-12-26).
+                respawn=True,
+                respawn_delay=0.2,
                 parameters=[
                     share("homemy_drivebase", "config", "homemy_drivebase.yaml"),
                     local,

@@ -63,6 +63,8 @@ def generate_launch_description():
                 package="homemy_map_manager",
                 executable="homemy_map_manager",
                 name="homemy_map_manager",
+                respawn=True,
+                respawn_delay=1.0,
                 output="screen",
                 parameters=[
                     _config("homemy_map_manager", "homemy_map_manager.yaml"),
@@ -73,6 +75,8 @@ def generate_launch_description():
                 package="homemy_room_manager",
                 executable="homemy_room_manager",
                 name="homemy_room_manager",
+                respawn=True,
+                respawn_delay=1.0,
                 output="screen",
                 parameters=[
                     _config("homemy_room_manager", "homemy_room_manager.yaml"),
@@ -83,6 +87,8 @@ def generate_launch_description():
                 package="homemy_mapping_mode",
                 executable="mapping_mode_manager",
                 name="homemy_mapping_mode",
+                respawn=True,
+                respawn_delay=1.0,
                 output="screen",
                 parameters=[
                     _config("homemy_mapping_mode", "homemy_mapping_mode.yaml"),
@@ -97,6 +103,8 @@ def generate_launch_description():
                 package="rosbridge_server",
                 executable="rosbridge_websocket",
                 name="homemy_app_bridge",
+                respawn=True,
+                respawn_delay=1.0,
                 output="screen",
                 parameters=[
                     {

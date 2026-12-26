@@ -26,6 +26,8 @@ def generate_launch_description():
                 package="slam_toolbox",
                 executable="async_slam_toolbox_node",
                 name="slam_toolbox",
+                respawn=True,
+                respawn_delay=1.0,
                 namespace="",
                 output="screen",
                 parameters=[LaunchConfiguration("slam_params_file"), {"use_lifecycle_manager": False}],

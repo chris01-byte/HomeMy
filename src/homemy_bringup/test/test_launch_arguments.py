@@ -15,6 +15,7 @@ from collections import defaultdict
 from launch import LaunchContext
 from launch.launch_description_sources import get_launch_description_from_python_launch_file
 from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
+from launch_ros.actions import Node
 
 SRC = pathlib.Path(__file__).resolve().parents[2]
 SHARED = {
@@ -54,3 +55,19 @@ def test_a_robot_with_a_pmu_starts_without_the_bridge_that_only_says_fixed_value
     context.launch_configurations["use_lifecycle_bridge"] = "false"
     assert bridge.condition.evaluate(context) is False
     assert pmu_topic_of_the_motion_gate(profile, context) == "/pmu/status"      # nothing moves unless the PMU has enabled motion
+
+
+def test_every_program_of_the_robot_comes_back_after_a_crash():
+    """The owner's requirement of 2026-12-22 (docs/decisions/2026-12-22-self-healing.md). Only those of the L2 did, the small LiDAR
+    and the watchdog of the controller. Without the driver the motors kept their last speed (2026-12-26). The L2 has its own test."""
+
+    robot = SRC / "homemy_bringup" / "launch" / "robot.launch.py"
+    text = robot.read_text()
+    files = {robot, *(SRC / package / "launch" / name for package, name in
+                      re.findall(r'(?:include|share)\(\s*"(homemy_\w+)",(?:\s*"launch",)?\s*"(\w+\.launch\.py)"', text))}
+    assert {path.name for path in files} >= {"app_backend.launch.py", "navigation.launch.py", "motion_gate.launch.py", "mission.launch.py",
+                                             "stl27l.launch.py", "scan_mask.launch.py", "imu.launch.py", "manual_drive.launch.py"}
+    nodes = [entity for path in files if path.name != "l2.launch.py"
+             for entity in get_launch_description_from_python_launch_file(str(path)).entities if isinstance(entity, Node)]
+    assert len(nodes) >= 25
+    assert [node.node_executable for node in nodes if not node._ExecuteLocal__respawn] == []

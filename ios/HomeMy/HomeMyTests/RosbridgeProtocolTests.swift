@@ -354,7 +354,7 @@ struct RosbridgeProtocolTests {
 
     @Test
     func knownReasonsHaveGermanTexts() {
-        for reason in ["app_disable", "app_stop", "inactivity_timeout", "fault", "shutdown"] {
+        for reason in ["app_disable", "app_stop", "inactivity_timeout", "fault", "shutdown", "map_lost"] {
             let text = MappingModeText.endReason(reason)
             #expect(text != nil)
             #expect(text?.contains(reason) == false)
