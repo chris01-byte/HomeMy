@@ -238,6 +238,32 @@ def test_when_nobody_answers_any_more_the_order_ends(robot):
     assert r.said[-1]["mission"]["result"] == "goal_rejected" and r.active[-1] is False
 
 
+@pytest.mark.parametrize("pause", [1.0, 6.0, 300.0])
+def test_a_canceled_order_does_not_take_the_next_one_with_it(robot, pause):
+    """Asked for the result of the old goal, Nav2 said "canceled", and that counted for the new order: after every cancel and every
+    emergency stop an order that came more than 5 s later ended at once (found by the L2 session, 2026-12-26)."""
+
+    r, node = robot, robot.node
+    r.order(ROOM)
+    r.later(0.4)
+    node.leave.accept()
+    node.leave.finish(DONE)
+    r.later(0.1)
+    node.nav.accept()
+    r.later(1.0)
+    node._cancel("emergency_stop")
+    assert node.nav.canceled == 1 and r.said[-1] is not None
+    node.nav.finish(GoalStatus.STATUS_CANCELED)
+    r.later(pause)
+    assert node.mission.result == "emergency_stop"
+    node.nav.asked.clear()
+    r.order(ROOM)
+    for _ in range(4):
+        r.later(0.1)
+        node.nav.finish(GoalStatus.STATUS_CANCELED)             # whoever asks for the old goal hears this
+    assert node.nav.asked == [] and node.mission.running and r.sent() == (2, 1, 0)
+
+
 def test_nothing_is_lost_while_the_way_from_the_table_waits_for_somebody_behind_the_robot(robot):
     r, node = robot, robot.node
     r.order(ROOM)
