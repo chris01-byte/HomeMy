@@ -22,7 +22,7 @@ from rclpy.qos import (
     qos_profile_sensor_data,
 )
 from sensor_msgs.msg import Joy
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Empty, String
 
 from homemy_mapping_mode.mapping_mode_core import (
     CommandError,
@@ -60,6 +60,7 @@ class MappingModeManager(Node):
         self.declare_parameter("joy_topic", "/joy")
         self.declare_parameter("controller_link_topic", "")     # /homemy/controller/link, as for the motion gate
         self.declare_parameter("lifecycle_state_topic", "/homemy/lifecycle/state")
+        self.declare_parameter("map_lost_topic", "/homemy/localization/map_lost")
         self.declare_parameter("auto_end_timeout_s", 300.0)
         self.declare_parameter("controller_timeout_s", 0.5)
         self.declare_parameter("controller_deadzone", 0.2)
@@ -92,6 +93,7 @@ class MappingModeManager(Node):
         self.create_subscription(
             String, value("lifecycle_state_topic"), self._on_lifecycle, LATCHED_QOS
         )
+        self.create_subscription(Empty, value("map_lost_topic"), self._on_map_lost, COMMAND_QOS)
         self.create_timer(tick_period_s, self._on_tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
         self.get_logger().info(
@@ -125,6 +127,11 @@ class MappingModeManager(Node):
 
     def _on_link(self, message: Bool) -> None:
         self.controller.update_link(bool(message.data), time.monotonic())
+
+    def _on_map_lost(self, _message: Empty) -> None:
+        if self.mode.map_lost():
+            self.get_logger().warning("Kartiermodus beendet: slam_toolbox ist abgestürzt, die Karte ist bis hierher noch zu speichern.")
+            self._publish(force=True)
 
     def _on_joy(self, message: Joy) -> None:
         now = time.monotonic()

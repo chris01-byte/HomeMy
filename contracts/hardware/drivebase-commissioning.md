@@ -48,7 +48,7 @@ Do not reuse source values for wheel radius, effective track width, gear ratio, 
 2. H1: perform read-only controller identification and encoder-register checks with no motor command.
 3. H2: verify encoder units, word order, signs, and controller configuration using the approved read-only or lifted-wheel procedure.
 4. H3: after explicit approval, perform a bounded, low-speed raised-wheel direction and watchdog check. Then verify that the controllers forget what was written once they have no power: switch their power off and on, and read them with `ess23_readonly_check`. It must not show the ramps of the driver (99 ms). Otherwise the driver cannot notice the emergency-stop switch. Last, with both wheels turning slowly, pull the bus plug of one motor: the driver must stop the other one and report the right side as `cannot_stop`. Then press the emergency stop.
-5. H4: calibrate straight travel and turning against independent external references; use both short and long distances to separate fixed offsets from scale error.
+5. H4: calibrate straight travel and turning against independent external references, the radius first; use both short and long distances to separate fixed offsets from scale error. In the simulation the wheels count 3.2 % too much of every turn (54 turns, 0.25 degrees of scatter), on Amadeus it was 1.7 %; uncorrected, a narrow door is lost after turning round in a room that the map hardly knows (2026-12-26). Steps and formulas: `../../docs/runbooks/first-bring-up.md`, 7.3.
 6. H5: verify stale feedback, transport fault, controller reset, reconnect, emergency stop, start, and shutdown behavior all close the motion gate.
 
 Any failed stage keeps real motion disabled. A failed or ambiguous measurement is a result, not a parameter-change invitation.
@@ -84,7 +84,7 @@ The driver can tell the difference only if its values are not those after switch
 
 ### Known Gap: No Watchdog in the Motors
 
-As far as known, an ESS23-RS keeps its last commanded speed until it receives a stop. If the driver process dies or the USB adapter fails while the robot moves, software can no longer stop it. The simulation reproduces this: with the bus cut, the simulated motors keep turning. On the prototype the external hardware emergency-stop switch covers this case (owner decision 2026-11-20). On a robot with a PMU the motion gate has the power cut (2026-12-25, `../ros/motion-gate.md`, rule 8). H5 checks in the motor manual and on the motor whether a stop on communication loss can be configured.
+As far as known, an ESS23-RS keeps its last commanded speed until it receives a stop. If the USB adapter or the computer fails while the robot moves, software can no longer stop it. If only the driver process dies or hangs, its guard process stops both motors, 10 to 15 ms after the crash or 0.7 s after the last sign of life, and the driver starts again (2026-12-26, `../../docs/decisions/2026-12-26-every-program-comes-back.md`). Without that the robot drove on by 1.6 m into a cabinet, in the simulation. The simulation reproduces this: with the bus cut, the simulated motors keep turning. On the prototype the external hardware emergency-stop switch covers this case (owner decision 2026-11-20). On a robot with a PMU the motion gate has the power cut (2026-12-25, `../ros/motion-gate.md`, rule 8). H5 checks in the motor manual and on the motor whether a stop on communication loss can be configured.
 
 ## Validation
 

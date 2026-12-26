@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import rclpy
 from rcl_interfaces.msg import Parameter as ParameterMsg, ParameterType, ParameterValue
@@ -241,18 +242,30 @@ def _environment(domain: int) -> dict:
     return env
 
 
-_DOMAINS = random.sample(range(101, 200), 99)
+_DOMAINS = random.sample(range(1, 102), 101)
+
+
+def udp_ports_taken() -> set[int]:
+    return {int(line.split()[1].split(":")[1], 16) for line in open("/proc/net/udp").read().splitlines()[1:]}
 
 
 def own_domain() -> int:
-    """A ROS domain that no other simulated robot of this test run has.
+    """A ROS domain that nobody on this computer uses. The robot has 0.
 
     Drawn by lot for each, two that ran side by side now and then had the same one, and the app got the map of the other
     robot (build server, 2026-12-24).
+
+    The programs of a domain find each other through one port, 7400 + 250 x domain. Up to domain 101 it is theirs. Above, Linux gives
+    it to any program that asks for some port, and one simulated robot asks a hundred times. If it is gone, they never hear each other
+    (measured 2026-12-26).
     """
 
-    _DOMAINS.insert(0, _DOMAINS.pop())
-    return _DOMAINS[0]
+    taken = udp_ports_taken()
+    for _ in _DOMAINS:
+        _DOMAINS.insert(0, _DOMAINS.pop())
+        if 7400 + 250 * _DOMAINS[0] not in taken:
+            return _DOMAINS[0]
+    raise RuntimeError("no free ROS domain below 102")
 
 
 def _free_port() -> int:
@@ -371,6 +384,21 @@ def launched_plain(launch_file: str, arguments: list[str]):
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
+
+
+def crash(stack, program: str, how: int = signal.SIGKILL) -> None:
+    """End a program of this launch in the middle of its work, like a fault in it: kill -9. With SIGSTOP it hangs instead."""
+
+    domain, killed = f"ROS_DOMAIN_ID={stack['context'].get_domain_id()}".encode(), 0
+    for folder in Path("/proc").iterdir():
+        try:
+            if (folder.name.isdigit() and domain in (folder / "environ").read_bytes().split(b"\0")
+                    and any(Path(part).name == program and "/lib/" in part for part in (folder / "cmdline").read_text().split("\0"))):
+                os.kill(int(folder.name), how)
+                killed += 1
+        except OSError:
+            continue
+    assert killed, f"{program} does not run"
 
 
 def set_parameter(stack, node_name: str, name: str, value) -> None:

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import signal
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -22,7 +23,7 @@ from nav_msgs.msg import Odometry
 from rclpy.executors import SingleThreadedExecutor
 from std_msgs.msg import String
 
-from e2e_support import launched_plain, set_parameter
+from e2e_support import crash, launched_plain, set_parameter
 
 
 class Bench:
@@ -318,6 +319,41 @@ def test_after_a_short_cut_of_the_bus_the_robot_soon_stops_and_knows_how_far_it_
             print(f"RESULT cut bus: {100 * whole:.1f} cm, {100 * after:.1f} of them after the bus was back; the wheels told {100 * told:.1f} cm")
             assert whole > 0.08 and after < 0.12
             assert abs(told - whole) < 0.02, (told, whole)
+        finally:
+            bench.close()
+
+
+@pytest.mark.parametrize("how, at_most_m", [(signal.SIGKILL, 0.05), (signal.SIGSTOP, 0.15)])
+def test_a_driver_that_crashes_or_hangs_leaves_no_robot_rolling_and_the_next_one_knows_the_way(how, at_most_m):
+    """Without a driver the motors keep their last speed: the robot drove 1.6 m on into a cabinet, and the odometry of a driver started
+    by hand began at zero again (whole software, simulation, 2026-12-26). Its guard stops them, at once after a crash and after 0.7 s
+    without a sign of life."""
+
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+        bench = Bench(stack)
+        try:
+            bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["encoder_feedback_ok"] and bench.odom is not None, 30,
+                             "the driver reads the counters")
+            bench.spin(0.3, (0.0, 0.0))
+            bench.steadily(1.5, (0.10, 0.0))
+            began, before = bench.truth[-1], bench.odom
+            crash(stack, "drivebase", how)
+            bench.spin(0.3)                                                 # what the old one had already said still arrives
+            bench.drive_state = None
+            bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["encoder_feedback_ok"], 20, "a new driver")
+            bench.spin(0.5)
+            stood = bench.truth[-1]
+            bench.spin(0.5)
+            whole, told = math.dist(began[1:3], bench.truth[-1][1:3]), math.dist(before[:2], bench.odom[:2])
+            print(f"RESULT driver gone by {how.name}: {100 * whole:.1f} cm; the wheels told {100 * told:.1f} cm")
+            assert whole < at_most_m
+            assert math.dist(stood[1:3], bench.truth[-1][1:3]) < 0.002      # it stands, although nobody has told it to
+            assert abs(told - whole) < 0.02, (told, whole)
+            assert bench.drive_state["turning"] is None and bench.drive_state["cannot_stop"] is None
+            bench.steadily(1.0, (0.10, 0.0))                                # and goes on when it is told to
+            assert bench.moved(0.8)[0] > 0.06
+            print(f"RESULT longest time without a sign of life: {1000 * bench.drive_state['longest_gap_s']:.0f} ms")
+            assert 0.0 < bench.drive_state["longest_gap_s"] < 0.4
         finally:
             bench.close()
 

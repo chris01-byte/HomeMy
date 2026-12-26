@@ -13,7 +13,9 @@ Startprofile für HomeMy.
 | `imu_sim.launch.py` | IMU-Leser und Drehraten-Aufbereitung an einem simulierten Sensor, dazu der Antriebstreiber an simulierten Motoren | Vergleich Gyro gegen Räder; mit `use_imu_fusion:=true` die Odometrie mit Gyro |
 | `drive_sim.launch.py` | die Roboterseite der App plus Robotermodell, Antriebstreiber an simulierten Motoren, LiDAR-Vereinheitlichung und -Maske, Bewegungsfreigabe, Controller-Profil, slam_toolbox, Lokalisierungs-Manager mit AMCL, Nav2, Auftragssteuerung, und den Prüfstand mit simuliertem Bediener | Fahren, Kartieren und „Fahre zu Raum“ in der Simulation (Stufe S2) |
 
-Keines der Profile startet einen echten Treiber. Nur in `drive_sim` gibt es einen Fahrbefehl, und der geht an den simulierten Antrieb.
+**Jedes Programm des Roboters startet nach einem Absturz von selbst neu** ([Entscheidung](../../docs/decisions/2026-12-26-every-program-comes-back.md)). `test/test_launch_arguments.py` sieht nach, dass keines vergessen wird.
+
+Keines der Simulationsprofile startet einen echten Treiber. Nur in `drive_sim` gibt es einen Fahrbefehl, und der geht an den simulierten Antrieb.
 
 ## Fahren und Kartieren in der Simulation
 

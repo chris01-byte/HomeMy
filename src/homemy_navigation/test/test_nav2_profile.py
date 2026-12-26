@@ -121,10 +121,24 @@ def test_the_controller_drives_the_door_path_or_the_planners_path():
     assert smooth.get("server_name") == "door_path" and 'executable="door_path"' in LAUNCH
     assert smooth.get("unsmoothed_path") == copy.get("value") == "{path}"
     assert smooth.get("smoothed_path") == "{" + copy.get("output_key") + "}" == follow.get("path")
-    [either] = [e for e in tree.iter("Fallback") if smooth in list(e)]
-    assert list(either) == [smooth, copy]                       # the copy only when the door path fails
+    [either] = [e for e in tree.iter("Fallback") if copy in list(e)]
+    asked, instead = list(either)
+    assert [e.tag for e in asked.iter()] == ["RetryUntilSuccessful", "Timeout", "SmoothPath"] and instead is copy
+    assert int(asked.get("num_attempts")) > 1                   # the copy only when the door path fails, asked more than once
     first, *planning = [e.get("path") for e in tree.iter("ComputePathToPose")]
     assert first == "{another}" and {*planning, *(e.get("path") for e in tree.iter("IsPathValid"))} == {"{path}"}
+
+
+def test_no_question_to_door_path_is_waited_for_without_an_end():
+    """server_timeout only counts until it has taken the question. It crashed while it worked on the answer, and the robot followed its old
+    path, past the goal, until the L2 stopped it (whole software, 2026-12-26). The programs of Nav2 are killed together with the tree."""
+
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    questions = [e for e in tree.iter() if e.get("server_name")]
+    assert sorted(e.get("server_name") for e in questions) == ["door_path", "plan_from_behind"]
+    for question in questions:
+        [limit] = [e for e in tree.iter("Timeout") if question in list(e)]
+        assert int(question.get("server_timeout")) < int(limit.get("msec")) <= 10000
 
 
 def test_when_the_path_is_tight_the_planner_is_asked_for_another_one():

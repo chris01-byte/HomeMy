@@ -114,6 +114,8 @@ class MapScorer:
             ~self.occupied) * self.resolution
         traversable = self.grid == 0
         self.clearance = distance_transform_edt(traversable) * self.resolution
+        # Bis zur naechsten unbekannten Zelle; ausserhalb der Karte ist alles unbekannt.
+        self.unknown_distance = distance_transform_edt(np.pad(self.grid >= 0, 1))[1:-1, 1:-1] * self.resolution
         self.origin_x = float(origin_x)
         self.origin_y = float(origin_y)
         self.origin_yaw = float(origin_yaw)
@@ -160,6 +162,22 @@ class MapScorer:
             & (self.clearance[rows[inside], columns[inside]]
                >= self.robot_clearance_m))
         return valid
+
+    def known(self, laser_points: np.ndarray, pose, *,
+              laser_translation_x: float, laser_translation_y: float,
+              laser_yaw_rad: float, margin_m: float = 0.15) -> np.ndarray:
+        """Welche Punkte des Scans auf bekannten Boden oder an eine bekannte Wand fallen, auch wenn die Lage etwas danebenliegt.
+
+        Was jenseits des Kartenrands liegt, spricht weder fuer eine Lage noch dagegen.
+        """
+        points = transform_points(np.asarray(laser_points, dtype=np.float64), laser_translation_x, laser_translation_y, laser_yaw_rad)
+        cosine, sine = math.cos(pose[2]), math.sin(pose[2])
+        rows, columns, inside = self.world_to_grid_arrays(
+            pose[0] + cosine * points[:, 0] - sine * points[:, 1], pose[1] + sine * points[:, 0] + cosine * points[:, 1])
+        known = np.zeros(len(points), dtype=bool)
+        cells = rows[inside], columns[inside]
+        known[inside] = (self.wall_distance[cells] < margin_m) | (self.unknown_distance[cells] > margin_m)
+        return known
 
     def score(
             self, pose_x: np.ndarray, pose_y: np.ndarray,

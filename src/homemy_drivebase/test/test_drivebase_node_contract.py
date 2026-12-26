@@ -7,13 +7,22 @@ Hier werden sicherheitskritische Verdrahtungen geprueft, ohne rclpy zu importier
 """
 
 import ast
+import json
 import math
+import os
+import re
+import sys
+import tempfile
 import time
 from pathlib import Path
 import unittest
 
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PACKAGE_ROOT))
+
+from homemy_drivebase.encoder_odometry import EncoderOdometry  # noqa: E402
+
 NODE_PATH = PACKAGE_ROOT / 'homemy_drivebase' / 'drivebase_node.py'
 CONFIG_PATH = PACKAGE_ROOT / 'config' / 'homemy_drivebase.yaml'
 
@@ -31,7 +40,7 @@ def method_class(*names):
     """Kompiliert ausgewaehlte Node-Methoden in eine ROS-freie Testklasse."""
     source = NODE_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
-    wanted = set(names)
+    wanted = set(names) | {'_sign_of_life', '_judge_who_turns_on', '_name_of'}      # die ruft fast jede andere
     methods = [
         node for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name in wanted]
@@ -52,9 +61,13 @@ def method_class(*names):
             self.args = args
     namespace = {
         'WheelCommand': AnnotationCommand, 'EncoderUpdate': UpdateResult,
-        'time': time, 'math': math, 'Twist': object}
+        'time': time, 'math': math, 'Twist': object,
+        'json': json, 'os': os, 're': re, 'tempfile': tempfile, 'Path': Path}
     module = ast.fix_missing_locations(ast.Module(body=[dummy], type_ignores=[]))
     exec(compile(module, str(NODE_PATH), "exec"), namespace)
+    namespace["Dummy"].motor_guard = None
+    namespace["Dummy"].started = frozenset()
+    namespace["Dummy"].left_motor_id, namespace["Dummy"].right_motor_id = 1, 2
     return namespace["Dummy"]
 
 
@@ -795,7 +808,7 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node.encoder_tracker, node.loss_noticed, node.modbus_client = Tracker(), False, None
                 node.rs485_port, node.baudrate, node.modbus_timeout_s, node.modbus_retries = 'port', 115200, 0.1, 0
                 node.get_logger, node.odometry_source = (lambda: Logger()), 'encoder_position'
-                node._prepare_encoder_reconnect = lambda: None
+                node._prepare_encoder_reconnect, node._hurry_the_adapter = (lambda: None), (lambda client: None)
                 node._stop_both_motors = lambda force: True
 
                 def notice(node=node, lost_power=lost_power):
@@ -808,6 +821,138 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node._notice_power_loss, node._write_ramps, node._initialize_encoder_feedback = notice, (lambda: True), initialize
                 node._connect_modbus()
                 self.assertEqual(node.known, (resets, caught_up))               # und das vor der ersten neuen Probe
+
+    def test_the_way_goes_on_after_a_crash_but_not_after_a_new_start_of_the_software(self):
+        """Der neue Treiber begann bei null, und fuer die Ortung sprang der Roboter dorthin (Simulation, 26.12.2026)."""
+        with tempfile.TemporaryDirectory() as folder:
+            def driver(run):
+                node = method_class('_resume_odometry', '_remember_odometry')()
+                node.this_run, node.odometry_file, node.get_logger = run, Path(folder) / 'way', lambda: Logger()
+                node.encoder_tracker = EncoderOdometry(         # ein Zaehlschritt ist ein Zentimeter
+                    wheel_radius_m=1.0 / (2.0 * math.pi), wheel_separation_m=0.5, gear_ratio=1.0,
+                    counts_per_motor_revolution=100.0, max_motor_rpm=6000.0)
+                node.x = node.y = node.yaw = 0.0
+                node._resume_odometry()
+                return node
+
+            first = driver(['boot', 1])
+            first._remember_odometry()                              # noch keine Antwort der Motoren: nichts zu merken
+            self.assertEqual(os.listdir(folder), [])
+            first.encoder_tracker.update(100, 100, 3.0)
+            first.encoder_tracker.update(120, 120, 4.0)
+            first._remember_odometry()
+            second = driver(['boot', 1])
+            self.assertAlmostEqual(second.x, 0.2)
+            self.assertTrue(second.encoder_tracker.update(130, 130, 4.5).accepted)
+            self.assertAlmostEqual(second.encoder_tracker.x_m, 0.3)
+            for other in (['boot', 2], ['another boot', 1]):
+                self.assertEqual(driver(other).x, 0.0)
+            for broken in ('', '{}', '[]', '{"run": ["boot", 1]}', (Path(folder) / 'way').read_text()[:-20]):
+                (Path(folder) / 'way').write_text(broken)
+                self.assertEqual(driver(['boot', 1]).x, 0.0)
+
+    def test_the_guard_of_the_motors_is_there_before_the_first_command_and_hears_from_every_round(self):
+        source = NODE_PATH.read_text(encoding='utf-8')
+        start = source.index('self.motor_guard = MotorGuard(')
+        self.assertLess(source.index('elif not self.dry_run and self.allow_rs485:'), start)     # im Trockenlauf keiner
+        self.assertLess(start, source.index('self._connect_modbus()', start))
+        self.assertEqual(method_source('_update').splitlines()[1].strip(), 'self._sign_of_life()')
+        self.assertLess(source.index('self.started = left_turning('), start)                    # vorher: Er ueberschreibt die Notiz
+
+    def test_the_guard_knows_which_motors_turn_before_they_do_and_hears_from_every_request(self):
+        """An einem stummen Bus dauert ein Durchgang bis zu 14 Antwortfristen. Mit einem Zeichen je Durchgang musste der Waechter 2,3 s
+        warten, und so lange rollte ein Roboter mit haengendem Treiber: 24 cm bei 0,10 m/s (Simulation, 26.12.2026)."""
+        node = method_class('_write_motor_start', '_write_motor_stop', '_write_register', '_read_registers',
+                            '_note_modbus_read_failure', '_mark_bus_fault')()
+        happened, silent = [], []
+
+        class Client:
+            def write_register(self, _address, value, device_id):
+                happened.append((value, device_id))
+                return type('Answer', (), {'isError': lambda _self: device_id in silent})()
+
+            def read_holding_registers(self, _address, count, device_id):
+                happened.append('read')
+                return type('Answer', (), {'isError': lambda _self: False, 'registers': [0] * count})()
+
+        node.modbus_client, node.started, node.command_register = Client(), set(), 0x27
+        node.velocity_start_value, node.stop_value = 'start', 'stop'
+        node.motor_guard = type('Guard', (), {'alive': staticmethod(lambda turning: happened.append(set(turning)))})()
+        self.assertTrue(node._write_motor_start(1))
+        self.assertEqual(happened, [{1}, ('start', 1)])
+        happened.clear()
+        self.assertTrue(node._write_motor_stop(1))
+        self.assertEqual(happened, [{1}, ('stop', 1), set()])
+        happened.clear()
+        node._read_registers(2, 0x100, 2)
+        self.assertEqual(happened, [set(), 'read'])
+        silent.append(2)
+        node._write_motor_start(2)
+        self.assertFalse(node._write_motor_stop(2))
+        self.assertEqual(node.started, {2})                     # auch eine verlorene Antwort: er dreht sich womoeglich
+
+    def test_a_motor_left_turning_by_the_driver_before_is_reported_even_if_the_port_is_gone(self):
+        """Der neue meldete, dass sich nichts dreht, und das Rad drehte weiter (gemessen von der PMU-Sitzung, 26.12.2026)."""
+        class NoPort:
+            def __init__(self, **_settings):
+                pass
+
+            def connect(self):
+                return False
+
+            def close(self):
+                pass
+
+        class Refuses(NoPort):
+            def connect(self):
+                raise OSError('kein Anschluss')
+
+        for client in (NoPort, Refuses):
+            for left_open, reported in ((set(), None), ({1}, 'left'), ({1, 2}, 'both')):
+                with self.subTest(client=client.__name__, left_open=left_open):
+                    node = method_class('_connect_modbus')()
+                    node._connect_modbus.__globals__['ModbusSerialClient'] = client
+                    node.modbus_client, node.rs485_port, node.baudrate = None, 'port', 115200
+                    node.modbus_timeout_s, node.modbus_retries = 0.05, 0
+                    node.get_logger, node._prepare_encoder_reconnect = (lambda: Logger()), (lambda: None)
+                    node._mark_bus_fault, node.cannot_stop, node.cannot_stop_since = (lambda reason: None), None, None
+                    node.started = left_open
+                    node._connect_modbus()
+                    self.assertEqual(node.cannot_stop, reported)
+                    self.assertEqual(node.cannot_stop_since is None, reported is None)
+
+    def test_the_way_is_kept_in_memory_and_every_port_has_its_own(self):
+        """Mehrmals je Sekunde geschrieben: nicht auf die SSD. Ohne XDG_RUNTIME_DIR, also als Systemdienst, nach /dev/shm."""
+        file, before = method_class('memory_file').memory_file, os.environ.pop('XDG_RUNTIME_DIR', None)
+        try:
+            self.assertEqual(file('odometry', '/dev/homemy_drive'), Path(f'/dev/shm/homemy_odometry_{os.getuid()}_dev_homemy_drive'))
+            self.assertNotEqual(file('stop', '/dev/homemy_drive'), file('odometry', '/dev/homemy_drive'))
+            self.assertNotEqual(file('stop', '/dev/homemy_drive'), file('stop', '/tmp/homemy_sim_drive_1'))
+            with tempfile.TemporaryDirectory() as folder:
+                os.environ['XDG_RUNTIME_DIR'] = folder
+                self.assertEqual(file('stop', '/dev/homemy_drive').parent, Path(folder))
+        finally:
+            os.environ.pop('XDG_RUNTIME_DIR', None)
+            if before is not None:
+                os.environ['XDG_RUNTIME_DIR'] = before
+
+    def test_the_usb_adapter_is_told_to_hurry_before_anything_else_and_may_refuse(self):
+        """Ein FTDI-Chip sammelt Antworten sonst bis zu 16 ms lang."""
+        for refuses in (None, ValueError, OSError):
+            with self.subTest(refuses=refuses):
+                told = []
+
+                def tell(on, told=told, refuses=refuses):
+                    told.append(on)
+                    if refuses is not None:
+                        raise refuses('unbekannt')
+                node = method_class('_hurry_the_adapter')()
+                node.get_logger = lambda: Logger()
+                node._hurry_the_adapter(type('Client', (), {'socket': type('Port', (), {'set_low_latency_mode': staticmethod(tell)})})())
+                self.assertEqual(told, [True])
+                node._hurry_the_adapter(object())           # ohne Anschluss, wie in anderen Fassungen von pymodbus
+        source = method_source('_connect_modbus')
+        self.assertLess(source.index('self._hurry_the_adapter(client)'), source.index('self._stop_both_motors(force=True)'))
 
     def test_without_encoders_it_says_that_it_stands_but_not_before_they_have_ever_spoken(self):
         node = method_class('_odometry_is_missing')()

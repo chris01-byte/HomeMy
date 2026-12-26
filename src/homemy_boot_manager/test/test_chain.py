@@ -17,8 +17,11 @@ from pathlib import Path
 import pytest
 
 rclpy = pytest.importorskip("rclpy")
+from ament_index_python.packages import PackageNotFoundError, get_package_share_directory  # noqa: E402
 from diagnostic_msgs.msg import DiagnosticStatus  # noqa: E402
 from geometry_msgs.msg import Twist  # noqa: E402
+from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue  # noqa: E402
+from rcl_interfaces.srv import SetParameters  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
 from rclpy.qos import DurabilityPolicy, QoSProfile  # noqa: E402
 from std_msgs.msg import Bool, String, UInt8  # noqa: E402
@@ -512,6 +515,60 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(chain, ends):
         gate.enable()
         time.sleep(2.0)
         assert gate.pmu["motion_state"] == "ENABLED"
+
+
+@contextmanager
+def wheels(node):
+    """The real drive driver and its guard process against simulated motors, started again after a crash as on the robot."""
+    launch = f"exec ros2 launch homemy_bringup drivebase_sim.launch.py unlocked:=true sim_id:=chain{os.getpid()}"
+    try:
+        get_package_share_directory("homemy_bringup")
+    except PackageNotFoundError:                                    # colcon shows a package only those that it depends on
+        if not (REPO / "install" / "setup.bash").is_file():
+            pytest.skip("the launch files of the robot are not installed")
+        launch = f"source {REPO}/install/setup.bash && {launch}"
+    start = subprocess.Popen(["bash", "-c", launch], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    says = {}
+    node.create_subscription(String, "/homemy/drivebase/state_json", lambda m: says.update(json.loads(m.data)), 10)
+
+    def crash(how):
+        [driver] = [int(p.name) for p in Path("/proc").glob("[0-9]*") if os.getpgid(int(p.name)) == start.pid
+                    and any(part.endswith(b"/homemy_drivebase/drivebase") for part in (p / "cmdline").read_bytes().split(b"\0"))]
+        if how == "crashes with a broken wire":
+            os.kill(driver, signal.SIGSTOP)                         # so that it does not notice the wire itself
+            fault = ParameterValue(type=ParameterType.PARAMETER_STRING, string_value="cut")
+            call(node, SetParameters, "/homemy_sim_base/set_parameters",
+                 SetParameters.Request(parameters=[Parameter(name="left_motor_fault", value=fault)]))
+        os.kill(driver, signal.SIGSTOP if how == "hangs" else signal.SIGKILL)
+    try:
+        yield says, crash
+    finally:
+        os.killpg(start.pid, signal.SIGINT)
+        start.wait(15)
+
+
+@pytest.mark.parametrize("how", ["crashes", "hangs", "crashes with a broken wire"])
+def test_the_drive_program_is_gone_while_the_wheels_turn(chain, how):
+    """Its guard process stops both motors at once (docs/decisions/2026-12-26-every-program-comes-back.md). Then the power has to
+    stay on, or raised arms drop for nothing. A motor that the guard does not reach has to lose its power, also when a new
+    drive program is back that knows nothing of it (docs/decisions/2026-12-25-arms-go-down-first.md)."""
+    node, page, _, _, _, _ = chain
+    with motion_gate(node, page) as gate, wheels(node) as (drive, crash):
+        gate.wait(lambda: gate.says.get("reasons") and drive.get("ready"), 40.0)
+        gate.commission()
+        gate.ahead.linear.x = 0.1
+        gate.enable()
+        gate.wait(lambda: drive["turning"] == "both", 5.0)
+        time.sleep(1.5)
+        crash(how)
+        began = time.monotonic()
+        if how == "crashes with a broken wire":
+            gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 5.0)
+            print(f"RESULT the power is off {time.monotonic() - began:.1f} s after the crash")
+        else:
+            for _ in range(250):
+                assert gate.pmu["motion_state"] == "ENABLED"
+                time.sleep(0.02)
 
 
 def test_nobody_waits_at_full_speed():

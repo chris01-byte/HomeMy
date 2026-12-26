@@ -3,8 +3,10 @@
     python3 -m unittest discover -s tools/radmotortest
 
 Der Motor hier laeuft auf Wunsch ohne Signal weiter oder haelt nach einer Zeit an. Was der echte tut, ist gerade die Frage.
+Seine Antworten kommen so spaet an wie an den Adaptern von HomeMY: Deren FTDI-Chip gibt sie erst nach bis zu 16 ms weiter.
 """
 import json
+import math
 import os
 import pty
 import select
@@ -25,14 +27,14 @@ JE_UMDREHUNG = 4000
 
 class Motor(threading.Thread):
     """ESS-Motor an einem Pseudo-Terminal. haelt_nach: so viele Sekunden ohne gueltige Anfrage, None: nie."""
-    def __init__(self, ordner, nr=1, haelt_nach=None, hoert_stopp=True, echo=False, umgekehrt=False, ruckelt=False, rollt_aus=0.0):
+    def __init__(self, ordner, nr=1, haelt_nach=None, hoert_stopp=True, echo=False, umgekehrt=False, ruckelt=False, rollt_aus=0.0, verzug=0.016):
         super().__init__(daemon=True)
         self.port, self.nr, self.haelt_nach, self.hoert_stopp, self.echo = str(Path(ordner) / "adapter"), nr, haelt_nach, hoert_stopp, echo
         self.reg = {0x0000: 0x0305, 0x0001: 0x0100, 0x0011: JE_UMDREHUNG, 0x0019: int(umgekehrt)}
         self.lage, self.v, self.ziel, self.taub, self.ende, self.ruckelt = 7.0e4, 0.0, None, False, False, ruckelt
         self.rollt_aus, self.sollwert_um, self.steht_um = rollt_aus, 0.0, None       # Sekunden, nach einem ganz frischen Sollwert
         self.zuletzt = self.zeit = time.monotonic()
-        self.geschrieben, self.schloss = [], threading.Lock()
+        self.geschrieben, self.wann, self.schloss, self.verzug = [], [], threading.Lock(), verzug
         self.einstecken()
         self.start()
 
@@ -59,9 +61,11 @@ class Motor(threading.Thread):
         if self.steht_um is not None and jetzt > self.steht_um:
             self.v, self.steht_um = 0.0, None
         if self.ziel is not None:
-            schritt = self.v * dt * (0.2 if self.ruckelt and jetzt % 0.4 < 0.2 else 1.0)
-            rest = self.ziel - self.lage
-            self.lage += max(-schritt, min(schritt, rest))
+            nenn, n = self.reg[0x23] / 60 * JE_UMDREHUNG, 1 + int(dt / 0.001)
+            for _ in range(n):                                  # Rampen von 99 ms, auch vor dem Ziel
+                rest, a = self.ziel - self.lage, nenn / 0.099
+                self.v = min(nenn, self.v + a * dt / n, math.sqrt(2 * a * abs(rest)))
+                self.lage += math.copysign(min(self.v * dt / n, abs(rest)), rest)
         else:
             self.lage += self.v * dt
 
@@ -94,7 +98,11 @@ class Motor(threading.Thread):
                 self.rechnen()
                 self.zuletzt = time.monotonic()
                 a = self.antwort(f)
-            os.write(fd, a + r.crc(a))
+            time.sleep(self.verzug)
+            try:
+                os.write(fd, a + r.crc(a))
+            except OSError:                                     # der Stecker ist inzwischen abgezogen
+                pass
 
     def antwort(self, f):
         adresse, zahl = f[2] << 8 | f[3], f[4] << 8 | f[5]
@@ -106,6 +114,7 @@ class Motor(threading.Thread):
         werte = [zahl] if f[1] == 6 else [f[7 + 2 * i] << 8 | f[8 + 2 * i] for i in range(zahl)]
         for i, w in enumerate(werte):
             self.geschrieben.append((adresse + i, w))
+            self.wann.append(time.monotonic())
             self.reg[adresse + i] = w
         if adresse == r.DREHZAHL and self.v:
             self.sollwert_um = time.monotonic()
@@ -119,7 +128,8 @@ class Motor(threading.Thread):
         elif adresse == r.BEFEHL and werte[0] == r.ZIEL:
             a, b = self.reg[0x24], self.reg[0x25]
             z = (b << 16 | a) if self.reg[0x19] else (a << 16 | b)
-            self.ziel, self.v = z - (1 << 32) if z >= 1 << 31 else z, self.reg[0x23] / 60 * JE_UMDREHUNG
+            self.ziel = z - (1 << 32) if z >= 1 << 31 else z
+            self.v = 0.0 if self.ruckelt else self.v            # ruckelt: faengt mit jedem neuen Ziel von vorn an
         return f[:6]
 
 
@@ -142,6 +152,7 @@ class Radmotortest(unittest.TestCase):
                 time.sleep(0.05)
                 with m.schloss:
                     dreht = m.v != 0 and m.ziel is None
+                self.motor = m
                 return rc, json.loads(datei.read_text()) if datei.exists() else None, "\n".join(gesagt), m.geschrieben, dreht
             finally:
                 m.ende = True
@@ -188,22 +199,33 @@ class Radmotortest(unittest.TestCase):
             tun()
 
     def test_steps(self):
-        rc, e, _, _, _ = self.lauf("schritte")
-        s = e["ergebnis"]["schritte"]
-        self.assertEqual((rc, s["urteil"]), (0, "läuft rund"), s)
-        self.assertLess(s["nachlauf_umdrehungen"], 0.25)
-        self.assertEqual(self.lauf("schritte", ruckelt=True)[1]["ergebnis"]["schritte"]["urteil"], "ruckelt")
+        for verzug in (0.0, 0.016):
+            rc, e, text, _, _ = self.lauf("schritte", {"gleichmäßig": "j"}, verzug=verzug)
+            s = e["ergebnis"]["schritte"]
+            self.assertEqual((rc, s["urteil"], s["gesehen"]), (0, "läuft rund", "j"), s)
+            self.assertAlmostEqual(s["mittel"], 1.0, delta=0.05)
+            self.assertLess(s["nachlauf_umdrehungen"], 0.35)
+            self.assertIn("für Sie lief er gleichmäßig", text)
+
+    def test_steps_that_start_from_zero_every_time(self):
+        s = self.lauf("schritte", {"gleichmäßig": "n"}, ruckelt=True)[1]["ergebnis"]["schritte"]
+        self.assertEqual((s["urteil"], s["gesehen"]), ("ruckelt", "n"), s)
 
     def test_a_stop_right_after_a_tiny_speed(self):
         rc, e, text, geschrieben, dreht = self.lauf("nachlauf", rollt_aus=0.5)
         halt = e["ergebnis"]["nachlauf"]["halt"]
         self.assertEqual((rc, dreht, list(halt)), (0, False, ["0", "20", "40", "60"]))
-        self.assertLess(halt["0"]["steht_nach_s"], 0.05)
-        for ms in ("20", "40", "60"):
-            self.assertAlmostEqual(halt[ms]["steht_nach_s"], 0.5, delta=0.08)
-            self.assertAlmostEqual(halt[ms]["umdrehungen"], 0.5, delta=0.08)
-        self.assertEqual(geschrieben.count((r.DREHZAHL, 2)), 3)
-        self.assertIn("20 ms nach winziger Drehzahl", text)
+        self.assertLess(halt["0"]["steht_nach_s"], 0.08)
+        winzig = [i for i, g in enumerate(geschrieben) if g == (r.DREHZAHL, 2)]
+        for ms, i in zip((20, 40, 60), winzig):
+            self.assertEqual(geschrieben[i + 1], (r.BEFEHL, r.STOPP))
+            wirklich = 1000 * (self.motor.wann[i + 1] - self.motor.wann[i])
+            self.assertAlmostEqual(wirklich, ms, delta=8)           # so kam es beim Motor an, trotz spaeter Antworten
+            self.assertAlmostEqual(halt[str(ms)]["abstand_ms"], wirklich, delta=5)
+            self.assertAlmostEqual(halt[str(ms)]["steht_nach_s"], 0.5, delta=0.08)
+            self.assertAlmostEqual(halt[str(ms)]["umdrehungen"], 0.5, delta=0.08)
+        self.assertEqual(len(winzig), 3)
+        self.assertIn("ms nach winziger Drehzahl", text)
         self.assertNotIn("=>", text)                            # sagt nichts darueber, was ohne Signal passiert
 
     def test_nothing_moves_without_yes(self):
@@ -226,7 +248,7 @@ class Radmotortest(unittest.TestCase):
     def test_other_address_word_order_and_an_adapter_that_hears_itself(self):
         rc, e, _, _, _ = self.lauf("stille,schritte", nr=3, echo=True, umgekehrt=True, haelt_nach=0.4)
         self.assertEqual((rc, e["motor"]["adresse"], e["ergebnis"]["stille"]["urteil"]), (0, 3, "bleibt stehen"))
-        self.assertLess(e["ergebnis"]["schritte"]["nachlauf_umdrehungen"], 0.25)
+        self.assertLess(e["ergebnis"]["schritte"]["nachlauf_umdrehungen"], 0.35)
 
     def test_known_frames_of_the_manual(self):
         self.assertEqual((bytes.fromhex("010600270100") + r.crc(bytes.fromhex("010600270100"))).hex(), "0106002701003851")

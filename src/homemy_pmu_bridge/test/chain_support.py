@@ -24,20 +24,23 @@ def robot_network(domain):
     return dict(os.environ)
 
 
-def own_place():
+def own_place(patience_s=300.0):
     """(ROS domain, first of three UDP ports, lock) that no other test on this computer uses; the lock is an open file.
     Domains 220 to 232 lie outside the ports that Linux hands out, and the other tests end at 219. Drawn at random, two
-    chains met once and one heard the other's lifecycle state (2026-12-24)."""
-    for domain in random.sample(range(220, 233), 13):
-        lock, base = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{domain}", "w"), 48000 + 10 * (domain - 220)
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            for port in range(base, base + 3):
-                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                    s.bind(("127.0.0.1", port))
-            return domain, base, lock
-        except OSError:
-            lock.close()
+    chains met once and one heard the other's lifecycle state (2026-12-24). With all 13 taken it waits for the next free one."""
+    end = time.monotonic() + patience_s
+    while time.monotonic() < end:
+        for domain in random.sample(range(220, 233), 13):
+            lock, base = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{domain}", "w"), 48000 + 10 * (domain - 220)
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                for port in range(base, base + 3):
+                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                        s.bind(("127.0.0.1", port))
+                return domain, base, lock
+            except OSError:
+                lock.close()
+        time.sleep(0.5)
     raise RuntimeError("no free ROS domain")
 
 

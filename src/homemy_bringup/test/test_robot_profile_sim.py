@@ -30,7 +30,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 
-from e2e_support import WebSocketClient, launched, set_parameter
+from e2e_support import WebSocketClient, crash, launched, set_parameter
 from test_drive_sim_e2e import MODE_COMMAND, MODE_STATUS, Probe, mode_command
 
 try:
@@ -171,6 +171,17 @@ def test_commissioned_profile_drives_through_all_three_real_drivers():
             set_parameter(stack, "homemy_sim_controller", "radio_lost", False)
             back_at = time.monotonic()
             probe.spin_until(lambda: probe.gate["open"] and probe.moved_since(back_at) > 0.05, 10, "drives on with the radio back")
+
+            # The drive driver crashes. The motors would keep their speed for good; its guard stops them, and the new driver goes on
+            # with what the person does (docs/runbooks/first-bring-up.md, 7.2).
+            probe.spin(1.5)
+            crash(stack, "drivebase")
+            crashed_at = time.monotonic()
+            probe.spin(0.5)
+            rolled = probe.moved_since(crashed_at)
+            print(f"RESULT crash of the driver: the robot rolls on by {100 * rolled:.1f} cm")
+            assert rolled < 0.04
+            probe.spin_until(lambda: probe.moved_since(crashed_at) > rolled + 0.10, 15, "drives on with a new driver")
 
             set_parameter(stack, "homemy_sim_controller", "driving", False)
             probe.spin(1.0)

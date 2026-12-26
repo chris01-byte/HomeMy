@@ -66,6 +66,44 @@ struct MissionProtocolTests {
         return status
     }
 
+    // MARK: - Hinweise des Roboters
+
+    private func reason(_ payload: [String: Any], hint: Any?) throws -> String? {
+        var payload = payload
+        payload["hint"] = hint
+        let status = try decode(payload)
+        #expect(status.isValid)
+        return MissionText.reason(status)
+    }
+
+    @Test
+    func theWordsOfTheRobotComeFirst() throws {
+        let words = "In einer Tür steht etwas im Weg."
+        let waiting = payload(blockReason: "busy")
+        let older = try reason(waiting, hint: nil)                  // ältere Software schickt das Feld nicht
+        let nothing = try reason(waiting, hint: NSNull())
+        let blocked = try reason(waiting, hint: words)
+        #expect(older == nil)
+        #expect(nothing == nil)
+        #expect(blocked == words)
+
+        var failed = payload(state: "failed")
+        var mission = try #require(failed["mission"] as? [String: Any])
+        mission["result"] = "localization_lost"
+        failed["mission"] = mission
+        let withoutWords = try reason(failed, hint: NSNull())
+        let withWords = try reason(failed, hint: words)
+        #expect(withoutWords == MissionText.result("localization_lost"))
+        #expect(withWords == words)
+    }
+
+    @Test
+    func aForgottenOrderIsExplained() throws {
+        let words = "Gib ihn bitte noch einmal."
+        let explained = try reason(payload(state: "idle"), hint: words)
+        #expect(explained == words)
+    }
+
     // MARK: - Befehle
 
     @Test

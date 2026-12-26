@@ -56,13 +56,15 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 „Zuhause 2“ hat an jeder Tür ein offenes Blatt mit Klinke. Die Klinken sieht nur der L2: Fahrten durch diese Türen brauchen `--l2`, sonst stößt ein Arm dagegen.
 
-**Aufnahme von GitHub in die App:** Fahrten mit `"ausgeben": true` in `reihe.json` schreiben ihre Aufnahme verkleinert in die Ausgabe des Laufs; `aufnahme.py lesen` holt sie dort heraus. Als Artefakt `fahrt-<Name>` liegen sie 14 Tage lang vollständig bereit.
+**Aufnahme von GitHub in die App:** Fahrten mit `"ausgeben": true` in `reihe.json` schreiben ihre Aufnahme verkleinert in die Ausgabe des Laufs (scheitert schon das Kartieren, dessen Aufnahme); `aufnahme.py lesen` holt sie dort heraus. Als Artefakt `fahrt-<Name>` liegen sie 14 Tage lang vollständig bereit.
 
 **Rührt sich der Roboter beim Kartieren 5 s lang nicht,** obwohl die Person drückt, lässt sie los und drückt neu, wie jeder Mensch. Das ist nötig, wenn die Motoren erst Strom bekommen, während sie schon drückt (Regel 6 in `contracts/ros/motion-gate.md`).
 
 **Funkabriss beim Kartieren:** `kartieren --funkabriss 6` lässt dreimal für 6 s den Funk zum Controller abreißen, während die Person vorwärts drückt. Der Joystick-Treiber wiederholt die Richtung weiter. HomeMY muss nach höchstens 15 cm stehen und danach von selbst weiterfahren.
 
 **Ausfall des L2:** `--ausfall 15` hält in jedem Auftrag nach 1,5 m den Treiber des L2 für 15 s an. Der Roboter muss stehen bleiben und danach ohne neuen Befehl ankommen.
+
+**Absturz eines Programms:** `--absturz drivebase@0.5,amcl,table_approach@approaching_table` beendet je Auftrag eines der Programme mitten in der Arbeit mit `kill -9`: nach so vielen Metern Fahrt (ohne Angabe 1,5), oder 3 s nach dem Beginn dieses Abschnitts. Mehrere in einem Auftrag stehen mit `+` dazwischen. Der Roboter muss ohne neuen Befehl ankommen. Nur wenn die Auftragsverwaltung selbst abstürzt, ist der Auftrag weg; dann gibt ihn das Fahrprogramm wie ein Mensch noch einmal.
 
 **Not-Halt in der Tür:** `--nothalt knopf,schalter` drückt im ersten Auftrag den Not-Halt-Knopf und im zweiten den Schalter des Prototyps, jeweils mitten in der ersten engen Tür und 8 s lang. Beim Knopf erfährt es die Software, beim Schalter verlieren nur die Motoren den Strom. Danach muss der Roboter 12 s lang genau dort stehen bleiben, und der Auftrag muss mit dem richtigen Grund beendet sein. Dann gibt das Fahrprogramm denselben Auftrag noch einmal, und er muss aus der Tür heraus ankommen. Mit `schieben` rollt außerdem jemand den stromlosen Roboter so weit zurück, wie Platz ist (25 bis 45 cm), und dreht ihn etwas; er muss sich vor dem neuen Auftrag selbst wiederfinden. `ziel` macht dasselbe erst nach der Ankunft, 10 cm und 20°, und der nächste Auftrag beginnt von dort. Mit `motor` schaltet sich dort der linke Fahrmotor ab und antwortet weiter: Der Roboter muss es merken, sich höchstens noch 10° drehen und stehen bleiben, bis ein Mensch den Not-Halt gedrückt und gelöst und einen neuen Auftrag gegeben hat.
 
@@ -71,6 +73,8 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 **Menschen:** `--menschen kuechentuer,gegenverkehr` lässt dem Roboter je Auftrag einen Menschen begegnen. `begegnungen.json` sagt, wo er zuerst steht, wann er losgeht, wohin, und wie lange er bleibt. Beide Laserscanner sehen ihn. Er läuft nicht in den Roboter hinein: Wer auf ihn zugeht, bleibt 35 cm davor stehen. Und er zwängt sich nicht an ihm vorbei, wo kein Platz für seine Schultern ist, sondern wartet. In Zuhause 2 und 3 gibt es je vier Begegnungen.
 
 **An den Tisch:** `--ziel kuechentisch,flur` gibt den Auftrag `go_to_table`. HomeMY fährt mit Nav2 vor den Tisch, misst seine Kante mit dem L2 und fährt an sie heran, bis der Arm die Stelle erreicht. Vor dem nächsten Auftrag muss er erst vom Tisch weg. Die Tische stehen unter `tische` in der Wohnungsdatei: Stelle auf dem Tisch, wie weit sie hinter der Kante liegt, Arm und Startplatz.
+
+**Verdrehte Ortung:** `--verdreht 3` dreht die Ortung vor jedem Auftrag außer dem ersten um 3°, wie es am 26.12.2026 beim Umdrehen in der Küche von selbst geschah. In einem Raum, den die Karte kaum kennt, muss der Roboter das im Stand bemerken, sonst ist die enge Tür für den Planer zu.
 
 **Ortungssprünge:** `--spruenge 3.6` setzt die Ortung in jeder engen Tür einmal auf die andere Seite, 3,6 cm neben die wahre Lage. So sprang sie am 24.12.2026 von selbst, und der Roboter blieb in der Tür stehen.
 

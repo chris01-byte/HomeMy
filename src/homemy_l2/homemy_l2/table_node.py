@@ -31,13 +31,14 @@ from .approach import ApproachLimits, TableApproach
 from .edge import EdgeFinder, EdgeLimits
 from .filter_node import measured_at, read_cloud, seconds
 from .frames import rotation_of
-from .latch_node import BOOT_ID
+from .latch_node import BOOT_ID, keep
 from .parameters import parameter
 
 ARMS = {"": None, "rechts": "rechts", "links": "links"}
 NOT_VALID, NO_EDGE, NOT_ARRIVED = 902, 904, 905     # of nav2_msgs/action/DockRobot
 LOOKS, DRIVES, AGAIN = 2, 3, 5                      # its feedback
-DOES = {"looks for the edge": LOOKS, "checks the place": LOOKS, "goes back to try again": AGAIN}
+DOES = {"looks for the edge": LOOKS, "checks the place": LOOKS, "looks whether it stands at a table": LOOKS,
+        "goes back to try again": AGAIN, "goes back": AGAIN}
 PERIOD = 0.05                   # s
 NO_ORDER = 1.5                  # s without a word that an order is active; the motion gate waits as long
 NO_POSITION = 0.5               # s after which a position is too old to drive by
@@ -62,6 +63,7 @@ class TableNode(Node):
         self.limits, self.finder = limits(ApproachLimits), EdgeFinder(limits(EdgeLimits), parameter(self, "clouds", 2))
         self.odom, self.base = parameter(self, "odom_frame", "odom"), parameter(self, "base_frame", "base_footprint")
         self.goal, self.run, self.sent, self.others = None, None, deque(maxlen=40), 0
+        self.unsure = False                         # an approach must first see whether it stands right at a table, and leave it
         self.ordered_at, self.order = -math.inf, parameter(self, "order_topic", self.ORDER)
         self.buffer, self.listening, self.position_stamp, self.position_at = None, [], None, -math.inf
         self.file, self.boot = Path(parameter(self, "table_file", "") or table_file()), BOOT_ID.read_text()
@@ -83,11 +85,14 @@ class TableNode(Node):
     def _on_moved(self, _):
         """Somebody may have moved the robot while its wheels did not count: by them the table is still where it was.
 
-        A goal that runs already looks for the edge anew.
+        A goal that runs begins anew. Right at the table an approach turned to the place before it had looked for the edge,
+        by up to 34 degrees with 10 cm of room, and failed (calculated drive, 2026-12-26). So it first looks whether it stands
+        at a table, and goes back.
         """
-        self.run, self.table = None, None
-        self.finder.clouds.clear()
-        self.file.unlink(missing_ok=True)
+        self.unsure = self.goal is not None
+        self._anew()
+        self.table = None
+        keep(self, self.file, None)
         if self.goal is None:
             self._say("idle")
 
@@ -105,11 +110,15 @@ class TableNode(Node):
             self.get_logger().warning(f"goal refused: {why}")
         return GoalResponse.REJECT if why else GoalResponse.ACCEPT
 
-    def _start(self, goal):
-        self.goal, self.run, self.others, self.started = goal, None, 0, time.monotonic()
-        self.sent.clear()
+    def _anew(self):
+        self.run, self.began = None, time.monotonic()
         self.finder.clouds.clear()
-        self.position_stamp, self.position_at = None, -math.inf
+
+    def _start(self, goal):
+        self._anew()
+        self.goal, self.others, self.started, self.unsure = goal, 0, self.began, False
+        self.sent.clear()
+        self.position_stamp, self.position_at = None, self.started      # the position may come after the frame of the place
         self.told_at, self.buffer = -math.inf, Buffer()
         self.listening = [self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 10),
                           self.create_subscription(PointCloud2, "l2/surroundings", self._on_cloud, 2)]
@@ -194,13 +203,12 @@ class TableNode(Node):
         where = self._position()
         if self.run is None or where is None:
             return
-        table = self.run.edge() if self.run.too_close_to_turn(where) else None
+        # What it has left it has left, even if 10 cm more would have been better. It used to know that table still, and the
+        # next order stood there for 3 minutes, because the way back was blocked (2026-12-26).
+        table = self.run.edge() if self.run.state != "is away" and self.run.too_close_to_turn(where) else None
         if table != self.table:
             self.table = table
-            if table:
-                self.file.write_text(json.dumps({"boot": self.boot, "edge": table}))
-            else:
-                self.file.unlink(missing_ok=True)
+            keep(self, self.file, json.dumps({"boot": self.boot, "edge": table}) if table else None)
 
     # ---- the way ---------------------------------------------------------------------------------------------------
 
@@ -224,8 +232,8 @@ class TableNode(Node):
             self._drive(now, where)
 
     def _begin(self, now, where):
-        request, late = self.goal.request, now - self.started > PATIENCE
-        if self.leaving:
+        request, late = self.goal.request, now - self.began > PATIENCE
+        if self.leaving or self.unsure:
             if where is None:
                 if late:
                     self._end(NOT_ARRIVED, "no position")
@@ -257,7 +265,7 @@ class TableNode(Node):
     def _drive(self, now, where):
         run, before = self.run, self.run.state
         self._steer(*run.update(now, where))
-        if self.leaving and run.state == "goes back":
+        if run.state == "goes back":                # away from a table, not only to try again
             self.ahead_pub.publish(Bool(data=True))
         if run.state != before:
             self._remember()
@@ -267,7 +275,10 @@ class TableNode(Node):
             self.goal.publish_feedback(DockRobot.Feedback(
                 state=DOES.get(run.state, DRIVES), num_retries=run.tries,
                 docking_time=Duration(sec=int(spent), nanosec=int(spent % 1 * 1e9))))
-        if run.done:
+        if run.done and self.unsure and not self.leaving and run.state == "is away":
+            self.unsure = False
+            self._anew()                            # and now to the table
+        elif run.done:
             self._end(0 if run.state != "gave up" else NO_EDGE if run.unseen else NOT_ARRIVED, run.why)
         elif self.leaving and 0 < self.goal.request.max_undocking_time < now - self.started:
             self._end(NOT_ARRIVED, "took longer than max_undocking_time")
@@ -285,7 +296,7 @@ class TableNode(Node):
             self.state_pub.publish(String(data=state))
 
     def destroy_node(self):
-        self.file.unlink(missing_ok=True)
+        keep(self, self.file, None)
         super().destroy_node()
 
 

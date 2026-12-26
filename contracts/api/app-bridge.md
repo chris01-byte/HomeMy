@@ -98,7 +98,7 @@ Published at least once per second and on every change, reliable and latched for
 | `controller_connected` | whether the wireless controller is connected |
 | `auto_end_timeout_s` | seconds without controller input after which mapping mode ends by itself; greater than zero |
 | `auto_end_remaining_s` | seconds left while `active`; null while `off` |
-| `last_end_reason` | null, `app_disable`, `app_stop`, `inactivity_timeout`, `fault`, or `shutdown` |
+| `last_end_reason` | null, `app_disable`, `app_stop`, `inactivity_timeout`, `fault`, `shutdown`, or `map_lost`: the program that draws the map has crashed. What was mapped until then can still be saved |
 | `enable_block_reason` | null, or the reason why `enable` would be refused now: `not_ready`, `fault`, or `shutting_down` |
 | `time` | robot time in seconds |
 
@@ -168,6 +168,7 @@ Published at least twice per second and on every change, reliable and latched.
   "ok": true,
   "request_id": null,
   "message": "Auftrag läuft.",
+  "hint": null,
   "mission": {
     "state": "running",
     "command": "go_to_room",
@@ -187,6 +188,7 @@ Published at least twice per second and on every change, reliable and latched.
 | Field | Values |
 | --- | --- |
 | `event` | `status`, `go_to_room_result`, `go_to_table_result`, `cancel_result`, `command_result` (a refused, malformed command) |
+| `hint` | null, or a sentence or two for people: what the robot waits for, or why it did not get there. The app shows it. `message` ends with the same words (added 2026-12-26; until then the app showed neither) |
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
 | `mission.command` | `go_to_room`, `go_to_table` |
 | `mission.phase` | while running: `starting`, `leaving_table`, `driving`, `approaching_table`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
@@ -195,14 +197,14 @@ Published at least twice per second and on every change, reliable and latched.
 
 `arrived` means at the place. If the robot could not turn there as the goal says, not even in the last attempt, `message` says so.
 
-In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are null, and `attempt` and `max_attempts` are 0.
+In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are null, and `attempt` and `max_attempts` are 0. If the mission manager has crashed during an order, the order is gone, and `hint` asks for it once more.
 
 ### Rules for the Robot
 
 - One mission at a time.
 - `go_to_room` is accepted only with mapping mode off, the emergency stop released, the motion gate alive, a lifecycle state of READY or READY_LIMITED, a trusted position on the saved map (`/homemy/localization/ready`), rooms bound to exactly the loaded map (same fingerprint), and navigation available.
 - **Every mission first goes away from a table** if the robot stands at one, because turning there would touch it. At any other place this takes no time. If it cannot get away, for example because somebody stands behind it, the mission ends after three attempts as `failed` with `table_leave_failed`.
-- `go_to_table` ends as `succeeded` when the robot stands at the table; it then stands still, and the arm can work. If it finds no edge, or does not get there, the mission ends at once as `failed`: the approach has tried three times by itself.
+- `go_to_table` ends as `succeeded` when the robot stands at the table; it then stands still, and the arm can work. If it finds no edge, the mission ends at once as `failed`: the approach has tried three times by itself. If the approach breaks off for something that may pass, for example because somebody has moved the robot or a program has crashed, the robot goes away from the table and starts over, once. While the L2 is silent the order waits for it, as on every other way.
 - A failed drive is a pause: the robot waits 3 s and tries again, up to three attempts. Only then the mission ends as `failed`, and the robot is ready for the next command.
 - **While no way leads there or something stands in the way, the mission waits for up to 120 s** and looks every few seconds whether the way is free, because whoever stands in a door may go again. That costs no attempt. `phase` is `waiting_retry`, and `message` says what it waits for. Then it ends as `failed` with `navigation_failed:<code>`. If the robot gets on in between and is held up again later, the time starts anew, at most ten times in one mission.
 - **After an emergency stop the robot stands until a person gives a new order** (owner decision 2026-12-24). The stop ends the running mission with all its attempts, as `canceled` with `emergency_stop`, or with `motor_power_lost` when the motors had no power, as with the switch of the prototype. Releasing the button brings nothing back. The next `go_to_room` is accepted as soon as the button is released; nothing has to be confirmed. Every `go_to_room` counts as given by a person. Before the software sends one by itself, such as a schedule or a plan of the AI, this contract needs a mark for it, because such an order must not move the robot after an emergency stop.

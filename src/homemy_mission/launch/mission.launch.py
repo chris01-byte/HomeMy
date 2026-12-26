@@ -16,6 +16,8 @@ def generate_launch_description():
                 package="homemy_mission",
                 executable="mission_manager",
                 name="mission_manager",
+                respawn=True,
+                respawn_delay=1.0,
                 output="screen",
                 parameters=[{"bt_xml": bt_xml}],
             ),

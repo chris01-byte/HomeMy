@@ -187,6 +187,21 @@ class EncoderOdometry:
         """Die naechste Probe holt die ganze Luecke nach, wie lang sie auch war: Die Motoren hatten immer Strom und zaehlten weiter."""
         self._any_gap = True
 
+    def memory(self) -> dict:
+        """Womit ein neu gestarteter Treiber dort weiterrechnen kann, wo dieser hier aufhoert."""
+        return {'pose': [self.x_m, self.y_m, self.yaw_rad],
+                'counts': [self._left_position_u32, self._right_position_u32], 'at': self._sample_time_s}
+
+    def resume(self, memory: dict) -> None:
+        """Gegenstueck zu :meth:`memory`. Unbrauchbares wirft ValueError, TypeError oder KeyError und aendert nichts."""
+        (left, right), at, pose = memory['counts'], float(memory['at']), [float(value) for value in memory['pose']]
+        self._validate_position(left)
+        self._validate_position(right)
+        if len(pose) != 3 or not math.isfinite(at):
+            raise ValueError('gemerkter Weg ist unvollstaendig')
+        self.set_pose(*pose)
+        self._left_position_u32, self._right_position_u32, self._sample_time_s = left, right, at
+
     def update(self, left_position_u32: int, right_position_u32: int,
                sample_time_s: float) -> EncoderUpdate:
         self._validate_position(left_position_u32)

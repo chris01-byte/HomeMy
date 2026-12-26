@@ -62,6 +62,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from sensor_msgs.msg import LaserScan
 from slam_toolbox.srv import Pause, Reset
 from std_msgs.msg import Bool, Header, String
+from std_msgs.msg import Empty as EmptyMessage
 from std_srvs.srv import Empty
 from tf2_ros import Buffer, TransformException, TransformListener
 
@@ -97,6 +98,11 @@ UNNOTICED_S = 0.6
 NEARBY = dict(reach_m=0.10, reach_deg=8.0)
 BESIDE = dict(reach_m=0.20, reach_deg=10.0)         # around where two scans say that the robot was moved to
 BETTER_ELSEWHERE = 0.01
+# So little may a match put right that rests on the known part of a hardly known room. With somebody in the picture the best one lay
+# 47 cm away; within this it stayed below 10 cm at the door (320 random places, simulation, 2026-12-26). More heals in several steps.
+A_LITTLE = 0.10, math.radians(6.0)
+# So often it looks whether the three programs still run as it has set them up: one that crashed comes back unconfigured.
+LOOK_AFTER_S = 1.0
 
 
 Pose = Tuple[float, float, float]
@@ -138,6 +144,7 @@ class LocalizationManager(Node):
         declare("clear_costmap_services", ["/global_costmap/clear_entirely_global_costmap",
                                            "/local_costmap/clear_entirely_local_costmap"])
         declare("map_frame", "map")
+        declare("odom_frame", "odom")
         declare("base_frame", "base_link")
         declare("mapping_active_timeout_s", 2.0)
         declare("agreement_radius_m", 0.15)
@@ -164,6 +171,7 @@ class LocalizationManager(Node):
         declare("search_start_after_s", 5.0)
         declare("search_minimum_scan_points", 200)
         declare("nearby_minimum_endpoint_ratio", 0.85)      # for a match near where the robot stands; there is no next place to lead
+        declare("nearby_minimum_endpoint_ratio_on_known_ground", 0.82)
         declare("search_pause_after_failure_s", 10.0)
         declare("search_sigma_xy_m", 0.15)
         declare("search_sigma_yaw_deg", 5.0)
@@ -179,6 +187,7 @@ class LocalizationManager(Node):
         self.map_name = str(value("map_name"))
         self.last_pose_file = os.path.expanduser(str(value("last_pose_file")))
         self.map_frame = str(value("map_frame"))
+        self.odom_frame = str(value("odom_frame"))
         self.base_frame = str(value("base_frame"))
         self.mapping_timeout_s = float(value("mapping_active_timeout_s"))
         self.agreement_radius_m = float(value("agreement_radius_m"))
@@ -207,6 +216,7 @@ class LocalizationManager(Node):
             pause_after_failure_s=float(value("search_pause_after_failure_s")),
         ))
         self.nearby_ratio = float(value("nearby_minimum_endpoint_ratio"))
+        self.nearby_known_ratio = float(value("nearby_minimum_endpoint_ratio_on_known_ground"))
         self.search_sigma = (float(value("search_sigma_xy_m")), float(value("search_sigma_yaw_deg")))
         self.search_max_range_m = float(value("search_max_range_m"))
         self.standstill = (float(value("standstill_linear_mps")), float(value("standstill_angular_rps")),
@@ -254,6 +264,9 @@ class LocalizationManager(Node):
         self.pending_since = 0.0
         self.last_error: Optional[str] = None
         self.retry_after = 0.0
+        self.asked: Optional[dict] = None       # what the programs in use are asked now: in which state are you?
+        self.asked_at = 0.0
+        self.slam_lost = False                  # slam_toolbox crashed with a map that nobody has saved yet
         self.mapping_active: Optional[bool] = None
         self.mapping_active_at: Optional[float] = None
         self.new_run = False
@@ -275,6 +288,7 @@ class LocalizationManager(Node):
         self.initial_pose_pub = self.create_publisher(PoseWithCovarianceStamped, str(value("initial_pose_topic")), 10)
         self.ready_pub = self.create_publisher(Bool, str(value("ready_topic")), 10)
         self.moved_pub = self.create_publisher(Header, "/homemy/localization/moved", 10)
+        self.map_lost_pub = self.create_publisher(EmptyMessage, "/homemy/localization/map_lost", 10)
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping_active, LATCHED)
         self.create_subscription(String, str(value("map_status_topic")), self._on_map_status, LATCHED)
@@ -432,11 +446,21 @@ class LocalizationManager(Node):
         if moved:
             self._was_moved(look, points, laser, scorer)
             return
-        found = search_around(scorer, points, pose=look.near, **laser)
+        found, matched = search_around(scorer, points, pose=look.near, **laser), 1.0
         if found.endpoint_within_0_15_m_ratio < self.nearby_ratio:
-            return                                      # beside something new, or in a room that the map hardly knows: no evidence
+            # Beside something new, which is no evidence, or in a room that the map hardly knows. There 72 % of the scan fitted where the
+            # robot really stood, and 3 degrees went uncorrected: the door of 68 cm was closed on the costmap for good (simulation,
+            # 2026-12-26). What lies beyond the edge of the map says nothing; of the rest 85 to 90 % fitted at 384 halts.
+            known = points[scorer.known(points, look.near, **laser)]
+            if look.maybe_moved or len(known) < max(self.planner.config.minimum_scan_points, len(points) / 2):
+                return
+            found = search_around(scorer, known, pose=look.near, **laser)
+            away = math.dist((found.x_m, found.y_m), look.near[:2]), abs(math.remainder(found.yaw_rad - look.near[2], 2.0 * math.pi))
+            if found.endpoint_within_0_15_m_ratio < self.nearby_known_ratio or away[0] > A_LITTLE[0] or away[1] > A_LITTLE[1]:
+                return
+            matched = self._agreement((found.x_m, found.y_m, found.yaw_rad), points, laser)
         if not found.at_rim:
-            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + look.where)
+            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + look.where, matched)
         elif look.maybe_moved and moved is None and found.score > BETTER_ELSEWHERE + search_around(
                 scorer, points, pose=look.near, **laser, **NEARBY).score:
             self._nobody_knows(look.where)
@@ -546,6 +570,21 @@ class LocalizationManager(Node):
         t = transform.transform.translation
         q = transform.transform.rotation
         return t.x, t.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
+
+    def _pose_by_the_wheels(self) -> Optional[Pose]:
+        """Where the robot is by the last word of AMCL and by its wheels since then. AMCL may be gone meanwhile."""
+
+        try:
+            last = self.tf_buffer.lookup_transform(self.map_frame, self.odom_frame, rclpy.time.Time()).transform
+            since = self.tf_buffer.lookup_transform(self.odom_frame, self.base_frame, rclpy.time.Time()).transform
+        except TransformException:
+            return None
+        x, y, yaw = last.translation.x, last.translation.y, yaw_from_quaternion(
+            last.rotation.x, last.rotation.y, last.rotation.z, last.rotation.w)
+        dx, dy, turned = since.translation.x, since.translation.y, yaw_from_quaternion(
+            since.rotation.x, since.rotation.y, since.rotation.z, since.rotation.w)
+        turned = math.remainder(yaw + turned, 2.0 * math.pi)
+        return x + math.cos(yaw) * dx - math.sin(yaw) * dy, y + math.sin(yaw) * dx + math.cos(yaw) * dy, turned
 
     # ------------------------------------------------------------ global search
 
@@ -742,16 +781,20 @@ class LocalizationManager(Node):
         if target == MODE_MAPPING:
             steps = [self._ensure_state("amcl", False), self._ensure_state("map_server", False),
                      self._ensure_state("slam", True)]
-            if self.new_run:
-                self.new_run = False
-                steps.append(self._slam_reset())
+            if self.new_run:                    # until it is done: if a step fails, all of them begin anew
+                steps += [self._slam_reset(), self._immediate(lambda: setattr(self, "new_run", False))]
             steps.append(self._slam_paused(False))
+            self.slam_lost = False
+        elif target == MODE_SLAM_HOLD and self.slam_lost:
+            steps = []                          # an empty map of its own would replace what the map manager still has
         elif target in (MODE_SLAM_HOLD, MODE_IDLE):
             steps = [self._ensure_state("amcl", False), self._ensure_state("map_server", False),
                      self._ensure_state("slam", True), self._slam_paused(True)]
         elif target == MODE_NAVIGATION:
             ref = self.saved
             handover = self._robot_pose() if self.mode == MODE_SLAM_HOLD else None
+            if self.slam_lost or self.mode == MODE_NAVIGATION and ref == self.loaded:       # see _look_after_programs
+                handover = self._pose_by_the_wheels()
             steps = [self._ensure_state("slam", False), self._ensure_state("map_server", True),
                      self._load_map(ref), self._ensure_state("amcl", True),
                      self._immediate(lambda: self._set_loaded(ref, handover))]
@@ -763,9 +806,13 @@ class LocalizationManager(Node):
         self.get_logger().info(f"Localization: {self.mode} -> {target}.")
 
     def _set_loaded(self, ref: SavedMapRef, handover: Optional[Tuple[float, float, float]]) -> None:
-        self.loaded = ref
+        self.loaded, self.slam_lost = ref, False
+        source = "after_a_crash" if self.mode == MODE_NAVIGATION else "slam_handover"
+        if handover is None and self.mode == "unknown":
+            # This program itself has crashed, and AMCL has gone on: it knows better than the pose stored 2 s before.
+            handover, source = self._robot_pose(), "amcl_went_on"
         if handover is not None:
-            self._send_initial_pose(handover, self.handover_sigma, "slam_handover")
+            self._send_initial_pose(handover, self.handover_sigma, source)
             return
         stored = load_last_pose(self.last_pose_file, ref.fingerprint)
         if stored is not None:
@@ -795,6 +842,35 @@ class LocalizationManager(Node):
 
     # ------------------------------------------------------------ main loop
 
+    def _look_after_programs(self, now: float) -> None:
+        """One of the programs that are in use now has crashed and come back: it is not active then, and nobody else sets it up. The
+        robot stood still for good, because it did not know its position any more. Everything is set up as at the start."""
+
+        if self.target is not None or self.mode == "unknown" or now < self.retry_after or self.slam_lost and self.mode == MODE_SLAM_HOLD:
+            self.asked = None
+        elif self.asked is None:
+            if now - self.asked_at >= LOOK_AFTER_S:
+                used = ("map_server", "amcl") if self.mode == MODE_NAVIGATION else ("slam",)
+                self.asked_at, self.asked = now, {
+                    key: self.lifecycle_clients[key][0].call_async(GetState.Request())
+                    for key in used if self.lifecycle_clients[key][0].service_is_ready()}
+        elif all(future.done() for future in self.asked.values()):
+            states = {key: future.result() for key, future in self.asked.items()}
+            self.asked = None
+            crashed = [key for key, response in states.items() if response is not None and response.current_state.id in (
+                State.PRIMARY_STATE_UNCONFIGURED, State.PRIMARY_STATE_INACTIVE)]
+            if crashed == ["slam"] and self.mode in (MODE_MAPPING, MODE_SLAM_HOLD):
+                # Its map is gone. The map manager still has the last picture of it, and that can be saved. The person must know: a map
+                # that silently began anew would lack all rooms before. Who goes on mapping nevertheless gets a new one.
+                self.get_logger().warning("slam_toolbox came back after a crash; its map ends here.")
+                self.slam_lost, self.mode, self.retry_after = True, MODE_SLAM_HOLD, now + 1.0
+                self.map_lost_pub.publish(EmptyMessage())
+            elif crashed:
+                self.get_logger().warning(f"{' and '.join(crashed)} came back after a crash and is set up again.")
+                self._plan(self.mode)
+        elif now - self.asked_at > self.service_timeout_s:
+            self.asked = None                   # it crashed before it could answer
+
     def _tick(self) -> None:
         now = time.monotonic()
         if self.saved is None and now - self.saved_scanned_at > 10.0:
@@ -811,6 +887,7 @@ class LocalizationManager(Node):
                 self._plan(wanted)
                 self._run_steps(now)
 
+        self._look_after_programs(now)
         self._match_nearby(now)
         ready = self.mode == MODE_NAVIGATION and self.target is None and self.guard.is_ready(now)
         if ready:

@@ -98,7 +98,7 @@
       "when": "two-finger gripper, XL330 servo, grip force feedback, grasp check, gripper calibration, or gripper commissioning",
       "files": [
         "contracts/hardware/gripper-force-feedback.md",
-        "src/homemy_gripper/README.md"
+        "integration/arm/README.md"
       ]
     },
     "power": {

@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:                    # only the newest push of a branch counts, but every commit on main
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
+  cancel-in-progress: true
+
 jobs:
   mock-bridge:
     runs-on: ubuntu-latest

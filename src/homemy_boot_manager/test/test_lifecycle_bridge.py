@@ -1,7 +1,8 @@
 """Tests of the lifecycle bridge."""
 
-import os
+import sys
 import time
+from pathlib import Path
 
 import pytest
 import rclpy
@@ -12,6 +13,9 @@ from std_msgs.msg import Bool, String
 
 from homemy_boot_manager.lifecycle_bridge_node import LifecycleBridge
 from homemy_boot_manager.lifecycle_states import BRIDGE_STATES, LIFECYCLE_STATES, normalise_state
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "homemy_pmu_bridge" / "test"))
+from chain_support import own_place  # noqa: E402
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
@@ -27,7 +31,8 @@ def test_states_follow_the_lifecycle_contract():
 @pytest.fixture
 def harness():
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 120)
+    domain, _, lock = own_place()
+    rclpy.init(context=context, domain_id=domain)
     nodes = []
     executor = SingleThreadedExecutor(context=context)
 
@@ -66,6 +71,7 @@ def harness():
     for node in nodes:
         node.destroy_node()
     rclpy.shutdown(context=context)
+    lock.close()
 
 
 def test_bridge_reports_ready_and_a_released_emergency_stop(harness):

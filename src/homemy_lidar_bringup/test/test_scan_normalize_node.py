@@ -45,7 +45,7 @@ def raw_scan(beams, target_deg=None, stamp_s=12.5, blind=(236.0, 304.0)):
 class Harness:
     def __init__(self, **parameters):
         self.context = rclpy.Context()
-        rclpy.init(context=self.context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 115)
+        rclpy.init(context=self.context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 9)
         self.node = ScanNormalize(
             context=self.context,
             parameter_overrides=[Parameter(name, value=value) for name, value in parameters.items()],
@@ -160,7 +160,7 @@ def test_unusable_scans_are_dropped_and_good_ones_continue(harness):
 
 def test_invalid_parameters_stop_the_start():
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 115)
+    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 9)
     try:
         for name, value in (("beams", 1), ("yaw_offset_deg", 400.0), ("yaw_offset_deg", float("nan"))):
             with pytest.raises(ValueError):

@@ -157,6 +157,7 @@ class Fahrt:
         self.executor = SingleThreadedExecutor(context=stack["context"])
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
+        self.absturz = None
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         self.gesagt = ""
         self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
@@ -265,17 +266,20 @@ class Springer:
 
 
 class Ausfall:
-    """In jedem Auftrag kommt nach 1,5 m so viele Sekunden lang nichts vom L2, als startete er sich nach einer Störung neu."""
+    """In jedem Auftrag kommt nach 1,5 m, oder zu Beginn des genannten Abschnitts, so viele Sekunden lang nichts vom L2, als startete
+    er sich nach einer Störung neu."""
 
-    def __init__(self, f, dauer):
-        self.f, self.dauer, self.auftrag, self.ab, self.bis = f, dauer, None, 0.0, None
+    def __init__(self, f, wie):
+        dauer, _, self.abschnitt = wie.partition("@")
+        self.f, self.dauer, self.auftrag, self.ab, self.bis = f, float(dauer), None, 0.0, None
         f.node.create_timer(0.1, self.schauen)
 
     def schauen(self):
         jetzt, weg = time.monotonic(), self.f.rek.zustand["travel"]
         if self.auftrag != self.f.auftrag:
             self.auftrag, self.ab = self.f.auftrag, weg + 1.5
-        if self.ab is not None and weg >= self.ab:
+        so_weit = self.f.status["mission"]["mission"]["phase"] == self.abschnitt if self.abschnitt else self.ab and weg >= self.ab
+        if self.ab is not None and so_weit:
             self.ab, self.bis = None, jetzt + self.dauer
             self.signal(signal.SIGSTOP)
             self.f.rek.ereignis(f"Der L2 liefert absichtlich {self.dauer:.0f} s lang nichts.", quelle="Prüfung")
@@ -292,6 +296,35 @@ class Ausfall:
         if self.bis is not None:
             self.bis = None
             self.signal(signal.SIGCONT)
+
+
+class Absturz:
+    """Je Auftrag stürzt ein Programm mitten in der Arbeit ab (kill -9): „bt_navigator“ nach 1,5 m Fahrt, „drivebase@0.5“ nach 0,5 m,
+    „table_approach@approaching_table“ 3 s nach dem Beginn dieses Abschnitts. Mehrere in einem Auftrag mit +."""
+
+    def __init__(self, f, liste):
+        self.f, self.liste, self.auftrag, self.offen = f, liste, None, []
+        f.node.create_timer(0.1, self.schauen)
+
+    def schauen(self):
+        jetzt, weg = time.monotonic(), self.f.rek.zustand["travel"]
+        if self.auftrag != self.f.auftrag:
+            self.auftrag, self.weg = self.f.auftrag, weg
+            wer = self.liste[self.auftrag - 1] if self.auftrag <= len(self.liste) else ""
+            self.offen = [[*teil.partition("@")[::2], None] for teil in wer.split("+") if teil]
+        abschnitt = self.f.status["mission"]["mission"]["phase"]
+        for eintrag in list(self.offen):
+            name, wann, seit = eintrag
+            nach_metern = not wann or wann.replace(".", "").isdigit()
+            if not nach_metern:
+                eintrag[2] = (seit or jetzt) if wann == abschnitt else None
+            if weg >= self.weg + float(wann or 1.5) if nach_metern else seit and jetzt - seit >= 3.0:
+                self.offen.remove(eintrag)
+                pids = [int(p.name) for p in programme(self.f.node.context.get_domain_id(), [name])]
+                for pid in pids:
+                    os.kill(pid, signal.SIGKILL)
+                self.f.rek.ereignis(f"Das Programm „{name}“ stürzt ab (Absicht)." if pids else f"„{name}“ läuft hier nicht.",
+                                    "gut" if pids else "schlecht", quelle="Prüfung")
 
 
 class Funkabriss:
@@ -562,8 +595,25 @@ def kartieren(f, args):
     f.warte(3.0)
 
 
+def verdrehen(f, grad):
+    """Vor dem nächsten Auftrag steht die Ortung schief, wie nach dem Umdrehen in einem Raum, den die Karte kaum kennt: Mit 3° in der
+    Küche standen die Pfosten der 68-cm-Tür doppelt auf der Kostenkarte, und zwei Minuten lang führte kein Weg hinaus (26.12.2026)."""
+    t = f.rek.puffer.lookup_transform("map", "base_link", Time()).transform
+    schief = 2.0 * math.atan2(t.rotation.z, t.rotation.w) + math.radians(grad)
+    m = PoseWithCovarianceStamped()
+    m.header.frame_id, m.header.stamp = "map", f.node.get_clock().now().to_msg()
+    m.pose.pose.position.x, m.pose.pose.position.y = t.translation.x, t.translation.y
+    m.pose.pose.orientation.z, m.pose.pose.orientation.w = math.sin(schief / 2.0), math.cos(schief / 2.0)
+    m.pose.covariance[0] = m.pose.covariance[7] = 0.01 ** 2
+    m.pose.covariance[35] = math.radians(0.2) ** 2
+    f.ortung_setzen.publish(m)
+    f.rek.ereignis(f"Die Ortung wird um {grad:g}° verdreht (Absicht).", quelle="Prüfung")
+    f.warte(1.0)
+
+
 def zu_ende(f, frist, wohin, dort):
-    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt dieser Prüfung hat ihn beendet, er ist noch einmal zu geben."""
+    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet, er ist noch einmal zu
+    geben."""
     beginn = time.monotonic()
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
@@ -575,6 +625,10 @@ def zu_ende(f, frist, wohin, dort):
                 break
         if f.rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {f.rek.zustand['touched']}")
+        if f.absturz and f.status["mission"]["mission"]["state"] == "idle":
+            f.rek.ereignis("Der Auftrag ist mit seinem Programm abgestürzt. Ein Mensch gibt ihn noch einmal.")
+            f.warte(5.0)
+            return False
         if time.monotonic() - beginn > frist:
             raise Gescheitert(f"nach {frist:.0f} s nicht in {wohin}, noch {math.dist(dort, f.lage()[:2]):.2f} m entfernt")
     if f.nothalt is not None and f.nothalt.loesen():
@@ -659,9 +713,13 @@ def raum(f, args):
     f.nothalt = Nothalt(f, args.nothalt.split(",")) if args.nothalt else None
     f.begegnungen = Begegnungen(f, args.menschen.split(","), args.begegnungen) if args.menschen else None
     ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
+    f.absturz = Absturz(f, args.absturz.split(",")) if args.absturz else None
+    f.ortung_setzen = f.node.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
     try:
         for name in args.ziel.split(","):
             f.auftrag += 1
+            if args.verdreht and f.auftrag > 1:
+                verdrehen(f, args.verdreht)
             (an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, name, args.frist)
             f.warte(1.5)
             if f.nothalt is not None:
@@ -689,17 +747,23 @@ def main():
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
-    p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
+    p.add_argument("--verdreht", type=float, default=0.0, metavar="GRAD",
+                   help="die Ortung vor jedem Auftrag außer dem ersten so weit verdrehen")
+    p.add_argument("--ausfall", default="", metavar="S[@ABSCHNITT]",
+                   help="in jedem Auftrag so lange nichts vom L2, nach 1,5 m oder in diesem Abschnitt, zum Beispiel 40@approaching_table")
     p.add_argument("--funkabriss", type=float, default=0.0, metavar="S",
                    help="beim Kartieren dreimal so lange kein Funk zum Controller, während die Person vorwärts drückt")
     p.add_argument("--nothalt", default="", metavar="ART",
                    help="je Auftrag knopf, schalter, schieben, motor, ziel oder nichts, mit Komma getrennt: Not-Halt oder Ausfall eines "
                         "Fahrmotors mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
     p.add_argument("--menschen", default="", metavar="NAME", help="je Auftrag eine Begegnung aus begegnungen.json oder nichts, mit Komma getrennt")
+    p.add_argument("--absturz", default="", metavar="PROGRAMM",
+                   help="je Auftrag ein Programm, das unterwegs abstürzt, oder nichts, mit Komma getrennt; siehe Absturz")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
     args = p.parse_args()
+    args.ausfall = args.ausfall if args.ausfall.strip("0.") else ""         # von GitHub kommt „0“
     welt_datei, lager = WELTEN / f"{args.zuhause}.json", Path(args.lager).expanduser()
     welt = json.loads(welt_datei.read_text(encoding="utf-8"))
     vorrat = json.loads((Path(__file__).parent / "hindernisse.json").read_text(encoding="utf-8"))

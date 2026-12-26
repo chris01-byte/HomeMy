@@ -7,6 +7,7 @@ reale Fehlerbild nach: Bewegung waehrend Bremsphasen muss aus den absoluten
 Zaehlern kommen und darf nicht je Stop/Start verloren gehen.
 """
 
+import json
 import math
 import os
 import sys
@@ -169,6 +170,36 @@ class EncoderOdometryTests(unittest.TestCase):
         moved = tracker.update(900010, 800010, 3.0)
         self.assertTrue(moved.accepted)
         self.assert_pose(tracker, 0.2, 0.0, 0.0)
+
+    def test_after_a_crash_the_next_driver_goes_on_where_the_last_one_stopped(self):
+        """Ohne Treiber halten die Motoren ihre Drehzahl und zaehlen weiter: Der Weg dazwischen steht im naechsten Zaehlerpaar."""
+        whole, first = odometry(), odometry()
+        for tracker in (whole, first):
+            tracker.update(u32(-5), 100, 3.0)
+            tracker.update(u32(5), 130, 4.0)
+        memory = json.loads(json.dumps(first.memory()))
+        second = odometry()
+        second.resume(memory)
+        second.catch_up()
+        for tracker in (whole, second):
+            self.assertTrue(tracker.update(15, 150, 5.5).accepted)
+        self.assert_pose(second, whole.x_m, whole.y_m, whole.yaw_rad)
+
+        long_gone = odometry()
+        long_gone.resume(memory)
+        self.assertEqual(long_gone.update(15, 150, 60.0).reason, 'luecke_zu_lang_rebaseline')     # ohne catch_up: siehe _connect_modbus
+        self.assert_pose(long_gone, first.x_m, first.y_m, first.yaw_rad)
+
+    def test_a_broken_memory_changes_nothing(self):
+        good = {'pose': [1.0, 2.0, 0.5], 'counts': [7, 8], 'at': 3.0}
+        for broken in ({}, {**good, 'pose': [1.0, 2.0]}, {**good, 'pose': [1.0, math.nan, 0.0]}, {**good, 'counts': [7]},
+                       {**good, 'counts': [7, -1]}, {**good, 'counts': [None, None]}, {**good, 'at': None}, {**good, 'at': math.inf}):
+            with self.subTest(broken=broken):
+                tracker = odometry()
+                with self.assertRaises((KeyError, TypeError, ValueError)):
+                    tracker.resume(broken)
+                self.assertFalse(tracker.initialized)
+                self.assert_pose(tracker, 0.0, 0.0, 0.0)
 
     def test_straight_motion_and_velocity(self):
         tracker = odometry()

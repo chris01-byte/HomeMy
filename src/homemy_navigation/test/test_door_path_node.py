@@ -119,8 +119,30 @@ def test_the_path_goes_through_the_measured_middle_and_ends_at_the_goal(node):
     assert status["reason"] == ""
 
 
+def test_the_same_map_once_more_is_no_new_one(node):
+    """After a crash of the localization the map is loaded again, and in the middle of a door the robot forgot all that it had measured
+    there: it stood in front of the handle until the mission gave up (whole software, GitHub, 2026-12-26)."""
+
+    node._on_map(grid())
+    stand(node, 0.8, 0.86)
+    node.scan = scan(node, 0.8, 0.86)
+    ask(node, planned())
+    doors, holds = node.doors, node.holds
+    assert doors.passages[0].seen is not None and holds is not None
+    again = grid()
+    again.info.map_load_time = again.header.stamp = node.get_clock().now().to_msg()
+    node._on_map(again)
+    assert node.doors is doors and node.holds is holds
+    for other in (grid(half=0.45), grid()):                             # the door is wider, and then the map lies elsewhere
+        other.info.origin.position.x += 0.0 if other.data != grid().data else 0.05
+        node._on_map(other)
+        assert node.doors is None and node.holds is None and node.map is other
+        node.doors, node.holds = doors, holds
+
+
 @pytest.mark.parametrize("missing", ["map", "scan", "position", "old scan"])
 def test_whatever_is_missing_the_planners_path_goes_back(node, missing):
+    node.began -= node.first_look
     if missing != "map":
         node.map = grid()
     if missing != "position":
@@ -131,6 +153,24 @@ def test_whatever_is_missing_the_planners_path_goes_back(node, missing):
         node.scan.header.stamp.sec -= 2
     path, status = ask(node, planned())
     assert path == planned() and status["doors"] == [] and status["reason"]
+
+
+@pytest.mark.parametrize("missing", ["map", "scan"])
+def test_right_after_its_start_the_robot_waits_until_this_program_sees_something(node, missing):
+    """It had crashed in the middle of a door. The controller got the planner's path for a moment, found a post too near beside it, and the
+    drive was over (whole software, 2026-12-26)."""
+
+    stand(node, 0.8, 0.86)
+    if missing != "map":
+        node.map = grid()
+    if missing != "scan":
+        node.scan = scan(node, 0.8, 0.86)
+    path, status = ask(node, planned())
+    assert status["waiting"] == "not measured" and status["controller"] == "Through" and status["reason"]
+    assert [(round(p.pose.position.x, 3), round(p.pose.position.y, 3)) for p in path.poses] == [(0.8, 0.86)] * 2
+    node.map, node.scan = grid(), scan(node, 0.8, 0.86)
+    path, status = ask(node, planned())                                 # and then it goes on
+    assert len(path.poses) > 20 and not status["waiting"] and not status["reason"]
 
 
 def test_without_a_door_the_message_is_not_touched(node):
@@ -275,22 +315,28 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
 
 
 def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_again(node):
-    told = []
+    told, leads = [], []
     node.side_pub.publish = lambda message: told.append(round(message.data, 4))
+    node.leads_pub.publish = lambda message: leads.append(message.data)
     node._tell()                                        # nothing known yet
+    assert leads == []                                  # started anew in the middle of a door it says nothing before its first answer
     node.map = grid(half=0.33)
     stand(node, 1.0, 0.95)
     node.scan = scan(node, 1.0, 0.95, half=0.34)
     path, status = ask(node, planned())
     assert status["doors"][0]["measured"] and status["controller"] == "Door"
+    assert not node.at_work
     node._tell()
-    assert told == []                                   # still 1 m away
+    assert told == [] and leads == [False]              # still 1 m away
     stand(node, DOOR_X - 0.2, DOOR_Y + OFF)
     node._tell()
-    assert told == [0.005]
+    assert told == [0.005] and leads == [False, True]
     node.holds = *node.holds[:3], node.holds[3] - Duration(seconds=3)       # the tree has stopped asking
     node._tell()
-    assert told == [0.005]
+    assert told == [0.005] and leads == [False, True, False]
+    node.at_work = True                                 # it cannot finish an answer: the motion gate shall stop the robot
+    node._tell()
+    assert told == [0.005] and leads == [False, True, False]
 
 
 def test_it_goes_on_telling_while_it_works_out_the_next_answer(node):

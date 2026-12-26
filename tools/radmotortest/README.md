@@ -13,27 +13,31 @@ Dreht **einen** ESS23-RS (Räder) oder ESS17-RS (Lift) am Tisch langsam, lässt 
 
 ## Starten
 
-Die Datei `radmotortest.py` genügt. Im Ordner, in dem sie liegt:
+Es genügt die eine Datei `radmotortest.py`, der Rechner darf sonst leer sein.
 
-Mac oder Linux:
-
-```bash
-python3 -m venv motortest && ./motortest/bin/pip install pyserial
-```
+**Mac.** Terminal öffnen (Cmd + Leertaste, „Terminal“, Enter). Ordner anlegen und das Programm holen:
 
 ```bash
-./motortest/bin/python radmotortest.py
+mkdir -p ~/radmotortest && cd ~/radmotortest && curl -fLO https://raw.githubusercontent.com/chris01-byte/HomeMy/main/tools/radmotortest/radmotortest.py
 ```
 
-Windows:
-
-```bash
-py -m pip install pyserial
-```
+Einmalig `pyserial` in denselben Ordner legen. Fragt der Mac dabei, ob er Entwicklerwerkzeuge installieren soll: zustimmen, einige Minuten warten, den Befehl noch einmal eingeben:
 
 ```bash
-py radmotortest.py
+cd ~/radmotortest && python3 -m venv motortest && ./motortest/bin/pip install pyserial
 ```
+
+Starten, auch jedes weitere Mal:
+
+```bash
+cd ~/radmotortest && ./motortest/bin/python radmotortest.py
+```
+
+Den Treiber für die Adapter von HomeMY (FTDI-Chip) [bringt der Mac mit](https://developer.apple.com/library/content/technotes/tn2315/_index.html).
+
+**Linux.** Dieselben drei Befehle. Fehlt `venv`: `sudo apt install python3-venv`. Meldet das Programm „Permission denied“: `sudo usermod -aG dialout $USER`, dann ab- und wieder anmelden.
+
+**Windows.** Python von python.org installieren und die Datei herunterladen. In ihrem Ordner `py -m pip install pyserial`, dann `py radmotortest.py`.
 
 Das Programm sucht zuerst Adapter und Motor. Es bewegt sich nichts, bevor `JA` eingetippt ist. Danach fragt es vor jedem Versuch: Enter = los, `s` = auslassen, `q` = Schluss. Einzelne Versuche: `--nur stille,kabel`. Langsamer oder schneller: `--rpm 30` bis `--rpm 150`, Vorgabe 60.
 
@@ -43,7 +47,7 @@ Das Programm sucht zuerst Adapter und Motor. Es bewegt sich nichts, bevor `JA` e
 | `absturz` | Ein zweites Programm wird mitten in der Fahrt abgeschossen | Fahrprogramm stürzt ab |
 | `kabel` | Sie ziehen das Datenkabel am Motor ab | Kabelbruch |
 | `usb` | Sie ziehen den USB-Stecker am Rechner ab | Adapter oder Rechner fällt aus |
-| `schritte` | Alle 0,1 s ein neues Ziel kurz vor der Welle, dann nichts mehr | Ersatz, falls der Motor sonst weiterläuft |
+| `schritte` | Alle 0,1 s ein neues Ziel 0,3 s vor der Welle, dann nichts mehr. Danach fragt das Programm, ob die Welle für Sie gleichmäßig lief | Ersatz, falls der Motor sonst weiterläuft |
 | `nachlauf` | Viermal anlaufen und anhalten, dreimal davon 20, 40 und 60 ms nach einer winzigen Drehzahl | Offener Punkt in [`drivebase-commissioning.md`](../../contracts/hardware/drivebase-commissioning.md): Bremst er dann nur langsam? |
 
 ## Ergebnis
@@ -54,4 +58,5 @@ Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach de
 
 - Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
 - Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
-- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle: `python3 -m unittest discover -s tools/radmotortest` (12 Tests, Linux oder Mac, braucht pyserial).
+- Die Adapter geben jede Antwort erst nach bis zu 16 ms weiter. Die Zeiten zählen darum ab dem Senden, und zwischen zwei Messpunkten liegen etwa 20 ms.
+- Geprüft bisher nur mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (13 Tests, Linux oder Mac, braucht pyserial).

@@ -67,6 +67,8 @@ jobs:
       ROOMS: ${{ matrix.drive.ziele }}
       LEAPS: ${{ matrix.drive.spruenge_cm || 0 }}
       OUTAGE: ${{ matrix.drive.ausfall_s || 0 }}
+      CRASHES: ${{ matrix.drive.absturz || '' }}
+      ASKEW: ${{ matrix.drive.verdreht_grad || 0 }}
       STOPS: ${{ matrix.drive.nothalt || '' }}
       THOROUGH: ${{ matrix.drive.gruendlich && '--gruendlich' || '' }}
       RADIO: ${{ matrix.drive.funkabriss_s || 0 }}
@@ -104,7 +106,8 @@ jobs:
           source install/setup.bash
           drive() {
             python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
-              --ausfall "$OUTAGE" --nothalt "$STOPS" --menschen "$PEOPLE" --dazu "$EXTRA" --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+              --ausfall "$OUTAGE" --absturz "$CRASHES" --verdreht "$ASKEW" --nothalt "$STOPS" --menschen "$PEOPLE" --dazu "$EXTRA" \
+              --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
           }
           # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so once more.
           # A drive that fails on a computer that kept up stays failed, and so does one that fails twice.
@@ -116,7 +119,9 @@ jobs:
         if: ${{ !cancelled() && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |
           # Not every environment that can read this output reaches the storage of the artifacts.
-          python3 tools/fahrsimulation/aufnahme.py ausgeben "tools/fahrsimulation_app/daten/fahrten/$DRIVE.json"
+          recordings=tools/fahrsimulation_app/daten/fahrten
+          if [ ! -f "$recordings/$DRIVE.json" ]; then DRIVE="karte_$DRIVE"; fi       # it has already failed while it was driven by hand
+          python3 tools/fahrsimulation/aufnahme.py ausgeben "$recordings/$DRIVE.json"
       - name: Collect the recordings
         if: always()
         run: |

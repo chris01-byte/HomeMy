@@ -227,20 +227,66 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
 2. In der örtlichen Datei `dry_run: false` und `allow_rs485: true` eintragen.
 3. Startprofil starten, in der App den Kartiermodus einschalten.
 4. Steuerkreuz kurz nach oben: Beide Räder müssen vorwärts drehen. Dreht eines rückwärts, `invert_left` oder `invert_right` umstellen.
-5. Loslassen: Die Räder stehen innerhalb einer halben Sekunde.
+5. Loslassen: Die Räder stehen innerhalb einer halben Sekunde. Dann nachsehen, ob der Treiber den USB-Adapter schnell gestellt hat:
+
+   ```bash
+   cat /sys/class/tty/$(basename $(readlink -f /dev/homemy_drive))/device/latency_timer
+   ```
+
+   Erwartet: `1`. Steht dort `16`, wartet der Adapter bei jeder Antwort bis zu 16 ms. Er fährt auch so, meldet den Weg der Räder aber seltener; den Wert melden. Gibt es die Datei nicht, hat der Adapter keinen FTDI-Chip, und es ist nichts zu tun.
 6. Steuerkreuz halten und den Controller ausschalten, danach noch einmal halten und außer Reichweite gehen: Die Räder müssen jedes Mal nach deutlich weniger als einer halben Sekunde stehen. Zeit notieren.
 7. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. Dann, nur aufgebockt, **das Steuerkreuz gedrückt halten und den Schalter lösen: Die Räder müssen stehen bleiben**, bis das Steuerkreuz einmal losgelassen wurde. Im Protokoll steht „Die Motoren waren ohne Strom“. Der Treiber merkt das nur daran, dass die Motoren ohne Strom vergessen, was er in sie geschrieben hat. Das ist bisher eine Annahme (`contracts/hardware/drivebase-commissioning.md`). Drehen die Räder von selbst weiter: nicht weitermachen und das Ergebnis im Vertrag festhalten.
-8. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
+8. Nur aufgebockt: Steuerkreuz halten und in einem zweiten Terminal den Treiber abstürzen lassen:
+
+   ```bash
+   pkill -9 -f lib/homemy_drivebase/drivebase
+   ```
+
+   Die Räder müssen sofort stehen: Ein Wächter neben dem Treiber hält sie an. Etwa 2 s später ist der Treiber wieder da, und die Räder drehen weiter, solange das Steuerkreuz gedrückt ist. Stehen sie nicht sofort: Not-Halt, nicht weitermachen.
+
+   Dasselbe noch einmal, aber diesmal bleibt der Treiber hängen:
+
+   ```bash
+   pkill -STOP -f lib/homemy_drivebase/drivebase
+   ```
+
+   Die Räder müssen nach höchstens 1 s stehen, danach geht es genauso weiter. Auf einem Roboter mit PMU darf der Motorstrom beide Male nicht ausgehen.
+
+   Zuletzt nachsehen, wie lange der Treiber von sich aus höchstens geschwiegen hat, am besten nach einer Weile mit laufender Navigation:
+
+   ```bash
+   ros2 topic echo --once /homemy/drivebase/state_json | grep -o '"longest_gap_s": [0-9.]*'
+   ```
+
+   Nach 0,7 s hält ihn der Wächter für hängen geblieben. Erwartet: unter 0,2. Bei mehr als 0,4 den Wert melden, dann ist der Rechner überlastet.
+9. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
 
 **7.3 Auf dem Boden (H4).** Freie Fläche, niedrige Geschwindigkeit, Person am Not-Halt.
 
-- Einen Meter geradeaus fahren und mit dem Maßband vergleichen: `wheel_radius_m` anpassen.
-- Eine volle Drehung auf der Stelle: `wheel_separation_m` anpassen. Der IMU hilft dabei: `gyro_yaw_deg` gegen `wheel_yaw_deg`.
+**Zuerst eichen, sonst findet er später schmale Türen nicht.** Beim Drehen zählten die Räder in der Simulation 3,2 % zu viel, an Amadeus waren es 1,7 %. Nach einer halben Drehung sind das 3 bis 6°, und in einem Raum, den die Karte kaum kennt, ist die Tür damit für den Planer zu (26.12.2026). Erst die Strecke, dann die Drehung, denn der Radius steckt in beidem.
+
+1. **Strecke:** Einmal 0,3 m und einmal 2,5 m geradeaus fahren, beide mit dem Maßband oder einem Lasermessgerät von einem festen Punkt aus messen und dazu die Meter der Räder ablesen (Unterschied von `x` vorher und nachher, Start in Blickrichtung):
+
+   ```bash
+   ros2 topic echo /odom --field pose.pose.position --once
+   ```
+
+   Neuer `wheel_radius_m` = alter × (gemessen lang − gemessen kurz) ÷ (Räder lang − Räder kurz). Mit nur einer Strecke steckt ein fester Versatz beim Anfahren im Ergebnis (Erfahrung mit Amadeus).
+2. **Drehung,** mit dem neuen Radius: Richtung auf dem Boden anzeichnen, fünf volle Drehungen nach links, bis er wieder genau so steht. `wheel_yaw_deg` vorher und nachher ablesen:
+
+   ```bash
+   ros2 topic echo --once /homemy/imu/yaw_rate_status_json
+   ```
+
+   Neue `wheel_separation_m` = alte × (Grad der Räder) ÷ 1800. Zählen die Räder zu viel, wird sie also **größer**. Dasselbe nach rechts; beide Ergebnisse müssen auf 0,5 % zusammenpassen, den Mittelwert eintragen. `gyro_yaw_deg` sollte dabei um etwa 1800 steigen.
+3. **Nachprüfen:** Mit den neuen Werten eine volle Drehung in jede Richtung. Die Räder müssen auf 2° stimmen.
 - **Nicht auf ein Hindernis zufahren.** Von Hand gibt es keinen Kollisionsschutz, der Roboter fährt dagegen (`docs/decisions/2026-12-23-no-collision-protection-by-hand.md`). Ob er vor Hindernissen anhält, zeigt erst ein Auftrag, Abschnitt 8.
 
 ## 8. Erste Kartierfahrt
 
 Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus einschalten, mit dem Steuerkreuz langsam durch den Raum fahren, Kartiermodus beenden, Karte speichern, einen Raum einzeichnen.
+
+**Gerade über Türschwellen fahren** und erst wieder lenken, wenn die beiden Rollen hinten darüber sind. Wer auf der Schwelle auf der Stelle dreht, stellt sie quer: In der Simulation drehte dann ein Rad eine halbe Minute durch, und zweimal streifte ein Arm das offene Türblatt (2 von 168 Kartierfahrten).
 
 **In jeden Raum ganz hineinfahren und bis etwa 1 m vor jeden Tisch**, an dem HomeMY später arbeiten soll, nicht nur durch die Tür hineinschauen. Was der Laser beim Kartieren nicht sah, kennt die Karte nicht. In der Simulation verlor der Roboter dann schon in der Tür zu so einem Raum das Vertrauen in seine Lage und blieb stehen, und nach einem Neustart am Tisch fand er sich nicht wieder. Von Hand gibt es keinen Kollisionsschutz: Durch enge Türen (unter 75 cm) in kurzen Tippern fahren, links und rechts bleiben bei 68 cm nur 3 cm.
 

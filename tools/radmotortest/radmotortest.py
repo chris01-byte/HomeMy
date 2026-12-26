@@ -19,6 +19,7 @@ from pathlib import Path
 
 RPM_MAX = 150                       # an der Motorwelle
 RAMPE_MS, STARTDREHZAHL = 99, 5     # wie src/homemy_drivebase/config/homemy_drivebase.yaml
+VORAUS_S = 0.3                      # schritte: so weit liegt jedes Ziel vor der Welle
 FEHLER, STATUS, LAGE, SCHRITTE_JE_U, WORTFOLGE = 0x0006, 0x0007, 0x000A, 0x0011, 0x0019
 DREHZAHL, BEFEHL = 0x001D, 0x0027
 LAUF, STOPP, ZIEL = 0x0002, 0x0100, 0x000D      # Drehzahlbetrieb; Stopp; absolute Position, laufende Bewegung ersetzen
@@ -73,6 +74,7 @@ class Bus:
         try:
             time.sleep(0.003)                                   # Pause zwischen zwei Telegrammen
             self.s.reset_input_buffer()
+            self.gesendet = time.time()
             self.s.write(rahmen)
             a = self.s.read(laenge)
             if self.echo or funktion == 3 and len(a) >= 7 and rahmen.startswith(a[:len(rahmen)]):
@@ -117,6 +119,11 @@ class Motor:
         w = (b << 16 | a) if self.umgekehrt else (a << 16 | b)
         return w - (1 << 32) if w >= 1 << 31 else w
 
+    def probe(self):
+        """(Zeit, Lage) in dem Moment, in dem die Frage hinausging. Die Antwort braucht am USB-Adapter bis zu 20 ms."""
+        lage = self.lage()
+        return self.bus.gesendet, lage
+
     def lauf(self, rpm):
         self.schreib(0x001E, RAMPE_MS)
         self.schreib(0x001F, RAMPE_MS)
@@ -144,7 +151,7 @@ class Motor:
         """[(Zeit, Lage)], alle 50 ms."""
         p, ende = [], time.time() + sekunden
         while time.time() < ende:
-            p.append((time.time(), self.lage()))
+            p.append(self.probe())
             time.sleep(0.05)
         return p
 
@@ -192,7 +199,7 @@ class Test:
         self.sag(f"  Jetzt {self.dauer:.0f} s kein einziges Signal. Schauen Sie auf die Welle.")
         time.sleep(self.dauer)
         self.roh["stille"] = p
-        return urteil(p[-1], (time.time(), self.m.lage()), v)
+        return urteil(p[-1], self.m.probe(), v)
 
     def absturz(self):
         b = self.m.bus
@@ -214,7 +221,7 @@ class Test:
         time.sleep(self.dauer)
         self.verbinden(10)
         self.roh["absturz"] = p
-        return urteil(p[-1], (time.time(), self.m.lage()), tempo(p))
+        return urteil(p[-1], self.m.probe(), tempo(p))
 
     def kabel(self):
         return self.abziehen("das Datenkabel am Motor", "kabel")
@@ -229,7 +236,7 @@ class Test:
         ende = time.time() + 60
         while True:
             try:
-                p.append((time.time(), self.m.lage()))
+                p.append(self.m.probe())
                 if len(p) > 60:
                     v = tempo(p)
                 if time.time() > ende:
@@ -243,7 +250,7 @@ class Test:
         time.sleep(self.dauer)
         self.sag("  >>> Jetzt wieder anstecken <<<   (dreht er und das Anstecken geht nicht: Strom aus)")
         self.verbinden(120)
-        r = urteil(p[-1], (time.time(), self.m.lage()), v)
+        r = urteil(p[-1], self.m.probe(), v)
         self.m.stopp()
         r["gesehen"] = self.frage("  Hat sich die Welle ohne Kabel weitergedreht? [j/n] ").strip().lower()[:1]
         self.roh[name] = p
@@ -271,47 +278,51 @@ class Test:
         raise NichtAngehalten
 
     def schritte(self):
-        """Alle 0,1 s ein neues Ziel kurz vor der Welle. Laeuft er rund, und steht er ohne neue Ziele gleich?"""
-        vorne = int(self.je_umdrehung * self.rpm / 60 * 0.2)            # Weg in 0,2 s
+        """Alle 0,1 s ein neues Ziel kurz vor der Welle. Läuft er rund, und steht er ohne neue Ziele gleich?"""
+        self.sag("  Schauen und hören Sie 3 s lang hin: Läuft die Welle gleichmäßig?")
+        soll = self.je_umdrehung * self.rpm / 60
         self.m.schreib(0x0021, RAMPE_MS)
         self.m.schreib(0x0022, RAMPE_MS)
         self.m.schreib(0x0023, self.rpm)
         p, ende = [], time.time() + 3.0
         while time.time() < ende:
-            t, hier = time.time(), self.m.lage()
-            p.append((t, hier))
-            self.m.schreib(0x0024, *self.m.worte(hier + vorne))
+            p.append(self.m.probe())
+            self.m.schreib(0x0024, *self.m.worte(int(p[-1][1] + soll * VORAUS_S)))
             self.m.schreib(BEFEHL, ZIEL)
-            while time.time() < t + 0.1:
-                p.append((time.time(), self.m.lage()))
-                time.sleep(0.01)
+            naechstes = p[-1][0] + 0.1
+            while time.time() < naechstes:
+                p.append(self.m.probe())
         vor = p[-1]
         time.sleep(2.0)
         nach = self.m.lage()
         self.roh["schritte"] = p
-        soll = self.je_umdrehung * self.rpm / 60
-        spaet = [q for q in p if q[0] - p[0][0] > 1.0]                  # nach dem Anlaufen, in Fenstern von 0,1 s
-        fenster = [abs(weg(a[1], b[1])) / (b[0] - a[0]) / soll for a, b in zip(spaet, spaet[6:]) if b[0] > a[0]]
-        rund = min(fenster) if fenster else 0.0
-        return dict(langsamstes_stueck=round(rund, 2), mittel=round(sum(fenster) / max(1, len(fenster)), 2),
-                    nachlauf_umdrehungen=round(abs(weg(vor[1], nach)) / self.je_umdrehung, 3),
-                    urteil="läuft rund" if rund > 0.7 else "ruckelt")
-
+        spaet = [q for q in p if q[0] - p[0][0] > 1.0]                  # nach dem Anlaufen, Tempo über je mindestens 40 ms
+        paare = [(q, next((w for w in spaet[i:] if w[0] - q[0] >= 0.04), None)) for i, q in enumerate(spaet)]
+        tempi = sorted(weg(q[1], w[1]) / (w[0] - q[0]) / soll for q, w in paare if w)
+        rund = tempi[len(tempi) // 20] if tempi else 0.0                # einzelne Ausreißer des Rechners zählen nicht
+        r = dict(langsamstes_stueck=round(rund, 2), mittel=round(sum(tempi) / max(1, len(tempi)), 2),
+                 nachlauf_umdrehungen=round(weg(vor[1], nach) / self.je_umdrehung, 3), urteil="läuft rund" if rund > 0.8 else "ruckelt")
+        r["gesehen"] = self.frage("  Lief die Welle gleichmäßig, ohne Ruckeln und Rattern? [j/n] ").strip().lower()[:1]
+        return r
 
     def nachlauf(self):
         """Stopp aus der Fahrt, danach 20, 40 und 60 ms nach einer winzigen Drehzahl: Dann bremst er vielleicht nur in deren Tempo."""
         halt = {}
         for ms in (0, 20, 40, 60):
             self.anlaufen(1.2)
+            winzig = None
             if ms:
                 self.m.schreib(DREHZAHL, 2)
-                time.sleep(ms / 1000)
+                winzig = self.m.bus.gesendet
+                time.sleep(max(0.0, winzig + ms / 1000 - 0.003 - time.time()))
             self.m.schreib(BEFEHL, STOPP)
-            anfang, p = time.time(), []
+            anfang, p = self.m.bus.gesendet, []
             while time.time() < anfang + 1.5:
-                p.append((time.time() - anfang, self.m.lage()))
+                t, lage = self.m.probe()
+                p.append((t - anfang, lage))
             steht = next(t for t, q in p if abs(weg(q, p[-1][1])) <= 3)
-            halt[ms] = dict(steht_nach_s=round(steht, 2), umdrehungen=round(abs(weg(p[0][1], p[-1][1])) / self.je_umdrehung, 3))
+            halt[ms] = dict(abstand_ms=round(1000 * (anfang - winzig)) if ms else None, steht_nach_s=round(steht, 2),
+                            umdrehungen=round(abs(weg(p[0][1], p[-1][1])) / self.je_umdrehung, 3))
             self.roh[f"nachlauf_{ms}"] = p
             self.m.stopp()
         return dict(urteil="gemessen", halt=halt)
@@ -347,7 +358,7 @@ def kind(port, baud, nr, rpm, umgekehrt):
     m.umgekehrt = umgekehrt == "1"
     m.lauf(int(rpm))
     while True:
-        print(json.dumps((time.time(), m.lage())), flush=True)
+        print(json.dumps(m.probe()), flush=True)
         time.sleep(0.05)
 
 
@@ -447,10 +458,11 @@ def satz(name, r):
     if r["urteil"] == "nicht gemacht":
         return "nicht gemacht"
     if name == "schritte":
-        return (f"{'läuft rund' if r['urteil'] == 'läuft rund' else 'ruckelt'} (langsamstes Stück {100 * r['langsamstes_stueck']:.0f} % "
-                f"der Drehzahl), ohne neue Schritte steht er nach {r['nachlauf_umdrehungen']} Umdrehungen")
+        return (f"{r['urteil']} (langsamstes Stück {100 * r['langsamstes_stueck']:.0f} % "
+                f"der Drehzahl), ohne neue Schritte steht er nach {r['nachlauf_umdrehungen']} Umdrehungen"
+                + {"j": ", für Sie lief er gleichmäßig", "n": ", für Sie lief er nicht gleichmäßig"}.get(r["gesehen"], ""))
     if name == "nachlauf":
-        return "steht nach " + ", ".join(f"{h['steht_nach_s']} s ({'normaler Stopp' if not ms else f'{ms} ms nach winziger Drehzahl'})"
+        return "steht nach " + ", ".join(f"{h['steht_nach_s']} s ({'normaler Stopp' if not ms else str(h['abstand_ms']) + ' ms nach winziger Drehzahl'})"
                                          for ms, h in r["halt"].items())
     auge = {"j": ", Sie haben ihn weiterdrehen sehen", "n": ", Sie haben ihn stehen sehen"}.get(r.get("gesehen"), "")
     if r["urteil"] == "läuft weiter":

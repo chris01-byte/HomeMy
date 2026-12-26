@@ -32,13 +32,20 @@ Im Trockenlauf meldet der Treiber auf `/odom` die *befohlene* Bewegung, nicht ei
 - **Den nächsten Sollwert schickt er erst, wenn beide Motoren den vorigen erreicht haben oder stehen.** Die Motoren rechnen jede Rampe vom vorigen Sollwert aus, nicht von ihrer wirklichen Drehzahl. Kam nach einem kurzen Halt sofort der nächste Befehl, schlich ein Rad noch nach 1,2 s mit einem Viertel seines Tempos (25.12.2026). Ein Halt geht immer sofort hinaus. Danach wartet er, bis die Encoder beide Räder stehen sehen, meist 0,2 bis 0,5 s, höchstens 1 s: Folgt der Halt kurz auf einen winzigen letzten Sollwert, bremst der Motor nur in dessen Tempo aus. Rückwärts vom Tisch und gleich in die andere Richtung hinkte ein Rad deshalb mit 30 von 50 U/min hinterher, und der Wächter hielt es für ausgefallen (nachgerechnet in 20 von 200 Umkehrungen, jetzt in keiner).
 - Antwortet ein Motor auch auf den zweiten Stopp nicht, meldet er ihn als `cannot_stop`: Er dreht sich womöglich weiter. Dann öffnet er 10 s lang alle 0,3 s den Anschluss neu und schickt als Erstes wieder den Stopp, danach alle 2 s. War das Datenkabel 1 s lang ab, steht der Roboter bei 0,10 m/s nach 12 statt nach 27 cm.
 - **Der Weg einer Lücke geht nicht verloren.** Hatten die Motoren immer Strom, zählten sie weiter, und die erste Antwort nach dem neuen Verbinden holt den Weg nach. Bis zum 25.12.2026 begann die Zählung bei jedem Verbinden neu: Von 27 cm kannte die Odometrie 2. Nach einem Stromausfall beginnt sie weiter von vorn, denn dann tun es auch die Zähler.
+- **Er stellt den USB-Adapter auf sofortige Antwort.** Ein FTDI-Chip wartet sonst bis zu 16 ms, ob noch etwas kommt. Mit 20 statt 4 ms je Antwort meldete der Treiber den Weg der Räder 12,7- statt 16,7-mal je Sekunde (Simulation, 26.12.2026). An Amadeus setzte das eine udev-Regel, hier kann es niemand vergessen.
 - Sagen die Encoder 0,3 s lang nichts, meldet er auf `/wheel/standstill` Tempo null. Das braucht nur die IMU-Fusion; ohne diese Meldung rechnete ihr Filter mit dem letzten Tempo weiter (`contracts/hardware/imu-commissioning.md`).
 - Unplausible Zählersprünge, veraltete Rückmeldungen und Busfehler sperren die Fahrt und stoppen. Nach einem Busfehler baut er die Verbindung neu auf und beginnt mit einem Stopp.
 - Er meldet seinen Zustand auf `/homemy/drivebase/state_json` und liefert `odom → base_link`, solange keine IMU-Fusion läuft.
 
 ## Bekannte Lücke: Die Motoren haben keine eigene Überwachung
 
-Soweit bekannt, fährt ein ESS23-RS mit der zuletzt befohlenen Drehzahl weiter, bis er einen Stopp bekommt. Stürzt der Treiber ab oder fällt der USB-Adapter aus, während der Roboter fährt, hält ihn die Software nicht mehr an. Reißt nur die Busleitung eines Motors, hält der Treiber den anderen an, und der Roboter dreht sich weiter, auch ohne Fahrbefehl. Dann bleibt der Not-Halt-Schalter. Mit PMU lässt die Bewegungsfreigabe in beiden Fällen sofort den Motorstrom abschalten (`contracts/ros/motion-gate.md`, Regel 8). Ob die Motoren eine Abschaltung bei Kommunikationsausfall anbieten, wird in H5 am Handbuch und am Motor geprüft.
+Soweit bekannt, fährt ein ESS23-RS mit der zuletzt befohlenen Drehzahl weiter, bis er einen Stopp bekommt. Ein abgestürzter Treiber ließ den Roboter 1,6 m weit ungebremst gegen einen Schrank fahren (Simulation, 26.12.2026). Seitdem gilt:
+
+- **Neben dem Treiber läuft ein kleiner Wächter** (`motor_guard.py`), der nur an einer Leitung zu ihm hängt. Reißt sie ab, schickt er beiden Motoren den Stopp, 10 bis 15 ms nach dem Absturz. Schweigt der Treiber 0,7 s lang, während sich ein Motor dreht, beendet er ihn vorher; im Stand hat er 2,3 s Zeit. Der Treiber meldet sich vor jeder Anfrage an einen Motor. Die längste Pause während der Fahrt steht als `longest_gap_s` in `/homemy/drivebase/state_json`.
+- **Der Wächter schreibt auf, welcher Motor sich gedreht hat und den Stopp nicht bestätigt** (im Arbeitsspeicher, der Ort steht als `stop_note` in derselben Meldung). Mit PMU trennt die Bewegungsfreigabe den Motorstrom nur dann, denn erhobene Arme fallen dabei. Der nächste Treiber liest es auch und meldet so einen Motor als `cannot_stop`, bis er ihn angehalten hat.
+- **Das Startprofil startet den Treiber nach 0,2 s neu.** Er weiß, wie weit der Roboter ohne ihn gerollt ist: Der Zählerstand steht in einer Datei im Arbeitsspeicher, und die Motoren zählen weiter.
+
+Fällt der USB-Adapter oder der Rechner aus, während der Roboter fährt, hält ihn die Software weiterhin nicht an. Reißt nur die Busleitung eines Motors, hält der Treiber den anderen an, und der Roboter dreht sich weiter, auch ohne Fahrbefehl. Dann bleibt der Not-Halt-Schalter. Mit PMU lässt die Bewegungsfreigabe in beiden Fällen sofort den Motorstrom abschalten (`contracts/ros/motion-gate.md`, Regel 8). Ob die Motoren eine Abschaltung bei Kommunikationsausfall anbieten, wird in H5 am Handbuch und am Motor geprüft.
 
 ## Inbetriebnahme in Stufen
 
@@ -59,7 +66,7 @@ Die Stufen H0 bis H5 stehen im Vertrag. Kurz:
 
 3. **H3, Räder aufgebockt, Person am Not-Halt:** erst jetzt `dry_run: false` und `allow_rs485: true`. Drehrichtung prüfen und `invert_left`/`invert_right` setzen.
 4. **H4:** Strecke und Drehung gegen ein Maßband kalibrieren (`wheel_radius_m`, `wheel_separation_m`).
-5. **H5:** Fehlerfälle: Bus ziehen, Treiber beenden, Not-Halt.
+5. **H5:** Fehlerfälle: Bus ziehen, Treiber abstürzen lassen, Not-Halt.
 
 ## Einrichtung am Roboterrechner
 
@@ -75,7 +82,7 @@ Der RS485-Adapter bekommt über eine udev-Regel den festen Namen `/dev/homemy_dr
 
 ## Tests
 
-- 80 Tests ohne ROS und ohne Hardware, 74 davon von Amadeus übernommen: Sicherheitsverdrahtung des Knotens, Encoder-Odometrie mit Überlauf und Sprüngen, Lese-Werkzeug.
+- Tests ohne ROS und ohne Hardware, 74 davon von Amadeus übernommen: Sicherheitsverdrahtung des Knotens, Encoder-Odometrie mit Überlauf und Sprüngen, Lese-Werkzeug, Wächter an einer nachgebildeten Leitung.
 - In `homemy_bringup` fährt der Treiber im Ende-zu-Ende-Test simulierte Motoren: Kartierfahrt, Fahrten zu Räumen, Neustarts.
 
 ```bash

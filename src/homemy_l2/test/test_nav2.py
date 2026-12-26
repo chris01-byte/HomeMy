@@ -1,5 +1,6 @@
 """Costmap, collision monitor and latch with Nav2's own programs. Needs Nav2 and takes about a minute."""
 
+import errno
 import math
 import subprocess
 import time
@@ -417,6 +418,35 @@ def test_whole_numbers_are_accepted_as_parameters():
     node = StopLatch(parameter_overrides=[Parameter("self_release_after", value=0)])
     assert node.latch.limits.self_release_after == 0.0
     node.destroy_node()
+
+
+def test_a_full_disk_does_not_keep_the_latch_from_being_released(tmp_path, monkeypatch):
+    """The file is only for a crash. Writing it failed, and the program ended after every release."""
+    if not rclpy.ok():
+        rclpy.init()
+
+    def full(path, *_):
+        path.open("w").close()
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    node = StopLatch(parameter_overrides=[Parameter("in_use_file", value=str(tmp_path / "in_use"))])
+    node.latch.on_obstacles(time.monotonic(), False)
+    monkeypatch.setattr(Path, "write_text", full)
+    assert node._release(None, Trigger.Response()).success
+    monkeypatch.undo()
+    assert not node.in_use.exists() and node._release(None, Trigger.Response()).success and node.in_use.exists()
+    node.destroy_node()
+    assert not node.in_use.exists()
+
+
+def test_it_listens_to_the_wheels_also_without_a_measured_way_back():
+    """steered_back_topic: "" is the documented way back to its own commands. It must not make the latch deaf for the wheels."""
+    if not rclpy.ok():
+        rclpy.init()
+    node = StopLatch(parameter_overrides=[Parameter("steered_back_topic", value="")])
+    topics = [subscription.topic_name for subscription in node.subscriptions]
+    node.destroy_node()
+    assert "/odom" in topics and "/homemy/door_path/steers_back" not in topics
 
 
 def test_latch_goes_on_when_the_clock_is_set_back(tmp_path):

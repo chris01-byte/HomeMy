@@ -138,6 +138,29 @@ def test_without_a_way_it_looks_where_it_stands_and_forgets_old_obstacles(manage
     assert manager.guard.ready and not manager.moved                    # where little fits, the trust could not be gained anew
 
 
+def test_in_a_room_that_the_map_hardly_knows_it_compares_what_the_map_does_know(manager, monkeypatch):
+    """Turning round in the kitchen left it 3 degrees askew. 72 % of the scan fitted, 85 were wanted, nothing was put right, and for two
+    minutes no way led out of the door: on the costmap its posts stood twice (simulation, 2026-12-26)."""
+
+    here = (5.6, 0.5, 2.8)
+    grid = np.array(manager.latest_map.data, dtype=np.int16).reshape(manager.latest_map.info.height, -1)
+    xs = ORIGIN[0] + (np.arange(grid.shape[1]) + 0.5) * RESOLUTION
+    ys = ORIGIN[1] + (np.arange(grid.shape[0]) + 0.5) * RESOLUTION
+    grid[np.ix_((ys > -0.9) & (ys < 1.65), (xs > 6.1) & (xs < 7.8))] = -1       # whoever mapped only looked in through the door
+    manager.latest_map.data = grid.ravel().tolist()
+    monkeypatch.setattr(manager, "_robot_pose", lambda: (here[0] - 0.01, here[1] + 0.01, here[2] + math.radians(3.0)))
+    manager.sees(here, moving=True)
+    manager.guard.ready = True
+    manager._on_look_again(String(data="no way"))
+    manager.sees(here, moving=False)
+    [(pose, _sigmas, source, matched)] = manager.sent
+    assert math.dist(pose[:2], here[:2]) < 0.04 and abs(math.degrees(pose[2] - here[2])) < 1.0
+    assert source == "a match near where it stood" and 0.6 < matched < 0.85     # so much and no more can be asked for afterwards
+    manager._on_look_again(String(data="no way"))
+    manager.sees(here, moving=False, beside=0.45)                       # somebody stands there on known ground: that is no evidence
+    assert len(manager.sent) == 1
+
+
 def test_a_robot_that_was_pushed_without_motor_power_finds_itself_or_knows_that_it_does_not_know(manager, monkeypatch):
     """Its wheels report nothing, and here it has not seen anything before that. The search up to 12 cm took a wrong place for certain
     in 7 of 10 cases after 30 cm (simulation, 2026-12-24)."""
@@ -316,6 +339,41 @@ def answers(state, label):
     return (client(lambda _request: reply), client(lambda request: asked.append(request.transition.id))), asked
 
 
+def test_a_mapping_run_begins_with_an_empty_map_even_if_the_first_try_failed(manager):
+    """The second try forgot the reset, and the new run went on with the map of the run before."""
+
+    from rclpy.task import Future
+
+    resets = []
+
+    def reset(_request):
+        resets.append(Future())
+        return resets[-1]
+
+    for key in ("amcl", "map_server"):
+        manager.lifecycle_clients[key], _ = answers(lm.State.PRIMARY_STATE_INACTIVE, "inactive")
+    manager.lifecycle_clients["slam"], _ = answers(lm.State.PRIMARY_STATE_ACTIVE, "active")
+    for pair in manager.lifecycle_clients.values():
+        for client in pair:
+            reply = client.call_async
+            client.call_async = lambda request, reply=reply: (lambda future, value: (future.set_result(value), future)[1])(Future(), reply(request))
+    manager.slam_reset = SimpleNamespace(service_is_ready=lambda: True, call_async=reset)
+    manager.slam_params = SimpleNamespace(service_is_ready=lambda: False)
+    manager.new_run = True
+    manager._plan(lm.MODE_MAPPING)
+    manager._run_steps(manager.clock)
+    assert len(resets) == 1
+    manager.clock += manager.service_timeout_s + 0.1            # a busy computer: no answer in time
+    manager._run_steps(manager.clock)
+    assert manager.target is None and manager.new_run
+    manager._plan(lm.MODE_MAPPING)
+    manager._run_steps(manager.clock)
+    assert len(resets) == 2
+    resets[-1].set_result(object())
+    manager._run_steps(manager.clock)
+    assert not manager.new_run
+
+
 def test_slam_that_is_just_being_switched_does_not_count_as_off(manager):
     """It became active right after that and disturbed the localization for good (build server, 2026-12-24)."""
 
@@ -332,6 +390,93 @@ def test_slam_that_is_just_being_switched_does_not_count_as_off(manager):
         else:
             after(future)
             assert len(manager.steps) == plan
+
+
+@pytest.mark.parametrize("state, again", [("UNCONFIGURED", True), ("INACTIVE", True), ("ACTIVE", False), (None, False)])
+def test_a_program_that_crashed_is_set_up_again(manager, state, again):
+    """AMCL comes back unconfigured. Nobody else sets it up, and the robot stood still for good, because it did not know its position
+    any more (2026-12-26). None: it crashed before it could answer."""
+
+    from rclpy.task import Future
+
+    asked = []
+
+    def ask(_request):
+        future = Future()
+        if state is not None:
+            number = getattr(lm.State, f"PRIMARY_STATE_{state}")
+            future.set_result(SimpleNamespace(current_state=SimpleNamespace(id=number, label=state.lower())))
+        asked.append(future)
+        return future
+
+    client = SimpleNamespace(service_is_ready=lambda: True, call_async=ask)
+    manager.lifecycle_clients["amcl"] = (client, client)
+    manager.lifecycle_clients["map_server"] = (SimpleNamespace(service_is_ready=lambda: False), None)
+    planned = []
+    manager._plan = planned.append
+    for _ in range(10):
+        manager.clock += 0.2
+        manager._look_after_programs(manager.clock)
+    assert bool(planned) is again and set(planned) <= {lm.MODE_NAVIGATION}
+    assert state is not None or len(asked) == 1                 # one question at a time
+    manager.clock += manager.service_timeout_s + 0.1
+    manager._look_after_programs(manager.clock)
+    manager.clock += lm.LOOK_AFTER_S + 0.1
+    manager._look_after_programs(manager.clock)
+    assert len(asked) >= 2                                      # it goes on asking
+
+
+def test_after_a_crash_of_amcl_the_wheels_tell_where_the_robot_is(manager):
+    """AMCL had last said that the odometry begins at (1, 2) and is turned by 90 degrees. Then it was gone, and the robot rolled on."""
+
+    def frame(parent, child, x, y, yaw, second):
+        transform = TransformStamped()
+        transform.header.frame_id, transform.child_frame_id, transform.header.stamp.sec = parent, child, second
+        transform.transform.translation.x, transform.transform.translation.y = x, y
+        transform.transform.rotation.z, transform.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        manager.tf_buffer.set_transform(transform, "test")
+
+    assert manager._pose_by_the_wheels() is None
+    frame("map", "odom", 1.0, 2.0, math.pi / 2, 10)
+    for second in range(8, 25):                                 # longer than the 10 s that TF remembers
+        frame("odom", "base_link", 0.1 * second, 0.0, 0.0, second)
+    assert manager._pose_by_the_wheels() == pytest.approx((1.0, 2.0 + 2.4, math.pi / 2))
+    manager.saved = manager.loaded = SimpleNamespace(fingerprint="f", yaml_path="map.yaml", version="1")
+    manager._plan(lm.MODE_NAVIGATION)
+    manager.steps[-1]()
+    [(pose, _sigmas, source, _matched)] = manager.sent
+    assert source == "after_a_crash" and pose == pytest.approx((1.0, 4.4, math.pi / 2))
+
+
+@pytest.mark.parametrize("wanted, then", [(False, lm.MODE_SLAM_HOLD), (True, lm.MODE_MAPPING)])
+def test_after_a_crash_of_slam_the_map_until_then_is_kept_and_the_person_is_told(manager, wanted, then):
+    """An empty map of the new slam_toolbox would replace the picture that can still be saved."""
+
+    lost, planned, now = [], [], lm.State.PRIMARY_STATE_UNCONFIGURED
+    manager.map_lost_pub = SimpleNamespace(publish=lost.append)
+    manager.mode, manager.loaded, manager.saved, manager.saved_scanned_at = lm.MODE_MAPPING, None, None, manager.clock + 1000.0
+    future = SimpleNamespace(done=lambda: True, result=lambda: SimpleNamespace(current_state=SimpleNamespace(id=now, label="")))
+    manager.lifecycle_clients["slam"] = (SimpleNamespace(service_is_ready=lambda: True, call_async=lambda _request: future), None)
+    manager._mapping_wanted = lambda: not lost or wanted        # the mapping mode hears it and ends, or nobody listens
+    manager._plan = lambda target: planned.append((manager.clock, target))
+    began = manager.clock
+    for _ in range(15):
+        manager.clock += 0.2
+        manager._tick()
+    assert len(lost) == 1 and manager.slam_lost and manager.mode == lm.MODE_SLAM_HOLD
+    assert {target for _, target in planned} == ({then} if wanted else set())
+    assert all(at - began > 1.0 for at, _ in planned)           # it leaves the mapping mode time to end
+
+
+def test_after_its_own_crash_it_asks_amcl_and_not_the_file(manager, monkeypatch):
+    """The stored pose is up to 2 s old, and AMCL has gone on all the time."""
+
+    monkeypatch.setattr(lm, "load_last_pose", lambda *_: (9.0, 9.0, 0.0))
+    manager.mode, manager.loaded = "unknown", None
+    for known, source, pose in ((None, "stored", (9.0, 9.0, 0.0)), ((1.0, 2.0, 0.3), "amcl_went_on", (1.0, 2.0, 0.3))):
+        manager._robot_pose = lambda known=known: known
+        manager._set_loaded(SimpleNamespace(fingerprint="f"), None)
+        assert manager.sent.pop()[::2] == (pose, source)
 
 
 def test_only_the_localization_manager_switches_slam():

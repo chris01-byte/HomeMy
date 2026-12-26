@@ -28,6 +28,9 @@ Rules (contracts/ros/motion-gate.md):
   cuts that, nothing else may move. When a wheel may go on turning that no
   command reaches any more, the PMU is asked to cut the power at once.
 - In a drive mission the localization must be reported ready.
+- While ``door_path`` leads the robot through a narrow door, it must be
+  heard. Without it the robot followed its last path for six more seconds,
+  cut off the bend round the handle, and stuck (2026-12-26).
 - The command is clamped to the mode's speed limits.
 - The reactive protection may block the command; after a block the command
   passes again only when the protection has been clear for ``clear_time_s``.
@@ -86,6 +89,7 @@ class GateConfig:
     controller_link_timeout_s: float = 0.2
     localization_timeout_s: float = 1.0
     scan_timeout_s: float = 0.3
+    door_path_timeout_s: float = 1.0
     drive_timeout_s: float = 1.0
     clear_time_s: float = 0.5
     protect_manual_driving: bool = True
@@ -102,6 +106,7 @@ class GateConfig:
             "controller_link_timeout_s",
             "localization_timeout_s",
             "scan_timeout_s",
+            "door_path_timeout_s",
             "drive_timeout_s",
             "pmu_timeout_s",
         ):
@@ -122,6 +127,7 @@ class GateInputs:
     teleop_command: Optional[Stamped[Tuple[float, float]]] = None
     controller_link: Optional[Stamped[bool]] = None
     nav_command: Optional[Stamped[Tuple[float, float]]] = None
+    door_path_leads: Optional[Stamped[bool]] = None     # through a narrow door, in this mission
     drive_ready: Optional[Stamped[bool]] = None
     drive_cannot_stop: bool = False     # a motor may go on turning, because it does not answer the stop
     pmu_enabled: Optional[Stamped[bool]] = None
@@ -222,6 +228,9 @@ def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mod
         if not (fresh(inputs.localization_ready, now, config.localization_timeout_s)
                 and inputs.localization_ready.value):
             reasons.append("localization_not_ready")
+        leads = inputs.door_path_leads
+        if leads is not None and leads.value and not fresh(leads, now, config.door_path_timeout_s):
+            reasons.append("door_path_silent")
         if not fresh(inputs.nav_command, now, config.command_timeout_s):
             reasons.append("command_stale")
     return reasons
@@ -257,6 +266,8 @@ class MotionGate:
 
     def step(self, inputs: GateInputs, now: float, protection: ProtectionCheck) -> GateDecision:
         mode = select_mode(inputs, now, self.config)
+        if mode != MODE_MISSION:
+            inputs.door_path_leads = None               # it leads nobody any more, and the next mission begins without a word from it
         reasons = precondition_reasons(inputs, now, self.config, mode)
         if inputs.estop_pressed is not None and inputs.estop_pressed.value:
             self.stopped(AFTER_ESTOP)
@@ -296,8 +307,8 @@ class PowerCut:
     """When to ask the PMU to cut the motor power at once.
 
     Without a new command a motor keeps its speed (contracts/hardware/drivebase-commissioning.md, "Known Gap"). If it does not
-    answer the stop either, or the drive program has died while the wheels turned, nothing but the power stops it
-    (contracts/ros/motion-control.md, "Supervision"). Asked again until the power is off or the drive reaches the motors.
+    answer the stop either, or the drive program has died while the wheels turned and nobody knows that they stand, nothing but the
+    power stops it (contracts/ros/motion-control.md, "Supervision"). Asked again until the power is off or the drive reaches the motors.
     """
 
     drive_timeout_s: float = 1.0

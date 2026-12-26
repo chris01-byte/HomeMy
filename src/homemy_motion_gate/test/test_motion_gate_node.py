@@ -31,7 +31,7 @@ LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability
 @pytest.fixture
 def harness(request):
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 110)
+    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 6)
     gate = MotionGateNode(
         context=context,
         parameter_overrides=[
@@ -71,6 +71,7 @@ def harness(request):
         "nav": driver.create_publisher(Twist, "/homemy/cmd_vel/nav", 10),
         "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
+        "leads": driver.create_publisher(Bool, "/homemy/door_path/leads", 10),
         "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
         "pmu": driver.create_publisher(DiagnosticStatus, "/pmu/status", 10),
         "link": driver.create_publisher(Bool, "/homemy/controller/link", 10),
@@ -86,7 +87,7 @@ def harness(request):
     h.obeys = True
     driver.create_service(Trigger, "/pmu/motion_stop_now", cut)
     h.pubs = pubs
-    h.mission, h.posts, h.door = False, [], None        # posts: (x, y) in base_link
+    h.mission, h.posts, h.door, h.leads = False, [], None, None        # posts: (x, y) in base_link
     h.wall_at = None
     h.silent, h.sees, h.link = False, True, None
     h.command = (0.15, 0.0)
@@ -97,6 +98,8 @@ def harness(request):
         pubs["ready"].publish(Bool(data=True))
         if h.door is not None:
             pubs["door"].publish(Float32(data=h.door))
+        if h.leads is not None:
+            pubs["leads"].publish(Bool(data=h.leads))
         pubs["lifecycle"].publish(String(data="READY"))
         pubs["estop"].publish(Bool(data=False))
         if h.pmu is not None:
@@ -257,6 +260,23 @@ def test_the_smaller_margin_beside_a_door_counts_only_slowly_only_in_a_mission_a
     assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["mode"] == "mapping"
 
 
+def test_when_door_path_falls_silent_while_it_leads_through_a_door_the_robot_stands_until_it_is_back(harness):
+    harness.mission, harness.command, harness.leads = True, (0.05, 0.0), True
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
+    harness.leads = None                                # it has crashed
+    harness.run(1.5)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["door_path_silent"]
+    harness.leads = True
+    harness.run(0.5)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
+    harness.leads = False                               # out of the door: from now on it may be silent
+    harness.run(0.3)
+    harness.leads = None
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
+
+
 def test_a_stop_that_is_over_within_one_cycle_holds_until_the_pad_is_let_go(harness):
     harness.run(1.0)
     assert harness.out[-1] == pytest.approx((0.15, 0.0))
@@ -374,7 +394,7 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(harness):
     drive_says(turning="both")
     # The drive program dies while the wheels turn. The first answer of the PMU is lost.
     harness.obeys = False
-    harness.run(0.7)
+    harness.run(1.1)
     assert harness.cuts == 1
     harness.run(1.0)
     assert harness.cuts >= 2
@@ -384,6 +404,24 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(harness):
     asked = harness.cuts
     harness.run(0.7)
     assert harness.cuts == asked
+
+
+@WITH_PMU
+@pytest.mark.parametrize("program, still_open, cut_after_s", [(42, [], None), (42, [1], 0.0), (42, None, 1.5), (41, [], 1.5)])
+def test_when_the_drive_program_dies_its_guard_decides_about_the_power(harness, tmp_path, program, still_open, cut_after_s):
+    """The power went although both wheels stood, and raised arms drop with it (measured by the PMU session, 2026-12-26). The guard
+    writes down which wheel did not confirm its stop. As long as it has not, or for another program, only the time counts."""
+
+    note = tmp_path / "note"
+    harness.mission, harness.pmu = True, ("ENABLED", "4")
+    for _ in range(2):
+        harness.pubs["drive"].publish(String(data=json.dumps({"ready": True, "turning": "both", "stop_note": str(note), "pid": 42})))
+        harness.run(0.2)
+    note.write_text(json.dumps({"boot": "", "driver": program, "open": still_open}))
+    harness.run(0.7)
+    assert (harness.pmu[0] == "LOCKED") == (cut_after_s == 0.0)
+    harness.run(1.2)
+    assert (harness.pmu[0] == "LOCKED") == (cut_after_s is not None)
 
 
 @WITH_PMU
@@ -410,7 +448,7 @@ def test_without_a_pmu_nobody_waits_for_one(harness):
 
 def test_output_is_zero_at_a_fixed_rate_without_inputs():
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 111)
+    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 7)
     gate = MotionGateNode(context=context, parameter_overrides=[Parameter("geometry_file", value=str(GEOMETRY))])
     listener = rclpy.create_node("zero_listener", context=context)
     received = []
@@ -433,7 +471,7 @@ def test_output_is_zero_at_a_fixed_rate_without_inputs():
 
 def test_missing_geometry_is_refused():
     context = rclpy.Context()
-    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 100 + 112)
+    rclpy.init(context=context, domain_id=int(os.environ.get("ROS_DOMAIN_ID", "77")) % 10 * 10 + 8)
     try:
         with pytest.raises(ValueError):
             MotionGateNode(context=context)
