@@ -6,8 +6,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (Door, DoorPath, Jut, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, juts, measure, not_reached,
-                                         on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, turns_there)
+from homemy_navigation.door_path import (Door, DoorPath, Jut, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, jut_points, juts,
+                                         measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, turns_there)
+from homemy_navigation.way_off import Room, towards
 
 HALF_CELL = 0.025
 WALL_X, NEXT_X = 2.0, 3.9               # two walls across the way, 1.9 m apart
@@ -1465,6 +1466,37 @@ def test_stuck_in_a_door_for_the_second_time_it_looks_again_for_handles():
         doors.look((1.45, 1.0, 0.0), scan)
         doors.look_beside((1.45, 1.0, 0.0), handle, scan)
     assert set(p.beside(doors.limits)) == {(1, 1)} and not p.handle_unknown(doors.limits)
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_then_turns(side):
+    """Somebody had rolled it out of the door again, 40 cm back and 13 degrees askew, an arm 1.5 cm beside the handle of the open leaf. In
+    front of a door it stands straight, so nobody looked, and it turned on the spot: past the handle at 3 mm (4 of 12 drives on GitHub,
+    2026-12-26)."""
+
+    scan, handle = with_a_leaf(0.68, -1)
+    scan, handle = ((p - (0.0, 1.0)) * (1.0, side) + (0.0, 1.0) for p in (scan, handle))
+    doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), np.array([WALL_X - 0.05 - 0.37, 1.0 - 0.006 * side, 0.227 * side])
+    doors.set_path(STRAIGHT, robot)
+    for _ in range(4):
+        doors.look(robot, scan)
+        doors.look_beside(robot, handle, scan)
+    [p] = doors.passages
+    known = jut_points(p.seen, p.beside(doors.limits))
+    room = lambda: float(Room(known, *robot[:2]).parts(robot[None]).min())                                                 # noqa: E731
+    began, turned = room(), []
+    assert len(known) and 0.010 < began < 0.025
+    for _ in range(5):                                                  # seconds
+        path = doors.result(robot, scan)
+        turn = float(towards(robot[None], path, 0.20)[0])
+        turned.append(abs(turn) > 0.10 and not doors.inside)
+        for _ in range(20):
+            turn = float(towards(robot[None], path, 0.20)[0])
+            ahead, round_ = (0.0, math.copysign(0.15, turn)) if turned[-1] and abs(turn) > 0.02 else (0.05, 0.5 * turn)
+            robot += np.array([ahead * math.cos(robot[2]), ahead * math.sin(robot[2]), round_]) * 0.05
+            assert room() > began - 0.003, turned
+    assert not turned[0] and any(turned)                                # first out of there, and then towards the line
+    assert abs(robot[2]) < math.radians(6.0)
 
 
 def test_a_look_in_the_other_direction_does_not_forget_the_handle():

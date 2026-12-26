@@ -2102,10 +2102,18 @@ class DoorPath:
             self.inside = False
         path = self._beside_low_things(path, robot, scan, more)
         # On the measured line through a narrow door it may come much closer, and there the way back has its own rules (WayBack).
-        if len(robot) < 3 or self.inside or self.over or self.side_margin(robot) is not None:
+        if len(robot) < 3 or self.inside or self.over:
             self.off = None
             return path
-        path = self._out_of_here(path, robot, np.vstack([scan, more, self._handles_near(robot, scan)]))
+        seen, on_its_line = np.vstack([scan, more, self._handles_near(robot, scan)]), self.side_margin(robot) is not None
+        if on_its_line:                                 # the line leads round the handles of its door, but where it turns they are in its way
+            seen = np.vstack([seen, *(jut_points(p.seen, p.beside(self.limits)) for p in self.passages if p.seen is not None and not p.passed)])
+            if not self._turns_into_something(path, robot, seen):
+                self.off = None
+                return path
+        path = self._out_of_here(path, robot, seen)
+        if on_its_line and self.wedged and (ahead := self._a_little_ahead(robot, seen)) is not None:
+            path, self.wedged, self.creeps, self.clear, self.precise, self.inside = ahead, False, True, True, True, True
         self.clear = self.clear and math.dist(path[-1], robot[:2]) > 0.20   # at its end it stands because it has come there, or waits for a door
         return path
 
@@ -2166,6 +2174,30 @@ class DoorPath:
         if len(robot) < 3 or len(path) < 2 or clearance(np.array([robot[:2]], dtype=float), seen) < SWEEP + KEEPS + 0.005:
             return False
         return abs(float(towards(np.array([robot], dtype=float), path, 0.20)[0])) > math.radians(45.0)
+
+    @staticmethod
+    def _turns_into_something(path: np.ndarray, robot, seen: np.ndarray) -> bool:
+        """It is about to turn on the spot in front of a narrow door, and an arm would come nearer than 1 cm to something.
+
+        On its line it stands straight in front of a door, so nobody looked. But rolled back out of the door by hand it stood 13 degrees askew,
+        an arm 1.5 cm beside the handle of the open leaf, and passed it at 3 mm (4 of 12 drives "nothalt" on GitHub, 2026-12-26).
+        """
+
+        here = np.array([robot], dtype=float)
+        turn = towards(here, path, 0.20)
+        if abs(turn[0]) < 0.10 or clearance(here[:, :2], seen) > SWEEP + 0.015:
+            return False
+        room = Room(seen, *robot[:2])
+        return not can_turn(room, here, turn, np.minimum(room.parts(here) - 0.001, 0.010))[0]
+
+    def _a_little_ahead(self, robot, seen: np.ndarray) -> Optional[np.ndarray]:
+        """Straight on as it stands, if that leads an arm away from what is beside it: past the end of a handle 6 cm are enough."""
+
+        here, room = np.array([robot], dtype=float), Room(seen, *robot[:2])
+        now, then = room.parts(here), room.parts(np.vstack([moved(here, 0.0, step, 0.0) for step in (0.02, 0.04, 0.06)]))
+        if (then < np.minimum(now - 0.002, 0.03)).any() or then[-1].min() < now.min() + 0.005:
+            return None
+        return here[0, :2] + np.arange(0.0, 0.31, self.limits.step)[:, None] * (math.cos(robot[2]), math.sin(robot[2]))
 
     def _out_of_here(self, path: np.ndarray, robot, seen: np.ndarray) -> np.ndarray:
         """The path, or the next piece of the way out: a turn on the spot as far as there is room, or a curve forwards.
