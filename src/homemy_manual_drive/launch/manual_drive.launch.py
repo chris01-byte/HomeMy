@@ -16,10 +16,15 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     params = PathJoinSubstitution([FindPackageShare("homemy_manual_drive"), "config", "manual_drive.yaml"])
-    params_file = LaunchConfiguration("manual_drive_params_file")
+    files = [LaunchConfiguration("manual_drive_params_file"), LaunchConfiguration("manual_drive_overlay_params_file")]
     return LaunchDescription(
         [
             DeclareLaunchArgument("manual_drive_params_file", default_value=params),
+            DeclareLaunchArgument(
+                "manual_drive_overlay_params_file",
+                default_value=params,
+                description="Optional second parameter file laid over the first one: the robot's local values.",
+            ),
             DeclareLaunchArgument(
                 "start_joy_driver",
                 default_value="true",
@@ -31,7 +36,7 @@ def generate_launch_description():
                 name="joy_node",
                 respawn=True,
                 respawn_delay=1.0,
-                parameters=[params_file],
+                parameters=files,
                 condition=IfCondition(LaunchConfiguration("start_joy_driver")),
             ),
             Node(
@@ -40,7 +45,7 @@ def generate_launch_description():
                 name="teleop_twist_joy_node",
                 respawn=True,
                 respawn_delay=1.0,
-                parameters=[params_file],
+                parameters=files,
                 remappings=[("/cmd_vel", "/homemy/cmd_vel/teleop"), ("cmd_vel", "/homemy/cmd_vel/teleop")],
             ),
             Node(
@@ -50,7 +55,7 @@ def generate_launch_description():
                 output="screen",
                 respawn=True,           # without it nobody drives by hand; back again, it has to hear the controller first
                 respawn_delay=1.0,
-                parameters=[params_file],
+                parameters=files,
                 condition=IfCondition(LaunchConfiguration("start_joy_driver")),
             ),
         ]

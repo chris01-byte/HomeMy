@@ -58,13 +58,8 @@ Die Stufen H0 bis H5 stehen im Vertrag. Kurz:
    ```
 
    Das Werkzeug sendet ausschließlich Leseabfragen. Es zeigt auch die beiden Rampen. Nach dem Einschalten dürfen dort nicht die 99 ms aus der Konfiguration stehen, an Amadeus waren es 100 ms. Stehen sie nach Schritt H3 und einmal Aus und Ein noch da, behalten diese Motoren ihre Werte ohne Strom, und der Treiber kann den Not-Halt-Schalter nicht bemerken. Dann nicht weitermachen.
-2. **H2, nur lesen:** Zähler je Motorumdrehung bestimmen, Rad von Hand drehen:
-
-   ```bash
-   ros2 run homemy_drivebase ess23_readonly_check --confirm-stack-stopped --measure-wheel 1 --turns 1 --gear-ratio 10
-   ```
-
-3. **H3, Räder aufgebockt, Person am Not-Halt:** erst jetzt `dry_run: false` und `allow_rs485: true`. Drehrichtung prüfen und `invert_left`/`invert_right` setzen.
+2. **H2, zusammen mit H3:** Zähler je Motorumdrehung nachmessen. Von Hand geht das nicht: Das Getriebe hält die Räder fest, und ohne Strom antworten die Motoren nicht (Amadeus, 13.08.2026). Deshalb wird zuerst der Wert eingetragen, der an Amadeus mit denselben Motoren gemessen wurde (1000), und mit aufgebockten Rädern gleich geprüft: fünf Umdrehungen des Rads sind 50 000 Zähler.
+3. **H3, Räder aufgebockt, Person am Not-Halt:** erst jetzt `dry_run: false` und `allow_rs485: true`. Zuerst prüfen, welcher Motor links sitzt, dann die Drehrichtung (`invert_left`/`invert_right`). Die Reihenfolge und die Regel dazu stehen in `docs/runbooks/first-bring-up.md`, 7.2.
 4. **H4:** Strecke und Drehung gegen ein Maßband kalibrieren (`wheel_radius_m`, `wheel_separation_m`).
 5. **H5:** Fehlerfälle: Bus ziehen, Treiber abstürzen lassen, Not-Halt.
 

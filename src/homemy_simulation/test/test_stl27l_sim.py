@@ -130,3 +130,22 @@ def test_stream_sends_in_real_time_through_the_pseudo_terminal(tmp_path):
     finally:
         stream.close()
     assert not os.path.exists(link)
+
+
+def test_the_lidar_sends_on_under_a_new_device_after_its_plug_was_out(tmp_path):
+    link = str(tmp_path / "lidar")
+    old = sim.PtyStream(sim.Stl27lDevice(lambda angles: np.full(len(angles), 2.0)), link)
+    old.close()
+    assert not os.path.lexists(link)
+    new = old.again()
+    try:
+        assert new.device is old.device
+        reader = os.open(link, os.O_RDONLY | os.O_NOCTTY)
+        try:
+            assert len(os.read(reader, 4096)) > 0
+        finally:
+            os.close(reader)
+    finally:
+        new.close()
+    old.close()
+    assert not os.path.lexists(link)

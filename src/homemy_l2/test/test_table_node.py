@@ -4,7 +4,9 @@ The way itself runs in the time of the virtual robot, through sensor, filter, an
 
 import errno
 import math
+import sys
 import time
+import types
 from pathlib import Path
 
 import pytest
@@ -26,6 +28,7 @@ except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
 from homemy_l2 import filter_node, table_node
+from homemy_l2.approach import Seen
 from homemy_l2.drive import VirtualRobot
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import cloud_message
@@ -249,6 +252,48 @@ def test_the_position_may_come_after_the_frame_of_the_place(caller):
     assert c.node.goal and c.states[-1] == "looks for the edge"
 
 
+@pytest.fixture
+def arm(monkeypatch):
+    """A stand-in for the arm's package. arm(None): it is there, but broken."""
+    def bind(bester):
+        def broken(*_):
+            raise FileNotFoundError("standplatz.yaml")
+
+        rule = types.SimpleNamespace(bester=bester or broken, spielraum=lambda *_: 0.05)
+        for name, module in (("roboterarm_planning", types.ModuleType("roboterarm_planning")), ("roboterarm_planning.standplatz", rule)):
+            monkeypatch.setitem(sys.modules, name, module)
+    return bind
+
+
+def test_asks_the_arm_where_to_stand_and_says_what_it_cannot_reach(caller, arm):
+    arm(lambda height, depth: 0.43 if 0.04 <= depth <= 0.20 else None)
+    c = caller()
+    goal = c.ask(x=0.40, dock_type="rechts")
+    c.spin(lambda: c.node.run)
+    run, now = c.node.run, time.monotonic()
+    assert run.rule(0.92, 0.10) == 0.43
+    c.node._drive = lambda *_: table_node.TableNode._drive(c.node, time.monotonic(), (-0.50, 0.31, 0.0))
+    run.track.seen.extend([Seen(now + 5.0, 0.0, (0.0, 0.31), 0.92)] * 4)                   # the edge at x = 0, measured from 0.50 m
+    run.top_at, run.cloud_at = now, now + 5.0
+    run._go("checks the place", now)
+    status, result = c.result(goal)
+    assert (status, result.error_code) == (GoalStatus.STATUS_ABORTED, table_node.OUT_OF_REACH), result.error_msg
+    assert "40 cm behind the edge" in result.error_msg
+
+
+@pytest.mark.parametrize("installed", [False, True])
+def test_without_the_rule_of_the_arm_it_does_what_it_did_before(caller, arm, monkeypatch, installed):
+    if installed:
+        arm(None)                                   # its table is missing
+    else:
+        monkeypatch.setitem(sys.modules, "roboterarm_planning", None)
+    c = caller()
+    assert c.node.rule is None
+    c.ask()
+    c.spin(lambda: c.node.run)
+    assert c.node.run.stand == 0.28
+
+
 def test_a_full_disk_does_not_end_an_order(caller, monkeypatch):
     """The file helps only after a crash, and writing it was one: the program ended, and nobody ever answered the goal."""
     def full(path, *_):
@@ -258,7 +303,7 @@ def test_a_full_disk_does_not_end_an_order(caller, monkeypatch):
     c = caller()
     goal = c.ask()
     c.spin(lambda: c.node.run)
-    c.node.run.track.seen.extend([(time.monotonic(), 0.0, (-0.45, 0.0), 0.75)] * 4)         # an edge 0.55 m ahead
+    c.node.run.track.seen.extend([Seen(time.monotonic(), 0.0, (-0.45, 0.0), 0.75)] * 4)         # an edge 0.55 m ahead
     monkeypatch.setattr(Path, "write_text", full)
     goal.cancel_goal_async()
     status, _ = c.result(goal)

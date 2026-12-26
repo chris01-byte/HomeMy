@@ -82,8 +82,11 @@ Weiter ohne Bewegung, Treiber aus, beide Arme hängen. Vorher einmessen (D1b). D
 | Dünnes Stuhlbein in 0,1, 0,2 und 0,4 m | `erkennen --name Stuhlbein --abstand 0.2 --dauer 60` | nie länger als 0,5 s verschwunden |
 | Haushalt: Stuhl, Regalbrett, offene Schublade, Schuh, Kabel in 0,3 und 1 m | `erkennen --name Schuh --abstand 0.3` | alles bis auf das Kabel erkannt |
 | Freier Boden, 2 m leer, bei Tageslicht und mit Lampe | `boden --name "Parkett Lampe"` | kein Hindernis aus dem Nichts |
-| Tischkante in 0,1, 0,3 und 0,8 m | `kante --abstand 0.3` | höchstens 1,5 cm* und 3°* daneben |
+| Tischkante in 0,1, 0,3 und 0,8 m | `kante --abstand 0.3 --hoehe 0.75`, Höhe mit dem Maßband | höchstens 1,5 cm* und 3°* daneben, Höhe höchstens 1 cm |
+| Küchenzeile in 0,3 und 0,8 m, so wie sie im Alltag steht, mit allem darauf | `kante --abstand 0.3 --hoehe 0.92` | dasselbe; in 0,3 m sieht der L2 die Oberseite in mindestens 40 % der Messungen*. Dort entscheidet HomeMY später, ob er heranfährt |
 | 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | `dauer` | ohne Fehler; unter 60 °C am Halter*, Unitree erlaubt 85 °C an der Unterseite |
+
+**Sieht er die Oberseite der Küchenzeile zu selten,** rauscht der L2 stärker als angenommen, oder sie ist höher als 0,92 m. Dann vor der ersten Fahrt an die Zeile mit dem gemessenen Rauschen nachrechnen (`tischanfahrt.py hoch <arm.urdf> --rauschen …`) und notfalls `highest` in `src/homemy_l2/config/l2.yaml` auf 0.79 setzen. HomeMY lehnt hohe Flächen dann ab, Tische gehen weiter.
 
 Hinter dem Gegenstand muss bei `erkennen` 1 m frei sein. Zum Schluss zeigt `messen bericht` alles als Tabelle und nennt, was noch fehlt. **Diese Tabelle gehört ins Repo**, aber ohne Angaben zu deiner Wohnung in den Namen.
 
@@ -119,6 +122,8 @@ Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt so
 
 **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person.
 
+Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abgeschottet werden. Du hast das im Dezember 2026 erst einmal vertagt.
+
 1. Zuerst Bremsweg und Reaktionszeit messen und in `homemy_l2/zones.py` eintragen. Heute stehen dort Annahmen: 0,5 m/s² und 0,1 s. Nach den virtuellen Testfahrten gilt, bis neu gerechnet ist:
 
    | Gemessene Bremse | Reaktion | Höchstens |
@@ -141,7 +146,27 @@ Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt so
 
 Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach Halten und Störungen selbst freigeben (`self_release_after: 2.5`).
 
-## Danach
+## Danach: erste Anfahrt an Tisch und Küchenzeile
+
+Vorschlag vom 26.12.2026, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante.
+
+Befehle ohne Auftragssteuerung stehen in der [Beschreibung](../../src/homemy_l2/README.md#table-approach). Welchen Abstand er wählen will und was er gerade tut, sagt `/table_approach/state`.
+
+1. An eine Attrappe: ein glatter Karton oder ein Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief. Gerade davor, 1,2 m Abstand.
+2. An einen echten Tisch, erst gerade, dann 20 cm daneben und 15° schief.
+3. Am Tisch stören: Karton in den Weg stellen und wegnehmen, Netzwerkkabel 2 s ziehen, Not-Halt drücken und lösen.
+4. An die Küchenzeile, erst leer, dann so wie im Alltag. Dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab.
+5. Einen Platz 45 cm hinter der Kante nennen: Er muss einen halben Meter davor absagen.
+
+| Abnahme | Soll |
+| --- | --- |
+| Abstand Schulter bis Kante mit dem Maßband, je Fläche fünfmal | höchstens 3 cm näher und 2 cm weiter als gewollt: 28 cm am Tisch, 37 bis 43 cm an der Zeile |
+| Schief zur Kante, links und rechts messen | höchstens 3° |
+| Rückweg | gerade bis 68 cm, ohne Drehung; ein Klebestreifen neben dem Rad zeigt es |
+| Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag |
+| Berührungen | keine |
+
+## Pflege und Rückweg
 
 - Fenster einmal im Monat* mit einem weichen Tuch wischen, bei Bedarf mit etwas Alkohol.
 - Neu einmessen, wenn Sensor, Halter oder Frontteil bewegt wurden oder nach einem Stoß.

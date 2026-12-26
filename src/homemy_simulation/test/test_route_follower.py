@@ -108,9 +108,31 @@ def test_going_back_the_person_gets_straight_again(aside, askew):
     assert 0.38 < 1.2 - x < 0.44 and abs(y) < 0.012 and abs(math.degrees(yaw)) < 3.5
 
 
+@pytest.mark.parametrize("room, pressed", [(0.03, (-1.0, 1.0)), (0.10, (-1.0, 0.0))])
+def test_between_posts_the_person_steers_in_a_bend_and_not_on_the_spot(room, pressed):
+    person = LineFollower([(round(0.06 * i, 3), 0.0) for i in range(30)])
+    person.turning = False
+    assert person.press((0.9, 0.0, math.radians(14.0)), room) == pressed
+
+
+@pytest.mark.parametrize("way", [1, -1])
+def test_with_a_caster_at_a_threshold_the_person_only_drives_straight_on(way):
+    """Turning there set the casters across, one wheel spun for half a minute, and an arm touched the open leaf (GitHub, 2026-12-26)."""
+
+    person = LineFollower([(round(0.06 * i, 3), 0.0) for i in range(40)][::way], sills=[(1.0, 1.1, -0.35, 0.35)])
+    pressed = {}
+    for along in np.arange(-0.10, 0.20, 0.01) if way > 0 else np.arange(0.20, -0.10, -0.01):       # of the casters, from the sill
+        x = 1.0 + along + 0.166 * way
+        pressed[round(along, 2)] = person.press((x, 0.02, (0.0 if way > 0 else math.pi) + math.radians(14.0)), 0.10)
+    assert {pressed[a] for a in pressed if -0.03 < a < 0.13} == {(0.0, 1.0)}
+    # Askew by 14 degrees one caster is 4 cm ahead of the middle of both, and the other one 4 cm behind it.
+    assert any(turn for a, (turn, _) in pressed.items() if a < -0.06) and any(turn for a, (turn, _) in pressed.items() if a > 0.16)
+
+
 def test_the_world_says_who_steers(tmp_path):
+    floor = [{"name": "Schwelle", "box": [0.5, 0.6, -0.4, 0.4], "height": 0.005}, {"name": "Teppich", "box": [1, 2, 0, 1], "height": 0.01, "weich": True}]
     for person, kind in (({}, RouteFollower), ({"taps": True}, RouteFollower), ({"line": True, "ahead_m": 0.2}, LineFollower)):
-        (tmp_path / "home.json").write_text(json.dumps({"mapping_route": {"waypoints": [[0, 0], [1, 0]], "person": person}}))
+        (tmp_path / "home.json").write_text(json.dumps({"mapping_route": {"waypoints": [[0, 0], [1, 0]], "person": person}, "floor_patches": floor}))
         follower = load_follower(str(tmp_path / "home.json"))
         assert type(follower) is kind and follower.waypoints == [(0.0, 0.0), (1.0, 0.0)]
-    assert follower.ahead == 0.2
+    assert follower.ahead == 0.2 and follower.sills == [[0.5, 0.6, -0.4, 0.4]]

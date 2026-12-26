@@ -155,3 +155,25 @@ def test_real_modbus_client_over_the_pseudo_terminal(tmp_path):
         client.close()
         server.close()
     assert not os.path.exists(link)
+
+
+def test_a_plug_that_was_out_brings_a_new_device(tmp_path):
+    """As with a real USB adapter: who held the old device open holds one that is gone."""
+
+    bus, link = Ess23Bus([Ess23Motor(1)]), str(tmp_path / "drive")
+    old = PtyBusServer(bus, link)
+    held = os.open(link, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    try:
+        old.close()
+        assert not os.path.lexists(link)
+        with pytest.raises(OSError):
+            os.write(held, b"anybody there?")
+        new = old.again()
+        try:
+            assert new.bus is bus and os.path.islink(link)
+            old.close()                                     # at the end everything is closed once more, and that takes nothing away
+            assert os.path.exists(link) and not new.closed
+        finally:
+            new.close()
+    finally:
+        os.close(held)

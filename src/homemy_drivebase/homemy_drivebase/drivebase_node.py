@@ -289,7 +289,7 @@ class BaseHardware(Node):
         self.last_cmd_time = self.get_clock().now()
         self.last_cmd_monotonic = time.monotonic()
         self.last_update_time = self.get_clock().now()
-        self.last_log_time = 0.0
+        self.last_log_time, self.last_log_moving = 0.0, True
         self.cmd_v = 0.0
         self.cmd_w = 0.0
         self.active_wheel_cmd = WheelCommand()
@@ -1535,11 +1535,12 @@ class BaseHardware(Node):
         return age > self.cmd_timeout
 
     def _throttled_log(self, timed_out: bool):
-        now = time.monotonic()
-        if now - self.last_log_time < 1.0:
+        cmd, now = self.active_wheel_cmd, time.monotonic()
+        moving = bool(cmd.rpm_left or cmd.rpm_right)
+        # Im Stand nur die erste Zeile: Eine je Sekunde verdeckte alles, was am Bildschirm wichtig war.
+        if now - self.last_log_time < 1.0 or not (moving or self.last_log_moving):
             return
-        self.last_log_time = now
-        cmd = self.active_wheel_cmd
+        self.last_log_time, self.last_log_moving = now, moving
         mode = 'TIMEOUT-STOP' if timed_out else 'CMD'
         self.get_logger().info(
             f'{mode}: v={self.cmd_v:+.3f} m/s w={self.cmd_w:+.3f} rad/s | '

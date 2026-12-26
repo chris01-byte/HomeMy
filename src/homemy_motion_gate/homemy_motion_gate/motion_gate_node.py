@@ -117,6 +117,8 @@ class MotionGateNode(Node):
         declare("door_side_margin_min_m", 0.03)
         declare("door_side_margin_max_linear_mps", 0.05)
         declare("door_side_margin_timeout_s", 0.5)
+        declare("door_path_leads_topic", "/homemy/door_path/leads")
+        declare("door_path_timeout_s", 1.0)
 
         def value(name):
             return self.get_parameter(name).value
@@ -146,6 +148,7 @@ class MotionGateNode(Node):
                 controller_link_timeout_s=float(value("controller_link_timeout_s")),
                 localization_timeout_s=float(value("localization_timeout_s")),
                 scan_timeout_s=float(value("scan_timeout_s")),
+                door_path_timeout_s=float(value("door_path_timeout_s")),
                 drive_timeout_s=float(value("drive_timeout_s")),
                 clear_time_s=float(value("clear_time_s")),
                 protect_manual_driving=bool(value("protect_manual_driving")),
@@ -200,6 +203,7 @@ class MotionGateNode(Node):
             Bool, str(value("localization_ready_topic")), self._setter("localization_ready"), 10
         )
         self.create_subscription(Float32, str(value("door_side_margin_topic")), self._on_door_side, 10)
+        self.create_subscription(Bool, str(value("door_path_leads_topic")), self._setter("door_path_leads"), 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
 
         rate = float(value("publish_rate_hz"))

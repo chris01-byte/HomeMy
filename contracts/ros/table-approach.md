@@ -7,11 +7,13 @@ Owner: `src/homemy_l2` offers it, `src/homemy_mission` uses it (`go_to_table`, `
 
 Navigation brings the robot near a table. From there it is brought to the place where an arm can work, and away again, by the edge of the table that the Unitree L2 measures. The map plays no part in it. How it drives and why: [table approach](../../docs/knowledge/table-approach.md).
 
+"Table" is every surface with a straight edge, from 0.55 to 0.92 m high: also a worktop, a chest, a desk.
+
 ## Interface
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, 0.28 m before its edge (0.25 to 0.30 m) |
+| `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, as far from its edge as the arm needs for this height and this place: 0.28 m at a table, up to 0.43 m at a worktop, 3 cm closer or 2 cm further at most |
 | `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none. If something behind the robot leaves no more room, such a table counts as left from 0.47 m on, enough to turn with hanging arms. Once it has succeeded the table is forgotten |
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
 | `/table_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch: a table stands right ahead, so the robot has come straight |
@@ -31,8 +33,9 @@ Both results have `success`, `error_code`, and the reason in `error_msg`:
 | `error_code` | Meaning |
 | --- | --- |
 | 902 | the goal is not valid, for example an unknown arm or frame |
-| 904 | no edge to work at: none, lower than 0.55 m, higher than 0.79 m, round, or something stands in front of it |
+| 904 | no edge to work at: none, lower than 0.55 m, higher than 0.92 m, round, or something stands in front of it |
 | 905 | not arrived: something stays in the way, the L2 or the position stays away, somebody else steers, the order has ended |
+| 906 | the arm cannot reach the place: it lies more than 9 cm beyond what the arm reaches behind this edge, or more than 20 cm in front of it. The robot then stands at its first stop, 0.50 m before the edge. Another place, or another side of the table, may do; the same order again will not |
 
 Feedback of `/table_approach`, once per second and on every change: `state` 2 looks and measures, 3 drives, 5 goes back to try again.
 
@@ -44,8 +47,9 @@ A goal is refused while another one is running, and while no order is active.
 2. **`/homemy/mission/drive_active` stays true** while one of the actions runs, and becomes false while the arm works. When it becomes false, or nobody says anything for 1.5 s, the action ends and does not come back: the order has ended, for example by an [emergency stop](../../docs/decisions/2026-12-24-after-an-emergency-stop.md).
 3. **No Nav2 goal runs meanwhile.** If somebody else steers at the same time, the action ends.
 4. **Before every other drive, and before another approach, call `/table_leave`**, also after an approach that failed or was canceled. Turning at the table would touch it.
-5. **The arm** hangs or stands in "camera front" on the way in, and hangs or stands in "carry at the table" on the way back. Whoever calls makes sure of that.
-6. **Ask again if nothing is heard.** After a crash the program comes back without the goal and cannot say so. Asked for the result once more, it answers with `STATUS_UNKNOWN`. `homemy_mission` asks after 5 s without a word, then calls `/table_leave` and starts over, once per order.
+5. **The arm** hangs or stands in "camera front" on the way in. On the way back it hangs, stands in "carry at the table", or keeps still as it has lifted the object, at least 4 cm above the surface; above 0.79 m only that, for in the other pose the gripper would be inside the worktop. It keeps still until `/table_leave` has succeeded. So far the robot goes straight back: the object moves aside by less than 1 cm (calculated). If there is no more room behind the robot, `/table_leave` succeeds from 0.60 m on; what the arm holds may then still be above the surface, so before it moves to "carry" it checks the distance in `l2/table_edge`. Whoever calls makes sure of all this.
+6. **If the arm then sees the object somewhere else than reported** and cannot reach it from there: `/table_leave`, and `/table_approach` once more with the place that it has measured. The robot chooses its distance anew. This should be rare: calculated for a place that is known to 5 cm, the first distance fits in 94 to 99 of 100 cases.
+7. **Ask again if nothing is heard.** After a crash the program comes back without the goal and cannot say so. Asked for the result once more, it answers with `STATUS_UNKNOWN`. `homemy_mission` asks after 5 s without a word, then calls `/table_leave` and starts over, once per order.
 
 ## Commands
 
@@ -67,8 +71,10 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 
 ## Known Limits
 
-- Straight edges only. Round tables, worktops, and a chair in front of the place are refused with a reason; choosing another place is the caller's task.
-- On the way back the stop latch follows the way that the robot has come. If it came from the side, it ends turned.
+- Straight edges only. Round tables, surfaces above 0.92 m, and a chair in front of the place are refused with a reason; choosing another place is the caller's task.
+- The distance comes from the arm's own rule, `roboterarm_planning/standplatz.py`, bound in at a fixed version with [`integration/arm`](../../integration/arm/README.md). Without that package it is always 0.28 m, nothing above 0.79 m is accepted, and nobody checks whether the arm reaches the place.
+- From 1 m away the L2 sees only the front of a worktop, not its top. So it drives up to 0.50 m before anything whose front ends at a table's height, such as the back of a chair or a sofa, and refuses it only there.
+- On the way back the stop latch follows the way that the robot has come. `/table_approach` ends with 0.7 m straight ahead, so `/table_leave` goes straight back. If a person has driven the robot there by hand along a curve, it goes back along that curve.
 - After a restart, or when a person has driven the robot to a table by hand, it leaves only while the small LiDAR sees the rear. That sees one height, 0.16 m: lower things and an open drawer behind the robot are touched at 5 cm/s.
 
 ## Validation

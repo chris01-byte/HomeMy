@@ -4,7 +4,7 @@
     ros2 run homemy_manual_drive controller_link_check 300      # oder fünf
 
 Bewegt nichts und braucht kein laufendes ROS. Dabei mit dem Controller durch die Wohnung gehen, so weit, wie man später von
-ihm aus steuern will: Die längste Pause sagt, ob ``link_timeout_s`` in config/manual_drive.yaml groß genug ist.
+ihm aus steuern will: Die längste Pause sagt, ob ``link_timeout_s`` groß genug ist.
 """
 
 from __future__ import annotations
@@ -59,11 +59,20 @@ def verdict(longest_s: float, timeout_s: float) -> str:
         return ("Die Verbindung ist hier zu schlecht zum Fahren. Bluetooth-Stick wechseln oder näher am Roboter bleiben; "
                 "die Grenze nicht so weit hochsetzen.")
     return (f"Die Grenze von {comma(timeout_s, 2)} s (link_timeout_s) ist zu knapp, HomeMY würde ab und zu grundlos anhalten. "
-            f"Vorschlag: {comma(needed, 2)} s.")
+            f"Vorschlag für die örtliche Datei: link_timeout_s: {needed:.2f}")
 
 
-def timeout_in(config: Path) -> float:
-    return float(yaml.safe_load(config.read_text())["controller_link"]["ros__parameters"]["link_timeout_s"])
+LOCAL_FILE = Path("~/.config/homemy/robot_local.yaml").expanduser()        # docs/runbooks/first-bring-up.md
+
+
+def timeout_in(*configs: Path) -> float:
+    """The limit that counts: a later file is laid over the earlier ones, as at the start of the robot."""
+
+    values = {}
+    for config in configs:
+        if config.is_file():
+            values.update(((yaml.safe_load(config.read_text()) or {}).get("controller_link") or {}).get("ros__parameters") or {})
+    return float(values["link_timeout_s"])
 
 
 def main(args=None) -> int:
@@ -88,7 +97,8 @@ def main(args=None) -> int:
         print("Er meldet sich nicht.")
         return 1
     print(f"Längste Pause: {comma(meter.longest_s, 3)} s bei {meter.rate_hz():.0f} Meldungen je Sekunde.")
-    print(verdict(meter.longest_s, timeout_in(Path(get_package_share_directory("homemy_manual_drive")) / "config" / "manual_drive.yaml")))
+    delivered = Path(get_package_share_directory("homemy_manual_drive")) / "config" / "manual_drive.yaml"
+    print(verdict(meter.longest_s, timeout_in(delivered, LOCAL_FILE)))
     return 0
 
 

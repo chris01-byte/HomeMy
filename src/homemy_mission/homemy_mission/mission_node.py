@@ -34,6 +34,7 @@ from homemy_mission.mission_core import (
     BLOCKED,
     CANNOT_STOP,
     CANNOT_STOP_HINT,
+    DOOR_PATH_SILENT,
     DRIVE,
     DRIVE_HINT,
     DRIVE_TOO_LONG_HINT,
@@ -53,13 +54,14 @@ from homemy_mission.mission_core import (
     PMU_NOT_ENABLED,
     ORDER_LOST_HINT,
     PROGRAM_HINT,
+    REJECTED_HINT,
     SAME_FAULT_S,
     STATE_CANCELED,
     STATE_SUCCEEDED,
     STILL_AHEAD_HINT,
     STOPPED_HINTS,
     TABLE_BROKE_OFF,
-    TABLE_INVALID,
+    TABLE_NEVER_AGAIN,
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
     TABLE_RESULTS,
@@ -414,7 +416,7 @@ class MissionManager(Node):
             self.mission.cancel(now, "navigation_canceled")
         elif self.mission.step == APPROACH:                     # it has tried three times by itself
             self.mission.note(now, getattr(result.result, "error_msg", ""))
-            passes = code == TABLE_BROKE_OFF or code != TABLE_INVALID and self.mission.in_a_gap(now)
+            passes = code == TABLE_BROKE_OFF or code not in TABLE_NEVER_AGAIN and self.mission.in_a_gap(now)
             (self.mission.start_over if passes else self.mission.fail)(now, TABLE_RESULTS.get(code, TABLE_NOT_REACHED))
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
@@ -485,6 +487,8 @@ class MissionManager(Node):
             return STOPPED_HINTS.get(self.mission.result)
         if not running and self.mission.result in ("protection_lost", "drive_lost"):
             return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
+        if not running and self.mission.result == "goal_rejected":
+            return REJECTED_HINT
         if running and self._drive_missing():
             if CANNOT_STOP in self.gate_reasons:
                 return CANNOT_STOP_HINT
@@ -493,7 +497,8 @@ class MissionManager(Node):
             return MISSING_INPUT_HINT
         if self.person_needed:
             return PERSON_HINT
-        if running and self.unanswered_since is not None and time.monotonic() - self.unanswered_since > self.policy.retry_wait_s:
+        if running and (DOOR_PATH_SILENT in self.gate_reasons
+                        or self.unanswered_since is not None and time.monotonic() - self.unanswered_since > self.policy.retry_wait_s):
             return PROGRAM_HINT
         if not running and self.mission.result in ENDING.values():
             return next(HINTS[why] for why, result in ENDING.items() if result == self.mission.result)

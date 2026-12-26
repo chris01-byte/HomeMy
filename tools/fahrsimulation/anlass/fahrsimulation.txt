@@ -20,3 +20,9 @@
 25.12.2026: Türmeldung aus einem eigenen Faden (rote Fahrt „menschen_eng“ an 625fc85), eingeklemmt stehen bleiben bis zum Zurücksetzen, Stand ddf3181 der L2-Sitzung
 25.12.2026: Mit der Nase an der Wand erst zurücksetzen, dann losfahren (Ablaufbaum fragt plan_from_behind); geradeaus nicht wegen einer einzelnen Messung stehen bleiben
 26.12.2026: Der Wächter der Motoren schreibt auf, wer nicht steht, und Nav2 startet nach einem Absturz hart gemeinsam neu.
+26.12.2026: Die Wandkante hinter einer Tür gilt nicht mehr als Klinke (rote Fahrt „nachbarn“ an 350dda2); was er über eine Tür weiß, in der er feststeckte, übersteht den nächsten Plan.
+26.12.2026: Nach einem Absturz der Ortung oder des Türprogramms mitten in einer Tür misst HomeMY sie von innen neu (rote Fahrt „absturz“ an a1afaf0), dreht neben einer Klinke nicht mehr auf der Stelle, und der Mensch am Controller fährt gerade über Schwellen (rote Fahrten „tisch“ und „andere_wohnung“).
+26.12.2026: Schief neben einer Klinke dreht HomeMY dort, wo die Arme am meisten Platz haben; Stand 559e871 der L2-Sitzung.
+26.12.2026: Verstummt das Türprogramm in einer engen Tür, steht der Roboter; nach dem Neustart misst es sie aus jeder Tiefe.
+26.12.2026: Auf dem Zweig der L2-Sitzung drehte sich der Roboter im Bad 1 m vor der engen Tür hin und her, bis der Auftrag aufgab: Der Weg begann mal mit einem 17 cm langen Haken nach hinten, mal gleich auf der Linie. Jetzt beginnt die Linie an der Klinke vorbei dort, wo er steht. Und wer dicht hinter einer Tür am Ziel stand, findet durch dieselbe Tür auch wieder hinaus.
+26.12.2026: Beim Durchspielen des ersten Starts gefunden: Nach einem Wackler am USB-Stecker blieb der LiDAR stumm, und mit gedrücktem Not-Halt eingeschaltet gab die Navigation nach 60 s für immer auf. Neu in den Fahrten: Stecker des LiDAR ziehen (absturz) und Abbruch mitten in der Tür (nothalt). Dazu Umkehren in enger Tür, Ankunft auf der 18-cm-Grenze und Stand dfa9755 der L2-Sitzung.

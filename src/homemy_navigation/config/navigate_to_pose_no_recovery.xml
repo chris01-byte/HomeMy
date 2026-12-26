@@ -54,16 +54,25 @@
                                        error_code_id="{compute_path_error_code}"/>
                     <!-- No way from here. When the robot stands with its nose at a wall, there may be one from 30 cm further back on
                          the way on which it has come. door_path asks the planner for that, and leads the robot back first. -->
-                    <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred" server_name="plan_from_behind"
-                                       server_timeout="2000"
-                                       error_code_id="{compute_path_error_code}"/>
+                    <Timeout msec="10000">
+                      <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred" server_name="plan_from_behind"
+                                         server_timeout="2000"
+                                         error_code_id="{compute_path_error_code}"/>
+                    </Timeout>
                   </Fallback>
                   <!-- Straight through doors, on the line that the LiDAR measures (door_path). Until it takes the question,
                        the robot drives on along its last path; the planner's own knows neither leaf nor handle. -->
+                  <!-- If door_path crashes while it works on an answer, none ever comes, and server_timeout only counts until it has taken
+                       the question. The robot followed its old path for 50 s, past the goal, until the L2 stopped it (whole
+                       software, 2026-12-26). It is back after 2 s, so it is asked again. On a slow computer an answer takes 1 s. -->
                   <Fallback name="DoorPathOrPlannersPath">
-                    <SmoothPath unsmoothed_path="{path}" smoothed_path="{drive_path}" smoother_id="doors"
-                                max_smoothing_duration="0.5" check_for_collisions="false"
-                                server_name="door_path" server_timeout="2000"/>
+                    <RetryUntilSuccessful num_attempts="3">
+                      <Timeout msec="4000">
+                        <SmoothPath unsmoothed_path="{path}" smoothed_path="{drive_path}" smoother_id="doors"
+                                    max_smoothing_duration="0.5" check_for_collisions="false"
+                                    server_name="door_path" server_timeout="2000"/>
+                      </Timeout>
+                    </RetryUntilSuccessful>
                     <SetBlackboard value="{path}" output_key="drive_path"/>
                   </Fallback>
                   <ControllerSelector selected_controller="{controller}" default_controller="FollowPath"

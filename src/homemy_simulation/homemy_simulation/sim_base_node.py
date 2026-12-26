@@ -124,8 +124,11 @@ class SimBase(Node):
         # "raw" mimics the STL-27L vendor driver, "serial" the device itself; see the module text.
         declare("lidar_interface", "scan")
         declare("lidar_port_link", "")
-        # Fault for tests: true = the LiDAR's cable is pulled.
+        # Fault for tests: true = the LiDAR sends nothing, but its device stays.
         declare("lidar_silent", False)
+        # Fault for tests: the USB plugs of these devices are out, "drive", "lidar", "imu" or several with commas. The device is really
+        # gone then, and comes back under a new name.
+        declare("unplugged", "")
         declare("raw_beams_min", 2146)
         declare("raw_beams_max", 2176)
         # Bearing of the simulated device's zero direction in lidar_link.
@@ -137,7 +140,7 @@ class SimBase(Node):
         # "topic": /imu/data directly. "modbus": a simulated HWT601 on a pseudo-terminal.
         declare("imu_interface", "topic")
         declare("imu_port_link", "")
-        # Faults for tests: the IMU's cable pulled; answers with a broken checksum.
+        # Faults for tests: the IMU does not answer; it answers with a broken checksum.
         declare("imu_silent", False)
         declare("imu_corrupt", False)
         # Fault for tests: turns the chassis by this many degrees without the
@@ -360,6 +363,11 @@ class SimBase(Node):
             if parameter.name == "lidar_silent" and self.lidar_stream is not None:
                 self.lidar_stream.silent = bool(parameter.value)
                 self.get_logger().warning(f"SIMULATION: LiDAR silent = {self.lidar_stream.silent}.")
+            elif parameter.name == "unplugged":
+                refused = self._unplug(str(parameter.value))
+                if refused:
+                    return SetParametersResult(successful=False, reason=refused)
+                self.get_logger().warning(f"SIMULATION: unplugged = {parameter.value!r}.")
             elif parameter.name == "imu_silent" and self.imu_bus is not None:
                 self.imu_bus.silent = bool(parameter.value)
                 self.get_logger().warning(f"SIMULATION: IMU silent = {self.imu_bus.silent}.")
@@ -395,6 +403,21 @@ class SimBase(Node):
                         motor.offset_counts += int(parameter.value)
                 self.get_logger().warning(f"SIMULATION: encoder counters jumped by {int(parameter.value)}.")
         return SetParametersResult(successful=True)
+
+    def _unplug(self, names: str) -> str:
+        """The USB plugs of these devices are out, all others are in. Returns why it is not possible, or ""."""
+
+        plugs = {"drive": "bus_server", "lidar": "lidar_stream", "imu": "imu_server"}
+        out = {name.strip() for name in names.split(",") if name.strip()}
+        if missing := [name for name in out if getattr(self, plugs.get(name, ""), None) is None]:
+            return f"no USB plug here: {', '.join(missing)}"
+        for name, attribute in plugs.items():
+            port = getattr(self, attribute)
+            if name in out:
+                port.close()
+            elif port is not None and port.closed:
+                setattr(self, attribute, port.again())
+        return ""
 
     def _push(self, push_m: float = 0.0, push_deg: float = 0.0) -> str:
         """Somebody moves the robot by hand; its wheels report nothing of that. Returns why it is not possible, or ""."""

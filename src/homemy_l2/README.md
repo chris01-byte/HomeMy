@@ -82,7 +82,7 @@ shapes in the arm's URDF.
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint` |
 | `l2/obstacles_near` | the same up to 1.7 m, and what the scanner in the base sees all around: for the protection; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
 | `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s before it was measured, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
-| `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells |
+| `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells. Only rays that come back do that: where nothing returns them, such as an open door to the garden, the upper part of somebody who has left can stay in the costmaps |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
 | `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm, a held object or the rear, which swings out, comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all; `back` (m) free behind the base, NaN while no scan shows the rear; `only_l2_forward`, `only_l2_left`, `only_l2_right`, `only_l2_body`: the same and the distance ahead of the body, only for what the small LiDAR does not see and which may therefore go out of sight, NaN for up to 1 s without scan or position |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from the measured mount in `~/.config/homemy/l2_einbau.yaml`, else the planned one |
@@ -151,7 +151,8 @@ navigation and arm. It works only while somebody listens and needs odometry to j
 
 Nothing is reported when something stands in front of the edge, such as an open drawer or a chair.
 It looks for tops from 0.55 to 0.94 m. From 0.9 m upwards it needs to be within about 0.5 m,
-because the L2 then only grazes the top.
+because the L2 then only grazes the top. The table approach, which begins further away, is content with the
+front of something that ends at table height (`from_afar`); this topic never is.
 
 | Simulated with the real surfaces, both arms, head at 4.36 Hz | Largest error | Found |
 | --- | --- | --- |
@@ -170,6 +171,12 @@ leaves it out.
 
 - It only asks for speeds, in front of the velocity smoother. Everything that protects the robot lies behind it.
 - It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
+- How far from the edge the robot stands is the arm's own rule, `roboterarm_planning/standplatz.py`, for the height and depth
+  that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
+  ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
+  table, and refuses what is higher than 0.79 m.
+- It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
+  hold something still over the surface.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
   when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
   there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
@@ -183,22 +190,37 @@ ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \
 ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_time: 90.0}"
 ```
 
-Checked in simulation on 2026-12-24 and 25, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
-programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager:
+Checked in simulation from 2026-12-24 to 26, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
+programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager. All but the first and the
+one with the switch repeated on 2026-12-26, since when it comes and goes straight:
 
 | Drive | Stands before the edge | Then |
 | --- | --- | --- |
 | from the hall through the kitchen door and back, 8.5 m | 27.5 cm | away at 67 cm, Nav2 goes on |
-| table for the left arm; place straight ahead | 27.1 and 27.6 cm | the same |
-| emergency stop while it creeps | the order ends, it stands still after the release; with a new order it leaves, comes again, 26.9 cm | the same |
-| L2 silent for 5 s while it creeps | waits, goes on by itself, 27.6 cm | the same |
+| table for the left arm; place straight ahead | 27.6 cm; 27.6 cm on 2026-12-24 | the same |
+| emergency stop while it creeps | the order ends, it stands still after the release; with a new order it leaves, comes again, 27.2 cm | the same |
+| L2 silent for 5 s while it creeps | waits, goes on by itself, 27.1 cm | the same |
 | the program is killed at the table | started again, still knows the table | the same |
 | everything is switched off and on at the table | knows its place at once on a map with the kitchen in it, finds the table in 0.4 s, 1 mm off | straight back to 68 cm, in the hall after 81 s (2026-12-25) |
-| Nav2 leaves it 69 and 70° askew | turns to the table by itself, 27.4 cm | the same |
-| a chair pushed in at that very place, its back at the edge | refuses after 60 s, 57 cm before the edge | leaves to 73 cm, Nav2 goes on |
+| Nav2 leaves it 67° askew | turns to the table by itself, 27.0 cm | the same |
+| a chair pushed in at that very place, its back at the edge | refuses after 22 s, 94 cm before the edge: what ends there is 0.90 m high | Nav2 goes on |
 
-At most 0.4° askew and 4.3 cm beside the line; the arm needs 25 to 30 cm, 3°, and 17 cm. The nodes on their own:
-`test_table_node.py`, `test_approach.py`, `test_edge.py`.
+At most 0.6° askew and 4.3 cm beside the line; the arm needs 25 to 30 cm, 3°, and 17 cm.
+
+The worktop of the same kitchen, 0.92 m high, with things on it and wall cupboards above, 1.4 m from the table behind it. Here
+the real mission manager gives the orders, and the arm's rule is there (2026-12-26):
+
+| Drive | What happens |
+| --- | --- |
+| from the hall to the worktop, an object 13 cm behind its edge | stands 42.1 cm before the edge, 0.0° askew, after 99 s; the arm grasps it from there |
+| from there to the kitchen table right behind it | back to 68 cm in 6 s, turns, stands 27.2 to 27.6 cm before the table |
+| back to the worktop with the other arm, an object 19 cm behind the edge | goes closer, 36.3 and 36.7 cm: from there the arm grasps it |
+| an object reported 45 cm behind the edge | says no at the first stop: "the place lies 40 cm behind the edge, the arm reaches 18 cm there"; the next order leaves and arrives |
+| the way back from worktop, table, and worktop | straight: what the arm would hold over the surface moves aside by at most 0.2 cm, the robot turns by at most 0.1° |
+| everything is switched on while the robot stands at the worktop | finds it in 0.5 s, straight back, in the hall after 82 s |
+
+80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
+The nodes on their own: `test_table_node.py`, `test_approach.py`, `test_edge.py`.
 
 ## Navigation and protection
 
