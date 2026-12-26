@@ -74,6 +74,8 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 **An den Tisch:** `--ziel kuechentisch,flur` gibt den Auftrag `go_to_table`. HomeMY fährt mit Nav2 vor den Tisch, misst seine Kante mit dem L2 und fährt an sie heran, bis der Arm die Stelle erreicht. Vor dem nächsten Auftrag muss er erst vom Tisch weg. Die Tische stehen unter `tische` in der Wohnungsdatei: Stelle auf dem Tisch, wie weit sie hinter der Kante liegt, Arm und Startplatz.
 
+**Verdrehte Ortung:** `--verdreht 3` dreht die Ortung vor jedem Auftrag außer dem ersten um 3°, wie es am 26.12.2026 beim Umdrehen in der Küche von selbst geschah. In einem Raum, den die Karte kaum kennt, muss der Roboter das im Stand bemerken, sonst ist die enge Tür für den Planer zu.
+
 **Ortungssprünge:** `--spruenge 3.6` setzt die Ortung in jeder engen Tür einmal auf die andere Seite, 3,6 cm neben die wahre Lage. So sprang sie am 24.12.2026 von selbst, und der Roboter blieb in der Tür stehen.
 
 **Reicht der Rechner?** Die Roboter-Software, die nachgebildeten Geräte und der L2 brauchen zusammen etwa drei Kerne. Kommt der Rechner nicht mit, hält der L2 zu Recht an, weil seine Daten zu alt sind. Die Ausgabe nennt das unter `zu_spaet`; über 40 sagt die Fahrt nichts über die Fahrregeln. Dort steht auch, wie oft der Riegel des L2 fiel (einmal gehört zum Abschalten), wie oft er zurücksetzte und neu anlief und wie mittig er durch die Türen fuhr. Darüber stehen die Meldungen von Halteriegel, Türregel, Ortung und L2-Filter und alle Warnungen, mit der Zeit der Fahrt.

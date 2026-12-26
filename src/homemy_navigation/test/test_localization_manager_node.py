@@ -138,6 +138,29 @@ def test_without_a_way_it_looks_where_it_stands_and_forgets_old_obstacles(manage
     assert manager.guard.ready and not manager.moved                    # where little fits, the trust could not be gained anew
 
 
+def test_in_a_room_that_the_map_hardly_knows_it_compares_what_the_map_does_know(manager, monkeypatch):
+    """Turning round in the kitchen left it 3 degrees askew. 72 % of the scan fitted, 85 were wanted, nothing was put right, and for two
+    minutes no way led out of the door: on the costmap its posts stood twice (simulation, 2026-12-26)."""
+
+    here = (5.6, 0.5, 2.8)
+    grid = np.array(manager.latest_map.data, dtype=np.int16).reshape(manager.latest_map.info.height, -1)
+    xs = ORIGIN[0] + (np.arange(grid.shape[1]) + 0.5) * RESOLUTION
+    ys = ORIGIN[1] + (np.arange(grid.shape[0]) + 0.5) * RESOLUTION
+    grid[np.ix_((ys > -0.9) & (ys < 1.65), (xs > 6.1) & (xs < 7.8))] = -1       # whoever mapped only looked in through the door
+    manager.latest_map.data = grid.ravel().tolist()
+    monkeypatch.setattr(manager, "_robot_pose", lambda: (here[0] - 0.01, here[1] + 0.01, here[2] + math.radians(3.0)))
+    manager.sees(here, moving=True)
+    manager.guard.ready = True
+    manager._on_look_again(String(data="no way"))
+    manager.sees(here, moving=False)
+    [(pose, _sigmas, source, matched)] = manager.sent
+    assert math.dist(pose[:2], here[:2]) < 0.04 and abs(math.degrees(pose[2] - here[2])) < 1.0
+    assert source == "a match near where it stood" and 0.6 < matched < 0.85     # so much and no more can be asked for afterwards
+    manager._on_look_again(String(data="no way"))
+    manager.sees(here, moving=False, beside=0.45)                       # somebody stands there on known ground: that is no evidence
+    assert len(manager.sent) == 1
+
+
 def test_a_robot_that_was_pushed_without_motor_power_finds_itself_or_knows_that_it_does_not_know(manager, monkeypatch):
     """Its wheels report nothing, and here it has not seen anything before that. The search up to 12 cm took a wrong place for certain
     in 7 of 10 cases after 30 cm (simulation, 2026-12-24)."""

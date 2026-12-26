@@ -595,6 +595,22 @@ def kartieren(f, args):
     f.warte(3.0)
 
 
+def verdrehen(f, grad):
+    """Vor dem nächsten Auftrag steht die Ortung schief, wie nach dem Umdrehen in einem Raum, den die Karte kaum kennt: Mit 3° in der
+    Küche standen die Pfosten der 68-cm-Tür doppelt auf der Kostenkarte, und zwei Minuten lang führte kein Weg hinaus (26.12.2026)."""
+    t = f.rek.puffer.lookup_transform("map", "base_link", Time()).transform
+    schief = 2.0 * math.atan2(t.rotation.z, t.rotation.w) + math.radians(grad)
+    m = PoseWithCovarianceStamped()
+    m.header.frame_id, m.header.stamp = "map", f.node.get_clock().now().to_msg()
+    m.pose.pose.position.x, m.pose.pose.position.y = t.translation.x, t.translation.y
+    m.pose.pose.orientation.z, m.pose.pose.orientation.w = math.sin(schief / 2.0), math.cos(schief / 2.0)
+    m.pose.covariance[0] = m.pose.covariance[7] = 0.01 ** 2
+    m.pose.covariance[35] = math.radians(0.2) ** 2
+    f.ortung_setzen.publish(m)
+    f.rek.ereignis(f"Die Ortung wird um {grad:g}° verdreht (Absicht).", quelle="Prüfung")
+    f.warte(1.0)
+
+
 def zu_ende(f, frist, wohin, dort):
     """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet, er ist noch einmal zu
     geben."""
@@ -698,9 +714,12 @@ def raum(f, args):
     f.begegnungen = Begegnungen(f, args.menschen.split(","), args.begegnungen) if args.menschen else None
     ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
     f.absturz = Absturz(f, args.absturz.split(",")) if args.absturz else None
+    f.ortung_setzen = f.node.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
     try:
         for name in args.ziel.split(","):
             f.auftrag += 1
+            if args.verdreht and f.auftrag > 1:
+                verdrehen(f, args.verdreht)
             (an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, name, args.frist)
             f.warte(1.5)
             if f.nothalt is not None:
@@ -728,6 +747,8 @@ def main():
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
+    p.add_argument("--verdreht", type=float, default=0.0, metavar="GRAD",
+                   help="die Ortung vor jedem Auftrag außer dem ersten so weit verdrehen")
     p.add_argument("--ausfall", default="", metavar="S[@ABSCHNITT]",
                    help="in jedem Auftrag so lange nichts vom L2, nach 1,5 m oder in diesem Abschnitt, zum Beispiel 40@approaching_table")
     p.add_argument("--funkabriss", type=float, default=0.0, metavar="S",

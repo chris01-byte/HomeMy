@@ -98,6 +98,9 @@ UNNOTICED_S = 0.6
 NEARBY = dict(reach_m=0.10, reach_deg=8.0)
 BESIDE = dict(reach_m=0.20, reach_deg=10.0)         # around where two scans say that the robot was moved to
 BETTER_ELSEWHERE = 0.01
+# So little may a match put right that rests on the known part of a hardly known room. With somebody in the picture the best one lay
+# 47 cm away; within this it stayed below 10 cm at the door (320 random places, simulation, 2026-12-26). More heals in several steps.
+A_LITTLE = 0.10, math.radians(6.0)
 # So often it looks whether the three programs still run as it has set them up: one that crashed comes back unconfigured.
 LOOK_AFTER_S = 1.0
 
@@ -168,6 +171,7 @@ class LocalizationManager(Node):
         declare("search_start_after_s", 5.0)
         declare("search_minimum_scan_points", 200)
         declare("nearby_minimum_endpoint_ratio", 0.85)      # for a match near where the robot stands; there is no next place to lead
+        declare("nearby_minimum_endpoint_ratio_on_known_ground", 0.82)
         declare("search_pause_after_failure_s", 10.0)
         declare("search_sigma_xy_m", 0.15)
         declare("search_sigma_yaw_deg", 5.0)
@@ -212,6 +216,7 @@ class LocalizationManager(Node):
             pause_after_failure_s=float(value("search_pause_after_failure_s")),
         ))
         self.nearby_ratio = float(value("nearby_minimum_endpoint_ratio"))
+        self.nearby_known_ratio = float(value("nearby_minimum_endpoint_ratio_on_known_ground"))
         self.search_sigma = (float(value("search_sigma_xy_m")), float(value("search_sigma_yaw_deg")))
         self.search_max_range_m = float(value("search_max_range_m"))
         self.standstill = (float(value("standstill_linear_mps")), float(value("standstill_angular_rps")),
@@ -441,11 +446,21 @@ class LocalizationManager(Node):
         if moved:
             self._was_moved(look, points, laser, scorer)
             return
-        found = search_around(scorer, points, pose=look.near, **laser)
+        found, matched = search_around(scorer, points, pose=look.near, **laser), 1.0
         if found.endpoint_within_0_15_m_ratio < self.nearby_ratio:
-            return                                      # beside something new, or in a room that the map hardly knows: no evidence
+            # Beside something new, which is no evidence, or in a room that the map hardly knows. There 72 % of the scan fitted where the
+            # robot really stood, and 3 degrees went uncorrected: the door of 68 cm was closed on the costmap for good (simulation,
+            # 2026-12-26). What lies beyond the edge of the map says nothing; of the rest 85 to 90 % fitted at 384 halts.
+            known = points[scorer.known(points, look.near, **laser)]
+            if look.maybe_moved or len(known) < max(self.planner.config.minimum_scan_points, len(points) / 2):
+                return
+            found = search_around(scorer, known, pose=look.near, **laser)
+            away = math.dist((found.x_m, found.y_m), look.near[:2]), abs(math.remainder(found.yaw_rad - look.near[2], 2.0 * math.pi))
+            if found.endpoint_within_0_15_m_ratio < self.nearby_known_ratio or away[0] > A_LITTLE[0] or away[1] > A_LITTLE[1]:
+                return
+            matched = self._agreement((found.x_m, found.y_m, found.yaw_rad), points, laser)
         if not found.at_rim:
-            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + look.where)
+            self._send_initial_pose((found.x_m, found.y_m, found.yaw_rad), self.spin_sigma, "a match near " + look.where, matched)
         elif look.maybe_moved and moved is None and found.score > BETTER_ELSEWHERE + search_around(
                 scorer, points, pose=look.near, **laser, **NEARBY).score:
             self._nobody_knows(look.where)
