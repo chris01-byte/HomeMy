@@ -40,6 +40,7 @@ Whole software in the driving simulation, second home, `kill -9` in the middle o
 | Drive driver, before | never: 1.6 m further it hit the shoe cabinet | |
 | Drive driver, only started again | after 1.0 s and 7.5 cm | 8 s |
 | Drive driver with its guard | after 2 cm (bench with the real driver, 0.10 m/s); the wheels know the way to 5 mm | 2 to 3 s |
+| Drive driver that hangs instead (SIGSTOP), with its guard | after 2.3 s and 24 cm | 2 to 3 s later |
 | `bt_navigator`, planner, controller, smoother, both lifecycle managers | after 0.8 to 0.9 s and 3 to 7 cm | 11 to 15 s |
 | Motion gate | after 0.6 s and 4 cm | 3 s |
 | AMCL, map server | goes on by its wheels for 6 to 7 s, then waits for its position | 12 s |

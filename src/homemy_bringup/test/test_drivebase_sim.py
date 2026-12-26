@@ -338,6 +338,7 @@ def test_a_driver_that_crashes_or_hangs_leaves_no_robot_rolling_and_the_next_one
             bench.steadily(1.5, (0.10, 0.0))
             began, before = bench.truth[-1], bench.odom
             crash(stack, "drivebase", how)
+            bench.spin(0.3)                                                 # what the old one had already said still arrives
             bench.drive_state = None
             bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["encoder_feedback_ok"], 20, "a new driver")
             bench.spin(0.5)
