@@ -1,0 +1,48 @@
+# The Arm in HomeMy
+
+The arm and its gripper have a repository of their own, [`roboterarm-robstride`](https://github.com/chris01-byte/roboterarm-robstride), because HomeMy and Amadeus carry the same one. HomeMy binds it in at one commit ([decision](../../docs/decisions/2026-12-26-one-repository-per-robot.md)). What the arm can do and what is still open: [arm integration](../../docs/knowledge/arm-integration.md).
+
+| File | Content |
+| --- | --- |
+| `roboterarm-robstride.repos` | the pinned commit |
+| `build_arm.sh` | fetches exactly this commit and builds it in its own workspace |
+| `test_arm_binding.py` | the commit is a full one, and no package of the arm has a copy in here |
+
+## Build
+
+```bash
+source /opt/ros/jazzy/setup.bash
+```
+
+```bash
+integration/arm/build_arm.sh
+```
+
+```bash
+source ~/homemy_arm_ws/install/setup.bash
+```
+
+Then build HomeMy as usual. Building starts nothing. The driver of the motors, `ros-jazzy-robstride-ros2-control`, comes from the ROS packages.
+
+## What HomeMy Gives the Arm
+
+| What | How |
+| --- | --- |
+| Its body, for the path planning | `export ROBOTERARM_KOERPER=<HomeMy>/hardware/arm-body-model/homemy.yaml` |
+| The network profile, for every ROS program on the robot computer | `eval "$(python3 -m roboterarm_robstride.netz)"` |
+| The measured edge of the table or counter | remap the arm's `flaeche/kante` to `l2/table_edge` |
+| The arm's report after each grasp | remap the arm's `arm/griff` to `/homemy/arm/grasp_json` |
+
+A launch file that sets these does not exist yet. It comes with the first drive of the real arm on HomeMy.
+
+## Taking a Newer Arm
+
+1. Choose a commit of the arm's `main` and read what changed in its `CURRENT_STATE.md`.
+2. Change `version` in `roboterarm-robstride.repos`, run `build_arm.sh`, and run HomeMy's checks.
+3. Update [arm integration](../../docs/knowledge/arm-integration.md) if an interface changed.
+
+Way back: put the former commit in again and build.
+
+## No Copies
+
+Changes to the arm are made in its own repository, never here. `src/homemy_gripper` lived here until 2026-12-26. All 18 files were identical to those in the arm repository when it was removed, and two packages of one name do not build together.
