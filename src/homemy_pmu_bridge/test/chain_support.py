@@ -17,10 +17,13 @@ from std_msgs.msg import String
 
 
 def robot_network(domain):
-    """Settings for the programs of a chain, and for this one: UDP as on the robot (deployment/systemd/ros.env). In the shared
-    memory of Fast DDS programs can block each other, and ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST silently switches it back on."""
+    """Settings for the programs of a chain, and for this one, from deployment/systemd/ros.env. UDP only: in the shared memory
+    of Fast DDS programs can block each other, and ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST silently switches it back on."""
+    place = Path(__file__).resolve().parents[3] / "deployment" / "systemd"
+    settings = dict(line.split("=", 1) for line in (place / "ros.env").read_text().splitlines() if line and not line.startswith("#"))
+    settings["FASTRTPS_DEFAULT_PROFILES_FILE"] = str(place / Path(settings["FASTRTPS_DEFAULT_PROFILES_FILE"]).name)
     os.environ.pop("ROS_AUTOMATIC_DISCOVERY_RANGE", None)
-    os.environ.update(ROS_DOMAIN_ID=str(domain), FASTDDS_BUILTIN_TRANSPORTS="UDPv4?sockets_size=4MB")
+    os.environ.update(settings, ROS_DOMAIN_ID=str(domain))
     return dict(os.environ)
 
 

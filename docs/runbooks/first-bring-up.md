@@ -249,13 +249,22 @@ Erwartet: In der Zeile „Drehung“ steigt der Wert des Lagesensors um etwa 90�
 
 Einzelheiten und alle Schritte H0 bis H5: `contracts/hardware/drivebase-commissioning.md`, `src/homemy_drivebase/README.md`.
 
+**Vorher: die Adressen der Motoren einstellen,** ohne Strom, mit den kleinen Schaltern am Motor. Zwei neue Motoren können dieselbe Adresse haben und antworten dann durcheinander.
+
+| Motor | SW2 bis SW5 | Adresse |
+| --- | --- | --- |
+| links | nur SW2 auf ON | 1 |
+| rechts | nur SW3 auf ON | 2 |
+
+SW1 ist der Abschlusswiderstand, ON nur an dem Motor am Ende der Leitung. Nie SW2 bis SW5 alle zugleich auf ON: Das setzt den Motor auf Werkseinstellungen zurück. So steht es im Handbuch des ESS23-RS, Seite 11; das allgemeine Modbus-Handbuch des Herstellers nennt für Adresse 1 dagegen SW1. Ob es stimmt, zeigt gleich das Lese-Werkzeug.
+
 **7.1 Nur lesen (H1).** Das Startprofil mit Strg-C beenden: Das Lese-Werkzeug braucht den Bus allein. Es sendet ausschließlich Leseabfragen.
 
 ```bash
 ros2 run homemy_drivebase ess23_readonly_check --confirm-stack-stopped --samples 20
 ```
 
-Erwartet: Beide Motoren antworten, am Anfang steht für beide `0x0011=1000` und `0x0101=4000`, und die Zähler (`raw`) ändern sich im Stand nicht. Steht dort etwas anderes: nicht weitermachen und melden. In die örtliche Datei eintragen:
+Erwartet: Beide Motoren antworten, Motor 1 und Motor 2. Antwortet nur einer oder kommen Lesefehler, stimmen die Adressen nicht. Am Anfang steht für beide `0x0011=1000` und `0x0101=4000`, und die Zähler (`raw`) ändern sich im Stand nicht. Steht dort etwas anderes: nicht weitermachen und melden. In die örtliche Datei eintragen:
 
 - `encoder_expected_segment: 1000` und `encoder_expected_resolution: 4000`, so wie gelesen,
 - `encoder_counts_per_motor_revolution: 1000.0`. Das ist der Wert, der an Amadeus mit denselben Motoren gemessen wurde, hier vorerst eine Annahme. In 7.2, Schritt 5, wird er nachgemessen. Von Hand geht das nicht: Die Getriebe halten die Räder fest, und ohne Strom antworten die Motoren nicht.
@@ -266,7 +275,7 @@ Erwartet: Beide Motoren antworten, am Anfang steht für beide `0x0011=1000` und 
 2. In der örtlichen Datei `dry_run: false` und `allow_rs485: true` eintragen.
 3. Startprofil starten, in der App den Kartiermodus einschalten.
 4. **Drehrichtung.** Das Steuerkreuz kurz nach oben drücken, dann kurz nach links, und sich für beide Räder merken, wie herum sie jeweils drehen.
-   - Zuerst die Seiten: Bei „links“ muss das linke Rad andersherum drehen als bei „oben“, das rechte genauso herum. Ist es umgekehrt, sind die Motoren vertauscht: `left_motor_id: 2` und `right_motor_id: 1` eintragen.
+   - Zuerst die Seiten: Bei „links“ muss das linke Rad andersherum drehen als bei „oben“, das rechte genauso herum. Ist es umgekehrt, sitzt Motor 1 rechts: `left_motor_id: 2` und `right_motor_id: 1` eintragen.
    - Dann die Richtung: Dreht bei „oben“ das linke Rad rückwärts, `invert_left: true` eintragen, dreht das rechte rückwärts, `invert_right: true`. Eines von beiden ist normal, denn die Motoren sitzen spiegelbildlich.
 
    Neu starten und nachsehen: Bei „oben“ drehen beide vorwärts, bei „links“ das linke rückwärts und das rechte vorwärts.
@@ -297,7 +306,7 @@ Erwartet: Beide Motoren antworten, am Anfang steht für beide `0x0011=1000` und 
    Die Räder müssen nach höchstens 1 s stehen, danach geht es genauso weiter. Auf einem Roboter mit PMU darf der Motorstrom beide Male nicht ausgehen.
 
    Zuletzt in `robot_check` die Zeile „Längste Pause“ ablesen, am besten nach einer Weile mit laufender Navigation. So lange hat der Treiber von sich aus höchstens geschwiegen; nach 0,7 s hält ihn der Wächter für hängen geblieben. Erwartet: unter 0,2 s. Bei mehr als 0,4 s den Wert melden, dann ist der Rechner überlastet.
-10. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
+10. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. Erwartet: Beide Räder drehen mit der letzten Drehzahl weiter, denn die Motoren haben keine eigene Überwachung (an einem einzelnen Motor am Tisch gemessen, 26.12.2026). Mit dem Not-Halt-Schalter anhalten und das Ergebnis im Vertrag festhalten.
 
     Dann den Stecker wieder stecken und den Not-Halt lösen: In `robot_check` steht nach einigen Sekunden von selbst wieder „bereit“. Dasselbe im Stand mit dem Stecker des LiDAR und dem des Lagesensors, jeder ist nach etwa zehn Sekunden wieder da.
 

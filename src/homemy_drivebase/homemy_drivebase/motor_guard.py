@@ -28,6 +28,7 @@ GRACE_S = 0.3           # stand der ganze Rechner still, meldet sich ein gesunde
 STANDING_S = 2.0        # so lange darf er schweigen, wenn sich kein Motor dreht, etwa beim Start auf einem belasteten Rechner
 ANSWER_S = 0.05
 TRIES = 4
+PR_SET_DUMPABLE = 4     # aus linux/prctl.h
 
 
 def write_frame(motor_id, register, value):
@@ -100,6 +101,10 @@ class MotorGuard:
             write_note(note, os.getpid(), None)
         except OSError:                                     # Speicher voll: Dann trennt die Freigabe nach einem Absturz den Strom
             pass
+        # Kein Speicherabzug bei einem Absturz: Linux schriebe erst ihn und schloesse danach die Leitung. Auf GitHub kam der Stopp so
+        # 0,4 s nach dem Absturz statt nach 10 ms, und auf einem Ubuntu-Desktop liest den Abzug erst noch ein eigenes Programm.
+        import ctypes                                       # nur der Treiber braucht es, der Waechter selbst nicht
+        ctypes.CDLL(None).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0)
         self._start()
 
     def _start(self):

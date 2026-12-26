@@ -203,16 +203,18 @@ def test_commissioned_profile_drives_through_all_three_real_drivers():
 
 def test_every_device_comes_back_after_its_usb_plug_was_out():
     """Linux gives a device that was gone for a moment a new number. The vendor's LiDAR driver went on asking the old one and never sent
-    a scan again (first-start rehearsal, 2026-12-26)."""
+    a scan again (first-start rehearsal, 2026-12-26). The robot is switched on with the emergency stop pressed, as the runbook asks for."""
 
-    with launched("robot_sim.launch.py", [sim_id(), "commissioned:=true", "operator_drives:=false"],
+    with launched("robot_sim.launch.py", [sim_id(), "commissioned:=true", "operator_drives:=false", "motor_power:=false"],
                   ready_timeout=90.0) as stack:
         probe = RobotProbe(stack)
         try:
-            probe.spin_until(
-                lambda: None not in (probe.sim, probe.drive, probe.imu) and probe.drive["ready"] and probe.imu["ready"], 60,
-                "robot profile running")
+            probe.spin_until(lambda: None not in (probe.sim, probe.drive, probe.imu) and probe.imu["ready"], 60, "robot profile running")
             probe.spin_until(lambda: probe.scans["/scan_masked"] >= 20, 40, "scan reaches the consumers")
+            assert not probe.drive["ready"]
+
+            set_parameter(stack, "homemy_sim_base", "motor_power", True)
+            probe.spin_until(lambda: probe.drive["ready"], 10, "the drive is ready once the emergency stop is released")
 
             set_parameter(stack, "homemy_sim_base", "unplugged", "drive,lidar,imu")
             probe.spin_until(lambda: not probe.drive["ready"] and not probe.imu["ready"], 5, "drive and IMU say that they are gone")

@@ -19,6 +19,9 @@ WorkingDirectory=/opt/homemy/src/homemy_pmu_service
 ExecStart=/usr/bin/python3 -m homemy_pmu_service --can can0 --http 127.0.0.1:8080 --password-file /etc/homemy/pmu-service.pw
 Restart=always
 RestartSec=1
+# Back in 0.3 s even on a busy computer; without priority 1.4 s with 24 busy programs on 4 cores (2026-12-26). Too late, and
+# the arms drop (contracts/ros/pmu-linux.md, "Arms first").
+Nice=-10
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

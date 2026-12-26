@@ -75,6 +75,7 @@ def generate_launch_description():
             DeclareLaunchArgument("operator_turbo", default_value="true", description="On straights the person holds R1."),
             # Only for homes in three dimensions (world files of format 2), see home_sim.launch.py.
             DeclareLaunchArgument("motor_ramps", default_value="false", description="The motors follow their ramp registers."),
+            DeclareLaunchArgument("motor_power", default_value="true", description="false: switched on with the emergency stop pressed."),
             DeclareLaunchArgument("total_kg", default_value="0.0", description="Weight of the robot; 0: as in the mass table."),
             DeclareLaunchArgument("casters_mm", default_value="", description="Diameter and trail of the casters, e.g. 30,8; empty: those of the robot."),
             DeclareLaunchArgument("use_l2", default_value="false", description="The Unitree L2 looks into the home and protects."),
@@ -123,6 +124,7 @@ def generate_launch_description():
                         "imu_port_link": imu_port,
                         "mass_file": share("homemy_simulation", "config", "mass_model.yaml"),
                         "motor_ramps": ParameterValue(LaunchConfiguration("motor_ramps"), value_type=bool),
+                        "motor_power": ParameterValue(LaunchConfiguration("motor_power"), value_type=bool),
                         "total_kg": ParameterValue(LaunchConfiguration("total_kg"), value_type=float),
                         "casters_mm": ParameterValue(LaunchConfiguration("casters_mm"), value_type=str),
                     },
