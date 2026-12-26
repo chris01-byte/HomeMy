@@ -723,6 +723,35 @@ def leaf_behind(door: Door, key: tuple, jut: Jut, scan: np.ndarray) -> bool:
     return np.count_nonzero((q[:, 0] > jut.begin - 0.05) & (q[:, 0] < jut.end + 0.05) & (q[:, 1] > jut.tip + 0.025) & (q[:, 1] < jut.tip + 0.09)) >= 3
 
 
+def where_handles_are(door: Door, scan: np.ndarray, limits: Limits, known: dict) -> np.ndarray:
+    """The places of the handles on the open leaves beside the way that the small LiDAR sees, as points in the frame of the path.
+
+    Near its free end every leaf has one. The L2 cannot show it while an arm of the robot is beside it: its filter leaves out what is within
+    5 cm of an arm. known: the juts that it has shown. There nothing is supposed, unless one stands out so little that it is only a part of
+    the handle. A wall goes on where a leaf ends.
+    """
+
+    found, q = [np.empty((0, 2))], door.local(scan)
+    for direction in (-1, 1):
+        for side in (-1, 1):
+            along, across = (q * (direction, side)).T
+            leaf = (along > 0.05) & (along < limits.furthest + 0.30) & (across > 0.22) & (across < 0.50)
+            for within in (0.05, 0.02):                                     # leaves the frame out, and whatever stands beside the leaf
+                if np.count_nonzero(leaf) < 12:
+                    break
+                bent, off = np.polyfit(along[leaf], across[leaf], 1)
+                leaf &= np.abs(across - off - bent * along) < within
+            else:
+                there = np.sort(along[leaf])
+                gaps = np.flatnonzero(np.diff(there) > 0.15) if len(there) else np.zeros(1, dtype=int)
+                end = there[gaps[0] if len(gaps) else -1] if len(there) else 0.0
+                at = np.arange(end - 0.20, end - 0.02, 0.02)
+                shown = (direction, side) in known and known[direction, side].tip < off + bent * (end - 0.11) - limits.handle + 0.01
+                if len(there) and there[0] < 0.30 and 0.50 < end < limits.furthest and abs(bent) < 0.20 and not shown:
+                    found.append(door.world(direction * at, side * (off + bent * at - limits.handle - 0.005)).T)
+    return np.vstack(found)
+
+
 def is_the_surface(key: tuple, jut: Jut, picture: dict) -> bool:
     """It stands out by less than 2.5 cm of a surface that the small LiDAR has seen there: then it is that surface.
 
@@ -2108,6 +2137,21 @@ class DoorPath:
                                                  if jut.tip > within and jut.views >= self.limits.views and leaf_behind(p.seen, key, jut, scan)}))
         return np.vstack(found)
 
+    def _perhaps_handles(self, robot, scan: np.ndarray) -> np.ndarray:
+        """Where handles are on the leaves near the robot on which the L2 has shown none. Not within 1 cm of an arm: there is none.
+
+        Somebody had rolled the robot back beside the handle of the bathroom door. The L2 had shown it once, or never, and where it turned
+        an arm passed it at 2.7 and 3.5 mm. Now it first goes on by 5 cm, and it never comes nearer than it stood, 16 mm (whole software,
+        2026-12-26). In 350 random places beside a leaf an arm came nearer than 5 mm 30 instead of 47 times, 26 times with a handle that is
+        known: there the arm stood beside it, and only the way back leads out.
+        """
+
+        doors = [p for p in [*self.passages, *self.behind] if p.seen is not None and math.hypot(p.seen.x - robot[0], p.seen.y - robot[1]) < 1.5]
+        points = np.vstack([np.empty((0, 2)), *(where_handles_are(p.seen, scan, self.limits, p.beside(self.limits)) for p in doors)])
+        turned = np.array([[math.cos(robot[2]), -math.sin(robot[2])], [math.sin(robot[2]), math.cos(robot[2])]])
+        (ahead, aside), (begin, end) = ((points - robot[:2]) @ turned).T, self.limits.arms
+        return points[(ahead < -end - 0.01) | (ahead > -begin + 0.01) | (np.abs(aside) > self.limits.half_width + 0.01)]
+
     def spot(self, robot) -> Optional[Spot]:
         """Where the robot (x, y, yaw) is at the door that it drives through, or None."""
 
@@ -2230,7 +2274,8 @@ class DoorPath:
             return path
         seen, on_its_line = np.vstack([scan, more, self._handles_near(robot, scan)]), self.side_margin(robot) is not None
         if on_its_line:                                 # the line leads round the handles of its door, but where it turns they are in its way
-            seen = np.vstack([seen, *(jut_points(p.seen, p.beside(self.limits)) for p in self.passages if p.seen is not None and not p.passed)])
+            seen = np.vstack([seen, *(jut_points(p.seen, p.beside(self.limits)) for p in self.passages if p.seen is not None and not p.passed),
+                              self._perhaps_handles(robot, scan)])
             self.off = None
             if (ahead := self._ahead_and_then_turn(path, robot, seen)) is not None:
                 path, self.creeps, self.clear, self.precise, self.inside = ahead, True, True, True, True

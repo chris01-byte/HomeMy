@@ -1643,25 +1643,31 @@ def test_with_a_table_behind_or_in_front_of_it_the_robot_stands_in_no_door(gap, 
         assert doors.passages == [] and doors.waiting == "" and not doors.inside
 
 
-@pytest.mark.parametrize("back, aside, short", [(0.37, 0.006, 0.0), (0.40, 0.012, 0.010)])
+@pytest.mark.parametrize("back, aside, short, shown", [(0.37, 0.006, 0.0, 4), (0.40, 0.012, 0.010, 4), (0.37, 0.006, 0.0, 1), (0.37, 0.006, 0.0, 0),
+                                                       (0.40, 0.012, 0.0, 0), (0.40, 0.012, 0.025, 4)])
 @pytest.mark.parametrize("side", [1, -1])
-def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_then_turns(side, back, aside, short):
+def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_then_turns(side, back, aside, short, shown):
     """Somebody had rolled it out of the door again, 40 cm back and 13 degrees askew, an arm 1.5 cm beside the handle of the open leaf. In
     front of a door it stands straight, so nobody looked, and it turned on the spot: past the handle at 3 mm (4 of 12 drives on GitHub,
-    2026-12-26). short: the L2 shows the handle so much shorter than it is. With a fixed limit of 1 cm it then turned all the same."""
+    2026-12-26). short: the L2 shows the handle so much shorter than it is. With a fixed limit of 1 cm it then turned all the same.
+    shown: so many views show the handle at all. Beside an arm the filter of the L2 leaves it out, and the arm hides it: with one view or
+    none it turned on the spot as before, past the handle at 2.7 mm (whole software, 2026-12-26). But the small LiDAR sees the leaf."""
 
     scan, handle = with_a_leaf(0.68, -1)
     scan, handle = ((p - (0.0, 1.0)) * (1.0, side) + (0.0, 1.0) for p in (scan, handle))
     doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), np.array([WALL_X - 0.05 - back, 1.0 - aside * side, 0.227 * side])
     doors.set_path(STRAIGHT, robot)
-    for _ in range(4):
+    for look in range(4):
         doors.look(robot, scan)
-        doors.look_beside(robot, handle, scan)
+        doors.look_beside(robot, handle if look < shown else np.empty((0, 2)), scan)
     [p] = doors.passages
     known = jut_points(p.seen, p.beside(doors.limits))
+    if shown < 2:
+        assert not len(known)
+        known = np.array([(WALL_X - away, 1.0 + side * across) for away in np.arange(0.60, 0.731, 0.02) for across in (0.285, 0.315)])
     p.out = {key: replace(jut, tip=jut.tip + short) for key, jut in p.out.items()}
     room = lambda: float(Room(known, *robot[:2]).parts(robot[None]).min())                                                 # noqa: E731
-    began, turned = room(), []
+    began, turned, least = room(), [], 0.015 if shown > 1 else 0.008    # it does not know to a millimetre where a handle is that nobody has seen
     assert len(known) and 0.010 < began < 0.025
     for _ in range(5):                                                  # seconds
         path = doors.result(robot, scan)
@@ -1671,7 +1677,7 @@ def test_rolled_back_beside_the_handle_and_askew_it_first_goes_on_a_little_and_t
             turn = float(towards(robot[None], path, 0.20)[0])
             ahead, round_ = (0.0, math.copysign(0.15, turn)) if turned[-1] and abs(turn) > 0.02 else (0.05, 0.5 * turn)
             robot += np.array([ahead * math.cos(robot[2]), ahead * math.sin(robot[2]), round_]) * 0.05
-            assert room() > min(began - 0.003, 0.015), turned
+            assert room() > min(began - 0.003, least), turned
     assert not turned[0] and any(turned)                                # first out of there, and then towards the line
     assert abs(robot[2]) < math.radians(6.0)
 
