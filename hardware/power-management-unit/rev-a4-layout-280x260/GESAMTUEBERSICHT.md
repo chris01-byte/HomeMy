@@ -227,7 +227,7 @@ Vollständig: `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` 
 
 1. Prüfung durch eine Fachperson (`../reviews/2026-12-19-pruefkonzept-extern/`, mit dem Nachtrag für A4).
 2. Zusagen des Fertigers und des Bestückers, Lieferbarkeit aller Teile am Bestelltag.
-3. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC und Lift vermessen; Sicherung im Akku ablesen.
+3. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC und Lift vermessen (der vorhandene Lift-Wandler ist nicht galvanisch getrennt, gemessen 2026-12-26; Tausch empfohlen, nicht entschieden); Sicherung im Akku ablesen.
 4. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
 5. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
 6. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](AENDERUNGSLISTE_A4.md).

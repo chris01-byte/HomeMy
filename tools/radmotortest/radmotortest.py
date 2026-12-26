@@ -5,6 +5,7 @@ Dreht EINEN ESS23-RS oder ESS17-RS am Tisch langsam, genau mit den Befehlen von 
 abreissen und rechnet aus dem Encoder des Motors aus, wie lange er ohne Signal weitergelaufen ist. Anleitung: README.md.
 
     python3 radmotortest.py                 alles der Reihe nach, mit Fragen vor jedem Versuch
+    python3 radmotortest.py --suchen        nur Adapter und Motor suchen, bewegt nichts, fragt nichts
     python3 radmotortest.py --nur stille    nur einzelne Versuche: stille,absturz,kabel,usb,schritte,nachlauf
 
 Braucht nur Python ab 3.8 und pyserial. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
@@ -12,6 +13,7 @@ Braucht nur Python ab 3.8 und pyserial. Im Motor wird nichts gespeichert: Nach d
 import argparse
 import json
 import platform
+import signal
 import subprocess
 import sys
 import time
@@ -19,6 +21,7 @@ from pathlib import Path
 
 RPM_MAX = 150                       # an der Motorwelle
 RAMPE_MS, STARTDREHZAHL = 99, 5     # wie src/homemy_drivebase/config/homemy_drivebase.yaml
+MERKSTELLE, MERKZEICHEN = 0x0023, 77    # Tempo für Positionsfahrten: steht nach einem Stromausfall nicht mehr da
 VORAUS_S = 0.3                      # schritte: so weit liegt jedes Ziel vor der Welle
 FEHLER, STATUS, LAGE, SCHRITTE_JE_U, WORTFOLGE = 0x0006, 0x0007, 0x000A, 0x0011, 0x0019
 DREHZAHL, BEFEHL = 0x001D, 0x0027
@@ -26,7 +29,7 @@ LAUF, STOPP, ZIEL = 0x0002, 0x0100, 0x000D      # Drehzahlbetrieb; Stopp; absolu
 VERSUCHE = {
     "stille": "Das Programm sendet nichts mehr",
     "absturz": "Das Programm wird mitten in der Fahrt abgeschossen",
-    "kabel": "Sie ziehen das Datenkabel am Motor ab",
+    "kabel": "Sie trennen die Datenleitung am Adapter, der Strom am Motor bleibt an",
     "usb": "Sie ziehen den USB-Stecker am Rechner ab",
     "schritte": "Kurze Positionsschritte, die sich gegenseitig ersetzen",
     "nachlauf": "Wie lange dreht er nach einem Stopp nach? Viermal, es dauert eine Viertelminute"}
@@ -224,23 +227,25 @@ class Test:
         return urteil(p[-1], self.m.probe(), tempo(p))
 
     def kabel(self):
-        return self.abziehen("das Datenkabel am Motor", "kabel")
+        self.sag("  Nur A und B am Adapter trennen, nicht den Stecker am Motor: Darin steckt auch der Strom.")
+        return self.abziehen("A und B am Adapter", "kabel")
 
     def usb(self):
         return self.abziehen("den USB-Stecker am Rechner", "usb")
 
     def abziehen(self, was, name):
+        self.m.schreib(MERKSTELLE, MERKZEICHEN)
         self.frage(f"  Gleich dreht er. Ziehen Sie dann {was} ab. Bereit? [Enter] ")
         p, v = self.anlaufen()
         self.sag(f"  >>> JETZT {was} abziehen <<<")
-        ende = time.time() + 60
+        ende = time.time() + 120
         while True:
             try:
                 p.append(self.m.probe())
                 if len(p) > 60:
                     v = tempo(p)
                 if time.time() > ende:
-                    self.sag("  60 s lang ist nichts passiert, ich halte an.")
+                    self.sag("  Zwei Minuten lang ist nichts passiert, ich halte an.")
                     return dict(urteil="nicht gemacht")
             except KeineAntwort:
                 if time.time() - p[-1][0] > 0.5:
@@ -250,6 +255,8 @@ class Test:
         time.sleep(self.dauer)
         self.sag("  >>> Jetzt wieder anstecken <<<   (dreht er und das Anstecken geht nicht: Strom aus)")
         self.verbinden(120)
+        if self.m.lies(MERKSTELLE)[0] != MERKZEICHEN:
+            return dict(urteil="war ohne Strom")
         r = urteil(p[-1], self.m.probe(), v)
         self.m.stopp()
         r["gesehen"] = self.frage("  Hat sich die Welle ohne Kabel weitergedreht? [j/n] ").strip().lower()[:1]
@@ -352,8 +359,34 @@ def finde_motor(port, sag=print, bauds=(115200, 38400, 19200, 9600), nummern=ran
     return None
 
 
+def signale(handlung):
+    """Strg-C, geschlossenes Fenster und Beenden von außen sollen dasselbe bewirken."""
+    for name in ("SIGINT", "SIGHUP", "SIGTERM"):
+        if hasattr(signal, name):                               # SIGHUP gibt es unter Windows nicht
+            signal.signal(getattr(signal, name), handlung)
+
+
+def sagen(text=""):
+    """Ist das Fenster schon zu, darf eine Ausgabe das Anhalten nicht verhindern."""
+    try:
+        print(text, flush=True)
+    except OSError:
+        pass
+
+
+def freie_datei(name):
+    """Frühere Messungen werden nie überschrieben: ergebnis.json, ergebnis_2.json, ..."""
+    pfad = Path(name)
+    nummer = 1
+    while pfad.exists():
+        nummer += 1
+        pfad = Path(name).with_name(f"{Path(name).stem}_{nummer}{Path(name).suffix}")
+    return pfad
+
+
 def kind(port, baud, nr, rpm, umgekehrt):
-    """Laeuft im zweiten Programm, das beim Versuch "absturz" abgeschossen wird."""
+    """Läuft im zweiten Programm, das beim Versuch "absturz" abgeschossen wird."""
+    signale(signal.SIG_DFL)
     m = Motor(Bus(port, int(baud)), int(nr))
     m.umgekehrt = umgekehrt == "1"
     m.lauf(int(rpm))
@@ -369,11 +402,13 @@ Bitte zuerst prüfen:
   2. Es hängt nur dieser eine Motor am Datenkabel, und kein anderes Programm benutzt den Adapter.
   3. Sie erreichen den Schalter oder Stecker der Stromversorgung sofort.
      In diesem Test kann der Motor weiterlaufen, ohne dass das Programm ihn anhalten kann. Dann: Strom aus.
+  4. Der Stecker am Motor bleibt immer stecken. Darin sind Strom und Daten zusammen.
 """
 
 
-def main(argv=None, frage=input, sag=print):
+def main(argv=None, eingabe=input, sag=sagen):
     a = argparse.ArgumentParser(description="Was macht ein ESS-Motor ohne Signal?")
+    a.add_argument("--suchen", action="store_true", help="nur Adapter und Motor suchen, es bewegt sich nichts")
     a.add_argument("--port", help="zum Beispiel COM5, /dev/ttyUSB0 oder /dev/cu.usbserial-1420")
     a.add_argument("--rpm", type=int, default=60, help=f"Drehzahl der Motorwelle, höchstens {RPM_MAX}")
     a.add_argument("--dauer", type=float, default=10.0, help="so viele Sekunden ohne Signal")
@@ -385,6 +420,22 @@ def main(argv=None, frage=input, sag=print):
     unbekannt = [n for n in o.nur.split(",") if n not in VERSUCHE]
     if unbekannt:
         a.error(f"unbekannter Versuch: {unbekannt[0]}")
+
+    def frage(text):
+        try:
+            return eingabe(text)
+        except (EOFError, OSError):                             # niemand mehr da: wie Strg-C
+            raise KeyboardInterrupt from None
+
+    def vor_dem_start(text):
+        """Hier dreht noch nichts, darum darf die Antwort ausbleiben."""
+        try:
+            return frage(text).strip()
+        except KeyboardInterrupt:
+            sag()
+            return ""
+
+    signale(signal.default_int_handler)
     try:
         import serial  # noqa: F401
     except ImportError:
@@ -398,7 +449,11 @@ def main(argv=None, frage=input, sag=print):
             return 2
         for i, p in enumerate(da, 1):
             sag(f"  {i}: {p}")
-        port = da[0] if len(da) == 1 else da[int(frage("Welcher ist der Adapter des Motors? Nummer: ")) - 1]
+        nummer = "1" if len(da) == 1 else vor_dem_start("Welcher ist der Adapter des Motors? Nummer: ")
+        if nummer not in [str(i) for i in range(1, len(da) + 1)]:
+            sag("Bitte den richtigen mit --port angeben.")
+            return 2
+        port = da[int(nummer) - 1]
     sag(f"Suche den Motor an {port} (es bewegt sich noch nichts) ...")
     try:
         m = finde_motor(port, sag)
@@ -406,7 +461,11 @@ def main(argv=None, frage=input, sag=print):
         sag(f"Der Anschluss lässt sich nicht öffnen: {e}")
         return 2
     if m is None:
-        sag("Kein Motor antwortet. Bitte prüfen: Strom am Motor, A an A und B an B, Schalter SW1 am Motor auf ON (Adresse 1).")
+        sag("Kein Motor antwortet. Bitte prüfen, Kabel und Schalter nur ohne Strom ändern:\n"
+            "  - Leuchtet das grüne Licht am Motor?\n"
+            "  - A+ des Motors an A des Adapters, B- an B? Sonst einmal tauschen.\n"
+            "  - Kleine Schalter am Motor: SW2 auf ON, SW3 bis SW5 auf OFF, das ist Adresse 1.\n"
+            "    Nie SW2 bis SW5 alle auf ON: Damit setzt sich der Motor auf Werkseinstellungen zurück.")
         return 2
     kennung = dict(adresse=m.nr, baud=m.bus.baud, modell=f"{m.lies(0)[0]:#06x}", version=f"{m.lies(1)[0]:#06x}",
                    schritte_eingestellt=m.lies(SCHRITTE_JE_U)[0], fehlercode=m.lies(FEHLER)[0])
@@ -414,9 +473,13 @@ def main(argv=None, frage=input, sag=print):
     if kennung["fehlercode"]:
         sag(f"Der Motor meldet Fehler {kennung['fehlercode']}. Strom aus und wieder ein, dann noch einmal starten.")
         return 2
+    if o.suchen:
+        sag("Es wurde nur gelesen und nichts bewegt.")
+        m.bus.zu()
+        return 0
     sag(SICHERHEIT)
-    if frage(f'Der Motor dreht gleich mit {o.rpm} U/min. Zum Starten JA eintippen: ').strip() != "JA":
-        sag("Nichts gemacht.")
+    if vor_dem_start(f'Der Motor dreht gleich mit {o.rpm} U/min. Zum Starten JA eintippen: ') != "JA":
+        sag("Nichts gemacht. Starten kann nur ein Mensch, der neben dem Motor sitzt und in diesem Fenster JA eintippt.")
         return 1
     t, ergebnis, rc = Test(m, o.rpm, o.dauer, frage, sag), {}, 0
     try:
@@ -440,16 +503,20 @@ def main(argv=None, frage=input, sag=print):
     except KeyboardInterrupt:
         sag("\nAbgebrochen.")
         rc = 1
+    signale(signal.SIG_IGN)                                     # das letzte Anhalten unterbricht nichts mehr
     try:
+        t.verbinden(5)                                          # beim Versuch absturz gehört der Anschluss dem zweiten Programm
         m.stopp()
     except NichtAngehalten:
         rc = 3
+    signale(signal.default_int_handler)
     if rc == 3:
         sag("\n!!! Der Motor hat das Anhalten nicht bestätigt. Dreht er noch: STROM AUS !!!")
     schluss(ergebnis, sag)
-    Path(o.ergebnis).write_text(json.dumps(dict(motor=kennung, rpm=o.rpm, schritte_je_umdrehung=t.je_umdrehung, system=platform.system(),
-                                                ergebnis=ergebnis, proben=t.roh), indent=1), encoding="utf-8")
-    sag(f"Alle Messwerte stehen in {Path(o.ergebnis).resolve()}")
+    datei = freie_datei(o.ergebnis)
+    datei.write_text(json.dumps(dict(motor=kennung, rpm=o.rpm, schritte_je_umdrehung=t.je_umdrehung, system=platform.system(),
+                                     ergebnis=ergebnis, proben=t.roh), indent=1), encoding="utf-8")
+    sag(f"Alle Messwerte stehen in {datei.resolve()}")
     m.bus.zu()
     return rc
 
@@ -457,6 +524,8 @@ def main(argv=None, frage=input, sag=print):
 def satz(name, r):
     if r["urteil"] == "nicht gemacht":
         return "nicht gemacht"
+    if r["urteil"] == "war ohne Strom":
+        return f"ZÄHLT NICHT, der Motor war zwischendurch ohne Strom. Bitte mit --nur {name} wiederholen, das grüne Licht muss anbleiben"
     if name == "schritte":
         return (f"{r['urteil']} (langsamstes Stück {100 * r['langsamstes_stueck']:.0f} % "
                 f"der Drehzahl), ohne neue Schritte steht er nach {r['nachlauf_umdrehungen']} Umdrehungen"
@@ -474,7 +543,7 @@ def schluss(ergebnis, sag):
     sag("\n==================== Zusammenfassung ====================")
     for name, r in ergebnis.items():
         sag(f"{name:9s} {satz(name, r)}")
-    ohne = [r for n, r in ergebnis.items() if n not in ("schritte", "nachlauf") and r["urteil"] != "nicht gemacht"]
+    ohne = [r for r in ergebnis.values() if r["urteil"] in ("bleibt stehen", "läuft weiter")]
     if ohne and all(r["urteil"] == "bleibt stehen" for r in ohne):
         sag(f"=> Ohne Signal bleibt der Motor von selbst stehen, spätestens nach {max(r['weitergelaufen_s'] for r in ohne):.1f} s.")
     elif ohne and all(r["urteil"] == "läuft weiter" for r in ohne):

@@ -654,6 +654,7 @@ Rechnung: `../../rev-a4-layout-280x260/reports/2026-12-24-a4-wandlerfehler.json`
 **Restrisiko:**
 - Nach dem Auslösen ist der Streifen dunkel und warnt nicht mehr vor freigegebenen Antrieben. Die PMU merkt das nicht. Regel: dunkler Streifen bei laufendem Roboter heißt Stopp drücken und ausschalten.
 - Am Lift wird die Diode in diesem Fehler wahrscheinlich zerstört, und weil der Motion-Schalter trennt, fallen die Arme. Ob die Liftmotoren es überstehen, ist offen (Handbuch: höchstens 24 V). Ganz vermeiden lässt sich das nur mit einem galvanisch getrennten Wandler, zum Beispiel Victron Orion-Tr 48/24-5A (Eingang 32 bis 70 V, aus bei 28 V).
+- **Messung des Projektinhabers vom 2026-12-26:** Der vorhandene Lift-Wandler ist nicht galvanisch getrennt. Dieser Fehlerfall ist also möglich; bis zu einem Tausch ist die Schutzdiode Pflicht.
 
 **Rückfallweg:** Die Teile sitzen in den Kabeln und lassen sich ohne Eingriff an der Platine entfernen.
 
