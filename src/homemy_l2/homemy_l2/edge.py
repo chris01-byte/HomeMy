@@ -130,27 +130,33 @@ def find_edge(points, limits=None, from_afar=False):
         first = first or why
         p = p[p[:, 2] > height + 0.02]          # the front of a cupboard: its top is further up
     if from_afar and fronts:
-        front = min(fronts, key=lambda edge: edge.distance)
-        end = _upper_end(points, front, limits)
-        if end <= limits.max_height and not _blocked(points, front, limits, JUTS_OUT + 0.05):
-            return replace(front, height=end, height_error=0.01), ""
+        front = _upper_end(points, min(fronts, key=lambda edge: edge.distance), limits)
+        if front.height <= limits.max_height and not _blocked(points, front, limits):
+            return front, ""
     return None, first or "too few points at table height"
 
 
 def _upper_end(points, front, limits):
-    """Height at which a front ends: soon if it is that of a worktop, further up if it is a fridge or a wall."""
+    """The same front where it ends: soon if it is that of a worktop, further up if it is a fridge or a wall.
+
+    The worktop itself is the nearest there, some centimetres in front of the doors.
+    """
     x, y, z = points.T
     behind = (x - front.distance + math.tan(front.angle) * y) * math.cos(front.angle)
     on = ((behind > -JUTS_OUT - 0.02) & (behind < 0.03) & (y > front.right - limits.strip) & (y < front.left + limits.strip)
           & (z > front.height - 0.05) & (z < 1.35))
-    strips = np.floor(y[on] / limits.strip).astype(int)
-    return float(np.median([z[on][strips == strip].max() for strip in np.unique(strips)])) if on.any() else math.inf
+    if not on.any():
+        return replace(front, height=math.inf)
+    behind, z, strips = behind[on], z[on], np.floor(y[on] / limits.strip).astype(int)
+    end = float(np.median([z[strips == strip].max() for strip in np.unique(strips)]))
+    juts_out = float(np.median(behind[(z > end - 0.03) & (z < end + 0.01)]))
+    return replace(front, distance=front.distance + juts_out / math.cos(front.angle), height=end, height_error=0.01)
 
 
-def _blocked(points, edge, limits, clear=0.05):
+def _blocked(points, edge, limits):
     """An open drawer or a chair between the robot and the edge, at any height above the floor."""
     x = edge.distance - math.tan(edge.angle) * points[:, 1]
-    return int(((points[:, 0] < x - clear) & (points[:, 0] > 0.25) & (np.abs(points[:, 1]) < limits.free_half_width)
+    return int(((points[:, 0] < x - 0.05) & (points[:, 0] > 0.25) & (np.abs(points[:, 1]) < limits.free_half_width)
                 & (points[:, 2] > 0.05) & (points[:, 2] < 1.35)).sum()) >= 8
 
 

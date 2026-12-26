@@ -59,7 +59,7 @@ def test_a_worktop_of_092_m_is_found_from_afar_by_its_front(distance, top):
     points = surroundings(worktop(distance))
     edge, why = find_edge(points, from_afar=True)
     assert edge and edge.top == top, why
-    assert -0.012 < edge.distance - distance < (0.012 if top else 0.055)            # the doors lie 4 cm behind the edge
+    assert edge.distance == pytest.approx(distance, abs=0.012)                       # not that of the doors, 4 cm behind it
     assert edge.height == pytest.approx(0.92, abs=0.004 if top else 0.012) and abs(math.degrees(edge.angle)) < 1.5
     assert (find_edge(points)[0] is not None) == top                                # the arm measures only with the top in view
 
