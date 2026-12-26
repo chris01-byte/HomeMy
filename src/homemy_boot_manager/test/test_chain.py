@@ -531,15 +531,15 @@ def wheels(node):
     says = {}
     node.create_subscription(String, "/homemy/drivebase/state_json", lambda m: says.update(json.loads(m.data)), 10)
 
-    def crash(wire):
+    def crash(how):
         [driver] = [int(p.name) for p in Path("/proc").glob("[0-9]*") if os.getpgid(int(p.name)) == start.pid
                     and any(part.endswith(b"/homemy_drivebase/drivebase") for part in (p / "cmdline").read_bytes().split(b"\0"))]
-        if wire == "broken":
+        if how == "crashes with a broken wire":
             os.kill(driver, signal.SIGSTOP)                         # so that it does not notice the wire itself
             fault = ParameterValue(type=ParameterType.PARAMETER_STRING, string_value="cut")
             call(node, SetParameters, "/homemy_sim_base/set_parameters",
                  SetParameters.Request(parameters=[Parameter(name="left_motor_fault", value=fault)]))
-        os.kill(driver, signal.SIGKILL)
+        os.kill(driver, signal.SIGSTOP if how == "hangs" else signal.SIGKILL)
     try:
         yield says, crash
     finally:
@@ -547,10 +547,8 @@ def wheels(node):
         start.wait(15)
 
 
-@pytest.mark.xfail(raises=AssertionError, reason="open since the drive program comes back after a crash (2026-12-26): it depends on "
-                   "whether the motion gate hears the new one within 1 s; measured 5 of 8 with a whole and 2 of 6 with a broken wire")
-@pytest.mark.parametrize("wire", ["whole", "broken"])
-def test_the_drive_program_crashes_while_the_wheels_turn(chain, wire):
+@pytest.mark.parametrize("how", ["crashes", "hangs", "crashes with a broken wire"])
+def test_the_drive_program_is_gone_while_the_wheels_turn(chain, how):
     """Its guard process stops both motors at once (docs/decisions/2026-12-26-every-program-comes-back.md). Then the power has to
     stay on, or raised arms drop for nothing. A motor that the guard does not reach has to lose its power, also when a new
     drive program is back that knows nothing of it (docs/decisions/2026-12-25-arms-go-down-first.md)."""
@@ -562,9 +560,11 @@ def test_the_drive_program_crashes_while_the_wheels_turn(chain, wire):
         gate.enable()
         gate.wait(lambda: drive["turning"] == "both", 5.0)
         time.sleep(1.5)
-        crash(wire)
-        if wire == "broken":
+        crash(how)
+        began = time.monotonic()
+        if how == "crashes with a broken wire":
             gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 5.0)
+            print(f"RESULT the power is off {time.monotonic() - began:.1f} s after the crash")
         else:
             for _ in range(250):
                 assert gate.pmu["motion_state"] == "ENABLED"

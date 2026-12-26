@@ -243,6 +243,22 @@ Motor-IDs und die drei Encoderwerte in die örtliche Datei eintragen.
    ```
 
    Die Räder müssen sofort stehen: Ein Wächter neben dem Treiber hält sie an. Etwa 2 s später ist der Treiber wieder da, und die Räder drehen weiter, solange das Steuerkreuz gedrückt ist. Stehen sie nicht sofort: Not-Halt, nicht weitermachen.
+
+   Dasselbe noch einmal, aber diesmal bleibt der Treiber hängen:
+
+   ```bash
+   pkill -STOP -f lib/homemy_drivebase/drivebase
+   ```
+
+   Die Räder müssen nach höchstens 1 s stehen, danach geht es genauso weiter. Auf einem Roboter mit PMU darf der Motorstrom beide Male nicht ausgehen.
+
+   Zuletzt nachsehen, wie lange der Treiber von sich aus höchstens geschwiegen hat, am besten nach einer Weile mit laufender Navigation:
+
+   ```bash
+   ros2 topic echo --once /homemy/drivebase/state_json | grep -o '"longest_gap_s": [0-9.]*'
+   ```
+
+   Nach 0,7 s hält ihn der Wächter für hängen geblieben. Erwartet: unter 0,2. Bei mehr als 0,4 den Wert melden, dann ist der Rechner überlastet.
 9. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. **Erwartung prüfen, nicht voraussetzen:** Die Motoren haben, soweit bekannt, keine eigene Überwachung und drehen dann mit der letzten Drehzahl weiter. Mit dem Not-Halt-Schalter anhalten. Das Ergebnis im Vertrag festhalten, und im Handbuch der Motoren nachsehen, ob sich ein Stopp bei Kommunikationsausfall einstellen lässt.
 
 **7.3 Auf dem Boden (H4).** Freie Fläche, niedrige Geschwindigkeit, Person am Not-Halt.

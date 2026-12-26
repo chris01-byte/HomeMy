@@ -18,14 +18,16 @@ import pytest
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE_ROOT))
 
-from homemy_drivebase.motor_guard import MotorGuard, checksum, write_frame  # noqa: E402
+from homemy_drivebase.motor_guard import MotorGuard, checksum, left_turning, read_note, write_frame, write_note  # noqa: E402
 
 LEFT, RIGHT = write_frame(1, 0x0027, 0x0100), write_frame(2, 0x0027, 0x0100)
 
 
 class Line:
-    """Zwei Motoren an einem Pseudo-Terminal. Sie bestaetigen jeden Befehl, ausser den ersten ``deaf``. Nach dem Befehl Nummer
-    ``pulled_at`` ist die Leitung ganz weg, wie nach dem Abziehen des Adapters."""
+    """Zwei Motoren an einem Pseudo-Terminal. Sie bestaetigen jeden Befehl, ausser den ersten ``deaf``; Motor ``cut`` bestaetigt nie. Nach
+    dem Befehl Nummer ``pulled_at`` ist die Leitung ganz weg, wie nach dem Abziehen des Adapters."""
+
+    cut = None
 
     def __init__(self, deaf=0, pulled_at=None):
         self.master, slave = pty.openpty()
@@ -50,7 +52,7 @@ class Line:
                     return
                 if self.deaf:
                     self.deaf -= 1
-                else:
+                elif frame[0] != self.cut:
                     os.write(self.master, frame)
 
     def close(self):
@@ -68,13 +70,20 @@ def line(request):
     line.close()
 
 
-def driver(line, then, silent_s=0.6, stderr=None):
+@pytest.fixture(autouse=True)
+def note(tmp_path, monkeypatch):
+    note = tmp_path / 'stop note'
+    monkeypatch.setenv('NOTE', str(note))
+    return note
+
+
+def driver(line, then, silent_s=0.6, stderr=None, turning='{1, 2}'):
     """Ein Treiber, der sich 0,5 s lang meldet. Dann geschieht ``then``."""
     code = (f'import os, signal, sys, time\nsys.path.insert(0, {str(PACKAGE_ROOT)!r})\n'
             'from homemy_drivebase.motor_guard import MotorGuard\n'
-            f'guard = MotorGuard({line.port!r}, 115200, [bytes.fromhex(f) for f in {[LEFT.hex(), RIGHT.hex()]!r}], {silent_s})\n'
+            f'guard = MotorGuard({line.port!r}, 115200, [bytes.fromhex(f) for f in {[LEFT.hex(), RIGHT.hex()]!r}], os.environ["NOTE"], {silent_s})\n'
             'print(guard.process.pid, flush=True)\n'
-            f'for _ in range(25):\n    guard.alive()\n    time.sleep(0.02)\n{then}\n')
+            f'for _ in range(25):\n    guard.alive({turning})\n    time.sleep(0.02)\n{then}\n')
     process = subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.PIPE, stderr=stderr, text=True)
     return process, int(process.stdout.readline())
 
@@ -132,9 +141,10 @@ def test_when_nobody_reads_the_messages_any_more_the_motors_still_get_their_stop
     os.close(writes)
 
 
-def test_a_driver_that_was_only_paused_goes_on(line):
-    """Wie auf einem ueberlasteten Rechner: 0,75 s Stillstand, dann lebt er wieder."""
-    process, guard = driver(line, 'time.sleep(0.75)\nfor _ in range(25):\n    guard.alive()\n    time.sleep(0.02)')
+@pytest.mark.parametrize('turning, paused_s', [('{1, 2}', 0.75), ('()', 1.6)])
+def test_a_driver_that_was_only_paused_goes_on(line, turning, paused_s):
+    """Wie auf einem ueberlasteten Rechner. Steht der Roboter, eilt es nicht."""
+    process, guard = driver(line, f'time.sleep({paused_s})\nfor _ in range(25):\n    guard.alive()\n    time.sleep(0.02)', turning=turning)
     assert process.wait(timeout=5) == 0
     assert gone(guard)
 
@@ -167,8 +177,8 @@ def test_with_the_line_pulled_out_it_ends_instead_of_asking_for_ever():
     assert ended and [frame for _, frame in line.heard] == [LEFT]
 
 
-def test_without_a_port_it_says_so_in_one_line(tmp_path):
-    guard = MotorGuard(str(tmp_path / 'unplugged'), 115200, [LEFT, RIGHT])
+def test_without_a_port_it_says_so_in_one_line(tmp_path, note):
+    guard = MotorGuard(str(tmp_path / 'unplugged'), 115200, [LEFT, RIGHT], note)
     guard.process.stdin.close()
     guard.process.wait(timeout=5)
     assert guard.process.returncode == 0
@@ -178,8 +188,8 @@ def test_without_a_port_it_says_so_in_one_line(tmp_path):
     guard.alive()
 
 
-def test_a_guard_that_died_is_replaced_and_ending_the_software_does_not_end_it(line):
-    guard = MotorGuard(line.port, 115200, [LEFT, RIGHT])
+def test_a_guard_that_died_is_replaced_and_ending_the_software_does_not_end_it(line, note):
+    guard = MotorGuard(line.port, 115200, [LEFT, RIGHT], note)
     first = guard.process.pid
     for number in (signal.SIGINT, signal.SIGTERM):          # beim Herunterfahren kommt es auf die Reihenfolge nicht an
         time.sleep(0.15)
@@ -195,3 +205,70 @@ def test_a_guard_that_died_is_replaced_and_ending_the_software_does_not_end_it(l
     guard.process.stdin.close()
     guard.process.wait(timeout=5)
     assert [frame for _, frame in line.heard] == [LEFT, RIGHT]
+
+
+@pytest.mark.parametrize('cut, turning, still_open', [
+    (None, '{1, 2}', []), (1, '{1, 2}', [1]), (1, '{1}', [1]), (1, '{2}', []), (1, '()', []), (2, '{1, 2}', [2])])
+def test_it_writes_down_which_motor_turned_and_did_not_confirm_its_stop(line, note, cut, turning, still_open):
+    """Nur dann darf die Freigabe den Strom trennen lassen. Ohne Strom antwortet auch ein Motor nicht, der steht."""
+    line.cut = cut
+    process, guard = driver(line, 'print(time.monotonic(), flush=True)\nos.kill(os.getpid(), signal.SIGKILL)', turning=turning)
+    ended = float(process.stdout.readline())
+    while read_note(note)['open'] is None:
+        assert time.monotonic() - ended < 1.0
+        time.sleep(0.002)
+    print(f'RESULT written {1000 * (time.monotonic() - ended):.0f} ms after the end of the driver')
+    assert read_note(note)['driver'] == process.pid and read_note(note)['open'] == still_open
+    process.wait(timeout=5)
+    assert left_turning(note, (1, 2)) == set(still_open)
+    assert gone(guard)
+
+
+def test_without_a_port_every_motor_that_turned_may_go_on(tmp_path, note):
+    guard = MotorGuard(str(tmp_path / 'unplugged'), 115200, [LEFT, RIGHT], note)
+    guard.alive({2})
+    guard.process.stdin.close()
+    guard.process.wait(timeout=5)
+    assert read_note(note)['open'] == [2]
+
+
+def test_the_longest_pause_counts_only_while_a_motor_turns(line, note):
+    guard = MotorGuard(line.port, 115200, [LEFT, RIGHT], note)
+    for turning, pause_s in (((), 0.15), ({1}, 0.05), ((), 0.15), ((), 0.0)):
+        guard.alive(turning)
+        time.sleep(pause_s)
+    assert 0.05 <= guard.longest_gap_s < 0.14
+    guard.process.stdin.close()
+    guard.process.wait(timeout=5)
+
+
+def test_the_motors_of_the_next_driver_are_none_of_its_business(line, note):
+    """Der naechste war schneller. Seine Notiz bleibt stehen, sonst wuesste nach seinem eigenen Absturz niemand Bescheid."""
+    line.cut = 1
+    process, guard = driver(line, 'raise SystemExit')
+    write_note(note, 12345, None)
+    process.wait(timeout=5)
+    assert gone(guard)
+    assert read_note(note)['driver'] == 12345 and read_note(note)['open'] is None
+
+
+def test_what_the_next_driver_makes_of_the_note(note):
+    assert left_turning(note, (1, 2)) == set()                      # der erste seit dem Einschalten des Rechners
+    for broken in ('', '[]', '{}', '{"boot": "another", "driver": 1, "open": [1]}'):
+        note.write_text(broken)
+        assert left_turning(note, (1, 2)) == set()
+    ended = subprocess.Popen(['true'])
+    ended.wait()
+    write_note(note, ended.pid, [2, 7])
+    assert left_turning(note, (1, 2)) == {2}
+    write_note(note, ended.pid, None)                               # sein Waechter ist noch dabei
+    threading.Timer(0.2, write_note, (note, ended.pid, [1])).start()
+    assert left_turning(note, (1, 2)) == {1}
+    write_note(note, ended.pid, None)                               # sein Waechter kommt nie
+    assert left_turning(note, (1, 2), patience_s=0.1) == {1, 2}
+    running = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)', 'drivebase'])
+    write_note(note, running.pid, None)                             # er lebt noch: ein zweiter, aus Versehen gestartet
+    assert left_turning(note, (1, 2), patience_s=0.1) == set()
+    running.kill()
+    running.wait()
+    assert os.listdir(note.parent) == [note.name]                   # keine Reste daneben

@@ -40,7 +40,7 @@ def method_class(*names):
     """Kompiliert ausgewaehlte Node-Methoden in eine ROS-freie Testklasse."""
     source = NODE_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
-    wanted = set(names)
+    wanted = set(names) | {'_sign_of_life', '_judge_who_turns_on', '_name_of'}      # die ruft fast jede andere
     methods = [
         node for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name in wanted]
@@ -65,6 +65,9 @@ def method_class(*names):
         'json': json, 'os': os, 're': re, 'tempfile': tempfile, 'Path': Path}
     module = ast.fix_missing_locations(ast.Module(body=[dummy], type_ignores=[]))
     exec(compile(module, str(NODE_PATH), "exec"), namespace)
+    namespace["Dummy"].motor_guard = None
+    namespace["Dummy"].started = frozenset()
+    namespace["Dummy"].left_motor_id, namespace["Dummy"].right_motor_id = 1, 2
     return namespace["Dummy"]
 
 
@@ -853,19 +856,81 @@ class NodeSafetyContractTests(unittest.TestCase):
         start = source.index('self.motor_guard = MotorGuard(')
         self.assertLess(source.index('elif not self.dry_run and self.allow_rs485:'), start)     # im Trockenlauf keiner
         self.assertLess(start, source.index('self._connect_modbus()', start))
-        first = method_source('_update').splitlines()[1:3]
-        self.assertEqual([line.strip() for line in first],
-                         ['if self.motor_guard is not None:', 'self.motor_guard.alive()'])
+        self.assertEqual(method_source('_update').splitlines()[1].strip(), 'self._sign_of_life()')
+        self.assertLess(source.index('self.started = left_turning('), start)                    # vorher: Er ueberschreibt die Notiz
+
+    def test_the_guard_knows_which_motors_turn_before_they_do_and_hears_from_every_request(self):
+        """An einem stummen Bus dauert ein Durchgang bis zu 14 Antwortfristen. Mit einem Zeichen je Durchgang musste der Waechter 2,3 s
+        warten, und so lange rollte ein Roboter mit haengendem Treiber: 24 cm bei 0,10 m/s (Simulation, 26.12.2026)."""
+        node = method_class('_write_motor_start', '_write_motor_stop', '_write_register', '_read_registers',
+                            '_note_modbus_read_failure', '_mark_bus_fault')()
+        happened, silent = [], []
+
+        class Client:
+            def write_register(self, _address, value, device_id):
+                happened.append((value, device_id))
+                return type('Answer', (), {'isError': lambda _self: device_id in silent})()
+
+            def read_holding_registers(self, _address, count, device_id):
+                happened.append('read')
+                return type('Answer', (), {'isError': lambda _self: False, 'registers': [0] * count})()
+
+        node.modbus_client, node.started, node.command_register = Client(), set(), 0x27
+        node.velocity_start_value, node.stop_value = 'start', 'stop'
+        node.motor_guard = type('Guard', (), {'alive': staticmethod(lambda turning: happened.append(set(turning)))})()
+        self.assertTrue(node._write_motor_start(1))
+        self.assertEqual(happened, [{1}, ('start', 1)])
+        happened.clear()
+        self.assertTrue(node._write_motor_stop(1))
+        self.assertEqual(happened, [{1}, ('stop', 1), set()])
+        happened.clear()
+        node._read_registers(2, 0x100, 2)
+        self.assertEqual(happened, [set(), 'read'])
+        silent.append(2)
+        node._write_motor_start(2)
+        self.assertFalse(node._write_motor_stop(2))
+        self.assertEqual(node.started, {2})                     # auch eine verlorene Antwort: er dreht sich womoeglich
+
+    def test_a_motor_left_turning_by_the_driver_before_is_reported_even_if_the_port_is_gone(self):
+        """Der neue meldete, dass sich nichts dreht, und das Rad drehte weiter (gemessen von der PMU-Sitzung, 26.12.2026)."""
+        class NoPort:
+            def __init__(self, **_settings):
+                pass
+
+            def connect(self):
+                return False
+
+            def close(self):
+                pass
+
+        class Refuses(NoPort):
+            def connect(self):
+                raise OSError('kein Anschluss')
+
+        for client in (NoPort, Refuses):
+            for left_open, reported in ((set(), None), ({1}, 'left'), ({1, 2}, 'both')):
+                with self.subTest(client=client.__name__, left_open=left_open):
+                    node = method_class('_connect_modbus')()
+                    node._connect_modbus.__globals__['ModbusSerialClient'] = client
+                    node.modbus_client, node.rs485_port, node.baudrate = None, 'port', 115200
+                    node.modbus_timeout_s, node.modbus_retries = 0.05, 0
+                    node.get_logger, node._prepare_encoder_reconnect = (lambda: Logger()), (lambda: None)
+                    node._mark_bus_fault, node.cannot_stop, node.cannot_stop_since = (lambda reason: None), None, None
+                    node.started = left_open
+                    node._connect_modbus()
+                    self.assertEqual(node.cannot_stop, reported)
+                    self.assertEqual(node.cannot_stop_since is None, reported is None)
 
     def test_the_way_is_kept_in_memory_and_every_port_has_its_own(self):
         """Mehrmals je Sekunde geschrieben: nicht auf die SSD. Ohne XDG_RUNTIME_DIR, also als Systemdienst, nach /dev/shm."""
-        file, before = method_class('odometry_file').odometry_file, os.environ.pop('XDG_RUNTIME_DIR', None)
+        file, before = method_class('memory_file').memory_file, os.environ.pop('XDG_RUNTIME_DIR', None)
         try:
-            self.assertEqual(file('/dev/homemy_drive'), Path(f'/dev/shm/homemy_odometry_{os.getuid()}_dev_homemy_drive'))
-            self.assertNotEqual(file('/dev/homemy_drive'), file('/tmp/homemy_sim_drive_1'))
+            self.assertEqual(file('odometry', '/dev/homemy_drive'), Path(f'/dev/shm/homemy_odometry_{os.getuid()}_dev_homemy_drive'))
+            self.assertNotEqual(file('stop', '/dev/homemy_drive'), file('odometry', '/dev/homemy_drive'))
+            self.assertNotEqual(file('stop', '/dev/homemy_drive'), file('stop', '/tmp/homemy_sim_drive_1'))
             with tempfile.TemporaryDirectory() as folder:
                 os.environ['XDG_RUNTIME_DIR'] = folder
-                self.assertEqual(file('/dev/homemy_drive').parent, Path(folder))
+                self.assertEqual(file('stop', '/dev/homemy_drive').parent, Path(folder))
         finally:
             os.environ.pop('XDG_RUNTIME_DIR', None)
             if before is not None:

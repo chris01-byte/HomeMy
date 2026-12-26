@@ -374,7 +374,7 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(harness):
     drive_says(turning="both")
     # The drive program dies while the wheels turn. The first answer of the PMU is lost.
     harness.obeys = False
-    harness.run(0.7)
+    harness.run(1.1)
     assert harness.cuts == 1
     harness.run(1.0)
     assert harness.cuts >= 2
@@ -384,6 +384,24 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(harness):
     asked = harness.cuts
     harness.run(0.7)
     assert harness.cuts == asked
+
+
+@WITH_PMU
+@pytest.mark.parametrize("program, still_open, cut_after_s", [(42, [], None), (42, [1], 0.0), (42, None, 1.5), (41, [], 1.5)])
+def test_when_the_drive_program_dies_its_guard_decides_about_the_power(harness, tmp_path, program, still_open, cut_after_s):
+    """The power went although both wheels stood, and raised arms drop with it (measured by the PMU session, 2026-12-26). The guard
+    writes down which wheel did not confirm its stop. As long as it has not, or for another program, only the time counts."""
+
+    note = tmp_path / "note"
+    harness.mission, harness.pmu = True, ("ENABLED", "4")
+    for _ in range(2):
+        harness.pubs["drive"].publish(String(data=json.dumps({"ready": True, "turning": "both", "stop_note": str(note), "pid": 42})))
+        harness.run(0.2)
+    note.write_text(json.dumps({"boot": "", "driver": program, "open": still_open}))
+    harness.run(0.7)
+    assert (harness.pmu[0] == "LOCKED") == (cut_after_s == 0.0)
+    harness.run(1.2)
+    assert (harness.pmu[0] == "LOCKED") == (cut_after_s is not None)
 
 
 @WITH_PMU

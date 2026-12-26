@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import time
+from pathlib import Path
 from typing import Optional, Tuple
 
 import numpy as np
@@ -103,6 +104,8 @@ class MotionGateNode(Node):
         declare("localization_timeout_s", 1.0)
         declare("scan_timeout_s", 0.3)
         declare("drive_timeout_s", 1.0)
+        # Later than the guard of the drive program, which ends a hanging one after 0.7 s and stops the motors itself.
+        declare("power_cut_after_s", 1.5)
         declare("pmu_timeout_s", 1.0)
         declare("clear_time_s", 0.5)
         declare("protect_manual_driving", True)
@@ -164,7 +167,8 @@ class MotionGateNode(Node):
         self.inputs = GateInputs()
         self.drive_events: dict = {}            # when what happened to the motors, as the drive reports it, None: nothing so far
         self.turning = False                    # a motor was told to turn and has not confirmed a stop since
-        self.power_cut = PowerCut(drive_timeout_s=float(value("drive_timeout_s")))
+        self.stop_note: Optional[Tuple[str, int]] = None            # where the guard of the drive writes, and for which program
+        self.power_cut = PowerCut(drive_timeout_s=float(value("power_cut_after_s")))
         self.motion_state: Optional[Stamped] = None                 # of the PMU
         self.estop_seq = ""                     # the number of the last emergency stop in the log of the PMU, "": not heard yet
         self.points = np.empty((0, 2))
@@ -233,6 +237,8 @@ class MotionGateNode(Node):
         if isinstance(ready, bool):
             self.inputs.drive_ready = Stamped(ready, self._now())
         self.inputs.drive_cannot_stop, self.turning = bool(state.get("cannot_stop")), bool(state.get("turning"))
+        note, program = state.get("stop_note"), state.get("pid")
+        self.stop_note = (note, program) if isinstance(note, str) and isinstance(program, int) else None
         if self._happened("power", state.get("motors_on_since")) and not self.gate.config.with_pmu:
             self.gate.stopped(AFTER_POWER_LOSS)
         if self._happened("fault", state.get("motor_fault_since")):
@@ -250,6 +256,8 @@ class MotionGateNode(Node):
         state = self.motion_state
         power = state.value in MOTORS_HAVE_POWER if fresh(state, now, self.gate.config.pmu_timeout_s) else None
         drive = self.inputs.drive_ready
+        if self.turning and drive and now - drive.received_at > 0.1:
+            self._ask_the_guard_of_the_motors()
         if not self.power_cut.step(now, self.inputs.drive_cannot_stop, self.turning, drive.received_at if drive else None, power):
             return
         asked = self.stop_now.service_is_ready()
@@ -257,6 +265,17 @@ class MotionGateNode(Node):
             self.stop_now.call_async(Trigger.Request())
         self.get_logger().error("A wheel may go on turning, and no command reaches it any more: "
                                 + ("the PMU cuts the motor power." if asked else "press the emergency stop, the PMU does not answer."))
+
+    def _ask_the_guard_of_the_motors(self) -> None:
+        """The drive program is silent. If it is gone, its guard has told both motors to stop and written down which of them turned and
+        did not confirm it (homemy_drivebase/motor_guard.py). Raised arms drop with the power: it may only go if one turns on."""
+
+        try:
+            note = json.loads(Path(self.stop_note[0]).read_text())
+            if note["driver"] == self.stop_note[1] and note["open"] is not None:
+                self.turning = self.inputs.drive_cannot_stop = bool(note["open"])
+        except (OSError, ValueError, KeyError, TypeError):      # not written yet, or the guard is dead too: then only the time decides
+            pass
 
     def _on_pmu(self, message: DiagnosticStatus) -> None:
         """Whether the PMU has enabled motion, and whether there was an emergency stop that nobody here has heard of
