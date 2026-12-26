@@ -1,0 +1,255 @@
+
+== S01 Kurzer Tastendruck (0,3 s), waehrend der Roboter arbeitet (OPERATING, 15 A)
+      0.000 s  Person drueckt den Taster
+      0.040 s  Ereignis BUTTON_SHUTDOWN (Wert 0)
+      0.040 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+      0.050 s  Motion-Zustand FREIGEGEBEN -> STOPPT GEPLANT
+      0.090 s  Linux: Arme fahren in die Ablage (Dauer 8.0 s)
+      0.300 s  Taster los
+      8.090 s  Linux: ARMS_PARKED
+      8.090 s  Ereignis MOTION_STOPPED_PLANNED (Wert 0)
+      8.090 s  Motion-Zustand STOPPT GEPLANT -> GESPERRT
+      8.090 s  GATE AUS (Bus 1.5 V, Latch U27 gesetzt)
+  -> Antriebe nach dem Tastendruck noch 8.09 s versorgt und in Bewegung (Ablage)
+
+== S02 Taster im Schreck festgehalten (Zwangsabschaltung), Zeiten 4,1 / 6,48 / 9,5 s; Ablage braucht 10 s
+ -- Zwangsabschaltung nach 4.10 s
+      0.000 s  Person haelt den Taster
+      0.040 s  Ereignis BUTTON_SHUTDOWN (Wert 0)
+      0.040 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+      0.050 s  Motion-Zustand FREIGEGEBEN -> STOPPT GEPLANT
+      0.090 s  Linux: Arme fahren in die Ablage (Dauer 12.0 s)
+      4.100 s  LTC2954: langer Druck schaltet den Hauptschalter ab (HARDWARE)
+      4.100 s  GATE AUS (Bus 36.7 V, Latch U27 gesetzt)
+      4.100 s  Ende: Gate AUS, Motion-Zustand der Firmware bis dahin: STOPPT GEPLANT
+ -- Zwangsabschaltung nach 6.48 s
+      0.000 s  Person haelt den Taster
+      0.040 s  Ereignis BUTTON_SHUTDOWN (Wert 0)
+      0.040 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+      0.050 s  Motion-Zustand FREIGEGEBEN -> STOPPT GEPLANT
+      0.090 s  Linux: Arme fahren in die Ablage (Dauer 12.0 s)
+      6.480 s  LTC2954: langer Druck schaltet den Hauptschalter ab (HARDWARE)
+      6.480 s  GATE AUS (Bus 36.7 V, Latch U27 gesetzt)
+      6.480 s  Ende: Gate AUS, Motion-Zustand der Firmware bis dahin: STOPPT GEPLANT
+ -- Zwangsabschaltung nach 9.50 s
+      0.000 s  Person haelt den Taster
+      0.040 s  Ereignis BUTTON_SHUTDOWN (Wert 0)
+      0.040 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+      0.050 s  Motion-Zustand FREIGEGEBEN -> STOPPT GEPLANT
+      0.090 s  Linux: Arme fahren in die Ablage (Dauer 12.0 s)
+      9.500 s  LTC2954: langer Druck schaltet den Hauptschalter ab (HARDWARE)
+      9.500 s  GATE AUS (Bus 36.7 V, Latch U27 gesetzt)
+      9.500 s  Ende: Gate AUS, Motion-Zustand der Firmware bis dahin: STOPPT GEPLANT
+
+== S03 Strommessbaustein INA228 faellt aus (I2C gestoert), Antriebe freigegeben; Linux bestaetigt DRIVES_OFF nicht
+      0.000 s  INA228 antwortet nicht mehr
+      1.000 s  Ereignis MEAS_INVALID (Wert 1)
+      1.000 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      1.000 s  GATE AUS (Bus 25.4 V, Latch U27 gesetzt)
+      1.000 s  LED OPERATING (cyan) -> FAULT (rot)
+      6.000 s  Ereignis MOTION_SWITCH_DEFECT (Wert 0)
+      6.000 s  Ereignis 0905 (Wert 0)
+      6.010 s  LED FAULT (rot) -> SHUTTING_DOWN (violett)
+      8.010 s  Ereignis POWER_OFF (Wert 1032)
+      8.010 s  Selbsthaltung geloest: Hauptschalter aus
+      8.020 s  PMU ist AUS, Ursache war nur der Messbaustein
+
+== S03b wie S03, INA228 kommt nach 3 s wieder
+      0.000 s  INA228 antwortet nicht mehr
+      1.000 s  Ereignis MEAS_INVALID (Wert 1)
+      1.000 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      1.000 s  GATE AUS (Bus 25.4 V, Latch U27 gesetzt)
+      1.000 s  LED OPERATING (cyan) -> FAULT (rot)
+      3.000 s  INA228 wieder da
+      3.010 s  LED FAULT (rot) -> OPERATING (cyan)
+      6.000 s  Ereignis 0905 (Wert 0)
+
+== S04 Stecker des Ladestromsensors J24 wackelt (0,25 s offen), Antriebe tragen Last
+      0.000 s  J24 offen
+      0.200 s  Ereignis HALL_SIGNAL_INVALID (Wert 0)
+      0.200 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.200 s  GATE AUS (Bus 1.5 V, Latch U27 gesetzt)
+      0.200 s  LED OPERATING (cyan) -> FAULT (rot)
+      0.250 s  J24 wieder zu
+      0.450 s  LED FAULT (rot) -> OPERATING (cyan)
+
+== S05 Fuehler TH20 offen (ideal 3300 mV am ADC)
+      0.000 s  TH20 offen
+      2.000 s  Ereignis T_SENSOR_INVALID (Wert 1)
+      2.000 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      2.000 s  GATE AUS (Bus 1.5 V, Latch U27 gesetzt)
+      2.000 s  LED OPERATING (cyan) -> FAULT (rot)
+
+== S06 LED nach 24,86 Tagen Betriebszeit ohne Neustart (now > 2^31 ms)
+      1.290 s  LED OPERATING (cyan) -> dunkel/UNKNOWN
+      6.000 s  Betriebszeit 24.855 Tage
+  LED-Zustand dunkel/UNKNOWN, Motion-Zustand FREIGEGEBEN, Gate EIN
+
+== S07 Not-Halt gedrueckt und wieder entriegelt, danach Freigabe durch Software ohne Quittung
+      0.000 s  Not-Halt gedrueckt
+      0.010 s  Ereignis PERMIT_LOOP_OPEN (Wert 0)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 1.5 V, Latch U27 geloescht)
+      3.000 s  Not-Halt entriegelt
+      3.050 s  MOTION_ENABLE 50 ms nach dem Entriegeln: Ergebnis 0 (0 = angenommen), Grund 0
+      3.060 s  Motion-Zustand GESPERRT -> GIBT FREI
+      3.080 s  GATE EIN (Bus 25.3 V, Latch U27 gesetzt)
+      3.130 s  Motion-Zustand GIBT FREI -> FREIGEGEBEN
+
+== S08 protection_change_motion_off = 1 und RESTORE_START / REVERT_ALL bei freigegebenen Antrieben
+  i_stop_ma aktiv 50000; Schreiben 56000 bei freigegebenen Antrieben -> Status 6 (6 = MOTION_ACTIVE)
+      0.000 s  Ereignis PARAM_DEFAULTS_RESTORED (Wert 0)
+  RESTORE_START -> Status 0; i_stop_ma aktiv jetzt 50000, Schalter protection_change_motion_off 0
+
+== S09 Fehlerstrom 25 A im Stillstand (MOTION_IDLE), Software quittiert und gibt immer wieder frei
+  in 10 min 260 Freigaben angenommen, Fehlerstrom floss 517 s (86 % der Zeit), keine Sperre
+
+== S10 Kennzeichen ARMS_PARKED steht noch (veraltet), Laden beginnt / geplanter Stopp
+      0.000 s  geplanter Stopp angefordert
+      0.010 s  Ereignis MOTION_STOPPED_PLANNED (Wert 0)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 1.5 V, Latch U27 gesetzt)
+
+== S11 Latch U27 nach einem gewoehnlichen Software-Stopp
+      0.010 s  Ereignis MOTION_STOPPED_PLANNED (Wert 0)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 32.5 V, Latch U27 gesetzt)
+     10.000 s  10 s nach dem Stopp: Latch U27 GESETZT, Gate AUS; Sperre haengt nur an IO11 (ESP_MOTION_REQUEST)
+
+== S12 Latch U27 klemmt gesetzt (CLR_N offen): faellt es bei der Freigabe auf?
+  Zustand FREIGEGEBEN, Gate EIN, Ereignisse seit Start: POWER_ON 0703 PARAM_SAVED 0905
+      0.000 s  Not-Halt gedrueckt (Latch loescht nicht)
+      0.010 s  Ereignis PERMIT_LOOP_OPEN (Wert 0)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 37.3 V, Latch U27 gesetzt)
+
+== S13 Dauernd leitender Chopper: 43 V-Bank an 36/38/42 V, Stillstand gemeldet, 1 h
+  Bus 31.5 V: Motion-Strom 8.2 A, nach 1 h Zustand FREIGEGEBEN, Ereignisse: UV_DOCK 0101
+  Bus 36.0 V: Motion-Strom 9.3 A, nach 1 h Zustand FREIGEGEBEN, Ereignisse:
+  Bus 42.0 V: Motion-Strom 10.7 A, nach 1 h Zustand FREIGEGEBEN, Ereignisse: 0605
+
+== S14 Linux lebt, aber sein CAN-Sender ist tot (Sendefaden beendet)
+      0.000 s  Lebenszeichen enden
+      0.500 s  Ereignis HEARTBEAT_LOST (Wert 0)
+      0.500 s  LED READY (gruen) -> FAULT (rot)
+      5.500 s  Ereignis 0905 (Wert 0)
+    600.500 s  Ereignis LINUX_LOST_POWEROFF (Wert 10)
+    600.500 s  LED FAULT (rot) -> SHUTTING_DOWN (violett)
+    605.500 s  Ereignis 0905 (Wert 0)
+    610.500 s  Ereignis POWER_OFF (Wert 1288)
+    610.500 s  Selbsthaltung geloest: Hauptschalter aus
+    610.510 s  PMU schaltet Linux hart ab
+
+== S15 Herunterfahren: Linux braucht laenger als shutdown_timeout_s (90 s)
+      0.040 s  Ereignis BUTTON_SHUTDOWN (Wert 0)
+      0.040 s  LED READY (gruen) -> SHUTTING_DOWN (violett)
+     90.040 s  Ereignis SHUTDOWN_TIMEOUT (Wert 0)
+     90.040 s  Ereignis POWER_OFF (Wert 1284)
+     90.040 s  Selbsthaltung geloest: Hauptschalter aus
+
+== S16 Freigabe unmittelbar nach einem Stopp, Bus noch geladen (kein Verbraucher am Bus)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 37.9 V, Latch U27 gesetzt)
+      0.100 s  MOTION_ENABLE: Ergebnis 0
+      0.110 s  Motion-Zustand GESPERRT -> PRUEFT
+      2.060 s  Motion-Zustand PRUEFT -> GIBT FREI
+      2.080 s  GATE EIN (Bus 36.9 V, Latch U27 gesetzt)
+      2.100 s  Motion-Zustand GIBT FREI -> FREIGEGEBEN
+
+== S17 Motion-Bus 4,33 mF ohne Bereitschaftsstrom der Antriebe (nur R332 22 kOhm)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 37.9 V, Latch U27 gesetzt)
+      5.000 s  Ereignis MOTION_SWITCH_DEFECT (Wert 35972)
+      5.000 s  LED READY (gruen) -> FAULT (rot)
+      5.010 s  LED FAULT (rot) -> SHUTTING_DOWN (violett)
+      7.010 s  Ereignis POWER_OFF (Wert 1032)
+      7.010 s  Selbsthaltung geloest: Hauptschalter aus
+
+== S18 Spannungseinbruch: OCV 36,5 V, Quelle 150 mOhm (kalt/gealtert), Laststoss 40 A
+      0.000 s  Laststoss 40 A: Klemmenspannung 30.3 V
+      0.020 s  Ereignis DIP_STOP (Wert 30320)
+      0.020 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.020 s  GATE AUS (Bus 0.0 V, Latch U27 gesetzt)
+
+== S19 Akku leer: Unterspannung Stufe 3 (31,5 V ohne Lasteinbruch) bei freigegebenen Antrieben, Arme tragen Last
+      0.000 s  Akku sinkt auf OCV 32,3 V (Klemme 31.40 V, ohne Lasteinbruch 32.30 V)
+      5.000 s  Ereignis UV_DOCK (Wert 32300)
+     10.000 s  Ereignis 0101 (Wert 32300)
+     12.000 s  OCV 31,4 V: Klemme 30.50 V
+     12.020 s  Ereignis DIP_STOP (Wert 30504)
+     12.020 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+     12.020 s  GATE AUS (Bus 7.1 V, Latch U27 gesetzt)
+     12.100 s  (Einbruchschwelle 31,0 V gemessen: nicht unterschritten)
+     17.000 s  Ereignis UV_SHUTDOWN (Wert 31400)
+     17.000 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+     17.020 s  Ereignis 0905 (Wert 0)
+
+== S19b wie S19, geringe Last (3 A), damit die Einbruchschwelle 31,0 V nicht anspricht
+      0.000 s  OCV 31,45 V: Klemme 31.11 V, ohne Lasteinbruch 31.45 V
+      5.000 s  Ereignis UV_DOCK (Wert 31450)
+      5.000 s  Ereignis UV_SHUTDOWN (Wert 31450)
+      5.000 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      5.000 s  GATE AUS (Bus 23.6 V, Latch U27 gesetzt)
+      5.000 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+
+== S20 Platinentemperatur: 71 C (Stufe 2) und 81 C (Stufe 3) bei freigegebenen Antrieben
+      0.000 s  TH20 71 C
+      2.000 s  Ereignis T_WARN (Wert 710)
+      2.000 s  Ereignis T_STOP (Wert 710)
+      2.000 s  Motion-Zustand FREIGEGEBEN -> STOPPT GEPLANT
+      2.090 s  Linux: Arme fahren in die Ablage (Dauer 8.0 s)
+      3.000 s  TH20 81 C, waehrend die Arme noch abgelegt werden
+      5.000 s  Ereignis T_SHUTDOWN (Wert 810)
+      5.000 s  Motion-Zustand STOPPT GEPLANT -> GESPERRT
+      5.000 s  GATE AUS (Bus 13.4 V, Latch U27 gesetzt)
+      5.000 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+      7.000 s  Ereignis 0905 (Wert 0)
+
+== S22 Software gibt nach jedem Sofort-Stopp sofort wieder frei (Ursache Spannungseinbruch, loescht sich selbst)
+  in 60 s 261 Freigaben angenommen, Mindestabstand 0.23 s; je Hochlauf 1/2 C V^2 = 2.7 J in Q7-Q10 -> 12 W im Mittel
+
+== S23 Schwankender Ueberstrom: 1,9 s mit 56 A, dann ein Messwert (10 ms) mit 49 A, 10 min lang; Stoppschwelle 50 A / 2 s
+      1.000 s  Ereignis 0201 (Wert 56000)
+  Mittelwert 56.0 A ueber 10 min, Zustand FREIGEGEBEN, Ereignisse: 0201
+
+== S24 POWEROFF_READY trifft ein, waehrend die Arme noch abgelegt werden (Ablage 25 s, arms_park_max_ms = 30 s)
+      0.010 s  LED OPERATING (cyan) -> SHUTTING_DOWN (violett)
+      0.020 s  Motion-Zustand FREIGEGEBEN -> STOPPT GEPLANT
+      0.090 s  Linux: Arme fahren in die Ablage (Dauer 25.0 s)
+      1.000 s  POWEROFF_READY
+     11.010 s  Ereignis POWER_OFF (Wert 0)
+     11.010 s  Selbsthaltung geloest: Hauptschalter aus
+     11.010 s  GATE AUS (Bus 13.4 V, Latch U27 gesetzt)
+
+== S25 Not-Halt gedrueckt: was zeigt die LED, was meldet das Fehlerkennzeichen?
+      0.010 s  Ereignis PERMIT_LOOP_OPEN (Wert 0)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 25.4 V, Latch U27 geloescht)
+  LED OPERATING (cyan), PMU-Zustand 2 (2 = RUN, 4 = FAULT), Sperrbits 0x0020, Bit 14 (Fehler aktiv) 0
+
+== S26 Antriebe freigegeben, Linux meldet READY: was zeigt die LED?
+  gesperrt:    LED READY (gruen)
+  freigegeben: LED READY (gruen), Gate EIN
+
+== S27 Fehlerleitung MAIN_FAULT 10 ms low (Stoerung), Antriebe tragen Last
+      0.010 s  Ereignis 0401 (Wert 0)
+      0.010 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.010 s  GATE AUS (Bus 13.4 V, Latch U27 gesetzt)
+      0.010 s  LED OPERATING (cyan) -> FAULT (rot)
+      5.010 s  Ereignis 0905 (Wert 0)
+  nach Quittung: Freigabe Ergebnis 2 (2 = abgelehnt), Grund 15; loeschen nur durch Neustart, PMU faehrt aber nicht herunter: Hauptschalter EIN
+
+== S28 Linux meldet FAULT (eine Pflichtpruefung im Lebenszyklusverwalter faellt aus)
+      0.000 s  Linux-Zustand FAULT
+      0.090 s  Motion-Zustand FREIGEGEBEN -> GESPERRT
+      0.090 s  GATE AUS (Bus 13.4 V, Latch U27 gesetzt)
+      0.090 s  LED OPERATING (cyan) -> FAULT (rot)
+
+== S29 LED_TEST gruen, 255 s, waehrend ein Fehler ansteht
+  LED READY (gruen) bei aktivem Fehler HALL_SIGNAL_INVALID, PMU-Zustand 4 (4 = FAULT)
+
+== S30 Entladestrom ueber den Ladeanschluss (negativer Hall-Strom -8 A, Sensor 594 mV)
+  nach 10 min: charge_ma -8000, Laden erkannt nein, Ereignisse: ; gezaehlte Ladung -202 mAh (tatsaechlich zusaetzlich -1333 mAh)
+
+== S31 Flash-Schreibzugriffe im Regeltakt je Stopp
+  Not-Halt: 1 Protokolleintrag/-eintraege VOR dem Setzen der Ausgaenge desselben Takts geschrieben (pmu_ev_set -> write_entry -> ring_write), board_write folgt nach pmu_app_step

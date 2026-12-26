@@ -1,0 +1,10 @@
+ohne Abhilfe                                                           Rückstrom  249 A, I2t 0.254 A2s, über 45 A  9.6 us, Wandler danach 40.7 V
+Schottky-Diode (0,45 V + 30 mOhm, 0,4 nF Sperrschicht)                 Rückstrom    0 A, I2t 0.000 A2s, über 45 A  0.0 us, Wandler danach 42.7 V
+Drossel 10 uH, sättigt nicht                                           Rückstrom   24 A, I2t 0.006 A2s, über 45 A  0.0 us, Wandler danach 40.5 V
+Drossel 10 uH, Sättigung ab 8 A (danach 1 uH)                          Rückstrom  103 A, I2t 0.053 A2s, über 45 A  7.9 us, Wandler danach 40.0 V
+Drossel 10 uH, Sättigung ab 12 A (danach 1 uH)                         Rückstrom   84 A, I2t 0.031 A2s, über 45 A  5.7 us, Wandler danach 40.2 V
+Drossel 10 uH, Sättigung ab 20 A (danach 1 uH)                         Rückstrom   46 A, I2t 0.009 A2s, über 45 A  0.6 us, Wandler danach 40.5 V
+Drossel 10 uH, Sättigung ab 30 A (danach 1 uH)                         Rückstrom   24 A, I2t 0.006 A2s, über 45 A  0.0 us, Wandler danach 40.5 V
+Drossel 10 uH, Sättigung ab 8 A (danach 1 uH), U2 langsam, Quelle 2,5 uH Rückstrom  173 A, I2t 0.218 A2s, über 45 A 15.5 us, Wandler danach 38.4 V
+zusätzlicher Elko 220 uF/63 V am Wandler (100 uF + 220 uF, 20 mOhm)    Rückstrom  259 A, I2t 0.275 A2s, über 45 A  9.7 us, Wandler danach 41.0 V
+zum Vergleich nur 100 uF/20 mOhm                                       Rückstrom  236 A, I2t 0.221 A2s, über 45 A  8.5 us, Wandler danach 42.8 V

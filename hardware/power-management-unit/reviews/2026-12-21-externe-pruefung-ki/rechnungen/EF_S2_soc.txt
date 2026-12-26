@@ -1,0 +1,56 @@
+A. 17 500 mAh eingetragen, Quellwiderstand auf dem Startwert 80 mOhm
+  bester neu 25 °C (29 mOhm)         ruhig, mittlerer Arm   Vollpunkte 3, davon unter 93 %: 2, tiefster bei wirklich  90.5 %; Ruf bei wirklich 15.5 % (Ladezustand); größter Akkustrom  5.0 A
+  bester neu 25 °C (29 mOhm)         ruhig, schwerer Arm    Vollpunkte 2, davon unter 93 %: 1, tiefster bei wirklich  90.0 %; Ruf bei wirklich 15.0 % (Ladezustand); größter Akkustrom  7.9 A
+  bester neu 25 °C (29 mOhm)         zügig, mittlerer Arm   Vollpunkte 5, davon unter 93 %: 4, tiefster bei wirklich  89.9 %; Ruf bei wirklich 14.9 % (Ladezustand); größter Akkustrom 12.9 A
+  bester neu 25 °C (29 mOhm)         zügig, schwerer Arm    Vollpunkte 3, davon unter 93 %: 2, tiefster bei wirklich  87.5 %; Ruf bei wirklich 12.5 % (Ladezustand); größter Akkustrom 36.1 A
+  typisch neu 25 °C (56 mOhm)        ruhig, mittlerer Arm   Vollpunkte 2, davon unter 93 %: 1, tiefster bei wirklich  91.7 %; Ruf bei wirklich 16.7 % (Ladezustand); größter Akkustrom  5.0 A
+  typisch neu 25 °C (56 mOhm)        ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  7.8 A
+  typisch neu 25 °C (56 mOhm)        zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 12.8 A
+  typisch neu 25 °C (56 mOhm)        zügig, schwerer Arm    Vollpunkte 3, davon unter 93 %: 2, tiefster bei wirklich  91.4 %; Ruf bei wirklich 16.4 % (Ladezustand); größter Akkustrom 36.5 A
+  typisch gealtert 25 °C (76 mOhm)   ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  5.0 A
+  typisch gealtert 25 °C (76 mOhm)   ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  7.8 A
+  typisch gealtert 25 °C (76 mOhm)   zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 12.9 A
+  typisch gealtert 25 °C (76 mOhm)   zügig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 36.7 A
+  typisch gealtert 0 °C (121 mOhm)   ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  5.0 A
+  typisch gealtert 0 °C (121 mOhm)   ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  7.9 A
+  typisch gealtert 0 °C (121 mOhm)   zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 13.1 A
+  typisch gealtert 0 °C (121 mOhm)   zügig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 38.0 A
+  -> Ruf bei wirklich 12 bis 20 %
+B. 17 500 mAh, Quellwiderstand gemessen und eingetragen (bester 29, sonst 56 mOhm)
+  bester neu 25 °C (29 mOhm)         ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  4.9 A
+  bester neu 25 °C (29 mOhm)         ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  7.8 A
+  bester neu 25 °C (29 mOhm)         zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 12.7 A
+  bester neu 25 °C (29 mOhm)         zügig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 35.0 A
+  -> Ruf bei wirklich 20 bis 20 %
+   (typische Akkus mit 56 mOhm)
+  typisch neu 25 °C (56 mOhm)        ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  5.0 A
+  typisch neu 25 °C (56 mOhm)        ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  7.8 A
+  typisch neu 25 °C (56 mOhm)        zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 12.8 A
+  typisch neu 25 °C (56 mOhm)        zügig, schwerer Arm    Vollpunkte 2, davon unter 93 %: 1, tiefster bei wirklich  92.9 %; Ruf bei wirklich 17.9 % (Ladezustand); größter Akkustrom 36.1 A
+  typisch gealtert 25 °C (76 mOhm)   ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  5.0 A
+  typisch gealtert 25 °C (76 mOhm)   ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  7.8 A
+  typisch gealtert 25 °C (76 mOhm)   zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom 12.9 A
+  typisch gealtert 25 °C (76 mOhm)   zügig, schwerer Arm    Vollpunkte 2, davon unter 93 %: 0, tiefster bei wirklich  94.4 %; Ruf bei wirklich 19.4 % (Ladezustand); größter Akkustrom 37.1 A
+  typisch gealtert 0 °C (121 mOhm)   ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 19.9 % (Ladezustand); größter Akkustrom  5.0 A
+  typisch gealtert 0 °C (121 mOhm)   ruhig, schwerer Arm    Vollpunkte 0, davon unter 93 %: 0, tiefster bei wirklich 200.0 %; Ruf bei wirklich 12.6 % (Spannungsstufe 2); größter Akkustrom  8.2 A
+  typisch gealtert 0 °C (121 mOhm)   zügig, mittlerer Arm   Vollpunkte 0, davon unter 93 %: 0, tiefster bei wirklich 200.0 %; Ruf bei wirklich 12.8 % (Spannungsstufe 2); größter Akkustrom 13.6 A
+  typisch gealtert 0 °C (121 mOhm)   zügig, schwerer Arm    Vollpunkte 0, davon unter 93 %: 0, tiefster bei wirklich 200.0 %; Ruf bei wirklich 14.3 % (Spannungsstufe 2); größter Akkustrom 38.0 A
+  -> Ruf bei wirklich 13 bis 20 %
+C. 14 000 mAh eingetragen (ZV5), 80 mOhm
+  bester neu 25 °C (29 mOhm)         ruhig, mittlerer Arm   Vollpunkte 3, davon unter 93 %: 2, tiefster bei wirklich  90.5 %; Ruf bei wirklich 30.5 % (Ladezustand); größter Akkustrom  4.8 A
+  bester neu 25 °C (29 mOhm)         ruhig, schwerer Arm    Vollpunkte 2, davon unter 93 %: 1, tiefster bei wirklich  90.0 %; Ruf bei wirklich 30.0 % (Ladezustand); größter Akkustrom  7.6 A
+  bester neu 25 °C (29 mOhm)         zügig, mittlerer Arm   Vollpunkte 5, davon unter 93 %: 4, tiefster bei wirklich  89.9 %; Ruf bei wirklich 29.9 % (Ladezustand); größter Akkustrom 12.4 A
+  bester neu 25 °C (29 mOhm)         zügig, schwerer Arm    Vollpunkte 3, davon unter 93 %: 2, tiefster bei wirklich  87.5 %; Ruf bei wirklich 27.5 % (Ladezustand); größter Akkustrom 34.5 A
+  typisch neu 25 °C (56 mOhm)        ruhig, mittlerer Arm   Vollpunkte 2, davon unter 93 %: 1, tiefster bei wirklich  91.7 %; Ruf bei wirklich 31.7 % (Ladezustand); größter Akkustrom  4.9 A
+  typisch neu 25 °C (56 mOhm)        ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom  7.6 A
+  typisch neu 25 °C (56 mOhm)        zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom 12.4 A
+  typisch neu 25 °C (56 mOhm)        zügig, schwerer Arm    Vollpunkte 3, davon unter 93 %: 2, tiefster bei wirklich  91.4 %; Ruf bei wirklich 31.4 % (Ladezustand); größter Akkustrom 35.2 A
+  typisch gealtert 25 °C (76 mOhm)   ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom  4.8 A
+  typisch gealtert 25 °C (76 mOhm)   ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom  7.6 A
+  typisch gealtert 25 °C (76 mOhm)   zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom 12.5 A
+  typisch gealtert 25 °C (76 mOhm)   zügig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom 35.7 A
+  typisch gealtert 0 °C (121 mOhm)   ruhig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  95.0 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom  4.9 A
+  typisch gealtert 0 °C (121 mOhm)   ruhig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom  7.7 A
+  typisch gealtert 0 °C (121 mOhm)   zügig, mittlerer Arm   Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom 12.7 A
+  typisch gealtert 0 °C (121 mOhm)   zügig, schwerer Arm    Vollpunkte 1, davon unter 93 %: 0, tiefster bei wirklich  94.9 %; Ruf bei wirklich 34.9 % (Ladezustand); größter Akkustrom 37.5 A
+  -> Ruf bei wirklich 28 bis 35 %

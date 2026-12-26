@@ -1,0 +1,100 @@
+# T05: Nachträge zu den Firmware-Szenarien (unveränderter Kern pmu_core des Pakets; S21/S22 zusätzlich unveränderte main/board.c)
+# Bauen wie in T05_firmware_szenarien.txt; t05_ina.c zusätzlich mit -I <dieser Ordner>/stub -I main und main/board.c
+
+#### Nachtrag 1: Abbruch der Schalterprüfung (t05_main4.c)
+== S17: FET durchlegiert; Not-Halt, entriegeln, Freigabe, zweiter Not-Halt innerhalb von 5 s
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   2420.0 ms  Ereignis 0x0406 PERMIT_LOOP_OPEN 'Not-Halt-Schleife offen'  Wert 0
+      Freigabebefehl: Antwort 0 (0 = ACCEPTED)
+      Zustand 1 (1 = CHECKING), Motion-Bus 39.3 V
+      t=   5420.0 ms  Ereignis 0x0406 PERMIT_LOOP_OPEN 'Not-Halt-Schleife offen'  Wert 0
+      1 h nach dem zweiten Not-Halt (Schleife offen): Motion-Bus 39.3 V, Zustand 0 (0 = LOCKED), Defekt 0, Ereignis 0x0408 0 mal, LED 3 (3 = gruen), Selbsthaltung 1
+== S18: dasselbe ohne Not-Halt: Stopp, Freigabe, Stopp per Befehl innerhalb von 5 s
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      10 min spaeter: Motion-Bus 39.3 V, Zustand 0, Defekt 0, Selbsthaltung 1
+== S19: zum Vergleich ohne Unterbrechung der Pruefung
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      t=   7410.0 ms  Ereignis 0x0408 MOTION_SWITCH_DEFECT 'Motion-Schalter defekt'  Wert 39307
+      t=   9420.0 ms  Ereignis 0x0506 POWER_OFF 'PMU ausgeschaltet'  Wert 1032
+      9 s spaeter: Defekt 1, Selbsthaltung 0
+== S20: PMU_RESTART waehrend der laufenden Pruefung (Zustand schon LOCKED)
+      Freigabe: Zustand 3 (3 = ENABLED), Bus 40.0 V, ARMED 1
+      PMU_RESTART 1 s nach dem Stopp: Antwort 1 (1 = DONE), Pruefung lief noch: 1, Motion-Bus 39.3 V
+
+#### Nachtrag 2: Zufallsfolgen mit durchlegiertem Schalter (t05_fuzz2.c <Folgen> <n>; jede der Handlungen Not-Halt drücken, entriegeln, Quittung+Freigabe, Stopp im Mittel alle n x 10 ms, 60 s lang)
+je Handlungsart alle 2 s: 400 Folgen mit durchlegiertem Schalter (Bediener drueckt/entriegelt Not-Halt, gibt frei, stoppt; Linux faellt gelegentlich aus): Defekt erkannt und abgeschaltet 162, NICHT erkannt (Not-Halt gedrueckt, Bus 39.3 V, 30 s Ruhe) 238; davon nach Abbruch der Pruefphase 238, sonst 0
+je Handlungsart alle 5 s: 400 Folgen mit durchlegiertem Schalter (Bediener drueckt/entriegelt Not-Halt, gibt frei, stoppt; Linux faellt gelegentlich aus): Defekt erkannt und abgeschaltet 306, NICHT erkannt (Not-Halt gedrueckt, Bus 39.3 V, 30 s Ruhe) 94; davon nach Abbruch der Pruefphase 87, sonst 7
+je Handlungsart alle 10 s: 400 Folgen mit durchlegiertem Schalter (Bediener drueckt/entriegelt Not-Halt, gibt frei, stoppt; Linux faellt gelegentlich aus): Defekt erkannt und abgeschaltet 373, NICHT erkannt (Not-Halt gedrueckt, Bus 39.3 V, 30 s Ruhe) 27; davon nach Abbruch der Pruefphase 21, sonst 6
+je Handlungsart alle 20 s: 400 Folgen mit durchlegiertem Schalter (Bediener drueckt/entriegelt Not-Halt, gibt frei, stoppt; Linux faellt gelegentlich aus): Defekt erkannt und abgeschaltet 392, NICHT erkannt (Not-Halt gedrueckt, Bus 39.3 V, 30 s Ruhe) 8; davon nach Abbruch der Pruefphase 5, sonst 3
+je Handlungsart alle 40 s: 400 Folgen mit durchlegiertem Schalter (Bediener drueckt/entriegelt Not-Halt, gibt frei, stoppt; Linux faellt gelegentlich aus): Defekt erkannt und abgeschaltet 394, NICHT erkannt (Not-Halt gedrueckt, Bus 39.3 V, 30 s Ruhe) 6; davon nach Abbruch der Pruefphase 3, sonst 3
+
+#### Nachtrag 3: main/board.c mit nachgebildetem I2C-Treiber (t05_ina.c)
+== S21/S22: unveränderte main/board.c (INA228) + pmu_core, nachgebildeter I2C-Treiber; INA228 nach der Störung wieder in Ordnung
+   Betriebszeit   0.0 Tage, 1 gestoerte Regeltakte (10 ms): vorher Zustand 3; Akkumesswert fehlt    10 ms; MEAS_INVALID 0, Motion-Schalter defekt 0, Selbsthaltung nach 20 s 1; Antriebe bleiben freigegeben
+   Betriebszeit   0.0 Tage, 2 gestoerte Regeltakte (20 ms): vorher Zustand 3; Akkumesswert fehlt  1010 ms; MEAS_INVALID 1, Motion-Schalter defekt 0, Selbsthaltung nach 20 s 1; Antriebe gesperrt nach 1000 ms (Sofort-Stopp)
+   Betriebszeit   0.0 Tage, 3 gestoerte Regeltakte (30 ms): vorher Zustand 3; Akkumesswert fehlt  1010 ms; MEAS_INVALID 1, Motion-Schalter defekt 0, Selbsthaltung nach 20 s 1; Antriebe gesperrt nach 1000 ms (Sofort-Stopp)
+   Betriebszeit   0.0 Tage, 5 gestoerte Regeltakte (50 ms): vorher Zustand 3; Akkumesswert fehlt  1010 ms; MEAS_INVALID 1, Motion-Schalter defekt 0, Selbsthaltung nach 20 s 1; Antriebe gesperrt nach 1000 ms (Sofort-Stopp)
+   Betriebszeit   0.0 Tage, 20 gestoerte Regeltakte (200 ms): vorher Zustand 3; Akkumesswert fehlt  1010 ms; MEAS_INVALID 1, Motion-Schalter defekt 0, Selbsthaltung nach 20 s 1; Antriebe gesperrt nach 1000 ms (Sofort-Stopp)
+   Betriebszeit  24.8 Tage, 1 gestoerte Regeltakte (10 ms): vorher Zustand 3; Akkumesswert fehlt    10 ms; MEAS_INVALID 0, Motion-Schalter defekt 0, Selbsthaltung nach 20 s 1; Antriebe bleiben freigegeben
+   Betriebszeit  24.9 Tage, 1 gestoerte Regeltakte (10 ms): vorher Zustand 3; Akkumesswert fehlt 20010 ms; MEAS_INVALID 1, Motion-Schalter defekt 1, Selbsthaltung nach 20 s 0; Antriebe gesperrt nach 1000 ms (Sofort-Stopp)
+   Betriebszeit  40.0 Tage, 1 gestoerte Regeltakte (10 ms): vorher Zustand 3; Akkumesswert fehlt 20010 ms; MEAS_INVALID 1, Motion-Schalter defekt 1, Selbsthaltung nach 20 s 0; Antriebe gesperrt nach 1000 ms (Sofort-Stopp)
+
+#### Nachtrag 4: LED und Status nach Abschaltungen (t05_main5.c)
+== S23: Was zeigen LED und Status nach einer Abschaltung? (Linux meldet OPERATING; LED 5 = cyan 'in Betrieb', 3 = gruen, 6 = rot blinkend)
+   Betrieb                                                        Motion-Bus 40.0 V, Motion-Zustand 3, LED 5, PMU-Zustand 2, Sperrgruende 0x0000, Bit 14 (Fehler aktiv) 0, Quittung offen 0, aktive Ereignisse 0
+   Not-Halt seit 3 s gedrueckt                                    Motion-Bus  0.0 V, Motion-Zustand 0, LED 5, PMU-Zustand 2, Sperrgruende 0x0020, Bit 14 (Fehler aktiv) 0, Quittung offen 0, aktive Ereignisse 1
+   Not-Halt entriegelt                                            Motion-Bus  0.0 V, Motion-Zustand 0, LED 5, PMU-Zustand 2, Sperrgruende 0x0000, Bit 14 (Fehler aktiv) 0, Quittung offen 0, aktive Ereignisse 0
+      MOTION_ENABLE sofort danach: Antwort 0 (0 = angenommen)
+      danach                                                      Motion-Bus 40.0 V, Motion-Zustand 3, LED 5, PMU-Zustand 2, Sperrgruende 0x0000, Bit 14 (Fehler aktiv) 0, Quittung offen 0, aktive Ereignisse 0
+   Kurzschluss/Ueberstrom vor 3 s (Hardware)                      Motion-Bus  0.0 V, Motion-Zustand 0, LED 5, PMU-Zustand 2, Sperrgruende 0x0004, Bit 14 (Fehler aktiv) 0, Quittung offen 1, aktive Ereignisse 1
+      MOTION_ENABLE: Antwort 2 (2 = abgelehnt)
+      1 h spaeter ohne Quittung                                   Motion-Bus  0.0 V, Motion-Zustand 0, LED 5, PMU-Zustand 2, Sperrgruende 0x0004, Bit 14 (Fehler aktiv) 0, Quittung offen 1, aktive Ereignisse 1
+   Strom-Stopp (58 A, I_STOP), 3 s danach                         Motion-Bus  0.0 V, Motion-Zustand 0, LED 5, PMU-Zustand 2, Sperrgruende 0x0004, Bit 14 (Fehler aktiv) 0, Quittung offen 1, aktive Ereignisse 1
+   Linux weg (zum Vergleich)                                      Motion-Bus  0.0 V, Motion-Zustand 0, LED 6, PMU-Zustand 2, Sperrgruende 0x0001, Bit 14 (Fehler aktiv) 0, Quittung offen 0, aktive Ereignisse 1
+
+#### Nachtrag 5: LED lange nach einem LED-Test (t05_main6.c)
+== S24: LED-Test READY (gruen) fuer 5 s kurz nach dem Start, spaeter Ausfall von Linux (Soll: 6 = FAULT, rot blinkend) bzw. Linux FAULT
+   LED-Test vor  0.01 Tagen: direkt nach dem Test LED 3; Linux READY: LED 3; Lebenszeichen fehlt: LED 6; Linux meldet FAULT: LED 6
+   LED-Test vor 10.00 Tagen: direkt nach dem Test LED 3; Linux READY: LED 3; Lebenszeichen fehlt: LED 6; Linux meldet FAULT: LED 6
+   LED-Test vor 24.80 Tagen: direkt nach dem Test LED 3; Linux READY: LED 3; Lebenszeichen fehlt: LED 6; Linux meldet FAULT: LED 6
+   LED-Test vor 24.90 Tagen: direkt nach dem Test LED 3; Linux READY: LED 3; Lebenszeichen fehlt: LED 3; Linux meldet FAULT: LED 3
+   LED-Test vor 30.00 Tagen: direkt nach dem Test LED 3; Linux READY: LED 3; Lebenszeichen fehlt: LED 3; Linux meldet FAULT: LED 3
+   LED-Test vor 49.60 Tagen: direkt nach dem Test LED 3; Linux READY: LED 3; Lebenszeichen fehlt: LED 3; Linux meldet FAULT: LED 3
+   LED-Test vor 49.80 Tagen: direkt nach dem Test LED 3; Linux READY: LED 3; Lebenszeichen fehlt: LED 6; Linux meldet FAULT: LED 6
+
+#### Nachtrag 5b: zweiter kurzer Tastendruck während des Starts (t05_main7.c)
+== S25: zweiter kurzer Tastendruck waehrend des Starts (Zeit ab dem ersten Regeltakt; Linux meldet sich nach 30 s, faehrt auf Anforderung herunter: POWEROFF_READY nach 25 s)
+   Druck von   -300 bis    -50 ms: ohne Wirkung
+   Druck von   -100 bis    150 ms: Herunterfahren ab 10 ms, Hauptschalter aus nach weiteren 10.0 s (LED 7 = SHUTTING_DOWN)
+   Druck von    500 bis    700 ms: Herunterfahren ab 500 ms, Hauptschalter aus nach weiteren 10.0 s (LED 7 = SHUTTING_DOWN)
+   Druck von   5000 bis   5200 ms: Herunterfahren ab 5000 ms, Hauptschalter aus nach weiteren 10.0 s (LED 7 = SHUTTING_DOWN)
+   Druck von  29000 bis  29200 ms: Herunterfahren ab 29010 ms, Hauptschalter aus nach weiteren 10.0 s (LED 7 = SHUTTING_DOWN)
+   Druck von  31000 bis  31200 ms: Herunterfahren ab 31010 ms, Hauptschalter aus nach weiteren 35.0 s (LED 7 = SHUTTING_DOWN)
+
+#### Nachtrag 6: Zufallsfolgen gegen 23 eigene Sollregeln mit Laden, Temperatur, Unter-/Überspannung, Chopperausfall, PMU-Neustart (t05_fuzz3.c 600)
+#   Rest bei 'Laden' (13 Schritte) und 'Quittung' (89): Grenzfall eines einzigen Regeltakts, siehe notizen/T05.md Frage 52 und 53
+600 Folgen, 9995891 Schritte zu 10 ms, 30436 angenommene Freigaben
+   Not-Halt-Schleife > 20 ms offen, Anforderung steht                 0
+   Lebenszeichen > 620 ms weg, Anforderung steht                      0
+   Linux nicht bereit > 130 ms, Anforderung steht                     0
+   Linux SHUTTING_DOWN > 10,2 s, Anforderung steht                    0
+   Akku < 30,8 V > 60 ms, Anforderung steht                           0
+   Bus > 45,2 V > 40 ms, Anforderung steht                            0
+   Akkustrom > 50,5 A > 2,1 s, Anforderung steht                      0
+   Platine > 70,5 C > 12,2 s, Anforderung steht                       0
+   Platine > 80,5 C > 95 s, Selbsthaltung steht                       0
+   Ruhespannung < 31,4 V > 96 s, Selbsthaltung steht                  0
+   Laden > 10,7 s, Anforderung steht                                  2   (erste: Folge 325, t = 58300 ms)
+   Freigabe beim Laden angenommen                                     11   (erste: Folge 4, t = 56790 ms)
+   Freigabe trotz offener Quittung angenommen                         89   (erste: Folge 10, t = 101000 ms)
+   Ablegen (PARKING) laenger als 10,05 s                              0
+   Fehler aktiv, LED weder FAULT noch SHUTTING_DOWN                   0
+   ENABLED gemeldet ohne Anforderung                                  0
+   LOCKED gemeldet mit Anforderung                                    0
+   Anforderung ohne neue Freigabe                                     0
+   Selbsthaltung nach dem Loesen wieder gesetzt                       0
+   Anforderung ohne Selbsthaltung                                     0
+   Chopper > 10,4 s nicht bereit, Anforderung steht                   0
+   Chopper nicht bereit und Bus > 43,7 V > 40 ms, Anforderung steht   0
+   Kurzer Tastendruck: nach 100 s noch Selbsthaltung                  0
+   Anforderung steht > 10 ms trotz offener Quittung                   0

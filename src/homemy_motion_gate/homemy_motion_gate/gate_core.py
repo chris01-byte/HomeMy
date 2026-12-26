@@ -1,0 +1,325 @@
+"""Decision logic of the motion gate. Pure Python; no ROS.
+
+The gate is the one place on HomeMy that lets drive commands reach the
+drive. Every cycle it decides afresh from the latest inputs. Only two things
+latch here: after an emergency stop and after the failure of a drive motor
+the robot waits for a new order (docs/decisions/
+2026-12-24-after-an-emergency-stop.md). Other hardware faults latch in
+hardware and in the lifecycle state, not in this module.
+
+Rules (contracts/ros/motion-gate.md):
+
+- Exactly one operating mode may drive: mapping (commands from the
+  controller) or a drive mission (commands from navigation). Neither or both
+  active means closed.
+- Every input must be fresh. Missing, stale, malformed, or non-finite input
+  closes the gate; it never opens it.
+- The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the
+  emergency stop must be reported released.
+- In mapping mode pressed drives and released stops, but only while the
+  controller itself is heard: after a silent radio loss its driver repeats
+  a held direction for up to 20 s (owner decision 2026-12-25).
+- After an emergency stop each mode stays shut until what asked for motion
+  there has ended once: the mission, or the pressed direction pad. The new
+  order is the reset. The same after a loss of motor power, which is the
+  emergency stop of the prototype, and after a motor did not turn as told.
+- On a robot with a PMU the PMU must report that it has enabled motion. It
+  gives the motors their power, and while it lays the arms down before it
+  cuts that, nothing else may move. When a wheel may go on turning that no
+  command reaches any more, the PMU is asked to cut the power at once.
+- In a drive mission the localization must be reported ready.
+- The command is clamped to the mode's speed limits.
+- The reactive protection may block the command; after a block the command
+  passes again only when the protection has been clear for ``clear_time_s``.
+- While a person drives by hand there is no collision protection, unless
+  ``protect_manual_driving`` is set (owner decision 2026-12-23). Then the
+  scan is not needed either.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Callable, Dict, Generic, List, Optional, Tuple, TypeVar
+
+T = TypeVar("T")
+
+MODE_OFF = "off"
+MODE_MAPPING = "mapping"
+MODE_MISSION = "mission"
+MODE_CONFLICT = "conflict"
+
+AFTER_ESTOP = "after_estop"
+AFTER_POWER_LOSS = "after_motor_power_loss"
+AFTER_MOTOR_FAULT = "after_motor_fault"
+
+MOTORS_HAVE_POWER = frozenset({"ENABLED", "STOPPING_PLANNED"})      # motion states of the PMU
+
+ALLOWED_LIFECYCLE_STATES = frozenset({"READY", "READY_LIMITED", "OPERATING"})
+
+
+@dataclass(frozen=True)
+class Stamped(Generic[T]):
+    value: T
+    received_at: float  # monotonic seconds
+
+
+@dataclass(frozen=True)
+class ModeLimits:
+    max_linear_mps: float
+    max_angular_rps: float
+
+    def __post_init__(self) -> None:
+        for value in (self.max_linear_mps, self.max_angular_rps):
+            if not (math.isfinite(value) and value > 0):
+                raise ValueError("limits must be positive and finite")
+
+
+@dataclass(frozen=True)
+class GateConfig:
+    mapping_limits: ModeLimits
+    mission_limits: ModeLimits
+    mode_timeout_s: float = 1.5
+    lifecycle_timeout_s: float = 3.0
+    estop_timeout_s: float = 1.0
+    command_timeout_s: float = 0.25
+    controller_link_timeout_s: float = 0.2
+    localization_timeout_s: float = 1.0
+    scan_timeout_s: float = 0.3
+    drive_timeout_s: float = 1.0
+    clear_time_s: float = 0.5
+    protect_manual_driving: bool = True
+    with_controller_link: bool = False
+    with_pmu: bool = False
+    pmu_timeout_s: float = 1.0
+
+    def __post_init__(self) -> None:
+        for name in (
+            "mode_timeout_s",
+            "lifecycle_timeout_s",
+            "estop_timeout_s",
+            "command_timeout_s",
+            "controller_link_timeout_s",
+            "localization_timeout_s",
+            "scan_timeout_s",
+            "drive_timeout_s",
+            "pmu_timeout_s",
+        ):
+            value = getattr(self, name)
+            if not (math.isfinite(value) and value > 0):
+                raise ValueError(f"{name} must be positive and finite")
+        if not (math.isfinite(self.clear_time_s) and self.clear_time_s >= 0):
+            raise ValueError("clear_time_s must not be negative")
+
+
+@dataclass
+class GateInputs:
+    mapping_active: Optional[Stamped[bool]] = None
+    mission_drive_active: Optional[Stamped[bool]] = None
+    lifecycle_state: Optional[Stamped[str]] = None
+    estop_pressed: Optional[Stamped[bool]] = None
+    localization_ready: Optional[Stamped[bool]] = None
+    teleop_command: Optional[Stamped[Tuple[float, float]]] = None
+    controller_link: Optional[Stamped[bool]] = None
+    nav_command: Optional[Stamped[Tuple[float, float]]] = None
+    drive_ready: Optional[Stamped[bool]] = None
+    drive_cannot_stop: bool = False     # a motor may go on turning, because it does not answer the stop
+    pmu_enabled: Optional[Stamped[bool]] = None
+    scan_received_at: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class GateDecision:
+    mode: str
+    open: bool
+    command: Tuple[float, float]  # (linear m/s, angular rad/s) sent to the drive
+    reasons: Tuple[str, ...]
+    requested: Optional[Tuple[float, float]] = None
+
+
+def fresh(stamped: Optional[Stamped], now: float, timeout_s: float) -> bool:
+    return stamped is not None and 0 <= now - stamped.received_at <= timeout_s
+
+
+def select_mode(inputs: GateInputs, now: float, config: GateConfig) -> str:
+    mapping = fresh(inputs.mapping_active, now, config.mode_timeout_s) and bool(
+        inputs.mapping_active.value
+    )
+    mission = fresh(inputs.mission_drive_active, now, config.mode_timeout_s) and bool(
+        inputs.mission_drive_active.value
+    )
+    if mapping and mission:
+        return MODE_CONFLICT
+    if mapping:
+        return MODE_MAPPING
+    if mission:
+        return MODE_MISSION
+    return MODE_OFF
+
+
+def protected(mode: str, config: GateConfig) -> bool:
+    """Does the collision protection watch over this mode?"""
+
+    return mode != MODE_MAPPING or config.protect_manual_driving
+
+
+def clamp(command: Tuple[float, float], limits: ModeLimits) -> Tuple[float, float]:
+    v, w = command
+    return (
+        max(-limits.max_linear_mps, min(limits.max_linear_mps, v)),
+        max(-limits.max_angular_rps, min(limits.max_angular_rps, w)),
+    )
+
+
+def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mode: str) -> List[str]:
+    """Everything that keeps the gate closed before the obstacle check."""
+
+    reasons: List[str] = []
+    if mode == MODE_OFF:
+        reasons.append("mode_off")
+    elif mode == MODE_CONFLICT:
+        reasons.append("mode_conflict")
+
+    state = inputs.lifecycle_state
+    if state is None:
+        reasons.append("lifecycle_missing")
+    elif not fresh(state, now, config.lifecycle_timeout_s):
+        reasons.append("lifecycle_stale")
+    elif state.value not in ALLOWED_LIFECYCLE_STATES:
+        reasons.append("lifecycle_not_ready")
+
+    if inputs.estop_pressed is None:
+        reasons.append("estop_missing")
+    elif not fresh(inputs.estop_pressed, now, config.estop_timeout_s):
+        reasons.append("estop_stale")
+    elif inputs.estop_pressed.value:
+        reasons.append("estop_pressed")
+
+    if config.with_pmu and not (fresh(inputs.pmu_enabled, now, config.pmu_timeout_s) and inputs.pmu_enabled.value):
+        reasons.append("pmu_not_enabled")
+
+    # The drive stops by itself when it cannot go on. This tells the others why nothing moves. A simulation without the drive
+    # program never says anything here.
+    if inputs.drive_ready is not None and not (
+            fresh(inputs.drive_ready, now, config.drive_timeout_s) and inputs.drive_ready.value):
+        reasons.append("drive_not_ready")
+    if inputs.drive_cannot_stop:
+        reasons.append("wheel_cannot_be_stopped")
+
+    if protected(mode, config) and (
+        inputs.scan_received_at is None
+        or not 0 <= now - inputs.scan_received_at <= config.scan_timeout_s
+    ):
+        reasons.append("scan_stale")
+
+    if mode == MODE_MAPPING:
+        if config.with_controller_link and not (
+                fresh(inputs.controller_link, now, config.controller_link_timeout_s) and inputs.controller_link.value):
+            reasons.append("controller_link_lost")
+        if not fresh(inputs.teleop_command, now, config.command_timeout_s):
+            reasons.append("command_stale")
+    elif mode == MODE_MISSION:
+        if not (fresh(inputs.localization_ready, now, config.localization_timeout_s)
+                and inputs.localization_ready.value):
+            reasons.append("localization_not_ready")
+        if not fresh(inputs.nav_command, now, config.command_timeout_s):
+            reasons.append("command_stale")
+    return reasons
+
+
+def finite_command(command: Tuple[float, float]) -> bool:
+    return all(math.isfinite(value) for value in command)
+
+
+ProtectionCheck = Callable[[float, float], Tuple[bool, str]]
+
+
+@dataclass
+class MotionGate:
+    """Stateful wrapper: the time of the last obstacle block, and the modes that wait for a new order."""
+
+    config: GateConfig
+    last_block_at: Optional[float] = field(default=None)
+    waiting: Dict[str, str] = field(default_factory=dict)       # mode -> why
+
+    def stopped(self, why: str) -> None:
+        """An emergency stop. To be called as soon as it is heard of: a short one may be over before the next step."""
+
+        self.waiting = {MODE_MISSION: why, MODE_MAPPING: why}
+
+    def _forget_ended_orders(self, inputs: GateInputs) -> None:
+        """What was heard last counts, however long ago: a silent mission manager or controller has let go of nothing."""
+
+        if inputs.mission_drive_active is None or not inputs.mission_drive_active.value:
+            self.waiting.pop(MODE_MISSION, None)
+        if inputs.teleop_command is None or inputs.teleop_command.value == (0.0, 0.0):
+            self.waiting.pop(MODE_MAPPING, None)
+
+    def step(self, inputs: GateInputs, now: float, protection: ProtectionCheck) -> GateDecision:
+        mode = select_mode(inputs, now, self.config)
+        reasons = precondition_reasons(inputs, now, self.config, mode)
+        if inputs.estop_pressed is not None and inputs.estop_pressed.value:
+            self.stopped(AFTER_ESTOP)
+        elif self.waiting:
+            # Without a mode as well: so every stop is told at least once, and others can look after the robot.
+            why = self.waiting.get(MODE_MAPPING if mode == MODE_MAPPING else MODE_MISSION)
+            if why is not None:
+                reasons.append(why)
+            self._forget_ended_orders(inputs)
+        requested: Optional[Tuple[float, float]] = None
+        if mode == MODE_MAPPING and inputs.teleop_command is not None:
+            requested = inputs.teleop_command.value
+        elif mode == MODE_MISSION and inputs.nav_command is not None:
+            requested = inputs.nav_command.value
+
+        if requested is not None and not finite_command(requested):
+            reasons.append("command_invalid")
+        if reasons:
+            return GateDecision(mode, False, (0.0, 0.0), tuple(reasons), requested)
+
+        limits = self.config.mapping_limits if mode == MODE_MAPPING else self.config.mission_limits
+        command = clamp(requested, limits)
+        if not protected(mode, self.config):
+            return GateDecision(mode, True, command, (), requested)
+        allowed, _detail = protection(*command)
+        if not allowed:
+            self.last_block_at = now
+            return GateDecision(mode, False, (0.0, 0.0), ("obstacle",), requested)
+        if command != (0.0, 0.0) and self.last_block_at is not None:
+            if 0 <= now - self.last_block_at < self.config.clear_time_s:
+                return GateDecision(mode, False, (0.0, 0.0), ("obstacle_clear_wait",), requested)
+        return GateDecision(mode, True, command, (), requested)
+
+
+@dataclass
+class PowerCut:
+    """When to ask the PMU to cut the motor power at once.
+
+    Without a new command a motor keeps its speed (contracts/hardware/drivebase-commissioning.md, "Known Gap"). If it does not
+    answer the stop either, or the drive program has died while the wheels turned, nothing but the power stops it
+    (contracts/ros/motion-control.md, "Supervision"). Asked again until the power is off or the drive reaches the motors.
+    """
+
+    drive_timeout_s: float = 1.0
+    again_s: float = 0.3
+    needed: bool = False
+    asking: bool = False
+    asked_at: float = -math.inf
+
+    def step(self, now: float, cannot_stop: bool, turning: bool, drive_heard_at: Optional[float], power: Optional[bool]) -> bool:
+        """``turning``: a motor was told to turn and has not confirmed a stop since. ``power``: do the motors have it, None: not known.
+        Returns whether to ask now."""
+
+        silent = drive_heard_at is not None and now - drive_heard_at > self.drive_timeout_s
+        needed = cannot_stop or (turning and silent)
+        # Only what begins now counts. After the power has been off, the motors do not answer at once either: an emergency stop is
+        # over, somebody has enabled motion again, and the drive is still looking for its motors.
+        if needed and not self.needed:
+            self.asking = True
+        self.needed = needed
+        if not needed or power is False:
+            self.asking = False
+        if not self.asking or now - self.asked_at < self.again_s:
+            return False
+        self.asked_at = now
+        return True

@@ -1,0 +1,14 @@
+Loecher 10, groesster Abstand H2-H4 318.5 mm; Spiel je Schraube (3,2 - 2,98)/2 = 0.11 mm, mit Nennmass M3 0,10 mm
+Lage der Gewinde im Traeger +-0.05 mm: alle zehn Schrauben passen in  96 % der Faelle; groesste Restabweichung im Mittel 0.09 mm
+Lage der Gewinde im Traeger +-0.10 mm: alle zehn Schrauben passen in  60 % der Faelle; groesste Restabweichung im Mittel 0.13 mm
+Lage der Gewinde im Traeger +-0.15 mm: alle zehn Schrauben passen in  15 % der Faelle; groesste Restabweichung im Mittel 0.17 mm
+Lage der Gewinde im Traeger +-0.20 mm: alle zehn Schrauben passen in   2 % der Faelle; groesste Restabweichung im Mittel 0.21 mm
+Lage der Gewinde im Traeger +-0.30 mm: alle zehn Schrauben passen in   0 % der Faelle; groesste Restabweichung im Mittel 0.31 mm
+Vergleich Bohrung 3.4 mm, Traeger +-0.10 mm: 100 %
+Vergleich Bohrung 3.4 mm, Traeger +-0.20 mm:  75 %
+Vergleich Bohrung 3.5 mm, Traeger +-0.10 mm: 100 %
+Vergleich Bohrung 3.5 mm, Traeger +-0.20 mm:  98 %
+Vergleich Bohrung 3.6 mm, Traeger +-0.10 mm: 100 %
+Vergleich Bohrung 3.6 mm, Traeger +-0.20 mm: 100 %
+Waermedehnung: Platine 60 C, Aluminiumtraeger 40 C, Montage 20 C, 318 mm: Unterschied 0.04 mm, also 0.02 mm je Seite
+Waermedehnung: Platine 80 C, Aluminiumtraeger 45 C, Montage 20 C, 318 mm: Unterschied 0.10 mm, also 0.05 mm je Seite

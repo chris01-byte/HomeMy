@@ -1,0 +1,173 @@
+W06, zweiter Weg für B05-01/B06-01 (Q7/Q8) und B04-01 (Q1 bis Q3): Einschalten auf einen bestehenden Kurzschluss.
+
+Weg: Ladungsbilanz am Gate und Energieerhaltung im Stromkreis. NICHT benutzt werden die Übertragungskennlinie (Fig. 10) und eine
+Annahme zum Schwellenunterschied der parallelen Transistoren. Stromverlauf aus zwei anderen Angaben des Herstellers:
+  L  Ladungsmessung: QGS(th-pl), VGS(pl) bei 25 A und 50 V, VGS(th); dazwischen Quadratgesetz
+  K  Ausgangskennlinien Fig. 8 (Sättigungsstrom bei VDS = 4 V): Stützpunkte, dazwischen nur die Eigenschaft "konvex":
+     Ko = Sehnen (größtmöglicher Strom zwischen den Punkten, größte Energie), Ku = Verlängerung der Nachbarsehnen (kleinste Energie)
+Quellen:
+  PSMN1R4-100ASE (Nexperia, 20.10.2025) S. 6 Tab. 7: QGS(th) 53 nC, QGS(th-pl) 29 nC, QGS 49/81,5/114 nC, VGS(pl) 4,5 V, VGS(th) 2,0/2,64/3,6 V,
+    QG(VDS=0) 218 nC; S. 7 Fig. 8: 18,1 / 66,8 / 97,5 / 141 A bei 4 / 5 / 5,5 / 6 V (eigene Vektorablesung W06_kurven_werte)
+  PSMN1R0-100ASF (20.10.2025) S. 6: 69,5 / 32,3 nC, 61/102/143 nC, 4,3 V, 2/3/4 V, 314 nC; Fig. 8: 12,5 / 114 / 344 A bei 4 / 4,5 / 5 V
+  TPS4811-Q1 SLUSEE5E S. 8/9 und Gl. 11: V(BST-SRC) 11/12/13 V, I(ISCP) 13,7/15,6/17,6 uA -> 86/100/115 A an 0,5 mOhm mit R32 = 2,74k
+  LM74930-Q1 SNOSDF6 S. 8: I(HGATE) 39/55/75 uA; Kurzschlussstufe U1 102/120/134 A
+  Netzliste: R34 180k, C400 47 nF; Gates Q7-Q10 parallel, Q9/Q10 mit VDS rund 0 (218 nC/10 V)
+  stand/randbedingungen.json: U0 42 V (37 typ), Quelle für Millisekunden 25/46/102 mOhm (neu), 364 mOhm (gealtert, 0 degC); Fehlerstelle 0,5 bis 50 mOhm
+Wärme: (Z) Fig. 5 des Datenblatts (Höchstwertkurve, endet bei Rth max) und dieselbe Kurve mal Rth typ/max;
+       (S) eigenes Schichtmodell, nur an Rth(j-mb) aus Tab. 6 geeicht (obere Grenze); (G) günstigster Aufbau: Chip so groß wie die
+       Lötfahne erlaubt (9,4 x 7,25 mm, S. 10), 0,1 mm Silizium, 0,03 mm Lot, 1,2 mm Kupfer (untere Grenze).
+
+Zth(j-mb) in K/W bei            0,1 ms   1 ms    3 ms    10 ms
+Fig. 5 (Höchstwertkurve)         0.0254  0.0649  0.0930  0.1380
+Schichtmodell, Rth 0,16    21 mm2  0.0394  0.1154  0.1494  0.1599
+günstigster Aufbau         58 mm2  0.0142  0.0360  0.0481  0.0628  Rth 0.067
+
+=== B05-01/B06-01: Freigabe von Q7/Q8 auf einen Kurzschluss am Motion-Bus ===
+Energiebilanz je Lauf: Quelle = FETs + Leitung (Kontrolle, Rest unter 1 mJ). Aufteilung: g = gleich, D = 1,6 V Schwellenunterschied (Grenze des Datenblatts), e = einer trägt alles.
+dT mit Fig. 5 (Höchstwert) / mal 0,77 (Rth typ.) / günstigster Aufbau; Ausnutzung der SOA bei 25 und 125 degC (Leistung gegen Fig. 3 bei 42 V)
+Fall                                     Art Au   t/ms    I/A    P/W    E/J teq/ms |  max / typ / gün |   S25  S125
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    Ku  g     6.1     50   1846    3.4    1.8 |  135 / 104 /  72 |  0.97  1.29
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    Ku  D     8.3     91   3346   10.0    3.0 |  294 / 226 / 151 |  2.07  2.77
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    Ku  e     8.7    100   3693   11.5    3.1 |  326 / 251 / 168 |  2.32  3.09
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    Ko  g     5.8     50   1846    4.3    2.3 |  146 / 112 /  77 |  1.05  1.40
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    Ko  D     7.9     86   3166   10.1    3.2 |  281 / 216 / 145 |  2.01  2.67
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    Ko  e     8.7    100   3692   12.9    3.5 |  337 / 259 / 172 |  2.41  3.21
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    L   g     7.8     50   1846    5.7    3.1 |  161 / 124 /  83 |  1.15  1.54
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    L   D    10.2     79   2915   12.0    4.1 |  282 / 217 / 142 |  2.00  2.67
+typisch: 42 V, 46 mOhm, Fehler 5 mOhm    L   e    11.7    100   3691   17.5    4.8 |  374 / 288 / 186 |  2.66  3.55
+Betriebspunkt der Finder: 60 + 10 mOhm   Ku  g     6.7     50   1751    3.8    2.2 |  137 / 105 /  72 |  0.98  1.30
+Betriebspunkt der Finder: 60 + 10 mOhm   Ku  D     8.9     91   3173   10.8    3.4 |  292 / 225 / 149 |  2.05  2.74
+Betriebspunkt der Finder: 60 + 10 mOhm   Ku  e     9.3    100   3500   12.3    3.5 |  323 / 249 / 166 |  2.29  3.05
+Betriebspunkt der Finder: 60 + 10 mOhm   Ko  g     6.4     50   1751    4.7    2.7 |  146 / 112 /  76 |  1.05  1.39
+Betriebspunkt der Finder: 60 + 10 mOhm   Ko  D     8.5     86   3003   10.8    3.6 |  278 / 214 / 142 |  1.98  2.64
+Betriebspunkt der Finder: 60 + 10 mOhm   Ko  e     9.2    100   3503   13.6    3.9 |  333 / 256 / 169 |  2.36  3.15
+Betriebspunkt der Finder: 60 + 10 mOhm   L   g     8.4     50   1751    6.0    3.4 |  160 / 123 /  81 |  1.14  1.51
+Betriebspunkt der Finder: 60 + 10 mOhm   L   D    10.8     79   2764   12.7    4.6 |  279 / 214 / 139 |  1.97  2.63
+Betriebspunkt der Finder: 60 + 10 mOhm   L   e    12.4    100   3501   18.2    5.2 |  367 / 282 / 180 |  2.60  3.47
+Akku 37 V                                Ku  g     6.1     50   1596    2.9    1.8 |  117 /  90 /  62 |  0.84  1.12
+Akku 37 V                                Ku  D     8.3     91   2892    8.7    3.0 |  255 / 196 / 131 |  1.80  2.40
+Akku 37 V                                Ku  e     8.7    100   3192   10.0    3.1 |  283 / 218 / 146 |  2.01  2.68
+Akku 37 V                                Ko  g     5.8     50   1596    3.7    2.3 |  126 /  97 /  67 |  0.91  1.22
+Akku 37 V                                Ko  D     7.9     86   2737    8.8    3.2 |  244 / 187 / 125 |  1.74  2.32
+Akku 37 V                                Ko  e     8.7    100   3192   11.2    3.5 |  292 / 225 / 149 |  2.08  2.78
+Akku 37 V                                L   g     7.8     50   1596    4.9    3.1 |  140 / 108 /  72 |  1.00  1.33
+Akku 37 V                                L   D    10.2     79   2520   10.4    4.1 |  245 / 188 / 124 |  1.74  2.32
+Akku 37 V                                L   e    11.7    100   3191   15.3    4.8 |  325 / 250 / 161 |  2.31  3.08
+schnell: 86 A, 13 V, Ladung 0,6-fach     Ku  g     3.9     43   1621    1.8    1.1 |  100 /  77 /  55 |  0.73  0.97
+schnell: 86 A, 13 V, Ladung 0,6-fach     Ku  D     5.3     82   3083    5.8    1.9 |  233 / 179 / 124 |  1.64  2.19
+schnell: 86 A, 13 V, Ladung 0,6-fach     Ku  e     5.5     86   3239    6.2    1.9 |  244 / 187 / 130 |  1.73  2.31
+schnell: 86 A, 13 V, Ladung 0,6-fach     Ko  g     3.7     43   1619    2.4    1.5 |  108 /  83 /  58 |  0.79  1.06
+schnell: 86 A, 13 V, Ladung 0,6-fach     Ko  D     4.9     74   2794    5.5    2.0 |  209 / 161 / 111 |  1.51  2.01
+schnell: 86 A, 13 V, Ladung 0,6-fach     Ko  e     5.3     86   3239    6.8    2.1 |  249 / 191 / 131 |  1.79  2.38
+schnell: 86 A, 13 V, Ladung 0,6-fach     L   g     4.8     43   1618    3.0    1.9 |  119 /  92 /  64 |  0.86  1.14
+schnell: 86 A, 13 V, Ladung 0,6-fach     L   D     6.3     70   2621    6.5    2.5 |  214 / 165 / 112 |  1.53  2.04
+schnell: 86 A, 13 V, Ladung 0,6-fach     L   e     7.1     86   3237    9.0    2.8 |  275 / 211 / 142 |  1.96  2.61
+langsam: 115 A, 11 V, Ladung 1,4-fach    Ku  g     9.3     58   2079    6.0    2.9 |  179 / 138 /  92 |  1.27  1.70
+langsam: 115 A, 11 V, Ladung 1,4-fach    Ku  D    12.6    100   3610   16.8    4.7 |  367 / 282 / 183 |  2.58  3.45
+langsam: 115 A, 11 V, Ladung 1,4-fach    Ku  e    13.9    115   4156   22.0    5.3 |  441 / 339 / 217 |  3.10  4.14
+langsam: 115 A, 11 V, Ladung 1,4-fach    Ko  g     9.0     58   2078    7.6    3.6 |  192 / 148 /  98 |  1.37  1.83
+langsam: 115 A, 11 V, Ladung 1,4-fach    Ko  D    12.4     98   3548   18.2    5.1 |  367 / 282 / 182 |  2.62  3.50
+langsam: 115 A, 11 V, Ladung 1,4-fach    Ko  e    13.4    115   4156   22.4    5.4 |  434 / 334 / 214 |  3.12  4.17
+langsam: 115 A, 11 V, Ladung 1,4-fach    L   g    12.1     58   2079   10.1    4.9 |  212 / 163 / 105 |  1.51  2.02
+langsam: 115 A, 11 V, Ladung 1,4-fach    L   D    15.9     89   3209   21.2    6.6 |  359 / 276 / 174 |  2.58  3.44
+langsam: 115 A, 11 V, Ladung 1,4-fach    L   e    18.8    115   4157   32.8    7.9 |  485 / 373 / 233 |  3.54  4.72
+Fehler am Kabelende, 50 mOhm             Ku  g    11.5     50   1620    7.8    4.8 |  167 / 128 /  83 |  1.17  1.57
+Fehler am Kabelende, 50 mOhm             Ku  D    13.7     91   2936   19.0    6.5 |  337 / 259 / 163 |  2.34  3.13
+Fehler am Kabelende, 50 mOhm             Ku  e    14.1    100   3240   20.7    6.4 |  366 / 281 / 177 |  2.57  3.44
+Fehler am Kabelende, 50 mOhm             Ko  g    10.6     50   1621    8.4    5.2 |  170 / 131 /  84 |  1.20  1.60
+Fehler am Kabelende, 50 mOhm             Ko  D    13.0     86   2780   17.9    6.4 |  313 / 240 / 152 |  2.21  2.95
+Fehler am Kabelende, 50 mOhm             Ko  e    13.8    100   3241   21.6    6.7 |  367 / 282 / 178 |  2.61  3.48
+Fehler am Kabelende, 50 mOhm             L   g    12.8     50   1620    9.9    6.1 |  180 / 138 /  87 |  1.27  1.69
+Fehler am Kabelende, 50 mOhm             L   D    15.6     79   2559   19.9    7.8 |  304 / 234 / 145 |  2.17  2.89
+Fehler am Kabelende, 50 mOhm             L   e    17.3    100   3240   26.9    8.3 |  388 / 298 / 185 |  2.80  3.74
+neuer Akku, oberer Wert 102 mOhm         Ku  g     6.1     50   1566    3.0    1.9 |  119 /  91 /  63 |  0.84  1.12
+neuer Akku, oberer Wert 102 mOhm         Ku  D     8.3     91   2837    9.1    3.2 |  258 / 198 / 133 |  1.80  2.40
+neuer Akku, oberer Wert 102 mOhm         Ku  e     8.7    100   3132   10.4    3.3 |  285 / 219 / 146 |  2.01  2.68
+neuer Akku, oberer Wert 102 mOhm         Ko  g     5.8     50   1565    3.9    2.5 |  128 /  98 /  67 |  0.92  1.22
+neuer Akku, oberer Wert 102 mOhm         Ko  D     7.9     86   2685    9.3    3.4 |  246 / 189 / 126 |  1.74  2.32
+neuer Akku, oberer Wert 102 mOhm         Ko  e     8.7    100   3132   11.7    3.7 |  295 / 227 / 150 |  2.09  2.78
+neuer Akku, oberer Wert 102 mOhm         L   g     7.8     50   1565    5.1    3.3 |  141 / 109 /  72 |  1.00  1.33
+neuer Akku, oberer Wert 102 mOhm         L   D    10.2     79   2472   11.0    4.4 |  248 / 191 / 124 |  1.74  2.32
+neuer Akku, oberer Wert 102 mOhm         L   e    11.7    100   3131   15.9    5.1 |  327 / 252 / 162 |  2.31  3.08
+gealtert, 0 degC: 364 mOhm               Ku  g     6.1     50    598    1.6    2.7 |   48 /  37 /  25 |  0.36  0.48
+gealtert, 0 degC: 364 mOhm               Ku  D     8.3     91   1195    5.0    4.2 |  112 /  86 /  57 |  0.83  1.10
+gealtert, 0 degC: 364 mOhm               Ku  e     8.7    100   1195    5.4    4.5 |  112 /  86 /  57 |  0.85  1.13
+gealtert, 0 degC: 364 mOhm               Ko  g     5.8     50    598    2.2    3.8 |   53 /  41 /  28 |  0.40  0.53
+gealtert, 0 degC: 364 mOhm               Ko  D     7.9     86   1078    5.2    4.8 |  103 /  79 /  52 |  0.78  1.04
+gealtert, 0 degC: 364 mOhm               Ko  e     8.7    100   1195    6.3    5.3 |  119 /  91 /  60 |  0.89  1.19
+gealtert, 0 degC: 364 mOhm               L   g     7.8     50    598    2.8    4.6 |   57 /  44 /  29 |  0.43  0.57
+gealtert, 0 degC: 364 mOhm               L   D    10.2     79   1047    6.2    5.9 |  108 /  83 /  54 |  0.81  1.08
+gealtert, 0 degC: 364 mOhm               L   e    11.7    100   1195    8.5    7.1 |  130 / 100 /  64 |  0.98  1.31
+
+Spanne ohne Annahme zum Schwellenunterschied (Fälle 1 bis 7, neuer Akku):
+  gleiche Aufteilung                     E 1.8 bis 10.1 J (typisch 3.4 bis 5.7); dT Fig. 5 100 bis 212 K (typ. Fall 135 bis 161); günstigster Aufbau 55 bis 105 K; SOA25 0.73 bis 1.51 (typ. 0.97 bis 1.15); SOA125 0.97 bis 2.02; über 1 bei 25 degC in 10 von 21
+  1,6 V Unterschied (Datenblattgrenze)   E 5.5 bis 21.2 J (typisch 10.0 bis 12.0); dT Fig. 5 209 bis 367 K (typ. Fall 281 bis 294); günstigster Aufbau 111 bis 183 K; SOA25 1.51 bis 2.62 (typ. 2.00 bis 2.07); SOA125 2.01 bis 3.50; über 1 bei 25 degC in 21 von 21
+  einer trägt alles (TI SLVA673A)        E 6.2 bis 32.8 J (typisch 11.5 bis 17.5); dT Fig. 5 244 bis 485 K (typ. Fall 326 bis 374); günstigster Aufbau 130 bis 233 K; SOA25 1.73 bis 3.54 (typ. 2.32 bis 2.66); SOA125 2.31 bis 4.72; über 1 bei 25 degC in 21 von 21
+
+Kippwert: Schwellenunterschied, ab dem Tj 175 degC erreicht (typischer Fall, Kennlinie K gemittelt aus Ku und Ko bzw. L); 0,00 = schon mit gleichen FETs
+  Ku  Tmb 25, Zth max: 0.2 V; Tmb 25, Zth typ: 0.6 V; Tmb 40, Zth max: 0.0 V; Tmb 40, Zth typ: 0.4 V; Tmb 65, Zth max: 0.0 V; Tmb 65, Zth typ: 0.1 V; Tmb 97, Zth max: 0.0 V; Tmb 97, Zth typ: 0.0 V
+  Ko  Tmb 25, Zth max: 0.1 V; Tmb 25, Zth typ: 0.6 V; Tmb 40, Zth max: 0.0 V; Tmb 40, Zth typ: 0.4 V; Tmb 65, Zth max: 0.0 V; Tmb 65, Zth typ: 0.0 V; Tmb 97, Zth max: 0.0 V; Tmb 97, Zth typ: 0.0 V
+  L   Tmb 25, Zth max: 0.0 V; Tmb 25, Zth typ: 0.5 V; Tmb 40, Zth max: 0.0 V; Tmb 40, Zth typ: 0.2 V; Tmb 65, Zth max: 0.0 V; Tmb 65, Zth typ: 0.0 V; Tmb 97, Zth max: 0.0 V; Tmb 97, Zth typ: 0.0 V
+
+=== B04-01: Einschalten des Hauptschalters Q1 bis Q3 auf einen Kurzschluss am Systembus ===
+Fall                               Art Au   t/ms    I/A    P/W    E/J teq/ms |   S25 | dT günstigster Aufbau
+typisch 55 uA, 120 A               Ku  g    1.82     40   1449   0.32   0.22 |  0.33 |  24
+typisch 55 uA, 120 A               Ku  2    1.96     90   3212   0.68   0.21 |  0.69 |  57
+typisch 55 uA, 120 A               Ku  e    2.07    121   4327   1.16   0.27 |  1.20 |  88
+typisch 55 uA, 120 A               Ko  g    1.54     40   1442   0.53   0.37 |  0.57 |  29
+typisch 55 uA, 120 A               Ko  2    1.72     67   2414   0.91   0.38 |  0.97 |  54
+typisch 55 uA, 120 A               Ko  e    2.05    120   4310   2.07   0.48 |  2.26 | 110
+typisch 55 uA, 120 A               L   g    2.23     40   1436   1.14   0.80 |  1.31 |  44
+typisch 55 uA, 120 A               L   2    2.41     47   1677   1.45   0.86 |  1.67 |  53
+typisch 55 uA, 120 A               L   e    3.86    120   4314   5.95   1.38 |  5.79 | 155
+schnell 75 uA, 0,6-fach, 102 A     Ku  g    0.80     38   1366   0.14   0.10 |  0.13 |  16
+schnell 75 uA, 0,6-fach, 102 A     Ku  2    0.84     72   2661   0.24   0.09 |  0.25 |  31
+schnell 75 uA, 0,6-fach, 102 A     Ku  e    0.88    103   3790   0.38   0.10 |  0.36 |  48
+schnell 75 uA, 0,6-fach, 102 A     Ko  g    0.66     34   1258   0.21   0.17 |  0.21 |  19
+schnell 75 uA, 0,6-fach, 102 A     Ko  2    0.74     62   2260   0.36   0.16 |  0.36 |  35
+schnell 75 uA, 0,6-fach, 102 A     Ko  e    0.86    103   3772   0.75   0.20 |  0.75 |  67
+schnell 75 uA, 0,6-fach, 102 A     L   g    0.91     34   1253   0.40   0.32 |  0.42 |  28
+schnell 75 uA, 0,6-fach, 102 A     L   2    0.99     40   1483   0.52   0.35 |  0.55 |  34
+schnell 75 uA, 0,6-fach, 102 A     L   e    1.57    103   3770   2.09   0.56 |  2.32 | 102
+langsam 39 uA, 1,4-fach, 134 A     Ku  g    3.61     45   1710   0.69   0.41 |  0.75 |  36
+langsam 39 uA, 1,4-fach, 134 A     Ku  2    3.94    102   3891   1.67   0.43 |  1.80 |  92
+langsam 39 uA, 1,4-fach, 134 A     Ku  e    4.27    134   5099   3.23   0.63 |  3.62 | 148
+langsam 39 uA, 1,4-fach, 134 A     Ko  g    3.10     45   1701   1.17   0.69 |  1.32 |  44
+langsam 39 uA, 1,4-fach, 134 A     Ko  2    3.46     72   2740   2.01   0.73 |  2.28 |  78
+langsam 39 uA, 1,4-fach, 134 A     Ko  e    4.13    134   5094   4.63   0.91 |  5.36 | 157
+langsam 39 uA, 1,4-fach, 134 A     L   g    4.65     45   1700   2.75   1.62 |  2.45 |  64
+langsam 39 uA, 1,4-fach, 134 A     L   2    5.00     52   1962   3.42   1.74 |  2.91 |  76
+langsam 39 uA, 1,4-fach, 134 A     L   e    8.05    134   5090  14.26   2.80 |  9.30 | 223
+Akku 37 V                          Ku  g    1.82     40   1247   0.28   0.22 |  0.29 |  21
+Akku 37 V                          Ku  2    1.96     90   2764   0.59   0.22 |  0.60 |  49
+Akku 37 V                          Ku  e    2.07    121   3723   1.01   0.27 |  1.04 |  76
+Akku 37 V                          Ko  g    1.54     40   1241   0.46   0.37 |  0.50 |  25
+Akku 37 V                          Ko  2    1.72     67   2077   0.79   0.38 |  0.85 |  47
+Akku 37 V                          Ko  e    2.05    120   3709   1.80   0.49 |  1.97 |  95
+Akku 37 V                          L   g    2.23     40   1236   0.99   0.80 |  1.14 |  38
+Akku 37 V                          L   2    2.41     47   1443   1.26   0.87 |  1.45 |  46
+Akku 37 V                          L   e    3.86    120   3713   5.17   1.39 |  5.00 | 134
+neuer Akku 102 mOhm                Ku  g    1.82     40   1174   0.30   0.25 |  0.31 |  21
+neuer Akku 102 mOhm                Ku  2    1.96     90   2606   0.62   0.24 |  0.63 |  49
+neuer Akku 102 mOhm                Ku  e    2.07    121   3511   1.04   0.30 |  1.08 |  75
+neuer Akku 102 mOhm                Ko  g    1.54     40   1170   0.50   0.42 |  0.54 |  26
+neuer Akku 102 mOhm                Ko  2    1.72     67   1960   0.84   0.43 |  0.90 |  47
+neuer Akku 102 mOhm                Ko  e    2.05    120   3501   1.87   0.53 |  2.06 |  94
+neuer Akku 102 mOhm                L   g    2.23     40   1167   1.02   0.88 |  1.18 |  37
+neuer Akku 102 mOhm                L   2    2.41     47   1361   1.30   0.96 |  1.51 |  45
+neuer Akku 102 mOhm                L   e    3.86    120   3504   5.32   1.52 |  4.90 | 132
+  gleiche Aufteilung   E 0.14 bis 2.75 J, Ausnutzung der 25-Grad-SOA 0.13 bis 2.45
+  0,2 V Unterschied    E 0.24 bis 3.42 J, Ausnutzung der 25-Grad-SOA 0.25 bis 2.91
+  einer trägt alles    E 0.38 bis 14.26 J, Ausnutzung der 25-Grad-SOA 0.36 bis 9.30
+
+Kippwert B04-01: Schwellenunterschied (einer tiefer als die beiden anderen), ab dem die SOA von Q1 bis Q3 überschritten ist, SOA linear auf Tmb gemindert, typischer Fall
+  Ku  25 degC ab 0.56 V; 60 degC ab 0.46 V; 90 degC ab 0.12 V
+  Ko  25 degC ab 0.22 V; 60 degC ab 0.12 V; 90 degC ab 0.00 V
+
+Mit dem Schwellenunterschied, den Nexperia für aufeinanderfolgende Transistoren nennt (AN50005 nach W05, nur Suchauszug, anderer Typ: 0,25 V über zwei Lose, 0,42 V über zehn Lose; 6 Sigma):
+  Q7/Q8, 0.00 V: E 3.4 bis 5.7 J, 50 bis 50 A im stärkeren, dT 135 bis 161 K (Zth max.) / 104 bis 124 K (typ.), SOA 25 degC 0.97 bis 1.15, 125 degC 1.29 bis 1.54; Tj bei 65 degC Fahne 169 bis 226 degC
+  Q7/Q8, 0.25 V: E 4.3 bis 6.6 J, 55 bis 58 A im stärkeren, dT 163 bis 180 K (Zth max.) / 125 bis 139 K (typ.), SOA 25 degC 1.16 bis 1.29, 125 degC 1.55 bis 1.71; Tj bei 65 degC Fahne 190 bis 245 degC
+  Q7/Q8, 0.42 V: E 5.0 bis 7.2 J, 58 bis 63 A im stärkeren, dT 182 bis 193 K (Zth max.) / 140 bis 149 K (typ.), SOA 25 degC 1.29 bis 1.38, 125 degC 1.72 bis 1.84; Tj bei 65 degC Fahne 205 bis 258 degC
+  Q1 bis Q3, 0.00 V: E 0.32 bis 0.53 J, SOA 25 degC 0.33 bis 0.57, bei 90 degC (linear gemindert) 0.58 bis 1.00
+  Q1 bis Q3, 0.25 V: E 0.70 bis 1.03 J, SOA 25 degC 0.71 bis 1.10, bei 90 degC (linear gemindert) 1.26 bis 1.95
+  Q1 bis Q3, 0.42 V: E 0.75 bis 1.49 J, SOA 25 degC 0.76 bis 1.61, bei 90 degC (linear gemindert) 1.34 bis 2.84

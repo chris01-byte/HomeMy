@@ -1,0 +1,36 @@
+1 Abgleich, Motion-Teiler 5,5 % zu klein, Systembus 3 %: Freigabe 1, Ergebnis 2 (2 = abgelehnt) Grund 0x41, Einzelstatus Systembus 0 Motion-Bus 4; danach sys_gain 1031040, motion_gain 1000000
+2 Kalibrierwerte allein (Schwellen auf Startwert); Akku 38 V (Ruhestrom bei 41,9 V; -1,0 = bei 41,9 V keine Freigabe)
+Aenderung                                  Freigabe OV-Stopp V  Ruhestrom A   Defekt erkannt  T heiss Stopp  T heiss Aus   Laden ab A
+Startwerte                                        1      45.02         12.0               ja           94.5        104.5         0.30
+imon_offset +200 mV                               1      45.02         31.5               ja           94.5        104.5         0.30
+ADC IMON -50 mV, imon_offset -50 (richtig)        1      45.02         12.0               ja           94.5        104.5         0.30
+ADC IMON -50 mV, imon_offset +50 (Vorz.)          1      45.02         22.0               ja           94.5        104.5         0.30
+motion/sys gain 0,95                              1      47.40         12.0               ja           94.5        104.5         0.30
+motion/sys gain 0,95 und Nullpunkt -1 V           1      48.46         -1.0             NEIN           94.5        104.5         0.30
+motion/sys gain 0,95, Nullpunkt -0,8 V            1      48.24         12.0             NEIN           94.5        104.5         0.30
+nur motion gain 0,95, Nullpunkt -0,8 V            1      45.02         12.0             NEIN           94.5        104.5         0.30
+ntc_beta 3977 (J15-Datenblatt)                    1      45.02         12.0               ja          103.8        116.4         0.30
+ntc_beta 4500, R25 9000                           1      45.02         12.0               ja          116.6        131.9         0.30
+hall_zero 1800, 400 mV/A                          1      45.02         12.0               ja           94.5        104.5         2.05
+charge_threshold 5 A                              1      45.02         12.0               ja           94.5        104.5         5.05
+3 Schalterpruefung mit verstelltem Motion-Kanal, Diodenabfall 0,7 V: Freigabe moeglich / Defekt erkannt
+   Verstaerkung  Nullpunkt mV    32.0 V      34.0 V      36.0 V      38.0 V      40.0 V      41.9 V  
+      1.000            0     ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja    
+      0.950            0     ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja    
+      0.950         -500     ja  /ja      ja  /ja      ja  /ja      ja  /NEIN    ja  /NEIN    ja  /NEIN  
+      0.950         -800     ja  /NEIN    ja  /NEIN    ja  /NEIN    ja  /NEIN    ja  /NEIN    ja  /NEIN  
+      0.950        -1000     ja  /NEIN    ja  /NEIN    ja  /NEIN    ja  /NEIN    ja  /NEIN    nein/-     
+      0.970        -1000     ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja    
+      0.960        -1000     ja  /ja      ja  /NEIN    ja  /NEIN    ja  /NEIN    ja  /NEIN    ja  /NEIN  
+      0.985        -1000     ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja    
+      1.000        -1000     ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja      ja  /ja    
+4 Dieselben Saetze im Alltag (Ablauf f1 und f3: Freigabe, Halten, 30 s Fahrt mit 40 A und Bremsen bis 43,3 V) und Merkmale nach U06_bewertung.py
+Startwerte                   Warnungen Fahrt 0 Fehlstopp 0 | 
+imon_offset +200 mV          Warnungen Fahrt 0 Fehlstopp 0 | U_Ruhestrom_18A_unerkannt U_Ruhestrom_25A_unerkannt
+imon_offset +50 mV           Warnungen Fahrt 0 Fehlstopp 0 | 
+Motion 0,95/-0,8 V           Warnungen Fahrt 0 Fehlstopp 0 | U_Schalterdefekt_unerkannt
+beide Busse 0,95/-0,8 V      Warnungen Fahrt 0 Fehlstopp 0 | U_OV_nach_HW_typ U_ohne_Chopper_44V_kein_Sofortstopp U_Schalterdefekt_unerkannt
+beta 4500, R25 9000          Warnungen Fahrt 0 Fehlstopp 0 | U_Temp_waermste_Stelle_ueber_110C
+beta 3977                    Warnungen Fahrt 0 Fehlstopp 0 | 
+hall_zero 1800, 400 mV/A     Warnungen Fahrt 0 Fehlstopp 0 | U_Fahren_beim_Laden_2A U_Laden_im_Betrieb_unerkannt
+charge_threshold 5 A         Warnungen Fahrt 0 Fehlstopp 0 | U_Fahren_beim_Laden_2A U_Laden_im_Betrieb_unerkannt

@@ -1,0 +1,6 @@
+=== unveränderter Kern
+vorher: Zustand 3 (3 = ENABLED), Anforderung 1
+UV_SHUTDOWN nach 5000 ms, Anforderung weg nach 5000 ms; PARK_ARMS gesendet: nein; STOPPING_PLANNED: nein; Ereignisse: UV_DOCK(31440) UV_SHUTDOWN(31440)
+=== Variante C
+vorher: Zustand 3 (3 = ENABLED), Anforderung 1
+UV_SHUTDOWN nach 5000 ms, Anforderung weg nach 15000 ms; PARK_ARMS gesendet: ja; STOPPING_PLANNED: ja; Ereignisse: UV_DOCK(31440) UV_SHUTDOWN(31440) UV_WARN(31440) MOTION_STOPPED_PLANNED(1)

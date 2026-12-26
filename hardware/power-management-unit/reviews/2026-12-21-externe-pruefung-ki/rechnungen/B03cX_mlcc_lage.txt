@@ -1,0 +1,33 @@
+Loecher: {'H5': (22.0, 81.0), 'H3': (202.0, 251.0), 'H1': (9.0, 9.0), 'H4': (64.0, 251.0), 'H10': (21.0, 178.0), 'H7': (252.0, 66.0), 'H6': (140.0, 12.0), 'H8': (140.0, 100.8), 'H9': (217.8, 186.0), 'H2': (271.0, 9.0)}
+Klemmen: {'J1': (20.0, 50.0), 'J2': (20.0, 112.0), 'J3': (222.0, 18.0), 'J4': (263.0, 50.0), 'J5': (252.0, 18.0), 'J6': (263.0, 82.0)}
+C1    (77.0|97.0) Drehung  90.0  naechstes Loch H5 57.3 mm  naechste Klemme J2 58.9 mm  Rand 77.0 mm
+C8    (174.0|92.0) Drehung   0.0  naechstes Loch H8 35.1 mm  naechste Klemme J3 88.2 mm  Rand 92.0 mm
+C21   (35.0|169.0) Drehung   0.0  naechstes Loch H10 16.6 mm  naechste Klemme J2 58.9 mm  Rand 35.0 mm
+C26   (85.0|169.0) Drehung   0.0  naechstes Loch H10 64.6 mm  naechste Klemme J2 86.5 mm  Rand 85.0 mm
+C300  (224.5|166.0) Drehung  90.0  naechstes Loch H9 21.1 mm  naechste Klemme J6 92.4 mm  Rand 55.5 mm
+C408  (120.5|92.6) Drehung -90.0  naechstes Loch H8 21.1 mm  naechste Klemme J2 102.4 mm  Rand 92.6 mm
+C409  (104.5|92.2) Drehung -90.0  naechstes Loch H8 36.5 mm  naechste Klemme J2 86.8 mm  Rand 92.2 mm
+C410  (96.5|92.2) Drehung -90.0  naechstes Loch H8 44.3 mm  naechste Klemme J2 79.0 mm  Rand 92.2 mm
+C200  (28.0|194.0) Drehung 180.0  naechstes Loch H10 17.5 mm  naechste Klemme J2 82.4 mm  Rand 28.0 mm
+C242  (37.0|84.0) Drehung   0.0  naechstes Loch H5 15.3 mm  naechste Klemme J2 32.8 mm  Rand 37.0 mm
+C22   (46.0|171.0) Drehung  90.0  naechstes Loch H10 26.0 mm  naechste Klemme J2 64.5 mm  Rand 46.0 mm
+C27   (96.0|171.0) Drehung  90.0  naechstes Loch H10 75.3 mm  naechste Klemme J2 96.2 mm  Rand 89.0 mm
+C2    (72.0|95.0) Drehung   0.0  naechstes Loch H5 51.9 mm  naechste Klemme J2 54.7 mm  Rand 72.0 mm
+C6    (64.0|102.0) Drehung  90.0  naechstes Loch H5 47.0 mm  naechste Klemme J2 45.1 mm  Rand 64.0 mm
+C401  (206.4|98.5) Drehung   0.0  naechstes Loch H7 56.0 mm  naechste Klemme J6 58.9 mm  Rand 73.6 mm
+C406  (158.0|96.4) Drehung -90.0  naechstes Loch H8 18.5 mm  naechste Klemme J3 101.2 mm  Rand 96.4 mm
+C301  (212.5|165.0) Drehung   0.0  naechstes Loch H9 21.7 mm  naechste Klemme J6 97.2 mm  Rand 67.5 mm
+D1    (35.0|70.0) Drehung -90.0  naechstes Loch H5 17.0 mm  naechste Klemme J1 25.0 mm  Rand 35.0 mm
+D2    (108.0|85.0) Drehung  90.0  naechstes Loch H8 35.7 mm  naechste Klemme J2 92.0 mm  Rand 85.0 mm
+D60   (255.0|212.0) Drehung   0.0  naechstes Loch H9 45.4 mm  naechste Klemme J6 130.2 mm  Rand 25.0 mm
+D61   (225.0|189.0) Drehung -90.0  naechstes Loch H9 7.8 mm  naechste Klemme J6 113.5 mm  Rand 55.0 mm
+D415  (185.3|102.9) Drehung 180.0  naechstes Loch H8 45.4 mm  naechste Klemme J6 80.4 mm  Rand 94.7 mm
+RSH1  (35.0|50.0) Drehung   0.0  naechstes Loch H5 33.6 mm  naechste Klemme J1 15.0 mm  Rand 35.0 mm
+RSH2  (125.0|50.0) Drehung   0.0  naechstes Loch H6 40.9 mm  naechste Klemme J3 102.1 mm  Rand 50.0 mm
+
+U=42 V Rq=60 mOhm: R=0.10: 262.5 A 6891 W; R=0.26: 131.2 A 4479 W; R=0.45: 82.4 A 3052 W; R=1.00: 39.6 A 1570 W; R=2.00: 20.4 A 831 W; R=3.40: 12.1 A 501 W; R=5.00: 8.3 A 344 W; R=10.00: 4.2 A 174 W; R=20.00: 2.1 A 88 W;
+U=42 V Rq=80 mOhm: R=0.10: 233.3 A 5444 W; R=0.26: 123.5 A 3967 W; R=0.45: 79.2 A 2826 W; R=1.00: 38.9 A 1512 W; R=2.00: 20.2 A 815 W; R=3.40: 12.1 A 495 W; R=5.00: 8.3 A 342 W; R=10.00: 4.2 A 174 W; R=20.00: 2.1 A 87 W;
+U=42 V Rq=100 mOhm: R=0.10: 210.0 A 4410 W; R=0.26: 116.7 A 3539 W; R=0.45: 76.4 A 2624 W; R=1.00: 38.2 A 1458 W; R=2.00: 20.0 A 800 W; R=3.40: 12.0 A 490 W; R=5.00: 8.2 A 339 W; R=10.00: 4.2 A 173 W; R=20.00: 2.1 A 87 W;
+U=36 V Rq=60 mOhm: R=0.10: 225.0 A 5062 W; R=0.26: 112.5 A 3291 W; R=0.45: 70.6 A 2242 W; R=1.00: 34.0 A 1153 W; R=2.00: 17.5 A 611 W; R=3.40: 10.4 A 368 W; R=5.00: 7.1 A 253 W; R=10.00: 3.6 A 128 W; R=20.00: 1.8 A 64 W;
+U=36 V Rq=80 mOhm: R=0.10: 200.0 A 4000 W; R=0.26: 105.9 A 2915 W; R=0.45: 67.9 A 2076 W; R=1.00: 33.3 A 1111 W; R=2.00: 17.3 A 599 W; R=3.40: 10.3 A 364 W; R=5.00: 7.1 A 251 W; R=10.00: 3.6 A 128 W; R=20.00: 1.8 A 64 W;
+U=36 V Rq=100 mOhm: R=0.10: 180.0 A 3240 W; R=0.26: 100.0 A 2600 W; R=0.45: 65.5 A 1928 W; R=1.00: 32.7 A 1071 W; R=2.00: 17.1 A 588 W; R=3.40: 10.3 A 360 W; R=5.00: 7.1 A 249 W; R=10.00: 3.6 A 127 W; R=20.00: 1.8 A 64 W;

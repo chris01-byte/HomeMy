@@ -1,0 +1,22 @@
+
+OHNE eigenes Abgeben (Annahme des ersten Prüfers)
+  Sektor  45 ms: 0.73 s, Regelschritte  4.0 statt  73, längste Lücke Schritt zu Schritt  227/ 450 ms (Mittel/max.), ohne fallende WDI-Flanke  375/ 679 ms, Watchdog in   0 % der Läufe
+  Sektor 100 ms: 1.61 s, Regelschritte  4.0 statt 161, längste Lücke Schritt zu Schritt  501/1114 ms (Mittel/max.), ohne fallende WDI-Flanke  831/1420 ms, Watchdog in   0 % der Läufe
+  Sektor 150 ms: 2.41 s, Regelschritte  4.0 statt 241, längste Lücke Schritt zu Schritt  747/1364 ms (Mittel/max.), ohne fallende WDI-Flanke 1242/2125 ms, Watchdog in  22 % der Läufe
+  Sektor 200 ms: 3.21 s, Regelschritte  3.9 statt 321, längste Lücke Schritt zu Schritt 1003/1817 ms (Mittel/max.), ohne fallende WDI-Flanke 1661/2814 ms, Watchdog in  94 % der Läufe
+  Sektor 300 ms: 4.81 s, Regelschritte  4.0 statt 481, längste Lücke Schritt zu Schritt 1506/3013 ms (Mittel/max.), ohne fallende WDI-Flanke 2488/4528 ms, Watchdog in 100 % der Läufe
+  Sektor 400 ms: 6.41 s, Regelschritte  4.0 statt 641, längste Lücke Schritt zu Schritt 1994/3666 ms (Mittel/max.), ohne fallende WDI-Flanke 3315/5990 ms, Watchdog in 100 % der Läufe
+  Sektor 500 ms: 8.01 s, Regelschritte  4.0 statt 801, längste Lücke Schritt zu Schritt 2494/4978 ms (Mittel/max.), ohne fallende WDI-Flanke 4146/8026 ms, Watchdog in 100 % der Läufe
+
+MIT eigenem Abgeben des Flash-Treibers (so ist es gebaut)
+  Sektor  45 ms: 0.74 s, Regelschritte 11.6 statt  74, längste Lücke Schritt zu Schritt   94/  97 ms (Mittel/max.), ohne fallende WDI-Flanke  147/ 191 ms, Watchdog in   0 % der Läufe
+  Sektor 100 ms: 1.62 s, Regelschritte 11.6 statt 162, längste Lücke Schritt zu Schritt  206/ 212 ms (Mittel/max.), ohne fallende WDI-Flanke  321/ 420 ms, Watchdog in   0 % der Läufe
+  Sektor 150 ms: 2.42 s, Regelschritte 11.6 statt 242, längste Lücke Schritt zu Schritt  308/ 317 ms (Mittel/max.), ohne fallende WDI-Flanke  479/ 626 ms, Watchdog in   0 % der Läufe
+  Sektor 200 ms: 3.22 s, Regelschritte 11.6 statt 322, längste Lücke Schritt zu Schritt  410/ 422 ms (Mittel/max.), ohne fallende WDI-Flanke  638/ 839 ms, Watchdog in   0 % der Läufe
+  Sektor 300 ms: 4.82 s, Regelschritte 11.6 statt 482, längste Lücke Schritt zu Schritt  614/ 632 ms (Mittel/max.), ohne fallende WDI-Flanke  955/1259 ms, Watchdog in   0 % der Läufe
+  Sektor 400 ms: 6.42 s, Regelschritte 11.6 statt 642, längste Lücke Schritt zu Schritt  818/ 842 ms (Mittel/max.), ohne fallende WDI-Flanke 1275/1665 ms, Watchdog in  14 % der Läufe
+  Sektor 500 ms: 8.02 s, Regelschritte 11.6 statt 802, längste Lücke Schritt zu Schritt 1022/1052 ms (Mittel/max.), ohne fallende WDI-Flanke 1587/2082 ms, Watchdog in 100 % der Läufe
+
+Löschungen in der Regelaufgabe selbst (ein Sektor je 128 Einträge zu 32 Byte):
+  Verlauf (trend): alle 10 s ein Eintrag -> alle 21.3 min eine Sektorlöschung, auch bei laufenden Antrieben; Stillstand 45 ms typisch, bis 500 ms
+  mit rec_trend_period_s = 1 (erlaubt): alle 2.1 min

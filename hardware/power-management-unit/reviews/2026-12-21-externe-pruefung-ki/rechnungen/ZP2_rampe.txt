@@ -1,0 +1,43 @@
+=== F07-09: Rampe mit und ohne C400 (4,34 mF am Bus)
+mit C400, typ                                                          Leitung ab   6.6 ms, Bus 90% nach  46.6 ms (Anstieg  40.0 ms), Ipk   4.2 A, Ppk    82 W, E  1.91/ 1.91 J, dTj   10 K
+mit C400, Schwellen +-0,15 V                                           Leitung ab   6.5 ms, Bus 90% nach  46.1 ms (Anstieg  39.6 ms), Ipk   4.3 A, Ppk   126 W, E  2.89/ 0.93 J, dTj   15 K
+ohne C400/R400, typ                                                    Leitung ab   4.0 ms, Bus 90% nach   8.0 ms (Anstieg   4.0 ms), Ipk  84.4 A, Ppk   772 W, E  1.80/ 1.80 J, dTj   58 K
+ohne C400, Schwellen +-0,15 V                                          Leitung ab   3.9 ms, Bus 90% nach   8.0 ms (Anstieg   4.0 ms), Ipk  84.6 A, Ppk   896 W, E  2.21/ 1.39 J, dTj   69 K
+ohne C400, Schwellen +-0,5 V                                           Leitung ab   3.5 ms, Bus 90% nach   7.8 ms (Anstieg   4.3 ms), Ipk  86.1 A, Ppk  1161 W, E  3.04/ 0.57 J, dTj   91 K
+ohne C400, Gatekapazitaet klein (Qg min 122/244)                       Leitung ab   2.4 ms, Bus 90% nach   5.3 ms (Anstieg   2.9 ms), Ipk 122.9 A, Ppk  1036 W, E  1.76/ 1.76 J, dTj   71 K
+ohne C400, Gatekapazitaet gross (366/244)                              Leitung ab   6.0 ms, Bus 90% nach  11.1 ms (Anstieg   5.1 ms), Ipk  63.6 A, Ppk   645 W, E  1.83/ 1.83 J, dTj   50 K
+ohne C400, nur Platine 0,94 mF                                         Leitung ab   4.0 ms, Bus 90% nach   6.3 ms (Anstieg   2.3 ms), Ipk  31.0 A, Ppk   321 W, E  0.41/ 0.41 J, dTj   19 K
+ohne C400, 6 mF                                                        Leitung ab   4.0 ms, Bus 90% nach   8.5 ms (Anstieg   4.5 ms), Ipk 107.0 A, Ppk   925 W, E  2.46/ 2.46 J, dTj   73 K
+ohne C400, 36 V                                                        Leitung ab   4.0 ms, Bus 90% nach   7.8 ms (Anstieg   3.8 ms), Ipk  76.6 A, Ppk   608 W, E  1.32/ 1.32 J, dTj   44 K
+ohne C400, 28 V                                                        Leitung ab   4.0 ms, Bus 90% nach   7.4 ms (Anstieg   3.4 ms), Ipk  66.1 A, Ppk   421 W, E  0.79/ 0.79 J, dTj   28 K
+=== S06-02: Rampenzeit bis Akku - 3 V ab REQUEST (volle und gerade freigegebene Bootstrapspannung)
+   42 V, V(BST-SRC) 12 V                                                48 ms
+   42 V, V(BST-SRC) 11 V, Vth +0,96 V (Max), Qg gross, C400 +5 %        70 ms
+   42 V, Bootstrap gerade bei 7,6 V freigegeben, typ                    94 ms
+   42 V, Bootstrap 7,0 V, Vth max, Qg gross                             160 ms
+   36 V, V(BST-SRC) 12 V                                                42 ms
+   36 V, V(BST-SRC) 11 V, Vth +0,96 V (Max), Qg gross, C400 +5 %        62 ms
+   36 V, Bootstrap gerade bei 7,6 V freigegeben, typ                    81 ms
+   36 V, Bootstrap 7,0 V, Vth max, Qg gross                             140 ms
+   29 V, V(BST-SRC) 12 V                                                35 ms
+   29 V, V(BST-SRC) 11 V, Vth +0,96 V (Max), Qg gross, C400 +5 %        52 ms
+   29 V, Bootstrap gerade bei 7,6 V freigegeben, typ                    67 ms
+   29 V, Bootstrap 7,0 V, Vth max, Qg gross                             116 ms
+=== F07-09: Trennschaerfe der empfohlenen Pruefung (Zeit ab REQUEST bis Akku - 3 V)
+   gesund, schnellster Fall 28 V (13 V, C400 -5 %, R34 -1 %, Qg min, Vth 2,0 V)          22.5 ms
+   gesund, 36 V, schnell                                                                 28.6 ms
+   gesund, typisch 40 V                                                                  45.8 ms
+   ohne C400, typisch 40 V                                                                8.0 ms
+   ohne C400, langsamster Fall 42 V (11 V, R34 +1 %, Qg max, Vth 3,6 V, 6 mF)            16.6 ms
+   ohne C400, schnellster Fall 28 V                                                       2.5 ms
+=== F07-09: SOA-Ausnutzung ohne C400 nach TI (Rechteckpuls E/Ppk, SOA 25 GradC bei VDS der Spitzenleistung, Minderung (175-T)/150)
+   typ, gleiche FETs                  Ppk   772 W bei VDS 28.1 V, teq 2.3 ms: 25/65/97 GradC 0.44 / 0.60 / 0.85
+   +-0,15 V                           Ppk   896 W bei VDS 28.4 V, teq 2.5 ms: 25/65/97 GradC 0.52 / 0.71 / 1.00
+   +-0,5 V                            Ppk  1161 W bei VDS 27.3 V, teq 2.6 ms: 25/65/97 GradC 0.69 / 0.94 / 1.32
+   Qg min, +-0,15 V                   Ppk  1199 W bei VDS 26.3 V, teq 1.8 ms: 25/65/97 GradC 0.62 / 0.85 / 1.20
+   +-0,15 V, 6 mF und 10 A Last       Ppk  1274 W bei VDS 27.7 V, teq 2.9 ms: 25/65/97 GradC 0.78 / 1.06 / 1.50
+=== F07-09: dasselbe nach der TI-Auslegungsregel "ein FET traegt alles" (SLVA673A S. 10)
+   ohne C400, 42 V, 4,34 mF                 Ipk   72 A, Ppk  1205 W bei VDS 26.1 V, E 3.6 J, teq 3.0 ms: Ausnutzung 25/65/97 GradC 0.75 / 1.02 / 1.44, dTj 99 K
+   ohne C400, 36 V, 4,34 mF                 Ipk   65 A, Ppk   924 W bei VDS 22.5 V, E 2.7 J, teq 2.9 ms: Ausnutzung 25/65/97 GradC 0.57 / 0.77 / 1.09, dTj 75 K
+   ohne C400, 42 V, nur Platine 0,94 mF     Ipk   24 A, Ppk   518 W bei VDS 26.6 V, E 0.8 J, teq 1.6 ms: Ausnutzung 25/65/97 GradC 0.26 / 0.35 / 0.50, dTj 33 K
+   mit C400, 42 V, 4,34 mF                  Ipk    4 A, Ppk   163 W bei VDS 39.6 V, E 3.8 J, teq 23.4 ms: Ausnutzung 25/65/97 GradC 0.19 / 0.26 / 0.37, dTj 20 K

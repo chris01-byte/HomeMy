@@ -1,0 +1,8 @@
+Netz                        Länge  Pull-up              C min/typ/max  Δt/Δv bei 1,5 V min/typ/max
+MOTION_FLT_N               280 mm     10 k      42/  48/  54 pF                236/ 267/ 298 ns/V
+MOTION_TEMP_FLT_N          293 mm     10 k      37/  43/  49 pF                208/ 241/ 273 ns/V
+ESP_WDO_N                   49 mm     10 k      14/  15/  16 pF                 77/  83/  88 ns/V
+ESP_CHIP_EN                285 mm      1 k      31/  36/  42 pF                 17/  20/  23 ns/V
+CHOP_FAULT_N               106 mm     10 k  Optokoppler VOS618A, gesättigt tr 10 us, tf 11 us (Dok. 83465 Rev. 1.6 S. 3): rund 3788/4167 ns/V
+Fallende Flanke der Open-Drain-Ausgänge: 70 Ohm x 50 pF = 3,5 ns, unkritisch; beim Optokoppler sind beide Flanken langsam.
+Wirkung auf das Latch: Mehrfachschalten von U28/U50 während der Flanke löscht U27 höchstens mehrfach; Setzen ist nur über CLK möglich.

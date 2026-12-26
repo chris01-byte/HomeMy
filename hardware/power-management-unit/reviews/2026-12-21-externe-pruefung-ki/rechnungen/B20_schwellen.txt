@@ -1,0 +1,51 @@
+=== Hardware-Schwellen, selbst gerechnet: Minimum / typisch / Maximum
+Motion-Latch Unterspannung (U5)                   28.18 /    29.31 /    30.24 V   Entwurf 27,9/29,3/30,7
+Hauptschalter Unterspannung (U1)                  28.02 /    29.03 /    30.47 V   Entwurf 28,0/29,0/30,4
+Hauptschalter Überspannung (U1, Akkuseite)        43.24 /    44.52 /    47.08 V   Entwurf 43,2/44,5/47,0
+Motion-Stopp Chopper-Komparator (U32.6)           45.69 /    46.00 /    46.32 V   Entwurf 45,7/46,0/46,3
+Chopper ein (Gate 0 V)                            42.72 /    43.00 /    43.29 V   Entwurf 42,7/43,0/43,3
+Chopper aus (Gate rund 10 V)                      42.10 /    42.40 /    42.70 V   Entwurf 42,1/42,4/42,7
+Motion-Gate Überstrom (U2, RSH2 1 %)              57.82 /    61.20 /    63.64 A   Entwurf 57/60/64
+  Zeit (C10 10 uF +-5 %, R33 100k)                 0.12 /     0.16 /     0.21 s   FIRMWARE_ANFORDERUNGEN 3.1: 0,35-0,68 s; requirements MOT-004: 0,12-0,23 s
+Hauptschalter Überstrom (U1), Abschätzung         60.77 /    79.83 /   100.01 A   Entwurf 58/80/97
+  Zeit (C3 33 uF +-10 %, R24 100k)                 0.36 /     0.50 /     0.88 s   Entwurf 0,33-0,77 s
+Startfenster (U21)                                 4.78 /     5.03 /     5.27 s   Entwurf 4,80-5,27 s
+
+=== Filter vor U5: Zeit bis zum Ansprechen nach einem Spannungssprung (C401 15 uF +-20 %, R62||R63 9,58k)
+   von V0 auf V1:   Minimum (C -20 %, Schwelle hoch) / typisch / Maximum (C +20 %, Schwelle tief)
+   36 V -> 28 V:   146 /  260 /  654 ms
+   36 V -> 24 V:    75 /  117 /  182 ms
+   33 V -> 25 V:    49 /   89 /  159 ms
+   33 V -> 20 V:    27 /   48 /   80 ms
+   42 V ->  0 V:    38 /   52 /   69 ms
+   Software (dip_stop_delay_ms Startwert 20 ms): 22 .. 45 ms; fällt der Protokolleintrag auf eine Sektorgrenze (1 von 128): +45 ms typ., bis +400 ms
+   Software (dip_stop_delay_ms Höchstwert 50 ms): 52 .. 75 ms; fällt der Protokolleintrag auf eine Sektorgrenze (1 von 128): +45 ms typ., bis +400 ms
+
+=== Software-Parameter gegen Hardware (Reserve = Abstand der ungünstigsten Einstellung zur ungünstigsten Hardware-Schwelle)
+uv_warn_mv               min/start/max (31000, 33500, 38000): kleinster Wert 31.0 V gegen U5 höchstens 30.2 V: Reserve 0.76 V
+uv_dock_mv               min/start/max (31000, 33000, 38000): kleinster Wert 31.0 V gegen U5 höchstens 30.2 V: Reserve 0.76 V
+uv_shutdown_mv           min/start/max (31000, 31500, 38000): kleinster Wert 31.0 V gegen U5 höchstens 30.2 V: Reserve 0.76 V
+dip_stop_mv              min/start/max (31000, 31000, 34000): kleinster Wert 31.0 V gegen U5 höchstens 30.2 V: Reserve 0.76 V
+  aber: Stufen 1-3 werten die Spannung OHNE Lasteinbruch (rest = U + I*R). Akkuspannung an der Klemme, wenn Stufe 3 anspricht:
+     uv_shutdown 31.5 V, source_resistance  80 mOhm,  5 A: Klemme 31.1 V -> vor Hauptschalter-UV (max. 30.47 V)
+     uv_shutdown 31.5 V, source_resistance  80 mOhm, 25 A: Klemme 29.5 V -> HINTER der Hauptschalter-Schwelle (max. 30.47 V, typ. 29.0 V)
+     uv_shutdown 31.5 V, source_resistance 300 mOhm,  5 A: Klemme 30.0 V -> HINTER der Hauptschalter-Schwelle (max. 30.47 V, typ. 29.0 V)
+     uv_shutdown 31.0 V, source_resistance 300 mOhm,  5 A: Klemme 29.5 V -> HINTER der Hauptschalter-Schwelle (max. 30.47 V, typ. 29.0 V)
+     uv_shutdown 31.0 V, source_resistance  80 mOhm,  5 A: Klemme 30.6 V -> vor Hauptschalter-UV (max. 30.47 V)
+     uv_shutdown 31.0 V, source_resistance 300 mOhm,  2 A: Klemme 30.4 V -> HINTER der Hauptschalter-Schwelle (max. 30.47 V, typ. 29.0 V)
+ov_stop_mv               min/start/max (43500, 45000, 45500): größter Wert 45,5 V gegen Chopper-Komparator mindestens 45.69 V: Reserve 0.19 V ohne Messfehler; Messfehler unabgeglichen +-2,3 V, abgeglichen Ziel +-0,2 V
+     Startwert 45,0 V: spricht unabgeglichen bei wahren 42,7 .. 47,3 V an; Chopper regelt bis 43.29 V -> Fehlauslösung möglich ab Messfehler > 1.71 V
+ov_no_chopper_stop_mv    min/start/max (42500, 43500, 45500): kleinster Wert 42,5 V liegt im Chopper-Band; wirkt nur ohne Bereitmeldung
+i_warn_ma                min/start/max (5000, 45000, 56000): größter Wert 56 A gegen Motion-Überstrom mindestens 57.8 A: Reserve 1.8 A (Akkustrom >= Motion-Strom)
+i_stop_ma                min/start/max (5000, 50000, 56000): größter Wert 56 A gegen Motion-Überstrom mindestens 57.8 A: Reserve 1.8 A (Akkustrom >= Motion-Strom)
+i_stop_delay_ms          min/start/max (100, 2000, 10000): Startwert 2000 ms gegen Motion-Zeit 0.12 .. 0.21 s und Hauptschalter-Zeit 0.36 .. 0.88 s: Hardware zuerst, sobald 58 A überschritten sind; kein hw-Vermerk
+idle_current_ma          min/start/max (1000, 12000, 13000): größter Wert 13 A = Belastbarkeit 13 A, Abstand 0; Messfehler +-5,6 A -> Auslösung bei wahren 7,4 .. 18,6 A
+switch_check_drop_mv     min/start/max (1000, 3000, 10000): kleinster Wert 1,0 V; nötig 0,8 V Diode + Messfehler (unabgeglichen 2,0 V bei 33 V, 2,2 V bei 42 V) = 2,8 .. 3,0 V; Startwert 3,0 V ohne Reserve
+switch_check_time_ms     min/start/max (500, 5000, 30000): kleinster Wert 500 ms, siehe B20_motion_entladung.txt
+heartbeat_stale_ms       min/start/max (200, 500, 1000): größter Wert 1,0 s gegen Watchdog mindestens 1,36 s: Reserve 0,36 s
+dip_stop_delay_ms        min/start/max (5, 20, 50): hw-Vermerk "kürzeste Zeit 0,1 s" gilt nicht für tiefe Einbrüche, siehe oben
+hall_valid_max_mv        min/start/max (1700, 3000, 3200): größter Wert 3200 mV; ADC-Vollausschlag je nach eFuse 2851 .. 3246 mV -> Kurzschluss nach 3,3 V dann nicht sicher erkennbar
+
+=== Knappster Eingangspegel: MAIN_FAULT_ESP_N (IO35), Leitung nicht im Fehlerfall
+   AON_3V3 3.19 / 3.34 / 3.50 V; typisch 2.93 V; ungünstig ohne Leckstrom von U53 2.75 V, mit 5 uA 2.55 V; VIH 0,75 x 3,35 V = 2.51 V
+   Last hinter den eFuses höchstens 18/6,04 + 18/9,09 = 5.0 A (TPS26631, R40 und R50)

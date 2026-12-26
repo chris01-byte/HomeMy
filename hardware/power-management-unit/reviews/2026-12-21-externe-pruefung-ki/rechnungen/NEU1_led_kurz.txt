@@ -1,0 +1,5 @@
+Stromgrenze 110 %             : groesste Fehlerwaerme 31 W bei 0.81 Ohm; 0.5 Ohm 19 W, 0.7 Ohm 27 W, 1.0 Ohm 25 W, 2.0 Ohm 12 W, 3.0 Ohm 8 W
+Stromgrenze 127,5 % (gemessen): groesste Fehlerwaerme 36 W bei 0.69 Ohm; 0.5 Ohm 26 W, 0.7 Ohm 36 W, 1.0 Ohm 25 W, 2.0 Ohm 12 W, 3.0 Ohm 8 W
+Stromgrenze 150 %             : groesste Fehlerwaerme 43 W bei 0.58 Ohm; 0.5 Ohm 37 W, 0.7 Ohm 36 W, 1.0 Ohm 25 W, 2.0 Ohm 12 W, 3.0 Ohm 8 W
+U4 trennt garantiert erst ueber 1.82 A: 50 W bei 27,5 V, 66 W bei 36 V, 77 W bei 42 V
+Eingangsleistung des Wandlers bei 45 W Ausgang und 86 %: 52 W -> 1.90 A bei 27,5 V, 1.45 A bei 36 V

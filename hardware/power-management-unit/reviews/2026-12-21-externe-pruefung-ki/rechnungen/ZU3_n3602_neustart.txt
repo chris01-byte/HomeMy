@@ -1,0 +1,24 @@
+Original, Antwort kommt an
+   Ausgabe: 2026-12-22 17:08:52,559 INFO Befehl UPDATE_CONFIRM von dienst -> angenommen (Rückgabe 0)
+   PMU_RESTART auf dem Bus: [('Dienst', 3.29, '40010000'), ('PMU', 3.3, '40010100')]
+   PMU: ['Neustart der PMU', 'Start Version 0.1.1 (neu, wartet auf Bestätigung)']; Ereignisse ['0x801', '0x802', '0x505', '0x803']
+Original, erste Antwort geht verloren
+   Ausgabe: Update fehlgeschlagen: PMU meldet Version 0.1.0 statt 0.1.1; ohne Bestätigung kehrt sie zur vorherigen Version zurück (Rückgabe 1)
+   PMU_RESTART auf dem Bus: [('Dienst', 3.32, '40010000'), ('PMU', 3.33, '40010100'), ('Dienst', 3.62, '40010000'), ('PMU', 3.63, '40010100')]
+   PMU: ['Neustart der PMU', 'Start Version 0.1.1 (neu, wartet auf Bestätigung)', 'Neustart der PMU', 'Start Version 0.1.0 (nach Rücknahme des Updates)']; Ereignisse ['0x801', '0x802', '0x505', '0x505', '0x804']
+Dienst sendet PMU_RESTART nur einmal, Antwort geht verloren
+   Ausgabe: 2026-12-22 17:09:32,977 INFO Befehl UPDATE_CONFIRM von dienst -> angenommen (Rückgabe 0)
+   PMU_RESTART auf dem Bus: [('Dienst', 3.51, '40010000'), ('PMU', 3.52, '40010100')]
+   PMU: ['Neustart der PMU', 'Start Version 0.1.1 (neu, wartet auf Bestätigung)']; Ereignisse ['0x801', '0x802', '0x505', '0x803']
+PMU lehnt PMU_RESTART in der 1. Sekunde ab, Dienst unverändert, Antwort geht verloren
+   Ausgabe: Update fehlgeschlagen: Neustart abgelehnt (Rückgabe 1)
+   PMU_RESTART auf dem Bus: [('Dienst', 3.29, '40010000'), ('PMU', 3.3, '40010100'), ('Dienst', 3.59, '40010000'), ('PMU', 3.6, '40010241')]
+   PMU: ['Neustart der PMU', 'Start Version 0.1.1 (neu, wartet auf Bestätigung)']; Ereignisse ['0x801', '0x802', '0x505']
+PMU lehnt ab und Dienst sendet nur einmal
+   Ausgabe: 2026-12-22 17:09:42,025 INFO Befehl UPDATE_CONFIRM von dienst -> angenommen (Rückgabe 0)
+   PMU_RESTART auf dem Bus: [('Dienst', 3.25, '40010000'), ('PMU', 3.26, '40010100')]
+   PMU: ['Neustart der PMU', 'Start Version 0.1.1 (neu, wartet auf Bestätigung)']; Ereignisse ['0x801', '0x802', '0x505', '0x803']
+PMU antwortet DONE ohne Neustart, Dienst unverändert, Antwort geht verloren
+   Ausgabe: 2026-12-22 17:09:46,773 INFO Befehl UPDATE_CONFIRM von dienst -> angenommen (Rückgabe 0)
+   PMU_RESTART auf dem Bus: [('Dienst', 2.99, '40010000'), ('PMU', 3.0, '40010100'), ('Dienst', 3.29, '40010000'), ('PMU', 3.3, '40010100')]
+   PMU: ['Neustart der PMU', 'Start Version 0.1.1 (neu, wartet auf Bestätigung)']; Ereignisse ['0x801', '0x802', '0x505', '0x803']

@@ -40,6 +40,12 @@ cd tools/lidar_study && python diagramme.py ../../docs/decisions/2026-12-20-4d-l
 | `faelle.py` | Detection distance for 8 household cases, 4 mounts, 2 sensors, 2 time windows |
 | `kante.py` | Table edge estimate (distance, direction, height) while approaching |
 | `armkonflikt.py` | Whether an arm reaches the sensor housing |
+| `einbautiefe.py` | View past bell, base and the opening in the tower front, by mounting depth ([decision](../../docs/decisions/2026-12-22-l2-in-tower-front.md)). Its figures use the narrowed bell from `hardware/bell/` in place of the V2 bell |
+| `filterpruefung.py` | Checks the obstacle filter and the table edge of `src/homemy_l2` against the real surfaces of body and arms and the household scenes |
+| `testfahrten.py` | Lets a virtual robot drive at household obstacles with the real protection code of `src/homemy_l2`; results in [`results/testfahrten.md`](results/testfahrten.md) |
+| `tischanfahrt.py` | The whole task at a table with a virtual robot: approach, stand, back, turn away, drive off; results in [`results/tischanfahrt.md`](results/tischanfahrt.md) |
+| `tischfahrt.py` | The same in the whole simulation of `tools/fahrsimulation`: real programs, Nav2, a kitchen between wall and fridge. Needs ROS |
+| `kuenstlicher_l2.py` | Sends these scenes over UDP as a synthetic L2 (package `src/homemy_l2`); `--roboter ruhe` adds the robot model |
 | `bild.py`, `ansichten.py`, `schaubilder.py`, `diagramme.py` | Renders and charts |
 
 ## Model assumptions

@@ -1,0 +1,220 @@
+{
+ "hinweis": "Abfrage oeffentlicher Faehigkeitsangaben und Preisrechner ohne Konto, ohne Upload, ohne persoenliche Daten. Keine verbindlichen Angebote. Rechnerpreise in USD ohne Einfuhrumsatzsteuer und Zoll, Multi-CB und Eurocircuits in EUR netto.",
+ "zeit_utc": "2026-12-19T20:47/2026-12-19T21:25",
+ "wechselkurs": {
+  "eur_usd": 1.0704,
+  "quelle": "EZB-Referenzkurs",
+  "datum": "2026-12-18"
+ },
+ "pcb_sha256": "3082e9aa4ce4a93a652d83b3fbe6c230f83f38a0e68d489a1941943b575db952",
+ "anforderungen": {
+  "groesse_mm": [
+   280,
+   260
+  ],
+  "lagen": 4,
+  "dicke_mm": 1.6,
+  "kupfer_um": [
+   70,
+   35,
+   35,
+   70
+  ],
+  "tg_c": [
+   125,
+   135
+  ],
+  "oberflaeche": "ENIG",
+  "bahn_abstand_mm": [
+   0.2,
+   0.2
+  ],
+  "kleinste_bohrung_mm": 0.2,
+  "bohrungen_0_2mm": {
+   "anzahl": 18,
+   "ort": "Waerme-Vias in den Footprints U10 (12, Ring 0,6 mm) und U30 (6, Ring 0,5 mm)"
+  },
+  "pressfit": {
+   "loecher": 48,
+   "fertigmass_mm": "1.475 +/-0.050",
+   "rohbohrung_mm": "1.600 +0.000/-0.030",
+   "huelse_um": [
+    25,
+    60
+   ]
+  },
+  "vias": "tented; zwei Vias IPC-4761 III-a",
+  "menge": 5,
+  "bestueckt": 2,
+  "smd_teile": 378,
+  "teilenummern": 143
+ },
+ "hersteller": {
+  "PCBWay": {
+   "leiterplatte_usd": {
+    "advanced_tg140_a_spezifiziert": 482.24,
+    "advanced_b_8mil_0_3mm": 467.47,
+    "advanced_c_ohne_pressfit": 453.84,
+    "advanced_d_hasl": 445.31,
+    "standard_tg150_a": 534.49,
+    "standard_tg150_c_ohne_pressfit": 518.88,
+    "standard_tg150_f_8mil_0_3mm_ohne_pressfit": 328.66
+   },
+   "fertigung": "9-10 Tage",
+   "versand_de_usd": {
+    "FedEx-IP": 38.97,
+    "FedEx-FICP": 39.95,
+    "DHL": 50.22
+   },
+   "bestueckung_lohn_usd_2_stueck": 165.84,
+   "faehigkeiten": {
+    "tg": "Standardrechner bei 4 Lagen fest S1000H TG150; Advanced: Tg140 FR-4 Shengyi S1141 (DSC)",
+    "pressfit": "+/-0.05 mm",
+    "huelse": "20/25/30/35/50/55/70 um waehlbar, Aufpreis nach Pruefung",
+    "bestueckung_max_mm": [
+     250,
+     500
+    ],
+    "einpressen_dienst": "angeboten, Preis offen",
+    "iii_a": "Sonderwunsch"
+   },
+   "quellen": [
+    "https://www.pcbway.com/orderonline.aspx",
+    "https://www.pcbway.com/HighQualityOrderOnline.aspx",
+    "https://www.pcbway.com/quotesmt.aspx",
+    "https://www.pcbway.com/capabilities.html",
+    "https://www.pcbway.com/assembly-capabilities.html"
+   ]
+  },
+  "JLCPCB": {
+   "leiterplatte_usd": {
+    "a_0_2mm_erzwingt_tg155": 281.04,
+    "b_0_3mm_tg135": 229.0,
+    "b2_0_3mm_kb6164_tg135": 234.11,
+    "c_0_2mm_ohne_pressfit": 229.89,
+    "d_0_3mm_ohne_pressfit": 177.85,
+    "e_b2_epoxy_gefuellt": 263.89
+   },
+   "fertigung": "3-4 Tage",
+   "versand_de_usd": {
+    "EuroPacket": 26.99,
+    "FedEx": 30.49,
+    "DHL": 33.36,
+    "DHL_DDP": 33.36
+   },
+   "bestueckung_lohn_usd_2_stueck_geschaetzt": [
+    329,
+    361
+   ],
+   "faehigkeiten": {
+    "tg": "FR4 TG135, KB6164 TG135; Bohrung unter 0,3 mm erzwingt TG155 und Kelvin-Test; Regel: Via-Durchmesser ab 0,45 mm ohne Aufpreis",
+    "pressfit": "+/-0.05 mm, ENIG, Loecher in PCB Remark nennen",
+    "huelse": "18 um Durchschnitt, keine Klasse-3-Option",
+    "bestueckung_max_mm": [
+     460,
+     500
+    ],
+    "tented": "bei 4 Lagen gesperrt, kostenlos Plugged"
+   },
+   "bauteile_ohne_bestand_nur_vorbestellung": [
+    "PSMN1R0-100ASFJ",
+    "PSMN1R4-100ASEJ",
+    "CSS4J-4026R-L500F",
+    "TPS48110AQDGXRQ1",
+    "LTC6993IS6-1#TRPBF",
+    "LT3014BIS5#TRPBF",
+    "TPS3431SDRBR"
+   ],
+   "bauteile_nur_beistellung": [
+    "IPT015N10N5ATMA1"
+   ],
+   "quellen": [
+    "https://cart.jlcpcb.com/quote",
+    "https://jlcpcb.com/capabilities/pcb-capabilities",
+    "https://jlcpcb.com/capabilities/pcb-assembly-capabilities",
+    "https://jlcpcb.com/help/article/pcb-assembly-price",
+    "https://jlcpcb.com/help/article/pcb-via-covering",
+    "https://jlcpcb.com/parts"
+   ]
+  },
+  "Multi Circuit Boards": {
+   "leiterplatte_eur_netto": {
+    "saving_pressfit_25um": 344.25,
+    "standard_pressfit": 633.05,
+    "saving_ohne_pressfit": 336.8,
+    "saving_via_filling_v_vi": 425.25
+   },
+   "fertigung": "Saving ca. 15 Arbeitstage",
+   "versand_de_eur_netto": 6.95,
+   "faehigkeiten": {
+    "tg": "FR4 Tg 135, Ersatz durch gleichwertiges Material erlaubt",
+    "pressfit": "+/-0.05 mm",
+    "huelse": "25 um",
+    "tented": "nicht angeboten, Vias werden ueberdruckt",
+    "iii_a": "auf Anfrage, nicht empfohlen",
+    "bestueckung": "nein",
+    "kunden": "nur Firmen und oeffentliche Einrichtungen"
+   },
+   "quellen": [
+    "https://www.multi-circuit-boards.eu/en/quality/manufacturing-tolerances.html",
+    "https://www.multi-circuit-boards.eu/en/pcb-design-aid/surface/via-covering.html"
+   ]
+  },
+  "NextPCB": {
+   "leiterplatte_usd_ohne_pressfit": 294.97,
+   "fertigung": "8 Tage",
+   "versand_de_usd": {
+    "DHL": 38.57
+   },
+   "faehigkeiten": {
+    "tg": "TG130/TG135 (Random)",
+    "pressfit": "Toleranz +/-0.075 mm, nicht waehlbar"
+   },
+   "quellen": [
+    "https://www.nextpcb.com/pcb-capabilities",
+    "https://www.nextpcb.com/pcb-quote"
+   ]
+  },
+  "Eurocircuits": {
+   "leiterplatte_eur_netto": {
+    "35um_aussen_pressfit_tg145": 851.15,
+    "70um_aussen_und_innen": 1731.0
+   },
+   "faehigkeiten": {
+    "tg": "145-150 oder 170-180",
+    "kupfer": "70 um aussen nur mit 70 um innen"
+   },
+   "quellen": [
+    "https://www.eurocircuits.com/"
+   ]
+  },
+  "ALLPCB": {
+   "status": "Webseite ausser Betrieb, nicht abfragbar"
+  }
+ },
+ "gesamtschaetzung_2_bestueckt_3_leer": {
+  "bauteile_usd_2_platinen": {
+   "wert": 620,
+   "spanne_prozent": 30,
+   "grundlage": "Kostenpruefung 2026-12-11"
+  },
+  "PCBWay": {
+   "usd": 1307.05,
+   "eur": 1221,
+   "eur_mit_19_prozent": 1453
+  },
+  "JLCPCB": {
+   "usd": 1232.47,
+   "eur": 1151,
+   "eur_mit_19_prozent": 1370
+  }
+ },
+ "nur_durch_hersteller_zu_klaeren": [
+  "Material Tg 125-135 bzw. Freigabe S1141 (PCBWay); KB6164 trotz 0,2-mm-Bohrungen (JLCPCB)",
+  "Huelsenkupfer 25-60 um in den Einpressloechern (JLCPCB)",
+  "Rohbohrung 1,600 +0/-0,030 mm und eigene Bohrklasse (alle)",
+  "IPC-4761 III-a fuer zwei Vias (alle)",
+  "Bestueckung bei 280 x 260 mm (PCBWay)",
+  "Preis Einpressen, Bauteilkosten, Endpreis nach Pruefung"
+ ]
+}

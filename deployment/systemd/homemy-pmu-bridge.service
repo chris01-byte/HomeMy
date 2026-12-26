@@ -1,0 +1,25 @@
+# Template, not installed or tested. ROS 2 side of the PMU (src/homemy_pmu_bridge).
+# The lifecycle state comes from homemy-boot-manager.service; take_over_shutdown leaves the shutdown to it.
+# Without the manager: fixed_lifecycle_state:=SELF_TEST (motion stays inhibited). Never fix READY or OPERATING.
+[Unit]
+Description=HomeMy PMU bridge (ROS 2)
+Requires=homemy-pmu.service
+Wants=homemy-clock.service
+After=homemy-pmu.service homemy-clock.service
+# Never give up: by default systemd stops trying after five starts within ten seconds, and the robot would stay locked.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=homemy
+Group=homemy
+# The same network settings as every ROS program; without the file the unit does not start.
+EnvironmentFile=/etc/homemy/ros.env
+ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /opt/homemy/install/setup.bash && exec ros2 run homemy_pmu_bridge pmu_bridge --ros-args -p socket_path:=/run/homemy/pmu.sock -p take_over_shutdown:=true'
+Restart=always
+# Back before the PMU service stops waiting for it (4 s), so that the arms can still be laid down.
+RestartSec=500ms
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=homemy-local-stack.target

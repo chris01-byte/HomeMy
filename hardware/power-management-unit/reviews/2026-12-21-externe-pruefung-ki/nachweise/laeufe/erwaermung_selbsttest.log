@@ -1,0 +1,9 @@
+Selbsttest 1 (Schichtfolge):  größte Abweichung 2.9e-13, Bilanz 0.002160 W ein / 0.002160 W aus
+Selbsttest 2 (Kühlrippe):     größte Abweichung 4.1e-06, Eindringtiefe 64.0 mm, Bilanz 0.500000 / 0.500000 W
+Selbsttest 3 (Kupfer wärmer): größte Abweichung 1.0e-07, Bilanz 0.000433 / 0.000433 W
+Selbsttest bestanden
+
+real	0m1.351s
+user	0m0.200s
+sys	0m0.041s
+rc=0

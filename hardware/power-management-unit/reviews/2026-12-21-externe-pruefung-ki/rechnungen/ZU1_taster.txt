@@ -1,0 +1,6 @@
+kurz  EN high 145 ms nach Beginn des Startdrucks (Startdruck 300 ms); zweiter Druck wirkungslos bei Beginn bis 571 ms = 426 ms nach EN; danach Aus nach 5.37 s (C204 = 1,00 uF)
+typ   EN high 175 ms nach Beginn des Startdrucks (Startdruck 300 ms); zweiter Druck wirkungslos bei Beginn bis 719 ms = 544 ms nach EN; danach Aus nach 6.48 s (C204 = 1,00 uF)
+lang  EN high 226 ms nach Beginn des Startdrucks (Startdruck 300 ms); zweiter Druck wirkungslos bei Beginn bis 917 ms = 691 ms nach EN; danach Aus nach 8.42 s (C204 = 1,00 uF)
+Dauerdruck in dieser Zeit: BUTTON_INT_N bleibt high (geprüft für jeden wirkungslosen Beginn), EN bleibt high auch nach 12 s
+Empfehlung: 1 s nach dem Loslassen neu drücken, ungünstigste Ecke: Aus 8.42 s nach dem Druck; mit C204 = 1,265 uF 10.62 s
+kürzester Startdruck (236 ms) und 0,7 s Wartezeit, ungünstigste Ecke: Aus 8.42 s

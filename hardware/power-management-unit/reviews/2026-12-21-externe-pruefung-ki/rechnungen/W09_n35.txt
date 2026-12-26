@@ -1,0 +1,19 @@
+Kern           Meldung DRIVES_OFF                  Linux braucht  Haupt aus  Weg der Basis bei 0,5 m/s  Rechner beim Trennen
+unveraendert   keine                                         5 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+unveraendert   keine                                        12 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+unveraendert   keine                                        30 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+unveraendert   ja, aber nur Gelenke aus (CAN)                5 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+unveraendert   ja, aber nur Gelenke aus (CAN)               12 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+unveraendert   ja, aber nur Gelenke aus (CAN)               30 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+unveraendert   ja, alle 16 Antriebe aus                      5 s      7.0 s                      2.7 m  laeuft noch (hart getrennt)
+unveraendert   ja, alle 16 Antriebe aus                     12 s      7.0 s                      2.7 m  laeuft noch (hart getrennt)
+unveraendert   ja, alle 16 Antriebe aus                     30 s      7.0 s                      2.7 m  laeuft noch (hart getrennt)
+mit N35-01     keine                                         5 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+mit N35-01     keine                                        12 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+mit N35-01     keine                                        30 s      7.0 s                      3.5 m  laeuft noch (hart getrennt)
+mit N35-01     ja, aber nur Gelenke aus (CAN)                5 s     20.3 s                     10.1 m  heruntergefahren
+mit N35-01     ja, aber nur Gelenke aus (CAN)               12 s     27.3 s                     13.6 m  heruntergefahren
+mit N35-01     ja, aber nur Gelenke aus (CAN)               30 s     45.3 s                     22.6 m  heruntergefahren
+mit N35-01     ja, alle 16 Antriebe aus                      5 s     20.3 s                      2.7 m  heruntergefahren
+mit N35-01     ja, alle 16 Antriebe aus                     12 s     27.3 s                      2.7 m  heruntergefahren
+mit N35-01     ja, alle 16 Antriebe aus                     30 s     45.3 s                      2.7 m  heruntergefahren

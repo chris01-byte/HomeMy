@@ -1,0 +1,15 @@
+{
+ "schema": "homemy_pmu_a4_netzvergleich_v1",
+ "ergebnis": {
+  "bauteile_a3": 458,
+  "bauteile_a4": 515,
+  "neu": 59,
+  "entfallen": 2,
+  "geaenderte_bauteile": 135,
+  "umgehaengte_pins": 37,
+  "netze_a3": 274,
+  "netze_a4": 295,
+  "abweichungen": 0
+ },
+ "abweichungen": []
+}

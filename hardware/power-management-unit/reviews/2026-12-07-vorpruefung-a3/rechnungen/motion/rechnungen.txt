@@ -1,0 +1,81 @@
+== 1. U2 Schwellen ==
+OC nominal (Gl.6): Vsns=29.97 mV -> 59.95 A ; Tabelle 29.2/30.6/31.5 mV bei 39.7k -> 57.8 / 61.2 / 63.7 A (Shunt 1 %, R 0.1 %)
+SC min: I(ISCP)=13.7 uA -> 87.8 A (Gl.11 umgestellt)
+SC typ: I(ISCP)=15.6 uA -> 100.0 A (Gl.11 umgestellt)
+SC max: I(ISCP)=17.6 uA -> 112.8 A (Gl.11 umgestellt)
+SC aus Tabellenstreuung 35/40/45 mV bei 2.1k (+-12.5 %): 86.6 .. 113.6 A
+SC-Filter R32*C12 = 2.74 us ; tSC 4 us typ / 5 us max
+TMR 33 uF (A2): Gate-aus (1.2 V) 0.522 s (0.379..0.737) ; FLT_I/ext. Latch (1.1 V) 0.475 s (0.350..0.675)
+TMR 10 uF (A3-06): Gate-aus (1.2 V) 0.158 s (0.115..0.223) ; FLT_I/ext. Latch (1.1 V) 0.144 s (0.106..0.205)
+Latch-Bedingung: Retry-Strom 2.1..3.3 uA * 100k = 0.21..0.33 V < V(TMR_FLT) min 1.03 V -> kein Retry (Latch) ; > V(TMR_LOW) 0.15..0.22 V
+TMR-Endwert bei Dauer-OC waere 82uA*100k = 8.2 V (>5.5 V abs.max), wird aber bei 1.2 V abgebrochen
+UVLO U2 (R35/R36): steigend 27.38/27.85/28.32 V ; fallend 25.96/26.20/26.67 V ; Leckstrom 320 nA*9.58k -> 72 mV am Bus
+EN/UVLO-Pin bei 42 V: 1.78 V, bei 100 V: 4.24 V (abs.max 20 V, empfohlen 15 V)
+VGS bei V(BST-SRC)=11.0 V: 10.26 V (R34 180k gegen 4x10M)
+VGS bei V(BST-SRC)=11.7 V: 10.91 V (R34 180k gegen 4x10M)
+VGS bei V(BST-SRC)=12.3 V: 11.47 V (R34 180k gegen 4x10M)
+VGS bei V(BST-SRC)=13.0 V: 12.13 V (R34 180k gegen 4x10M)
+Gatestrom waehrend Rampe (VGS~3..4.5 V): 50..42 uA (< 80 uA min Ladungspumpe)
+TI Gl.3: dU/dt = 0.63*12/(R34*C1) = 0.894 V/ms -> 42 V in 47.0 ms ; I(3921 uF)=3.50 A, I(8621 uF)=7.70 A
+Gl.4: CBST > 4*Qg(max 366 nC) + 10*C1 = 1.93 uF (vorhanden 9.4 uF nominal, ~3.9 uF wirksam)
+C1-Spannung: 42+12.3=54.3 V ; 46+13=59 V ; bei TVS-Klemmung 56+13=69 V -> 100 V C0G reicht
+
+== 2. U5-Filter (A3-11) ==
+nominal: tau=144 ms | 36->27 V: 195 ms | 36->25 V: 135 ms | 36->20 V: 78 ms | 42->27 V: 269 ms | 36->29 V: 447 ms | 33->25 V: 89 ms | Start 42 V: 172 ms | Start 36 V: 242 ms | Start 32 V: 356 ms | Start 31 V: 418 ms
+min (-20 %, -15 %): tau=98 ms | 36->27 V: 133 ms | 36->25 V: 91 ms | 36->20 V: 53 ms | 42->27 V: 183 ms | 36->29 V: 304 ms | 33->25 V: 60 ms | Start 42 V: 117 ms | Start 36 V: 164 ms | Start 32 V: 242 ms | Start 31 V: 284 ms
+max (+20 %, +15 %): tau=198 ms | 36->27 V: 269 ms | 36->25 V: 186 ms | 36->20 V: 107 ms | 42->27 V: 371 ms | 36->29 V: 617 ms | 33->25 V: 123 ms | Start 42 V: 237 ms | Start 36 V: 334 ms | Start 32 V: 491 ms | Start 31 V: 577 ms
+U5-Schwelle: 29.31 V nominal; Ref 1.223..1.260, Offset +-9 mV, Hyst 2..8 mV -> grob 28.59..30.20 V (Projekt: 27.89..30.73)
+Isolationswiderstand 6.70 MOhm parallel R63: Schwelle +0.14 %
+Isolationswiderstand 3.00 MOhm parallel R63: Schwelle +0.32 %
+Isolationswiderstand 0.67 MOhm parallel R63: Schwelle +1.43 %
+Rueckspeisung bei V3V3=0: Strom ueber R62 max 184 uA (abs.max Eingangsstrom 10 mA) ; Ladung 15 uF*1.78 V = 27 uC, Energie 24 uJ
+
+== 3. J22 (A3-12/13) ==
+VCC=3.0 V, Kontakt/Kabel 0 Ohm: RAW=2.31 V = 0.770*VCC
+VCC=3.0 V, Kontakt/Kabel 50 Ohm: RAW=2.25 V = 0.750*VCC
+VCC=3.0 V, Kontakt/Kabel 200 Ohm: RAW=2.09 V = 0.697*VCC
+VCC=3.3 V, Kontakt/Kabel 0 Ohm: RAW=2.54 V = 0.770*VCC
+VCC=3.3 V, Kontakt/Kabel 50 Ohm: RAW=2.48 V = 0.750*VCC
+VCC=3.3 V, Kontakt/Kabel 200 Ohm: RAW=2.30 V = 0.697*VCC
+VCC=3.6 V, Kontakt/Kabel 0 Ohm: RAW=2.77 V = 0.770*VCC
+VCC=3.6 V, Kontakt/Kabel 50 Ohm: RAW=2.70 V = 0.750*VCC
+VCC=3.6 V, Kontakt/Kabel 200 Ohm: RAW=2.51 V = 0.697*VCC
+VT+ max / VCC: 3.0 V: 1.92 -> 0.640 ; 4.5 V: 2.74 -> 0.609 ; VT- min/VCC: 3.0 V: 0.89 -> 0.297 ; interpoliert 3.6 V: VT+max ~2.25 V (0.624)
+zulaessiger Zusatzwiderstand bis RAW=0.66*VCC: 321 Ohm
+Filter schliessen: (440||1500)*100n = 34 us ; oeffnen: 1.5k*100n*ln(2.55/0.89) = 158 us (bis VT- min)
+Kontaktstrom 1.70 mA ; Pin1->GND: 15.0 mA, 49 mW ; Dauerlast 5.6 mW
+Pin1 an 42 V: I=176 mA in V3V3, P(220R)=6.8 W ; Pin2 an 42 V (ohne TVS): RAW=36.6 V (abs.max U61 6.5 V), P(R239)=0.13 W, P(R238)=0.89 W
+IO47 falsch als Ausgang: I=3.3 mA gegen U61 (VOH>=2.4 V bei 16 mA, VOL<=0.4 V) -> U29 sieht weiter gueltigen Pegel
+A3-17: IO36/37 faelschlich LOW ueber 10k gegen 10k Pull-up: 1.65 V (VIH 2.0 V / VIL 0.8 V von U28: undefiniert); mit 47k: 2.72 V ; faelschlich HIGH bei FLT aktiv (90 Ohm): 58 mV
+
+== 4. Entladewiderstand (A3-22) ==
+10k bei 42 V: 176 mW ; R332 22k: 80 mW
+10k bei 46 V: 212 mW ; R332 22k: 96 mW
+10k bei 52.8 V: 279 mW ; R332 22k: 127 mW
+C=752 uF: tau(10k)=7.5 s, 3 V Abfall von 42 V nur ueber 10k: 0.56 s ; mit 10k||22k: 0.38 s
+C=3921 uF: tau(10k)=39.2 s, 3 V Abfall von 42 V nur ueber 10k: 2.91 s ; mit 10k||22k: 2.00 s
+C=8621 uF: tau(10k)=86.2 s, 3 V Abfall von 42 V nur ueber 10k: 6.39 s ; mit 10k||22k: 4.39 s
+
+== 5. Verluste Q7-Q10 PSMN1R4-100ASE (RDSon max 1.36/2.2/3.1 mOhm bei 25/100/175 C, VGS=10 V) ==
+I=45 A, Tj=25 C: R=1.36 mOhm, je FET 0.69 W, alle vier 2.75 W, Spannungsabfall 61 mV
+I=45 A, Tj=100 C: R=2.20 mOhm, je FET 1.11 W, alle vier 4.46 W, Spannungsabfall 99 mV
+I=45 A, Tj=125 C: R=2.50 mOhm, je FET 1.27 W, alle vier 5.06 W, Spannungsabfall 112 mV
+I=45 A, Tj=175 C: R=3.10 mOhm, je FET 1.57 W, alle vier 6.28 W, Spannungsabfall 140 mV
+I=50 A, Tj=25 C: R=1.36 mOhm, je FET 0.85 W, alle vier 3.40 W, Spannungsabfall 68 mV
+I=50 A, Tj=100 C: R=2.20 mOhm, je FET 1.38 W, alle vier 5.50 W, Spannungsabfall 110 mV
+I=50 A, Tj=125 C: R=2.50 mOhm, je FET 1.56 W, alle vier 6.25 W, Spannungsabfall 125 mV
+I=50 A, Tj=175 C: R=3.10 mOhm, je FET 1.94 W, alle vier 7.75 W, Spannungsabfall 155 mV
+I=60 A, Tj=25 C: R=1.36 mOhm, je FET 1.22 W, alle vier 4.90 W, Spannungsabfall 82 mV
+I=60 A, Tj=100 C: R=2.20 mOhm, je FET 1.98 W, alle vier 7.92 W, Spannungsabfall 132 mV
+I=60 A, Tj=125 C: R=2.50 mOhm, je FET 2.25 W, alle vier 9.00 W, Spannungsabfall 150 mV
+I=60 A, Tj=175 C: R=3.10 mOhm, je FET 2.79 W, alle vier 11.16 W, Spannungsabfall 186 mV
+Beharrung I=45 A, Rth(j-a)=29 K/W je FET, Ta=40 C: Tj=67 C, P=0.93 W je FET
+Beharrung I=45 A, Rth(j-a)=29 K/W je FET, Ta=60 C: Tj=91 C, P=1.06 W je FET
+Beharrung I=45 A, Rth(j-a)=58 K/W je FET, Ta=40 C: Tj=107 C, P=1.16 W je FET
+Beharrung I=45 A, Rth(j-a)=58 K/W je FET, Ta=60 C: Tj=138 C, P=1.34 W je FET
+Beharrung I=60 A, Rth(j-a)=29 K/W je FET, Ta=40 C: Tj=96 C, P=1.94 W je FET
+Beharrung I=60 A, Rth(j-a)=29 K/W je FET, Ta=60 C: Tj=125 C, P=2.25 W je FET
+Beharrung I=60 A, Rth(j-a)=58 K/W je FET, Ta=40 C: Tj=247 C, P=3.57 W je FET
+Beharrung I=60 A, Rth(j-a)=58 K/W je FET, Ta=60 C: Tj=300 C, P=4.14 W je FET
+60 A fuer 0.2 s: Energie je FET 0.40 J -> Zth(j-mb) 0.16 K/W: dT < 0.32 K gegenueber Kuehlfahne
+ein FET allein (Bank halb ausgefallen) 45 A, 100 C: 4.46 W

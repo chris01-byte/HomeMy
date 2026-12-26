@@ -1,0 +1,60 @@
+Kapazitaeten: Platine 941 uF, Antriebe 2981 uF, Lift-Wandler 410 uF, Summe 4332 uF
+
+1. Nutzbare Energie bis 12 V (J)
+  min (-20 %)  ab 42 V: 2.80  ab 40 V: 2.52  ab 36 V: 1.99  ab 32 V: 1.52
+  Nennwert     ab 42 V: 3.51  ab 40 V: 3.15  ab 36 V: 2.50  ab 32 V: 1.91
+  max (+20 %)  ab 42 V: 4.22  ab 40 V: 3.79  ab 36 V: 3.00  ab 32 V: 2.29
+
+2. Zeit bis 12 V in ms, Konstantleistung der Antriebe plus Grundlast der Platine
+  P/W                min (-20 %)              Nennwert           max (+20 %)
+      8          335 /    184           419 /    230           504 /    277    
+     10          270 /    148           338 /    185           407 /    223    
+     20          138 /     75           172 /     94           207 /    113    
+     30           92 /     50           116 /     63           139 /     76    
+     50           56 /     30            70 /     38            84 /     46    
+    100           28 /     15            35 /     19            42 /     23    
+    200           14 /      8            18 /     10            21 /     11    
+    500            6 /      3             7 /      4             8 /      5    
+   1000            3 /      2             4 /      2             4 /      2    
+  (erste Zahl ab 42 V, zweite ab 32 V)
+
+3. Bis die Firmware 'Schalter offen' erkennt (3 V unter Akku) bzw. hoechstens einstellbar (10 V), ab 42 V, ms, Nennwert
+    10 W:    50 /   153
+    20 W:    26 /    78
+    50 W:    10 /    32
+   100 W:     5 /    16
+   200 W:     3 /     8
+
+4. Wie viel Leistung zieht ein Gelenk, das gegen ein Hindernis drueckt (Stillstand)?
+  Strangwiderstand hoechstens (20.8 V - 8.2 V)/23 A = 0.55 Ohm; ueblich fuer diese Groesse 0,15..0,3 Ohm (Annahme)
+     2 N.m: 1.6 Arms, Kupferverlust   1.2 /   2.4 /   4.4 W  -> Nachlauf mit 9 W Ruheaufnahme aller Gelenke: 289 / 260 / 223 ms (ab 40 V)
+     4 N.m: 3.3 Arms, Kupferverlust   4.8 /   9.7 /  17.6 W  -> Nachlauf mit 9 W Ruheaufnahme aller Gelenke: 217 / 163 / 115 ms (ab 40 V)
+     6 N.m: 4.9 Arms, Kupferverlust  10.9 /  21.8 /  39.7 W  -> Nachlauf mit 9 W Ruheaufnahme aller Gelenke: 153 / 100 / 64 ms (ab 40 V)
+    10 N.m: 8.2 Arms, Kupferverlust  30.2 /  60.5 / 110.3 W  -> Nachlauf mit 9 W Ruheaufnahme aller Gelenke: 79 / 45 / 26 ms (ab 40 V)
+    17 N.m: 13.9 Arms, Kupferverlust  87.4 / 174.8 / 318.7 W  -> Nachlauf mit 9 W Ruheaufnahme aller Gelenke: 32 / 17 / 10 ms (ab 40 V)
+
+5. Weg der Basis bei 0,5 m/s waehrend des Nachlaufs (Nennwert, ab 40 V)
+   15 W bis 12 V:  205 ms -> 103 mm      15 W bis 20 V:  169 ms ->  84 mm   
+   20 W bis 12 V:  155 ms ->  77 mm      20 W bis 20 V:  128 ms ->  64 mm   
+   30 W bis 12 V:  104 ms ->  52 mm      30 W bis 20 V:   86 ms ->  43 mm   
+   50 W bis 12 V:   63 ms ->  31 mm      50 W bis 20 V:   52 ms ->  26 mm   
+   80 W bis 12 V:   39 ms ->  20 mm      80 W bis 20 V:   32 ms ->  16 mm   
+
+6. Empfehlungen
+  (6) Schnellentladung ueber die Bank 4,1 Ohm: tau 17.8 ms, 42 -> 12 V in 22.2 ms (min/max 17.8/26.7 ms), Energie 3.5 J
+  (3) Warten bis 12 V ohne laufende Antriebe:
+     nur Platine                                                        Steuerstrom  5.5 mA:   3.96 s
+     nur Platine                                                        Steuerstrom 10.5 mA:   2.32 s
+     nur Platine                                                        Steuerstrom 15.5 mA:   1.65 s
+     Platine + alle Eingangskapazitaeten, Gelenke in Ruhe (12 x 18 mA)  Steuerstrom  5.5 mA:   0.58 s
+     Platine + alle Eingangskapazitaeten, Gelenke in Ruhe (12 x 18 mA)  Steuerstrom 10.5 mA:   0.57 s
+     Platine + alle Eingangskapazitaeten, Gelenke in Ruhe (12 x 18 mA)  Steuerstrom 15.5 mA:   0.56 s
+     Platine + alle Eingangskapazitaeten, Antriebe ziehen nichts        Steuerstrom  5.5 mA:  18.21 s
+     Platine + alle Eingangskapazitaeten, Antriebe ziehen nichts        Steuerstrom 10.5 mA:  10.69 s
+     Platine + alle Eingangskapazitaeten, Antriebe ziehen nichts        Steuerstrom 15.5 mA:   7.57 s
+  (2) Stoppbefehl Typ 4 ueber Linux: PMU-Status auf Aenderung nach hoechstens 10..20 ms; ROS-/API-Status nur alle 200 ms (pmu-linux.md Z. 39, 54)
+       10 W: Nachlauf  305 ms; Stopp nach 25 ms spart  280 ms, nach 200 ms  105 ms
+       20 W: Nachlauf  155 ms; Stopp nach 25 ms spart  130 ms, nach 200 ms    0 ms
+       50 W: Nachlauf   63 ms; Stopp nach 25 ms spart   38 ms, nach 200 ms    0 ms
+      100 W: Nachlauf   31 ms; Stopp nach 25 ms spart    6 ms, nach 200 ms    0 ms
+      200 W: Nachlauf   16 ms; Stopp nach 25 ms spart    0 ms, nach 200 ms    0 ms

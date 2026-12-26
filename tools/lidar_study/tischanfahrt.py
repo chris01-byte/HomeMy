@@ -1,0 +1,279 @@
+"""Virtuelle Tischanfahrt: hinfahren, Kante messen, zum Greifen stehen, zurücksetzen, wegdrehen, abfahren.
+
+Echter Code aus src/homemy_l2: Treiber, Filter, Kantenmessung, Anfahrt, Tempo-Regler, Haltezonen, Haltespeicher.
+Nachgebildet sind Sensoren, Antrieb und Odometrie. Der Arm springt zwischen seinen festen Haltungen, das Greifen
+selbst wird nicht gerechnet, auch nicht, ob der Arm anderen Dingen auf dem Tisch ausweicht. Kein ROS, keine Hardware.
+
+Aufruf: python tischanfahrt.py streuung|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
+"""
+import argparse
+import json
+import math
+import os
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+
+import testfahrten as T
+from homemy_l2.approach import OUTWARD, SHOULDER, TableApproach
+from homemy_l2.drive import Drivetrain, VirtualRobot
+from homemy_l2.edge import EdgeFinder
+from homemy_l2.scene import Boxes, table
+from homemy_l2.shapes import Shape
+from homemy_l2.sim import Faults
+
+# Haltungen des Arms in Grad (Arm-Repo, contracts/gelenke.md)
+RUHE, KAMERA_VORN, BEREIT = (0,) * 6, (0, 0, 0, 50, 90, 0), (0, 35, 0, 90, 90, -20)
+TRAGEN, TRAGEN_AM_TISCH = (0, 0, 0, 90, 90, 0), (-55, 88, 134, 107, 161, 41)
+GREIFFELD = -0.22, 0.12     # m neben der Schulter nach außen und innen, docs/knowledge/table-approach.md
+# velocity_smoother vor der Kette (homemy_navigation/config/nav2.yaml): vor, zurück, drehen, dann Anfahren und Bremsen je Achse
+TEMPO, RAMPEN = (0.12, 0.05, 0.25), ((0.12, 0.30), (0.30, 0.60))
+DOSE = (0.066, 0.12)        # m Durchmesser und Höhe
+
+
+def winkel(rechts, links=RUHE):
+    return {arm: dict(zip(T._modell.arm.names, np.radians(w))) for arm, w in (('rechts', rechts), ('links', links))}
+
+
+class Fahrt:
+    """Ein Roboter vor einem Tisch, dessen Kante bei x = 0 liegt. abstand: m von der Robotermitte zur Kante."""
+
+    def __init__(self, abstand=1.3, seitlich=0.0, schief=0.0, ding=(0.15, 0.0), hoehe=0.75, dazu=(), fehler=(0.0, 0.0),
+                 drift=(0.0, 0.0), seed=0, bremse=0.5, verzug=0.1, faults=None, mute=None, tisch=None, arm='rechts'):
+        self.tisch = (table(0.0, hoehe) if tisch is None else tisch) + list(dazu)
+        r, h = DOSE[0] / 2, DOSE[1]
+        self.dose = [((ding[0] - r, ding[1] - r, hoehe), (ding[0] + r, ding[1] + r, hoehe + h))] if ding else []
+        self.ding = np.array(ding if ding else (0.15, 0.0))
+        self.beim_halt = None                   # Haltung des Arms ab dem ersten Halt, sonst hängt er bis zum Tisch
+        self.r = r = VirtualRobot(T._modell, self.tisch, Boxes(self.tisch + self.dose), winkel(RUHE), seed=seed, head_hz=T._kopf, noise=T._rauschen,
+                                  governor=T._regler, drivetrain=Drivetrain(delay=verzug, braking=bremse), drift=drift,
+                                  mute=mute, **({'faults': faults} if faults else {}))
+        # seitlich: so weit links von der Stelle, an der der Gegenstand mitten im Greiffeld steht
+        r.x, r.y, r.yaw = -abstand, self.ding[1] + SHOULDER + OUTWARD + seitlich, math.radians(schief)
+        r.believed = r.x, r.y, r.yaw
+        r.track = [(0.0, *r.believed)]
+        self.finder, self.anfahrt = EdgeFinder(), TableApproach(tuple(self.ding + fehler), arm)
+        self.geglaettet = 0.0, 0.0
+        r.on_surroundings = self._kante
+        self.phase, self.engste = 'hin', {}
+        self.wechsel = {}                       # {Zeit: Funktion}, etwas geschieht unterwegs
+
+    def _kante(self, stamp, points, where):
+        view = self.anfahrt.view(where)
+        self.anfahrt.on_edge(stamp, view, *self.finder.add(stamp, points, where, view))
+
+    def schritt(self, v, w):
+        """0,05 s lang diesen Befehl geben, durch den velocity_smoother."""
+        for t in [t for t in self.wechsel if self.r.now >= t]:
+            self.wechsel.pop(t)(self)
+        soll = min(max(v, -TEMPO[1]), TEMPO[0]), min(max(w, -TEMPO[2]), TEMPO[2])
+        self.geglaettet = v, w = tuple(
+            ist + min(max(s - ist, -g / 20), g / 20) for s, ist, (an, ab) in zip(soll, self.geglaettet, RAMPEN)
+            for g in [an if abs(s) >= abs(ist) and s * ist >= 0 else ab])
+        for _ in range(10):
+            self.r.step(v, w)
+        self.engste[self.phase] = min(self.engste.get(self.phase, 1.0), self.r.gap(coarse=True))
+
+    def regeln(self, laenger=120.0):
+        """Die Anfahrt fahren lassen, bis sie fertig ist."""
+        ende = self.r.now + laenger
+        while not self.anfahrt.done and self.r.now < ende and self.engste.get(self.phase, 1.0) > 0:
+            self.schritt(*self.anfahrt.update(self.r.now, self.r.believed))
+            if self.beim_halt and self.anfahrt.state == 'creeps to the table':
+                self.r.move_arms(winkel(self.beim_halt))
+                self.beim_halt = None
+        for _ in range(10):
+            self.schritt(0.0, 0.0)
+        return self.anfahrt.state
+
+    def umbauen(self, dazu=()):
+        """Anderes steht herum. Der Gegenstand zählt nicht als Berührung: Die Hand soll ja hin."""
+        self.r.place(self.tisch + list(dazu), Boxes(self.tisch + list(dazu) + self.dose))
+
+    def stand(self):
+        """(m zur Kante, m des Gegenstands neben der Schulter, nach innen positiv, Grad schief), alles in Wahrheit"""
+        c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
+        dx, dy = self.ding - [self.r.x, self.r.y]
+        return -self.r.x, -s * dx + c * dy + SHOULDER, math.degrees(self.r.yaw)
+
+
+def aufgabe(auftrag):
+    """Die ganze Kette. auftrag: Name, Zufallszahl und was an der Fahrt anders ist."""
+    name, seed, anders = auftrag
+    dann, beim_halt, beim_greifen = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen'))
+    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen')}
+    f = Fahrt(seed=seed, **anders)
+    r, a = f.r, f.anfahrt
+    r.wait(0.9)
+    r.latch.release(r.now)
+    f.wechsel.update(dann or {})
+    f.beim_halt = beim_halt
+    ergebnis = dict(name=name, seed=seed, start=[round(-r.x, 2), round(r.y - f.ding[1] - SHOULDER - OUTWARD, 2), round(math.degrees(r.yaw), 1)])
+    f.regeln()
+    ab, neben, schief = f.stand()
+    ergebnis.update(hin=a.state, warum=a.why, dauer=round(r.now, 1), versuche=a.tries + 1, abstand=round(ab, 4), neben=round(neben, 4),
+                    schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history])
+    if a.state == 'stands at the table':
+        f.phase = 'greifen'
+        for haltung in (KAMERA_VORN, BEREIT):
+            r.move_arms(winkel(haltung))
+            for _ in range(40):
+                f.schritt(0.0, 0.0)
+        r.move_arms(winkel(TRAGEN_AM_TISCH), ('rechts',), dose())
+        f.dose = []
+        f.umbauen()
+        if beim_greifen:
+            beim_greifen(f)
+        for _ in range(40):
+            f.schritt(0.0, 0.0)
+        r.latch.way_at = (r.latch.way_at or r.now) - 90         # so lange hat der Arm gearbeitet
+        f.phase, start = 'zurueck', r.now
+        a.leave(r.now)                                          # der Arm bleibt so lange in „Tragen am Tisch“
+        ergebnis['zurueck'], ergebnis['zurueck_warum'] = f.regeln(100.0), a.why
+        ergebnis['zurueck_auf'] = round(f.stand()[0], 3)
+        if a.state == 'is away':
+            r.move_arms(winkel(TRAGEN), ('rechts',), dose())
+            for _ in range(40):
+                f.schritt(0.0, 0.0)
+        if a.state == 'is away':
+            # Zur Seite, zu der mehr Platz ist, wie es ein Planer tut. Ist beides frei, mal links, mal rechts.
+            links, rechts = (min(r.governor.arms[1 + i], r.governor.seen[i]) for i in (0, 1))
+            seite = (1 if links > rechts else -1) if min(links, rechts) < 0.6 < max(links, rechts) else 1 if seed % 2 else -1
+            ergebnis['drehen_frei'] = [round(math.degrees(x)) for x in (links, rechts, r.yaw)]
+            f.phase, yaw = 'wegdrehen', r.yaw
+            ende = r.now + 40
+            while r.now < ende and abs(r.yaw - yaw) < math.pi - 0.05:
+                f.schritt(0.0, 0.3 * seite)
+            ergebnis['gedreht'] = round(math.degrees(abs(r.yaw - yaw)))
+            f.phase, x, ende = 'abfahren', r.x, r.now + 30         # höchstens 0,12 m/s, neben dem Tisch noch weniger
+            while r.now < ende and x - r.x < 0.8:
+                f.schritt(0.3, 0.0)
+            ergebnis['abgefahren'] = round(x - r.x, 2)
+        ergebnis['dauer_weg'] = round(r.now - start, 1)
+    ergebnis.update(engste={k: round(v, 4) for k, v in f.engste.items()}, person=r.latch.needs_person, grund=r.latch.reason)
+    return ergebnis
+
+
+def dose():
+    """In halber Höhe gegriffen, im Rahmen des Greifpunkts, dessen x nach oben zeigt"""
+    from homemy_l2.frames import rpy
+    return Shape('cylinder', rpy(0, math.pi / 2, 0), np.zeros(3), np.array([DOSE[0] / 2, DOSE[1]]))
+
+
+def gelungen(e):
+    return (e['hin'] == 'stands at the table' and 0.25 <= e['abstand'] <= 0.30 and abs(e['schief']) <= 3
+            and GREIFFELD[0] <= e['neben'] <= GREIFFELD[1] and e.get('gedreht', 0) >= 170 and e.get('abgefahren', 0) >= 0.7
+            and min(e['engste'].values()) > 0 and not e['person'])
+
+
+# ---- Reihen --------------------------------------------------------------------------------------------------------
+
+def zufall(seed):
+    """Wie die Navigation ihn abliefert: 0,95 bis 1,6 m vor der Kante, bis 20 cm daneben, bis 15 Grad schief."""
+    z = np.random.default_rng(seed).uniform
+    return dict(abstand=z(0.95, 1.6), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=(z(0.10, 0.24), z(-0.45, 0.35)),
+                hoehe=[0.72, 0.75, 0.78][seed % 3], fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)))
+
+
+def davor(x0, x1, y0=-0.2, y1=0.2, hoehe=1.7):
+    return [((x0, y0, 0), (x1, y1, hoehe))]
+
+
+def tritt_hin(weg, breit=0.2):
+    """Eine Person tritt zwischen Roboter und Tisch und geht nach so vielen Sekunden wieder."""
+    def kommt(f):
+        vorn = f.r.x + 0.20 + 0.25              # 25 cm vor dem Sockel
+        f.umbauen(davor(vorn, vorn + 0.25, f.r.y - breit, f.r.y + breit))
+        f.wechsel[f.r.now + weg] = lambda f: f.umbauen()
+    return kommt
+
+
+def steht_hinten(weg):
+    """Während der Arm arbeitet, stellt sich jemand 25 cm hinter den Roboter."""
+    def kommt(f):
+        f.umbauen(davor(f.r.x - 0.55, f.r.x - 0.45, f.r.y - 0.15, f.r.y + 0.15))
+        f.wechsel[f.r.now + weg] = lambda f: f.umbauen()
+    return kommt
+
+
+def runder_tisch(radius=0.6, hoehe=0.75, streifen=0.02):
+    y = np.arange(-radius + streifen, radius - streifen / 2, streifen)
+    vorn = radius - np.sqrt(radius ** 2 - np.minimum(np.maximum(np.abs(y), np.abs(y + streifen)), radius) ** 2)
+    platte = [((a, b, hoehe - 0.03), (2 * radius - a, b + streifen, hoehe)) for a, b in zip(vorn, y)]
+    return platte + [((radius - 0.04, -0.04, 0), (radius + 0.04, 0.04, hoehe - 0.03))]
+
+
+STUHL = [((-0.30, 0.05, 0.43), (0.10, 0.45, 0.46)), ((-0.30, 0.05, 0.46), (-0.27, 0.45, 0.9))] + [
+    ((x, y, 0), (x + 0.03, y + 0.03, 0.43)) for x in (-0.30, 0.07) for y in (0.05, 0.42)]
+AB = 'gave up'
+# Name: (Änderungen, was herauskommen soll: None = die ganze Aufgabe, sonst Aufgeben mit diesem Grund)
+FAELLE = {
+    'gerade davor': ({}, None),
+    'nur 0,75 m davor, 20 cm daneben': (dict(abstand=0.75, seitlich=0.2), None),
+    'nur 0,65 m davor, 10 cm daneben': (dict(abstand=0.65, seitlich=-0.1), None),
+    '40 Grad schief': (dict(schief=40), None),
+    '35 cm daneben': (dict(abstand=1.5, seitlich=-0.35), None),
+    'Tisch 0,60 m hoch': (dict(hoehe=0.60), None),
+    'Tisch 0,79 m hoch': (dict(hoehe=0.785), None),
+    'Gegenstand an der linken Tischecke': (dict(ding=(0.15, 0.50)), None),
+    'Gegenstand an der rechten Tischecke': (dict(ding=(0.15, -0.52)), None),
+    'Vase und Teller am Tischrand': (dict(dazu=[((0.03, 0.24, 0.75), (0.13, 0.34, 1.0)), ((0.02, -0.45, 0.75), (0.24, -0.23, 0.77))]), None),
+    'Tischdecke hängt 20 cm herunter': (dict(dazu=[((-0.005, -0.6, 0.55), (0.0, 0.6, 0.752))]), None),
+    'Person tritt für 6 s dazwischen': (dict(dann={3.0: tritt_hin(6)}), None),
+    'Netzwerkkabel 2 s ab, beim Fahren': (dict(faults=Faults(unplugged=((5.0, 7.0),))), None),
+    'Netzwerkkabel 2 s ab, beim Kriechen': (dict(faults=Faults(unplugged=((12.0, 14.0),))), None),
+    'L2 startet neu, 40 s': (dict(faults=Faults(unplugged=((5.0, 45.0),))), None),
+    'Scan vom Sockel fehlt 5 s': (dict(mute={'scan': ((5.0, 10.0),)}), None),
+    'schwache Bremse 0,25 m/s², 0,25 s': (dict(bremse=0.25, verzug=0.25), None),
+    'Odometrie 10 % falsch': (dict(drift=(0.10, -0.10)), None),
+    'Person steht 10 s hinter ihm': (dict(beim_greifen=steht_hinten(12)), None),
+    'Scan fehlt beim Zurück 8 s': (dict(mute={'scan': ((18.0, 32.0),)}), None),
+    'Stuhl steht davor': (dict(dazu=STUHL), ''),
+    'Arbeitsplatte 0,90 m': (dict(tisch=[((0, -0.8, 0.86), (0.6, 0.8, 0.90)), ((0.03, -0.8, 0), (0.6, 0.8, 0.86))], ding=None), ''),
+    'Wand statt Tisch': (dict(tisch=[((0, -1.5, 0), (0.1, 1.5, 2.4))], ding=None), 'no table top'),
+    'runder Tisch, 1,2 m': (dict(tisch=runder_tisch(), ding=(0.15, -0.31)), 'round'),
+    'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), ''),
+    'Arm schon beim ersten Halt in „Kamera vorn“': (dict(beim_halt=KAMERA_VORN), None),
+    'Rechner stockt: Wolken fehlen 3 s': (dict(mute={'clouds': ((6.0, 9.0),)}), None),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('was', choices=['streuung', 'faelle', 'alles'])
+    parser.add_argument('urdf')
+    parser.add_argument('--fahrten', type=int, default=40)
+    parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl')
+    parser.add_argument('--rauschen', type=float, default=0.01)
+    parser.add_argument('--nur', help='nur Fälle, deren Name das enthält')
+    parser.add_argument('--json')
+    args = parser.parse_args()
+    auftraege, start = [], time.time()
+    if args.was in ('streuung', 'alles'):
+        auftraege += [('streuung', s, zufall(s)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('faelle', 'alles'):
+        auftraege += [(n, s) for n in FAELLE if not args.nur or args.nur in n for s in range(args.ab, args.ab + (1 if args.nur else 2))]
+    ergebnisse = []
+    with Pool(os.cpu_count(), T.vorbereiten, (args.urdf, 4.36, True, args.rauschen)) as pool:
+        for e in pool.imap(_eine, auftraege, chunksize=1):
+            ergebnisse.append(e)
+            print(('ok   ' if e['gut'] else 'NICHT'), f"{e['name'][:38]:38s} {e['seed']:3d} {e['hin']:20s} {100 * e['abstand']:5.1f} cm {100 * e['neben']:+5.1f} cm "
+                  f"{e['schief']:+5.1f}° Versuche {e['versuche']} enge {100 * min(e['engste'].values()):5.1f} cm {e['dauer']:5.1f} s {e.get('dauer_weg', 0):5.1f} s "
+                  f"gedreht {e.get('gedreht', '-')} | {e['warum']} {'PERSON ' + e['grund'] if e['person'] else ''}", flush=True)
+    print(f"{sum(e['gut'] for e in ergebnisse)} von {len(ergebnisse)} wie gewünscht, {time.time() - start:.0f} s")
+    if args.json:
+        Path(args.json).write_text(json.dumps(ergebnisse, indent=0, ensure_ascii=False, default=float), encoding='utf-8')
+
+
+def _eine(auftrag):
+    name, seed, *anders = auftrag
+    anders, soll = (anders[0], None) if anders else FAELLE[name]
+    e = aufgabe((name, seed, anders))
+    e['gut'] = bool(gelungen(e)) if soll is None else (e['hin'] == AB and soll in e['warum'] and min(e['engste'].values()) > 0 and not e['person'])
+    return e
+
+
+if __name__ == '__main__':
+    main()

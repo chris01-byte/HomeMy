@@ -1,0 +1,21 @@
+A) Kurzschluss 5 mOhm am Systembus im Betrieb
+  D1 bestückt, U1 typisch                                    I(Spitze)   259 A, V(BATT_FUSED) max  51.8 V, V(BATT_SENSED) max  51.8 V, SYS_BUS min  -0.0 V, I(Ende)  -0.5 A, V(BATT_SENSED) min   0.0 V
+  D1 bestückt, U1 langsam (5,5 µs, 128 mA)                   I(Spitze)   288 A, V(BATT_FUSED) max  51.9 V, V(BATT_SENSED) max  51.9 V, SYS_BUS min  -0.0 V, I(Ende)  -1.8 A, V(BATT_SENSED) min   0.0 V
+  D1 offen, U1 typisch                                       I(Spitze)   259 A, V(BATT_FUSED) max 112.0 V, V(BATT_SENSED) max 111.8 V, SYS_BUS min  -0.0 V, I(Ende)  -2.8 A, V(BATT_SENSED) min  -0.6 V
+  D1 offen, 1 µH                                             I(Spitze)   338 A, V(BATT_FUSED) max 112.4 V, V(BATT_SENSED) max 112.2 V, SYS_BUS min  -0.1 V, I(Ende)   1.8 A, V(BATT_SENSED) min  -0.6 V
+  Kurzschlussschutz unwirksam (C5 kurz, R23 offen ...), 60 µs I(Spitze)   438 A, V(BATT_FUSED) max  42.0 V, V(BATT_SENSED) max  42.0 V, SYS_BUS min   0.0 V, I(Ende) 436.1 A, V(BATT_SENSED) min   0.0 V
+B) Einschalten auf Kurzschluss 20 mOhm am Systembus; SOA eines FET (Bild 3, 25 °C) bei 42 V: 1 ms 22 A (0,9 J), 100 µs 270 A; heiß entsprechend weniger
+  B1 gleiche Schwellen, 55 µA                              Spitze gesamt  122 A, je FET   41/  41/  41 A, Energie 0.47/0.47/0.47 J, von 5 A bis Abschaltung 0.65 ms
+  B2 Schwellen 3,2/3,73/3,9 V, 55 µA                       Spitze gesamt  122 A, je FET  101/  16/  10 A, Energie 1.70/0.12/0.02 J, von 5 A bis Abschaltung 1.09 ms
+  B3 Schwellen 3,2/3,73/3,9 V, 39 µA                       Spitze gesamt  121 A, je FET  101/  16/  10 A, Energie 2.41/0.16/0.03 J, von 5 A bis Abschaltung 1.55 ms
+C) Akku anstecken, Hauptschalter aus
+  C1x mit D1                                           V(BATT_SENSED) max 50.6 V, Strom max 10 A   (Grenzen: U1 70 V, INA228 85 V, C1 100 V)
+  C2x D1 offen, 2 µH                                   V(BATT_SENSED) max 82.7 V, Strom max 10 A   (Grenzen: U1 70 V, INA228 85 V, C1 100 V)
+  C3x D1 offen, 1 µH, 150 mOhm                         V(BATT_SENSED) max 80.8 V, Strom max 13 A   (Grenzen: U1 70 V, INA228 85 V, C1 100 V)
+  C4x D1 offen, RC-Glied 2,2 µF und 2,2 Ohm            V(BATT_SENSED) max 46.6 V, Strom max 16 A   (Grenzen: U1 70 V, INA228 85 V, C1 100 V)
+  C5x D1 offen, RC-Glied 4,7 µF und 1,5 Ohm            V(BATT_SENSED) max 45.4 V, Strom max 22 A   (Grenzen: U1 70 V, INA228 85 V, C1 100 V)
+  C6x D1 offen, RC-Glied 10 µF und 1 Ohm               V(BATT_SENSED) max 44.7 V, Strom max 31 A   (Grenzen: U1 70 V, INA228 85 V, C1 100 V)
+D) Kurzschluss im Betrieb, R1 falsch bestückt; Grenze eines FET bei 42 V: 100 µs 270 A (1,1 J), 1 ms 22 A (0,9 J)
+  D1x R1 = 10 Ohm                          Strom in Q1 bis 111 A, Strom null nach 51 µs, Energie in Q1 0.00 J, V max 51.7 V
+  D2x R1 = 100 Ohm                         Strom in Q1 bis 259 A, Strom null nach 54 µs, Energie in Q1 0.01 J, V max 51.7 V
+  D3x R1 = 10 kOhm                         Strom in Q1 bis 480 A, Strom null nach 529 µs, Energie in Q1 0.70 J, V max 44.0 V

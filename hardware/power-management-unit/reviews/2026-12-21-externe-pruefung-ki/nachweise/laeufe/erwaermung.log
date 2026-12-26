@@ -1,0 +1,28 @@
+A BATT_FUSED_P J1 -> RSH1.1        0.240 W
+B BATT_SENSED_P RSH1.4 -> Q1-3     0.367 W
+C MAIN_COMMON Q1-3 -> Q4-6         0.193 W
+D SYS_BUS_P Q4-6 -> RSH2.1         0.393 W
+E MOTION_SENSED_P RSH2.4 -> Q7,8   0.384 W
+F MOTION_COMMON Q7,8 -> Q9,10      0.278 W
+G MOTION_BUS_P Q9,10 -> J3,J5      0.420 W
+H1 ARM_L_N J4 -> NT1.1             0.576 W
+H2 ARM_R_N J6 -> NT2.1             0.217 W
+I BATT_N NT1.2,NT2.2 -> J2         1.625 W
+Kupfer bei 20 °C: 4.693 W, davon in Zellen 4.652 W
+Bauteile: 10.833 W
+Lage F: 46 % Kupfer
+Lage I1: 90 % Kupfer
+Lage I2: 83 % Kupfer
+Lage B: 70 % Kupfer
+2306 metallisierte Bohrungen
+üblich, ungünstige Querleitung: 15.95 W, höchste Übertemperatur 49.3 K bei [37.5, 50.5] (F), Mittel 11.1 K, Bilanz +9.0e-13 W
+   RSH1 49.3  RSH2 44.1  Q1 28.4  Q2 30.5  Q3 27.5  Q4 30.2  Q5 30.7  Q6 27.9  Q7 43.0  Q8 43.3  Q9 38.3  Q10 37.6  J1 27.9  J2 9.2  J3 18.6  J4 12.4  J5 13.5  J6 11.1  Q11 28.4  TH20 24.9  TH21 29.6
+üblich, günstige Querleitung: 15.94 W, höchste Übertemperatur 47.9 K bei [37.5, 51.5] (F), Mittel 11.1 K, Bilanz +8.7e-13 W
+   RSH1 47.9  RSH2 43.0  Q1 28.0  Q2 30.0  Q3 26.9  Q4 29.8  Q5 30.3  Q6 27.3  Q7 42.0  Q8 42.4  Q9 37.8  Q10 36.9  J1 27.4  J2 9.4  J3 18.5  J4 12.5  J5 13.6  J6 11.2  Q11 27.8  TH20 24.6  TH21 28.9
+eingebaut und warm, ungünstige Querleitung: 16.53 W, höchste Übertemperatur 69.9 K bei [37.5, 50.5] (F), Mittel 22.8 K, Bilanz +2.9e-12 W
+   RSH1 69.9  RSH2 66.6  Q1 49.3  Q2 51.0  Q3 46.7  Q4 52.0  Q5 52.0  Q6 47.9  Q7 65.4  Q8 64.9  Q9 58.4  Q10 56.8  J1 47.6  J2 21.7  J3 36.9  J4 28.4  J5 30.5  J6 25.2  Q11 48.8  TH20 45.8  TH21 50.4
+
+real	3m26.875s
+user	3m19.363s
+sys	0m7.322s
+rc=0

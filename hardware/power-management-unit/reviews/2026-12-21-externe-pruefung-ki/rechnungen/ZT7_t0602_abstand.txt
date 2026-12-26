@@ -1,0 +1,7 @@
+Beispiel Schluessel: ['C225', 'U53', 'R59']
+J1 Mitte [20.0, 50.0] Lochmitte-Rand 16.19 mm | naechste fremde Loetflaeche ab Lochrand [(5.15, 'RSH1', '1'), (5.15, 'RSH1', '2'), (13.2, 'RSH1', '4')] | naechster Umriss [(2.97, 'TP1'), (4.61, 'RSH1'), (13.12, 'D1'), (22.95, 'H5')]
+J2 Mitte [20.0, 112.0] Lochmitte-Rand 16.19 mm | naechste fremde Loetflaeche ab Lochrand [(20.36, 'R228', '1'), (22.16, 'R228', '2'), (24.91, 'H5', '')] | naechster Umriss [(19.98, 'R228'), (22.95, 'H5'), (25.1, 'C242'), (25.19, 'TP3')]
+J3 Mitte [222.0, 18.0] Lochmitte-Rand 14.19 mm | naechste fremde Loetflaeche ab Lochrand [(20.59, 'J5', '1'), (20.59, 'J5', '2'), (20.59, 'J5', '3')] | naechster Umriss [(19.91, 'J5'), (26.14, 'Q9'), (38.18, 'J4'), (38.22, 'R9')]
+J4 Mitte [263.0, 50.0] Lochmitte-Rand 13.19 mm | naechste fremde Loetflaeche ab Lochrand [(11.82, 'H7', ''), (22.59, 'J6', '5'), (22.59, 'J6', '6')] | naechster Umriss [(8.71, 'H7'), (21.91, 'J6'), (21.97, 'J5'), (22.9, 'FID2')]
+J5 Mitte [252.0, 18.0] Lochmitte-Rand 14.19 mm | naechste fremde Loetflaeche ab Lochrand [(13.71, 'H2', ''), (16.95, 'FID2', ''), (20.59, 'J3', '5')] | naechster Umriss [(11.08, 'H2'), (16.15, 'FID2'), (19.91, 'J3'), (21.97, 'J4')]
+J6 Mitte [263.0, 82.0] Lochmitte-Rand 13.19 mm | naechste fremde Loetflaeche ab Lochrand [(11.82, 'H7', ''), (15.39, 'J7', '2'), (20.42, 'J7', '1')] | naechster Umriss [(8.21, 'J7'), (8.71, 'H7'), (21.91, 'J4'), (34.21, 'J8')]

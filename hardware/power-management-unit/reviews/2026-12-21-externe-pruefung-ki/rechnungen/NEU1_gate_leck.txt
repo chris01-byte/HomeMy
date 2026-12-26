@@ -1,0 +1,11 @@
+R34 180 k: 10.0 M -> 10.3 V; 3.0 M -> 8.4 V; 2.0 M -> 7.1 V; 1.5 M -> 5.8 V; 1.3 M -> 5.1 V; 1.0 M -> 3.5 V; 0.7 M -> 0.9 V
+     VGS = 6 V bei Leck 1.55 MOhm (SYS 42 V, VB 12 V), Leckstrom 31 uA
+     VGS = 5 V bei Leck 1.27 MOhm (SYS 42 V, VB 12 V), Leckstrom 37 uA
+R34 100 k: 10.0 M -> 11.0 V; 3.0 M -> 9.9 V; 2.0 M -> 9.1 V; 1.5 M -> 8.3 V; 1.3 M -> 7.9 V; 1.0 M -> 6.8 V; 0.7 M -> 5.1 V
+     VGS = 6 V bei Leck 0.83 MOhm (SYS 42 V, VB 12 V), Leckstrom 58 uA
+     VGS = 5 V bei Leck 0.69 MOhm (SYS 42 V, VB 12 V), Leckstrom 68 uA
+R34  39 k: 10.0 M -> 11.6 V; 3.0 M -> 11.1 V; 2.0 M -> 10.8 V; 1.5 M -> 10.5 V; 1.3 M -> 10.3 V; 1.0 M -> 9.8 V; 0.7 M -> 9.0 V
+     VGS = 6 V bei Leck 0.32 MOhm (SYS 42 V, VB 12 V), Leckstrom 151 uA
+     VGS = 5 V bei Leck 0.26 MOhm (SYS 42 V, VB 12 V), Leckstrom 177 uA
+hoechster Strom aus BST ueber R34: 67 uA
+D415.1 - R400.1 (blanke Pads): 1,5 MOhm entspricht einem Schichtwiderstand von 2.1 MOhm je Quadrat; bei 100 MOhm/Quadrat (feuchte, verschmutzte Flaeche) sind es 72 MOhm

@@ -1,0 +1,27 @@
+Teile im Netz: 333
+Zusammenhaengende Teile im Original: 1
+Einzelne Huelse gerissen (alle Lagen getrennt) -> neu abgetrennt:
+  Loch pad C313 1 (255.0, 195.0) Bohrung (1.2, 1.2)
+       ['Bahn(In1)', 'C313.1(In2)', 'D63.1(B)', 'D63.1(F)', 'D63.1(In1)', 'D63.1(In2)', 'R332.1(F)', 'Via(249.11, 203.56)', 'Zone A2/CHOPPER_POSITIVE_5(F) 195 mm2', 'Zone A2/D63_R332_POSITIVE_COUPLER(In2) 183 mm2']
+  Loch pad D63 1 (230.0, 205.0) Bohrung (1.3, 1.3)
+       ['D63.1(F)', 'R332.1(F)', 'Zone A2/CHOPPER_POSITIVE_5(F) 195 mm2']
+  Loch via None None (167.25, 178.242) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'R308.1(F)', 'Via(167.25, 178.24)']
+  Loch via None None (216.646, 160.2127) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'Bahn(In1)', 'Bahn(In2)', 'C300.1(F)', 'U30.5(F)', 'U30.8(F)', 'Via(216.65, 160.21)', 'Via(217.42, 167.8)', 'Via(223.09, 169.18)']
+       ['Bahn(F)', 'D64.1(F)', 'Via(216.65, 160.21)']
+  Loch via None None (118.132, 180.187) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'R254.1(F)', 'Via(118.13, 180.19)']
+  Loch via None None (220.0871, 158.194) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'TP10.1(F)', 'Via(220.09, 158.19)']
+  Loch via None None (223.089, 169.1792) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'C300.1(F)', 'U30.5(F)', 'U30.8(F)', 'Via(223.09, 169.18)']
+  Loch via None None (184.671, 164.8213) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'R302.1(F)', 'Via(184.67, 164.82)']
+  Loch via None None (217.417, 167.8021) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'Bahn(In2)', 'C300.1(F)', 'U30.5(F)', 'U30.8(F)', 'Via(217.42, 167.8)', 'Via(223.09, 169.18)']
+  Loch via None None (187.672, 179.7175) Bohrung (0.3, 0.3)
+       ['Bahn(F)', 'Bahn(In2)', 'R308.1(F)', 'Via(167.25, 178.24)', 'Via(187.67, 179.72)']
+  Loch via None None (184.671, 158.8898) Bohrung (0.4, 0.4)
+       ['Bahn(F)', 'Bahn(In1)', 'Bahn(In2)', 'R302.1(F)', 'R308.1(F)', 'Via(167.25, 178.24)', 'Via(184.67, 158.89)', 'Via(184.67, 164.82)', 'Via(187.67, 179.72)']
+Anzahl solcher Loecher: 11

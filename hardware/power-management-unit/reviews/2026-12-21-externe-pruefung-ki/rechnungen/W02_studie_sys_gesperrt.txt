@@ -1,0 +1,35 @@
+Kurzschluss am Systembus bei gesperrtem Motion-Gate, 42 V
+    VS U1 größte (V)             über der Grenze in  96.0 % | 5/50/95 %:     70.6     74.0     77.4 | beherrschend: Vbr1 +0.71, Fehler R -0.36, dfold -0.25, Akku R (µs) -0.25
+    VS U1 kleinste (V)           über der Grenze in 100.0 % | 5/50/95 %:    -14.8    -10.5     -6.2 | beherrschend: Fehler L (Platine) +0.79, Fehler R +0.44, entpr1 -0.14, Lsh1 -0.12
+    VS unter POR (µs)            über der Grenze in 100.0 % | 5/50/95 %:      1.0      1.8      3.6 | beherrschend: Fehler L (Platine) +0.63, Fehler R -0.62, Akku L +0.36, Vpor +0.19
+    davon vor der Schwelle (µs)  über der Grenze in 100.0 % | 5/50/95 %:      1.0      1.8      2.9 | beherrschend: Fehler L (Platine) +0.60, Fehler R -0.49, Akku L +0.47, Vpor +0.19
+    I(RSH1) Spitze (A)           über der Grenze in   0.0 % | 5/50/95 %:    215.7    279.5    376.0 | beherrschend: Akku L -0.69, Akku R (µs) -0.50, PC-Wandler Drossel +0.24, Lsh1 -0.21
+    Abschaltstrom U1 (A)         über der Grenze in   0.0 % | 5/50/95 %:    174.0    221.2    287.3 | beherrschend: Akku L -0.67, Lsh1 -0.41, Akku R (µs) -0.30, Vscp1 +0.27
+    U1 spricht nicht an          über der Grenze in   0.0 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: Akku R (µs) +0.00, Akku L +0.00, Akkuspannung +0.00, PC-Wandler C +0.00
+    Systembus kleinste (V)       über der Grenze in 100.0 % | 5/50/95 %:    -14.4    -11.4     -7.8 | beherrschend: Fehler R +0.60, Fehler L (Platine) +0.57, Akkuspannung -0.17, entpr1 -0.12
+    Rückstrom U3 (A)             über der Grenze in 100.0 % | 5/50/95 %:    148.4    232.5    320.7 | beherrschend: PC-Wandler ESR -0.69, PC-Wandler C +0.33, Kabel J9 Länge -0.30, PC-Wandler Drossel -0.28
+
+  Aussage: VS U1 < -1 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G -12.04/-12.04/-12.07 überall | T -11.74/-11.74/-11.77 überall | U -11.71/-11.71/-11.72 überall
+    Akku L                 [0.5603..2.2212 µH] G -11.36/-12.04/-12.63 überall | T -11.12/-11.74/-12.28 überall | U -10.98/-11.71/-12.33 überall
+    Akkuspannung           [33..42 V] G -9.929/-12.04/-12.04 überall | T -9.733/-11.74/-11.74 überall | U -9.762/-11.71/-11.71 überall
+    PC-Wandler Drossel     [0.02..5 µH] G -12.02/-12.04/-12.26 überall | T -11.72/-11.74/-11.98 überall | U -11.69/-11.71/-11.86 überall
+    Fehler L (Platine)     [2..100 nH] G -13.96/-12.04/-4.067 überall, Kipp 167 (gilt darunter) | T -14.72/-11.74/-4.044 überall, Kipp 167 (gilt darunter) | U -17.07/-11.71/-4.023 überall, Kipp 167 (gilt darunter)
+    Fehler R               [1..15 mΩ] G -13.27/-12.04/-5.996 überall, Kipp 27.7 (gilt darunter) | T -12.81/-11.74/-6.537 überall, Kipp 29.8 (gilt darunter) | U -12.76/-11.71/-6.872 überall, Kipp 33.4 (gilt darunter)
+
+  Aussage: VS U1 > 70 V   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 77.9/77.53/73.86 überall, Kipp 196 (gilt darunter) | T 76.88/76.21/73.27 überall, Kipp 272 (gilt darunter) | U 74.54/74.19/71.85 überall, Kipp 269 (gilt darunter)
+    Akku L                 [0.5603..2.2212 µH] G 78.04/77.53/42.8 teils, Kipp 1.65 (gilt darunter) | T 77.63/76.21/74.47 überall, Kipp 3.16 (gilt darunter) | U 76.05/74.19/72.28 überall, Kipp 4.33 (gilt darunter)
+    Akkuspannung           [33..42 V] G 76.91/77.53/77.53 überall, Kipp 24.8 (gilt darüber) | T 75.53/76.21/76.21 überall | U 73.89/74.19/74.19 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 77.51/77.53/78.03 überall | T 76.18/76.21/77.12 überall | U 74.18/74.19/75.47 überall
+    Fehler L (Platine)     [2..100 nH] G 78.35/77.53/79.14 überall | T 76.79/76.21/71.92 überall | U 75.2/74.19/75.74 überall, Kipp 399 (gilt darunter)
+    Fehler R               [1..15 mΩ] G 78.42/77.53/72.99 überall, Kipp 23.6 (gilt darunter) | T 77.16/76.21/72.05 überall, Kipp 21.3 (gilt darunter) | U 74.7/74.19/70.91 überall, Kipp 17.9 (gilt darunter)
+
+  Aussage: VS unter 2,45 V länger als 0,5 µs vor der Schwelle   (Werte: bei min / typ / max der Größe; Kippwerte: Aussage gilt darunter bzw. darüber)
+    Akku R (µs)            [23.8929..147.9 mΩ] G 1.878/1.96/2.31 überall | T 1.446/1.554/2.067 überall | U 1.341/1.346/1.372 überall
+    Akku L                 [0.5603..2.2212 µH] G 1.425/1.96/2.478 überall | T 1.37/1.554/2.298 überall | U 0.687/1.346/1.911 überall, Kipp 0.441 (gilt darüber)
+    Akkuspannung           [33..42 V] G 2.382/1.96/1.96 überall | T 2.205/1.554/1.554 überall | U 1.4/1.346/1.346 überall
+    PC-Wandler Drossel     [0.02..5 µH] G 1.987/1.96/1.814 überall | T 1.618/1.554/1.811 überall | U 1.327/1.346/1.445 überall
+    Fehler L (Platine)     [2..100 nH] G 1.45/1.96/2.288 überall, Kipp 322 (gilt darunter) | T 1.328/1.554/2.146 überall, Kipp 317 (gilt darunter) | U 0.989/1.346/1.141 überall, Kipp 241 (gilt darunter)
+    Fehler R               [1..15 mΩ] G 2.573/1.96/1.267 überall, Kipp 34.4 (gilt darunter) | T 1.845/1.554/1.181 überall, Kipp 34.3 (gilt darunter) | U 1.417/1.346/1.05 überall, Kipp 34.3 (gilt darunter)
+fertig

@@ -1,0 +1,18 @@
+1) Akku 42 V verpolt (kein Strombegrenzer), Bahnwiderstand der Struktur an VS und CS- je 0,3 oder 0,6 Ohm:
+   Quelle  60 mOhm, Struktur 0.3 Ohm: U1.VS 96.8, U1.CS- 96.8, U1.CS+ 0.6, R223 2.8, R224 2.8, R225 2.8 A; zusammen 203 A; je 10-Ohm-Widerstand 77 W
+   Quelle  60 mOhm, Struktur 0.6 Ohm: U1.VS 56.4, U1.CS- 56.4, U1.CS+ 0.7, R223 3.2, R224 3.2, R225 3.2 A; zusammen 123 A; je 10-Ohm-Widerstand 104 W
+   Quelle 100 mOhm, Struktur 0.3 Ohm: U1.VS 80.9, U1.CS- 80.9, U1.CS+ 0.5, R223 2.3, R224 2.3, R225 2.3 A; zusammen 169 A; je 10-Ohm-Widerstand 53 W
+   Quelle 100 mOhm, Struktur 0.6 Ohm: U1.VS 50.3, U1.CS- 50.3, U1.CS+ 0.6, R223 2.9, R224 2.9, R225 2.9 A; zusammen 110 A; je 10-Ohm-Widerstand 83 W
+   nach dem Durchbrennen von U1: nur R223..R225: je 3.9 A, 154 W, zusammen 11.8 A -> die 60-A-Sicherung löst nicht aus
+2) Netzteil 36 V mit Strombegrenzung, verpolt, vor dem Einschalten angeschlossen:
+    1.00 A, Schwelle 0.6 V: -0.81 V, U1.VS 468 mA, U1.CS- 468 mA, U11 je Anschluss 20.1 mA
+    1.00 A, Schwelle 0.9 V: -1.11 V, U1.VS 468 mA, U1.CS- 468 mA, U11 je Anschluss 20.1 mA
+    0.10 A, Schwelle 0.6 V: -0.62 V, U1.VS 47 mA, U1.CS- 47 mA, U11 je Anschluss 2.0 mA
+    0.10 A, Schwelle 0.9 V: -0.92 V, U1.VS 47 mA, U1.CS- 47 mA, U11 je Anschluss 2.0 mA
+    0.02 A, Schwelle 0.6 V: -0.60 V, U1.VS 9 mA, U1.CS- 9 mA, U11 je Anschluss 0.4 mA
+    0.02 A, Schwelle 0.9 V: -0.90 V, U1.VS 9 mA, U1.CS- 9 mA, U11 je Anschluss 0.4 mA
+3) Netzteil war schon eingeschaltet: Ausgangselko C an 36 V entlädt sich ungebremst in U1:
+    100 µF: 0.06 J, Spitze rund 110 A (0,1 Ohm Leitung + 0,22 Ohm) -> die Strombegrenzung hilft nicht
+    470 µF: 0.30 J, Spitze rund 110 A (0,1 Ohm Leitung + 0,22 Ohm) -> die Strombegrenzung hilft nicht
+   2200 µF: 1.43 J, Spitze rund 110 A (0,1 Ohm Leitung + 0,22 Ohm) -> die Strombegrenzung hilft nicht
+4) Bedarf der richtig gepolten Platine: AUS höchstens 0,61 mA (Teiler 523k+10,1k, 732k+10k, INA228 VBUS 1 MOhm, U15 über 2 x 4,99 kOhm): Teiler und VBUS zusammen 0.15 mA

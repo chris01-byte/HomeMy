@@ -1,0 +1,19 @@
+1) Antriebe freigegeben, genau ein Abtastwert low:
+   BUTTON_INT_N (IO21)          Antriebe vorher 1, nach 10 ms 1, nach 1 s 1; Herunterfahren begonnen ja; Hauptschalter aus nach 90 s ohne Rueckmeldung von Linux; Ereignisse 0x0504 1, 0x0401 0
+   MAIN_FAULT_ESP_N (IO35)      Antriebe vorher 1, nach 10 ms 0, nach 1 s 0; Herunterfahren begonnen nein; Hauptschalter bleibt ein; Ereignisse 0x0504 0, 0x0401 1
+   MOTION_PERMIT_SENSE (IO47)   Antriebe vorher 1, nach 10 ms 0, nach 1 s 0; Herunterfahren begonnen nein; Hauptschalter bleibt ein; Ereignisse 0x0504 0, 0x0401 0
+   INA_ALERT_N (IO40)           Antriebe vorher 1, nach 10 ms 1, nach 1 s 1; Herunterfahren begonnen nein; Hauptschalter bleibt ein; Ereignisse 0x0504 0, 0x0401 0
+   PC_EFUSE_FAULT_N (IO15)      Antriebe vorher 1, nach 10 ms 1, nach 1 s 1; Herunterfahren begonnen nein; Hauptschalter bleibt ein; Ereignisse 0x0504 0, 0x0401 0
+2) J15 an der Kurzschlussgrenze (33 mV = 1 % der Speisung), Warngrenze Startwert:
+   erst 200 mV (Warnung 1), dann 200 mV: Warnung 0x0305 steht
+   erst 200 mV (Warnung 1), dann  60 mV: Warnung 0x0305 steht
+   erst 200 mV (Warnung 1), dann  35 mV: Warnung 0x0305 steht
+   erst 200 mV (Warnung 1), dann  32 mV: Warnung 0x0305 ERLOSCHEN
+   erst 200 mV (Warnung 1), dann   0 mV: Warnung 0x0305 ERLOSCHEN
+3) Umrechnung mit 47 kOhm (Abhilfe zu B11-01), offener Fuehler = Vollausschlag:
+   1150 mV: gueltig, 2.6 Grad C
+   1250 mV: gueltig, -0.3 Grad C
+   1300 mV: gueltig, -1.7 Grad C
+   1700 mV: gueltig, -12.0 Grad C
+   1750 mV: gueltig, -13.3 Grad C
+   1850 mV: gueltig, -15.7 Grad C

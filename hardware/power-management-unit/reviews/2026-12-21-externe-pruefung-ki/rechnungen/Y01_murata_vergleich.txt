@@ -1,0 +1,63 @@
+Kennwerte S. 3: NCP18XH103F03RB 10k ±1 % 3380 ±1 % 3434(typ.) 0.100 5.00 3.0 1.0 -40 to +125 3-②
+Kennwerte S. 3: NCU18XH103F60RB 10k ±1 % 3380 ±1 % 3434(typ.) 0.100 5.00 3.0 1.0 -55 to +125 1-①
+S. 1: 7 Unterschiede
+     - (nichts)   + 当品目は、外部電極に Ag を使用しておりません。高信頼性用途に使用頂く場合の推奨品です。
+     - (nichts)   + This product which does not contain any Ag (Silver material) in external electrode is recommendation using for high reliability applications.
+     - 製造機器・工業用ロボット機器・計測機器といった産業機器で、かつ、その機能が人命及び財産の保護に直 接的にかかわらない機器に使用できる製品   + 基地局・サーバー・製造機器・工業用ロボット機器・計測機器といった産業機器で、かつ、その機能が人命 及び財産の保護に直接的にかかわらない機器に使用できる製品
+     - (nichts)   + Base station, Server, Data processing center,
+     - (nichts)   + and whose functions do not directly relate to the protection of human life and property. ・医療機器(GHTF Class A、B および C の血糖値計) ： 国際分類クラス GHTF で Class A 及び Class B 及び Class C の血糖値計で規定される医療機器で、かつ、 その機能が人命及び財産の保護に直接的にかかわらない機器に使用できる製品 Medial equipment (GHTF Class A and B and Class C glucose): Products that can be used for medical equipment regulated by Class A and Class B and Class C glucose of the internation
+     - (nichts)   + (GHTF Class D 及び Class C の血糖値計以外)
+     - ・基地局 Base stations ・サーバー Server, Data processing center   + (GHTF Class D and Other than the Class C glucose)
+S. 7: 1 Unterschiede
+     - W   + (nichts)
+S. 8: 2 Unterschiede
+     - e   + (nichts)
+     - 0.6–1.0   + e 0.6–1.2
+S. 9: 8 Unterschiede
+     - -40   + -55
+     - ±2%以内 -40   + ±2%内 -55
+     - -40   + -55
+     - 3   + ３
+     - 4   + ４
+     - 25-50   + 25/50
+     - 25 °C and at 50   + 25/50
+     - NCP18XH103***R*:   + P/N： NCU18XH103***R*
+S. 10: 2 Unterschiede
+     - (nichts)   + •No visible damage.
+     - •No visible damage.   + (nichts)
+S. 11: 9 Unterschiede
+     - Hold Time   + (nichts)
+     - (nichts)   + Hold Time
+     - (nichts)   + 45±2
+     - 45±2   + NTC
+     - 項については、試料を５.耐候性記載の実装条件で、はんだ付けして行います。   + 項については、試料を 5.耐候性記載の実装条件で、はんだ付けして行います。
+     - 25-50   + 25/50
+     - 25 °C and at 50   + 25/50
+     - 1ｈ放置後測定します。   + 1 h 放置後測定します。
+     - NCP18XH103***R*:   + P/N： NCU18XH103***R*
+S. 12: 0 Unterschiede
+S. 13: 1 Unterschiede
+     - ピッチ以上は、トップテープとベーステープの貼り付けは行いません。   + ピッチ以上は、トップテープとベーステープの貼り付けは行いません
+S. 14: 2 Unterschiede
+     - 不具合例：抵抗値不良、発煙、発火、オープン不良、ショート不良(Sn/Ag   + 不具合例：抵抗値不良、発煙、発火、オープン不良、ショート不良(Sn/Cu
+     - Sn/Ag   + Sn/Cu
+S. 15: 1 Unterschiede
+     - P/N：NCP15XH103F03RC   + P/N：NCU15XH103F60RC
+S. 16: 1 Unterschiede
+     - 該使用によって生じた不測の事故その他の損害に関する一切の責任を負いかねますのでご注意くだ   + 該使用によって生じた不測の事故その他の損害に関する一切の責任を負いかねますのでご注意く ださい。
+S. 17: 2 Unterschiede
+     - ）までお問い合わ せください。   + ）までお問い合わせくださ
+     - 当製品の端子電極は銀を含んでいるため、高温下で常時通電する用途では銀のイオンマイグレーションによる ショート故障が発生する恐れがあります。 基地局、サーバーなど高温下で常時通電する用途には使用しないでください。 Do not use chip NTC Thermistor for the application that require continuous operation under high temperature condition such as base station or data processing center because it may cause deterioration (Ex. resistance abnormality, Short circuit) due to Silver electrochemical migration. 4.   + (nichts)
+S. 18: 3 Unterschiede
+     - 3. 使用はんだおよびフラックス Solder and Flux   + (nichts)
+     - (nichts)   + 使用はんだおよびフラックス Solder and Flux
+     - 以下のフラックスは性能、信頼性劣化の恐れがありますので、ご使用にならないでください。   + 以下のフラックスは性能、信頼性の劣化が考えられますので、ご使用にならないでください。
+S. 19: 0 Unterschiede
+S. 20: 1 Unterschiede
+     - 0.6–1.0   + 0.6–1.2
+S. 21: 2 Unterschiede
+     - (nichts)   + 0 10 20 30
+     - 0 10 20 30   + (nichts)
+S. 22: 0 Unterschiede
+S. 23: 0 Unterschiede
+S. 24: 0 Unterschiede

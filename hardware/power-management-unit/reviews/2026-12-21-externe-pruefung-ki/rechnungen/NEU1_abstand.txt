@@ -1,0 +1,14 @@
+AON_WAKE_EN          gegen SYS_BUS_P          F.Cu    0.336 mm Via (117.74|158.15) - Via (116.90|158.56); 0.340 mm Via (117.74|158.15) - Bahn (117.00|158.46)-(117.00|156.91); 0.407 mm Via (117.74|158.15) - Bahn (116.90|158.56)-(117.00|158.46)
+AON_WAKE_EN          gegen SYS_BUS_P          In1.Cu  0.336 mm Via (117.74|158.15) - Via (116.90|158.56); 0.420 mm Bahn (117.07|157.57)-(125.35|165.85) - Via (116.90|158.56); 0.489 mm Bahn (117.40|157.80)-(117.74|158.15) - Via (116.90|158.56)
+AON_WAKE_EN          gegen SYS_BUS_P          In2.Cu  0.336 mm Via (117.74|158.15) - Via (116.90|158.56)
+AON_WAKE_EN          gegen SYS_BUS_P          B.Cu    0.336 mm Via (117.74|158.15) - Via (116.90|158.56)
+MAIN_EN              gegen SYS_BUS_P          F.Cu    0.500 mm Bahn (116.30|154.10)-(117.60|154.10) - Flaeche A2/SYS_EFUSE_FEED_1; 0.502 mm Via (115.90|154.20) - Flaeche A2/SYS_EFUSE_FEED_1
+MAIN_EN              gegen SYS_BUS_P          In1.Cu  0.619 mm Bahn (116.00|156.50)-(116.37|156.87) - Bahn (112.00|153.66)-(116.90|158.56); 0.619 mm Bahn (116.37|156.87)-(116.40|156.80) - Bahn (112.00|153.66)-(116.90|158.56)
+MOTION_FLT_N         gegen MOTION_GATE_DRIVE  In2.Cu  0.284 mm Bahn (189.54|102.52)-(170.94|102.52) - Via (186.70|103.20)
+MOTION_TEMP_FLT_N    gegen MOTION_GATE_DRIVE  F.Cu    0.812 mm Via (169.67|98.83) - Pad U2.14
+MOTION_FLT_N         gegen MOTION_PU          F.Cu    0.368 mm Via (170.94|102.52) - Bahn (170.17|102.09)-(170.17|104.09)
+MOTION_TEMP_FLT_N    gegen MOTION_PU          F.Cu    0.251 mm Via (169.67|98.83) - Bahn (170.17|99.25)-(169.40|100.02)
+MOTION_GATE_DRIVE    gegen BATT_N             F.Cu    0.400 mm Pad R34.2 - Flaeche A2/BATTERY_RETURN; 0.502 mm Via (179.48|110.09) - Flaeche A2/BATTERY_RETURN
+MOTION_GATE_DRIVE    gegen BATT_N             In2.Cu  0.300 mm Bahn (165.12|42.07)-(163.19|44.00) - Flaeche A2/BATTERY_CONTROL_REFERENCE; 0.300 mm Bahn (179.79|42.07)-(165.12|42.07) - Flaeche A2/BATTERY_CONTROL_REFERENCE
+MOTION_GATE_DRIVE    gegen BATT_N             B.Cu    0.502 mm Via (179.48|110.09) - Flaeche A2/BATTERY_RETURN; 0.502 mm Via (186.70|103.20) - Flaeche A2/BATTERY_RETURN
+MOTION_GATE_DRIVE    gegen MOTION_GATE_RC     F.Cu    0.706 mm Pad C400.1 - Bahn (188.70|100.90)-(186.20|98.40); 0.870 mm Pad D415.1 - Pad R400.1

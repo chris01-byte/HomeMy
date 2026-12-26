@@ -1,0 +1,2 @@
+(1) Kein Lebenszeichen: LED „Fehler“ nach 120.0 s, Selbsthaltung nach 700 s noch 1, Protokoll [(0.0, 'POWER_ON'), (0.0, 'PARAM_SAVED'), (120.0, 'LINUX_START_TIMEOUT'), (125.0, 'RECORDING_SAVED')]
+(2) Taster bei 0,1 s, Lebenszeichen läuft weiter, kein POWEROFF_READY: Antriebe gesperrt nach 0.02 s, Selbsthaltung gelöst 90.01 s nach dem Taster; Protokoll [(0.1, 'BUTTON_SHUTDOWN'), (0.11, 'MOTION_STOPPED_PLANNED'), (90.1, 'SHUTDOWN_TIMEOUT'), (90.1, 'POWER_OFF')]

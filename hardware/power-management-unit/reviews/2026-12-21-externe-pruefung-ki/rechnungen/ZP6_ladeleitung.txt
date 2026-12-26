@@ -1,0 +1,12 @@
+Satter Schluss am Ende der Ladeleitung (2 x 1 m):
+   Akku  60 mOhm, 0.75 mm²: 383 A anfangs; 160 °C nach   85 ms, 300 °C nach  186 ms, 1083 °C nach  899 ms; an der Leitung  7.3 kW
+   Akku  60 mOhm, 1.50 mm²: 495 A anfangs; 160 °C nach  191 ms, 300 °C nach  395 ms, 1083 °C nach 1541 ms; an der Leitung  6.1 kW
+   Akku  60 mOhm, 2.50 mm²: 561 A anfangs; 160 °C nach  398 ms, 300 °C nach  794 ms, 1083 °C nach 2683 ms; an der Leitung  4.7 kW
+   Akku 100 mOhm, 0.75 mm²: 281 A anfangs; 160 °C nach  151 ms, 300 °C nach  317 ms, 1083 °C nach 1307 ms; an der Leitung  3.9 kW
+   Akku 100 mOhm, 1.50 mm²: 337 A anfangs; 160 °C nach  398 ms, 300 °C nach  794 ms, 1083 °C nach 2683 ms; an der Leitung  2.8 kW
+   Akku 100 mOhm, 2.50 mm²: 366 A anfangs; 160 °C nach  910 ms, 300 °C nach 1767 ms, 1083 °C nach 5310 ms; an der Leitung  2.0 kW
+Teilschluss 10 A: 0.75 mm²: 160 °C nach 104 s (adiabatisch), 1.50 mm²: 160 °C nach inf s (adiabatisch)
+Teilschluss 20 A: 0.75 mm²: 160 °C nach 26 s (adiabatisch), 1.50 mm²: 160 °C nach 104 s (adiabatisch)
+Teilschluss 30 A: 0.75 mm²: 160 °C nach 12 s (adiabatisch), 1.50 mm²: 160 °C nach 46 s (adiabatisch)
+Schmelzsicherung 5 A am Ladeanschluss: Schmelzintegral einer flinken bis trägen 5-A-Sicherung rund 20..100 A²s (Annahme) -> bei 270 A nach 0.27..1.4 ms, Leitung 0,75 mm² erwärmt sich dabei um höchstens 1.0 K
+Sperrdiode unmittelbar am Ladeanschluss (Kathode zum Akku): Schluss dahinter ohne Station 0 A; Verlust 2 A x 0,55 V = 1.1 W, 8 A x 0,7 V = 5.6 W; Ladespannung am Akku am Ende des Ladens rund 0,3..0,4 V tiefer

@@ -1,0 +1,28 @@
+B07X_einzelfehler_betrieb.py - Einzelfehler, die erst IM BETRIEB eintreten (Roboter ist ein, danach bleibt ein Netz fest auf 0 oder 1).
+
+Der Einzelfehlerlauf des ersten Pruefers setzt jeden Fehler schon beim Anstecken des Akkus; ein Netz, mit dem der Roboter gar nicht erst
+startet, erscheint dort als harmlos.  Hier: normal eingeschaltet, HOLD uebernommen, Startfenster abgelaufen, dann Fehler, dann je ein Reiz.
+Reine Logik nach der Netzliste (eigene Nachbildung, ohne Zeitglieder): Funktion aus() liefert AON_WAKE_EN nach Abklingen aller Vorgaenge.
+
+fehlerfrei: {'bleibt ein': 1, 'Gate': 1, 'HOLD loesen': True, 'langer Druck': True, 'Hauptfehler': True, '3,3-V-Einbruch': True, 'Watchdog': True, 'J22': True, 'Motion-Fehler': True}
+
+Netz                 fest | im Betrieb unwirksam werdende Funktionen (Roboter laeuft zunaechst unveraendert weiter)
+WAKE_EN_OD           1    | Abschalten: HOLD loesen, langer Druck                               Motion: -
+WAKE_RAW_EN          1    | Abschalten: HOLD loesen, langer Druck                               Motion: -
+STARTUP_GRANT        1    | Abschalten: HOLD loesen                                             Motion: -
+ESP_MAIN_HOLD_AON    1    | Abschalten: HOLD loesen                                             Motion: -
+KILL_HOLD_OR         1    | Abschalten: HOLD loesen                                             Motion: -
+WAKE_KILL            1    | Abschalten: HOLD loesen                                             Motion: -
+MAIN_CAPTURE_EN      0    | Abschalten: Hauptfehler                                             Motion: -
+MAIN_FAULT_N         1    | Abschalten: Hauptfehler                                             Motion: -
+MAIN_FAULT_ASSERTED  0    | Abschalten: Hauptfehler                                             Motion: -
+MAIN_FAULT_ANY       0    | Abschalten: Hauptfehler                                             Motion: -
+MAIN_FAULT_SET_N     1    | Abschalten: Hauptfehler                                             Motion: -
+AON_WAKE_EN          1    | Abschalten: HOLD loesen, langer Druck, Hauptfehler, 3,3-V-Einbruch  Motion: -
+ESP_WDO_N            1    | Abschalten: -                                                       Motion: Watchdog
+MOTION_PERMIT        1    | Abschalten: -                                                       Motion: J22
+MOTION_LOCAL_OK      1    | Abschalten: -                                                       Motion: Watchdog, J22
+MOTION_FAULTS_OK     1    | Abschalten: -                                                       Motion: Motion-Fehler
+MOTION_CLEAR_N       1    | Abschalten: -                                                       Motion: Watchdog, J22, Motion-Fehler
+MOTION_ARMED         1    | Abschalten: -                                                       Motion: Watchdog, J22, Motion-Fehler
+MOTION_GATE_EN       1    | Abschalten: -                                                       Motion: Watchdog, J22, Motion-Fehler

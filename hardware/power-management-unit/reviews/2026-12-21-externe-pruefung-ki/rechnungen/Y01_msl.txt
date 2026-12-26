@@ -1,0 +1,53 @@
+Klasse 1 (20 Nummern von TI)
+   ESD2CAN24DBZRQ1      D40                                        esd2can24-q1.pdf S. 16  Level-1-260C-UNLIM  Active/Production
+   LM339BIPWR           U32                                        lm339b.pdf S. 29  Level-1-260C-UNLIM  Active/Production
+   SN74AHCT1G125DBVR    U14                                        sn74ahct1g125.pdf S. 13  Level-1-260C-UNLIM  Active/Production
+   SN74LVC1G11DBVR      U25 U28 U29 U50 U54 U57 U63                sn74lvc1g11.pdf S. 18  Level-1-260C-UNLIM  Active/Production
+   SN74LVC1G14DBVR      U20 U53 U56 U59                            sn74lvc1g14.pdf S. 17  Level-1-260C-UNLIM  Active/Production
+   SN74LVC1G17DBVR      U61 U62 U64                                sn74lvc1g17.pdf S. 15  Level-1-260C-UNLIM  Active/Production
+   SN74LVC1G32DBVR      U22 U58                                    sn74lvc1g32.pdf S. 20  Level-1-260C-UNLIM  Active/Production
+   SN74LVC1G74DCUR      U18 U23 U27 U55                            sn74lvc1g74.pdf S. 15  Level-1-260C-UNLIM  Active/Production
+   SN74LVC2G00DCUR      U19 U24                                    sn74lvc2g00.pdf S. 13  Level-1-260C-UNLIM  Active/Production
+   TCAN1042HGVDRQ1      U13                                        tcan1042hgv-q1.pdf S. 34  Level-1-260C-UNLIM  Active/Production
+   TLV1117LV33DCYR      U12                                        tlv1117lv.pdf S. 18  Level-1-260C-UNLIM  Active/Production
+   TLV3011BIDBVR        U5                                         tlv3011b.pdf S. 30  Level-1-260C-UNLIM  Active/Production
+   TMUX1511PWR          U60 U65                                    tmux1511.pdf S. 31  Level-1-260C-UNLIM  Active/Production
+   TPS22943DCKR         U401                                       tps22943.pdf S. 18  Level-1-260C-UNLIM  Active/Production
+   TPS26631RGER         U3 U4                                      tps2663.pdf S. 43  Level-1-260C-UNLIM  Active/Production
+   TPS3431SDRBR         U51                                        tps3431.pdf S. 23  Level-1-260C-UNLIM  Active/Production
+   TPS3808G01DBVR       U36                                        tps3808.pdf S. 19  Level-1-260C-UNLIM  Active/Production
+   TPS3839G33DBZR       U26                                        tps3839.pdf S. 20  Level-1-260C-UNLIM  Active/Production
+   TPS3839K33DBZR       U17                                        tps3839.pdf S. 20  Level-1-260C-UNLIM  Active/Production
+   UCC27511DBVR         U33                                        ucc27511.pdf S. 30  Level-1-260C-UNLIM  Active/Production
+Klasse 2 (5 Nummern von TI)
+   INA228AIDGSR         U11                                        ina228.pdf S. 41  Level-2-260C-1 YEAR  Active/Production
+   LM74930QRGERQ1       U1                                         lm74930-q1.pdf S. 35  Level-2-260C-1 YEAR  Active/Production
+   REF5025IDR           U31                                        ref5025.pdf S. 35  Level-2-260C-1 YEAR  Active/Production
+   TPS48110AQDGXRQ1     U2                                         tps4811-q1.pdf S. 44  Level-2-260C-1 YEAR  Active/Production
+   TPS7A4001DGNR        U30                                        tps7a4001.pdf S. 16  Level-2-260C-1 YEAR  Active/Production
+Klasse 3 (1 Nummern von TI)
+   TPD1E10B06DYAR       D400 D401 D402 D403 D407 D408 D409 D410    tpd1e10b06.pdf S. 22  Level-3-260C-168 HR  Active/Production
+Uebrige Halbleiter: Textstellen zur Feuchteklasse
+   1N4148WS-E3-08         D65 D66                              S. 1: LINKS TO ADDITIONAL RESOURCES • Moisture sensitivity level (MSL) 1
+   2N7002,215             Q41 Q42                              KEINE ANGABE (halbleiter/2n7002)
+   BAT46WS-E3-08          D64                                  S. 1: • Moisture Sensitivity Level (MSL) 1
+   BAT54S,215             D416                                 KEINE ANGABE (halbleiter/bat54s)
+   BSS138BK,215           Q20 Q21                              KEINE ANGABE (halbleiter/bss138bk)
+   BSS84,215              Q43                                  KEINE ANGABE (halbleiter/bss84)
+   BZT52C15-7-F           D415                                 S. 1:  Ideally Suited for Automated Assembly Processes  Moisture Sensitivity: Level 1 per J-STD-020
+   BZT52H-C15,115         D62                                  KEINE ANGABE (halbleiter/bzt52h)
+   ESP32-S3-WROOM-1-N8    U10                                  S. 47: environment of < 40 °C and 90%RH. The module is rated at the moisture sensitivity level (MSL) of 3.
+   IPT015N10N5ATMA1       Q40                                  KEINE ANGABE (halbleiter/ipt015n10n5)
+   LT3014BIS5#TRPBF       U15                                  KEINE ANGABE (nutzer/LT3014B)
+   LTC2954ITS8-1#TRPBF    U16                                  KEINE ANGABE (nutzer/LTC2954)
+   LTC6993IS6-1#TRPBF     U21                                  KEINE ANGABE (nutzer/LTC6993)
+   MBR10100-M3/4W         D63                                  KEINE ANGABE (halbleiter/mbr10100)
+   MBR140SFT1G            D411 D412 D413 D414                  KEINE ANGABE (halbleiter/mbr140sf)
+   MMBT3904,215           Q11 Q44                              KEINE ANGABE (halbleiter/mmbt3904)
+   PMEG10020ELRX          D405 D406                            KEINE ANGABE (halbleiter/pmeg10020elr)
+   PSMN1R0-100ASFJ        Q1 Q2 Q3 Q4 Q5 Q6                    KEINE ANGABE (halbleiter/psmn1r0-100asf)
+   PSMN1R4-100ASEJ        Q7 Q8 Q9 Q10                         KEINE ANGABE (halbleiter/psmn1r4-100ase)
+   PTVS1-043C-H           D1 D2                                S. 4: MSL JESD22-A113, Level 1
+   SMCJ43A                D60 D61                              S. 1: • Meets MSL level 1, per J-STD-020, LF maximum peak
+   STPS3H100U             D404                                 KEINE ANGABE (halbleiter/stps3h100)
+   VOS618A-3T             U34 U35 U400                         S. 8: 200 Moisture sensitivity level 1, according to J-STD-020

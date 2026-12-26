@@ -1,0 +1,797 @@
+"""Lässt die echte HomeMY-Software durch eine virtuelle Wohnung fahren und nimmt die Fahrt für die App auf.
+
+Aufruf (ROS, Pakete und Herstellertreiber gesourct):
+    python3 fahrt.py kartieren --lager ~/fahrsim/zuhause_1
+    python3 fahrt.py raum --ziel kueche --lager ~/fahrsim/zuhause_1 [--l2]
+
+kartieren: Ein nachgebildeter Mensch fährt am Controller durch alle Räume, SLAM baut die Karte. Danach liegen Karte,
+           Räume und Endlage im Lager.
+raum:      Neustart an der Endlage aus dem Lager, dann „fahre in Raum ...“ wie aus der HomeMY-App.
+
+Diese Datei spielt Mensch und App. Alles andere ist die unveränderte Roboter-Software gegen nachgebildete Geräte.
+"""
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+import signal
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
+from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
+from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
+from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue  # noqa: E402
+from rcl_interfaces.srv import SetParameters  # noqa: E402
+from rclpy.executors import SingleThreadedExecutor  # noqa: E402
+from rclpy.qos import QoSProfile  # noqa: E402
+from rclpy.time import Time  # noqa: E402
+from std_msgs.msg import String  # noqa: E402
+from std_srvs.srv import Trigger  # noqa: E402
+
+from homemy_simulation.home import Home  # noqa: E402
+
+from rekorder import LATCHED, Rekorder, drehen  # noqa: E402
+from tueren import durchfahrten  # noqa: E402
+
+APP = REPO / "tools" / "fahrsimulation_app" / "daten"
+WELTEN = REPO / "src" / "homemy_simulation" / "worlds"
+BEFEHL = {"modus": "/homemy/mapping_mode/command_json", "karte": "/homemy/map_manager/command_json",
+          "raeume": "/homemy/room_manager/command_json", "mission": "/homemy/mission/command_json"}
+STATUS = {"modus": "/homemy/mapping_mode/status_json", "karte": "/homemy/map_manager/status_json",
+          "raeume": "/homemy/room_manager/status_json", "mission": "/homemy/mission/status_json",
+          "ortung": "/homemy/localization/status_json", "tor": "/homemy/motion_gate/status_json"}
+
+
+ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten des L2, die zu alt bei ihm ankommen
+# Öfter als das, und der Auftrag gelang nicht: Schuld war der Rechner. Auf GitHub stand der Roboter so mit 241 alten Meldungen drei
+# Minuten in einer Tür, durch die er am selben Tag ohne eine einzige fuhr (25.12.2026). Eigener Rückgabewert, wie EX_TEMPFAIL.
+ZU_LANGSAM, RECHNER_ZU_LANGSAM = 100, 75
+# Auf dem Roboter hat die Software den Rechner für sich, hier teilt sie ihn mit der nachgebildeten Welt. Als der Prüfrechner
+# zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
+EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
+         "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch", "velocity_smoother", "motion_gate")
+
+
+def eingriffe(protokoll):
+    """Wie oft musste etwas eingreifen? Aus dem Protokoll der Software: Riegel des L2 nach der ersten Freigabe zu, zurückgesetzt, neuer Anlauf."""
+    riegel, offen = 0, False
+    for zeile in protokoll.splitlines():
+        if "stop latch open" in zeile:
+            offen = True
+        elif offen and "stop latch closed" in zeile:
+            riegel, offen = riegel + 1, False
+    return dict(l2_riegel=riegel, zurueck=protokoll.count("goes back on the way it has just come"), neue_anlaeufe=protokoll.count("Goal failed"),
+                zu_spaet=protokoll.count(ZU_SPAET))
+
+
+NORMAL = ("observation buffer", "Aborting handle", "No goal checker", "No progress checker")      # beim Wechsel des Reglers und beim Start
+
+
+def mitschrift(protokoll, t0, dauer, pause=10.0):
+    """Was Schutz, Türregel und Ortung während der Fahrt gemeldet haben und alle Warnungen, mit der Zeit der Fahrt.
+
+    Dieselbe Meldung innerhalb von ``pause`` Sekunden steht nur einmal da, mit ihrer Anzahl."""
+    zeilen, offen = [], {}
+    for zeile in protokoll.splitlines():
+        teile = re.match(r"\[(\w+)-\d+\] \[(\w+)\] \[([\d.]+)\] \[[^\]]*\]: (.*)", zeile)
+        if not teile or any(n in zeile for n in NORMAL) or not t0 <= float(teile[3]) <= t0 + dauer:
+            continue
+        wer, art, zeit, text = teile[1], teile[2], float(teile[3]) - t0, teile[4]
+        if art == "INFO" and wer not in ("stop_latch", "door_path", "localization_manager", "l2_filter"):
+            continue
+        dieselbe = offen.get(schluessel := (wer, re.sub(r"[-+\d.]+", "", text)))
+        if dieselbe and zeit - dieselbe[4] < pause:
+            dieselbe[3:] = dieselbe[3] + 1, zeit
+        else:
+            zeilen.append([zeit, wer, text[:200], 1, zeit])
+            offen[schluessel] = zeilen[-1]
+    return "\n".join(f"  {von:6.1f} {wer}: {text}" + (f"  ({mal}-mal bis {bis:.1f})" if mal > 1 else "") for von, wer, text, mal, bis in zeilen)
+
+
+def tuerregel(meldungen, hoechstens=80):
+    """Was die Türregel gemessen hat, sooft sich etwas änderte: worauf sie wartet, welcher Regler fährt und wo Klinken stehen."""
+    zeilen, alt = [], None
+    for zeile in meldungen:
+        zeit, meldung = zeile.split(" ", 1)
+        meldung = json.loads(meldung)
+        klinken = [(n, "hinter" if wo > 0 else "vor", "links" if seite > 0 else "rechts", von, bis)
+                   for n, tuer in enumerate(meldung["doors"], 1) for wo, seite, von, bis, _ in tuer["stands_out_where"]]
+        neu = meldung["waiting"], meldung["controller"], [(n, wo, seite, round(20 * von), round(20 * bis)) for n, wo, seite, von, bis in klinken]
+        if neu != alt:
+            alt = neu
+            zeilen.append(f"  {float(zeit):6.1f} {meldung['controller']}, wartet auf „{meldung['waiting']}“" + "".join(
+                f", {n}. Tür: Klinke {100 * von:.0f} bis {100 * bis:.0f} cm {wo} der Wand {seite}" for n, wo, seite, von, bis in klinken))
+    return "\n".join(zeilen[-hoechstens:])
+
+
+def auszug(protokoll, letzte=60):
+    """Jede Warnung beim ersten Mal, dann das Ende. Ohne die Kostenkarten, die fünfmal je Sekunde dasselbe melden."""
+    zeilen = [z for z in protokoll.splitlines() if "observation buffer" not in z and "CMD:" not in z]
+    neu, gesehen = [], set()
+    for zeile in zeilen[:-letzte]:
+        ohne_zahlen = re.sub(r"[\d.]+", "", zeile)
+        if re.search(r"\[(WARN|ERROR|FATAL)\]|Traceback|Error:", zeile) and ohne_zahlen not in gesehen:
+            gesehen.add(ohne_zahlen)
+            neu.append(zeile)
+    return "\n".join([*neu, "[...]", *zeilen[-letzte:]])
+
+
+class Gescheitert(Exception):
+    pass
+
+
+def programme(domaene, namen):
+    """Die Ordner in /proc der Programme dieser Fahrt, die so heißen."""
+    for p in Path("/proc").iterdir():
+        try:
+            if p.name.isdigit() and f"ROS_DOMAIN_ID={domaene}".encode() in (p / "environ").read_bytes().split(b"\0"):
+                teile = [Path(teil).name for teil in (p / "cmdline").read_text(errors="replace").split("\0") if "/lib/" in teil]
+                if any(name in teile for name in namen):
+                    yield p
+        except OSError:
+            continue
+
+
+def vorrang(domaene):
+    """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
+    for p in programme(domaene, EILIG):
+        try:
+            for faden in (p / "task").iterdir():
+                os.setpriority(os.PRIO_PROCESS, int(faden.name), -10)
+        except OSError:
+            continue
+    for faden in os.listdir("/proc/self/task"):
+        os.setpriority(os.PRIO_PROCESS, int(faden), 10)
+
+
+class Fahrt:
+    def __init__(self, stack, welt, start):
+        self.stack, self.welt, self.start, self.n = stack, welt, tuple(start), 0
+        self.node = stack["node"]
+        self.executor = SingleThreadedExecutor(context=stack["context"])
+        self.executor.add_node(self.node)
+        self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
+        self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
+        self.gesagt = ""
+        self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
+        alle = QoSProfile(depth=50, reliability=LATCHED.reliability, durability=LATCHED.durability)
+        for k, t in STATUS.items():
+            self.node.create_subscription(String, t, lambda m, k=k: self._status(k, json.loads(m.data)), alle)
+        self.node.create_subscription(String, "/homemy/sim/operator_status", lambda m: setattr(self, "bediener", json.loads(m.data)), 10)
+        self.node.create_subscription(String, "/homemy/sim/status_json", lambda m: setattr(self, "anlage", json.loads(m.data)), 10)
+        self.rek = Rekorder(self.node, start)
+
+    def _status(self, von, meldung):
+        self.status[von] = meldung
+        if meldung.get("request_id"):
+            self.antworten[meldung["request_id"]] = meldung
+        if von == "mission" and self.rek.t0 is not None and meldung.get("message") not in ("", None, self.gesagt):
+            self.gesagt = meldung["message"]                # steht so in der HomeMY-App
+            self.rek.sagt(self.gesagt)
+
+    def warte(self, sekunden):
+        ende = time.monotonic() + sekunden
+        while time.monotonic() < ende:
+            self.executor.spin_once(timeout_sec=0.02)
+
+    def bis(self, wahr, frist, was):
+        ende = time.monotonic() + frist
+        while time.monotonic() < ende:
+            self.executor.spin_once(timeout_sec=0.02)
+            if wahr():
+                return
+        raise Gescheitert(f"nach {frist:.0f} s nicht erreicht: {was}")
+
+    def befehl(self, wohin, frist=20.0, **inhalt):
+        self.n += 1
+        kennung = f"fahrt-{self.n}"
+        self.senden[wohin].publish(String(data=json.dumps(dict(inhalt, request_id=kennung))))
+        self.bis(lambda: kennung in self.antworten, frist, f"Antwort auf {inhalt.get('command')}, letzte Meldung: {self.status.get(wohin)}")
+        antwort = self.antworten.pop(kennung)
+        if not antwort.get("ok"):
+            raise Gescheitert(f"{inhalt.get('command')} abgelehnt: {antwort.get('message')}")
+        return antwort
+
+    def lage(self):
+        z = self.rek.zustand
+        return z["x"] + 0.0906 * math.cos(z["yaw"]), z["y"] + 0.0906 * math.sin(z["yaw"]), z["yaw"]
+
+    def zu_karte(self, x, y):
+        sx, sy, w = self.start_karte
+        dx, dy = x - sx, y - sy
+        return math.cos(w) * dx + math.sin(w) * dy, -math.sin(w) * dx + math.cos(w) * dy
+
+
+def enge_tueren(welt):
+    return [(d["name"], d["box"]) for d in welt["doors"] if max(d["box"][1] - d["box"][0], d["box"][3] - d["box"][2]) < 0.75]
+
+
+def in_der_tuer(box, lage):
+    """(steht die Achse gerade zwischen den Pfosten, wie weit ist sie weg, liegt die Tür quer zu y)"""
+    (x0, x1, y0, y1), (x, y, w) = box, lage
+    quer = x1 - x0 < y1 - y0                                                # die Wand steht quer zu x
+    weg, seite, vorn = x - (x0 + x1) / 2, y - (y0 + y1) / 2, math.cos(w)
+    if not quer:
+        weg, seite, vorn = seite, weg, math.sin(w)
+    return abs(vorn) > 0.9 and abs(seite) < 0.15 and -0.02 < math.copysign(weg, weg * vorn) < 0.12, math.hypot(weg, seite), quer
+
+
+class Springer:
+    """Setzt die Ortung in jeder engen Tür einmal auf die andere Seite der wahren Lage, ``weite`` m daneben.
+
+    Am 24.12.2026 sprang sie zwischen den Pfosten von selbst, von 2,8 cm auf der einen auf 3,6 cm auf der anderen Seite. Der
+    Roboter fand die Tür nicht wieder und blieb darin stehen.
+    """
+
+    def __init__(self, f, weite):
+        self.f, self.weite, self.war = f, weite, None
+        self.tueren = enge_tueren(f.welt)
+        self.setzen = f.node.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
+        f.node.create_timer(0.05, self.schauen)
+
+    def schauen(self):
+        lage = self.f.lage()                                                # die Achse
+        for name, box in self.tueren:
+            darin, weit, quer = in_der_tuer(box, lage)
+            if self.war == name and weit > 0.9:
+                self.war = None
+            if self.war != name and darin:
+                self.war = name
+                self.springen(name, lage, int(quer))
+
+    def springen(self, name, wahr, achse):
+        """achse: 0 oder 1, x oder y der Wohnung, zur Seite in dieser Tür."""
+        kx, ky, dreh = self.f.rek.kartenlage()                              # die Karte in der Wohnung
+        t = self.f.rek.puffer.lookup_transform("map", "base_link", Time()).transform
+        glaubt = drehen([[t.translation.x, t.translation.y]], dreh)[0] + (kx, ky)
+        fehler = glaubt[achse] - wahr[achse]
+        neu = [wahr[0], wahr[1]]
+        neu[achse] -= math.copysign(self.weite, fehler)
+        (x, y), = drehen([[neu[0] - kx, neu[1] - ky]], -dreh)
+        m = PoseWithCovarianceStamped()
+        m.header.frame_id, m.header.stamp = "map", self.f.node.get_clock().now().to_msg()
+        m.pose.pose.position.x, m.pose.pose.position.y, m.pose.pose.orientation = float(x), float(y), t.rotation
+        m.pose.covariance[0] = m.pose.covariance[7] = 0.01 ** 2
+        m.pose.covariance[35] = math.radians(0.5) ** 2
+        self.setzen.publish(m)
+        weit = 100 * (abs(fehler) + self.weite)
+        self.f.rek.ereignis(f"{name}: Ortung absichtlich um {weit:.1f} cm zur Seite versetzt.".replace(".", ",", 1), quelle="Prüfung")
+
+
+class Ausfall:
+    """In jedem Auftrag kommt nach 1,5 m so viele Sekunden lang nichts vom L2, als startete er sich nach einer Störung neu."""
+
+    def __init__(self, f, dauer):
+        self.f, self.dauer, self.auftrag, self.ab, self.bis = f, dauer, None, 0.0, None
+        f.node.create_timer(0.1, self.schauen)
+
+    def schauen(self):
+        jetzt, weg = time.monotonic(), self.f.rek.zustand["travel"]
+        if self.auftrag != self.f.auftrag:
+            self.auftrag, self.ab = self.f.auftrag, weg + 1.5
+        if self.ab is not None and weg >= self.ab:
+            self.ab, self.bis = None, jetzt + self.dauer
+            self.signal(signal.SIGSTOP)
+            self.f.rek.ereignis(f"Der L2 liefert absichtlich {self.dauer:.0f} s lang nichts.", quelle="Prüfung")
+        if self.bis is not None and jetzt >= self.bis:
+            self.ende()
+            self.f.rek.ereignis("Der L2 liefert wieder.", quelle="Prüfung")
+
+    def signal(self, welches):
+        for p in programme(self.f.node.context.get_domain_id(), ["l2_driver"]):
+            os.kill(int(p.name), welches)
+
+    def ende(self):
+        """Auch wenn die Fahrt vorher endet: Ein angehaltenes Programm lässt sich nicht beenden."""
+        if self.bis is not None:
+            self.bis = None
+            self.signal(signal.SIGCONT)
+
+
+class Funkabriss:
+    """Beim Kartieren reißt der Funk zum Controller ab, während die Person vorwärts drückt, je Fahrt dreimal für so viele Sekunden.
+
+    Der Joystick-Treiber wiederholt dann die letzte Richtung. HomeMY muss stehen, bis der Funk wieder da ist, und danach
+    weiterfahren (Entscheidung des Projektinhabers, docs/decisions/2026-12-25-stop-when-the-controller-is-lost.md).
+    """
+
+    WEITER = 0.15           # m darf er danach noch rollen
+    ALLE = 4.0              # m zwischen zwei Abrissen
+
+    def __init__(self, f, dauer):
+        self.f, self.dauer, self.noch, self.ab, self.bis = f, dauer, 3, 2.0, None
+        self.zuegig = self.los = self.steht = None
+
+    def setzen(self, weg):
+        set_parameter(self.f.stack, "homemy_sim_controller", "radio_lost", weg)
+
+    def schauen(self):
+        jetzt, z = time.monotonic(), self.f.rek.zustand
+        if self.bis is None:
+            self.zuegig = (self.zuegig or jetzt) if z["v"] > 0.1 else None
+            if self.noch and z["travel"] >= self.ab and self.zuegig and jetzt - self.zuegig > 1.0:
+                self.noch, self.los, self.steht, self.bis = self.noch - 1, z["travel"], None, jetzt + self.dauer
+                self.setzen(True)
+                self.f.rek.ereignis("Der Funk zum Controller reißt ab. Der Treiber ruft weiter „vorwärts“.", quelle="Prüfung")
+            return
+        weiter = self.f.rek.zustand["travel"] - self.los
+        if self.steht is None and abs(z["v"]) < 0.003:
+            self.steht = jetzt
+            self.f.rek.ereignis(f"HomeMY steht nach {100 * weiter:.0f} cm.", quelle="Prüfung")
+        if weiter > self.WEITER and self.noch >= 0 and not self.f.ohne_waechter:
+            raise Gescheitert(f"rollt ohne Funk weiter, schon {100 * weiter:.0f} cm")
+        if jetzt >= self.bis:
+            self.setzen(False)
+            self.ab, self.bis, self.zuegig = z["travel"] + self.ALLE, None, None
+            self.f.rek.ereignis("Der Funk ist wieder da.", quelle="Prüfung")
+
+
+class Nothalt:
+    """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang. Danach darf sich nichts bewegen, bis ein
+    neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
+
+    knopf:    Die Software erfährt davon, wie später von der PMU.
+    schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
+    schieben: Wie schalter, und jemand rollt den Roboter zurück, so weit es geht, und dreht ihn ein wenig. Die Räder melden davon nichts.
+    ziel:     Wie schieben, aber erst am Ziel des Auftrags und nur ein Stück. Der nächste Auftrag beginnt von dort.
+    motor:    Kein Not-Halt: Der linke Fahrmotor schaltet sich ab und antwortet weiter. HomeMY muss es merken und beide anhalten, sonst
+              dreht ihn der rechte um das stehende Rad. Danach drückt ein Mensch den Not-Halt und löst ihn, das löscht den Alarm.
+    """
+
+    MOTOR_GRAD = 10.0       # höchstens so weit darf er sich nach dem Ausfall eines Motors noch drehen
+
+    SCHUEBE = {"push_m": (-0.45, -0.40, -0.35, -0.30, -0.25), "push_deg": (12.0, -12.0, 8.0, -8.0)}       # der erste, für den Platz ist
+    AM_ZIEL = {"push_m": (-0.10, -0.06), "push_deg": (20.0, -20.0)}
+
+    ARTEN = {"knopf": ("lifecycle_bridge", "estop_pressed", True, "emergency_stop", "Not-Halt gedrückt, mitten in der"),
+             "schalter": ("homemy_sim_base", "motor_power", False, "motor_power_lost", "Not-Halt am Schalter, die Motoren sind ohne Strom, mitten in der")}
+    ARTEN["schieben"] = ARTEN["schalter"]
+    ARTEN["motor"] = ("homemy_sim_base", "left_motor_fault", "alarm", "motor_fault", "Der linke Fahrmotor schaltet sich ab, mitten in der")
+
+    def __init__(self, f, arten):
+        self.f, self.arten, self.auftrag, self.art, self.seit, self.stand = f, arten, 0, None, None, None
+        self.dienste = {art[0]: f.node.create_client(SetParameters, f"/{art[0]}/set_parameters") for art in self.ARTEN.values()}
+        f.bis(lambda: all(d.service_is_ready() for d in self.dienste.values()), 20, "Schalter für den Not-Halt")
+
+    def schauen(self):
+        """Zehnmal je Sekunde während eines Auftrags: ist es so weit?"""
+        if self.auftrag == self.f.auftrag or len(self.arten) < self.f.auftrag or self.arten[self.f.auftrag - 1] not in self.ARTEN:
+            return
+        for name, box in enge_tueren(self.f.welt):
+            if in_der_tuer(box, self.f.lage())[0]:
+                self.auftrag, self.art, self.seit = self.f.auftrag, self.ARTEN[self.arten[self.f.auftrag - 1]], time.monotonic()
+                self.stand = self.f.lage()
+                self.setzen(self.art[1], self.art[2])
+                self.f.rek.ereignis(f"{self.art[4]} {name}.", quelle="Prüfung")
+
+    def setzen(self, name, wert):
+        wert = (ParameterValue(type=ParameterType.PARAMETER_BOOL, bool_value=wert) if isinstance(wert, bool)
+                else ParameterValue(type=ParameterType.PARAMETER_STRING, string_value=wert) if isinstance(wert, str)
+                else ParameterValue(type=ParameterType.PARAMETER_DOUBLE, double_value=wert))
+        return self.dienste[self.art[0]].call_async(SetParameters.Request(parameters=[Parameter(name=name, value=wert)]))
+
+    def am_ziel(self):
+        """Der Roboter ist angekommen."""
+        if self.arten[self.f.auftrag - 1:self.f.auftrag] != ["ziel"]:
+            return
+        self.art = self.ARTEN["schalter"]
+        self.setzen(self.art[1], self.art[2])
+        self.f.rek.ereignis("Not-Halt am Schalter, die Motoren sind ohne Strom.", quelle="Prüfung")
+        self.f.warte(4.0)
+        self.schieben(self.AM_ZIEL)
+        self.f.warte(1.0)
+        self.setzen(self.art[1], not self.art[2])
+        self.f.rek.ereignis("Not-Halt gelöst.", quelle="Prüfung")
+        self.f.warte(5.0)
+        self.wiedergefunden()
+
+    def wiedergefunden(self):
+        self.f.bis(lambda: self.f.status["ortung"].get("ready"), 60, "die Ortung nach dem Schieben")
+        self.f.rek.unwissend.append((self.geschoben_um, self.f.rek.jetzt()))
+        weit = 100 * self.f.rek.ortungsfehler()[-1, 1]
+        self.f.rek.ereignis(f"HomeMY weiß wieder, wo er steht, auf {weit:.0f} cm genau.")
+
+    def schieben(self, schuebe):
+        getan, self.geschoben_um = {}, self.f.rek.jetzt()
+        for name, werte in schuebe.items():
+            for wert in werte:
+                ruf = self.setzen(name, wert)
+                self.f.bis(ruf.done, 10.0, "Antwort der Simulation")
+                if ruf.result().results[0].successful:
+                    getan[name] = wert
+                    break
+            else:
+                raise Gescheitert(f"ließ sich nicht schieben: {ruf.result().results[0].reason}")
+        self.f.rek.ereignis(f"Jemand rollt HomeMY von Hand {-100 * getan['push_m']:.0f} cm zurück und dreht ihn um {abs(getan['push_deg']):.0f}°. "
+                            "Die Räder merken davon nichts.", quelle="Prüfung")
+
+    def loesen(self):
+        """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""
+        if self.seit is None:
+            return False
+        self.f.warte(max(0.0, 8.0 - (time.monotonic() - self.seit)))
+        geschoben, motor = (self.arten[self.f.auftrag - 1] == art for art in ("schieben", "motor"))
+        if geschoben:
+            self.schieben(self.SCHUEBE)
+            self.f.warte(1.0)
+        if motor:
+            grad = abs(math.degrees(math.remainder(self.f.lage()[2] - self.stand[2], 2.0 * math.pi)))
+            gemerkt, weit = self.f.status["mission"]["mission"]["result"] == self.art[3], f"{grad:.1f}".replace(".", ",")
+            self.f.rek.ereignis(f"HomeMY hat es {'gemerkt und steht' if gemerkt else 'nicht gemerkt'}. "
+                                f"Er hat sich danach noch um {weit}° gedreht.")
+            if grad > self.MOTOR_GRAD:
+                raise Gescheitert(f"nach dem Ausfall eines Motors noch um {grad:.0f}° gedreht")
+            self.setzen("motor_power", False)
+            self.f.rek.ereignis("Ein Mensch drückt den Not-Halt. Das löscht den Alarm des Motors.", quelle="Prüfung")
+            self.f.warte(3.0)
+        self.seit, vorher = None, self.f.lage()
+        self.setzen(*(("motor_power", True) if motor else (self.art[1], not self.art[2])))
+        self.f.rek.ereignis("Not-Halt gelöst.", quelle="Prüfung")
+        self.f.warte(12.0)
+        nachher, auftrag = self.f.lage(), self.f.status["mission"]["mission"]
+        weit = math.hypot(nachher[0] - vorher[0], nachher[1] - vorher[1])
+        if weit > 0.005 or abs(nachher[2] - vorher[2]) > math.radians(0.5):
+            raise Gescheitert(f"nach dem Not-Halt {100 * weit:.1f} cm von selbst gefahren")
+        if (auftrag["state"], auftrag["result"]) != ("canceled", self.art[3]):
+            raise Gescheitert(f"nach dem Not-Halt endete der Auftrag mit {auftrag['state']}, {auftrag['result']}")
+        self.f.rek.ereignis("12 Sekunden später: HomeMY steht noch genau dort und wartet auf einen neuen Auftrag.")
+        if geschoben:
+            self.wiedergefunden()
+        return True
+
+
+class Begegnungen:
+    """Menschen, die dem Roboter begegnen, je Auftrag höchstens einer (begegnungen.json): Er kommt, sobald der Roboter nahe genug ist,
+    bleibt eine Weile und geht wieder."""
+
+    def __init__(self, f, namen, vorrat):
+        self.f, self.namen, self.vorrat, self.auftrag, self.bis, self.art = f, namen, vorrat, 0, None, None
+        self.senden = f.node.create_publisher(String, "/homemy/sim/people_json", 10)
+
+    def losschicken(self, name, weg, schaut=None):
+        self.senden.publish(String(data=json.dumps(dict(name=name, way=weg, face=schaut))))
+
+    def schauen(self):
+        """Zehnmal je Sekunde während eines Auftrags."""
+        f, jetzt = self.f, time.monotonic()
+        if self.bis is not None and jetzt >= self.bis:
+            self.bis = None
+            if self.art["geht"]:
+                self.losschicken(self.name, self.art["geht"])
+                f.rek.ereignis("Der Mensch geht wieder.", quelle="Prüfung")
+        name = self.namen[f.auftrag - 1] if f.auftrag <= len(self.namen) else ""
+        if self.auftrag == f.auftrag or not name:
+            return
+        art = self.vorrat[name]
+        if math.dist(f.lage()[:2], art["an"]) > art["wenn_naeher_m"] > 0.0:
+            return
+        self.auftrag, self.art, self.name = f.auftrag, art, mensch(name)
+        weg = sum(math.dist(a, b) for a, b in zip([art["steht"][:2], *art["kommt"]], art["kommt"]))
+        self.bis = jetzt + weg / 0.8 + art["bleibt_s"]
+        if art["kommt"]:
+            self.losschicken(self.name, art["kommt"], art.get("schaut"))
+        f.rek.ereignis(f"Ein Mensch {art['was']}.", quelle="Prüfung")
+
+
+def mensch(begegnung):
+    """Der Name, unter dem die nachgebildete Welt ihn kennt"""
+    return "Mensch " + begegnung
+
+
+def winkel(w):
+    """Zwischen -π und +π, auch nach dem Runden."""
+    return max(-3.1415, min(3.1415, round(math.atan2(math.sin(w), math.cos(w)), 4)))
+
+
+def ziel(raum):
+    return raum.get("ziel") or [(raum["box"][0] + raum["box"][1]) / 2, (raum["box"][2] + raum["box"][3]) / 2, 0.0]
+
+
+def kartieren(f, args):
+    rek = f.rek
+    f.bis(lambda: rek.zustand and "tor" in f.status and "modus" in f.status, 60, "Software läuft")
+    vorrang(f.node.context.get_domain_id())
+    # Auch bis das Kartieren freigegeben ist: Auf einem langsamen Rechner kam „enable“ zu früh und wurde abgelehnt (GitHub, 25.12.2026).
+    f.bis(lambda: (m := f.status["modus"]["mapping_mode"])["controller_connected"] and not m["enable_block_reason"], 60, "Kartiermodus bereit")
+    f.warte(2.0)
+    rek.beginnen()
+    rek.ereignis("Alles gestartet. Der Kartiermodus wird eingeschaltet.")
+    f.befehl("modus", command="enable")
+    gesamt, zuletzt = len(f.welt["mapping_route"]["waypoints"]), None
+    set_parameter(f.stack, "homemy_sim_controller", "driving", True)
+    ende = time.monotonic() + args.frist
+    funk = Funkabriss(f, args.funkabriss) if args.funkabriss else None
+    bewegt = time.monotonic(), None
+    while not (f.bediener and f.bediener["done"]):
+        f.warte(0.05 if funk else 0.2)
+        if funk:
+            funk.schauen()
+        # Wer schon drückt, wenn die Motoren erst Strom bekommen, muss einmal loslassen (Regel 6 der Bewegungsfreigabe). Ein Mensch merkt
+        # das und drückt neu. Dieser hier hielt auf einem langsamen Rechner zehn Minuten lang fest (GitHub, 25.12.2026).
+        lage = tuple(round(rek.zustand[k], 2) for k in ("x", "y", "yaw"))
+        if lage != bewegt[1] or funk and funk.bis is not None:
+            bewegt = time.monotonic(), lage
+        elif time.monotonic() - bewegt[0] > 5.0:
+            rek.ereignis(f"Er rührt sich nicht ({', '.join(f.status['tor']['reasons']) or 'Freigabe offen'}): Der Mensch lässt los und drückt neu.")
+            set_parameter(f.stack, "homemy_sim_controller", "driving", False)
+            f.warte(0.5)
+            set_parameter(f.stack, "homemy_sim_controller", "driving", True)
+            bewegt = time.monotonic(), None
+        raum = next((r["titel"] for r in f.welt["rooms"].values()
+                     if r["box"][0] <= rek.zustand["x"] <= r["box"][1] and r["box"][2] <= rek.zustand["y"] <= r["box"][3]), zuletzt)
+        if raum != zuletzt:
+            zuletzt = raum
+            rek.ereignis(f"Raum: {raum}")
+        if rek.zustand["touched"]:
+            raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
+        if time.monotonic() > ende:
+            raise Gescheitert(f"Route nach {args.frist:.0f} s nicht fertig, Wegpunkt {f.bediener['waypoint_index']} von {gesamt}, "
+                              f"Freigabe: {', '.join(f.status['tor']['reasons']) or 'offen'}")
+    f.warte(1.0)
+    f.befehl("modus", command="disable")
+    rek.ereignis("Alle Räume abgefahren, die Karte wird gespeichert.")
+    f.warte(4.0)
+    f.bis(lambda: f.status.get("karte", {}).get("map", {}).get("snapshot_available"), 20, "Karte bereit")
+    abdruck = f.status["karte"]["map"]["summary"]["fingerprint"]
+    f.befehl("karte", command="save", name="wohnung")          # diesen Namen erwartet die Ortung
+    f.bis(lambda: f.status.get("ortung", {}).get("mode") == "navigation" and f.status["ortung"].get("ready"), 90, "Ortung auf der gespeicherten Karte")
+    rek.ereignis("Karte gespeichert, der Roboter weiß, wo er steht.")
+    f.start_karte = f.start
+    f.bis(lambda: (f.status.get("raeume", {}).get("semantic_map") or {}).get("editable") is True, 20, "Räume bearbeitbar")
+    stand = f.status["raeume"]["semantic_map"]["revision"]
+    k = rek.karten[-1]
+    links, unten = k["x"] + 0.05, k["y"] + 0.05
+    rechts, oben = k["x"] + k["b"] * k["zelle"] - 0.05, k["y"] + k["h"] * k["zelle"] - 0.05
+    for name, raum in f.welt["rooms"].items():
+        x0, x1, y0, y1 = raum["box"]
+        ecken = [f.zu_karte(x, y) for x, y in ((x0 + .05, y0 + .05), (x1 - .05, y0 + .05), (x1 - .05, y1 - .05), (x0 + .05, y1 - .05))]
+        ecken = [(min(max(x, links), rechts), min(max(y, unten), oben)) for x, y in ecken]
+        zx, zy, zw = ziel(raum)
+        mx, my = f.zu_karte(zx, zy)
+        antwort = f.befehl("raeume", command="upsert_room", map_fingerprint=abdruck, base_revision=stand,
+                           room={"id": name, "name": raum["titel"], "color": "#31A8FF", "polygon": [{"x": round(x, 3), "y": round(y, 3)} for x, y in ecken],
+                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": winkel(zw - f.start[2])}})
+        stand = antwort["semantic_map"]["revision"]
+    rek.ereignis(f"{len(f.welt['rooms'])} Räume eingetragen.")
+    f.warte(3.0)
+
+
+def zu_ende(f, frist, wohin, dort):
+    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt dieser Prüfung hat ihn beendet, er ist noch einmal zu geben."""
+    beginn = time.monotonic()
+    while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
+        f.warte(0.1)
+        if f.begegnungen is not None:
+            f.begegnungen.schauen()
+        if f.nothalt is not None:
+            f.nothalt.schauen()
+            if f.nothalt.seit is not None:
+                break
+        if f.rek.zustand["touched"]:
+            raise Gescheitert(f"Berührung mit {f.rek.zustand['touched']}")
+        if time.monotonic() - beginn > frist:
+            raise Gescheitert(f"nach {frist:.0f} s nicht in {wohin}, noch {math.dist(dort, f.lage()[:2]):.2f} m entfernt")
+    if f.nothalt is not None and f.nothalt.loesen():
+        return False
+    ergebnis = f.status["mission"]["mission"]["state"]
+    f.warte(1.0)
+    if ergebnis != "succeeded":
+        auftrag = f.status["mission"]
+        raise Gescheitert(f"Auftrag {wohin} endete mit „{ergebnis}“ ({auftrag['mission'].get('result')}): {auftrag.get('message', '')}")
+    return True
+
+
+def an_tisch(f, args, name, frist):
+    """Mit Nav2 vor den Tisch und dann an seine Kante, die der L2 misst (contracts/ros/table-approach.md)."""
+    rek, tisch = f.rek, f.welt["tische"][name]
+    (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
+    rek.ereignis(f"Auftrag: Fahre an den {tisch['titel']}.")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+
+    def karte(x, y):
+        return dict(zip("xy", (round(v, 3) for v in f.zu_karte(x, y))))
+
+    f.befehl("mission", command="go_to_table", room_id=tisch["raum"], table=karte(x, y), arm=tisch["arm"],
+             start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
+    if not zu_ende(f, frist, tisch["titel"], (sx, sy)):
+        return an_tisch(f, args, name, frist)
+    z, (vor, quer) = rek.zustand, (math.cos(sw), math.sin(sw))              # die Mitte des Roboters, nicht seine Achse
+    ab = (x - z["x"]) * vor + (y - z["y"]) * quer - tisch["kante"]
+    daneben = (sx - z["x"]) * quer - (sy - z["y"]) * vor
+    schief = math.degrees(math.remainder(z["yaw"] - sw, 2 * math.pi))
+    if not (0.25 <= ab <= 0.30 and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
+        raise Gescheitert(f"steht {100 * ab:.1f} cm vor der Kante, {schief:+.1f}° schief, {100 * daneben:+.0f} cm neben der Linie: so kann der Arm nicht arbeiten")
+    rek.ereignis(f"Steht am {tisch['titel']}: {100 * ab:.1f} cm vor der Kante, {abs(schief):.1f}° schief, {rek.zustand['travel'] - weg0:.1f} m "
+                 f"in {time.monotonic() - beginn:.0f} s. Jetzt könnte der Arm arbeiten.")
+    f.warte(6.0)
+    return ab
+
+
+def in_raum(f, args, raum_name, frist):
+    rek, raum = f.rek, f.welt["rooms"][raum_name]
+    zx, zy, zw = ziel(raum)
+    rek.ereignis(f"Auftrag: Fahre in Raum {raum['titel']}.")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+    f.befehl("mission", command="go_to_room", room_id=raum_name)
+    if not zu_ende(f, frist, raum["titel"], (zx, zy)):
+        return in_raum(f, args, raum_name, frist)
+    x, y, w = f.lage()
+    fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
+    rek.ereignis(f"Angekommen in {raum['titel']}: {100 * fehler:.0f} cm neben dem Ziel, {dreh:.0f}° verdreht, {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
+    return fehler
+
+
+def riegel_freigeben(f, frist=60.0):
+    """Nach dem Einschalten hält der Riegel des L2, bis ein Mensch ihn freigibt; hier ist es dieses Programm."""
+    dienst = f.node.create_client(Trigger, "/stop_latch/release")
+    f.bis(dienst.service_is_ready, frist, "Halteriegel des L2 meldet sich")
+    ende, antwort = time.monotonic() + frist, None
+    while time.monotonic() < ende:
+        ruf = dienst.call_async(Trigger.Request())
+        f.bis(ruf.done, 10.0, "Antwort des Halteriegels")
+        antwort = ruf.result()
+        if antwort.success:
+            return
+        f.warte(1.0)
+    raise Gescheitert(f"Halteriegel bleibt zu: {antwort and antwort.message}")
+
+
+def raum(f, args):
+    rek = f.rek
+    f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
+    vorrang(f.node.context.get_domain_id())
+    f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
+    f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, "Navigation bereit")
+    f.warte(2.0)
+    if args.l2:
+        riegel_freigeben(f)
+    rek.beginnen()
+    rek.ereignis("Eingeschaltet. Der Roboter kennt seine Lage von vorhin.")
+    f.warte(1.0)
+    if args.spruenge:
+        f.springer = Springer(f, args.spruenge / 100)
+    f.nothalt = Nothalt(f, args.nothalt.split(",")) if args.nothalt else None
+    f.begegnungen = Begegnungen(f, args.menschen.split(","), args.begegnungen) if args.menschen else None
+    ausfall = Ausfall(f, args.ausfall) if args.ausfall else None
+    try:
+        for name in args.ziel.split(","):
+            f.auftrag += 1
+            (an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, name, args.frist)
+            f.warte(1.5)
+            if f.nothalt is not None:
+                f.nothalt.am_ziel()
+    finally:
+        if ausfall:
+            ausfall.ende()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("was", choices=["kartieren", "raum"])
+    p.add_argument("--ziel", default="kueche", help="Räume oder Tische, mit Komma getrennt, in dieser Reihenfolge")
+    p.add_argument("--zuhause", default="zuhause_1")
+    p.add_argument("--lager", required=True, help="Ordner für Karte, Räume und Endlage")
+    p.add_argument("--kennung", help="Name der Aufnahme, sonst Szenario und Zeit")
+    p.add_argument("--titel")
+    p.add_argument("--kg", type=float, default=0.0)
+    p.add_argument("--rollen", default="", help="andere Stützrollen: Raddurchmesser und Nachlauf in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
+    p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
+    p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
+    p.add_argument("--gruendlich", action="store_true", help="beim Kartieren auch durch enge Türen hinein (mapping_route_thorough der Wohnung)")
+    p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
+    p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
+    p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
+    p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
+                   help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
+    p.add_argument("--ausfall", type=float, default=0.0, metavar="S", help="in jedem Auftrag nach 1,5 m so lange nichts vom L2")
+    p.add_argument("--funkabriss", type=float, default=0.0, metavar="S",
+                   help="beim Kartieren dreimal so lange kein Funk zum Controller, während die Person vorwärts drückt")
+    p.add_argument("--nothalt", default="", metavar="ART",
+                   help="je Auftrag knopf, schalter, schieben, motor, ziel oder nichts, mit Komma getrennt: Not-Halt oder Ausfall eines "
+                        "Fahrmotors mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
+    p.add_argument("--menschen", default="", metavar="NAME", help="je Auftrag eine Begegnung aus begegnungen.json oder nichts, mit Komma getrennt")
+    p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
+    p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
+                   help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
+    args = p.parse_args()
+    welt_datei, lager = WELTEN / f"{args.zuhause}.json", Path(args.lager).expanduser()
+    welt = json.loads(welt_datei.read_text(encoding="utf-8"))
+    vorrat = json.loads((Path(__file__).parent / "hindernisse.json").read_text(encoding="utf-8"))
+    dazu = [vorrat[name] for name in args.dazu.split(",") if name]
+    if any(d["zuhause"] != args.zuhause for d in dazu):
+        p.error("ein Gegenstand gehört in eine andere Wohnung")
+    welt["bodies"] = welt["bodies"] + dazu
+    args.begegnungen = json.loads((Path(__file__).parent / "begegnungen.json").read_text(encoding="utf-8"))
+    menschen = [name for name in args.menschen.split(",") if name]
+    if any(args.begegnungen[name]["zuhause"] != args.zuhause for name in menschen):
+        p.error("eine Begegnung gehört in eine andere Wohnung")
+    welt["people"] = [dict(name=mensch(name), at=args.begegnungen[name]["steht"]) for name in dict.fromkeys(menschen)]
+    if args.gruendlich:
+        welt["mapping_route"] = welt["mapping_route_thorough"]
+    if args.was == "kartieren":
+        start = start_karte = welt["start"]
+        shutil.rmtree(lager / "speicher", ignore_errors=True)
+    else:
+        gemerkt = json.loads((lager / "lage.json").read_text())
+        start, start_karte = gemerkt["ende"], gemerkt["start_karte"]
+        if args.start:
+            x, y, w = (float(v) for v in args.start.split(","))
+            start = [x, y, math.radians(w)]
+    arbeit = lager / f"arbeit_{int(time.time())}"
+    arbeit.mkdir(parents=True)
+    if (lager / "speicher").exists():
+        shutil.copytree(lager / "speicher", arbeit, dirs_exist_ok=True)
+    welt_kopie = arbeit / "welt.json"
+    welt_kopie.write_text(json.dumps(dict(welt, start=start)), encoding="utf-8")
+    argumente = [f"world_file:={welt_kopie}", f"operator_route:={'true' if args.was == 'kartieren' else 'false'}", f"total_kg:={args.kg}",
+                 f"sim_id:=f{int(time.time()) % 100000}", f"use_imu_fusion:={'true' if args.fusion else 'false'}"]
+    if args.l2:
+        os.environ["XDG_RUNTIME_DIR"] = str(arbeit)             # dort merkt sich der Riegel seine Freigabe
+        os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
+        lidar, host = free_udp_ports(2)
+        argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}"]
+    if args.rollen:
+        argumente.append(f"casters_mm:={args.rollen}")
+    argumente += args.startwert
+    if args.werte:
+        argumente.append(f"simulated_params_file:={Path(args.werte).resolve()}")
+    kennung = args.kennung or f"{args.was}_{datetime.now():%m%d_%H%M%S}"
+    gut, grund = True, ""
+    with launched("home_sim.launch.py", argumente, ready_timeout=60.0, storage_root=str(arbeit)) as stack:
+        f = Fahrt(stack, welt, start)
+        f.start_karte = f.rek.start = tuple(start_karte)
+        f.ohne_waechter = any(a.startswith("motion_gate_params_file:=") for a in args.startwert)       # zum Vergleich mit früher
+        try:
+            {"kartieren": kartieren, "raum": raum}[args.was](f, args)
+        except Gescheitert as fehler:
+            gut, grund = False, str(fehler)
+            if f.rek.t0 is None:
+                print(auszug(Path(stack["log"]).read_text(errors="replace")))       # es ging gar nicht erst los
+                raise
+            f.rek.ereignis(grund, "schlecht")
+        f.warte(1.0)
+        z, a = f.rek.zustand, f.anlage or {}
+        o = f.rek.ortungsfehler()
+        ort = [] if o is None else [weit for t, weit in o if not any(von <= t <= bis for von, bis in f.rek.unwissend)]
+        zahlen = [[f"{z['travel']:.1f} m".replace(".", ","), "gefahren"], [f"{100 * a.get('minimum_clearance_m', 0) :.0f} cm", "kleinster Abstand"],
+                  [f"{100 * max(ort):.0f} cm" if ort else "keine", "größter Ortungsfehler"], [f"{math.degrees(max(abs(l[4]) for l in f.rek.lagen)):.1f}°".replace(".", ","), "größte Neigung"]]
+        if menschen:
+            zahlen.append([f"{100 * z['beside_people']:.0f} cm", "näher fuhr er an keinen Menschen heran"])
+        # Bei solchen Fahrten hält der L2 an, weil seine Daten zu alt sind. Über die Fahrregeln sagen sie nichts.
+        gemeldet = Path(stack["log"]).read_text(errors="replace")
+        griff_ein = eingriffe(gemeldet)
+        if griff_ein["zu_spaet"] > 10 and not args.ausfall:
+            zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
+        APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
+        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
+        ende = f.lage()
+        protokoll = Path(stack["log"])
+    if gut and args.was == "kartieren":
+        shutil.rmtree(lager / "speicher", ignore_errors=True)
+        shutil.copytree(arbeit, lager / "speicher")
+        (lager / "lage.json").write_text(json.dumps(dict(ende=[round(v, 4) for v in ende], start_karte=list(start_karte))))
+    shutil.copy(protokoll, lager / f"{kennung}.log")
+    (lager / f"{kennung}.tuerweg").write_text("\n".join(f.rek.tuerweg))
+    (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
+    shutil.rmtree(arbeit, ignore_errors=True)
+    print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
+    if not gut:
+        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg), sep="\n")
+    seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
+    tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
+    print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
+                          zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
+    if not gut and not args.ausfall and griff_ein["zu_spaet"] > ZU_LANGSAM:
+        print(f"Der Prüfrechner kam {griff_ein['zu_spaet']}-mal nicht mit. Diese Fahrt sagt nichts über den Roboter.")
+        return RECHNER_ZU_LANGSAM
+    return 0 if gut else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

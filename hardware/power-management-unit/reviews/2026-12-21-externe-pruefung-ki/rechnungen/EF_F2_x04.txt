@@ -1,0 +1,14 @@
+Lift: Gewinde, mu, Selbsthemmung, F bei 0,72 Nm [N], Loesemoment bei dieser Kraft [Nm]
+ Tr8x2 0.10 ja 1048 0.05
+ Tr8x2 0.20 ja 677 0.27
+ Tr10x2 0.10 ja 911 0.13
+ Tr10x2 0.20 ja 568 0.34
+ Tr12x3 0.10 ja 699 0.05
+ Tr12x3 0.20 ja 452 0.27
+ Tr16x4 0.10 ja 524 0.05
+ Tr16x4 0.20 ja 339 0.27
+Schieben 30 kg, mu 0.5: 147 N
+Schieben 60 kg, mu 0.8: 471 N
+54,6 V / 10 Zellen = 5.46
+gruen orange {'normal': 101, 'protan': 20, 'deutan': 6}
+blau violett {'normal': 41, 'protan': 21, 'deutan': 53}

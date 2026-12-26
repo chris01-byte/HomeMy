@@ -1,0 +1,25 @@
+eFuse-Überspannung 48.35 / 49.44 / 50.53 V
+Haupt-Überspannung U1.5: 43.41 / 44.52 / 46.75 V an BATT_SENSED_P (sieht die Rückspeisung nicht)
+C am Bus, Startspannung, Verbraucher bis 43,5 V 43,5->46,0 V 43,5->48.4 V   43,5->50 V   43,5->53 V
+0.94 mF, 36 V,   0 W                    0.76 ms      0.28 ms      0.57 ms      0.77 ms      1.16 ms
+0.94 mF, 36 V,  70 W                    0.93 ms      0.35 ms      0.70 ms      0.95 ms      1.44 ms
+0.94 mF, 40 V,   0 W                    0.37 ms      0.28 ms      0.57 ms      0.77 ms      1.16 ms
+0.94 mF, 40 V,  70 W                    0.46 ms      0.35 ms      0.70 ms      0.95 ms      1.44 ms
+0.94 mF, 42 V,   0 W                    0.16 ms      0.28 ms      0.57 ms      0.77 ms      1.16 ms
+0.94 mF, 42 V,  70 W                    0.20 ms      0.35 ms      0.70 ms      0.95 ms      1.44 ms
+3.92 mF, 36 V,   0 W                    3.16 ms      1.19 ms      2.36 ms      3.22 ms      4.86 ms
+3.92 mF, 36 V,  70 W                    3.90 ms      1.46 ms      2.91 ms      3.97 ms      5.99 ms
+3.92 mF, 40 V,   0 W                    1.55 ms      1.19 ms      2.36 ms      3.22 ms      4.86 ms
+3.92 mF, 40 V,  70 W                    1.91 ms      1.46 ms      2.91 ms      3.97 ms      5.99 ms
+3.92 mF, 42 V,   0 W                    0.68 ms      1.19 ms      2.36 ms      3.22 ms      4.86 ms
+3.92 mF, 42 V,  70 W                    0.84 ms      1.46 ms      2.91 ms      3.97 ms      5.99 ms
+4.33 mF, 36 V,   0 W                    3.49 ms      1.31 ms      2.61 ms      3.56 ms      5.36 ms
+4.33 mF, 36 V,  70 W                    4.30 ms      1.61 ms      3.22 ms      4.39 ms      6.62 ms
+4.33 mF, 40 V,   0 W                    1.71 ms      1.31 ms      2.61 ms      3.56 ms      5.36 ms
+4.33 mF, 40 V,  70 W                    2.11 ms      1.61 ms      3.22 ms      4.39 ms      6.62 ms
+4.33 mF, 42 V,   0 W                    0.75 ms      1.31 ms      2.61 ms      3.56 ms      5.36 ms
+4.33 mF, 42 V,  70 W                    0.93 ms      1.61 ms      3.22 ms      4.39 ms      6.62 ms
+Energie, die der Bus ohne Chopper bis 43,5 V aufnimmt: 36 V: 1.29 J, 40 V: 0.63 J, 42 V: 0.28 J (4,33 mF)
+D60 (SMCJ43A) bei 200 W: zulässige Pulsdauer (Halbwert) rund 102 ms, Energie rund 29 J
+D60 (SMCJ43A) bei 300 W: zulässige Pulsdauer (Halbwert) rund 40 ms, Energie rund 17 J
+D60 (SMCJ43A) bei 370 W: zulässige Pulsdauer (Halbwert) rund 25 ms, Energie rund 13 J

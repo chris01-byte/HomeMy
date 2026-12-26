@@ -1,0 +1,36 @@
+Wahre Platinentemperatur, soweit nicht anders genannt, 45/46 degC; Rs = Nebenschluss parallel, Rr = Reihenwiderstand
+A  gesund                                                      frei vorher: ja | Anzeige TH20 45.4 TH21 46.4
+      Ereignisse:
+      Antriebe aus: nein (60 s); Selbsthaltung geloest: nein (60 s)
+B  TH20 harter Schluss, 10 Ohm                                 frei vorher: ja | Anzeige TH20 ungueltig TH21 46.4
+      Ereignisse: 0x0304(1)
+      Antriebe aus: nach 2.00 s (sofort, ohne Ablegen); Selbsthaltung geloest: nein (60 s)
+      neue Freigabe: abgelehnt (Sperrgruende 0x4000)
+C  TH20 Schluss 90 Ohm                                         frei vorher: ja | Anzeige TH20 ungueltig TH21 46.4
+      Ereignisse: 0x0304(1)
+      Antriebe aus: nach 2.00 s (sofort, ohne Ablegen); Selbsthaltung geloest: nein (60 s)
+      neue Freigabe: abgelehnt (Sperrgruende 0x4000)
+D  TH20 Schluss 150 Ohm                                        frei vorher: ja | Anzeige TH20 200.1 TH21 46.4
+      Ereignisse: 0x0301(2001) 0x0302(2001) 0x0303(2001) 0x0506(771)
+      Antriebe aus: nach 2.00 s (sofort, ohne Ablegen); Selbsthaltung geloest: nach 18.01 s
+E  TH20 Rs = 4,0 kOhm                                          frei vorher: ja | Anzeige TH20 71.1 TH21 46.4
+      Ereignisse: 0x0301(711) 0x0302(711) 0x040C(0)
+      Antriebe aus: nach 5.01 s (Arme vorher abgelegt); Selbsthaltung geloest: nein (60 s)
+      neue Freigabe: abgelehnt (Sperrgruende 0x0100)
+F  TH20 Rs = 2,4 kOhm                                          frei vorher: ja | Anzeige TH20 82.4 TH21 46.4
+      Ereignisse: 0x0301(824) 0x0302(824) 0x0303(824) 0x0506(771)
+      Antriebe aus: nach 2.00 s (sofort, ohne Ablegen); Selbsthaltung geloest: nach 18.01 s
+G  TH21 offen                                                  frei vorher: ja | Anzeige TH20 45.4 TH21 -32.1
+      Ereignisse:
+      Antriebe aus: nein (60 s); Selbsthaltung geloest: nein (60 s)
+H  gesund, wahr 84/84 degC (Gegenprobe)                        frei vorher: ja | Anzeige TH20 85.2 TH21 85.2
+      Ereignisse: 0x0301(852) 0x0302(852) 0x0303(852) 0x0506(771)
+      Antriebe aus: nach 2.00 s (sofort, ohne Ablegen); Selbsthaltung geloest: nach 18.01 s
+I  Rr = 1 kOhm an TH20, wahr 84 degC dort, TH21 60 degC        frei vorher: ja | Anzeige TH20 66.7 TH21 60.6
+      Ereignisse: 0x0301(667)
+      Antriebe aus: nein (60 s); Selbsthaltung geloest: nein (60 s)
+J  Rr = 1 kOhm an TH20, wahr 100 degC dort, TH21 60 degC       frei vorher: ja | Anzeige TH20 74.6 TH21 60.6
+      Ereignisse: 0x0301(746) 0x0302(746) 0x040C(0)
+      Antriebe aus: nach 5.01 s (Arme vorher abgelegt); Selbsthaltung geloest: nein (60 s)
+      neue Freigabe: abgelehnt (Sperrgruende 0x0100)
+Paketpruefungen im Vorlauf: 20, Fehler 0

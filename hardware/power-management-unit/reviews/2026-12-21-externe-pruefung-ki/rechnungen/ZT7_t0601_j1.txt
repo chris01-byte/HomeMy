@@ -1,0 +1,17 @@
+J1: Waermewiderstand Einpresszone -> Luft bei 5 W/(m2K) je Seite: 13.6 K/W (waermster Stift 14.1)
+J1: Waermewiderstand Einpresszone -> Luft bei 10 W/(m2K) je Seite: 10.9 K/W (waermster Stift 11.4)
+J2: Waermewiderstand Einpresszone -> Luft bei 5 W/(m2K) je Seite: 11.2 K/W (waermster Stift 11.7)
+J2: Waermewiderstand Einpresszone -> Luft bei 10 W/(m2K) je Seite: 9.3 K/W (waermster Stift 9.7)
+Kabel 6 mm2 als Rippe: 53 K/W
+Kabel 16 mm2 als Rippe: 28 K/W
+J1 laut Entwurfslauf: ['"J1": 27.9', '"J1": 27.4', '"J1": 47.6']
+Wirkung bei 50 A (Verlust = I2 R der ganzen Klemme, R = R_Stift/8 bei gleicher Aufteilung):
+    100 uOhm je Stift -> Klemme   12.5 uOhm, 0.031 W, +0.4 K
+    200 uOhm je Stift -> Klemme   25.0 uOhm, 0.062 W, +0.9 K
+   1000 uOhm je Stift -> Klemme  125.0 uOhm, 0.312 W, +4.3 K
+   8000 uOhm je Stift -> Klemme 1000.0 uOhm, 2.500 W, +34.1 K
+  Klemme gesamt   200 uOhm (=   1.6 mOhm je Stift): 0.50 W, +6.8 K
+  Klemme gesamt   500 uOhm (=   4.0 mOhm je Stift): 1.25 W, +17.0 K
+  Klemme gesamt  1000 uOhm (=   8.0 mOhm je Stift): 2.50 W, +34.1 K
+  Klemme gesamt  2000 uOhm (=  16.0 mOhm je Stift): 5.00 W, +68.1 K
+  fuer +42 K (88 -> 130 C) noetig: 1.23 mOhm Klemme = 9.9 mOhm je Stift

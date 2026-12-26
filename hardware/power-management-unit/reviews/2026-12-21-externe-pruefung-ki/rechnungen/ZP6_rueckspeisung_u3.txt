@@ -1,0 +1,7 @@
+Systembus bei AUS, Akku 42 V / 30 V:
+   Akku 42.0 V, 5-V-Wandler  5 W: Rückstrom durch U3 0.13 A (Höchststrom vorwärts 6 A), SYS_BUS_P 41.3 V
+   Akku 42.0 V, 5-V-Wandler 30 W: Rückstrom durch U3 0.73 A (Höchststrom vorwärts 6 A), SYS_BUS_P 41.3 V
+   Akku 30.0 V, 5-V-Wandler  5 W: Rückstrom durch U3 0.17 A (Höchststrom vorwärts 6 A), SYS_BUS_P 29.3 V
+   Akku 30.0 V, 5-V-Wandler 30 W: Rückstrom durch U3 1.03 A (Höchststrom vorwärts 6 A), SYS_BUS_P 29.2 V
+U4: UVLO-Teiler 191k/10k, Schwelle 1,2 V -> ein ab 24.1 V; SHDN-Teiler 1M/82k (nach Unterlagen Freigabe 31,4 V) -> bei 41 V sicher ein, bei 30 V aus
+Leitung an J9 (0,75..1,0 mm²) hängt dann an der 60-A-Akkusicherung bzw. ohne Sicherung an der Ladeleitung statt an 2,98 A von U3

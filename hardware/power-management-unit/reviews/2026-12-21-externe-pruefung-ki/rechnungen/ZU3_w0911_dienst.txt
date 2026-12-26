@@ -1,0 +1,12 @@
+Anmeldung (200, {'ok': True})
+Prüfsumme Dienst d2bd4118, PMU fd16fcf7 -> Seite zeigt „Ändern ist gesperrt“: True
+Einzelwert setzen   : (409, {'error': 'Parametertabelle der PMU passt nicht zum Vertrag; Schreiben gesperrt'})
+restore             : (200, {'op': 9, 'seq': 5, 'status': 0, 'id': 0, 'value': 0, 'status_text': 'in Ordnung'})
+revert              : (200, {'op': 8, 'seq': 6, 'status': 0, 'id': 0, 'value': 0, 'status_text': 'in Ordnung'})
+save                : (200, {'op': 7, 'seq': 7, 'status': 0, 'id': 0, 'value': 2, 'status_text': 'in Ordnung'})
+Nullabgleich        : (200, {'command': 49, 'sequence': 1, 'result': 1, 'reason': 0, 'detail': 0, 'result_text': 'erledigt'})
+Lokale Schnittstelle, Zeile b'[1, 2]\n' -> Verbindung geschlossen, keine Antwort
+Lokale Schnittstelle, Zeile b'42\n' -> Verbindung geschlossen, keine Antwort
+Lokale Schnittstelle, Zeile b'null\n' -> Verbindung geschlossen, keine Antwort
+Lokale Schnittstelle, Zeile b'kein json\n' -> {"op": "error", "id": null, "error": "Expecting value: line 1 column 1 (char 0)"}
+Fehlertext im Dienstprotokoll: ["AttributeError: 'list' object has no attribute 'get'", "AttributeError: 'int' object has no attribute 'get'", "AttributeError: 'NoneType' object has no attribute 'get'"]

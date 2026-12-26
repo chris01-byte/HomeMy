@@ -1,0 +1,20 @@
+
+3) Motion-Gate auf Widerstand (Tmb 60 und 97 °C). a) ohne Abbruch; b) Abbruch 15 A alle 0,2 ms; dVth ±0,125 V bzw. einer trägt alles; Nullfehler +2 A
+  Tmb 60 ohne Abbruch                       0.005 Ohm: 100 A 248 °C 1.41 U | 0.1 Ohm: 100 A 259 °C 1.58 U | 0.3 Ohm: 100 A 166 °C 0.95 U | 0.5 Ohm: 77 A 130 °C 0.63 E | 1 Ohm: 40 A 99 °C 0.35 E | 2 Ohm: 20 A 81 °C 0.18 E | 2.7 Ohm: 15 A 75 °C 0.14 E | 4 Ohm: 10 A 70 °C 0.09 E | 8 Ohm: 5 A 66 °C 0.05 E
+  Tmb 60 15 A/0,2 ms                        0.005 Ohm: 29 A 110 °C 0.39 F | 0.1 Ohm: 21 A 103 °C 0.32 F | 0.3 Ohm: 18 A 102 °C 0.32 F | 0.5 Ohm: 17 A 101 °C 0.31 F | 1 Ohm: 16 A 95 °C 0.28 F | 2 Ohm: 16 A 81 °C 0.18 F | 2.7 Ohm: 15 A 75 °C 0.14 E | 4 Ohm: 10 A 70 °C 0.09 E | 8 Ohm: 5 A 66 °C 0.05 E
+  Tmb 60 15 A/0,2 ms, einer allein          0.005 Ohm: 25 A 134 °C 0.56 F | 0.1 Ohm: 20 A 126 °C 0.49 F | 0.3 Ohm: 18 A 125 °C 0.49 F | 0.5 Ohm: 17 A 122 °C 0.47 F | 1 Ohm: 16 A 113 °C 0.43 F | 2 Ohm: 15 A 91 °C 0.27 F | 2.7 Ohm: 15 A 83 °C 0.20 E | 4 Ohm: 10 A 75 °C 0.14 E | 8 Ohm: 5 A 68 °C 0.07 E
+  Tmb 60 17 A/0,5 ms, einer allein          0.005 Ohm: 33 A 164 °C 0.79 F | 0.1 Ohm: 24 A 144 °C 0.62 F | 0.3 Ohm: 20 A 137 °C 0.58 F | 0.5 Ohm: 19 A 132 °C 0.55 F | 1 Ohm: 18 A 117 °C 0.47 F | 2 Ohm: 18 A 91 °C 0.27 F | 2.7 Ohm: 15 A 83 °C 0.20 E | 4 Ohm: 10 A 75 °C 0.14 E | 8 Ohm: 5 A 68 °C 0.07 E
+  Tmb 60 15 A/0,2 ms, C400/R34 = 220n/39k   0.005 Ohm: 33 A 144 °C 0.64 F | 0.1 Ohm: 21 A 123 °C 0.47 F | 0.3 Ohm: 18 A 123 °C 0.47 F | 0.5 Ohm: 17 A 122 °C 0.47 F | 1 Ohm: 16 A 113 °C 0.42 F | 2 Ohm: 15 A 90 °C 0.27 F | 2.7 Ohm: 15 A 83 °C 0.20 E | 4 Ohm: 10 A 75 °C 0.14 E | 8 Ohm: 5 A 68 °C 0.07 E
+  Tmb 97 ohne Abbruch                       0.005 Ohm: 100 A 286 °C 1.58 U | 0.1 Ohm: 100 A 295 °C 1.76 U | 0.3 Ohm: 100 A 202 °C 1.06 U | 0.5 Ohm: 77 A 166 °C 0.69 E | 1 Ohm: 40 A 135 °C 0.38 E | 2 Ohm: 20 A 117 °C 0.20 E | 2.7 Ohm: 15 A 112 °C 0.15 E | 4 Ohm: 10 A 107 °C 0.10 E | 8 Ohm: 5 A 102 °C 0.05 E
+  Tmb 97 15 A/0,2 ms                        0.005 Ohm: 29 A 147 °C 0.43 F | 0.1 Ohm: 21 A 141 °C 0.36 F | 0.3 Ohm: 18 A 139 °C 0.35 F | 0.5 Ohm: 17 A 138 °C 0.34 F | 1 Ohm: 16 A 131 °C 0.31 F | 2 Ohm: 15 A 117 °C 0.20 F | 2.7 Ohm: 15 A 112 °C 0.15 E | 4 Ohm: 10 A 107 °C 0.10 E | 8 Ohm: 5 A 102 °C 0.05 E
+  Tmb 97 15 A/0,2 ms, einer allein          0.005 Ohm: 24 A 170 °C 0.61 F | 0.1 Ohm: 20 A 163 °C 0.55 F | 0.3 Ohm: 17 A 161 °C 0.53 F | 0.5 Ohm: 17 A 160 °C 0.53 F | 1 Ohm: 16 A 150 °C 0.48 F | 2 Ohm: 15 A 127 °C 0.30 F | 2.7 Ohm: 15 A 120 °C 0.23 E | 4 Ohm: 10 A 112 °C 0.15 E | 8 Ohm: 5 A 105 °C 0.08 E
+  Tmb 97 17 A/0,5 ms, einer allein          0.005 Ohm: 29 A 188 °C 0.77 F | 0.1 Ohm: 25 A 184 °C 0.73 F | 0.3 Ohm: 21 A 176 °C 0.66 F | 0.5 Ohm: 20 A 170 °C 0.63 F | 1 Ohm: 18 A 154 °C 0.52 F | 2 Ohm: 18 A 127 °C 0.30 F | 2.7 Ohm: 15 A 120 °C 0.23 E | 4 Ohm: 10 A 112 °C 0.15 E | 8 Ohm: 5 A 105 °C 0.08 E
+  Tmb 97 15 A/0,2 ms, C400/R34 = 220n/39k   0.005 Ohm: 31 A 174 °C 0.66 F | 0.1 Ohm: 21 A 163 °C 0.55 F | 0.3 Ohm: 18 A 160 °C 0.51 F | 0.5 Ohm: 17 A 159 °C 0.52 F | 1 Ohm: 16 A 150 °C 0.47 F | 2 Ohm: 15 A 127 °C 0.30 F | 2.7 Ohm: 15 A 120 °C 0.22 E | 4 Ohm: 10 A 112 °C 0.15 E | 8 Ohm: 5 A 105 °C 0.08 E
+
+4) Normaler Hochlauf auf entladene Antriebe (4,3 mF) mit Dauerlast 0/5 A, Abbruch 15 A/0,2 ms, Nullfehler +2 A
+  C 0.9 mF, Last 0 A: Strom max 1.0 A, Tj 63 °C, SOA 0.03, eingeschaltet nach 41 ms
+  C 4.3 mF, Last 0 A: Strom max 4.4 A, Tj 74 °C, SOA 0.14, eingeschaltet nach 44 ms
+  C 7.7 mF, Last 0 A: Strom max 7.7 A, Tj 84 °C, SOA 0.25, eingeschaltet nach 45 ms
+  C 0.9 mF, Last 5 A: Strom max 5.9 A, Tj 77 °C, SOA 0.17, eingeschaltet nach 45 ms
+  C 4.3 mF, Last 5 A: Strom max 9.2 A, Tj 88 °C, SOA 0.28, eingeschaltet nach 46 ms
+  C 7.7 mF, Last 5 A: Strom max 12.5 A, Tj 97 °C, SOA 0.37, eingeschaltet nach 46 ms

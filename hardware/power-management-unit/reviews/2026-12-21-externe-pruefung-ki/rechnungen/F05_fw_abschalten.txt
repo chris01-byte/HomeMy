@@ -1,0 +1,10 @@
+Fall 1: Taster kurz, Linux meldet POWEROFF_READY, KILL haengt high (Hauptschalter bleibt ein), 30 min danach
+  nach dem Loesen von HOLD: main_hold=0 released=1 motion_request=0 wdi=0 led=7 zustand=115 motion=0 Bus=0.0 V, neue Ereignisse: 0x0501 0x0506
+  30 min spaeter            : main_hold=0 released=1 motion_request=0 wdi=0 led=7 zustand=115 motion=0 Bus=0.0 V, neue Ereignisse:
+  Akku auf 31,0 V           : main_hold=0 released=1 motion_request=0 wdi=0 led=7 zustand=115 motion=0 Bus=0.0 V, neue Ereignisse: 0x0102 0x0103 0x0101
+Fall 2: Motion-Schalter durchlegiert (E4b), Not-Halt J22 offen, KILL haengt high
+  7,5 s nach dem Not-Halt   : main_hold=0 released=1 motion_request=0 wdi=0 led=7 zustand=115 motion=0 Bus=40.0 V, neue Ereignisse: 0x0406 0x0408 0x0506
+  10 min spaeter            : main_hold=0 released=1 motion_request=0 wdi=0 led=7 zustand=115 motion=0 Bus=40.0 V, neue Ereignisse:
+  Befehl MOTION_ENABLE danach: Ergebnis 2
+Fall 3: Neustart des ESP32 nach Fall 2 (Zustand der PMU geht verloren)
+  5 s nach dem Neustart     : main_hold=1 released=0 motion_request=0 wdi=1 led=3 zustand=50 motion=0 Bus=40.0 V, neue Ereignisse: 0x0505 0x0703 0x0702

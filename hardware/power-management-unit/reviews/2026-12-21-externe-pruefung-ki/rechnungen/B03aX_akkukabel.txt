@@ -1,0 +1,45 @@
+Ls uH | Fall | Motion | Rueckstrom beim Oeffnen A | V(BATT_SENSED_P) min V | V(C)-V(A) max V | Strom je U11-Pin ueber 10 Ohm A
+ 0.1 | guenstig   | ein |   210 |  -49.2 |  88.4 |  4.8
+ 0.1 | guenstig   | aus |   201 |  -49.1 |  82.0 |  4.8
+ 0.1 | typisch    | ein |   293 |  -52.1 |  90.0 |  5.1
+ 0.1 | typisch    | aus |   261 |  -51.9 |  76.2 |  5.1
+ 0.1 | unguenstig | ein |   509 |  -57.4 |  91.5 |  5.7
+ 0.1 | unguenstig | aus |   293 |  -56.2 |  47.3 |  5.5
+ 0.3 | guenstig   | ein |    91 |  -48.5 |  89.3 |  4.8
+ 0.3 | guenstig   | aus |    90 |  -48.5 |  86.3 |  4.8
+ 0.3 | typisch    | ein |   144 |  -51.3 |  91.2 |  5.1
+ 0.3 | typisch    | aus |   135 |  -51.2 |  82.7 |  5.1
+ 0.3 | unguenstig | ein |   256 |  -56.0 |  94.0 |  5.5
+ 0.3 | unguenstig | aus |   195 |  -55.7 |  65.8 |  5.5
+ 0.5 | guenstig   | ein |    61 |  -48.3 |  89.5 |  4.8
+ 0.5 | guenstig   | aus |    60 |  -48.3 |  87.4 |  4.8
+ 0.5 | typisch    | ein |   106 |  -51.1 |  91.5 |  5.0
+ 0.5 | typisch    | aus |   100 |  -51.0 |  84.1 |  5.0
+ 0.5 | unguenstig | ein |   185 |  -55.6 |  94.7 |  5.5
+ 0.5 | unguenstig | aus |   149 |  -55.4 |  70.7 |  5.5
+ 1.0 | guenstig   | ein |    36 |  -48.2 |  89.7 |  4.7
+ 1.0 | guenstig   | aus |    36 |  -48.2 |  88.3 |  4.7
+ 1.0 | typisch    | ein |    74 |  -50.9 |  91.8 |  5.0
+ 1.0 | typisch    | aus |    71 |  -50.9 |  84.4 |  5.0
+ 1.0 | unguenstig | ein |   126 |  -55.3 |  95.2 |  5.5
+ 1.0 | unguenstig | aus |   105 |  -55.2 |  72.8 |  5.4
+ 2.0 | guenstig   | ein |    23 |  -48.1 |  89.8 |  4.7
+ 2.0 | guenstig   | aus |    23 |  -48.1 |  88.8 |  4.7
+ 2.0 | typisch    | ein |    58 |  -50.8 |  91.9 |  5.0
+ 2.0 | typisch    | aus |    55 |  -50.8 |  82.7 |  5.0
+ 2.0 | unguenstig | ein |    95 |  -55.1 |  95.5 |  5.4
+ 2.0 | unguenstig | aus |    79 |  -55.0 |  68.5 |  5.4
+
+Mit angenommener Substratdiode an U1.VS (0,7 V + R): Strom, den der Baustein uebernehmen muesste, typischer Fall, 0,5 uH
+  R 0.2 Ohm: VS min -21.6 V, I max 104 A, Ladung 240 uC
+  R 0.5 Ohm: VS min -49.8 V, I max 98 A, Ladung 105 uC
+  R 1.0 Ohm: VS min -50.8 V, I max 50 A, Ladung 54 uC
+  R 2.0 Ohm: VS min -50.9 V, I max 25 A, Ladung 28 uC
+
+Mit Zusatzdiode 0,45 V + 3 mOhm von BATT_N nach BATT_FUSED_P
+  0.3 uH: VS min -1.22 V, V(C)-V(A) 39.2 V
+  0.5 uH: VS min -1.01 V, V(C)-V(A) 40.1 V
+  1.0 uH: VS min -0.83 V, V(C)-V(A) 40.8 V
+  2.0 uH: VS min -0.73 V, V(C)-V(A) 41.1 V
+
+Verlangte negative Klemmspannung nach TI SNOSDF6 Abschn. 8.4.2/8.4.3: hoechstens 85 V - 42 V = 43 V; D1 klemmt fruehestens bei 48 V

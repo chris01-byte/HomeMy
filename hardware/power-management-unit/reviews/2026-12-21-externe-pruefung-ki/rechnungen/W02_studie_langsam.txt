@@ -1,0 +1,50 @@
+A) B05-01/B06-01: Freigabe des Motion-Gates auf einen Kurzschluss (42 V, Fehler 5 mΩ); Quelle nach R_QUELLE_MS 25.4/45.6/363.9 mΩ
+  günstige Bausteine (gleiche FETs, 86 A, Ciss 0,6, Fahne 25 °C)
+     5 mΩ: 149 °C/0.89  10 mΩ: 148 °C/0.89  25.4 mΩ: 145 °C/0.86  45.6 mΩ: 141 °C/0.83  70 mΩ: 136 °C/0.79  102 mΩ: 130 °C/0.74  150 mΩ: 121 °C/0.67  200 mΩ: 111 °C/0.59  300 mΩ: 90 °C/0.44  500 mΩ: 60 °C/0.27  1000 mΩ: 40 °C/0.12
+     Kippwert Quelle: Sperrschicht über 175 °C gilt nirgends im Bereich; SOA (25-°C-Kurve) überschritten gilt nirgends im Bereich
+     Kippwert Fehlerwiderstand (Quelle typ.): 175 °C gilt nirgends im Bereich; SOA gilt darüber 79.39 mΩ; gilt darunter 122.4 mΩ | Werte: 1: 137 °C/0.81  5: 141 °C/0.83  20: 152 °C/0.90  50: 164 °C/0.97  100: 167 °C/1.01  200: 146 °C/0.87  400: 94 °C/0.56  800: 61 °C/0.29  1500: 45 °C/0.16  3000: 35 °C/0.08
+     Kippwert Akkuspannung: 175 °C gilt nirgends im Bereich | 27,5/36/42 V: 99 °C 124 °C 141 °C
+  typisch (0,2 V Unterschied, 100 A, Fahne 60 °C)
+     5 mΩ: 241 °C/1.30  10 mΩ: 239 °C/1.28  25.4 mΩ: 234 °C/1.24  45.6 mΩ: 227 °C/1.19  70 mΩ: 219 °C/1.13  102 mΩ: 208 °C/1.04  150 mΩ: 192 °C/0.91  200 mΩ: 175 °C/0.77  300 mΩ: 139 °C/0.57  500 mΩ: 104 °C/0.34  1000 mΩ: 81 °C/0.16
+     Kippwert Quelle: Sperrschicht über 175 °C gilt darunter 198.8 mΩ; SOA (25-°C-Kurve) überschritten gilt darunter 118 mΩ
+     Kippwert Fehlerwiderstand (Quelle typ.): 175 °C gilt darunter 252.9 mΩ; SOA gilt darunter 213.4 mΩ | Werte: 1: 223 °C/1.17  5: 227 °C/1.19  20: 238 °C/1.26  50: 247 °C/1.32  100: 243 °C/1.32  200: 199 °C/1.04  400: 138 °C/0.64  800: 105 °C/0.37  1500: 86 °C/0.21  3000: 74 °C/0.12
+     Kippwert Akkuspannung: 175 °C gilt darüber 29.86 V | 27,5/36/42 V: 165 °C 202 °C 227 °C
+  ungünstig (0,6 V, 115 A, Ciss 1,4, Fahne 97 °C)
+     5 mΩ: 365 °C/1.95  10 mΩ: 362 °C/1.93  25.4 mΩ: 354 °C/1.86  45.6 mΩ: 342 °C/1.77  70 mΩ: 328 °C/1.66  102 mΩ: 310 °C/1.51  150 mΩ: 281 °C/1.28  200 mΩ: 251 °C/1.05  300 mΩ: 199 °C/0.76  500 mΩ: 158 °C/0.47  1000 mΩ: 128 °C/0.24
+     Kippwert Quelle: Sperrschicht über 175 °C gilt darunter 388.9 mΩ; SOA (25-°C-Kurve) überschritten gilt darunter 212.2 mΩ
+     Kippwert Fehlerwiderstand (Quelle typ.): 175 °C gilt darunter 538.6 mΩ; SOA gilt darunter 298.3 mΩ | Werte: 1: 338 °C/1.74  5: 342 °C/1.77  20: 353 °C/1.83  50: 359 °C/1.89  100: 341 °C/1.81  200: 264 °C/1.29  400: 194 °C/0.81  800: 155 °C/0.48  1500: 132 °C/0.29  3000: 116 °C/0.16
+     Kippwert Akkuspannung: 175 °C gilt darüber 16.48 V | 27,5/36/42 V: 248 °C 304 °C 342 °C
+
+B) B04-01 und B05X-03: Hauptschalter schließt auf Kurzschluss am Systembus oder (Q7/Q8 durchlegiert) auf den entladenen Motion-Bus; 42 V
+  günstig (gleiche FETs, 75 µA, Ciss 0,6, 25 °C)
+     Kurzschluss 5 mΩ: 5 mΩ: 42 °C/0.13  10 mΩ: 42 °C/0.13  25.4 mΩ: 42 °C/0.13  45.6 mΩ: 42 °C/0.14  70 mΩ: 42 °C/0.15  102 mΩ: 42 °C/0.16  150 mΩ: 41 °C/0.17  200 mΩ: 41 °C/0.16  300 mΩ: 38 °C/0.18  500 mΩ: 33 °C/0.15  1000 mΩ: 29 °C/0.08
+     Kippwert Quelle: SOA (auf Fahnentemperatur gemindert) überschritten gilt nirgends im Bereich; 175 °C gilt nirgends im Bereich
+     Motion-Bus entladen: 100 µF: 26 °C/0.03  300 µF: 29 °C/0.07  752 µF: 34 °C/0.17  940 µF: 35 °C/0.21  1350 µF: 39 °C/0.28  2500 µF: 43 °C/0.18 (U1 trennt)  4331 µF: 42 °C/0.16 (U1 trennt)  6670 µF: 42 °C/0.15 (U1 trennt)  15000 µF: 42 °C/0.15 (U1 trennt)
+     Kippwert Buskapazität: SOA gilt nirgends im Bereich; 175 °C gilt nirgends im Bereich
+  typisch (0,2 V, 55 µA, 60 °C)
+     Kurzschluss 5 mΩ: 5 mΩ: 113 °C/0.97  10 mΩ: 113 °C/0.97  25.4 mΩ: 112 °C/0.96  45.6 mΩ: 111 °C/0.95  70 mΩ: 109 °C/0.93  102 mΩ: 107 °C/0.90  150 mΩ: 103 °C/0.79  200 mΩ: 98 °C/0.79  300 mΩ: 87 °C/0.77  500 mΩ: 77 °C/0.49  1000 mΩ: 69 °C/0.24
+     Kippwert Quelle: SOA (auf Fahnentemperatur gemindert) überschritten gilt nirgends im Bereich; 175 °C gilt nirgends im Bereich
+     Motion-Bus entladen: 100 µF: 62 °C/0.07  300 µF: 65 °C/0.17  752 µF: 72 °C/0.40  940 µF: 75 °C/0.50  1350 µF: 80 °C/0.67  2500 µF: 92 °C/1.12  4331 µF: 106 °C/1.59  6670 µF: 108 °C/0.94 (U1 trennt)  15000 µF: 109 °C/0.95 (U1 trennt)
+     Kippwert Buskapazität: SOA gilt darüber 2169 µF; gilt darunter 4881 µF; 175 °C gilt nirgends im Bereich
+  typisch, ein FET trägt alles, 60 °C
+     Kurzschluss 5 mΩ: 5 mΩ: 157 °C/1.91  10 mΩ: 156 °C/1.90  25.4 mΩ: 154 °C/1.88  45.6 mΩ: 152 °C/1.85  70 mΩ: 148 °C/1.79  102 mΩ: 144 °C/1.69  150 mΩ: 137 °C/1.46  200 mΩ: 129 °C/1.34  300 mΩ: 107 °C/1.26  500 mΩ: 88 °C/0.81  1000 mΩ: 74 °C/0.40
+     Kippwert Quelle: SOA (auf Fahnentemperatur gemindert) überschritten gilt darunter 410.1 mΩ; 175 °C gilt nirgends im Bereich
+     Motion-Bus entladen: 100 µF: 63 °C/0.10  300 µF: 68 °C/0.27  752 µF: 79 °C/0.64  940 µF: 84 °C/0.78  1350 µF: 92 °C/1.09  2500 µF: 112 °C/1.77  4331 µF: 136 °C/2.58  6670 µF: 146 °C/1.75 (U1 trennt)  15000 µF: 149 °C/1.82 (U1 trennt)
+     Kippwert Buskapazität: SOA gilt darüber 1224 µF; 175 °C gilt nirgends im Bereich
+  ungünstig (0,4 V, 39 µA, Ciss 1,4, 134 A, 90 °C)
+     Kurzschluss 5 mΩ: 5 mΩ: 199 °C/4.48  10 mΩ: 198 °C/4.44  25.4 mΩ: 195 °C/4.29  45.6 mΩ: 191 °C/4.07  70 mΩ: 186 °C/3.77  102 mΩ: 180 °C/3.30  150 mΩ: 169 °C/2.56  200 mΩ: 157 °C/2.26  300 mΩ: 136 °C/1.95  500 mΩ: 118 °C/1.14  1000 mΩ: 104 °C/0.56
+     Kippwert Quelle: SOA (auf Fahnentemperatur gemindert) überschritten gilt darunter 563.8 mΩ; 175 °C gilt darunter 124 mΩ
+     Motion-Bus entladen: 100 µF: 92 °C/0.10  300 µF: 95 °C/0.25  752 µF: 102 °C/0.58  940 µF: 105 °C/0.71  1350 µF: 110 °C/0.98  2500 µF: 125 °C/1.66  4331 µF: 142 °C/2.54  6670 µF: 160 °C/3.34  15000 µF: 182 °C/3.44 (U1 trennt)
+     Kippwert Buskapazität: SOA gilt darüber 1384 µF; 175 °C gilt darüber 9323 µF
+
+C) B06-02: schneller Einbruch (31,0 V gemessen) vor Stufe 3 (31,5 V gerechnete Ruhespannung)
+   Reihenfolge: Der Einbruch kommt zuerst, sobald I x eingestellter Widerstand (Parameter 0x0109) über 0,5 V liegt, unabhängig vom wirklichen Widerstand: 20 mΩ ab 25.0 A, 29 mΩ ab 17.2 A, 56 mΩ ab 8.9 A, 80 mΩ ab 6.2 A, 122 mΩ ab 4.1 A, 300 mΩ ab 1.7 A
+   Wirkliche Ruhespannung beim Sofort-Stopp = 31,0 V + I x R (R_QUELLE_S; 20 ms: R_QUELLE_MS):
+     neu, 25 °C, typ.            46 mΩ: 6 A: 31.3 V  10 A: 31.5 V  15 A: 31.7 V  25 A: 32.1 V  45 A: 33.1 V
+     gealtert, 25 °C, typ.       61 mΩ: 6 A: 31.4 V  10 A: 31.6 V  15 A: 31.9 V  25 A: 32.5 V  45 A: 33.7 V
+     neu, 0 °C, typ.             69 mΩ: 6 A: 31.4 V  10 A: 31.7 V  15 A: 32.0 V  25 A: 32.7 V  45 A: 34.1 V
+     gealtert, 0 °C, typ.        95 mΩ: 6 A: 31.6 V  10 A: 31.9 V  15 A: 32.4 V  25 A: 33.4 V  45 A: 35.3 V
+     neu, 25 °C, max.           102 mΩ: 6 A: 31.6 V  10 A: 32.0 V  15 A: 32.5 V  25 A: 33.5 V  45 A: 35.6 V
+     gealtert, 25 °C, max.      179 mΩ: 6 A: 32.1 V  10 A: 32.8 V  15 A: 33.7 V  25 A: 35.5 V  45 A: 39.0 V
+   Kippwerte: Sofort-Stopp liegt über Stufe 2 (33,0 V) ab R > 2,0 V/I = 200/133/80/44 mΩ bei 10/15/25/45 A; über 36 V (rund halbvoll) ab 5,0 V/I = 333/200/111 mΩ bei 15/25/45 A
+fertig

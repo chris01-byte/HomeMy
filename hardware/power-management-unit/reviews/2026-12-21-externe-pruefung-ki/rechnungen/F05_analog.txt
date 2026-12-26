@@ -1,0 +1,65 @@
+A) Strom in die Always-on-Domaene (R200+R201 = 9,98 kOhm, Netzliste)
+   VBAT 27.5 V: I_max bei AON 3,34 V = 2.39 mA; bei AON 0 V = 2.76 mA; P je Widerstand bei Kurzschluss = 38 mW (0,75 W zulaessig)
+   VBAT 36.0 V: I_max bei AON 3,34 V = 3.24 mA; bei AON 0 V = 3.61 mA; P je Widerstand bei Kurzschluss = 65 mW (0,75 W zulaessig)
+   VBAT 42.0 V: I_max bei AON 3,34 V = 3.84 mA; bei AON 0 V = 4.21 mA; P je Widerstand bei Kurzschluss = 88 mW (0,75 W zulaessig)
+B) AON_3V3 = 1,22 V*(1+R202/R203) (LT3014B Rev. B S. 4, 8)
+   Nennwert       min/typ/max 3.19 / 3.34 / 3.50 V
+   R202 doppelt   min/typ/max 5.21 / 5.47 / 5.73 V
+   R203 halb      min/typ/max 5.21 / 5.47 / 5.73 V
+   R202 halb      min/typ/max 2.19 / 2.28 / 2.38 V
+   R203 doppelt   min/typ/max 2.19 / 2.28 / 2.38 V
+   Grenzwerte: SN74LVC1Gxx 6,5 V abs. / 5,5 V Betrieb; LTC6993 6 V abs. / 5,5 V Betrieb; TPS3839 7 V abs.; TMUX1511 S4 6 V abs.; LTC2954 VIN 33 V, KILL 7 V
+C) R202 offen, U15.4 (ADJ) offen, R203 kurz, U15.2 (GND) offen, Laengstransistor durchlegiert: Regler ungeregelt
+   VBAT 27.5 V, Last 0.3 mA: AON ohne Durchbruch = 24.2 V; Strom bei 6,5 V AON = 2.07 mA; Anstieg 3,34 -> 6,5 V an 3,0 uF = 4.9 ms
+   VBAT 27.5 V, Last 0.6 mA: AON ohne Durchbruch = 21.2 V; Strom bei 6,5 V AON = 2.07 mA; Anstieg 3,34 -> 6,5 V an 3,0 uF = 5.9 ms
+   VBAT 42.0 V, Last 0.3 mA: AON ohne Durchbruch = 38.7 V; Strom bei 6,5 V AON = 3.52 mA; Anstieg 3,34 -> 6,5 V an 3,0 uF = 2.8 ms
+   VBAT 42.0 V, Last 0.6 mA: AON ohne Durchbruch = 35.7 V; Strom bei 6,5 V AON = 3.52 mA; Anstieg 3,34 -> 6,5 V an 3,0 uF = 3.1 ms
+   Halteeingang U22.2: 3,3 V*100k/110k = 3.00 V; typische LVC-Schwelle rund 0,45*VCC -> HOLD wird ab AON rund 6.7 V nicht mehr erkannt (Main faellt ab)
+D) Pegelstreit: ein LVC-Ausgang low gegen AON_3V3 (Bruecke Ausgang-VCC). MOSFET-Naeherung aus VOL <= 0,55 V bei 24 mA, VCC 3 V (SN74LVC1G11, S. 5)
+   Vth 0.55 V, VBAT 27.5 V: AON = Ausgang = 0.97 V -> MAIN_EN = 0.49 V (LM74930 EN fallend min 0,41 / typ 0,7 V; steigend typ 0,8 / max 1,05 V)
+   Vth 0.55 V, VBAT 42.0 V: AON = Ausgang = 1.07 V -> MAIN_EN = 0.54 V (LM74930 EN fallend min 0,41 / typ 0,7 V; steigend typ 0,8 / max 1,05 V)
+   Vth 0.65 V, VBAT 27.5 V: AON = Ausgang = 1.06 V -> MAIN_EN = 0.53 V (LM74930 EN fallend min 0,41 / typ 0,7 V; steigend typ 0,8 / max 1,05 V)
+   Vth 0.65 V, VBAT 42.0 V: AON = Ausgang = 1.16 V -> MAIN_EN = 0.58 V (LM74930 EN fallend min 0,41 / typ 0,7 V; steigend typ 0,8 / max 1,05 V)
+   Vth 0.75 V, VBAT 27.5 V: AON = Ausgang = 1.15 V -> MAIN_EN = 0.58 V (LM74930 EN fallend min 0,41 / typ 0,7 V; steigend typ 0,8 / max 1,05 V)
+   Vth 0.75 V, VBAT 42.0 V: AON = Ausgang = 1.25 V -> MAIN_EN = 0.63 V (LM74930 EN fallend min 0,41 / typ 0,7 V; steigend typ 0,8 / max 1,05 V)
+E) LTC2954 VIN oder EN offen: WAKE_EN_OD = AON*1M/(1M+47k) = 3.19 V, Leckstrom EN <= 1 uA -> minus 0.045 V; U64 (SN74LVC1G17, SCES351Y S. 6) schaltet bei hoechstens 1,92 V (VCC 3 V), 2,11 V (3,34 V) auf high
+F) LTC2954 GND offen: Rueckweg nur ueber Schutzdioden der Pins, die low liegen (KILL ueber R213||R214)
+   Diode 0.45 V: innere Masse 0.93 V, WAKE_EN_OD 0.94 V (U64: VT+ min 1,48 V bei 3 V, 1,64 V bei 3,34 V; VT- 0,89-1,20 V bei 3 V, 1,03-1,37 V bei 3,34 V)
+   Diode 0.60 V: innere Masse 1.08 V, WAKE_EN_OD 1.09 V (U64: VT+ min 1,48 V bei 3 V, 1,64 V bei 3,34 V; VT- 0,89-1,20 V bei 3 V, 1,03-1,37 V bei 3,34 V)
+   Diode 0.70 V: innere Masse 1.18 V, WAKE_EN_OD 1.19 V (U64: VT+ min 1,48 V bei 3 V, 1,64 V bei 3,34 V; VT- 0,89-1,20 V bei 3 V, 1,03-1,37 V bei 3,34 V)
+G) Zeiten: Einschaltverzoegerung 32 ms + 6,4 s/uF*22 nF = 173 ms; ONT offen 26-41 ms; Zwangs-Aus 64 ms + 6,4 s/uF*1 uF = 6.46 s; PDT offen 52-82 ms; Startfenster 2^21*120k/50k us = 5.03 s
+   LTC6993: Teiler R210/(R209+R210) = 0.4701 (Code 7: 0,4375-0,5); R209 -11,3 % oder R210 +12,7 % -> Code 8 (umgekehrte Polaritaet: Ausgang in Ruhe high)
+   R209 halb     Teiler 0.640 -> DIVCODE 10 (POL 1)
+   R210 doppelt  Teiler 0.640 -> DIVCODE 10 (POL 1)
+   R210 offen    Teiler 1.000 -> DIVCODE 15 (POL 1)
+   R209 kurz     Teiler 1.000 -> DIVCODE 15 (POL 1)
+   R209 doppelt  Teiler 0.307 -> DIVCODE 4 (POL 0)
+   R210 halb     Teiler 0.307 -> DIVCODE 4 (POL 0)
+H) Taster-Ader J20.1 gegen eine geschaltete Schiene: nach dem Ausschalten faellt die Schiene ab, PB_RAW_N = V + (3,34-V)/11
+   U20 VT- 0.94 V (3 V): "gedrueckt" ab Schienenspannung 0.69 V
+   U20 VT- 1.11 V (3 V): "gedrueckt" ab Schienenspannung 0.89 V
+   U20 VT- 1.27 V (3 V): "gedrueckt" ab Schienenspannung 1.06 V
+   Entladung C246 1000 uF von 3,3 V (ESP32 aus) auf 0,8 V: bei 2 / 5 / 10 mA Restlast 1.25 / 0.50 / 0.25 s; Sperrzeit des LTC2954 200-325 ms
+I) Klemmdiode D407 (TPD1E10B06: Durchbruch >= 6 V, 10 V bei 1 A) gegen 42 V an J20.1: ohne Strombegrenzung zerstoert (kurz oder offen). Danach, wenn D407 offen ist:
+   solange der Eingang von U20 bei rund 9 V durchbricht: R205 traegt (42-9)^2/1k = 1.09 W (0805 zulaessig 0,125 W); in AON fliessen (9-3,34)/10k = 0.57 mA
+   ist der Eingang von U20 hochohmig ausgefallen: in AON fliessen bis (42-9)/11k = 3.0 mA (Eigenbedarf 0,3-0,6 mA), AON_3V3 steigt ueber 6,5 V
+   bei 24 V an der Ader: R205 (24-9)^2/1k = 0.23 W; in AON bis (24-9)/11k = 1.4 mA
+J) U64-Ausgang offen im Betrieb: WAKE_RAW_EN wird nur von C254 (1 uF ueber R262) gehalten: 3,34 -> 1,45 V bei 10 nA / 1 uA / 5x5 uA Leckstrom: 189 s / 1.9 s / 0.08 s
+K) Hauptschalter-Unterspannung ohne Latch: aus bei 0,55 V, wieder ein bei 0,6 V am Teiler R25/R26: 29.0 V / 31.7 V typisch
+   Ueberspannung ohne Latch: aus 44.5 V, wieder ein 40.8 V typisch
+L) Haupt-Unterspannung ohne Latch: Zeit vom Abschalten bis zum Wiedereinschalten durch U1 allein (C6 47 uF, tau 0,47 s; Knoten von 0,55 auf 0,60 V)
+   Akku erholt sich auf 32.0 V: wieder ein nach 1.02 s
+   Akku erholt sich auf 32.5 V: wieder ein nach 0.67 s
+   Akku erholt sich auf 33.0 V: wieder ein nach 0.51 s
+   Akku erholt sich auf 34.0 V: wieder ein nach 0.35 s
+   Akku erholt sich auf 36.0 V: wieder ein nach 0.22 s
+   Stuetzzeit der 3,3 V nach dem Abschalten laut B07-01/B07-05: 0,035-0,10 s mit PC-Last, 0,17-0,86 s ohne PC; faellt die 3,3 V vorher, loest HOLD und U16 schaltet dauerhaft ab
+M) Schleichender Nebenschluss an der Tasterleitung (J20.1 gegen Masse), ab dem U20 "gedrueckt" meldet
+   U20 VT- 0.84 V (bei 3 V): unter 2.9 kOhm
+   U20 VT- 1.14 V (bei 3 V): unter 5.1 kOhm
+N) 1,5 kOhm in der Tasterader (Kabelstecker) gegen Fremdspannung: Low-Pegel bei Tastendruck 0.67 V (U20 VT- mindestens 0.94 V); bei 42 V an der Ader I = 23 mA, P(1,5 kOhm) = 0.82 W
+   Taster-Ader 0,14 mm2: 2352 A2s -> bei 150 A 0.10 s; 60-A-Sicherung (Littelfuse 4998, S. 3): 200 % 1-50 s, 300 % 0,3-4 s, 500 % 0,1-1 s; typ. I2t 6800 A2s (S. 2)
+O) Leiterbahn PB_CONNECTOR 0,20 mm x 70 um = 0,014 mm2: Schmelzintegral rund 24 A2s -> bei 100 A 2.4 ms; Taster-Ader 0,25 mm2: 7500 A2s -> bei 150 A 0.33 s (Kupfer 1,2e5 A2s/mm4)
+P) Taster-Ader gegen weitere Adern am selben Ort
+   J22.2 (R239 220 + R238 1,5k nach Masse, bei geschlossener Schleife R401 220 nach 3,3 V): Schiene 0 V -> PB_RAW_N = 0.36 V (U20 VT- 0,94-1,27 V: "gedrueckt"); 3,3 V und Schleife zu -> J22.2 = 2.93 V: nicht gedrueckt; Not-Halt offen -> PB_RAW_N = 0.71 V: gedrueckt, MOTION_PERMIT_RAW = 0.39 V (U61 VT- min 1,0 V): Not-Halt bleibt wirksam
+   J18.2 (R248 330 nach U14): eingeschaltet Ruhepegel low -> PB_RAW_N = 0.39 V: gedrueckt; ausgeschaltet Schutzdiode nach der stromlosen 5 V (0,6 V) -> PB_RAW_N = 0.92 V: gedrueckt

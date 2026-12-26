@@ -1,0 +1,39 @@
+ZU6: eigene Abschätzung der Temperaturen an der Bremsbank (Gegenprüfung W14-04), je Widerstand RH100 8,2 Ohm auf Platte 305 x 305 x 3,2 mm.
+Quellen: Vishay 30201 (02-Sep-2026) S. 1 (-55..+250 Grad), S. 3 (100 W bei 25 Grad auf 12 x 12 x 0,125 Zoll, 40 W ohne Platte, Bolzen 12-24 UNC-2A), S. 4 Kurve D (0 W bei 250 Grad);
+randbedingungen.md: LUFT_T 25/40/60, H_LUFT 4/7/12 W/(m2 K) je Seite; externe Stückliste EXT_AL_PANELS; J14 schaltet bei 84 Grad (mit B10-02 90 bis 97 Grad) ab.
+Drei Knoten: Element - Gehäuse - Platte - Luft. Element->Gehäuse aus der Nennlast: 2,25 K/W minus Platte (h 10) minus Kontakt.
+Platte gegen Luft: h 4/7/12 -> 1.51/0.93/0.60 K/W, Element->Gehäuse 1.41 K/W
+
+1. Dauernd eingeschaltet bei 42 V: 215 W je Widerstand, J14 wirksam: Zeit bis 84 Grad am Gehäuse, Element dabei
+  Luft 25 Grad, h 12: 84 Grad nach 315 s, Element 365 Grad; 97 Grad (B10-02) nach 402 s, Element 384 Grad
+  Luft 40 Grad, h  7: 84 Grad nach 224 s, Element 349 Grad; 97 Grad (B10-02) nach 294 s, Element 374 Grad
+  Luft 60 Grad, h  4: 84 Grad nach 126 s, Element 306 Grad; 97 Grad (B10-02) nach 188 s, Element 351 Grad
+
+2. J14 wirkungslos (F07-08), Bank dauernd ein: Gehäuse / Platte nach 1, 3, 5, 10 min und im Endwert
+  37 V, Luft 25, h 12: 1 min 32/26, 3 min 52/37, 5 min 69/51, 10 min 99/78; Endwert 151/126, Element 385 Grad
+  37 V, Luft 40, h  7: 1 min 47/41, 3 min 67/52, 5 min 85/67, 10 min 121/101; Endwert 220/195, Element 455 Grad
+  37 V, Luft 60, h  4: 1 min 67/61, 3 min 88/73, 5 min 106/89, 10 min 146/127; Endwert 336/311, Element 571 Grad
+  42 V, Luft 25, h 12: 1 min 34/27, 3 min 60/40, 5 min 82/58, 10 min 121/94; Endwert 187/155, Element 489 Grad
+  42 V, Luft 40, h  7: 1 min 49/42, 3 min 75/56, 5 min 98/75, 10 min 144/118; Endwert 272/239, Element 574 Grad
+  42 V, Luft 60, h  4: 1 min 69/62, 3 min 96/77, 5 min 119/97, 10 min 171/146; Endwert 416/384, Element 719 Grad
+
+3. Größte Dauerlast, bei der J14 (84 Grad) nicht abschaltet, und Element dabei
+  Luft 25, h 12: 78 W je Widerstand, Element 194 Grad
+  Luft 40, h  7: 41 W je Widerstand, Element 141 Grad
+  Luft 60, h  4: 14 W je Widerstand, Element 104 Grad
+
+4. Wand aus Druckkunststoff parallel zur Platte (außen h 7, 40 Grad): Wandtemperatur
+  Platte  84 Grad (J14 schaltet gerade nicht ab): Aluminium blank, Abstand 5/20/50 mm: 61/51/51 Grad; eloxiert 68/64/64 Grad
+  Platte  97 Grad (mit B10-02): Aluminium blank, Abstand 5/20/50 mm: 67/54/54 Grad; eloxiert 77/72/72 Grad
+  Platte 132 Grad (J14 wirkungslos, 10 min): Aluminium blank, Abstand 5/20/50 mm: 85/64/64 Grad; eloxiert 103/97/97 Grad
+  Platte 236 Grad (J14 wirkungslos, Endwert): Aluminium blank, Abstand 5/20/50 mm: 141/100/100 Grad; eloxiert 193/186/186 Grad
+  Erweichung (Wärmeformbeständigkeit, Fachwissen): PLA 50 bis 60, PETG 65 bis 75, ABS/ASA 85 bis 100 Grad; PVC-Leitung 70, warmfestes PVC 90, Silikon 180, PTFE 200 bis 260 Grad
+
+5. Kabelschuh am Bolzen, wenn der Chopper dauernd leitet (Einzelfehler B10-04) und J14 gerade abschaltet; Bolzen Edelstahl 12-24, 20 mm bis zum Kabelschuh
+  1 Leitung(en) je Bolzen, Luft 25 Grad, Element 365 Grad: Kabelschuh 138 / 176 / 213 Grad (Endkappe bei 40/60/80 % des Weges)
+  1 Leitung(en) je Bolzen, Luft 40 Grad, Element 349 Grad: Kabelschuh 139 / 174 / 209 Grad (Endkappe bei 40/60/80 % des Weges)
+  1 Leitung(en) je Bolzen, Luft 60 Grad, Element 306 Grad: Kabelschuh 135 / 164 / 193 Grad (Endkappe bei 40/60/80 % des Weges)
+  2 Leitung(en) je Bolzen, Luft 25 Grad, Element 365 Grad: Kabelschuh 110 / 137 / 165 Grad (Endkappe bei 40/60/80 % des Weges)
+  2 Leitung(en) je Bolzen, Luft 40 Grad, Element 349 Grad: Kabelschuh 114 / 140 / 166 Grad (Endkappe bei 40/60/80 % des Weges)
+  2 Leitung(en) je Bolzen, Luft 60 Grad, Element 306 Grad: Kabelschuh 116 / 138 / 160 Grad (Endkappe bei 40/60/80 % des Weges)
+  R(Bolzen) 56 K/W, R(Leitung) 110 K/W; Leitungsdaten und Lage der Endkappe sind Annahmen

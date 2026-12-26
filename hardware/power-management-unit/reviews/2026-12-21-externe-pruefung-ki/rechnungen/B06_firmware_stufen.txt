@@ -1,0 +1,76 @@
+Baut den Firmware-Kern aus dem Pruefpaket (nur lesend) mit eigener Tabellenerzeugung und rechnet B06_firmware_stufen.c.
+Der Originalgenerator gen_params.py braucht tools/contracts/check_pmu_parameters.py; diese Datei fehlt im Phase-1-Paket.
+Ausgabe (Objekte, erzeugte Tabelle) nur nach kopie/B06/.
+Startwerte: 33,5 V/10 s, 33,0 V/5 s, 31,5 V/5 s (Ruhespannung mit 80 mOhm), Einbruch 31,0 V/20 ms (gemessen)
+
+Motion 2 A + System 3 A, R = 80 mOhm, Rampe 0.010 V/s
+   t=  163.0 s  Ruhespannung 33.40 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV   <- zuerst
+   t=  208.0 s  Ruhespannung 32.95 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  358.0 s  Ruhespannung 31.45 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31450 mV
+   t=  379.1 s  Ruhespannung 31.24 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  448.0 s  Ruhespannung 30.55 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 1
+
+Motion 5 A + System 3 A, R = 80 mOhm, Rampe 0.010 V/s
+   t=  163.0 s  Ruhespannung 33.40 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV   <- zuerst
+   t=  208.0 s  Ruhespannung 32.95 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  339.1 s  Ruhespannung 31.64 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  339.2 s  Ruhespannung 31.64 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30998 mV
+   t=  358.0 s  Ruhespannung 31.45 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31450 mV
+   t=  448.0 s  Ruhespannung 30.55 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 12
+
+Motion 10 A + System 3 A, R = 80 mOhm, Rampe 0.010 V/s
+   t=  163.0 s  Ruhespannung 33.40 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV   <- zuerst
+   t=  208.0 s  Ruhespannung 32.95 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  299.1 s  Ruhespannung 32.04 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  299.2 s  Ruhespannung 32.04 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30998 mV
+   t=  358.0 s  Ruhespannung 31.45 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31450 mV
+   t=  448.0 s  Ruhespannung 30.55 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 32
+
+Motion 15 A + System 3 A, R = 80 mOhm, Rampe 0.010 V/s
+   t=  163.0 s  Ruhespannung 33.40 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV   <- zuerst
+   t=  208.0 s  Ruhespannung 32.95 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  259.1 s  Ruhespannung 32.44 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  259.2 s  Ruhespannung 32.44 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30998 mV
+   t=  358.0 s  Ruhespannung 31.45 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31450 mV
+   t=  448.0 s  Ruhespannung 30.55 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 52
+
+Motion 25 A + System 3 A, R = 80 mOhm, Rampe 0.010 V/s
+   t=  163.0 s  Ruhespannung 33.40 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV   <- zuerst
+   t=  179.1 s  Ruhespannung 33.24 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  179.2 s  Ruhespannung 33.24 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30998 mV
+   t=  208.0 s  Ruhespannung 32.95 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  358.0 s  Ruhespannung 31.45 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31450 mV
+   t=  448.0 s  Ruhespannung 30.55 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 91
+
+Motion 42 A + System 3 A, R = 80 mOhm, Rampe 0.010 V/s
+   t=   43.1 s  Ruhespannung 34.60 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV   <- zuerst
+   t=   43.1 s  Ruhespannung 34.60 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  163.0 s  Ruhespannung 33.40 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV
+   t=  208.0 s  Ruhespannung 32.95 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  358.0 s  Ruhespannung 31.45 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31450 mV
+   t=  448.0 s  Ruhespannung 30.55 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 159
+
+Motion 15 A + System 3 A, R = 60 mOhm, Rampe 0.010 V/s
+   t=  199.0 s  Ruhespannung 33.04 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV   <- zuerst
+   t=  244.0 s  Ruhespannung 32.59 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  295.1 s  Ruhespannung 32.08 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  295.2 s  Ruhespannung 32.08 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30998 mV
+   t=  388.6 s  Ruhespannung 31.14 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31204 mV
+   t=  478.6 s  Ruhespannung 30.24 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 47
+
+Motion 15 A + System 3 A, R = 100 mOhm, Rampe 0.010 V/s
+   t=  127.0 s  Ruhespannung 33.76 V  Stufe 1 Warnung                                  Ereigniswert 33400 mV   <- zuerst
+   t=  172.0 s  Ruhespannung 33.31 V  Stufe 2 zur Ladestation                          Ereigniswert 32950 mV
+   t=  223.1 s  Ruhespannung 32.80 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30999 mV
+   t=  223.2 s  Ruhespannung 32.80 V  EINBRUCH: Sofort-Stopp (Arme fallen)             Ereigniswert 30998 mV
+   t=  352.0 s  Ruhespannung 31.51 V  Stufe 3 Herunterfahren (geplant, Arme ablegen)   Ereigniswert 31450 mV
+   t=  442.0 s  Ruhespannung 30.61 V  PMU schaltet aus
+   Sofort-Stopps durch Einbruch bis zum Ausschalten: 67
+

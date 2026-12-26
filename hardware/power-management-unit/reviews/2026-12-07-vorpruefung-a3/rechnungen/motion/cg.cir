@@ -1,0 +1,15 @@
+* wirksame Gatekapazitaet des Modells (D=S=0), m=2
+.include fet.inc
+M1 0 g 0 ASE14 m=2
+Ig 0 g 1m
+Rgl g 0 1g
+.ic v(g)=0
+.tran 1u 2m uic
+.control
+run
+meas tran t11 when v(g)=11
+meas tran t13 when v(g)=13
+meas tran t1 when v(g)=1
+meas tran t2 when v(g)=2
+.endc
+.end

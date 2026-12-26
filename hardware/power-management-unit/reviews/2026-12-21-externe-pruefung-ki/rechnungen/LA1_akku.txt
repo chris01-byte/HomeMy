@@ -1,0 +1,30 @@
+Unterbrechung der Akkuleitung bei I (Antriebskondensatoren 4,3 mF mit 8 mOhm am Bus, Last läuft weiter)
+  heute    5 A, Bogen  0.5 Ohm: VS min   41.6, RSH1 min   41.6, VS max  41.8, SYS min  41.6 max  41.7, U1 sperrt -1.0 us
+  heute    5 A, Bogen 20.0 Ohm: VS min   41.4, RSH1 min   41.2, VS max  41.9, SYS min  41.6 max  41.7, U1 sperrt -1.0 us
+  heute   45 A, Bogen  0.5 Ohm: VS min   39.3, RSH1 min   39.3, VS max  40.1, SYS min  39.3 max  40.1, U1 sperrt -1.0 us
+  heute   45 A, Bogen 20.0 Ohm: VS min   36.9, RSH1 min   35.3, VS max  41.6, SYS min  39.2 max  40.1, U1 sperrt -1.0 us
+  heute   80 A, Bogen  0.5 Ohm: VS min   37.3, RSH1 min   37.3, VS max  38.7, SYS min  37.3 max  38.7, U1 sperrt -1.0 us
+  heute   80 A, Bogen 20.0 Ohm: VS min   33.1, RSH1 min   30.3, VS max  41.3, SYS min  37.1 max  38.7, U1 sperrt -1.0 us
+  K4       5 A, Bogen  0.5 Ohm: VS min   41.7, RSH1 min   41.7, VS max  41.8, SYS min  41.7 max  41.7, U1 sperrt -1.0 us
+  K4       5 A, Bogen 20.0 Ohm: VS min   41.5, RSH1 min   41.2, VS max  41.8, SYS min  41.6 max  41.7, U1 sperrt -1.0 us
+  K4      45 A, Bogen  0.5 Ohm: VS min   39.3, RSH1 min   39.3, VS max  40.1, SYS min  39.3 max  40.1, U1 sperrt -1.0 us
+  K4      45 A, Bogen 20.0 Ohm: VS min   38.0, RSH1 min   35.3, VS max  40.5, SYS min  39.2 max  40.1, U1 sperrt -1.0 us
+  K4      80 A, Bogen  0.5 Ohm: VS min   37.3, RSH1 min   37.3, VS max  38.7, SYS min  37.3 max  38.7, U1 sperrt -1.0 us
+  K4      80 A, Bogen 20.0 Ohm: VS min   35.0, RSH1 min   30.3, VS max  39.3, SYS min  37.1 max  38.7, U1 sperrt -1.0 us
+  OE47     5 A, Bogen  0.5 Ohm: VS min   41.7, RSH1 min   41.7, VS max  41.8, SYS min  41.7 max  41.7, U1 sperrt -1.0 us
+  OE47     5 A, Bogen 20.0 Ohm: VS min   41.5, RSH1 min   41.2, VS max  41.8, SYS min  41.6 max  41.7, U1 sperrt -1.0 us
+  OE47    45 A, Bogen  0.5 Ohm: VS min   39.3, RSH1 min   39.3, VS max  40.1, SYS min  39.3 max  40.1, U1 sperrt -1.0 us
+  OE47    45 A, Bogen 20.0 Ohm: VS min   38.0, RSH1 min   35.3, VS max  40.5, SYS min  39.2 max  40.1, U1 sperrt -1.0 us
+  OE47    80 A, Bogen  0.5 Ohm: VS min   37.3, RSH1 min   37.3, VS max  38.7, SYS min  37.3 max  38.7, U1 sperrt -1.0 us
+  OE47    80 A, Bogen 20.0 Ohm: VS min   35.0, RSH1 min   30.3, VS max  39.3, SYS min  37.1 max  38.7, U1 sperrt -1.0 us
+
+Anstecken des Akkus, Hauptschalter aus: L aus Rechensatz, C1 mit Zuleitung, D1, Q1..Q3 gesperrt (Coss 3 x 2 nF), VS-Eigenbedarf vernachlässigt
+  KS_HART  heute  Pin VS max 58.2 V, C1 max 58.2 V, RSH1 max 53.7 V, Strom max 17 A, RSH1 min 0.0 V
+  KS_HART  K4     Pin VS max 14.1 V, C1 max 60.0 V, RSH1 max 54.0 V, Strom max 47 A, RSH1 min 0.0 V
+  KS_HART  OE47   Pin VS max 57.9 V, C1 max 57.9 V, RSH1 max 53.7 V, Strom max 35 A, RSH1 min 0.0 V
+  TYP      heute  Pin VS max 57.0 V, C1 max 57.0 V, RSH1 max 53.6 V, Strom max 13 A, RSH1 min 0.0 V
+  TYP      K4     Pin VS max 14.1 V, C1 max 58.3 V, RSH1 max 53.8 V, Strom max 37 A, RSH1 min 0.0 V
+  TYP      OE47   Pin VS max 56.8 V, C1 max 56.8 V, RSH1 max 53.6 V, Strom max 27 A, RSH1 min 0.0 V
+  KS_WEICH heute  Pin VS max 55.6 V, C1 max 55.6 V, RSH1 max 53.4 V, Strom max 9 A, RSH1 min 0.0 V
+  KS_WEICH K4     Pin VS max 14.0 V, C1 max 56.5 V, RSH1 max 53.6 V, Strom max 24 A, RSH1 min 0.0 V
+  KS_WEICH OE47   Pin VS max 55.5 V, C1 max 55.5 V, RSH1 max 53.5 V, Strom max 18 A, RSH1 min 0.0 V

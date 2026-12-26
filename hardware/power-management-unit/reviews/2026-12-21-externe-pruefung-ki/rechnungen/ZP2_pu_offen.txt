@@ -1,0 +1,47 @@
+Transferkennlinie 25/175 GradC bei VGS 4,0/4,5/5,0 V: [15.3, 29.7, 49.6] [20.6, 35.9, 57.7]
+SOA bei 27 V: DC/100ms/10ms 125 GradC: 7.5 17.7 30.2 A, 25 GradC: 12.9 23.6 40.3 A
+Fall                                                             t-1V   t15V  lin s |  Pmax W    E1 J    E2 J |  S125   S25 | dTjmb
+typ, gleiche FETs, 42 V, 5 A konstant                            0.45   1.35   0.90 |      67    31.3    31.3 |  0.25  0.16 |    11
+typ, gleiche FETs, 42 V, 10 A konstant                           0.43   1.29   0.86 |     135    60.0    60.0 |  0.49  0.31 |    21
+typ, gleiche FETs, 42 V, 25 A konstant                           0.41   1.20   0.80 |     337   138.9   138.9 |  1.20  0.77 |    53
+typ, gleiche FETs, 42 V, 50 A konstant                           0.37   1.09   0.72 |     675   250.4   250.4 |  2.31  1.49 |   106
+Schwellen +-0,5 V, 42 V, 5 A konstant, Bus 2 mF                  0.48   1.48   1.00 |     134    69.0     0.0 |  0.52  0.32 |    21
+Schwellen +-0,5 V, 42 V, 10 A konstant, Bus 2 mF                 0.46   1.40   0.94 |     265   128.6     1.6 |  1.00  0.63 |    42
+Schwellen +-0,5 V, 42 V, 25 A konstant, Bus 2 mF                 0.42   1.24   0.82 |     637   270.8    15.3 |  2.29  1.46 |   100
+Schwellen +-0,5 V, 42 V, 50 A konstant, Bus 2 mF                 0.38   1.10   0.72 |    1094   409.5    95.3 |  3.75  2.42 |   172
+Schwellen +-0,15 V, 42 V, 5 A konstant                           0.46   1.37   0.92 |     103    49.1    14.7 |  0.39  0.24 |    16
+Schwellen +-0,15 V, 42 V, 10 A konstant                          0.44   1.30   0.87 |     207    92.9    27.9 |  0.76  0.48 |    33
+Schwellen +-0,15 V, 42 V, 25 A konstant                          0.41   1.21   0.80 |     457   188.7    89.4 |  1.63  1.04 |    72
+Schwellen +-0,15 V, 42 V, 50 A konstant                          0.37   1.09   0.72 |     778   289.7   212.5 |  2.66  1.72 |   122
+konstante Leistung (10 A bei 42 V), typ                          0.43   1.27   0.83 |     378   106.3   106.3 |  1.16  0.78 |    58
+konstante Leistung (10 A bei 42 V), +-0,5 V                      0.46   1.35   0.89 |     706   215.3     8.6 |  2.24  1.48 |   110
+konstante Leistung (25 A bei 42 V), typ                          0.41   1.16   0.75 |     944   235.1   235.1 |  2.78  1.88 |   145
+konstante Leistung (25 A bei 42 V), +-0,5 V                      0.42   1.17   0.76 |    1428   391.8    83.4 |  4.36  2.92 |   220
+ohmsche Last 10 A bei 36 V, typ                                  0.43   1.63   1.20 |      45    37.4    37.4 |  0.23  0.13 |     1
+ohmsche Last 25 A bei 36 V, typ                                  0.41   1.53   1.12 |     112    88.0    88.0 |  0.56  0.33 |     2
+ohmsche Last 50 A bei 36 V, typ                                  0.37   1.42   1.05 |     225   165.4   165.4 |  1.09  0.65 |     5
+Einfluss eines Leckstroms (PD-Endstufe, D415, IGSS, Feuchte), 42 V, 25 A und 50 A, +-0,5 V:
+   Leckstrom  0 uA, 25 A                                         0.42   1.24   0.82 |     637   270.8    15.3 |  2.29  1.46 |   100
+   Leckstrom  0 uA, 50 A                                         0.38   1.10   0.72 |    1094   409.5    95.3 |  3.75  2.42 |   172
+   Leckstrom  1 uA, 25 A                                         0.30   0.80   0.50 |     636   163.3     9.2 |  1.90  1.28 |   100
+   Leckstrom  1 uA, 50 A                                         0.28   0.73   0.46 |    1093   259.5    60.3 |  3.16  2.15 |   171
+   Leckstrom  3 uA, 25 A                                         0.20   0.47   0.28 |     635    91.0     5.1 |  1.52  1.09 |    98
+   Leckstrom  3 uA, 50 A                                         0.18   0.45   0.26 |    1092   149.7    34.7 |  2.57  1.86 |   168
+   Leckstrom 10 uA, 25 A                                         0.09   0.20   0.11 |     628    35.4     2.0 |  1.15  0.86 |    93
+   Leckstrom 10 uA, 50 A                                         0.08   0.19   0.11 |    1087    60.2    13.9 |  1.98  1.49 |   161
+Abhilfewerte: C400 220 nF mit 10 MOhm bzw. 1 MOhm je FET:
+   C400 220 nF, 10 MOhm, 25 A                                    1.00   4.65   3.66 |     337   640.1   640.1 |  1.67  0.97 |    54
+   C400 220 nF, 1 MOhm, 25 A                                     0.10   0.47   0.37 |     337    63.9    63.9 |  0.90  0.62 |    52
+   C400 47 nF, 1 MOhm, 25 A                                      0.04   0.12   0.08 |     334    13.8    13.8 |  0.57  0.43 |    48
+   C400 220 nF, 10 MOhm, 50 A                                    0.91   4.20   3.29 |     675  1153.2  1153.2 |  3.34  1.93 |   108
+   C400 220 nF, 1 MOhm, 50 A                                     0.09   0.42   0.33 |     674   115.3   115.3 |  1.73  1.22 |   105
+   C400 47 nF, 1 MOhm, 50 A                                      0.04   0.11   0.07 |     672    25.1    25.1 |  1.12  0.84 |    96
+statische Gatespannung mit R34 = 39k, 4 x 1 MOhm: 10.38 V (12 V), 9.49 V (11 V, 1 %)
+Ladepumpenlast 4 x 1 MOhm: 42 uA
+Empfehlung: Sperren 20 ms (bis 30 ms wegen 10-ms-Takt) nach Unterschreiten von SYS - U:
+   U = 3.0 V, 25 A: Sperren nach 0.51 s, VDS 3.9 V, P 93 W, E 6.0 J, SOA(125 GradC, 100 ms) dort 180 A gegen 24 A
+   U = 3.0 V, 50 A: Sperren nach 0.46 s, VDS 4.1 V, P 165 W, E 9.7 J, SOA(125 GradC, 100 ms) dort 175 A gegen 41 A
+   U = 6.0 V, 25 A: Sperren nach 0.61 s, VDS 7.0 V, P 164 W, E 18.4 J, SOA(125 GradC, 100 ms) dort 102 A gegen 24 A
+   U = 6.0 V, 50 A: Sperren nach 0.55 s, VDS 7.1 V, P 287 W, E 28.8 J, SOA(125 GradC, 100 ms) dort 100 A gegen 41 A
+   U = 8.3 V, 25 A: Sperren nach 0.68 s, VDS 9.3 V, P 219 W, E 32.4 J, SOA(125 GradC, 100 ms) dort 74 A gegen 24 A
+   U = 8.3 V, 50 A: Sperren nach 0.61 s, VDS 9.4 V, P 380 W, E 50.3 J, SOA(125 GradC, 100 ms) dort 73 A gegen 41 A

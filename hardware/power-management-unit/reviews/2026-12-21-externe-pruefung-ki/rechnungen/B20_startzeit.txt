@@ -1,0 +1,18 @@
+UART-Ausgabe beim Start: 273 ms; Abbild einmal lesen (DIO 80 MHz): 17 ms, mit Laden und Prüfsumme zusammen 2..4-fach
+ESP32 von EN bis board_keep_main_hold(): 276 / 405 / 742 ms (Maximum mit 400 ms Zuschlag)
+   Hauptschalter und 5-V-eFuse       15 /    30 /    60 ms
+   5-V-Wandler                      120 /   205 /   410 ms
+   Reset-Überwacher U26             120 /   200 /   350 ms
+   ESP32                            276 /   405 /   742 ms
+Summe bis ESP_MAIN_HOLD: 0.53 / 0.84 / 1.56 s; Startfenster mindestens 4,78 s; Reserve im ungünstigsten Fall 3.2 s
+Rückfall des Bootloaders auf das andere Abbild (Prüfsumme falsch): zusätzlich rund 52..400 ms
+
+Nach einem Absturz (panic, assert, abort): CPU-Reset, GPIO-Register bleiben stehen (esp_system.h: "Peripherals ... are not reset").
+   Registerausgabe 100 / 217 / 400 ms, Neustart 255 / 405 / 742 ms, storage_init (NVS) 5 / 20 / 200 ms
+   ESP_MOTION_REQUEST wird erst in board_init() auf 0 gesetzt: 0.36 / 0.64 / 1.34 s nach dem Absturz; Rückfallebene U51: 1,36..1,84 s nach der letzten WDI-Flanke
+   ESP_MAIN_HOLD bleibt in dieser Zeit 1 (Ausgangsregister), auch ohne gpio_hold_en: der Roboter bleibt eingeschaltet.
+
+Danach Durchsuchen der Flash-Ringe (35072 Einträge je 32 Byte) vor dem ersten Regelschritt: 0.5 s bei 15 us je Lesezugriff (Annahme)
+Danach Durchsuchen der Flash-Ringe (35072 Einträge je 32 Byte) vor dem ersten Regelschritt: 1.4 s bei 40 us je Lesezugriff (Annahme)
+
+Langer Tastendruck (U16, C204 1 uF) bis zur Hardware-Abschaltung: 4.3 / 6.5 / 8.9 s (WAKE_IO.md: 4,1..9,5 s); geplanter Stopp der Firmware bis 10 s

@@ -1,0 +1,31 @@
+J1 8 Löcher, Raster relativ: [(-3.81, -3.81), (-3.81, -1.27), (-3.81, 1.27), (-3.81, 3.81), (3.81, -3.81), (3.81, -1.27), (3.81, 1.27), (3.81, 3.81)]
+J2 8 Löcher, Raster relativ: [(-3.81, -3.81), (-3.81, -1.27), (-3.81, 1.27), (-3.81, 3.81), (3.81, -3.81), (3.81, -1.27), (3.81, 1.27), (3.81, 3.81)]
+J3 8 Löcher, Raster relativ: [(-3.81, -3.81), (-3.81, -1.27), (-3.81, 1.27), (-3.81, 3.81), (3.81, -3.81), (3.81, -1.27), (3.81, 1.27), (3.81, 3.81)]
+J4 8 Löcher, Raster relativ: [(-3.81, -3.81), (-3.81, 3.81), (-1.27, -3.81), (-1.27, 3.81), (1.27, -3.81), (1.27, 3.81), (3.81, -3.81), (3.81, 3.81)]
+J5 8 Löcher, Raster relativ: [(-3.81, -3.81), (-3.81, -1.27), (-3.81, 1.27), (-3.81, 3.81), (3.81, -3.81), (3.81, -1.27), (3.81, 1.27), (3.81, 3.81)]
+J6 8 Löcher, Raster relativ: [(-3.81, -3.81), (-3.81, 3.81), (-1.27, -3.81), (-1.27, 3.81), (1.27, -3.81), (1.27, 3.81), (3.81, -3.81), (3.81, 3.81)]
+J1 nächste Umrisse (Courtyard) ab Rand der Rohbohrung 1,6 mm: [(2.9, 'TP1', 'BATT_FUSED_P'), (4.55, 'RSH1', '0.5mR 1% four-terminal'), (13.06, 'D1', '43V bidirectional low-'), (22.89, 'H5', 'MountingHole_3.2mm_M3'), (23.76, 'FID1', 'Fiducial')] | nächste Pads: [(3.83, 'TP1'), (5.09, 'RSH1'), (5.09, 'RSH1')]
+    nächste Keramikkondensatoren: [(24.02, 'C241', '100n'), (27.16, 'C206', '100n'), (30.53, 'C242', '10n')]
+J2 nächste Umrisse (Courtyard) ab Rand der Rohbohrung 1,6 mm: [(19.91, 'R228', '10k'), (22.89, 'H5', 'MountingHole_3.2mm_M3'), (25.04, 'C242', '10n'), (25.13, 'TP3', 'MAIN_KELVIN_P'), (25.77, 'U11', 'INA228AIDGSR')] | nächste Pads: [(20.3, 'R228'), (22.09, 'R228'), (25.52, 'C242')]
+    nächste Keramikkondensatoren: [(25.04, 'C242', '10n'), (27.16, 'C206', '100n'), (29.22, 'C241', '100n')]
+J3 nächste Umrisse (Courtyard) ab Rand der Rohbohrung 1,6 mm: [(19.85, 'J5', 'Right arm + M5 160A cl'), (26.08, 'Q9', '100V N-MOS 1.36mR@25C '), (38.11, 'J4', 'Left arm return M5 160'), (38.16, 'R9', '10R 1%'), (40.93, 'H2', 'MountingHole_3.2mm_M3')] | nächste Pads: [(20.53, 'J5'), (20.53, 'J5'), (20.53, 'J5')]
+    nächste Keramikkondensatoren: [(72.01, 'C30', '100nF100V X7R'), (75.4, 'C253', '100n'), (75.54, 'C401', '15uF25V X5R')]
+J4 nächste Umrisse (Courtyard) ab Rand der Rohbohrung 1,6 mm: [(8.65, 'H7', 'MountingHole_3.2mm_M3'), (21.84, 'J6', 'Right arm return M5 16'), (21.9, 'J5', 'Right arm + M5 160A cl'), (22.84, 'FID2', 'Fiducial'), (32.9, 'H2', 'MountingHole_3.2mm_M3')] | nächste Pads: [(22.53, 'J6'), (22.53, 'J6'), (22.53, 'J6')]
+    nächste Keramikkondensatoren: [(66.37, 'C401', '15uF25V X5R'), (70.69, 'C30', '100nF100V X7R'), (78.91, 'C31', '1nF50V5% C0G')]
+J5 nächste Umrisse (Courtyard) ab Rand der Rohbohrung 1,6 mm: [(11.02, 'H2', 'MountingHole_3.2mm_M3'), (16.09, 'FID2', 'Fiducial'), (19.85, 'J3', 'Left arm + M5 160A cla'), (21.9, 'J4', 'Left arm return M5 160'), (39.89, 'H7', 'MountingHole_3.2mm_M3')] | nächste Pads: [(16.89, 'FID2'), (20.53, 'J3'), (20.53, 'J3')]
+    nächste Keramikkondensatoren: [(84.81, 'C401', '15uF25V X5R'), (85.04, 'C30', '100nF100V X7R'), (93.47, 'C31', '1nF50V5% C0G')]
+J6 nächste Umrisse (Courtyard) ab Rand der Rohbohrung 1,6 mm: [(8.14, 'J7', 'Drive 8A peak'), (8.65, 'H7', 'MountingHole_3.2mm_M3'), (21.84, 'J4', 'Left arm return M5 160'), (34.14, 'J8', '24V lift-buck INPUT'), (46.3, 'R415', '4.7k DNP')] | nächste Pads: [(15.33, 'J7'), (20.36, 'J7'), (22.53, 'J4')]
+    nächste Keramikkondensatoren: [(51.55, 'C401', '15uF25V X5R'), (59.96, 'C30', '100nF100V X7R'), (66.53, 'C31', '1nF50V5% C0G')]
+Rand: 12.389999999999997 mm ab Rohbohrung
+F.Cu fremdes Kupfer ab Rohbohrung mindestens 2.634 mm
+In1 fremdes Kupfer ab Rohbohrung mindestens 0.550 mm
+In2 fremdes Kupfer ab Rohbohrung mindestens 0.550 mm
+B.Cu fremdes Kupfer ab Rohbohrung mindestens 2.634 mm
+
+Hülse: fertig 1,425..1,525 nach ENIG (je Wand e = 3..6 um Ni/Au)
+  Rohbohrung 1.570, e=3 um: Kupfer 19.5..69.5 um -> mit 25..60: 25.0..60.0 um
+  Rohbohrung 1.570, e=6 um: Kupfer 16.5..66.5 um -> mit 25..60: 25.0..60.0 um
+  Rohbohrung 1.585, e=3 um: Kupfer 27.0..77.0 um -> mit 25..60: 27.0..60.0 um
+  Rohbohrung 1.585, e=6 um: Kupfer 24.0..74.0 um -> mit 25..60: 25.0..60.0 um
+  Rohbohrung 1.600, e=3 um: Kupfer 34.5..84.5 um -> mit 25..60: 34.5..60.0 um
+  Rohbohrung 1.600, e=6 um: Kupfer 31.5..81.5 um -> mit 25..60: 31.5..60.0 um

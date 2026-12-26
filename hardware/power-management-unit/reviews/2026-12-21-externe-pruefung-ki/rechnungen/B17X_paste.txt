@@ -1,0 +1,39 @@
+Pastenöffnungen 1347 Bauteile 384
+Fenster mm                Zahl   0,10  0,125   0,15  Bauteile
+0.250 x 0.600 (0.150 mm2)    24   0.88   0.71   0.59  U1
+0.250 x 0.750 (0.184 mm2)    48   0.97   0.78   0.65  U3 U4
+0.310 x 0.600 (0.186 mm2)     8   1.02   0.82   0.68  U51
+
+Fenster mit Verhältnis < 0,66 bei 0,15 mm: 72 an ['U1', 'U3', 'U4']
+Fenster mit Verhältnis < 0,66 bei 0,125 mm: 0
+
+Deckung großer Lötflächen (Pad > 6 mm2):
+D1     Pin 2    BATT_N             Pad   24.85 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+D2     Pin 2    BATT_N             Pad   24.85 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+D60    Pin 1    MOTION_BUS_P       Pad    8.20 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+D60    Pin 2    CHOPPER_N          Pad    8.20 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+D61    Pin 1    CHOP_DRAIN         Pad    8.20 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+D61    Pin 2    CHOPPER_N          Pad    8.20 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+Q1     Pin 13   BATT_SENSED_P      Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q10    Pin 13   MOTION_BUS_P       Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q2     Pin 13   BATT_SENSED_P      Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q3     Pin 13   BATT_SENSED_P      Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q4     Pin 13   SYS_BUS_P          Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q40    Pin 2    CHOPPER_N          Pad   17.60 mm2  Maske offen 100.0 %  Fenster  7  Paste/Pad  72.4 %  Paste/offene Fläche  72.4 %
+Q40    Pin 3    CHOP_DRAIN         Pad   75.26 mm2  Maske offen 100.0 %  Fenster 42  Paste/Pad  43.8 %  Paste/offene Fläche  43.8 %
+Q5     Pin 13   SYS_BUS_P          Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q6     Pin 13   SYS_BUS_P          Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q7     Pin 13   MOTION_SENSED_P    Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q8     Pin 13   MOTION_SENSED_P    Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+Q9     Pin 13   MOTION_BUS_P       Pad   78.41 mm2  Maske offen 100.0 %  Fenster  6  Paste/Pad  75.0 %  Paste/offene Fläche  75.0 %
+RSH1   Pin 1    BATT_FUSED_P       Pad   14.28 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+RSH1   Pin 4    BATT_SENSED_P      Pad   14.28 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+RSH2   Pin 1    SYS_BUS_P          Pad   14.28 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+RSH2   Pin 4    MOTION_SENSED_P    Pad   14.28 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+U10    Pin 41   LOGIC_GND          Pad   15.21 mm2  Maske offen 100.0 %  Fenster  9  Paste/Pad  47.9 %  Paste/offene Fläche  47.9 %
+U12    Pin 2    V3V3               Pad    7.38 mm2  Maske offen 100.0 %  Fenster  1  Paste/Pad 100.0 %  Paste/offene Fläche 100.0 %
+U3     Pin 25   BATT_N             Pad    7.29 mm2  Maske offen 100.0 %  Fenster  4  Paste/Pad  62.2 %  Paste/offene Fläche  62.2 %
+U30    Pin 9    CHOP_GND           Pad    6.00 mm2  Maske offen  62.0 %  Fenster  4  Paste/Pad  44.1 %  Paste/offene Fläche  71.1 %
+U4     Pin 25   BATT_N             Pad    7.29 mm2  Maske offen 100.0 %  Fenster  4  Paste/Pad  62.2 %  Paste/offene Fläche  62.2 %
+
+SMD-/Kühlflächen ohne Paste: [('U30', 4), ('TP14', 1), ('TP11', 1), ('TP5', 1), ('TP22', 1), ('TP33', 1), ('TP2', 1), ('TP18', 1), ('TP12', 1), ('TP24', 1), ('TP16', 1), ('TP27', 1), ('TP17', 1), ('TP26', 1), ('TP20', 1), ('TP13', 1), ('TP19', 1), ('TP29', 1), ('TP39', 1), ('TP38', 1), ('TP1', 1), ('TP6', 1), ('TP30', 1), ('TP28', 1), ('TP10', 1), ('TP25', 1), ('TP40', 1), ('TP35', 1), ('TP36', 1), ('TP9', 1), ('TP3', 1), ('TP21', 1), ('TP4', 1), ('TP15', 1), ('TP23', 1), ('TP7', 1), ('TP31', 1), ('TP34', 1), ('TP32', 1), ('TP37', 1), ('TP8', 1)]

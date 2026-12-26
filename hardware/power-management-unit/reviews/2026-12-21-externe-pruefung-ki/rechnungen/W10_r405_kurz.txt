@@ -1,0 +1,36 @@
+Kontrolle Q43 (typ.) Saettigung bei UGS 2,5/3/4/5 V: [38, 73, 171, 297] mA, Bild 4: 48/100/225/380
+
+Weg 1: Arbeitspunkt mit R405 = 0
+ILIM  VGS(th)  LED | CHOP_10V  I(LED)  CHOP_FAULT_PWR | U33 (VOFF 3,45..4,35) | U34-LED moeglich (noetig >= 1,1+0,6+0,1 V)? | P(U30) bei 42 V | P(LED)
+ 51 mA 0.80 V  typ |  2.24 V    48 mA  1.15 V | aus | nein | 2.0 W |  55 mW
+ 51 mA 0.80 V  max |  2.35 V    48 mA  1.49 V | aus | nein | 2.0 W |  72 mW
+ 51 mA 1.35 V  typ |  2.76 V    48 mA  1.15 V | aus | nein | 2.0 W |  55 mW
+ 51 mA 2.00 V  typ |  3.41 V    48 mA  1.15 V | aus | nein | 2.0 W |  55 mW
+ 51 mA 2.00 V  max |  3.41 V    48 mA  1.49 V | aus | nein | 2.0 W |  72 mW
+128 mA 0.80 V  typ |  3.16 V   125 mA  1.28 V | aus | nein | 5.0 W | 160 mW
+128 mA 0.80 V  max |  3.28 V   125 mA  1.70 V | aus | nein | 5.0 W | 213 mW
+128 mA 1.35 V  typ |  3.67 V   125 mA  1.28 V | unsicher | nein | 4.9 W | 160 mW
+128 mA 1.35 V  max |  3.69 V   125 mA  1.70 V | unsicher | nein | 4.9 W | 213 mW
+128 mA 2.00 V  typ |  4.32 V   125 mA  1.28 V | unsicher | nein | 4.8 W | 160 mW
+128 mA 2.00 V  max |  4.32 V   125 mA  1.70 V | unsicher | nein | 4.8 W | 213 mW
+200 mA 0.80 V  typ |  3.82 V   197 mA  1.39 V | unsicher | nein | 7.6 W | 273 mW
+200 mA 0.80 V  max |  3.96 V   197 mA  1.87 V | unsicher | knapp | 7.6 W | 368 mW
+200 mA 1.35 V  typ |  4.33 V   197 mA  1.39 V | unsicher | nein | 7.5 W | 273 mW
+200 mA 2.00 V  typ |  4.98 V   197 mA  1.39 V | lebt | nein | 7.4 W | 273 mW
+200 mA 2.00 V  max |  4.98 V   197 mA  1.87 V | lebt | knapp | 7.4 W | 368 mW
+
+Weg 2: Waermemodell U30: Chip 1,1 mJ/K, Flaeche/Lot 15,5 K/W, Kupferinsel 0,15 J/K, 51 K/W nach Umgebung; Firmware-Takt 10 ms, Fehlen von bereit 300 ms am Stueck
+ILIM  51 mA, Umgebung 25 C, tD 12 ms: P 2.0 W, erste Abschaltung keine, 0.0/s, bereit 100 % der Zeit, laengste Luecke 0 ms, CHOP_NOT_READY nie
+ILIM  51 mA, Umgebung 25 C, tD 28 ms: P 2.0 W, erste Abschaltung keine, 0.0/s, bereit 100 % der Zeit, laengste Luecke 0 ms, CHOP_NOT_READY nie
+ILIM  51 mA, Umgebung 55 C, tD 12 ms: P 2.0 W, erste Abschaltung 13.46 s, 1.1/s, bereit 94 % der Zeit, laengste Luecke 60 ms, CHOP_NOT_READY nie
+ILIM  51 mA, Umgebung 55 C, tD 28 ms: P 2.0 W, erste Abschaltung 13.48 s, 0.9/s, bereit 94 % der Zeit, laengste Luecke 70 ms, CHOP_NOT_READY nie
+ILIM 128 mA, Umgebung 25 C, tD 12 ms: P 4.9 W, erste Abschaltung 2.59 s, 14.4/s, bereit 51 % der Zeit, laengste Luecke 40 ms, CHOP_NOT_READY nie
+ILIM 128 mA, Umgebung 25 C, tD 28 ms: P 4.9 W, erste Abschaltung 2.61 s, 10.6/s, bereit 49 % der Zeit, laengste Luecke 50 ms, CHOP_NOT_READY nie
+ILIM 128 mA, Umgebung 55 C, tD 12 ms: P 4.9 W, erste Abschaltung 1.40 s, 15.2/s, bereit 40 % der Zeit, laengste Luecke 50 ms, CHOP_NOT_READY nie
+ILIM 128 mA, Umgebung 55 C, tD 28 ms: P 4.9 W, erste Abschaltung 1.42 s, 11.7/s, bereit 38 % der Zeit, laengste Luecke 60 ms, CHOP_NOT_READY nie
+ILIM 200 mA, Umgebung 25 C, tD 12 ms: P 7.5 W, erste Abschaltung 0.68 s, 20.4/s, bereit 33 % der Zeit, laengste Luecke 40 ms, CHOP_NOT_READY nie
+ILIM 200 mA, Umgebung 25 C, tD 28 ms: P 7.5 W, erste Abschaltung 0.70 s, 14.7/s, bereit 32 % der Zeit, laengste Luecke 50 ms, CHOP_NOT_READY nie
+ILIM 200 mA, Umgebung 55 C, tD 12 ms: P 7.5 W, erste Abschaltung 0.14 s, 19.6/s, bereit 26 % der Zeit, laengste Luecke 50 ms, CHOP_NOT_READY nie
+ILIM 200 mA, Umgebung 55 C, tD 28 ms: P 7.5 W, erste Abschaltung 0.15 s, 14.7/s, bereit 24 % der Zeit, laengste Luecke 60 ms, CHOP_NOT_READY nie
+
+LED: 128 mA statt 50 mA zulaessig, 0,16 bis 0,26 W statt 70 mW; der Hersteller gibt fuer diesen Fall nichts an. Faellt sie offen aus: bereit fehlt -> geplanter Stopp nach 0,3 s (Klasse E). Bis dahin gilt F03.

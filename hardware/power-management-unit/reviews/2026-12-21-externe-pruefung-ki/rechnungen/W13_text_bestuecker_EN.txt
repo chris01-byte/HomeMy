@@ -1,0 +1,44 @@
+PROPOSAL (review W13, 2026-12-22) - orientation text for HomeMy_PMU_A3_assembly_notes_EN.txt. Not released.
+
+Orientation
+-----------
+- Rotation in the placement file: degrees counter-clockwise, seen from the top side, exactly as KiCad exports it.
+  Zero position = KiCad library: pin 1 upper left, diode cathode left. Exceptions at 0 deg: Q1-Q10 pin 1 LOWER left
+  (source row at the bottom); RSH1/RSH2 the two narrow sense terminals at the top; J16, J17, J24 contact row at the bottom,
+  contact 1 at the left.
+- Set the offset to the tape orientation PER PART NUMBER, not per package name:
+    U15 LT3014BIS5#TRPBF, U16 LTC2954ITS8-1#TRPBF, U21 LTC6993IS6-1#TRPBF: pin 1 in tape quadrant 2
+    (Linear Technology / ADI tape and reel sheet, stated exception from EIA-481).
+    All TI parts in SOT-23-5, SOT-23-6 and SC-70-5: pin 1 in quadrant 3. The difference is 180 degrees,
+    although U15 has the same footprint name (SOT-23-5) as ten TI parts.
+- 64 of the 98 polarised parts have a land pattern that looks the same after a 180 degree turn (U1, U3, U4 also after 90 degrees).
+  Only the silkscreen mark shows the error: triangle or dot = pin 1, closed side of the frame = cathode.
+- If the silkscreen mark and the placement data seem to disagree, stop and ask. Exception: at RSH1/RSH2 the dot on the left has no
+  counterpart on the part. There the narrow sense terminals go to the two narrow pads.
+
+Required result on the board (top view, J1 and J2 at the left edge; the silkscreen marks agree with this list, except the dot at RSH1/RSH2):
+  Q1, Q2, Q3, Q7, Q8                         lower right: gate (pin 1)
+  Q4, Q5, Q6, Q9, Q10                        upper left: gate (pin 1)
+  Q40                                        upper right: gate (pin 1), drain tab at the bottom
+  RSH1, RSH2                                 top: the two narrow sense terminals; the marking reads from top to bottom
+  D1                                         top: narrow terminal (pin 1)
+  D2                                         bottom: narrow terminal (pin 1)
+  D61, D62                                   top: cathode
+  D65, D66                                   bottom: cathode
+  D60, D64, D405, D406, D411, D412, D413, D414 left: cathode
+  D404, D415                                 right: cathode
+  U33                                        lower left: pin 1
+  U31, U10, U400, U401                       lower right: pin 1
+  J16, J17                                   lower left: contact 1, contact row at the bottom
+  J24                                        lower right: contact 1, contact row at the right
+  all other U parts                          upper left: pin 1
+
+Please confirm in writing before production
+-------------------------------------------
+1. Your zero orientation and rotation direction, and that offsets are kept per part number.
+2. D1, D2 (Bourns PTVS1-043C-H): on which side of the tape is pin 1 (narrow terminal)? The data sheet does not say.
+   A 180 degree error shorts the battery input (D1) or the system bus (D2).
+3. J16, J17 (BM04B-GHS-TBT), J24 (BM03B-GHS-TBT): position of contact 1 in the tape.
+4. Q1-Q10 (Nexperia CCPAK1212): pin 1 in quadrant 1 according to SOT8000A_118?
+5. D64: the number BAT46WS-E3-08 does not exist at Vishay. Do not substitute; please ask.
+6. Photos of the first board before the rest is built: Q1-Q10, Q40, RSH1, RSH2, D1, D2, D61-D66, U1-U5, U15, U16, U21, U31, U34, U51.

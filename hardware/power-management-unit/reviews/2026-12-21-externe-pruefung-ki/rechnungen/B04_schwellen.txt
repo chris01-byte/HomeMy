@@ -1,0 +1,56 @@
+1) Unterspannung MAIN_UVLO: R25 523k, R26 10k1
+   Abschalten (fallend)     min 28.00  typ 29.06  max 30.50 V (ohne C6)
+      mit Isolationswiderstand C6 2 MOhm (Datenblattgrenze 25 °C)  typ 29.20  max 30.65 V
+      mit Isolationswiderstand C6 0,5 MOhm                         typ 29.63  max 31.10 V
+      mit Isolationswiderstand C6 0,2 MOhm (Annahme 85 °C)         typ 30.49  max 32.00 V
+   Einschalten (steigend)   min 30.73  typ 31.70  max 33.52 V (ohne C6)
+      mit Isolationswiderstand C6 2 MOhm (Datenblattgrenze 25 °C)  typ 31.85  max 33.69 V
+      mit Isolationswiderstand C6 0,5 MOhm                         typ 32.32  max 34.18 V
+      mit Isolationswiderstand C6 0,2 MOhm (Annahme 85 °C)         typ 33.26  max 35.17 V
+   Verzögerung: tau = (R25||R26) x C6
+      min: tau 0.32 s; 33->28 V: 0.50 s, 36->27 V: 0.47 s, 36->20 V: 0.18 s, 42->10 V: 0.16 s
+      typ: tau 0.47 s; 33->28 V: 0.74 s, 36->27 V: 0.69 s, 36->20 V: 0.27 s, 42->10 V: 0.24 s
+      max: tau 0.64 s; 33->28 V: 1.02 s, 36->27 V: 0.96 s, 36->20 V: 0.37 s, 42->10 V: 0.33 s
+   Freigabe nach dem Anstecken (C6 leer): bei 42 V 0.65 s, bei 33 V 1.49 s (typ)
+
+2) Überspannung MAIN_OV: R27 732k, R28 10k0 (Messpunkt BATT_SENSED_P, also Akkuseite)
+   Abschalten (steigend)    min 43.19  typ 44.56  max 47.12 V
+   Rückkehr (fallend)       min 39.35  typ 40.85  max 42.87 V
+   Kriechstrompfad R parallel zu R27: 100 MOhm -> 44.20 V, 30 MOhm -> 43.47 V, 10 MOhm -> 41.52 V; Filter R27||R28 x C7 = 0.99 ms
+
+3) Überstrom: R21 49,9, R22+R64 = 15,001 kOhm, RSH1 0,5 mOhm
+   Gleichung 3 des Datenblatts: 79.8 A
+   linear ungünstigst: min 59.9  typ 79.8  max 101.4 A (Verstärkungsfehler wie V(GE_SET) angenommen; ILIM-Zweig selbst nicht spezifiziert)
+   quadratisch: 67.9 ... 90.5 A
+   Zeit bis FLT (externes Latch trennt):  min 0.330  typ 0.457  max 0.756 s
+   Zeit bis HGATE aus (U1 allein):        min 0.350  typ 0.502  max 0.898 s
+   Latch durch R24: höchste Spannung im Wiederholbetrieb 0.350 V (3,5 uA x 100 kOhm) < V(TMR_FLT) min 1,04 V -> kein Wiederversuch
+   Rest an C3 nach einer Überstromzeit von 0,3 s und Pause t (nur R24 und 2,7 uA Senke): 0.5 s: 0.61 V, 1.0 s: 0.48 V, 2.0 s: 0.29 V, 4.0 s: 0.03 V
+
+4) Kurzschluss HV_SCP: R23 3,65 kOhm
+   min: 52.08 mV -> 102.3 A
+   typ: 60.15 mV -> 120.3 A
+   max: 65.80 mV -> 134.1 A
+   LV_SCP (nur bei V(CS-) < 3 V) 16,5/20/24 mV -> 32/40/49 A: hier unwirksam, weil CS- vor dem Schalter liegt
+
+5) Rückstromsperre: V(A)-V(C) aus B04_stromaufteilung.py: 0,303 mOhm (25 °C typ), 0,451 (100 °C typ), 0,584 (100 °C max)
+   schnelle Sperre min        ab 9 A Rückstrom
+   schnelle Sperre typ 25 °C  ab 35 A Rückstrom
+   schnelle Sperre typ 100 °C ab 23 A Rückstrom
+   schnelle Sperre max        ab 64 A Rückstrom
+   Darunter sperrt nur die lineare Regelung: Gate-Ladung 3 FETs von VGS bis 3,7 V über Senke
+      Volllast vorher, typ                   54 ms; Ladung bei 10 A Rückstrom 0.54 C
+      Volllast vorher, max                   291 ms; Ladung bei 10 A Rückstrom 2.91 C
+      Teillast vorher (VGS rund 5 V), typ    9 ms; Ladung bei 10 A Rückstrom 0.09 C
+   Rückspeisung 8,6 A (CHOP-002): V(A)-V(C) = -2.6 mV typ -> unter der schnellen Schwelle (5...16 mV)
+
+6) Gate-Ansteuerung
+   Ladepumpe: C2 1 uF nominal, bei 12,7 V rund -9 % und -10 % Toleranz = 0,82 uF; Empfehlung SNOSDF6 S. 25: >= 10 x (Ciss Q1 + Ciss Q2) = 10 x 6 x 24,0 nF = 1.44 uF typ, 2.02 uF max
+   Einbruch von VCAP beim schnellen Laden von DGATE: 3 x 359/539 nC / 0,82 uF = 1.31/1.97 V, Rest > CAP-UVLO fallend max 6,6 V bei 11 V Start: True
+   Startverzögerung Ladepumpe typ: 2.6 ms
+   Startverzögerung Ladepumpe max: 6.9 ms
+   HGATE typ: bis zur Schwelle 4.1 ms, bis 11 V 22.8 ms (Leckstrom R11-R13 und IGSS 3.6 uA berücksichtigt)
+   HGATE langsam: bis zur Schwelle 8.2 ms, bis 11 V 49.8 ms (Leckstrom R11-R13 und IGSS 3.6 uA berücksichtigt)
+   HGATE schnell: bis zur Schwelle 1.7 ms, bis 11 V 8.2 ms (Leckstrom R11-R13 und IGSS 3.6 uA berücksichtigt)
+   Zulässiger Kriechwiderstand HGATE gegen OUT, damit VGS >= 10 V bleibt: 282 kOhm (39 uA) / 195 kOhm (55 uA)
+   VGS: HGATE 10...14,5 V, DGATE 9,2...14 V gegen ±20 V Grenzwert der FETs

@@ -1,0 +1,16 @@
+W01: eigene Gegenrechnung zu C9/C29 kurz (BST = SRC) bei freigegebenem Motion-Gate, falls PD ohne BST-Versorgung nicht zieht.
+Gate entlaedt sich nur ueber R34 (180 kOhm) und die Body-Diode der PU-Endstufe nach SRC; C400 (47 nF) haelt das Gate gegen Masse fest.
+FET wie in W01_gate_unterbrechung.py; Laststrom konstant, bis der Bus unter 12 V liegt (Antriebe aus).
+Strom A  Schwellenunterschied V | Beginn ms | Ende ms | Linearbetrieb ms | Energie staerkerer FET J | hoechste Leistung W
+    5          0.0             |       35 |     135 |      100 |        2.8 |       56
+    5          0.5             |       36 |     140 |      104 |        5.7 |      108
+    5          1.0             |       38 |     153 |      115 |        6.8 |      116
+   10          0.0             |       33 |     124 |       91 |        5.9 |      128
+   10          0.5             |       33 |     125 |       92 |        9.8 |      208
+   10          1.0             |       34 |     131 |       97 |       12.7 |      258
+   25          0.0             |       29 |     104 |       76 |       13.0 |      338
+   25          0.5             |       29 |     105 |       76 |       18.3 |      474
+   25          1.0             |       30 |     108 |       78 |       23.8 |      596
+   50          0.0             |       26 |      89 |       63 |       21.6 |      670
+   50          0.5             |       26 |      90 |       64 |       29.4 |      905
+   50          1.0             |       26 |      92 |       65 |       36.3 |     1093

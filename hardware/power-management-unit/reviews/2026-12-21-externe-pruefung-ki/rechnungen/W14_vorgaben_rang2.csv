@@ -1,0 +1,471 @@
+nr;dokument;zeile;aussage;stand;nachweis;ersetzt_oder_ergaenzt_durch;verweis_s05_b01;befund
+1;ASTRA_PCB_HANDOFF.md;3a;Rev A als Prototyp erlaubt, Freigabe für Produktion verboten;erfüllt;"release-status.json: orderable, fabrication_release, production_release, energization_release alle false; Aufdruck „DRAFT - NOT RELEASED“ (144/8)";;S05 REL.a, REL.c;
+2;ASTRA_PCB_HANDOFF.md;12a;vollständiger Rev-A-Prototyp: hierarchischer Schaltplan, genaue Teile, Footprints, Layout, Stückliste, Rechnungen, ERC/DRC, Fertigungspaket;teilweise;16 Schaltplanblätter, 458 Symbole, 4-Lagen-Platine, Stückliste mit 143 Zeilen, ERC und DRC 0 (laeufe/a3_pruefen.log). Es fehlen Rechnungen für A3 (Haupt- und Motion-FET, Auswahl der Selektivität);;S05 REL.a, LI.1, LI.4 bis LI.6;S05-05, B06-10
+3;ASTRA_PCB_HANDOFF.md;12b;vorsichtige, dokumentierte und möglichst einstellbare Wahl, wo Messwerte fehlen;teilweise;"REV_A_ASSUMPTIONS.md A01 bis A21; Schwellen über 0805-Widerstände änderbar; mehrere Zeilen beschreiben noch A2";;S05 V0-R.2, LI.13;B01-08
+4;ASTRA_PCB_HANDOFF.md;14a;LOCKED-Anforderungen wie geschrieben umsetzen;nicht erfüllt;"15-A-Sicherung im Bankkabel (externe Stückliste, EXT_RBANK_SICHERUNG) gegen TOP-005; keine Kupferschiene gegen PCB-002; Lift-Wandler 20 A gegen LIFT-001";"PCB-002: ENTSCHEIDUNGEN Z. 15 (E1); LIFT-001: Z. 177 (E3, Nachtrag)";S05 TOP-005, PCB-002.c, LIFT-001.b;B01-03, B02-01, B10X-01, B01-09, B02-04
+5;ASTRA_PCB_HANDOFF.md;14b;PROVISIONAL-Werte einstellbar und prüfbar ausführen;teilweise;"Hardware: R22/R64, R31, R32, C10, R25 bis R28, R303 bis R306 austauschbar; Firmware: 76 Einstellungen; TP20 und TP24 an den Zeitgliedern. Ohne Wirkung: shunt_main_uohm, chop_warn_duty_permille";;S05 FW-01.a;B20-11, B11-07
+6;ASTRA_PCB_HANDOFF.md;14c;Prüftore REV_A_ENERGIZATION_GATE vor dem Akkuanschluss schließen;nicht erfüllt;"E0 offen: EXT_FUSE „nicht ausgewählt“, keine Kennlinie; PRUEFSTAND_ANLEITUNG Z. 17 verbietet den Akku ausdrücklich";;S05 E0-Tor, BAT-004;B06-05
+7;ASTRA_PCB_HANDOFF.md;16a;Durchsicht durch den Projektinhaber vor der Bestellung;nicht prüfbar;"release-status.json: independent_review_complete false, orderable false; die Durchsicht steht aus";;S05 REL.b, D7;
+8;ASTRA_PCB_HANDOFF.md;16b;Rev A ist Mess- und Entwicklungsplatine und wird nicht als produktionsreif bezeichnet;erfüllt;release-status.json, Aufdruck auf F.Silkscreen, manufacturing/DRAFT_NOT_RELEASED;;S05 REL.c;
+9;ASTRA_PCB_HANDOFF.md;18a;Rangfolge der Quellen: requirements.yaml, Handoff, Schnittstellen, Beschluss, Verträge;erfüllt;"requirements.yaml Z. 26 bis 32 nennt dieselbe Reihenfolge; ENTSCHEIDUNGEN.md fehlt in beiden, obwohl sie 14 Zeilen des Handoffs ersetzt (Spalte „Ersetzt durch“)";;B01 Notizen Abschnitt 7;B01-16
+10;ASTRA_PCB_HANDOFF.md;32a;Eingang für den abgesicherten Akku;erfüllt;J1 (BATT_FUSED_P) und J2 (BATT_N), W14_netzpruefung.txt;;S05 TOP-001, IF.1;
+11;ASTRA_PCB_HANDOFF.md;32b;Messung des gesamten Stroms im Pluspfad;erfüllt;"RSH1 zwischen BATT_FUSED_P und BATT_SENSED_P, U11 über R223/R224; einzige Abnehmer davor: D1 und TP1";;S05 MON-001;
+12;ASTRA_PCB_HANDOFF.md;33a;elektronisches Ein/Aus des Hauptpfads;erfüllt;U1 mit Q1 bis Q6, Freigabe MAIN_EN aus AON_WAKE_EN über R417;;S05 MAIN-001;B04-08, B16X-01
+13;ASTRA_PCB_HANDOFF.md;33b;Sperre gegen Rückstrom;erfüllt;"Q4 bis Q6 an DGATE, A an MAIN_COMMON, C an SYS_BUS_P; schnelle Sperre erst ab 9 bis 64 A Rückstrom";;S05 MAIN-001.e, BAT-003.a;B04-07, B02X-02, B04X-02
+14;ASTRA_PCB_HANDOFF.md;33c;Reaktion auf Über- und Unterspannung;erfüllt;R25/R26 mit C6 (29,0 V, rund 0,5 s) und R27/R28 mit C7 (43,2 bis 47,0 V) an U1;;S05 MAIN-003.a, .d;B04-04, B06-06
+15;ASTRA_PCB_HANDOFF.md;33d;Speicher für harte Fehler;teilweise;"U23 mit U53, U58, U24 und Q20; Ausnahme: Akku-Aussetzer von 10 bis 20 ms";;S05 MAIN-001.f;B07-01
+16;ASTRA_PCB_HANDOFF.md;34a;ein getrennt gesteuertes und überwachtes Motion-Gate;erfüllt;U2 mit Q7 bis Q10 und RSH2, MOTION_GATE_EN aus U54, IMON an IO5;;S05 TOP-002.c;
+17;ASTRA_PCB_HANDOFF.md;35a;passive Abgänge für Arme, Fahrantrieb und Lift-Wandler;erfüllt;J3/J5 (MOTION_BUS_P), J4/J6, J7, J8 ohne Halbleiter oder Shunt;;S05 TOP-003, MOT-005;B14-01, B06-09
+18;ASTRA_PCB_HANDOFF.md;36a;rückstellbarer elektronischer Schutz für PC- und 5-V-Wandler;teilweise;"U3 und U4 TPS26631, MODE offen (Pin 11): Abschalten mit Speicher; Rückstellung nur durch Aus- und Einschalten des Hauptpfads (R45/R46 an SYS_BUS_P)";;S05 TOP-002.a, .b;B09-03
+19;ASTRA_PCB_HANDOFF.md;37a;Bremschopper mit externer Widerstandsbank;erfüllt;Q40, U30 bis U33, J12;;S05 TOP-003.e;
+20;ASTRA_PCB_HANDOFF.md;38a;ESP32-S3 steuert Versorgung und Ablauf, INA228, CAN, Taster, Fehler, LED-Daten;erfüllt;U10 mit 28 belegten Signalen, board.c Z. 13 bis 22;;S05 D5.a, FW-3.2;
+21;ASTRA_PCB_HANDOFF.md;39a;Messpunkte und Fehlersignale für die stufenweise motorlose Inbetriebnahme;teilweise;"40 Messpunkte (2,0 mm, ohne Loch); Gate-Spannungen, Latches, Startfenster, Watchdog, CHOP_GND ohne Messpunkt";;S05 V0-L.4, IL.12;B19-01, S02-06
+22;ASTRA_PCB_HANDOFF.md;43a;BMS, Ladegerät und 60-A-Sicherung nicht auf der Platine;erfüllt;keine Referenz F*, kein Netz mit CHARG, Stückliste;;S05 TOP-005;
+23;ASTRA_PCB_HANDOFF.md;44a;keine 12-, 24- oder 5-V-Wandlermodule auf der Platine;erfüllt;einzige Regler: U12, U15, U30 (Linearregler);;;
+24;ASTRA_PCB_HANDOFF.md;45a;keine Motorelektronik auf der Platine;erfüllt;Stückliste;;;
+25;ASTRA_PCB_HANDOFF.md;46a;kein USB-RS485, kein USB-CAN, kein Hub, kein OAK-Pfad, kein Rechner;erfüllt;"Stückliste; IO19/IO20 (USB) des Moduls offen";;S05 COM-004;
+26;ASTRA_PCB_HANDOFF.md;47a;keine fest eingebaute Anzeige für Kunden;erfüllt;"Stückliste; nur J18 für die LED-Leiste";;S05 CTRL-004.a;
+27;ASTRA_PCB_HANDOFF.md;48a;keine Schmelzsicherungen in den Abgängen;nicht erfüllt;Platine: keine. Externe Stückliste: EXT_RBANK_SICHERUNG 15 A träge im Bankkabel, Grundlage „CH-04“ ohne Entscheidung;;S05 TOP-005.a, CHOP-001.c;B01-03, B02-01, B10X-01
+28;ASTRA_PCB_HANDOFF.md;48b;kein Schütz;erfüllt;Stückliste, keine Referenz K*;;;
+29;ASTRA_PCB_HANDOFF.md;48c;keine bestückte Vorladung;erfüllt;kein Bauteil zwischen BATT_SENSED_P und SYS_BUS_P außer Q1 bis Q6 (W14_vorladung_stellen.txt);;S05 TOP-004.a;
+30;ASTRA_PCB_HANDOFF.md;50a;ein Taster für den Kunden;erfüllt;"J20; der Not-Halt an J22 kommt nach E4c als zweites Bedienteil hinzu";ergänzt: ENTSCHEIDUNGEN Z. 222 (E4c);S05 CTRL-003;U04-01
+31;ASTRA_PCB_HANDOFF.md;50b;kein mechanischer Hauptschalter für den Kunden;erfüllt;Stückliste und Netzliste;;S05 CTRL-005.c;
+32;ASTRA_PCB_HANDOFF.md;50c;zugängliche Trennstelle für den Service darf außerhalb der Platine bestehen;nicht prüfbar;"kein Bauteil vorgesehen; REV_B_VALIDATION B14 verlangt später eine erreichbare Trennung";;;B08X-02
+33;ASTRA_PCB_HANDOFF.md;56a;Akku 36 V, 27,5 bis 42 V;erfüllt;"Produktseite Z. 151, 165, 167; Schwellen darauf ausgelegt";;S05 BAT-001;
+34;ASTRA_PCB_HANDOFF.md;56b;externe 60-A-Sicherung vor dem Messwiderstand;nicht prüfbar;"EXT_FUSE „nicht ausgewählt, offen“; Einbauort nicht festgelegt";;S05 TOP-001.a, BAT-004;F07-06, B06-05
+35;ASTRA_PCB_HANDOFF.md;57a;Hauptmesswiderstand 0,5 mOhm mit INA228;erfüllt;RSH1 CSS4J-4026R-L500F, U11 INA228AIDGSR;;S05 MON-001, MON-002;
+36;ASTRA_PCB_HANDOFF.md;58a;LM74930-Q1 mit 3 + 3 MOSFET;erfüllt;U1, Q1 bis Q3, Q4 bis Q6;;S05 MAIN-001;
+37;ASTRA_PCB_HANDOFF.md;60a;TPS26631 für den PC-Zweig;erfüllt;U3 TPS26631RGER, J9;;S05 PC-001.a;
+38;ASTRA_PCB_HANDOFF.md;61a;TPS26631 für den 5-V-Zweig;erfüllt;U4 TPS26631RGER, J10;;S05 LOGIC-001.a;
+39;ASTRA_PCB_HANDOFF.md;62a;TPS48110-Q1 mit 2 + 2 MOSFET;erfüllt;U2 TPS48110AQDGXRQ1, Q7/Q8, Q9/Q10;;S05 MOT-001;
+40;ASTRA_PCB_HANDOFF.md;63a;Motion-Bus versorgt Arme, Fahrantrieb, Lift-Wandler und Chopper;erfüllt;MOTION_BUS_P: J3, J5, J7, J8, J12, U30, D60, D63, C312, C313;;S05 TOP-003;
+41;ASTRA_PCB_HANDOFF.md;66a;sternförmige Leistungsverteilung je Bus;erfüllt;Abgänge einzeln an SYS_BUS_P bzw. MOTION_BUS_P, Rückleiter über NT1 bis NT8;;S05 TOP-006.a;B14-04
+42;ASTRA_PCB_HANDOFF.md;66b;CAN nicht sternförmig;erfüllt;J16 und J17 durchgeschleift, W14_can_stich.txt;;S05 TOP-006.b;
+43;ASTRA_PCB_HANDOFF.md;66c;Hochstrom-Rückleiter nicht durch den Bereich von ESP32 und INA228;erfüllt;LOGIC_GND nur über NT9 und D411 bis D414 mit BATT_N verbunden;;S05 TOP-006.c;B13-02, B13-06
+44;ASTRA_PCB_HANDOFF.md;70a;Netzfolge BATT_FUSED_P, RSH_MAIN, BATT_SENSED_P, Bank A/B, SYS_BUS_P;erfüllt;W14_netzpruefung.txt, Zeilen HO.70a und HO.70b;;S05 TOP-001;
+45;ASTRA_PCB_HANDOFF.md;72a;Netzfolge SYS_BUS_P, RSH_MOTION, Motion-FETs, MOTION_BUS_P;erfüllt;W14_netzpruefung.txt, Zeile HO.72;;S05 TOP-002.c;
+46;ASTRA_PCB_HANDOFF.md;74a;eigene Rückleiter je Abgang bis zum Sternpunkt;erfüllt;ARM_L_N, ARM_R_N, DRIVE_N, LIFT_N, PC_N, LOGIC_BUCK_N, CHOPPER_N, LOGIC_5V_N über NT1 bis NT8;;S05 TOP-006.a;
+47;ASTRA_PCB_HANDOFF.md;74b;keine zufälligen gemeinsamen Rückwege über kleine Stecker, Stiftleisten, Schirme oder Steuerungsmasse;nicht erfüllt;"CAN_GND verbindet J16.3 und J17.3 unmittelbar und wird mit dem Kabelbaum zum zweiten Rückleiter der Arme; metallische Scheiben an H3, H4, H8, H9 berühren Kupfer";;S05 TOP-006.c;B13-02, B12X-01, B13X-01, B18-01
+48;ASTRA_PCB_HANDOFF.md;80a;Akku LERIAN POWER 10S7P;erfüllt;Produktseite Z. 87, 159, 161, 445;;S05 BAT-001.a;
+49;ASTRA_PCB_HANDOFF.md;81a;36 V, 42 V voll, 27,5 V BMS-Abschaltung;erfüllt;"Produktseite Z. 151, 165, 167; „Abschaltspannung“, ob je Zelle oder für den ganzen Akku, steht nicht dabei";;S05 BAT-001.b, .c;B06X-04, U05-01
+50;ASTRA_PCB_HANDOFF.md;82a;17,5 Ah, 630 Wh;erfüllt;Produktseite Z. 153, 163;;S05 BAT-001.d;
+51;ASTRA_PCB_HANDOFF.md;83a;höchstens 50 A dauernd;teilweise;"Produktseite Z. 170; Firmware stoppt über 50 A nach 2 s, jeder Messwert darunter setzt die Zeit zurück";;S05 BAT-002.a;B06X-01, B14-03
+52;ASTRA_PCB_HANDOFF.md;84a;150 A für 1 bis 3 s nur als Überlebensfall;teilweise;"Produktseite Z. 172; U1 trennt ab 103 bis 133 A in Mikrosekunden, ab 62 bis 102 A nach 0,34 bis 0,75 s; Rechnung für A3 fehlt";;S05 BAT-002.b, .c;S05-05
+53;ASTRA_PCB_HANDOFF.md;85a;getrennte Anschlüsse für Laden und Entladen;erfüllt;"Produktseite Z. 174, 387; auf der Platine kein Ladeanschluss, nur der Stromsensor an J24";;S05 BAT-003.b;F07-06
+54;ASTRA_PCB_HANDOFF.md;86a;Entladekabel enthält eine 60-A-Sicherung;ersetzt;Produktseite Z. 204, 377 bestätigt das mitgelieferte Kabel. Die externe Stückliste plant stattdessen eigene Leitungen und eine eigene, noch nicht gewählte Sicherung;ENTSCHEIDUNGEN Z. 173 (E3), externe Stückliste EXT_AKKUKABEL und EXT_FUSE;S05 E3.3, BAT-004;F07-06, B06-05
+55;ASTRA_PCB_HANDOFF.md;87a;kein Laden über den Entladeanschluss;erfüllt;"kein Ladeweg auf der Platine; E10 sieht den getrennten Ladeanschluss vor";;S05 BAT-003.b;
+56;ASTRA_PCB_HANDOFF.md;87b;keine Rückspeisung über den Entladeanschluss;teilweise;"Produktseite Z. 384; U1 sperrt schnell erst ab 9 bis 64 A, ein Ausfall der Sperre bleibt unbemerkt";;S05 BAT-003.a;B04-07, B02X-02, B04X-02, B11X-04
+57;ASTRA_PCB_HANDOFF.md;89a;Akkusicherung für mindestens 42 V DC, besser 58 bis 60 V;nicht erfüllt;"kein Typ gewählt; die Spannungsfestigkeit der mitgelieferten Sicherung nennt der Händler nicht";;S05 BAT-004.b;B06-05
+58;ASTRA_PCB_HANDOFF.md;89b;genauer Typ und Zeit-Strom-Kennlinie vor dem ersten Betrieb am Akku bekannt;nicht erfüllt;offen (Prüftor E0);;S05 BAT-004.c;B06-05
+59;ASTRA_PCB_HANDOFF.md;95a;acht RobStride02 am Motion-Bus, 24 bis 60 V, 170 W Planwert;teilweise;"RS02-Handbuch: 24 bis 60 V, Nennspannung 48 V; Planwert nicht nachgewiesen, Summe der Planwerte 56 bis 59 A bei 36 V";;;Auftrag W04
+60;ASTRA_PCB_HANDOFF.md;96a;vier RobStride00 am Motion-Bus, 24 bis 60 V, 160 bis 190 W;teilweise;"RS00-Handbuch: 24 bis 60 V; Planwert nicht nachgewiesen";;;Auftrag W04
+61;ASTRA_PCB_HANDOFF.md;97a;zwei ESS23-RS20 am Motion-Bus, 24 bis 48 V, bis 4 A Spitze;teilweise;"Datenblatt: 24 bis 48 V, 1,0 bis 4,0 A; J7 mit 12 A ausreichend; Bus kann beim Bremsen über 48 V steigen";;S05 IF.4;B16-09
+62;ASTRA_PCB_HANDOFF.md;98a;zwei ESS17-RS07 über den 24-V-Wandler, bis 2 A;erfüllt;"Datenblatt der Reihe: 24 V, 0,8 bis 2,0 A; J8 speist den Wandler";;S05 LIFT-001.c;F07-05
+63;ASTRA_PCB_HANDOFF.md;99a;Rechner und Sensoren über TPS26631 und 12-V-Wandler, 65 W Budget;teilweise;"U3 garantiert 2,75 A, also 75 W bei 27,5 V; das Budget selbst ist nicht nachgewiesen";;S05 PC-002;B09-03
+64;ASTRA_PCB_HANDOFF.md;100a;5-V-Wandler mit mindestens 5 V und 5 A dauernd;erfüllt;EXT_WANDLER_5V Mean Well DDR-30L-5: 5 V, 6 A (Datenblatt);;S05 LOGIC-001.c;B09-06
+65;ASTRA_PCB_HANDOFF.md;100b;keine Software-Strombegrenzung als Schutz angerechnet;erfüllt;"Schutz durch U4 (1,98 A am Eingang); led_brightness_pct ist als Anzeige eingestuft";;S05 LOGIC-001.d;B09X-01, B09-04
+66;ASTRA_PCB_HANDOFF.md;102a;rund 3 A am Akku für den PC-Zweig zulassen;teilweise;R40 6,04 kOhm: 2,98 A typisch, 2,75 A garantiert;;S05 PC-003.a;B09-03
+67;ASTRA_PCB_HANDOFF.md;102b;65 W über Linux und BIOS begrenzt, bei der Inbetriebnahme nachgewiesen;nicht prüfbar;"Einstellung und Nachweis liegen nicht vor; verification-plan Z. 142 sieht die Messung vor";;S05 PC-002;
+68;ASTRA_PCB_HANDOFF.md;102c;kein eigener Stromsensor im PC-Zweig;erfüllt;U3 Pin 13 (IMON) offen, kein Shunt;;S05 PC-001.d;
+69;ASTRA_PCB_HANDOFF.md;104a;eine übergeordnete Begrenzung hält den Akkustrom im Betrieb bei höchstens 45 A;nicht erfüllt;"weder in P/contracts noch in den nachgereichten Verträgen gefordert; die PMU sendet nur die Bitte REDUCE_LOAD (monitor.c Z. 96)";;S05 SW-001.a;Aufträge W04 und W09
+70;ASTRA_PCB_HANDOFF.md;104b;die Begrenzung ersetzt keinen Schutz von Stecker, Kabel, BMS, eFuse oder Sicherung;teilweise;unterhalb von 57 A schützt an J3, J5, J7, J8, J12 nur die Firmware;;S05 E3.2;B06-09, B14-01
+71;ASTRA_PCB_HANDOFF.md;108a;nur die 60-A-Akkusicherung ist eine Schmelzsicherung;nicht erfüllt;zweite Schmelzsicherung (15 A) in der externen Stückliste;;S05 TOP-005.b;B01-03, B02-01, B10X-01
+72;ASTRA_PCB_HANDOFF.md;108b;alle übrigen Abgänge mit rückstellbarem elektronischem Schutz oder eigenem Schutz von Wandler und Motor;teilweise;"J9, J10 über U3, U4; J3, J5, J7, J8 nur gemeinsam über U2 ab 57 A";bestätigt: ENTSCHEIDUNGEN Z. 162 (E3);S05 E3.1;B06-09, B14-01
+73;ASTRA_PCB_HANDOFF.md;112a;letzte Stufe: 60-A-Sicherung und BMS mit 27,5 V;nicht prüfbar;Kennlinie der Sicherung und Verhalten des BMS unbekannt (A21);;S05 BAT-004;B06-05
+74;ASTRA_PCB_HANDOFF.md;113a;Hauptpfad: Rückstromsperre, Über- und Unterspannung, Überstrom, Kurzschluss;erfüllt;alle vier Funktionen an U1 beschaltet;;S05 MAIN-001, MAIN-003;B04-03, F01-03
+75;ASTRA_PCB_HANDOFF.md;113b;Hauptpfad verriegelt, Neustart nur mit dem Taster;teilweise;"U23 wird nur durch einen neuen Weckvorgang gelöscht; Ausnahme Akku-Aussetzer";;S05 MAIN-001.f;B07-01
+76;ASTRA_PCB_HANDOFF.md;114a;Motion-Gate trennt alle Antriebe;erfüllt;alle Abgänge hinter Q9/Q10;;S05 TOP-003;B16-09
+77;ASTRA_PCB_HANDOFF.md;114b;Motion verriegelt, nur ausdrückliche Rückstellung durch den ESP32;erfüllt;"U27 wird nur durch eine Flanke an ESP_MOTION_RESET gesetzt; die Firmware löst sie nur nach MOTION_ENABLE aus";;S05 MOT-001.d;U04-05, B08-03
+78;ASTRA_PCB_HANDOFF.md;115a;PC-Eingang: Strom-, Kurzschluss- und Temperaturschutz, Betriebsart festzulegen;erfüllt;U3: MODE offen = Speicher, ILIM 6,04 kOhm, Meldung an IO15;;S05 DESIGN-COMPLETE.b;B09-03
+79;ASTRA_PCB_HANDOFF.md;116a;5-V-Eingang: ebenso;erfüllt;U4: MODE offen = Speicher, ILIM 9,09 kOhm;;S05 DESIGN-COMPLETE.b;F04-04
+80;ASTRA_PCB_HANDOFF.md;117a;Lift-Wandler: eigene Strombegrenzung und gemeinsames Motion-Gate;teilweise;Wandler für 20 A schützt J8 (12 A) und 1,0 mm² nicht;angenommen: ENTSCHEIDUNGEN Z. 177 (E3, Nachtrag);S05 LIFT-002.b;B14-01, B06-09
+81;ASTRA_PCB_HANDOFF.md;118a;Antriebe: eigener Schutz;nicht prüfbar;"außerhalb der Platine; laut Handbüchern vorhanden";;;
+82;ASTRA_PCB_HANDOFF.md;122a;Rückstromsperre zwingend;erfüllt;siehe HO 33 b;;S05 MAIN-001.e;B04-07
+83;ASTRA_PCB_HANDOFF.md;122b;Warnung unter 33,0 V nach 10 s;ersetzt;heute 33,5 V nach 10 s (monitor.c Z. 38, 0x0101), Wert in der Firmware erfüllt;ENTSCHEIDUNGEN Z. 376 (E11);S05 SW-002.b;B01-16
+84;ASTRA_PCB_HANDOFF.md;122c;Aufträge ablehnen unter 31,5 V nach 5 s;ersetzt;heute „zur Ladestation“ unter 33,0 V nach 5 s oder unter 20 % (0x0103, 0x010A);ENTSCHEIDUNGEN Z. 377 (E11);S05 SW-002.c, .f;B01-16
+85;ASTRA_PCB_HANDOFF.md;122d;Herunterfahren unter 30,5 V nach 5 s;ersetzt;heute 31,5 V nach 5 s (0x0105);ENTSCHEIDUNGEN Z. 378 (E11);S05 SW-002.d;B01-16, B06-02
+86;ASTRA_PCB_HANDOFF.md;122e;Hauptschalter trennt bei 29,0 V nach rund 0,5 s;erfüllt;R25 523 kOhm, R26 10,1 kOhm, C6 47 µF: 27,9/29,0/30,5 V;bestätigt: ENTSCHEIDUNGEN Z. 112 (E2d);S05 MAIN-003.a, .b;B06-06, B04-06
+87;ASTRA_PCB_HANDOFF.md;122f;Neustart erst ab 32 V und mit Tastendruck;nicht erfüllt;"steigende Schwelle von U1 30,6 bis 33,5 V; die Firmware prüft die Spannung beim Start nicht";;S05 MAIN-003.c;S05-01, S01-03
+88;ASTRA_PCB_HANDOFF.md;122g;Überspannungsabschaltung am Eingang bei 44 bis 45 V;teilweise;R27 732 kOhm, R28 10 kOhm: 43,2/44,5/47,0 V;;S05 MAIN-003.d;B06-10, B04-04
+89;ASTRA_PCB_HANDOFF.md;124a;Warnung und Verringern über 45 A nach 1 s;teilweise;"monitor.c Z. 63 und Z. 96: I_WARN und Bitte REDUCE_LOAD; die ausführende Software liegt nicht vor";;S05 SW-001.b;Auftrag W09
+90;ASTRA_PCB_HANDOFF.md;124b;geregelter Stopp über 50 A nach 2 s;teilweise;"I_STOP sperrt sofort, die Arme fallen; schwankender Strom setzt die Zeit zurück";ENTSCHEIDUNGEN Z. 189 (E4a: Sofort-Stopp);S05 SW-001.c;S05-06, B06X-01
+91;ASTRA_PCB_HANDOFF.md;124c;Motion-Speicher bei rund 60 A;erfüllt;R31 39,7 kOhm: 57,6/60,0/63,8 A;;S05 MOT-004.a;
+92;ASTRA_PCB_HANDOFF.md;124d;Hauptspeicher bei rund 65 A nach 0,5 s;ersetzt;heute 80 A: R22 14,7 kOhm mit R64 301 Ohm, 61,8/79,8/101,6 A nach 0,34 bis 0,75 s;"ENTSCHEIDUNGEN Z. 91 (E2c); requirements.yaml Z. 151";S05 MAIN-003.e;B01-16, B04-05
+93;ASTRA_PCB_HANDOFF.md;124e;schnelle Kurzschlussabschaltung bei rund 100 A (Motion) und 120 A (Haupt);erfüllt;"R32 2,74 kOhm: 86 bis 115 A; R23 3,65 kOhm: 103 bis 133 A";;S05 MOT-004.c, MAIN-003.g;B06-04, B05-01
+94;ASTRA_PCB_HANDOFF.md;126a;zuverlässige einstellbare Verzögerung am TPS48110, keine lineare Hochrechnung, Toleranzen genannt;erfüllt;C10 10 µF Folie, R33 100 kOhm: 0,11 bis 0,23 s;ENTSCHEIDUNGEN Z. 415 (E13, F2);S05 MOT-004.b, .d;
+95;ASTRA_PCB_HANDOFF.md;126b;Verzögerung mit der Software abgestimmt;nicht erfüllt;"Software-Stopp nach 2 s, Motion-Gate nach 0,11 bis 0,23 s; FW-51 nicht erfüllbar";;S05 FW-51;B01-04, B06-08, B20-04
+96;ASTRA_PCB_HANDOFF.md;128a;Selektivitätsbild mit ungünstigsten Toleranzen vor der Durchsicht;nicht erfüllt;für A3 nicht vorhanden;;S05 V0-E.6, LI.6;B06-10
+97;ASTRA_PCB_HANDOFF.md;128b;Einstellungen veränderbar, Messpunkte erreichbar;erfüllt;Widerstände 0805, TP19 bis TP25;;S05 MOT-004.d;B19-01
+98;ASTRA_PCB_HANDOFF.md;134a;RSH_MAIN 0,5 mOhm, vier Anschlüsse;erfüllt;CSS4J-4026R-L500F, Pins 1 bis 4 getrennt;;S05 MON-002.a, .b;B03X-41
+99;ASTRA_PCB_HANDOFF.md;134b;mindestens 10 W;erfüllt;"10 W bei 70 °C Klemmentemperatur; bei 110 °C rechnerisch rund 6 W gegen 1,25 W Verlust";;S05 MON-002.c;
+100;ASTRA_PCB_HANDOFF.md;135a;Pulsenergie mindestens rund 34 J dokumentiert;erfüllt;"Herstellerprüfung 50 W für 5 s = 250 J; eine Impulskurve für 0,5 mOhm fehlt";;S05 MON-002.d;
+101;ASTRA_PCB_HANDOFF.md;136a;Lage im Pluspfad unmittelbar hinter der Akkusicherung;erfüllt;J1 und RSH1.1 am selben Netz, nur D1 und TP1 daneben;;S05 MON-001.b;
+102;ASTRA_PCB_HANDOFF.md;137a;INA228 an 3,3 V mit echten Kelvin-Paaren;erfüllt;U11.6 = V3V3, Zweige über R223/R224 getrennt von U1;;S05 MON-001.c, MON-004.e;
+103;ASTRA_PCB_HANDOFF.md;138a;Messbereich ±163,84 mV, Endwert rund ±327,7 A;erfüllt;"board.c Z. 79: CONFIG = 0x0000; 163,84 mV / 0,5 mOhm = 327,68 A";;S05 MON-003;
+104;ASTRA_PCB_HANDOFF.md;139a;ALERT, I2C und gefilterte Busspannung am ESP32;teilweise;"IO40, IO9/IO10, IO7 (R250 bis R253, C247, C248); der Alarmausgang wird nie eingerichtet";;S05 FW-30.b;B11X-02
+105;ASTRA_PCB_HANDOFF.md;140a;Nullabgleich und Temperaturdrift in Firmware und Prüfunterlagen vorgesehen;teilweise;"REV_B_VALIDATION B02 und verification-plan Z. 91 bis 93 ja; in der Firmware kein Nullwert für den Akkustrom (nur imon_offset_mv und hall_zero_mv). Folge klein: Offset des INA228 ±1 µV entspricht ±2 mA";;S05 FW-32;B11-07, B20-11
+106;ASTRA_PCB_HANDOFF.md;142a;Zahlen: 22,5/25/30/60/75 mV und 1,01/1,25/1,80/7,20/11,25 W bei 45/50/60/120/150 A;erfüllt;nachgerechnet mit 0,5 mOhm (W14_vorgaben_tabelle.py);;;
+107;ASTRA_PCB_HANDOFF.md;144a;gemeinsamer Messwiderstand nur nach Nachweis von Polarität, Gleichtakt, Filter, Schwellen, Kelvin und Fehlerunabhängigkeit;teilweise;"getrennte Zweige und Filter vorhanden; die verlangte ausdrückliche Entscheidung zur Fehlerunabhängigkeit fehlt";;S05 MON-004, D3.d;F01-03
+108;ASTRA_PCB_HANDOFF.md;148a;LM74930-Q1;erfüllt;U1 LM74930QRGERQ1;;S05 MAIN-001.a;
+109;ASTRA_PCB_HANDOFF.md;149a;zwei gegensinnige FET-Bänke;erfüllt;gemeinsame Source MAIN_COMMON;;S05 MAIN-001.b;
+110;ASTRA_PCB_HANDOFF.md;150a;je Bank drei parallele 100-V-MOSFET;erfüllt;Q1 bis Q3, Q4 bis Q6 PSMN1R0-100ASFJ;;S05 MAIN-001.c, .d;
+111;ASTRA_PCB_HANDOFF.md;151a;höchstens 1,5 mOhm bei 25 °C und 2,5 mOhm heiß je FET;erfüllt;"0,99 mOhm und 2,3 mOhm bei 175 °C, jeweils mit 10 V am Gate; DGATE garantiert nur 9,2 V";;S05 MAIN-002.a, .b, D3.e;
+112;ASTRA_PCB_HANDOFF.md;152a;eigener Gate-Widerstand je FET;erfüllt;R1 bis R6 je 10 Ohm;;;
+113;ASTRA_PCB_HANDOFF.md;152b;gleiches Kupfer an Source und Drain, gleiche Umgebung;teilweise;"Rechnung des Entwurfs (eingebaut, 50 A): Q1 bis Q6 46,7 bis 52,0 K über Umgebung; Stromteilung nicht nachgewiesen";;S05 D4.b, IL.4;S05-05
+114;ASTRA_PCB_HANDOFF.md;152c;Kelvin-Führung zum Messwiderstand;erfüllt;MAIN_KELVIN_P/N von den Fühlerpads aus;;S05 MON-004.e;
+115;ASTRA_PCB_HANDOFF.md;153a;Gate-Ladung, Treiber, Abschalten, SOA, Avalanche und 150 A für 1 bis 3 s nachgewiesen;teilweise;"Rechnungen des Entwurfs gelten noch für A2; Start in einen Kurzschluss überschreitet die SOA von Q1 bis Q3";;S05 MAIN-002.c, V0-E.1 bis .3;S05-05, B04-01
+116;ASTRA_PCB_HANDOFF.md;154a;Temperaturfühler an der heißesten Stelle der Hauptbank;teilweise;TH20 (73/55) zwischen Q2 und Q5: 45,8 K gegen 52,0 K an Q4/Q5 und 69,9 K an RSH1 (nachweise/erwaermung_a3.json);hingenommen: ENTSCHEIDUNGEN Z. 477 (E1, Nachtrag);S05 IL.10;B14-03, B11-10
+117;ASTRA_PCB_HANDOFF.md;156a;Pfad 1,67 mOhm, 4,2 W bei 50 A, 6,0 W bei 60 A;erfüllt;"2 x 2,5/3 = 1,667 mOhm; 4,17 W; 6,00 W";;;
+118;ASTRA_PCB_HANDOFF.md;158a;keine Vorladung bestückt;erfüllt;siehe HO 48 c;;S05 TOP-004.a;
+119;ASTRA_PCB_HANDOFF.md;158b;Zugang für die Messung des Einschaltstroms;teilweise;"TP2, TP3, TP4, TP5, TP6 vorhanden; kein Messpunkt an MAIN_HGATE, kein Massepunkt zum Anklemmen";;S05 TOP-004.b, T2;B19-01, S02-06
+120;ASTRA_PCB_HANDOFF.md;158c;Umbaupunkte für eine spätere Vorladung freihalten;nicht erfüllt;"unbestückte Plätze der A3: C244, J13, R243, R244, R415; keiner am Hauptschalter. An MAIN_HGATE nur R1 bis R3 und U1 (W14_vorladung_stellen.txt); die Matrix behauptet „U1/U2 gate slew parts remain configurable“";;;W14-03
+121;ASTRA_PCB_HANDOFF.md;158d;zeigt die Messung Mängel, kommt die Vorladung in Rev B zurück;erfüllt;REV_B_VALIDATION B01;;S05 TOP-004.b;
+122;ASTRA_PCB_HANDOFF.md;162a;ein gemeinsames Motion-Gate;erfüllt;U2;;S05 TOP-002.c;
+123;ASTRA_PCB_HANDOFF.md;163a;RSH_MOTION 0,5 mOhm, vier Anschlüsse, mindestens 5 W, Kelvin;erfüllt;"RSH2 CSS4J-4026R-L500F, 10 W; Messleitungen 114 mm lang";;S05 MOT-003;B11X-03
+124;ASTRA_PCB_HANDOFF.md;164a;zwei parallele 100-V-MOSFET je Bank;erfüllt;Q7/Q8, Q9/Q10 PSMN1R4-100ASEJ;;S05 MOT-001.b;
+125;ASTRA_PCB_HANDOFF.md;165a;heiß höchstens 2,0 bis 2,5 mOhm;erfüllt;2,2 mOhm bei 100 °C;;S05 MOT-002.a;
+126;ASTRA_PCB_HANDOFF.md;166a;MOTION_EN, MOTION_FLT, MOTION_IMON und Temperatur am ESP32;erfüllt;IO11 (Anforderung), IO42 (Rückmeldung), IO36, IO5, IO2 (TH21), IO37;;S05 FW-70;B05-02, B11-03
+127;ASTRA_PCB_HANDOFF.md;167a;externer Sperreingang: offen, stromlos oder abgezogen sperrt das Motion-Gate;erfüllt;J22, R238 1,5 kOhm nach Masse, U61, U29, U27;;S05 CTRL-005.a, .b;B02-02, B08-01
+128;ASTRA_PCB_HANDOFF.md;167b;nur Schnittstelle für die Inbetriebnahme;ersetzt;J22 ist seit E4c der Anschluss des Not-Halts;ENTSCHEIDUNGEN Z. 217 (E4c);S05 E4c.1;B08-01
+129;ASTRA_PCB_HANDOFF.md;168a;"Grundzustand Motion aus; Reset, fehlendes Lebenszeichen, Start, Fehler und Abschalten schalten Motion nicht ein";teilweise;"Pull-downs R39, R237, R234, R235; nach Absturz bleibt das Gate bis 1,84 s offen; ein MOTION_ENABLE während des Starts wird ohne Prüfung angenommen";;S05 MOT-001.c, CTRL-003.f;B07-02, B20-09, S01-01
+130;ASTRA_PCB_HANDOFF.md;169a;harte Fehler speichern, keine selbsttätigen Wiederholungen;teilweise;"Hardware ja; Software darf ohne Zähler und Sperrzeit selbst quittieren und freigeben";;S05 FW-62;U04-05, B08-03
+131;ASTRA_PCB_HANDOFF.md;171a;keine eFuse, kein FET, kein Shunt, kein Fühler je Arm;erfüllt;J3 bis J6 unmittelbar an MOTION_BUS_P, ARM_L_N, ARM_R_N;;S05 MOT-005;
+132;ASTRA_PCB_HANDOFF.md;171b;Armklemme für mindestens 25 A dauernd mit 4 mm²;erfüllt;Würth 7461103 (160-A-Klasse), EXT_LUG_ARMS M5 für 4 mm²;;S05 PCB-005.a, IF.2;
+133;ASTRA_PCB_HANDOFF.md;173a;je ein externer isolierter RS485-Bus für Fahrantrieb und Lift;nicht prüfbar;außerhalb der Platine;;S05 COM-004;N26-01
+134;ASTRA_PCB_HANDOFF.md;173b;kein RS485-Baustein auf der PMU;erfüllt;Suche in Wert und Teilenummer;;S05 COM-004;
+135;ASTRA_PCB_HANDOFF.md;177a;der Akku nimmt keinen Bremsstrom auf;teilweise;siehe HO 87 b;;S05 BAT-003.a;B04-07, B11X-04
+136;ASTRA_PCB_HANDOFF.md;177b;Chopper arbeitet ohne Firmware des ESP32;erfüllt;U30 bis U36 aus MOTION_BUS_P, keine Leitung vom ESP32 zum Chopper;;S05 CHOP-001.b;B02X-01
+137;ASTRA_PCB_HANDOFF.md;181a;Bank aus zwei Widerständen 10 Ohm, 100 W, 5 Ohm;ersetzt;heute 2 x 8,2 Ohm, 4,1 Ohm (requirements.yaml Z. 232);ENTSCHEIDUNGEN Z. 53 (CH-01);S05 CHOP-002.a;B01-07, B01-16
+138;ASTRA_PCB_HANDOFF.md;182a;Bank mit mindestens 500 J dokumentierter Pulsenergie;teilweise;"RH100: 5-fache Nennleistung für 5 s, also 2500 J je Widerstand kalt; Bestellnummer für 8,2 Ohm fehlt, Wiederholung ungeklärt";;S05 CHOP-002.c;B01-07, B10-07
+139;ASTRA_PCB_HANDOFF.md;183a;100-V-MOSFET im Masseweg mit geprüfter SOA und Wärmeweg;teilweise;"Q40 IPT015N10N5ATMA1; SOA für den Wiederholbetrieb nicht nachgewiesen";;S05 CHOP-003;B13-04, F03-05
+140;ASTRA_PCB_HANDOFF.md;184a;unabhängiger analoger Komparator mit Referenz, Hysterese und Treiber aus dem Motion-Bus;erfüllt;U30, U31, U32, U33 (W14_netzpruefung.txt, HO.184);;S05 CHOP-001.b;B06-03, F03-03
+141;ASTRA_PCB_HANDOFF.md;185a;Fühler am Widerstand und Meldungen des Choppers am ESP32;erfüllt;J15 an IO4, CHOP_ACTIVE_N IO39, CHOP_FAULT_N IO38, bereit IO48;;S05 FW-31, FW-70;B11-02, B11-05
+142;ASTRA_PCB_HANDOFF.md;186a;Widerstände auf metallenem Wärmespreizer;nicht prüfbar;"EXT_AL_PANELS: zwei Platten 305 x 305 x 3,2 mm als Rohmaterial; Einbau offen";;S05 CHOP-002.d;
+143;ASTRA_PCB_HANDOFF.md;186b;Abstand zu gedrucktem Kunststoff;nicht erfüllt;"steht nur in CHOPPER_MECHANICS Z. 35; externe Stückliste, CONNECTOR_ASSEMBLY und A3-Ordner nennen weder Abstand noch Abschirmung";;;W14-04
+144;ASTRA_PCB_HANDOFF.md;187a;keine Schmelzsicherung im Chopperzweig;nicht erfüllt;EXT_RBANK_SICHERUNG 15 A;;S05 CHOP-001.c;B01-03, B10X-01
+145;ASTRA_PCB_HANDOFF.md;187b;dauernd leitender Chopper wird über Strom oder Temperatur erkannt und verriegelt abgeschaltet;nicht erfüllt;"10,2 A liegen unter jeder Stromschwelle; Temperatur nur über J14 im selben Baustein U32; die Firmware wertet J15 nur als Warnung";;S05 D3.i;B10-04, F03-01, F07-08
+146;ASTRA_PCB_HANDOFF.md;189a;8,6 A und rund 370 W bei 43 V;ersetzt;mit 4,1 Ohm 10,5 A und 451 W;ENTSCHEIDUNGEN Z. 53 (CH-01);S05 CHOP-002.b;B01-07
+147;ASTRA_PCB_HANDOFF.md;189b;externe austauschbare Bank;erfüllt;J12, Gegenstecker 1777989;;S05 IF.10;F07-03
+148;ASTRA_PCB_HANDOFF.md;189c;vorsichtige Anfangsgrenze für die Einschaltdauer;teilweise;"500 J je 60 s nur in den Prüfunterlagen; in der Firmware steht chop_warn_duty_permille auf 0 und wird nicht ausgewertet";;S05 FW-73.b;B20-11
+149;ASTRA_PCB_HANDOFF.md;193a;unter 42,4 V Chopper aus;erfüllt;42,08/42,40/42,73 V;;S05 CHOP-004.a;
+150;ASTRA_PCB_HANDOFF.md;194a;bei 43,0 V Chopper ein;erfüllt;42,69/43,00/43,31 V;;S05 CHOP-004.b;
+151;ASTRA_PCB_HANDOFF.md;195a;bei 43,5 V Warnung und Protokoll;erfüllt;OV_WARN (W14_firmware.txt, S4);;S05 CHOP-004.c;S01-04
+152;ASTRA_PCB_HANDOFF.md;196a;bei 45,0 V weniger bremsen und geregelt stoppen;nicht erfüllt;"OV_STOP sperrt sofort; keine Bitte an Linux, das Bremsen zu verringern (W14_firmware.txt, S4: Bitten 0x00 bei 43,6 und 45,1 V); ohne praktische Folge, denn ohne wirksamen Chopper steigt der Bus bei 370 W und 4,33 mF in 0,8 ms von 43,5 auf 45,0 V";ENTSCHEIDUNGEN Z. 189 (E4a: Sofort-Stopp);S05 CHOP-004.d;S05-06
+153;ASTRA_PCB_HANDOFF.md;197a;bei 46,0 V sperrt die Hardware Motion;erfüllt;45,64/46,00/46,37 V über U32, U34, U28;;S05 CHOP-004.e;B02X-01, B10X-02
+154;ASTRA_PCB_HANDOFF.md;199a;Schutzdioden nicht als Senke für Bremsenergie;teilweise;"D61 leitet voraussichtlich bei jedem Abschalten von Q40; D60 liegt beim Bremsen über ihrer Stehspannung";;S05 T5;B10-05, B03C-06
+155;ASTRA_PCB_HANDOFF.md;199b;genaue Teile und vollständige Toleranzkette dokumentiert;teilweise;"CHOPPER_MECHANICS Z. 17 bis 31 ja; SMCJ43A ohne Hersteller, D64 mit nicht existierender Nummer";;S05 CHOP-003;B17-06, B03C-01
+156;ASTRA_PCB_HANDOFF.md;201a;unbestückter Anschluss und Messpunkte für eine 24-V-Klemme;erfüllt;J13, TP35, TP36;;S05 CHOP-005.a, .b;
+157;ASTRA_PCB_HANDOFF.md;201b;24-V-Ausgang beim Absenken und Bremsen aufzeichnen;nicht prüfbar;REV_B_VALIDATION B04, noch nicht möglich;;S05 CHOP-005.c;
+158;ASTRA_PCB_HANDOFF.md;207a;ESP32-S3-WROOM-1-Modul, genaue Ausführung;erfüllt;U10 ESP32-S3-WROOM-1-N8;;S05 CTRL-001;
+159;ASTRA_PCB_HANDOFF.md;207b;Sperrfläche der Antenne;erfüllt;laut S05 auf allen Lagen frei;;S05 D4.g, IL.8;
+160;ASTRA_PCB_HANDOFF.md;207c;erreichbarer Programmier- und Rettungszugang;erfüllt;J21 mit UART, BOOT, EN über U65;;S05 IL.13;B12-04
+161;ASTRA_PCB_HANDOFF.md;207d;kein Service-USB, der mit den Linux-Adaptern verwechselt werden kann;erfüllt;"kein USB-Anschluss; IO19/IO20 offen";;;
+162;ASTRA_PCB_HANDOFF.md;211a;INA228 über I2C und ALERT;teilweise;siehe HO 139 a;;S05 FW-30;B11X-02
+163;ASTRA_PCB_HANDOFF.md;212a;Zustand von Haupt- und Motion-Fehler und Speicher;teilweise;"IO35, IO36, IO37, IO42; Motion-Fehlerimpuls nur rund 0,26 ms, Hauptfehler nur alle 10 ms abgefragt";;S05 FW-70;B05-02, B07X-02, B12-09
+164;ASTRA_PCB_HANDOFF.md;213a;Freigabe und ausdrückliches Rücksetzen des Speichers;erfüllt;"IO11, IO12; motion.c Z. 94 bis 113";;S05 FW-61;
+165;ASTRA_PCB_HANDOFF.md;214a;Temperaturen von Hauptschalter, Motion-Gate und Chopper;erfüllt;IO1, IO2, IO4;;S05 FW-31;B11-02, B20-01
+166;ASTRA_PCB_HANDOFF.md;215a;Chopper aktiv, Chopper Fehler, Teiler für die Busspannung;erfüllt;IO39, IO38, IO6 und IO7;;S05 FW-31, FW-70;B11-04, B10-06
+167;ASTRA_PCB_HANDOFF.md;216a;Taster und Selbsthaltung;erfüllt;IO21, IO14;;S05 FW-10, FW-11;
+168;ASTRA_PCB_HANDOFF.md;217a;Lebenszeichen und Bestätigung des Herunterfahrens über den Vertrag;erfüllt;0x301, POWEROFF_READY 0x11;;S05 FW-12, FW-21;
+169;ASTRA_PCB_HANDOFF.md;218a;LED-Daten;erfüllt;IO18, U14, J18.2;;S05 LOGIC-003;
+170;ASTRA_PCB_HANDOFF.md;219a;Messwerte über CAN;erfüllt;0x302, 0x310 bis 0x314;;S05 FW-80;
+171;ASTRA_PCB_HANDOFF.md;223a;ausgeschaltet: ESP32, LED, PC und 5-V-Wandler stromlos;erfüllt;alle hinter Q1 bis Q6;;S05 CTRL-002.b;
+172;ASTRA_PCB_HANDOFF.md;223b;ausgeschaltet nur BMS, U1 und Weckschaltung am Akku;erfüllt;"dazu die Messleitungen des stromlosen U11 (R223 bis R225) und die Teiler R25 bis R28; Netze in W14_netzpruefung.txt, HO.223";;S05 CTRL-002.a;F04-01, B02-03
+173;ASTRA_PCB_HANDOFF.md;227a;bewusster Druck im Aus-Zustand;erfüllt;U16, 174 ms;;S05 CTRL-003.a, Taster.2;B07-03, F05-01
+174;ASTRA_PCB_HANDOFF.md;228a;Hauptfreigabe lange genug für 5 V und ESP32;erfüllt;"U21: 4,80/5,03/5,27 s; Start des ESP32 0,45 bis 1,92 s";;S05 FW-10, Taster.3;B07-04
+175;ASTRA_PCB_HANDOFF.md;229a;Übergabe an ESP_MAIN_HOLD;erfüllt;U22 verodert Startfenster und HOLD;;S05 CTRL-003.b;B07-05
+176;ASTRA_PCB_HANDOFF.md;230a;kurzer Druck im Betrieb als Bitte;erfüllt;BUTTON_INT_N an IO21, lifecycle.c Z. 55;;S05 CTRL-003.c;N24-02, T08-03
+177;ASTRA_PCB_HANDOFF.md;231a;langer Druck wirkt auch ohne Software;erfüllt;U16 PDT mit C204: 4,1/6,5/10,0 s;;S05 CTRL-003.d;B07X-01, N24-01
+178;ASTRA_PCB_HANDOFF.md;232a;kein Wiederanlauf nach Einbruch, Fehlerbehebung oder Akkuwechsel;teilweise;kurze Akku-Unterbrechung führt zum Neustart ohne Tastendruck;;S05 CTRL-003.e;B07-01
+179;ASTRA_PCB_HANDOFF.md;233a;keine unsichere Freigabe in Übergängen;teilweise;"Hardware ja (Ablaufsimulation S05); Firmware nimmt MOTION_ENABLE während des Starts an";;S05 CTRL-003.f;S01-01
+180;ASTRA_PCB_HANDOFF.md;235a;Weckschaltung einstellbar, auf eigenem Blatt, mit Zeitnotiz;erfüllt;"Blätter 06a_aon_wake_p1 und _p2, WAKE_IO.md; Zeitdiagramm nur als Text";;S05 LI.10;
+181;ASTRA_PCB_HANDOFF.md;235b;Weckschaltung nicht allein aus den geschalteten 5 V;erfüllt;R200, R201, U15 aus BATT_SENSED_P;;;
+182;ASTRA_PCB_HANDOFF.md;239a;LED-Leiste WS2812B oder SK6812, 5 V;erfüllt;led.c Z. 87 bis 93, J18;;S05 LOGIC-003.a;
+183;ASTRA_PCB_HANDOFF.md;240a;Pegelwandler der Klasse 74AHCT125;erfüllt;U14 SN74AHCT1G125DBVR;;S05 LOGIC-003.b;
+184;ASTRA_PCB_HANDOFF.md;241a;220 bis 330 Ohm in Reihe;erfüllt;R248 330 Ohm;;S05 LOGIC-003.c;
+185;ASTRA_PCB_HANDOFF.md;242a;rund 1000 µF, mindestens 10 V, nahe am LED-Stecker;erfüllt;C246 1000 µF 10 V, 39 mm neben J18, über die 5-V-Fläche verbunden;;S05 LOGIC-003.d;
+186;ASTRA_PCB_HANDOFF.md;243a;5-V-Wandler für mindestens 5 A;erfüllt;siehe HO 100 a;;S05 LOGIC-001.c;
+187;ASTRA_PCB_HANDOFF.md;244a;Helligkeit gilt nicht als Schutz;erfüllt;siehe HO 100 b;;S05 LOGIC-001.d;
+188;ASTRA_PCB_HANDOFF.md;246a;acht Anzeigezustände mit Farbe und Muster;erfüllt;"led.c Z. 47 bis 62 entspricht der Liste; Akkuwarnung und Laden haben kein Muster";;S05 FW-71;S05-04, F04-03, N28-03
+189;ASTRA_PCB_HANDOFF.md;250a;klassisches CAN mit 1 Mbit/s;erfüllt;can.c Z. 38: TWAI_TIMING_CONFIG_1MBITS;;S05 COM-001.a;
+190;ASTRA_PCB_HANDOFF.md;251a;zwölf Gelenke und die PMU am selben Bus;erfüllt;Kennungen der PMU 0x300 bis 0x33F, Gelenke mit 29 bit (Annahme im Vertrag, Prüfung B11);;S05 COM-001.b;T05-06
+191;ASTRA_PCB_HANDOFF.md;252a;100 Hz, gemessene Buslast unter 50 %;nicht prüfbar;Messung B11 steht aus;;S05 COM-001.b;T05-06
+192;ASTRA_PCB_HANDOFF.md;253a;lineares Rückgrat mit genau zwei Abschlüssen zu 120 Ohm;teilweise;"Platine durchgeschleift; wer den zweiten Abschluss trägt, ist nicht festgelegt";;S05 COM-002.b;B12-02, B02X-03, B01-12
+193;ASTRA_PCB_HANDOFF.md;254a;kurze Stichleitung vom Stecker zum Transceiver;erfüllt;CAN_H 42,5 mm, CAN_L 2,7 mm ab dem Rückgrat (W14_can_stich.txt);;S05 T6;B12-07
+194;ASTRA_PCB_HANDOFF.md;255a;wählbarer Abschluss 120 Ohm, normal unbestückt;erfüllt;"R243 + R244 (120,8 Ohm) mit C244, unbestückt; nur durch Löten wählbar";;S05 COM-002.b;B12-02
+195;ASTRA_PCB_HANDOFF.md;256a;Transceiver, ESD, Gleichtakt und Schirm festgelegt;erfüllt;U13, D40, R245, C245, R419;;S05 COM-003;B12-03, N25-02, B03B-04
+196;ASTRA_PCB_HANDOFF.md;257a;USB-CAN-Adapter extern und isoliert;nicht prüfbar;außerhalb der Platine;;S05 COM-002.c;
+197;ASTRA_PCB_HANDOFF.md;261a;Stecker, Layout, Teileklassen und Lieferumfang nach interfaces-and-layout.md;teilweise;in S05 zeilenweise geprüft: Zeilen IL, IG, IF, LI;;S05 IL.1 bis LI.15;B03B-03, B18-05, B17-08
+198;ASTRA_PCB_HANDOFF.md;263a;menschliche Durchsicht vor der Bestellung;nicht prüfbar;siehe HO 16 a;;S05 D7;
+199;2026-09-10-battery-monitor-and-power-architecture.md;10a;als „initial“ bezeichnete Werte sind Startwerte, keine Messergebnisse;erfüllt;release-status.json: physical_tests_performed false;;S05 REL.c;
+200;2026-09-10-battery-monitor-and-power-architecture.md;16a;Rev A vollständig entworfen, mit Teilen, Layout, Rechnungen, Stückliste, Messpunkten und Fertigungspaket;teilweise;siehe HO 12 a;;S05 REL.a;S05-05, B19-01
+201;2026-09-10-battery-monitor-and-power-architecture.md;17a;Unbekanntes als dokumentierte, einstellbare Annahme;teilweise;REV_A_ASSUMPTIONS.md, teils Stand A2;;S05 V0-R.2;B01-08
+202;2026-09-10-battery-monitor-and-power-architecture.md;18a;vor dem Einschalten: Akkusicherung für Gleichspannung und strombegrenzter Aufbau;teilweise;"Aufbau in PRUEFSTAND_ANLEITUNG Z. 26 (42 V, 1 A) beschrieben; Sicherung offen";;S05 E0-Tor, E1-Tor;B06-05
+203;2026-09-10-battery-monitor-and-power-architecture.md;19a;Messungen an Rev A entscheiden Schutzwerte, Stecker, Kupfer, Wärme, Wandler, Mechanik, Vorladung und Chopper;erfüllt;REV_B_VALIDATION B01 bis B14;;S05 LI.14, REVB.alle;
+204;2026-09-10-battery-monitor-and-power-architecture.md;21a;Rev A nicht für unbeaufsichtigten Betrieb, Kunden oder freie Bewegung;nicht erfüllt;"E10 plant für A3 das selbständige Anfahren einer Station und stundenlanges Laden im eingeschalteten Zustand, ohne diese Zeile aufzuheben; verification-plan Z. 197 verlangt ebenfalls Aufsicht";widersprochen durch ENTSCHEIDUNGEN Z. 336 bis 338 (E10);;W14-02
+205;2026-09-10-battery-monitor-and-power-architecture.md;21b;Bestellung erst nach Durchsicht durch den Projektinhaber;nicht prüfbar;steht aus;;S05 D7;
+206;2026-09-10-battery-monitor-and-power-architecture.md;27a;Akku LERIAN POWER, Artikel 36175;erfüllt;Produktseite Z. 85, 87, 445;;;
+207;2026-09-10-battery-monitor-and-power-architecture.md;29a;10S7P, Zellen 18650;erfüllt;Produktseite Z. 159, 161;;S05 BAT-001.a;
+208;2026-09-10-battery-monitor-and-power-architecture.md;30a;36 V Nennspannung, 42 V Ladespannung;erfüllt;Produktseite Z. 151, 165;;S05 BAT-001.b;
+209;2026-09-10-battery-monitor-and-power-architecture.md;31a;17,5 Ah, 630 Wh;erfüllt;Produktseite Z. 153, 163;;S05 BAT-001.d;
+210;2026-09-10-battery-monitor-and-power-architecture.md;32a;BMS-Abschaltung 27,5 V;erfüllt;Produktseite Z. 167, 372;;S05 BAT-001.c;B06X-04
+211;2026-09-10-battery-monitor-and-power-architecture.md;33a;50 A dauernd;erfüllt;Produktseite Z. 170, 364, 435;;S05 BAT-002.a;
+212;2026-09-10-battery-monitor-and-power-architecture.md;34a;150 A für 1 bis 3 s;erfüllt;Produktseite Z. 172, 368;;S05 BAT-002.b;
+213;2026-09-10-battery-monitor-and-power-architecture.md;35a;getrennte Anschlüsse für Laden und Entladen;erfüllt;"Produktseite Z. 174, 387; Ladestecker XLR 3-polig (Z. 425)";;S05 BAT-003.b;F07-06
+214;2026-09-10-battery-monitor-and-power-architecture.md;36a;mitgeliefertes Entladekabel mit 60-A-Sicherung;erfüllt;"Produktseite Z. 204, 377; Spannungsfestigkeit der Sicherung nicht genannt";;S05 BAT-004;B06-05
+215;2026-09-10-battery-monitor-and-power-architecture.md;37a;290 x 118 x 70 mm, rund 3,8 kg;erfüllt;Produktseite Z. 155, 157;;;
+216;2026-09-10-battery-monitor-and-power-architecture.md;38a;vom Lieferanten nicht für Rückspeisung, Reihen- oder Parallelschaltung freigegeben;erfüllt;Produktseite Z. 383, 384;;S05 BAT-003.a;
+217;2026-09-10-battery-monitor-and-power-architecture.md;38b;Aufzählung der Akkudaten vollständig übernommen;nicht erfüllt;"es fehlen Laden nur bei 0 bis 45 °C und Entladen bei −20 bis +60 °C (Produktseite Z. 176, 179, 357, 359); auch requirements.yaml BAT-001 bis BAT-004 nennt keine Temperatur";;;W14-01
+218;2026-09-10-battery-monitor-and-power-architecture.md;40a;50 A als höchster Dauerstrom behandelt;teilweise;"SW-001 mit 45/50 A; siehe HO 83 a";;S05 BAT-002.a, SW-001;B06X-01
+219;2026-09-10-battery-monitor-and-power-architecture.md;40b;Sicherung und Kennlinie vor Bewegungstests abgestimmt;nicht erfüllt;offen;;S05 V0-E.6;B06-05, B06-10
+220;2026-09-10-battery-monitor-and-power-architecture.md;48a;ESS23 unmittelbar am Akkubus 27,5 bis 42 V;teilweise;"J7 an MOTION_BUS_P; beim Bremsen bis 46 V und im Fehlerfall darüber, Antrieb zulässig bis 50 V";;S05 IF.4;B16-09
+221;2026-09-10-battery-monitor-and-power-architecture.md;49a;Untersetzung 10:1, selbsthemmend, geprüft;nicht prüfbar;Mechanik außerhalb des Pakets;;;
+222;2026-09-10-battery-monitor-and-power-architecture.md;50a;zwei Arme mit je sechs Gelenken, RS02 für J1 bis J4, RS00 für J5 und J6 (Z. 50 bis 52);nicht prüfbar;"Mechanik; elektrisch J3/J4 und J5/J6";;S05 COM-001.b;
+223;2026-09-10-battery-monitor-and-power-architecture.md;53a;zusätzliche Untersetzung an J2 und J3;nicht prüfbar;"Mechanik; Folge für den Nullbezug nach jedem Stopp";;;N38-02
+224;2026-09-10-battery-monitor-and-power-architecture.md;54a;je Arm ein ESS17-RS07 für den Lift am eigenen 24-V-Wandler;erfüllt;J8 speist den externen Wandler;;S05 LIFT-001;
+225;2026-09-10-battery-monitor-and-power-architecture.md;55a;beide Lifte gleichzeitig;erfüllt;2 x 2 A bei 24 V, J8 mit 12 A;;S05 LIFT-001.c;
+226;2026-09-10-battery-monitor-and-power-architecture.md;56a;Lift mit selbsthemmender Trapezspindel;nicht prüfbar;FIRMWARE_ANFORDERUNGEN Z. 190 führt „ob der Lift ohne Strom hält“ noch als offen;;S05 E4a.2;
+227;2026-09-10-battery-monitor-and-power-architecture.md;57a;"keine Armbremse; Arme dürfen bei Stromausfall fallen";erfüllt;so entschieden;bestätigt: ENTSCHEIDUNGEN Z. 187 bis 193 (E4a);S05 E4a.1;U04-04
+228;2026-09-10-battery-monitor-and-power-architecture.md;58a;Fahren, Heben, Arme, Rechner und Sensoren gleichzeitig;teilweise;"Summe der Planwerte über 45 A; Temperaturstufen begrenzen den eingebauten Dauerstrom auf 39 bis 41 A";;S05 SW-001.a;B14-02
+229;2026-09-10-battery-monitor-and-power-architecture.md;60a;Rechnerzweig auf rund 65 W begrenzt, nachgewiesen unter ROS;nicht prüfbar;Einstellung liegt nicht vor;;S05 PC-002;B09-03
+230;2026-09-10-battery-monitor-and-power-architecture.md;60b;"kein eigener Sensor; der INA228 misst den ganzen Roboter";erfüllt;"RSH1 vor dem Hauptschalter; der Ladestrom läuft daran vorbei (J24)";;S05 PC-001.d;
+231;2026-09-10-battery-monitor-and-power-architecture.md;62a;vorhandener einstellbarer Abwärtswandler 8 bis 55 V auf 1 bis 36 V für den PC;ersetzt;"heute „200 W, Eingang bis 60 V, ohne Typenschild“; ob es dasselbe Modul ist, steht nirgends";"externe Stückliste EXT_WANDLER_PC; REV_A_ASSUMPTIONS A09 (2026-12-16)";S05 PC-001.b;F07-05
+232;2026-09-10-battery-monitor-and-power-architecture.md;62b;Wandler unter Last, Wärme, Transienten und bei schwachem Akku prüfen;nicht prüfbar;verification-plan Z. 130 bis 136, noch nicht gemessen;;S05 PC-004;B09-02
+233;2026-09-10-battery-monitor-and-power-architecture.md;68a;Entladepfad: Akku, 60-A-Sicherung, Messwiderstand, LM74930, geschützter Bus, Abzweige (Z. 68 bis 73);erfüllt;"auf der Platine J1, RSH1, Q1 bis Q6, SYS_BUS_P; Sicherung extern offen";;S05 TOP-001;B06-05
+234;2026-09-10-battery-monitor-and-power-architecture.md;69a;mitgelieferte 60-A-Hauptsicherung;ersetzt;eigene Leitung 6 mm² Silikon und eigene Sicherung geplant;ENTSCHEIDUNGEN Z. 173 (E3), externe Stückliste EXT_FUSE;S05 E3.3;F07-06
+235;2026-09-10-battery-monitor-and-power-architecture.md;73a;rückstellbare elektronische Abzweige und getrenntes Motion-Gate;erfüllt;U3, U4, U2;;S05 TOP-002;
+236;2026-09-10-battery-monitor-and-power-architecture.md;75a;Ladeanschluss bleibt getrennt;erfüllt;kein Ladeweg auf der Platine;;S05 BAT-003.b;F07-06
+237;2026-09-10-battery-monitor-and-power-architecture.md;75b;nur das mitgelieferte 42-V-Ladegerät am Ladeanschluss;nicht erfüllt;"E10 plant eine eigene Station und nennt kein Gerät; externe Stückliste ohne Zeile für Ladegerät oder Station";offen gelassen in ENTSCHEIDUNGEN Z. 333 bis 366 (E10);;W14-02, U04-03
+238;2026-09-10-battery-monitor-and-power-architecture.md;79a;LM74930: Ein/Aus, Rückstromsperre, Unterspannung, Überstrom, Kurzschluss, sparsame Abschaltung (Z. 79 bis 82);erfüllt;"U1 beschaltet; Ruhestrom im Aus-Zustand in B07.1 gerechnet";;S05 MAIN-001, CTRL-002;
+239;2026-09-10-battery-monitor-and-power-architecture.md;84a;kein Schütz GXL14;erfüllt;nicht in Stückliste oder Netzliste;;;
+240;2026-09-10-battery-monitor-and-power-architecture.md;86a;zwei Bänke mit je drei 100-V-MOSFET, höchstens 1,5 mOhm;erfüllt;PSMN1R0-100ASFJ, 0,99 mOhm;;S05 MAIN-001, MAIN-002.a;
+241;2026-09-10-battery-monitor-and-power-architecture.md;86b;Gehäuse geeignet, Wärme an das Fahrgestell abzugeben;teilweise;"CCPAK1212 kühlt über die Platine; A3 hat keinen Kühlkontakt zum Träger";;S05 IF.17;B14-02, B14-03
+242;2026-09-10-battery-monitor-and-power-architecture.md;88a;Verluste 1,0/4,2/6,0/37,5 W bei 25/50/60/150 A (Z. 88 bis 93);erfüllt;nachgerechnet mit 1,667 mOhm;;;
+243;2026-09-10-battery-monitor-and-power-architecture.md;95a;MOSFET nach heißem RDS(on), Gehäusestrom, Zth, SOA, Gate-Ladung und Verfügbarkeit gewählt;teilweise;Nachweise für A3 unvollständig;;S05 MAIN-002.c;S05-05, B04-01
+244;2026-09-10-battery-monitor-and-power-architecture.md;95b;150 A für 1 bis 3 s thermisch nachgewiesen;teilweise;"zwei Prüfer rechnen 193 °C und 135 bis 160 °C in Q7; an Q1 bis Q6 teilen sich drei FET den Strom";;S05 BAT-002.b;S05-05
+245;2026-09-10-battery-monitor-and-power-architecture.md;97a;zunächst keine eigene Vorladung;erfüllt;siehe HO 48 c;;S05 TOP-004.a;
+246;2026-09-10-battery-monitor-and-power-architecture.md;97b;Spitzenstrom, Dauer, Spannungseinbruch, FET-Temperatur und sicherer Anlauf werden gemessen;nicht prüfbar;vorgesehen in verification-plan Z. 108 bis 111 und REV_B B01;;S05 TOP-004.b;B19-01
+247;2026-09-10-battery-monitor-and-power-architecture.md;101a;60-A-Akkusicherung einzige Schmelzsicherung;nicht erfüllt;EXT_RBANK_SICHERUNG 15 A;;S05 TOP-005.b;B01-03, B10X-01
+248;2026-09-10-battery-monitor-and-power-architecture.md;102a;gemeinsames TPS48110-Gate schützt Arme, ESS23 und Lift-Wandler;erfüllt;J3 bis J8 hinter Q9/Q10;;S05 TOP-003;B14-01
+249;2026-09-10-battery-monitor-and-power-architecture.md;103a;keine eFuse, kein FET, kein Shunt, kein Fühler je Arm;erfüllt;siehe HO 171 a;;S05 MOT-005;
+250;2026-09-10-battery-monitor-and-power-architecture.md;104a;TPS26631 schützen die Eingänge von PC- und 5-V-Wandler;erfüllt;U3, U4;;S05 TOP-002;F04-04
+251;2026-09-10-battery-monitor-and-power-architecture.md;105a;Lift-Wandler mit geprüftem eigenem Schutz und gemeinsamem Motion-Gate;nicht erfüllt;"Modul ohne Typenschild und Datenblatt, 20 A statt 10 A; Prüfung steht aus";angenommen: ENTSCHEIDUNGEN Z. 177 (E3, Nachtrag);S05 LIFT-002.b;B06-09, B14-01, F07-05
+252;2026-09-10-battery-monitor-and-power-architecture.md;106a;harte Fehler verriegeln, keine selbsttätigen Wiederholungen;teilweise;siehe HO 169 a;;S05 MOT-001.d;U04-05, B07-01
+253;2026-09-10-battery-monitor-and-power-architecture.md;108a;Motion-Stufe: eigener Messwiderstand 0,5 mOhm ab 5 W, zwei FET je Bank;erfüllt;RSH2, Q7 bis Q10;;S05 MOT-003, MOT-001.b;
+254;2026-09-10-battery-monitor-and-power-architecture.md;108b;"Startwerte rund 60 A und 100 A; Verzögerung 0,5 s vorläufig";ersetzt;"60 A und 100 A erfüllt; Verzögerung 0,16 s (0,11 bis 0,23 s)";ENTSCHEIDUNGEN Z. 415 (E13, F2);S05 MOT-004;B06-08
+255;2026-09-10-battery-monitor-and-power-architecture.md;114a;INA228 mit 85 V, 20 bit;erfüllt;U11 INA228AIDGSR;;S05 MON-001.a;
+256;2026-09-10-battery-monitor-and-power-architecture.md;115a;0,5 mOhm, vier Anschlüsse, ab 10 W, ab 34 J, unmittelbar hinter der Sicherung (Z. 115 bis 117);erfüllt;RSH1, siehe HO 134 bis 136;;S05 MON-002;
+257;2026-09-10-battery-monitor-and-power-architecture.md;118a;ESP32-S3-WROOM-1-N8;erfüllt;U10;;S05 CTRL-001;
+258;2026-09-10-battery-monitor-and-power-architecture.md;122a;Tabelle Spannung und Verlust am Messwiderstand (Z. 122 bis 128);erfüllt;nachgerechnet;;;
+259;2026-09-10-battery-monitor-and-power-architecture.md;130a;Bereich ±163,84 mV entspricht ±327,7 A;erfüllt;board.c Z. 79;;S05 MON-003;
+260;2026-09-10-battery-monitor-and-power-architecture.md;130b;"INA228 nur zur Überwachung; Sicherung, BMS und Hardware sind der letzte Schutz";teilweise;"Fehlerströme vor dem Motion-Gate bis rund 80 A erfasst nur die Firmware, und die lässt den Hauptschalter ein; der INA228 ist dafür die einzige Quelle";;S05 SW-002.a;B06X-02, B04X-01, B20X-05
+261;2026-09-10-battery-monitor-and-power-architecture.md;132a;gemeinsamer Messwiderstand erst nach vollständigem Nachweis;teilweise;siehe HO 144 a;;S05 MON-004;F01-03
+262;2026-09-10-battery-monitor-and-power-architecture.md;134a;Ladezustand aus Ladungszählung, Spannungsprüfung und gelerntem Innenwiderstand;teilweise;"battery.c zählt und setzt Voll- und Leerpunkt; source_resistance_mohm und Kapazität stehen fest";;S05 FW-45;U05-01, B11-08
+263;2026-09-10-battery-monitor-and-power-architecture.md;134b;keine einfache lineare Umrechnung von Spannung in Prozent;erfüllt;battery.c enthält keine;;;
+264;2026-09-10-battery-monitor-and-power-architecture.md;142a;über 33,0 V Normalbetrieb;ersetzt;heute über 33,5 V;ENTSCHEIDUNGEN Z. 376 (E11);S05 SW-002.b;B01-16
+265;2026-09-10-battery-monitor-and-power-architecture.md;143a;unter 33,0 V für 10 s Warnung;ersetzt;33,5 V, 10 s;ENTSCHEIDUNGEN Z. 376 (E11);S05 SW-002.b;B01-16
+266;2026-09-10-battery-monitor-and-power-architecture.md;143b;Warnung mit gelber (amber) LED;nicht erfüllt;lifecycle.c Z. 99 bis 104 kennt keinen Akkuzustand;bestätigt: ENTSCHEIDUNGEN Z. 376 („Meldung, LED“);S05 E11.2;S05-04
+267;2026-09-10-battery-monitor-and-power-architecture.md;144a;unter 31,5 V für 5 s keine neuen Aufträge, zur Ladestelle zurück;ersetzt;33,0 V oder unter 20 %;ENTSCHEIDUNGEN Z. 377 (E11);S05 SW-002.c;B01-16
+268;2026-09-10-battery-monitor-and-power-architecture.md;145a;unter 30,5 V für 5 s Bewegung beenden und Linux geregelt herunterfahren;ersetzt;31,5 V;ENTSCHEIDUNGEN Z. 378 (E11);S05 SW-002.d;B01-16
+269;2026-09-10-battery-monitor-and-power-architecture.md;146a;unter 29,0 V für 0,5 s Abschaltung in Hardware;erfüllt;siehe HO 122 e;;S05 MAIN-003.a;B06-06
+270;2026-09-10-battery-monitor-and-power-architecture.md;147a;27,5 V letzte Abschaltung durch das BMS;nicht prüfbar;Verhalten des BMS unbekannt;;S05 BAT-001.c;B06X-04
+271;2026-09-10-battery-monitor-and-power-architecture.md;149a;kurze Einbrüche durch Motoren gefiltert oder herausgerechnet;erfüllt;rest_mv (FW-43), C6 und C401;;S05 SW-002.a;B06-02
+272;2026-09-10-battery-monitor-and-power-architecture.md;149b;nach Unterspannungsabschaltung kein selbsttätiger Neustart;erfüllt;"U23 und U1; Ausnahme Akku-Aussetzer";;S05 MAIN-001.f;B07-01
+273;2026-09-10-battery-monitor-and-power-architecture.md;149c;Neustart nur mit Tastendruck und ab rund 32 V;nicht erfüllt;siehe HO 122 f;;S05 MAIN-003.c;S05-01
+274;2026-09-10-battery-monitor-and-power-architecture.md;155a;bis 45 A Normalbetrieb;teilweise;"Schwellen passen; Temperaturstufen greifen eingebaut schon bei 39 bis 41 A";;S05 SW-001.a;B14-02, B11-10
+275;2026-09-10-battery-monitor-and-power-architecture.md;156a;über 45 A länger als 1 s Warnung und befohlene Verringerung von Drehmoment oder Leistung;teilweise;"Bitte REDUCE_LOAD wird gesendet; kein Vertrag verpflichtet die Bewegungssteuerung dazu";;S05 SW-001.b;Auftrag W09
+276;2026-09-10-battery-monitor-and-power-architecture.md;157a;über 50 A länger als 2 s Bewegung stoppen und Fehler festhalten;teilweise;"I_STOP mit Quittung; schwankender Strom setzt die Zeit zurück";;S05 SW-001.c;B06X-01
+277;2026-09-10-battery-monitor-and-power-architecture.md;158a;Motion bei rund 60 A in Hardware verriegelt;erfüllt;siehe HO 124 c;;S05 MOT-004.a;
+278;2026-09-10-battery-monitor-and-power-architecture.md;159a;Akkustrom rund 65 A für 0,5 s: Hauptpfad verriegelt;ersetzt;80 A;ENTSCHEIDUNGEN Z. 91 (E2c);S05 MAIN-003.e;B01-16
+279;2026-09-10-battery-monitor-and-power-architecture.md;160a;über rund 120 A schnelle Abschaltung;erfüllt;103 bis 133 A;;S05 MAIN-003.g;B04-03
+280;2026-09-10-battery-monitor-and-power-architecture.md;162a;Voreinstellung 20 mV des LM74930 auf rund 60 mV umprogrammiert;erfüllt;R23 3,65 kOhm an ISCP: 60 mV typisch;;S05 MAIN-003.g;
+281;2026-09-10-battery-monitor-and-power-architecture.md;162b;Schwellen durch Toleranzrechnung, Sicherungskennlinie und Fehlerversuche bestätigt;nicht prüfbar;"Toleranzen gerechnet; Kennlinie und Versuche fehlen";;S05 V0-E.6;B06-10, B06-05
+282;2026-09-10-battery-monitor-and-power-architecture.md;166a;"keine erzeugte Energie in den Akku; U1 trennt, der Chopper nimmt sie auf";teilweise;siehe HO 87 b;;S05 BAT-003.a;B04-07, B02X-02
+283;2026-09-10-battery-monitor-and-power-architecture.md;170a;zwei externe Widerstände 10 Ohm parallel;ersetzt;2 x 8,2 Ohm;ENTSCHEIDUNGEN Z. 53 (CH-01);S05 CHOP-002.a;B01-07
+284;2026-09-10-battery-monitor-and-power-architecture.md;171a;mindestens 500 J dokumentiert für Bank und Wiederholung;teilweise;siehe HO 182 a;;S05 CHOP-002.c;B10-07, B01-07
+285;2026-09-10-battery-monitor-and-power-architecture.md;172a;100-V-MOSFET im Masseweg mit Treiber;erfüllt;Q40, U33;;S05 CHOP-003;
+286;2026-09-10-battery-monitor-and-power-architecture.md;173a;unabhängiger analoger Komparator mit Hysterese;erfüllt;U32, U31, R305, R306, R331;;S05 CHOP-001.b;
+287;2026-09-10-battery-monitor-and-power-architecture.md;174a;Temperaturfühler am Widerstand;erfüllt;"EXT_NTC 2 Stück an J14 und J15; Sitz wird nicht überwacht";;S05 CHOP-003;F07-08, B10-02
+288;2026-09-10-battery-monitor-and-power-architecture.md;175a;keine Schmelzsicherung im Zweig;nicht erfüllt;EXT_RBANK_SICHERUNG;;S05 CHOP-001.c;B01-03
+289;2026-09-10-battery-monitor-and-power-architecture.md;175b;Strom, Temperatur und Haupt- oder Motion-Schutz beherrschen einen dauernd leitenden Chopper;nicht erfüllt;siehe HO 187 b;;S05 D3.i;B10-04
+290;2026-09-10-battery-monitor-and-power-architecture.md;176a;Einbau auf metallenem Wärmespreizer mit Abstand zum gedruckten Kunststoffgehäuse;nicht erfüllt;Platten vorgesehen, Abstand und Abschirmung in keiner A3-Unterlage;;;W14-04
+291;2026-09-10-battery-monitor-and-power-architecture.md;178a;Pulskurven, Wärmewiderstand, Wiederholrate und gemessene Energie müssen die Wahl bestätigen;nicht prüfbar;"REV_B B03; Abschätzung vor der Bestellung fehlt";;S05 V0-E.9;S05-03, B10-07
+292;2026-09-10-battery-monitor-and-power-architecture.md;178b;8,6 A und rund 370 W bei 43 V, rund 185 W je Widerstand;ersetzt;mit 4,1 Ohm 10,5 A und 451 W, 225 W je Widerstand;ENTSCHEIDUNGEN Z. 53 (CH-01);S05 CHOP-002.b;B01-07
+293;2026-09-10-battery-monitor-and-power-architecture.md;184a;Schwellen am Motion-Bus 42,4/43,0/43,5 V (Z. 184 bis 186);erfüllt;siehe HO 193 bis 195;;S05 CHOP-004;
+294;2026-09-10-battery-monitor-and-power-architecture.md;187a;bei 45,0 V weniger bremsen und geregelter Stopp;nicht erfüllt;siehe HO 196 a;ENTSCHEIDUNGEN Z. 189 (E4a: Sofort-Stopp);S05 CHOP-004.d;S05-06
+295;2026-09-10-battery-monitor-and-power-architecture.md;188a;bei 46,0 V Hardware-Freigabe weg;erfüllt;siehe HO 197 a;;S05 CHOP-004.e;
+296;2026-09-10-battery-monitor-and-power-architecture.md;190a;Schutzdioden nicht für Bremsenergie;teilweise;siehe HO 199 a;;S05 T5;B10-05
+297;2026-09-10-battery-monitor-and-power-architecture.md;190b;Grenzen offen, bis Armmasse, Geschwindigkeit und Achsfälle bekannt sind;nicht prüfbar;Massen, Geschwindigkeiten und Hubhöhen fehlen weiterhin;;S05 V0-E.9;S05-03
+298;2026-09-10-battery-monitor-and-power-architecture.md;192a;Chopper-Steuerung aus dem Motion-Bus, arbeitet nach dem Trennen weiter;erfüllt;U30 an MOTION_BUS_P;;S05 CHOP-001.b;
+299;2026-09-10-battery-monitor-and-power-architecture.md;192b;offener Chopper sperrt die Antriebe;nicht erfüllt;Bank, Q40, U33 oder Teiler offen bleiben bis zum nächsten Bremsen unbemerkt;;S05 E13.F6.b;B10-03, F07-07
+300;2026-09-10-battery-monitor-and-power-architecture.md;192c;dauernd leitender Chopper schaltet nach Diagnose den Akkupfad ab, mit unabhängiger Temperaturabschaltung;nicht erfüllt;"keine Reaktion der Firmware; Temperaturabschaltung im selben Baustein U32";;S05 D3.i;B10-04
+301;2026-09-10-battery-monitor-and-power-architecture.md;196a;ein Taster, kein mechanischer Hauptschalter für Kunden;erfüllt;siehe HO 50;;S05 CTRL-005.c;
+302;2026-09-10-battery-monitor-and-power-architecture.md;200a;bewusster Druck startet in Hardware;erfüllt;J20, U16, U25;;S05 CTRL-003.a;B07-03
+303;2026-09-10-battery-monitor-and-power-architecture.md;201a;der Pfad startet ESP32, LED und Rechner;erfüllt;U4 und U3 an SYS_BUS_P;;S05 CTRL-002.b;
+304;2026-09-10-battery-monitor-and-power-architecture.md;202a;der ESP32 übernimmt die Selbsthaltung erst nach bestandener Startprüfung;nicht erfüllt;"main.c Z. 106 setzt ESP_MAIN_HOLD vor jeder Prüfung; mit fehlendem INA228, offenen Fühlern und ungültigem Einstellungssatz bleibt HOLD 24 h gesetzt (W14_firmware.txt, S1)";;S05 FW-10;W14-05
+305;2026-09-10-battery-monitor-and-power-architecture.md;203a;Motion-Gate während Start und Selbsttest geschlossen;teilweise;"Sperrgründe 0, 1 und 10; ein MOTION_ENABLE während des Starts wird angenommen und später ausgeführt";;S05 CTRL-003.f;S01-01
+306;2026-09-10-battery-monitor-and-power-architecture.md;204a;Linux startet über homemy.target ohne Oberfläche und Anmeldung;nicht prüfbar;systemd-Vorlagen und homemy_boot_manager nicht im Paket;;S05 T7;
+307;2026-09-10-battery-monitor-and-power-architecture.md;205a;kurzer Druck ist eine Bitte, kein sofortiges Trennen;teilweise;"im Betrieb ja; während des Hochfahrens trennt die PMU 10 s nach dem Druck";;S05 CTRL-003.c;N24-02, T05-05
+308;2026-09-10-battery-monitor-and-power-architecture.md;206a;neue Arbeit ablehnen, Motion-Gate schließen und das Schließen prüfen;teilweise;"Sperrgrund 13, FW-65 nach jedem Stopp; die Prüfung gilt mit einem einzigen Messwert als bestanden";;S05 FW-12, FW-65;F02-02, T05-01
+309;2026-09-10-battery-monitor-and-power-architecture.md;206b;Endzustand aufzeichnen;erfüllt;POWER_OFF mit Ursache, pmu_bat_save;;S05 FW-72;N28-02
+310;2026-09-10-battery-monitor-and-power-architecture.md;206c;Herunterfahren des Betriebssystems anfordern und erst danach den Hauptpfad öffnen;erfüllt;"SHUTDOWN_PENDING; POWEROFF_READY und 10 s oder Frist 90 s";;S05 FW-12;U04-04
+311;2026-09-10-battery-monitor-and-power-architecture.md;207a;langer Druck als Zwangsabschaltung;erfüllt;siehe HO 231 a;;S05 CTRL-003.d;S02-09
+312;2026-09-10-battery-monitor-and-power-architecture.md;208a;Unterspannung, Überstrom, Kurzschluss und kritische Temperatur dürfen Linux übergehen;erfüllt;"U1 in Hardware; Temperatur über T_SHUTDOWN (80 °C)";;S05 FWN.1;B05-03
+313;2026-09-10-battery-monitor-and-power-architecture.md;209a;keine Rückkehr gibt Bewegung von selbst frei;teilweise;"Hardware und PMU ja; Software darf sofort neu freigeben";;S05 SW-003.a;B08-03, S01-01
+314;2026-09-10-battery-monitor-and-power-architecture.md;209b;keine Rückkehr startet den Roboter von selbst;teilweise;siehe HO 232 a;;S05 SW-003.b;B07-01
+315;2026-09-10-battery-monitor-and-power-architecture.md;211a;Ausfall des Lebenszeichens schließt zuerst das Motion-Gate;erfüllt;0,5 s Firmware, 1,36 bis 1,84 s Watchdog;;S05 FW-20, FW-21;T05-03
+316;2026-09-10-battery-monitor-and-power-architecture.md;211b;danach Fehler festhalten und Fristen einhalten;erfüllt;HEARTBEAT_LOST im Protokoll, Abschalten nach 10 min;ergänzt: Beschluss 2026-12-19 Z. 12;S05 FW-21.b;
+317;2026-09-10-battery-monitor-and-power-architecture.md;215a;LED vom ESP32 unabhängig von Linux;teilweise;"Vorrangregel in lifecycle.c; LED-Test und unterbrochene Datenleitung überdecken den Fehlerzustand";;S05 FW-71;N28-03, F04-03, T05-02
+318;2026-09-10-battery-monitor-and-power-architecture.md;217a;Anzeigetabelle mit acht Zuständen (Z. 217 bis 226);erfüllt;led.c Z. 47 bis 62;;S05 FW-71;
+319;2026-09-10-battery-monitor-and-power-architecture.md;228a;LED-Schnittstelle: 74AHCT125, 220 bis 330 Ohm, 1000 µF ab 10 V, 5-A-Wandler;erfüllt;U14, R248, C246, DDR-30L-5;;S05 LOGIC-003;
+320;2026-09-10-battery-monitor-and-power-architecture.md;228b;Anzahl der LED offen;erfüllt;Einstellung led_count, Startwert 60;;S05 FWN.2;
+321;2026-09-10-battery-monitor-and-power-architecture.md;230a;Diagnoseprogramm zeigt Spannung, Strom mit Vorzeichen, Leistung, Energie, Ladezustand, Restzeit, Temperaturen, Fehler und Verläufe;teilweise;"Service-Seite (app.js Z. 104 bis 110) ohne Leistung, geladene Ladung und Restzeit; Restzeit kommt in keinem Vertrag und keinem Programm vor";;;W14-06
+322;2026-09-10-battery-monitor-and-power-architecture.md;230b;HDMI nur zur Entwicklung, keine Oberfläche im Kundenbetrieb;nicht prüfbar;Rechner;;S05 CTRL-004.c;
+323;2026-09-10-battery-monitor-and-power-architecture.md;230c;dieselben Daten lokal gespeichert;erfüllt;Protokoll 2048 Einträge, Verlauf 1 MiB, 16 Aufzeichnungen im Flash der PMU;;S05 FW-75;T03-06
+324;2026-09-10-battery-monitor-and-power-architecture.md;230d;später über ROS 2, unter anderem sensor_msgs/BatteryState;nicht prüfbar;"im Vertrag pmu-linux.md Z. 53; Brücke nicht im Paket";;;
+325;2026-09-10-battery-monitor-and-power-architecture.md;234a;zwölf Gelenke und die PMU an einem CAN mit 1 Mbit/s;erfüllt;siehe HO 250, 251;;S05 COM-001.a;
+326;2026-09-10-battery-monitor-and-power-architecture.md;235a;100 Hz unter rund 50 % Buslast, mit Messung;nicht prüfbar;"Messung steht aus; Antworten der Gelenke fehlen in der Rechnung der PMU";;S05 COM-001.b;T05-06
+327;2026-09-10-battery-monitor-and-power-architecture.md;236a;durchgehendes Rückgrat, je Ende 120 Ohm;teilweise;siehe HO 253 a;;S05 COM-002.b;B12-02
+328;2026-09-10-battery-monitor-and-power-architecture.md;236b;USB-CAN-Adapter an kurzer Stichleitung ohne Abschluss;nicht prüfbar;"Prüfstand-Anleitung Z. 29 schaltet am Adapter den Abschluss ein und nimmt einen festen Abschluss der PMU an; Platz der PMU im Bus nicht festgelegt";;S05 COM-002;B02X-03, F07-04
+329;2026-09-10-battery-monitor-and-power-architecture.md;237a;SocketCAN über isolierten Adapter;nicht prüfbar;außerhalb der Platine;;S05 COM-002.c;
+330;2026-09-10-battery-monitor-and-power-architecture.md;238a;ESS-Motoren an RS485, nicht an CAN;erfüllt;kein RS485 auf der PMU;;S05 COM-004;N26-01
+331;2026-09-10-battery-monitor-and-power-architecture.md;239a;zwei vorhandene isolierte USB-RS485-Wandler;nicht prüfbar;außerhalb der Platine;;S05 COM-004;
+332;2026-09-10-battery-monitor-and-power-architecture.md;240a;OAK-Kamera unmittelbar an USB 3;nicht prüfbar;außerhalb der Platine;;;
+333;2026-09-10-battery-monitor-and-power-architecture.md;244a;Belege des Lieferanten einschließlich Verbot der Rückspeisung;erfüllt;"Produktseite Z. 383 bis 387; zusätzlich dort und nicht übernommen: Temperaturgrenzen und nur mitgeliefertes Ladegerät";;;W14-01, W14-02
+334;2026-09-10-battery-monitor-and-power-architecture.md;245a;rund 25 W am Akku mit Ubuntu ohne ROS;nicht prüfbar;Messprotokoll nicht im Paket;;S05 PC-002;
+335;2026-09-10-battery-monitor-and-power-architecture.md;246a;Untersetzung 10:1 des Fahrantriebs und ihre Selbsthemmung vom Projektinhaber geprüft;nicht prüfbar;Messprotokoll nicht im Paket;;;
+336;2026-09-10-battery-monitor-and-power-architecture.md;247a;LM74930-Q1: 4 bis 65 V, Rückstromsperre, einstellbare Schwellen;erfüllt;Datenblatt SNOSDF6 S. 1 und 4;;;
+337;2026-09-10-battery-monitor-and-power-architecture.md;248a;ESS23-RS20 für 24 bis 48 V, ESS17-RS07 für 24 V;erfüllt;Datenblätter StepperOnline (ESS17 nur als RS04 derselben Reihe vorliegend);;;B16-09
+338;2026-09-10-battery-monitor-and-power-architecture.md;249a;Zahlen zu Verlusten, Messwiderstand und Chopper sind Rechnungen, keine Messungen;erfüllt;"physical_tests_performed false; Zahlen nachgerechnet";;;
+339;2026-09-10-battery-monitor-and-power-architecture.md;253a;keine feste Kundenanzeige, kein Schütz;erfüllt;siehe HO 47, 48;;S05 CTRL-004.a;
+340;2026-09-10-battery-monitor-and-power-architecture.md;259a;Nachweis 1: Leistungsbilanz aller Verbraucher;erfüllt;REV_B_VALIDATION B06, B09;;S05 REVB.alle;
+341;2026-09-10-battery-monitor-and-power-architecture.md;260a;"Nachweis 2: eFuse, Leitungen, Stecker, Rückwege, Erdung; Akkusicherung als einzige Schmelzsicherung";teilweise;"B05, B07, B13; die einzige Schmelzsicherung wird dort nicht geprüft";;S05 REVB.alle;B01-03
+342;2026-09-10-battery-monitor-and-power-architecture.md;261a;Nachweis 3: MOSFET heiß und im Puls;erfüllt;B01;;S05 REVB.alle;
+343;2026-09-10-battery-monitor-and-power-architecture.md;262a;Nachweis 4: Einschaltstrom, sonst Vorladung;erfüllt;"B01; Umbaupunkte fehlen (HO 158 c)";;S05 TOP-004.b;W14-03
+344;2026-09-10-battery-monitor-and-power-architecture.md;263a;Nachweis 5: Wandler;erfüllt;B05;;S05 PC-004;
+345;2026-09-10-battery-monitor-and-power-architecture.md;264a;Nachweis 6: Chopper-Energie aus Massen und Geschwindigkeiten;teilweise;"B03; die Rechnung aus Massen fehlt";;S05 V0-E.9;S05-03
+346;2026-09-10-battery-monitor-and-power-architecture.md;265a;Nachweis 7: Sicherung, BMS und Abschaltungen abgestimmt;erfüllt;B07;;S05 REVB.alle;B06-05
+347;2026-09-10-battery-monitor-and-power-architecture.md;266a;Nachweis 8: Temperaturfühler für Akku, Messwiderstand, MOSFET, Chopper und Wandler auswählen und platzieren;nicht erfüllt;"Akku und Wandler fehlen in REV_B_VALIDATION, verification-plan, requirements.yaml und auf A3; Temperatureingänge nur TH20, TH21, J15";;;W14-01
+348;2026-09-10-battery-monitor-and-power-architecture.md;267a;Nachweis 9: Zustandsautomat, Watchdog, Fehlerspeicher, Protokoll, CAN;erfüllt;B09, B10;;S05 REVB.alle;
+349;2026-09-10-battery-monitor-and-power-architecture.md;268a;Nachweis 10: Linux-Dienst, Anzeige, ROS 2, homemy.target;erfüllt;B09;;S05 REVB.alle;
+350;2026-09-10-battery-monitor-and-power-architecture.md;269a;Nachweis 11: Kaltstart, Lebenszeichen, Kurzschluss, Chopperfehler, CAN- und RS485-Ausfall;teilweise;"B09, B10; für den Ausfall von RS485 fehlt ein Kriterium";;S05 REVB.alle;N26-01
+351;2026-09-10-battery-monitor-and-power-architecture.md;275a;bis zur Freigabe entwicklergeführte Versorgung und Abschaltung;erfüllt;PRUEFSTAND_ANLEITUNG Z. 17: kein Akku;;S05 E1-Tor;
+352;2026-09-10-battery-monitor-and-power-architecture.md;275b;Antriebe bei der Inbetriebnahme abgetrennt oder unabhängig gesperrt;erfüllt;PRUEFSTAND_ANLEITUNG Z. 18;;S05 E2-Tor;B08X-02
+353;2026-09-10-battery-monitor-and-power-architecture.md;285a;ASTRA_START_PROMPT.md;nicht prüfbar;Datei nicht im Paket;;;
+354;2026-09-10-battery-monitor-and-power-architecture.md;287a;speziellere Dateien gehen vor;erfüllt;"entspricht der Rangfolge; ENTSCHEIDUNGEN.md nicht genannt";;B01 Notizen Abschnitt 7;B01-16
+355;2026-12-06-pmu-software-first-protection.md;7a;Hauptschalter reagiert auf Unterspannung nach rund 10 µs (Ausgangslage A2);ersetzt;A3: C6 47 µF, 0,44 bis 0,5 s;ENTSCHEIDUNGEN Z. 112 (E2d);S05 MAIN-003.b;
+356;2026-12-06-pmu-software-first-protection.md;13a;einstellbare Abschaltungen übernimmt zuerst die Firmware, mit Einstellung für jede Schwelle und Verzögerung;teilweise;"0x0101 bis 0x0304 vorhanden; Überstrom schaltet die Hardware zeitlich zuerst";;S05 FW-00, FW-01.a;B01-04, B06-08, B20-04
+357;2026-12-06-pmu-software-first-protection.md;14a;Hardware so tief und langsam, dass sie im normalen Betrieb nicht vor der Software eingreift;teilweise;"Unterspannung ja; Motion-Überstrom 0,11 bis 0,23 s gegen 2 s in der Software";;S05 FW-00, E0.1;B01-04, B06-06
+358;2026-12-06-pmu-software-first-protection.md;15a;Filter am Hauptschalter rund 0,5 s, C6 47 µF;erfüllt;C6 C2012X5R0J476M125AC;;S05 E2d.1, A3-04;B07-03, B04-06
+359;2026-12-06-pmu-software-first-protection.md;15b;Unterspannungsspeicher des Motion-Gates mit Filter 0,1 bis 0,2 s;erfüllt;C401 15 µF, R62/R63, R416;;S05 E2d.2, A3-11;F07-09
+360;2026-12-06-pmu-software-first-protection.md;15c;alle Unterspannungsschwellen der Software über 30,4 V;erfüllt;kleinster erlaubter Wert 31,0 V (0x0101 bis 0x0107);;S05 FW-41;B06-07
+361;2026-12-06-pmu-software-first-protection.md;17a;Unterspannungsabschaltung der Hardware nicht entfernt;erfüllt;R25, R26 an U1.4;;S05 MAIN-003.a;
+362;2026-12-06-pmu-software-first-protection.md;19a;Kurzschluss, Bremschopper, Watchdog, Startfenster und Freigabespeicher bleiben Hardware;erfüllt;U1, U2, U32, U51, U21, U27;;S05 E0.2;
+363;2026-12-06-pmu-software-first-protection.md;28a;Firmware-Anforderungen in FIRMWARE_ANFORDERUNGEN.md;erfüllt;49 FW-Nummern;;S05 FW-00;
+364;2026-12-06-pmu-software-first-protection.md;28b;„No firmware exists yet“;ersetzt;Firmware 0.1.0 liegt im Paket;FIRMWARE_ANFORDERUNGEN Z. 182 und firmware/pmu-esp32;;B01-16
+365;2026-12-06-pmu-software-first-protection.md;29a;Änderungen kommen in A3, alle Freigaben bleiben false;erfüllt;release-status.json;;S05 REL.c;
+366;2026-12-06-pmu-software-first-protection.md;30a;customer-power-on.md bleibt gültig: Hardware darf weiter ohne Rücksicht auf Linux abschalten;erfüllt;CP Z. 58, siehe AB 208 a;;S05 MAIN-003;
+367;2026-12-06-pmu-software-first-protection.md;31a;bis zum Nachweis der Firmware schützt nur die Hardware;nicht prüfbar;gilt weiter: Firmware nur am PC und im Emulator geprüft (PRUEFSTAND_ANLEITUNG Z. 3);;S05 FW-10;
+368;2026-12-06-pmu-software-first-protection.md;33a;Werte nur gerechnet, nicht gemessen;erfüllt;release-status.json: physical_tests_performed false;;;
+369;2026-12-06-pmu-software-first-protection.md;39a;Schwellen der Hardware müssen am Prototyp gemessen werden (B07);erfüllt;REV_B_VALIDATION Z. 19;;S05 T3;F01-03
+370;2026-12-06-pmu-software-first-protection.md;40a;Rückfallweg: alter Wert C6, neuer Filter unbestückt, Schwellen als Einstellungen;erfüllt;"C6 und C401 einzeln tauschbar; ohne C401 bleibt nur R416 in Reihe";;S05 FW-01.b;
+371;customer-power-on.md;12a;ein Taster startet HomeMy wie ein Gerät, kein mechanischer Hauptschalter;erfüllt;J20;;S05 CTRL-003.a, CTRL-005.c;
+372;customer-power-on.md;12b;der Kunde startet keinen Rechner, gibt kein Passwort ein, braucht kein Terminal und keine Anzeige;nicht prüfbar;"setzt voraus, dass der PC bei Spannungswiederkehr von selbst startet (BIOS); keine Unterlage nennt das, W09 führt es als Pflicht";;S05 T7;
+373;customer-power-on.md;16a;ESP32-S3 ist unabhängige Steuerung für Versorgung und Anzeige;erfüllt;U10, eigene 5-V-Versorgung über U4;;S05 CTRL-001;
+374;customer-power-on.md;17a;LM74930-Q1 mit gegensinnigen Bänken als Hauptpfad;erfüllt;U1, Q1 bis Q6;;S05 MAIN-001;
+375;customer-power-on.md;18a;Motion-Gate geschlossen, bis Sicherheits- und Auftragsvertrag Bewegung erlauben;teilweise;"Hardware und PMU verlangen MOTION_ENABLE; die genannten Verträge liegen nicht vor";;S05 SW-003.a;B08-03
+376;customer-power-on.md;19a;LED-Leiste als Anzeige, kein eingebauter Bildschirm;erfüllt;J18;;S05 CTRL-004;
+377;customer-power-on.md;20a;ausführliche Diagnose speichert Linux;teilweise;"lifecycle-manager.md Z. 41 sieht eine Fehlerdatei mit 2000 Einträgen vor, das Programm liegt nicht vor; der PMU-Dienst hält Ereignisse nur im Arbeitsspeicher, dauerhaft speichert die PMU";;S05 FW-75;Auftrag W09
+378;customer-power-on.md;21a;Akkusicherung und BMS als letzte Schutzstufe;nicht prüfbar;beide nicht belegt;;S05 BAT-004;B06-05
+379;customer-power-on.md;22a;ausgeschaltet nur BMS, Hauptschalter-Steuerung und Weckschaltung versorgt;erfüllt;siehe HO 223;;S05 CTRL-002;F04-01
+380;customer-power-on.md;26a;bewusster Druck im Aus-Zustand startet in Hardware;erfüllt;siehe HO 227 a;;S05 CTRL-003.a;B07-03
+381;customer-power-on.md;27a;nach dem Hochlauf übernimmt der ESP32 die Selbsthaltung;erfüllt;main.c Z. 106, U22;;S05 CTRL-003.b;W14-05
+382;customer-power-on.md;28a;kurzer Druck fordert geregeltes Herunterfahren an und trennt den Akku nicht sofort;teilweise;siehe AB 205 a;;S05 CTRL-003.c;N24-02, T05-05, U04-01
+383;customer-power-on.md;29a;langer Druck als Zwangsabschaltung;erfüllt;siehe HO 231 a;;S05 CTRL-003.d;S02-09
+384;customer-power-on.md;30a;Entprellung, Haltezeit und Fristen brauchen Prüfnachweise;nicht prüfbar;T1 und B12 stehen aus;;S05 Taster.2 bis Taster.6;
+385;customer-power-on.md;31a;gespeicherter Hardwarefehler verhindert den Neustart;teilweise;"U23 hält aus; der nächste Tastendruck löscht den Speicher und startet, auch wenn die Ursache noch besteht";geklärt durch CP Z. 60 („deliberate button action“);S05 MAIN-001.f;B04-01, B05X-03
+386;customer-power-on.md;31b;nicht erholter Akku verhindert den Neustart;teilweise;"nur über die steigende Schwelle von U1 (30,6 bis 33,5 V); die Firmware prüft nicht";;S05 MAIN-003.c;S05-01, S01-03
+387;customer-power-on.md;32a;keine Rückkehr der Versorgung startet von selbst;teilweise;siehe HO 232 a;;S05 CTRL-003.e;B07-01
+388;customer-power-on.md;37a;der Pfad versorgt ESP32, LED, Rechner und nicht bewegte Zweige;erfüllt;U3, U4 an SYS_BUS_P;;S05 TOP-002;
+389;customer-power-on.md;38a;ESP32 übernimmt Selbsthaltung und zeigt BOOTING;erfüllt;"lifecycle.c Z. 13 bis 15; LED kann mehrere Sekunden dunkel bleiben";;S05 FW-71;T05-05
+390;customer-power-on.md;39a;Linux startet HomeMy über systemd ohne Anmeldung;nicht prüfbar;nicht im Paket;;S05 T7;
+391;customer-power-on.md;40a;Boot-Manager prüft Pflichtdienste und den KI-Server;nicht prüfbar;nur der Vertrag lifecycle-manager.md liegt vor;;;
+392;customer-power-on.md;41a;Ergebnis READY, READY_LIMITED oder FAULT;nicht prüfbar;Vertrag lifecycle-manager.md Z. 21 bis 24;;;
+393;customer-power-on.md;42a;Einschalten und Bereitschaft geben keine Bewegung frei;teilweise;"PMU gibt nie von selbst frei; ein Befehl während des Starts wird angenommen";;S05 SW-003.a, D5.d;S01-01
+394;customer-power-on.md;46a;kurzer Druck oder Softwarewunsch startet das Herunterfahren;erfüllt;lifecycle.c Z. 55 bis 59;;S05 FW-11;
+395;customer-power-on.md;47a;neue Arbeit ablehnen, Zustand SHUTTING_DOWN;erfüllt;Sperrgrund 13, LED violett;;S05 FW-12;
+396;customer-power-on.md;48a;Motion-Gate schließt, Haltebedingung wird geprüft;teilweise;"die PMU wartet nur auf ARMS_PARKED, nicht auf den Stillstand der Räder; vorher fahren die Arme noch bis 10 s";;S05 FW-64;N38-01, U04-01
+397;customer-power-on.md;49a;Endzustand und Diagnose werden aufgezeichnet;erfüllt;siehe AB 206 b;;S05 FW-72;N28-02
+398;customer-power-on.md;50a;Linux-Dienste enden, Betriebssystem fährt herunter;nicht prüfbar;"Vertrag pmu-linux.md Z. 63, 64; Einheiten nicht im Paket";;S05 T7;U04-04
+399;customer-power-on.md;51a;ESP32 wartet auf Bestätigung oder Frist;erfüllt;lifecycle.c Z. 80 bis 88: 10 s nach POWEROFF_READY, spätestens 90 s;;S05 FW-12;
+400;customer-power-on.md;52a;ESP32 löst die Selbsthaltung, Hauptpfad geht in sparsame Abschaltung;erfüllt;HOLD low, U22, U16 KILL, U25, U1 EN;;S05 FW-12;F05-02, F01-02
+401;customer-power-on.md;56a;LED vor Linux aktiv, kein altes Grün nach fehlgeschlagenem Start;teilweise;"lifecycle.c Z. 100 bis 104 ja; LED-Test, unterbrochene Datenleitung und Laufzeit über 24,9 Tage heben es auf";;S05 FW-71;N28-03, F04-03, T05-02
+402;customer-power-on.md;57a;fehlendes Lebenszeichen schließt das Motion-Gate vor Neustart oder Herunterfahren;erfüllt;siehe AB 211 a;;S05 FW-21.a;
+403;customer-power-on.md;58a;Hardwareschutz darf ohne Linux trennen;erfüllt;siehe AB 208 a;;S05 MAIN-003;
+404;customer-power-on.md;59a;vor der Zwangsabschaltung wird das Motion-Gate geschlossen, soweit die Hardware reagiert;nicht erfüllt;"die Hardware trennt, ohne dass die Firmware vorher sicher sperrt; BUTTON_INT_N folgt nur dem Druck";;S05 FW-15;B20-13
+405;customer-power-on.md;60a;Schutzabschaltung bleibt gespeichert bis zu Rücksetzbedingung und bewusstem Tastendruck;erfüllt;U23, U18/U19 (Loslassen nötig);;S05 Taster.7;B07-01
+406;customer-power-on.md;61a;Trennen des Hauptpfads ist nicht der normale Motorstopp;erfüllt;"motion.c sperrt über ESP_MOTION_REQUEST; Hauptpfad nur bei defektem Motion-Schalter";ergänzt: ENTSCHEIDUNGEN Z. 205 (E4b);S05 E4b.2;T07-01
+407;customer-power-on.md;65a;Anzeigetabelle mit acht Zuständen (Z. 65 bis 74);erfüllt;led.c Z. 47 bis 62;;S05 FW-71;
+408;customer-power-on.md;76a;5-V-Wandler nach der wirklichen Last bemessen, keine Helligkeit als Schutz, Anzeige unabhängig von der Oberfläche;erfüllt;siehe HO 100, 244;;S05 LOGIC-001;
+409;customer-power-on.md;80a;zwölf Nachweise: Kaltstart, Entprellung, Übernahme der Selbsthaltung, Start ohne Anmeldung, Anzeige bei fehlgeschlagenem Start, kurzer und langer Druck, Lebenszeichen, Einbruch, Verriegelung, Sperre des Neustarts, keine selbsttätige Freigabe;nicht prüfbar;"keine Messung; Prüfstand-Anleitung deckt Start, kurzen und langen Druck, Lebenszeichen, Unterspannung ab";;S05 T1, T7;B19-04
+410;customer-power-on.md;86a;bis dahin entwicklergeführte Versorgung, Antriebe abgetrennt;erfüllt;siehe AB 275;;S05 E2-Tor;
+411;system-lifecycle.md;12a;einmal drücken genügt, keine Anmeldung, kein ROS-Befehl;nicht prüfbar;siehe CP 12 b;;S05 T7;
+412;system-lifecycle.md;12b;grober Zustand über die LED des ESP32, Fehler lokal gespeichert;erfüllt;"J18; Protokoll im Flash der PMU";;S05 FW-71, FW-72;T05-04
+413;system-lifecycle.md;18a;Entwicklerbetrieb über graphical.target, Kundenbetrieb über homemy.target (Z. 18, 19);nicht prüfbar;nicht im Paket;;S05 T7;
+414;system-lifecycle.md;25a;Dienste unter eigenem Dienstkonto ohne Oberfläche;nicht prüfbar;systemd-Vorlagen nicht im Paket;;;
+415;system-lifecycle.md;29a;homemy.target umfasst Ablaufverwaltung, ROS und Hardware, PMU-Verbindung, Protokoll, KI-Prüfung (Z. 29 bis 33);nicht prüfbar;nur PMU-Dienst vorhanden;;;
+416;system-lifecycle.md;35a;"der ESP32 besitzt die LED; ein ausgefallenes Linux erzeugt kein Grün";teilweise;siehe CP 56 a;;S05 FW-71;N28-03, F04-03
+417;system-lifecycle.md;41a;OFF, BOOTING, SELF_TEST: Motion gesperrt (Z. 41 bis 43);erfüllt;Sperrgründe 0 und 1 (app.c Z. 456, 457);;S05 FW-60;S01-01
+418;system-lifecycle.md;44a;READY und READY_LIMITED: gesperrt, bis eine eigene Freigabe kommt (Z. 44, 45);erfüllt;"MOTION_ENABLE nötig; am Gerät nicht erkennbar, ob freigegeben";;S05 FW-60;U04-02
+419;system-lifecycle.md;46a;OPERATING: Motion nur nach getrennten Verträgen;nicht prüfbar;Verträge für Sicherheit und Auftrag liegen nicht vor;;;
+420;system-lifecycle.md;47a;FAULT: Motion gesperrt;erfüllt;linux_down in app.c Z. 471;;S05 FW-21;U04-04
+421;system-lifecycle.md;48a;SHUTTING_DOWN: Motion gesperrt;teilweise;erst nach dem Ablegen der Arme, höchstens 10 s später;bestätigt: ENTSCHEIDUNGEN Z. 187 (E4a);S05 FW-64;U04-01
+422;system-lifecycle.md;50a;erlaubte Übergänge beim Start über SELF_TEST;nicht prüfbar;die PMU prüft die Reihenfolge nicht, der Ablaufverwalter liegt nicht vor;;;
+423;system-lifecycle.md;50b;sicherheitskritischer Ausfall schließt zuerst das Motion-Gate;erfüllt;stop_now in app.c Z. 472 bis 474;;S05 FW-21;
+424;system-lifecycle.md;52a;READY bedeutet nie selbsttätige Bewegung;erfüllt;keine Freigabe ohne Befehl;;S05 SW-003.a;
+425;system-lifecycle.md;56a;Fehlermeldung mit Code, Schwere, betroffenem Teil, Text, empfohlener Handlung, Zeit und Softwarestand;teilweise;"pmu-events.yaml: Code, Stufe, Bezeichnung, Löschart; Protokoll: Zeit und Messwerte. Betroffenes Teil, empfohlene Handlung und Softwarestand fehlen für alle 56 Meldungen";;S05 FW-72;W14-06
+426;system-lifecycle.md;56b;LED zeigt nur den groben Zustand;erfüllt;led.c;;;
+427;system-lifecycle.md;60a;E-AI-001: KI-Server fehlt, Betrieb eingeschränkt;nicht prüfbar;"Ablaufverwalter nicht im Paket; lifecycle-manager.md führt den Code in seiner Tabelle (Z. 43 bis 48) nicht auf";;;W14-06
+428;system-lifecycle.md;61a;E-SYS-001: ein Pflichtdienst ist nicht gestartet;nicht erfüllt;"lifecycle-manager.md verwendet denselben Code für „Pflichtprüfung im Betrieb ausgefallen“ (Z. 24) und E-SYS-002 für den nicht bestandenen Selbsttest (Z. 23); die Codes sollen nach Z. 56 stabil sein";widersprochen durch lifecycle-manager.md Z. 23 und 24;;W14-06
+429;system-lifecycle.md;62a;E-SAFE-001: Sicherheitsprüfung nicht bestanden, Bewegung gesperrt;nicht prüfbar;lifecycle-manager.md nennt nur E-SAFE-002 (Antriebe vor dem Abschalten nicht als gesperrt gemeldet);;;
+430;system-lifecycle.md;63a;E-PWR-001 für Fehler von PMU und Akku;ersetzt;"E-PWR-<vierstelliger Code>, zum Beispiel E-PWR-0103; einen Code 0001 gibt es nicht";pmu-events.yaml Z. 4, pmu-can-interface.md Z. 103;;
+431;system-lifecycle.md;65a;ausgefallener Dienst hinterlässt kein altes Grün;teilweise;"siehe CP 56 a; Protokollschluss: unterbrochene LED-Datenleitung zeigt weiter Grün";;S05 T7;F04-03
+432;system-lifecycle.md;65b;nach Neustart eines Pflichtdienstes zurück zu SELF_TEST mit gesperrtem Motion-Gate;nicht prüfbar;"lifecycle-manager.md Z. 24, 25: über FAULT nach SELF_TEST; Programm nicht im Paket";;;U04-04
+433;system-lifecycle.md;69a;gegenseitiges begrenztes Lebenszeichen und Zustand;erfüllt;0x301 alle 100 ms, 0x302 alle 100 ms;;S05 FW-21.a;
+434;system-lifecycle.md;71a;Ausfall hebt READY und OPERATING auf;erfüllt;lifecycle.c Z. 101: FAULT-Anzeige;;S05 FW-71;
+435;system-lifecycle.md;72a;Ausfall schließt das Motion-Gate;erfüllt;siehe AB 211 a;;S05 FW-21.a;
+436;system-lifecycle.md;73a;Ausfall wird lokal festgehalten;erfüllt;HEARTBEAT_LOST 0x0501;;S05 FW-72;
+437;system-lifecycle.md;74a;Ausfall führt in den festgelegten Neustart- oder Abschaltweg;erfüllt;10 min bis zum Abschalten;ergänzt: Beschluss 2026-12-19 Z. 12;S05 FW-21.b;
+438;system-lifecycle.md;75a;Rückkehr gibt Bewegung nie von selbst frei;erfüllt;"neuer MOTION_ENABLE nötig; HEARTBEAT_LOST braucht keine Quittung";;S05 FW-60;U04-05, T03-05
+439;system-lifecycle.md;77a;Übertragung, Takt und Frist sind Einstellungen;erfüllt;"0x0401 (200 bis 1000 ms); der Sendetakt 100 ms ist fest";;S05 FW-01.a;U06-03
+440;system-lifecycle.md;81a;geregeltes Herunterfahren: Arbeit ablehnen, Motion schließen, Halt senden und prüfen, Zustand sichern, Dienste beenden, Betriebssystem aus, erst dann Hauptpfad;teilweise;"Reihenfolge in lifecycle-manager.md Z. 32 bis 35; Prüfung des Halts fehlt für den Fahrantrieb";;S05 FW-12;N38-01
+441;system-lifecycle.md;83a;langer Druck ist der unabhängige Rückfallweg, nicht der normale Weg;teilweise;"wirkt in Hardware; wer den Taster wie gewohnt festhält, trennt mitten im Ablegen";;S05 CTRL-003.d;S02-09
+442;system-lifecycle.md;87a;Diagnose zeigt Spannung, Strom, Leistung, Energie, Ladung, Ladezustand, Restzeit, Temperaturen, Schutzzustand, Fehler und Verläufe;teilweise;siehe AB 230 a;;;W14-06
+443;system-lifecycle.md;87b;dieselben Daten lokal gespeichert;erfüllt;siehe AB 230 c;;S05 FW-75;
+444;system-lifecycle.md;91a;Nachweise der Umsetzung;nicht prüfbar;nur Tests am PC gegen die nachgebildete PMU;;S05 T7;
+445;system-lifecycle.md;97a;Rückfallweg: graphical.target bleibt Voreinstellung, Abschalten von HomeMy bewegt nichts;nicht prüfbar;"Rechner; PMU-seitig sperrt das fehlende Lebenszeichen";;S05 FW-21.a;
+446;Akku-Produktseite Artikel 36175;87a;Artikel 36175, Hersteller LERIAN POWER (Z. 87, 445);erfüllt;Beschluss Z. 27 nennt denselben Artikel;;;
+447;Akku-Produktseite Artikel 36175;106a;Lieferzeit rund 4 Monate (Stand 2026-12-22, voraussichtlich 29.03.2027);nicht prüfbar;betrifft nur Ersatz: ENTSCHEIDUNGEN Z. 31 nennt den Akku als vorhanden;;;
+448;Akku-Produktseite Artikel 36175;151a;36 V;erfüllt;requirements.yaml Z. 38;;S05 BAT-001.a;
+449;Akku-Produktseite Artikel 36175;153a;17,5 Ah;erfüllt;"requirements.yaml Z. 41; battery_capacity_mah steht ab Werk auf 0";;S05 BAT-001.d;U05-01
+450;Akku-Produktseite Artikel 36175;155a;290 x 118 x 70 mm;erfüllt;Beschluss Z. 37;;;
+451;Akku-Produktseite Artikel 36175;157a;3,8 kg;erfüllt;Beschluss Z. 37;;;
+452;Akku-Produktseite Artikel 36175;159a;10S7P aus 18650-Zellen (Z. 159, 161);erfüllt;requirements.yaml Z. 37;;S05 BAT-001.a;
+453;Akku-Produktseite Artikel 36175;163a;630 Wh;erfüllt;requirements.yaml Z. 42;;S05 BAT-001.d;
+454;Akku-Produktseite Artikel 36175;165a;Ladespannung 42 V;erfüllt;"requirements.yaml Z. 39; Chopper aus bei 42,08 bis 42,73 V";;S05 BAT-001.b, E2f;B06-03
+455;Akku-Produktseite Artikel 36175;167a;Abschaltspannung 27,5 V;erfüllt;requirements.yaml Z. 40;;S05 BAT-001.c;B06X-04
+456;Akku-Produktseite Artikel 36175;170a;höchstens 50 A dauernd;teilweise;"siehe HO 83 a; 45 A bis 20 % Ladung (18,7 min) führen einen neuen typischen Akku auf rund 52 °C bei 25 °C und 66 °C bei 40 °C Umgebung, einen gealterten auf 62 und 76 °C (W14_akku_temperatur.txt, Abschnitt 8)";;S05 BAT-002.a;B06X-01, W14-01
+457;Akku-Produktseite Artikel 36175;172a;höchstens 150 A für 1 bis 3 s;erfüllt;Vorgabe für alle Abschaltungen, ENTSCHEIDUNGEN Z. 33;;S05 BMS.1;
+458;Akku-Produktseite Artikel 36175;174a;Laden und Entladen getrennt (Z. 174, 387);teilweise;"getrennte Anschlüsse berücksichtigt; ob gleichzeitiges Laden und Entladen erlaubt ist, wie E10 es vorsieht, sagt der Händler nicht eindeutig";;S05 BAT-003.b;W14-02, F07-06
+459;Akku-Produktseite Artikel 36175;176a;Laden nur bei 0 bis 45 °C (Z. 176, 357);nicht erfüllt;"kein Fühler, kein Grenzwert in Station, PMU, Vertrag oder Anforderung; die PMU meldet nur „Laden begonnen“ (W14_firmware.txt, S3)";;;U04-03, W14-01
+460;Akku-Produktseite Artikel 36175;179a;Entladen nur bei −20 bis +60 °C (Z. 179, 359);nicht erfüllt;"kein Fühler am Akku; 44,9 A über 18,7 min ohne jede Meldung (W14_firmware.txt, S2)";;;W14-01
+461;Akku-Produktseite Artikel 36175;204a;Lieferumfang: Anschlusskabel mit 60-A-Sicherung (Z. 204, 377);ersetzt;eigene Leitung und eigene Sicherung geplant;ENTSCHEIDUNGEN Z. 173 (E3);S05 BAT-004;F07-06, B06-05
+462;Akku-Produktseite Artikel 36175;205a;Lieferumfang: Ladegerät 42 V, 2 A, XLR (Z. 205, 378, 425, 427);nicht erfüllt;"in der externen Stückliste und in E10 nicht genannt; E10 rechnet nur beispielhaft mit 2 A (Z. 362)";;;W14-02
+463;Akku-Produktseite Artikel 36175;210a;Akku immer mit dem mitgelieferten Ladegerät laden (Z. 210, 385);nicht erfüllt;siehe AB 75 b;offen gelassen in ENTSCHEIDUNGEN Z. 333 bis 366 (E10);;W14-02, U04-03
+464;Akku-Produktseite Artikel 36175;211a;Akku muss für den Motor geeignet sein (Z. 211, 386);teilweise;"Strom siehe HO 83; Rückspeisung durch U1 gesperrt";;S05 BAT-002, BAT-003;B04-07
+465;Akku-Produktseite Artikel 36175;212a;keine Gewährleistung bei falscher Verwendung (Z. 212, 388);nicht prüfbar;"rechtlicher Hinweis; betrifft eigenes Ladegerät und Rückspeisung";;;W14-02
+466;Akku-Produktseite Artikel 36175;341a;BMS schützt zum Beispiel vor Überspannung oder Tiefentladung (Z. 341 bis 343);nicht prüfbar;"kein Kennwert, kein Hinweis auf eine Temperaturabschaltung; Daten laut ENTSCHEIDUNGEN Z. 31 nicht erhältlich";;S05 V0-E.6;U04-03, B06-05
+467;Akku-Produktseite Artikel 36175;364a;Dauerstrom des BMS 50 A (Z. 364, 435);erfüllt;ENTSCHEIDUNGEN Z. 31;;S05 BMS.2;
+468;Akku-Produktseite Artikel 36175;383a;nicht in Reihe oder parallel betreiben;erfüllt;ein Akku, J1/J2;;;
+469;Akku-Produktseite Artikel 36175;384a;nicht für Rückspeisung geeignet;teilweise;siehe HO 87 b;;S05 BAT-003.a;B04-07, B02X-02
+470;Akku-Produktseite Artikel 36175;496a;derselbe Händler bietet ein Ladegerät 42 V 5 A XLR für 36-V-Akkus an;nicht prüfbar;"widerspricht Z. 210; ob es für Artikel 36175 zugelassen ist, muss der Händler schriftlich sagen";;;W14-02

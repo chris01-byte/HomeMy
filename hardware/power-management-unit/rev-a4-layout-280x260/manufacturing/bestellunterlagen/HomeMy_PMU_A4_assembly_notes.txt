@@ -1,0 +1,44 @@
+HomeMy PMU Rev A4 - assembly notes
+===================================
+Status: CANDIDATE - NOT RELEASED FOR ORDER
+Board file SHA-256: 5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df
+
+1  Scope
+- Assemble all 433 SMD parts in HomeMy_PMU_A4_BOM_factory.csv (149 lines), all on the top side. Placement: HomeMy_PMU_A4_placement_factory.csv.
+- Do NOT assemble: C244, D40, J13, J23, R243, R244, R415. The paste layer also has openings at C244, D40, NT9, NT10, R243, R244, R415; this is intended (empty places and net ties).
+- Through-hole parts and the press-fit terminals J1-J6 are fitted by the customer afterwards.
+- Do not power the assembly.
+- Board size for assembly: 280 x 260 mm. Confirm that the line takes it, and agree on rails and separation with the board manufacturer.
+
+2  Placement and orientation
+- Units mm, origin and axes as in the Gerber files (Y negative). Rotation counter-clockwise seen from the top, 0 to 360 degrees, zero position of
+  the KiCad 10 libraries. Use correction angles per part number, not per package (in particular U15, U16, U21).
+- HomeMy_PMU_A4_orientation_pin1.csv lists rotation and position of pin 1 for all 105 parts whose orientation matters. Check every one of them.
+- D1, D2, D501, D502 (PTVS1-043C-H) are electrically symmetrical, but turned by 180 degrees they short the battery or the system bus.
+  Pin 1 is the narrow pad, marked with a dot and "1" on the board.
+- RSH1, RSH2: narrow sense pads towards the top edge, marking readable from the top edge downwards.
+- Send photos of the first board and a confirmation of the tape orientation for D1, D2, D501, D502, D503, D504, D509, J16, J17, J24, Q40, RSH1, RSH2 and Q1-Q10
+  before the remaining boards are built.
+
+3  Solder paste
+- Paste release ratio (area ratio) of every window: at least 0.66 with laser-cut or 0.57 with electroformed nickel stencils.
+  Step stencil: 0.15 mm for Q1-Q10, Q40, D1, D2, D501, D502, RSH1, RSH2; 0.10 mm at U1; 0.125 mm at U2, U3, U4, U11 and the VSSOP-8 parts.
+- Windows in the paste layer are split on purpose (Q1-Q10, Q40, U1, U3, U4, U10, U30, D1, D2, D501, D502). Do not merge them.
+
+4  Process
+- Lead-free, for example SAC305. Rosin-based flux with at most 0.1 % halogen that is approved for cleaning; no "no-clean", no water-soluble flux.
+- Profile measured with thermocouples at one MOSFET and at U1. ESP32 module U10: 250 C maximum, one reflow pass only.
+- Moisture sensitive: U10 and ICs according to their MSL; the TVS diodes D60, D61 and the ESD diodes are MSL 3 or as marked on the reel.
+- Clean and dry after SMD soldering and supply a cleanliness record. No ultrasonic cleaning (crystal inside U10).
+- If another flux is used, leave out TH20 and TH21; they are then soldered by hand after cleaning.
+
+5  Inspection
+- IPC-A-610 class 2. Optical inspection of all joints, values and orientations; list of the reels used (part number and lot) with the delivery.
+- X-ray of Q1-Q10, Q40, U1, U3, U4, U10 and U30. Voids in the thermal pads at most 25 % in total.
+- First article: measure R26, R31, C5, C12 and R300 to R332 before mounting or out of circuit.
+- Top markings to compare: Q1 ff. "XP1F0S10A", Q7 ff. "XP1E4S10A", Q20 ff. "%SB", Q41 ff. "12%", U3 ff. "TPS 26631", U12 "TJ", U17 "PZAI", U20 ff. "C14x", U26 "PYZI", U30 "QVQ", U61 ff. "C17x".
+- Joints of D411 to D414 cannot be tested electrically on the board: inspect them under magnification.
+
+6  Parts
+- Exact manufacturer part numbers. Column "Approved alternative" lists the only substitutes that need no question. Packaging variants (reel, tape, tube) are free.
+- Parts of the same name from other manufacturers are not accepted, in particular for U30 (TPS7A4001), U61, U62, U64 (SN74LVC1G17), U3, U4 (TPS26631), D60 and D61 (SMCJ43A).

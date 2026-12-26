@@ -1,0 +1,61 @@
+Heißschwelle U32.8 = 0.2478 V, Schleifenwiderstand 1100.1 Ohm = 84.1 °C
+Bruchschwelle U32.11 = 2.4752 V, Schleifenwiderstand 1000 kOhm
+
+F07-08: Übergangswiderstand in der Fühlerschleife (ohne Leckstrom von D416)
+  Rk     0 Ohm: Abschaltung bei NTC   1100 Ohm = 84.1 °C
+  Rk    10 Ohm: Abschaltung bei NTC   1090 Ohm = 84.4 °C
+  Rk    50 Ohm: Abschaltung bei NTC   1050 Ohm = 85.6 °C
+  Rk   100 Ohm: Abschaltung bei NTC   1000 Ohm = 87.2 °C
+  Rk   200 Ohm: Abschaltung bei NTC    900 Ohm = 90.6 °C
+  Rk   300 Ohm: Abschaltung bei NTC    800 Ohm = 94.4 °C
+  Rk   500 Ohm: Abschaltung bei NTC    600 Ohm = 104.2 °C
+  Rk   800 Ohm: Abschaltung bei NTC    300 Ohm = 129.7 °C
+  Rk   900 Ohm: Abschaltung bei NTC    200 Ohm = 146.1 °C
+  Rk  1000 Ohm: Abschaltung bei NTC    100 Ohm = über 150 °C
+  Rk  1100 Ohm: Abschaltung bei NTC      0 Ohm = über 150 °C
+
+F03-01: Strom über die Fühlerader
+  Bahn 0,50 mm x 70 um: 6 mm bis Via (263|207,4) 3.00 mOhm, 8 mm bis Via (261|206,9) 4.00 mOhm; Via-Hülse je 1.10 mOhm
+  Bus 42 V: Bank 4,1 Ohm, 50 mOhm Zuleitung und Ader: 10.12 A, Bankleistung 420 W
+  Bus 36 V: Bank 4,1 Ohm, 50 mOhm Zuleitung und Ader: 8.67 A, Bankleistung 309 W
+  Bus 30 V: Bank 4,1 Ohm, 50 mOhm Zuleitung und Ader: 7.23 A, Bankleistung 214 W
+  Ader 20 °C, Bus 42 V, Platine 4 mOhm: Schwelle nie erreichbar ab 0.29 m Kabel
+  Ader 20 °C, Bus 42 V, Platine 8 mOhm: Schwelle nie erreichbar ab 0.24 m Kabel
+  Ader 20 °C, Bus 36 V, Platine 4 mOhm: Schwelle nie erreichbar ab 0.35 m Kabel
+  Ader 20 °C, Bus 36 V, Platine 8 mOhm: Schwelle nie erreichbar ab 0.29 m Kabel
+  Ader 100 °C, Bus 42 V, Platine 4 mOhm: Schwelle nie erreichbar ab 0.22 m Kabel
+  Ader 100 °C, Bus 42 V, Platine 8 mOhm: Schwelle nie erreichbar ab 0.18 m Kabel
+  Ader 100 °C, Bus 36 V, Platine 4 mOhm: Schwelle nie erreichbar ab 0.27 m Kabel
+  Ader 100 °C, Bus 36 V, Platine 8 mOhm: Schwelle nie erreichbar ab 0.22 m Kabel
+  Kabel 0.05 m, Ader 20 °C: Fußpunkt 0.102 V, Auslösung bei 102 °C
+  Kabel 0.05 m, Ader 100 °C: Fußpunkt 0.113 V, Auslösung bei 104 °C
+  Kabel 0.10 m, Ader 20 °C: Fußpunkt 0.138 V, Auslösung bei 111 °C
+  Kabel 0.10 m, Ader 100 °C: Fußpunkt 0.160 V, Auslösung bei 120 °C
+  Kabel 0.15 m, Ader 20 °C: Fußpunkt 0.173 V, Auslösung bei 126 °C
+  Kabel 0.15 m, Ader 100 °C: Fußpunkt 0.206 V, Auslösung bei 149 °C
+  Kabel 0.20 m, Ader 20 °C: Fußpunkt 0.208 V, Auslösung bei über 150 °C
+  Kabel 0.20 m, Ader 100 °C: Fußpunkt 0.252 V, Auslösung bei nie
+
+ngspice (eigenes Netzlistenmodell), Bus 42 V, 0,5 m Kabel 0,25 mm² (35 mOhm), Platine 6,6 mOhm, NTC 300 Ohm (rund 130 °C)
+  richtig_heiss                      motion_bus_p 42, chop_drain 42, chop_ntc 0.0728, chop_ntc_cmp 0.0731, chop_thermal_ok 0.202, chop_fault_n 0.0196, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 5.35e-06, i(vbank 8.41e-10
+  richtig_kalt                       motion_bus_p 42, chop_drain 42, chop_ntc 1.25, chop_ntc_cmp 1.25, chop_thermal_ok 8.96, chop_fault_n 3.3, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 4.74e-06, i(vbank 8.41e-10
+  ader2_an_J12_2_heiss               motion_bus_p 42, chop_drain 0.476, chop_ntc 0.486, chop_ntc_cmp 0.486, chop_thermal_ok 8.96, chop_fault_n 3.3, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 0.00406, i(vbank 10.1
+  ader2_an_J12_2_kalt                motion_bus_p 42, chop_drain 0.476, chop_ntc 1.46, chop_ntc_cmp 1.46, chop_thermal_ok 8.96, chop_fault_n 3.3, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 0.00406, i(vbank 10.1
+  ader2_an_J12_2_0m1_heiss           motion_bus_p 42, chop_drain 0.194, chop_ntc 0.212, chop_ntc_cmp 0.212, chop_thermal_ok 0.206, chop_fault_n 0.0196, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 0.00408, i(vbank 10.2
+  ader1_an_J12_2                     motion_bus_p 42, chop_drain 15, chop_ntc 14.8, chop_ntc_cmp 10.2, chop_thermal_ok 0.204, chop_fault_n 0.0196, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 0.00264, i(vbank 6.58
+  nach_Sicherung_offen_kalt          motion_bus_p 42, chop_drain 42, chop_ntc 7.71, chop_ntc_cmp 7.71, chop_thermal_ok 0.202, chop_fault_n 0.0196, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 6.72e-06, i(vbank 0.00343
+  nach_Sicherung_offen_heiss         motion_bus_p 42, chop_drain 41.5, chop_ntc 8.05, chop_ntc_cmp 8.05, chop_thermal_ok 0.202, chop_fault_n 0.0196, chop_ready_n 0.00802, chop_active_n 3.3, chop_gate 5e-05, i(vbank 0.112
+
+Prüfung mit Ersatzwiderständen an J14 (Empfehlung zu F03-04): Knoten U32.9 gegen Schwelle 0,2478 V +-5,5 mV, Leckstrom D416 (Nexperia BAT54S Fig. 2,
+abgelesen 10 V: 0,70/36 uA, 1 V: 0,25/19 uA bei 25/85 °C; untere Diode bei 0,25 V abgezogen: netto rund 0,55/22 uA)
+  Platine 20 °C: Leckstrom x1: Schwelle 1078 Ohm (85 °C), 1,0 kOhm -> 0.2317 V meldet sicher | Leckstrom x2: Schwelle 1057 Ohm (85 °C), 1,0 kOhm -> 0.2361 V meldet sicher
+  Platine 25 °C: Leckstrom x1: Schwelle 1070 Ohm (85 °C), 1,0 kOhm -> 0.2333 V meldet sicher | Leckstrom x2: Schwelle 1041 Ohm (86 °C), 1,0 kOhm -> 0.2393 V meldet sicher
+  Platine 30 °C: Leckstrom x1: Schwelle 1060 Ohm (85 °C), 1,0 kOhm -> 0.2354 V meldet sicher | Leckstrom x2: Schwelle 1020 Ohm (87 °C), 1,0 kOhm -> 0.2436 V meldet typisch
+  Platine 35 °C: Leckstrom x1: Schwelle 1046 Ohm (86 °C), 1,0 kOhm -> 0.2384 V meldet sicher | Leckstrom x2: Schwelle  992 Ohm (87 °C), 1,0 kOhm -> 0.2495 V meldet NICHT
+  Platine 40 °C: Leckstrom x1: Schwelle 1026 Ohm (86 °C), 1,0 kOhm -> 0.2424 V meldet typisch | Leckstrom x2: Schwelle  954 Ohm (89 °C), 1,0 kOhm -> 0.2575 V meldet NICHT
+  Platine 45 °C: Leckstrom x1: Schwelle 1000 Ohm (87 °C), 1,0 kOhm -> 0.2478 V meldet NICHT | Leckstrom x2: Schwelle  903 Ohm (90 °C), 1,0 kOhm -> 0.2683 V meldet NICHT
+  Platine 50 °C: Leckstrom x1: Schwelle  965 Ohm (88 °C), 1,0 kOhm -> 0.2552 V meldet NICHT | Leckstrom x2: Schwelle  835 Ohm (93 °C), 1,0 kOhm -> 0.2831 V meldet NICHT
+  Platine 60 °C: Leckstrom x1: Schwelle  854 Ohm (92 °C), 1,0 kOhm -> 0.2789 V meldet NICHT | Leckstrom x2: Schwelle  627 Ohm (103 °C), 1,0 kOhm -> 0.3305 V meldet NICHT
+
+Messvergleich der Fühler (Empfehlung zu F07-08): 10 % von 10 kOhm = 1000 Ohm Übergangswiderstand, Abschaltung dann über 150 °C; 3 % = 300 Ohm -> 94 °C; 1 % = 100 Ohm -> 87 °C
+Streuung zweier gesunder Fühler bei 25 °C: +-2 % je Fühler, 1 K Temperaturunterschied 4,4 %

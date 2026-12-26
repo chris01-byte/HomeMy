@@ -1,0 +1,33 @@
+Chopper ein  42.73 / 43.00 / 43.27 V
+Chopper aus  42.13 / 42.40 / 42.67 V
+Motion aus   45.71 / 46.00 / 46.29 V
+VWM 43 V wird überschritten: Chopper-Ein max um 0.27 V, Motion-Abschaltung max um 3.29 V
+PTVS1-043C-H   -10 °C: VBR min 46.32 V, Abstand zur Motion-Abschaltung max +0.03 V
+PTVS1-043C-H     0 °C: VBR min 46.80 V, Abstand zur Motion-Abschaltung max +0.51 V
+PTVS1-043C-H    10 °C: VBR min 47.28 V, Abstand zur Motion-Abschaltung max +0.99 V
+PTVS1-043C-H    25 °C: VBR min 48.00 V, Abstand zur Motion-Abschaltung max +1.71 V
+PTVS1-043C-H    70 °C: VBR min 50.16 V, Abstand zur Motion-Abschaltung max +3.87 V
+SMCJ43A        -10 °C: VBR min 46.09 V, Abstand zur Motion-Abschaltung max -0.20 V
+SMCJ43A          0 °C: VBR min 46.58 V, Abstand zur Motion-Abschaltung max +0.29 V
+SMCJ43A         10 °C: VBR min 47.07 V, Abstand zur Motion-Abschaltung max +0.78 V
+SMCJ43A         25 °C: VBR min 47.80 V, Abstand zur Motion-Abschaltung max +1.51 V
+SMCJ43A         70 °C: VBR min 49.99 V, Abstand zur Motion-Abschaltung max +3.70 V
+
+D1 beim Abschalten eines Kurzschlusses (Uk 54 V):
+  L µH  R mOhm  tv µs   I_ab A   t_abbau µs   Energie J   Spitze kW   zulässig kW (Näherung)
+   1.0     60      5      281         15       0.09       15.2       56.0
+   1.0     60     25      574         23       0.27       31.0       56.0
+   1.0    100      5      247         11       0.06       13.3       56.0
+   1.0    100     25      397         15       0.12       21.4       56.0
+   2.0     60      5      213         24       0.12       11.5       56.0
+   2.0     60     25      433         38       0.36       23.4       56.0
+   2.0    100      5      197         19       0.09       10.7       56.0
+   2.0    100     25      338         27       0.19       18.3       56.0
+   4.0     60      5      175         42       0.18        9.4       54.7
+   4.0     60     25      311         63       0.44       16.8       44.8
+   4.0    100      5      168         35       0.14        9.1       56.0
+   4.0    100     25      267         47       0.27       14.4       51.8
+   6.0     60      5      162         59       0.23        8.7       46.0
+   6.0     60     25      259         83       0.50       14.0       38.8
+   6.0    100      5      157         50       0.18        8.5       50.0
+   6.0    100     25      231         64       0.33       12.5       44.1

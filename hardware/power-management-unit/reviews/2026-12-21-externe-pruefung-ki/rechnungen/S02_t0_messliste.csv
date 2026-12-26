@@ -1,0 +1,19 @@
+messung;soll_widerstandsnetz;erkennt
+J1 gegen J2 (Plus an J1);310.2 kOhm;"Schluss: D1 um 180 Grad verdreht, Lötbrücke, C1; anders gepolt zeigt der Diodentest die Substratdioden von U1/U11"
+TP6 Systembus gegen TP15;33.5 kOhm;Schluss: D2/D404 verdreht, C408 bis C410 gerissen
+TP10 Motion-Bus gegen TP15;16.3 kOhm;"Schluss: D60, C300, Lötbrücke; C312/C313 laden sich dabei auf, warten"
+TP2 gegen TP6 (beide Richtungen);343.7 kOhm;"muss hochohmig sein, Diodentest in beiden Richtungen offen; sonst Q1 bis Q6 verdreht oder durchlegiert (Lötbild der MOSFETs ist punktsymmetrisch): Systembus wäre ohne Taster unter Spannung"
+TP6 gegen TP10 (beide Richtungen);49.7 kOhm;"muss hochohmig sein, Diodentest in beiden Richtungen offen; sonst Q7 bis Q10 verdreht oder durchlegiert: Motion-Bus wäre ohne Freigabe unter Spannung"
+J9.1 gegen J9.2;201.0 kOhm;Schluss: D405 verdreht
+J10.1 gegen J10.2;201.0 kOhm;Schluss: D406 verdreht
+J11.1 gegen J11.2;offen;"C246 lädt sich auf; Polung von C246 ist so nicht messbar"
+TP14 3,3 V gegen TP16;10.0 kOhm;Schluss an 3,3 V
+TP17 AON gegen TP16;194.8 kOhm;
+J12.1 gegen J12.2 (Bank ab);offen;"Diodentest mit Plus an J12.2 und Minus an J12.1: 0,2 bis 0,4 V = richtig; offen = D63 verdreht oder nicht verlötet. Umgekehrt gepolt zeigt das Gerät auch bei richtigem Einbau anfangs rund 0,5 V (Diode in Q40, C312/C313 laden sich) und steigt in wenigen Sekunden auf offen"
+J2 gegen J4, J6, J7.2, J8.2, J9.2, J10.2, J11.2;0.00 Ohm;unter 0,1 Ohm (Netzbrücken NT1 bis NT8)
+J2 gegen TP16;0.00 Ohm;"unter 0,1 Ohm (NT9); offen = Schutzdioden D411 bis D414 zeigen 0,2 V"
+J2 gegen J14.2;0.00 Ohm;unter 0,1 Ohm (NT7, NT10)
+J1 gegen TP3;0.00 Ohm;unter 0,5 Ohm: Kelvin-Leitung heil
+TP6 gegen TP7;0.00 Ohm;"rund 0,2 Ohm: Kelvin-Leitung heil; nach jedem Abrutschen wiederholen"
+TP7 gegen C11.1;100.00 Ohm;100 Ohm (R30)
+J1 gegen H1 bis H10, Träger gegen J1, J2, J12.2, TP16;1.31 MOhm;nach dem Einbau

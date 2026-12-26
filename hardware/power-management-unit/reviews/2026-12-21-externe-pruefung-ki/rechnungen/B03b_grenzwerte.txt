@@ -1,0 +1,39 @@
+AON_3V3 3.193 / 3.343 / 3.498 V
+V3V3    3.210 / 3.300 / 3.354 V (25 C)
+Normalbetrieb und stromlose Zustaende
+  LVC-Gatter an AON_3V3 (U17-U20, U22-U25, U53, U55-U59, U62-U64)    3.50 V                   Grenze 6,5 V (TPS3839 7 V)                eingehalten
+  U60.12 MAIN_FAULT_N an AON_3V3, V3V3 = 0                           3.50 V                   Grenze 3,6 V (stromlos)                   eingehalten
+  U50.6/U54.6 AON_WAKE_EN, V3V3 = 0 (Ioff)                           3.50 V                   Grenze 5,5 V empfohlen, 6,5 V             eingehalten
+  U60.2/U60.5 Busteiler 200k/10k 1 % bei 42.0 V (voll), V3V3 = 0     2.04 V                   Grenze 3,6 V (stromlos)                   eingehalten
+  U60.2/U60.5 Busteiler 200k/10k 1 % bei 47.0 V (Haupt-Ueberspannung max), V3V3 = 0 2.28 V                   Grenze 3,6 V (stromlos)                   eingehalten
+  U60.2/U60.5 Busteiler 200k/10k 1 % bei 56.0 V (PTVS1 VC), V3V3 = 0 2.72 V                   Grenze 3,6 V (stromlos)                   eingehalten
+  U60.2/U60.5 Busteiler 200k/10k 1 % bei 69.4 V (SMCJ43A VC), V3V3 = 0 3.37 V                   Grenze 3,6 V (stromlos)                   eingehalten
+  U10 ADC-Eingang Busspannung bei 42.0 V, U60 leitend                1.86 V                   Grenze V3V3+0,3 = 3.51 V                  eingehalten
+  U10 ADC-Eingang Busspannung bei 47.0 V, U60 leitend                2.08 V                   Grenze V3V3+0,3 = 3.51 V                  eingehalten
+  U10 ADC-Eingang Busspannung bei 69.4 V, U60 leitend                3.08 V                   Grenze V3V3+0,3 = 3.51 V                  eingehalten
+  U60.9 IMON-Teiler 20k/10k bei IMON = 6.5 V                         2.17 V                   Grenze 3,6 V (stromlos)                   eingehalten
+  U60.9 IMON-Teiler 20k/10k bei IMON = 7.5 V                         2.50 V                   Grenze 3,6 V (stromlos)                   eingehalten
+  U10 Pin 2 V3V3                                                     3.35 V                   Grenze 3,6 V                              eingehalten
+  U10 IO35 MAIN_FAULT_ESP_N aus AON_3V3 ueber 47k/330k               3.07 V                   Grenze V3V3+0,3 = 3.51 V                  eingehalten
+  U61.2 MOTION_PERMIT_RAW, Schleife geschlossen                      2.61 V                   Grenze 6,5 V                              eingehalten
+  U12.3/U14.5 V5V, Wandler auf 5,0 V +-2 %                           5.10 V                   Grenze 5,5 V empfohlen                    eingehalten
+  U12.3/U14.5 V5V, Einsteller am Anschlag                            5.5 V +-2 % = 5.61 V     Grenze 5,5 V empfohlen, 6,0 V (U12)       
+Fehlerfaelle
+  U12.3 V5V, Regelfehler des Wandlers bis zur Abschaltung            5,75..7,0 V              Grenze 6,0 V (U12)                        UEBERSCHRITTEN
+  U14.5 V5V, derselbe Fall                                           5,75..7,0 V              Grenze 7,0 V                              
+  D409 LED_DATA_OUT, derselbe Fall                                   bis 7,0 V hinter 330 Ohm Grenze 5,5 V, Durchbruch ab 6 V           
+  D40/J16/J17 CAN_H/L gegen 42 V kurzgeschlossen                     42 V                     Grenze 24 V (D40)                         UEBERSCHRITTEN
+  U13 CANH/CANL derselbe Fall, ohne D40                              42 V                     Grenze +-70 V (TCAN1042HGV)               eingehalten
+  J21.2 UART 5-V-Adapter, PMU ein (U65 leitend) -> U10.36            5,0 V                    Grenze V3V3+0,3 = 3.51 V                  UEBERSCHRITTEN
+  J21.2 UART 5-V-Adapter, PMU aus                                    5,0 V                    Grenze 3,6 V empfohlen, 6 V               
+  J22.2 Fremdspannung 24 V: hinter D401 (VC 10 V bei 1 A) und 220/1500 8.7 V                    Grenze 6,5 V (U61)                        UEBERSCHRITTEN
+Steckerstroeme (Entwurfswerte) gegen Nennstrom
+  J1/J2                                                              50.0 A                   Grenze 160 A                              eingehalten
+  J3-J6 je Arm                                                       25.0 A                   Grenze 160 A                              eingehalten
+  J7 Fahrantrieb                                                     8.0 A                    Grenze 12 A                               eingehalten
+  J8 Lift-Wandler 24 V/20 A bei 27,5 V, 92 %                         19.0 A                   Grenze 12 A                               UEBERSCHRITTEN
+  J9 PC                                                              3.3 A                    Grenze 12 A                               eingehalten
+  J10 5-V-Wandler                                                    2.2 A                    Grenze 12 A                               eingehalten
+  J11/J18 5 V                                                        5.0 A                    Grenze 12 A                               eingehalten
+  J12 Bank 4,1 Ohm bei 46,34 V                                       11.3 A                   Grenze 12 A                               eingehalten
+  J16/J17/J24 (AWG 26)                                               0.0 A                    Grenze 1 A                                eingehalten

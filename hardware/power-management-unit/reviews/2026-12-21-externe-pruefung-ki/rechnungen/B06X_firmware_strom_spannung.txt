@@ -1,0 +1,23 @@
+A) erste Reaktion bei fallender Ruhespannung (Startwerte)
+   I_ges [A]  Stufe 2 bei [V]  DIP_STOP bei [V]  Stufe 3 bei [V]  zuerst
+        3.0           32.90             31.24            31.40  Stufe 3 (Arme ablegen)
+        5.0           32.90             31.40            31.40  Stufe 3 (Arme ablegen)
+        6.0           32.90             31.48            31.40  DIP_STOP (sofort, Arme fallen)
+        6.5           32.90             31.52            31.40  DIP_STOP (sofort, Arme fallen)
+        8.0           32.90             31.64            31.40  DIP_STOP (sofort, Arme fallen)
+       13.0           32.90             32.04            31.40  DIP_STOP (sofort, Arme fallen)
+       18.0           32.90             32.44            31.40  DIP_STOP (sofort, Arme fallen)
+       28.0           32.90             33.24            31.40  DIP_STOP (sofort, Arme fallen)
+       45.0           32.90             34.60            31.40  DIP_STOP (sofort, Arme fallen)
+B) schwankender Akkustrom, 600 s, Ruhespannung 39 V
+   Muster                                        Mittel [A]  Effektiv [A]  I_WARN nach [s]  I_STOP nach [s]
+   51 A gleichmaessig                                 51.0          51.0             1.00             2.00
+   56 A 1,9 s / 49,5 A 20 ms                          55.9          55.9             1.00            -1.00  (nie)
+   60 A 1,9 s / 45 A 50 ms                            59.6          59.7             1.00            -1.00  (nie)
+   60 A 1,5 s / 49,5 A 20 ms                          59.9          59.9             1.00            -1.00  (nie)
+   60 A 0,9 s / 44 A 20 ms                            59.7          59.7            -1.00            -1.00  (nie)
+   55 A 0,7 s / 40 A 0,1 s                            53.1          53.4            -1.00            -1.00  (nie)
+   52 A +- 3 A, Sinus 0.7 Hz                             52.0          52.0             1.00            -1.00  (nie)
+   55 A +- 6 A, Sinus 0.7 Hz                             55.0          55.2             1.00            -1.00  (nie)
+   55 A +- 6 A, Sinus 5.0 Hz                             55.0          55.2             1.00            -1.00  (nie)
+   58 A +- 9 A, Sinus 1.0 Hz                             58.0          58.3             1.00            -1.00  (nie)

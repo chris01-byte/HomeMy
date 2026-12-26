@@ -1,0 +1,29 @@
+Schwellen U61: 3.23 V: VT- 0.99..1.32, VT+ 1.59..2.05, 3.30 V: VT- 1.01..1.35, VT+ 1.62..2.08, 3.37 V: VT- 1.04..1.39, VT+ 1.66..2.12
+R402 =  1000 Ohm: Brücke J22.2-SENSE, Schleife offen: U61.2 = 1.74 / 1.80 / 1.86 V; IO47 = 2.07 V -> hält sich selbst in allen Fällen
+R402 =  4700 Ohm: Brücke J22.2-SENSE, Schleife offen: U61.2 = 0.74 / 0.77 / 0.80 V; IO47 = 0.88 V -> fällt sicher ab
+R402 = 10000 Ohm: Brücke J22.2-SENSE, Schleife offen: U61.2 = 0.40 / 0.42 / 0.44 V; IO47 = 0.48 V -> fällt sicher ab
+   Selbsthaltung (R402 1k) bis zu einem Brückenwiderstand von  911 Ohm (größte VT- 1.35 V)
+   Selbsthaltung (R402 1k) bis zu einem Brückenwiderstand von 2137 Ohm (kleinste VT- 1.01 V)
+Schließen mit Brücke: J22.2 = 2.46 V, U61.2 = 2.14 V gegen VT+ höchstens 2.08 V; ohne Brücke U61.2 = 2.55 V
+
+Abgriff IO47 direkt an MOTION_PERMIT_RAW (F06-01): Verhältnis RAW/V3V3 gegen VIH = 0,75
+  R401  220, R239  220, R238 1500: 0.773 (ungünstig 0.732 mit 100 Ohm Kontakt- und Leitungswiderstand), Reserve  -60 mV, Kontaktstrom 1.70 mA, J22.1 an Masse 15.0 mA / 49 mW in R401
+  R401  120, R239  120, R238 1500: 0.862 (ungünstig 0.813 mit 100 Ohm Kontakt- und Leitungswiderstand), Reserve +207 mV, Kontaktstrom 1.90 mA, J22.1 an Masse 27.5 mA / 91 mW in R401
+  R401  220, R239  220, R238 2700: 0.860 (ungünstig 0.831 mit 100 Ohm Kontakt- und Leitungswiderstand), Reserve +267 mV, Kontaktstrom 1.05 mA, J22.1 an Masse 15.0 mA / 49 mW in R401
+  R401  470, R239  470, R238 2700: 0.742 (ungünstig 0.718 mit 100 Ohm Kontakt- und Leitungswiderstand), Reserve -105 mV, Kontaktstrom 0.91 mA, J22.1 an Masse 7.0 mA / 23 mW in R401
+  R401 1000, R239 1000, R238 1500: 0.429 (ungünstig 0.412 mit 100 Ohm Kontakt- und Leitungswiderstand), Reserve -1116 mV, Kontaktstrom 0.94 mA, J22.1 an Masse 3.3 mA / 11 mW in R401
+  IO47 versehentlich als Ausgang high, Schleife offen, Abgriff an RAW: R402 1k: 1.98 V, 10k: 0.43 V (R238 1,5k), 10k: 0.70 V (R238 2,7k); VT- mindestens 0.99 V
+
+ngspice (Schleife 1 bis 5 ms geschlossen): U61.4 bei 4,5 ms / nach dem Öffnen bei 11 ms, IO47 bei 11 ms
+   heute, ohne Brücke                           3.30 V / -0.00 V, IO47 0.00 V Not-Halt wirkt
+   heute, Brücke 0,05 Ohm                       3.29 V / 3.27 V, IO47 2.07 V NOT-HALT WIRKUNGSLOS
+   heute, Brücke 500 Ohm                        3.29 V / 3.27 V, IO47 2.26 V NOT-HALT WIRKUNGSLOS
+   heute, Brücke 1,2 kOhm                       3.30 V / -0.00 V, IO47 0.00 V Not-Halt wirkt
+   R402 10k, Brücke 0,05 Ohm                    3.30 V / 0.00 V, IO47 0.00 V Not-Halt wirkt
+   Abgriff an RAW mit 10k, Brücke 0,05 Ohm      3.30 V / -0.00 V, IO47 0.00 V Not-Halt wirkt
+
+Widerspruch zu B08-05: Vorwiderstand Rv je Ader zwischen Stecker und D400/D401 für dauernd 42 V (Diode 7 V), R238 für RAW = 0,83 x V3V3
+  Rv  220 Ohm: 159.1 mA, 5.57 W je Widerstand, D400/D401 1114 mW (814 K bei 730,8 K/W); R238 mindestens 2.1 kOhm, Kontaktstrom 1.28 mA
+  Rv 1000 Ohm: 35.0 mA, 1.23 W je Widerstand, D400/D401 245 mW (179 K bei 730,8 K/W); R238 mindestens 9.8 kOhm, Kontaktstrom 0.28 mA
+  Rv 2200 Ohm: 15.9 mA, 0.56 W je Widerstand, D400/D401 111 mW (81 K bei 730,8 K/W); R238 mindestens 21.5 kOhm, Kontaktstrom 0.13 mA
+  Rv 3300 Ohm: 10.6 mA, 0.37 W je Widerstand, D400/D401 74 mW (54 K bei 730,8 K/W); R238 mindestens 32.2 kOhm, Kontaktstrom 0.09 mA

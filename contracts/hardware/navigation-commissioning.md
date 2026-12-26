@@ -10,6 +10,8 @@ Source reference: chris01-byte/Roboter_ws src/robot_navigation/ at commit 05439c
 
 HomeMy may assess hardware-independent Nav2, localization, and dry-run behavior from the source navigation package. The source vehicle geometry, LiDAR mounting, obstacle layers, costmaps, map data, command chain, and live parameters are not HomeMy defaults.
 
+HomeMy has no autonomous exploration. A person maps the home once by manual driving, and rooms are defined in the app on the saved map; see `docs/decisions/2026-11-16-manual-mapping-and-app-room-management.md`. Source exploration behavior is not portable.
+
 HomeMy does not use VL53 near-field hardware. Therefore the source VL53 obstacle layers and VL53-driven collision-monitor configuration are not portable. Removing those files is not a replacement for a HomeMy obstacle-detection and safe-stop design.
 
 The separate [Obstacle protection contract](obstacle-protection.md) assigns the local protection roles: the STL-27L covers the floor plane at about 0.15 m all around, and a Unitree L2 at the tower front covers 3D geometry above that plane in front of the robot. Both use local geometry, not remote AI or semantic classification.
@@ -18,13 +20,13 @@ Navigation is hybrid ([decision](../../docs/decisions/2026-12-20-4d-lidar-on-tow
 
 ## Safe Default
 
-Navigation starts in simulation or a non-moving drivebase profile. A successful plan, valid map, ready LiDAR, valid depth image, or localization result never authorizes movement. Any missing, stale, ambiguous, or uncommissioned safety dependency keeps the movement path closed.
+Navigation starts in simulation or a non-moving drivebase profile. A successful plan, valid map, ready LiDAR, valid depth image, or localization result never authorizes movement. Any missing, stale, ambiguous, or uncommissioned safety dependency keeps the movement path closed. During an active mission this is a pause: motion continues by itself when the dependency is healthy again, as decided in `docs/decisions/2026-11-17-self-healing-and-latching.md`.
 
 ## Required HomeMy Evidence
 
 | Area | Required evidence before real navigation |
 | --- | --- |
-| Footprint | measured base_link origin, chassis outline, wheels, bumpers, cables, sensor housings including the L2 housing (up to about 8 cm from the tower front at 0.92 to 1.01 m), fixed protrusions, and every permitted operating configuration |
+| Footprint | measured base_link origin, chassis outline, wheels, bumpers, cables, sensor housings including the L2 housing (38 mm from the tower front at 0.92 to 1.00 m, behind the front edge of the base), fixed protrusions, and every permitted operating configuration |
 | Padding | documented safety margin derived from measurements and the intended environment; no source robot radius or footprint is reused |
 | LiDAR installation | commissioned STL-27L pose, direction, masks, normalized scan, timestamp limits, and known blind zones; commissioned L2 pose, self filter for body and moving arms, height band, point-age limits, and coverage boundary |
 | Drivebase | commissioned ESS23-RS odometry, acceleration, braking, speed limits, and verified stop behavior |
@@ -51,7 +53,7 @@ A source robot_navigation test or a valid Nav2 plan is not HomeMy hardware accep
 - Amadeus chassis footprint, robot radius, clearance, padding, and door assumptions.
 - Source map files, map fingerprints, static map transforms, semantic targets, and environmental data.
 - Source velocity-smoother values, progress thresholds, timeouts, costmaps, planner/controller tuning, and real-navigation launch profiles.
-- Source OAK-D-S2 calibration, camera mounting, depth thresholds, device aliases, and protection assumptions.
+- Calibration, camera mounting, depth thresholds, device aliases, and protection assumptions of the source robot's OAK-D-S2. HomeMy uses the same model, but these values belong to the source unit and its mount.
 - Any source mission or behavior-tree integration whose HomeMy safety and customer-workflow contract is not yet selected.
 
 ## Validation

@@ -1,0 +1,88 @@
+== Z1  Not-Halt an J22: Oeffnen des Kontakts bis MOTION_GATE_EN low ==
+VT- von U61 bei 3,3 V: 1.01 ... 1.35 V
+C243 wirksam 74 ... 126 nF; Zeit 0.067 / 0.115 / 0.182 ms, dazu 4 Gatter (< 25 ns) und U2 <= 1 us
+nur Nennkapazitaet, Schwellen min/max: 0.095 ... 0.138 ms
+
+== Z2  T09-01: Zeiten des LTC2954 mit den bestueckten Kondensatoren ==
+Streuung des Zeitgebers gegen die Formel: 0.83 ... 1.30 (Tabelle S. 3, 1500 pF: 9 / 11,5 / 13,5 ms, Formel 10.6 ms)
+Startdruck bis EN: 138 / 174 / 234 ms
+Ausblendzeit nach EN: 400 / 512 / 650 ms; Ende gerechnet vom Beginn des Startdrucks: 538 / 686 / 884 ms
+dazu das geforderte Loslassen am Stueck 26 / 32 / 41 ms: ein neuer Druck zaehlt sicher erst 691 ms nach EN, 926 ms nach dem Beginn des Startdrucks
+langer Druck, C204 wirksam 0.74 / 1.00 / 1.26 uF: 4.01 / 6.48 / 10.62 s ueber Temperatur und Toleranz
+Kontaktoeffnung, die U20 als Loslassen wertet: ab 0.044 ... 0.109 ms (VT+ 1.63 ... 2.04 V), dazu 10 us Filter in U16
+
+== Z3  U04-01: Kraefte und Wege ==
+RS02 17 N m bei 0.1 m Hebel: 170 N; Nennmoment 6 N m: 60 N
+RS02 17 N m bei 0.3 m Hebel: 57 N; Nennmoment 6 N m: 20 N
+RS02 17 N m bei 0.5 m Hebel: 34 N; Nennmoment 6 N m: 12 N
+Weg des Arms bei 0.05 m/s in 8 / 10 / 30 s: 0.4 / 0.5 / 1.5 m
+Weg des Arms bei 0.25 m/s in 8 / 10 / 30 s: 2.0 / 2.5 / 7.5 m
+
+== Z4  Fallende Arme: Energie und Geschwindigkeit ==
+3 kg, Schwerpunkt faellt 0.24 m: 7.1 J
+3 kg, Schwerpunkt faellt 0.30 m: 8.8 J
+5 kg, Schwerpunkt faellt 0.30 m: 14.7 J
+5 kg, Schwerpunkt faellt 0.35 m: 17.2 J
+gestreckter Arm 0.6 m, gleichmaessig verteilt, aus der Waagrechten, reibungsfrei: Handspitze hoechstens 4.2 m/s
+Antriebsmasse je Arm: 4 x 0,38 + 2 x 0,31 = 2.14 kg, dazu Struktur und Greifer
+
+== Z5  Nachlauf der Antriebe aus dem Motion-Bus nach dem Schliessen des Gates (bis 24 V bzw. 12 V) ==
+42 -> 12 V,   10 W: 203 / 351 / 540 ms
+42 -> 12 V,   20 W: 102 / 175 / 270 ms
+42 -> 12 V,  100 W: 20 / 35 / 54 ms
+42 -> 12 V,  360 W: 6 / 10 / 15 ms
+42 -> 12 V, 1500 W: 1 / 2 / 4 ms
+40 -> 24 V,   10 W: 128 / 222 / 342 ms
+40 -> 24 V,   20 W: 64 / 111 / 171 ms
+40 -> 24 V,  100 W: 13 / 22 / 34 ms
+40 -> 24 V,  360 W: 4 / 6 / 9 ms
+40 -> 24 V, 1500 W: 1 / 1 / 2 ms
+40 -> 12 V,   10 W: 183 / 315 / 486 ms
+40 -> 12 V,   20 W: 91 / 158 / 243 ms
+40 -> 12 V,  100 W: 18 / 32 / 49 ms
+40 -> 12 V,  360 W: 5 / 9 / 13 ms
+40 -> 12 V, 1500 W: 1 / 2 / 3 ms
+
+== Z6  U04-05: Leitung bei wiederholtem Einschalten auf 25 A ==
+Lift 1,0 mm2         Luft 30 C, Anteil 93 % (Quittung 0,1 s)                  nach 10 min  243 C; 70/105/160 C nach 33 / 68 / 147 s
+Lift 1,0 mm2         Luft 30 C, Anteil 86 % (Angabe U04-05)                   nach 10 min  216 C; 70/105/160 C nach 36 / 77 / 177 s
+Lift 1,0 mm2         Luft 30 C, Anteil 49 % (Verwalter nach Vertrag, 0,1 s)   nach 10 min  111 C; 70/105/160 C nach 78 / 291 / nie s
+Lift 1,0 mm2         Luft 30 C, Anteil 40 % (Verwalter, 1 s)                  nach 10 min   94 C; 70/105/160 C nach 109 / nie / nie s
+Lift 1,0 mm2         Luft 40 C, Anteil 93 % (Quittung 0,1 s)                  nach 10 min  261 C; 70/105/160 C nach 23 / 55 / 123 s
+Lift 1,0 mm2         Luft 40 C, Anteil 86 % (Angabe U04-05)                   nach 10 min  233 C; 70/105/160 C nach 25 / 61 / 144 s
+Lift 1,0 mm2         Luft 40 C, Anteil 49 % (Verwalter nach Vertrag, 0,1 s)   nach 10 min  124 C; 70/105/160 C nach 51 / 170 / nie s
+Lift 1,0 mm2         Luft 40 C, Anteil 40 % (Verwalter, 1 s)                  nach 10 min  106 C; 70/105/160 C nach 67 / 427 / nie s
+Lift 1,0 mm2         Luft 60 C, Anteil 93 % (Quittung 0,1 s)                  nach 10 min  298 C; 70/105/160 C nach 7 / 33 / 86 s
+Lift 1,0 mm2         Luft 60 C, Anteil 86 % (Angabe U04-05)                   nach 10 min  267 C; 70/105/160 C nach 7 / 37 / 98 s
+Lift 1,0 mm2         Luft 60 C, Anteil 49 % (Verwalter nach Vertrag, 0,1 s)   nach 10 min  150 C; 70/105/160 C nach 14 / 80 / nie s
+Lift 1,0 mm2         Luft 60 C, Anteil 40 % (Verwalter, 1 s)                  nach 10 min  131 C; 70/105/160 C nach 17 / 111 / nie s
+Fahrantrieb 1,5 mm2  Luft 30 C, Anteil 93 % (Quittung 0,1 s)                  nach 10 min  124 C; 70/105/160 C nach 74 / 211 / nie s
+Fahrantrieb 1,5 mm2  Luft 30 C, Anteil 86 % (Angabe U04-05)                   nach 10 min  115 C; 70/105/160 C nach 84 / 278 / nie s
+Fahrantrieb 1,5 mm2  Luft 30 C, Anteil 49 % (Verwalter nach Vertrag, 0,1 s)   nach 10 min   72 C; 70/105/160 C nach 335 / nie / nie s
+Fahrantrieb 1,5 mm2  Luft 30 C, Anteil 40 % (Verwalter, 1 s)                  nach 10 min   64 C; 70/105/160 C nach nie / nie / nie s
+Fahrantrieb 1,5 mm2  Luft 40 C, Anteil 93 % (Quittung 0,1 s)                  nach 10 min  138 C; 70/105/160 C nach 49 / 146 / nie s
+Fahrantrieb 1,5 mm2  Luft 40 C, Anteil 86 % (Angabe U04-05)                   nach 10 min  128 C; 70/105/160 C nach 55 / 175 / nie s
+Fahrantrieb 1,5 mm2  Luft 40 C, Anteil 49 % (Verwalter nach Vertrag, 0,1 s)   nach 10 min   84 C; 70/105/160 C nach 133 / nie / nie s
+Fahrantrieb 1,5 mm2  Luft 40 C, Anteil 40 % (Verwalter, 1 s)                  nach 10 min   75 C; 70/105/160 C nach 215 / nie / nie s
+Fahrantrieb 1,5 mm2  Luft 60 C, Anteil 93 % (Quittung 0,1 s)                  nach 10 min  165 C; 70/105/160 C nach 14 / 75 / 390 s
+Fahrantrieb 1,5 mm2  Luft 60 C, Anteil 86 % (Angabe U04-05)                   nach 10 min  154 C; 70/105/160 C nach 15 / 85 / nie s
+Fahrantrieb 1,5 mm2  Luft 60 C, Anteil 49 % (Verwalter nach Vertrag, 0,1 s)   nach 10 min  107 C; 70/105/160 C nach 28 / 358 / nie s
+Fahrantrieb 1,5 mm2  Luft 60 C, Anteil 40 % (Verwalter, 1 s)                  nach 10 min   98 C; 70/105/160 C nach 35 / nie / nie s
+einmal 2 s: +3.0 K; Zeitkonstante 89 s, 8.8 J/(K m)
+Fehlerstelle: 25 A x 38 V = 950 W; einmal 2 s = 1.9 kJ
+
+== Z7  N38-01: Kippen der Basis bei abruptem Halt (Rad steht, Kippen um die vordere Kante) ==
+Schwerpunkt 0.4 m, halbe Standbreite 0.15 m: ab 0.90 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.37
+Schwerpunkt 0.4 m, halbe Standbreite 0.20 m: ab 1.24 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.50
+Schwerpunkt 0.4 m, halbe Standbreite 0.25 m: ab 1.62 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.62
+Schwerpunkt 0.6 m, halbe Standbreite 0.15 m: ab 0.72 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.25
+Schwerpunkt 0.6 m, halbe Standbreite 0.20 m: ab 0.97 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.33
+Schwerpunkt 0.6 m, halbe Standbreite 0.25 m: ab 1.24 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.42
+Schwerpunkt 0.8 m, halbe Standbreite 0.15 m: ab 0.61 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.19
+Schwerpunkt 0.8 m, halbe Standbreite 0.20 m: ab 0.83 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.25
+Schwerpunkt 0.8 m, halbe Standbreite 0.25 m: ab 1.05 m/s (schlagartiger Halt, ohne Schlupf), Reibung noetig mindestens 0.31
+
+== Z8  U04-02: Akku bei vergessener Freigabe ==
+Antriebe bestromt, ohne Last (12 x 12 mA)    53 W -> 630 Wh reichen 11.9 h
+Arme halten, 60 W                            107 W -> 630 Wh reichen 5.9 h
+Arme halten, 150 W                           197 W -> 630 Wh reichen 3.2 h

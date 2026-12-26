@@ -1,0 +1,5 @@
+Version im Abbild aus "idf.py build" ohne Angabe: 0.1.0
+alt 0.1.0, neu 0.1.1, neues Programm laeuft              -> es laeuft das neue Programm; Dienst: ERFOLG gemeldet | Version 0.1.1 läuft und ist bestätigt.
+alt 0.1.0, neu 0.1.1, neues Programm stuerzt beim Start  -> es laeuft das ALTE Programm; Dienst: Fehler gemeldet: PMU meldet Version 0.1.0 statt 0.1.1; ohne Bestätigung kehrt sie zur vorherigen Version zurück | PMU meldet Version 0.1.0 statt 0.1.1; ohne Bestätigung kehrt sie zur vorherigen Version zurück
+alt 0.1.0, neu 0.1.0, neues Programm laeuft              -> es laeuft das neue Programm; Dienst: ERFOLG gemeldet | Version 0.1.0 läuft und ist bestätigt.
+alt 0.1.0, neu 0.1.0, neues Programm stuerzt beim Start  -> es laeuft das ALTE Programm; Dienst: ERFOLG gemeldet | Version 0.1.0 läuft und ist bestätigt.

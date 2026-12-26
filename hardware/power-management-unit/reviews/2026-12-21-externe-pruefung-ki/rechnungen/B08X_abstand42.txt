@@ -1,0 +1,11 @@
+42-V-Netze: ['BATT_SENSED_P', 'CHOP_DRAIN', 'LOGIC_BUCK_IN_P', 'MAIN_COMMON', 'MAIN_DGATE', 'MAIN_HGATE', 'MAIN_KELVIN_N', 'MAIN_KELVIN_P', 'MOTION_BST', 'MOTION_BUS_P', 'MOTION_COMMON', 'MOTION_GATE_DRIVE', 'MOTION_KELVIN_N', 'MOTION_KELVIN_P', 'MOTION_SENSED_P', 'MOTION_VS', 'PC_BUCK_IN_P', 'SYS_BUS_P']
+MOTION_PERMIT_SUPPLY       42 V:  10.11 mm zu MOTION_BUS_P       F.Cu Fläche    bei (218.3 | 228.4) ; 5 V:  60.66 mm In1.Cu Fläche bei (213.0 | 228.0)
+MOTION_PERMIT_CONNECTOR    42 V:   9.14 mm zu MOTION_BUS_P       F.Cu Fläche    bei (210.8 | 223.6) ; 5 V:  38.05 mm In1.Cu Fläche bei (185.5 | 221.0)
+MOTION_PERMIT_RAW          42 V:  24.65 mm zu MOTION_BUS_P       F.Cu Fläche    bei (193.9 | 225.0) ; 5 V:  41.50 mm F.Cu bei (189.0 | 227.9)
+MOTION_PERMIT              42 V:  21.21 mm zu MOTION_BUS_P       F.Cu Fläche    bei (198.5 | 227.5) ; 5 V:  24.29 mm In1.Cu Fläche bei (177.3 | 239.1)
+MOTION_LOCAL_OK            42 V:  27.99 mm zu MOTION_BUS_P       In2.Cu         bei (176.3 | 208.1) ; 5 V:  24.65 mm In1.Cu Fläche bei (176.3 | 233.2)
+MOTION_CLEAR_N             42 V:  19.98 mm zu MOTION_BUS_P       F.Cu Fläche    bei (197.4 | 210.2) ; 5 V:  99.00 mm  bei -
+MOTION_ARMED               42 V:  18.31 mm zu MOTION_BUS_P       F.Cu Fläche    bei (199.1 | 215.0) ; 5 V:  30.93 mm In1.Cu Fläche bei (183.3 | 233.9)
+MOTION_GATE_EN             42 V:   0.40 mm zu MOTION_BUS_P       In2.Cu Fläche  bei (206.5 | 155.2) ; 5 V:  33.78 mm In1.Cu Fläche bei (186.5 | 235.3)
+ESP_MOTION_REQUEST         42 V:   2.05 mm zu MOTION_BUS_P       F.Cu Fläche    bei (245.7 | 218.2) ; 5 V:  36.03 mm F.Cu bei (183.0 | 227.9)
+ESP_MOTION_RESET           42 V:   1.85 mm zu MOTION_BUS_P       F.Cu Fläche    bei (245.2 | 217.3) ; 5 V:  53.45 mm In1.Cu Fläche bei (195.8 | 208.8)

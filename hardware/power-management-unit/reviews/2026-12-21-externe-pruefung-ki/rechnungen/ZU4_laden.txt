@@ -1,0 +1,41 @@
+== 1. Ladezeit 20 -> 95 % an der Station (Schwelle 41,35 V an den Zellen), Roboter eingeschaltet, Lasten nach Randbedingungen (PC 25/35/65 W und 5-V-Zweig 3/12/34 W)
+   2-A-Geraet, Last  0.5 W: fertig nach 6.8 h bei 97.0 %, Hall 13.6 Ah, davon in den Akku 13.5 Ah
+   2-A-Geraet, Last 28.0 W: fertig nach 10.8 h bei 97.1 %, Hall 21.5 Ah, davon in den Akku 13.5 Ah
+   2-A-Geraet, Last 47.0 W: fertig nach 18.0 h bei 97.2 %, Hall 35.9 Ah, davon in den Akku 13.5 Ah
+   2-A-Geraet, Last 65.0 W: fertig nach 53.1 h bei 97.4 %, Hall 106.1 Ah, davon in den Akku 13.5 Ah
+   2-A-Geraet, Last 76.0 W: nach 12 h PMU AUS, Ladung 3.9 %, Ereignisse: 0701 CHARGING_START UV_WARN UV_DOCK UV_SHUTDOWN SOC_DOCK 0904 SHUTDOWN_TIMEOUT POWER_OFF
+   2-A-Geraet, Last 99.0 W: nach 3 h PMU AUS, Ladung 3.8 %, Ereignisse: 0701 CHARGING_START UV_WARN UV_DOCK UV_SHUTDOWN SOC_DOCK 0904 SHUTDOWN_TIMEOUT POWER_OFF
+   5-A-Geraet, Last  0.5 W: fertig nach 2.7 h bei 95.5 %, Hall 13.2 Ah, davon in den Akku 13.2 Ah
+   5-A-Geraet, Last 28.0 W: fertig nach 3.2 h bei 95.7 %, Hall 15.6 Ah, davon in den Akku 13.2 Ah
+   5-A-Geraet, Last 47.0 W: fertig nach 3.6 h bei 95.9 %, Hall 17.7 Ah, davon in den Akku 13.3 Ah
+   5-A-Geraet, Last 65.0 W: fertig nach 4.1 h bei 96.2 %, Hall 20.3 Ah, davon in den Akku 13.3 Ah
+   5-A-Geraet, Last 76.0 W: fertig nach 4.5 h bei 96.1 %, Hall 22.3 Ah, davon in den Akku 13.3 Ah
+   5-A-Geraet, Last 99.0 W: fertig nach 5.7 h bei 96.3 %, Hall 28.2 Ah, davon in den Akku 13.3 Ah
+
+== 2. Einzelfehler Station: Relais klebt, Ladegeraet regelt richtig (42,0 V, 2 A), 48 h, Last 47 W
+   nach 12 h: Akku 41.98 V an der PMU, Zelle 4.199 V, Ladung 101.6 %, Hall gesamt 15.5 Ah, Last 13.5 Ah, netto 2.0 Ah; Laden erkannt ja; Ereignisse bisher: 0701 CHARGING_START
+   nach 24 h: Akku 41.98 V an der PMU, Zelle 4.199 V, Ladung 101.6 %, Hall gesamt 28.9 Ah, Last 26.9 Ah, netto 2.0 Ah; Laden erkannt ja; Ereignisse bisher: 0701 CHARGING_START
+   nach 36 h: Akku 41.98 V an der PMU, Zelle 4.199 V, Ladung 101.6 %, Hall gesamt 42.4 Ah, Last 40.4 Ah, netto 2.0 Ah; Laden erkannt ja; Ereignisse bisher: 0701 CHARGING_START
+   nach 48 h: Akku 41.98 V an der PMU, Zelle 4.199 V, Ladung 101.6 %, Hall gesamt 55.8 Ah, Last 53.8 Ah, netto 2.0 Ah; Laden erkannt ja; Ereignisse bisher: 0701 CHARGING_START
+   Freigabe der Antriebe in diesem Zustand: Ergebnis 2 (2 = abgelehnt), Grund 4 (Laden = 4)
+
+== 3. Zwei Fehler: Station klebt und das Ladegeraet regelt zu hoch; BMS in Ordnung (4,25 V je Zelle, frei bei 4,15 V) oder unbemerkt defekt; 24 h
+   BMS in Ordnung, Geraet 42.4 V: Akku 42.38 V an der PMU, hoechste Zelle 4.239 V, Ladung 104.9 %; Ereignisse: 0701 CHARGING_START
+   BMS in Ordnung, Geraet 42.8 V: Akku 42.14 V an der PMU, hoechste Zelle 4.216 V, Ladung 102.5 %; Ereignisse: 0701 CHARGING_START x10 CHARGING_END x9 SOC_SET_FULL x9
+   BMS in Ordnung, Geraet 43.2 V: Akku 42.14 V an der PMU, hoechste Zelle 4.216 V, Ladung 102.5 %; Ereignisse: 0701 CHARGING_START x10 CHARGING_END x9 SOC_SET_FULL x9
+   BMS in Ordnung, Geraet 43.4 V: Akku 42.14 V an der PMU, hoechste Zelle 4.216 V, Ladung 102.5 %; Ereignisse: 0701 CHARGING_START x10 CHARGING_END x9 SOC_SET_FULL x9
+   BMS in Ordnung, Geraet 43.6 V: Akku 42.14 V an der PMU, hoechste Zelle 4.216 V, Ladung 102.5 %; Ereignisse: 0701 CHARGING_START x10 CHARGING_END x9 SOC_SET_FULL x9
+   BMS in Ordnung, Geraet 44.0 V: Akku 42.14 V an der PMU, hoechste Zelle 4.216 V, Ladung 102.5 %; Ereignisse: 0701 CHARGING_START x10 CHARGING_END x9 SOC_SET_FULL x9
+   BMS defekt    , Geraet 42.4 V: Akku 42.38 V an der PMU, hoechste Zelle 4.239 V, Ladung 104.9 %; Ereignisse: 0701 CHARGING_START
+   BMS defekt    , Geraet 42.8 V: Akku 42.78 V an der PMU, hoechste Zelle 4.279 V, Ladung 108.3 %; Ereignisse: 0701 CHARGING_START
+   BMS defekt    , Geraet 43.2 V: Akku 43.18 V an der PMU, hoechste Zelle 4.319 V, Ladung 111.6 %; Ereignisse: 0701 CHARGING_START
+   BMS defekt    , Geraet 43.4 V: Akku 43.38 V an der PMU, hoechste Zelle 4.339 V, Ladung 113.3 %; Ereignisse: 0701 CHARGING_START
+   BMS defekt    , Geraet 43.6 V: Akku 43.58 V an der PMU, hoechste Zelle 4.359 V, Ladung 114.9 %; Ereignisse: 0701 CHARGING_START OV_WARN
+   BMS defekt    , Geraet 44.0 V: Akku 43.98 V an der PMU, hoechste Zelle 4.399 V, Ladung 118.3 %; Ereignisse: 0701 CHARGING_START OV_WARN
+
+== 4. Ungleiche Gruppen: Das BMS trennt den Ladeweg, bevor die Station abschaltet (Rueckstand der schwaechsten Gruppe negativ = eine Gruppe voller)
+   eine Gruppe  0 % voller: Station aus, neun Gruppen bei 4.0 %, volle Gruppe 4.0 %, Vollpunkte 1; Ereignisse: 0701 CHARGING_START CHARGING_END SOC_SET_FULL SOC_DOCK UV_WARN UV_DOCK UV_SHUTDOWN 0604 0904 SHUTDOWN_TIMEOUT POWER_OFF
+   eine Gruppe  2 % voller: Station aus, neun Gruppen bei 3.8 %, volle Gruppe 5.8 %, Vollpunkte 1; Ereignisse: 0701 CHARGING_START CHARGING_END SOC_SET_FULL SOC_DOCK UV_WARN UV_DOCK UV_SHUTDOWN 0604 0904 SHUTDOWN_TIMEOUT POWER_OFF
+   eine Gruppe  4 % voller: Station aus, neun Gruppen bei 3.6 %, volle Gruppe 7.6 %, Vollpunkte 1; Ereignisse: 0701 CHARGING_START CHARGING_END SOC_SET_FULL SOC_DOCK UV_WARN UV_DOCK UV_SHUTDOWN 0604 0904 SHUTDOWN_TIMEOUT POWER_OFF
+   eine Gruppe  6 % voller: Station aus, neun Gruppen bei 3.5 %, volle Gruppe 9.5 %, Vollpunkte 1; Ereignisse: 0701 CHARGING_START CHARGING_END SOC_SET_FULL SOC_DOCK UV_WARN UV_DOCK UV_SHUTDOWN 0604 0904 SHUTDOWN_TIMEOUT POWER_OFF
+   eine Gruppe 10 % voller: Station noch ein, neun Gruppen bei 91.2 %, volle Gruppe 101.2 %, Vollpunkte 9; Ereignisse: 0701 CHARGING_START x10 CHARGING_END x9 SOC_SET_FULL x9

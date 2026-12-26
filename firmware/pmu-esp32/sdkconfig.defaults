@@ -1,0 +1,27 @@
+# PMU firmware, ESP32-S3-WROOM-1-N8 (8 MiB flash, no PSRAM). Only settings that differ from the ESP-IDF defaults.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# FW-83: a new image starts "pending verify"; without confirmation the boot loader returns to the previous one.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# 1 ms tick for the control task (ISO-TP pacing, 10 ms cycle).
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# Long flash erases yield to other tasks.
+CONFIG_SPI_FLASH_YIELD_DURING_ERASE=y
+# Task watchdog also on the control task (added in main.c): a hanging control task restarts the ESP32.
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
+CONFIG_ESP_TASK_WDT_PANIC=y
+# app_main loads the parameter set and searches the flash rings.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# Current watch in the switch-on ramp (board.c): timer interrupt and converter access must not wait for the flash.
+CONFIG_ADC_ONESHOT_CTRL_FUNC_IN_IRAM=y
+CONFIG_GPTIMER_ISR_CACHE_SAFE=y
+# Radio stays off (decision 2026-12-18): Wi-Fi and Bluetooth are never initialised.
+CONFIG_BT_ENABLED=n
+# Console only on UART0 (IO43/IO44, service connector J21). IO19/IO20 (USB) are not connected on Rev A4, so the
+# USB-Serial-JTAG block stays off.
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=n

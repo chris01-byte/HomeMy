@@ -1,0 +1,29 @@
+1) Kraft am Lift (je Arm ein Motor ESS17-RS07) aus dem Haltemoment 0.72 Nm
+   Gewinde   Reibwert  selbsthemmend  Kraft bei 100 % / 50 % Moment     Moment zum Loesen von Hand bei voller Kraft
+   Tr8x2     0.10      ja              1048 /  524 N                 0.05 Nm
+   Tr8x2     0.15      ja               824 /  412 N                 0.18 Nm
+   Tr8x2     0.20      ja               677 /  339 N                 0.27 Nm
+   Tr10x2    0.10      ja               911 /  456 N                 0.13 Nm
+   Tr10x2    0.15      ja               700 /  350 N                 0.26 Nm
+   Tr10x2    0.20      ja               568 /  284 N                 0.34 Nm
+   Tr12x3    0.10      ja               699 /  349 N                 0.05 Nm
+   Tr12x3    0.15      ja               549 /  275 N                 0.18 Nm
+   Tr12x3    0.20      ja               452 /  226 N                 0.27 Nm
+   Tr16x4    0.10      ja               524 /  262 N                 0.05 Nm
+   Tr16x4    0.15      ja               412 /  206 N                 0.18 Nm
+   Tr16x4    0.20      ja               339 /  169 N                 0.27 Nm
+   Spanne bei vollem Moment: 339 bis 1048 N, bei halbem Moment 169 bis 524 N
+   Zum Vergleich: ISO/TS 15066, quasistatischer Kontakt Hand/Finger 140 N, Unterarm 160 N (aus dem Gedaechtnis, nicht im Original geprueft).
+   Selbsthemmung heisst: Die Spindel haelt diese Kraft auch nach dem Abschalten; sie verschwindet erst, wenn die Spindel zurueckgedreht wird.
+   Motorwelle: laut Zeichnung nur ein Wellenende (24 mm vorn), hinten sitzt die Elektronik; ein Handrad am Motor ist so nicht moeglich.
+
+2) Schieben des ausgeschalteten Roboters: die Raeder rollen nicht, sie muessen gleiten
+   Masse 30 kg (Annahme), Reibwert 0,5 bis 0,8: 147 bis 235 N
+   Masse 45 kg (Annahme), Reibwert 0,5 bis 0,8: 221 bis 353 N
+   Masse 60 kg (Annahme), Reibwert 0,5 bis 0,8: 294 bis 471 N
+   Anhaltswert fuer eine Person: 200 bis 300 N Schiebekraft im Stehen (Erfahrungswert)
+
+3) Kraft des Fahrantriebs gegen ein Hindernis: 2,20 Nm x 10 x Wirkungsgrad 0,4 bis 0,6 (selbsthemmendes Getriebe), Raddurchmesser 100 bis 200 mm (Annahme)
+   Rad 100 mm: je Rad 176 bis 264 N, beide zusammen hoechstens 528 N, begrenzt durch die Haftung der Raeder
+   Rad 150 mm: je Rad 117 bis 176 N, beide zusammen hoechstens 352 N, begrenzt durch die Haftung der Raeder
+   Rad 200 mm: je Rad  88 bis 132 N, beide zusammen hoechstens 264 N, begrenzt durch die Haftung der Raeder

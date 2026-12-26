@@ -1,0 +1,54 @@
+Kategorie  Gruppe     Spannung   eingehalten / unterschritten (Paare unter 0,8 mm)
+  B1  Soll 0.10 mm  sonst      31–50 V   2167 / 0
+  B1  Soll 0.10 mm  sonst      > 50 V      77 / 0
+  B4  Soll 0.13 mm  sonst      31–50 V    459 / 0
+  B4  Soll 0.13 mm  sonst      > 50 V      40 / 0
+  A6  Soll 0.40 mm  sonst      31–50 V    167 / 0
+  A6  Soll 0.50 mm  sonst      > 50 V       3 / 3
+  A6  Soll 0.40 mm  IC-Raster  31–50 V    121 / 58
+  A6  Soll 0.50 mm  IC-Raster  > 50 V      24 / 10
+  B2  Soll 0.60 mm  sonst      31–50 V     14 / 16
+
+Unterschreitungen außerhalb der IC-Ausnahmen:
+  A6 Ist 0.400 Soll 0.50 mm, 55.0 V, F.Cu (176.12 | 109.10): Pad R34.1 [MOTION_PU] – Fläche [BATT_N]
+  A6 Ist 0.400 Soll 0.50 mm, 55.0 V, F.Cu (176.75 | 105.35): Pad C29.1 [MOTION_BST] – Fläche [BATT_N]
+  A6 Ist 0.400 Soll 0.50 mm, 55.0 V, F.Cu (177.65 | 109.10): Pad R34.2 [MOTION_GATE_DRIVE] – Fläche [BATT_N]
+  B2 Ist 0.401 Soll 0.60 mm, 42.0 V, F.Cu (36.20 | 174.96): Pad TP37.1 [PC_EFUSE_FAULT_N] – Bahn [SYS_BUS_P]
+  B2 Ist 0.401 Soll 0.60 mm, 42.0 V, F.Cu (86.20 | 174.96): Pad TP39.1 [LOGIC_EFUSE_FAULT_N] – Bahn [SYS_BUS_P]
+  B2 Ist 0.401 Soll 0.60 mm, 42.0 V, F.Cu (102.36 | 114.14): Pad TP6.1 [SYS_BUS_P] – Fläche [BATT_N]
+  B2 Ist 0.401 Soll 0.60 mm, 42.0 V, F.Cu (218.55 | 216.07): Pad TP30.1 [CHOP_ACTIVE_N] – Fläche [MOTION_BUS_P]
+  B2 Ist 0.501 Soll 0.60 mm, 42.0 V, F.Cu (220.04 | 153.75): Pad TP10.1 [MOTION_BUS_P] – Fläche [DRIVE_N]
+  B2 Ist 0.550 Soll 0.60 mm, 42.0 V, F.Cu (72.76 | 176.30): Pad TP12.1 [LOGIC_BUCK_IN_P] – Bahn [LOGIC_OVP]
+  B2 Ist 0.550 Soll 0.60 mm, 42.0 V, F.Cu (72.76 | 176.30): Pad TP12.1 [LOGIC_BUCK_IN_P] – Bahn [LOGIC_OVP]
+  B2 Ist 0.556 Soll 0.60 mm, 42.0 V, F.Cu (72.84 | 176.54): Pad TP12.1 [LOGIC_BUCK_IN_P] – Bahn [LOGIC_OVP]
+  B2 Ist 0.556 Soll 0.60 mm, 42.0 V, F.Cu (72.84 | 176.54): Pad TP12.1 [LOGIC_BUCK_IN_P] – Bahn [LOGIC_OVP]
+  B2 Ist 0.560 Soll 0.60 mm, 42.0 V, F.Cu (38.77 | 168.64): Pad TP11.1 [PC_BUCK_IN_P] – Bahn [SYS_BUS_P]
+  B2 Ist 0.560 Soll 0.60 mm, 42.0 V, F.Cu (38.77 | 168.64): Pad TP11.1 [PC_BUCK_IN_P] – Bahn [SYS_BUS_P]
+  B2 Ist 0.564 Soll 0.60 mm, 42.0 V, F.Cu (72.92 | 176.69): Pad TP12.1 [LOGIC_BUCK_IN_P] – Bahn [LOGIC_OVP]
+  B2 Ist 0.564 Soll 0.60 mm, 42.0 V, F.Cu (72.92 | 176.69): Pad TP12.1 [LOGIC_BUCK_IN_P] – Bahn [LOGIC_OVP]
+  B2 Ist 0.564 Soll 0.60 mm, 42.0 V, F.Cu (85.61 | 173.87): Pad TP39.1 [LOGIC_EFUSE_FAULT_N] – Via [SYS_BUS_P]
+  B2 Ist 0.576 Soll 0.60 mm, 42.0 V, F.Cu (38.71 | 168.96): Pad TP11.1 [PC_BUCK_IN_P] – Bahn [SYS_BUS_P]
+  B2 Ist 0.598 Soll 0.60 mm, 42.0 V, F.Cu (73.05 | 176.89): Pad TP12.1 [LOGIC_BUCK_IN_P] – Bahn [LOGIC_OVP]
+
+Unterschreitungen an den IC-Ausnahmen je Baustein: {'U1': 24, 'U30': 9, 'U15': 1, 'U2': 2, 'U11': 4, 'U4': 14, 'U3': 14}
+
+Außenlagen, Via gegen Bahn/Via/Fläche mit > 30 V unter 0,4 mm: 55 Paare, kleinster 0.202 mm (Vias nur abgedeckt, nicht verschlossen)
+   Logik neben 42-V-Via: 0.212 mm F.Cu (71.00 | 58.49) Bahn [V3V3] – Via [MAIN_COMMON]
+   Logik neben 42-V-Via: 0.282 mm F.Cu (182.27 | 84.82) Bahn [V3V3] – Via [MOTION_COMMON]
+   Logik neben 42-V-Via: 0.339 mm F.Cu (117.27 | 158.15) Bahn [SYS_BUS_P] – Via [AON_WAKE_EN]
+   Logik neben 42-V-Via: 0.335 mm F.Cu (117.32 | 158.35) Via [SYS_BUS_P] – Via [AON_WAKE_EN]
+   Logik neben 42-V-Via: 0.335 mm B.Cu (117.32 | 158.35) Via [SYS_BUS_P] – Via [AON_WAKE_EN]
+
+Empfindliche Logiknetze (3,3-V-Schienen, ADC- und ESP32-Leitungen) unter 0,30 mm neben Kupfer mit > 30 V, alle Lagen, ohne Flächen:
+   F.Cu    MOTION_TEMP_DIODE    – MOTION_COMMON      1 Stellen, kleinster 0.287 mm bei (171.4, 77.4)
+   F.Cu    MOTION_TEMP_FLT_N    – MOTION_PU          2 Stellen, kleinster 0.250 mm bei (170.0, 99.1)
+   F.Cu    V3V3                 – MAIN_COMMON        1 Stellen, kleinster 0.212 mm bei (71.0, 58.5)
+   F.Cu    V3V3                 – MOTION_COMMON      1 Stellen, kleinster 0.282 mm bei (182.3, 84.8)
+   In1.Cu  MOTION_TEMP_FLT_N    – MOTION_COMMON      1 Stellen, kleinster 0.291 mm bei (169.7, 100.2)
+   In1.Cu  TEMP_MAIN_ADC        – MAIN_COMMON        10 Stellen, kleinster 0.207 mm bei (75.5, 65.0)
+   In1.Cu  TEMP_MAIN_ADC        – MAIN_DGATE         1 Stellen, kleinster 0.222 mm bei (83.5, 101.8)
+   In2.Cu  MOTION_FLT_N         – MOTION_GATE_DRIVE  1 Stellen, kleinster 0.282 mm bei (186.7, 102.8)
+   In2.Cu  V3V3                 – BATT_SENSED_P      1 Stellen, kleinster 0.273 mm bei (53.0, 87.5)
+   In2.Cu  V3V3                 – MAIN_COMMON        4 Stellen, kleinster 0.273 mm bei (79.0, 87.5)
+   In2.Cu  V3V3                 – MAIN_KELVIN_P      1 Stellen, kleinster 0.200 mm bei (35.3, 82.0)
+   In2.Cu  V3V3                 – MOTION_KELVIN_P    1 Stellen, kleinster 0.214 mm bei (155.0, 95.5)

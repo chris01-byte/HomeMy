@@ -1,0 +1,7 @@
+Variante: unveraenderter Kern
+  Taster, Linux 5 s + 8 s                             | Wunsch   0.01 s | Lebenszeichen endet   5.01 s | POWEROFF_READY  13.01 s | HOLD=0  23.02 s | Rechner beim Trennen: aus, 10 s Nachlauf eingehalten
+  INA228 weg, DRIVES_OFF nicht bestaetigt             | Wunsch   6.01 s | Lebenszeichen endet    nan s | POWEROFF_READY    nan s | HOLD=0   8.01 s | Rechner beim Trennen: faehrt noch herunter, hart getrennt
+  INA228 weg, DRIVES_OFF bestaetigt, 5 s + 8 s        | Wunsch   6.01 s | Lebenszeichen endet  11.01 s | POWEROFF_READY    nan s | HOLD=0  11.50 s | Rechner beim Trennen: faehrt noch herunter, hart getrennt
+  INA228 weg, DRIVES_OFF bestaetigt, 15 s + 20 s      | Wunsch   6.01 s | Lebenszeichen endet  21.01 s | POWEROFF_READY    nan s | HOLD=0  21.50 s | Rechner beim Trennen: faehrt noch herunter, hart getrennt
+  Schalter defekt, DRIVES_OFF bestaetigt, 5 s + 8 s   | Wunsch   5.01 s | Lebenszeichen endet  10.01 s | POWEROFF_READY    nan s | HOLD=0  10.50 s | Rechner beim Trennen: faehrt noch herunter, hart getrennt
+  Schalter defekt, DRIVES_OFF bestaetigt, 1 s + 8 s   | Wunsch   5.01 s | Lebenszeichen endet   6.01 s | POWEROFF_READY    nan s | HOLD=0   7.01 s | Rechner beim Trennen: faehrt noch herunter, hart getrennt

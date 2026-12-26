@@ -1,0 +1,66 @@
+B07X_zeiten.py - eigene Nachrechnung der Zeiten, Pegel und Stroeme zu den Befunden B07-01 bis B07-09 (Gegenpruefung).
+
+Quellen: LTC2954 2954fb S. 3; LTC6993 Rev. F S. 4-5; TPS3839 SBVS193D S. 7-8; LM74930 SNOSDF6 S. 6-9, 15; SN74LVC1G17 SCES351Y 5.5;
+SN74LVC1G11 SCES487J 5.3; LT3014B 3014bfb S. 4, 11; TPS3431 SNVSB66A S. 6; TDK-Kennlinie DC Bias C2012X5R0J476M125AC; Netzliste und
+Leitungslaengen aus A/modell (platine_bahnen.json).
+
+1) Einschalten, Zwangs-Aus, Startfenster, Startmaske
+  Entprellung ein, C203 22 nF +-5 % C0G                              131 / 173 / 215 ms
+  Zwangs-Aus, C204 1 uF X7R (10 %, 15 % Temp., 5 % Alterung)         3.69 / 6.46 / 9.59 s
+    dasselbe, wenn der Festanteil von rund 1 ms aus der Kennzahl herausgerechnet wird 3.60 / 6.46 / 9.72 s
+    C204 mit 0,80..1,10 uF wie in WAKE_IO.md                         4.06 / 8.35 s
+  Startfenster 2^21 x 2,4 us; +-3,0 %, R208 1 % und 100 ppm/K x 60 K 4.80 / 5.03 / 5.27 s
+  Startmaske R262 x C254                                             2.29 / 3.75 / 5.98 ms
+  LM74930 Freigabe der Gate-Treiber nach EN (C2 = 1 uF)              1.87 / 2.62 / 6.95 ms  -> Maske endet vor oder nach dem Einschalten
+2) B07-03: Wartezeit bis zur steigenden UVLO-Schwelle (C6 mit Kennlinie, Integration)
+  42 V                                                               0.40 / 0.61 / 0.94 s
+  36 V                                                               0.58 / 0.92 / 1.53 s
+  33 V                                                               0.81 / 1.38 / inf s
+  fruehestes EN nach dem Anstecken (U17 120..350 ms + Entprellung)   0.25 / 0.37 / 0.56 s
+  kleinste Akkuspannung fuer einen Start (0,585/0,6/0,63 V)          30.9 / 31.7 / 33.3 V
+3) B07-05: fruehestes erneutes EN nach dem Aus und Haltezeit der 3,3 V ohne PC-Last
+  Sperrzeit + Entprellung                                            0.33 / 0.43 / 0.54 s
+  Haltezeit bei 36 V (C 544+100 / 680+220 / 816+540 uF, Last 2,5/1,9/1,3 W) 0.13 / 0.24 / 0.56 s
+  Haltezeit bei 42 V (C 544+100 / 680+220 / 816+540 uF, Last 2,5/1,9/1,3 W) 0.19 / 0.35 / 0.80 s
+3a) B07-05: spaetestes Zuschalten der 5 V an J11 nach EN, damit HOLD vor dem Ende des Startfensters kommt
+  Startfenster 4,80 s minus U26 350/200/120 ms minus ESP32-Start 1,5/0,7/0,3 s 2.95 / 4.13 / 4.85 s
+4) B07-01: groesste PC-Leistung, bei der die 3,3 V bis zur Freigabe von U17 stehen bleibt (36 V / 42 V)
+  C 644 uF, 5-V-Zweig 2.5 W, U17 350 ms                              0.0 / 0.0 W
+  C 900 uF, 5-V-Zweig 1.9 W, U17 200 ms                              0.4 / 1.5 W
+  C 1356 uF, 5-V-Zweig 1.3 W, U17 120 ms                             4.8 / 7.4 W
+5) B07-07: Flankensteilheit an Eingaengen ohne Schmitt-Trigger (0,8..2,0 V; Grenze 10 ns/V)
+  U28.1 MOTION_FLT_N      10 k, 280 mm, steigend                     319 ns/V
+  U28.3 MOTION_TEMP_FLT_N 10 k, 293 mm, steigend                     301 ns/V
+  U28.6 CHOP_FAULT_N      Optokoppler 5..14 us                       2292 / 5250 ns/V (Groessenordnung)
+  U29.3 ESP_WDO_N         10 k,  49 mm, steigend                     114 ns/V
+  U22.2 ESP_MAIN_HOLD_AON 10 k,   9 mm, steigend                     60 ns/V
+  U29.1 ESP_CHIP_EN        1 k, 285 mm, steigend                     30 ns/V
+   vom ersten Pruefer nicht genannt: ESP32 wird bei high hochohmig (EN low, Core-Reset), Abfall nur ueber den Pull-down:
+  U54.1 ESP_MOTION_REQUEST 100 k, 75 mm, fallend                     1451 ns/V
+  U27.1 ESP_MOTION_RESET (Takt!) 100 k, 66 mm, fallend               1750 ns/V
+  U51.6 ESP_WDI 100 k, 57 mm, fallend                                1286 ns/V
+  U22.2 ESP_MAIN_HOLD (52 k gesamt), 260 mm, fallend                 1834 ns/V
+6) B07-08: Strom in die Weck-Logik bei R202 offen oder U15 durchlegiert
+  36 V, Durchbruch bei 6,5 / 10 V                                    2.92 / 2.57 mA
+  42 V, Durchbruch bei 6,5 / 10 V                                    3.52 / 3.17 mA
+7) Neuer Befund: Dauer des Low-Impulses an MAIN_FAULT_N nach einem Hauptfehler
+  Gatterkette U53-U58-U24-U23-U25                                    20 / 30 ns
+  MAIN_EN faellt von 1,67 V auf V(ENF) 0,7 / 0,41 V (50 kOhm, 26 pF) 1.1 / 1.8 us
+  Anstieg bis 0,825 V (VIL) / 2,475 V (VIH) am ESP32, tau 42 us      14 / 79 us
+  Low am ESP32 insgesamt etwa                                        15 / 94 us
+  Trefferwahrscheinlichkeit bei Abfrage alle 10 ms                   0.15 / 0.94 %
+8) Ruhestrom im Aus-Zustand bei 42 V (min / typ / max), Posten nach Netzliste
+  R25+R26 533,1 k                                                    78.8 / 78.8 / 78.8 uA
+  R27+R28 742 k                                                      56.6 / 56.6 / 56.6 uA
+  R206 47 k (EN von U16 low)                                         67.2 / 71.1 / 75.3 uA
+  R202+R203 274 k                                                    11.6 / 12.2 / 12.8 uA
+  R209+R210 1,887 M                                                  1.7 / 1.8 / 1.9 uA
+  LTC6993 (RSET 120 k, N >= 512)                                     70.0 / 80.0 / 130.0 uA
+  LT3014B Massestrom                                                 7.0 / 11.0 / 30.0 uA
+  LTC2954                                                            4.0 / 6.0 / 12.0 uA
+  LM74930 I(SHDN)                                                    1.5 / 2.5 / 5.0 uA
+  16 Logikbausteine ICC                                              0.0 / 1.0 / 160.0 uA
+  R215 47 k, falls FLT low bleibt                                    0.0 / 0.0 / 75.3 uA
+  INA228 VBUS stromlos 0..0,8 MOhm, Leckstroeme TVS/FET              0.0 / 2.0 / 70.0 uA
+  Summe                                                              298 / 323 / 708 uA
+  17,5 Ah bis zur BMS-Abschaltung (max mit 0,1 mA fuer das BMS)      2258 / 903 Tage

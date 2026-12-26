@@ -1,0 +1,51 @@
+Kurzschluss am Systembus (Ort D2), 42 V, Bausteine typisch
+  VS U1 größte (V): typisch 72.05 
+     Fehler R                     74.49 bei 1 mΩ |      64.3 bei 15 mΩ
+     Akku R (µs)                  72.75 bei 23.8929 mΩ |     68.97 bei 147.9 mΩ
+     Fehler L (Platine)           72.54 bei 2 nH |        70 bei 100 nH
+     Akku L                       73.51 bei 0.5603 µH |     70.09 bei 2.2212 µH
+     PC-Wandler Drossel           72.04 bei 0.02 µH |     72.72 bei 5 µH
+     PC-Wandler ESR               71.85 bei 20 mΩ |     72.42 bei 200 mΩ
+     PC-Wandler C                 72.37 bei 100 µF |     71.99 bei 1000 µF
+  VS U1 kleinste (V): typisch -3.673 
+     Fehler L (Platine)          -11.67 bei 2 nH |     16.01 bei 100 nH
+     Fehler R                    -4.787 bei 1 mΩ |     3.039 bei 15 mΩ
+     Kabel J9 Länge              -2.767 bei 0.2 m |    -3.971 bei 1 m
+     Akku L                      -3.035 bei 0.5603 µH |    -4.164 bei 2.2212 µH
+     PC-Wandler Drossel          -3.604 bei 0.02 µH |    -4.115 bei 5 µH
+     5-V-Wandler Drossel         -3.239 bei 0.3 µH |     -3.76 bei 10 µH
+     Akkuspannung                -3.361 bei 33 V |    -3.673 bei 42 V
+  VS unter POR (µs): typisch 0.7735 
+     Fehler L (Platine)          0.5915 bei 2 nH |         0 bei 100 nH
+     Fehler R                     0.855 bei 1 mΩ |         0 bei 15 mΩ
+     Akkuspannung                 0.851 bei 33 V |    0.7735 bei 42 V
+     PC-Wandler Drossel          0.7695 bei 0.02 µH |     0.849 bei 5 µH
+     Kabel J9 Länge               0.706 bei 0.2 m |     0.817 bei 1 m
+     Akku L                      0.7385 bei 0.5603 µH |    0.8065 bei 2.2212 µH
+     5-V-Wandler Drossel         0.7405 bei 0.3 µH |     0.782 bei 10 µH
+  davon vor der Schwelle (µs): typisch 0.7735 
+     Fehler L (Platine)          0.5915 bei 2 nH |         0 bei 100 nH
+     Fehler R                     0.855 bei 1 mΩ |         0 bei 15 mΩ
+     Akkuspannung                 0.851 bei 33 V |    0.7735 bei 42 V
+     PC-Wandler Drossel          0.7695 bei 0.02 µH |     0.849 bei 5 µH
+     Kabel J9 Länge               0.706 bei 0.2 m |     0.817 bei 1 m
+     Akku L                      0.7385 bei 0.5603 µH |    0.8065 bei 2.2212 µH
+     5-V-Wandler Drossel         0.7405 bei 0.3 µH |     0.782 bei 10 µH
+  Abschaltstrom U1 (A): typisch 232.4 
+     Akku R (µs)                  243.3 bei 23.8929 mΩ |     165.5 bei 147.9 mΩ
+     Akku L                       288.8 bei 0.5603 µH |     174.5 bei 2.2212 µH
+     Fehler R                     241.3 bei 1 mΩ |     186.4 bei 15 mΩ
+     Akkuspannung                 203.8 bei 33 V |     232.4 bei 42 V
+     Fehler L (Platine)           235.9 bei 2 nH |     209.5 bei 100 nH
+     5-V-Wandler Drossel            230 bei 0.3 µH |     232.4 bei 10 µH
+     PC-Wandler Drossel           232.3 bei 0.02 µH |     234.4 bei 5 µH
+  Häufigkeit mit Streuung aller Größen (N = 500)
+    VS U1 größte (V)             über der Grenze in  41.6 % | 5/50/95 %:     64.4     69.3     73.6 | beherrschend: Fehler R -0.65, Vbr1 +0.56, Akku L -0.31, Akku R (µs) -0.31
+    VS U1 kleinste (V)           über der Grenze in  67.6 % | 5/50/95 %:     -8.8     -3.4      7.9 | beherrschend: Fehler L (Platine) +0.93, Fehler R +0.34, Vovpr +0.10, Vbr2 -0.09
+    VS unter POR (µs)            über der Grenze in  75.0 % | 5/50/95 %:      0.0      0.7      0.8 | beherrschend: Fehler L (Platine) -0.48, Fehler R -0.47, kCs +0.21, PC-Wandler Drossel +0.14
+    davon vor der Schwelle (µs)  über der Grenze in  75.0 % | 5/50/95 %:      0.0      0.7      0.8 | beherrschend: Fehler L (Platine) -0.48, Fehler R -0.47, kCs +0.21, PC-Wandler Drossel +0.14
+    I(RSH1) Spitze (A)           über der Grenze in   0.0 % | 5/50/95 %:    176.2    237.4    320.8 | beherrschend: Akku L -0.60, Akku R (µs) -0.59, Fehler R -0.38, Vscp1 +0.21
+    Abschaltstrom U1 (A)         über der Grenze in   0.0 % | 5/50/95 %:    153.0    194.8    252.8 | beherrschend: Akku L -0.60, Akku R (µs) -0.44, Lsh1 -0.33, Fehler R -0.32
+    U1 spricht nicht an          über der Grenze in   0.0 % | 5/50/95 %:      0.0      0.0      0.0 | beherrschend: Akku R (µs) +0.00, Akku L +0.00, Akkuspannung +0.00, PC-Wandler C +0.00
+    Systembus kleinste (V)       über der Grenze in  85.8 % | 5/50/95 %:     -9.6     -5.2      1.4 | beherrschend: Fehler L (Platine) +0.84, Fehler R +0.50, Vovpr +0.10, Vbr2 -0.09
+    Rückstrom U3 (A)             über der Grenze in 100.0 % | 5/50/95 %:    114.0    183.8    265.2 | beherrschend: PC-Wandler ESR -0.67, Fehler R -0.37, Kabel J9 Länge -0.29, PC-Wandler C +0.26

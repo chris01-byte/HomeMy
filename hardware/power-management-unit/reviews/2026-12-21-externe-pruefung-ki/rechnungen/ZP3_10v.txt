@@ -1,0 +1,25 @@
+ohne Fehler    U36 12 ms: 10-V-Schiene Ende  10.0 V (max 10.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 15.0 ms bei Bus 13.4 V | FAULT_N low nein | VGS(Q43) -9.9 V | NTC-Knoten 1.25 V
+ohne Fehler    U36 20 ms: 10-V-Schiene Ende  10.0 V (max 10.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.0 ms bei Bus 20.5 V | FAULT_N low nein | VGS(Q43) -9.9 V | NTC-Knoten 1.25 V
+ohne Fehler    U36 28 ms: 10-V-Schiene Ende  10.0 V (max 10.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 31.0 ms bei Bus 27.7 V | FAULT_N low nein | VGS(Q43) -9.9 V | NTC-Knoten 1.25 V
+D64 kurz       U36 12 ms: 10-V-Schiene Ende  42.0 V (max 42.0) | 18 V 20.2 ms, 20 V 22.4 ms, 25 V 28.0 ms, 30 V 33.6 ms, 38 V 42.5 ms | bereit ab 14.8 ms bei Bus 13.2 V | FAULT_N low nein | VGS(Q43) -41.9 V | NTC-Knoten 1.25 V
+D64 kurz       U36 20 ms: 10-V-Schiene Ende  42.0 V (max 42.0) | 18 V 20.1 ms, 20 V 22.4 ms, 25 V 28.0 ms, 30 V 33.6 ms, 38 V 42.5 ms | bereit ab 22.8 ms bei Bus 20.4 V | FAULT_N low nein | VGS(Q43) -41.9 V | NTC-Knoten 1.25 V
+D64 kurz       U36 28 ms: 10-V-Schiene Ende  42.0 V (max 42.0) | 18 V 20.1 ms, 20 V 22.4 ms, 25 V 28.0 ms, 30 V 33.6 ms, 38 V 42.5 ms | bereit ab 30.8 ms bei Bus 27.5 V | FAULT_N low nein | VGS(Q43) -41.9 V | NTC-Knoten 1.25 V
+R300 offen     U36 20 ms: 10-V-Schiene Ende  41.7 V (max 41.7) | 18 V 20.4 ms, 20 V 22.6 ms, 25 V 28.4 ms, 30 V 34.0 ms, 38 V 43.0 ms | bereit ab 23.0 ms bei Bus 20.6 V | FAULT_N low nein | VGS(Q43) -41.6 V | NTC-Knoten 1.25 V
+R301 kurz      U36 20 ms: 10-V-Schiene Ende  41.7 V (max 41.7) | 18 V 20.4 ms, 20 V 22.6 ms, 25 V 28.4 ms, 30 V 34.0 ms, 38 V 43.0 ms | bereit ab 23.0 ms bei Bus 20.5 V | FAULT_N low nein | VGS(Q43) -41.6 V | NTC-Knoten 1.25 V
+R300 kurz      U36 20 ms: 10-V-Schiene Ende   1.2 V (max 1.2) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab nie | FAULT_N low nein | VGS(Q43) -0.0 V | NTC-Knoten 0.02 V
+R301 offen     U36 20 ms: 10-V-Schiene Ende   1.2 V (max 1.2) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab nie | FAULT_N low nein | VGS(Q43) -0.0 V | NTC-Knoten 0.02 V
+FB-Pin offen   U36 20 ms: 10-V-Schiene Ende  41.7 V (max 41.7) | 18 V 20.4 ms, 20 V 22.6 ms, 25 V 28.4 ms, 30 V 34.0 ms, 38 V 43.0 ms | bereit ab 23.0 ms bei Bus 20.5 V | FAULT_N low nein | VGS(Q43) -41.6 V | NTC-Knoten 1.25 V
+
+Abhilfe: Suppressordiode SMBJ12A (Durchbruch 13,3 bis 14,7 V, 19,9 V bei 30,2 A -> rund 0,2 Ohm) parallel zu C301
+ohne Fehler +TVS U36 20 ms: 10-V-Schiene Ende  10.0 V (max 10.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.0 ms bei Bus 20.5 V | FAULT_N low nein | VGS(Q43) -9.9 V | NTC-Knoten 1.25 V
+R300 offen +TVS U36 20 ms: 10-V-Schiene Ende  13.5 V (max 13.5) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.0 ms bei Bus 20.6 V | FAULT_N low nein | VGS(Q43) -13.4 V | NTC-Knoten 1.25 V
+R301 kurz +TVS U36 20 ms: 10-V-Schiene Ende  13.5 V (max 13.5) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.0 ms bei Bus 20.5 V | FAULT_N low nein | VGS(Q43) -13.4 V | NTC-Knoten 1.25 V
+ohne Fehler +TVS U36 20 ms: 10-V-Schiene Ende  10.0 V (max 10.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.0 ms bei Bus 20.5 V | FAULT_N low nein | VGS(Q43) -9.9 V | NTC-Knoten 1.25 V
+R300 offen +TVS U36 20 ms: 10-V-Schiene Ende  14.9 V (max 14.9) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.0 ms bei Bus 20.6 V | FAULT_N low nein | VGS(Q43) -14.8 V | NTC-Knoten 1.25 V
+R301 kurz +TVS U36 20 ms: 10-V-Schiene Ende  14.9 V (max 14.9) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.0 ms bei Bus 20.5 V | FAULT_N low nein | VGS(Q43) -14.8 V | NTC-Knoten 1.25 V
+
+Prüfhalt: Bus nur bis 15 V
+ohne Fehler    U36 20 ms: 10-V-Schiene Ende  10.0 V (max 10.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.5 ms bei Bus 15.0 V | FAULT_N low nein | VGS(Q43) -9.9 V | NTC-Knoten 1.25 V
+D64 kurz       U36 20 ms: 10-V-Schiene Ende  15.0 V (max 15.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.3 ms bei Bus 15.0 V | FAULT_N low nein | VGS(Q43) -14.9 V | NTC-Knoten 1.25 V
+R300 offen     U36 20 ms: 10-V-Schiene Ende  14.9 V (max 15.0) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.5 ms bei Bus 15.0 V | FAULT_N low nein | VGS(Q43) -14.8 V | NTC-Knoten 1.25 V
+R301 kurz      U36 20 ms: 10-V-Schiene Ende  14.9 V (max 14.9) | 18 V -, 20 V -, 25 V -, 30 V -, 38 V - | bereit ab 23.5 ms bei Bus 15.0 V | FAULT_N low nein | VGS(Q43) -14.8 V | NTC-Knoten 1.25 V

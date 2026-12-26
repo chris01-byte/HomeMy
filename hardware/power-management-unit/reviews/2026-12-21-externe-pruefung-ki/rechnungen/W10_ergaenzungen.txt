@@ -1,0 +1,59 @@
+1) F03/bem/5 -> B10-04: Q40 mit Gate-Drain-Schluss
+   Q40 100V chopper NMOS {'1': 'CHOP_GATE', '2': 'CHOPPER_N', '3': 'CHOP_DRAIN'}
+   R320 2.20 1% {'1': 'CHOP_DRIVE_L', '2': 'CHOP_GATE'}
+   R321 47.0k 0.1% {'1': 'CHOP_GATE', '2': 'CHOP_GND'}
+   U33 4A source/8A sink driver {'1': 'CHOP_10V', '2': 'CHOP_DRIVE_H', '3': 'CHOP_DRIVE_L', '4': 'CHOP_GND', '5': 'CHOP_DISABLE', '6': 'CHOP_REQUEST'}
+   R319 10.0 0.1% {'1': 'CHOP_DRIVE_H', '2': 'CHOP_GATE'}
+   R318 10.0k 0.1% {'1': 'CHOP_10V', '2': 'CHOP_DISABLE'}
+   CHOP_GATE: ['D62.1', 'Q40.1', 'Q42.1', 'R305.1', 'R319.2', 'R320.2', 'R321.1', 'TP26.1']
+2) F03/bem/6 -> B10-01: Fuehlerleitung J14 offen
+   J14 Analog bank NTC {'1': 'CHOP_NTC', '2': 'CHOP_GND'}
+   R311 10.0k 0.1% {'1': 'CHOP_REF2V5', '2': 'CHOP_NTC'}
+   C307 100nF 50V {'1': 'CHOP_NTC', '2': 'CHOP_GND'}
+   R312 90.9k 0.1% {'1': 'CHOP_REF2V5', '2': 'CHOP_TEMP_LOW'}
+   R313 10.0k 0.1% {'1': 'CHOP_TEMP_LOW', '2': 'CHOP_GND'}
+   R314 1.00k 0.1% {'1': 'CHOP_REF2V5', '2': 'CHOP_TEMP_HIGH'}
+   R315 100k 0.1% {'1': 'CHOP_TEMP_HIGH', '2': 'CHOP_GND'}
+   R316 10.0k 0.1% {'1': 'CHOP_10V', '2': 'CHOP_THERMAL_OK'}
+   R317 100k 0.1% {'1': 'CHOP_THERMAL_OK', '2': 'CHOP_GND'}
+   D66 Analog fault OR {'1': 'CHOP_THERMAL_OK', '2': 'CHOP_FAULT_LED_K'}
+   D65 Analog fault OR {'1': 'CHOP_OV_OK', '2': 'CHOP_FAULT_LED_K'}
+   U32 Independent analog chopper/OV/NTC window {'1': 'CHOP_OV_OK', '2': 'CHOP_REQUEST', '3': 'CHOP_10V', '4': 'CHOP_REF2V5', '5': 'CHOP_SENSE', '6': 'CHOP_OV_SENSE', '7': 'CHOP_REF2V5', '8': 'CHOP_TEMP_LOW', '9': 'CHOP_NTC_CMP', '10': 'CHOP_NTC_CMP', '11': 'CHOP_TEMP_HIGH', '12': 'CHOP_GND', '13': 'CHOP_THERMAL_OK', '14': 'CHOP_THERMAL_OK'}
+   D416 BAT54S {'1': 'CHOP_GND', '2': 'CHOP_10V', '3': 'CHOP_NTC_CMP'}
+3) F06/bem/5,6 -> B19X-02: Eingaenge U10 Pin 28..32
+   U10.28 = MAIN_FAULT_ESP_N: ['R410.2', 'U10.28']
+   U10.29 = MOTION_FLT_ESP_N: ['R411.2', 'U10.29']
+   U10.30 = MOTION_TEMP_FLT_ESP_N: ['R412.2', 'U10.30']
+   U10.31 = CHOP_FAULT_ESP_N: ['R413.2', 'U10.31']
+   U10.32 = CHOP_ACTIVE_N: ['R232.2', 'TP30.1', 'U10.32', 'U35.4']
+   U10.33 = INA_ALERT_N: ['R228.2', 'U10.33', 'U11.3']
+4) U03/bem/3 -> B12-09: Pegel an IO35
+   R215 47k {'1': 'AON_3V3', '2': 'MAIN_FAULT_N'}
+   R410 330k {'1': 'MAIN_FAULT_GPIO_N', '2': 'MAIN_FAULT_ESP_N'}
+   U53 SN74LVC1G14DBVR {'1': 'unconnected-(U53-NC-Pad1)', '2': 'MAIN_FAULT_N', '3': 'LOGIC_GND', '4': 'MAIN_FAULT_ASSERTED', '5': 'AON_3V3'}
+   C243 100n {'1': 'MOTION_PERMIT_RAW', '2': 'LOGIC_GND'}
+   C401 15uF25V X5R {'1': 'MOTION_LATCH_UV_SENSE', '2': 'LOGIC_GND'}
+   R411 100k {'1': 'MOTION_FLT_N', '2': 'MOTION_FLT_ESP_N'}
+   MAIN_FAULT_N ['C407.1', 'R215.2', 'TP19.1', 'U1.12', 'U53.2', 'U60.12']
+5) L03/bem -> B17-11: D411..D414
+   D411 MBR140SF 40V 1A {'1': 'BATT_N', '2': 'LOGIC_GND'} 103.86 147.46
+   D412 MBR140SF 40V 1A {'1': 'LOGIC_GND', '2': 'BATT_N'} 98.86 145.46
+   D413 MBR140SF 40V 1A {'1': 'BATT_N', '2': 'LOGIC_GND'} 103.86 143.46
+   D414 MBR140SF 40V 1A {'1': 'LOGIC_GND', '2': 'BATT_N'} 99.26 140.66
+6) S04 -> B04-08: MAIN_EN
+   R417 100k {'1': 'AON_WAKE_EN', '2': 'MAIN_EN'}
+   R29 100k {'1': 'MAIN_EN', '2': 'BATT_N'}
+   R28 10K 0.1% 25ppm/K {'1': 'MAIN_OV', '2': 'BATT_N'}
+   C204 1u {'1': 'WAKE_PDT', '2': 'LOGIC_GND'}
+   U51 TPS3431SDRBR {'1': 'V3V3', '2': 'unconnected-(U51-CWD-Pad2)', '3': 'V3V3', '4': 'LOGIC_GND', '5': 'V3V3', '6': 'ESP_WDI', '7': 'ESP_WDO_N', '8': 'unconnected-(U51-ENOUT-Pad8)', '9': 'LOGIC_GND'}
+   C245 1n {'1': 'CHASSIS', '2': 'LOGIC_GND'}
+   R245 1M {'1': 'CHASSIS', '2': 'LOGIC_GND'}
+   MAIN_EN ['R29.1', 'R417.2', 'U1.6', 'U1.7']
+7) F05/bem/4 -> B07-08: U22
+   SN74LVC1G32DBVR {'1': 'STARTUP_GRANT', '2': 'ESP_MAIN_HOLD_AON', '3': 'LOGIC_GND', '4': 'KILL_HOLD_OR', '5': 'AON_3V3'} | U15 LT3014BIS5#TRPBF {'1': 'AON_LDO_IN', '2': 'LOGIC_GND', '3': 'unconnected-(U15-NC-Pad3)', '4': 'AON_FB', '5': 'AON_3V3'}
+8) TP7/TP8 (ZP7/bem/2 -> B11-11)
+   TP7 {'1': 'MOTION_KELVIN_P'}
+   TP8 {'1': 'MOTION_KELVIN_N'}
+   TP22 {'1': 'MOTION_FLT_N'}
+   TP23 {'1': 'MOTION_TEMP_FLT_N'}
+   TP29 {'1': 'CHOP_FAULT_N'}

@@ -1,0 +1,8 @@
+Gesamtstrom 50 A, Stromanteile in A (gleichmäßig wären 16,67 A)
+  alle 0,78 mOhm (25 °C typ), Kupfer 20 °C         Q1 16.21 Q2 16.92 Q3 16.87 Q4 17.35 Q5 16.83 Q6 15.81 | größter Anteil  4.1 % über Mittel | RSH1->RSH2 45.88 mV = 0.918 mOhm | V(A)-V(C) an U1 15.13 mV | Pmax 0.23 W
+  alle 1,2 mOhm (100 °C typ), Kupfer 80 °C         Q1 16.26 Q2 16.88 Q3 16.86 Q4 17.26 Q5 16.81 Q6 15.93 | größter Anteil  3.6 % über Mittel | RSH1->RSH2 64.26 mV = 1.285 mOhm | V(A)-V(C) an U1 22.55 mV | Pmax 0.36 W
+  alle 1,6 mOhm (100 °C max), Kupfer 80 °C         Q1 16.33 Q2 16.83 Q3 16.84 Q4 17.15 Q5 16.77 Q6 16.07 | größter Anteil  2.9 % über Mittel | RSH1->RSH2 77.60 mV = 1.552 mOhm | V(A)-V(C) an U1 29.18 mV | Pmax 0.47 W
+  Q2 0,62 mOhm, übrige 0,99 mOhm (25 °C)           Q1 14.07 Q2 21.22 Q3 14.72 Q4 17.27 Q5 16.90 Q6 15.83 | größter Anteil 27.3 % über Mittel | RSH1->RSH2 50.24 mV = 1.005 mOhm | V(A)-V(C) an U1 18.45 mV | Pmax 0.30 W
+  Q5 0,62 mOhm, übrige 0,99 mOhm (25 °C)           Q1 16.19 Q2 16.97 Q3 16.84 Q4 15.04 Q5 21.21 Q6 13.75 | größter Anteil 27.3 % über Mittel | RSH1->RSH2 50.25 mV = 1.005 mOhm | V(A)-V(C) an U1 16.11 mV | Pmax 0.29 W
+  Q2 und Q5 0,62 mOhm, übrige 0,99 mOhm            Q1 13.98 Q2 21.34 Q3 14.68 Q4 15.04 Q5 21.34 Q6 13.62 | größter Anteil 28.1 % über Mittel | RSH1->RSH2 47.57 mV = 0.951 mOhm | V(A)-V(C) an U1 15.95 mV | Pmax 0.28 W
+  Q1 offen (hochohmig gelötet), übrige 0,78 mOhm   Q1  0.00 Q2 26.04 Q3 23.96 Q4 15.75 Q5 17.22 Q6 17.03 | größter Anteil 56.2 % über Mittel | RSH1->RSH2 54.56 mV = 1.091 mOhm | V(A)-V(C) an U1 16.33 mV | Pmax 0.53 W

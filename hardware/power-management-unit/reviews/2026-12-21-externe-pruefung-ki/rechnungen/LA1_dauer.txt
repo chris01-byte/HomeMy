@@ -1,0 +1,8 @@
+SYS Motion aus  15 nH typ  IN3 min -3.9 V, unter -0,3 V 0.66 us; IN4 min -4.5 V, 0.93 us; CS- von U2 min -2.3 V, unter -1 V 0.71 us
+SYS Motion aus  2 nH hart  IN3 min -5.6 V, unter -0,3 V 0.35 us; IN4 min -6.7 V, 0.42 us; CS- von U2 min 3.5 V, unter -1 V 0.00 us
+SYS Motion aus  5 nH typ   IN3 min -7.0 V, unter -0,3 V 0.62 us; IN4 min -7.5 V, 0.70 us; CS- von U2 min 1.1 V, unter -1 V 0.00 us
+SYS Motion aus  30 nH typ  IN3 min -1.6 V, unter -0,3 V 0.44 us; IN4 min -2.5 V, 0.82 us; CS- von U2 min -2.8 V, unter -1 V 1.86 us
+SYS Motion an   15 nH typ  IN3 min 1.3 V, unter -0,3 V 0.00 us; IN4 min 0.1 V, 0.00 us; CS- von U2 min 5.4 V, unter -1 V 0.00 us
+SYS Motion an   2 nH hart  IN3 min -3.5 V, unter -0,3 V 0.27 us; IN4 min -4.6 V, 0.34 us; CS- von U2 min 8.4 V, unter -1 V 0.00 us
+SYS Motion an   5 nH typ   IN3 min -4.7 V, unter -0,3 V 0.49 us; IN4 min -5.1 V, 0.55 us; CS- von U2 min 6.5 V, unter -1 V 0.00 us
+SYS Motion an   30 nH typ  IN3 min 8.5 V, unter -0,3 V 0.00 us; IN4 min 7.1 V, 0.00 us; CS- von U2 min 7.6 V, unter -1 V 0.00 us

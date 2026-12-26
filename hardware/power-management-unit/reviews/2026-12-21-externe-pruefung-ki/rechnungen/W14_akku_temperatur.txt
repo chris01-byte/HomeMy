@@ -1,0 +1,98 @@
+W14 Akkutemperatur
+Oberfläche 0.1256 m²; Wärmeleitwert 0.63 W/K (5) bis 1.26 W/K (10 W/m²K); Wärmekapazität 3,0/3,4/3,8 kJ/K
+Zeitkonstante 90 min (5) bzw. 45 min (10)
+
+1. Reichweite: Wie lange reicht der Akku?
+  10 A: leer nach 105.0 min, von 100 % auf 20 % nach  84.0 min, von 95 % auf 20 % nach  78.8 min
+  15 A: leer nach  70.0 min, von 100 % auf 20 % nach  56.0 min, von 95 % auf 20 % nach  52.5 min
+  25 A: leer nach  42.0 min, von 100 % auf 20 % nach  33.6 min, von 95 % auf 20 % nach  31.5 min
+  45 A: leer nach  23.3 min, von 100 % auf 20 % nach  18.7 min, von 95 % auf 20 % nach  17.5 min
+  50 A: leer nach  21.0 min, von 100 % auf 20 % nach  16.8 min, von 95 % auf 20 % nach  15.8 min
+  30 min bei 45 A sind also mit diesem Akku nicht möglich (22,5 Ah); gerechnet wird bis 20 % (18,7 min).
+
+2. Erwärmung (min: 3,8 kJ/K und h 10; typ: 3,4 und 7,5; max: 3,0 kJ/K und h 5; dazu adiabatisch mit 3,4 kJ/K)
+   Strom  Dauer   R     Verlust   dT min  typ   max   adiab.   | Akku bei 25 °C Umgebung typ (max) | bei 40 °C typ (max)
+    25 A  30.0 min   60 mΩ   37.5 W   13.4  15.6  18.7    19.9 K |  40.6 ( 43.7) °C |  55.6 ( 58.7) °C
+    25 A  30.0 min   80 mΩ   50.0 W   17.9  20.8  25.0    26.5 K |  45.8 ( 50.0) °C |  60.8 ( 65.0) °C
+    25 A  30.0 min  100 mΩ   62.5 W   22.3  26.1  31.2    33.1 K |  51.1 ( 56.2) °C |  66.1 ( 71.2) °C
+    45 A  18.7 min   60 mΩ  121.5 W   29.9  34.4  40.4    40.0 K |  59.4 ( 65.4) °C |  74.4 ( 80.4) °C
+    45 A  18.7 min   80 mΩ  162.0 W   39.9  45.9  53.9    53.4 K |  70.9 ( 78.9) °C |  85.9 ( 93.9) °C
+    45 A  18.7 min  100 mΩ  202.5 W   49.9  57.4  67.4    66.7 K |  82.4 ( 92.4) °C |  97.4 (107.4) °C
+    45 A  23.3 min   60 mΩ  121.5 W   35.8  41.5  49.1    50.0 K |  66.5 ( 74.1) °C |  81.5 ( 89.1) °C
+    45 A  23.3 min   80 mΩ  162.0 W   47.8  55.3  65.5    66.7 K |  80.3 ( 90.5) °C |  95.3 (105.5) °C
+    45 A  23.3 min  100 mΩ  202.5 W   59.7  69.1  81.9    83.4 K |  94.1 (106.9) °C | 109.1 (121.9) °C
+    45 A  10.0 min   60 mΩ  121.5 W   17.4  19.8  22.8    21.4 K |  44.8 ( 47.8) °C |  59.8 ( 62.8) °C
+    45 A  10.0 min   80 mΩ  162.0 W   23.2  26.3  30.4    28.6 K |  51.3 ( 55.4) °C |  66.3 ( 70.4) °C
+    45 A  10.0 min  100 mΩ  202.5 W   29.0  32.9  38.1    35.7 K |  57.9 ( 63.1) °C |  72.9 ( 78.1) °C
+    15 A  56.0 min   60 mΩ   13.5 W    7.2   8.7  10.9    13.3 K |  33.7 ( 35.9) °C |  48.7 ( 50.9) °C
+    15 A  56.0 min   80 mΩ   18.0 W    9.6  11.6  14.5    17.8 K |  36.6 ( 39.5) °C |  51.6 ( 54.5) °C
+    15 A  56.0 min  100 mΩ   22.5 W   12.0  14.5  18.1    22.2 K |  39.5 ( 43.1) °C |  54.5 ( 58.1) °C
+    10 A  84.0 min   60 mΩ    6.0 W    3.9   4.8   6.2     8.9 K |  29.8 ( 31.2) °C |  44.8 ( 46.2) °C
+    10 A  84.0 min   80 mΩ    8.0 W    5.2   6.4   8.3    11.9 K |  31.4 ( 33.3) °C |  46.4 ( 48.3) °C
+    10 A  84.0 min  100 mΩ   10.0 W    6.5   8.0  10.4    14.8 K |  33.0 ( 35.4) °C |  48.0 ( 50.4) °C
+
+3. Zeit bis 45 °C (Ladegrenze) und 60 °C (Entladegrenze), typ (h 7,5; 3,4 kJ/K)
+   Umgebung 25 °C, 15 A:  60 mΩ: nie  / nie  min;  80 mΩ: nie  / nie  min;  100 mΩ: 109.2 / nie  min   (bis 20 % Ladung 56.0 min)
+   Umgebung 25 °C, 25 A:  60 mΩ: 42.0 / 127.0 min;  80 mΩ: 28.4 / 64.8 min;  100 mΩ: 21.6 / 45.1 min   (bis 20 % Ladung 33.6 min)
+   Umgebung 25 °C, 45 A:  60 mΩ: 10.1 / 19.0 min;  80 mΩ:  7.4 / 13.7 min;  100 mΩ:  5.9 / 10.7 min   (bis 20 % Ladung 18.7 min)
+   Umgebung 40 °C, 15 A:  60 mΩ: 25.8 / nie  min;  80 mΩ: 18.2 / nie  min;  100 mΩ: 14.1 / 109.2 min   (bis 20 % Ladung 56.0 min)
+   Umgebung 40 °C, 25 A:  60 mΩ:  8.1 / 42.0 min;  80 mΩ:  6.0 / 28.4 min;  100 mΩ:  4.7 / 21.6 min   (bis 20 % Ladung 33.6 min)
+   Umgebung 40 °C, 45 A:  60 mΩ:  2.4 / 10.1 min;  80 mΩ:  1.8 /  7.4 min;  100 mΩ:  1.4 /  5.9 min   (bis 20 % Ladung 18.7 min)
+
+4. Dauernd zulässiger Effektivstrom, damit der Akku unter 45 °C bzw. 60 °C bleibt (eingeschwungen)
+   Umgebung 25 °C, 60 mΩ:  h 5: 14.5 A / 19.1 A;  h 10: 20.5 A / 27.1 A
+   Umgebung 25 °C, 80 mΩ:  h 5: 12.5 A / 16.6 A;  h 10: 17.7 A / 23.4 A
+   Umgebung 25 °C, 100 mΩ:  h 5: 11.2 A / 14.8 A;  h 10: 15.8 A / 21.0 A
+   Umgebung 30 °C, 60 mΩ:  h 5: 12.5 A / 17.7 A;  h 10: 17.7 A / 25.1 A
+   Umgebung 30 °C, 80 mΩ:  h 5: 10.8 A / 15.3 A;  h 10: 15.3 A / 21.7 A
+   Umgebung 30 °C, 100 mΩ:  h 5:  9.7 A / 13.7 A;  h 10: 13.7 A / 19.4 A
+   Umgebung 40 °C, 60 mΩ:  h 5:  7.2 A / 14.5 A;  h 10: 10.2 A / 20.5 A
+   Umgebung 40 °C, 80 mΩ:  h 5:  6.3 A / 12.5 A;  h 10:  8.9 A / 17.7 A
+   Umgebung 40 °C, 100 mΩ:  h 5:  5.6 A / 11.2 A;  h 10:  7.9 A / 15.8 A
+
+5. Abkühlen vor dem Laden: Zeit, bis der Akku wieder 45 °C (40 °C) hat, Verbrauch dabei 25 bis 65 W aus dem Akku
+   von 50 °C bei 25 °C Umgebung:  h 5:   20 min (Entnahme    8 bis   22 Wh);  h 10:   10 min (Entnahme    4 bis   11 Wh)
+   von 50 °C bei 30 °C Umgebung:  h 5:   26 min (Entnahme   11 bis   28 Wh);  h 10:   13 min (Entnahme    5 bis   14 Wh)
+   von 50 °C bei 40 °C Umgebung:  h 5:   63 min (Entnahme   26 bis   68 Wh);  h 10:   31 min (Entnahme   13 bis   34 Wh)
+   von 55 °C bei 25 °C Umgebung:  h 5:   37 min (Entnahme   15 bis   40 Wh);  h 10:   18 min (Entnahme    8 bis   20 Wh)
+   von 55 °C bei 30 °C Umgebung:  h 5:   46 min (Entnahme   19 bis   50 Wh);  h 10:   23 min (Entnahme   10 bis   25 Wh)
+   von 55 °C bei 40 °C Umgebung:  h 5:   99 min (Entnahme   41 bis  107 Wh);  h 10:   50 min (Entnahme   21 bis   54 Wh)
+   von 60 °C bei 25 °C Umgebung:  h 5:   51 min (Entnahme   21 bis   55 Wh);  h 10:   25 min (Entnahme   11 bis   27 Wh)
+   von 60 °C bei 30 °C Umgebung:  h 5:   63 min (Entnahme   26 bis   68 Wh);  h 10:   31 min (Entnahme   13 bis   34 Wh)
+   von 60 °C bei 40 °C Umgebung:  h 5:  125 min (Entnahme   52 bis  136 Wh);  h 10:   63 min (Entnahme   26 bis   68 Wh)
+   von 70 °C bei 25 °C Umgebung:  h 5:   73 min (Entnahme   30 bis   79 Wh);  h 10:   37 min (Entnahme   15 bis   40 Wh)
+   von 70 °C bei 30 °C Umgebung:  h 5:   89 min (Entnahme   37 bis   96 Wh);  h 10:   44 min (Entnahme   18 bis   48 Wh)
+   von 70 °C bei 40 °C Umgebung:  h 5:  162 min (Entnahme   67 bis  175 Wh);  h 10:   81 min (Entnahme   34 bis   88 Wh)
+   Zum Vergleich: 20 % Ladung = 126 Wh, von Stufe 2 (33,0 V) bis Stufe 3 (31,5 V) je nach Zelle rund 5 bis 15 % = 30 bis 95 Wh.
+
+6. Wärme beim Laden mit 2 A und 5 A: Verlust I²R ist klein
+   2 A: 0.24 bis 0.40 W, eingeschwungen 0.19 bis 0.64 K; die Grenze 45 °C trifft also nur Umgebung und Vorgeschichte.
+   5 A: 1.50 bis 2.50 W, eingeschwungen 1.19 bis 3.98 K; die Grenze 45 °C trifft also nur Umgebung und Vorgeschichte.
+
+7. Zellstrom: 45 A / 7 = 6.4 A je Zelle (2.6 C); 2 A Laden = 0.29 A je Zelle (0.11 C); 5 A = 0.71 A (0.29 C)
+
+8. Mit den verbindlichen Randbedingungen (W02, Fassung 1): Widerstand nur des Akkus selbst (Zellen im Sekundenbereich, BMS, Verbinder; ohne Kabel, Sicherung, Klemmen)
+   neu 25 °C:      25 / 50 / 112 mΩ
+   gealtert 25 °C: 25 / 70 / 209 mΩ   -> die 60 bis 100 mΩ des Auftrags liegen zwischen „neu typisch“ und „gealtert ungünstig“
+   Wärmeübergang 12 / 7 / 4 W/(m² K), Wärmekapazität 3,8 / 3,4 / 3,0 kJ/K, Zellwiderstand mit Temperaturgang (warm kleiner)
+   Diffusion über 10 s hinaus (macht den Widerstand größer) und Entropiewärme sind nicht enthalten.
+   Umgebung 25 °C, Start mit Umgebungstemperatur
+     neu      15 A 56.0 min:  27.7 /  32.2 /  45.0 °C (min/typ/max);  45 °C nach  nie/ nie/55.8 min;  60 °C nach  nie/ nie/ nie min
+     neu      25 A 30.0 min:  30.1 /  37.6 /  58.0 °C (min/typ/max);  45 °C nach  nie/ nie/16.7 min;  60 °C nach  nie/ nie/ nie min
+     neu      45 A 18.7 min:  36.3 /  51.7 /  93.6 °C (min/typ/max);  45 °C nach  nie/13.2/ 4.8 min;  60 °C nach  nie/ nie/ 8.8 min
+     gealtert 15 A 56.0 min:  27.7 /  34.9 /  61.1 °C (min/typ/max);  45 °C nach  nie/ nie/26.1 min;  60 °C nach  nie/ nie/53.7 min
+     gealtert 25 A 30.0 min:  30.1 /  42.3 /  84.7 °C (min/typ/max);  45 °C nach  nie/ nie/ 8.6 min;  60 °C nach  nie/ nie/16.1 min
+     gealtert 45 A 18.7 min:  36.3 /  61.6 / 150.1 °C (min/typ/max);  45 °C nach  nie/ 9.2/ 2.6 min;  60 °C nach  nie/17.7/ 4.7 min
+   Umgebung 40 °C, Start mit Umgebungstemperatur
+     neu      15 A 56.0 min:  42.4 /  46.7 /  59.2 °C (min/typ/max);  45 °C nach  nie/36.4/11.7 min;  60 °C nach  nie/ nie/ nie min
+     neu      25 A 30.0 min:  44.7 /  51.9 /  72.0 °C (min/typ/max);  45 °C nach  nie/10.9/ 4.1 min;  60 °C nach  nie/ nie/17.6 min
+     neu      45 A 18.7 min:  50.6 /  65.7 / 107.4 °C (min/typ/max);  45 °C nach  7.8/ 3.2/ 1.2 min;  60 °C nach  nie/14.0/ 5.1 min
+     gealtert 15 A 56.0 min:  42.4 /  49.3 /  75.0 °C (min/typ/max);  45 °C nach  nie/23.9/ 6.2 min;  60 °C nach  nie/ nie/27.7 min
+     gealtert 25 A 30.0 min:  44.7 /  56.4 /  98.5 °C (min/typ/max);  45 °C nach  nie/ 7.7/ 2.2 min;  60 °C nach  nie/ nie/ 9.1 min
+     gealtert 45 A 18.7 min:  50.6 /  75.5 / 163.8 °C (min/typ/max);  45 °C nach  7.8/ 2.3/ 0.7 min;  60 °C nach  nie/ 9.8/ 2.8 min
+   Dauerstrom (Effektivwert), bei dem der Akku eingeschwungen gerade 45 °C bzw. 60 °C erreicht:
+     25 °C, neu     : 45 °C bei 37.1 / 19.8 / 10.0 A;  60 °C bei 49.7 / 26.5 / 13.4 A  (günstig/typ/ungünstig)
+     25 °C, gealtert: 45 °C bei 37.1 / 16.8 /  7.3 A;  60 °C bei 49.7 / 22.5 /  9.8 A  (günstig/typ/ungünstig)
+     40 °C, neu     : 45 °C bei 18.5 /  9.9 /  5.0 A;  60 °C bei 37.6 / 20.0 / 10.1 A  (günstig/typ/ungünstig)
+     40 °C, gealtert: 45 °C bei 18.5 /  8.4 /  3.7 A;  60 °C bei 37.6 / 17.0 /  7.4 A  (günstig/typ/ungünstig)
+   Leistung dazu bei 36 V: 10 A = 360 W, 15 A = 540 W, 25 A = 900 W, 45 A = 1620 W.

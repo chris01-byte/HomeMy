@@ -1,0 +1,1094 @@
+{
+ "bezugsmasse": {
+  "stuecke": 241,
+  "loetflaechen": [
+   "C1.2",
+   "C13.2",
+   "C20.2",
+   "C21.2",
+   "C25.2",
+   "C26.2",
+   "C28.2",
+   "C505.2",
+   "C506.2",
+   "C6.2",
+   "C7.2",
+   "C8.2",
+   "Q11.2",
+   "R24.2",
+   "R26.2",
+   "R28.2",
+   "R29.2",
+   "R31.2",
+   "R33.2",
+   "R36.2",
+   "R39.2",
+   "R40.2",
+   "R400.2",
+   "R42.2",
+   "R44.2",
+   "R46.2",
+   "R48.2",
+   "R50.2",
+   "R52.2",
+   "R54.2",
+   "R56.2",
+   "R58.2",
+   "R59.2",
+   "R61.2",
+   "R64.2",
+   "U1.13",
+   "U1.16",
+   "U2.2",
+   "U2.6",
+   "U3.8",
+   "U4.25",
+   "U4.8"
+  ]
+ },
+ "kuehlflaechen": {
+  "U3": {
+   "vias": 6,
+   "an_in2": 6
+  },
+  "U4": {
+   "vias": 6,
+   "an_in2": 6
+  }
+ },
+ "inseln": [
+  {
+   "netz": "ARM_L_N",
+   "lage": "F",
+   "flaeche_mm2": 1518.0,
+   "vias_08": 20,
+   "vias_06": 0,
+   "bohrungen": 17,
+   "bauteile": [
+    "J4",
+    "NT1"
+   ],
+   "bereich_mm": [
+    207.0,
+    43.0,
+    271.0,
+    114.0
+   ]
+  },
+  {
+   "netz": "ARM_L_N",
+   "lage": "B",
+   "flaeche_mm2": 1518.2,
+   "vias_08": 20,
+   "vias_06": 0,
+   "bohrungen": 17,
+   "bauteile": [
+    "J4",
+    "NT1"
+   ],
+   "bereich_mm": [
+    207.0,
+    43.0,
+    271.0,
+    114.0
+   ]
+  },
+  {
+   "netz": "ARM_R_N",
+   "lage": "F",
+   "flaeche_mm2": 551.9,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 17,
+   "bauteile": [
+    "J6",
+    "NT2"
+   ],
+   "bereich_mm": [
+    247.5,
+    75.0,
+    271.0,
+    113.5
+   ]
+  },
+  {
+   "netz": "ARM_R_N",
+   "lage": "B",
+   "flaeche_mm2": 551.8,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 17,
+   "bauteile": [
+    "J6",
+    "NT2"
+   ],
+   "bereich_mm": [
+    247.5,
+    75.0,
+    271.0,
+    113.5
+   ]
+  },
+  {
+   "netz": "BATT_FUSED_P",
+   "lage": "F",
+   "flaeche_mm2": 560.2,
+   "vias_08": 6,
+   "vias_06": 0,
+   "bohrungen": 8,
+   "bauteile": [
+    "D1",
+    "J1",
+    "RSH1",
+    "TP1"
+   ],
+   "bereich_mm": [
+    12.0,
+    39.0,
+    37.6,
+    67.8
+   ]
+  },
+  {
+   "netz": "BATT_FUSED_P",
+   "lage": "B",
+   "flaeche_mm2": 457.1,
+   "vias_08": 6,
+   "vias_06": 0,
+   "bohrungen": 8,
+   "bauteile": [
+    "J1"
+   ],
+   "bereich_mm": [
+    12.0,
+    39.0,
+    33.0,
+    61.0
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 7.1,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D406"
+   ],
+   "bereich_mm": [
+    97.7,
+    181.1,
+    100.3,
+    183.8
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 17.1,
+   "vias_08": 2,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [
+    "C22"
+   ],
+   "bereich_mm": [
+    43.5,
+    168.1,
+    49.0,
+    171.2
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 13.5,
+   "vias_08": 2,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [
+    "C27"
+   ],
+   "bereich_mm": [
+    93.5,
+    168.1,
+    98.7,
+    170.8
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 47.6,
+   "vias_08": 6,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D501"
+   ],
+   "bereich_mm": [
+    28.8,
+    160.4,
+    35.6,
+    167.4
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 7.0,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D405"
+   ],
+   "bereich_mm": [
+    47.4,
+    164.3,
+    50.1,
+    166.9
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 40.0,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D502"
+   ],
+   "bereich_mm": [
+    89.8,
+    154.5,
+    97.5,
+    159.7
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 4587.4,
+   "vias_08": 116,
+   "vias_06": 1,
+   "bohrungen": 45,
+   "bauteile": [
+    "NT1",
+    "NT2",
+    "NT3",
+    "NT4",
+    "NT7"
+   ],
+   "bereich_mm": [
+    117.6,
+    104.0,
+    258.1,
+    154.0
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 4325.4,
+   "vias_08": 48,
+   "vias_06": 5,
+   "bohrungen": 36,
+   "bauteile": [
+    "D411",
+    "D412",
+    "D413",
+    "D414",
+    "J2",
+    "NT5",
+    "NT6",
+    "NT8",
+    "NT9",
+    "R64",
+    "TP15"
+   ],
+   "bereich_mm": [
+    8.0,
+    104.0,
+    113.2,
+    154.0
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 7.7,
+   "vias_08": 1,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    173.0,
+    105.0,
+    176.5,
+    108.8
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 35.6,
+   "vias_08": 5,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "C409",
+    "D404"
+   ],
+   "bereich_mm": [
+    103.1,
+    92.5,
+    111.5,
+    98.8
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 5.1,
+   "vias_08": 1,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "C406"
+   ],
+   "bereich_mm": [
+    157.2,
+    96.1,
+    160.0,
+    98.0
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 14.1,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "C408"
+   ],
+   "bereich_mm": [
+    118.5,
+    93.4,
+    122.0,
+    97.5
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 13.4,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "R415"
+   ],
+   "bereich_mm": [
+    207.5,
+    94.9,
+    212.7,
+    97.5
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 9.7,
+   "vias_08": 0,
+   "vias_06": 3,
+   "bohrungen": 0,
+   "bauteile": [
+    "C502",
+    "C503"
+   ],
+   "bereich_mm": [
+    183.3,
+    92.7,
+    185.8,
+    96.6
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 6.8,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "C504"
+   ],
+   "bereich_mm": [
+    42.9,
+    93.2,
+    45.1,
+    96.3
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 12.2,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "C410"
+   ],
+   "bereich_mm": [
+    93.9,
+    92.7,
+    99.0,
+    95.3
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 43.1,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D2"
+   ],
+   "bereich_mm": [
+    104.2,
+    80.7,
+    111.3,
+    86.7
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "F",
+   "flaeche_mm2": 90.7,
+   "vias_08": 16,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [
+    "D1"
+   ],
+   "bereich_mm": [
+    25.0,
+    68.3,
+    38.4,
+    76.0
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "In2",
+   "flaeche_mm2": 35.1,
+   "vias_08": 0,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    165.1,
+    93.9,
+    175.4,
+    102.4
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "In2",
+   "flaeche_mm2": 37422.0,
+   "vias_08": 218,
+   "vias_06": 63,
+   "bohrungen": 81,
+   "bauteile": [
+    "J2",
+    "NT1",
+    "NT2",
+    "NT3",
+    "NT4",
+    "NT5",
+    "NT6",
+    "NT7",
+    "NT8"
+   ],
+   "bereich_mm": [
+    1.0,
+    1.0,
+    279.0,
+    259.0
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "B",
+   "flaeche_mm2": 10000.3,
+   "vias_08": 162,
+   "vias_06": 9,
+   "bohrungen": 83,
+   "bauteile": [
+    "J2",
+    "NT1",
+    "NT2",
+    "NT3",
+    "NT4",
+    "NT5",
+    "NT6",
+    "NT7",
+    "NT8"
+   ],
+   "bereich_mm": [
+    8.0,
+    104.0,
+    259.0,
+    154.0
+   ]
+  },
+  {
+   "netz": "BATT_N",
+   "lage": "B",
+   "flaeche_mm2": 268.7,
+   "vias_08": 3,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    163.6,
+    104.0,
+    206.5,
+    110.9
+   ]
+  },
+  {
+   "netz": "BATT_SENSED_P",
+   "lage": "F",
+   "flaeche_mm2": 1825.3,
+   "vias_08": 129,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "C504",
+    "Q1",
+    "Q2",
+    "Q3",
+    "R200",
+    "RSH1",
+    "TP2"
+   ],
+   "bereich_mm": [
+    38.0,
+    19.0,
+    63.9,
+    92.0
+   ]
+  },
+  {
+   "netz": "BATT_SENSED_P",
+   "lage": "B",
+   "flaeche_mm2": 1856.2,
+   "vias_08": 129,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    38.0,
+    19.0,
+    63.9,
+    92.0
+   ]
+  },
+  {
+   "netz": "MAIN_COMMON",
+   "lage": "F",
+   "flaeche_mm2": 1294.8,
+   "vias_08": 128,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D503",
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5",
+    "Q6",
+    "TP5"
+   ],
+   "bereich_mm": [
+    64.4,
+    19.0,
+    85.6,
+    92.0
+   ]
+  },
+  {
+   "netz": "MAIN_COMMON",
+   "lage": "B",
+   "flaeche_mm2": 1551.6,
+   "vias_08": 128,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    64.2,
+    19.0,
+    85.8,
+    92.0
+   ]
+  },
+  {
+   "netz": "MOTION_BUS_P",
+   "lage": "F",
+   "flaeche_mm2": 191.2,
+   "vias_08": 0,
+   "vias_06": 0,
+   "bohrungen": 1,
+   "bauteile": [],
+   "bereich_mm": [
+    218.0,
+    203.0,
+    233.0,
+    218.0
+   ]
+  },
+  {
+   "netz": "MOTION_BUS_P",
+   "lage": "F",
+   "flaeche_mm2": 5614.8,
+   "vias_08": 223,
+   "vias_06": 0,
+   "bohrungen": 19,
+   "bauteile": [
+    "D60",
+    "J12",
+    "J3",
+    "J5",
+    "J7",
+    "J8",
+    "Q10",
+    "Q9",
+    "R415"
+   ],
+   "bereich_mm": [
+    181.1,
+    7.0,
+    278.0,
+    218.0
+   ]
+  },
+  {
+   "netz": "MOTION_BUS_P",
+   "lage": "In2",
+   "flaeche_mm2": 1900.4,
+   "vias_08": 4,
+   "vias_06": 4,
+   "bohrungen": 5,
+   "bauteile": [
+    "C312",
+    "C313",
+    "J12",
+    "J7"
+   ],
+   "bereich_mm": [
+    116.0,
+    106.0,
+    278.0,
+    218.0
+   ]
+  },
+  {
+   "netz": "MOTION_BUS_P",
+   "lage": "B",
+   "flaeche_mm2": 5405.1,
+   "vias_08": 220,
+   "vias_06": 0,
+   "bohrungen": 19,
+   "bauteile": [
+    "J12",
+    "J3",
+    "J5",
+    "J7",
+    "J8"
+   ],
+   "bereich_mm": [
+    181.1,
+    7.0,
+    278.0,
+    162.0
+   ]
+  },
+  {
+   "netz": "MOTION_COMMON",
+   "lage": "F",
+   "flaeche_mm2": 28.9,
+   "vias_08": 0,
+   "vias_06": 3,
+   "bohrungen": 0,
+   "bauteile": [
+    "C29",
+    "C9",
+    "D415"
+   ],
+   "bereich_mm": [
+    179.8,
+    101.2,
+    184.4,
+    108.0
+   ]
+  },
+  {
+   "netz": "MOTION_COMMON",
+   "lage": "F",
+   "flaeche_mm2": 26.4,
+   "vias_08": 3,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    159.4,
+    79.5,
+    167.5,
+    84.0
+   ]
+  },
+  {
+   "netz": "MOTION_COMMON",
+   "lage": "F",
+   "flaeche_mm2": 1036.8,
+   "vias_08": 130,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "Q10",
+    "Q7",
+    "Q8",
+    "Q9",
+    "TP9"
+   ],
+   "bereich_mm": [
+    159.4,
+    24.0,
+    180.8,
+    84.0
+   ]
+  },
+  {
+   "netz": "MOTION_COMMON",
+   "lage": "B",
+   "flaeche_mm2": 1258.0,
+   "vias_08": 133,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    159.2,
+    24.0,
+    180.6,
+    84.0
+   ]
+  },
+  {
+   "netz": "MOTION_SENSED_P",
+   "lage": "F",
+   "flaeche_mm2": 1903.9,
+   "vias_08": 158,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "Q7",
+    "Q8",
+    "RSH2"
+   ],
+   "bereich_mm": [
+    127.0,
+    24.0,
+    158.9,
+    84.0
+   ]
+  },
+  {
+   "netz": "MOTION_SENSED_P",
+   "lage": "B",
+   "flaeche_mm2": 1899.7,
+   "vias_08": 158,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    127.0,
+    24.0,
+    158.9,
+    84.0
+   ]
+  },
+  {
+   "netz": "SYS_BUS_P",
+   "lage": "F",
+   "flaeche_mm2": 3282.1,
+   "vias_08": 201,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "C408",
+    "C409",
+    "C410",
+    "D2",
+    "D404",
+    "D501",
+    "D502",
+    "Q4",
+    "Q5",
+    "Q6",
+    "R250",
+    "R501",
+    "RSH2",
+    "TP6"
+   ],
+   "bereich_mm": [
+    36.3,
+    19.0,
+    123.0,
+    166.5
+   ]
+  },
+  {
+   "netz": "SYS_BUS_P",
+   "lage": "B",
+   "flaeche_mm2": 2667.8,
+   "vias_08": 201,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    86.1,
+    19.0,
+    123.0,
+    92.0
+   ]
+  },
+  {
+   "netz": "SYS_BUS_DAMP",
+   "lage": "F",
+   "flaeche_mm2": 19.0,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "R501"
+   ],
+   "bereich_mm": [
+    97.0,
+    95.3,
+    103.2,
+    98.4
+   ]
+  },
+  {
+   "netz": "SYS_BUS_DAMP",
+   "lage": "B",
+   "flaeche_mm2": 71.2,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 1,
+   "bauteile": [
+    "C501"
+   ],
+   "bereich_mm": [
+    97.0,
+    97.3,
+    103.3,
+    108.6
+   ]
+  },
+  {
+   "netz": "CHOPPER_N",
+   "lage": "F",
+   "flaeche_mm2": 21.1,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D60"
+   ],
+   "bereich_mm": [
+    255.8,
+    209.6,
+    260.9,
+    213.8
+   ]
+  },
+  {
+   "netz": "CHOPPER_N",
+   "lage": "F",
+   "flaeche_mm2": 22.9,
+   "vias_08": 4,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [
+    "D61"
+   ],
+   "bereich_mm": [
+    222.1,
+    191.1,
+    227.9,
+    195.0
+   ]
+  },
+  {
+   "netz": "CHOPPER_N",
+   "lage": "F",
+   "flaeche_mm2": 70.5,
+   "vias_08": 10,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "NT10",
+    "Q40"
+   ],
+   "bereich_mm": [
+    226.0,
+    168.5,
+    240.3,
+    173.9
+   ]
+  },
+  {
+   "netz": "CHOPPER_N",
+   "lage": "B",
+   "flaeche_mm2": 3163.9,
+   "vias_08": 18,
+   "vias_06": 2,
+   "bohrungen": 11,
+   "bauteile": [
+    "NT7"
+   ],
+   "bereich_mm": [
+    117.0,
+    133.0,
+    264.0,
+    216.0
+   ]
+  },
+  {
+   "netz": "CHOP_DRAIN",
+   "lage": "F",
+   "flaeche_mm2": 923.0,
+   "vias_08": 0,
+   "vias_06": 3,
+   "bohrungen": 2,
+   "bauteile": [
+    "D61",
+    "J12",
+    "Q40"
+   ],
+   "bereich_mm": [
+    221.0,
+    154.0,
+    272.0,
+    209.0
+   ]
+  },
+  {
+   "netz": "PC_BUCK_IN_P",
+   "lage": "F",
+   "flaeche_mm2": 7.1,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    42.6,
+    172.2,
+    45.0,
+    175.1
+   ]
+  },
+  {
+   "netz": "PC_BUCK_IN_P",
+   "lage": "F",
+   "flaeche_mm2": 8.3,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D405"
+   ],
+   "bereich_mm": [
+    43.5,
+    164.3,
+    46.9,
+    166.8
+   ]
+  },
+  {
+   "netz": "PC_BUCK_IN_P",
+   "lage": "In1",
+   "flaeche_mm2": 91.7,
+   "vias_08": 6,
+   "vias_06": 1,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    40.2,
+    159.0,
+    46.2,
+    174.8
+   ]
+  },
+  {
+   "netz": "LOGIC_BUCK_IN_P",
+   "lage": "F",
+   "flaeche_mm2": 6.9,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [
+    "D406"
+   ],
+   "bereich_mm": [
+    93.7,
+    181.6,
+    96.3,
+    184.3
+   ]
+  },
+  {
+   "netz": "LOGIC_BUCK_IN_P",
+   "lage": "F",
+   "flaeche_mm2": 7.1,
+   "vias_08": 4,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    92.6,
+    172.2,
+    95.0,
+    175.1
+   ]
+  },
+  {
+   "netz": "LOGIC_BUCK_IN_P",
+   "lage": "B",
+   "flaeche_mm2": 70.0,
+   "vias_08": 2,
+   "vias_06": 0,
+   "bohrungen": 0,
+   "bauteile": [],
+   "bereich_mm": [
+    90.2,
+    178.0,
+    96.2,
+    189.7
+   ]
+  }
+ ],
+ "fehler": []
+}

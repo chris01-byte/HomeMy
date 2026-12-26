@@ -1,0 +1,27 @@
+referenzen,stueck,teilenummer,wert,footprint,wer
+C3,1,B32524R0336K000,33uF63V10% PET film,C_Rect_L31.5mm_W13mm_P27.5mm,von Hand (bedrahtet)
+C10,1,B32522C0106J000,10uF63V5% PET film,C_Rect_L31.5mm_W13mm_P27.5mm_P15mm,von Hand (bedrahtet)
+C244,1,C0805C103K5RACTU,10n,C_0805_2012Metric,nicht bestückt
+C246,1,EEU-FR1A102,1000u 10V,CP_Radial_D10.0mm_P5.00mm,von Hand (bedrahtet)
+C312 C313,2,EKYC101ELL471MK35S,470uF 100V20% high-ripple MOTION bulk,CP_Radial_D12.5mm_P5.00mm,von Hand (bedrahtet)
+D63,1,MBR10100-M3/4W,100V 10A resistor cable freewheel,TO-220-2_Vertical_D1.3,von Hand (bedrahtet)
+J1 J2,2,7461103,Battery M5 160A class,Wurth_7461103,einpressen
+J3,1,7461103,Left arm + M5 160A class,Wurth_7461103,einpressen
+J4,1,7461103,Left arm return M5 160A class,Wurth_7461103,einpressen
+J5,1,7461103,Right arm + M5 160A class,Wurth_7461103,einpressen
+J6,1,7461103,Right arm return M5 160A class,Wurth_7461103,einpressen
+J7,1,1776508,Drive 8A peak,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J8,1,1776508,24V lift-buck INPUT,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J9,1,1776508,12V PC-buck INPUT,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J10,1,1776508,5V logic-buck INPUT,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J11,1,1776508,5V converter OUTPUT return,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J12,1,1776508,External resistor bank,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J13,1,1776508,24V lift clamp DNP,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",nicht bestückt
+J14,1,1776508,Analog bank NTC,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J15,1,1776508,Telemetry bank NTC,"PhoenixContact_MSTB_2,5_2-GF-5,08_1x02_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J18,1,1776511,5V LED strip 5A,"PhoenixContact_MSTB_2,5_3-GF-5,08_1x03_P5.08mm_Horizontal_ThreadedFlange",von Hand (bedrahtet)
+J20,1,TSW-102-07-G-S,TSW-102-07-G-S,PinHeader_1x02_P2.54mm_Vertical,von Hand (bedrahtet)
+J21,1,TSW-105-07-G-S,TSW-105-07-G-S,PinHeader_1x05_P2.54mm_Vertical,von Hand (bedrahtet)
+J22 J23,2,TSW-103-07-G-S,TSW-103-07-G-S,PinHeader_1x03_P2.54mm_Vertical,von Hand (bedrahtet)
+R243 R244,2,RC1206FR-0760R4L,60.4,R_1206_3216Metric,nicht bestückt
+R415,1,RC2512FK-074K7L,4.7k DNP,R_2512_6332Metric,nicht bestückt

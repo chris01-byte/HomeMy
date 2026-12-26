@@ -1,0 +1,30 @@
+41 Pads aus dem Datenblatt
+BUTTON_INT_N           IO21 Pad 23  Netz BUTTON_INT_N             gleich
+TEMP_MAIN_ADC          IO1  Pad 39  Netz TEMP_MAIN_ADC            gleich
+TEMP_MOTION_ADC        IO2  Pad 38  Netz TEMP_MOTION_ADC          gleich
+CHOP_TEMP_ADC          IO4  Pad 4   Netz CHOP_TEMP_ADC            gleich
+MOTION_IMON_ADC        IO5  Pad 5   Netz MOTION_IMON_ADC          gleich
+MOTION_BUS_ADC         IO6  Pad 6   Netz MOTION_BUS_ADC           gleich
+SYS_BUS_ADC            IO7  Pad 7   Netz SYS_BUS_ADC              gleich
+MAIN_FAULT_GPIO_N      IO35 Pad 28  Netz MAIN_FAULT_ESP_N         ANDERS
+MOTION_FLT_N           IO36 Pad 29  Netz MOTION_FLT_ESP_N         ANDERS
+MOTION_TEMP_FLT_N      IO37 Pad 30  Netz MOTION_TEMP_FLT_ESP_N    ANDERS
+CHOP_FAULT_N           IO38 Pad 31  Netz CHOP_FAULT_ESP_N         ANDERS
+CHOP_ACTIVE_N          IO39 Pad 32  Netz CHOP_ACTIVE_N            gleich
+INA_ALERT_N            IO40 Pad 33  Netz INA_ALERT_N              gleich
+HALL_ADC               IO8  Pad 12  Netz HALL_ADC                 gleich
+PC_EFUSE_FAULT_GPIO_N  IO15 Pad 8   Netz PC_EFUSE_FAULT_GPIO_N    gleich
+MOTION_PERMIT_SENSE    IO47 Pad 24  Netz MOTION_PERMIT_SENSE      gleich
+CHOP_READY_GPIO_N      IO48 Pad 25  Netz CHOP_READY_GPIO_N        gleich
+MOTION_ARMED_SENSE     IO42 Pad 35  Netz MOTION_ARMED_SENSE       gleich
+ESP_MOTION_REQUEST     IO11 Pad 19  Netz ESP_MOTION_REQUEST       gleich
+ESP_MOTION_RESET       IO12 Pad 20  Netz ESP_MOTION_RESET         gleich
+ESP_WDI                IO13 Pad 21  Netz ESP_WDI                  gleich
+ESP_MAIN_HOLD          IO14 Pad 22  Netz ESP_MAIN_HOLD            gleich
+CAN_TX                 IO17 Pad 10  Netz CAN_TX                   gleich
+CAN_STB                IO41 Pad 34  Netz CAN_STB                  gleich
+CAN_RX                 IO16 Pad 9   Netz CAN_RX                   gleich
+LED_DATA_3V3           IO18 Pad 11  Netz LED_DATA_3V3             gleich
+I2C_SDA                IO9  Pad 17  Netz I2C_SDA                  gleich
+I2C_SCL                IO10 Pad 18  Netz I2C_SCL                  gleich
+übrige Pads: {'GND/1': 'LOGIC_GND', '3V3/2': 'V3V3', 'EN/3': 'ESP_CHIP_EN', 'IO19/13': 'unconnected-(U10-IO19_USB_DN', 'IO20/14': 'unconnected-(U10-IO20_USB_DP', 'IO3/15': 'unconnected-(U10-IO3_STRAP-P', 'IO46/16': 'unconnected-(U10-IO46_STRAP-', 'IO45/26': 'unconnected-(U10-IO45_STRAP-', 'IO0/27': 'ESP_BOOT_N', 'RXD0/36': 'ESP_UART_RX', 'TXD0/37': 'ESP_UART_TX', 'GND/40': 'LOGIC_GND', 'EPAD/41': 'LOGIC_GND'}

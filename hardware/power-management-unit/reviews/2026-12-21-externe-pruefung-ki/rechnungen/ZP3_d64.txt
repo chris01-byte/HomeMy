@@ -1,0 +1,18 @@
+Kabel; ohne/mit Antriebe; Eigendiode U30 | Bus-Minimum, Spitze D64, Zeit über 0,75 A, I²t, Energie
+  0.5 uH 10 mOhm, ohne Antriebe ohne U30-Diode |  -6.3 V,  3.7 A,   66 us, 4.24e-04 A²s, 1.05 mJ
+  0.5 uH 10 mOhm, ohne Antriebe mit U30-Diode  |  -6.3 V,  1.7 A,   60 us, 1.07e-04 A²s, 0.28 mJ
+  0.5 uH 10 mOhm, mit Antrieben ohne U30-Diode |  -0.8 V,  0.9 A,   49 us, 6.89e-05 A²s, 0.20 mJ
+  0.5 uH 10 mOhm, mit Antrieben mit U30-Diode  |  -0.8 V,  0.5 A,    0 us, 1.31e-05 A²s, 0.05 mJ
+  1.0 uH 15 mOhm, ohne Antriebe ohne U30-Diode |  -6.9 V,  3.4 A,   92 us, 4.99e-04 A²s, 1.25 mJ
+  1.0 uH 15 mOhm, ohne Antriebe mit U30-Diode  |  -6.9 V,  1.6 A,   84 us, 1.51e-04 A²s, 0.40 mJ
+  1.0 uH 15 mOhm, mit Antrieben ohne U30-Diode |  -1.1 V,  1.0 A,   66 us, 8.08e-05 A²s, 0.23 mJ
+  1.0 uH 15 mOhm, mit Antrieben mit U30-Diode  |  -1.1 V,  0.4 A,    0 us, 1.33e-05 A²s, 0.05 mJ
+  2.0 uH 20 mOhm, ohne Antriebe ohne U30-Diode |  -7.7 V,  3.1 A,  129 us, 6.51e-04 A²s, 1.63 mJ
+  2.0 uH 20 mOhm, ohne Antriebe mit U30-Diode  |  -7.7 V,  1.8 A,  119 us, 2.34e-04 A²s, 0.61 mJ
+  2.0 uH 20 mOhm, mit Antrieben ohne U30-Diode |  -1.9 V,  1.0 A,   74 us, 9.23e-05 A²s, 0.26 mJ
+  2.0 uH 20 mOhm, mit Antrieben mit U30-Diode  |  -1.9 V,  0.4 A,    0 us, 1.80e-05 A²s, 0.06 mJ
+  3.0 uH 10 mOhm, ohne Antriebe ohne U30-Diode | -11.6 V,  4.0 A,  184 us, 1.66e-03 A²s, 4.08 mJ
+  3.0 uH 10 mOhm, ohne Antriebe mit U30-Diode  | -11.6 V,  2.8 A,  174 us, 7.31e-04 A²s, 1.84 mJ
+  3.0 uH 10 mOhm, mit Antrieben ohne U30-Diode |  -7.4 V,  2.4 A,  243 us, 8.44e-04 A²s, 2.14 mJ
+  3.0 uH 10 mOhm, mit Antrieben mit U30-Diode  |  -7.4 V,  1.7 A,  160 us, 3.82e-04 A²s, 1.00 mJ
+Vergleich: 0,75 A als Sinushalbwelle 8,3 ms: 2.3e-03 A²s; Dauerverlust zulässig 0,27 W (FR-4), 370 K/W

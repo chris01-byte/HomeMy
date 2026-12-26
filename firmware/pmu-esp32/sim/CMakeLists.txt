@@ -1,0 +1,10 @@
+# Simulated PMU for Linux:  cmake -S sim -B build/sim && cmake --build build/sim && ./build/sim/pmu_sim
+cmake_minimum_required(VERSION 3.16)
+project(pmu_sim C)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+add_compile_options(-Wall -Wextra -Werror -O2)
+add_subdirectory(../components/pmu_core pmu_core)
+add_executable(pmu_sim pmu_sim.c)
+target_link_libraries(pmu_sim pmu_core m)

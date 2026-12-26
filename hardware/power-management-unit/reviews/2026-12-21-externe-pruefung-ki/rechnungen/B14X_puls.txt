@@ -1,0 +1,17 @@
+Start 50 A                                     P= 15.4 W  max  96.8 °C (128.5|50.5 F)  RSH1 87/90 RSH2 93/97 Q1-6 79..85 Q7-10 94/93/87/85 TH20 81 TH21 86 Q11 85 J1 82 J2 60 J3 74 J4 67 J5 69 J6 64 Mittel 61.2
+Bauteilkapazitäten mit
+  97 A 0.25 s: Klemme RSH1 95, RSH2 102; Element RSH1 118, RSH2 124; F.Cu max 102; Q7 Fahne 96 (Tj 97); Q1 83 °C
+  97 A 0.50 s: Klemme RSH1 99, RSH2 105; Element RSH1 128, RSH2 134; F.Cu max 105; Q7 Fahne 98 (Tj 99); Q1 83 °C
+  97 A 0.75 s: Klemme RSH1 101, RSH2 107; Element RSH1 134, RSH2 141; F.Cu max 107; Q7 Fahne 99 (Tj 100); Q1 84 °C
+   11 s
+ 134 A 0.25 s: Klemme RSH1 102, RSH2 108; Element RSH1 138, RSH2 145; F.Cu max 108; Q7 Fahne 99 (Tj 101); Q1 84 °C
+ 134 A 0.50 s: Klemme RSH1 110, RSH2 116; Element RSH1 162, RSH2 168; F.Cu max 116; Q7 Fahne 102 (Tj 104); Q1 85 °C
+ 134 A 0.75 s: Klemme RSH1 115, RSH2 121; Element RSH1 176, RSH2 182; F.Cu max 121; Q7 Fahne 105 (Tj 107); Q1 86 °C
+   11 s
+ 150 A 0.25 s: Klemme RSH1 106, RSH2 112; Element RSH1 150, RSH2 156; F.Cu max 112; Q7 Fahne 100 (Tj 102); Q1 84 °C
+ 150 A 0.50 s: Klemme RSH1 116, RSH2 121; Element RSH1 179, RSH2 186; F.Cu max 121; Q7 Fahne 105 (Tj 107); Q1 85 °C
+ 150 A 0.75 s: Klemme RSH1 123, RSH2 128; Element RSH1 198, RSH2 204; F.Cu max 128; Q7 Fahne 109 (Tj 111); Q1 87 °C
+ 150 A 1.00 s: Klemme RSH1 128, RSH2 132; Element RSH1 210, RSH2 215; F.Cu max 132; Q7 Fahne 112 (Tj 114); Q1 88 °C
+ 150 A 2.00 s: Klemme RSH1 140, RSH2 144; Element RSH1 232, RSH2 236; F.Cu max 144; Q7 Fahne 122 (Tj 125); Q1 91 °C
+ 150 A 3.00 s: Klemme RSH1 148, RSH2 151; Element RSH1 241, RSH2 244; F.Cu max 151; Q7 Fahne 130 (Tj 133); Q1 93 °C
+   42 s

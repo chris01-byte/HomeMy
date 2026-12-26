@@ -1,6 +1,6 @@
 # 4D LiDAR on the HomeMy tower
 
-Status: accepted by the owner on 2026-12-20: Unitree L2 at mount A, hybrid navigation. No sensor is purchased or mounted yet, and no driver or runtime code exists.
+Status: accepted by the owner on 2026-12-20: Unitree L2 at mount A, hybrid navigation. Depth, height and wedge of the mount were replaced on 2026-12-22 by [the opening in the tower front](2026-12-22-l2-in-tower-front.md); the figures below describe the first position.
 
 ## Context
 

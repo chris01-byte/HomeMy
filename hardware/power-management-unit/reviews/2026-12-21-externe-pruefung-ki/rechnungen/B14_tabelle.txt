@@ -1,0 +1,30 @@
+Abschnitt                        Netz           Breite je Lage mm (F/I1/I2/B)                A mm²  Strom: J mittel, dT IPC-2221 (außen/innen), dT IPC-2152
+ARM_L_N senkrechter Teil         ARM_L_N        12.0 / 0.0 / 0.0 / 12.0                      1.680  25 A: 15 A/mm², 4 K, 20 K; 50 A: 30 A/mm², 17 K, 72 K
+ARM_L_N waagerecht               ARM_L_N        12.0 / 0.0 / 0.0 / 12.0                      1.680  25 A: 15 A/mm², 4 K, 20 K; 50 A: 30 A/mm², 17 K, 72 K
+ARM_R_N                          ARM_R_N        10.6 / 0.0 / 0.0 / 10.6                      1.484  25 A: 17 A/mm², 4 K, 23 K; 50 A: 34 A/mm², 21 K, 84 K
+ARM_R_N Klemme                   ARM_R_N        14.0 / 4.0 / 4.0 / 14.0                      2.243  25 A: 11 A/mm², 2 K, 15 K; 50 A: 22 A/mm², 11 K, 52 K
+BATT_N unter SYS-Abgang          BATT_N         38.4 / 0.0 / 27.1 / 28.5                     5.628  50 A: 9 A/mm², 2 K, 20 K
+BATT_N ganze Platine x=118       BATT_N         38.4 / 0.0 / 129.3 / 28.5                    9.205  50 A: 5 A/mm², 1 K, 13 K
+BATT_N x=222 (Ostteil, Arm R)    BATT_N         27.5 / 2.0 / 37.5 / 38.5                     6.001  25 A: 4 A/mm², 0 K, 6 K; 50 A: 8 A/mm², 2 K, 19 K
+Randschiene MOTION_BUS_P         MOTION_BUS_P   3.0 / 0.0 / 0.0 / 3.0                        0.420  8 A: 19 A/mm², 3 K, 10 K; 18 A: 43 A/mm², 16 K, 48 K; 25.8 A: 61 A/mm², 37 K, 102 K; 28.5 A: 68 A/mm², 47 K, 129 K
+Zulauf Randschiene               MOTION_BUS_P   4.0 / 0.0 / 0.0 / 4.0                        0.560  18 A: 32 A/mm², 10 K, 34 K; 28.5 A: 51 A/mm², 29 K, 87 K
+MOTION_BUS_P Stich J7            MOTION_BUS_P   4.0 / 0.0 / 4.0 / 4.0                        0.700  8 A: 11 A/mm², 1 K, 6 K
+MOTION_BUS_P Stich J8            MOTION_BUS_P   4.0 / 0.0 / 0.0 / 4.0                        0.560  10 A: 18 A/mm², 3 K, 12 K; 17.8 A: 32 A/mm², 10 K, 34 K
+MOTION_BUS_P Stich J12           MOTION_BUS_P   4.0 / 0.0 / 6.5 / 4.0                        0.787  10.5 A: 13 A/mm², 2 K, 9 K
+MOTION_BUS_P Schiene unter J12   MOTION_BUS_P   3.0 / 0.0 / 3.0 / 0.0                        0.315  10.5 A: 33 A/mm², 8 K, 23 K
+DRIVE_N senkrecht                DRIVE_N        8.4 / 0.0 / 0.0 / 0.0                        0.588  8 A: 14 A/mm², 1 K, 7 K
+DRIVE_N waagerecht               DRIVE_N        10.0 / 0.0 / 0.0 / 0.0                       0.700  8 A: 11 A/mm², 1 K, 6 K
+LIFT_N                           LIFT_N         0.0 / 9.0 / 9.0 / 0.0                        0.630  10 A: 16 A/mm², 11 K, 10 K; 17.8 A: 28 A/mm², 40 K, 30 K
+LIFT_N senkrecht                 LIFT_N         0.0 / 14.0 / 14.0 / 0.0                      0.980  10 A: 10 A/mm², 5 K, 7 K; 17.8 A: 18 A/mm², 19 K, 19 K
+MOTION_BUS_P Engpass J3/J5-Kopf  MOTION_BUS_P   34.0 / 0.0 / 0.0 / 34.0                      4.760  25 A: 5 A/mm², 1 K, 7 K; 50 A: 11 A/mm², 3 K, 24 K
+CHOP_DRAIN Hals an J12           CHOP_DRAIN     2.9 / 0.0 / 0.0 / 0.0                        0.204  10.5 A: 51 A/mm², 16 K, 37 K
+CHOPPER_N Hals an Q40            CHOPPER_N      0.0 / 0.0 / 0.0 / 1.4                        0.098  10.5 A: 107 A/mm², 53 K, 96 K
+CHOPPER_N Band                   CHOPPER_N      0.0 / 0.0 / 0.0 / 10.0                       0.700  10.5 A: 15 A/mm², 2 K, 10 K
+SYS_BUS_P eFuse-Zuleitung        SYS_BUS_P      4.4 / 0.0 / 0.0 / 0.0                        0.308  5 A: 16 A/mm², 1 K, 6 K
+V5V Kanal In1                    V5V            0.0 / 8.0 / 0.0 / 0.0                        0.280  5.6 A: 20 A/mm², 11 K, 8 K
+V5V an J11                       V5V            0.0 / 11.0 / 0.0 / 0.0                       0.385  5.6 A: 15 A/mm², 6 K, 6 K
+LOGIC_5V_N                       LOGIC_5V_N     0.0 / 0.0 / 0.0 / 10.9                       0.763  5.6 A: 7 A/mm², 0 K, 3 K
+PC_BUCK_IN_P In1                 PC_BUCK_IN_P   0.0 / 6.0 / 0.0 / 0.0                        0.210  3.3 A: 16 A/mm², 5 K, 4 K
+PC_N B                           PC_N           0.0 / 0.0 / 0.0 / 12.0                       0.840  3.3 A: 4 A/mm², 0 K, 1 K
+LOGIC_BUCK_IN_P B                LOGIC_BUCK_IN_P 0.0 / 0.0 / 0.0 / 6.0                        0.420  2.2 A: 5 A/mm², 0 K, 1 K
+LOGIC_BUCK_N In2                 LOGIC_BUCK_N   0.0 / 0.0 / 9.7 / 0.0                        0.338  2.2 A: 7 A/mm², 1 K, 1 K

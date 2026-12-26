@@ -1,0 +1,32 @@
+Netz                     Stecker->Diode, Stecker->Baustein
+  CAN_H                    J16.1  -> D40.1    17.1 mm   -> U13.7    42.5 mm
+  CAN_L                    J16.2  -> D40.2    18.2 mm   -> U13.6    24.1 mm
+  CAN_H                    J17.1  -> D40.1    35.9 mm   -> U13.7    61.3 mm
+  CAN_L                    J17.2  -> D40.2    42.4 mm   -> U13.6    22.5 mm
+  PB_CONNECTOR             J20.1  -> D407.1   21.1 mm   -> R205.1   15.8 mm
+  HALL_SIGNAL              J24.2  -> D402.1   12.4 mm   -> R404.1   10.0 mm
+  HALL_SUPPLY              J24.1  -> D403.1    2.9 mm   -> U401.1    8.3 mm
+  CHOP_NTC                 J14.1  -> D410.1    4.9 mm   -> R421.1  114.7 mm
+  CHOP_TEMP_CONNECTOR      J15.1  -> D408.1    5.2 mm   -> R414.1   45.2 mm
+  LED_DATA_OUT             J18.2  -> D409.1    4.5 mm   -> R248.2   14.1 mm
+  MOTION_PERMIT_SUPPLY     J22.1  -> D400.1    8.2 mm   -> R401.2    3.7 mm
+  MOTION_PERMIT_CONNECTOR  J22.2  -> D401.1    8.5 mm   -> R239.1   43.8 mm
+ohne Schutz:
+  UART_RX_CONNECTOR    J21.2  -> U65.2  59.5 mm
+  UART_TX_CONNECTOR    J21.3  -> U65.5  54.9 mm
+  ESP_BOOT_N           J21.4  -> U10.27 80.4 mm
+  ESP_CHIP_EN          J21.5  -> U29.1  32.4 mm
+  ESP_CHIP_EN          J21.5  -> U10.3  98.3 mm
+  I2C_SDA              J23.1  -> U10.17 186.1 mm
+  I2C_SDA              J23.1  -> U11.4  297.5 mm
+  I2C_SCL              J23.2  -> U10.18 160.6 mm
+  I2C_SCL              J23.2  -> U11.5  320.9 mm
+  D40.3 (LOGIC_GND): Via in 0.9 mm bei (24.2|239.8)
+  D400.2 (LOGIC_GND): Via in 0.9 mm bei (221.8|230.4)
+  D401.2 (LOGIC_GND): Via in 1.7 mm bei (220.4|236.4)
+  D402.2 (LOGIC_GND): Via in 0.9 mm bei (275.9|229.3)
+  D403.2 (LOGIC_GND): Via in 0.9 mm bei (273.6|232.5)
+  D407.2 (LOGIC_GND): Via in 0.9 mm bei (27.3|226.5)
+  D408.2 (LOGIC_GND): Via in 0.9 mm bei (264.3|189.8)
+  D409.2 (LOGIC_GND): Via in 0.9 mm bei (118.1|244.7)
+  D410.2 (CHOP_GND): Via in 1.6 mm bei (263.0|207.4)

@@ -1,0 +1,25 @@
+ZT5 – Gegenprüfung T02-02: Leitwerte zwischen offenen Lötflächen bei gleichmäßigem Belag (eigener Feldlöser, finite Differenzen)
+und kritische Leckwiderstände an MAIN_EN und WAKE_PDT.
+Nur Lötflächen haben Kontakt zum Belag; Bahnen und Flächen liegen unter Lötstopp. Kantenlagen aus platine_bauteile.json, Ecken eckig.
+Quellen: SNOSDF6 S. 6 (V(ENF) 0,41 V min, 0,7 V typ; I(EN) 55/200 nA, I(MODE) 100/160 nA), LTC2954 2954fb S. 3 (IPDT 2,4..3,6 uA).
+Flaechen um R417: [('R250.1', 'SYS_BUS_P'), ('R250.2', 'SYS_DIV_MID'), ('C247.1', 'SYS_BUS_DIV'), ('C247.2', 'LOGIC_GND'), ('R251.1', 'SYS_DIV_MID'), ('R251.2', 'SYS_BUS_DIV'), ('R417.1', 'AON_WAKE_EN'), ('R417.2', 'MAIN_EN'), ('R252.1', 'SYS_BUS_DIV'), ('R252.2', 'LOGIC_GND'), ('C10.1', 'MOTION_TMR')]
+MAIN_EN an R417.2, Leitwert mal Flaechenwiderstand: {'AON_WAKE_EN': 3.256, 'SYS_DIV_MID': 1.296, 'SYS_BUS_P': 1.006, 'MOTION_TMR': 0.504, 'LOGIC_GND': 0.117, 'SYS_BUS_DIV': 0.079}
+MAIN_EN an R29.1: {'BATT_N': 4.325, 'MAIN_OV': 2.997, 'unconnected-(U1-NC-Pad8)': 2.939, 'MAIN_ILIM_TAIL': 1.072, 'MAIN_TMR': 1.037, 'unconnected-(U1-EP_FLOAT-Pad25)': 0.816, 'MAIN_UVLO': 0.336, 'MAIN_ILIM': 0.215, 'unconnected-(U1-IMON-Pad10)': 0.088, 'unconnected-(U1-SW-Pad3)': 0.055, 'MAIN_COMMON': 0.028, 'MAIN_DGATE': 0.023}
+WAKE_PDT an U16.7 und C204.1: {'WAKE_KILL': 7.642, 'WAKE_EN_OD': 7.154, 'LOGIC_GND': 2.934, 'AON_3V3': 0.531, 'PB_LTC_N': 0.294, 'BUTTON_INT_N': 0.264, 'WAKE_ONT': 0.169}
+R417 = R29 = 100k: 36 V, 0,7 V typ    kritischer Leckwiderstand nach SYS_BUS_P 2.49 MOhm (Leckstrom 14.2 uA)
+R417 = R29 = 100k: 42 V, 0,7 V typ    kritischer Leckwiderstand nach SYS_BUS_P 2.92 MOhm (Leckstrom 14.2 uA)
+R417 = R29 = 100k: 42 V, 0,41 V min   kritischer Leckwiderstand nach SYS_BUS_P 4.98 MOhm (Leckstrom 8.4 uA)
+R417 = R29 = 100k: 30 V, 0,7 V typ    kritischer Leckwiderstand nach SYS_BUS_P 2.07 MOhm (Leckstrom 14.2 uA)
+R417 = R29 = 22k: 36 V, 0,7 V typ    kritischer Leckwiderstand nach SYS_BUS_P 0.55 MOhm (Leckstrom 63.8 uA)
+R417 = R29 = 22k: 42 V, 0,7 V typ    kritischer Leckwiderstand nach SYS_BUS_P 0.65 MOhm (Leckstrom 63.8 uA)
+R417 = R29 = 22k: 42 V, 0,41 V min   kritischer Leckwiderstand nach SYS_BUS_P 1.11 MOhm (Leckstrom 37.4 uA)
+R417 = R29 = 22k: 30 V, 0,7 V typ    kritischer Leckwiderstand nach SYS_BUS_P 0.46 MOhm (Leckstrom 63.8 uA)
+gleichmaessiger Belag um R417/R250: MAIN_EN bleibt ueber 0.70 V bei 36 V unter 4.0 MOhm je Quadrat
+gleichmaessiger Belag um R417/R250: MAIN_EN bleibt ueber 0.41 V bei 42 V unter 8.2 MOhm je Quadrat
+WAKE_PDT: I min 2.4 uA, Knoten 1.0 V: Schluss nach 3,34 V haelt den Zeitgeber unter 0.97 MOhm; nach WAKE_EN_OD (3,19 V hinter 45k) 0.87, nach WAKE_KILL (3,04 V hinter 9k) 0.84 MOhm
+WAKE_PDT: I min 2.4 uA, Knoten 1.3 V: Schluss nach 3,34 V haelt den Zeitgeber unter 0.85 MOhm; nach WAKE_EN_OD (3,19 V hinter 45k) 0.74, nach WAKE_KILL (3,04 V hinter 9k) 0.72 MOhm
+WAKE_PDT: I typ 3.0 uA, Knoten 1.0 V: Schluss nach 3,34 V haelt den Zeitgeber unter 0.78 MOhm; nach WAKE_EN_OD (3,19 V hinter 45k) 0.69, nach WAKE_KILL (3,04 V hinter 9k) 0.67 MOhm
+WAKE_PDT: I typ 3.0 uA, Knoten 1.3 V: Schluss nach 3,34 V haelt den Zeitgeber unter 0.68 MOhm; nach WAKE_EN_OD (3,19 V hinter 45k) 0.58, nach WAKE_KILL (3,04 V hinter 9k) 0.57 MOhm
+WAKE_PDT: I max 3.6 uA, Knoten 1.0 V: Schluss nach 3,34 V haelt den Zeitgeber unter 0.65 MOhm; nach WAKE_EN_OD (3,19 V hinter 45k) 0.56, nach WAKE_KILL (3,04 V hinter 9k) 0.56 MOhm
+WAKE_PDT: I max 3.6 uA, Knoten 1.3 V: Schluss nach 3,34 V haelt den Zeitgeber unter 0.57 MOhm; nach WAKE_EN_OD (3,19 V hinter 45k) 0.48, nach WAKE_KILL (3,04 V hinter 9k) 0.47 MOhm
+gleichmaessiger Belag um U16/C204: Nettostrom 24.0 V / Rs -> 2,4..3,6 uA bei Rs = 6.7..10.0 MOhm je Quadrat

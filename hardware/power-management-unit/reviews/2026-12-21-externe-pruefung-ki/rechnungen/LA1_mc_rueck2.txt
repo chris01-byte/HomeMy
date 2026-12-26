@@ -1,0 +1,18 @@
+Rück  8.6 A heute                      n 60 | U1 sperrt  87 % bei -7.8/-7.2 A | VS min 0/5/50 %: 3.1/5.8/13.0 | RSH1 min 0/5/50 %: 3.2/6.0/13.1 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 47.9
+Rück  8.6 A C1 470n                    n 60 | U1 sperrt  85 % bei -7.8/-7.2 A | VS min 0/5/50 %: 17.7/18.5/23.5 | RSH1 min 0/5/50 %: 17.7/18.6/23.6 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 47.8
+Rück  8.6 A C1 1u                      n 60 | U1 sperrt  85 % bei -7.8/-7.2 A | VS min 0/5/50 %: 20.6/20.6/25.5 | RSH1 min 0/5/50 %: 20.7/20.7/25.5 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 47.8
+Rück  8.6 A C1 1u + Puffer             n 60 | U1 sperrt  85 % bei -7.8/-7.2 A | VS min 0/5/50 %: 20.6/20.6/25.4 | RSH1 min 0/5/50 %: 20.6/20.7/25.5 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 42.8
+Rück  8.6 A CIN 2,2u+0,33              n 60 | U1 sperrt  85 % bei -7.8/-7.2 A | VS min 0/5/50 %: 23.8/24.7/29.3 | RSH1 min 0/5/50 %: 23.8/24.7/29.3 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 46.4
+Rück  8.6 A CIN 4,7u+0,33              n 60 | U1 sperrt  83 % bei -7.8/-7.2 A | VS min 0/5/50 %: 25.4/26.6/31.5 | RSH1 min 0/5/50 %: 25.4/26.6/31.5 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 46.5
+Rück 15.0 A heute                      n 60 | U1 sperrt  80 % bei -14.2/-13.6 A | VS min 0/5/50 %: -25.6/-18.0/-5.9 | RSH1 min 0/5/50 %: -25.4/-17.7/-5.7 | unter -1 V: VS 75 %, RSH1 73 % | SYS max 100 %: 54.2
+Rück 15.0 A C1 470n                    n 60 | U1 sperrt  82 % bei -14.2/-13.6 A | VS min 0/5/50 %: 4.2/7.3/13.9 | RSH1 min 0/5/50 %: 4.4/7.5/14.1 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 54.2
+Rück 15.0 A C1 1u                      n 60 | U1 sperrt  83 % bei -14.2/-13.6 A | VS min 0/5/50 %: 10.9/12.8/18.1 | RSH1 min 0/5/50 %: 11.0/12.9/18.2 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 54.2
+Rück 15.0 A C1 1u + Puffer             n 60 | U1 sperrt  82 % bei -14.2/-13.6 A | VS min 0/5/50 %: 10.9/12.8/18.1 | RSH1 min 0/5/50 %: 11.0/12.9/18.2 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 44.4
+Rück 15.0 A CIN 2,2u+0,33              n 60 | U1 sperrt  82 % bei -14.2/-13.6 A | VS min 0/5/50 %: 18.8/19.5/24.2 | RSH1 min 0/5/50 %: 18.8/19.5/24.2 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 54.2
+Rück 15.0 A CIN 4,7u+0,33              n 60 | U1 sperrt  82 % bei -14.2/-13.6 A | VS min 0/5/50 %: 22.4/23.0/27.9 | RSH1 min 0/5/50 %: 22.4/23.0/27.9 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 54.2
+Rück 20.0 A heute                      n 60 | U1 sperrt  83 % bei -19.2/-18.6 A | VS min 0/5/50 %: -52.2/-40.8/-22.1 | RSH1 min 0/5/50 %: -51.6/-40.4/-21.7 | unter -1 V: VS 100 %, RSH1 98 % | SYS max 100 %: 55.0
+Rück 20.0 A C1 470n                    n 60 | U1 sperrt  83 % bei -19.2/-18.6 A | VS min 0/5/50 %: -6.1/-1.1/6.8 | RSH1 min 0/5/50 %: -5.9/-0.9/7.0 | unter -1 V: VS  7 %, RSH1  5 % | SYS max 100 %: 55.0
+Rück 20.0 A C1 1u                      n 60 | U1 sperrt  83 % bei -19.2/-18.6 A | VS min 0/5/50 %: 4.0/7.0/13.0 | RSH1 min 0/5/50 %: 4.2/7.2/13.2 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 55.2
+Rück 20.0 A C1 1u + Puffer             n 60 | U1 sperrt  83 % bei -19.2/-18.6 A | VS min 0/5/50 %: 4.0/7.0/13.0 | RSH1 min 0/5/50 %: 4.1/7.1/13.2 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 45.6
+Rück 20.0 A CIN 2,2u+0,33              n 60 | U1 sperrt  83 % bei -19.2/-18.6 A | VS min 0/5/50 %: 14.2/15.6/20.9 | RSH1 min 0/5/50 %: 14.2/15.6/20.9 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 55.0
+Rück 20.0 A CIN 4,7u+0,33              n 60 | U1 sperrt  83 % bei -19.2/-18.6 A | VS min 0/5/50 %: 19.9/20.3/25.2 | RSH1 min 0/5/50 %: 19.9/20.3/25.2 | unter -1 V: VS  0 %, RSH1  0 % | SYS max 100 %: 54.9

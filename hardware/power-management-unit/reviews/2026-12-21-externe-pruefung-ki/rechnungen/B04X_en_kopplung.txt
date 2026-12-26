@@ -1,0 +1,17 @@
+Kapazitätsbelag über 0,15 mm Prepreg: 143 pF/m -> Kopplung 35 mm: 5.0 pF; übrige 95 mm rund 14 pF, dazu Pins EN+MODE 2 x 4 pF
+kleinster schneller Einbruch von SYS_BUS_P (< 0,3 us), der EN auf 0,7 V bzw. 0,41 V zieht: 5.2 / 6.8 V
+Werkzeug an J3/J4, 40 nH/3 mOhm    typ (5 pF gegen 22 pF)                         SYS_BUS_P min   5.8 V | EN min -0.60 V, < 0,7 V 2.02 us, < 0,41 V 1.85 us (erste 4 us)
+Werkzeug an J3/J4, 40 nH/3 mOhm    3 pF gegen 19 pF (Annahme des ersten Prüfers)  SYS_BUS_P min   5.8 V | EN min -0.60 V, < 0,7 V 1.88 us, < 0,41 V 1.66 us (erste 4 us)
+Werkzeug an J3/J4, 40 nH/3 mOhm    Kopplung hoch (7 pF gegen 20 pF)               SYS_BUS_P min   5.8 V | EN min -0.60 V, < 0,7 V 2.06 us, < 0,41 V 1.91 us (erste 4 us)
+J3/J4, 60 nH/10 mOhm               typ (5 pF gegen 22 pF)                         SYS_BUS_P min  13.7 V | EN min -0.60 V, < 0,7 V 1.93 us, < 0,41 V 1.72 us (erste 4 us)
+J3/J4, 60 nH/10 mOhm               3 pF gegen 19 pF (Annahme des ersten Prüfers)  SYS_BUS_P min  13.7 V | EN min -0.33 V, < 0,7 V 1.69 us, < 0,41 V 1.42 us (erste 4 us)
+J3/J4, 60 nH/10 mOhm               Kopplung hoch (7 pF gegen 20 pF)               SYS_BUS_P min  13.7 V | EN min -0.60 V, < 0,7 V 1.98 us, < 0,41 V 1.81 us (erste 4 us)
+Armkabel 0,3 m, 250 nH/8 mOhm      typ (5 pF gegen 22 pF)                         SYS_BUS_P min  29.9 V | EN min  0.40 V, < 0,7 V 1.07 us, < 0,41 V 0.22 us (erste 4 us)
+Armkabel 0,3 m, 250 nH/8 mOhm      3 pF gegen 19 pF (Annahme des ersten Prüfers)  SYS_BUS_P min  29.9 V | EN min  0.82 V, < 0,7 V 0.00 us, < 0,41 V 0.00 us (erste 4 us)
+Armkabel 0,3 m, 250 nH/8 mOhm      Kopplung hoch (7 pF gegen 20 pF)               SYS_BUS_P min  29.9 V | EN min -0.11 V, < 0,7 V 1.56 us, < 0,41 V 1.22 us (erste 4 us)
+Armkabel 0,6 m, 450 nH/11 mOhm     typ (5 pF gegen 22 pF)                         SYS_BUS_P min  34.7 V | EN min  0.93 V, < 0,7 V 0.00 us, < 0,41 V 0.00 us (erste 4 us)
+Armkabel 0,6 m, 450 nH/11 mOhm     3 pF gegen 19 pF (Annahme des ersten Prüfers)  SYS_BUS_P min  34.7 V | EN min  1.17 V, < 0,7 V 0.00 us, < 0,41 V 0.00 us (erste 4 us)
+Armkabel 0,6 m, 450 nH/11 mOhm     Kopplung hoch (7 pF gegen 20 pF)               SYS_BUS_P min  34.7 V | EN min  0.63 V, < 0,7 V 0.59 us, < 0,41 V 0.00 us (erste 4 us)
+Armkabel 1 m, 750 nH/15 mOhm       typ (5 pF gegen 22 pF)                         SYS_BUS_P min  37.5 V | EN min  1.21 V, < 0,7 V 0.00 us, < 0,41 V 0.00 us (erste 4 us)
+Armkabel 1 m, 750 nH/15 mOhm       3 pF gegen 19 pF (Annahme des ersten Prüfers)  SYS_BUS_P min  37.5 V | EN min  1.36 V, < 0,7 V 0.00 us, < 0,41 V 0.00 us (erste 4 us)
+Armkabel 1 m, 750 nH/15 mOhm       Kopplung hoch (7 pF gegen 20 pF)               SYS_BUS_P min  37.5 V | EN min  1.03 V, < 0,7 V 0.00 us, < 0,41 V 0.00 us (erste 4 us)

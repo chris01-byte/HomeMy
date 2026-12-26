@@ -1,0 +1,32 @@
+Wirksame Kapazität (Kurve typisch, Toleranz und Temperaturklasse als Grenzen, ohne Alterung):
+C6  0,55-0,80 V                    min  28.29  typ  41.60  max  57.41 µF
+C406 1,20-1,78 V                   min  23.85  typ  35.08  max  48.41 µF
+C401 1,24-1,78 V                   min   9.35  typ  13.74  max  18.97 µF
+C408-C410 zusammen bei 42 V        min   3.92  typ   5.58  max   7.49 µF
+C300 bei 43 V                      min   0.39  typ   0.51  max   0.64 µF
+C301 bei 10 V                      min   6.43  typ   8.40  max  10.63 µF
+
+Zeitkonstanten: R(MAIN_UVLO) 9909 Ohm, R(MOTION_UVLO, LATCH_UV) 9576 Ohm
+  C6    tau 280 / 412 / 569 ms
+  C406  tau 228 / 336 / 464 ms
+  C401  tau  89 / 132 / 182 ms
+  C6 mit Kleinsignalwert 34 µF statt 47 µF (TDK-Bild links): tau 203 (min) / 298 (typ) ms
+
+Haupt-Unterspannung ohne Leckstrom: 28.03 / 29.03 / 30.35 V
+  Riso 100 Ohm*F, 25 °C   2.13 MOhm: Verschiebung typ +0.14 V, Schwelle typ 29.17, max 30.49 V
+  Riso 100 Ohm*F, 68 °C   0.40 MOhm: Verschiebung typ +0.73 V, Schwelle typ 29.76, max 31.11 V
+  Riso 50 Ohm*F           1.06 MOhm: Verschiebung typ +0.27 V, Schwelle typ 29.30, max 30.63 V
+  Riso 25 Ohm*F           0.53 MOhm: Verschiebung typ +0.54 V, Schwelle typ 29.57, max 30.91 V
+  Riso 12,5 Ohm*F         0.27 MOhm: Verschiebung typ +1.08 V, Schwelle typ 30.11, max 31.48 V
+  Riso 50 Ohm*F, 68 °C    0.20 MOhm: Verschiebung typ +1.45 V, Schwelle typ 30.48, max 31.86 V
+  Motion-Latch 1,242 V x 23,6 = 29.31 V
+
+Auslösezeit nach Spannungssprung 36 V -> U1 (tau typ C6 412 ms, C401 132 ms):
+  U1 28 V: Motion-Latch 162/238/328 ms; Hauptschalter 416 (Kleinsignal min) 575/845/1166 ms
+  U1 27 V: Motion-Latch 122/179/247 ms; Hauptschalter 302 (Kleinsignal min) 417/614/847 ms
+  U1 25 V: Motion-Latch 84/123/170 ms; Hauptschalter 204 (Kleinsignal min) 281/414/571 ms
+  U1 20 V: Motion-Latch 48/71/98 ms; Hauptschalter 116 (Kleinsignal min) 160/236/325 ms
+
+Stützkondensatoren: 100 nF X7R 100 V (Murata -32,9 % bei 42 V): 51 / 67 / 85 nF
+  Soll LM74930 VS-GND 100 nF (Betriebsbedingung), TPS2663 IN/IN_SYS 100 nF (Betriebsbedingung), TPS4811 VS-GND 22 nF (Betriebsbedingung; Layoutregel 100 nF)
+  C2 bei 13,2 V (KEMET rund -10 %): 0.69 / 0.90 / 1.14 µF; 10 x Summe Ciss = 1.44 typ, 2.02 max µF

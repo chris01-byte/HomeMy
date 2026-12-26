@@ -1,0 +1,146 @@
+{
+ "stufen": [
+  {
+   "name": "LTC2954 Entprellen tDB,ON",
+   "min_s": 0.026,
+   "typ_s": 0.032,
+   "max_s": 0.041,
+   "herkunft": "W"
+  },
+  {
+   "name": "LTC2954 Einschaltzeit tONT (22 nF)",
+   "min_s": 0.113,
+   "typ_s": 0.142,
+   "max_s": 0.171,
+   "herkunft": "W (Formel), +-20 % A"
+  },
+  {
+   "name": "Hauptschalter U1: EN -> SYS_BUS",
+   "min_s": 0.005,
+   "typ_s": 0.05,
+   "max_s": 0.15,
+   "herkunft": "W (47 ms Gate) / A"
+  },
+  {
+   "name": "eFuse U4: UVLO -> Einschalten",
+   "min_s": 0.0018,
+   "typ_s": 0.0018,
+   "max_s": 0.0018,
+   "herkunft": "D (742 us + 49,5 us/nF x 22 nF)"
+  },
+  {
+   "name": "eFuse U4: Rampe bis 18 V (Wandler ein)",
+   "min_s": 0.0065,
+   "typ_s": 0.0079,
+   "max_s": 0.01,
+   "herkunft": "D (18 V / Steilheit)"
+  },
+  {
+   "name": "DDR-30L-5: Anlauf 120 ms + Anstieg 85 ms",
+   "min_s": 0.1,
+   "typ_s": 0.205,
+   "max_s": 0.41,
+   "herkunft": "D typ; min/max A (x0,5 / x2)"
+  },
+  {
+   "name": "U12 3,3 V eingeschwungen",
+   "min_s": 0.0001,
+   "typ_s": 0.0005,
+   "max_s": 0.002,
+   "herkunft": "A"
+  },
+  {
+   "name": "U26 TPS3839 Reset-Verzoegerung",
+   "min_s": 0.12,
+   "typ_s": 0.2,
+   "max_s": 0.35,
+   "herkunft": "D"
+  },
+  {
+   "name": "ESP32 Start bis ESP_MAIN_HOLD = 1",
+   "min_s": 0.15,
+   "typ_s": 0.4,
+   "max_s": 1.0,
+   "herkunft": "A (ROM + Bootloader + Programmstart)"
+  }
+ ],
+ "start_min": {
+  "t_EN_s": 0.139,
+  "t_HOLD_s": 0.522,
+  "HOLD_nach_WAKE_RAW_EN_s": 0.383
+ },
+ "start_typ": {
+  "t_EN_s": 0.174,
+  "t_HOLD_s": 1.039,
+  "HOLD_nach_WAKE_RAW_EN_s": 0.865
+ },
+ "start_max": {
+  "t_EN_s": 0.212,
+  "t_HOLD_s": 2.136,
+  "HOLD_nach_WAKE_RAW_EN_s": 1.924
+ },
+ "reserve_bis_fensterende_unguenstig_s": 2.88,
+ "reserve_gegen_FW10_4s7_unguenstig_s": 2.56,
+ "monte_carlo_t_HOLD_s": {
+  "p50": 1.327,
+  "p99": 1.889,
+  "max": 2.043,
+  "anteil_ueber_4s7": 0.0
+ },
+ "ESP32_startzeit_max_zulaessig_s": 3.88,
+ "aus_ohne_HOLD_nach_Tastendruck_s": [
+  4.94,
+  5.21,
+  5.48
+ ],
+ "kurzer_druck_INT_s": [
+  0.026,
+  0.032,
+  0.041
+ ],
+ "zwangsabschaltung_s": [
+  4.13,
+  6.51,
+  9.54
+ ],
+ "EW01_abschaltung_min_s": 0.372,
+ "EW01_abschaltung_typ_s": 0.639,
+ "EW01_abschaltung_max_s": 1.136,
+ "frueheste_einschaltbereitschaft_nach_akku_s": [
+  0.12,
+  0.2,
+  0.35
+ ],
+ "schwellen_V": {
+  "Software Herunterfahren (E11)": [
+   31.5,
+   31.5,
+   31.5
+  ],
+  "Hauptschalter UV fallend (POWER_STAGE)": [
+   27.97,
+   29.03,
+   30.41
+  ],
+  "SHDN-Pegel der eFuses garantiert high (A3-07)": [
+   26.39,
+   26.39,
+   26.88
+  ],
+  "BMS-Abschaltung": [
+   27.5,
+   27.5,
+   27.5
+  ],
+  "eFuse UVLO fallend": [
+   21.81,
+   22.55,
+   23.19
+  ],
+  "DDR-30L-5 Unterspannung aus": [
+   17.0,
+   17.0,
+   17.0
+  ]
+ }
+}

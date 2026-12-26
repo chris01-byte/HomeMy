@@ -1,8 +1,8 @@
 schema_version: 2
 project: HomeMy
 artifact: power_management_unit
-revision: "0.2-rev-a"
-date: "2026-09-10"
+revision: "0.3-rev-a4"
+date: "2026-12-24"
 handoff_state: complete_rev_a_prototype_authorized
 
 release_state:
@@ -25,6 +25,8 @@ status_vocabulary:
 
 source_precedence:
   - hardware/power-management-unit/requirements.yaml
+  # dated decisions of the project owner; they replace older statements of all documents below
+  - hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md
   - hardware/power-management-unit/ASTRA_PCB_HANDOFF.md
   - hardware/power-management-unit/interfaces-and-layout.md
   - docs/decisions/2026-09-10-battery-monitor-and-power-architecture.md
@@ -49,11 +51,12 @@ battery:
   BAT-003:
     status: LOCKED
     regenerative_current_into_battery_allowed: false
+    short_reverse_charge_exception_max_as_per_braking: 3   # owner decision 2026-12-23: the reverse blocking reacts late
     separate_charge_and_discharge_ports: true
   BAT-004:
     status: REV_A_ENERGIZATION_GATE
     external_main_fuse_nominal_a: 60
-    minimum_dc_voltage_rating_v: 42
+    minimum_dc_voltage_rating_v: 42                        # equals the full battery; MONTAGE.md asks for at least 58 V
     preferred_dc_voltage_rating_v: 60
     required_evidence: exact_part_and_time_current_curve
 
@@ -146,9 +149,12 @@ main_switch:
     status: PROVISIONAL
     hardware_uv_trip_v: 29.0
     hardware_uv_delay_s: 0.5
-    restart_recovery_voltage_v: 32.0
+    # holds for shallow dips only; a dip to 25 V is bridged for typically 0.35 s (0.2 to 0.8 s)
+    # owner decision 2026-12-23 (was 32.0): checked by the firmware (FW-16); the main switch alone closes from 30.8 to
+    # 33.6 V on, depending on the specimen
+    restart_recovery_voltage_v: 33.5
     input_ov_trip_range_v: [44.0, 45.0]
-    overcurrent_trip_a: 65
+    overcurrent_trip_a: 80  # owner decision 2026-12-06 (GP-16), was 65; board A2 still implements 65 A until revision A3
     overcurrent_delay_s: 0.5
     short_circuit_trip_a: 120
 
@@ -179,7 +185,7 @@ motion_switch:
   MOT-004:
     status: REV_A_DESIGN
     overcurrent_trip_a: 60
-    requested_delay_s: 0.5
+    requested_delay_s: 0.16  # owner decision E13 2026-12-07 (C10 10 uF, 0.12-0.23 s, ends before main 0.33 s); was 0.5, board A2 still implements 33 uF until revision A3
     short_circuit_trip_a: 100
     rev_a_instruction: choose_a_reliable_configurable_hardware_delay_and_document_worst_case_tolerance
     rev_b_validation: coordinate_measured_motor_transients_with_fuse_bms_and_main_trip
@@ -199,15 +205,23 @@ software_supervision:
       warn_delay_s: 1
       stop_above_a: 50
       stop_delay_s: 2
+      # immediate stop, arms may drop (E4a); the 5 s mean above 50 A stops as planned (owner decision 2026-12-23)
   SW-002:
     status: PROVISIONAL
+    # owner decision 2026-12-23: raised by 1.5 V each, so that under load the shutdown with parked arms comes before
+    # the fast dip stop (E11 2026-12-07: warning 33.5 V, dock 33.0 V, shutdown 31.5 V)
+    voltage_basis: estimated_rest_voltage_from_measured_voltage_and_current
     voltage_actions:
-      warning_below_v: 33.0
+      warning_below_v: 35.0
       warning_delay_s: 10
-      reject_tasks_below_v: 31.5
-      reject_tasks_delay_s: 5
-      shutdown_below_v: 30.5
+      return_to_dock_below_v: 34.5
+      return_to_dock_delay_s: 5
+      shutdown_below_v: 33.0
       shutdown_delay_s: 5
+    fast_dip_motion_stop:
+      measured_voltage_below_v: 31.0
+      delay_s: 0.02
+    return_to_dock_state_of_charge_below_percent: 20
   SW-003:
     status: LOCKED
     automatic_motion_after_restart: false
@@ -222,11 +236,12 @@ brake_chopper:
     populated_branch_fuse: false
   CHOP-002:
     status: REV_A_ASSUMPTION
-    resistor_configuration: two_10_ohm_100w_in_parallel
-    effective_resistance_ohm: 5.0
+    # 2026-12-18: owner decision CH-01, two 8.2 ohm instead of two 10 ohm (reserve above the 8.6 A regeneration limit).
+    resistor_configuration: two_8r2_ohm_100w_in_parallel
+    effective_resistance_ohm: 4.1
     target_documented_bank_pulse_energy_j_min: 500
-    current_at_43v_a: 8.6
-    instantaneous_power_at_43v_w: 369.8
+    current_at_43v_a: 10.5
+    instantaneous_power_at_43v_w: 451.0
     mounting: external_metal_chassis_heat_spreader
     rev_b_required_evidence:
       - measured_regenerative_energy
@@ -244,7 +259,7 @@ brake_chopper:
     off_below_v: 42.4
     on_at_v: 43.0
     warning_at_v: 43.5
-    controlled_stop_at_v: 45.0
+    motion_stop_at_v: 45.0  # immediate, arms may drop (E4a)
     hardware_motion_off_at_v: 46.0
   CHOP-005:
     status: PROVISIONAL
@@ -258,6 +273,7 @@ computer_branch:
     efuse: TPS26631
     external_buck_claimed_input_range_v: [8, 55]
     planned_output_voltage_v: 12
+    output_overvoltage_protection: tvs_5kp13a  # owner decision 2026-12-24, at the converter output; U3 then latches off
     dedicated_current_sensor: false
   PC-002:
     status: LOCKED
@@ -287,9 +303,11 @@ logic_5v_branch:
     output_voltage_v: 5.0
     minimum_continuous_output_current_a: 5.0
     software_current_limit_required: false
+    led_cable_current_limiter_a: [1.20, 1.38]  # owner decision 2026-12-24: TPS2553-1 behind J18, latches off
   LOGIC-002:
     status: REV_A_ASSUMPTION
-    exact_converter_and_pinout: null
+    exact_converter_and_pinout: mean_well_ddr_30l_5  # owner decision E5 (2026-12-16/18)
+    galvanic_isolation_required: true  # owner decision E5 2026-12-07 (GP-07): no on-board 5 V overvoltage protection; coded J11 plug
     required_module_tests:
       - startup_inrush
       - current_limit
@@ -311,13 +329,17 @@ lift_24v_branch:
     converter: external
     input_voltage_preferred_v: [20, 60]
     output_voltage_v: 24.0
+    output_overvoltage_protection: tvs_15kpa24a  # owner decision 2026-12-24, sacrificial; the motion gate then trips
     purchased_label_target_a: 10
+    # 2026-12-16: purchased module is claimed 24 V / 20 A, input up to 90 V, no type label (owner data).
+    # See reviews/2026-12-16-angaben-a1-a2-a4/README.md; values below stay as planned.
     planned_continuous_use_a_range: [4, 5]
     simultaneous_ess17_count: 2
   LIFT-002:
     status: LOCKED
     branch_efuse: false
     protection: converter_internal_ocp_plus_common_motion_gate
+    # 2026-12-16: the 20 A module no longer protects J8 (12 A) and the 1.0 mm2 wire; owner accepts the residual risk (E3 addendum).
   LIFT-003:
     status: REV_A_ASSUMPTION
     exact_converter_and_pinout: null
@@ -360,6 +382,15 @@ controller_and_io:
     open_or_unpowered_state: motion_off
     customer_facing_master_switch: false
     final_product_stop_architecture: REV_B_VALIDATION
+  CTRL-006:
+    # owner decision E10 2026-12-06; on board A3 as J24 and HALL_ADC at IO8
+    status: PROVISIONAL
+    charge_detection: analogue_hall_current_sensor_on_the_charge_lead
+    sensor_interface: three_pin_3v3_signal_ground
+    motion_while_charging: inhibited_by_firmware
+    after_charging: inhibit_removed_motion_needs_a_new_request
+    sensor_signal_out_of_range: report_fault_and_inhibit_motion
+    thresholds_and_times: firmware_parameters
 
 communications:
   COM-001:
@@ -396,16 +427,18 @@ mechanical_and_layout:
     inner_copper_oz: 1
   PCB-002:
     status: LOCKED
+    # owner decision E1 (2026-12-06) removed all copper bars: copper pours and vias only, shown by calculation and by the
+    # temperature measurement on the prototype
     high_current_strategy:
       - broad_outer_layer_pours
       - dense_via_arrays
-      - calculated_copper_strip_or_busbar
     ordinary_trace_only_for_45_to_60a: false
   PCB-003:
     status: LOCKED
     high_current_terminals_minimum_design_current_a: 70
     battery_wire_mm2: 6.0
     arm_wire_mm2: 4.0
+    # applies to the board and the battery, not to the connectors supplied with the RobStride joints
     xt_series_final_product_connector: false
   PCB-004:
     status: REV_A_ASSUMPTION
@@ -458,6 +491,7 @@ rev_a_design_completion_requirements:
 rev_a_energization_gates:
   - BAT-004
   - external_current_limited_bench_supply_for_initial_bringup
+  # owner decision 2026-12-23: the battery connection itself counts, no separate switch; it must be within reach
   - reachable_service_disconnect_before_actuator_testing
 
 rev_b_production_validation_gates:

@@ -1,0 +1,293 @@
+{
+ "review": "Gegenprüfung PMU Rev A2 280x260",
+ "date": "2026-11-16",
+ "reviewed_commit": "d37c7f70536507b69d8bcac9a166c7d541a8984e",
+ "pcb_sha256": "2742638d03b884b8b6ac7bf7064ef98b2bd6c5a95377b7617b72999eb2e83bc2",
+ "reviewer": "Claude (KI-gestützte Gegenprüfung, kein Ersatz für die Prüfung durch eine Fachperson)",
+ "recommendation": "Nicht bestellen; Layout- und Wertrunde für GP-01 bis GP-18, Entscheidung zu GP-19 und GP-20.",
+ "release_flags_changed": false,
+ "findings": [
+  {
+   "id": "GP-01",
+   "title": "Schutzdioden D1/D2/D60/D61 nur über 0,2-mm-Leiterbahnen angebunden; +42-V-Fläche an der Gehäusekante",
+   "severity": "hoch",
+   "category": "Layout",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-30, Schritt 3a), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Pads breit in die Flächen legen, mehrere Vias, Fremdkupfer >= 0,5 mm vom Gehäuse, aus PWR_TAP_CONTROL nehmen",
+   "details": "BEFUNDE.md#gp-01"
+  },
+  {
+   "id": "GP-02",
+   "title": "LOGIC_GND und BATT_N nur über NT9 verbunden (ein Via, 0,2 mm); bei Unterbrechung lesen EN und INP 'ein'",
+   "severity": "hoch",
+   "category": "Layout/Schaltung",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-21 Schritt 2, A3-32 Schritt 3a), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Verbindung breit und mehrfach, antiparallele Schottky-Dioden, Pull-downs gegen BATT_N",
+   "details": "BEFUNDE.md#gp-02",
+   "decision": "2026-12-07 (E13): keine zweite feste Masseverbindung; NT9 robust (>= 2 mm, >= 4 Vias), zwei antiparallele Schottky-Paare LOGIC_GND/BATT_N; Low-Schwellen EN/INP in A3 nachrechnen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-03",
+   "title": "Fremdnetz-Vias unter den Kupferschienen (BB1 am ungeschalteten Batterieplus); BB1-BB5 elektrisch wirkungslos; NB-Brücken redundant",
+   "severity": "hoch",
+   "category": "Mechanik/Layout",
+   "verified_by": "Teilprüfung + Stichprobe",
+   "status": "in A3 umgesetzt (A3-31, Schritt 3c: Schraubstellen entfernt); Unterlagen und externe Stückliste angepasst (A3-52, A3-53) – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "BB1-BB6 und NB1-NB8 streichen, BATT_N-Korridor öffnen",
+   "details": "BEFUNDE.md#gp-03",
+   "decision": "2026-12-06: alle Schienen BB1-BB7 und Brücken NB1-NB8 entfallen, BATT_N wird im Layout verbreitert; Umsetzung in Revision A3 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-04",
+   "title": "Motion-Gate ohne Gate-Kondensator; PSMN1R0-100ASF mit schwacher SOA; externe Kapazität unbekannt",
+   "severity": "hoch",
+   "category": "Schaltung",
+   "verified_by": "selbst",
+   "status": "offen – bestätigt durch Messung 2026-12-06: 3921 uF gesamt ohne Lift-Wandler (RS00 72 uF, RS02 286 uF, ESS23 202 uF je Stueck), SOA heutiger FET 1,68-fach ueberschritten; Lift-Wandler noch nicht ausgewaehlt (als Spanne bis 4,7 mF gerechnet); in A3 umgesetzt (A3-05, A3-10), Nachmessung des Einschaltstroms offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Q7-Q10 als PSMN1R0-100ASE und Bestueckplatz Gate-Kondensator 47 nF/100 V + 10 Ohm (Layoutaenderung)",
+   "details": "BEFUNDE.md#gp-04",
+   "measurements": [
+    "daten/messungen/2026-12-06-robstride00-eingangskapazitaet.md",
+    "daten/messungen/2026-12-06-robstride02-eingangskapazitaet.md",
+    "daten/messungen/2026-12-06-ess23-eingangskapazitaet.md"
+   ],
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: Q7-Q10 als PSMN1R0-100ASEJ, Gate-Kondensator 47 nF/100 V + 10 Ohm; Umsetzung in Revision A3 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md). 2026-12-07 (E13, F10): wegen Lieferzeit PSMN1R4-100ASEJ statt PSMN1R0-100ASEJ, gleicher Footprint, Gate-Kondensator bleibt"
+  },
+  {
+   "id": "GP-05",
+   "title": "eFuse-Überspannung 45,0-47,2 V überlappt Motion-Latch 45,7-46,3 V und Software-Stopp 45 V",
+   "severity": "hoch",
+   "category": "Bestückwert",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-01), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "R43/R53 auf 392-407 kOhm",
+   "details": "BEFUNDE.md#gp-05",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: R43/R53 = 402 kOhm, eFuse-Abschaltung 49,44 V; Wandler mit mindestens 55 V Eingang (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-06",
+   "title": "Hardware-Fehlerleitungen ohne Serienwiderstand an ESP32-GPIOs (IO35-IO38)",
+   "severity": "mittel-hoch",
+   "category": "Schaltung",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-17; R410 330 kΩ, R411–R413 100 kΩ laut Vorprüfung), Nachweis durch Messung offen – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "10-47 kOhm in Serie",
+   "details": "BEFUNDE.md#gp-06",
+   "decision": "2026-12-07 (E13): Serienwiderstände 10 kOhm an IO35–IO38 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-07",
+   "title": "5-V-Eingang J11 ohne Überspannungsschutz",
+   "severity": "mittel-hoch",
+   "category": "Schaltung",
+   "verified_by": "selbst",
+   "status": "offen",
+   "fix": "Überspannungsschalter oder Crowbar",
+   "details": "BEFUNDE.md#gp-07",
+   "decision": "2026-12-07: keine Platinenänderung (Variante C); galvanisch getrennter 5-V-Wandler Pflicht, Stecker an J11 kodiert; Restrisiko Verdrahtungsfehler vom Projektinhaber getragen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-08",
+   "title": "Keine spannungsabhängige Abstandsregel; 27 Pad-Stellen 0,20-0,39 mm zwischen 42 V und Logik; hochohmige Teiler",
+   "severity": "mittel",
+   "category": "Layout/Fertigung",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-33, Schritte 5a und 5b: Regel aktiv, 0,4 mm auf den Außenlagen, sieben benannte IC-Ausnahmen mit 0,2 mm; DRC 0) – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Abstandsregel und Schutzlack",
+   "details": "BEFUNDE.md#gp-08",
+   "decision": "2026-12-07: kein Schutzlack (Variante B); 27 Stellen mit 42 V auf den Außenlagen in A3 auf mindestens 0,4 mm aufweiten, DRC-Regel dafür anlegen; Lack für die Serie vor Kundeneinsatz neu entscheiden; 2026-12-07 (E13): Regelumfang präzisiert: offene Pads von 42-V-Netzen gegen andere Netze >= 0,4 mm, benannte Ausnahme je Feinraster-IC für Pin gegen Pin; Probelauf: 22 Pads an Einzelbauteilen und Fächerbahnen an 23 IC-Pins (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-09",
+   "title": "Keine Schottky-Diode gegen negative Spitzen an SYS_BUS_P und den eFuse-Ausgängen",
+   "severity": "mittel",
+   "category": "Schaltung",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-18, A3-19), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Schottky-Dioden ergänzen",
+   "details": "BEFUNDE.md#gp-09",
+   "decision": "2026-12-07 (E13): Schottky-Dioden 100 V an SYS_BUS_P (STPS3H100U), J9 und J10 (PMEG10020ELR) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-10",
+   "title": "Batterieklemmen J1/J2 nicht kodiert, Schaltung nicht verpolfest, Werkzeugachse J2 zeigt auf J1",
+   "severity": "mittel",
+   "category": "Mechanik/Schaltung",
+   "verified_by": "selbst / Teilprüfung",
+   "status": "in A3 umgesetzt (A3-40, Schritte 3b und 4b: J2 gedreht, Polarität und Kabelrichtung aufgedruckt); verpolfest ist die Schaltung nach Entscheidung E6 weiterhin nicht – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Kodierung, J2 drehen, Kappen, Gegenhalter",
+   "details": "BEFUNDE.md#gp-10",
+   "decision": "2026-12-07: keine Kodierung (Variante C); J2 um 180° drehen, Polarität und Ausrichtung aufdrucken, Isolierkappen, Gegenhalten bei der Montage; Montage nur durch Fachpersonal; Restrisiko Verpolung vom Projektinhaber getragen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-11",
+   "title": "ARM_R_N nur 6 mm; BATT_N bei x 207-219 auf Außenlagen 0/2 mm; BATT_N-Vias 723 auf 130",
+   "severity": "mittel",
+   "category": "Layout",
+   "verified_by": "Teilprüfung + Stichprobe",
+   "status": "in A3 umgesetzt (A3-31, Schritte 3c und 4c: BATT_N auf F und B durchgehend, Vias an Messwiderständen und MOSFETs; ARM_R_N 10,6 statt 12 mm); Verluste 4,69 W bei 50 A gerechnet, Erwärmung abgeschätzt; Nachweis durch Messung offen – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Rückleiter verbreitern und durchgängig führen",
+   "details": "BEFUNDE.md#gp-11",
+   "decision": "2026-12-06: Abhilfe wird mit E1 in Revision A3 umgesetzt (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-12",
+   "title": "0,15 mm Padabstand bei 70 µm Kupfer (U11, U30, U16, VSSOP-8); fehlende Pin-1-Marken; Pasten- und Bohrdetails; U12 ohne Kühlfläche",
+   "severity": "mittel",
+   "category": "Fertigung",
+   "verified_by": "Teilprüfung + Stichprobe",
+   "status": "in A3 umgesetzt (A3-34, Schritte 3b, 3d, 4a, 4b); Nachweis am bestückten Muster offen – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Hersteller-Landmuster, Marken, Paste nach Datenblatt",
+   "details": "BEFUNDE.md#gp-12"
+  },
+  {
+   "id": "GP-13",
+   "title": "Nur vier M3-Befestigungen; keine Abstützung an den Klemmen; Kupfer 0,25 mm an Montagebohrungen",
+   "severity": "mittel",
+   "category": "Mechanik",
+   "verified_by": "Teilprüfung",
+   "status": "in A3 umgesetzt (A3-35, A3-41 bis A3-43: zehn Löcher, Lochzeichnung, Klebeflächen; Durchsenkung höchstens 0,34 mm bei 10 N gerechnet) – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Zusätzliche Befestigungen und Trägeraufnahme",
+   "details": "BEFUNDE.md#gp-13",
+   "decision": "2026-12-07: höchstens sechs zusätzliche M3-Löcher, kupferfreier Ring etwa 1,5 mm um alle Löcher, C312/C313 und D63 gehaltert, Fahne D63 isoliert; Lage der Löcher nach Layout, Halterung und Zugentlastung durch den Projektinhaber; 2026-12-07 (E13): MOTION_BUS_P mindestens 2 mm vom rechten Rand (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-14",
+   "title": "Kleinere Schaltungspunkte: ESD an Taster/J22, V3V3 an J22, Pegel MAIN_FAULT_GPIO_N, eFuse-Status, SHDN-Teiler",
+   "severity": "niedrig",
+   "category": "Schaltung",
+   "verified_by": "selbst",
+   "status": "in A3 teilweise umgesetzt (A3-02, A3-07, A3-12, A3-16, A3-20); A3-36 (Leitungspaar Q11) nach Entscheidung des Projektinhabers vom 2026-12-18 nicht umgesetzt, für Rev B vorgemerkt – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "siehe BEFUNDE.md",
+   "details": "BEFUNDE.md#gp-14",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: R259 = 330 kOhm angenommen (E2b); J22: Schutzwiderstand an Pin 1, Kontaktstrom einige mA, ESD-Dioden (E4c, 2026-12-07); übrige Teilpunkte offen; 2026-12-07 (E13): J22-Werte 220 Ohm / 220 Ohm / 1,5 kOhm / 100 nF, Leseeingang IO47; PC-eFuse-Fehler an IO15, sofern das Layout es erlaubt; Hall-Eingang an IO8 mit Pololu 5240 und JST GH; 2026-12-07 (E13): SHDN-Teiler 82 kOhm, ESD-Dioden an J20, J14, J15 und LED-Daten, Q11-Leitungen als Paar (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-15",
+   "title": "Unterspannungsabschaltung ungefiltert (10 µs statt 0,5 s); Software-Schwelle innerhalb der Toleranz",
+   "severity": "mittel",
+   "category": "Bestückwert",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-04, A3-11), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "C6 vergrößern, Schwellen staffeln",
+   "details": "BEFUNDE.md#gp-15",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: Software übernimmt die Unterspannungsabschaltung; Hardware als Rückfallebene mit C6 = 47 uF (rund 0,5 s) und Filter 0,1-0,2 s an U5 (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-16",
+   "title": "Haupt-Überstrom etwa 48-80 A gegen Motion 57-64 A; gleiche Zeitglieder",
+   "severity": "mittel",
+   "category": "Bestückwert",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-03, A3-06; C10 = TDK B32522C0106J000 laut Vorprüfung 2026-12-07), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Hauptschalter auf etwa 80 A, Motion-Zeitglied kürzer",
+   "details": "BEFUNDE.md#gp-16",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "decision": "2026-12-06: Hauptschalter auf 80 A (R22 14,7 kOhm + R64 301 Ohm); kürzeres Motion-Zeitglied für A3 prüfen; 2026-12-07 (E13): C10 = 10 µF, Motion-Zeitglied 0,12–0,23 s vor dem Hauptschalter (0,33–0,77 s) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-17",
+   "title": "Chopper-Ausschaltschwelle 42,07-42,73 V knapp über Ladeschluss",
+   "severity": "mittel",
+   "category": "Bestückwert",
+   "verified_by": "selbst",
+   "status": "offen",
+   "fix": "Schwellen um etwa 1 V anheben",
+   "details": "BEFUNDE.md#gp-17",
+   "proposal": "../2026-12-06-stand-simulation-kosten/WERTVORSCHLAEGE.md",
+   "simulation": "../2026-12-06-stand-simulation-kosten/SIMULATION.md",
+   "decision": "2026-12-06: Schwellen bleiben; Laden bei eingeschalteter Motion wird durch Hall-Ladeerkennung und Firmware verhindert (E2f, E10, ../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-18",
+   "title": "Chopper-Überwachung nicht ausfallsicher und nicht prüfbar; gemeinsame Ursache mit 46-V-Abschaltung",
+   "severity": "mittel",
+   "category": "Schaltung/Firmware",
+   "verified_by": "selbst",
+   "status": "in A3 umgesetzt (A3-15), Nachweis durch Messung offen – Stand 2026-12-11, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Bereit-Signal, Firmware-Plausibilität",
+   "details": "BEFUNDE.md#gp-18",
+   "decision": "2026-12-07 (E13): Bereitsignal nach dem Ruhestromprinzip über dritten Optokoppler VOS618A-3T an IO48; Firmware gibt Motion nur bei „bereit“ frei (FW-74) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-19",
+   "title": "Abzweige 1,0-2,5 mm² nur durch gemeinsames Gate 60 A / 100 A geschützt (TOP-005, MOT-005, LIFT-002)",
+   "severity": "hoch (Produkt)",
+   "category": "Anforderung",
+   "verified_by": "selbst",
+   "status": "offen",
+   "fix": "Abzweigsicherungen oder eFuse-Kanäle",
+   "details": "BEFUNDE.md#gp-19",
+   "decision": "2026-12-06: keine Änderung (Variante D); TOP-005, MOT-005, LIFT-002 bleiben; Restrisiko schleichender Leitungsfehler unter 50 A vom Projektinhaber getragen; Ruhestromprüfung FW-52; vor Kundeneinsatz neu bewerten (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-20",
+   "title": "Motion-Stopp einkanalig; Kurzschluss Q7/Q8 hält den Bus versorgt; Arme fallen bei Abschaltung",
+   "severity": "mittel, hoch vor Aktortests",
+   "category": "Anforderung",
+   "verified_by": "selbst",
+   "status": "offen",
+   "fix": "Sicherheitsarchitektur festlegen",
+   "details": "BEFUNDE.md#gp-20",
+   "decision": "2026-12-06: E4a – Arme vor geplantem Abschalten ablegen (FW-64), Sofort-Stopps unverändert; 2026-12-07: E4b – defekter Motion-Schalter wird von der Firmware erkannt (FW-65/66), Hauptschalter als zweiter Abschaltweg, zweiter Schalter im Motion-Pfad vor Kundeneinsatz zu entscheiden; E4c – Not-Halt J22 einkanalig, in A3 robust gemacht (Schutzwiderstand, Kontaktstrom, ESD) (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-21",
+   "title": "ESP32-Reset schaltet den PC hart ab; Flash-Prozedur fehlt; Rückstromsperre erst ab etwa 32 A",
+   "severity": "niedrig",
+   "category": "Konzept",
+   "verified_by": "selbst",
+   "status": "offen",
+   "fix": "Prozedur dokumentieren",
+   "details": "BEFUNDE.md#gp-21",
+   "decision": "2026-12-07: Update im Betrieb über Linux, Selbsthaltung über den Neustart mit gpio_hold_en gehalten, Rückfall auf das alte Programm (FW-82, FW-83); Werkstatt-Flashen über J11/J21 als Rückfallweg, Anleitung offen (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md, E12); 2026-12-07 (E13): Update im Betrieb nur mit Prüfsumme, ohne Signatur (../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)"
+  },
+  {
+   "id": "GP-22",
+   "title": "247/247 und 46/46 sind reine Verbindungsprüfungen; Engstellen-Audit für A2 nicht wiederholt",
+   "severity": "mittel",
+   "category": "Nachweise",
+   "verified_by": "Teilprüfung + Stichprobe",
+   "status": "teilweise erledigt (A3-51): Stromverteilung und Erwärmung der zehn Hauptabschnitte gerechnet, Breitenregel in der DRC; schmale Stellen unabhängig gesucht (keine zwischen großen Flächen, 51 Bauteile an Abgriffen bewertet); kein festgelegter Grenzwert, Abgänge nicht gerechnet – Stand 2026-12-18, siehe rev-a3-layout-280x260/A3_ARBEITSPROTOKOLL.md",
+   "fix": "Engstellen- und Querschnittsprüfung für A2 ergänzen",
+   "details": "BEFUNDE.md#gp-22"
+  },
+  {
+   "id": "GP-23",
+   "title": "Altes 360 x 300-Paket war als fertigungsfreigegeben markiert",
+   "severity": "hoch",
+   "category": "Repository",
+   "verified_by": "Teilprüfung + Stichprobe",
+   "status": "erledigt 2026-11-16 (entfernt)",
+   "fix": "-",
+   "details": "BEFUNDE.md#gp-23"
+  },
+  {
+   "id": "GP-24",
+   "title": "Veraltete Pflichtdokumente; A2-Mechanikzeichnungen fehlen; Einpressbohrungen nicht gekennzeichnet; DRAFT-Texte auf der PCB",
+   "severity": "mittel",
+   "category": "Dokumentation",
+   "verified_by": "Teilprüfung + Stichprobe",
+   "status": "teilweise erledigt 2026-11-16",
+   "fix": "Mechanikunterlagen und Bohrkennzeichnung für A2",
+   "details": "BEFUNDE.md#gp-24"
+  },
+  {
+   "id": "GP-25",
+   "title": "Lokale Kontonamen in Berichtspfaden; Routerdateien und Duplikate",
+   "severity": "niedrig",
+   "category": "Repository",
+   "verified_by": "Teilprüfung + Stichprobe",
+   "status": "teilweise erledigt 2026-11-16",
+   "fix": "A2-Berichte enthalten weiter /Users/…-Pfade; Historie nur durch Umschreiben bereinigbar",
+   "details": "BEFUNDE.md#gp-25",
+   "decision": "2026-12-07: zurückgestellt; Repository wird privat, vorerst keine Änderung; vor einer erneuten Veröffentlichung entscheiden, Prüfschritte in ../2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md (E9)"
+  }
+ ]
+}

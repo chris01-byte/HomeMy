@@ -1,0 +1,29 @@
+Häufigkeit je Stopp in %: VS von U1 unter -1 V / eFuse-Überspannungsabschaltung; N = 200 je Feld
+Stopp aus 45 A
+   Akku L                 0.2 µH: 0/0  0.3 µH: 0/0  0.4 µH: 0/0  0.56 µH: 0/0  0.75 µH: 12/0  0.955 µH: 26/3  1.4 µH: 33/20  2.22 µH: 26/30  3.5 µH: 12/44
+   Akku R (µs)            24 mΩ: 32/12  41 mΩ: 32/9  82 mΩ: 22/6  148 mΩ: 10/2
+   Akkuspannung           33 V: 30/0  36 V: 28/5  39 V: 24/12  42 V: 10/24
+   5-V-Wandler Drossel    0.1 µH: 46/16  0.3 µH: 44/16  1 µH: 42/19  3 µH: 9/4  10 µH: 16/6
+   PC-Wandler Drossel     0.02 µH: 17/6  0.5 µH: 30/12  5 µH: 11/6
+   PC-Wandler C           10 µF: 34/15  100 µF: 24/8  470 µF: 24/8  1000 µF: 24/8
+Stopp aus 60 A
+   Akku L                 0.2 µH: 0/0  0.3 µH: 0/0  0.4 µH: 1/1  0.56 µH: 11/2  0.75 µH: 30/10  0.955 µH: 39/22  1.4 µH: 38/38  2.22 µH: 28/48  3.5 µH: 10/57
+   Akku R (µs)            24 mΩ: 38/33  41 mΩ: 36/29  82 mΩ: 34/20  148 mΩ: 19/8
+   Akkuspannung           33 V: 44/9  36 V: 36/18  39 V: 30/29  42 V: 12/44
+   5-V-Wandler Drossel    0.1 µH: 42/32  0.3 µH: 44/36  1 µH: 50/40  3 µH: 16/16  10 µH: 29/14
+   PC-Wandler Drossel     0.02 µH: 26/14  0.5 µH: 40/30  5 µH: 14/14
+   PC-Wandler C           10 µF: 39/32  100 µF: 30/24  470 µF: 28/24  1000 µF: 28/24
+Stopp aus 80 A
+   Akku L                 0.2 µH: 0/0  0.3 µH: 0/1  0.4 µH: 4/2  0.56 µH: 20/10  0.75 µH: 34/30  0.955 µH: 36/42  1.4 µH: 32/48  2.22 µH: 22/57  3.5 µH: 8/74
+   Akku R (µs)            24 mΩ: 40/50  41 mΩ: 38/43  82 mΩ: 35/36  148 mΩ: 24/18
+   Akkuspannung           33 V: 53/27  36 V: 38/36  39 V: 32/46  42 V: 9/56
+   5-V-Wandler Drossel    0.1 µH: 38/48  0.3 µH: 38/48  1 µH: 42/58  3 µH: 21/29  10 µH: 24/41
+   PC-Wandler Drossel     0.02 µH: 28/32  0.5 µH: 39/46  5 µH: 20/30
+   PC-Wandler C           10 µF: 34/48  100 µF: 32/40  470 µF: 32/38  1000 µF: 32/39
+
+Warum S01 (nie), B16X-02 (nein bei 61 A) und T04-02 (21 %) sich unterscheiden: Stopp aus 60 A, N = 1500
+   U1 sperrt nicht (40 % der Fälle): Überspannungsabschaltung in 0.0 %, Zeit über 49,44 V Median 0.3 µs, 95-%-Wert 4.2 µs
+   U1 sperrt (60 %): Überspannungsabschaltung in 42 %, Zeit über 49,44 V Median 2.2 µs, 95-%-Wert 36.1 µs
+   Gegenprobe: gleiche Ziehungen ohne Rückstromsperre von U1 (wie B16X-02 und S01 gerechnet haben): 0.0 %
+   ein typischer Fall mit 42 V (wie S01): Systembus höchstens 52.4 V, Zeit über 49,44 V 2.3 µs, U1 sperrt nicht
+fertig

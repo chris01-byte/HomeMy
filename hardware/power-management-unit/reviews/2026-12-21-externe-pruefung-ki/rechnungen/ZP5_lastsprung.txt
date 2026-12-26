@@ -1,0 +1,25 @@
+Lastsprung mit Anstieg, 25 W am PC-Zweig, 470 uF, 80 mOhm: gesperrt ms / FLT low ms / kleinste Spannung am Wandler V (Buseinbruch V)
+  nur C312/C313              Anstieg 0.1 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.67/0.66/38.7 (0.8)  15 A: 0.98/0.97/38.3 (1.2)  20 A: 1.04/1.03/37.9 (1.6)  30 A: 1.10/1.08/37.1 (2.4)  40 A: 1.13/1.11/36.3 (3.2)
+  nur C312/C313              Anstieg 0.3 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.38/0.00/38.7 (0.8)  15 A: 0.89/0.88/38.3 (1.2)  20 A: 1.11/1.10/37.9 (1.6)  30 A: 1.19/1.18/37.1 (2.4)  40 A: 1.23/1.22/36.3 (3.2)
+  nur C312/C313              Anstieg 1.0 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.00/0.00/38.9 (0.8)  15 A: 0.00/0.00/38.5 (1.2)  20 A: 0.00/0.00/38.1 (1.6)  30 A: 0.00/0.00/37.3 (2.4)  40 A: 1.66/1.65/36.3 (3.2)
+  nur C312/C313              Anstieg 3.0 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.00/0.00/38.9 (0.8)  15 A: 0.00/0.00/38.5 (1.2)  20 A: 0.00/0.00/38.1 (1.6)  30 A: 0.00/0.00/37.3 (2.4)  40 A: 0.00/0.00/36.5 (3.2)
+  C312/C313 + 3 mF Antriebe  Anstieg 0.1 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.00/0.00/38.9 (0.8)  15 A: 0.86/0.84/38.4 (1.2)  20 A: 1.20/1.19/37.9 (1.6)  30 A: 1.52/1.51/37.1 (2.4)  40 A: 1.62/1.60/36.3 (3.2)
+  C312/C313 + 3 mF Antriebe  Anstieg 0.3 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.00/0.00/38.9 (0.8)  15 A: 0.00/0.00/38.5 (1.2)  20 A: 1.04/1.02/38.0 (1.6)  30 A: 1.54/1.52/37.1 (2.4)  40 A: 1.66/1.65/36.3 (3.2)
+  C312/C313 + 3 mF Antriebe  Anstieg 1.0 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.00/0.00/38.9 (0.8)  15 A: 0.00/0.00/38.5 (1.2)  20 A: 0.00/0.00/38.1 (1.6)  30 A: 0.00/0.00/37.3 (2.4)  40 A: 1.71/1.69/36.3 (3.2)
+  C312/C313 + 3 mF Antriebe  Anstieg 3.0 ms:  5 A: 0.00/0.00/39.3 (0.4)  10 A: 0.00/0.00/38.9 (0.8)  15 A: 0.00/0.00/38.5 (1.2)  20 A: 0.00/0.00/38.1 (1.6)  30 A: 0.00/0.00/37.3 (2.4)  40 A: 0.00/0.00/36.5 (3.2)
+Kleinster Lastsprung (Anstieg 0,3 ms), ab dem U3 sperrt bzw. FLT anspricht (tan 617 us; min 500, max 800):
+   Last 25 W,  470 uF: sperrt ab 17 A, FLT ab 17 A (typisch), 17 A (500 us)
+   Last 25 W, 1000 uF: sperrt ab  9 A, FLT ab  9 A (typisch),  9 A (500 us)
+   Last 25 W,  100 uF: sperrt ab > 44 A, FLT ab > 44 A (typisch), > 44 A (500 us)
+   Last 65 W,  470 uF: sperrt ab 32 A, FLT ab 37 A (typisch), 34 A (500 us)
+   Last  5 W,  680 uF (U4): sperrt ab  7 A, FLT ab  7 A (typisch),  7 A (500 us)
+Weiterlauf bei unbekannter Einschaltzeit, 65 W, Akku 30 V, Lastsprung 30 A in 0,3 ms, 120 mOhm: kleinste Spannung am Wandlereingang
+     47 uF: Einschaltzeit   70 us -> 27.6 V, Einschaltzeit  150 us -> 27.6 V, Einschaltzeit  500 us -> 27.6 V, Einschaltzeit 1600 us -> 27.6 V
+    100 uF: Einschaltzeit   70 us -> 27.6 V, Einschaltzeit  150 us -> 27.6 V, Einschaltzeit  500 us -> 27.6 V, Einschaltzeit 1600 us -> 27.6 V
+    220 uF: Einschaltzeit   70 us -> 27.6 V, Einschaltzeit  150 us -> 27.6 V, Einschaltzeit  500 us -> 27.6 V, Einschaltzeit 1600 us -> 27.6 V
+    470 uF: Einschaltzeit   70 us -> 27.6 V, Einschaltzeit  150 us -> 27.6 V, Einschaltzeit  500 us -> 27.6 V, Einschaltzeit 1600 us -> 27.6 V
+   1000 uF: Einschaltzeit   70 us -> 27.6 V, Einschaltzeit  150 us -> 27.6 V, Einschaltzeit  500 us -> 27.0 V, Einschaltzeit 1600 us -> 24.3 V
+
+real	0m8.784s
+user	0m5.102s
+sys	0m0.117s

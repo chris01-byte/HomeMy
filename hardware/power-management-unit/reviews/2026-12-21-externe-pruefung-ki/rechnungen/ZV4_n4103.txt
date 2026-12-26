@@ -1,0 +1,19 @@
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach 0.07 s  : FAULT in  0 von 24 Befehlen
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach 0.25 s  : FAULT in  0 von 24 Befehlen
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach 0.35 s  : FAULT in  0 von 24 Befehlen
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach 0.40 s  : FAULT in  0 von 24 Befehlen
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach 0.45 s  : FAULT in  2 von 24 Befehlen, erstes 0.44 bis 0.44 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach 0.50 s  : FAULT in 18 von 24 Befehlen, erstes 0.40 bis 0.50 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach 0.60 s  : FAULT in 24 von 24 Befehlen, erstes 0.47 bis 0.59 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,1 s      Antwort nach nie     : FAULT in 24 von 24 Befehlen, erstes 0.45 bis 0.56 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach 0.07 s  : FAULT in  0 von 24 Befehlen
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach 0.25 s  : FAULT in  0 von 24 Befehlen
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach 0.35 s  : FAULT in  2 von 24 Befehlen, erstes 0.32 bis 0.35 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach 0.40 s  : FAULT in  5 von 24 Befehlen, erstes 0.35 bis 0.39 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach 0.45 s  : FAULT in 10 von 24 Befehlen, erstes 0.36 bis 0.45 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach 0.50 s  : FAULT in 20 von 24 Befehlen, erstes 0.33 bis 0.50 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach 0.60 s  : FAULT in 24 von 24 Befehlen, erstes 0.35 bis 0.55 s nach dem Befehl
+dieselbe Verbindung, Meldung alle 0,2 s      Antwort nach nie     : FAULT in 24 von 24 Befehlen, erstes 0.33 bis 0.54 s nach dem Befehl
+getrennte Verbindungen, Meldung alle 0,1 s   Antwort nach 0.50 s  : FAULT in  0 von 24 Befehlen
+getrennte Verbindungen, Meldung alle 0,1 s   Antwort nach 0.60 s  : FAULT in  0 von 24 Befehlen
+getrennte Verbindungen, Meldung alle 0,1 s   Antwort nach nie     : FAULT in  0 von 24 Befehlen

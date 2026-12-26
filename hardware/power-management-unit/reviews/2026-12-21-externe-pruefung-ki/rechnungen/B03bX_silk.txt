@@ -1,0 +1,12 @@
+Texte auf Druck-/Kupfer-/Lötstopplagen, keine Bezeichner: 8
+   ('F.Silkscreen', 'K', 35.0, 62.35, 1.0)
+   ('F.Silkscreen', 'KLEBER', 233.9, 203.0, 1.0)
+   ('F.Silkscreen', 'KLEBER', 246.1, 192.5, 1.0)
+   ('F.Silkscreen', 'PMU A.3 280x260  DRAFT - NOT RELEASED', 144.0, 8.0, 1.2)
+   ('F.Silkscreen', 'KABEL', 8.5, 42.3, 1.2)
+   ('F.Silkscreen', 'KABEL', 8.5, 104.3, 1.2)
+   ('F.Silkscreen', 'BATT +', 8.0, 55.0, 1.5)
+   ('F.Silkscreen', 'BATT -', 8.0, 115.0, 1.5)
+Texte in Footprints (ohne Bezeichner): 0
+sichtbare Bezeichner 468 nicht sichtbar 3
+Umriss [-0.025, -0.025, 280.025, 260.025]

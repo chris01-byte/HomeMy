@@ -1,0 +1,128 @@
+
+== 1. Schwellen mit richtiger Bestückung (min / typ / max)
+Überstrom         62.47 / 79.83 / 100.6 A
+Kurzschluss       104.2 / 120.3 / 131.6 A
+Unterspannung aus 28.13 / 29.03 / 30.24 V, ein 30.88 / 31.67 / 33.25 V
+Überspannung aus  43.41 / 44.52 / 46.75 V, wieder ein 39.55 / 40.81 / 42.52 V
+
+== 2. Schwellen bei falschem Widerstandswert (Dekadenfehler oder Verwechslung innerhalb der RT0805-Werte des Blatts)
+  R21 10x (499R)                       Überstrom  662.5 / 798.3 / 968.1 A
+  R21 1/10 (4R99)                      Überstrom  2.467 / 7.983 / 13.84 A
+  R21 = R64 (301R)                     Überstrom  397.9 / 481.6 / 585.6 A
+  R22 1/10 (1K47)                      Überstrom  560.5 / 676.2 / 820.6 A
+  R22 = R26/R28 (10K)                  Überstrom  92.88 / 116.3 / 144.6 A
+  R22 = R23 (3K65)                     Überstrom  248.9 / 303.1 / 370.2 A
+  R22 10x (147K)                       Überstrom  2.589 / 8.13 / 14.02 A
+  R22 kurz (nur R64)                   Überstrom  3318 / 3979 / 4808 A
+  R64 kurz                             Überstrom  63.83 / 81.47 / 102.6 A
+  R64 10x (3K01)                       Überstrom  52.27 / 67.62 / 85.84 A
+  RSH1 0,2 mOhm (CSS4J-4026R-L200F)    Überstrom  156.2 / 199.6 / 251.5 A
+  RSH1 1 mOhm                          Überstrom  31.23 / 39.92 / 50.29 A
+  R23 10x (36K5)                       Kurzschluss 728.3 / 843 / 920 A
+  R23 = R28 (10K)                      Kurzschluss 224.8 / 260 / 284 A
+  R23 1/10 (365R)                      Kurzschluss 41.73 / 48.03 / 52.76 A
+  R23 kurz                             Kurzschluss 34.8 / 40 / 44 A
+  RSH1 0,2 mOhm                        Kurzschluss 260.4 / 300.7 / 329 A
+  RSH1 1 mOhm                          Kurzschluss 52.08 / 60.15 / 65.8 A
+  R25 1/10 (52K3)                      Unterspannung aus 3.293 / 3.398 / 3.54 V, ein 3.614 / 3.707 / 3.892 V
+  R25 10x                              Unterspannung aus 276.5 / 285.4 / 297.3 V, ein 303.5 / 311.3 / 326.9 V
+  R26 10x (101K)                       Unterspannung aus 3.293 / 3.398 / 3.54 V, ein 3.614 / 3.707 / 3.892 V
+  R26 1/10                             Unterspannung aus 276.5 / 285.4 / 297.3 V, ein 303.5 / 311.3 / 326.9 V
+  R25/R27 vertauscht                   Unterspannung aus 39.16 / 40.41 / 42.1 V, ein 42.98 / 44.09 / 46.29 V
+  R27 1/10 (73K2)                      Überspannung aus  4.867 / 4.992 / 5.242 V
+  R27 10x                              Überspannung aus  428.8 / 439.8 / 461.8 V
+  R28 1/10 (1K)                        Überspannung aus  428.8 / 439.8 / 461.8 V
+  R28 10x (100K)                       Überspannung aus  4.867 / 4.992 / 5.242 V
+  R27 = 523K                           Überspannung aus  31.18 / 31.98 / 33.58 V
+
+== 3. R24 und TMR: ab welchem Widerstand gegen Masse erreicht TMR die Abschaltschwelle nicht mehr (Überstromschutz tot)
+  sicher tot unter               R < 16.9 kOhm (I=65 µA, V(TMR_OC)=1.1 V)
+  typisch                        R < 14.1 kOhm (I=85 µA, V(TMR_OC)=1.2 V)
+  möglich unter                  R < 11.3 kOhm (I=97 µA, V(TMR_OC)=1.1 V)
+  ungünstigstes Exemplar unter   R < 21.5 kOhm (I=65 µA, V(TMR_OC)=1.4 V)
+  Bestückt 100 kOhm; verwechselbar mit R26 10K1 oder R28 10K (gleiche Reihe RT0805): V(TMR) höchstens 0.98 V < 1,1 V -> kein Überstromschutz
+  Wiederholzähler (R24 offen): T_RETRY = 22,7e6*C3 = 749 s; mit 100 kOhm V(TMR) höchstens 0.35 V < 1,1 V -> verriegelt; Verriegelung verloren über R24 > 314 kOhm
+  C3 offen: Verzögerung laut Datenblatt 35 µs bei 50 pF statt 0.50 s
+
+== 4. HGATE: kleinster Ladestrom 39 µA (typ. 55, max. 75). Nebenschlüsse, die V(GS) unter 5,5 V bzw. 7 V drücken (Akku 42 V)
+  V(GS)=7.0 V, I(HGATE) min 39 µA: Schluss gegen Masse R <= 1.33 MOhm; gegen MAIN_COMMON R <= 190 kOhm   (RDSon max. 1,35 mOhm garantiert (S. 6))
+  V(GS)=7.0 V, I(HGATE) typ 55 µA: Schluss gegen Masse R <= 0.93 MOhm; gegen MAIN_COMMON R <= 132 kOhm   (RDSon max. 1,35 mOhm garantiert (S. 6))
+  V(GS)=7.0 V, I(HGATE) max 75 µA: Schluss gegen Masse R <= 0.67 MOhm; gegen MAIN_COMMON R <= 96 kOhm   (RDSon max. 1,35 mOhm garantiert (S. 6))
+  V(GS)=5.5 V, I(HGATE) min 39 µA: Schluss gegen Masse R <= 1.27 MOhm; gegen MAIN_COMMON R <= 147 kOhm   (gerade noch durchgesteuert, typ.)
+  V(GS)=5.5 V, I(HGATE) typ 55 µA: Schluss gegen Masse R <= 0.89 MOhm; gegen MAIN_COMMON R <= 103 kOhm   (gerade noch durchgesteuert, typ.)
+  V(GS)=5.5 V, I(HGATE) max 75 µA: Schluss gegen Masse R <= 0.65 MOhm; gegen MAIN_COMMON R <= 75 kOhm   (gerade noch durchgesteuert, typ.)
+  V(GS)=4.3 V, I(HGATE) min 39 µA: Schluss gegen Masse R <= 1.23 MOhm; gegen MAIN_COMMON R <= 114 kOhm   (Plateau: FET sättigt bei 25 A)
+  V(GS)=4.3 V, I(HGATE) typ 55 µA: Schluss gegen Masse R <= 0.86 MOhm; gegen MAIN_COMMON R <= 80 kOhm   (Plateau: FET sättigt bei 25 A)
+  V(GS)=4.3 V, I(HGATE) max 75 µA: Schluss gegen Masse R <= 0.63 MOhm; gegen MAIN_COMMON R <= 58 kOhm   (Plateau: FET sättigt bei 25 A)
+  Ein einzelner R11/R12/R13 mit 100 kOhm statt 10 MOhm: V(GS) = 3.8 V (39 µA) / 5.4 V (55 µA)
+  Mit 1 MOhm: 32.5 V -> Treiber begrenzt auf 10...14,5 V, unkritisch
+
+== 5. Körperdioden von Q4-Q6 statt Kanal (DGATE aus): Bild 16: 16,7 A -> 0,72 V (25 °C), 0,47 V (175 °C); 50 A -> 0,77/0,55 V; VSD max. 1,0 V bei 25 A/25 °C
+    5 A: 3.6 W (25 °C) / 3.0 W (rund 100 °C) / 5.0 W (Datenblattmaximum) statt 0.01 W mit Kanal (1,6 mOhm max. bei 100 °C, drei parallel)
+   20 A: 14.4 W (25 °C) / 12.0 W (rund 100 °C) / 20.0 W (Datenblattmaximum) statt 0.21 W mit Kanal (1,6 mOhm max. bei 100 °C, drei parallel)
+   45 A: 32.4 W (25 °C) / 27.0 W (rund 100 °C) / 45.0 W (Datenblattmaximum) statt 1.08 W mit Kanal (1,6 mOhm max. bei 100 °C, drei parallel)
+   50 A: 36.0 W (25 °C) / 30.0 W (rund 100 °C) / 50.0 W (Datenblattmaximum) statt 1.33 W mit Kanal (1,6 mOhm max. bei 100 °C, drei parallel)
+   60 A: 43.2 W (25 °C) / 36.0 W (rund 100 °C) / 60.0 W (Datenblattmaximum) statt 1.92 W mit Kanal (1,6 mOhm max. bei 100 °C, drei parallel)
+
+== 6. Q1 Gate-Drain kurz: R1 (10 Ohm) zieht MAIN_HGATE an den Akku, Q1-Q3 arbeiten als Diode mit V(DS) = V(GS)
+    1 A: V(DS) rund 3.40 V (Bild 10, 25 °C, je FET ein Drittel) -> 3 W
+    3 A: V(DS) rund 3.60 V (Bild 10, 25 °C, je FET ein Drittel) -> 11 W
+   10 A: V(DS) rund 3.80 V (Bild 10, 25 °C, je FET ein Drittel) -> 38 W
+   50 A: V(DS) rund 4.15 V (Bild 10, 25 °C, je FET ein Drittel) -> 208 W
+  Aus-Zustand: Pull-down HGATE->OUT gegen 42 V über 10 Ohm: bis 4.2 A, R1 bis 176 W (0805, 0,125 W)
+
+== 7. C1 (0805, X7R 100 V) ständig am Akku: Riss mit Restwiderstand R
+  R=   0.1 Ohm: I= 175.0 A, im Kondensator  3062.5 W
+  R=   0.5 Ohm: I=  65.6 A, im Kondensator  2153.3 W
+  R=   1.0 Ohm: I=  36.8 A, im Kondensator  1357.3 W
+  R=   3.0 Ohm: I=  13.4 A, im Kondensator   536.7 W
+  R=  10.0 Ohm: I=   4.1 A, im Kondensator   171.6 W
+  R=  30.0 Ohm: I=   1.4 A, im Kondensator    58.3 W
+  R= 100.0 Ohm: I=   0.4 A, im Kondensator    17.6 W
+  R= 300.0 Ohm: I=   0.1 A, im Kondensator     5.9 W
+  R=1000.0 Ohm: I=   0.0 A, im Kondensator     1.8 W
+  Schmelzintegral In2/In1, 0,2 mm x 35 µm, zusammen 18 mm in der Kette vom Akkuknoten zu U1/C1 I²t = 4.1 A²s -> 300 A: 46 µs, 65 A: 1.0 ms, 13 A: 24 ms (ohne Wärmeabgabe)
+  Schmelzintegral F/B, 0,2 mm x 70 µm                                                         I²t = 16.5 A²s -> 300 A: 184 µs, 65 A: 3.9 ms, 13 A: 98 ms (ohne Wärmeabgabe)
+
+== 8. D1 kurz (vor RSH1): nur Sicherung und BMS
+  Kreis 50 mOhm: 840 A; Sicherung 60 A (Littelfuse 4998060, I²t typ. 6800 A²s) rund 10 ms, Tabelle 500 %: 0,1-1 s, 600 %: 0,07-0,7 s
+  Kreis 80 mOhm: 525 A; Sicherung 60 A (Littelfuse 4998060, I²t typ. 6800 A²s) rund 25 ms, Tabelle 500 %: 0,1-1 s, 600 %: 0,07-0,7 s
+  Kreis 160 mOhm: 262 A; Sicherung 60 A (Littelfuse 4998060, I²t typ. 6800 A²s) rund 99 ms, Tabelle 500 %: 0,1-1 s, 600 %: 0,07-0,7 s
+
+== 9. OUT (Pin 15) offen: Entladung der Gates nur über R11-R13
+  C(Gate) = 3 x 31,4 nF (QG 314 nC bei VDS=0) = 94 nF, tau = 0.31 s; 11,1 V -> 4,3 V nach 0.30 s, -> 3,0 V nach 0.41 s
+  Laststrom  1.5 A: Schalter bleibt 0.34 s voll leitend, danach 5 ms Linearbereich (höchstens 0.1 J)
+  Laststrom  5.0 A: Schalter bleibt 0.33 s voll leitend, danach 9 ms Linearbereich (höchstens 0.5 J)
+  Laststrom 50.0 A: Schalter bleibt 0.31 s voll leitend, danach 28 ms Linearbereich (höchstens 14.7 J)
+  Bei einem Kurzschluss (440 A) fehlt damit die schnelle Abschaltung; es bleiben Sicherung (rund 35 ms bis 1 s) und BMS
+
+== 10. RSH1: Widerstandselement unterbrochen (Kontakte 1/2 links an 42 V, 3/4 rechts an der Last)
+  R21: 0.84 A, 35 W (0805, 0,125 W); R23: 11.5 mA, 0.48 W; CS+/ISCP gegen CS-: erlaubt +-0,3 V; INA228 IN+ - IN-: 42 V > 40 V
+
+== 11. Sense-Anschluss RSH1.2 offen: ISCP-Strom (11 µA) zieht den offenen Knoten unter CS-; INA228 am negativen Anschlag
+  Akku 42.0 V: Firmware liest -328 A, Ruhespannung = 15.8 V (80 mOhm) -> Stufe 3 (< 31,5 V) nach 5 s, Antriebe gestoppt, Herunterfahren
+  Akku 36.0 V: Firmware liest -328 A, Ruhespannung = 9.8 V (80 mOhm) -> Stufe 3 (< 31,5 V) nach 5 s, Antriebe gestoppt, Herunterfahren
+  Offener Sense-Anschluss nur in der Leitung zu U1 (Via 31,5|45,0, In2): INA228 misst richtig, U1 verliert Überstrom- UND Kurzschlussschutz, keine Meldung
+
+== 12. MAIN_EN und Nachbarpins
+  EN = MODE = 1.65 V (Schwelle ein höchstens 1,05 V, aus mindestens 0,41 V)
+  Pin 5-6 (OV-EN) kurz, Akku 30 V: ein 0.610 V (OV-Schwelle 0,585-0,63 V -> HGATE aus), aus-Zustand 0.338 V
+  Pin 5-6 (OV-EN) kurz, Akku 36 V: ein 0.677 V (OV-Schwelle 0,585-0,63 V -> HGATE aus), aus-Zustand 0.405 V
+  Pin 5-6 (OV-EN) kurz, Akku 42 V: ein 0.745 V (OV-Schwelle 0,585-0,63 V -> HGATE aus), aus-Zustand 0.473 V
+  Pin 4-5 (UVLO-OV) kurz, Akku 30 V: 0.486 V -> UV
+  Pin 4-5 (UVLO-OV) kurz, Akku 36 V: 0.583 V -> Fenster offen
+  Pin 4-5 (UVLO-OV) kurz, Akku 42 V: 0.681 V -> OV
+
+== 13. Pin 3-4 (SW-UVLO) kurz im Betrieb: C6 (47 µF, 6,3 V) über R(SW) 10/19,5/46 Ohm an MAIN_COMMON
+  R(SW)=10.0 Ohm: Spitze 4.2 A (erlaubt 10 mA), Energie 41 mJ in U1
+  R(SW)=19.5 Ohm: Spitze 2.2 A (erlaubt 10 mA), Energie 41 mJ in U1
+  R(SW)=46.0 Ohm: Spitze 0.9 A (erlaubt 10 mA), Energie 41 mJ in U1
+
+== 14. Ausfallraten U1 (SFFS950): Chip 3 FIT, Gehäuse 11 FIT (IEC TR 62380)
+  DGATE dauernd low (Körperdioden)              15 % -> 0.45 FIT
+  DGATE dauernd high (Rückstromsperre weg)      11 % -> 0.33 FIT
+  HGATE dauernd high (nicht abschaltbar)         5 % -> 0.15 FIT
+  HGATE dauernd low (Ausfall)                   17 % -> 0.51 FIT
+  Überstrom löst nicht oder falsch aus           6 % -> 0.18 FIT
+  Kurzschluss löst nicht oder falsch aus         5 % -> 0.15 FIT
+  UVLO/OV löst nicht oder falsch aus             8 % -> 0.24 FIT

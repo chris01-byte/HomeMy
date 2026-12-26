@@ -1,0 +1,67 @@
+Foster R [K/W]: [0.085, 1.012, 4.556, 11.134, 14.613] tau [s]: [0.0003, 0.003, 0.03, 0.3, 20.0] max. rel. Anpassfehler: 0.18
+
+U3_PC_typ_25C
+  C=   100 uF  Ipk= 0.23 A  t95=    17.6 ms  Tj=  42 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.09 J  ok
+  C=   220 uF  Ipk= 0.50 A  t95=    17.6 ms  Tj=  63 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.19 J  ok
+  C=   470 uF  Ipk= 1.07 A  t95=    17.6 ms  Tj= 107 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.41 J  ok
+  C=  1000 uF  Ipk= 2.27 A  t95=    30.4 ms  Tj= 145 C  Ilim=    0.0 ms  Treg=   25.2 ms  E= 0.88 J  ok
+  C=  2200 uF  Ipk= 2.98 A  t95=   118.6 ms  Tj= 146 C  Ilim=    4.1 ms  Treg=  115.9 ms  E= 1.94 J  ok
+  C=  4700 uF  Ipk= 2.98 A  t95=   385.3 ms  Tj= 146 C  Ilim=    5.0 ms  Treg=  383.3 ms  E= 4.15 J  ok
+  C= 10000 uF  Ipk= 2.98 A  t95=  1059.7 ms  Tj= 146 C  Ilim=    6.7 ms  Treg= 1058.0 ms  E= 8.82 J  ok
+
+U3_PC_heiss_60C_steil
+  C=   100 uF  Ipk= 0.28 A  t95=    14.4 ms  Tj=  79 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.09 J  ok
+  C=   220 uF  Ipk= 0.61 A  t95=    14.4 ms  Tj= 102 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.19 J  ok
+  C=   470 uF  Ipk= 1.30 A  t95=    17.2 ms  Tj= 136 C  Ilim=    0.0 ms  Treg=    9.8 ms  E= 0.41 J  ok
+  C=  1000 uF  Ipk= 2.77 A  t95=    67.8 ms  Tj= 137 C  Ilim=    0.0 ms  Treg=   66.6 ms  E= 0.88 J  ok
+  C=  2200 uF  Ipk= 3.20 A  t95=   241.1 ms  Tj= 137 C  Ilim=    1.5 ms  Treg=  241.2 ms  E= 1.94 J  ok
+  C=  4700 uF  Ipk= 3.20 A  t95=   721.6 ms  Tj= 137 C  Ilim=    2.0 ms  Treg=  723.1 ms  E= 4.15 J  ok
+  C= 10000 uF  Ipk= 3.20 A  t95=  1813.2 ms  Tj= 137 C  Ilim=    1.1 ms  Treg= 1817.0 ms  E= 8.82 J  ok
+
+U4_5V_typ_25C
+  C=   100 uF  Ipk= 0.23 A  t95=    17.6 ms  Tj=  42 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.09 J  ok
+  C=   220 uF  Ipk= 0.50 A  t95=    17.6 ms  Tj=  63 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.19 J  ok
+  C=   470 uF  Ipk= 1.07 A  t95=    17.6 ms  Tj= 107 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.41 J  ok
+  C=  1000 uF  Ipk= 1.98 A  t95=    31.2 ms  Tj= 145 C  Ilim=    7.7 ms  Treg=   24.4 ms  E= 0.88 J  ok
+  C=  2200 uF  Ipk= 1.98 A  t95=   120.4 ms  Tj= 146 C  Ilim=    8.8 ms  Treg=  113.7 ms  E= 1.94 J  ok
+  C=  4700 uF  Ipk= 1.98 A  t95=   387.4 ms  Tj= 146 C  Ilim=   11.0 ms  Treg=  380.9 ms  E= 4.15 J  ok
+  C= 10000 uF  Ipk= 1.98 A  t95=  1063.0 ms  Tj= 146 C  Ilim=   14.0 ms  Treg= 1054.0 ms  E= 8.81 J  ok
+
+U4_5V_heiss_60C_steil
+  C=   100 uF  Ipk= 0.28 A  t95=    14.4 ms  Tj=  79 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.09 J  ok
+  C=   220 uF  Ipk= 0.61 A  t95=    14.4 ms  Tj= 102 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.19 J  ok
+  C=   470 uF  Ipk= 1.30 A  t95=    17.3 ms  Tj= 136 C  Ilim=    0.0 ms  Treg=   10.0 ms  E= 0.41 J  ok
+  C=  1000 uF  Ipk= 2.14 A  t95=    68.5 ms  Tj= 137 C  Ilim=    3.0 ms  Treg=   66.4 ms  E= 0.88 J  ok
+  C=  2200 uF  Ipk= 2.14 A  t95=   242.2 ms  Tj= 137 C  Ilim=    3.3 ms  Treg=  240.9 ms  E= 1.94 J  ok
+  C=  4700 uF  Ipk= 2.14 A  t95=   723.3 ms  Tj= 137 C  Ilim=    4.7 ms  Treg=  722.9 ms  E= 4.15 J  ok
+  C= 10000 uF  Ipk= 2.14 A  t95=  1816.0 ms  Tj= 137 C  Ilim=    4.3 ms  Treg= 1816.7 ms  E= 8.81 J  ok
+
+U4_5V_DDR30L5_625uF_35W_ab_18V_nach_120ms
+  C=   625 uF  Ipk= 1.42 A  t95=    17.6 ms  Tj= 134 C  Ilim=    0.0 ms  Treg=    0.0 ms  E= 0.55 J  ok
+  C=   625 uF  Ipk= 1.73 A  t95=    23.5 ms  Tj= 145 C  Ilim=    0.0 ms  Treg=   19.0 ms  E= 0.55 J  ok
+
+PC-Wandler als Konstantleistungslast an U3 (typ, 25 degC): ok = laeuft hoch, AUS = Abschaltung nach Zeitgrenze
+  Spalten: Startverzoegerung des Wandlers nach Erreichen von 8 V = 0 / 30 / 150 / 500 ms
+  C=  220 uF  P= 2 W : ok   17.6 ms | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  220 uF  P= 5 W : ok   17.6 ms | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  220 uF  P=15 W : ok   17.6 ms | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  220 uF  P=40 W : AUS          | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  220 uF  P=65 W : AUS          | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  470 uF  P= 2 W : ok   17.6 ms | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  470 uF  P= 5 W : ok   17.6 ms | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  470 uF  P=15 W : AUS          | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  470 uF  P=40 W : AUS          | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C=  470 uF  P=65 W : AUS          | ok   17.6 ms | ok   17.6 ms | ok   17.6 ms
+  C= 1000 uF  P= 2 W : ok   36.1 ms | ok   30.4 ms | ok   30.4 ms | ok   30.4 ms
+  C= 1000 uF  P= 5 W : ok   60.6 ms | ok   30.4 ms | ok   30.4 ms | ok   30.4 ms
+  C= 1000 uF  P=15 W : AUS          | ok   30.4 ms | ok   30.4 ms | ok   30.4 ms
+  C= 1000 uF  P=40 W : AUS          | ok   30.4 ms | ok   30.4 ms | ok   30.4 ms
+  C= 1000 uF  P=65 W : AUS          | ok   30.4 ms | ok   30.4 ms | ok   30.4 ms
+  C= 2200 uF  P= 2 W : ok  170.0 ms | ok  134.5 ms | ok  118.6 ms | ok  118.6 ms
+  C= 2200 uF  P= 5 W : AUS          | ok  206.6 ms | ok  118.6 ms | ok  118.6 ms
+  C= 2200 uF  P=15 W : AUS          | AUS          | ok  118.6 ms | ok  118.6 ms
+  C= 2200 uF  P=40 W : AUS          | AUS          | ok  118.6 ms | ok  118.6 ms
+  C= 2200 uF  P=65 W : AUS          | AUS          | ok  118.6 ms | ok  118.6 ms
+Tragbare FET-Verlustleistung in der thermischen Regelung (1 s): {'25C': 7.0, '60C': 5.0}
+Kleinste Ausgangsspannung, bei der eine Last P in der Regelung noch versorgt wird: {'5W': 17.5, '15W': 28.6, '40W': 35.7, '65W': 37.9}
+Grenzleistung, ab der die Strombegrenzung allein die Rampe anhaelt: {'U3_IOLmin_x_8V': 22.1, 'U3_IOLmin_x_20V': 55.1}

@@ -1,0 +1,293 @@
+
+KONDENSATOREN
+Teil   Netz A                 Netz B                 U norm U Fehler   U Nenn Nutz.norm Nutz.Fehl 
+C1     BATT_SENSED_P          BATT_N                  42.40    60.00    100.0       42%       60% 
+C2     MAIN_CAP               BATT_SENSED_P           14.10    15.00     25.0       56%       60% < Ladungspumpe LM74930 CAP–VS max 14,1 V (S. 7)
+C3     MAIN_TMR               BATT_N                   1.40     5.50     63.0        2%        9% 
+C4     MAIN_CS_P              MAIN_KELVIN_N            0.07     0.30     50.0        0%        1% Shuntspannung 150 A
+C5     MAIN_ISCP              MAIN_KELVIN_N            0.07     0.30     50.0        0%        1% Shuntspannung
+C6     MAIN_UVLO              BATT_N                   0.81     1.14      6.3       13%       18% 
+C7     MAIN_OV                BATT_N                   0.58     0.81     16.0        4%        5% 
+C8     MOTION_VS              BATT_N                  43.60    60.00    100.0       44%       60% 
+C9     MOTION_BST             MOTION_COMMON           13.00    16.00     25.0       52%       64% < BST–SRC max 13,0 V (TPS4811 S. 8)
+C10    MOTION_TMR             BATT_N                   1.30     5.50     63.0        2%        9% 
+C11    MOTION_CS_P            MOTION_KELVIN_N          0.07     0.30     50.0        0%        1% Shuntspannung
+C12    MOTION_ISCP            MOTION_KELVIN_N          0.07     0.30     50.0        0%        1% Shuntspannung
+C13    MOTION_TEMP_DIODE      BATT_N                   0.80     5.50     50.0        2%       11% 
+C20    PC_DVDT                BATT_N                   5.50     5.50     50.0       11%       11% 
+C21    SYS_BUS_P              BATT_N                  43.60    60.00    100.0       44%       60% 
+C22    PC_BUCK_IN_P           BATT_N                  43.60    60.00    100.0       44%       60% 
+C25    LOGIC_DVDT             BATT_N                   5.50     5.50     50.0       11%       11% 
+C26    SYS_BUS_P              BATT_N                  43.60    60.00    100.0       44%       60% 
+C27    LOGIC_BUCK_IN_P        BATT_N                  43.60    60.00    100.0       44%       60% 
+C28    MOTION_IMON_INPUT      BATT_N                   1.35     2.50     50.0        3%        5% 
+C29    MOTION_BST             MOTION_COMMON           13.00    16.00     25.0       52%       64% < BST–SRC max 13,0 V
+C30    V3V3                   LOGIC_GND                3.37     5.25    100.0        3%        5% 
+C31    MOTION_UV_REF          LOGIC_GND                1.26     1.30     50.0        3%        3% 
+C200   AON_LDO_IN             LOGIC_GND               42.40    60.00    100.0       42%       60% 
+C201   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C202   PB_RAW_N               LOGIC_GND                3.42     3.60     50.0        7%        7% 
+C203   WAKE_ONT               LOGIC_GND                3.42     3.60     50.0        7%        7% 
+C204   WAKE_PDT               LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C205   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C206   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C207   V5V                    LOGIC_GND                5.25     6.00     16.0       33%       38% 
+C208   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C209   V5V                    LOGIC_GND                5.25     6.00     16.0       33%       38% 
+C210   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C211   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C212   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C213   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C214   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C215   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C216   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C217   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C218   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C219   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C220   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C221   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C222   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C223   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C224   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C225   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C226   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C227   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C228   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C229   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C230   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C231   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C232   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C233   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C234   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C235   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C236   V5V                    LOGIC_GND                5.25     6.00     16.0       33%       38% 
+C237   V5V                    LOGIC_GND                5.25     6.00     10.0       52%       60% < 
+C238   V3V3                   LOGIC_GND                3.37     5.25     10.0       34%       52% 
+C239   V3V3                   LOGIC_GND                3.37     5.25     10.0       34%       52% 
+C240   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C241   INA_IN_P               INA_IN_N                 0.07     0.30    100.0        0%        0% Shuntspannung
+C242   INA_VBUS               LOGIC_GND               42.40    60.00    100.0       42%       60% 
+C243   MOTION_PERMIT_RAW      LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C244   CAN_TERM_MID           LOGIC_GND                7.00    12.00     50.0       14%       24%  UNBESTÜCKT
+C245   CHASSIS                LOGIC_GND                0.00    60.00   1000.0        0%        6% 
+C246   V5V                    LOGIC_5V_N               5.25     6.00     10.0       52%       60% < 
+C247   SYS_BUS_DIV            LOGIC_GND                2.08     2.86     50.0        4%        6% 
+C248   SYS_BUS_ADC            LOGIC_GND                2.08     3.60     16.0       13%       22% 
+C249   MOTION_BUS_DIV         LOGIC_GND                2.08     3.31     50.0        4%        7% 
+C250   MOTION_BUS_ADC         LOGIC_GND                2.08     3.60     16.0       13%       22% 
+C251   MOTION_IMON_ADC        LOGIC_GND                1.35     3.60     16.0        8%       22% 
+C252   TEMP_MAIN_ADC          LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C253   TEMP_MOTION_ADC        LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C254   MAIN_CAPTURE_RC        LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C255   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C256   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C257   AON_3V3                LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C258   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C300   MOTION_BUS_P           CHOP_GND                43.60    69.40    100.0       44%       69% 
+C301   CHOP_10V               CHOP_GND                10.10    10.60     25.0       40%       42% 
+C302   CHOP_10V               CHOP_GND                10.10    10.60     50.0       20%       21% 
+C303   CHOP_REF2V5            CHOP_GND                 2.51     2.60     25.0       10%       10% 
+C304   CHOP_10V               CHOP_GND                10.10    10.60     50.0       20%       21% 
+C305   CHOP_SENSE             CHOP_GND                 2.55     4.10     50.0        5%        8% 
+C306   CHOP_OV_SENSE          CHOP_GND                 2.37     3.80     50.0        5%        8% 
+C307   CHOP_NTC               CHOP_GND                 2.51     2.60     50.0        5%        5% 
+C308   CHOP_10V               CHOP_GND                10.10    10.60     50.0       20%       21% 
+C309   CHOP_10V               CHOP_GND                10.10    10.60     25.0       40%       42% 
+C310   CHOP_TEMP_ADC          LOGIC_GND                3.42     3.60     50.0        7%        7% 
+C311   CHOP_REF2V5            CHOP_GND                 2.51     2.60     50.0        5%        5% 
+C312   MOTION_BUS_P           CHOPPER_N               43.60    69.40    100.0       44%       69% 
+C313   MOTION_BUS_P           CHOPPER_N               43.60    69.40    100.0       44%       69% 
+C400   MOTION_GATE_DRIVE      MOTION_GATE_RC          56.60    73.00    100.0       57%       73% < Gate gegen BATT_N: Bus + 13 V
+C401   MOTION_LATCH_UV_SENSE  LOGIC_GND                1.85     2.55     25.0        7%       10% 
+C402   V3V3                   LOGIC_GND                3.37     5.25     16.0       21%       33% 
+C403   HALL_SUPPLY            LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C404   HALL_ADC               LOGIC_GND                3.42     3.60     16.0       21%       22% 
+C405   V3V3                   LOGIC_GND                3.37     5.25      6.3       53%       83% < 
+C406   MOTION_UVLO            BATT_N                   1.85     2.55      6.3       29%       40% 
+C407   MAIN_FAULT_N           LOGIC_GND                3.42     3.60     50.0        7%        7% 
+C408   SYS_BUS_P              BATT_N                  43.60    60.00    100.0       44%       60% 
+C409   SYS_BUS_P              BATT_N                  43.60    60.00    100.0       44%       60% 
+C410   SYS_BUS_P              BATT_N                  43.60    60.00    100.0       44%       60% 
+
+WIDERSTÄNDE
+Teil   Netz A                 Netz B                 U norm U Fehler   U Nenn Nutz.norm Nutz.Fehl P normal / P Fehler / P zulässig am Ort
+R1     MAIN_HGATE             Q1_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /   101 mW < Fehlerfall über Dauerwert nur beim Umladen
+R2     MAIN_HGATE             Q2_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /   103 mW < Fehlerfall über Dauerwert nur beim Umladen
+R3     MAIN_HGATE             Q3_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /   109 mW < Fehlerfall über Dauerwert nur beim Umladen
+R4     MAIN_DGATE             Q4_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /   101 mW < Fehlerfall über Dauerwert nur beim Umladen
+R5     MAIN_DGATE             Q5_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /   100 mW < Fehlerfall über Dauerwert nur beim Umladen
+R6     MAIN_DGATE             Q6_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /   104 mW < Fehlerfall über Dauerwert nur beim Umladen
+R7     MOTION_GATE_DRIVE      Q7_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /    87 mW < Fehlerfall über Dauerwert nur beim Umladen
+R8     MOTION_GATE_DRIVE      Q8_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /    95 mW < Fehlerfall über Dauerwert nur beim Umladen
+R9     MOTION_GATE_DRIVE      Q9_G                    0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /    95 mW < Fehlerfall über Dauerwert nur beim Umladen
+R10    MOTION_GATE_DRIVE      Q10_G                   0.010    14.50      150        0%       10%      0.01 mW /  21025.0 mW /    96 mW < Fehlerfall über Dauerwert nur beim Umladen
+R11    Q1_G                   MAIN_COMMON            14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /   101 mW Gate–Source
+R12    Q2_G                   MAIN_COMMON            14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /   103 mW Gate–Source
+R13    Q3_G                   MAIN_COMMON            14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /   108 mW Gate–Source
+R14    Q4_G                   MAIN_COMMON            14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /   102 mW Gate–Source
+R15    Q5_G                   MAIN_COMMON            14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /   101 mW Gate–Source
+R16    Q6_G                   MAIN_COMMON            14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /   104 mW Gate–Source
+R17    Q7_G                   MOTION_COMMON          14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /    91 mW Gate–Source
+R18    Q8_G                   MOTION_COMMON          14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /    96 mW Gate–Source
+R19    Q9_G                   MOTION_COMMON          14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /    94 mW Gate–Source
+R20    Q10_G                  MOTION_COMMON          14.500    16.00      150       10%       11%      0.02 mW /      0.0 mW /    95 mW Gate–Source
+R21    MAIN_KELVIN_P          MAIN_CS_P               0.010     0.30      150        0%        0%      0.00 mW /      1.8 mW /   115 mW Messstrom
+R22    MAIN_ILIM              MAIN_ILIM_TAIL          1.320     5.50      150        1%        4%      0.12 mW /      2.1 mW /   125 mW 
+R23    MAIN_KELVIN_P          MAIN_ISCP               0.045     0.30      150        0%        0%      0.00 mW /      0.0 mW /   125 mW 12 µA
+R24    MAIN_TMR               BATT_N                  1.400     5.50      150        1%        4%      0.02 mW /      0.3 mW /   125 mW 
+R25    BATT_SENSED_P          MAIN_UVLO              42.400    60.00      150       28%       40%      3.44 mW /      6.9 mW /   118 mW 
+R26    MAIN_UVLO              BATT_N                  0.810     1.14      150        1%        1%      0.06 mW /      0.1 mW /   121 mW 
+R27    BATT_SENSED_P          MAIN_OV                42.400    60.00      150       28%       40%      2.46 mW /      4.9 mW /   120 mW 
+R28    MAIN_OV                BATT_N                  0.580     0.81      150        0%        1%      0.03 mW /      0.1 mW /   125 mW 
+R29    MAIN_EN                BATT_N                  1.710     1.80      150        1%        1%      0.03 mW /      0.0 mW /   125 mW 
+R30    MOTION_KELVIN_P        MOTION_CS_P             0.030     0.30      150        0%        0%      0.01 mW /      0.9 mW /   120 mW Messstrom
+R31    MOTION_IWRN            BATT_N                  1.500     5.50      150        1%        4%      0.06 mW /      0.8 mW /   125 mW 
+R32    MOTION_KELVIN_P        MOTION_ISCP             0.050     0.30      150        0%        0%      0.00 mW /      0.0 mW /   111 mW 17,6 µA
+R33    MOTION_TMR             BATT_N                  1.300     5.50      150        1%        4%      0.02 mW /      0.3 mW /   125 mW 
+R34    MOTION_PU              MOTION_GATE_DRIVE       1.000    16.00      150        1%       11%      0.01 mW /      1.4 mW /   125 mW PU–Gate
+R35    SYS_BUS_P              MOTION_UVLO            43.600    60.00      150       29%       40%      8.41 mW /     15.9 mW /   106 mW 
+R36    MOTION_UVLO            BATT_N                  1.850     2.55      150        1%        2%      0.34 mW /      0.7 mW /   106 mW 
+R39    MOTION_GATE_EN         BATT_N                  3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   114 mW 
+R40    PC_ILIM                BATT_N                  1.500     5.50      150        1%        4%      0.37 mW /      5.0 mW /   125 mW 
+R41    SYS_BUS_P              PC_UVLO                43.600    60.00      150       29%       40%      9.95 mW /     18.8 mW /   125 mW 
+R42    PC_UVLO                BATT_N                  2.170     3.00      150        1%        2%      0.47 mW /      0.9 mW /   125 mW 
+R43    SYS_BUS_P              PC_OVP                 43.600    60.00      150       29%       40%      4.73 mW /      9.0 mW /   125 mW 
+R44    PC_OVP                 BATT_N                  1.060     1.46      150        1%        1%      0.11 mW /      0.2 mW /   125 mW 
+R45    SYS_BUS_P              PC_SHDN                43.600    60.00      150       29%       40%      1.90 mW /      3.6 mW /   125 mW 
+R46    PC_SHDN                BATT_N                  3.300     4.60      150        2%        3%      0.13 mW /      0.3 mW /   125 mW 
+R47    PC_BUCK_IN_P           PC_PGTH                43.600    60.00      150       29%       40%      9.95 mW /     18.8 mW /   125 mW 
+R48    PC_PGTH                BATT_N                  2.170     3.00      150        1%        2%      0.47 mW /      0.9 mW /   125 mW 
+R50    LOGIC_ILIM             BATT_N                  1.500     5.50      150        1%        4%      0.25 mW /      3.3 mW /   125 mW 
+R51    SYS_BUS_P              LOGIC_UVLO             43.600    60.00      150       29%       40%      9.95 mW /     18.8 mW /   125 mW 
+R52    LOGIC_UVLO             BATT_N                  2.170     3.00      150        1%        2%      0.47 mW /      0.9 mW /   125 mW 
+R53    SYS_BUS_P              LOGIC_OVP              43.600    60.00      150       29%       40%      4.73 mW /      9.0 mW /   125 mW 
+R54    LOGIC_OVP              BATT_N                  1.060     1.46      150        1%        1%      0.11 mW /      0.2 mW /   125 mW 
+R55    SYS_BUS_P              LOGIC_SHDN             43.600    60.00      150       29%       40%      1.90 mW /      3.6 mW /   125 mW 
+R56    LOGIC_SHDN             BATT_N                  3.300     4.60      150        2%        3%      0.13 mW /      0.3 mW /   125 mW 
+R57    LOGIC_BUCK_IN_P        LOGIC_PGTH             43.600    60.00      150       29%       40%      9.95 mW /     18.8 mW /   125 mW 
+R58    LOGIC_PGTH             BATT_N                  2.170     3.00      150        1%        2%      0.47 mW /      0.9 mW /   125 mW 
+R59    MOTION_IMON_RAW        BATT_N                  4.000     7.50      150        3%        5%      1.60 mW /      5.6 mW /   125 mW 
+R60    MOTION_IMON_RAW        MOTION_IMON_INPUT       4.000     7.50      150        3%        5%      0.80 mW /      2.8 mW /   125 mW 
+R61    MOTION_IMON_INPUT      BATT_N                  1.350     2.50      150        1%        2%      0.18 mW /      0.6 mW /   125 mW 
+R62    SYS_BUS_P              MOTION_LATCH_UV_SENS   43.600    60.00      150       29%       40%      8.41 mW /     15.9 mW /   121 mW 
+R63    MOTION_LATCH_UV_SENSE  LOGIC_GND               1.850     2.55      150        1%        2%      0.34 mW /      0.7 mW /   125 mW 
+R64    MAIN_ILIM_TAIL         BATT_N                  0.030     0.11      150        0%        0%      0.00 mW /      0.0 mW /   125 mW 
+R200   BATT_SENSED_P          AON_FEED_MID            1.000    30.00      200        0%       15%      0.20 mW /    180.4 mW /   750 mW je halbe Spannung bei Kurzschluss hinter R201
+R201   AON_FEED_MID           AON_LDO_IN              1.000    30.00      200        0%       15%      0.20 mW /    180.4 mW /   750 mW dito
+R202   AON_3V3                AON_FB                  3.420     3.60      150        2%        2%      0.07 mW /      0.1 mW /   125 mW 
+R203   AON_FB                 LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R204   AON_3V3                PB_RAW_N                3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R205   PB_CONNECTOR           PB_RAW_N                3.420     3.60      150        2%        2%     11.70 mW /     13.0 mW /   125 mW 
+R206   AON_3V3                WAKE_EN_OD              3.420     3.60      150        2%        2%      0.25 mW /      0.3 mW /   125 mW 
+R207   WAKE_EN_OD             LOGIC_GND               3.420     3.60      150        2%        2%      0.01 mW /      0.0 mW /   125 mW 
+R208   STARTUP_RSET           LOGIC_GND               3.420     3.60      150        2%        2%      0.10 mW /      0.1 mW /   125 mW 
+R209   AON_3V3                STARTUP_DIV             3.420     3.60      150        2%        2%      0.01 mW /      0.0 mW /   125 mW 
+R210   STARTUP_DIV            LOGIC_GND               3.420     3.60      150        2%        2%      0.01 mW /      0.0 mW /   125 mW 
+R211   ESP_MAIN_HOLD          ESP_MAIN_HOLD_AON       3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R212   ESP_MAIN_HOLD_AON      LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R213   KILL_HOLD_OR           WAKE_KILL               3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R214   WAKE_KILL              LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R215   AON_3V3                MAIN_FAULT_N            3.420     3.60      150        2%        2%      0.25 mW /      0.3 mW /   125 mW 
+R216   AON_WAKE_EN            LOGIC_GND               3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R217   SW_RESET_N             LOGIC_GND               3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R218   SW_RESET_N             ESP_CHIP_EN             3.420     3.60      150        2%        2%     11.70 mW /     13.0 mW /   125 mW 
+R219   ESP_CHIP_EN            LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R220   V3V3                   ESP_BOOT_N              3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R221   V3V3                   BUTTON_INT_N            3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R222   ESP_MAIN_HOLD          LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R223   MAIN_KELVIN_P          INA_IN_P                0.001     0.30      150        0%        0%      0.00 mW /      9.0 mW /   108 mW INA-Eingangsstrom
+R224   MAIN_KELVIN_N          INA_IN_N                0.001     0.30      150        0%        0%      0.00 mW /      9.0 mW /   107 mW INA-Eingangsstrom
+R225   BATT_SENSED_P          INA_VBUS                0.001    60.00      150        0%       40%      0.00 mW / 360000.0 mW /   111 mW < Fehlerfall über Dauerwert INA VBUS kurz
+R226   V3V3                   I2C_SDA                 3.420     5.25      150        2%        4%      2.49 mW /      5.9 mW /   125 mW 
+R227   V3V3                   I2C_SCL                 3.420     5.25      150        2%        4%      2.49 mW /      5.9 mW /   125 mW 
+R228   V3V3                   INA_ALERT_N             3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   123 mW 
+R229   V3V3                   MOTION_FLT_N            3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R230   V3V3                   MOTION_TEMP_FLT_N       3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R231   V3V3                   CHOP_FAULT_N            3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R232   V3V3                   CHOP_ACTIVE_N           3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R233   V3V3                   ESP_WDO_N               3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R234   ESP_MOTION_REQUEST     LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R235   ESP_MOTION_RESET       LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R236   ESP_WDI                LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R237   MOTION_GATE_EN         LOGIC_GND               3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R238   MOTION_PERMIT_RAW      LOGIC_GND               3.420     3.60      150        2%        2%      7.80 mW /      8.6 mW /   125 mW 
+R239   MOTION_PERMIT_CONNECTO MOTION_PERMIT_RAW       3.420     3.60      150        2%        2%     53.17 mW /     58.9 mW /   125 mW 
+R240   MOTION_ARMED           MOTION_ARMED_SENSE      3.420     3.60      150        2%        2%     11.70 mW /     13.0 mW /   125 mW 
+R241   V3V3                   CAN_TX                  3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R242   V3V3                   CAN_STB                 3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R243   CAN_H                  CAN_TERM_MID            9.000    24.00      200        4%       12%   1341.06 mW /   9536.4 mW /   250 mW <<<  UNBESTÜCKT
+R244   CAN_TERM_MID           CAN_L                   9.000    24.00      200        4%       12%   1341.06 mW /   9536.4 mW /   250 mW <<<  UNBESTÜCKT
+R245   CHASSIS                LOGIC_GND               0.000    60.00      150        0%       40%      0.00 mW /      3.6 mW /   125 mW 
+R246   V5V                    LED_OE_N                5.250     6.30      150        4%        4%      2.76 mW /      4.0 mW /   125 mW 
+R247   LED_DATA_3V3           LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R248   LED_BUFFER_OUT         LED_DATA_OUT            5.250     6.30      150        4%        4%     83.52 mW /    120.3 mW /   125 mW <<< 
+R249   LED_DATA_OUT           LOGIC_GND               5.250     6.00      150        4%        4%      0.28 mW /      0.4 mW /   125 mW 
+R250   SYS_BUS_P              SYS_DIV_MID            43.600    60.00      150       29%       40%     19.01 mW /     36.0 mW /   125 mW 
+R251   SYS_DIV_MID            SYS_BUS_DIV            22.900    31.50      150       15%       21%      5.24 mW /      9.9 mW /   125 mW 
+R252   SYS_BUS_DIV            LOGIC_GND               2.080     2.86      150        1%        2%      0.43 mW /      0.8 mW /   125 mW 
+R253   SYS_BUS_ADC            LOGIC_GND               2.080     3.60      150        1%        2%      0.04 mW /      0.1 mW /   125 mW 
+R254   MOTION_BUS_P           MOT_DIV_MID            43.600    69.40      150       29%       46%     19.01 mW /     48.2 mW /   125 mW 
+R255   MOT_DIV_MID            MOTION_BUS_DIV         22.900    36.40      150       15%       24%      5.24 mW /     13.2 mW /   125 mW 
+R256   MOTION_BUS_DIV         LOGIC_GND               2.080     3.31      150        1%        2%      0.43 mW /      1.1 mW /   125 mW 
+R257   MOTION_BUS_ADC         LOGIC_GND               2.080     3.60      150        1%        2%      0.04 mW /      0.1 mW /   125 mW 
+R258   MOTION_IMON_ADC        LOGIC_GND               1.350     3.60      150        1%        2%      0.02 mW /      0.1 mW /   125 mW 
+R259   MAIN_FAULT_GPIO_N      LOGIC_GND               3.420     3.60      150        2%        2%      0.04 mW /      0.0 mW /   125 mW 
+R260   V3V3                   TEMP_MAIN_ADC           3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   103 mW 
+R261   V3V3                   TEMP_MOTION_ADC         3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /    99 mW 
+R262   WAKE_RAW_EN            MAIN_CAPTURE_RC         3.420     3.60      150        2%        2%      2.49 mW /      2.8 mW /   125 mW 
+R263   ESP_UART_RX            V3V3                    3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R264   ESP_UART_TX            LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R300   CHOP_10V               CHOP_FB                10.100    10.60      150        7%        7%      1.36 mW /      1.5 mW /   260 mW 
+R301   CHOP_FB                CHOP_GND                1.190     1.30      150        1%        1%      0.14 mW /      0.2 mW /   260 mW 
+R302   MOTION_BUS_P           CHOP_SENSE_TOP         43.600    69.40      150       29%       46%     11.88 mW /     30.1 mW /   260 mW 
+R303   CHOP_SENSE_TOP         CHOP_SENSE              2.900     4.70      150        2%        3%      6.01 mW /     15.8 mW /   260 mW 
+R304   CHOP_SENSE             CHOP_GND                2.550     4.10      150        2%        3%      0.65 mW /      1.7 mW /   260 mW 
+R305   CHOP_GATE              CHOP_HYS_MID           10.100    10.60      150        7%        7%      0.10 mW /      0.1 mW /   260 mW 
+R306   CHOP_HYS_MID           CHOP_HYS_MID2          10.100    10.60      150        7%        7%      0.10 mW /      0.1 mW /   260 mW 
+R307   CHOP_10V               CHOP_REQUEST           10.100    10.60      150        7%        7%     10.20 mW /     11.2 mW /   260 mW 
+R308   MOTION_BUS_P           CHOP_OV_SENSE          43.600    69.40      150       29%       46%     10.93 mW /     27.7 mW /   260 mW 
+R309   CHOP_OV_SENSE          CHOP_GND                2.370     3.80      150        2%        3%      0.56 mW /      1.4 mW /   260 mW 
+R310   CHOP_10V               CHOP_OV_OK             10.100    10.60      150        7%        7%     10.20 mW /     11.2 mW /   260 mW 
+R311   CHOP_REF2V5            CHOP_NTC                2.510     2.60      150        2%        2%      0.63 mW /      0.7 mW /   260 mW 
+R312   CHOP_REF2V5            CHOP_TEMP_LOW           2.510     2.60      150        2%        2%      0.07 mW /      0.1 mW /   260 mW 
+R313   CHOP_TEMP_LOW          CHOP_GND                0.260     0.30      150        0%        0%      0.01 mW /      0.0 mW /   260 mW 
+R314   CHOP_REF2V5            CHOP_TEMP_HIGH          2.510     2.60      150        2%        2%      6.30 mW /      6.8 mW /   260 mW 
+R315   CHOP_TEMP_HIGH         CHOP_GND                2.510     2.60      150        2%        2%      0.06 mW /      0.1 mW /   260 mW 
+R316   CHOP_10V               CHOP_THERMAL_OK        10.100    10.60      150        7%        7%     10.20 mW /     11.2 mW /   260 mW 
+R317   CHOP_THERMAL_OK        CHOP_GND               10.100    10.60      150        7%        7%      1.02 mW /      1.1 mW /   260 mW 
+R318   CHOP_10V               CHOP_DISABLE           10.100    10.60      150        7%        7%     10.20 mW /     11.2 mW /   260 mW 
+R319   CHOP_DRIVE_H           CHOP_GATE              10.100    10.60      150        7%        7%  10201.00 mW /  11236.0 mW /   260 mW <<< 
+R320   CHOP_DRIVE_L           CHOP_GATE              10.100    10.60      150        7%        7%  46368.18 mW /  51072.7 mW /   260 mW <<< 
+R321   CHOP_GATE              CHOP_GND               10.100    10.60      150        7%        7%      2.17 mW /      2.4 mW /   260 mW 
+R322   CHOP_FAULT_PWR         CHOP_FAULT_LED_A       10.100    10.60      150        7%        7%     21.70 mW /     23.9 mW /   260 mW 
+R323   CHOP_10V               CHOP_ACTIVE_LED_A      10.100    10.60      150        7%        7%     21.70 mW /     23.9 mW /   260 mW 
+R324   V3V3                   CHOP_TEMP_CONNECTOR     3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   260 mW 
+R325   CHOP_REF2V5            CHOP_REF_SENSE          2.510     2.60      150        2%        2%      0.05 mW /      0.1 mW /   260 mW 
+R326   CHOP_REF_SENSE         CHOP_GND                0.450     0.50      150        0%        0%      0.01 mW /      0.0 mW /   260 mW 
+R327   CHOP_REF2V5            CHOP_REF_READY          2.510     2.60      150        2%        2%      0.63 mW /      0.7 mW /   260 mW 
+R328   CHOP_REF_READY         CHOP_QUALIFY_BASE       2.510     2.60      150        2%        2%      6.30 mW /      6.8 mW /   260 mW 
+R329   CHOP_QUALIFY_BASE      CHOP_GND                0.800     0.90      150        1%        1%      0.01 mW /      0.0 mW /   260 mW 
+R330   CHOP_10V               CHOP_QUALIFY_N         10.100    10.60      150        7%        7%      1.02 mW /      1.1 mW /   260 mW 
+R331   CHOP_HYS_MID2          CHOP_SENSE             10.100    10.60      150        7%        7%      0.15 mW /      0.2 mW /   260 mW 
+R332   MOTION_BUS_P           CHOPPER_N              43.600    69.40      200       22%       35%     86.41 mW /    218.9 mW /   520 mW 
+R400   MOTION_GATE_RC         BATT_N                  0.200    60.00      150        0%       40%      0.04 mW /   3600.0 mW /   125 mW < Fehlerfall über Dauerwert Umladung C400
+R401   V3V3                   MOTION_PERMIT_SUPPLY    3.420     5.25      150        2%        4%     53.17 mW /    125.3 mW /   125 mW < Fehlerfall über Dauerwert 
+R402   MOTION_PERMIT          MOTION_PERMIT_SENSE     3.420     3.60      150        2%        2%     11.70 mW /     13.0 mW /   125 mW 
+R403   HALL_SIGNAL            LOGIC_GND               3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R404   HALL_SIGNAL            HALL_ADC                3.420     3.60      150        2%        2%     11.70 mW /     13.0 mW /   125 mW 
+R405   CHOP_FAULT_PWR         CHOP_READY_LED_A       10.100    10.60      150        7%        7%     21.70 mW /     23.9 mW /   125 mW 
+R406   V3V3                   CHOP_READY_N            3.420     5.25      150        2%        4%      0.53 mW /      1.3 mW /   125 mW 
+R407   CHOP_READY_N           CHOP_READY_GPIO_N       3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R408   V3V3                   PC_EFUSE_FAULT_N        3.420     5.25      150        2%        4%      1.17 mW /      2.8 mW /   125 mW 
+R409   PC_EFUSE_FAULT_N       PC_EFUSE_FAULT_GPIO_    3.420     3.60      150        2%        2%      1.17 mW /      1.3 mW /   125 mW 
+R410   MAIN_FAULT_GPIO_N      MAIN_FAULT_ESP_N        3.420     3.60      150        2%        2%      0.04 mW /      0.0 mW /   125 mW 
+R411   MOTION_FLT_N           MOTION_FLT_ESP_N        3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R412   MOTION_TEMP_FLT_N      MOTION_TEMP_FLT_ESP_    3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R413   CHOP_FAULT_N           CHOP_FAULT_ESP_N        3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R414   CHOP_TEMP_CONNECTOR    CHOP_TEMP_ADC           3.420     3.60      150        2%        2%     11.70 mW /     13.0 mW /   125 mW 
+R415   MOTION_BUS_P           BATT_N                 43.600    69.40      200       22%       35%    404.46 mW /   1024.8 mW /   945 mW < Fehlerfall über Dauerwert  UNBESTÜCKT
+R416   MOTION_LATCH_UV_SENSE  MOTION_LATCH_UV_IN      1.850     2.55      150        1%        2%      0.34 mW /      0.7 mW /   125 mW 
+R417   AON_WAKE_EN            MAIN_EN                 3.420     3.60      150        2%        2%      0.12 mW /      0.1 mW /   125 mW 
+R418   SYS_BUS_P              MOTION_VS               0.090    60.00      150        0%       40%      0.08 mW /  36000.0 mW /   107 mW < Fehlerfall über Dauerwert U2 VS: 0,8 mA; Fehler: VS kurz
+R419   CAN_GND                LOGIC_GND               0.500     5.00      150        0%        3%      2.50 mW /    250.0 mW /   125 mW < Fehlerfall über Dauerwert Masseversatz CAN
+R421   CHOP_NTC               CHOP_NTC_CMP            2.510     2.60      150        2%        2%      0.63 mW /      0.7 mW /   125 mW 

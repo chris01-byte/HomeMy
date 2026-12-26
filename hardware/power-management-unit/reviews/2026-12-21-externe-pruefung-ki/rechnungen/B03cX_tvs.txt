@@ -1,0 +1,13 @@
+Chopper ein  42.68 / 43.00 / 43.33 V (Grenzen aller Toleranzen gleichzeitig)
+Chopper aus  42.08 / 42.40 / 42.73 V (Grenzen aller Toleranzen gleichzeitig)
+Motion aus   45.65 / 46.00 / 46.35 V (Grenzen aller Toleranzen gleichzeitig)
+  PTVS1-043C-H (D1, D2)   -10 °C: VBR min 46.32 V, Abstand zur höchsten Motion-Abschaltung -0.03 V
+  PTVS1-043C-H (D1, D2)     0 °C: VBR min 46.80 V, Abstand zur höchsten Motion-Abschaltung +0.45 V
+  PTVS1-043C-H (D1, D2)    25 °C: VBR min 48.00 V, Abstand zur höchsten Motion-Abschaltung +1.65 V
+  PTVS1-043C-H (D1, D2)    60 °C: VBR min 49.68 V, Abstand zur höchsten Motion-Abschaltung +3.33 V
+  PTVS1-043C-H (D1, D2)    85 °C: VBR min 50.88 V, Abstand zur höchsten Motion-Abschaltung +4.53 V
+  SMCJ43A (D60, D61)      -10 °C: VBR min 46.13 V, Abstand zur höchsten Motion-Abschaltung -0.22 V
+  SMCJ43A (D60, D61)        0 °C: VBR min 46.60 V, Abstand zur höchsten Motion-Abschaltung +0.26 V
+  SMCJ43A (D60, D61)       25 °C: VBR min 47.80 V, Abstand zur höchsten Motion-Abschaltung +1.45 V
+  SMCJ43A (D60, D61)       60 °C: VBR min 49.47 V, Abstand zur höchsten Motion-Abschaltung +3.12 V
+  SMCJ43A (D60, D61)       85 °C: VBR min 50.67 V, Abstand zur höchsten Motion-Abschaltung +4.32 V

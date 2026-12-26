@@ -1,0 +1,44 @@
+1 Schalter protection_change_motion_off = 1, Antriebe FREI, i_stop 40000 mA (Startwert 50000)
+  WRITE i_stop 50000            -> Status 6, aktiv 40000
+  WRITE i_warn_delay_ms            10000 -> Status 0, aktiv 10000 (Klasse 2)
+  WRITE uv_shutdown_delay_ms       60000 -> Status 0, aktiv 60000 (Klasse 2)
+  WRITE idle_check_ms              10000 -> Status 0, aktiv 10000 (Klasse 2)
+  WRITE t_delay_ms                 30000 -> Status 0, aktiv 30000 (Klasse 2)
+  WRITE ntc_beta_k                  4500 -> Status 0, aktiv 4500 (Klasse 3)
+  WRITE imon_offset_mv               200 -> Status 0, aktiv 200 (Klasse 3)
+  WRITE motion_adc_gain_ppm       950000 -> Status 0, aktiv 950000 (Klasse 3)
+  WRITE sys_adc_gain_ppm          950000 -> Status 0, aktiv 950000 (Klasse 3)
+  WRITE source_resistance_mohm       300 -> Status 0, aktiv 300 (Klasse 3)
+  WRITE charge_threshold_ma         5000 -> Status 0, aktiv 5000 (Klasse 2)
+  WRITE arms_park_max_ms           30000 -> Status 0, aktiv 30000 (Klasse 2)
+  WRITE chop_ready_wait_ms          2000 -> Status 0, aktiv 2000 (Klasse 2)
+  WRITE switch_check_time_ms       30000 -> Status 0, aktiv 30000 (Klasse 2)
+  RESTORE_START im Betrieb      -> Status 0, 18 Werte geaendert, i_stop jetzt 50000 mA, t_shutdown 800 dC, Schalter 0, Antriebe FREI
+  REVERT_ALL im Betrieb         -> Status 0, 5 Werte geaendert, i_stop 40000
+  WRITE Schalter selbst auf 0   -> Status 0, danach WRITE i_stop 56000 -> Status 0, aktiv 56000
+2 CALIBRATE_BUS_ADC: Akku 40.00 V, Bus 40.00 V (Rueckspeisung), Akkustrom 1.50 A -> Ergebnis 1, Verstaerkung 1.0001, OV-Stopp danach wahr bei 45.00 V
+2 CALIBRATE_BUS_ADC: Akku 40.12 V, Bus 40.30 V (Rueckspeisung), Akkustrom 0.00 A -> Ergebnis 1, Verstaerkung 0.9956, OV-Stopp danach wahr bei 45.20 V
+2 CALIBRATE_BUS_ADC: Akku 40.12 V, Bus 41.00 V (Rueckspeisung), Akkustrom 0.00 A -> Ergebnis 1, Verstaerkung 0.9783, OV-Stopp danach wahr bei 46.00 V
+2 CALIBRATE_BUS_ADC: Akku 40.12 V, Bus 42.00 V (Rueckspeisung), Akkustrom 0.00 A -> Ergebnis 1, Verstaerkung 0.9553, OV-Stopp danach wahr bei 47.11 V
+   Nachweis: Bus steigt mit 2 V/s, Software sperrt bei 47.14 V wahr (Hardware 45,69..46,31 V)
+2 CALIBRATE_BUS_ADC: Akku 40.12 V, Bus 42.10 V (Rueckspeisung), Akkustrom 0.00 A -> Ergebnis 1, Verstaerkung 0.9532, OV-Stopp danach wahr bei 47.21 V
+3 Hall-Nullpunktfehler +30 mV (227 mA), kein Ladestrom: Sperrbits 0x0000, Laden 0, CALIBRATE_HALL_ZERO -> Ergebnis 1 Grund 0x00, hall_zero 1680
+3 Hall-Nullpunktfehler +45 mV (341 mA), kein Ladestrom: Sperrbits 0x0008, Laden 1, CALIBRATE_HALL_ZERO -> Ergebnis 2 Grund 0x41, hall_zero 1650
+3 Hall-Nullpunktfehler +60 mV (455 mA), kein Ladestrom: Sperrbits 0x0008, Laden 1, CALIBRATE_HALL_ZERO -> Ergebnis 2 Grund 0x41, hall_zero 1650
+3 Hall-Nullpunktfehler +78 mV (591 mA), kein Ladestrom: Sperrbits 0x0008, Laden 1, CALIBRATE_HALL_ZERO -> Ergebnis 2 Grund 0x41, hall_zero 1650
+4 switch_check_time_ms 5000 -> 500 waehrend der Pruefung (0,9 s nach dem Stopp, Bus faellt mit 3 V/s): vorher Defekt 0, danach Defekt 1, Herunterfahren 1
+  3 s spaeter: PMU aus 1 (Linux hat DRIVES_OFF nicht bestaetigt)
+5 A probiert i_stop 56 A/10 s, B speichert nur die LED-Helligkeit: nach dem Neustart i_stop 56000 mA, 10000 ms
+6 neues Programm startet, Satz fehlt/ungueltig (Zustand 1): UPDATE_CONFIRM -> Ergebnis 2 Grund 0x41; Ruecknahme nach 120.0 s
+6b Update, ein Wert ausserhalb der neuen Grenzen: Zustand 0, uebernommen i_stop 40000, hall_zero 1690, led_count 144, shutdown_timeout 90 (Startwert), migrated 1, Freigabe gesperrt durch Satz 0
+   eine Regel verletzt: Zustand 3 (3 = Tabelle), i_stop 50000 (war 40000), sys_gain 1000000 (war 1021000), motion_gain 1000000, hall_zero 1650 (war 1690), led_count 60; UPDATE_CONFIRM -> Ergebnis 2 Grund 0x41, Ruecknahme nach 120 s
+   nach SAVE_ALL im selben Fenster: UPDATE_CONFIRM -> Ergebnis 0; die Startwerte sind jetzt der gueltige Satz; der alte liegt nur noch bis zum naechsten Speichern als zweite Flash-Kopie vor und ist ueber keinen Befehl erreichbar
+7 uv_shutdown 36,5 V gespeichert, Akku 36.0 V: PMU aus nach 15.0 s, Linux waere nach 60 s da
+7 uv_shutdown 36,5 V gespeichert, Akku 36.5 V: PMU aus nach >60.0 s, Linux waere nach 60 s da
+7 uv_shutdown 36,5 V gespeichert, Akku 36.7 V: PMU aus nach >60.0 s, Linux waere nach 60 s da
+7 uv_shutdown 36,5 V gespeichert, Akku 38.0 V: PMU aus nach >60.0 s, Linux waere nach 60 s da
+7 uv_shutdown 36,5 V gespeichert, Akku 40.0 V: PMU aus nach >60.0 s, Linux waere nach 60 s da
+7 uv_shutdown 36,5 V gespeichert, Akku 41.5 V: PMU aus nach >60.0 s, Linux waere nach 60 s da
+8 source_resistance 80 -> 20 mOhm bei 46,5 A und 36,0 V Leerlauf: Klemme 32.28 V, angezeigte Ruhespannung 33.21 V (wahr 36,00), nach 12 s Stufe 1
+  source_resistance 300 mOhm bei 11,5 A, wahr 33,60 V: angezeigt 36.13 V, Stufe 0 (mit 80 mOhm: Stufe erst unter 33,5 V)
+9 soc_full_mv 38,0 V: bei 38,1 V (rund halb voll) zeigt die PMU 94.9 % an

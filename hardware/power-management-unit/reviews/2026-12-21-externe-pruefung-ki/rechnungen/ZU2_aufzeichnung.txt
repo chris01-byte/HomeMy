@@ -1,0 +1,20 @@
+== unveraenderter Kern
+nach echtem Kurzschluss am Motion-Gate: PARAM_SET_INVALID HW_MOTION_OVERCURRENT - - - - - - - - - - - - - - 
+nach 1 normalen Ausschaltvorgaengen: PARAM_SET_INVALID HW_MOTION_OVERCURRENT HB - - - - - - - - - - - - - 
+    Aufzeichnung des echten Fehlers noch da
+nach 15 normalen Ausschaltvorgaengen: HB HW_MOTION_OVERCURRENT HB HB HB HB HB HB HB HB HB HB HB HB HB HB 
+    Aufzeichnung des echten Fehlers noch da
+nach 16 normalen Ausschaltvorgaengen: HB HB HB HB HB HB HB HB HB HB HB HB HB HB HB HB 
+    Aufzeichnung des echten Fehlers ueberschrieben
+nach 17 normalen Ausschaltvorgaengen: HB HB HB HB HB HB HB HB HB HB HB HB HB HB HB HB 
+    Aufzeichnung des echten Fehlers ueberschrieben
+== Pruefkopie mit Abhilfe
+nach echtem Kurzschluss am Motion-Gate: PARAM_SET_INVALID HW_MOTION_OVERCURRENT - - - - - - - - - - - - - - 
+nach 1 normalen Ausschaltvorgaengen: PARAM_SET_INVALID HW_MOTION_OVERCURRENT - - - - - - - - - - - - - - 
+    Aufzeichnung des echten Fehlers noch da
+nach 15 normalen Ausschaltvorgaengen: PARAM_SET_INVALID HW_MOTION_OVERCURRENT - - - - - - - - - - - - - - 
+    Aufzeichnung des echten Fehlers noch da
+nach 16 normalen Ausschaltvorgaengen: PARAM_SET_INVALID HW_MOTION_OVERCURRENT - - - - - - - - - - - - - - 
+    Aufzeichnung des echten Fehlers noch da
+nach 17 normalen Ausschaltvorgaengen: PARAM_SET_INVALID HW_MOTION_OVERCURRENT - - - - - - - - - - - - - - 
+    Aufzeichnung des echten Fehlers noch da

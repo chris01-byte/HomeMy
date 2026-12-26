@@ -1,0 +1,20 @@
+Bauteile mit mindestens einem Anschluss an rund 40..42 V bei AUS (29):
+  C1, C2, C4, C5, C200, C241, C242, D1, J1, Q1, Q2, Q3, R21, R23, R25, R27, R200, R201, R223, R224, R225, RSH1, TP1, TP2, TP3, TP4, U1, U11, U15
+Blanke Lötflächen dieser Netze auf der Oberseite: 399 mm² (dazu Klemme J1, Shunt RSH1, Kühlfahnen von Q1 bis Q3)
+  Fläche B.Cu    BATT_FUSED_P        457 mm²
+  Fläche B.Cu    BATT_SENSED_P      1855 mm²
+  Fläche F.Cu    BATT_FUSED_P        510 mm²
+  Fläche F.Cu    BATT_SENSED_P      1825 mm²
+  Pads MAIN_ISCP       x 72..77, y 101..103
+  Pads MAIN_KELVIN_N   x 39..74, y 47..101
+  Pads MAIN_CS_P       x 68..71, y 98..101
+  Pads BATT_SENSED_P   x 22..77, y 25..194
+  Pads AON_FEED_MID    x 22..22, y 190..203
+  Pads INA_IN_N        x 32..42, y 79..80
+  Pads AON_LDO_IN      x 22..32, y 194..199
+  Pads MAIN_KELVIN_P   x 31..77, y 47..101
+  Pads INA_VBUS        x 32..40, y 80..84
+  Pads BATT_FUSED_P    x 16..35, y 46..67
+  Pads INA_IN_P        x 32..38, y 77..79
+Aufdruck dazu: nur "BATT +" an J1; kein Hinweis "unter Spannung auch bei AUS", keine Anzeige. Die LED-Leiste ist bei AUS dunkel (Vertrag customer-power-on: OFF = Dark).
+Leuchtdioden oder Spannungsanzeigen auf der Platine: keine

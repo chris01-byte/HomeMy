@@ -1,0 +1,61 @@
+ZV5 (N46-01): Bis zu welcher Spannung an CHOP_10V steht CHOP_READY_GPIO_N noch auf "bereit"?
+Eigene Rechnung aus Netzliste und Datenblatt, ohne die Skripte von ZU6.
+
+Netzliste (modell/bauteile.json):
+  U36 TPS3808G01: SENSE an R325 117k / R326 24,9k von CHOP_REF2V5, VDD und MR an CHOP_REF2V5; RESET -> R327 10k (REF), R328 1k -> Basis Q44
+  Q44 zieht CHOP_QUALIFY_N (R330 100k an CHOP_10V) -> Gate Q43 (BSS84) -> CHOP_FAULT_PWR -> R405 4,7k -> LED U400 -> CHOP_GND
+  U400 Kollektor: R406 22k an 3,3 V, R407 10k -> IO48
+Datenblatt:
+  TPS3808 SBVS050N S. 6: VIT 0,405 V +-2 %, Hysterese 1,5 (3) %, VDD ab 1,7 V (1,65 V bei 0..85 C)
+  REF50 SBOS410O S. 5: VIN >= VOUT + 0,2 V zugesichert; Dropout Bild 6-6 bei < 1 mA rund 0,05 bis 0,25 V (abgelesen, Streuung angenommen)
+  BSS84 Rev. 06 S. 6: VGS(th) -0,8 .. -2,0 V bei 1 mA
+  VOS618A Rev. 1.6: VF Bild 5, CTR 100..200 % (S. 3), Bild 12 (IF), Bild 10 (Temperatur), VCEsat
+  ESP32-S3: VIL <= 0,25*VDD = 0,825 V; VIH >= 0,75*VDD = 2,475 V
+
+Abfallende Schwelle U36 bezogen auf CHOP_REF2V5: min/typ/max = 2.262 / 2.308 / 2.354 V
+Steigende Schwelle (+1,5 bis 3 %): bis 2.425 V
+
+kleinste Spannung an CHOP_10V, bei der noch "bereit" (Pegel <= 0,825 V) steht; Ursache des Endes
+  typisch, 25 C, CTR 150 %                           2.41 V  (Referenz 2.31 V, LED 0.29 mA, Pegel 0.10 V)
+  günstig für "bereit": VIT -2 %, CTR 200 %, 0 C     2.32 V  (Referenz 2.27 V, LED 0.27 mA, Pegel 0.10 V)
+  60 C, CTR 100 %                                    2.59 V  (Referenz 2.44 V, LED 0.34 mA, Pegel 0.80 V)
+  85 C, CTR 100 %, gealtert 0,7                      3.29 V  (Referenz 2.50 V, LED 0.49 mA, Pegel 0.81 V)
+
+Zustand bei einzelnen Spannungen (typisch, 25 C):
+  V10 9.97 V: Referenz 2.50 V, LED 1.88 mA, IO48 0.10 V -> bereit
+  V10 6.00 V: Referenz 2.50 V, LED 1.05 mA, IO48 0.10 V -> bereit
+  V10 5.00 V: Referenz 2.50 V, LED 0.83 mA, IO48 0.10 V -> bereit
+  V10 4.65 V: Referenz 2.50 V, LED 0.76 mA, IO48 0.10 V -> bereit
+  V10 4.35 V: Referenz 2.50 V, LED 0.70 mA, IO48 0.10 V -> bereit
+  V10 4.09 V: Referenz 2.50 V, LED 0.64 mA, IO48 0.10 V -> bereit
+  V10 3.45 V: Referenz 2.50 V, LED 0.51 mA, IO48 0.10 V -> bereit
+  V10 3.04 V: Referenz 2.50 V, LED 0.42 mA, IO48 0.10 V -> bereit
+  V10 2.70 V: Referenz 2.50 V, LED 0.35 mA, IO48 0.10 V -> bereit
+  V10 2.50 V: Referenz 2.40 V, LED 0.31 mA, IO48 0.10 V -> bereit
+  V10 2.30 V: Referenz 2.20 V, LED 0.00 mA, IO48 3.30 V -> nicht bereit
+
+Grenzen der übrigen Bausteine an CHOP_10V:
+  U33 UCC27511 (SLUSAW9F S. 9): aus fallend 3,45/3,90/4,35 V, ein 3,70/4,20/4,65 V
+  U32 LM339B (SLCS006Z S. 7): 2,5 V Referenz als einziger Eingang im Bereich verlangt V10 >= 4,0 V (25 C) / 4,5 V (-40..85 C)
+  U31 REF5025 (SBOS410O S. 5): VIN >= 2,70 V
+  Q40 IPT015N10N5 (S. 4): VGS(th) 2,2/3,0/3,8 V, Plateau 4,4 V bei 100 A -> 10,5 A bei rund 3.45 V typ., 4.25 V ungünstig
+
+Ursachen, die CHOP_10V in diesen Bereich bringen:
+  Nennwert R300 75,0k / R301 10,0k   V10 = 9.72 / 9.97 / 10.22 V
+  R300 = 24,9k statt 75,0k           V10 = 3.99 / 4.09 / 4.20 V
+  R301 = 47,0k statt 10,0k           V10 = 2.97 / 3.04 / 3.12 V
+  R300 = 10,0k                       V10 = 2.29 / 2.35 / 2.40 V
+  R301 = 24,9k                       V10 = 4.59 / 4.71 / 4.82 V
+  R301 = 117k                        V10 = 1.88 / 1.92 / 1.97 V
+  R300 = 47,0k                       V10 = 6.52 / 6.69 / 6.85 V
+  Teilschluss an CHOP_10V: V10 = (ILIM - Eigenverbrauch) * R; Eigenverbrauch rund 5 bis 7 mA (2 LED-Zweige, U31, U32, U33, Teiler)
+    ILIM  51 mA: 2,45..4,65 V bei  52..103 Ohm, Verlust U30 2.0 W, Erwärmung 131 K (66,7 K/W, Abschaltung 170 C)
+    ILIM  65 mA: 2,45..4,65 V bei  40.. 79 Ohm, Verlust U30 2.5 W, Erwärmung 167 K (66,7 K/W, Abschaltung 170 C) -> taktet thermisch (W10-01)
+    ILIM 128 mA: 2,45..4,65 V bei  20.. 38 Ohm, Verlust U30 4.9 W, Erwärmung 329 K (66,7 K/W, Abschaltung 170 C) -> taktet thermisch (W10-01)
+    ILIM 200 mA: 2,45..4,65 V bei  12.. 24 Ohm, Verlust U30 7.7 W, Erwärmung 514 K (66,7 K/W, Abschaltung 170 C) -> taktet thermisch (W10-01)
+
+Abhilfe Rev B: zweiter TPS3808G01 an REF2V5, SENSE an Teiler von CHOP_10V, beide Ausgänge an CHOP_REF_READY
+  Teiler 200k/10k: fallende Schwelle 8.33 V
+  Teiler 200k/10k: fallende Schwelle 8.51 V
+  Teiler 200k/10k: fallende Schwelle 8.68 V
+  niedrigste gesunde Schiene: 9,97 V - 2,5 % - 0,2 % = 9.70 V

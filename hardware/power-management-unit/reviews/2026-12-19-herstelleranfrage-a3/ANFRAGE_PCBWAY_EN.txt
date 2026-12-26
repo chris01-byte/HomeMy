@@ -1,0 +1,38 @@
+Subject: Quote and DFM review request - 4-layer board, 2 oz outer copper, 48 press-fit holes, 280 x 260 mm, qty 5 (2 assembled)
+
+Hello PCBWay team,
+
+please review the attached data and send a quote with your DFM findings. This is a request for quotation and
+engineering review only, not an order. Please do not start production.
+
+Files
+- HomeMy_PMU_A3_Gerber_Bohrdaten.zip: 11 Gerber layers, job file, PTH and NPTH Excellon drill files
+- HomeMy_PMU_A3_PCB_fabrication_notes_EN.txt: fabrication requirements (binding)
+- HomeMy_PMU_A3_BOM_Werksbestueckung.csv, HomeMy_PMU_A3_Positionen_Werksbestueckung.csv,
+  HomeMy_PMU_A3_assembly_notes_EN.txt: assembly scope, BOM and placement data
+
+Quantity
+- 5 bare boards, of which 2 assembled (top side only, 378 SMD parts, 143 BOM lines, you source all parts)
+- Through-hole parts and press-fit terminals J1-J6 are fitted by us, unless you offer press-fit assembly (see Q8)
+
+Please answer these points in your review
+Q1 Press-fit holes (48 holes, Wuerth 7461103): finished 1.475 mm +/-0.050 mm with ENIG, raw drill 1.600 mm
+   +0.000/-0.030 mm, 25-60 um barrel copper, separate tool class. Can you meet all three values together?
+Q2 Laminate: FR-4 with Tg 125-135 C is required (press-fit qualification). Your online quote offers
+   Tg140 FR-4 (Shengyi S1141) as the lowest option for 4 layers. Can you build this board on a Tg 130-135
+   laminate (for example Kingboard KB6160, listed on your material page)? If not, please quote S1141 and name Tg (method), Td and CTI;
+   we will decide in writing. Do not substitute any other material.
+Q3 Stack-up: finished copper 70/35/35/70 um, 1.6 mm. Please send your stack-up with pressed thicknesses and
+   tolerances.
+Q4 Is 0.20 mm track and 0.20 mm spacing on the 2 oz outer layers acceptable without changes to our data?
+Q5 Vias: 18 drills of 0.2 mm in pads; vias tented; two vias plugged per IPC-4761 type III-a at the positions
+   given in the fabrication notes. Please confirm or list the options you offer.
+Q6 Assembly: please list every BOM line you cannot source as specified. No substitutes without approval.
+   Please send the assembly preview so we can confirm polarity and rotation of all ICs, diodes and Q1-Q10.
+Q7 Price and lead time for 5 bare boards with 2 assembled, and shipping to Germany (please state DAP or DDP).
+Q8 Can you press-fit the six terminals J1-J6 (Wuerth 7461103)? If yes, price and process.
+Q9 Hole copper: we selected 25 um hole copper. Please confirm 25-60 um in the press-fit holes and the price.
+Q10 Assembly size: your pages state 250 x 500 mm, 15" x 20" and 330 x 530 mm as maximum assembly size; this
+   board is 280 x 260 mm. Can you assemble it as a single board? Only 2 of the 5 boards are to be assembled.
+
+Thank you.

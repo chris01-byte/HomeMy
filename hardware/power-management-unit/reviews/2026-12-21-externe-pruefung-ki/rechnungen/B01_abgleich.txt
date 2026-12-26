@@ -1,0 +1,52 @@
+Schaltplan: 468 Symbole auf 17 Blättern
+Schriftfeld rev/date: Counter({('A3', '2026-12-07'): 17})
+Flags: {'in_bom': Counter({'yes': 408, 'no': 60}), 'on_board': Counter({'yes': 458, 'no': 10}), 'dnp': Counter({'no': 463, 'yes': 5}), 'in_pos_files': Counter({'fehlt': 468})}
+Netzliste: 458 Bauteile, 274 Netze
+nur in Schaltplan #PWR001
+nur in Schaltplan #PWR002
+nur in Schaltplan #PWR003
+nur in Schaltplan #PWR004
+nur in Schaltplan #PWR005
+nur in Schaltplan #PWR006
+nur in Schaltplan #PWR007
+nur in Schaltplan #PWR008
+nur in Schaltplan #PWR009
+nur in Schaltplan #PWR010
+Abweichungen Schaltplan/Netzliste: 10
+Platine: 471 Footprints, Schriftfeld [['title', 'HomeMy PMU Rev A.3 — WIP / NOT RELEASED'], ['date', '2026-12-18'], ['rev', 'A.3-280x260'], ['company', 'HomeMy'], ['comment', '1', 'rev_a_engineering_prototype: true'], ['comment', '2', 'rev_b_production: false'], ['comment', '3', '280 x 260 mm. WIP - NICHT BESTELLBAR. All releases false.']]
+Footprint-Attribute: Counter({('smd',): 378, ('exclude_from_pos_files', 'exclude_from_bom'): 40, ('through_hole',): 25, ('board_only', 'exclude_from_pos_files', 'exclude_from_bom'): 10, ('through_hole', 'exclude_from_pos_files', 'exclude_from_bom'): 8, ('smd', 'dnp'): 4, ('smd', 'board_only', 'exclude_from_bom'): 3, ('smd', 'exclude_from_pos_files', 'exclude_from_bom'): 2, ('through_hole', 'dnp'): 1})
+nur auf Platine: ['FID1', 'FID2', 'FID3', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10']
+nur im Schaltplan: ['#PWR001', '#PWR002', '#PWR003', '#PWR004', '#PWR005', '#PWR006', '#PWR007', '#PWR008', '#PWR009', '#PWR010']
+Pad ohne Pin in der Netzliste J16 MP {''}
+Pad ohne Pin in der Netzliste J17 MP {''}
+Abweichungen Schaltplan/Platine: 2
+Stückliste Platine: 408 Bauteile, 169 Zeilen; Soll laut Schaltplan (in_bom) 408; fehlt []; zuviel []
+Abweichungen Stückliste Platine: 0 Counter({'Werk (SMD)': 378, 'von Hand (bedrahtet)': 19, 'einpressen': 6, 'nicht bestückt': 5})
+Werk 378, nicht vom Werk 30, Schnitt set(), Vereinigung = Stückliste: True
+Abweichungen Werk/Hand: 0
+DRAFT_NOT_RELEASED/ENTWURF_SMD_positionen.csv: 381 Zeilen, Abweichungen 0, nicht im Werk-Umfang ['FID1', 'FID2', 'FID3'], fehlt []
+BESTELLPAKET_KANDIDAT/HomeMy_PMU_A3_Positionen_Werksbestueckung.csv: 378 Zeilen, Abweichungen 0, nicht im Werk-Umfang [], fehlt []
+
+== Texte in den KiCad-Blättern
+02_main_switch_lm74930.kicad_sch: 02 main switch lm74930
+03_motion_gate_tps48110.kicad_sch: 03 motion gate tps48110
+04_brake_chopper_p1.kicad_sch: 04 brake chopper p1
+04_brake_chopper_p2.kicad_sch: 04 brake chopper p2
+05_pc_and_5v_efuses.kicad_sch: 05 pc and 5v efuses
+06a_aon_wake_p1.kicad_sch: 06a aon wake p1
+06a_aon_wake_p2.kicad_sch: 06a aon wake p2
+06b_motion_latches.kicad_sch: 06b motion latches
+06c_esp32_p1.kicad_sch: 06c esp32 p1
+06c_esp32_p2.kicad_sch: 06c esp32 p2
+07_ina228_analog.kicad_sch: 07 ina228 analog
+08_can_led_io.kicad_sch: 08 can led io
+09_connectors_testpoints.kicad_sch: 09 connectors testpoints
+09b_star_and_measurements_p1.kicad_sch: 09b star and measurements p1
+09b_star_and_measurements_p2.kicad_sch: 09b star and measurements p2
+10_a3_ergaenzungen.kicad_sch: 10 a3 ergaenzungen
+HomeMy_PMU_RevA.kicad_sch: REVISION A - ENGINEERING PROTOTYPE
+HomeMy_PMU_RevA.kicad_sch: BATT_FUSED_P -> RSH1 -> BATT_SENSED_P -> main back-to-back banks -> SYS_BUS_P
+HomeMy_PMU_RevA.kicad_sch: SYS_BUS_P -> PC eFuse | 5 V eFuse | RSH2 -> motion banks -> MOTION_BUS_P
+HomeMy_PMU_RevA.kicad_sch: MOTION_BUS_P -> passive arms / drive / lift converter / independent analog brake chopper
+HomeMy_PMU_RevA.kicad_sch: High-current returns meet BATT_N only at the documented star; motion defaults OFF.
+HomeMy_PMU_RevA.kicad_sch: No physical tests performed. release.json records actual completion and check state.

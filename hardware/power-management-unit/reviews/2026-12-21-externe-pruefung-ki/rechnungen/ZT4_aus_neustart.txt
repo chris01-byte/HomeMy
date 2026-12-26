@@ -1,0 +1,82 @@
+Neustart der PMU x ms nach dem Taster; Linux beendet den Dienst nach 10 s und meldet nach 12 s SHUTDOWN_REQUEST + POWEROFF_READY (poweroff_ready)
+Absturz    500 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Absturz   4000 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Absturz   9000 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Absturz   9600 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Absturz  10000 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Absturz  10500 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Absturz  11000 ms: -> aus 22.5 s nach dem Taster, Starts 2
+Absturz  11500 ms: -> aus 23.0 s nach dem Taster, Starts 2
+Absturz  11900 ms: -> aus 23.4 s nach dem Taster, Starts 2
+Absturz  12000 ms: -> aus 23.5 s nach dem Taster, Starts 2
+Absturz  12100 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  12300 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  12600 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  13000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  14000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  16000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  18000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  20000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  21500 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  21900 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+
+ohne Meldung von Linux (Einheit homemy-pmu-poweroff nicht eingerichtet), Linux geht nach 12 s aus
+Absturz    500 ms: -> aus 620.5 s nach dem Taster, Starts 2
+Absturz   4000 ms: -> aus 620.5 s nach dem Taster, Starts 2
+Absturz   9000 ms: -> aus 621.0 s nach dem Taster, Starts 2
+Absturz   9600 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  10000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  10500 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  12000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  20000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  60000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  89000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 2
+Absturz  91000 ms: -> aus 90.0 s nach dem Taster, Starts 1
+
+unbestaetigtes Update, Taster x ms nach dem ersten Start des neuen Programms, Meldung von Linux nach 12 s
+Taster  20000 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Taster  60000 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Taster  90000 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Taster  97000 ms: -> aus 22.0 s nach dem Taster, Starts 2
+Taster  98500 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 100000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 104000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 107000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 108000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 109000 ms: -> aus 22.5 s nach dem Taster, Starts 3
+Taster 112000 ms: -> aus 22.0 s nach dem Taster, Starts 3
+Taster 118000 ms: -> aus 22.0 s nach dem Taster, Starts 3
+Taster 119500 ms: -> aus 22.0 s nach dem Taster, Starts 3
+
+dasselbe ohne Meldung von Linux
+Taster  20000 ms: -> aus 90.0 s nach dem Taster, Starts 2
+Taster  29000 ms: -> aus 90.0 s nach dem Taster, Starts 2
+Taster  31000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster  60000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster  90000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 100000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 110000 ms: bleibt ein: 30 min nach dem Taster HOLD 1, LED 6 (6 = FAULT), PMU-Zustand 4 (1 = wartet auf Linux), Starts 3
+Taster 115000 ms: -> aus 620.4 s nach dem Taster, Starts 3
+Taster 119500 ms: -> aus 620.4 s nach dem Taster, Starts 3
+
+== Abhilfe: PMU_RESTART beim Herunterfahren ablehnen, Ruecknahme solange zurueckstellen
+PMU_RESTART   2000 ms, Linux meldet 1: -> aus 22.0 s nach dem Taster, Starts 1
+PMU_RESTART  13000 ms, Linux meldet 1: -> aus 22.0 s nach dem Taster, Starts 1
+PMU_RESTART  18000 ms, Linux meldet 1: -> aus 22.0 s nach dem Taster, Starts 1
+Taster  60000 ms nach dem Start des neuen Programms, Linux meldet 1: -> aus 22.0 s nach dem Taster, Starts 2
+Taster 100000 ms nach dem Start des neuen Programms, Linux meldet 1: -> aus 22.0 s nach dem Taster, Starts 2
+Taster 107000 ms nach dem Start des neuen Programms, Linux meldet 1: -> aus 22.0 s nach dem Taster, Starts 2
+Taster 118000 ms nach dem Start des neuen Programms, Linux meldet 1: -> aus 22.0 s nach dem Taster, Starts 2
+PMU_RESTART   2000 ms, Linux meldet 0: -> aus 90.0 s nach dem Taster, Starts 1
+PMU_RESTART  13000 ms, Linux meldet 0: -> aus 90.0 s nach dem Taster, Starts 1
+PMU_RESTART  18000 ms, Linux meldet 0: -> aus 90.0 s nach dem Taster, Starts 1
+Taster  60000 ms nach dem Start des neuen Programms, Linux meldet 0: -> aus 90.0 s nach dem Taster, Starts 2
+Taster 100000 ms nach dem Start des neuen Programms, Linux meldet 0: -> aus 90.0 s nach dem Taster, Starts 2
+Taster 107000 ms nach dem Start des neuen Programms, Linux meldet 0: -> aus 90.0 s nach dem Taster, Starts 2
+Taster 118000 ms nach dem Start des neuen Programms, Linux meldet 0: -> aus 90.0 s nach dem Taster, Starts 2
+
+== PMU_RESTART durch den Dienst, unveraenderte Firmware
+PMU_RESTART   2000 ms, Linux meldet 1: -> aus 22.1 s nach dem Taster, Starts 2
+PMU_RESTART   8000 ms, Linux meldet 1: -> aus 22.1 s nach dem Taster, Starts 2
+PMU_RESTART   2000 ms, Linux meldet 0: -> aus 620.5 s nach dem Taster, Starts 2
+PMU_RESTART   8000 ms, Linux meldet 0: -> aus 620.5 s nach dem Taster, Starts 2

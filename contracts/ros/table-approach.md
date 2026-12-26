@@ -1,0 +1,78 @@
+# Table Approach Contract
+
+Status: proposed; interface agreed on 2026-12-24 between the sessions for the L2 and for navigation. Simulation only, never run on the robot.
+Owner: `src/homemy_l2` offers it, `src/homemy_mission` uses it (`go_to_table`, `../api/app-bridge.md`).
+
+## Purpose
+
+Navigation brings the robot near a table. From there it is brought to the place where an arm can work, and away again, by the edge of the table that the Unitree L2 measures. The map plays no part in it. How it drives and why: [table approach](../../docs/knowledge/table-approach.md).
+
+## Interface
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, 0.28 m before its edge (0.25 to 0.30 m) |
+| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none |
+| `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
+| `/table_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch: a table stands right ahead, so the robot has come straight |
+
+Goal of `/table_approach`:
+
+| Field | Value |
+| --- | --- |
+| `dock_pose` | the place on the table, x and y only, in any frame that TF knows. It is converted once, at the start |
+| `dock_type` | the arm that shall reach it, `rechts` or `links`, as the arms are called everywhere else; empty: the place shall lie straight ahead of the robot |
+| `use_dock_id`, `navigate_to_staging_pose` | `false`, the default of both is `true` |
+
+Goal of `/table_leave`: `max_undocking_time` is kept. While somebody stands behind the robot it waits, so give it 60 s or more; the default is 30 s.
+
+Both results have `success`, `error_code`, and the reason in `error_msg`:
+
+| `error_code` | Meaning |
+| --- | --- |
+| 902 | the goal is not valid, for example an unknown arm or frame |
+| 904 | no edge to work at: none, lower than 0.55 m, higher than 0.79 m, round, or something stands in front of it |
+| 905 | not arrived: something stays in the way, somebody else steers, the order has ended, no position |
+
+Feedback of `/table_approach`, once per second and on every change: `state` 2 looks and measures, 3 drives, 5 goes back to try again.
+
+A goal is refused while another one is running, and while no order is active.
+
+## Rules for the Caller
+
+1. **Start** 0.85 to 1.30 m before the edge and up to 25 cm beside the line, turned in any direction: it turns to the place by itself. 0.65 m is enough if it stands less than 10 cm beside the line. In the simulation Nav2 reported its arrival up to 73 degrees askew.
+2. **`/homemy/mission/drive_active` stays true** while one of the actions runs, and becomes false while the arm works. When it becomes false, or nobody says anything for 1.5 s, the action ends and does not come back: the order has ended, for example by an [emergency stop](../../docs/decisions/2026-12-24-after-an-emergency-stop.md).
+3. **No Nav2 goal runs meanwhile.** If somebody else steers at the same time, the action ends.
+4. **Before every other drive, and before another approach, call `/table_leave`**, also after an approach that failed or was canceled. Turning at the table would touch it.
+5. **The arm** hangs or stands in "camera front" on the way in, and hangs or stands in "carry at the table" on the way back. Whoever calls makes sure of that.
+
+## Commands
+
+20 Hz on `cmd_vel_nav_raw`, the input of the velocity smoother that the Nav2 controller uses as well, and only while an action runs. Everything behind it stays as it is: smoother, speed governor, collision monitor, stop latch, and motion gate. The approach only asks for speeds. It opens nothing and has no protection of its own.
+
+It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of that chain.
+
+## Failure Behavior
+
+| Trouble | What happens |
+| --- | --- |
+| Something is in the way, the L2 or the position is missing | the robot stands, waits up to 60 s, and goes on |
+| The place is missed by too much | goes back and tries again, three attempts |
+| Canceled, order ended, somebody else steers | asks for zero speed and ends |
+| The program crashes | it is started again and still knows the table for `/table_leave`; the running goal is lost, and the robot stands |
+| Somebody may have moved the robot while its wheels did not count (`localization.md`) | it forgets the table and looks for an edge ahead, as after a restart |
+| The whole software is started again at a table | `/table_leave` finds the table by its edge. The stop latch has forgotten the way back and lets the robot go straight back by up to 45 cm (owner decision 2026-12-25), while the small LiDAR sees that it is free |
+
+## Known Limits
+
+- Straight edges only. Round tables, worktops, and a chair in front of the place are refused with a reason; choosing another place is the caller's task.
+- On the way back the stop latch follows the way that the robot has come. If it came from the side, it ends turned.
+- After a restart, or when a person has driven the robot to a table by hand, it leaves only while the small LiDAR sees the rear. That sees one height, 0.16 m: lower things and an open drawer behind the robot are touched at 5 cm/s.
+
+## Validation
+
+See `src/homemy_l2/README.md`, "Table approach". Nothing has been checked on the robot.
+
+## Rollback
+
+`table_approach:=false` in `l2.launch.py`. Nobody else depends on it.

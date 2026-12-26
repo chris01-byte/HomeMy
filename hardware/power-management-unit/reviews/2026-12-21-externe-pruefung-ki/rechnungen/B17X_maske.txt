@@ -1,0 +1,14 @@
+F: Öffnungen 1390, gleich dem Pad 1376, abweichend 4, ohne Pad an derselben Stelle 10
+   abweichend: U30.9 Öffnung 3.722 mm2, Pad 6.000 mm2 (218.5, 171.0)
+   abweichend: FID1. Öffnung 3.137 mm2, Pad 0.784 mm2 (6.0, 22.0)
+   abweichend: FID2. Öffnung 3.137 mm2, Pad 0.784 mm2 (274.0, 22.0)
+   abweichend: FID3. Öffnung 3.137 mm2, Pad 0.784 mm2 (6.0, 251.9)
+   ohne Pad: Counter({('H5', 8.03): 1, ('H3', 8.03): 1, ('H1', 8.03): 1, ('H4', 8.03): 1, ('H10', 8.03): 1, ('H7', 8.03): 1, ('H6', 8.03): 1, ('H8', 8.03): 1, ('H9', 8.03): 1, ('H2', 8.03): 1})
+Stege zwischen Öffnungen unter 0,30 mm:
+   0.200 mm: 72  {'U11': 8, 'U16': 6, 'U18': 6, 'U19': 6, 'U2': 16, 'U23': 6, 'U24': 6, 'U27': 6, 'U30': 6, 'U55': 6}
+   0.250 mm: 96  {'U1': 20, 'U3': 20, 'U32': 12, 'U4': 20, 'U60': 12, 'U65': 12}
+   0.275 mm: 48  {'U3': 24, 'U4': 24}
+   0.300 mm: 2  {'U401': 2}
+Fremdes Kupfer näher als 0,20 mm an einer Öffnung: 4 [(0.0, 'NT10', (228.3, 173.2), 'CHOPPER_N', 'CHOP_GND', 'blitz'), (0.0, 'NT10', (228.3, 175.2), 'CHOP_GND', 'CHOPPER_N', 'blitz'), (0.0, 'NT9', (107.5, 149.0), 'LOGIC_GND', 'BATT_N', 'blitz'), (0.0, 'NT9', (109.5, 149.0), 'BATT_N', 'LOGIC_GND', 'blitz')]
+B: Öffnungen 105, gleich dem Pad 95, abweichend 0, ohne Pad an derselben Stelle 10
+   ohne Pad: Counter({('H5', 8.03): 1, ('H3', 8.03): 1, ('H1', 8.03): 1, ('H4', 8.03): 1, ('H10', 8.03): 1, ('H7', 8.03): 1, ('H6', 8.03): 1, ('H8', 8.03): 1, ('H9', 8.03): 1, ('H2', 8.03): 1})

@@ -1,0 +1,19 @@
+a) Rückstrom
+   V(A)-V(C)-Widerstand 25 °C typ 0.303 mOhm (Wert des ersten Prüfers; eigene Kontrolle: 0,78/3 = 0,26 mOhm je Bank plus Kupfer): schnelle Sperre ab 17 / 35 / 53 A
+   V(A)-V(C)-Widerstand 100 °C typ 0.451 mOhm (Wert des ersten Prüfers; eigene Kontrolle: 0,78/3 = 0,26 mOhm je Bank plus Kupfer): schnelle Sperre ab 11 / 23 / 35 A
+   V(A)-V(C)-Widerstand 100 °C max 0.584 mOhm (Wert des ersten Prüfers; eigene Kontrolle: 0,78/3 = 0,26 mOhm je Bank plus Kupfer): schnelle Sperre ab 9 / 18 / 27 A
+   typ, vorher Volllast                                 Gate-Ladung 602 nC, Senke 13.5 uA + 2.3 uA (10 MOhm) -> 38 ms, Rückladung bei 8,6 A höchstens 0.33 C = 0.0001 Ah
+   ungünstig, vorher Volllast                           Gate-Ladung 1332 nC, Senke 5.0 uA + 2.4 uA (10 MOhm) -> 180 ms, Rückladung bei 8,6 A höchstens 1.55 C = 0.0004 Ah
+   typ, vorher < 35 A (Regelbetrieb, VGS rund 4,7 V)    Gate-Ladung 63 nC, Senke 13.5 uA + 1.3 uA (10 MOhm) -> 4 ms, Rückladung bei 8,6 A höchstens 0.04 C = 0.0000 Ah
+
+b) Teilkurzschluss am Systembus (hinter dem Hauptschalter, vor Motion-Gate und eFuses)
+   Hardware: U1 Überstrom ab 61/80/102 A (eigene Rechnung), Kurzschluss ab 102/120/134 A; Motion-Gate und eFuses sehen den Strom nicht
+   Sicherung BF1 60 A: 100 % 360 000 s, 110 % (66 A) mindestens 14 400 s, 150 % (90 A) 90...3600 s, I2t typ 16 200 A2s; MIDI 60 A: 135 % (81 A) 300...3600 s, 150 % 90...500 s, 6800 A2s
+   Fehlerstrom  5 A bei 42 V:  210 W am Fehlerort, R = 8.4 Ohm; Firmware: keine Reaktion (kein Vergleich Akkustrom gegen Motion-Strom, FW-52 wertet nur den Motion-Strom aus)
+   Fehlerstrom 10 A bei 42 V:  420 W am Fehlerort, R = 4.2 Ohm; Firmware: keine Reaktion (kein Vergleich Akkustrom gegen Motion-Strom, FW-52 wertet nur den Motion-Strom aus)
+   Fehlerstrom 25 A bei 42 V: 1050 W am Fehlerort, R = 1.7 Ohm; Firmware: keine Reaktion (kein Vergleich Akkustrom gegen Motion-Strom, FW-52 wertet nur den Motion-Strom aus)
+   Fehlerstrom 49 A bei 42 V: 2058 W am Fehlerort, R = 0.9 Ohm; Firmware: keine Reaktion (kein Vergleich Akkustrom gegen Motion-Strom, FW-52 wertet nur den Motion-Strom aus)
+   Fehlerstrom 60 A bei 42 V: 2520 W am Fehlerort, R = 0.7 Ohm; Firmware: I_STOP (> 50 A, 2 s) sperrt nur Motion, Fehlerstrom fließt weiter
+   Betriebsstrom ohne Motion: PC 65 W/29 V = 2,2 A plus 5-V-Zweig 1,0 A = 3,3 A; Einstellgrenzen der eFuses 2,98 A und 1,98 A -> ein Fehlerstrom ab etwa 5 A wäre bei gesperrtem Motion mit dem INA228 sicher erkennbar
+   Bei freigegebenem Motion: Differenz INA228 minus IMON; IMON-Fehler rund ±10 % von 45 A = ±4,5 A -> Schwelle etwa 12 A möglich
+   Harter Kurzschluss mit ausgefallenem U1: 646 A (42 V / 65 mOhm) -> BF1 löst nach rund 39 ms aus, MIDI nach 16 ms

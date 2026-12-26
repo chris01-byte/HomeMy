@@ -1,0 +1,21 @@
+24.12.2026: Enge Türen auf der Linie mit dem meisten Platz (door_line.py); gemeinsamer Stand mit L2 und PMU (0ff2e0c)
+24.12.2026: Neun Fehler der Türregel aus Übungsfahrten behoben, Zeitgeber mit gleichmäßiger Zeit; gemeinsamer Stand mit L2 und PMU (f565aea)
+25.12.2026: Not-Halt mit Wegschieben (2e95aec), zweiter Versuch bei abgebrochener Ankunft (e0a3414), SLAM nur noch vom localization_manager geschaltet (ecc345e)
+25.12.2026: Schmaler Flur und Flurecke in Zuhause 3 (772960e, c211dbb), Gang der Menschen berichtigt (929aaff)
+25.12.2026: Schmaler Flur zählt nur neben dem geplanten Weg (59fa1ab)
+25.12.2026: Ein schmaler Flur ist keine Tür (21f5b94), neu planen, bevor HomeMY vor etwas steht (ad5fffb)
+25.12.2026: Das Laserbild sagt, wie weit die Räder an einer Schwelle gerutscht sind (e33dc5f)
+25.12.2026: Drei freigegebene Verbesserungen des L2 (0952c66), Antriebstest unter Last (b427fca)
+25.12.2026: Ausfall eines Fahrmotors in der engen Tür als neunte Fahrt
+25.12.2026: Menschen im engen Eck-Flur der dritten Wohnung als zehnte Fahrt
+25.12.2026: Der Motorschutz hält keinen gesunden, nur langsam folgenden Motor mehr an
+25.12.2026: HomeMY rangiert sich von Wänden und Türpfosten frei und fährt ruhiger an Türen
+25.12.2026: Antrieb nach einer Funkstille der Motoren, und kein Weg zurück nach dem Wegschieben
+25.12.2026: Halt, wenn der Funk zum Controller abreißt; die Runde kartiert mit drei Abrissen
+25.12.2026: Schuhe im Flur gelten nicht mehr als Türklinke (rote Fahrt menschen_eng an ac8832d)
+25.12.2026: Der nachgebildete Mensch am Controller lässt los und setzt zurück (zwei rote Kartierfahrten an 85d9715)
+25.12.2026: Klinken an weit offenen Türblättern; Umdrehen im schmalen Flur auf der Stelle
+25.12.2026: Mittig an flachen Dingen vorbei, Klinken auch hinter der Tür
+25.12.2026: Nach einem Halt erst anfahren, wenn beide Räder stehen; neben Wänden bremst nur noch ein Schutz; Stand 0ab9885 der L2-Sitzung
+25.12.2026: Türmeldung aus einem eigenen Faden (rote Fahrt „menschen_eng“ an 625fc85), eingeklemmt stehen bleiben bis zum Zurücksetzen, Stand ddf3181 der L2-Sitzung
+25.12.2026: Mit der Nase an der Wand erst zurücksetzen, dann losfahren (Ablaufbaum fragt plan_from_behind); geradeaus nicht wegen einer einzelnen Messung stehen bleiben

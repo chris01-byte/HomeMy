@@ -1,0 +1,8 @@
+F.Cu {'links x=0': 4.07, 'rechts x=280': 2.0, 'oben y=0': 7.0, 'unten y=260': 1.2} mm Kupfer zur Kante
+In1 {'links x=0': 1.0, 'rechts x=280': 1.0, 'oben y=0': 1.0, 'unten y=260': 1.0} mm Kupfer zur Kante
+In2 {'links x=0': 1.0, 'rechts x=280': 1.0, 'oben y=0': 1.0, 'unten y=260': 1.0} mm Kupfer zur Kante
+B.Cu {'links x=0': 4.07, 'rechts x=280': 2.0, 'oben y=0': 7.0, 'unten y=260': 1.0} mm Kupfer zur Kante
+Lötflächen nächste zur Kante links x=0 [(9.2, 'J10'), (9.2, 'J11'), (9.2, 'J13'), (9.2, 'J9'), (15.14, 'J1')]
+Lötflächen nächste zur Kante rechts x=280 [(2.64, 'R403'), (4.17, 'R404'), (4.18, 'D402'), (4.2, 'C403'), (5.18, 'D403')]
+Lötflächen nächste zur Kante oben y=0 [(13.14, 'J3'), (13.14, 'J5'), (20.07, 'R14'), (20.07, 'R4'), (24.35, 'Q1')]
+Lötflächen nächste zur Kante unten y=260 [(4.15, 'J21'), (5.1, 'C245'), (7.07, 'J23'), (7.2, 'J16'), (7.2, 'J17')]

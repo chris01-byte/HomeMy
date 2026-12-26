@@ -1,0 +1,27 @@
+===== unverändert
+Freigabe: angenommen | freigegeben True
+-- zweiter Start, gleiche Adresse: endet nach 0.24 s, Rückgabe 1; eigene Lebenszeichen 1 (Zustand ['SELF_TEST']); Antriebe gesperrt 7 ms nach dem ersten Lebenszeichen von B; PARK_ARMS False; Ereignisse der PMU []
+   letzte Zeile: OSError: [Errno 98] Address already in use
+   neue Verbindung zur lokalen Schnittstelle: scheitert: [Errno 111] Connection refused | alte Verbindung: arbeitet
+   Robotersoftware gibt erneut frei: abgelehnt False
+   Brücke startet neu: neue Verbindung scheitert: [Errno 111] Connection refused | Lebenszeichen von A trägt ['FAULT'] | Antriebe gesperrt
+   nach dem Neustart des Dienstes A: neue Verbindung geht
+   Freigabe: angenommen True
+-- zweiter Start mit anderer Adresse der Seite (--http): läuft weiter; eigene Lebenszeichen 39 (Zustand ['SELF_TEST']); Antriebe gesperrt 4 ms nach dem ersten Lebenszeichen von B; PARK_ARMS False; Ereignisse der PMU []
+   beide laufen: zehn Freigaben -> [('abgelehnt', False), ('abgelehnt', False), ('abgelehnt', False), ('angenommen', False), ('abgelehnt', False), ('angenommen', False), ('abgelehnt', False), ('abgelehnt', False), ('abgelehnt', False), ('abgelehnt', False)]
+   Zustände in den Lebenszeichen auf dem Bus: [('A', 'OPERATING'), ('B', 'SELF_TEST')] | neue Verbindung landet bei B geht
+-- „update“ bei laufendem Dienst (vorher Zustand 3): Rückgabe 0, „2026-12-22 18:54:21,461 INFO Befehl UPDATE_CONFIRM von dienst -> angenommen“; eigene Lebenszeichen 65; Zustand danach 0
+-- „poweroff-ready“ bei noch laufendem Dienst: Rückgabe 0, ['2026-12-22 18:54:21,781 INFO Befehl SHUTDOWN_REQUEST von poweroff -> angenommen', '2026-12-22 18:54:21,791 INFO Befehl POWEROFF_READY von poweroff -> angenommen']
+===== mit Sperre (ZV4_dienst_sperre.diff)
+Freigabe: angenommen | freigegeben True
+-- zweiter Start, gleiche Adresse: endet nach 0.14 s, Rückgabe 1; eigene Lebenszeichen 0 (Zustand []); Antriebe weiter freigegeben; PARK_ARMS False; Ereignisse der PMU []
+   letzte Zeile: Ein PMU-Dienst oder ein Update läuft schon; zuerst beenden.
+   neue Verbindung zur lokalen Schnittstelle: geht | alte Verbindung: arbeitet
+   Robotersoftware gibt erneut frei: erledigt True
+   Brücke startet neu: neue Verbindung geht | Lebenszeichen von A trägt ['FAULT'] | Antriebe gesperrt
+   nach dem Neustart des Dienstes A: neue Verbindung geht
+   Freigabe: angenommen True
+-- zweiter Start mit anderer Adresse der Seite (--http): endet nach 0.13 s, Rückgabe 1; eigene Lebenszeichen 0 (Zustand []); Antriebe weiter freigegeben; PARK_ARMS False; Ereignisse der PMU []
+   letzte Zeile: Ein PMU-Dienst oder ein Update läuft schon; zuerst beenden.
+-- „update“ bei laufendem Dienst (vorher Zustand 3): Rückgabe 1, „Ein PMU-Dienst oder ein Update läuft schon; zuerst beenden.“; eigene Lebenszeichen 0; Zustand danach 3
+-- „poweroff-ready“ bei noch laufendem Dienst: Rückgabe 0, ['2026-12-22 18:54:53,608 INFO Befehl SHUTDOWN_REQUEST von poweroff -> angenommen', '2026-12-22 18:54:53,617 INFO Befehl POWEROFF_READY von poweroff -> angenommen']

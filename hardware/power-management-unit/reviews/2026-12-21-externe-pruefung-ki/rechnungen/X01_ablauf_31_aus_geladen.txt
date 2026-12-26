@@ -1,0 +1,90 @@
+Ablauf 31_aus_geladen: Ladezustand gelernt; abends bei 17 % an der Station ausgeschaltet, im Aus-Zustand auf 70 % geladen, morgens Auftrag
+Variante: {'nur_enabled': False}
+
+07:00:00.00  t=     0.00 s  Mensch sieht     LED dunkel
+07:00:00.00  t=     0.00 s  PMU              Antriebe: -
+07:00:00.12  t=     0.12 s    Zustand        LED dunkel | PMU - | Ablauf - | Rechner stromlos | Akku 40.7 V 93 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:01.00  t=     1.00 s  MENSCH           drueckt den Taster 0.4 s
+07:00:01.18  t=     1.18 s  Platine          Taster erkannt (174 ms): Hauptschalter-Freigabe, Startfenster 5,03 s
+07:00:01.18  t=     1.18 s  Platine          Hauptschalter ein, Systembus 40.7 V
+07:00:01.48  t=     1.48 s  Rechner          startet
+07:00:01.60  t=     1.60 s    Zustand        LED dunkel | PMU - | Ablauf - | Rechner startet | Akku 40.6 V 93 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:02.22  t=     2.22 s  PMU              Firmware 0.1.0 laeuft
+07:00:02.22  t=     2.22 s  Mensch sieht     LED blau pulsierend
+07:00:02.22  t=     2.22 s  PMU              Antriebe: gesperrt
+07:00:02.34  t=     2.34 s    Zustand        LED blau pulsierend | PMU LOCKED | Ablauf - | Rechner startet | Akku 40.6 V 93 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:31.48  t=    31.48 s  Rechner          laeuft
+07:00:31.48  t=    31.48 s  Linux            homemy-pmu.service laeuft (Lebenszeichen, Service-Seite, lokale Schnittstelle)
+07:00:31.48  t=    31.48 s  Mensch sieht     LED gelb wandernd
+07:00:31.60  t=    31.60 s    Zustand        LED gelb wandernd | PMU LOCKED | Ablauf - | Rechner laeuft | Akku 40.6 V 93 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:33.48  t=    33.48 s  Linux            pmu_bridge laeuft
+07:00:33.48  t=    33.48 s  Mensch sieht     LED blau pulsierend
+07:00:33.60  t=    33.60 s    Zustand        LED blau pulsierend | PMU LOCKED | Ablauf - | Rechner laeuft | Akku 40.6 V 93 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:34.48  t=    34.48 s  Linux            boot_manager laeuft
+07:00:34.58  t=    34.58 s  Ablaufverw.      BOOTING -> SELF_TEST
+07:00:34.68  t=    34.68 s  Mensch sieht     LED gelb wandernd
+07:00:34.80  t=    34.80 s    Zustand        LED gelb wandernd | PMU LOCKED | Ablauf SELF_TEST | Rechner laeuft | Akku 40.6 V 93 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:35.48  t=    35.48 s  Linux            motion_control laeuft
+07:00:36.48  t=    36.48 s  Linux            mission laeuft
+07:00:37.58  t=    37.58 s  Ablaufverw.      SELF_TEST -> READY
+07:00:37.68  t=    37.68 s  Mensch sieht     LED gruen
+07:00:37.80  t=    37.80 s    Zustand        LED gruen | PMU LOCKED | Ablauf READY | Rechner laeuft | Akku 40.6 V 93 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=1.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:00:50.60  t=    50.60 s  Umgebung         voll erkannt: Ladezustand der PMU 94.9 %
+07:00:50.60  t=    50.60 s  Umgebung         Zeitraffer: ein Tag Betrieb, Akku auf 17 %
+07:00:51.60  t=    51.60 s  PMU              Ereignis aktiv: I_WARN (warnung, auto)
+07:00:52.60  t=    52.60 s  PMU              Ereignis aktiv: I_STOP (stopp, quittung)
+07:01:06.34  t=    66.34 s  PMU              Ereignis aktiv: SOC_DOCK (warnung, auto)
+07:01:07.95  t=    67.95 s  PMU              Ereignis beendet: I_WARN (warnung, auto)
+07:01:08.95  t=    68.95 s  Lage             PMU-Ladezustand 17.0 %: LED gruen | PMU LOCKED | Ablauf READY | Rechner laeuft | Akku 34.7 V 17 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:08.95  t=    68.95 s  MENSCH           schaltet abends an der Station aus
+07:01:09.00  t=    69.00 s  Mensch sieht     LED violett pulsierend
+07:01:09.12  t=    69.12 s    Zustand        LED violett pulsierend | PMU LOCKED | Ablauf READY | Rechner laeuft | Akku 34.7 V 17 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:09.28  t=    69.28 s  Ablaufverw.      READY -> SHUTTING_DOWN (PMU: SHUTDOWN_PENDING)
+07:01:09.29  t=    69.29 s  Linux            systemctl poweroff (Ablaufverwalter)
+07:01:09.29  t=    69.29 s  Rechner          faehrt herunter
+07:01:10.00  t=    70.00 s  PMU              Ereignis aktiv: HEARTBEAT_LOST (stopp, auto)
+07:01:13.30  t=    73.30 s  Linux            poweroff-ready: SHUTDOWN_REQUEST: angenommen
+07:01:13.31  t=    73.31 s  Linux            poweroff-ready: POWEROFF_READY: angenommen
+07:01:14.46  t=    74.46 s  Rechner          aus (S5)
+07:01:14.58  t=    74.58 s    Zustand        LED violett pulsierend | PMU LOCKED | Ablauf - | Rechner aus (S5) | Akku 34.8 V 17 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:23.32  t=    83.32 s  Platine          HAUPTSCHALTER AUS: Selbsthaltung fehlt (KILL low)
+07:01:23.32  t=    83.32 s  Rechner          stromlos
+07:01:23.32  t=    83.32 s  Mensch sieht     LED dunkel
+07:01:23.32  t=    83.32 s  PMU              Antriebe: -
+07:01:23.32  t=    83.32 s  PMU              Ereignis beendet: SOC_DOCK (warnung, auto)
+07:01:23.32  t=    83.32 s  PMU              Ereignis beendet: I_STOP (stopp, quittung)
+07:01:23.32  t=    83.32 s  PMU              Ereignis beendet: HEARTBEAT_LOST (stopp, auto)
+07:01:23.44  t=    83.44 s    Zustand        LED dunkel | PMU - | Ablauf - | Rechner stromlos | Akku 34.8 V 17 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:26.35  t=    86.35 s  Umgebung         Akku im Aus-Zustand auf 70 % geladen; Station fertig oder Netz aus
+07:01:26.35  t=    86.35 s  MENSCH           schaltet morgens ein
+07:01:26.53  t=    86.53 s  Platine          Taster erkannt (174 ms): Hauptschalter-Freigabe, Startfenster 5,03 s
+07:01:26.53  t=    86.53 s  Platine          Hauptschalter ein, Systembus 38.4 V
+07:01:26.83  t=    86.83 s  Rechner          startet
+07:01:26.95  t=    86.95 s    Zustand        LED dunkel | PMU - | Ablauf - | Rechner startet | Akku 38.3 V 70 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:27.56  t=    87.56 s  PMU              Firmware 0.1.0 laeuft
+07:01:27.56  t=    87.56 s  Mensch sieht     LED blau pulsierend
+07:01:27.56  t=    87.56 s  PMU              Antriebe: gesperrt
+07:01:27.56  t=    87.56 s  PMU              Ereignis aktiv: SOC_DOCK (warnung, auto)
+07:01:27.68  t=    87.68 s    Zustand        LED blau pulsierend | PMU LOCKED | Ablauf - | Rechner startet | Akku 38.3 V 70 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:56.83  t=   116.83 s  Rechner          laeuft
+07:01:56.83  t=   116.83 s  Linux            homemy-pmu.service laeuft (Lebenszeichen, Service-Seite, lokale Schnittstelle)
+07:01:56.83  t=   116.83 s  Mensch sieht     LED gelb wandernd
+07:01:56.95  t=   116.95 s    Zustand        LED gelb wandernd | PMU LOCKED | Ablauf - | Rechner laeuft | Akku 38.3 V 70 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:58.83  t=   118.83 s  Linux            pmu_bridge laeuft
+07:01:58.93  t=   118.93 s  Mensch sieht     LED blau pulsierend
+07:01:59.05  t=   119.05 s    Zustand        LED blau pulsierend | PMU LOCKED | Ablauf - | Rechner laeuft | Akku 38.3 V 70 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:01:59.83  t=   119.83 s  Linux            boot_manager laeuft
+07:01:59.93  t=   119.93 s  Ablaufverw.      BOOTING -> SELF_TEST
+07:02:00.13  t=   120.13 s  Mensch sieht     LED gelb wandernd
+07:02:00.25  t=   120.25 s    Zustand        LED gelb wandernd | PMU LOCKED | Ablauf SELF_TEST | Rechner laeuft | Akku 38.3 V 70 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:02:00.83  t=   120.83 s  Linux            motion_control laeuft
+07:02:01.83  t=   121.83 s  Linux            mission laeuft
+07:02:03.03  t=   123.03 s  Ablaufverw.      SELF_TEST -> READY
+07:02:03.23  t=   123.23 s  Mensch sieht     LED gruen
+07:02:03.35  t=   123.35 s    Zustand        LED gruen | PMU LOCKED | Ablauf READY | Rechner laeuft | Akku 38.3 V 70 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+07:02:08.05  t=   128.05 s  PMU              Ladezustand 17.0 % bei 38.3 V
+07:02:08.05  t=   128.05 s  MENSCH           gibt den Auftrag "Tasse"
+07:02:08.33  t=   128.33 s  Auftrag          neue Auftraege werden nicht angenommen (GO_TO_DOCK)
+07:02:28.05  t=   148.05 s  Lage             20 s nach dem Auftrag: LED gruen | PMU LOCKED | Ablauf READY | Rechner laeuft | Akku 38.3 V 70 % | Motion-Bus 0.0 V | Arme stromlos/stromlos Hand -0.70/-0.70 m | Fahrt x=0.00 v=0.00 | Lift 0.10 m | Laden 0.0 A
+
+Verstoesse:

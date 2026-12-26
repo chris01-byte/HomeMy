@@ -1,0 +1,10 @@
+Quelldateien 39
+--- Parameter ohne Verwendung in der Firmware
+  0x0004 protocol_version             start 256 - | Protokollversion (Haupt·256 + Neben) | Sim/Test: []
+  0x0005 hardware_revision            start 16691 - | Platinenrevision (ASCII, A3 = 0x4133) | Sim/Test: []
+  0x0307 chop_warn_duty_permille      start 0 0,1 % | Chopper-Einschaltdauer: Warnung über (0 = aus) | Sim/Test: []
+  0x0609 shunt_main_uohm              start 500 µOhm | Hauptshunt RSH1 | Sim/Test: []
+--- Ereignisse ohne Verwendung in der Firmware
+  0x0306 CHOP_DUTY_WARN               warnung | Chopper lange eingeschaltet | Sim/Test: []
+  0x0901 CAN_BUS_OFF                  warnung | CAN-Bus gestört | Sim/Test: []
+  0x0902 SELF_TEST_FAILED             fehler | Selbsttest fehlgeschlagen | Sim/Test: []

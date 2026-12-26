@@ -1,0 +1,36 @@
+(stackup (layer "F.SilkS" (type "Top Silk Screen") ) (layer "F.Paste" (type "Top Solder Paste") ) (layer "F.Mask" (type "Top Solder Mask") (thickness 0.01) ) (layer "F.Cu" (type "copper") (thickness 0.07) ) (layer "dielectric 1" (type "prepreg") (thickness 0.15) (material "FR4 Tg125-135") (epsilon_r 4.3) (loss_tangent 0.02) ) (layer "In1.Cu" (type "copper") (thickness 0.035) ) (layer "dielectric 2" (type "core") (thickness 1.09) (material "FR4 Tg125-135") (epsilon_r 4.3) (loss_tangent 0.02) ) (layer "In2.Cu" (type "copper") (thickness 0.035) ) (layer "dielectric 3" (type "prepreg") (thickness 0.15) (material "FR4 Tg125-135") (epsilon_r 4.3) (loss_tangent 0.02) ) (layer "B.Cu" (type "copper") (thickness 0.07) ) (layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.01) ) (layer "B.Paste" (type "Bottom Solder Paste") ) (layer "B.SilkS" (type "Bottom Silk Screen") ) (copper_finish "ENIG") (dielectric_constraints no) ) (pad_to_mask_clearance 0) (allow_soldermask_bridges_in_footprints no) (tenting (front yes) (back yes) ) (covering (front no) (back no) ) (plugging (front no) (back no) ) (capping no) (filling no) 
+D1 Lage 35.0 70.0 Drehung -90.0
+  Pad D1.1 [32.53, 66.53, 37.47, 67.72]  Flaeche 5.9 mm2
+  Pad D1.2 [32.53, 68.42, 37.47, 73.47]  Flaeche 24.8 mm2
+  Gehaeuse (F.Fab) [31.9, 65.9, 38.1, 74.1]
+Vias im Bereich x 28..42, y 56..78:
+   (30.20 | 68.80) BATT_N           Bohrung 0.30
+   (31.90 | 69.00) BATT_N           Bohrung 0.40
+   (31.90 | 70.35) BATT_N           Bohrung 0.40
+   (31.90 | 71.70) BATT_N           Bohrung 0.40
+   (31.90 | 73.05) BATT_N           Bohrung 0.40
+   (39.50 | 75.30) MAIN_KELVIN_P    Bohrung 0.30
+-- In1
+   MAIN_KELVIN_P: unter dem Gehaeuse 10.6 mm lang, unter Pad 1 1.2 mm, unter Pad 2 5.4 mm; Abstand zu den vier BATT_N-Vias von D1.2 (Bohrwand) 2.10 mm
+   MAIN_KELVIN_N: unter dem Gehaeuse 7.1 mm lang, unter Pad 1 1.2 mm, unter Pad 2 3.9 mm; Abstand zu den vier BATT_N-Vias von D1.2 (Bohrwand) 2.75 mm
+   Abstand P-N im Bereich 0.450 mm; zu anderen Netzen: LOGIC_GND 0.300, BATT_N 1.902
+   unter Pad D1.1: LOGIC_GND 4.1 mm2, MAIN_KELVIN_N 0.2 mm2, MAIN_KELVIN_P 0.2 mm2
+   unter Pad D1.2: LOGIC_GND 16.7 mm2, MAIN_KELVIN_N 0.8 mm2, MAIN_KELVIN_P 1.1 mm2
+-- In2
+   MAIN_KELVIN_P: unter dem Gehaeuse 8.2 mm lang, unter Pad 1 1.2 mm, unter Pad 2 5.0 mm; Abstand zu den vier BATT_N-Vias von D1.2 (Bohrwand) 3.30 mm
+   MAIN_KELVIN_N: unter dem Gehaeuse 8.2 mm lang, unter Pad 1 1.2 mm, unter Pad 2 5.0 mm; Abstand zu den vier BATT_N-Vias von D1.2 (Bohrwand) 3.95 mm
+   Abstand P-N im Bereich 0.450 mm; zu anderen Netzen: BATT_N 0.300, LOGIC_GND 1.494
+   unter Pad D1.1: BATT_N 4.1 mm2, MAIN_KELVIN_N 0.2 mm2, MAIN_KELVIN_P 0.2 mm2
+   unter Pad D1.2: BATT_N 17.5 mm2, MAIN_KELVIN_N 1.0 mm2, MAIN_KELVIN_P 1.0 mm2
+   Hals (31,75|59,75) nach In1 MAIN_KELVIN_P: 2.45 mm seitlich
+   Hals (31,75|59,75) nach In1 MAIN_KELVIN_N: 3.10 mm seitlich
+   Hals (31,75|59,75) nach In2 MAIN_KELVIN_P: 3.65 mm seitlich
+   Hals (31,75|59,75) nach In2 MAIN_KELVIN_N: 4.30 mm seitlich
+F.Cu BATT_FUSED_P gesamt 510 mm2, ueber LOGIC_GND auf In1: 373 mm2
+   F.Cu BATT_FUSED_P        510 mm2, davon ueber LOGIC_GND (In1)    373 mm2
+   F.Cu BATT_SENSED_P      1830 mm2, davon ueber LOGIC_GND (In1)   1543 mm2
+   F.Cu MAIN_COMMON        1330 mm2, davon ueber LOGIC_GND (In1)   1035 mm2
+   F.Cu SYS_BUS_P          3332 mm2, davon ueber LOGIC_GND (In1)   2752 mm2
+   F.Cu MOTION_SENSED_P    1905 mm2, davon ueber LOGIC_GND (In1)   1661 mm2
+   F.Cu MOTION_COMMON      1099 mm2, davon ueber LOGIC_GND (In1)    838 mm2
+   F.Cu MOTION_BUS_P       5579 mm2, davon ueber LOGIC_GND (In1)   4942 mm2

@@ -1,0 +1,70 @@
+a) Leitungen (PVC, 40 °C Umgebung)
+  J8 Lift 1,0 mm²        Dauerstrom frei/locker/gebündelt: 70 °C Leiter 16/12/8 A; 105 °C 23/16/11 A
+      18 A, h=24: nach 10 min 77 °C; Zeit bis 105/160/300 °C: –/–/– s
+      18 A, h=12: nach 10 min 123 °C; Zeit bis 105/160/300 °C: 187.1/–/– s
+      18 A, h= 6: nach 10 min 231 °C; Zeit bis 105/160/300 °C: 107.8/255.7/– s
+      25 A, h=24: nach 10 min 121 °C; Zeit bis 105/160/300 °C: 104.2/–/– s
+      25 A, h=12: nach 10 min 258 °C; Zeit bis 105/160/300 °C: 56.7/136.9/– s
+      25 A, h= 6: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 47.7/96.4/225.2 s
+      35 A, h=24: nach 10 min 259 °C; Zeit bis 105/160/300 °C: 29.2/71.2/– s
+      35 A, h=12: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 24.5/49.4/116.3 s
+      35 A, h= 6: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 22.7/43.6/90.5 s
+      45 A, h=24: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 15.3/31.8/81.3 s
+      45 A, h=12: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 14.0/27.1/57.3 s
+      45 A, h= 6: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 13.4/25.3/50.7 s
+      57 A, h=24: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 8.9/17.5/38.3 s
+      57 A, h=12: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 8.4/16.0/32.5 s
+      57 A, h= 6: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 8.2/15.4/30.4 s
+  J7 und J12 1,5 mm²     Dauerstrom frei/locker/gebündelt: 70 °C Leiter 22/15/11 A; 105 °C 30/21/15 A
+      18 A, h=24: nach 10 min 60 °C; Zeit bis 105/160/300 °C: –/–/– s
+      18 A, h=12: nach 10 min 83 °C; Zeit bis 105/160/300 °C: –/–/– s
+      18 A, h= 6: nach 10 min 126 °C; Zeit bis 105/160/300 °C: 311.7/–/– s
+      25 A, h=24: nach 10 min 81 °C; Zeit bis 105/160/300 °C: –/–/– s
+      25 A, h=12: nach 10 min 135 °C; Zeit bis 105/160/300 °C: 168.5/–/– s
+      25 A, h= 6: nach 10 min 249 °C; Zeit bis 105/160/300 °C: 109.9/249.1/– s
+      35 A, h=24: nach 10 min 135 °C; Zeit bis 105/160/300 °C: 88.2/–/– s
+      35 A, h=12: nach 10 min 303 °C; Zeit bis 105/160/300 °C: 56.5/128.8/576.9 s
+      35 A, h= 6: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 48.8/97.3/219.7 s
+      45 A, h=24: nach 10 min 242 °C; Zeit bis 105/160/300 °C: 36.7/92.4/– s
+      45 A, h=12: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 30.4/61.9/147.9 s
+      45 A, h= 6: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 28.1/54.1/112.9 s
+      57 A, h=24: nach 10 min 599 °C; Zeit bis 105/160/300 °C: 19.8/41.7/111.9 s
+      57 A, h=12: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 17.9/34.8/74.5 s
+      57 A, h= 6: nach 10 min > 600 °C (abgebrochen); Zeit bis 105/160/300 °C: 17.1/32.3/65.1 s
+  Arme 4 mm²             Dauerstrom frei/locker/gebündelt: 70 °C Leiter 42/30/21 A; 105 °C 58/41/29 A
+      50 A, h=24: nach 10 min 85 °C; Zeit bis 105/160/300 °C: –/–/– s
+      50 A, h=12: nach 10 min 137 °C; Zeit bis 105/160/300 °C: 218.2/–/– s
+      50 A, h= 6: nach 10 min 222 °C; Zeit bis 105/160/300 °C: 150.5/333.3/– s
+      57 A, h=24: nach 10 min 101 °C; Zeit bis 105/160/300 °C: –/–/– s
+      57 A, h=12: nach 10 min 178 °C; Zeit bis 105/160/300 °C: 137.8/404.0/– s
+      57 A, h= 6: nach 10 min 306 °C; Zeit bis 105/160/300 °C: 108.8/226.8/581.9 s
+      64 A, h=24: nach 10 min 121 °C; Zeit bis 105/160/300 °C: 176.2/–/– s
+      64 A, h=12: nach 10 min 234 °C; Zeit bis 105/160/300 °C: 98.1/235.4/– s
+      64 A, h= 6: nach 10 min 427 °C; Zeit bis 105/160/300 °C: 82.9/167.2/389.0 s
+  Akku 6 mm² Silikon     Dauerstrom frei/locker/gebündelt: 70 °C Leiter 55/39/28 A; 105 °C 77/55/39 A; 180 °C 103/73/51 A
+      50 A, h=24: nach 10 min 64 °C; Zeit bis 105/160/300 °C: –/–/– s
+      50 A, h=12: nach 10 min 88 °C; Zeit bis 105/160/300 °C: –/–/– s
+      50 A, h= 6: nach 10 min 121 °C; Zeit bis 105/160/300 °C: 407.3/–/– s
+      57 A, h=24: nach 10 min 72 °C; Zeit bis 105/160/300 °C: –/–/– s
+      57 A, h=12: nach 10 min 105 °C; Zeit bis 105/160/300 °C: –/–/– s
+      57 A, h= 6: nach 10 min 151 °C; Zeit bis 105/160/300 °C: 269.8/–/– s
+      64 A, h=24: nach 10 min 81 °C; Zeit bis 105/160/300 °C: –/–/– s
+      64 A, h=12: nach 10 min 126 °C; Zeit bis 105/160/300 °C: 299.8/–/– s
+      64 A, h= 6: nach 10 min 188 °C; Zeit bis 105/160/300 °C: 196.2/443.7/– s
+b) Stecker MSTB 2,5 2-polig: 12 A bis 65 °C Umgebung (MVSTBR/MSTBV-Kurve), Grenze 100 °C
+       8.0 A: Eigenerwärmung 16 K; bei 40/60/80 °C Umgebung am Stecker 56/76/96 °C
+      10.0 A: Eigenerwärmung 24 K; bei 40/60/80 °C Umgebung am Stecker 64/84/104 °C
+      10.5 A: Eigenerwärmung 27 K; bei 40/60/80 °C Umgebung am Stecker 67/87/107 °C
+      12.0 A: Eigenerwärmung 35 K; bei 40/60/80 °C Umgebung am Stecker 75/95/115 °C
+      15.0 A: Eigenerwärmung 55 K; bei 40/60/80 °C Umgebung am Stecker 95/115/135 °C
+      17.8 A: Eigenerwärmung 77 K; bei 40/60/80 °C Umgebung am Stecker 117/137/157 °C
+      19.0 A: Eigenerwärmung 88 K; bei 40/60/80 °C Umgebung am Stecker 128/148/168 °C
+      25.0 A: Eigenerwärmung 152 K; bei 40/60/80 °C Umgebung am Stecker 192/212/232 °C
+c) Randschiene 3 mm × 2 × 70 µm: Streifenmodell quer zur Schiene (x=100..280, 0,5-mm-Zellen, 4 Lagen, Bedeckung gemittelt über y=45..100),
+   Oberfläche h=5+5 W/(m² K), Luft 40 °C, Start 60 °C
+      18.0 A (J=43 A/mm²): Endwert 63 °C; Zeit bis 130/200/260 °C: –/–/– s
+      25.8 A (J=61 A/mm²): Endwert 92 °C; Zeit bis 130/200/260 °C: –/–/– s
+      28.5 A (J=68 A/mm²): Endwert 107 °C; Zeit bis 130/200/260 °C: –/–/– s
+      35.0 A (J=83 A/mm²): Endwert 155 °C; Zeit bis 130/200/260 °C: 246.0/–/– s
+      45.0 A (J=107 A/mm²): Endwert 301 °C; Zeit bis 130/200/260 °C: 54.0/226.0/604.0 s
+      57.0 A (J=136 A/mm²): Endwert > 400 °C (Rechnung abgebrochen); Zeit bis 130/200/260 °C: 17.0/62.0/112.0 s

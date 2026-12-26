@@ -1,0 +1,18 @@
+Rahmenlaenge 8 Datenbyte: 29 bit 131 bis 160 bit; 11 bit 111 bis 135 bit
+Obere 11 bit der Gelenkkennungen (Typ << 6 | Bit 23-18) gegen den PMU-Bereich 0x300-0x33F:
+  Typ  1 Steuerbefehl (Betriebsart Operation control)         0x040-0x07F  gewinnt gegen die PMU
+  Typ  2 Antwort                                              0x080-0x0BF  gewinnt gegen die PMU
+  Typ  3 Freigabe                                             0x0C0        gewinnt gegen die PMU
+  Typ  4 Stopp                                                0x100        gewinnt gegen die PMU
+  Typ  6 Nullpunkt                                            0x180        gewinnt gegen die PMU
+  Typ 17 Parameter lesen                                      0x440        verliert gegen die PMU
+  Typ 18 Parameter schreiben: Strom-, Drehzahl-, Lagebetrieb  0x480        verliert gegen die PMU
+  Typ 21 Fehlermeldung                                        0x540-0x57F  verliert gegen die PMU
+  Typ 24 selbsttaetige Meldung                                0x600-0x63F  verliert gegen die PMU
+Takt  50 Hz: Gelenke  19.2 %, mit PMU  19.8 %
+Takt 100 Hz: Gelenke  38.4 %, mit PMU  39.0 %
+Takt 128 Hz: Gelenke  49.2 %, mit PMU  49.8 %
+Takt 150 Hz: Gelenke  57.6 %, mit PMU  58.2 %  > 50 % (COM-001)
+Takt 200 Hz: Gelenke  76.8 %, mit PMU  77.4 %  > 50 % (COM-001)
+Takt 250 Hz: Gelenke  96.0 %, mit PMU  96.6 %  > 50 % (COM-001)
+Hoechster Takt fuer 50 %: 129 Hz; Stoss von 24 Rahmen: 3.84 ms

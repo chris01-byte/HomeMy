@@ -1,0 +1,12 @@
+
+C12 an U2 (Motion-Gate)
+  1 nF (richtig)                                tau    2.7 us | KS_HART: 8 us, 414 A (Endwert 1317 A), 1/2 L I2 = 0.06 J | TYP: 9 us, 295 A (Endwert 861 A), 1/2 L I2 = 0.05 J | KS_WEICH: 13 us, 185 A (Endwert 469 A), 1/2 L I2 = 0.04 J
+  10 nF (C28-Rolle C0805C103J5GACTU)            tau   27.4 us | KS_HART: 15 us, 677 A (Endwert 1317 A), 1/2 L I2 = 0.15 J | TYP: 18 us, 491 A (Endwert 861 A), 1/2 L I2 = 0.13 J | KS_WEICH: 27 us, 304 A (Endwert 469 A), 1/2 L I2 = 0.11 J
+  22 nF (C20/C25-Rolle C0805C223J5GACTU)        tau   60.3 us | KS_HART: 20 us, 829 A (Endwert 1317 A), 1/2 L I2 = 0.22 J | TYP: 26 us, 598 A (Endwert 861 A), 1/2 L I2 = 0.19 J | KS_WEICH: 39 us, 365 A (Endwert 469 A), 1/2 L I2 = 0.15 J
+  100 nF (GRM21BR71C104KA01L)                   tau  274.0 us | KS_HART: 43 us, 1160 A (Endwert 1317 A), 1/2 L I2 = 0.44 J | TYP: 58 us, 803 A (Endwert 861 A), 1/2 L I2 = 0.34 J | KS_WEICH: 96 us, 457 A (Endwert 469 A), 1/2 L I2 = 0.24 J
+
+C5 an U1 (Hauptschalter)
+  1 nF (richtig)                                tau    3.7 us | KS_HART: 8 us, 445 A (Endwert 1317 A), 1/2 L I2 = 0.06 J | TYP: 10 us, 320 A (Endwert 861 A), 1/2 L I2 = 0.05 J | KS_WEICH: 15 us, 202 A (Endwert 469 A), 1/2 L I2 = 0.05 J
+  10 nF (C28-Rolle C0805C103J5GACTU)            tau   36.5 us | KS_HART: 17 us, 749 A (Endwert 1317 A), 1/2 L I2 = 0.18 J | TYP: 21 us, 543 A (Endwert 861 A), 1/2 L I2 = 0.15 J | KS_WEICH: 32 us, 335 A (Endwert 469 A), 1/2 L I2 = 0.13 J
+  22 nF (C20/C25-Rolle C0805C223J5GACTU)        tau   80.3 us | KS_HART: 24 us, 914 A (Endwert 1317 A), 1/2 L I2 = 0.27 J | TYP: 31 us, 656 A (Endwert 861 A), 1/2 L I2 = 0.23 J | KS_WEICH: 48 us, 396 A (Endwert 469 A), 1/2 L I2 = 0.18 J
+  100 nF (GRM21BR71C104KA01L)                   tau  365.0 us | KS_HART: 55 us, 1228 A (Endwert 1317 A), 1/2 L I2 = 0.49 J | TYP: 75 us, 834 A (Endwert 861 A), 1/2 L I2 = 0.37 J | KS_WEICH: 128 us, 465 A (Endwert 469 A), 1/2 L I2 = 0.25 J

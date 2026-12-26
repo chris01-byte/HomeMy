@@ -1,0 +1,123 @@
+teilenummer,hersteller,stueck_je_platine,preis_usd_geschaetzt,summe_usd,gruppe,quelle
+PSMN1R0-100ASFJ,Nexperia,10,8.5,85.0,Leistungshalbleiter,Suche
+7461103,Wurth Elektronik,6,6.0,36.0,Klemmen und Stecker,Suche
+MKS4C053306D00KSSD,WIMA,2,9.0,18.0,Kondensatoren groß,Suche
+1776508,Phoenix Contact,8,1.5,12.0,Klemmen und Stecker,Erfahrung
+PTVS1-043C-H,Bourns,2,4.5,9.0,Schutz,Suche
+TPS26631RGER,Texas Instruments,2,4.0,8.0,ICs,Erfahrung
+TNPW080510K0BEEA,Vishay,11,0.7,7.7,"Widerstände 0,1 %",Erfahrung (Regel)
+INA228AIDGSR,Texas Instruments,1,6.0,6.0,ICs,Erfahrung
+IPT015N10N5ATMA1,Infineon Technologies,1,5.5,5.5,Leistungshalbleiter,Erfahrung
+LTC2954ITS8-1#TRPBF,Analog Devices,1,5.5,5.5,ICs,Erfahrung
+RT0805BRD0710KL,YAGEO,11,0.45,4.95,"Widerstände 0,1 %",Erfahrung (Regel)
+LT3014BIS5#TRPBF,Analog Devices,1,4.5,4.5,ICs,Erfahrung
+REF5025IDR,Texas Instruments,1,4.5,4.5,ICs,Erfahrung
+EKYC101ELL471MK35S,Nippon Chemi-Con,2,2.0,4.0,Kondensatoren groß,Erfahrung
+LM74930QRGERQ1,Texas Instruments,1,4.0,4.0,ICs,Erfahrung
+LTC6993IS6-1#TRPBF,Analog Devices,1,4.0,4.0,ICs,Erfahrung
+ESP32-S3-WROOM-1-N8,Espressif Systems,1,3.5,3.5,ICs,Erfahrung
+TPS48110AQDGXRQ1,Texas Instruments,1,3.5,3.5,ICs,Erfahrung
+TPS7A4001DGNR,Texas Instruments,1,3.5,3.5,ICs,Erfahrung
+CSS4J-4026R-L500F,Bourns,2,1.5,3.0,Shunts,Suche
+TNPW0805100KBEEA,Vishay,4,0.7,2.8,"Widerstände 0,1 %",Erfahrung (Regel)
+TMUX1511PWR,Texas Instruments,2,1.2,2.4,ICs,Erfahrung
+TCAN1042HGVDRQ1,Texas Instruments,1,2.2,2.2,ICs,Erfahrung
+TPS3431SDRBR,Texas Instruments,1,2.2,2.2,ICs,Erfahrung
+GRM21BR71C104KA01L,Murata Manufacturing,42,0.05,2.1,Keramikkondensatoren,Erfahrung (Regel)
+SN74LVC1G11DBVR,Texas Instruments,7,0.3,2.1,ICs,Erfahrung (Regel)
+1776511,Phoenix Contact,1,2.0,2.0,Klemmen und Stecker,Erfahrung
+RT0805BRD07191KL,YAGEO,4,0.45,1.8,"Widerstände 0,1 %",Erfahrung (Regel)
+TPS3808G01DBVR,Texas Instruments,1,1.6,1.6,ICs,Erfahrung
+TPS3839G33DBZR,Texas Instruments,2,0.8,1.6,ICs,Erfahrung
+BM04B-GHS-TBT(LF)(SN),JST,2,0.7,1.4,Klemmen und Stecker,Erfahrung
+TNPW08051K00BEEA,Vishay,2,0.7,1.4,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW08051M00BEEA,Vishay,2,0.7,1.4,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW08054K70BEEA,Vishay,2,0.7,1.4,"Widerstände 0,1 %",Erfahrung (Regel)
+VOS618A-3T,Vishay,2,0.7,1.4,ICs,Erfahrung
+TLV3011BIDBVR,Texas Instruments,1,1.3,1.3,ICs,Erfahrung
+SN74LVC1G14DBVR,Texas Instruments,4,0.3,1.2,ICs,Erfahrung (Regel)
+SN74LVC1G74DCUR,Texas Instruments,4,0.3,1.2,ICs,Erfahrung (Regel)
+TSW-103-07-G-S,Samtec,2,0.6,1.2,Klemmen und Stecker,Erfahrung (Regel)
+UCC27511DBVR,Texas Instruments,1,1.1,1.1,ICs,Erfahrung
+SMCJ43A,Littelfuse,2,0.5,1.0,Schutz,Erfahrung
+RT0805BRD07100KL,YAGEO,2,0.45,0.9,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD07226KL,YAGEO,2,0.45,0.9,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD07374KL,YAGEO,2,0.45,0.9,"Widerstände 0,1 %",Erfahrung (Regel)
+SN74LVC1G17DBVR,Texas Instruments,3,0.3,0.9,ICs,Erfahrung (Regel)
+C1206C475K3RACTU,KEMET (YAGEO Group),2,0.4,0.8,Keramikkondensatoren,Erfahrung (Regel)
+C1210C105K1RACTU,KEMET (YAGEO Group),2,0.4,0.8,Keramikkondensatoren,Erfahrung (Regel)
+MBR10100-M3/4W,Vishay,1,0.8,0.8,Schutz,Erfahrung
+EEU-FR1A102,Panasonic,1,0.7,0.7,Kondensatoren groß,Erfahrung
+TNPW080510R0BEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW0805117KBEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW0805160KBEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW0805174KBEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW08051K40BEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW080524K9BEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW08052R20FEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW080547K0BEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW0805690KBEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW080575K0BEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW080590K9BEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+TNPW120622K0FEEA,Vishay,1,0.7,0.7,"Widerstände 0,1 %",Erfahrung (Regel)
+ESD2CAN24DBZRQ1,Texas Instruments,1,0.6,0.6,Schutz,Erfahrung
+SN74LVC1G32DBVR,Texas Instruments,2,0.3,0.6,ICs,Erfahrung (Regel)
+SN74LVC2G00DCUR,Texas Instruments,2,0.3,0.6,ICs,Erfahrung (Regel)
+TSW-102-07-G-S,Samtec,1,0.6,0.6,Klemmen und Stecker,Erfahrung (Regel)
+TSW-105-07-G-S,Samtec,1,0.6,0.6,Klemmen und Stecker,Erfahrung (Regel)
+TLV1117LV33DCYR,Texas Instruments,1,0.5,0.5,ICs,Erfahrung
+RC0805FR-07100KL,YAGEO,23,0.02,0.46,Widerstände 1 %,Erfahrung (Regel)
+1N4148WS-E3-08,Vishay,3,0.15,0.45,Kleinteile,Erfahrung (Regel)
+RT0805BRD07100RL,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD0710K1L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD0718K2L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD07200RL,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD0720KL,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD072K74L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD0739K7L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD073K65L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD0749R9L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD07523KL,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD076K04L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD07732KL,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+RT0805BRD079K09L,YAGEO,1,0.45,0.45,"Widerstände 0,1 %",Erfahrung (Regel)
+C0805C102J5GACTU,KEMET (YAGEO Group),8,0.05,0.4,Keramikkondensatoren,Erfahrung (Regel)
+C1206C105K3RACTU,KEMET (YAGEO Group),1,0.4,0.4,Keramikkondensatoren,Erfahrung (Regel)
+C3216X7R2A105K160AB,TDK,1,0.4,0.4,Keramikkondensatoren,Erfahrung (Regel)
+GRM31A5C3A102JW01D,Murata Manufacturing,1,0.4,0.4,Keramikkondensatoren,Erfahrung (Regel)
+GRM32ER71E106KA12L,Murata Manufacturing,1,0.4,0.4,Keramikkondensatoren,Erfahrung (Regel)
+LM339BIPWR,Texas Instruments,1,0.4,0.4,ICs,Erfahrung
+NCP18XH103F03RB,Murata Manufacturing,2,0.2,0.4,Kleinteile,Erfahrung
+RC0805FR-0710KL,YAGEO,20,0.02,0.4,Widerstände 1 %,Erfahrung (Regel)
+RC2010FK-074K99L,YAGEO,2,0.2,0.4,Widerstände 1 %,Erfahrung
+GRM21BR72A104KA01L,Murata Manufacturing,7,0.05,0.35,Keramikkondensatoren,Erfahrung (Regel)
+"2N7002,215",Nexperia,2,0.15,0.3,Kleinteile,Erfahrung (Regel)
+"BSS138BK,215",Nexperia,2,0.15,0.3,Kleinteile,Erfahrung (Regel)
+GRM188R71H104KA93D,Murata Manufacturing,6,0.05,0.3,Keramikkondensatoren,Erfahrung (Regel)
+"MMBT3904,215",Nexperia,2,0.15,0.3,Kleinteile,Erfahrung (Regel)
+SN74AHCT1G125DBVR,Texas Instruments,1,0.3,0.3,ICs,Erfahrung
+RC0805FR-0710RL,YAGEO,13,0.02,0.26,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-0710ML,YAGEO,10,0.02,0.2,Widerstände 1 %,Erfahrung (Regel)
+"BSS84,215",Nexperia,1,0.15,0.15,Kleinteile,Erfahrung (Regel)
+"BZT52H-C15,115",Nexperia,1,0.15,0.15,Kleinteile,Erfahrung (Regel)
+GRM21BR61A106KE19L,Murata Manufacturing,3,0.05,0.15,Keramikkondensatoren,Erfahrung (Regel)
+GRM21BR71C105KA01L,Murata Manufacturing,3,0.05,0.15,Keramikkondensatoren,Erfahrung (Regel)
+RC0805FR-071ML,YAGEO,6,0.02,0.12,Widerstände 1 %,Erfahrung (Regel)
+C0805C223J5GACTU,KEMET (YAGEO Group),2,0.05,0.1,Keramikkondensatoren,Erfahrung (Regel)
+GRM1885C1H101JA01D,Murata Manufacturing,2,0.05,0.1,Keramikkondensatoren,Erfahrung (Regel)
+GRM21B5C1H102JA01L,Murata Manufacturing,2,0.05,0.1,Keramikkondensatoren,Erfahrung (Regel)
+GRM21BR71E105KA99L,Murata Manufacturing,2,0.05,0.1,Keramikkondensatoren,Erfahrung (Regel)
+GRM21BR71H103KA01L,Murata Manufacturing,2,0.05,0.1,Keramikkondensatoren,Erfahrung (Regel)
+RC0805FR-071KL,YAGEO,4,0.02,0.08,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-074K7L,YAGEO,3,0.02,0.06,Widerstände 1 %,Erfahrung (Regel)
+C0805C103J5GACTU,KEMET (YAGEO Group),1,0.05,0.05,Keramikkondensatoren,Erfahrung (Regel)
+GRM21B5C1H223JA01L,Murata Manufacturing,1,0.05,0.05,Keramikkondensatoren,Erfahrung (Regel)
+GRM21BR72A103KA01L,Murata Manufacturing,1,0.05,0.05,Keramikkondensatoren,Erfahrung (Regel)
+RC0805FR-0747KL,YAGEO,2,0.02,0.04,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-0768KL,YAGEO,2,0.02,0.04,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-07120KL,YAGEO,1,0.02,0.02,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-07174KL,YAGEO,1,0.02,0.02,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-07180KL,YAGEO,1,0.02,0.02,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-07330RL,YAGEO,1,0.02,0.02,Widerstände 1 %,Erfahrung (Regel)
+RC0805FR-07887KL,YAGEO,1,0.02,0.02,Widerstände 1 %,Erfahrung (Regel)
+SUMME je Platine,,352,,299.91,,Schätzung ±30 %

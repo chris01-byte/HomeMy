@@ -1,5 +1,7 @@
 # HomeMy Power Management Unit (PMU): GPT Astra PCB Handoff
 
+> **Original brief of 2026-09-10, partly superseded.** Where it differs, `requirements.yaml` and the dated owner decisions in `reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` apply. Superseded in particular: main overcurrent 65 A, undervoltage stages 33.0/31.5/30.5 V, controlled stop at 45 V and 50 A, resistor bank 2 × 10 Ω (8.6 A), copper bars, connector pin names; connector table of the present board: `rev-a4-layout-280x260/MONTAGE.md`, section 8.
+
 Status: complete Revision-A engineering prototype authorized; production release remains prohibited.  
 Revision: 0.2 (prototype-first)  
 Date: 2026-09-10  
@@ -119,7 +121,7 @@ Only the battery's external 60 A melting fuse is used. All other intended branch
 
 ### Starting thresholds
 
-All thresholds are `PROVISIONAL` except mandatory reverse-current blocking and the policy of no more than 45 A total battery current in normal operation. The voltage sequence is 33.0 V warning/10 s, 31.5 V task rejection/5 s, 30.5 V controlled shutdown/5 s, 29.0 V main hardware latch/about 0.5 s, and at least 32 V plus a deliberate press for restart. Initial input OVP is 44-45 V.
+All thresholds are `PROVISIONAL` except mandatory reverse-current blocking and the policy of no more than 45 A total battery current in normal operation. The voltage sequence (owner decision 2026-12-23) is 35.0 V warning/10 s, 34.5 V return to dock/5 s, 33.0 V controlled shutdown/5 s, 29.0 V main hardware latch/about 0.5 s, and at least 33.5 V plus a deliberate press for restart. Initial input OVP is 44-45 V.
 
 The current sequence is warning/derating above 45 A for 1 s, controlled motion stop above 50 A for 2 s, motion latch around 60 A, main latch around 65 A/0.5 s, and fast short response around 100 A motion or 120 A main. `requirements.yaml` is authoritative for the individual values.
 

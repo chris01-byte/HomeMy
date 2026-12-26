@@ -1,0 +1,29 @@
+AON_WAKE_EN              F via/via SYS_BUS_P 0.335 bei (117.7|158.1); In1 via/via SYS_BUS_P 0.335 bei (117.7|158.1); In2 via/via SYS_BUS_P 0.335 bei (117.7|158.1); B via/via SYS_BUS_P 0.335 bei (117.7|158.1); F via/bahn SYS_BUS_P 0.339 bei (117.7|158.1); In2 via/flaeche MOTION_BUS_P 0.400 bei (117.7|158.1)
+MAIN_EN                  F bahn/flaeche SYS_BUS_P 0.500 bei (117.0|154.1); F via/flaeche SYS_BUS_P 0.500 bei (115.9|154.2)
+MOTION_GATE_EN           In2 via/flaeche MOTION_BUS_P 0.400 bei (206.5|155.2)
+MOTION_ARMED             kein 42-V-Kupfer unter 0,6 mm
+MOTION_CLEAR_N           kein 42-V-Kupfer unter 0,6 mm
+MOTION_PERMIT            kein 42-V-Kupfer unter 0,6 mm
+MOTION_PERMIT_RAW        kein 42-V-Kupfer unter 0,6 mm
+MOTION_PERMIT_CONNECTOR  kein 42-V-Kupfer unter 0,6 mm
+MOTION_LOCAL_OK          kein 42-V-Kupfer unter 0,6 mm
+MOTION_FAULTS_OK         kein 42-V-Kupfer unter 0,6 mm
+ESP_MOTION_REQUEST       kein 42-V-Kupfer unter 0,6 mm
+ESP_MOTION_RESET         kein 42-V-Kupfer unter 0,6 mm
+ESP_WDO_N                kein 42-V-Kupfer unter 0,6 mm
+ESP_CHIP_EN              kein 42-V-Kupfer unter 0,6 mm
+WAKE_KILL                kein 42-V-Kupfer unter 0,6 mm
+KILL_HOLD_OR             kein 42-V-Kupfer unter 0,6 mm
+STARTUP_GRANT            kein 42-V-Kupfer unter 0,6 mm
+WAKE_EN_OD               kein 42-V-Kupfer unter 0,6 mm
+WAKE_RAW_EN              kein 42-V-Kupfer unter 0,6 mm
+MAIN_FAULT_LATCHED       kein 42-V-Kupfer unter 0,6 mm
+MAIN_LATCH_OK            kein 42-V-Kupfer unter 0,6 mm
+ESP_MAIN_HOLD            In2 bahn/flaeche MOTION_BUS_P 0.400 bei (215.4|208.5)
+ESP_MAIN_HOLD_AON        kein 42-V-Kupfer unter 0,6 mm
+MOTION_FLT_N             In2 bahn/via MOTION_GATE_DRIVE 0.282 bei (186.7|103.2); F via/bahn MOTION_PU 0.367 bei (170.9|102.5); In1 bahn/via MOTION_COMMON 0.440 bei (170.1|100.2); B via/bahn MOTION_COMMON 0.460 bei (170.9|102.5)
+MOTION_TEMP_FLT_N        F via/bahn MOTION_PU 0.250 bei (169.7|98.8); In1 bahn/via MOTION_COMMON 0.291 bei (170.1|100.2); F bahn/bahn MOTION_PU 0.452 bei (169.8|99.6); F via/pad MOTION_PU 0.547 bei (169.7|98.8)
+CHOP_FAULT_N             kein 42-V-Kupfer unter 0,6 mm
+AON_3V3                  kein 42-V-Kupfer unter 0,6 mm
+PB_RAW_N                 kein 42-V-Kupfer unter 0,6 mm
+PB_CONNECTOR             kein 42-V-Kupfer unter 0,6 mm

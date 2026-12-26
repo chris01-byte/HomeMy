@@ -1,0 +1,152 @@
+# L2 in Nav2 (Jazzy): local costmap layer, collision monitor and stop latch.
+# Provisional: footprint from the CAD, braking and reaction of the drive assumed (homemy_l2/zones.py).
+# The robot turns around its wheel axle, 0.0906 m ahead of base_footprint. The stop zones allow for that. Nav2's
+# controller takes robot_base_frame for the turning point: the drive needs a frame there before it plans turns.
+# The scan of the STL-27L reaches the monitor through l2/obstacles_near. The costmap needs it as a source of its own.
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      global_frame: odom
+      robot_base_frame: base_footprint
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      rolling_window: true
+      width: 6
+      height: 6
+      resolution: 0.05
+      footprint: "[[0.20, -0.31], [0.20, 0.31], [-0.204, 0.31], [-0.204, -0.31]]"
+      footprint_padding: 0.02
+      plugins: [l2_layer, inflation_layer]
+      l2_layer:
+        plugin: nav2_costmap_2d::VoxelLayer
+        # A 2D layer would erase table tops: the L2 sees the floor below them.
+        enabled: true
+        footprint_clearing_enabled: true
+        combination_method: 1
+        origin_z: 0.0
+        z_resolution: 0.1
+        z_voxels: 14
+        max_obstacle_height: 1.4
+        mark_threshold: 0
+        unknown_threshold: 15
+        observation_sources: mark clear
+        mark:
+          topic: /l2/obstacles
+          data_type: PointCloud2
+          sensor_frame: l2_lidar        # the clouds are in base_footprint, the rays start at the L2
+          marking: true
+          clearing: false
+          min_obstacle_height: 0.0
+          max_obstacle_height: 1.4
+          observation_persistence: 0.0  # the filter already remembers obstacles for 2.5 s
+          obstacle_max_range: 3.5
+          obstacle_min_range: 0.0
+          expected_update_rate: 0.5     # s; without new clouds the costmap is no longer current
+        clear:
+          topic: /l2/clearing
+          data_type: PointCloud2
+          sensor_frame: l2_lidar
+          marking: false
+          clearing: true
+          min_obstacle_height: -0.2     # keeps the floor points: their rays free the cells
+          max_obstacle_height: 3.0
+          raytrace_max_range: 4.0
+          raytrace_min_range: 0.0
+          expected_update_rate: 0.5
+      inflation_layer:
+        plugin: nav2_costmap_2d::InflationLayer
+        inflation_radius: 0.5
+        cost_scaling_factor: 5.0
+
+collision_monitor:
+  ros__parameters:
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    cmd_vel_in_topic: cmd_vel_limited   # from the speed governor
+    cmd_vel_out_topic: cmd_vel_monitored
+    state_topic: collision_monitor_state
+    transform_tolerance: 0.2
+    source_timeout: 0.5
+    base_shift_correction: true
+    stop_pub_timeout: 86400.0           # s; the latch takes a monitor that falls silent for a fault
+    polygons: [stop_zone]
+    stop_zone:
+      type: velocity_polygon
+      action_type: stop
+      min_points: 2
+      visualize: true
+      polygon_pub_topic: stop_zone
+      enabled: true
+      holonomic: false
+      velocity_polygons: [creep, slow, normal, fast, creep_back, turn, back, other]
+      creep:                            # also while standing; slow enough to reach a table
+        points: "[[0.25, -0.28], [0.25, 0.28], [0.11, 0.28], [0.11, 0.33], [-0.06, 0.33], [-0.06, -0.33], [0.11, -0.33], [0.11, -0.28]]"
+        linear_min: 0.0
+        linear_max: 0.05
+        theta_min: -0.3
+        theta_max: 0.3
+      slow:
+        points: "[[0.3, -0.34], [0.3, 0.34], [-0.06, 0.34], [-0.06, -0.34]]"
+        linear_min: 0.05
+        linear_max: 0.15
+        theta_min: -0.3
+        theta_max: 0.3
+      normal:
+        points: "[[0.41, -0.36], [0.41, 0.36], [-0.06, 0.36], [-0.06, -0.36]]"
+        linear_min: 0.15
+        linear_max: 0.3
+        theta_min: -0.3
+        theta_max: 0.3
+      fast:
+        points: "[[0.63, -0.36], [0.63, 0.36], [-0.06, 0.36], [-0.06, -0.36]]"
+        linear_min: 0.3
+        linear_max: 0.5
+        theta_min: -0.3
+        theta_max: 0.3
+      creep_back:                       # out of a door in which the robot is stuck: only what is behind the arms counts
+        points: "[[-0.06, -0.33], [-0.06, 0.33], [-0.18, 0.28], [-0.26, 0.2], [-0.26, -0.2], [-0.18, -0.28]]"
+        linear_min: -0.05
+        linear_max: 0.0
+        theta_min: -0.3
+        theta_max: 0.3
+      turn:
+        points: "[[-0.31, -0.17], [-0.08, -0.4], [0.26, -0.4], [0.49, -0.17], [0.49, 0.17], [0.26, 0.4], [-0.08, 0.4], [-0.31, 0.17]]"
+        linear_min: -0.05
+        linear_max: 0.15
+        theta_min: -1.0
+        theta_max: 1.0
+      back:
+        points: "[[0.06, -0.34], [0.06, 0.34], [-0.06, 0.34], [-0.31, 0.28], [-0.31, -0.28], [-0.06, -0.34]]"
+        linear_min: -0.15
+        linear_max: 0.0
+        theta_min: -0.3
+        theta_max: 0.3
+      other:                            # every other speed
+        points: "[[1.53, -1.64], [1.53, 1.64], [-1.54, 1.64], [-1.54, -1.64]]"
+        linear_min: -10.0
+        linear_max: 10.0
+        theta_min: -10.0
+        theta_max: 10.0
+    observation_sources: [l2]
+    l2:
+      type: pointcloud
+      topic: /l2/obstacles_near
+      min_height: 0.0
+      max_height: 1.4
+      enabled: true
+
+stop_latch:
+  ros__parameters:
+    command_timeout: 0.3
+    hold_time: 0.2
+    obstacle_timeout: 0.5
+    quiet_time: 0.5
+    self_release_after: 2.5             # s of healthy inputs and a clear way after any stop; 0: only a person
+                                        # use 0 in stages D3 and D4
+    allow_reverse: false                # true: anywhere the scan of the base shows free; else only back the way it came
+    straight_back: 0.45                 # m; straight back from a table right ahead even without a known way, while the scan
+                                        # shows it free, as after a restart (owner, 2026-12-25); 0: never
+    step_back: 0.0                      # m; 0.12: a step back without a known way to look again, if the scan shows it free
+    steered_back_topic: /homemy/door_path/steers_back       # that way is measured and steered along; "": as the last commands led here
+    moved_topic: /homemy/localization/moved                 # moved while its wheels did not count: the way is forgotten; "": never

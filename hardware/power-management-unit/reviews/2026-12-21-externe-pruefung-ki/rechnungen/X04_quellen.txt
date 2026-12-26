@@ -1,0 +1,17 @@
+X04 - oeffentliche Quellen, abgerufen am 2026-12-22 (nach dem Abgleich, ohne Projektangaben in den Anfragen)
+
+1) Haltemoment Liftmotor: StepperOnline, ESS17-RS07, Zeichnung A4571, Rev. 0, 26.05.2025: "HOLDING TORQUE(Nm)[Ib-in] 0.72[6.37]", ein Wellenende
+   (24 mm), hinten 21,5 mm Anschlussbereich. Datei: datenblaetter/nachgeladen/X04/ess17_rs07_datenblatt.pdf (.txt),
+   https://files.omc-stepperonline.com/ESS17-RS07_Full_Datasheet.pdf
+2) Haltemoment Fahrmotor: ESS23-RS20, Zeichnung A4573: 2,20 Nm. Datei: datenblaetter/mechanik_extern/ess23_rs20_datenblatt.pdf
+3) Ladestecker: Produktseite des Akkus 36175: "Ladegerät 42V 2A XLR", "Ladestecker: XLR/3Pin", "Laden Sie den Akku immer mit dem mitgelieferten
+   Ladegerät". Datei: datenblaetter/nachgeladen/F07/akkushop24_36175_produktseite_2026-12-22.txt, Zeilen 205, 210, 378, 385, 424, 425.
+4) Andere Ladegeraete mit demselben Stecker (Websuche "Ladegerät 54,6 V 2A XLR 3-polig 48V Lithium Akku"): mehrere Angebote, zum Beispiel
+   "Elektrofahrrad Ebike 13S 48V Lithium Akku Ladegerät 3 Pin XLR Stecker 54.6V 2A" (ebay.de/itm/276744901413) und
+   "3-PIN XLR Metall 54,6V 4A Ebike Akku Lüfter Ladegerät für 48V Lithium Akku" (ebay.de/itm/395983819504). Haendlerangaben, nicht geprueft.
+5) Fahrsperre ueber den Ladestecker bei Elektrorollstuehlen: Handicare VR2, Technical Manual, Abschnitt 9.2 "Technical diagram battery charger"
+   (manualslib.fr/manual/238943/Handicare-Vr2.html, Seite 29): "Ensure that the battery charger is properly connected so that the 'negative pole'
+   and the 'inhibit' are connected, enabling the system to prevent the wheelchair from moving when the battery is being charged."
+
+Aus dem Gedaechtnis, nicht im Original geprueft: ISO/TS 15066 (quasistatische Kontaktkraft Hand/Finger 140 N, Unterarm 160 N); EN ISO 12100, Abschnitt
+zum Befreien und Retten eingeschlossener Personen; Anteil der Rot-Gruen-Sehschwaeche rund 8 % der Maenner.

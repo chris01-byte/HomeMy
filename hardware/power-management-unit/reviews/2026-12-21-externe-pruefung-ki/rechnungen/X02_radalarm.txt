@@ -1,0 +1,14 @@
+X02: Was geschieht, wenn ein Fahrantrieb ESS23 in Err5 (Lageabweichung) geht und der andere weiterfaehrt?
+Belegt: Schwelle 0x010A Vorgabe 4000, Geber 4000 Schritte je Umdrehung (Modbus-Handbuch PDF-S. 77 und 78); Err5 nur durch Neueinschalten (ESS23 PDF-S. 12);
+Drehzahlbetrieb laeuft bis zum Stoppbefehl (Modbus PDF-S. 17); Untersetzung 10:1 selbsthemmend (Architekturbeschluss 2026-09-10).
+ANNAHMEN: Rad 0,10 bis 0,20 m, Spurweite 0,35 bis 0,50 m, Hand 0,6 m vor und 0,3 m neben der Mitte.
+v 0.3 m/s, Rad 0.10 m: Motor 9.5 U/s, eine Motorumdrehung Rueckstand nach 105 ms
+v 0.3 m/s, Rad 0.15 m: Motor 6.4 U/s, eine Motorumdrehung Rueckstand nach 157 ms
+v 0.3 m/s, Rad 0.20 m: Motor 4.8 U/s, eine Motorumdrehung Rueckstand nach 209 ms
+v 0.5 m/s, Rad 0.10 m: Motor 15.9 U/s, eine Motorumdrehung Rueckstand nach 63 ms
+v 0.5 m/s, Rad 0.15 m: Motor 10.6 U/s, eine Motorumdrehung Rueckstand nach 94 ms
+v 0.5 m/s, Rad 0.20 m: Motor 8.0 U/s, eine Motorumdrehung Rueckstand nach 126 ms
+v 0.3 m/s, Spur 0.35 m: Drehung um das stehende Rad 49 Grad/s, Hand (0,6 m vorn, aussen) 0.66 m/s; in 0,3 s 15 Grad, in 1 s 49 Grad, in 5 s 246 Grad
+v 0.3 m/s, Spur 0.50 m: Drehung um das stehende Rad 34 Grad/s, Hand (0,6 m vorn, aussen) 0.49 m/s; in 0,3 s 10 Grad, in 1 s 34 Grad, in 5 s 172 Grad
+v 0.5 m/s, Spur 0.35 m: Drehung um das stehende Rad 82 Grad/s, Hand (0,6 m vorn, aussen) 1.09 m/s; in 0,3 s 25 Grad, in 1 s 82 Grad, in 5 s 409 Grad
+v 0.5 m/s, Spur 0.50 m: Drehung um das stehende Rad 57 Grad/s, Hand (0,6 m vorn, aussen) 0.81 m/s; in 0,3 s 17 Grad, in 1 s 57 Grad, in 5 s 286 Grad

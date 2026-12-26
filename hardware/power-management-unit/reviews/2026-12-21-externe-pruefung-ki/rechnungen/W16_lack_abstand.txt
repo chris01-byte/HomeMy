@@ -1,0 +1,40 @@
+W16: 42-V-Abstände nach der geltenden Ausgabe IPC-2221C (12/2023), Tabelle 6-1, statt nach IPC-2221B.
+Geänderte Werte (31 bis 100 V): B4 „Außenleiter unter Lötstopplack“ 0,30 mm (B: „dauerhafte Polymerschicht“ 0,13 mm); B2 blank 0,64 (0,60) mm;
+B1 Innenlage 0,10 mm unverändert; blanke Bauteilanschlüsse heißen jetzt A7 (B: A6) mit 0,40 mm (31-50 V) und 0,50 mm (51-100 V).
+Eigene Geometrie mit pcbnew und shapely aus kopie/kicad_modell (unveränderte Kopie, gefüllte Flächen). Je Außenlage wird das unter Lack liegende Kupfer
+(Bahnen, Vias, Flächen, Netzbrücken) und das offene Kupfer (in der Lötstoppöffnung) jedes Netzes getrennt vereinigt; danach jedes Netzpaar mit mehr als 30 V.
+Spannungen: B15_spannungen.dv (größte Differenz über alle Zustände bei 42,0 V Akku); stichprobenartig gegen die Netzliste geprüft.
+
+Kontrolle dv BATT_SENSED_P–LOGIC_GND            42.0 V (Z5 Haupt aus, Arme speisen zurück)
+Kontrolle dv SYS_BUS_P–V3V3                     42.0 V (Z4 Motion aus, Arme speisen zurück)
+Kontrolle dv MOTION_GATE_DRIVE–BATT_N           55.0 V (Z2b alles ein, Chopper leitet)
+Kontrolle dv MAIN_COMMON–SYS_BUS_P              42.0 V (Z3 Haupt aus, Bus rückgespeist)
+Kontrolle dv V5V–BATT_N                         0.0 V (Z5 Haupt aus, Arme speisen zurück)
+Kontrolle dv MOTION_BUS_P–MOTION_COMMON         42.0 V (Z5 Haupt aus, Arme speisen zurück)
+
+Stellen auf den Außenlagen, beide Leiter unter Lötstopplack, mehr als 30 V Differenz, Abstand unter 0,30 mm: 16 (F.Cu 14, B.Cu 2); kleinster 0.202 mm; Paare von Netzen: 16
+   0.00 bis unter 0.13 mm:   0 Stellen, zusammen 0.0 mm Kantenlänge
+   0.13 bis unter 0.20 mm:   0 Stellen, zusammen 0.0 mm Kantenlänge
+   0.20 bis unter 0.21 mm:   3 Stellen, zusammen 2.9 mm Kantenlänge
+   0.21 bis unter 0.25 mm:   3 Stellen, zusammen 2.0 mm Kantenlänge
+   0.25 bis unter 0.28 mm:   7 Stellen, zusammen 11.4 mm Kantenlänge
+   0.28 bis unter 0.30 mm:   3 Stellen, zusammen 0.6 mm Kantenlänge
+   davon Spannung über 50 V (Gate, Bootstrap): 2
+
+Je Netzpaar: Stellen, kleinster Abstand, Kantenlänge
+  MAIN_CAP                 SYS_BUS_P                  1  0.202 mm     1.0 mm  42 V  F.Cu (68.21 | 100.05) Bahn–Bahn
+  MAIN_HGATE               MAIN_OV                    1  0.203 mm     0.9 mm  56 V  F.Cu (62.34 | 103.74) Via–Bahn
+  MAIN_DGATE               SYS_BUS_P                  1  0.208 mm     1.0 mm  42 V  F.Cu (67.95 | 100.46) Via–Bahn
+  MAIN_COMMON              V3V3                       1  0.213 mm     0.7 mm  42 V  F.Cu (71.03 | 58.49) Via–Bahn
+  BATT_N                   MOTION_VS                  1  0.214 mm     0.8 mm  42 V  F.Cu (171.41 | 92.64) Via–Bahn
+  LOGIC_EFUSE_FAULT_N      SYS_BUS_P                  1  0.226 mm     0.5 mm  42 V  F.Cu (86.29 | 176.66) Via–Bahn
+  PC_SHDN                  SYS_BUS_P                  1  0.250 mm     4.5 mm  42 V  F.Cu (25.04 | 187.18) Bahn–Bahn
+  LOGIC_BUCK_IN_P          LOGIC_EFUSE_PGOOD          1  0.251 mm     2.8 mm  42 V  F.Cu (92.70 | 175.52) Fläche–Bahn
+  PC_BUCK_IN_P             PC_EFUSE_PGOOD             1  0.251 mm     2.8 mm  42 V  F.Cu (42.70 | 175.52) Fläche–Bahn
+  MOTION_PU                MOTION_TEMP_FLT_N          1  0.251 mm     0.3 mm  55 V  F.Cu (169.96 | 99.15) Bahn–Via
+  LOGIC_UVLO               SYS_BUS_P                  1  0.264 mm     0.3 mm  42 V  F.Cu (86.77 | 177.28) Bahn–Bahn
+  BATT_N                   BATT_SENSED_P              1  0.267 mm     0.4 mm  42 V  B.Cu (60.48 | 94.57) Via–Bahn
+  INA_IN_P                 LOGIC_GND                  1  0.273 mm     0.2 mm  42 V  F.Cu (33.45 | 77.98) Bahn–Via
+  MOTION_COMMON            V3V3                       1  0.283 mm     0.3 mm  42 V  F.Cu (182.25 | 84.82) Via–Bahn
+  MOTION_COMMON            MOTION_TEMP_DIODE          1  0.287 mm     0.3 mm  42 V  F.Cu (171.40 | 77.37) Via–Bahn
+  CHOP_REQUEST             MOTION_BUS_P               1  0.299 mm     0.1 mm  42 V  B.Cu (217.39 | 168.25) Bahn–Via

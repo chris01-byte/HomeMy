@@ -1,0 +1,6 @@
+unter/ueber der Bahn CHOP_HYS_MID2 (In2, y 163,7) auf B {'CHOPPER_N': 134, '-': 7}
+unter/ueber der Bahn CHOP_HYS_MID2 (In2, y 163,7) auf In1 {'CHOP_GND': 134, '-': 7}
+CHOP_DRAIN F.Cu 963 mm2
+   Zone A2/CHOPPER_DRAIN_HEATSINK ['F.Cu'] 963 mm2
+   darunter auf In1 LOGIC_GND      546 mm2 -> C = 139 pF (er 4,3, 0,15 mm)
+   darunter auf In1 CHOP_GND       322 mm2 -> C = 82 pF (er 4,3, 0,15 mm)
