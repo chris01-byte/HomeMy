@@ -36,7 +36,7 @@ from __future__ import annotations
 import json
 import math
 import time
-from typing import List, Optional, Tuple, Union
+from typing import List, Optional, Sequence, Tuple, Union
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -52,6 +52,7 @@ BUTTON_TURBO = 5
 TAP_EVERY, TAP_LENGTH = 8, 2       # calls at 20 Hz: a tap of 0.1 s at most every 0.4 s
 # The drive takes over a new command only every 0.1 s: half of all taps of 0.05 s never reached the wheels (whole software, 2026-12-25).
 LINE_TAP_EVERY = 6
+CASTER_BEHIND, CASTER_ASIDE = 0.166, 0.170           # where the casters touch the floor, m from the middle of the robot
 TAP_FROM = math.radians(1.5)
 
 
@@ -116,20 +117,25 @@ class LineFollower:
     left the door, steering straight on the way, and tries again, three times at one place. Before it could, one drive in some thirty
     grazed a post at the bedroom door of the third home, where the best line leaves 3 cm (GitHub, 2026-12-25). Only 0.15 m back it had
     no way left to get straight, and the next try was worse.
+
+    With less than ``tight_m`` beside the robot it steers in a bend and does not stop to turn on the spot, and while a caster is at a
+    threshold (``sills``: x0, x1, y0, y1) it does not steer at all. Turning on the spot there set the casters across, one wheel spun for half a
+    minute, and in the end an arm touched the open leaf (7 of 168 mapping drives got caught, 2 of them touched, GitHub until 2026-12-26).
     """
 
     def __init__(self, waypoints: List[Tuple[float, float]], ahead_m: float = 0.12, sharp_deg: float = 25.0,
                  start_turn_deg: float = 9.0, stop_turn_deg: float = 1.5, tap_from_deg: float = 0.8,
-                 too_near_m: float = 0.010, back_m: float = 0.40) -> None:
+                 too_near_m: float = 0.010, back_m: float = 0.40, tight_m: float = 0.04,
+                 sills: Sequence[Tuple[float, float, float, float]] = ()) -> None:
         self.waypoints = list(waypoints)
-        self.too_near, self.back = too_near_m, back_m
+        self.too_near, self.back, self.tight, self.sills = too_near_m, back_m, tight_m, list(sills)
         self.back_from: Optional[Tuple[float, float]] = None        # there it began to go back
         self.tried: List[Tuple[float, float]] = []                  # and there it has before
         self.index = 0                      # of the point it is on the way to
         self.ahead = ahead_m
         self.sharp, self.start_turn, self.stop_turn, self.tap_from = (
             math.radians(v) for v in (sharp_deg, start_turn_deg, stop_turn_deg, tap_from_deg))
-        self.turning, self.calls = True, 0
+        self.turning, self.calls, self.held = True, 0, 0.25         # further off than that, rad, the pad stays pressed
         legs = list(zip(self.waypoints, self.waypoints[1:]))
         self.lengths = [math.dist(a, b) for a, b in legs]
         self.headings = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in legs]
@@ -149,6 +155,16 @@ class LineFollower:
         along = min(self.lengths[leg], max(0.0, (x - ax) * math.cos(heading) + (y - ay) * math.sin(heading)))
         return math.hypot(ax + along * math.cos(heading) - x, ay + along * math.sin(heading) - y)
 
+    def _at_a_sill(self, x: float, y: float, yaw: float) -> bool:
+        """One of the two casters is at a threshold or on it."""
+
+        c, s = math.cos(yaw), math.sin(yaw)
+        for aside in (CASTER_ASIDE, -CASTER_ASIDE):
+            at = x - CASTER_BEHIND * c - aside * s, y - CASTER_BEHIND * s + aside * c
+            if any(x0 - 0.03 < at[0] < x1 + 0.03 and y0 - 0.03 < at[1] < y1 + 0.03 for x0, x1, y0, y1 in self.sills):
+                return True
+        return False
+
     def _back(self, x: float, y: float, yaw: float) -> Tuple[float, float]:
         """Backwards along the line: looking a little to the side on which the robot is, it comes back onto it."""
 
@@ -157,7 +173,7 @@ class LineFollower:
         aside = (y - ay) * math.cos(heading) - (x - ax) * math.sin(heading)
         error = math.remainder(heading + max(-0.12, min(0.12, 3.0 * aside)) - yaw, 2 * math.pi)
         self.calls += 1
-        tap = self.calls % LINE_TAP_EVERY < TAP_LENGTH
+        tap = self.calls % LINE_TAP_EVERY < TAP_LENGTH and not self._at_a_sill(x, y, yaw)
         return (math.copysign(1.0, error) if tap and abs(error) > self.tap_from else 0.0), -1.0
 
     def press(self, pose: Tuple[float, float, float], room: float = math.inf) -> Tuple[float, float]:
@@ -168,7 +184,7 @@ class LineFollower:
         if self.back_from is not None:
             if math.dist(self.back_from, (x, y)) < self.back:
                 return self._back(x, y, yaw)
-            self.back_from, self.turning = None, room > 0.04            # and on from there, first towards the line if there is room to turn
+            self.back_from, self.turning = None, room > self.tight      # and on from there, first towards the line if there is room to turn
         elif room < self.too_near and not self.turning and not self.done and sum(math.dist(p, (x, y)) < 0.10 for p in self.tried) < 3:
             self.back_from = x, y
             self.tried.append((x, y))
@@ -192,14 +208,17 @@ class LineFollower:
         ty = self.waypoints[leg][1] + rest * math.sin(self.headings[leg])
         error = math.remainder(math.atan2(ty - y, tx - x) - yaw, 2 * math.pi)
         self.calls += 1
+        if self._at_a_sill(x, y, yaw):
+            self.turning = False
+            return 0.0, 1.0
         if self.turning and abs(error) < self.stop_turn:
             self.turning = False
-        elif not self.turning and abs(error) > self.start_turn:
+        elif not self.turning and abs(error) > self.start_turn and room > self.tight:
             self.turning = True
         turn = math.copysign(1.0, error)
-        tap = self.calls % (LINE_TAP_EVERY if abs(error) < 0.05 else LINE_TAP_EVERY - 2) < TAP_LENGTH
+        tap = self.calls % (LINE_TAP_EVERY if abs(error) < 0.05 else LINE_TAP_EVERY - 2) < TAP_LENGTH or abs(error) > self.held
         if self.turning:                    # the last degrees with taps: the robot turns on for a moment after each
-            return (turn if abs(error) > 0.25 or tap else 0.0), 0.0
+            return (turn if tap else 0.0), 0.0
         return (turn if tap and abs(error) > self.tap_from else 0.0), 1.0
 
 
@@ -213,9 +232,12 @@ def load_follower(world_file: str) -> Union[RouteFollower, LineFollower]:
     """The person for this world; ``mapping_route.person`` sets how carefully it steers. ``line``: it keeps to the line."""
 
     with open(world_file, encoding="utf-8") as handle:
-        person = dict(json.load(handle)["mapping_route"].get("person", {}))
-    kind = LineFollower if person.pop("line", False) else RouteFollower
-    return kind(load_route(world_file), **person)
+        world = json.load(handle)
+    person = dict(world["mapping_route"].get("person", {}))
+    if not person.pop("line", False):
+        return RouteFollower(load_route(world_file), **person)
+    sills = [patch["box"] for patch in world.get("floor_patches", ()) if not patch.get("weich")]
+    return LineFollower(load_route(world_file), sills=sills, **person)
 
 
 class SimController(Node):
