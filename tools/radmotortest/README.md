@@ -103,4 +103,4 @@ Offen: `kabel` und `usb` als Messung, alles mit Getriebe, Last und zwei Motoren.
 - Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
 - Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
 - Die Adapter geben jede Antwort erst nach bis zu 16 ms weiter. Die Zeiten zählen darum ab dem Senden, und zwischen zwei Messpunkten liegen etwa 20 ms.
-- Die Tests laufen mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (27 Tests, Linux oder Mac, braucht pyserial).
+- Die Tests laufen mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (28 Tests, Linux oder Mac, braucht pyserial).

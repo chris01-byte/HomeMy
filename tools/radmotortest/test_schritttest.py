@@ -126,6 +126,13 @@ class Schritttest(unittest.TestCase):
         self.assertAlmostEqual(wechsel[(150, 30)]["dauer_ms"], 396, delta=70)
         self.assertLess(wechsel[(60, 150)]["dauer_ms"], 130)
 
+    def test_a_motor_that_reacts_late_does_not_shoot_past_its_targets(self):
+        """Fund der Fahr-Sitzung: Das zweite Ziel nach starkem Abbremsen lag zu nah, solange er das erste noch nicht umgesetzt hatte."""
+        rc, e = self.lauf("tempo", totzeit=0.09)
+        self.assertEqual(rc, 0, self.text)
+        for w in e["ergebnis"]["tempo"]["wechsel"]:
+            self.assertGreater(w["kleinstes_tempo_rpm"], 0.6 * min(w["von"], w["auf"]), w)
+
     def test_a_target_behind_the_shaft_and_one_that_is_too_near(self):
         rc, e = self.lauf("umkehr,nah")
         self.assertEqual(rc, 0, self.text)
@@ -190,8 +197,8 @@ class Schritttest(unittest.TestCase):
     def test_the_target_never_lies_nearer_than_the_way_to_brake(self):
         v = lambda rpm: rpm / 60 * JE_U                                 # noqa: E731
         self.assertAlmostEqual(s.ziel(0, v(60), v(60)), 350)
-        self.assertAlmostEqual(s.ziel(0, v(150), v(10)), v(10) * 0.35 + v(140) * 0.15)
-        self.assertAlmostEqual(s.ziel(0, v(60), v(-60)), 150 - 350)
+        self.assertAlmostEqual(s.ziel(0, v(150), v(10)), v(10) * 0.35 + v(140) * s.BREMS_S)
+        self.assertAlmostEqual(s.ziel(0, v(60), v(-60)), 1000 * s.BREMS_S - 350)
         for alt in range(0, 251, 10):
             for neu in range(0, 251, 10):
                 self.assertGreaterEqual(s.ziel(0, v(alt), v(neu)), v(alt) * 0.099 / 2)

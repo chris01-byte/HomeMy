@@ -18,8 +18,10 @@ from pathlib import Path
 import radmotortest as r
 
 TEMPO, STARTBEFEHL, STOPPBEFEHL = 0x0023, 0x000D, 0x0100
-TAKT_S, VORAUS_S, BREMS_S = 0.11, 0.35, 0.15            # ein Ziel je Takt; so weit liegt es voraus; Zuschlag beim Langsamerwerden
-RAMPE_S = 0.099
+RAMPE_S, REAKTION_S = 0.099, 0.10
+TAKT_S, VORAUS_S = 0.11, 0.35                           # ein Ziel je Takt; so weit liegt es voraus
+BREMS_S = REAKTION_S + RAMPE_S / 2                      # Zuschlag beim Langsamerwerden
+NACHWIRKUNG_S = REAKTION_S + RAMPE_S                    # so lange kann er noch mit dem vorigen Tempo unterwegs sein
 RPM_MAX = 251                                           # 0,20 m/s am Rad, mehr faehrt HomeMY nicht
 RAD_MM_JE_U = 47.88                                     # Weg des Rads je Motorumdrehung: 2 pi 76,2 mm / 10
 VERSUCHE = {
@@ -42,7 +44,8 @@ def vorzeichen(x):
 
 
 def ziel(p, v_alt, v_neu):
-    """Wie im Treiber: weit genug voraus, dass er gleichmaessig laeuft, und nie naeher als der Bremsweg."""
+    """Wie im Treiber (homemy_drivebase, position_steps.py): weit genug voraus, dass er gleichmaessig laeuft, und nie naeher als der
+    Bremsweg. v_alt: das schnellste Tempo, mit dem er noch unterwegs sein kann."""
     if v_alt * v_neu < 0:
         return p + v_alt * BREMS_S + v_neu * VORAUS_S
     return p + v_neu * VORAUS_S + max(0.0, abs(v_alt) - abs(v_neu)) * BREMS_S * vorzeichen(v_alt)
@@ -104,8 +107,22 @@ class Fahrt:
         self.befehle.append((round(self.m.bus.gesendet - self.t0, 4), rpm, int(round(x))))
         return self.m.bus.gesendet - self.t0
 
+    def v_alt(self, v_neu):
+        """Das schnellste Tempo in dieselbe Richtung, das in den letzten 0,2 s galt. Das zuletzt befohlene hat er vielleicht noch nicht
+        umgesetzt: Aus 150 auf 10 U/min laege das zweite Ziel sonst zu nah, und er schoesse darueber hinaus."""
+        seit, schnellstes = self.jetzt() - NACHWIRKUNG_S, 0.0
+        for t, rpm, _ in reversed(self.befehle):
+            if rpm * v_neu > 0:
+                schnellstes = max(schnellstes, abs(self.v_aus(rpm)))
+            if t <= seit:                                       # galt noch zu Beginn dieser Zeit, alles davor nicht mehr
+                break
+        return schnellstes * vorzeichen(v_neu)
+
     def schritt(self, rpm):
-        return self.sende(rpm, ziel(self.ort(), self.v, self.v_aus(rpm)))
+        v_neu = self.v_aus(rpm)
+        v_alt = self.v if self.v * v_neu < 0 else self.v_alt(v_neu)
+        t, x = self.p[-1]
+        return self.sende(rpm, ziel(x + v_alt * (self.jetzt() - t), v_alt, v_neu))
 
     def fahre(self, rpm, sekunden):
         """So lange im Takt neue Ziele. Gibt zurueck, wann das erste mit diesem Tempo hinausging."""
@@ -122,9 +139,14 @@ class Fahrt:
             self.lies()
 
     def halt(self, sekunden=0.6):
+        t = self.stopp()
+        self.warte(t + sekunden)
+        return t
+
+    def stopp(self):
         self.m.schreib(r.BEFEHL, STOPPBEFEHL)
         t, self.v = self.m.bus.gesendet - self.t0, 0.0
-        self.warte(t + sekunden)
+        self.befehle.append((round(t, 4), 0, None))
         return t
 
     def zwischen(self, a, b):
@@ -264,7 +286,7 @@ class Schritttest:
         for pause in (0.2, 0.3, 0.4, 0.6):
             f = self.neu("luecke")
             f.fahre(60, 1.0)
-            letzter = f.befehle[-1][0]
+            letzter = f.befehle[-1][0]                          # das letzte Ziel vor der Luecke
             f.warte(letzter + pause)
             t = f.fahre(60, 1.0)
             v, _ = gerade(f.zwischen(t + 0.5, t + 1.0))
@@ -293,8 +315,7 @@ class Schritttest:
             rpm = werte[min(len(werte) - 1, int(beginn / takt))]
             if rpm == 0 or rpm * f.v < 0:
                 if f.v:
-                    f.m.schreib(r.BEFEHL, STOPPBEFEHL)
-                    f.v = 0.0
+                    f.stopp()
                 f.warte(beginn + TAKT_S)
                 while rpm and abs(f.p[-1][1] - f.p[-3][1]) > 1:
                     f.lies()
