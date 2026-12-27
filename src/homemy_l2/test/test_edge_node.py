@@ -9,7 +9,7 @@ from conftest import BODY_MODEL
 
 try:
     import rclpy
-    from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
+    from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped, TransformStamped
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.parameter import Parameter
     from sensor_msgs.msg import PointCloud2
@@ -19,11 +19,11 @@ except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
 from homemy_l2.driver_node import to_stamp
-from homemy_l2.edge_node import TableEdge
+from homemy_l2.edge_node import SURFACE, SURFACE_QOS, TableEdge
 from homemy_l2.filter_node import cloud_message, seconds
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, room, table
+from homemy_l2.scene import Boxes, Pose, room, shelf, table
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
 
@@ -33,9 +33,9 @@ SPEED, EDGE = 0.15, 0.80
 class Approach:
     """Robot that drives straight towards a table, with odometry."""
 
-    def __init__(self, odometry=True, **overrides):
-        self.start, self.odometry = time.time(), odometry
-        self.scene, self.sensor = Boxes(table(EDGE) + room(4.0)), SimulatedL2(self, Pose.mounted())
+    def __init__(self, odometry=True, boxes=None, speed=SPEED, **overrides):
+        self.start, self.odometry, self.speed = time.time(), odometry, speed
+        self.scene, self.sensor = Boxes((boxes or table(EDGE)) + room(4.0)), SimulatedL2(self, Pose.mounted())
         self.stream, self.filter = Stream(), ObstacleFilter(RobotModel(load_body(BODY_MODEL), None))
         self.node, self.edge_node = rclpy.create_node("approach"), TableEdge(
             parameter_overrides=[Parameter(name, value=value) for name, value in overrides.items()])
@@ -46,7 +46,7 @@ class Approach:
             self.executor.add_node(n)
 
     def x(self, t):
-        return SPEED * t
+        return self.speed * t
 
     def cast(self, o, d):
         return self.scene.cast(o + [self.x(self.sensor.next_sweep), 0, 0], d)
@@ -127,3 +127,30 @@ def test_starts_when_the_clock_was_set_back(approach):
     a.node.create_subscription(PoseWithCovarianceStamped, "l2/table_edge", found.append, 10)
     a.run(2.5)
     assert len(found) > 5
+
+
+def test_measures_the_board_to_which_the_robot_has_driven(approach):
+    """A shelf has several, one above the other, and the arm plans with this one. Only at that shelf, not at the next table.
+
+    table_approach has measured the height to 1 or 2 mm, half a metre before the edge."""
+    a, found = approach(boxes=shelf(0.40, 0.60, gap=0.27), speed=0.0), []         # and one at 0.89 m
+    told = a.node.create_publisher(PoseStamped, SURFACE, SURFACE_QOS)
+    a.node.create_subscription(PoseWithCovarianceStamped, "l2/table_edge", found.append, 10)
+    for x, height, seen in ((0.40, 0.602, 0.60), (0.40, 0.886, 0.888), (5.0, 0.75, None)):
+        msg = PoseStamped()
+        msg.header.frame_id, msg.pose.position.x, msg.pose.position.z = "odom", x, height
+        told.publish(msg)
+        a.run(time.time() - a.start + 0.6)
+        found.clear()
+        a.run(time.time() - a.start + 1.2)
+        assert len(found) > 4
+        heights = [msg.pose.pose.position.z for msg in found]
+        assert heights == pytest.approx([seen] * len(found), abs=0.004) if seen else min(abs(h - z) for h in heights for z in (0.60, 0.888)) < 0.004
+
+
+def test_says_when_the_oldest_of_its_clouds_was_measured(approach):
+    """The arm asks once it stands still, and counts only what was measured after that."""
+    a, found = approach(boxes=table(0.4), speed=0.0), []
+    a.node.create_subscription(PoseWithCovarianceStamped, "l2/table_edge", lambda m: found.append(time.time() - seconds(m.header.stamp)), 10)
+    a.run(3.0)
+    assert np.median(found) == pytest.approx(0.115 * 6, abs=0.08)

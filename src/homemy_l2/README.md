@@ -22,6 +22,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
+| `space.py` | how much room the arms have beside the robot in front of a table; no ROS |
 | `zones.py` | stop zones from speed, reaction and braking |
 | `governor.py`, `governor_node.py` | slows the robot down in front of obstacles |
 | `latch.py`, `latch_node.py` | keeps the robot stopped after a stop or fault and lets it help itself |
@@ -149,20 +150,39 @@ navigation and arm. It works only while somebody listens and needs odometry to j
 - **Orientation:** x points into the table. Yaw 0 means square in front of it, positive: the edge is
   turned to the left.
 - **Covariance:** x, z and yaw, including the systematic part known from the simulation.
+- **Stamp:** while the robot stands, up to six clouds count together, 0.7 s, and the stamp is that of the oldest. So whoever
+  asks after the robot has stopped knows that everything was measured after that. While it drives there are two, and the stamp
+  is that of the newest.
+- **In front of a shelf** it measures the board to which `table_approach` has driven (`table_approach/surface`), as long as the
+  robot is within 1.2 m of it. Without that it is the surface that shows best.
 - **No message means no usable edge.** `l2/table_edge/state` says why. Consumers check the age.
 
-Nothing is reported when something stands in front of the edge, such as an open drawer or a chair.
+Only what lies between the edge and the first upright thing counts as surface: a wall, the back of a shelf, a bottle. Closed
+doors beside a board stand some centimetres in front of its edge. They help with the direction, not with the distance.
+Nothing is reported when something stands more than 12 cm in front of the edge, such as an open drawer or a chair.
 It looks for tops from 0.55 to 0.94 m. From 0.9 m upwards it needs to be within about 0.5 m,
 because the L2 then only grazes the top. The table approach, which begins further away, is content with the
 front of something that ends at table height (`from_afar`); this topic never is.
 
 | Simulated with the real surfaces, both arms, head at 4.36 Hz | Largest error | Found |
 | --- | --- | --- |
-| Edge 0.26 to 0.35 m ahead (standing), tables 0.60 to 0.92 m | 7.6 mm, 1.1°, height 1.1 mm | always |
-| Edge 0.5 to 1.5 m ahead, tables 0.60 and 0.75 m | 7.0 mm, 2.9°, height 0.5 mm | always |
+| Edge 0.26 to 0.43 m ahead, standing (six clouds), tables 0.60 to 0.92 m | 3.1 mm, 0.2°, height 0.3 mm | always |
+| Edge 0.5 to 1.5 m ahead, driving (two clouds), tables 0.60 and 0.75 m | 8.9 mm, 2.1°, height 0.5 mm | always |
+| Board in 48 full shelves and 48 cupboards with doors, 0.28 to 0.43 m ahead, standing, height known from the first stop | 8 mm, 2.5° | always |
+
+The first two rows: `tools/lidar_study/filterpruefung.py kante`, 2026-12-27, points with 1 cm of noise. With 2 cm of noise the
+board was found in 368 of 384 measurements.
 
 While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.
 For the last centimetres the robot should creep or stand.
+
+## Room beside the robot at a table
+
+`l2/table_space` tells the arm how far it is free to the left and to the right in front of the edge
+([contract](../../contracts/ros/table-approach.md#room-beside-the-robot)). It comes from `table_approach`, which has the clouds
+of the way: at the table the L2 sees nothing beside the shoulders and behind them, but from half a metre further back all of that
+lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves them with the odometry, and counts for places of
+5 cm how many rays ended there and how many went on. Only what a ray has passed is free.
 
 ## Table approach
 

@@ -16,13 +16,14 @@ from conftest import BODY_MODEL
 try:
     import rclpy
     from action_msgs.msg import GoalStatus
-    from geometry_msgs.msg import TransformStamped, Twist
+    from geometry_msgs.msg import PolygonStamped, PoseStamped, TransformStamped, Twist
     from nav2_msgs.action import DockRobot, UndockRobot
     from rclpy.action import ActionClient
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.node import Node
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
+    from sensor_msgs.msg import PointCloud2
     from std_msgs.msg import Bool, Header, String
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
@@ -32,10 +33,13 @@ from homemy_l2 import filter_node, table_node
 from homemy_l2.approach import Seen
 from homemy_l2.drive import VirtualRobot
 from homemy_l2.driver_node import to_stamp
-from homemy_l2.filter_node import cloud_message
+from homemy_l2.edge_node import SURFACE, SURFACE_QOS
+from homemy_l2.filter_node import cloud_message, seconds
 from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, room, table
+from test_edge import clouds
+from test_space import STAND, at, beside, come
 
 SMOOTHED = (0.12, 0.05, 0.25), (0.12, 0.30, 0.30, 0.60)     # velocity_smoother in nav2.yaml: speeds, and how fast they change
 
@@ -54,6 +58,8 @@ class Caller:
         self.moved = self.me.create_publisher(Header, "/homemy/localization/moved", 10)
         self.tf, self.fixed = TransformBroadcaster(self.me), StaticTransformBroadcaster(self.me)
         self.commands, self.states, self.feedback = [], [""], []           # the first state may still be on its way
+        self.surfaces = []
+        self.me.create_subscription(PoseStamped, SURFACE, self.surfaces.append, SURFACE_QOS)
         self.me.create_subscription(Twist, "cmd_vel_nav_raw", lambda m: self.commands.append((m.linear.x, m.angular.z)), 50)
         self.me.create_subscription(String, "table_approach/state", lambda m: self.states.append(m.data),
                                     QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -80,12 +86,13 @@ class Caller:
         msg.transform.rotation.z, msg.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
         (send or self.tf.sendTransform)(msg)
 
-    def ask(self, kind=DockRobot, x=0.15, y=0.0, frame="odom", **fields):
+    def ask(self, kind=DockRobot, x=0.15, y=0.0, z=0.0, frame="odom", **fields):
         """Sends a goal. Returns its handle, None if it was refused."""
         goal = kind.Goal(**fields)
         if kind is DockRobot:
             goal.use_dock_id, goal.navigate_to_staging_pose = fields.get("use_dock_id", False), False
-            goal.dock_pose.header.frame_id, goal.dock_pose.pose.position.x, goal.dock_pose.pose.position.y = frame, x, y
+            goal.dock_pose.header.frame_id, place = frame, goal.dock_pose.pose.position
+            place.x, place.y, place.z = x, y, z
         assert self.clients[kind].wait_for_server(5)
         self.spin(lambda: not self.ordered or self.node._ordered())
         answer = self.clients[kind].send_goal_async(goal, feedback_callback=lambda f: self.feedback.append(f.feedback))
@@ -173,18 +180,25 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     assert robot.y == pytest.approx(0.1, abs=0.05) and speeds[1] < 0.125 and not robot.latch.closed
     c.spin(lambda: c.states[-1].startswith("stands at the table") and {f.state for f in c.feedback} == {table_node.LOOKS, table_node.DRIVES})
     assert c.file.exists()
+    # Whoever measures here for the arm hears which surface it is, and where.
+    c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
+    place = c.surfaces[-1].pose.position
+    assert (place.x, place.y, place.z) == (pytest.approx(0.0, abs=0.03), pytest.approx(0.1, abs=0.03), pytest.approx(0.75, abs=0.004))
 
     # The program crashes and is started again. It still knows the table. After a proper restart it looks what is ahead.
     if not crashes:
         c.file.unlink()
     again = caller()
     assert again.node.table == (pytest.approx(c.node.table) if crashes else None)
+    again.spin(lambda: again.surfaces)
+    assert again.surfaces[-1].pose.position.z == (pytest.approx(place.z) if crashes else 0.0)
     c.executor.remove_node(c.node)
     Node.destroy_node(c.node)                       # it is gone, but for its file; else the next tests would hear its last state
     c.node.destroy_node = lambda: None
     status, result, speeds = drive(again, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
     assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
     assert -robot.x == pytest.approx(0.68, abs=0.03) and speeds[0] > -0.055 and not again.file.exists()
+    assert not crashes or again.surfaces[-1].header.frame_id        # the arm still measures this one before it swings
 
     # Once it is away there is nothing to leave any more.
     robot.wait(0.5)                                 # until it has rolled to a stop
@@ -298,6 +312,39 @@ def test_without_the_rule_of_the_arm_it_does_what_it_did_before(caller, arm, mon
     assert c.node.run.stand == 0.28
 
 
+def test_tells_the_arm_how_much_room_is_beside_the_robot(caller):
+    """A cupboard door stands open on the right. The arm asks once it stands, and counts what was measured after that."""
+    scene, c, told, why = table(0.0) + beside("door", 0.55, -1), caller(), [], []
+    c.me.create_subscription(String, "l2/table_space/state", lambda m: why.append(m.data), 10)
+    c.spin(lambda: why and why[-1] == "stands at no table to which it has driven itself")
+    way, now = come(scene, edge=(-1.0 + STAND, 0.0)), clouds(at(-STAND, scene), number=8)
+    c.node.stands = (-1.0, 0.0, 0.0), STAND, way
+    pub, asked = c.me.create_publisher(PointCloud2, "l2/surroundings", 5), time.time()
+    c.me.create_subscription(PolygonStamped, "l2/table_space", told.append, 10)
+    c.spin(pub.get_subscription_count)
+
+    def look(x, number):
+        """So many clouds, the robot standing at x."""
+        for points in (now * 3)[:number]:
+            stamp = time.time()
+            c.position(x, 0.0, 0.0, stamp)
+            pub.publish(cloud_message(points, "base_footprint", to_stamp(stamp)))
+            end = time.monotonic() + 0.06
+            c.spin(lambda: time.monotonic() > end, odometry=False)
+
+    look(-1.0, 12)
+    assert len(told) >= 3 and why[-1] == "ok" and all(seconds(m.header.stamp) >= asked and m.header.frame_id == "base_footprint" for m in told)
+    x, y = zip(*((p.x, p.y) for p in told[-1].polygon.points))
+    assert len(x) == 4 and max(y) == pytest.approx(0.80) and 0.52 < -min(y) <= 0.55
+    assert max(x) == pytest.approx(STAND) and min(x) == pytest.approx(-0.41, abs=0.03)
+    before = len(told)
+    look(-0.96, 8)                                  # nobody knows what is beside it there
+    assert why[-1] == "the robot has moved" and len(told) <= before + 1
+    c.ask()
+    c.spin(lambda: c.node.goal)
+    assert c.node.stands is None and not c.node.asked
+
+
 def test_a_full_disk_does_not_end_an_order(caller, monkeypatch):
     """The file helps only after a crash, and writing it was one: the program ended, and nobody ever answered the goal."""
     def full(path, *_):
@@ -318,12 +365,14 @@ def test_a_full_disk_does_not_end_an_order(caller, monkeypatch):
 def test_forgets_the_table_when_somebody_may_have_moved_the_robot(caller, word):
     """By its wheels it still stood there, and without a table ahead it would have gone back all the same."""
     c = caller()
-    c.node.table = 0.0, -0.7, 0.0                   # 0.30 m ahead
+    c.node.table = 0.0, -0.7, 0.0, 0.75             # 0.30 m ahead
+    c.node._tell_the_surface(c.node.table)
+    c.spin(lambda: c.surfaces and c.surfaces[-1].pose.position.z == 0.75)
     c.file.write_text("the same")
     c.ask(UndockRobot, max_undocking_time=60.0)
     c.spin(lambda: c.states[-1] == "goes back")
     c.moved.publish(Header(frame_id=word))
-    c.spin(lambda: c.states[-1] == "looks whether it stands at a table")
+    c.spin(lambda: c.states[-1] == "looks whether it stands at a table" and not c.surfaces[-1].header.frame_id)
     assert c.node.table is None and not c.file.exists()
 
 
@@ -395,6 +444,29 @@ def test_the_place_may_be_given_in_any_frame(caller):
     c.ask(frame="map", x=0.5, y=0.25, dock_type="links")
     c.spin(lambda: c.node.run)
     assert c.node.run.object_at == pytest.approx((1.0 - 0.25, 2.0 + 0.5)) and c.node.run.shoulder > 0
+
+
+@pytest.mark.parametrize("frame, z, height", [("odom", 0.62, 0.62), ("odom", 0.0, None), ("camera", -0.60, 0.60), ("odom", 0.52, 0.55), ("odom", 0.81, 0.79)])
+def test_the_place_may_have_the_height_of_its_surface(caller, frame, z, height):
+    """In a shelf there are several, one above the other. It is known to 5 cm. 0: nobody knows it."""
+    c = caller()
+    lifted = _turned("odom", "camera", 0.0, 0.0, 0.0)
+    lifted.transform.translation.z = 1.20
+    c.fixed.sendTransform(lifted)
+    c.ask(frame=frame, z=z)
+    c.spin(lambda: c.node.run)
+    assert c.node.finder.height == (height and pytest.approx(height))
+    c.node._on_moved(Header(frame_id="moved"))      # first it looks whether it stands at any table, and that may have another height
+    c.spin(lambda: c.node.run)
+    assert c.node.finder.height is None
+
+
+@pytest.mark.parametrize("z", [0.30, 1.40, -0.10])
+def test_says_at_once_that_the_arm_does_not_work_at_that_height(caller, z):
+    c = caller()
+    status, result = c.result(c.ask(z=z))
+    assert (status, result.error_code) == (GoalStatus.STATUS_ABORTED, table_node.NO_EDGE) and f"{z:.2f} m high" in result.error_msg
+    assert set(c.commands) <= {(0.0, 0.0)}
 
 
 def test_stands_without_a_position_and_gives_up_in_the_end(caller):

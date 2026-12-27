@@ -19,8 +19,10 @@ STEP = 0.05
 SHOULDER = J1_BESIDE + OUTWARD          # m, there the robot's centre stands beside the object
 
 
-def arm_rule(height, depth):
+def arm_rule(height, depth, away=None):
     """As that of the arm (roboterarm_planning/standplatz.py): the higher the surface, the further away, and less deep."""
+    if away is not None:                    # further away it reaches less deep
+        return away if 0.04 <= depth <= 0.28 - (away - 0.28) else None
     reach = np.interp(height, (0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.91, 0.95), (0.16, 0.20, 0.24, 0.28, 0.28, 0.28, 0.24, 0.20, 0.20))
     away = 0.28 if height <= 0.755 else 0.31 if height <= 0.805 else 0.40 if height <= 0.855 else 0.43
     return None if not 0.04 <= depth <= reach else away - 0.03 * (depth >= 0.16 and away >= 0.40)
@@ -100,11 +102,6 @@ def test_does_not_turn_on_the_last_70_cm(x, y, yaw):
         assert abs(world.at[1] - SHOULDER) < 0.06
 
 
-def last_turn(way):
-    """m to the edge where the robot last stood turned by more than 2 degrees against the direction in which it stands now."""
-    return next((away for away, yaw in reversed(way) if abs(wrap(yaw - way[-1][1])) > math.radians(2)), math.inf)
-
-
 @pytest.mark.parametrize("bent", [-12, -6, 6, 12])
 def test_an_edge_that_looks_askew_from_afar_is_reached_at_the_second_try(bent):
     """What it has measured close to the edge counts more than what it sees when it has gone back. Without that it saw the same
@@ -114,6 +111,56 @@ def test_an_edge_that_looks_askew_from_afar_is_reached_at_the_second_try(bent):
     assert world.run(120, until=lambda a: a.done or way.append((-world.at[0], world.at[2]))) == "stands at the table"
     assert world.approach.tries == 1 and abs(math.degrees(world.at[2])) < 2, world.approach.history
     assert last_turn(way) > 0.68
+
+
+def last_turn(way):
+    """m to the edge where the robot last stood turned by more than 2 degrees against the direction in which it stands now."""
+    return next((away for away, yaw in reversed(way) if abs(wrap(yaw - way[-1][1])) > math.radians(2)), math.inf)
+
+
+class Stands:
+    """What the L2 has seen beside the place: things at these y in the odometry frame, None: nothing. The edge is at x = 0."""
+
+    def __init__(self, left=None, right=None):
+        self.left, self.right, self.asked = left, right, 0
+
+    def on_way(self, *_):
+        pass
+
+    def look(self, place, front, most):
+        assert most < 20                    # it drives meanwhile
+        assert -place[0] == pytest.approx(front, abs=0.03) and abs(place[2]) < 0.05
+        self.asked, self.place = self.asked + 1, place
+        return self
+
+    def beside_it(self):
+        y = self.place[1]
+        return [(0.80 if self.left is None else self.left - y, None), (0.80 if self.right is None else y - self.right, None)]
+
+
+@pytest.mark.parametrize("arm, side", [("rechts", 1), ("links", -1)])
+@pytest.mark.parametrize("door, inner, aside", [
+    (None, None, 0.0), (0.40, None, 0.0), (0.25, None, 0.07), (0.13, None, 0.10),       # m outward of the object
+    (0.13, 0.31 + 0.41, 0.05), (0.13, 0.31 + 0.30, 0.0)])                               # and what stands on the robot's other side
+def test_stands_further_away_from_an_open_door_beside_the_arm(arm, side, door, inner, aside):
+    """The arm needs 35 cm beside its shoulder. The robot needs room on its other side, too: before two open doors it does not fit."""
+    walls = [door and -side * door, inner and side * inner]
+    for x, y in ((-1.2, 0.1), (-0.9, -0.15)):
+        world, way = World(x, side * SHOULDER + y, 5, arm=arm), []
+        world.approach.space = Stands(*(walls if side < 0 else walls[::-1]))
+        assert world.run(90, until=lambda a: a.done or way.append((-world.at[0], world.at[2]))) == "stands at the table"
+        assert side * world.at[1] - SHOULDER == pytest.approx(aside, abs=0.05), world.approach.history
+        assert world.approach.tries == 0 and last_turn(way) > 0.68 and abs(math.degrees(world.at[2])) < 2
+
+
+def test_looks_again_for_the_door_before_it_goes_straight():
+    """From where it began it did not see it. It still comes onto the other line 0.72 m before the edge, and square."""
+    world, way = World(-1.0, SHOULDER), []
+    world.approach.space = space = Stands()
+    world.run(90, until=lambda a: a.state == "drives to the table")
+    space.right = -0.12
+    assert world.run(90, until=lambda a: a.done or way.append((-world.at[0], world.at[2]))) == "stands at the table"
+    assert space.asked == 2 and world.at[1] == pytest.approx(SHOULDER + 0.10, abs=0.05) and last_turn(way) > 0.68
 
 
 def test_rather_no_table_than_a_way_back_with_a_turn():
@@ -344,6 +391,19 @@ def test_waits_while_the_edge_or_the_way_is_missing_and_goes_on():
         assert world.run(60) == "stands at the table"
 
 
+def test_keeps_the_direction_of_the_edge_while_it_sees_none():
+    """In front of a full shelf seconds may pass without an edge. With the first one after that it looked at the object again, 35
+    degrees askew, saw everything askew, and gave up (calculated, 2026-12-27)."""
+    world = World(-1.2, SHOULDER)
+    world.run(60, until=lambda a: a.state == "creeps to the table")
+    world.seen = False
+    world.run(2.5)
+    world.seen = True
+    world.run(0.1)
+    assert len(world.approach.track.seen) >= approach.SURE and abs(math.degrees(wrap(world.approach.view(world.at)[2]))) < 2
+    assert world.run(60) == "stands at the table"
+
+
 @pytest.mark.parametrize("state", ["looks for the edge", "drives to the table", "checks the place", "creeps to the table"])
 def test_waits_while_the_l2_or_the_position_is_missing_in_every_state(state):
     """The L2 restarts itself when its head is blocked, and may need two minutes to warm up. After 10 s the order was over with
@@ -397,6 +457,31 @@ def test_the_last_centimetres_hold_the_stop_zone():
     world.run(60, until=lambda a: a.state == "creeps to the table" and -world.at[0] < 0.292)
     world.blocked = True
     assert world.run(20) == "stands at the table" and 0.25 < -world.at[0] < 0.30
+
+
+@pytest.mark.parametrize("depth, held_at, there", [(0.10, 0.335, 0.335), (0.10, 0.44, 0.44), (0.15, 0.44, None), (0.26, 0.335, None)])
+def test_what_holds_it_a_little_earlier_does_not_matter_if_the_arm_reaches(depth, held_at, there):
+    """The handle of a closed door beside the board stands 7 cm in front of it, and the stop zone keeps 5 cm from that. Or a shoe."""
+    world = World(-1.0, SHOULDER, object_at=(depth, 0.0), rule=arm_rule)
+    world.run(60, until=lambda a: a.state == "creeps to the table" and -world.at[0] < held_at)
+    world.blocked, began = True, world.now
+    world.run(70)
+    if there:
+        assert world.approach.state == "stands at the table" and world.now - began < 6, world.approach.history
+        assert -world.at[0] == pytest.approx(there, abs=0.01) and world.approach.stand == pytest.approx(there, abs=0.01)
+    else:
+        assert world.approach.state == "gave up" and "in the way" in world.approach.why
+
+
+def test_somebody_in_front_of_the_table_is_no_place_to_stand():
+    """The robot is held where the arm would reach the object as well, but it sees no edge: somebody stands in between."""
+    world = World(-1.0, SHOULDER, object_at=(0.10, 0.0), rule=arm_rule)
+    world.run(60, until=lambda a: a.state == "creeps to the table" and -world.at[0] < 0.34)
+    world.blocked, world.seen = True, False
+    world.run(20)
+    assert world.approach.state == "creeps to the table"
+    world.blocked, world.seen = False, True
+    assert world.run(20) == "stands at the table" and -world.at[0] == pytest.approx(0.28, abs=0.015)
 
 
 def test_an_edge_without_numbers_counts_as_none():
@@ -458,8 +543,11 @@ def test_sees_the_table_again_after_its_wheels_have_slipped(turned, where):
 
 
 def test_looks_at_the_object_first_and_then_square_to_the_edge():
-    a = TableApproach((0.15, 0.0), limits=ApproachLimits())
+    a = TableApproach((0.15, 0.0), arm=None, limits=ApproachLimits())
     assert a.view((-1.0, 1.15, 2.0)) == pytest.approx((-1.0, 1.15, -math.pi / 4))
+    for arm, side in (("rechts", 1), ("links", -1)):        # from in front of the place where the robot will stand: 31 cm beside it
+        x, y, yaw = TableApproach((0.15, 0.0), arm).view((-1.0, 0.0, 0.0))
+        assert (x, y, yaw) == pytest.approx((-1.0, side * SHOULDER, 0.0))
     world = World(-1.2, SHOULDER + 0.3, 30)
     world.run(1)
     x, y, yaw = world.approach.view(world.at)

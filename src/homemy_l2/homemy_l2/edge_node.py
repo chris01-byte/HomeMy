@@ -1,21 +1,30 @@
-"""ROS 2 node: publishes the front edge of the table ahead while somebody listens."""
+"""ROS 2 node: publishes the front edge of the table ahead while somebody listens.
+
+In front of a shelf there are several, one above the other. Then it is the one to which table_approach has driven.
+"""
 
 import math
 
 import numpy as np
 import rclpy
-from geometry_msgs.msg import PoseWithCovarianceStamped
+from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .edge import EdgeFinder, EdgeLimits
+from .driver_node import to_stamp
+from .edge import MOST, EdgeFinder, EdgeLimits
 from .parameters import parameter
 from .filter_node import read_cloud, seconds
+
+SURFACE = "table_approach/surface"          # the surface at which the robot stands, latched, empty frame: none is known
+SURFACE_QOS = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+THERE = 1.2                                 # m from its edge the robot still stands at that surface
 
 
 def edge_message(edge, header):
@@ -36,8 +45,9 @@ class TableEdge(Node):
         limits = EdgeLimits(**{name: parameter(self, name, value) for name, value in vars(EdgeLimits()).items()})
         self.odom = self.declare_parameter("odom_frame", "odom").value
         self.finder = EdgeFinder(limits, self.declare_parameter("clouds", 2).value)
-        self.buffer = Buffer()
+        self.buffer, self.surface = Buffer(), None
         self.listener = TransformListener(self.buffer, self)
+        self.create_subscription(PoseStamped, SURFACE, self._on_surface, SURFACE_QOS)
         self.edge_pub = self.create_publisher(PoseWithCovarianceStamped, "l2/table_edge", 5)
         self.state_pub = self.create_publisher(String, "l2/table_edge/state", 5)
         self.subscription = None
@@ -52,11 +62,22 @@ class TableEdge(Node):
             self.subscription = None
             self.finder.clouds.clear()
 
+    def _on_surface(self, msg):
+        place = msg.pose.position
+        self.surface = (place.x, place.y, place.z) if msg.header.frame_id == self.odom else None
+
     def _cloud(self, msg):
         points, _ = read_cloud(msg)
-        edge, why = self.finder.add(seconds(msg.header.stamp), points, self._where(msg.header))
+        where = self._where(msg.header)
+        there = where and self.surface and math.dist(where[:2], self.surface[:2]) < THERE
+        self.finder.height = self.finder.measured = self.surface[2] if there else None
+        edge, why = self.finder.add(seconds(msg.header.stamp), points, where)
+        if self.finder.since is not None and self.finder.used < MOST:
+            edge, why = None, "looks longer, for the robot stands"
         self.state_pub.publish(String(data="ok" if edge else why))
         if edge:
+            if self.finder.since is not None:       # it stands: whoever asks wants to know when the first of it was measured
+                msg.header.stamp = to_stamp(self.finder.since)
             self.edge_pub.publish(edge_message(edge, msg.header))
 
     def _where(self, header):
