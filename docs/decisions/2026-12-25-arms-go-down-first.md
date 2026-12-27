@@ -41,7 +41,7 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
 
 Then a silent computer no longer cuts the power. The arms hold, and after a waiting time the PMU lowers them itself over the CAN bus it shares with the joints: one fixed frame per motor, damping only. That ends the rule that the PMU sends only 11-bit identifiers, so it needs its own review.
 
-Not selected: leaving the power on for a silent computer right away, because of the wheels. Separate switches for the arms and for base and lift: the strongest solution, but a new board; to be decided with the second motion switch that is planned before use at a customer.
+Not selected: leaving the power on for a silent computer right away, because of the wheels. Separate switches for the arms and for base and lift: the strongest solution, but a new board; to be decided with the second motion switch that is planned before use at a customer. **Taken up again on 2026-12-27:** the owner asked for it before any board is ordered ("Schalter ausarbeiten"). The [draft](../../hardware/power-management-unit/reviews/2026-12-27-eigener-schalter-raeder-lift/README.md) puts a small switch for base and lift behind the motion switch; no board file changes before the owner agrees.
 
 ## Evidence
 

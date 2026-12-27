@@ -1,0 +1,115 @@
+# Eigener Schalter für Räder und Lift (Entwurf A5)
+
+Stand 2026-12-27. Auftrag des Projektinhabers: „Schalter ausarbeiten“. **Das ist ein Entwurf: An KiCad ist nichts geändert, gemessen ist nichts, eine Freigabe ist es nicht.** Gebaut wird erst nach seiner Zustimmung, als neue Revision A5 in einem eigenen Ordner. A4 bleibt unverändert.
+
+![Bisher ein Schalter für alles, im Entwurf ein eigener für Räder und Lift](bilder/schalter.svg)
+
+## Was sich ändert
+
+| Fall | A4 | A5 |
+|---|---|---|
+| Rechner fällt aus, Arme oben | alles aus, die Arme fallen; mit der Radsperre bleiben sie oben, aber nur im Stand | Räder und Lift aus, **die Arme behalten Strom, auch in der Fahrt** |
+| Ein Rad lässt sich nicht anhalten | alles aus | nur Räder und Lift aus |
+| Kurzschluss im Kabel der Räder oder des Lifts | alles aus | nur dieser Zweig aus; direkt am Stecker (unter etwa 20 cm Kabel) kann wie bisher alles ausgehen |
+| Schleichender Fehler in diesen Kabeln | während einer Bewegung unter 50 A unbemerkt (E3) | ab 15 A aus |
+| Not-Halt | alles aus; bei defektem Motion-Schalter nur über Firmware und Hauptschalter (E4b) | alles aus; Räder und Lift auch bei defektem Motion-Schalter, ohne Firmware |
+
+Unverändert: Beim Not-Halt, bei einem Fehler an den Armen und beim Watchdog fallen die Arme. `J22` bleibt einkanalig.
+
+## Schaltung
+
+Der neue Schalter sitzt **hinter** dem Motion-Schalter. `MOTION_BUS_P` versorgt weiter die Arme (`J3`, `J5`) und den Bremschopper mit `J12`. `J7` Platz 1 (Räder) und `J8` Platz 1 (Lift-Wandler) wechseln auf das neue Netz `DRIVE_BUS_P`. Speisen die Räder bei offenem Schalter zurück, führt die Diode des Transistors den Strom zum Chopper.
+
+**Freigabe:** Das UND-Gatter `U602` gibt nur frei, wenn alle drei gelten: `ESP_DRIVE_REQUEST`, `MOTION_ARMED` (Freigabespeicher) und `MOTION_PERMIT` (Not-Halt direkt). Der Not-Halt erreicht den neuen Schalter damit an Speicher und `U2` vorbei. 10 kΩ vor den beiden letzten Eingängen: Ein defektes `U602` kann den bisherigen Weg nicht festhalten.
+
+**Anschlüsse am ESP32,** alle drei heute frei:
+
+| Pin | Netz | Warum dieser |
+|---|---|---|
+| IO46 | `ESP_DRIVE_REQUEST`, Ausgang | intern und außen nach Low gezogen, beim Start also aus |
+| IO3 | `DRIVE_BUS_ADC`, Spannung am Zweig | ADC1; Teiler wie beim Motion-Bus, über den freien Kanal 3 von `U65` |
+| IO20 | `DRIVE_FLT_N`, Fehler vom Treiber | über 100 kΩ, wie `MOTION_FLT_ESP_N` |
+
+IO45 bleibt frei: High beim Start würde die Spannung des Flash umstellen.
+
+**Teile,** 51 auf der Oberseite, dazu vier Testpunkte. Neu in der Stückliste sind nur die zwei fett gedruckten:
+
+| Teil | Typ | Aufgabe |
+|---|---|---|
+| `Q601` | PSMN1R4-100ASEJ, wie `Q7` bis `Q10` | Transistor, 0,4 W bei 14 A |
+| `RSH3` | **CSS4J-4026K-2L00F**, 2 mΩ, 6 W | Messwiderstand, Umriss wie `RSH2` |
+| `U601` | **TPS48111LQDGXRQ1**, Gehäuse wie `U2` | Treiber mit Überstrom und Kurzschluss |
+| `U602` | SN74LVC1G11 | Freigabe |
+| `C601`–`C604` | 4,7 µF, 100 V | fangen die Spannungsspitze beim Abschalten ab |
+| `D601` | SMCJ43A | Freilauf für die Kabel |
+| `R603`, `C609`, `R604`, `R605` | 100 kΩ, 47 nF, 4,7 kΩ, 10 Ω | schließt weich in 28 ms, öffnet schnell |
+| `R610`, `R611`, `R612` mit `C614` | 2,74 kΩ, 39,7 kΩ, 100 kΩ mit 1 µF | Kurzschluss, Überstrom, Zeit; bleibt nach dem Auslösen aus |
+| übrige 34 | Werte wie an `U2` und in der Logik der A4 | Filter, Versorgung, Teiler, Pull-ups |
+
+Warum nicht der Treiber von `U2`: Hinter dem neuen Schalter liegen die geladenen Kondensatoren des ganzen Busses, der Strom steigt bei einem Kurzschluss viel schneller. Der TPS48110 braucht bis 5 µs, der TPS48111 höchstens 1,6 µs.
+
+## Rechnung
+
+[`werkzeuge/zweigschalter_rechnung.py`](werkzeuge/zweigschalter_rechnung.py) prüft den Entwurf gegen die Grenzen der Datenblätter; alles liegt darin. Leitungen und Leiterbahnen sind angenommen, die Kapazitäten der Antriebe gemessen (2026-12-06).
+
+| Frage | Ergebnis | Grenze |
+|---|---|---|
+| Kurzschluss direkt am Stecker | höchstens 686 A, 76 V am Transistor | 1300 A, 100 V |
+| Kurzschluss nach 20 cm / 1 m Kabel | 330 A / 109 A; der Motion-Schalter bleibt zu | er löst erst nach 2,7 µs über 88 A aus, hier 0,9 µs |
+| Gegenprobe mit dem TPS48110 | 839 A, 110 V | fällt durch |
+| Arme springen auf 80 A, speisen 20 A zurück, Chopper taktet | höchstens 11 A im Zweig | löst ab 22 A aus |
+| Einschalten auf den geladenen Bus | 6 bis 14 A, Transistor zu höchstens 56 % ausgenutzt | Lift-Wandler bis 4,7 mF |
+| Einschalten auf einen Kurzschluss | höchstens 77 % ausgenutzt, bei 125 °C | 100 % |
+| Schwellen | Kurzschluss 22 bis 28 A; Überstrom 14,6 bis 15,8 A nach 10 bis 23 ms | Bedarf höchstens 14 A |
+| Räder laufen nach dem Abschalten weiter | 0,02 bis 0,08 s statt 0,1 bis 0,4 s | – |
+
+## Einzelne Fehler
+
+| Fehler | Folge | bemerkt durch |
+|---|---|---|
+| `Q601` leitet immer, Gatter oder Anforderung hängt auf „ein“ | wie A4: Der Motion-Schalter schaltet alles aus | Prüfung bei jeder Freigabe; vor dem Halten der Arme |
+| `Q601` leitet nie, Treiber oder Leitung defekt | Räder und Lift ohne Strom, keine Freigabe | Spannung kommt nicht |
+| Spannungsmessung zeigt 0 V oder bleibt oben | keine Freigabe | dieselbe Prüfung |
+| ESP32 hängt oder startet neu | alles aus | Watchdog; IO46 fällt auf Low |
+| Motion-Schalter leitet immer, dann Not-Halt | Räder und Lift aus, Arme erst über den Hauptschalter | FW-65, FW-66 |
+| Transistor nur halb geöffnet | Zweig aus | Spannung unter der des Busses |
+
+Kein einzelner Fehler macht es schlechter als mit A4.
+
+## Firmware und Rechner
+
+1. **Freigabe:** zuerst der Motion-Schalter. Folgt der Zweig dem Bus schon ohne Anforderung, keine Freigabe. Danach die Anforderung; erst wenn die Spannung am Zweig da ist (höchstens 1 s), gelten die Antriebe als freigegeben.
+2. **Rechner still für 0,5 s, Arme oben:** Zweig aus. Liegt er nach 0,3 s nicht mindestens 3 V unter dem Bus oder nach 2 s nicht unter 15 V, geht alles aus wie heute. Sonst halten die Arme nach den Regeln aus [`pmu-arms-hold.md`](../../../../contracts/hardware/pmu-arms-hold.md), mit derselben Zeitgrenze.
+3. **Neuer Befehl** „nur Räder und Lift aus“ (`/pmu/drive_stop_now`), zum Beispiel für ein Rad, das sich nicht anhalten lässt. Die Arme arbeiten weiter; Strom für die Räder gibt es erst mit einer neuen Freigabe.
+4. **Neues Feld** `drive_power` in `/pmu/status`: `on`, `off` oder leer für „nicht bekannt“, aus der gemessenen Spannung am Zweig. Niemand auf der Rechnerseite muss die Platine kennen.
+5. **Hat der Zweig ausgelöst:** Meldung, Arme ablegen, neue Freigabe nur mit Quittung.
+6. **Die Radsperre entfällt** auf beiden Seiten mit Kennzeichen, Nummer und Rückfrage, wenn die A5 kommt.
+
+Punkt 3 und 4 sind Wünsche der Fahr-Sitzung, mit ihr abgestimmt am 2026-12-27.
+
+## Platine
+
+Die A5 bleibt 280 × 260 mm mit denselben Steckern an denselben Stellen. Direkt neben `J7` ist kein Platz, dort liegen die Rückleitungen der Arme. Der Schalter kommt in den freien Streifen zwischen Motion-Schalter und Rückleitung des linken Arms (x 219 bis 235, y 41 bis 104 mm). [`werkzeuge/platzprobe.py`](werkzeuge/platzprobe.py) bringt dort alle 38 Teile mit ihren echten Umrissen unter, zu 72 % gefüllt; Gatter, Teiler und Pull-ups sitzen beim ESP32.
+
+`DRIVE_BUS_P` quert die Rückleitung auf der Innenlage In2 und läuft dann am rechten Rand auf der Oberseite zu `J7` und `J8`. `J12` behält dort die Unterseite und bekommt In2 weiter nach oben dazu. Erwärmung, Engstellen und die Lücke in der Massefläche sind danach neu zu rechnen.
+
+## Was offen bleibt
+
+- Haltetest der Armmotoren ohne Rechner (Anleitung Teil 2, Abschnitt 17), wie bei A4.
+- Drückender Arm: Die Arme melden laufend „frei“, nur dann bleibt der Strom an. Das Kennzeichen ersetzt die Radsperre und ist noch zu bauen ([Vertrag](../../../../contracts/hardware/pmu-arms-hold.md), „What the Arms Do“).
+- **Kippen beim plötzlichen Halt in der Fahrt.** Das gilt für jeden Not-Halt, auch mit der A4. Die Fahr-Sitzung hat es mit geschätzten Gewichten gerechnet, Räder schlagartig blockiert: hängende Arme kippen ab 0,46 m/s, beide Arme angewinkelt mit je 0,85 kg ab 0,24 m/s, beide gestreckt mit je 0,85 kg schon ab rund 0,1 m/s. Aufträge fahren höchstens 0,12 m/s, von Hand 0,20 m/s. Ihr Vorschlag: in der Fahrt höchstens 1,5 kg·m nach vorn. Versuch 17.4.
+- Leitungen und Eingangskapazität des Lift-Wandlers sind angenommen. Spannung am Transistor beim ersten Kurzschlussversuch mit begrenzter Energie messen.
+
+## Aufwand
+
+Teile rund 20 bis 25 Dollar je Platine (Schätzung aus Einzelpreisen). Die zwei neuen Teile sind am 2026-12-27 im Handel lieferbar ([Treiber](https://www.digikey.com/en/products/detail/texas-instruments/TPS48111LQDGXRQ1/17748329), [Messwiderstand](https://www.digikey.nl/en/products/detail/bourns-inc/CSS4J-4026K-2L00F/6023736)). Zu ändern sind Schaltplan, Leiterbahnen, Stückliste, Fertigungsdaten, Messliste, Firmware mit Tests, Vertrag, Montage- und Prüfstand-Anleitung; danach alle Prüfungen der A4 noch einmal und ein frischer Blick auf den geänderten Teil. Eine A4 wird dann nicht bestellt.
+
+## Nicht gewählt
+
+- **Zwei gleich große Schalter nebeneinander:** mehr Platz und Kosten; der Chopper hinge nur noch an einer Seite.
+- **Je ein Schalter für Räder und Lift:** kein Fall braucht das.
+- **Sicherung TPS26631 wie `U3`, `U4`:** höchstens 6 A.
+- **Abschalten über die Eingänge der Radmotoren:** Nach jedem Einschalten sind sie ohne Funktion, bis der Rechner sie einstellt.
+- **Schütz im Kabel:** Die A4 hat dafür keinen Ausgang.
+
+**Rückfallweg:** A4 mit der Radsperre; beides liegt fertig vor.
