@@ -2,7 +2,8 @@
 The program for the controller is the real one, with the robot's own settings.
 
     made_up_robot.py <port of the L2> [dry] [off] [l2]      on stdin: 1 pad ahead, -1 pad back, 0 let go, b5 button 5 as well,
-                                                            hush: the controller is not heard for 0.6 s, ? how is it
+                                                            hush: the controller is not heard for 0.6 s, crash: its program
+                                                            comes back with its own settings, ? how is it
 
 dry: the drive only calculates. off: the mapping mode is off. l2: a program of the L2 runs already.
 """
@@ -60,8 +61,11 @@ def main(port, *how):
     pub, latched = robot.create_publisher, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     odom, state, gate, joy = pub(Odometry, "/odom", 10), pub(String, "/homemy/drivebase/state_json", 10), pub(String, "/homemy/motion_gate/status_json", latched), pub(Joy, "/joy", 10)
     tf = TransformBroadcaster(robot)
-    controller = subprocess.Popen([Path(get_package_prefix("teleop_twist_joy")) / "lib" / "teleop_twist_joy" / "teleop_node", "--ros-args", "-r",
-                                   "__node:=teleop_twist_joy_node", "-r", "cmd_vel:=/homemy/cmd_vel/teleop", "--params-file", CONTROLLER], stdout=sys.stderr)
+
+    def start_controller():
+        return subprocess.Popen([Path(get_package_prefix("teleop_twist_joy")) / "lib" / "teleop_twist_joy" / "teleop_node", "--ros-args", "-r",
+                                 "__node:=teleop_twist_joy_node", "-r", "cmd_vel:=/homemy/cmd_vel/teleop", "--params-file", CONTROLLER], stdout=sys.stderr)
+    controller = start_controller()
     commands, pad, v, began, tick = deque([(0.0, 0.0)]), 0.0, 0.0, time.monotonic(), 0
     buttons, heard_from = [0] * 13, 0.0
     fastest = [0.0]
@@ -81,6 +85,9 @@ def main(port, *how):
                 if word == "?":
                     print(json.dumps({"x": seen.x, "v": v, "fastest": fastest[0]}), flush=True)
                     fastest[0] = 0.0
+                elif word == "crash":
+                    controller.kill()
+                    controller = start_controller()
                 elif word == "hush":
                     heard_from = now + 0.6
                 elif word.startswith("b"):

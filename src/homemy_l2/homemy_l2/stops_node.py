@@ -33,6 +33,7 @@ FOUND_WITHIN = 10.0             # s, die der Antrieb Zeit hat, sich zu melden
 PAD_SILENT = 0.25               # s ohne ein Wort vom Controller, dann hält der Roboter an; joy_node wiederholt 20-mal je Sekunde
 SILENT_WHEELS = 2.0             # s, dann ist die Software des Roboters weg
 LET_GO_WITHIN = 60.0            # s, die ein Mensch Zeit hat, das Steuerkreuz am Ende loszulassen
+LET_GO_FOR = 0.3                # s, die es losgelassen bleiben muss; von vorn nach hinten rollt der Daumen kürzer über die Mitte
 LOCKED = "Der Antrieb ist gesperrt und rechnet nur. Zuerst Abschnitt 7 der Anleitung für den ersten Start."
 
 BRAKE = """Stufe D4, Teil 1: die Bremse messen
@@ -148,8 +149,10 @@ class Driven(Robot, Track):
         super().__init__(more)
         self.placed, self.wish = False, 0.0     # die Räder melden sich selbst; vorwärts geht es erst mit path()
         self.to_gate = self.node.create_publisher(Twist, self.BY_HAND, 1)
+        self.reads = self.node.create_client(GetParameters, self.CONTROLLER + "/get_parameters")
+        self.writes = self.node.create_client(SetParameters, self.CONTROLLER + "/set_parameters")
         self.pressed, self.back, self.turns, self.pad_at = False, False, 0.0, -math.inf
-        self.let_go = False                     # der Controller hat gesagt, dass niemand mehr drückt. Stille sagt das nicht
+        self.let_go, self.held_at = False, -math.inf        # let_go: Der Controller hat gesagt, dass niemand drückt. Stille sagt das nicht
         self.pad, self.straight, self.next_word = None, False, 0.0      # pad: Achsen und Tempi des Steuerkreuzes, sobald es übernommen ist
         self.opening, self.answer, self.ask_at, self.ending = False, None, 0.0, False
         self.speed, self.wheels_at, self.motors, self.gate = 0.0, -math.inf, {}, {}
@@ -171,7 +174,7 @@ class Driven(Robot, Track):
         held = max(abs(ahead), abs(turns)) > 0.5
         if held and not (self.let_go or self.pressed or self.back or self.turns):
             return                              # gedrückt seit vor einer Pause, oder seit vor diesem Programm: Erst loslassen
-        self.let_go = not held
+        self.let_go, self.held_at = not held, self.now if held else self.held_at
         if ahead > 0.5 and not self.pressed:                    # Jeder neue Druck gibt frei, aber erst, wenn der L2 läuft. Wer vorher
             self.opening, self.answer = self.wish > 0.0, None   # schon drückt, muss noch einmal drücken: Sonst führe er unerwartet los
         self.opening = self.opening and ahead > 0.5
@@ -194,9 +197,15 @@ class Driven(Robot, Track):
 
     def _only_one(self):
         """Außer diesem Programm darf nur das für den Controller Befehle von Hand geben, und das ist still. Ein zweites führe den Roboter
-        am Schutz vorbei."""
-        if self.node.count_publishers(self.BY_HAND) > 2:
-            raise Trouble("Noch ein Programm gibt Fahrbefehle von Hand. Das Startprofil neu starten, dann noch einmal.")
+        am Schutz vorbei, und auch das erste, wenn es abgestürzt und mit seinen eigenen Werten wieder da ist. Geprüft wird vor jeder Fahrt.
+        Käme es mitten in einer zurück, hielte ihn wie immer von Hand nur das Loslassen an."""
+        def others():                           # nach Namen: Ein abgestürztes steht noch bis zu 20 s in der Liste, sein Nachfolger auch
+            found = {info.node_name for info in self.node.get_publishers_info_by_topic(self.BY_HAND)}
+            return found - {self.CONTROLLER.strip("/"), self.node.get_name()}
+        if not self._until(lambda: not others(), 2.0):
+            raise Trouble(f"Noch ein Programm gibt Fahrbefehle von Hand ({', '.join(others())}). Das Startprofil neu starten, dann noch einmal.")
+        if self.pad is not None and self._values(self.QUIET) != self.QUIET and not self._controller(self.QUIET):
+            raise Trouble("Das Steuerkreuz lässt sich nicht übernehmen.")
 
     def _pass_on(self):
         """Was das Steuerkreuz jetzt bedeutet, an die Bewegungsfreigabe: vorwärts nur, was der Schutz durchlässt."""
@@ -232,16 +241,20 @@ class Driven(Robot, Track):
             self._pass_on()
 
     def _settings(self, client, request):
-        client.wait_for_service(5.0)
-        answer = client.call_async(request)
-        if not self._until(answer.done, 5.0):
-            raise Trouble("Das Programm für den Controller antwortet nicht. Läuft das Startprofil?")
-        return answer.result()
+        for _ in range(10):                     # nach einem Absturz geht die erste Frage an den, der nicht mehr da ist
+            answer = client.call_async(request)
+            if self._until(answer.done, 1.0):
+                return answer.result()
+            client.remove_pending_request(answer)
+        raise Trouble("Das Programm für den Controller antwortet nicht. Läuft das Startprofil?")
+
+    def _values(self, names):
+        found = self._settings(self.reads, GetParameters.Request(names=list(names)))
+        return dict(zip(names, map(parameter_value_to_python, found.values)))
 
     def _controller(self, values):
         wish = [Parameter(name, value=value).to_parameter_msg() for name, value in values.items()]
-        client = self.node.create_client(SetParameters, self.CONTROLLER + "/set_parameters")
-        return all(result.successful for result in self._settings(client, SetParameters.Request(parameters=wish)).results)
+        return all(result.successful for result in self._settings(self.writes, SetParameters.Request(parameters=wish)).results)
 
     def alone(self):
         """Der L2 darf noch nicht laufen, alles andere muss, und das Steuerkreuz gehört ab jetzt diesem Programm."""
@@ -254,15 +267,11 @@ class Driven(Robot, Track):
             raise Trouble(LOCKED)
         if self.gate.get("mode") != "mapping":
             raise Trouble("Der Kartiermodus ist aus. In der App einschalten, dann noch einmal.")
-        self._only_one()
-        names = ["axis_linear.x", "axis_angular.yaw", "scale_linear.x", "scale_angular.yaw", *self.QUIET]
-        found = self._settings(self.node.create_client(GetParameters, self.CONTROLLER + "/get_parameters"), GetParameters.Request(names=names))
-        found = dict(zip(names, map(parameter_value_to_python, found.values)))
+        found = self._values(["axis_linear.x", "axis_angular.yaw", "scale_linear.x", "scale_angular.yaw", *self.QUIET])
         if self.QUIET.items() <= found.items():
             raise Trouble("Das Steuerkreuz ist noch vom letzten Mal stumm. Das Startprofil neu starten, dann noch einmal.")
         self.pad = found                # zuerst merken, dann übernehmen: So gibt es close() auch nach einem Strg+C dazwischen zurück
-        if not self._controller(self.QUIET):
-            raise Trouble("Das Steuerkreuz lässt sich nicht übernehmen.")
+        self._only_one()
 
     def stop(self):
         super().stop()
@@ -273,9 +282,11 @@ class Driven(Robot, Track):
         if self.pad is not None:
             self.ending, given = True, False
             self._pass_on()
-            if not self._until(lambda: self.let_go, 0.5):
+            def free():
+                return self.let_go and self.now - self.held_at > LET_GO_FOR
+            if not self._until(free, 0.5):
                 print("\a  >>>   Lass das Steuerkreuz los. Der Controller muss dabei an sein.", flush=True)
-            if self._until(lambda: self.let_go, LET_GO_WITHIN):
+            if self._until(free, LET_GO_WITHIN):
                 try:
                     given = self._controller({name: self.pad[name] for name in self.QUIET})
                 except Trouble:

@@ -163,12 +163,23 @@ def thumb(tmp_path, monkeypatch, request):
 
 
 @pytest.mark.parametrize("thumb", [()], indirect=True)
-def test_the_real_protection_stops_whoever_keeps_pressing(thumb, tmp_path):
-    """And also R1, the button for driving faster: with it the controller's own program drove past the protection."""
-    file = tmp_path / "drive.jsonl"
+def test_the_real_protection_stops_whoever_keeps_pressing(thumb, tmp_path, monkeypatch):
+    """And also R1, the button for driving faster: with it the controller's own program drove past the protection. After the first drive,
+    with the pad let go, that program crashes and comes back with its own settings. (If it did so while somebody presses, only
+    letting go would stop the robot, as always by hand.)"""
+    file, crashed = tmp_path / "drive.jsonl", []
     thumb.says("b5")
+
+    def then_it_crashes(result, path):
+        save(result, path)
+        if not crashed:
+            crashed.append(True)
+            time.sleep(0.8)
+            thumb.says("crash")
+            time.sleep(0.5)
+    monkeypatch.setattr(stops_node, "save", then_it_crashes)
     assert stops_node.obstacles(file, ("karton",), times=1, sure=True, more=thumb.more, person=thumb) == 0, thumb.told
-    assert thumb.looks()["fastest"] == pytest.approx(0.12, abs=0.001)   # not one of 0.2 m/s, although it still held by itself with these
+    assert crashed and thumb.looks()["fastest"] == pytest.approx(0.12, abs=0.001)       # not one of 0.2 m/s
     rests = {entry["name"]: entry["werte"]["abstand"][0] for entry in load(file)}
     print("RESULT left in front of the carton", rests)
     assert 0.02 <= rests["Karton, 0,05 m/s"] < 0.05 and 0.03 < rests["Karton, 0,12 m/s"] < rests["Karton, 0,12 m/s, sanft"] < 0.22
@@ -276,6 +287,7 @@ def test_only_a_new_press_counts():
     rclpy.init()
     robot = stops_node.Driven()
     robot.pad = {"axis_linear.x": 1, "axis_angular.yaw": 0, "scale_linear.x": 0.12, "scale_angular.yaw": 0.4, **stops_node.Driven.QUIET}
+    robot._only_one = lambda: None
     ahead, back, none = Joy(axes=[0.0, 1.0]), Joy(axes=[0.0, -1.0]), Joy(axes=[0.0, 0.0])
 
     def hears(*messages):
