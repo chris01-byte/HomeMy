@@ -30,7 +30,9 @@ One round through two homes, calculated, 174 and 337 scans:
 
 A chair leg of 3 cm stays up to 3 m, a rod of 1 cm up to 1 m.
 
-Whole software on the map that the robot had made itself with this LiDAR, "Zuhause 3": five orders in a row in 749 s, among them twice the way that had failed, in 155 and 153 s. One attempt more was needed on the way, not 46.
+Whole software on the map that the robot had made itself with this LiDAR, "Zuhause 3": five orders in a row in 749 s, among them twice the way that had failed, in 155 and 153 s. One attempt more was needed on the way, not 46. "Zuhause 2", the one with the narrowest doors, also on its own map: all six rooms in 720 s, at most 3 mm beside the middle of the ten doors.
+
+One of the few points that are left lay on the goal in the hall for a moment. The second planner then led to 23 cm beside it, that path stayed valid, and the robot stood at its end for 20 s. A path of the second planner is now kept only until the first one finds the whole way; it is asked every second (`navigate_to_pose_no_recovery.xml`).
 
 ## Risks and Rollback
 
