@@ -2,7 +2,7 @@
 
 Status: proposed (2026-12-18). The parameter limits in `pmu-parameters.yaml` were confirmed by the project owner on 2026-12-18 and again on 2026-12-23. Implementation started: `firmware/pmu-esp32/` (parameter store, parameter access, frame layouts, heartbeat monitor; host tests only).
 
-Owner: project owner. Implementers: PMU firmware (ESP32-S3, board Rev A4) and the Linux PMU service.
+Owner: project owner. Implementers: PMU firmware (ESP32-S3, board Rev A5) and the Linux PMU service.
 
 ## Scope
 
@@ -58,10 +58,9 @@ All other identifiers in 0x300–0x33F are reserved.
 |---|---|
 | 0 | counter, u8, +1 per frame |
 | 1 | Linux lifecycle state: 0 UNKNOWN, 1 BOOTING, 2 SELF_TEST, 3 READY, 4 READY_LIMITED, 5 OPERATING, 6 FAULT, 7 SHUTTING_DOWN |
-| 2 | flags: bit0 MOTION_IDLE (no movement commanded, all drives measured at standstill; FW-52, FW-64), bit1 ARMS_PARKED (measured, withdrawn on PARK_ARMS until the arms are down again; FW-64), bit2 DRIVES_OFF (all drives disabled over CAN; FW-66), bit3 SERVICE_SESSION (reserved, set by nobody and without effect), bit4 BASE_LOCKED (nothing moves wheels and lift until the PMU has confirmed the release; [`pmu-arms-hold.md`](pmu-arms-hold.md)) |
+| 2 | flags: bit0 MOTION_IDLE (no movement commanded, all drives measured at standstill; FW-52, FW-64), bit1 ARMS_PARKED (measured, withdrawn on PARK_ARMS until the arms are down again; FW-64), bit2 DRIVES_OFF (all drives disabled over CAN; FW-66), bit3 SERVICE_SESSION (reserved, set by nobody and without effect), bit4 ARMS_FREE (every arm has clearance and may keep its power without the computer; [`pmu-arms-hold.md`](pmu-arms-hold.md)) |
 | 3 | mode: 0 customer, 1 developer |
-| 4–5 | number, u16: begins at random with every start of the service, +1 per frame; echoed in HOLD_STATUS |
-| 6–7 | reserved |
+| 4–7 | reserved |
 
 A heartbeat is valid if it arrived within `heartbeat_stale_ms`, its counter differs from the previous one and its state is one of the eight above. Only while the heartbeat is valid, or while the PMU holds the arms ([`pmu-arms-hold.md`](pmu-arms-hold.md)), does it serve the hardware watchdog `ESP_WDI` (FW-20).
 
@@ -75,7 +74,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 |---|---|
 | 0 | counter, u8 |
 | 1 | bits 0–3 PMU state: 0 STARTING, 1 WAIT_LINUX, 2 RUN, 3 SHUTTING_DOWN, 4 FAULT, 5 UPDATING, 6 OFF (switched off, only the ESP32 still supplied); bits 4–7 displayed LED state (codes of the Linux lifecycle state, and of the PMU alone: 8 BATTERY_EMPTY, switching on refused; 9 MOTION_WARNING, something is about to move; 10 BUTTON_HELD) |
-| 2 | motion state: 0 LOCKED, 1 CHECKING (warning time, then switch test; FW-69, FW-65), 2 ARMING, 3 ENABLED, 4 STOPPING_PLANNED, 5 HOLDING (the computer is gone, the arms hold; [`pmu-arms-hold.md`](pmu-arms-hold.md)) |
+| 2 | motion state: 0 LOCKED, 1 CHECKING (warning time, then switch test; FW-69, FW-65), 2 ARMING, 3 ENABLED, 4 STOPPING_PLANNED, 5 HOLDING (the computer is gone, wheels and lift are off, the arms hold), 6 ARMS_ONLY (only wheels and lift are off; both: [`pmu-arms-hold.md`](pmu-arms-hold.md)) |
 | 3 | requests to Linux: bit0 PARK_ARMS, bit1 DRIVES_OFF, bit2 GO_TO_DOCK (no new tasks, drive to the station), bit3 SHUTDOWN_PENDING, bit4 REDUCE_LOAD, bit5 CHARGING |
 | 4–5 | motion inhibit, u16, bit set = enabling is refused: 0 no valid heartbeat, 1 Linux state not READY, READY_LIMITED or OPERATING, 2 fault waiting for acknowledgement, 3 charging, or the charge current sensor gives no signal, 4 chopper not ready, bank sensor J15 invalid or bank too hot (FW-74, FW-88), 5 permit loop J22 open, 6 undervoltage stage 3 or voltage dip, 7 overvoltage, 8 temperature stage 2 or 3, 9 motion switch defect, 10 waiting time after a start or a stop (list in `pmu-behavior.md`, "Enabling Motion"), 11 parameter set invalid (FW-04), 12 update in progress, 13 shutdown pending, 14 an event of severity fehler or higher is active (set only once motion is locked if the event stops as planned, see `pmu-behavior.md`) |
 | 6 | bits 0–1 undervoltage stage 0–3, bits 2–3 temperature stage 0–3, bits 4–5 current stage 0–2, bit6 overvoltage warning, bit7 unsaved parameter changes |
@@ -91,7 +90,7 @@ Bytes 0–7: Unix time in ms, u64. Used only for log time stamps. Without it the
 | 0x313 MEAS_ENERGY | charge since start, s32 mAh (bytes 0–3) | | energy since start, s32 0.01 Wh (bytes 4–7) | |
 | 0x314 MEAS_IO | input levels, u16 (see below) | output levels, u8; byte 3 reserved | chopper on-time in the last second, u16 ms | chopper switch-ons since start, u16 |
 
-MEAS_IO inputs (raw pin level, 1 = high): bit0 MAIN_FAULT_ESP_N, 1 MOTION_FLT_ESP_N, 2 MOTION_TEMP_FLT_ESP_N, 3 CHOP_FAULT_ESP_N, 4 CHOP_ACTIVE_N, 5 INA_ALERT_N, 6 MOTION_ARMED_SENSE, 7 MOTION_PERMIT_SENSE, 8 CHOP_READY_GPIO_N, 9 PC_EFUSE_FAULT_GPIO_N, 10 BUTTON_INT_N. The logic of the PMU uses bits 0, 7 and 10 only after two equal samples 10 ms apart, because a short dip of the supplies pulls these lines low without a fault; an open permit loop that has already cleared the latch counts at once. Outputs: bit0 ESP_MAIN_HOLD, 1 ESP_MOTION_REQUEST, 2 ESP_MOTION_RESET, 3 ESP_WDI being served.
+MEAS_IO inputs (raw pin level, 1 = high): bit0 MAIN_FAULT_ESP_N, 1 MOTION_FLT_ESP_N, 2 MOTION_TEMP_FLT_ESP_N, 3 CHOP_FAULT_ESP_N, 4 CHOP_ACTIVE_N, 5 INA_ALERT_N, 6 MOTION_ARMED_SENSE, 7 MOTION_PERMIT_SENSE, 8 CHOP_READY_GPIO_N, 9 PC_EFUSE_FAULT_GPIO_N, 10 BUTTON_INT_N, 11 DRIVE_FLT_ESP_N. The logic of the PMU uses bits 0, 7 and 10 only after two equal samples 10 ms apart, because a short dip of the supplies pulls these lines low without a fault; an open permit loop that has already cleared the latch counts at once. Outputs: bit0 ESP_MAIN_HOLD, 1 ESP_MOTION_REQUEST, 2 ESP_MOTION_RESET, 3 ESP_WDI being served, 4 ESP_DRIVE_REQUEST.
 
 ## Events (0x300)
 
@@ -110,9 +109,10 @@ Request: byte 0 command, byte 1 sequence number (chosen by Linux), bytes 2–7 a
 
 | Code | Command | Effect |
 |---|---|---|
-| 0x01 | MOTION_ENABLE | Only with motion inhibit = 0. Warning on the strip for `motion_warn_ms` (FW-69), switch test (FW-65), pulse `ESP_MOTION_RESET`, check `MOTION_ARMED_SENSE`, set `ESP_MOTION_REQUEST`, wait for the bus ramp (FW-63) and for the chopper ready signal (FW-74); only then ENABLED. Linux moves drives only while the state is ENABLED; in STOPPING_PLANNED it moves only what PARK_ARMS asks for (stop base and lift, lay down the arms). Progress in PMU_STATUS. Never issued by the PMU itself (SW-003). |
+| 0x01 | MOTION_ENABLE | Only with motion inhibit = 0. Warning on the strip for `motion_warn_ms` (FW-69), switch test (FW-65), pulse `ESP_MOTION_RESET`, check `MOTION_ARMED_SENSE`, set `ESP_MOTION_REQUEST`, wait for the bus ramp (FW-63) and for the chopper ready signal (FW-74), then the same for the own switch of wheels and lift (FW-23); only then ENABLED. In ARMS_ONLY: warning, then power for wheels and lift. Linux moves drives only while the state is ENABLED; in STOPPING_PLANNED it moves only what PARK_ARMS asks for (stop base and lift, lay down the arms). Progress in PMU_STATUS. Never issued by the PMU itself (SW-003). |
 | 0x02 | MOTION_STOP_PLANNED | Request PARK_ARMS, lock motion when ARMS_PARKED is newly reported together with MOTION_IDLE, or after `arms_park_max_ms` (FW-64, `pmu-behavior.md`). |
 | 0x03 | MOTION_STOP_NOW | Lock motion immediately. |
+| 0x04 | DRIVE_STOP_NOW | Only wheels and lift lose their power, the arms work on ([`pmu-arms-hold.md`](pmu-arms-hold.md)). |
 | 0x10 | SHUTDOWN_REQUEST | Start the controlled shutdown (below). Byte 2: reason given by Linux. |
 | 0x11 | POWEROFF_READY | Linux has stopped its services and powers off now. |
 | 0x20 | FAULT_ACKNOWLEDGE | Bytes 2–3: event code, 0 = all events with clearing "quittung" whose cause is gone. |
@@ -191,7 +191,7 @@ PMU cyclic traffic: about 35 frames/s; Linux cyclic traffic: about 11 frames/s. 
 
 ## Compatibility
 
-`protocol_version` (parameter 0x0004) is major · 256 + minor, now 1.1. A new message, parameter, event or use of a reserved bit raises the minor version; a changed layout or meaning of an existing field raises the major version. Linux sends commands only if the major version matches. Reserved fields are sent as 0 and ignored on receipt. Parameter ids and event codes are never reused.
+`protocol_version` (parameter 0x0004) is major · 256 + minor, now 2.0 (board A5: ARMS_FREE and HOLD_STATUS, 2026-12-27). A new message, parameter, event or use of a reserved bit raises the minor version; a changed layout or meaning of an existing field raises the major version. Linux sends commands only if the major version matches. Reserved fields are sent as 0 and ignored on receipt. Parameter ids and event codes are never reused.
 
 ## Validation
 

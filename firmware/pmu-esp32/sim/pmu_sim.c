@@ -1,12 +1,13 @@
 /*
- * Simulated PMU: the real firmware core (pmu_core) with a model of the A4 board, running in real time on Linux.
+ * Simulated PMU: the real firmware core (pmu_core) with a model of the A5 board, running in real time on Linux.
  *
  *   pmu_sim [--port 47010] [--peer-port 47011] [--state DIR]
  *
  * CAN frames travel as UDP datagrams on 127.0.0.1: the simulator receives on --port and sends to --peer-port.
  * Datagram: u16 id (little endian), u8 dlc, 8 data bytes.
  * Simulation control: UDP text commands on --port + 2, for example "battery 32.5", "permit 0", "button",
- * "temp 75", "chopper 0", "stuck 1", "current 15", "short 60" (short circuit on the motion bus), "charger 2" (charge
+ * "temp 75", "chopper 0", "stuck 1" (motion switch), "drive_stuck 1" (switch for wheels and lift does not open),
+ * "drive_short 1" (short circuit in their cables), "drive_fall 20" (their branch loses so many V/s while off), "current 15", "short 60" (short circuit on the motion bus), "charger 2" (charge
  * current in A), "hall 0" (sensor cable pulled), "ina 0" (battery measurement does not answer), "ntc 0" (wire of the
  * board sensor TH20 broken), "fault motion_flt 1", "status".
  * "button" switches a robot that is off on again; with an empty battery the PMU refuses that. "button 6" holds the
@@ -50,10 +51,12 @@ typedef struct {
     bool motion_flt, motion_temp_flt, chop_fault, main_fault, pc_efuse_fault, chop_active;
     uint32_t bus_up_ms, button_until, wdi_ms, window_until;
     bool powered, tripped;
+    double gate_v, drive_gate_v, drive_v, drive_fall;                /* the switch for wheels and lift: branch, its fall per ms while off */
+    bool drive_stuck, drive_short, drive_trip;
 } board_t;
 
 static board_t B = {.batt_v = 40.0, .load_a = 3.0, .temp_main = 32, .temp_motion = 33, .temp_bank = 28,
-                    .permit = true, .chopper_works = true, .powered = true};
+                    .permit = true, .chopper_works = true, .powered = true, .drive_fall = 0.05};
 
 static int32_t ntc_adc(double t_c, double beta)               /* 47 kOhm to 3.3 V, range up to about 1250 mV */
 {
@@ -74,9 +77,16 @@ static void board_step(const pmu_pins_t *o, uint32_t dt)
     if (!o->motion_request) B.tripped = false;
     if (gate && o->fast_watch == PMU_FW_RAMP_CURRENT && 17 + B.short_a * 9.995 > o->fast_limit_mv) B.tripped = true;   /* 0.2 ms current watch */
     if (B.tripped) gate = false;
-    if (gate) B.bus_v += fmin(B.batt_v - B.bus_v, 0.9 * dt);        /* ramp of about 47 ms */
+    B.gate_v = gate ? fmin(B.gate_v + 0.9 * dt, 60) : 0;            /* ramp of about 47 ms */
+    if (gate) B.bus_v = fmin(B.batt_v, fmax(B.bus_v, B.gate_v));
     else B.bus_v -= fmin(B.bus_v, 0.02 * dt);
     B.bus_up_ms = B.bus_v > 20.0 ? B.bus_up_ms + dt : 0;
+    bool want = o->drive_request && B.armed && B.permit && B.bus_up_ms >= 360;   /* U602; bootstrap capacitor of U601 */
+    B.drive_trip = want && (B.drive_trip || B.drive_short);
+    bool on = B.drive_stuck || (want && !B.drive_trip);
+    B.drive_gate_v = B.drive_stuck ? 60 : on ? fmin(B.drive_gate_v + 1.4 * dt, 60) : 0;                 /* about 30 ms */
+    B.drive_v = on ? fmax(B.drive_v, B.drive_gate_v) : fmax(B.drive_v - B.drive_fall * dt, 0);
+    B.drive_v = fmin(B.drive_v, B.bus_v + (on ? 0 : 0.7));                                             /* diode of Q601 */
 }
 
 static pmu_raw_t board_raw(uint32_t now)
@@ -86,7 +96,7 @@ static pmu_raw_t board_raw(uint32_t now)
     double sag = (B.load_a + motion_a) * 0.08;                     /* 80 mOhm source resistance */
     pmu_raw_t r = {.ina_mv = (int32_t)lround((B.batt_v - sag) * 1000), .ina_ma = (int32_t)lround((B.load_a + motion_a) * 1000),
                    .ina_dc = (int32_t)lround(B.temp_main * 10 + 50), .adc_sys_mv = bus_adc(B.batt_v - sag),
-                   .adc_motion_mv = bus_adc(fmin(B.bus_v, B.batt_v - sag)),
+                   .adc_motion_mv = bus_adc(fmin(B.bus_v, B.batt_v - sag)), .adc_drive_mv = bus_adc(fmin(B.drive_v, B.batt_v - sag)),
                    .adc_imon_mv = (int32_t)lround(17 + motion_a * 9.995),
                    .fast_trip = B.tripped ? PMU_FW_RAMP_CURRENT : PMU_FW_NONE, .fast_trip_mv = (int32_t)lround(17 + B.short_a * 9.995),
                    /* Pololu 5240 with 47 kOhm in the signal line and R403 */
@@ -104,6 +114,7 @@ static pmu_raw_t board_raw(uint32_t now)
     if (B.main_fault) r.inputs &= (uint16_t)~PMU_IN_MAIN_FAULT_N;
     if (B.pc_efuse_fault) r.inputs &= (uint16_t)~PMU_IN_PC_EFUSE_FAULT_N;
     if (B.chop_active) r.inputs &= (uint16_t)~PMU_IN_CHOP_ACTIVE_N;
+    if (B.drive_trip) r.inputs &= (uint16_t)~PMU_IN_DRIVE_FLT_N;
     if ((int32_t)(B.button_until - now) > 0) r.inputs &= (uint16_t)~PMU_IN_BUTTON_INT_N;
     return r;
 }
@@ -194,7 +205,7 @@ static uint32_t now_ms(void)                   /* time since the simulator start
     return (uint32_t)(ms - start);
 }
 
-static pmu_app_t APP;                                   /* static: contains the 53 KB recorder */
+static pmu_app_t APP;                                   /* static: contains the 57 KB recorder */
 static volatile sig_atomic_t stop;
 static void on_signal(int s) { (void)s; stop = 1; }
 
@@ -294,6 +305,9 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     else if (!strcmp(key, "permit") && n == 2) B.permit = v != 0;
     else if (!strcmp(key, "chopper") && n == 2) B.chopper_works = v != 0;
     else if (!strcmp(key, "stuck") && n == 2) B.switch_stuck = v != 0;
+    else if (!strcmp(key, "drive_stuck") && n == 2) B.drive_stuck = v != 0;
+    else if (!strcmp(key, "drive_short") && n == 2) B.drive_short = v != 0;
+    else if (!strcmp(key, "drive_fall") && n == 2) B.drive_fall = v / 1000;
     else if (!strcmp(key, "chop_active") && n == 2) B.chop_active = v != 0;
     else if (!strcmp(key, "charger") && n == 2) B.charge_a = v;
     else if (!strcmp(key, "hall") && n == 2) B.hall_off = v == 0;
@@ -313,9 +327,9 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
     } else if (!strcmp(key, "status")) {
         snprintf(reply, sizeof reply,
                  "{\"powered\":%s,\"battery\":%.2f,\"load\":%.2f,\"current\":%.2f,\"temp\":%.1f,\"temp_bank\":%.1f,"
-                 "\"permit\":%s,\"chopper\":%s,\"stuck\":%s,\"bus\":%.2f,\"charger\":%.2f,\"hall\":%s}",
+                 "\"permit\":%s,\"chopper\":%s,\"stuck\":%s,\"bus\":%.2f,\"drive\":%.2f,\"charger\":%.2f,\"hall\":%s}",
                  B.powered ? "true" : "false", B.batt_v, B.load_a, B.motion_a, B.temp_main, B.temp_bank,
-                 B.permit ? "true" : "false", B.chopper_works ? "true" : "false", B.switch_stuck ? "true" : "false", B.bus_v,
+                 B.permit ? "true" : "false", B.chopper_works ? "true" : "false", B.switch_stuck ? "true" : "false", B.bus_v, B.drive_v,
                  B.charge_a, B.hall_off ? "false" : "true");
     } else snprintf(reply, sizeof reply, "unbekannter Befehl");
     sendto(sock_ctl, reply, strlen(reply), 0, (struct sockaddr *)from, fl);

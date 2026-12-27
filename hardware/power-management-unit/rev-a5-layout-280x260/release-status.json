@@ -1,0 +1,28 @@
+{
+  "status": "a5_drawn_not_released",
+  "display_status": "A5 GEZEICHNET – DRAFT / NOT RELEASED",
+  "cad_complete": true,
+  "orderable": false,
+  "fabrication_release": false,
+  "assembly_release": false,
+  "production_release": false,
+  "energization_release": false,
+  "base": "rev-a4-layout-280x260, PCB SHA-256 5f4d1eb54e787b1653cd3b9bd025a91125cf90acd358fdd211131f77b0ab93df",
+  "work_order": "AENDERUNGSLISTE_A5.md",
+  "drawing_approved_by_owner": "2026-12-27",
+  "physical_tests_performed": false,
+  "independent_review_complete": false,
+  "reason": "Revision of A4 with an own switch for wheels and lift. Schematic and board are drawn and pass all KiCad checks; losses, heating and fault currents are calculated, not measured. Open: a fresh look at the changed part, firmware and documents for A5, review by a qualified person, bench measurements, renewed query of all part numbers and stock before ordering. No order, no assembly, no energization.",
+  "last_check": {
+    "date": "2026-12-27",
+    "report": "reports/2026-12-27-a5-pruefung.json",
+    "pcb_sha256": "802ae85bb88b5f0814403d0885bd333e45f9156a0b4df9f1773780ef21733cee",
+    "kicad_version": "10.0.9",
+    "erc": 0,
+    "drc": 0,
+    "drc_stored_fill": 0,
+    "unconnected": 0,
+    "schematic_parity": 0,
+    "note": "Geometry and netlist checks only; no proof of current capacity, heating, manufacturability or function."
+  }
+}

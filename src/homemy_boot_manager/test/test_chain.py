@@ -315,34 +315,15 @@ def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
     wait(lambda: now["Linux-Zustand an die PMU"] == "FAULT" and now["motion_state"] == "LOCKED", timeout=2)
 
 
-class DriveDriver:
-    """Stand-in for the drive driver as the lock (contracts/hardware/pmu-arms-hold.md): locked, or asks for the release and then
-    may move. ``answers``: what /pmu/status said to it, and when."""
-    def __init__(self, node):
-        self.locked, self.seq, self.answers, self.pub = True, 1000, [], node.create_publisher(String, "/homemy/base_lock", 10)
-        node.create_subscription(DiagnosticStatus, "/pmu/status", self.on_status, 50)
-        node.create_timer(0.1, self.report)
-
-    def on_status(self, msg):
-        values = {kv.key: kv.value for kv in msg.values}
-        said = (values.get("base_lock"), values.get("base_lock_seq"))
-        if not self.answers or self.answers[-1][1] != said:
-            self.answers.append((time.monotonic(), said))
-
-    def report(self):
-        self.pub.publish(String(data=json.dumps({"locked": self.locked, "seq": self.seq})))
-
-    def ask(self, locked):
-        self.locked, self.seq = locked, self.seq + 1
-        self.report()
-        return time.monotonic()
-
-    def said(self, word):
-        return next((t for t, answer in self.answers if answer == (word, str(self.seq))), None)
+class Arms:
+    """Stand-in for the arms (contracts/hardware/pmu-arms-hold.md): report every 0.1 s whether they are free."""
+    def __init__(self, node, free):
+        self.free, self.pub = free, node.create_publisher(Bool, "/homemy/arms_free", 10)
+        node.create_timer(0.1, lambda: self.pub.publish(Bool(data=self.free)))
 
 
 def on_the_bus(base, seconds):
-    """Listens in place of the dead computer: [(motion state, HOLD_STATUS byte 0)] of the PMU, without repetitions."""
+    """Listens in place of the dead computer: [(motion state, hold, drive_power)] of the PMU, without repetitions."""
     from homemy_pmu_service import protocol as P
     s, seen, motion = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), [], None
     s.bind(("127.0.0.1", base + 1))
@@ -353,16 +334,19 @@ def on_the_bus(base, seconds):
         can_id, frame = data[0] | data[1] << 8, data[-8:]
         if can_id == P.ID_STATUS:
             motion = P.MOTION_STATE[P.decode_status(frame)["motion_state"]]
-        elif can_id == P.ID_HOLD_STATUS and motion and (not seen or seen[-1] != (motion, frame[0])):
-            seen.append((motion, frame[0]))
+        elif can_id == P.ID_HOLD_STATUS and motion:
+            now = P.decode_hold_status(frame)
+            now = (motion, P.HOLD_STATE[now["hold"]], now["drive_power"])
+            if not seen or seen[-1] != now:
+                seen.append(now)
     s.close()
     return seen
 
 
-@pytest.mark.parametrize("moment", ["locked", "moves"])
-def test_the_whole_computer_dies(chain, moment):
-    """Owner decision 2026-12-27: while the base is locked the power stays on, the arms hold, and they are laid down once the
-    computer is back. When the base may move, the power goes at once, as before."""
+@pytest.mark.parametrize("arms_are", ["free", "at_work"])
+def test_the_whole_computer_dies(chain, arms_are):
+    """Owner decision 2026-12-27: wheels and lift lose their power, free arms hold, and they are laid down once the computer is
+    back. Arms at work lose theirs too, as before."""
     node, page, base, _, _, procs = chain
     now, seen, stops = {}, [], []
 
@@ -389,19 +373,11 @@ def test_the_whole_computer_dies(chain, moment):
     assert post(page, "/api/param", {"id": 0x0413, "value": 10})["status"] == 0
     assert post(page, "/api/params/save", {})["status"] == 0
     assert call(node, Trigger, "/pmu/fault_acknowledge", Trigger.Request()).success
-    driver = DriveDriver(node)
+    arms = Arms(node, arms_are == "free")
     wait(lambda: (now.get("motion_state"), now.get("inhibit_bits"), now.get("Linux-Zustand an die PMU")) == ("LOCKED", "", "READY"))
     wait(lambda: post(page, "/api/command", {"command": "MOTION_ENABLE"})["result_text"] == "angenommen")
-    wait(lambda: driver.said("covered"))
-    for _ in range(5):                                               # there and back again: how long does the driver wait?
-        asked = driver.ask(False)
-        wait(lambda: driver.said("free"), 2.0)
-        assert driver.said("free") - asked < 0.6                     # 0.3 s by contract; this computer may be busy
-        driver.ask(True)
-        wait(lambda: driver.said("covered"), 2.0)
-    if moment == "moves":
-        driver.ask(False)
-        wait(lambda: driver.said("free"), 2.0)
+    wait(lambda: (now.get("motion_state"), now.get("drive_power"), now.get("hold")) == (
+        "ENABLED", "on", "covered" if arms.free else "none"))
     assert seen[-1] == "ENABLED"
 
     for p in procs[1:]:                                              # service, bridge and manager at once: the computer is gone
@@ -409,20 +385,20 @@ def test_the_whole_computer_dies(chain, moment):
     for p in procs[1:]:
         p.wait(5)
     heard = on_the_bus(base, 4.0)
-    if moment == "moves":
-        assert heard[-1] == ("LOCKED", 0) and "HOLDING" not in [motion for motion, _ in heard]
+    if not arms.free:
+        assert heard[-1] == ("LOCKED", "none", "off") and "HOLDING" not in [motion for motion, _, _ in heard]
         return
-    assert heard[-1] == ("HOLDING", 2) and "LOCKED" not in [motion for motion, _ in heard]
+    assert heard[-1] == ("HOLDING", "holding", "off") and "LOCKED" not in [motion for motion, _, _ in heard]
 
     now.clear(), seen.clear(), life.clear()
-    arms = MotionController(node, park_s=2.0)                        # can lay down the arms once it is asked to
+    motion = MotionController(node, park_s=2.0)                      # can lay down the arms once it is asked to
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(MANAGER), str(BRIDGE), str(SERVICE), os.environ.get("PYTHONPATH", "")]))
     procs[1:] = [subprocess.Popen(p.args, env=env, cwd=SERVICE if p is procs[1] else None, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL) for p in procs[1:]]
     wait(lambda: "LOCKED" in seen, 25.0)
     locked_at = time.monotonic()
     wait(lambda: stops, 2.0)                                         # the event comes with the next round of pmu_bridge
-    assert seen == ["HOLDING", "LOCKED"] and stops == ["0"] and arms.flags == IDLE | PARKED       # 0: the arms are down
+    assert seen == ["HOLDING", "LOCKED"] and stops == ["0"] and motion.flags == IDLE | PARKED     # 0: the arms are down
     wait(lambda: life and life[-1][1] == "READY", 15.0)
     assert not [state for t, state in life if t < locked_at - 0.3 and state == "READY"]            # not ready before
 
@@ -496,7 +472,7 @@ class Gate:
 
     def enable(self):
         """Motion, once nothing speaks against it any more; after a stop the PMU makes everybody wait."""
-        self.wait(lambda: (self.pmu.get("motion_state"), self.pmu.get("inhibit_bits")) == ("LOCKED", ""), 20.0)
+        self.wait(lambda: self.pmu.get("motion_state") in ("LOCKED", "ARMS_ONLY") and self.pmu.get("inhibit_bits") == "", 20.0)
         self.wait(lambda: post(self.page, "/api/command", {"command": "MOTION_ENABLE"})["result_text"] == "angenommen", 10.0)
         self.wait(lambda: self.pmu["motion_state"] == "ENABLED", 10.0)
 
@@ -604,8 +580,8 @@ def test_an_emergency_stop_that_nobody_heard(chain):
 
 @pytest.mark.parametrize("ends", ["the wire of one motor breaks", "the drive program dies"])
 def test_a_wheel_that_nobody_can_stop_loses_its_power(chain, ends):
-    """A motor that hears nothing any more keeps its speed (contracts/ros/motion-control.md, "Supervision"). The motion gate asks
-    for the power to be cut, and it must not do so again once somebody has enabled motion."""
+    """A motor that hears nothing any more keeps its speed (contracts/ros/motion-control.md, "Supervision"). The motion gate has the
+    power taken from wheels and lift alone, and it must not do so again once somebody has enabled motion."""
     node, page, _, _, _, _ = chain
     with motion_gate(node, page) as gate:
         drive, says = node.create_publisher(String, "/homemy/drivebase/state_json", 10), {"ready": True, "turning": None, "cannot_stop": None}
@@ -623,7 +599,7 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(chain, ends):
             says.update(still)
         else:
             says.clear()
-        gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 3.0)
+        gate.wait(lambda: gate.pmu["motion_state"] == "ARMS_ONLY", 3.0)
         says.update(still)
         gate.enable()
         time.sleep(2.0)
@@ -663,7 +639,7 @@ def wheels(node):
 @pytest.mark.parametrize("how", ["crashes", "hangs", "crashes with a broken wire"])
 def test_the_drive_program_is_gone_while_the_wheels_turn(chain, how):
     """Its guard process stops both motors at once (docs/decisions/2026-12-26-every-program-comes-back.md). Then the power has to
-    stay on, or raised arms drop for nothing. A motor that the guard does not reach has to lose its power, also when a new
+    stay on, or the order ends for nothing. A motor that the guard does not reach has to lose its power, also when a new
     drive program is back that knows nothing of it (docs/decisions/2026-12-25-arms-go-down-first.md)."""
     node, page, _, _, _, _ = chain
     with motion_gate(node, page) as gate, wheels(node) as (drive, crash):
@@ -676,8 +652,8 @@ def test_the_drive_program_is_gone_while_the_wheels_turn(chain, how):
         crash(how)
         began = time.monotonic()
         if how == "crashes with a broken wire":
-            gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 5.0)
-            print(f"RESULT the power is off {time.monotonic() - began:.1f} s after the crash")
+            gate.wait(lambda: gate.pmu["motion_state"] == "ARMS_ONLY", 5.0)
+            print(f"RESULT the wheels are without power {time.monotonic() - began:.1f} s after the crash")
         else:
             for _ in range(250):
                 assert gate.pmu["motion_state"] == "ENABLED"

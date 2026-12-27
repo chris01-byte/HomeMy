@@ -1,5 +1,6 @@
-/* Scenario tests of the whole application against a small model of the A4 board and of Linux on CAN. */
+/* Scenario tests of the whole application against a small model of the A5 board and of Linux on CAN. */
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,6 +55,7 @@ typedef struct {
     bool main_trip, no_load;                  /* it opens by itself; nothing draws current behind it */
     uint32_t start_window_ms;                 /* the hardware keeps it closed for the rest of this time */
     double ramp_v_ms, short_a, bank_a;        /* switch-on ramp; current into a short on the motion bus; bank stuck on */
+    double gate_v, drive_gate_v;              /* both gates ramp up from zero; the buses follow them, but never downwards */
     double main_drop_v, j15_c;                /* drop across the main switch; temperature of the resistor bank */
     double fall_v_ms, leak_v;                 /* discharge of the motion bus; level a partly shorted switch holds */
     double gate_drop_v;                       /* the open gate conducts badly */
@@ -64,9 +66,13 @@ typedef struct {
     double th20_c, th21_c;                    /* board sensors */
     bool th20_open, ina_off;                  /* broken wire; battery measurement does not answer */
     bool button;                              /* held down */
+    /* the switch for wheels and lift (Q601, U601, U602) */
+    double drive_v, drive_fall, drive_leak_v, drive_drop_v;   /* branch; fall per ms while off; level a leaking or half open switch holds */
+    uint32_t drive_boot_ms;                   /* the bootstrap capacitor of U601 charges so long after the motion bus is up */
+    bool drive_stuck, drive_dead, drive_short, drive_trip, drive_adc_dead, drive_adc_high;
 } board_t;
 
-/* Board A4, written out here and not taken from measure.h: 47 kOhm pull-ups, 2.5 dB range up to about 1250 mV. */
+/* Boards A4 and A5, written out here and not taken from measure.h: 47 kOhm pull-ups, 2.5 dB range up to about 1250 mV. */
 static int32_t ntc_adc(double t_c, double beta)
 {
     double r = 10000.0 * exp(beta * (1.0 / (t_c + 273.15) - 1.0 / 298.15)), mv = 3300.0 * r / (r + 47000.0);
@@ -95,11 +101,22 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
         b->trip_a = b->short_a;
     }
     if (b->tripped) gate = b->gate = false;
+    b->gate_v = gate ? fmin(b->gate_v + b->ramp_v_ms * dt, 60) : 0;        /* about 47 ms to the battery voltage */
     if (gate && b->short_a > 0) b->bus_v = fmin(b->sys_v, 5.0);            /* the bus does not come up */
-    else if (gate) b->bus_v += fmin(b->sys_v - b->bus_v, b->ramp_v_ms * dt);   /* about 47 ms on the board */
+    else if (gate) b->bus_v = fmin(b->sys_v, fmax(b->bus_v, b->gate_v));
     else b->bus_v = fmax(b->bus_v - b->fall_v_ms * dt, fmin(b->leak_v, b->bus_v));   /* drives draw the bus down */
     if (gate && b->gate_drop_v > 0) b->bus_v = b->sys_v - b->gate_drop_v;
     b->bus_up_ms = b->bus_v > 20.0 ? b->bus_up_ms + dt : 0;
+    /* U602 lets the request through only with latch and permit loop; U601 stays off after a trip until the request goes. */
+    bool want = o->drive_request && b->armed && b->permit && b->bus_up_ms >= b->drive_boot_ms;
+    if (!want) b->drive_trip = false;
+    else if (b->drive_short) b->drive_trip = true;
+    bool on = b->drive_stuck || (want && !b->drive_dead && !b->drive_trip);
+    b->drive_gate_v = b->drive_stuck ? 60 : on ? fmin(b->drive_gate_v + 1.4 * dt, 60) : 0;   /* 30 ms */
+    if (on) b->drive_v = fmax(b->drive_v, b->drive_gate_v);
+    else b->drive_v = fmax(b->drive_v - b->drive_fall * dt, fmin(b->drive_leak_v, b->drive_v));
+    if (want && b->drive_drop_v > 0) b->drive_v = b->bus_v - b->drive_drop_v;
+    b->drive_v = fmin(b->drive_v, b->bus_v + 0.7);                         /* the diode in Q601 */
 }
 
 static pmu_raw_t board_raw(const board_t *b)
@@ -109,6 +126,7 @@ static pmu_raw_t board_raw(const board_t *b)
     pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : b->reverse_a > 0 ? -(int32_t)lround(b->reverse_a * 1000)
                              : 3000 + (int32_t)lround((motion_a + b->other_a) * 1000),
                    .ina_dc = 400, .adc_sys_mv = bus_adc(b->sys_v), .adc_motion_mv = bus_adc(b->bus_v),
+                   .adc_drive_mv = b->drive_adc_dead ? 0 : b->drive_adc_high ? bus_adc(41) : bus_adc(b->drive_v),
                    .adc_imon_mv = (int32_t)lround(17 + fmax(0, motion_a - b->imon_lost_a) * 9.995),
                    .fast_trip = b->tripped ? PMU_FW_RAMP_CURRENT : PMU_FW_NONE, .fast_trip_mv = (int32_t)lround(17 + b->trip_a * 9.995),
                    .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000 * 100 / 147),
@@ -121,6 +139,7 @@ static pmu_raw_t board_raw(const board_t *b)
     if (b->button) r.inputs &= (uint16_t)~PMU_IN_BUTTON_INT_N;
     if (ready) r.inputs &= (uint16_t)~PMU_IN_CHOP_READY_N;
     if (b->chop_active) r.inputs &= (uint16_t)~PMU_IN_CHOP_ACTIVE_N;
+    if (b->drive_trip) r.inputs &= (uint16_t)~PMU_IN_DRIVE_FLT_N;
     return r;
 }
 
@@ -128,10 +147,11 @@ static pmu_raw_t board_raw(const board_t *b)
 typedef struct {
     bool alive;
     uint8_t state, flags, counter, seq;
-    uint16_t number;                          /* of the last heartbeat */
     uint32_t next_hb;
     uint32_t park_ms;                         /* motion controller: lays down the arms on request in this time, 0 = none */
     uint32_t parking;                         /* ... running for */
+    uint32_t sent_ms;                         /* the last heartbeat and what it said */
+    uint8_t sent_state, known;                /* known: flags of the last one from a computer that was ready or shutting down */
 } linux_t;
 
 typedef struct {
@@ -196,8 +216,9 @@ static void world_init(void)
     memset(W.trend, 0xFF, sizeof W.trend);
     memset(W.bat, 0xFF, sizeof W.bat);
     W.board = (board_t){.batt_v = 40.0, .sys_v = 40.0, .sys_fall = 0.05, .permit = true, .chopper_works = true,
-                        .fault_line_ok = true, .ramp_v_ms = 0.9, .fall_v_ms = 0.02, .j15_c = 30, .th20_c = 35, .th21_c = 36};
-    W.lx = (linux_t){.alive = true, .state = PMU_LC_READY, .number = 0xA5F0};
+                        .fault_line_ok = true, .ramp_v_ms = 0.9, .fall_v_ms = 0.02, .j15_c = 30, .th20_c = 35, .th21_c = 36,
+                        .drive_fall = 0.05, .drive_boot_ms = 360};
+    W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
     app_start(0x000100, 1, 0, 0);
     pmu_raw_t r = board_raw(&W.board);
     pmu_app_step(&W.app, &r, 0, &W.pins);
@@ -212,6 +233,8 @@ static void world_init(void)
 
 static void tx(uint16_t id, const uint8_t d[8]) { pmu_app_can_rx(&W.app, id, 8, d, W.t); }
 
+static bool knows_robot(uint8_t state) { return (state >= PMU_LC_READY && state <= PMU_LC_OPERATING) || state == PMU_LC_SHUTTING_DOWN; }
+
 static void run_ms(uint32_t ms)
 {
     for (uint32_t end = W.t + ms; W.t < end;) {
@@ -224,9 +247,12 @@ static void run_ms(uint32_t ms)
             W.lx.parking = 0;
         }
         if (W.lx.alive && W.t >= W.lx.next_hb) {
-            uint8_t hb[8] = {W.lx.counter++, W.lx.state, W.lx.flags, 0, (uint8_t)++W.lx.number, (uint8_t)(W.lx.number >> 8), 0, 0};
+            uint8_t hb[8] = {W.lx.counter++, W.lx.state, W.lx.flags, 0, 0, 0, 0, 0};
             tx(PMU_ID_HEARTBEAT, hb);
             W.lx.next_hb = W.t + 100;
+            W.lx.sent_ms = W.t;
+            W.lx.sent_state = W.lx.state;
+            if (knows_robot(W.lx.state)) W.lx.known = W.lx.flags;
         }
         pmu_raw_t r = board_raw(&W.board);
         pmu_app_step(&W.app, &r, W.t, &W.pins);
@@ -299,8 +325,10 @@ static void test_start_enable_planned_stop(void)
     CHECK(r[2] == PMU_CR_ACCEPTED);
     run_ms(200);
     CHECK(status()[2] == PMU_MS_ARMING && W.pins.motion_request);          /* comparing the battery current */
-    run_ms(200);
-    CHECK(status()[2] == PMU_MS_ENABLED && W.pins.motion_request && W.board.armed);
+    run_ms(100);
+    CHECK(status()[2] == PMU_MS_ARMING && W.pins.drive_request);           /* waiting for the voltage of wheels and lift */
+    run_ms(300);
+    CHECK(status()[2] == PMU_MS_ENABLED && W.pins.motion_request && W.board.armed && W.board.drive_v > 36);
     run_ms(500);                                               /* chopper reports ready after the ramp */
     CHECK(status()[2] == PMU_MS_ENABLED && !saw(&W.bus, PMU_EV_CHOP_NOT_READY));
 
@@ -529,7 +557,7 @@ static void test_enable_after_start(void)
         CHECK(r[2] == PMU_CR_REJECTED && (r[3] == PMU_INH_START_DELAY + 1 || r[3] == PMU_INH_NO_HEARTBEAT + 1));
     }
     CHECK(served >= 250 && served <= 280);
-    run_ms(400);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED);
 
     /* System bus missing: the supplies of the motion gate are not there yet. */
@@ -749,7 +777,7 @@ static void test_warning_before_enable(void)
         quiet = quiet && !W.pins.motion_request && !W.pins.motion_reset && W.pins.led_state == PMU_LED_MOTION_WARNING;
     }
     CHECK(quiet && status()[2] == PMU_MS_CHECKING && status()[1] >> 4 == PMU_LED_MOTION_WARNING);
-    run_ms(500);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED && W.pins.led_live && W.pins.led_state == PMU_LC_READY);
     command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
     run_ms(20);
@@ -869,7 +897,7 @@ static void test_heartbeat_and_permit_loss(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(400);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.lx.alive = false;                                        /* Linux stops; last heartbeat up to 100 ms ago */
     run_ms(350);
@@ -881,7 +909,7 @@ static void test_heartbeat_and_permit_loss(void)
     run_ms(6000);
     CHECK(W.pins.led_state == PMU_LC_READY);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
-    run_ms(400);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.board.permit = false;                                    /* emergency-stop loop J22 opens */
     run_ms(20);
@@ -889,25 +917,28 @@ static void test_heartbeat_and_permit_loss(void)
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
 }
 
-/* ---- FW-22: the arms hold without the computer while base and lift are locked (contracts/hardware/pmu-arms-hold.md) ---- */
+/* ---- FW-22, FW-23: wheels and lift lose their power without the computer, free arms hold (contracts/hardware/pmu-arms-hold.md) ---- */
 static const uint8_t *hold(void) { return W.bus.last[PMU_ID_HOLD_STATUS - 0x300]; }
 static uint16_t hold_left(void) { return (uint16_t)(hold()[4] | hold()[5] << 8); }
-static uint16_t hold_number(void) { return (uint16_t)(hold()[2] | hold()[3] << 8); }
+static double drive_v(void) { return (hold()[2] | hold()[3] << 8) / 1000.0; }
 static bool holding(void)
 {
-    return status()[2] == PMU_MS_HOLDING && hold()[0] == PMU_HOLD_HOLDING && W.pins.motion_request && W.pins.wdi_enable &&
+    return status()[2] == PMU_MS_HOLDING && hold()[0] == PMU_HOLD_HOLDING && W.pins.motion_request && W.pins.wdi_enable && !W.pins.drive_request &&
            (status()[3] & PMU_RQ_PARK_ARMS) && W.pins.led_live && !(inhibit() & 1u << PMU_INH_FAULT_ACTIVE);
 }
-static bool locked_now(void) { return status()[2] == PMU_MS_LOCKED && !W.pins.motion_request && hold()[0] == PMU_HOLD_FREE; }
+static bool locked_now(void)
+{
+    return status()[2] == PMU_MS_LOCKED && !W.pins.motion_request && !W.pins.drive_request && hold()[0] == PMU_HOLD_NONE;
+}
 static bool forget_event(uint16_t code) { bool was = saw(&W.bus, code); W.bus.n_events = 0; return was; }
 
-/* Enabled, base locked, arms up; minutes: arms_hold_max_min. */
+/* Enabled and on the way, the arms free and up; minutes: arms_hold_max_min. */
 static void covered(int32_t minutes)
 {
     fresh();
     CHECK(pmu_param_write(&W.app.params, 0x0413, minutes, true, 0) == PMU_PS_OK);
-    CHECK(enable_reaches_enabled() && hold()[0] == PMU_HOLD_FREE && hold_left() == PMU_INVALID_U16);
-    W.lx.flags = PMU_HB_BASE_LOCKED;
+    CHECK(enable_reaches_enabled() && hold()[0] == PMU_HOLD_NONE && hold_left() == PMU_INVALID_U16);
+    W.lx.flags = PMU_HB_ARMS_FREE;
     run_ms(400);
 }
 
@@ -915,35 +946,35 @@ static void test_cover_and_release(void)
 {
     covered(0);                                                /* start value: off, everything as before */
     run_ms(5000);
-    CHECK(status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_FREE);
+    CHECK(status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_NONE);
     W.lx.alive = false;
     run_ms(600);
     CHECK(locked_now() && saw(&W.bus, PMU_EV_HEARTBEAT_LOST) && !saw(&W.bus, PMU_EV_ARMS_HELD));
 
     covered(10);
     CHECK(hold()[0] == PMU_HOLD_COVERED && hold_left() == PMU_INVALID_U16 && status()[2] == PMU_MS_ENABLED);
-    CHECK(hold()[1] == PMU_HB_BASE_LOCKED && hold_number() == W.lx.number && hold_number() > 0xA5F0);
-    W.lx.flags = 0;                                            /* released: at once with the first heartbeat that says so */
+    CHECK(hold()[1] == PMU_DP_ON && fabs(drive_v() - W.board.drive_v) < 0.1);
+    W.lx.flags = 0;                                            /* not free any more: counts with the first heartbeat that says so */
     while (W.lx.next_hb > W.t + 10) run_ms(10);
     CHECK(hold()[0] == PMU_HOLD_COVERED);
     run_ms(10);
-    CHECK(hold()[0] == PMU_HOLD_FREE && hold()[1] == 0 && hold_number() == W.lx.number);
+    CHECK(hold()[0] == PMU_HOLD_NONE);
     W.lx.alive = false;
     run_ms(600);
     CHECK(locked_now() && !saw(&W.bus, PMU_EV_ARMS_HELD));
 
-    /* Three heartbeats in a row; a state that knows nothing about the base breaks the row and releases nothing. */
+    /* Three heartbeats in a row; a state that knows nothing about the robot breaks the row and takes nothing back. */
     covered(10);
     W.lx.flags = 0;
     run_ms(200);
     W.lx.alive = false;                                        /* from here on by hand, within 0.5 s each */
     for (int i = 0; i < 3; i++) {
-        CHECK(hold()[0] == PMU_HOLD_FREE);
-        uint8_t hb[8] = {W.lx.counter++, PMU_LC_OPERATING, PMU_HB_BASE_LOCKED | PMU_HB_MOTION_IDLE, 0, (uint8_t)i, 0x12, 0, 0};
+        CHECK(hold()[0] == PMU_HOLD_NONE);
+        uint8_t hb[8] = {W.lx.counter++, PMU_LC_OPERATING, PMU_HB_ARMS_FREE | PMU_HB_MOTION_IDLE, 0, 0, 0, 0, 0};
         tx(PMU_ID_HEARTBEAT, hb);
         run_ms(20);
     }
-    CHECK(hold()[0] == PMU_HOLD_COVERED && hold_number() == 0x1202);
+    CHECK(hold()[0] == PMU_HOLD_COVERED);
     uint8_t again[8] = {(uint8_t)(W.lx.counter - 1), PMU_LC_OPERATING, 0, 0, 0, 0, 0, 0};
     tx(PMU_ID_HEARTBEAT, again);                               /* the same counter once more is no news */
     run_ms(20);
@@ -956,19 +987,22 @@ static void test_arms_hold_without_computer(void)
     forget_event(0);
     W.lx.alive = false;
     run_ms(380);
-    CHECK(status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_COVERED);
-    run_ms(200);
+    CHECK(status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_COVERED && W.pins.drive_request && W.board.drive_v > 39);
+    run_ms(200);                                               /* on the way: wheels and lift lose their power at once */
     CHECK(holding() && saw(&W.bus, PMU_EV_ARMS_HELD) && event_value(PMU_EV_ARMS_HELD) == 0 && !saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    CHECK(W.board.drive_v < 38 && W.board.bus_v > 39);
     CHECK(W.pins.led_state == PMU_LC_FAULT && W.board.armed);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
     CHECK(hold_left() <= 600 && hold_left() >= 598);
-    run_ms(9 * 60000 + 58000);                                 /* longer than idle_lock_min: that does not count here */
-    CHECK(holding() && hold_left() <= 3 && !saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF));
+    run_ms(1000);
+    CHECK(holding() && hold()[1] == PMU_DP_OFF && drive_v() < 15);
+    run_ms(9 * 60000 + 57000);                                 /* longer than idle_lock_min: that does not count here */
+    CHECK(holding() && hold_left() <= 3 && !saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF) && W.board.drive_v < 1);
     run_ms(2100);
     CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.wdi_enable && hold()[0] == PMU_HOLD_HOLDING);
     CHECK(W.pins.led_state == PMU_LED_MOTION_WARNING && hold_left() <= 20 && hold_left() >= 19);
     run_ms(19500);
-    CHECK(W.pins.motion_request && !saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    CHECK(W.pins.motion_request && !W.pins.drive_request && !saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
     run_ms(700);
     CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1 && saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
     CHECK(W.pins.led_state == PMU_LC_FAULT && W.pins.main_hold);
@@ -981,7 +1015,7 @@ static void test_arms_hold_without_computer(void)
 static void test_computer_comes_back(void)
 {
     /* It knows nothing at first, then reports ready without the flag, falls silent again: the arms hold all the time,
-     * until they are down. */
+     * until they are down. Wheels and lift get no power meanwhile. */
     covered(10);
     W.lx.alive = false;
     run_ms(60000);
@@ -1006,14 +1040,14 @@ static void test_computer_comes_back(void)
     W.lx.state = PMU_LC_READY;
     W.lx.flags = 0;
     run_ms(8000);
-    CHECK(inhibit() == 0 && enable_reaches_enabled() && status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_FREE);
+    CHECK(inhibit() == 0 && enable_reaches_enabled() && status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_NONE && W.pins.drive_request);
 
-    /* A part of the software fails: the same, at once. Without the lock it cuts the power at once, as before. */
+    /* A part of the software fails: the same, at once. Arms that are not free lose their power at once, as before. */
     static const uint8_t DOWN[] = {PMU_LC_UNKNOWN, PMU_LC_BOOTING, PMU_LC_SELF_TEST, PMU_LC_FAULT};
     for (unsigned i = 0; i < sizeof DOWN; i++) {
         covered(10);
         W.lx.state = DOWN[i];
-        W.lx.flags = i % 2 ? PMU_HB_BASE_LOCKED : 0;
+        W.lx.flags = i % 2 ? PMU_HB_ARMS_FREE : 0;
         run_ms(130);
         CHECK(holding() && event_value(PMU_EV_ARMS_HELD) == DOWN[i]);
         covered(10);
@@ -1023,21 +1057,24 @@ static void test_computer_comes_back(void)
         run_ms(130);
         CHECK(locked_now());
     }
-    /* A shutdown in order keeps the promise, and its planned stop goes on when the computer is gone. */
+    /* A shutdown in order: wheels and lift stay on for a controlled stop. When the computer is gone, only they go off, and
+     * the planned stop goes on. */
     covered(10);
     W.lx.state = PMU_LC_SHUTTING_DOWN;
     run_ms(5000);
-    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && hold()[0] == PMU_HOLD_COVERED);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && hold()[0] == PMU_HOLD_COVERED && W.pins.drive_request);
     W.lx.alive = false;
-    run_ms(14800);
+    run_ms(600);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && !W.pins.drive_request && W.pins.motion_request);
+    run_ms(14200);
     CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.wdi_enable);
     run_ms(500);
     CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1);
     covered(10);
-    W.lx.state = PMU_LC_SHUTTING_DOWN;                         /* ... and can also take it back */
+    W.lx.state = PMU_LC_SHUTTING_DOWN;                         /* ... and can also take the flag back */
     W.lx.flags = 0;
     run_ms(130);
-    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && hold()[0] == PMU_HOLD_FREE);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && hold()[0] == PMU_HOLD_NONE);
     W.lx.alive = false;
     run_ms(600);
     CHECK(locked_now());
@@ -1063,7 +1100,7 @@ static void test_hold_ends(void)
         run_ms(30);
         CHECK(locked_now());
         run_ms(3000);
-        CHECK(locked_now() && !W.pins.wdi_enable);
+        CHECK(locked_now() && !W.pins.wdi_enable && !(W.bus.last[PMU_ID_MEAS_IO - 0x300][2] & 18u));
     }
     static void (*const PLANNED[])(void) = {plan_command, plan_shutdown, plan_button, plan_off, cause_empty, cause_hot, cause_hall};
     for (unsigned i = 0; i < sizeof PLANNED / sizeof *PLANNED; i++) {
@@ -1075,20 +1112,30 @@ static void test_hold_ends(void)
         for (int k = 0; k < 3000 && status()[2] == PMU_MS_HOLDING; k++) run_ms(10);
         CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.wdi_enable && W.pins.main_hold);
         run_ms(19800);                                         /* also after POWEROFF_READY the main switch waits for the arms */
-        CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.main_hold);
+        CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && !W.pins.drive_request && W.pins.main_hold);
         run_ms(300);
         CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1);
         run_ms(100);
         if (PLANNED[i] == plan_shutdown) CHECK(!W.pins.main_hold);
     }
-    /* Arms that are down need not be held. */
+    /* Arms that are down need not be held, also on the way. */
     covered(10);
-    W.lx.flags = PMU_HB_BASE_LOCKED | PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
+    W.lx.flags = PMU_HB_ARMS_FREE | PMU_HB_ARMS_PARKED;
     run_ms(500);
     CHECK(hold()[0] == PMU_HOLD_COVERED);
     W.lx.alive = false;
     run_ms(600);
     CHECK(locked_now() && !saw(&W.bus, PMU_EV_ARMS_HELD) && saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    /* Nobody can measure the standstill of wheels without power: arms that are down end the holding without it. */
+    covered(10);
+    W.lx.alive = false;
+    run_ms(3000);
+    W.lx.alive = true;
+    W.lx.flags = 0;
+    run_ms(500);
+    W.lx.flags = PMU_HB_ARMS_PARKED;
+    run_ms(200);
+    CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0);
     /* Too much current for arms that only hold: seen without the computer as well. */
     covered(10);
     W.lx.alive = false;
@@ -1098,6 +1145,340 @@ static void test_hold_ends(void)
     CHECK(holding());
     run_ms(3000);
     CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && saw(&W.bus, PMU_EV_IDLE_CURRENT));
+}
+
+static uint32_t until(uint8_t state, uint32_t ms)              /* time until this motion state, or more than ms */
+{
+    uint32_t t0 = W.t;
+    while (status()[2] != state && W.t - t0 <= ms) run_ms(10);
+    return W.t - t0;
+}
+
+static void test_drive_switch_on(void)
+{
+    /* The branch gets its power last, and only once it is there the drives count as enabled. */
+    fresh();
+    CHECK(hold()[1] == PMU_DP_OFF && drive_v() < 1);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    while (!W.pins.drive_request && W.t < 60000) {
+        run_ms(10);
+        CHECK(status()[2] == PMU_MS_CHECKING || status()[2] == PMU_MS_ARMING);
+        CHECK(W.board.drive_v < 1);
+    }
+    CHECK(W.board.bus_v > 39 && W.board.bus_up_ms >= 200);     /* the motion gate has passed its checks before */
+    while (W.board.drive_v < 36) {
+        CHECK(status()[2] == PMU_MS_ARMING);
+        run_ms(10);
+    }
+    run_ms(20);
+    CHECK(status()[2] == PMU_MS_ENABLED && hold()[1] == PMU_DP_ON);
+    run_ms(500);
+    CHECK(W.bus.last[PMU_ID_MEAS_IO - 0x300][2] & 16u);        /* ESP_DRIVE_REQUEST */
+
+    fresh();                                                   /* the slowest bootstrap capacitor */
+    W.board.drive_boot_ms = 600;
+    CHECK(enable_reaches_enabled());
+
+    /* Every fault of the switch keeps the drives locked, names itself and has to be acknowledged. */
+    static const struct { size_t field; uint16_t code; } BAD[] = {
+        {offsetof(board_t, drive_stuck), PMU_EV_DRIVE_SWITCH_DEFECT},
+        {offsetof(board_t, drive_adc_high), PMU_EV_DRIVE_SWITCH_DEFECT},
+        {offsetof(board_t, drive_dead), PMU_EV_DRIVE_NO_POWER},
+        {offsetof(board_t, drive_adc_dead), PMU_EV_DRIVE_NO_POWER},
+        {offsetof(board_t, drive_short), PMU_EV_HW_DRIVE_OVERCURRENT},
+    };
+    for (unsigned i = 0; i < sizeof BAD / sizeof *BAD; i++) {
+        fresh();
+        bool *fault = (bool *)((char *)&W.board + BAD[i].field);
+        *fault = true;
+        CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+        run_ms(100);
+        CHECK(until(PMU_MS_LOCKED, 2000) <= 1500 && !W.pins.drive_request && saw(&W.bus, BAD[i].code));
+        run_ms(8000);                                          /* the recording of the event and the discharge of the bus */
+        CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED && (inhibit() & 1u << PMU_INH_FAULT_ACK));
+        *fault = false;
+        command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0);
+        run_ms(5000);
+        CHECK(inhibit() == 0 && enable_reaches_enabled());
+    }
+    /* Enabled again before the bus is empty, because all drives are off: the branch may still be charged as well. */
+    enabled();
+    W.board.fall_v_ms = W.board.drive_fall = 0.0005;
+    command(PMU_CMD_MOTION_STOP_NOW, 0, 0);
+    W.lx.flags = PMU_HB_DRIVES_OFF;
+    run_ms(8000);
+    CHECK(inhibit() == 0 && W.board.drive_v > 30 && enable_reaches_enabled());
+    /* A switch that conducts badly without being asked: the branch comes up slowly and not all the way. */
+    fresh();
+    W.board.drive_leak_v = 0;
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    while (!W.pins.motion_request) run_ms(10);
+    for (int i = 0; i < 30 && W.pins.motion_request; i++) { W.board.drive_v = W.board.drive_leak_v = 0.2 * i; run_ms(10); }
+    CHECK(status()[2] == PMU_MS_LOCKED && saw(&W.bus, PMU_EV_DRIVE_SWITCH_DEFECT) && W.board.drive_v < 4);
+}
+
+static void test_drive_stop(void)
+{
+    /* DRIVE_STOP_NOW takes the power from wheels and lift, the arms work on; MOTION_ENABLE gives it back. */
+    enabled();
+    forget_event(0);
+    CHECK(command(PMU_CMD_DRIVE_STOP_NOW, 0, 0)[2] == PMU_CR_DONE);
+    run_ms(10);
+    CHECK(!W.pins.drive_request && W.pins.motion_request && status()[2] == PMU_MS_ARMS_ONLY && !(status()[3] & PMU_RQ_PARK_ARMS));
+    CHECK(saw(&W.bus, PMU_EV_DRIVE_STOPPED) && W.pins.led_live && W.pins.led_state == PMU_LC_READY);
+    CHECK((inhibit() & 1u << PMU_INH_START_DELAY) && command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);   /* still charged */
+    run_ms(1000);
+    CHECK(hold()[1] == PMU_DP_OFF && inhibit() == 0 && status()[2] == PMU_MS_ARMS_ONLY && W.board.bus_v > 39);
+    CHECK(command(PMU_CMD_DRIVE_STOP_NOW, 1, 0)[2] == PMU_CR_DONE && W.bus.n_events == 1);
+    CHECK(pmu_param_write(&W.app.params, 0x0411, 2000, true, 0) == PMU_PS_OK);     /* motion_warn_ms */
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
+    run_ms(1900);
+    CHECK(status()[2] == PMU_MS_ARMS_ONLY && W.pins.led_state == PMU_LED_MOTION_WARNING && !W.pins.drive_request && W.pins.motion_request);
+    CHECK(until(PMU_MS_ENABLED, 1000) <= 250 && W.board.drive_v > 36 && W.board.armed && W.pins.led_state == PMU_LC_READY);
+    /* An inhibit during the warning cancels it; the arms keep their power. */
+    command(PMU_CMD_DRIVE_STOP_NOW, 2, 0);
+    run_ms(1000);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 1, 0)[2] == PMU_CR_ACCEPTED);
+    run_ms(500);
+    CHECK(W.pins.led_state == PMU_LED_MOTION_WARNING);
+    command(PMU_CMD_DRIVE_STOP_NOW, 3, 0);
+    run_ms(4000);
+    CHECK(status()[2] == PMU_MS_ARMS_ONLY && !W.pins.drive_request && W.pins.motion_request && W.pins.led_state == PMU_LC_READY);
+    /* A recording that can only be written once motion is locked does not stand in the way. A planned stop while the branch
+     * comes up: it stays off. */
+    CHECK(pmu_param_write(&W.app.params, 0x0A01, 1, true, 0) == PMU_PS_OK);        /* rec_trigger_severity: a mere warning */
+    CHECK(pmu_param_write(&W.app.params, 0x0411, 0, true, 0) == PMU_PS_OK);
+    step_inputs(PMU_IN_PC_EFUSE_FAULT_N);
+    run_ms(6000);
+    CHECK(pmu_rec_busy(&W.app.rec) && inhibit() == 0 && command(PMU_CMD_MOTION_ENABLE, 3, 0)[2] == PMU_CR_ACCEPTED);
+    run_ms(20);
+    CHECK(W.pins.drive_request && status()[2] == PMU_MS_ARMS_ONLY);
+    command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
+    run_ms(500);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && !W.pins.drive_request && W.board.drive_v < 15);
+    /* Without the computer: as while driving. */
+    enabled();
+    command(PMU_CMD_DRIVE_STOP_NOW, 0, 0);
+    CHECK(pmu_param_write(&W.app.params, 0x0413, 10, true, 0) == PMU_PS_OK);
+    W.lx.flags = PMU_HB_ARMS_FREE;
+    run_ms(500);
+    W.lx.alive = false;
+    run_ms(600);
+    CHECK(holding());
+    enabled();
+    command(PMU_CMD_DRIVE_STOP_NOW, 0, 0);
+    run_ms(500);
+    W.lx.alive = false;
+    run_ms(600);
+    CHECK(locked_now());
+
+    fresh();                                                   /* locked: nothing to do; being enabled: that ends */
+    W.bus.n_events = 0;
+    CHECK(command(PMU_CMD_DRIVE_STOP_NOW, 0, 0)[2] == PMU_CR_DONE && status()[2] == PMU_MS_LOCKED && W.bus.n_events == 0);
+    for (uint32_t ms = 20; ms <= 400; ms += 95) {
+        fresh();
+        command(PMU_CMD_MOTION_ENABLE, 0, 0);
+        run_ms(ms);
+        CHECK(status()[2] == PMU_MS_CHECKING || status()[2] == PMU_MS_ARMING);
+        command(PMU_CMD_DRIVE_STOP_NOW, 0, 0);
+        run_ms(20);
+        CHECK(locked_now());
+    }
+    /* During a planned stop: wheels and lift at once, the arms go on down; their report is enough then. */
+    enabled();
+    command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
+    run_ms(500);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.drive_request);
+    command(PMU_CMD_DRIVE_STOP_NOW, 0, 0);
+    run_ms(100);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && !W.pins.drive_request && W.pins.motion_request);
+    run_ms(1000);
+    W.lx.flags = PMU_HB_ARMS_PARKED;
+    run_ms(200);
+    CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0);
+}
+
+static void test_drive_switch_fails(void)
+{
+    /* It switches off by itself, or conducts only halfway: the arms go down as planned, a person has to acknowledge. */
+    enabled();
+    W.board.motion_a = 9;
+    run_ms(50);
+    W.board.drive_short = true;
+    run_ms(60);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && (status()[3] & PMU_RQ_PARK_ARMS) && !W.pins.drive_request && W.pins.motion_request);
+    CHECK(abs(event_value(PMU_EV_HW_DRIVE_OVERCURRENT) - 9000) < 200 && !saw(&W.bus, PMU_EV_DRIVE_NO_POWER));
+    W.board.motion_a = 0;
+    run_ms(2000);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED);
+    W.lx.flags = PMU_HB_ARMS_PARKED;
+    run_ms(200);
+    CHECK(locked_now() && (inhibit() & 1u << PMU_INH_FAULT_ACK));
+    enabled();
+    CHECK(pmu_param_write(&W.app.params, 0x0108, 50, true, 0) == PMU_PS_OK);       /* dip_stop_delay_ms: the longest */
+    W.board.batt_v = 30.2;                                     /* undervoltage at U601: no short circuit */
+    W.board.drive_trip = true;
+    run_ms(60);
+    CHECK(saw(&W.bus, PMU_EV_DRIVE_NO_POWER) && !saw(&W.bus, PMU_EV_HW_DRIVE_OVERCURRENT) && !W.pins.drive_request);
+    enabled();
+    W.board.drive_drop_v = 3.4;                                /* less than bus_drop_stop_mv */
+    run_ms(500);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.drive_drop_v = 5;
+    run_ms(10);
+    W.board.drive_drop_v = 0;                                  /* a dip of 10 ms does not count */
+    run_ms(500);
+    CHECK(status()[2] == PMU_MS_ENABLED);
+    W.board.drive_drop_v = 5;
+    run_ms(50);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && !W.pins.drive_request && saw(&W.bus, PMU_EV_DRIVE_NO_POWER));
+
+    /* It does not open when the computer is gone: then everything goes off. On the way within 0.3 s ... */
+    covered(10);
+    W.lx.alive = false;
+    W.board.drive_stuck = true;
+    run_ms(500);
+    uint32_t t0 = until(PMU_MS_LOCKED, 5000);
+    CHECK(t0 >= 200 && t0 <= 420 && !W.pins.motion_request && saw(&W.bus, PMU_EV_DRIVE_SWITCH_DEFECT));
+    /* ... at a standstill within 2 s, ... */
+    covered(10);
+    W.lx.flags = PMU_HB_ARMS_FREE | PMU_HB_MOTION_IDLE;
+    run_ms(300);
+    W.lx.alive = false;
+    W.board.drive_stuck = true;
+    run_ms(500);
+    t0 = until(PMU_MS_LOCKED, 5000);
+    CHECK(t0 >= 1800 && t0 <= 2150 && saw(&W.bus, PMU_EV_DRIVE_SWITCH_DEFECT));
+    /* ... and also if it keeps the branch at 25 V: wheels could go on turning with that. */
+    covered(10);
+    W.board.drive_leak_v = 25;
+    W.lx.alive = false;
+    run_ms(500);
+    t0 = until(PMU_MS_LOCKED, 5000);
+    CHECK(t0 >= 1800 && t0 <= 2600 && saw(&W.bus, PMU_EV_DRIVE_SWITCH_DEFECT));
+    /* It closes again by itself while the arms hold. */
+    covered(10);
+    W.lx.alive = false;
+    run_ms(5000);
+    CHECK(holding());
+    W.board.drive_stuck = true;
+    CHECK(until(PMU_MS_LOCKED, 1000) <= 50 && saw(&W.bus, PMU_EV_DRIVE_SWITCH_DEFECT));
+    /* The largest lift converter with drives at rest empties at 0.3 V per second: that is an open switch. */
+    covered(10);
+    W.lx.flags = PMU_HB_ARMS_FREE | PMU_HB_MOTION_IDLE;
+    run_ms(300);
+    W.board.drive_fall = 0.0003;
+    W.lx.alive = false;
+    run_ms(60000);
+    CHECK(holding() && drive_v() > 20 && hold()[1] == PMU_DP_ON);
+    covered(10);
+    W.lx.flags = PMU_HB_ARMS_FREE | PMU_HB_MOTION_IDLE;
+    run_ms(300);
+    W.board.drive_fall = 0.0001;                               /* slower than that: something feeds it */
+    W.lx.alive = false;
+    run_ms(500);
+    CHECK(until(PMU_MS_LOCKED, 5000) <= 2150);
+    /* No measurement: nothing proves that the wheels have lost their power. */
+    covered(10);
+    W.board.drive_adc_high = true;
+    W.lx.alive = false;
+    run_ms(500);
+    CHECK(until(PMU_MS_LOCKED, 5000) <= 420);
+    /* After DRIVE_STOP_NOW it is watched just as well: a wheel that cannot be stopped goes off, whatever it takes. */
+    enabled();
+    W.board.drive_stuck = true;
+    command(PMU_CMD_DRIVE_STOP_NOW, 0, 0);
+    CHECK(until(PMU_MS_LOCKED, 1000) <= 350 && saw(&W.bus, PMU_EV_DRIVE_SWITCH_DEFECT));
+
+    /* Emergency stop: request and gate go at once, whatever the state. */
+    enabled();
+    W.board.permit = false;
+    run_ms(20);
+    CHECK(locked_now() && saw(&W.bus, PMU_EV_PERMIT_LOOP_OPEN));
+    run_ms(600);
+    CHECK(!(W.bus.last[PMU_ID_MEAS_IO - 0x300][2] & 18u) && !W.app.mo.dr.request);
+}
+
+/* What must never happen, in whatever order commands, crashes, restarts and faults of the switch come: random runs of the
+ * real firmware against the board, judged from outside by what the computer has sent and what the pins do. */
+static uint32_t dice_state;
+static uint32_t dice(uint32_t n) { dice_state = dice_state * 1664525u + 1013904223u; return (dice_state >> 8) % n; }
+
+static void test_random_runs(uint32_t runs)
+{
+    static const uint8_t STATES[] = {PMU_LC_READY, PMU_LC_READY, PMU_LC_OPERATING, PMU_LC_READY_LIMITED, PMU_LC_SHUTTING_DOWN,
+                                     PMU_LC_FAULT, PMU_LC_BOOTING, PMU_LC_SELF_TEST};
+    int seen[PMU_MS_ARMS_ONLY + 1] = {0}, held_well = 0, stuck_seen = 0;
+    for (uint32_t run = 0; run < runs; run++) {
+        dice_state = 7919u * (run + 1);
+        fresh();
+        int32_t hold_min = dice(4) ? 10 : 0, warn_ms = dice(2) ? 0 : 500;
+        CHECK(pmu_param_write(&W.app.params, 0x0413, hold_min, true, 0) == PMU_PS_OK);
+        CHECK(pmu_param_write(&W.app.params, 0x0411, warn_ms, true, 0) == PMU_PS_OK);
+        W.lx.park_ms = dice(2) ? 1500 : 0;
+        bool was_up = true, excused = false, asked = false, request = false, *fault = NULL;
+        uint32_t asked_ms = 0, live_ms = 0, sag_ms = 0;
+        for (int i = 0; i < 6000; i++) {
+            if (!dice(40)) {
+                bool *const FAULTS[] = {&W.board.drive_stuck, &W.board.drive_short, &W.board.drive_dead, &W.board.drive_adc_high};
+                switch (dice(16)) {
+                case 0: W.lx.alive = false; break;
+                case 1: case 2: W.lx.alive = true; W.lx.state = STATES[dice(8)]; break;
+                case 3: case 4: W.lx.alive = true; W.lx.state = PMU_LC_READY; break;
+                case 5: case 6: W.lx.flags = (uint8_t)(dice(4) * PMU_HB_MOTION_IDLE | (dice(3) ? PMU_HB_ARMS_FREE : 0)); break;
+                case 7: case 8: case 9:
+                    if (command(PMU_CMD_MOTION_ENABLE, (uint8_t)i, (uint8_t)(i >> 8))[2] == PMU_CR_ACCEPTED && !asked) {
+                        asked = true;
+                        asked_ms = W.t;
+                    }
+                    break;
+                case 10: command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0); break;
+                case 11: command(dice(2) ? PMU_CMD_MOTION_STOP_NOW : PMU_CMD_DRIVE_STOP_NOW, 0, 0); break;
+                case 12: W.board.permit = dice(3) != 0; break;
+                case 13:                                       /* one fault of the switch at a time, or none */
+                    if (fault) *fault = false;
+                    fault = dice(2) ? FAULTS[dice(4)] : NULL;
+                    if (fault) *fault = true;
+                    break;
+                default: command(PMU_CMD_FAULT_ACKNOWLEDGE, (uint8_t)i, (uint8_t)(i >> 8)); W.board.permit = true; break;
+                }
+            }
+            bool up = W.t - W.lx.sent_ms <= 500 && knows_robot(W.lx.sent_state);
+            if (!up && was_up) excused = hold_min && (W.lx.known & PMU_HB_ARMS_FREE) && !(W.lx.known & PMU_HB_ARMS_PARKED);
+            if (up && status()[2] != PMU_MS_HOLDING && !W.app.mo.held) excused = false;
+            was_up = up;
+            run_ms(10);
+            uint8_t ms = status()[2];
+            if (ms <= PMU_MS_ARMS_ONLY) seen[ms]++;
+            bool dead = W.t - W.lx.sent_ms > 520 || (W.t - W.lx.sent_ms > 20 && !up);
+            CHECK(!W.pins.drive_request || W.pins.motion_request);
+            CHECK(!dead || !W.pins.drive_request);             /* no computer: no power for wheels and lift */
+            /* ... and none for the arms unless they were free and up */
+            CHECK(!dead || !W.pins.motion_request || excused || W.app.mo.held);
+            if (W.app.mo.held) held_well += ms == PMU_MS_HOLDING;
+            CHECK(!W.app.mo.held || !W.pins.drive_request);
+            CHECK(W.board.permit || !(W.pins.motion_request || W.pins.drive_request) || W.t - live_ms <= 30);
+            if (W.board.permit) live_ms = W.t;
+            if (W.pins.drive_request && !request) {            /* only after a new enable and its warning */
+                CHECK(asked && W.t - asked_ms >= (uint32_t)warn_ms);
+                asked = false;
+            }
+            request = W.pins.drive_request;
+            if (ms == PMU_MS_LOCKED || ms == PMU_MS_HOLDING || ms == PMU_MS_STOPPING_PLANNED) asked = false;
+            /* Off means off: an open switch, or nothing at all has power. */
+            if (request || !W.board.gate || W.board.drive_v < 15) sag_ms = W.t;
+            else if (fault == &W.board.drive_stuck) stuck_seen++;
+            CHECK(W.t - sag_ms <= 2100);
+            CHECK(ms != PMU_MS_ENABLED || W.board.drive_v > W.board.bus_v - 6 || W.board.drive_trip || W.board.drive_dead || W.board.drive_adc_high);
+        }
+    }
+    printf("%u random minutes, cycles in each motion state:", runs);
+    for (int k = 0; k <= PMU_MS_ARMS_ONLY; k++) {
+        printf(" %d", seen[k]);
+        CHECK(seen[k] > 5 * (int)runs);
+    }
+    printf("; holding %d, switch stuck %d\n", held_well, stuck_seen);
+    CHECK(held_well > 5 * (int)runs && stuck_seen > (int)runs / 10);
 }
 
 static void test_chopper_missing(void)
@@ -1124,7 +1505,7 @@ static void test_chopper_missing(void)
     command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0);
     run_ms(100);
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
-    run_ms(400);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.board.chopper_works = false;
     run_ms(250);
@@ -1611,7 +1992,7 @@ static void test_charging_in_app(void)
     world_init();
     run_start();
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
-    run_ms(400);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED);
     W.board.charge_a = 2.0;                                    /* robot drives onto the station */
     run_ms(400);
@@ -1755,7 +2136,7 @@ static void test_inputs_twice(void)
     world_init();
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(400);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED);
     step_inputs(PMU_IN_MAIN_FAULT_N | PMU_IN_PERMIT | PMU_IN_BUTTON_INT_N);
     run_ms(100);
@@ -1933,7 +2314,7 @@ static void test_update_transfer(void)
     pmu_app_set_update(&W.app, &PORT, PMU_BOOT_NORMAL, 0);
     run_start();
     command(PMU_CMD_MOTION_ENABLE, 0, 0);
-    run_ms(400);
+    run_ms(600);
     CHECK(status()[2] == PMU_MS_ENABLED);
     CHECK(begin(sizeof IMAGE, image_sha, 0x00010200) == PMU_US_NOT_LOCKED);        /* FW-82: motion runs */
     command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0);
@@ -2128,8 +2509,13 @@ static void test_linux_lost_poweroff(void)
     CHECK(!W.pins.main_hold && saw(&W.bus, PMU_EV_POWER_OFF));
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc > 1) {                                            /* test_app <minutes>: only the random runs, beside the others */
+        test_random_runs((uint32_t)atoi(argv[1]));
+        printf("%d checks, %d failures\n", checks, failures);
+        return failures ? EXIT_FAILURE : EXIT_SUCCESS;
+    }
     test_start_enable_planned_stop();
     test_arms_first();
     test_current_too_high();
@@ -2148,6 +2534,9 @@ int main(void)
     test_arms_hold_without_computer();
     test_computer_comes_back();
     test_hold_ends();
+    test_drive_switch_on();
+    test_drive_stop();
+    test_drive_switch_fails();
     test_chopper_missing();
     test_enable_on_short();
     test_chopper_supervision();

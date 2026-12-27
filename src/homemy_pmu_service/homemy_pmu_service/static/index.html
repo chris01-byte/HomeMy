@@ -30,6 +30,7 @@
 <div id="stopbar">
   <button data-cmd="MOTION_STOP_NOW" class="danger">Sofort stoppen</button>
   <button data-cmd="MOTION_STOP_PLANNED">Geordnet stoppen</button>
+  <button data-cmd="DRIVE_STOP_NOW">Nur Räder und Lift aus</button>
   <span class="muted">Kein Not-Halt: bei Gefahr den Stopp-Taster am Roboter benutzen. Nach jedem Stopp kann das Programm wieder freigeben.</span>
   <strong id="cmdResult" role="status"></strong>
   <button id="relogin" class="hidden">Anmeldung abgelaufen: nur ansehen und stoppen. Neu anmelden</button>
@@ -49,7 +50,7 @@
 <section id="overview" class="tab">
   <div class="grid">
     <div class="card"><h3>PMU</h3><div id="pmuState" class="big">–</div><div id="stages" class="muted"></div></div>
-    <div class="card"><h3>Antriebe</h3><div id="motionState" class="big">–</div><ul id="inhibit" class="list"></ul><p id="baseLock" class="muted"></p><p id="lastEnable" class="muted"></p></div>
+    <div class="card"><h3>Antriebe</h3><div id="motionState" class="big">–</div><ul id="inhibit" class="list"></ul><p id="power" class="muted"></p><p id="lastEnable" class="muted"></p></div>
     <div class="card"><h3>Bitten an Linux</h3><ul id="requests" class="list"></ul></div>
   </div>
   <div class="grid meas" id="meas"></div>
@@ -171,6 +172,7 @@
       <label><input type="checkbox" data-flag="MOTION_IDLE" checked> keine Bewegung angefordert</label>
       <label><input type="checkbox" data-flag="ARMS_PARKED" checked> Arme abgelegt</label>
       <label><input type="checkbox" data-flag="DRIVES_OFF"> Antriebe abgeschaltet</label>
+      <label><input type="checkbox" data-flag="ARMS_FREE"> Arme frei</label>
       <label><input type="checkbox" id="linuxPark" checked> legt die Arme ab, wenn die PMU darum bittet (4 s)</label>
       <button id="linuxApply">Übernehmen</button>
     </div>
@@ -190,6 +192,8 @@
       <label><input type="checkbox" data-simtoggle="permit" data-invert="1"> Not-Halt-Schleife offen</label>
       <label><input type="checkbox" data-simtoggle="chopper" data-invert="1"> Chopper ausgefallen</label>
       <label><input type="checkbox" data-simtoggle="stuck"> Motion-Schalter klemmt</label>
+      <label><input type="checkbox" data-simtoggle="drive_stuck"> Schalter für Räder und Lift klemmt</label>
+      <label><input type="checkbox" data-simtoggle="drive_short"> Kurzschluss im Kabel der Räder</label>
       <label><input type="checkbox" data-simtoggle="fault motion_flt"> Überstrom Motion-Gate</label>
       <label><input type="checkbox" data-simtoggle="fault chop_fault"> Chopper-Fehler</label>
       <label><input type="checkbox" data-simtoggle="fault pc_efuse"> PC-Sicherung ausgelöst</label>

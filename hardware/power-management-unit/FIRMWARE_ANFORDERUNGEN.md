@@ -2,7 +2,7 @@
 
 **Arbeitsdokument, wird fortgeführt.** Begonnen am 2026-12-06. Es sammelt, was die Firmware können muss und was sie über die Platine wissen muss. Verbindliche Zahlen stehen in `requirements.yaml`; wo dieses Dokument davon abweicht, ist es als offen markiert. Umsetzung: `../../firmware/pmu-esp32/`.
 
-Stand der Platine: Revision A4 (`rev-a4-layout-280x260/`). Frühere Revisionen haben andere Bauteilwerte in der Messkette; Firmware und Platine müssen zusammenpassen, die Firmware meldet ihre Platine als `hardware_revision` (0x0005). „ab A3“ in diesem Dokument gilt auch für A4.
+Stand der Platine: Revision A5 (`rev-a5-layout-280x260/`), das ist A4 mit einem eigenen Schalter für Räder und Lift. Frühere Revisionen haben andere Bauteilwerte in der Messkette; Firmware und Platine müssen zusammenpassen, die Firmware meldet ihre Platine als `hardware_revision` (0x0005). „ab A3“ in diesem Dokument gilt auch für A4 und A5.
 
 ## 1. Grundsatz
 
@@ -47,8 +47,9 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 | Nr. | Anforderung | Quelle |
 |---|---|---|
 | FW-20 | `ESP_WDI` wird nur aus der überwachten Hauptschleife bedient und nur, solange ein gültiges Lebenszeichen von Linux vorliegt. Bleibt es aus, sperrt die Hardware Motion nach 1,36–1,84 s. | A16 |
-| FW-21 | Lebenszeichen von Linux alle 100 ms; nach 500 ms ohne Lebenszeichen sperrt die Firmware Motion (Startwerte); nach `linux_lost_poweroff_min` (10 min) schaltet sie ab. | A16, Entscheidung 2026-12-19 |
-| FW-22 | Arme halten ohne Rechner: Hat Linux gemeldet, dass Räder und Lift gesperrt sind (`BASE_LOCKED`), und fällt dann das Lebenszeichen oder die Bereitschaft weg, bleibt Motion eingeschaltet, die Firmware bedient `ESP_WDI` weiter und bittet um das Ablegen der Arme. Ende mit abgelegten Armen, mit jedem anderen Stoppgrund, spätestens nach `arms_hold_max_min`. Startwert 0: aus. Ablauf und Prüfungen: `contracts/hardware/pmu-arms-hold.md`. | Entscheidung 2026-12-27 |
+| FW-21 | Lebenszeichen von Linux alle 100 ms; nach 500 ms ohne Lebenszeichen sperrt die Firmware Motion (Startwerte; Ausnahme FW-22); nach `linux_lost_poweroff_min` (10 min) schaltet sie ab. | A16, Entscheidung 2026-12-19 |
+| FW-22 | Arme halten ohne Rechner: Fällt das Lebenszeichen oder die Bereitschaft weg, verlieren Räder und Lift immer sofort ihren Strom (FW-23). Hat Linux zuletzt gemeldet, dass die Arme frei stehen (`ARMS_FREE`), bleibt das Motion-Gate offen, die Firmware bedient `ESP_WDI` weiter und bittet um das Ablegen der Arme. Ende mit abgelegten Armen, mit jedem anderen Stoppgrund, spätestens nach `arms_hold_max_min`. Startwert 0: aus. Ablauf und Prüfungen: `contracts/hardware/pmu-arms-hold.md`. | Entscheidung 2026-12-27 |
+| FW-23 | Eigener Schalter für Räder und Lift (ab A5): Er schließt als Letztes, wenn das Motion-Gate alle Prüfungen bestanden hat; erst mit Spannung am Zweig gelten die Antriebe als freigegeben. Er beweist jedes Mal, dass er offen war und dass er öffnet. Löst er aus oder fehlt die Spannung, gehen Räder und Lift aus und die Arme werden abgelegt; öffnet er nicht, geht sofort alles aus. Der Befehl DRIVE_STOP_NOW nimmt nur Rädern und Lift den Strom. | Entscheidung 2026-12-27, Vertrag `pmu-arms-hold.md` |
 
 ### Messen
 
@@ -147,15 +148,16 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Ruhestromprüfung (FW-52): Haltestrom im Stillstand messen. Ob keine Bewegung angefordert ist, meldet Linux im Lebenszeichen (Kennzeichen MOTION_IDLE, Vertrag). Liegt der Haltestrom nahe 13 A, schützt die Prüfung den Lift-Abgang nicht. Zu prüfen: Melden die Antriebe ihren Strom über CAN, kann die Firmware ihn mit dem Motion-Strom vergleichen und einen Leitungsfehler auch während der Bewegung erkennen.
 - Ladeerkennung: Projekt Ladestation; LED-Anzeige für „Laden“ offen.
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält. Lift und Räder halten ohne Strom, Spindel und Getriebe sind selbsthemmend (Projektinhaber, 2026-12-25).
-- Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen.
+- Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen. Ebenso die der Räder und des Lifts (FW-23), im Stand und mit drehenden Rädern.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
-- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
+- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md` (für A5 mit Zusatz). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
 
 ## Änderungsverlauf
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-27 | Platine A5: FW-23 neu, FW-22 ohne die Fahrsperre: Räder und Lift verlieren immer ihren Strom, freie Arme behalten ihren; ausgeschaltet. |
 | 2026-12-27 | FW-22: Arme halten ohne Rechner, solange Räder und Lift gesperrt sind; ausgeschaltet. Der Hauptschalter öffnet nach „Linux fährt aus“ erst, wenn Motion gesperrt ist. |
 | 2026-12-25 | Arme zuerst ablegen, wo die Zeit reicht: FW-50, FW-52, FW-93 und der zu warme Hauptschalter stoppen geordnet; Höchstzeit 20 s (FW-64), Frist für das Herunterfahren 100 s (FW-12). FW-15: Das Blitzen endet nach 5 s, dann loslassen. |
 | 2026-12-23 | FW-15: Taster 3 s Warnung, 5 s aus. FW-69. Akkustufen angehoben, FW-16. FW-64 erweitert, FW-50: Mittelwert, FW-93: fehlendes Signal stoppt geordnet. |

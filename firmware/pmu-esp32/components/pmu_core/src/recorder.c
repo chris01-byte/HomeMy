@@ -27,7 +27,8 @@ void pmu_rec_encode_sample(const pmu_rec_sample_t *s, uint8_t o[PMU_REC_SAMPLE_S
     o[20] = (uint8_t)((s->pmu_state & 0x0Fu) | ((s->led_state & 0x0Fu) << 4));
     o[21] = (uint8_t)((s->motion_state & 0x0Fu) | ((s->uv_stage & 3u) << 4) | ((s->t_stage & 3u) << 6));
     o[22] = s->requests;
-    o[23] = (uint8_t)((s->i_stage & 3u) | ((s->outputs & 0x0Fu) << 2));
+    o[23] = (uint8_t)((s->i_stage & 3u) | ((s->outputs & 0x1Fu) << 2));
+    put16(o + 24, s->drive_mv);
 }
 
 void pmu_rec_init(pmu_recorder_t *r, pmu_log_storage_t trend, uint32_t firmware_version, uint32_t table_crc,
@@ -98,7 +99,7 @@ static void header(const pmu_recorder_t *r, uint8_t h[PMU_REC_HEADER_SIZE])
 {
     memset(h, 0, PMU_REC_HEADER_SIZE);
     put32(h, PMU_REC_MAGIC);
-    put16(h + 4, 1);                                   /* format */
+    put16(h + 4, 2);                                   /* format; 1: without the voltage for wheels and lift */
     put16(h + 6, PMU_REC_SAMPLE_SIZE);
     put32(h + 8, r->trigger_seq);
     put16(h + 12, r->trigger_code);

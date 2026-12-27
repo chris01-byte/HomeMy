@@ -13,3 +13,4 @@ foreach(t test_core test_logic test_app test_recorder test_battery test_update t
     target_link_libraries(${t} pmu_core)
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
+add_test(NAME test_app_random COMMAND test_app 100)      # random runs, 100 minutes of the PMU
