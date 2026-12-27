@@ -116,9 +116,11 @@ Außerdem: Nach dem Anstecken des Akkus 3 s warten. Nach einem Fehlstart 6 s. Un
 
 ## 17. Vor Schritt 2 der Arm-Regel: zwei Versuche
 
+**Schritt 2 ruht seit dem 2026-12-27:** Die Räder fahren weiter mit Drehzahlbefehlen und bleiben ohne Rechner nicht stehen. Versuch 17.2 entfällt deshalb vorerst, 17.1 bleibt sinnvoll.
+
 Erst wenn beide bestanden sind, darf die PMU den Strom bei einem Rechnerausfall anlassen ([Entscheidung](../../../docs/decisions/2026-12-25-arms-go-down-first.md)). Beide nur mit ausdrücklicher Freigabe und einer anwesenden Person am Netzteil, ohne PMU und ohne Roboterarm.
 
 | Nr. | Versuch | Soll |
 |---|---|---|
 | 17.1 | **Ein Armmotor auf dem Tisch** mit `tools/haltetest` aus dem Arm-Projekt, höchstens 1 Nm. Während er hält: Programm beenden, CAN-Stecker ziehen, Rechner hart ausschalten, je zehnmal | Die Marke an der Welle bleibt stehen, mindestens 10 min; Wicklungstemperatur aufschreiben. Lässt er auch nur einmal los: Schritt 2 entfällt. **Stand 2026-12-25:** ein RS02 (J1 bis J4) hielt einmal 70 s mit gezogenem USB-Kabel, 0,02° daneben; RS00 (J5, J6), längere Dauer und Wiederholungen offen |
-| 17.2 | **Räder und Lift.** Am Tisch gemessen (2026-12-26, [`tools/radmotortest`](../../../tools/radmotortest/README.md)): Mit Drehzahlbefehlen dreht ein ESS23-RS ohne Signal weiter, in kurzen Positionsschritten bleibt er von selbst stehen. Deshalb **zuerst das Fahrprogramm auf Schritte umstellen** (`contracts/ros/motion-control.md`). Dann der Roboter aufgebockt, Räder frei, Lift ohne Last in der Mitte. Bei langsamer Bewegung: Fahrprogramm mit `kill -9` beenden, USB-Stecker ziehen, Rechner hart ausschalten, je zehnmal. Der Strom der Motoren bleibt an; am Motor stecken Strom und Daten in einem Stecker | Alles steht in höchstens 0,5 s; Zeit aufschreiben |
+| 17.2 | **Räder und Lift.** Am Tisch gemessen (2026-12-26, [`tools/radmotortest`](../../../tools/radmotortest/README.md)): Mit Drehzahlbefehlen dreht ein ESS23-RS ohne Signal weiter. **Entfällt, solange das Fahrprogramm Drehzahlen befiehlt** (`contracts/ros/motion-control.md`). Sonst: der Roboter aufgebockt, Räder frei, Lift ohne Last in der Mitte. Bei langsamer Bewegung: Fahrprogramm mit `kill -9` beenden, USB-Stecker ziehen, Rechner hart ausschalten, je zehnmal. Der Strom der Motoren bleibt an; am Motor stecken Strom und Daten in einem Stecker | Alles steht in höchstens 0,5 s; Zeit aufschreiben |
