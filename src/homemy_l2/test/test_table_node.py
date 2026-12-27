@@ -402,6 +402,23 @@ def test_an_order_that_nobody_confirms_any_more_ends_it(caller):
     assert status == GoalStatus.STATUS_ABORTED and "order" in result.error_msg
 
 
+def test_says_with_every_command_that_it_needs_no_map(caller):
+    """Beside an open cupboard door the position on the map was trusted no longer, and the motion gate let the robot neither on nor
+    away (whole software, 2026-12-27)."""
+    c, steers = caller(), []
+    c.me.create_subscription(Bool, "table_approach/steers", lambda m: steers.append((time.monotonic(), m.data)), 50)
+    for kind in (DockRobot, UndockRobot):
+        steers.clear()
+        goal = c.ask(kind)
+        c.spin(lambda: len(steers) > 20)
+        assert all(data for _, data in steers) and steers[-1][0] - steers[0][0] < 2.0
+        goal.cancel_goal_async()
+        c.result(goal)
+        ended = time.monotonic() + 0.1                  # the last one may still be on its way
+        c.spin(lambda: time.monotonic() > ended + 0.4)
+        assert steers[-1][0] < ended
+
+
 def test_can_be_canceled(caller):
     c = caller()
     goal = c.ask()

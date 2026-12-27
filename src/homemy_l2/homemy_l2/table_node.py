@@ -86,6 +86,7 @@ class TableNode(Node):
         self.table = self._remembered()             # the edge of the last table, None once the robot can turn again
         self.command_pub = self.create_publisher(Twist, "cmd_vel_nav_raw", 1)
         self.ahead_pub = self.create_publisher(Bool, "table_approach/right_ahead", 5)       # for the stop latch
+        self.steers_pub = self.create_publisher(Bool, "table_approach/steers", 5)           # for the motion gate
         self.stands, self.beside, self.asked = None, None, []       # at a table: (where, m to its edge, SpaceBeside); what it sees there now
         self.space_pub = self.create_publisher(PolygonStamped, "l2/table_space", 5)         # for the arm
         self.space_state_pub = self.create_publisher(String, "l2/table_space/state", 5)
@@ -378,6 +379,7 @@ class TableNode(Node):
         command = Twist()
         command.linear.x, command.angular.z = float(linear), float(turning)
         self.sent.append((command.linear.x, command.angular.z))
+        self.steers_pub.publish(Bool(data=True))    # by the edge and the wheels: it needs no trusted position on the map
         self.command_pub.publish(command)
 
     def _say(self, state):

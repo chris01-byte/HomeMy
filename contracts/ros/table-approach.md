@@ -19,6 +19,7 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | `/table_approach/surface` | `geometry_msgs/PoseStamped` in `odom`, latched | the surface at which the robot stands or that it has left last: a point of its edge, z its measured height. Empty frame: none. `l2/table_edge` then measures only this one, so that in a shelf the arm gets the same board |
 | `/l2/table_space` | `geometry_msgs/PolygonStamped` in `base_footprint`, while the robot stands there and somebody listens | how much room the arms have beside the robot, see below; the arm's `flaeche/platz` |
 | `/l2/table_space/state` | `std_msgs/String`, the same | `ok`, or why nothing is said about the room |
+| `/table_approach/steers` | `std_msgs/Bool`, 20 Hz with every command, silent otherwise | for the motion gate: always true. It steers by the edge and the wheels, the place was converted at the start, so on its way there and back it needs no trusted position on the map. Older than 0.3 s it says nothing |
 | `/table_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch: a table stands right ahead, so the robot has come straight |
 
 Goal of `/table_approach`:
@@ -94,6 +95,7 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 - From 1 m away the L2 sees only the front of a worktop, not its top. So it drives up to 0.50 m before anything whose front ends at a table's height, such as the back of a chair or a sofa, and refuses it only there. If the height is named, an open front is enough from afar: above that height nothing may close it.
 - **In a shelf** the board needs at least 20 cm of its front that are not hidden by things flush with it, and the next board at least 26 cm away. A height that is wrong by more than 7 cm finds nothing, or another board.
 - Closed doors beside the board stand 2 to 4 cm in front of its edge, their handles up to 7 cm. They are no obstacle here, and nobody tells the arm about them.
+- The approach itself needs no map, but the motion gate stays shut while the position on it is not trusted. Beside an open cupboard door that happens ([decision](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
 - On the way back the stop latch follows the way that the robot has come. `/table_approach` ends with 0.7 m straight ahead, so `/table_leave` goes straight back. If a person has driven the robot there by hand along a curve, it goes back along that curve.
 - After a restart, or when a person has driven the robot to a table by hand, it leaves only while the small LiDAR sees the rear. That sees one height, 0.16 m: lower things and an open drawer behind the robot are touched at 5 cm/s.
 
