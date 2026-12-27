@@ -211,7 +211,7 @@ Einzelheiten: `src/homemy_lidar_bringup/README.md`. Der Roboter steht still. Nä
 ros2 run homemy_lidar_bringup lidar_check stats --topic /scan_raw
 ```
 
-Erwartet: etwa 10 Hz, wechselnde Strahlenzahl um 2160.
+Erwartet: etwa 10 Hz, wechselnde Strahlenzahl um 2160. Am Ende zählt es, wie oft der Sensor danebenmisst: „verlorene Strahlen“ und „Punkte in der Luft“ neben Kanten. Die Simulation rechnet mit 5 % und 50 %, beides nur angenommen. Bitte die echten Zahlen notieren: Liegen sie deutlich höher, war sie zu gnädig (`EDGES` und `LOST` in `src/homemy_simulation/homemy_simulation/lidar_faults.py`).
 
 **Wie er eingebaut ist, verraten die eigenen Streben:**
 

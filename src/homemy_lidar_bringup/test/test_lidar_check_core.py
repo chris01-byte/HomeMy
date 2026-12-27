@@ -169,3 +169,30 @@ def test_the_robots_own_parts_are_never_the_target():
     ranges[np.abs(ANGLES + 92.0) < 12.0] = 0.70             # the box straight ahead of the robot
     bearing, distance = core.nearest_target(ANGLES, ranges)
     assert abs(bearing + 92.0) < 12.5 and distance == pytest.approx(0.70)
+
+
+def room(air, lost, count=100, seed=5):
+    """A wall that the beams meet at every angle, and in front of it eight things with sharp edges. At an edge every second beam sees both
+    surfaces with ``air`` 0.5, ``lost`` of all beams bring nothing back."""
+
+    angles, rng = grid_angles(2160), np.random.default_rng(seed)
+    true = np.minimum(2.0 / np.maximum(np.abs(np.cos(angles)), 1e-6), 3.0 / np.maximum(np.abs(np.sin(angles)), 1e-6))
+    for number in range(8):
+        true[100 + number * 250:160 + number * 250] = 0.7 + 0.1 * number
+    beside = np.stack([np.roll(true, k) for k in (-2, -1, 1, 2)]) - true
+    other = np.take_along_axis(beside, np.abs(beside).argmax(axis=0)[None], axis=0)[0]
+    field = true + (rng.random((count, 2160)) < air) * rng.random((count, 2160)) * other + rng.normal(0.0, 0.01, (count, 2160))
+    return np.where(rng.random((count, 2160)) < lost, np.nan, field)
+
+
+@pytest.mark.parametrize("air, lost", [(0.0, 0.0), (0.5, 0.05), (0.2, 0.15), (0.8, 0.02)])
+def test_it_counts_how_often_the_sensor_measures_wrong(air, lost):
+    found = core.measuring_faults(room(air, lost), 0.02, 25.0)
+    assert found["edges"] == 16
+    assert found["air"] == pytest.approx(air, abs=0.05) and found["lost"] == pytest.approx(lost, abs=0.01)
+
+
+def test_where_nothing_can_be_counted_it_says_nothing():
+    assert core.measuring_faults(np.full((20, 360), np.nan), 0.02, 25.0) == {"lost": None, "air": None, "edges": 0}
+    found = core.measuring_faults(np.full((20, 360), 2.0), 0.02, 25.0)
+    assert found == {"lost": 0.0, "air": None, "edges": 0}
