@@ -269,12 +269,12 @@ edge and room (`roboterarm_planning/flaeche_lesen.py`, arm repository 6b161e0):
 At most 0.6° askew. All three went straight back to 69 cm, where the arm hears the edge to within 1 cm, and on with Nav2.
 `tischfahrt.py schrank` is a cupboard like the first, and from there the robot drives on into the hall. In 4 of 5 drives it did not
 come away, because localization lost its trust beside the open door. Since that knows open cupboards
-([decision](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), it came away in all of 5. The arm that HomeMy binds in
-(58f0805) heard: edge 30.7 to 31.2 cm, board 0.620 m, free up to 80 cm to the left and 59 to 62 cm to the right. True were 30.6 to
-30.9 cm, 0.620 m, and the door at 61 to 63 cm.
+([decision](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), it came away in all of 6. There the edge was
+sent as 30.7 to 31.4 cm, the board as 0.620 m, and the room as 80 cm to the left and 59 to 62 cm to the right. True were 30.6 to
+31.1 cm, 0.620 m, and the door at 61 to 63 cm. In one of them the reader of the arm that HomeMy binds in (58f0805) asked, and got the same.
 
-`tischfahrt.py daneben`: at the kitchen table somebody steps to the left of the robot, 0.69 m beside its middle. The arm hears 80 cm,
-41 cm while he stands there, and 80 cm as soon as he has gone.
+`tischfahrt.py daneben`: at the kitchen table somebody steps to the left of the robot, 0.69 m beside its middle. The arm's reader gets
+80 cm, 43 cm while he stands there, and 80 cm as soon as he has gone.
 
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
 40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).

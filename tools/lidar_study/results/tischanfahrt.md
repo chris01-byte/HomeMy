@@ -88,7 +88,7 @@ Behobene Fehler:
 | Ein Griff hielt ihn wenige Millimeter zu früh auf | fuhr bis zu dreimal zurück und wieder hin, in 5 von 24 Fahrten an einem Schrank |
 | Er fuhr los, während er sich noch gerade drehte | 5° schief unterwegs und erst 0,62 m vor der Kante wieder gerade, in der ganzen Simulation am Küchentisch |
 
-**In der ganzen Simulation** (`tischfahrt.py schrank`): Neben einer offenen Schranktür verlor die Ortung das Vertrauen, und er kam in 4 von 5 Fahrten nicht mehr weg. Seit die Ortung offene Schränke kennt ([Entscheidung](../../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), kommt er in 5 von 5 Fahrten von selbst weg und bis in den Flur.
+**In der ganzen Simulation** (`tischfahrt.py schrank`): Neben einer offenen Schranktür verlor die Ortung das Vertrauen, und er kam in 4 von 5 Fahrten nicht mehr weg. Seit die Ortung offene Schränke kennt ([Entscheidung](../../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), kommt er in 6 von 6 Fahrten von selbst weg und bis in den Flur.
 
 ## Jemand tritt neben ihn
 
@@ -105,7 +105,7 @@ Was neben und hinter den Schultern liegt, weiß HomeMY nur vom Heranfahren. Seit
 
 Ohne die Regel, dass sechs Strahlen nebeneinander auf ihn treffen müssen, gab es mit diesem LiDAR in 3 von 100 Umläufen Fehlalarm.
 
-**In der ganzen Simulation am Küchentisch** (`tischfahrt.py daneben`): Vorher hört der Arm auf beiden Seiten 80 cm. Jemand kommt durch die Küchentür und bleibt 69 cm links neben der Mitte des Roboters stehen, der Arm hört links 41 cm. Er geht wieder, der Arm hört 80 cm.
+**In der ganzen Simulation am Küchentisch** (`tischfahrt.py daneben`): Vorher hört der Arm auf beiden Seiten 80 cm. Jemand kommt durch die Küchentür und bleibt 69 cm links neben der Mitte des Roboters stehen, der Arm hört links 41 bis 43 cm. Er geht wieder, der Arm hört 80 cm. Gefragt hat auch das Leseprogramm des Arms selbst (58f0805).
 
 **Grenze:** Eine Strebe im Sockel verdeckt schräg hinter jeder Schulter einen 14° breiten Streifen. Wer dort hineingeht, wurde vorher daneben gesehen und gilt bis zu eine Minute lang als anwesend. Unbemerkt bleibt nur, wer genau in diesem Streifen von weitem herankommt. Eine Hand, die jemand von weiter weg hereinstreckt, sieht der kleine LiDAR nicht.
 
