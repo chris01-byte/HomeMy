@@ -17,13 +17,14 @@ Die Skripte benutzen die von A4 und A3 mit den Listen von A5. Skripte für die L
 |---|---|
 | `werkzeuge/a5_schritt1_schaltplan.py` | Schritt 1: alle Änderungen am Schaltplan; die Listen darin sind die maßgebliche Aufstellung |
 | `werkzeuge/a5_schritt2_platine.py` | Schritt 2: der neue Schalter auf der Leiterplatte, in vier Teilen |
-| `werkzeuge/a5_schritt3_abschluss.py` | Schritt 3: zweite Vias, Schriftfeld, Aufdruck |
+| `werkzeuge/a5_schritt3_abschluss.py` | Schritt 3: Vias neben Lötflächen, zweite Vias, Schriftfeld, Aufdruck |
 | `werkzeuge/a5_hv_regel.py` | Entwurfsregeln von A4, ergänzt um die neuen Netze; Flächen neu füllen |
 | `werkzeuge/a5_bauen.sh` | baut Schaltplan und Leiterplatte vollständig aus dem Stand A4 auf (rund 2 Minuten) |
 | `werkzeuge/a5_pruefen.py` | ERC, DRC mit und ohne Neufüllen, Schaltplanabgleich, Schriftfeld (rund 1 Minute) |
 | `werkzeuge/a5_netzvergleich.py` | vergleicht Netzliste und Bauteillagen mit A4 und meldet jeden nicht beabsichtigten Unterschied |
 | `werkzeuge/a5_masse.py` | Bezugsmasse und Kupferinseln der Leistungsnetze |
 | `werkzeuge/a5_waerme.py` | kleine Abgänge und Erwärmung mit dem neuen Zweig (rund 2 Minuten, mit `/usr/bin/python3.12`) |
+| `werkzeuge/a5_schleife.py`, `a5_kurzschluss.py` | Stromschleifen aus dem gezeichneten Kupfer und damit der Kurzschluss hinter dem neuen Schalter (zusammen 40 Sekunden, mit `/usr/bin/python3.12`) |
 | `werkzeuge/a5_bauteil_hilfen.py`, `a5_wege.json` | Hilfsfunktionen, gespeicherte Leitungswege |
 
 Stromverteilung des Hauptpfads und Engstellen rechnen `a3_stromverteilung.py` und `a3_engstellen.py` mit dem KiCad-Ordner von A5 als Argument.
