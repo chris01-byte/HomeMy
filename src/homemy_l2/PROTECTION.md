@@ -48,7 +48,10 @@ in (`use_imu_fusion`) it is 30. From the measurement to the zero command, of whi
 (synthetic L2 and the real monitor, 14 stops each, 2026-12-27; brake and reaction of the drive as assumed in `zones.py`.) The
 zones count on 0.20 s, so with 17 reports they are too short for sudden things from 0.15 m/s on. What stands there is seen long
 before, and the robot also stops from 0.50 m/s. **Before anything drives faster than 0.12 m/s:** measure the brake (stage D4),
-then calculate again with `left_over`. Stage D3 measures the reaction on the robot's own computer.
+then calculate again with `left_over`, and let the wheels report at least 25 times a second. With 17 the monitor sometimes checks an
+older, faster command against a newer cloud than the governor had: 11 needless hard stops in 16 drives through doors at 0.3 m/s, 2 with
+25 or 30 reports, none at 0.12 m/s ([drives](../../tools/lidar_study/results/testfahrten.md#türen)). Stage D3 measures the reaction on
+the robot's own computer.
 
 The forward zones end behind the arms: with its back to a wall the robot can still leave. Up to 0.05 m/s the zone is as
 wide as the arms only as far as they come before the robot stands, 5 cm ahead of them, and beyond that as wide as the
