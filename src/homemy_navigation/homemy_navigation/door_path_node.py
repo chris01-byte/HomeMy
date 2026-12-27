@@ -585,7 +585,10 @@ class DoorPathNode(Node):
 
     def destroy_node(self) -> None:
         self.done.set()
-        self.tf_listener.executor.shutdown()            # it has a thread of its own as well
+        # The listener has a thread of its own as well. Whoever does not wait for its end leaves that to Python, which tidies up at any
+        # moment, also while another thread is just starting. Then it waits for a lock that it holds itself, for good.
+        self.tf_listener.executor.shutdown()
+        self.tf_listener.dedicated_listener_thread.join(2.0)
         super().destroy_node()
 
 
