@@ -14,6 +14,8 @@ The whole software with both simulated LiDARs needs 2.8 cores of a 2.1 GHz Xeon.
 - **The motion gate, the drive driver and the program that tells the power board that the robot software lives (`lifecycle_bridge`) keep the usual executor.** They decide whether the wheels turn and have power, and the new one still calls itself experimental. The third would save nothing: it waits for one message a second.
 - **The motion gate listens to the frames only until it knows where the LiDAR sits.** The LiDAR is fixed to the robot; everything else that moves woke the gate 40 times a second for nothing.
 
+- **Whoever waits with the new executor has 10 s to end** (`signal.alarm(10)`, the first thing it does when it leaves). Then Linux ends it, whatever it hangs in, and it starts anew. In the log it then says exit code -14.
+
 The programs of the L2 (`homemy_l2`) are not changed here.
 
 Not selected: fewer state messages of the drive driver. By their silence the motion gate decides whether the power of the motors has to go ([every program comes back](2026-12-26-every-program-comes-back.md)).
@@ -35,6 +37,8 @@ The same order (living room to kitchen, second home, both LiDARs), cores on aver
 | L2 filter (unchanged) | 0.45 | 0.42 |
 
 Once more with speed commands, as it drives now: 3.1 before (main at 6638b25), 2.3 now. The computer was slower during the first of the two, the unchanged L2 filter took 0.53 instead of 0.45. The robot arrived after 113 and 114 s, before after 116 to 123 s.
+
+**One of 27 did not end** (2026-12-27, `nothalt` at 61a245d on GitHub): the recorder had written its last line, the drive was good, and an hour later the time limit ended it. A robot program that hangs there would not start again, hence the 10 s. The reason is not known. 190 programs that failed in a callback, 200 that were told to end and 278 that ended as the recorder did all ended by themselves here. The recorder now leaves without tidying up.
 
 A program that fails in a callback still ends with an error and is started again, and one that is told to end still tidies up: both tried with both executors. Timers with their own clock go on when the computer sets its clock back (`test_timers_do_not_follow_the_clock.py`). All end-to-end tests run with it.
 

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import math
+import signal
 import threading
 from typing import Optional
 
@@ -603,6 +604,7 @@ def main(args=None) -> None:
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         node.destroy_node()
         telling.join(1.0)
         if rclpy.ok():

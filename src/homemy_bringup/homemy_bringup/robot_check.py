@@ -26,6 +26,7 @@ TOPICS = {
     "mission": "/homemy/mission/status_json",
 }
 SCANS = ("/scan", "/scan_unconfirmed")
+ODOMETRY = "/odom"                      # from the drive driver, with use_imu_fusion from its filter
 LATCH = "/stop_latch/state"             # only when the L2 was switched on (use_l2)
 GATE = {
     "mode_off": "weder Kartiermodus noch Auftrag",
@@ -113,6 +114,13 @@ def lidar_line(rates: Dict[str, float]) -> str:
     return "kein Scan"
 
 
+def pose_line(rates: Dict[str, float]) -> str:
+    """The L2 waits for the next pose of the robot before it says stop: the fewer, the later (found by the L2 session, 2026-12-27)."""
+
+    each_second = rates.get(ODOMETRY, 0.0)
+    return f"{number(each_second, 1, '', sign=False)}-mal je Sekunde (erwartet: rund 17, mit Lagesensor 30)" if each_second > 0.0 else SILENT
+
+
 def imu_line(imu: Optional[dict], yaw: Optional[dict]) -> str:
     if imu is None:
         return SILENT
@@ -142,7 +150,7 @@ def why(reasons: List[str], words: Dict[str, str]) -> str:
 
 def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool], latch: Optional[str] = None,
            l2: Optional[Dict[str, Tuple[bool, str]]] = None) -> List[str]:
-    """The table. ``seen``: the last message of each topic; ``rates``: scans per second; ``link``: whether the controller is heard;
+    """The table. ``seen``: the last message of each topic; ``rates``: scans and poses per second; ``link``: whether the controller is heard;
     ``latch`` and ``l2``: see l2_line, None without the L2."""
 
     drive, yaw, gate = seen.get("drive"), seen.get("yaw"), seen.get("gate")
@@ -166,6 +174,7 @@ def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool],
         ("Encoder", f"links {drive.get('encoder_position_left_i32', '?')}   rechts {drive.get('encoder_position_right_i32', '?')}"
          .replace("None", "?").replace("-", "−")),
         ("Längste Pause", f"{number(drive.get('longest_gap_s'), 3, ' s', sign=False)} (Motortreiber, muss unter 0,2 s bleiben)"),
+        ("Lagemeldung", pose_line(rates)),
     ]
     return [f"{name:<15}{text}".rstrip() for name, text in lines]
 
@@ -173,6 +182,7 @@ def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool],
 def main(args=None) -> int:
     import rclpy
     from diagnostic_msgs.msg import DiagnosticArray
+    from nav_msgs.msg import Odometry
     from rclpy.node import Node
     from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
     from sensor_msgs.msg import LaserScan
@@ -182,7 +192,7 @@ def main(args=None) -> int:
     rclpy.init()
     node = Node("robot_check")
     seen: Dict[str, dict] = {}
-    scans: Dict[str, List[Tuple[float, float]]] = {topic: [] for topic in SCANS}         # when it came, and its own stamp
+    stamps: Dict[str, List[Tuple[float, float]]] = {topic: [] for topic in (*SCANS, ODOMETRY)}       # when it came, and its own stamp
     link: List[bool] = []
     latch: List[str] = []
     l2: Dict[str, Tuple[bool, str]] = {}
@@ -195,12 +205,13 @@ def main(args=None) -> int:
     def everybody_heard() -> bool:
         """The L2 only if it was switched on: its programs are known by name before their first message comes."""
         with_l2 = latch or "stop_latch" in node.get_node_names()
-        return bool(len(seen) == len(TOPICS) and link and any(scans.values()) and (not with_l2 or latch and len(l2) == len(L2_PROGRAMS)))
+        return bool(len(seen) == len(TOPICS) and link and any(stamps[topic] for topic in SCANS) and stamps[ODOMETRY] and (
+            not with_l2 or latch and len(l2) == len(L2_PROGRAMS)))
 
     for name, topic in TOPICS.items():
         node.create_subscription(String, topic, lambda m, name=name: seen.__setitem__(name, json.loads(m.data)), 10)
-    for topic in SCANS:
-        node.create_subscription(LaserScan, topic, lambda m, topic=topic: scans[topic].append(
+    for topic, kind in (*((topic, LaserScan) for topic in SCANS), (ODOMETRY, Odometry)):
+        node.create_subscription(kind, topic, lambda m, topic=topic: stamps[topic].append(
             (time.monotonic(), m.header.stamp.sec + 1e-9 * m.header.stamp.nanosec)), qos_profile_sensor_data)
     node.create_subscription(Bool, "/homemy/controller/link", lambda m: link.append(m.data), 10)
     node.create_subscription(String, LATCH, lambda m: latch.append(m.data), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -212,7 +223,7 @@ def main(args=None) -> int:
                     not shown and passed < AT_MOST_S and not everybody_heard()):
                 rclpy.spin_once(node, timeout_sec=0.05)
             now, rates = time.monotonic(), {}
-            for topic, times in scans.items():
+            for topic, times in stamps.items():
                 times[:] = [(came, stamp) for came, stamp in times if now - came < LISTEN_S]
                 rates[topic] = per_second([stamp for _, stamp in times])
             if watch:

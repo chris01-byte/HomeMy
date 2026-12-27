@@ -306,6 +306,8 @@ Erwartet: Beide Motoren antworten, Motor 1 und Motor 2. Antwortet nur einer oder
    Die Räder müssen nach höchstens 1 s stehen, danach geht es genauso weiter. Auf einem Roboter mit PMU darf der Motorstrom beide Male nicht ausgehen.
 
    Zuletzt in `robot_check` die Zeile „Längste Pause“ ablesen, am besten nach einer Weile mit laufender Navigation. So lange hat der Treiber von sich aus höchstens geschwiegen; nach 0,7 s hält ihn der Wächter für hängen geblieben. Erwartet: unter 0,2 s. Bei mehr als 0,4 s den Wert melden, dann ist der Rechner überlastet.
+
+   Darunter steht die „Lagemeldung“: So oft sagt der Antrieb, wo der Roboter gerade ist. Erwartet: rund 17-mal je Sekunde, mit eingerechnetem Lagesensor 30-mal. Den Wert aufschreiben und bei weniger als 15 melden: Der L2 wartet vor jedem Halt auf die nächste Meldung und hielte dann später an.
 10. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. Erwartet: Beide Räder drehen mit der letzten Drehzahl weiter, denn die Motoren haben keine eigene Überwachung (an einem einzelnen Motor am Tisch gemessen, 26.12.2026). Mit dem Not-Halt-Schalter anhalten und das Ergebnis im Vertrag festhalten.
 
     Dann den Stecker wieder stecken und den Not-Halt lösen: In `robot_check` steht nach einigen Sekunden von selbst wieder „bereit“. Dasselbe im Stand mit dem Stecker des LiDAR und dem des Lagesensors, jeder ist nach etwa zehn Sekunden wieder da.

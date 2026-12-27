@@ -891,10 +891,15 @@ def main():
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
+    code = 0 if gut else 1
     if not gut and not args.ausfall and griff_ein["zu_spaet"] > ZU_LANGSAM:
         print(f"Der Prüfrechner kam {griff_ein['zu_spaet']}-mal nicht mit. Diese Fahrt sagt nichts über den Roboter.")
-        return RECHNER_ZU_LANGSAM
-    return 0 if gut else 1
+        code = RECHNER_ZU_LANGSAM
+    # Alles ist geschrieben, die Programme der Fahrt sind beendet. Ohne Aufräumen hinaus: Dabei blieb eine gute Fahrt auf GitHub hängen,
+    # bis die Zeitgrenze sie nach einer Stunde beendete („nothalt“ an 61a245d, 27.12.2026).
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
 
 
 if __name__ == "__main__":

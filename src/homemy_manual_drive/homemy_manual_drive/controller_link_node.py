@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import select
+import signal
 import threading
 import time
 from typing import Optional
@@ -135,6 +136,8 @@ def main(args=None) -> None:
         rclpy.spin(node, EventsExecutor())
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
 
 
 if __name__ == "__main__":
