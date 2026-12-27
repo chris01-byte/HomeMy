@@ -69,6 +69,18 @@ drivebase:
     # Halt und Stopp warten nicht auf diesen Takt. Nach einem Halt wartet der naechste Sollwert so lange wie die Rampen oben.
     modbus_write_period_s: 0.10
 
+    # --- Drehzahl oder kurze Schritte [in H3 mit aufgebockten Raedern pruefen] ---
+    # speed: Der Motor haelt die letzte Drehzahl, bis ein Stopp kommt. Faellt der Rechner, der USB-Adapter oder die Busleitung
+    #        aus, rollt der Roboter weiter; nur der Not-Halt haelt ihn an.
+    # steps: Er bekommt alle 0,1 s ein Ziel kurz voraus und bleibt dort von selbst stehen, wenn das naechste ausbleibt
+    #        (homemy_drivebase/position_steps.py). An einem echten Motor am Tisch gemessen, 26.12.2026; mit zwei Raedern,
+    #        Getrieben und Last noch nicht. In der Simulation gefahren.
+    motion_mode: "speed"
+    step_lead_s: 0.35                   # so weit voraus liegt jedes Ziel; die Raeder stehen eine halbe Rampe spaeter, hoechstens 0,5 s
+    step_react_s: 0.10                  # so lange braucht ein Motor hoechstens, bis er auf einen Befehl reagiert
+    step_alone_rpm: 70.0                # soll ein Rad schneller als das (57 mm/s) andersherum drehen, wartet das andere auf seinen Halt,
+                                        # wenn es den Roboter allein falscher drehte, als wenn beide stehen
+
     # --- Odometrie aus absoluten Encoderpositionen --------------------------
     odometry_source: "encoder_position"
     encoder_position_register: 0x000A

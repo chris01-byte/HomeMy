@@ -23,6 +23,7 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE_ROOT))
 
 from homemy_drivebase.encoder_odometry import EncoderOdometry  # noqa: E402
+from homemy_drivebase.position_steps import WheelSteps  # noqa: E402
 
 NODE_PATH = PACKAGE_ROOT / 'homemy_drivebase' / 'drivebase_node.py'
 CONFIG_PATH = PACKAGE_ROOT / 'config' / 'homemy_drivebase.yaml'
@@ -41,7 +42,7 @@ def method_class(*names):
     """Kompiliert ausgewaehlte Node-Methoden in eine ROS-freie Testklasse."""
     source = NODE_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
-    wanted = set(names) | {'_sign_of_life', '_judge_who_turns_on', '_name_of'}      # die ruft fast jede andere
+    wanted = set(names) | {'_sign_of_life', '_judge_who_turns_on', '_name_of', '_may_write_again', '_write'}    # die ruft fast jede andere
     methods = [
         node for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name in wanted]
@@ -68,6 +69,7 @@ def method_class(*names):
     exec(compile(module, str(NODE_PATH), "exec"), namespace)
     namespace["Dummy"].motor_guard = None
     namespace["Dummy"].started = frozenset()
+    namespace["Dummy"].steps, namespace["Dummy"].steps_brake_at = False, None
     namespace["Dummy"].left_motor_id, namespace["Dummy"].right_motor_id = 1, 2
     return namespace["Dummy"]
 
@@ -112,7 +114,7 @@ class Watch:
     def __init__(self, blames=None, stands=True):
         self.heard, self.blames, self.forgot, self.stand, self.asked = [], blames, 0, stands, []
 
-    def told(self, _now, left_rpm, right_rpm):
+    def told(self, _now, left_rpm, right_rpm, _until):
         self.heard.append((left_rpm, right_rpm))
 
     def measured(self, _now, _left, _right, _took_s):
@@ -121,7 +123,7 @@ class Watch:
     def forget(self):
         self.forgot += 1
 
-    def stands(self, since):
+    def stands(self, since, _wheels=(1, 2)):
         self.asked.append(since)
         return self.stand
 
@@ -147,8 +149,8 @@ class NodeSafetyContractTests(unittest.TestCase):
     def test_real_update_reads_encoder_before_motion_write(self):
         source = method_source('_update')
         self.assertLess(
-            source.index('self._poll_encoder_feedback()'),
-            source.index('self._send_rs485_velocity(self.active_wheel_cmd)'),
+            source.index('self._poll_encoder_feedback('),
+            min(source.index(f'self._send_rs485_{how}(self.active_wheel_cmd)') for how in ('velocity', 'steps')),
         )
         self.assertIn('motion_allowed = self._encoder_motion_allowed()', source)
 
@@ -409,6 +411,170 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertTrue(node._send_rs485_velocity(turn))
         self.assertGreater(len(writes), sent)
 
+    def step_node(self):
+        """In Schritten, beide Raeder stehen bei Zaehler 1000 und 2000. Rechts ist gespiegelt eingebaut."""
+        node = method_class('_send_rs485_steps', '_write_motor_target', '_write_motor_start', '_write_motor_stop', '_note_confirmed',
+                            '_stop_both_motors', '_send_stop_if_needed', '_forget_who_stands_by_now', '_quantize_motor_rpm', '_clamp')()
+        node.step_alone_rpm = 15.0
+        node.rs485_ready, node.steps, node.last_modbus_write, node.modbus_write_period_s = True, True, 0.0, 0.0
+        node.confirmed_at, node.ramp_wait_s, node.stand_wait_s = 0.0, 0.0, 1.0
+        node.gear_ratio, node.max_motor_rpm, node.rpm_scale = 1.0, 700.0, 1.0
+        node.invert_left, node.invert_right = False, True
+        node.step_speed_register, node.command_register, node.step_start_value, node.stop_value = 0x23, 0x27, 0x0D, 0x100
+        node.wheel_steps = {motor: WheelSteps(1000.0, 0.35, 0.1, 0.099) for motor in (1, 2)}
+        node.encoder_left_feedback, node.encoder_right_feedback = SimpleNamespace(position_u32=1000), SimpleNamespace(position_u32=2000)
+        node.encoder_left_high_word_first, node.encoder_right_high_word_first = True, False
+        node.encoder_last_success = time.monotonic()
+        node.started, node.stands_at, node.steps_brake_at, node.late_steps = set(), {}, None, 0
+        node.cannot_stop = node.cannot_stop_since = None
+        node.last_sent_left_rpm = node.last_sent_right_rpm = 0.0
+        node.follow_watch, node._command_timed_out = Watch(stands=True), lambda: False
+        node.get_logger, node.failed = (lambda: Logger()), []
+        node._handle_drive_write_failure = node.failed.append
+        node._mark_bus_fault = lambda reason: node.failed.append(reason)
+        node.sent, node.deaf = [], set()
+        node._write_register = lambda motor, register, value: node.sent.append((motor, register, value)) or motor not in node.deaf
+        node._write_registers = lambda motor, register, values: node.sent.append((motor, register, values)) or motor not in node.deaf
+        return node
+
+    @staticmethod
+    def wheels(left, right):
+        return SimpleNamespace(rpm_left=float(left), rpm_right=float(right))
+
+    def test_in_steps_both_motors_get_their_target_before_one_starts_and_a_new_one_every_time(self):
+        node = self.step_node()
+        self.assertTrue(node._send_rs485_steps(self.wheels(120, -120)))
+        # 120 U/min sind 2000 Zaehler je Sekunde, in 0,35 s also 700. Rechts steht das niedrige Wort zuerst.
+        self.assertEqual(node.sent, [(1, 0x23, (120, 0, 1700)), (2, 0x23, (120, 1300, 0)), (1, 0x27, 0x0D), (2, 0x27, 0x0D)])
+        self.assertEqual((node.started, node.follow_watch.heard), ({1, 2}, [(120.0, 120.0)]))       # vorwaerts positiv, auch rechts
+        node.encoder_left_feedback.position_u32, node.encoder_last_success = 1200, time.monotonic()
+        node.sent.clear()
+        self.assertTrue(node._send_rs485_steps(self.wheels(120, -120)))                             # dasselbe Tempo, ein neues Ziel
+        self.assertEqual([order[:2] for order in node.sent], [(1, 0x23), (2, 0x23), (1, 0x27), (2, 0x27)])
+        self.assertAlmostEqual(node.sent[0][2][2], 1900, delta=4)
+
+    def test_in_steps_both_wheels_wait_when_one_alone_would_turn_the_robot_the_wrong_way(self):
+        """Vom Drehen geradeaus: Eines fuhr voraus, waehrend das andere erst anhielt, und der Roboter schwenkte um 6 bis 9 Grad weiter."""
+        node = self.step_node()
+        node._send_rs485_steps(self.wheels(60, 60))         # dreht sich, denn rechts ist gespiegelt
+        node.follow_watch.stand = False
+        ahead = self.wheels(60, -60)
+        # Auch dieser Halt wartet die letzte Rampe ab: Gleich nach einem winzigen Sollwert rollte das Rad sonst fast 1 s lang aus.
+        node.modbus_write_period_s = 10.0
+        node.sent.clear()
+        self.assertTrue(node._send_rs485_steps(ahead))
+        self.assertEqual(node.sent, [])
+        node.modbus_write_period_s = 0.0
+        self.assertTrue(node._send_rs485_steps(ahead))
+        self.assertEqual(node.sent, [(1, 0x27, 0x100), (2, 0x27, 0x100)])
+        self.assertEqual((node.started, node.follow_watch.heard[-1]), (set(), (0.0, 0.0)))
+        node.sent.clear()
+        self.assertTrue(node._send_rs485_steps(ahead))                                              # sie rollen noch aus
+        self.assertEqual(node.sent, [])
+        node.follow_watch.stand = True
+        self.assertTrue(node._send_rs485_steps(ahead))
+        self.assertEqual([order[:2] for order in node.sent], [(1, 0x23), (2, 0x23), (1, 0x27), (2, 0x27)])
+        self.assertEqual(node.sent[0][2], (60, 0, 1000 + 350))
+
+    def test_in_steps_the_other_wheel_goes_on_when_it_helps_to_turn(self):
+        """Vom Geradeausfahren ins Drehen: Standen beide, fehlten nach jedem Wechsel 7 statt 5 Grad, mit Drehzahlen sind es 3."""
+        for command in ((-60, -60), (60, 60)):              # links herum haelt das linke Rad an, rechts herum das rechte
+            node = self.step_node()
+            node._send_rs485_steps(self.wheels(60, -60))
+            node.follow_watch.stand = False
+            turns_round, goes_on = (1, 2) if command[0] < 0 else (2, 1)
+            for _ in range(2):
+                node.sent.clear()
+                self.assertTrue(node._send_rs485_steps(self.wheels(*command)))
+                self.assertEqual([order[:2] for order in node.sent if order[0] == goes_on], [(goes_on, 0x23), (goes_on, 0x27)])
+            self.assertEqual([order for order in node.sent if order[0] == turns_round], [])         # es bekam seinen Halt beim ersten Mal
+            self.assertEqual(node.started, {goes_on})
+
+    def test_steps_that_stop_too_late_or_stutter_are_refused_at_the_start(self):
+        """Ohne neues Ziel muessen die Raeder nach 0,5 s stehen, und kein Motor darf bremsen, bevor das naechste kommen kann."""
+        for changed, complaint in (({}, None), ({'motion_mode': 'speed', 'steps': False, 'step_lead_s': 9.0}, None),
+                                   ({'step_lead_s': 0.46}, 'zu gross'), ({'step_lead_s': math.nan}, 'zu gross'),
+                                   ({'step_lead_s': 0.19}, 'zu klein'), ({'step_react_s': 0.0}, 'zu klein'),
+                                   ({'step_alone_rpm': math.nan}, 'step_alone_rpm'), ({'step_alone_rpm': -1.0}, 'step_alone_rpm'),
+                                   ({'odometry_source': 'speed'}, 'encoder_position'), ({'motion_mode': 'position'}, 'motion_mode')):
+            node = method_class('_validate_parameters')()
+            for name in set(re.findall(r'self\.(\w+)', method_source('_validate_parameters'))):
+                setattr(node, name, 1)
+            node.right_motor_id, node.use_sim_time, node.decel_ms, node.modbus_write_period_s = 2, False, 100, 0.10
+            node.motion_mode, node.steps, node.odometry_source = 'steps', True, 'encoder_position'
+            node.step_lead_s, node.step_react_s, node.step_alone_rpm = 0.35, 0.10, 15.0
+            for name, value in changed.items():
+                setattr(node, name, value)
+            with self.subTest(changed=changed):
+                if complaint is None:
+                    node._validate_parameters()
+                else:
+                    self.assertRaisesRegex(ValueError, complaint, node._validate_parameters)
+
+    def test_in_steps_nobody_waits_when_all_is_slow(self):
+        """So langsam ist der Schwenk kaum groesser als mit Drehzahlen. Mit dem gemeinsamen Halt stand HomeMY in 200 s Fahrt 35-mal kurz
+        still, ohne 4-mal."""
+        node = self.step_node()
+        node._send_rs485_steps(self.wheels(14, 14))
+        node.follow_watch.stand = False
+        for _ in range(2):
+            node.sent.clear()
+            self.assertTrue(node._send_rs485_steps(self.wheels(14, -14)))
+            self.assertEqual([order[:2] for order in node.sent if order[0] == 1], [(1, 0x23), (1, 0x27)])
+        self.assertEqual([order for order in node.sent if order[0] == 2], [])
+        node.follow_watch.stand = True
+        node.sent.clear()
+        self.assertTrue(node._send_rs485_steps(self.wheels(14, -14)))
+        self.assertEqual([order[:2] for order in node.sent], [(1, 0x23), (2, 0x23), (1, 0x27), (2, 0x27)])
+
+    def test_in_steps_no_motor_starts_after_a_failed_target_or_an_old_command(self):
+        for deaf, sent in (({2}, 2), (set(), 2)):
+            with self.subTest(deaf=deaf):
+                node = self.step_node()
+                node.deaf, node._command_timed_out = deaf, lambda deaf=deaf: not deaf
+                stops = []
+                node._stop_both_motors = lambda force, stops=stops: stops.append(force) or True
+                self.assertFalse(node._send_rs485_steps(self.wheels(60, 60)))
+                self.assertEqual((len(node.sent), node.started), (sent, set()))
+                self.assertEqual((node.failed, stops), (['ziel'], []) if deaf else ([], [True]))
+
+    def test_in_steps_a_motor_that_does_not_hear_the_stop_turns_on_only_until_its_target(self):
+        node = self.step_node()
+        node._send_rs485_steps(self.wheels(60, 60))
+        node.deaf = {2}
+        self.assertFalse(node._stop_both_motors(force=True))
+        self.assertEqual((node.cannot_stop, node.started), ('right', {2}))
+        node._forget_who_stands_by_now()
+        self.assertEqual(node.cannot_stop, 'right')
+        node.stands_at[2] -= 0.46                           # 0,35 s bis zum Ziel und eine Rampe
+        node._forget_who_stands_by_now()
+        self.assertEqual((node.cannot_stop, node.cannot_stop_since, node.started), (None, None, set()))
+        node.started = {1}                                  # vom vorigen Treiber: Niemand weiss, ob der in Schritten fuhr
+        node.stands_at = {}
+        node._forget_who_stands_by_now()
+        self.assertEqual(node.started, {1})
+
+    def test_in_steps_a_zero_command_stops_at_once_and_not_only_in_the_next_round(self):
+        for steps, live, command, stops in ((True, True, (0.0, 0.0), 1), (True, True, (0.1, 0.0), 0), (True, False, (0.0, 0.0), 0),
+                                            (False, True, (0.0, 0.0), 0)):
+            with self.subTest(steps=steps, live=live, command=command):
+                node, sent = self.power_node(), []
+                node.steps, node.dry_run, node.allow_rs485 = steps, not live, live
+                node._send_stop_if_needed = lambda sent=sent: sent.append('stop')
+                node._on_cmd_vel(self.command(*command))
+                self.assertEqual(len(sent), stops)
+
+    def test_in_steps_it_counts_how_often_the_next_target_came_too_late(self):
+        node = self.step_node()
+        node._send_rs485_steps(self.wheels(60, 60))
+        node._send_rs485_steps(self.wheels(60, 60))
+        self.assertEqual(node.late_steps, 0)
+        node.steps_brake_at -= 0.31
+        node._send_rs485_steps(self.wheels(60, 60))
+        self.assertEqual(node.late_steps, 1)
+        node._stop_both_motors(force=True)
+        self.assertIsNone(node.steps_brake_at)              # im Stand kommt nichts zu spaet
+
     def test_failed_setpoint_never_sends_a_start(self):
         adapter = method_class(
             '_send_rs485_velocity', '_write_motor_setpoint',
@@ -614,12 +780,9 @@ class NodeSafetyContractTests(unittest.TestCase):
         update_source = method_source('_update')
         first = update_source.index('self._command_timed_out()')
         second = update_source.index('self._command_timed_out()', first + 1)
-        self.assertGreater(second, update_source.index('self._poll_encoder_feedback()'))
-        self.assertLess(
-            second,
-            update_source.index(
-                'self._send_rs485_velocity(self.active_wheel_cmd)'),
-        )
+        self.assertGreater(second, update_source.index('self._poll_encoder_feedback('))
+        for how in ('velocity', 'steps'):
+            self.assertLess(second, update_source.index(f'self._send_rs485_{how}(self.active_wheel_cmd)'))
 
     def test_manifest_declares_direct_rcl_interfaces_dependency(self):
         manifest = (PACKAGE_ROOT / 'package.xml').read_text(encoding='utf-8')
@@ -1111,7 +1274,7 @@ class NodeSafetyContractTests(unittest.TestCase):
         source = method_source('_update')
         self.assertLess(
             source.index('if not motion_requested:'),
-            source.index('self._poll_encoder_feedback()'),
+            source.index('self._poll_encoder_feedback('),
         )
 
     def test_nonfinite_command_runtime_stops_for_all_nonfinite_inputs(self):

@@ -68,6 +68,7 @@ from .encoder_odometry import (
 )
 from .follow_watch import FollowWatch
 from .motor_guard import MotorGuard, left_turning, write_frame
+from .position_steps import WheelSteps
 
 ModbusSerialClient: Any
 try:
@@ -160,6 +161,24 @@ class BaseHardware(Node):
         self.declare_parameter('modbus_write_period_s', 0.10)
 
         # -------------------------------------------------------------------
+        # Drehzahl oder kurze Positionsschritte (position_steps.py)
+        #   speed = der Motor haelt die letzte Drehzahl, bis ein Stopp kommt.
+        #   steps = er bekommt alle 0,1 s ein Ziel kurz voraus und bleibt dort
+        #           von selbst stehen, wenn das naechste ausbleibt.
+        # Handbuch V1.0, PDF S. 13 bis 16 und 70: Rampen 0x0021/0x0022, Tempo
+        # ohne Vorzeichen 0x0023, Ziel 0x0024/0x0025. 0x000D auf 0x0027 heisst:
+        # zu dieser absoluten Position, sofort, statt des laufenden Wegs.
+        # -------------------------------------------------------------------
+        self.declare_parameter('motion_mode', 'speed')
+        self.declare_parameter('step_lead_s', 0.35)
+        self.declare_parameter('step_react_s', 0.10)
+        self.declare_parameter('step_alone_rpm', 70.0)
+        self.declare_parameter('step_accel_register', 0x0021)
+        self.declare_parameter('step_decel_register', 0x0022)
+        self.declare_parameter('step_speed_register', 0x0023)
+        self.declare_parameter('step_start_value', 0x000D)
+
+        # -------------------------------------------------------------------
         # Anfahr- und Bremsrampe (0x001E / 0x001F, Angabe in Millisekunden).
         # Wurden bis 28.07.2026 nie gesetzt -> Werksrampe -> der Roboter nickte
         # beim Anfahren. Das verfaelscht die Karte, weil die Kamera auf 1.34 m
@@ -247,6 +266,15 @@ class BaseHardware(Node):
         self.modbus_timeout_s = float(gp('modbus_timeout_s').value)
         self.modbus_retries = int(gp('modbus_retries').value)
         self.modbus_write_period_s = float(gp('modbus_write_period_s').value)
+        self.motion_mode = str(gp('motion_mode').value).strip().lower()
+        self.steps = self.motion_mode == 'steps'
+        self.step_lead_s = float(gp('step_lead_s').value)
+        self.step_react_s = float(gp('step_react_s').value)
+        self.step_alone_rpm = float(gp('step_alone_rpm').value)
+        self.step_accel_register = int(gp('step_accel_register').value)
+        self.step_decel_register = int(gp('step_decel_register').value)
+        self.step_speed_register = int(gp('step_speed_register').value)
+        self.step_start_value = int(gp('step_start_value').value)
         self.accel_register = int(gp('accel_register').value)
         self.decel_register = int(gp('decel_register').value)
         self.accel_ms = int(gp('accel_ms').value)
@@ -372,6 +400,15 @@ class BaseHardware(Node):
         # weiter: Ohne neuen Befehl behaelt er seine Drehzahl, und nur Strom weg haelt ihn dann noch an.
         self.started = set()
         self.cannot_stop = None                         # 'left', 'right' oder 'both'
+        # In Schritten: die Ziele beider Motoren, wann jeder spaetestens von selbst steht, und wie oft das naechste Ziel zu spaet kam.
+        self.wheel_steps = {}
+        if self.steps and self.encoder_counts_per_motor_revolution > 0.0:       # ohne den Wert ist die Fahrt ohnehin gesperrt
+            self.wheel_steps = {motor_id: WheelSteps(self.encoder_counts_per_motor_revolution / self.rpm_scale, self.step_lead_s,
+                                                     self.step_react_s, max(self.accel_ms, self.decel_ms) / 1000.0)
+                                for motor_id in (self.left_motor_id, self.right_motor_id)}
+        self.stands_at = {}
+        self.steps_brake_at = None
+        self.late_steps = 0
         self.motor_guard = None
 
         # -------------------------------------------------------------------
@@ -459,6 +496,18 @@ class BaseHardware(Node):
                 raise ValueError(f'{name} muss ein uint16-Register sein')
         if self.odometry_source not in ('encoder_position', 'speed'):
             raise ValueError('odometry_source muss encoder_position oder speed sein')
+        if self.motion_mode not in ('speed', 'steps'):
+            raise ValueError('motion_mode muss speed oder steps sein')
+        if self.steps:
+            if self.odometry_source != 'encoder_position':
+                raise ValueError('motion_mode steps braucht odometry_source encoder_position: Ein Ziel liegt vor der gelesenen Lage')
+            brakes_s, stands_s = self.step_lead_s - self.decel_ms / 2000.0, self.step_lead_s + self.decel_ms / 2000.0
+            if not math.isfinite(self.step_lead_s) or stands_s > 0.5:
+                raise ValueError('step_lead_s ist zu gross: Ohne neues Ziel muessen die Raeder nach 0,5 s stehen (contracts/ros/motion-control.md)')
+            if not math.isfinite(self.step_react_s) or self.step_react_s <= 0.0 or brakes_s < 1.5 * self.modbus_write_period_s:
+                raise ValueError('step_lead_s ist zu klein: Der Motor braemste schon, bevor das naechste Ziel kommen kann')
+            if not math.isfinite(self.step_alone_rpm) or self.step_alone_rpm < 0.0:
+                raise ValueError('step_alone_rpm muss endlich und >= 0 sein')
         if self.encoder_failure_stop_count < 1:
             raise ValueError('encoder_failure_stop_count muss >= 1 sein')
         if self.encoder_expected_segment < 0 or self.encoder_expected_resolution < 0:
@@ -516,6 +565,10 @@ class BaseHardware(Node):
         self.last_cmd_time = self.get_clock().now()
         self.last_cmd_monotonic = time.monotonic()
         self.active_wheel_cmd = self._twist_to_wheels(v, w)
+        if self.steps and v == w == 0.0 and not self.dry_run and self.allow_rs485:
+            # Nicht erst im naechsten Durchgang: Mit zwei Telegrammen je Motor dauert einer laenger, und der Roboter rollte bei 0,15 m/s
+            # nach einem Halt bis zu 3,1 statt 2,4 cm weit (Simulation, 26.12.2026).
+            self._send_stop_if_needed()
 
     # ======================= Kinematik =================================
     def _twist_to_wheels(self, v: float, w: float) -> WheelCommand:
@@ -575,12 +628,14 @@ class BaseHardware(Node):
                 self._send_stop_if_needed()
             self._ensure_rs485()
             encoder_ready = True
+            self._forget_who_stands_by_now()
             if (self.odometry_source == "encoder_position" and
                     self.rs485_ready and not self.encoder_connection_initialized):
                 encoder_ready = self._initialize_encoder_feedback()
             if self.odometry_source == "encoder_position":
                 if encoder_ready:
-                    self._poll_encoder_feedback()
+                    # Ein Ziel liegt vor der Lage, die gerade erst gelesen wurde.
+                    self._poll_encoder_feedback(at_once=self.steps and motion_requested and self._may_write_again(time.monotonic()))
                 motion_allowed = self._encoder_motion_allowed()
             else:
                 self._poll_speed_feedback()
@@ -593,6 +648,8 @@ class BaseHardware(Node):
                 self.active_wheel_cmd = WheelCommand()
             if timed_out or not motion_allowed or not motion_requested:
                 self._send_stop_if_needed()
+            elif self.steps:
+                self._send_rs485_steps(self.active_wheel_cmd)
             else:
                 self._send_rs485_velocity(self.active_wheel_cmd)
 
@@ -784,6 +841,9 @@ class BaseHardware(Node):
             'meas_motor_rpm_right': self.meas_motor_rpm_right,
             'meas_v_mps': self.meas_v,
             'meas_w_radps': self.meas_w,
+            # speed oder steps; in Schritten auch, wie oft ein neues Ziel so spaet kam, dass der Motor schon gebremst haben kann
+            'motion_mode': self.motion_mode,
+            'late_steps': self.late_steps if self.steps else None,
             'rs485_port': self.rs485_port,
             'rs485_ready': self.rs485_ready,
             # Kann der Antrieb jetzt fahren? Im Trockenlauf faehrt er rechnerisch.
@@ -913,9 +973,10 @@ class BaseHardware(Node):
 
     def _settings(self):
         """Was dieser Treiber bei jedem Verbindungsaufbau in die Motoren schreibt."""
+        ways = ((self.step_accel_register, self.accel_ms), (self.step_decel_register, self.decel_ms)) if self.steps else ()
         return ((self.accel_register, self.accel_ms),
                 (self.decel_register, self.decel_ms),
-                (self.start_speed_register, self.start_speed_rpm))
+                (self.start_speed_register, self.start_speed_rpm), *ways)
 
     def _settings_kept(self):
         """Stehen unsere Werte noch in beiden Motoren? None: nicht lesbar."""
@@ -1058,20 +1119,99 @@ class BaseHardware(Node):
                                throttle_duration_sec=10.0)
         self._connect_modbus()
 
+    def _may_write_again(self, now):
+        """Der Motor rechnet jede Rampe vom VORIGEN Sollwert aus, nicht von seiner wirklichen Drehzahl.
+
+        Hat er den vorigen noch nicht erreicht, holt er den Rest nur im Tempo des neuen, oft winzigen Schritts auf. So schlich ein Rad
+        nach "rueckwaerts, 50 ms Halt, drehen" noch nach 1,2 s mit einem Viertel seines Tempos, und der Waechter hielt den Motor fuer
+        ausgefallen (Simulation, 25.12.2026). Deshalb zaehlt auch, wann beide Motoren den letzten Sollwert oder Halt bestaetigt haben.
+        """
+        return now - self.last_modbus_write >= self.modbus_write_period_s and now - self.confirmed_at >= self.ramp_wait_s
+
+    def _send_rs485_steps(self, wheel_cmd: WheelCommand):
+        """Beiden Motoren ein Ziel kurz voraus geben (position_steps.py).
+
+        Bleibt das naechste aus, weil der Rechner, der USB-Adapter oder der Bus ausfaellt, halten sie dort von selbst an. Ein Rad, das
+        anders herum drehen soll, haelt erst an und faehrt aus dem Stand neu los: Was der Motor aus einem Ziel hinter sich macht, sagt
+        das Handbuch nicht.
+
+        Das andere wartet mit, wenn Vorausfahren den Roboter falscher drehte als Stehen. Vom Drehen geradeaus schwenkte er sonst um das
+        stehende Rad 6 bis 9 Grad weiter, und der nachgebildete Mensch mit dem Steuerkreuz kam nicht mehr voran (Simulation, 27.12.2026).
+        Allein dreht es ihn um das Tempo des wartenden Rads falsch, stehen beide, fehlt die ganze befohlene Drehung. Vom Geradeausfahren
+        ins Drehen hilft es also schon mit. Und bei kleinen Tempi waere der Schwenk kaum groesser als mit Drehzahlen, dort ruckte er nur.
+        """
+        now = time.monotonic()
+        if not self.rs485_ready:
+            return False
+        halts, goes, missing, turn = [], {}, 0, 0
+        for motor_id, wheel_rpm, wheel, forwards in (
+                (self.left_motor_id, wheel_cmd.rpm_left, 1, 1 if self.invert_left else -1),
+                (self.right_motor_id, wheel_cmd.rpm_right, 2, -1 if self.invert_right else 1)):
+            steps = self.wheel_steps[motor_id]
+            rpm = self._quantize_motor_rpm(self._clamp(wheel_rpm * self.gear_ratio, -self.max_motor_rpm, self.max_motor_rpm))
+            if steps.rpm != 0.0 and rpm * steps.rpm <= 0.0:
+                halts.append(motor_id)
+            elif rpm != 0 and (steps.rpm != 0.0 or now - steps.since >= self.stand_wait_s or
+                               self.follow_watch.stands(steps.since + 0.1, (wheel,))):
+                goes[motor_id] = rpm
+            turn += forwards * rpm                      # rechtes minus linkes Rad: So schnell soll sich der Roboter drehen
+            missing = max(missing, abs(rpm) if motor_id not in goes else 0)
+        if not halts and not goes or not self._may_write_again(now):
+            # Eines rollt vielleicht noch aus. Und auch dieser Halt wartet die letzte Rampe ab: Gleich nach einem winzigen Sollwert
+            # braemste das umkehrende Rad nur in dessen Tempo, und der Roboter drehte sich fast 1 s lang gar nicht (27.12.2026).
+            return True
+        if missing > self.step_alone_rpm * self.rpm_scale and missing >= abs(turn):
+            return self._send_stop_if_needed()
+        if self.steps_brake_at is not None and now > self.steps_brake_at:
+            self.late_steps += 1
+            self.get_logger().warn(
+                f'Das naechste Ziel kommt {now - self.last_modbus_write:.2f} s nach dem vorigen: Die Motoren haben schon gebremst.',
+                throttle_duration_sec=5.0)
+        self.last_modbus_write = now
+        for motor_id in halts:
+            if not self._write_motor_stop(motor_id):
+                self._handle_drive_write_failure('halt_eines_rads')
+                return False
+        for motor_id, rpm in goes.items():
+            if not self._write_motor_target(motor_id, now, rpm):
+                self._handle_drive_write_failure('ziel')
+                return False
+        # Erst wenn beide ihr Ziel haben, faehrt einer los, und nie nach einem inzwischen alten Befehl.
+        for motor_id, rpm in goes.items():
+            if self._command_timed_out():
+                self._stop_both_motors(force=True)
+                return False
+            self.stands_at[motor_id] = time.monotonic() + self.wheel_steps[motor_id].stands_after_s(now, rpm)
+            if not self._write_motor_start(motor_id):
+                self._handle_drive_write_failure('start')
+                return False
+        self._note_confirmed(*(goes.get(motor_id, 0) / self.rpm_scale for motor_id in (self.left_motor_id, self.right_motor_id)))
+        return True
+
+    def _write_motor_target(self, motor_id, now, rpm):
+        """Tempo und Ziel in einem Telegramm. Der Motor faehrt damit noch nicht los."""
+        left = motor_id == self.left_motor_id
+        feedback, high_word_first = ((self.encoder_left_feedback, self.encoder_left_high_word_first) if left else
+                                     (self.encoder_right_feedback, self.encoder_right_high_word_first))
+        target = self.wheel_steps[motor_id].target(now, feedback.position_u32, self.encoder_last_success, rpm) & 0xFFFFFFFF
+        high, low = target >> 16, target & 0xFFFF
+        return self._write_registers(motor_id, self.step_speed_register,
+                                     (abs(rpm), high, low) if high_word_first else (abs(rpm), low, high))
+
+    def _forget_who_stands_by_now(self):
+        """In Schritten steht ein Motor spaetestens an seinem letzten Ziel, auch wenn ihn der Halt nicht mehr erreicht hat."""
+        now = time.monotonic()
+        by_now = {motor_id for motor_id in self.started if self.stands_at.get(motor_id, math.inf) < now}
+        if by_now:
+            self.started -= by_now
+            self._judge_who_turns_on()
+
     def _send_rs485_velocity(self, wheel_cmd: WheelCommand):
         if not self.rs485_ready:
             return False
 
         now = time.monotonic()
-        # Der Motor rechnet jede Rampe vom VORIGEN Sollwert aus, nicht von seiner
-        # wirklichen Drehzahl. Hat er den vorigen noch nicht erreicht, holt er den
-        # Rest nur im Tempo des neuen, oft winzigen Schritts auf. So schlich ein Rad
-        # nach "rueckwaerts, 50 ms Halt, drehen" noch nach 1,2 s mit einem Viertel
-        # seines Tempos, und der Waechter hielt den Motor fuer ausgefallen
-        # (Simulation, 25.12.2026). Deshalb zaehlt auch, wann beide Motoren den
-        # letzten Sollwert oder Halt bestaetigt haben.
-        if (now - self.last_modbus_write < self.modbus_write_period_s or
-                now - self.confirmed_at < self.ramp_wait_s):
+        if not self._may_write_again(now):
             return True
         # Ein Halt kommt sofort, auch kurz nach einem winzigen letzten Sollwert.
         # Dann bremst der Motor nur in dessen Tempo aus, bis zu 0,7 s lang, und
@@ -1150,11 +1290,18 @@ class BaseHardware(Node):
         """Beide Motoren haben diese Drehzahlen bestaetigt."""
         self.last_sent_left_rpm = left_rpm
         self.last_sent_right_rpm = right_rpm
-        self.confirmed_at = time.monotonic()
+        self.confirmed_at = now = time.monotonic()
         left, right = self._quantize_motor_rpm(left_rpm), self._quantize_motor_rpm(right_rpm)
-        self.follow_watch.told(time.monotonic(),
+        self.steps_brake_at = None
+        for motor_id, rpm in ((self.left_motor_id, left), (self.right_motor_id, right)):
+            if self.steps:
+                self.wheel_steps[motor_id].told(now, rpm)
+                if rpm:                     # gerechnet ab dem Schreiben, nicht ab der letzten Antwort
+                    self.steps_brake_at = self.last_modbus_write + self.wheel_steps[motor_id].brakes_after_s()
+        self.follow_watch.told(now,
                                (-left if self.invert_left else left) / self.rpm_scale,
-                               (-right if self.invert_right else right) / self.rpm_scale)
+                               (-right if self.invert_right else right) / self.rpm_scale,
+                               math.inf if self.steps_brake_at is None else self.steps_brake_at)
 
     def _send_stop_if_needed(self):
         return self._stop_both_motors(force=False)
@@ -1208,7 +1355,7 @@ class BaseHardware(Node):
     def _write_motor_start(self, motor_id: int) -> bool:
         self.started.add(motor_id)          # vorher: Auch ohne Antwort kann der Start angekommen sein
         return self._write_register(
-            motor_id, self.command_register, self.velocity_start_value)
+            motor_id, self.command_register, self.step_start_value if self.steps else self.velocity_start_value)
 
     def _write_motor_stop(self, motor_id: int) -> bool:
         stopped = self._write_register(motor_id, self.command_register, self.stop_value)
@@ -1293,11 +1440,11 @@ class BaseHardware(Node):
             self.modbus_read_failures = 0
         return self.encoder_connection_initialized
 
-    def _poll_encoder_feedback(self):
+    def _poll_encoder_feedback(self, at_once=False):
         if not (self.rs485_ready and self.encoder_tracker):
             return
         read_started = time.monotonic()
-        if read_started - self.encoder_last_poll < self.encoder_feedback_period_s:
+        if read_started - self.encoder_last_poll < self.encoder_feedback_period_s and not at_once:
             return
         self.encoder_last_poll = read_started
         pair = self._read_encoder_pair()
@@ -1509,19 +1656,27 @@ class BaseHardware(Node):
         return words[0] if words else None
 
     def _write_register(self, motor_id: int, address: int, value: int) -> bool:
+        return self._write('write_register', motor_id, address, value)
+
+    def _write_registers(self, motor_id: int, address: int, values) -> bool:
+        """Mehrere aufeinanderfolgende Register in einem Telegramm (FC16)."""
+        return self._write('write_registers', motor_id, address, list(values))
+
+    def _write(self, how: str, motor_id: int, address: int, value) -> bool:
         if self.modbus_client is None:
             return False
         self._sign_of_life()                # vor einem Start: Der Waechter weiss schon, dass sich der Motor gleich dreht
         try:
             # Slave-Adressierung je nach pymodbus-Version: 3.7+/3.14 device_id=,
             # 3.0-3.6 slave=, 2.x unit=. Reihenfolge = neueste zuerst.
+            write = getattr(self.modbus_client, how)
             try:
-                result = self.modbus_client.write_register(address, value, device_id=motor_id)
+                result = write(address, value, device_id=motor_id)
             except TypeError:
                 try:
-                    result = self.modbus_client.write_register(address, value, slave=motor_id)
+                    result = write(address, value, slave=motor_id)
                 except TypeError:
-                    result = self.modbus_client.write_register(address, value, unit=motor_id)
+                    result = write(address, value, unit=motor_id)
             if result is None or result.isError():
                 self._mark_bus_fault('modbus_schreibantwort_fehlerhaft')
                 return False
