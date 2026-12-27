@@ -78,8 +78,9 @@ def note(tmp_path, monkeypatch):
 
 
 def driver(line, then, silent_s=0.6, stderr=None, turning='{1, 2}'):
-    """Ein Treiber, der sich 0,5 s lang meldet. Dann geschieht ``then``."""
-    code = (f'import os, signal, sys, time\nsys.path.insert(0, {str(PACKAGE_ROOT)!r})\n'
+    """Ein Treiber, der sich 0,5 s lang meldet. Dann geschieht ``then``. Von sich aus duerfte Linux hier einen Speicherabzug schreiben."""
+    code = (f'import os, resource, signal, sys, time\nsys.path.insert(0, {str(PACKAGE_ROOT)!r})\n'
+            'resource.setrlimit(resource.RLIMIT_CORE, 2 * resource.getrlimit(resource.RLIMIT_CORE)[1:])\n'
             'from homemy_drivebase.motor_guard import MotorGuard\n'
             f'guard = MotorGuard({line.port!r}, 115200, [bytes.fromhex(f) for f in {[LEFT.hex(), RIGHT.hex()]!r}], os.environ["NOTE"], {silent_s})\n'
             'print(guard.process.pid, flush=True)\n'
@@ -106,6 +107,7 @@ def test_the_checksum_is_that_of_modbus():
 
 @pytest.mark.parametrize('then', ['os.kill(os.getpid(), signal.SIGKILL)', 'os.abort()', 'raise SystemExit'])
 def test_when_the_driver_is_gone_both_motors_get_their_stop_at_once(line, then):
+    """Bei os.abort() schreibt Linux auf vielen Rechnern erst einen Speicherabzug, und so lange merkt niemand etwas."""
     process, guard = driver(line, 'print(time.monotonic(), flush=True)\n' + then)
     ended = float(process.stdout.readline())
     assert gone(guard)
@@ -113,7 +115,15 @@ def test_when_the_driver_is_gone_both_motors_get_their_stop_at_once(line, then):
     assert ended < line.heard[0][0]                         # solange der Treiber lebt, gehoert die Leitung ihm allein
     print(f'RESULT both motors told {1000 * (line.heard[-1][0] - ended):.0f} ms after the end of the driver')
     assert line.heard[-1][0] - ended < 0.3
-    process.wait(timeout=5)
+    assert not os.WCOREDUMP(os.waitpid(process.pid, 0)[1])
+
+
+def test_other_programs_still_see_whose_the_driver_is(line):
+    """Mit PR_SET_DUMPABLE = 0 gab es auch keinen Abzug, aber dann las in einem Docker-Container niemand mehr seine Umgebung, und die
+    Pruefungen, die ihn abstuerzen lassen sollten, fanden ihn nicht (GitHub, 26.12.2026)."""
+    process, guard = driver(line, 'import ctypes\nprint(ctypes.CDLL(None).prctl(3), resource.getrlimit(resource.RLIMIT_CORE)[0], flush=True)')
+    assert process.stdout.readline().split() == ['1', '1']             # PR_GET_DUMPABLE
+    assert gone(guard)
 
 
 def test_a_driver_that_hangs_is_ended_and_both_motors_get_their_stop(line):

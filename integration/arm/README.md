@@ -33,6 +33,8 @@ Then build HomeMy as usual. Building starts nothing. The driver of the motors, `
 | The measured edge of the table or counter | remap the arm's `flaeche/kante` to `l2/table_edge` |
 | The arm's report after each grasp | remap the arm's `arm/griff` to `/homemy/arm/grasp_json` |
 
+One thing HomeMy takes from the arm: how far from a surface the robot stands. `table_approach` reads `roboterarm_planning/standplatz.py`, so HomeMy has to be built on top of the arm's workspace as above. Without the package it stands 0.28 m from every table, refuses what is higher than 0.79 m, and says so in its log when it starts.
+
 A launch file that sets these does not exist yet. It comes with the first drive of the real arm on HomeMy.
 
 ## Taking a Newer Arm

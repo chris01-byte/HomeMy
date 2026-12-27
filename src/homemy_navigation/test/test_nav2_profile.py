@@ -4,6 +4,7 @@ import ast
 import math
 import pathlib
 import re
+import time
 import xml.etree.ElementTree as ET
 
 import yaml
@@ -232,7 +233,11 @@ def test_in_front_of_a_door_the_robot_waits_but_not_for_ever():
     tolerance = NAV2["bt_navigator_navigate_to_pose_rclcpp_node"]["ros__parameters"]["goal_reached_tol"]
     arrived = NAV2["controller_server"]["ros__parameters"]["goal_checker"]["xy_goal_tolerance"]
     assert arrived < tolerance <= arrived + 0.05                # stuck 20 cm beside the goal is not arrived
-    assert float(re.search(r'declare\("goal_left_m", ([\d.]+)\)', DOOR_NODE)[1]) == tolerance
+    # The planner's path ends in the middle of a cell, not at the goal, and door_path and the controller count from there. Whatever they call
+    # arrived has to be arrived for the tree as well, or the robot stands there until the mission gives up.
+    beside = math.sqrt(0.5) * 0.05                              # the largest cells of a saved map so far
+    stays = float(re.search(r'declare\("goal_left_m", ([\d.]+)\)', DOOR_NODE)[1])
+    assert arrived + 0.01 < stays and stays + beside < tolerance and arrived + beside < tolerance
 
 
 def test_controller_and_goal_checker_agree_on_what_arrived_means():
@@ -256,6 +261,16 @@ def test_obstacles_come_from_the_masked_scan():
         assert scan["topic"] == "/scan_masked"
         assert scan["inf_is_valid"] is False
     assert NAV2["amcl"]["ros__parameters"]["scan_topic"] == "/scan_masked"
+
+
+def test_navigation_waits_for_a_map_and_for_the_wheels_as_long_as_it_takes():
+    """After 60 s, Nav2's default, it gave up for good: no order was accepted any more until somebody started the software anew."""
+
+    for costmap in ("local_costmap", "global_costmap"):
+        seconds = NAV2[costmap][costmap]["ros__parameters"]["initial_transform_timeout"]
+        assert isinstance(seconds, float), costmap              # as text Nav2 would refuse it
+        assert seconds > 60 * 365 * 86400, costmap              # the clock may jump from 1970 to today
+        assert time.time() + seconds < 2 ** 63 / 1e9, costmap   # and it counts in nanoseconds
 
 
 def test_the_tree_has_no_recovery_behaviours():

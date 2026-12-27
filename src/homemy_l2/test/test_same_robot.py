@@ -64,7 +64,7 @@ def test_topics():
 def test_the_latch_lets_it_go_back_from_a_table_as_far_as_the_table_program_wants_and_hardly_further():
     """Owner, 2026-12-25: 45 cm at most, also after a restart, when nobody knows how the robot has come."""
     limits, latch = ApproachLimits(), yaml.safe_load((OURS / "nav2_l2.yaml").read_text())["stop_latch"]["ros__parameters"]
-    assert limits.away - limits.stand_least <= latch["straight_back"] <= 0.45
+    assert limits.away - (limits.stand - limits.closer) <= latch["straight_back"] <= 0.45
 
 
 def test_the_latch_ends_the_way_back_where_door_path_does():

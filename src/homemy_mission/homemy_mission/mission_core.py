@@ -248,7 +248,7 @@ class Mission:
     def step_done(self, now: float, broke_off: str = "") -> bool:
         """The present step has succeeded; returns True when another one follows.
 
-        ``broke_off``: Nav2 counts a robot within 18 cm of the goal as arrived even if the drive broke off there, and then it may still
+        ``broke_off``: Nav2 counts a robot within 20 cm of the goal as arrived even if the drive broke off there, and then it may still
         look anywhere. At a table the approach turns it. In a room it tries again, and in the end being there is enough.
         """
 
@@ -411,6 +411,7 @@ HINTS = {
     "not looked beside": "Der L2 sieht noch nach, ob an einer Tür etwas vorsteht.",
     "too narrow": "Eine Tür ist zu schmal.",
     "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
+    "turns behind": "In der Tür ist kein Platz zum Umdrehen. HomeMY fährt erst hindurch und dreht dahinter.",
     "too close": "HomeMY steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam. Fahr ihn bitte von Hand ein Stück davon weg.",
 }
 # Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.
@@ -444,12 +445,14 @@ STOPPED_HINTS = {
                    "HomeMY fährt erst mit einem neuen Auftrag weiter.",
 }
 # What the table approach reports (contracts/ros/table-approach.md): its error code -> the result of the mission.
-TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge"}
+TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge", 906: "table_out_of_reach"}
 TABLE_NOT_REACHED, TABLE_LEAVE_FAILED = "table_not_reached", "table_leave_failed"
-TABLE_INVALID, TABLE_BROKE_OFF = 902, 905       # never tries again; tries once more, for something may only have passed by
+TABLE_NEVER_AGAIN = {902, 906}          # neither a wrong order nor the reach of the arm changes by itself
+TABLE_BROKE_OFF = 905                   # tries once more, for something may only have passed by
 # Nobody takes on the goal of a step any more, neither the program that did nor a new one.
 NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED}
 PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
+REJECTED_HINT = "Die Navigation nimmt keinen Auftrag an. Versuch es gleich noch einmal; hilft das nicht, starte die Software von HomeMY neu."
 DOOR_PATH_SILENT = "door_path_silent"      # a reason of the motion gate: the program that leads through a narrow door has crashed in the middle of it
 ORDER_LOST_HINT = "HomeMY hat den Auftrag vergessen, weil unterwegs ein Programm abgestürzt ist. Gib ihn bitte noch einmal."
 # The mission ends at once with this result: driving on would only polish the floor, and out of a place too close to a wall only a person helps.

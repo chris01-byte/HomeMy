@@ -11,6 +11,7 @@ import os
 import pty
 import select
 import signal
+import subprocess
 import sys
 import tempfile
 import threading
@@ -134,13 +135,15 @@ class Motor(threading.Thread):
 
 
 class Radmotortest(unittest.TestCase):
-    def lauf(self, nur, antworten=None, dauer=1.5, waehrend=None, **motor):
+    def lauf(self, nur, antworten=None, dauer=1.5, waehrend=None, optionen=(), **motor):
         """Das ganze Programm. antworten: Text in der Frage -> Antwort, sonst Enter."""
         with tempfile.TemporaryDirectory() as ordner:
             m, gesagt, datei = Motor(ordner, **motor), [], Path(ordner) / "e.json"
             antworten = {"JA": "JA", **(antworten or {})}
 
             def frage(text):
+                if antworten.get("niemand"):
+                    raise EOFError
                 return next((a for k, a in antworten.items() if k in text), "")
 
             def sag(text=""):
@@ -148,7 +151,7 @@ class Radmotortest(unittest.TestCase):
                 if waehrend:
                     waehrend(m, str(text))
             try:
-                rc = r.main(["--port", m.port, "--nur", nur, "--dauer", str(dauer), "--ergebnis", str(datei)], frage, sag)
+                rc = r.main(["--port", m.port, "--nur", nur, "--dauer", str(dauer), "--ergebnis", str(datei), *optionen], frage, sag)
                 time.sleep(0.05)
                 with m.schloss:
                     dreht = m.v != 0 and m.ziel is None
@@ -176,13 +179,26 @@ class Radmotortest(unittest.TestCase):
 
     def test_the_data_cable(self):
         def hand(m, text):
-            if "JETZT das Datenkabel" in text:
+            if "JETZT A und B" in text:
                 threading.Timer(0.5, setattr, (m, "taub", True)).start()
             elif "wieder anstecken" in text:
                 threading.Timer(0.5, setattr, (m, "taub", False)).start()
         for haelt_nach, urteil, auge in ((None, "läuft weiter", "j"), (0.3, "bleibt stehen", "n")):
             rc, e, text, _, dreht = self.lauf("kabel", {"weitergedreht": auge}, waehrend=hand, haelt_nach=haelt_nach)
             self.assertEqual((rc, dreht, e["ergebnis"]["kabel"]["urteil"], e["ergebnis"]["kabel"]["gesehen"]), (0, False, urteil, auge))
+
+    def test_a_plug_that_takes_the_power_along(self):
+        """Am Motor stecken Strom und Daten in einem Stecker. Ohne Strom steht jeder Motor, das beantwortet die Frage nicht."""
+        def hand(m, text):
+            if "JETZT A und B" in text:
+                threading.Timer(0.5, self.unter_schloss, (m, lambda: (setattr(m, "taub", True), setattr(m, "v", 0.0)))).start()
+            elif "wieder anstecken" in text:
+                threading.Timer(0.5, self.unter_schloss, (m, lambda: (setattr(m, "taub", False), setattr(m, "lage", 0.0),
+                                                                     m.reg.update({r.MERKSTELLE: 60})))).start()
+        rc, e, text, _, dreht = self.lauf("kabel", waehrend=hand)
+        self.assertEqual((rc, dreht, e["ergebnis"]["kabel"]["urteil"]), (0, False, "war ohne Strom"))
+        self.assertIn("ZÄHLT NICHT", text)
+        self.assertNotIn("=>", text)
 
     def test_the_usb_plug(self):
         def hand(m, text):
@@ -233,6 +249,36 @@ class Radmotortest(unittest.TestCase):
         self.assertEqual((rc, e, geschrieben), (1, None, []))
         self.assertIn("Nichts gemacht", text)
 
+    def test_only_searching_and_nobody_at_the_keyboard(self):
+        for optionen, antworten, rc, wort in ((["--suchen"], {"niemand": True}, 0, "nur gelesen"), ([], {"niemand": True}, 1, "Nichts gemacht")):
+            ist, e, text, geschrieben, _ = self.lauf("stille", antworten, optionen=optionen)
+            self.assertEqual((ist, e, geschrieben), (rc, None, []))
+            self.assertIn("Gefunden: Adresse 1", text)
+            self.assertIn(wort, text)
+
+    def test_closing_the_window_stops_the_motor(self):
+        for nur, bis in (("stille", "kein einziges Signal"), ("absturz", "Versuch absturz")):
+            with tempfile.TemporaryDirectory() as ordner:
+                m = Motor(ordner)
+                p = subprocess.Popen([sys.executable, r.__file__, "--port", m.port, "--nur", nur, "--dauer", "30"], cwd=ordner, text=True,
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                p.stdin.write("JA\n\n")
+                p.stdin.flush()
+                while bis not in p.stdout.readline():
+                    self.assertIsNone(p.poll())
+                ende = time.monotonic() + 10
+                while not m.v and time.monotonic() < ende:
+                    time.sleep(0.05)
+                time.sleep(1.0)
+                self.assertTrue(m.v, "dreht vorher nicht")
+                p.stdout.close()                                    # das Fenster ist weg, jede Ausgabe schlaegt fehl
+                p.send_signal(signal.SIGHUP)
+                p.wait(20)
+                p.stdin.close()
+                m.ende = True
+                m.join()
+                self.assertEqual((m.v, m.geschrieben[-1]), (0.0, (r.BEFEHL, r.STOPP)), nur)
+
     def test_a_motor_that_ignores_the_stop(self):
         rc, e, text, _, _ = self.lauf("stille", hoert_stopp=False)
         self.assertEqual((rc, e["ergebnis"]), (3, {}))
@@ -253,6 +299,15 @@ class Radmotortest(unittest.TestCase):
     def test_known_frames_of_the_manual(self):
         self.assertEqual((bytes.fromhex("010600270100") + r.crc(bytes.fromhex("010600270100"))).hex(), "0106002701003851")
         self.assertEqual(r.crc(bytes.fromhex("010600270002")).hex(), "b800")
+
+    def test_no_measurement_is_ever_overwritten(self):
+        with tempfile.TemporaryDirectory() as ordner:
+            namen = []
+            for _ in range(3):
+                datei = r.freie_datei(str(Path(ordner) / "ergebnis.json"))
+                datei.write_text("x")
+                namen.append(datei.name)
+        self.assertEqual(namen, ["ergebnis.json", "ergebnis_2.json", "ergebnis_3.json"])
 
     def test_speed_limit(self):
         with self.assertRaises(SystemExit), open(os.devnull, "w") as nichts:

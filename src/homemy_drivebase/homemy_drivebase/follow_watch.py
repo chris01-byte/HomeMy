@@ -19,6 +19,12 @@ quarter of its speed after 1.2 s, and this watch stopped a healthy robot
 after a stop it waits until both wheels stand (``stands``). But who turns
 faster and faster towards what was told is alive in any case; a motor in alarm
 stands still.
+
+The two counters are read one after the other, and nobody knows when exactly.
+On a busy computer the answers of one round lay so far apart that a healthy
+motor seemed to have done less than half of its way within 0.12 s, and the order
+ended (GitHub, 2026-12-26). So only the time counts that surely lies between two
+answers.
 """
 
 from __future__ import annotations
@@ -50,7 +56,7 @@ class FollowWatch:
             raise ValueError('share must be below 1')
         self.settle_s, self.turns, self.share, self.span_s, self.longest_s = settle_s, turns, share, span_s, longest_s
         self.told_rpm: Deque[Tuple[float, float, float]] = deque()          # time, left, right
-        self.turned: Deque[Tuple[float, float, float]] = deque()            # time, left, right in turns
+        self.turned: Deque[Tuple[float, float, float, float]] = deque()     # time, left, right in turns, so much earlier or later
 
     def forget(self) -> None:
         """The counters begin anew."""
@@ -63,12 +69,13 @@ class FollowWatch:
         if not self.told_rpm or self.told_rpm[-1][1:] != (left_rpm, right_rpm):
             self.told_rpm.append((now, left_rpm, right_rpm))
 
-    def measured(self, now: float, left_turns: float, right_turns: float) -> Optional[str]:
-        """The counters of both motors, in turns. Returns which motor does not follow, None: both do."""
+    def measured(self, now: float, left_turns: float, right_turns: float, took_s: float = 0.0) -> Optional[str]:
+        """The counters of both motors, in turns, read in ``took_s`` with ``now`` in the middle. Returns which motor does not follow,
+        None: both do."""
 
         if self.turned and now <= self.turned[-1][0]:
             return None
-        self.turned.append((now, left_turns, right_turns))
+        self.turned.append((now, left_turns, right_turns, took_s / 2.0))
         while len(self.turned) > 1 and now - self.turned[1][0] >= self.longest_s:
             self.turned.popleft()
         while len(self.told_rpm) > 1 and now - self.told_rpm[1][0] >= self.longest_s + self.settle_s:
@@ -82,18 +89,19 @@ class FollowWatch:
         if len(self.turned) < 2 or self.turned[-2][0] < since:
             return False
         (then, *before), (now, *after) = self.turned[-2], self.turned[-1]
-        return all(abs(b - a) / (now - then) * 60.0 < STANDS_RPM for a, b in zip(before, after))
+        return all(abs(b - a) / (now - then) * 60.0 < STANDS_RPM for a, b in zip(before[:2], after[:2]))
 
     def _follows(self, now: float, index: int) -> bool:
         """Over the shortest time that is long enough. One that stood still long ago and turns now is not to blame."""
 
-        for number, (then, *turns) in enumerate(reversed(self.turned)):
-            if now - then < self.span_s:
+        for number, (then, *turns, unsure) in enumerate(reversed(self.turned)):
+            surely = now - self.turned[-1][3] - then - unsure
+            if surely < self.span_s:
                 continue
-            slowest = self._slowest(then - self.settle_s, index)
+            slowest = self._slowest(then - unsure - self.settle_s, index)
             if slowest == 0.0:
                 return True                                 # going further back does not make it faster
-            told = slowest * (now - then) / 60.0
+            told = slowest * surely / 60.0
             if abs(told) >= self.turns:
                 return (self.turned[-1][index] - turns[index - 1]) / told >= self.share or self._speeds_up(number, index, slowest)
         return True

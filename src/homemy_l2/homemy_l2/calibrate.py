@@ -112,7 +112,7 @@ def collect(link, seconds, wait):
                     start, end = time.monotonic(), time.monotonic() + seconds
                 clouds.append(cloud.points)
     if len(clouds) < 4:
-        raise CalibrationError("Keine brauchbaren Daten vom L2. Zuerst 'homemy_l2 pruefen' ausführen.")
+        raise CalibrationError("Keine brauchbaren Daten vom L2. Zuerst 'python3 -m homemy_l2 pruefen' ausführen.")
     half = len(clouds) // 2
     return np.vstack(clouds[:half]), np.vstack(clouds[half:])
 
@@ -147,7 +147,7 @@ def load(path=LOCAL):
 
 def as_yaml(mount):
     x, y, z = mount.scan_point
-    return ("# Eingemessen mit 'homemy_l2 einmessen'. Gilt, bis Sensor, Halter oder Frontteil bewegt werden.\n"
+    return ("# Eingemessen mit 'python3 -m homemy_l2 einmessen'. Gilt, bis Sensor, Halter oder Frontteil bewegt werden.\n"
             "l2_filter:\n  ros__parameters:\n    mount:\n"
             f"      scan_point: [{x:.4f}, {y:.4f}, {z:.4f}]\n      tilt_deg: {mount.tilt_deg:.3f}\n"
             f"      yaw_deg: {mount.yaw_deg:.3f}\n      roll_deg: {mount.roll_deg:.3f}\n")

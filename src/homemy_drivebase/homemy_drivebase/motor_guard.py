@@ -87,6 +87,20 @@ def left_turning(note, motors, patience_s=1.0):
         time.sleep(0.02)
 
 
+def no_core_dump():
+    """Kein Speicherabzug bei einem Absturz: Linux schriebe erst ihn und schloesse danach die Leitung.
+
+    Auf GitHub kam der Stopp so 0,4 s nach dem Absturz statt nach 10 ms, und auf einem Ubuntu-Desktop liest den Abzug erst noch ein
+    eigenes Programm. Ein Limit von 1 Byte verhindert beides: Fuer eine Datei ist es zu klein, und an ein Programm gibt der Kernel den
+    Abzug bei genau diesem Wert nicht weiter (fs/coredump.c); bei 0 taete er es. Mit PR_SET_DUMPABLE = 0 ginge es auch, aber dann kann
+    kein anderes Programm mehr in /proc nachsehen, wem der Treiber gehoert: Die Pruefungen auf GitHub fanden ihn nicht (26.12.2026).
+    """
+    import resource                                         # nur der Treiber braucht es, der Waechter selbst nicht
+    _, highest = resource.getrlimit(resource.RLIMIT_CORE)
+    if highest != 0:                                        # sonst laesst sich nichts mehr einstellen; meist gibt es dann keinen Abzug
+        resource.setrlimit(resource.RLIMIT_CORE, (1, highest))
+
+
 class MotorGuard:
     """Die Seite des Treibers: :meth:`alive` in jedem Durchgang und vor jeder Anfrage an die Motoren, mit denen, die sich womoeglich
     drehen. So vergehen zwischen zwei Lebenszeichen auch an einem stummen Bus nur eine Antwortfrist und ein wenig Rechenzeit."""
@@ -100,6 +114,7 @@ class MotorGuard:
             write_note(note, os.getpid(), None)
         except OSError:                                     # Speicher voll: Dann trennt die Freigabe nach einem Absturz den Strom
             pass
+        no_core_dump()
         self._start()
 
     def _start(self):

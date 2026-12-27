@@ -22,6 +22,10 @@ Exakte Radumdrehung messen::
     ros2 run homemy_drivebase ess23_readonly_check \
       --confirm-stack-stopped --measure-wheel 1 --turns 1 --gear-ratio 10
 
+Am HomeMY und an Amadeus laesst sich kein Rad von Hand drehen: Das Getriebe ist
+selbsthemmend, und ohne Strom antwortet der Motor nicht. Der Zaehlwert wird dort
+mit aufgebockten Raedern gemessen (docs/runbooks/first-bring-up.md, 7.2).
+
 Beim Handtest Roboter sichern und Raeder frei heben. Nicht gegen das Haltemoment
 eines aktiven Motors zwingen. Dieses Werkzeug gibt den Motor absichtlich NICHT
 per Software frei.

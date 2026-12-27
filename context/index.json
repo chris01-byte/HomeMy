@@ -242,12 +242,13 @@
       ]
     },
     "table-approach": {
-      "when": "driving to a table and away again, standing distance at a table, table edge measurement, grasping or carrying at a table",
+      "when": "driving to a table, worktop or chest and away again, standing distance, table edge measurement, grasping or carrying at a table",
       "files": [
         "contracts/ros/table-approach.md",
         "docs/knowledge/README.md",
         "docs/knowledge/table-approach.md",
-        "docs/knowledge/sensors.md"
+        "docs/knowledge/sensors.md",
+        "docs/decisions/2026-12-26-distance-by-height.md"
       ]
     },
     "arm-integration": {

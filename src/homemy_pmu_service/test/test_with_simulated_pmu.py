@@ -3,14 +3,16 @@
 Needs the simulator binary:  cmake -S firmware/pmu-esp32/sim -B firmware/pmu-esp32/build/sim && cmake --build ...
 Skipped when it is missing. Uses only loopback UDP/HTTP on free ports and a temporary state directory.
 """
+import fcntl
 import hashlib
 import json
 import os
 import random
 import socket
 import struct
-import sys
 import subprocess
+import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -27,20 +29,25 @@ SIM = P.REPO / "firmware" / "pmu-esp32" / "build" / "sim" / "pmu_sim"
 PASSWORD = "nur-fuer-den-test-1"
 
 
+PLACES = []                                         # locks of the last places that this process took
+
+
 def free_udp_ports(n):
-    """n consecutive free UDP ports starting at an even port (simulator uses port and port + 2). The search starts
-    at a different port in every process, so that several test processes can run at the same time."""
+    """n consecutive free UDP ports starting at an even port (simulator uses port and port + 2). A lock file keeps other test
+    processes off them: two had found the same ports free and then talked to each other's simulator (2026-12-26)."""
     first = os.getpid() % 90
     for base in (47100 + (first + i) % 90 * 10 for i in range(90)):
-        socks = []
+        lock, socks = open(Path(tempfile.gettempdir()) / f"homemy_udp_{base}", "w"), []
         try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             for p in range(base, base + n):
                 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
                 s.bind(("127.0.0.1", p))
                 socks.append(s)
+            PLACES[:] = PLACES[-2:] + [lock]        # a test needs two at most
             return base
         except OSError:
-            continue
+            lock.close()
         finally:
             for s in socks:
                 s.close()

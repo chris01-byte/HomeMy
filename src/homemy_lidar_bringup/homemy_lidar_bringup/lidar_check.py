@@ -6,7 +6,8 @@
 
 stats    beam counts, rate, and age of the scans (contract steps L1, L2)
 target   bearing of the nearest object, once per second (step L3)
-sectors  the robot's own parts in the scan, compared with the mask (step L4)
+sectors  the robot's own parts in the scan, compared with the mask (steps L3 and L4):
+         how the LiDAR is mounted, and whether the mask fits
 """
 
 from __future__ import annotations
@@ -16,17 +17,22 @@ import math
 import sys
 import time
 from pathlib import Path
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 import numpy as np
 import rclpy
 import yaml
+from rcl_interfaces.msg import ParameterType
+from rcl_interfaces.srv import GetParameters
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 
 from homemy_lidar_bringup import lidar_check_core as core
 from homemy_lidar_bringup.scan_mask_core import build_sectors
+
+
+TURNED_DEG = 0.5          # 1 degree askew is 1.7 cm per metre of way; a strut that sits 1 mm beside its place is 0.2 to 0.4 degrees
 
 
 def default_mask_file() -> Optional[Path]:
@@ -38,9 +44,20 @@ def default_mask_file() -> Optional[Path]:
         return None
 
 
-def load_mask(path: Path):
-    values = yaml.safe_load(Path(path).read_text())["scan_mask"]["ros__parameters"]
+LOCAL_FILE = Path("~/.config/homemy/robot_local.yaml").expanduser()        # docs/runbooks/first-bring-up.md
+
+
+def load_mask(*paths: Path):
+    """Later files are laid over earlier ones, as at the start of the robot."""
+
+    values = {}
+    for path in paths:
+        values.update(((yaml.safe_load(Path(path).read_text()) or {}).get("scan_mask") or {}).get("ros__parameters") or {})
     return build_sectors(values["sector_start_deg"], values["sector_end_deg"], float(values["margin_deg"]))
+
+
+def comma(value: float, digits: int = 1) -> str:
+    return f"{value:.{digits}f}".replace(".", ",")
 
 
 class Collector(Node):
@@ -62,6 +79,18 @@ class Collector(Node):
         while len(self.scans) < count and time.monotonic() < end and rclpy.ok():
             rclpy.spin_once(self, timeout_sec=0.1)
         return list(self.scans)
+
+
+    def yaw_offset(self, timeout_s: float = 3.0) -> Optional[float]:
+        """The value that scan_normalize works with now, None if it does not say."""
+
+        client = self.create_client(GetParameters, "/scan_normalize/get_parameters")
+        if not client.wait_for_service(timeout_sec=timeout_s):
+            return None
+        future = client.call_async(GetParameters.Request(names=["yaw_offset_deg"]))
+        rclpy.spin_until_future_complete(self, future, timeout_sec=timeout_s)
+        value = future.result().values[0] if future.done() and future.result().values else None
+        return value.double_value if value is not None and value.type == ParameterType.PARAMETER_DOUBLE else None
 
 
 def angles_deg(scan: LaserScan) -> np.ndarray:
@@ -102,8 +131,8 @@ def same_grid(scans: List[LaserScan]) -> bool:
     )
 
 
-def print_sectors(scans: List[LaserScan], mask_file: Optional[Path], near_limit: float = 0.6,
-                  spread_limit: float = 0.02) -> int:
+def print_sectors(scans: List[LaserScan], mask_files: List[Path], near_limit: float = 0.6,
+                  spread_limit: float = 0.02, yaw_offset: Callable[[], Optional[float]] = lambda: None) -> int:
     if not same_grid(scans):
         print("Die Scans haben verschiedene Strahlenzahlen. Die eigenen Teile lassen sich nur im")
         print("vereinheitlichten Scan bestimmen: --topic /scan_unconfirmed (oder /scan).")
@@ -125,11 +154,23 @@ def print_sectors(scans: List[LaserScan], mask_file: Optional[Path], near_limit:
         inside = (angles >= start) & (angles <= end) if end <= 180.0 else (angles >= start) | (angles <= end - 360.0)
         distance = float(np.nanmedian(median[inside])) if inside.any() else float("nan")
         print(f"  {start:+7.1f} bis {end:+7.1f} Grad  (Breite {end - start:4.1f} Grad, Abstand etwa {distance:.2f} m)")
-    if mask_file is None or not Path(mask_file).is_file():
+    if not mask_files:
         print("\nKeine Maskendatei gefunden; kein Vergleich.")
         return 0
-    result = core.compare_with_mask(found, load_mask(mask_file))
-    print(f"\nVergleich mit der Maske aus {mask_file}:")
+    sectors = load_mask(*mask_files)
+    turn = core.turn_that_fits(found, sectors)
+    if turn is not None and abs(turn[0]) > TURNED_DEG:
+        print(f"\nErgebnis: {turn[2]} von {len(sectors)} Streben und Stegen passen auf {comma(turn[1])} Grad genau, wenn der Scan um "
+              f"{comma(turn[0])} Grad gedreht wird.")
+        print("So ist der LiDAR eingebaut. In der örtlichen Datei eintragen, neu starten und diesen Befehl wiederholen:\n")
+        offset = yaw_offset()
+        if offset is None:
+            print(f"    yaw_offset_deg: (bisheriger Wert + {turn[0]:.1f})")
+        else:
+            print(f"    yaw_offset_deg: {(offset + turn[0] + 180.0) % 360.0 - 180.0:.1f}")
+        return 0
+    result = core.compare_with_mask(found, sectors)
+    print(f"\nVergleich mit der Maske aus {' und '.join(str(path) for path in mask_files)}:")
     for entry in result["mask"]:
         text = "im Scan bestätigt" if entry["confirmed"] else "im Scan NICHT gefunden"
         print(f"  Maske {entry['start']:+7.1f} bis {entry['end']:+7.1f} Grad: {text}")
@@ -140,16 +181,16 @@ def print_sectors(scans: List[LaserScan], mask_file: Optional[Path], near_limit:
     if not open_sectors and not unconfirmed:
         print("\nErgebnis: Jeder feste Reflex liegt in der Maske, und jeder Maskensektor ist bestätigt.")
         return 0
-    print("\nErgebnis: Maske und Scan passen NICHT zusammen. Erst Richtung und Drehsinn prüfen")
-    print("(lidar_check target), dann die Sektoren in config/scan_mask.yaml anpassen.")
+    print("\nErgebnis: Maske und Scan passen NICHT zusammen. Steht etwas näher als 0,6 m am Roboter? Wegräumen und wiederholen.")
+    print("Sonst die Sektoren in der örtlichen Datei anpassen (sector_start_deg und sector_end_deg).")
     return 1
 
 
-def run_target(node: Collector, seconds: float, mask_file: Optional[Path]) -> int:
+def run_target(node: Collector, seconds: float, mask_files: List[Path]) -> int:
     print("Nächstes Objekt im Scan. Einen Karton 0,5 bis 1 m genau VOR den Roboter stellen:")
     print("Die Richtung muss nahe 0 Grad liegen. Dann den Karton nach LINKS tragen:")
     print("Die Richtung muss dabei steigen (links = +90 Grad).\n")
-    sectors = load_mask(mask_file) if mask_file and Path(mask_file).is_file() else []
+    sectors = load_mask(*mask_files) if mask_files else []
     from homemy_lidar_bringup.scan_mask_core import blind_mask
 
     end = time.monotonic() + seconds
@@ -168,7 +209,7 @@ def run_target(node: Collector, seconds: float, mask_file: Optional[Path]) -> in
                                       scans[0].range_max, presence=0.6)
         target = core.nearest_target(angles, median, ignore=blind_mask(np.radians(angles), sectors))
         if target is None:
-            print("kein Objekt zwischen 0,15 und 3 m")
+            print("kein Objekt zwischen 0,45 und 3 m")
         else:
             side = "vorn" if abs(target[0]) < 20 else "links" if 20 <= target[0] < 160 else \
                 "rechts" if -160 < target[0] <= -20 else "hinten"
@@ -183,15 +224,18 @@ def main(argv=None) -> int:
     parser.add_argument("--scans", type=int, default=40)
     parser.add_argument("--seconds", type=float, default=30.0, help="Dauer für target")
     parser.add_argument("--mask-file", type=Path, default=default_mask_file())
+    parser.add_argument("--local-file", type=Path, default=LOCAL_FILE, help="örtliche Werte dieses Roboters, gelten vor der Maskendatei")
     parser.add_argument("--near-limit", type=float, default=0.6, help="m; näher gilt als eigenes Teil")
     parser.add_argument("--spread-limit", type=float, default=0.02, help="m; darunter gilt als unbeweglich")
     args = parser.parse_args(rclpy.utilities.remove_ros_args(argv if argv is not None else sys.argv)[1:])
+
+    mask_files = [path for path in (args.mask_file, args.local_file) if path is not None and path.is_file()]
 
     rclpy.init()
     node = Collector(args.topic)
     try:
         if args.mode == "target":
-            return run_target(node, args.seconds, args.mask_file)
+            return run_target(node, args.seconds, mask_files)
         print(f"Sammle {args.scans} Scans von {args.topic}. Den Roboter bitte nicht bewegen ...", flush=True)
         scans = node.collect(args.scans, max(20.0, args.scans * 0.5))
         if len(scans) < 5:
@@ -200,7 +244,9 @@ def main(argv=None) -> int:
         if args.mode == "stats":
             print_stats(scans, list(node.ages))
             return 0
-        return print_sectors(scans, args.mask_file, args.near_limit, args.spread_limit)
+        return print_sectors(scans, mask_files, args.near_limit, args.spread_limit, node.yaw_offset)
+    except KeyboardInterrupt:
+        return 0
     finally:
         node.destroy_node()
         if rclpy.ok():

@@ -267,7 +267,7 @@ ros2 launch homemy_room_manager homemy_room_manager.launch.py
 Status und Kommandobeispiel:
 
 ```bash
-ros2 topic echo /homemy/room_manager/status_json
+ros2 topic echo --full-length /homemy/room_manager/status_json
 ros2 topic pub --once /homemy/room_manager/command_json std_msgs/msg/String \
   "{data: '{\"command\":\"get\",\"request_id\":\"shell:get:1\"}'}"
 ```

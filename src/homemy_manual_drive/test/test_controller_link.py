@@ -1,6 +1,7 @@
 """The parts of the radio-link watchdog that need no ROS and no hardware."""
 
 import os
+import pathlib
 import threading
 import time
 
@@ -18,7 +19,7 @@ from homemy_manual_drive.controller_link import (
     list_input_devices,
     motion_sensors,
 )
-from homemy_manual_drive.link_check import listen, verdict
+from homemy_manual_drive.link_check import listen, timeout_in, verdict
 
 EV_ABS, EV_MSC, MSC_TIMESTAMP = 0x03, 0x04, 0x05
 
@@ -100,9 +101,19 @@ def test_the_longest_silence_is_measured():
     assert meter.longest_s == pytest.approx(0.042) and meter.rate_hz() == pytest.approx(4 / 0.054)
 
 
-@pytest.mark.parametrize("longest, says", [(0.03, "passt"), (0.09, "0,20 s"), (0.4, "zu schlecht")])
+@pytest.mark.parametrize("longest, says", [(0.03, "passt"), (0.09, "link_timeout_s: 0.20"), (0.4, "zu schlecht")])
 def test_the_check_says_what_to_do(longest, says):
     assert says in verdict(longest, 0.15)
+
+
+def test_the_check_knows_the_limit_that_counts_on_this_robot(tmp_path):
+    delivered = pathlib.Path(__file__).resolve().parents[1] / "config" / "manual_drive.yaml"
+    local = tmp_path / "robot_local.yaml"
+    assert timeout_in(delivered, local) == 0.15                 # no local file
+    local.write_text("controller_link:\n  ros__parameters:\n    note: x\n")
+    assert timeout_in(delivered, local) == 0.15                 # as the template is delivered
+    local.write_text("controller_link:\n  ros__parameters:\n    note: x\n    link_timeout_s: 0.25\n")
+    assert timeout_in(delivered, local) == 0.25
 
 
 def test_the_check_listens_to_the_device(tmp_path):

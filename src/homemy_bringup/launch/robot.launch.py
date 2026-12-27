@@ -161,6 +161,7 @@ def generate_launch_description():
                     ["'' if '", LaunchConfiguration("use_lifecycle_bridge"), "'.lower() == 'true' else '/pmu/status'"])}),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(share("homemy_manual_drive", "launch", "manual_drive.launch.py")),
+                launch_arguments={"manual_drive_overlay_params_file": local}.items(),
                 condition=IfCondition(LaunchConfiguration("use_controller")),
             ),
             include("homemy_navigation", "slam.launch.py"),

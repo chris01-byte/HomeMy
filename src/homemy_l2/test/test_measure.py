@@ -95,6 +95,23 @@ def test_table_edge_against_the_tape(at):
     assert not m.edge(r, at + 0.03, BODY).good
 
 
+def worktop(x, height):
+    return [((x, -1.0, height - 0.04), (x + 0.61, 1.0, height)), ((x + 0.04, -1.0, 0.0), (x + 0.61, 1.0, height - 0.04)),
+            ((x + 0.61, -1.5, 0.0), (x + 0.71, 1.5, 2.5))]
+
+
+def test_edge_of_a_worktop():
+    """From 1 m away only its front is seen, and that is enough there. At the first stop of the approach the top counts."""
+    near = m.edge(recording(Boxes(worktop(FRONT + 0.30, 0.92)), 4.0), 0.30, BODY, 0.92)
+    assert near.good and near.values["oberseite"] > 0.9 and near.name == "0.92 m hoch", near.lines
+    far = recording(Boxes(worktop(FRONT + 0.80, 0.92)), 4.0)
+    result = m.edge(far, 0.80, BODY, 0.92)
+    assert result.good and result.values["oberseite"] < 0.1 and "Oberseite gesehen in" in result.lines[3][1], result.lines
+    assert not m.edge(far, 0.80, BODY, 0.90).good                                   # 2 cm off the tape
+    higher = m.edge(recording(Boxes(worktop(FRONT + 0.30, 0.94)), 4.0), 0.30, BODY, 0.94)
+    assert not higher.good and higher.values["oberseite"] < 0.4                     # too high for the L2 at 0.95 m
+
+
 def test_no_table_edge():
     assert not m.edge(recording(Boxes(WALLS), 2.0), 0.3, BODY).good
 
@@ -109,6 +126,11 @@ def test_report_keeps_the_latest_and_names_what_is_missing(tmp_path):
     assert "0.02" not in text and "--rauschen 0.0060" in text and "Nicht zuverlässig erkannt: Spiegel (0.50 m)" in text
     missing = text.splitlines()[-1]
     assert "rauschen 0.50" not in missing and "rauschen 1.00 m" in missing and "kante 0.10 m" in missing and "dauer" in missing
+    assert "kante an der Küchenzeile 0.30 m" in missing
+    for at in (0.30, 0.80):
+        m.save(m.Result("kante", "0.91 m hoch", at, [(True, "")], dict(hoehe=0.914)), file)
+    missing = m.report(m.load(file)).splitlines()[-1]
+    assert "Küchenzeile" not in missing and "kante 0.30" not in missing and "kante 0.10 m" in missing
 
 
 def test_mount_file_is_read_back(tmp_path):

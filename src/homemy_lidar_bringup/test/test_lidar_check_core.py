@@ -123,3 +123,49 @@ def test_nearest_target_ignores_single_beams_and_masked_sectors():
 def test_nearest_target_without_anything_in_range():
     assert core.nearest_target(ANGLES, np.full(len(ANGLES), np.nan)) is None
     assert core.nearest_target(ANGLES, np.full(len(ANGLES), 10.0)) is None
+
+
+MASK = [(71.4, 77.6), (125.4, 139.4), (155.7, 161.6), (-77.6, -71.4), (-139.4, -125.4), (-161.6, -155.7)]     # config/scan_mask.yaml
+
+
+def seen_when_mounted(turned_deg, shifts=(0.0,) * 6):
+    """The robot's own parts in the scan of a LiDAR whose zero direction points ``turned_deg`` to the left."""
+
+    sectors = []
+    for (start, end), shift in zip(MASK, shifts):
+        middle, half = (start + end) / 2.0 - turned_deg + shift, (end - start) / 2.0 - 1.5
+        middle = (middle + 180.0) % 360.0 - 180.0
+        sectors.append((middle - half, middle + half))
+    return sorted(sectors)
+
+
+def test_the_struts_tell_how_the_lidar_is_mounted():
+    for turned in (0.0, 0.7, -3.0, 37.04, 90.0, 92.0, -90.0, 179.5, -179.5):
+        turn, worst, fits = core.turn_that_fits(seen_when_mounted(turned), MASK)
+        assert abs((turn - turned + 180.0) % 360.0 - 180.0) < 0.01 and worst < 0.01 and fits == 6, turned
+    # Struts a millimetre beside their places, and one of them hidden.
+    askew = seen_when_mounted(92.0, (0.4, -0.2, 0.15, -0.4, 0.2, 0.1))
+    turn, worst, fits = core.turn_that_fits(askew, MASK)
+    assert abs(turn - 92.0) < 0.2 and worst < 0.6 and fits == 6
+    turn, worst, fits = core.turn_that_fits(askew[1:], MASK)
+    assert abs(turn - 92.0) < 0.3 and fits == 5
+
+
+def test_things_beside_the_robot_do_not_mislead_it_and_three_struts_are_too_few():
+    beside = [(-10.0, 25.0), (60.0, 64.0)]                  # a cabinet and a table leg nearer than 0.6 m
+    turn, _, fits = core.turn_that_fits(seen_when_mounted(-90.0) + beside, MASK)
+    assert abs(turn + 90.0) < 0.01 and fits == 6
+    assert core.turn_that_fits(seen_when_mounted(-90.0)[:3], MASK) is None
+    assert core.turn_that_fits(beside, MASK) is None
+    assert core.turn_that_fits([], MASK) is None
+
+
+def test_the_robots_own_parts_are_never_the_target():
+    """With a LiDAR mounted by 92 degrees, the mask hides other beams, and the check showed the struts 0.14 m away instead of the box."""
+
+    ranges = np.full(len(ANGLES), 3.5)
+    for start, end in seen_when_mounted(92.0):
+        ranges[(ANGLES >= start) & (ANGLES <= end)] = 0.39
+    ranges[np.abs(ANGLES + 92.0) < 12.0] = 0.70             # the box straight ahead of the robot
+    bearing, distance = core.nearest_target(ANGLES, ranges)
+    assert abs(bearing + 92.0) < 12.5 and distance == pytest.approx(0.70)

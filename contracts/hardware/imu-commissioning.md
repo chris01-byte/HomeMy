@@ -61,7 +61,7 @@ All steps are without motors until I5.
 1. I0: device name, permissions, and read-only access on the IMU's own adapter; the reader reports ready.
 2. I1: rate, freshness, and behaviour with the cable pulled and plugged in again.
 3. I2: stationary recordings cold and warm; set the bias and noise limits.
-4. I3: with motor power removed, turn the robot by hand: a turn to the left must give a positive yaw rate, and a full turn 360 degrees. Set axis, sign, and scale.
+4. I3: with motor power removed, turn the robot by hand: a quarter turn to the left must read about +90 degrees. Set axis and sign. The gears hold the wheels, so they slip; the scale is checked later with the drive, five turns against marks on the floor (drivebase step H4).
 5. I4: shadow mode while the robot is driven with the controller: compare the totals of gyro and wheels, also over a tile joint.
 6. I5: only after drivebase commissioning and explicit approval of a person present: fused odometry in bounded, supervised motion.
 

@@ -90,7 +90,7 @@ def drehen(punkte, a):
 
 
 WARTEN = {"not measured": "Der Laser hat sie noch nicht gemessen", "not looked beside": "Der L2 sieht nach, ob etwas vorsteht", "blocked": "Es steht etwas darin", "too narrow": "Sie ist zu schmal"}
-KOMMT_NICHT_WEG = {"wheels spin": "Die Räder drehen durch", "too close": "Er steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam"}
+KOMMT_NICHT_WEG = {"wheels spin": "Die Räder drehen durch", "turns behind": "In der Tür ist kein Platz zum Umdrehen: Er fährt erst hindurch", "too close": "Er steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam"}
 
 
 class Rekorder:

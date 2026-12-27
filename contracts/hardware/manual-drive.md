@@ -67,7 +67,7 @@ With two controllers connected, or without motion sensors, it says false, and th
 | --- | --- | --- |
 | M0 | Simulation: the S2 end-to-end test drives the mapping route through the real teleop profile and motion gate; release, controller off, and emergency stop. Done 2026-11-19 in simulation, then still with obstacle protection. | none |
 | M1 | On the HomeMy computer: axis and button numbers of the direction pad and R1, `joy_node` repeat, permissions (`input` group). `ros2 run homemy_manual_drive controller_link_check 300` while walking through the home with the controller: does it find the motion sensors, how many reports per second, and the longest pause. It proposes a limit if 0.15 s is too short. | none |
-| M2 | Wheels raised, a person present: press drives, release stops; faster level with R1. Hold forward and switch the controller off, then once walk out of range: note how long the wheels keep turning. Expected: well below half a second. | raised wheels |
+| M2 | Wheels raised, a person present: press drives, release stops; faster level with R1. Hold forward and switch the controller off, then once walk out of range: note how long the wheels keep turning. Expected: about 0.4 s (0.40 to 0.47 s in the simulation). | raised wheels |
 | M3 | On the floor at low speed, supervised: stopping distance on release at both speed levels, 0.12 and 0.20 m/s (R1). Whether R1 stays is decided here (owner, 2026-12-23): in the simulation the casters lift for a moment when it stops hard from 0.20 m/s. | floor, supervised |
 | M4 | Record the accepted values: speeds, stopping distances, and the time from M2. | none |
 

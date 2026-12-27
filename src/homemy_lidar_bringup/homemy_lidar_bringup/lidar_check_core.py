@@ -113,13 +113,41 @@ def compare_with_mask(found: Sequence[Sector], mask: Sequence[Sector]) -> Dict:
     }
 
 
+def _apart(a: float, b: float) -> float:
+    return (a - b + 180.0) % 360.0 - 180.0
+
+
+def turn_that_fits(found: Sequence[Sector], mask: Sequence[Sector], tolerance_deg: float = 2.0) -> Optional[Tuple[float, float, int]]:
+    """How far the scan must be turned until the robot's own parts lie where its struts and webs are.
+
+    Returns (turn in degrees, positive to the left; the largest remaining difference; how many of the mask's sectors fit), or None if
+    fewer than two thirds of them do. The struts are the best mark there is for how the LiDAR is mounted: they never move, and the CAD
+    model says where they are. They are alike on the left and on the right, so they do not tell whether the scan is mirrored.
+    """
+
+    seen = [(start + end) / 2.0 for start, end in found]
+    wanted = [(start + end) / 2.0 for start, end in mask]
+    best = None
+    for candidate in (_apart(w, s) for w in wanted for s in seen):
+        left = [min((_apart(w, s + candidate) for s in seen), key=abs) for w in wanted]
+        fits = [d for d in left if abs(d) <= tolerance_deg]
+        middle = sum(fits) / len(fits)
+        worst = max(abs(d - middle) for d in fits)
+        if best is None or (len(fits), -worst) > (best[2], -best[1]):
+            best = _apart(candidate + middle, 0.0), worst, len(fits)
+    return best if best is not None and 3 * best[2] >= 2 * len(wanted) else None
+
+
 def nearest_target(angles_deg: np.ndarray, ranges: np.ndarray, ignore: Optional[np.ndarray] = None,
-                   minimum_m: float = 0.15, maximum_m: float = 3.0,
+                   minimum_m: float = 0.45, maximum_m: float = 3.0,
                    window: int = 5) -> Optional[Tuple[float, float]]:
     """Bearing and distance of the nearest object, for the direction check.
 
     A single near beam can be noise, so the range profile is first smoothed
     with a running median over ``window`` beams.
+
+    The robot's own parts are up to 0.39 m away from the LiDAR. Nearer than 0.45 m nothing counts, because the mask does not hide them
+    before the direction is right, and until then this check is needed (first-start rehearsal, 2026-12-26).
     """
 
     values = np.asarray(ranges, dtype=float).copy()

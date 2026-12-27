@@ -26,4 +26,5 @@ setup(
     maintainer_email="homemy@example.com",
     description="Launch profiles for HomeMy.",
     license="MIT",
+    entry_points={"console_scripts": ["robot_check = homemy_bringup.robot_check:main"]},
 )

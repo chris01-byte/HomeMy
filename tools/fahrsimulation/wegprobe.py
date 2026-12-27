@@ -564,6 +564,11 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                             regel.look_beside((kx, ky, kg), mehr, punkte)
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
+                    if getattr(regel, "turns_behind", None) and regel.plan_anew((kx, ky, kg), np.vstack([punkte, mehr]), t):
+                        neu = planer.weg((kx, ky), ziel)        # hindurch, und dahinter ist Platz zum Umdrehen: wie der Baum bei „anew“
+                        if neu is not None:
+                            regel.set_path(neu, (kx, ky, kg), punkte)
+                            p = dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
                                                                     **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen).items() if v is not None})
                     if zurueck.going and not ging:

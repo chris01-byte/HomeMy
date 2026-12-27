@@ -124,6 +124,8 @@ class PmuBridge:
         self.linux_source = linux_source
         self.api_state, self.api_flags, self.api_time, self.api_seen = P.LIFECYCLE.index("SELF_TEST"), 0, 0.0, False
         self.api_reporter, self.api_free_from = None, 0.0
+        self.api_closed = False                            # the connection of the reporting program has ended
+        self.bridge_back_s = BRIDGE_BACK_S
         self.ready_state, self.arms_since, self.stop_sent = READY_STATES[0], None, float("-inf")
         self.link_error, self.dead = None, None
         self.last_enable = None
@@ -280,13 +282,13 @@ class PmuBridge:
             return P.LIFECYCLE.index("SELF_TEST"), 0
         now = time.monotonic()
         gone = now - self.api_time                         # since the last word of pmu_bridge
-        state, flags = (self.api_state, self.api_flags) if gone <= API_STALE_S else (None, 0)
+        state, flags = (self.api_state, self.api_flags) if gone <= API_STALE_S and not self.api_closed else (None, 0)
         if state in READY_STATES:
             self.ready_state = state
         if state is None or state in START_STATES:         # silent, or just started again
             if self._motion_open(now):
                 self.arms_since = self.arms_since or now
-                if now - self.arms_since < ARMS_FIRST_S and gone < BRIDGE_BACK_S:
+                if now - self.arms_since < ARMS_FIRST_S and gone < self.bridge_back_s:
                     self._arms_first(now)
                     return self.ready_state, flags
             else:
@@ -335,7 +337,7 @@ class PmuBridge:
             bits |= P.HB_FLAGS[f]
         with self.lock:
             self.api_state, self.api_flags = None if state == SILENT else P.LIFECYCLE.index(state), bits
-            self.api_time, self.api_seen = time.monotonic(), True
+            self.api_time, self.api_seen, self.api_closed = time.monotonic(), True, False
 
     def claim_reporter(self, who):
         """The lifecycle state comes from one connection only; two programs would overwrite each other."""
@@ -351,8 +353,7 @@ class PmuBridge:
     def release_reporter(self, who):
         with self.lock:
             if self.api_reporter is who:                    # silent at once, and for a while
-                self.api_reporter = None
-                self.api_time = min(self.api_time, time.monotonic() - API_STALE_S - 0.001)
+                self.api_reporter, self.api_closed = None, True         # api_time stays: bridge_back_s counts from the last word
                 self.api_free_from = time.monotonic() + REPORTER_GAP_S
 
     def command(self, name, args=b"", timeout=0.3, retries=2, source="dienst"):

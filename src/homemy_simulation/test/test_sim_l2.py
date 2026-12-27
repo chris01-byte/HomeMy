@@ -63,10 +63,28 @@ def test_every_point_lies_on_a_surface_of_the_home_or_of_the_robot():
     points, _ = look(view)
     robot = np.hypot(points[:, 0], points[:, 1]) < 0.4
     seen = in_the_home(points[~robot], view.state)
-    ground = [(-9, 19, -9, 19, -1.0, 0.0), *(box for part in world.home.parts if part.kind == "floor" for box in part.boxes)]
+    ceiling = (-9, 19, -9, 19, world.home.wall_height, world.home.wall_height + 1.0)
+    ground = [(-9, 19, -9, 19, -1.0, 0.0), ceiling, *(box for part in world.home.parts if part.kind == "floor" for box in part.boxes)]
     solid = np.vstack([world.solid, ground])
     gap = np.min([np.linalg.norm(np.maximum(np.maximum(box[::2] - seen, seen - box[1::2]), 0.0), axis=1) for box in solid], axis=0)
     assert np.percentile(gap, 99) < 0.015 and gap.max() < 0.05      # the ranges of the device are whole millimetres, its angles steps
+
+
+def test_the_l2_sees_a_ceiling_where_the_walls_end():
+    """The simulator shows the rooms from above, without a ceiling. The L2 looks up to 90 degrees upwards, and what does not come back
+    erases nothing from the costmaps: a person stayed there as a ghost after leaving (2026-12-26)."""
+
+    world = mw.load(*FILES, start=BEFORE_THE_TABLE)
+    view = HomeView(world)
+    seen = in_the_home(look(view)[0], view.state)
+    height = world.home.wall_height
+    assert seen[:, 2].max() == pytest.approx(height, abs=0.02)
+    at_the_top = seen[np.abs(seen[:, 2] - height) < 0.02]
+    assert len(at_the_top) > 0.05 * len(seen) and np.ptp(at_the_top[:, :2], axis=0).min() > 2.0
+    up = np.array([[0.0, 0.0, 1.0], [0.6, 0.0, 0.8], [0.0, 1.0, 0.0]])
+    found = view.cast(np.array([[0.0, 0.0, 1.8]] * 3), up)                  # above its own tower
+    assert found[0] == pytest.approx(height - 1.8, abs=0.02) and found[1] == pytest.approx(found[0] / 0.8, abs=0.03)
+    assert found[2] == pytest.approx(5.0 - BEFORE_THE_TABLE[0], abs=0.02)   # level, it ends at the wall as before
 
 
 def test_a_tilted_robot_sees_a_tilted_floor_and_its_imu_feels_it():

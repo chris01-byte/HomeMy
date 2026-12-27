@@ -6,10 +6,11 @@ from contextlib import contextmanager
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-# A ROS domain of its own, so that two test runs on one computer do not hear each other. UDP as on the robot: the
+# A ROS domain of its own, so that two test runs on one computer do not hear each other. Below 75, for other packages always use
+# some from there on, and one of their tests heard another package's READY (GitHub, 2026-12-26). UDP as on the robot: the
 # shared memory of Fast DDS stays blocked after a killed test run. LOCALHOST would silently switch it back on.
 os.environ.pop("ROS_AUTOMATIC_DISCOVERY_RANGE", None)
-os.environ.update(FASTDDS_BUILTIN_TRANSPORTS="UDPv4?sockets_size=4MB", ROS_DOMAIN_ID=str(10 + os.getpid() % 90))
+os.environ.update(FASTDDS_BUILTIN_TRANSPORTS="UDPv4?sockets_size=4MB", ROS_DOMAIN_ID=str(10 + os.getpid() % 65))
 
 import pytest  # noqa: E402
 

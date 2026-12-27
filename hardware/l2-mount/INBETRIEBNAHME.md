@@ -5,6 +5,8 @@ Der feste Plan von der Bestellung bis zur Abnahme. Die Stufen D0 bis D5 stehen i
 - **Bis einschließlich D3 bewegt sich nichts am Roboter.** Fahr- und Armmotoren sind stromlos.
 - Punktwolken, Karten und Fotos aus der Wohnung kommen nie ins Repo. Ins Repo kommen nur Messwerte wie in den Tabellen unten.
 - Grenzwerte mit * sind Annahmen und werden in D2 bestätigt oder geändert.
+- **Vorher ist der Rechner eingerichtet** wie in Abschnitt 1 der [Anleitung für den ersten Start](../../docs/runbooks/first-bring-up.md). Jeder Befehl läuft dann in einem neuen Terminal, der Ordner ist egal. Prüfen: `python3 -m homemy_l2 --help` zeigt eine Liste.
+- Am 26.12.2026 ist jeder Befehl von D1a bis D3 einmal ausgeführt worden, mit dem nachgebildeten L2 an seiner echten Netzwerkadresse. Was dabei nicht ging, ist hier berichtigt. Auf dem echten Rechner und mit dem echten L2 ist noch nichts gelaufen.
 
 ## D0: Ohne Gerät
 
@@ -59,7 +61,7 @@ Alle Motoren stromlos, beide Arme hängen. Der L2 läuft am eigenen Wandler, des
 2. `python3 -m homemy_l2 einmessen --wand 0.80` ausführen, den Roboter nicht berühren.
 3. Stimmt alles, mit `--speichern` wiederholen. Die Werte bleiben auf dem PC und kommen nicht ins Repo.
 4. Frontteil abnehmen, wieder ansetzen und noch einmal messen.
-5. Ansehen: `ros2 launch homemy_l2 l2.launch.py arms:=false`, solange noch kein Arm montiert ist, und `/l2/obstacles` in RViz zeigen. Im freien Raum darf vor dem Roboter nichts übrig bleiben.
+5. Ansehen: `ros2 launch homemy_l2 l2.launch.py arms:=false`, solange noch kein Arm montiert ist. Im Protokoll muss „L2 mount: measured“ stehen. In einem zweiten Terminal `rviz2 -f base_footprint`, dort „Add“, „By topic“, unter `/l2/obstacles` „PointCloud2“. Im freien Raum darf vor dem Roboter nichts übrig bleiben.
 
 | Abnahme D1b | Soll |
 | --- | --- |
@@ -82,44 +84,100 @@ Weiter ohne Bewegung, Treiber aus, beide Arme hängen. Vorher einmessen (D1b). D
 | Dünnes Stuhlbein in 0,1, 0,2 und 0,4 m | `erkennen --name Stuhlbein --abstand 0.2 --dauer 60` | nie länger als 0,5 s verschwunden |
 | Haushalt: Stuhl, Regalbrett, offene Schublade, Schuh, Kabel in 0,3 und 1 m | `erkennen --name Schuh --abstand 0.3` | alles bis auf das Kabel erkannt |
 | Freier Boden, 2 m leer, bei Tageslicht und mit Lampe | `boden --name "Parkett Lampe"` | kein Hindernis aus dem Nichts |
-| Tischkante in 0,1, 0,3 und 0,8 m | `kante --abstand 0.3` | höchstens 1,5 cm* und 3°* daneben |
+| Tischkante in 0,1, 0,3 und 0,8 m | `kante --abstand 0.3 --hoehe 0.75`, Höhe mit dem Maßband | höchstens 1,5 cm* und 3°* daneben, Höhe höchstens 1 cm |
+| Küchenzeile in 0,3 und 0,8 m, so wie sie im Alltag steht, mit allem darauf | `kante --abstand 0.3 --hoehe 0.92` | dasselbe; in 0,3 m sieht der L2 die Oberseite in mindestens 40 % der Messungen*. Dort entscheidet HomeMY später, ob er heranfährt |
 | 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | `dauer` | ohne Fehler; unter 60 °C am Halter*, Unitree erlaubt 85 °C an der Unterseite |
+
+**Sieht er die Oberseite der Küchenzeile zu selten,** rauscht der L2 stärker als angenommen, oder sie ist höher als 0,92 m. Dann vor der ersten Fahrt an die Zeile mit dem gemessenen Rauschen nachrechnen (`tischanfahrt.py hoch <arm.urdf> --rauschen …`) und notfalls in der örtlichen Datei bei `table_approach` `highest: 0.79` eintragen. HomeMY lehnt hohe Flächen dann ab, Tische gehen weiter.
 
 Hinter dem Gegenstand muss bei `erkennen` 1 m frei sein. Zum Schluss zeigt `messen bericht` alles als Tabelle und nennt, was noch fehlt. **Diese Tabelle gehört ins Repo**, aber ohne Angaben zu deiner Wohnung in den Namen.
 
-Von Hand, mit laufendem Treiber und Filter:
+Von Hand, mit laufendem Treiber und Filter, also `ros2 launch homemy_l2 l2.launch.py arms:=false` in einem anderen Terminal:
 
 | Messung | So geht es | Soll |
 | --- | --- | --- |
-| Gegenstand im Greifer | Flasche, Tasse und Dose in „Tragen“ und „Tragen am Tisch“, danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
+| Gegenstand im Greifer, erst wenn die Arme montiert sind (dann ohne `arms:=false`) | Flasche, Tasse und Dose in „Tragen“ und „Tragen am Tisch“, danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
 | Anlaufzeit | `pruefen` starten, dann den kalten L2 einschalten, dreimal | aufschreiben, für den Start des Roboters |
-| Alter der Daten | `ros2 topic delay /l2/obstacles_near` | unter 0,2 s |
+| Alter der Daten | `ros2 topic delay /l2/obstacles_near`, nach einigen Sekunden steht da „average delay“, Ende mit Strg+C | unter 0,2 s |
 | Rechenlast | `top` mit allen Knoten | aufschreiben, PC im Budget von 65 W |
 
 ## D3: Fehler erzwingen
 
-Motoren stromlos, Start mit `protection:=true`, in `config/nav2_l2.yaml` `self_release_after: 0.0`. Der Fahrbefehl ist nur eine Nachricht. Bei jedem Fall muss `cmd_vel_protected` innerhalb von 1 s auf null gehen und null bleiben, bis du freigibst.
+Motoren stromlos. Es laufen nur die Programme des L2, keines davon ist mit den Motoren verbunden. Der Fahrbefehl ist nur eine Nachricht.
 
-Netzwerkkabel ziehen · 12 V abschalten · Kopf mit einem Tuch sanft anhalten · Fenster abdecken · Filter beenden · Kollisionswächter beenden · Armstellung wegnehmen · Greifermeldung mit Flasche in der Hand wegnehmen · Karton vor die gehaltene Flasche stellen · PC neu starten · Hand, Karton und Brett in die Schutzzone halten
+**Erste Hälfte: Nur du gibst frei.** Dafür in der örtlichen Datei (`~/.config/homemy/robot_local.yaml`) im Abschnitt `stop_latch` das `#` vor `self_release_after: 0.0` entfernen. Die Einrückung bleibt.
+
+Dann sechs Terminals, in dieser Reihenfolge:
+
+1. Die Programme des L2 mit dem Schutz. `arms:=false` nur, solange keine Arme montiert sind. Im Protokoll muss „L2: local values of this robot from …“ stehen:
+
+   ```bash
+   ros2 launch homemy_l2 l2.launch.py protection:=true arms:=false
+   ```
+
+2. Ein Ersatz für die Räder. **Ohne ihn hält der Schutz immer an, und jeder Fehler sähe bestanden aus:**
+
+   ```bash
+   ros2 run tf2_ros static_transform_publisher --frame-id odom --child-frame-id base_footprint
+   ```
+
+3. Was bei den Motoren ankäme:
+
+   ```bash
+   ros2 topic echo /cmd_vel_protected geometry_msgs/msg/Twist --field linear.x
+   ```
+
+4. Wie es um den Schutz steht. Die Zeile „L2“ sagt, ob der Riegel offen ist, und wenn nicht, warum:
+
+   ```bash
+   ros2 run homemy_bringup robot_check --watch
+   ```
+
+5. Freigeben, immer bevor der Fahrbefehl läuft. Es muss `success=True` kommen:
+
+   ```bash
+   ros2 service call /stop_latch/release std_srvs/srv/Trigger
+   ```
+
+6. Der Fahrbefehl, Ende mit Strg+C:
+
+   ```bash
+   ros2 topic pub -r 20 /cmd_vel_smoothed geometry_msgs/msg/Twist '{linear: {x: 0.1}}'
+   ```
+
+**Erst wenn in Terminal 3 dauernd `0.1` steht, beginnt die Prüfung.** Dafür müssen 2 m vor dem Roboter frei sein. Dann ein Fehler nach dem anderen: In Terminal 3 muss innerhalb von 1 s `0.0` stehen und so bleiben, auch wenn der Fehler behoben ist. Danach den Fahrbefehl mit Strg+C beenden, freigeben, den Fahrbefehl neu starten.
+
+| Fehler | So geht es |
+| --- | --- |
+| Netzwerkkabel ab · 12 V ab · Kopf angehalten, sanft mit einem Tuch · Fenster abgedeckt | von Hand, jeweils 5 s |
+| Hand, Karton und Brett in der Schutzzone | bis 10 cm vor den Sockel halten, auch in Höhe des Turms |
+| Filter beendet | `pkill -9 -f homemy_l2/l2_filter` |
+| Kollisionswächter beendet | `pkill -9 -f lib/nav2_collision_monitor/collision_monitor` |
+| PC neu gestartet | danach alle sechs Terminals von vorn; bis zur Freigabe bleibt es bei `0.0` |
+| Erst mit montierten Armen: Armstellung weg · Greifermeldung mit Flasche in der Hand weg · Karton vor der gehaltenen Flasche | Programm des Arms beenden, Programm des Greifers beenden, von Hand |
 
 | Abnahme D3 | Soll |
 | --- | --- |
 | Jeder Fall, dreimal | Halt, passende Meldung, kein Weiterfahren von selbst |
 
-Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt soll sich der Roboter selbst helfen:
+**Zweite Hälfte: Der Roboter hilft sich selbst.** Das `#` wieder vor die Zeile setzen, Terminal 1 neu starten, einmal freigeben, den Fahrbefehl starten und laufen lassen. Weiter motorlos.
 
 | Abnahme Selbstheilung | Soll |
 | --- | --- |
-| Jede Störung, dreimal | Null während der Störung, danach von selbst wieder ein Fahrbefehl |
-| Jedes Programm einmal hart beenden (`kill -9`) | dasselbe innerhalb von 30 s |
+| Jede Störung, dreimal | `0.0` während der Störung, danach von selbst wieder `0.1`; mit dem nachgebildeten L2 nach 3 bis 4 s. Nach „12 V ab“ muss der L2 erst wieder warm werden, bis zu 2 Minuten |
+| Jedes Programm einmal hart beenden: `pkill -9 -f` mit `homemy_l2/l2_driver`, `homemy_l2/l2_filter`, `homemy_l2/speed_governor`, `homemy_l2/stop_latch`, `lib/nav2_collision_monitor/collision_monitor` und `lib/nav2_lifecycle_manager/lifecycle_manager` | dasselbe innerhalb von 30 s. Der Riegel ist nach 1 s wieder da und kennt seine Freigabe noch, beim letzten geht es ohne Halt weiter |
 | Kopf 15 s anhalten | der L2 startet neu und meldet sich zurück |
-| Karton 15 und 30 cm hinter dem Sockel, dann Scan aus | `back` in `l2/arms_free` 0,15 und 0,30, dann `rear_unseen` |
+| Karton 15 und 30 cm hinter dem Sockel, dann den Stecker des kleinen LiDAR ziehen. Dafür statt Terminal 1 und 2 die ganze Software gesperrt starten, wie in Abschnitt 4 der Anleitung für den ersten Start, mit `use_l2:=true l2_arms:=false` dahinter | `back` in `ros2 topic echo --once /l2/arms_free` ist der letzte Wert vor den vieren mit `only_l2`: etwa 0,15 und 0,30, dann `.nan` |
 
 ## D4: Erste Fahrt mit Halt
 
-**Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person.
+**Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person: In der örtlichen Datei gilt dieselbe Zeile wie in der ersten Hälfte von D3.
 
-1. Zuerst Bremsweg und Reaktionszeit messen und in `homemy_l2/zones.py` eintragen. Heute stehen dort Annahmen: 0,5 m/s² und 0,1 s. Nach den virtuellen Testfahrten gilt, bis neu gerechnet ist:
+**Für diese Stufe fehlt noch ein Programm** (Stand 26.12.2026). Es muss geradeaus auf ein Hindernis zufahren und Bremse, Reaktionszeit und Restabstand messen. Mit einem Auftrag aus der App fährt HomeMY um das Hindernis herum, und von Hand hat er keinen Schutz vor Zusammenstößen.
+
+Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abgeschottet werden. Du hast das im Dezember 2026 erst einmal vertagt.
+
+1. Zuerst Bremse und Reaktionszeit des Antriebs messen und melden. Die Schutzzonen (`homemy_l2/zones.py`) rechnen heute mit Annahmen, 0,5 m/s² und 0,1 s, und werden mit den Messwerten neu gerechnet. Nach den virtuellen Testfahrten gilt bis dahin:
 
    | Gemessene Bremse | Reaktion | Höchstens |
    | --- | --- | --- |
@@ -129,7 +187,7 @@ Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt so
    | ab 0,15 m/s² | bis 0,25 s | 0,05 m/s, auch wenn sonst keine Zeile passt |
 
    In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
-2. Mit 0,05 m/s gegen einen weichen Karton fahren, dann mit 0,15 und 0,30 m/s.
+2. Mit 0,05 m/s auf einen weichen Karton zufahren, dann mit 0,12 m/s. Schneller fahren Aufträge heute nicht, dafür sorgt die Bewegungsfreigabe. Wird das Tempo später erhöht, gehören dieselben Prüfungen mit dem neuen Tempo dazu.
 3. Dasselbe mit Tischplatte, Regalbrett, offener Schublade und Stuhl. Schaumstoff an die Kante.
 
 | Abnahme D4 | Soll |
@@ -139,9 +197,35 @@ Danach dieselben Fälle mit `self_release_after: 2.5`, weiter motorlos. Jetzt so
 
 ## D5: Abnahme
 
-Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach Halten und Störungen selbst freigeben (`self_release_after: 2.5`).
+Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach Halten und Störungen selbst freigeben: die Zeile in der örtlichen Datei wieder auskommentieren. Dann gilt der ausgelieferte Wert, 2,5 s.
 
-## Danach
+## Danach: erste Anfahrt an Tisch und Küchenzeile
+
+Vorschlag vom 26.12.2026, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante.
+
+Losfahren kann er nur mit einem Auftrag `go_to_table` ([Schnittstelle](../../contracts/api/app-bridge.md#missions)), sonst hält die Bewegungsfreigabe die Motoren an. Der Auftrag braucht den Platz auf dem Tisch in Koordinaten der Karte. **Die App kann das noch nicht, und ein Programm, das den Platz aus „1,2 m vor mir“ ausrechnet, fehlt noch** (Stand 26.12.2026).
+
+Welchen Abstand er wählen will und was er gerade tut, sagt:
+
+```bash
+ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
+```
+
+1. An eine Attrappe: ein glatter Karton oder ein Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief. Gerade davor, 1,2 m Abstand.
+2. An einen echten Tisch, erst gerade, dann 20 cm daneben und 15° schief.
+3. Am Tisch stören: Karton in den Weg stellen und wegnehmen, Netzwerkkabel 2 s ziehen, Not-Halt drücken und lösen.
+4. An die Küchenzeile, erst leer, dann so wie im Alltag. Dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab.
+5. Einen Platz 45 cm hinter der Kante nennen: Er muss einen halben Meter davor absagen.
+
+| Abnahme | Soll |
+| --- | --- |
+| Abstand Schulter bis Kante mit dem Maßband, je Fläche fünfmal | höchstens 3 cm näher und 2 cm weiter als gewollt: 28 cm am Tisch, 37 bis 43 cm an der Zeile |
+| Schief zur Kante, links und rechts messen | höchstens 3° |
+| Rückweg | gerade bis 68 cm, ohne Drehung; ein Klebestreifen neben dem Rad zeigt es |
+| Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag |
+| Berührungen | keine |
+
+## Pflege und Rückweg
 
 - Fenster einmal im Monat* mit einem weichen Tuch wischen, bei Bedarf mit etwas Alkohol.
 - Neu einmessen, wenn Sensor, Halter oder Frontteil bewegt wurden oder nach einem Stoß.
