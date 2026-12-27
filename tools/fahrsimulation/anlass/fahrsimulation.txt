@@ -29,3 +29,4 @@
 26.12.2026: Stand für main: Motortreiber ohne Speicherabzug (der Stopp nach einem Absturz kam auf GitHub 0,4 s zu spät), Schub von Hand findet immer Platz (nothalt war auf main rot), zusammengeführt mit main da532ed und dem PMU-Zweig 35edcef. Die Fahrt regal an 48d7448 lief auf einem zu langsamen Rechner.
 26.12.2026: Dazu: Neben einem offenen Türblatt zählt die Stelle der Klinke beim Drehen als belegt, auch wenn der L2 sie nicht zeigt (5,1 mm in nothalt an 48d7448). Zusammengeführt mit L2 325edc6 und PMU d45554c.
 26.12.2026: Fehlalarm behoben: In menschen an 8c59ef9 galt auf einem langsamen Prüfrechner ein gesunder Motor als blockiert, der Auftrag endete. Dazu L2 a09bc82 (gerader Rückweg vom Tisch).
+27.12.2026: Der nachgebildete Motor hält jetzt wie der echte, den der Projektinhaber am Tisch vermessen hat (0,1 statt bis 0,8 s), und 15 Programme warten sparsamer auf Nachrichten. Alle dreizehn zum Vergleich mit den Fahrten an main 6638b25.
