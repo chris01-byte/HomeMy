@@ -443,7 +443,7 @@ class TableApproach:
         beside -= AXLE * math.sin(turned)                           # that of the J1 axes
         square = abs(turned) <= math.radians(limits.turned_deg)
         if self.at_table:
-            if square and self.stand - limits.closer <= distance <= self.stand + limits.further:
+            if square and self._may_stand(distance):
                 return self._go("stands at the table", now, f"{100 * distance:.1f} cm, {math.degrees(turned):.1f} deg, "
                                                              f"{100 * self.track.value()[3]:.0f} cm high")
             return self._again(now, distance, "not square to the edge" if not square else f"stands {distance:.2f} m from it")
@@ -455,6 +455,13 @@ class TableApproach:
         if not square:
             return self._again(now, distance, "not square to the edge")
         return self._go("creeps to the table", now)
+
+    def _may_stand(self, distance):
+        """Is it near enough to the edge? Also a little too far away if the arm reaches the object from there as well: a shoe on the
+        floor or the handle of a closed door beside the board may hold it there."""
+        limits, away = self.limits, distance - self.stand
+        return -limits.closer <= away <= limits.further or (
+            away > 0 and self.reached is not None and self.rule(self.track.value()[3], self.reached, distance) is not None)
 
     def _turn(self, now, where):
         *_, turned = self.errors(where)
@@ -469,10 +476,7 @@ class TableApproach:
         left, waited = distance - self.stand, self._waited(now, distance)
         if not self.track.fresh(now):
             self.unseen_at = now                                    # perhaps somebody stands in between, and goes again
-        if min(waited, now - self.unseen_at) > HELD and left > limits.further and self.reached is not None \
-                and self.rule(self.track.value()[3], self.reached, distance) is not None:
-            # A shoe on the floor or the handle of a closed door beside the board holds it a little earlier, but the arm reaches it
-            # from there as well.
+        if min(waited, now - self.unseen_at) > HELD and left > limits.further and self._may_stand(distance):
             self.stand, left = distance, 0.0
         if left <= OVERRUN or (waited > HELD and left <= limits.further):
             self.at_table = True

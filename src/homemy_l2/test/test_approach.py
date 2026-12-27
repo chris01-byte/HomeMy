@@ -473,6 +473,17 @@ def test_what_holds_it_a_little_earlier_does_not_matter_if_the_arm_reaches(depth
         assert world.approach.state == "gave up" and "in the way" in world.approach.why
 
 
+@pytest.mark.parametrize("depth, again", [(0.10, 0), (0.26, 1)])
+def test_comes_again_only_if_the_arm_does_not_reach_from_there(depth, again):
+    """The stop latch went back a centimetre from the handle of a closed door. At 30.3 instead of 30 cm the robot came again, up to
+    three times, in 5 of 24 calculated approaches to one cupboard (2026-12-27)."""
+    world = World(-1.0, SHOULDER, object_at=(depth, 0.0), rule=arm_rule)
+    world.run(60, until=lambda a: a.at_table)
+    world.at, world.blocked = (-0.312, *world.at[1:]), True
+    world.run(20, until=lambda a: a.done or a.tries)
+    assert world.approach.tries == again and (world.approach.state == "stands at the table") == (not again)
+
+
 def test_somebody_in_front_of_the_table_is_no_place_to_stand():
     """The robot is held where the arm would reach the object as well, but it sees no edge: somebody stands in between."""
     world = World(-1.0, SHOULDER, object_at=(0.10, 0.0), rule=arm_rule)
