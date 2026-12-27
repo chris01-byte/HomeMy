@@ -1,6 +1,6 @@
 # The Power Board Lays Down the Arms Before It Cuts the Power
 
-Status: accepted, owner decision of 2026-12-25 ("ja" to two steps). Step 1 built and tested with the simulated power board only. Step 2 waits for two bench tests.
+Status: accepted, owner decision of 2026-12-25 ("ja" to two steps). Step 1 built and tested with the simulated power board only. **Step 2 rests since 2026-12-27:** the base keeps driving with speed commands, so the wheels do not stop without the computer.
 
 ## Context
 
@@ -26,7 +26,7 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
 **Step 2, only after these have been shown on real parts:**
 
 1. The arm motors hold their position without computer and bus (`tools/haltetest` in the arm repository). Partly shown on 2026-12-25 by the owner: one RS02 (J1 to J4) on a table, 1 Nm at most, stood 0.02° off after 70 s with the USB cable pulled. Open: the RS00 (J5, J6), whether a motor keeps to its torque limit, and longer and repeated runs (bench guide, section 17).
-2. Wheels and lift stop by themselves when their program, their bus or the computer dies. **With speed commands they do not, with short position steps they do.** Measured by the owner on 2026-12-26 with a real ESS23-RS on a table, without gearbox and load (`tools/radmotortest`):
+2. Wheels and lift stop by themselves when their program, their bus or the computer dies. **With speed commands they do not, with short position steps they do, but those were not selected (below).** Measured by the owner on 2026-12-26 with a real ESS23-RS on a table, without gearbox and load (`tools/radmotortest`):
 
    | Motor | Speed commands, then no signal | A new target every 0.1 s, 0.3 s ahead, then no signal |
    |---|---|---|
@@ -34,7 +34,10 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
    | 150 rpm, 0.12 m/s | turned on for all 10 s with the program silent | even (95 %), ended by itself after 0.51 revolutions |
 
    So the manual is right: in speed mode the motor "runs at a constant speed" (StepperOnline, Modbus Series Bus Driver Function Manual V1.0, PDF p. 17). When the owner once saw a motor stop, it probably had no power: power and data share one plug (hardware manual ESS23-RS, PDF p. 9). In steps it stands about 0.35 s after the last target, 4 cm at 0.12 m/s, calculated from the distance; 0.5 s are allowed.
-   **Open:** `homemy_drivebase` still commands speeds and has to change to such steps; the owner decides that with the driving simulation. Then the trial with both wheels, gearboxes and load (bench guide, 17.2). The lift motors are of the same series and not measured; they get steps too. If steps fail on the robot: an input X0 to X3 as emergency stop with inverted level (PDF p. 28, 73, 86), for which board A4 has no output.
+   **Not selected on 2026-12-27: driving in short steps.** The owner left it to the two sessions that are responsible for driving, the HomeMY driving simulation and Amadeus. They agreed on speed commands, as Amadeus drives. The owner had measured the steps before, with the same motor and changing speeds (`tools/radmotortest`, results of 2026-12-27): it takes the steepness of its ramp from the last change of the commanded speed. After 60 to 61 rpm it brakes with only 10 rpm per second, falls far behind, and obeys a stop up to 0.73 s late; a drive of 60 s ended 1.05 m off. A detour over half the speed before every small change brought that down to 15 mm, but it rests on behaviour that no manual describes, and nothing was driven with gearbox and load.
+   **Ways that are left for step 2:**
+   - *While base and lift are locked, for example during work at a table.* A motor that has carried out its stop does not start again by itself. If the computer falls silent then, the power could stay on and the arms hold; in motion it would go at once, as now. This needs no new board: nothing in the enable chain of A4 comes from the computer, only the firmware ties the watchdog `ESP_WDI` to the heartbeat. It needs a flag of its own in the heartbeat, because `MOTION_IDLE` also counts the arms, and an answer of the PMU: the computer locks the base and then reports it; before the next drive it withdraws the flag and waits until the PMU has confirmed. A missing or old flag means "moves". Missing: item 1, the lift program, somebody who lowers the arms (the computer after its return, for which BOOTING must no longer lock at once, or the PMU itself), a limit in time, and the yes of the owner.
+   - *An input X0 to X3 of the motors as emergency stop* with inverted level (PDF p. 28, 73, 86), for which board A4 has no output.
 
 Then a silent computer no longer cuts the power. The arms hold, and after a waiting time the PMU lowers them itself over the CAN bus it shares with the joints: one fixed frame per motor, damping only. That ends the rule that the PMU sends only 11-bit identifiers, so it needs its own review.
 
