@@ -10,8 +10,8 @@ The whole software with both simulated LiDARs needs 2.8 cores of a 2.1 GHz Xeon.
 
 ## Decision
 
-- **Fifteen programs wait with `rclpy.experimental.EventsExecutor`,** which is part of Jazzy, and so does the recorder of the drives. It is told when something comes instead of asking for it.
-- **The motion gate and the drive driver keep the usual executor.** They decide whether the wheels turn, and the new one still calls itself experimental.
+- **Fourteen programs wait with `rclpy.experimental.EventsExecutor`,** which is part of Jazzy, and so does the recorder of the drives. It is told when something comes instead of asking for it.
+- **The motion gate, the drive driver and the program that tells the power board that the robot software lives (`lifecycle_bridge`) keep the usual executor.** They decide whether the wheels turn and have power, and the new one still calls itself experimental. The third would save nothing: it waits for one message a second.
 - **The motion gate listens to the frames only until it knows where the LiDAR sits.** The LiDAR is fixed to the robot; everything else that moves woke the gate 40 times a second for nothing.
 
 The programs of the L2 (`homemy_l2`) are not changed here.
