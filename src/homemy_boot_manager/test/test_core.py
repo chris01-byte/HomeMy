@@ -164,7 +164,7 @@ def test_failed_check_lays_down_the_arms_first():
 
 
 def test_arms_that_the_pmu_holds_go_down_first():
-    """The computer was gone while the base was locked (contracts/hardware/pmu-arms-hold.md)."""
+    """The computer was gone while the arms were free (contracts/hardware/pmu-arms-hold.md)."""
     w = World()
     w.motion_locked, w.arms_held = False, True
     assert w.run(100) == SELF_TEST and not w.actions and "Arme" in w.lc.reason    # not READY, and the 60 s do not count

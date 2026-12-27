@@ -42,11 +42,6 @@ def generate_launch_description():
                 default_value="false",
                 description="true: unlock the driver against the simulated motors.",
             ),
-            DeclareLaunchArgument(
-                "base_lock",
-                default_value="false",
-                description="true: the driver locks the wheels at rest and waits for the PMU before it drives (base_lock.py).",
-            ),
             Node(
                 package="homemy_simulation",
                 executable="sim_base",
@@ -71,8 +66,7 @@ def generate_launch_description():
                 respawn=True,
                 respawn_delay=0.2,
                 condition=IfCondition(unlocked),
-                parameters=[delivered, share("homemy_simulation", "config", "sim_drivebase.yaml"),
-                            {"rs485_port": port, "base_lock": ParameterValue(LaunchConfiguration("base_lock"), value_type=bool)}],
+                parameters=[delivered, share("homemy_simulation", "config", "sim_drivebase.yaml"), {"rs485_port": port}],
             ),
             Node(
                 package="homemy_drivebase",

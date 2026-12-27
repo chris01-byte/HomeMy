@@ -349,6 +349,10 @@ static void test_frames(void)
     const uint8_t es[8] = {9, 0x32, 3, 0x04, 0x08, 0x40, 0xC6, 3};
     CHECK(memcmp(o, es, 8) == 0);
 
+    pmu_encode_hold_status(PMU_HOLD_HOLDING, PMU_DP_OFF, pmu_sat_u16(1234), 598, o);
+    const uint8_t eh[8] = {2, 1, 0xD2, 0x04, 0x56, 0x02, 0, 0};
+    CHECK(memcmp(o, eh, 8) == 0);
+
     pmu_encode_event(0x0202, 2, 0x1234, -5, o);
     const uint8_t ee[8] = {0x02, 0x02, 2, 0x34, 0xFB, 0xFF, 0xFF, 0xFF};
     CHECK(memcmp(o, ee, 8) == 0);

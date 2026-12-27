@@ -140,7 +140,7 @@ function li(list, items, empty) {
 const fmt = (x, d, unit) => (x === null || x === undefined ? "–" : `${x.toFixed(d).replace(".", ",")} ${unit}`);
 const MEAS = [
   ["batt_v", "Akku", 2, "V"], ["batt_a", "Akkustrom", 2, "A"], ["soc_pct", "Ladestand", 1, "%"],
-  ["charge_a", "Ladestrom", 2, "A"], ["sys_v", "Systembus", 2, "V"], ["motion_v", "Motion-Bus", 2, "V"],
+  ["charge_a", "Ladestrom", 2, "A"], ["sys_v", "Systembus", 2, "V"], ["motion_v", "Motion-Bus", 2, "V"], ["drive_v", "Räder und Lift", 2, "V"],
   ["motion_a", "Antriebsstrom", 2, "A"], ["no_load_v", "Akku ohne Last", 2, "V"], ["th20_c", "Platine TH20", 1, "°C"],
   ["th21_c", "Platine TH21", 1, "°C"], ["j15_c", "Bremswiderstand", 1, "°C"], ["ina_c", "Messchip", 1, "°C"],
   ["energy_wh", "Energie seit Start", 2, "Wh"],
@@ -195,8 +195,9 @@ function render(s) {
     li($("#outputs"), Object.entries(s.io.outputs).map(([k, v]) => `${v ? "1" : "0"}  ${k}`)
       .concat([`Chopper aktiv ${s.io.chop_on_ms} ms`, `Chopper-Einschaltungen ${s.io.chop_switch_ons}`]), "–");
   }
-  $("#baseLock").textContent = { locked: "Räder gesperrt.", covered: "Räder gesperrt. Fällt der Rechner aus, bleibt der Strom an, und die Arme halten.",
-    holding: `Der Rechner war stumm. Die Arme halten noch höchstens ${Math.ceil((s.hold_left_s || 0) / 60)} min und werden abgelegt.` }[s.base_lock] || "";
+  $("#power").textContent = `Räder und Lift: ${{ on: "Strom an", off: "Strom aus" }[s.drive_power] || "nicht bekannt"}. ` +
+    ({ covered: "Fällt der Rechner aus, gehen nur sie aus, und die Arme halten.",
+      holding: `Der Rechner war stumm. Die Arme halten noch höchstens ${Math.ceil((s.hold_left_s || 0) / 60)} min und werden abgelegt.` }[s.hold] || "");
   const le = s.last_motion_enable;
   $("#lastEnable").textContent = le ? `Zuletzt freigegeben von ${le.source}, ${new Date(le.time * 1000).toLocaleTimeString("de-DE")}` : "";
   const opt = $(`#linuxState option[value="${s.linux.state}"]`);
@@ -259,7 +260,7 @@ function renderEvents(events) {
 }
 
 // ---- commands ------------------------------------------------------------------------------------------------
-const STOPS = ["MOTION_STOP_NOW", "MOTION_STOP_PLANNED"];
+const STOPS = ["MOTION_STOP_NOW", "MOTION_STOP_PLANNED", "DRIVE_STOP_NOW"];
 $$("button[data-cmd]").forEach((b) => b.addEventListener("click", async () => {
   if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
   const args = b.dataset.args ? b.dataset.args.split(",").map(Number) : [];
@@ -617,10 +618,10 @@ function lineChart(box, cfg) {
 
 // ---- recordings ------------------------------------------------------------------------------------------------
 const PMU_STATES = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update"];
-const MOTION_STATES = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet"];
+const MOTION_STATES = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet", "hält die Arme ohne Rechner", "nur Arme"];
 const INPUT_NAMES = ["MAIN_FAULT_ESP_N", "MOTION_FLT_ESP_N", "MOTION_TEMP_FLT_ESP_N", "CHOP_FAULT_ESP_N", "CHOP_ACTIVE_N",
-  "INA_ALERT_N", "MOTION_ARMED_SENSE", "MOTION_PERMIT_SENSE", "CHOP_READY_GPIO_N", "PC_EFUSE_FAULT_GPIO_N", "BUTTON_INT_N"];
-const OUTPUT_NAMES = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "WDI bedient"];
+  "INA_ALERT_N", "MOTION_ARMED_SENSE", "MOTION_PERMIT_SENSE", "CHOP_READY_GPIO_N", "PC_EFUSE_FAULT_GPIO_N", "BUTTON_INT_N", "DRIVE_FLT_ESP_N"];
+const OUTPUT_NAMES = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "WDI bedient", "ESP_DRIVE_REQUEST"];
 let currentRec = null, currentBlock = "fast";
 const when = (unix, uptimeMs) => (unix ? new Date(unix * 1000).toLocaleString("de-DE")
   : `${de(uptimeMs / 1000, 1)} s nach Start (Uhrzeit noch unbekannt)`);
@@ -681,7 +682,7 @@ function drawRecording() {
   const xText = (t) => `${de(t, currentBlock === "fast" ? 2 : 1)} s`;
   const common = { x: c.t, xText, marker: 0 };
   lineChart($("#plotV"), { ...common, title: "Spannungen (V)", unit: "V", digits: 2, series: [
-    { name: "Akku", values: c.batt_v }, { name: "Systembus", values: c.sys_v }, { name: "Motion-Bus", values: c.motion_v }] });
+    { name: "Akku", values: c.batt_v }, { name: "Motion-Bus", values: c.motion_v }, { name: "Räder/Lift", values: c.drive_v }] });   // Systembus: Tabelle und CSV
   lineChart($("#plotA"), { ...common, title: "Ströme (A)", unit: "A", digits: 2, series: [
     { name: "Akku", values: c.batt_a }, { name: "Antriebe", values: c.motion_a }, { name: "Laden", values: c.charge_a }] });
   lineChart($("#plotT"), { ...common, title: "Temperaturen (°C)", unit: "°C", digits: 1, series: [
@@ -691,7 +692,7 @@ function drawRecording() {
   const bits = (word, names, k) => names.filter((_, b) => ((word >> b) & 1) === k).join(", ") || "keine";
   const rows = [
     ["Akku", val(f.batt_v[i], 2, "V")], ["Akkustrom", val(f.batt_a[i], 2, "A")], ["Systembus", val(f.sys_v[i], 2, "V")],
-    ["Motion-Bus", val(f.motion_v[i], 2, "V")], ["Antriebsstrom", val(f.motion_a[i], 2, "A")],
+    ["Motion-Bus", val(f.motion_v[i], 2, "V")], ["Räder und Lift", val(f.drive_v[i], 2, "V")], ["Antriebsstrom", val(f.motion_a[i], 2, "A")],
     ["Ladestrom", val(f.charge_a[i], 2, "A")], ["TH20 / TH21 / Bremswiderstand",
       `${val(f.th20_c[i], 1, "°C")} / ${val(f.th21_c[i], 1, "°C")} / ${val(f.j15_c[i], 1, "°C")}`],
     ["PMU", PMU_STATES[f.pmu_state[i]] || "?"], ["Antriebe", MOTION_STATES[f.motion_state[i]] || "?"],

@@ -7,14 +7,12 @@ import hashlib
 import logging
 import os
 import queue
-import random
 import socket
 import struct
 import threading
 import time
 
 from . import protocol as P
-from .base_lock import BaseLock
 
 log = logging.getLogger("pmu-service")
 API_STALE_S = 0.5            # lifecycle state from the robot software older than this counts as missing
@@ -26,8 +24,9 @@ SILENT = "SILENT"            # reported by pmu_bridge: it lives, but the lifecyc
 ARMS_FIRST_S = 32.0          # the PMU itself ends the stop after arms_park_max_ms (20 s, at most 30 s); this only if it does not
 BRIDGE_BACK_S = 4.0          # without pmu_bridge nobody hears "lay down the arms": time for systemd to start it again
 PMU_GAP_S = 1.0              # a status after a longer silence: the PMU may have started again or logged something unheard
+ARMS_FREE_S = 0.5            # "arms free" (contracts/hardware/pmu-arms-hold.md) older than this counts as "not free"
 PERMIT_LOOP = 5              # inhibit bit and motion states (contracts/hardware/pmu-can-interface.md)
-LOCKED, ENABLED, STOPPING_PLANNED = 0, 3, 4
+LOCKED, ENABLED, STOPPING_PLANNED, ARMS_ONLY = 0, 3, 4, 6
 READY_STATES = [P.LIFECYCLE.index(s) for s in ("READY", "READY_LIMITED", "OPERATING")]
 START_STATES = [P.LIFECYCLE.index(s) for s in ("BOOTING", "SELF_TEST")]
 
@@ -129,9 +128,9 @@ class PmuBridge:
         self.api_closed = False                            # the connection of the reporting program has ended
         self.bridge_back_s = BRIDGE_BACK_S
         self.ready_state, self.arms_since, self.stop_sent = READY_STATES[0], None, float("-inf")
-        self.base = BaseLock()                             # contracts/hardware/pmu-arms-hold.md
-        self.base_news, self.hold_left_s = 0, None         # counts the changes that the drive driver waits for
-        self.hb_number = random.randrange(1 << 16)         # no number of an earlier run may count as one of ours
+        self.arms_free, self.arms_free_at = False, float("-inf")       # contracts/hardware/pmu-arms-hold.md
+        self.hold, self.hold_at = None, float("-inf")      # last HOLD_STATUS: do the arms keep their power, have the wheels any?
+        self.news = 0                                      # counts its changes
         self.hb_now = threading.Event()                    # send the next heartbeat at once
         self.link_error, self.dead = None, None
         self.last_enable = None
@@ -262,35 +261,47 @@ class PmuBridge:
                     self.replies[can_id] = bytes(d)
                     self.cv.notify_all()
 
-    # ---- base lock (contracts/hardware/pmu-arms-hold.md) ----------------------------------------------------------
+    # ---- power without the computer (contracts/hardware/pmu-arms-hold.md) -----------------------------------------
     def _hold_status(self, status):
         """Caller holds self.lock."""
-        before = self.base.word(time.monotonic())
-        self.hold_left_s = status["left_s"]
-        self.base.heard(status, time.monotonic())
-        word = self.base.word(time.monotonic())
-        if word != before:
-            if "holding" in (word, before):
-                log.warning("Rechner war stumm oder nicht bereit: die PMU hält die Arme" if word == "holding"
-                            else "PMU hält die Arme nicht mehr")
-            self.base_news += 1
+        now = time.monotonic()
+        before = self._power(now)
+        self.hold, self.hold_at = status, now
+        self.meas["drive_v"] = status["drive_v"]
+        after = self._power(now)
+        if after != before:
+            if "holding" in (after[0], before[0]):
+                log.warning("Rechner war stumm oder nicht bereit: Räder und Lift sind aus, die PMU hält die Arme"
+                            if after[0] == "holding" else "PMU hält die Arme nicht mehr")
+            self.news += 1
             self.cv.notify_all()
 
-    def api_base_lock(self, locked, seq):
-        """The drive driver reports that the base is locked, or asks for its release."""
-        if type(locked) is not bool or type(seq) is not int or not 0 <= seq < 2 ** 53:
-            raise ValueError("base_lock braucht locked (true oder false) und seq (ganze Zahl)")
-        with self.cv:
-            if self.base.ask(locked, seq):
-                self.base_news += 1
-                self.cv.notify_all()
+    def _power(self, now):
+        """(hold, drive_power) of /pmu/status, both empty if not known. Caller holds self.lock."""
+        if self.hold is None or now - self.hold_at > PMU_GAP_S:
+            return "", ""
+        return P.HOLD_STATE[self.hold["hold"]], self.hold["drive_power"]
+
+    def api_arms_free(self, free):
+        """The arms report whether each of them stands in a planned pose with clearance or is on its way there."""
+        if type(free) is not bool:
+            raise ValueError("arms_free braucht free (true oder false)")
+        with self.lock:
+            before = self._arms_are_free()
+            self.arms_free, self.arms_free_at = free, time.monotonic()
+            if self._arms_are_free() != before:
                 self.hb_now.set()
 
-    def wait_base_news(self, seen, timeout):
-        """Waits until something has changed that the drive driver waits for; returns the number of the change."""
+    def _arms_are_free(self):
+        """A report counts for 0.5 s. Its age ends with the last word of pmu_bridge: if everything falls silent at once, the arms
+        are where they were, and the PMU has to know that when it hears of the silence."""
+        return self.arms_free and min(time.monotonic(), self.api_time) - self.arms_free_at <= ARMS_FREE_S
+
+    def wait_news(self, seen, timeout):
+        """Waits until the power has changed that somebody acts on; returns the number of the change."""
         with self.cv:
-            self.cv.wait_for(lambda: self.base_news != seen, timeout)
-            return self.base_news
+            self.cv.wait_for(lambda: self.news != seen, timeout)
+            return self.news
 
     # ---- requests ----------------------------------------------------------------------------------------
     def _request(self, req_id, reply_id, frame, match, timeout, retries):
@@ -311,15 +322,14 @@ class PmuBridge:
     def _next_heartbeat(self):
         with self.lock:
             state, flags = self._heartbeat_content()
-            self.base.sending(self.hb_number)
-            frame = P.encode_heartbeat(self.hb_counter, state, flags, self.hb_number)
-            self.hb_counter, self.hb_number = (self.hb_counter + 1) & 255, (self.hb_number + 1) & 0xFFFF
+            frame = P.encode_heartbeat(self.hb_counter, state, flags)
+            self.hb_counter = (self.hb_counter + 1) & 255
         return frame
 
     def _heartbeat_content(self):
         """(lifecycle state index, flags) for the next heartbeat. Caller holds self.lock."""
         state, flags = self._robot_software()
-        return state, flags | (P.HB_FLAGS["BASE_LOCKED"] if self.base.locked else 0)
+        return state, flags | (P.HB_FLAGS["ARMS_FREE"] if self._arms_are_free() else 0)
 
     def _robot_software(self):
         if self.linux_source == "fixed":
@@ -333,7 +343,7 @@ class PmuBridge:
         if state in READY_STATES:
             self.ready_state = state
         if state is None or state in START_STATES:         # silent, or just started again
-            if self._motion_open(now) and not self.base.covered(now):        # covered: the PMU holds the arms itself
+            if self._motion_open(now) and self._power(now)[0] not in ("covered", "holding"):    # otherwise the PMU holds the arms itself
                 self.arms_since = self.arms_since or now
                 if now - self.arms_since < ARMS_FIRST_S and gone < self.bridge_back_s:
                     self._arms_first(now)
@@ -346,11 +356,11 @@ class PmuBridge:
 
     def _motion_open(self, now):
         return self.status is not None and now - self.status_at <= PMU_GAP_S and \
-            self.status["motion_state"] in (ENABLED, STOPPING_PLANNED)
+            self.status["motion_state"] in (ENABLED, STOPPING_PLANNED, ARMS_ONLY)
 
     def _arms_first(self, now):
         """Asks the PMU for a planned stop, which asks for parked arms. Caller holds self.lock: so in a thread of its own."""
-        if self.status["motion_state"] != ENABLED or now - self.stop_sent < 1.0:
+        if self.status["motion_state"] == STOPPING_PLANNED or now - self.stop_sent < 1.0:
             return
         self.stop_sent = now
         log.warning("Robotersoftware schweigt: erst die Arme ablegen, dann sperren")
@@ -379,7 +389,7 @@ class PmuBridge:
             raise ValueError(f"unbekannter Zustand {state}")
         bits = 0
         for f in flags:
-            if f not in P.HB_FLAGS or f == "BASE_LOCKED":        # only as a request that waits for the answer
+            if f not in P.HB_FLAGS or f == "ARMS_FREE":          # only from the arms, and with an age of its own
                 raise ValueError(f"unbekanntes Kennzeichen {f}")
             bits |= P.HB_FLAGS[f]
         with self.lock:
@@ -765,7 +775,8 @@ class PmuBridge:
                               "heartbeat": self.send_heartbeat, "source": self.linux_source,
                               "note": "schweigt, die Arme werden abgelegt" if self.arms_since else "",
                               "api_age_s": round(min(time.monotonic() - self.api_time, 9999), 2) if self.api_seen else None},
-                    "base_lock": self.base.word(time.monotonic()), "base_lock_seq": self.base.seq, "hold_left_s": self.hold_left_s,
+                    "hold": self._power(time.monotonic())[0], "drive_power": self._power(time.monotonic())[1],
+                    "hold_left_s": self.hold and self.hold["left_s"],
                     "link_error": self.link_error,
                     "last_motion_enable": self.last_enable, "estop_seq": self.estop_seq,
                     "simulation": self.t.sim_control_target is not None, "rx_frames": self.rx_frames,

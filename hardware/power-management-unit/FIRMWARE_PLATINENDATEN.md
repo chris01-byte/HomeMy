@@ -1,6 +1,6 @@
 # Platinendaten für die ESP32-Firmware der PMU
 
-Abschnitt 3 der Anforderungen `FIRMWARE_ANFORDERUNGEN.md`, für Platine Revision A4 (`rev-a4-layout-280x260/`). Hier stehen die festen Grenzen der Hardware, die Anschlüsse des ESP32 und die Messbereiche. Frühere Revisionen haben andere Bauteilwerte; Firmware und Platine müssen zusammenpassen.
+Abschnitt 3 der Anforderungen `FIRMWARE_ANFORDERUNGEN.md`, für Platine Revision A5 (`rev-a5-layout-280x260/`). Bis auf den eigenen Schalter für Räder und Lift gelten alle Werte auch für A4. Hier stehen die festen Grenzen der Hardware, die Anschlüsse des ESP32 und die Messbereiche. Frühere Revisionen haben andere Bauteilwerte; Firmware und Platine müssen zusammenpassen.
 
 ## 3.1 Feste Hardware-Grenzen
 
@@ -20,6 +20,9 @@ Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Tolera
 | Hauptschalter Überstrom | 81 A (59–105 A, je Platine messen) | 0,33–0,77 s |
 | Motion-Gate Kurzschluss | 88–118 A | Mikrosekunden, in der Einschaltrampe zu spät (FW-67) |
 | Hauptschalter Kurzschluss | 102–134 A | Mikrosekunden |
+| Räder und Lift, Überstrom | 14,6–15,8 A (mit Filter 14,5–16,5 A) | 10–23 ms, bleibt aus, bis die Anforderung einmal weg war |
+| Räder und Lift, Kurzschluss | 22–28 A | höchstens 1,6 µs, bleibt aus wie oben |
+| Räder und Lift nach dem Hochlaufen des Motion-Busses bereit | – | höchstens 0,6 s (Bootstrap von `U601`), dann rund 30 ms Rampe |
 | Watchdog (TPS3431) | kein `ESP_WDI` | 1,36–1,84 s, sperrt Motion; danach 0,17–0,23 s keine Freigabe möglich |
 | Startfenster | kein `ESP_MAIN_HOLD` | 4,80–5,27 s, schaltet ab |
 | BMS des Akkus (Annahme A21) | 150 A für mindestens 1 s; 27,5 V; 50 A Dauerstrom | unbekannt |
@@ -37,11 +40,14 @@ Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Tolera
 | Eingang | `CHOP_FAULT_N`, `CHOP_ACTIVE_N` | IO38, IO39 | Chopper-Fehler bzw. Chopper schaltet gerade (low) |
 | Eingang | `INA_ALERT_N` | IO40 | Alarm des INA228 |
 | Eingang, analog | `HALL_ADC` (Ladestrom, Hall-Sensor an J24) | IO8 | E10, E13 |
+| Eingang, analog | `DRIVE_BUS_ADC` (ab A5) | IO3 | Spannung an Rädern und Lift |
+| Eingang | `DRIVE_FLT_N` (ab A5) | IO20 | Schalter für Räder und Lift hat ausgelöst (low). USB-Pin: beim Start zieht der Baustein ihn nach high |
 | Eingang | `PC_EFUSE_FAULT_GPIO_N` | IO15 | PC-eFuse hat abgeschaltet (low) (E13) |
 | Eingang | `MOTION_PERMIT_SENSE` (Not-Halt J22) | IO47 | Not-Halt geschlossen (high) (E13) |
 | Eingang | `CHOP_READY_GPIO_N` | IO48 | Chopper bereit (low) (E13) |
 | Eingang | `MOTION_ARMED_SENSE` | IO42 | Rückmeldung des Motion-Freigabe-Latch |
 | Ausgang | `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` | IO11, IO12 | Motion anfordern, Latch setzen |
+| Ausgang | `ESP_DRIVE_REQUEST` (ab A5) | IO46 | Räder und Lift anfordern. Beim Start low: innerer und äußerer Pull-down (`R619`) |
 | Ausgang | `ESP_WDI` | IO13 | Watchdog bedienen |
 | Ausgang | `ESP_MAIN_HOLD` | IO14 | Selbsthaltung |
 | Ausgang, Eingang | `CAN_TX`, `CAN_STB`, `CAN_RX` | IO17, IO41, IO16 | CAN |
@@ -50,13 +56,13 @@ Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Tolera
 
 An IO35 bis IO38 liegen die Signale hinter Reihenwiderständen (100 bis 330 kΩ, Netznamen mit `_ESP_N`): Dort dürfen keine internen Pull-up- oder Pull-down-Widerstände eingeschaltet werden.
 
-Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt und Hauptversorgung ein. Das Latch löscht sich selbst, sobald eine Bedingung fehlt (Fehler von Motion-Gate oder Chopper, Übertemperatur, Watchdog, Freigabekontakt J22). Einzelheiten: lesbarer Stromlaufplan, Seiten 9 und 10.
+Motion-Gate offen heißt in der Hardware: `ESP_MOTION_REQUEST` und Latch gesetzt und Hauptversorgung ein. Der Schalter für Räder und Lift braucht dazu `ESP_DRIVE_REQUEST`, das Latch und den geschlossenen Freigabekontakt J22 (`U602`). Das Latch löscht sich selbst, sobald eine Bedingung fehlt (Fehler von Motion-Gate oder Chopper, Übertemperatur, Watchdog, Freigabekontakt J22). Einzelheiten: lesbarer Stromlaufplan, Seiten 9 und 10.
 
 ## 3.3 Messbereiche
 
 - INA228: Shunt 0,5 mΩ, Bereich ±163,84 mV, also ±327,68 A.
 - Akkuspannung am INA228: Anzeige × 1,015, weil `R225` (15 kΩ) vor dem Eingang liegt (1 MΩ). I²C mit 100 kHz.
-- Spannungsteiler der Busse: 1/31,653 mit Last (100 kΩ + 100 kΩ gegen 6,98 kΩ parallel 100 kΩ), ADC-Bereich 6 dB (bis 1,6 V, also 50 V; Fehler des Wandlers ±10 mV, also ±0,3 V).
+- Spannungsteiler der drei Busse (System, Motion, Räder und Lift): 1/31,653 mit Last (100 kΩ + 100 kΩ gegen 6,98 kΩ parallel 100 kΩ), ADC-Bereich 6 dB (bis 1,6 V, also 50 V; Fehler des Wandlers ±10 mV, also ±0,3 V).
 - Motion-Strom: rund 9,995 mV/A am ADC, bei 0 A rund +17 mV; Bereich 2,5 dB (bis 1,1 V, rund 105 A; Fehler ±6 mV, also ±0,6 A). Abgleich an zwei Punkten bei rund 5 und 12 A gegen den INA228.
 - Fühler `TH20`, `TH21` auf der Platine: NTC 10 kΩ, B = 3380, Vorwiderstand 47 kΩ, Bereich 2,5 dB. Fühler der Bremswiderstände an J15: 10 kΩ, B = 3977. Rohwert 4095 heißt Leitungsbruch, unter 10 mV Kurzschluss. Unter rund 0 °C (ungünstig 7 °C an J15) liest ein gesunder Fühler wie ein abgerissener; ein ausgekühlter Roboter muss sich erst erwärmen.
 - Ladestromsensor an J24: Der Ruhewert am ESP32 muss unter 1,4 V liegen, weil der Eingang beim Start sonst in einem ausgeschlossenen Bereich steht. Mit dem Pololu 5240 (1,65 V) gehört deshalb ein Widerstand von 47 kΩ in die Signalleitung direkt am Sensor; mit `R403` (100 kΩ) bleiben 1,12 V und 89,8 mV/A. Bereich 6 dB.

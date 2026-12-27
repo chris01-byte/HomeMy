@@ -67,6 +67,7 @@ void __real_esp_panic_handler(panic_info_t *info);
 void IRAM_ATTR __wrap_esp_panic_handler(panic_info_t *info)
 {
     gpio_ll_set_level(&GPIO, PIN_MOTION_REQUEST, 0);
+    gpio_ll_set_level(&GPIO, PIN_DRIVE_REQUEST, 0);
     gpio_ll_set_level(&GPIO, PIN_MOTION_RESET, 0);
 #ifdef PMU_QEMU
     qemu_crash_hook = 0xC0FFEEu;

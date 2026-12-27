@@ -173,6 +173,9 @@ static bool self_test_ok(pmu_app_t *a)
            pmu_params_set_valid(&a->params) && a->ev.log_write_errors == 0;
 }
 
+/* What the last heartbeat that knew it said about the wheels; without one they count as moving. */
+static bool base_moving(const pmu_app_t *a) { return !(a->known_flags & PMU_HB_MOTION_IDLE); }
+
 static bool led_test_refused(const pmu_app_t *a)
 {
     return a->lc.shutting_down || a->lc.out.released || a->lc.out.led_state == PMU_LC_FAULT ||
@@ -196,6 +199,10 @@ static void handle_command(pmu_app_t *a, const uint8_t d[8])
     }
     case PMU_CMD_MOTION_STOP_PLANNED: pmu_mo_stop_planned(&a->mo, a->now); r.result = PMU_CR_ACCEPTED; break;
     case PMU_CMD_MOTION_STOP_NOW: pmu_mo_stop_now(&a->mo, a->now); break;
+    case PMU_CMD_DRIVE_STOP_NOW:                     /* FW-23: whatever happens to the arms, wheels and lift stop */
+        if (a->mo.dr.request) pmu_ev_log(&a->ev, PMU_EV_DRIVE_STOPPED, a->meas.motion_ma, a->now);
+        pmu_mo_drive_stop(&a->mo, base_moving(a), a->now);
+        break;
     case PMU_CMD_SHUTDOWN_REQUEST: a->cmd_shutdown = true; r.result = PMU_CR_ACCEPTED; break;
     case PMU_CMD_POWEROFF_READY: a->cmd_poweroff_ready = true; r.result = PMU_CR_ACCEPTED; break;
     case PMU_CMD_FAULT_ACKNOWLEDGE:
@@ -387,15 +394,15 @@ void pmu_app_set_recordings(pmu_app_t *a, const pmu_rec_storage_t *st) { a->recs
 void pmu_app_poll_bulk(pmu_app_t *a, uint32_t now) { pmu_isotp_poll(&a->tp, now); }
 
 /* Every fresh heartbeat: may the arms hold without the computer from now on? (FW-22, contracts/hardware/pmu-arms-hold.md) */
-static void follow_lock(pmu_app_t *a)
+static void follow_arms(pmu_app_t *a)
 {
-    if (!pmu_hb_knows_base(&a->hb)) { a->lock_frames = 0; return; }        /* just started, or in fault: says nothing */
+    if (!pmu_hb_knows_robot(&a->hb)) { a->free_frames = 0; return; }       /* just started, or in fault: says nothing */
     a->known_flags = a->hb.last.flags;
-    if (!(a->known_flags & PMU_HB_BASE_LOCKED)) {
-        a->lock_frames = 0;
+    if (!(a->known_flags & PMU_HB_ARMS_FREE)) {
+        a->free_frames = 0;
         a->covered = false;
-    } else if (a->lock_frames < PMU_LOCK_FRAMES) a->lock_frames++;
-    if (a->lock_frames == PMU_LOCK_FRAMES) a->covered = true;
+    } else if (a->free_frames < PMU_FREE_FRAMES) a->free_frames++;
+    if (a->free_frames == PMU_FREE_FRAMES) a->covered = true;
 }
 
 void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], uint32_t now)
@@ -406,7 +413,7 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
     switch (id) {
     case PMU_ID_HEARTBEAT:
         if (!pmu_hb_on_frame(&a->hb, d, now)) break;
-        follow_lock(a);
+        follow_arms(a);
         if (a->stepped && now != a->hb_last_ms) {
             a->hb_last_ms = now;
             if (a->hb_cycles < 255) a->hb_cycles++;
@@ -470,8 +477,9 @@ static void watchdog(pmu_app_t *a, bool serve, uint16_t in, uint32_t now)
 static bool must_wait(const pmu_app_t *a, uint32_t now)
 {
     return a->hb_cycles < 2 || !a->sys_seen || (uint32_t)(now - a->delay_from_ms) < (uint32_t)P(MOTION_START_DELAY_MS) ||
-           !a->wdi_on || (uint32_t)(now - a->wdi_on_ms) < PMU_WDI_SETTLE_MS || pmu_rec_busy(&a->rec) ||
-           (pmu_mo_locked(&a->mo) && !pmu_mo_bus_ready(&a->mo));
+           !a->wdi_on || (uint32_t)(now - a->wdi_on_ms) < PMU_WDI_SETTLE_MS ||
+           (pmu_mo_locked(&a->mo) && pmu_rec_busy(&a->rec)) ||       /* is written only while motion is locked */
+           pmu_mo_wait(&a->mo);
 }
 
 static void measure(pmu_app_t *a, const pmu_raw_t *r)
@@ -483,6 +491,7 @@ static void measure(pmu_app_t *a, const pmu_raw_t *r)
     x->ina_dc = r->ina_dc;
     x->sys_mv = pmu_bus_mv(r->adc_sys_mv, P(SYS_ADC_GAIN_PPM), P(SYS_ADC_OFFSET_MV));
     x->motion_mv = pmu_bus_mv(r->adc_motion_mv, P(MOTION_ADC_GAIN_PPM), P(MOTION_ADC_OFFSET_MV));
+    x->drive_mv = pmu_bus_mv(r->adc_drive_mv, 1000000, 0);         /* on or off is all it has to tell: no calibration */
     x->motion_ma = pmu_imon_ma(r->adc_imon_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A));
     bool hall_ok = P(CHARGE_SENSOR_PRESENT) && VALID(r->adc_hall_mv) && r->adc_hall_mv >= P(HALL_VALID_MIN_MV) &&
                    r->adc_hall_mv <= P(HALL_VALID_MAX_MV);
@@ -494,6 +503,12 @@ static void measure(pmu_app_t *a, const pmu_raw_t *r)
     x->ina_error_permille = r->ina_error_permille;
     x->ina_memory_fault = r->ina_memory_fault;
     x->rest_mv = pmu_rest_mv(x->batt_mv, x->batt_ma, P(SOURCE_RESISTANCE_MOHM));
+}
+
+static uint8_t outputs(const pmu_app_t *a)
+{
+    return (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) | (a->mo.out_reset ? 4u : 0u) |
+                     (a->wdi_on ? 8u : 0u) | (a->mo.dr.request ? 16u : 0u));
 }
 
 static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
@@ -515,10 +530,11 @@ static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
         a->status_counter++;
         a->t_status = now;
     }
-    pmu_encode_hold_status(a->mo.held ? PMU_HOLD_HOLDING : a->covered ? PMU_HOLD_COVERED : PMU_HOLD_FREE, &a->hb.last,
-                           pmu_mo_hold_left_s(&a->mo, &a->params, now), f);
+    pmu_encode_hold_status(a->mo.held ? PMU_HOLD_HOLDING : a->covered ? PMU_HOLD_COVERED : PMU_HOLD_NONE,
+                           !VALID(x->drive_mv) ? PMU_DP_UNKNOWN : x->drive_mv < PMU_DR_OFF_MV ? PMU_DP_OFF : PMU_DP_ON,
+                           pmu_sat_u16(x->drive_mv), pmu_mo_hold_left_s(&a->mo, &a->params, now), f);
     since = now - a->t_hold;
-    if (since >= (uint32_t)P(STATUS_PERIOD_MS) || (memcmp(f, a->last_hold, 8) != 0 && since >= STATUS_MIN_GAP_MS)) {
+    if (since >= (uint32_t)P(STATUS_PERIOD_MS) || (memcmp(f, a->last_hold, 2) != 0 && since >= STATUS_MIN_GAP_MS)) {
         send(a, PMU_ID_HOLD_STATUS, f);
         memcpy(a->last_hold, f, 8);
         a->t_hold = now;
@@ -551,8 +567,7 @@ static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
     if (io_since >= 500u || (io_changed && io_since >= STATUS_MIN_GAP_MS)) {
         a->t_io = now;
         a->last_inputs = a->raw.inputs;
-        uint8_t outs = (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) |
-                                 (a->mo.out_reset ? 4u : 0u) | (a->wdi_on ? 8u : 0u));
+        uint8_t outs = outputs(a);
         pmu_encode_meas_io(a->raw.inputs, outs, (uint16_t)a->chop_on_last_s, a->chop_switch_ons, f);
         send(a, PMU_ID_MEAS_IO, f);
     }
@@ -677,11 +692,10 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
             a->force_off = PMU_EV_MOTION_SWITCH_DEFECT;
     }
 
-    /* FW-22: base and lift are locked, and the arms are not down: without the computer they hold instead of dropping. Once
-     * they are held, only the closed gate ends that: a computer that comes back may not know yet what it had promised. */
+    /* FW-22: the arms are free and not down: without the computer they hold instead of dropping. Once they are held, only
+     * the closed gate ends that: a computer that comes back may not know yet where they are. */
     if (!pmu_mo_open(&a->mo) || P(ARMS_HOLD_MAX_MIN) == 0) a->covered = false;
-    bool arms_up = (a->known_flags & (PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE)) != (PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE);
-    bool hold = a->mo.held || (a->covered && arms_up);
+    bool hold = a->mo.held || (a->covered && !(a->known_flags & PMU_HB_ARMS_PARKED));
 
     watchdog(a, hbv || hold, in, now);
 
@@ -712,14 +726,15 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     bool stop_planned = ev_stop == PMU_STOP_PLANNED || a->lc.out.stop_planned || ls == PMU_LC_SHUTTING_DOWN ||
                         charging;                                                          /* FW-91: arms first */
 
-    pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .hold = linux_down && hold,
+    pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .linux_down = linux_down, .hold = linux_down && hold,
                          .hold_value = hbv ? ls : 0, .inhibited = inh != 0, .armed_sense = in & PMU_IN_MOTION_ARMED,
                          .chopper_ready = chop_ready,
                          .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
-                         .drives_off = flags & PMU_HB_DRIVES_OFF,
+                         .drives_off = flags & PMU_HB_DRIVES_OFF, .base_moving = base_moving(a),
+                         .drive_flt = !(in & PMU_IN_DRIVE_FLT_N),
                          .latch_value = dt >= PMU_WATCHDOG_GAP_MS ? 4 : low & PMU_IN_MAIN_FAULT_N ? 3 : 2,
-                         .batt_mv = x->batt_mv, .sys_mv = x->sys_mv, .motion_mv = x->motion_mv,
-                         .motion_ma = x->motion_ma, .batt_ma = x->batt_ma,
+                         .batt_mv = x->batt_mv, .sys_mv = x->sys_mv, .motion_mv = x->motion_mv, .drive_mv = x->drive_mv,
+                         .motion_ma = x->motion_ma, .batt_ma = x->batt_ma, .motion_ma_before = i_before,
                          .ramp_trip_ma = raw->fast_trip == PMU_FW_RAMP_CURRENT ? pmu_imon_ma(raw->fast_trip_mv, P(IMON_OFFSET_MV), P(IMON_UV_PER_A))
                                                         : PMU_MEAS_INVALID};
     pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
@@ -758,15 +773,14 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
 
     /* Data recorder: the same values as in the status and measurement frames, every cycle. */
     pmu_rec_sample_t rs = {.batt_mv = snap.batt_mv, .sys_mv = snap.sys_mv, .motion_mv = snap.motion_mv,
-                           .inputs = raw->inputs,
+                           .drive_mv = pmu_sat_u16(x->drive_mv), .inputs = raw->inputs,
                            .batt_10ma = snap.batt_10ma, .motion_10ma = snap.motion_10ma,
                            .charge_10ma = pmu_sat_s16(VALID(x->charge_ma) ? x->charge_ma / 10 : INT32_MAX),
                            .th20_dc = snap.th20_dc, .th21_dc = snap.th21_dc, .j15_dc = snap.j15_dc,
                            .pmu_state = a->lc.out.pmu_state, .led_state = a->led_shown,
                            .motion_state = pmu_mo_state(&a->mo), .uv_stage = a->mon.uv_stage, .t_stage = a->mon.t_stage,
                            .i_stage = a->mon.i_stage, .requests = requests,
-                           .outputs = (uint8_t)((a->lc.out.main_hold ? 1u : 0u) | (a->mo.out_request ? 2u : 0u) |
-                                                (a->mo.out_reset ? 4u : 0u) | (a->wdi_on ? 8u : 0u))};
+                           .outputs = outputs(a)};
     pmu_rec_sample(&a->rec, &rs, now, (uint32_t)P(REC_POST_MS));
     pmu_trend_update(&a->rec, &rs, pmu_ev_unix_s(&a->ev, now), now, (uint32_t)P(REC_TREND_PERIOD_S));
 
@@ -774,6 +788,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     out->main_hold = a->lc.out.main_hold;
     out->motion_request = a->mo.out_request && !released;
     out->motion_reset = a->mo.out_reset && !released;
+    out->drive_request = a->mo.dr.request && out->motion_request;
     out->fast_watch = !out->motion_request ? PMU_FW_NONE : pmu_mo_ramp(&a->mo) ? PMU_FW_RAMP_CURRENT
                       : pmu_mo_open(&a->mo) && !chop_ready ? PMU_FW_BUS_VOLTAGE : PMU_FW_NONE;
     if (out->fast_watch == PMU_FW_BUS_VOLTAGE)

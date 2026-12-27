@@ -17,7 +17,14 @@ static void lock(pmu_motion_t *m, uint32_t now)
     m->out_request = false;
     m->out_reset = false;
     m->fall_valid = m->bus_ready = m->idle_warning = m->held = m->hold_over = false;
+    pmu_dr_off(&m->dr, false, now);
     phase(m, PMU_MO_PH_LOCKED, now);
+}
+
+/* The gate is open, wheels and lift are off, and nothing else is going on. */
+static bool arms_only(const pmu_motion_t *m)
+{
+    return m->phase == PMU_MO_PH_ARMS_ONLY || m->phase == PMU_MO_PH_ARMS_WARN || m->phase == PMU_MO_PH_ARMS_DRIVE;
 }
 
 static void average_start(pmu_motion_t *m) { m->sum_ma = 0; m->sum_n = 0; }
@@ -34,13 +41,14 @@ void pmu_mo_init(pmu_motion_t *m, uint32_t now_ms)
     memset(m, 0, sizeof *m);
     phase(m, PMU_MO_PH_LOCKED, now_ms);
     pmu_delay_init(&m->idle, now_ms);
+    pmu_dr_init(&m->dr, now_ms);
 }
 
 uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32_t now_ms)
 {
     if (m->phase == PMU_MO_PH_ENABLED) return PMU_CR_DONE;
     if (m->phase == PMU_MO_PH_PARKING || m->phase == PMU_MO_PH_HOLDING) { *reason = PMU_REASON_STATE; return PMU_CR_REJECTED; }
-    if (m->phase != PMU_MO_PH_LOCKED) return PMU_CR_ACCEPTED;          /* already on its way */
+    if (m->phase != PMU_MO_PH_LOCKED && m->phase != PMU_MO_PH_ARMS_ONLY) return PMU_CR_ACCEPTED;          /* already on its way */
     if (inhibit) {
         uint16_t real = (uint16_t)(inhibit & ~(1u << PMU_INH_START_DELAY));    /* a mere wait is named last */
         if (real) inhibit = real;
@@ -49,13 +57,14 @@ uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32
         *reason = (uint8_t)(bit + 1);
         return PMU_CR_REJECTED;
     }
-    phase(m, PMU_MO_PH_WARN, now_ms);
+    phase(m, m->phase == PMU_MO_PH_LOCKED ? PMU_MO_PH_WARN : PMU_MO_PH_ARMS_WARN, now_ms);
     return PMU_CR_ACCEPTED;
 }
 
 void pmu_mo_stop_planned(pmu_motion_t *m, uint32_t now_ms)
 {
-    if (m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_HOLDING) {
+    if (m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_HOLDING || arms_only(m)) {
+        if (m->phase == PMU_MO_PH_ARMS_DRIVE) pmu_dr_off(&m->dr, false, now_ms);
         phase(m, PMU_MO_PH_PARKING, now_ms);
         pmu_delay_init(&m->f_park_i, now_ms);
     }
@@ -65,6 +74,14 @@ void pmu_mo_stop_planned(pmu_motion_t *m, uint32_t now_ms)
 void pmu_mo_stop_now(pmu_motion_t *m, uint32_t now_ms)
 {
     if (m->phase != PMU_MO_PH_LOCKED) lock(m, now_ms);
+}
+
+void pmu_mo_drive_stop(pmu_motion_t *m, bool base_moving, uint32_t now_ms)
+{
+    if (m->phase == PMU_MO_PH_LOCKED) return;
+    if (!pmu_mo_open(m)) { lock(m, now_ms); return; }        /* still being enabled: nothing has moved yet */
+    pmu_dr_off(&m->dr, base_moving, now_ms);
+    if (m->phase == PMU_MO_PH_ENABLED || arms_only(m)) phase(m, PMU_MO_PH_ARMS_ONLY, now_ms);
 }
 
 static void defect(pmu_motion_t *m, pmu_events_t *e, int32_t motion_mv, uint32_t now)
@@ -113,6 +130,24 @@ static void fail(pmu_motion_t *m, pmu_events_t *e, uint16_t code, int32_t value,
     lock(m, now);
 }
 
+static pmu_dr_result_t watch_branch(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t *p, uint32_t now)
+{
+    pmu_dr_input_t i = {.drive_mv = in->drive_mv, .motion_mv = in->motion_mv, .flt = in->drive_flt, .drop_mv = P(BUS_DROP_STOP_MV)};
+    return pmu_dr_update(&m->dr, &i, now);
+}
+
+/* The branch has failed (drive.h): which event says so? Its value goes to *value. */
+static uint16_t branch_event(pmu_dr_result_t r, const pmu_mo_input_t *in, int32_t *value)
+{
+    *value = in->drive_mv;
+    if (r == PMU_DR_STUCK) return PMU_EV_DRIVE_SWITCH_DEFECT;
+    if (r == PMU_DR_TRIPPED && (in->motion_mv == PMU_MEAS_INVALID || in->motion_mv >= PMU_MO_FLT_UNDER_MV)) {
+        *value = in->motion_ma_before;
+        return PMU_EV_HW_DRIVE_OVERCURRENT;
+    }
+    return PMU_EV_DRIVE_NO_POWER;
+}
+
 /* The outgoing cables have no fuses (E3). Does the thinnest one last until the arms are down? 20 s: up to 24.5 A. */
 static bool cable_lasts(int32_t ma, const pmu_params_t *p)
 {
@@ -131,10 +166,16 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
 
     if (m->phase != PMU_MO_PH_LOCKED && in->stop_now) lock(m, now);
     if (m->phase != PMU_MO_PH_LOCKED && m->phase != PMU_MO_PH_PARKING && in->stop_planned) pmu_mo_stop_planned(m, now);
-    if (m->phase == PMU_MO_PH_ENABLED && in->hold) {
+    /* Wheels keep their last speed without a signal: no computer, no power for them. The arms are another matter. */
+    if (in->linux_down) pmu_dr_off(&m->dr, in->base_moving, now);
+    if ((m->phase == PMU_MO_PH_ENABLED || arms_only(m)) && in->hold) {
         m->held = true;
         pmu_ev_set(e, PMU_EV_ARMS_HELD, true, in->hold_value, now);
         phase(m, PMU_MO_PH_HOLDING, now);
+    }
+    /* Until the branch is asked for it must not come up with the motion bus. */
+    if (m->phase == PMU_MO_PH_RAMP || m->phase == PMU_MO_PH_WAIT_CHOPPER || m->phase == PMU_MO_PH_PROBE) {
+        if (watch_branch(m, in, p, now) == PMU_DR_STUCK) fail(m, e, PMU_EV_DRIVE_SWITCH_DEFECT, in->drive_mv, now);
     }
     uint32_t dt = now - m->phase_ms;     /* after the stop handling: a new phase starts at 0 */
 
@@ -168,6 +209,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
     case PMU_MO_PH_WAIT_ARMED:
         if (in->armed_sense) {
             m->out_request = true;
+            pmu_dr_watch(&m->dr, now);
             phase(m, PMU_MO_PH_RAMP, now);
         } else if (dt >= PMU_MO_ARM_TIMEOUT_MS) {
             fail(m, e, PMU_EV_LATCH_CLEARED, 1, now);      /* 1: latch could not be set */
@@ -220,6 +262,27 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             fail(m, e, PMU_EV_CHOP_STUCK_ON, after - m->base_ma, now);
             break;
         }
+        pmu_dr_on(&m->dr, now);
+        phase(m, PMU_MO_PH_DRIVE, now);
+        break;
+    }
+    case PMU_MO_PH_DRIVE: {
+        if (!in->armed_sense) {
+            fail(m, e, PMU_EV_LATCH_CLEARED, in->latch_value, now);
+            break;
+        }
+        if (!in->chopper_ready) {
+            fail(m, e, PMU_EV_CHOP_NOT_READY, in->motion_mv, now);
+            break;
+        }
+        pmu_dr_result_t r = watch_branch(m, in, p, now);
+        if (r == PMU_DR_OK) break;
+        if (r != PMU_DR_UP) {
+            int32_t value;
+            uint16_t code = branch_event(r, in, &value);
+            fail(m, e, code, value, now);
+            break;
+        }
         phase(m, PMU_MO_PH_ENABLED, now);
         m->enabled_ms = m->moved_ms = now;
         m->idle_seen = false;
@@ -229,6 +292,9 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         break;
     }
     case PMU_MO_PH_ENABLED:
+    case PMU_MO_PH_ARMS_ONLY:
+    case PMU_MO_PH_ARMS_WARN:
+    case PMU_MO_PH_ARMS_DRIVE:
     case PMU_MO_PH_HOLDING:
     case PMU_MO_PH_PARKING: {
         if (!in->armed_sense) {
@@ -240,6 +306,28 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         if (pmu_delay_update(&m->f_drop, drop > P(BUS_DROP_STOP_MV), now, PMU_MO_DROP_MS, 0)) {
             fail(m, e, PMU_EV_MOTION_BUS_DROP, drop, now);
             break;
+        }
+        /* FW-23: the switch for wheels and lift. One that does not open takes everything down. One that fails while it is
+         * on is off by now: the arms go down as planned, they are not to blame. */
+        pmu_dr_result_t r = watch_branch(m, in, p, now);
+        if (r == PMU_DR_STUCK) {
+            fail(m, e, PMU_EV_DRIVE_SWITCH_DEFECT, in->drive_mv, now);
+            break;
+        }
+        if (r == PMU_DR_UP && m->phase == PMU_MO_PH_ARMS_DRIVE) {
+            phase(m, PMU_MO_PH_ENABLED, now);
+            m->moved_ms = now;
+            dt = 0;
+        } else if (r != PMU_DR_OK && r != PMU_DR_UP) {
+            int32_t value;
+            uint16_t code = branch_event(r, in, &value);
+            pmu_ev_set(e, code, true, value, now);
+            pmu_ev_set(e, code, false, value, now);
+            pmu_dr_off(&m->dr, !in->motion_idle, now);
+            if (m->phase != PMU_MO_PH_PARKING) {
+                pmu_mo_stop_planned(m, now);
+                dt = 0;
+            }
         }
         /* Idle current check (FW-52): current flows although Linux reports standstill. The event asks for a planned stop:
          * arms that hold something heavy must not drop. If a cable would not last that long, the gate closes at once. */
@@ -259,7 +347,15 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         uint32_t enabled_for = now - m->enabled_ms, still = now - m->moved_ms, limit = (uint32_t)P(IDLE_LOCK_MIN) * 60000u;
         pmu_ev_set(e, PMU_EV_STANDSTILL_UNKNOWN, !m->idle_seen && enabled_for >= PMU_MO_BLIND_MS,
                    (int32_t)(enabled_for / 60000u), now);
-        if (m->phase == PMU_MO_PH_ENABLED) {
+        if (m->phase == PMU_MO_PH_ARMS_WARN) {
+            if (in->inhibited) phase(m, PMU_MO_PH_ARMS_ONLY, now);
+            else if (dt >= (uint32_t)P(MOTION_WARN_MS)) {
+                pmu_dr_on(&m->dr, now);
+                phase(m, PMU_MO_PH_ARMS_DRIVE, now);
+            }
+            break;
+        }
+        if (m->phase == PMU_MO_PH_ENABLED || arms_only(m)) {
             m->idle_warning = limit && still >= limit;
             if (m->idle_warning && still >= limit + (uint32_t)P(MOTION_WARN_MS)) {
                 pmu_ev_log(e, PMU_EV_IDLE_LOCK, P(IDLE_LOCK_MIN), now);
@@ -269,7 +365,8 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
             break;
         }
         m->idle_warning = false;
-        bool parked = m->park_news && in->arms_parked && in->motion_idle;
+        /* Wheels and lift without power stand, and nobody can measure that any more. */
+        bool parked = m->park_news && in->arms_parked && (in->motion_idle || m->dr.gone);
         if (m->phase == PMU_MO_PH_HOLDING) {
             if (parked) {
                 pmu_ev_log(e, PMU_EV_MOTION_STOPPED_PLANNED, 0, now);
@@ -300,8 +397,12 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
     case PMU_MO_PH_WAIT_ARMED:
     case PMU_MO_PH_RAMP:
     case PMU_MO_PH_WAIT_CHOPPER:
-    case PMU_MO_PH_PROBE: return PMU_MS_ARMING;
+    case PMU_MO_PH_PROBE:
+    case PMU_MO_PH_DRIVE: return PMU_MS_ARMING;
     case PMU_MO_PH_ENABLED: return PMU_MS_ENABLED;
+    case PMU_MO_PH_ARMS_ONLY:
+    case PMU_MO_PH_ARMS_WARN:
+    case PMU_MO_PH_ARMS_DRIVE: return PMU_MS_ARMS_ONLY;
     case PMU_MO_PH_PARKING: return PMU_MS_STOPPING_PLANNED;
     case PMU_MO_PH_HOLDING: return PMU_MS_HOLDING;
     default: return PMU_MS_LOCKED;
@@ -311,12 +412,18 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
 bool pmu_mo_locked(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_LOCKED; }
 bool pmu_mo_park_request(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_PARKING || m->phase == PMU_MO_PH_HOLDING; }
 
-bool pmu_mo_warning(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_WARN || m->idle_warning || m->hold_over; }
-bool pmu_mo_bus_ready(const pmu_motion_t *m) { return m->bus_ready; }
+bool pmu_mo_warning(const pmu_motion_t *m)
+{
+    return m->phase == PMU_MO_PH_WARN || m->phase == PMU_MO_PH_ARMS_WARN || m->idle_warning || m->hold_over;
+}
+bool pmu_mo_wait(const pmu_motion_t *m)
+{
+    return m->phase == PMU_MO_PH_LOCKED ? !m->bus_ready : m->phase == PMU_MO_PH_ARMS_ONLY && !m->dr.gone;
+}
 bool pmu_mo_ramp(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_RAMP; }
 bool pmu_mo_open(const pmu_motion_t *m)
 {
-    return m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_PARKING || m->phase == PMU_MO_PH_HOLDING;
+    return m->phase == PMU_MO_PH_ENABLED || arms_only(m) || m->phase == PMU_MO_PH_PARKING || m->phase == PMU_MO_PH_HOLDING;
 }
 
 uint16_t pmu_mo_hold_left_s(const pmu_motion_t *m, const pmu_params_t *p, uint32_t now)

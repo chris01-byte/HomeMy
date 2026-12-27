@@ -73,8 +73,8 @@ class ApiClient:
     def lifecycle(self, state, flags):
         return self._send_raw({"op": "lifecycle", "state": state, "flags": list(flags)})
 
-    def base_lock(self, locked, seq):
-        return self._send_raw({"op": "base_lock", "locked": locked, "seq": seq})
+    def arms_free(self, free):
+        return self._send_raw({"op": "arms_free", "free": free})
 
     def shutdown_takeover(self):
         return self._send_raw({"op": "shutdown_takeover"})

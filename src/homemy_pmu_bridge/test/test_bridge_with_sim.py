@@ -17,7 +17,7 @@ rclpy = pytest.importorskip("rclpy")
 from diagnostic_msgs.msg import DiagnosticStatus  # noqa: E402
 from rclpy.executors import SingleThreadedExecutor  # noqa: E402
 from sensor_msgs.msg import BatteryState  # noqa: E402
-from std_msgs.msg import String  # noqa: E402
+from std_msgs.msg import Bool, String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
 from chain_support import clock_watch, free_tcp_port, own_place, robot_network  # noqa: E402
@@ -26,6 +26,7 @@ REPO = Path(__file__).resolve().parents[3]
 SIM = REPO / "firmware" / "pmu-esp32" / "build" / "sim" / "pmu_sim"
 SERVICE = REPO / "src" / "homemy_pmu_service"
 BRIDGE = REPO / "src" / "homemy_pmu_bridge"
+ARMS = "/left/arm/frei", "/right/arm/frei"
 
 
 @pytest.fixture()
@@ -50,7 +51,8 @@ def chain(tmp_path):
         if os.path.exists(sock):
             break
         time.sleep(0.1)
-    bridge = subprocess.Popen([sys.executable, "-m", "homemy_pmu_bridge.node", "--ros-args", "-p", f"socket_path:={sock}"],
+    bridge = subprocess.Popen([sys.executable, "-m", "homemy_pmu_bridge.node", "--ros-args", "-p", f"socket_path:={sock}",
+                               "-p", f"arms_free_topics:={list(ARMS)}"],
                               env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     procs.append(bridge)
     rclpy.init()
@@ -137,12 +139,18 @@ def test_chain(chain):
     s = wait(lambda s: value(s, "Antriebe") == "freigegeben")
     assert value(s, "Zuletzt freigegeben von") == "ros" and s.level == DiagnosticStatus.OK
     assert any("PARAM_SAVED" in e.name for e in latest["events"])
-    # The drive driver asks for the release of the base and hears the answer at once (contracts/hardware/pmu-arms-hold.md).
-    lock = node.create_publisher(String, "/homemy/base_lock", 10)
-    for seq, locked, word in ((7, True, "locked"), (8, False, "free")):
-        lock.publish(String(data="no json"))                       # does no harm
-        lock.publish(String(data=json.dumps({"locked": locked, "seq": seq})))
-        wait(lambda s: (value(s, "base_lock"), value(s, "base_lock_seq")) == (word, str(seq)), timeout=2.0)
+    # Each arm says that it is free; only wheels and lift lose their power (contracts/hardware/pmu-arms-hold.md).
+    assert page(base)("/api/param", {"id": 0x0413, "value": 10})["status"] == 0
+    arms = [node.create_publisher(Bool, topic, 10) for topic in ARMS]
+    for says, word in (((True, True), "covered"), ((True, False), "none"), ((True, True), "covered"), ((True, None), "none")):
+        def told(s):
+            for arm, free in zip(arms, says):
+                if free is not None:                                   # None: its program is gone
+                    arm.publish(Bool(data=free))
+            return (value(s, "hold"), value(s, "drive_power")) == (word, "on")
+        wait(told, timeout=3.0)
+    assert call(node, "/pmu/drive_stop_now").success
+    wait(lambda s: (value(s, "motion_state"), value(s, "drive_power")) == ("ARMS_ONLY", "off"), timeout=3.0)
     assert call(node, "/pmu/motion_stop_now").success
     wait(lambda s: value(s, "Antriebe") == "gesperrt")
 
