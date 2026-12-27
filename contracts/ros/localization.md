@@ -17,6 +17,14 @@ Says whether the position on the map can be trusted, and whether the robot stand
 | `/homemy/localization/look_again` | `std_msgs/String`, to the manager | the robot does not get on: compare the scan with the map again |
 | `/homemy/localization/status_json` | `std_msgs/String`, latched | mode, reason, position, for the app and the log |
 
+## Trusted
+
+AMCL is sure, and the scan fits: 80 % of its points lie within 15 cm of a wall of the map, or as much as fitted where a search has just found the robot. Afterwards 60 % are enough. Where the robot was known to be, the same is enough on known ground alone, if at least half of the points lie there: 75 % to trust it again, 65 % to go on. So the robot knows where it is in front of a cupboard that was closed during the mapping run. If it stands and less than 75 % fit even there, it compares the scan with the one from the beginning of the halt: if all around looks different, somebody may have carried it away, and it looks for itself. Numbers: `src/homemy_navigation/README.md`.
+
+**The wheels keep watch over AMCL.** From the last place where 80 % fitted, and no worse than where the wheels said, the manager counts on with the wheels. If AMCL differs from that by more than 10 cm or 5 degrees (and 3 cm, 1.5 degrees per metre, 3 % of what the robot has turned), it compares the scan with the map at both poses, only on ground that is known at both. If it fits clearly better where the wheels say, AMCL is put back there (`initial_pose_source`: `its wheels`), which takes 1 to 2 s. If it fits no worse where AMCL says, the wheels have slipped, and the manager counts on from there. In between it waits until it is clear. Without this AMCL took the back of an open cupboard for its closed front: 34 cm wrong within 70 cm of way, and trusted.
+
+`status_json` names both: `agreement`, and `on_known_ground` as [agreement there, share of the points there].
+
 ## Moved While Nobody Counted
 
 Without power the motors neither hold the wheels nor count their turns. A motor that cannot be stopped goes on turning, and nobody counts that either. As soon as the drive is ready again (`/homemy/drivebase/state_json`: a new `motors_on_since`, or `cannot_stop` before), the manager compares the last scan from before with the first one after, about 1 to 5 s later.

@@ -48,6 +48,23 @@ An einer echten Karte ist das nicht geprüft.
 
 **„Standort sicher“** (`/homemy/localization/ready`, 5 Hz) meldet er nur, wenn AMCL sicher ist **und** mindestens 80 % der LiDAR-Endpunkte höchstens 15 cm neben einer belegten Kartenzelle liegen; zum Halten reichen 60 %. Das ist die Lehre aus Amadeus: Dort meldete AMCL einmal sicher eine Lage, die 1,95 m falsch war. Die letzte sichere Lage sichert er alle 2 s, gebunden an den Fingerabdruck der Karte.
 
+**Vor einem offenen Schrank** passt nur noch die Hälfte des Laserbilds: Bei der Kartierfahrt war er zu, die Karte kennt sein Inneres nicht, und die Türen stehen im Raum. HomeMy traute dort seiner richtigen Lage nicht mehr und kam nicht wieder weg (Fund der L2-Sitzung, 27.12.2026). Deshalb zählt dann nur, was auf bekanntem Boden liegt, falls das mindestens die Hälfte der Punkte ist: 65 % genügen zum Halten, 75 % zum Wiederfinden.
+
+| Es passen | alle Punkte | nur bekannter Boden |
+| --- | --- | --- |
+| richtige Lage, 1,1 bis 0,3 m vor dem Schrank, eine oder zwei Türen offen | 54 bis 90 % | 77 bis 98 % |
+| dieselbe, daneben ein Mensch und ein Wäschekorb | 44 bis 63 % | 66 bis 74 % |
+| falsche Lagen, die das Halten schaffen (10590 in drei Wohnungen) | 1 bis 6 % | 5 bis 11 % |
+| falsche Lagen, die das Wiederfinden schaffen | höchstens 0,1 % | 1 bis 3 % |
+
+Eine falsche Lage geht dort also leichter durch. Drei Dinge fangen das ab:
+
+1. Es gilt nur, wo er schon wusste, wo er steht, nicht nach der Suche in der ganzen Karte.
+2. **Die Räder wachen über AMCL.** Von der letzten Stelle an, an der 80 % passten, und zwar nicht schlechter als dort, wo ihn die Räder sahen, rechnet er mit den Rädern weiter. (Ohne diesen Zusatz wanderte AMCL in kleinen Schritten davon: Nach jedem passte es noch gut genug.) Weicht AMCL mehr als 10 cm oder 5° davon ab (dazu 3 cm und 1,5° je Meter), vergleicht er das Laserbild an beiden Lagen, nur auf Boden, den beide kennen. Passt es bei den Rädern klar besser, setzt er AMCL dorthin zurück, das dauert 1 bis 2 s. Passt es bei AMCL nicht schlechter, sind die Räder gerutscht, und er zählt von dort weiter. Dazwischen wartet er, bis es klar ist. In 1080 gerechneten Vergleichen lag er nie falsch.
+3. Passt im Stand selbst auf bekanntem Boden zu wenig, vergleicht er das Laserbild mit dem vom Anfang des Halts: Sieht rundherum alles anders aus, hat ihn vielleicht jemand weggetragen, und er sucht sich neu. Der Vergleich bemerkte alle 10590 falschen Lagen.
+
+Ohne Punkt 2 hielt AMCL die Rückwand des offenen Schranks für dessen geschlossene Front, lag nach 70 cm Weg 34 cm falsch, und danach fand die Planung keinen Weg mehr. Mit ihm blieb der Fehler am Schrank unter 16 cm und danach unter 9 cm (vier Anfahrten mit der ganzen Software, Zuhause 2, beide Türen offen).
+
 **Kein Weg gefunden, oder etwas steht im Weg** (`/homemy/localization/look_again` vom Auftrag): Dann gleicht er den Laserblick im Stand mit der Karte ab, bis 60 cm und 60° um die geglaubte Lage, und räumt danach beide Hinderniskarten. Auch die örtliche: Von Weitem sieht der L2 Kopf und Schultern eines Menschen, dicht davor reicht kein Strahl mehr so hoch. Der Platz blieb belegt, als niemand mehr dort stand, und der Roboter gab 55 cm vor dem Ziel auf (ganze Software, 25.12.2026). Was wirklich noch da ist, trägt der L2 aus seinem Gedächtnis sofort wieder ein. An 206 Laserbildern aus Fahrten der Simulation lag dieser Abgleich im Mittel 1,6 cm und höchstens 4,9 cm neben der wahren Lage; AMCL lag an 493 Bildern 2,3 und höchstens 15 cm daneben.
 
 **In einem Raum, den die Karte kaum kennt,** zählen dabei nur die Laserpunkte, die auf bekannten Boden oder an eine bekannte Wand fallen. Nach dem Umdrehen in der Küche stand die Ortung einmal 3° schief. Vom ganzen Laserbild passten 72 %, verlangt sind 85, und so blieb der Fehler: Auf der Kostenkarte standen die Pfosten der 68-cm-Tür doppelt, 57 cm auseinander, und nach zwei Minuten war der Auftrag gescheitert (Simulation, 26.12.2026). Von den Punkten auf bekanntem Boden passten an 384 von 385 aufgezeichneten Halten mindestens 85 %. Mehr als 10 cm und 6° rückt er so nicht auf einmal, denn mit einem Menschen dicht vor sich lag die beste Lage auch einmal 47 cm daneben.
