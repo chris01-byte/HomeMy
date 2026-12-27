@@ -104,6 +104,7 @@ class Ess23Motor:
     _goal: float = 0.0
     _rate: float = 0.0
     _time: Optional[float] = None
+    _stopping: bool = False
     _pending: deque = field(default_factory=deque)
 
     def target_rpm(self) -> float:
@@ -116,17 +117,26 @@ class Ess23Motor:
         SETPOINT, not from its real speed. With a long ramp and a planner that raises the speed in small
         steps, the last small step therefore decides how slowly the motor gets there: with 2000 ms Amadeus
         crept at 0.011 m/s. Do not smooth this away in the model.
+
+        Only the stop does not follow that rule: it takes one ramp time from the speed that the motor has at that moment. That fits all
+        eleven values of the owner at 60 and 150 rpm without load, also those 20 to 65 ms after the motor was told 2 rpm (2026-12-26,
+        tools/radmotortest, trial "nachlauf"; worked out by the Amadeus session).
         """
 
         if self._time is None:
             self._time = now
         if self.fault == ALARM:
             self._pending.clear()
-            self._time, self._goal, self._rate, self.turning_rpm = now, 0.0, 0.0, 0.0
+            self._time, self._goal, self._rate, self.turning_rpm, self._stopping = now, 0.0, 0.0, 0.0, False
             return 0.0
         while self._pending and self._pending[0][0] + self.latency_s <= now:
-            at, goal = self._pending.popleft()
+            at, goal, stops = self._pending.popleft()
             self._run(max(self._time, at + self.latency_s))
+            if stops:
+                if not self._stopping:          # told once more, it goes on as it was
+                    self._rate, self._goal, self._stopping = abs(self.turning_rpm) / max(1, self.stored[REG_DECEL]) * 1000.0, 0.0, True
+                continue
+            self._stopping = self._stopping and goal == 0.0
             if goal == self._goal:
                 continue
             step = abs(goal - self._goal)
@@ -152,6 +162,7 @@ class Ess23Motor:
         self.fault = CUT if self.fault == CUT else ""       # switching off and on ends an alarm, it mends no wire
         self._pending.clear()
         self._goal = self._rate = self.turning_rpm = 0.0
+        self._stopping = False
         self.offset_counts -= self.position_counts
 
     def counts(self) -> int:
@@ -192,7 +203,7 @@ class Ess23Motor:
         self.writes += 1
         if address == REG_SETPOINT:
             self.setpoint_rpm = signed16(value)
-            self._pending.append((time.monotonic(), self.target_rpm()))
+            self._pending.append((time.monotonic(), self.target_rpm(), False))
             return True
         if address == REG_COMMAND:
             self.stored[address] = value
@@ -200,7 +211,7 @@ class Ess23Motor:
                 self.running = self.fault != ALARM
             elif value == COMMAND_STOP:
                 self.running = False
-            self._pending.append((time.monotonic(), self.target_rpm()))
+            self._pending.append((time.monotonic(), self.target_rpm(), value == COMMAND_STOP))
             return True
         if address in (REG_ACCEL, REG_DECEL, REG_START_SPEED):
             self.stored[address] = value

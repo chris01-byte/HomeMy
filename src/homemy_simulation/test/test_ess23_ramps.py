@@ -22,7 +22,7 @@ def follow(m, commands, seconds, step=0.01):
         now = i * step
         for at in [t for t in todo if t <= now + 1e-9]:
             m.setpoint_rpm = todo.pop(at)
-            m._pending.append((now, m.target_rpm()))
+            m._pending.append((now, m.target_rpm(), False))
         found.append(m.advance(now))
     return found
 
@@ -45,7 +45,7 @@ def test_braking_uses_its_own_ramp():
     m = motor(100, 400)
     follow(m, {0.0: 100}, 1.0)
     m.setpoint_rpm = 0
-    m._pending.append((1.0, 0.0))
+    m._pending.append((1.0, 0.0, False))
     assert m.advance(1.0 + 0.09 + 0.2) == pytest.approx(50, abs=1)
     assert m.advance(1.0 + 0.09 + 0.41) == 0.0
 
@@ -56,7 +56,7 @@ def test_from_turning_to_driving_the_inner_wheel_keeps_turning_the_wrong_way():
     m = motor(2000)
     follow(m, {0.0: -100}, 3.0)
     m.setpoint_rpm = 250
-    m._pending.append((3.0, 250.0))
+    m._pending.append((3.0, 250.0, False))
     assert m.advance(3.0 + 0.09 + 0.5) < 0 < m.advance(3.0 + 0.09 + 0.7)
 
 
