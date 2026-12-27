@@ -41,6 +41,35 @@ def table(edge_x, height=0.75, thickness=0.03, width=1.2, depth=0.8):
     return [((edge_x, -half, under), (edge_x + depth, half, height))] + legs
 
 
+BOARD, LEAF = 0.018, (0.020, 0.002)     # m: thickness of a board, and a closed door stands from here to there in front of the sides
+
+
+def shelf(edge_x, height=0.75, right=-0.4, left=0.4, gap=0.34, depth=0.30, recessed=0.0, door=0.0, side=-1, shut=(), handles=False):
+    """A shelf or cupboard in front of a wall, one of its boards at this height, the others gap above and below it.
+
+    right, left: y of its inner sides. recessed: m from the front of the sides back to the edge of the boards.
+    door: width of one that stands open by 90 degrees on that side (-1: right, 1: left).
+    shut: (y, y) of closed doors in the same plane, before a part of this opening or beside it. Their handles stand out by another
+    3.5 cm, at the side towards the opening.
+    """
+    front, top = edge_x - recessed, 2.0
+    boards = [h for h in (height + n * (gap + BOARD) for n in range(-8, 9)) if 0.11 < h < top - 0.1] + [top]
+    boxes = [((edge_x, right, h - BOARD), (edge_x + depth, left, h)) for h in boards]
+    boxes += [((front, right - BOARD, 0.0), (edge_x + depth, right, top)), ((front, left, 0.0), (edge_x + depth, left + BOARD, top)),
+              ((edge_x + depth, right, 0.0), (edge_x + depth + 0.01, left, top)),
+              ((edge_x + depth + 0.02, -2.0, 0.0), (edge_x + depth + 0.12, 2.0, 2.5)), ((edge_x + 0.03, right, 0.0), (edge_x + 0.05, left, 0.10))]
+    if door:
+        y = (right - BOARD, right) if side < 0 else (left, left + BOARD)
+        boxes.append(((front - door, y[0], 0.10), (front, y[1], top)))
+    for y0, y1 in shut:
+        inside = right < (y0 + y1) / 2 < left
+        boxes.append(((front - LEAF[0], y0, 0.10), (front - LEAF[1] if inside else edge_x + depth, y1, top)))
+        if handles:
+            y = y1 - 0.05 if (y0 + y1) < right + left else y0 + 0.04
+            boxes.append(((front - LEAF[0] - 0.035, y, 0.85), (front - LEAF[0] - 0.023, y + 0.012, 1.05)))
+    return boxes
+
+
 def narrow_door(ahead=0.35, width=0.68, handle=True):
     """A door whose leaf stands open by 90 degrees beside the way, to the left, with a handle 5.5 cm in front of it.
 

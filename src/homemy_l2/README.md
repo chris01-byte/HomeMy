@@ -22,6 +22,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
+| `space.py` | how much room the arms have beside the robot in front of a table; no ROS |
 | `zones.py` | stop zones from speed, reaction and braking |
 | `governor.py`, `governor_node.py` | slows the robot down in front of obstacles |
 | `latch.py`, `latch_node.py` | keeps the robot stopped after a stop or fault and lets it help itself |
@@ -149,20 +150,40 @@ navigation and arm. It works only while somebody listens and needs odometry to j
 - **Orientation:** x points into the table. Yaw 0 means square in front of it, positive: the edge is
   turned to the left.
 - **Covariance:** x, z and yaw, including the systematic part known from the simulation.
+- **Stamp:** while the robot stands, up to six clouds count together, 0.7 s, and the stamp is that of the oldest. So whoever
+  asks after the robot has stopped knows that everything was measured after that. While it drives there are two, and the stamp
+  is that of the newest.
+- **In front of a shelf** it measures the board to which `table_approach` has driven (`table_approach/surface`), as long as the
+  robot is within 1.2 m of it. Without that it is the surface that shows best.
 - **No message means no usable edge.** `l2/table_edge/state` says why. Consumers check the age.
 
-Nothing is reported when something stands in front of the edge, such as an open drawer or a chair.
+Only what lies between the edge and the first upright thing counts as surface: a wall, the back of a shelf, a bottle. Closed
+doors beside a board stand some centimetres in front of its edge. They help with the direction, not with the distance.
+Nothing is reported when something stands more than 12 cm in front of the edge, such as an open drawer or a chair.
 It looks for tops from 0.55 to 0.94 m. From 0.9 m upwards it needs to be within about 0.5 m,
 because the L2 then only grazes the top. The table approach, which begins further away, is content with the
 front of something that ends at table height (`from_afar`); this topic never is.
 
 | Simulated with the real surfaces, both arms, head at 4.36 Hz | Largest error | Found |
 | --- | --- | --- |
-| Edge 0.26 to 0.35 m ahead (standing), tables 0.60 to 0.92 m | 7.6 mm, 1.1°, height 1.1 mm | always |
-| Edge 0.5 to 1.5 m ahead, tables 0.60 and 0.75 m | 7.0 mm, 2.9°, height 0.5 mm | always |
+| Edge 0.26 to 0.43 m ahead, standing (six clouds), tables 0.60 to 0.92 m | 3.1 mm, 0.2°, height 0.3 mm | always |
+| Edge 0.5 to 1.5 m ahead, driving (two clouds), tables 0.60 and 0.75 m | 8.9 mm, 2.1°, height 0.5 mm | always |
+| Board in 48 full shelves and 48 cupboards with doors, 0.28 to 0.43 m ahead, standing, height known from the first stop | 8 mm, 2.5° | always |
+
+The first two rows: `tools/lidar_study/filterpruefung.py kante`, 2026-12-27, points with 1 cm of noise. With 2 cm of noise the
+board was found in 368 of 384 measurements.
 
 While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.
 For the last centimetres the robot should creep or stand.
+
+## Room beside the robot at a table
+
+`l2/table_space` tells the arm how far it is free to the left and to the right in front of the edge
+([contract](../../contracts/ros/table-approach.md#room-beside-the-robot)). It comes from `table_approach`, which has the clouds
+of the way: at the table the L2 sees nothing beside the shoulders and behind them, but from half a metre further back all of that
+lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves them with the odometry, and counts for places of
+5 cm how many rays ended there and how many went on. Only what a ray has passed is free. When the arm did not reach the object and
+the robot comes again from 0.68 m, it still knows what it saw on the way before.
 
 ## Table approach
 
@@ -172,7 +193,10 @@ why: [table approach](../../docs/knowledge/table-approach.md). It starts with `p
 leaves it out.
 
 - It only asks for speeds, in front of the velocity smoother. Everything that protects the robot lies behind it.
-- It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
+- It works only while a goal runs. Between goals it listens to one topic and costs next to nothing, unless somebody asks for the
+  room beside the robot.
+- In a shelf or cupboard the goal has to say how high the board is, right to 5 cm. Beside an open door, a wall, or a fridge the
+  robot stands up to 15 cm further away from it, so that the arm can swing.
 - How far from the edge the robot stands is the arm's own rule, `roboterarm_planning/standplatz.py`, for the height and depth
   that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
@@ -194,7 +218,7 @@ ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \
 ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_time: 90.0}"
 ```
 
-Checked in simulation from 2026-12-24 to 26, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
+Checked in simulation from 2026-12-24 to 27, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
 programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager. All but the first and the
 one with the switch repeated on 2026-12-26, since when it comes and goes straight:
 
@@ -223,8 +247,24 @@ the real mission manager gives the orders, and the arm's rule is there (2026-12-
 | the way back from worktop, table, and worktop | straight: what the arm would hold over the surface moves aside by at most 0.2 cm, the robot turns by at most 0.1° |
 | everything is switched on while the robot stands at the worktop | finds it in 0.5 s, straight back, in the hall after 82 s |
 
+The wardrobe in the bedroom of the same home, given boards and two doors for this, the outer one open right beside the arm and the
+inner one shut, with a box beside the object (2026-12-27). The height in the order is 4 cm wrong. The arm's own reader asks for
+edge and room (`roboterarm_planning/flaeche_lesen.py`, arm repository 6b161e0):
+
+| Drive | The arm hears | True |
+| --- | --- | --- |
+| right arm, board at 0.62 m, 1.12 m from its edge | edge 31.2 cm, board 0.620 m, free up to 80 cm to the left and 57 cm to the right | 30.5 cm, 0.620 m, door at 58 cm |
+| left arm, board at 0.88 m, 1.09 m from its edge | edge 39.2 cm, board 0.879 m, free up to 62 cm to the left and 80 cm to the right | 39.7 cm, 0.880 m, door at 63 cm |
+| left arm, kitchen table, no height in the order | edge 27.1 cm, 0.750 m, free up to 80 cm on both sides | 27.0 cm, 0.750 m, nothing there |
+
+At most 0.6° askew. All three went straight back to 69 cm, where the arm hears the edge to within 1 cm, and on with Nav2.
+`tischfahrt.py schrank` is a cupboard like the first. In 4 of 5 drives to it localization lost its trust beside the open door, once
+2 cm before the place and three times at it, where the arm had heard everything right. The motion gate then lets the robot neither
+on nor away ([open](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
+
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
-The nodes on their own: `test_table_node.py`, `test_approach.py`, `test_edge.py`.
+40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).
+The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`.
 
 ## Navigation and protection
 

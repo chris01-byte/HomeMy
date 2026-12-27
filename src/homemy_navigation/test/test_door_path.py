@@ -1447,12 +1447,13 @@ def test_from_its_goal_right_behind_a_door_it_goes_out_through_the_same_door_aga
     assert clearance(ahead[ahead[:, 0] > 2.5], handle) > 0.335 and np.abs(ahead[ahead[:, 0] < 2.2, 1] - 1.0).max() < 0.02
 
 
-def driven_in(behind):
-    """(doors, robot, scan): through a narrow door with its leaf open behind the wall, until the axle is so far behind the front of that."""
+def driven_in(behind, map_off=0.0):
+    """(doors, robot, scan): through a narrow door with its leaf open behind the wall, until the axle is so far behind the front of that.
+    ``map_off``: so much further on the map draws the wall."""
 
     front, (before, handle) = WALL_X - 0.05, with_a_leaf(0.68, 1)
     after, _ = with_a_leaf(0.68, 1, seen_from=1.0)
-    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors = DoorPath(wall(WALL_X + map_off, 1.0, width=0.65), HALF_CELL)
     doors.set_path(STRAIGHT, (0.92, 1.0, 0.0), before)
     for x in np.r_[0.92, 0.92, np.arange(0.92, front + behind, 0.08), front + behind]:
         line = doors.passages[0].used                                       # on the line past the handle, and along it
@@ -1488,6 +1489,24 @@ def test_sent_back_between_the_posts_it_goes_on_through_the_door_and_turns_round
     # The planner answers from there: back through the door, which it now knows from this side.
     doors.set_path(resample([there[:2], (2.6, 0.9), (WALL_X, 1.0), (0.5, 1.4)], 0.05), there, scan)
     assert doors.turns_behind is None and [math.cos(p.door.yaw) < -0.99 for p in doors.passages] == [True]
+
+
+@pytest.mark.parametrize("map_off, behind", [(-0.025, 0.03), (-0.025, 0.04), (-0.015, 0.04)])
+def test_sent_back_right_behind_the_front_of_the_wall_it_only_comes_out_backwards(map_off, behind):
+    """So near to the middle of the wall the door counted as one that still lies ahead on the way back. There it was blocked, for the robot looks
+    the other way and cannot turn. It went back 24 cm all the same, then the door told it to go straight on over the threshold, back into it,
+    and so for 5 minutes (whole software, GitHub, 2026-12-27; 5 of 60 calculated stops 3 to 7 cm behind the front)."""
+
+    doors, robot, scan = driven_in(behind, map_off)
+    for robot, scan in ((robot, scan), ((robot[0] - 0.24, *robot[1:]), with_a_leaf(0.68, 1)[0])):
+        x, y = robot[:2]
+        doors.set_path(resample([(x, y), (x - 0.1, 1.03), (1.3, 1.6)], 0.05), robot, scan)
+        for _ in range(3):
+            doors.look(robot, scan)
+            path = doors.result(robot, scan)
+        assert doors.turns_behind is None and doors.passages == [] and not doors.waiting and not doors.over
+        ahead = path[int(np.hypot(*(path - (x, y)).T).argmin()):]
+        assert ahead[:, 0].max() < x + 0.01                                 # not back into the door
 
 
 def test_only_where_it_cannot_turn_round_does_it_go_on_through_the_door_first():

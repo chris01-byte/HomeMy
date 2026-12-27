@@ -185,9 +185,9 @@ Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lü
 
 **Hält ihn der Tempobegrenzer sanft an, 10 bis 17 cm vor einem Hindernis, fährt er ohne Freigabe weiter, sobald der Weg frei ist.** Das ist so gewollt.
 
-## Danach: erste Anfahrt an Tisch und Küchenzeile
+## Danach: erste Anfahrt an Tisch, Küchenzeile und Regal
 
-Vorschlag vom 26.12.2026, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante.
+Vorschlag vom 26.12.2026, das Regal kam am 27.12. dazu, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante.
 
 Losfahren kann er nur mit einem Auftrag `go_to_table` ([Schnittstelle](../../contracts/api/app-bridge.md#missions)), sonst hält die Bewegungsfreigabe die Motoren an. Der Auftrag braucht den Platz auf dem Tisch in Koordinaten der Karte. **Die App kann das noch nicht, und ein Programm, das den Platz aus „1,2 m vor mir“ ausrechnet, fehlt noch** (Stand 26.12.2026).
 
@@ -197,16 +197,21 @@ Welchen Abstand er wählen will und was er gerade tut, sagt:
 ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
 ```
 
-1. An eine Attrappe: ein glatter Karton oder ein Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief. Gerade davor, 1,2 m Abstand.
+1. An eine Attrappe: ein glatter Karton oder ein Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief. Gerade davor, 1,2 m Abstand. Näher als 1,05 m sieht er zu wenig von dem, was später hinter den Schultern liegt.
 2. An einen echten Tisch, erst gerade, dann 20 cm daneben und 15° schief.
 3. Am Tisch stören: Karton in den Weg stellen und wegnehmen, Netzwerkkabel 2 s ziehen, Not-Halt drücken und lösen.
 4. An die Küchenzeile, erst leer, dann so wie im Alltag. Dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab.
 5. Einen Platz 45 cm hinter der Kante nennen: Er muss einen halben Meter davor absagen.
+6. An ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm nacheinander. Der Auftrag nennt die Höhe des Bodens (`z` bei `table`), auf 5 cm genau. Am Ziel steht in der Meldung oben, wie hoch er ihn gemessen hat. Steht seitlich nah am Roboter eine Wand oder ein Schrank, sagt `ros2 topic echo --once /l2/table_space`, wie viel Platz er dort sieht (y in Metern von seiner Mitte aus, links positiv).
+
+**Vor einen Schrank mit offener Tür erst, wenn die Ortung das kann** ([offener Punkt](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)). Bis dahin bliebe er dort meistens stehen.
 
 | Abnahme | Soll |
 | --- | --- |
 | Abstand Schulter bis Kante mit dem Maßband, je Fläche fünfmal | höchstens 3 cm näher und 2 cm weiter als gewollt: 28 cm am Tisch, 37 bis 43 cm an der Zeile |
 | Schief zur Kante, links und rechts messen | höchstens 3° |
+| Höhe des Bodens im Regal mit dem Maßband | höchstens 1 cm daneben, und immer der genannte Boden |
+| Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger |
 | Rückweg | gerade bis 68 cm, ohne Drehung; ein Klebestreifen neben dem Rad zeigt es |
 | Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag |
 | Berührungen | keine |

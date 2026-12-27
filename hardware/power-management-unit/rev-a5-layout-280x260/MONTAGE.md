@@ -1,6 +1,6 @@
-# Montage und Kabelplan PMU Rev A4
+# Montage und Kabelplan PMU Rev A5
 
-Stand 2026-12-24, **Entwurf, noch nichts gebaut.** Diese Unterlage gilt für A4 und geht der älteren `../rev-a/manufacturing/CONNECTOR_ASSEMBLY.md` vor. Teile und Mengen: [manufacturing/A4_EXTERNE_STUECKLISTE.csv](manufacturing/A4_EXTERNE_STUECKLISTE.csv). Prüfungen: [PRUEFSTAND_ANLEITUNG.md](PRUEFSTAND_ANLEITUNG.md), [MESSLISTE.md](MESSLISTE.md).
+Stand 2026-12-27, **Entwurf, noch nichts gebaut.** Diese Unterlage gilt für A5 und geht der älteren `../rev-a/manufacturing/CONNECTOR_ASSEMBLY.md` vor. Teile und Mengen: [manufacturing/A5_EXTERNE_STUECKLISTE.csv](manufacturing/A5_EXTERNE_STUECKLISTE.csv). Prüfungen: [PRUEFSTAND_ANLEITUNG.md](PRUEFSTAND_ANLEITUNG.md), [MESSLISTE.md](MESSLISTE.md).
 
 ## 1. Reihenfolge
 
@@ -22,13 +22,14 @@ Stand 2026-12-24, **Entwurf, noch nichts gebaut.** Diese Unterlage gilt für A4 
 - Gut ist eine Stelle, wenn das Lot auf der Bestückseite sichtbar durchgestiegen ist (Loch mindestens zu 75 % gefüllt).
 - `C3` (33 µF) und `C10` (10 µF) sehen gleich aus: nicht vertauschen.
 - `D63`: Beschriftung und Kühlfahne nach Bestückungszeichnung; die Fahne liegt am Motion-Bus und führt Spannung.
-- Alle Drähte unter der Platine auf höchstens 2,5 mm kürzen. Flussmittel restlos entfernen, besonders um `U2`, `Q7` bis `Q10` und `U51`. Kein Ultraschall.
+- Alle Drähte unter der Platine auf höchstens 2,5 mm kürzen. Flussmittel restlos entfernen, besonders um `U2`, `Q7` bis `Q10`, `U601`, `Q601` und `U51`. Kein Ultraschall.
 
 ## 3. Einpressen von `J1` bis `J6`
 
 - Stempel und Stützmatrix; in **einem Zug** pressen, Höhenanschlag auf gemessene Klemmenhöhe plus 0,1 mm.
 - Üblich sind 0,8 bis 1,2 kN je Klemme, zulässig 0,32 bis 2,0 kN. **Bei 2,0 kN abbrechen.** Unter 0,8 kN Lochmaß und Kraftverlauf prüfen.
 - Mindestens 3 mm Abstand des Werkzeugs zu Bauteilen und Rand. Klemmen nie löten.
+- Die Platine darf sich nicht durchbiegen: Rechts neben `J3` sitzen die Keramikkondensatoren `C601` bis `C604` am Motion-Bus, ein Riss darin schließt ihn kurz. Stützmatrix deshalb rund um die Klemme auflegen, danach W3 der Messliste.
 - Danach die Schritte 0.3 und 2.1 der Prüfstand-Anleitung (Widerstand, dann Isolation unter Spannung).
 
 ## 4. Kleben und isolieren
@@ -62,8 +63,8 @@ Mit halogenfreiem Kleber, nur seitlich, nie über die Ventile: `C312`, `C313`, `
 |---|---|---|
 | 1 Akku | `J1`, `J2` | 2 × 6 mm² Silikon, eng nebeneinander, mechanisch geschützt, Plus und Minus einzeln isoliert, möglichst kurz |
 | 2 Motion-Bus | `J3`/`J4`, `J5`/`J6` | 2 × 4 mm² je Arm, spätestens 10 cm hinter den Klemmen verdrillt, Schutzschlauch |
-| 2 Motion-Bus | `J7` Fahrantrieb | 2 × 1,5 mm² verdrillt |
-| 2 Motion-Bus | `J8` Lift-Wandler | 2 × 1,0 mm² verdrillt |
+| 2 Räder und Lift | `J7` Fahrantrieb | 2 × 1,5 mm² verdrillt; möglichst 0,5 m oder länger, dann behalten die Arme bei einem Schluss am Kabelende ihren Strom |
+| 2 Räder und Lift | `J8` Lift-Wandler | 2 × 1,0 mm² verdrillt; Länge wie bei `J7` |
 | 3 Bremsbank | `J12` | 2 × 2,5 mm², verdrillt, hitzefest, höchstens 0,6 m, Kabelschuhe M6 |
 | 4 Wandler | `J9` PC | 2 × 0,75 bis 1,0 mm² |
 | 4 Wandler | `J10` 5-V-Wandler ein, `J11` 5 V zurück | 2 × 1,0 mm² |
@@ -83,7 +84,7 @@ Mit halogenfreiem Kleber, nur seitlich, nie über die Ventile: `C312`, `C313`, `
 
 | Stecker | Pin 1 | Pin 2 | Pin 3 | Pin 4 |
 |---|---|---|---|---|
-| `J7`, `J8` | Motion-Bus + | Minus | | |
+| `J7`, `J8` | Räder und Lift + (`DRIVE_BUS_P`) | Minus | | |
 | `J9`, `J10` | Eingang des Wandlers + | Minus | | |
 | `J11` | +5 V vom Wandler | Minus | | |
 | `J12` | Motion-Bus + | geschalteter Anschluss, **nicht Masse** | | |

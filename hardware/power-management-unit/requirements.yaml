@@ -1,8 +1,8 @@
 schema_version: 2
 project: HomeMy
 artifact: power_management_unit
-revision: "0.3-rev-a4"
-date: "2026-12-24"
+revision: "0.4-rev-a5"
+date: "2026-12-27"
 handoff_state: complete_rev_a_prototype_authorized
 
 release_state:
@@ -226,6 +226,15 @@ software_supervision:
     status: LOCKED
     automatic_motion_after_restart: false
     automatic_restart_after_fault: false
+  SW-004:
+    status: LOCKED
+    # Owner decision 2026-12-27, board A5: wheels and lift (J7, J8) have a switch of their own behind the motion switch.
+    computer_silent_wheels_and_lift: power_off
+    computer_silent_arms: keep_power_if_reported_free
+    arms_hold_as_delivered: false               # until RS00 and RS02 have held without the computer (bench guide part 2, 17.1)
+    arms_hold_max_min: 10
+    branch_overcurrent_a: 15                    # calculated window 14.6 to 16.3 A after 10 to 23 ms, off until it is requested anew
+    branch_switch_proved_open_before_every_enable: true
 
 brake_chopper:
   CHOP-001:
@@ -340,7 +349,7 @@ lift_24v_branch:
     branch_efuse: false
     protection: converter_internal_ocp_plus_common_motion_gate
     # 2026-12-26: at 6.3 A output the converter takes about 6 A, below J8 (12 A) and the 1.0 mm2 wire. A short circuit in that
-    # wire is still only covered by the common motion gate (E3).
+    # wire was only covered by the common motion gate (E3). 2026-12-27, board A5: the switch for wheels and lift opens above 15 A.
   LIFT-003:
     status: REV_A_ASSUMPTION
     exact_converter_and_pinout: Victron Orion-Tr 48/24-5A, terminals as in its own manual

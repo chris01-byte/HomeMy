@@ -22,6 +22,7 @@ Inputs:
 | `/homemy/drivebase/state_json` | `std_msgs/String` | `ready`: the drive can move now; `motors_on_since`: when the drive found motors that had no power before, null if it noticed nothing since its start; `motor_fault_since`: when a motor last did not turn as told, null if never; `turning`: the motors that were started and have not confirmed a stop since (`left`, `right`, `both`, null); `cannot_stop`: those of them that do not answer the stop; `stop_note` and `pid`: the file in memory in which the guard of this drive program writes, once that is gone, which motors turned and did not confirm the stop, and the program it belongs to | `ready` 1.0 s; the others none, see rules 6 and 8 |
 | `/pmu/status` | `diagnostic_msgs/DiagnosticStatus` | only on a robot with a PMU (`pmu_status_topic`): `motion_state` and `estop_seq`, see rule 8 | 1.0 s |
 | `/homemy/localization/ready` | `std_msgs/Bool` | position on the map is trusted | 1.0 s |
+| `/table_approach/steers` | `std_msgs/Bool` | the table approach steers by the edge of a table and by the wheels, and needs no position on the map ([`table-approach.md`](table-approach.md)) | 0.3 s |
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
 | `/homemy/controller/link` | `std_msgs/Bool` | the controller itself is heard ([`manual-drive.md`](../hardware/manual-drive.md)) | 0.2 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
@@ -45,7 +46,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    | Mode | Condition | Commands from | Additionally required |
    | --- | --- | --- | --- |
    | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | the controller is heard, `controller_link_lost` otherwise (owner decision 2026-12-25); released gives zero |
-   | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready, fresh scan, and `door_path` heard while it leads the robot through a narrow door |
+   | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready or the table approach steers, fresh scan, and `door_path` heard while it leads the robot through a narrow door |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.
 2. **The robot must be ready.** The lifecycle state must be READY, READY_LIMITED, or OPERATING, and the emergency stop must be reported released. A drive that says it cannot move, or that has fallen silent, closes the gate as `drive_not_ready`. It stops by itself anyway; the reason is for the mission manager and for people. A setup without the drive program, such as a simple simulation, never says anything, and then nothing is missing.

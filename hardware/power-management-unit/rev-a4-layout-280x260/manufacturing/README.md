@@ -22,7 +22,7 @@ Nach jeder Änderung der Platine neu erzeugen (das erste Skript bricht ab, wenn 
 | `bestellunterlagen/HomeMy_PMU_A4_BOM_factory.csv`, `…_placement_factory.csv`, `…_orientation_pin1.csv` | Stückliste mit Hersteller und Ersatz, Positionen und Lage von Anschluss 1 für das Werk |
 | `bestellunterlagen/HomeMy_PMU_A4_parts_customer.csv`, `…_pressfit_holes.csv` | Handteile und leere Plätze; Koordinaten der 48 Einpresslöcher |
 | `A4_STUECKLISTE_PLATINE.csv` | gesamte Stückliste der Platine mit der Spalte „bestueckung“ |
-| `A4_EXTERNE_STUECKLISTE.csv` | Teile außerhalb der Platine, von Hand gepflegt |
+| `../../rev-a5-layout-280x260/manufacturing/A5_EXTERNE_STUECKLISTE.csv` | Teile außerhalb der Platine, von Hand gepflegt (am 2026-12-27 nach A5 umgezogen) |
 | `A4_BESTUECKUNGSZEICHNUNG.pdf` | Bestückung und Montage im Maßstab 1:1 auf A3 |
 
 Das ZIP für den Fertiger entsteht mit `a4_fertigung.py --paket`; es wird nicht eingecheckt.

@@ -1,6 +1,6 @@
 # Virtuelle Tischanfahrt
 
-Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
+Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
 
 Gebraucht werden 25 bis 30 cm zwischen Schulter und Kante, höchstens 3° schief. Das Greiffeld reicht 17 cm nach jeder Seite seiner Mitte.
 
@@ -55,6 +55,41 @@ Der Arm hat seit dem 27.12.2026 eigene Werte für 0,88 und 0,93 m (Arm-Repositor
 
 **Gefundener Fehler:** Mit den ersten sechs Starts kam der Roboter fünfmal nicht mehr weg. Der Geschwindigkeitsglätter lässt jede Fahrt mit 5 mm/s auslaufen, und der Halteriegel fuhr dieses letzte Stück ebenso langsam zurück. So langsam rollend galt er als stehend, und sein Rückweg nahm kein Ende. Jetzt fährt er seinen Weg mit 5 cm/s zurück, gleich wie langsam er kam.
 
+## Regale und Schränke
+
+Seit dem 27.12.2026 nennt der Auftrag die Höhe des Bodens, hier bis zu 5 cm falsch. Gewürfelt sind die Höhe (0,56 bis 0,92 m), die Breite (Regale 33 bis 80 cm, Schränke 36 bis 100 cm), die lichte Höhe der Fächer (26 bis 42 cm), Tiefe und Inhalt aller Fächer, der Start wie bei der Küchenzeile und der gemeldete Ort des Gegenstands (bis 5 cm daneben). An den Schränken steht neben dem Arm eine Tür offen, 11 bis 49 cm neben dem Gegenstand. Alle anderen Türen sind zu, auch die von Nachbarschränken, und vier von fünf Schränken haben Griffe, die 5,5 cm vorstehen.
+
+| Reihe | richtiges Fach, richtiger Platz, gerade zurück | Abstand zur Kante | Messung daneben | schief, höchstens | hin | zurück, drehen, abfahren |
+| --- | --- | --- | --- | --- | --- | --- |
+| Regale | 40 von 40 | 27,7 bis 42,6 cm | höchstens 0,5 cm | 1,6° | 12 bis 25 s | 28 bis 31 s |
+| Schränke mit offener Tür | 40 von 40 | 27,9 bis 42,9 cm | höchstens 0,9 cm | 1,0° | 12 bis 33 s | 28 bis 33 s |
+
+Alle im ersten Versuch. Am engsten bleiben 4,2 cm, vor den Griffen. Mit demselben Stand noch einmal: 10 von 10 Starts an Tischen, 10 von 10 an Küchenzeile und Kommode, 35 von 35 Störfälle. Danach kam dazu, dass er erst losfährt, wenn er sich nicht mehr dreht: noch einmal 24 von 24, je sechs an Schränken, Regalen, Tischen und hohen Flächen.
+
+**Platz für den Arm.** Er braucht 35 cm zwischen Schulter und Tür, mit 30 cm geht es meistens, unter 25 cm greift er nicht:
+
+| Platz neben der Schulter, 40 Schränke | HomeMY rückt bis zu 15 cm ab | bis zu 10 cm | er rückt nicht ab |
+| --- | --- | --- | --- |
+| mindestens 35 cm | 30 | 21 | 7 |
+| 30 bis 35 cm | 7 | 9 | 5 |
+| 25 bis 30 cm | 3 | 7 | 9 |
+| weniger als 25 cm | 0 | 3 | 19 |
+
+Er meldet dem Arm 1,2 bis 1,9 cm weniger, als wirklich frei ist, nie mehr.
+
+Behobene Fehler:
+
+| Fehler | Folge vorher |
+| --- | --- |
+| Rückwand und Dinge im Fach zählten zur Fläche | keine klare Höhe, er gab auf |
+| Geschlossene Türen neben dem Fach und der Boden dahinter lagen für ihn auf einer Linie | Kante bis zu 17° schief |
+| Dicht vor dem Schrank verdeckt dessen Seite den Boden bis auf 2 bis 5 cm | in 4 von 14 Fahrten gab er am Ziel auf. Jetzt misst er die Höhe einen halben Meter davor und sucht dann die Vorderkante, die dort endet |
+| Er sah sich beim Fahren alle 80 gemerkten Wolken an, 0,3 s lang | rollte 5 cm zu weit und stand nach dem Rückweg 6° schief |
+| Ein Griff hielt ihn wenige Millimeter zu früh auf | fuhr bis zu dreimal zurück und wieder hin, in 5 von 24 Fahrten an einem Schrank |
+| Er fuhr los, während er sich noch gerade drehte | 5° schief unterwegs und erst 0,62 m vor der Kante wieder gerade, in der ganzen Simulation am Küchentisch |
+
+**Offen, nur in der ganzen Simulation zu sehen:** Neben einer offenen Schranktür verliert die Ortung das Vertrauen, und er kommt nicht mehr weg ([Entscheidung](../../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
+
 ## Knappe Starts und Störfälle
 
 Am 26.12.2026 neu gerechnet, mit dem Abstand nach Höhe und gerade ab 72 cm, jeder Fall zweimal: 70 von 70 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
@@ -93,7 +128,7 @@ Am 26.12.2026 neu gerechnet, mit dem Abstand nach Höhe und gerade ab 72 cm, jed
 | Gegenstand 45 cm hinter der Kante | lehnt ab: die Stelle liegt außer Reichweite, steht 52 cm davor | 12 s |
 | Wand statt Tisch | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
 | runder Tisch, 1,2 m | lehnt ab: die Kante ist rund, steht 130 cm davor | 12 s |
-| Arm schon beim ersten Halt in „Bereit“ | **kommt nicht an**: Der Schutz hält ihn 34 cm vor der Kante auf | 76 s |
+| Arm schon beim ersten Halt in „Bereit“ | bleibt 33 cm davor stehen, näher lässt ihn der Schutz nicht. Seit dem 27.12.2026 genügt das, wenn der Arm den Gegenstand von dort erreicht, vorher gab er auf | 19 s hin |
 | Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.7° | 18 s hin |
 | Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.8° | 23 s hin |
 

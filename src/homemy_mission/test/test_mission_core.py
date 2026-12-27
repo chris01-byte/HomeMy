@@ -149,6 +149,7 @@ def test_it_does_not_try_again_before_the_position_is_trusted():
     """While it looks again where it is, there is nothing to plan from."""
 
     m = mission(retry_wait_s=3.0)
+    m.step_done(100.5)                      # away from the table, now it drives with Nav2
     m.driving(101.0)
     m.drive_failed(120.0, "navigation_failed:208")
     assert not m.localization(False, 120.5) and not m.goal_due(125.0)
@@ -272,6 +273,17 @@ def test_lost_position_waits_a_bounded_time():
     assert m.localization(False, 122.5)
 
 
+def test_away_from_a_table_no_position_is_needed_and_the_time_there_does_not_count():
+    m = mission(localization_grace_s=10.0)
+    m.retry_at = 100.0
+    assert not m.localization(False, 101.0, by_the_edge=True) and m.goal_due(101.0)         # LEAVE is the first step
+    m.driving(102.0)
+    assert not m.localization(False, 130.0, by_the_edge=True)
+    m.step_done(131.0)
+    assert not m.localization(False, 139.9) and not m.goal_due(139.9)                       # but to plan a way one is
+    assert m.localization(False, 140.1)
+
+
 def test_cancel_ends_the_mission():
     m = mission()
     m.cancel(105.0, "app_cancel")
@@ -304,11 +316,13 @@ def test_an_order_to_a_table_names_a_place_on_it_and_perhaps_an_arm():
     def order(**more):
         return parse_command(json.dumps({"command": "go_to_table", "room_id": "a", "request_id": "r", **more}))
 
-    assert order(table={"x": 1, "y": -2.5}).table == (1.0, -2.5, "")
-    assert order(table={"x": 1, "y": 2}, arm="rechts").table == (1.0, 2.0, "rechts")
+    assert order(table={"x": 1, "y": -2.5}).table == (1.0, -2.5, 0.0, "")               # 0: nobody knows how high it is
+    assert order(table={"x": 1, "y": 2}, arm="rechts").table == (1.0, 2.0, 0.0, "rechts")
+    assert order(table={"x": 1, "y": 2, "z": 0.62}).table == (1.0, 2.0, 0.62, "")       # a board in a shelf
     assert order(table={"x": 1, "y": 2}).start is None
     assert order(table={"x": 1, "y": 2}, start={"x": 0, "y": 1, "yaw": 1.5}).start == (0.0, 1.0, 1.5)
-    for wrong in ({}, {"table": {"x": 1, "y": 2}, "start": {"x": 0, "y": 1}}, {"table": {"x": 1, "y": 2}, "start": None}, {"table": [1, 2]}, {"table": {"x": 1}}, {"table": {"x": 1, "y": "2"}}, {"table": {"x": 1, "y": True}},
+    for wrong in ({}, {"table": {"x": 1, "y": 2, "z": None}}, {"table": {"x": 1, "y": 2, "z": 0.7, "w": 1}}, {"table": {"x": 1, "z": 0.7}},
+                  {"table": {"x": 1, "y": 2}, "start": {"x": 0, "y": 1, "yaw": 0, "z": 1}}, {"table": {"x": 1, "y": 2}, "start": {"x": 0, "y": 1}}, {"table": {"x": 1, "y": 2}, "start": None}, {"table": [1, 2]}, {"table": {"x": 1}}, {"table": {"x": 1, "y": "2"}}, {"table": {"x": 1, "y": True}},
                   {"table": {"x": 1, "y": 2}, "arm": "left"}, {"table": {"x": 1, "y": 2}, "speed": 1}):
         with pytest.raises(CommandError):
             order(**wrong)

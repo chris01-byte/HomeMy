@@ -123,18 +123,19 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 
 ## Before It Is Switched On at the Robot
 
-1. RS00 and RS02 hold their load without bus and computer for 10 min, warm motors included (guide part 2, 17.1).
+1. RS00 and RS02, one at a time on a table and with 1 Nm at most, hold for 10 min without the bus, through ten short interruptions and with a silent program (guide part 2, 17.1; `tools/haltetest --lang` of the arm repository).
 2. A real joint whose bus falls silent in the middle of a motion stops, as in simulation.
 3. After a restart of the whole computer the arms are taken over without a jump and laid down. The program that connects PARK_ARMS with `arm/freigeben` does not exist yet (`../ros/motion-control.md`).
 4. Each arm reports whether it is free, and it has been tested that it never does so while it works.
 5. Wheels and lift lose their voltage as assumed: measure it with the real lift converter, wheels at rest and turning.
-6. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times.
+6. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times, once for 10 min. It is also the first time that warm motors hold a real load; their temperature is noted before and after.
 
 ## Evidence
 
 - **Firmware core** (`test_app.c`): every row of the tables above, every fault of the switch at every point, parameter 0. 53 planted faults; 50 are noticed, the other three change nothing, because a second line catches the same. **Random runs** (`test_app 300`): 300 minutes of the real firmware with commands, crashes, restarts, emergency stops and faults of the switch in any order, 12.6 million checks from outside: never power for wheels and lift without a computer, never for arms that were not free, never without a new enable and its warning, and an open switch is open within 2.1 s.
 - **Service** (`test_local_api.py` with the simulated PMU): covered, not free, stale report, computer silent and back, a crash of `pmu_bridge` for longer than 4 s, DRIVE_STOP_NOW and a new enable.
 - **Whole chain with ROS** (`test_chain.py`, `test_the_whole_computer_dies`): service, bridge and manager are killed at once, and the test listens on the bus in their place. Free arms: HOLDING with wheels and lift off for as long as nobody comes back, then the arms go down, then LOCKED. Arms at work: everything off.
+- **Whole robot software with simulated motors** (drive session, `src/homemy_bringup/test/test_arms_hold_chain.py`), at 0.1 m/s. The computer dies, arms free: the wheels have no power after 0.55 s, HomeMY rolls 10 cm, the arms keep theirs. Arms at work: wheels after 0.55 s, arms after 0.58 s. The cable of one motor breaks: DRIVE_STOP_NOW, wheels without power after 0.4 s and 6 cm, the arms keep theirs; after the repair and a new enable HomeMY drives on.
 
 ## Way Back
 

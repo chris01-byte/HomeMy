@@ -1,6 +1,6 @@
 # Anschluss- und Gehäusemontage Rev A
 
-> **Für Rev A4 gilt [`MONTAGE.md`](../../rev-a4-layout-280x260/MONTAGE.md)** (Reihenfolge, Drehmomente, Kabelplan, Steckerbelegung aus der Netzliste). Diese Datei bleibt als ältere Grundlage liegen; Pin 3 von J16 und J17 ist `CAN_GND`, nicht `LOGIC_GND`.
+> **Für Rev A5 gilt [`MONTAGE.md`](../../rev-a5-layout-280x260/MONTAGE.md)** (Reihenfolge, Drehmomente, Kabelplan, Steckerbelegung aus der Netzliste). Diese Datei bleibt als ältere Grundlage liegen; Pin 3 von J16 und J17 ist `CAN_GND`, nicht `LOGIC_GND`.
 
 Diese Unterlage ergänzt die exakten Pin-Netze in `../design/chopper-parts.json` und die Herstellerquellen in `../evidence/chopper/source_manifest.json`. Die Leiterplatte ist ein Engineering-Prototyp. Montage- und Kabelartikel, die als Auswahlpunkt gekennzeichnet sind, dürfen nicht ohne passende mechanische Prüfung als bereits beschafft oder qualifiziert gelten.
 

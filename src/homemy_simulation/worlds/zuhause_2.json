@@ -112,6 +112,15 @@
    "kante": 0.15,
    "arm": "links",
    "start": [6.46, 1.11, 1.5708]
+  },
+  "schrank": {
+   "titel": "offenen Kleiderschrank",
+   "raum": "schlafzimmer",
+   "stelle": [6.05, 7.14],
+   "kante": 0.15,
+   "hoehe": 0.66,
+   "arm": "rechts",
+   "start": [5.74, 5.88, 1.5708]
   }
  },
  "doors": [

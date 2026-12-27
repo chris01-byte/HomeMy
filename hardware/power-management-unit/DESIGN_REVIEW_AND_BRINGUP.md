@@ -33,7 +33,7 @@ Record a named reviewer, date, revision and current disposition for each row in 
 
 “Stop” means remove the fixture's energy source, wait and measure residual voltage, preserve the failure record, then review before any retry. The following stages are sequential approvals of evidence, not an instruction to run them now.
 
-**Rev A4:** the step-by-step procedure with contacts, expected firmware messages and stop criteria is [PRUEFSTAND_ANLEITUNG.md](rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md) (stages 0–5) and [Teil 2](rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md) (stages 6–10). A value passes only inside its window in [MESSLISTE.md](rev-a4-layout-280x260/MESSLISTE.md), section 4 (T3, T4, T5) and section 1 and 2 (T0). Where this table and those files differ, those files apply.
+**Rev A5:** the step-by-step procedure with contacts, expected firmware messages and stop criteria is [PRUEFSTAND_ANLEITUNG.md](rev-a5-layout-280x260/PRUEFSTAND_ANLEITUNG.md) (stages 0–5) and [Teil 2](rev-a5-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md) (stages 6–10). A value passes only inside its window in [MESSLISTE.md](rev-a5-layout-280x260/MESSLISTE.md), section 4 (T3, T4, T5) and section 1 and 2 (T0). Where this table and those files differ, those files apply.
 
 | Stage | Fixture, observations and pass condition |
 | --- | --- |
@@ -51,7 +51,7 @@ The resistor bank is a current sink of only about 10.5 A at 43 V (4.1 Ω); sourc
 
 ## Button and fault acceptance table
 
-The rows from "ESP reset" on need an enabled motion gate. They belong to the separately approved motion stage (stage 8 of the Rev A4 guide), not to T1.
+The rows from "ESP reset" on need an enabled motion gate. They belong to the separately approved motion stage (stage 8 of the Rev A5 guide), not to T1.
 
 | Stimulus | Signals and required observation |
 | --- | --- |

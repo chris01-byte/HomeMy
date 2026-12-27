@@ -6,6 +6,9 @@ Nur Simulation. ROS, Pakete und Herstellertreiber müssen gesourct sein.
 
 Aufruf: python3 tischfahrt.py <fall> --lager <Ordner mit Karte von Zuhause 2> [--kennung name] [--start x,y,Grad]
 Fälle: siehe FAELLE unten. --merken <Ordner>: Karte und Lage vor dem Tisch dort ablegen, für kürzere Fahrten danach.
+Zum Schrank: --start 5.75,5.55,90 --danach flur, mit roboterarm_planning aus dem Arm-Repository in PYTHONPATH. Ohne die Regel des
+Arms gibt er dort auf: Der Griff der geschlossenen Tür hält ihn 2 cm zu früh auf. Stand 27.12.2026 endet dieser Fall meistens mit
+„kommt nicht weg“: Die offene Tür steht nicht in der Karte, die Ortung verliert das Vertrauen, und die Fahrfreigabe sperrt.
 """
 import argparse
 import json
@@ -17,10 +20,12 @@ import sys
 import time
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "fahrsimulation")]
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "fahrsimulation"), str(Path(__file__).resolve().parents[2] / "src" / "homemy_l2")]
 import fahrt  # noqa: E402
 from action_msgs.msg import GoalStatus  # noqa: E402
 from fahrt import Gescheitert, set_parameter  # noqa: E402
+from geometry_msgs.msg import PolygonStamped, PoseWithCovarianceStamped  # noqa: E402
+from homemy_l2.scene import shelf  # noqa: E402
 from nav2_msgs.action import DockRobot, NavigateToPose, UndockRobot  # noqa: E402
 from rclpy.action import ActionClient  # noqa: E402
 from std_msgs.msg import Bool, String  # noqa: E402
@@ -38,8 +43,19 @@ FAELLE = {
     "ausfall": ("links", 0.0, "L2 fehlt 5 s beim Kriechen"),
     "absturz": ("links", 0.0, "Programm stürzt am Tisch ab"),
     "eingeschoben": ("", 0.0, "genau dort ein Stuhl unter dem Tisch, die Lehne an der Kante: Er muss ablehnen"),
+    "schrank": ("rechts", 0.0, "nicht der Tisch, sondern ein Fach im Kleiderschrank, neben dem Arm steht dessen Tür offen"),
 }
 STUHL = MITTE - 0.21, KANTE - 0.05                                          # m, seine Ecke; er ist 0,42 m breit und tief
+SCHRANK = 6.99, 6.05                # m, Vorderkante seiner Böden, und dort steht der Gegenstand
+BODEN, GESAGT = 0.62, 0.66          # m über dem Fußboden: das Fach, und was der Auftrag dazu sagt
+TUER = 0.25                         # m rechts neben dem Gegenstand steht die offene Tür
+
+
+def schrank():
+    """Der Kleiderschrank bekommt Böden und zwei Türen, die linke ist zu. Neben dem Gegenstand steht eine Kiste."""
+    dinge = [((0.10, -0.033, BODEN), (0.166, 0.033, BODEN + 0.12)), ((0.02, 0.30, BODEN), (0.19, 0.42, BODEN + 0.20))]
+    kasten = shelf(0.0, BODEN, -TUER, 1.18, depth=0.39, recessed=0.01, door=0.71, shut=[(0.465, 1.18)], handles=True)
+    return [[MITTE - b[1], MITTE - a[1], KANTE + a[0], KANTE + b[0], a[2], b[2]] for a, b in kasten + dinge if a[1] > -1.5]      # ohne Wand
 
 
 class Auftrag:
@@ -96,9 +112,10 @@ class Auftrag:
             self.f.warte(3.0)
         raise Gescheitert("Nav2 kommt nicht hin")
 
-    def an_den_tisch(self, arm, x, y, unterwegs=None):
+    def an_den_tisch(self, arm, x, y, unterwegs=None, hoehe=0.0):
         ziel = DockRobot.Goal(use_dock_id=False, navigate_to_staging_pose=False, dock_type=arm)
         self.in_karte(ziel.dock_pose, x, y)
+        ziel.dock_pose.pose.position.z = hoehe
         return self.fahre(DockRobot, ziel, 150, unterwegs)
 
     def vom_tisch(self):
@@ -114,6 +131,24 @@ def vor_der_kante(f):
 def pruefe(was, wahr):
     if not wahr:
         raise Gescheitert(was)
+
+
+def hoere(f, art, thema):
+    """Die fünfte Meldung ab jetzt, so wie der Arm fragt, wenn der Roboter steht."""
+    gehoert = []
+    abo = f.node.create_subscription(art, thema, gehoert.append, 5)
+    f.bis(lambda: len(gehoert) >= 5, 6, f"Antwort auf {thema}")
+    f.node.destroy_subscription(abo)
+    return gehoert[-1]
+
+
+def arm_fragt(f):
+    """Stimmt, was der Arm über Kante und Platz erfährt?"""
+    kante, platz = hoere(f, PoseWithCovarianceStamped, "/l2/table_edge").pose.pose.position, hoere(f, PolygonStamped, "/l2/table_space").polygon.points
+    links, rechts, tuer, ab = max(p.y for p in platz), -min(p.y for p in platz), MITTE + TUER - f.rek.zustand["x"], vor_der_kante(f)[0]
+    f.rek.ereignis(f"Der Arm hört: Kante {100 * kante.x:.1f} cm, Boden {kante.z:.3f} m, frei bis {100 * links:.0f} cm links und {100 * rechts:.0f} cm rechts. "
+                   f"Wahr: {100 * ab:.1f} cm, {BODEN:.3f} m, rechts die Tür bei {100 * tuer:.0f} cm.")
+    pruefe("der Arm hört etwas Falsches", abs(kante.x - ab) < 0.015 and abs(kante.z - BODEN) < 0.005 and tuer - 0.04 < rechts <= tuer)
 
 
 def tisch(f, args):
@@ -132,7 +167,7 @@ def tisch(f, args):
     a.aktiv = True
     x = MITTE + neben - {"links": -SCHULTER, "rechts": SCHULTER}.get(arm, 0.0)
     if abs(rek.zustand["y"] - (KANTE - START)) > 0.15 or abs(rek.zustand["x"] - x) > 0.15:
-        rek.ereignis("Auftrag: zum Küchentisch.")
+        rek.ereignis("Auftrag: zum Schrank." if args.fall == "schrank" else "Auftrag: zum Küchentisch.")
         a.nach(x, KANTE - START + 0.09, math.pi / 2)
         f.warte(1.0)
     if args.fall == "schief":
@@ -162,7 +197,7 @@ def tisch(f, args):
                 f.warte(5.0)
                 os.kill(int(p.name), signal.SIGCONT)
 
-    status, ergebnis = a.an_den_tisch(arm, MITTE + neben, KANTE + 0.15, stoere)
+    status, ergebnis = a.an_den_tisch(arm, MITTE + neben, KANTE + 0.15, stoere, GESAGT if args.fall == "schrank" else 0.0)
     if args.fall == "nothalt":
         pruefe(f"nach dem Not-Halt: {ergebnis.error_msg}", status == GoalStatus.STATUS_ABORTED and "order" in ergebnis.error_msg)
         f.warte(3.0)
@@ -185,9 +220,12 @@ def tisch(f, args):
         ab, schief, seite = vor_der_kante(f)
         daneben = rek.zustand["x"] - x
         rek.ereignis(f"Steht am Tisch: {100 * ab:.1f} cm vor der Kante, {schief:+.1f} Grad schief, {100 * daneben:+.1f} cm neben der Linie.")
-        pruefe("steht nicht dort, wo der Arm arbeiten kann", 0.25 <= ab <= 0.30 and abs(schief) <= 3 and abs(daneben) <= 0.17)
+        weit = 0.33 if args.fall == "schrank" else 0.30                     # vor Griffen darf er weiter weg stehen, die Regel des Arms sagt wie weit
+        pruefe("steht nicht dort, wo der Arm arbeiten kann", 0.25 <= ab <= weit and abs(schief) <= 3 and abs(daneben) <= 0.17)
         a.aktiv = False                                                     # der Arm arbeitet
         ort = f.lage()
+        if args.fall == "schrank":
+            arm_fragt(f)
         if args.fall == "absturz":
             rek.ereignis("table_approach stürzt ab und startet neu.")
             for p in fahrt.programme(f.node.context.get_domain_id(), ["table_approach"]):
@@ -215,13 +253,20 @@ def main():
     p.add_argument("--danach", default="kueche", help="Raum, zu dem er danach fährt")
     args = p.parse_args()
     vorher = fahrt.json.loads
-    if args.fall == "eingeschoben":                                         # ein Stuhl mehr in der Wohnung
-        def mit_stuhl(text, *a, **k):
-            d = vorher(text, *a, **k)
-            if isinstance(d, dict) and "bodies" in d and "rooms" in d:
+    if args.fall == "schrank":
+        global KANTE, MITTE
+        KANTE, MITTE = SCHRANK
+
+    def eingerichtet(text, *a, **k):                                        # die Wohnung, für zwei der Fälle umgeräumt
+        d = vorher(text, *a, **k)
+        if isinstance(d, dict) and "bodies" in d and "rooms" in d:
+            if args.fall == "eingeschoben":
                 d["bodies"].append({"name": "Stuhl davor", "farbe": "#c9a06b", "stuhl": [*STUHL, "s"]})
-            return d
-        fahrt.json.loads = mit_stuhl
+            for moebel in d["bodies"]:
+                if args.fall == "schrank" and moebel["name"] == "Kleiderschrank":
+                    moebel["boxes"] = schrank()
+        return d
+    fahrt.json.loads = eingerichtet
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # sonst liefe die Robotersoftware ohne uns weiter
     fahrt.raum = lambda f, _: tisch(f, args)
     sys.argv = ["fahrt.py", "raum", "--l2", "--zuhause", "zuhause_2", "--lager", args.lager, "--kennung", args.kennung or f"tisch_{args.fall}",

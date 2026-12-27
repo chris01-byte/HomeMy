@@ -29,7 +29,11 @@ The one owner of slam_toolbox, map_server, and AMCL (all lifecycle nodes):
   its motors had no power, and its wheels report nothing of that. Up to 60 cm
   and 60 degrees it is found at once. Beyond, the scan can fit well at the rim
   of that search and yet be wrong: then the position is trusted no longer
-  until the search of the whole map has found the robot.
+  until the search of the whole map has found the robot;
+- in front of an open cupboard, which was closed during the mapping run, only
+  half of the scan fits. Then what lies behind the edge of the map does not
+  count (OccupancyIndex.on_known_ground). If all around looks different while the
+  robot stands, two scans tell whether somebody has moved it.
 
 It publishes ``/homemy/localization/ready`` (std_msgs/Bool, 5 Hz) only while
 navigating, with AMCL confident and the scan agreeing with the map
@@ -76,6 +80,7 @@ from homemy_navigation.localization_core import (
     MODE_MAPPING,
     MODE_NAVIGATION,
     MODE_SLAM_HOLD,
+    Anchor,
     Check,
     OccupancyIndex,
     StaleObstacles,
@@ -100,6 +105,9 @@ UNNOTICED_S = 0.6
 NEARBY = dict(reach_m=0.10, reach_deg=8.0)
 BESIDE = dict(reach_m=0.20, reach_deg=10.0)         # around where two scans say that the robot was moved to
 BETTER_ELSEWHERE = 0.01
+# So much better the scan has to fit where the wheels say than where AMCL says. The right one of two poses was better by 0.08 in 99 of
+# 100 cases (MapScorer.better_by).
+BETTER_BY_WHEELS = 0.05
 # So little may a match put right that rests on the known part of a hardly known room. With somebody in the picture the best one lay
 # 47 cm away; within this it stayed below 10 cm at the door (320 random places, simulation, 2026-12-26). More heals in several steps.
 A_LITTLE = 0.10, math.radians(6.0)
@@ -168,6 +176,8 @@ class LocalizationManager(Node):
         declare("look_again_topic", "/homemy/localization/look_again")
         declare("spin_sigma_xy_m", 0.05)
         declare("spin_sigma_yaw_deg", 2.0)
+        declare("wheels_sigma_xy_m", 0.02)                   # where the wheels say, against the drift of AMCL: the narrower, the longer it holds
+        declare("wheels_sigma_yaw_deg", 1.0)
         declare("odom_topic", "/odom")
         declare("drive_state_topic", "/homemy/drivebase/state_json")
         declare("search_start_after_s", 5.0)
@@ -197,6 +207,7 @@ class LocalizationManager(Node):
         self.handover_sigma = (float(value("handover_sigma_xy_m")), float(value("handover_sigma_yaw_deg")))
         self.stored_sigma = (float(value("stored_sigma_xy_m")), float(value("stored_sigma_yaw_deg")))
         self.spin_sigma = (float(value("spin_sigma_xy_m")), float(value("spin_sigma_yaw_deg")))
+        self.wheels_sigma = (float(value("wheels_sigma_xy_m")), float(value("wheels_sigma_yaw_deg")))
         self.trusted = TrustedWay()
         self.look: Optional[Look] = None
         self.heard_drive = False
@@ -206,6 +217,8 @@ class LocalizationManager(Node):
         #                                                     the robot may have moved while they did not
         self.scans: Deque[Tuple[float, LaserScan]] = deque()        # of the last second in which they did
         self.before: Optional[Tuple[LaserScan, Pose]] = None        # the last one, and where that was
+        self.rest: Optional[Tuple[LaserScan, Pose]] = None          # the first one since the robot stands, if it was sure where
+        self.anchor = Anchor()
         self.save_pose_period_s = float(value("save_pose_period_s"))
         self.service_timeout_s = float(value("service_timeout_s"))
         self.nomotion_updates = int(value("nomotion_updates"))
@@ -362,6 +375,7 @@ class LocalizationManager(Node):
                 self._tell_moved(None)
             self.look = Look(before, time.monotonic(), "where the wheels began to spin")
             self.guard.reset("wheels_spun")
+            self.anchor.forget()
 
     def _on_drive(self, message: String) -> None:
         """Without power the motors neither hold the wheels nor count their turns. Somebody may push the robot then, and nothing reports
@@ -517,6 +531,10 @@ class LocalizationManager(Node):
                 self.scans.popleft()
         if self.mode != MODE_NAVIGATION or self.target is not None or self._ensure_index() is None:
             return
+        if not self._standing_still(now):
+            self.rest = None
+        elif self.rest is None and self.guard.ready and (pose := self._robot_pose()) is not None:
+            self.rest = message, pose
         if self.look is not None and not self.guard.ready:
             return                                      # after the wheels have spun: the match first
         if self.moved:
@@ -529,7 +547,7 @@ class LocalizationManager(Node):
         try:
             transform = self.tf_buffer.lookup_transform(self.index_frame, message.header.frame_id, rclpy.time.Time())
         except TransformException:
-            self.guard.reset("no_transform")
+            self.guard.reset("no_transform", expected=self.guard.expected)
             return
         t = transform.transform.translation
         q = transform.transform.rotation
@@ -538,9 +556,45 @@ class LocalizationManager(Node):
         angles = message.angle_min + np.arange(len(ranges)) * message.angle_increment + yaw
         valid = np.isfinite(ranges) & (ranges >= message.range_min) & (ranges <= message.range_max)
         points = np.stack((t.x + ranges[valid] * np.cos(angles[valid]), t.y + ranges[valid] * np.sin(angles[valid])), axis=1)
-        agreement, count = self.index.agreement(points)
         _, sigma_xy, sigma_yaw = self.amcl_cov
-        self.guard.update(Check(now, agreement, count, sigma_xy, sigma_yaw))
+        check = Check(now, *self.index.agreement(points), sigma_xy, sigma_yaw, self.index.on_known_ground(points))
+        if (self.guard.looks_elsewhere(check) and self.look is None and self.rest is not None
+                and been_moved(self.rest[0].ranges, message.ranges)):
+            # By its wheels the robot stands, and all around it looks different: somebody has carried it away, or almost everything here is new.
+            self.look, self.rest = Look(self.rest[1], now, "where it stood", maybe_moved=True, before=self.rest), None
+            self.guard.reset("scan_disagrees", expected=True)
+            return
+        if self.look is None and self._drawn_away(check.agreement, message):
+            return
+        self.guard.update(check)
+
+    def _drawn_away(self, agreement: float, scan: LaserScan) -> bool:
+        """AMCL has left the way of the wheels, the scan fits better where they say, and the position has been put back there."""
+
+        pose, odom = self._pose_by_the_wheels(), self._latest(self.odom_frame, self.base_frame)
+        if pose is None or odom is None or self.uncounted or self.heard_drive and not self.wheels_count:
+            self.anchor.forget()                        # nobody has counted
+            return False
+        sure, wheels = agreement >= self.guard.config.acquire_agreement, self.anchor.by_the_wheels(odom)
+        differs = wheels is not None and self.anchor.differs(pose, wheels)
+        if not sure and not differs:
+            return False
+        laser, scorer, points = self._laser_in_base(), self._ensure_scorer(), self._scan_points_in_laser_frame(scan)
+        better = None
+        if wheels is not None and laser is not None and scorer is not None:
+            better = scorer.better_by(points, wheels, pose, **laser)
+        if better is None or better <= 0.0:             # AMCL is right, or nobody can say
+            if sure or better is not None:
+                self.anchor.set(pose, odom)
+        elif differs and better > BETTER_BY_WHEELS:
+            self.get_logger().warning(f"AMCL has drifted {100 * math.dist(pose[:2], wheels[:2]):.0f} cm and "
+                                      f"{math.degrees(math.remainder(pose[2] - wheels[2], 2.0 * math.pi)):.0f} deg from the way of the "
+                                      "wheels, and the scan fits better there.")
+            self._send_initial_pose(wheels, self.wheels_sigma, "its wheels", self._agreement(wheels, points, laser))
+            return True
+        # Else the place before stays the one to count from. AMCL drifted in steps of 2 cm, 80 % of the scan fitted after each of them, and
+        # nobody noticed it when the last one always counted (simulation, 2026-12-27).
+        return False
 
     # ------------------------------------------------------------ helpers
 
@@ -576,17 +630,16 @@ class LocalizationManager(Node):
     def _pose_by_the_wheels(self) -> Optional[Pose]:
         """Where the robot is by the last word of AMCL and by its wheels since then. AMCL may be gone meanwhile."""
 
+        last, since = self._latest(self.map_frame, self.odom_frame), self._latest(self.odom_frame, self.base_frame)
+        return None if last is None or since is None else after_step(last, since)
+
+    def _latest(self, parent: str, child: str) -> Optional[Pose]:
         try:
-            last = self.tf_buffer.lookup_transform(self.map_frame, self.odom_frame, rclpy.time.Time()).transform
-            since = self.tf_buffer.lookup_transform(self.odom_frame, self.base_frame, rclpy.time.Time()).transform
+            transform = self.tf_buffer.lookup_transform(parent, child, rclpy.time.Time()).transform
         except TransformException:
             return None
-        x, y, yaw = last.translation.x, last.translation.y, yaw_from_quaternion(
-            last.rotation.x, last.rotation.y, last.rotation.z, last.rotation.w)
-        dx, dy, turned = since.translation.x, since.translation.y, yaw_from_quaternion(
-            since.rotation.x, since.rotation.y, since.rotation.z, since.rotation.w)
-        turned = math.remainder(yaw + turned, 2.0 * math.pi)
-        return x + math.cos(yaw) * dx - math.sin(yaw) * dy, y + math.sin(yaw) * dx + math.cos(yaw) * dy, turned
+        t, q = transform.translation, transform.rotation
+        return t.x, t.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
 
     # ------------------------------------------------------------ global search
 
@@ -837,8 +890,13 @@ class LocalizationManager(Node):
         self.initial_pose_source = source
         self.initial_pose_sent_at = time.monotonic()
         self.nomotion_left = self.nomotion_updates
-        self.guard.reset("initial_pose_set", matched)
-        self.moved = False
+        self.guard.reset("initial_pose_set", matched, expected=source not in ("stored", "global_search"))
+        self.moved, self.rest = False, None
+        odom = self._latest(self.odom_frame, self.base_frame)
+        if source == "stored" or odom is None:
+            self.anchor.forget()
+        else:
+            self.anchor.set((float(pose[0]), float(pose[1]), float(pose[2])), odom)
         self.obstacles.pose_set()
         self.get_logger().info(f"Initial pose from {source}: x={pose[0]:.2f} y={pose[1]:.2f} yaw={math.degrees(pose[2]):.1f} deg.")
 
@@ -980,6 +1038,7 @@ class LocalizationManager(Node):
                 "searches_done": self.searches_done,
             },
             "agreement": None if last is None else round(last.agreement, 3),
+            "on_known_ground": None if last is None else [round(share, 3) for share in last.on_known_ground],
             "sigma_xy_m": None if last is None or not math.isfinite(last.sigma_xy_m) else round(last.sigma_xy_m, 3),
             "sigma_yaw_deg": None if last is None or not math.isfinite(last.sigma_yaw_deg) else round(last.sigma_yaw_deg, 2),
         }
