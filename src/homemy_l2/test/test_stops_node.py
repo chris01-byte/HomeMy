@@ -1,14 +1,21 @@
-"""Stage D4 with ROS 2: the program listens to a made-up drive in a process of its own, while somebody drives it by hand."""
+"""Stage D4 with ROS 2, while somebody drives a made-up robot by hand. Part 2 needs Nav2 and the built package."""
 
+import json
+import os
+import signal
 import subprocess
 import sys
+import threading
+import time
+from pathlib import Path
 
 import pytest
 
 pytest.importorskip("rclpy")
 
 from homemy_l2 import stops_node
-from homemy_l2.faults import Person
+from homemy_l2.faults import Person, in_words
+from homemy_l2.faults_node import children
 from homemy_l2.measure import Result, load, save
 
 DRIVE = '''
@@ -79,3 +86,127 @@ def test_says_when_no_drive_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(stops_node, "FOUND_WITHIN", 1.0)
     person = Listener()
     assert stops_node.brake(tmp_path / "drive.jsonl", 2, person) == 1 and "meldet sich nicht" in person.told[-1]
+
+
+# ---- part 2: towards an obstacle, with the real programs of the L2 -------------------------------------------------------
+
+class Thumb(Listener):
+    """Presses the pad of the made-up robot, half a second after it is told to."""
+
+    def __init__(self, *how):
+        super().__init__()
+        self.hand = None
+        self.port = 41000 + 2 * (os.getpid() % 5000)
+        self.robot = subprocess.Popen([sys.executable, str(Path(__file__).with_name("made_up_robot.py")), str(self.port), *how],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.more = ("arms:=false", "sim:=home", f"l2_lidar_port:={self.port}", f"l2_host_port:={self.port + 1}")
+
+    def press(self, pad, after=0.5):
+        """What it is told last counts."""
+        if self.hand:
+            self.hand.cancel()
+        self.hand = threading.Timer(after, lambda: (self.robot.stdin.write(f"{pad}\n"), self.robot.stdin.flush()))
+        self.hand.start()
+
+    def tell(self, text):
+        super().tell(text)
+        if " von " in text:
+            self.press(0)
+
+    def call(self, text):
+        super().tell(">>> " + text)
+        if text.startswith(("Steuerkreuz", "Weit genug", "Loslassen", "Bis zum Hindernis")):
+            self.press(1 if text.startswith("Steuerkreuz") else -1 if "rückwärts" in text else 0)
+
+    def ask(self, text):
+        super().tell("? " + text)
+
+    def typed(self):
+        return "" if self.told[-1].startswith("? ") else None
+
+    def looks(self):
+        """How the robot is now: x, v, and whether the program for the controller is quiet."""
+        self.robot.stdin.write("?\n")
+        self.robot.stdin.flush()
+        return json.loads(self.robot.stdout.readline())
+
+
+@pytest.fixture
+def thumb(tmp_path, monkeypatch, request):
+    pytest.importorskip("nav2_msgs")
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))        # there the latch remembers its release
+    monkeypatch.setattr(stops_node, "FOUND_WITHIN", 5.0)
+    person = Thumb(*request.param)
+    yield person
+    person.robot.kill()
+    person.robot.wait()
+
+
+@pytest.mark.parametrize("thumb", [()], indirect=True)
+def test_the_real_protection_stops_whoever_keeps_pressing(thumb, tmp_path):
+    file = tmp_path / "drive.jsonl"
+    assert stops_node.obstacles(file, ("karton",), times=1, sure=True, more=thumb.more, person=thumb) == 0, thumb.told
+    rests = {entry["name"]: entry["werte"]["abstand"][0] for entry in load(file)}
+    print("RESULT left in front of the carton", rests)
+    assert 0.02 <= rests["Karton, 0,05 m/s"] < 0.05 and 0.03 < rests["Karton, 0,12 m/s"] < rests["Karton, 0,12 m/s, sanft"] < 0.22
+    assert thumb.looks()["quiet"] is False                      # the controller has its program back
+    assert not [line for line in children(os.getpid()).values() if any("/lib/homemy_l2/" in part or part == "l2.launch.py" for part in line)]
+
+
+@pytest.mark.parametrize("thumb, says", [(("dry",), "rechnet nur"), (("off",), "Kartiermodus ist aus"), (("l2",), "Der L2 läuft schon mit")],
+                         indirect=["thumb"])
+def test_says_what_is_not_ready_and_touches_nothing(thumb, tmp_path, says):
+    assert stops_node.obstacles(tmp_path / "drive.jsonl", ("karton",), sure=True, more=thumb.more, person=thumb) == 1
+    assert any(says in text for text in thumb.told), thumb.told
+    assert thumb.looks()["quiet"] is False
+
+
+@pytest.mark.parametrize("thumb, how", [((), signal.SIGINT), ((), signal.SIGKILL)], indirect=["thumb"])
+def test_the_robot_stands_when_the_program_ends_in_the_middle_of_a_drive(thumb, tmp_path, how):
+    program = subprocess.Popen([sys.executable, "-m", "homemy_l2", "fahrt", "hindernisse", "--ja", "--nur", "0,05", "--datei", str(tmp_path / "drive.jsonl"),
+                                "--start", *thumb.more], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        while "Steuerkreuz nach vorn" not in (line := program.stdout.readline()):
+            assert line, "ended too early"
+        thumb.press(1, 0.0)
+        end = time.monotonic() + 8.0
+        while (seen := thumb.looks())["v"] < 0.045:
+            assert time.monotonic() < end, seen
+            time.sleep(0.05)
+        others = children(program.pid)
+        program.send_signal(how)
+        time.sleep(0.8)
+        stood = thumb.looks()
+        assert stood["v"] == 0.0 and stood["x"] - seen["x"] < 0.04       # although the pad is still pressed
+        if how == signal.SIGINT:
+            assert program.poll() is None and stood["quiet"]            # it gives the pad back only once it is let go
+            thumb.press(0, 0.0)
+        program.wait(20)
+        end = time.monotonic() + 20.0
+        while left := [line for pid, line in children(1).items() if pid in others]:
+            assert time.monotonic() < end, left
+            time.sleep(0.2)
+        assert thumb.looks()["quiet"] is (how == signal.SIGKILL)        # killed, it could not give the pad back: nothing moves
+    finally:
+        thumb.press(0, 0.0)
+        if program.poll() is None:
+            program.kill()
+
+
+def test_a_closed_motion_gate_is_the_reason_before_anything_else():
+    robot = object.__new__(stops_node.Driven)
+    robot.lines, robot.states, robot.gate = ["closed: stopped: stop_zone; needs a person"], {}, {"reasons": ["command_stale"]}
+    assert in_words(robot.said()) == "etwas steht zu nah"
+    robot.gate = {"reasons": ["estop_pressed"]}
+    assert in_words(robot.said()) in ("Not-Halt gedrückt", "estop_pressed")         # the words belong to homemy_bringup
+
+
+def test_nothing_starts_without_a_yes(tmp_path):
+    class No(Listener):
+        def ask(self, text):
+            assert "darf HomeMY fahren" in text
+
+        def typed(self):
+            return "nein"
+    person = No()
+    assert stops_node.obstacles(tmp_path / "drive.jsonl", person=person) == 1 and person.told[-1] == "Nichts gestartet."

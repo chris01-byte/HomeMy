@@ -3,13 +3,14 @@
 Es läuft kein Programm, das die Motoren kennt. cmd_vel_protected, was sonst zum Antrieb ginge, hört hier nur dieses Programm.
 """
 
-import ctypes
 import math
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from diagnostic_msgs.msg import DiagnosticArray
 from geometry_msgs.msg import TransformStamped, Twist
+from lifecycle_msgs.srv import GetState
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import PointCloud2
@@ -35,7 +37,19 @@ SILENT = 0.3                    # s ohne ein Wort vom Riegel; so lange wartet au
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
 LOCAL_VALUES = "~/.config/homemy/robot_local.yaml"
-PR_SET_PDEATHSIG = 1            # aus linux/prctl.h
+# Der Aufpasser: Endet dieses Programm, auch hart, schließt sich seine Leitung, und er beendet alle Programme des L2 zugleich. Ein Signal
+# nur an ros2 launch ließ sie weiterlaufen: Es wartet dann darauf, dass sie selbst eines bekommen (Test, 27.12.2026).
+GUARD = """
+import os, signal, sys, time
+signal.signal(signal.SIGINT, signal.SIG_IGN)
+sys.stdin.read()
+for how in (signal.SIGINT, signal.SIGKILL):
+    try:
+        os.killpg(int(sys.argv[1]), how)
+    except ProcessLookupError:
+        break
+    time.sleep(10)
+"""
 ZONE = stopping_distance(next(speed for speed in SPEEDS if speed >= SPEED))      # m vor dem Sockel, so weit reicht die Schutzzone
 
 INTRO = """Stufe D3: Fehler erzwingen
@@ -49,10 +63,8 @@ Es piept, wenn du etwas tun sollst. „s“ und Enter überspringt einen Fall, S
 """
 
 
-def _ends_with_this_program():
-    """Auch wenn dieses Programm hart beendet wird, hören die Programme des L2 auf."""
+def _hears_ctrl_c():
     signal.signal(signal.SIGINT, signal.SIG_DFL)            # im Hintergrund gestartet, wäre es sonst taub dafür
-    ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGINT, 0, 0, 0)
 
 
 def _as_ctrl_c(*_):
@@ -98,13 +110,14 @@ class Robot(World):
     """Die echten Programme des L2. more: weitere Angaben für l2.launch.py."""
 
     def __init__(self, more=()):
-        self.more, self.launch, self.files = tuple(more), None, Path(tempfile.mkdtemp(prefix="l2_fehler_"))
+        self.more, self.launch, self.guard, self.files = tuple(more), None, None, Path(tempfile.mkdtemp(prefix="l2_fehler_"))
         self.log = self.files / "protokoll.txt"
-        self.node = rclpy.create_node("l2_fehler")
+        self.node = rclpy.create_node("l2_pruefung")
         self.commands = [self.node.create_publisher(Twist, name, 1) for name in ("cmd_vel_limited", "cmd_vel_smoothed")]
-        self.itself = False                     # True: der ganze Weg; sonst am Tempobegrenzer vorbei
+        self.itself, self.wish = False, SPEED       # itself: der ganze Weg, sonst am Tempobegrenzer vorbei; wish: m/s
         self.place, self.placed = TransformBroadcaster(self.node), True         # Ersatz: Ohne Lage der Räder hält der Schutz immer an
         self.opener = self.node.create_client(Trigger, "stop_latch/release")
+        self.monitor, self.monitor_says = self.node.create_client(GetState, "collision_monitor/get_state"), None
         self.asked, self.next_command, self.next_place, self.heard, self.heard_at = False, 0.0, 0.0, 0.0, -math.inf
         self.lines, self.states = [], {}
         hear = self.node.create_subscription
@@ -174,7 +187,7 @@ class Robot(World):
             if self.asked and self.now >= self.next_command:
                 self.next_command = max(self.next_command + COMMAND, self.now)
                 command = Twist()
-                command.linear.x = SPEED
+                command.linear.x = self.wish
                 self.commands[self.itself].publish(command)
             rclpy.spin_once(self.node, timeout_sec=min(left, 0.005))
 
@@ -216,6 +229,12 @@ class Robot(World):
         if found:
             raise Trouble(f"Es läuft schon Software des Roboters ({', '.join(found)}). Erst beenden, dann noch einmal.")
 
+    def _monitor_works(self):
+        """Nav2 fährt den Kollisionswächter erst nach den anderen hoch. Bis dahin hielte der Riegel ihn für ausgefallen."""
+        if self.monitor_says is None or self.monitor_says.done() and self.monitor_says.result().current_state.label != "active":
+            self.monitor_says = self.monitor.call_async(GetState.Request()) if self.monitor.service_is_ready() else None
+        return self.monitor_says is not None and self.monitor_says.done()
+
     def start(self, itself):
         self.stop()
         self.itself = itself
@@ -224,8 +243,9 @@ class Robot(World):
         with self.log.open("a") as log:
             self.launch = subprocess.Popen(["ros2", "launch", "homemy_l2", "l2.launch.py", "protection:=true", "table_approach:=false",
                                             f"l2_params_file:={values}", *self.more], stdout=log, stderr=log, start_new_session=True,
-                                           preexec_fn=_ends_with_this_program)
-        ready = self._until(lambda: self.opener.service_is_ready() and self.healthy and self.now - self.cloud_at < 0.5
+                                           preexec_fn=_hears_ctrl_c)
+        self.guard = subprocess.Popen([sys.executable, "-c", GUARD, str(self.launch.pid)], stdin=subprocess.PIPE, start_new_session=True)
+        ready = self._until(lambda: self.opener.service_is_ready() and self.healthy and self.now - self.cloud_at < 0.5 and self._monitor_works()
                             or self.launch.poll() is not None, WARM)
         if not ready or self.launch.poll() is not None:
             raise Trouble("Die Programme des L2 kommen nicht in Gang. Zuerst „python3 -m homemy_l2 pruefen“ ausführen.")
@@ -234,7 +254,7 @@ class Robot(World):
 
     def stop(self):
         self.asked, self.placed, self.states, self.lines = False, True, {}, []
-        self.cloud_at, self.nearest = -math.inf, math.inf
+        self.cloud_at, self.nearest, self.monitor_says = -math.inf, math.inf, None
         if self.launch is None:
             return
         for how, seconds in ((signal.SIGINT, 15), (signal.SIGKILL, 5)):
@@ -246,7 +266,9 @@ class Robot(World):
                 break
             except subprocess.TimeoutExpired:
                 continue
-        self.launch = None
+        self.guard.kill()
+        self.guard.communicate()
+        self.launch = self.guard = None
 
     def close(self):
         self.stop()
@@ -260,6 +282,38 @@ def chosen(entries, half, only, anew):
     return wanted(half) if anew else missing(entries, half)
 
 
+@contextmanager
+def at_work(kind, more, person):
+    """Ein Robot, der hinterher sicher aufgeräumt ist, auch nach Strg+C und wenn das Fenster zugeht."""
+    # Wie die Programme des L2: Mit dem gemeinsamen Speicher von Fast DDS hört nach einem Absturz manchmal niemand mehr etwas.
+    os.environ.setdefault("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4?sockets_size=4MB")
+    rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)         # sonst wäre ROS nach Strg+C zu, bevor hier aufgeräumt ist
+    before = {number: signal.signal(number, _as_ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    robot = kind(more)
+    try:
+        yield robot
+    except Trouble as trouble:
+        person.tell(f"FEHLER  {trouble}\n        Protokoll: {robot.log}")
+    except KeyboardInterrupt:
+        person.tell("\nAbgebrochen. Derselbe Befehl macht später dort weiter.")
+    finally:
+        for number in before:                               # wer noch einmal Strg+C drückt, stört das Aufräumen nicht
+            signal.signal(number, signal.SIG_IGN)
+        robot.close()
+        rclpy.shutdown()
+        for number, handler in before.items():
+            signal.signal(number, handler)
+
+
+def agrees(person, question="Stimmt das alles? (ja)"):
+    person.ask(question)
+    while (answer := person.typed()) is None:
+        time.sleep(0.05)
+    if answer != "ja":
+        person.tell("Nichts gestartet.")
+    return answer == "ja"
+
+
 def run(path, halves=(1, 2), only=(), times=None, anew=False, sure=False, more=(), person=None):
     """Führt durch die Stufe D3. Gibt 0 zurück, wenn alles, was dran war, bestanden ist."""
     person, entries = person or Person(), load(path)
@@ -268,28 +322,16 @@ def run(path, halves=(1, 2), only=(), times=None, anew=False, sure=False, more=(
         person.tell("Nichts zu tun: Diese Fälle sind schon bestanden. Mit --neu beginnt alles von vorn.")
         return 0
     person.tell(INTRO)
-    if not sure:
-        person.ask("Stimmt das alles? (ja)")
-        while (answer := person.typed()) is None:
-            time.sleep(0.05)
-        if answer != "ja":
-            person.tell("Nichts gestartet.")
-            return 1
-    # Wie die Programme des L2: Mit dem gemeinsamen Speicher von Fast DDS hört nach einem Absturz manchmal niemand mehr etwas.
-    os.environ.setdefault("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4?sockets_size=4MB")
-    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)          # sonst wäre ROS nach Strg+C zu, bevor hier aufgeräumt ist
-    before = {number: signal.signal(number, _as_ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}   # Fenster geschlossen
-    robot, good = Robot(more), True
+    if not sure and not agrees(person):
+        return 1
+    results, passed = [], False
 
     def keep(result):
-        nonlocal good
-        if result is None:
-            good = False
-        else:
+        results.append(result)
+        if result is not None:
             save(result, path)
-            good = good and result.good
 
-    try:
+    with at_work(Robot, more, person) as robot:
         robot.alone()
         for half, names in plan.items():
             if not names:
@@ -302,18 +344,6 @@ def run(path, halves=(1, 2), only=(), times=None, anew=False, sure=False, more=(
             for case in CASES:
                 if case.name in names and half in case.halves:
                     keep(bench.run(case, half, times))
-    except Trouble as trouble:
-        person.tell(f"FEHLER  {trouble}\n        Protokoll: {robot.log}")
-        good = False
-    except KeyboardInterrupt:
-        person.tell("\nAbgebrochen. Derselbe Befehl macht später dort weiter.")
-        good = False
-    finally:
-        for number in before:                               # wer noch einmal Strg+C drückt, stört das Aufräumen nicht
-            signal.signal(number, signal.SIG_IGN)
-        robot.close()
-        rclpy.shutdown()
-        for number, handler in before.items():
-            signal.signal(number, handler)
+        passed = all(result is not None and result.good for result in results)
     person.tell("\nBericht: python3 -m homemy_l2 fehler --bericht")
-    return 0 if good else 1
+    return 0 if passed else 1

@@ -228,6 +228,19 @@ def add_drives(commands):
     brake.add_argument("--mal", type=int, default=stops.STOPS, help="so viele Halte")
     brake.add_argument("--datei", default=str(stops.LOCAL))
     brake.set_defaults(run=lambda args: with_ros("stops_node", lambda node: node.brake(args.datei, args.mal)))
+    drives = kinds.add_parser("hindernisse", help="Teil 2: Du hältst das Steuerkreuz gedrückt, der Schutz muss anhalten")
+    drives.add_argument("--nur", nargs="+", default=(), metavar="WORT", help="nur diese, zum Beispiel --nur karton")
+    drives.add_argument("--mal", type=int, help="so oft statt fünfmal")
+    drives.add_argument("--neu", action="store_true", help="auch, was schon bestanden ist")
+    drives.add_argument("--mit-armen", action="store_true", help="die Arme sind montiert und melden ihre Stellung")
+    drives.add_argument("--ja", action="store_true", help="nicht fragen, ob alles bereit ist")
+    drives.add_argument("--datei", default=str(stops.LOCAL))
+    drives.add_argument("--start", nargs="*", default=(), metavar="NAME:=WERT", help=argparse.SUPPRESS)
+    drives.set_defaults(run=lambda args: with_ros("stops_node", lambda node: node.obstacles(
+        args.datei, args.nur, args.mal, args.neu, args.ja, (f"arms:={str(args.mit_armen).lower()}", *args.start))))
+    result = kinds.add_parser("bericht", help="alles bisher Gemessene und was noch fehlt")
+    result.add_argument("--datei", default=str(stops.LOCAL))
+    result.set_defaults(run=lambda args: print(stops.report(measure.load(args.datei))) or 0)
 
 
 def with_ros(module, run):

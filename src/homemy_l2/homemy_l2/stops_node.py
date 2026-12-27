@@ -3,21 +3,36 @@
 import json
 import math
 import time
+from dataclasses import replace
 
 import rclpy
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
-from rclpy.qos import qos_profile_sensor_data
+from rcl_interfaces.srv import GetParameters, SetParameters
+from rclpy.parameter import Parameter
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
+from sensor_msgs.msg import Joy
 from std_msgs.msg import String
+from std_srvs.srv import Trigger
 
 from . import faults
+from .drive import COMMAND
 from .faults import Person, Trouble
+from .faults_node import OURS, Robot, agrees, at_work
 from .filter_node import measured_at
 from .measure import load, save
-from .stops import STOPS, Listener, braking_result, cm, number
+from .stops import APPROACHES, STOPS, Course, Listener, Track, braking_result, cm, missing, number
+
+try:
+    from homemy_bringup.robot_check import GATE         # die Gründe der Bewegungsfreigabe in Worten
+except ImportError:
+    GATE = {}
 
 FOUND_WITHIN = 10.0             # s, die der Antrieb Zeit hat, sich zu melden
+PAD_SILENT = 0.25               # s ohne ein Wort vom Controller, dann gilt er als losgelassen; joy_node wiederholt 20-mal je Sekunde
+LET_GO_WITHIN = 60.0            # s, die ein Mensch Zeit hat, das Steuerkreuz am Ende loszulassen
+LOCKED = "Der Antrieb ist gesperrt und rechnet nur. Zuerst Abschnitt 7 der Anleitung für den ersten Start."
 
 BRAKE = """Stufe D4, Teil 1: die Bremse messen
 
@@ -68,14 +83,14 @@ class Ears:
         if not self.until(lambda: self.drive and time.monotonic() - self.wheels_at < 0.5, FOUND_WITHIN):
             raise Trouble("Der Antrieb meldet sich nicht. Läuft das Startprofil?")
         if self.drive.get("dry_run", True):
-            raise Trouble("Der Antrieb ist gesperrt und rechnet nur. Zuerst Abschnitt 7 der Anleitung für den ersten Start.")
+            raise Trouble(LOCKED)
 
 
 def brake(path, stops=STOPS, person=None, before=faults.LOCAL):
     """Hört so vielen Halten zu und urteilt. Gibt 0 zurück, wenn der Antrieb bremst wie angenommen. before: Ergebnisse von D3."""
     person = person or Person()
     person.tell(BRAKE)
-    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
     ears, halts = Ears(), []
     try:
         ears.ready()
@@ -103,3 +118,180 @@ def brake(path, stops=STOPS, person=None, before=faults.LOCAL):
     save(result, path)
     person.tell(f"Kennzahlen gespeichert in {path}.")
     return 0 if result.good else 1
+
+
+DRIVES = """Stufe D4, Teil 2: auf Hindernisse zu
+
+Du fährst mit dem Steuerkreuz und lässt es nicht los: HomeMY muss von selbst anhalten. Lässt du los, steht er sofort.
+Vorher:
+  1. Die Stufe D3 und Teil 1 sind bestanden.
+  2. Das Startprofil läuft ohne use_l2:=true, der Kartiermodus ist an. Den L2 startet dieses Programm selbst dazu.
+  3. Jemand hat die Hand am Not-Halt. Die Arme hängen.
+  4. Bereit liegen: ein weicher Karton, Schaumstoff für die Kanten, ein Zollstock.
+Vorwärts bremst der Schutz, rückwärts und beim Drehen schützt nichts, wie sonst auch von Hand.
+„s“ und Enter überspringt ein Hindernis, Strg+C hört auf. Fertiges bleibt gespeichert.
+"""
+
+
+class Driven(Robot, Track):
+    """Der Roboter, den der Mensch fährt. Seine Software läuft schon. Dieses Programm startet nur den L2 dazu und setzt ihn zwischen
+    das Steuerkreuz und die Bewegungsfreigabe. Endet es, kommt von hier kein Befehl mehr, und der Roboter steht."""
+
+    CONTROLLER = "/teleop_twist_joy_node"       # macht sonst aus dem Steuerkreuz den Fahrbefehl
+
+    def __init__(self, more=()):
+        super().__init__(more)
+        self.placed = False                     # die Räder melden sich selbst
+        self.to_gate = self.node.create_publisher(Twist, "/homemy/cmd_vel/teleop", 1)
+        self.pressed, self.back, self.turns, self.pad_at = False, False, 0.0, -math.inf
+        self.pad, self.straight, self.next_word = None, False, 0.0      # pad: Achsen und Tempi des Steuerkreuzes, sobald es übernommen ist
+        self.opening, self.answer, self.ask_at, self.ending = False, None, 0.0, False
+        self.speed, self.wheels_at, self.motors, self.gate = 0.0, -math.inf, {}, {}
+        hear, last = self.node.create_subscription, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        hear(Joy, "/joy", self._joy, 10)
+        hear(Odometry, "/odom", self._rolls, qos_profile_sensor_data)
+        hear(String, "/homemy/drivebase/state_json", lambda m: setattr(self, "motors", json.loads(m.data)), 10)
+        hear(String, "/homemy/motion_gate/status_json", lambda m: setattr(self, "gate", json.loads(m.data)), last)
+
+    # ---- hören -----------------------------------------------------------------------------------------------------
+
+    def _rolls(self, msg):
+        self.speed, self.wheels_at = msg.twist.twist.linear.x, self.now
+
+    def _joy(self, msg):
+        if self.pad is None:
+            return
+        ahead, self.pad_at = msg.axes[self.pad["axis_linear.x"]], self.now
+        self.opening = ahead > 0.5 and (self.opening or not self.pressed)       # jeder neue Druck gibt frei
+        self.pressed, self.back, self.turns = ahead > 0.5, ahead < -0.5, msg.axes[self.pad["axis_angular.yaw"]]
+        self._pass_on()
+
+    def _output(self, msg):
+        super()._output(msg)
+        self._pass_on()
+
+    def said(self):
+        shut = [reason for reason in self.gate.get("reasons", ()) if reason != "command_stale"]     # das hieße nur: Niemand drückt
+        return [GATE.get(reason, reason) for reason in shut] or super().said()
+
+    # ---- tun -------------------------------------------------------------------------------------------------------
+
+    def path(self, speed, gently, straight):
+        self.wish, self.itself, self.straight = speed, gently, straight
+
+    def _pass_on(self):
+        """Was das Steuerkreuz jetzt bedeutet, an die Bewegungsfreigabe: vorwärts nur, was der Schutz durchlässt."""
+        if self.pad is None:
+            return
+        command = Twist()
+        if self.pressed:
+            command.linear.x = self.output if self.asked else 0.0
+        elif self.back:
+            command.linear.x = -self.pad["scale_linear.x"]
+        if not self.straight:
+            command.angular.z = self.turns * self.pad["scale_angular.yaw"]
+        self.to_gate.publish(Twist() if self.ending else command)
+
+    def _open(self):
+        """Den Riegel freigeben, ohne darauf zu warten. Er nimmt es erst an, wenn eine halbe Sekunde lang niemand fahren wollte."""
+        if self.states.get("stop_latch", "").startswith("open") or self.answer and self.answer.done() and self.answer.result().success:
+            self.opening, self.answer = False, None
+        elif self.now >= self.ask_at:
+            self.ask_at, self.answer = self.now + 0.2, self.opener.call_async(Trigger.Request())
+
+    def step(self):
+        if self.now - self.pad_at > PAD_SILENT:
+            self.pressed, self.back, self.turns = False, False, 0.0
+        if self.pressed and self.opening:
+            self._open()
+        self.asked = self.pressed and not self.opening and not self.ending
+        super().step()
+        if self.now >= self.next_word:
+            self.next_word = self.now + COMMAND
+            self._pass_on()
+
+    def _settings(self, client, request):
+        client.wait_for_service(5.0)
+        answer = client.call_async(request)
+        if not self._until(answer.done, 5.0):
+            raise Trouble("Das Programm für den Controller antwortet nicht. Läuft das Startprofil?")
+        return answer.result()
+
+    def _controller(self, speaks):
+        """Das Programm für den Controller still stellen: Es verlangt dann eine zweite Taste. Oder zurück wie vorher."""
+        wish = Parameter("require_enable_button", value=not speaks).to_parameter_msg()
+        client = self.node.create_client(SetParameters, self.CONTROLLER + "/set_parameters")
+        return self._settings(client, SetParameters.Request(parameters=[wish])).results[0].successful
+
+    def alone(self):
+        """Der L2 darf noch nicht laufen, alles andere muss, und das Steuerkreuz gehört ab jetzt diesem Programm."""
+        self._until(lambda: False, 2.0)
+        if set(self.node.get_node_names()) & set(OURS):
+            raise Trouble("Der L2 läuft schon mit. Das Startprofil ohne use_l2:=true neu starten, dann noch einmal.")
+        if not self._until(lambda: self.motors and self.gate and self.now - self.wheels_at < 0.5, FOUND_WITHIN):
+            raise Trouble("Antrieb oder Bewegungsfreigabe melden sich nicht. Läuft das Startprofil?")
+        if self.motors.get("dry_run", True):
+            raise Trouble(LOCKED)
+        if self.gate.get("mode") != "mapping":
+            raise Trouble("Der Kartiermodus ist aus. In der App einschalten, dann noch einmal.")
+        names = ["axis_linear.x", "axis_angular.yaw", "scale_linear.x", "scale_angular.yaw"]
+        found = self._settings(self.node.create_client(GetParameters, self.CONTROLLER + "/get_parameters"), GetParameters.Request(names=names))
+        # Zuerst merken, dann übernehmen: So gibt es close() auch zurück, wenn dazwischen jemand Strg+C drückt.
+        self.pad = {name: value.integer_value if name.startswith("axis") else value.double_value for name, value in zip(names, found.values)}
+        if not self._controller(speaks=False):
+            raise Trouble("Das Steuerkreuz lässt sich nicht übernehmen.")
+
+    def stop(self):
+        super().stop()
+        self.placed = False
+
+    def close(self):
+        """Das Steuerkreuz zurückgeben, aber erst losgelassen: Sonst führe der Roboter sofort ohne Schutz weiter."""
+        if self.pad is not None:
+            self.ending, given = True, False
+            self._pass_on()
+            if self._held():
+                print("\a  >>>   Lass das Steuerkreuz los.", flush=True)
+            if self._until(lambda: not self._held(), LET_GO_WITHIN):
+                try:
+                    given = self._controller(speaks=True)
+                except Trouble:
+                    pass
+            if not given:
+                print("FEHLER  Das Steuerkreuz reagiert jetzt nicht mehr. Das Startprofil neu starten.", flush=True)
+        super().close()
+
+    def _held(self):
+        return self.pressed or self.back or abs(self.turns) > 0.5
+
+
+def obstacles(path, only=(), times=None, anew=False, sure=False, more=(), person=None):
+    """Führt durch die Fahrten auf Hindernisse zu. Gibt 0 zurück, wenn alles, was dran war, bestanden ist."""
+    person = person or Person()
+    plan = ([approach for approach in APPROACHES if any(word.lower() in approach.name.lower() for word in only)] if only
+            else APPROACHES if anew else missing(load(path)))
+    if not plan:
+        person.tell("Nichts zu tun: Diese Fahrten sind schon bestanden. Mit --neu beginnt alles von vorn.")
+        return 0
+    person.tell(DRIVES)
+    if not sure and not agrees(person, "Ist das alles so, und darf HomeMY fahren? (ja)"):
+        return 1
+    results, passed = [], False
+    with at_work(Driven, more, person) as robot:
+        robot.alone()
+        person.tell("Ich starte die Programme des L2, das dauert einen Moment.")
+        robot.start(False)
+        course = Course(robot, person)
+        for approach in plan:
+            result = course.run(replace(approach, times=times or approach.times))
+            results.append(result)
+            if result is None:
+                continue
+            save(result, path)
+            [(good, text)] = result.lines
+            person.tell(("ok      " if good else "FEHLER  ") + text)
+            if "abstand" not in result.values:
+                raise Trouble("Der Schutz hat nicht angehalten. Nicht weitermachen und melden.")
+        passed = all(result is not None and result.good for result in results)
+    person.tell("\nBericht: python3 -m homemy_l2 fahrt bericht")
+    return 0 if passed else 1

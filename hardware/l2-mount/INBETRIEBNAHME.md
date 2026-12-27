@@ -134,32 +134,54 @@ Zwei Dinge prüft das Programm noch nicht:
 
 ## D4: Erste Fahrt mit Halt
 
-**Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person: Dafür in der örtlichen Datei (`~/.config/homemy/robot_local.yaml`) im Abschnitt `stop_latch` das `#` vor `self_release_after: 0.0` entfernen, die Einrückung bleibt. Vor jeder Freigabe den Fahrbefehl beenden, dann `ros2 service call /stop_latch/release std_srvs/srv/Trigger`. Ob der Riegel offen ist, und wenn nicht, warum, sagt die Zeile „L2“ von `ros2 run homemy_bringup robot_check`. **Hält ihn schon der Tempobegrenzer sanft an, etwa 17 cm vor einem Hindernis, fährt er ohne Freigabe weiter, sobald der Weg frei ist.** Das ist so gewollt.
+**Nur mit deiner ausdrücklichen Freigabe, und jemand hat die Hand am Not-Halt.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die bestandene Stufe D3. Eine Karte braucht es noch nicht.
 
-**Für die Schritte 2 und 3 fehlt noch ein Programm** (Stand 27.12.2026). Es muss geradeaus auf ein Hindernis zufahren und den Restabstand messen. Mit einem Auftrag aus der App fährt HomeMY um das Hindernis herum, und von Hand hat er keinen Schutz vor Zusammenstößen.
+**HomeMY fährt in dieser Stufe nie von selbst.** Du hältst das Steuerkreuz gedrückt, und der Schutz muss ihn trotzdem anhalten. Lässt du los, steht er sofort.
 
 Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abgeschottet werden. Du hast das im Dezember 2026 erst einmal vertagt.
 
-1. **Bremse messen.** Das Startprofil läuft, der Kartiermodus ist an, 3 m sind frei. Du fährst mit dem Controller geradeaus und lässt los, fünfmal. Das Programm hört nur zu:
+Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartiermodus ist an.
+
+1. **Bremse messen.** 3 m sind frei. Du fährst geradeaus und lässt los, fünfmal. Das Programm hört nur zu:
 
    ```bash
    python3 -m homemy_l2 fahrt bremse
    ```
 
    Es vergleicht den Halteweg mit dem, womit die Schutzzonen rechnen. Dann rechnet es mit der Reaktion aus D3 aus, wie viel bei 0,12 m/s vor etwas bleibt, das plötzlich auftaucht. Schneller fahren Aufträge nicht. Steht dort FEHLER: nicht weitermachen und melden, dann werden die Zonen neu gerechnet.
+2. **Auf Hindernisse zufahren.** Bereit liegen ein weicher Karton, Schaumstoff für die Kanten und ein Zollstock.
 
-   In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
-2. Mit 0,05 m/s auf einen weichen Karton zufahren, dann mit 0,12 m/s. Schneller fahren Aufträge heute nicht, dafür sorgt die Bewegungsfreigabe. Wird das Tempo später erhöht, gehören dieselben Prüfungen mit dem neuen Tempo dazu.
-3. Dasselbe mit Tischplatte, Regalbrett, offener Schublade und Stuhl. Schaumstoff an die Kante.
+   ```bash
+   python3 -m homemy_l2 fahrt hindernisse
+   ```
 
-| Abnahme D4 | Soll |
-| --- | --- |
-| Je Hindernis und Tempo, fünfmal | Halt ohne Berührung |
-| Restabstand | mindestens 2 cm |
+   Das Programm startet den L2 dazu und setzt ihn zwischen Steuerkreuz und Motoren. Es sagt dir, was zu tun ist, und piept dabei. Einmal je Reihe misst du mit dem Zollstock nach. Karton, Tischkante, Regalbrett, offene Schublade und Stuhl kommen jeweils so dran:
+
+   | Tempo | Wie oft | Was geprüft wird |
+   | --- | --- | --- |
+   | 0,05 m/s | fünfmal | der Halt beim Herankriechen, etwa an einen Tisch |
+   | 0,12 m/s | fünfmal | nur der harte Halt. Der sanfte Tempobegrenzer davor ist umgangen, sonst käme der harte Halt nie an die Reihe |
+   | 0,12 m/s wie im Alltag | einmal | der Tempobegrenzer hält schon vorher sanft an |
+
+   - Vorwärts bremst der Schutz. **Rückwärts und beim Drehen schützt nichts,** wie sonst auch von Hand.
+   - Nach einem harten Halt öffnet erst dein nächster Druck aufs Steuerkreuz wieder.
+   - Strg+C, „s“, `--nur Stuhl` und `--neu` wie in D3. Reagiert das Steuerkreuz danach nicht mehr, das Startprofil neu starten.
+
+| Abnahme D4 | Soll | In der Simulation (27.12.2026) |
+| --- | --- | --- |
+| Bremse | „ok“ in beiden Zeilen | Halteweg 1,8 cm bei 0,12 m/s |
+| Restabstand, ohne Berührung | mindestens 2 cm | 3,4 bis 4,6 cm bei 0,05 m/s, 7,9 bis 9,0 cm beim harten Halt, 10,4 bis 12,4 cm wie im Alltag |
+| `python3 -m homemy_l2 fahrt bericht` | „Alle Fahrten dieses Programms sind bestanden.“ **Diese Tabelle gehört ins Repo** | |
+
+Fahren Aufträge später schneller, gehören dieselben Prüfungen mit dem neuen Tempo dazu.
+
+**Mit montierten Armen:** In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
 
 ## D5: Abnahme
 
-Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach darf sich der Roboter nach Halten und Störungen selbst freigeben: die Zeile in der örtlichen Datei wieder auskommentieren. Dann gilt der ausgelieferte Wert, 2,5 s.
+Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lücken, geänderte Grenzwerte, wann neu eingemessen wird. Danach läuft der L2 im Alltag mit: das Startprofil mit `use_l2:=true` starten. Nach Halten und Störungen gibt sich der Roboter dann selbst frei. Wie es gerade steht, sagt die Zeile „L2“ von `ros2 run homemy_bringup robot_check`.
+
+**Hält ihn der Tempobegrenzer sanft an, 10 bis 17 cm vor einem Hindernis, fährt er ohne Freigabe weiter, sobald der Weg frei ist.** Das ist so gewollt.
 
 ## Danach: erste Anfahrt an Tisch und Küchenzeile
 

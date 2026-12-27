@@ -79,7 +79,7 @@ START = "Nach dem Einschalten"
 
 # Was die Programme melden, für Menschen
 WORDS = (("no present obstacle cloud", "keine frischen Hindernisse"), ("monitor is silent", "der Kollisionswächter schweigt"),
-         ("invalid source", "ohne Lage der Räder gelten die Messungen nicht"), ("stopped: stop", "etwas steht zu nah"), ("holds the robot", "etwas steht zu nah"), ("out of sight", "etwas stand zu nah"),
+         ("invalid source", "dem Kollisionswächter fehlten frische Messungen oder die Lage der Räder"), ("stopped: stop", "etwas steht zu nah"), ("holds the robot", "etwas steht zu nah"), ("out of sight", "etwas stand zu nah"),
          ("no_data", "vom L2 kommt nichts"), ("no_network", "der Netzwerkanschluss fehlt"), ("no_points", "der L2 sendet keine Punkte"),
          ("head_stopped", "der Kopf des L2 dreht nicht"), ("sparse", "der L2 sieht zu wenig"), ("loss", "zu viele Pakete fehlen"),
          ("narrow_view", "der L2 steht auf 180 Grad"), ("floor_differs", "der Boden sieht anders aus als sonst"), ("start", "seit dem Einschalten"))
