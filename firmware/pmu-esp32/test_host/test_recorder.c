@@ -33,15 +33,15 @@ static uint32_t g32(const uint8_t *b) { return (uint32_t)g16(b) | (uint32_t)g16(
 
 static pmu_rec_sample_t sample(uint32_t t)
 {
-    pmu_rec_sample_t s = {.batt_mv = (uint16_t)(40000 - t / 10), .sys_mv = 39900, .motion_mv = 39800, .inputs = 0x07FF,
+    pmu_rec_sample_t s = {.batt_mv = (uint16_t)(40000 - t / 10), .sys_mv = 39900, .motion_mv = 39800, .drive_mv = 39700, .inputs = 0x0FFF,
                           .batt_10ma = (int16_t)(t % 1000), .motion_10ma = 100, .charge_10ma = 0, .th20_dc = 350,
                           .th21_dc = 360, .j15_dc = PMU_INVALID_S16, .pmu_state = PMU_ST_RUN, .led_state = PMU_LC_OPERATING,
                           .motion_state = PMU_MS_ENABLED, .uv_stage = 1, .t_stage = 0, .i_stage = 2, .requests = 0x10,
-                          .outputs = 0x0B};
+                          .outputs = 0x1B};
     return s;
 }
 
-static pmu_recorder_t R;                                /* 53 KB: static like on the ESP32 */
+static pmu_recorder_t R;                                /* 57 KB: static like on the ESP32 */
 
 static void test_recording(void)
 {
@@ -71,22 +71,23 @@ static void test_recording(void)
     int slot = pmu_rec_flush(&R, &ST);
     CHECK(slot == 0 && !pmu_rec_pending(&R) && R.fast_count == 0);
     const uint8_t *h = flash[0];
-    CHECK(g32(h) == PMU_REC_MAGIC && g16(h + 4) == 1 && g16(h + 6) == 24 && g32(h + 8) == 42 && g16(h + 12) == 0x0202);
+    CHECK(g32(h) == PMU_REC_MAGIC && g16(h + 4) == 2 && g16(h + 6) == 26 && g32(h + 8) == 42 && g16(h + 12) == 0x0202);
     CHECK(g32(h + 16) == 1766000000u && g16(h + 24) == PMU_REC_FAST_N && g16(h + 28) == PMU_REC_SLOW_N);
     CHECK(g32(h + 36) == 0x010203 && g32(h + 40) == 0xAABBCCDD && g32(h + 44) == size && g32(h + 60) == pmu_crc32(h, 60));
     CHECK(g32(h + 48) == pmu_crc32(h + PMU_REC_HEADER_SIZE, size - PMU_REC_HEADER_SIZE));
     /* The trigger sample sits 5 s before the end of the fast block (500 samples at 10 ms). */
     uint16_t fi = g16(h + 32);
     CHECK(fi == PMU_REC_FAST_N - 1 - 500);
-    const uint8_t *ts = h + PMU_REC_HEADER_SIZE + fi * 24u;
+    const uint8_t *ts = h + PMU_REC_HEADER_SIZE + fi * PMU_REC_SAMPLE_SIZE;
     CHECK(g16(ts) == (uint16_t)(40000 - trig / 10));            /* battery voltage of the trigger sample */
-    const uint8_t *last = h + PMU_REC_HEADER_SIZE + (PMU_REC_FAST_N - 1) * 24u;
+    const uint8_t *last = h + PMU_REC_HEADER_SIZE + (PMU_REC_FAST_N - 1) * PMU_REC_SAMPLE_SIZE;
     CHECK(last[20] == (PMU_ST_RUN | PMU_LC_OPERATING << 4) && last[21] == (PMU_MS_ENABLED | 1 << 4));
-    CHECK(last[22] == 0x10 && last[23] == (2 | 0x0B << 2) && g16(last + 16) == PMU_INVALID_S16);
+    CHECK(last[22] == 0x10 && last[23] == (2 | 0x1B << 2) && g16(last + 16) == PMU_INVALID_S16);
+    CHECK(g16(last + 24) == 39700 && g16(last + 18) == 0x0FFF);
     /* Slow block: 120 s at 100 ms; the oldest sample (about 185 s) lies in the zero history, the newest is the
      * freeze time. */
-    const uint8_t *slow0 = h + PMU_REC_HEADER_SIZE + PMU_REC_FAST_N * 24u;
-    const uint8_t *slown = slow0 + (PMU_REC_SLOW_N - 1) * 24u;
+    const uint8_t *slow0 = h + PMU_REC_HEADER_SIZE + PMU_REC_FAST_N * PMU_REC_SAMPLE_SIZE;
+    const uint8_t *slown = slow0 + (PMU_REC_SLOW_N - 1) * PMU_REC_SAMPLE_SIZE;
     CHECK(g16(slow0) == 0 && g16(slown) == (uint16_t)(40000 - (trig + 5000) / 10));
     CHECK(g16(h + 34) == PMU_REC_SLOW_N - 1 - 50);
 

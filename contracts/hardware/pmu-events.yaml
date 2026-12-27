@@ -67,6 +67,10 @@ ereignisse:
   - {code: 0x0415, name: HW_MOTION_UNDERVOLTAGE, bezeichnung: "Motion-Gate: Unterspannung am Systembus (Hardware)", stufe: stopp, loeschen: quittung, stopp: sofort, wert: "Systembus, mV", quelle: "FW-70, E2d"}
   - {code: 0x0416, name: IDLE_LOCK, bezeichnung: "Antriebe nach Stillstand gesperrt", stufe: info, loeschen: auto, wert: "Minuten ohne Bewegung", quelle: FW-69}
   - {code: 0x0417, name: STANDSTILL_UNKNOWN, bezeichnung: "Linux meldet nie Stillstand: Ruhestromprüfung und Sperre nach Stillstand wirken nicht", stufe: warnung, loeschen: auto, wert: "Minuten seit der Freigabe", quelle: "FW-52, FW-69"}
+  - {code: 0x0418, name: HW_DRIVE_OVERCURRENT, bezeichnung: "Räder und Lift: Überstrom oder Kurzschluss (Hardware)", stufe: stopp, loeschen: quittung, stopp: geplant, wert: "Motion-Strom vorher, mA", quelle: "FW-23, Platine A5"}
+  - {code: 0x0419, name: DRIVE_NO_POWER, bezeichnung: "Räder und Lift bekommen keinen Strom", stufe: fehler, loeschen: quittung, stopp: geplant, wert: "Spannung für Räder und Lift, mV", quelle: "FW-23, Platine A5"}
+  - {code: 0x041A, name: DRIVE_SWITCH_DEFECT, bezeichnung: "Schalter für Räder und Lift öffnet nicht, oder seine Messung ist falsch", stufe: fehler, loeschen: quittung, stopp: sofort, wert: "Spannung für Räder und Lift, mV", quelle: "FW-23, Platine A5"}
+  - {code: 0x041B, name: DRIVE_STOPPED, bezeichnung: "Nur Räder und Lift ausgeschaltet", stufe: info, loeschen: auto, wert: "Motion-Strom, mA", quelle: "FW-23, Platine A5"}
 
   # 0x05 Ablauf und Linux
   - {code: 0x0501, name: HEARTBEAT_LOST, bezeichnung: "Lebenszeichen von Linux fehlt", stufe: stopp, loeschen: auto, stopp: sofort, wert: "Zeit seit dem letzten gültigen Lebenszeichen, ms", quelle: FW-21}
@@ -79,7 +83,7 @@ ereignisse:
   - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, stopp: geplant, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0509, name: FIRMWARE_CRASHES, bezeichnung: "Abschalten: PMU mehrfach abgestürzt", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Abstürze ohne 10 min Betrieb dazwischen", quelle: FW-85}
   - {code: 0x050B, name: BUTTON_FORCED_OFF, bezeichnung: "Taster 5 s gehalten: ausschalten, sobald die Arme liegen", stufe: info, loeschen: auto, wert: "-", quelle: FW-15}
-  - {code: 0x050C, name: ARMS_HELD, bezeichnung: "Rechner fehlt oder ist nicht bereit: Strom bleibt an, Arme halten", stufe: warnung, loeschen: auto, wert: "0: kein Lebenszeichen, sonst Zustand von Linux", quelle: "FW-22, Entscheidung 2026-12-27"}
+  - {code: 0x050C, name: ARMS_HELD, bezeichnung: "Rechner fehlt oder ist nicht bereit: Räder und Lift aus, Arme halten", stufe: warnung, loeschen: auto, wert: "0: kein Lebenszeichen, sonst Zustand von Linux", quelle: "FW-22, Entscheidung 2026-12-27"}
   - {code: 0x050A, name: START_REFUSED, bezeichnung: "Einschalten abgebrochen: Akku zu schwach, zuerst laden", stufe: info, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-16}
 
   # 0x06 Laden

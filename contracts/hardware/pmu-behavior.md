@@ -2,11 +2,11 @@
 
 Status: proposed (2026-12-23). Part of `pmu-can-interface.md`, which defines the messages; parameters and events are named as in `pmu-parameters.yaml` and `pmu-events.yaml`. Requirements: `hardware/power-management-unit/FIRMWARE_ANFORDERUNGEN.md` (FW-nn).
 
-Owner: project owner. Implementers: PMU firmware (`firmware/pmu-esp32`, board Rev A4) and the Linux PMU service. Tested only on a PC, against the simulated PMU and in the ESP32 emulator; nothing has run on hardware.
+Owner: project owner. Implementers: PMU firmware (`firmware/pmu-esp32`, board Rev A5) and the Linux PMU service. Tested only on a PC, against the simulated PMU and in the ESP32 emulator; nothing has run on hardware.
 
 ## Start and Restart
 
-The outputs of the ESP32-S3 keep their level through a software restart and a crash. Therefore the crash path itself and the first instructions after every start set `ESP_MOTION_REQUEST`, `ESP_MOTION_RESET` and `ESP_WDI` low; `ESP_MAIN_HOLD` stays high, so the computer keeps running. The latch may still be set after a crash; it falls within 1.84 s because the watchdog is not served until then. A control task that hangs for 2 s restarts the ESP32. POWER_ON carries the restart reason. After three crashes without 10 min of running in between the PMU shuts the robot down as in a normal shutdown (FIRMWARE_CRASHES); after eight it no longer takes over the self-hold.
+The outputs of the ESP32-S3 keep their level through a software restart and a crash. Therefore the crash path itself and the first instructions after every start set `ESP_MOTION_REQUEST`, `ESP_DRIVE_REQUEST`, `ESP_MOTION_RESET` and `ESP_WDI` low; `ESP_MAIN_HOLD` stays high, so the computer keeps running. The latch may still be set after a crash; it falls within 1.84 s because the watchdog is not served until then. A control task that hangs for 2 s restarts the ESP32. POWER_ON carries the restart reason. After three crashes without 10 min of running in between the PMU shuts the robot down as in a normal shutdown (FIRMWARE_CRASHES); after eight it no longer takes over the self-hold.
 
 **Switching on with a weak battery** (FW-16). After a cold start the PMU takes over the self-hold and averages the voltage without load drop over 0.2 s. Less than 0.5 V above `uv_shutdown_mv` it releases the hold again, logs START_REFUSED and shows BATTERY_EMPTY; the hardware switches off at the end of its start window, 4.8 to 5.3 s after the button press, before the operating system writes. Otherwise stage 3 would cut the supply 15 s into booting. No refusal after a restart of the ESP32 alone, because the computer is running then, and none without a valid reading or below 20 V (bench supply). Below 30.8 to 33.6 V, depending on the specimen, the main switch does not close at all and the strip stays dark.
 
@@ -21,20 +21,21 @@ MOTION_ENABLE is accepted only if no inhibit bit is set. Bit 10 collects the wai
 - two heartbeats in different cycles since the first control step,
 - `motion_start_delay_ms` since the first control step and since the system bus first exceeded 25 V, whichever is later (the supplies of the motion gate need up to 1.8 s),
 - 250 ms of watchdog service since the last pause,
-- the motion bus is discharged (below 12 V), or Linux reports DRIVES_OFF and the bus has fallen by at least 0.2 V in each of the last three seconds: until then the drives still run from the bus capacitors,
+- the motion bus is discharged (below 12 V), or Linux reports DRIVES_OFF and the bus has fallen by at least 0.2 V in each of the last three seconds: until then the drives still run from the bus capacitors. With only wheels and lift off (ARMS_ONLY): these are below 15 V,
 - the recording of the last stop is written (typically 7 s after the stop): erasing flash holds up the control task for up to 0.5 s per sector.
 
 **Warning first** (FW-69). After MOTION_ENABLE the strip blinks amber for `motion_warn_ms` with the gate still closed (state CHECKING, displayed state MOTION_WARNING), because the robot software may enable at any time. An inhibit bit or a stop that comes up meanwhile cancels the enable; nothing starts again by itself. While the gate is open both ends of the strip blink amber on top of any other picture.
 
-While motion is being enabled nothing else touches the flash. The steps after the warning (CHECKING, then ARMING, together about 0.35 s); a failure in any of them closes the gate at once, before anything has moved, and has to be acknowledged:
+While motion is being enabled nothing else touches the flash. The steps after the warning (CHECKING, then ARMING, together about 0.5 to 0.8 s); a failure in any of them closes the gate at once, before anything has moved, and has to be acknowledged:
 
 1. The latch reads as cleared. The battery current is averaged.
 2. Pulse on `ESP_MOTION_RESET`; `MOTION_ARMED_SENSE` must rise (LATCH_CLEARED otherwise).
 3. `ESP_MOTION_REQUEST` high. Until the motion bus is within 3 V of the system bus, a timer interrupt reads the motion current every 0.2 ms and closes the gate itself above `i_enable_max_ma` (ENABLE_OVERCURRENT). Reason: on a short circuit the motion MOSFETs overheat in the slow switch-on ramp before the hardware reacts. A bus that is up within 20 ms has no ramp (RAMP_TOO_FAST, normal about 47 ms). A bus that does not come up within `ramp_timeout_ms` is RAMP_TIMEOUT, or MAIN_SWITCH_DROP if more than 2 V drop across the main switch.
 4. The chopper reports ready within `chop_ready_wait_ms` (CHOP_NOT_READY otherwise).
 5. The battery current must not have risen by more than `i_chop_stuck_ma`: a resistor bank that is on all the time takes 7 to 10 A (CHOP_STUCK_ON).
+6. Wheels and lift: their switch has not conducted so far (DRIVE_SWITCH_DEFECT otherwise). `ESP_DRIVE_REQUEST` high; within 1 s their voltage lies within 3 V of the motion bus (DRIVE_NO_POWER, or HW_DRIVE_OVERCURRENT if `DRIVE_FLT_N` goes low). Normal is up to 0.6 s until the driver is ready, then 30 ms.
 
-Only then the state is ENABLED.
+Only then the state is ENABLED. Whether wheels and lift alone may have or lose their power, and how their switch is checked while they are on or off: [`pmu-arms-hold.md`](pmu-arms-hold.md).
 
 **After standstill** (FW-69). If MOTION_IDLE has been reported without a break for `idle_lock_min`, the strip shows the same warning for `motion_warn_ms`, then the PMU stops motion as planned (IDLE_LOCK). For the next task the robot software enables again. If MOTION_IDLE never comes within 10 min of enabled motion, STANDSTILL_UNKNOWN warns: this check and the idle current check do not work without it.
 
@@ -81,10 +82,10 @@ Only then the state is ENABLED.
 
 **Cause of a hardware stop.** Some fault lines are low for less than a millisecond. Falling edges of `MAIN_FAULT_N`, `MOTION_FLT_N`, `MOTION_TEMP_FLT_N`, `CHOP_FAULT_N` and the permit read-back are therefore caught by an interrupt. An edge never stops motion; it names the cause if the latch has fallen in the same cycle. `MOTION_FLT_N` means undervoltage if the system bus was below 30.5 V in the last cycles, otherwise overcurrent or a short circuit; the event carries the motion current from before the stop. If nothing names the cause, LATCH_CLEARED does (value 4: the control task stood still for more than 1.3 s and the hardware watchdog has acted).
 
-**Planned stop** (FW-64, E4a). The joints have no brakes: without power raised arms drop. The PMU sets PARK_ARMS and state STOPPING_PLANNED and keeps the gate open until Linux reports ARMS_PARKED and MOTION_IDLE together, at most `arms_park_max_ms` (20 s); MOTION_STOPPED_PLANNED tells whether it was the report, the time or the current. The drives keep their power meanwhile: the robot software has to stop base and lift within 1 s (`../ros/motion-control.md`). ARMS_PARKED counts only if it was clear at the request or has been clear since: a report left over from the last time says nothing about where the arms are now. Once begun, the stop runs to its end even if the cause disappears.
+**Planned stop** (FW-64, E4a). The joints have no brakes: without power raised arms drop. The PMU sets PARK_ARMS and state STOPPING_PLANNED and keeps the gate open until Linux reports ARMS_PARKED and MOTION_IDLE together, at most `arms_park_max_ms` (20 s); once wheels and lift have lost their power, ARMS_PARKED is enough. MOTION_STOPPED_PLANNED tells whether it was the report, the time or the current. The drives keep their power meanwhile: the robot software has to stop base and lift within 1 s (`../ros/motion-control.md`). ARMS_PARKED counts only if it was clear at the request or has been clear since: a report left over from the last time says nothing about where the arms are now. Once begun, the stop runs to its end even if the cause disappears.
 
-- Planned: controlled shutdown, charging, undervoltage stage 3, temperature stages 2 and 3, invalid board sensors, missing or implausible measurements, charge current sensor without signal or with too high a voltage, battery current too high at once or in the mean, idle current that the cables bear for so long, main switch too hot, chopper not ready below `ov_no_chopper_stop_mv`, resistor bank too hot or stuck on, current mismatch, reverse current. The field `stopp` of `pmu-events.yaml` decides.
-- Immediate, also during a planned stop: events with `stopp: sofort` (short circuit and overcurrent found by the hardware, overvoltage, voltage dip, emergency-stop loop, switch defects), a battery or idle current beyond the limits above, a missing heartbeat, Linux leaving its ready states for anything but SHUTTING_DOWN, MOTION_STOP_NOW. The arms may drop.
+- Planned: controlled shutdown, charging, undervoltage stage 3, temperature stages 2 and 3, invalid board sensors, missing or implausible measurements, charge current sensor without signal or with too high a voltage, battery current too high at once or in the mean, idle current that the cables bear for so long, main switch too hot, wheels and lift tripped or without voltage, chopper not ready below `ov_no_chopper_stop_mv`, resistor bank too hot or stuck on, current mismatch, reverse current. The field `stopp` of `pmu-events.yaml` decides.
+- Immediate, also during a planned stop: events with `stopp: sofort` (short circuit and overcurrent found by the hardware, overvoltage, voltage dip, emergency-stop loop, switch defects, also of the switch for wheels and lift), a battery or idle current beyond the limits above, a missing heartbeat, Linux leaving its ready states for anything but SHUTTING_DOWN, MOTION_STOP_NOW. The arms may drop.
 - Inhibit bit 14 (fault active) stays clear while the gate is open for a planned stop. Linux reports FAULT on this bit, and FAULT locks at once. The LED and the PMU state show the fault from the beginning.
 - After a voltage dip stop REDUCE_LOAD stays set for 10 min, because the same work would dip again.
 - Undervoltage stage 2 or SoC below `soc_dock_permille` only set GO_TO_DOCK.
@@ -96,7 +97,7 @@ Only then the state is ENABLED.
 
 | Failure | PMU behavior |
 |---|---|
-| Heartbeat missing, late or with a frozen counter, or Linux no longer in a ready state, while wheels and lift are locked and the arms are up; only with `arms_hold_max_min` above 0 | HOLDING: the power stays on, the arms hold and go down once the computer is back ([`pmu-arms-hold.md`](pmu-arms-hold.md)) |
+| Heartbeat missing, late or with a frozen counter, or Linux no longer in a ready state, while the arms are free and up; only with `arms_hold_max_min` above 0 | HOLDING: wheels and lift lose their power, the arms hold and go down once the computer is back ([`pmu-arms-hold.md`](pmu-arms-hold.md)) |
 | Heartbeat missing, late or with a frozen counter otherwise | HEARTBEAT_LOST, motion locked immediately, `ESP_WDI` no longer served (hardware locks motion after 1.36–1.84 s as backstop); after `linux_lost_poweroff_min` the PMU switches off (LINUX_LOST_POWEROFF) |
 | Linux never reports after power-on | LED BOOTING, after `linux_start_timeout_s` LINUX_START_TIMEOUT and FAULT; power stays on, the button still shuts down |
 | CAN bus-off | CAN_BUS_OFF, automatic recovery; no heartbeat meanwhile, so motion is locked |
@@ -105,4 +106,4 @@ Only then the state is ENABLED.
 | Update interrupted or power lost | previous image stays active |
 | New firmware not confirmed | rollback to the previous image |
 
-Loss of the PMU messages is always fail-safe on the PMU side: without a heartbeat, motion stays locked, or the arms hold while the base is locked.
+Loss of the PMU messages is always fail-safe on the PMU side: without a heartbeat, motion stays locked, or free arms hold while wheels and lift have no power.

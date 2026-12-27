@@ -24,6 +24,13 @@ def test_heartbeat_and_command_encoding():
     assert P.encode_time(0x0102030405) == bytes([5, 4, 3, 2, 1, 0, 0, 0])
 
 
+def test_hold_status_decoding():
+    assert P.decode_hold_status(bytes([2, 1, 0xD2, 0x04, 0x56, 0x02, 0, 0])) == {
+        "hold": P.HOLD_HOLDING, "drive_power": "off", "drive_v": pytest.approx(1.234), "left_s": 598}
+    assert P.decode_hold_status(bytes([0, 0, 255, 255, 255, 255, 0, 0])) == {"hold": P.HOLD_NONE, "drive_power": "", "drive_v": None, "left_s": None}
+    assert P.decode_hold_status(bytes([9, 9, 0, 0, 0, 0, 0, 0]))["drive_power"] == ""          # a newer PMU: not known
+
+
 def test_param_request_and_reply():
     f = P.encode_param_request(P.PARAM_OPS["WRITE"], 18, 0x0301, -5)
     assert f[0] == 0x22 and f[2:4] == b"\x01\x03" and struct.unpack("<i", f[4:])[0] == -5
@@ -98,27 +105,27 @@ def test_password_hash():
     assert web.hash_password("a", 1000) != web.hash_password("a", 1000)     # salted
 
 
-def _recording(fast, slow, trig_fast=2, trig_slow=1, code=0x0406):
+def _recording(fast, slow, trig_fast=2, trig_slow=1, code=0x0406, fmt=2):
     """Image after contracts/hardware/pmu-recorder.md: header, fast block, slow block."""
     import zlib
     data = b"".join(fast + slow)
     size = 64 + len(data)
     h = bytearray(64)
-    struct.pack_into("<IHHIHBBIIHHHHHHIIII", h, 0, 0x52554D50, 1, 24, 7, code, 2, 0, 1797681000, 12345,
+    struct.pack_into("<IHHIHBBIIHHHHHHIIII", h, 0, 0x52554D50, fmt, 24 if fmt == 1 else 26, 7, code, 2, 0, 1797681000, 12345,
                      len(fast), 10, len(slow), 100, trig_fast, trig_slow, 0x000102, 0xA47470CB, size,
                      zlib.crc32(data) & 0xFFFFFFFF)
     struct.pack_into("<I", h, 60, zlib.crc32(bytes(h[:60])) & 0xFFFFFFFF)
     return bytes(h) + data
 
 
-def _sample(batt_mv, motion_mv, motion_10ma):
+def _sample(batt_mv, motion_mv, motion_10ma, drive_mv=0xFFFF):
     return P.SAMPLE.pack(batt_mv, 300, batt_mv - 5, motion_mv, motion_10ma, 0x7FFF, 321, 330, 0x7FFF,
-                         0b11110111111, 0x32, 0x13, 0x04, 0b10101)
+                         0b11110111111, 0x32, 0x13, 0x04, 0b1010101) + struct.pack("<H", drive_mv)
 
 
 def test_recording_decode_and_csv():
     _, events, _ = P.load_tables()
-    fast = [_sample(40000, 39000, 2600), _sample(39900, 38000, 2600), _sample(39950, 0, 0), _sample(40000, 0, 0)]
+    fast = [_sample(40000, 39000, 2600, 38900), _sample(39900, 38000, 2600), _sample(39950, 0, 0), _sample(40000, 0, 0)]
     slow = [_sample(40000, 0, 0), _sample(39800, 39000, 1800)]
     img = _recording(fast, slow)
     rec = P.decode_recording(img, events)
@@ -131,7 +138,10 @@ def test_recording_decode_and_csv():
     assert f["columns"]["th20_c"][0] == pytest.approx(32.1)
     assert f["columns"]["pmu_state"][0] == 2 and f["columns"]["led_state"][0] == 3
     assert f["columns"]["motion_state"][0] == 3 and f["columns"]["uv_stage"][0] == 1
-    assert f["columns"]["current_stage"][0] == 1 and f["columns"]["outputs"][0] == 0b101
+    assert f["columns"]["current_stage"][0] == 1 and f["columns"]["outputs"][0] == 0b10101
+    assert f["columns"]["drive_v"][:2] == [38.9, None]
+    old = P.decode_recording(_recording([s[:24] for s in fast], [s[:24] for s in slow], fmt=1), events)      # firmware 0.1
+    assert old["data_ok"] and old["fast"]["columns"]["motion_v"] == f["columns"]["motion_v"] and set(old["slow"]["columns"]["drive_v"]) == {None}
     assert rec["slow"]["columns"]["t"] == [-0.1, 0.0]
     csv = P.recording_csv(rec).splitlines()
     assert len(csv) == 2 + 4 + 2 and csv[0].startswith("# Aufzeichnung 7") and "in Ordnung" in csv[0]

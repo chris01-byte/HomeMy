@@ -1,5 +1,5 @@
 /*
- * PMU firmware on the ESP32-S3 (board Rev A4): platform layer around the portable core pmu_core.
+ * PMU firmware on the ESP32-S3 (board Rev A5): platform layer around the portable core pmu_core.
  *
  * Tasks
  *   pmu_ctl     core 1, high priority: every 1 ms CAN frames into the core and ISO-TP pacing; every 10 ms inputs,
@@ -8,8 +8,8 @@
  *   pmu_flash   core 0, low priority: update jobs (pmu_app_update_work), recordings (pmu_app_rec_write), log entries.
  *   pmu_led     core 0: LED strip patterns.
  *
- * Nothing here moves a drive by itself: ESP_MOTION_REQUEST and ESP_MOTION_RESET follow the core, which enables
- * motion only on MOTION_ENABLE from Linux and with all conditions of the contract met.
+ * Nothing here moves a drive by itself: ESP_MOTION_REQUEST, ESP_DRIVE_REQUEST and ESP_MOTION_RESET follow the core, which
+ * enables motion only on MOTION_ENABLE from Linux and with all conditions of the contract met.
  */
 #include <stdatomic.h>
 

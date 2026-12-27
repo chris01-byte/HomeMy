@@ -37,7 +37,7 @@ from homemy_motion_gate.gate_core import (
     AFTER_MOTOR_FAULT,
     AFTER_POWER_LOSS,
     MODE_MISSION,
-    MOTORS_HAVE_POWER,
+    WHEELS,
     GateConfig,
     GateInputs,
     ModeLimits,
@@ -47,6 +47,7 @@ from homemy_motion_gate.gate_core import (
     fresh,
     protected,
     select_mode,
+    wheels_have_power,
 )
 from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points
 
@@ -87,7 +88,8 @@ class MotionGateNode(Node):
         declare("drive_state_topic", "/homemy/drivebase/state_json")
         declare("controller_link_topic", "")       # /homemy/controller/link: who drives by hand must be heard
         declare("pmu_status_topic", "")             # /pmu/status on a robot with a PMU
-        declare("pmu_stop_now_service", "/pmu/motion_stop_now")
+        declare("pmu_drive_stop_now_service", "/pmu/drive_stop_now")        # takes the power from wheels and lift
+        declare("pmu_stop_now_service", "/pmu/motion_stop_now")             # and this one from the arms too
         declare("localization_ready_topic", "/homemy/localization/ready")
         declare("scan_topic", "/scan_masked")
         declare("publish_rate_hz", 20.0)
@@ -172,7 +174,7 @@ class MotionGateNode(Node):
         self.turning = False                    # a motor was told to turn and has not confirmed a stop since
         self.stop_note: Optional[Tuple[str, int]] = None            # where the guard of the drive writes, and for which program
         self.power_cut = PowerCut(drive_timeout_s=float(value("power_cut_after_s")))
-        self.motion_state: Optional[Stamped] = None                 # of the PMU
+        self.wheels_have_power: Optional[Stamped] = None            # as the PMU says
         self.estop_seq = ""                     # the number of the last emergency stop in the log of the PMU, "": not heard yet
         self.points = np.empty((0, 2))
         self.tf_buffer = Buffer()
@@ -198,6 +200,7 @@ class MotionGateNode(Node):
             self.create_subscription(Bool, str(value("controller_link_topic")), self._setter("controller_link"), 10)
         if self.gate.config.with_pmu:
             self.create_subscription(DiagnosticStatus, str(value("pmu_status_topic")), self._on_pmu, 10)
+            self.drive_stop_now = self.create_client(Trigger, str(value("pmu_drive_stop_now_service")))
             self.stop_now = self.create_client(Trigger, str(value("pmu_stop_now_service")))
         self.create_subscription(
             Bool, str(value("localization_ready_topic")), self._setter("localization_ready"), 10
@@ -257,18 +260,28 @@ class MotionGateNode(Node):
         return since is not None and before not in ("unheard", since)
 
     def _cut_the_power_if_nothing_else_helps(self, now: float) -> None:
-        state = self.motion_state
-        power = state.value in MOTORS_HAVE_POWER if fresh(state, now, self.gate.config.pmu_timeout_s) else None
+        power = self.wheels_have_power.value if fresh(self.wheels_have_power, now, self.gate.config.pmu_timeout_s) else None
         drive = self.inputs.drive_ready
         if self.turning and drive and now - drive.received_at > 0.1:
             self._ask_the_guard_of_the_motors()
-        if not self.power_cut.step(now, self.inputs.drive_cannot_stop, self.turning, drive.received_at if drive else None, power):
+        what = self.power_cut.step(now, self.inputs.drive_cannot_stop, self.turning, drive.received_at if drive else None, power)
+        if not what:
             return
-        asked = self.stop_now.service_is_ready()
-        if asked:
+        if what == WHEELS and self.drive_stop_now.service_is_ready():
+            self.drive_stop_now.call_async(Trigger.Request()).add_done_callback(self._on_wheels_answered)
+            then = "the PMU takes the power from wheels and lift."
+        elif self.stop_now.service_is_ready():
             self.stop_now.call_async(Trigger.Request())
-        self.get_logger().error("A wheel may go on turning, and no command reaches it any more: "
-                                + ("the PMU cuts the motor power." if asked else "press the emergency stop, the PMU does not answer."))
+            then = "the PMU cuts the power of all motors, raised arms drop."
+        else:
+            then = "press the emergency stop, the PMU does not answer."
+        self.get_logger().error("A wheel may go on turning, and no command reaches it any more: " + then)
+
+    def _on_wheels_answered(self, future) -> None:
+        answer = future.result()
+        if not answer.success:
+            self.get_logger().error(f"The PMU does not take the power from the wheels alone: {answer.message}")
+        self.power_cut.answered(answer.success)
 
     def _ask_the_guard_of_the_motors(self) -> None:
         """The drive program is silent. If it is gone, its guard has told both motors to stop and written down which of them turned and
@@ -286,7 +299,7 @@ class MotionGateNode(Node):
         (contracts/ros/pmu-linux.md)."""
 
         values = {item.key: item.value for item in message.values}
-        self.motion_state = Stamped(values.get("motion_state"), self._now())
+        self.wheels_have_power = Stamped(wheels_have_power(values.get("motion_state"), values.get("drive_power")), self._now())
         self.inputs.pmu_enabled = Stamped(values.get("motion_state") == "ENABLED", self._now())
         number = values.get("estop_seq", "")
         if number:                                  # empty: not known at the moment

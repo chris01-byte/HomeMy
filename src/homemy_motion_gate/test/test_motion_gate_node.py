@@ -77,7 +77,7 @@ def harness(request):
         "pmu": driver.create_publisher(DiagnosticStatus, "/pmu/status", 10),
         "link": driver.create_publisher(Bool, "/homemy/controller/link", 10),
     }
-    h.pmu, h.cuts = None, 0                             # (motion_state, estop_seq); how often the gate wanted the power cut
+    h.pmu, h.cuts, h.wheel_cuts = None, 0, 0            # (motion_state, estop_seq); how often everything, or only the wheels, should lose the power
 
     def cut(_request, response):
         h.cuts += 1
@@ -85,8 +85,15 @@ def harness(request):
         response.success = True
         return response
 
-    h.obeys = True
+    def cut_the_wheels(_request, response):
+        h.wheel_cuts += 1
+        h.pmu = ("ARMS_ONLY", h.pmu[1]) if h.pmu and h.obeys and h.pmu[0] == "ENABLED" else h.pmu
+        response.success, response.message = h.takes, "" if h.takes else "abgelehnt"
+        return response
+
+    h.obeys, h.takes = True, True
     driver.create_service(Trigger, "/pmu/motion_stop_now", cut)
+    h.for_the_wheels = driver.create_service(Trigger, "/pmu/drive_stop_now", cut_the_wheels)
     h.pubs = pubs
     h.mission, h.posts, h.door, h.leads = False, [], None, None        # posts: (x, y) in base_link
     h.wall_at = None
@@ -386,30 +393,45 @@ def test_with_a_pmu_its_count_tells_of_an_emergency_stop_and_the_power_of_the_mo
     assert harness.out[-1][0] > 0.1
 
 
-@WITH_PMU
-def test_a_wheel_that_nobody_can_stop_loses_its_power(harness):
-    def drive_says(ready=True, **what):
-        for _ in range(2):
-            harness.pubs["drive"].publish(String(data=json.dumps({"ready": ready, **what})))
-            harness.run(0.3)
+def drive_says(harness, ready=True, **what):
+    for _ in range(2):
+        harness.pubs["drive"].publish(String(data=json.dumps({"ready": ready, **what})))
+        harness.run(0.3)
 
+
+@WITH_PMU
+def test_a_wheel_that_nobody_can_stop_loses_its_power_and_raised_arms_keep_theirs(harness):
     harness.mission, harness.pmu = True, ("ENABLED", "4")
-    drive_says(turning="both")
-    assert harness.cuts == 0
-    drive_says(ready=False, turning="left", cannot_stop="left")
-    assert harness.cuts == 1 and harness.pmu[0] == "LOCKED"
+    drive_says(harness, turning="both")
+    assert harness.wheel_cuts == 0
+    drive_says(harness, ready=False, turning="left", cannot_stop="left")
+    assert harness.wheel_cuts == 1 and harness.pmu[0] == "ARMS_ONLY" and "pmu_not_enabled" in harness.status[-1]["reasons"]
     # Somebody enables motion again. The motors do not answer at once, and that is no reason to cut the power again.
     harness.pmu = ("ENABLED", "4")
-    drive_says(ready=False, turning="left", cannot_stop="left")
-    assert harness.cuts == 1
-    drive_says(turning=None, cannot_stop=None)
-    drive_says(turning="both")
-    # The drive program dies while the wheels turn. The first answer of the PMU is lost.
+    drive_says(harness, ready=False, turning="left", cannot_stop="left")
+    assert harness.wheel_cuts == 1
+    drive_says(harness, turning=None, cannot_stop=None)
+    drive_says(harness, turning="both")
+    harness.run(1.1)                                    # the drive program dies while the wheels turn
+    assert harness.wheel_cuts == 1
+    harness.run(0.8)
+    assert harness.wheel_cuts == 2 and harness.pmu[0] == "ARMS_ONLY"
+    harness.run(0.7)
+    assert harness.wheel_cuts == 2 and harness.cuts == 0
+
+
+@WITH_PMU
+@pytest.mark.parametrize("trouble", ["refuses", "does nothing", "has no such service"])
+def test_if_the_pmu_does_not_stop_the_wheels_alone_everything_loses_its_power(harness, trouble):
+    harness.mission, harness.pmu = True, ("ENABLED", "4")
+    harness.takes = trouble != "refuses"
+    if trouble == "has no such service":
+        harness.driver.destroy_service(harness.for_the_wheels)
     harness.obeys = False
-    harness.run(1.1)
-    assert harness.cuts == 1
-    harness.run(1.0)
-    assert harness.cuts >= 2
+    drive_says(harness, turning="both")
+    drive_says(harness, ready=False, turning="left", cannot_stop="left")
+    drive_says(harness, ready=False, turning="left", cannot_stop="left")
+    assert harness.wheel_cuts == (trouble != "has no such service") and harness.cuts >= 2       # asked again as long as nothing happens
     harness.obeys = True
     harness.run(0.7)
     assert harness.pmu[0] == "LOCKED"
@@ -419,9 +441,19 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(harness):
 
 
 @WITH_PMU
+def test_in_a_planned_stop_the_wheels_lose_their_power_and_the_arms_go_on_going_down(harness):
+    """The motion state does not say then that the wheels are off. If everything went after all, the arms would drop halfway."""
+
+    harness.mission, harness.pmu = True, ("STOPPING_PLANNED", "4")
+    drive_says(harness, ready=False, turning="left", cannot_stop="left")
+    harness.run(1.0)
+    assert (harness.wheel_cuts, harness.cuts) == (1, 0)
+
+
+@WITH_PMU
 @pytest.mark.parametrize("program, still_open, cut_after_s", [(42, [], None), (42, [1], 0.0), (42, None, 1.5), (41, [], 1.5)])
 def test_when_the_drive_program_dies_its_guard_decides_about_the_power(harness, tmp_path, program, still_open, cut_after_s):
-    """The power went although both wheels stood, and raised arms drop with it (measured by the PMU session, 2026-12-26). The guard
+    """The power went although both wheels stood (measured by the PMU session, 2026-12-26; then raised arms dropped with it). The guard
     writes down which wheel did not confirm its stop. As long as it has not, or for another program, only the time counts."""
 
     note = tmp_path / "note"
@@ -431,20 +463,9 @@ def test_when_the_drive_program_dies_its_guard_decides_about_the_power(harness, 
         harness.run(0.2)
     note.write_text(json.dumps({"boot": "", "driver": program, "open": still_open}))
     harness.run(0.7)
-    assert (harness.pmu[0] == "LOCKED") == (cut_after_s == 0.0)
+    assert (harness.pmu[0] == "ARMS_ONLY") == (cut_after_s == 0.0)
     harness.run(1.2)
-    assert (harness.pmu[0] == "LOCKED") == (cut_after_s is not None)
-
-
-@WITH_PMU
-def test_while_the_pmu_holds_the_arms_nothing_moves_but_the_motors_have_power(harness):
-    """After the computer has failed at the table (contracts/hardware/pmu-arms-hold.md). No wheel can turn then; if one does, its power goes."""
-
-    harness.mission, harness.pmu = True, ("HOLDING", "4")
-    for stuck in (None, "left"):
-        harness.pubs["drive"].publish(String(data=json.dumps({"ready": True, "turning": stuck, "cannot_stop": stuck})))
-        harness.run(0.7)
-        assert harness.out[-1] == (0.0, 0.0) and "pmu_not_enabled" in harness.status[-1]["reasons"] and (harness.cuts > 0) is bool(stuck)
+    assert (harness.pmu[0] == "ARMS_ONLY") == (cut_after_s is not None) and harness.cuts == 0
 
 
 @WITH_PMU
@@ -452,14 +473,14 @@ def test_a_drive_program_that_ends_while_the_wheels_stand_costs_no_power(harness
     harness.mission, harness.pmu = True, ("ENABLED", "4")
     harness.pubs["drive"].publish(String(data=json.dumps({"ready": True, "turning": None, "cannot_stop": None})))
     harness.run(2.0)
-    assert harness.cuts == 0 and harness.status[-1]["reasons"] == ["drive_not_ready"]
+    assert harness.wheel_cuts == harness.cuts == 0 and harness.status[-1]["reasons"] == ["drive_not_ready"]
 
 
 def test_without_a_pmu_nobody_is_asked_to_cut_the_power(harness):
     harness.mission, harness.pmu = True, ("ENABLED", "4")
     harness.pubs["drive"].publish(String(data=json.dumps({"ready": False, "turning": "left", "cannot_stop": "left"})))
     harness.run(0.7)
-    assert harness.cuts == 0 and harness.out[-1] == (0.0, 0.0)
+    assert harness.wheel_cuts == harness.cuts == 0 and harness.out[-1] == (0.0, 0.0)
     assert harness.status[-1]["reasons"] == ["drive_not_ready", "wheel_cannot_be_stopped"]
 
 

@@ -1,6 +1,6 @@
 # Eigener Schalter für Räder und Lift (Entwurf A5)
 
-Stand 2026-12-27. Auftrag des Projektinhabers: „Schalter ausarbeiten“. **Das ist ein Entwurf: An KiCad ist nichts geändert, gemessen ist nichts, eine Freigabe ist es nicht.** Gebaut wird erst nach seiner Zustimmung, als neue Revision A5 in einem eigenen Ordner. A4 bleibt unverändert.
+Stand 2026-12-27. Aufträge des Projektinhabers: „Schalter ausarbeiten“, danach „Platine A5 zeichnen“. **Gezeichnet ist er in [Rev A5](../../rev-a5-layout-280x260/README.md); gemessen ist nichts, eine Freigabe ist es nicht.** A4 bleibt unverändert.
 
 ![Bisher ein Schalter für alles, im Entwurf ein eigener für Räder und Lift](bilder/schalter.svg)
 
@@ -20,7 +20,7 @@ Unverändert: Beim Not-Halt, bei einem Fehler an den Armen und beim Watchdog fal
 
 Der neue Schalter sitzt **hinter** dem Motion-Schalter. `MOTION_BUS_P` versorgt weiter die Arme (`J3`, `J5`) und den Bremschopper mit `J12`. `J7` Platz 1 (Räder) und `J8` Platz 1 (Lift-Wandler) wechseln auf das neue Netz `DRIVE_BUS_P`. Speisen die Räder bei offenem Schalter zurück, führt die Diode des Transistors den Strom zum Chopper.
 
-**Freigabe:** Das UND-Gatter `U602` gibt nur frei, wenn alle drei gelten: `ESP_DRIVE_REQUEST`, `MOTION_ARMED` (Freigabespeicher) und `MOTION_PERMIT` (Not-Halt direkt). Der Not-Halt erreicht den neuen Schalter damit an Speicher und `U2` vorbei. 10 kΩ vor den beiden letzten Eingängen: Ein defektes `U602` kann den bisherigen Weg nicht festhalten.
+**Freigabe:** Das UND-Gatter `U602` gibt nur frei, wenn alle drei gelten: `ESP_DRIVE_REQUEST`, `MOTION_ARMED` (Freigabespeicher) und `MOTION_PERMIT` (Not-Halt direkt). Der Not-Halt erreicht den neuen Schalter damit an Speicher und `U2` vorbei. 10 kΩ vor den beiden letzten Eingängen: Ein defektes `U602` kann den bisherigen Weg nicht festhalten. 100 kΩ dahinter: Eine unterbrochene Leitung bedeutet „aus“.
 
 **Anschlüsse am ESP32,** alle drei heute frei:
 
@@ -28,11 +28,11 @@ Der neue Schalter sitzt **hinter** dem Motion-Schalter. `MOTION_BUS_P` versorgt 
 |---|---|---|
 | IO46 | `ESP_DRIVE_REQUEST`, Ausgang | intern und außen nach Low gezogen, beim Start also aus |
 | IO3 | `DRIVE_BUS_ADC`, Spannung am Zweig | ADC1; Teiler wie beim Motion-Bus, über den freien Kanal 3 von `U65` |
-| IO20 | `DRIVE_FLT_N`, Fehler vom Treiber | über 100 kΩ, wie `MOTION_FLT_ESP_N` |
+| IO20 | `DRIVE_FLT_N`, Fehler vom Treiber | über 10 kΩ; beim Start zieht der Baustein diesen Pin nach High, hinter 100 kΩ bliebe ein Fehler ungelesen |
 
 IO45 bleibt frei: High beim Start würde die Spannung des Flash umstellen.
 
-**Teile,** 51 auf der Oberseite, dazu vier Testpunkte. Neu in der Stückliste sind nur die zwei fett gedruckten:
+**Teile,** 53 auf der Oberseite, dazu drei Messpunkte. Neu in der Stückliste sind nur die zwei fett gedruckten:
 
 | Teil | Typ | Aufgabe |
 |---|---|---|
@@ -44,7 +44,7 @@ IO45 bleibt frei: High beim Start würde die Spannung des Flash umstellen.
 | `D601` | SMCJ43A | Freilauf für die Kabel |
 | `R603`, `C609`, `R604`, `R605` | 100 kΩ, 47 nF, 4,7 kΩ, 10 Ω | schließt weich in 28 ms, öffnet schnell |
 | `R610`, `R611`, `R612` mit `C614` | 2,74 kΩ, 39,7 kΩ, 100 kΩ mit 1 µF | Kurzschluss, Überstrom, Zeit; bleibt nach dem Auslösen aus |
-| übrige 34 | Werte wie an `U2` und in der Logik der A4 | Filter, Versorgung, Teiler, Pull-ups |
+| übrige 36 | Werte wie an `U2` und in der Logik der A4 | Filter, Versorgung, Teiler, Pull-ups |
 
 Warum nicht der Treiber von `U2`: Hinter dem neuen Schalter liegen die geladenen Kondensatoren des ganzen Busses, der Strom steigt bei einem Kurzschluss viel schneller. Der TPS48110 braucht bis 5 µs, der TPS48111 höchstens 1,6 µs.
 
@@ -89,16 +89,16 @@ Punkt 3 und 4 sind Wünsche der Fahr-Sitzung, mit ihr abgestimmt am 2026-12-27.
 
 ## Platine
 
-Die A5 bleibt 280 × 260 mm mit denselben Steckern an denselben Stellen. Direkt neben `J7` ist kein Platz, dort liegen die Rückleitungen der Arme. Der Schalter kommt in den freien Streifen zwischen Motion-Schalter und Rückleitung des linken Arms (x 219 bis 235, y 41 bis 104 mm). [`werkzeuge/platzprobe.py`](werkzeuge/platzprobe.py) bringt dort alle 38 Teile mit ihren echten Umrissen unter, zu 72 % gefüllt; Gatter, Teiler und Pull-ups sitzen beim ESP32.
+Die A5 bleibt 280 × 260 mm mit denselben Steckern an denselben Stellen. Direkt neben `J7` ist kein Platz, dort liegen die Rückleitungen der Arme. Der Schalter liegt im freien Streifen zwischen Motion-Schalter und Rückleitung des linken Arms, der Spannungsteiler neben `J7`, Gatter und Pull-ups beim ESP32. ([`werkzeuge/platzprobe.py`](werkzeuge/platzprobe.py) hatte den Platz vor dem Zeichnen geprüft.)
 
-`DRIVE_BUS_P` quert die Rückleitung auf der Innenlage In2 und läuft dann am rechten Rand auf der Oberseite zu `J7` und `J8`. `J12` behält dort die Unterseite und bekommt In2 weiter nach oben dazu. Erwärmung, Engstellen und die Lücke in der Massefläche sind danach neu zu rechnen.
+`DRIVE_BUS_P` quert die Rückleitung auf beiden Innenlagen und läuft dann am rechten Rand auf Oberseite, In1 und In2 zu `J7` und `J8`. `J12` hat dort nur noch die Unterseite. Erwärmung und Engstellen sind neu gerechnet: [Arbeitsprotokoll](../../rev-a5-layout-280x260/A5_ARBEITSPROTOKOLL.md).
 
 ## Was offen bleibt
 
 - Haltetest der Armmotoren ohne Rechner (Anleitung Teil 2, Abschnitt 17), wie bei A4.
 - Drückender Arm: Die Arme melden laufend „frei“, nur dann bleibt der Strom an. Das Kennzeichen ersetzt die Radsperre und ist noch zu bauen ([Vertrag](../../../../contracts/hardware/pmu-arms-hold.md), „What the Arms Do“).
 - **Kippen beim plötzlichen Halt in der Fahrt.** Das gilt für jeden Not-Halt, auch mit der A4. Die Fahr-Sitzung hat es mit geschätzten Gewichten gerechnet, Räder schlagartig blockiert: hängende Arme kippen ab 0,46 m/s, beide Arme angewinkelt mit je 0,85 kg ab 0,24 m/s, beide gestreckt mit je 0,85 kg schon ab rund 0,1 m/s. Aufträge fahren höchstens 0,12 m/s, von Hand 0,20 m/s. Ihr Vorschlag: in der Fahrt höchstens 1,5 kg·m nach vorn. Versuch 17.4.
-- Leitungen und Eingangskapazität des Lift-Wandlers sind angenommen. Spannung am Transistor beim ersten Kurzschlussversuch mit begrenzter Energie messen.
+- Leitungen und Eingangskapazität des Lift-Wandlers sind angenommen; die gezeichneten Leiterbahnen liegen im gerechneten Bereich. Spannung am Transistor beim ersten Kurzschlussversuch mit begrenzter Energie messen.
 
 ## Aufwand
 

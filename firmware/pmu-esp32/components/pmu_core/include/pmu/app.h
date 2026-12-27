@@ -26,16 +26,16 @@
 enum { PMU_IN_MAIN_FAULT_N = 1u << 0, PMU_IN_MOTION_FLT_N = 1u << 1, PMU_IN_MOTION_TEMP_FLT_N = 1u << 2,
        PMU_IN_CHOP_FAULT_N = 1u << 3, PMU_IN_CHOP_ACTIVE_N = 1u << 4, PMU_IN_INA_ALERT_N = 1u << 5,
        PMU_IN_MOTION_ARMED = 1u << 6, PMU_IN_PERMIT = 1u << 7, PMU_IN_CHOP_READY_N = 1u << 8,
-       PMU_IN_PC_EFUSE_FAULT_N = 1u << 9, PMU_IN_BUTTON_INT_N = 1u << 10 };
+       PMU_IN_PC_EFUSE_FAULT_N = 1u << 9, PMU_IN_BUTTON_INT_N = 1u << 10, PMU_IN_DRIVE_FLT_N = 1u << 11 };
 /* All fault lines inactive (high), permit loop closed, button released: the quiet state of the inputs. */
 #define PMU_IN_IDLE (PMU_IN_MAIN_FAULT_N | PMU_IN_MOTION_FLT_N | PMU_IN_MOTION_TEMP_FLT_N | PMU_IN_CHOP_FAULT_N | \
                      PMU_IN_CHOP_ACTIVE_N | PMU_IN_INA_ALERT_N | PMU_IN_PERMIT | PMU_IN_CHOP_READY_N |           \
-                     PMU_IN_PC_EFUSE_FAULT_N | PMU_IN_BUTTON_INT_N)
+                     PMU_IN_PC_EFUSE_FAULT_N | PMU_IN_BUTTON_INT_N | PMU_IN_DRIVE_FLT_N)
 
 typedef struct {
     int32_t ina_mv, ina_ma, ina_dc;   /* INA228 (current for PMU_SHUNT_NOMINAL_UOHM); PMU_MEAS_INVALID if missing */
     /* Voltages at the ESP32 pins; PMU_MEAS_INVALID if missing, PMU_ADC_OVERRANGE at the upper end of the range. */
-    int32_t adc_sys_mv, adc_motion_mv, adc_imon_mv, adc_hall_mv, adc_th20_mv, adc_th21_mv, adc_j15_mv;
+    int32_t adc_sys_mv, adc_motion_mv, adc_drive_mv, adc_imon_mv, adc_hall_mv, adc_th20_mv, adc_th21_mv, adc_j15_mv;
     uint16_t inputs;                  /* PMU_IN_* raw levels */
     uint16_t fell;                    /* PMU_IN_* lines that went low since the last cycle, however shortly */
     uint16_t ina_error_permille;      /* failed INA228 cycles in the last 10 s */
@@ -51,6 +51,7 @@ typedef struct {
     bool main_hold;          /* ESP_MAIN_HOLD */
     bool motion_request;     /* ESP_MOTION_REQUEST */
     bool motion_reset;       /* ESP_MOTION_RESET */
+    bool drive_request;      /* ESP_DRIVE_REQUEST: power for wheels and lift, behind the motion gate */
     /* The platform samples the named input every 0.2 ms and takes ESP_MOTION_REQUEST low by itself as soon as it
      * exceeds fast_limit_mv. */
     uint8_t fast_watch;      /* PMU_FW_* */
@@ -93,7 +94,7 @@ typedef struct {
 } pmu_app_config_t;
 
 #define PMU_CRASH_LIMIT 3u                   /* so many crashes in a row: shut the robot down */
-#define PMU_LOCK_FRAMES 3u                   /* so many heartbeats in a row have to say that the base is locked */
+#define PMU_FREE_FRAMES 3u                   /* so many heartbeats in a row have to say that the arms are free */
 #define PMU_STABLE_MS 600000u                /* after this time the platform layer clears its crash counter */
 #define PMU_SYS_VALID_MV 25000               /* system bus present: the supplies of the motion gate build up from here */
 #define PMU_WDI_SETTLE_MS 250u               /* the watchdog output releases the latch this long after the first edge */
@@ -141,10 +142,10 @@ typedef struct {
     uint32_t wdi_pause_ms, wdi_on_ms;
     uint32_t hb_last_ms;
     uint8_t hb_cycles;                  /* fresh heartbeats in different cycles since the first control step */
-    /* FW-22: the computer has promised that nothing moves base and lift, so the arms may hold without it */
+    /* FW-22: the arms are free of everything, so they may hold without the computer */
     bool covered;
-    uint8_t lock_frames;                /* heartbeats in a row with BASE_LOCKED, counted to PMU_LOCK_FRAMES */
-    uint8_t known_flags;                /* flags of the last heartbeat that knows the base (pmu_hb_knows_base) */
+    uint8_t free_frames;                /* heartbeats in a row with ARMS_FREE, counted to PMU_FREE_FRAMES */
+    uint8_t known_flags;                /* flags of the last heartbeat that knows the robot (pmu_hb_knows_robot) */
     uint32_t t_hold;
     uint8_t last_hold[8];
     uint8_t permit_latch_cycles;        /* cycles with the permit loop open and the latch still set */
@@ -178,7 +179,7 @@ typedef struct {
     pmu_update_t up;         /* firmware update over CAN */
     uint8_t bulk_resp[PMU_ISOTP_MAX];
     const pmu_rec_storage_t *recs;   /* flash slots of the recordings, for REC_LIST / REC_READ */
-    pmu_recorder_t rec;      /* about 53 KB: allocate pmu_app_t statically */
+    pmu_recorder_t rec;      /* about 57 KB: allocate pmu_app_t statically */
 } pmu_app_t;
 
 void pmu_app_init(pmu_app_t *a, const pmu_app_config_t *cfg, uint32_t now_ms);
