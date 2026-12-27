@@ -20,8 +20,8 @@ Die Software muss mit ihren Schwellen davor bleiben. Gerechnete Werte mit Tolera
 | Hauptschalter Überstrom | 81 A (59–105 A, je Platine messen) | 0,33–0,77 s |
 | Motion-Gate Kurzschluss | 88–118 A | Mikrosekunden, in der Einschaltrampe zu spät (FW-67) |
 | Hauptschalter Kurzschluss | 102–134 A | Mikrosekunden |
-| Räder und Lift, Überstrom | 14,6–15,8 A (mit Filter 14,5–16,5 A) | 10–23 ms, bleibt aus, bis die Anforderung einmal weg war |
-| Räder und Lift, Kurzschluss | 22–28 A | höchstens 1,6 µs, bleibt aus wie oben |
+| Räder und Lift, Überstrom | 14,6–16,3 A | 10–23 ms, bleibt aus, bis die Anforderung einmal weg war |
+| Räder und Lift, Kurzschluss | 22–29 A | höchstens 1,6 µs, bleibt aus wie oben |
 | Räder und Lift nach dem Hochlaufen des Motion-Busses bereit | – | höchstens 0,6 s (Bootstrap von `U601`), dann rund 30 ms Rampe |
 | Watchdog (TPS3431) | kein `ESP_WDI` | 1,36–1,84 s, sperrt Motion; danach 0,17–0,23 s keine Freigabe möglich |
 | Startfenster | kein `ESP_MAIN_HOLD` | 4,80–5,27 s, schaltet ab |
