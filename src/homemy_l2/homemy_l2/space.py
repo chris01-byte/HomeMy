@@ -23,6 +23,7 @@ BACK = 0.50                     # m behind the shoulders: the robot drives back 
 HEIGHTS = 0.40, 1.45            # m above the floor in which an arm works
 STANDS_OUT = 0.09               # m before the edge: closed doors and their handles. An arm swings past them, they only take away from ahead
 EVERY, KEPT = (0.02, math.radians(3)), 160      # m or rad between two clouds of the way that are kept, and how many: two ways to a table
+OLD = 300.0                     # s; what the L2 saw longer ago counts no more, somebody may have come (arm session, 2026-12-27)
 WHERE_IT_STANDS = 4, 0.003      # so many clouds are kept from one place, where the robot has not moved further than this, m
 FADES = 0.5                     # so much a view of a place still counts when the L2 has looked there again
 STANDS, ALONE = 0.10, 2.0       # share of the rays that must end in a place, and how many at least, before something stands there
@@ -41,27 +42,28 @@ class Space(NamedTuple):
 
 class SpaceBeside:
     def __init__(self):
-        self.way, self.from_here = deque(maxlen=KEPT), 0        # (where the robot was, points); so many of them from the last place
+        self.way, self.from_here = deque(maxlen=KEPT), 0        # (where the robot was, points, when); so many of them from the last place
 
     def forget(self):
         self.way.clear()
 
-    def on_way(self, points, where):
-        """A cloud from the way to the table. where: (x, y, yaw) in the odometry frame."""
+    def on_way(self, points, where, at=0.0):
+        """A cloud from the way to the table. where: (x, y, yaw) in the odometry frame. at: s, when it came."""
         last = self.way[-1][0] if self.way else (math.inf, 0.0, 0.0)
         moved, turned = math.dist(last[:2], where[:2]), abs(math.remainder(last[2] - where[2], math.tau))
         here = moved < EVERY[0] and turned < EVERY[1]
         if here and (moved > WHERE_IT_STANDS[1] or self.from_here >= WHERE_IT_STANDS[0]):
             return
         self.from_here = self.from_here + 1 if here else 1
-        self.way.append((where, points.astype(np.float32)))
+        self.way.append((where, points.astype(np.float32), at))
 
-    def look(self, where, front, most=KEPT):
+    def look(self, where, front, most=KEPT, now=0.0):
         """What the way has shown, for a robot that stands there now, the edge front m ahead of it.
 
         most: so many clouds at most, spread over the way. Each takes 2 to 3 ms, and while it drives the robot must not wait for that.
+        now: s, what is OLD by then does not count.
         """
-        seen, way = _Seen(front), list(self.way)
+        seen, way = _Seen(front), [(then, points) for then, points, at in self.way if now - at <= OLD]
         for then, points in way[-1::-math.ceil(len(way) / most)][::-1] if way else ():
             seen.add(_seen_from(where, then, points), _seen_from(where, then, np.array([EYE]))[0])
         return seen

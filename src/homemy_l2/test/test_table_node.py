@@ -317,7 +317,7 @@ def test_tells_the_arm_how_much_room_is_beside_the_robot(caller):
     scene, c, told, why = table(0.0) + beside("door", 0.55, -1), caller(), [], []
     c.me.create_subscription(String, "l2/table_space/state", lambda m: why.append(m.data), 10)
     c.spin(lambda: why and why[-1] == "stands at no table to which it has driven itself")
-    way, now = come(scene, edge=(-1.0 + STAND, 0.0)), clouds(at(-STAND, scene), number=8)
+    way, now = come(scene, edge=(-1.0 + STAND, 0.0), when=time.monotonic()), clouds(at(-STAND, scene), number=8)
     c.node.stands = (-1.0, 0.0, 0.0), STAND, way
     pub, asked = c.me.create_publisher(PointCloud2, "l2/surroundings", 5), time.time()
     c.me.create_subscription(PolygonStamped, "l2/table_space", told.append, 10)
@@ -337,7 +337,12 @@ def test_tells_the_arm_how_much_room_is_beside_the_robot(caller):
     x, y = zip(*((p.x, p.y) for p in told[-1].polygon.points))
     assert len(x) == 4 and max(y) == pytest.approx(0.80) and 0.52 < -min(y) <= 0.55
     assert max(x) == pytest.approx(STAND) and min(x) == pytest.approx(-0.51, abs=0.03)
-    before = len(told)
+    seen, before = list(way.way), len(told)
+    way.way.clear()
+    way.way.extend((where, points, when - 400) for where, points, when in seen)     # after more than 5 minutes that counts no more,
+    c.node.looked_at -= 30                                                          # also while somebody goes on asking
+    look(-1.0, 6)
+    assert why[-1] == "nobody has looked beside the robot" and len(told) <= before + 1
     look(-0.96, 8)                                  # nobody knows what is beside it there
     assert why[-1] == "the robot has moved" and len(told) <= before + 1
     c.ask()
