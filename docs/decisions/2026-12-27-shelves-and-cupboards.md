@@ -39,7 +39,7 @@ Simulation, 2026-12-27. Nothing has been checked on the robot.
 
 - 40 of 40 calculated drives to shelves and 40 of 40 to cupboards with an open door: the right board, the right place, at most 1.6 degrees askew, straight back ([series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke)). Tables, worktops, and 35 kinds of trouble go as before.
 - With the 15 cm the arm has at least 35 cm beside its shoulder at 30 of these 40 cupboards instead of 7, and at none less than 25 cm, where it would stay, instead of 19.
-- 3000 calculated visits by somebody who steps beside the robot: no false alarm, and nobody nearer than 0.56 m to its middle in the room that the arm hears of ([numbers](../../tools/lidar_study/results/tischanfahrt.md#jemand-tritt-neben-ihn)).
+- 3000 calculated visits by somebody who steps beside the robot: no false alarm, and nobody nearer than 0.60 m to its middle in the room that the arm hears of ([numbers](../../tools/lidar_study/results/tischanfahrt.md#jemand-tritt-neben-ihn)).
 - In the whole software, with the arm's own reader, edge and room are right at a cupboard with either arm and at the kitchen table ([README](../../src/homemy_l2/README.md#table-approach)).
 
 ## Risks and Rollback

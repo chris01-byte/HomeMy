@@ -97,10 +97,10 @@ Was neben und hinter den Schultern liegt, weiß HomeMY nur vom Heranfahren. Seit
 | | Ergebnis |
 | --- | --- |
 | Fehlalarme, bevor jemand kommt | 0 in 90 000 Umläufen |
-| Körper nirgends in dem Platz, der dem Arm gemeldet wird | 2994 von 3000 |
-| Die übrigen 6 | erst mehr als 56 cm neben der Mitte des Roboters. Dort ist der Arm selten: höchstens 71 cm, meistens unter 36 cm |
+| Körper nirgends in dem Platz, der dem Arm gemeldet wird | 2996 von 3000 |
+| Die übrigen 4 | erst mehr als 60 cm neben der Mitte des Roboters. Dort ist der Arm selten: höchstens 71 cm, meistens unter 36 cm |
 | So viel kleiner als nötig ist der gemeldete Platz | im Mittel 15 cm, in 9 von 10 Fällen höchstens 25 cm |
-| Doppeltes Rauschen, jede Kante mit Punkten in der Luft, jeder siebte Strahl verloren (300 Anfahrten) | 0 Fehlalarme, 298 von 300 |
+| Doppeltes Rauschen, jede Kante mit Punkten in der Luft, jeder siebte Strahl verloren (300 Anfahrten) | 0 Fehlalarme, 299 von 300 |
 | Rechenzeit | 0,5 ms je Umlauf |
 
 Ohne die Regel, dass sechs Strahlen nebeneinander auf ihn treffen müssen, gab es mit diesem LiDAR in 3 von 100 Umläufen Fehlalarm.

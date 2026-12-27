@@ -191,7 +191,7 @@ the way it has looked past many places at which nothing stood, or the robot itse
 in one of them now, somebody has come: walls, chairs, and table legs never were such a place, and what a scanner measures in the air
 right beside an edge are single points. If only one leg is seen beside a blind sector, the other one is expected in there, and
 whoever goes into one is believed to stand there until he comes out again, for a minute at most.
-3000 calculated visits: no false alarm, and nobody nearer than 0.56 m to the robot's middle in the room that the arm hears of
+3000 calculated visits: no false alarm, and nobody nearer than 0.60 m to the robot's middle in the room that the arm hears of
 ([numbers](../../tools/lidar_study/results/tischanfahrt.md#jemand-tritt-neben-ihn)).
 
 ## Table approach

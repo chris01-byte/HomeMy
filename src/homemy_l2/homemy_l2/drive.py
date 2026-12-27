@@ -116,7 +116,7 @@ class Scanner:
     """The masked scan of the STL-27L, as the topic scan_masked delivers it. Taken in one moment."""
 
     def __init__(self, noise=0.01, seed=0, edges=0.0, lost=0.0):
-        """edges: how often a ray right beside an edge ends in the air, somewhere between the edge and what stands behind it.
+        """edges: how often each of the two rays on both sides of an edge ends in the air, between the edge and what stands behind it.
 
         lost: how often a ray brings nothing back.
         """
@@ -130,11 +130,12 @@ class Scanner:
         """scene: something with cast(origins, directions) in base_footprint."""
         ranges = scene.cast(np.broadcast_to(np.array(SCANNER), self.rays.shape), self.rays)
         if self.edges:
-            true = ranges.copy()
-            for beside in (-2, -1, 1, 2):
-                other = np.roll(true, beside)
-                hit = np.isfinite(true) & np.isfinite(other) & (self.rng.random(BEAMS) < self.edges)
-                ranges[hit] = true[hit] + self.rng.random(hit.sum()) * (other[hit] - true[hit])
+            true = np.where(np.isfinite(ranges), ranges, np.nan)
+            near = np.array([np.roll(true, beside) for beside in (-2, -1, 1, 2)])
+            most = np.nan_to_num(np.abs(near - true)).argmax(axis=0)            # what lies furthest before or behind it is across the edge
+            other = near[most, np.arange(BEAMS)]
+            hit = np.isfinite(true) & np.isfinite(other) & (self.rng.random(BEAMS) < self.edges)
+            ranges[hit] += self.rng.random(hit.sum()) * (other[hit] - true[hit])
         ranges = ranges + self.rng.normal(0, self.noise, BEAMS)
         ranges[self.blind] = np.nan
         if self.lost:

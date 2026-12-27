@@ -43,6 +43,16 @@ def look(newcomers, boxes, stamp=100.0):
     return newcomers.look(scan(boxes, -STAND, stamp))
 
 
+def test_the_simulated_scanner_is_as_rough_on_both_sides_of_an_edge():
+    """Nearly all points in the air lay on one side, and every number from it was too good (found by the driving session, 2026-12-27)."""
+    boxes = Boxes([((-0.6, 0.9, 0.0), (-0.3, 1.0, 1.0)), ((-3.0, 2.0, 0.0), (3.0, 2.1, 2.5))])          # a box, and a wall behind it
+    true, rough = Scanner(noise=0.0).scan(boxes, 0.0).ranges, Scanner(noise=0.0, edges=0.5)
+    edge = np.flatnonzero(true < 1.3)[0]                    # the first ray that ends on the box, the one before on the wall
+    there = slice(edge - 4, edge + 4)
+    in_the_air = np.mean([np.abs(rough.scan(boxes, 0.0).ranges[there] - true[there]) > 0.03 for _ in range(400)], axis=0)
+    assert in_the_air == pytest.approx([0, 0, 0.5, 0.5, 0.5, 0.5, 0, 0], abs=0.1)
+
+
 FURNITURE = {
     "a table": [], "a wall": [((-3.0, 0.55, 0.0), (0.7, 0.65, 2.5))], "an open door": [((-0.55, -0.57, 0.10), (0.0, -0.55, 2.0))],
     "a chair": [((x, y, 0.0), (x + 0.03, y + 0.03, 0.43)) for x in (-0.5, -0.15) for y in (0.45, 0.80)],
@@ -181,7 +191,7 @@ def visit(seed):
     """(scans in which it sees somebody although nobody has come, m beside the robot's middle at which somebody's trunk is inside the room
     that the arm hears of; inf: nowhere).
 
-    2026-12-27, seeds 0 to 2999: in none of 90000 scans, and in 6 visits, there more than 0.56 m beside it."""
+    2026-12-27, seeds 0 to 2999: in none of 90000 scans, and in 4 visits, there more than 0.60 m beside it."""
     chance = np.random.default_rng(seed)
     side = chance.choice([-1, 1])
     world = World(chance.uniform(-1.3, -0.9), side * (SHOULDER + OUTWARD) + chance.uniform(-0.2, 0.2), chance.uniform(-15, 15), seed=seed,
