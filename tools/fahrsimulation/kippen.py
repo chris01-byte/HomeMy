@@ -7,9 +7,10 @@ So halten sie bei jedem Stromausfall der Motoren und beim Not-Halt, denn das Get
 ihnen stützt nichts. Entscheidend ist, wie stark beide Arme samt Last nach vorn ziehen: Gewicht mal Weg nach vorn, ab der
 Robotermitte, in kg·m. Die Gewichte stehen in src/homemy_simulation/config/mass_model.yaml und sind geschätzt.
 
---stuetze       mm über dem Boden, so hoch endet eine Stütze vorn unter der Bodenplatte, 18 cm vor der Mitte und 20 cm breit; 0: keine
+--stuetze       mm über dem Boden, so hoch endet eine Stütze vorn unter der Bodenplatte, 18 cm vor der Mitte und 20 cm breit; 0: keine.
+                Nur zum Vergleich: HomeMY bekommt vorerst keine
 --akku-zurueck  cm, um die Akku und PC weiter hinten sitzen als geplant
-Ergebnis und Entscheidung: docs/decisions/2026-12-27-front-support-against-falling.md
+Ergebnis und Entscheidung: docs/decisions/2026-12-27-arms-rule-against-falling.md
 """
 import argparse
 import copy
@@ -82,7 +83,7 @@ def main():
     if wahl.stuetze:
         mujoco_world.SLICES += ((wahl.stuetze / 1000, 0.038, 0.006, 0.100, 0.0, 0.182),)
     print(f"{'Arme ziehen nach vorn':24s}{'Schwerpunkt':>16s}{'fällt gerechnet ab':>20s}   Halt aus 0,12 / 0,20 / 0,30 m/s")
-    for zug in (None, 1.0, 1.5, 2.0, 2.6):
+    for zug in (None, 1.0, 1.5, 2.0, 2.4):
         modell = gewichte(tabelle, zug, wahl.kg, wahl.akku_zurueck / 100)
         dahinter, grenze = gerechnet(modell, geometrie["design_to_base_link_x"])
         halte = [halt(home, geometrie, modell, tempo) for tempo in (0.12, 0.20, 0.30)]
