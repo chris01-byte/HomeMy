@@ -72,7 +72,7 @@ Mit halogenfreiem Kleber, nur seitlich, nie über die Ventile: `C312`, `C313`, `
 | 7 Stopp | `J22` | 3 einzeln isolierte Adern, keine Flachleitung, eigene Hülle, nie bei 42 V oder 24 V |
 | 8 Fühler | `J14`, `J15` | je 2 × 0,25 mm², bis zum Fühlerkopf einzeln isoliert, getrennt von `J12` |
 | 9 CAN | `J16`, `J17` | AWG 26, Isolierung höchstens 1,0 mm, CAN_H und CAN_L verdrillt |
-| 10 Lift 24 V | Lift-Wandler zu beiden Liftmotoren | 2 × 2,5 mm² bis kurz vor die Motoren, dünner nur das letzte Stück zum Motorstecker: Im Kurzschluss liefert der Wandler laut Datenblatt bis 25 A |
+| 10 Lift 24 V | Lift-Wandler zu beiden Liftmotoren | 2 × 2,5 mm² bis kurz vor die Motoren, dünner nur das letzte Stück zum Motorstecker, kurz, zugentlastet und nicht im bewegten Teil des Kabels: Im Kurzschluss liefert der Wandler laut Datenblatt bis 25 A, und es gibt dort keine Sicherung (Entscheidung 2026-12-26) |
 
 - Alle Leitungen innerhalb von 50 mm am Träger abfangen, nicht nach oben ziehen: Die Stecker `J7` bis `J18` hängen nur an ihren Lötstiften.
 - Leitungen über Lift und Gelenke: schleppkettentauglich, kleinsten Biegeradius einhalten, an beiden Enden zugentlastet; zweimal im Jahr Durchgang unter Bewegung prüfen.
