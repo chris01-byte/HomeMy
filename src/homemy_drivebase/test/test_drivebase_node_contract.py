@@ -115,7 +115,7 @@ class Watch:
     def told(self, _now, left_rpm, right_rpm):
         self.heard.append((left_rpm, right_rpm))
 
-    def measured(self, _now, _left, _right):
+    def measured(self, _now, _left, _right, _took_s):
         return self.blames
 
     def forget(self):
@@ -790,7 +790,7 @@ class NodeSafetyContractTests(unittest.TestCase):
                 node._read_encoder_pair = lambda: ('links', 'rechts')
                 faults, failed, pairs = [], [], []
                 node._mark_bus_fault, node._encoder_failure = faults.append, failed.append
-                node._accept_encoder_pair = lambda pair, at: pairs.append(pair)
+                node._accept_encoder_pair = lambda pair, at, took_s: pairs.append(pair)
                 node._poll_encoder_feedback()
                 self.assertEqual((faults, len(pairs)), (fault, accepted))
                 self.assertEqual(failed, ['rampen_nicht_lesbar'] if start_speed is None else [])

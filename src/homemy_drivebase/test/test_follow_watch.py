@@ -122,6 +122,32 @@ def test_a_motor_that_is_dead_from_the_start_is_found():
     assert which == "both" and at < 2.7
 
 
+@pytest.mark.parametrize("name, index", [("left", 0), ("right", 1)])
+def test_a_busy_computer_between_two_answers_is_no_motor_in_alarm(name, index):
+    """Both turned at 125 rpm as told, and the order ended because "a motor does not follow" (GitHub, 2026-12-26). One round of questions
+    had taken so long that one counter was much older than the time in the middle of it."""
+
+    def rounds(slow, knows, dies_at=math.inf):
+        """The first blame. slow: so long takes the round at 2.0 s, and so much older is the counter that was read first."""
+        watch, begins, turned = FollowWatch(SETTLE_S), 1.0, lambda t: 125.0 / 60.0 * t
+        watch.told(0.0, 125.0, 125.0)
+        while begins < 4.0:
+            took = slow if abs(begins - 2.0) < 0.03 else 0.01
+            read = [begins + took, begins + took]
+            read[index] = begins
+            counters = [turned(t) for t in read]
+            counters[index] = min(counters[index], turned(dies_at))
+            if found := watch.measured(begins + took / 2.0, *counters, *([took] if knows else [])):
+                return begins + took, found
+            begins += took + 0.05
+        return None
+
+    assert rounds(0.2, knows=False) == (pytest.approx(2.2, abs=0.03), name)              # as it was
+    assert all(rounds(slow, knows=True) is None for slow in (0.01, 0.05, 0.1, 0.2, 0.4))
+    at, found = rounds(0.01, knows=True, dies_at=3.0)
+    assert found == name and at < 3.25                                      # and one that really stands is found as soon as before
+
+
 def test_a_motor_that_turns_the_wrong_way_is_found():
     watch = FollowWatch(SETTLE_S)
     watch.told(0.0, 60.0, 60.0)

@@ -1281,13 +1281,14 @@ class BaseHardware(Node):
 
         read_started = time.monotonic()
         pair = self._read_encoder_pair()
-        sample_time = (read_started + time.monotonic()) / 2.0
+        read_s = time.monotonic() - read_started
+        sample_time = read_started + read_s / 2.0
         if pair is None:
             self._encoder_failure("baseline_nicht_lesbar")
             return False
         # Beim ersten Start und nach einem Stromausfall der Motoren entsteht
         # nur die Baseline. Sonst holt diese Probe den Weg der Luecke nach.
-        self._accept_encoder_pair(pair, sample_time)
+        self._accept_encoder_pair(pair, sample_time, read_s)
         if self.encoder_connection_initialized:
             self.modbus_read_failures = 0
         return self.encoder_connection_initialized
@@ -1300,7 +1301,8 @@ class BaseHardware(Node):
             return
         self.encoder_last_poll = read_started
         pair = self._read_encoder_pair()
-        sample_time = (read_started + time.monotonic()) / 2.0
+        read_s = time.monotonic() - read_started
+        sample_time = read_started + read_s / 2.0
         if pair is None:
             self._encoder_failure("encoderpaar_nicht_lesbar")
             return
@@ -1313,11 +1315,11 @@ class BaseHardware(Node):
             if not kept:
                 self._mark_bus_fault('motoren_waren_stromlos')
                 return
-        self._accept_encoder_pair(pair, sample_time)
+        self._accept_encoder_pair(pair, sample_time, read_s)
         if self.encoder_feedback_ok:
             self.modbus_read_failures = 0
 
-    def _accept_encoder_pair(self, pair, timestamp):
+    def _accept_encoder_pair(self, pair, timestamp, read_s):
         left, right = pair
         update = self.encoder_tracker.update(
             left.position_u32, right.position_u32, timestamp)
@@ -1354,7 +1356,7 @@ class BaseHardware(Node):
         self.encoder_connection_initialized = self.encoder_feedback_ok
         self.feedback_ok = self.encoder_feedback_ok
         if update.accepted:
-            which = self.follow_watch.measured(timestamp, self.turns_left, self.turns_right)
+            which = self.follow_watch.measured(timestamp, self.turns_left, self.turns_right, read_s)
             if which is not None:
                 self._motor_does_not_follow(which)
 

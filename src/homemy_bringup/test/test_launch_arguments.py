@@ -14,7 +14,7 @@ from collections import defaultdict
 
 import yaml
 from launch import LaunchContext
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import get_launch_description_from_python_launch_file
 from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
 from launch_ros.actions import Node
@@ -86,6 +86,9 @@ def programs_that_read(file, entities, context):
         elif isinstance(entity, Node):
             if file in evaluate_parameters(context, entity._Node__parameters):
                 names.add(entity._Node__node_name)
+        elif isinstance(entity, (GroupAction, OpaqueFunction)):                       # the L2 is in one of each
+            inside = entity.get_sub_entities() if isinstance(entity, GroupAction) else entity.execute(context)
+            names |= programs_that_read(file, inside or [], context)
         elif isinstance(entity, IncludeLaunchDescription):
             inside = LaunchContext()
             inside.launch_configurations.update(context.launch_configurations)
@@ -103,7 +106,7 @@ def test_every_section_of_the_local_file_reaches_its_program(tmp_path):
     file = tmp_path / "robot_local.yaml"
     file.write_text(template.read_text())
     context = LaunchContext()
-    context.launch_configurations["robot_params_file"] = str(file)
+    context.launch_configurations.update(robot_params_file=str(file), use_l2="true", l2_arms="false")
     profile = get_launch_description_from_python_launch_file(str(SRC / "homemy_bringup" / "launch" / "robot.launch.py"))
     readers = programs_that_read(file, profile.entities, context)
     assert set(yaml.safe_load(template.read_text())) - {"homemy_robot_local"} <= readers, readers

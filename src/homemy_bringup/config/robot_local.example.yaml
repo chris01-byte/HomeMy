@@ -75,6 +75,29 @@ scan_mask:
     # sector_end_deg: [76.1, 137.9, 160.1, -72.9, -126.9, -157.2]
     # margin_deg: 1.5
 
+# ---------------------------------------------------------------- Unitree L2
+# Plan: hardware/l2-mount/INBETRIEBNAHME.md. Gilt nur, wenn er läuft (use_l2:=true).
+l2_driver:
+  ros__parameters:
+    note: "siehe Kommentare"
+    # Nur ändern, wenn das Heimnetz selbst 192.168.1.x benutzt: neue Adressen
+    # für den Sensor und für den Netzwerkanschluss des PC, an dem er hängt
+    # lidar_ip: 192.168.1.62
+    # host_ip: 192.168.1.2
+
+stop_latch:
+  ros__parameters:
+    note: "siehe Kommentare"
+    # NUR in den Stufen D3 und D4: Nach jedem Halt öffnet ihn ein Mensch.
+    # Danach die Zeile wieder auskommentieren.
+    # self_release_after: 0.0
+
+table_approach:
+  ros__parameters:
+    note: "siehe Kommentare"
+    # Höchste Arbeitsfläche, an die er fährt, in Metern
+    # highest: 0.93
+
 # ------------------------------------------------------------------------ IMU
 # Vertrag: contracts/hardware/imu-commissioning.md
 yaw_rate:

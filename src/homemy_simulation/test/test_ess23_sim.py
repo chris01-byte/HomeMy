@@ -177,3 +177,25 @@ def test_a_plug_that_was_out_brings_a_new_device(tmp_path):
             new.close()
     finally:
         os.close(held)
+
+
+def test_the_counter_goes_on_while_the_simulation_is_busy():
+    """The wheels were worked out 0.1 s late on a slow computer. The counter had stood and then leapt, and the driver ended the order because
+    a motor did not follow (GitHub, 2026-12-26). A real counter waits for nobody. Both halves of the position belong to one moment."""
+
+    bus = Ess23Bus([Ess23Motor(1)])
+    motor = bus.motors[1]
+    motor.position_counts, motor.counts_per_s, motor.fed_at = 0xFFFF, 2000.0, time.monotonic() - 0.1
+
+    def position():
+        reply = bus.feed(request(1, 0x03, REG_POSITION, 2))
+        return int.from_bytes(reply[3:7], "big")
+
+    first = position()
+    assert 0xFFFF + 190 < first < 0xFFFF + 260
+    time.sleep(0.05)
+    assert first + 90 < position() < first + 200
+    motor.fed_at -= 5.0                                                     # when nothing comes at all, it stands after 0.5 s
+    assert position() == 0xFFFF + 1000
+    motor.counts_per_s, motor.fed_at = 0.0, time.monotonic()
+    assert position() == 0xFFFF

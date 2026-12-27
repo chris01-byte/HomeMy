@@ -70,6 +70,7 @@ SLIPPED = math.radians(15)      # one edge turned further than this is an outlie
 ASKEW, FACING = math.radians(35), math.radians(10)      # turned away further than this from the place it first turns to it
 HELD = 3.0                      # s without progress at the table: the stop zone holds it, close enough or not
 AGAIN = 0.45                    # m it goes back for another try
+ASIDE = 0.65                    # m before the edge there is room to come onto its line along it and to turn square after that
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
 TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
@@ -121,6 +122,7 @@ class EdgeTrack:
 
     def __init__(self):
         self.seen = deque()                     # of Seen
+        self.close = None                       # its direction as measured close to it, for the next try
         self.refused = deque()                  # the same, those that did not fit, since the last one that did
 
     def add(self, at, where, edge):
@@ -150,6 +152,8 @@ class EdgeTrack:
         seen = tops if len(tops) >= SURE else self.seen
         first = seen[0].direction
         direction = first + float(np.median([wrap(edge.direction - first) for edge in seen]))
+        if self.close is not None and abs(wrap(direction - self.close)) < SLIPPED:
+            direction = self.close              # from further away it may look askew, every time anew
         c, s = math.cos(direction), math.sin(direction)
         return (self.seen[-1].at, direction, float(np.median([c * edge.on[0] + s * edge.on[1] for edge in seen])),
                 float(np.median([edge.height for edge in seen])))
@@ -171,6 +175,7 @@ class TableApproach:
         self.top_at = -math.inf                 # when it last saw the top of the table, not only its front
         self.best, self.best_at = None, None
         self.tries, self.away, self.at_table = 0, 0.0, False
+        self.askew = None                       # rad that it stood askew when it began to leave
         self.unseen = False                     # gave up because there was no edge to work at
         self.out_of_reach = False               # gave up because the arm cannot reach the object from here
         self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it does not look for that
@@ -228,6 +233,8 @@ class TableApproach:
     def on_edge(self, at, where, edge, why=""):
         """An edge measured at this time and seen from here (x, y, yaw), or None and the reason. Called for every cloud."""
         self.cloud_at = at
+        if edge is not None and not math.isfinite(edge.distance + edge.angle):
+            edge, why = None, "the edge has no place"
         if edge is not None and not edge.top and (self.state not in FAR_AWAY or at - self.top_at < WINDOW):
             edge, why = None, "no table top behind the edge"        # closer it must see the top, and then it counts more
         elif edge is not None and edge.top:
@@ -255,7 +262,7 @@ class TableApproach:
 
     def leave(self, now):
         """Back until the robot can turn, the arm still in its pose for carrying at a table."""
-        self.away = self.limits.away
+        self.away, self.askew = self.limits.away, None
         self._go("goes back", now)
 
     def update(self, now, where):
@@ -343,6 +350,9 @@ class TableApproach:
 
     def _drive(self, now, where):
         limits, (distance, beside, turned) = self.limits, self.errors(where)
+        # It turns around its axle, ahead of the shoulders: so far away it stands once it is square.
+        if distance + AXLE * (1 - math.cos(turned)) < limits.away_least - 0.02 and (abs(turned) >= HOLD or abs(beside) > limits.beside):
+            return self._again(now, distance, "too close to turn here")     # on its way back it would turn here again
         left = max(0.0, distance - limits.straight)
         # Far away it aims at the middle. Where the straight part begins it does not turn aside for a few centimetres.
         off_line = abs(beside) > limits.beside * (0.6 if left < 0.15 else 0.2)
@@ -371,6 +381,7 @@ class TableApproach:
         distance, _, turned = self.errors(where)
         left, fresh = distance - self.limits.stop, self.track.fresh(now)
         if left <= 0.01:
+            self.track.close = None                                 # it is close now
             return self._go("checks the place", now)
         if self._waited(now, left) > self.limits.patience:
             return self._give_up(now, "something is in the way" if fresh else self.no_edge, not fresh)
@@ -393,9 +404,9 @@ class TableApproach:
             return self._give_up(now, why, out_of_reach=True)
         if abs(beside) > limits.beside:
             return self._again(now, distance, f"{100 * beside:.0f} cm beside the line")
-        if not square and self.tries < limits.tries - 1:
+        if not square:
             return self._again(now, distance, "not square to the edge")
-        return self._go("creeps to the table" if square else "turns square", now)       # the last time rather here than not at all
+        return self._go("creeps to the table", now)
 
     def _turn(self, now, where):
         *_, turned = self.errors(where)
@@ -421,16 +432,19 @@ class TableApproach:
         self.tries += 1
         if self.tries >= self.limits.tries:
             return self._give_up(now, why)
-        self.away, self.at_table = distance + AGAIN, False
+        self.away, self.at_table, self.track.close = distance + AGAIN, False, self.track.value()[1]
         return self._go("goes back to try again", now, why)
 
     def _back(self, now, where):
         """The latch lets it go back only the way it came, and only while the rear is free."""
-        distance, trying = self.errors(where)[0], self.state == "goes back to try again"
+        (distance, _, turned), trying = self.errors(where), self.state == "goes back to try again"
         waited = self._waited(now, -distance)
         if distance >= self.away - OVERRUN:
             return self._go("looks for the edge" if trying else "is away", now)
-        if waited > HELD and distance > (self.limits.stop - 0.02 if trying else self.limits.away_least):
+        self.askew = turned if self.askew is None else self.askew
+        if not trying and distance > self.limits.away_least and abs(wrap(turned - self.askew)) > math.radians(self.limits.turned_deg):
+            return self._go("is away", now, "its way turns here")       # what the arm holds may still be over the edge
+        if waited > HELD and distance > (ASIDE if trying else self.limits.away_least):
             # Its known way ends here. Trying again it now goes sideways along the edge.
             return self._go("looks for the edge" if trying else "is away", now)
         if self.ahead and waited > HELD and distance > TURNS:       # better than to stand there for good

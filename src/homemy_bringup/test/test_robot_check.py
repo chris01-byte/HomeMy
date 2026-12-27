@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from homemy_bringup.robot_check import GATE, IMU, ORDERS, SIDES, per_second, report
+from homemy_bringup.robot_check import CLOSED, GATE, IMU, L2_PROGRAMS, LATCH, ORDERS, SIDES, per_second, report
 
 SRC = Path(__file__).resolve().parents[2]
 LOCKED = {
@@ -67,6 +67,21 @@ def test_what_is_wrong_is_said_in_words():
     assert lines({}, link=False)["Controller"] == "wird NICHT gehört"
 
 
+def test_the_l2_has_a_line_only_when_it_is_switched_on():
+    """Its latch was closed until a person opens it, and the table named only the mapping mode and the scan (L2 session, 2026-12-26)."""
+
+    def said(latch, **programs):
+        table = [line for line in report(LOCKED, {}, True, latch, programs) if line.startswith("L2")]
+        return table[0][15:] if table else None
+
+    assert said(None) is None
+    well = dict(l2_driver=(True, "ok"), l2_filter=(True, "obstacles without robot and floor"))
+    assert said("open", **well) == "Riegel offen, Treiber in Ordnung, Filter in Ordnung"
+    assert said("closed: start; needs a person", **well).startswith("Riegel zu (seit dem Start, ein Mensch muss ihn öffnen), Treiber")
+    assert said("closed: something new; waits for: a word", l2_driver=(False, "no packets")) == (
+        "Riegel zu (something new, waits for: a word), Treiber no packets, Filter meldet sich nicht")
+
+
 def test_it_knows_every_reason_that_the_programs_give():
     """A word that nobody has translated is shown as it is; the common ones must not be."""
 
@@ -78,3 +93,6 @@ def test_it_knows_every_reason_that_the_programs_give():
     assert {key for key in SIDES if f"'{key}'" not in drive} == set()
     yaw = "".join(path.read_text() for path in (SRC / "homemy_state_estimation" / "homemy_state_estimation").glob("*.py"))
     assert {key for key in IMU if f'"{key}"' not in yaw} == set()
+    l2 = {path.name: path.read_text() for path in (SRC / "homemy_l2" / "homemy_l2").glob("*.py")}
+    assert f'"{LATCH[1:]}"' in l2["latch_node.py"] and all(f'"{name}: ' in l2[name.removeprefix("l2_") + "_node.py"] for name in L2_PROGRAMS)
+    assert {key for key in CLOSED if key.rpartition(": ")[2] not in l2["latch.py"] + l2["latch_node.py"]} <= {"stopped: stop_zone"}
