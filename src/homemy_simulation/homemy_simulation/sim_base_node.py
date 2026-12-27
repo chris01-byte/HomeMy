@@ -56,6 +56,7 @@ import yaml
 from geometry_msgs.msg import PoseStamped, TransformStamped, Twist
 from nav_msgs.msg import Odometry
 from rcl_interfaces.msg import SetParametersResult
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu, JointState, LaserScan
@@ -683,7 +684,7 @@ def main(args=None) -> None:
     node = None
     try:
         node = SimBase()
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:

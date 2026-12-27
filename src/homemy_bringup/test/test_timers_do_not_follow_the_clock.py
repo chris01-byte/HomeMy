@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 import rclpy
 from rclpy.clock import Clock, ClockType
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 
@@ -35,14 +37,15 @@ def test_every_timer_names_a_clock_of_its_own():
     assert not [where for where, named in found.items() if not named]
 
 
+@pytest.mark.parametrize("kind_of_executor", [SingleThreadedExecutor, EventsExecutor])
 @pytest.mark.parametrize("clock, calls", [(None, 0), (Clock(clock_type=ClockType.STEADY_TIME), 5)])
-def test_only_a_steady_timer_goes_on_while_the_clock_stands(clock, calls):
+def test_only_a_steady_timer_goes_on_while_the_clock_stands(clock, calls, kind_of_executor):
     """The reason for the rule: with simulated time and nobody who sends it, the clock stands as it does after a step back."""
 
     context = rclpy.Context()
     rclpy.init(context=context)
     node = Node("steady_or_not", context=context, parameter_overrides=[Parameter("use_sim_time", value=True)])
-    executor, called = rclpy.executors.SingleThreadedExecutor(context=context), []
+    executor, called = kind_of_executor(context=context), []
     executor.add_node(node)
     try:
         node.create_timer(0.05, lambda: called.append(1), clock=clock)

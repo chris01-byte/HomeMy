@@ -13,6 +13,7 @@ from typing import Optional
 
 import rclpy
 from rclpy.clock import Clock, ClockType
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy,
@@ -211,7 +212,7 @@ def main(args: Optional[list[str]] = None) -> None:
     node: Optional[MappingModeManager] = None
     try:
         node = MappingModeManager()
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:
