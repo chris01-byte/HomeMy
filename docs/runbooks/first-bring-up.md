@@ -333,6 +333,8 @@ Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus ein
 
 **Gerade über Türschwellen fahren** und erst wieder lenken, wenn die beiden Rollen hinten darüber sind. Wer auf der Schwelle auf der Stelle dreht, stellt sie quer: In der Simulation drehte dann ein Rad eine halbe Minute durch, und zweimal streifte ein Arm das offene Türblatt (2 von 168 Kartierfahrten).
 
+**Glas und Spiegel bis zum Boden zuerst abkleben:** ein heller Streifen Klebeband in 16 cm Höhe, so hoch misst der kleine LiDAR. Ohne ihn sieht er die Scheibe höchstens von vorn. HomeMY kann sie dann für offen halten und bis davor fahren.
+
 **In jeden Raum ganz hineinfahren und bis etwa 1 m vor jeden Tisch**, an dem HomeMY später arbeiten soll, nicht nur durch die Tür hineinschauen. Was der Laser beim Kartieren nicht sah, kennt die Karte nicht. In der Simulation verlor der Roboter dann schon in der Tür zu so einem Raum das Vertrauen in seine Lage und blieb stehen, und nach einem Neustart am Tisch fand er sich nicht wieder. Von Hand gibt es keinen Kollisionsschutz: Durch enge Türen (unter 75 cm) in kurzen Tippern fahren, links und rechts bleiben bei 68 cm nur 3 cm.
 
 **Solange der L2 nicht schützt, „Hinfahren“ nur dort, wo nichts über dem Boden in den Weg ragt:** keine Tischplatte, kein Stuhl, kein Regalbrett, keine offene Schublade. Der kleine LiDAR sieht nur, was in 16 cm Höhe steht, von einem Tisch also die Beine. In der Simulation fuhr der Roboter ohne den L2 in eine offene Schublade ([Entscheidung](../decisions/2026-12-23-l2-in-navigation.md)). Besser vorher den L2 in Betrieb nehmen: Er hat einen [eigenen Plan](../../hardware/l2-mount/INBETRIEBNAHME.md), und dessen Stufen D1 bis D3 gehen schon nach Abschnitt 1, ohne Motoren.

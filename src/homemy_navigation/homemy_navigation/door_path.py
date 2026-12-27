@@ -1829,6 +1829,19 @@ class DoorPath:
         self.wedged = False                             # nothing leads out of there forwards: only back on its own way
         self.turns_behind: Optional[tuple] = None       # (door, along): it goes on through that one first, to turn round from there on
 
+    def other_walls(self, walls: np.ndarray) -> None:
+        """Something of the map is gone, or back again (gone.py). The robot goes on from where it is: only the doors that it has not measured yet
+        are looked for anew on the same path. What the LiDAR has measured stays, whatever the map says, and so does what lies behind."""
+
+        self.walls = np.asarray(walls, dtype=float).reshape(-1, 2)
+        if self.path is None:
+            return
+        known, before = [p for p in self.passages if p.passed or p.seen is not None], self.passages
+        ahead = [d for d in doors_on(self.path, self.walls, self.half_cell, self.limits) if apart(d, *(p.door for p in known))]
+        self.passages = known + [next((p for p in before if p.door == d), None) or Passage(d, cell=2 * self.half_cell, out=self._remembered(d)) for d in ahead]
+        self.passages.sort(key=lambda p: int(np.hypot(*(self.fine - (p.door.x, p.door.y)).T).argmin()))
+        self.renew = self.renew or [id(p) for p in self.passages] != [id(p) for p in before]
+
     def set_path(self, path, robot=None, scan: Optional[np.ndarray] = None) -> None:
         path = np.asarray(path, dtype=float).reshape(-1, 2)
         if self.planned is not None and np.array_equal(self.planned, path):
