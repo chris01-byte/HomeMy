@@ -9,7 +9,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rcl_interfaces.srv import GetParameters, SetParameters
-from rclpy.parameter import Parameter
+from rclpy.parameter import Parameter, parameter_value_to_python
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Joy
@@ -139,6 +139,9 @@ class Driven(Robot, Track):
     das Steuerkreuz und die Bewegungsfreigabe. Endet es, kommt von hier kein Befehl mehr, und der Roboter steht."""
 
     CONTROLLER = "/teleop_twist_joy_node"       # macht sonst aus dem Steuerkreuz den Fahrbefehl
+    # So schweigt es: Es verlangt eine zweite Taste, und die gibt es nicht. Mit dem ersten Wert allein führe der Roboter mit L1 und mit R1,
+    # der Taste für schnelles Fahren, am Schutz vorbei (Fund der Simulations-Sitzung, 27.12.2026).
+    QUIET = {"require_enable_button": True, "enable_button": 99, "enable_turbo_button": -1}
 
     def __init__(self, more=()):
         super().__init__(more)
@@ -222,11 +225,10 @@ class Driven(Robot, Track):
             raise Trouble("Das Programm für den Controller antwortet nicht. Läuft das Startprofil?")
         return answer.result()
 
-    def _controller(self, speaks):
-        """Das Programm für den Controller still stellen: Es verlangt dann eine zweite Taste. Oder zurück wie vorher."""
-        wish = Parameter("require_enable_button", value=not speaks).to_parameter_msg()
+    def _controller(self, values):
+        wish = [Parameter(name, value=value).to_parameter_msg() for name, value in values.items()]
         client = self.node.create_client(SetParameters, self.CONTROLLER + "/set_parameters")
-        return self._settings(client, SetParameters.Request(parameters=[wish])).results[0].successful
+        return all(result.successful for result in self._settings(client, SetParameters.Request(parameters=wish)).results)
 
     def alone(self):
         """Der L2 darf noch nicht laufen, alles andere muss, und das Steuerkreuz gehört ab jetzt diesem Programm."""
@@ -239,11 +241,13 @@ class Driven(Robot, Track):
             raise Trouble(LOCKED)
         if self.gate.get("mode") != "mapping":
             raise Trouble("Der Kartiermodus ist aus. In der App einschalten, dann noch einmal.")
-        names = ["axis_linear.x", "axis_angular.yaw", "scale_linear.x", "scale_angular.yaw"]
+        names = ["axis_linear.x", "axis_angular.yaw", "scale_linear.x", "scale_angular.yaw", *self.QUIET]
         found = self._settings(self.node.create_client(GetParameters, self.CONTROLLER + "/get_parameters"), GetParameters.Request(names=names))
-        # Zuerst merken, dann übernehmen: So gibt es close() auch zurück, wenn dazwischen jemand Strg+C drückt.
-        self.pad = {name: value.integer_value if name.startswith("axis") else value.double_value for name, value in zip(names, found.values)}
-        if not self._controller(speaks=False):
+        found = dict(zip(names, map(parameter_value_to_python, found.values)))
+        if self.QUIET.items() <= found.items():
+            raise Trouble("Das Steuerkreuz ist noch vom letzten Mal stumm. Das Startprofil neu starten, dann noch einmal.")
+        self.pad = found                # zuerst merken, dann übernehmen: So gibt es close() auch nach einem Strg+C dazwischen zurück
+        if not self._controller(self.QUIET):
             raise Trouble("Das Steuerkreuz lässt sich nicht übernehmen.")
 
     def stop(self):
@@ -259,7 +263,7 @@ class Driven(Robot, Track):
                 print("\a  >>>   Lass das Steuerkreuz los.", flush=True)
             if self._until(lambda: not self._held(), LET_GO_WITHIN):
                 try:
-                    given = self._controller(speaks=True)
+                    given = self._controller({name: self.pad[name] for name in self.QUIET})
                 except Trouble:
                     pass
             if not given:

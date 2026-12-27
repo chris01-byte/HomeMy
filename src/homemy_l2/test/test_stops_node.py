@@ -13,6 +13,7 @@ import pytest
 
 rclpy = pytest.importorskip("rclpy")
 
+from ament_index_python.packages import PackageNotFoundError, get_package_prefix
 from sensor_msgs.msg import Joy
 
 from homemy_l2 import stops_node
@@ -107,7 +108,7 @@ class Thumb(Listener):
         """What it is told last counts."""
         if self.hand:
             self.hand.cancel()
-        self.hand = threading.Timer(after, lambda: (self.robot.stdin.write(f"{pad}\n"), self.robot.stdin.flush()))
+        self.hand = threading.Timer(after, self.says, [f"{pad}"])
         self.hand.start()
 
     def tell(self, text):
@@ -126,16 +127,32 @@ class Thumb(Listener):
     def typed(self):
         return "" if self.told[-1].startswith("? ") else None
 
-    def looks(self):
-        """How the robot is now: x, v, and whether the program for the controller is quiet."""
-        self.robot.stdin.write("?\n")
+    def says(self, words):
+        self.robot.stdin.write(words + "\n")
         self.robot.stdin.flush()
+
+    def looks(self):
+        """How the robot is now, x and v, and the fastest command ahead that it was given since the last look, by whomever."""
+        self.says("?")
         return json.loads(self.robot.stdout.readline())
+
+    def drives_by_hand(self):
+        """How fast it goes backwards while R1 is held: 0.2 m/s with the program for the controller, 0 while that is quiet."""
+        self.says("b5 -1")
+        time.sleep(1.0)
+        fast = -self.looks()["v"]
+        self.says("b-1 0")
+        time.sleep(0.6)
+        return fast
 
 
 @pytest.fixture
 def thumb(tmp_path, monkeypatch, request):
     pytest.importorskip("nav2_msgs")
+    try:
+        get_package_prefix("teleop_twist_joy")
+    except PackageNotFoundError:
+        pytest.skip("needs teleop_twist_joy, the program for the controller")
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))        # there the latch remembers its release
     monkeypatch.setattr(stops_node, "FOUND_WITHIN", 5.0)
     person = Thumb(*request.param)
@@ -146,12 +163,15 @@ def thumb(tmp_path, monkeypatch, request):
 
 @pytest.mark.parametrize("thumb", [()], indirect=True)
 def test_the_real_protection_stops_whoever_keeps_pressing(thumb, tmp_path):
+    """And also R1, the button for driving faster: with it the controller's own program drove past the protection."""
     file = tmp_path / "drive.jsonl"
+    thumb.says("b5")
     assert stops_node.obstacles(file, ("karton",), times=1, sure=True, more=thumb.more, person=thumb) == 0, thumb.told
+    assert thumb.looks()["fastest"] == pytest.approx(0.12, abs=0.001)   # not one of 0.2 m/s, although it still held by itself with these
     rests = {entry["name"]: entry["werte"]["abstand"][0] for entry in load(file)}
     print("RESULT left in front of the carton", rests)
     assert 0.02 <= rests["Karton, 0,05 m/s"] < 0.05 and 0.03 < rests["Karton, 0,12 m/s"] < rests["Karton, 0,12 m/s, sanft"] < 0.22
-    assert thumb.looks()["quiet"] is False                      # the controller has its program back
+    assert thumb.drives_by_hand() == pytest.approx(0.2, abs=0.02)       # the controller has its program back
     assert not [line for line in children(os.getpid()).values() if any("/lib/homemy_l2/" in part or part == "l2.launch.py" for part in line)]
 
 
@@ -160,7 +180,7 @@ def test_the_real_protection_stops_whoever_keeps_pressing(thumb, tmp_path):
 def test_says_what_is_not_ready_and_touches_nothing(thumb, tmp_path, says):
     assert stops_node.obstacles(tmp_path / "drive.jsonl", ("karton",), sure=True, more=thumb.more, person=thumb) == 1
     assert any(says in text for text in thumb.told), thumb.told
-    assert thumb.looks()["quiet"] is False
+    assert thumb.drives_by_hand() == pytest.approx(0.2, abs=0.02)
 
 
 @pytest.mark.parametrize("thumb, how", [((), signal.SIGINT), ((), signal.SIGKILL)], indirect=["thumb"])
@@ -186,14 +206,24 @@ def test_the_robot_stands_when_the_program_ends_in_the_middle_of_a_drive(thumb, 
         stood = thumb.looks()
         assert stood["v"] == 0.0 and stood["x"] - seen["x"] < 0.04       # although the pad is still pressed
         if how == signal.SIGINT:
-            assert program.poll() is None and stood["quiet"]            # it gives the pad back only once it is let go
+            assert program.poll() is None                               # it gives the pad back only once it is let go
+        for button in ("b4", "b5"):
+            thumb.looks()
+            thumb.says(button)
+            time.sleep(0.4)
+            assert thumb.looks()["fastest"] == 0.0
+        if how == signal.SIGINT:
             thumb.press(0, 0.0)
         program.wait(20)
         end = time.monotonic() + 20.0
         while left := [line for pid, line in children(1).items() if pid in others]:
             assert time.monotonic() < end, left
             time.sleep(0.2)
-        assert thumb.looks()["quiet"] is (how == signal.SIGKILL)        # killed, it could not give the pad back: nothing moves
+        # Killed, it could not give the pad back, and nothing moves until the software of the robot is started again.
+        assert thumb.drives_by_hand() == pytest.approx(0.0 if how == signal.SIGKILL else 0.2, abs=0.02)
+        if how == signal.SIGKILL:
+            assert stops_node.obstacles(tmp_path / "drive.jsonl", sure=True, more=thumb.more, person=thumb) == 1
+            assert any("noch vom letzten Mal stumm" in text for text in thumb.told), thumb.told
     finally:
         thumb.press(0, 0.0)
         if program.poll() is None:
