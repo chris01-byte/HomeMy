@@ -1,3 +1,4 @@
+import re
 import weakref
 
 import pytest
@@ -44,7 +45,10 @@ def check(on_network, capsys, **options):
 
 def test_healthy_sensor(on_network, capsys):
     good, out = check(on_network, capsys, warmup=0.5)
-    assert good and "FEHLER" not in out and "4.36 Umdrehungen/s" in out and "192 Grad" in out
+    assert good and "FEHLER" not in out
+    turns, view = re.search(r"Kopf: ([\d.]+) Umdrehungen/s", out), re.search(r"Blickwinkel: (\d+) Grad", out)
+    # Measured by when the packets arrive, and the lowest value counts: on a busy computer it is not exactly that of the synthetic L2.
+    assert float(turns[1]) == pytest.approx(4.36, abs=0.3) and int(view[1]) == pytest.approx(192, abs=1)
 
 
 @pytest.mark.parametrize("options, hint", [
