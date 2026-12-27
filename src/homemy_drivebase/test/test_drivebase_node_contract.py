@@ -302,6 +302,14 @@ class NodeSafetyContractTests(unittest.TestCase):
         self.assertEqual(node.started, {1, 2})
         self.assertEqual(node.follow_watch.heard, [(10.0, -20.0)])      # vorwaerts positiv, auch rechts
 
+    def test_no_motor_starts_past_the_lock_of_the_wheels(self):
+        """Nur _update laesst fahren, und dort steht die Sperre davor (base_lock.py). Wer spaeter woanders startet, umgeht sie."""
+        source, update = NODE_PATH.read_text(encoding='utf-8'), method_source('_update')
+        self.assertEqual(source.count('self._send_rs485_velocity('), 1)
+        self.assertEqual(source.count('self._write_motor_start('), method_source('_send_rs485_velocity').count('self._write_motor_start('))
+        self.assertLess(update.index('may_start = self.base_lock.step('), update.index('or not may_start:'))
+        self.assertLess(update.index('or not may_start:'), update.index('self._send_rs485_velocity('))
+
     def test_unchanged_running_setpoint_does_not_restart_ramp(self):
         adapter = method_class(
             '_send_rs485_velocity', '_write_motor_setpoint',
