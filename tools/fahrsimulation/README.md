@@ -53,7 +53,7 @@ export ROBOTERARM_KOERPER=$PWD/hardware/arm-body-model/homemy.yaml
 python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche --lager ~/fahrsim/zuhause_1
 ```
 
-`--dazu` stellt Gegenstände aus `hindernisse.json` in die Wohnung, die in keiner Karte stehen, zum Beispiel eine offene Schublade im Flur von „Zuhause 1“. Dieselbe Fahrt ohne `--l2` endet an der Schublade.
+`--dazu` stellt Gegenstände aus `hindernisse.json` in die Wohnung, die in keiner Karte stehen, zum Beispiel eine offene Schublade im Flur von „Zuhause 1“. Dieselbe Fahrt ohne `--l2` endet an der Schublade. Heißt ein Gegenstand wie ein Möbel der Wohnung, steht er an dessen Stelle: `--dazu schrank_offen --ziel schrank,flur` öffnet in „Zuhause 2“ den Kleiderschrank, den die Karte nur geschlossen kennt, und schickt HomeMY an das Fach in 62 cm Höhe.
 
 „Zuhause 2“ hat an jeder Tür ein offenes Blatt mit Klinke. Die Klinken sieht nur der L2: Fahrten durch diese Türen brauchen `--l2`, sonst stößt ein Arm dagegen.
 

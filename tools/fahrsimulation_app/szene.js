@@ -89,18 +89,23 @@ function Szene(canvas) {
     bund(waende.filter(b => b[4] < SCHNITT).map(b => [...b.slice(0, 5), Math.min(b[5], SCHNITT)]), wandM, wohnung);
     bund(waende.filter(b => b[4] < SCHNITT).map(b => [...b.slice(0, 4), Math.min(b[5], SCHNITT), Math.min(b[5], SCHNITT) + 0.002]), kopfM, wohnung, false);
     bund([...waende.filter(b => b[5] > SCHNITT).map(b => [...b.slice(0, 4), Math.max(b[4], SCHNITT), b[5]]), ...d.teile.filter(t => t.art === 'lintel').flatMap(t => t.kisten)], obenM, waendeOben, false);
-    for (const t of d.teile) if (t.art !== 'wall' && t.art !== 'lintel') for (const b of t.kisten) { const k = kiste(b, mat(t.farbe), wohnung, t.art !== 'floor', t.art !== 'floor'); if (b[5] > 0.9 && t.art !== 'floor') hohe.push([b, k.material]); }
+    for (const t of d.teile) if (t.art !== 'wall' && t.art !== 'lintel') {
+      const davor = wohnung.children.length;
+      for (const b of t.kisten) { const k = kiste(b, mat(t.farbe), wohnung, t.art !== 'floor', t.art !== 'floor'); if (b[5] > 0.9 && t.art !== 'floor') hohe.push([b, k.material]); }
+      for (const k of wohnung.children.slice(davor)) k.userData.name = t.name;
+    }
     const mx = (grenze[0] + grenze[1]) / 2, my = (grenze[2] + grenze[3]) / 2, w = Math.max(grenze[1] - grenze[0], grenze[3] - grenze[2]) * 0.75;
     sonne.position.set(mx - 5, my - 4, 11); sonne.target.position.set(mx, my, 0);
     Object.assign(sonne.shadow.camera, {left: -w, right: w, top: w, bottom: -w, near: 1, far: 26}); sonne.shadow.camera.updateProjectionMatrix();
     r.shadowMap.needsUpdate = true;
   }
 
-  // Gegenstände, die nur bei dieser Fahrt im Weg stehen
+  // Gegenstände, die nur bei dieser Fahrt da stehen; einer mit dem Namen eines Möbels steht an dessen Stelle, wie der offene Kleiderschrank
   const extra = new T.Group(); welt.add(extra);
   function dazu(teile) {
     extra.traverse(k => k.geometry?.dispose()); extra.clear();
     for (const t of teile) for (const b of t.kisten) kiste(b, mat(t.farbe), extra);
+    for (const k of wohnung ? wohnung.children : []) if (k.userData.name) k.visible = !teile.some(t => t.name === k.userData.name);
     r.shadowMap.needsUpdate = true;
   }
 

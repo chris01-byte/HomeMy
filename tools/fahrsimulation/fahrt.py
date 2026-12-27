@@ -811,7 +811,8 @@ def main():
     dazu = [vorrat[name] for name in args.dazu.split(",") if name]
     if any(d["zuhause"] != args.zuhause for d in dazu):
         p.error("ein Gegenstand gehört in eine andere Wohnung")
-    welt["bodies"] = welt["bodies"] + dazu
+    neu = {d["name"] for d in dazu}                     # was so heißt wie ein Möbel der Wohnung, steht an dessen Stelle
+    welt["bodies"] = [b for b in welt["bodies"] if b["name"] not in neu] + dazu
     args.begegnungen = json.loads((Path(__file__).parent / "begegnungen.json").read_text(encoding="utf-8"))
     menschen = [name for name in args.menschen.split(",") if name]
     if any(args.begegnungen[name]["zuhause"] != args.zuhause for name in menschen):
