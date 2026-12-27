@@ -31,6 +31,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `drive.py` | virtual robot that drives towards obstacles and must be stopped; virtual time, no ROS |
 | `calibrate.py` | measures the real mount at floor and wall |
 | `measure.py` | commissioning stage D2: noise, detection, floor, table edge, endurance, and a report |
+| `faults.py`, `faults_node.py` | commissioning stage D3: leads a person through forced faults and judges the protection |
 | `check.py` | checks connection and data stream, in German |
 | `cli.py` | German command line |
 
@@ -238,6 +239,7 @@ python3 -m homemy_l2 kuenstlich --abgezogen 5-8        # cable off from second 5
 python3 -m homemy_l2 pruefen                           # check a real L2 and its connection; driver off
 python3 -m homemy_l2 einmessen --wand 0.80             # measure the mount, wall 0.80 m ahead of the base; driver off
 python3 -m homemy_l2 messen bericht                    # results of stage D2 and what is missing; see INBETRIEBNAHME.md
+python3 -m homemy_l2 fehler                            # stage D3: force faults, motors without power; needs ROS 2, starts the programs itself
 python3 -m homemy_l2 modus                             # read the work mode of a real L2; driver off
 ```
 

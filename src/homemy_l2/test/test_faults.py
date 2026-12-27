@@ -25,6 +25,7 @@ class Toy(World):
         self.cable, self.warm_at, self.dead = True, 0.0, {}
         self.nearest, self.asked, self.asked_at = math.inf, False, -math.inf
         self.closed, self.itself, self.clear_since, self.why, self.lines, self.stood = True, True, None, "start", [], 0.0
+        self.placed_at, self.placed = self.now, True
 
     def step(self):
         self.now += STEP
@@ -32,7 +33,8 @@ class Toy(World):
         if driver and self._alive("l2_filter"):
             self.cloud_at = self.now - self.now % 0.115
         self.healthy = driver
-        fault = ("no present obstacle cloud" if self.now - self.cloud_at > (1.4 if self.broken == "late" else 0.4) else
+        self.placed_at = self.now if self.placed else self.placed_at
+        fault = ("stopped: invalid source" if self.now - self.placed_at > 0.4 else "no present obstacle cloud" if self.now - self.cloud_at > (1.4 if self.broken == "late" else 0.4) else
                  "collision monitor is silent" if not self._alive("collision_monitor") else "")
         stop = self.nearest < 0.10
         if self.broken == "never" and not (self.itself and self.closed):
@@ -65,6 +67,9 @@ class Toy(World):
     def drive(self, on):
         self.asked = on
 
+    def wheels(self, on):
+        self.placed = on
+
     def release(self):
         if self.now - self.cloud_at > 0.4 or self.nearest < 0.10:
             return False, "no present obstacle cloud"
@@ -90,7 +95,7 @@ class Helper(Person):
 
     def __init__(self, toy, early=0, lazy=False, answers=()):
         self.toy, self.early, self.lazy, self.answers = toy, early, lazy, list(answers)
-        self.told, self.called, self.asked = [], [], []
+        self.told, self.called, self.asked, self.expected = [], [], [], len(answers)
         plain = toy.step
 
         def step():
@@ -105,10 +110,12 @@ class Helper(Person):
 
     def ask(self, text):
         self.asked.append(text)
-        return self.answers.pop(0) if self.answers else ""
 
     def typed(self):
-        return ""
+        return self.answers.pop(0) if len(self.asked) > self.answered() else None
+
+    def answered(self):
+        return self.expected - len(self.answers)
 
     def call(self, text):
         self.called.append(text)
@@ -150,7 +157,7 @@ def test_a_good_protection_passes_every_case(half, name):
     result = b.run(CASE[name], half)
     assert result.good and result.lines[0][1].startswith(f"{CASE[name].times} von {CASE[name].times}: "), person.told
     assert ("blieb stehen" if half == 1 else "von selbst weiter") in result.lines[0][1] and "Fehler" not in " ".join(person.told[:-1])
-    assert all(0.0 < s <= 0.5 for s in result.values["halt"]) and len(person.called) == (0 if CASE[name].kill else 2 * CASE[name].times)
+    assert all(0.0 < s <= 0.5 for s in result.values["halt"]) and len(person.called) == (2 * CASE[name].times if CASE[name].do else 0)
 
 
 def test_the_sentence_of_a_case_names_the_numbers():
@@ -166,12 +173,13 @@ def test_the_sentence_of_a_case_names_the_numbers():
     ("creeps", 2, "Kopf angehalten", "bewegt sich, obwohl der Fehler noch besteht"),
     ("opens itself", 1, "Netzwerkkabel ab", "fährt von selbst weiter, obwohl niemand"),
     ("opens itself", 1, "Hand im Weg", "fährt von selbst weiter, obwohl niemand"),
+    ("never", 1, "Lage der Räder fehlt", "obwohl die Lage der Räder fehlt"), ("creeps", 1, "Lage der Räder fehlt", "bewegt sich, obwohl"),
     ("stays shut", 2, "Netzwerkkabel ab", "fährt nicht von selbst weiter"), ("silent", 1, "Netzwerkkabel ab", "die Meldung passt nicht")])
 def test_finds_every_broken_protection(broken, half, name, why):
     b, person = bench(half, broken)
     result = b.run(CASE[name], half, times=1)
     assert not result.good and why in result.lines[0][1], person.told
-    assert len(person.called) == (0 if CASE[name].kill else 2) and b.world.cable and b.world.nearest == math.inf       # and put right again
+    assert len(person.called) == (2 if CASE[name].do else 0) and b.world.cable and b.world.nearest == math.inf       # and put right again
 
 
 def test_after_the_start_it_must_stand():
@@ -207,6 +215,16 @@ def test_a_hand_in_the_way_before_the_fault_does_not_count_as_a_quick_stop():
     person.call = call
     result = b.run(CASE["Kopf angehalten"], 1, times=1)
     assert result.lines == [(True, "1 von 1: Halt, blieb stehen.")]
+
+
+def test_a_hand_that_stays_at_nine_centimetres_is_close_enough_once_it_stands():
+    """It has stopped for it. The program waited for a minute and a half until the hand came closer still."""
+    b, person = bench(1)
+    toy = b.world
+    person.call = lambda text: person.plans.append((toy.now + 1.0, lambda: vars(toy).update(nearest=math.inf if "weg" in text else 0.09)))
+    before = toy.now
+    assert b.run(CASE["Hand im Weg"], 1, times=1).lines == [(True, "1 von 1: Halt bei 9,0 cm Abstand, blieb stehen.")]
+    assert toy.now - before < 20
 
 
 def test_in_the_second_half_the_governor_may_hold_without_a_word():

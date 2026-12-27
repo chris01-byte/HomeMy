@@ -39,7 +39,7 @@ class Helper(Person):
         self.told.append(text)
 
     def typed(self):
-        return ""
+        return None
 
     def call(self, text):
         print(">>>", text)
@@ -63,7 +63,7 @@ def person():
     thread.join()
 
 
-@pytest.mark.parametrize("half, only", [(1, ("Einschalten", "Kabel", "Karton", "Filter")), (2, ("Kabel", "Riegel", "Treiber"))])
+@pytest.mark.parametrize("half, only", [(1, ("Einschalten", "Kabel", "Karton", "Räder")), (2, ("Kabel", "Riegel", "Räder"))])
 def test_the_real_protection_passes(person, tmp_path, half, only):
     file = tmp_path / "faults.jsonl"
     assert faults_node.run(file, (half,), only, times=1, sure=True, more=person.more, person=person) == 0, person.told

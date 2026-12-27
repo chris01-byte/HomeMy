@@ -23,7 +23,7 @@ from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
-from tf2_ros import StaticTransformBroadcaster
+from tf2_ros import TransformBroadcaster
 
 from .faults import CASES, HALVES, SPEED, START, WARM, Bench, Person, Trouble, World, missing, wanted
 from .filter_node import read_cloud
@@ -31,7 +31,7 @@ from .measure import load, save
 from .zones import FRONT, MIN_POINTS, SIDE
 
 SILENT = 0.3                    # s ohne ein Wort vom Riegel; so lange wartet auch die Bewegungsfreigabe, dann steht der Roboter
-PERIOD = 0.05                   # s zwischen zwei Fahrbefehlen
+PERIOD = 0.05                   # s zwischen zwei Fahrbefehlen, und so oft kommt die Lage der Räder
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
 LOCAL_VALUES = "~/.config/homemy/robot_local.yaml"
@@ -102,12 +102,9 @@ class Robot(World):
         self.node = rclpy.create_node("l2_fehler")
         self.commands = [self.node.create_publisher(Twist, name, 1) for name in ("cmd_vel_limited", "cmd_vel_smoothed")]
         self.itself = False                     # True: der ganze Weg; sonst am Tempobegrenzer vorbei
-        self.wheels = StaticTransformBroadcaster(self.node)             # ein Ersatz: Ohne Lage der Räder hält der Schutz immer an
-        t = TransformStamped(child_frame_id="base_footprint")
-        t.header.frame_id, t.transform.rotation.w = "odom", 1.0
-        self.wheels.sendTransform(t)
+        self.place, self.placed = TransformBroadcaster(self.node), True         # Ersatz: Ohne Lage der Räder hält der Schutz immer an
         self.opener = self.node.create_client(Trigger, "stop_latch/release")
-        self.asked, self.next_command, self.heard, self.heard_at = False, 0.0, 0.0, -math.inf
+        self.asked, self.next_turn, self.heard, self.heard_at = False, 0.0, 0.0, -math.inf
         self.lines, self.states = [], {}
         hear = self.node.create_subscription
         hear(Twist, "cmd_vel_protected", self._output, 10)
@@ -161,11 +158,16 @@ class Robot(World):
     def step(self):
         end = self.now + 0.02
         while (left := end - self.now) > 0:
-            if self.asked and self.now >= self.next_command:
-                self.next_command = self.now + PERIOD
-                command = Twist()
-                command.linear.x = SPEED
-                self.commands[self.itself].publish(command)
+            if self.now >= self.next_turn:
+                self.next_turn = self.now + PERIOD
+                if self.placed:
+                    t = TransformStamped(child_frame_id="base_footprint")
+                    t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", self.node.get_clock().now().to_msg(), 1.0
+                    self.place.sendTransform(t)
+                if self.asked:
+                    command = Twist()
+                    command.linear.x = SPEED
+                    self.commands[self.itself].publish(command)
             rclpy.spin_once(self.node, timeout_sec=left)
 
     def _until(self, true, seconds):
@@ -176,6 +178,9 @@ class Robot(World):
 
     def drive(self, on):
         self.asked = on
+
+    def wheels(self, on):
+        self.placed = on
 
     def release(self):
         answer = self.opener.call_async(Trigger.Request())
@@ -220,7 +225,8 @@ class Robot(World):
             raise Trouble("Noch jemand hört auf den Fahrbefehl. Die Software des Roboters beenden, dann noch einmal.")
 
     def stop(self):
-        self.asked, self.states, self.lines, self.cloud_at, self.nearest = False, {}, [], -math.inf, math.inf
+        self.asked, self.placed, self.states, self.lines = False, True, {}, []
+        self.cloud_at, self.nearest = -math.inf, math.inf
         if self.launch is None:
             return
         for how, seconds in ((signal.SIGINT, 15), (signal.SIGKILL, 5)):
@@ -254,9 +260,13 @@ def run(path, halves=(1, 2), only=(), times=None, anew=False, sure=False, more=(
         person.tell("Nichts zu tun: Diese Fälle sind schon bestanden. Mit --neu beginnt alles von vorn.")
         return 0
     person.tell(INTRO)
-    if not sure and person.ask("Stimmt das alles? (ja)") != "ja":
-        person.tell("Nichts gestartet.")
-        return 1
+    if not sure:
+        person.ask("Stimmt das alles? (ja)")
+        while (answer := person.typed()) is None:
+            time.sleep(0.05)
+        if answer != "ja":
+            person.tell("Nichts gestartet.")
+            return 1
     # Wie die Programme des L2: Mit dem gemeinsamen Speicher von Fast DDS hört nach einem Absturz manchmal niemand mehr etwas.
     os.environ.setdefault("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4?sockets_size=4MB")
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)          # sonst wäre ROS nach Strg+C zu, bevor hier aufgeräumt ist

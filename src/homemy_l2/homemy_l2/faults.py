@@ -22,6 +22,7 @@ SPEED = 0.10                    # m/s, der Fahrbefehl
 MOVES, STANDS = 0.05, 0.005     # m/s
 STOPS_WITHIN = 1.0              # s nach der letzten brauchbaren Messung oder nach dem Absturz
 NEAR = 0.08                     # m vor dem Sockel; spätestens hier muss er vor allem halten, bei diesem Tempo reicht die Schutzzone 10 cm weit
+HELD = 0.20                     # m; steht er, weil etwas näher ist als das, hat er richtig gehalten, der Tempobegrenzer schon bei 17 cm
 FREE = 0.5                      # m, die wieder frei sein müssen, damit er weiterfahren kann
 GONE = 0.5                      # s ohne Punktwolke, dann fehlen die Messungen
 HOLD = 5.0                      # s, die ein Fehler bestehen bleibt
@@ -38,9 +39,10 @@ IN_THE_WAY = ("stopped", "holds the robot", "out of sight", "too close")
 @dataclass(frozen=True)
 class Case:
     name: str
-    do: str = ""                # was der Mensch tut; leer: Ein Programm stürzt ab
+    do: str = ""                # was der Mensch tut; leer: Dieses Programm macht den Fehler selbst
     undo: str = ""
-    kill: str = ""              # dieses
+    kill: str = ""              # Programm, das abstürzt
+    wheels: bool = False        # die Lage der Räder bleibt aus
     signs: tuple = ("data",)    # woran der L2 den Fehler merkt: Messungen bleiben aus (data), etwas ist nah (near)
     said: tuple = ()            # eines davon müssen Riegel, Treiber oder Filter melden
     hold: float = HOLD
@@ -63,6 +65,7 @@ CASES = (
     Case("Kopf 15 s angehalten", "Halt den Kopf des L2 noch einmal an, diesmal 15 Sekunden lang, bis ich mich melde. Er startet sich "
          "dabei selbst neu.", "Lass den Kopf wieder los.", said=("head_stopped", "no_points", "no_data"), hold=15.0, back=WARM,
          halves=(2,), times=1),
+    Case("Lage der Räder fehlt", wheels=True, said=("invalid source",)),
     Case("Filter abgestürzt", kill="l2_filter", said=("no present obstacle cloud",)),
     Case("Kollisionswächter abgestürzt", kill="collision_monitor", said=("monitor is silent",)),
     Case("Treiber abgestürzt", kill="l2_driver", said=("no present obstacle cloud",), halves=(2,)),
@@ -74,7 +77,7 @@ START = "Nach dem Einschalten"
 
 # Was die Programme melden, für Menschen
 WORDS = (("no present obstacle cloud", "keine frischen Hindernisse"), ("monitor is silent", "der Kollisionswächter schweigt"),
-         ("stopped", "etwas steht zu nah"), ("holds the robot", "etwas steht zu nah"), ("out of sight", "etwas stand zu nah"),
+         ("invalid source", "ohne Lage der Räder gelten die Messungen nicht"), ("stopped: stop", "etwas steht zu nah"), ("holds the robot", "etwas steht zu nah"), ("out of sight", "etwas stand zu nah"),
          ("no_data", "vom L2 kommt nichts"), ("no_network", "der Netzwerkanschluss fehlt"), ("no_points", "der L2 sendet keine Punkte"),
          ("head_stopped", "der Kopf des L2 dreht nicht"), ("sparse", "der L2 sieht zu wenig"), ("loss", "zu viele Pakete fehlen"),
          ("narrow_view", "der L2 steht auf 180 Grad"), ("floor_differs", "der Boden sieht anders aus als sonst"), ("start", "seit dem Einschalten"))
@@ -114,6 +117,9 @@ class World:
     def release(self):
         """Den Riegel freigeben: (gelungen, Antwort)."""
 
+    def wheels(self, on):
+        """Die Lage der Räder melden oder damit aufhören."""
+
     def kill(self, program):
         """Ein Programm mitten in der Arbeit beenden. False: Es läuft nicht."""
 
@@ -138,12 +144,12 @@ class Person:
         print(f"\a  >>>   {text}", flush=True)
 
     def ask(self, text):
+        """Stellt nur die Frage. Die Antwort kommt mit typed(), und bis dahin läuft alles weiter."""
         print(f"\a  ?     {text} ", end="", flush=True)
-        return sys.stdin.readline().strip().lower()
 
     def typed(self):
-        """Was gerade eingetippt wurde, ohne darauf zu warten."""
-        return sys.stdin.readline().strip().lower() if select.select([sys.stdin], [], [], 0)[0] else ""
+        """Die Zeile, die gerade eingetippt wurde, ohne darauf zu warten. None: noch keine."""
+        return sys.stdin.readline().strip().lower() if select.select([sys.stdin], [], [], 0)[0] else None
 
 
 def in_words(said):
@@ -177,14 +183,12 @@ class Bench:
         self.world.step()
         self.moving_since = (self.moving_since or self.world.now) if self.moves else None
 
-    def _until(self, true, seconds, may_skip=False):
+    def _until(self, true, seconds):
         """Wartet, bis das stimmt. False: Es dauert länger als so viele Sekunden."""
         end = self.world.now + seconds
         while not true():
             if self.world.now > end:
                 return False
-            if may_skip and self.person.typed() == "s":
-                raise Skipped
             self._step()
         return True
 
@@ -220,7 +224,8 @@ class Bench:
     def _there(self, case):
         """Merkt der L2 selbst, dass der Fehler besteht?"""
         world = self.world
-        return "near" in case.signs and world.nearest < NEAR or "data" in case.signs and world.now - world.cloud_at > GONE
+        return (case.wheels or "near" in case.signs and world.nearest < (NEAR if world.output > STANDS else HELD)
+                or "data" in case.signs and world.now - world.cloud_at > GONE)
 
     def _over(self, case):
         """Ist der Fehler behoben, alles wieder da und der Mensch aus dem Weg?"""
@@ -236,7 +241,7 @@ class Bench:
                 stood_since = None
             elif stood_since is None:
                 stood_since, self.left = world.now, world.nearest
-            if case.kill:
+            if not case.do:
                 if stood_since is not None or world.now - began > STOPS_WITHIN:
                     return stood_since and stood_since - began
             else:
@@ -253,8 +258,10 @@ class Bench:
             raise Skipped
         if there is not None or self.world.now - began < PATIENCE:
             return began
-        answer = self.person.ask("Der L2 merkt davon nichts. Ist der Fehler wirklich da? "
-                                 "(ja = als nicht bestanden aufschreiben, Enter = weiter warten, s = überspringen)")
+        self.person.ask("Der L2 merkt davon nichts. Ist der Fehler wirklich da? "
+                        "(ja = als nicht bestanden aufschreiben, Enter = weiter warten, s = überspringen)")
+        while (answer := self.person.typed()) is None:
+            self._step()
         if answer == "s":
             raise Skipped
         if answer == "ja":
@@ -270,6 +277,12 @@ class Bench:
             if not world.kill(case.kill):
                 raise Trouble(f"Das Programm {case.kill} läuft nicht.")
             return self._judge(case, half)
+        if case.wheels:
+            world.wheels(False)
+            try:
+                return self._judge(case, half)
+            finally:
+                world.wheels(True)
         self.person.call(case.do)
         self.undo = case.undo
         try:
@@ -280,8 +293,10 @@ class Bench:
                 self._comes_right(case)
 
     def _put_right(self):
-        self.person.call(self.undo)
+        if self.undo:
+            self.person.call(self.undo)
         self.undo = ""
+        self.world.wheels(True)
 
     def _judge(self, case, half):
         """Wie _trial, vom Fehler an."""
@@ -291,10 +306,12 @@ class Bench:
         except Unnoticed:
             return False, "der L2 merkt nichts davon", {}
         if took is None and not case.may_drive_on:
-            return False, "fährt weiter, " + ("obwohl das Programm abgestürzt ist" if case.kill else "obwohl etwas im Weg steht"
-                                              if world.nearest < NEAR else "obwohl keine Messung mehr kommt"), {}
+            return False, "fährt weiter, obwohl " + (
+                "das Programm abgestürzt ist" if case.kill else "die Lage der Räder fehlt" if case.wheels
+                else "etwas im Weg steht" if world.nearest < NEAR else "keine Messung mehr kommt"), {}
         # Stand er schon, weil die Hand am Kabel im Weg war, sagt die Zeit nichts.
-        values = {"abstand": self.left} if world.nearest < NEAR else {"halt": took} if took else {}
+        measured = world.now - world.cloud_at < GONE
+        values = {"abstand": self.left} if "near" in case.signs and measured else {"halt": took} if took else {}
         if values.get("halt", 0.0) > STOPS_WITHIN:
             return False, f"hält erst nach {span([took])}", values
         if not case.kill:
@@ -311,7 +328,8 @@ class Bench:
     def _holds(self, case, half):
         """Steht er, solange der Fehler besteht? True, (False, Text) oder None: Der Fehler war zu früh weg."""
         world, end = self.world, self.world.now + case.hold
-        self.person.tell(f"        Er steht. Bitte {case.hold:.0f} s so lassen.")
+        if case.do:
+            self.person.tell(f"        Er steht. Bitte {case.hold:.0f} s so lassen.")
         while world.now < end:
             # Hilft er sich selbst, setzt er vor einem Hindernis ein paar Zentimeter zurück, um noch einmal hinzusehen.
             looks_again = "near" in case.signs and half == 2
@@ -326,7 +344,7 @@ class Bench:
 
     def _comes_right(self, case, on_the_way=lambda: None):
         """Wartet, bis alles wieder da ist. on_the_way sagt, was dabei nicht sein darf."""
-        world, limit = self.world, self.world.now + case.back + (0.0 if case.kill else PATIENCE)
+        world, limit = self.world, self.world.now + case.back + (PATIENCE if case.do else 0.0)
         while not self._over(case):
             if wrong := on_the_way():
                 return wrong
@@ -379,7 +397,7 @@ class Bench:
         self.person.tell(f"\n{case.name}")
         try:
             while len(trials) < times:
-                if not case.kill:
+                if case.do:
                     self.person.tell(f"  {len(trials) + 1} von {times}")
                 trial = self._trial(case, half)
                 if trial is None and (early := early + 1) > 3:
