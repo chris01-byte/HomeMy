@@ -8,6 +8,7 @@ import pytest
 from homemy_l2 import faults
 from homemy_l2.faults import CASES, HALVES, NEAR, SPEED, START, Bench, Person, Trouble, World
 from homemy_l2.measure import load, save
+from homemy_l2.zones import SPEEDS, stopping_distance
 
 STEP = 0.05
 CASE = {case.name: case for case in CASES}
@@ -128,7 +129,8 @@ class Helper(Person):
             back = "wieder" in text
             after(0.0, cable=back, warm_at=at + 60.0 * back)
         elif text.startswith(("Halt", "Stell")):
-            after(0.0, nearest=0.09)
+            after(0.0, nearest=0.09)                        # the hand comes closer: at 9 cm it stops
+            after(0.5, nearest=0.05)
         else:
             after(0.0, nearest=math.inf)
 
@@ -207,6 +209,13 @@ def test_a_hand_in_the_way_before_the_fault_does_not_count_as_a_quick_stop():
     assert result.lines == [(True, "1 von 1: Halt, blieb stehen.")]
 
 
+def test_in_the_second_half_the_governor_may_hold_without_a_word():
+    """It stops gently before the stop zone, and the latch stays open (rehearsed, 2026-12-27)."""
+    for half, good in ((1, False), (2, True)):
+        b, _ = bench(half, "silent")
+        assert b.run(CASE["Karton im Weg"], half, times=1).good == good
+
+
 @pytest.mark.parametrize("answers, good", [(["ja"], False), (["", "s"], None)])
 def test_asks_when_the_sensor_does_not_notice(answers, good):
     b, person = bench(1, lazy=True, answers=answers)
@@ -243,4 +252,5 @@ def test_the_report_says_what_is_missing(tmp_path):
 def test_words_for_people():
     assert faults.in_words(["closed: no present obstacle cloud; needs a person", "l2_driver no_data"]) == "keine frischen Hindernisse, vom L2 kommt nichts"
     assert faults.in_words([]) == "ohne Meldung" and faults.span([0.41, 0.52]) == "0,4 bis 0,5 s" and faults.span([0.4]) == "0,4 s"
-    assert NEAR > 0.098                                                 # as far ahead the stop zone reaches at this speed
+    top = next(speed for speed in SPEEDS if speed >= SPEED)
+    assert NEAR + 0.01 < stopping_distance(top) < 0.10                  # so far ahead the stop zone reaches at this speed

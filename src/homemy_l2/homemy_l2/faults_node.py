@@ -3,6 +3,7 @@
 Es läuft kein Programm, das die Motoren kennt. cmd_vel_protected, was sonst zum Antrieb ginge, hört hier nur dieses Programm.
 """
 
+import ctypes
 import math
 import os
 import signal
@@ -18,6 +19,7 @@ from ament_index_python.packages import get_package_share_directory
 from diagnostic_msgs.msg import DiagnosticArray
 from geometry_msgs.msg import TransformStamped, Twist
 from rclpy.qos import DurabilityPolicy, QoSProfile
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
@@ -33,6 +35,7 @@ PERIOD = 0.05                   # s zwischen zwei Fahrbefehlen
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
 LOCAL_VALUES = "~/.config/homemy/robot_local.yaml"
+PR_SET_PDEATHSIG = 1            # aus linux/prctl.h
 
 INTRO = """Stufe D3: Fehler erzwingen
 
@@ -43,6 +46,16 @@ Vorher:
   3. Vor dem Roboter sind 2 m frei. Du stehst daneben, nicht davor.
 Es piept, wenn du etwas tun sollst. „s“ und Enter überspringt einen Fall, Strg+C hört auf. Fertiges bleibt gespeichert.
 """
+
+
+def _ends_with_this_program():
+    """Auch wenn dieses Programm hart beendet wird, hören die Programme des L2 auf."""
+    signal.signal(signal.SIGINT, signal.SIG_DFL)            # im Hintergrund gestartet, wäre es sonst taub dafür
+    ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGINT, 0, 0, 0)
+
+
+def _as_ctrl_c(*_):
+    raise KeyboardInterrupt
 
 
 def children(pid):
@@ -197,7 +210,8 @@ class Robot(World):
         values.write_text(yaml.safe_dump(own_values(itself)), encoding="utf-8")
         with self.log.open("a") as log:
             self.launch = subprocess.Popen(["ros2", "launch", "homemy_l2", "l2.launch.py", "protection:=true", "table_approach:=false",
-                                            f"l2_params_file:={values}", *self.more], stdout=log, stderr=log, start_new_session=True)
+                                            f"l2_params_file:={values}", *self.more], stdout=log, stderr=log, start_new_session=True,
+                                           preexec_fn=_ends_with_this_program)
         ready = self._until(lambda: self.opener.service_is_ready() and self.healthy and self.now - self.cloud_at < 0.5
                             or self.launch.poll() is not None, WARM)
         if not ready or self.launch.poll() is not None:
@@ -245,7 +259,8 @@ def run(path, halves=(1, 2), only=(), times=None, anew=False, sure=False, more=(
         return 1
     # Wie die Programme des L2: Mit dem gemeinsamen Speicher von Fast DDS hört nach einem Absturz manchmal niemand mehr etwas.
     os.environ.setdefault("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4?sockets_size=4MB")
-    rclpy.init()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)          # sonst wäre ROS nach Strg+C zu, bevor hier aufgeräumt ist
+    before = {number: signal.signal(number, _as_ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}   # Fenster geschlossen
     robot, good = Robot(more), True
 
     def keep(result):
@@ -276,7 +291,11 @@ def run(path, halves=(1, 2), only=(), times=None, anew=False, sure=False, more=(
         person.tell("\nAbgebrochen. Derselbe Befehl macht später dort weiter.")
         good = False
     finally:
+        for number in before:                               # wer noch einmal Strg+C drückt, stört das Aufräumen nicht
+            signal.signal(number, signal.SIG_IGN)
         robot.close()
         rclpy.shutdown()
+        for number, handler in before.items():
+            signal.signal(number, handler)
     person.tell("\nBericht: python3 -m homemy_l2 fehler --bericht")
     return 0 if good else 1

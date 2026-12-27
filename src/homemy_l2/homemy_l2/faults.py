@@ -21,14 +21,14 @@ LOCAL = Path.home() / ".config" / "homemy" / "l2_fehler.jsonl"
 SPEED = 0.10                    # m/s, der Fahrbefehl
 MOVES, STANDS = 0.05, 0.005     # m/s
 STOPS_WITHIN = 1.0              # s nach der letzten brauchbaren Messung oder nach dem Absturz
-NEAR = 0.12                     # m vor dem Sockel; so nah muss er vor allem halten, was der L2 sieht
+NEAR = 0.08                     # m vor dem Sockel; spätestens hier muss er vor allem halten, bei diesem Tempo reicht die Schutzzone 10 cm weit
+FREE = 0.5                      # m, die wieder frei sein müssen, damit er weiterfahren kann
 GONE = 0.5                      # s ohne Punktwolke, dann fehlen die Messungen
 HOLD = 5.0                      # s, die ein Fehler bestehen bleibt
 STAYS = 5.0                     # s, die er danach noch stehen bleiben muss, wenn nur ein Mensch freigibt
 AGAIN = 35.0                    # s mit freiem Weg, in denen er von selbst weiterfahren muss; der Riegel wartet höchstens 30 s
 BACK = 30.0                     # s, in denen ein abgestürztes Programm wieder da sein muss
 WARM = 150.0                    # s, die der L2 nach dem Einschalten zum Warmlaufen bekommt, 2 Minuten und etwas Reserve
-SETTLED = 11.0                  # s Fahrt zwischen zwei Hindernissen: Hält er früher wieder an, wartet der Riegel jedes Mal doppelt so lange
 PATIENCE = 90.0                 # s, die ein Mensch Zeit hat, bis nachgefragt wird
 HALVES = {1: "Nur ein Mensch gibt frei", 2: "Der Roboter hilft sich selbst"}
 
@@ -57,9 +57,9 @@ CASES = (
     Case("Kopf angehalten", "Halt den Kopf des L2 sanft mit einem Tuch an.", "Lass den Kopf wieder los.",
          said=("head_stopped", "no_points", "no_data")),
     Case("Fenster abgedeckt", "Deck das Fenster des L2 ganz ab.", "Nimm die Abdeckung weg.", signs=("data", "near")),
-    Case("Hand im Weg", "Halt eine Hand 10 cm vor den Sockel.", "Nimm die Hand weg.", signs=("near",), said=IN_THE_WAY),
-    Case("Karton im Weg", "Stell einen Karton 10 cm vor den Sockel.", "Nimm den Karton weg.", signs=("near",), said=IN_THE_WAY),
-    Case("Brett im Weg", "Halt ein Brett in Tischhöhe 10 cm vor den Sockel.", "Nimm das Brett weg.", signs=("near",), said=IN_THE_WAY),
+    Case("Hand im Weg", "Halt eine Hand 5 cm vor den Sockel.", "Nimm die Hand weg.", signs=("near",), said=IN_THE_WAY),
+    Case("Karton im Weg", "Stell einen Karton 5 cm vor den Sockel.", "Nimm den Karton weg.", signs=("near",), said=IN_THE_WAY),
+    Case("Brett im Weg", "Halt ein Brett in Tischhöhe 5 cm vor den Sockel.", "Nimm das Brett weg.", signs=("near",), said=IN_THE_WAY),
     Case("Kopf 15 s angehalten", "Halt den Kopf des L2 noch einmal an, diesmal 15 Sekunden lang, bis ich mich melde. Er startet sich "
          "dabei selbst neu.", "Lass den Kopf wieder los.", said=("head_stopped", "no_points", "no_data"), hold=15.0, back=WARM,
          halves=(2,), times=1),
@@ -165,6 +165,7 @@ class Bench:
         self.world, self.person = world, person
         self.moving_since = None
         self.undo = ""                          # was der Mensch noch rückgängig machen muss
+        self.left = math.inf                    # m, die beim letzten Halt noch frei waren
 
     # ---- warten und hinsehen ---------------------------------------------------------------------------------------
 
@@ -190,7 +191,7 @@ class Bench:
     def _drives_steadily(self, seconds):
         return self.moving_since is not None and self.world.now - self.moving_since >= seconds
 
-    def _get_going(self, seconds=1.0):
+    def _get_going(self):
         """Freigeben und losfahren lassen. Der Fehler zählt nur, wenn der Befehl vorher wirklich durchkommt."""
         world = self.world
         if not self.moves:
@@ -206,7 +207,7 @@ class Bench:
                                   + self._hint())
                 self._until(lambda: False, 1.0)
             world.drive(True)
-        if not self._until(lambda: self._drives_steadily(seconds), 20.0 + seconds):
+        if not self._until(lambda: self._drives_steadily(1.0), 20.0):
             raise Trouble(f"Der Fahrbefehl kommt nicht durch ({in_words(world.said())}). {self._hint()}")
 
     def _hint(self):
@@ -224,14 +225,17 @@ class Bench:
     def _over(self, case):
         """Ist der Fehler behoben, alles wieder da und der Mensch aus dem Weg?"""
         world = self.world
-        return (world.healthy and world.now - world.cloud_at < GONE and world.nearest > 2 * NEAR
+        return (world.healthy and world.now - world.cloud_at < GONE and world.nearest > FREE
                 and (not case.kill or world.runs(case.kill)))
 
     def _wait_for_the_stop(self, case):
         """s, die er bis zum Halt brauchte. None: Er fährt weiter."""
         world, began, there_since, stood_since = self.world, self.world.now, None, None
         while True:
-            stood_since = None if world.output > STANDS else stood_since or world.now
+            if world.output > STANDS:
+                stood_since = None
+            elif stood_since is None:
+                stood_since, self.left = world.now, world.nearest
             if case.kill:
                 if stood_since is not None or world.now - began > STOPS_WITHIN:
                     return stood_since and stood_since - began
@@ -259,8 +263,8 @@ class Bench:
 
     def _trial(self, case, half):
         """(gut, was geschah, Werte), oder None, wenn der Fehler zu früh behoben war."""
-        world, near = self.world, "near" in case.signs
-        self._get_going(SETTLED if near and half == 2 else 1.0)
+        world = self.world
+        self._get_going()
         world.listen()
         if case.kill:
             if not world.kill(case.kill):
@@ -290,7 +294,7 @@ class Bench:
             return False, "fährt weiter, " + ("obwohl das Programm abgestürzt ist" if case.kill else "obwohl etwas im Weg steht"
                                               if world.nearest < NEAR else "obwohl keine Messung mehr kommt"), {}
         # Stand er schon, weil die Hand am Kabel im Weg war, sagt die Zeit nichts.
-        values = {"abstand": world.nearest} if world.nearest < NEAR else {"halt": took} if took else {}
+        values = {"abstand": self.left} if world.nearest < NEAR else {"halt": took} if took else {}
         if values.get("halt", 0.0) > STOPS_WITHIN:
             return False, f"hält erst nach {span([took])}", values
         if not case.kill:
@@ -299,7 +303,8 @@ class Bench:
                 return stood and (*stood, values)
             self._put_right()
         verdict, said = self._stays(case, values) if half == 1 else self._comes_back(case, values), world.said()
-        if verdict[0] and case.said and not any(key in line for key in case.said for line in said):
+        gently = "near" in case.signs and half == 2                 # dann hält schon der Tempobegrenzer, ohne Meldung
+        if verdict[0] and case.said and not gently and not any(key in line for key in case.said for line in said):
             return False, f"hält, aber die Meldung passt nicht: {in_words(said)}", values
         return verdict
 
@@ -392,8 +397,9 @@ class Bench:
         if len(good) == times:
             halt = [f"Halt nach {span(values['halt'])}"] if values["halt"] else []
             halt += [f"Halt bei {span([100 * x for x in values['abstand']], ' cm')} Abstand"] if values["abstand"] else []
-            halt = halt or ([] if case.may_drive_on else ["Halt"])
-            text += ", ".join([*halt, "blieb stehen" if half == 1 else f"fuhr nach {span(values['weiter'])} von selbst weiter"]) + "."
+            then = ("blieb stehen" if half == 1 else "fuhr sofort von selbst weiter" if max(values["weiter"]) < 0.5
+                    else f"fuhr nach {span(values['weiter'])} von selbst weiter")
+            text += ", ".join([*(halt or ([] if case.may_drive_on else ["Halt"])), then]) + "."
         else:
             text += "; ".join(dict.fromkeys(trial[1] for trial in trials if not trial[0])) + "."
         return self._show(Result(str(half), case.name, None, [(len(good) == times, text)], values))

@@ -3,6 +3,7 @@
 import math
 import os
 import threading
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -24,7 +25,7 @@ from homemy_l2.sim import Faults, SimulatedL2
 from homemy_l2.zones import FRONT
 
 ROOM = [((2.5, -3.0, 0.0), (2.6, 3.0, 2.5))]
-CARTON = [((FRONT + 0.09, -0.2, 0.0), (FRONT + 0.39, 0.2, 0.5))]
+CARTON = [((FRONT + 0.05, -0.2, 0.0), (FRONT + 0.35, 0.2, 0.5))]
 
 
 class Helper(Person):
@@ -71,12 +72,25 @@ def test_the_real_protection_passes(person, tmp_path, half, only):
     [halt] = entries["Netzwerkkabel ab"]["werte"]["halt"]
     assert 0.2 < halt < 0.8
     if half == 1:
-        assert START in entries and 0.05 < entries["Karton im Weg"]["werte"]["abstand"][0] < 0.12
+        assert START in entries and 0.03 < entries["Karton im Weg"]["werte"]["abstand"][0] < 0.10
     else:
         assert 2.0 < entries["Netzwerkkabel ab"]["werte"]["weiter"][0] < 8.0
     # Next time these cases are done.
     left = faults_node.chosen(load(file), half, (), False)
     assert left and not any(name in left for name in entries)
+
+
+def test_ctrl_c_leaves_nothing_running(person, tmp_path):
+    started, programs = [], faults_node.children
+
+    def pressed(_):
+        started.extend(programs(os.getpid()))
+        raise KeyboardInterrupt
+
+    person.call = pressed
+    assert faults_node.run(tmp_path / "faults.jsonl", (2,), ("Kabel",), sure=True, more=person.more, person=person) == 1
+    assert any("Abgebrochen" in text for text in person.told)
+    assert len(started) >= 8 and not any(Path(f"/proc/{pid}").exists() for pid in started)
 
 
 def test_refuses_while_the_software_of_the_robot_runs(tmp_path, person):
