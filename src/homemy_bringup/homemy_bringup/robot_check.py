@@ -97,8 +97,6 @@ def drive_line(drive: Optional[dict]) -> str:
     side = drive.get("cannot_stop")
     if side in SIDES:
         return f"ACHTUNG: Der {SIDES[side]} Motor antwortet nicht auf den Halt. Dreht er sich noch: sofort Not-Halt!"
-    if not side and drive.get("base_lock") == "overdue":
-        return "nicht bereit, die PMU bestätigt nicht, dass die Räder wieder fahren dürfen"
     if side or not drive.get("ready"):
         return "nicht bereit, die Motoren antworten nicht (Not-Halt gedrückt? Stecker?). Dreht sich noch ein Rad: sofort Not-Halt!"
     if side := drive.get("motor_fault"):

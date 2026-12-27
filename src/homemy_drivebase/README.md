@@ -35,7 +35,6 @@ Im Trockenlauf meldet der Treiber auf `/odom` die *befohlene* Bewegung, nicht ei
 - **Er stellt den USB-Adapter auf sofortige Antwort.** Ein FTDI-Chip wartet sonst bis zu 16 ms, ob noch etwas kommt. Mit 20 statt 4 ms je Antwort meldete der Treiber den Weg der Räder 12,7- statt 16,7-mal je Sekunde (Simulation, 26.12.2026). An Amadeus setzte das eine udev-Regel, hier kann es niemand vergessen.
 - Sagen die Encoder 0,3 s lang nichts, meldet er auf `/wheel/standstill` Tempo null. Das braucht nur die IMU-Fusion; ohne diese Meldung rechnete ihr Filter mit dem letzten Tempo weiter (`contracts/hardware/imu-commissioning.md`).
 - Unplausible Zählersprünge, veraltete Rückmeldungen und Busfehler sperren die Fahrt und stoppen. Nach einem Busfehler baut er die Verbindung neu auf und beginnt mit einem Stopp.
-- **Mit PMU kann er die Räder im Stand sperren** (`base_lock: true`, ausgeliefert aus). Fällt der ganze Rechner aus, nimmt die PMU den Motoren sofort den Strom, denn ein Rad könnte sich noch drehen, und erhobene Arme fallen. Nach 3 s ohne Fahrbefehl startet der Treiber deshalb keinen Motor mehr und meldet das auf `/homemy/base_lock`. Dann darf der Strom bleiben, und die Arme halten. Vor der nächsten Fahrt nimmt er die Meldung zurück und wartet, bis die PMU das bestätigt hat, meist 0,1 s (`base_lock.py`, `contracts/hardware/pmu-arms-hold.md`).
 - Er meldet seinen Zustand auf `/homemy/drivebase/state_json` und liefert `odom → base_link`, solange keine IMU-Fusion läuft.
 
 ## Bekannte Lücke: Die Motoren haben keine eigene Überwachung
