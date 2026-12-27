@@ -64,7 +64,7 @@ Seit dem 27.12.2026 nennt der Auftrag die Höhe des Bodens, hier bis zu 5 cm fal
 | Regale | 40 von 40 | 27,7 bis 42,6 cm | höchstens 0,5 cm | 1,6° | 12 bis 25 s | 28 bis 31 s |
 | Schränke mit offener Tür | 40 von 40 | 27,9 bis 42,9 cm | höchstens 0,9 cm | 1,0° | 12 bis 33 s | 28 bis 33 s |
 
-Alle im ersten Versuch. Am engsten bleiben 4,2 cm, vor den Griffen. Mit demselben Stand noch einmal: 10 von 10 Starts an Tischen, 10 von 10 an Küchenzeile und Kommode, 35 von 35 Störfälle.
+Alle im ersten Versuch. Am engsten bleiben 4,2 cm, vor den Griffen. Mit demselben Stand noch einmal: 10 von 10 Starts an Tischen, 10 von 10 an Küchenzeile und Kommode, 35 von 35 Störfälle. Danach kam dazu, dass er erst losfährt, wenn er sich nicht mehr dreht: noch einmal 24 von 24, je sechs an Schränken, Regalen, Tischen und hohen Flächen.
 
 **Platz für den Arm.** Er braucht 35 cm zwischen Schulter und Tür, mit 30 cm geht es meistens, unter 25 cm greift er nicht:
 
@@ -86,6 +86,7 @@ Behobene Fehler:
 | Dicht vor dem Schrank verdeckt dessen Seite den Boden bis auf 2 bis 5 cm | in 4 von 14 Fahrten gab er am Ziel auf. Jetzt misst er die Höhe einen halben Meter davor und sucht dann die Vorderkante, die dort endet |
 | Er sah sich beim Fahren alle 80 gemerkten Wolken an, 0,3 s lang | rollte 5 cm zu weit und stand nach dem Rückweg 6° schief |
 | Ein Griff hielt ihn wenige Millimeter zu früh auf | fuhr bis zu dreimal zurück und wieder hin, in 5 von 24 Fahrten an einem Schrank |
+| Er fuhr los, während er sich noch gerade drehte | 5° schief unterwegs und erst 0,62 m vor der Kante wieder gerade, in der ganzen Simulation am Küchentisch |
 
 **Offen, nur in der ganzen Simulation zu sehen:** Neben einer offenen Schranktür verliert die Ortung das Vertrauen, und er kommt nicht mehr weg ([Entscheidung](../../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
 
