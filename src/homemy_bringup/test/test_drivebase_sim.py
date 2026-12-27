@@ -5,6 +5,10 @@ the delivered configuration moves nothing; unlocked against the simulated
 motors the driver drives, stops when commands stop, refuses invalid
 commands, and survives a cut bus and a jump of the encoder counters.
 
+It can command speeds, as delivered, or short steps to a position. Both are
+tested: with speeds nothing stops the wheels when nobody can reach the motors
+any more, with steps they stop by themselves.
+
 Everything is simulated: no hardware.
 """
 
@@ -12,10 +16,12 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 import signal
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from geometry_msgs.msg import PoseStamped, Twist
@@ -129,12 +135,16 @@ class Bench:
         self.executor.shutdown()
 
 
-def launch_arguments(unlocked: bool):
-    return [f"unlocked:={'true' if unlocked else 'false'}", f"sim_id:=test_{random.randint(0, 10**9)}"]
+def launch_arguments(unlocked: bool, mode: str = "steps"):
+    return [f"unlocked:={'true' if unlocked else 'false'}", f"sim_id:=test_{random.randint(0, 10**9)}", f"motion_mode:={mode}"]
 
 
-def test_delivered_configuration_sends_nothing_to_the_motors():
-    with launched_plain("drivebase_sim.launch.py", launch_arguments(False)) as stack:
+both_ways_to_drive = pytest.mark.parametrize("mode", ["speed", "steps"])
+
+
+@both_ways_to_drive
+def test_delivered_configuration_sends_nothing_to_the_motors(mode):
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(False, mode)) as stack:
         bench = Bench(stack)
         try:
             bench.spin_until(lambda: bench.drive_state is not None and bench.sim is not None, 30, "driver and test stand up")
@@ -150,8 +160,9 @@ def test_delivered_configuration_sends_nothing_to_the_motors():
             bench.close()
 
 
-def test_unlocked_driver_drives_stops_and_survives_faults():
-    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+@both_ways_to_drive
+def test_unlocked_driver_drives_stops_and_survives_faults(mode):
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True, mode)) as stack:
         bench = Bench(stack)
         try:
             bench.spin_until(
@@ -186,21 +197,28 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
             assert bench.drive_state["invalid_cmd_count"] >= 1
 
             # The bus is cut while driving. The driver notices and reports it.
-            # It cannot reach the motors any more: they keep turning, which is
-            # the known gap that the hardware emergency stop covers.
+            # It cannot reach the motors any more: told a speed they keep
+            # turning, which is the known gap that the hardware emergency stop
+            # covers. On the way to a position they stop there.
             connected = lambda: bench.drive_state["rs485_ready"] and bench.drive_state["encoder_feedback_ok"]        # noqa: E731
             for _ in range(4):
                 bench.steadily(1.5, command=(0.15, 0.0))
                 bench.meanwhile((0.15, 0.0), lambda: set_parameter(stack, "homemy_sim_base", "bus_silent", True))
+                cut = bench.truth[-1]
                 bench.spin_until(lambda: not connected(), 5, "driver notices the cut bus", command=(0.15, 0.0))
                 bench.spin(1.0)
-                rolls = bench.moved(1.0)[0]
+                rolls, whole = bench.moved(0.5)[0], math.dist(cut[1:3], bench.truth[-1][1:3])
+                assert bench.drive_state["cannot_stop"] in ((None,) if mode == "steps" else (None, "both"))
                 # The bus returns: the driver reconnects, and its first act is a stop.
                 set_parameter(stack, "homemy_sim_base", "bus_silent", False)
                 bench.spin_until(connected, 15, "driver reconnects")
-                if rolls > 0.05:
+                if mode == "steps" or rolls > 0.03:
                     break                               # else the driver had stopped it in the very moment of the cut: once more
-            assert rolls > 0.05  # nothing can stop it by software
+            print(f"RESULT cut bus, {mode}: {100 * rolls:.1f} cm in the last 0.5 s, {100 * whole:.1f} cm in all")
+            if mode == "steps":
+                assert rolls < 0.002 and whole < 0.10   # 0.15 m/s: 5 cm to the last target, and the time until the parameter was set
+            else:
+                assert rolls > 0.03                     # nothing can stop it by software
             bench.spin(1.5)
             assert bench.moved(1.0)[0] < 0.005
 
@@ -221,10 +239,11 @@ def test_unlocked_driver_drives_stops_and_survives_faults():
             bench.close()
 
 
-def test_when_one_motor_fails_the_other_does_not_turn_the_robot_for_long():
+@both_ways_to_drive
+def test_when_one_motor_fails_the_other_does_not_turn_the_robot_for_long(mode):
     """A motor in alarm answers as if all were well, one with a broken wire says nothing (homemy_simulation, ess23_sim.py)."""
 
-    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True, mode)) as stack:
         bench, ahead = Bench(stack), (0.2, 0.0)
 
         def fault(side, what):
@@ -258,12 +277,18 @@ def test_when_one_motor_fails_the_other_does_not_turn_the_robot_for_long():
             bench.steadily(1.5, ahead)
             assert bench.drive_state["motor_fault"] is None and bench.moved(1.0, until=bench.commanded)[0] > 0.15
 
-            # The wire of the other one breaks. It cannot be stopped any more, and the driver says so.
+            # The wire of the other one breaks. It cannot be stopped any more, and the driver says so, until it stands by itself.
+            before = bench.truth[-1]
             bench.meanwhile(ahead, lambda: fault("right", "cut"))
-            bench.spin_until(lambda: bench.drive_state["cannot_stop"] is not None, 5, "the driver notices it", ahead)
-            assert bench.drive_state["cannot_stop"] == "right" and not bench.drive_state["ready"]
+            bench.spin_until(lambda: not bench.drive_state["ready"], 5, "the driver notices it", ahead)
+            if mode == "speed":
+                bench.spin_until(lambda: bench.drive_state["cannot_stop"] == "right", 2, "and that it cannot be stopped", ahead)
             bench.spin(1.0, (0.0, 0.0))
-            assert abs(math.degrees(bench.moved(0.5)[1])) > 5.0             # that is why the power has to go
+            print(f"RESULT cut wire, {mode}: turned by {turned_since(before):.1f} degrees")
+            if mode == "speed":
+                assert abs(math.degrees(bench.moved(0.5)[1])) > 5.0         # that is why the power has to go
+            else:
+                assert bench.drive_state["cannot_stop"] is None and bench.moved(0.5)[0] < 0.002 and turned_since(before) < 25.0
             fault("right", "")
             bench.spin_until(lambda: bench.drive_state["ready"], 15, "the driver reaches it again and stops it", (0.0, 0.0))
             bench.spin(0.5, (0.0, 0.0))
@@ -272,13 +297,14 @@ def test_when_one_motor_fails_the_other_does_not_turn_the_robot_for_long():
             bench.close()
 
 
-def test_after_a_very_short_stop_both_wheels_turn_as_told():
+@both_ways_to_drive
+def test_after_a_very_short_stop_both_wheels_turn_as_told(mode):
     """Driving back, 50 ms of zero, then turning in small steps, as Nav2 commands it behind a table. The motors count each ramp from
     the previous speed that they were told, not from their real one: one wheel had a quarter of its speed after 1.2 s, and the driver
     called its motor defective (GitHub, "geschoben", 2026-12-25)."""
 
     steps = (0.013, 0.015, 0.031, 0.058, 0.058, 0.089, 0.089, 0.106, 0.116, 0.120, 0.159, 0.159, 0.186, 0.190)
-    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True, mode)) as stack:
         bench = Bench(stack)
         try:
             bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["ready"] and bench.sim is not None,
@@ -296,11 +322,12 @@ def test_after_a_very_short_stop_both_wheels_turn_as_told():
             bench.close()
 
 
-def test_after_a_short_cut_of_the_bus_the_robot_soon_stops_and_knows_how_far_it_came():
-    """The motors go on with their last speed until somebody tells them to stop. The next try came only after 2 s: 27 cm further. And the
+@both_ways_to_drive
+def test_after_a_short_cut_of_the_bus_the_robot_soon_stops_and_knows_how_far_it_came(mode):
+    """Told a speed the motors go on until somebody tells them to stop. The next try came only after 2 s: 27 cm further. And the
     counters began anew with every connection, so that the wheels told 2 cm of them (2026-12-25)."""
 
-    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True, mode)) as stack:
         bench = Bench(stack)
         try:
             bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["encoder_feedback_ok"] and bench.odom is not None, 30,
@@ -316,20 +343,21 @@ def test_after_a_short_cut_of_the_bus_the_robot_soon_stops_and_knows_how_far_it_
             bench.spin(1.0)
             after, whole = math.dist(back[1:3], bench.truth[-1][1:3]), math.dist(began[1:3], bench.truth[-1][1:3])
             told = math.dist(before[:2], bench.odom[:2])
-            print(f"RESULT cut bus: {100 * whole:.1f} cm, {100 * after:.1f} of them after the bus was back; the wheels told {100 * told:.1f} cm")
-            assert whole > 0.08 and after < 0.12
+            print(f"RESULT cut bus, {mode}: {100 * whole:.1f} cm, {100 * after:.1f} of them after the bus was back; the wheels told {100 * told:.1f} cm")
+            assert (whole > 0.08 and after < 0.12) if mode == "speed" else (whole < 0.08 and after < 0.002)
             assert abs(told - whole) < 0.02, (told, whole)
         finally:
             bench.close()
 
 
-@pytest.mark.parametrize("how, at_most_m", [(signal.SIGKILL, 0.05), (signal.SIGSTOP, 0.15)])
-def test_a_driver_that_crashes_or_hangs_leaves_no_robot_rolling_and_the_next_one_knows_the_way(how, at_most_m):
+@pytest.mark.parametrize("mode, how, at_most_m", [("speed", signal.SIGKILL, 0.05), ("speed", signal.SIGSTOP, 0.15), ("steps", signal.SIGKILL, 0.05),
+                                                  ("steps", signal.SIGSTOP, 0.07)])
+def test_a_driver_that_crashes_or_hangs_leaves_no_robot_rolling_and_the_next_one_knows_the_way(mode, how, at_most_m):
     """Without a driver the motors keep their last speed: the robot drove 1.6 m on into a cabinet, and the odometry of a driver started
     by hand began at zero again (whole software, simulation, 2026-12-26). Its guard stops them, at once after a crash and after 0.7 s
     without a sign of life."""
 
-    with launched_plain("drivebase_sim.launch.py", launch_arguments(True)) as stack:
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True, mode)) as stack:
         bench = Bench(stack)
         try:
             bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["encoder_feedback_ok"] and bench.odom is not None, 30,
@@ -345,7 +373,7 @@ def test_a_driver_that_crashes_or_hangs_leaves_no_robot_rolling_and_the_next_one
             stood = bench.truth[-1]
             bench.spin(0.5)
             whole, told = math.dist(began[1:3], bench.truth[-1][1:3]), math.dist(before[:2], bench.odom[:2])
-            print(f"RESULT driver gone by {how.name}: {100 * whole:.1f} cm; the wheels told {100 * told:.1f} cm")
+            print(f"RESULT driver gone by {how.name}, {mode}: {100 * whole:.1f} cm; the wheels told {100 * told:.1f} cm")
             assert whole < at_most_m
             assert math.dist(stood[1:3], bench.truth[-1][1:3]) < 0.002      # it stands, although nobody has told it to
             assert abs(told - whole) < 0.02, (told, whole)
@@ -356,6 +384,41 @@ def test_a_driver_that_crashes_or_hangs_leaves_no_robot_rolling_and_the_next_one
             assert 0.0 < bench.drive_state["longest_gap_s"] < 0.4
         finally:
             bench.close()
+
+
+@both_ways_to_drive
+def test_when_the_whole_computer_stands_still_only_steps_stop_the_wheels(mode):
+    """The driver and its guard both hang for 3 s, as if the computer had died. Nobody sends a stop."""
+
+    with launched_plain("drivebase_sim.launch.py", launch_arguments(True, mode)) as stack:
+        bench = Bench(stack)
+        try:
+            bench.spin_until(lambda: bench.drive_state is not None and bench.drive_state["ready"], 30, "driver ready")
+            bench.spin(0.3, (0.0, 0.0))
+            bench.steadily(1.5, (0.12, 0.0))
+            driver = bench.drive_state["pid"]
+            guard = next(int(p.name) for p in Path("/proc").iterdir() if p.name.isdigit() and
+                         f"motor_guard.py\0{driver}\0" in _command_line(p))
+            began = bench.truth[-1]
+            try:
+                for program in (guard, driver):
+                    os.kill(program, signal.SIGSTOP)
+                bench.spin(3.0)
+                whole, rolls = math.dist(began[1:3], bench.truth[-1][1:3]), bench.moved(1.0)[0]
+            finally:
+                for program in (guard, driver):
+                    os.kill(program, signal.SIGCONT)
+            print(f"RESULT computer dead for 3 s, {mode}: {100 * whole:.1f} cm")
+            assert (whole > 0.30 and rolls > 0.10) if mode == "speed" else (whole < 0.06 and rolls < 0.002)
+        finally:
+            bench.close()
+
+
+def _command_line(program: Path) -> str:
+    try:
+        return (program / "cmdline").read_bytes().decode(errors="replace")
+    except OSError:                                                         # it has just ended
+        return ""
 
 
 def test_after_a_loss_of_motor_power_the_robot_waits_for_a_zero_command_but_not_after_a_cut_bus():

@@ -102,7 +102,7 @@ def drive_line(drive: Optional[dict]) -> str:
         return f"Störung: {'Der ' + SIDES[side] + ' Motor hat' if side in SIDES else 'Beide Motoren haben'} nicht mitgedreht, wartet auf Loslassen"
     if drive.get("wait_for_zero"):
         return "bereit, wartet aber darauf, dass das Steuerkreuz einmal losgelassen wird"
-    return "bereit"
+    return "bereit, fährt in kurzen Schritten" if drive.get("motion_mode") == "steps" else "bereit"
 
 
 def lidar_line(rates: Dict[str, float]) -> str:

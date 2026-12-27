@@ -38,6 +38,11 @@ def generate_launch_description():
                 description="So long a simulated motor takes to answer. 20: behind a USB adapter that nobody has told to hurry.",
             ),
             DeclareLaunchArgument(
+                "motion_mode",
+                default_value="speed",
+                description="speed: as delivered (homemy_drivebase.yaml); steps: short ways to a position, as in every other simulation.",
+            ),
+            DeclareLaunchArgument(
                 "unlocked",
                 default_value="false",
                 description="true: unlock the driver against the simulated motors.",
@@ -66,7 +71,8 @@ def generate_launch_description():
                 respawn=True,
                 respawn_delay=0.2,
                 condition=IfCondition(unlocked),
-                parameters=[delivered, share("homemy_simulation", "config", "sim_drivebase.yaml"), {"rs485_port": port}],
+                parameters=[delivered, share("homemy_simulation", "config", "sim_drivebase.yaml"),
+                            {"rs485_port": port, "motion_mode": LaunchConfiguration("motion_mode")}],
             ),
             Node(
                 package="homemy_drivebase",
@@ -76,7 +82,7 @@ def generate_launch_description():
                 respawn=True,
                 respawn_delay=0.2,
                 condition=UnlessCondition(unlocked),
-                parameters=[delivered, {"rs485_port": port}],
+                parameters=[delivered, {"rs485_port": port, "motion_mode": LaunchConfiguration("motion_mode")}],
             ),
         ]
     )

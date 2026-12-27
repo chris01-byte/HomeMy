@@ -42,6 +42,9 @@ drivebase:
     # die Motoren frei.
     # dry_run: false
     # allow_rs485: true
+    # H3, zuletzt: kurze Schritte statt Drehzahlen, mit aufgebockten Rädern geprüft. Dann bleiben die Räder von selbst
+    # stehen, wenn der Rechner ausfällt (Anleitung 7.2, Schritt 11).
+    # motion_mode: "steps"
 
 # ----------------------------------------------------------------- Controller
 # Vertrag: contracts/hardware/manual-drive.md
