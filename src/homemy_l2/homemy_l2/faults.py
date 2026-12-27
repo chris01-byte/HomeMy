@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .measure import Result
+from .zones import BRAKING, DRIVE, SPEEDS, stopping_distance
 
 LOCAL = Path.home() / ".config" / "homemy" / "l2_fehler.jsonl"
 
@@ -30,6 +31,7 @@ STAYS = 5.0                     # s, die er danach noch stehen bleiben muss, wen
 AGAIN = 35.0                    # s mit freiem Weg, in denen er von selbst weiterfahren muss; der Riegel wartet höchstens 30 s
 BACK = 30.0                     # s, in denen ein abgestürztes Programm wieder da sein muss
 WARM = 150.0                    # s, die der L2 nach dem Einschalten zum Warmlaufen bekommt, 2 Minuten und etwas Reserve
+KEPT = 0.02                     # m, die vor einem Hindernis bleiben müssen, wie in Stufe D4
 PATIENCE = 90.0                 # s, die ein Mensch Zeit hat, bis nachgefragt wird
 HALVES = {1: "Nur ein Mensch gibt frei", 2: "Der Roboter hilft sich selbst"}
 
@@ -102,6 +104,8 @@ class World:
     output = 0.0                # m/s, die bei den Motoren ankämen; 0, wenn niemand mehr etwas sagt
     cloud_at = -math.inf        # Ankunft der letzten brauchbaren Punktwolke
     nearest = math.inf          # m vom Sockel nach vorn bis zum nächsten Hindernis
+    met_at = None               # wann der L2 seit listen() zuerst etwas in der Schutzzone gemessen hat; der älteste Punkt zählt
+    stood_at = -math.inf        # wann zuletzt aus Fahren Stehen wurde
     healthy = False             # Treiber und Filter liefern
 
     def step(self):
@@ -312,6 +316,8 @@ class Bench:
         # Stand er schon, weil die Hand am Kabel im Weg war, sagt die Zeit nichts.
         measured = world.now - world.cloud_at < GONE
         values = {"abstand": self.left} if "near" in case.signs and measured else {"halt": took} if took else {}
+        if "abstand" in values and half == 1 and world.met_at is not None and world.stood_at > world.met_at:
+            values["reaktion"] = world.stood_at - world.met_at          # sonst hielt der Tempobegrenzer schon vorher
         if values.get("halt", 0.0) > STOPS_WITHIN:
             return False, f"hält erst nach {span([took])}", values
         if not case.kill:
@@ -411,7 +417,7 @@ class Bench:
             return None
         good = [trial for trial in trials if trial[0]]
         text = f"{len(good)} von {times}: "
-        values = {name: [v[name] for *_, v in good if name in v] for name in ("halt", "abstand", "weiter")}
+        values = {name: [v[name] for *_, v in good if name in v] for name in ("halt", "abstand", "weiter", "reaktion")}
         if len(good) == times:
             halt = [f"Halt nach {span(values['halt'])}"] if values["halt"] else []
             halt += [f"Halt bei {span([100 * x for x in values['abstand']], ' cm')} Abstand"] if values["abstand"] else []
@@ -426,6 +432,15 @@ class Bench:
         for good, text in result.lines:
             self.person.tell(("ok      " if good else "FEHLER  ") + text)
         return result
+
+
+def left_over(reaction):
+    """m, die vor etwas bleiben, das plötzlich am Rand der Schutzzone auftaucht. reaction: s vom Messen bis zum Nullbefehl.
+
+    Gerechnet für das höchste Tempo, für das diese Zone gilt, und mit Reaktion und Bremse des Antriebs wie in zones.py angenommen.
+    """
+    speed = next(speed for speed in SPEEDS if speed >= SPEED)
+    return stopping_distance(speed) - speed * (reaction + DRIVE) - speed ** 2 / (2 * BRAKING)
 
 
 def wanted(half):
@@ -450,5 +465,10 @@ def report(entries):
                          else "fehlt noch" if name in wanted(half) else "")
         out.append(f"| {name} | {cells[0]} | {cells[1]} |")
     left = [f"{name} ({HALVES[half]})" for half in HALVES for name in missing(entries, half)]
+    if reactions := [s for entry in entries for s in entry["werte"].get("reaktion", ())]:
+        slow, rest = f"{max(reactions):.2f}".replace(".", ","), left_over(max(reactions))
+        out += ["", f"Vom Messen bis zum Nullbefehl vergingen höchstens {slow} s. Taucht plötzlich etwas auf, bleiben davor noch "
+                f"{span([100 * rest], ' cm')}, nötig sind {100 * KEPT:.0f} cm. "
+                + ("Das passt." if rest >= KEPT else "**Das ist zu wenig: Vor D4 müssen die Schutzzonen neu gerechnet werden.**")]
     out += ["", "Es fehlt noch: " + ", ".join(left) + "." if left else "Alle Fälle dieses Programms sind bestanden."]
     return "\n".join(out)

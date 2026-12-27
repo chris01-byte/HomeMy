@@ -34,6 +34,11 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 | up to 0.30 m/s | 21 cm | 5 cm |
 | up to 0.50 m/s | 43 cm | 5 cm |
 
+**They count on 50 reports of the wheels per second.** The monitor moves every cloud to where the robot is now, and waits for
+the next report for that. From the measurement to the zero command it takes 0.19 s on average, 0.23 s at most, of which the
+cloud needs 0.15 s. With 20 reports it is 0.27 s, 0.30 s at most, 1 cm more way at 0.12 m/s (synthetic L2, 14 stops each,
+2026-12-27). Stage D3 measures it on the robot's own computer.
+
 The forward zones end behind the arms: with its back to a wall the robot can still leave. Up to 0.05 m/s the zone is as
 wide as the arms only as far as they come before the robot stands, 5 cm ahead of them, and beyond that as wide as the
 base. A door handle therefore stops the robot in front of an arm, not 20 cm before, when it is about to go round it.

@@ -7,7 +7,7 @@ import pytest
 
 from homemy_l2 import faults
 from homemy_l2.faults import CASES, HALVES, NEAR, SPEED, START, Bench, Person, Trouble, World
-from homemy_l2.measure import load, save
+from homemy_l2.measure import Result, load, save
 from homemy_l2.zones import SPEEDS, stopping_distance
 
 STEP = 0.05
@@ -265,6 +265,17 @@ def test_the_report_says_what_is_missing(tmp_path):
     left = text.splitlines()[-1]
     assert left.startswith("Es fehlt noch: ") and f"Netzwerkkabel ab ({HALVES[2]})" in left and f"Netzwerkkabel ab ({HALVES[1]})" not in left
     assert "Riegel abgestürzt |  | fehlt noch |" in text                # only the second half has it
+
+
+@pytest.mark.parametrize("took, says", [
+    (0.20, "höchstens 0,20 s. Taucht plötzlich etwas auf, bleiben davor noch 3,0 cm, nötig sind 2 cm. Das passt."),
+    (0.26, "noch 2,1 cm, nötig sind 2 cm. Das passt."), (0.33, "noch 1,1 cm, nötig sind 2 cm. **Das ist zu wenig")])
+def test_the_report_judges_the_reaction_of_the_computer(tmp_path, took, says):
+    """Promised before the first drive. The stop zones are computed with 0.20 s from the measurement to the zero command."""
+    file = tmp_path / "faults.jsonl"
+    for name, values in (("Hand im Weg", [0.12, took]), ("Karton im Weg", [0.14])):
+        save(Result("1", name, None, [(True, "3 von 3: ...")], {"reaktion": values}), file)
+    assert says in faults.report(load(file))
 
 
 def test_words_for_people():

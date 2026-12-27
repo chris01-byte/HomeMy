@@ -73,7 +73,9 @@ def test_the_real_protection_passes(person, tmp_path, half, only):
     [halt] = entries["Netzwerkkabel ab"]["werte"]["halt"]
     assert 0.2 < halt < 0.8
     if half == 1:
-        assert START in entries and 0.03 < entries["Karton im Weg"]["werte"]["abstand"][0] < 0.10
+        carton = entries["Karton im Weg"]["werte"]
+        assert START in entries and 0.03 < carton["abstand"][0] < 0.10 and 0.02 < carton["reaktion"][0] < 1.0
+        print(f"RESULT from the measurement to the zero command {1000 * carton['reaktion'][0]:.0f} ms")
     else:
         assert 2.0 < entries["Netzwerkkabel ab"]["werte"]["weiter"][0] < 8.0
     # Next time these cases are done.

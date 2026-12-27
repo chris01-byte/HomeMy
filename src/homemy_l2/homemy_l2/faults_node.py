@@ -26,16 +26,19 @@ from std_srvs.srv import Trigger
 from tf2_ros import TransformBroadcaster
 
 from .faults import CASES, HALVES, SPEED, START, WARM, Bench, Person, Trouble, World, missing, wanted
-from .filter_node import read_cloud
+from .filter_node import measured_at, read_cloud
 from .measure import load, save
-from .zones import FRONT, MIN_POINTS, SIDE
+from .zones import FRONT, MIN_POINTS, SIDE, SPEEDS, stopping_distance
 
 SILENT = 0.3                    # s ohne ein Wort vom Riegel; so lange wartet auch die Bewegungsfreigabe, dann steht der Roboter
-PERIOD = 0.05                   # s zwischen zwei Fahrbefehlen, und so oft kommt die Lage der Räder
+COMMANDS, WHEELS = 0.05, 0.02   # s zwischen zwei Fahrbefehlen und zwei Lagen der Räder, wie beim echten Roboter (velocity_smoother,
+                                # drivebase). Der Kollisionswächter wartet jedes Mal auf die nächste Lage: Mit 20 je Sekunde
+                                # hielt er 0,1 s später (gemessen, 27.12.2026)
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
 LOCAL_VALUES = "~/.config/homemy/robot_local.yaml"
 PR_SET_PDEATHSIG = 1            # aus linux/prctl.h
+ZONE = stopping_distance(next(speed for speed in SPEEDS if speed >= SPEED))      # m vor dem Sockel, so weit reicht die Schutzzone
 
 INTRO = """Stufe D3: Fehler erzwingen
 
@@ -104,7 +107,7 @@ class Robot(World):
         self.itself = False                     # True: der ganze Weg; sonst am Tempobegrenzer vorbei
         self.place, self.placed = TransformBroadcaster(self.node), True         # Ersatz: Ohne Lage der Räder hält der Schutz immer an
         self.opener = self.node.create_client(Trigger, "stop_latch/release")
-        self.asked, self.next_turn, self.heard, self.heard_at = False, 0.0, 0.0, -math.inf
+        self.asked, self.next_command, self.next_place, self.heard, self.heard_at = False, 0.0, 0.0, 0.0, -math.inf
         self.lines, self.states = [], {}
         hear = self.node.create_subscription
         hear(Twist, "cmd_vel_protected", self._output, 10)
@@ -112,12 +115,19 @@ class Robot(World):
              QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         hear(DiagnosticArray, "/diagnostics", self._diagnostics, 20)
         hear(PointCloud2, "l2/points", self._cloud, 5, raw=True)        # nur, dass sie kommt
-        hear(PointCloud2, "l2/obstacles_near", lambda m: setattr(self, "nearest", ahead(read_cloud(m)[0])), 5)
+        hear(PointCloud2, "l2/obstacles_near", self._obstacles, 5)
 
     # ---- hören -----------------------------------------------------------------------------------------------------
 
     def _output(self, msg):
+        if self.heard and not msg.linear.x:
+            self.stood_at = time.monotonic()
         self.heard, self.heard_at = msg.linear.x, time.monotonic()
+
+    def _obstacles(self, msg):
+        self.nearest = ahead(read_cloud(msg)[0])
+        if self.met_at is None and self.nearest < ZONE:
+            self.met_at = measured_at(msg.header)
 
     def _cloud(self, _):
         self.cloud_at = time.monotonic()
@@ -151,24 +161,24 @@ class Robot(World):
         return (*self.lines, *(line for who, line in self.states.items() if not who.endswith("usable")))
 
     def listen(self):
-        self.lines = []
+        self.lines, self.met_at = [], None
 
     # ---- tun -------------------------------------------------------------------------------------------------------
 
     def step(self):
         end = self.now + 0.02
         while (left := end - self.now) > 0:
-            if self.now >= self.next_turn:
-                self.next_turn = self.now + PERIOD
-                if self.placed:
-                    t = TransformStamped(child_frame_id="base_footprint")
-                    t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", self.node.get_clock().now().to_msg(), 1.0
-                    self.place.sendTransform(t)
-                if self.asked:
-                    command = Twist()
-                    command.linear.x = SPEED
-                    self.commands[self.itself].publish(command)
-            rclpy.spin_once(self.node, timeout_sec=left)
+            if self.placed and self.now >= self.next_place:
+                self.next_place = max(self.next_place + WHEELS, self.now)
+                t = TransformStamped(child_frame_id="base_footprint")
+                t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", self.node.get_clock().now().to_msg(), 1.0
+                self.place.sendTransform(t)
+            if self.asked and self.now >= self.next_command:
+                self.next_command = max(self.next_command + COMMANDS, self.now)
+                command = Twist()
+                command.linear.x = SPEED
+                self.commands[self.itself].publish(command)
+            rclpy.spin_once(self.node, timeout_sec=min(left, 0.005))
 
     def _until(self, true, seconds):
         end = self.now + seconds
