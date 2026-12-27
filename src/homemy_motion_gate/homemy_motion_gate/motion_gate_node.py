@@ -330,6 +330,9 @@ class MotionGateNode(Node):
         q = transform.transform.rotation
         yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
         self.sensor_pose = (frame, t.x, t.y, yaw)
+        # The LiDAR is fixed to the robot. Every motion of the wheels and of the robot on the map would go on waking this program, 40 times
+        # a second for nothing.
+        self.tf_listener.unregister()
         return self.sensor_pose[1:]
 
     def _on_scan(self, message: LaserScan) -> None:
