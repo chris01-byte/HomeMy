@@ -24,7 +24,7 @@ Benannte Ausnahmen, alle nach dem Muster von A4 und in `werkzeuge/a5_hv_regel.py
 
 ## Schritt 3 – Abschluss (2026-12-27)
 
-- Zweites Via an 46 von 50 Stellen der neuen Freigabe-, Gate- und Messleitungen. Ohne Platz blieben vier: `DRIVE_KELVIN_N` (226,3 | 87,2), `DRIVE_PERMIT_IN` (200,3 | 210,0), `MOTION_ARMED` (189,8 | 213,1) und 3,3 V an `U602`. Reißt eines der drei letzten, bleiben Räder und Lift aus; der bisherige Weg der Freigabe zu `U2` hängt an keinem davon. Reißt das erste, misst der Treiber den Strom falsch: Hier zählt die Sichtprüfung. Die Masse von `U602` hat zwei Wege.
+- Zweites Via an 46 von 50 Stellen der neuen Freigabe-, Gate- und Messleitungen. Ohne Platz blieben vier: `DRIVE_KELVIN_N` (226,3 | 87,2), `DRIVE_PERMIT_IN` (200,3 | 210,0), `MOTION_ARMED` (189,8 | 213,1) und 3,3 V an `U602`. Reißt eines der drei letzten, bleiben Räder und Lift aus; der bisherige Weg der Freigabe zu `U2` hängt an keinem davon. Reißt das erste, misst der Treiber den Strom falsch; die Messliste prüft diesen Weg stromlos (`R607.2` gegen `TP10`). Die Masse von `U602` hat zwei Wege.
 - 59 von 66 neu gesetzten Bezeichnern stehen auf der Platine; ohne Platz blieben `C404`, `C606`, `C612`, `C613`, `C617`, `R628` und `R630`. Maßgeblich zum Bestücken bleibt die Bestückungszeichnung.
 
 ## Schritt 4 – Nacharbeit nach dem frischen Blick (2026-12-27)
