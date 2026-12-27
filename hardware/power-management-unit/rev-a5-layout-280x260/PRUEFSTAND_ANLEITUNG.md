@@ -1,6 +1,6 @@
-# Prüfstand-Anleitung PMU Rev A4, Teil 1: Regeln, Geräte, Stufen 0 bis 5
+# Prüfstand-Anleitung PMU Rev A5, Teil 1: Regeln, Geräte, Stufen 0 bis 5
 
-Stand 2026-12-24. **Entwurf, noch an keiner Platine durchgeführt.** Die Sollwerte sind gerechnet ([MESSLISTE.md](MESSLISTE.md)). Die Meldungen der Firmware sind am PC mit demselben Firmware-Kern durchgespielt, Schritt für Schritt wie hier beschrieben.
+Stand 2026-12-27. **Entwurf, noch an keiner Platine durchgeführt.** Die Sollwerte sind gerechnet ([MESSLISTE.md](MESSLISTE.md)). Die Meldungen der Firmware sind am PC mit demselben Firmware-Kern durchgespielt, Schritt für Schritt wie hier beschrieben.
 
 **Diese Anleitung ist keine Freigabe.** Jede Stufe unter Spannung braucht die Bestromungsfreigabe des Projektinhabers, ab Stufe 8 zusätzlich eine eigene Freigabe durch eine anwesende Person. Alle Freigaben in [release-status.json](release-status.json) stehen auf `false`.
 
@@ -17,8 +17,8 @@ Die Stufen 6 bis 10, die Abbauliste, die Bedienung in Kürze und die Fehlertabel
 | 4 | Firmware mit Hauptschalter, Antriebe gesperrt | 36 V / 1 A und 5 V | T6, T7 |
 | 5 | Schutzstufen am Akkueingang und Systembus | bis 55 V, strombegrenzt | T3 |
 | 6 | Abgänge PC und 5 V, Wandler | 36 bis 42 V / 8 A | T4 |
-| 7 | Bremschopper bei gesperrtem Motion-Schalter | bis 47 V an `J7` | T5 |
-| **8** | **eigene Freigabe:** Motion-Schalter ohne Antriebe | 36 V / 3 A | T2, T3 |
+| 7 | Bremschopper bei gesperrtem Motion-Schalter | bis 47 V an `J3` | T5 |
+| **8** | **eigene Freigabe:** Motion-Schalter und Schalter für Räder und Lift, ohne Antriebe | 36 V / 3 A | T2, T3 |
 | **9** | **eigene Freigabe, Fachperson:** Strom, Wärme, Kurzschluss | Hochstromquelle | V3 |
 | **10** | **eigene Freigabe:** Akku | Akku mit Sicherung | E0 |
 
@@ -77,13 +77,13 @@ idf.py -B build/bench -DPMU_BENCH=1 -DPROJECT_VER=0.99.0 build
 
 | Nr. | Schritt | Soll |
 |---|---|---|
-| 0.1 | Mit der Lupe ansehen, Bestückungszeichnung daneben | Punkt und „1“ an `D1`, `D2`, `D501`, `D502`; Aufdruck von `RSH1` und `RSH2` von oben nach unten lesbar, alle vier Anschlüsse benetzt; Aufdrucke nach der Tabelle in den Bestückerangaben, besonders `U17` PZAI und `U26` PYZI, `Q1`–`Q10`; keine Brücken an `U1`, `U2`, `U10`, `U16`, `U23`, `U27`, `U31`, `U50`, `U51`, `U54` |
+| 0.1 | Mit der Lupe ansehen, Bestückungszeichnung daneben | Punkt und „1“ an `D1`, `D2`, `D501`, `D502`; Aufdruck von `RSH1` und `RSH2` von oben nach unten lesbar, schmale Messflächen von `RSH3` rechts, bei allen dreien alle vier Anschlüsse benetzt; Aufdrucke nach der Tabelle in den Bestückerangaben, besonders `U17` PZAI und `U26` PYZI, `Q1`–`Q10`, `Q601`; keine Brücken an `U1`, `U2`, `U601`, `U602`, `U10`, `U16`, `U23`, `U27`, `U31`, `U50`, `U51`, `U54` |
 | 0.2 | Handteile einlöten, ohne `C501`. Danach Flussmittel gründlich entfernen | Reste am Motion-Gate halten die MOSFETs halb offen, Reste an `U51` Pin 2 legen den Watchdog still. `C501` folgt in Stufe 3 |
 | 0.3 | Nach dem Einpressen: `J1` gegen `TP15` und gegen `TP16`; jede Klemme ansehen | 310 kΩ; Klemmen liegen plan auf. Unter Spannung folgt die Isolation in 2.1 |
 | 0.4 | Messliste, Abschnitt 1 und 2 vollständig | alle Werte im Soll; Istwerte aufheben |
-| 0.5 | Mit vier Leitungen: `U2.13` gegen `TP9`; `U1.2` und `U1.15` gegen `TP5`; `U1.24` gegen `TP6`; `C9.2` und `C29.2` gegen `TP9` | höchstens 0,1 Ω, `U1.24` höchstens 0,15 Ω |
+| 0.5 | Mit vier Leitungen: `U2.13` gegen `TP9`; `U601.13` und `C608.2` gegen `TP47`; `U1.2` und `U1.15` gegen `TP5`; `U1.24` gegen `TP6`; `C9.2` und `C29.2` gegen `TP9` | höchstens 0,1 Ω, `U1.24` höchstens 0,15 Ω |
 | 0.6 | `U12.1` gegen `TP16`; `U51.2` gegen `TP16` | unter 1 Ω; über 10 MΩ |
-| 0.7 | Mit LCR-Messgerät: `C3` und `C10` bei 100 Hz; `C5` und `C12` bei 100 kHz (Parallelwert `Cp`) | 33 µF, 10 µF, 1 nF, 1 nF; deckt auch ein Vertauschen auf |
+| 0.7 | Mit LCR-Messgerät: `C3` und `C10` bei 100 Hz; `C5`, `C12` und `C613` bei 100 kHz (Parallelwert `Cp`) | 33 µF, 10 µF, dreimal 1 nF; deckt auch ein Vertauschen auf |
 | 0.8 | Bremsbank am Stecker; danach jede Fühlerader gegen beide Bankklemmen und das Gehäuse | 4,1 Ω ±1 %; über 1 MΩ |
 | 0.9 | Drahtbügel an `TP15` und `TP16`; Drähte mit 10 kΩ nach Messliste, Abschnitt 3; ein isolierter Draht an `R29.1` | Drähte festkleben, Enden isolieren, Zahl aufschreiben (Abbauliste) |
 
@@ -130,7 +130,7 @@ sudo ip link set can0 up type can bitrate 1000000
 
 | Nr. | Schritt | Soll |
 |---|---|---|
-| 3.1 | Netzteil A 36 V / **0,1 A**, 3 s warten, Taster kurz | `TP6` steigt in 2 bis 16 ms auf 36 V, bleibt 4,8 bis 5,3 s, fällt dann von selbst. `R1.1` mindestens 9 V über `TP5`. Strom nach dem Hochlauf unter 10 mA. `TP9` und `TP10` unter 1 V. **Pulsiert `TP6`, sofort aus** |
+| 3.1 | Netzteil A 36 V / **0,1 A**, 3 s warten, Taster kurz | `TP6` steigt in 2 bis 16 ms auf 36 V, bleibt 4,8 bis 5,3 s, fällt dann von selbst. `R1.1` mindestens 9 V über `TP5`. Strom nach dem Hochlauf unter 10 mA. `TP9`, `TP10` und `TP47` unter 1 V. **Pulsiert `TP6`, sofort aus** |
 | 3.2 | 6 s warten, dasselbe mit 1 A | wie 3.1 |
 | 3.3 | Während `TP6` an ist: `J9` und `J10`, Pin 1 gegen Pin 2 | folgen in 13 bis 20 ms auf 36 V |
 | 3.4 | **Einbruch der 3,3 V:** Taster, nach 1 s die 5 V an `J11` ein, nach weiteren 1 bis 2 s wieder aus | Hauptschalter geht mit den 5 V sofort aus und bleibt ohne neuen Tastendruck aus |
@@ -155,11 +155,11 @@ cd src/homemy_pmu_service && python3 -m homemy_pmu_service --can can0 --linux-st
 |---|---|---|
 | 4.1 | **Zuerst 36 V, dann 5 V ein,** 3 s warten, Taster kurz | `TP6` 36 V, nach 6 s immer noch; `TP33` high; Streifen blinkt rot (0x0703, 0x0606) |
 | 4.2 | Einstellungen: „Anzahl LEDs“ 8, „Ladestromsensor vorhanden“ 0, „Speichern“; dann „Fehler quittieren“ | Streifen läuft gelb (Selbsttest); 0x0607 bleibt als Hinweis stehen, bis es einen Ladestromsensor gibt |
-| 4.3 | Übersicht mit dem Multimeter vergleichen | Akku gegen `TP2`–`TP15` ±0,1 V; Systembus ±1 V (Abgleich erst Stufe 8); Motion-Bus rund 0 V; `TH20`, `TH21`, Messchip Raumtemperatur ±5 K; Bremswiderstand rund 25 °C |
+| 4.3 | Übersicht mit dem Multimeter vergleichen | Akku gegen `TP2`–`TP15` ±0,1 V; Systembus ±1 V (Abgleich erst Stufe 8); Motion-Bus und „Räder und Lift“ rund 0 V; `TH20`, `TH21`, Messchip Raumtemperatur ±5 K; Bremswiderstand rund 25 °C |
 | 4.4 | „LED-Test (grün, 5 s)“ | alle 8 LEDs grün; andere Farbe heißt andere LED-Art, notieren |
-| 4.5 | Seite Ein-/Ausgänge | `MOTION_ARMED_SENSE` 0, alle übrigen Eingänge 1; Selbsthaltung 1, Anforderung und Setzimpuls 0 |
+| 4.5 | Seite Ein-/Ausgänge | `MOTION_ARMED_SENSE` 0, alle übrigen Eingänge 1; Selbsthaltung 1; Anforderung, Setzimpuls und `ESP_DRIVE_REQUEST` 0 |
 | 4.6 | `J22` öffnen und schließen; danach Pin 1 und Pin 3 je kurz mit Pin 2 verbinden | nur `MOTION_PERMIT_SENSE` wechselt, 0x0406; die 3,3 V bleiben stehen |
-| 4.7 | **Jede Fehlerleitung einmal**, je 5 s an `TP16`: `TP22` über 330 Ω, `TP23` über 330 Ω, `TP29` über 2,2 kΩ, `TP37` über 1 kΩ | 0x0402, 0x0403, 0x0404 (nach 3 s), 0x040A. Es wechselt immer **nur der eine** Eingang. Danach „Fehler quittieren“ |
+| 4.7 | **Jede Fehlerleitung einmal**, je 5 s an `TP16`: `TP22` über 330 Ω, `TP23` über 330 Ω, `TP29` über 2,2 kΩ, `TP37` über 1 kΩ, `TP49` über 1 kΩ | 0x0402, 0x0403, 0x0404 (nach 3 s), 0x040A; bei `TP49` wechselt nur `DRIVE_FLT_ESP_N` auf 0, ohne Meldung, solange Räder und Lift nicht angefordert sind. Es wechselt immer **nur der eine** Eingang. Danach „Fehler quittieren“ |
 | 4.8 | `J15` abziehen und stecken; `TH20` mit einer Pinzette kurzschließen; `TH21` mit dem Finger wärmen | nach 2 s 0x0308; nach 2 s 0x0304; nur `TH21` steigt |
 | 4.9 | Dienst beenden, 10 s warten, starten | Streifen nach 0,5 s rot, 0x0501; `TP43` pulst wie in 1.5; danach wieder gelb. Hauptschalter bleibt ein |
 | 4.10 | Taster kurz | 0x0504, Streifen violett; ohne Meldung „Linux ist aus“ nach 100 s 0x0503 und 0x0506, `TP6` fällt, Zustand „aus“ |

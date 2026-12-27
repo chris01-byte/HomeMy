@@ -714,3 +714,23 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 **Restrisiko:** Schließt der Wandler innen kurz, trennt der Motion-Schalter, und erhobene Arme fallen wie bei jedem Kurzschluss; das 48-V-Modell hat laut Datenblatt keine Eingangssicherung. Im Kurzschluss liefert er am Ausgang laut Datenblatt bis 25 A. Die Leitung zum Lift ist deshalb 2,5 mm² stark; das dünne letzte Stück zum Motorstecker hält das nicht dauerhaft aus. Empfohlen war eine Flachsicherung mit 7,5 A direkt am Ausgang des Wandlers. **Der Projektinhaber verzichtet darauf** (2026-12-26) und trägt das Restrisiko; sie lässt sich jederzeit im Kabel nachrüsten. Energie, die ein Motor beim Bremsen zurückgibt, kann nicht mehr zum Bremschopper; die 24 V werden beim Absenken und Bremsen gemessen (`REV_B_VALIDATION.md`, B04).
 
 **Rückfallweg:** Der alte Wandler mit Schutzdiode 15KPA24A, wie im Nachtrag vom 2026-12-24.
+
+## Nachtrag 2026-12-27: Eigener Schalter für Räder und Lift, Platine A5
+
+**Entscheidung des Projektinhabers:** Räder und Lift bekommen einen eigenen Schalter hinter dem Motion-Schalter („Schalter ausarbeiten“, danach „Platine A5 zeichnen“). Damit ersetzt A5 die A4 als Arbeitsstand. A4 bleibt unverändert als Vergleichsstand liegen.
+
+**Warum:** Fällt der Rechner aus, drehen die Radmotoren weiter, bis ihnen der Strom fehlt (gemessen am 2026-12-26). Mit A4 nahm die PMU deshalb allen Antrieben den Strom, und erhobene Arme fielen. Mit A5 gehen nur Räder und Lift aus, und die Arme behalten ihren Strom, auch in der Fahrt.
+
+**Was gilt:**
+- Ohne Rechner verlieren Räder und Lift nach 0,5 s immer den Strom.
+- Die Arme behalten ihren nur, wenn sie zuletzt gemeldet haben, dass sie frei stehen. Ein Arm, der gerade greift oder absetzt, wird stromlos wie bisher.
+- Das Halten ist im Auslieferungszustand **ausgeschaltet** (`arms_hold_max_min` = 0), bis die Armmotoren den Haltetest ohne Rechner bestanden haben.
+- Die Sperre der Räder im Stand, die am selben Tag für A4 gebaut worden war, entfällt.
+
+**Folgen:** 58 neue Teile, drei neue Zeilen in der Stückliste, rund 20 bis 25 Dollar je Platine. Räder und Lift sind jetzt ab rund 15 A elektronisch geschützt, das Restrisiko aus E3 gilt nur noch für die Leitungen der Arme.
+
+**Restrisiko:** Bei Not-Halt, einem Fehler an den Armen und dem Ausfall der PMU fallen erhobene Arme weiterhin. Ein Kurzschluss an Rädern oder Lift näher als etwa 0,5 m am Stecker kann weiter alles ausschalten. Schließt einer der neuen Keramikkondensatoren `C601` bis `C604` kurz, ebenso. Alles ist gerechnet und mit der nachgebildeten PMU geprüft, nichts gemessen.
+
+**Einzelheiten:** `../2026-12-27-eigener-schalter-raeder-lift/README.md`, `../../rev-a5-layout-280x260/A5_ARBEITSPROTOKOLL.md`, `../../../../contracts/hardware/pmu-arms-hold.md`.
+
+**Rückfallweg:** A4 mit Firmware, Dienst und Anleitungen aus Commit `80bd2f6`.

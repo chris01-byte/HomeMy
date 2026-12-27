@@ -147,12 +147,10 @@ Clat lat 0 {td} IC=0
 run
 let uds = v(ddi)-v(si)
 let pf = uds*i(Vq)
-let pav = (uds > {bv-3}) * i(Vq)
 let vs = v(pSRC)
 meas tran spitze MAX i(Vq) from=0.99u to={dauer}
 meas tran vds MAX uds from=0.99u to={dauer}
 meas tran energie INTEG pf from=0.99u to={dauer}
-meas tran iav MAX pav from=0.99u to={dauer}
 meas tran srcmin MIN vs from=0.99u to={dauer}
 meas tran kmin MIN v(k) from=0.99u to={dauer}
 meas tran amax MAX v(a) from=0.99u to={dauer}
@@ -227,7 +225,7 @@ def rechne(netz):
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, 'n.cir')
         open(p, 'w', encoding='ascii').write(netz)
-        r = subprocess.run(['ngspice', '-b', p], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['ngspice', '-b', p], capture_output=True, text=True, timeout=60, cwd=d)
     w = {m[1]: float(m[2]) for m in re.finditer(r'^(\w+)\s+=\s+(-?[\d.]+e[+-]\d+)', r.stdout + r.stderr, re.M)}
     if not ({'spitze', 'vds', 'srcmin'} <= w.keys() or 'umax' in w):
         raise RuntimeError('ngspice ohne Ergebnis: ' + (r.stdout + r.stderr)[-600:])

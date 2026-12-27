@@ -1,6 +1,6 @@
 # HomeMy Power Management Unit (PMU) Interfaces and Layout
 
-> **Original brief of 2026-09-10, partly superseded.** Where it differs, `requirements.yaml` and the dated owner decisions in `reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` apply. Superseded in particular: main overcurrent 65 A, undervoltage stages 33.0/31.5/30.5 V, controlled stop at 45 V and 50 A, resistor bank 2 × 10 Ω (8.6 A), copper bars, connector pin names; connector table of the present board: `rev-a4-layout-280x260/MONTAGE.md`, section 8.
+> **Original brief of 2026-09-10, partly superseded.** Where it differs, `requirements.yaml` and the dated owner decisions in `reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` apply. Superseded in particular: main overcurrent 65 A, undervoltage stages 33.0/31.5/30.5 V, controlled stop at 45 V and 50 A, resistor bank 2 × 10 Ω (8.6 A), copper bars, connector pin names; connector table of the present board: `rev-a5-layout-280x260/MONTAGE.md`, section 8.
 
 Status: Revision-A engineering-prototype layout and fabrication package authorized after human design review; production release is false.  
 Date: 2026-09-10.

@@ -12,7 +12,7 @@
   "drawing_approved_by_owner": "2026-12-27",
   "physical_tests_performed": false,
   "independent_review_complete": false,
-  "reason": "Revision of A4 with an own switch for wheels and lift. Schematic and board are drawn, looked through once more by a fresh reader, corrected, and pass all KiCad checks; losses, heating and fault currents are calculated, not measured. Open: manufacturing data and guides for A5, review by a qualified person, bench measurements, renewed query of all part numbers and stock before ordering. No order, no assembly, no energization.",
+  "reason": "Revision of A4 with an own switch for wheels and lift. Schematic and board are drawn, looked through once more by a fresh reader, corrected, and pass all KiCad checks; losses, heating and fault currents are calculated, not measured. Manufacturing data and guides exist as drafts. Open: review by a qualified person, bench measurements, renewed query of all part numbers and stock before ordering. No order, no assembly, no energization.",
   "last_check": {
     "date": "2026-12-27",
     "report": "reports/2026-12-27-a5-nacharbeit-pruefung.json",
