@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prüfpakete für die externe Prüfung der PMU Rev A4 erzeugen (Phase 1 und Phase 2); das Paket für A3 baut Commit 6c418a4.
+"""Prüfpakete für die externe Prüfung der PMU Rev A5 erzeugen (Phase 1 und Phase 2); das Paket für A4 baut Commit 80bd2f6, das für A3 Commit 6c418a4.
 
 Aufruf:
   python3 pruefpaket.py --ausgabe <ordner ausserhalb des repositorys> [--erlaube-aenderungen]
@@ -24,11 +24,12 @@ HIER = Path(__file__).resolve().parent
 P = 'hardware/power-management-unit/'
 A3 = P + 'rev-a3-layout-280x260/'
 A4 = P + 'rev-a4-layout-280x260/'
-PCB = A4 + 'kicad/HomeMy_PMU_RevA.kicad_pcb'
-STATUS = A4 + 'release-status.json'
+A5 = P + 'rev-a5-layout-280x260/'
+PCB = A5 + 'kicad/HomeMy_PMU_RevA.kicad_pcb'
+STATUS = A5 + 'release-status.json'
 KICAD_VERSION = '10.0.9'
 
-# Phase 1: alles, was zur Prüfung gebraucht wird (PRUEFKONZEPT.md, Abschnitt 4.2, und NACHTRAG_A4.md).
+# Phase 1: alles, was zur Prüfung gebraucht wird (PRUEFKONZEPT.md, Abschnitt 4.2, und NACHTRAG_A5.md).
 PHASE1 = [
     'AGENTS.md',
     P + 'reviews/2026-12-19-pruefkonzept-extern/',
@@ -37,7 +38,9 @@ PHASE1 = [
     P + 'REV_B_VALIDATION.md', P + 'verification-plan.md', P + 'DESIGN_REVIEW_AND_BRINGUP.md',
     P + 'FIRMWARE_ANFORDERUNGEN.md', P + 'FIRMWARE_PLATINENDATEN.md',
     P + 'rev-a/',
-    A4,
+    A5,
+    P + 'reviews/2026-12-27-eigener-schalter-raeder-lift/',
+    A4 + 'kicad/', A4 + 'werkzeuge/', A4 + 'reports/', A4 + 'README.md', A4 + 'A4_ARBEITSPROTOKOLL.md', A4 + 'AENDERUNGSLISTE_A4.md', A4 + 'release-status.json',
     A3 + 'kicad/', A3 + 'stromlaufplan/', A3 + 'werkzeuge/', A3 + 'README.md', A3 + 'A3_ARBEITSPROTOKOLL.md',
     P + 'reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md',
     P + 'reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md',
@@ -82,13 +85,13 @@ AUSSCHLUSS = ('__pycache__/', '.pyc', '.kicad_prl', 'fp-info-cache', '.DS_Store'
 KONTONAME = re.compile(rb'(?:/Users/|[Cc]:[\\/]+Users[\\/]+)(?![<.\xe2])[A-Za-z0-9._-]+')
 
 LIESMICH = {
-    1: """HomeMy PMU Rev A4 - Prüfpaket Phase 1
+    1: """HomeMy PMU Rev A5 - Prüfpaket Phase 1
 =====================================
 
 Inhalt: alles, was für die unabhängige Prüfung gebraucht wird. Pfade wie im Repository.
 Beginnen Sie mit:
-  hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/NACHTRAG_A4.md
-  hardware/power-management-unit/rev-a4-layout-280x260/GESAMTUEBERSICHT.md
+  hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/NACHTRAG_A5.md
+  hardware/power-management-unit/rev-a5-layout-280x260/GESAMTUEBERSICHT.md
   hardware/power-management-unit/reviews/2026-12-19-pruefkonzept-extern/PRUEFKONZEPT.md
 
 Prüfgegenstand: PCB-SHA-256 {pcb}, Commit {commit}, KiCad {kicad}.
@@ -98,7 +101,7 @@ für diese Prüfung gilt abweichend das Prüfkonzept: diese Unterlagen erst in P
 Alle Freigaben sind false. Keine Bestellung, Bestückung oder Bestromung auf Grund dieses Pakets.
 MANIFEST.json nennt SHA-256 und Größe jeder Datei.
 """,
-    2: """HomeMy PMU Rev A4 - Prüfpaket Phase 2 (Abgleich)
+    2: """HomeMy PMU Rev A5 - Prüfpaket Phase 2 (Abgleich)
 ================================================
 
 Erst öffnen, wenn der eigene Prüfbericht abgegeben ist.
@@ -223,7 +226,7 @@ def main():
             'freigaben': {k: v for k, v in status.items() if isinstance(v, bool)},
             'dateien': [{'pfad': f, 'sha256': sha256(root / f), 'bytes': (root / f).stat().st_size} for f in fl],
         }
-        name = 'HomeMy_PMU_A4_Pruefpaket_%s_%s.zip' % ('Phase1' if n == 1 else 'Phase2_Abgleich', commit[:7])
+        name = 'HomeMy_PMU_A5_Pruefpaket_%s_%s.zip' % ('Phase1' if n == 1 else 'Phase2_Abgleich', commit[:7])
         ziel = aus / name
         zip_schreiben(ziel, root, fl, manifest, LIESMICH[n].format(pcb=ist, commit=commit, kicad=KICAD_VERSION))
         print('%s: %d Dateien, %.1f MB, SHA-256 %s' % (ziel, len(fl), ziel.stat().st_size / 1e6, sha256(ziel)))

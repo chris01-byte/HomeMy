@@ -1,6 +1,6 @@
 # Table approach
 
-Source: simulation in `chris01-byte/roboterarm-robstride` and in `tools/lidar_study/`, with the lift at the top. "Table" stands for every surface with a straight edge, also a worktop or a chest.
+Source: simulation in `chris01-byte/roboterarm-robstride` and in `tools/lidar_study/`, with the lift at the top. "Table" stands for every surface with a straight edge, also a worktop, a chest, or a board in a shelf.
 
 ## Where the robot must stand
 
@@ -42,7 +42,7 @@ The OAK alone cannot measure it at the standing position (see [sensors.md](senso
 
 The 95 % error from 1.5 m down to the standing position, in a 0.1 s scan, is ≤ 9.2 mm in distance, ≤ 1.9° in direction and ≤ 1.1 mm in height. Points on the robot itself must be filtered out first, or the tower front looks like an edge. What stands beside or behind the table must not count either: a fridge whose front is in line with the edge, or the wall. Only the longest connected piece of the edge and 0.40 m of top behind it are the table. With free-standing tables this never showed; in the first simulated kitchen the robot gave up in front of the table.
 
-The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does this with a full head turn. With the real surfaces and the slower head it stays within 7.6 mm, 1.1° and 1.1 mm at the standing position (Simulation, 2026-12-22).
+The node `table_edge` in [`src/homemy_l2`](../../src/homemy_l2/README.md) does this with a full head turn. With the real surfaces and the slower head it stays within 3.1 mm, 0.2° and 0.3 mm at the standing position, where six clouds count together (Simulation, 2026-12-27).
 
 ## Driving there and back
 
@@ -65,6 +65,21 @@ The program `table_approach` in `src/homemy_l2` steers by the measured edge, thr
 | Start at least 0.75 m before the edge if it is up to 20 cm off, 0.65 m if up to 10 cm. | Closer it has no room to get onto its line. |
 
 If something is in the way or the L2 is missing, it waits up to 60 s and goes on. A chair in front of the place, a wall or a wrong height ends it with a reason; choosing another place is the planner's task.
+
+## In front of a shelf or cupboard
+
+Owner decision of 2026-12-27, [why and what not](../decisions/2026-12-27-shelves-and-cupboards.md). The robot stands as at a table of the same height. What is different:
+
+| Difficulty | What the robot does |
+| --- | --- |
+| Several boards, one above the other | The order names the height, right to 5 cm. Boards are at least 26 cm apart. |
+| Just below the L2 a board shows no top from 1 m away | From afar an open front is enough: rays must go in above the board. A closed door lets none in. |
+| Closed doors stand 2 to 4 cm in front of the boards | Strips with a door and strips with a board are told apart. The doors only help with the direction. |
+| Right in front its own side hides the board but for 2 to 5 cm | The height comes from the first stop, 0.50 m away. From there on the edge is the front that ends at this height. |
+| A door stands open beside the arm | The robot stands up to 15 cm further away from it, the object then lies up to 20 cm outward of the shoulder. It tells the arm how much room there is. |
+| The handle of a closed door, or a shoe on the floor, holds it some centimetres too early | It stays there if the arm's rule says that the arm reaches from there as well. |
+
+At the table the L2 sees nothing beside the shoulders and behind them. But it has come straight, and from half a metre further back all of that lay ahead of it. So the room beside the robot comes from the clouds of the way there.
 
 ## Finding and grasping the object
 

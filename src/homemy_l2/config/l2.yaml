@@ -75,9 +75,10 @@ table_edge:
     min_height: 0.55            # m
     max_height: 0.94            # m, just below the L2
     max_distance: 2.0           # m from the robot's centre
-    half_width: 0.6
+    half_width: 0.8             # m to each side; beside an open cupboard door the board lies 20 to 80 cm aside
     strip: 0.05
-    min_strips: 6
+    min_strips: 6               # this, min_points, and min_depth only while nobody has named the height of the surface
+    min_points: 20
     min_depth: 0.15
     max_depth: 0.40
     max_residual: 0.010

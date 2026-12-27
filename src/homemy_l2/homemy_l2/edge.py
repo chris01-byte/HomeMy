@@ -7,15 +7,31 @@ front-most points in strips across, fit a line. Everything is in base_footprint.
 import math
 from collections import deque
 from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 import numpy as np
 
+from .frames import SCAN_HEIGHT, Pose
 from .obstacles import _seen_from
 
 ROUND = 1.5                     # m, radius below which an edge is not taken for a straight one
 GAP = 0.3                       # s between two clouds that still belong together
+MOST = 6                        # clouds taken together while the robot stands or creeps
+CREPT, STILL = (0.03, math.radians(1.0)), (0.003, math.radians(0.2))        # m and rad it may have moved between them, and what is none
 APART = 0.25                    # m between strips of different things; one edge has gaps of up to 0.17 m (simulation)
 JUTS_OUT = 0.05                 # m that a worktop juts out over the doors below it, and their handles
+UPRIGHT = 0.04, 0.25            # m above a surface: what has points there stands on it or behind it
+KNOWN = 0.07                    # m around the height that somebody has named: he knows it to 5 cm, and two boards are 26 cm apart
+FRONT = -0.40, 0.45             # m around that height: the front of the shelf or cupboard, as it looks from afar
+OPEN = 0.07, 0.19               # m above it: in any case between two boards, so there it must be free
+FEW = 8, 0.06, 4                # points of a top, m behind the edge, and strips that are enough where somebody knows that there is
+                                # one: a full shelf shows no more
+EYE = tuple(Pose.mounted().position + SCAN_HEIGHT * Pose.mounted().rotation[:, 2])      # where the L2 looks from
+# Seen steeply from above only the top shows, and its nearest points lie so many m behind the edge. Seen level the front face shows, and
+# the edge is in the middle of its noise: m below the top, and m behind the very nearest point (calculated, 2026-12-27).
+STEEP, LEVEL, FACE = 0.008, 0.7, (0.005, 0.035, 0.08)
+ENDS = 0.012, 0.03, 0.13        # m around the height of a board that was measured: there it ends, and between these above it is free
+BESIDE, BEFORE = 0.05, 0.12     # m in front of a board closed doors beside it may stand; what stands further in front is in the way
 
 
 @dataclass
@@ -23,9 +39,10 @@ class EdgeLimits:
     min_height: float = 0.55        # m, table tops to look for; chair seats lie below
     max_height: float = 0.94        # m, just below the L2: from there it sees only undersides
     max_distance: float = 2.0       # m ahead of the robot's centre
-    half_width: float = 0.6         # m to each side
+    half_width: float = 0.8         # m to each side; in front of a cupboard with an open door the board lies 20 to 80 cm aside
     strip: float = 0.05             # m
     min_strips: int = 6             # strips on the line: 30 cm of edge
+    min_points: int = 20            # of the top, further behind the edge than min_depth
     min_depth: float = 0.15         # m of table top behind the edge; the frame below a table lies closer
     max_depth: float = 0.40         # m behind the edge that count as table top; further back a wall may stand
     max_residual: float = 0.010     # m between the strips and the line
@@ -51,12 +68,24 @@ class Edge:
     height_error: float
     top: bool = True                # False: only the front of something that ends at this height, see find_edge
 
+    def at(self, y):
+        """m ahead, y m to the left of the robot's centre line."""
+        return self.distance - math.tan(self.angle) * y
+
 
 class EdgeFinder:
-    """The edge from the last clouds together: one alone shows too little of it while the robot drives."""
+    """The edge from the last clouds together: one alone shows too little of it.
 
-    def __init__(self, limits=None, clouds=2, from_afar=False):
-        self.limits, self.clouds, self.from_afar = limits or EdgeLimits(), deque(maxlen=clouds), from_afar
+    clouds: so many while the robot drives. While it stands or creeps up to MOST: in a full shelf two gave the direction of the edge
+    only to 2.3 degrees, once 17 degrees wrong, six to 0.6 and 2.9 (calculated at 60 shelves and cupboards, 2026-12-27).
+    height: m above the floor, only a surface of about this height; None: any. measured: the same, measured from further away.
+    used: so many clouds the last answer comes from.
+    since: when the oldest of the clouds was measured that the last answer comes from, None unless the robot stands.
+    """
+
+    def __init__(self, limits=None, clouds=2, from_afar=False, height=None):
+        self.limits, self.few, self.clouds = limits or EdgeLimits(), clouds, deque(maxlen=max(MOST, clouds))
+        self.from_afar, self.height, self.measured, self.since, self.used = from_afar, height, None, None, 0
 
     def add(self, stamp, points, where, view=None):
         """(edge or None, why) as seen from the robot now, or from another place and direction.
@@ -64,11 +93,23 @@ class EdgeFinder:
         where, view: (x, y, yaw) in the odometry frame, where None: unknown.
         """
         self.clouds.append((stamp, points, where))
-        near = [old for old in self.clouds if old[2] is not None and 0 <= stamp - old[0] < GAP * self.clouds.maxlen]
-        if len(near) < self.clouds.maxlen:
+        near, stands = [], True
+        for at, points, then in reversed(self.clouds):
+            if then is None or not 0 <= (near[-1][0] if near else stamp) - at < GAP:
+                break
+            moved = math.dist(then[:2], where[:2]), abs(math.remainder(then[2] - where[2], math.tau))
+            if len(near) >= self.few and not (moved[0] < CREPT[0] and moved[1] < CREPT[1]):
+                break
+            near.append((at, points, then))
+            stands = stands and moved[0] < STILL[0] and moved[1] < STILL[1]
+        if len(near) < self.few:
             return None, "waiting for clouds and odometry"
+        self.since, self.used = near[-1][0] if stands else None, len(near)
         points = np.vstack([_seen_from(view or where, then, points) for _, points, then in near])
-        return find_edge(points, self.limits, self.from_afar)
+        eye = _seen_from(view or where, where, np.array([EYE]))[0]
+        if self.measured is not None and (edge := _edge_that_ends_at(points, self.measured, self.limits, eye, len(near))):
+            return edge, ""
+        return find_edge(points, self.limits, self.from_afar, self.height, len(near), eye)
 
 
 def _top_height(z, half=0.015):
@@ -111,29 +152,294 @@ def _longest_piece(y):
     return max(np.split(y, np.flatnonzero(np.diff(y) > APART) + 1), key=len)
 
 
-def find_edge(points, limits=None, from_afar=False):
+def find_edge(points, limits=None, from_afar=False, height=None, clouds=2, eye=EYE):
     """The edge of the table in front of the robot, or (None, why).
 
     from_afar: also the front of something that ends at table height, although nothing of its top is seen yet (Edge.top is
     False then). From 1 m away the L2 looks along a worktop of 0.92 m at less than 2 degrees and finds hardly a point on it.
     From half a metre it sees the top well.
+    height: only a surface at about this height. A shelf has several, one above the other.
+    clouds: from so many come these points. eye: from there the L2 has seen them.
     """
     limits = limits or EdgeLimits()
-    first, fronts = None, []
-    p = points[(points[:, 2] > limits.min_height) & (points[:, 2] < limits.max_height) & (points[:, 0] > 0.12)
-               & (points[:, 0] < limits.max_distance) & (np.abs(points[:, 1]) < limits.half_width)]
+    if height is not None:
+        limits = replace(limits, min_height=max(limits.min_height, height - KNOWN), max_height=min(limits.max_height, height + KNOWN),
+                         min_points=FEW[0], min_depth=FEW[1], min_strips=FEW[2])
+    front, first, fronts, tops = None, None, [], []
+    points = points[(points[:, 0] > 0.12) & (np.abs(points[:, 1]) < limits.half_width)]
+    if height is not None:
+        front, _ = _open_front(points, height, limits, eye)
+        if front and front.top:                     # now that it knows the height exactly, it measures the edge at it
+            edge = _edge_that_ends_at(points, front.height, limits, eye, clouds)
+            # A lid lies further behind than the front.
+            if edge and all(abs(edge.at(y) - front.at(y)) < 0.03 for y in (edge.left, edge.right)):
+                return replace(edge, height_error=front.height_error), ""
+    p = points[(points[:, 2] > limits.min_height) & (points[:, 2] < limits.max_height) & (points[:, 0] < limits.max_distance)]
     while len(p) >= 60:
-        edge, why, height = _edge_at_best_height(p, limits)
-        if edge and edge.top:
-            return (None, "something stands in front of the edge") if _blocked(points, edge, limits) else (edge, "")
-        fronts += [edge] if edge else []
-        first = first or why
-        p = p[p[:, 2] > height + 0.02]          # the front of a cupboard: its top is further up
-    if from_afar and fronts:
+        edges, why, tried = _edges_at_best_height(p, limits, points, eye)
+        tops, fronts, first = tops + edges * (not why), fronts + edges * bool(why), first or why
+        if tops and height is None:
+            break
+        # The front of a cupboard: its top is further up. Or most points lay on the wall, and a full shelf is further down.
+        p = p[np.abs(p[:, 2] - tried) > 0.02]
+    if tops and height is not None:
+        tops = [edge for edge in tops if not _stands_on_a_board(points, edge, limits)]
+        first = first or "only things that stand on something"
+    if tops:            # in a shelf the lid of a box may show more points than the board, but the board begins first
+        nearest = min(edge.distance for edge in tops)
+        edge = min((edge for edge in tops if edge.distance < nearest + 0.02), key=lambda edge: edge.height)
+        return (None, "something stands in front of the edge") if _blocked(points, edge, limits, clouds) else (edge, "")
+    if from_afar and front:
+        return (None, "something stands in front of the edge") if _blocked(points, front, limits, clouds) else (front, "")
+    if from_afar and fronts and height is None:
         front = _upper_end(points, min(fronts, key=lambda edge: edge.distance), limits)
-        if front.height <= limits.max_height and not _blocked(points, front, limits):
+        if front.height <= limits.max_height and not _blocked(points, front, limits, clouds):
             return front, ""
     return None, first or "too few points at table height"
+
+
+def _edge_that_ends_at(points, height, limits, eye, clouds):
+    """The edge of the surface whose height is known to a centimetre, None if there is none: its front ends there, and above it is open.
+
+    Right in front of a cupboard its side hides the board but for 2 to 5 cm behind the edge. The robot stands up to 41 cm beside it, and
+    gave up there in 4 of 14 cases, although it had seen the board well from half a metre (calculated, 2026-12-27).
+    """
+    limits = replace(limits, min_strips=FEW[2])
+    points = points[(points[:, 0] > 0.12) & (points[:, 0] < limits.max_distance) & (np.abs(points[:, 1]) < limits.half_width)]
+    zone = points[(points[:, 2] > height - 0.045) & (points[:, 2] < height + ENDS[0])]
+    x, y, *_ = _strips(zone, points, height, limits, eye)
+    shut = _in_strips(points, (height + ENDS[1], height + ENDS[2]), x - np.inf, x + 0.025, y, limits) >= max(2, clouds / 2)
+    ends = _in_strips(points, (height - ENDS[0], height + ENDS[0]), x - 0.025, x + 0.025, y, limits) >= 2
+    line = _open_line(x, y, ~shut & ends, shut, limits)
+    if line is None:
+        return None
+    edge = Edge(height=height, height_error=0.004, **line.found(limits))
+    return None if _blocked(points, edge, limits, clouds) else edge
+
+
+def _in_strips(points, heights, low, high, y, limits):
+    """For every strip at y: how many points it has between these heights and between x = low and high."""
+    q = points[(points[:, 2] > heights[0]) & (points[:, 2] < heights[1])]
+    same = np.floor(q[:, 1] / limits.strip)[:, None] == np.floor(y / limits.strip)
+    return (same & (q[:, 0][:, None] > low) & (q[:, 0][:, None] < high)).sum(axis=0)
+
+
+def _looked_in(points, heights, x, y, limits, eye):
+    """For every strip at (x, y): how many rays went in there between these heights and ended further behind."""
+    if not len(x):
+        return np.zeros(0, int)
+    ray = points[points[:, 0] > max(eye[0] + 0.1, x.min() + 0.06)] - eye
+    first, last = (eye[2] + (at - eye[0]) / ray[:, 0] * ray[:, 2] for at in (x.min(), x.max()))
+    ray = ray[(np.maximum(first, last) > heights[0]) & (np.minimum(first, last) < heights[1])]      # the others matter for no strip
+    share = (x - eye[0]) / ray[:, 0][:, None]               # of every ray up to the front of every strip
+    across, up = eye[1] + share * ray[:, 1][:, None], eye[2] + share * ray[:, 2][:, None]
+    return ((ray[:, 0][:, None] > x - eye[0] + 0.06) & (np.abs(across - y) < limits.strip / 2) & (up > heights[0]) & (up < heights[1])).sum(axis=0)
+
+
+def _open_line(x, y, open_, shut, limits, alone=True):
+    """The _Line through the strips of a board above which it is open, None: there is none.
+
+    Closed doors beside it are parallel and stand some centimetres in front. They tell the direction better than a few strips can, and
+    where things leave only two strips free, they may tell it alone.
+    """
+    line = next(iter(_front_lines(x[open_], y[open_], limits)[0]), None)
+    if line:
+        on = open_ & (np.abs(x - line.a - line.b * y) < 0.01)
+        return _beside((x[on], y[on]), x[shut], y[shut], limits) if on.sum() >= limits.min_strips else line
+    for door in _front_lines(x[shut], y[shut], limits)[0] if alone else ():
+        off = x - door.a - door.b * y
+        near = np.flatnonzero(open_ & (off > -0.01) & (off < BESIDE))
+        near = near[np.abs(off[near] - np.median(off[near])) < 0.01] if len(near) else near
+        if len(near) >= 2:
+            return _through([(x[near], y[near]), (door.a + door.b * door.y, door.y)], limits)[0]
+    return None
+
+
+def _stands_on_a_board(points, edge, limits):
+    """Is it a box with a lid? Then right below its edge something begins that stands out in front of it, and under a board nothing."""
+    x, y, z = points.T
+    before = edge.at(y) - x
+    below = (z < edge.height - 0.05) & (z > edge.height - 0.16) & (y > edge.right) & (y < edge.left)
+    strips = np.unique(np.floor(y[below & (before > 0.025) & (before < BEFORE)] / limits.strip))
+    return len(strips) >= 0.5 * (edge.left - edge.right) / limits.strip
+
+
+def _open_front(points, height, limits, eye):
+    """(front of the table, shelf, or cupboard in which there is a surface of this height, ""), or (None, why).
+
+    Just below the L2 a board shows hardly a point of its top from 1 m away, and the boards above it hide where its front ends.
+    But they all end in one plane, as far as it matters from there, and above the board it must be open: a closed door is none.
+    """
+    near = points[points[:, 0] < limits.max_distance]
+    zone = near[(near[:, 2] > height + FRONT[0]) & (near[:, 2] < height + FRONT[1])]
+    x, y, *_ = _strips(zone, points, height, limits, eye, False)
+    # A worktop juts out over its doors. Among all the points of those its own front looks like noise.
+    just_there = near[(near[:, 2] > limits.min_height) & (near[:, 2] < limits.max_height)]
+    for its_x, its_y in zip(*_strips(just_there, points, height, limits, eye, False)[:2]):
+        same = np.floor(y / limits.strip) == np.floor(its_y / limits.strip)
+        x[same] = np.minimum(x[same], its_x)
+    over = height + OPEN[0], height + OPEN[1]
+    ended, went_in = _in_strips(points, over, x - np.inf, x + 0.05, y, limits), _looked_in(points, over, x, y, limits, eye)
+    shut = went_in == 0
+    line = _open_line(x, y, (went_in > 1) & (went_in > ended / 2), shut, limits, alone=False)
+    if line is None:
+        return None, "it is closed above that height" if shut.sum() > len(x) / 2 else "no straight edge"
+    on = (went_in > 1) & (np.abs(x - line.a - line.b * y) < 0.02)
+    exactly = _height_behind(x[on], y[on], points, limits)
+    if exactly is None:
+        return Edge(height=height, height_error=0.05, top=False, **line.found(limits)), ""
+    return Edge(height=exactly[0], height_error=exactly[1], **line.found(limits)), ""
+
+
+def _height_behind(x, y, points, limits):
+    """(height of the surface behind the strips at (x, y), its error), or None if too little of it shows.
+
+    From beside a cupboard hardly a strip shows three points of the board, but together they do. The lid of a box on it may show more,
+    but the board begins right at the front, and it is the lower one. Within 4 cm it is the one that goes on furthest behind the front:
+    the noise of the front face looks like a surface as well.
+    """
+    q = points[(points[:, 2] > limits.min_height - 0.05) & (points[:, 2] < limits.max_height + UPRIGHT[1])]
+    row, column = np.nonzero(np.floor(q[:, 1] / limits.strip)[:, None] == np.floor(y / limits.strip))
+    behind, z = q[row, 0] - x[column], q[row, 2]
+    some = (behind > 0.015) & (behind < limits.max_depth)
+    column, behind, z = column[some], behind[some], z[some]
+    left, found = (z > limits.min_height) & (z < limits.max_height), []
+    while left.sum() >= FEW[0]:
+        height, _ = _top_height(z[left])
+        first, upright = np.full(len(x), np.inf), (z > height + UPRIGHT[0]) & (z < height + UPRIGHT[1])
+        np.minimum.at(first, column[upright], behind[upright])                  # the first thing that stands there
+        near = (np.abs(z - height) < 0.04) & (behind < first[column])
+        if near.sum() >= FEW[0]:
+            level = near & (np.abs(z - np.median(z[near])) < 0.015)
+            if level.sum() >= max(FEW[0], limits.flat * near.sum()):
+                begins = np.full(len(x), np.inf)
+                np.minimum.at(begins, column[level], behind[level])
+                error = 1.25 * float(np.std(z[level])) / math.sqrt(level.sum())
+                found.append((np.median(begins[np.isfinite(begins)]) > 0.035, float(np.median(z[level])), math.hypot(error, limits.height_bias),
+                              (behind[level] > 0.04).sum()))
+        left &= np.abs(z - height) > 0.02
+    if not found:
+        return None
+    begins, lowest, *_ = min(found)
+    return max((one for one in found if one[0] == begins and one[1] < lowest + 0.04), key=lambda one: one[3])[1:3]
+
+
+class _Line(NamedTuple):
+    """The front x = a + b y through the strips at y."""
+    a: float
+    b: float
+    y: np.ndarray
+    spread: np.ndarray              # variances and covariance of a and b
+
+    def found(self, limits):
+        """What an Edge says about it."""
+        piece, angle_error = _longest_piece(self.y), math.sqrt(self.spread[1, 1]) * math.cos(math.atan(self.b)) ** 2
+        return dict(distance=self.a, angle=math.atan(-self.b), left=float(piece[-1]), right=float(piece[0]),
+                    distance_error=math.hypot(math.sqrt(self.spread[0, 0]), limits.distance_bias),
+                    angle_error=math.hypot(angle_error, math.radians(limits.angle_bias_deg)))
+
+
+def _strips(zone, points, height, limits, eye, exactly=True):
+    """(x of what is nearest, y, where the surface ends, does one of this height begin there) for every strip across.
+
+    exactly: the height is known to a centimetre, so that the front face below it can be told from doors further down.
+
+    The surface ends where the first upright thing begins: the back of a shelf, the wall, a bottle. Its points lie at every
+    height, also at this one. In a shelf they were half of all, and its height never became clear (calculated, 2026-12-27).
+    """
+    starts = np.arange(-limits.half_width, limits.half_width + limits.strip / 2, limits.strip)
+    found, sorted_across = [], []
+    for q in (zone, points[(points[:, 2] > height + UPRIGHT[0]) & (points[:, 2] < height + UPRIGHT[1])]):
+        q = q[np.argsort(q[:, 1])]
+        sorted_across += [q, np.searchsorted(q[:, 1], starts)]
+    zone, begin, above, begin_above = sorted_across
+    for i in range(len(starts) - 1):
+        q = zone[begin[i]:begin[i + 1]]
+        if len(q) < 3:
+            continue
+        q = q[np.argsort(q[:, 0])]
+        first = np.searchsorted(q[:, 0], q[0, 0] + 0.03) // 10              # the nearest tenth may be noise
+        near = slice(first, np.searchsorted(q[:, 0], q[first, 0] + 0.02))
+        x, across = _middle(q[near, 0]), float(np.mean(q[near, 1]))
+        level = max(0.0, x - eye[0]) / math.dist((x, across, height), eye)
+        face = q[(q[:, 2] < height - FACE[0]) & (q[:, 2] > height - FACE[1]) & (q[:, 0] < q[0, 0] + FACE[2]), 0]
+        x = _middle(face) if exactly and level > LEVEL and len(face) >= 5 else x - STEEP * (1 - level)
+        upright = above[begin_above[i]:begin_above[i + 1], 0]
+        ends = min(x + limits.max_depth, upright.min(initial=math.inf, where=upright > x + 0.03))
+        top = (np.abs(q[:, 2] - height) < 0.015) & (q[:, 0] > x + 0.03) & (q[:, 0] < ends)
+        found.append((x, across, ends, top.sum() >= 3))
+    x, y, ends, top = np.array(found, float).reshape(-1, 4).T
+    return x, y, ends, top > 0
+
+
+def _middle(values):
+    """The median of sorted numbers. np.median took half of the time here."""
+    return float(values[len(values) // 2] + values[(len(values) - 1) // 2]) / 2
+
+
+def _front_lines(x, y, limits):
+    """([_Line, ...] through strips, "" or why there are no more). That of most strips comes first.
+
+    Of a shelf 60 cm wide the wall behind it shows more strips than its boards.
+    """
+    if len(x) < limits.min_strips:
+        return [], "too little of the edge in view"
+    lines = []
+    while len(x) >= limits.min_strips:
+        line, why = _front_line(x, y, limits)
+        if line is None:
+            return lines, why
+        lines.append(line)
+        others = np.abs(x - line.a - line.b * y) > 0.03
+        x, y = x[others], y[others]
+    return lines, ""
+
+
+def _front_line(x, y, limits):
+    """(the _Line that holds most of these strips, ""), or (None, why)."""
+    if _round(x, y):
+        return None, "the edge is round"
+    on = _line(x, y, 0.02)
+    if on.sum() < limits.min_strips:
+        return None, "no straight edge"
+    for _ in range(2):                                          # the second pass drops single outliers
+        if on.sum() < limits.min_strips:
+            return None, "the edge is not straight"
+        x, y = x[on], y[on]
+        line, off = _through([(x, y)], limits)
+        on = np.abs(off) < 1.2 * limits.max_residual
+    if np.sqrt(np.mean(off ** 2)) > limits.max_residual:
+        return None, "the edge is not straight"
+    if abs(math.degrees(math.atan(line.b))) > limits.max_angle_deg:
+        return None, "the edge is turned too far"
+    return line, ""
+
+
+def _through(groups, limits):
+    """(the _Line through the first of these groups of strips (x, y), what is left): all are parallel, each at its own distance."""
+    x, y = (np.concatenate(column) for column in zip(*groups))
+    rows = np.column_stack([y] + [np.repeat(np.arange(len(groups)) == i, [len(g[0]) for g in groups]) for i in range(len(groups))]).astype(float)
+    found, *_ = np.linalg.lstsq(rows, x, rcond=None)
+    (b, a), off = found[:2], x - rows @ found
+    spread = np.linalg.inv(rows.T @ rows)[1::-1, 1::-1] * max(float(np.sqrt(np.mean(off ** 2))), limits.noise) ** 2
+    return _Line(float(a), float(b), groups[0][1], spread), off
+
+
+def _beside(on, x, y, limits):
+    """The line through the strips (x, y) of a board, its direction measured better by closed doors beside it.
+
+    x, y: strips without a surface behind them. The doors are parallel, but some centimetres in front. One line through both kinds
+    was up to 17 degrees askew (calculated, 2026-12-27).
+    """
+    line, _ = _through([on], limits)
+    off, groups = x - line.a - line.b * y, [on]
+    for side in (y > line.y.max(), y < line.y.min()):
+        near = np.flatnonzero(side & (np.abs(off) < BESIDE))
+        if len(near) >= 3:
+            near = near[np.abs(off[near] - np.median(off[near])) < 0.01]
+        if len(near) >= 3:
+            groups.append((x[near], y[near]))
+    return _through(groups, limits)[0] if len(groups) > 1 else line
 
 
 def _upper_end(points, front, limits):
@@ -154,70 +460,54 @@ def _upper_end(points, front, limits):
     return replace(front, distance=front.distance + juts_out / math.cos(front.angle), height=end, height_error=0.01)
 
 
-def _blocked(points, edge, limits):
-    """An open drawer or a chair between the robot and the edge, at any height above the floor."""
-    x = edge.distance - math.tan(edge.angle) * points[:, 1]
-    return int(((points[:, 0] < x - 0.05) & (points[:, 0] > 0.25) & (np.abs(points[:, 1]) < limits.free_half_width)
-                & (points[:, 2] > 0.05) & (points[:, 2] < 1.35)).sum()) >= 8
+def _blocked(points, edge, limits, clouds):
+    """An open drawer or a chair between the robot and the edge, at any height above the floor.
+
+    Closed doors beside a board stand up to 4 cm in front of its edge, their handles 7 cm.
+    """
+    return int(((points[:, 0] < edge.at(points[:, 1]) - BEFORE) & (points[:, 0] > 0.25) & (np.abs(points[:, 1]) < limits.free_half_width)
+                & (points[:, 2] > 0.05) & (points[:, 2] < 1.35)).sum()) >= 4 * clouds
 
 
-def _edge_at_best_height(p, limits):
-    """(edge or None, why not, height that was tried); with an edge and a reason: only its front was seen (Edge.top)"""
+def _edges_at_best_height(p, limits, points, eye):
+    """([edge], "", height that was tried), or without a table top: ([front, ...], why not, height), see Edge.top.
+
+    p: the points at table height, points: all of them.
+    """
     height, count = _top_height(p[:, 2])
     if count < 40:
-        return None, "no table top", height
-    top = np.abs(p[:, 2] - height) < 0.03
+        return [], "no table top", height
     zone = p[(p[:, 2] > height - 0.045) & (p[:, 2] < height + 0.02)]       # the top and its front face
+    x, y, ends, top = _strips(zone, points, height, limits, eye)
+    lines, why = _front_lines(x[top], y[top], limits)
+    for line in lines:
+        on = np.isin(y, line.y) | (np.abs(x - line.a - line.b * y) < 0.01)         # too full or too far aside to show a top, but in line
+        others = ~on & ~top
+        edge, why = _table_behind(_beside((x[on], y[on]), x[others], y[others], limits), points, ends[on], height, limits)
+        if edge:
+            return [edge], "", height
+    fronts, other = _front_lines(x, y, limits)
+    if top.sum() < limits.min_strips:
+        why = "no table top behind the edge" if fronts else other
+    return [Edge(height=height, height_error=0.02, top=False, **front.found(limits)) for front in fronts], why, height
 
-    xs, ys = [], []
-    for start in np.arange(-limits.half_width, limits.half_width - 1e-6, limits.strip):
-        inside = (zone[:, 1] >= start) & (zone[:, 1] < start + limits.strip)
-        x = zone[inside, 0]
-        if len(x) < 3:
-            continue
-        near = x < x.min() + 0.02
-        xs.append(np.median(x[near]))
-        ys.append(np.mean(zone[inside, 1][near]))
-    if len(xs) < limits.min_strips:
-        return None, "too little of the edge in view", height
-    x, y = np.array(xs), np.array(ys)
-    if _round(x, y):
-        return None, "the edge is round", height
-    on = _line(x, y, 0.02)
-    if on.sum() < limits.min_strips:
-        return None, "no straight edge", height
-    for _ in range(2):                                          # the second pass drops single outliers
-        if on.sum() < limits.min_strips:
-            return None, "the edge is not straight", height
-        x, y = x[on], y[on]
-        rows = np.column_stack([np.ones(len(y)), y])
-        (a, b), *_ = np.linalg.lstsq(rows, x, rcond=None)
-        off = np.abs(x - rows @ [a, b])
-        on = off < 1.2 * limits.max_residual
-    residual = float(np.sqrt(np.mean(off ** 2)))
-    if residual > limits.max_residual:
-        return None, "the edge is not straight", height
-    if abs(math.degrees(math.atan(b))) > limits.max_angle_deg:
-        return None, "the edge is turned too far", height
 
-    behind = (p[:, 0] - a - b * p[:, 1]) * math.cos(math.atan(b))
-    # Beside the edge and behind the table other things may be as high: a fridge, the wall.
-    piece = _longest_piece(y)
-    own = (p[:, 1] > piece[0] - limits.strip) & (p[:, 1] < piece[-1] + limits.strip) & (behind < limits.max_depth)
-    error = max(residual, limits.noise)
-    spread = np.linalg.inv(rows.T @ rows) * error ** 2
-    angle_error = math.sqrt(spread[1, 1]) * math.cos(math.atan(b)) ** 2
-    line = dict(distance=float(a), angle=math.atan(-b), left=float(piece[-1]), right=float(piece[0]),
-                distance_error=math.hypot(math.sqrt(spread[0, 0]), limits.distance_bias),
-                angle_error=math.hypot(angle_error, math.radians(limits.angle_bias_deg)))
-    if (top & own & (behind > limits.min_depth)).sum() < 20:            # a wall, the front of a cupboard, or too far away
-        return Edge(height=height, height_error=0.02, top=False, **line), "no table top behind the edge", height
+def _table_behind(line, points, ends, height, limits):
+    """(Edge of the table that begins at this line, ""), or (None, why not). ends: x where it ends, for every strip of the line."""
+    piece = _longest_piece(line.y)          # beside the edge other things may be as high
+    limit = np.full(int(round(2 * limits.half_width / limits.strip)) + 1, -np.inf)
+    limit[((line.y + limits.half_width) / limits.strip).astype(int)] = np.where((line.y >= piece[0]) & (line.y <= piece[-1]), ends, -np.inf)
+    p = points[np.abs(points[:, 2] - height) < 0.04]        # also below the lowest height that counts: a door ends there, too
+    own = p[p[:, 0] < limit[((p[:, 1] + limits.half_width) / limits.strip).astype(int)]]
+    behind = (own[:, 0] - line.a - line.b * own[:, 1]) * math.cos(math.atan(line.b))
+    if ((np.abs(own[:, 2] - height) < 0.03) & (behind > limits.min_depth)).sum() < limits.min_points:   # or too far away
+        return None, "no table top behind the edge"
     # The first height may lie on the front face. Behind the edge there is only the top.
-    surface = p[own & (behind > 0.03) & (np.abs(p[:, 2] - height) < 0.04), 2]
+    surface = own[behind > 0.03, 2]
     level = np.abs(surface - np.median(surface)) < 0.015
     if level.mean() < limits.flat:
-        return None, "the height is not clear", height
+        return None, "the height is not clear"
     surface = surface[level]
     height = float(np.median(surface))
     height_error = 1.25 * float(np.std(surface)) / math.sqrt(len(surface))
-    return Edge(height=height, height_error=math.hypot(height_error, limits.height_bias), **line), "", height
+    return Edge(height=height, height_error=math.hypot(height_error, limits.height_bias), **line.found(limits)), ""

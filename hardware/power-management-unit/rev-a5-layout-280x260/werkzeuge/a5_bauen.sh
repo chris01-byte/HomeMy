@@ -12,7 +12,7 @@ lauf() { echo "== $*"; "$@" >"$LOG" 2>&1 || { tail -30 "$LOG"; echo "ABGEBROCHEN
 lauf python3 "$W/a5_schritt1_schaltplan.py" "$Z"
 lauf python3 "$W/a5_hv_regel.py" eintragen "$Z"
 lauf /usr/bin/python3 "$W/a5_schritt2_platine.py" "$Z" leistung treiber logik leitungen
-lauf /usr/bin/python3 "$W/a5_schritt3_abschluss.py" "$Z" vias aufdruck
+lauf /usr/bin/python3 "$W/a5_schritt3_abschluss.py" "$Z" pads vias aufdruck
 lauf python3 "$W/a5_hv_regel.py" fuellen "$Z"
 rm -f "$LOG"
 echo "fertig: $Z"

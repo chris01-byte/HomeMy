@@ -52,7 +52,8 @@ LEISTUNG = [
          source_url='https://www.littelfuse.com/~/media/electronics/datasheets/tvs_diodes/littelfuse_tvs_diode_smcj_datasheet.pdf.pdf',
          pins={'1': ZWEIG, '2': GND}, pin_names={'1': 'K', '2': 'A'}, id='A5-01'),
     C('C605', *K100HV, ZWEIG, GND),
-    R('R601', '22.0k 0.1% drive-branch discharge', 'RT1206BRD0722KL', ZWEIG, GND, footprint='Resistor_SMD:R_1206_3216Metric'),
+    # zwei parallel: Der offene Zweig muss auch mit 5,6 mF am Lift-Wandler in 2 s um 0,4 V fallen, sonst gilt der Schalter als defekt
+    *[R(r, '22.0k 0.1% drive-branch discharge', 'RT1206BRD0722KL', ZWEIG, GND, footprint='Resistor_SMD:R_1206_3216Metric') for r in ('R601', 'R631')],
 ]
 # ---- Treiber: Werte wie an U2, nur Gate-Widerstand, Rampe, Zeitglied und Bootstrap sind für einen Transistor gewählt ----
 TREIBER = [
@@ -72,7 +73,7 @@ TREIBER = [
     R('R603', '100K 1%', 'RC0805FR-07100KL', 'DRIVE_PU', 'DRIVE_GATE_DRIVE'),
     C('C609', '47nF100V5% C0G', 'C1206C473J1GACTU', 'DRIVE_GATE_DRIVE', 'DRIVE_GATE_RC', 'https://yageogroup.com/download/specsheet/C1206C473J1GACTU', C1206),
     R('R604', '4.7k', 'RC0805FR-074K7L', 'DRIVE_GATE_RC', GND),
-    R('R605', '10R 1%', 'RC0805FR-0710RL', 'DRIVE_GATE_DRIVE', 'Q601_G'),
+    R('R605', '33R 1%', 'RC0805FR-0733RL', 'DRIVE_GATE_DRIVE', 'Q601_G'),
     R('R606', '1M 1%', 'RC0805FR-071ML', 'Q601_G', ZWEIG),
     dict(ref='D602', value='BZT52C15 15V', footprint='Diode_SMD:D_SOD-123', mpn='BZT52C15-7-F', source_url='https://www.diodes.com/assets/Datasheets/ds18004.pdf',
          pins={'1': 'DRIVE_GATE_DRIVE', '2': ZWEIG}, pin_names={'1': 'K', '2': 'A'}, id='A5-01'),
@@ -112,7 +113,9 @@ STEUERUNG = [
     R('R621', '10k', 'RC0805FR-0710KL', 'MOTION_PERMIT', 'DRIVE_PERMIT_IN'),
     R('R629', '100k', 'RC0805FR-07100KL', 'DRIVE_PERMIT_IN', LOG),
     R('R622', '10k', 'RC0805FR-0710KL', 'DRIVE_GATE_EN', LOG),
-    R('R623', '100K 0.1% 25ppm/K', 'RT0805BRD07100KL', ZWEIG, 'DRIVE_BUS_DIV'),
+    # Teiler wie bei System- und Motion-Bus: zwei Widerstände in Reihe, damit ein Schluss in einem nicht 42 V an U65 und den ESP32 legt
+    R('R630', '100K 0.1% 25ppm/K', 'RT0805BRD07100KL', ZWEIG, 'DRIVE_DIV_MID'),
+    R('R623', '100K 0.1% 25ppm/K', 'RT0805BRD07100KL', 'DRIVE_DIV_MID', 'DRIVE_BUS_DIV'),
     R('R624', '6.98k 0.1% 25ppm/K', 'RT0805BRD076K98L', 'DRIVE_BUS_DIV', LOG),
     C('C617', '1n', 'C0805C102J5GACTU', 'DRIVE_BUS_DIV', LOG),
     R('R625', '100k', 'RC0805FR-07100KL', 'DRIVE_BUS_ADC', LOG),

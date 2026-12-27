@@ -150,7 +150,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 - Ablegen der Arme (FW-64): Ablageposition, Meldung von Linux an die Firmware, Verhalten, wenn ein Arm etwas hält. Lift und Räder halten ohne Strom, Spindel und Getriebe sind selbsthemmend (Projektinhaber, 2026-12-25).
 - Prüfung des Motion-Schalters (FW-65): Entladekurve des Motion-Busses messen. Ebenso die der Räder und des Lifts (FW-23), im Stand und mit drehenden Rädern.
 - CAN-Nachrichten: Entwurf `contracts/hardware/pmu-can-interface.md`, Durchsicht durch den Projektinhaber offen.
-- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md` (für A5 mit Zusatz). Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
+- Werkstatt-Anleitung für das erste Aufspielen (FW-81, GP-21): Entwurf `rev-a5-layout-280x260/PRUEFSTAND_ANLEITUNG.md`. Update im Betrieb (FW-82, FW-83): Übertragungsweg CAN; am Prototyp messen, dass `ESP_MAIN_HOLD` über den Neustart gehalten wird.
 - Temperaturstufen 60/70/80 °C (Startwerte); NTC bis 24 K unter der wärmsten Stelle.
 
 ## Änderungsverlauf

@@ -4,7 +4,7 @@ Auftrag: [AENDERUNGSLISTE_A5.md](AENDERUNGSLISTE_A5.md). Eine fehlende oder abge
 
 ## Schritt 1 – Schaltplan (2026-12-27)
 
-- 53 neue Teile und drei Messpunkte auf den Blättern `13_a5_schalter` und `14_a5_freigabe`; acht Anschlüsse umgehängt oder erstmals angeschlossen: `J7`.1, `J8`.1, `U65`.8 bis .10, ESP32 IO46, IO3 und IO20.
+- 53 neue Teile (seit Schritt 4: 55) und drei Messpunkte auf den Blättern `13_a5_schalter` und `14_a5_freigabe`; acht Anschlüsse umgehängt oder erstmals angeschlossen: `J7`.1, `J8`.1, `U65`.8 bis .10, ESP32 IO46, IO3 und IO20.
 - Neue ERC-Quelle `#PWR013` (DRIVE_VS), weil der Versorgungspin von `U601` hinter 100 Ω liegt wie bei `U1`. Keine Regel wurde abgeschwächt.
 - Netzliste gegen A4 ohne Abweichung von den Listen: `reports/2026-12-27-a5-netzvergleich.json`.
 
@@ -24,29 +24,51 @@ Benannte Ausnahmen, alle nach dem Muster von A4 und in `werkzeuge/a5_hv_regel.py
 
 ## Schritt 3 – Abschluss (2026-12-27)
 
-- Zweites Via an 52 von 57 Stellen der neuen Freigabe-, Gate- und Messleitungen. Ohne Platz blieben fünf: `DRIVE_PERMIT_IN` (200,3 | 210,0), `MOTION_ARMED` zu `R620` (drei Stellen) und 3,3 V an `U602`. Reißt eines davon, bleiben Räder und Lift aus; der bisherige Weg der Freigabe zu `U2` hängt an keinem davon. Die Masse von `U602` hat einen zweiten Weg über das Via von `R619`.
-- 58 von 65 neu gesetzten Bezeichnern stehen auf der Platine; ohne Platz blieben `C404`, `C606`, `C612`, `C613`, `C617`, `R620` und `R628`. Maßgeblich zum Bestücken bleibt die Bestückungszeichnung.
+- Zweites Via an 46 von 50 Stellen der neuen Freigabe-, Gate- und Messleitungen. Ohne Platz blieben vier: `DRIVE_KELVIN_N` (226,3 | 87,2), `DRIVE_PERMIT_IN` (200,3 | 210,0), `MOTION_ARMED` (189,8 | 213,1) und 3,3 V an `U602`. Reißt eines der drei letzten, bleiben Räder und Lift aus; der bisherige Weg der Freigabe zu `U2` hängt an keinem davon. Reißt das erste, misst der Treiber den Strom falsch; die Messliste prüft diesen Weg stromlos (`R607.2` gegen `TP10`). Die Masse von `U602` hat zwei Wege.
+- 59 von 66 neu gesetzten Bezeichnern stehen auf der Platine; ohne Platz blieben `C404`, `C606`, `C612`, `C613`, `C617`, `R628` und `R630`. Maßgeblich zum Bestücken bleibt die Bestückungszeichnung.
+
+## Schritt 4 – Nacharbeit nach dem frischen Blick (2026-12-27)
+
+Eine unabhängige Durchsicht hat Schaltplan und Platine des ersten Standes (PCB-SHA-256 `802ae85b…3cee`) gegen Datenblätter, Rechnung und die Regeln der A4 geprüft. Pinbelegung, Polung, Schwellen, Freigabelogik, Unterspannung, Zeitglieder und Strompfade stimmen. Sechs Punkte und zwei eigene Funde:
+
+| Punkt | Behandlung |
+|---|---|
+| Kurzschluss am Stecker: Die Schleife aus Stützkondensatoren, Transistor und Freilauf hat gezeichnet 15 nH (gerechnet, ±20 %), der Entwurf nahm 1,5 nH an. Mit `R605` = 10 Ω kämen am Transistor bis 90 V an und am SRC-Anschluss des Treibers −41 V (Grenze −30 V) | `R605` 33 Ω: höchstens 60 V und −25 V. `DRIVE_KELVIN_N` liegt nicht mehr auf In2, damit der Rückweg dort nicht geschlitzt ist. Neue Prüfprogramme `a5_schleife.py` und `a5_kurzschluss.py` |
+| 16 neue Vias näher als 0,20 mm an Lötflächen, zwei davon darin | versetzt; keines der neuen Vias liegt mehr näher. `R625` sitzt jetzt am ESP32: Eine Unterbrechung davor liest sich als 0 V |
+| `C601`–`C604` sind die ersten Keramikkondensatoren unmittelbar am Motion-Bus: Schließt einer kurz, fallen die Arme | getragen wie bei den Schutzdioden `D60` und `D61` am selben Bus; Bauform mit weichen Anschlüssen, 14 mm Abstand zu `J3`. Beim Einpressen Platine unterstützen ([Montage](MONTAGE.md)) |
+| Entladung des offenen Zweigs zu langsam für „nach 2 s unter 15 V“ | zweiter Entladewiderstand `R631`, zusammen 11 kΩ. Die Firmware verlangt keine feste Zeit mehr, sondern alle 2 s mindestens 0,4 V weniger; das schaffen die Widerstände allein bis 5,6 mF |
+| Lastabwurf der Arme von 60 A auf 0 bei 14 A im Zweig kann den Schalter auslösen | bleibt: `R610` größer hieße mehr Belastung beim Einschalten auf einen Kurzschluss. Bei 30 A löst er in keinem Fall aus. Eingangskapazität des Lift-Wandlers messen |
+| Prüfstand Stufe 7 speist über `J7`, dort liegt jetzt der Schalter dazwischen | Einspeisung an `J3` und `J4`, Anleitung geändert |
+| *eigener Fund:* Der Spannungsteiler des Zweigs hatte nur einen Widerstand oben; ein Schluss darin legte 42 V an `U65` und den ESP32 | `R630` in Reihe wie an den beiden anderen Bussen; die Firmware rechnete schon mit diesem Teiler |
+| *eigener Fund:* `C605` lag weit vom Freilauf | sitzt jetzt an `D601` |
 
 ## Prüfungen
 
-Aufbau mit `werkzeuge/a5_bauen.sh`, PCB-SHA-256 `802ae85bb88b5f0814403d0885bd333e45f9156a0b4df9f1773780ef21733cee`:
+Aufbau mit `werkzeuge/a5_bauen.sh`, PCB-SHA-256 `cd1a3af27a23c3551c8bc8f2a9ddb903db6e9a16decf5bf2cf39f627a7fd8993`:
 
-| Prüfung | Ergebnis | Bericht unter `reports/` |
+| Prüfung | Ergebnis | Bericht unter `reports/2026-12-27-a5-nacharbeit-…` |
 |---|---|---|
-| ERC, DRC mit und ohne Neufüllen, offene Verbindungen, Schaltplanabgleich | je 0 | `2026-12-27-a5-pruefung.json` |
-| Netzliste und Bauteillagen gegen A4 | keine unbeabsichtigte Abweichung | `2026-12-27-a5-netzvergleich.json` |
-| Bezugsmasse, Kühlflächen, Kupferinseln | keine Fehler | `2026-12-27-a5-masse.json` |
-| Engstellen | keine Brücke unter 1 mm zwischen großen Flächen | `2026-12-27-a5-engstellen.json` |
-| Stromverteilung des Hauptpfads bei 50 A | 4,79 W (A4: 4,74 W) | `2026-12-27-a5-stromverteilung.json` |
-| Kleine Abgänge, alle zugleich, Zweig mit 16,5 A | höchstens 19,5 K, erlaubt 20 K | `2026-12-27-a5-waerme.json` |
+| ERC, DRC mit und ohne Neufüllen, offene Verbindungen, Schaltplanabgleich | je 0 | `pruefung.json` |
+| Netzliste und Bauteillagen gegen A4 | 58 neue Teile, keine unbeabsichtigte Abweichung | `netzvergleich.json` |
+| Bezugsmasse, Kühlflächen, Kupferinseln | keine Fehler | `masse.json` |
+| Engstellen | keine Brücke unter 1 mm zwischen großen Flächen | `engstellen.json` |
+| Stromverteilung des Hauptpfads bei 50 A | 4,78 W (A4: 4,74 W) | `stromverteilung.json` |
+| Kleine Abgänge, alle zugleich, Zweig mit 16,5 A | höchstens 19,5 K, erlaubt 20 K | `waerme.json` |
 | Hauptpfad 50 A, alle Abgänge und neuer Schalter zugleich, eingebaut, 40 °C | höchstens 113 °C an `RSH1` (A4 ohne Abgänge 111 °C); `Q601` 102 °C, `RSH3` 104 °C | dieselbe Datei |
+| Stromschleifen des gezeichneten Kupfers | Abschaltschleife 15 nH; Kontrollrechnung mit zwei Platten stimmt | `schleife.json` |
+| Kurzschluss am Stecker, 96 Fälle | höchstens 780 A (Grenze 1300 A), 60 V (100 V), Treiber −25 V (−30 V), 15 mJ; die Gegenprobe mit 10 Ω fällt durch | `kurzschluss.json` |
 
-Rechenwerte, keine Messungen.
+Rechenwerte, keine Messungen. Die Berichte `pruefung`, `netzvergleich`, `masse`, `engstellen`, `stromverteilung` und `waerme` ohne `nacharbeit` im Namen gehören zum ersten Stand.
 
-**Abgleich mit der Rechnung des Entwurfs:** Sie nimmt für einen Schluss am Stecker 7 mΩ und 40 bis 160 nH in der Platine an. Gezeichnet sind vom Motion-Bus bis `J7` 2,6 mΩ, zurück über `NT3` 4,1 mΩ, dazu überschlägig 65 nH aus Länge, Breite und Lagenabstand. Die Rechnung bleibt gültig.
+**Arme bei einem Kurzschluss im Kabel der Räder oder des Lifts:** Der Motion-Schalter sieht mehr als seine Schwelle für höchstens 1,8 µs ab 50 cm Kabel, 2,6 µs bei 20 cm und 3,0 µs am Stecker. Er schaltet nach 2,7 bis 5 µs; die untere Zahl ist gerechnet, TI sichert keine zu. Ab etwa 50 cm behalten die Arme also ihren Strom, näher am Stecker nicht sicher.
+
+## Schritt 5 – Fertigungsdaten und Unterlagen (2026-12-27)
+
+- Fertigungsdaten, Stückliste, Bestelltexte, Bestückungszeichnung, Lochbild und Messliste mit `werkzeuge/a5_unterlagen.py`; Gegenprüfung mit gerbv ohne Abweichung: `reports/2026-12-27-a5-gerber-gegenpruefung.json`.
+- Messliste: 153 Widerstände, 17 Diodentests, 79 Messkontakte. Alle neuen Lötbrücken zwischen Nachbarn am neuen Schalter werden stromlos gefunden.
+- Montage, Prüfstand, Wartung, Bedienung, Gesamtübersicht und V0-Rechnungen sind von A4 hierher umgezogen und angepasst; die neuen Schritte 8.17 bis 8.21 sind mit der nachgebildeten PMU durchgespielt.
 
 ## Offen
 
-- Ein frischer Blick auf den geänderten Teil.
-- Firmware, Vertrag und Dienst für den neuen Schalter; Fertigungsdaten, Stücklisten, Messliste und Anleitungen für A5.
+- Beim ersten Kurzschlussversuch mit begrenzter Energie die Spannung zwischen `C608`.2 und Masse am Treiber messen, nicht an `TP47`.
 - Was schon für A4 offen war: Prüfung durch eine Fachperson, Messungen am Prüfstand, neue Abfrage aller Bestellnummern.

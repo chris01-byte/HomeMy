@@ -1,6 +1,6 @@
 # homemy_pmu_service – PMU-Dienst und Service-Seite
 
-Stand 2026-12-23: **Entwurf, nur mit der nachgebildeten PMU getestet.** Noch kein ROS-2-Paket; die Anbindung an den Lebenszyklus der Robotersoftware folgt später.
+Stand 2026-12-27: **Entwurf, nur mit der nachgebildeten PMU getestet.** Kein ROS-2-Paket; die Verbindung zur Robotersoftware stellt `src/homemy_pmu_bridge` her.
 
 Der Dienst läuft auf dem Linux-PC des Roboters. Er ist das einzige Programm, das dort mit der PMU spricht (Vertrag, Abschnitt „Security“), sendet das Lebenszeichen und die Uhrzeit und stellt eine Service-Seite im Browser bereit. Der Mac verbindet sich mit dem Linux-PC, nicht direkt mit der PMU (Entscheidung `docs/decisions/2026-12-18-pmu-service-access-and-can-update.md`).
 
@@ -15,7 +15,7 @@ Der Dienst läuft auf dem Linux-PC des Roboters. Er ist das einzige Programm, da
 
 Die Stoppknöpfe stehen fest über jedem Reiter und wirken auch mit abgelaufener Anmeldung. **Sie sind kein Not-Halt.** Kommt 1,5 s lang kein neues Bild oder antwortet die PMU nicht, zeigt die Seite „unbekannt“ und verweist auf den Stopp-Taster am Roboter.
 
-- **Übersicht:** Zustand der PMU und der Antriebe, alle Sperrgründe im Klartext, Bitten der PMU an Linux, Messwerte (Spannungen, Ströme, Temperaturen, Energie), Verlauf der letzten Minute, Befehle (Antriebe freigeben mit Rückfrage, geordnet oder sofort stoppen, Fehler quittieren, Busspannung abgleichen, LED-Test, Herunterfahren).
+- **Übersicht:** Zustand der PMU und der Antriebe, alle Sperrgründe im Klartext, Bitten der PMU an Linux, Messwerte (Spannungen, Ströme, Temperaturen, Energie), Verlauf der letzten Minute, Befehle (Antriebe freigeben mit Rückfrage, geordnet oder sofort stoppen, nur Räder und Lift ausschalten, Fehler quittieren, Busspannung abgleichen, LED-Test, Herunterfahren).
 - **Einstellungen:** alle Einstellungen mit aktivem, gespeichertem und Startwert, erlaubtem Bereich und Einheit (V, A, °C statt mV, mA, 0,1 °C). Ändern wirkt sofort, „Speichern“ macht es dauerhaft, „Zurück zum Gespeicherten“ und „Startwerte“ setzen zurück. Schutzgrenzen fragen vor dem Ändern nach. Die PMU prüft jeden Wert selbst und lehnt Werte außerhalb des Bereichs oder gegen eine Regel ab; die Seite zeigt den Grund. Passt die Tabelle der PMU nicht zum Vertrag (Prüfsumme), ist Ändern gesperrt.
 - **Ereignisse:** alle Meldungen der PMU seit dem Start des Dienstes, mit deutscher Bezeichnung; auf Knopfdruck die letzten 200 Einträge aus dem Protokoll im Speicher der PMU (auch aus Zeiten, in denen Linux nicht lief).
 - **Aufzeichnungen:** Liste der gespeicherten Aufzeichnungen (Auslöser, Zeit); eine Aufzeichnung als Kurven um den Auslöser (10 s fein, 120 s grob: Spannungen, Ströme, Temperaturen) mit den Werten beim Auslöser; Download als CSV (Tabellenkalkulation, Dezimalkomma) oder Rohdaten. Die Prüfsummen werden beim Lesen geprüft. Darunter der Verlauf (kleinster, mittlerer, größter Wert je Abschnitt) als Kurven.

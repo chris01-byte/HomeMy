@@ -4,21 +4,25 @@ import numpy as np
 import pytest
 from conftest import BODY_MODEL
 
-from homemy_l2.edge import EdgeFinder, EdgeLimits, find_edge
+from homemy_l2.edge import MOST, EdgeFinder, EdgeLimits, find_edge
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, room, table
+from homemy_l2.scene import Boxes, Pose, room, shelf, table
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
 
 ROBOT = RobotModel(load_body(BODY_MODEL), None)
 
 
-def surroundings(boxes, seed=0):
-    """Two clouds of a standing robot after the filter."""
+def clouds(boxes, seed=0, number=2):
+    """Clouds of a standing robot after the filter."""
     sensor, stream, f = SimulatedL2(Boxes(list(boxes) + room()), Pose.mounted(), seed=seed), Stream(), ObstacleFilter(ROBOT)
-    clouds = [c for t, g in sensor.advance(0.6) for c in stream.feed(g, 1e9 + t)[0]][:2]
-    return np.vstack([f.process(sensor.pose.to_base(c.points), {}, 0.0).surroundings for c in clouds])
+    found = [c for t, g in sensor.advance(0.4 + 0.12 * number) for c in stream.feed(g, 1e9 + t)[0]][:number]
+    return [f.process(sensor.pose.to_base(c.points), {}, 0.0).surroundings for c in found]
+
+
+def surroundings(boxes, seed=0, number=2):
+    return np.vstack(clouds(boxes, seed, number))
 
 
 def turned(points, angle, about_x):
@@ -155,3 +159,128 @@ def test_edge_seen_from_another_direction():
         edge, why = finder.add(0.2 * i, points, turned_away, (0.0, 0.0, turned_away[2] - math.radians(20)))
     assert edge, why
     assert math.degrees(edge.angle) == pytest.approx(20, abs=1.5) and edge.distance == pytest.approx(0.9 / math.cos(math.radians(20)), abs=0.015)
+
+
+# ---- shelves and cupboards: somebody names the height of the board --------------------------------------------------
+
+
+@pytest.mark.parametrize("height", [0.60, 0.72, 0.85, 0.90])
+@pytest.mark.parametrize("distance, gap", [(1.25, 0.26), (1.0, 0.34), (0.72, 0.30), (0.50, 0.26), (0.43, 0.40), (0.30, 0.34)])
+def test_the_board_of_a_shelf_that_was_named(height, distance, gap):
+    """The camera knows its height to 5 cm. Without that it took another board in 34 of 420 cases, and just below the L2 often none:
+    the back of the shelf counted as its surface (calculated, 2026-12-27)."""
+    far = distance > 0.6
+    for seed, wrong in enumerate((-0.05, 0.0, 0.05)):
+        points = surroundings(shelf(distance, height, gap=gap), seed, 2 if far else MOST)
+        edge, why = find_edge(points, from_afar=far, height=height + wrong, clouds=2 if far else MOST)
+        assert edge, why
+        assert edge.distance == pytest.approx(distance, abs=0.02 if far else 0.010) and abs(math.degrees(edge.angle)) < (2.5 if far else 1.5)
+        assert edge.height == pytest.approx(height, abs=0.004) if edge.top else far and edge.height == pytest.approx(height, abs=0.051)
+
+
+@pytest.mark.parametrize("distance", [1.2, 0.8, 0.45])
+@pytest.mark.parametrize("boxes", [
+    lambda x: [((x, -1.5, 0.0), (x + 0.1, 1.5, 2.4))],                                                              # a wall
+    lambda x: [((x, -0.3, 0.0), (x + 0.6, 0.3, 1.8)), ((x + 0.6, -1.5, 0.0), (x + 0.7, 1.5, 2.4))],                 # a fridge
+    lambda x: shelf(x, 0.75, shut=[(-0.4, 0.0), (0.0, 0.4)], handles=True)])                                        # both doors closed
+def test_where_everything_is_closed_there_is_no_board(boxes, distance):
+    for seed in range(3):
+        edge, why = find_edge(surroundings(boxes(distance), seed), from_afar=distance > 0.6, height=0.75)
+        assert edge is None and why in ("no table top behind the edge", "the height is not clear"), edge
+
+
+@pytest.mark.parametrize("right, left", [(-0.62, -0.26), (0.14, 0.50), (-0.18, 0.18), (0.25, 0.75)])
+@pytest.mark.parametrize("distance, height", [(0.30, 0.70), (0.43, 0.88)])
+def test_a_narrow_shelf_before_a_wide_wall(right, left, distance, height):
+    """Of a shelf 36 cm wide the wall behind it shows more strips than the board. The robot often stands beside its middle."""
+    edge, why = find_edge(surroundings(shelf(distance, height, right, left), 1, MOST), height=height, clouds=MOST)
+    assert edge, why
+    assert edge.distance - math.tan(edge.angle) * (right + left) / 2 == pytest.approx(distance, abs=0.010)
+    assert edge.height == pytest.approx(height, abs=0.004) and abs(math.degrees(edge.angle)) < 3
+    assert edge.right > right - 0.06 and edge.left < left + 0.06
+    assert find_edge(surroundings(shelf(1.0, height, right, left)), from_afar=True, height=height)[0]
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_closed_doors_beside_the_board_do_not_turn_its_edge(seed):
+    """They stand 2 to 4 cm in front of it, their handles 7. A line through both was up to 17 degrees askew, and the arm plans with it."""
+    height, recessed = (0.62, 0.70, 0.83, 0.88)[seed], 0.005 * seed
+    distance = 0.28 if height < 0.77 else 0.41
+    boxes = shelf(distance, height, 0.20, 0.62, door=0.42, side=1, recessed=recessed, shut=[(-0.42, 0.18), (0.66, 1.0)], handles=True)
+    edge, why = find_edge(surroundings(boxes, seed, MOST), height=height, clouds=MOST)
+    assert edge, why
+    assert edge.distance - math.tan(edge.angle) * 0.41 == pytest.approx(distance, abs=0.010)        # where the arm works
+    assert abs(math.degrees(edge.angle)) < 1.5 and edge.height == pytest.approx(height, abs=0.004)
+
+
+CUPBOARD = dict(right=0.26, left=0.66, door=0.40, side=1, shut=[(-0.2, 0.24), (0.68, 1.1)], handles=True, recessed=0.01)
+
+
+@pytest.mark.parametrize("distance, height", [(0.28, 0.70), (0.31, 0.80), (0.43, 0.90)])
+def test_right_before_a_cupboard_its_side_hides_the_board(distance, height):
+    """The robot stands 41 cm beside the object there and sees 2 to 5 cm of the board. It gave up in 4 of 14 drives. But from half a
+    metre it has measured the height, and the front that ends there is the edge (calculated, 2026-12-27)."""
+    finder = EdgeFinder()
+    finder.measured = height + 0.005
+    for i, points in enumerate(clouds(shelf(distance, height, **CUPBOARD), 1, MOST)):
+        edge, why = finder.add(10 + 0.115 * i, points, (0.0, 0.0, 0.0))
+    assert edge and edge.top and edge.height == pytest.approx(height + 0.005), why
+    assert edge.at(0.41) == pytest.approx(distance, abs=0.010) and abs(math.degrees(edge.angle)) < 2.5
+    finder.measured = height + 0.10                 # there ends nothing
+    assert finder.add(10 + 0.115 * MOST, points, (0.0, 0.0, 0.0))[0] is None or finder.height is None
+
+
+@pytest.mark.parametrize("wrong", [-0.05, 0.05])
+@pytest.mark.parametrize("distance, turned_by", [(0.50, 0), (0.95, 0), (0.95, 24)])
+def test_a_cupboard_with_an_open_door_from_where_the_robot_comes(distance, turned_by, wrong):
+    """Its other door is closed, 3 cm in front of the board. The rays go in slantwise and end behind another place of the front. At the
+    first stop it measures the height to some millimetres, though hardly a strip shows three points of the board."""
+    yaw, near = math.radians(turned_by), distance < 0.6
+    view = (0.31 * math.sin(yaw), -0.31 * math.cos(yaw), yaw) if turned_by else (0.0, 0.0, 0.0)       # TableApproach.view()
+    for seed in range(2):
+        finder = EdgeFinder(from_afar=True, height=0.78 + wrong)
+        for i, points in enumerate(clouds(shelf(distance, 0.78, **CUPBOARD), seed, MOST if near else 2)):
+            edge, why = finder.add(10 + 0.115 * i, points, (0.0, 0.0, 0.0), view)
+        assert edge, why
+        assert math.degrees(edge.angle) == pytest.approx(-turned_by, abs=3 if near else 4)
+        assert edge.distance == pytest.approx((distance - view[0]) / math.cos(yaw), abs=0.015 if near else 0.04)
+        assert not near or edge.top and edge.height == pytest.approx(0.78, abs=0.004)
+
+
+@pytest.mark.parametrize("wrong", [-0.05, 0.0, 0.05])
+@pytest.mark.parametrize("distance, height", [(0.43, 0.86), (0.50, 0.86), (0.50, 0.92), (1.0, 0.92)])
+def test_the_doors_below_a_worktop_are_not_its_top(distance, height, wrong):
+    """They end 4 cm behind its edge and below it. Cut off by the 7 cm around the height that was named, they looked flat."""
+    for seed in range(2):
+        edge, why = find_edge(surroundings(worktop(distance, height), seed), from_afar=True, height=min(0.93, height + wrong))
+        assert edge, why
+        assert edge.distance == pytest.approx(distance, abs=0.02)
+        assert edge.height == pytest.approx(height, abs=0.005 if edge.top else 0.051)
+
+
+def test_the_lid_of_a_box_is_not_the_board():
+    """It is flat, within the 7 cm, and shows more points than the board around it. But the board begins in front of it."""
+    boxes = shelf(0.30, 0.70, -0.35, 0.35) + [((0.34, -0.33, 0.70), (0.58, 0.05, 0.755))]
+    for seed in range(3):
+        edge, why = find_edge(surroundings(boxes, seed, MOST), height=0.73, clouds=MOST)
+        assert edge and edge.height == pytest.approx(0.70, abs=0.004) and edge.distance == pytest.approx(0.30, abs=0.010), why
+
+
+@pytest.mark.parametrize("stands_out, blocks", [(0.075, False), (0.15, True)])
+def test_a_handle_is_not_in_the_way_but_a_drawer_is(stands_out, blocks):
+    boxes = [((0.43, -1.0, 0.88), (1.04, 1.0, 0.92)), ((0.44, -1.0, 0.1), (1.04, 1.0, 0.88)), ((0.43 - stands_out, -0.25, 0.70), (0.44, 0.25, 0.72))]
+    edge, why = find_edge(surroundings(boxes, 0, MOST), clouds=MOST)
+    assert (edge is None and "in front" in why) if blocks else edge.distance == pytest.approx(0.43, abs=0.012), why
+
+
+def test_takes_more_clouds_together_while_the_robot_stands_or_creeps():
+    f, since, cloud = EdgeFinder(), [], clouds(table(0.6), number=2 * MOST)
+    for i, points in enumerate(cloud):
+        x = 0.05 * min(i, 2) + 0.006 * min(max(0, i - 2), 3)            # it drives, creeps, and stands from the sixth cloud on
+        edge, why = f.add(10 + 0.115 * i, points - [x, 0, 0], (x, 0.0, 0.0))
+        if i:
+            assert edge and edge.distance == pytest.approx(0.6 - x, abs=0.012), why
+        since.append(f.since and round((f.since - 10) / 0.115))
+    assert since == [None] * 6 + [None] * 4 + [5, 6]                    # the last six are all from the same place
+    f.add(99.0, cloud[0], (x, 0.0, 0.0))
+    assert f.add(99.115, cloud[1], (x, 0.0, 0.0))[0] and f.since == pytest.approx(99.0)      # nothing from before the gap

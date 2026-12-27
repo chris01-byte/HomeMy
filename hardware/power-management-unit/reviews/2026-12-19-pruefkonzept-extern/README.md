@@ -4,7 +4,7 @@ Dieser Ordner enthält alles, damit eine Fachperson (Prüfweg M) und ein KI-Agen
 
 Status: Prüfweg K (KI-Agent) abgeschlossen am 2026-12-23, Ablage `../2026-12-21-externe-pruefung-ki/`; **Prüfweg M (Fachperson) steht noch aus** und öffnet diesen Ordner erst nach Abgabe des eigenen Berichts. Prüfgegenstand: PCB-SHA-256 `3082e9aa…b952` (KiCad 10.0.9). Alle Freigaben bleiben `false` (`../../rev-a3-layout-280x260/release-status.json`).
 
-**Seit 2026-12-24 ist Rev A4 der Prüfgegenstand für Prüfweg M.** Es gelten dieselben Regeln, Prüfbereiche und Formate; was sich ändert, steht in [NACHTRAG_A4.md](NACHTRAG_A4.md). `pruefpaket.py` baut jetzt das Paket für A4 (`HomeMy_PMU_A4_…`).
+**Seit 2026-12-27 ist Rev A5 der Prüfgegenstand für Prüfweg M** (A4 mit einem eigenen Schalter für Räder und Lift). Es gelten dieselben Regeln, Prüfbereiche und Formate; was sich ändert, steht in [NACHTRAG_A5.md](NACHTRAG_A5.md). `pruefpaket.py` baut jetzt das Paket für A5 (`HomeMy_PMU_A5_…`).
 
 ## Inhalt
 

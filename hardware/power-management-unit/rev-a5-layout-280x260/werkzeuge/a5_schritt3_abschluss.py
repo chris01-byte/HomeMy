@@ -3,10 +3,11 @@
 
 Aufruf:  /usr/bin/python3 a5_schritt3_abschluss.py <kicad-ordner> <teil> [<teil> ...]     in dieser Reihenfolge, jeder Teil einmal
 
+  pads       neue Vias mindestens 0,20 mm neben Lötflächen (Regel von A4-22)
   vias       zweites Via an jeder Stelle der neuen Freigabe-, Gate- und Messleitungen (Regel von A4-13)
   aufdruck   Schriftfeld, Bezeichner der neuen Teile, Namen der neuen Messpunkte; vorhandener Druck weicht nur dort, wo neue Teile liegen
 
-Beide Teile benutzen die Funktionen von A4 mit den Listen von A5. Der übrige Druck von A4 bleibt, wo er ist.
+Alle Teile benutzen die Funktionen von A4 mit den Listen von A5. Der übrige Druck von A4 bleibt, wo er ist.
 """
 import os
 import sys
@@ -24,15 +25,18 @@ PIN_1 = {'Q601': (221.0, 62.6, 1.0), 'U601': (217.95, 82.45, 0.5)}      # Punkt 
 MESSPUNKTE = {47: 'ANTRIEB+ 42V', 48: 'ANTRIEB EIN', 49: 'ANTRIEB FLT'}
 
 
+def pads():
+    A.vias_neben_pads()
+    # zwei Vias von A4 (MAIN_VS an U1, MAIN_KELVIN_N an C4) liegen seit A4 bei 0,16 und 0,19 mm und bleiben, wo sie sind
+    OFFEN[:] = [o for o in OFFEN if not o.startswith(('Via MAIN_VS (69.87, 100.34)', 'Via MAIN_KELVIN_N (72.80, 99.70)'))]
+
+
 def vias():
     A.KETTEN = ['DRIVE_GATE_EN', 'DRIVE_INP', 'DRIVE_PERMIT_IN', 'DRIVE_ARMED_IN', 'ESP_DRIVE_REQUEST', 'MOTION_PERMIT', 'MOTION_ARMED', 'DRIVE_FLT_N', 'DRIVE_FLT_ESP_N',
                 'DRIVE_GATE_DRIVE', 'DRIVE_KELVIN_P', 'DRIVE_KELVIN_N', 'DRIVE_CS_P', 'DRIVE_CSP_F']
     A.EINZELNE, A.AUSLASSEN = [], []
     A.KETTEN_3V3 = (213.5, 199.5, 216.5, 208.0)          # 3,3 V an U602
     A.KETTEN_MASSE = []
-    # U602.2: für ein zweites Via ist am Baustein kein Platz; der zweite Weg zur Masse führt zwischen R619 und R628 zum Via von R619
-    a, b = P.own_via_near('LOGIC_GND', *P.pp('U602', 2), 1.6)[1:], P.own_via_near('LOGIC_GND', *P.pp('R619', 2), 1.2)[1:]
-    bahn('LOGIC_GND', 'F', [a, (a[0] - 0.1, 200.575), (b[0] + 0.2, 200.575), b])
     A.zweite_vias()
 
 

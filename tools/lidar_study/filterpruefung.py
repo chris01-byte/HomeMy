@@ -5,6 +5,7 @@ Aufruf: python filterpruefung.py arme|faelle|kante <arm.urdf>
 arm.urdf: xacro .../roboterarm_description/urdf/roboterarm.urdf.xacro > arm.urdf
 """
 import sys
+from collections import deque
 from pathlib import Path
 import numpy as np
 import abtastung as ab
@@ -14,7 +15,7 @@ from faelle import FAELLE
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
 from homemy_l2 import protocol as p
-from homemy_l2.edge import find_edge
+from homemy_l2.edge import MOST, find_edge
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
 from homemy_l2.scene import Pose
@@ -89,27 +90,26 @@ def faelle(modell):
 
 
 def kante(modell, stellung='ruhe'):
-    """Ganze Kette vom Paket bis zur Kante, je Messung zwei Wolken."""
+    """Ganze Kette vom Paket bis zur Kante: am Standplatz sechs Wolken je Messung, von weiter weg zwei, wie beim Fahren."""
     q = STELLUNGEN[stellung]
     rob = roboter(q)
     for hoehe in (0.60, 0.75, 0.92):
-        for e in (.26, .28, .35, .5, .75, 1.0, 1.5):
+        for e in (.26, .28, .35, .43, .5, .75, 1.0, 1.5):
             fehler, versuche = [], 0
-            for yaw in ((0,) if e < .4 else (0, 10, -20)):
+            for yaw in ((0,) if e < .45 else (0, 10, -20)):
                 teile = [(n, m) for n, m, _ in ab.szene('tisch', e - .2, yaw_deg=yaw)]
                 for _, m in teile[:-1]:
                     m.apply_translation((0, 0, hoehe - .75))
                 l2, strom, f = SimulatedL2(Netze(rob, teile), LAGE, seed=int(e * 100) + yaw), Stream(), ObstacleFilter(modell)
-                vorige = None
-                for t, g in l2.advance(3.0 if e < .4 else 1.6):
+                zuletzt = deque(maxlen=MOST if e < .45 else 2)
+                for t, g in l2.advance(3.0 if e < .45 else 1.6):
                     for c in strom.feed(g, 1e9 + t)[0]:
-                        jetzt = f.process(l2.pose.to_base(c.points), winkel(modell, q), 0).surroundings
-                        if vorige is not None:
-                            k, _ = find_edge(np.vstack([vorige, jetzt]))
+                        zuletzt.append(f.process(l2.pose.to_base(c.points), winkel(modell, q), 0).surroundings)
+                        if len(zuletzt) == zuletzt.maxlen:
+                            k, _ = find_edge(np.vstack(zuletzt), clouds=len(zuletzt))
                             versuche += 1
                             if k:
                                 fehler.append((1e3 * (k.distance - e), np.degrees(k.angle) - yaw, 1e3 * (k.height - hoehe)))
-                        vorige = jetzt
             groesster = np.abs(fehler).max(axis=0).round(1).tolist() if fehler else '-'
             print(f'  Tisch {hoehe:.2f} m, Kante {e:.2f} m: gefunden {len(fehler)}/{versuche}, größter Fehler mm, Grad, mm: {groesster}')
 
