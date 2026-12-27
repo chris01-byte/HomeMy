@@ -31,6 +31,10 @@ Goal of `/table_approach`:
 
 Goal of `/table_leave`: `max_undocking_time` is kept. While somebody stands behind the robot it waits, so give it 60 s or more; the default is 30 s.
 
+**Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 10 cm further away from it, as far as there are 36 cm beside its centre on the other side.
+
+**How far from the edge:** as the arm's rule says. If something holds it a little too early, such as a shoe on the floor or the handle of a closed door beside the board, and by the same rule the arm reaches the place from there as well, it stays there.
+
 Both results have `success`, `error_code`, and the reason in `error_msg`:
 
 | `error_code` | Meaning |

@@ -4,7 +4,7 @@ Echter Code aus src/homemy_l2: Treiber, Filter, Kantenmessung, Anfahrt, Tempo-Re
 Nachgebildet sind Sensoren, Antrieb und Odometrie. Der Arm springt zwischen seinen festen Haltungen, das Greifen
 selbst wird nicht gerechnet, auch nicht, ob der Arm anderen Dingen auf dem Tisch ausweicht. Kein ROS, keine Hardware.
 
-Aufruf: python tischanfahrt.py streuung|hoch|fach|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
+Aufruf: python tischanfahrt.py streuung|hoch|fach|tuer|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
 
 Wie weit weg er steht, sagt die Regel des Arms. Dafür muss dessen Paket roboterarm_planning in PYTHONPATH liegen (integration/arm).
 """
@@ -147,8 +147,8 @@ class Fahrt:
 def aufgabe(auftrag):
     """Die ganze Kette. auftrag: Name, Zufallszahl und was an der Fahrt anders ist."""
     name, seed, anders = auftrag
-    dann, beim_halt, beim_greifen, im_fach = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen', 'im_fach'))
-    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen', 'im_fach')}
+    dann, beim_halt, beim_greifen, im_fach, tuer = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen', 'im_fach', 'tuer'))
+    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen', 'im_fach', 'tuer')}
     f = Fahrt(seed=seed, **anders)
     r, a = f.r, f.anfahrt
     r.wait(0.9)
@@ -165,6 +165,8 @@ def aufgabe(auftrag):
         # Was der Arm über den Platz neben dem Roboter hört, und wie viel dort in Wahrheit ist, neben der Mitte des Roboters
         platz, warum = a.space.look(r.believed, a.errors(r.believed)[0]).space()
         ergebnis['platz'] = [round(v, 3) for v in platz] if platz else warum
+        if tuer:
+            ergebnis['tuer'], ergebnis['tuer_gemeldet'] = round(tuer + abs(r.y - f.ding[1]), 3), platz and round(platz[1 if f.links > 0 else 0], 3)
         # An Tischen hält der Arm mal still und mal nicht, das hängt davon ab, ob er dort freien Platz gesehen hat.
         hoch = next((GRIFFE[h] for h in sorted(GRIFFE) if f.hoehe > 0.79 and h > f.hoehe - 0.03 or seed % 2 and h > f.hoehe - 0.01), None)
         # Aus einem Fach greift er jedes Mal anders, das rechnet das Arm-Repository. Hier bleibt der Arm dann hängen.
@@ -255,6 +257,25 @@ def im_fach(seed):
                 fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)))
 
 
+def mit_tuer(seed):
+    """Dieselben Fächer in einem Schrank, dessen Tür auf der Seite des Arms im rechten Winkel absteht.
+
+    Ab 60 cm Breite hat er zwei Türen, die andere ist zu. Daneben stehen oft noch andere Schränke. Geschlossene Türen stehen 2 cm vor, mit
+    Griffen 5,5 cm.
+    """
+    w = np.random.default_rng(8000 + seed)
+    z, anders = w.uniform, im_fach(seed)
+    seite, hoehe = (-1, 1)[seed % 2], anders['hoehe']
+    breit, licht, tief, zurueck = z(0.36, 1.0), z(0.26, 0.42), z(0.28, 0.38), z(0, 0.02)
+    offen = breit if breit < 0.6 else breit / 2
+    aussen = z(0.11, offen - 0.11)                                       # so weit steht die Tür neben dem Gegenstand
+    rechts, links = (-aussen, breit - aussen) if seite < 0 else (aussen - breit, aussen)
+    zu = [] if offen == breit else [(rechts + offen + 0.002, links) if seite < 0 else (rechts, links - offen - 0.002)]
+    zu += [(links + 0.02, links + 0.5)] * (seed % 3 != 0) + [(rechts - 0.5, rechts - 0.02)] * (seed % 4 != 0)
+    fach = shelf(0.0, hoehe, rechts, links, licht, tief, zurueck, door=offen, side=seite, shut=zu, handles=seed % 5 != 0)
+    return anders | dict(tisch=fach + eingeraeumt(w, hoehe, rechts, links, licht, tief), tuer=aussen)
+
+
 def eingeraeumt(w, hoehe, rechts, links, licht, tief):
     """Kästen auf dem Boden dieser Höhe und auf denen darüber und darunter. Der Platz des Gegenstands bei y = 0 ist frei."""
     dinge = []
@@ -342,7 +363,7 @@ FAELLE = {
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['streuung', 'hoch', 'fach', 'faelle', 'alles'])
+    parser.add_argument('was', choices=['streuung', 'hoch', 'fach', 'tuer', 'faelle', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=40)
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl')
@@ -357,6 +378,8 @@ def main():
         auftraege += [('hohe Fläche', s, hohe_flaeche(s)) for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('fach', 'alles'):
         auftraege += [('Regalfach', s, im_fach(s)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('tuer', 'alles'):
+        auftraege += [('Schrank mit offener Tür', s, mit_tuer(s)) for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('faelle', 'alles'):
         auftraege += [(n, s) for n in FAELLE if not args.nur or args.nur in n for s in range(args.ab, args.ab + (1 if args.nur else 2))]
     ergebnisse = []
@@ -365,7 +388,7 @@ def main():
             ergebnisse.append(e)
             print(('ok   ' if e['gut'] else 'NICHT'), f"{e['name'][:38]:38s} {e['seed']:3d} {e['hin']:20s} {100 * e['abstand']:5.1f} cm {100 * e['neben']:+5.1f} cm "
                   f"{e['schief']:+5.1f}° Versuche {e['versuche']} enge {100 * min(e['engste'].values()):5.1f} cm {e['dauer']:5.1f} s {e.get('dauer_weg', 0):5.1f} s "
-                  f"gedreht {e.get('gedreht', '-')} | {e['warum']} {'PERSON ' + e['grund'] if e['person'] else ''}", flush=True)
+                  f"gedreht {e.get('gedreht', '-')} {'Tür {} gemeldet {}'.format(e['tuer'], e['tuer_gemeldet']) if 'tuer' in e else ''}| {e['warum']} {'PERSON ' + e['grund'] if e['person'] else ''}", flush=True)
     print(f"{sum(e['gut'] for e in ergebnisse)} von {len(ergebnisse)} wie gewünscht, {time.time() - start:.0f} s")
     if args.json:
         Path(args.json).write_text(json.dumps(ergebnisse, indent=0, ensure_ascii=False, default=float), encoding='utf-8')
