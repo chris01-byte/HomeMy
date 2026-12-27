@@ -14,6 +14,8 @@ from homemy_l2.space import BACK, WIDE, Space
 
 STAND = 0.28
 FREE = Space(WIDE, WIDE, STAND, BACK)
+REAL = {"edges": 0.5, "lost": 0.05}     # every second ray right beside an edge ends in the air behind it, one of 20 brings nothing back.
+                                        # Assumed, the real scanner is not measured yet
 
 
 def person(x, y, facing=0.0):
@@ -22,7 +24,7 @@ def person(x, y, facing=0.0):
     return [((x - s * aside - 0.055, y + c * aside - 0.055, 0.0), (x - s * aside + 0.055, y + c * aside + 0.055, 0.84)) for aside in (0.10, -0.10)]
 
 
-def scan(boxes, x, stamp, scanner=Scanner(seed=3)):
+def scan(boxes, x, stamp, scanner=Scanner(seed=3, **REAL)):
     """What the scanner sees from there. The edge of the table lies at x = 0."""
     return scanner.scan(Boxes([((a[0] - x, *a[1:]), (b[0] - x, *b[1:])) for a, b in boxes]), stamp)
 
@@ -50,6 +52,7 @@ FURNITURE = {
 @pytest.mark.parametrize("beside", FURNITURE)
 @pytest.mark.parametrize("drift", [0.0, 0.03, -0.03])
 def test_what_stood_there_all_the_time_is_nobody(beside, drift):
+    """Nor are the rays that end in the air behind its edges: they were somebody in 3 of 100 scans until RAYS counted (2026-12-27)."""
     boxes = table(0.0) + FURNITURE[beside]
     newcomers = come(boxes, drift=drift)
     assert not any(len(look(newcomers, boxes, 100.0 + i / 10)) for i in range(20))
@@ -102,13 +105,30 @@ def test_a_strut_hides_nobody_who_was_seen_going_there():
 
 @pytest.mark.parametrize("x, y, left, right, back", [
     (-0.05, 0.70, 0.445, WIDE, BACK), (0.10, -0.62, WIDE, 0.365, BACK), (-0.10, 0.45, 0.30, WIDE, BACK),    # beside the robot
-    (-0.45, 0.60, WIDE, WIDE, 0.195), (-0.60, 0.0, WIDE, WIDE, 0.345), (-0.27, -0.70, WIDE, 0.445, BACK), (-0.45, 0.90, 0.645, WIDE, BACK),   # behind it, and just not
+    (-0.45, 0.60, WIDE, WIDE, 0.195), (-0.60, 0.0, WIDE, WIDE, 0.345),                                      # behind it
+    (-0.27, -0.70, WIDE, 0.445, BACK), (-0.45, 0.90, 0.645, WIDE, BACK),                                    # and just not
     (-0.90, 0.50, WIDE, WIDE, BACK), (0.0, 1.15, 0.80, WIDE, BACK), (0.50, 0.5, WIDE, WIDE, BACK)])         # too far away, under the table
 def test_what_is_left_for_the_arms(x, y, left, right, back):
     """20 cm from his legs on somebody may be. Beside the robot the room ends there, behind the shoulders it reaches back less far."""
     legs = np.array([(x + a, y + b) for a in (-0.055, 0.055) for b in (-0.055, 0.055)])
     assert FREE.without(legs) == pytest.approx((left, right, STAND, back))
     assert FREE.without(np.empty((0, 2))) == FREE
+
+
+@pytest.mark.parametrize("facing", range(30, 180, 30))      # at 0 one leg hides the other, and it may be behind the strut
+def test_the_other_leg_is_only_expected_where_it_is_not_seen(facing):
+    """Two legs close beside each other were taken for one, and the arm heard of 30 instead of 43 cm (whole software, 2026-12-27)."""
+    newcomers = come(table(0.0))
+    found = look(newcomers, table(0.0) + person(-STAND - 0.05, 0.70, facing))
+    assert FREE.without(found).left == pytest.approx(FREE.without(newcomers.seen).left, abs=0.01)
+
+
+def test_the_other_leg_is_expected_behind_the_strut():
+    """One leg stands beside the blind strip, the other one 14 cm nearer to the arm in it."""
+    newcomers = come(table(0.0))
+    found = look(newcomers, table(0.0) + person(-STAND - 0.28, 0.63, -45))
+    assert newcomers.seen[:, 1].min() > 0.60                # only one of them is seen
+    assert FREE.without(newcomers.seen).left > 0.40 and FREE.without(found).left < 0.31
 
 
 def test_who_walks_round_the_robot_is_not_on_both_sides():
@@ -161,7 +181,7 @@ def visit(seed):
     """(scans in which it sees somebody although nobody has come, m beside the robot's middle at which somebody's trunk is inside the room
     that the arm hears of; inf: nowhere).
 
-    2026-12-27, seeds 0 to 2999: in none of 90000 scans, and in 7 visits, there more than 0.60 m beside it."""
+    2026-12-27, seeds 0 to 2999: in none of 90000 scans, and in 6 visits, there more than 0.56 m beside it."""
     chance = np.random.default_rng(seed)
     side = chance.choice([-1, 1])
     world = World(chance.uniform(-1.3, -0.9), side * (SHOULDER + OUTWARD) + chance.uniform(-0.2, 0.2), chance.uniform(-15, 15), seed=seed,
@@ -169,7 +189,7 @@ def visit(seed):
     boxes = (table(0.0) if chance.random() < 0.5 else shelf(0.0, 0.75, -0.5, 0.5, recessed=0.01, shut=[(0.52, 1.0)])) + furniture(chance, side * 0.31)
     way = []
     assert world.run(90, until=lambda a: a.done or way.append(world.at)) == "stands at the table"
-    scanner, newcomers, drift, believed, last = Scanner(seed=seed), Newcomers(), chance.uniform(-0.03, 0.03, 2), list(way[0]), way[0]
+    scanner, newcomers, drift, believed, last = Scanner(seed=seed, **REAL), Newcomers(), chance.uniform(-0.03, 0.03, 2), list(way[0]), way[0]
     for i, now in enumerate(way):                                   # the wheels count up to 3 % too much or too little
         c, s = math.cos(last[2]), math.sin(last[2])
         ahead, aside = c * (now[0] - last[0]) + s * (now[1] - last[1]), c * (now[1] - last[1]) - s * (now[0] - last[0])

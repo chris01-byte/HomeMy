@@ -115,8 +115,12 @@ def bottle(radius=0.042, height=0.30, below=0.06):
 class Scanner:
     """The masked scan of the STL-27L, as the topic scan_masked delivers it. Taken in one moment."""
 
-    def __init__(self, noise=0.01, seed=0):
-        self.noise, self.rng = noise, np.random.default_rng(seed)
+    def __init__(self, noise=0.01, seed=0, edges=0.0, lost=0.0):
+        """edges: how often a ray right beside an edge ends in the air, somewhere between the edge and what stands behind it.
+
+        lost: how often a ray brings nothing back.
+        """
+        self.noise, self.edges, self.lost, self.rng = noise, edges, lost, np.random.default_rng(seed)
         self.angles = -math.pi + np.arange(BEAMS) * 2 * math.pi / BEAMS
         away = np.abs(np.degrees(self.angles))
         self.blind = np.any([(away > lo - 1.5) & (away < hi + 1.5) for lo, hi in BLIND], axis=0)
@@ -125,8 +129,16 @@ class Scanner:
     def scan(self, scene, stamp):
         """scene: something with cast(origins, directions) in base_footprint."""
         ranges = scene.cast(np.broadcast_to(np.array(SCANNER), self.rays.shape), self.rays)
+        if self.edges:
+            true = ranges.copy()
+            for beside in (-2, -1, 1, 2):
+                other = np.roll(true, beside)
+                hit = np.isfinite(true) & np.isfinite(other) & (self.rng.random(BEAMS) < self.edges)
+                ranges[hit] = true[hit] + self.rng.random(hit.sum()) * (other[hit] - true[hit])
         ranges = ranges + self.rng.normal(0, self.noise, BEAMS)
         ranges[self.blind] = np.nan
+        if self.lost:
+            ranges[self.rng.random(BEAMS) < self.lost] = np.nan
         return Scan(stamp, ranges, self.angles[0], self.angles[1] - self.angles[0], SCANNER)
 
 
