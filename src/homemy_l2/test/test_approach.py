@@ -140,7 +140,7 @@ class Stands:
 
 @pytest.mark.parametrize("arm, side", [("rechts", 1), ("links", -1)])
 @pytest.mark.parametrize("door, inner, aside", [
-    (None, None, 0.0), (0.40, None, 0.0), (0.25, None, 0.07), (0.13, None, 0.10),       # m outward of the object
+    (None, None, 0.0), (0.40, None, 0.0), (0.25, None, 0.07), (0.13, None, 0.15),       # m outward of the object
     (0.13, 0.31 + 0.41, 0.05), (0.13, 0.31 + 0.30, 0.0)])                               # and what stands on the robot's other side
 def test_stands_further_away_from_an_open_door_beside_the_arm(arm, side, door, inner, aside):
     """The arm needs 35 cm beside its shoulder. The robot needs room on its other side, too: before two open doors it does not fit."""
@@ -160,7 +160,7 @@ def test_looks_again_for_the_door_before_it_goes_straight():
     world.run(90, until=lambda a: a.state == "drives to the table")
     space.right = -0.12
     assert world.run(90, until=lambda a: a.done or way.append((-world.at[0], world.at[2]))) == "stands at the table"
-    assert space.asked == 2 and world.at[1] == pytest.approx(SHOULDER + 0.10, abs=0.05) and last_turn(way) > 0.68
+    assert space.asked == 2 and world.at[1] == pytest.approx(SHOULDER + 0.15, abs=0.05) and last_turn(way) > 0.66
 
 
 def test_rather_no_table_than_a_way_back_with_a_turn():

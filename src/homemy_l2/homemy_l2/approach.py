@@ -31,9 +31,10 @@ from .zones import AXLE, SWING
 SHOULDER = 0.26                 # m, the J1 axes beside the robot's centre
 OUTWARD = 0.05                  # m, middle of the grasp region beside the shoulder: 22 cm outward to 12 cm inward
 # Where an open cupboard door, a wall, or a fridge stands beside the arm, the object may lie up to so many m further outward, so that the
-# robot stands further away from it: with 35 cm beside its shoulder the arm grasps as anywhere else, below 25 cm it stays (arm
-# repository, contracts/flaeche.md, 2026-12-27). On its other side the robot itself needs so much beside its centre.
-FURTHER_OUT, ROOM, INWARD = 0.10, 0.35 + 0.02, 0.36
+# robot stands further away from it: with 35 cm beside its shoulder the arm grasps as anywhere else, below 25 cm it stays. 20 cm outward
+# all of 57 grasps beside a door worked, 15 cm outward 52 of 58, and further out the arm often does not reach (arm repository,
+# contracts/flaeche.md, d613528). On its other side the robot itself needs so much beside its centre.
+FURTHER_OUT, ROOM, INWARD = 0.15, 0.35 + 0.02, 0.36
 GLANCE = 12                     # clouds that are enough to see such a thing. All of them took 0.3 s, and it rolled 5 cm too far meanwhile
 
 

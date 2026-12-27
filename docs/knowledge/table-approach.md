@@ -76,7 +76,7 @@ Owner decision of 2026-12-27, [why and what not](../decisions/2026-12-27-shelves
 | Just below the L2 a board shows no top from 1 m away | From afar an open front is enough: rays must go in above the board. A closed door lets none in. |
 | Closed doors stand 2 to 4 cm in front of the boards | Strips with a door and strips with a board are told apart. The doors only help with the direction. |
 | Right in front its own side hides the board but for 2 to 5 cm | The height comes from the first stop, 0.50 m away. From there on the edge is the front that ends at this height. |
-| A door stands open beside the arm | The robot stands up to 10 cm further away from it, and tells the arm how much room there is. |
+| A door stands open beside the arm | The robot stands up to 15 cm further away from it, the object then lies up to 20 cm outward of the shoulder. It tells the arm how much room there is. |
 | The handle of a closed door, or a shoe on the floor, holds it some centimetres too early | It stays there if the arm's rule says that the arm reaches from there as well. |
 
 At the table the L2 sees nothing beside the shoulders and behind them. But it has come straight, and from half a metre further back all of that lay ahead of it. So the room beside the robot comes from the clouds of the way there.

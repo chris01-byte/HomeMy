@@ -62,20 +62,20 @@ Seit dem 27.12.2026 nennt der Auftrag die Höhe des Bodens, hier bis zu 5 cm fal
 | Reihe | richtiges Fach, richtiger Platz, gerade zurück | Abstand zur Kante | Messung daneben | schief, höchstens | hin | zurück, drehen, abfahren |
 | --- | --- | --- | --- | --- | --- | --- |
 | Regale | 40 von 40 | 27,7 bis 42,6 cm | höchstens 0,5 cm | 1,6° | 12 bis 25 s | 28 bis 31 s |
-| Schränke mit offener Tür | 40 von 40 | 27,8 bis 42,7 cm | höchstens 1,0 cm | 0,9° | 12 bis 32 s | 28 bis 33 s |
+| Schränke mit offener Tür | 40 von 40 | 27,9 bis 42,9 cm | höchstens 0,9 cm | 1,0° | 12 bis 33 s | 28 bis 33 s |
 
-Alle im ersten Versuch. Am engsten bleiben 3,5 cm, vor den Griffen. Mit demselben Stand noch einmal: 10 von 10 Starts an Tischen, 10 von 10 an Küchenzeile und Kommode, 35 von 35 Störfälle.
+Alle im ersten Versuch. Am engsten bleiben 4,2 cm, vor den Griffen. Mit demselben Stand noch einmal: 10 von 10 Starts an Tischen, 10 von 10 an Küchenzeile und Kommode, 35 von 35 Störfälle.
 
 **Platz für den Arm.** Er braucht 35 cm zwischen Schulter und Tür, mit 30 cm geht es meistens, unter 25 cm greift er nicht:
 
-| Platz neben der Schulter, 40 Schränke | HomeMY rückt bis zu 10 cm ab | er rückt nicht ab |
-| --- | --- | --- |
-| mindestens 35 cm | 21 | 7 |
-| 30 bis 35 cm | 9 | 5 |
-| 25 bis 30 cm | 7 | 9 |
-| weniger als 25 cm | 3 | 19 |
+| Platz neben der Schulter, 40 Schränke | HomeMY rückt bis zu 15 cm ab | bis zu 10 cm | er rückt nicht ab |
+| --- | --- | --- | --- |
+| mindestens 35 cm | 30 | 21 | 7 |
+| 30 bis 35 cm | 7 | 9 | 5 |
+| 25 bis 30 cm | 3 | 7 | 9 |
+| weniger als 25 cm | 0 | 3 | 19 |
 
-Er meldet dem Arm 1,3 bis 1,9 cm weniger, als wirklich frei ist, nie mehr.
+Er meldet dem Arm 1,2 bis 1,9 cm weniger, als wirklich frei ist, nie mehr.
 
 Behobene Fehler:
 

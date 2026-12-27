@@ -32,7 +32,7 @@ Goal of `/table_approach`:
 
 Goal of `/table_leave`: `max_undocking_time` is kept. While somebody stands behind the robot it waits, so give it 60 s or more; the default is 30 s.
 
-**Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 10 cm further away from it, as far as there are 36 cm beside its centre on the other side.
+**Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 15 cm further away from it, as far as there are 36 cm beside its centre on the other side. The object then lies up to 20 cm outward.
 
 **How far from the edge:** as the arm's rule says. If something holds it a little too early, such as a shoe on the floor or the handle of a closed door beside the board, and by the same rule the arm reaches the place from there as well, it stays there. Without the arm's package there is no such rule: more than 2 cm too early it gives up after 60 s.
 
@@ -94,7 +94,7 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 - The distance comes from the arm's own rule, `roboterarm_planning/standplatz.py`, bound in at a fixed version with [`integration/arm`](../../integration/arm/README.md). Without that package it is always 0.28 m, nothing above 0.79 m is accepted, and nobody checks whether the arm reaches the place.
 - From 1 m away the L2 sees only the front of a worktop, not its top. So it drives up to 0.50 m before anything whose front ends at a table's height, such as the back of a chair or a sofa, and refuses it only there. If the height is named, an open front is enough from afar: above that height nothing may close it.
 - **In a shelf** the board needs at least 20 cm of its front that are not hidden by things flush with it, and the next board at least 26 cm away. A height that is wrong by more than 7 cm finds nothing, or another board.
-- Closed doors beside the board stand 2 to 4 cm in front of its edge, their handles up to 7 cm. They are no obstacle here, and nobody tells the arm about them.
+- Closed doors beside the board stand 2 to 4 cm in front of its edge, their handles up to 7 cm. They are no obstacle here, and nobody tells the arm about them: it takes the last 10 cm before the edge for occupied until its hand camera has seen them free (planned by the arm session; until then no grasp between shut doors on the real robot).
 - The approach itself needs no map, but the motion gate stays shut while the position on it is not trusted. Beside an open cupboard door that happens ([decision](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
 - On the way back the stop latch follows the way that the robot has come. `/table_approach` ends with 0.7 m straight ahead, so `/table_leave` goes straight back. If a person has driven the robot there by hand along a curve, it goes back along that curve.
 - After a restart, or when a person has driven the robot to a table by hand, it leaves only while the small LiDAR sees the rear. That sees one height, 0.16 m: lower things and an open drawer behind the robot are touched at 5 cm/s.

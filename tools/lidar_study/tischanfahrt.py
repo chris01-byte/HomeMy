@@ -36,6 +36,8 @@ GRIFFE = {0.75: ((-72, 42, 89, 99, 132, -7), (-62, 42, 59, 115, 137, -38)), 0.80
           0.85: ((-47, 67, 76, 75, 154, -7), (-43, 71, 54, 81, 151, -30)),
           0.90: ((-24, 58, 26, 79, 119, -41), (-21, 70, 17, 79, 119, -55)), 0.92: ((-23, 61, 23, 80, 119, -45), (-20, 73, 16, 78, 119, -58))}
 GREIFFELD = -0.22, 0.12     # m neben der Schulter nach außen und innen, docs/knowledge/table-approach.md
+NEBEN_TUER = -0.27          # Neben einer Tür soll er bis 20 cm außen liegen, dazu kommen 5 cm Fehler der Kamera. Mit 25 cm gelangen im
+                            # Arm-Repository noch 51 von 52 Griffen (27.12.2026).
 # velocity_smoother vor der Kette (homemy_navigation/config/nav2.yaml): vor, zurück, drehen, dann Anfahren und Bremsen je Achse
 TEMPO, RAMPEN = (0.12, 0.05, 0.25), ((0.12, 0.30), (0.30, 0.60))
 DOSE = (0.066, 0.12)        # m Durchmesser und Höhe
@@ -221,7 +223,7 @@ def dose():
 
 def gelungen(e):
     return (e['hin'] == 'stands at the table' and -0.03 <= e['abstand'] - e['soll'] <= 0.02 and abs(e['schief']) <= 3
-            and GREIFFELD[0] <= e['neben'] <= GREIFFELD[1] and e.get('gedreht', 0) >= 170 and e.get('abgefahren', 0) >= 0.7
+            and (NEBEN_TUER if 'tuer' in e else GREIFFELD[0]) <= e['neben'] <= GREIFFELD[1] and e.get('gedreht', 0) >= 170 and e.get('abgefahren', 0) >= 0.7
             and min(e['engste'].values()) > 0 and e['quer'] < 0.03 and not e['person'])
 
 

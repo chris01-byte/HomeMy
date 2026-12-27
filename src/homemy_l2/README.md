@@ -195,7 +195,7 @@ leaves it out.
 - It works only while a goal runs. Between goals it listens to one topic and costs next to nothing, unless somebody asks for the
   room beside the robot.
 - In a shelf or cupboard the goal has to say how high the board is, right to 5 cm. Beside an open door, a wall, or a fridge the
-  robot stands up to 10 cm further away from it, so that the arm can swing.
+  robot stands up to 15 cm further away from it, so that the arm can swing.
 - How far from the edge the robot stands is the arm's own rule, `roboterarm_planning/standplatz.py`, for the height and depth
   that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
