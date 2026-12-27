@@ -472,7 +472,7 @@ class Gate:
 
     def enable(self):
         """Motion, once nothing speaks against it any more; after a stop the PMU makes everybody wait."""
-        self.wait(lambda: (self.pmu.get("motion_state"), self.pmu.get("inhibit_bits")) == ("LOCKED", ""), 20.0)
+        self.wait(lambda: self.pmu.get("motion_state") in ("LOCKED", "ARMS_ONLY") and self.pmu.get("inhibit_bits") == "", 20.0)
         self.wait(lambda: post(self.page, "/api/command", {"command": "MOTION_ENABLE"})["result_text"] == "angenommen", 10.0)
         self.wait(lambda: self.pmu["motion_state"] == "ENABLED", 10.0)
 
@@ -580,8 +580,8 @@ def test_an_emergency_stop_that_nobody_heard(chain):
 
 @pytest.mark.parametrize("ends", ["the wire of one motor breaks", "the drive program dies"])
 def test_a_wheel_that_nobody_can_stop_loses_its_power(chain, ends):
-    """A motor that hears nothing any more keeps its speed (contracts/ros/motion-control.md, "Supervision"). The motion gate asks
-    for the power to be cut, and it must not do so again once somebody has enabled motion."""
+    """A motor that hears nothing any more keeps its speed (contracts/ros/motion-control.md, "Supervision"). The motion gate has the
+    power taken from wheels and lift alone, and it must not do so again once somebody has enabled motion."""
     node, page, _, _, _, _ = chain
     with motion_gate(node, page) as gate:
         drive, says = node.create_publisher(String, "/homemy/drivebase/state_json", 10), {"ready": True, "turning": None, "cannot_stop": None}
@@ -599,7 +599,7 @@ def test_a_wheel_that_nobody_can_stop_loses_its_power(chain, ends):
             says.update(still)
         else:
             says.clear()
-        gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 3.0)
+        gate.wait(lambda: gate.pmu["motion_state"] == "ARMS_ONLY", 3.0)
         says.update(still)
         gate.enable()
         time.sleep(2.0)
@@ -639,7 +639,7 @@ def wheels(node):
 @pytest.mark.parametrize("how", ["crashes", "hangs", "crashes with a broken wire"])
 def test_the_drive_program_is_gone_while_the_wheels_turn(chain, how):
     """Its guard process stops both motors at once (docs/decisions/2026-12-26-every-program-comes-back.md). Then the power has to
-    stay on, or raised arms drop for nothing. A motor that the guard does not reach has to lose its power, also when a new
+    stay on, or the order ends for nothing. A motor that the guard does not reach has to lose its power, also when a new
     drive program is back that knows nothing of it (docs/decisions/2026-12-25-arms-go-down-first.md)."""
     node, page, _, _, _, _ = chain
     with motion_gate(node, page) as gate, wheels(node) as (drive, crash):
@@ -652,8 +652,8 @@ def test_the_drive_program_is_gone_while_the_wheels_turn(chain, how):
         crash(how)
         began = time.monotonic()
         if how == "crashes with a broken wire":
-            gate.wait(lambda: gate.pmu["motion_state"] == "LOCKED", 5.0)
-            print(f"RESULT the power is off {time.monotonic() - began:.1f} s after the crash")
+            gate.wait(lambda: gate.pmu["motion_state"] == "ARMS_ONLY", 5.0)
+            print(f"RESULT the wheels are without power {time.monotonic() - began:.1f} s after the crash")
         else:
             for _ in range(250):
                 assert gate.pmu["motion_state"] == "ENABLED"

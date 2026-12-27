@@ -47,8 +47,8 @@ Source resistance: the same value as `source_resistance_mohm` in the PMU. Starts
 
 | Failure | Reaction |
 |---|---|
-| One base drive reports an alarm or does not answer (both polled every 50 to 100 ms) | stop the other one at once; if that fails, MOTION_STOP_NOW. Built for the base on 2026-12-25 (`motion-gate.md`, rules 6 and 8) with the stop command proven on the source robot, 0x0027 = 0x0100; open for the lift |
-| No answer of any RS485 drive for 0.3 s | MOTION_STOP_NOW, although raised arms drop: wheels keep their last speed (measured 2026-12-26), and nothing else stops them (`../hardware/drivebase-commissioning.md`, "Known Gap"). Built for the base: also when the drive program falls silent while a wheel turns, but only if its guard process has not stopped every wheel (2026-12-26, `motion-gate.md`, rule 8). So raised arms keep their power when that program only crashes or hangs |
+| One base drive reports an alarm or does not answer (both polled every 50 to 100 ms) | stop the other one at once; if that fails, DRIVE_STOP_NOW, and MOTION_STOP_NOW if the PMU does not take that. Built for the base on 2026-12-25 (`motion-gate.md`, rules 6 and 8) with the stop command proven on the source robot, 0x0027 = 0x0100; open for the lift |
+| No answer of any RS485 drive for 0.3 s | DRIVE_STOP_NOW, the arms keep their power; if the PMU does not take that, MOTION_STOP_NOW, although raised arms drop: wheels keep their last speed (measured 2026-12-26), and nothing else stops them (`../hardware/drivebase-commissioning.md`, "Known Gap"). Built for the base: also when the drive program falls silent while a wheel turns, but only if its guard process has not stopped every wheel (2026-12-26, `motion-gate.md`, rule 8). So wheels and lift keep their power when that program only crashes or hangs |
 | No answer of a joint for 0.3 s | hold the other joints, planned stop; the joint itself keeps its last set point |
 | Motion controller hangs or restarts | the bridge notices it by the running number of `motion_flags` (`pmu-linux.md`) and reports FAULT |
 

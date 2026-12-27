@@ -56,7 +56,7 @@ AFTER_ESTOP = "after_estop"
 AFTER_POWER_LOSS = "after_motor_power_loss"
 AFTER_MOTOR_FAULT = "after_motor_fault"
 
-MOTORS_HAVE_POWER = frozenset({"ENABLED", "STOPPING_PLANNED"})      # motion states of the PMU
+WHEELS, EVERYTHING = "wheels", "everything"                 # from what the PMU is to take the power
 
 ALLOWED_LIFECYCLE_STATES = frozenset({"READY", "READY_LIMITED", "OPERATING"})
 
@@ -302,35 +302,57 @@ class MotionGate:
         return GateDecision(mode, True, command, (), requested)
 
 
+def wheels_have_power(motion_state: Optional[str], drive_power: Optional[str]) -> Optional[bool]:
+    """Wheels and lift have a switch of their own (contracts/hardware/pmu-arms-hold.md). The motion state follows the order for it at
+    once, but in a planned stop it says nothing about them, and their voltage may be gone only a minute later. None: not known."""
+
+    if motion_state == "STOPPING_PLANNED":
+        return False if drive_power == "off" else None
+    return motion_state == "ENABLED"
+
+
 @dataclass
 class PowerCut:
-    """When to ask the PMU to cut the motor power at once.
+    """When to ask the PMU to take the power from the wheels at once.
 
     Without a new command a motor keeps its speed (contracts/hardware/drivebase-commissioning.md, "Known Gap"). If it does not
     answer the stop either, or the drive program has died while the wheels turned and nobody knows that they stand, nothing but the
-    power stops it (contracts/ros/motion-control.md, "Supervision"). Asked again until the power is off or the drive reaches the motors.
+    power stops it (contracts/ros/motion-control.md, "Supervision"). First only WHEELS and lift lose it, and raised arms keep theirs.
+    If the PMU does not take that order, EVERYTHING has to go: the arms drop, but the wheel stands. Asked again until the power is
+    off or the drive reaches the motors.
     """
 
     drive_timeout_s: float = 1.0
     again_s: float = 0.3
+    all_after_s: float = 0.5
     needed: bool = False
     asking: bool = False
+    taken: bool = False
+    since: float = -math.inf
     asked_at: float = -math.inf
 
-    def step(self, now: float, cannot_stop: bool, turning: bool, drive_heard_at: Optional[float], power: Optional[bool]) -> bool:
-        """``turning``: a motor was told to turn and has not confirmed a stop since. ``power``: do the motors have it, None: not known.
-        Returns whether to ask now."""
+    def answered(self, taken: bool) -> None:
+        """What the PMU has said to the order for the wheels alone."""
+
+        self.taken = taken
+        if not taken:
+            self.since = self.asked_at = -math.inf
+
+    def step(self, now: float, cannot_stop: bool, turning: bool, drive_heard_at: Optional[float], power: Optional[bool]) -> str:
+        """``turning``: a motor was told to turn and has not confirmed a stop since. ``power``: do the wheels have it, None: not known.
+        Returns what is to lose its power now: WHEELS, EVERYTHING, or "" for nothing."""
 
         silent = drive_heard_at is not None and now - drive_heard_at > self.drive_timeout_s
         needed = cannot_stop or (turning and silent)
         # Only what begins now counts. After the power has been off, the motors do not answer at once either: an emergency stop is
         # over, somebody has enabled motion again, and the drive is still looking for its motors.
         if needed and not self.needed:
-            self.asking = True
+            self.asking, self.taken, self.since = True, False, now
         self.needed = needed
-        if not needed or power is False:
+        if not needed or power is False or (self.taken and power is None):
             self.asking = False
-        if not self.asking or now - self.asked_at < self.again_s:
-            return False
+        late = now - self.since >= self.all_after_s             # it has taken the order, and its state still says otherwise: do not trust it
+        if not self.asking or now - self.asked_at < self.again_s or (self.taken and not late):
+            return ""
         self.asked_at = now
-        return True
+        return EVERYTHING if late else WHEELS
