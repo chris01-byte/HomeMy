@@ -4,7 +4,7 @@ Echter Code aus src/homemy_l2: Treiber, Filter, Kantenmessung, Anfahrt, Tempo-Re
 Nachgebildet sind Sensoren, Antrieb und Odometrie. Der Arm springt zwischen seinen festen Haltungen, das Greifen
 selbst wird nicht gerechnet, auch nicht, ob der Arm anderen Dingen auf dem Tisch ausweicht. Kein ROS, keine Hardware.
 
-Aufruf: python tischanfahrt.py streuung|hoch|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
+Aufruf: python tischanfahrt.py streuung|hoch|fach|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
 
 Wie weit weg er steht, sagt die Regel des Arms. Dafür muss dessen Paket roboterarm_planning in PYTHONPATH liegen (integration/arm).
 """
@@ -23,7 +23,7 @@ import testfahrten as T
 from homemy_l2.approach import OUTWARD, SHOULDER, TableApproach, arm_rule
 from homemy_l2.drive import Drivetrain, VirtualRobot
 from homemy_l2.edge import EdgeFinder
-from homemy_l2.scene import Boxes, table
+from homemy_l2.scene import Boxes, shelf, table
 from homemy_l2.shapes import Shape
 from homemy_l2.sim import Faults
 
@@ -68,9 +68,11 @@ def zeile(hoehe, darauf=0, seed=0, links=-1.3, rechts=1.3):
 
 
 class Fahrt:
-    """Ein Roboter vor einem Tisch, dessen Kante bei x = 0 liegt. abstand: m von der Robotermitte zur Kante."""
+    """Ein Roboter vor einem Tisch, dessen Kante bei x = 0 liegt. abstand: m von der Robotermitte zur Kante.
 
-    def __init__(self, abstand=1.3, seitlich=0.0, schief=0.0, ding=(0.15, 0.0), hoehe=0.75, dazu=(), fehler=(0.0, 0.0),
+    gesagt: Höhe der Fläche im Auftrag, None: Niemand kennt sie."""
+
+    def __init__(self, abstand=1.3, seitlich=0.0, schief=0.0, ding=(0.15, 0.0), hoehe=0.75, dazu=(), fehler=(0.0, 0.0), gesagt=None,
                  drift=(0.0, 0.0), seed=0, bremse=0.5, verzug=0.1, faults=None, mute=None, tisch=None, arm='rechts', trugbild=0.0):
         self.tisch = (table(0.0, hoehe) if tisch is None else tisch) + list(dazu)
         r, h = DOSE[0] / 2, DOSE[1]
@@ -81,11 +83,13 @@ class Fahrt:
                                   governor=T._regler, drivetrain=Drivetrain(delay=verzug, braking=bremse), drift=drift,
                                   mute=mute, **({'faults': faults} if faults else {}))
         # seitlich: so weit links von der Stelle, an der der Gegenstand mitten im Greiffeld steht
-        r.x, r.y, r.yaw = -abstand, self.ding[1] + SHOULDER + OUTWARD + seitlich, math.radians(schief)
+        self.arm, self.links = arm, -1 if arm == 'links' else 1
+        r.x, r.y, r.yaw = -abstand, self.ding[1] + self.links * (SHOULDER + OUTWARD) + seitlich, math.radians(schief)
         r.believed = r.x, r.y, r.yaw
         r.track = [(0.0, *r.believed)]
         self.hoehe = hoehe
-        self.finder, self.anfahrt = EdgeFinder(from_afar=True), TableApproach(tuple(self.ding + fehler), arm, rule=armregel())
+        self.finder = EdgeFinder(from_afar=True, height=gesagt)
+        self.anfahrt = TableApproach(tuple(self.ding + fehler), arm, rule=armregel())
         self.geglaettet = 0.0, 0.0
         r.on_surroundings = self._kante
         self.phase, self.engste = 'hin', {}
@@ -94,7 +98,7 @@ class Fahrt:
         self.trugbild = math.radians(trugbild)  # so schief sieht die Kante aus, solange er weiter als 0,6 m weg ist
 
     def _kante(self, stamp, points, where):
-        view = self.anfahrt.view(where)
+        view, self.finder.measured = self.anfahrt.view(where), self.anfahrt.height
         kante, warum = self.finder.add(stamp, points, where, view)
         if kante and kante.distance > 0.6:
             kante = replace(kante, angle=kante.angle + self.trugbild)
@@ -136,14 +140,14 @@ class Fahrt:
         """(m zur Kante, m des Gegenstands neben der Schulter, nach innen positiv, Grad schief), alles in Wahrheit"""
         c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
         dx, dy = self.ding - [self.r.x, self.r.y]
-        return -self.r.x, -s * dx + c * dy + SHOULDER, math.degrees(self.r.yaw)
+        return -self.r.x, self.links * (-s * dx + c * dy) + SHOULDER, math.degrees(self.r.yaw)
 
 
 def aufgabe(auftrag):
     """Die ganze Kette. auftrag: Name, Zufallszahl und was an der Fahrt anders ist."""
     name, seed, anders = auftrag
-    dann, beim_halt, beim_greifen = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen'))
-    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen')}
+    dann, beim_halt, beim_greifen, im_fach = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen', 'im_fach'))
+    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen', 'im_fach')}
     f = Fahrt(seed=seed, **anders)
     r, a = f.r, f.anfahrt
     r.wait(0.9)
@@ -159,11 +163,13 @@ def aufgabe(auftrag):
         f.phase = 'greifen'
         # An Tischen hält der Arm mal still und mal nicht, das hängt davon ab, ob er dort freien Platz gesehen hat.
         hoch = next((GRIFFE[h] for h in sorted(GRIFFE) if f.hoehe > 0.79 and h > f.hoehe - 0.03 or seed % 2 and h > f.hoehe - 0.01), None)
-        for haltung in (KAMERA_VORN, hoch[0] if hoch else BEREIT):
+        # Aus einem Fach greift er jedes Mal anders, das rechnet das Arm-Repository. Hier bleibt der Arm dann hängen.
+        for haltung in () if im_fach else (KAMERA_VORN, hoch[0] if hoch else BEREIT):
             r.move_arms(winkel(haltung))
             for _ in range(40):
                 f.schritt(0.0, 0.0)
-        r.move_arms(winkel(hoch[1] if hoch else TRAGEN_AM_TISCH), ('rechts',), dose())
+        if not im_fach:
+            r.move_arms(winkel(hoch[1] if hoch else TRAGEN_AM_TISCH), ('rechts',), dose())
         f.dose = []
         f.umbauen()
         if beim_greifen:
@@ -179,7 +185,7 @@ def aufgabe(auftrag):
         ergebnis['zurueck'], ergebnis['zurueck_warum'] = f.regeln(100.0), a.why
         ergebnis['zurueck_auf'], ergebnis['quer'] = round(f.stand()[0], 3), round(f.quer, 4)
         if a.state == 'is away':
-            r.move_arms(winkel(TRAGEN), ('rechts',), dose())
+            r.move_arms(winkel(*((RUHE, TRAGEN) if f.arm == 'links' else (TRAGEN,))), (f.arm or 'rechts',), dose())
             for _ in range(40):
                 f.schritt(0.0, 0.0)
         if a.state == 'is away':
@@ -228,6 +234,35 @@ def hohe_flaeche(seed):
     ding = z(0.08, 0.18), z(-0.10, 0.10)
     return dict(abstand=z(0.85, 1.3), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=ding, hoehe=hoehe, tisch=zeile(hoehe, 0.5, seed),
                 fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)))
+
+
+def im_fach(seed):
+    """Regale mit einem Boden zwischen 0,56 und 0,92 m, 33 bis 80 cm breit, innen 26 bis 42 cm hoch wie im Arm-Repository, voll gestellt.
+
+    Gesagt ist die Höhe des Bodens auf 5 cm.
+    """
+    w = np.random.default_rng(7000 + seed)
+    z, arm, hoehe = w.uniform, ('rechts', 'links')[seed % 2], w.uniform(0.56, 0.92)
+    breit, licht, tief = z(0.33, 0.80), z(0.26, 0.42), z(0.28, 0.38)
+    rechts = -z(0.11, max(breit - 0.11, 0.12))
+    fach = shelf(0.0, hoehe, rechts, rechts + breit, licht, tief, recessed=z(0, 0.02))
+    return dict(abstand=z(0.85, 1.3), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=(z(0.06, 0.18), 0.0), hoehe=hoehe, arm=arm, im_fach=True,
+                tisch=fach + eingeraeumt(w, hoehe, rechts, rechts + breit, licht, tief), gesagt=min(0.93, max(0.55, hoehe + z(-0.05, 0.05))),
+                fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)))
+
+
+def eingeraeumt(w, hoehe, rechts, links, licht, tief):
+    """Kästen auf dem Boden dieser Höhe und auf denen darüber und darunter. Der Platz des Gegenstands bei y = 0 ist frei."""
+    dinge = []
+    for h in (hoehe + n * (licht + 0.018) for n in (-1, 0, 1)):
+        y = rechts + 0.01
+        while y < links - 0.08:
+            breit, vorn = w.uniform(0.05, 0.20), w.uniform(0.01, tief - 0.10)
+            ende = min(y + breit, links - 0.005)
+            if w.random() < 0.5 and not (h == hoehe and ende > -0.09 and y < 0.09):
+                dinge.append(((vorn, y, h), (min(tief, vorn + w.uniform(0.06, 0.20)), ende, h + w.uniform(0.05, licht - 0.03))))
+            y += breit + w.uniform(0.01, 0.10)
+    return dinge
 
 
 def davor(x0, x1, y0=-0.2, y1=0.2, hoehe=1.7):
@@ -303,7 +338,7 @@ FAELLE = {
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['streuung', 'hoch', 'faelle', 'alles'])
+    parser.add_argument('was', choices=['streuung', 'hoch', 'fach', 'faelle', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=40)
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl')
@@ -316,6 +351,8 @@ def main():
         auftraege += [('streuung', s, zufall(s)) for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('hoch', 'alles'):
         auftraege += [('hohe Fläche', s, hohe_flaeche(s)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('fach', 'alles'):
+        auftraege += [('Regalfach', s, im_fach(s)) for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('faelle', 'alles'):
         auftraege += [(n, s) for n in FAELLE if not args.nur or args.nur in n for s in range(args.ab, args.ab + (1 if args.nur else 2))]
     ergebnisse = []

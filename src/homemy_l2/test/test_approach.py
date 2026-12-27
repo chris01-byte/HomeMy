@@ -100,11 +100,6 @@ def test_does_not_turn_on_the_last_70_cm(x, y, yaw):
         assert abs(world.at[1] - SHOULDER) < 0.06
 
 
-def last_turn(way):
-    """m to the edge where the robot last stood turned by more than 2 degrees against the direction in which it stands now."""
-    return next((away for away, yaw in reversed(way) if abs(wrap(yaw - way[-1][1])) > math.radians(2)), math.inf)
-
-
 @pytest.mark.parametrize("bent", [-12, -6, 6, 12])
 def test_an_edge_that_looks_askew_from_afar_is_reached_at_the_second_try(bent):
     """What it has measured close to the edge counts more than what it sees when it has gone back. Without that it saw the same
@@ -114,6 +109,11 @@ def test_an_edge_that_looks_askew_from_afar_is_reached_at_the_second_try(bent):
     assert world.run(120, until=lambda a: a.done or way.append((-world.at[0], world.at[2]))) == "stands at the table"
     assert world.approach.tries == 1 and abs(math.degrees(world.at[2])) < 2, world.approach.history
     assert last_turn(way) > 0.68
+
+
+def last_turn(way):
+    """m to the edge where the robot last stood turned by more than 2 degrees against the direction in which it stands now."""
+    return next((away for away, yaw in reversed(way) if abs(wrap(yaw - way[-1][1])) > math.radians(2)), math.inf)
 
 
 def test_rather_no_table_than_a_way_back_with_a_turn():
@@ -342,6 +342,19 @@ def test_waits_while_the_edge_or_the_way_is_missing_and_goes_on():
         assert world.at[0] == pytest.approx(before, abs=0.001)
         world.seen, world.blocked = True, False
         assert world.run(60) == "stands at the table"
+
+
+def test_keeps_the_direction_of_the_edge_while_it_sees_none():
+    """In front of a full shelf seconds may pass without an edge. With the first one after that it looked at the object again, 35
+    degrees askew, saw everything askew, and gave up (calculated, 2026-12-27)."""
+    world = World(-1.2, SHOULDER)
+    world.run(60, until=lambda a: a.state == "creeps to the table")
+    world.seen = False
+    world.run(2.5)
+    world.seen = True
+    world.run(0.1)
+    assert len(world.approach.track.seen) >= approach.SURE and abs(math.degrees(wrap(world.approach.view(world.at)[2]))) < 2
+    assert world.run(60) == "stands at the table"
 
 
 @pytest.mark.parametrize("state", ["looks for the edge", "drives to the table", "checks the place", "creeps to the table"])

@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import rclpy
 from builtin_interfaces.msg import Duration
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import PoseStamped, Twist
 from nav2_msgs.action import DockRobot, UndockRobot
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.clock import Clock, ClockType
@@ -27,8 +27,9 @@ from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import Bool, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .approach import ApproachLimits, TableApproach, arm_rule
+from .approach import ApproachLimits, TableApproach, arm_rule, on_the_edge
 from .edge import EdgeFinder, EdgeLimits
+from .edge_node import SURFACE, SURFACE_QOS
 from .filter_node import measured_at, read_cloud, seconds
 from .frames import rotation_of
 from .latch_node import BOOT_ID, keep
@@ -45,6 +46,7 @@ NO_ORDER = 1.5                  # s without a word that an order is active; the 
 NO_POSITION = 0.5               # s after which a position is too old to drive by
 PATIENCE = 5.0                  # s for the frames to appear after the start of a goal
 OTHERS = 3                      # commands of somebody else; one alone may still have been on its way
+TOLD = 0.05                     # m to which the height of the surface is known that comes with a goal
 
 
 def table_file():
@@ -83,6 +85,8 @@ class TableNode(Node):
         self.table = self._remembered()             # the edge of the last table, None once the robot can turn again
         self.command_pub = self.create_publisher(Twist, "cmd_vel_nav_raw", 1)
         self.ahead_pub = self.create_publisher(Bool, "table_approach/right_ahead", 5)       # for the stop latch
+        self.surface_pub = self.create_publisher(PoseStamped, SURFACE, SURFACE_QOS)
+        self._tell_the_surface(self.table)          # table_edge measures for the arm, and in a shelf it needs to know which board
         self.state_pub, self.state = self.create_publisher(
             String, "table_approach/state", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)), None
         if self.order:                              # "": without orders, for trials
@@ -105,6 +109,7 @@ class TableNode(Node):
         self.unsure = self.goal is not None
         self._anew()
         self.table = None
+        self._tell_the_surface(None)
         keep(self, self.file, None)
         if self.goal is None:
             self._say("idle")
@@ -133,6 +138,8 @@ class TableNode(Node):
         self.sent.clear()
         self.position_stamp, self.position_at = None, self.started      # the position may come after the frame of the place
         self.told_at, self.buffer = -math.inf, Buffer()
+        if not self.leaving:                        # when it has left, the arm still measures this one before it swings
+            self._tell_the_surface(None)
         self.listening = [self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 10),
                           self.create_subscription(PointCloud2, "l2/surroundings", self._on_cloud, 2)]
         self.listener = TransformListener(self.buffer, self)
@@ -174,7 +181,7 @@ class TableNode(Node):
         if where is None:
             self.run.no_edge = "no position"
             return
-        view = self.run.view(where)
+        view, self.finder.measured = self.run.view(where), self.run.height
         self.run.on_edge(measured_at(msg.header), view, *self.finder.add(stamp, points, where, view))
 
     def _on_steering(self, msg):
@@ -207,7 +214,7 @@ class TableNode(Node):
     def _remembered(self):
         try:
             known = json.loads(self.file.read_text())
-            return tuple(known["edge"]) if known["boot"] == self.boot and len(known["edge"]) == 3 else None
+            return tuple(known["edge"]) if known["boot"] == self.boot and len(known["edge"]) == 4 else None
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
@@ -222,6 +229,16 @@ class TableNode(Node):
         if table != self.table:
             self.table = table
             keep(self, self.file, json.dumps({"boot": self.boot, "edge": table}) if table else None)
+
+    def _tell_the_surface(self, table):
+        """Where the robot stands at which surface, for everybody who measures there. None: at none that this program knows."""
+        msg = PoseStamped()
+        if table:
+            msg.header.frame_id, msg.header.stamp = self.odom, self.get_clock().now().to_msg()
+            place, turned = msg.pose.position, msg.pose.orientation
+            (place.x, place.y), place.z = on_the_edge(*table), table[3]
+            turned.z, turned.w = math.sin(table[0] / 2), math.cos(table[0] / 2)
+        self.surface_pub.publish(msg)
 
     # ---- the way ---------------------------------------------------------------------------------------------------
 
@@ -245,13 +262,13 @@ class TableNode(Node):
             self._drive(now, where)
 
     def _begin(self, now, where):
-        request, late = self.goal.request, now - self.began > PATIENCE
+        request, late, height = self.goal.request, now - self.began > PATIENCE, None
         if self.leaving or self.unsure:
             if where is None:
                 if late:
                     self._end(NOT_ARRIVED, "no position")
                 return
-            run = TableApproach.at_known_edge(*self.table, self.limits) if self.table else None
+            run = TableApproach.at_known_edge(*self.table, limits=self.limits) if self.table else None
             if run and run.too_close_to_turn(where):
                 run.leave(now)
             else:
@@ -271,9 +288,15 @@ class TableNode(Node):
                     self._end(NOT_VALID, f"dock_pose: {error}")
                 return
             r, p = t.rotation, t.translation
-            x, y, _ = rotation_of(r.w, r.x, r.y, r.z) @ np.array([o.x, o.y, o.z]) + [p.x, p.y, p.z]
+            x, y, up = rotation_of(r.w, r.x, r.y, r.z) @ np.array([o.x, o.y, o.z]) + [p.x, p.y, p.z]
+            lowest, highest = self.limits.lowest, self.limits.highest if self.rule else self.limits.highest_without_rule
+            if o.z:
+                if not lowest - TOLD <= up <= highest + TOLD:
+                    self._end(NO_EDGE, f"the surface is said to be {up:.2f} m high, the arm works from {lowest:.2f} to {highest:.2f} m")
+                    return
+                height = min(max(up, lowest), highest)
             run = TableApproach((x, y), ARMS[request.dock_type], self.limits, self.rule)
-        self.run = run
+        self.run, self.finder.height = run, height
 
     def _drive(self, now, where):
         run, before = self.run, self.run.state
@@ -292,6 +315,8 @@ class TableNode(Node):
             self.unsure = False
             self._anew()                            # and now to the table
         elif run.done:
+            if run.state == "stands at the table":
+                self._tell_the_surface(run.edge())
             why_not = NO_EDGE if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
             self._end(why_not if run.state == "gave up" else 0, run.why)
         elif self.leaving and 0 < self.goal.request.max_undocking_time < now - self.started:

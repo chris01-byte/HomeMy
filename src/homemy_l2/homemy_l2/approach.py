@@ -81,6 +81,12 @@ LOOKING = (*FAR_AWAY, "checks the place", "creeps to the table")        # not wh
                                                                         # enough. FAR_AWAY: a front without a top is enough
 
 
+def on_the_edge(direction, distance, along, *_):
+    """(x, y) of the place on an edge (TableApproach.edge()) before which the robot stands."""
+    c, s = math.cos(direction), math.sin(direction)
+    return distance * c - along * s, distance * s + along * c
+
+
 def wrap(angle):
     return math.atan2(math.sin(angle), math.cos(angle))
 
@@ -140,7 +146,9 @@ class EdgeTrack:
         else:
             self.seen.append(new)
         self.refused.clear()
-        while at - self.seen[0].at > WINDOW:
+        # In front of a full shelf seconds may pass without an edge. It must not forget the direction then: it looked askew at the
+        # shelf from there on, and gave up (calculated, 2026-12-27).
+        while at - self.seen[0].at > WINDOW and len(self.seen) > SURE:
             self.seen.popleft()
 
     def fresh(self, now):
@@ -178,16 +186,16 @@ class TableApproach:
         self.askew = None                       # rad that it stood askew when it began to leave
         self.unseen = False                     # gave up because there was no edge to work at
         self.out_of_reach = False               # gave up because the arm cannot reach the object from here
+        self.height = None                      # m, measured at the first stop
         self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it does not look for that
         self.history = []                       # (time, state, why) for people and reports
 
     @classmethod
-    def at_known_edge(cls, direction, distance, along, limits=None):
+    def at_known_edge(cls, direction, distance, along, height=0.0, limits=None):
         """At a table that is known from before (edge()), only to leave it."""
-        c, s = math.cos(direction), math.sin(direction)
-        on = distance * c - along * s, distance * s + along * c
+        on = on_the_edge(direction, distance, along)
         approach = cls(on, None, limits)
-        approach.track.seen.append(Seen(-math.inf, direction, on, math.nan))
+        approach.track.seen.append(Seen(-math.inf, direction, on, height))
         return approach
 
     @classmethod
@@ -200,12 +208,12 @@ class TableApproach:
         return approach
 
     def edge(self):
-        """(direction into the table, distance of its edge from the origin, its own place along the edge) in the odometry
+        """(direction into the table, distance of its edge from the origin, its own place along the edge, height) in the odometry
         frame, None before the edge was seen."""
         if not self.track.seen:
             return None
-        _, direction, distance, _ = self.track.value()
-        return direction, distance, self._along(direction)
+        _, direction, distance, height = self.track.value()
+        return direction, distance, self._along(direction), height
 
     def too_close_to_turn(self, where):
         """Does the robot stand at this table, facing it, so close that turning would touch it?"""
@@ -400,6 +408,7 @@ class TableApproach:
                 return self._go("stands at the table", now, f"{100 * distance:.1f} cm, {math.degrees(turned):.1f} deg, "
                                                              f"{100 * self.track.value()[3]:.0f} cm high")
             return self._again(now, distance, "not square to the edge" if not square else f"stands {distance:.2f} m from it")
+        self.height = self.track.value()[3]
         if why := self._choose_the_place():
             return self._give_up(now, why, out_of_reach=True)
         if abs(beside) > limits.beside:
@@ -433,6 +442,7 @@ class TableApproach:
         if self.tries >= self.limits.tries:
             return self._give_up(now, why)
         self.away, self.at_table, self.track.close = distance + AGAIN, False, self.track.value()[1]
+        self.height = None
         return self._go("goes back to try again", now, why)
 
     def _back(self, now, where):
