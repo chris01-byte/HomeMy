@@ -17,6 +17,7 @@ coupled with the driver's ``laser_scan_dir``.
 from __future__ import annotations
 
 import math
+import signal
 
 import rclpy
 from rclpy.experimental import EventsExecutor
@@ -143,6 +144,7 @@ def main(args=None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

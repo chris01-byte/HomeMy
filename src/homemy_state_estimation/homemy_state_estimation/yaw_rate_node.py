@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import signal
 
 import rclpy
 from nav_msgs.msg import Odometry
@@ -107,6 +108,7 @@ def main(args=None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
