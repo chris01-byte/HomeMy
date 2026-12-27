@@ -19,6 +19,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `frames.py` | rotations and the pose of the L2 on the robot |
 | `shapes.py`, `robot_model.py` | where body and arms are, from HomeMy's body model and the arm's URDF |
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
+| `scan.py` | what the small LiDAR in the base adds: the rear, blind sectors, who steps beside the robot at a table; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
@@ -185,6 +186,13 @@ lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves the
 5 cm how many rays ended there and how many went on. Only what a ray has passed is free. When the arm did not reach the object and
 the robot comes again from 0.68 m, it still knows what it saw on the way before.
 
+Whoever steps beside the robot after that is seen by the small LiDAR in the base (`Newcomers` in `scan.py`, topic `scan_masked`). On
+the way it has looked past many places at which nothing stood, or the robot itself has been there. If a ray ends in one of them now,
+somebody has come: walls, chairs, and table legs never were such a place. If only one leg is seen beside a blind sector, the other
+one is expected in there, and whoever goes into one is believed to stand there until he comes out again, for a minute at most.
+3000 calculated visits: no false alarm, and nobody nearer than 0.60 m to the robot's middle in the room that the arm hears of
+([numbers](../../tools/lidar_study/results/tischanfahrt.md#jemand-tritt-neben-ihn)).
+
 ## Table approach
 
 The node `table_approach` brings the robot to the place at a table where an arm can work, and away again. Interface and
@@ -264,7 +272,8 @@ on nor away ([open](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#ris
 
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
 40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).
-The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`.
+The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`,
+`test_newcomers.py`.
 
 ## Navigation and protection
 

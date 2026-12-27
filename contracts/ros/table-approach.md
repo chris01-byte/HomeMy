@@ -18,7 +18,7 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
 | `/table_approach/surface` | `geometry_msgs/PoseStamped` in `odom`, latched | the surface at which the robot stands or that it has left last: a point of its edge, z its measured height. Empty frame: none. `l2/table_edge` then measures only this one, so that in a shelf the arm gets the same board |
 | `/l2/table_space` | `geometry_msgs/PolygonStamped` in `base_footprint`, while the robot stands there and somebody listens | how much room the arms have beside the robot, see below; the arm's `flaeche/platz` |
-| `/l2/table_space/state` | `std_msgs/String`, the same | `ok`, or why nothing is said about the room |
+| `/l2/table_space/state` | `std_msgs/String`, the same | `ok`, `ok, but somebody has stepped beside the robot`, or why nothing is said about the room |
 | `/table_approach/steers` | `std_msgs/Bool`, 20 Hz with every command, silent otherwise | for the motion gate: always true. It steers by the edge and the wheels, the place was converted at the start, so on its way there and back it needs no trusted position on the map. Older than 0.3 s it says nothing |
 | `/table_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch: a table stands right ahead, so the robot has come straight |
 
@@ -66,10 +66,11 @@ In front of a table the arm swings up to 45 cm outwards, and it has no eyes for 
 - **Four corners of a rectangle.** Up to there it is free, from 0.40 to 1.45 m above the floor: to the left, to the right, ahead to the edge, and back to 0.5 m behind the shoulders, for the robot draws the elbow of the grasping arm through there when it drives back. 0.80 m beside the robot's centre is as far as it looks and means "at least so much".
 - **Free is only what the L2 has looked through.** What lies beside the shoulders and behind them it has seen on the way there. For all 0.5 m the approach has to begin about 0.77 m further away than the robot will stand: 1.05 m before a table, 1.15 to 1.20 m before a worktop. From closer the rear corners are nearer by as much, 0.22 m from a start at 0.75 m. The next try after `/table_leave` begins 0.68 m before the edge; it still knows what the last one has shown, if it begins within 2 minutes and the robot has not been anywhere else. If too little was seen, nothing is sent, never a guess. `/l2/table_space/state` says why.
 - **The stamp** is that of the last cloud. Ahead of the shoulders it goes on looking, and the rectangle shrinks when something comes. Ask while the arms hang; an arm in front hides what stands beside it.
+- **Whoever steps beside or behind the robot after it has come is seen by the small LiDAR in the base:** his legs, 16 cm above the floor, where nothing stood on the way there. Beside the robot the rectangle then ends 20 cm before them. If he stands behind the shoulders, and too near for the arm, it reaches back less far instead. As soon as he goes away it is whole again. This goes on as long as somebody listens, also while an arm works, so an arm that keeps listening hears of him within half a second. Without a present scan nothing is sent.
 - **What the L2 saw more than 5 minutes ago counts no more,** for somebody may have come since then. If too little is left, nothing is sent any more, and the robot has to leave and come again.
 - **Nothing is sent** at a table to which a person has driven the robot, after this program or everything was started again, after `/table_leave`, and when somebody has moved the robot.
 
-It does not see glass, nor what hangs only above 1.45 m, nor what comes after the robot beside or behind its shoulders. Closed doors beside the board and their handles stand up to 9 cm in front of the edge and are not in it.
+It does not see glass, nor what hangs only above 1.45 m. Of what comes after the robot beside or behind its shoulders it sees only what stands on the floor: legs, but not a hand that reaches in from further away. A strut of the base hides a strip 14 degrees wide obliquely behind each shoulder; whoever goes in there is remembered for a minute, but not whoever comes exactly along it from afar. Closed doors beside the board and their handles stand up to 9 cm in front of the edge and are not in it.
 
 ## Commands
 
