@@ -51,7 +51,8 @@ class Helper(Person):
 
 
 @pytest.fixture
-def person():
+def person(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))        # there the latch remembers its release; two runs at once shared it
     sensor, done = SimulatedL2(Boxes(ROOM), Pose.mounted(), noise=0.005), threading.Event()
     port = 21000 + 2 * (os.getpid() % 10000)
     thread = threading.Thread(target=serve, args=(sensor, ("127.0.0.1", port), ("127.0.0.1", port + 1)), kwargs={"stop": done.is_set})

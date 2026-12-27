@@ -113,7 +113,7 @@ Es sagt dir Schritt für Schritt, was zu tun ist, und piept dabei. Ob der Schutz
 
 | Fall | Wer |
 | --- | --- |
-| Netzwerkkabel ab · 12 V ab · Kopf mit einem Tuch angehalten · Fenster abgedeckt | du, jeweils 5 s |
+| Netzwerkkabel ab · 12 V ab · Kopf sanft mit einem Tuch angehalten (laut Handbuch läuft er danach von selbst wieder an) · Fenster abgedeckt | du, jeweils 5 s |
 | Hand, Karton und Brett 5 cm vor dem Sockel | du, jeweils 5 s |
 | Kopf 15 s angehalten, nur einmal | du |
 | Lage der Räder fehlt · Programme abgestürzt: Filter, Kollisionswächter, Treiber, Tempobegrenzer, Halteriegel, Verwalter | das Prüfprogramm |
