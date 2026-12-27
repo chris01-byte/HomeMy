@@ -57,6 +57,7 @@ from nav2_msgs.srv import ClearEntireCostmap, LoadMap
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rcl_interfaces.srv import GetParameters
 from rclpy.clock import Clock, ClockType
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
@@ -992,7 +993,7 @@ def main(args=None) -> None:
     rclpy.init(args=args)
     node = LocalizationManager()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:

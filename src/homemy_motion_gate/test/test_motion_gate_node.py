@@ -57,6 +57,7 @@ def harness(request):
     broadcaster.sendTransform(transform)
 
     h = type("Harness", (), {})()
+    h.driver = driver
     h.out = []
     h.status = []
     driver.create_subscription(Twist, "/cmd_vel", lambda m: h.out.append((m.linear.x, m.angular.z)), 10)
@@ -177,6 +178,17 @@ def test_mapping_command_passes_and_stops_on_release_silence_and_obstacle(harnes
     harness.command = (-0.1, 0.0)
     harness.run(0.8)
     assert harness.out[-1] == pytest.approx((-0.1, 0.0))
+
+
+def test_it_listens_to_the_frames_only_until_it_knows_where_the_lidar_sits(harness):
+    """Whatever turned or moved woke it, 40 times a second for nothing (2026-12-27)."""
+
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0))            # it uses the scan, so it knows
+    assert harness.driver.count_subscribers("/tf") == 0
+    harness.wall_at = 0.20
+    harness.run(0.6)
+    assert harness.out[-1] == (0.0, 0.0)                            # and goes on using it
 
 
 @pytest.mark.parametrize("harness", [[Parameter("controller_link_topic", value="/homemy/controller/link"),

@@ -14,6 +14,7 @@ from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 import rclpy
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
@@ -325,7 +326,7 @@ def main(args=None):
     rclpy.init(args=args)
     node = Hwt601ImuNode()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     except RuntimeError:

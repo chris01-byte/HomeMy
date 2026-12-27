@@ -40,6 +40,7 @@ from typing import List, Optional, Sequence, Tuple, Union
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import Joy
 from std_msgs.msg import Bool, String
@@ -335,7 +336,7 @@ def main(args=None) -> None:
     node = None
     try:
         node = SimController()
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:

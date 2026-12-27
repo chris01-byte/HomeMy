@@ -16,6 +16,7 @@ import math
 import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.clock import Clock, ClockType
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
@@ -102,7 +103,7 @@ def main(args=None) -> None:
     rclpy.init(args=args)
     node = YawRateNode()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:

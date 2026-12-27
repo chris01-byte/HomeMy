@@ -5,6 +5,7 @@ import time
 
 import pytest
 
+from homemy_simulation import ess23_sim
 from homemy_simulation.ess23_sim import (
     COMMAND_START,
     COMMAND_STOP,
@@ -199,3 +200,34 @@ def test_the_counter_goes_on_while_the_simulation_is_busy():
     assert position() == 0xFFFF + 1000
     motor.counts_per_s, motor.fed_at = 0.0, time.monotonic()
     assert position() == 0xFFFF
+
+
+@pytest.mark.parametrize("rpm", [60, 150])
+@pytest.mark.parametrize("after_s", [0.022, 0.044, 0.065])
+def test_told_to_stop_it_stands_within_its_ramp_whatever_it_was_told_before(monkeypatch, rpm, after_s):
+    """As the real motor on the table (2026-12-26): it stood 0.07 to 0.10 s after the stop, also right after it was told 2 rpm. The simulated
+    one rolled on for 0.8 s, at the pace of that tiny speed."""
+
+    clock = [100.0]
+    monkeypatch.setattr(ess23_sim.time, "monotonic", lambda: clock[0])
+    motor = Ess23Motor(1, latency_s=0.02)
+
+    def at(when, *orders):
+        clock[0] = when
+        motor.advance(when)
+        for address, value in orders:
+            motor.write(address, value)
+
+    at(100.0, (REG_SETPOINT, rpm), (REG_COMMAND, COMMAND_START))
+    at(101.0, (REG_SETPOINT, 2))
+    assert motor.turning_rpm == rpm
+    told = 101.0 + after_s
+    at(told, (REG_COMMAND, COMMAND_STOP))
+    at(told + 0.04)
+    assert motor.turning_rpm > 0.0
+    at(told + 0.05, (REG_COMMAND, COMMAND_STOP))            # once more, as the driver does when it hears no answer
+    at(told + 0.13)
+    assert motor.turning_rpm == 0.0
+    at(told + 0.5, (REG_SETPOINT, rpm), (REG_COMMAND, COMMAND_START))
+    at(told + 0.7)
+    assert motor.turning_rpm == rpm                         # and it starts again as ever

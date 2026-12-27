@@ -19,6 +19,7 @@ import time
 import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -156,7 +157,7 @@ def main(args=None) -> None:
 
 def _spin(node: Node) -> None:
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except (ExternalShutdownException, KeyboardInterrupt):
         pass
 

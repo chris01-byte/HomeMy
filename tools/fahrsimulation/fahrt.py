@@ -28,7 +28,7 @@ from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue  # noqa: E402
 from rcl_interfaces.srv import SetParameters  # noqa: E402
-from rclpy.executors import SingleThreadedExecutor  # noqa: E402
+from rclpy.experimental import EventsExecutor  # noqa: E402
 from rclpy.qos import QoSProfile  # noqa: E402
 from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
@@ -156,7 +156,7 @@ class Fahrt:
     def __init__(self, stack, welt, start):
         self.stack, self.welt, self.start, self.n = stack, welt, tuple(start), 0
         self.node = stack["node"]
-        self.executor = SingleThreadedExecutor(context=stack["context"])
+        self.executor = EventsExecutor(context=stack["context"])
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
         self.absturz = None

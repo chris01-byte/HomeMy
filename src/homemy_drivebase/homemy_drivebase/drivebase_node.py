@@ -1074,11 +1074,11 @@ class BaseHardware(Node):
                 now - self.confirmed_at < self.ramp_wait_s):
             return True
         # Ein Halt kommt sofort, auch kurz nach einem winzigen letzten Sollwert.
-        # Dann bremst der Motor nur in dessen Tempo aus, bis zu 0,7 s lang, und
-        # diesen Rueckstand nahm er mit in die naechste Drehung: vom Tisch
-        # rueckwaerts und gleich in die andere Richtung hinkte ein Rad mit 30 von
-        # 50 U/min hinterher, und der Waechter hielt ihn fuer ausgefallen
-        # (Simulation, 25.12.2026; nachgerechnet in 20 von 200 Umkehrungen).
+        # Rollt der Motor dann noch, nimmt er diesen Rueckstand mit in die naechste
+        # Drehung: vom Tisch rueckwaerts und gleich in die andere Richtung hinkte
+        # ein Rad mit 30 von 50 U/min hinterher, und der Waechter hielt ihn fuer
+        # ausgefallen (Simulation, 25.12.2026). Der echte stand am Tisch nach
+        # hoechstens 0,1 s (26.12.2026); mit Getriebe und Last ist es offen.
         # Zu bremsen beginnt er 0,1 s nach dem Halt: Vorher zaehlt keine Antwort.
         if (self.last_sent_left_rpm == 0.0 and self.last_sent_right_rpm == 0.0 and
                 self.odometry_source == "encoder_position" and

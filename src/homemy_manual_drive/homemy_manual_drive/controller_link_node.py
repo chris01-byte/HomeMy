@@ -18,6 +18,7 @@ from typing import Optional
 import rclpy
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from std_msgs.msg import Bool
 
@@ -131,7 +132,7 @@ def main(args=None) -> None:
     rclpy.init(args=args)
     node = ControllerLinkNode()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
 

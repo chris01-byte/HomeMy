@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 
 import rclpy
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
@@ -138,7 +139,7 @@ def main(args=None) -> None:
     rclpy.init(args=args)
     node = ScanNormalize()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:
