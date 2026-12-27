@@ -10,6 +10,7 @@ from homemy_navigation.localization_core import (
     MODE_MAPPING,
     MODE_NAVIGATION,
     MODE_SLAM_HOLD,
+    Anchor,
     Check,
     OccupancyIndex,
     ReadinessConfig,
@@ -80,8 +81,22 @@ def test_dilation_reaches_the_radius_only():
     assert index.agreement(np.array([[wall_x + 0.30, 1.5]]))[0] == 0.0
 
 
-def good(t, agreement=0.95):
-    return Check(time=t, agreement=agreement, points=300, sigma_xy_m=0.05, sigma_yaw_deg=2.0)
+def good(t, agreement=0.95, **more):
+    return Check(time=t, agreement=agreement, points=300, sigma_xy_m=0.05, sigma_yaw_deg=2.0, **more)
+
+
+def test_what_lies_behind_the_edge_of_the_map_does_not_count():
+    """The inside of a cupboard that was closed during the mapping run, for example."""
+
+    data, width, height = box_map()
+    grid = np.array(data).reshape(height, width)
+    grid[60:, :], grid[59, :] = -1, 100                     # a closed front at y = 2.45 to 2.5, nobody knows what is behind it
+    index = OccupancyIndex(grid.ravel(), width, height, 0.05, (-0.5, -0.5), radius_m=0.15)
+    front, inside, leaf = [(x, 2.47) for x in np.linspace(0.0, 1.0, 11)], [(x, 3.0) for x in np.linspace(0.0, 1.0, 10)], [(2.0, 1.5), (2.0, 1.6)]
+    assert index.agreement(front + inside)[0] == pytest.approx(11 / 21) and index.on_known_ground(front + inside) == pytest.approx((1.0, 11 / 21))
+    assert index.on_known_ground(front + inside + leaf) == pytest.approx((11 / 13, 13 / 23))        # its door stands in the room and counts
+    assert index.on_known_ground([(2.0, 2.65), (2.0, 2.55)])[1] == 1.0  # just behind the front: that is still the front
+    assert index.on_known_ground(inside) == index.on_known_ground([(50.0, 0.0)]) == index.on_known_ground([(math.nan, 1.0)]) == (0.0, 0.0)
 
 
 def test_readiness_needs_consecutive_good_checks():
@@ -120,6 +135,48 @@ def test_after_a_match_no_more_can_be_asked_for_than_fitted_there():
         assert guard.ready is ready, (matched, agreement)
     guard.reset("switching")
     assert not guard.update(good(9.0, agreement=0.77)) and guard.acquire_agreement == 0.80
+
+
+def test_in_front_of_an_open_cupboard_the_known_ground_is_enough_to_go_on():
+    """Only half of the scan fitted there, at the right position. The robot stopped trusting it and never came away (found by the L2 session,
+    2026-12-27). Only where it was known to be: at a wrong position the known ground alone agrees more easily."""
+
+    def sees(guard, agreement, known, share, start=0.0):
+        for t in range(3):
+            guard.update(good(start + t / 2, agreement=agreement, on_known_ground=(known, share)))
+        return guard.ready
+
+    guard = ReadinessGuard(ReadinessConfig())
+    assert not sees(guard, 0.55, 0.85, 0.65)                                            # it has never been sure
+    assert sees(guard, 0.90, 0.95, 0.95) and sees(guard, 0.54, 0.82, 0.66) and sees(guard, 0.44, 0.67, 0.66)
+    assert not sees(guard, 0.44, 0.64, 0.66) and not sees(guard, 0.44, 0.74, 0.66) and sees(guard, 0.54, 0.76, 0.66)      # hysteresis
+    assert not sees(guard, 0.44, 0.99, 0.49) and not sees(guard, 0.44, 0.99, 0.49)      # too little is known
+    assert sees(guard, 0.54, 0.76, 0.66) and not guard.is_ready(9.0) and sees(guard, 0.54, 0.76, 0.66, 9.0)       # no scan for a while
+    guard.reset("moved")
+    assert not sees(guard, 0.55, 0.85, 0.65)
+    guard.reset("initial_pose_set", expected=True)
+    assert sees(guard, 0.55, 0.85, 0.65)
+
+
+def test_it_wonders_only_where_hardly_anything_speaks_for_its_position():
+    guard = ReadinessGuard(ReadinessConfig())
+    for agreement, known, wonders in ((0.45, (0.70, 0.6), True), (0.45, (0.76, 0.6), False), (0.45, (0.99, 0.4), True), (0.61, (0.0, 0.0), False)):
+        assert guard.looks_elsewhere(good(1.0, agreement=agreement, on_known_ground=known)) is wonders
+
+
+def test_from_the_last_sure_place_the_wheels_tell_where_the_robot_is():
+    anchor, quarter = Anchor(room_m=0.10, room_deg=5.0), math.pi / 2
+    assert anchor.by_the_wheels((1.0, 0.0, 0.0)) is None
+    anchor.set((5.0, 3.0, quarter), (1.0, 0.0, 0.0))            # on the map it looks to the left, by the wheels ahead
+    wheels = anchor.by_the_wheels((2.0, 0.5, quarter))          # 1 m ahead, half a metre to its left, turned to the left
+    assert wheels == pytest.approx((4.5, 4.0, math.pi), abs=1e-9)
+    x, y, yaw = wheels
+    way = math.hypot(1.0, 0.5)
+    assert not anchor.differs((x + 0.10 + 0.029 * way, y, yaw), wheels) and anchor.differs((x + 0.10 + 0.031 * way, y, yaw), wheels)
+    room = math.radians(5.0 + 1.5 * way) + 0.03 * quarter
+    assert not anchor.differs((x, y, -math.pi + room - 0.01), wheels) and anchor.differs((x, y, -math.pi + room + 0.01), wheels)
+    anchor.forget()
+    assert anchor.by_the_wheels((2.0, 0.5, quarter)) is None
 
 
 def test_stale_checks_drop_readiness():
@@ -165,6 +222,9 @@ def test_invalid_readiness_config_is_refused():
         ReadinessConfig(acquire_agreement=0.5, hold_agreement=0.6)
     with pytest.raises(ValueError):
         ReadinessConfig(minimum_points=0)
+    for wrong in (dict(acquire_on_known_ground=0.5), dict(hold_on_known_ground=0.0), dict(least_known=1.1)):
+        with pytest.raises(ValueError):
+            ReadinessConfig(**wrong)
 
 
 def test_obstacles_seen_before_the_position_was_known_are_forgotten_once():

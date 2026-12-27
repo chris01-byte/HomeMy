@@ -91,6 +91,7 @@ class MotionGateNode(Node):
         declare("pmu_drive_stop_now_service", "/pmu/drive_stop_now")        # takes the power from wheels and lift
         declare("pmu_stop_now_service", "/pmu/motion_stop_now")             # and this one from the arms too
         declare("localization_ready_topic", "/homemy/localization/ready")
+        declare("steers_by_edge_topic", "/table_approach/steers")
         declare("scan_topic", "/scan_masked")
         declare("publish_rate_hz", 20.0)
         declare("status_period_s", 0.5)
@@ -104,6 +105,7 @@ class MotionGateNode(Node):
         declare("command_timeout_s", 0.25)
         declare("controller_link_timeout_s", 0.2)
         declare("localization_timeout_s", 1.0)
+        declare("steers_by_edge_timeout_s", 0.3)
         declare("scan_timeout_s", 0.3)
         declare("drive_timeout_s", 1.0)
         # Later than the guard of the drive program, which ends a hanging one after 0.7 s and stops the motors itself.
@@ -149,6 +151,7 @@ class MotionGateNode(Node):
                 command_timeout_s=float(value("command_timeout_s")),
                 controller_link_timeout_s=float(value("controller_link_timeout_s")),
                 localization_timeout_s=float(value("localization_timeout_s")),
+                steers_by_edge_timeout_s=float(value("steers_by_edge_timeout_s")),
                 scan_timeout_s=float(value("scan_timeout_s")),
                 door_path_timeout_s=float(value("door_path_timeout_s")),
                 drive_timeout_s=float(value("drive_timeout_s")),
@@ -205,6 +208,7 @@ class MotionGateNode(Node):
         self.create_subscription(
             Bool, str(value("localization_ready_topic")), self._setter("localization_ready"), 10
         )
+        self.create_subscription(Bool, str(value("steers_by_edge_topic")), self._setter("steers_by_edge"), 10)
         self.create_subscription(Float32, str(value("door_side_margin_topic")), self._on_door_side, 10)
         self.create_subscription(Bool, str(value("door_path_leads_topic")), self._setter("door_path_leads"), 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)

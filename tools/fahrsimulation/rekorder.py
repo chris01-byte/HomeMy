@@ -286,7 +286,7 @@ class Rekorder:
             daten["menschen"] = dict(takt=MENSCHEN_TAKT, wer=[{name: b64(stand[nummer, n, i], "<f4") for i, name in enumerate(("x", "y", "yaw", "weg", "geht"))}
                                                              for n in range(stand.shape[1])])
         if dazu:
-            daten["dazu"] = [dict(farbe=d["farbe"], kisten=d["boxes"]) for d in dazu]
+            daten["dazu"] = [dict(name=d["name"], farbe=d["farbe"], kisten=d["boxes"]) for d in dazu]
         if self.wolken:
             daten["l2"] = dict(schritt=0.001, t=[round(w[0], 2) for w in self.wolken], n=[len(w[1]) for w in self.wolken],
                                p=b64(np.rint(np.concatenate([w[1] for w in self.wolken]) * 1000).astype(np.int16), "<i2"))

@@ -17,6 +17,8 @@ from test_relocalization_in_apartment import ORIGIN, RESOLUTION, geometry, lidar
 
 from homemy_lidar_bringup.scan_mask_core import apply_mask  # noqa: E402
 from homemy_navigation import localization_manager_node as lm  # noqa: E402
+from homemy_navigation.localization_core import step_from  # noqa: E402
+from homemy_navigation.scan_pair import after_step  # noqa: E402
 
 BEFORE = (6.2, 0.6, 0.3)                        # in the kitchen
 NOW = (6.23, 0.57, 0.3 + math.radians(7.0))     # there the casters have left it at the edge of the carpet
@@ -242,6 +244,124 @@ def test_not_pushed_it_goes_on_trusting_its_position_there(hardly_known):
     hardly_known.sees(HERE, moving=False)
     assert hardly_known.sent == [] and not hardly_known.moved and hardly_known.guard.ready and hardly_known.look is None
     assert hardly_known.told == []                                      # and it still knows on which way it came
+
+
+@pytest.fixture
+def sure(manager, monkeypatch):
+    """The robot stands at NOW and is sure of it, as in a drive: every scan is checked against the map there."""
+
+    here = TransformStamped()
+    here.header.frame_id, here.child_frame_id = "map", "base_link"
+    here.transform.translation.x, here.transform.translation.y = NOW[:2]
+    here.transform.rotation.z, here.transform.rotation.w = math.sin(NOW[2] / 2), math.cos(NOW[2] / 2)
+    manager.tf_buffer.set_transform_static(here, "test")
+    manager.latest_map.header.frame_id, manager.initial_pose_sent_at = "map", 50.0
+    manager._on_map(manager.latest_map)
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: NOW)
+    drive(manager, True, None)
+    manager.amcl_cov = (200.0, 0.02, 0.5)
+    for _ in range(4):
+        manager.sees(NOW, moving=False)
+    assert manager.guard.ready and manager.rest is not None
+    return manager
+
+
+def test_somebody_carries_the_robot_away_while_its_wheels_stand(sure):
+    """Nothing reports that. The scan fits no more, and two scans tell that it was moved. Too far to say where to: the whole map is searched."""
+
+    sure.sees(HERE, moving=False)
+    assert not sure.guard.ready and sure.look is not None or sure.moved
+    sure.sees(HERE, moving=False)
+    assert sure.moved and not sure.guard.ready and sure.sent == [] and sure.told == ["moved"]
+
+
+def test_somebody_drags_the_robot_a_little_while_its_wheels_stand(sure):
+    there = (NOW[0] - 0.30, NOW[1] + 0.25, NOW[2] + math.radians(40.0))
+    for _ in range(2):
+        sure.sees(there, moving=False)
+    [(pose, _, source, _matched)] = sure.sent
+    assert math.dist(pose[:2], there[:2]) < 0.04 and abs(math.degrees(pose[2] - there[2])) < 1.5
+    assert source == "how far it was moved" and not sure.moved
+
+
+def test_a_new_thing_that_fills_half_the_view_costs_it_nothing_if_the_rest_fits(sure, monkeypatch):
+    """Somebody opens a cupboard right in front of it. All around looks different, but on known ground enough fits."""
+
+    monkeypatch.setattr(sure.index, "on_known_ground", lambda points: (0.76, 0.65))
+    for beside in (0.5, 0.5, 0.5):
+        sure.sees(NOW, moving=False, beside=beside)
+    assert sure.guard.last.agreement < 0.85 and sure.guard.ready and sure.look is None and sure.told == []
+
+
+def test_while_it_drives_the_scan_from_the_last_halt_says_nothing(sure, monkeypatch):
+    monkeypatch.setattr(sure.index, "agreement", lambda points: (0.45, 400))
+    monkeypatch.setattr(sure.index, "on_known_ground", lambda points: (0.66, 0.65))
+    sure.sees((NOW[0] + 0.4, NOW[1], NOW[2]), moving=True)
+    assert sure.rest is None and sure.look is None and sure.guard.ready
+
+
+@pytest.fixture
+def driving(manager, monkeypatch):
+    """The robot drives from a place where it was sure of its position. ``goes(there, amcl, wheels)``: where it is, and what AMCL and its
+    wheels say about that, all on the map."""
+
+    def frame(parent, child, pose):
+        transform = TransformStamped()
+        transform.header.frame_id, transform.child_frame_id = parent, child
+        transform.transform.translation.x, transform.transform.translation.y = pose[:2]
+        transform.transform.rotation.z, transform.transform.rotation.w = math.sin(pose[2] / 2), math.cos(pose[2] / 2)
+        manager.tf_buffer.set_transform_static(transform, "test")
+
+    def goes(there, amcl, wheels, beside=25.0):
+        odom = step_from(BEFORE, wheels)                                # by the wheels it began at 0
+        frame("odom", "base_link", odom)
+        frame("map", "odom", after_step(amcl, step_from(odom, (0.0, 0.0, 0.0))))
+        manager.amcl_cov = (manager.clock + 1.0, 0.02, 0.5)
+        manager.sees(there, moving=True, beside=beside)
+
+    manager.goes = goes
+    manager.latest_map.header.frame_id, manager.initial_pose_sent_at = "map", 50.0
+    manager._on_map(manager.latest_map)
+    drive(manager, True, None)
+    for _ in range(3):
+        goes(BEFORE, BEFORE, BEFORE)
+    assert manager.guard.ready and manager.anchor.pose == pytest.approx(BEFORE)
+    return manager
+
+
+def ahead(pose, metres, aside=0.0, turned=0.0):
+    return after_step(pose, (metres, aside, math.radians(turned)))
+
+
+@pytest.mark.parametrize("fits", [0.67, None])
+def test_if_amcl_drifts_away_from_the_wheels_the_scan_decides_who_is_right(driving, monkeypatch, fits):
+    """In front of an open cupboard AMCL took the back of it for the closed front, in small steps, and at first enough of the scan fitted
+    after each of them (simulation, 2026-12-27)."""
+
+    if fits is not None:
+        monkeypatch.setattr(driving.index, "agreement", lambda points: (fits, 400))
+    for step in range(1, 9):
+        there = ahead(BEFORE, 0.05 * step)
+        driving.goes(there, ahead(there, -0.02 * step, aside=0.01 * step, turned=0.5 * step), there)
+        if driving.sent:
+            break
+        assert driving.anchor.pose == pytest.approx(BEFORE)
+    [(pose, sigmas, source, matched)] = driving.sent
+    assert step in (5, 6) and pose == pytest.approx(there) and source == "its wheels" and sigmas == (0.02, 1.0)
+    assert matched == fits or fits is None and matched > 0.9
+
+
+def test_if_the_wheels_have_slipped_amcl_goes_on(driving):
+    there = ahead(BEFORE, 0.4)
+    for beside in (25.0, 0.6):                                          # the second time somebody stands ahead
+        driving.goes(there, there, ahead(there, 0.2, aside=0.1, turned=6.0), beside=beside)
+        assert driving.sent == [] and driving.guard.ready and driving.anchor.pose == pytest.approx(there)
+
+
+def test_what_the_wheels_did_not_count_proves_nothing_against_amcl(driving):
+    driving.uncounted = True
+    driving.goes(ahead(BEFORE, 0.4), ahead(BEFORE, 0.1), ahead(BEFORE, 0.4))
+    assert driving.sent == [] and driving.anchor.pose is None
 
 
 def test_after_its_own_start_it_cannot_know_what_happened_before(manager):

@@ -25,6 +25,10 @@ from typing import Deque, Optional, Sequence, Tuple
 
 import numpy as np
 
+from homemy_navigation.scan_pair import after_step
+
+Pose = Tuple[float, float, float]           # x, y in metres, yaw in rad
+
 MODE_IDLE = "idle"  # no map yet
 MODE_MAPPING = "mapping"  # slam_toolbox builds a new map
 MODE_SLAM_HOLD = "slam_hold"  # mapping ended; the SLAM map waits to be saved
@@ -74,20 +78,8 @@ class OccupancyIndex:
         grid = np.asarray(data, dtype=np.int16).reshape(height, width)
         occupied = grid >= occupied_threshold
         cells = max(0, int(math.ceil(radius_m / resolution)))
-        near = occupied.copy()
-        # Dilation with a disc of the given radius, by shifted copies.
-        for dy in range(-cells, cells + 1):
-            for dx in range(-cells, cells + 1):
-                if dx == 0 and dy == 0 or dx * dx + dy * dy > cells * cells:
-                    continue
-                shifted = np.zeros_like(occupied)
-                ys = slice(max(dy, 0), height + min(dy, 0))
-                yd = slice(max(-dy, 0), height + min(-dy, 0))
-                xs = slice(max(dx, 0), width + min(dx, 0))
-                xd = slice(max(-dx, 0), width + min(-dx, 0))
-                shifted[yd, xd] = occupied[ys, xs]
-                near |= shifted
-        self.near = near
+        self.near = _wider(occupied, cells)
+        self.known = self.near | ~_wider(grid < 0, cells)
         self.free = grid == 0
         self.width = width
         self.height = height
@@ -98,21 +90,59 @@ class OccupancyIndex:
     def agreement(self, points_xy: np.ndarray) -> Tuple[float, int]:
         """Share of the points next to an occupied cell, and how many points counted."""
 
+        hits, _ = self._look_up(points_xy)
+        return (float(hits.mean()), len(hits)) if len(hits) else (0.0, 0)
+
+    def on_known_ground(self, points_xy: np.ndarray) -> Tuple[float, float]:
+        """The same share of those points alone that lie on known ground, and how many of all points they are.
+
+        What lies behind the edge of the map speaks neither for a position nor against it: the inside of a cupboard that was closed
+        during the mapping run, or the next room.
+        """
+
+        hits, known = self._look_up(points_xy)
+        return (float(hits[known].mean()), float(known.mean())) if known.any() else (0.0, 0.0)
+
+    def _look_up(self, points_xy: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """For every finite point: is it next to an occupied cell, and is it on known ground?"""
+
         points = np.asarray(points_xy, dtype=float).reshape(-1, 2)
         points = points[np.isfinite(points).all(axis=1)]
-        if len(points) == 0:
-            return 0.0, 0
         idx = np.floor((points - self.origin) / self.resolution).astype(int)
         inside = (idx[:, 0] >= 0) & (idx[:, 0] < self.width) & (idx[:, 1] >= 0) & (idx[:, 1] < self.height)
-        hits = np.zeros(len(points), dtype=bool)
-        hits[inside] = self.near[idx[inside, 1], idx[inside, 0]]
-        return float(hits.mean()), int(len(points))
+        hits, known = np.zeros(len(points), dtype=bool), np.zeros(len(points), dtype=bool)
+        cells = idx[inside, 1], idx[inside, 0]
+        hits[inside], known[inside] = self.near[cells], self.known[cells]
+        return hits, known
+
+
+def _wider(mask: np.ndarray, cells: int) -> np.ndarray:
+    """Dilation with a disc of that radius, by shifted copies."""
+
+    height, width = mask.shape
+    wider = mask.copy()
+    for dy in range(-cells, cells + 1):
+        for dx in range(-cells, cells + 1):
+            if dx == 0 and dy == 0 or dx * dx + dy * dy > cells * cells:
+                continue
+            ys, yd = slice(max(dy, 0), height + min(dy, 0)), slice(max(-dy, 0), height + min(-dy, 0))
+            xs, xd = slice(max(dx, 0), width + min(dx, 0)), slice(max(-dx, 0), width + min(-dx, 0))
+            wider[yd, xd] |= mask[ys, xs]
+    return wider
 
 
 @dataclass(frozen=True)
 class ReadinessConfig:
     acquire_agreement: float = 0.80
     hold_agreement: float = 0.60
+    # The same on known ground alone, if that is at least half of the points. In front of an open cupboard only 0.44 to 0.90 of all points
+    # agree at the right position, and 0.66 to 0.98 of these, the least with a person and a basket beside it. Of 10590 wrong positions in
+    # three homes 5 to 11 of 100 reach 0.65 there and 1 to 3 reach 0.75; all points reach 0.60 in 1 to 6 (simulation, 2026-12-27). So it
+    # counts only where the robot was known to be, its wheels keep watch over AMCL (Anchor), and if it stands and even these hardly
+    # agree, two scans tell whether somebody has carried it away (looks_elsewhere).
+    acquire_on_known_ground: float = 0.75
+    hold_on_known_ground: float = 0.65
+    least_known: float = 0.50
     acquire_sigma_xy_m: float = 0.20
     hold_sigma_xy_m: float = 0.30
     acquire_sigma_yaw_deg: float = 10.0
@@ -124,6 +154,8 @@ class ReadinessConfig:
     def __post_init__(self) -> None:
         if not (0 < self.hold_agreement <= self.acquire_agreement <= 1):
             raise ValueError("expected 0 < hold_agreement <= acquire_agreement <= 1")
+        if not (0 < self.hold_on_known_ground <= self.acquire_on_known_ground <= 1 and 0 < self.least_known <= 1):
+            raise ValueError("expected 0 < hold_on_known_ground <= acquire_on_known_ground <= 1 and 0 < least_known <= 1")
         if not (0 < self.acquire_sigma_xy_m <= self.hold_sigma_xy_m):
             raise ValueError("expected 0 < acquire_sigma_xy_m <= hold_sigma_xy_m")
         if not (0 < self.acquire_sigma_yaw_deg <= self.hold_sigma_yaw_deg):
@@ -139,6 +171,7 @@ class Check:
     points: int
     sigma_xy_m: float
     sigma_yaw_deg: float
+    on_known_ground: Tuple[float, float] = (0.0, 0.0)       # the agreement there, and the share of the points that lie there
 
 
 class ReadinessGuard:
@@ -156,41 +189,56 @@ class ReadinessGuard:
         self.last: Optional[Check] = None
         self.reason = "no_check"
         self.acquire_agreement = config.acquire_agreement
+        self.expected = False
 
-    def reset(self, reason: str, matched: float = 1.0) -> None:
-        """``matched``: how much of the scan fitted where a match has just put the robot. No more can be asked for afterwards."""
+    def reset(self, reason: str, matched: float = 1.0, expected: bool = False) -> None:
+        """``matched``: how much of the scan fitted where a match has just put the robot. No more can be asked for afterwards.
+        ``expected``: the robot was known to be there, and its wheels have counted since, or two scans have shown how far it was moved."""
 
+        self.expected = expected
         self.ready = False
         self.good_in_row = 0
         self.last = None
         self.reason = reason
         self.acquire_agreement = min(self.config.acquire_agreement, max(self.config.hold_agreement, matched - 0.08))
 
+    def known(self, check: Check) -> float:
+        """The agreement on known ground, 0 if too few points lie there."""
+
+        agreement, share = check.on_known_ground
+        return agreement if share >= self.config.least_known else 0.0
+
+    def looks_elsewhere(self, check: Check) -> bool:
+        """So little agrees that only the wheels still speak for the position. If all around looks different too, somebody may have carried the robot."""
+
+        return check.agreement < self.config.hold_agreement and self.known(check) < self.config.acquire_on_known_ground
+
     def update(self, check: Check) -> bool:
         c = self.config
         self.last = check
         finite = all(math.isfinite(v) for v in (check.agreement, check.sigma_xy_m, check.sigma_yaw_deg))
         if not finite or check.points < c.minimum_points:
-            self.reset("too_few_points" if finite else "invalid_check")
+            self.reset("too_few_points" if finite else "invalid_check", expected=self.expected)
             self.last = check
             return self.ready
+        known = self.known(check)
         if self.ready:
-            if (check.agreement >= c.hold_agreement and check.sigma_xy_m <= c.hold_sigma_xy_m
-                    and check.sigma_yaw_deg <= c.hold_sigma_yaw_deg):
+            agrees = check.agreement >= c.hold_agreement or known >= c.hold_on_known_ground
+            if agrees and check.sigma_xy_m <= c.hold_sigma_xy_m and check.sigma_yaw_deg <= c.hold_sigma_yaw_deg:
                 self.reason = "ok"
                 return True
             self.ready = False
             self.good_in_row = 0
-            self.reason = "scan_disagrees" if check.agreement < c.hold_agreement else "uncertain"
+            self.reason = "uncertain" if agrees else "scan_disagrees"
             return False
-        if (check.agreement >= self.acquire_agreement and check.sigma_xy_m <= c.acquire_sigma_xy_m
-                and check.sigma_yaw_deg <= c.acquire_sigma_yaw_deg):
+        agrees = check.agreement >= self.acquire_agreement or self.expected and known >= c.acquire_on_known_ground
+        if agrees and check.sigma_xy_m <= c.acquire_sigma_xy_m and check.sigma_yaw_deg <= c.acquire_sigma_yaw_deg:
             self.good_in_row += 1
         else:
             self.good_in_row = 0
-            self.reason = "scan_disagrees" if check.agreement < self.acquire_agreement else "uncertain"
+            self.reason = "uncertain" if agrees else "scan_disagrees"
         if self.good_in_row >= c.acquire_checks:
-            self.ready = True
+            self.ready = self.expected = True
             self.reason = "ok"
         return self.ready
 
@@ -198,9 +246,55 @@ class ReadinessGuard:
         if not self.ready or self.last is None:
             return False
         if not 0 <= now - self.last.time <= self.config.check_timeout_s:
-            self.reset("check_stale")
+            self.reset("check_stale", expected=True)
             return False
         return True
+
+
+def step_from(before: Pose, now: Pose) -> Pose:
+    """How the robot has moved from one pose to the other, as seen from the first."""
+
+    dx, dy, c, s = now[0] - before[0], now[1] - before[1], math.cos(before[2]), math.sin(before[2])
+    return c * dx + s * dy, -s * dx + c * dy, math.remainder(now[2] - before[2], 2.0 * math.pi)
+
+
+class Anchor:
+    """Where the robot stood when its scan last fitted well, and what its wheels have counted since.
+
+    AMCL goes by the scan. In front of an open cupboard it took the back of it for the closed front that the map knows, and drifted 34 cm
+    within 70 cm of way (whole software, simulation, 2026-12-27). Enough fitted there to go on trusting. On a short way the wheels know
+    better, but not always: at the edge of a carpet they slip. So if the two differ by more than ``room``, somebody has to compare.
+    """
+
+    def __init__(self, room_m: float = 0.10, room_deg: float = 5.0) -> None:
+        self.room_m, self.room_rad = room_m, math.radians(room_deg)
+        self.forget()
+
+    def forget(self) -> None:
+        self.pose: Optional[Pose] = None                    # on the map
+        self.odom: Pose = (0.0, 0.0, 0.0)                   # by the wheels at that place, and now
+        self.last: Pose = self.odom
+        self.path_m = self.turned_rad = 0.0
+
+    def set(self, pose: Pose, odom: Pose) -> None:
+        self.pose, self.odom, self.last, self.path_m, self.turned_rad = pose, odom, odom, 0.0, 0.0
+
+    def by_the_wheels(self, odom: Pose) -> Optional[Pose]:
+        """Where the robot is on the map if its wheels have counted rightly. None: nobody knows where it was."""
+
+        if self.pose is None:
+            return None
+        self.path_m += math.dist(odom[:2], self.last[:2])
+        self.turned_rad += abs(math.remainder(odom[2] - self.last[2], 2.0 * math.pi))
+        self.last = odom
+        return after_step(self.pose, step_from(self.odom, odom))
+
+    def differs(self, pose: Pose, wheels: Pose) -> bool:
+        """By more than the wheels can have miscounted on an even floor."""
+
+        return (math.dist(pose[:2], wheels[:2]) > self.room_m + 0.03 * self.path_m
+                or abs(math.remainder(pose[2] - wheels[2], 2.0 * math.pi))
+                > self.room_rad + math.radians(1.5) * self.path_m + 0.03 * self.turned_rad)
 
 
 class TrustedWay:

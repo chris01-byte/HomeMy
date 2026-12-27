@@ -27,7 +27,8 @@ Rules (contracts/ros/motion-gate.md):
   gives the motors their power, and while it lays the arms down before it
   cuts that, nothing else may move. When a wheel may go on turning that no
   command reaches any more, the PMU is asked to cut the power at once.
-- In a drive mission the localization must be reported ready.
+- In a drive mission the localization must be reported ready, except while the
+  table approach steers: it goes by the edge of the table and by the wheels.
 - While ``door_path`` leads the robot through a narrow door, it must be
   heard. Without it the robot followed its last path for six more seconds,
   cut off the bend round the handle, and stuck (2026-12-26).
@@ -88,6 +89,7 @@ class GateConfig:
     command_timeout_s: float = 0.25
     controller_link_timeout_s: float = 0.2
     localization_timeout_s: float = 1.0
+    steers_by_edge_timeout_s: float = 0.3
     scan_timeout_s: float = 0.3
     door_path_timeout_s: float = 1.0
     drive_timeout_s: float = 1.0
@@ -105,6 +107,7 @@ class GateConfig:
             "command_timeout_s",
             "controller_link_timeout_s",
             "localization_timeout_s",
+            "steers_by_edge_timeout_s",
             "scan_timeout_s",
             "door_path_timeout_s",
             "drive_timeout_s",
@@ -124,6 +127,7 @@ class GateInputs:
     lifecycle_state: Optional[Stamped[str]] = None
     estop_pressed: Optional[Stamped[bool]] = None
     localization_ready: Optional[Stamped[bool]] = None
+    steers_by_edge: Optional[Stamped[bool]] = None      # the table approach, on its way there and back
     teleop_command: Optional[Stamped[Tuple[float, float]]] = None
     controller_link: Optional[Stamped[bool]] = None
     nav_command: Optional[Stamped[Tuple[float, float]]] = None
@@ -225,8 +229,10 @@ def precondition_reasons(inputs: GateInputs, now: float, config: GateConfig, mod
         if not fresh(inputs.teleop_command, now, config.command_timeout_s):
             reasons.append("command_stale")
     elif mode == MODE_MISSION:
-        if not (fresh(inputs.localization_ready, now, config.localization_timeout_s)
-                and inputs.localization_ready.value):
+        # In front of an open cupboard the scan may fit so little that nobody trusts the position. The robot could not even go back then
+        # (found by the L2 session, simulation, 2026-12-27).
+        if not (fresh(inputs.localization_ready, now, config.localization_timeout_s) and inputs.localization_ready.value
+                or fresh(inputs.steers_by_edge, now, config.steers_by_edge_timeout_s) and inputs.steers_by_edge.value):
             reasons.append("localization_not_ready")
         leads = inputs.door_path_leads
         if leads is not None and leads.value and not fresh(leads, now, config.door_path_timeout_s):
