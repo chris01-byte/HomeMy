@@ -33,7 +33,7 @@ ros() {      # package, test
 python3 "$REPO/tools/contracts/check_pmu_parameters.py" || exit 1
 case "${1:-}" in esp|nur-esp) part esp esp; part qemu qemu;; esac
 if [ "${1:-}" != nur-esp ]; then
-part host host; part sim sim
+part host host; part sim sim; part vertrag_arme_halten python3 "$REPO/tools/contracts/check_arms_hold.py"
 while [ ! -f "$OUT/sim.rc" ]; do sleep 0.2; done
 cd "$REPO/src/homemy_pmu_service/test"
 part dienst_ohne_pmu python3 -m pytest -q test_local_api.py test_protocol.py

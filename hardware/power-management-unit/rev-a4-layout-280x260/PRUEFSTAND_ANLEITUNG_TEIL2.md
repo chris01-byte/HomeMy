@@ -116,7 +116,7 @@ Außerdem: Nach dem Anstecken des Akkus 3 s warten. Nach einem Fehlstart 6 s. Un
 
 ## 17. Vor Schritt 2 der Arm-Regel: zwei Versuche
 
-**Schritt 2 ruht seit dem 2026-12-27:** Die Räder fahren weiter mit Drehzahlbefehlen und bleiben ohne Rechner nicht stehen. Versuch 17.2 entfällt deshalb vorerst, 17.1 bleibt sinnvoll.
+**Seit dem 2026-12-27 gilt Schritt 2 nur, solange Räder und Lift gesperrt sind,** zum Beispiel beim Arbeiten am Tisch ([Vertrag](../../../contracts/hardware/pmu-arms-hold.md), noch nicht gebaut). Dafür ist Versuch 17.1 die Voraussetzung. In der Fahrt trennt die PMU den Strom wie bisher, Versuch 17.2 entfällt deshalb vorerst.
 
 Erst wenn beide bestanden sind, darf die PMU den Strom bei einem Rechnerausfall anlassen ([Entscheidung](../../../docs/decisions/2026-12-25-arms-go-down-first.md)). Beide nur mit ausdrücklicher Freigabe und einer anwesenden Person am Netzteil, ohne PMU und ohne Roboterarm.
 
