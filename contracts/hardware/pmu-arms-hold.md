@@ -148,8 +148,8 @@ The PMU service speaks with the PMU, because it sends the heartbeat. **The lock 
 
 ## Still to Be Tested
 
-- The lock in the drive driver: no motor starts before `free` with its own `seq`; a restart in each state.
-- The whole chain with simulated motors: the computer dies while locked, while moving, and at every step of the release.
+- The lock in the drive driver and the whole chain with simulated motors: built by the driving session and green there with 062afe5 (its report of 2026-12-27): locked, the power stays on and nothing moves; in motion the power goes after 0.5 s; at 16 moments between 0.02 and 0.3 s after the first command no wheel ever turned with power left on. To be read against this contract once it is on its branch.
+- On hardware: everything (guide part 2, section 17), also how far the robot rolls on after the power is cut, 17.4.
 
 ## Way Back
 
