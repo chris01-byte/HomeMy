@@ -128,6 +128,7 @@ static pmu_raw_t board_raw(const board_t *b)
 typedef struct {
     bool alive;
     uint8_t state, flags, counter, seq;
+    uint16_t number;                          /* of the last heartbeat */
     uint32_t next_hb;
     uint32_t park_ms;                         /* motion controller: lays down the arms on request in this time, 0 = none */
     uint32_t parking;                         /* ... running for */
@@ -196,7 +197,7 @@ static void world_init(void)
     memset(W.bat, 0xFF, sizeof W.bat);
     W.board = (board_t){.batt_v = 40.0, .sys_v = 40.0, .sys_fall = 0.05, .permit = true, .chopper_works = true,
                         .fault_line_ok = true, .ramp_v_ms = 0.9, .fall_v_ms = 0.02, .j15_c = 30, .th20_c = 35, .th21_c = 36};
-    W.lx = (linux_t){.alive = true, .state = PMU_LC_READY};
+    W.lx = (linux_t){.alive = true, .state = PMU_LC_READY, .number = 0xA5F0};
     app_start(0x000100, 1, 0, 0);
     pmu_raw_t r = board_raw(&W.board);
     pmu_app_step(&W.app, &r, 0, &W.pins);
@@ -223,7 +224,7 @@ static void run_ms(uint32_t ms)
             W.lx.parking = 0;
         }
         if (W.lx.alive && W.t >= W.lx.next_hb) {
-            uint8_t hb[8] = {W.lx.counter++, W.lx.state, W.lx.flags, 0, 0, 0, 0, 0};
+            uint8_t hb[8] = {W.lx.counter++, W.lx.state, W.lx.flags, 0, (uint8_t)++W.lx.number, (uint8_t)(W.lx.number >> 8), 0, 0};
             tx(PMU_ID_HEARTBEAT, hb);
             W.lx.next_hb = W.t + 100;
         }
@@ -886,6 +887,217 @@ static void test_heartbeat_and_permit_loss(void)
     run_ms(20);
     CHECK(!W.pins.motion_request && saw(&W.bus, PMU_EV_PERMIT_LOOP_OPEN) && (inhibit() & 1u << PMU_INH_PERMIT_LOOP));
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+}
+
+/* ---- FW-22: the arms hold without the computer while base and lift are locked (contracts/hardware/pmu-arms-hold.md) ---- */
+static const uint8_t *hold(void) { return W.bus.last[PMU_ID_HOLD_STATUS - 0x300]; }
+static uint16_t hold_left(void) { return (uint16_t)(hold()[4] | hold()[5] << 8); }
+static uint16_t hold_number(void) { return (uint16_t)(hold()[2] | hold()[3] << 8); }
+static bool holding(void)
+{
+    return status()[2] == PMU_MS_HOLDING && hold()[0] == PMU_HOLD_HOLDING && W.pins.motion_request && W.pins.wdi_enable &&
+           (status()[3] & PMU_RQ_PARK_ARMS) && W.pins.led_live && !(inhibit() & 1u << PMU_INH_FAULT_ACTIVE);
+}
+static bool locked_now(void) { return status()[2] == PMU_MS_LOCKED && !W.pins.motion_request && hold()[0] == PMU_HOLD_FREE; }
+static bool forget_event(uint16_t code) { bool was = saw(&W.bus, code); W.bus.n_events = 0; return was; }
+
+/* Enabled, base locked, arms up; minutes: arms_hold_max_min. */
+static void covered(int32_t minutes)
+{
+    fresh();
+    CHECK(pmu_param_write(&W.app.params, 0x0413, minutes, true, 0) == PMU_PS_OK);
+    CHECK(enable_reaches_enabled() && hold()[0] == PMU_HOLD_FREE && hold_left() == PMU_INVALID_U16);
+    W.lx.flags = PMU_HB_BASE_LOCKED;
+    run_ms(400);
+}
+
+static void test_cover_and_release(void)
+{
+    covered(0);                                                /* start value: off, everything as before */
+    run_ms(5000);
+    CHECK(status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_FREE);
+    W.lx.alive = false;
+    run_ms(600);
+    CHECK(locked_now() && saw(&W.bus, PMU_EV_HEARTBEAT_LOST) && !saw(&W.bus, PMU_EV_ARMS_HELD));
+
+    covered(10);
+    CHECK(hold()[0] == PMU_HOLD_COVERED && hold_left() == PMU_INVALID_U16 && status()[2] == PMU_MS_ENABLED);
+    CHECK(hold()[1] == PMU_HB_BASE_LOCKED && hold_number() == W.lx.number && hold_number() > 0xA5F0);
+    W.lx.flags = 0;                                            /* released: at once with the first heartbeat that says so */
+    while (W.lx.next_hb > W.t + 10) run_ms(10);
+    CHECK(hold()[0] == PMU_HOLD_COVERED);
+    run_ms(10);
+    CHECK(hold()[0] == PMU_HOLD_FREE && hold()[1] == 0 && hold_number() == W.lx.number);
+    W.lx.alive = false;
+    run_ms(600);
+    CHECK(locked_now() && !saw(&W.bus, PMU_EV_ARMS_HELD));
+
+    /* Three heartbeats in a row; a state that knows nothing about the base breaks the row and releases nothing. */
+    covered(10);
+    W.lx.flags = 0;
+    run_ms(200);
+    W.lx.alive = false;                                        /* from here on by hand, within 0.5 s each */
+    for (int i = 0; i < 3; i++) {
+        CHECK(hold()[0] == PMU_HOLD_FREE);
+        uint8_t hb[8] = {W.lx.counter++, PMU_LC_OPERATING, PMU_HB_BASE_LOCKED | PMU_HB_MOTION_IDLE, 0, (uint8_t)i, 0x12, 0, 0};
+        tx(PMU_ID_HEARTBEAT, hb);
+        run_ms(20);
+    }
+    CHECK(hold()[0] == PMU_HOLD_COVERED && hold_number() == 0x1202);
+    uint8_t again[8] = {(uint8_t)(W.lx.counter - 1), PMU_LC_OPERATING, 0, 0, 0, 0, 0, 0};
+    tx(PMU_ID_HEARTBEAT, again);                               /* the same counter once more is no news */
+    run_ms(20);
+    CHECK(hold()[0] == PMU_HOLD_COVERED);
+}
+
+static void test_arms_hold_without_computer(void)
+{
+    covered(10);
+    forget_event(0);
+    W.lx.alive = false;
+    run_ms(380);
+    CHECK(status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_COVERED);
+    run_ms(200);
+    CHECK(holding() && saw(&W.bus, PMU_EV_ARMS_HELD) && event_value(PMU_EV_ARMS_HELD) == 0 && !saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    CHECK(W.pins.led_state == PMU_LC_FAULT && W.board.armed);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+    CHECK(hold_left() <= 600 && hold_left() >= 598);
+    run_ms(9 * 60000 + 58000);                                 /* longer than idle_lock_min: that does not count here */
+    CHECK(holding() && hold_left() <= 3 && !saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF));
+    run_ms(2100);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.wdi_enable && hold()[0] == PMU_HOLD_HOLDING);
+    CHECK(W.pins.led_state == PMU_LED_MOTION_WARNING && hold_left() <= 20 && hold_left() >= 19);
+    run_ms(19500);
+    CHECK(W.pins.motion_request && !saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    run_ms(700);
+    CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1 && saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    CHECK(W.pins.led_state == PMU_LC_FAULT && W.pins.main_hold);
+    run_ms(9 * 60000 + 50000);                                 /* only now linux_lost_poweroff_min begins to count */
+    CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF));
+    run_ms(10000);
+    CHECK(saw(&W.bus, PMU_EV_LINUX_LOST_POWEROFF));
+}
+
+static void test_computer_comes_back(void)
+{
+    /* It knows nothing at first, then reports ready without the flag, falls silent again: the arms hold all the time,
+     * until they are down. */
+    covered(10);
+    W.lx.alive = false;
+    run_ms(60000);
+    CHECK(holding());
+    W.lx.alive = true;
+    W.lx.flags = 0;
+    static const uint8_t STATES[] = {PMU_LC_UNKNOWN, PMU_LC_BOOTING, PMU_LC_SELF_TEST, PMU_LC_FAULT, PMU_LC_READY, PMU_LC_SELF_TEST};
+    for (unsigned i = 0; i < sizeof STATES; i++) {
+        W.lx.state = STATES[i];
+        run_ms(700);
+        CHECK(holding() && W.pins.led_state == (STATES[i] == PMU_LC_UNKNOWN ? PMU_LC_BOOTING : STATES[i]));
+    }
+    W.lx.alive = false;
+    run_ms(2000);
+    CHECK(holding() && W.pins.led_state == PMU_LC_FAULT);
+    W.lx.alive = true;
+    W.lx.park_ms = 4000;
+    run_ms(3000);
+    CHECK(holding());
+    run_ms(1500);
+    CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 0 && !pmu_ev_active(&W.app.ev, PMU_EV_ARMS_HELD));
+    W.lx.state = PMU_LC_READY;
+    W.lx.flags = 0;
+    run_ms(8000);
+    CHECK(inhibit() == 0 && enable_reaches_enabled() && status()[2] == PMU_MS_ENABLED && hold()[0] == PMU_HOLD_FREE);
+
+    /* A part of the software fails: the same, at once. Without the lock it cuts the power at once, as before. */
+    static const uint8_t DOWN[] = {PMU_LC_UNKNOWN, PMU_LC_BOOTING, PMU_LC_SELF_TEST, PMU_LC_FAULT};
+    for (unsigned i = 0; i < sizeof DOWN; i++) {
+        covered(10);
+        W.lx.state = DOWN[i];
+        W.lx.flags = i % 2 ? PMU_HB_BASE_LOCKED : 0;
+        run_ms(130);
+        CHECK(holding() && event_value(PMU_EV_ARMS_HELD) == DOWN[i]);
+        covered(10);
+        W.lx.flags = 0;
+        run_ms(200);
+        W.lx.state = DOWN[i];
+        run_ms(130);
+        CHECK(locked_now());
+    }
+    /* A shutdown in order keeps the promise, and its planned stop goes on when the computer is gone. */
+    covered(10);
+    W.lx.state = PMU_LC_SHUTTING_DOWN;
+    run_ms(5000);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && hold()[0] == PMU_HOLD_COVERED);
+    W.lx.alive = false;
+    run_ms(14800);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.wdi_enable);
+    run_ms(500);
+    CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1);
+    covered(10);
+    W.lx.state = PMU_LC_SHUTTING_DOWN;                         /* ... and can also take it back */
+    W.lx.flags = 0;
+    run_ms(130);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && hold()[0] == PMU_HOLD_FREE);
+    W.lx.alive = false;
+    run_ms(600);
+    CHECK(locked_now());
+}
+
+static void stop_permit(void) { W.board.permit = false; }
+static void stop_command(void) { command(PMU_CMD_MOTION_STOP_NOW, 0, 0); }
+static void stop_latch(void) { W.board.armed = false; }
+static void plan_command(void) { command(PMU_CMD_MOTION_STOP_PLANNED, 0, 0); }
+static void plan_shutdown(void) { command(PMU_CMD_SHUTDOWN_REQUEST, 0, 0); command(PMU_CMD_POWEROFF_READY, 0, 0); }
+static void plan_button(void) { W.board.button = true; run_ms(200); W.board.button = false; }
+static void plan_off(void) { CHECK(pmu_param_write(&W.app.params, 0x0413, 0, true, 0) == PMU_PS_OK); }
+
+static void test_hold_ends(void)
+{
+    static void (*const NOW[])(void) = {stop_permit, stop_command, stop_latch};
+    for (unsigned i = 0; i < sizeof NOW / sizeof *NOW; i++) {
+        covered(10);
+        W.lx.alive = false;
+        run_ms(5000);
+        CHECK(holding());
+        NOW[i]();
+        run_ms(30);
+        CHECK(locked_now());
+        run_ms(3000);
+        CHECK(locked_now() && !W.pins.wdi_enable);
+    }
+    static void (*const PLANNED[])(void) = {plan_command, plan_shutdown, plan_button, plan_off, cause_empty, cause_hot, cause_hall};
+    for (unsigned i = 0; i < sizeof PLANNED / sizeof *PLANNED; i++) {
+        covered(10);
+        W.lx.alive = false;
+        run_ms(5000);
+        CHECK(holding());
+        PLANNED[i]();
+        for (int k = 0; k < 3000 && status()[2] == PMU_MS_HOLDING; k++) run_ms(10);
+        CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.wdi_enable && W.pins.main_hold);
+        run_ms(19800);                                         /* also after POWEROFF_READY the main switch waits for the arms */
+        CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && W.pins.motion_request && W.pins.main_hold);
+        run_ms(300);
+        CHECK(locked_now() && event_value(PMU_EV_MOTION_STOPPED_PLANNED) == 1);
+        run_ms(100);
+        if (PLANNED[i] == plan_shutdown) CHECK(!W.pins.main_hold);
+    }
+    /* Arms that are down need not be held. */
+    covered(10);
+    W.lx.flags = PMU_HB_BASE_LOCKED | PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE;
+    run_ms(500);
+    CHECK(hold()[0] == PMU_HOLD_COVERED);
+    W.lx.alive = false;
+    run_ms(600);
+    CHECK(locked_now() && !saw(&W.bus, PMU_EV_ARMS_HELD) && saw(&W.bus, PMU_EV_HEARTBEAT_LOST));
+    /* Too much current for arms that only hold: seen without the computer as well. */
+    covered(10);
+    W.lx.alive = false;
+    run_ms(2000);
+    W.board.motion_a = 13;
+    run_ms(1000);
+    CHECK(holding());
+    run_ms(3000);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && saw(&W.bus, PMU_EV_IDLE_CURRENT));
 }
 
 static void test_chopper_missing(void)
@@ -1932,6 +2144,10 @@ int main(void)
     test_lock_after_standstill();
     test_button_held();
     test_heartbeat_and_permit_loss();
+    test_cover_and_release();
+    test_arms_hold_without_computer();
+    test_computer_comes_back();
+    test_hold_ends();
     test_chopper_missing();
     test_enable_on_short();
     test_chopper_supervision();

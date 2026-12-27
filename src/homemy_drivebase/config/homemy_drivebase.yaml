@@ -34,6 +34,10 @@ drivebase:
     # --- Freigabe: NUR fuer einen genehmigten Test aendern -------------------
     dry_run: true
     allow_rs485: false
+    # Nur mit PMU: Steht der Roboter 3 s, sperrt der Treiber die Raeder und meldet es. Faellt dann der ganze Rechner aus, behalten
+    # erhobene Arme Strom (contracts/hardware/pmu-arms-hold.md). Vor jeder Fahrt wartet er auf die Freigabe der PMU, meist 0,1 s.
+    # Erst einschalten, wenn die PMU es kann und der Haltetest der Armgelenke bestanden ist.
+    base_lock: false
 
     # --- RS485 [in H1 bestimmen] --------------------------------------------
     rs485_port: "/dev/homemy_drive"     # fester Name per udev-Regel, siehe README

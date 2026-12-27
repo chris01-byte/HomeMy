@@ -137,6 +137,12 @@ def test_chain(chain):
     s = wait(lambda s: value(s, "Antriebe") == "freigegeben")
     assert value(s, "Zuletzt freigegeben von") == "ros" and s.level == DiagnosticStatus.OK
     assert any("PARAM_SAVED" in e.name for e in latest["events"])
+    # The drive driver asks for the release of the base and hears the answer at once (contracts/hardware/pmu-arms-hold.md).
+    lock = node.create_publisher(String, "/homemy/base_lock", 10)
+    for seq, locked, word in ((7, True, "locked"), (8, False, "free")):
+        lock.publish(String(data="no json"))                       # does no harm
+        lock.publish(String(data=json.dumps({"locked": locked, "seq": seq})))
+        wait(lambda s: (value(s, "base_lock"), value(s, "base_lock_seq")) == (word, str(seq)), timeout=2.0)
     assert call(node, "/pmu/motion_stop_now").success
     wait(lambda s: value(s, "Antriebe") == "gesperrt")
 

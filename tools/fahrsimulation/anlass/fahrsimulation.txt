@@ -31,3 +31,4 @@
 26.12.2026: Fehlalarm behoben: In menschen an 8c59ef9 galt auf einem langsamen Prüfrechner ein gesunder Motor als blockiert, der Auftrag endete. Dazu L2 a09bc82 (gerader Rückweg vom Tisch).
 27.12.2026: Der nachgebildete Motor hält jetzt wie der echte, den der Projektinhaber am Tisch vermessen hat (0,1 statt bis 0,8 s), und 14 Programme warten sparsamer auf Nachrichten. Alle dreizehn zum Vergleich mit den Fahrten an main 6638b25.
 27.12.2026: Jedes Programm, das sparsamer wartet, muss nach einem Fehler binnen 10 s enden, sonst beendet es Linux. Der Mitschreiber von nothalt an 61a245d blieb am Ende eine Stunde hängen. Dazu: robot_check zeigt, wie oft der Roboter seine Lage meldet.
+27.12.2026: Der Motortreiber kann die Räder im Stand sperren, damit erhobene Arme bei einem Rechnerausfall Strom behalten (ausgeliefert aus). Neu im ausgelieferten Zustand: In der ersten Sekunde nach seinem Start startet er keinen Motor. Alle dreizehn, weil sich der Treiber geändert hat.

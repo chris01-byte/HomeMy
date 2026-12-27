@@ -16,7 +16,7 @@ static void lock(pmu_motion_t *m, uint32_t now)
 {
     m->out_request = false;
     m->out_reset = false;
-    m->fall_valid = m->bus_ready = m->idle_warning = false;
+    m->fall_valid = m->bus_ready = m->idle_warning = m->held = m->hold_over = false;
     phase(m, PMU_MO_PH_LOCKED, now);
 }
 
@@ -39,7 +39,7 @@ void pmu_mo_init(pmu_motion_t *m, uint32_t now_ms)
 uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32_t now_ms)
 {
     if (m->phase == PMU_MO_PH_ENABLED) return PMU_CR_DONE;
-    if (m->phase == PMU_MO_PH_PARKING) { *reason = PMU_REASON_STATE; return PMU_CR_REJECTED; }
+    if (m->phase == PMU_MO_PH_PARKING || m->phase == PMU_MO_PH_HOLDING) { *reason = PMU_REASON_STATE; return PMU_CR_REJECTED; }
     if (m->phase != PMU_MO_PH_LOCKED) return PMU_CR_ACCEPTED;          /* already on its way */
     if (inhibit) {
         uint16_t real = (uint16_t)(inhibit & ~(1u << PMU_INH_START_DELAY));    /* a mere wait is named last */
@@ -55,7 +55,7 @@ uint8_t pmu_mo_enable(pmu_motion_t *m, uint16_t inhibit, uint8_t *reason, uint32
 
 void pmu_mo_stop_planned(pmu_motion_t *m, uint32_t now_ms)
 {
-    if (m->phase == PMU_MO_PH_ENABLED) {
+    if (m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_HOLDING) {
         phase(m, PMU_MO_PH_PARKING, now_ms);
         pmu_delay_init(&m->f_park_i, now_ms);
     }
@@ -124,12 +124,18 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
     if (m->phase == PMU_MO_PH_LOCKED) {
         watch_closed_gate(m, in, p, e, now);
         pmu_ev_set(e, PMU_EV_STANDSTILL_UNKNOWN, false, 0, now);
+        pmu_ev_set(e, PMU_EV_ARMS_HELD, false, 0, now);
     }
     if (!in->arms_parked) m->park_news = true;
-    else if (m->phase != PMU_MO_PH_PARKING) m->park_news = false;
+    else if (m->phase != PMU_MO_PH_PARKING && m->phase != PMU_MO_PH_HOLDING) m->park_news = false;
 
     if (m->phase != PMU_MO_PH_LOCKED && in->stop_now) lock(m, now);
     if (m->phase != PMU_MO_PH_LOCKED && m->phase != PMU_MO_PH_PARKING && in->stop_planned) pmu_mo_stop_planned(m, now);
+    if (m->phase == PMU_MO_PH_ENABLED && in->hold) {
+        m->held = true;
+        pmu_ev_set(e, PMU_EV_ARMS_HELD, true, in->hold_value, now);
+        phase(m, PMU_MO_PH_HOLDING, now);
+    }
     uint32_t dt = now - m->phase_ms;     /* after the stop handling: a new phase starts at 0 */
 
     switch (m->phase) {
@@ -223,6 +229,7 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         break;
     }
     case PMU_MO_PH_ENABLED:
+    case PMU_MO_PH_HOLDING:
     case PMU_MO_PH_PARKING: {
         if (!in->armed_sense) {
             fail(m, e, PMU_EV_LATCH_CLEARED, in->latch_value, now);
@@ -236,7 +243,8 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         }
         /* Idle current check (FW-52): current flows although Linux reports standstill. The event asks for a planned stop:
          * arms that hold something heavy must not drop. If a cable would not last that long, the gate closes at once. */
-        int32_t i_idle = in->motion_idle && in->motion_ma != PMU_MEAS_INVALID ? in->motion_ma : 0;
+        bool still_now = in->motion_idle || (m->phase == PMU_MO_PH_HOLDING && dt >= PMU_MO_HOLD_STILL_MS);
+        int32_t i_idle = still_now && in->motion_ma != PMU_MEAS_INVALID ? in->motion_ma : 0;
         uint32_t ic = (uint32_t)P(IDLE_CHECK_MS);
         if (pmu_delay_update(&m->idle_hard, !cable_lasts(i_idle, p), now, ic, 0)) {
             fail(m, e, PMU_EV_IDLE_CURRENT, in->motion_ma, now);
@@ -262,6 +270,16 @@ void pmu_mo_update(pmu_motion_t *m, const pmu_mo_input_t *in, const pmu_params_t
         }
         m->idle_warning = false;
         bool parked = m->park_news && in->arms_parked && in->motion_idle;
+        if (m->phase == PMU_MO_PH_HOLDING) {
+            if (parked) {
+                pmu_ev_log(e, PMU_EV_MOTION_STOPPED_PLANNED, 0, now);
+                lock(m, now);
+            } else if (dt >= (uint32_t)P(ARMS_HOLD_MAX_MIN) * 60000u) {
+                m->hold_over = true;
+                pmu_mo_stop_planned(m, now);
+            }
+            break;
+        }
         int32_t i = in->batt_ma != PMU_MEAS_INVALID ? in->batt_ma : in->motion_ma;
         bool high = pmu_delay_update(&m->f_park_i, i != PMU_MEAS_INVALID && i > P(I_STOP_MA), now, PMU_MO_PARK_I_MS, 0);
         if (parked || high || dt >= (uint32_t)P(ARMS_PARK_MAX_MS)) {
@@ -285,15 +303,28 @@ uint8_t pmu_mo_state(const pmu_motion_t *m)
     case PMU_MO_PH_PROBE: return PMU_MS_ARMING;
     case PMU_MO_PH_ENABLED: return PMU_MS_ENABLED;
     case PMU_MO_PH_PARKING: return PMU_MS_STOPPING_PLANNED;
+    case PMU_MO_PH_HOLDING: return PMU_MS_HOLDING;
     default: return PMU_MS_LOCKED;
     }
 }
 
 bool pmu_mo_locked(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_LOCKED; }
-bool pmu_mo_park_request(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_PARKING; }
+bool pmu_mo_park_request(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_PARKING || m->phase == PMU_MO_PH_HOLDING; }
 
-bool pmu_mo_warning(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_WARN || m->idle_warning; }
+bool pmu_mo_warning(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_WARN || m->idle_warning || m->hold_over; }
 bool pmu_mo_bus_ready(const pmu_motion_t *m) { return m->bus_ready; }
 bool pmu_mo_ramp(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_RAMP; }
-bool pmu_mo_open(const pmu_motion_t *m) { return m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_PARKING; }
+bool pmu_mo_open(const pmu_motion_t *m)
+{
+    return m->phase == PMU_MO_PH_ENABLED || m->phase == PMU_MO_PH_PARKING || m->phase == PMU_MO_PH_HOLDING;
+}
+
+uint16_t pmu_mo_hold_left_s(const pmu_motion_t *m, const pmu_params_t *p, uint32_t now)
+{
+    if (!m->held) return PMU_INVALID_U16;
+    uint32_t limit = m->phase == PMU_MO_PH_HOLDING ? (uint32_t)P(ARMS_HOLD_MAX_MIN) * 60000u : (uint32_t)P(ARMS_PARK_MAX_MS);
+    uint32_t dt = now - m->phase_ms;
+    return dt >= limit ? 0 : (uint16_t)((limit - dt + 999u) / 1000u);
+}
+
 uint32_t pmu_mo_open_since(const pmu_motion_t *m) { return m->enabled_ms; }

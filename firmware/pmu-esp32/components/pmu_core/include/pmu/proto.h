@@ -14,6 +14,7 @@ enum pmu_can_id {
     PMU_ID_STATUS = 0x302,
     PMU_ID_COMMAND = 0x303,
     PMU_ID_COMMAND_REPLY = 0x304,
+    PMU_ID_HOLD_STATUS = 0x305,
     PMU_ID_TIME_SYNC = 0x308,
     PMU_ID_MEAS_BATTERY = 0x310,
     PMU_ID_MEAS_BUSES = 0x311,
@@ -39,10 +40,12 @@ enum { PMU_LED_BATTERY_EMPTY = 8, PMU_LED_MOTION_WARNING = 9, PMU_LED_BUTTON_HEL
 enum { PMU_ST_STARTING = 0, PMU_ST_WAIT_LINUX, PMU_ST_RUN, PMU_ST_SHUTTING_DOWN, PMU_ST_FAULT, PMU_ST_UPDATING,
        PMU_ST_OFF };
 /* Motion state (status byte 2). */
-enum { PMU_MS_LOCKED = 0, PMU_MS_CHECKING, PMU_MS_ARMING, PMU_MS_ENABLED, PMU_MS_STOPPING_PLANNED };
+enum { PMU_MS_LOCKED = 0, PMU_MS_CHECKING, PMU_MS_ARMING, PMU_MS_ENABLED, PMU_MS_STOPPING_PLANNED, PMU_MS_HOLDING };
+/* HOLD_STATUS byte 0 (contracts/hardware/pmu-arms-hold.md). */
+enum { PMU_HOLD_FREE = 0, PMU_HOLD_COVERED, PMU_HOLD_HOLDING };
 /* Heartbeat flags (byte 2). */
 enum { PMU_HB_MOTION_IDLE = 1u << 0, PMU_HB_ARMS_PARKED = 1u << 1, PMU_HB_DRIVES_OFF = 1u << 2,
-       PMU_HB_SERVICE_SESSION = 1u << 3 };
+       PMU_HB_SERVICE_SESSION = 1u << 3, PMU_HB_BASE_LOCKED = 1u << 4 };
 /* Requests to Linux (status byte 3). */
 enum { PMU_RQ_PARK_ARMS = 1u << 0, PMU_RQ_DRIVES_OFF = 1u << 1, PMU_RQ_GO_TO_DOCK = 1u << 2,
        PMU_RQ_SHUTDOWN_PENDING = 1u << 3, PMU_RQ_REDUCE_LOAD = 1u << 4, PMU_RQ_CHARGING = 1u << 5 };
@@ -60,6 +63,7 @@ enum { PMU_REASON_MOTION_NOT_LOCKED = 0x40, PMU_REASON_STATE = 0x41 };
 
 typedef struct {
     uint8_t counter, linux_state, flags, mode;
+    uint16_t number;      /* begins at random with every start of the PMU service; echoed in HOLD_STATUS */
 } pmu_heartbeat_frame_t;
 
 typedef struct {
@@ -81,6 +85,8 @@ typedef struct {
 } pmu_command_reply_t;
 
 void pmu_encode_status(const pmu_status_frame_t *s, uint8_t out[8]);
+/* last: the heartbeat worked through last; left_s: until the power goes, PMU_INVALID_U16 while not holding. */
+void pmu_encode_hold_status(uint8_t hold, const pmu_heartbeat_frame_t *last, uint16_t left_s, uint8_t out[8]);
 void pmu_encode_event(uint16_t code, uint8_t severity, uint32_t log_seq, int32_t value, uint8_t out[8]);
 void pmu_encode_command_reply(const pmu_command_reply_t *r, uint8_t out[8]);
 /* Measurements: pass PMU_INVALID_U16 / PMU_INVALID_S16 for unavailable values (see pmu_sat_* helpers). */
@@ -114,3 +120,5 @@ bool pmu_hb_on_frame(pmu_heartbeat_t *hb, const uint8_t in[8], uint32_t now_ms);
 bool pmu_hb_valid(const pmu_heartbeat_t *hb, uint32_t now_ms, uint32_t stale_ms);
 /* Linux reports a lifecycle state that allows motion (READY, READY_LIMITED or OPERATING). */
 bool pmu_hb_linux_ready(const pmu_heartbeat_t *hb);
+/* ... or is shutting down in order: what it says about the base counts. A computer that has just started knows nothing. */
+bool pmu_hb_knows_base(const pmu_heartbeat_t *hb);
