@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -101,7 +102,7 @@ class Thumb(Listener):
         self.hand = None
         self.port = 41000 + 2 * (os.getpid() % 5000)
         self.robot = subprocess.Popen([sys.executable, str(Path(__file__).with_name("made_up_robot.py")), str(self.port), *how],
-                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)
         self.more = ("arms:=false", "sim:=home", f"l2_lidar_port:={self.port}", f"l2_host_port:={self.port + 1}")
 
     def press(self, pad, after=0.5):
@@ -113,7 +114,7 @@ class Thumb(Listener):
 
     def tell(self, text):
         super().tell(text)
-        if " von " in text:
+        if re.match(r" +\d+ von \d+:", text):               # the stop was counted
             self.press(0)
 
     def call(self, text):
@@ -157,7 +158,7 @@ def thumb(tmp_path, monkeypatch, request):
     monkeypatch.setattr(stops_node, "FOUND_WITHIN", 5.0)
     person = Thumb(*request.param)
     yield person
-    person.robot.kill()
+    os.killpg(person.robot.pid, signal.SIGKILL)                 # with the controller's program: that of an earlier test drove along
     person.robot.wait()
 
 
@@ -207,6 +208,9 @@ def test_the_robot_stands_when_the_program_ends_in_the_middle_of_a_drive(thumb, 
         assert stood["v"] == 0.0 and stood["x"] - seen["x"] < 0.04       # although the pad is still pressed
         if how == signal.SIGINT:
             assert program.poll() is None                               # it gives the pad back only once it is let go
+        # Not to be heard is not to let go: on GitHub's busy computer it gave the pad back then, and the robot would have driven on.
+        thumb.says("hush")
+        time.sleep(1.0)
         for button in ("b4", "b5"):
             thumb.looks()
             thumb.says(button)
@@ -230,6 +234,20 @@ def test_the_robot_stands_when_the_program_ends_in_the_middle_of_a_drive(thumb, 
             program.kill()
 
 
+@pytest.mark.parametrize("thumb", [()], indirect=True)
+def test_nobody_else_may_drive_by_hand(thumb, tmp_path):
+    """A second program for the controller would drive past the protection."""
+    second = subprocess.Popen([sys.executable, "-c", "import rclpy; from geometry_msgs.msg import Twist; rclpy.init(); n = rclpy.create_node('second'); "
+                               "p = n.create_publisher(Twist, '/homemy/cmd_vel/teleop', 1); rclpy.spin(n)"])
+    try:
+        assert stops_node.obstacles(tmp_path / "drive.jsonl", sure=True, more=thumb.more, person=thumb) == 1
+        assert any("Noch ein Programm gibt Fahrbefehle" in text for text in thumb.told), thumb.told
+        assert thumb.drives_by_hand() == pytest.approx(0.2, abs=0.02)
+    finally:
+        second.kill()
+        second.wait()
+
+
 def test_a_closed_motion_gate_is_the_reason_before_anything_else():
     robot = object.__new__(stops_node.Driven)
     robot.lines, robot.states, robot.gate = ["closed: stopped: stop_zone; needs a person"], {}, {"reasons": ["command_stale"]}
@@ -244,20 +262,45 @@ def test_ends_when_the_software_of_the_robot_is_gone():
     robot = stops_node.Driven()
     try:
         robot.step()                                                # before the pad is its own nothing is missing
-        robot.pad, robot.answer = {"axis_linear.x": 1, "axis_angular.yaw": 0, "scale_linear.x": 0.12, "scale_angular.yaw": 0.4}, "an old one"
-        robot._joy(Joy(axes=[0.0, 1.0]))
-        robot.path(0.05, False, True)
-        assert robot.pressed and not robot.opening                  # pressed before the L2 was ready: it does not start by itself then
-        robot._joy(Joy(axes=[0.0, 0.0]))
-        robot._joy(Joy(axes=[0.0, 1.0]))
-        assert robot.pressed and robot.opening and robot.answer is None         # only the answer to this press may open
-        robot._joy(Joy(axes=[0.0, 0.0]))
-        assert not robot.pressed and not robot.opening
         robot.pad = {}
         with pytest.raises(Trouble, match="Räder"):
             robot.step()
         robot.pad = None
     finally:
+        robot.close()
+        rclpy.shutdown()
+
+
+def test_only_a_new_press_counts():
+    """The person's thumb is the approval. What was pressed before, or before the controller fell silent, is none."""
+    rclpy.init()
+    robot = stops_node.Driven()
+    robot.pad = {"axis_linear.x": 1, "axis_angular.yaw": 0, "scale_linear.x": 0.12, "scale_angular.yaw": 0.4, **stops_node.Driven.QUIET}
+    ahead, back, none = Joy(axes=[0.0, 1.0]), Joy(axes=[0.0, -1.0]), Joy(axes=[0.0, 0.0])
+
+    def hears(*messages):
+        for message in messages:
+            robot._joy(message)
+        return robot.pressed, robot.opening
+    try:
+        assert hears(ahead, ahead) == (False, False)                # held since before this program took the pad
+        assert hears(none, ahead) == (True, False)                  # the L2 is not ready yet: it must not start by itself later
+        robot.path(0.05, False, True)
+        assert hears(ahead) == (True, False)
+        robot.answer = "an old one"
+        assert hears(none, ahead) == (True, True) and robot.answer is None      # only the answer to this press may open the latch
+        robot.pad_at = robot.wheels_at = robot.now
+        robot.step()
+        assert robot.pressed and not robot.let_go
+        robot.pad_at -= 0.3                                         # the controller is silent
+        robot.step()
+        assert not robot.pressed and not robot.let_go
+        assert hears(ahead, ahead) == (False, False) and not robot.let_go       # still held: silence was no letting go
+        assert hears(none) == (False, False) and robot.let_go
+        assert hears(ahead) == (True, True)
+        assert hears(back) == (False, False) and robot.back and not robot.let_go
+    finally:
+        robot.pad = None
         robot.close()
         rclpy.shutdown()
 

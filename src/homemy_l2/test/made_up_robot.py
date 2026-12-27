@@ -1,7 +1,8 @@
 """A made-up robot for stage D4, in a process of its own: drive, motion gate, the person's thumb, and the synthetic L2 that moves with it.
 The program for the controller is the real one, with the robot's own settings.
 
-    made_up_robot.py <port of the L2> [dry] [off] [l2]      on stdin: 1 pad ahead, -1 pad back, 0 let go, b5 button 5 as well, ? how is it
+    made_up_robot.py <port of the L2> [dry] [off] [l2]      on stdin: 1 pad ahead, -1 pad back, 0 let go, b5 button 5 as well,
+                                                            hush: the controller is not heard for 0.6 s, ? how is it
 
 dry: the drive only calculates. off: the mapping mode is off. l2: a program of the L2 runs already.
 """
@@ -62,7 +63,7 @@ def main(port, *how):
     controller = subprocess.Popen([Path(get_package_prefix("teleop_twist_joy")) / "lib" / "teleop_twist_joy" / "teleop_node", "--ros-args", "-r",
                                    "__node:=teleop_twist_joy_node", "-r", "cmd_vel:=/homemy/cmd_vel/teleop", "--params-file", CONTROLLER], stdout=sys.stderr)
     commands, pad, v, began, tick = deque([(0.0, 0.0)]), 0.0, 0.0, time.monotonic(), 0
-    buttons = [0] * 13
+    buttons, heard_from = [0] * 13, 0.0
     fastest = [0.0]
 
     def told(msg):
@@ -80,6 +81,8 @@ def main(port, *how):
                 if word == "?":
                     print(json.dumps({"x": seen.x, "v": v, "fastest": fastest[0]}), flush=True)
                     fastest[0] = 0.0
+                elif word == "hush":
+                    heard_from = now + 0.6
                 elif word.startswith("b"):
                     buttons = [int(number == int(word[1:])) for number in range(13)]
                 else:
@@ -90,7 +93,8 @@ def main(port, *how):
         v += max(-BRAKE * 0.01, min(BRAKE * 0.01, wanted - v))
         seen.x += v * 0.01
         if tick % 5 == 0:
-            joy.publish(Joy(axes=[0.0] * 7 + [pad], buttons=buttons))
+            if now >= heard_from:
+                joy.publish(Joy(axes=[0.0] * 7 + [pad], buttons=buttons))
             state.publish(String(data=json.dumps({"dry_run": "dry" in how})))
             if tick % 50 == 0:
                 gate.publish(String(data=json.dumps({"mode": "off" if "off" in how else "mapping"})))

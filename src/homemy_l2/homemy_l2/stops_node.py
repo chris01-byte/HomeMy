@@ -30,7 +30,7 @@ except ImportError:
     GATE = {}
 
 FOUND_WITHIN = 10.0             # s, die der Antrieb Zeit hat, sich zu melden
-PAD_SILENT = 0.25               # s ohne ein Wort vom Controller, dann gilt er als losgelassen; joy_node wiederholt 20-mal je Sekunde
+PAD_SILENT = 0.25               # s ohne ein Wort vom Controller, dann hält der Roboter an; joy_node wiederholt 20-mal je Sekunde
 SILENT_WHEELS = 2.0             # s, dann ist die Software des Roboters weg
 LET_GO_WITHIN = 60.0            # s, die ein Mensch Zeit hat, das Steuerkreuz am Ende loszulassen
 LOCKED = "Der Antrieb ist gesperrt und rechnet nur. Zuerst Abschnitt 7 der Anleitung für den ersten Start."
@@ -138,6 +138,7 @@ class Driven(Robot, Track):
     """Der Roboter, den der Mensch fährt. Seine Software läuft schon. Dieses Programm startet nur den L2 dazu und setzt ihn zwischen
     das Steuerkreuz und die Bewegungsfreigabe. Endet es, kommt von hier kein Befehl mehr, und der Roboter steht."""
 
+    BY_HAND = "/homemy/cmd_vel/teleop"          # Fahrbefehle von Hand, an die Bewegungsfreigabe
     CONTROLLER = "/teleop_twist_joy_node"       # macht sonst aus dem Steuerkreuz den Fahrbefehl
     # So schweigt es: Es verlangt eine zweite Taste, und die gibt es nicht. Mit dem ersten Wert allein führe der Roboter mit L1 und mit R1,
     # der Taste für schnelles Fahren, am Schutz vorbei (Fund der Simulations-Sitzung, 27.12.2026).
@@ -146,8 +147,9 @@ class Driven(Robot, Track):
     def __init__(self, more=()):
         super().__init__(more)
         self.placed, self.wish = False, 0.0     # die Räder melden sich selbst; vorwärts geht es erst mit path()
-        self.to_gate = self.node.create_publisher(Twist, "/homemy/cmd_vel/teleop", 1)
+        self.to_gate = self.node.create_publisher(Twist, self.BY_HAND, 1)
         self.pressed, self.back, self.turns, self.pad_at = False, False, 0.0, -math.inf
+        self.let_go = False                     # der Controller hat gesagt, dass niemand mehr drückt. Stille sagt das nicht
         self.pad, self.straight, self.next_word = None, False, 0.0      # pad: Achsen und Tempi des Steuerkreuzes, sobald es übernommen ist
         self.opening, self.answer, self.ask_at, self.ending = False, None, 0.0, False
         self.speed, self.wheels_at, self.motors, self.gate = 0.0, -math.inf, {}, {}
@@ -165,11 +167,15 @@ class Driven(Robot, Track):
     def _joy(self, msg):
         if self.pad is None:
             return
-        ahead, self.pad_at = msg.axes[self.pad["axis_linear.x"]], self.now
+        ahead, turns, self.pad_at = msg.axes[self.pad["axis_linear.x"]], msg.axes[self.pad["axis_angular.yaw"]], self.now
+        held = max(abs(ahead), abs(turns)) > 0.5
+        if held and not (self.let_go or self.pressed or self.back or self.turns):
+            return                              # gedrückt seit vor einer Pause, oder seit vor diesem Programm: Erst loslassen
+        self.let_go = not held
         if ahead > 0.5 and not self.pressed:                    # Jeder neue Druck gibt frei, aber erst, wenn der L2 läuft. Wer vorher
             self.opening, self.answer = self.wish > 0.0, None   # schon drückt, muss noch einmal drücken: Sonst führe er unerwartet los
         self.opening = self.opening and ahead > 0.5
-        self.pressed, self.back, self.turns = ahead > 0.5, ahead < -0.5, msg.axes[self.pad["axis_angular.yaw"]]
+        self.pressed, self.back, self.turns = ahead > 0.5, ahead < -0.5, turns if abs(turns) > 0.5 else 0.0
         self._pass_on()
 
     def _output(self, msg):
@@ -183,7 +189,14 @@ class Driven(Robot, Track):
     # ---- tun -------------------------------------------------------------------------------------------------------
 
     def path(self, speed, gently, straight):
+        self._only_one()
         self.wish, self.itself, self.straight = speed, gently, straight
+
+    def _only_one(self):
+        """Außer diesem Programm darf nur das für den Controller Befehle von Hand geben, und das ist still. Ein zweites führe den Roboter
+        am Schutz vorbei."""
+        if self.node.count_publishers(self.BY_HAND) > 2:
+            raise Trouble("Noch ein Programm gibt Fahrbefehle von Hand. Das Startprofil neu starten, dann noch einmal.")
 
     def _pass_on(self):
         """Was das Steuerkreuz jetzt bedeutet, an die Bewegungsfreigabe: vorwärts nur, was der Schutz durchlässt."""
@@ -207,7 +220,7 @@ class Driven(Robot, Track):
 
     def step(self):
         if self.now - self.pad_at > PAD_SILENT:
-            self.pressed, self.back, self.turns = False, False, 0.0
+            self.pressed, self.back, self.turns, self.let_go, self.opening = False, False, 0.0, False, False
         if self.pad is not None and not self.ending and self.now - self.wheels_at > SILENT_WHEELS:
             raise Trouble("Die Räder melden sich nicht mehr. Läuft das Startprofil noch?")
         if self.pressed and self.opening:
@@ -241,6 +254,7 @@ class Driven(Robot, Track):
             raise Trouble(LOCKED)
         if self.gate.get("mode") != "mapping":
             raise Trouble("Der Kartiermodus ist aus. In der App einschalten, dann noch einmal.")
+        self._only_one()
         names = ["axis_linear.x", "axis_angular.yaw", "scale_linear.x", "scale_angular.yaw", *self.QUIET]
         found = self._settings(self.node.create_client(GetParameters, self.CONTROLLER + "/get_parameters"), GetParameters.Request(names=names))
         found = dict(zip(names, map(parameter_value_to_python, found.values)))
@@ -259,9 +273,9 @@ class Driven(Robot, Track):
         if self.pad is not None:
             self.ending, given = True, False
             self._pass_on()
-            if self._held():
-                print("\a  >>>   Lass das Steuerkreuz los.", flush=True)
-            if self._until(lambda: not self._held(), LET_GO_WITHIN):
+            if not self._until(lambda: self.let_go, 0.5):
+                print("\a  >>>   Lass das Steuerkreuz los. Der Controller muss dabei an sein.", flush=True)
+            if self._until(lambda: self.let_go, LET_GO_WITHIN):
                 try:
                     given = self._controller({name: self.pad[name] for name in self.QUIET})
                 except Trouble:
@@ -269,9 +283,6 @@ class Driven(Robot, Track):
             if not given:
                 print("FEHLER  Das Steuerkreuz reagiert jetzt nicht mehr. Das Startprofil neu starten.", flush=True)
         super().close()
-
-    def _held(self):
-        return self.pressed or self.back or abs(self.turns) > 0.5
 
 
 def not_yet(before, own):
