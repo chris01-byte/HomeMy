@@ -66,6 +66,7 @@ from tf2_ros import TransformBroadcaster
 
 from homemy_simulation.ess23_sim import Ess23Bus, Ess23Motor, PtyBusServer
 from homemy_simulation.hwt601_sim import GRAVITY, Hwt601Bus
+from homemy_simulation.lidar_faults import EDGES, LOST, with_faults
 from homemy_simulation.people import SPEED
 from homemy_simulation.stl27l_sim import PtyStream, Stl27lDevice
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry
@@ -123,6 +124,9 @@ class SimBase(Node):
         declare("beams", 720)
         declare("range_max_m", 25.0)
         declare("lidar_noise_m", 0.01)
+        declare("lidar_edges", EDGES)       # so often a beam beside an edge ends in the air behind it, and ...
+        declare("lidar_lost", LOST)         # ... so many beams bring nothing back (lidar_faults.py), but not in the form "scan": that
+        #                                     is what is left after the preparation. Both assumed, not measured
         # "raw" mimics the STL-27L vendor driver, "serial" the device itself; see the module text.
         declare("lidar_interface", "scan")
         declare("lidar_port_link", "")
@@ -226,6 +230,7 @@ class SimBase(Node):
         self.beams = int(value("beams"))
         self.range_max = float(value("range_max_m"))
         self.lidar_noise = float(value("lidar_noise_m"))
+        self.lidar_faults = float(value("lidar_edges")), float(value("lidar_lost"))
         self.yaw_scale = 1.0 + float(value("odom_yaw_scale_error"))
         self.length_scale = 1.0 + float(value("odom_length_scale_error"))
         self.imu_bias = float(value("imu_bias_rps"))
@@ -633,6 +638,7 @@ class SimBase(Node):
                 maximum=self.range_max, noise_m=self.lidar_noise, rng=self.lidar_rng,
                 angles=np.asarray(device_angles) + self.lidar_device_yaw,
             )
+        ranges = with_faults(ranges, self.range_max, self.lidar_rng, *self.lidar_faults)
         return np.where(ranges >= self.range_max, np.nan, ranges)
 
     def _scan_raw(self) -> None:
@@ -646,6 +652,7 @@ class SimBase(Node):
                 maximum=self.range_max, noise_m=self.lidar_noise, rng=self.rng,
                 angles=device_angles + self.lidar_device_yaw,
             )
+        ranges = with_faults(ranges, self.range_max, self.rng, *self.lidar_faults)
         scan = LaserScan()
         scan.header.stamp = self.get_clock().now().to_msg()
         scan.header.frame_id = "lidar_raw"

@@ -34,12 +34,13 @@ if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung 
     sys.path.insert(0, os.environ["WEGPROBE_VERSUCH"])
 from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
-from homemy_lidar_bringup.scan_grid import smooth_near  # noqa: E402
+from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline  # noqa: E402
 from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone  # noqa: E402
 from homemy_navigation.gone import Gone  # noqa: E402
 from homemy_navigation.spin_watch import SpinWatch  # noqa: E402
 from homemy_simulation.home import Home, clear_opening  # noqa: E402
+from homemy_simulation.lidar_faults import EDGES, LOST, with_faults  # noqa: E402
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry, raycast  # noqa: E402
 
 GEOMETRIE = yaml.safe_load((QUELLE / "homemy_description/config/geometry.yaml").read_text())
@@ -71,6 +72,7 @@ UEBERSEHEN = 0.20, 0.05
 GANZES_BLATT = 0.15
 # An so vielen engen Türen hält ihn etwas fest, irgendwo von 0,5 m davor bis 0,8 m dahinter und 1 bis 20 s lang (--anhalten).
 ANHALTEN = 0.0
+LASERFEHLER = EDGES, LOST      # wie in der ganzen Simulation: Punkte in der Luft neben Kanten, verlorene Strahlen (--sauberer-laser: keine)
 AUFRAEUMEN = True           # aus mit --alles-bleibt
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
 G = np.abs(np.degrees(WINKEL))
@@ -217,8 +219,9 @@ class Wohnung:
 
     def scan(self, x, y, g, rng, rauschen=0.01):
         """Punkte relativ zur Achse, wie der STL-27L sie nach Maske und Glättung liefert."""
-        r = self.strahl(lagen(np.array(LIDAR), x, y, g), WINKEL + g, 12.0)
-        r = smooth_near(np.where(r < 11.9, r + rng.normal(0.0, rauschen, STRAHLEN), np.nan).astype(np.float32))
+        r = with_faults(self.strahl(lagen(np.array(LIDAR), x, y, g), WINKEL + g, 12.0), 11.9, rng, *LASERFEHLER)
+        r = drop_points_in_the_air(np.where(r < 11.9, r + rng.normal(0.0, rauschen, STRAHLEN), np.nan), WINKEL[1] - WINKEL[0])
+        r = smooth_near(r)
         gut = SICHT & np.isfinite(r) & (r > 0.05)
         return np.stack([LIDAR[0] + r[gut] * np.cos(WINKEL[gut]), r[gut] * np.sin(WINKEL[gut])], axis=1)
 
@@ -818,6 +821,7 @@ if __name__ == "__main__":
     a.add_argument("--schuhe", type=int, default=0, metavar="N", help="je Reihe N andere niedrige Dinge an den Wänden, die nur der L2 sieht")
     a.add_argument("--nur-karte", default="", metavar="x0,x1,y0,y1;...", help="stand nur beim Kartieren da und ist jetzt weg, zum Beispiel eine Kiste im "
                    "Flur; eine einzelne Zahl: je Reihe so viele Kisten an zufälligen Stellen")
+    a.add_argument("--sauberer-laser", action="store_true", help="keine Punkte in der Luft neben Kanten, kein verlorener Strahl")
     a.add_argument("--alles-bleibt", action="store_true", help="nichts aus der Karte nehmen, was nicht mehr da ist")
     a.add_argument("--rutschen", default="0,0", help="Streuung an jeder Schwelle: cm,Grad")
     a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
@@ -830,6 +834,7 @@ if __name__ == "__main__":
     a.add_argument("--teil", type=int, help=argparse.SUPPRESS)
     args = a.parse_args()
     KASTEN, ANHALTEN, AUFRAEUMEN = args.kasten, args.anhalten, not args.alles_bleibt
+    LASERFEHLER = (0.0, 0.0) if args.sauberer_laser else LASERFEHLER
     if args.teil is not None:
         start = [float(v) for v in args.von.split(",")] if args.von else None
         reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
