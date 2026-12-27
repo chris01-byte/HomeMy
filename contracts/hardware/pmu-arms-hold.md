@@ -123,12 +123,12 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 
 ## Before It Is Switched On at the Robot
 
-1. RS00 and RS02 hold their load without bus and computer for 10 min, warm motors included (guide part 2, 17.1).
+1. RS00 and RS02, one at a time on a table and with 1 Nm at most, hold for 10 min without the bus, through ten short interruptions and with a silent program (guide part 2, 17.1; `tools/haltetest --lang` of the arm repository).
 2. A real joint whose bus falls silent in the middle of a motion stops, as in simulation.
 3. After a restart of the whole computer the arms are taken over without a jump and laid down. The program that connects PARK_ARMS with `arm/freigeben` does not exist yet (`../ros/motion-control.md`).
 4. Each arm reports whether it is free, and it has been tested that it never does so while it works.
 5. Wheels and lift lose their voltage as assumed: measure it with the real lift converter, wheels at rest and turning.
-6. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times.
+6. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times, once for 10 min. It is also the first time that warm motors hold a real load; their temperature is noted before and after.
 
 ## Evidence
 
