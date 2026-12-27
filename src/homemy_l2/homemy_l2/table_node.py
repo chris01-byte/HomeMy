@@ -34,6 +34,7 @@ from .filter_node import measured_at, read_cloud, seconds
 from .frames import rotation_of
 from .latch_node import BOOT_ID, keep
 from .parameters import parameter
+from .space import SpaceBeside
 
 ARMS = {"": None, "rechts": "rechts", "links": "links"}
 NOT_VALID, NO_EDGE, NOT_ARRIVED, OUT_OF_REACH = 902, 904, 905, 906      # of nav2_msgs/action/DockRobot; 906 there: it stands,
@@ -48,6 +49,7 @@ PATIENCE = 5.0                  # s for the frames to appear after the start of 
 OTHERS = 3                      # commands of somebody else; one alone may still have been on its way
 TOLD = 0.05                     # m to which the height of the surface is known that comes with a goal
 MOVED = 0.01, math.radians(1.0)         # m and rad; when the robot has moved further, what it saw beside its place counts no more
+STAYED = 120.0, 0.05, math.radians(3.0)     # s, m, and rad since the last goal ended: so it has not been anywhere else since then
 
 
 def table_file():
@@ -88,6 +90,7 @@ class TableNode(Node):
         self.ahead_pub = self.create_publisher(Bool, "table_approach/right_ahead", 5)       # for the stop latch
         self.steers_pub = self.create_publisher(Bool, "table_approach/steers", 5)           # for the motion gate
         self.stands, self.beside, self.asked = None, None, []       # at a table: (where, m to its edge, SpaceBeside); what it sees there now
+        self.seen, self.ended, self.recalls = SpaceBeside(), None, False        # on the last way to a table; (when, where) the last goal ended
         self.space_pub = self.create_publisher(PolygonStamped, "l2/table_space", 5)         # for the arm
         self.space_state_pub = self.create_publisher(String, "l2/table_space/state", 5)
         self.create_timer(0.5, self._tell_on_demand, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -114,7 +117,7 @@ class TableNode(Node):
         """
         self.unsure = self.goal is not None
         self._anew()
-        self.table = self.stands = None
+        self.table = self.stands = self.ended = None
         self._tell_the_surface(None)
         keep(self, self.file, None)
         if self.goal is None:
@@ -165,6 +168,9 @@ class TableNode(Node):
             self.destroy_subscription(subscription)
         self.listening = []
         self._remember()
+        self.ended = time.monotonic(), self._position()
+        if self.run and not self.leaving:
+            self.seen = self.run.space
         if code:
             self._say(f"gave up: {why}")
         elif code is None:
@@ -347,11 +353,21 @@ class TableNode(Node):
                     self._end(NO_EDGE, f"the surface is said to be {up:.2f} m high, the arm works from {lowest:.2f} to {highest:.2f} m")
                     return
                 height = min(max(up, lowest), highest)
-            run = TableApproach((x, y), ARMS[request.dock_type], self.limits, self.rule)
+            run, self.recalls = TableApproach((x, y), ARMS[request.dock_type], self.limits, self.rule), True
         self.run, self.finder.height = run, height
+
+    def _stayed(self, now, where):
+        """Does the robot stand where the last goal has ended, a short time ago?"""
+        at, there = self.ended or (-math.inf, None)
+        return there is not None and now - at < STAYED[0] and math.dist(where[:2], there[:2]) < STAYED[1] and \
+            abs(math.remainder(where[2] - there[2], math.tau)) < STAYED[2]
 
     def _drive(self, now, where):
         run, before = self.run, self.run.state
+        if self.recalls:
+            # When the arm did not reach the object, the next approach begins 0.68 m before the edge. From there the L2 sees only 0.17 m
+            # behind the shoulders, the arm needs 0.5 m, and it would refuse every time. But the robot has just come this way.
+            self.recalls, run.space = False, self.seen if self._stayed(now, where) else run.space
         self._steer(*run.update(now, where))
         if run.state == "goes back":                # away from a table, not only to try again
             self.ahead_pub.publish(Bool(data=True))

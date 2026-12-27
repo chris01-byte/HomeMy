@@ -182,7 +182,8 @@ For the last centimetres the robot should creep or stand.
 ([contract](../../contracts/ros/table-approach.md#room-beside-the-robot)). It comes from `table_approach`, which has the clouds
 of the way: at the table the L2 sees nothing beside the shoulders and behind them, but from half a metre further back all of that
 lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves them with the odometry, and counts for places of
-5 cm how many rays ended there and how many went on. Only what a ray has passed is free.
+5 cm how many rays ended there and how many went on. Only what a ray has passed is free. When the arm did not reach the object and
+the robot comes again from 0.68 m, it still knows what it saw on the way before.
 
 ## Table approach
 

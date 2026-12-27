@@ -28,12 +28,12 @@ def at(x, boxes):
     return [((a[0] - x, *a[1:]), (b[0] - x, *b[1:])) for a, b in [*boxes, CEILING]]
 
 
-def come(boxes, start=1.15, gone=(), edge=(5.0, 2.0)):
+def come(boxes, start=1.15, gone=(), edge=(5.0, 2.0), before=None):
     """Drives straight up to the edge at x = 0. gone: boxes that stood there while the robot was further away than 1.0 m.
 
-    edge: where that is in the odometry frame.
+    edge: where that is in the odometry frame. before: what it has seen on an earlier way.
     """
-    space = SpaceBeside()
+    space = before or SpaceBeside()
     for i, x in enumerate(np.arange(-start, -STAND, 0.03)):
         there = list(boxes) + (list(gone) if x < -1.0 else [])
         space.on_way(clouds(at(x, there), seed=i, number=1)[0], (edge[0] + x, edge[1], 0.0))
@@ -72,6 +72,15 @@ def test_where_nobody_has_looked_nobody_says_that_it_is_free():
     assert room(table(0.0), start=0.30) == (None, "nobody has looked beside the robot")
     space, _ = room(table(0.0), start=0.75)         # from there it has not seen all of what lies behind the shoulders
     assert space and 0.10 < space.back < BACK - 0.05
+
+
+def test_a_second_way_from_close_by_knows_what_the_first_has_shown():
+    """The arm did not reach, the robot went back 0.4 m and comes again: from there alone it sees too little, every time."""
+    boxes = table(0.0) + beside("door", 0.55, -1)
+    space, _ = room(boxes, start=0.68)
+    assert space and space.back < 0.25
+    space, why = room(boxes, start=0.68, before=come(boxes))
+    assert space and space.back >= BACK - 0.03 and 0.51 < space.right <= 0.55 and space.left == WIDE, why
 
 
 def test_who_has_gone_does_not_count_and_who_has_come_does():

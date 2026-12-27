@@ -336,7 +336,7 @@ def test_tells_the_arm_how_much_room_is_beside_the_robot(caller):
     assert len(told) >= 3 and why[-1] == "ok" and all(seconds(m.header.stamp) >= asked and m.header.frame_id == "base_footprint" for m in told)
     x, y = zip(*((p.x, p.y) for p in told[-1].polygon.points))
     assert len(x) == 4 and max(y) == pytest.approx(0.80) and 0.52 < -min(y) <= 0.55
-    assert max(x) == pytest.approx(STAND) and min(x) == pytest.approx(-0.41, abs=0.03)
+    assert max(x) == pytest.approx(STAND) and min(x) == pytest.approx(-0.51, abs=0.03)
     before = len(told)
     look(-0.96, 8)                                  # nobody knows what is beside it there
     assert why[-1] == "the robot has moved" and len(told) <= before + 1
@@ -400,6 +400,31 @@ def test_an_order_that_nobody_confirms_any_more_ends_it(caller):
     goal, c.ordered = c.ask(), None
     status, result = c.result(goal)
     assert status == GoalStatus.STATUS_ABORTED and "order" in result.error_msg
+
+
+def test_remembers_what_it_saw_on_the_last_way_if_it_has_stayed_there(caller):
+    """The next try begins 0.68 m before the edge. From there it sees too little behind its shoulders, and the arm refuses again."""
+    c, ways = caller(), []
+
+    def begin():
+        goal = c.ask()
+        c.spin(lambda: c.node.run and not c.node.recalls)
+        ways.append(c.node.run.space)
+        goal.cancel_goal_async()
+        c.result(goal)
+
+    begin()
+    begin()                                             # it has not moved since
+    c.moved.publish(Header(frame_id="unknown"))         # but perhaps somebody has moved it
+    c.spin(lambda: c.node.ended is None)
+    begin()
+    position = c.position
+    c.position = lambda x, *where, **how: position(x + 0.1, *where, **how)      # it has been somewhere else
+    begin()
+    c.node.ended = c.node.ended[0] - 300, c.node.ended[1]       # a long time ago
+    begin()
+    first, again, unknown, elsewhere, later = ways
+    assert again is first and len({id(way) for way in (first, unknown, elsewhere, later)}) == 4
 
 
 def test_says_with_every_command_that_it_needs_no_map(caller):

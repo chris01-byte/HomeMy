@@ -19,7 +19,8 @@ Not selected: a mark in the order that it is a shelf, for the arm sees walls and
 
 - Why the height is needed, and why 35 cm beside the shoulder: arm repository, `contracts/flaeche.md` and `src/roboterarm_planning/README.md` at 6b161e0. Why 20 cm outward: in 60 compartments beside an open door all of 57 possible grasps worked, with 15 cm 52 of 58, and with 25 cm the arm often does not reach (d613528).
 - Right before a cupboard its side hides the board but for 2 to 5 cm. So the robot measures the height at the first stop, half a metre away, and from there on the edge is the front that ends at that height.
-- From a start 1.1 m before the edge the L2 has looked through all of the room up to 0.4 m behind the shoulders before the robot stands there, from 0.75 m through 89 to 96 %.
+- When the robot drives back it draws the elbow of the grasping arm through what lies beside and behind the place of its shoulders. If that is known up to 0.5 m behind them, there is a grasp for all of 60 surfaces and 40 compartments, up to 0.4 m for 48 and 39, up to 0.21 m for 25 of 40 and 26 of 40 (arm session, 2026-12-27).
+- From a start 1.05 m before a table, and 1.15 to 1.20 m before a worktop, the L2 has seen all of that before the robot stands there. From closer it reaches back less far by as much. A next try from 0.68 m still knows what the last one has shown.
 
 ## Impact
 

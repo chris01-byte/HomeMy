@@ -51,7 +51,7 @@ A goal is refused while another one is running, and while no order is active.
 
 ## Rules for the Caller
 
-1. **Start** 0.85 to 1.30 m before the edge and up to 25 cm beside the line, turned in any direction: it turns to the place by itself. 0.65 m is enough if it stands less than 10 cm beside the line. In the simulation Nav2 reported its arrival up to 73 degrees askew.
+1. **Start** 0.85 to 1.30 m before the edge, better from 1.05 m on, so that the arm learns how much room is behind its shoulders (below), and up to 25 cm beside the line, turned in any direction: it turns to the place by itself. 0.65 m is enough if it stands less than 10 cm beside the line. In the simulation Nav2 reported its arrival up to 73 degrees askew.
 2. **`/homemy/mission/drive_active` stays true** while one of the actions runs, and becomes false while the arm works. When it becomes false, or nobody says anything for 1.5 s, the action ends and does not come back: the order has ended, for example by an [emergency stop](../../docs/decisions/2026-12-24-after-an-emergency-stop.md).
 3. **No Nav2 goal runs meanwhile.** If somebody else steers at the same time, the action ends.
 4. **Before every other drive, and before another approach, call `/table_leave`**, also after an approach that failed or was canceled. Turning at the table would touch it.
@@ -63,8 +63,8 @@ A goal is refused while another one is running, and while no order is active.
 
 In front of a table the arm swings up to 45 cm outwards, and it has no eyes for what stands there. `/l2/table_space` tells it (agreed with the arm session on 2026-12-27, arm repository, `contracts/flaeche.md`):
 
-- **Four corners of a rectangle.** Up to there it is free, from 0.40 to 1.45 m above the floor: to the left, to the right, ahead to the edge, and back to 0.4 m behind the shoulders, for the arm is there when the robot has driven back. 0.80 m beside the robot's centre is as far as it looks and means "at least so much".
-- **Free is only what the L2 has looked through.** What lies beside the shoulders and behind them it has seen on the way there. If the approach began closer than about 0.95 m, the rear corners are nearer: 0.2 to 0.26 m from a start at 0.75 m. If too little was seen, nothing is sent, never a guess. `/l2/table_space/state` says why.
+- **Four corners of a rectangle.** Up to there it is free, from 0.40 to 1.45 m above the floor: to the left, to the right, ahead to the edge, and back to 0.5 m behind the shoulders, for the robot draws the elbow of the grasping arm through there when it drives back. 0.80 m beside the robot's centre is as far as it looks and means "at least so much".
+- **Free is only what the L2 has looked through.** What lies beside the shoulders and behind them it has seen on the way there. For all 0.5 m the approach has to begin about 0.77 m further away than the robot will stand: 1.05 m before a table, 1.15 to 1.20 m before a worktop. From closer the rear corners are nearer by as much, 0.22 m from a start at 0.75 m. The next try after `/table_leave` begins 0.68 m before the edge; it still knows what the last one has shown, if it begins within 2 minutes and the robot has not been anywhere else. If too little was seen, nothing is sent, never a guess. `/l2/table_space/state` says why.
 - **The stamp** is that of the last cloud. Ahead of the shoulders it goes on looking, and the rectangle shrinks when something comes. Ask while the arms hang; an arm in front hides what stands beside it.
 - **Nothing is sent** at a table to which a person has driven the robot, after this program or everything was started again, after `/table_leave`, and when somebody has moved the robot.
 

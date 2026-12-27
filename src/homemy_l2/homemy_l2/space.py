@@ -19,10 +19,10 @@ from .obstacles import _seen_from
 
 CELL = 0.05                     # m
 NEAREST, WIDE = 0.30, 0.80      # m beside the robot's centre: up to there hang its arms, and further out it does not look
-BACK = 0.40                     # m behind the shoulders: there the arm swings when the robot has driven back from the table
+BACK = 0.50                     # m behind the shoulders: the robot drives back and draws the elbow of the grasping arm through there
 HEIGHTS = 0.40, 1.45            # m above the floor in which an arm works
 STANDS_OUT = 0.09               # m before the edge: closed doors and their handles. An arm swings past them, they only take away from ahead
-EVERY, KEPT = (0.02, math.radians(3)), 80       # m or rad between two clouds of the way that are kept, and how many
+EVERY, KEPT = (0.02, math.radians(3)), 160      # m or rad between two clouds of the way that are kept, and how many: two ways to a table
 WHERE_IT_STANDS = 4, 0.003      # so many clouds are kept from one place, where the robot has not moved further than this, m
 FADES = 0.5                     # so much a view of a place still counts when the L2 has looked there again
 STANDS, ALONE = 0.10, 2.0       # share of the rays that must end in a place, and how many at least, before something stands there

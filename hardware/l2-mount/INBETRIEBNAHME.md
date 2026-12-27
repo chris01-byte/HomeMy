@@ -197,7 +197,7 @@ Welchen Abstand er wählen will und was er gerade tut, sagt:
 ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
 ```
 
-1. An eine Attrappe: ein glatter Karton oder ein Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief. Gerade davor, 1,2 m Abstand.
+1. An eine Attrappe: ein glatter Karton oder ein Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief. Gerade davor, 1,2 m Abstand. Näher als 1,05 m sieht er zu wenig von dem, was später hinter den Schultern liegt.
 2. An einen echten Tisch, erst gerade, dann 20 cm daneben und 15° schief.
 3. Am Tisch stören: Karton in den Weg stellen und wegnehmen, Netzwerkkabel 2 s ziehen, Not-Halt drücken und lösen.
 4. An die Küchenzeile, erst leer, dann so wie im Alltag. Dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab.
