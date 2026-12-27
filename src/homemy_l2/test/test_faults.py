@@ -23,7 +23,7 @@ class Toy(World):
         self.broken, self.now, self.output = broken, 100.0, 0.0
         self.cable, self.warm_at, self.dead = True, 0.0, {}
         self.nearest, self.asked, self.asked_at = math.inf, False, -math.inf
-        self.closed, self.itself, self.clear_since, self.why, self.lines = True, True, None, "start", []
+        self.closed, self.itself, self.clear_since, self.why, self.lines, self.stood = True, True, None, "start", [], 0.0
 
     def step(self):
         self.now += STEP
@@ -45,7 +45,8 @@ class Toy(World):
             self.closed = self.closed and self.now - self.clear_since < 2.5
         passes = self.asked and not self.closed and self._alive("stop_latch") and self._alive("speed_governor")
         self.output = SPEED if passes or self.asked and self.broken == "drives after the start" else 0.0
-        if self.broken == "creeps" and self.closed and self.why != "start" and self.asked:
+        self.stood = 0.0 if not self.closed or self.why == "start" else self.stood + STEP
+        if self.broken == "creeps" and self.stood > 2.0 and self.asked:
             self.output = 0.02
         if not self.cable:
             self._say("driver no_data: nothing received")
@@ -168,6 +169,7 @@ def test_finds_every_broken_protection(broken, half, name, why):
     b, person = bench(half, broken)
     result = b.run(CASE[name], half, times=1)
     assert not result.good and why in result.lines[0][1], person.told
+    assert len(person.called) == (0 if CASE[name].kill else 2) and b.world.cable and b.world.nearest == math.inf       # and put right again
 
 
 def test_after_the_start_it_must_stand():

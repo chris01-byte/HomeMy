@@ -3,7 +3,9 @@ herauskommen muss.
 
 Alle Motoren sind stromlos. Der Fahrbefehl ist nur eine Nachricht: Was bei den Motoren ankäme, hört allein dieses Programm.
 
-Erste Hälfte: Nach jedem Halt gibt nur ein Mensch wieder frei. Zweite Hälfte: Der Roboter hilft sich selbst.
+Erste Hälfte: Nach jedem Halt gibt nur ein Mensch wieder frei. Geprüft werden hier Kollisionswächter und Halteriegel allein. Der
+Tempobegrenzer davor hält sanft schon früher und fährt von selbst weiter, dann kämen sie nie an die Reihe.
+Zweite Hälfte: die ganze Kette, und der Roboter hilft sich selbst.
 """
 
 import math
@@ -103,7 +105,8 @@ class World:
         """Einen Augenblick warten und wieder hinsehen."""
 
     def start(self, itself):
-        """Die Programme des L2 neu starten. itself: Der Riegel öffnet sich nach Störungen selbst."""
+        """Die Programme des L2 neu starten. itself: zweite Hälfte, der Riegel öffnet sich nach Störungen selbst. Sonst geht der
+        Fahrbefehl am Tempobegrenzer vorbei."""
 
     def drive(self, on):
         """Den Fahrbefehl senden oder damit aufhören."""
@@ -146,7 +149,7 @@ class Person:
 def in_words(said):
     """Die Meldungen auf Deutsch, jede einmal."""
     words = [text for key, text in WORDS if any(key in line for line in said)]
-    return ", ".join(dict.fromkeys(words)) or "ohne Meldung"
+    return ", ".join(dict.fromkeys(words)) or "; ".join(dict.fromkeys(said)) or "ohne Meldung"
 
 
 def span(values, unit=" s"):
@@ -161,6 +164,7 @@ class Bench:
     def __init__(self, world, person):
         self.world, self.person = world, person
         self.moving_since = None
+        self.undo = ""                          # was der Mensch noch rückgängig machen muss
 
     # ---- warten und hinsehen ---------------------------------------------------------------------------------------
 
@@ -227,7 +231,7 @@ class Bench:
         """s, die er bis zum Halt brauchte. None: Er fährt weiter."""
         world, began, there_since, stood_since = self.world, self.world.now, None, None
         while True:
-            stood_since = None if self.moves else stood_since or world.now
+            stood_since = None if world.output > STANDS else stood_since or world.now
             if case.kill:
                 if stood_since is not None or world.now - began > STOPS_WITHIN:
                     return stood_since and stood_since - began
@@ -261,8 +265,23 @@ class Bench:
         if case.kill:
             if not world.kill(case.kill):
                 raise Trouble(f"Das Programm {case.kill} läuft nicht.")
-        else:
-            self.person.call(case.do)
+            return self._judge(case, half)
+        self.person.call(case.do)
+        self.undo = case.undo
+        try:
+            return self._judge(case, half)
+        finally:                                                    # auch nach einem Fehlschlag, sonst scheitert der nächste Durchgang
+            if self.undo:
+                self._put_right()
+                self._comes_right(case)
+
+    def _put_right(self):
+        self.person.call(self.undo)
+        self.undo = ""
+
+    def _judge(self, case, half):
+        """Wie _trial, vom Fehler an."""
+        world = self.world
         try:
             took = self._wait_for_the_stop(case)
         except Unnoticed:
@@ -278,12 +297,11 @@ class Bench:
             stood = self._holds(case, half)
             if stood is not True:
                 return stood and (*stood, values)
-        said = world.said()
-        if case.said and not any(key in line for key in case.said for line in said):
+            self._put_right()
+        verdict, said = self._stays(case, values) if half == 1 else self._comes_back(case, values), world.said()
+        if verdict[0] and case.said and not any(key in line for key in case.said for line in said):
             return False, f"hält, aber die Meldung passt nicht: {in_words(said)}", values
-        if not case.kill:
-            self.person.call(case.undo)
-        return self._stays(case, values) if half == 1 else self._comes_back(case, values)
+        return verdict
 
     def _holds(self, case, half):
         """Steht er, solange der Fehler besteht? True, (False, Text) oder None: Der Fehler war zu früh weg."""
@@ -295,6 +313,7 @@ class Bench:
             if world.output > STANDS or world.output < -STANDS and not looks_again:
                 if half == 2 and not self._there(case):
                     self.person.tell("        Der Fehler war zu früh weg, das zählt nicht. Noch einmal.")
+                    self.undo = ""
                     return None
                 return False, "bewegt sich, obwohl der Fehler noch besteht"
             self._step()

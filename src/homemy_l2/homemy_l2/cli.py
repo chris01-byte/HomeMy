@@ -1,11 +1,11 @@
-"""Kommandozeile: künstlicher L2 im Netzwerk und Betriebsart des Geräts, ohne ROS."""
+"""Kommandozeile für den L2: anschließen, einmessen, messen, Fehler erzwingen. Nur „fehler“ braucht ROS 2."""
 
 import argparse
 import os
 import time
 from pathlib import Path
 
-from . import calibrate, check, measure
+from . import calibrate, check, faults, measure
 from . import protocol as p
 from .link import Link
 from .robot_model import load_body
@@ -207,6 +207,34 @@ def measure_command(args):
     return 0 if result.good else 1
 
 
+def add_faults(commands):
+    force = commands.add_parser("fehler", help="Stufe D3: Fehler erzwingen und sehen, ob der Schutz anhält; Motoren stromlos")
+    force.add_argument("--bericht", action="store_true", help="alle Ergebnisse als Tabelle und was noch fehlt")
+    force.add_argument("--haelfte", type=int, choices=(1, 2), help="1: nur ein Mensch gibt frei, 2: der Roboter hilft sich selbst")
+    force.add_argument("--nur", action="append", default=[], metavar="WORT", help="nur Fälle, deren Name das enthält; mehrmals möglich")
+    force.add_argument("--mal", type=int, help="so oft statt dreimal")
+    force.add_argument("--neu", action="store_true", help="auch bestandene Fälle noch einmal")
+    force.add_argument("--mit-armen", action="store_true", help="die Arme sind montiert und melden ihre Stellung")
+    force.add_argument("--ja", action="store_true", help="ohne Rückfrage am Anfang")
+    force.add_argument("--datei", default=str(faults.LOCAL))
+    force.add_argument("--start", action="append", default=[], help=argparse.SUPPRESS)      # weitere Angaben für l2.launch.py, für Tests
+    force.set_defaults(run=faults_command)
+
+
+def faults_command(args):
+    """Stufe D3. Startet nur die Programme des L2 und schreibt nur Kennzahlen in die Datei auf diesem Rechner."""
+    if args.bericht:
+        print(faults.report(measure.load(args.datei)))
+        return 0
+    try:
+        from . import faults_node
+    except ImportError as error:
+        print(f"Geht nicht: {error}. Dafür braucht es ROS 2 und die gebaute Software; am Roboter ein neues Terminal öffnen.")
+        return 1
+    return faults_node.run(args.datei, (args.haelfte,) if args.haelfte else (1, 2), args.nur, args.mal, args.neu, args.ja,
+                           (f"arms:={str(args.mit_armen).lower()}", *args.start))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="homemy_l2", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -239,6 +267,7 @@ def main(argv=None):
     add_addresses(mount)
     mount.set_defaults(run=calibrate_command)
     add_measurements(commands)
+    add_faults(commands)
     args = parser.parse_args(argv)
     return args.run(args)
 

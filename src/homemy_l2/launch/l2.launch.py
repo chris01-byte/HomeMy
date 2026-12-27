@@ -60,9 +60,9 @@ def start(context):
         for name in ("lidar_port", "host_port"):
             if LaunchConfiguration("l2_" + name).perform(context):
                 local[name] = int(LaunchConfiguration("l2_" + name).perform(context))
-    given = LaunchConfiguration("l2_params_file").perform(context) or context.launch_configurations.get("robot_params_file")
-    of_robot = Path(given or "~/.config/homemy/robot_local.yaml").expanduser()
-    own = [str(of_robot)] if of_robot.is_file() and not simulated else []
+    named = LaunchConfiguration("l2_params_file").perform(context)
+    of_robot = Path(named or context.launch_configurations.get("robot_params_file") or "~/.config/homemy/robot_local.yaml").expanduser()
+    own = [str(of_robot)] if of_robot.is_file() and (named or not simulated) else []       # a simulated L2 is not on this robot
     if own:
         actions.append(LogInfo(msg=f"L2: local values of this robot from {of_robot}"))
     actions.append(Node(package="homemy_l2", executable="l2_driver", name="l2_driver", **HEAL,
