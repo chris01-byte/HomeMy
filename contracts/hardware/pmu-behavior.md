@@ -12,7 +12,7 @@ The outputs of the ESP32-S3 keep their level through a software restart and a cr
 
 ## Watchdog Service
 
-`ESP_WDI` is served only while the heartbeat is valid, and after a start or a stop only once `MOTION_ARMED_SENSE` has been low. Every stop thereby proves the clearing chain of watchdog, gates and latch. If the latch is still set 2.0 s after the stop, or stays set for two samples although the permit loop is open, SELF_TEST_FAILED blocks motion until the next start.
+`ESP_WDI` is served only while the heartbeat is valid or the arms are held without the computer ([`pmu-arms-hold.md`](pmu-arms-hold.md)), and after a start or a stop only once `MOTION_ARMED_SENSE` has been low. Every stop thereby proves the clearing chain of watchdog, gates and latch. If the latch is still set 2.0 s after the stop, or stays set for two samples although the permit loop is open, SELF_TEST_FAILED blocks motion until the next start.
 
 ## Enabling Motion
 
@@ -96,7 +96,8 @@ Only then the state is ENABLED.
 
 | Failure | PMU behavior |
 |---|---|
-| Heartbeat missing, late or with a frozen counter | HEARTBEAT_LOST, motion locked immediately, `ESP_WDI` no longer served (hardware locks motion after 1.36–1.84 s as backstop); after `linux_lost_poweroff_min` the PMU switches off (LINUX_LOST_POWEROFF) |
+| Heartbeat missing, late or with a frozen counter, or Linux no longer in a ready state, while wheels and lift are locked and the arms are up; only with `arms_hold_max_min` above 0 | HOLDING: the power stays on, the arms hold and go down once the computer is back ([`pmu-arms-hold.md`](pmu-arms-hold.md)) |
+| Heartbeat missing, late or with a frozen counter otherwise | HEARTBEAT_LOST, motion locked immediately, `ESP_WDI` no longer served (hardware locks motion after 1.36–1.84 s as backstop); after `linux_lost_poweroff_min` the PMU switches off (LINUX_LOST_POWEROFF) |
 | Linux never reports after power-on | LED BOOTING, after `linux_start_timeout_s` LINUX_START_TIMEOUT and FAULT; power stays on, the button still shuts down |
 | CAN bus-off | CAN_BUS_OFF, automatic recovery; no heartbeat meanwhile, so motion is locked |
 | Malformed frame in the PMU range | ignored, counted |
@@ -104,4 +105,4 @@ Only then the state is ENABLED.
 | Update interrupted or power lost | previous image stays active |
 | New firmware not confirmed | rollback to the previous image |
 
-Loss of the PMU messages is always fail-safe on the PMU side: without a heartbeat, motion stays locked.
+Loss of the PMU messages is always fail-safe on the PMU side: without a heartbeat, motion stays locked, or the arms hold while the base is locked.

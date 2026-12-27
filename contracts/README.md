@@ -13,6 +13,7 @@ Contracts define boundaries before package code is accepted. They are the compat
 - [PMU CAN interface](hardware/pmu-can-interface.md) (proposed): Linux–PMU messages, parameters ([table](hardware/pmu-parameters.yaml)), events ([codes](hardware/pmu-events.yaml)), firmware update over CAN; [data recorder](hardware/pmu-recorder.md), [charging and state of charge](hardware/pmu-battery.md), [firmware update](hardware/pmu-update.md); Linux side: [PMU service and ROS 2 interface](ros/pmu-linux.md), [lifecycle manager](ros/lifecycle-manager.md).
 - [Motion control](ros/motion-control.md) (proposed): when drives may move, setup after every stop, current and torque limits, supervision, answers to the requests of the PMU.
 - [PMU behavior](hardware/pmu-behavior.md) (proposed): shutdown and update sequence, threshold checks, stops, conditions for enabling motion, LED state, failure behavior.
+- [Arms hold while the base is locked](hardware/pmu-arms-hold.md) (PMU side built, off as delivered): the power stays on when the computer fails while wheels and lift stand; handshake, times, way back.
 - [Gripper force feedback](hardware/gripper-force-feedback.md): sensorless grasp check and grip-force estimate for the XL330 gripper, safe defaults, and G0-G5 evidence.
 - [External AI health](api/ai-server-health.md): bounded remote health checks, READY_LIMITED behavior, and customer-visible AI outage handling.
 - [Localization](ros/localization.md) (proposed): whether the position is trusted, and whether the robot was moved while nobody counted its wheels.

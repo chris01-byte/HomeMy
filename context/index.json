@@ -299,7 +299,8 @@
     "pmu-behavior": {
       "when": "What the PMU does: shutdown and update sequence, threshold checks, planned and immediate stops, conditions for enabling motion, LED state, failure behavior",
       "files": [
-        "contracts/hardware/pmu-behavior.md"
+        "contracts/hardware/pmu-behavior.md",
+        "contracts/hardware/pmu-arms-hold.md"
       ]
     },
     "pmu-parameters": {

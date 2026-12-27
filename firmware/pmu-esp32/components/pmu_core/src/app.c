@@ -386,6 +386,18 @@ void pmu_app_set_recordings(pmu_app_t *a, const pmu_rec_storage_t *st) { a->recs
 
 void pmu_app_poll_bulk(pmu_app_t *a, uint32_t now) { pmu_isotp_poll(&a->tp, now); }
 
+/* Every fresh heartbeat: may the arms hold without the computer from now on? (FW-22, contracts/hardware/pmu-arms-hold.md) */
+static void follow_lock(pmu_app_t *a)
+{
+    if (!pmu_hb_knows_base(&a->hb)) { a->lock_frames = 0; return; }        /* just started, or in fault: says nothing */
+    a->known_flags = a->hb.last.flags;
+    if (!(a->known_flags & PMU_HB_BASE_LOCKED)) {
+        a->lock_frames = 0;
+        a->covered = false;
+    } else if (a->lock_frames < PMU_LOCK_FRAMES) a->lock_frames++;
+    if (a->lock_frames == PMU_LOCK_FRAMES) a->covered = true;
+}
+
 void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], uint32_t now)
 {
     if (id < 0x300 || id > 0x33F) return;
@@ -393,7 +405,9 @@ void pmu_app_can_rx(pmu_app_t *a, uint16_t id, uint8_t dlc, const uint8_t d[8], 
     if (dlc != PMU_CAN_DLC) { a->can_errors++; return; }
     switch (id) {
     case PMU_ID_HEARTBEAT:
-        if (pmu_hb_on_frame(&a->hb, d, now) && a->stepped && now != a->hb_last_ms) {
+        if (!pmu_hb_on_frame(&a->hb, d, now)) break;
+        follow_lock(a);
+        if (a->stepped && now != a->hb_last_ms) {
             a->hb_last_ms = now;
             if (a->hb_cycles < 255) a->hb_cycles++;
         }
@@ -424,9 +438,9 @@ void pmu_app_bus_off(pmu_app_t *a, uint32_t n, uint32_t now)
     pmu_ev_set(&a->ev, PMU_EV_CAN_BUS_OFF, n > 0, (int32_t)a->bus_offs, now);
 }
 
-/* Watchdog service (FW-20) and proof of the clearing chain. After a start and after every stop ESP_WDI rests until
+/* Watchdog service (FW-20; FW-22: also while the arms are held) and proof of the clearing chain. After a start and after every stop ESP_WDI rests until
  * the latch U27 has fallen; that clears a latch left set by a crash and tests watchdog, gates and latch each time. */
-static void watchdog(pmu_app_t *a, bool hb_valid, uint16_t in, uint32_t now)
+static void watchdog(pmu_app_t *a, bool serve, uint16_t in, uint32_t now)
 {
     bool armed = in & PMU_IN_MOTION_ARMED, locked = pmu_mo_locked(&a->mo);
     if (locked && !a->was_locked) {
@@ -447,7 +461,7 @@ static void watchdog(pmu_app_t *a, bool hb_valid, uint16_t in, uint32_t now)
     } else {
         a->permit_latch_cycles = 0;
     }
-    bool on = hb_valid && !a->wdi_pause && !a->lc.out.released;
+    bool on = serve && !a->wdi_pause && !a->lc.out.released;
     if (on && !a->wdi_on) a->wdi_on_ms = now;
     a->wdi_on = on;
 }
@@ -500,6 +514,14 @@ static void send_frames(pmu_app_t *a, uint8_t requests, uint32_t now)
         memcpy(a->last_status, f, 8);
         a->status_counter++;
         a->t_status = now;
+    }
+    pmu_encode_hold_status(a->mo.held ? PMU_HOLD_HOLDING : a->covered ? PMU_HOLD_COVERED : PMU_HOLD_FREE, &a->hb.last,
+                           pmu_mo_hold_left_s(&a->mo, &a->params, now), f);
+    since = now - a->t_hold;
+    if (since >= (uint32_t)P(STATUS_PERIOD_MS) || (memcmp(f, a->last_hold, 8) != 0 && since >= STATUS_MIN_GAP_MS)) {
+        send(a, PMU_ID_HOLD_STATUS, f);
+        memcpy(a->last_hold, f, 8);
+        a->t_hold = now;
     }
     if ((uint32_t)(now - a->t_meas) >= (uint32_t)P(MEAS_PERIOD_MS)) {
         a->t_meas = now;
@@ -655,7 +677,13 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
             a->force_off = PMU_EV_MOTION_SWITCH_DEFECT;
     }
 
-    watchdog(a, hbv, in, now);
+    /* FW-22: base and lift are locked, and the arms are not down: without the computer they hold instead of dropping. Once
+     * they are held, only the closed gate ends that: a computer that comes back may not know yet what it had promised. */
+    if (!pmu_mo_open(&a->mo) || P(ARMS_HOLD_MAX_MIN) == 0) a->covered = false;
+    bool arms_up = (a->known_flags & (PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE)) != (PMU_HB_ARMS_PARKED | PMU_HB_MOTION_IDLE);
+    bool hold = a->mo.held || (a->covered && arms_up);
+
+    watchdog(a, hbv || hold, in, now);
 
     /* Motion inhibit (status bytes 4-5) and stop causes. */
     uint8_t ev_stop = pmu_ev_stop(&a->ev);
@@ -680,11 +708,12 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
 
     /* Which event stops at once and which as planned is fixed in the event table. */
     bool linux_down = !hbv || (!ready && ls != PMU_LC_SHUTTING_DOWN);
-    bool stop_now = linux_down || a->mo.switch_defect || ev_stop == PMU_STOP_NOW;
+    bool stop_now = (linux_down && !hold) || a->mo.switch_defect || ev_stop == PMU_STOP_NOW;
     bool stop_planned = ev_stop == PMU_STOP_PLANNED || a->lc.out.stop_planned || ls == PMU_LC_SHUTTING_DOWN ||
                         charging;                                                          /* FW-91: arms first */
 
-    pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .inhibited = inh != 0, .armed_sense = in & PMU_IN_MOTION_ARMED,
+    pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .hold = linux_down && hold,
+                         .hold_value = hbv ? ls : 0, .inhibited = inh != 0, .armed_sense = in & PMU_IN_MOTION_ARMED,
                          .chopper_ready = chop_ready,
                          .motion_idle = flags & PMU_HB_MOTION_IDLE, .arms_parked = flags & PMU_HB_ARMS_PARKED,
                          .drives_off = flags & PMU_HB_DRIVES_OFF,
@@ -696,7 +725,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_mo_update(&a->mo, &mi, &a->params, &a->ev, now);
     if (pmu_mo_open(&a->mo)) a->motion_used = true;
 
-    pmu_lc_input_t li = {.hb_valid = hbv, .linux_state = ls, .button_short = short_press, .button_held_ms = held,
+    pmu_lc_input_t li = {.arms_held = hold && pmu_mo_open(&a->mo), .hb_valid = hbv, .linux_state = ls, .button_short = short_press, .button_held_ms = held,
                          .cmd_shutdown = a->cmd_shutdown, .cmd_poweroff_ready = a->cmd_poweroff_ready,
                          .motion_locked = pmu_mo_locked(&a->mo), .update_running = pmu_up_active(&a->up),
                          .charging = charging, .shutdown_cause = sd_cause, .force_off = a->force_off, .meas = x};
@@ -707,7 +736,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     a->led_shown = a->lc.out.led_state;
     /* The flashing ends after 5 s: let go now. Whoever goes on holding makes the hardware cut the power while the arms go down. */
     if (held >= PMU_BUTTON_WARN_MS && held < PMU_BUTTON_FORCE_MS && !a->lc.out.released) a->led_shown = PMU_LED_BUTTON_HELD;
-    else if (pmu_mo_warning(&a->mo) && a->led_shown <= PMU_LC_OPERATING) a->led_shown = PMU_LED_MOTION_WARNING;
+    else if (pmu_mo_warning(&a->mo) && (a->led_shown <= PMU_LC_OPERATING || a->mo.hold_over)) a->led_shown = PMU_LED_MOTION_WARNING;
     if (a->lc.out.released) pmu_bat_save(&a->bat, false);         /* last count before the PMU switches off */
 
     pmu_snapshot_t snap = {pmu_sat_u16(x->batt_mv), pmu_sat_u16(x->sys_mv), pmu_sat_u16(x->motion_mv),

@@ -139,7 +139,8 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
 
     bool start_timeout = !lc->linux_seen && (uint32_t)(now - lc->start_ms) >= P(LINUX_START_TIMEOUT_S) * 1000u;
     pmu_ev_set(e, PMU_EV_LINUX_START_TIMEOUT, start_timeout, 0, now);
-    pmu_ev_set(e, PMU_EV_HEARTBEAT_LOST, lc->linux_seen && !in->hb_valid, 0, now);
+    bool lost = lc->linux_seen && !in->hb_valid && !in->arms_held;
+    pmu_ev_set(e, PMU_EV_HEARTBEAT_LOST, lost, 0, now);
 
     /* Idle power-off: Linux ready but not operating, motion locked, for idle_poweroff_min (0 = never). Neither while
      * charging nor during an update; the time starts again afterwards. */
@@ -150,7 +151,6 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
     bool idle_due = idle && (uint32_t)(now - lc->idle_since_ms) >= P(IDLE_POWEROFF_MIN) * 60000u;
 
     /* Decision 2026-12-19: Linux crashed or hangs. A restart of Linux (about a minute) stays well below this. */
-    bool lost = lc->linux_seen && !in->hb_valid;
     if (!lost) lc->lost_tracking = false;
     else if (!lc->lost_tracking) { lc->lost_tracking = true; lc->lost_since_ms = now; }
     bool lost_due = lost && (uint32_t)(now - lc->lost_since_ms) >= P(LINUX_LOST_POWEROFF_MIN) * 60000u;
@@ -200,7 +200,7 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
         }
         if (lc->forced && in->motion_locked) {
             release(lc, PMU_EV_BUTTON_FORCED_OFF, in->meas, e, now);
-        } else if (ready_done || timeout) {
+        } else if ((ready_done && in->motion_locked) || timeout) {       /* the arms may still be on their way down */
             if (!ready_done) pmu_ev_log(e, PMU_EV_SHUTDOWN_TIMEOUT, 0, now);
             release(lc, lc->shutdown_cause, in->meas, e, now);
         }
@@ -219,7 +219,7 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
 
     /* LED precedence: SHUTTING_DOWN, FAULT, Linux state with a valid heartbeat, else BOOTING. */
     if (lc->shutting_down || o->released) o->led_state = PMU_LC_SHUTTING_DOWN;
-    else if (fault || pmu_ev_active(e, PMU_EV_HEARTBEAT_LOST)) o->led_state = PMU_LC_FAULT;
+    else if (fault || pmu_ev_active(e, PMU_EV_HEARTBEAT_LOST) || (in->arms_held && !in->hb_valid)) o->led_state = PMU_LC_FAULT;
     else if (in->hb_valid && in->linux_state != PMU_LC_UNKNOWN && in->linux_state <= PMU_LC_SHUTTING_DOWN)
         o->led_state = in->linux_state;
     else o->led_state = PMU_LC_BOOTING;

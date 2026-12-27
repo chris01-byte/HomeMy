@@ -39,6 +39,8 @@ Bench and simulation use a fixed state instead (`--linux-state`, `--linux-source
 
 A FAULT that the lifecycle manager reports itself still locks at once: it does so only when the arms are down or nobody can lay them down. Without any heartbeat (service or computer dead) the PMU locks after 0.5 s as before.
 
+**While the base is locked** ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md), off as delivered) none of these time limits is needed: the service reports at once what it knows, and the PMU keeps the power on until the arms are down, at most `arms_hold_max_min`.
+
 ## Local Interface
 
 Only one program may send to the PMU: the service and the update command take the name `homemy-pmu-sender-<interface>` (abstract Unix socket) before the first frame and refuse to start if it is taken; only `poweroff-ready` does without. If the service loses one of its two threads, the process ends and systemd starts it again. Without the PMU for 5 min Linux shuts down by itself (lifecycle manager, open).
@@ -48,8 +50,9 @@ Unix socket `/run/homemy/pmu.sock` (mode 0660, directory of the service account;
 | Request | Answer |
 |---|---|
 | `{"op": "lifecycle", "state": "READY", "flags": ["MOTION_IDLE", "ARMS_PARKED", "DRIVES_OFF"]}` at least every 0.2 s | none |
+| `{"op": "base_lock", "locked": true, "seq": n}` from the drive driver, forwarded by `pmu_bridge` ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)) | none; `base_lock` and `base_lock_seq` in the status |
 | `{"op": "command", "id": n, "command": C, "source": "ros"}` | `{"op": "reply", "id": n, "ok": true, "result": {...}}` |
-| `{"op": "subscribe"}` | `{"op": "status", ...}` every 0.2 s (same content as the service page), `{"op": "event", ...}` per PMU event |
+| `{"op": "subscribe"}` | `{"op": "status", ...}` every 0.2 s and when `base_lock` changes (same content as the service page), `{"op": "event", ...}` per PMU event |
 | `{"op": "shutdown_takeover"}` | none; the robot software handles a PMU shutdown request itself. Valid for 10 s, repeated every 2 s, sent only while the lifecycle manager is alive |
 | anything invalid | `{"op": "error", "id": n, "error": text}` |
 

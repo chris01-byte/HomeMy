@@ -68,7 +68,10 @@ def diagnostic(snapshot):
               ("current_stage", str(st["current_stage"])),
               ("motion_bus_v", "" if m.get("motion_v") is None else f"{m['motion_v']:.2f}"),
               ("inhibit_bits", ",".join(str(b) for b in st.get("inhibit_bits", []))),
-              ("estop_seq", "" if snapshot.get("estop_seq") is None else str(snapshot["estop_seq"]))]
+              ("estop_seq", "" if snapshot.get("estop_seq") is None else str(snapshot["estop_seq"])),
+              # for the drive driver (contracts/hardware/pmu-arms-hold.md)
+              ("base_lock", snapshot.get("base_lock") or ""),
+              ("base_lock_seq", "" if snapshot.get("base_lock_seq") is None else str(snapshot["base_lock_seq"]))]
     return level, f"{st['pmu_state_text']}, Antriebe {st['motion_text']}", values
 
 
