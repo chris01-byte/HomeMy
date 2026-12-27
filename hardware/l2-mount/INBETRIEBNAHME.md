@@ -164,6 +164,7 @@ Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartier
    | 0,12 m/s wie im Alltag | einmal | der Tempobegrenzer hält schon vorher sanft an |
 
    - Vorwärts bremst der Schutz. **Rückwärts und beim Drehen schützt nichts,** wie sonst auch von Hand.
+   - **Für die Person am Not-Halt:** Stürzt das normale Controller-Programm genau dann ab, wenn du drückst, bremst der Schutz bei dieser einen Fahrt nicht. Dann helfen nur Loslassen oder der Not-Halt.
    - Nach einem harten Halt öffnet erst dein nächster Druck aufs Steuerkreuz wieder.
    - Strg+C, „s“, `--nur Stuhl` und `--neu` wie in D3.
    - Solange das Programm läuft, macht nur das Steuerkreuz etwas, R1 für schnelleres Fahren nicht. Stürzt es ab, steht HomeMY, und das Steuerkreuz bleibt stumm. `robot_check` sagt dann nur „niemand drückt das Steuerkreuz“. Abhilfe: das Startprofil neu starten.
