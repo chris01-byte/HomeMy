@@ -98,7 +98,7 @@ Die A5 bleibt 280 × 260 mm mit denselben Steckern an denselben Stellen. Direkt 
 
 ## Aufwand
 
-Teile rund 20 bis 25 Dollar je Platine (Schätzung aus Einzelpreisen). Zu ändern sind Schaltplan, Leiterbahnen, Stückliste, Fertigungsdaten, Messliste, Firmware mit Tests, Vertrag, Montage- und Prüfstand-Anleitung; danach alle Prüfungen der A4 noch einmal und ein frischer Blick auf den geänderten Teil. Eine A4 wird dann nicht bestellt.
+Teile rund 20 bis 25 Dollar je Platine (Schätzung aus Einzelpreisen). Die zwei neuen Teile sind am 2026-12-27 im Handel lieferbar ([Treiber](https://www.digikey.com/en/products/detail/texas-instruments/TPS48111LQDGXRQ1/17748329), [Messwiderstand](https://www.digikey.nl/en/products/detail/bourns-inc/CSS4J-4026K-2L00F/6023736)). Zu ändern sind Schaltplan, Leiterbahnen, Stückliste, Fertigungsdaten, Messliste, Firmware mit Tests, Vertrag, Montage- und Prüfstand-Anleitung; danach alle Prüfungen der A4 noch einmal und ein frischer Blick auf den geänderten Teil. Eine A4 wird dann nicht bestellt.
 
 ## Nicht gewählt
 
