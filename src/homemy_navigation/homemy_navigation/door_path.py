@@ -1843,9 +1843,11 @@ class DoorPath:
                 self.handles = [h for h in self.handles if math.hypot(h[0].x - k.door.x, h[0].y - k.door.y) > 0.3][-20:]
                 self.handles.append((k.door, out, k.far()))
         for k in known:                                 # planned anew while the robot is in the door: the path begins behind the wall
-            q = (k.seen or k.door).local(path[[0, min(6, len(path) - 1)]])
-            if not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0] and not self._leads_back(path, k.seen or k.door):
-                self.path = np.vstack([(k.seen or k.door).world(-0.30), (k.seen or k.door).world(-0.05), path])
+            door = k.seen or k.door
+            q = door.local(path[[0, min(6, len(path) - 1)]])
+            if (not k.passed and 0.0 <= q[0, 0] < k.after and abs(q[0, 1]) < 0.10 and q[1, 0] > q[0, 0] and not self._leads_back(path, door)
+                    and not self._comes_out_backwards(door, robot, scan, known)):
+                self.path = np.vstack([door.world(-0.30), door.world(-0.05), path])
         if self.path is path and robot is not None and len(robot) > 2 and scan is not None:
             self.path = self._from_in_front(path, robot, scan, [k.door for k in known if k.seen is not None])
         self.turns_behind = None
@@ -1853,6 +1855,8 @@ class DoorPath:
             self.path, self.turns_behind = through
         self.fine, self.at = resample(self.path, self.limits.step), 0
         for door in doors_on(self.path, self.walls, self.half_cell, self.limits):
+            if self._comes_out_backwards(door, robot, scan, known):
+                continue
             same = next((k for k in known if k.seen is not None and math.hypot(k.door.x - door.x, k.door.y - door.y) < 0.3
                          and math.cos(k.door.yaw - door.yaw) > 0.9), Passage(door))
             self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back, scene=same.scene,
@@ -1922,6 +1926,20 @@ class DoorPath:
                     # The controller calls a goal reached 0.15 m before it.
                     return np.array([k.seen.world(at) for at in (-0.50, -0.25, there + 0.15)]), (k.seen, free)
         return None
+
+    def _comes_out_backwards(self, door: Door, robot, scan: Optional[np.ndarray], passages: List[Passage]) -> bool:
+        """It stands in this door and looks against the way through it. So it does not drive through: it goes back out of it (WayBack), or on
+        and turns behind it (_on_through).
+
+        Stopped 5 cm behind the front of the wall and sent back, it was that near to the middle of it that the door counted as ahead or as
+        behind for lack of a centimetre. Ahead, it was blocked, for there the robot cannot turn. It went back 24 cm all the same, then the
+        door told it to go straight on over the threshold, back into it, and so for 5 minutes (whole software, GitHub, 2026-12-27).
+        """
+
+        if robot is None or len(robot) < 3 or scan is None or math.cos(robot[2] - door.yaw) > -0.7:
+            return False
+        along, across = map(float, door.local([robot[:2]])[0])
+        return abs(across) < 0.25 and (0.0 < along < 0.60 or -0.30 < along <= 0.0 and not self._can_turn_round(robot, scan, passages))
 
     def _can_turn_round(self, robot, scan: np.ndarray, passages: List[Passage]) -> bool:
         """On the spot, past everything that the LiDARs see, and past the handles of these doors."""
