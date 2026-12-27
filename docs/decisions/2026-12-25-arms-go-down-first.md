@@ -1,6 +1,6 @@
 # The Power Board Lays Down the Arms Before It Cuts the Power
 
-Status: accepted, owner decision of 2026-12-25 ("ja" to two steps). Step 1 built and tested with the simulated power board only. Step 2 since 2026-12-27 only while wheels and lift are locked: yes of the owner, [contract](../../contracts/hardware/pmu-arms-hold.md); the PMU side is built and tested in simulation, off as delivered. In motion the wheels do not stop without the computer, because the base keeps driving with speed commands.
+Status: accepted, owner decision of 2026-12-25 ("ja" to two steps). Step 1 built and tested with the simulated power board only. Step 2 since 2026-12-27 only while wheels and lift are locked: yes of the owner, [contract](../../contracts/hardware/pmu-arms-hold.md); built on both sides, in the PMU and in the drive driver, and tested in simulation, off as delivered. In motion the wheels do not stop without the computer, because the base keeps driving with speed commands.
 
 ## Context
 
