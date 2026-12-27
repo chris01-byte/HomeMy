@@ -160,7 +160,7 @@ Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartier
    | Tempo | Wie oft | Was geprüft wird |
    | --- | --- | --- |
    | 0,05 m/s | fünfmal | der Halt beim Herankriechen, etwa an einen Tisch |
-   | 0,12 m/s | fünfmal | nur der harte Halt. Der sanfte Tempobegrenzer davor ist umgangen, sonst käme der harte Halt nie an die Reihe |
+   | 0,12 m/s | fünfmal | nur der harte Halt (deine Entscheidung vom 27.12.2026). Der sanfte Tempobegrenzer davor ist umgangen, sonst käme der harte Halt nie an die Reihe |
    | 0,12 m/s wie im Alltag | einmal | der Tempobegrenzer hält schon vorher sanft an |
 
    - Vorwärts bremst der Schutz. **Rückwärts und beim Drehen schützt nichts,** wie sonst auch von Hand.
