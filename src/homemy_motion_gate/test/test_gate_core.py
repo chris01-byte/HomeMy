@@ -9,16 +9,19 @@ from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
     AFTER_MOTOR_FAULT,
     AFTER_POWER_LOSS,
+    EVERYTHING,
     MODE_CONFLICT,
     MODE_MAPPING,
     MODE_MISSION,
     MODE_OFF,
+    WHEELS,
     GateConfig,
     GateInputs,
     ModeLimits,
     MotionGate,
     PowerCut,
     Stamped,
+    wheels_have_power,
 )
 
 NOW = 100.0
@@ -420,32 +423,57 @@ def test_invalid_configuration_is_refused():
         ModeLimits(-0.1, 0.5)
 
 
-def test_the_power_is_cut_only_for_a_wheel_that_got_out_of_hand_while_it_had_power():
+def test_the_power_goes_from_the_wheels_when_nothing_else_stops_them_and_from_the_arms_only_if_that_fails():
     def asked(steps, cut=None):
-        """Every 0.05 s for so many seconds each. ``steps``: (seconds, cannot stop, turning, is the drive heard, power). Returns when
-        the PMU was asked."""
+        """steps: (seconds, cannot_stop, turning, is the drive heard, do the wheels have power). Returns when it asked for what."""
 
-        cut, now, heard, times = cut or PowerCut(drive_timeout_s=1.0, again_s=0.3), 0.0, 0.0, []
+        cut, now, heard, times = cut or PowerCut(drive_timeout_s=1.0, again_s=0.3, all_after_s=0.5), 0.0, 0.0, []
         for seconds, cannot_stop, turning, is_heard, power in steps:
             for _ in range(round(seconds / 0.05)):
                 now += 0.05
                 heard = now if is_heard else heard
-                if cut.step(now, cannot_stop, turning, heard, power):
-                    times.append(round(now, 2))
+                if what := cut.step(now, cannot_stop, turning, heard, power):
+                    times.append((round(now, 2), what))
         return times
 
     drives, stands = (1.0, False, True, True, True), (1.0, False, False, True, True)
+    one, nobody = [(1.05, WHEELS)], [(1.05, WHEELS), (1.35, WHEELS), (1.65, EVERYTHING)]
     assert asked([stands, drives, stands]) == []
-    assert asked([drives, (0.1, True, True, True, True), (1.0, True, True, True, False)]) == [1.05]     # the wire of a motor breaks
-    assert asked([drives, (0.7, True, True, True, True), stands]) == [1.05, 1.35, 1.65]     # nobody cuts it, and then the drive stops it
-    assert asked([drives, (0.7, True, True, True, None), stands]) == [1.05, 1.35, 1.65]     # nothing is known of the PMU
-    assert asked([drives, (1.2, False, True, False, True)]) == [pytest.approx(2.0, abs=0.06)]     # the drive program has died
-    assert asked([stands, (3.0, False, False, False, True)]) == []                          # while the wheels stood
+    assert asked([drives, (0.1, True, True, True, True), (1.0, True, True, True, False)]) == one        # the wire of a motor breaks
+    assert asked([drives, (0.7, True, True, True, True), stands]) == nobody             # nobody cuts it, and then the drive stops it
+    assert asked([drives, (0.7, True, True, True, None), stands]) == nobody             # nothing is known of the PMU
+    assert asked([drives, (1.2, False, True, False, True)]) == [(pytest.approx(2.0, abs=0.06), WHEELS)]     # the drive program has died
+    assert asked([stands, (3.0, False, False, False, True)]) == []                      # while the wheels stood
     # An emergency stop on the way: the power goes first, and when it comes back the motors take a while to answer.
     assert asked([drives, (0.3, False, True, True, False), (3.0, True, True, True, False), (2.0, True, True, True, True), stands]) == []
     # And later it happens in earnest.
     cut = PowerCut(drive_timeout_s=1.0, again_s=0.3)
-    assert asked([drives, (0.1, True, True, True, True), (1.0, True, True, True, False), stands, drives, (0.1, True, True, True, True)], cut) == [1.05, 4.15]
+    assert asked([drives, (0.1, True, True, True, True), (1.0, True, True, True, False), stands, drives, (0.1, True, True, True, True)],
+                 cut) == [(1.05, WHEELS), (4.15, WHEELS)]
+
+
+@pytest.mark.parametrize("takes, power, everything_after_s", [
+    (True, None, None),                     # in a planned stop: the state does not say that the wheels are off, but the arms are on their way down
+    (True, False, None),
+    (True, True, 0.5),                      # it says so, and motion stays enabled: that cannot be
+    (False, True, 0.05),                    # it refuses, for example an older power board
+])
+def test_the_arms_keep_their_power_if_the_pmu_takes_the_order_for_the_wheels(takes, power, everything_after_s):
+    cut, asked = PowerCut(drive_timeout_s=1.0, again_s=0.3, all_after_s=0.5), []
+    assert cut.step(10.0, True, True, 10.0, True) == WHEELS
+    cut.answered(takes)
+    for i in range(1, 19):
+        if what := cut.step(10.0 + 0.05 * i, True, True, 10.0, power):
+            asked.append((round(0.05 * i, 2), what))
+    assert (asked[0] if asked else None) == (everything_after_s and (everything_after_s, EVERYTHING)) and WHEELS not in dict(asked).values()
+
+
+def test_do_the_wheels_have_power():
+    """Their voltage may be gone only a minute after their switch has opened, so the state of the motion counts, except in a planned stop."""
+
+    assert [wheels_have_power(state, "on") for state in ("ENABLED", "ARMS_ONLY", "HOLDING", "LOCKED", "CHECKING", "ARMING", None)] == [True] + 6 * [False]
+    assert [wheels_have_power("STOPPING_PLANNED", power) for power in ("on", "", None, "off")] == [None, None, None, False]
+    assert wheels_have_power("ENABLED", "") is True
 
 
 def test_a_drive_that_was_never_heard_is_not_silent():
