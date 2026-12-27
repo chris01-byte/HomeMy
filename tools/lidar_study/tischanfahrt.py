@@ -355,7 +355,7 @@ FAELLE = {
     'Gegenstand 45 cm hinter der Kante': (dict(ding=(0.45, 0.0)), 'the arm reaches'),
     'Wand statt Tisch': (dict(tisch=[((0, -1.5, 0), (0.1, 1.5, 2.4))], ding=None), 'no table top'),
     'runder Tisch, 1,2 m': (dict(tisch=runder_tisch(), ding=(0.15, -0.31)), 'round'),
-    'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), ''),
+    'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), None),          # bleibt 33 cm davor, von dort reicht es
     'Arm schon beim ersten Halt in „Kamera vorn“': (dict(beim_halt=KAMERA_VORN), None),
     'Rechner stockt: Wolken fehlen 3 s': (dict(mute={'clouds': ((6.0, 9.0),)}), None),
 }

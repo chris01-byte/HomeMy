@@ -192,7 +192,10 @@ why: [table approach](../../docs/knowledge/table-approach.md). It starts with `p
 leaves it out.
 
 - It only asks for speeds, in front of the velocity smoother. Everything that protects the robot lies behind it.
-- It works only while a goal runs. Between goals it listens to one topic and costs next to nothing.
+- It works only while a goal runs. Between goals it listens to one topic and costs next to nothing, unless somebody asks for the
+  room beside the robot.
+- In a shelf or cupboard the goal has to say how high the board is, right to 5 cm. Beside an open door, a wall, or a fridge the
+  robot stands up to 10 cm further away from it, so that the arm can swing.
 - How far from the edge the robot stands is the arm's own rule, `roboterarm_planning/standplatz.py`, for the height and depth
   that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
@@ -214,7 +217,7 @@ ros2 action send_goal /table_approach nav2_msgs/action/DockRobot \
 ros2 action send_goal /table_leave nav2_msgs/action/UndockRobot "{max_undocking_time: 90.0}"
 ```
 
-Checked in simulation from 2026-12-24 to 26, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
+Checked in simulation from 2026-12-24 to 27, never on the robot. Kitchen table of `zuhause_2` between wall and fridge, the real
 programs, Nav2, and the whole protection; `tools/lidar_study/tischfahrt.py` plays the mission manager. All but the first and the
 one with the switch repeated on 2026-12-26, since when it comes and goes straight:
 
@@ -243,8 +246,24 @@ the real mission manager gives the orders, and the arm's rule is there (2026-12-
 | the way back from worktop, table, and worktop | straight: what the arm would hold over the surface moves aside by at most 0.2 cm, the robot turns by at most 0.1° |
 | everything is switched on while the robot stands at the worktop | finds it in 0.5 s, straight back, in the hall after 82 s |
 
+The wardrobe in the bedroom of the same home, given boards and two doors for this, the outer one open right beside the arm and the
+inner one shut, with a box beside the object (2026-12-27). The height in the order is 4 cm wrong. The arm's own reader asks for
+edge and room (`roboterarm_planning/flaeche_lesen.py`, arm repository 6b161e0):
+
+| Drive | The arm hears | True |
+| --- | --- | --- |
+| right arm, board at 0.62 m, 1.12 m from its edge | edge 31.2 cm, board 0.620 m, free up to 80 cm to the left and 57 cm to the right | 30.5 cm, 0.620 m, door at 58 cm |
+| left arm, board at 0.88 m, 1.09 m from its edge | edge 39.2 cm, board 0.879 m, free up to 62 cm to the left and 80 cm to the right | 39.7 cm, 0.880 m, door at 63 cm |
+| left arm, kitchen table, no height in the order | edge 27.1 cm, 0.750 m, free up to 80 cm on both sides | 27.0 cm, 0.750 m, nothing there |
+
+At most 0.6° askew. All three went straight back to 69 cm, where the arm hears the edge to within 1 cm, and on with Nav2.
+`tischfahrt.py schrank` is a cupboard like the first. In 4 of 5 drives to it localization lost its trust beside the open door, once
+2 cm before the place and three times at it, where the arm had heard everything right. The motion gate then lets the robot neither
+on nor away ([open](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
+
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
-The nodes on their own: `test_table_node.py`, `test_approach.py`, `test_edge.py`.
+40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).
+The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`.
 
 ## Navigation and protection
 
