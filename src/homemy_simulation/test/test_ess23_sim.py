@@ -119,7 +119,7 @@ def test_unknown_register_function_and_address():
     bus = Ess23Bus([Ess23Motor(1)])
     assert bus.feed(request(1, 0x03, 0x0300, 1))[:3] == bytes((1, 0x83, 0x02))
     assert bus.feed(request(1, 0x06, 0x0300, 1))[:3] == bytes((1, 0x86, 0x02))
-    assert bus.feed(request(1, 0x17, 0x0000, 1))[:3] == bytes((1, 0x97, 0x01))
+    assert bus.feed(request(1, 0x10, 0x0000, 1))[:3] == bytes((1, 0x90, 0x01))
     assert bus.feed(request(9, 0x03, REG_POSITION, 1)) == b""  # not our device: silence
 
 

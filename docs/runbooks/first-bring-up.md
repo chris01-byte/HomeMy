@@ -309,10 +309,6 @@ Erwartet: Beide Motoren antworten, Motor 1 und Motor 2. Antwortet nur einer oder
 10. Nur aufgebockt (Schritt H5): Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen. Erwartet: Beide Räder drehen mit der letzten Drehzahl weiter, denn die Motoren haben keine eigene Überwachung (an einem einzelnen Motor am Tisch gemessen, 26.12.2026). Mit dem Not-Halt-Schalter anhalten und das Ergebnis im Vertrag festhalten.
 
     Dann den Stecker wieder stecken und den Not-Halt lösen: In `robot_check` steht nach einigen Sekunden von selbst wieder „bereit“. Dasselbe im Stand mit dem Stecker des LiDAR und dem des Lagesensors, jeder ist nach etwa zehn Sekunden wieder da.
-11. Nur aufgebockt: **Kurze Schritte.** Erst, wenn der Versuch mit einem Motor am Tisch bestanden ist (`tools/radmotortest`, Schritttest). In der örtlichen Datei `motion_mode: "steps"` eintragen und neu starten. In `robot_check` steht dann „bereit, fährt in kurzen Schritten“.
-    - Steuerkreuz nach oben, unten, links und rechts halten, auch kurz tippen und schnell wechseln: Beide Räder müssen so gleichmäßig drehen wie vorher, ohne Ruckeln und Rattern. Die Schritte 6 bis 9 noch einmal.
-    - Steuerkreuz halten und den USB-Stecker des Antriebs-Adapters ziehen: **Beide Räder müssen nach etwa einer halben Sekunde von selbst stehen.** Den Stecker wieder stecken.
-    - Ruckelt es, oder drehen die Räder nach dem Ziehen weiter: `motion_mode` wieder auskommentieren, neu starten und melden. Alles andere geht auch mit Drehzahlen.
 
 **7.3 Auf dem Boden (H4).** Freie Fläche, niedrige Geschwindigkeit, Person am Not-Halt.
 

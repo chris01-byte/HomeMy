@@ -14,5 +14,4 @@ drivebase:
     encoder_counts_per_motor_revolution: 1000.0
     encoder_expected_segment: 1000
     encoder_expected_resolution: 4000
-    motion_mode: "steps"          # kurze Positionsschritte: Ohne neue Ziele bleiben die Räder von selbst stehen
     publish_tf: true

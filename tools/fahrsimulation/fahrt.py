@@ -138,19 +138,6 @@ def programme(domaene, namen):
             continue
 
 
-def rechner_des_roboters(domaene):
-    """Die Nummern aller Programme dieser Fahrt, die auf dem Rechner im Roboter laufen, auch der Wächter der Motoren. Nicht die
-    nachgebildeten Geräte und nicht diese Prüfung."""
-    for p in Path("/proc").iterdir():
-        try:
-            if p.name.isdigit() and int(p.name) != os.getpid() and f"ROS_DOMAIN_ID={domaene}".encode() in (p / "environ").read_bytes().split(b"\0"):
-                befehl = (p / "cmdline").read_text(errors="replace")
-                if ("/lib/" in befehl or "motor_guard.py" in befehl) and "homemy_simulation" not in befehl:
-                    yield int(p.name)
-        except OSError:
-            continue
-
-
 def vorrang(domaene):
     """Die eiligen Programme dieser Fahrt vor alle übrigen setzen; die Aufnahme tritt ganz zurück. Ohne das Recht dazu bleibt alles, wie es ist."""
     if not any(programme(domaene, ["drivebase"])):
@@ -319,18 +306,12 @@ class Absturz:
     """Je Auftrag stürzt ein Programm mitten in der Arbeit ab (kill -9): „bt_navigator“ nach 1,5 m Fahrt, „drivebase@0.5“ nach 0,5 m,
     „table_approach@approaching_table“ 3 s nach dem Beginn dieses Abschnitts. Mehrere in einem Auftrag mit +.
 
-    „usb_lidar“ und „usb_imu“ sind Stecker: 2 s draußen, dann ist das Gerät unter neuem Namen wieder da.
-
-    „rechner“ ist der ganze Rechner im Roboter: 3 s lang läuft dort nichts mehr, auch kein Wächter. Niemand schickt den Motoren einen
-    Stopp. In kurzen Schritten müssen sie von selbst stehen bleiben (homemy_drivebase/position_steps.py)."""
+    „usb_lidar“ und „usb_imu“ sind Stecker: 2 s draußen, dann ist das Gerät unter neuem Namen wieder da."""
 
     STECKER_S = 2.0
-    RECHNER_S = 3.0
-    ROLLT = 0.10            # m höchstens, während der Rechner steht
 
     def __init__(self, f, liste):
         self.f, self.liste, self.auftrag, self.offen, self.stecken, self.fehlt = f, liste, None, [], None, None
-        self.stehen, self.steht_bis, self.ab, self.zu_weit = [], None, 0.0, None
         self.welt = f.node.create_client(SetParameters, "/homemy_sim_base/set_parameters")
         f.node.create_timer(0.1, self.schauen)
 
@@ -338,34 +319,8 @@ class Absturz:
         self.welt.call_async(SetParameters.Request(parameters=[Parameter(name="unplugged", value=ParameterValue(
             type=ParameterType.PARAMETER_STRING, string_value=draussen))]))
 
-    def rechner_steht(self, jetzt, weg):
-        domaene = self.f.node.context.get_domain_id()
-        if not any(programme(domaene, ["drivebase"])):
-            self.fehlt = "drivebase"
-            return
-        self.stehen, self.steht_bis, self.ab = list(rechner_des_roboters(domaene)), jetzt + self.RECHNER_S, weg
-        for pid in self.stehen:
-            os.kill(pid, signal.SIGSTOP)
-        self.f.rek.ereignis(f"Der ganze Rechner im Roboter steht {self.RECHNER_S:.0f} s lang still (Absicht). Niemand schickt einen Stopp.",
-                            quelle="Prüfung")
-
-    def ende(self):
-        """Auch wenn die Fahrt vorher endet: Ein angehaltenes Programm lässt sich nicht beenden."""
-        for pid in self.stehen:
-            try:
-                os.kill(pid, signal.SIGCONT)
-            except OSError:
-                pass
-        self.stehen, self.steht_bis = [], None
-
     def schauen(self):
         jetzt, weg = time.monotonic(), self.f.rek.zustand["travel"]
-        if self.steht_bis and jetzt >= self.steht_bis:
-            self.ende()
-            gerollt = weg - self.ab
-            self.f.rek.ereignis(f"Der Rechner läuft wieder. HomeMY ist inzwischen {100 * gerollt:.0f} cm weit gerollt.",
-                                "schlecht" if gerollt > self.ROLLT else "gut", quelle="Prüfung")
-            self.zu_weit = gerollt if gerollt > self.ROLLT else None
         if self.stecken and jetzt >= self.stecken:
             self.stecken = None
             self.stecker("")
@@ -382,9 +337,6 @@ class Absturz:
                 eintrag[2] = (seit or jetzt) if wann == abschnitt else None
             if weg >= self.weg + float(wann or 1.5) if nach_metern else seit and jetzt - seit >= 3.0:
                 self.offen.remove(eintrag)
-                if name == "rechner":
-                    self.rechner_steht(jetzt, weg)
-                    continue
                 if name.startswith("usb_"):
                     self.stecken = jetzt + self.STECKER_S
                     self.stecker(name.removeprefix("usb_"))
@@ -708,8 +660,6 @@ def zu_ende(f, frist, wohin, dort):
                 break
         if f.rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {f.rek.zustand['touched']}")
-        if f.absturz and f.absturz.zu_weit:
-            raise Gescheitert(f"ohne Rechner {100 * f.absturz.zu_weit:.0f} cm weit gerollt")
         if f.absturz and f.absturz.fehlt:
             raise Gescheitert(f"„{f.absturz.fehlt}“ sollte abstürzen, läuft hier aber nicht")
         if f.absturz and f.status["mission"]["mission"]["state"] == "idle":
@@ -817,8 +767,6 @@ def raum(f, args):
     finally:
         if ausfall:
             ausfall.ende()
-        if f.absturz:
-            f.absturz.ende()
 
 
 def main():
@@ -850,8 +798,7 @@ def main():
                         "Fahrmotors oder Abbruch mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")
     p.add_argument("--menschen", default="", metavar="NAME", help="je Auftrag eine Begegnung aus begegnungen.json oder nichts, mit Komma getrennt")
     p.add_argument("--absturz", default="", metavar="PROGRAMM",
-                   help="je Auftrag ein Programm, das unterwegs abstürzt, ein USB-Stecker, der ganze Rechner oder nichts, mit Komma "
-                        "getrennt; siehe Absturz")
+                   help="je Auftrag ein Programm, das unterwegs abstürzt, oder ein USB-Stecker, oder nichts, mit Komma getrennt; siehe Absturz")
     p.add_argument("--werte", help="andere örtliche Werte statt config/sim_robot_local.yaml")
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
@@ -927,7 +874,7 @@ def main():
             zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
         dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
-        ende, antrieb = f.lage(), json.loads(f.rek.antrieb)
+        ende = f.lage()
         protokoll = Path(stack["log"])
     if gut and args.was == "kartieren":
         shutil.rmtree(lager / "speicher", ignore_errors=True)
@@ -943,7 +890,6 @@ def main():
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
-                          fahrweise=antrieb.get("motion_mode"), spaete_ziele=antrieb.get("late_steps"), laengste_pause_s=antrieb.get("longest_gap_s"),
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
     if not gut and not args.ausfall and griff_ein["zu_spaet"] > ZU_LANGSAM:
         print(f"Der Prüfrechner kam {griff_ein['zu_spaet']}-mal nicht mit. Diese Fahrt sagt nichts über den Roboter.")

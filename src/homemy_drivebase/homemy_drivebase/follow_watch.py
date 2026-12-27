@@ -25,9 +25,6 @@ On a busy computer the answers of one round lay so far apart that a healthy
 motor seemed to have done less than half of its way within 0.12 s, and the order
 ended (GitHub, 2026-12-26). So only the time counts that surely lies between two
 answers.
-
-A motor that drives in short steps (position_steps.py) brakes by itself when its
-next target comes late. From then on nothing is expected of it.
 """
 
 from __future__ import annotations
@@ -59,7 +56,6 @@ class FollowWatch:
             raise ValueError('share must be below 1')
         self.settle_s, self.turns, self.share, self.span_s, self.longest_s = settle_s, turns, share, span_s, longest_s
         self.told_rpm: Deque[Tuple[float, float, float]] = deque()          # time, left, right
-        self.valid_until = math.inf                                         # what was told last
         self.turned: Deque[Tuple[float, float, float, float]] = deque()     # time, left, right in turns, so much earlier or later
 
     def forget(self) -> None:
@@ -67,18 +63,11 @@ class FollowWatch:
 
         self.turned.clear()
 
-    def told(self, now: float, left_rpm: float, right_rpm: float, until: float = math.inf) -> None:
-        """Both motors have confirmed these speeds, or their stop as zeros. ``until``: then they may brake by themselves."""
+    def told(self, now: float, left_rpm: float, right_rpm: float) -> None:
+        """Both motors have confirmed these speeds, or their stop as zeros."""
 
-        self._ran_out(now)
         if not self.told_rpm or self.told_rpm[-1][1:] != (left_rpm, right_rpm):
             self.told_rpm.append((now, left_rpm, right_rpm))
-        self.valid_until = until
-
-    def _ran_out(self, now: float) -> None:
-        if now > self.valid_until:
-            self.told_rpm.append((self.valid_until, 0.0, 0.0))
-            self.valid_until = math.inf
 
     def measured(self, now: float, left_turns: float, right_turns: float, took_s: float = 0.0) -> Optional[str]:
         """The counters of both motors, in turns, read in ``took_s`` with ``now`` in the middle. Returns which motor does not follow,
@@ -86,7 +75,6 @@ class FollowWatch:
 
         if self.turned and now <= self.turned[-1][0]:
             return None
-        self._ran_out(now)
         self.turned.append((now, left_turns, right_turns, took_s / 2.0))
         while len(self.turned) > 1 and now - self.turned[1][0] >= self.longest_s:
             self.turned.popleft()
@@ -95,13 +83,13 @@ class FollowWatch:
         missing = [name for name, index in ((LEFT, 1), (RIGHT, 2)) if not self._follows(now, index)]
         return BOTH if len(missing) == 2 else missing[0] if missing else None
 
-    def stands(self, since: float, wheels: Tuple[int, ...] = (1, 2)) -> bool:
-        """Two answers from after ``since`` show that neither motor turns any more, or only that of the left (1) or right (2) wheel."""
+    def stands(self, since: float) -> bool:
+        """Two answers from after ``since`` show that neither motor turns any more."""
 
         if len(self.turned) < 2 or self.turned[-2][0] < since:
             return False
-        before, after = self.turned[-2], self.turned[-1]
-        return all(abs(after[i] - before[i]) / (after[0] - before[0]) * 60.0 < STANDS_RPM for i in wheels)
+        (then, *before), (now, *after) = self.turned[-2], self.turned[-1]
+        return all(abs(b - a) / (now - then) * 60.0 < STANDS_RPM for a, b in zip(before[:2], after[:2]))
 
     def _follows(self, now: float, index: int) -> bool:
         """Over the shortest time that is long enough. One that stood still long ago and turns now is not to blame."""

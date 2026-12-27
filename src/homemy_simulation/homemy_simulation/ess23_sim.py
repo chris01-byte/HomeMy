@@ -8,31 +8,23 @@ to the bytes on the bus.
 
 Modelled, following the registers the Amadeus driver was proven with:
 
-- FC03 (read holding registers), FC06 and FC16 (write one or several
-  registers), CRC-16;
+- FC03 (read holding registers) and FC06 (write single register), CRC-16;
 - speed setpoint 0x001D (signed rpm), start impulse and stop on 0x0027,
   ramp registers 0x001E/0x001F/0x0020 (stored; what they do is simulated by
   ``Ess23Motor.advance``, used when the test stand has ``motor_ramps`` on);
-- the way to an absolute position: ramps 0x0021/0x0022, speed 0x0023 without a
-  sign, position 0x0024/0x0025, and 0x000D on 0x0027: go there and forget the
-  way that you are on (manual V1.0, PDF p. 13 to 16 and 70);
 - absolute position 0x000A/0x000B (32 bit, word order from 0x0019) and
   actual speed 0x000C, read as one block;
 - segment 0x0011, word order 0x0019, encoder resolution 0x0101;
 - a loss of the motor power, see ``Ess23Bus.set_power``;
 - the failure of one motor, see ``Ess23Bus.set_fault``.
 
-Like a real motor, a simulated one has no watchdog: it keeps its last speed
-until it is told to stop, on the way to a position it stops there, and without
-power it forgets its ramps (all measured on a real one on a table, 2026-12-26,
-tools/radmotortest). What a real one does with a new speed or a new direction
-on such a way is not measured. Here it gets from the speed that it has to the
-new one within the ramp time.
+Like a real motor, a simulated one has no watchdog: it keeps its last setpoint
+until it is told to stop, and without power it forgets its ramps (both measured
+on a real one on a table, 2026-12-26, tools/radmotortest).
 """
 
 from __future__ import annotations
 
-import math
 import os
 import select
 import threading
@@ -40,7 +32,7 @@ import time
 import tty
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional
 
 REG_POSITION = 0x000A
 REG_SPEED = 0x000C
@@ -50,10 +42,6 @@ REG_SETPOINT = 0x001D
 REG_ACCEL = 0x001E
 REG_DECEL = 0x001F
 REG_START_SPEED = 0x0020
-REG_WAY_ACCEL = 0x0021
-REG_WAY_DECEL = 0x0022
-REG_WAY_SPEED = 0x0023
-REG_TARGET = 0x0024             # two words
 REG_COMMAND = 0x0027
 REG_RESOLUTION = 0x0101
 # How the real motor follows its setpoint, measured on Amadeus (roboter_ws, tools/kartierung/antriebsmodell.py
@@ -61,14 +49,12 @@ REG_RESOLUTION = 0x0101
 RAMP_DEFAULT_MS = 100
 # What the registers hold after the motors were switched on. Read from the motors of Amadeus (roboter_ws, docs/PROJECT_MEMORY.md,
 # 2026-07-28 and 2026-08-13); an 800 written before was gone.
-FACTORY = {REG_ACCEL: RAMP_DEFAULT_MS, REG_DECEL: RAMP_DEFAULT_MS, REG_START_SPEED: 30, REG_WAY_ACCEL: RAMP_DEFAULT_MS,
-           REG_WAY_DECEL: RAMP_DEFAULT_MS, REG_WAY_SPEED: 60, REG_TARGET: 0, REG_TARGET + 1: 0}
+FACTORY = {REG_ACCEL: RAMP_DEFAULT_MS, REG_DECEL: RAMP_DEFAULT_MS, REG_START_SPEED: 30}
 MOTOR_LATENCY_S = 0.09          # Amadeus: 0.13 s from command to motion, of which about 0.04 s are the driver
 ALARM, CUT = "alarm", "cut"
 FAULTS = ("", ALARM, CUT)
 BRAKE_SHARE = 0.12              # share of the distance to the real speed that counts when braking (assumed there)
 COMMAND_START = 0x0002
-COMMAND_GO_TO = 0x000D          # bit 0: to a position, bit 2: an absolute one, bit 3: now, whatever it is doing
 COMMAND_STOP = 0x0100
 
 EXCEPTION_ILLEGAL_FUNCTION = 0x01
@@ -95,17 +81,6 @@ def signed16(word: int) -> int:
     return word - 0x10000 if word & 0x8000 else word
 
 
-@dataclass(frozen=True)
-class Way:
-    """The way to a position, with everything that the registers held when it was told to go."""
-
-    target: int                 # counts, signed
-    forwards: bool              # as it was told: the counts go up
-    top_rpm: float
-    accel_ms: int
-    decel_ms: int
-
-
 @dataclass
 class Ess23Motor:
     """Registers and state of one simulated motor."""
@@ -126,23 +101,13 @@ class Ess23Motor:
     latency_s: float = MOTOR_LATENCY_S
     turning_rpm: float = 0.0        # speed the motor really has, see ``advance``
     fault: str = ""                 # one of FAULTS, see ``Ess23Bus.set_fault``
-    way: Optional[Way] = None       # as told
-    _way: Optional[Way] = None      # on which it is
-    _at: float = 0.0                # and where on it, in counts
     _goal: float = 0.0
     _rate: float = 0.0
     _time: Optional[float] = None
     _pending: deque = field(default_factory=deque)
 
     def target_rpm(self) -> float:
-        if self.fault == ALARM:
-            return 0.0
-        if self.way is not None:
-            rest = self.way.target - self.counts()
-            if (rest if self.way.forwards else -rest) <= 2:
-                return 0.0
-            return self.way.top_rpm if self.way.forwards else -self.way.top_rpm
-        return float(self.setpoint_rpm) if self.running else 0.0
+        return float(self.setpoint_rpm) if self.running and self.fault != ALARM else 0.0
 
     def advance(self, now: float) -> float:
         """Speed of the motor at ``now`` (time.monotonic), following its ramps.
@@ -157,67 +122,24 @@ class Ess23Motor:
             self._time = now
         if self.fault == ALARM:
             self._pending.clear()
-            self._time, self._goal, self._rate, self.turning_rpm, self._way = now, 0.0, 0.0, 0.0, None
+            self._time, self._goal, self._rate, self.turning_rpm = now, 0.0, 0.0, 0.0
             return 0.0
         while self._pending and self._pending[0][0] + self.latency_s <= now:
-            at, order = self._pending.popleft()
+            at, goal = self._pending.popleft()
             self._run(max(self._time, at + self.latency_s))
-            self._take(order, now)
+            if goal == self._goal:
+                continue
+            step = abs(goal - self._goal)
+            if abs(goal) > abs(self._goal):
+                ramp = self.stored[REG_ACCEL]
+            else:
+                ramp = self.stored[REG_DECEL]
+                step = max(step, BRAKE_SHARE * abs(goal - self.turning_rpm))
+            self._rate, self._goal = step / max(1, ramp) * 1000.0, goal
         self._run(now)
         return self.turning_rpm
 
-    def _take(self, order: Union[float, Way], now: float) -> None:
-        """A new speed or a new way begins."""
-
-        if isinstance(order, Way):
-            self._at, self._way = self.counts() - self.turning_rpm / 60.0 * self.segment * (now - self._time), order
-            self._goal = math.copysign(order.top_rpm, order.target - self._at)
-            faster = self._goal * self.turning_rpm >= 0.0 and abs(self._goal) > abs(self.turning_rpm)
-            self._rate = abs(self._goal - self.turning_rpm) / max(1, order.accel_ms if faster else order.decel_ms) * 1000.0
-            return
-        self._way = None
-        if order == self._goal:
-            return
-        step = abs(order - self._goal)
-        if abs(order) > abs(self._goal):
-            ramp = self.stored[REG_ACCEL]
-        else:
-            ramp = self.stored[REG_DECEL]
-            step = max(step, BRAKE_SHARE * abs(order - self.turning_rpm))
-        self._rate, self._goal = step / max(1, ramp) * 1000.0, order
-
-    def _run_to_the_target(self, until: float) -> None:
-        """At its top speed, and slower in time to stand there. Past it, it turns round."""
-
-        way, per_s = self._way, self.segment / 60.0         # counts per second at 1 rpm
-        brakes = way.top_rpm / max(1, way.decel_ms) * 1000.0
-        while self._time < until:
-            rest, speed = way.target - self._at, self.turning_rpm
-            if abs(speed) == way.top_rpm and speed * rest > 0.0:                    # evenly, until it has to brake
-                evenly = (abs(rest) / per_s - way.top_rpm / brakes * way.top_rpm / 2.0) / way.top_rpm
-                if evenly > 0.001:                                                  # a tiny step would never end: the time would not move
-                    dt = min(evenly, until - self._time)
-                    self._at, self._time = self._at + speed * per_s * dt, self._time + dt
-                    continue
-            dt = min(0.001, until - self._time)
-            allowed = math.sqrt(2.0 * brakes * abs(rest) / per_s)
-            goal = math.copysign(min(way.top_rpm, allowed), rest)
-            if allowed <= abs(speed) <= way.top_rpm and speed * rest > 0.0:
-                self.turning_rpm = goal                                             # it brakes in front of the target
-            else:
-                change = (self._rate if speed * rest > 0.0 else max(self._rate, brakes)) * dt
-                self.turning_rpm = goal if abs(goal - speed) <= change else speed + math.copysign(change, goal - speed)
-            if abs(rest) <= 0.5 and abs(self.turning_rpm) <= brakes * 0.003:
-                self._at, self.turning_rpm, self._goal, self._way = float(way.target), 0.0, 0.0, None
-                self.way = None if self.way is way else self.way
-                break
-            self._at, self._time = self._at + self.turning_rpm * per_s * dt, self._time + dt
-        self._time = max(self._time, until)
-
     def _run(self, until: float) -> None:
-        if self._way is not None:
-            self._run_to_the_target(until)
-            return
         change = self._rate * max(0.0, until - self._time)
         self._time = max(self._time, until)
         gap = self._goal - self.turning_rpm
@@ -226,7 +148,7 @@ class Ess23Motor:
     def lose_power(self) -> None:
         """Stand still, count from zero, and forget everything that was written."""
 
-        self.setpoint_rpm, self.running, self.stored, self.way, self._way = 0, False, dict(FACTORY), None, None
+        self.setpoint_rpm, self.running, self.stored = 0, False, dict(FACTORY)
         self.fault = CUT if self.fault == CUT else ""       # switching off and on ends an alarm, it mends no wire
         self._pending.clear()
         self._goal = self._rate = self.turning_rpm = 0.0
@@ -262,7 +184,7 @@ class Ess23Motor:
             return self.resolution
         if address == REG_SETPOINT:
             return self.setpoint_rpm & 0xFFFF
-        if address == REG_COMMAND or address in FACTORY:
+        if address in (REG_ACCEL, REG_DECEL, REG_START_SPEED, REG_COMMAND):
             return self.stored.get(address, 0)
         return None
 
@@ -274,28 +196,16 @@ class Ess23Motor:
             return True
         if address == REG_COMMAND:
             self.stored[address] = value
-            if value == COMMAND_GO_TO:
-                self.running = False
-                if self.fault != ALARM:
-                    self.way = self._told_way()
-                    self._pending.append((time.monotonic(), self.way))
-                return True
             if value == COMMAND_START:
-                self.running, self.way = self.fault != ALARM, None
+                self.running = self.fault != ALARM
             elif value == COMMAND_STOP:
-                self.running, self.way = False, None
+                self.running = False
             self._pending.append((time.monotonic(), self.target_rpm()))
             return True
-        if address in FACTORY:
+        if address in (REG_ACCEL, REG_DECEL, REG_START_SPEED):
             self.stored[address] = value
             return True
         return False
-
-    def _told_way(self) -> Way:
-        first, second = self.stored[REG_TARGET], self.stored[REG_TARGET + 1]
-        word = first << 16 | second if self.high_word_first else second << 16 | first
-        target = word - (1 << 32) if word >> 31 else word
-        return Way(target, target > self.counts(), float(self.stored[REG_WAY_SPEED]), self.stored[REG_WAY_ACCEL], self.stored[REG_WAY_DECEL])
 
 
 class Ess23Bus:
@@ -328,7 +238,7 @@ class Ess23Bus:
         alarm: It has switched itself off, for example because of too much current. It still answers and takes every
                command, but it stands still, and the gear holds the wheel. Only switching the power off and on ends that
                (ESS23-RS user manual V1.0, page 12), or "" here.
-        cut:   Its wire to the bus is broken. It hears and answers nothing, and keeps its last speed or stops at its last target.
+        cut:   Its wire to the bus is broken. It hears and answers nothing, and keeps its last speed.
         """
 
         if fault not in FAULTS:
@@ -337,7 +247,7 @@ class Ess23Bus:
             motor = self.motors[motor_id]
             motor.fault = fault
             if fault == ALARM:
-                motor.running, motor.way = False, None
+                motor.running = False
 
     def feed(self, data: bytes) -> bytes:
         """Add received bytes; return the bytes to send back."""
@@ -348,16 +258,12 @@ class Ess23Bus:
         self._buffer += data
         out = b""
         while len(self._buffer) >= 8:
-            # Only FC16 is longer: the seventh byte says by how much.
-            length = 9 + self._buffer[6] if self._buffer[1] == 0x10 else 8
-            if len(self._buffer) < length:
-                break
-            frame = self._buffer[:length]
-            if crc16(frame[:-2]) != (frame[-2] | frame[-1] << 8):
+            frame = self._buffer[:8]
+            if crc16(frame[:6]) != (frame[6] | frame[7] << 8):
                 self.crc_errors += 1
                 self._buffer = self._buffer[1:]  # resynchronise
                 continue
-            self._buffer = self._buffer[length:]
+            self._buffer = self._buffer[8:]
             out += self._handle(frame)
         return out
 
@@ -382,13 +288,6 @@ class Ess23Bus:
             if function == 0x06:
                 if not motor.write(address, value):
                     return with_crc(bytes((motor_id, 0x86, EXCEPTION_ILLEGAL_ADDRESS)))
-                return with_crc(frame[:6])
-            if function == 0x10:
-                # A block over a register that does not exist is refused as a whole, such as 0x0023 to 0x0027: there is no 0x0026.
-                if not 1 <= value <= 123 or frame[6] != 2 * value or any(motor.read(address + i) is None for i in range(value)):
-                    return with_crc(bytes((motor_id, 0x90, EXCEPTION_ILLEGAL_ADDRESS)))
-                for i in range(value):
-                    motor.write(address + i, frame[7 + 2 * i] << 8 | frame[8 + 2 * i])
                 return with_crc(frame[:6])
         return with_crc(bytes((motor_id, function | 0x80, EXCEPTION_ILLEGAL_FUNCTION)))
 

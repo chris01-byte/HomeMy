@@ -45,25 +45,7 @@ Ein ESS23-RS dreht mit der zuletzt befohlenen Drehzahl weiter, bis er einen Stop
 - **Der Wächter schreibt auf, welcher Motor sich gedreht hat und den Stopp nicht bestätigt** (im Arbeitsspeicher, der Ort steht als `stop_note` in derselben Meldung). Mit PMU trennt die Bewegungsfreigabe den Motorstrom nur dann, denn erhobene Arme fallen dabei. Der nächste Treiber liest es auch und meldet so einen Motor als `cannot_stop`, bis er ihn angehalten hat.
 - **Das Startprofil startet den Treiber nach 0,2 s neu.** Er weiß, wie weit der Roboter ohne ihn gerollt ist: Der Zählerstand steht in einer Datei im Arbeitsspeicher, und die Motoren zählen weiter.
 
-Fällt der USB-Adapter oder der Rechner aus, während der Roboter mit Drehzahlen fährt, hält ihn die Software nicht an. Reißt nur die Busleitung eines Motors, hält der Treiber den anderen an, und der Roboter dreht sich weiter, auch ohne Fahrbefehl. Dann bleibt der Not-Halt-Schalter. Mit PMU lässt die Bewegungsfreigabe in beiden Fällen sofort den Motorstrom abschalten (`contracts/ros/motion-gate.md`, Regel 8). Eine Abschaltung bei Kommunikationsausfall kennt das Handbuch der Motoren nicht.
-
-## Kurze Schritte: Räder, die von selbst stehen bleiben
-
-Mit `motion_mode: steps` schließt sich diese Lücke ([Entscheidung](../../docs/decisions/2026-12-26-short-steps.md)). Die Simulation fährt so. **Ausgeliefert ist `speed`,** bis der Versuch mit aufgebockten Rädern bestanden ist ([Anleitung](../../docs/runbooks/first-bring-up.md), 7.2, Schritt 11).
-
-- Alle 0,10 bis 0,12 s bekommt jeder Motor sein Tempo und ein Ziel 0,35 s voraus (FC16 ab 0x0023) und danach den Befehl, sofort dorthin zu fahren (0x0027 = 0x000D). Kommt das nächste rechtzeitig, dreht er gleichmäßig weiter. Bleibt es aus, bremst er nach 0,30 s und steht nach 0,40 s, bei 0,12 m/s nach 4 cm (`position_steps.py`).
-- Soll ein Rad langsamer werden, kommt der Bremsweg dazu, gerechnet vom schnellsten Tempo der letzten 0,2 s. Sonst läge das Ziel zu nah, und der Motor führe darüber hinaus und zurück.
-- Soll ein Rad andersherum drehen, hält es erst an und fährt neu los, sobald der Encoder zeigt, dass es steht: 0,15 bis 0,2 s später. Würde das andere allein den Roboter falsch drehen, etwa vom Drehen ins Geradeaus, wartet es mit. Bei kleinen Tempi (unter 57 mm/s) wartet niemand: Der Schwenk wäre kaum größer als mit Drehzahlen, und HomeMY ruckte nur.
-- Antwortet ein Motor nicht auf den Halt, gilt er nur so lange als `cannot_stop`, bis er an seinem letzten Ziel stehen muss.
-- Ein Nullbefehl geht sofort als Halt hinaus. Der Weg bis zum Stillstand ist derselbe wie mit Drehzahlen: bei 0,15 m/s im Mittel 2,3 cm, höchstens 2,6 cm.
-- Kommt ein Ziel so spät, dass der Motor schon gebremst haben kann, zählt `late_steps` in `/homemy/drivebase/state_json` hoch. Der Vergleich mit den Encodern (`follow_watch.py`) erwartet von da an nichts mehr von ihm.
-
-| Was ausfällt | Drehzahlen | Schritte |
-| --- | --- | --- |
-| Der ganze Rechner, 3 s lang bei 0,12 m/s | 35,5 cm und weiter | 2,8 cm |
-| Das Datenkabel, 1 s lang bei 0,10 m/s | 12,8 cm | 2,7 cm |
-| Der Treiber hängt, 0,10 m/s | 8,5 cm (Wächter) | 2,5 cm |
-| Der Treiber stürzt ab, 0,10 m/s | 1,8 cm (Wächter) | 2,0 cm (Wächter) |
+Fällt der USB-Adapter oder der Rechner aus, während der Roboter fährt, hält ihn die Software weiterhin nicht an. Reißt nur die Busleitung eines Motors, hält der Treiber den anderen an, und der Roboter dreht sich weiter, auch ohne Fahrbefehl. Dann bleibt der Not-Halt-Schalter. Mit PMU lässt die Bewegungsfreigabe in beiden Fällen sofort den Motorstrom abschalten (`contracts/ros/motion-gate.md`, Regel 8). Eine Abschaltung bei Kommunikationsausfall kennt das Handbuch der Motoren nicht. Kurze Positionsschritte enden dagegen von selbst; ob der Treiber darauf umgestellt wird, entscheidet der Projektinhaber (`docs/decisions/2026-12-25-arms-go-down-first.md`, Schritt 2).
 
 ## Inbetriebnahme in Stufen
 

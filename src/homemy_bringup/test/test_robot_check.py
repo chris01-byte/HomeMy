@@ -63,8 +63,6 @@ def test_what_is_wrong_is_said_in_words():
     assert "Der rechte Motor hat nicht mitgedreht" in lines({"drive": dict(drive, ready=True, motor_fault="right")})["Antrieb"]
     assert "Beide Motoren haben nicht mitgedreht" in lines({"drive": dict(drive, ready=True, motor_fault="both")})["Antrieb"]
     assert "losgelassen" in lines({"drive": dict(drive, ready=True, wait_for_zero=True)})["Antrieb"]
-    assert lines({"drive": dict(drive, ready=True, motion_mode="steps")})["Antrieb"] == "bereit, fährt in kurzen Schritten"
-    assert lines({"drive": dict(drive, ready=True, motion_mode="speed")})["Antrieb"] == "bereit"
     assert "Nullpunkt" in lines({"imu": {"ready": True}, "yaw": {"ready": False, "reason": "learning_bias"}})["Lagesensor"]
     assert lines({}, link=False)["Controller"] == "wird NICHT gehört"
 
