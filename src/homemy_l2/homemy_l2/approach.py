@@ -25,6 +25,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from .space import SpaceBeside
 from .zones import AXLE, SWING
 
 SHOULDER = 0.26                 # m, the J1 axes beside the robot's centre
@@ -188,6 +189,7 @@ class TableApproach:
         self.out_of_reach = False               # gave up because the arm cannot reach the object from here
         self.height = None                      # m, measured at the first stop
         self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it does not look for that
+        self.space = SpaceBeside()              # what it has seen beside its place on the way
         self.history = []                       # (time, state, why) for people and reports
 
     @classmethod

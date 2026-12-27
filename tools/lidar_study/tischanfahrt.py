@@ -98,6 +98,7 @@ class Fahrt:
         self.trugbild = math.radians(trugbild)  # so schief sieht die Kante aus, solange er weiter als 0,6 m weg ist
 
     def _kante(self, stamp, points, where):
+        self.anfahrt.space.on_way(points, where)
         view, self.finder.measured = self.anfahrt.view(where), self.anfahrt.height
         kante, warum = self.finder.add(stamp, points, where, view)
         if kante and kante.distance > 0.6:
@@ -161,6 +162,9 @@ def aufgabe(auftrag):
                     schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history], hoehe=f.hoehe, soll=a.stand)
     if a.state == 'stands at the table':
         f.phase = 'greifen'
+        # Was der Arm über den Platz neben dem Roboter hört, und wie viel dort in Wahrheit ist, neben der Mitte des Roboters
+        platz, warum = a.space.look(r.believed, a.errors(r.believed)[0]).space()
+        ergebnis['platz'] = [round(v, 3) for v in platz] if platz else warum
         # An Tischen hält der Arm mal still und mal nicht, das hängt davon ab, ob er dort freien Platz gesehen hat.
         hoch = next((GRIFFE[h] for h in sorted(GRIFFE) if f.hoehe > 0.79 and h > f.hoehe - 0.03 or seed % 2 and h > f.hoehe - 0.01), None)
         # Aus einem Fach greift er jedes Mal anders, das rechnet das Arm-Repository. Hier bleibt der Arm dann hängen.

@@ -16,13 +16,14 @@ from conftest import BODY_MODEL
 try:
     import rclpy
     from action_msgs.msg import GoalStatus
-    from geometry_msgs.msg import PoseStamped, TransformStamped, Twist
+    from geometry_msgs.msg import PolygonStamped, PoseStamped, TransformStamped, Twist
     from nav2_msgs.action import DockRobot, UndockRobot
     from rclpy.action import ActionClient
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.node import Node
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
+    from sensor_msgs.msg import PointCloud2
     from std_msgs.msg import Bool, Header, String
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
@@ -33,10 +34,12 @@ from homemy_l2.approach import Seen
 from homemy_l2.drive import VirtualRobot
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.edge_node import SURFACE, SURFACE_QOS
-from homemy_l2.filter_node import cloud_message
+from homemy_l2.filter_node import cloud_message, seconds
 from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, room, table
+from test_edge import clouds
+from test_space import STAND, at, beside, come
 
 SMOOTHED = (0.12, 0.05, 0.25), (0.12, 0.30, 0.30, 0.60)     # velocity_smoother in nav2.yaml: speeds, and how fast they change
 
@@ -307,6 +310,39 @@ def test_without_the_rule_of_the_arm_it_does_what_it_did_before(caller, arm, mon
     c.ask()
     c.spin(lambda: c.node.run)
     assert c.node.run.stand == 0.28
+
+
+def test_tells_the_arm_how_much_room_is_beside_the_robot(caller):
+    """A cupboard door stands open on the right. The arm asks once it stands, and counts what was measured after that."""
+    scene, c, told, why = table(0.0) + beside("door", 0.55, -1), caller(), [], []
+    c.me.create_subscription(String, "l2/table_space/state", lambda m: why.append(m.data), 10)
+    c.spin(lambda: why and why[-1] == "stands at no table to which it has driven itself")
+    way, now = come(scene, edge=(-1.0 + STAND, 0.0)), clouds(at(-STAND, scene), number=8)
+    c.node.stands = (-1.0, 0.0, 0.0), STAND, way
+    pub, asked = c.me.create_publisher(PointCloud2, "l2/surroundings", 5), time.time()
+    c.me.create_subscription(PolygonStamped, "l2/table_space", told.append, 10)
+    c.spin(pub.get_subscription_count)
+
+    def look(x, number):
+        """So many clouds, the robot standing at x."""
+        for points in (now * 3)[:number]:
+            stamp = time.time()
+            c.position(x, 0.0, 0.0, stamp)
+            pub.publish(cloud_message(points, "base_footprint", to_stamp(stamp)))
+            end = time.monotonic() + 0.06
+            c.spin(lambda: time.monotonic() > end, odometry=False)
+
+    look(-1.0, 12)
+    assert len(told) >= 3 and why[-1] == "ok" and all(seconds(m.header.stamp) >= asked and m.header.frame_id == "base_footprint" for m in told)
+    x, y = zip(*((p.x, p.y) for p in told[-1].polygon.points))
+    assert len(x) == 4 and max(y) == pytest.approx(0.80) and 0.52 < -min(y) <= 0.55
+    assert max(x) == pytest.approx(STAND) and min(x) == pytest.approx(-0.41, abs=0.03)
+    before = len(told)
+    look(-0.96, 8)                                  # nobody knows what is beside it there
+    assert why[-1] == "the robot has moved" and len(told) <= before + 1
+    c.ask()
+    c.spin(lambda: c.node.goal)
+    assert c.node.stands is None and not c.node.asked
 
 
 def test_a_full_disk_does_not_end_an_order(caller, monkeypatch):

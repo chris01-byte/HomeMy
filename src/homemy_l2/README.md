@@ -22,6 +22,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
+| `space.py` | how much room the arms have beside the robot in front of a table; no ROS |
 | `zones.py` | stop zones from speed, reaction and braking |
 | `governor.py`, `governor_node.py` | slows the robot down in front of obstacles |
 | `latch.py`, `latch_node.py` | keeps the robot stopped after a stop or fault and lets it help itself |
@@ -174,6 +175,14 @@ board was found in 368 of 384 measurements.
 
 While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.
 For the last centimetres the robot should creep or stand.
+
+## Room beside the robot at a table
+
+`l2/table_space` tells the arm how far it is free to the left and to the right in front of the edge
+([contract](../../contracts/ros/table-approach.md#room-beside-the-robot)). It comes from `table_approach`, which has the clouds
+of the way: at the table the L2 sees nothing beside the shoulders and behind them, but from half a metre further back all of that
+lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves them with the odometry, and counts for places of
+5 cm how many rays ended there and how many went on. Only what a ray has passed is free.
 
 ## Table approach
 

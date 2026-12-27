@@ -17,6 +17,8 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none. If something behind the robot leaves no more room, such a table counts as left from 0.47 m on, enough to turn with hanging arms. Once it has succeeded the table is forgotten |
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
 | `/table_approach/surface` | `geometry_msgs/PoseStamped` in `odom`, latched | the surface at which the robot stands or that it has left last: a point of its edge, z its measured height. Empty frame: none. `l2/table_edge` then measures only this one, so that in a shelf the arm gets the same board |
+| `/l2/table_space` | `geometry_msgs/PolygonStamped` in `base_footprint`, while the robot stands there and somebody listens | how much room the arms have beside the robot, see below; the arm's `flaeche/platz` |
+| `/l2/table_space/state` | `std_msgs/String`, the same | `ok`, or why nothing is said about the room |
 | `/table_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch: a table stands right ahead, so the robot has come straight |
 
 Goal of `/table_approach`:
@@ -51,6 +53,17 @@ A goal is refused while another one is running, and while no order is active.
 5. **The arm** hangs or stands in "camera front" on the way in. On the way back it hangs, stands in "carry at the table", or keeps still as it has lifted the object, at least 4 cm above the surface; above 0.79 m only that, for in the other pose the gripper would be inside the worktop. It keeps still until `/table_leave` has succeeded. **Success of `/table_approach` means that the way back is straight, up to at least 0.60 m before the edge:** the object moves aside by less than 1 cm (calculated). Where the way turns, `/table_leave` has succeeded. If there is no more room behind the robot, `/table_leave` succeeds from 0.60 m on; what the arm holds may then still be above the surface, so before it moves to "carry" it checks the distance in `l2/table_edge`. Whoever calls makes sure of all this.
 6. **If the arm then sees the object somewhere else than reported** and cannot reach it from there (`nicht_erreichbar` or `zugestellt` in its `arm/griff`): `/table_leave`, and `/table_approach` once more with the place that it has measured. The arm names it in the field `ort`, in `base_footprint`; its `z` is the height of the surface, as here. That is right only while the robot stands there, so convert it before `/table_leave`, for example to `odom`. The robot chooses its distance anew. This should be rare: calculated for a place that is known to 5 cm, the first distance fits in 94 to 99 of 100 cases.
 7. **Ask again if nothing is heard.** After a crash the program comes back without the goal and cannot say so. Asked for the result once more, it answers with `STATUS_UNKNOWN`. `homemy_mission` asks after 5 s without a word, then calls `/table_leave` and starts over, once per order.
+
+## Room Beside the Robot
+
+In front of a table the arm swings up to 45 cm outwards, and it has no eyes for what stands there. `/l2/table_space` tells it (agreed with the arm session on 2026-12-27, arm repository, `contracts/flaeche.md`):
+
+- **Four corners of a rectangle.** Up to there it is free, from 0.40 to 1.45 m above the floor: to the left, to the right, ahead to the edge, and back to 0.4 m behind the shoulders, for the arm is there when the robot has driven back. 0.80 m beside the robot's centre is as far as it looks and means "at least so much".
+- **Free is only what the L2 has looked through.** What lies beside the shoulders and behind them it has seen on the way there. If the approach began closer than about 0.95 m, the rear corners are nearer: 0.2 to 0.26 m from a start at 0.75 m. If too little was seen, nothing is sent, never a guess. `/l2/table_space/state` says why.
+- **The stamp** is that of the last cloud. Ahead of the shoulders it goes on looking, and the rectangle shrinks when something comes. Ask while the arms hang; an arm in front hides what stands beside it.
+- **Nothing is sent** at a table to which a person has driven the robot, after this program or everything was started again, after `/table_leave`, and when somebody has moved the robot.
+
+It does not see glass, nor what hangs only above 1.45 m, nor what comes after the robot beside or behind its shoulders. Closed doors beside the board and their handles stand up to 9 cm in front of the edge and are not in it.
 
 ## Commands
 
