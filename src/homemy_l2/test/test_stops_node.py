@@ -231,7 +231,8 @@ def test_the_robot_stands_when_the_program_ends_in_the_middle_of_a_drive(thumb, 
             thumb.press(0, 0.0)
         program.wait(20)
         end = time.monotonic() + 20.0
-        while left := [line for pid, line in children(1).items() if pid in others]:
+        # Without a command line it has ended already: process 1 of GitHub's container never collects such orphans.
+        while left := [line for pid, line in children(1).items() if pid in others and any(line)]:
             assert time.monotonic() < end, left
             time.sleep(0.2)
         # Killed, it could not give the pad back, and nothing moves until the software of the robot is started again.
