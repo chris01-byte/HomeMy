@@ -10,6 +10,7 @@ DESIGN_CAPACITY_AH = 17.5          # BAT-001, 10S7P
 # diagnostic_msgs/DiagnosticStatus levels
 OK, WARN, ERROR, STALE = 0, 1, 2, 3
 SEVERITY_LEVEL = [OK, WARN, ERROR, ERROR, ERROR]   # info, warnung, stopp, fehler, abschalten
+ARMS_FREE_S = 0.5                 # an arm that has been silent for longer is not free
 PERMIT_LOOP_OPEN = 5               # inhibit bit PERMIT_LOOP (contracts/hardware/pmu-can-interface.md)
 
 
@@ -32,6 +33,11 @@ def battery(snapshot):
             (STATUS_DISCHARGING if not math.isnan(current) and current < 0 else STATUS_NOT_CHARGING),
             "power_supply_health": HEALTH_UNKNOWN, "power_supply_technology": TECHNOLOGY_LION,
             "present": bool(snapshot.get("connected")), "location": "main"}
+
+
+def arms_free(arms, now):
+    """Every arm has said so within the last 0.5 s; arms: (free, when) of each (contracts/hardware/pmu-arms-hold.md)."""
+    return all(free and now - at <= ARMS_FREE_S for free, at in arms)
 
 
 def emergency_stop(snapshot):
@@ -69,9 +75,8 @@ def diagnostic(snapshot):
               ("motion_bus_v", "" if m.get("motion_v") is None else f"{m['motion_v']:.2f}"),
               ("inhibit_bits", ",".join(str(b) for b in st.get("inhibit_bits", []))),
               ("estop_seq", "" if snapshot.get("estop_seq") is None else str(snapshot["estop_seq"])),
-              # for the drive driver (contracts/hardware/pmu-arms-hold.md)
-              ("base_lock", snapshot.get("base_lock") or ""),
-              ("base_lock_seq", "" if snapshot.get("base_lock_seq") is None else str(snapshot["base_lock_seq"]))]
+              # contracts/hardware/pmu-arms-hold.md: have wheels and lift power; do the arms keep theirs if the computer fails
+              ("drive_power", snapshot.get("drive_power") or ""), ("hold", snapshot.get("hold") or "")]
     return level, f"{st['pmu_state_text']}, Antriebe {st['motion_text']}", values
 
 

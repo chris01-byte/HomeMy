@@ -9,8 +9,8 @@
 #define PMU_MEAS_INVALID INT32_MIN
 #define PMU_ADC_OVERRANGE INT32_MAX  /* converter at its upper end (raw 4095): open sensor or voltage above the range */
 
-/* Component values of board Rev A4. Rev A3 differs (1/23, 10 kOhm, no VBUS factor): never run this firmware there. */
-#define PMU_BUS_DIVIDER_E3 31653     /* SYS_BUS_ADC / MOTION_BUS_ADC: 1/31.653 with the 100 kOhm ADC load */
+/* Component values of boards Rev A4 and A5. Rev A3 differs (1/23, 10 kOhm, no VBUS factor): never run this firmware there. */
+#define PMU_BUS_DIVIDER_E3 31653     /* SYS_BUS_ADC, MOTION_BUS_ADC, DRIVE_BUS_ADC: 1/31.653 with the 100 kOhm ADC load */
 #define PMU_NTC_SUPPLY_MV 3300       /* NTC dividers are fed from V3V3 */
 #define PMU_NTC_PULLUP_OHM 47000     /* R260, R261, R324 */
 #define PMU_NTC_SHORT_MV 10          /* below: sensor shorted (bank sensor J15 at 150 degC: 14 mV) */
@@ -22,6 +22,7 @@ typedef struct {
     int32_t batt_mv;     /* INA228 bus voltage */
     int32_t batt_ma;     /* INA228 current, positive = out of the battery */
     int32_t sys_mv, motion_mv;
+    int32_t drive_mv;    /* behind the switch for wheels and lift */
     int32_t motion_ma;   /* IMON */
     int32_t charge_ma;   /* Hall sensor, positive = into the battery */
     int32_t th20_dc, th21_dc, j15_dc, ina_dc;

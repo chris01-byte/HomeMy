@@ -9,10 +9,10 @@ Owner: project owner. Purpose: keep enough data on the PMU itself to analyse a s
 | Part | Content | Size |
 |---|---|---|
 | Event log | one 32-byte entry per event, with measured values (`pmu-can-interface.md`, "Event Log Entry") | 64 KiB flash, 2048 entries |
-| Fault recordings | the last 10 s at 10 ms and the last 120 s at 100 ms before and after a trigger | up to 52 864 bytes each; 16 slots of 64 KiB flash |
+| Fault recordings | the last 10 s at 10 ms and the last 120 s at 100 ms before and after a trigger | up to 57 264 bytes each; 16 slots of 64 KiB flash |
 | Trend | one 32-byte entry per `rec_trend_period_s` with minimum, mean and maximum values | 1 MiB flash, 32 768 entries: about 91 h of operation at 10 s, about 23 days at 60 s |
 
-RAM: the two rings of the fault recorder take 52 800 bytes. The ESP32-S3-WROOM-1-N8 has 8 MiB flash and no PSRAM; the planned flash layout leaves about 1.8 MiB free (`firmware/pmu-esp32/README.md`).
+RAM: the two rings of the fault recorder take 57 200 bytes. The ESP32-S3-WROOM-1-N8 has 8 MiB flash and no PSRAM; the planned flash layout leaves about 1.8 MiB free (`firmware/pmu-esp32/README.md`).
 
 ## Fault Recordings
 
@@ -26,8 +26,8 @@ Image: 64-byte header, then the fast block, then the slow block, each oldest sam
 | Header bytes | Field |
 |---|---|
 | 0–3 | magic "PMUR" (0x52554D50) |
-| 4–5 | format 1 |
-| 6–7 | sample size 24 |
+| 4–5 | format 2; format 1 (firmware for board A4) has samples of 24 bytes without the voltage for wheels and lift, Linux reads both |
+| 6–7 | sample size 26 |
 | 8–11 | event log sequence number of the trigger |
 | 12–13 | trigger event code; 14 severity; 15 reserved |
 | 16–19 | Unix time of the trigger in s (0 = unknown); 20–23 uptime in ms |
@@ -37,7 +37,7 @@ Image: 64-byte header, then the fast block, then the slow block, each oldest sam
 | 44–47 | image size; 48–51 CRC-32 of the data after the header |
 | 52–59 | reserved; 60–63 CRC-32 of bytes 0–59 |
 
-Sample (24 bytes): 0–1 battery u16 mV, 2–3 battery current s16 10 mA, 4–5 SYS bus u16 mV, 6–7 MOTION bus u16 mV, 8–9 motion current s16 10 mA, 10–11 charge current s16 10 mA, 12–13 TH20 s16 dC, 14–15 TH21 s16 dC, 16–17 J15 s16 dC, 18–19 input levels as in MEAS_IO, 20 PMU state | LED state << 4, 21 motion state | undervoltage stage << 4 | temperature stage << 6, 22 requests to Linux, 23 current stage | outputs << 2 (bit 2 ESP_MAIN_HOLD, 3 ESP_MOTION_REQUEST, 4 ESP_MOTION_RESET, 5 watchdog served).
+Sample (26 bytes): 0–1 battery u16 mV, 2–3 battery current s16 10 mA, 4–5 SYS bus u16 mV, 6–7 MOTION bus u16 mV, 8–9 motion current s16 10 mA, 10–11 charge current s16 10 mA, 12–13 TH20 s16 dC, 14–15 TH21 s16 dC, 16–17 J15 s16 dC, 18–19 input levels as in MEAS_IO, 20 PMU state | LED state << 4, 21 motion state | undervoltage stage << 4 | temperature stage << 6, 22 requests to Linux, 23 current stage | outputs << 2 (bit 2 ESP_MAIN_HOLD, 3 ESP_MOTION_REQUEST, 4 ESP_MOTION_RESET, 5 watchdog served, 6 ESP_DRIVE_REQUEST), 24–25 voltage for wheels and lift u16 mV.
 
 ## Trend Entry (32 bytes)
 
@@ -54,7 +54,7 @@ Sample (24 bytes): 0–1 battery u16 mV, 2–3 battery current s16 10 mA, 4–5 
 
 Status (byte 1): 0 OK; REC_READ 1 slot empty, damaged or being rewritten, or offset and length outside the image, 2 flash read error; TREND_READ 1 sequence outside the stored range. Linux checks both CRC-32 values (standard CRC-32 as zlib) after reading an image.
 
-Reading never changes or deletes data. A slot is reused only by a newer recording. The services run in the 10 ms cycle; one REC_READ of 4000 bytes takes about 0.6 s on the bus, a full recording of 52 864 bytes about 8 s.
+Reading never changes or deletes data. A slot is reused only by a newer recording. The services run in the 10 ms cycle; one REC_READ of 4000 bytes takes about 0.6 s on the bus, a full recording of 57 264 bytes about 8 s.
 
 ## Validation
 

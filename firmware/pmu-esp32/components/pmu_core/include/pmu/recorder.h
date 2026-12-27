@@ -17,7 +17,7 @@
 
 #include "pmu/events.h"
 
-#define PMU_REC_SAMPLE_SIZE 24u
+#define PMU_REC_SAMPLE_SIZE 26u
 #define PMU_REC_FAST_N 1000u        /* 10 s at 10 ms */
 #define PMU_REC_FAST_PERIOD_MS 10u
 #define PMU_REC_SLOW_N 1200u        /* 120 s at 100 ms */
@@ -27,9 +27,9 @@
 #define PMU_REC_MAGIC 0x52554D50u   /* "PMUR" */
 #define PMU_TREND_ENTRY_SIZE 32u
 
-/* One sample, 24 bytes on the wire and in flash (layout in the contract). */
+/* One sample, 26 bytes on the wire and in flash (layout in the contract). */
 typedef struct {
-    uint16_t batt_mv, sys_mv, motion_mv, inputs;
+    uint16_t batt_mv, sys_mv, motion_mv, drive_mv, inputs;
     int16_t batt_10ma, motion_10ma, charge_10ma, th20_dc, th21_dc, j15_dc;
     uint8_t pmu_state, led_state, motion_state, uv_stage, t_stage, i_stage, requests, outputs;
 } pmu_rec_sample_t;

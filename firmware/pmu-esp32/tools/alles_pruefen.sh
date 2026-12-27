@@ -33,10 +33,10 @@ ros() {      # package, test
 python3 "$REPO/tools/contracts/check_pmu_parameters.py" || exit 1
 case "${1:-}" in esp|nur-esp) part esp esp; part qemu qemu;; esac
 if [ "${1:-}" != nur-esp ]; then
-part host host; part sim sim; part vertrag_arme_halten python3 "$REPO/tools/contracts/check_arms_hold.py"
+part host host; part sim sim
 while [ ! -f "$OUT/sim.rc" ]; do sleep 0.2; done
 cd "$REPO/src/homemy_pmu_service/test"
-part dienst_ohne_pmu python3 -m pytest -q test_protocol.py test_base_lock.py
+part dienst_ohne_pmu python3 -m pytest -q test_protocol.py
 for t in $(grep -o "^def test_[a-z_0-9]*" test_local_api.py | cut -c5-); do part "dienst_$t" python3 -m pytest -q "test_local_api.py::$t"; done
 for t in $(grep -o "^def test_[a-z_0-9]*" test_with_simulated_pmu.py | cut -c5-); do part "dienst_$t" python3 -m pytest -q "test_with_simulated_pmu.py::$t"; done
 if [ -f /opt/ros/jazzy/setup.bash ]; then

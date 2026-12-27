@@ -43,8 +43,8 @@ parameter:
   - {id: 0x0001, name: firmware_version, bezeichnung: "Firmware-Version (Haupt·65536 + Neben·256 + Stand)", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: FW-02}
   - {id: 0x0002, name: param_table_crc32, bezeichnung: "Prüfsumme dieser Tabelle (CRC-32)", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0003, name: param_set_revision, bezeichnung: "Zähler gespeicherter Parametersätze", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: FW-02}
-  - {id: 0x0004, name: protocol_version, bezeichnung: "Protokollversion (Haupt·256 + Neben)", einheit: "-", klasse: info, zugriff: ro, start: 257, min: 0, max: 65535, quelle: Vertrag}
-  - {id: 0x0005, name: hardware_revision, bezeichnung: "Platinenrevision (ASCII, A4 = 0x4134)", einheit: "-", klasse: info, zugriff: ro, start: 0x4134, min: 0, max: 65535, quelle: Vertrag}
+  - {id: 0x0004, name: protocol_version, bezeichnung: "Protokollversion (Haupt·256 + Neben)", einheit: "-", klasse: info, zugriff: ro, start: 512, min: 0, max: 65535, quelle: Vertrag}
+  - {id: 0x0005, name: hardware_revision, bezeichnung: "Platinenrevision (ASCII, A5 = 0x4135)", einheit: "-", klasse: info, zugriff: ro, start: 0x4135, min: 0, max: 65535, quelle: Vertrag}
   - {id: 0x0006, name: uptime_s, bezeichnung: "Zeit seit dem Start", einheit: s, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0007, name: can_error_count, bezeichnung: "CAN-Fehler seit dem Start", einheit: "-", klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: Vertrag}
   - {id: 0x0008, name: battery_capacity_measured_mah, bezeichnung: "Akkukapazität gemessen (letzter vollständiger Zyklus, 0 = noch keine Messung)", einheit: mAh, klasse: info, zugriff: ro, typ: u32, start: 0, min: 0, max: 4294967295, quelle: "FW-45, pmu-battery.md"}
@@ -111,12 +111,12 @@ parameter:
   - {id: 0x040C, name: protection_change_motion_off, bezeichnung: "Schutzgrenzen nur bei gesperrten Antrieben ändern", einheit: "0/1", klasse: betrieb, typ: bool, start: 0, min: 0, max: 1, quelle: "ENTSCHEIDUNGEN 2026-12-18"}
   - {id: 0x040D, name: chop_ready_wait_ms, bezeichnung: "Chopper-Bereitmeldung erwartet nach Freigabe", einheit: ms, klasse: betrieb, start: 300, min: 100, max: 2000, quelle: "FW-74; Chopper wird aus dem Motion-Bus versorgt"}
   - {id: 0x040E, name: linux_lost_poweroff_min, bezeichnung: "Ohne Lebenszeichen von Linux abschalten nach", einheit: min, klasse: betrieb, start: 10, min: 3, max: 120, quelle: "Entscheidung 2026-12-19"}
-  - {id: 0x040F, name: bus_drop_stop_mv, bezeichnung: "Motion-Bus unter Systembus: Antriebe sperren über", einheit: mV, klasse: schutz, start: 4000, min: 3000, max: 6000, quelle: "FW-68; Messfehler beider Busse je bis 0,9 V"}
+  - {id: 0x040F, name: bus_drop_stop_mv, bezeichnung: "Motion-Bus unter Systembus, oder Räder und Lift unter Motion-Bus: sperren über", einheit: mV, klasse: schutz, start: 4000, min: 3000, max: 6000, quelle: "FW-68; Messfehler beider Busse je bis 0,9 V"}
   - {id: 0x0410, name: switch_fall_mv, bezeichnung: "Prüfung Motion-Schalter: Abfall mindestens", einheit: mV, klasse: schutz, start: 1000, min: 500, max: 3000, quelle: "FW-65, E4b"}
 
   - {id: 0x0411, name: motion_warn_ms, bezeichnung: "Warnblinken vor jeder Freigabe und vor dem Ablegen nach Stillstand (0 = keines)", einheit: ms, klasse: schutz, start: 2000, min: 0, max: 10000, quelle: "FW-69"}
   - {id: 0x0412, name: idle_lock_min, bezeichnung: "Antriebe nach Stillstand geordnet sperren nach (0 = nie)", einheit: min, klasse: betrieb, start: 5, min: 0, max: 120, quelle: "FW-69"}
-  - {id: 0x0413, name: arms_hold_max_min, bezeichnung: "Arme halten ohne Rechner, solange Räder und Lift gesperrt sind, höchstens (0 = aus)", einheit: min, klasse: schutz, start: 0, min: 0, max: 60, quelle: "FW-22, Entscheidung 2026-12-27; 10 erst nach dem Haltetest der Gelenke"}
+  - {id: 0x0413, name: arms_hold_max_min, bezeichnung: "Arme halten ohne Rechner, wenn sie frei stehen, höchstens (0 = aus)", einheit: min, klasse: schutz, start: 0, min: 0, max: 60, quelle: "FW-22, Entscheidung 2026-12-27; 10 erst nach dem Haltetest der Gelenke"}
 
   # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240 mit 47 kOhm in der Signalleitung, pmu-battery.md)
   # Werte am ESP32-Pin: 1,65 V und 132 mV/A, geteilt durch 47 kOhm und R403 (100 kOhm)

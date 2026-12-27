@@ -55,11 +55,17 @@ def test_number_of_the_last_emergency_stop():
     assert seq(snap(estop_seq=17, connected=False)) is None                  # without the PMU nobody knows either
 
 
-def test_base_lock_for_the_drive_driver():
-    lock = lambda s: [dict(convert.diagnostic(s)[2]).get(key) for key in ("base_lock", "base_lock_seq")]  # noqa: E731
-    assert lock(snap(base_lock="free", base_lock_seq=9007199254740991)) == ["free", "9007199254740991"]
-    assert lock(snap(base_lock="", base_lock_seq=None)) == ["", ""] and lock(snap()) == ["", ""]
-    assert lock(snap(base_lock="free", base_lock_seq=3, connected=False)) == [None, None]
+def test_every_arm_has_to_be_free():
+    assert convert.arms_free([(True, 9.6)], 10.0) and convert.arms_free([(True, 9.6), (True, 10.0)], 10.0)
+    for other in ((False, 10.0), (True, 9.4), (False, float("-inf"))):                # not free, silent, never heard of
+        assert not convert.arms_free([(True, 10.0), other], 10.0)
+
+
+def test_power_of_wheels_and_arms():
+    power = lambda s: [dict(convert.diagnostic(s)[2]).get(key) for key in ("drive_power", "hold")]  # noqa: E731
+    assert power(snap(drive_power="on", hold="covered")) == ["on", "covered"]
+    assert power(snap(drive_power="", hold="")) == ["", ""] and power(snap()) == ["", ""]           # not known
+    assert power(snap(drive_power="on", hold="none", connected=False)) == [None, None]
 
 
 def test_event():

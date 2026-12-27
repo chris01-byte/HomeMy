@@ -29,13 +29,15 @@ LED_STATE_DE = LIFECYCLE_DE + ["Akku leer, zuerst laden", "Achtung, gleich beweg
                                "Taster gehalten, schaltet gleich aus"]
 PMU_STATE_DE = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update", "aus"]
 PMU_STATE = ["STARTING", "WAIT_LINUX", "RUN", "SHUTTING_DOWN", "FAULT", "UPDATING", "OFF"]
-MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED", "HOLDING"]
+MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED", "HOLDING", "ARMS_ONLY"]
 REQUEST_CODES = ["PARK_ARMS", "DRIVES_OFF", "GO_TO_DOCK", "SHUTDOWN_PENDING", "REDUCE_LOAD", "CHARGING"]
-MOTION_STATE_DE = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet", "hält die Arme ohne Rechner"]
+MOTION_STATE_DE = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet", "hält die Arme ohne Rechner",
+                   "nur Arme, Räder und Lift aus"]
 # HOLD_STATUS (contracts/hardware/pmu-arms-hold.md)
-HOLD_FREE, HOLD_COVERED, HOLD_HOLDING = range(3)
-HOLD_STATE = ["free", "covered", "holding"]
-HB_FLAGS = {"MOTION_IDLE": 1, "ARMS_PARKED": 2, "DRIVES_OFF": 4, "SERVICE_SESSION": 8, "BASE_LOCKED": 16}
+HOLD_NONE, HOLD_COVERED, HOLD_HOLDING = range(3)
+HOLD_STATE = ["none", "covered", "holding"]
+DRIVE_POWER = ["", "off", "on"]            # wheels and lift, as measured; empty: not known
+HB_FLAGS = {"MOTION_IDLE": 1, "ARMS_PARKED": 2, "DRIVES_OFF": 4, "SERVICE_SESSION": 8, "ARMS_FREE": 16}
 REQUESTS_DE = ["Arme ablegen", "Antriebe abschalten", "zur Ladestation", "Herunterfahren angefordert",
                "Last verringern", "Laden"]
 INHIBIT_DE = ["kein Lebenszeichen von Linux", "Linux nicht bereit", "Fehler wartet auf Quittung",
@@ -46,10 +48,11 @@ INHIBIT_DE = ["kein Lebenszeichen von Linux", "Linux nicht bereit", "Fehler wart
 SEVERITY_DE = ["Info", "Warnung", "Stopp", "Fehler", "Abschalten"]
 INPUTS = ["MAIN_FAULT_ESP_N", "MOTION_FLT_ESP_N", "MOTION_TEMP_FLT_ESP_N", "CHOP_FAULT_ESP_N", "CHOP_ACTIVE_N",
           "INA_ALERT_N", "MOTION_ARMED_SENSE", "MOTION_PERMIT_SENSE", "CHOP_READY_GPIO_N", "PC_EFUSE_FAULT_GPIO_N",
-          "BUTTON_INT_N"]
-OUTPUTS = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "ESP_WDI"]
+          "BUTTON_INT_N", "DRIVE_FLT_ESP_N"]
+OUTPUTS = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "ESP_WDI", "ESP_DRIVE_REQUEST"]
 
-COMMANDS = {"MOTION_ENABLE": 0x01, "MOTION_STOP_PLANNED": 0x02, "MOTION_STOP_NOW": 0x03, "SHUTDOWN_REQUEST": 0x10,
+COMMANDS = {"MOTION_ENABLE": 0x01, "MOTION_STOP_PLANNED": 0x02, "MOTION_STOP_NOW": 0x03, "DRIVE_STOP_NOW": 0x04,
+            "SHUTDOWN_REQUEST": 0x10,
             "POWEROFF_READY": 0x11, "FAULT_ACKNOWLEDGE": 0x20, "SERVICE_CLEAR": 0x21, "CALIBRATE_BUS_ADC": 0x30,
             "CALIBRATE_HALL_ZERO": 0x31, "PMU_RESTART": 0x40, "LED_TEST": 0x41, "UPDATE_CONFIRM": 0x50}
 COMMAND_RESULT_DE = ["angenommen", "erledigt", "abgelehnt", "unbekannter Befehl", "falsches Argument"]
@@ -110,7 +113,8 @@ def decode_status(d):
 
 def decode_hold_status(d):
     left = _u16(d, 4)
-    return {"hold": min(d[0], HOLD_HOLDING), "flags": d[1], "number": _u16(d, 2), "left_s": None if left == INVALID_U16 else left}
+    return {"hold": min(d[0], HOLD_HOLDING), "drive_power": DRIVE_POWER[d[1]] if d[1] < len(DRIVE_POWER) else "",
+            "drive_v": _scaled_u16(d, 2, 0.001), "left_s": None if left == INVALID_U16 else left}
 
 
 def decode_meas_battery(d):
@@ -158,8 +162,8 @@ def decode_param_reply(d, params=None):
     return {"op": d[0] >> 4, "seq": d[0] & 15, "status": d[1], "id": pid, "value": value}
 
 
-def encode_heartbeat(counter, linux_state, flags=0, number=0, mode=0):
-    return struct.pack("<BBBBHH", counter & 255, linux_state, flags, mode, number, 0)
+def encode_heartbeat(counter, linux_state, flags=0, mode=0):
+    return struct.pack("<BBBBI", counter & 255, linux_state, flags, mode, 0)
 
 
 def encode_time(unix_ms):
@@ -220,13 +224,14 @@ def decode_log_entry(d, events=None):
 
 
 # ---- data recorder (contracts/hardware/pmu-recorder.md) ---------------------------------------------------------
-REC_MAGIC, REC_HEADER, REC_SAMPLE = 0x52554D50, 64, 24
+REC_MAGIC, REC_HEADER = 0x52554D50, 64
+REC_SAMPLE = {1: 24, 2: 26}                # bytes per sample; format 2 adds the voltage of wheels and lift
 SAMPLE = struct.Struct("<HhHHhhhhhHBBBB")
 TREND = struct.Struct("<IIIHHhhHhhhhBB")
 REC_FIELDS = [("batt_v", "Akku (V)"), ("batt_a", "Akkustrom (A)"), ("sys_v", "Systembus (V)"),
-              ("motion_v", "Motion-Bus (V)"), ("motion_a", "Antriebsstrom (A)"), ("charge_a", "Ladestrom (A)"),
+              ("motion_v", "Motion-Bus (V)"), ("drive_v", "Räder und Lift (V)"), ("motion_a", "Antriebsstrom (A)"), ("charge_a", "Ladestrom (A)"),
               ("th20_c", "Platine TH20 (°C)"), ("th21_c", "Platine TH21 (°C)"), ("j15_c", "Bremswiderstand (°C)")]
-OUTPUT_BITS = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "WDI"]
+OUTPUT_BITS = ["ESP_MAIN_HOLD", "ESP_MOTION_REQUEST", "ESP_MOTION_RESET", "WDI", "ESP_DRIVE_REQUEST"]
 
 
 def _u(v, scale):
@@ -247,13 +252,13 @@ def decode_rec_list(r, events=None):
     return out
 
 
-def decode_sample(d, off=0):
+def decode_sample(d, off=0, fmt=2):
     b, ba, sv, mv, ma, ca, t20, t21, j15, inputs, st, mo, rq, io = SAMPLE.unpack_from(d, off)
     return {"batt_v": _u(b, 0.001), "batt_a": _s(ba, 0.01), "sys_v": _u(sv, 0.001), "motion_v": _u(mv, 0.001),
-            "motion_a": _s(ma, 0.01), "charge_a": _s(ca, 0.01), "th20_c": _s(t20, 0.1), "th21_c": _s(t21, 0.1),
+            "drive_v": _u(_u16(d, off + 24), 0.001) if fmt >= 2 else None, "motion_a": _s(ma, 0.01), "charge_a": _s(ca, 0.01), "th20_c": _s(t20, 0.1), "th21_c": _s(t21, 0.1),
             "j15_c": _s(j15, 0.1), "inputs": inputs, "pmu_state": st & 15, "led_state": st >> 4,
             "motion_state": mo & 15, "uv_stage": mo >> 4 & 3, "temp_stage": mo >> 6, "requests": rq,
-            "current_stage": io & 3, "outputs": io >> 2}
+            "current_stage": io & 3, "outputs": io >> 2 & 31}
 
 
 def decode_recording(img, events=None):
@@ -261,14 +266,14 @@ def decode_recording(img, events=None):
     h = img[:REC_HEADER]
     magic, fmt, ssize, seq, code, sev, _, unix_s, uptime_ms, nf, pf, ns, ps, tf, ts, fw, tcrc, size, dcrc = \
         struct.unpack_from("<IHHIHBBIIHHHHHHIIII", h, 0)
-    if magic != REC_MAGIC or fmt != 1 or ssize != REC_SAMPLE:
+    if magic != REC_MAGIC or REC_SAMPLE.get(fmt) != ssize:
         raise ValueError("keine Aufzeichnung im erwarteten Format")
     header_ok = struct.unpack_from("<I", h, 60)[0] == zlib.crc32(h[:60]) & 0xFFFFFFFF
     data_ok = len(img) >= size and zlib.crc32(img[REC_HEADER:size]) & 0xFFFFFFFF == dcrc
     meta = (events or {}).get(code, {})
 
     def block(start, n, period_ms, trigger):
-        rows = [decode_sample(img, start + REC_SAMPLE * i) for i in range(n)]
+        rows = [decode_sample(img, start + ssize * i, fmt) for i in range(n)]
         cols = {k: [r[k] for r in rows] for k in rows[0]} if rows else {}
         cols["t"] = [round((i - trigger) * period_ms / 1000, 3) for i in range(n)]
         return {"period_ms": period_ms, "trigger_index": trigger, "samples": n, "columns": cols}
@@ -276,7 +281,7 @@ def decode_recording(img, events=None):
     return {"seq": seq, "code": code, "name": meta.get("name", hex(code)), "text": meta.get("bezeichnung", ""),
             "severity": sev, "unix_s": unix_s, "uptime_ms": uptime_ms, "firmware_version": version_text(fw),
             "table_crc": tcrc, "size": size, "header_ok": header_ok, "data_ok": data_ok,
-            "fast": block(REC_HEADER, nf, pf, tf), "slow": block(REC_HEADER + REC_SAMPLE * nf, ns, ps, ts)}
+            "fast": block(REC_HEADER, nf, pf, tf), "slow": block(REC_HEADER + ssize * nf, ns, ps, ts)}
 
 
 def recording_csv(rec):

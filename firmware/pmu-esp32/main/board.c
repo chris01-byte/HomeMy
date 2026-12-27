@@ -20,16 +20,16 @@ static const struct { uint8_t pin; uint16_t bit; } INPUTS[] = {
     {35, PMU_IN_MAIN_FAULT_N},  {36, PMU_IN_MOTION_FLT_N},     {37, PMU_IN_MOTION_TEMP_FLT_N},
     {38, PMU_IN_CHOP_FAULT_N},  {39, PMU_IN_CHOP_ACTIVE_N},    {40, PMU_IN_INA_ALERT_N},
     {42, PMU_IN_MOTION_ARMED},  {47, PMU_IN_PERMIT},           {48, PMU_IN_CHOP_READY_N},
-    {15, PMU_IN_PC_EFUSE_FAULT_N}, {21, PMU_IN_BUTTON_INT_N},
+    {15, PMU_IN_PC_EFUSE_FAULT_N}, {21, PMU_IN_BUTTON_INT_N}, {20, PMU_IN_DRIVE_FLT_N},   /* IO20: USB D+, given up by gpio_config */
 };
 
 /* Analog inputs, all on ADC1 (ADC2 is not used). Ranges after calibration: 2.5 dB 0-1100 mV +-6 mV, 6 dB
  * 0-1600 mV +-10 mV. */
-enum { A_TH20, A_TH21, A_J15, A_IMON, A_MOTION, A_SYS, A_HALL, A_COUNT };
+enum { A_TH20, A_TH21, A_J15, A_IMON, A_MOTION, A_SYS, A_HALL, A_DRIVE, A_COUNT };
 static const struct { uint8_t pin; adc_atten_t atten; } ANALOG[A_COUNT] = {
     [A_TH20] = {1, ADC_ATTEN_DB_2_5}, [A_TH21] = {2, ADC_ATTEN_DB_2_5}, [A_J15] = {4, ADC_ATTEN_DB_2_5},
     [A_IMON] = {5, ADC_ATTEN_DB_2_5}, [A_MOTION] = {6, ADC_ATTEN_DB_6}, [A_SYS] = {7, ADC_ATTEN_DB_6},
-    [A_HALL] = {8, ADC_ATTEN_DB_6},
+    [A_HALL] = {8, ADC_ATTEN_DB_6}, [A_DRIVE] = {3, ADC_ATTEN_DB_6},
 };
 #define ADC_RAW_MAX 4095
 #define ADC_SAMPLES 4
@@ -41,7 +41,7 @@ static i2c_master_bus_handle_t i2c_bus;
 static i2c_master_dev_handle_t ina;
 static bool wdi_level;
 
-static const uint8_t MOTION_PINS[] = {PIN_MOTION_REQUEST, PIN_MOTION_RESET, PIN_WDI};
+static const uint8_t MOTION_PINS[] = {PIN_MOTION_REQUEST, PIN_DRIVE_REQUEST, PIN_MOTION_RESET, PIN_WDI};
 
 void board_safe_outputs(bool main_hold)
 {
@@ -208,7 +208,7 @@ void board_read(pmu_raw_t *raw)
 {
     const int32_t no = PMU_MEAS_INVALID;
     *raw = (pmu_raw_t){.ina_mv = no, .ina_ma = no, .ina_dc = no, .adc_sys_mv = no, .adc_motion_mv = no,
-                       .adc_imon_mv = no, .adc_hall_mv = no, .adc_th20_mv = no, .adc_th21_mv = no, .adc_j15_mv = no,
+                       .adc_drive_mv = no, .adc_imon_mv = no, .adc_hall_mv = no, .adc_th20_mv = no, .adc_th21_mv = no, .adc_j15_mv = no,
                        .inputs = PMU_IN_IDLE};
 }
 #else
@@ -221,8 +221,6 @@ void board_init(void)
     for (size_t i = 0; i < sizeof INPUTS / sizeof INPUTS[0]; i++) mask |= 1ULL << INPUTS[i].pin;
     gpio_config_t in = {.pin_bit_mask = mask, .mode = GPIO_MODE_INPUT};
     ESP_ERROR_CHECK(gpio_config(&in));
-    gpio_config_t strap = {.pin_bit_mask = 1ULL << 3, .mode = GPIO_MODE_INPUT, .pull_down_en = GPIO_PULLDOWN_ENABLE};
-    ESP_ERROR_CHECK(gpio_config(&strap));           /* IO3 is open on the board: keep the strapping pin defined */
 
     adc_oneshot_unit_init_cfg_t uc = {.unit_id = ADC_UNIT_1};
     ESP_ERROR_CHECK(adc_oneshot_new_unit(&uc, &adc));
@@ -278,6 +276,7 @@ void board_read(pmu_raw_t *raw)
     raw->adc_imon_mv = analog_mv(A_IMON);
     raw->adc_motion_mv = analog_mv(A_MOTION);
     raw->adc_sys_mv = analog_mv(A_SYS);
+    raw->adc_drive_mv = analog_mv(A_DRIVE);
     raw->adc_hall_mv = analog_mv(A_HALL);
     pmu_ina_measure(&monitor, esp_log_timestamp(), &raw->ina_mv, &raw->ina_ma, &raw->ina_dc);
     raw->ina_error_permille = pmu_ina_error_permille(&monitor);
@@ -297,6 +296,7 @@ void board_write(const pmu_pins_t *p)
 #else
     write_request(p);
 #endif
+    gpio_set_level(PIN_DRIVE_REQUEST, p->drive_request);
     gpio_set_level(PIN_MOTION_RESET, p->motion_reset);
     gpio_set_level(PIN_MAIN_HOLD, p->main_hold);
     if (p->wdi_enable) {                            /* FW-20: served only from the control loop */

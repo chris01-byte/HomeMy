@@ -20,7 +20,7 @@ from . import protocol as P
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_IMAGE = 2 * 1024 * 1024                     # size of one program area of the PMU
-STOP_COMMANDS = ("MOTION_STOP_NOW", "MOTION_STOP_PLANNED")
+STOP_COMMANDS = ("MOTION_STOP_NOW", "MOTION_STOP_PLANNED", "DRIVE_STOP_NOW")
 log = logging.getLogger("pmu-service")
 
 
