@@ -7,8 +7,8 @@ Nur Simulation. ROS, Pakete und Herstellertreiber müssen gesourct sein.
 Aufruf: python3 tischfahrt.py <fall> --lager <Ordner mit Karte von Zuhause 2> [--kennung name] [--start x,y,Grad]
 Fälle: siehe FAELLE unten. --merken <Ordner>: Karte und Lage vor dem Tisch dort ablegen, für kürzere Fahrten danach.
 Zum Schrank: --start 5.75,5.55,90 --danach flur, mit roboterarm_planning aus dem Arm-Repository in PYTHONPATH. Ohne die Regel des
-Arms gibt er dort auf: Der Griff der geschlossenen Tür hält ihn 2 cm zu früh auf. Stand 27.12.2026 endet dieser Fall meistens mit
-„kommt nicht weg“: Die offene Tür steht nicht in der Karte, die Ortung verliert das Vertrauen, und die Fahrfreigabe sperrt.
+Arms gibt er dort auf: Der Griff der geschlossenen Tür hält ihn 2 cm zu früh auf. Die offene Tür steht nicht in der Karte. Endet
+dieser Fall mit „kommt nicht weg“, hat die Ortung davor das Vertrauen verloren, wie bis zum 27.12.2026 in 4 von 5 Fahrten.
 """
 import argparse
 import json
