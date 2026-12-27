@@ -268,10 +268,11 @@ def test_the_report_says_what_is_missing(tmp_path):
 
 
 @pytest.mark.parametrize("took, says", [
-    (0.20, "höchstens 0,20 s. Taucht plötzlich etwas auf, bleiben davor noch 3,0 cm, nötig sind 2 cm. Das passt."),
-    (0.26, "noch 2,1 cm, nötig sind 2 cm. Das passt."), (0.33, "noch 1,1 cm, nötig sind 2 cm. **Das ist zu wenig")])
+    (0.33, "höchstens 0,33 s. Taucht bei 0,12 m/s plötzlich etwas auf, bleiben davor noch 3,4 cm, nötig sind 2 cm. Das passt."),
+    (0.44, "noch 2,1 cm, nötig sind 2 cm. Das passt."), (0.46, "noch 1,8 cm, nötig sind 2 cm. **Das ist zu wenig"),
+    (0.70, "plötzlich etwas auf, stößt er dagegen, nötig sind 2 cm. **Das ist zu wenig")])
 def test_the_report_judges_the_reaction_of_the_computer(tmp_path, took, says):
-    """Promised before the first drive. The stop zones are computed with 0.20 s from the measurement to the zero command."""
+    """Promised before the first drive. 0.33 s are normal: the monitor waits for the wheels, and they report 17 times a second."""
     file = tmp_path / "faults.jsonl"
     for name, values in (("Hand im Weg", [0.12, took]), ("Karton im Weg", [0.14])):
         save(Result("1", name, None, [(True, "3 von 3: ...")], {"reaktion": values}), file)

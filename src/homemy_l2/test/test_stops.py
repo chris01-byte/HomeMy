@@ -5,12 +5,11 @@ import math
 import numpy as np
 import pytest
 
-from homemy_l2 import stops
 from homemy_l2.stops import Halt, Listener, braking_result, way_after
 from homemy_l2.zones import BRAKING, DRIVE
 
 
-def drive(speed=0.20, reaction=0.09, braking=0.8, steady=2.0, turning=0.0, yaw=0.6, rate=50, tick=0.0004, again=None, seed=0):
+def drive(speed=0.20, reaction=0.09, braking=0.8, steady=2.0, turning=0.0, yaw=0.6, rate=16.7, tick=0.0004, again=None, seed=0):
     """What the listener hears of one stop: commands 20 times a second, wheels as often as rate, in steps of the encoder (tick)."""
     rng, listener, found = np.random.default_rng(seed), Listener(), []
     events = [(k / 20, "command") for k in range(round((steady + 3.0) * 20))]
@@ -37,7 +36,7 @@ def drive(speed=0.20, reaction=0.09, braking=0.8, steady=2.0, turning=0.0, yaw=0
 
 
 @pytest.mark.parametrize("speed, reaction, braking", [(0.20, 0.09, 0.8), (0.12, 0.09, 0.8), (0.20, 0.10, 0.5), (0.20, 0.02, 1.5), (0.20, 0.25, 0.3)])
-@pytest.mark.parametrize("rate", [50, 20])
+@pytest.mark.parametrize("rate", [30, 16.7])
 def test_finds_way_reaction_and_brake(speed, reaction, braking, rate):
     for seed in range(5):
         [halt] = drive(speed, reaction, braking, rate=rate, seed=seed)
@@ -45,7 +44,7 @@ def test_finds_way_reaction_and_brake(speed, reaction, braking, rate):
         # The zero command comes with the 50 ms beat of the commands: so much later than its drive began to brake at most.
         assert halt.way == pytest.approx(way_after(speed, reaction, braking), abs=0.002)
         assert way_after(halt.speed, halt.reaction, halt.braking) == pytest.approx(halt.way, abs=1e-6)
-        assert halt.reaction == pytest.approx(reaction, abs=0.03 if rate == 50 else 0.05)
+        assert halt.reaction == pytest.approx(reaction, abs=0.05)
 
 
 def test_backwards_and_in_any_direction_it_is_the_same():
@@ -68,25 +67,24 @@ def test_who_drives_on_before_it_stands_has_not_stopped():
     assert not drive(again=0.1)
 
 
-def test_the_verdict_names_way_and_speed():
-    good = Halt(0.20, 0.030, 0.09, 1.7)
-    result = braking_result([good, Halt(0.20, 0.034, 0.10, 1.4)])
+def test_the_verdict_names_the_way_and_what_is_left():
+    result = braking_result([Halt(0.20, 0.030, 0.09, 1.7), Halt(0.20, 0.034, 0.10, 1.4)], 0.31)
     assert result.good and [text for _, text in result.lines] == [
         "Halteweg 3,4 cm bei 0,20 m/s, die Schutzzonen rechnen mit 6,0 cm.",
-        "Damit sind bis zu 0,50 m/s erlaubt, Aufträge fahren höchstens 0,12 m/s.",
-        "Reaktion 0,09 bis 0,10 s, Bremse 1,40 bis 1,70 m/s², 2 Halte."]
-    weak = Halt(0.20, way_after(0.20, 0.10, 0.25), 0.10, 0.25)
-    assert not weak.fits and weak.fastest == 0.15
-    result = braking_result([good, weak])
-    assert not result.good and result.lines[1][0] and "bis zu 0,15 m/s" in result.lines[1][1]
-    bad = braking_result([Halt(0.20, 0.4, 0.3, 0.05)])
-    assert [ok for ok, _ in bad.lines] == [False, False, None] and "für keine Fahrt" in bad.lines[1][1]
+        "Taucht bei 0,12 m/s plötzlich etwas auf, bleiben davor noch 4,6 cm, nötig sind 2 cm.",
+        "Antrieb: Reaktion 0,09 bis 0,10 s, Bremse 1,40 bis 1,70 m/s², 2 Halte."]
 
 
-def test_the_table_of_allowed_speeds_is_that_of_the_plan():
-    """The same rows as in hardware/l2-mount/INBETRIEBNAHME.md, stage D4. What the zones assume must allow the speed of the missions."""
-    assert Halt(0.20, way_after(0.20, DRIVE, BRAKING), DRIVE, BRAKING).fastest == 0.50
-    plan = (stops.Path(__file__).resolve().parents[3] / "hardware" / "l2-mount" / "INBETRIEBNAHME.md").read_text()
-    for speed, braking, reaction in stops.ALLOWED:
-        row = f"| ab {braking:g} m/s² | bis {reaction:g} s | {speed:.2f} m/s".replace(".", ",")
-        assert row in plan, row
+def test_the_worst_stop_counts_and_what_d3_has_measured():
+    good, weak = Halt(0.20, 0.030, 0.09, 1.7), Halt(0.20, way_after(0.20, 0.10, 0.30), 0.10, 0.30)
+    result = braking_result([good, weak], 0.33)
+    assert not result.good and [ok for ok, _ in result.lines] == [False, True, None] and "noch 2,4 cm" in result.lines[1][1]
+    assert not braking_result([good, weak], 0.40).lines[1][0]
+    assert "stößt er dagegen" in braking_result([Halt(0.20, 0.4, 0.3, 0.05)], 0.33).lines[1][1]
+
+
+def test_without_d3_it_says_that_the_reaction_of_the_computer_is_assumed():
+    halts = [Halt(0.20, way_after(0.20, DRIVE, BRAKING), DRIVE, BRAKING)]
+    said = braking_result(halts).lines[1]
+    assert said[0] and "noch 3,4 cm" in said[1] and "Stufe D3 fehlt" in said[1]
+    assert "Stufe D3 fehlt" not in braking_result(halts, 0.2).lines[1][1]

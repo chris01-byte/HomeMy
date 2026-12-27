@@ -9,7 +9,7 @@ pytest.importorskip("rclpy")
 
 from homemy_l2 import stops_node
 from homemy_l2.faults import Person
-from homemy_l2.measure import load
+from homemy_l2.measure import Result, load, save
 
 DRIVE = '''
 import json, sys, time
@@ -31,7 +31,7 @@ for tick in range(1500):
     follows = next(w for at, w in reversed(told) if at <= now - 0.10 or at == 0.0)
     v += max(-0.008, min(0.008, follows - v))                               # 0.8 m/s^2
     x += v * 0.01
-    if tick % 2 == 0:
+    if tick % 6 == 0:                                                       # 17 times a second, like the real one
         m = Odometry(); m.header.stamp = node.get_clock().now().to_msg(); m.pose.pose.position.x, m.pose.pose.orientation.w = x, 1.0
         wheels.publish(m)
     time.sleep(max(0.0, began + (tick + 1) * 0.01 - time.monotonic()))
@@ -58,7 +58,9 @@ def drive(request):
 @pytest.mark.parametrize("drive", ["free"], indirect=True)
 def test_measures_the_stops_of_a_drive(drive, tmp_path):
     file, person = tmp_path / "drive.jsonl", Listener()
-    assert stops_node.brake(file, 2, person) == 0, person.told
+    save(Result("1", "Hand im Weg", None, [(True, "")], {"reaktion": [0.25, 0.40]}), tmp_path / "faults.jsonl")
+    assert stops_node.brake(file, 2, person, tmp_path / "faults.jsonl") == 0, person.told
+    assert not any("D3 fehlt" in said for said in person.told)
     [entry] = load(file)
     assert entry["was"] == "bremse" and entry["ok"] and len(entry["werte"]["halte"]) == 2
     for speed, way, _, _ in entry["werte"]["halte"]:

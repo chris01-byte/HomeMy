@@ -146,14 +146,7 @@ Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abge
    python3 -m homemy_l2 fahrt bremse
    ```
 
-   Es vergleicht den Halteweg mit dem, womit die Schutzzonen rechnen (0,1 s Reaktion, 0,5 m/s² Bremse), und nennt das erlaubte Tempo aus dieser Tabelle. Steht dort FEHLER: nicht weitermachen und melden, dann werden die Zonen neu gerechnet. Die Tabelle stammt aus den virtuellen Testfahrten:
-
-   | Gemessene Bremse | Reaktion | Höchstens |
-   | --- | --- | --- |
-   | ab 0,5 m/s² | bis 0,25 s | 0,50 m/s |
-   | ab 0,35 m/s² | bis 0,1 s | 0,30 m/s |
-   | ab 0,25 m/s² | bis 0,1 s | 0,15 m/s |
-   | ab 0,15 m/s² | bis 0,25 s | 0,05 m/s, auch wenn sonst keine Zeile passt |
+   Es vergleicht den Halteweg mit dem, womit die Schutzzonen rechnen. Dann rechnet es mit der Reaktion aus D3 aus, wie viel bei 0,12 m/s vor etwas bleibt, das plötzlich auftaucht. Schneller fahren Aufträge nicht. Steht dort FEHLER: nicht weitermachen und melden, dann werden die Zonen neu gerechnet.
 
    In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
 2. Mit 0,05 m/s auf einen weichen Karton zufahren, dann mit 0,12 m/s. Schneller fahren Aufträge heute nicht, dafür sorgt die Bewegungsfreigabe. Wird das Tempo später erhöht, gehören dieselben Prüfungen mit dem neuen Tempo dazu.

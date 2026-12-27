@@ -11,9 +11,10 @@ from rclpy.qos import qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import String
 
+from . import faults
 from .faults import Person, Trouble
 from .filter_node import measured_at
-from .measure import save
+from .measure import load, save
 from .stops import STOPS, Listener, braking_result, cm, number
 
 FOUND_WITHIN = 10.0             # s, die der Antrieb Zeit hat, sich zu melden
@@ -70,8 +71,8 @@ class Ears:
             raise Trouble("Der Antrieb ist gesperrt und rechnet nur. Zuerst Abschnitt 7 der Anleitung für den ersten Start.")
 
 
-def brake(path, stops=STOPS, person=None):
-    """Hört so vielen Halten zu und urteilt. Gibt 0 zurück, wenn der Antrieb bremst wie angenommen."""
+def brake(path, stops=STOPS, person=None, before=faults.LOCAL):
+    """Hört so vielen Halten zu und urteilt. Gibt 0 zurück, wenn der Antrieb bremst wie angenommen. before: Ergebnisse von D3."""
     person = person or Person()
     person.tell(BRAKE)
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
@@ -96,7 +97,7 @@ def brake(path, stops=STOPS, person=None):
     finally:
         ears.node.destroy_node()
         rclpy.shutdown()
-    result = braking_result(halts)
+    result = braking_result(halts, faults.slowest(load(before)))
     for good, text in result.lines:
         person.tell({True: "ok      ", False: "FEHLER  ", None: "        "}[good] + text)
     save(result, path)

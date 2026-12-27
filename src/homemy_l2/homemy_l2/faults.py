@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .measure import Result
-from .zones import BRAKING, DRIVE, SPEEDS, stopping_distance
+from .zones import MISSIONS, left_over
 
 LOCAL = Path.home() / ".config" / "homemy" / "l2_fehler.jsonl"
 
@@ -434,13 +434,17 @@ class Bench:
         return result
 
 
-def left_over(reaction):
-    """m, die vor etwas bleiben, das plötzlich am Rand der Schutzzone auftaucht. reaction: s vom Messen bis zum Nullbefehl.
+def slowest(entries):
+    """s vom Messen bis zum Nullbefehl, höchstens; None: noch nicht gemessen."""
+    return max((s for entry in entries for s in entry["werte"].get("reaktion", ())), default=None)
 
-    Gerechnet für das höchste Tempo, für das diese Zone gilt, und mit Reaktion und Bremse des Antriebs wie in zones.py angenommen.
-    """
-    speed = next(speed for speed in SPEEDS if speed >= SPEED)
-    return stopping_distance(speed) - speed * (reaction + DRIVE) - speed ** 2 / (2 * BRAKING)
+
+def sudden(reaction, way=None):
+    """(genug, Text): was bei der schnellsten Fahrt vor etwas bleibt, das plötzlich auftaucht. way: siehe zones.left_over."""
+    rest = round(left_over(MISSIONS, reaction, way), 3)         # auf den Millimeter, so wie es dasteht
+    return rest >= KEPT, (f"Taucht bei {MISSIONS:.2f} m/s".replace(".", ",") + " plötzlich etwas auf, "
+                          + (f"bleiben davor noch {span([100 * rest], ' cm')}" if rest > 0 else "stößt er dagegen")
+                          + f", nötig sind {100 * KEPT:.0f} cm.")
 
 
 def wanted(half):
@@ -465,10 +469,9 @@ def report(entries):
                          else "fehlt noch" if name in wanted(half) else "")
         out.append(f"| {name} | {cells[0]} | {cells[1]} |")
     left = [f"{name} ({HALVES[half]})" for half in HALVES for name in missing(entries, half)]
-    if reactions := [s for entry in entries for s in entry["werte"].get("reaktion", ())]:
-        slow, rest = f"{max(reactions):.2f}".replace(".", ","), left_over(max(reactions))
-        out += ["", f"Vom Messen bis zum Nullbefehl vergingen höchstens {slow} s. Taucht plötzlich etwas auf, bleiben davor noch "
-                f"{span([100 * rest], ' cm')}, nötig sind {100 * KEPT:.0f} cm. "
-                + ("Das passt." if rest >= KEPT else "**Das ist zu wenig: Vor D4 müssen die Schutzzonen neu gerechnet werden.**")]
+    if (reaction := slowest(entries)) is not None:
+        enough, text = sudden(reaction)
+        out += ["", f"Vom Messen bis zum Nullbefehl vergingen höchstens {reaction:.2f} s. ".replace(".", ",", 1) + text
+                + (" Das passt." if enough else " **Das ist zu wenig: Vor D4 müssen die Schutzzonen neu gerechnet werden.**")]
     out += ["", "Es fehlt noch: " + ", ".join(left) + "." if left else "Alle Fälle dieses Programms sind bestanden."]
     return "\n".join(out)

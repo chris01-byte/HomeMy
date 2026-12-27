@@ -26,7 +26,7 @@ STEP = 0.005                    # s
 COMMAND = 0.05                  # s between two commands
 LATENCY = 0.035                 # s from the end of a cloud to its obstacles (measured, 2.1 GHz core)
 SOURCE_TIMEOUT = 0.5            # s, as in config/nav2_l2.yaml
-ODOMETRY = 0.02                 # s between two messages of the drive
+ODOMETRY = 0.06                 # s between two messages of the drive: it sends one after every reading of both encoders
 # STL-27L in the base: place (CAD), beams, time of a turn and of its way to the filter. The blind sectors behind struts
 # and webs are those of homemy_lidar_bringup/config/scan_mask.yaml, which includes 1.5 degrees of margin.
 SCANNER, BEAMS, SCAN_TIME, SCAN_LATENCY = (0.160, 0.0, 0.1638), 2160, 0.1, 0.05
@@ -63,10 +63,40 @@ def _towards(value, target, up, down):
 
 
 class Monitor:
-    """What Nav2's collision monitor does with one velocity polygon and one point cloud."""
+    """What Nav2's collision monitor does with one velocity polygon and one point cloud.
+
+    It does one thing after the other. For every command it waits until the wheels have reported where the robot is by then
+    (base_shift_correction). A cloud that comes meanwhile waits too, and a newer command goes first. So the stop comes up to
+    three messages of the wheels after the cloud, if these are rarer than the commands (measured, 2026-12-27).
+    """
 
     def __init__(self):
         self.zones = zones()
+        self.command = self.cloud = None            # newest ones that wait: (m/s, rad/s) and (stamp, points)
+        self.seen = self.task = None                # cloud in use; (command, since when, whether a cloud waited then)
+
+    def work(self, now, wheels_at, moved):
+        """(m/s, rad/s, zone or None) once it has finished with a command, else None.
+
+        wheels_at: time of their last message. moved: turns a cloud and a time into its points as seen from the robot then.
+        """
+        said = None
+        if self.task:
+            command, since, cloud_waited = self.task
+            if self.seen is None or since - self.seen[0] > SOURCE_TIMEOUT:
+                said = (*command, "invalid source")
+            elif wheels_at < since:
+                return None
+            else:
+                said = (*command, self.stops(*command, moved(self.seen, since)))
+            self.task = None
+            if cloud_waited:
+                self.seen, self.cloud = self.cloud, None
+        if self.command:
+            self.task, self.command = (self.command, now, self.cloud is not None), None
+        elif self.cloud:
+            self.seen, self.cloud = self.cloud, None
+        return said
 
     def stops(self, linear, turning, points):
         """Name of the zone that stops this command, or None."""
@@ -187,8 +217,8 @@ class VirtualRobot:
         self.governor = Governor() if governor else None
         self.drivetrain = drivetrain or Drivetrain()
         self.place(boxes, scene)
-        self.track, self.waiting, self.seen = [(0.0, x, 0.0, 0.0)], deque(), None
-        self.next_command = self.next_wheels = 0.0
+        self.track, self.waiting = [(0.0, x, 0.0, 0.0)], deque()
+        self.next_command = self.next_wheels = self.wheels_at = 0.0
         self.on_surroundings = None                 # called with (time, points, position) of every cloud
 
     def move_arms(self, angles, holding=(), held=None):
@@ -244,9 +274,10 @@ class VirtualRobot:
         """What the odometry says about that moment."""
         return self.track[min(len(self.track) - 1, max(0, round(stamp / STEP)))][1:]
 
-    def _to_now(self, points, stamp):
-        """Points seen from the robot at the time of the stamp, seen from it now (base_shift_correction)."""
-        (x, y, yaw), (at_x, at_y, turned) = self._where(stamp), self.believed
+    def _moved(self, cloud, now):
+        """Its points as seen from the robot at another time (base_shift_correction)."""
+        stamp, points = cloud
+        (x, y, yaw), (at_x, at_y, turned) = self._where(stamp), self._where(now)
         world = points @ rpy(0, 0, yaw).T + [x, y, 0]
         return (world - [at_x, at_y, 0]) @ rpy(0, 0, turned)
 
@@ -281,7 +312,7 @@ class VirtualRobot:
             _, stamp, result = self.waiting.popleft()
             if self._silent("clouds"):
                 continue
-            self.seen = stamp, result.near
+            self.monitor.cloud = stamp, result.near
             self.latch.on_obstacles(stamp, *in_the_way(result.near), close_by(result.near))
             if self.governor:
                 self.governor.on_obstacles(stamp, result.near)
@@ -291,18 +322,23 @@ class VirtualRobot:
                     self.governor.on_arms(stamp, *result.arms_free, *result.turns_seen, result.back)
 
     def _control(self, linear, turning):
-        if self.governor:
-            linear, turning = self.governor.limit(linear, turning, self.now)
-        self.latch.on_request(linear, turning, self.now)
-        if self.seen is None or self.now - self.seen[0] > SOURCE_TIMEOUT:
-            zone = "invalid source"
-        else:
-            zone = self.monitor.stops(linear, turning, self._to_now(self.seen[1], self.seen[0]))
-        if zone:
-            self.latch.on_stop(zone, self.now)
-        if not self._silent("monitor"):
-            self.latch.on_command(*((0.0, 0.0) if zone else (linear, turning)), self.now)
-        self.drivetrain.command(*self.latch.output(self.now), self.now)
+        """A command on its way: governor, monitor, latch, drive. The latch also sends 20 times a second on its own."""
+        tells = self.now >= self.next_command
+        if tells:
+            self.next_command += COMMAND
+            if self.governor:
+                linear, turning = self.governor.limit(linear, turning, self.now)
+            self.latch.on_request(linear, turning, self.now)
+            self.monitor.command = linear, turning
+        if said := self.monitor.work(self.now, self.wheels_at, self._moved):
+            linear, turning, zone = said
+            if zone:
+                self.latch.on_stop(zone, self.now)
+            if not self._silent("monitor"):
+                self.latch.on_command(*((0.0, 0.0) if zone else (linear, turning)), self.now)
+                tells = True
+        if tells:
+            self.drivetrain.command(*self.latch.output(self.now), self.now)
 
     def step(self, linear, turning):
         self.now += STEP
@@ -312,12 +348,10 @@ class VirtualRobot:
         self.track.append((self.now, *self.believed))
         self.sensor.turning = np.array([0.0, 0.0, w])
         if self.now >= self.next_wheels:
-            self.next_wheels += ODOMETRY
+            self.next_wheels, self.wheels_at = self.next_wheels + ODOMETRY, self.now
             self.latch.on_wheels(v * (1 + self.drift[0]), w * (1 + self.drift[1]), self.now)
         self._sense()
-        if self.now >= self.next_command:
-            self.next_command += COMMAND
-            self._control(linear, turning)
+        self._control(linear, turning)
 
     def wait(self, seconds):
         for _ in range(round(seconds / STEP)):

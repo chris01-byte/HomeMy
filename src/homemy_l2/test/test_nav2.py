@@ -33,7 +33,7 @@ except ImportError:
 except PackageNotFoundError as error:
     pytest.skip(f"Nav2 is not available: {error}", allow_module_level=True)
 
-from homemy_l2.drive import STEP, Drivetrain, Scanner, VirtualRobot, start_gap
+from homemy_l2.drive import ODOMETRY, STEP, Drivetrain, Scanner, VirtualRobot, start_gap
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.filter_node import ARMS_FREE as NAMES
 from homemy_l2.filter_node import cloud_message
@@ -60,7 +60,7 @@ class World:
 
     def __init__(self, in_use):
         self.start, self.yaw, self.rate, self.since = time.time(), 0.0, 0.0, 0.0
-        self.x, self.drivetrain, self.stepped = 0.0, None, 0.0
+        self.x, self.drivetrain, self.stepped, self.next_wheels = 0.0, None, 0.0, 0.0
         self.arms, self.eyes = ARMS_FREE, Eyes(self.start, BODY_MODEL)
         self.node = rclpy.create_node("world")
         self.moving, self.fixed = TransformBroadcaster(self.node), StaticTransformBroadcaster(self.node)
@@ -140,10 +140,12 @@ class World:
         while (now := time.time()) < end:
             self._roll(now - self.start)
             self.eyes.tell("at", self._at(now - self.start))
-            if now >= command:
-                command = now + 0.05
+            if now >= self.next_wheels:                 # as rarely as the real drive: the monitor waits for them
+                self.next_wheels = now + ODOMETRY
                 x, y, yaw = place(self._at(now - self.start), now - self.start)
                 self.moving.sendTransform(self._transform("odom", "base_footprint", Pose(rpy(0, 0, yaw), [x, y, 0])))
+            if now >= command:
+                command = now + 0.05
                 if speed is not None:
                     msg = Twist()
                     msg.linear.x, msg.angular.z = speed, turning
@@ -401,7 +403,7 @@ def test_stops_when_the_arms_are_unknown(world):
     world.until(lambda: not world.latch.latch.closed, 6, speed=0.2)
 
 
-@pytest.mark.parametrize("speed", [0.05, 0.15, 0.3])
+@pytest.mark.parametrize("speed", [0.05, 0.12, 0.15, 0.3, 0.5])
 def test_virtual_monitor_stops_where_the_real_one_does(world, speed):
     """drive.py replaces Nav2's collision monitor; here both let the same robot drive at the same table."""
     room_and_table = with_room(table(1.2))

@@ -34,10 +34,21 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 | up to 0.30 m/s | 21 cm | 5 cm |
 | up to 0.50 m/s | 43 cm | 5 cm |
 
-**They count on 50 reports of the wheels per second.** The monitor moves every cloud to where the robot is now, and waits for
-the next report for that. From the measurement to the zero command it takes 0.19 s on average, 0.23 s at most, of which the
-cloud needs 0.15 s. With 20 reports it is 0.27 s, 0.30 s at most, 1 cm more way at 0.12 m/s (synthetic L2, 14 stops each,
-2026-12-27). Stage D3 measures it on the robot's own computer.
+**The monitor waits for the wheels.** It moves every cloud to where the robot is now, and for that it needs their next report,
+for one command after the other. The drive reports 17 times a second, after each reading of both encoders; with the gyro mixed
+in (`use_imu_fusion`) it is 30. From the measurement to the zero command, of which the cloud needs 0.15 s, and what is left at
+0.12 m/s, the speed of missions, in front of something that appears all at once at the edge of the zone:
+
+| Reports per second | On average | At most | Left |
+| --- | --- | --- | --- |
+| 17 | 0.30 s | 0.33 s | 3.4 cm |
+| 30 | 0.20 s | 0.24 s | 4.5 cm |
+| 50 | 0.19 s | 0.23 s | 4.6 cm |
+
+(synthetic L2 and the real monitor, 14 stops each, 2026-12-27; brake and reaction of the drive as assumed in `zones.py`.) The
+zones count on 0.20 s, so with 17 reports they are too short for sudden things from 0.15 m/s on. What stands there is seen long
+before, and the robot also stops from 0.50 m/s. **Before anything drives faster than 0.12 m/s:** measure the brake (stage D4),
+then calculate again with `left_over`. Stage D3 measures the reaction on the robot's own computer.
 
 The forward zones end behind the arms: with its back to a wall the robot can still leave. Up to 0.05 m/s the zone is as
 wide as the arms only as far as they come before the robot stands, 5 cm ahead of them, and beyond that as wide as the

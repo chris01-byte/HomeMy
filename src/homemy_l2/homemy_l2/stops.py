@@ -10,8 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
+from .faults import sudden
 from .measure import Result
-from .zones import BRAKING, DRIVE
+from .zones import BRAKING, DRIVE, MISSIONS
 
 LOCAL = Path.home() / ".config" / "homemy" / "l2_fahrt.jsonl"
 
@@ -22,11 +23,7 @@ STRAIGHT = 0.05                 # rad/s, die er dabei höchstens dreht
 RESTS = 0.5                     # s, die er danach steht, dann zählt der Halt
 KEEPS = 5.0                     # s, die davon gebraucht werden
 INEXACT = 0.002                 # m, so genau ist der gemessene Weg
-MISSIONS = 0.12                 # m/s, so schnell fahren Aufträge höchstens (homemy_motion_gate)
-
-# Höchsttempo (m/s), wenn der Antrieb mindestens so bremst (m/s²) und höchstens so spät reagiert (s): aus den virtuellen Testfahrten
-# (tools/lidar_study/results/testfahrten.md)
-ALLOWED = ((0.50, 0.50, 0.25), (0.30, 0.35, 0.10), (0.15, 0.25, 0.10), (0.05, 0.15, 0.25))
+REACTION = 0.33                 # s vom Messen bis zum Nullbefehl, solange Stufe D3 nichts anderes gemessen hat (Simulation)
 
 
 def way_after(speed, reaction, braking):
@@ -51,10 +48,9 @@ class Halt:
         return self.way <= self.planned + INEXACT
 
     @property
-    def fastest(self):
-        """m/s, die nach den Testfahrten erlaubt sind; 0.0, wenn keine Zeile passt."""
-        return next((speed for speed, braking, reaction in ALLOWED
-                     if way_after(speed, self.reaction, self.braking) <= way_after(speed, reaction, braking) + INEXACT), 0.0)
+    def at_most(self):
+        """m, die er bei der schnellsten Fahrt eines Auftrags höchstens braucht."""
+        return way_after(MISSIONS, self.reaction, self.braking)
 
 
 def measure(times, places, zero_at):
@@ -135,14 +131,13 @@ def number(value):
     return f"{value:.2f}".replace(".", ",")
 
 
-def braking_result(halts):
-    """Das Urteil über mehrere Halte."""
+def braking_result(halts, reaction=None):
+    """Das Urteil über mehrere Halte. reaction: s, die der Rechner in Stufe D3 höchstens gebraucht hat."""
     worst = max(halts, key=lambda halt: halt.way / halt.planned)
-    fastest = min(halt.fastest for halt in halts)
+    enough, text = sudden(REACTION if reaction is None else reaction, max(halt.at_most for halt in halts))
     lines = [(all(halt.fits for halt in halts),
               f"Halteweg {cm(worst.way)} cm bei {number(worst.speed)} m/s, die Schutzzonen rechnen mit {cm(worst.planned)} cm."),
-             (fastest >= MISSIONS, f"Damit sind bis zu {number(fastest)} m/s erlaubt, Aufträge fahren höchstens {number(MISSIONS)} m/s."
-              if fastest else "So bremst er für keine Fahrt gut genug."),
-             (None, f"Reaktion {number(min(h.reaction for h in halts))} bis {number(max(h.reaction for h in halts))} s, Bremse "
+             (enough, text + ("" if reaction else " Wie schnell der Rechner reagiert, ist noch angenommen: Stufe D3 fehlt.")),
+             (None, f"Antrieb: Reaktion {number(min(h.reaction for h in halts))} bis {number(max(h.reaction for h in halts))} s, Bremse "
                     f"{number(min(h.braking for h in halts))} bis {number(max(h.braking for h in halts))} m/s², {len(halts)} Halte.")]
     return Result("bremse", "", None, lines, {"halte": [[round(v, 4) for v in (h.speed, h.way, h.reaction, h.braking)] for h in halts]})

@@ -25,15 +25,13 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from tf2_ros import TransformBroadcaster
 
+from .drive import COMMAND, ODOMETRY
 from .faults import CASES, HALVES, SPEED, START, WARM, Bench, Person, Trouble, World, missing, wanted
 from .filter_node import measured_at, read_cloud
 from .measure import load, save
 from .zones import FRONT, MIN_POINTS, SIDE, SPEEDS, stopping_distance
 
 SILENT = 0.3                    # s ohne ein Wort vom Riegel; so lange wartet auch die Bewegungsfreigabe, dann steht der Roboter
-COMMANDS, WHEELS = 0.05, 0.02   # s zwischen zwei Fahrbefehlen und zwei Lagen der Räder, wie beim echten Roboter (velocity_smoother,
-                                # drivebase). Der Kollisionswächter wartet jedes Mal auf die nächste Lage: Mit 20 je Sekunde
-                                # hielt er 0,1 s später (gemessen, 27.12.2026)
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
 LOCAL_VALUES = "~/.config/homemy/robot_local.yaml"
@@ -169,12 +167,12 @@ class Robot(World):
         end = self.now + 0.02
         while (left := end - self.now) > 0:
             if self.placed and self.now >= self.next_place:
-                self.next_place = max(self.next_place + WHEELS, self.now)
+                self.next_place = max(self.next_place + ODOMETRY, self.now)     # so selten wie am Roboter: Der Wächter wartet darauf
                 t = TransformStamped(child_frame_id="base_footprint")
                 t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", self.node.get_clock().now().to_msg(), 1.0
                 self.place.sendTransform(t)
             if self.asked and self.now >= self.next_command:
-                self.next_command = max(self.next_command + COMMANDS, self.now)
+                self.next_command = max(self.next_command + COMMAND, self.now)
                 command = Twist()
                 command.linear.x = SPEED
                 self.commands[self.itself].publish(command)
