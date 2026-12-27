@@ -195,6 +195,8 @@ function render(s) {
     li($("#outputs"), Object.entries(s.io.outputs).map(([k, v]) => `${v ? "1" : "0"}  ${k}`)
       .concat([`Chopper aktiv ${s.io.chop_on_ms} ms`, `Chopper-Einschaltungen ${s.io.chop_switch_ons}`]), "–");
   }
+  $("#baseLock").textContent = { locked: "Räder gesperrt.", covered: "Räder gesperrt. Fällt der Rechner aus, bleibt der Strom an, und die Arme halten.",
+    holding: `Der Rechner war stumm. Die Arme halten noch höchstens ${Math.ceil((s.hold_left_s || 0) / 60)} min und werden abgelegt.` }[s.base_lock] || "";
   const le = s.last_motion_enable;
   $("#lastEnable").textContent = le ? `Zuletzt freigegeben von ${le.source}, ${new Date(le.time * 1000).toLocaleTimeString("de-DE")}` : "";
   const opt = $(`#linuxState option[value="${s.linux.state}"]`);

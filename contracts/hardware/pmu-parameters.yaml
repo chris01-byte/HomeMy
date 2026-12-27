@@ -116,6 +116,7 @@ parameter:
 
   - {id: 0x0411, name: motion_warn_ms, bezeichnung: "Warnblinken vor jeder Freigabe und vor dem Ablegen nach Stillstand (0 = keines)", einheit: ms, klasse: schutz, start: 2000, min: 0, max: 10000, quelle: "FW-69"}
   - {id: 0x0412, name: idle_lock_min, bezeichnung: "Antriebe nach Stillstand geordnet sperren nach (0 = nie)", einheit: min, klasse: betrieb, start: 5, min: 0, max: 120, quelle: "FW-69"}
+  - {id: 0x0413, name: arms_hold_max_min, bezeichnung: "Arme halten ohne Rechner, solange Räder und Lift gesperrt sind, höchstens (0 = aus)", einheit: min, klasse: schutz, start: 0, min: 0, max: 60, quelle: "FW-22, Entscheidung 2026-12-27; 10 erst nach dem Haltetest der Gelenke"}
 
   # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240 mit 47 kOhm in der Signalleitung, pmu-battery.md)
   # Werte am ESP32-Pin: 1,65 V und 132 mV/A, geteilt durch 47 kOhm und R403 (100 kOhm)

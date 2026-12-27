@@ -13,6 +13,7 @@ class World:
         self.optional_ok = True
         self.requests = ()
         self.motion_locked = True
+        self.arms_held = False
         self.bus_v = 0.0
         self.mission_ok = True
         self.actions = []
@@ -24,7 +25,7 @@ class World:
                                  Check("Auftragsebene", True, self.mission_ok),
                                  Check("Fernrechner", False, self.optional_ok)],
                          pmu_connected=self.connected, pmu_requests=self.requests, motion_locked=self.motion_locked,
-                         motion_bus_v=self.bus_v)
+                         motion_bus_v=self.bus_v, arms_held=self.arms_held)
             self.actions += self.lc.step(inp, self.t)
         return self.lc.state
 
@@ -160,6 +161,22 @@ def test_failed_check_lays_down_the_arms_first():
             assert w.lc.state != FAULT
             w.run(0.7)
         assert w.lc.state == FAULT
+
+
+def test_arms_that_the_pmu_holds_go_down_first():
+    """The computer was gone while the base was locked (contracts/hardware/pmu-arms-hold.md)."""
+    w = World()
+    w.motion_locked, w.arms_held = False, True
+    assert w.run(100) == SELF_TEST and not w.actions and "Arme" in w.lc.reason    # not READY, and the 60 s do not count
+    w.motion_locked, w.arms_held = True, False
+    assert w.run(1.0) == READY and not w.lc.take_faults()
+
+    w = World()                                         # it has kept running and only stood still for a moment
+    w.run(3)
+    w.motion_locked, w.arms_held = False, True
+    assert w.run(1.0) == READY
+    w.mission_ok = False                                # a planned stop would give the arms only 20 s
+    assert w.run(0.1) == FAULT and not w.actions
 
 
 def test_pmu_event_fault():

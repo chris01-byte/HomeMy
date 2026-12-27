@@ -20,6 +20,17 @@ void pmu_encode_status(const pmu_status_frame_t *s, uint8_t out[8])
     out[7] = s->active_events;
 }
 
+void pmu_encode_hold_status(uint8_t hold, const pmu_heartbeat_frame_t *last, uint16_t left_s, uint8_t out[8])
+{
+    memset(out, 0, 8);
+    out[0] = hold;
+    out[1] = last->flags;
+    out[2] = (uint8_t)last->number;
+    out[3] = (uint8_t)(last->number >> 8);
+    out[4] = (uint8_t)left_s;
+    out[5] = (uint8_t)(left_s >> 8);
+}
+
 void pmu_encode_event(uint16_t code, uint8_t severity, uint32_t log_seq, int32_t value, uint8_t out[8])
 {
     put16(out, code);
@@ -83,6 +94,7 @@ void pmu_decode_heartbeat(const uint8_t in[8], pmu_heartbeat_frame_t *h)
     h->linux_state = in[1];
     h->flags = in[2];
     h->mode = in[3];
+    h->number = (uint16_t)(in[4] | in[5] << 8);
 }
 
 void pmu_decode_command(const uint8_t in[8], pmu_command_frame_t *c)
@@ -124,4 +136,9 @@ bool pmu_hb_linux_ready(const pmu_heartbeat_t *hb)
 {
     return hb->last.linux_state == PMU_LC_READY || hb->last.linux_state == PMU_LC_READY_LIMITED ||
            hb->last.linux_state == PMU_LC_OPERATING;
+}
+
+bool pmu_hb_knows_base(const pmu_heartbeat_t *hb)
+{
+    return pmu_hb_linux_ready(hb) || hb->last.linux_state == PMU_LC_SHUTTING_DOWN;
 }

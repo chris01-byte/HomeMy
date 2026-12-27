@@ -29,6 +29,7 @@
 #define PMU_START_MARGIN_MV 500       /* switch on only this far above undervoltage stage 3 */
 
 typedef struct {
+    bool arms_held;           /* the computer is gone, but the arms hold (FW-22): that is no lost heartbeat yet */
     bool hb_valid;           /* heartbeat valid now (pmu_hb_valid) */
     uint8_t linux_state;     /* from the last heartbeat */
     bool button_short;       /* short press since the previous update (BUTTON_INT_N falling edge) */

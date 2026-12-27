@@ -11,6 +11,7 @@ Die PMU ist die zentrale Energieverteilungs-, Schutz-, Mess- und Zustandssteueru
 - Externe Prüfung: Prüfkonzept für eine Fachperson und einen KI-Agenten vom 2026-12-19, mit Nachtrag für A4: [`reviews/2026-12-19-pruefkonzept-extern/`](reviews/2026-12-19-pruefkonzept-extern/README.md).
   - Prüfung durch den KI-Agenten: abgeschlossen am 2026-12-23, Ergebnis unter [`reviews/2026-12-21-externe-pruefung-ki/`](reviews/2026-12-21-externe-pruefung-ki/README.md). Wer selbst prüft (Prüfweg M), öffnet diesen Ordner erst nach Abgabe des eigenen Berichts; deshalb steht das Ergebnis hier nicht.
   - Prüfung durch eine Fachperson: noch nicht durchgeführt.
+- Entwurf für eine A5 vom 2026-12-27, ein eigener Schalter für Räder und Lift, wartet auf die Zustimmung des Projektinhabers: [`reviews/2026-12-27-eigener-schalter-raeder-lift/`](reviews/2026-12-27-eigener-schalter-raeder-lift/README.md).
 - Auftrag für A3: [`reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md`](reviews/2026-12-06-stand-simulation-kosten/AENDERUNGSLISTE_A3.md) mit den Entscheidungen E1 bis E13.
 - Die Gegenprüfung vom 2026-11-16 hat 25 Befunde (GP-01 bis GP-25) ergeben und empfiehlt, A2 nicht zu bestellen: [`reviews/2026-11-16-rev-a2-gegenpruefung/`](reviews/2026-11-16-rev-a2-gegenpruefung/README.md).
 - Bestandsaufnahme vom 2026-12-06 mit offenen Entscheidungen, Wertvorschlägen, Simulation und Kostenschätzung: [`reviews/2026-12-06-stand-simulation-kosten/`](reviews/2026-12-06-stand-simulation-kosten/README.md).

@@ -55,6 +55,13 @@ def test_number_of_the_last_emergency_stop():
     assert seq(snap(estop_seq=17, connected=False)) is None                  # without the PMU nobody knows either
 
 
+def test_base_lock_for_the_drive_driver():
+    lock = lambda s: [dict(convert.diagnostic(s)[2]).get(key) for key in ("base_lock", "base_lock_seq")]  # noqa: E731
+    assert lock(snap(base_lock="free", base_lock_seq=9007199254740991)) == ["free", "9007199254740991"]
+    assert lock(snap(base_lock="", base_lock_seq=None)) == ["", ""] and lock(snap()) == ["", ""]
+    assert lock(snap(base_lock="free", base_lock_seq=3, connected=False)) == [None, None]
+
+
 def test_event():
     level, name, message, values = convert.event({"code": 0x0406, "name": "PERMIT_LOOP_OPEN", "severity": 2,
                                                   "text": "Not-Halt-Schleife offen", "value": 0, "severity_text": "Stopp"})

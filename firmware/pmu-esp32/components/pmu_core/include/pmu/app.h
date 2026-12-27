@@ -93,6 +93,7 @@ typedef struct {
 } pmu_app_config_t;
 
 #define PMU_CRASH_LIMIT 3u                   /* so many crashes in a row: shut the robot down */
+#define PMU_LOCK_FRAMES 3u                   /* so many heartbeats in a row have to say that the base is locked */
 #define PMU_STABLE_MS 600000u                /* after this time the platform layer clears its crash counter */
 #define PMU_SYS_VALID_MV 25000               /* system bus present: the supplies of the motion gate build up from here */
 #define PMU_WDI_SETTLE_MS 250u               /* the watchdog output releases the latch this long after the first edge */
@@ -140,6 +141,12 @@ typedef struct {
     uint32_t wdi_pause_ms, wdi_on_ms;
     uint32_t hb_last_ms;
     uint8_t hb_cycles;                  /* fresh heartbeats in different cycles since the first control step */
+    /* FW-22: the computer has promised that nothing moves base and lift, so the arms may hold without it */
+    bool covered;
+    uint8_t lock_frames;                /* heartbeats in a row with BASE_LOCKED, counted to PMU_LOCK_FRAMES */
+    uint8_t known_flags;                /* flags of the last heartbeat that knows the base (pmu_hb_knows_base) */
+    uint32_t t_hold;
+    uint8_t last_hold[8];
     uint8_t permit_latch_cycles;        /* cycles with the permit loop open and the latch still set */
     uint32_t bus_offs;
     pmu_defect_storage_t defect_store;

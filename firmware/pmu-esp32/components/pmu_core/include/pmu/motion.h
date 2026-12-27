@@ -27,6 +27,11 @@
  * arms_park_max_ms. A report left over from the last time does not count: ARMS_PARKED must have been clear at the
  * request or since. Any immediate cause still closes the gate at once, and so does a battery current that stays above
  * i_stop_ma for PMU_MO_PARK_I_MS: base and lift stand still by then, so that is a fault and not work.
+ *
+ * Holding (FW-22, contracts/hardware/pmu-arms-hold.md): the computer is gone while base and lift are locked. The gate
+ * stays open so that the arms keep their position, and asks for parked arms all the time. A computer that comes back
+ * ends nothing: only parked arms do, any cause that stops at once, or a planned stop, at the latest after
+ * arms_hold_max_min.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -48,11 +53,14 @@
 #define PMU_MO_DROP_MS 20u            /* motion bus below the system bus while the gate is open */
 #define PMU_MO_PARK_I_MS 1000u        /* planned stop: at most this long above i_stop_ma without a break */
 #define PMU_MO_CABLE_A2S 13200        /* what the thinnest outgoing cable bears: 1.0 mm2 copper from 70 to 160 degC */
+#define PMU_MO_HOLD_STILL_MS 3000u    /* holding: from now on nothing moves any more, so the idle current check counts */
 #define PMU_MO_BLIND_MS 600000u       /* enabled this long without one MOTION_IDLE: the checks that need it are blind */
 
 typedef struct {
     bool stop_now;        /* immediate stop required (computed by the caller from all causes) */
     bool stop_planned;    /* planned stop required (FW-64) */
+    bool hold;            /* the computer is gone, but the base is locked: hold instead of a stop */
+    int32_t hold_value;   /* value of ARMS_HELD */
     bool inhibited;       /* an inhibit bit is set */
     bool armed_sense;     /* MOTION_ARMED_SENSE */
     bool chopper_ready;   /* CHOP_READY_GPIO_N low: the chopper control runs (FW-74) */
@@ -65,7 +73,8 @@ typedef struct {
 } pmu_mo_input_t;
 
 typedef enum { PMU_MO_PH_LOCKED, PMU_MO_PH_WARN, PMU_MO_PH_CHECK, PMU_MO_PH_PULSE, PMU_MO_PH_WAIT_ARMED, PMU_MO_PH_RAMP,
-               PMU_MO_PH_WAIT_CHOPPER, PMU_MO_PH_PROBE, PMU_MO_PH_ENABLED, PMU_MO_PH_PARKING } pmu_mo_phase_t;
+               PMU_MO_PH_WAIT_CHOPPER, PMU_MO_PH_PROBE, PMU_MO_PH_ENABLED, PMU_MO_PH_PARKING,
+               PMU_MO_PH_HOLDING } pmu_mo_phase_t;
 
 typedef struct {
     pmu_mo_phase_t phase;
@@ -82,6 +91,8 @@ typedef struct {
     bool idle_seen;           /* MOTION_IDLE was reported since the enable */
     bool idle_warning;        /* the planned stop after standstill is about to begin */
     bool park_news;           /* ARMS_PARKED was clear at the request for a planned stop or since: a later report is new */
+    bool held;                /* holding, or the planned stop that followed: until the gate has closed */
+    bool hold_over;           /* that planned stop has begun because the time was over */
     pmu_delay_t idle;
     int64_t sum_ma;           /* battery current while averaging */
     uint32_t sum_n;
@@ -106,5 +117,6 @@ bool pmu_mo_park_request(const pmu_motion_t *m);    /* request bit PMU_RQ_PARK_A
 bool pmu_mo_warning(const pmu_motion_t *m);         /* something is about to move: blink */
 bool pmu_mo_bus_ready(const pmu_motion_t *m);       /* discharged, or drives off and falling: enabling is allowed */
 bool pmu_mo_ramp(const pmu_motion_t *m);            /* the platform watches the current every 0.2 ms */
-bool pmu_mo_open(const pmu_motion_t *m);            /* gate open: ENABLED or parking */
+bool pmu_mo_open(const pmu_motion_t *m);            /* gate open: ENABLED, parking or holding */
+uint16_t pmu_mo_hold_left_s(const pmu_motion_t *m, const pmu_params_t *p, uint32_t now_ms);  /* until the power goes, PMU_INVALID_U16 if not held */
 uint32_t pmu_mo_open_since(const pmu_motion_t *m);  /* valid while pmu_mo_open() */

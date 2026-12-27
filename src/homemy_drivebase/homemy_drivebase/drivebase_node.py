@@ -23,10 +23,12 @@
 #
 #  TOPICS:
 #    Eingang : /cmd_vel             (geometry_msgs/Twist)
+#    Eingang : /pmu/status          (diagnostic_msgs/DiagnosticStatus), nur mit base_lock: Hat die PMU die Raeder freigegeben?
 #    Ausgang : /odom                (nav_msgs/Odometry)
 #    Ausgang : /wheel/standstill    (geometry_msgs/TwistWithCovarianceStamped)
 #              Tempo null, solange die Encoder nichts sagen; fuer die Fusion
 #    Ausgang : /homemy/drivebase/state_json (std_msgs/String, Diagnose)
+#    Ausgang : /homemy/base_lock    (std_msgs/String), "die Raeder sind gesperrt", siehe base_lock.py
 #
 #  PARAMETER-INDEX (Defaults; echte Werte in config/homemy_drivebase.yaml)
 #    cmd_vel_topic / odom_topic ................ Zeile  68 / 69
@@ -52,12 +54,14 @@ from typing import Any
 import rclpy
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
+from diagnostic_msgs.msg import DiagnosticStatus
 from rcl_interfaces.msg import SetParametersResult
 from geometry_msgs.msg import Twist, TransformStamped, TwistWithCovarianceStamped
 from nav_msgs.msg import Odometry
 from std_msgs.msg import String
 from tf2_ros import TransformBroadcaster
 
+from .base_lock import BaseLock
 from .encoder_odometry import (
     EncoderOdometry,
     EncoderUpdate,
@@ -129,6 +133,7 @@ class BaseHardware(Node):
         # -------------------------------------------------------------------
         self.declare_parameter('dry_run', True)
         self.declare_parameter('allow_rs485', False)
+        self.declare_parameter('base_lock', False)
 
         # -------------------------------------------------------------------
         # RS485-Platzhalter (werden erst in einer spaeteren Stufe genutzt)
@@ -373,6 +378,8 @@ class BaseHardware(Node):
         self.started = set()
         self.cannot_stop = None                         # 'left', 'right' oder 'both'
         self.motor_guard = None
+        # Steht der Roboter laenger, sperrt sich dieser Treiber selbst: Dann behalten erhobene Arme bei einem Rechnerausfall Strom.
+        self.base_lock = BaseLock(bool(gp('base_lock').value) and not self.dry_run and self.allow_rs485)
 
         # -------------------------------------------------------------------
         # Publisher / Subscriber
@@ -384,6 +391,9 @@ class BaseHardware(Node):
             TwistWithCovarianceStamped, str(gp('standstill_topic').value), 10)
         self.odom_published_at = None                   # monotone Zeit
         self.state_pub = self.create_publisher(String, self.state_topic, 10)
+        self.lock_pub = self.create_publisher(String, '/homemy/base_lock', 1)
+        if self.base_lock.state != 'off':
+            self.create_subscription(DiagnosticStatus, '/pmu/status', self._on_pmu, 1)
         self.tf_broadcaster = TransformBroadcaster(self) if self.publish_tf else None
 
         self._parameter_callback = self.add_on_set_parameters_callback(
@@ -517,6 +527,15 @@ class BaseHardware(Node):
         self.last_cmd_monotonic = time.monotonic()
         self.active_wheel_cmd = self._twist_to_wheels(v, w)
 
+    def _on_pmu(self, msg: DiagnosticStatus):
+        values = {item.key: item.value for item in msg.values}
+        self.base_lock.heard(time.monotonic(), *(values.get(key, '') for key in ('base_lock', 'base_lock_seq', 'motion_state')))
+
+    def _stands(self):
+        """Haben beide Motoren den Halt bestaetigt, und haben ihre Zaehler seitdem Stillstand gezeigt?"""
+        return (not self.started and self.last_sent_left_rpm == 0.0 and self.last_sent_right_rpm == 0.0 and
+                self.follow_watch.stands(self.confirmed_at + 0.1))
+
     # ======================= Kinematik =================================
     def _twist_to_wheels(self, v: float, w: float) -> WheelCommand:
         # Differentialantrieb:
@@ -591,10 +610,14 @@ class BaseHardware(Node):
             if self._command_timed_out():
                 timed_out = True
                 self.active_wheel_cmd = WheelCommand()
-            if timed_out or not motion_allowed or not motion_requested:
+            # Nur hier startet ein Motor. Gesperrt wartet der Fahrbefehl, bis die PMU die Freigabe bestaetigt hat, meist 0,1 s.
+            may_start = self.base_lock.step(time.monotonic(), motion_requested and not timed_out, self._stands())
+            if timed_out or not motion_allowed or not motion_requested or not may_start:
                 self._send_stop_if_needed()
             else:
                 self._send_rs485_velocity(self.active_wheel_cmd)
+            if self.base_lock.overdue(time.monotonic()):
+                self.get_logger().warn('Die PMU bestaetigt die Freigabe der Raeder nicht (base_lock_not_released).', throttle_duration_sec=5.0)
 
         publish_odom = True
         if self.dry_run:
@@ -619,6 +642,8 @@ class BaseHardware(Node):
         elif self._odometry_is_missing():
             self._publish_standstill(now)
         self._publish_state(now, timed_out)
+        if word := self.base_lock.word(time.monotonic()):
+            self.lock_pub.publish(String(data=word))
         self._throttled_log(timed_out)
 
     def _integrate_odom(self, v: float, w: float, dt: float):
@@ -749,6 +774,8 @@ class BaseHardware(Node):
             # weil er auf den Halt nicht antwortet; null: keiner
             'turning': self._name_of(self.started),
             'cannot_stop': self.cannot_stop,
+            # Sperre der Raeder im Stand: off, silent, locked, asking, free; overdue: Die PMU bestaetigt die Freigabe nicht
+            'base_lock': 'overdue' if self.base_lock.overdue(time.monotonic()) else self.base_lock.state,
             # Verstummt dieses Programm, steht hier, welche Motoren den Halt danach nicht bestaetigt haben (motor_guard.py)
             'stop_note': str(self.stop_note),
             'pid': os.getpid(),
@@ -786,8 +813,8 @@ class BaseHardware(Node):
             'meas_w_radps': self.meas_w,
             'rs485_port': self.rs485_port,
             'rs485_ready': self.rs485_ready,
-            # Kann der Antrieb jetzt fahren? Im Trockenlauf faehrt er rechnerisch.
-            'ready': self.dry_run or (self.allow_rs485 and (
+            # Kann der Antrieb jetzt fahren? Im Trockenlauf faehrt er rechnerisch. Gesperrt kann er: Der Fahrbefehl holt erst die Freigabe.
+            'ready': self.dry_run or (self.allow_rs485 and not self.base_lock.overdue(time.monotonic()) and (
                 self._encoder_motion_allowed() if self.odometry_source == 'encoder_position'
                 else self.feedback_ok)),
             'left_motor_id': self.left_motor_id,

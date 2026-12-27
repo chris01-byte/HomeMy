@@ -1,12 +1,14 @@
 """Client of the PMU service's local interface (src/homemy_pmu_service/homemy_pmu_service/local_api.py).
 
-Plain Python, no ROS: one connection, a reader thread, request/reply by id, reconnect after a lost connection.
+Plain Python, no ROS: one connection, a reader thread, request/reply by id, reconnect after a lost connection. Begins with
+``start``: from then on ``on_message`` is called from the reader thread.
 """
 import itertools
 import json
 import socket
 import threading
 import time
+import traceback
 
 
 class ApiClient:
@@ -19,7 +21,10 @@ class ApiClient:
         self.cv = threading.Condition()
         self.ids = itertools.count(1)
         self.running = True
+
+    def start(self):
         threading.Thread(target=self._run, daemon=True).start()
+        return self
 
     @property
     def connected(self):
@@ -47,6 +52,9 @@ class ApiClient:
                         self.on_message(msg)
             except (OSError, ValueError):
                 pass
+            except Exception:                                  # in on_message: show it and connect again, never fall silent for good
+                traceback.print_exc()
+                time.sleep(0.5)
             with self.lock:
                 self.sock = None
             s.close()
@@ -64,6 +72,9 @@ class ApiClient:
 
     def lifecycle(self, state, flags):
         return self._send_raw({"op": "lifecycle", "state": state, "flags": list(flags)})
+
+    def base_lock(self, locked, seq):
+        return self._send_raw({"op": "base_lock", "locked": locked, "seq": seq})
 
     def shutdown_takeover(self):
         return self._send_raw({"op": "shutdown_takeover"})

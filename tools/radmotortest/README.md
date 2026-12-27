@@ -12,6 +12,7 @@ Dreht **einen** ESS23-RS (Räder) oder ESS17-RS (Lift) am Tisch langsam, lässt 
 - **Den Stecker am Motor nie abziehen, solange Strom da ist.** Darin sind Strom und Daten zusammen: Ohne Strom steht jeder Motor, und das beantwortet die Frage nicht. Das Programm erkennt es und zählt den Versuch dann nicht.
 - Kleine Schalter am Motor (PDF S. 11): **SW2 auf ON, SW3 bis SW5 auf OFF ist Adresse 1.** SW1 ist der Abschlusswiderstand; ON passt bei einem einzelnen Motor. Das allgemeine Modbus-Handbuch (PDF S. 18) nennt stattdessen SW1 für Adresse 1. Das Programm findet 1 bis 31 und damit beides. **Nie SW2 bis SW5 alle auf ON:** Das setzt den Motor auf Werkseinstellungen zurück.
 - Kein anderes Programm benutzt den Adapter.
+- Am Roboter statt am Tisch: **nur mit abgelegten Armen und aufgebockten Rädern.** Das Programm kennt die Fahrsperre der Robotersoftware nicht ([Vertrag](../../contracts/hardware/pmu-arms-hold.md)).
 
 ## Starten
 

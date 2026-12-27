@@ -112,7 +112,7 @@ class BootManagerNode(Node):
         motion = self.pmu_values.get("motion_state") if connected else None
         bus = self.pmu_values.get("motion_bus_v", "") if connected else ""
         inp = core.Inputs(checks=checks, pmu_connected=connected, pmu_requests=requests,
-                          motion_locked=None if motion is None else motion == "LOCKED",
+                          motion_locked=None if motion is None else motion == "LOCKED", arms_held=motion == "HOLDING",
                           motion_bus_v=float(bus) if bus else None)
         for action in self.lc.step(inp, now):
             self._act(action)

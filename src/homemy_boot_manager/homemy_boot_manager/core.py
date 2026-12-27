@@ -56,6 +56,7 @@ class Inputs:
     pmu_connected: bool = False
     pmu_requests: tuple = ()                      # request codes, e.g. ("SHUTDOWN_PENDING",)
     motion_locked: bool | None = None             # None = unknown (no PMU)
+    arms_held: bool = False                       # the PMU holds the arms, because the computer was gone (pmu-arms-hold.md)
     motion_bus_v: float | None = None
 
 
@@ -116,6 +117,9 @@ class Lifecycle:
             if inp.pmu_connected or now - self.start >= self.cfg.boot_grace_s:
                 self._go(SELF_TEST, "Pflichtprüfungen laufen", now)
             return actions
+        if self.state == SELF_TEST and inp.arms_held:             # first the arms go down; the time limit begins after that
+            self.since, self.reason = now, "die PMU hält die Arme, sie werden erst abgelegt"
+            return actions
         if self.state == SELF_TEST:
             if all_ok and now - self.ok_since >= self.cfg.settle_s:
                 limited = [c.name for c in optional if not c.ok]
@@ -157,6 +161,8 @@ class Lifecycle:
     def _park_first(self, inp, missing, now, actions):
         """True while a planned stop still runs before the change to FAULT."""
         if inp.motion_locked is not False or not inp.pmu_connected:
+            return False
+        if inp.arms_held:                       # the PMU asks for parked arms already; a planned stop would give them only 20 s
             return False
         if any(c.name in ("PMU", self.cfg.motion_control) for c in missing):
             return False

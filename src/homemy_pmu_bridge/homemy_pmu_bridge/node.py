@@ -3,17 +3,22 @@
 In:  /homemy/lifecycle/state (std_msgs/String, e.g. "READY"), /homemy/motion_flags (std_msgs/UInt8: bit 0 motion idle,
      bit 1 arms parked, bit 2 drives off). Forwarded every 0.1 s while fresh; a lifecycle state older than
      lifecycle_timeout_s becomes SILENT, before the first one BOOTING (or fixed_lifecycle_state while no lifecycle
-     manager exists). If the manager or this node falls silent while motion is enabled, the service has the arms laid down
+     manager exists). /homemy/base_lock (std_msgs/String, JSON {"locked": true, "seq": 17}) from the drive driver, forwarded at
+     once; the answer is base_lock and base_lock_seq in /pmu/status (contracts/hardware/pmu-arms-hold.md).
+     If the manager or this node falls silent while motion is enabled, the service has the arms laid down
      and then reports FAULT to the PMU.
-Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs/DiagnosticStatus, 5 Hz),
+Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs/DiagnosticStatus, 5 Hz and when
+     base_lock changes),
      /diagnostics (1 Hz), /pmu/events (DiagnosticStatus per PMU event), /homemy/safety/estop (std_msgs/Bool, 5 Hz: the
      emergency-stop loop at J22 is open, that is pressed or broken). Without the PMU nobody knows: then nothing is sent, and
      the motion gate closes (contracts/ros/motion-gate.md).
 Services (std_srvs/Trigger): /pmu/motion_enable, /pmu/motion_stop_planned, /pmu/motion_stop_now,
      /pmu/fault_acknowledge, /pmu/shutdown.
 """
+import json
 import queue
 import sys
+import threading
 import time
 
 import rclpy
@@ -53,6 +58,7 @@ class PmuBridgeNode(Node):
         self.socket_path = self.declare_parameter("socket_path", "/run/homemy/pmu.sock").value
         lifecycle_topic = self.declare_parameter("lifecycle_topic", "/homemy/lifecycle/state").value
         flags_topic = self.declare_parameter("flags_topic", "/homemy/motion_flags").value
+        lock_topic = self.declare_parameter("base_lock_topic", "/homemy/base_lock").value
         self.fixed_state = self.declare_parameter("fixed_lifecycle_state", "").value
         self.timeout = self.declare_parameter("lifecycle_timeout_s", 0.5).value
         self.take_over_shutdown = self.declare_parameter("take_over_shutdown", False).value
@@ -60,7 +66,7 @@ class PmuBridgeNode(Node):
             raise ValueError(f"fixed_lifecycle_state {self.fixed_state} unknown")
         self.state, self.state_time, self.flags = None, 0.0, 0
         self.snapshot, self.snapshot_time, self.started = {}, 0.0, time.monotonic()
-        self.events = queue.Queue()
+        self.events, self.status_lock, self.closed = queue.Queue(), threading.Lock(), False
         self.api = ApiClient(self.socket_path, self._on_api)
         self.pub_battery = self.create_publisher(BatteryState, "/pmu/battery", 10)
         self.pub_status = self.create_publisher(DiagnosticStatus, "/pmu/status", 10)
@@ -69,6 +75,7 @@ class PmuBridgeNode(Node):
         self.pub_estop = self.create_publisher(Bool, "/homemy/safety/estop", 10)
         self.create_subscription(String, lifecycle_topic, self._on_state, 10, event_callbacks=QUIET)     # not latched: an old state is no state
         self.create_subscription(UInt8, flags_topic, self._on_flags, 10, event_callbacks=QUIET)
+        self.create_subscription(String, lock_topic, self._on_base_lock, 10, event_callbacks=QUIET)
         lifecycle_group = MutuallyExclusiveCallbackGroup()            # never blocked by a waiting service call
         # Timers of ROS follow the wall clock and stand still when it is set back; 0.5 s later the PMU would lock motion.
         steady = Clock(clock_type=ClockType.STEADY_TIME)
@@ -78,6 +85,7 @@ class PmuBridgeNode(Node):
         services = ReentrantCallbackGroup()
         for srv, command in SERVICES:
             self.create_service(Trigger, f"/pmu/{srv}", self._service(command), callback_group=services)
+        self.api.start()                                       # last: its thread publishes as soon as it is connected
         self.get_logger().info(f"PMU-Dienst: {self.socket_path}")
 
     # ---- in ------------------------------------------------------------------------------------------------------
@@ -89,6 +97,13 @@ class PmuBridgeNode(Node):
 
     def _on_flags(self, msg):
         self.flags = msg.data & 7
+
+    def _on_base_lock(self, msg):
+        try:
+            report = json.loads(msg.data)
+            self.api.base_lock(report["locked"], report["seq"])
+        except (ValueError, KeyError, TypeError):
+            self.get_logger().warning(f"unverständliche Fahrsperre {msg.data[:80]!r}", throttle_duration_sec=10.0)
 
     def _lifecycle(self):
         if self.fixed_state:
@@ -107,7 +122,10 @@ class PmuBridgeNode(Node):
 
     def _on_api(self, msg):                                    # reader thread of the API client
         if msg.get("op") == "status":
+            news = any(msg.get(key) != self.snapshot.get(key) for key in ("base_lock", "base_lock_seq"))
             self.snapshot, self.snapshot_time = msg, time.monotonic()
+            if news:                                           # the drive driver waits for it
+                self._publish_status()
         elif msg.get("op") == "event":
             self.events.put(msg)
 
@@ -124,18 +142,24 @@ class PmuBridgeNode(Node):
     def _publish(self):
         if self._nothing_heard_yet():
             return
+        self._publish_status()
         snap = self._snapshot()
         b = BatteryState(**convert.battery(snap))
         b.header.stamp = self.get_clock().now().to_msg()
         self.pub_battery.publish(b)
-        level, message, values = convert.diagnostic(snap)
-        self.pub_status.publish(status_msg(level, "PMU", message, values))
         pressed = convert.emergency_stop(snap)
         if pressed is not None:
             self.pub_estop.publish(Bool(data=pressed))
         while not self.events.empty():
             level, name, message, values = convert.event(self.events.get_nowait())
             self.pub_events.publish(status_msg(level, name, message, values))
+
+    def _publish_status(self):
+        with self.status_lock:                                 # from two threads: an older one must not come last
+            if self.closed:
+                return
+            level, message, values = convert.diagnostic(self._snapshot())
+            self.pub_status.publish(status_msg(level, "PMU", message, values))
 
     def _publish_diagnostics(self):
         if self._nothing_heard_yet():
@@ -162,6 +186,8 @@ class PmuBridgeNode(Node):
 
     def destroy_node(self):
         self.api.close()
+        with self.status_lock:
+            self.closed = True
         super().destroy_node()
 
 

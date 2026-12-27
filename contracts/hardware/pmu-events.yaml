@@ -79,6 +79,7 @@ ereignisse:
   - {code: 0x0507, name: IDLE_POWEROFF, bezeichnung: "Abschalten bei Nichtgebrauch", stufe: abschalten, loeschen: neustart, stopp: geplant, wert: "Minuten ohne Auftrag", quelle: "Entscheidung 2026-12-18"}
   - {code: 0x0509, name: FIRMWARE_CRASHES, bezeichnung: "Abschalten: PMU mehrfach abgestürzt", stufe: abschalten, loeschen: neustart, stopp: sofort, wert: "Abstürze ohne 10 min Betrieb dazwischen", quelle: FW-85}
   - {code: 0x050B, name: BUTTON_FORCED_OFF, bezeichnung: "Taster 5 s gehalten: ausschalten, sobald die Arme liegen", stufe: info, loeschen: auto, wert: "-", quelle: FW-15}
+  - {code: 0x050C, name: ARMS_HELD, bezeichnung: "Rechner fehlt oder ist nicht bereit: Strom bleibt an, Arme halten", stufe: warnung, loeschen: auto, wert: "0: kein Lebenszeichen, sonst Zustand von Linux", quelle: "FW-22, Entscheidung 2026-12-27"}
   - {code: 0x050A, name: START_REFUSED, bezeichnung: "Einschalten abgebrochen: Akku zu schwach, zuerst laden", stufe: info, loeschen: auto, wert: "Spannung ohne Lasteinbruch, mV", quelle: FW-16}
 
   # 0x06 Laden
