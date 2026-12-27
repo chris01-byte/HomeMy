@@ -95,6 +95,7 @@ table_approach:
   ros__parameters:
     order_topic: /homemy/mission/drive_active   # only while an order is active; "": always, for trials
     moved_topic: /homemy/localization/moved     # then it forgets the table it stands at; "": never
+    scan_topic: scan_masked     # STL-27L in the base: who steps beside the robot before the arm swings; "": nobody watches that
     # How far from the edge to the shoulder axes: the arm's own rule says it for every height and depth, 0.28 m at a table and
     # 0.43 m at a worktop (roboterarm_planning/standplatz.py, bound in with integration/arm). Without that package:
     stand: 0.28                 # m, up to highest_without_rule

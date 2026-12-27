@@ -19,6 +19,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `frames.py` | rotations and the pose of the L2 on the robot |
 | `shapes.py`, `robot_model.py` | where body and arms are, from HomeMy's body model and the arm's URDF |
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
+| `scan.py` | what the small LiDAR in the base adds: the rear, blind sectors, who steps beside the robot at a table; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
@@ -185,6 +186,14 @@ lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves the
 5 cm how many rays ended there and how many went on. Only what a ray has passed is free. When the arm did not reach the object and
 the robot comes again from 0.68 m, it still knows what it saw on the way before.
 
+Whoever steps beside the robot after that is seen by the small LiDAR in the base (`Newcomers` in `scan.py`, topic `scan_masked`). On
+the way it has looked past many places at which nothing stood, or the robot itself has been there. If six rays beside each other end
+in one of them now, somebody has come: walls, chairs, and table legs never were such a place, and what a scanner measures in the air
+right beside an edge are single points. If only one leg is seen beside a blind sector, the other one is expected in there, and
+whoever goes into one is believed to stand there until he comes out again, for a minute at most.
+3000 calculated visits: no false alarm, and nobody nearer than 0.60 m to the robot's middle in the room that the arm hears of
+([numbers](../../tools/lidar_study/results/tischanfahrt.md#jemand-tritt-neben-ihn)).
+
 ## Table approach
 
 The node `table_approach` brings the robot to the place at a table where an arm can work, and away again. Interface and
@@ -258,13 +267,19 @@ edge and room (`roboterarm_planning/flaeche_lesen.py`, arm repository 6b161e0):
 | left arm, kitchen table, no height in the order | edge 27.1 cm, 0.750 m, free up to 80 cm on both sides | 27.0 cm, 0.750 m, nothing there |
 
 At most 0.6° askew. All three went straight back to 69 cm, where the arm hears the edge to within 1 cm, and on with Nav2.
-`tischfahrt.py schrank` is a cupboard like the first. In 4 of 5 drives to it localization lost its trust beside the open door, once
-2 cm before the place and three times at it, where the arm had heard everything right. The motion gate then lets the robot neither
-on nor away ([open](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
+`tischfahrt.py schrank` is a cupboard like the first, and from there the robot drives on into the hall. In 4 of 5 drives it did not
+come away, because localization lost its trust beside the open door. Since that knows open cupboards
+([decision](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), it came away in all of 6. There the edge was
+sent as 30.7 to 31.4 cm, the board as 0.620 m, and the room as 80 cm to the left and 59 to 62 cm to the right. True were 30.6 to
+31.1 cm, 0.620 m, and the door at 61 to 63 cm. In one of them the reader of the arm that HomeMy binds in (58f0805) asked, and got the same.
+
+`tischfahrt.py daneben`: at the kitchen table somebody steps to the left of the robot, 0.69 m beside its middle. The arm's reader gets
+80 cm, 43 cm while he stands there, and 80 cm as soon as he has gone.
 
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
 40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).
-The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`.
+The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`,
+`test_newcomers.py`.
 
 ## Navigation and protection
 

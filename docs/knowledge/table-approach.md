@@ -79,7 +79,7 @@ Owner decision of 2026-12-27, [why and what not](../decisions/2026-12-27-shelves
 | A door stands open beside the arm | The robot stands up to 15 cm further away from it, the object then lies up to 20 cm outward of the shoulder. It tells the arm how much room there is. |
 | The handle of a closed door, or a shoe on the floor, holds it some centimetres too early | It stays there if the arm's rule says that the arm reaches from there as well. |
 
-At the table the L2 sees nothing beside the shoulders and behind them. But it has come straight, and from half a metre further back all of that lay ahead of it. So the room beside the robot comes from the clouds of the way there.
+At the table the L2 sees nothing beside the shoulders and behind them. But it has come straight, and from half a metre further back all of that lay ahead of it. So the room beside the robot comes from the clouds of the way there. Whoever steps beside it after that is seen by the small LiDAR in the base, by his legs: on the way there nothing stood in that place. Then the arm hears of less room, until he goes away again.
 
 ## Finding and grasping the object
 
