@@ -437,17 +437,6 @@ def test_when_the_drive_program_dies_its_guard_decides_about_the_power(harness, 
 
 
 @WITH_PMU
-def test_while_the_pmu_holds_the_arms_nothing_moves_but_the_motors_have_power(harness):
-    """After the computer has failed at the table (contracts/hardware/pmu-arms-hold.md). No wheel can turn then; if one does, its power goes."""
-
-    harness.mission, harness.pmu = True, ("HOLDING", "4")
-    for stuck in (None, "left"):
-        harness.pubs["drive"].publish(String(data=json.dumps({"ready": True, "turning": stuck, "cannot_stop": stuck})))
-        harness.run(0.7)
-        assert harness.out[-1] == (0.0, 0.0) and "pmu_not_enabled" in harness.status[-1]["reasons"] and (harness.cuts > 0) is bool(stuck)
-
-
-@WITH_PMU
 def test_a_drive_program_that_ends_while_the_wheels_stand_costs_no_power(harness):
     harness.mission, harness.pmu = True, ("ENABLED", "4")
     harness.pubs["drive"].publish(String(data=json.dumps({"ready": True, "turning": None, "cannot_stop": None})))

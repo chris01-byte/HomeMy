@@ -14,7 +14,7 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Viele Fahrten in einer Minute, als Rechnung | `wegprobe.py <Welt>` |
 | Übungsfahrten rechnen und in der App ansehen | `training.py zuhause_2 --folge wohnzimmer,kueche,bad` |
 | Zufällige erfundene Türen, die niemand vorher kannte | `tuerprobe.py --tueren 40 --breite 0.68` |
-| Fällt er nach vorn, wenn die Räder in der Fahrt auf einen Schlag stehen? | `kippen.py --kg 35 --stuetze 12` |
+| Fällt er nach vorn, wenn die Räder in der Fahrt auf einen Schlag stehen? | `kippen.py --kg 35` |
 | App zum Ansehen | `tools/fahrsimulation_app/` |
 
 ## Einrichten

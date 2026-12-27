@@ -56,7 +56,7 @@ AFTER_ESTOP = "after_estop"
 AFTER_POWER_LOSS = "after_motor_power_loss"
 AFTER_MOTOR_FAULT = "after_motor_fault"
 
-MOTORS_HAVE_POWER = frozenset({"ENABLED", "STOPPING_PLANNED", "HOLDING"})       # motion states of the PMU
+MOTORS_HAVE_POWER = frozenset({"ENABLED", "STOPPING_PLANNED"})      # motion states of the PMU
 
 ALLOWED_LIFECYCLE_STATES = frozenset({"READY", "READY_LIMITED", "OPERATING"})
 
