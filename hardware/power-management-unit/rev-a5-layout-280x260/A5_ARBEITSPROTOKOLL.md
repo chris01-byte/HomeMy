@@ -4,7 +4,7 @@ Auftrag: [AENDERUNGSLISTE_A5.md](AENDERUNGSLISTE_A5.md). Eine fehlende oder abge
 
 ## Schritt 1 – Schaltplan (2026-12-27)
 
-- 53 neue Teile und drei Messpunkte auf den Blättern `13_a5_schalter` und `14_a5_freigabe`; acht Anschlüsse umgehängt oder erstmals angeschlossen: `J7`.1, `J8`.1, `U65`.8 bis .10, ESP32 IO46, IO3 und IO20.
+- 53 neue Teile (seit Schritt 4: 55) und drei Messpunkte auf den Blättern `13_a5_schalter` und `14_a5_freigabe`; acht Anschlüsse umgehängt oder erstmals angeschlossen: `J7`.1, `J8`.1, `U65`.8 bis .10, ESP32 IO46, IO3 und IO20.
 - Neue ERC-Quelle `#PWR013` (DRIVE_VS), weil der Versorgungspin von `U601` hinter 100 Ω liegt wie bei `U1`. Keine Regel wurde abgeschwächt.
 - Netzliste gegen A4 ohne Abweichung von den Listen: `reports/2026-12-27-a5-netzvergleich.json`.
 
