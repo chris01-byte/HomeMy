@@ -80,9 +80,12 @@ Kein einzelner Fehler macht es schlechter als mit A4.
 
 1. **Freigabe:** zuerst der Motion-Schalter. Folgt der Zweig dem Bus schon ohne Anforderung, keine Freigabe. Danach die Anforderung; erst wenn die Spannung am Zweig da ist (höchstens 1 s), gelten die Antriebe als freigegeben.
 2. **Rechner still für 0,5 s, Arme oben:** Zweig aus. Liegt er nach 0,3 s nicht mindestens 3 V unter dem Bus oder nach 2 s nicht unter 15 V, geht alles aus wie heute. Sonst halten die Arme nach den Regeln aus [`pmu-arms-hold.md`](../../../../contracts/hardware/pmu-arms-hold.md), mit derselben Zeitgrenze.
-3. **Neuer Befehl** „nur Räder und Lift aus“, zum Beispiel für ein Rad, das sich nicht anhalten lässt.
-4. **Hat der Zweig ausgelöst:** Meldung, Arme ablegen, neue Freigabe nur mit Quittung.
-5. **Die Radsperre entfällt** auf beiden Seiten mit Kennzeichen, Nummer und Rückfrage, wenn die A5 kommt. Das stimmen die PMU- und die Fahr-Sitzung ab.
+3. **Neuer Befehl** „nur Räder und Lift aus“ (`/pmu/drive_stop_now`), zum Beispiel für ein Rad, das sich nicht anhalten lässt. Die Arme arbeiten weiter; Strom für die Räder gibt es erst mit einer neuen Freigabe.
+4. **Neues Feld** `drive_power` in `/pmu/status`: `on`, `off` oder leer für „nicht bekannt“, aus der gemessenen Spannung am Zweig. Niemand auf der Rechnerseite muss die Platine kennen.
+5. **Hat der Zweig ausgelöst:** Meldung, Arme ablegen, neue Freigabe nur mit Quittung.
+6. **Die Radsperre entfällt** auf beiden Seiten mit Kennzeichen, Nummer und Rückfrage, wenn die A5 kommt.
+
+Punkt 3 und 4 sind Wünsche der Fahr-Sitzung, mit ihr abgestimmt am 2026-12-27.
 
 ## Platine
 
@@ -94,7 +97,7 @@ Die A5 bleibt 280 × 260 mm mit denselben Steckern an denselben Stellen. Direkt 
 
 - Haltetest der Armmotoren ohne Rechner (Anleitung Teil 2, Abschnitt 17), wie bei A4.
 - Drückender Arm: Die Arme melden laufend „frei“, nur dann bleibt der Strom an. Das Kennzeichen ersetzt die Radsperre und ist noch zu bauen ([Vertrag](../../../../contracts/hardware/pmu-arms-hold.md), „What the Arms Do“).
-- Mit erhobenen Armen hält der Roboter in der Fahrt ruckartig an. Ob er dabei kippen kann, gehört zum Versuch 17.4.
+- **Kippen beim plötzlichen Halt in der Fahrt.** Das gilt für jeden Not-Halt, auch mit der A4. Die Fahr-Sitzung hat es mit geschätzten Gewichten gerechnet, Räder schlagartig blockiert: hängende Arme kippen ab 0,46 m/s, beide Arme angewinkelt mit je 0,85 kg ab 0,24 m/s, beide gestreckt mit je 0,85 kg schon ab rund 0,1 m/s. Aufträge fahren höchstens 0,12 m/s, von Hand 0,20 m/s. Ihr Vorschlag: in der Fahrt höchstens 1,5 kg·m nach vorn. Versuch 17.4.
 - Leitungen und Eingangskapazität des Lift-Wandlers sind angenommen. Spannung am Transistor beim ersten Kurzschlussversuch mit begrenzter Energie messen.
 
 ## Aufwand
