@@ -49,6 +49,8 @@ Rauscht der L2 stärker als die angenommenen 1 cm, klappt es auch: je 15 von 15 
 
 Der eine Fehlschlag lag am Platz: Für einen Gegenstand 24 cm hinter der Kante nannte die Regel 31 cm Abstand, von wo der Arm nur genau diese Tiefe erreicht. Die Haltung des Arms berührte die Platte um 6 mm. Seitdem zählen nur Plätze, von denen aus er 2 cm mehr und weniger erreicht. Die zweiten 40 Fahrten sind mit dieser Regel gefahren, alle gelungen.
 
+Der Arm hat seit dem 27.12.2026 eigene Werte für 0,88 und 0,93 m (Arm-Repository b21ab3f). Damit noch einmal 40 Starts: 40 von 40, höchstens 1,0 cm neben dem Sollabstand, alle im ersten Versuch. An der Zeile von 0,92 m steht er jetzt 40 oder 43 cm davor.
+
 **Gefundener Fehler:** Mit den ersten sechs Starts kam der Roboter fünfmal nicht mehr weg. Der Geschwindigkeitsglätter lässt jede Fahrt mit 5 mm/s auslaufen, und der Halteriegel fuhr dieses letzte Stück ebenso langsam zurück. So langsam rollend galt er als stehend, und sein Rückweg nahm kein Ende. Jetzt fährt er seinen Weg mit 5 cm/s zurück, gleich wie langsam er kam.
 
 ## Knappe Starts und Störfälle

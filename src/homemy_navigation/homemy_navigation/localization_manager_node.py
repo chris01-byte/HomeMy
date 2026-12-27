@@ -41,6 +41,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import signal
 import time
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -57,6 +58,7 @@ from nav2_msgs.srv import ClearEntireCostmap, LoadMap
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rcl_interfaces.srv import GetParameters
 from rclpy.clock import Clock, ClockType
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
@@ -992,10 +994,11 @@ def main(args=None) -> None:
     rclpy.init(args=args)
     node = LocalizationManager()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

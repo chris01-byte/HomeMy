@@ -28,7 +28,7 @@ from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue  # noqa: E402
 from rcl_interfaces.srv import SetParameters  # noqa: E402
-from rclpy.executors import SingleThreadedExecutor  # noqa: E402
+from rclpy.experimental import EventsExecutor  # noqa: E402
 from rclpy.qos import QoSProfile  # noqa: E402
 from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
@@ -156,7 +156,7 @@ class Fahrt:
     def __init__(self, stack, welt, start):
         self.stack, self.welt, self.start, self.n = stack, welt, tuple(start), 0
         self.node = stack["node"]
-        self.executor = SingleThreadedExecutor(context=stack["context"])
+        self.executor = EventsExecutor(context=stack["context"])
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
         self.absturz = None
@@ -891,10 +891,15 @@ def main():
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
                           zeit=datetime.now(timezone.utc).isoformat(timespec="seconds")), ensure_ascii=False))
+    code = 0 if gut else 1
     if not gut and not args.ausfall and griff_ein["zu_spaet"] > ZU_LANGSAM:
         print(f"Der Prüfrechner kam {griff_ein['zu_spaet']}-mal nicht mit. Diese Fahrt sagt nichts über den Roboter.")
-        return RECHNER_ZU_LANGSAM
-    return 0 if gut else 1
+        code = RECHNER_ZU_LANGSAM
+    # Alles ist geschrieben, die Programme der Fahrt sind beendet. Ohne Aufräumen hinaus: Dabei blieb eine gute Fahrt auf GitHub hängen,
+    # bis die Zeitgrenze sie nach einer Stunde beendete („nothalt“ an 61a245d, 27.12.2026).
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
 
 
 if __name__ == "__main__":

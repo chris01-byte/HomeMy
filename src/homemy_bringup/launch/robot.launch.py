@@ -92,6 +92,13 @@ def generate_launch_description():
                 EnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", default_value="UDPv4?sockets_size=4MB"),
                 condition=IfCondition(LaunchConfiguration("use_l2")),
             ),
+            # A program that starts anew after a crash hears the others within 1 s instead of 3 s. The services of the robot set it
+            # too (deployment/systemd/ros.env).
+            SetEnvironmentVariable(
+                "FASTRTPS_DEFAULT_PROFILES_FILE",
+                EnvironmentVariable("FASTRTPS_DEFAULT_PROFILES_FILE",
+                                    default_value=os.path.join(get_package_share_directory("homemy_bringup"), "config", "fastdds.xml")),
+            ),
             DeclareLaunchArgument(
                 "use_lifecycle_bridge",
                 default_value="true",

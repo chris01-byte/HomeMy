@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import math
+import signal
 import time
 from typing import Any, Optional
 
@@ -12,6 +13,7 @@ from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import OccupancyGrid
 import rclpy
 from rclpy.clock import Clock, ClockType
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy,
@@ -922,10 +924,11 @@ def main(args: Optional[list[str]] = None) -> None:
     node: Optional[RobotMapManager] = None
     try:
         node = RobotMapManager()
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except KeyboardInterrupt:
         pass
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         if node is not None:
             node.destroy_node()
         if rclpy.ok():

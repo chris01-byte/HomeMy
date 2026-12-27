@@ -237,6 +237,7 @@ def _environment(domain: int) -> dict:
     # In os.environ, because the probe in this process needs the same settings.
     os.environ["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "SUBNET"
     os.environ["FASTDDS_BUILTIN_TRANSPORTS"] = "UDPv4?sockets_size=4MB"
+    os.environ["FASTRTPS_DEFAULT_PROFILES_FILE"] = str(Path(__file__).resolve().parents[1] / "config" / "fastdds.xml")
     env = dict(os.environ, ROS_DOMAIN_ID=str(domain))
     env.pop("ROS_LOCALHOST_ONLY", None)
     return env

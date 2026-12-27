@@ -36,12 +36,13 @@ def test_a_robot_that_drives_shows_the_numbers_for_the_calibration():
                                "encoder_position_left_i32": 50040, "encoder_position_right_i32": -50045},
                 yaw=dict(LOCKED["yaw"], wheel_yaw_deg=1845.66, gyro_yaw_deg=1800.57),
                 gate={"open": True, "reasons": []}, mapping={"mapping_mode": {"state": "active"}})
-    said = lines(seen, {"/scan": 10.02, "/scan_unconfirmed": 0.0}, True)
+    said = lines(seen, {"/scan": 10.02, "/scan_unconfirmed": 0.0, "/odom": 16.64}, True)
     assert said["Antrieb"] == "bereit" and said["LiDAR"] == "10,0 Hz, freigegeben" and said["Freigabe"] == "OFFEN"
     assert said["Weg der Räder"] == "x +2,534 m   y −0,001 m"
     assert said["Drehung"] == "Räder +1845,7°   Lagesensor +1800,6°"
     assert said["Encoder"] == "links 50040   rechts −50045"
     assert said["Längste Pause"].startswith("0,022 s")
+    assert said["Lagemeldung"].startswith("16,6-mal je Sekunde")
 
 
 def test_the_rate_of_the_scans():
