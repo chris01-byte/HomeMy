@@ -153,6 +153,16 @@ def test_stands_further_away_from_an_open_door_beside_the_arm(arm, side, door, i
         assert world.approach.tries == 0 and last_turn(way) > 0.68 and abs(math.degrees(world.at[2])) < 2
 
 
+@pytest.mark.parametrize("x, y, yaw, seed", [(-1.12, 0.16, 15, 3), (-1.12, -0.13, -10, 5), (-1.12, 0.16, 0, 4)])
+def test_sets_off_only_when_it_has_stopped_turning(x, y, yaw, seed):
+    """In the whole software the wheels follow 0.3 s later than here. It came past square while it still turned and set off: 5 to 7
+    degrees askew, and square again only 0.56 to 0.62 m before the edge. So far it has to go straight back later (2026-12-27)."""
+    world, way = World(x, SHOULDER + y, yaw, seed=seed), []
+    world.waiting = [(0.0, 0.0)] * 9
+    assert world.run(90, until=lambda a: a.done or way.append((-world.at[0], world.at[2]))) == "stands at the table"
+    assert last_turn(way) > 0.66 and world.approach.tries == 0
+
+
 def test_looks_again_for_the_door_before_it_goes_straight():
     """From where it began it did not see it. It still comes onto the other line 0.72 m before the edge, and square."""
     world, way = World(-1.0, SHOULDER), []

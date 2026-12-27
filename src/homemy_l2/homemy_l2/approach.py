@@ -83,6 +83,7 @@ LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at 
 TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
 SPARE = 0.02                    # m that the object may lie nearer or further than reported, and the arm still reaches it
 HOLD = math.radians(1.0)        # so far askew it goes on without steering: every turn comes again on the way back
+RESTS = math.radians(0.3)       # it turned less than this since the last command: it does not turn any more
 FAR_AWAY = ("looks for the edge", "turns to the table", "drives to the table", "turns square", "goes straight on")
 LOOKING = (*FAR_AWAY, "checks the place", "creeps to the table")        # not whether it stands at a table at all: then 3 s must be
                                                                         # enough. FAR_AWAY: a front without a top is enough
@@ -186,6 +187,7 @@ class TableApproach:
         self.stand = self.limits.stand          # m from the edge, chosen at the first stop
         self.side, self.more_out = {"rechts": -1, "links": 1, None: 0}[arm], 0.0       # more_out: so much further away from a door, m
         self.looked_beside = False              # has it looked for one from 0.72 m before the edge?
+        self.faced = None                       # its direction at the last command while it turned square
         self.track, self.no_edge = EdgeTrack(), ""
         self.state, self.why, self.since = "looks for the edge", "", None
         self.cloud_at = self.updated_at = None      # when the last cloud was measured, and when it was asked last
@@ -405,7 +407,8 @@ class TableApproach:
                 self.looked_beside = True
                 if self._make_room():
                     return 0.0, 0.0
-            return self._go("goes straight on" if abs(turned) < HOLD else "turns square", now)
+            self.faced = None
+            return self._go("turns square", now)
         # Turned like this it comes onto its line in the room that is left: at last along the edge, right on it square.
         room = min(CONVERGE, left / math.log(8 * abs(beside) / limits.beside)) if off_line and left < 0.5 else CONVERGE
         off = wrap(-math.copysign(math.atan2(abs(beside), room), beside) - turned)
@@ -466,8 +469,11 @@ class TableApproach:
             away > 0 and self.reached is not None and self.rule(self.track.value()[3], self.reached, distance) is not None)
 
     def _turn(self, now, where):
+        # It has to stand still, too. In the whole software 0.3 s pass before the wheels follow: it set off while it still turned at
+        # 14 degrees per second, was 5 degrees askew then, and came back to square only 0.60 m before the edge (2026-12-27).
         *_, turned = self.errors(where)
-        if abs(turned) < math.radians(0.7):
+        rests, self.faced = self.faced is not None and abs(wrap(where[2] - self.faced)) < RESTS, where[2]
+        if abs(turned) < math.radians(0.7) and rests:
             return self._go("goes straight on", now)
         if self._waited(now, abs(turned)) > self.limits.patience:
             return self._give_up(now, "cannot turn")
