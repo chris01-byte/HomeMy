@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parents[3]
 CONTRACTS = REPO / "contracts" / "hardware"
 
 ID_EVENT, ID_HEARTBEAT, ID_STATUS, ID_COMMAND, ID_COMMAND_REPLY = 0x300, 0x301, 0x302, 0x303, 0x304
-ID_TIME_SYNC = 0x308
+ID_HOLD_STATUS, ID_TIME_SYNC = 0x305, 0x308
 ID_MEAS_BATTERY, ID_MEAS_BUSES, ID_MEAS_TEMPERATURES, ID_MEAS_ENERGY, ID_MEAS_IO = 0x310, 0x311, 0x312, 0x313, 0x314
 ID_PARAM_REQUEST, ID_PARAM_REPLY = 0x320, 0x321
 ID_ISOTP_REQUEST, ID_ISOTP_RESPONSE = 0x330, 0x331
@@ -29,10 +29,13 @@ LED_STATE_DE = LIFECYCLE_DE + ["Akku leer, zuerst laden", "Achtung, gleich beweg
                                "Taster gehalten, schaltet gleich aus"]
 PMU_STATE_DE = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update", "aus"]
 PMU_STATE = ["STARTING", "WAIT_LINUX", "RUN", "SHUTTING_DOWN", "FAULT", "UPDATING", "OFF"]
-MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED"]
+MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED", "HOLDING"]
 REQUEST_CODES = ["PARK_ARMS", "DRIVES_OFF", "GO_TO_DOCK", "SHUTDOWN_PENDING", "REDUCE_LOAD", "CHARGING"]
-MOTION_STATE_DE = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet"]
-HB_FLAGS = {"MOTION_IDLE": 1, "ARMS_PARKED": 2, "DRIVES_OFF": 4, "SERVICE_SESSION": 8}
+MOTION_STATE_DE = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet", "hält die Arme ohne Rechner"]
+# HOLD_STATUS (contracts/hardware/pmu-arms-hold.md)
+HOLD_FREE, HOLD_COVERED, HOLD_HOLDING = range(3)
+HOLD_STATE = ["free", "covered", "holding"]
+HB_FLAGS = {"MOTION_IDLE": 1, "ARMS_PARKED": 2, "DRIVES_OFF": 4, "SERVICE_SESSION": 8, "BASE_LOCKED": 16}
 REQUESTS_DE = ["Arme ablegen", "Antriebe abschalten", "zur Ladestation", "Herunterfahren angefordert",
                "Last verringern", "Laden"]
 INHIBIT_DE = ["kein Lebenszeichen von Linux", "Linux nicht bereit", "Fehler wartet auf Quittung",
@@ -105,6 +108,11 @@ def decode_status(d):
             "active_events": d[7]}
 
 
+def decode_hold_status(d):
+    left = _u16(d, 4)
+    return {"hold": min(d[0], HOLD_HOLDING), "flags": d[1], "number": _u16(d, 2), "left_s": None if left == INVALID_U16 else left}
+
+
 def decode_meas_battery(d):
     soc = _u16(d, 6)
     return {"batt_v": _scaled_u16(d, 0, 0.001), "batt_a": _scaled_s16(d, 2, 0.01),
@@ -150,8 +158,8 @@ def decode_param_reply(d, params=None):
     return {"op": d[0] >> 4, "seq": d[0] & 15, "status": d[1], "id": pid, "value": value}
 
 
-def encode_heartbeat(counter, linux_state, flags=0, mode=0):
-    return bytes([counter & 255, linux_state, flags, mode, 0, 0, 0, 0])
+def encode_heartbeat(counter, linux_state, flags=0, number=0, mode=0):
+    return struct.pack("<BBBBHH", counter & 255, linux_state, flags, mode, number, 0)
 
 
 def encode_time(unix_ms):

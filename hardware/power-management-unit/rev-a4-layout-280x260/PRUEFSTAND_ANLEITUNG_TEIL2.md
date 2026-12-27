@@ -101,7 +101,19 @@ Vor dem Einbau und vor jedem Versuch mit Antrieben abhaken:
 
 Außerdem: Nach dem Anstecken des Akkus 3 s warten. Nach einem Fehlstart 6 s. Unter rund 33,7 V kann das Einschalten ausbleiben, dann zuerst laden. Geht der Roboter auch nach 25 s Halten nicht aus, Akku trennen. Geht nur der Rechner aus, hilft Aus- und Einschalten.
 
-## 17. Wenn etwas nicht geht
+## 17. Vor Schritt 2 der Arm-Regel: drei Versuche
+
+**Seit dem 2026-12-27 gilt Schritt 2 nur, solange Räder und Lift gesperrt sind,** zum Beispiel beim Arbeiten am Tisch ([Vertrag](../../../contracts/hardware/pmu-arms-hold.md); ausgeschaltet, `arms_hold_max_min` = 0). Eingeschaltet wird das erst nach Versuch 17.1. In der Fahrt trennt die PMU den Strom wie bisher, Versuch 17.2 entfällt deshalb vorerst.
+
+Erst danach darf die PMU den Strom bei einem Rechnerausfall anlassen ([Entscheidung](../../../docs/decisions/2026-12-25-arms-go-down-first.md)). 17.1 und 17.2 ohne PMU und ohne Roboterarm, 17.3 am ganzen Roboter. Alle nur mit ausdrücklicher Freigabe und einer anwesenden Person, die den Strom sofort wegnehmen kann.
+
+| Nr. | Versuch | Soll |
+|---|---|---|
+| 17.1 | **Ein Armmotor auf dem Tisch** mit `tools/haltetest` aus dem Arm-Projekt, höchstens 1 Nm. Während er hält: Programm beenden, CAN-Stecker ziehen, Rechner hart ausschalten, je zehnmal | Die Marke an der Welle bleibt stehen, mindestens 10 min; Wicklungstemperatur aufschreiben. Lässt er auch nur einmal los: Schritt 2 entfällt. **Stand 2026-12-25:** ein RS02 (J1 bis J4) hielt einmal 70 s mit gezogenem USB-Kabel, 0,02° daneben; RS00 (J5, J6), längere Dauer und Wiederholungen offen |
+| 17.2 | **Räder und Lift.** Am Tisch gemessen (2026-12-26, [`tools/radmotortest`](../../../tools/radmotortest/README.md)): Mit Drehzahlbefehlen dreht ein ESS23-RS ohne Signal weiter. **Entfällt, solange das Fahrprogramm Drehzahlen befiehlt** (`contracts/ros/motion-control.md`). Sonst: der Roboter aufgebockt, Räder frei, Lift ohne Last in der Mitte. Bei langsamer Bewegung: Fahrprogramm mit `kill -9` beenden, USB-Stecker ziehen, Rechner hart ausschalten, je zehnmal. Der Strom der Motoren bleibt an; am Motor stecken Strom und Daten in einem Stecker | Alles steht in höchstens 0,5 s; Zeit aufschreiben |
+| 17.3 | **Arme halten ohne Rechner.** Erst nach 17.1, wenn die Arme sich nach einem Neustart ablegen lassen und der Projektinhaber entschieden hat, dass ein drückender Arm bis zum Not-Halt weiterdrücken darf. Roboter aufgebockt, Arme abgestützt, Not-Halt in Reichweite. Auf der Service-Seite `arms_hold_max_min` auf 10 stellen. Räder gesperrt (3 s ohne Fahrbefehl): Rechner hart ausschalten, zehnmal. Einmal ebenso bei langsam drehenden Rädern | Gesperrt: Strom bleibt an, Arme halten, Lichtstreifen rot mit blinkenden Enden; nach dem Neustart legen sie sich ab, dann sperrt die PMU. In der Fahrt: Strom nach 0,5 s weg |
+
+## 18. Wenn etwas nicht geht
 
 | Beobachtung | Prüfen |
 |---|---|
@@ -113,14 +125,3 @@ Außerdem: Nach dem Anstecken des Akkus 3 s warten. Nach einem Fehlstart 6 s. Un
 | Alles dunkel nach dem Tastendruck | 3 s nach dem Anlegen gewartet? Spannung über 33,7 V? Sperrdraht an `R29.1`? |
 | Neustart in Schleife | Ausgabe an `J21` sichern, nach Stufe 1 neu aufspielen |
 | Hauptschalter geht beim Update-Neustart aus | abbrechen: Die Haltefunktion von `ESP_MAIN_HOLD` wirkt nicht wie erwartet |
-
-## 17. Vor Schritt 2 der Arm-Regel: zwei Versuche
-
-**Seit dem 2026-12-27 gilt Schritt 2 nur, solange Räder und Lift gesperrt sind,** zum Beispiel beim Arbeiten am Tisch ([Vertrag](../../../contracts/hardware/pmu-arms-hold.md), noch nicht gebaut). Dafür ist Versuch 17.1 die Voraussetzung. In der Fahrt trennt die PMU den Strom wie bisher, Versuch 17.2 entfällt deshalb vorerst.
-
-Erst wenn beide bestanden sind, darf die PMU den Strom bei einem Rechnerausfall anlassen ([Entscheidung](../../../docs/decisions/2026-12-25-arms-go-down-first.md)). Beide nur mit ausdrücklicher Freigabe und einer anwesenden Person am Netzteil, ohne PMU und ohne Roboterarm.
-
-| Nr. | Versuch | Soll |
-|---|---|---|
-| 17.1 | **Ein Armmotor auf dem Tisch** mit `tools/haltetest` aus dem Arm-Projekt, höchstens 1 Nm. Während er hält: Programm beenden, CAN-Stecker ziehen, Rechner hart ausschalten, je zehnmal | Die Marke an der Welle bleibt stehen, mindestens 10 min; Wicklungstemperatur aufschreiben. Lässt er auch nur einmal los: Schritt 2 entfällt. **Stand 2026-12-25:** ein RS02 (J1 bis J4) hielt einmal 70 s mit gezogenem USB-Kabel, 0,02° daneben; RS00 (J5, J6), längere Dauer und Wiederholungen offen |
-| 17.2 | **Räder und Lift.** Am Tisch gemessen (2026-12-26, [`tools/radmotortest`](../../../tools/radmotortest/README.md)): Mit Drehzahlbefehlen dreht ein ESS23-RS ohne Signal weiter. **Entfällt, solange das Fahrprogramm Drehzahlen befiehlt** (`contracts/ros/motion-control.md`). Sonst: der Roboter aufgebockt, Räder frei, Lift ohne Last in der Mitte. Bei langsamer Bewegung: Fahrprogramm mit `kill -9` beenden, USB-Stecker ziehen, Rechner hart ausschalten, je zehnmal. Der Strom der Motoren bleibt an; am Motor stecken Strom und Daten in einem Stecker | Alles steht in höchstens 0,5 s; Zeit aufschreiben |

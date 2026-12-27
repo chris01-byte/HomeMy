@@ -4,8 +4,9 @@ Unix socket, one JSON object per line in both directions. The socket file has mo
 service account and its group can open; there is no further login. Requests:
 
   {"op": "lifecycle", "state": "READY", "flags": ["MOTION_IDLE", "ARMS_PARKED"]}   at least every 0.2 s
+  {"op": "base_lock", "locked": true, "seq": 17}   from the drive driver (contracts/hardware/pmu-arms-hold.md); the answer is in the status
   {"op": "command", "id": 7, "command": "MOTION_STOP_NOW", "source": "ros"}      -> {"op": "reply", "id": 7, ...}
-  {"op": "subscribe"}                                    -> {"op": "status", ...} every 0.2 s, {"op": "event", ...}
+  {"op": "subscribe"}                                    -> {"op": "status", ...} every 0.2 s and when base_lock changes, {"op": "event", ...}
   {"op": "shutdown_takeover"}       the robot software handles the PMU shutdown request itself; repeat every 2 s
 
 The first connection that reports a lifecycle state keeps this role until it closes. Commands of one connection are
@@ -79,9 +80,10 @@ class Handler(socketserver.StreamRequestHandler):
                 self.wfile.flush()
 
         def push():
-            seen = max((e["n"] for e in b.snapshot()["events"]), default=0)
+            seen, news = max((e["n"] for e in b.snapshot()["events"]), default=0), None
             try:
-                while not stop.wait(0.2):
+                while not stop.is_set():
+                    news = b.wait_base_news(news, 0.2)
                     snap = b.snapshot()
                     for e in sorted((e for e in snap.pop("events") if e["n"] > seen), key=lambda e: e["n"]):
                         send(dict(e, op="event"))
@@ -124,6 +126,9 @@ class Handler(socketserver.StreamRequestHandler):
                     if op == "lifecycle":
                         b.claim_reporter(self)
                         b.api_lifecycle(str(msg["state"]), [str(f) for f in msg.get("flags", [])])
+                    elif op == "base_lock":
+                        b.claim_reporter(self)
+                        b.api_base_lock(msg["locked"], msg["seq"])
                     elif op == "command":
                         name = str(msg["command"])
                         if name not in API_COMMANDS:

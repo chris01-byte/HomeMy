@@ -147,8 +147,11 @@ class Robot:
 
 
 def enable(bridge):
-    wait_status(bridge, lambda s: not s["inhibit"], timeout=15)
-    assert bridge.command("MOTION_ENABLE")["result_text"] == "angenommen"
+    """More than once: after a stop the PMU makes everybody wait, and the first status after it may not show that yet."""
+    end = time.monotonic() + 20
+    while bridge.command("MOTION_ENABLE")["result_text"] != "angenommen":
+        assert time.monotonic() < end, bridge.snapshot()["status"]
+        wait_status(bridge, lambda s: not s["inhibit"], timeout=15)
     wait_status(bridge, lambda s: s["motion_text"] == "freigegeben")
 
 
@@ -217,6 +220,103 @@ def test_silence_waits_no_longer_than_it_may(setup, monkeypatch):
     robot.state = "SILENT"                                         # still starting, no power yet: nothing to lay down
     states, seconds, planned = how_it_stopped(bridge, 2)
     assert seconds < 0.6 and planned is None
+
+
+def wait_for(cond, timeout, what):
+    end = time.monotonic() + timeout
+    while not cond():
+        assert time.monotonic() < end, what()
+        time.sleep(0.01)
+
+
+def test_arms_hold_while_the_base_is_locked(setup):
+    """Owner decision 2026-12-27 (contracts/hardware/pmu-arms-hold.md). Off as delivered; then the way there and back, a computer
+    that falls silent, and one that comes back and lays down the arms."""
+    bridge, api, path, _, _ = setup
+    wait_status(bridge, lambda s: True)
+    bridge.param("SAVE_ALL")
+    bridge.command("FAULT_ACKNOWLEDGE")
+    robot = Robot(path, bridge, park_s=None)                       # nobody lays down the arms
+    robot.c.send(op="subscribe")
+    snap = bridge.snapshot
+    word = lambda: (snap()["base_lock"], snap()["base_lock_seq"])  # noqa: E731
+
+    def ask(locked, seq, expected, timeout):
+        """What the drive driver would see, and how long it has to wait for it."""
+        t0 = time.monotonic()
+        robot.c.send(op="base_lock", locked=locked, seq=seq)
+        robot.c.wait(lambda m: m.get("op") == "status" and (m["base_lock"], m["base_lock_seq"]) == (expected, seq), timeout)
+        return time.monotonic() - t0
+
+    enable(bridge)
+    assert word() == ("", None)                                    # no driver has said anything yet
+    ask(True, 1, "locked", 1.0)
+    time.sleep(0.6)
+    assert word() == ("locked", 1)                                 # parameter 0: never covered, and the release works all the same
+    ask(False, 2, "free", 1.0)
+    bridge.write_param(0x0413, 10)
+    ask(True, 3, "covered", 1.0)
+    assert "BASE_LOCKED" in snap()["linux"]["flags"]
+    ask(False, 4, "free", 1.0)
+    assert "BASE_LOCKED" not in snap()["linux"]["flags"]
+    ask(True, 5, "covered", 1.0)
+
+    bridge.send_heartbeat = False                                  # the whole computer is gone, only the test still listens
+    wait_status(bridge, lambda s: s["motion_name"] == "HOLDING", 2)
+    time.sleep(1.0)
+    s = snap()
+    assert s["status"]["motion_name"] == "HOLDING" and "PARK_ARMS" in s["status"]["request_codes"] and 595 <= s["hold_left_s"] <= 600
+    assert "ARMS_HELD" in [e["name"] for e in s["events"]] and word() == ("holding", 5)
+    robot.state = "BOOTING"
+    bridge.send_heartbeat = True
+    time.sleep(1.0)
+    robot.state = "READY"
+    robot.c.send(op="base_lock", locked=False, seq=6)              # wants to move: not before the arms are down
+    time.sleep(1.0)
+    assert snap()["status"]["motion_name"] == "HOLDING" and word() == ("holding", 6)
+    robot.park_s = 0.5
+    states, seconds, planned = how_it_stopped(bridge, 3)
+    assert states == ["READY"] and planned == 0
+    wait_for(lambda: word() == ("free", 6), 1.0, word)
+
+    enable(bridge)                                                 # released: the power goes at once, as before
+    bridge.send_heartbeat = False
+    states, seconds, planned = how_it_stopped(bridge, 2)
+    assert seconds < 1.0 and planned is None
+    bridge.send_heartbeat = True
+
+
+def test_the_arms_hold_when_a_part_of_the_software_fails(setup):
+    """pmu_bridge crashes while the base is locked and stays away for longer than its 4 s."""
+    bridge, api, path, _, _ = setup
+    wait_status(bridge, lambda s: True)
+    bridge.param("SAVE_ALL")
+    bridge.command("FAULT_ACKNOWLEDGE")
+    bridge.write_param(0x0413, 10)
+    robot = Robot(path, bridge)
+    robot.c.send(op="base_lock", locked=True, seq=1)
+    enable(bridge)
+    wait_for(lambda: bridge.snapshot()["base_lock"] == "covered", 1.0, bridge.snapshot)
+    robot.dies()
+    wait_status(bridge, lambda s: s["motion_name"] == "HOLDING", 1.5)
+    time.sleep(bridge.bridge_back_s + 1.0)
+    s = bridge.snapshot()
+    assert s["status"]["motion_name"] == "HOLDING" and s["linux"]["state"] == "FAULT" and "BASE_LOCKED" in s["linux"]["flags"]
+    Robot(path, bridge, state="BOOTING")                           # back: hears "lay down the arms"
+    states, seconds, planned = how_it_stopped(bridge, 4)
+    assert planned == 0
+
+
+def test_a_base_lock_that_makes_no_sense(setup):
+    bridge, api, path, _, _ = setup
+    c = Client(path)
+    for n, msg in enumerate(({"locked": 1, "seq": 1}, {"locked": True, "seq": -1}, {"locked": True, "seq": 2 ** 53}, {"locked": True, "seq": 1.5},
+                             {"locked": True, "seq": True}, {"seq": 1}, {"locked": True})):
+        c.send(op="base_lock", id=n, **msg)
+        c.wait(lambda m: m.get("op") == "error" and m["id"] == n)
+    c.send(op="lifecycle", id=99, state="READY", flags=["BASE_LOCKED"])          # without the answer it would be worth nothing
+    c.wait(lambda m: m.get("op") == "error" and m["id"] == 99)
+    assert bridge.snapshot()["base_lock_seq"] is None and "BASE_LOCKED" not in bridge.snapshot()["linux"]["flags"]
 
 
 def test_poweroff_on_request(setup, tmp_path):

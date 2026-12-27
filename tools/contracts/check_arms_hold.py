@@ -4,7 +4,7 @@
 Usage:  python3 tools/contracts/check_arms_hold.py
 
 Breadth-first search over every order of messages, losses, delays, crashes and restarts. A message may wait for any time on
-its way. Instead of numbers (`seq`, the echoed counter) each message carries whether it belongs to the present request; that is
+its way. Instead of the numbers (`seq`, the echoed number) each message carries whether it belongs to the present request; that is
 what the numbers are for. Then five planted faults, which the search has to find: a check that finds none proves nothing.
 
 It checks the rules of the contract, not a program.
@@ -24,7 +24,7 @@ FIELDS = ("lock", "wheel", "service", "up", "down", "to_service", "to_lock", "mo
 # dead:       the whole computer                   command: only if the motion gate locked instead: on its way to the driver
 START = ("S", False, None, None, None, None, None, "K", "F", 0, False, False, False)
 FAULTS = {
-    "no counter": "the service takes any FREE for the release",
+    "no number": "the service takes any FREE for the release",
     "no seq": "the lock takes the answer to an earlier request",
     "locks early": "the lock does not wait until the wheel stands",
     "starts free": "after its start the lock may move at once",
@@ -104,7 +104,7 @@ def steps(state, fault):
             if up is None:
                 go("heartbeat", up=(locked, ready, asked and not locked))
             if down:
-                free = down[0] == "F" and asked and not locked and (down[1] or fault == "no counter")
+                free = down[0] == "F" and asked and not locked and (down[1] or fault == "no number")
                 word = {"C": "covered", "H": "holding"}.get(down[0]) or ("free" if free else "locked" if locked else "")
                 go("service answers", down=None, to_lock=(word, present, "H" if down[0] == "H" else motion))
             go("service crashes", service=None, to_service=None)

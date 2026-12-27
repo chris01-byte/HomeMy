@@ -48,6 +48,7 @@ Kennung `FW-nn`. Spalte „Quelle" nennt die Anforderung oder Entscheidung, aus 
 |---|---|---|
 | FW-20 | `ESP_WDI` wird nur aus der überwachten Hauptschleife bedient und nur, solange ein gültiges Lebenszeichen von Linux vorliegt. Bleibt es aus, sperrt die Hardware Motion nach 1,36–1,84 s. | A16 |
 | FW-21 | Lebenszeichen von Linux alle 100 ms; nach 500 ms ohne Lebenszeichen sperrt die Firmware Motion (Startwerte); nach `linux_lost_poweroff_min` (10 min) schaltet sie ab. | A16, Entscheidung 2026-12-19 |
+| FW-22 | Arme halten ohne Rechner: Hat Linux gemeldet, dass Räder und Lift gesperrt sind (`BASE_LOCKED`), und fällt dann das Lebenszeichen oder die Bereitschaft weg, bleibt Motion eingeschaltet, die Firmware bedient `ESP_WDI` weiter und bittet um das Ablegen der Arme. Ende mit abgelegten Armen, mit jedem anderen Stoppgrund, spätestens nach `arms_hold_max_min`. Startwert 0: aus. Ablauf und Prüfungen: `contracts/hardware/pmu-arms-hold.md`. | Entscheidung 2026-12-27 |
 
 ### Messen
 
@@ -155,6 +156,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-27 | FW-22: Arme halten ohne Rechner, solange Räder und Lift gesperrt sind; ausgeschaltet. Der Hauptschalter öffnet nach „Linux fährt aus“ erst, wenn Motion gesperrt ist. |
 | 2026-12-25 | Arme zuerst ablegen, wo die Zeit reicht: FW-50, FW-52, FW-93 und der zu warme Hauptschalter stoppen geordnet; Höchstzeit 20 s (FW-64), Frist für das Herunterfahren 100 s (FW-12). FW-15: Das Blitzen endet nach 5 s, dann loslassen. |
 | 2026-12-23 | FW-15: Taster 3 s Warnung, 5 s aus. FW-69. Akkustufen angehoben, FW-16. FW-64 erweitert, FW-50: Mittelwert, FW-93: fehlendes Signal stoppt geordnet. |
 | 2026-12-23 | FW-85, FW-86: sicherer Neustart, Selbstprüfung der Löschkette. Platine A4: Messbereiche (3.3), Faktor der Akkuspannung, Fühler J15, Ladestromsensor mit 47 kΩ in der Signalleitung, zwei gleiche Abtastungen an IO35, IO47 und IO21. |

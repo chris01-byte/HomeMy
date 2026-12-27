@@ -26,7 +26,7 @@ Both work with several threads (`MultiThreadedExecutor`), so their subscriptions
 | From | To | When |
 |---|---|---|
 | BOOTING | SELF_TEST | the PMU answers, at the latest after `boot_grace_s` (5 s) |
-| SELF_TEST | READY / READY_LIMITED | all mandatory checks hold for `settle_s` (2 s); READY_LIMITED if an optional one is missing |
+| SELF_TEST | READY / READY_LIMITED | all mandatory checks hold for `settle_s` (2 s); READY_LIMITED if an optional one is missing. Not while the PMU holds the arms (HOLDING, [`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)): they go down first |
 | SELF_TEST | FAULT | a mandatory check still fails after `self_test_timeout_s` (60 s): E-SYS-002 |
 | READY, READY_LIMITED, OPERATING | FAULT | a mandatory check fails: E-SYS-001 once per loss; a running operation is aborted. While motion is enabled and PMU and motion controller are fine, first `/pmu/motion_stop_planned` and up to `shutdown_motion_timeout_s` for LOCKED: FAULT in the heartbeat locks motion at once, and the arms would drop |
 | FAULT | SELF_TEST | all mandatory checks hold again; READY only after `settle_s`, the operation is not resumed |

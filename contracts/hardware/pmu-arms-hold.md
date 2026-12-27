@@ -1,6 +1,6 @@
 # Arms Hold While the Base Is Locked
 
-Status: proposed (2026-12-27), **not built**. Owner of the robot: yes on 2026-12-27 to keep the power on when the computer fails while the wheels are locked; in motion nothing changes ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2). Agreed with the driving session on 2026-12-27; the arm session still has three questions to answer (below). Once built, its parts move into `pmu-can-interface.md`, `pmu-behavior.md` and `../ros/pmu-linux.md`.
+Status: the side of the PMU (firmware, service, bridge, lifecycle manager) is built and tested with the simulated PMU, 2026-12-27; the lock in the drive driver is not built yet. **Off as delivered, nothing has run on hardware.** Owner of the robot: yes on 2026-12-27 to keep the power on when the computer fails while the wheels are locked; in motion nothing changes ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2). Agreed with the driving session; the arm session still has three questions to answer (below).
 
 ## What It Is For
 
@@ -22,22 +22,21 @@ A wheel motor that has carried out its stop does not start again by itself. So w
 
 ## Messages on the CAN Bus
 
-**LINUX_HEARTBEAT (0x301), byte 2, bit 4: BASE_LOCKED.** On a change the heartbeat goes out at once, not with the next 100 ms.
+**LINUX_HEARTBEAT (0x301), byte 2, bit 4: BASE_LOCKED; bytes 4–5: number, u16.** It begins at random with every start of the PMU service and grows by 1 per heartbeat. On a change of the flag the heartbeat goes out at once, not with the next 100 ms.
 
 **PMU_STATUS (0x302), byte 2, motion state 5: HOLDING.** Whoever waits for ENABLED finds the drives not enabled, whoever waits for LOCKED finds them with power. Both are right.
 
-**HOLD_STATUS (0x305), new, PMU → Linux, every 100 ms and on change:**
+**HOLD_STATUS (0x305), PMU → Linux, every 100 ms and on change:**
 
 | Byte | Field |
 |---|---|
 | 0 | 0 FREE, 1 COVERED, 2 HOLDING |
-| 1 | counter of the last valid heartbeat that the PMU has worked through |
-| 2 | flags of that heartbeat |
-| 3 | its Linux state |
+| 1 | flags of the last valid heartbeat that the PMU has worked through |
+| 2–3 | its number |
 | 4–5 | HOLDING: seconds until the power goes, u16; otherwise 0xFFFF |
 | 6–7 | 0 |
 
-Byte 1 is what makes the release safe. "FREE" alone could be an old frame that was still on its way.
+The number is what makes the release safe. "FREE" alone could be an old frame that was still on its way. The counter in byte 0 of the heartbeat is too small for that: after some crashes of the service in a row an old frame could carry a number that is valid again (found by a random test on 2026-12-27).
 
 ## PMU
 
@@ -53,7 +52,7 @@ So a part of the software that fails is treated like the whole computer. Otherwi
 
 - The drives keep their power, and `ESP_WDI` is served. It still proves that the control loop runs: if the firmware hangs, the hardware cuts the power after 1.36 to 1.84 s.
 - PARK_ARMS is requested. Whoever can lay down the arms does it.
-- Event ARMS_HELD (new, severity fehler, no stop) instead of HEARTBEAT_LOST. The LED strip shows FAULT, and its ends blink because the drives have power.
+- Event ARMS_HELD (0x050C, severity warnung) instead of HEARTBEAT_LOST. The LED strip shows FAULT while the computer is silent, then what the computer reports; its ends blink because the drives have power.
 - **A heartbeat that comes back ends nothing,** whatever its state and flags are. After HOLDING the arms always go down first, then a person or an order enables motion again.
 - MOTION_ENABLE is refused.
 - The idle current check (FW-52) goes on; from 3 s after the beginning the drives count as standing. The lock after standstill (FW-69) and `linux_lost_poweroff_min` do not count.
@@ -69,7 +68,7 @@ So a part of the software that fails is treated like the whole computer. Otherwi
 
 **STOPPING_PLANNED while COVERED, or begun in HOLDING:** a missing heartbeat or a state that is not ready does not lock at once. The 20 s of the planned stop go on. After POWEROFF_READY the main switch opens after `poweroff_after_ready_ms` as today, but not before motion is LOCKED.
 
-**New parameter `arms_hold_max_min`:** 0 to 60 min, class schutz. **Start value 0: the function is off, everything is as today,** until the bench test of the joints has passed (guide part 2, 17.1). Then 10 min; a restart of the computer takes one to two.
+**Parameter `arms_hold_max_min` (0x0413):** 0 to 60 min, class schutz. **Start value 0: the function is off, everything is as today,** until the bench test of the joints has passed (guide part 2, 17.1). Then 10 min; a restart of the computer takes one to two.
 
 Later, with its own review: the PMU lowers the arms itself over the CAN bus after a waiting time (step 2 of the decision). Then they do not drop at the end of the 10 min either.
 
@@ -89,7 +88,7 @@ The PMU service speaks with the PMU, because it sends the heartbeat. **The lock 
 | `free` | the PMU has confirmed the release of request `base_lock_seq`: the base may move |
 | `locked` | requested, not yet covered |
 | `covered`, `holding` | as above |
-| empty | unknown: PMU silent, service just started, or a PMU without HOLD_STATUS |
+| empty | not known: the release is not confirmed yet, the PMU is silent, the service has just started, or the PMU does not know HOLD_STATUS |
 
 **The lock:**
 
@@ -105,11 +104,11 @@ The PMU service speaks with the PMU, because it sends the heartbeat. **The lock 
 **PMU service:**
 
 1. It sends BASE_LOCKED from the request on until a request withdraws it. If the lock or `pmu_bridge` falls silent meanwhile, the flag stays: without a confirmed release nothing can move.
-2. `free` for a request needs a HOLD_STATUS that says FREE and echoes the counter of a heartbeat that was sent without the flag after that request, or of a later one that it has sent itself. After its own start it counts on from 100 above the last echo, so that no number means two things.
+2. `free` for a request needs a HOLD_STATUS that says FREE and echoes the number of a heartbeat that the service has sent without the flag since that request.
 3. After its own start it reports what HOLD_STATUS says, and sends SELF_TEST as today. That frees nothing.
 4. While COVERED it reports a silent or restarted robot software at once as what it is. The PMU then holds the arms, and the time limits of "Arms first" (4 s and 20 s) are not needed.
 
-**Lifecycle manager:** not READY while the PMU is HOLDING; the reason says that the arms have to go down first. The time limit of the self-test does not count meanwhile.
+**Lifecycle manager:** after a start it does not become READY while the PMU is HOLDING; the reason says that the arms have to go down first, and the time limit of the self-test does not count meanwhile. One that has kept running keeps its state, as during a planned stop. It asks for no planned stop in HOLDING: PARK_ARMS is requested already, and a planned stop would give the arms only 20 s instead of 10 min.
 
 **Times:** covered at most 0.5 s after the request; `free` normally within 0.1 s, at most 0.3 s after it is withdrawn.
 
@@ -141,14 +140,16 @@ The PMU service speaks with the PMU, because it sends the heartbeat. **The lock 
 
 ## Evidence
 
-`python3 tools/contracts/check_arms_hold.py` plays through every order of messages, losses, delays, crashes and restarts of the lock, the PMU service, the computer and the PMU: 306,265 states, and in none a wheel turns while the PMU says COVERED or HOLDING. From each state with a living computer the robot can drive again. It finds seven planted faults: a release without the echoed counter, without `seq`, a lock while a wheel still turns, one that may move right after its start, one that reports "locked" too early after its start, one that is switched off and does not wait, and the motion gate as the lock. The driving session has repeated it with a model of its own. It checks the rules, not a program.
+`python3 tools/contracts/check_arms_hold.py` plays through every order of messages, losses, delays, crashes and restarts of the lock, the PMU service, the computer and the PMU: 306,265 states, and in none a wheel turns while the PMU says COVERED or HOLDING. From each state with a living computer the robot can drive again. It finds seven planted faults: a release without the echoed number, without `seq`, a lock while a wheel still turns, one that may move right after its start, one that reports "locked" too early after its start, one that is switched off and does not wait, and the motion gate as the lock. The driving session has repeated it with a model of its own. It checks the rules, not a program. The programs:
 
-## Tests to Be Built
+- **Firmware core** (`test_app.c`, four scenarios): every row of the tables above, parameter 0 as before. 22 planted faults, all noticed.
+- **Service** (`test_base_lock.py`): the real service with its real numbers against lost frames, frames up to 2 s late and frequent crashes; 360 random runs without a violation. With the counter of byte 0 alone 45 of them failed. `test_local_api.py` with the simulated PMU: covered, released, held, back, and a crash of `pmu_bridge` that lasts longer than 4 s.
+- **Whole chain with ROS** (`test_chain.py`, `test_the_whole_computer_dies`): service, bridge and manager are killed at once, and the test listens on the bus in their place. Locked: HOLDING for as long as nobody comes back, then the arms go down, then LOCKED. Released: the power goes at once. A stand-in plays the lock; it waited less than 0.6 s for each release on a busy computer.
 
-- Firmware core: every row of the tables above; each way into and out of HOLDING; an old heartbeat counter; parameter 0 behaves exactly as today.
-- Service: `free` only with the right counter, also with delayed and lost frames; restart of the service in each state.
-- Lock: no motor starts before `free` with its own `seq`; a restart of the lock in each state.
-- Whole chain with the simulated PMU: the computer dies while locked, while moving, and at every step of the release.
+## Still to Be Tested
+
+- The lock in the drive driver: no motor starts before `free` with its own `seq`; a restart in each state.
+- The whole chain with simulated motors: the computer dies while locked, while moving, and at every step of the release.
 
 ## Way Back
 

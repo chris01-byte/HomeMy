@@ -7,12 +7,14 @@ import hashlib
 import logging
 import os
 import queue
+import random
 import socket
 import struct
 import threading
 import time
 
 from . import protocol as P
+from .base_lock import BaseLock
 
 log = logging.getLogger("pmu-service")
 API_STALE_S = 0.5            # lifecycle state from the robot software older than this counts as missing
@@ -127,6 +129,10 @@ class PmuBridge:
         self.api_closed = False                            # the connection of the reporting program has ended
         self.bridge_back_s = BRIDGE_BACK_S
         self.ready_state, self.arms_since, self.stop_sent = READY_STATES[0], None, float("-inf")
+        self.base = BaseLock()                             # contracts/hardware/pmu-arms-hold.md
+        self.base_news, self.hold_left_s = 0, None         # counts the changes that the drive driver waits for
+        self.hb_number = random.randrange(1 << 16)         # no number of an earlier run may count as one of ours
+        self.hb_now = threading.Event()                    # send the next heartbeat at once
         self.link_error, self.dead = None, None
         self.last_enable = None
         self.event_counter = 0
@@ -200,15 +206,12 @@ class PmuBridge:
         next_time = 0.0
         while self.running:
             if self.send_heartbeat:
-                with self.lock:
-                    state, flags = self._heartbeat_content()
-                    frame = P.encode_heartbeat(self.hb_counter, state, flags)
-                    self.hb_counter = (self.hb_counter + 1) & 255
-                self._send(P.ID_HEARTBEAT, frame)
+                self._send(P.ID_HEARTBEAT, self._next_heartbeat())
             if time.monotonic() >= next_time:
                 self._send(P.ID_TIME_SYNC, P.encode_time(int(time.time() * 1000)))
                 next_time = time.monotonic() + 1.0
-            time.sleep(0.1)
+            self.hb_now.wait(0.1)
+            self.hb_now.clear()
 
     def _rx_loop(self):
         decoders = {P.ID_MEAS_BATTERY: P.decode_meas_battery, P.ID_MEAS_BUSES: P.decode_meas_buses,
@@ -236,6 +239,8 @@ class PmuBridge:
                             or self.status["motion_state"] == LOCKED != before["motion_state"]):
                         self._estop_unknown()
                     self.status_at = time.monotonic()
+                elif can_id == P.ID_HOLD_STATUS:
+                    self._hold_status(P.decode_hold_status(d))
                 elif can_id in decoders:
                     self.meas.update(decoders[can_id](d))
                 elif can_id == P.ID_MEAS_IO:
@@ -257,6 +262,36 @@ class PmuBridge:
                     self.replies[can_id] = bytes(d)
                     self.cv.notify_all()
 
+    # ---- base lock (contracts/hardware/pmu-arms-hold.md) ----------------------------------------------------------
+    def _hold_status(self, status):
+        """Caller holds self.lock."""
+        before = self.base.word(time.monotonic())
+        self.hold_left_s = status["left_s"]
+        self.base.heard(status, time.monotonic())
+        word = self.base.word(time.monotonic())
+        if word != before:
+            if "holding" in (word, before):
+                log.warning("Rechner war stumm oder nicht bereit: die PMU hält die Arme" if word == "holding"
+                            else "PMU hält die Arme nicht mehr")
+            self.base_news += 1
+            self.cv.notify_all()
+
+    def api_base_lock(self, locked, seq):
+        """The drive driver reports that the base is locked, or asks for its release."""
+        if type(locked) is not bool or type(seq) is not int or not 0 <= seq < 2 ** 53:
+            raise ValueError("base_lock braucht locked (true oder false) und seq (ganze Zahl)")
+        with self.cv:
+            if self.base.ask(locked, seq):
+                self.base_news += 1
+                self.cv.notify_all()
+                self.hb_now.set()
+
+    def wait_base_news(self, seen, timeout):
+        """Waits until something has changed that the drive driver waits for; returns the number of the change."""
+        with self.cv:
+            self.cv.wait_for(lambda: self.base_news != seen, timeout)
+            return self.base_news
+
     # ---- requests ----------------------------------------------------------------------------------------
     def _request(self, req_id, reply_id, frame, match, timeout, retries):
         with self.req_lock:
@@ -273,8 +308,20 @@ class PmuBridge:
                         self.cv.wait(max(0.0, deadline - time.monotonic()))
             raise TimeoutError(f"PMU antwortet nicht ({self.link_error})" if self.link_error else "PMU antwortet nicht")
 
+    def _next_heartbeat(self):
+        with self.lock:
+            state, flags = self._heartbeat_content()
+            self.base.sending(self.hb_number)
+            frame = P.encode_heartbeat(self.hb_counter, state, flags, self.hb_number)
+            self.hb_counter, self.hb_number = (self.hb_counter + 1) & 255, (self.hb_number + 1) & 0xFFFF
+        return frame
+
     def _heartbeat_content(self):
         """(lifecycle state index, flags) for the next heartbeat. Caller holds self.lock."""
+        state, flags = self._robot_software()
+        return state, flags | (P.HB_FLAGS["BASE_LOCKED"] if self.base.locked else 0)
+
+    def _robot_software(self):
         if self.linux_source == "fixed":
             self._simulated_arms()
             return self.linux_state, self.hb_flags
@@ -286,7 +333,7 @@ class PmuBridge:
         if state in READY_STATES:
             self.ready_state = state
         if state is None or state in START_STATES:         # silent, or just started again
-            if self._motion_open(now):
+            if self._motion_open(now) and not self.base.covered(now):        # covered: the PMU holds the arms itself
                 self.arms_since = self.arms_since or now
                 if now - self.arms_since < ARMS_FIRST_S and gone < self.bridge_back_s:
                     self._arms_first(now)
@@ -332,7 +379,7 @@ class PmuBridge:
             raise ValueError(f"unbekannter Zustand {state}")
         bits = 0
         for f in flags:
-            if f not in P.HB_FLAGS:
+            if f not in P.HB_FLAGS or f == "BASE_LOCKED":        # only as a request that waits for the answer
                 raise ValueError(f"unbekanntes Kennzeichen {f}")
             bits |= P.HB_FLAGS[f]
         with self.lock:
@@ -708,9 +755,9 @@ class PmuBridge:
                 st["pmu_state_text"] = P.PMU_STATE_DE[st["pmu_state"]] if st["pmu_state"] < len(P.PMU_STATE) else "?"
                 st["led_text"] = P.LED_STATE_DE[st["led_state"]] if st["led_state"] < len(P.LED_STATE) else "?"
                 st["led_name"] = P.LED_STATE[st["led_state"]] if st["led_state"] < len(P.LED_STATE) else "?"
-                st["motion_text"] = P.MOTION_STATE_DE[st["motion_state"]] if st["motion_state"] < 5 else "?"
+                st["motion_text"] = P.MOTION_STATE_DE[st["motion_state"]] if st["motion_state"] < len(P.MOTION_STATE) else "?"
                 st["pmu_state_name"] = P.PMU_STATE[st["pmu_state"]] if st["pmu_state"] < len(P.PMU_STATE) else "?"
-                st["motion_name"] = P.MOTION_STATE[st["motion_state"]] if st["motion_state"] < 5 else "?"
+                st["motion_name"] = P.MOTION_STATE[st["motion_state"]] if st["motion_state"] < len(P.MOTION_STATE) else "?"
             return {"connected": st is not None and age < 1.0, "status_age_s": round(age, 2), "status": st,
                     "meas": dict(self.meas), "io": self.io, "events": list(self.events)[:100],
                     "linux": {"state": P.LIFECYCLE[hb_state],
@@ -718,6 +765,7 @@ class PmuBridge:
                               "heartbeat": self.send_heartbeat, "source": self.linux_source,
                               "note": "schweigt, die Arme werden abgelegt" if self.arms_since else "",
                               "api_age_s": round(min(time.monotonic() - self.api_time, 9999), 2) if self.api_seen else None},
+                    "base_lock": self.base.word(time.monotonic()), "base_lock_seq": self.base.seq, "hold_left_s": self.hold_left_s,
                     "link_error": self.link_error,
                     "last_motion_enable": self.last_enable, "estop_seq": self.estop_seq,
                     "simulation": self.t.sim_control_target is not None, "rx_frames": self.rx_frames,
