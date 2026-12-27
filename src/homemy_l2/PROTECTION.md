@@ -34,6 +34,25 @@ The monitor stops for two points inside a zone that grows with speed ([`zones.py
 | up to 0.30 m/s | 21 cm | 5 cm |
 | up to 0.50 m/s | 43 cm | 5 cm |
 
+**The monitor waits for the wheels.** It moves every cloud to where the robot is now, and for that it needs their next report,
+for one command after the other. The drive reports 17 times a second, after each reading of both encoders; with the gyro mixed
+in (`use_imu_fusion`) it is 30. From the measurement to the zero command, of which the cloud needs 0.15 s, and what is left at
+0.12 m/s, the speed of missions, in front of something that appears all at once at the edge of the zone:
+
+| Reports per second | On average | At most | Left |
+| --- | --- | --- | --- |
+| 17 | 0.30 s | 0.33 s | 3.4 cm |
+| 30 | 0.20 s | 0.24 s | 4.5 cm |
+| 50 | 0.19 s | 0.23 s | 4.6 cm |
+
+(synthetic L2 and the real monitor, 14 stops each, 2026-12-27; brake and reaction of the drive as assumed in `zones.py`.) The
+zones count on 0.20 s, so with 17 reports they are too short for sudden things from 0.15 m/s on. What stands there is seen long
+before, and the robot also stops from 0.50 m/s. **Before anything drives faster than 0.12 m/s:** measure the brake (stage D4),
+then calculate again with `left_over`, and let the wheels report at least 25 times a second. With 17 the monitor sometimes checks an
+older, faster command against a newer cloud than the governor had: 11 needless hard stops in 16 drives through doors at 0.3 m/s, 2 with
+25 or 30 reports, none at 0.12 m/s ([drives](../../tools/lidar_study/results/testfahrten.md#türen)). Stage D3 measures the reaction on
+the robot's own computer.
+
 The forward zones end behind the arms: with its back to a wall the robot can still leave. Up to 0.05 m/s the zone is as
 wide as the arms only as far as they come before the robot stands, 5 cm ahead of them, and beyond that as wide as the
 base. A door handle therefore stops the robot in front of an arm, not 20 cm before, when it is about to go round it.
@@ -169,7 +188,8 @@ An emergency stop needs nothing here: it [ends the order](../../docs/decisions/2
 is open, too. The mission reads the last part. While an input is missing no drive can
 succeed, but the input comes back by itself, after a restart of the L2 within two minutes: whoever
 gives the robot its orders should wait and not give up (`test_the_state_tells_a_missing_input_from_an_obstacle`).
-`self_release_after: 0.0` (stages D3 and D4) in the robot's local file switches all of this off in the latch.
+`self_release_after: 0.0` in the robot's local file switches all of this off in the latch. The programs of the stages D3 and D4
+do so by themselves, for as long as they run.
 
 **All ROS programs on the robot need `FASTDDS_BUILTIN_TRANSPORTS=UDPv4?sockets_size=4MB`.** With the
 shared memory of Fast DDS, killing one program left others without data for good (found on 2026-12-22).

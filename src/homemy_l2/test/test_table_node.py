@@ -3,6 +3,7 @@
 The way itself runs in the time of the virtual robot, through sensor, filter, and the whole protection."""
 
 import errno
+import gc
 import math
 import sys
 import time
@@ -112,9 +113,12 @@ def caller(tmp_path):
         return made[-1]
 
     yield make
-    for c in made:
-        c.close()
+    while made:
+        made.pop().close()
     rclpy.shutdown()
+    # The nodes hold each other in circles. Python took them away some time later, in the middle of the next test: its client had
+    # found the old server too, and once it waited in vain for the new one after that (GitHub, 2026-12-27).
+    gc.collect()
 
 
 def drive(caller, robot, monkeypatch, kind, limit, **goal):

@@ -31,6 +31,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `drive.py` | virtual robot that drives towards obstacles and must be stopped; virtual time, no ROS |
 | `calibrate.py` | measures the real mount at floor and wall |
 | `measure.py` | commissioning stage D2: noise, detection, floor, table edge, endurance, and a report |
+| `faults.py`, `faults_node.py` | commissioning stage D3: leads a person through forced faults and judges the protection |
+| `stops.py`, `stops_node.py` | commissioning stage D4: listens while a person drives by hand, and measures how the robot stops; then the person keeps the pad pressed towards obstacles, and the protection has to stop the robot |
 | `check.py` | checks connection and data stream, in German |
 | `cli.py` | German command line |
 
@@ -238,6 +240,9 @@ python3 -m homemy_l2 kuenstlich --abgezogen 5-8        # cable off from second 5
 python3 -m homemy_l2 pruefen                           # check a real L2 and its connection; driver off
 python3 -m homemy_l2 einmessen --wand 0.80             # measure the mount, wall 0.80 m ahead of the base; driver off
 python3 -m homemy_l2 messen bericht                    # results of stage D2 and what is missing; see INBETRIEBNAHME.md
+python3 -m homemy_l2 fehler                            # stage D3: force faults, motors without power; needs ROS 2, starts the programs itself
+python3 -m homemy_l2 fahrt bremse                      # stage D4: measure the brake while somebody drives by hand; needs ROS 2, only listens
+python3 -m homemy_l2 fahrt hindernisse                 # stage D4: a person drives towards obstacles, the protection stops the robot; motors on
 python3 -m homemy_l2 modus                             # read the work mode of a real L2; driver off
 ```
 
@@ -251,7 +256,7 @@ ros2 launch homemy_l2 l2.launch.py                         # real L2 and both ar
 ros2 service call /stop_latch/release std_srvs/srv/Trigger # with protection:=true
 ```
 
-Values of one robot, such as other network addresses or `self_release_after: 0.0` of the stop latch in the stages D3 and D4,
+Values of one robot, such as other network addresses or `self_release_after: 0.0` of the stop latch, so that only a person opens it,
 stand in its local file, `~/.config/homemy/robot_local.yaml` or the one with which the whole robot is started
 (`robot_params_file`): a section per program, `l2_driver`, `l2_filter`, `table_edge`, `collision_monitor`, `stop_latch`,
 `table_approach`. The log names the file. A simulated L2 does not read it.
