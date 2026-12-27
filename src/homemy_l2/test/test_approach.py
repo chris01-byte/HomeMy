@@ -482,6 +482,7 @@ def test_comes_again_only_if_the_arm_does_not_reach_from_there(depth, again):
     world.at, world.blocked = (-0.312, *world.at[1:]), True
     world.run(20, until=lambda a: a.done or a.tries)
     assert world.approach.tries == again and (world.approach.state == "stands at the table") == (not again)
+    assert world.approach.stand == pytest.approx(0.28 if again else 0.312, abs=0.01)
 
 
 def test_somebody_in_front_of_the_table_is_no_place_to_stand():

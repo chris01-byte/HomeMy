@@ -444,6 +444,7 @@ class TableApproach:
         square = abs(turned) <= math.radians(limits.turned_deg)
         if self.at_table:
             if square and self._may_stand(distance):
+                self.stand = distance if distance > self.stand + limits.further else self.stand
                 return self._go("stands at the table", now, f"{100 * distance:.1f} cm, {math.degrees(turned):.1f} deg, "
                                                              f"{100 * self.track.value()[3]:.0f} cm high")
             return self._again(now, distance, "not square to the edge" if not square else f"stands {distance:.2f} m from it")
