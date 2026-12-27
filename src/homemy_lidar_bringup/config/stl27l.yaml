@@ -46,3 +46,8 @@ scan_normalize:
     # Beams nearer than this (m) are averaged with up to two neighbours on
     # each side that hit the same surface. 0.0 switches it off.
     near_smoothing_m: 1.5
+    # A beam beside an edge often sees the edge and what stands behind it at
+    # once and ends in the air between them. In the cost map one such point
+    # closes a door in which nothing stands. Beams without two neighbours on
+    # the same surface are dropped. false lets every beam through.
+    drop_points_in_the_air: true
