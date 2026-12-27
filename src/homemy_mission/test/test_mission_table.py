@@ -13,7 +13,7 @@ rclpy = pytest.importorskip("rclpy")
 
 from action_msgs.msg import GoalStatus                               # noqa: E402
 from rclpy.parameter import Parameter                                # noqa: E402
-from std_msgs.msg import String                                      # noqa: E402
+from std_msgs.msg import Bool, String                                # noqa: E402
 
 from homemy_mission.mission_core import PROGRAM_HINT, REJECTED_HINT                 # noqa: E402
 from homemy_mission.mission_node import LEAVE_S, MissionManager      # noqa: E402
@@ -56,7 +56,7 @@ class Action:
 @pytest.fixture()
 def robot(monkeypatch):
     rclpy.init()
-    node, r = MissionManager(), SimpleNamespace(now=1000.0, said=[], active=[])
+    node, r = MissionManager(), SimpleNamespace(now=1000.0, said=[], active=[], sure=True)
     monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: r.now)
     room = SimpleNamespace(room_id="bad", room_name="Bad", x=3.0, y=4.0, yaw=0.0)
     monkeypatch.setattr("homemy_mission.mission_node.resolve_room_goal", lambda *_a, **_k: (room, None))
@@ -69,7 +69,7 @@ def robot(monkeypatch):
         for _ in range(round(10 * seconds)):
             r.now += 0.1
             node.mapping_active, node.mapping_at, node.gate_at = False, r.now, r.now
-            node.lifecycle, node.lifecycle_at, node.ready, node.ready_at = "READY", r.now, True, r.now
+            node.lifecycle, node.lifecycle_at, node.ready, node.ready_at = "READY", r.now, r.sure, r.now
             node.localization_fp, node.localization_at = "f", r.now
             node._tick()
 
@@ -337,6 +337,64 @@ def test_an_invalid_goal_stays_invalid_even_while_the_l2_is_silent(robot):
     node.approach.finish(FAILED, 902)
     r.later(0.1)
     assert r.said[-1]["mission"]["result"] == "table_invalid"
+
+
+@pytest.mark.parametrize("comes_back", [True, False])
+def test_from_a_cupboard_it_comes_away_even_if_nobody_trusts_its_position_there(robot, comes_back):
+    """In front of an open door the scan fits the map so little that the order was refused, and the robot stood there for good (found by
+    the L2 session, simulation, 2026-12-27)."""
+
+    r, node = robot, robot.node
+    r.order(TABLE)
+    r.later(0.4)
+    at_the_table(r)
+    r.sure = False
+    for _ in range(40):                                         # the approach steers on by the edge
+        node._on_steers(Bool(data=True))
+        r.later(1.0)
+    assert node.mission.running and node.approach.canceled == 0
+    node.approach.finish(DONE)
+    r.later(5.0)
+    assert r.said[-1]["mission"]["result"] == "arrived" and r.said[-1]["start_block_reason"] is None
+    assert r.order(ROOM)["ok"]
+    r.later(0.4)
+    assert r.sent() == (2, 1, 1)
+    node.leave.accept()
+    for _ in range(40):
+        node._on_steers(Bool(data=True))
+        r.later(1.0)
+    node.leave.finish(DONE)
+    r.later(25.0)
+    assert r.sent() == (2, 1, 1) and node.mission.running       # to plan the way there it has to know where it is
+    r.sure = comes_back
+    r.later(0.2)
+    assert r.sent() == (2, 1 + comes_back, 1)
+    if comes_back:
+        node.nav.accept()
+    r.later(8.0)
+    assert node.mission.running is comes_back and node.mission.result == (None if comes_back else "localization_lost")
+    if not comes_back:
+        assert not r.order(ROOM)["ok"] and r.said[-1]["start_block_reason"] == "not_localized"  # it is away from the cupboard now
+
+
+def test_an_order_that_comes_while_the_position_is_put_right_waits_instead_of_being_refused(robot):
+    r, node = robot, robot.node
+    r.later(1.0)
+    r.sure = False
+    r.later(4.0)
+    assert r.said[-1]["start_block_reason"] is None and r.order(ROOM)["ok"]
+    r.later(0.4)
+    node.leave.accept()
+    node.leave.finish(DONE)
+    r.later(5.0)
+    assert r.sent() == (1, 0, 0)
+    r.sure = True
+    r.later(0.2)
+    assert r.sent() == (1, 1, 0)
+    r.order({"command": "cancel", "request_id": "r"})
+    r.sure = False
+    r.later(5.2)
+    assert not r.order(ROOM)["ok"] and r.said[-1]["start_block_reason"] == "not_localized"
 
 
 def test_it_never_turns_beside_a_table_that_it_could_not_leave(robot):

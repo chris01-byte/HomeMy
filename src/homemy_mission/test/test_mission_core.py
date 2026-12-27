@@ -149,6 +149,7 @@ def test_it_does_not_try_again_before_the_position_is_trusted():
     """While it looks again where it is, there is nothing to plan from."""
 
     m = mission(retry_wait_s=3.0)
+    m.step_done(100.5)                      # away from the table, now it drives with Nav2
     m.driving(101.0)
     m.drive_failed(120.0, "navigation_failed:208")
     assert not m.localization(False, 120.5) and not m.goal_due(125.0)
@@ -270,6 +271,17 @@ def test_lost_position_waits_a_bounded_time():
     assert not m.localization(True, 111.0)  # back in time: the run continues
     assert not m.localization(False, 112.0)
     assert m.localization(False, 122.5)
+
+
+def test_away_from_a_table_no_position_is_needed_and_the_time_there_does_not_count():
+    m = mission(localization_grace_s=10.0)
+    m.retry_at = 100.0
+    assert not m.localization(False, 101.0, by_the_edge=True) and m.goal_due(101.0)         # LEAVE is the first step
+    m.driving(102.0)
+    assert not m.localization(False, 130.0, by_the_edge=True)
+    m.step_done(131.0)
+    assert not m.localization(False, 139.9) and not m.goal_due(139.9)                       # but to plan a way one is
+    assert m.localization(False, 140.1)
 
 
 def test_cancel_ends_the_mission():

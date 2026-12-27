@@ -346,15 +346,16 @@ class Mission:
         """The goal of the present step is to be sent, for the first time or once more.
 
         The pause is over, the position is trusted, for without it there is nothing to plan from, and nothing is missing: without
-        its inputs the protection lets nothing move, and the costmaps are too old.
+        its inputs the protection lets nothing move, and the costmaps are too old. Away from a table no position is needed.
         """
 
         return (self.running and self.phase in (PHASE_STARTING, PHASE_WAITING_RETRY)
                 and self.retry_at is not None and now >= self.retry_at
-                and self.localization_lost_at is None and self.protection_lost_at is None)
+                and (self.localization_lost_at is None or self.step == LEAVE) and self.protection_lost_at is None)
 
-    def localization(self, ready: bool, now: float) -> bool:
-        """Track the position; returns True when the grace time is used up."""
+    def localization(self, ready: bool, now: float, by_the_edge: bool = False) -> bool:
+        """Track the position; returns True when the grace time is used up. While it steers ``by_the_edge`` of a table none is needed,
+        and that time does not count."""
 
         if ready:
             if self.localization_lost_at is not None:
@@ -363,7 +364,9 @@ class Mission:
             return False
         if self.localization_lost_at is None:
             self.localization_lost_at = now
-            self.note(now, "position not trusted; robot stops")
+            self.note(now, "position not trusted" + "; robot stops" * (not by_the_edge))
+        elif by_the_edge:
+            self.localization_lost_at = now
         return now - self.localization_lost_at > self.policy.localization_grace_s
 
     def protection(self, missing: str, now: float) -> bool:

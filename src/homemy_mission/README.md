@@ -20,6 +20,8 @@ Jeder Auftrag hat bis zu drei Schritte ([Vertrag](../../contracts/ros/table-appr
 2. **Fahren** mit Nav2 zum Fahrziel des Raums.
 3. **An den Tisch** (`/table_approach`), nur bei `go_to_table`. Danach endet der Auftrag, der Roboter steht, und der Arm kann arbeiten.
 
+**Hin und zurück braucht er dort keine Lage auf der Karte,** denn die Tischanfahrt lenkt nach der Kante und nach den Rädern (`/table_approach/steers`). Vor einem offenen Schrank passt das Laserbild manchmal so wenig zur Karte, dass niemand der Lage traut. Deshalb nimmt der Knoten nach einem Tisch-Auftrag auch dann einen neuen an und fährt erst einmal weg. Überall sonst nimmt er ihn bis 5 s nach der letzten sicheren Lage noch an, denn oft stellt sich die Ortung nur gerade richtig. Bevor Nav2 weiterplant, wartet er bis zu 30 s auf die Lage.
+
 **Bricht die Anfahrt ab, setzt der Auftrag noch einmal ganz neu an:** weg vom Tisch, zum Anfang, wieder hin. Das gilt, wenn etwas im Weg blieb oder jemand den Roboter bewegt hat (905) und wenn das Programm abgestürzt ist, einmal je Auftrag. Schwieg währenddessen der L2, etwa weil er sich neu gestartet hat, zählt es nicht, und der Auftrag wartet zuerst auf ihn. Gibt es dort keine Kante (904), liegt die Stelle außer Reichweite des Arms (906) oder ist das Ziel ungültig (902), endet der Auftrag sofort. Vorher endete er bei allem sofort (gefunden bei der Prüfung des L2-Codes, 26.12.2026): Schwieg der L2, während das Programm die Kante suchte, hieß es nach 11 s „keine Kante“. Jetzt stand der Roboter nach 40 s Schweigen 61 s nach dem Auftrag richtig am Tisch (ganze Software, Simulation).
 
 In der App gibt es `go_to_table` noch nicht, nur für Werkzeuge.
@@ -49,7 +51,7 @@ Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fä
 | Richtung | Topic | Typ |
 | --- | --- | --- |
 | Eingang | `/homemy/mission/command_json` | `std_msgs/String` |
-| Eingang | `/homemy/room_manager/status_json`, `/homemy/localization/status_json`, `/homemy/localization/ready`, `/homemy/mapping_mode/active`, `/homemy/lifecycle/state` | |
+| Eingang | `/homemy/room_manager/status_json`, `/homemy/localization/status_json`, `/homemy/localization/ready`, `/table_approach/steers`, `/homemy/mapping_mode/active`, `/homemy/lifecycle/state` | |
 | Eingang | `/homemy/motion_gate/status_json` | `std_msgs/String`, latched |
 | Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |

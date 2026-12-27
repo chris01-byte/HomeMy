@@ -218,6 +218,17 @@ def test_mission_needs_localization():
     assert "localization_not_ready" in step(inputs).reasons
 
 
+def test_while_it_steers_by_the_edge_of_a_table_a_mission_needs_no_localization():
+    inputs = mission_inputs()
+    inputs.localization_ready = Stamped(False, NOW - 0.1)
+    for says, open_ in ((Stamped(True, NOW - 0.29), True), (Stamped(True, NOW - 0.31), False), (Stamped(False, NOW), False)):
+        inputs.steers_by_edge = says
+        decision = step(inputs)
+        assert decision.open is open_ and decision.reasons == (() if open_ else ("localization_not_ready",))
+    inputs.steers_by_edge, inputs.scan_received_at = Stamped(True, NOW), NOW - 0.5
+    assert step(inputs).reasons == ("scan_stale",)                      # everything else counts as always
+
+
 def test_mapping_does_not_need_localization():
     inputs = mapping_inputs()
     inputs.localization_ready = None

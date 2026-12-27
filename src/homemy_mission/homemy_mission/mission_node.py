@@ -85,6 +85,7 @@ LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability
 COMMANDS = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
 READY_STATES = {"READY", "READY_LIMITED"}  # to start; a running mission ends only on FAULT or SHUTTING_DOWN
 ORDER_KNOWN_S = 0.3         # until everybody has heard that an order is active: the table actions refuse goals before
+PUT_RIGHT_S = 5.0           # so long after the last trusted position an order is still accepted, and waits: it is just being put right
 PROGRAM_S = 30.0            # so long a program may take to come back after a crash. That of the tables still knows then whether the
                             # robot stands at one
 LEAVE_S = 90.0              # it waits so long for somebody behind the robot
@@ -102,6 +103,7 @@ class MissionManager(Node):
         declare("room_status_topic", "/homemy/room_manager/status_json")
         declare("localization_status_topic", "/homemy/localization/status_json")
         declare("localization_ready_topic", "/homemy/localization/ready")
+        declare("steers_by_edge_topic", "/table_approach/steers")
         declare("mapping_active_topic", "/homemy/mapping_mode/active")
         declare("door_path_status_topic", "/homemy/door_path/status_json")
         declare("lifecycle_state_topic", "/homemy/lifecycle/state")
@@ -143,6 +145,8 @@ class MissionManager(Node):
         self.room_status_at: Optional[float] = None
         self.localization_fp: Optional[str] = None
         self.localization_at: Optional[float] = None
+        self.steers_by_edge_at: Optional[float] = None
+        self.trusted_at: Optional[float] = None                 # when the position was trusted last
         self.ready: Optional[bool] = None
         self.ready_at: Optional[float] = None
         self.mapping_active: Optional[bool] = None
@@ -174,6 +178,7 @@ class MissionManager(Node):
         self.create_subscription(String, str(value("room_status_topic")), self._on_rooms, LATCHED)
         self.create_subscription(String, str(value("localization_status_topic")), self._on_localization, LATCHED)
         self.create_subscription(Bool, str(value("localization_ready_topic")), self._on_ready, 10)
+        self.create_subscription(Bool, str(value("steers_by_edge_topic")), self._on_steers, 10)
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping, LATCHED)
         self.create_subscription(String, str(value("lifecycle_state_topic")), self._on_lifecycle, LATCHED)
         self.create_subscription(String, str(value("motion_gate_status_topic")), self._on_motion_gate, LATCHED)
@@ -199,6 +204,21 @@ class MissionManager(Node):
 
     def _on_ready(self, message: Bool) -> None:
         self.ready, self.ready_at = bool(message.data), time.monotonic()
+
+    def _position_trusted(self) -> bool:
+        if self.ready and self._fresh(self.ready_at, 1.0):
+            self.trusted_at = self.ready_at
+            return True
+        return False
+
+    def _on_steers(self, message: Bool) -> None:
+        self.steers_by_edge_at = time.monotonic() if message.data else None
+
+    def _at_a_table(self) -> bool:
+        """The last order has brought it there, or nearly. Going away from it is always the first step, and that needs no position on the
+        map: in front of an open cupboard it may be trusted no longer (found by the L2 session, simulation, 2026-12-27)."""
+
+        return self.mission is not None and self.mission.step == APPROACH
 
     def _on_mapping(self, message: Bool) -> None:
         self.mapping_active, self.mapping_at = bool(message.data), time.monotonic()
@@ -253,7 +273,7 @@ class MissionManager(Node):
             drive_ready=not self._drive_missing(),
             lifecycle_ready=(self._fresh(self.lifecycle_at) and self.lifecycle in READY_STATES
                              and self._fresh(self.gate_at)),        # without the gate nothing drives
-            localization_ready=bool(self.ready) and self._fresh(self.ready_at, 1.0),
+            localization_ready=self._position_trusted() or self._fresh(self.trusted_at, PUT_RIGHT_S) or self._at_a_table(),
             localization_map_fingerprint=self.localization_fp if self._fresh(self.localization_at) else None,
             rooms_map_fingerprint=None if snapshot is None else snapshot.fingerprint,
             navigation_available=self.nav.server_is_ready(),
@@ -464,7 +484,8 @@ class MissionManager(Node):
             elif self._fresh(self.lifecycle_at) and self.lifecycle in {"FAULT", "SHUTTING_DOWN"}:
                 self._cancel("lifecycle_" + self.lifecycle.lower(), failed=True)
             # Without the drive there is no odometry, and nobody can say where the robot is.
-            elif not self._drive_missing() and mission.localization(bool(self.ready) and self._fresh(self.ready_at, 1.0), now):
+            elif not self._drive_missing() and mission.localization(
+                    self._position_trusted(), now, self._fresh(self.steers_by_edge_at, 1.0)):
                 self._cancel("localization_lost", failed=True)
             elif mission.protection("the drive" if self._drive_missing() else self.missing, now):
                 self._cancel("drive_lost" if self._drive_missing() else "protection_lost", failed=True)

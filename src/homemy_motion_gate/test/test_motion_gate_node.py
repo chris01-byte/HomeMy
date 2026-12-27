@@ -73,6 +73,7 @@ def harness(request):
         "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
         "leads": driver.create_publisher(Bool, "/homemy/door_path/leads", 10),
+        "steers": driver.create_publisher(Bool, "/table_approach/steers", 5),
         "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
         "pmu": driver.create_publisher(DiagnosticStatus, "/pmu/status", 10),
         "link": driver.create_publisher(Bool, "/homemy/controller/link", 10),
@@ -97,13 +98,15 @@ def harness(request):
     h.pubs = pubs
     h.mission, h.posts, h.door, h.leads = False, [], None, None        # posts: (x, y) in base_link
     h.wall_at = None
-    h.silent, h.sees, h.link = False, True, None
+    h.silent, h.sees, h.link, h.sure, h.steers = False, True, None, True, False
     h.command = (0.15, 0.0)
 
     def publish_inputs():
         pubs["mapping"].publish(Bool(data=not h.mission))
         pubs["mission"].publish(Bool(data=h.mission))
-        pubs["ready"].publish(Bool(data=True))
+        pubs["ready"].publish(Bool(data=h.sure))
+        if h.steers:
+            pubs["steers"].publish(Bool(data=True))
         if h.door is not None:
             pubs["door"].publish(Float32(data=h.door))
         if h.leads is not None:
@@ -294,6 +297,18 @@ def test_when_door_path_falls_silent_while_it_leads_through_a_door_the_robot_sta
     harness.leads = None
     harness.run(1.5)
     assert harness.out[-1] == pytest.approx((0.05, 0.0))
+
+
+def test_only_while_the_table_approach_steers_it_drives_without_a_trusted_position(harness):
+    harness.mission, harness.command, harness.sure = True, (-0.05, 0.0), False
+    harness.run(1.5)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["localization_not_ready"]
+    harness.steers = True
+    harness.run(0.5)
+    assert harness.out[-1] == pytest.approx((-0.05, 0.0))
+    harness.steers = False
+    harness.run(0.8)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["localization_not_ready"]
 
 
 def test_a_stop_that_is_over_within_one_cycle_holds_until_the_pad_is_let_go(harness):
