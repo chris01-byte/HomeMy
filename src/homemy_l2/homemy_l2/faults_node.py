@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -33,7 +34,7 @@ from .filter_node import measured_at, read_cloud
 from .measure import load, save
 from .zones import FRONT, MIN_POINTS, SIDE, SPEEDS, stopping_distance
 
-SETTLE = 1.5                    # s, bis nach dem Start auch der Kollisionswächter Punktwolken und die Lage der Räder hat
+QUICK, QUICK_WITHIN = 8, 0.8    # so viele Antworten in so vielen s: Der Kollisionswächter hört die Räder. Sonst wartet er 0,2 s je Befehl
 SILENT = 0.3                    # s ohne ein Wort vom Riegel; so lange wartet auch die Bewegungsfreigabe, dann steht der Roboter
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
@@ -120,8 +121,9 @@ class Robot(World):
         self.opener = self.node.create_client(Trigger, "stop_latch/release")
         self.monitor, self.monitor_says = self.node.create_client(GetState, "collision_monitor/get_state"), None
         self.asked, self.next_command, self.next_place, self.heard, self.heard_at = False, 0.0, 0.0, 0.0, -math.inf
-        self.lines, self.states = [], {}
+        self.lines, self.states, self.answers = [], {}, deque(maxlen=QUICK)
         hear = self.node.create_subscription
+        hear(Twist, "cmd_vel_monitored", lambda _: self.answers.append(self.now), 10)
         hear(Twist, "cmd_vel_protected", self._output, 10)
         hear(String, "stop_latch/state", lambda m: self._say("stop_latch", m.data),
              QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -236,6 +238,14 @@ class Robot(World):
             self.monitor_says = self.monitor.call_async(GetState.Request()) if self.monitor.service_is_ready() else None
         return self.monitor_says is not None and self.monitor_says.done()
 
+    def _monitor_answers(self):
+        """Schickt ihm Nullbefehle. Neben dreißig laufenden Programmen dauert es einige Sekunden, bis er die Lage der Räder findet, und bis
+        dahin hielte der erste Fahrbefehl gleich wieder an (Generalprobe, 27.12.2026)."""
+        if self.now >= self.next_command:
+            self.next_command = self.now + COMMAND
+            self.commands[0].publish(Twist())
+        return len(self.answers) == QUICK and self.now - self.answers[0] < QUICK_WITHIN
+
     def start(self, itself):
         self.stop()
         self.itself = itself
@@ -250,13 +260,14 @@ class Robot(World):
                             or self.launch.poll() is not None, WARM)
         if not ready or self.launch.poll() is not None:
             raise Trouble("Die Programme des L2 kommen nicht in Gang. Zuerst „python3 -m homemy_l2 pruefen“ ausführen.")
-        self._until(lambda: False, SETTLE)
+        self._until(self._monitor_answers, 20.0)
         if self.node.count_subscribers("cmd_vel_protected") > 1:
             raise Trouble("Noch jemand hört auf den Fahrbefehl. Die Software des Roboters beenden, dann noch einmal.")
 
     def stop(self):
         self.asked, self.placed, self.states, self.lines = False, True, {}, []
         self.cloud_at, self.nearest, self.monitor_says = -math.inf, math.inf, None
+        self.answers.clear()
         if self.launch is None:
             return
         for how, seconds in ((signal.SIGINT, 15), (signal.SIGKILL, 5)):
