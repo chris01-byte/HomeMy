@@ -1,11 +1,12 @@
-"""Kommandozeile für den L2: anschließen, einmessen, messen, Fehler erzwingen. Nur „fehler“ braucht ROS 2."""
+"""Kommandozeile für den L2: anschließen, einmessen, messen, Fehler erzwingen, die erste Fahrt. „fehler“ und „fahrt“ brauchen ROS 2."""
 
 import argparse
+import importlib
 import os
 import time
 from pathlib import Path
 
-from . import calibrate, check, faults, measure
+from . import calibrate, check, faults, measure, stops
 from . import protocol as p
 from .link import Link
 from .robot_model import load_body
@@ -221,18 +222,32 @@ def add_faults(commands):
     force.set_defaults(run=faults_command)
 
 
+def add_drives(commands):
+    kinds = commands.add_parser("fahrt", help="Stufe D4: erste Fahrt mit Halt").add_subparsers(dest="was", required=True)
+    brake = kinds.add_parser("bremse", help="Teil 1: hört zu, während du mit dem Controller fährst, und misst den Halteweg")
+    brake.add_argument("--mal", type=int, default=stops.STOPS, help="so viele Halte")
+    brake.add_argument("--datei", default=str(stops.LOCAL))
+    brake.set_defaults(run=lambda args: with_ros("stops_node", lambda node: node.brake(args.datei, args.mal)))
+
+
+def with_ros(module, run):
+    """Führt aus, was ROS 2 braucht, oder sagt, dass es fehlt."""
+    try:
+        node = importlib.import_module(f".{module}", __package__)
+    except ImportError as error:
+        print(f"Geht nicht: {error}. Dafür braucht es ROS 2 und die gebaute Software; am Roboter ein neues Terminal öffnen.")
+        return 1
+    return run(node)
+
+
 def faults_command(args):
     """Stufe D3. Startet nur die Programme des L2 und schreibt nur Kennzahlen in die Datei auf diesem Rechner."""
     if args.bericht:
         print(faults.report(measure.load(args.datei)))
         return 0
-    try:
-        from . import faults_node
-    except ImportError as error:
-        print(f"Geht nicht: {error}. Dafür braucht es ROS 2 und die gebaute Software; am Roboter ein neues Terminal öffnen.")
-        return 1
-    return faults_node.run(args.datei, (args.haelfte,) if args.haelfte else (1, 2), args.nur, args.mal, args.neu, args.ja,
-                           (f"arms:={str(args.mit_armen).lower()}", *args.start))
+    return with_ros("faults_node", lambda node: node.run(
+        args.datei, (args.haelfte,) if args.haelfte else (1, 2), args.nur, args.mal, args.neu, args.ja,
+        (f"arms:={str(args.mit_armen).lower()}", *args.start)))
 
 
 def main(argv=None):
@@ -268,6 +283,7 @@ def main(argv=None):
     mount.set_defaults(run=calibrate_command)
     add_measurements(commands)
     add_faults(commands)
+    add_drives(commands)
     args = parser.parse_args(argv)
     return args.run(args)
 

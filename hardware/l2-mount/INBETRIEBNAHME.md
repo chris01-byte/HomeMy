@@ -136,11 +136,17 @@ Zwei Dinge prüft das Programm noch nicht:
 
 **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung sind der abgenommene Antrieb, der unabhängige Not-Halt und die Stufen N0 bis N3 im [Navigationsvertrag](../../contracts/hardware/navigation-commissioning.md). Freigeben darf in dieser Stufe nur eine Person: Dafür in der örtlichen Datei (`~/.config/homemy/robot_local.yaml`) im Abschnitt `stop_latch` das `#` vor `self_release_after: 0.0` entfernen, die Einrückung bleibt. Vor jeder Freigabe den Fahrbefehl beenden, dann `ros2 service call /stop_latch/release std_srvs/srv/Trigger`. Ob der Riegel offen ist, und wenn nicht, warum, sagt die Zeile „L2“ von `ros2 run homemy_bringup robot_check`. **Hält ihn schon der Tempobegrenzer sanft an, etwa 17 cm vor einem Hindernis, fährt er ohne Freigabe weiter, sobald der Weg frei ist.** Das ist so gewollt.
 
-**Für diese Stufe fehlt noch ein Programm** (Stand 26.12.2026). Es muss geradeaus auf ein Hindernis zufahren und Bremse, Reaktionszeit und Restabstand messen. Mit einem Auftrag aus der App fährt HomeMY um das Hindernis herum, und von Hand hat er keinen Schutz vor Zusammenstößen.
+**Für die Schritte 2 und 3 fehlt noch ein Programm** (Stand 27.12.2026). Es muss geradeaus auf ein Hindernis zufahren und den Restabstand messen. Mit einem Auftrag aus der App fährt HomeMY um das Hindernis herum, und von Hand hat er keinen Schutz vor Zusammenstößen.
 
 Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abgeschottet werden. Du hast das im Dezember 2026 erst einmal vertagt.
 
-1. Zuerst Bremse und Reaktionszeit des Antriebs messen und melden. Die Schutzzonen (`homemy_l2/zones.py`) rechnen heute mit Annahmen, 0,5 m/s² und 0,1 s, und werden mit den Messwerten neu gerechnet. Nach den virtuellen Testfahrten gilt bis dahin:
+1. **Bremse messen.** Das Startprofil läuft, der Kartiermodus ist an, 3 m sind frei. Du fährst mit dem Controller geradeaus und lässt los, fünfmal. Das Programm hört nur zu:
+
+   ```bash
+   python3 -m homemy_l2 fahrt bremse
+   ```
+
+   Es vergleicht den Halteweg mit dem, womit die Schutzzonen rechnen (0,1 s Reaktion, 0,5 m/s² Bremse), und nennt das erlaubte Tempo aus dieser Tabelle. Steht dort FEHLER: nicht weitermachen und melden, dann werden die Zonen neu gerechnet. Die Tabelle stammt aus den virtuellen Testfahrten:
 
    | Gemessene Bremse | Reaktion | Höchstens |
    | --- | --- | --- |
