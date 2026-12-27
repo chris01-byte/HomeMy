@@ -7,7 +7,11 @@ A5 ist [Rev A4](../rev-a4-layout-280x260/README.md) mit einem eigenen Schalter f
 - Was sich gegenüber A4 ändert: [AENDERUNGSLISTE_A5.md](AENDERUNGSLISTE_A5.md) (A5-01 bis A5-06).
 - Stand der Arbeit und Prüfergebnisse: [A5_ARBEITSPROTOKOLL.md](A5_ARBEITSPROTOKOLL.md).
 - KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`. Projekt- und Dateinamen sind absichtlich wie in A4; die Revision steht im Schriftfeld.
-- Alles, was A5 nicht ändert, steht weiter in den Unterlagen von A4.
+- **Einstieg:** [GESAMTUEBERSICHT.md](GESAMTUEBERSICHT.md) – was die PMU tut, wer wann schaltet, was nachgewiesen und was offen ist. Rechnungen vor der Bestellung: [nachweise/V0_RECHNUNGEN.md](nachweise/V0_RECHNUNGEN.md).
+- Fertigungsdaten, Stücklisten, Bestelltexte und Bestückungszeichnung (Entwurf): [manufacturing/README.md](manufacturing/README.md). Stromlaufplan als PDF: [stromlaufplan/README.md](stromlaufplan/README.md).
+- **Aufbau:** [MONTAGE.md](MONTAGE.md); Bedienung und Einsatzgrenzen: [BEDIENUNG.md](BEDIENUNG.md).
+- **Inbetriebnahme:** Prüfstand-Anleitung [Teil 1](PRUEFSTAND_ANLEITUNG.md) (Stufen 0 bis 5) und [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md) (Stufen 6 bis 10) mit [MESSLISTE.md](MESSLISTE.md); wiederkehrende Prüfungen: [WARTUNG.md](WARTUNG.md). Alles Entwurf, nichts davon ist an einer gebauten Platine erprobt.
+- Diese Unterlagen sind am 2026-12-27 von A4 hierher umgezogen. Was A5 nicht ändert, begründen weiter Änderungsliste und Arbeitsprotokoll von [A4](../rev-a4-layout-280x260/README.md).
 
 ## Werkzeuge
 
@@ -25,9 +29,10 @@ Die Skripte benutzen die von A4 und A3 mit den Listen von A5. Skripte für die L
 | `werkzeuge/a5_masse.py` | Bezugsmasse und Kupferinseln der Leistungsnetze |
 | `werkzeuge/a5_waerme.py` | kleine Abgänge und Erwärmung mit dem neuen Zweig (rund 2 Minuten, mit `/usr/bin/python3.12`) |
 | `werkzeuge/a5_schleife.py`, `a5_kurzschluss.py` | Stromschleifen aus dem gezeichneten Kupfer und damit der Kurzschluss hinter dem neuen Schalter (zusammen 40 Sekunden, mit `/usr/bin/python3.12`) |
+| `werkzeuge/a5_unterlagen.py` | Fertigungsdaten, Bestückungszeichnung, Lochbild und Messliste; `messliste --pruefen` vergleicht jeden Messkontakt in den Anleitungen (5 Sekunden) |
 | `werkzeuge/a5_bauteil_hilfen.py`, `a5_wege.json` | Hilfsfunktionen, gespeicherte Leitungswege |
 
-Stromverteilung des Hauptpfads und Engstellen rechnen `a3_stromverteilung.py` und `a3_engstellen.py` mit dem KiCad-Ordner von A5 als Argument.
+Stromverteilung des Hauptpfads und Engstellen rechnen `a3_stromverteilung.py` und `a3_engstellen.py` mit dem KiCad-Ordner von A5 als Argument. Die Fertigungsdaten prüft `a3_gerber_gegenpruefung.py` mit dem Programm gerbv gegen die Platine.
 
 ## Regeln
 

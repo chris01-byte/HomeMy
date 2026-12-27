@@ -1,6 +1,6 @@
-# Bedienung und Einsatzgrenzen (Roboter mit PMU Rev A4)
+# Bedienung und Einsatzgrenzen (Roboter mit PMU Rev A5)
 
-Stand 2026-12-24, **Entwurf für den Prototyp.** Nichts davon ist an einer gebauten Platine erprobt. Bevor sich andere Personen im Raum mit dem laufenden Roboter aufhalten, ist diese Seite mit den Messwerten vom Prüfstand zu ergänzen.
+Stand 2026-12-27, **Entwurf für den Prototyp.** Nichts davon ist an einer gebauten Platine erprobt. Bevor sich andere Personen im Raum mit dem laufenden Roboter aufhalten, ist diese Seite mit den Messwerten vom Prüfstand zu ergänzen.
 
 ## 1. Einsatzgrenzen
 
@@ -35,6 +35,7 @@ Stand 2026-12-24, **Entwurf für den Prototyp.** Nichts davon ist an einer gebau
 | Enden blinken gelb | die Antriebe sind freigegeben, auch wenn sich nichts bewegt |
 | türkis | arbeitet |
 | rot blinkend | Fehler, Antriebe gesperrt; Ursache auf der Service-Seite |
+| rot blinkend, Enden gelb | der Rechner ist ausgefallen: Räder und Lift sind aus, **die Arme haben noch Strom und halten.** Abstand halten; sie legen sich ab, sobald der Rechner wieder da ist (noch ausgeschaltet) |
 | violett pulsierend | fährt herunter |
 
 Nach 5 Minuten ohne Bewegung legt der Roboter die Arme ab und sperrt die Antriebe selbst.
@@ -59,6 +60,7 @@ Der angezeigte Ladezustand stimmt danach erst wieder ab dem nächsten vollen Akk
 | Nur der Rechner ist aus | Roboter aus- und einschalten; die Sicherung des Rechners setzt sich nur so zurück |
 | **LED-Streifen dunkel, aber der Roboter läuft** | **Stopp-Taster drücken,** ausschalten: Das Warnlicht fehlt. Streifen und Kabel prüfen; ein Kurzschluss dort schaltet nur den Streifen ab |
 | Der Roboter legt mitten im Auftrag die Arme ab, der Streifen wird rot | Die Robotersoftware ist ausgefallen. Einen Moment warten, sie startet von selbst neu; bleibt der Streifen rot, aus- und wieder einschalten. Danach einen neuen Auftrag geben |
+| Räder und Lift stehen, die Arme legen sich ab | Überlast oder Schluss im Kabel der Räder oder des Lifts. Ausschalten, Kabel an `J7` und `J8` prüfen, erst dann „Fehler quittieren“ |
 | Rot blinkend, „Akku trennen“ | Akku sofort trennen, nicht wieder einschalten ([WARTUNG.md](WARTUNG.md), Abschnitt 3) |
 | Geruch, Rauch, Funken | Stopp-Taster, Akku trennen, Abstand |
 | Roboter schaltet sich von selbst ein | Akku trennen; Tasterleitung prüfen |

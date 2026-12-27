@@ -1,4 +1,6 @@
-# PMU Rev A4 – 280 × 260 mm (Arbeitsstand)
+# PMU Rev A4 – 280 × 260 mm (Vergleichsstand)
+
+> **Der Arbeitsstand ist [Rev A5](../rev-a5-layout-280x260/README.md)** (A4 mit einem eigenen Schalter für Räder und Lift). Platine, Fertigungsdaten, Berichte und Werkzeuge der A4 bleiben hier unverändert. Gesamtübersicht, Montage, Prüfstand, Messliste, Wartung, Bedienung und V0-Rechnungen sind am 2026-12-27 nach A5 umgezogen; ihre letzte Fassung für A4 und die Firmware für A4 stehen in Commit `80bd2f6`.
 
 **Gezeichnet und in KiCad geprüft – Entwurf – nicht bestellbar.** Maßgeblicher Status: [release-status.json](release-status.json); alle Freigaben sind `false`.
 
@@ -8,9 +10,6 @@ A4 ist eine Überarbeitung von [Rev A3](../rev-a3-layout-280x260/README.md) (PCB
 - Stand der Arbeit und Prüfergebnisse je Schritt: [A4_ARBEITSPROTOKOLL.md](A4_ARBEITSPROTOKOLL.md).
 - Fertigungsdaten, Stücklisten, Bestelltexte und Bestückungszeichnung (Entwurf): [manufacturing/README.md](manufacturing/README.md).
 - Stromlaufplan als PDF: [stromlaufplan/README.md](stromlaufplan/README.md).
-- **Einstieg:** [GESAMTUEBERSICHT.md](GESAMTUEBERSICHT.md) – was die PMU tut, wer wann schaltet, was nachgewiesen ist, was offen ist. Stand der Rechnungen vor der Bestellung: [nachweise/V0_RECHNUNGEN.md](nachweise/V0_RECHNUNGEN.md).
-- **Inbetriebnahme:** Prüfstand-Anleitung [Teil 1](PRUEFSTAND_ANLEITUNG.md) (Stufen 0 bis 5) und [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md) (Stufen 6 bis 10) mit [MESSLISTE.md](MESSLISTE.md); wiederkehrende Prüfungen: [WARTUNG.md](WARTUNG.md).
-- **Aufbau:** [MONTAGE.md](MONTAGE.md) (Löten, Einpressen, Kabelplan, Stecker, Einbau); Bedienung und Einsatzgrenzen: [BEDIENUNG.md](BEDIENUNG.md). Alles Entwurf, nichts davon ist an einer gebauten Platine erprobt.
 - KiCad-Projekt (KiCad 10): `kicad/HomeMy_PMU_RevA.kicad_pro`. Projekt- und Dateinamen sind absichtlich wie in A3; die Revision steht im Schriftfeld.
 - Schaltungsauslegung, Berechnungen und Datenblätter: [`../rev-a/`](../rev-a/README.md).
 

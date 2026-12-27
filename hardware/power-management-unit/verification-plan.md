@@ -39,7 +39,7 @@ No level may be skipped during physical bring-up because a lower-level test appe
 
 ### Electrical calculations
 
-Status per item for Rev A4: `rev-a4-layout-280x260/nachweise/V0_RECHNUNGEN.md`.
+Status per item for Rev A5: `rev-a5-layout-280x260/nachweise/V0_RECHNUNGEN.md`.
 
 - Calculate main and motion MOSFET conduction, switching/turn-off, pulse, SOA, and thermal behavior with maximum hot RDS(on), not typical room-temperature values.
 - Include 25 A, 45 A, 50 A, 60 A, 100/120 A short transient, and 150 A for 1-3 s where the stage can experience it.
@@ -61,7 +61,7 @@ Status per item for Rev A4: `rev-a4-layout-280x260/nachweise/V0_RECHNUNGEN.md`.
 - Confirm the ESP32 antenna keep-out against enclosure metal, busbars, battery, and harnesses.
 - Obtain project-owner review of the Revision-A schematic, BOM, layout, calculations, and assumptions list before ordering; a second qualified review is strongly preferred.
 
-**Rev A4:** V1 to V3 are carried out with [PRUEFSTAND_ANLEITUNG.md](rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG.md) (stages 0–5) and [Teil 2](rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md) (stages 6–10); contacts and target values are in [MESSLISTE.md](rev-a4-layout-280x260/MESSLISTE.md), recurring checks in [WARTUNG.md](rev-a4-layout-280x260/WARTUNG.md).
+**Rev A5:** V1 to V3 are carried out with [PRUEFSTAND_ANLEITUNG.md](rev-a5-layout-280x260/PRUEFSTAND_ANLEITUNG.md) (stages 0–5) and [Teil 2](rev-a5-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md) (stages 6–10); contacts and target values are in [MESSLISTE.md](rev-a5-layout-280x260/MESSLISTE.md), recurring checks in [WARTUNG.md](rev-a5-layout-280x260/WARTUNG.md).
 
 ## V1: incoming PCB and unpowered assembly
 
