@@ -2,7 +2,7 @@
 
 Dreht **einen** ESS23-RS (Räder) oder ESS17-RS (Lift) am Tisch langsam, lässt die Verbindung auf vier Arten abreißen und misst mit dem Encoder des Motors, ob und wie schnell er von selbst stehen bleibt. Dazu ein Versuch mit kurzen Positionsschritten und einer, wie lange er nach einem Stopp nachdreht.
 
-**Warum:** Davon hängt ab, ob die Stromplatine bei einem Rechnerausfall den Strom für die Arme anlassen darf ([Entscheidung](../../docs/decisions/2026-12-25-arms-go-down-first.md), Schritt 2). Beantwortet am 2026-12-26, siehe [Ergebnis](#ergebnis-am-echten-motor-2026-12-26).
+**Warum:** Davon hängt ab, ob die Stromplatine bei einem Rechnerausfall den Strom für die Arme anlassen darf ([Entscheidung](../../docs/decisions/2026-12-25-arms-go-down-first.md), Schritt 2). Beantwortet am 2026-12-26 und 27, siehe [Ergebnis](#ergebnis-am-echten-motor-2026-12-26) und [Positionsschritte](#positionsschritte-am-echten-motor-2026-12-27). **HomeMY fährt weiter mit Drehzahlbefehlen.**
 
 ## Vorher
 
@@ -56,6 +56,27 @@ Das Programm sucht zuerst Adapter und Motor; mit `--suchen` macht es nur das. Es
 
 Am Ende steht eine Zusammenfassung, zum Beispiel „BLEIBT STEHEN, 0.5 s nach dem letzten Signal“ oder „LÄUFT WEITER“. Alle Messwerte liegen in `radmotortest_ergebnis.json`, beim nächsten Lauf in `radmotortest_ergebnis_2.json` und so weiter; darin steht nichts Persönliches.
 
+## Zweites Programm: schritttest.py
+
+Fährt den Motor in kurzen Positionsschritten, wie es für `homemy_drivebase` geplant war: alle 0,11 s Tempo und Ziel in einem Telegramm (FC16 ab 0x0023), dann 0x0027 = 0x000D. Vorgabe der Fahr-Sitzung vom 2026-12-26. Es braucht `radmotortest.py` und `fahrt.json` im selben Ordner, denselben Aufbau und dieselbe Vorsicht. Nach einem einzigen `JA` laufen alle Versuche hintereinander, zusammen zwei bis drei Minuten:
+
+```bash
+cd ~/radmotortest && ./motortest/bin/python schritttest.py
+```
+
+| Versuch | Frage |
+| --- | --- |
+| `anlauf` | Wie lange nach dem Startbefehl beginnt er zu drehen? |
+| `tempo` | Wie lange dauert jeder Wechsel zwischen 60, 150, 30, 10 und 150 U/min? |
+| `langsam` | Läuft er bei 5 und 2 U/min gleichmäßig? |
+| `umkehr` | Kehrt er durch ein Ziel hinter der Welle ruhig um? Läuft er mehr als eine halbe Umdrehung falsch, hält das Programm an |
+| `nah` | Was tut er, wenn das Ziel näher liegt als sein Bremsweg? |
+| `halt` | Wie schnell steht er aus Schritten heraus? |
+| `luecke` | Läuft er normal weiter, wenn die Ziele 0,2 bis 0,6 s ausbleiben? |
+| `fahrt` | Wie weit weicht er bei einer echten Fahrt aus der Simulation ab? Die Werte stehen in `fahrt.json`: 60 s des linken Rads auf einer Fahrt durch eine 68-cm-Tür und zurück, 44,2 Umdrehungen, elf Halte |
+
+Lehnt der Motor das Sammeltelegramm ab, sendet das Programm Tempo und Ziel einzeln und vermerkt es. Der nachgebildete Motor der Tests rechnet mit einer festen Rampe. Den Fehler, den der echte Motor zeigte (unten), sehen die Tests deshalb nicht. Bei einer 0 im Plan wartet `fahrt` nicht, bis der Motor steht.
+
 ## Ergebnis am echten Motor, 2026-12-26
 
 Gemessen vom Projektinhaber: ein ESS23-RS am Tisch, ohne Getriebe und Last, Adresse 1, 115200 Baud, Modell 0x4EEA, Version 0x0029, 1000 Schritte je Umdrehung eingestellt, 995 bis 998 gemessen.
@@ -77,9 +98,34 @@ Mit Drehzahlbefehlen bleibt der Motor ohne Signal also nicht stehen, in kurzen P
 
 Offen: `kabel` und `usb` als Messung, alles mit Getriebe, Last und zwei Motoren.
 
+## Positionsschritte am echten Motor, 2026-12-27
+
+Gemessen vom Projektinhaber mit demselben Motor: `schritttest.py`, danach ein eigenes Zusatzprogramm zur Rampe (nicht im Repository). Nachgerechnet aus den Rohdaten.
+
+**Der Motor nimmt die Steilheit seiner Rampe aus dem letzten Wechsel des befohlenen Tempos: Betrag des Wechsels geteilt durch die Rampenzeit.** Das steht in keinem Handbuch.
+
+| Fall | Gemessen |
+| --- | --- |
+| Große Wechsel (60, 150, 30, 10, 150 U/min) | gut, 89 bis 98 ms |
+| Langsam, 5 und 2 U/min | gleichmäßig |
+| 60 auf 61 U/min | bremst nur noch mit 10 U/min je Sekunde auf sein Ziel zu und sackt ab |
+| Stopp oder Umkehr in diesem Zustand | wirkt erst am alten Ziel, bis 0,73 s später |
+| Umkehr von 61 auf -60 | zählt nur als Wechsel um 1, also mit flacher Rampe |
+| `fahrt`, 60 s | bis **1052 mm** neben dem Weg, im Mittel halb so schnell wie befohlen |
+| Not-Halt-Befehl 0x0200 | steht nach 0,02 bis 0,03 s, kein Fehlercode |
+
+Zwei Abhilfen, beide mit Halt vor jeder Umkehr:
+
+- Vor kleinen Wechseln kurz das halbe Tempo zum selben Ziel starten, rund 14 ms später das richtige: höchstens **15 mm** daneben. Vergleicht man 0,12 s später, bleiben 5 mm.
+- Die Rampenzeit mit dem Wechsel verkürzen: 19 mm, aber bei 118 U/min nur 108 bis 110. Rampenzeiten unter 5 ms wirken wie 5 ms.
+
+**Im Drehzahlbetrieb gibt es den späten Stopp nicht:** Dort bremst er vom augenblicklichen Tempo in der Rampenzeit auf null. Diese Regel trifft alle zwölf Werte von `nachlauf` auf im Mittel 0,0013 Umdrehungen (Amadeus-Sitzung, unabhängig nachgerechnet). Nach 60 auf 61 stünde er danach in rund 0,11 s; dieser Fall ist nicht gemessen.
+
+Am 2026-12-27 entschieden die Sitzungen, die für das Fahren zuständig sind: HomeMY bleibt bei Drehzahlbefehlen wie Amadeus ([Entscheidung](../../docs/decisions/2026-12-25-arms-go-down-first.md)).
+
 ## Grenzen
 
 - Ein Motor ohne Last. Am Roboter zählt der Versuch mit Rädern und Lift aus der [Prüfstand-Anleitung](../../hardware/power-management-unit/rev-a4-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Abschnitt 17.
 - Benutzt werden die Befehle und Rampen von `src/homemy_drivebase` (0x001D bis 0x0020, 0x0027), beim Versuch `schritte` dazu 0x0021 bis 0x0025. Im Motor wird nichts gespeichert: Nach dem Aus- und Einschalten ist alles wie vorher.
 - Die Adapter geben jede Antwort erst nach bis zu 16 ms weiter. Die Zeiten zählen darum ab dem Senden, und zwischen zwei Messpunkten liegen etwa 20 ms.
-- Die Tests laufen mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (17 Tests, Linux oder Mac, braucht pyserial).
+- Die Tests laufen mit einem nachgebildeten Motor an einer echten seriellen Schnittstelle, mit dieser Verzögerung: `python3 -m unittest discover -s tools/radmotortest` (28 Tests, Linux oder Mac, braucht pyserial).

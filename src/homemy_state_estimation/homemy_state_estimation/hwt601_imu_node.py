@@ -7,6 +7,7 @@
 from collections import deque
 import json
 import math
+import signal
 import time
 from typing import Optional
 
@@ -14,6 +15,7 @@ from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 import rclpy
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
@@ -325,13 +327,14 @@ def main(args=None):
     rclpy.init(args=args)
     node = Hwt601ImuNode()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     except RuntimeError:
         if rclpy.ok():
             raise
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

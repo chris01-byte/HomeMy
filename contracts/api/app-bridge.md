@@ -240,6 +240,7 @@ The report comes unchanged from the arm, which keeps the format in `contracts/gr
   "gewicht_kg": 1.21,
   "gewicht_mindestens": false,
   "erlaubt_kg": 0.85,
+  "ort": null,
   "zeit": 1798186000.0
 }
 ```
@@ -252,6 +253,7 @@ The report comes unchanged from the arm, which keeps the format in `contracts/gr
 | `text` | one or two German sentences for the person |
 | `gewicht_kg`, `erlaubt_kg` | measured and allowed weight, null if it was not weighed |
 | `gewicht_mindestens` | true if it may weigh more than measured, or something holds it |
+| `ort` | with `nicht_erreichbar` and `zugestellt`: where the object really stands, `{"rahmen": "base_footprint", "x": 0.812, "y": -0.3, "z": 0.75}`, `z` is the height of its surface; else null. For the robot, so that it can drive up anew; the app does not read it. It holds only as long as the robot stands as it did when the arm measured |
 | `zeit` | robot time in seconds |
 
 Rules:

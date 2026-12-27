@@ -4,7 +4,7 @@ Source: simulation in `chris01-byte/roboterarm-robstride` and in `tools/lidar_st
 
 ## Where the robot must stand
 
-The higher the surface, the further away: beside a worktop the shoulder is only 15 cm above it, and what lies close would be at the elbow. The arm's rule `roboterarm_planning/standplatz.py` gives the distance for every height and depth (arm repository, 3a83348, 2026-12-26). It is bound in with [`integration/arm`](../../integration/arm/README.md) and not copied; this is only an extract:
+The higher the surface, the further away: beside a worktop the shoulder is only 15 cm above it, and what lies close would be at the elbow. The arm's rule `roboterarm_planning/standplatz.py` gives the distance for every height and depth (arm repository, b21ab3f, 2026-12-26). It is bound in with [`integration/arm`](../../integration/arm/README.md) and not copied; this is only an extract:
 
 | Height of the surface | Shoulder (J1 axis) to edge | graspable behind the edge |
 | --- | --- | --- |
@@ -13,8 +13,8 @@ The higher the surface, the further away: beside a worktop the shoulder is only 
 | 0.70 and 0.75 m | 0.28 m | up to 28 cm |
 | 0.80 m | 0.31 m | up to 28 cm |
 | 0.85 m | 0.40 m, for what lies further behind 0.37 and 0.28 m | up to 28 cm |
-| 0.91 m | 0.43 m, for what lies further behind 0.40 and 0.31 m | up to 24 cm |
-| 0.92 m | 0.43 m, for what lies further behind 0.40 and 0.37 m | up to 20 cm |
+| 0.88 and 0.91 m | 0.43 m, for what lies further behind 0.40 and 0.31 m | up to 24 cm |
+| 0.92 m | 0.43 m, for what lies further behind 0.40 m | up to 20 cm |
 
 The robot may stand 3 cm closer or 2 cm further away than that. The arm reaches 10 cm to each side of the middle of its grasp region, 15 cm outward to 5 cm inward of its shoulder.
 

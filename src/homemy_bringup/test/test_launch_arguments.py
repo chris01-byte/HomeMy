@@ -10,11 +10,13 @@ shared names listed below that mean the same thing everywhere.
 
 import pathlib
 import re
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 
+import pytest
 import yaml
 from launch import LaunchContext
-from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable
 from launch.launch_description_sources import get_launch_description_from_python_launch_file
 from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
 from launch_ros.actions import Node
@@ -39,6 +41,21 @@ def test_no_two_launch_files_declare_the_same_argument():
             declared[name].add(path.relative_to(SRC).as_posix())
     clashes = {name: sorted(files) for name, files in declared.items() if len(files) > 1 and name not in SHARED}
     assert clashes == {}
+
+
+@pytest.mark.parametrize("named, used", [(None, "homemy_bringup/config/fastdds.xml"), ("/etc/homemy/fastdds.xml", "/etc/homemy/fastdds.xml")])
+def test_a_robot_started_by_hand_finds_a_program_that_starts_anew_as_soon_as_one_started_by_its_services(monkeypatch, named, used):
+    """It hears the others within 1 s instead of 3 s. Only the services of the robot had set that, not whoever types the command."""
+
+    name = "FASTRTPS_DEFAULT_PROFILES_FILE"
+    monkeypatch.setenv(name, named) if named else monkeypatch.delenv(name, raising=False)
+    profile, context = get_launch_description_from_python_launch_file(str(SRC / "homemy_bringup" / "launch" / "robot.launch.py")), LaunchContext()
+    setting, = (e for e in profile.entities if isinstance(e, SetEnvironmentVariable) and perform_substitutions(context, e.name) == name)
+    setting.execute(context)
+    assert context.environment[name].endswith(used)
+    ours, theirs = (ET.canonicalize(from_file=str(p), strip_text=True) for p in
+                    (SRC / "homemy_bringup" / "config" / "fastdds.xml", SRC.parent / "deployment" / "systemd" / "fastdds.xml"))
+    assert ours == theirs
 
 
 def pmu_topic_of_the_motion_gate(profile, context):

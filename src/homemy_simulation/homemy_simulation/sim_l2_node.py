@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import json
 import math
+import signal
 import threading
 import time
 
 import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -150,13 +152,14 @@ def main(args=None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         if rclpy.ok():
             rclpy.shutdown()
 
 
 def _spin(node: Node) -> None:
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except (ExternalShutdownException, KeyboardInterrupt):
         pass
 

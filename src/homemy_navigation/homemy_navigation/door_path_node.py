@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import math
+import signal
 import threading
 from typing import Optional
 
@@ -42,6 +43,7 @@ from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionClient, ActionServer
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
@@ -598,10 +600,11 @@ def main(args=None) -> None:
     telling = threading.Thread(target=node.keep_telling, daemon=True)
     telling.start()
     try:
-        rclpy.spin(node)
+        rclpy.spin(node, EventsExecutor())
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        signal.alarm(10)            # not gone by then? Linux ends it, so that it starts anew (docs/decisions/2026-12-27-cheaper-waiting.md)
         node.destroy_node()
         telling.join(1.0)
         if rclpy.ok():
