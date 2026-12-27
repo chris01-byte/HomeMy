@@ -242,13 +242,14 @@
       ]
     },
     "table-approach": {
-      "when": "driving to a table, worktop or chest and away again, standing distance, table edge measurement, grasping or carrying at a table",
+      "when": "driving to a table, worktop, chest, shelf or cupboard and away again, standing distance, table edge measurement, room beside the robot, grasping or carrying at a table",
       "files": [
         "contracts/ros/table-approach.md",
         "docs/knowledge/README.md",
         "docs/knowledge/table-approach.md",
         "docs/knowledge/sensors.md",
-        "docs/decisions/2026-12-26-distance-by-height.md"
+        "docs/decisions/2026-12-26-distance-by-height.md",
+        "docs/decisions/2026-12-27-shelves-and-cupboards.md"
       ]
     },
     "arm-integration": {
