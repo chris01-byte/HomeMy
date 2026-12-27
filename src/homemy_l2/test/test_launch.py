@@ -50,5 +50,6 @@ def test_the_local_file_of_the_robot_comes_last_so_that_it_counts(tmp_path, monk
 
 def test_a_simulated_sensor_does_not_take_the_values_of_the_real_robot(tmp_path, monkeypatch, local):
     assert all(local not in files for files in read_by(tmp_path, monkeypatch, sim="true").values())
+    assert read_by(tmp_path, monkeypatch, sim="home", l2_params_file=str(local))["stop_latch"][-1] == local     # unless it is named
     local.unlink()
     assert all(local not in files for files in read_by(tmp_path, monkeypatch).values())

@@ -1,35 +1,37 @@
 # Virtuelle Testfahrten
 
-Stand 24.12.2026, nach dem Zusammenführen mit der Fahrsimulation. Ein virtueller Roboter fährt auf Hindernisse zu, und der Schutz durch den L2 muss ihn anhalten. Danach soll er sich selbst helfen. Treiber, Filter, Tempo-Regler, Haltezonen und Haltespeicher sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/PROTECTION.md). Sensor und Antrieb sind nachgebildet. **Am echten Roboter ist nichts davon geprüft.**
+Stand 27.12.2026. Ein virtueller Roboter fährt auf Hindernisse zu, und der Schutz durch den L2 muss ihn anhalten. Danach soll er sich selbst helfen. Treiber, Filter, Tempo-Regler, Haltezonen und Haltespeicher sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/PROTECTION.md). Sensor und Antrieb sind nachgebildet. **Am echten Roboter ist nichts davon geprüft.**
 
 Angenommen: Bremse 0,5 m/s², Reaktion 0,1 s, 1 cm Messrauschen, Kopfdrehzahl 4,36/s wie in der Aufzeichnung eines echten L2.
 
+**Neu seit dem 27.12.2026: Der Kollisionswächter wartet hier wie der echte auf die Räder.** Der Antrieb meldet sie nur 17-mal je Sekunde, gerechnet war vorher mit 50. Der harte Halt kommt dadurch bis zu 0,1 s später. Die Reihen mit diesem Datum sind damit wiederholt: weiter keine Berührung, und bei 0,12 m/s, so schnell fahren Aufträge, ändert sich nichts.
+
 ## Überblick
 
-| Reihe | Fahrten | Berührungen | kleinster Abstand | Person nötig |
-| --- | --- | --- | --- | --- |
-| Geradeaus auf 13 Hindernisse, mit Regler | 104 | 0 | 1.3 cm | 0 |
-| Drehen neben Hindernissen, mit Regler | 96 | 0 | 6.1 cm | 0 |
-| Wegdrehen von einer Wand und Umdrehen davor, mit Regler | 96 | 0 | 3.0 cm | 0 |
-| Zurück nach langem Stehen, mit Regler, ohne den Schuhkarton | 18 | 0 | 1.3 cm | 0 |
-| Störungen, mit Regler | 16 | 0 | 12.3 cm | 0 |
-| Türen, mit Regler | 12 | 0 | 3.9 cm | 0 |
-| Geradeaus, nur der harte Halt | 104 | 0 | 1.3 cm | 0 |
-| Geradeaus, nur der harte Halt, Kopf 5,55/s | 104 | 0 | 1.3 cm | 0 |
-| Drehen, nur der harte Halt | 96 | 0 | 5.8 cm | 8 |
-| Wegdrehen und Umdrehen, nur der harte Halt | 96 | 0 | 2.7 cm | 9 |
-| Zurück nach langem Stehen, nur der harte Halt, ohne den Schuhkarton | 18 | 0 | 1.3 cm | 0 |
-| **Mit 2 cm Rauschen:** geradeaus, mit Regler | 104 | 0 | 3.3 cm | 0 |
-| Drehen, mit Regler | 96 | 0 | 6.1 cm | 0 |
-| Wegdrehen und Umdrehen, mit Regler | 96 | 0 | 3.0 cm | 0 |
-| Zurück nach langem Stehen, mit Regler, ohne den Schuhkarton | 18 | 0 | 1.3 cm | 0 |
-| Störungen, mit Regler | 16 | 0 | 11.9 cm | 0 |
-| Türen, mit Regler | 12 | 0 | 4.0 cm | 0 |
-| Geradeaus, nur der harte Halt | 104 | 0 | 3.3 cm | 0 |
+| Reihe | Stand | Fahrten | Berührungen | kleinster Abstand | Person nötig |
+| --- | --- | --- | --- | --- | --- |
+| Geradeaus auf 13 Hindernisse, mit Regler | 27.12. | 104 | 0 | 1.7 cm | 0 |
+| Drehen neben Hindernissen, mit Regler | 27.12. | 96 | 0 | 6.1 cm | 0 |
+| Wegdrehen von einer Wand und Umdrehen davor, mit Regler | 27.12. | 96 | 0 | 3.0 cm | 3 |
+| Zurück nach langem Stehen, mit Regler, ohne den Schuhkarton | 27.12. | 18 | 0 | 1.4 cm | 0 |
+| Störungen, mit Regler | 27.12. | 16 | 0 | 11.8 cm | 0 |
+| Türen, mit Regler | 27.12. | 12 | 0 | 3.9 cm | 0 |
+| Geradeaus, nur der harte Halt | 27.12. | 104 | 0 | 1.7 cm | 0 |
+| Geradeaus, nur der harte Halt, Kopf 5,55/s | 24.12. | 104 | 0 | 1.3 cm | 0 |
+| Drehen, nur der harte Halt | 24.12. | 96 | 0 | 5.8 cm | 8 |
+| Wegdrehen und Umdrehen, nur der harte Halt | 24.12. | 96 | 0 | 2.7 cm | 9 |
+| Zurück nach langem Stehen, nur der harte Halt, ohne den Schuhkarton | 27.12. | 18 | 0 | 1.4 cm | 0 |
+| **Mit 2 cm Rauschen:** geradeaus, mit Regler | 24.12. | 104 | 0 | 3.3 cm | 0 |
+| Drehen, mit Regler | 24.12. | 96 | 0 | 6.1 cm | 0 |
+| Wegdrehen und Umdrehen, mit Regler | 24.12. | 96 | 0 | 3.0 cm | 0 |
+| Zurück nach langem Stehen, mit Regler, ohne den Schuhkarton | 24.12. | 18 | 0 | 1.3 cm | 0 |
+| Störungen, mit Regler | 24.12. | 16 | 0 | 11.9 cm | 0 |
+| Türen, mit Regler | 24.12. | 12 | 0 | 4.0 cm | 0 |
+| Geradeaus, nur der harte Halt | 27.12. | 104 | 0 | 2.9 cm | 0 |
 
 2 cm sind die größte Ungenauigkeit, die Unitree für den L2 angibt. Der Filter misst das Rauschen selbst und stellt sich darauf ein.
 
-Mit Regler brauchte keine Fahrt eine Person. Nur mit dem harten Halt allein waren es 17, immer mit der Flasche in der Hand und schon am Start 3 bis 7 cm neben Wand oder Tisch: Weil der Roboter nicht dorthin gefahren ist, kennt er keinen Rückweg.
+Eine Person brauchten mit Regler 3 Fahrten, nur mit dem harten Halt 17, immer mit der Flasche in der Hand und schon am Start 3 bis 7 cm neben Wand oder Tisch: Weil der Roboter nicht dorthin gefahren ist, kennt er keinen Rückweg.
 
 Zwei Stufen werden getrennt geprüft: der Regler, der vorausschauend langsamer wird, und der harte Halt dahinter, der auch allein genügen muss.
 
@@ -41,14 +43,14 @@ Der Fahrbefehl geht einfach weiter. Zeit vom Ende der Störung, bis der Roboter 
 
 | | ohne Last | Flasche rechts | Person nötig |
 | --- | --- | --- | --- |
-| Person bleibt 3 s im Weg stehen | 2.9 bis 2.9 s | 2.8 bis 2.8 s | nein |
+| Person bleibt 3 s im Weg stehen | 5.5 bis 5.5 s | 5.4 bis 5.4 s | nein |
 | Netzwerkkabel 2 s ab | 3.4 bis 3.4 s | 3.4 bis 3.4 s | nein |
 | L2 sendet 10 s keine Punkte | 3.4 bis 3.4 s | 3.4 bis 3.4 s | nein |
 | L2 startet neu, 40 s | 3.4 bis 3.4 s | 3.4 bis 3.4 s | nein |
 | Hindernismeldung fehlt 2 s | 2.8 bis 2.8 s | 2.8 bis 2.8 s | nein |
 | Armstellung fehlt 2 s | 2.8 bis 2.8 s | 2.8 bis 2.8 s | nein |
 | Kollisionswächter stumm 2 s | 2.8 bis 2.8 s | 2.8 bis 2.8 s | nein |
-| Wackelkontakt, 5 Mal kurz | 5.9 bis 5.9 s | 5.9 bis 5.9 s | nein |
+| Wackelkontakt, 5 Mal kurz | 3.4 bis 3.4 s | 3.4 bis 3.4 s | nein |
 
 `test_healing.py` beendet außerdem im laufenden System jedes Programm einmal hart. Der Roboter fährt danach von selbst weiter, gemessen nach 4 bis 16 s, jetzt auch mit der Netzwerkeinstellung des Roboters.
 
@@ -60,9 +62,9 @@ Der Fahrbefehl geht einfach weiter. Zeit vom Ende der Störung, bis der Roboter 
 | --- | --- | --- |
 | 0.90 m, 0 cm | 7 s (14 cm) | 7 s (12 cm) |
 | 0.80 m, 0 cm | 7 s (9 cm) | 7 s (7 cm) |
-| 0.80 m, 3 cm | 8 s (6 cm) | 8 s (4 cm) |
+| 0.80 m, 3 cm | 17 s (6 cm) | 17 s (4 cm) |
 | 0.76 m, 0 cm | 7 s (7 cm) | 7 s (5 cm) |
-| 0.74 m, 0 cm | 9 s (6 cm) | 9 s (4 cm) |
+| 0.74 m, 0 cm | 11 s (6 cm) | 11 s (4 cm) |
 | 0.70 m, 0 cm | 9 s (4 cm) | 0 von 1 |
 
 Mit 2 cm Rauschen:
@@ -76,6 +78,16 @@ Mit 2 cm Rauschen:
 | 0.74 m, 0 cm | 0 von 1 | 0 von 1 |
 | 0.70 m, 0 cm | 0 von 1 | 0 von 1 |
 
+**Die längeren Zeiten kommen vom Takt der Räder und nur bei 0,3 m/s.** Der Wächter prüft dann manchmal einen älteren, schnelleren Fahrbefehl gegen eine neuere Messung und hält hart an, obwohl der Regler schon abgebremst hat. Je 16 Fahrten durch 80 cm mit 3 cm Versatz und durch 74 cm, ohne Last:
+
+| Räder melden je Sekunde | harte Halte bei 0,3 m/s | bei 0,12 m/s |
+| --- | --- | --- |
+| 17, wie heute | 11 | 0 von 10 Fahrten |
+| 25 | 2 | |
+| 30, mit Lagesensor | 2 | |
+
+Aufträge fahren 0,12 m/s, deshalb bleibt alles, wie es ist. Wer schneller fahren will, muss zuerst die Räder öfter melden lassen. Den Regler vorausschauender zu machen half nicht.
+
 Der Roboter ist mit hängenden Armen 62 cm breit. Durch 70 cm kommt er nur ohne Last und mit wenig Rauschen.
 
 Eine Fahrt je Zeile ist wenig. Für die 80-cm-Tür mit 3 cm Versatz gab es deshalb je 16 weitere Fahrten, noch ohne den STL-27L: Bei 1 und 1,5 cm Rauschen kam er 16-mal durch, bei 2 cm nur 12-mal innerhalb von 30 s. Der Fahrbefehl geht dabei stur geradeaus. Ein Planer würde den Versatz ausgleichen.
@@ -86,37 +98,37 @@ Ohne Last, beide Arme hängen:
 
 | | 0.05 m/s | 0.15 m/s | 0.30 m/s | 0.50 m/s |
 | --- | --- | --- | --- | --- |
-| Wand | 4.0 | 10.6 | 11.7 | 10.8 |
-| Tisch 0,75 m | 7.5 | 14.9 | 15.3 | 14.1 |
-| Küchenzeile 0,92 m | 7.2 | 13.7 | 14.1 | 14.2 |
-| Stuhl | 3.9 | 10.0 | 10.4 | 11.3 |
-| Regalbrett 1,00 m | 5.1 | 12.0 | 13.0 | 12.7 |
-| schmales Brett vor dem L2 | 5.9 | 12.2 | 13.1 | 13.0 |
-| Hängeschrank ab 1,20 m | 10.4 | 16.1 | 17.0 | 17.0 |
-| offene Schublade | 9.0 | 15.2 | 16.1 | 15.4 |
-| Schuh | 3.0 | 8.2 | 8.2 | 8.5 |
-| Würfel 5 cm | 1.3 ! | 7.6 | 8.4 | 8.4 |
-| Stuhlbein mittig | 4.0 | 10.2 | 10.8 | 11.6 |
-| Stuhlbein am Rand | 8.2 | 13.3 | 13.2 | 12.8 |
-| Podest 4 cm | 2.5 | 7.1 | 7.1 | 8.1 |
+| Wand | 4.1 | 10.0 | 11.8 | 11.1 |
+| Tisch 0,75 m | 7.3 | 14.6 | 15.3 | 15.3 |
+| Küchenzeile 0,92 m | 7.2 | 13.1 | 13.5 | 14.3 |
+| Stuhl | 3.6 | 9.7 | 9.9 | 10.6 |
+| Regalbrett 1,00 m | 5.0 | 11.8 | 12.6 | 12.4 |
+| schmales Brett vor dem L2 | 5.8 | 11.9 | 12.7 | 12.8 |
+| Hängeschrank ab 1,20 m | 10.5 | 15.9 | 16.6 | 16.4 |
+| offene Schublade | 9.1 | 15.0 | 15.5 | 15.9 |
+| Schuh | 2.9 | 7.5 | 7.8 | 8.1 |
+| Würfel 5 cm | 2.0 ! | 7.8 | 8.3 | 8.5 |
+| Stuhlbein mittig | 4.1 | 10.0 | 9.8 | 11.0 |
+| Stuhlbein am Rand | 8.2 | 13.1 | 12.7 | 12.8 |
+| Podest 4 cm | 2.3 | 7.3 | 7.6 | 6.9 |
 
 Mit einer 30-cm-Flasche in der rechten Hand, beide Arme in „Tragen“:
 
 | | 0.05 m/s | 0.15 m/s | 0.30 m/s | 0.50 m/s |
 | --- | --- | --- | --- | --- |
-| Wand | 9.9 | 12.1 | 13.9 | 16.2 |
-| Tisch 0,75 m | 9.2 | 10.9 | 13.8 | 14.6 |
-| Küchenzeile 0,92 m | 9.7 | 12.2 | 13.7 | 13.0 |
-| Stuhl | 4.0 | 10.8 | 11.1 | 11.4 |
-| Regalbrett 1,00 m | 10.0 | 11.9 | 11.7 | 13.8 |
-| schmales Brett vor dem L2 | 5.9 | 12.7 | 13.0 | 12.9 |
-| Hängeschrank ab 1,20 m | 10.5 | 16.6 | 16.9 | 17.2 |
-| offene Schublade | 9.5 | 10.2 | 13.2 | 15.7 |
-| Schuh | 2.8 | 8.1 | 8.6 | 8.5 |
-| Würfel 5 cm | 1.8 ! | 8.4 | 8.4 | 8.6 |
-| Stuhlbein mittig | 4.3 | 10.8 | 11.4 | 11.6 |
-| Stuhlbein am Rand | 8.1 | 13.1 | 13.0 | 13.5 |
-| Podest 4 cm | 1.8 ! | 7.2 | 7.4 | 7.1 |
+| Wand | 9.7 | 12.7 | 13.6 | 14.9 |
+| Tisch 0,75 m | 9.2 | 10.8 | 13.5 | 14.1 |
+| Küchenzeile 0,92 m | 9.7 | 12.8 | 12.3 | 13.7 |
+| Stuhl | 3.8 | 10.2 | 10.8 | 11.3 |
+| Regalbrett 1,00 m | 10.0 | 11.1 | 11.9 | 13.3 |
+| schmales Brett vor dem L2 | 5.7 | 12.8 | 12.7 | 12.7 |
+| Hängeschrank ab 1,20 m | 10.2 | 17.0 | 16.8 | 17.2 |
+| offene Schublade | 9.5 | 11.0 | 13.0 | 14.8 |
+| Schuh | 2.7 | 8.1 | 8.4 | 8.2 |
+| Würfel 5 cm | 1.7 ! | 8.6 | 8.3 | 8.2 |
+| Stuhlbein mittig | 4.3 | 11.1 | 10.8 | 11.6 |
+| Stuhlbein am Rand | 8.1 | 12.6 | 12.7 | 13.6 |
+| Podest 4 cm | 2.2 | 7.3 | 6.5 | 7.5 |
 
 Mit 2 cm Rauschen, ohne Last:
 
@@ -138,33 +150,33 @@ Mit 2 cm Rauschen, ohne Last:
 
 ## Schlechtere Bremse, nur der harte Halt
 
-Der Stuhl trifft den Sockel, der Tisch die Flasche. Daraus folgen die Höchstgeschwindigkeiten in Stufe D4 der [Inbetriebnahme](../../../hardware/l2-mount/INBETRIEBNAHME.md).
+Der Stuhl trifft den Sockel, der Tisch die Flasche. Beide stehen schon da, der L2 sieht sie also lange vorher. Für etwas, das plötzlich auftaucht, bleibt weniger. Das rechnet Stufe D4 der [Inbetriebnahme](../../../hardware/l2-mount/INBETRIEBNAHME.md) mit der gemessenen Bremse aus.
 
 Stuhl, ohne Last:
 
 | | 0.05 m/s | 0.15 m/s | 0.30 m/s | 0.50 m/s |
 | --- | --- | --- | --- | --- |
-| 0.5 m/s², 0.1 s | 3.9 | 6.4 | 9.3 | 13.2 |
-| 0.5 m/s², 0.25 s | 3.2 | 3.0 | 4.8 | 8.2 |
-| 0.35 m/s², 0.1 s | 3.8 | 4.9 | 5.4 | 2.5 |
-| 0.35 m/s², 0.25 s | 3.1 | 2.6 | 1.0 ! | -0.5 X |
-| 0.25 m/s², 0.1 s | 3.7 | 3.7 | 0.4 ! | -0.4 X |
-| 0.25 m/s², 0.25 s | 2.9 | 1.2 ! | -0.3 X | -0.1 X |
-| 0.15 m/s², 0.1 s | 3.2 | 0.3 ! | -0.8 X | -0.5 X |
-| 0.15 m/s², 0.25 s | 2.7 | -0.1 X | -0.3 X | -1.8 X |
+| 0.5 m/s², 0.1 s | 3.6 | 5.7 | 9.3 | 11.2 |
+| 0.5 m/s², 0.25 s | 3.4 | 2.9 | 3.9 | 5.2 |
+| 0.35 m/s², 0.1 s | 3.5 | 4.7 | 5.4 | 0.6 ! |
+| 0.35 m/s², 0.25 s | 3.2 | 1.9 ! | 0.1 ! | -0.1 X |
+| 0.25 m/s², 0.1 s | 3.4 | 3.0 | 0.4 ! | -1.1 X |
+| 0.25 m/s², 0.25 s | 3.1 | 1.2 ! | -0.6 X | -1.0 X |
+| 0.15 m/s², 0.1 s | 3.1 | -0.1 X | -0.6 X | -0.7 X |
+| 0.15 m/s², 0.25 s | 2.5 | -0.2 X | -0.3 X | -0.2 X |
 
 Tisch 0,75 m, Flasche rechts:
 
 | | 0.05 m/s | 0.15 m/s | 0.30 m/s | 0.50 m/s |
 | --- | --- | --- | --- | --- |
-| 0.5 m/s², 0.1 s | 9.2 | 9.9 | 12.1 | 17.0 |
-| 0.5 m/s², 0.25 s | 9.2 | 7.6 | 7.6 | 7.0 |
-| 0.35 m/s², 0.1 s | 9.1 | 8.9 | 8.2 | 6.3 |
-| 0.35 m/s², 0.25 s | 9.1 | 6.2 | 3.7 | -0.5 X |
-| 0.25 m/s², 0.1 s | 8.9 | 7.6 | 3.1 | -0.9 X |
-| 0.25 m/s², 0.25 s | 8.9 | 5.2 | -0.3 X | -1.4 X |
-| 0.15 m/s², 0.1 s | 8.6 | 4.6 | -0.6 X | -0.4 X |
-| 0.15 m/s², 0.25 s | 8.6 | 2.4 | -0.7 X | -1.2 X |
+| 0.5 m/s², 0.1 s | 9.2 | 10.0 | 14.2 | 15.0 |
+| 0.5 m/s², 0.25 s | 9.2 | 7.9 | 8.8 | 7.5 |
+| 0.35 m/s², 0.1 s | 9.1 | 9.1 | 10.3 | 4.3 |
+| 0.35 m/s², 0.25 s | 9.1 | 5.9 | 4.9 | -0.7 X |
+| 0.25 m/s², 0.1 s | 9.0 | 7.8 | 5.2 | -0.9 X |
+| 0.25 m/s², 0.25 s | 9.0 | 5.5 | -0.2 X | -0.9 X |
+| 0.15 m/s², 0.1 s | 8.7 | 4.8 | -0.2 X | -0.7 X |
+| 0.15 m/s², 0.25 s | 8.7 | 2.7 | -1.0 X | -0.7 X |
 
 ## Drehen auf der Stelle, mit Regler
 
@@ -176,22 +188,22 @@ Ohne Last:
 
 | | 0.2 rad/s | 0.3 rad/s | 0.4 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- | --- |
-| Pfosten 0.4 m | 26.6 - | 27.4 - | 22.4 - | 18.1 - |
-| Pfosten 0.5 m | 36.4 - | 37.3 - | 37.5 - | 37.1 - |
-| Tischkante 0.4 m | 33.4 - | 33.0 - | 30.2 - | 26.6 - |
-| Tischkante 0.5 m | 43.4 - | 43.0 - | 42.4 - | 41.9 - |
+| Pfosten 0.4 m | 26.5 - | 27.4 - | 22.4 - | 18.1 - |
+| Pfosten 0.5 m | 36.4 - | 37.3 - | 37.7 - | 36.9 - |
+| Tischkante 0.4 m | 33.4 - | 33.0 - | 30.2 - | 26.5 - |
+| Tischkante 0.5 m | 43.4 - | 43.0 - | 42.4 - | 41.8 - |
 | Regalbrett 0.4 m | 31.3 - | 31.3 - | 30.2 - | 25.1 - |
-| Regalbrett 0.5 m | 41.1 - | 41.1 - | 41.1 - | 41.1 - |
+| Regalbrett 0.5 m | 41.1 - | 41.1 - | 41.1 - | 41.0 - |
 
 Mit Flasche rechts, beide Arme in „Tragen“:
 
 | | 0.2 rad/s | 0.3 rad/s | 0.4 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- | --- |
-| Pfosten 0.4 m | 8.0 | 8.1 | 8.1 | 8.1 |
+| Pfosten 0.4 m | 8.6 | 7.2 | 7.2 | 7.2 |
 | Pfosten 0.5 m | 6.8 - | 6.8 - | 6.8 - | 6.8 - |
 | Tischkante 0.4 m | S | S | S | S |
 | Tischkante 0.5 m | 6.1 - | 6.1 - | 6.1 - | 6.1 - |
-| Regalbrett 0.4 m | 9.8 - | 9.7 - | 9.8 - | 9.8 - |
+| Regalbrett 0.4 m | 9.8 - | 9.6 - | 9.8 - | 9.8 - |
 | Regalbrett 0.5 m | 9.1 - | 9.1 - | 9.1 - | 9.1 - |
 
 ## Das Heck schwenkt aus
@@ -203,26 +215,26 @@ Ohne Last, mit Regler:
 | | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- |
 | Wand daneben 0.36 m | 4.9 (0 bis 0) | 4.9 (0 bis 0) | 4.9 (0 bis 0) |
-| Wand daneben 0.38 m | 4.2 (26 bis 31) | 4.2 (28 bis 29) | 4.2 (28 bis 29) |
-| Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (91 bis 91) | 7.0 (91 bis 91) |
-| Pfosten am Heck 0.36 m | 3.7 (12 bis 90) | 3.4 (8 bis 91) | 3.4 (8 bis 91) |
-| Pfosten am Heck 0.40 m | 12.1 (90 bis 90) | 12.1 (91 bis 91) | 12.1 (90 bis 90) |
-| Wand davor 0.42 m | 8.5 (59 bis 60) | 7.9 (61 bis 62) | 7.9 (61 bis 62) |
-| Wand davor 0.47 m | 4.0 (120 bis 127) | 4.1 (122 bis 123) | 4.1 (122 bis 123) |
-| Wand davor 0.53 m | 8.9 (181 bis 181) | 8.9 (181 bis 181) | 8.9 (181 bis 181) |
+| Wand daneben 0.38 m | 4.2 (30 bis 30) | 4.2 (29 bis 30) | 4.2 (29 bis 30) |
+| Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (90 bis 90) | 7.0 (90 bis 90) |
+| Pfosten am Heck 0.36 m | 9.5 (90 bis 90) | 9.5 (90 bis 90) | 9.5 (90 bis 90) |
+| Pfosten am Heck 0.40 m | 12.1 (90 bis 90) | 12.1 (90 bis 90) | 12.1 (90 bis 90) |
+| Wand davor 0.42 m | 7.8 (60 bis 62) | 8.2 (60 bis 61) | 8.2 (60 bis 61) |
+| Wand davor 0.47 m | 4.1 (120 bis 124) | 4.1 (120 bis 124) | 4.1 (120 bis 124) |
+| Wand davor 0.53 m | 8.9 (180 bis 180) | 8.9 (180 bis 180) | 8.9 (180 bis 180) |
 
 Mit Flasche rechts:
 
 | | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- |
-| Wand daneben 0.36 m | 3.0 (0 bis 0) | 3.0 (0 bis 0) | 3.0 (0 bis 0) |
-| Wand daneben 0.38 m | 4.2 (26 bis 29) | 4.2 (28 bis 29) | 4.2 (28 bis 29) |
-| Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (91 bis 91) | 7.0 (91 bis 91) |
-| Pfosten am Heck 0.36 m | 3.7 (12 bis 90) | 3.4 (8 bis 91) | 3.4 (8 bis 91) |
-| Pfosten am Heck 0.40 m | 12.1 (90 bis 90) | 12.1 (91 bis 91) | 12.1 (90 bis 91) |
+| Wand daneben 0.36 m | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P |
+| Wand daneben 0.38 m | 4.2 (29 bis 30) | 4.2 (30 bis 30) | 4.2 (30 bis 30) |
+| Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (90 bis 90) | 7.0 (90 bis 90) |
+| Pfosten am Heck 0.36 m | 3.6 (9 bis 90) | 3.6 (90 bis 90) | 3.6 (90 bis 90) |
+| Pfosten am Heck 0.40 m | 12.1 (90 bis 90) | 12.1 (90 bis 90) | 12.1 (90 bis 90) |
 | Wand davor 0.42 m | 3.0 (0 bis 0) | 3.0 (0 bis 0) | 3.0 (0 bis 0) |
 | Wand davor 0.47 m | 7.9 (0 bis 0) | 7.9 (0 bis 0) | 7.9 (0 bis 0) |
-| Wand davor 0.53 m | 8.6 (10 bis 13) | 7.1 (11 bis 16) | 7.1 (11 bis 16) |
+| Wand davor 0.53 m | 7.6 (11 bis 15) | 7.7 (12 bis 14) | 7.7 (12 bis 14) |
 
 Von einer Wand in 0,42 m (17 cm neben dem Sockel) dreht er sich frei weg. In 0,38 m hält er an, bevor das Heck die Wand berührt. Umdrehen kann er ab 0,53 m vor einer Wand, mit der Flasche braucht er mehr Platz.
 
@@ -233,15 +245,15 @@ Der STL-27L im Sockel sieht rundum auf 16 cm Höhe, mit sechs blinden Winkeln hi
 | | ohne Last | Flasche rechts | Person nötig |
 | --- | --- | --- | --- |
 | nichts | (60 cm) | (60 cm) | nein |
-| Beine 15 cm hinter ihm | 7.3 cm (7 cm) | 7.3 cm (7 cm) | nein |
-| Beine 30 cm hinter ihm | 7.0 cm (22 cm) | 7.0 cm (22 cm) | nein |
-| Stuhlbein 15 cm hinter ihm | 6.5 cm (7 cm) | 6.5 cm (7 cm) | nein |
-| Stuhlbein im toten Winkel hinten | 7.1 cm (6 cm) | 7.1 cm (6 cm) | nein |
-| Beine im toten Winkel hinten | 6.8 cm (5 cm) | 6.8 cm (5 cm) | nein |
+| Beine 15 cm hinter ihm | 7.7 cm (7 cm) | 7.7 cm (7 cm) | nein |
+| Beine 30 cm hinter ihm | 6.6 cm (23 cm) | 6.6 cm (23 cm) | nein |
+| Stuhlbein 15 cm hinter ihm | 6.3 cm (7 cm) | 6.3 cm (7 cm) | nein |
+| Stuhlbein im toten Winkel hinten | 5.2 cm (8 cm) | 5.2 cm (8 cm) | nein |
+| Beine im toten Winkel hinten | 4.9 cm (7 cm) | 4.9 cm (7 cm) | nein |
 | Schuhkarton hinter ihm | -12.0 cm X (60 cm) | -12.0 cm X (60 cm) | nein |
-| Beine neben dem Heck | 2.5 cm (0°) | 2.5 cm (0°) | nein |
-| Stuhlbein im toten Winkel neben dem Heck | 2.2 cm (15°) | 2.2 cm (15°) | nein |
-| Beine im toten Winkel neben dem Heck | 1.3 cm (12°) | 1.3 cm (12°) | nein |
+| Beine neben dem Heck | 2.5 cm (0°) | 2.2 cm (0°) | nein |
+| Stuhlbein im toten Winkel neben dem Heck | 2.8 cm (14°) | 2.1 cm (16°) | nein |
+| Beine im toten Winkel neben dem Heck | 1.4 cm (12°) | 1.4 cm (12°) | nein |
 
 **Der Schuhkarton (12 cm hoch) ist die bekannte Lücke:** Er liegt unter der Scanebene, und der L2 sieht nicht nach hinten. Was niedriger als 16 cm ist und hinter dem stehenden Roboter abgelegt wird, sieht keiner der Sensoren. Fällt der Scan aus, fährt der Roboter weiter und darf nur noch 30 cm und nur innerhalb von 60 s zurück.
 
@@ -281,6 +293,6 @@ Alles davon ist behoben:
 - Einfache Körper statt der genauen STEP-Form, ebener Boden, kein Schlupf. Der Scan des STL-27L kommt in einem Augenblick, nicht über eine Umdrehung verteilt.
 - Glas, Spiegel und schwarze Flächen fehlen. Das misst Stufe D2.
 - Das Rauschen ist gleichmäßig verteilt. Echte Sensoren haben zusätzlich Ausreißer, etwa an Kanten.
-- Der nachgebildete Kollisionswächter hielt im Vergleich höchstens 1 cm neben dem echten von Nav2 (bis 0,3 m/s geprüft).
+- Der nachgebildete Kollisionswächter hielt im Vergleich höchstens 1,3 cm neben dem echten von Nav2 (0,05 bis 0,5 m/s, Räder 17-mal je Sekunde).
 
 Wiederholen: `python testfahrten.py alles <arm.urdf>`, für den harten Halt allein mit `--ohne-regler`, mit dem gemessenen Rauschen des echten L2 mit `--rauschen 0.007`, siehe [README](../README.md).

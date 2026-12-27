@@ -274,9 +274,8 @@ def drive_past(boxes, memory, speed=0.0, seconds=6.0):
     found, last = [], None
     while robot.now < seconds:
         robot.step(speed, 0.0)
-        if robot.seen and robot.seen[0] != last:
-            last = robot.seen[0]
-            points = robot.seen[1]
+        if robot.monitor.seen and robot.monitor.seen[0] != last:
+            last, points = robot.monitor.seen
             found.append((robot._where(last)[0], points[np.abs(points[:, 1]) < 0.3]))
     return found
 

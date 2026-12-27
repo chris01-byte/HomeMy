@@ -18,6 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from diagnostic_msgs.msg import DiagnosticStatus, KeyValue
 from geometry_msgs.msg import PoseStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.executors import SingleThreadedExecutor
@@ -127,6 +128,23 @@ class Bench:
     def close(self):
         self.executor.remove_node(self.node)
         self.executor.shutdown()
+
+
+class Pmu:
+    """Answers the driver like the PMU and its service (contracts/hardware/pmu-arms-hold.md), as long as it ``answers``."""
+
+    def __init__(self, bench) -> None:
+        self.answers, self.words = True, []             # (time, locked, seq), each change once
+        self.status = bench.node.create_publisher(DiagnosticStatus, "/pmu/status", 1)
+        bench.node.create_subscription(String, "/homemy/base_lock", self._hears, 10)
+
+    def _hears(self, message):
+        word = json.loads(message.data)
+        if not self.words or self.words[-1][1:] != (word["locked"], word["seq"]):
+            self.words.append((time.monotonic(), word["locked"], word["seq"]))
+        if self.answers:
+            values = {"motion_state": "ENABLED", "base_lock": "covered" if word["locked"] else "free", "base_lock_seq": str(word["seq"])}
+            self.status.publish(DiagnosticStatus(values=[KeyValue(key=key, value=value) for key, value in values.items()]))
 
 
 def launch_arguments(unlocked: bool):
@@ -354,6 +372,45 @@ def test_a_driver_that_crashes_or_hangs_leaves_no_robot_rolling_and_the_next_one
             assert bench.moved(0.8)[0] > 0.06
             print(f"RESULT longest time without a sign of life: {1000 * bench.drive_state['longest_gap_s']:.0f} ms")
             assert 0.0 < bench.drive_state["longest_gap_s"] < 0.4
+        finally:
+            bench.close()
+
+
+def test_a_locked_driver_waits_for_the_pmu_and_stays_locked_through_a_crash_and_a_pulled_plug():
+    """So the power may stay on when the whole computer fails at the table, and raised arms do not drop."""
+
+    ahead, rest = (0.10, 0.0), (0.0, 0.0)
+    with launched_plain("drivebase_sim.launch.py", [*launch_arguments(True), "base_lock:=true"]) as stack:
+        bench = Bench(stack)
+        pmu, ready = Pmu(bench), lambda: bench.drive_state is not None and bench.drive_state["ready"]
+        try:
+            bench.spin_until(lambda: ready() and pmu.words and bench.truth, 40, "the driver locks the wheels", command=rest)
+            assert [locked for _, locked, _ in pmu.words] == [True]                 # its very first word
+
+            # The PMU does not confirm the release: no wheel turns, and the driver says that it waits.
+            pmu.answers, stood = False, bench.truth[-1]
+            bench.spin_until(lambda: not ready(), 5, "the driver says that the release does not come", command=ahead)
+            assert bench.drive_state["base_lock"] == "overdue" and math.dist(stood[1:3], bench.truth[-1][1:3]) < 0.001
+            pmu.answers = True
+            bench.steadily(1.0, ahead)
+            assert bench.moved(0.8)[0] > 0.06
+
+            # It rests and locks. From then on nothing but a command withdraws that: no crash of the driver, no pulled plug.
+            bench.spin_until(lambda: pmu.words[-1][1], 10, "it locks again", command=rest)
+            first, stood = len(pmu.words) - 1, bench.truth[-1]
+            crash(stack, "drivebase")
+            bench.spin_until(lambda: len(pmu.words) > first + 1 and ready(), 20, "a new driver that locks", command=rest)
+            set_parameter(stack, "homemy_sim_base", "bus_silent", True)
+            bench.spin_until(lambda: not ready(), 5, "the driver notices the pulled plug", command=rest)
+            set_parameter(stack, "homemy_sim_base", "bus_silent", False)
+            bench.spin_until(ready, 15, "it is plugged in again", command=rest)
+            bench.spin(1.0, rest)
+            assert all(locked for _, locked, _ in pmu.words[first:]) and len({seq for _, _, seq in pmu.words}) == len(pmu.words), pmu.words
+            assert math.dist(stood[1:3], bench.truth[-1][1:3]) < 0.001
+
+            began, stood = time.monotonic(), bench.truth[-1]
+            bench.spin_until(lambda: math.dist(stood[1:3], bench.truth[-1][1:3]) > 0.002, 3, "it drives", command=ahead)
+            print(f"RESULT on its way {time.monotonic() - began:.2f} s after the command, the release asked for after {pmu.words[-1][0] - began:.2f} s")
         finally:
             bench.close()
 

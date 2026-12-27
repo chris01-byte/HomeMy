@@ -88,8 +88,8 @@ l2_driver:
 stop_latch:
   ros__parameters:
     note: "siehe Kommentare"
-    # NUR in den Stufen D3 und D4: Nach jedem Halt öffnet ihn ein Mensch.
-    # Danach die Zeile wieder auskommentieren.
+    # 0.0: Nach jedem Halt muss ihn ein Mensch öffnen. In den Stufen D3 und D4
+    # setzen die Prüfprogramme das selbst, hier ist dafür nichts zu tun.
     # self_release_after: 0.0
 
 table_approach:

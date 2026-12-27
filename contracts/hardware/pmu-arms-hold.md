@@ -1,6 +1,6 @@
 # Arms Hold While the Base Is Locked
 
-Status: the side of the PMU (firmware, service, bridge, lifecycle manager) is built and tested with the simulated PMU, 2026-12-27; the lock in the drive driver is not built yet. **Off as delivered, nothing has run on hardware.** Owner of the robot: yes on 2026-12-27 to keep the power on when the computer fails while the wheels are locked; in motion nothing changes ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2). Agreed with the driving session; the arm session still has three questions to answer (below).
+Status: built on both sides, in the PMU (firmware, service, bridge, lifecycle manager) and as a lock in the drive driver, and tested with the simulated PMU and simulated motors, 2026-12-27. **Off as delivered, nothing has run on hardware.** Owner of the robot: yes on 2026-12-27 to keep the power on when the computer fails while the wheels are locked; in motion nothing changes ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2). Agreed with the driving session; the arm session still has three questions to answer (below).
 
 ## What It Is For
 
@@ -145,11 +145,14 @@ The PMU service speaks with the PMU, because it sends the heartbeat. **The lock 
 - **Firmware core** (`test_app.c`, four scenarios): every row of the tables above, parameter 0 as before. 22 planted faults, all noticed.
 - **Service** (`test_base_lock.py`): the real service with its real numbers against lost frames, frames up to 2 s late and frequent crashes; 360 random runs without a violation. With the counter of byte 0 alone 45 of them failed. `test_local_api.py` with the simulated PMU: covered, released, held, back, and a crash of `pmu_bridge` that lasts longer than 4 s.
 - **Whole chain with ROS** (`test_chain.py`, `test_the_whole_computer_dies`): service, bridge and manager are killed at once, and the test listens on the bus in their place. Locked: HOLDING for as long as nobody comes back, then the arms go down, then LOCKED. Released: the power goes at once. A stand-in plays the lock; it waited less than 0.6 s for each release on a busy computer.
+- **Lock** (`src/homemy_drivebase/test/test_base_lock.py`): each rule on its own, then the real lock in a made-up world with lost and late messages, stops that do not get through, and crashes. In 20 times 200 s no wheel turns while covered or held, and three wrong locks are found. The real driver with simulated motors (`test_drivebase_sim.py`): no wheel turns without the answer of the PMU, and it stays locked through a crash and a pulled USB plug.
+- **The whole computer dies** (`src/homemy_bringup/test/test_arms_hold_chain.py`): driver, guard of the motors, motion gate, manager, bridge and service end at once, and the simulated motors live on the bus of the simulated PMU. Locked: the power stays on, no wheel moves. On the way at 0.1 m/s: cut after 0.50 s. At 18 moments between 0.02 and 0.3 s after the first command: either the power stays on and no wheel has moved, or it is cut after 0.48 to 0.56 s, also when only one of the two motors had started.
+- **A drive to the table and back** with the whole software and answers after 0.1 s: 248 s as without the lock, the same distance to the edge, three releases.
 
 ## Still to Be Tested
 
-- The lock in the drive driver and the whole chain with simulated motors: built by the driving session and green there with 062afe5 (its report of 2026-12-27): locked, the power stays on and nothing moves; in motion the power goes after 0.5 s; at 16 moments between 0.02 and 0.3 s after the first command no wheel ever turned with power left on. To be read against this contract once it is on its branch.
-- On hardware: everything (guide part 2, section 17), also how far the robot rolls on after the power is cut, 17.4.
+- Everything on hardware: "Before It Is Switched On at the Robot", guide part 2, section 17.
+- How far the robot rolls once the power is cut, as today (guide part 2, 17.4): 17 to 18 cm at 0.1 m/s in simulation. There the bus falls by only 20 V per second, and the motors run until it is down to 12 V. Motors at work empty its capacitors faster.
 
 ## Way Back
 

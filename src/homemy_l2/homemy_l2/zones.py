@@ -15,7 +15,7 @@ AXLE = 0.0906                   # m, the robot turns around the middle of its wh
 SWING = 0.344                   # m from there to the rear corners of the base, the outermost part of a turn (CAD)
 
 DATA_AGE = 0.15                 # s, oldest point of an obstacle cloud on arrival (measured, synthetic L2)
-MONITOR = 0.05                  # s until the monitor sees the next command at 20 Hz
+MONITOR = 0.05                  # s until the monitor sees the next command at 20 Hz; it also waits for the wheels, see left_over
 DRIVE = 0.10                    # s until the drive reacts (assumed)
 BRAKING = 0.5                   # m/s^2 (assumed)
 MARGIN = 0.03                   # m in the direction of travel
@@ -24,6 +24,7 @@ SIDE_MARGIN = SIDE_MARGINS["normal"]
 MIN_POINTS = 2
 
 SPEEDS = (0.05, 0.15, 0.30, 0.50)       # m/s, upper ends of the forward bands
+MISSIONS = 0.12                 # m/s, faster no mission drives (homemy_motion_gate)
 TURN_BRAKING = 1.0              # rad/s^2 (assumed)
 
 TURNING = 0.3                   # rad/s; faster turns need the round zone
@@ -38,6 +39,17 @@ BODY = [((REAR, -0.25, 0.0), (0.205, 0.25, 0.53)), ((-0.145, -0.18, 0.53), (0.14
 def stopping_distance(speed, age=DATA_AGE):
     """age: s since the obstacles were measured."""
     return abs(speed) * (age + MONITOR + DRIVE) + speed ** 2 / (2 * BRAKING) + MARGIN
+
+
+def left_over(speed, reaction, way=None):
+    """m that stay in front of something that appears all at once at the edge of the stop zone.
+
+    What stands there all the time is seen long before, and more stays.
+    reaction: s from its measurement to the zero command, 0.33 with a real monitor and the reports of the wheels as rare as
+    they are (2026-12-27). way: m that the robot still rolls after it; None: as assumed above.
+    """
+    ahead = up(stopping_distance(next(top for top in SPEEDS if top >= speed)))
+    return ahead - speed * reaction - (speed * DRIVE + speed ** 2 / (2 * BRAKING) if way is None else way)
 
 
 def stopping_angle(rate, age=DATA_AGE):

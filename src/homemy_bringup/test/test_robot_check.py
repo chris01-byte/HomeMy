@@ -61,6 +61,7 @@ def test_what_is_wrong_is_said_in_words():
     assert "Not-Halt gedrückt" in lines({"drive": drive})["Antrieb"]
     assert "Not-Halt gedrückt" in lines({"drive": dict(drive, cannot_stop="both")})["Antrieb"]        # as while the switch is pressed
     assert "Der linke Motor antwortet nicht auf den Halt" in lines({"drive": dict(drive, cannot_stop="left")})["Antrieb"]
+    assert "die PMU bestätigt nicht" in lines({"drive": dict(drive, ready=False, base_lock="overdue")})["Antrieb"]
     assert "Der rechte Motor hat nicht mitgedreht" in lines({"drive": dict(drive, ready=True, motor_fault="right")})["Antrieb"]
     assert "Beide Motoren haben nicht mitgedreht" in lines({"drive": dict(drive, ready=True, motor_fault="both")})["Antrieb"]
     assert "losgelassen" in lines({"drive": dict(drive, ready=True, wait_for_zero=True)})["Antrieb"]

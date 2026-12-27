@@ -16,6 +16,8 @@ Wie eine Navigation ihn abliefern könnte: 0,95 bis 1,60 m vor der Kante, bis 20
 
 Keine Berührung und kein Ruf nach einer Person in allen 94 Fahrten. Am engsten wird es, während der Arm am Tisch arbeitet: 2.4 cm zwischen „Bereit“ und der Platte. Beim Hinfahren bleiben mindestens 7 cm, beim Zurückfahren 4 cm.
 
+**Mit dem wirklichen Takt der Räder** (17 Meldungen je Sekunde statt 50, darauf wartet der Kollisionswächter) am 27.12.2026 wiederholt, 110 Fahrten: 20 von 20 am Tisch, 20 von 20 an Küchenzeile und Kommode, 70 von 70 Störfälle. Abstand, Schiefe und Rückweg sind dieselben: höchstens 0,7 cm neben dem Soll, 1,1° schief, 0,3 cm zur Seite bei den zufälligen Starts.
+
 **Mit dem Tempo der echten Kette:** Seit dem 24.12.2026 abends steht der `velocity_smoother` davor (0,12 m/s vor, 0,05 m/s zurück, 0,25 rad/s), und die Kantenmessung zählt nur noch das, was zum Tisch gehört. Vorher waren mit bis zu 0,15 m/s ebenfalls alle gelungen.
 
 ## Gerade hin, gerade zurück

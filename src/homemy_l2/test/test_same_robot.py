@@ -13,7 +13,7 @@ import yaml
 from homemy_l2.approach import ApproachLimits
 from homemy_l2.drive import BLIND, ODOMETRY, SCANNER
 from homemy_l2.latch import STEERED_BACK, UNSEEN_BACK_AGE
-from homemy_l2.zones import ARMS_FRONT, AXLE, FRONT, REAR, SIDE, SWING
+from homemy_l2.zones import ARMS_FRONT, AXLE, FRONT, MISSIONS, REAR, SIDE, SWING
 
 SRC = Path(__file__).resolve().parents[2]
 OURS = Path(__file__).resolve().parents[1] / "config"
@@ -78,5 +78,13 @@ def test_the_latch_ends_the_way_back_where_door_path_does():
     assert limits.back == STEERED_BACK and limits.back_age <= UNSEEN_BACK_AGE
 
 
+def test_missions_drive_as_fast_as_the_stop_is_judged():
+    assert parameters("homemy_motion_gate/config/motion_gate.yaml", "motion_gate")["mission_max_linear_mps"] == MISSIONS
+
+
 def test_the_odometry_comes_as_often_as_simulated():
-    assert 1 / parameters("homemy_drivebase/config/homemy_drivebase.yaml", "drivebase")["update_rate_hz"] == ODOMETRY
+    """The drive sends it after reading both encoders, not in every round. With the gyro mixed in, the EKF sends it instead."""
+    drive = parameters("homemy_drivebase/config/homemy_drivebase.yaml", "drivebase")
+    round_s, reading_s = 1 / drive["update_rate_hz"], drive["encoder_feedback_period_s"]
+    assert math.ceil(reading_s / round_s - 1e-6) * round_s == pytest.approx(ODOMETRY)
+    assert 1 / parameters("homemy_state_estimation/config/ekf_yaw_rate.yaml", "odometry_ekf")["frequency"] <= ODOMETRY
