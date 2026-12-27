@@ -92,7 +92,8 @@ Die A5 bleibt 280 × 260 mm mit denselben Steckern an denselben Stellen. Direkt 
 
 ## Was offen bleibt
 
-- Haltetest der Armmotoren ohne Rechner und die Frage zum drückenden Arm (Anleitung Teil 2, Abschnitt 17), wie bei A4.
+- Haltetest der Armmotoren ohne Rechner (Anleitung Teil 2, Abschnitt 17), wie bei A4.
+- Drückender Arm: Die Arme melden laufend „frei“, nur dann bleibt der Strom an. Das Kennzeichen ersetzt die Radsperre und ist noch zu bauen ([Vertrag](../../../../contracts/hardware/pmu-arms-hold.md), „What the Arms Do“).
 - Mit erhobenen Armen hält der Roboter in der Fahrt ruckartig an. Ob er dabei kippen kann, gehört zum Versuch 17.4.
 - Leitungen und Eingangskapazität des Lift-Wandlers sind angenommen. Spannung am Transistor beim ersten Kurzschlussversuch mit begrenzter Energie messen.
 
