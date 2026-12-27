@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import rclpy
 import yaml
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
 from diagnostic_msgs.msg import DiagnosticArray
 from geometry_msgs.msg import TransformStamped, Twist
 from lifecycle_msgs.srv import GetState
@@ -34,7 +34,8 @@ from .filter_node import measured_at, read_cloud
 from .measure import load, save
 from .zones import FRONT, MIN_POINTS, SIDE, SPEEDS, stopping_distance
 
-QUICK, QUICK_WITHIN = 8, 0.8    # so viele Antworten in so vielen s: Der Kollisionswächter hört die Räder. Sonst wartet er 0,2 s je Befehl
+PROBE = 0.0005                  # m/s, so wenig, dass weder Riegel noch Motoren es für Fahren halten
+QUICK, QUICK_WITHIN = 8, 0.8    # so viele Proben lässt er in so vielen s durch: Er hat Messungen und hört die Räder
 SILENT = 0.3                    # s ohne ein Wort vom Riegel; so lange wartet auch die Bewegungsfreigabe, dann steht der Roboter
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
@@ -123,7 +124,7 @@ class Robot(World):
         self.asked, self.next_command, self.next_place, self.heard, self.heard_at = False, 0.0, 0.0, 0.0, -math.inf
         self.lines, self.states, self.answers = [], {}, deque(maxlen=QUICK)
         hear = self.node.create_subscription
-        hear(Twist, "cmd_vel_monitored", lambda _: self.answers.append(self.now), 10)
+        hear(Twist, "cmd_vel_monitored", lambda m: self.answers.append(self.now) if m.linear.x > 0.0 else self.answers.clear(), 10)
         hear(Twist, "cmd_vel_protected", self._output, 10)
         hear(String, "stop_latch/state", lambda m: self._say("stop_latch", m.data),
              QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -239,11 +240,13 @@ class Robot(World):
         return self.monitor_says is not None and self.monitor_says.done()
 
     def _monitor_answers(self):
-        """Schickt ihm Nullbefehle. Neben dreißig laufenden Programmen dauert es einige Sekunden, bis er die Lage der Räder findet, und bis
-        dahin hielte der erste Fahrbefehl gleich wieder an (Generalprobe, 27.12.2026)."""
+        """Lässt er schon etwas durch? Neben dreißig laufenden Programmen dauert es einige Sekunden, bis er die Lage der Räder findet, und
+        bis dahin hielte der erste Fahrbefehl gleich wieder an (Generalprobe, 27.12.2026)."""
         if self.now >= self.next_command:
             self.next_command = self.now + COMMAND
-            self.commands[0].publish(Twist())
+            command = Twist()
+            command.linear.x = PROBE
+            self.commands[0].publish(command)
         return len(self.answers) == QUICK and self.now - self.answers[0] < QUICK_WITHIN
 
     def start(self, itself):
@@ -300,6 +303,11 @@ def at_work(kind, more, person):
     """Ein Robot, der hinterher sicher aufgeräumt ist, auch nach Strg+C und wenn das Fenster zugeht."""
     # Wie die Programme des L2: Mit dem gemeinsamen Speicher von Fast DDS hört nach einem Absturz manchmal niemand mehr etwas.
     os.environ.setdefault("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4?sockets_size=4MB")
+    try:                                # und wie robot.launch.py: Dann melden sich alle jede Sekunde statt alle drei
+        shared = Path(get_package_share_directory("homemy_bringup")) / "config" / "fastdds.xml"
+        os.environ.setdefault("FASTRTPS_DEFAULT_PROFILES_FILE", str(shared))
+    except PackageNotFoundError:
+        pass
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)         # sonst wäre ROS nach Strg+C zu, bevor hier aufgeräumt ist
     before = {number: signal.signal(number, _as_ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     robot = kind(more)

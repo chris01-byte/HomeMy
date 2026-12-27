@@ -166,8 +166,8 @@ class Driven(Robot, Track):
         if self.pad is None:
             return
         ahead, self.pad_at = msg.axes[self.pad["axis_linear.x"]], self.now
-        if ahead > 0.5 and not self.pressed:
-            self.opening, self.answer = True, None                              # jeder neue Druck gibt frei
+        if ahead > 0.5 and not self.pressed:                    # Jeder neue Druck gibt frei, aber erst, wenn der L2 läuft. Wer vorher
+            self.opening, self.answer = self.wish > 0.0, None   # schon drückt, muss noch einmal drücken: Sonst führe er unerwartet los
         self.opening = self.opening and ahead > 0.5
         self.pressed, self.back, self.turns = ahead > 0.5, ahead < -0.5, msg.axes[self.pad["axis_angular.yaw"]]
         self._pass_on()

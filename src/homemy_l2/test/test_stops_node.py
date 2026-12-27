@@ -246,6 +246,10 @@ def test_ends_when_the_software_of_the_robot_is_gone():
         robot.step()                                                # before the pad is its own nothing is missing
         robot.pad, robot.answer = {"axis_linear.x": 1, "axis_angular.yaw": 0, "scale_linear.x": 0.12, "scale_angular.yaw": 0.4}, "an old one"
         robot._joy(Joy(axes=[0.0, 1.0]))
+        robot.path(0.05, False, True)
+        assert robot.pressed and not robot.opening                  # pressed before the L2 was ready: it does not start by itself then
+        robot._joy(Joy(axes=[0.0, 0.0]))
+        robot._joy(Joy(axes=[0.0, 1.0]))
         assert robot.pressed and robot.opening and robot.answer is None         # only the answer to this press may open
         robot._joy(Joy(axes=[0.0, 0.0]))
         assert not robot.pressed and not robot.opening
