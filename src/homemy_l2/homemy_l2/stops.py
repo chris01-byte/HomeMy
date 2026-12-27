@@ -237,14 +237,14 @@ class Course:
             self._until(there)
 
     def _distance(self):
-        """m bis zum Hindernis, während er steht: die Mitte aus mehreren Punktwolken."""
+        """m bis zum Hindernis, während er steht: die Mitte aus mehreren Punktwolken. inf: Es kommen keine mehr."""
         found, last, end = [], self.track.cloud_at, self.track.now + LOOKS
-        while self.track.now < end or not found:
+        while self.track.now < end + (0.0 if found else 2.0):
             if self.track.cloud_at != last:
                 last = self.track.cloud_at
                 found.append(self.track.nearest)
             self.track.step()
-        return float(np.median(found))
+        return float(np.median(found)) if found else math.inf
 
     def _one(self, approach):
         """Einmal hin: m, die davor bleiben, oder warum es nicht zählt."""
@@ -264,7 +264,8 @@ class Course:
                 still = track.now
             if moved and still is not None and track.now - still > SETTLES:
                 rest = self._distance()
-                return rest if rest < HELD else f"er steht schon {cm(rest)} cm davor ({in_words(track.said())})"
+                return rest if rest < HELD else (f"er steht schon {cm(rest)} cm davor" if rest < math.inf else "der L2 misst nichts mehr") + (
+                    f" ({in_words(track.said())})")
             if not moved and track.now - began > STARTS_WITHIN:
                 return f"er fährt nicht los ({in_words(track.said())})"
             track.step()

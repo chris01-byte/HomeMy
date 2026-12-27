@@ -11,10 +11,12 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("rclpy")
+rclpy = pytest.importorskip("rclpy")
+
+from sensor_msgs.msg import Joy
 
 from homemy_l2 import stops_node
-from homemy_l2.faults import Person, in_words
+from homemy_l2.faults import HALVES, Person, Trouble, in_words, wanted
 from homemy_l2.faults_node import children
 from homemy_l2.measure import Result, load, save
 
@@ -169,9 +171,14 @@ def test_the_robot_stands_when_the_program_ends_in_the_middle_of_a_drive(thumb, 
         while "Steuerkreuz nach vorn" not in (line := program.stdout.readline()):
             assert line, "ended too early"
         thumb.press(1, 0.0)
-        end = time.monotonic() + 8.0
+        end = again = time.monotonic() + 6.0
         while (seen := thumb.looks())["v"] < 0.045:
-            assert time.monotonic() < end, seen
+            assert time.monotonic() < end + 20.0, seen
+            if time.monotonic() > again:                # a stop for another reason, such as a late cloud: let go and press once more
+                again += 6.0
+                thumb.press(0, 0.0)
+                time.sleep(1.0)
+                thumb.press(1, 0.0)
             time.sleep(0.05)
         others = children(program.pid)
         program.send_signal(how)
@@ -199,6 +206,36 @@ def test_a_closed_motion_gate_is_the_reason_before_anything_else():
     assert in_words(robot.said()) == "etwas steht zu nah"
     robot.gate = {"reasons": ["estop_pressed"]}
     assert in_words(robot.said()) in ("Not-Halt gedrückt", "estop_pressed")         # the words belong to homemy_bringup
+
+
+def test_ends_when_the_software_of_the_robot_is_gone():
+    """Its wheels were told as rolling for ever, and the program would have waited for the stop."""
+    rclpy.init()
+    robot = stops_node.Driven()
+    try:
+        robot.step()                                                # before the pad is its own nothing is missing
+        robot.pad, robot.answer = {"axis_linear.x": 1, "axis_angular.yaw": 0, "scale_linear.x": 0.12, "scale_angular.yaw": 0.4}, "an old one"
+        robot._joy(Joy(axes=[0.0, 1.0]))
+        assert robot.pressed and robot.opening and robot.answer is None         # only the answer to this press may open
+        robot._joy(Joy(axes=[0.0, 0.0]))
+        assert not robot.pressed and not robot.opening
+        robot.pad = {}
+        with pytest.raises(Trouble, match="Räder"):
+            robot.step()
+        robot.pad = None
+    finally:
+        robot.close()
+        rclpy.shutdown()
+
+
+def test_warns_of_what_comes_before(tmp_path):
+    faults, own = tmp_path / "faults.jsonl", tmp_path / "drive.jsonl"
+    assert [text.split()[1] for text in stops_node.not_yet(faults, own)] == ["Stufe", "Bremse"]
+    save(Result("bremse", "", None, [(True, "")], {}), own)
+    for half in HALVES:
+        for name in wanted(half):
+            save(Result(str(half), name, None, [(True, "")], {}), faults)
+    assert stops_node.not_yet(faults, own) == []
 
 
 def test_nothing_starts_without_a_yes(tmp_path):

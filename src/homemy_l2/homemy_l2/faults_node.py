@@ -33,6 +33,7 @@ from .filter_node import measured_at, read_cloud
 from .measure import load, save
 from .zones import FRONT, MIN_POINTS, SIDE, SPEEDS, stopping_distance
 
+SETTLE = 1.5                    # s, bis nach dem Start auch der Kollisionswächter Punktwolken und die Lage der Räder hat
 SILENT = 0.3                    # s ohne ein Wort vom Riegel; so lange wartet auch die Bewegungsfreigabe, dann steht der Roboter
 OURS = ("l2_driver", "l2_filter", "table_edge", "speed_governor", "collision_monitor", "stop_latch")
 DRIVING = ("motion_gate", "drivebase", "velocity_smoother")
@@ -249,6 +250,7 @@ class Robot(World):
                             or self.launch.poll() is not None, WARM)
         if not ready or self.launch.poll() is not None:
             raise Trouble("Die Programme des L2 kommen nicht in Gang. Zuerst „python3 -m homemy_l2 pruefen“ ausführen.")
+        self._until(lambda: False, SETTLE)
         if self.node.count_subscribers("cmd_vel_protected") > 1:
             raise Trouble("Noch jemand hört auf den Fahrbefehl. Die Software des Roboters beenden, dann noch einmal.")
 
@@ -293,7 +295,7 @@ def at_work(kind, more, person):
     try:
         yield robot
     except Trouble as trouble:
-        person.tell(f"FEHLER  {trouble}\n        Protokoll: {robot.log}")
+        person.tell(f"FEHLER  {trouble}" + (f"\n        Protokoll: {robot.log}" if robot.log.exists() else ""))
     except KeyboardInterrupt:
         person.tell("\nAbgebrochen. Derselbe Befehl macht später dort weiter.")
     finally:

@@ -223,6 +223,16 @@ def test_a_stop_far_before_the_obstacle_has_another_reason():
     assert said.startswith("er steht schon 3") and "etwas steht zu nah" in said
 
 
+def test_an_l2_that_falls_silent_at_the_stop_does_not_count():
+    toy = Toy()
+    driver = Driver(toy)
+    toy.gap = 0.6
+    step = toy.step
+    toy.step = lambda: (step(), setattr(toy, "next_cloud", 1e9) if toy.shut else None)
+    said = Course(toy, driver)._one(Approach("Karton", 0.12))
+    assert said.startswith("der L2 misst nichts mehr (")
+
+
 def test_says_why_it_does_not_start():
     toy = Toy(starts=False)
     driver = Driver(toy)

@@ -31,6 +31,7 @@ except ImportError:
 
 FOUND_WITHIN = 10.0             # s, die der Antrieb Zeit hat, sich zu melden
 PAD_SILENT = 0.25               # s ohne ein Wort vom Controller, dann gilt er als losgelassen; joy_node wiederholt 20-mal je Sekunde
+SILENT_WHEELS = 2.0             # s, dann ist die Software des Roboters weg
 LET_GO_WITHIN = 60.0            # s, die ein Mensch Zeit hat, das Steuerkreuz am Ende loszulassen
 LOCKED = "Der Antrieb ist gesperrt und rechnet nur. Zuerst Abschnitt 7 der Anleitung für den ersten Start."
 
@@ -141,7 +142,7 @@ class Driven(Robot, Track):
 
     def __init__(self, more=()):
         super().__init__(more)
-        self.placed = False                     # die Räder melden sich selbst
+        self.placed, self.wish = False, 0.0     # die Räder melden sich selbst; vorwärts geht es erst mit path()
         self.to_gate = self.node.create_publisher(Twist, "/homemy/cmd_vel/teleop", 1)
         self.pressed, self.back, self.turns, self.pad_at = False, False, 0.0, -math.inf
         self.pad, self.straight, self.next_word = None, False, 0.0      # pad: Achsen und Tempi des Steuerkreuzes, sobald es übernommen ist
@@ -162,7 +163,9 @@ class Driven(Robot, Track):
         if self.pad is None:
             return
         ahead, self.pad_at = msg.axes[self.pad["axis_linear.x"]], self.now
-        self.opening = ahead > 0.5 and (self.opening or not self.pressed)       # jeder neue Druck gibt frei
+        if ahead > 0.5 and not self.pressed:
+            self.opening, self.answer = True, None                              # jeder neue Druck gibt frei
+        self.opening = self.opening and ahead > 0.5
         self.pressed, self.back, self.turns = ahead > 0.5, ahead < -0.5, msg.axes[self.pad["axis_angular.yaw"]]
         self._pass_on()
 
@@ -202,6 +205,8 @@ class Driven(Robot, Track):
     def step(self):
         if self.now - self.pad_at > PAD_SILENT:
             self.pressed, self.back, self.turns = False, False, 0.0
+        if self.pad is not None and not self.ending and self.now - self.wheels_at > SILENT_WHEELS:
+            raise Trouble("Die Räder melden sich nicht mehr. Läuft das Startprofil noch?")
         if self.pressed and self.opening:
             self._open()
         self.asked = self.pressed and not self.opening and not self.ending
@@ -265,7 +270,15 @@ class Driven(Robot, Track):
         return self.pressed or self.back or abs(self.turns) > 0.5
 
 
-def obstacles(path, only=(), times=None, anew=False, sure=False, more=(), person=None):
+def not_yet(before, own):
+    """Was vor dieser Fahrt noch fehlt: Fälle der Stufe D3 und die Bremse."""
+    entries = load(before)
+    left = [name for half in faults.HALVES for name in faults.missing(entries, half)]
+    said = [f"In Stufe D3 fehlen noch {len(left)} Fälle, zum Beispiel „{left[0]}“."] if left else []
+    return said + ["Die Bremse ist noch nicht gemessen, das ist Teil 1."] * all(entry["was"] != "bremse" for entry in load(own))
+
+
+def obstacles(path, only=(), times=None, anew=False, sure=False, more=(), person=None, before=faults.LOCAL):
     """Führt durch die Fahrten auf Hindernisse zu. Gibt 0 zurück, wenn alles, was dran war, bestanden ist."""
     person = person or Person()
     plan = ([approach for approach in APPROACHES if any(word.lower() in approach.name.lower() for word in only)] if only
@@ -274,6 +287,8 @@ def obstacles(path, only=(), times=None, anew=False, sure=False, more=(), person
         person.tell("Nichts zu tun: Diese Fahrten sind schon bestanden. Mit --neu beginnt alles von vorn.")
         return 0
     person.tell(DRIVES)
+    for text in not_yet(before, path):
+        person.tell(f"ACHTUNG  {text}")
     if not sure and not agrees(person, "Ist das alles so, und darf HomeMY fahren? (ja)"):
         return 1
     results, passed = [], False
