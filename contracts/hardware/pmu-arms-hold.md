@@ -146,13 +146,13 @@ The PMU service speaks with the PMU, because it sends the heartbeat. **The lock 
 - **Service** (`test_base_lock.py`): the real service with its real numbers against lost frames, frames up to 2 s late and frequent crashes; 360 random runs without a violation. With the counter of byte 0 alone 45 of them failed. `test_local_api.py` with the simulated PMU: covered, released, held, back, and a crash of `pmu_bridge` that lasts longer than 4 s.
 - **Whole chain with ROS** (`test_chain.py`, `test_the_whole_computer_dies`): service, bridge and manager are killed at once, and the test listens on the bus in their place. Locked: HOLDING for as long as nobody comes back, then the arms go down, then LOCKED. Released: the power goes at once. A stand-in plays the lock; it waited less than 0.6 s for each release on a busy computer.
 - **Lock** (`src/homemy_drivebase/test/test_base_lock.py`): each rule on its own, then the real lock in a made-up world with lost and late messages, stops that do not get through, and crashes. In 20 times 200 s no wheel turns while covered or held, and three wrong locks are found. The real driver with simulated motors (`test_drivebase_sim.py`): no wheel turns without the answer of the PMU, and it stays locked through a crash and a pulled USB plug.
-- **The whole computer dies** (`src/homemy_bringup/test/test_arms_hold_chain.py`): driver, guard of the motors, motion gate, manager, bridge and service end at once, and the simulated motors live on the bus of the simulated PMU. Locked: the power stays on, no wheel moves. On the way at 0.1 m/s: cut after 0.50 s. At 16 moments between 0.02 and 0.3 s after the first command: either the power stays on and no wheel has moved, or it is cut after 0.48 to 0.56 s, also when only one of the two motors had started.
+- **The whole computer dies** (`src/homemy_bringup/test/test_arms_hold_chain.py`): driver, guard of the motors, motion gate, manager, bridge and service end at once, and the simulated motors live on the bus of the simulated PMU. Locked: the power stays on, no wheel moves. On the way at 0.1 m/s: cut after 0.50 s. At 18 moments between 0.02 and 0.3 s after the first command: either the power stays on and no wheel has moved, or it is cut after 0.48 to 0.56 s, also when only one of the two motors had started.
 - **A drive to the table and back** with the whole software and answers after 0.1 s: 248 s as without the lock, the same distance to the edge, three releases.
 
 ## Still to Be Tested
 
-- Everything on hardware, see "Before It Is Switched On at the Robot".
-- How far the robot rolls once the power is cut, as today: 17 to 18 cm at 0.1 m/s in simulation. There the bus falls by only 20 V per second, and the motors run until it is down to 12 V. Motors at work empty its capacitors faster.
+- Everything on hardware: "Before It Is Switched On at the Robot", guide part 2, section 17.
+- How far the robot rolls once the power is cut, as today (guide part 2, 17.4): 17 to 18 cm at 0.1 m/s in simulation. There the bus falls by only 20 V per second, and the motors run until it is down to 12 V. Motors at work empty its capacitors faster.
 
 ## Way Back
 
