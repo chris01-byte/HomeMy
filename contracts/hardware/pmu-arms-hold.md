@@ -1,6 +1,6 @@
 # Arms Hold While the Base Is Locked
 
-Status: proposed (2026-12-27), **not built**. Owner of the robot: yes on 2026-12-27 to keep the power on when the computer fails while the wheels are locked; in motion nothing changes ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2). Waits for the review by the driving session and the arm session. Once built, its parts move into `pmu-can-interface.md`, `pmu-behavior.md` and `../ros/pmu-linux.md`.
+Status: proposed (2026-12-27), **not built**. Owner of the robot: yes on 2026-12-27 to keep the power on when the computer fails while the wheels are locked; in motion nothing changes ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2). Agreed with the driving session on 2026-12-27; the arm session still has three questions to answer (below). Once built, its parts move into `pmu-can-interface.md`, `pmu-behavior.md` and `../ros/pmu-linux.md`.
 
 ## What It Is For
 
@@ -64,10 +64,10 @@ So a part of the software that fails is treated like the whole computer. Otherwi
 |---|---|
 | ARMS_PARKED newly reported, with MOTION_IDLE | LOCKED |
 | emergency stop, MOTION_STOP_NOW, short circuit, every other event with `stopp: sofort` | LOCKED at once, raised arms drop, as today |
-| button, MOTION_STOP_PLANNED, empty battery, heat, every other event with `stopp: geplant` | STOPPING_PLANNED: LOCKED once the arms are parked, after 20 s at the latest. Without a computer raised arms drop then |
+| button, MOTION_STOP_PLANNED, SHUTDOWN_REQUEST (also from the last step of a Linux poweroff by hand), empty battery, heat, every other event with `stopp: geplant` | STOPPING_PLANNED: LOCKED once the arms are parked, after 20 s at the latest. Without a computer raised arms drop then |
 | `arms_hold_max_min` is over | the same, the strip shows MOTION_WARNING during the 20 s |
 
-**STOPPING_PLANNED while COVERED, or begun in HOLDING:** a missing heartbeat or a state that is not ready does not lock at once. The 20 s of the planned stop go on.
+**STOPPING_PLANNED while COVERED, or begun in HOLDING:** a missing heartbeat or a state that is not ready does not lock at once. The 20 s of the planned stop go on. After POWEROFF_READY the main switch opens after `poweroff_after_ready_ms` as today, but not before motion is LOCKED.
 
 **New parameter `arms_hold_max_min`:** 0 to 60 min, class schutz. **Start value 0: the function is off, everything is as today,** until the bench test of the joints has passed (guide part 2, 17.1). Then 10 min; a restart of the computer takes one to two.
 
@@ -75,17 +75,14 @@ Later, with its own review: the PMU lowers the arms itself over the CAN bus afte
 
 ## PMU Service, Bridge and the Lock
 
-The PMU service speaks with the PMU, because it sends the heartbeat. **The lock** is the program that reports "locked", lets nothing move the base from then on, and asks for the release. Which one it is, the driving session decides:
-
-- **The drive driver (recommended).** Only it starts a wheel motor, so no command can overtake its lock, and it knows itself whether both motors have confirmed their stop. Commands wait in it until the release.
-- *The motion gate.* Every command passes it as well. But a command that has left it may still be on its way to the driver when it locks. It would have to wait for a drive state that proves that its last command other than zero is over; "the wheels stand" alone is not enough. Otherwise a wheel can start after the lock, and turns on with power if the computer dies then (found by the search below).
+The PMU service speaks with the PMU, because it sends the heartbeat. **The lock is the drive driver** (`homemy_drivebase`; decided by the driving session on 2026-12-27). Only it starts a wheel motor, so no command can overtake its lock, and it knows itself whether both motors have confirmed their stop and stand. Commands wait in it until the release. The motion gate would sit too far in front: a command that has left it may still be on its way when it locks, and then a wheel turns on with power if the computer dies (found by the search below).
 
 | Name | Type | Direction |
 |---|---|---|
 | `/homemy/base_lock` | `std_msgs/String`, JSON `{"locked": true, "seq": 17}`, 10 Hz and on change | lock → `pmu_bridge` → service |
 | `/pmu/status`, values `base_lock` and `base_lock_seq` | as today, additionally on change | service → `pmu_bridge` → lock |
 
-`seq` is a new number after every change of `locked` and after every start of the lock, never one that was used before. `base_lock` is one of:
+`seq` is a new number after every change of `locked` and after every start of the lock: a whole number that begins at random and grows by 1 with every change, below 2^53. `base_lock` is one of:
 
 | Value | Meaning |
 |---|---|
@@ -96,12 +93,12 @@ The PMU service speaks with the PMU, because it sends the heartbeat. **The lock*
 
 **The lock:**
 
-1. It reports `locked: true` only when all of "locked" above holds, and starts no motor from then on. When it locks is up to it, for example always after some seconds without a command; it need not know about a table.
+1. It reports `locked: true` only when all of "locked" above holds, and starts no motor from then on. It does so after 3 s without a command, everywhere, and knows nothing about tables. With lowered arms the exception above applies.
 2. Before the next motion it reports `locked: false` with a new `seq`, and starts nothing until `/pmu/status` says `base_lock` = `free` with this `seq`, `motion_state` = ENABLED, and is not older than 1 s.
 3. Not after 1 s: it goes on waiting and says so (`base_lock_not_released`).
-4. After its start the base counts as locked for it: it stops both motors as today and asks for the release like in 2.
-
-With a PMU that does not know HOLD_STATUS, or without a PMU, none of this applies. The lock has a switch for it, off by default.
+4. **After its start it stops both motors and reports nothing** until both have confirmed the stop and stand. Then it reports `locked: true` with a new `seq`. Until then the flag stays as it was, so a crash of the driver alone does not end the protection at the table.
+5. Its state stays `ready` while it is locked. Otherwise the motion gate would close, and no command would ever ask for the release.
+6. **Switched off** (as delivered), or without a PMU that knows HOLD_STATUS: it reports `locked: false` from its start on and starts no motor during the first second. Otherwise the flag of an earlier run could still stand while it already drives.
 
 **Motion gate:** HOLDING counts as a state in which the motors have power (rule 8 of `../ros/motion-gate.md`). It opens only while ENABLED, as today.
 
@@ -123,22 +120,28 @@ With a PMU that does not know HOLD_STATUS, or without a PMU, none of this applie
 | The computer dies while the base moves, or after the release and before the first turn of a wheel | FREE: locked after 0.5 s as today, arms drop |
 | It dies right after the lock has reported "locked", before COVERED | the same |
 | The CAN cable breaks while covered, the computer lives | HOLDING. The lock hears no fresh status and releases nothing, the gate closes. The joints hear nobody on this bus and hold |
-| The lock or `pmu_bridge` crashes while covered | the flag stays, the base stands. The new lock asks for the release |
+| The lock or `pmu_bridge` crashes while covered | the flag stays, the base stands. The new lock stops both motors and locks again |
+| The USB plug of the wheel motors comes off while locked | the flag stays: nobody can start a motor. When it is back, the lock stops both first |
+| The computer stands still for more than 0.5 s and goes on, more frequent than a dead one | HOLDING, the arms go down, then a new enable. Today the arms would drop |
+| Somebody restarts Linux by hand with raised arms | HOLDING during the restart, then the arms go down |
+| Somebody switches Linux off by hand with raised arms | HOLDING, then SHUTDOWN_REQUEST: warning on the strip, after 20 s the power goes and the arms drop. Lay them down first |
+| A program that speaks with the wheel motors itself (`tools/radmotortest`) runs on the robot | it knows nothing of the lock, and in HOLDING the wheels have power. **Only with lowered arms and raised wheels** |
 | The PMU service crashes while covered | HOLDING after 0.5 s; back after about 1 s, then the arms go down |
 | The ESP32 restarts | its hardware takes the enable away, raised arms drop, as today |
-| An arm presses against something when the computer dies | it goes on pressing with the force of its last set point, until somebody pushes the emergency stop. Today this ends after 0.5 s. **Open, for the arm session** |
+| An arm presses against something when the computer dies | it goes on pressing with the force of its last set point, until somebody pushes the emergency stop. Today this ends after 0.5 s. **The owner decides this before the function is switched on,** once the arm session has named the largest force |
 
 ## Before It Is Switched On at the Robot
 
 1. RS00 and RS02 hold their load without bus and computer for 10 min, warm motors included (guide part 2, 17.1).
 2. The arm session confirms what a joint does whose last command came in the middle of a motion. A mode that travels on to a distant target, or a speed, does not fit this contract.
 3. The arm session confirms that the arms can be taken over without a jump and laid down after a restart of the computer. The program for that does not exist yet (`../ros/motion-control.md`).
-4. Whoever writes the lift program takes part in the lock before the lift moves for the first time.
-5. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times.
+4. The owner knows how hard a pressing arm goes on pressing, and has said yes to it (table above).
+5. Whoever writes the lift program takes part in the lock before the lift moves for the first time.
+6. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times.
 
 ## Evidence
 
-`python3 tools/contracts/check_arms_hold.py` plays through every order of messages, losses, delays, crashes and restarts of the lock, the PMU service, the computer and the PMU: 174,634 states, and in none a wheel turns while the PMU says COVERED or HOLDING. From each state with a living computer the robot can drive again. It finds five planted faults: a release without the echoed counter, without `seq`, a lock while a wheel still turns, a lock that starts released, and the motion gate that locks on an old standstill. It checks the rules, not a program.
+`python3 tools/contracts/check_arms_hold.py` plays through every order of messages, losses, delays, crashes and restarts of the lock, the PMU service, the computer and the PMU: 306,265 states, and in none a wheel turns while the PMU says COVERED or HOLDING. From each state with a living computer the robot can drive again. It finds seven planted faults: a release without the echoed counter, without `seq`, a lock while a wheel still turns, one that may move right after its start, one that reports "locked" too early after its start, one that is switched off and does not wait, and the motion gate as the lock. The driving session has repeated it with a model of its own. It checks the rules, not a program.
 
 ## Tests to Be Built
 

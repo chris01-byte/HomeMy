@@ -14,21 +14,23 @@ from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 
 FIELDS = ("lock", "wheel", "service", "up", "down", "to_service", "to_lock", "motion", "hold", "count", "echo", "dead", "command")
-# lock:       M may start motors, L locked, R asks for the release, X crashed. It is the drive driver, in two variants the motion gate.
+# lock:       the drive driver. S just started, has reported nothing yet; L locked, R asks for the release, M may start motors, X crashed
 # wheel:      turns
 # service:    None (crashed) or (locked, has a request, request is the present one, Linux ready)
 # up:         heartbeat on the bus: None or (BASE_LOCKED, ready, sent without the flag after the present request)
 # down:       HOLD_STATUS on the bus: None or (F free, C covered, H holding; echoes such a heartbeat)
 # to_service: /homemy/base_lock: None or (locked, present)      to_lock: /pmu/status: None or (base_lock, present, motion)
 # motion:     E enabled, H holding, K locked       hold: F, C   count: heartbeats in a row with the flag    echo: as in down
-# dead:       the whole computer                   command: of the motion gate, on its way to the driver
-START = ("R", False, None, None, None, None, None, "K", "F", 0, False, False, False)
+# dead:       the whole computer                   command: only if the motion gate locked instead: on its way to the driver
+START = ("S", False, None, None, None, None, None, "K", "F", 0, False, False, False)
 FAULTS = {
     "no counter": "the service takes any FREE for the release",
     "no seq": "the lock takes the answer to an earlier request",
     "locks early": "the lock does not wait until the wheel stands",
-    "starts free": "after its start the lock does not ask for the release",
-    "gate, old standstill": "the motion gate locks while a command is still on its way",
+    "starts free": "after its start the lock may move at once",
+    "reports early": "after its start the lock reports \"locked\" before the wheel stands",
+    "switched off": "a lock that is switched off moves although the flag of an earlier run still stands",
+    "gate, old standstill": "the motion gate locks instead, while a command is still on its way",
 }
 
 
@@ -67,6 +69,13 @@ def steps(state, fault):
                 go("gate sends a command", command=True)
             if fault == "locks early" or not wheel and (not command or fault == "gate, old standstill"):
                 go("lock locks", **outdated(state, {"lock": "L"}, request))
+        if lock == "S":
+            if wheel:
+                go("lock stops the wheel", wheel=False)
+            if not wheel or fault == "reports early":
+                go("lock locks", **outdated(state, {"lock": "L"}, request))
+        if lock == "O" and power and not wheel:
+            go("wheel starts", wheel=True)
         if command:
             go("driver obeys the command", command=False, wheel=power or wheel)
             go("command lost", command=False)
@@ -74,11 +83,14 @@ def steps(state, fault):
             go("lock wants to move", **outdated(state, {"lock": "R"}, request))
         if lock == "R" and enabled and to_lock[0] == "free" and (to_lock[1] or fault == "no seq"):
             go("lock is released", lock="M")
-        if lock != "X":
+        if lock in "LRMO":
             go("lock reports", to_service=(lock == "L", True))
+        if lock != "X":
             go("lock crashes", lock="X")
         else:
-            go("lock starts", **outdated(state, {"lock": "M" if fault == "starts free" else "R"}, request))
+            go("lock starts", **outdated(state, {"lock": {"starts free": "M", "switched off": "O"}.get(fault, "S")}, request))
+            if fault == "switched off":
+                go("lock starts", **outdated(state, {"lock": "S"}, request))
             if wheel:
                 go("guard stops the wheel", wheel=False)
         if service:
@@ -155,15 +167,13 @@ def search(fault):
 
 
 def main():
-    kinds = ["", "gate"] + list(FAULTS)
+    kinds = ["", *FAULTS]
     with ProcessPoolExecutor(4) as pool:
         results = dict(zip(kinds, pool.map(search, kinds)))
-    errors = 0
-    for kind, who in (("", "the drive driver locks"), ("gate", "the motion gate locks, on a standstill after its last command")):
-        states, way, stuck = results[kind]
-        errors += bool(way) or stuck > 0
-        print(f"{who}: {states} states, " + (f"A WHEEL TURNS WHILE COVERED OR HOLDING: {way}" if way else
-                                             f"never a wheel turning while COVERED or HOLDING, stuck for good: {stuck}"))
+    states, way, stuck = results[""]
+    errors = bool(way) + (stuck > 0)
+    print(f"{states} states, " + (f"A WHEEL TURNS WHILE COVERED OR HOLDING: {way}" if way else
+                                  f"never a wheel turning while COVERED or HOLDING, stuck for good: {stuck}"))
     for kind, text in FAULTS.items():
         found = results[kind][1]
         errors += not found
