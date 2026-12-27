@@ -555,7 +555,7 @@ class ArmMockTests(unittest.TestCase):
         for result in mock.GRASP_TEXTS:
             report = self.state.finish_grasp(result)
             self.assertEqual(set(report), {'schema_version', 'id', 'ergebnis', 'gegenstand', 'text', 'gewicht_kg',
-                                           'gewicht_mindestens', 'erlaubt_kg', 'zeit'})
+                                           'gewicht_mindestens', 'erlaubt_kg', 'ort', 'zeit'})
             self.assertEqual(report['ergebnis'], result)
             self.assertTrue(report['text'])
             seen.add(report['id'])

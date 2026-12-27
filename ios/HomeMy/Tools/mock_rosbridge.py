@@ -822,6 +822,7 @@ class RobotState:
                 'gewicht_kg': {'gegriffen': 0.4, 'zu_schwer': 1.62}.get(result),
                 'gewicht_mindestens': False,
                 'erlaubt_kg': 0.85 if weighed else None,
+                'ort': {'rahmen': 'base_footprint', 'x': 0.812, 'y': -0.3, 'z': 0.75} if result == 'nicht_erreichbar' else None,
                 'zeit': time.time(),
             }
             return dict(self.grasp_report)
