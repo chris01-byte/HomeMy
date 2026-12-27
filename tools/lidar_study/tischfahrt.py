@@ -44,7 +44,10 @@ FAELLE = {
     "absturz": ("links", 0.0, "Programm stürzt am Tisch ab"),
     "eingeschoben": ("", 0.0, "genau dort ein Stuhl unter dem Tisch, die Lehne an der Kante: Er muss ablehnen"),
     "schrank": ("rechts", 0.0, "nicht der Tisch, sondern ein Fach im Kleiderschrank, neben dem Arm steht dessen Tür offen"),
+    "daneben": ("links", 0.0, "am Tisch tritt jemand links neben ihn und geht wieder: So lange darf der Arm dort nicht schwenken"),
 }
+MENSCH = dict(zuhause="zuhause_2", steht=[5.0, 1.36, 0.0])                  # er kommt durch die Küchentür
+DANEBEN = [5.77, 1.65]              # m, dort bleibt er stehen, 70 cm links neben der Mitte des Roboters
 STUHL = MITTE - 0.21, KANTE - 0.05                                          # m, seine Ecke; er ist 0,42 m breit und tief
 SCHRANK = 6.99, 6.05                # m, Vorderkante seiner Böden, und dort steht der Gegenstand
 BODEN, GESAGT = 0.62, 0.66          # m über dem Fußboden: das Fach, und was der Auftrag dazu sagt
@@ -142,6 +145,25 @@ def hoere(f, art, thema):
     return gehoert[-1]
 
 
+def platz(f):
+    """(m frei nach links, nach rechts), wie es der Arm hört"""
+    ecken = hoere(f, PolygonStamped, "/l2/table_space").polygon.points
+    return max(p.y for p in ecken), -min(p.y for p in ecken)
+
+
+def jemand_daneben(f):
+    """Erkennt HomeMY, dass jemand neben ihn getreten ist, und dass er wieder weg ist?"""
+    mensch, vorher = fahrt.Begegnungen(f, [], {}), platz(f)
+    f.rek.ereignis(f"Der Arm hört: frei bis {100 * vorher[0]:.0f} cm links und {100 * vorher[1]:.0f} cm rechts.")
+    for was, weg, wenig, viel in (("Jemand tritt links neben ihn", [[5.6, 1.2], DANEBEN], 0.30, 0.50),
+                                  ("Er geht wieder", [[5.6, 1.2], MENSCH["steht"][:2]], vorher[0] - 0.03, 0.81)):
+        mensch.losschicken(fahrt.mensch("daneben"), weg, 0.0)
+        f.warte(4.0)
+        links, rechts = platz(f)
+        f.rek.ereignis(f"{was}. Der Arm hört: frei bis {100 * links:.0f} cm links und {100 * rechts:.0f} cm rechts.")
+        pruefe(f"{was}, und der Arm hört etwas Falsches", wenig <= links <= viel and abs(rechts - vorher[1]) < 0.03)
+
+
 def arm_fragt(f):
     """Stimmt, was der Arm über Kante und Platz erfährt?"""
     kante, platz = hoere(f, PoseWithCovarianceStamped, "/l2/table_edge").pose.pose.position, hoere(f, PolygonStamped, "/l2/table_space").polygon.points
@@ -226,6 +248,8 @@ def tisch(f, args):
         ort = f.lage()
         if args.fall == "schrank":
             arm_fragt(f)
+        if args.fall == "daneben":
+            jemand_daneben(f)
         if args.fall == "absturz":
             rek.ereignis("table_approach stürzt ab und startet neu.")
             for p in fahrt.programme(f.node.context.get_domain_id(), ["table_approach"]):
@@ -259,6 +283,8 @@ def main():
 
     def eingerichtet(text, *a, **k):                                        # die Wohnung, für zwei der Fälle umgeräumt
         d = vorher(text, *a, **k)
+        if isinstance(d, dict) and "kuechentuer" in d:                      # das sind die Begegnungen
+            d["daneben"] = MENSCH
         if isinstance(d, dict) and "bodies" in d and "rooms" in d:
             if args.fall == "eingeschoben":
                 d["bodies"].append({"name": "Stuhl davor", "farbe": "#c9a06b", "stuhl": [*STUHL, "s"]})
@@ -270,7 +296,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # sonst liefe die Robotersoftware ohne uns weiter
     fahrt.raum = lambda f, _: tisch(f, args)
     sys.argv = ["fahrt.py", "raum", "--l2", "--zuhause", "zuhause_2", "--lager", args.lager, "--kennung", args.kennung or f"tisch_{args.fall}",
-                *(["--start", args.start] if args.start else [])]
+                *(["--start", args.start] if args.start else []), *(["--menschen", "daneben"] if args.fall == "daneben" else [])]
     return fahrt.main()
 
 

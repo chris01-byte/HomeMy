@@ -90,6 +90,24 @@ Behobene Fehler:
 
 **Offen, nur in der ganzen Simulation zu sehen:** Neben einer offenen Schranktür verliert die Ortung das Vertrauen, und er kommt nicht mehr weg ([Entscheidung](../../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
 
+## Jemand tritt neben ihn
+
+Was neben und hinter den Schultern liegt, weiß HomeMY nur vom Heranfahren. Seit dem Abend des 27.12.2026 achtet der kleine LiDAR im Sockel darauf, ob dort danach jemand hintritt. Gerechnet sind 3000 Anfahrten mit Umwegen, bis zu 3 % falscher Odometrie und bis zu vier Möbeln am Weg. Danach kommt jedes Mal ein Mensch aus einer zufälligen Richtung und bleibt neben oder hinter dem Roboter stehen.
+
+| | Ergebnis |
+| --- | --- |
+| Fehlalarme, bevor jemand kommt | 0 in 90 000 Umläufen |
+| Körper nirgends in dem Platz, der dem Arm gemeldet wird | 2993 von 3000 |
+| Die übrigen 7 | erst mehr als 60 cm neben der Mitte des Roboters. Dort ist der Arm fast nie: höchstens 71 cm, meistens unter 36 cm |
+| So viel kleiner als nötig ist der gemeldete Platz | im Mittel 15 cm, in 9 von 10 Fällen höchstens 26 cm |
+| Rechenzeit | 0,4 ms je Umlauf |
+
+**In der ganzen Simulation am Küchentisch** (`tischfahrt.py daneben`): Vorher hört der Arm auf beiden Seiten 80 cm. Jemand kommt durch die Küchentür und bleibt 70 cm links neben der Mitte des Roboters stehen, der Arm hört links 43 cm. Er geht wieder, der Arm hört 80 cm.
+
+**Grenze:** Eine Strebe im Sockel verdeckt schräg hinter jeder Schulter einen 14° breiten Streifen. Wer dort hineingeht, wurde vorher daneben gesehen und gilt bis zu eine Minute lang als anwesend. Unbemerkt bleibt nur, wer genau in diesem Streifen von weitem herankommt. Eine Hand, die jemand von weiter weg hereinstreckt, sieht der kleine LiDAR nicht.
+
+Wiederholen: `test_newcomers.py` rechnet bei jeder Prüfung die ersten 24 davon, dieselbe Funktion `visit` nimmt jede Zufallszahl.
+
 ## Knappe Starts und Störfälle
 
 Am 26.12.2026 neu gerechnet, mit dem Abstand nach Höhe und gerade ab 72 cm, jeder Fall zweimal: 70 von 70 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
