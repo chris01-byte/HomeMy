@@ -100,7 +100,7 @@ class Thumb(Listener):
     def __init__(self, *how):
         super().__init__()
         self.hand = None
-        self.port = 41000 + 2 * (os.getpid() % 5000)
+        self.port = 21000 + 2 * (os.getpid() % 5000)            # Linux hands out those from 32768 on to anybody (GitHub, 2026-12-27)
         self.robot = subprocess.Popen([sys.executable, str(Path(__file__).with_name("made_up_robot.py")), str(self.port), *how],
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)
         self.more = ("arms:=false", "sim:=home", f"l2_lidar_port:={self.port}", f"l2_host_port:={self.port + 1}")
