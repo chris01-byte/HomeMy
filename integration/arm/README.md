@@ -31,6 +31,7 @@ Then build HomeMy as usual. Building starts nothing. The driver of the motors, `
 | Its body, for the path planning | `export ROBOTERARM_KOERPER=<HomeMy>/hardware/arm-body-model/homemy.yaml` |
 | The network profile, for every ROS program on the robot computer | `eval "$(python3 -m roboterarm_robstride.netz)"` |
 | The measured edge of the table or counter | remap the arm's `flaeche/kante` to `l2/table_edge` |
+| How much room is beside the robot in front of it | remap the arm's `flaeche/platz` to `l2/table_space`; without it the arm stays still |
 | The arm's report after each grasp | remap the arm's `arm/griff` to `/homemy/arm/grasp_json` |
 
 One thing HomeMy takes from the arm: how far from a surface the robot stands. `table_approach` reads `roboterarm_planning/standplatz.py`, so HomeMy has to be built on top of the arm's workspace as above. Without the package it stands 0.28 m from every table, refuses what is higher than 0.79 m, and says so in its log when it starts.
