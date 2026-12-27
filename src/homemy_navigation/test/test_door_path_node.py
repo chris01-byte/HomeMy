@@ -3,7 +3,10 @@
 import asyncio
 import json
 import math
+import os
 import pathlib
+import subprocess
+import sys
 import threading
 import time
 
@@ -837,3 +840,32 @@ def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_t
     assert {(p.pose.position.x, p.pose.position.y) for p in path.poses} == {(0.2, DOOR_Y)}
     clock[0] += 5.0                                                     # the next mission
     assert drive(0.30)[1] == ""
+
+
+TIDIES_UP_WHILE_A_THREAD_STARTS = """
+import gc, threading, rclpy
+from homemy_navigation.door_path_node import DoorPathNode
+rclpy.init()
+node = DoorPathNode()
+node.destroy_node()
+rclpy.shutdown()
+gc.disable()
+del node
+usual = threading._maintain_shutdown_locks
+threading._maintain_shutdown_locks = lambda: (gc.collect(), usual())
+thread = threading.Thread(target=print, args=("it goes on",))
+thread.start()
+thread.join()
+"""
+
+
+@pytest.mark.skipif(not hasattr(threading, "_maintain_shutdown_locks"), reason="only up to Python 3.12 a starting thread holds that lock")
+def test_nothing_waits_for_good_when_python_tidies_the_old_node_away(tmp_path):
+    """Every test here makes a node of its own. Python tidied an old one away while the thread of the next was just starting, and waited for
+    a lock that it held itself. Twice all tests stood still until GitHub gave up after 45 minutes (2026-12-26)."""
+
+    script = tmp_path / "tidies_up.py"
+    script.write_text(TIDIES_UP_WHILE_A_THREAD_STARTS)
+    done = subprocess.run([sys.executable, str(script)], env=dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, sys.path))),
+                          timeout=60, capture_output=True, text=True)
+    assert done.stdout == "it goes on\n", done.stderr
