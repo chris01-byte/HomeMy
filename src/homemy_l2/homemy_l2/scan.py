@@ -3,6 +3,7 @@
 ScanView: what is around the robot now. A scan replaces everything it can see at once. In its blind sectors, behind
 struts and webs of the base, and behind other obstacles it sees nothing: what was there last is remembered until a ray
 passes its place. PlaneMemory: every surface that it has seen in the last seconds, to tell what only the L2 sees.
+Newcomers: who has stepped beside the robot since it came to a table.
 """
 
 import math
@@ -23,6 +24,16 @@ PLANE_MEMORY = 3.0              # s of scans: struts hide parts of a post, and t
 PLANE_PAUSE = 0.25              # s between two of them
 PLANE_BEAMS = 1100              # of each: more cost time and show nothing new at 3 cm
 PLANE_REACH = 4.5               # m; a little more than max_range of the filter
+
+STEPS, KEPT = (0.03, math.radians(6)), 80       # m or rad between two scans of a way to a table that are kept, and how many
+PLACE, AROUND = 0.05, ((-1.8, 0.5), 2.0)        # m: size of the places around the robot, from behind it to ahead, and to each side
+PAST = (0.04, 0.10), 0.12, 2    # m beside a place, the more the further it is (one tenth), and m behind it a scan must have looked past
+                                # it, and so many scans: nothing stood there. The wheels count up to 3 % wrong on the way
+BASE = (-0.24, 0.24), 0.34      # m; what ends in there is the robot's own base, or a hand that hangs low with the lift down
+SWEPT = (-0.20, 0.20), 0.25     # m; where the base itself has been nothing stood
+LEG, GOES = 0.10, 0.25          # m: a blind sector as wide as this hides a leg, and so far a foot goes on between two scans
+STANCE = 0.35, 0.25             # m between two legs that belong together, at most, and from the middle of one to the far side of the other
+HOLD, AGAIN, ENDS = 60.0, 1.0, 4        # s somebody is believed to stand in there, m from there he comes out again, and rays that must end on him
 
 
 @dataclass
@@ -140,6 +151,120 @@ class PlaneMemory:
         points = np.vstack([p for _, p in self.scans]) - where[:2]
         c, s = math.cos(where[2]), math.sin(where[2])
         return points @ np.array([[c, -s], [s, c]])
+
+
+class Newcomers:
+    """Who has stepped beside the robot since it came to a table, where it stands still and an arm is about to swing.
+
+    On the way there the scan has looked past many places around the robot. Nothing stood in those, so whatever stands there now has
+    come since then: legs, above all. Walls, chairs, and the legs of the table were never such a place. In a blind sector nobody is
+    seen. But whoever goes in there was seen right beside it before, and is believed to stand there until he comes out again.
+    """
+
+    def __init__(self):
+        # (when, where the robot was, x, y and direction of the first ray in the odometry frame, angle between two rays, ranges)
+        self.way = deque(maxlen=KEPT)
+        self.free, self.seen, self.hidden = None, np.empty((0, 2)), []          # places in which nothing stood; who is seen; (when, where he went)
+
+    def on_way(self, scan, where):
+        """A scan from the way to the table. where: (x, y, yaw) of the robot in the odometry frame at its time."""
+        c, s = math.cos(where[2]), math.sin(where[2])
+        x, y = where[0] + c * scan.position[0] - s * scan.position[1], where[1] + s * scan.position[0] + c * scan.position[1]
+        first = where[2] + scan.yaw + scan.angle_min
+        if self.way and scan.stamp >= self.way[-1][0]:
+            _, _, last_x, last_y, last_first, *_ = self.way[-1]
+            if math.hypot(x - last_x, y - last_y) < STEPS[0] and abs(math.remainder(first - last_first, math.tau)) < STEPS[1]:
+                return
+        self.way.append((scan.stamp, tuple(where), x, y, first, scan.increment, np.array(scan.ranges, np.float32)))
+
+    def stand(self, where, since=-math.inf):
+        """The robot stands there now. Older scans than since do not count."""
+        x, y = (np.arange(low, high, PLACE) + PLACE / 2 for low, high in (AROUND[0], (-AROUND[1], AROUND[1])))
+        x, y = (axis.ravel() for axis in np.meshgrid(x, y, indexing="ij"))
+        c, s = math.cos(where[2]), math.sin(where[2])
+        x, y, past = where[0] + c * x - s * y, where[1] + s * x + c * y, np.zeros(len(x), int)
+        for at, robot, from_x, from_y, first, between, ranges in self.way:
+            if at < since:
+                continue
+            far = np.hypot(x - from_x, y - from_y)
+            middle = np.rint((np.arctan2(y - from_y, x - from_x) - first) / between).astype(int)
+            beside = np.minimum(PAST[0][0] + far / 10, PAST[0][1])
+            half = np.ceil(np.arcsin(np.minimum(1.0, beside / np.maximum(far, 1e-3))) / between).astype(int)
+            past += _nearest(ranges, middle, half) > far + PAST[1]
+            c, s = math.cos(robot[2]), math.sin(robot[2])
+            ahead, aside = c * (x - robot[0]) + s * (y - robot[1]), c * (y - robot[1]) - s * (x - robot[0])
+            past[(ahead > SWEPT[0][0]) & (ahead < SWEPT[0][1]) & (np.abs(aside) < SWEPT[1])] += PAST[2]
+        self.free = (past >= PAST[2]).reshape(round((AROUND[0][1] - AROUND[0][0]) / PLACE), -1)
+        self.seen, self.hidden = np.empty((0, 2)), []
+
+    def look(self, scan):
+        """(n, 2) where somebody stands now who did not when the robot came, in base_footprint."""
+        if self.free is None:
+            return self.seen
+        before, self.seen = self.seen, self._new(scan)
+        gone = before[~_near(before, self.seen, GOES)]
+        if self._hides(gone, scan):             # and perhaps half a step further, wherever that is
+            self.hidden.append((scan.stamp, np.vstack([gone + [x, y] for x in (-GOES / 2, GOES / 2) for y in (-GOES / 2, GOES / 2)])))
+        self.hidden = [(at, there) for at, there in self.hidden if 0 <= scan.stamp - at < HOLD and not _near(there, self.seen, AGAIN).any()]
+        return np.vstack([self.seen, self._other_leg(self.seen, scan), *(there for _, there in self.hidden)])
+
+    @staticmethod
+    def _other_leg(points, scan):
+        """Where one leg is seen alone beside a blind sector: the places in there where the other one may be.
+
+        In 5 of 1200 calculated visits the one that was hidden stood 20 cm nearer to the arm (2026-12-27).
+        """
+        if not len(points):
+            return points
+        legs = np.split(points, np.flatnonzero(np.hypot(*np.diff(points, axis=0).T) > LEG) + 1)
+        middle = np.array([leg.mean(axis=0) for leg in legs])
+        alone = middle[(np.hypot(*(middle[:, None] - middle[None]).transpose(2, 0, 1)) < STANCE[0]).sum(axis=1) == 1]
+        around = np.arange(24) * math.tau / 24
+        places = (alone[:, None] + STANCE[1] * np.column_stack([np.cos(around), np.sin(around)])).reshape(-1, 2)
+        rays = np.rint((np.arctan2(places[:, 1] - scan.position[1], places[:, 0] - scan.position[0]) - scan.yaw - scan.angle_min) / scan.increment)
+        return places[np.isnan(np.asarray(scan.ranges, float)[rays.astype(int) % len(scan.ranges)])]
+
+    def _new(self, scan):
+        """Where rays of this scan end in places in which nothing stood."""
+        ranges = np.asarray(scan.ranges, float)
+        angles = scan.yaw + scan.angle_min + scan.increment * np.arange(len(ranges))
+        hit = np.isfinite(ranges) & (ranges < AROUND[1] + 1.0)
+        x, y = scan.position[0] + ranges[hit] * np.cos(angles[hit]), scan.position[1] + ranges[hit] * np.sin(angles[hit])
+        i, j = np.floor((x - AROUND[0][0]) / PLACE).astype(int), np.floor((y + AROUND[1]) / PLACE).astype(int)
+        there = (i >= 0) & (i < self.free.shape[0]) & (j >= 0) & (j < self.free.shape[1])
+        there &= ~((x > BASE[0][0]) & (x < BASE[0][1]) & (np.abs(y) < BASE[1]))
+        there[there] = self.free[i[there], j[there]]
+        return np.column_stack([x[there], y[there]]) if there.sum() >= ENDS else np.empty((0, 2))
+
+    @staticmethod
+    def _hides(points, scan):
+        """May somebody who stood there have gone into a blind sector? A step from there one must be wide enough for a leg."""
+        ranges = np.asarray(scan.ranges, float)
+        x, y = points[:, 0] - scan.position[0], points[:, 1] - scan.position[1]
+        far, full = np.maximum(np.hypot(x, y), GOES), len(ranges)
+        middle = np.rint((np.arctan2(y, x) - scan.yaw - scan.angle_min) / scan.increment).astype(int) % full
+        half = np.ceil(np.arcsin(GOES / far) / scan.increment).astype(int)
+        blind = np.concatenate([[0], np.cumsum(np.tile(np.isnan(ranges), 3))])
+        return bool(((blind[middle + full + half + 1] - blind[middle + full - half]) * scan.increment * far >= LEG).any())
+
+
+def _near(points, others, far):
+    """Which of the points have one of the others so near?"""
+    return (np.hypot(*(points[:, None] - others[None]).transpose(2, 0, 1)) < far).any(axis=1)
+
+
+def _nearest(ranges, middle, half):
+    """The shortest range up to half rays beside the middle one, for many places at once; 0 where one of them is blind."""
+    full, half = len(ranges), np.minimum(half, len(ranges) // 2)
+    lowest = [np.tile(np.where(np.isnan(ranges), 0.0, ranges), 3)]
+    while 2 ** len(lowest) <= 2 * half.max() + 1:                               # lowest[k][i]: the shortest of the 2 ** k from i on
+        lowest.append(np.minimum(lowest[-1][:-2 ** (len(lowest) - 1)], lowest[-1][2 ** (len(lowest) - 1):]))
+    start, count, found = middle % full + full - half, 2 * half + 1, np.empty(len(middle))
+    power = np.floor(np.log2(count)).astype(int)
+    for k in np.unique(power):
+        these = power == k
+        found[these] = np.minimum(lowest[k][start[these]], lowest[k][start[these] + count[these] - 2 ** k])
+    return found
 
 
 def _numbers(points):

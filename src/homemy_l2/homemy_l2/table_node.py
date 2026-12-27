@@ -21,20 +21,20 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
-from sensor_msgs.msg import PointCloud2
+from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from .approach import ApproachLimits, TableApproach, arm_rule, on_the_edge
 from .edge import EYE, EdgeFinder, EdgeLimits
 from .edge_node import SURFACE, SURFACE_QOS
-from .filter_node import measured_at, read_cloud, seconds
+from .filter_node import measured_at, read_cloud, read_scan, seconds
 from .frames import rotation_of
 from .latch_node import BOOT_ID, keep
 from .parameters import parameter
-from .space import SpaceBeside
+from .space import OLD, SpaceBeside
 
 ARMS = {"": None, "rechts": "rechts", "links": "links"}
 NOT_VALID, NO_EDGE, NOT_ARRIVED, OUT_OF_REACH = 902, 904, 905, 906      # of nav2_msgs/action/DockRobot; 906 there: it stands,
@@ -50,6 +50,7 @@ OTHERS = 3                      # commands of somebody else; one alone may still
 TOLD = 0.05                     # m to which the height of the surface is known that comes with a goal
 MOVED = 0.01, math.radians(1.0)         # m and rad; when the robot has moved further, what it saw beside its place counts no more
 ANEW = 20.0                     # s after which it looks through all of its way again while somebody asks for the room: some of it is too old then
+WATCHED = 1.0                   # s without a scan of the base after which nobody sees any more who steps beside the robot
 STAYED = 120.0, 0.05, math.radians(3.0)     # s, m, and rad since the last goal ended: so it has not been anywhere else since then
 
 
@@ -93,6 +94,8 @@ class TableNode(Node):
         self.stands, self.beside, self.asked = None, None, []       # at a table: (where, m to its edge, SpaceBeside); what it sees there now
         self.seen, self.ended, self.recalls = SpaceBeside(), None, False        # on the last way to a table; (when, where) the last goal ended
         self.looked_at = -math.inf                  # when it last looked through all of its way
+        self.scan_topic, self.scanning = parameter(self, "scan_topic", "scan_masked"), None     # "": nobody watches who steps beside it
+        self.mount, self.last_scan, self.people, self.scan_at = None, None, np.empty((0, 2)), -math.inf
         self.space_pub = self.create_publisher(PolygonStamped, "l2/table_space", 5)         # for the arm
         self.space_state_pub = self.create_publisher(String, "l2/table_space/state", 5)
         self.create_timer(0.5, self._tell_on_demand, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -123,6 +126,7 @@ class TableNode(Node):
         self._tell_the_surface(None)
         keep(self, self.file, None)
         if self.goal is None:
+            self._watch(False)
             self._say("idle")
 
     # ---- goals -----------------------------------------------------------------------------------------------------
@@ -155,6 +159,7 @@ class TableNode(Node):
         self.listening = [self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 10),
                           self.create_subscription(PointCloud2, "l2/surroundings", self._on_cloud, 2)]
         self.listener = TransformListener(self.buffer, self)
+        self._watch(True)
         self.timer.reset()
 
     @property
@@ -169,6 +174,7 @@ class TableNode(Node):
         for subscription in self.listening:
             self.destroy_subscription(subscription)
         self.listening = []
+        self._watch(self.stands is not None)
         self._remember()
         self.ended = time.monotonic(), self._position()
         if self.run and not self.leaving:
@@ -256,6 +262,33 @@ class TableNode(Node):
             turned.z, turned.w = math.sin(table[0] / 2), math.cos(table[0] / 2)
         self.surface_pub.publish(msg)
 
+    # ---- who comes -------------------------------------------------------------------------------------------------
+
+    def _watch(self, on):
+        """The small LiDAR in the base sees the legs of whoever steps beside the robot. It listens on the way to a table and there."""
+        if on and self.scan_topic and not self.scanning:
+            newest = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+            self.scanning = self.create_subscription(LaserScan, self.scan_topic, self._on_scan, newest)
+        elif not on and self.scanning:
+            self.destroy_subscription(self.scanning)
+            self.scanning = None
+        self.last_scan, self.people, self.scan_at = None, np.empty((0, 2)), -math.inf
+
+    def _on_scan(self, msg):
+        if self.mount is None:
+            try:
+                self.mount = self.buffer.lookup_transform(self.base, msg.header.frame_id, Time()).transform
+            except (TransformException, AttributeError):            # not yet, or no goal runs any more
+                return
+        if self.goal is None and self.stands:
+            self.people, self.scan_at = self.stands[2].newcomers.look(read_scan(msg, measured_at(msg.header), self.mount)), time.monotonic()
+        # The one before: by now it is known where the robot was then.
+        elif self.last_scan and self.run and not self.leaving:
+            where = self._place(self.base, Time.from_msg(self.last_scan.header.stamp))
+            if where:
+                self.run.space.newcomers.on_way(read_scan(self.last_scan, measured_at(self.last_scan.header), self.mount), where)
+        self.last_scan = msg
+
     # ---- room for the arm ------------------------------------------------------------------------------------------
 
     def _tell_on_demand(self):
@@ -294,6 +327,10 @@ class TableNode(Node):
                 self.beside, self.looked_at = space.look(there, front, now=now), now
             self.beside.add(points, np.array(EYE))
             found, why = self.beside.space()
+            if found and self.scan_topic and now - self.scan_at > WATCHED:
+                found, why = None, "no present scan of the base: nobody sees who steps beside the robot"
+            elif found and found != (left := found.without(self.people)):
+                found, why = left, "ok, but somebody has stepped beside the robot"
         self.space_state_pub.publish(String(data=why or "ok"))
         if found:
             polygon = PolygonStamped(header=msg.header)
@@ -389,6 +426,7 @@ class TableNode(Node):
             if run.state == "stands at the table":
                 self._tell_the_surface(run.edge())
                 self.stands = where, run.errors(where)[0], run.space
+                run.space.newcomers.stand(where, now - OLD)
             why_not = NO_EDGE if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
             self._end(why_not if run.state == "gave up" else 0, run.why)
         elif self.leaving and 0 < self.goal.request.max_undocking_time < now - self.started:

@@ -16,6 +16,7 @@ import numpy as np
 
 from .edge import EYE
 from .obstacles import _seen_from
+from .scan import Newcomers
 
 CELL = 0.05                     # m
 NEAREST, WIDE = 0.30, 0.80      # m beside the robot's centre: up to there hang its arms, and further out it does not look
@@ -30,6 +31,8 @@ STANDS, ALONE = 0.10, 2.0       # share of the rays that must end in a place, an
 LOOKED = 0.90                   # share of the places in a slice that somebody must have seen before it counts as free
 BEHIND = 0.04                   # m that a ray must go on behind a place before that counts as free
 NOISE = 0.01                    # m by which it says less than it has measured
+PERSON, ENOUGH = 0.20, 0.61     # m from the legs of somebody to as far as his body and his arms reach, and m beside the robot's
+                                # centre with which its arm grasps as anywhere else (arm repository, contracts/flaeche.md)
 
 
 class Space(NamedTuple):
@@ -39,13 +42,33 @@ class Space(NamedTuple):
     front: float                # the edge of the table; closed doors beside it and their handles may stand out by up to STANDS_OUT
     back: float
 
+    def without(self, people):
+        """What is left of it where somebody has come. people: (n, 2) points of his legs in base_footprint.
+
+        Beside the robot it ends before him. If he stands behind the shoulders, and so near that this would be too little for the arm,
+        it reaches back less far instead: the arm may still work with its elbow close to it.
+        """
+        x, y = np.asarray(people, float).reshape(-1, 2).T
+        here, sides, back = (x < self.front) & (np.abs(y) < WIDE + PERSON), [self.left, self.right], self.back
+        for i, side in enumerate((y > 0, y <= 0)):
+            if not (here & side).any():
+                continue
+            ahead, aside = x[here & side].max(), np.abs(y[here & side]).min()
+            if ahead < -PERSON - CELL and aside - PERSON < ENOUGH:
+                back = min(back, float(-ahead - PERSON))
+            else:
+                sides[i] = min(sides[i], max(NEAREST, float(aside - PERSON)))
+        return Space(*sides, self.front, back)
+
 
 class SpaceBeside:
     def __init__(self):
         self.way, self.from_here = deque(maxlen=KEPT), 0        # (where the robot was, points, when); so many of them from the last place
+        self.newcomers = Newcomers()                            # what the small LiDAR in the base has seen on the same way
 
     def forget(self):
         self.way.clear()
+        self.newcomers = Newcomers()
 
     def on_way(self, points, where, at=0.0):
         """A cloud from the way to the table. where: (x, y, yaw) in the odometry frame. at: s, when it came."""

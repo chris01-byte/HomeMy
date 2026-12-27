@@ -220,6 +220,7 @@ class VirtualRobot:
         self.track, self.waiting = [(0.0, x, 0.0, 0.0)], deque()
         self.next_command = self.next_wheels = self.wheels_at = 0.0
         self.on_surroundings = None                 # called with (time, points, position) of every cloud
+        self.on_scan = None                         # called with (scan, position) of every scan
 
     def move_arms(self, angles, holding=(), held=None):
         """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost."""
@@ -290,6 +291,8 @@ class VirtualRobot:
             _, scan = self.scans.popleft()
             for view in (self.filter.scan, self.plane):
                 view.update(scan, self._known(scan.stamp))
+            if self.on_scan:
+                self.on_scan(scan, self._known(scan.stamp))
 
     def _sense(self):
         self._look_around()

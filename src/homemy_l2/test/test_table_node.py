@@ -23,7 +23,7 @@ try:
     from rclpy.node import Node
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
-    from sensor_msgs.msg import PointCloud2
+    from sensor_msgs.msg import LaserScan, PointCloud2
     from std_msgs.msg import Bool, Header, String
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
@@ -31,7 +31,7 @@ except ImportError:
 
 from homemy_l2 import filter_node, table_node
 from homemy_l2.approach import Seen
-from homemy_l2.drive import VirtualRobot
+from homemy_l2.drive import SCANNER, VirtualRobot
 from homemy_l2.driver_node import to_stamp
 from homemy_l2.edge_node import SURFACE, SURFACE_QOS
 from homemy_l2.filter_node import cloud_message, seconds
@@ -39,6 +39,8 @@ from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, room, table
 from test_edge import clouds
+from test_newcomers import come as watched
+from test_newcomers import person, scan
 from test_space import STAND, at, beside, come
 
 SMOOTHED = (0.12, 0.05, 0.25), (0.12, 0.30, 0.30, 0.60)     # velocity_smoother in nav2.yaml: speeds, and how fast they change
@@ -128,6 +130,13 @@ def caller(tmp_path):
     gc.collect()
 
 
+def laser(seen, stamp):
+    """A scan as the topic scan_masked delivers it."""
+    msg = LaserScan(angle_min=seen.angle_min, angle_increment=seen.increment, range_min=0.02, range_max=25.0, ranges=seen.ranges.tolist())
+    msg.header.frame_id, msg.header.stamp = "laser", to_stamp(stamp)
+    return msg
+
+
 def drive(caller, robot, monkeypatch, kind, limit, **goal):
     """One goal in the time of the virtual robot, which stands in for sensors, protection, and drive."""
 
@@ -147,6 +156,10 @@ def drive(caller, robot, monkeypatch, kind, limit, **goal):
             caller.position(*where, 1.8e9 + stamp, lambda m: node.buffer.set_transform(m, "wheels"))
             node._on_cloud(cloud_message(points, "base_footprint", to_stamp(1.8e9 + stamp)))
 
+    mount = TransformStamped(child_frame_id="laser")
+    mount.header.frame_id, mount.transform.rotation.w = "base_footprint", 1.0
+    mount.transform.translation.x, mount.transform.translation.y, mount.transform.translation.z = SCANNER
+    node.mount, robot.on_scan = mount.transform, lambda seen, where: node.goal and node._on_scan(laser(seen, 1.8e9 + seen.stamp))
     robot.on_surroundings, end, fastest = surroundings, robot.now + limit, [0.0, 0.0]
     while node.goal and robot.now < end:
         caller.position(*robot.believed, 1.8e9 + robot.now, lambda m: node.buffer.set_transform(m, "wheels"))
@@ -180,6 +193,12 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     assert robot.y == pytest.approx(0.1, abs=0.05) and speeds[1] < 0.125 and not robot.latch.closed
     c.spin(lambda: c.states[-1].startswith("stands at the table") and {f.state for f in c.feedback} == {table_node.LOOKS, table_node.DRIVES})
     assert c.file.exists()
+    # On the way the small LiDAR has seen where nothing stood. Whoever steps beside the robot now is new.
+    newcomers = c.node.stands[2].newcomers
+    assert len(newcomers.way) > 12 and not len(newcomers.look(robot.scanner.scan(robot._world(), robot.now)))
+    robot.place(world, Boxes(world + person(robot.x - 0.05, robot.y - 0.65)))
+    assert newcomers.look(robot.scanner.scan(robot._world(), robot.now))[:, 1].max() < -0.4
+    robot.place(world, Boxes(world))
     # Whoever measures here for the arm hears which surface it is, and where.
     c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
     place = c.surfaces[-1].pose.position
@@ -318,25 +337,51 @@ def test_tells_the_arm_how_much_room_is_beside_the_robot(caller):
     c.me.create_subscription(String, "l2/table_space/state", lambda m: why.append(m.data), 10)
     c.spin(lambda: why and why[-1] == "stands at no table to which it has driven itself")
     way, now = come(scene, edge=(-1.0 + STAND, 0.0), when=time.monotonic()), clouds(at(-STAND, scene), number=8)
+    way.newcomers = watched(scene, edge=(-1.0 + STAND, 0.0))
     c.node.stands = (-1.0, 0.0, 0.0), STAND, way
+    c.node._watch(True)
+    mount = TransformStamped(child_frame_id="laser")
+    mount.header.frame_id, mount.transform.rotation.w = "base_footprint", 1.0
+    mount.transform.translation.x, mount.transform.translation.y, mount.transform.translation.z = SCANNER
+    c.fixed.sendTransform(mount)
     pub, asked = c.me.create_publisher(PointCloud2, "l2/surroundings", 5), time.time()
+    scans = c.me.create_publisher(LaserScan, "scan_masked", 5)
     c.me.create_subscription(PolygonStamped, "l2/table_space", told.append, 10)
-    c.spin(pub.get_subscription_count)
+    c.spin(lambda: pub.get_subscription_count() and scans.get_subscription_count())
 
-    def look(x, number):
-        """So many clouds, the robot standing at x."""
+    def look(x, number, people=()):
+        """So many clouds and scans, the robot standing at x. people: legs beside it; None: the small LiDAR has failed."""
         for points in (now * 3)[:number]:
             stamp = time.time()
             c.position(x, 0.0, 0.0, stamp)
+            if people is not None:
+                scans.publish(laser(scan(scene + list(people), -STAND, 0.0), stamp))
             pub.publish(cloud_message(points, "base_footprint", to_stamp(stamp)))
             end = time.monotonic() + 0.06
             c.spin(lambda: time.monotonic() > end, odometry=False)
+
+    def corners():
+        return [(p.x, p.y) for p in told[-1].polygon.points]
 
     look(-1.0, 12)
     assert len(told) >= 3 and why[-1] == "ok" and all(seconds(m.header.stamp) >= asked and m.header.frame_id == "base_footprint" for m in told)
     x, y = zip(*((p.x, p.y) for p in told[-1].polygon.points))
     assert len(x) == 4 and max(y) == pytest.approx(0.80) and 0.52 < -min(y) <= 0.55
     assert max(x) == pytest.approx(STAND) and min(x) == pytest.approx(-0.51, abs=0.03)
+    # Somebody steps to its left and goes away again. Then the small LiDAR fails, and nobody would see that any more.
+    look(-1.0, 8, person(-STAND - 0.05, 0.75, 90))
+    assert why[-1] == "ok, but somebody has stepped beside the robot" and 0.40 < max(y for _, y in corners()) < 0.60
+    assert min(y for _, y in corners()) == pytest.approx(min(y), abs=0.02) and min(x for x, _ in corners()) == pytest.approx(min(x), abs=0.03)
+    for i in range(1, 7):
+        look(-1.0, 1, person(-STAND - 0.05, 0.75 + 0.2 * i, 90))
+    look(-1.0, 5)
+    assert why[-1] == "ok" and max(y for _, y in corners()) == pytest.approx(0.80)
+    c.node.scan_at -= 2
+    before = len(told)
+    look(-1.0, 4, None)
+    assert "nobody sees who steps beside" in why[-1] and len(told) <= before + 1
+    look(-1.0, 6)
+    assert why[-1] == "ok"
     seen, before = list(way.way), len(told)
     way.way.clear()
     way.way.extend((where, points, when - 400) for where, points, when in seen)     # after more than 5 minutes that counts no more,
