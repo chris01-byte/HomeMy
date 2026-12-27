@@ -19,7 +19,7 @@ from homemy_mission.mission_core import PROGRAM_HINT, REJECTED_HINT             
 from homemy_mission.mission_node import LEAVE_S, MissionManager      # noqa: E402
 
 DONE, FAILED, UNKNOWN = GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_ABORTED, GoalStatus.STATUS_UNKNOWN
-TABLE = {"command": "go_to_table", "room_id": "bad", "table": {"x": 1.5, "y": -2}, "arm": "links", "request_id": "r"}
+TABLE = {"command": "go_to_table", "room_id": "bad", "table": {"x": 1.5, "y": -2, "z": 0.62}, "arm": "links", "request_id": "r"}
 ROOM = {"command": "go_to_room", "room_id": "bad", "request_id": "r"}
 
 
@@ -126,7 +126,8 @@ def test_the_order_to_a_table_ends_when_the_robot_stands_there_and_the_arm_can_w
         r.later(0.1)
     assert (node.nav.goals[0].pose.pose.position.x, node.nav.goals[0].pose.pose.position.y) == (0.5, -2.0)
     [goal] = node.approach.goals
-    assert (goal.dock_pose.pose.position.x, goal.dock_pose.pose.position.y, goal.dock_type) == (1.5, -2.0, "links")
+    place = goal.dock_pose.pose.position
+    assert (place.x, place.y, place.z, goal.dock_type) == (1.5, -2.0, 0.62, "links")
     assert goal.dock_pose.header.frame_id == "map" and not goal.use_dock_id and not goal.navigate_to_staging_pose
     node.approach.accept()
     r.later(30.0)

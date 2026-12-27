@@ -327,9 +327,10 @@ class MissionManager(Node):
         if mission.step == LEAVE:
             client, goal = self.leave, UndockRobot.Goal(max_undocking_time=LEAVE_S)
         elif mission.step == APPROACH:
-            x, y, arm = mission.table
+            x, y, height, arm = mission.table
             client, goal = self.approach, DockRobot.Goal(use_dock_id=False, navigate_to_staging_pose=False, dock_type=arm)
             self._on_map(goal.dock_pose, x, y)
+            goal.dock_pose.pose.position.z = height         # in a shelf this says which board
         else:
             client, goal = self.nav, NavigateToPose.Goal(behavior_tree=self.bt_xml)
             self._on_map(goal.pose, *mission.goal)

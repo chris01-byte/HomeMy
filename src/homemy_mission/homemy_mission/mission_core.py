@@ -63,18 +63,18 @@ class MissionCommand:
     request_id: str
     room_id: Optional[str] = None
     room_name: Optional[str] = None
-    table: Optional[tuple] = None       # x, y on the table in the map frame, and the arm that shall reach it, "" for none
+    table: Optional[tuple] = None       # x, y on the table in the map frame, how high its surface is (0: nobody knows), and the arm, "" for none
     start: Optional[tuple] = None       # x, y, yaw from where it goes to the table, None: the goal of the room
 
 
-def parse_numbers(payload: dict, field_name: str, names: tuple, request_id: str) -> tuple:
+def parse_numbers(payload: dict, field_name: str, names: tuple, request_id: str, optional: tuple = ()) -> tuple:
     numbers = payload.get(field_name)
-    if not isinstance(numbers, dict) or set(numbers) != set(names):
-        raise CommandError(f"{field_name} needs {', '.join(names)}", request_id)
+    if not isinstance(numbers, dict) or not set(names) <= set(numbers) <= {*names, *optional}:
+        raise CommandError(f"{field_name} needs {', '.join(names)}" + "".join(f", perhaps {name}" for name in optional), request_id)
     for value in numbers.values():
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
             raise CommandError(f"{field_name} must have finite numbers", request_id)
-    return tuple(float(numbers[name]) for name in names)
+    return tuple(float(numbers.get(name, 0.0)) for name in (*names, *optional))
 
 
 def parse_command(text: str) -> MissionCommand:
@@ -109,7 +109,7 @@ def parse_command(text: str) -> MissionCommand:
             arm = payload.get("arm", "")
             if arm not in ("", *ARMS):
                 raise CommandError("arm must be rechts or links", request_id)
-            table = (*parse_numbers(payload, "table", ("x", "y"), request_id), arm)
+            table = (*parse_numbers(payload, "table", ("x", "y"), request_id, optional=("z",)), arm)
             if "start" in payload:
                 start = parse_numbers(payload, "start", ("x", "y", "yaw"), request_id)
         return MissionCommand(command, request_id, room_id=room_id, room_name=room, table=table, start=start)

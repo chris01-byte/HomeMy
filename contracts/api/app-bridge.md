@@ -149,12 +149,12 @@ V1 knows two missions. **Drive to a room:** the robot drives to the room's store
 
 ```json
 {"command": "go_to_room", "room_id": "kueche", "request_id": "ios-go-1"}
-{"command": "go_to_table", "room_id": "kueche", "table": {"x": 1.5, "y": -2.0}, "start": {"x": 1.8, "y": -3.0, "yaw": 1.57}, "arm": "links", "request_id": "tool-1"}
+{"command": "go_to_table", "room_id": "kueche", "table": {"x": 1.5, "y": -2.0, "z": 0.75}, "start": {"x": 1.8, "y": -3.0, "yaw": 1.57}, "arm": "links", "request_id": "tool-1"}
 {"command": "cancel", "request_id": "ios-cancel-2"}
 ```
 
 - `go_to_room` names a room of the room overlay by `room_id` (or, for tools, by `room` name). The room must have a navigation goal.
-- `go_to_table` also names a place on the table, in metres in the map frame, and optionally the arm that shall reach it, `rechts` or `links`. `start` says where the robot drives first: in front of the table, 0.85 to 1.30 m from its edge and at most 25 cm beside the line on which it will stand (an arm works 31 cm beside the middle of the robot). Without `start` it is the navigation goal of the room.
+- `go_to_table` also names a place on the table, in metres in the map frame. Its `z` is optional: how high the surface is on which the object stands, above the floor, right to 5 cm, not the height of the object. In a shelf or an open cupboard it says which board and has to be there; without it the surface that shows best counts, and in 34 of 420 calculated cases that was the wrong board (L2 session, 2026-12-27). Outside 0.50 to 0.98 m the mission ends as `table_no_edge`. It also names, optionally, the arm that shall reach the place, `rechts` or `links`. `start` says where the robot drives first: in front of the table, 0.85 to 1.30 m from its edge and at most 25 cm beside the line on which it will stand (an arm works 31 cm beside the middle of the robot). Without `start` it is the navigation goal of the room.
 - `cancel` ends the running mission. It is always accepted and idempotent. The app repeats it until the status no longer reports `running`, for at most four seconds. The app's stop button sends `cancel` as well as the mapping-mode `stop`.
 
 ### Status

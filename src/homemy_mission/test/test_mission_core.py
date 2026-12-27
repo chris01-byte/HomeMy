@@ -304,11 +304,13 @@ def test_an_order_to_a_table_names_a_place_on_it_and_perhaps_an_arm():
     def order(**more):
         return parse_command(json.dumps({"command": "go_to_table", "room_id": "a", "request_id": "r", **more}))
 
-    assert order(table={"x": 1, "y": -2.5}).table == (1.0, -2.5, "")
-    assert order(table={"x": 1, "y": 2}, arm="rechts").table == (1.0, 2.0, "rechts")
+    assert order(table={"x": 1, "y": -2.5}).table == (1.0, -2.5, 0.0, "")               # 0: nobody knows how high it is
+    assert order(table={"x": 1, "y": 2}, arm="rechts").table == (1.0, 2.0, 0.0, "rechts")
+    assert order(table={"x": 1, "y": 2, "z": 0.62}).table == (1.0, 2.0, 0.62, "")       # a board in a shelf
     assert order(table={"x": 1, "y": 2}).start is None
     assert order(table={"x": 1, "y": 2}, start={"x": 0, "y": 1, "yaw": 1.5}).start == (0.0, 1.0, 1.5)
-    for wrong in ({}, {"table": {"x": 1, "y": 2}, "start": {"x": 0, "y": 1}}, {"table": {"x": 1, "y": 2}, "start": None}, {"table": [1, 2]}, {"table": {"x": 1}}, {"table": {"x": 1, "y": "2"}}, {"table": {"x": 1, "y": True}},
+    for wrong in ({}, {"table": {"x": 1, "y": 2, "z": None}}, {"table": {"x": 1, "y": 2, "z": 0.7, "w": 1}}, {"table": {"x": 1, "z": 0.7}},
+                  {"table": {"x": 1, "y": 2}, "start": {"x": 0, "y": 1, "yaw": 0, "z": 1}}, {"table": {"x": 1, "y": 2}, "start": {"x": 0, "y": 1}}, {"table": {"x": 1, "y": 2}, "start": None}, {"table": [1, 2]}, {"table": {"x": 1}}, {"table": {"x": 1, "y": "2"}}, {"table": {"x": 1, "y": True}},
                   {"table": {"x": 1, "y": 2}, "arm": "left"}, {"table": {"x": 1, "y": 2}, "speed": 1}):
         with pytest.raises(CommandError):
             order(**wrong)

@@ -690,7 +690,8 @@ def an_tisch(f, args, name, frist):
     def karte(x, y):
         return dict(zip("xy", (round(v, 3) for v in f.zu_karte(x, y))))
 
-    f.befehl("mission", command="go_to_table", room_id=tisch["raum"], table=karte(x, y), arm=tisch["arm"],
+    stelle = dict(karte(x, y), **({"z": tisch["hoehe"]} if "hoehe" in tisch else {}))       # im Regal sagt die Höhe, welches Fach
+    f.befehl("mission", command="go_to_table", room_id=tisch["raum"], table=stelle, arm=tisch["arm"],
              start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
     if not zu_ende(f, frist, tisch["titel"], (sx, sy)):
         return an_tisch(f, args, name, frist)
