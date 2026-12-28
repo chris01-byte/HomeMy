@@ -276,11 +276,11 @@ def test_the_tape_counts_and_not_what_the_l2_says(stands, wrong):
 
 
 def test_a_number_that_cannot_be_is_asked_again():
-    result, helper, _ = lead("Tisch, Start daneben und schief", Toy(stands=(0.0, 0.0)),
-                             **{"gerade nach vorn": ["einen Meter", "1,05"], "nur die Zahl": ["120"], "65 bis 110": ["1", "100 cm"], "10 cm links": ["41"],
+    result, helper, toy = lead("Tisch, Start daneben und schief", Toy(stands=(0.0, 0.0)),
+                             **{"gerade nach vorn": ["einen Meter", "100 cm"], "nur die Zahl": ["1,05"], "10 bis 500": ["120"], "10 cm links": ["41"],
                                 "Der L2 meint": ["14,0"]})
     assert result.good and "Der L2 meint 14,0 cm. Stimmt deine Zahl? (ja, sonst die richtige)" in helper.asked
-    assert sum("65 bis 110" in text for text in helper.asked) == 2
+    assert sum("65 bis 110" in text for text in helper.told) == 1 and toy.orders.count("Küche") == 2          # it went there once more
 
 
 def test_a_narrow_kitchen_is_wide_enough_to_drive_to_its_table():
