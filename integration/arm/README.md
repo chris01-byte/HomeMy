@@ -24,7 +24,7 @@ source ~/homemy_arm_ws/install/setup.bash
 
 Then build HomeMy as usual. Building starts nothing. The driver of the motors, `ros-jazzy-robstride-ros2-control`, comes from the ROS packages.
 
-## What HomeMy Gives the Arm
+## What HomeMy and the Arm Tell Each Other
 
 | What | How |
 | --- | --- |
@@ -33,6 +33,7 @@ Then build HomeMy as usual. Building starts nothing. The driver of the motors, `
 | The measured edge of the table or counter | remap the arm's `flaeche/kante` to `l2/table_edge` |
 | How much room is beside the robot in front of it | remap the arm's `flaeche/platz` to `l2/table_space`; without it the arm stays still |
 | The arm's report after each grasp | remap the arm's `arm/griff` to `/homemy/arm/grasp_json` |
+| Whether the arm may keep its power when the computer fails | name the topic of each arm in `arms_free_topics` of `pmu_bridge`, so far `/arm/frei`; the second arm will need a namespace of its own. Without it no arm counts as free |
 
 One thing HomeMy takes from the arm: how far from a surface the robot stands. `table_approach` reads `roboterarm_planning/standplatz.py`, so HomeMy has to be built on top of the arm's workspace as above. Without the package it stands 0.28 m from every table, refuses what is higher than 0.79 m, and says so in its log when it starts.
 
