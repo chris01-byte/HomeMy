@@ -15,7 +15,7 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | --- | --- | --- |
 | `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, as far from its edge as the arm needs for this height and this place: 0.28 m at a table, up to 0.43 m at a worktop, 3 cm closer or 2 cm further at most |
 | `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none. If something behind the robot leaves no more room, such a table counts as left from 0.47 m on, enough to turn with hanging arms. Once it has succeeded the table is forgotten |
-| `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
+| `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words; from the first stop on also how far from the edge it wants to stand: `creeps to the table: shall stand 28 cm from it` |
 | `/table_approach/surface` | `geometry_msgs/PoseStamped` in `odom`, latched | the surface at which the robot stands or that it has left last: a point of its edge, z its measured height. Empty frame: none. `l2/table_edge` then measures only this one, so that in a shelf the arm gets the same board |
 | `/l2/table_space` | `geometry_msgs/PolygonStamped` in `base_footprint`, while the robot stands there and somebody listens | how much room the arms have beside the robot, see below; the arm's `flaeche/platz` |
 | `/l2/table_space/state` | `std_msgs/String`, the same | `ok`, `ok, but somebody has stepped beside the robot`, or why nothing is said about the room |

@@ -467,7 +467,7 @@ class TableApproach:
             return self._again(now, distance, f"{100 * beside:.0f} cm beside the line")
         if not square:
             return self._again(now, distance, "not square to the edge")
-        return self._go("creeps to the table", now)
+        return self._go("creeps to the table", now, f"shall stand {100 * self.stand:.0f} cm from it")
 
     def _may_stand(self, distance):
         """Is it near enough to the edge? Also a little too far away if the arm reaches the object from there as well: a shoe on the

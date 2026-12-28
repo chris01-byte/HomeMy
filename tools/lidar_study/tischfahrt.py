@@ -207,7 +207,7 @@ def tisch(f, args):
     getan = []
 
     def stoere():
-        kriecht = a.zustand == "creeps to the table" and vor_der_kante(f)[0] < 0.42
+        kriecht = a.zustand.startswith("creeps to the table") and vor_der_kante(f)[0] < 0.42
         if kriecht and not getan and args.fall == "nothalt":
             getan.append(rek.ereignis("Not-Halt gedrückt. Der Auftrag endet."))
             set_parameter(f.stack, "lifecycle_bridge", "estop_pressed", True)
