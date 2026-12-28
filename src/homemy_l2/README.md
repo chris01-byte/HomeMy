@@ -35,6 +35,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `measure.py` | commissioning stage D2: noise, detection, floor, table edge, endurance, and a report |
 | `faults.py`, `faults_node.py` | commissioning stage D3: leads a person through forced faults and judges the protection |
 | `stops.py`, `stops_node.py` | commissioning stage D4: listens while a person drives by hand, and measures how the robot stops; then the person keeps the pad pressed towards obstacles, and the protection has to stop the robot |
+| `tables.py`, `tables_node.py` | after stage D5: leads a person through the first drives to a table, a worktop, a shelf, and a cupboard. It gives the orders of the app, each one after a "ja", and judges by the tape measure |
 | `check.py` | checks connection and data stream, in German |
 | `cli.py` | German command line |
 
@@ -305,6 +306,7 @@ python3 -m homemy_l2 messen bericht                    # results of stage D2 and
 python3 -m homemy_l2 fehler                            # stage D3: force faults, motors without power; needs ROS 2, starts the programs itself
 python3 -m homemy_l2 fahrt bremse                      # stage D4: measure the brake while somebody drives by hand; needs ROS 2, only listens
 python3 -m homemy_l2 fahrt hindernisse                 # stage D4: a person drives towards obstacles, the protection stops the robot; motors on
+python3 -m homemy_l2 fahrt tisch                       # after D5: the first drives to tables, each after a "ja"; the robot's software runs, motors on
 python3 -m homemy_l2 modus                             # read the work mode of a real L2; driver off
 ```
 
