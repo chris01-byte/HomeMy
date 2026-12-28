@@ -37,7 +37,7 @@ from scipy.spatial import cKDTree
 
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
-from homemy_navigation.way_off import KEEPS, Room, SIDES, SWEEP, can_turn, moved, towards, way_off
+from homemy_navigation.way_off import KEEPS, Room, SIDES, SWEEP, UP_THERE, can_turn, moved, towards, way_off
 
 
 @dataclass(frozen=True)
@@ -723,15 +723,37 @@ def leaf_behind(door: Door, key: tuple, jut: Jut, scan: np.ndarray) -> bool:
     return np.count_nonzero((q[:, 0] > jut.begin - 0.05) & (q[:, 0] < jut.end + 0.05) & (q[:, 1] > jut.tip + 0.025) & (q[:, 1] < jut.tip + 0.09)) >= 3
 
 
-def where_handles_are(door: Door, scan: np.ndarray, limits: Limits, known: dict) -> np.ndarray:
+EYE = 0.0694             # m ahead of the axle: there the small LiDAR is (geometry.yaml)
+LEAF_LONGER = 0.06       # m: so much longer than the way beside it is wide is a leaf
+WHOLE = 0.11             # m: a jut shorter than that is only a piece of a handle. They are 11 to 14 cm long
+
+
+def where_a_leaf_ends(end: float, longest: float, along: np.ndarray, across: np.ndarray, bent: float, off: float, eye: np.ndarray) -> float:
+    """The free end of a leaf that the small LiDAR (eye) sees up to ``end``, m behind the wall. Its line is off + bent * along.
+
+    It is where the beams begin to pass it. One of the robot's own struts can hide the end, and then the leaf seemed 6 cm shorter than it is.
+    So the handle was supposed 8 cm too near to the wall, and the robot turned on the spot right beside the real one, 3 mm from it (whole
+    software, 2026-12-28). With no beam past it the leaf is as long as leaves are.
+    """
+
+    near, behind = off + bent * eye[0] - eye[1], across - off - bent * along                # m to its line: from the LiDAR, and from there on
+    if near <= 0.0:                                     # it looks at the back of the leaf
+        return end
+    beyond = behind > 0.05
+    past = np.sort(eye[0] + near / (near + behind[beyond]) * (along[beyond] - eye[0]))
+    past = past[past > end - 0.02]
+    return max(end, min(longest, float(past[2]) if len(past) > 2 else longest))             # one alone may be a point in the air
+
+
+def where_handles_are(door: Door, scan: np.ndarray, limits: Limits, known: dict, eye) -> np.ndarray:
     """The places of the handles on the open leaves beside the way that the small LiDAR sees, as points in the frame of the path.
 
     Near its free end every leaf has one. The L2 cannot show it while an arm of the robot is beside it: its filter leaves out what is within
-    5 cm of an arm. known: the juts that it has shown. There nothing is supposed, unless one stands out so little that it is only a part of
-    the handle. A wall goes on where a leaf ends.
+    5 cm of an arm. known: the juts that it has shown. There nothing is supposed, unless one is only a part of the handle, too short or
+    standing out too little. A wall goes on where a leaf ends. eye: where the small LiDAR is.
     """
 
-    found, q = [np.empty((0, 2))], door.local(scan)
+    found, q, eye = [np.empty((0, 2))], door.local(scan), door.local([eye])[0]
     for direction in (-1, 1):
         for side in (-1, 1):
             along, across = (q * (direction, side)).T
@@ -745,8 +767,11 @@ def where_handles_are(door: Door, scan: np.ndarray, limits: Limits, known: dict)
                 there = np.sort(along[leaf])
                 gaps = np.flatnonzero(np.diff(there) > 0.15) if len(there) else np.zeros(1, dtype=int)
                 end = there[gaps[0] if len(gaps) else -1] if len(there) else 0.0
-                at = np.arange(end - 0.20, end - 0.02, 0.02)
-                shown = (direction, side) in known and known[direction, side].tip < off + bent * (end - 0.11) - limits.handle + 0.01
+                if end > 0.50:                          # in front of the opening it begins at the wall, behind it where the post ends
+                    longest = (there[0] if direction > 0 else 0.0) + door.width + LEAF_LONGER
+                    end = where_a_leaf_ends(end, longest, along, across, bent, off, eye * (direction, side))
+                at, jut = np.arange(end - 0.20, end - 0.02, 0.005), known.get((direction, side))
+                shown = jut is not None and jut.end - jut.begin > WHOLE and jut.tip < off + bent * (end - 0.11) - limits.handle + 0.01
                 if len(there) and there[0] < 0.30 and 0.50 < end < limits.furthest and abs(bent) < 0.20 and not shown:
                     found.append(door.world(direction * at, side * (off + bent * at - limits.handle - 0.005)).T)
     return np.vstack(found)
@@ -771,11 +796,12 @@ def outermost(old: float, new: float) -> float:
     return old + (0.6 if new < old else 0.1) * (new - old)
 
 
-def jut_points(door: Door, out: dict) -> np.ndarray:
-    """The juts as points in the frame of the path."""
+def jut_points(door: Door, out: dict, apart: float = 0.02, longer: float = 0.0) -> np.ndarray:
+    """The juts as points in the frame of the path, so far apart, and each jut so much longer at both ends."""
 
     return np.array([door.world(direction * away, side * across) for (direction, side), jut in out.items()
-                     for away in np.arange(jut.begin, jut.end + 0.021, 0.02) for across in (jut.tip, jut.tip + 0.03)]).reshape(-1, 2)
+                     for away in np.arange(jut.begin - longer, jut.end + longer + apart + 0.001, apart)
+                     for across in (jut.tip, jut.tip + 0.03)]).reshape(-1, 2)
 
 
 def not_reached(door: Door, out: dict, obstacles: np.ndarray, limits: Limits, depth: float) -> frozenset:
@@ -2178,7 +2204,8 @@ class DoorPath:
         """
 
         doors = [p for p in [*self.passages, *self.behind] if p.seen is not None and math.hypot(p.seen.x - robot[0], p.seen.y - robot[1]) < 1.5]
-        points = np.vstack([np.empty((0, 2)), *(where_handles_are(p.seen, scan, self.limits, p.beside(self.limits)) for p in doors)])
+        eye = robot[0] + EYE * math.cos(robot[2]), robot[1] + EYE * math.sin(robot[2])
+        points = np.vstack([np.empty((0, 2)), *(where_handles_are(p.seen, scan, self.limits, p.beside(self.limits), eye) for p in doors)])
         turned = np.array([[math.cos(robot[2]), -math.sin(robot[2])], [math.sin(robot[2]), math.cos(robot[2])]])
         (ahead, aside), (begin, end) = ((points - robot[:2]) @ turned).T, self.limits.arms
         return points[(ahead < -end - 0.01) | (ahead > -begin + 0.01) | (np.abs(aside) > self.limits.half_width + 0.01)]
@@ -2305,11 +2332,14 @@ class DoorPath:
             return path
         seen, on_its_line = np.vstack([scan, more, self._handles_near(robot, scan)]), self.side_margin(robot) is not None
         if on_its_line:                                 # the line leads round the handles of its door, but where it turns they are in its way
-            seen = np.vstack([seen, *(jut_points(p.seen, p.beside(self.limits)) for p in self.passages if p.seen is not None and not p.passed),
-                              self._perhaps_handles(robot, scan)])
+            # The L2 knows the end of a handle to a centimetre. 2 cm apart, a corner of an arm would pass between two points.
+            handles = np.vstack([*(jut_points(p.seen, p.beside(self.limits), 0.005, 0.01)
+                                   for p in self.passages if p.seen is not None and not p.passed), self._perhaps_handles(robot, scan)])
             self.off = None
-            if (ahead := self._ahead_and_then_turn(path, robot, seen)) is not None:
-                path, self.creeps, self.clear, self.precise, self.inside = ahead, True, True, True, True
+            if (way := self._ahead_and_then_turn(path, robot, seen, handles)) is not None:
+                path, goes_on = way
+                if goes_on:
+                    self.creeps, self.clear, self.precise, self.inside = True, True, True, True
             return path
         path = self._out_of_here(path, robot, seen)
         self.clear = self.clear and math.dist(path[-1], robot[:2]) > 0.20   # at its end it stands because it has come there, or waits for a door
@@ -2373,38 +2403,51 @@ class DoorPath:
             return False
         return abs(float(towards(np.array([robot], dtype=float), path, 0.20)[0])) > math.radians(45.0)
 
-    def _ahead_and_then_turn(self, path: np.ndarray, robot, seen: np.ndarray) -> Optional[np.ndarray]:
-        """Straight on for a few centimetres, if an arm has more room there to turn towards the path than here. None: it may turn here.
+    def _ahead_and_then_turn(self, path: np.ndarray, robot, seen: np.ndarray, handles: np.ndarray) -> Optional[Tuple[np.ndarray, bool]]:
+        """(straight on for a few centimetres, True), if an arm has more room there to turn towards the path than here. (the path, False): it
+        turns here, away from a leaf, and all the way. None: the path as it is.
 
         In front of a narrow door the robot stands straight, so nobody looked whether it may turn. Somebody had rolled it back and askew beside
         the handle of the open leaf, and turning on the spot an arm passed that at 3 to 5 mm; 5 cm further on there are 27 mm (whole software,
-        2026-12-26). Only what is better than turning here counts: the L2 knows the end of a handle to a centimetre.
+        2026-12-26). Only what is better than turning here counts: the L2 knows the end of a handle to a centimetre. A turn that leaves it three
+        quarters of the room that it has where it stands is good enough. handles: 1 m above the floor, over the base plate.
         """
+
+        def least(poses: np.ndarray) -> float:
+            return min(float(room.parts(poses).min()), float(beside.at(poses, UP_THERE).min()))
 
         def turning(at: np.ndarray) -> float:
             """The least room while it turns there towards its path, a little too far, and then begins to go on."""
 
             turn = float(towards(at, path, 0.20)[0])
             turn += math.copysign(0.05, turn)
-            turned = np.vstack([moved(at, turn * share, 0.0, 0.0) for share in np.linspace(0.0, 1.0, 2 + int(abs(turn) / 0.04))])
-            return float(room.parts(np.vstack([turned, moved(turned[-1:], 0.0, 0.04, 0.0)])).min())
+            # Fine enough that no corner of an arm gets past the handle between two of the poses.
+            turned = np.vstack([moved(at, turn * share, 0.0, 0.0) for share in np.linspace(0.0, 1.0, 2 + int(abs(turn) / 0.01))])
+            return least(np.vstack([turned, moved(turned[-1:], 0.0, 0.04, 0.0)]))
 
         here = np.array([robot], dtype=float)
-        if abs(towards(here, path, 0.20)[0]) < 0.10 or clearance(here[:, :2], seen) > SWEEP + 0.03:
+        if abs(towards(here, path, 0.20)[0]) < 0.10 or clearance(here[:, :2], np.vstack([seen, handles])) > SWEEP + 0.03:
             return None
-        room = Room(seen, *robot[:2])
-        best, far, free = turning(here), None, math.inf
-        if best > 0.03:                                 # as everywhere else
-            return None
+        room, beside = Room(seen, *robot[:2]), Room(handles, *robot[:2])
+        best, far, free, stands = turning(here), None, math.inf, least(here)
         for step in np.arange(0.01, 0.121, 0.01):
             on = moved(here, 0.0, step, 0.0)
-            free = min(free, float(room.parts(on).min()))
-            if free < best + 0.003:
+            room_on = least(on)
+            free = min(free, math.inf if room_on > stands - 0.003 else room_on)     # no narrower than where it already stands
+            if best > min(0.03, 0.75 * stands) or free < best + 0.003:              # 3 cm are enough, as everywhere else
                 break
             if min(free, turning(on)) > best + 0.003:
                 best, far = min(free, turning(on)), step
-        # The controller calls a goal reached 0.15 m before it.
-        return None if far is None else here[0, :2] + np.linspace(0.0, far + 0.15, 6)[:, None] * (math.cos(robot[2]), math.sin(robot[2]))
+        if far is not None:                             # the controller calls a goal reached 0.15 m before it
+            return here[0, :2] + np.linspace(0.0, far + 0.15, 6)[:, None] * (math.cos(robot[2]), math.sin(robot[2])), True
+        # The controller ends a turn 6 degrees too early (Door in nav2.yaml) and takes the rest while it drives. Away from a leaf that led an arm
+        # to 18 mm from it, and there the noise of the small LiDAR kept the motion gate shut, for a minute (whole software, 2026-12-28).
+        turn, away = float(towards(here, path, 0.20)[0]), np.hypot(*(path - here[0, :2]).T)
+        yaw, later = robot[2] + turn + math.copysign(0.09, turn), path[(np.arange(len(path)) > away.argmin()) & (away > 0.35)]
+        aside = (handles - here[0, :2]) @ (-math.sin(robot[2]), math.cos(robot[2]))                 # > 0: the leaf is on its left
+        if not len(later) or not len(handles) or np.median(aside) * turn > 0.0:
+            return None
+        return np.vstack([here[0, :2] + np.linspace(0.0, 0.25, 6)[:, None] * (math.cos(yaw), math.sin(yaw)), later]), False
 
     def _out_of_here(self, path: np.ndarray, robot, seen: np.ndarray) -> np.ndarray:
         """The path, or the next piece of the way out: a turn on the spot as far as there is room, or a curve forwards.
