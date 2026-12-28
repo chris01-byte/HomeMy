@@ -4,6 +4,8 @@ import pathlib
 
 import yaml
 
+from homemy_manual_drive.app_pad_node import LOOK_S
+
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = yaml.safe_load((PACKAGE / "config" / "manual_drive.yaml").read_text())
 LAUNCH = (PACKAGE / "launch" / "manual_drive.launch.py").read_text()
@@ -53,9 +55,25 @@ def test_a_held_direction_outlasts_the_gate_command_timeout():
     assert 1.0 / joy["autorepeat_rate"] < GATE["command_timeout_s"] / 2
 
 
-def test_the_profile_starts_joystick_teleop_and_watchdog():
-    assert LAUNCH.count("Node(") == 3
+def test_the_profile_starts_joystick_teleop_watchdog_and_the_pad_of_the_app():
+    assert LAUNCH.count("Node(") == 4
     assert 'package="joy"' in LAUNCH and 'package="teleop_twist_joy"' in LAUNCH and 'executable="controller_link"' in LAUNCH
+    assert 'executable="app_pad"' in LAUNCH
+
+
+def test_the_pad_of_the_app_has_the_slow_speed_only_and_everybody_listens_to_it():
+    pad, slow = CONFIG["app_pad"]["ros__parameters"], teleop()
+    assert (pad["linear_mps"], pad["angular_rps"]) == (slow["scale_linear"]["x"], slow["scale_angular"]["yaw"])
+    assert pad["command_topic"] == GATE["app_pad_topic"] == MODE["app_pad_topic"] != GATE.get("output_topic")
+    assert pad["link_topic"] == GATE["app_pad_link_topic"]
+
+
+def test_soon_after_the_last_word_of_the_phone_the_robot_is_told_to_stop():
+    """The owner was promised half a second, until the wheels stand. If the program is gone as well, it takes a little longer."""
+
+    pad, cycle = CONFIG["app_pad"]["ros__parameters"], 1.0 / GATE["publish_rate_hz"]
+    assert pad["timeout_s"] + LOOK_S + cycle <= 0.33
+    assert 2 * pad["publish_period_s"] < GATE["app_pad_timeout_s"] <= 0.2
 
 
 def test_as_delivered_nobody_drives_by_hand_without_a_controller_that_is_heard():

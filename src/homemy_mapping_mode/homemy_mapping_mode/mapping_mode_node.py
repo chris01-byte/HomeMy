@@ -9,11 +9,13 @@ publishes a velocity or any other motion command. Turning
 
 from __future__ import annotations
 
+import json
 import signal
 import time
 from typing import Optional
 
 import rclpy
+from geometry_msgs.msg import Twist
 from rclpy.clock import Clock, ClockType
 from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
@@ -35,6 +37,7 @@ from homemy_mapping_mode.mapping_mode_core import (
     block_reason_for_lifecycle,
     build_status,
     encode_status,
+    hint_for,
     parse_command,
 )
 
@@ -64,6 +67,9 @@ class MappingModeManager(Node):
         self.declare_parameter("new_map_topic", "/homemy/mapping_mode/new_map")     # and a new map is made of it
         self.declare_parameter("joy_topic", "/joy")
         self.declare_parameter("controller_link_topic", "")     # /homemy/controller/link, as for the motion gate
+        self.declare_parameter("app_pad_topic", "")             # /homemy/cmd_vel/app_pad, as for the motion gate
+        self.declare_parameter("gate_status_topic", "/homemy/motion_gate/status_json")
+        self.declare_parameter("gate_timeout_s", 1.5)
         self.declare_parameter("lifecycle_state_topic", "/homemy/lifecycle/state")
         self.declare_parameter("map_lost_topic", "/homemy/localization/map_lost")
         self.declare_parameter("auto_end_timeout_s", 300.0)
@@ -75,6 +81,7 @@ class MappingModeManager(Node):
 
         value = lambda name: self.get_parameter(name).value  # noqa: E731
         self.lifecycle_timeout_s = self._positive(value("lifecycle_timeout_s"), "lifecycle_timeout_s")
+        self.gate_timeout_s = self._positive(value("gate_timeout_s"), "gate_timeout_s")
         self.status_period_s = self._positive(value("status_period_s"), "status_period_s")
         tick_period_s = self._positive(value("tick_period_s"), "tick_period_s")
 
@@ -86,6 +93,8 @@ class MappingModeManager(Node):
         )
         self.lifecycle_state: Optional[str] = None
         self.lifecycle_received_at: Optional[float] = None
+        self.hint: Optional[str] = None
+        self.hint_heard_at = 0.0
         self.last_published_view: Optional[tuple] = None
         self.last_status_at = 0.0
 
@@ -96,6 +105,9 @@ class MappingModeManager(Node):
         self.create_subscription(Joy, value("joy_topic"), self._on_joy, qos_profile_sensor_data)
         if self.controller.with_link:
             self.create_subscription(Bool, value("controller_link_topic"), self._on_link, 10)
+        if value("app_pad_topic"):
+            self.create_subscription(Twist, value("app_pad_topic"), self._on_app_pad, 10)
+        self.create_subscription(String, value("gate_status_topic"), self._on_gate, LATCHED_QOS)
         self.create_subscription(
             String, value("lifecycle_state_topic"), self._on_lifecycle, LATCHED_QOS
         )
@@ -144,6 +156,19 @@ class MappingModeManager(Node):
         if self.controller.update(message.axes, message.buttons, now):
             self.mode.note_input(now)
 
+    def _on_app_pad(self, message: Twist) -> None:
+        if message.linear.x or message.angular.z:
+            self.mode.note_input(time.monotonic())
+
+    def _on_gate(self, message: String) -> None:
+        """Why the robot stands although somebody may drive: whoever holds the phone in the hand looks there."""
+
+        try:
+            self.hint = hint_for(json.loads(message.data).get("reasons"))
+        except (ValueError, AttributeError):
+            return
+        self.hint_heard_at = time.monotonic()
+
     def _on_command(self, message: String) -> None:
         now = time.monotonic()
         try:
@@ -190,7 +215,8 @@ class MappingModeManager(Node):
         now = time.monotonic()
         connected = self.controller.connected(now)
         block = block_reason_for_lifecycle(self._current_lifecycle(now))
-        view = (self.mode.state, connected, self.mode.last_end_reason, block)
+        hint = self.hint if now - self.hint_heard_at <= self.gate_timeout_s else None
+        view = (self.mode.state, connected, self.mode.last_end_reason, block, hint)
         changed = view != self.last_published_view
         periodic = now - self.last_status_at >= self.status_period_s
         if not (force or changed or periodic):
@@ -206,6 +232,7 @@ class MappingModeManager(Node):
             ok=ok,
             request_id=request_id,
             message=message,
+            hint=hint,
         )
         self.status_publisher.publish(String(data=encode_status(status)))
         self.active_publisher.publish(Bool(data=self.mode.active))

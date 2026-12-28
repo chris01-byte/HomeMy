@@ -19,6 +19,7 @@ def controller(monkeypatch):
     monkeypatch.setattr(sim_controller_node.time, "monotonic", lambda: node.clock)
     node.joy_pub.publish = lambda message: node.says.append(("joy", message.axes[7]))
     node.link_pub.publish = lambda message: node.says.append(("link", message.data))
+    node.app_pub.publish = lambda message: node.says.append(("app", json.loads(message.data)))
 
     def one_tick(**settings):
         node.set_parameters([Parameter(name, value=value) for name, value in settings.items()])
@@ -48,6 +49,15 @@ def test_after_the_supervision_timeout_linux_removes_the_controller(controller):
     assert controller.one_tick() == {"joy": 1.0, "link": False}
     controller.clock += 1.0
     assert controller.one_tick() == {}
+
+
+def test_with_the_app_nobody_touches_the_controller_and_what_the_network_held_back_comes_all_at_once(controller):
+    said = controller.one_tick(with_app=True)
+    assert set(said) == {"app"} and (said["app"]["drive"], said["app"]["turn"]) == (1, 0)
+    assert controller.one_tick(radio_lost=True) == {} and controller.one_tick(driving=False) == {}
+    controller.one_tick(radio_lost=False)
+    assert [press["drive"] for _, press in controller.says] == [1, 0, 0]
+    assert [press["at"] for _, press in controller.says] == sorted({press["at"] for _, press in controller.says})
 
 
 def test_a_person_is_given_another_way_while_it_runs(controller, tmp_path):

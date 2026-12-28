@@ -19,6 +19,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_drive_pad
 import mock_rosbridge as mock
 
 
@@ -268,6 +269,7 @@ class MappingModeMockTests(unittest.TestCase):
         'auto_end_remaining_s',
         'last_end_reason',
         'enable_block_reason',
+        'hint',
     }
     ENVELOPE_KEYS = {
         'schema_version', 'event', 'ok', 'request_id', 'message',
@@ -438,6 +440,31 @@ class MappingModeMockTests(unittest.TestCase):
         self.state.mapping_last_input = time.monotonic() - 21.0
         self.assertEqual(self.state.tick_mapping(), 'ended')
 
+    PRESS = {'session': 'ios-pad-1', 'at': 1.5, 'drive': 1, 'turn': 0}
+
+    def test_the_direction_pad_keeps_the_mode_alive_only_while_it_is_pressed_and_heard(self):
+        self.state.mapping_timeout_s = 20.0
+        self.command('drive', 'ios-mode-1')
+        self.state.controller_connected = False
+        for press, silent_for, ends in ((self.PRESS, 0.0, False), ({**self.PRESS, 'drive': 0}, 0.0, True), (self.PRESS, 1.0, True)):
+            self.command('drive', 'ios-mode-2')
+            self.assertTrue(self.state.press_drive_pad(press))
+            self.state.drive_pad_heard_at -= silent_for
+            self.state.mapping_last_input = time.monotonic() - 21.0
+            self.assertEqual(self.state.tick_mapping(), 'ended' if ends else None)
+
+    def test_the_direction_pad_says_only_which_way(self):
+        for bad in (None, [], {}, {**self.PRESS, 'speed': 1.0}, {**self.PRESS, 'drive': 2}, {**self.PRESS, 'turn': 0.5},
+                    {**self.PRESS, 'drive': True}, {**self.PRESS, 'at': -1.0}, {**self.PRESS, 'session': 'a b'}):
+            self.assertFalse(self.state.press_drive_pad(bad), bad)
+        self.assertEqual(self.state.drive_pad, (0, 0))
+
+    def test_the_app_learns_that_the_emergency_stop_is_pressed_only_while_somebody_drives(self):
+        self.state.estop_pressed = True
+        self.assertIsNone(self.state.mapping_mode_status()['mapping_mode']['hint'])
+        self.command('drive', 'ios-mode-1')
+        self.assertEqual(self.state.mapping_mode_status()['mapping_mode']['hint'], mock.ESTOP_HINT)
+
     def test_controller_input_keeps_mode_alive_and_grows_the_map(self):
         self.state.mapping_timeout_s = 20.0
         before_run = self.state.map_summary()['fingerprint']
@@ -476,6 +503,27 @@ class MappingModeMockTests(unittest.TestCase):
         self.assertEqual(mode['state'], 'off')
         self.assertEqual(mode['last_end_reason'], 'fault')
         self.assertFalse(self.state.end_mapping('fault'))
+
+
+class DrivePadCheckTests(unittest.TestCase):
+    """What the check of the simulated iPhone makes of the events of the mock."""
+
+    HELD = ((0.0, 1, 0), (1.6, 0, 0))
+    DRAGGED = ((3.0, 1, 0), (3.6, 1, 1), (3.7, 0, 1), (3.9, 0, 0))
+    ON_THE_MAP = ((6.0, 0, -1), (6.6, 0, 0))
+
+    def complaints(self, *presses):
+        events = [{'kind': 'mapping_mode_command', 'payload': {}, 'time': 0.0}]
+        events += [{'kind': 'drive_pad', 'payload': {'drive': drive, 'turn': turn}, 'time': at} for press in presses for at, drive, turn in press]
+        return list(check_drive_pad.complaints(events))
+
+    def test_what_the_finger_does_is_what_arrives(self):
+        self.assertEqual(self.complaints(self.HELD, self.DRAGGED, self.ON_THE_MAP), [])
+
+    def test_a_pad_that_sticks_or_loses_a_press_is_found(self):
+        for wrong in ((self.HELD, self.DRAGGED, self.ON_THE_MAP[:1]), (self.HELD, self.DRAGGED), (),
+                      (((0.0, 1, 0), (0.2, 0, 0)), self.DRAGGED, self.ON_THE_MAP), (self.HELD, self.HELD, self.ON_THE_MAP)):
+            self.assertTrue(self.complaints(*wrong), wrong)
 
 
 class MissionMockTests(unittest.TestCase):
@@ -720,6 +768,20 @@ class MappingModeWireTests(unittest.TestCase):
         self.assertEqual(stopped['event'], 'stop_result')
         self.assertEqual(stopped['mapping_mode']['state'], 'off')
         self.assertEqual(stopped['mapping_mode']['last_end_reason'], 'app_stop')
+
+    def test_the_direction_pad_over_websocket(self):
+        topic = mock.MAPPING_MODE_STATUS_TOPIC
+        for op, name in (('advertise', mock.DRIVE_PAD_TOPIC), ('subscribe', topic)):
+            self.client.send({'op': op, 'topic': name, 'type': 'std_msgs/String'})
+        for drive in (0, 1, 1):
+            self.client.send({'op': 'publish', 'topic': mock.DRIVE_PAD_TOPIC, 'msg': {
+                'data': json.dumps({'session': 'ios-pad-1', 'at': 1.0, 'drive': drive, 'turn': 0})}})
+        self.client.send({'op': 'publish', 'topic': mock.DRIVE_PAD_TOPIC, 'msg': {'data': '{kaputt'}})
+        self.publish_command('drive', 'ios-mode-1')         # everything before has been read when this is answered
+        self.client.receive_status(topic, lambda status: status['request_id'] == 'ios-mode-1')
+        self.assertEqual(mock.STATE.drive_pad, (1, 0))
+        kinds = [event['kind'] for event in mock.STATE.events if event['kind'].startswith('drive_pad')]
+        self.assertEqual(kinds[-2:], ['drive_pad', 'drive_pad_refused'])
 
     def test_malformed_command_is_refused_over_websocket(self):
         topic = mock.MAPPING_MODE_STATUS_TOPIC

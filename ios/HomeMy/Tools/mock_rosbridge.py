@@ -2,7 +2,8 @@
 """Small dependency-free rosbridge mock for the HomeMy app.
 
 It implements contracts/api/app-bridge.md with synthetic data only: mapping
-mode, the stop request, a live test map, the map store, and the room overlay.
+mode, the direction pad, the stop request, a live test map, the map store, and
+the room overlay.
 It needs no ROS and no robot.
 """
 
@@ -42,6 +43,10 @@ MAPPING_MODE_ON = {
     'active': 'Kartiermodus ist aktiv',
     'driving': 'Fahren von Hand ist an. Die Karte bleibt',
 }
+DRIVE_PAD_TOPIC = '/homemy/app_pad/pressed_json'
+DRIVE_PAD_FIELDS = {'session', 'at', 'drive', 'turn'}
+DRIVE_PAD_TIMEOUT_S = 0.25      # as on the robot: not heard for so long counts as let go
+ESTOP_HINT = 'Der Not-Halt ist gedrückt.'
 MISSION_STATUS_TOPIC = '/homemy/mission/status_json'
 MISSION_COMMAND_TOPIC = '/homemy/mission/command_json'
 GRASP_REPORT_TOPIC = '/homemy/arm/grasp_json'
@@ -293,6 +298,9 @@ class RobotState:
             self.mapping_block_reason = None
             self.controller_connected = True
             self.controller_in_use = True
+            self.drive_pad = (0, 0)
+            self.drive_pad_heard_at = -math.inf
+            self.estop_pressed = False
             self.mission = None
             self.mission_started_at = None
             self.mission_block_override = None
@@ -692,6 +700,7 @@ class RobotState:
                     'auto_end_remaining_s': remaining,
                     'last_end_reason': self.mapping_last_end_reason,
                     'enable_block_reason': self.mapping_block_reason,
+                    'hint': ESTOP_HINT if self.estop_pressed and self.mapping_state != 'off' else None,
                 },
                 'time': time.time(),
             }
@@ -795,6 +804,23 @@ class RobotState:
             self._end_mapping(reason)
             return True
 
+    def press_drive_pad(self, press):
+        """What lies under the finger. Returns whether it is a message as the robot wants it."""
+        if not isinstance(press, dict) or set(press) != DRIVE_PAD_FIELDS or not _valid_request_id(press['session']) \
+                or not _finite_number(press['at']) or press['at'] < 0 \
+                or any(type(press[name]) is not int or abs(press[name]) > 1 for name in ('drive', 'turn')):
+            self.record('drive_pad_refused', press)
+            return False
+        with self.lock:
+            before, self.drive_pad = self.drive_pad, (press['drive'], press['turn'])
+            self.drive_pad_heard_at = time.monotonic()
+        if before != self.drive_pad:                # not twenty times a second
+            self.record('drive_pad', {'drive': press['drive'], 'turn': press['turn']})
+        return True
+
+    def drive_pad_in_use(self):
+        return self.drive_pad != (0, 0) and time.monotonic() - self.drive_pad_heard_at <= DRIVE_PAD_TIMEOUT_S
+
     def tick_mapping(self):
         """Advance the simulated mapping run.
 
@@ -805,7 +831,7 @@ class RobotState:
             if self.mapping_state == 'off':
                 return None
             now = time.monotonic()
-            if self.controller_connected and self.controller_in_use:
+            if self.controller_connected and self.controller_in_use or self.drive_pad_in_use():
                 self.mapping_last_input = now
                 if self.mapping_state == 'driving':
                     return None
@@ -1177,6 +1203,11 @@ class WebSocketHandler(socketserver.BaseRequestHandler):
                     event='map_received',
                     message='Neue Kartierfahrt begonnen',
                 ))
+        elif topic == DRIVE_PAD_TOPIC and isinstance(data, str):
+            try:
+                STATE.press_drive_pad(json.loads(data))
+            except json.JSONDecodeError:
+                STATE.press_drive_pad(None)
         elif topic == MAP_MANAGER_COMMAND_TOPIC and isinstance(data, str):
             command = json.loads(data)
             response = STATE.save_map_for_rooms(command)
@@ -1275,6 +1306,12 @@ class ControlHandler(BaseHTTPRequestHandler):
                 STATE.controller_in_use = parsed.path == '/controller-drive'
                 in_use = STATE.controller_in_use
             self._json({'ok': True, 'controller_in_use': in_use})
+            return
+        if parsed.path in ('/estop-press', '/estop-release'):
+            with STATE.lock:
+                STATE.estop_pressed = parsed.path == '/estop-press'
+            broadcast_mapping_status(STATE.mapping_mode_status())
+            self._json({'ok': True, 'estop_pressed': STATE.estop_pressed})
             return
         if parsed.path == '/mapping-timeout':
             seconds = float(query.get('seconds', [str(DEFAULT_AUTO_END_TIMEOUT_S)])[0])

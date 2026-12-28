@@ -43,6 +43,7 @@ let package = Package(
                 "Models/RobotModels.swift",
                 "Models/MissionModels.swift",
                 "Models/ArmModels.swift",
+                "Models/DrivePadModels.swift",
                 "Models/RobotMapModels.swift",
                 "Services/RosbridgeProtocol.swift",
                 "Services/MapRosbridgeProtocol.swift"

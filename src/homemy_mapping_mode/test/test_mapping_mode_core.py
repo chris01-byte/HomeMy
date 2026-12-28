@@ -21,6 +21,7 @@ from homemy_mapping_mode.mapping_mode_core import (
     block_reason_for_lifecycle,
     build_status,
     encode_status,
+    hint_for,
     parse_command,
 )
 
@@ -32,6 +33,7 @@ MODE_KEYS = {
     "auto_end_remaining_s",
     "last_end_reason",
     "enable_block_reason",
+    "hint",
 }
 
 
@@ -54,7 +56,7 @@ def app_accepts(status: dict) -> bool:
     if remaining is not None:
         if mode["state"] == "off" or not (0 <= remaining <= timeout):
             return False
-    for key in ("last_end_reason", "enable_block_reason"):
+    for key in ("last_end_reason", "enable_block_reason", "hint"):
         if mode[key] is not None and mode[key] == "":
             return False
     return isinstance(mode["controller_connected"], bool)
@@ -149,6 +151,19 @@ def test_starts_off_with_complete_status():
     assert result["mapping_mode"]["auto_end_remaining_s"] is None
     assert result["mapping_mode"]["last_end_reason"] is None
     assert app_accepts(result)
+
+
+def test_who_presses_and_sees_nothing_move_learns_why():
+    assert hint_for(["command_stale"]) is None and hint_for(["controller_link_lost", "command_stale"]) is None, "nobody presses"
+    assert hint_for(["lifecycle_not_ready", "estop_pressed"]) == "Der Not-Halt ist gedrückt.", "the most important one"
+    assert hint_for(["after_estop"]) == "Nach dem Not-Halt: Lass das Steuerkreuz einmal los."
+    for nonsense in (None, "estop_pressed", {}, 5, [["estop_pressed"]]):
+        assert hint_for(nonsense) is None
+    mode = MappingMode(300)
+    assert status(mode, hint="Der Not-Halt ist gedrückt.")["mapping_mode"]["hint"] is None, "nobody drives by hand"
+    mode.handle(cmd("drive"), now=10.0, block_reason=None)
+    assert status(mode, now=10.0, hint="Der Not-Halt ist gedrückt.")["mapping_mode"]["hint"] == "Der Not-Halt ist gedrückt."
+    assert status(mode, now=10.0)["mapping_mode"]["hint"] is None
 
 
 def test_enable_then_disable():

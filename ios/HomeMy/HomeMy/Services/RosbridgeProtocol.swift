@@ -7,6 +7,7 @@ enum RosbridgeTopics {
     static let missionCommand = "/homemy/mission/command_json"
     static let missionStatus = "/homemy/mission/status_json"
     static let graspReport = "/homemy/arm/grasp_json"
+    static let drivePad = "/homemy/app_pad/pressed_json"
 }
 
 enum RosbridgeEvent: Equatable {
@@ -73,8 +74,40 @@ enum RosbridgeProtocol {
                 op: "subscribe",
                 topic: RosbridgeTopics.graspReport,
                 type: "std_msgs/String"
+            )),
+            encode(AdvertiseFrame(
+                op: "advertise",
+                topic: RosbridgeTopics.drivePad,
+                type: "std_msgs/String"
             ))
         ]
+    }
+
+    /// Was gerade auf dem Steuerkreuz gedrückt ist. `session` gehört zu einer Verbindung, `at` sind
+    /// Sekunden einer Uhr, die seitdem läuft: Daran erkennt der Roboter, was zu spät kommt.
+    static func drivePadFrame(
+        _ direction: DrivePadDirection,
+        session: String,
+        at: TimeInterval
+    ) throws -> String {
+        guard validRequestID(session), at.isFinite, at >= 0,
+              (-1...1).contains(direction.drive), (-1...1).contains(direction.turn) else {
+            throw RosbridgeProtocolError.invalidCommand
+        }
+        let pressData = try encoder.encode(DrivePadPress(
+            session: session,
+            at: (at * 1000).rounded() / 1000,
+            drive: direction.drive,
+            turn: direction.turn
+        ))
+        guard let pressJSON = String(data: pressData, encoding: .utf8) else {
+            throw RosbridgeProtocolError.invalidTextFrame
+        }
+        return try encode(StringPublishFrame(
+            op: "publish",
+            topic: RosbridgeTopics.drivePad,
+            msg: .init(data: pressJSON)
+        ))
     }
 
     static func missionCommandFrame(
@@ -240,6 +273,13 @@ private struct MissionCommand: Encodable {
         try container.encode(requestID, forKey: .requestID)
         try container.encodeIfPresent(roomID, forKey: .roomID)
     }
+}
+
+private struct DrivePadPress: Encodable {
+    let session: String
+    let at: Double
+    let drive: Int
+    let turn: Int
 }
 
 private struct StringPublishFrame: Encodable {

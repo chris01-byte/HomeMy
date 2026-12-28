@@ -77,6 +77,8 @@ def harness(request):
         "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
         "pmu": driver.create_publisher(DiagnosticStatus, "/pmu/status", 10),
         "link": driver.create_publisher(Bool, "/homemy/controller/link", 10),
+        "app": driver.create_publisher(Twist, "/homemy/cmd_vel/app_pad", 10),
+        "app_link": driver.create_publisher(Bool, "/homemy/app_pad/link", 10),
     }
     h.pmu, h.cuts, h.wheel_cuts = None, 0, 0            # (motion_state, estop_seq); how often everything, or only the wheels, should lose the power
 
@@ -99,7 +101,7 @@ def harness(request):
     h.mission, h.posts, h.door, h.leads = False, [], None, None        # posts: (x, y) in base_link
     h.wall_at = None
     h.silent, h.sees, h.link, h.sure, h.steers = False, True, None, True, False
-    h.command = (0.15, 0.0)
+    h.command, h.app = (0.15, 0.0), None                # what the controller and the app press, h.app None: nobody has the app open
 
     def publish_inputs():
         pubs["mapping"].publish(Bool(data=not h.mission))
@@ -121,6 +123,11 @@ def harness(request):
             twist = Twist()
             twist.linear.x, twist.angular.z = h.command
             pubs["nav" if h.mission else "teleop"].publish(twist)
+        pubs["app_link"].publish(Bool(data=h.app is not None))
+        if h.app is not None:
+            twist = Twist()
+            twist.linear.x, twist.angular.z = h.app
+            pubs["app"].publish(twist)
         scan = LaserScan()
         scan.header.frame_id = "lidar_link"
         scan.angle_min = -math.pi
@@ -222,12 +229,40 @@ def test_the_controller_must_be_heard(harness):
     assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["controller_link_lost"]
 
 
+@pytest.mark.parametrize("harness", [[Parameter("controller_link_topic", value="/homemy/controller/link"),
+                                      Parameter("app_pad_topic", value="/homemy/cmd_vel/app_pad"),
+                                      Parameter("protect_manual_driving", value=False)]], indirect=True)
+def test_without_a_controller_the_pad_of_the_app_drives_and_a_controller_that_presses_goes_first(harness):
+    harness.app, harness.link = (0.0, 0.40), False
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.0, 0.40))
+    assert (harness.status[-1]["open"], harness.status[-1]["steered_by"]) == (True, "app")
+    harness.link = True
+    harness.run(0.6)
+    assert harness.out[-1] == pytest.approx((0.15, 0.0)) and harness.status[-1]["steered_by"] == "controller"
+    harness.command = (0.0, 0.0)                        # the controller lies on the table
+    harness.run(0.3)
+    assert harness.out[-1] == pytest.approx((0.0, 0.40))
+    harness.app, harness.link, silent = None, False, len(harness.out)           # the phone falls silent
+    harness.run(0.4)
+    assert sum(told != (0.0, 0.0) for told in harness.out[silent:]) <= 2, "at once"
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["steered_by"] is None
+
+
+@pytest.mark.parametrize("harness", [[Parameter("protect_manual_driving", value=False)]], indirect=True)
+def test_without_its_topic_the_pad_of_the_app_drives_nothing(harness):
+    harness.app, harness.silent = (0.12, 0.0), True
+    harness.run(1.0)
+    assert set(harness.out) == {(0.0, 0.0)} and harness.status[-1]["reasons"] == ["command_stale"]
+
+
 def test_the_owner_drives_by_hand_without_collision_protection():
     """Owner decision 2026-12-23; the values of the robot."""
 
     values = yaml.safe_load(CONFIG.read_text())["motion_gate"]["ros__parameters"]
     assert values["protect_manual_driving"] is False and values["mapping_max_linear_mps"] == 0.20
     assert values["controller_link_topic"] == "/homemy/controller/link"     # and stops when the controller is lost (2026-12-25)
+    assert values["app_pad_topic"] == "/homemy/cmd_vel/app_pad"             # and may drive with the app (2026-12-28)
 
 
 @pytest.mark.parametrize("harness", [[Parameter("protect_manual_driving", value=False)]], indirect=True)

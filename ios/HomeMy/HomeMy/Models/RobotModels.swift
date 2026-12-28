@@ -23,6 +23,8 @@ struct MappingModeSnapshot: Decodable, Equatable, Sendable {
     let autoEndRemainingSeconds: Double?
     let lastEndReason: String?
     let enableBlockReason: String?
+    /// Warum der Roboter steht, obwohl jemand von Hand fahren darf, zum Beispiel wegen des Not-Halts.
+    let hint: String?
 
     enum CodingKeys: String, CodingKey {
         case state
@@ -31,6 +33,7 @@ struct MappingModeSnapshot: Decodable, Equatable, Sendable {
         case autoEndRemainingSeconds = "auto_end_remaining_s"
         case lastEndReason = "last_end_reason"
         case enableBlockReason = "enable_block_reason"
+        case hint
     }
 
     init(
@@ -39,7 +42,8 @@ struct MappingModeSnapshot: Decodable, Equatable, Sendable {
         autoEndTimeoutSeconds: Double,
         autoEndRemainingSeconds: Double?,
         lastEndReason: String?,
-        enableBlockReason: String?
+        enableBlockReason: String?,
+        hint: String? = nil
     ) {
         self.state = state
         self.controllerConnected = controllerConnected
@@ -47,6 +51,7 @@ struct MappingModeSnapshot: Decodable, Equatable, Sendable {
         self.autoEndRemainingSeconds = autoEndRemainingSeconds
         self.lastEndReason = lastEndReason
         self.enableBlockReason = enableBlockReason
+        self.hint = hint
     }
 
     init(from decoder: Decoder) throws {
@@ -68,6 +73,7 @@ struct MappingModeSnapshot: Decodable, Equatable, Sendable {
         )
         lastEndReason = try container.decodeIfPresent(String.self, forKey: .lastEndReason)
         enableBlockReason = try container.decodeIfPresent(String.self, forKey: .enableBlockReason)
+        hint = try container.decodeIfPresent(String.self, forKey: .hint)
     }
 
     /// Nur vollständig plausible Zustände dürfen eine Bedienung freischalten.
@@ -85,6 +91,9 @@ struct MappingModeSnapshot: Decodable, Equatable, Sendable {
             return false
         }
         if let enableBlockReason, enableBlockReason.isEmpty {
+            return false
+        }
+        if let hint, hint.isEmpty {
             return false
         }
         return true
@@ -251,7 +260,7 @@ enum MappingModeText {
         case "app_stop":
             return "durch Stopp in der App beendet"
         case "inactivity_timeout":
-            return "automatisch beendet, weil der Controller nicht benutzt wurde"
+            return "automatisch beendet, weil lange niemand gefahren ist"
         case "fault":
             return "wegen eines Fehlers am Roboter beendet"
         case "shutdown":

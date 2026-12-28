@@ -1,9 +1,9 @@
 import Foundation
 
-/// Steuerverbindung der App: Kartiermodus und Fahren von Hand ein/aus, Aufträge und Stopp.
+/// Steuerverbindung der App: Kartiermodus und Fahren von Hand ein/aus, Steuerkreuz, Aufträge und Stopp.
 ///
-/// Die App sendet niemals Fahrbefehle. Gefahren wird ausschließlich mit dem
-/// Controller am Roboter; siehe `contracts/api/app-bridge.md`.
+/// Über das Steuerkreuz sagt die App nur, wohin. Ob und wie schnell HomeMY fährt,
+/// entscheidet der Roboter; siehe `contracts/hardware/manual-drive.md`.
 @MainActor
 final class RobotController: NSObject, ObservableObject {
     static let defaultBridgeURL = "ws://homemy.local:9090/"
@@ -35,6 +35,8 @@ final class RobotController: NSObject, ObservableObject {
     private var reconnectTask: Task<Void, Never>?
     private var staleMonitorTask: Task<Void, Never>?
     private var stopLoopTask: Task<Void, Never>?
+    private var drivePadTask: Task<Void, Never>?
+    private var drivePadTalk = DrivePadTalk()
     private var missionCancelTask: Task<Void, Never>?
     private var lastMissionStatusAt: Date?
     private var lastStatusReceivedAt: Date?
@@ -109,6 +111,16 @@ final class RobotController: NSObject, ObservableObject {
         )
     }
 
+    var drivePadIsOffered: Bool {
+        DrivePadPolicy.isOffered(
+            connected: connectionState.isConnected,
+            statusIsFresh: mappingStatusIsFresh,
+            snapshot: mappingSnapshot,
+            commandPending: commandIsPending,
+            stopPending: stopIsPending
+        )
+    }
+
     var mapSaveIsAllowed: Bool {
         MappingModePolicy.mapSaveIsAllowed(
             connected: connectionState.isConnected,
@@ -166,13 +178,9 @@ final class RobotController: NSObject, ObservableObject {
         }
         switch snapshot.state {
         case .active:
-            return snapshot.controllerConnected
-                ? "Kartiermodus aktiv – mit dem Controller fahren"
-                : "Kartiermodus aktiv – Controller nicht verbunden"
+            return "Kartiermodus aktiv – mit Steuerkreuz oder Controller fahren"
         case .driving:
-            return snapshot.controllerConnected
-                ? "Fahren von Hand – mit dem Controller fahren"
-                : "Fahren von Hand – Controller nicht verbunden"
+            return "Fahren von Hand – mit Steuerkreuz oder Controller"
         case .off:
             return "Bereit"
         }
@@ -229,7 +237,7 @@ final class RobotController: NSObject, ObservableObject {
         sendModeCommand(.enable, logMessage: "Kartiermodus einschalten – warte auf Bestätigung")
     }
 
-    /// Mit dem Controller fahren, ohne dass eine neue Karte beginnt.
+    /// Von Hand fahren, ohne dass eine neue Karte beginnt.
     func driveByHand() {
         guard canEnableMappingMode else {
             addLog("Fahren von Hand geht gerade nicht", kind: .warning)
@@ -245,6 +253,42 @@ final class RobotController: NSObject, ObservableObject {
             return
         }
         sendModeCommand(.disable, logMessage: "\(name) beenden – warte auf Bestätigung")
+    }
+
+    // MARK: - Steuerkreuz
+
+    /// Was gerade unter dem Finger liegt.
+    func pressDrivePad(_ direction: DrivePadDirection) {
+        drivePadTalk.press(drivePadIsOffered ? direction : .released)
+    }
+
+    /// Sagt dem Roboter immer wieder, was gedrückt ist. Läuft dort, wo auch der Finger bemerkt
+    /// wird: Hängt die Oberfläche, verstummt die App, und der Roboter bleibt stehen.
+    private func startDrivePadLoop(for task: URLSessionWebSocketTask) {
+        guard socketTask === task else { return }
+        drivePadTask?.cancel()
+        drivePadTalk = DrivePadTalk()
+        let session = RobotController.makeRequestID(prefix: "ios-pad")
+        let clock = ConnectionClock()
+        drivePadTask = Task { [weak self, task] in
+            while !Task.isCancelled {
+                do {
+                    guard let self, self.socketTask === task else { return }
+                    let now = clock.seconds
+                    if let direction = self.drivePadTalk.next(now: now, isOffered: self.drivePadIsOffered) {
+                        try await task.send(.string(
+                            try RosbridgeProtocol.drivePadFrame(direction, session: session, at: now)
+                        ))
+                    }
+                    try await Task.sleep(nanoseconds: 20_000_000)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    self?.handleSocketFailure(task, error: error)
+                    return
+                }
+            }
+        }
     }
 
     // MARK: - Aufträge
@@ -626,6 +670,7 @@ final class RobotController: NSObject, ObservableObject {
                 for frame in try RosbridgeProtocol.setupFrames() {
                     try await task.send(.string(frame))
                 }
+                self?.startDrivePadLoop(for: task)
             } catch {
                 guard let self else { return }
                 self.handleSocketFailure(task, error: error)
@@ -812,8 +857,10 @@ final class RobotController: NSObject, ObservableObject {
     private func closeCurrentSocket(closeCode: URLSessionWebSocketTask.CloseCode) {
         receiveLoopTask?.cancel()
         pingLoopTask?.cancel()
+        drivePadTask?.cancel()
         receiveLoopTask = nil
         pingLoopTask = nil
+        drivePadTask = nil
 
         let task = socketTask
         socketTask = nil

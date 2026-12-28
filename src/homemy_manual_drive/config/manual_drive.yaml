@@ -36,6 +36,22 @@ teleop_twist_joy_node:
     require_enable_button: false  # no dead-man button (owner decision 2026-11-16)
     publish_stamped_twist: false
 
+# The direction pad in the app (owner decision 2026-12-28). It has the slow speed only.
+app_pad:
+  ros__parameters:
+    pressed_topic: /homemy/app_pad/pressed_json
+    command_topic: /homemy/cmd_vel/app_pad
+    link_topic: /homemy/app_pad/link
+    linear_mps: 0.12
+    angular_rps: 0.40
+    # The app sends every 0.05 s what lies under the finger. So long after it was sent a press still counts. The motion
+    # gate tells the robot to stop one cycle later, 0.32 s after the last word of the phone at the latest, and it stands
+    # after some 6 cm. The gaps of the real network: step M1.
+    timeout_s: 0.25
+    # After a shorter gap it goes on with what is still pressed, after a longer one the finger has to be lifted first.
+    forget_s: 2.0
+    publish_period_s: 0.05
+
 controller_link:
   ros__parameters:
     link_topic: /homemy/controller/link

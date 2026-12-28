@@ -32,6 +32,9 @@ struct DashboardView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                DrivePadPanel()
+            }
         }
         .preferredColorScheme(.dark)
         .task {
@@ -171,7 +174,7 @@ struct DashboardView: View {
         RobotCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Label("Mit dem Controller fahren", systemImage: "gamecontroller")
+                    Label("Von Hand fahren", systemImage: "gamecontroller")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                     Label(
@@ -341,7 +344,7 @@ struct DashboardView: View {
                     .font(.subheadline.weight(.semibold))
 
                 step(1, "Kartiermodus einschalten.")
-                step(2, "Mit dem Controller langsam durch alle Räume fahren, besonders in Kurven. Achtung: HomeMY hält dabei nicht von selbst vor Hindernissen an.")
+                step(2, "Mit dem Steuerkreuz oder dem Controller langsam durch alle Räume fahren, besonders in Kurven. Achtung: HomeMY hält dabei nicht von selbst vor Hindernissen an.")
                 step(3, "Kartiermodus beenden.")
                 step(4, "Im Tab „Karte“ die Karte speichern und die Räume einzeichnen.")
             }
@@ -401,8 +404,7 @@ struct DashboardView: View {
 
     private var safetyFootnote: some View {
         Label(
-            "Die App sendet keine Fahrbefehle. Der Stopp in der App ist kein Not-Aus "
-                + "und ersetzt keinen Halt direkt am Roboter.",
+            "Der Stopp in der App ist kein Not-Aus und ersetzt keinen Halt direkt am Roboter.",
             systemImage: "exclamationmark.shield.fill"
         )
         .font(.caption2)
@@ -478,9 +480,8 @@ struct DashboardView: View {
         }
         switch snapshot.state {
         case .active, .driving:
-            return snapshot.controllerConnected
-                ? "Achtung: HomeMY hält jetzt nicht von selbst vor Hindernissen an."
-                : "Der Controller ist nicht verbunden. Der Roboter bleibt stehen, bis er verbunden ist."
+            return snapshot.hint
+                ?? "Achtung: HomeMY hält jetzt nicht von selbst vor Hindernissen an."
         case .off:
             if let blocked = MappingModeText.blockReason(snapshot.enableBlockReason) {
                 return blocked

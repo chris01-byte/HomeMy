@@ -5,14 +5,15 @@ The test stand replaces only the devices (drive motors, LiDAR, IMU) and the
 person with the controller. Everything else is the real HomeMy code: robot
 model, the drive driver (against simulated motors on a simulated RS485 bus),
 the scan normalisation (against a simulated LiDAR that behaves like the
-STL-27L driver), blind-sector mask, motion gate with obstacle protection, the controller
-profile (teleop_twist_joy), mapping mode, slam_toolbox, localization, Nav2,
-missions, the map store, the room overlay, and the app bridge.
+STL-27L driver), blind-sector mask, motion gate with obstacle protection, driving by
+hand (teleop_twist_joy, the direction pad in the app), mapping mode, slam_toolbox,
+localization, Nav2, missions, the map store, the room overlay, and the app bridge.
 
     ros2 launch homemy_bringup drive_sim.launch.py
     ros2 launch homemy_bringup drive_sim.launch.py operator_route:=true
 
-Then connect the app to ws://127.0.0.1:9090/ and switch on mapping mode.
+Then connect the app to ws://127.0.0.1:9090/, switch on mapping mode or driving
+by hand, and drive with the direction pad in the app.
 With operator_route:=true the simulated person drives the mapping route of
 the test apartment as soon as mapping mode is on.
 """
@@ -97,14 +98,11 @@ def generate_launch_description():
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(share("homemy_mission", "launch", "mission.launch.py"))
             ),
-            # The real teleop profile; only joy_node is replaced by the
-            # simulated controller.
-            Node(
-                package="teleop_twist_joy",
-                executable="teleop_node",
-                name="teleop_twist_joy_node",
-                parameters=[share("homemy_manual_drive", "config", "manual_drive.yaml")],
-                remappings=[("/cmd_vel", "/homemy/cmd_vel/teleop"), ("cmd_vel", "/homemy/cmd_vel/teleop")],
+            # Driving by hand as on the robot; only joy_node and the radio-link
+            # watchdog are replaced by the simulated controller.
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(share("homemy_manual_drive", "launch", "manual_drive.launch.py")),
+                launch_arguments={"start_joy_driver": "false"}.items(),
             ),
             Node(
                 package="homemy_simulation",
