@@ -128,9 +128,9 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 | `no_cloud`, `no_joint_state`, `bad_joint_state`, `floor_differs` | no |
 
 Checked against the real surfaces from the CAD and the arm meshes
-([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py)): in 68 arm poses, 60 of them
-random, none of 10 764 points on the arms was left over. Table, worktop, wall shelf, wall cabinet,
-drawer, chair and shoe keep at least three points in every cloud from 2 m down to 2 cm.
+([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py), 2026-12-28, with points in the air): in 68 arm poses, 60 of them
+random, none of 10 206 points on the arms was left over. Table, worktop, wall shelf, wall cabinet,
+drawer, chair and shoe keep at least two points in every single cloud from 2 m down to 2 cm, and most of them more than 20.
 
 Known limits:
 
@@ -172,11 +172,12 @@ front of something that ends at table height (`from_afar`); this topic never is.
 
 | Simulated with the real surfaces, both arms, head at 4.36 Hz | Largest error | Found |
 | --- | --- | --- |
-| Edge 0.26 to 0.43 m ahead, standing (six clouds), tables 0.60 to 0.92 m | 3.1 mm, 0.2°, height 0.3 mm | always |
-| Edge 0.5 to 1.5 m ahead, driving (two clouds), tables 0.60 and 0.75 m | 8.9 mm, 2.1°, height 0.5 mm | always |
+| Edge 0.26 to 0.43 m ahead, standing (six clouds), tables 0.60 to 0.92 m | 3.1 mm, 0.3°, height 0.4 mm | always |
+| Edge 0.5 to 1.5 m ahead, driving (two clouds), tables 0.60 and 0.75 m | 14 mm, 2.7°, height 0.7 mm | always |
 | Board in 48 full shelves and 48 cupboards with doors, 0.28 to 0.43 m ahead, standing, height known from the first stop | 8 mm, 2.5° | always |
 
-The first two rows: `tools/lidar_study/filterpruefung.py kante`, 2026-12-27, points with 1 cm of noise. With 2 cm of noise the
+The first two rows: `tools/lidar_study/filterpruefung.py kante`, 2026-12-28, 1 cm of noise and points in the air beside every edge. The
+third is from the day before, with clean edges. With 2 cm of noise the
 board was found in 368 of 384 measurements.
 
 While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.

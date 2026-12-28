@@ -30,6 +30,7 @@ With every second ray beside an edge in the air, before and after:
 | Tests without ROS | 60 of 347 fail | all pass, with clean edges as well |
 | False obstacles in free space, two simulated homes, 16 places | 398 on average, 666 at most | 3.3 on average, 29 at most |
 | Points in the air in a cloud, one box in a room | 14 of 6890 | 0.8 |
+| Real surfaces of robot and arms, 68 arm poses | | no point of the robot left over; edge of a table still right to 3 mm when standing |
 
 The virtual drives at obstacles, doors, tables, and worktops are repeated with it as well ([drives](../../tools/lidar_study/results/testfahrten.md), [tables](../../tools/lidar_study/results/tischanfahrt.md)).
 
@@ -41,6 +42,7 @@ No interface changes. `/l2/points` lacks the points that no ray confirms. The fi
 
 - How rough the real L2 is, nobody knows. If more false obstacles are left than in the simulation, `messen luft` says so before the first drive.
 - Right beside its own outline the robot sees less. What comes there was seen a little further out before, and is remembered.
+- With twice the noise (2 cm, what Unitree allows) and points in the air, 27 of 28 virtual drives pass and no more false obstacles are left. Only a door handle half a metre ahead is not seen reliably any more, and that was so before.
 - With brakes half as strong as they have to be and without the speed governor it now tries a second time in front of a hidden post, comes as close as the first time, and then calls for a person. With normal brakes it keeps 10 cm, as before.
 - Way back, each on its own in `l2.yaml`: `apart: 100.0`, and `0` for `beside_body`, `beside_arms`, and `lonely`.
 
