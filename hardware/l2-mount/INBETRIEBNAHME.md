@@ -226,7 +226,7 @@ python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was no
 | Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger | 0,8 bis 1,3 cm mehr |
 | Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 | ruhig |
 | Jemand tritt daneben | binnen einer Sekunde bemerkt, der Platz endet vor ihm; geht er weg, ist wieder alles frei, manchmal erst nach einer Minute | an allen vier Plätzen bemerkt, danach wieder frei |
-| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft | zweimal von zweien, und weiter bis in die Küche |
+| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft | viermal von vieren, und weiter bis in die Küche |
 | Rückweg | gerade bis 68 cm vor der Kante, höchstens 2 cm zur Seite | 67,3 bis 67,8 cm, höchstens 0,5 cm zur Seite |
 | Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag | Kabel und Not-Halt bestanden, der Karton nur im Einzeltest |
 | Berührungen | keine | keine |

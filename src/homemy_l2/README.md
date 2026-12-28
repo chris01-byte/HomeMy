@@ -295,7 +295,7 @@ cupboard. A played person reads it, types, measures as with a tape, sets a goal 
 | a place 45 cm behind the edge | says no at the first stop |
 | network cable off for 3.5 s | stands, and goes on by itself 5 s after the cable is back |
 | emergency stop, as a button and as the switch of the prototype, which only takes the power from the motors | ends the order, the robot does not move for 10 s after the release, and a new order brings it to the table |
-| wardrobe with an open door, pushed there by hand 38 cm | knows its place again after 6 s, arrives, comes away, and drives on to the kitchen, twice of two. Switched on 1.1 m before the open wardrobe it did not find its place on the map within 120 s |
+| wardrobe with an open door, to a goal from the app in front of it | arrives, comes away, and drives on to the kitchen, four of four. When the place for the arm lay beyond the open door it said no. Switched on 1.1 m before the open wardrobe it did not find its place on the map within 120 s |
 | nobody near for 3 minutes, then somebody at four places | no false alarm; noticed at all four, and free again after 1 to 2 s, once after 62 s |
 
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
