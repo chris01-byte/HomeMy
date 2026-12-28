@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from homemy_navigation import way_off as w
-from homemy_navigation.door_path import Door, DoorPath, Limits, Spot, WayBack, on_the_floor, resample
+from homemy_navigation.door_path import EYE, Door, DoorPath, Limits, Spot, WayBack, on_the_floor, resample
 
 SRC = pathlib.Path(__file__).resolve().parents[2]
 SHAPE = yaml.safe_load((SRC / "homemy_description" / "config" / "geometry.yaml").read_text())
@@ -49,6 +49,10 @@ def into_the_room(robot, to=(0.0, 2.5)):
 
 def test_the_outline_is_that_of_the_model():
     assert np.abs(from_the_outline(w.EDGE)).max() < 0.0005
+    assert (EYE, 0.0) == (SHAPE["lidar"]["x"], SHAPE["lidar"]["y"])
+    arms, housing = SHAPE["hanging_arms"], SHAPE["upper_body"]
+    assert w.HOUSING == (housing["x_min"], housing["x_max"], housing["y_half"]) and w.ARMS == (arms["x_min"], arms["x_max"], arms["y_outer"])
+    assert np.abs(from_the_outline(w.UP_THERE[np.abs(w.UP_THERE[:, 1]) > 0.2])).max() < 0.0005
     turned = max(np.hypot(*w.EDGE.T))
     assert turned <= w.SWEEP < turned + 0.002
     assert w.ROOMS[-1][0] > GATE and w.SWEEP + GATE < Limits().turning_radius + Limits().margin + 0.001

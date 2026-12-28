@@ -310,7 +310,7 @@ enum MissionText {
         case "rooms_not_bound":
             return "Die Räume gehören nicht zur geladenen Karte."
         case "not_localized":
-            return "Der Roboter weiß noch nicht sicher, wo er ist. Er sucht seine Position in der Karte; das dauert einige Sekunden."
+            return "Der Roboter weiß noch nicht sicher, wo er ist. Er sucht seine Position in der Karte; das dauert einige Sekunden. Findet er sie nicht, fahre ihn mit der App oder dem Controller einen Meter weiter."
         case "navigation_unavailable":
             return "Die Wegplanung ist nicht bereit."
         case "room_invalid":
