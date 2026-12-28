@@ -55,6 +55,9 @@ class Harness:
             lambda m: self.statuses.append(json.loads(m.data)), LATCHED)
         self.helper.create_subscription(
             Bool, "/homemy/mapping_mode/active", lambda m: self.active.append(m.data), LATCHED)
+        self.new_map = []
+        self.helper.create_subscription(
+            Bool, "/homemy/mapping_mode/new_map", lambda m: self.new_map.append(m.data), LATCHED)
         self.commands = self.helper.create_publisher(
             String, "/homemy/mapping_mode/command_json", COMMANDS)
         self.lifecycle = self.helper.create_publisher(String, "/homemy/lifecycle/state", LATCHED)
@@ -150,7 +153,25 @@ def test_enable_requires_ready_lifecycle(harness):
     assert accepted["ok"] is True
     assert accepted["event"] == "enable_result"
     assert accepted["mapping_mode"]["state"] == "active"
-    assert h.spin_until(lambda: h.active and h.active[-1] is True)
+    assert h.spin_until(lambda: h.active and h.active[-1] is True and h.new_map[-1] is True)
+
+
+def test_who_only_drives_by_hand_gets_no_new_map(harness):
+    h = harness()
+    h.ready()
+    h.spin_until(lambda: h.statuses and h.statuses[-1]["mapping_mode"]["enable_block_reason"] is None)
+    h.send("drive", "ios-mode-1")
+    on = h.result("ios-mode-1")
+    assert on["ok"] is True and on["event"] == "drive_result" and on["mapping_mode"]["state"] == "driving"
+    h.spin_until(lambda: h.active and h.active[-1] is True)
+    h.spin(1.2)                                                                     # it says so again and again
+    assert h.active[-1] is True and h.new_map and not any(h.new_map)
+    h.map_lost.publish(Empty())                                                     # not its business
+    h.spin(0.3)
+    assert h.statuses[-1]["mapping_mode"]["state"] == "driving"
+    h.send("disable", "ios-mode-2")
+    assert h.result("ios-mode-2")["mapping_mode"]["last_end_reason"] == "app_disable"
+    h.spin_until(lambda: h.active[-1] is False)
 
 
 def test_controller_connection_and_input(harness):

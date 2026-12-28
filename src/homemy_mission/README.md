@@ -7,7 +7,7 @@ Auftragssteuerung von HomeMy. Version 1 kennt zwei Aufträge: **zu einem Raum fa
 ## Ablauf
 
 1. Die App sendet `go_to_room` mit der Raum-ID.
-2. Der Knoten prüft: kein Auftrag läuft, Kartiermodus aus, Roboter bereit, Standort sicher, Räume gehören zur geladenen Karte, Navigation bereit. Fehlt etwas, lehnt er ab und nennt den Grund.
+2. Der Knoten prüft: kein Auftrag läuft, niemand fährt von Hand (Kartiermodus oder ohne neue Karte), Roboter bereit, Standort sicher, Räume gehören zur geladenen Karte, Navigation bereit. Fehlt etwas, lehnt er ab und nennt den Grund.
 3. Er löst das Fahrziel des Raums auf. Der Code dafür ist aus Amadeus übernommen (`semantic_room_goal.py`, Commit `05439c7`), samt Tests.
 4. Er schickt das Ziel an Nav2 (`navigate_to_pose`) mit dem Verhaltensbaum ohne Recovery aus `homemy_navigation`.
 5. Er meldet `/homemy/mission/drive_active`. Nur damit öffnet die Bewegungsfreigabe die Navigation.
@@ -43,7 +43,7 @@ Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fä
 - Ein neuer Versuch beginnt erst, wenn der Standort sicher ist.
 - Ist der Standort nicht mehr sicher, hält die Bewegungsfreigabe den Roboter an. Der Auftrag wartet bis zu 30 s, dass der Roboter sich wiederfindet; so lange braucht höchstens eine Suche über die ganze Karte.
 - Fehlen dem Kollisionsschutz Daten, zum Beispiel weil der L2 sich nach einer Störung neu startet, hält sein Riegel den Roboter an. Der Auftrag wartet bis zu 180 s darauf (120 s braucht der L2 höchstens zum Warmlaufen) und fährt dann von selbst weiter. Ein Anlauf, der daran scheitert, zählt nicht, höchstens zehnmal je Auftrag. Ohne das gab der Auftrag nach 11 s endgültig auf, obwohl der L2 nach 15 s wieder da war (Simulation, 24.12.2026). Dauert es zu lange, endet der Auftrag mit `protection_lost`. Abschalten lässt sich das Warten, indem `stop_latch_state_topic` auf ein Topic zeigt, auf dem niemand sendet. Braucht der Riegel eine Freigabe, steht das in der Meldung.
-- Beginnt der Kartiermodus, wird der Auftrag abgebrochen. Ein Fehler oder das Ausschalten beenden ihn.
+- Beginnt jemand, von Hand zu fahren, mit oder ohne neue Karte, wird der Auftrag abgebrochen. Danach nimmt der Roboter sofort wieder Aufträge an, außer es liegt eine neue Karte ungespeichert da. Ein Fehler oder das Ausschalten beenden ihn.
 - Nach einem Neustart läuft kein Auftrag von selbst weiter.
 
 ## Schnittstellen

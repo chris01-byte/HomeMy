@@ -41,18 +41,18 @@ def app_accepts(status: dict) -> bool:
     mode = status["mapping_mode"]
     if status["schema_version"] != 1:
         return False
-    if status["event"] not in {"status", "enable_result", "disable_result", "stop_result"}:
+    if status["event"] not in {"status", "enable_result", "drive_result", "disable_result", "stop_result"}:
         return False
     if not status["message"] or not math.isfinite(status["time"]):
         return False
-    if mode["state"] not in {"off", "active"}:
+    if mode["state"] not in {"off", "active", "driving"}:
         return False
     timeout = mode["auto_end_timeout_s"]
     if not (math.isfinite(timeout) and timeout > 0):
         return False
     remaining = mode["auto_end_remaining_s"]
     if remaining is not None:
-        if mode["state"] != "active" or not (0 <= remaining <= timeout):
+        if mode["state"] == "off" or not (0 <= remaining <= timeout):
             return False
     for key in ("last_end_reason", "enable_block_reason"):
         if mode[key] is not None and mode[key] == "":
@@ -80,7 +80,7 @@ def cmd(kind, request_id="ios-1"):
 # ---------------------------------------------------------------- commands
 
 
-@pytest.mark.parametrize("kind", ["enable", "disable", "stop"])
+@pytest.mark.parametrize("kind", ["enable", "drive", "disable", "stop"])
 def test_parses_every_command(kind):
     command = parse_command(json.dumps({"command": kind, "request_id": "ios-mode-1"}))
     assert command == Command(kind=kind, request_id="ios-mode-1")
@@ -92,7 +92,7 @@ def test_parses_every_command(kind):
         ("{kaputt", False),
         ("[]", False),
         ('"enable"', False),
-        ('{"command": "drive", "request_id": "ios-1"}', True),
+        ('{"command": "dance", "request_id": "ios-1"}', True),
         ('{"command": "enable"}', False),
         ('{"command": "enable", "request_id": "../unsafe"}', False),
         ('{"command": "enable", "request_id": "ios-1", "speed": 1}', True),
@@ -182,6 +182,48 @@ def test_repeated_enable_and_disable_are_harmless():
     mode.handle(cmd("enable"), 1.0, None)
     ok, _ = mode.handle(cmd("enable"), 2.0, BLOCK_FAULT)
     assert ok and mode.active
+
+
+def test_driving_by_hand_keeps_the_map():
+    """Somebody who only wanted to move the robot had an unsaved map afterwards, and it took no orders until a restart."""
+
+    mode = MappingMode(300)
+    assert mode.handle(cmd("drive"), 10.0, BLOCK_NOT_READY)[0] is False and not mode.active
+    ok, message = mode.handle(cmd("drive"), 10.0, None)
+    assert ok and mode.active and not mode.new_map and "Die Karte bleibt" in message
+    result = status(mode, now=10.0, event="drive_result", request_id="ios-1")
+    assert result["mapping_mode"]["state"] == "driving" and result["mapping_mode"]["auto_end_remaining_s"] == 300
+    assert "Fahren von Hand" in result["message"] and app_accepts(result)
+    assert mode.handle(cmd("drive"), 11.0, BLOCK_FAULT)[0]                           # twice is harmless
+    assert not mode.map_lost() and mode.active                                       # no map is made that could get lost
+    assert mode.handle(cmd("disable"), 12.0, None) == (True, "Fahren von Hand beendet.")
+    assert not mode.active and mode.last_end_reason == END_APP_DISABLE
+
+
+def test_from_one_way_of_driving_by_hand_to_the_other_only_through_off():
+    """Otherwise one wrong button throws away a map that somebody has just driven, or begins one that nobody wants."""
+
+    for first, second in (("enable", "drive"), ("drive", "enable")):
+        mode = MappingMode(300)
+        mode.handle(cmd(first), 0.0, None)
+        before = mode.state
+        ok, message = mode.handle(cmd(second), 1.0, None)
+        assert not ok and message.startswith("Erst beenden") and mode.state == before
+        mode.handle(cmd("disable"), 2.0, None)
+        assert mode.handle(cmd(second), 3.0, None)[0] and mode.state != before
+
+
+@pytest.mark.parametrize("end, reason", [
+    (lambda mode: mode.handle(cmd("stop"), 1.0, BLOCK_FAULT), END_APP_STOP),
+    (lambda mode: mode.tick(1.0, "FAULT"), END_FAULT),
+    (lambda mode: mode.tick(1.0, "SHUTTING_DOWN"), END_SHUTDOWN),
+    (lambda mode: mode.tick(301.0, "READY"), END_INACTIVITY),
+])
+def test_driving_by_hand_ends_like_mapping_mode(end, reason):
+    mode = MappingMode(300)
+    mode.handle(cmd("drive"), 0.0, None)
+    end(mode)
+    assert not mode.active and mode.last_end_reason == reason and app_accepts(status(mode, now=302.0))
 
 
 def test_stop_is_accepted_in_every_state_and_idempotent():

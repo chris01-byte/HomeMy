@@ -25,6 +25,8 @@ contracts/ros/motion-gate.md):
   reports a trusted position; rooms drawn with the app's frames stay bound;
 - "drive to a room" from the app reaches the living room through two doors;
   a cancelled drive stops the robot; missions are refused while mapping;
+- driven on by hand without a new map, it keeps the map and its position,
+  and takes the next order at once;
 - after a restart where the robot stood, it trusts its stored pose and
   drives to the bedroom;
 - after a restart where it was secretly carried into the kitchen, it does
@@ -266,6 +268,36 @@ def an_emergency_stop_ends_the_order(stack, probe, missions, number, node, param
     probe.spin(1.5)
 
 
+def drive_on_by_hand(stack, probe, control, missions, fingerprint):
+    """Mapping mode was the only way to drive it by hand, and it left an unsaved map: no orders any more until a restart."""
+
+    set_parameter(stack, "homemy_sim_controller", "driving", False)
+    set_parameter(stack, "homemy_sim_controller", "route", '{"waypoints": []}')         # it has driven the mapping route to its end
+    publish_json(control, MODE_COMMAND, {"command": "drive", "request_id": "ios-drive-1"})
+    on = control.wait_status(MODE_STATUS, lambda s: s.get("request_id") == "ios-drive-1", record_as="mode_drive_result")
+    assert on["ok"] and on["mapping_mode"]["state"] == "driving", on
+    refused = go_to_room(missions, "kueche", "ios-go-by-hand")
+    assert not refused["ok"] and refused["start_block_reason"] == "mapping_active"
+
+    seen = set()
+
+    def driven():
+        seen.add((probe.localization["mode"], probe.localization["ready"], probe.localization["map"]["fingerprint"]))
+        return probe.moved_since(began) > 0.5
+
+    set_parameter(stack, "homemy_sim_controller", "driving", True)
+    began = time.monotonic()
+    probe.spin_until(driven, 30, "driven by hand")
+    set_parameter(stack, "homemy_sim_controller", "driving", False)
+    probe.spin(1.0)
+    assert seen == {("navigation", True, fingerprint)}, seen
+    (x, y), estimate = probe.pose(), probe.localization["pose"]
+    off = math.hypot(estimate["x"] + START[0] - x, estimate["y"] + START[1] - y)
+    assert off < 0.08, (off, probe.localization)
+    ended = mode_command(control, "disable", "ios-drive-2")
+    assert ended["ok"] and ended["mapping_mode"]["last_end_reason"] == "app_disable"
+
+
 def mapping_run_then_drive_to_rooms(stack):
     control = WebSocketClient(stack["port"])
     control.send({"op": "advertise", "topic": MODE_COMMAND, "type": "std_msgs/String"})
@@ -439,6 +471,9 @@ def mapping_run_then_drive_to_rooms(stack):
             assert done["mission"]["state"] == "succeeded", (probe.pose(), done)
             assert_arrived(probe, "wohnzimmer")
             assert probe.sim["collision"] is False
+
+            # Driven on by hand it keeps its map, and takes an order as soon as that is over.
+            drive_on_by_hand(stack, probe, control, missions, fingerprint)
 
             # A cancelled drive stops the robot.
             started = go_to_room(missions, "kueche", "ios-go-2")

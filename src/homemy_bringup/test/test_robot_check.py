@@ -26,8 +26,8 @@ def test_a_robot_as_delivered():
     assert said["Antrieb"].startswith("GESPERRT")
     assert said["LiDAR"] == "10,0 Hz, GESPERRT (alignment_confirmed)"
     assert said["Lagesensor"] == "bereit, Nullpunkt −0,0040 rad/s"
-    assert said["Controller"] == "wird gehört" and said["Kartiermodus"] == "aus"
-    assert said["Freigabe"] == "zu: weder Kartiermodus noch Auftrag, kein Scan vom LiDAR"
+    assert said["Controller"] == "wird gehört" and said["Von Hand"] == "aus"
+    assert said["Freigabe"] == "zu: weder Fahren von Hand noch Auftrag, kein Scan vom LiDAR"
     assert said["Aufträge"] == "noch keine gespeicherte Karte"
 
 

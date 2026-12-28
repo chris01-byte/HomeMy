@@ -12,7 +12,7 @@ rclpy = pytest.importorskip("rclpy")
 from geometry_msgs.msg import TransformStamped  # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Odometry  # noqa: E402
 from sensor_msgs.msg import LaserScan  # noqa: E402
-from std_msgs.msg import Header, String  # noqa: E402
+from std_msgs.msg import Bool, Header, String  # noqa: E402
 from test_relocalization_in_apartment import ORIGIN, RESOLUTION, geometry, lidar_like_map, sectors, world  # noqa: E402, F401
 
 from homemy_lidar_bringup.scan_mask_core import apply_mask  # noqa: E402
@@ -457,6 +457,19 @@ def answers(state, label):
         return type("Client", (), {"service_is_ready": lambda _s: True, "call_async": lambda _s, request: respond(request)})()
 
     return (client(lambda _request: reply), client(lambda request: asked.append(request.transition.id))), asked
+
+
+def test_who_only_drives_by_hand_keeps_the_map(manager):
+    """Only a new map stops the navigation. It listened to "somebody may drive by hand", and whoever moved the robot lost the map."""
+
+    heard = {subscription.topic_name for subscription in manager.subscriptions}
+    assert "/homemy/mapping_mode/new_map" in heard and "/homemy/mapping_mode/active" not in heard
+    for new_map in (False, True, False):
+        manager._on_mapping_active(Bool(data=new_map))
+        assert manager._mapping_wanted() == new_map
+    manager.clock += 3.0                        # the mode manager is silent: then nobody makes a map
+    manager.mapping_active = True
+    assert not manager._mapping_wanted()
 
 
 def test_a_mapping_run_begins_with_an_empty_map_even_if_the_first_try_failed(manager):

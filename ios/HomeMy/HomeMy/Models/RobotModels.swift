@@ -3,11 +3,15 @@ import Foundation
 /// Zustand des Kartiermodus laut `contracts/api/app-bridge.md`.
 enum MappingModeState: String, Equatable, Sendable {
     case off
+    /// Jemand fährt von Hand, und dabei entsteht eine neue Karte.
     case active
+    /// Jemand fährt von Hand, und die Karte bleibt.
+    case driving
 }
 
 enum MappingModeCommandKind: String, Equatable, Sendable {
     case enable
+    case drive
     case disable
     case stop
 }
@@ -72,7 +76,7 @@ struct MappingModeSnapshot: Decodable, Equatable, Sendable {
             return false
         }
         if let remaining = autoEndRemainingSeconds {
-            guard state == .active, remaining.isFinite, remaining >= 0,
+            guard state != .off, remaining.isFinite, remaining >= 0,
                   remaining <= autoEndTimeoutSeconds else {
                 return false
             }
@@ -91,6 +95,7 @@ struct MappingModeStatus: Decodable, Equatable, Sendable {
     static let knownEvents = Set([
         "status",
         "enable_result",
+        "drive_result",
         "disable_result",
         "stop_result"
     ])
@@ -130,6 +135,7 @@ enum MappingModePolicy {
     static let stopResendInterval: TimeInterval = 0.4
     static let stopConfirmationTimeout: TimeInterval = 4
 
+    /// Gilt für den Kartiermodus und für das Fahren von Hand: Beides geht nur von „aus“ los.
     static func canEnable(
         connected: Bool,
         statusIsFresh: Bool,
@@ -155,7 +161,7 @@ enum MappingModePolicy {
               let snapshot, snapshot.isValid else {
             return false
         }
-        return snapshot.state == .active
+        return snapshot.state != .off
     }
 
     /// Der Stopp wird angeboten, sobald die Verbindung steht und der Modus
@@ -179,18 +185,19 @@ enum MappingModePolicy {
         return snapshot.state == .off
     }
 
-    static func isConfirmedActive(
+    /// Jemand fährt von Hand, mit oder ohne neue Karte.
+    static func isConfirmedOn(
         statusIsFresh: Bool,
         snapshot: MappingModeSnapshot?
     ) -> Bool {
         guard statusIsFresh, let snapshot, snapshot.isValid else {
             return false
         }
-        return snapshot.state == .active
+        return snapshot.state != .off
     }
 
     /// Eine Karte darf nur gespeichert werden, solange der Roboter frisch
-    /// bestätigt, dass nicht mehr kartiert wird.
+    /// bestätigt, dass niemand mehr von Hand fährt.
     static func mapSaveIsAllowed(
         connected: Bool,
         statusIsFresh: Bool,
@@ -208,7 +215,7 @@ enum MappingModePolicy {
             return status.ok ? .confirmed : .refused(status.message)
         }
         switch (pending.kind, status.mappingMode.state) {
-        case (.enable, .active), (.disable, .off), (.stop, .off):
+        case (.enable, .active), (.drive, .driving), (.disable, .off), (.stop, .off):
             return .confirmed
         default:
             return .stillPending
@@ -230,6 +237,11 @@ enum PendingMappingCommandResolution: Equatable, Sendable {
 
 /// Deutsche Anzeige für die im Vertrag festgelegten Kennungen.
 enum MappingModeText {
+    /// So heißt, was gerade an ist.
+    static func name(_ state: MappingModeState?) -> String {
+        state == .driving ? "Fahren von Hand" : "Kartiermodus"
+    }
+
     static func endReason(_ reason: String?) -> String? {
         switch reason {
         case .none:
@@ -262,7 +274,7 @@ enum MappingModeText {
         case "shutting_down":
             return "Der Roboter wird gerade ausgeschaltet."
         case let .some(other):
-            return "Der Roboter lässt den Kartiermodus derzeit nicht zu (\(other))."
+            return "Der Roboter lässt das derzeit nicht zu (\(other))."
         }
     }
 

@@ -254,7 +254,7 @@ enum MissionText {
         case "app_cancel":
             return "in der App abgebrochen"
         case "mapping_started":
-            return "abgebrochen, weil der Kartiermodus begann"
+            return "abgebrochen, weil jemand begann, von Hand zu fahren"
         case "emergency_stop":
             return "der Not-Halt wurde gedrückt; weiter geht es erst mit einem neuen Auftrag"
         case "motor_power_lost":
@@ -271,7 +271,7 @@ enum MissionText {
         case "wheels_spin":
             return "die Räder drehen durch, zum Beispiel an einer Teppichkante"
         case "too_close":
-            return "steht zu dicht an etwas und weiß nicht, wie er dorthin kam; bitte von Hand ein Stück davon wegfahren"
+            return "steht zu dicht an etwas und weiß nicht, wie er dorthin kam; bitte mit „Von Hand fahren“ ein Stück davon wegfahren"
         case "table_leave_failed":
             return "kam nicht vom Tisch weg; steht etwas hinter dem Roboter?"
         case "table_no_edge":
@@ -298,7 +298,7 @@ enum MissionText {
         case "busy":
             return "Es läuft schon ein Auftrag."
         case "mapping_active":
-            return "Erst den Kartiermodus beenden."
+            return "HomeMY wird gerade von Hand gefahren. Das erst beenden."
         case "emergency_stop":
             return "Der Not-Halt ist gedrückt. Erst lösen, dann einen neuen Auftrag geben."
         case "drive_not_ready":
@@ -310,7 +310,8 @@ enum MissionText {
         case "rooms_not_bound":
             return "Die Räume gehören nicht zur geladenen Karte."
         case "not_localized":
-            return "Der Roboter weiß noch nicht sicher, wo er ist. Er sucht seine Position in der Karte; das dauert einige Sekunden."
+            return "Der Roboter weiß noch nicht sicher, wo er ist. Er sucht seine Position in der Karte; das dauert einige Sekunden. "
+                + "Findet er sie nicht, fahre ihn mit „Von Hand fahren“ einen Meter weiter."
         case "navigation_unavailable":
             return "Die Wegplanung ist nicht bereit."
         case "room_invalid":

@@ -3,7 +3,8 @@
 The behavior follows ``contracts/api/app-bridge.md``:
 
 * mapping mode is ``off`` after every start;
-* ``enable`` is accepted only while the lifecycle state allows it;
+* ``enable`` begins a new map, ``drive`` lets a person drive by hand and keeps the map;
+* both are accepted only while the lifecycle state allows it, and only from ``off``;
 * ``disable`` ends the mode normally;
 * ``stop`` is accepted in every state and is idempotent;
 * the mode ends by itself after a period without controller input;
@@ -23,11 +24,15 @@ from typing import Any, Optional, Sequence
 
 SCHEMA_VERSION = 1
 MAXIMUM_COMMAND_BYTES = 4096
-COMMAND_KINDS = ("enable", "disable", "stop")
+COMMAND_KINDS = ("enable", "drive", "disable", "stop")
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$")
 
 STATE_OFF = "off"
-STATE_ACTIVE = "active"
+STATE_ACTIVE = "active"             # somebody drives by hand, and a new map is made of it
+STATE_DRIVING = "driving"           # somebody drives by hand, the map stays
+
+NAMES = {STATE_ACTIVE: "Kartiermodus", STATE_DRIVING: "Fahren von Hand"}
+ON = {STATE_ACTIVE: "Kartiermodus ist aktiv.", STATE_DRIVING: "Fahren von Hand ist an. Die Karte bleibt."}
 
 END_APP_DISABLE = "app_disable"
 END_APP_STOP = "app_stop"
@@ -176,6 +181,12 @@ class MappingMode:
 
     @property
     def active(self) -> bool:
+        """Somebody may drive by hand, with or without a new map."""
+
+        return self.state != STATE_OFF
+
+    @property
+    def new_map(self) -> bool:
         return self.state == STATE_ACTIVE
 
     def handle(
@@ -188,24 +199,29 @@ class MappingMode:
 
         if command.kind == "stop":
             if self.active:
+                name = NAMES[self.state]
                 self._end(END_APP_STOP)
-                return True, "Stopp ausgeführt. Kartiermodus ist aus."
+                return True, f"Stopp ausgeführt. {name} ist aus."
             return True, "Stopp ausgeführt. Kartiermodus war bereits aus."
 
-        if command.kind == "enable":
-            if self.active:
-                return True, "Kartiermodus ist bereits aktiv."
+        if command.kind in ("enable", "drive"):
+            wanted = STATE_ACTIVE if command.kind == "enable" else STATE_DRIVING
+            if self.state == wanted:
+                return True, "Kartiermodus ist bereits aktiv." if self.new_map else "Fahren von Hand ist bereits an."
+            if self.active:             # a run that somebody has begun is never thrown away by a button for something else
+                return False, f"Erst beenden: {NAMES[self.state]}."
             if block_reason is not None:
-                return False, f"Kartiermodus nicht möglich: {block_reason}"
-            self.state = STATE_ACTIVE
+                return False, f"{NAMES[wanted]} nicht möglich: {block_reason}"
+            self.state = wanted
             self.last_end_reason = None
             self.last_activity_at = now
-            return True, "Kartiermodus ist aktiv."
+            return True, ON[wanted]
 
         if not self.active:
             return True, "Kartiermodus ist bereits aus."
+        name = NAMES[self.state]
         self._end(END_APP_DISABLE)
-        return True, "Kartiermodus beendet."
+        return True, f"{name} beendet."
 
     def note_input(self, now: float) -> None:
         if self.active:
@@ -226,9 +242,9 @@ class MappingMode:
         return None
 
     def map_lost(self) -> bool:
-        """Returns whether that ended the mode."""
+        """Returns whether that ended the mode. Who only drives by hand makes no map."""
 
-        if self.active:
+        if self.new_map:
             self._end(END_MAP_LOST)
             return True
         return False
@@ -260,7 +276,7 @@ def build_status(
     """Describe the mode exactly as the app bridge contract requires."""
 
     if message is None:
-        message = "Kartiermodus ist aktiv." if mode.active else "Kartiermodus ist aus."
+        message = ON.get(mode.state, "Kartiermodus ist aus.")
     return {
         "schema_version": SCHEMA_VERSION,
         "event": event,

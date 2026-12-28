@@ -165,13 +165,13 @@ struct DashboardView: View {
         }
     }
 
-    // MARK: - Kartiermodus
+    // MARK: - Von Hand fahren
 
     private var mappingCard: some View {
         RobotCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Label("Kartiermodus", systemImage: "map")
+                    Label("Mit dem Controller fahren", systemImage: "gamecontroller")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                     Label(
@@ -194,11 +194,11 @@ struct DashboardView: View {
                     statusValue(title: "Automatisches Ende", value: autoEndText)
                 }
 
-                if controller.mappingModeConfirmedActive {
+                if controller.mappingModeConfirmedOn {
                     PrimaryActionButton(
                         title: controller.commandIsPending
                             ? "Wird beendet …"
-                            : "Kartiermodus beenden",
+                            : "\(MappingModeText.name(controller.mappingSnapshot?.state)) beenden",
                         systemImage: "checkmark.circle.fill",
                         enabled: controller.canDisableMappingMode
                     ) {
@@ -207,15 +207,34 @@ struct DashboardView: View {
                     }
                 } else {
                     PrimaryActionButton(
-                        title: controller.commandIsPending
+                        title: controller.pendingCommand?.kind == .drive
+                            ? "Wird eingeschaltet …"
+                            : "Von Hand fahren",
+                        systemImage: "gamecontroller.fill",
+                        enabled: controller.canEnableMappingMode
+                    ) {
+                        commandHaptic()
+                        controller.driveByHand()
+                    }
+                    Text("HomeMY behält seine Karte und nimmt danach sofort wieder Aufträge an.")
+                        .font(.caption)
+                        .foregroundStyle(RobotPalette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    PrimaryActionButton(
+                        title: controller.pendingCommand?.kind == .enable
                             ? "Wird eingeschaltet …"
                             : "Kartiermodus einschalten",
-                        systemImage: "gamecontroller.fill",
+                        systemImage: "map",
                         enabled: controller.canEnableMappingMode
                     ) {
                         commandHaptic()
                         controller.enableMappingMode()
                     }
+                    Text("Beginnt eine neue Karte. Aufträge gehen erst wieder, wenn sie gespeichert ist.")
+                        .font(.caption)
+                        .foregroundStyle(RobotPalette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if let hint = mappingHint {
@@ -412,7 +431,11 @@ struct DashboardView: View {
               let snapshot = controller.mappingSnapshot else {
             return "Modus unbekannt"
         }
-        return snapshot.state == .active ? "kartiert" : "Kartiermodus aus"
+        switch snapshot.state {
+        case .active: return "kartiert"
+        case .driving: return "von Hand"
+        case .off: return "Kartiermodus aus"
+        }
     }
 
     private var modeTone: StatusPill.Tone {
@@ -420,7 +443,7 @@ struct DashboardView: View {
               let snapshot = controller.mappingSnapshot else {
             return .neutral
         }
-        return snapshot.state == .active ? .warning : .success
+        return snapshot.state == .off ? .success : .warning
     }
 
     private var controllerText: String {
@@ -434,7 +457,7 @@ struct DashboardView: View {
         guard controller.mappingStatusIsFresh, let snapshot = controller.mappingSnapshot else {
             return "-"
         }
-        if snapshot.state == .active, let remaining = snapshot.autoEndRemainingSeconds {
+        if snapshot.state != .off, let remaining = snapshot.autoEndRemainingSeconds {
             return "in \(MappingModeText.remaining(remaining))"
         }
         return "nach \(MappingModeText.timeout(snapshot.autoEndTimeoutSeconds)) ohne Eingabe"
@@ -454,9 +477,9 @@ struct DashboardView: View {
             return "Befehl gesendet – warte auf die Bestätigung des Roboters."
         }
         switch snapshot.state {
-        case .active:
+        case .active, .driving:
             return snapshot.controllerConnected
-                ? nil
+                ? "Achtung: HomeMY hält jetzt nicht von selbst vor Hindernissen an."
                 : "Der Controller ist nicht verbunden. Der Roboter bleibt stehen, bis er verbunden ist."
         case .off:
             if let blocked = MappingModeText.blockReason(snapshot.enableBlockReason) {
@@ -481,11 +504,13 @@ struct DashboardView: View {
             return ("Stopp wird bestätigt …", "hourglass", RobotPalette.highlight)
         }
         if controller.mappingModeConfirmedOff {
-            return ("Kartiermodus ist aus", "checkmark.shield.fill", RobotPalette.success)
+            return ("Niemand fährt von Hand", "checkmark.shield.fill", RobotPalette.success)
         }
-        if controller.mappingModeConfirmedActive {
+        if controller.mappingModeConfirmedOn {
             return (
-                "Hält den Roboter an und beendet den Kartiermodus",
+                controller.mappingSnapshot?.state == .driving
+                    ? "Hält den Roboter an und beendet das Fahren von Hand"
+                    : "Hält den Roboter an und beendet den Kartiermodus",
                 "exclamationmark.octagon.fill",
                 RobotPalette.highlight
             )

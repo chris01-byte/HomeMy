@@ -29,8 +29,8 @@ SCANS = ("/scan", "/scan_unconfirmed")
 ODOMETRY = "/odom"                      # from the drive driver, with use_imu_fusion from its filter
 LATCH = "/stop_latch/state"             # only when the L2 was switched on (use_l2)
 GATE = {
-    "mode_off": "weder Kartiermodus noch Auftrag",
-    "mode_conflict": "Kartiermodus und Auftrag zugleich",
+    "mode_off": "weder Fahren von Hand noch Auftrag",
+    "mode_conflict": "Fahren von Hand und Auftrag zugleich",
     "command_stale": "niemand drückt das Steuerkreuz",
     "controller_link_lost": "der Controller ist nicht zu hören",
     "scan_stale": "kein Scan vom LiDAR",
@@ -46,7 +46,7 @@ GATE = {
 ORDERS = {
     None: "möglich",
     "busy": "einer läuft gerade",
-    "mapping_active": "erst den Kartiermodus beenden",
+    "mapping_active": "erst das Fahren von Hand beenden",
     "emergency_stop": "Not-Halt gedrückt",
     "drive_not_ready": "der Antrieb antwortet nicht",
     "not_ready": "der Roboter ist noch nicht bereit",
@@ -54,6 +54,11 @@ ORDERS = {
     "rooms_not_bound": "noch keine Räume zu dieser Karte",
     "not_localized": "er weiß noch nicht sicher, wo er ist",
     "navigation_unavailable": "die Wegplanung ist nicht bereit",
+}
+BY_HAND = {
+    "off": "aus",
+    "active": "an, es entsteht eine neue Karte",
+    "driving": "an, die Karte bleibt",
 }
 IMU = {
     "waiting_for_standstill": "wartet auf Stillstand",
@@ -162,7 +167,7 @@ def report(seen: Dict[str, dict], rates: Dict[str, float], link: Optional[bool],
         *([("L2", l2_line(latch, l2 or {}))] if latch else []),
         ("Lagesensor", imu_line(seen.get("imu"), yaw)),
         ("Controller", SILENT if link is None else "wird gehört" if link else "wird NICHT gehört"),
-        ("Kartiermodus", SILENT if mode is None else "an" if mode.get("state") == "active" else "aus"),
+        ("Von Hand", SILENT if mode is None else BY_HAND.get(mode.get("state"), str(mode.get("state")))),
         ("Freigabe", SILENT if gate is None else "OFFEN" if gate.get("open") else f"zu: {why(gate.get('reasons', []), GATE)}"),
         ("Aufträge", SILENT if mission is None else ORDERS.get(mission.get("start_block_reason"), str(mission.get("start_block_reason")))),
     ]

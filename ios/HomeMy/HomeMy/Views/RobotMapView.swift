@@ -568,8 +568,8 @@ struct RobotMapView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "gamecontroller.fill")
                     Text(
-                        robotController.mappingModeConfirmedActive
-                            ? "Kartiermodus ist aktiv"
+                        robotController.mappingModeConfirmedOn
+                            ? "\(MappingModeText.name(robotController.mappingSnapshot?.state)) ist an"
                             : "Status des Kartiermodus unbekannt"
                     )
                 }
@@ -616,8 +616,8 @@ struct RobotMapView: View {
     }
 
     private var mapSaveBlockedHint: String {
-        if robotController.mappingModeConfirmedActive {
-            return "Der Kartiermodus ist noch aktiv. Erst beenden, dann die Karte speichern."
+        if robotController.mappingModeConfirmedOn {
+            return "\(MappingModeText.name(robotController.mappingSnapshot?.state)) ist noch an. Erst beenden, dann die Karte speichern."
         }
         return "Der Status des Kartiermodus ist unbekannt. Die Karte kann erst gespeichert "
             + "werden, wenn der Roboter „aus“ meldet."

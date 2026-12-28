@@ -21,6 +21,8 @@ What is pressed:
   waypoint, then drive straight, using the simulated ground-truth pose
   (``/homemy/sim/ground_truth``). Progress is published on
   ``/homemy/sim/operator_status``.
+- ``route`` set while it runs: from then on the person drives this one, written
+  as ``mapping_route`` in the world file. Without waypoints: none any more.
 - otherwise ``driving`` true holds "forward" (the S1 behaviour).
 
 ``driving`` false presses nothing in both cases: the person lets go.
@@ -224,22 +226,19 @@ class LineFollower:
         return (turn if tap and abs(error) > self.tap_from else 0.0), 1.0
 
 
-def load_route(world_file: str) -> List[Tuple[float, float]]:
-    with open(world_file, encoding="utf-8") as handle:
-        data = json.load(handle)
-    return [(float(x), float(y)) for x, y in data["mapping_route"]["waypoints"]]
-
-
-def load_follower(world_file: str) -> Union[RouteFollower, LineFollower]:
-    """The person for this world; ``mapping_route.person`` sets how carefully it steers. ``line``: it keeps to the line."""
+def load_follower(world_file: str, route: Optional[dict] = None) -> Union[RouteFollower, LineFollower]:
+    """The person for this world, on its mapping route or on another one; ``person`` sets how carefully it steers. ``line``: it keeps
+    to the line."""
 
     with open(world_file, encoding="utf-8") as handle:
         world = json.load(handle)
-    person = dict(world["mapping_route"].get("person", {}))
+    route = route or world["mapping_route"]
+    waypoints = [(float(x), float(y)) for x, y in route["waypoints"]]
+    person = dict(route.get("person", {}))
     if not person.pop("line", False):
-        return RouteFollower(load_route(world_file), **person)
+        return RouteFollower(waypoints, **person)
     sills = [patch["box"] for patch in world.get("floor_patches", ()) if not patch.get("weich")]
-    return LineFollower(load_route(world_file), sills=sills, **person)
+    return LineFollower(waypoints, sills=sills, **person)
 
 
 class SimController(Node):
@@ -259,12 +258,14 @@ class SimController(Node):
         declare("driving", True)
         declare("follow_route", False)
         declare("world_file", "")
+        declare("route", "")
         declare("turbo_on_straights", True)
         declare("axis_count", 8)
         declare("button_count", 13)
         declare("drive_axis", AXIS_DRIVE)
 
         self.follower: Union[RouteFollower, LineFollower, None] = None
+        self.route, self.looks = "", None
         if self.get_parameter("follow_route").value:
             world_file = str(self.get_parameter("world_file").value)
             if not world_file:
@@ -280,10 +281,20 @@ class SimController(Node):
         self.link_pub = self.create_publisher(Bool, self.get_parameter("link_topic").value, 10)
         self.status_pub = self.create_publisher(String, self.get_parameter("status_topic").value, 10)
         self.create_subscription(PoseStamped, self.get_parameter("ground_truth_topic").value, self._on_pose, 10)
-        if self.follower is not None:
-            self.create_subscription(String, self.get_parameter("state_topic").value, self._on_state, 10)
+        self._look()
         self.create_timer(1.0 / rate, self._on_tick)
         self.get_logger().warning("SIMULATION: simulierter Controller.")
+
+    def _look(self) -> None:
+        """Who drives a route looks at the room beside the robot."""
+
+        if self.follower is not None and self.looks is None:
+            self.looks = self.create_subscription(String, self.get_parameter("state_topic").value, self._on_state, 10)
+
+    def _new_route(self, route: str) -> None:
+        self.route, wanted = route, json.loads(route)
+        self.follower = load_follower(str(self.get_parameter("world_file").value), wanted) if wanted["waypoints"] else None
+        self._look()
 
     def _on_pose(self, message: PoseStamped) -> None:
         q = message.pose.orientation
@@ -307,6 +318,9 @@ class SimController(Node):
             self.joy_pub.publish(self.pressed)
             return
 
+        route = str(self.get_parameter("route").value)
+        if route and route != self.route:
+            self._new_route(route)
         message = Joy()
         message.header.stamp = self.get_clock().now().to_msg()
         message.header.frame_id = "sim_controller"

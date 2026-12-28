@@ -1,6 +1,6 @@
 import Foundation
 
-/// Steuerverbindung der App: Kartiermodus ein/aus und Stopp.
+/// Steuerverbindung der App: Kartiermodus und Fahren von Hand ein/aus, Aufträge und Stopp.
 ///
 /// Die App sendet niemals Fahrbefehle. Gefahren wird ausschließlich mit dem
 /// Controller am Roboter; siehe `contracts/api/app-bridge.md`.
@@ -74,8 +74,8 @@ final class RobotController: NSObject, ObservableObject {
         )
     }
 
-    var mappingModeConfirmedActive: Bool {
-        MappingModePolicy.isConfirmedActive(
+    var mappingModeConfirmedOn: Bool {
+        MappingModePolicy.isConfirmedOn(
             statusIsFresh: mappingStatusIsFresh,
             snapshot: mappingSnapshot
         )
@@ -169,6 +169,10 @@ final class RobotController: NSObject, ObservableObject {
             return snapshot.controllerConnected
                 ? "Kartiermodus aktiv – mit dem Controller fahren"
                 : "Kartiermodus aktiv – Controller nicht verbunden"
+        case .driving:
+            return snapshot.controllerConnected
+                ? "Fahren von Hand – mit dem Controller fahren"
+                : "Fahren von Hand – Controller nicht verbunden"
         case .off:
             return "Bereit"
         }
@@ -225,12 +229,22 @@ final class RobotController: NSObject, ObservableObject {
         sendModeCommand(.enable, logMessage: "Kartiermodus einschalten – warte auf Bestätigung")
     }
 
-    func disableMappingMode() {
-        guard canDisableMappingMode else {
-            addLog("Kartiermodus kann gerade nicht beendet werden", kind: .warning)
+    /// Mit dem Controller fahren, ohne dass eine neue Karte beginnt.
+    func driveByHand() {
+        guard canEnableMappingMode else {
+            addLog("Fahren von Hand geht gerade nicht", kind: .warning)
             return
         }
-        sendModeCommand(.disable, logMessage: "Kartiermodus beenden – warte auf Bestätigung")
+        sendModeCommand(.drive, logMessage: "Fahren von Hand einschalten – warte auf Bestätigung")
+    }
+
+    func disableMappingMode() {
+        let name = MappingModeText.name(mappingSnapshot?.state)
+        guard canDisableMappingMode else {
+            addLog("\(name) kann gerade nicht beendet werden", kind: .warning)
+            return
+        }
+        sendModeCommand(.disable, logMessage: "\(name) beenden – warte auf Bestätigung")
     }
 
     // MARK: - Aufträge
@@ -374,7 +388,7 @@ final class RobotController: NSObject, ObservableObject {
 
     // MARK: - Stopp
 
-    /// Fordert das Anhalten und Beenden des Kartiermodus an und wiederholt die
+    /// Fordert das Anhalten und das Ende des Fahrens von Hand an und wiederholt die
     /// Anforderung, bis der Roboter „aus“ bestätigt oder die Frist abläuft.
     /// Läuft ein Auftrag, wird er ebenfalls abgebrochen.
     func requestStop() {
@@ -472,7 +486,7 @@ final class RobotController: NSObject, ObservableObject {
             switch MappingModePolicy.resolution(of: stop, with: status) {
             case .confirmed:
                 clearPendingStop()
-                addLog("Stopp bestätigt – Kartiermodus ist aus", kind: .success)
+                addLog("Stopp bestätigt – \(MappingModeText.name(previous?.state)) ist aus", kind: .success)
             case let .refused(message):
                 clearPendingStop()
                 addLog("Stopp abgelehnt: \(message)", kind: .error)
@@ -498,9 +512,11 @@ final class RobotController: NSObject, ObservableObject {
         switch current.state {
         case .active:
             addLog("Kartiermodus ist aktiv", kind: .success)
+        case .driving:
+            addLog("Fahren von Hand ist an, die Karte bleibt", kind: .success)
         case .off:
             let reason = MappingModeText.endReason(current.lastEndReason) ?? "beendet"
-            addLog("Kartiermodus \(reason)", kind: .info)
+            addLog("\(MappingModeText.name(previous.state)) \(reason)", kind: .info)
         }
     }
 

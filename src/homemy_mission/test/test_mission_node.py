@@ -53,7 +53,8 @@ def test_too_close_to_a_wall_without_a_way_back_only_a_person_can_help(node):
     gives_up(node, 208)
     said = door_path(node, "too close")
     assert said["mission"]["state"] == "failed" and said["mission"]["result"] == "too_close"
-    assert said["message"].startswith("Auftrag nicht erfüllt. HomeMY steht zu dicht an etwas") and "von Hand" in said["message"]
+    assert said["message"].startswith("Auftrag nicht erfüllt. HomeMY steht zu dicht an etwas")
+    assert "„Von Hand fahren“" in said["message"]                       # the button in the app
     node.mission = Mission("kueche", "Küche", (1.0, 2.0, 0.0), MissionPolicy(3, 3.0, 30.0), time.monotonic(), step=DRIVE)
     node.hindered = ""
     node.mission.driving(time.monotonic())                              # the next order, somebody has moved it
@@ -172,7 +173,7 @@ def test_with_something_ahead_it_waits_and_looks_again(node):
     assert gives_up(node, 105)["mission"]["attempt"] == 2 and len(asked) == 4       # it did not get on for another reason
     node.mission.shut_at -= 121.0
     assert gives_up(node, 104)["message"] == ("Auftrag nicht erfüllt. Etwas steht im Weg oder zu dicht neben HomeMY. "
-                                             "Räum es weg oder schieb HomeMY ein Stück davon weg.")
+                                             "Räum es weg oder fahr HomeMY von Hand ein Stück davon weg.")
 
 
 @pytest.mark.parametrize("reason, waits", [("obstacle", True), ("obstacle_clear_wait", True), ("scan_stale", False)])

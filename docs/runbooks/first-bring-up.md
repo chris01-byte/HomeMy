@@ -201,7 +201,7 @@ Erwartet:
 | Controller | wird gehört |
 | Freigabe | zu |
 
-In der App die Adresse `ws://<IP des Roboterrechners>:9090/` eintragen. Der Kartiermodus lässt sich einschalten. Das Steuerkreuz bewegt nichts. So muss es sein: Der Antrieb ist gesperrt. Die Freigabe selbst geht beim Drücken auf (`OFFEN`), denn von Hand braucht sie keinen Scan (Entscheidung vom 23.12.2026). Ab Abschnitt 7 hält also nur noch der Not-Halt und das Loslassen den Roboter an.
+In der App die Adresse `ws://<IP des Roboterrechners>:9090/` eintragen. „Von Hand fahren“ lässt sich einschalten. Das Steuerkreuz bewegt nichts. So muss es sein: Der Antrieb ist gesperrt. Die Freigabe selbst geht beim Drücken auf (`OFFEN`), denn von Hand braucht sie keinen Scan (Entscheidung vom 23.12.2026). Ab Abschnitt 7 hält also nur noch der Not-Halt und das Loslassen den Roboter an.
 
 ## 5. LiDAR prüfen (ohne Motoren)
 
@@ -273,7 +273,7 @@ Erwartet: Beide Motoren antworten, Motor 1 und Motor 2. Antwortet nur einer oder
 
 1. Räder aufbocken. Beide Räder drehen frei.
 2. In der örtlichen Datei `dry_run: false` und `allow_rs485: true` eintragen.
-3. Startprofil starten, in der App den Kartiermodus einschalten.
+3. Startprofil starten, in der App „Von Hand fahren“ einschalten. Eine Karte entsteht dabei nicht, die kommt in Abschnitt 8.
 4. **Drehrichtung.** Das Steuerkreuz kurz nach oben drücken, dann kurz nach links, und sich für beide Räder merken, wie herum sie jeweils drehen.
    - Zuerst die Seiten: Bei „links“ muss das linke Rad andersherum drehen als bei „oben“, das rechte genauso herum. Ist es umgekehrt, sitzt Motor 1 rechts: `left_motor_id: 2` und `right_motor_id: 1` eintragen.
    - Dann die Richtung: Dreht bei „oben“ das linke Rad rückwärts, `invert_left: true` eintragen, dreht das rechte rückwärts, `invert_right: true`. Eines von beiden ist normal, denn die Motoren sitzen spiegelbildlich.
@@ -343,6 +343,8 @@ Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus ein
 
 **Nach einem Not-Halt steht der Roboter, bis er einen neuen Auftrag bekommt** (`docs/decisions/2026-12-24-after-an-emergency-stop.md`). Am Prototyp gilt das nur, wenn in Abschnitt 7.2 Schritt 8 bestanden ist. Beim ersten Mal trotzdem erst den Auftrag in der App abbrechen, dann den Schalter lösen.
 
+**Später nur umstellen, zum Beispiel weg von einer Wand:** in der App „Von Hand fahren“ einschalten, mit dem Steuerkreuz fahren, „Fahren von Hand beenden“. HomeMY behält seine Karte und nimmt sofort wieder Aufträge an. Der Kartiermodus dagegen beginnt jedes Mal eine neue Karte. Einen Kollisionsschutz gibt es in beiden nicht.
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Ursache | Abhilfe |
@@ -353,7 +355,7 @@ Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus ein
 | Lagesensor „nicht bereit: getrennt“ | `/dev/homemy_imu` fehlt oder gehört einem anderen Gerät | Abschnitt 2 |
 | Lagesensor „wartet auf Stillstand“ | Roboter wurde bewegt, oder der Antrieb meldet sich noch nicht | zehn Sekunden ruhig stehen lassen, Antrieb prüfen |
 | Ein Adapter erscheint und verschwindet gleich wieder (`sudo dmesg \| tail`) | Ubuntu hält einen CH340-Adapter an manchen USB-Hubs für eine Braillezeile | `sudo apt remove brltty` |
-| Kartiermodus an, Steuerkreuz bewegt nichts | Freigabe zu | Der Grund steht in `robot_check` hinter „Freigabe“ |
+| Kartiermodus oder „Von Hand fahren“ an, Steuerkreuz bewegt nichts | Freigabe zu | Der Grund steht in `robot_check` hinter „Freigabe“ |
 | Roboter fährt weiter, obwohl niemand drückt | Not-Halt-Schalter drücken | danach nicht weiterfahren, Ursache klären |
 
 ## Software erneuern

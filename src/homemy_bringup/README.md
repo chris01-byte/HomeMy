@@ -66,7 +66,7 @@ Weitere Argumente: `bridge_port`, `storage_root`, `auto_end_timeout_s`, `control
 7. Über die Brücke kommt kein Fahrbefehl herein; die Bewegungsfreigabe bleibt der einzige Sender auf `/cmd_vel`.
 8. Nach dem Speichern schaltet die Lokalisierung auf die gespeicherte Karte mit AMCL um und meldet „Standort sicher“; Startlage ist die letzte SLAM-Lage.
 9. Drei Räume werden mit den Nachrichten der App angelegt; „Fahre zu Wohnzimmer“ führt vom Schlafzimmer durch Flur und zwei Türen ins Wohnzimmer, ohne Berührung, höchstens 35 cm neben dem Fahrziel.
-10. Eine abgebrochene Fahrt hält den Roboter an; während des Kartiermodus wird eine Fahrt abgelehnt.
+10. Eine abgebrochene Fahrt hält den Roboter an; während des Kartiermodus wird eine Fahrt abgelehnt. Von Hand ein Stück weitergefahren, ohne neue Karte, behält er Karte und Lage und nimmt den nächsten Auftrag sofort an.
 11. Neustart dort, wo der Roboter stand: Er übernimmt die gesicherte Lage und fährt ins Schlafzimmer.
 12. Neustart, nachdem der Roboter heimlich in die Küche getragen wurde: Er traut der gesicherten Lage nicht und lehnt eine Fahrt zunächst ab („nicht lokalisiert“). Dann findet er sich im Stand über die Suche in der ganzen Karte wieder, auf höchstens 30 cm genau, und fährt ins Wohnzimmer.
 

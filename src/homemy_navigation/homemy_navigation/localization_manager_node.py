@@ -143,7 +143,7 @@ class LocalizationManager(Node):
         declare("maps_root", "~/.local/share/homemy/maps")
         declare("map_name", "wohnung")
         declare("last_pose_file", "~/.local/share/homemy/localization/last_pose.json")
-        declare("mapping_active_topic", "/homemy/mapping_mode/active")
+        declare("new_map_topic", "/homemy/mapping_mode/new_map")        # not when somebody only drives by hand
         declare("map_status_topic", "/homemy/map_manager/status_json")
         declare("scan_topic", "/scan_masked")
         declare("map_topic", "/map")
@@ -311,7 +311,7 @@ class LocalizationManager(Node):
         self.map_lost_pub = self.create_publisher(EmptyMessage, "/homemy/localization/map_lost", 10)
         self.updates_pub = self.create_publisher(OccupancyGridUpdate, str(value("map_topic")) + "_updates", 1)
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
-        self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping_active, LATCHED)
+        self.create_subscription(Bool, str(value("new_map_topic")), self._on_mapping_active, LATCHED)
         self.create_subscription(String, str(value("map_status_topic")), self._on_map_status, LATCHED)
         self.create_subscription(OccupancyGrid, str(value("map_topic")), self._on_map, LATCHED)
         self.create_subscription(PoseWithCovarianceStamped, str(value("amcl_pose_topic")), self._on_amcl_pose, 10)

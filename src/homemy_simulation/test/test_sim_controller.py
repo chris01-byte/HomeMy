@@ -1,4 +1,6 @@
-"""The simulated controller: what the real chain does when the radio is lost."""
+"""The simulated controller: what the real chain does when the radio is lost, and a person who is given another way."""
+
+import json
 
 import pytest
 
@@ -46,3 +48,17 @@ def test_after_the_supervision_timeout_linux_removes_the_controller(controller):
     assert controller.one_tick() == {"joy": 1.0, "link": False}
     controller.clock += 1.0
     assert controller.one_tick() == {}
+
+
+def test_a_person_is_given_another_way_while_it_runs(controller, tmp_path):
+    """In mapping mode it drives the mapping route. Later somebody drives the robot from one room to another."""
+
+    world = tmp_path / "home.json"
+    world.write_text(json.dumps({"mapping_route": {"waypoints": [[5, 5], [6, 5]]}}))
+    controller.pose, way = (0.0, 0.0, 0.0), {"waypoints": [[0, 0], [2, 0]], "person": {"line": True}}
+    assert controller.one_tick(world_file=str(world), route=json.dumps(way))["joy"] == 1.0
+    assert not controller.follower.done and controller.looks is not None
+    controller.pose = (2.0, 0.0, 0.0)
+    assert controller.one_tick()["joy"] == 0.0 and controller.follower.done
+    assert controller.one_tick()["joy"] == 0.0                          # and it stays there
+    assert controller.one_tick(route='{"waypoints": []}')["joy"] == 1.0     # no way at all: it holds the pad again

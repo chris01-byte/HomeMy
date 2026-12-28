@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """ROS 2 node for the HomeMy mapping mode (contracts/api/app-bridge.md).
 
-The node publishes the mode for the app and as a plain Bool for the rest of
-the robot. It never publishes a velocity or any other motion command. Turning
+The node publishes the mode for the app, and for the rest of the robot as two
+plain Bools: somebody may drive by hand, and a new map is made of it. It never
+publishes a velocity or any other motion command. Turning
 ``off`` into zero motion is the job of the movement gate.
 """
 
@@ -27,6 +28,7 @@ from sensor_msgs.msg import Joy
 from std_msgs.msg import Bool, Empty, String
 
 from homemy_mapping_mode.mapping_mode_core import (
+    NAMES,
     CommandError,
     ControllerTracker,
     MappingMode,
@@ -58,7 +60,8 @@ class MappingModeManager(Node):
 
         self.declare_parameter("command_topic", "/homemy/mapping_mode/command_json")
         self.declare_parameter("status_topic", "/homemy/mapping_mode/status_json")
-        self.declare_parameter("active_topic", "/homemy/mapping_mode/active")
+        self.declare_parameter("active_topic", "/homemy/mapping_mode/active")       # somebody may drive by hand
+        self.declare_parameter("new_map_topic", "/homemy/mapping_mode/new_map")     # and a new map is made of it
         self.declare_parameter("joy_topic", "/joy")
         self.declare_parameter("controller_link_topic", "")     # /homemy/controller/link, as for the motion gate
         self.declare_parameter("lifecycle_state_topic", "/homemy/lifecycle/state")
@@ -88,6 +91,7 @@ class MappingModeManager(Node):
 
         self.status_publisher = self.create_publisher(String, value("status_topic"), LATCHED_QOS)
         self.active_publisher = self.create_publisher(Bool, value("active_topic"), LATCHED_QOS)
+        self.new_map_publisher = self.create_publisher(Bool, value("new_map_topic"), LATCHED_QOS)
         self.create_subscription(String, value("command_topic"), self._on_command, COMMAND_QOS)
         self.create_subscription(Joy, value("joy_topic"), self._on_joy, qos_profile_sensor_data)
         if self.controller.with_link:
@@ -166,9 +170,10 @@ class MappingModeManager(Node):
 
     def _on_tick(self) -> None:
         now = time.monotonic()
+        name = NAMES.get(self.mode.state)
         reason = self.mode.tick(now, self._current_lifecycle(now))
         if reason is not None:
-            self.get_logger().info(f"Kartiermodus beendet: {reason}.")
+            self.get_logger().info(f"{name} beendet: {reason}.")
         self._publish(force=False)
 
     # ----------------------------------------------------------------- outputs
@@ -204,6 +209,7 @@ class MappingModeManager(Node):
         )
         self.status_publisher.publish(String(data=encode_status(status)))
         self.active_publisher.publish(Bool(data=self.mode.active))
+        self.new_map_publisher.publish(Bool(data=self.mode.new_map))
         self.last_published_view = view
         self.last_status_at = now
 
