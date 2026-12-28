@@ -23,11 +23,12 @@ VISIT = {visit.name: visit for visit in VISITS}
 
 class Toy(Orders):
     """stands: m further away than it wanted, and degrees askew; sees: m that the L2 is wrong; back: m aside and degrees on the way back.
-    goes: what comes of the orders, one after the other, None: all is well."""
+    goes: what comes of the orders, one after the other, None: all is well. deaf: it does not stop for what is in the way."""
 
-    def __init__(self, edge=TABLE, stands=(0.0, 0.0), sees=0.0, back=(0.0, 0.0), goes=(), wants=0.28, reach=0.25):
+    def __init__(self, edge=TABLE, stands=(0.0, 0.0), sees=0.0, back=(0.0, 0.0), goes=(), wants=0.28, reach=0.25, deaf=False):
         self.true, self.stands, self.sees, self.crooked, self.goes, self.wants, self.reach = edge, stands, sees, back, list(goes), wants, reach
         self.at, self.at_table, self.script, self.words, self.orders = (0.0, 0.0, 0.0), False, [], [], []
+        self.deaf, self.stuck, self.later, self.watching = deaf, False, [], False
 
     @property
     def wheels(self):
@@ -46,70 +47,82 @@ class Toy(Orders):
         words, self.words = self.words, []
         return words
 
-    def _off(self):
-        if self.at_table:
-            away, aside, askew = self.true.seen_from(self.at)
-            self.script += [(0.2, "goes back", None), (8.0, "is away", self.before(0.68, aside + self.crooked[0], math.degrees(askew) + self.crooked[1]))]
-        self.at_table = False
+    def rooms_to_go(self):
+        return ["Küche", "Flur"]
 
-    def go(self, place, start, height, arm):
-        self.orders.append((place, start, height, arm))
+    def watch(self, on):
+        self.watching, self.space = on, ("ok", 0.80, 0.52)
+
+    # An order is a list of (seconds, words at its end, where it is then), and what comes of it.
+    def _order(self, order, ends, *script):
         if self.blocked:
             return self.blocked
-        self.running, self.edge, self.hint = True, None, ""
-        self._off()
+        self.orders.append(order)
+        back = []
+        if self.at_table:
+            _, aside, askew = self.true.seen_from(self.at)
+            back = [(0.2, "goes back", None), (8.0, "is away", self.before(0.68, aside + self.crooked[0], math.degrees(askew) + self.crooked[1]))]
+        self.running, self.edge, self.hint, self.at_table, self.script, self.ends = True, None, "", False, [*back, *script], ends
+
+    def go(self, place, start, height, arm):
         depth, aside = (-value for value in self.true.seen_from((*place, 0.0))[:2])
-        goes, (further, askew) = self.goes.pop(0) if self.goes else None, self.stands
-        self.script += [(1.0, "phase driving", None), (9.0, "phase approaching_table", start), (0.1, "looks for the edge", None),
-                        (1.0, "goes straight on", None)]
+        line, goes, (further, askew) = -aside - 0.31 * SIDES[arm], self.goes.pop(0) if self.goes else None, self.stands
+        way = [(1.0, "phase driving", None), (9.0, "phase approaching_table", start), (0.1, "looks for the edge", None), (1.0, "goes straight on", None)]
+        ends = "arrived"
         if goes == "blind":
-            return self.script.append((9.0, "gave up: no straight edge", None))
-        self.script.append((3.0, "checks the place", self.before(0.50, -aside - 0.31 * SIDES[arm])))
-        if depth > self.reach + 0.09:
+            way, ends = [*way, (9.0, "gave up: no straight edge", None)], "table_no_edge"
+        elif depth > self.reach + 0.09:
             said = f"the place lies {100 * depth:.0f} cm behind the edge, the arm reaches {100 * self.reach:.0f} cm there"
-            return self.script.append((0.5, "gave up: " + said, None))
-        self.script += [(0.5, f"creeps to the table: shall stand {100 * self.wants:.0f} cm from it", None),
-                        (4.0, "stands at the table: 28.0 cm, 0.0 deg, 75 cm high", self.before(self.wants + further, -aside - 0.31 * SIDES[arm], askew))]
-        if goes == "waits":                                 # until a person stops it
-            self.script[-1] = (1e9, "", None)
+            way, ends = [*way, (3.0, "checks the place", self.before(0.50, line)), (0.5, "gave up: " + said, None)], "table_out_of_reach"
+        else:
+            way += [(3.0, "checks the place", self.before(0.50, line)), (0.5, f"creeps to the table: shall stand {100 * self.wants:.0f} cm from it", None),
+                    (1e9 if goes == "waits" else 4.0, "stands at the table: 28.0 cm, 0.0 deg, 75 cm high", self.before(self.wants + further, line, askew))]
+        return self._order((place, start, height, arm), ends, *way)
 
     def leave(self):
-        self.running = True
-        self._off()
+        return self._order("leave", "app_cancel")
 
-    def stop(self):
-        self.running, self.result, self.script = False, "app_cancel", []
+    def visit(self, room):
+        return self._order(room, "navigation_failed:208" if self.goes and self.goes.pop(0) == "no way" else "arrived", (5.0, "phase driving", (9.0, 9.0, 0.0)))
+
+    def stop(self, result="app_cancel"):
+        self.running, self.result, self.script, self.stuck = False, result, [], False
         self.words.append("stopped: canceled")
 
     def step(self):
         self.now = round(self.now + 0.05, 6)
         assert self.now < 3600, "waits for ever"
-        if self.script and self.running:
-            left, words, at = self.script[0]
-            self.script[0] = left - 0.05, words, at
-            if left <= 0.05:
-                self.script.pop(0)
-                self.at = at or self.at
-                if words.startswith("phase "):
-                    self.phase = words[6:]
-                else:
-                    self.words.append(words)
-                if words.startswith("stands"):
-                    x, y, _ = self.wheels
-                    c, s = math.cos(self.true.into - ORIGIN[2]), math.sin(self.true.into - ORIGIN[2])
-                    away = self.true.seen_from(self.at)[0] + self.sees
-                    self.at_table, self.edge = True, Edge(x + away * c, y + away * s, self.true.into - ORIGIN[2], self.true.height)
-                if not self.script:
-                    self.running = False
-                    self.result = {"gave up: no straight edge": "table_no_edge", "is away": "app_cancel"}.get(
-                        words, "arrived" if self.at_table else "table_out_of_reach")
+        for at, do in [one for one in self.later if one[0] <= self.now]:
+            self.later.remove((at, do))
+            do()
+        if not self.script or self.stuck:
+            return
+        left, words, to = self.script[0]
+        if to:                                              # evenly, for the guide sees whether it stands
+            (x, y, yaw), part = self.at, min(1.0, 0.05 / left)
+            self.at = x + part * (to[0] - x), y + part * (to[1] - y), yaw + part * turned(to[2] - yaw)
+        self.script[0] = left - 0.05, words, to
+        if left > 0.051:
+            return
+        self.script.pop(0)
+        if words.startswith("phase "):
+            self.phase = words[6:]
+        else:
+            self.words.append(words)
+        if words.startswith("stands"):
+            x, y, _ = self.wheels
+            into, away = self.true.into - ORIGIN[2], self.true.seen_from(self.at)[0] + self.sees
+            self.at_table, self.edge = True, Edge(x + away * math.cos(into), y + away * math.sin(into), into, self.true.height)
+        if not self.script:
+            self.running, self.result = False, self.ends
 
 
 class Helper(Person):
-    """Puts the robot in front of the edge, measures as well as people do, and says yes. answers: others to questions with these words."""
+    """Puts the robot in front of the edge, measures as well as people do, and says yes. answers: others to questions with these words.
+    slow: how long it needs to do what it is told, s."""
 
-    def __init__(self, toy, gap=0.03, **answers):
-        self.toy, self.off, self.answers, self.told, self.asked, self.line = toy, gap, answers, [], [], None
+    def __init__(self, toy, gap=0.03, slow=1.0, **answers):
+        self.toy, self.off, self.slow, self.answers, self.told, self.asked, self.line = toy, gap, slow, answers, [], [], None
         self.presses = []                                   # Enter as soon as these words are told
 
     def tell(self, text):
@@ -118,13 +131,33 @@ class Helper(Person):
             self.presses.pop(0)
             self.line = ""
 
+    def _then(self, seconds, **changes):
+        self.toy.later.append((self.toy.now + seconds, lambda: vars(self.toy).update(changes)))
+
     def call(self, text):
+        toy = self.toy
         self.told.append(text)
         if "Stell HomeMY gerade davor" in text:
-            self.toy.at, self.toy.at_table = self.toy.before(1.20, 0.1, 2.0), False
+            toy.at, toy.at_table = toy.before(1.20, 0.1, 2.0), False
+        elif "Schieb jetzt den Karton" in text or "Zieh jetzt das Netzwerkkabel" in text:
+            order = len(toy.orders)
+            toy.later.append((toy.now + self.slow, lambda: setattr(toy, "stuck", not toy.deaf and toy.running and len(toy.orders) == order)))
+        elif "Nimm den Karton" in text or "Steck das Kabel" in text:
+            self._then(3.0, stuck=False)
+        elif "Drück jetzt den Not-Halt" in text:
+            toy.later.append((toy.now + self.slow, lambda: (toy.stop("emergency_stop"), setattr(toy, "blocked", "Not-Halt gedrückt")) if toy.running else None))
+        elif "Lös den Not-Halt" in text:
+            self._then(3.0, blocked="")
+            if toy.deaf:
+                self._then(6.0, at=toy.before(0.30))
+        elif "Stell dich" in text and not (toy.deaf and "rechts neben" in text):
+            self._then(4.0, space=("ok, but somebody has stepped beside the robot", 0.40, 0.52))
+        elif "Geh wieder" in text:
+            self._then(4.0, space=("ok", 0.80, 0.52))
 
     def ask(self, text):
         self.asked.append(text)
+        assert len(self.asked) < 300, self.asked[-3:]
         for words, answers in self.answers.items():
             if words in text and answers:
                 self.line = answers.pop(0)
@@ -134,19 +167,26 @@ class Helper(Person):
         corner = {"linken": 1, "rechten": -1}.get(next((side for side in ("linken", "rechten") if side in text), ""), 0)
         self.line = (f"{100 * (away - 0.20 + self.off):.0f}" if "gerade nach vorn" in text
                      else f"{100 * (away - front * math.cos(askew) + corner * half * math.sin(askew)):.1f}".replace(".", ",") if corner
-                     else "ja" if "(ja)" in text else "")
+                     else "36" if "Miss vom Turm waagrecht dorthin" in text                 # 53.5 cm beside its middle
+                     else "62" if "Wie hoch" in text else "fl" if "Zimmer" in text or "Bitte eines davon" in text
+                     else "ja" if "(ja)" in text or "binnen einer Sekunde" in text or "Stimmt deine Zahl" in text else "")
 
     def typed(self):
         line, self.line = self.line, None
         return line
 
 
-def lead(name, toy=None, arm="links", presses=(), **answers):
+def lead(name, toy=None, arm="links", presses=(), slow=1.0, **answers):
     toy = toy or Toy()
-    helper = Helper(toy, **answers)
+    helper = Helper(toy, slow=slow, **answers)
     helper.presses = list(presses)
     guide = Guide(toy, helper, BOXES, arm)
     return guide.run(VISIT[name]), helper, toy
+
+
+def drives(toy):
+    """The orders to the table."""
+    return [order for order in toy.orders if not isinstance(order, str)]
 
 
 def test_measures_from_the_corners_of_the_tower():
@@ -188,7 +228,7 @@ def test_after_the_first_time_its_own_measurement_counts():
 def test_leads_five_times_to_the_table_and_back(arm, tmp_path):
     result, helper, toy = lead("Tisch", Toy(stands=(0.004, 0.6), sees=0.003), arm)
     assert result.good, result.lines
-    assert len(toy.orders) == 5 and not toy.at_table and all(order[2:] == (0.0, arm) for order in toy.orders)
+    assert len(drives(toy)) == 5 and toy.orders[-1] == "leave" and not toy.at_table and all(order[2:] == (0.0, arm) for order in drives(toy))
     assert sum("(ja)" in text for text in helper.asked) == 6                    # before every way, the last one back as well
     assert [run[0] for run in result.values["band"]] == pytest.approx([0.284] * 5, abs=0.001)
     assert [run[1] for run in result.values["band"]] == pytest.approx([0.6] * 5, abs=0.2)
@@ -197,7 +237,7 @@ def test_leads_five_times_to_the_table_and_back(arm, tmp_path):
     text = "; ".join(text for _, text in result.lines)
     assert "Schulter bis Kante 28,4 cm, gewollt 28 cm" in text and "68,0 cm davor" in text and "der L2 lag höchstens 0,3 cm daneben" in text
     # At first the person was 3 cm wrong, and the robot stood 2 degrees askew. From then on what the L2 had measured counted.
-    first, *others = (-TABLE.seen_from((*place, 0.0))[0] for place, *_ in toy.orders)
+    first, *others = (-TABLE.seen_from((*place, 0.0))[0] for place, *_ in drives(toy))
     assert first == pytest.approx(0.15, abs=0.013) and others == pytest.approx([0.123] * 4, abs=0.001)
     save(result, tmp_path / "drives.jsonl")
     [entry] = load(tmp_path / "drives.jsonl")
@@ -215,16 +255,22 @@ def test_the_tape_counts_and_not_what_the_l2_says(stands, wrong):
 
 def test_a_number_that_cannot_be_is_asked_again():
     result, helper, _ = lead("Tisch, Start daneben und schief", Toy(stands=(0.0, 0.0)),
-                             **{"gerade nach vorn": ["einen Meter", "1,05"], "nur die Zahl": ["120"], "85 bis 110": ["1", "100 cm"], "linken": ["41"],
+                             **{"gerade nach vorn": ["einen Meter", "1,05"], "nur die Zahl": ["120"], "65 bis 110": ["1", "100 cm"], "linken": ["41"],
                                 "Der L2 meint": ["14,0"]})
     assert result.good and "Der L2 meint 14,0 cm. Stimmt deine Zahl? (ja, sonst die richtige)" in helper.asked
-    assert sum("85 bis 110" in text for text in helper.asked) == 2
+    assert sum("65 bis 110" in text for text in helper.asked) == 2
+
+
+def test_a_narrow_kitchen_is_wide_enough_to_drive_to_its_table():
+    """Between table and worktop 1.40 m: with 85 cm before the edge his rear stood at the worktop, and he could not turn (whole software)."""
+    result, helper, _ = lead("Tisch", **{"gerade nach vorn": ["80"]})
+    assert result.good and sum("Erst ab 85 cm" in text for text in helper.told) == 1
 
 
 def test_starts_beside_and_askew():
     result, _, toy = lead("Tisch, Start daneben und schief")
-    assert result.good and len(toy.orders) == 2
-    first, second = (TABLE.seen_from(start) for _, start, *_ in toy.orders)
+    assert result.good and len(drives(toy)) == 2
+    first, second = (TABLE.seen_from(start) for _, start, *_ in drives(toy))
     assert math.degrees(first[2]) == pytest.approx(17, abs=0.1) and math.degrees(second[2]) == pytest.approx(-15, abs=0.1)
     assert first[1] - second[1] == pytest.approx(0.4, abs=0.05) and second[0] == pytest.approx(1.2, abs=0.03)
 
@@ -232,6 +278,11 @@ def test_starts_beside_and_askew():
 def test_nothing_moves_without_a_yes():
     result, helper, toy = lead("Attrappe", **{"darf HomeMY fahren": ["", "nein", "j", "jaa", "s"]})
     assert result is None and not toy.orders and helper.told[-1] == "        übersprungen"
+
+
+def test_what_is_measured_counts_without_the_last_way_back():
+    result, _, toy = lead("Tisch", **{"gerade zurück": ["s"]})
+    assert result.good and toy.at_table and result.values["zurueck"][-1] is None and len(result.values["band"]) == 5
 
 
 def test_waits_until_an_order_can_be_given():
@@ -245,7 +296,7 @@ def test_waits_until_an_order_can_be_given():
 
 def test_enter_stops_it_and_that_drive_does_not_count():
     result, helper, toy = lead("Attrappe", Toy(goes=[None, "waits"]), presses=["1 von 5", "kriecht"])
-    assert result.good and len(toy.orders) == 6
+    assert result.good and len(drives(toy)) == 6 and len(result.values["zurueck"]) == 5 and None not in result.values["zurueck"]
     assert helper.told.count("        zählt nicht") == 1
 
 
@@ -257,7 +308,7 @@ def test_who_was_touched_ends_it():
 def test_not_to_arrive_is_a_fault_unless_it_was_the_set_up():
     result, helper, toy = lead("Attrappe", Toy(goes=["blind", None, "blind"]), **{"am Aufbau": ["ja", ""]})
     assert not result.good and result.lines[0] == (False, "nicht angekommen: keine brauchbare Kante zu sehen")
-    assert len(toy.orders) == 6 and len(result.values["band"]) == 4
+    assert len(drives(toy)) == 6 and len(result.values["band"]) == 4
 
 
 @pytest.mark.parametrize("crooked, good", [((0.005, 0.5), True), ((0.03, 0.0), False), ((0.0, 5.0), False)])
@@ -274,10 +325,69 @@ def test_a_place_too_far_behind_the_edge_has_to_be_refused():
     assert result.lines == [(False, "ist trotzdem herangefahren")]
 
 
+@pytest.mark.parametrize("name", ["Tisch, Karton im Weg", "Tisch, Netzwerkkabel ab"])
+def test_goes_on_by_itself_after_a_disturbance(name):
+    result, helper, toy = lead(name)
+    assert result.lines == [(True, "hielt an und fuhr von selbst weiter, als es vorbei war")] and len(drives(toy)) == 1 and toy.at_table
+    result, helper, toy = lead(name, Toy(deaf=True))
+    assert result.lines == [(False, "hielt nicht an")]
+    result, helper, toy = lead(name, slow=30.0, **{"zu spät dran": ["ja", ""]})             # the person was too late twice
+    assert result.lines == [(False, "hielt nicht an")] and len(drives(toy)) == 2
+
+
+def test_after_an_emergency_stop_it_waits_for_a_new_order():
+    result, helper, toy = lead("Tisch, Not-Halt")
+    assert result.good and len(result.lines) == 2 and len(drives(toy)) == 2 and toy.at_table
+    assert helper.told.index("Lös den Not-Halt wieder.") < helper.told.index("        Gelöst. 10 Sekunden lang darf er sich nicht bewegen.")
+    result, helper, toy = lead("Tisch, Not-Halt", Toy(deaf=True))
+    assert result.lines == [(False, "fuhr nach dem Not-Halt ohne neuen Auftrag los")] and len(drives(toy)) == 1
+
+
+def test_notices_who_steps_beside_it():
+    result, helper, toy = lead("Tisch, jemand daneben")
+    assert result.good and len(result.lines) == 7 and not toy.watching and toy.now > 200
+    assert result.lines[0] == (True, "nach rechts sind 53,5 cm frei, er meldet 52,0 cm") and "        Nach links meldet er 80 cm oder mehr." in helper.told
+    result, *_ = lead("Tisch, jemand daneben", Toy(deaf=True), **{"Miss vom Turm": ["33"]})
+    assert [good for good, _ in result.lines] == [False, True, True, False, True, True, True] and "rechts neben ihn: nicht bemerkt" in str(result.lines)
+
+
+def test_a_false_alarm_is_a_fault():
+    toy = Toy()
+    watch = toy.watch
+    toy.watch = lambda on: (watch(on), toy.later.append((toy.now + 60, lambda: vars(toy).update(space=("ok, but somebody has stepped beside the robot", 0.4, 0.52)))))
+    result, *_ = lead("Tisch, jemand daneben", toy)
+    assert result.lines[1][0] is False and "obwohl niemand da war" in result.lines[1][1]
+
+
+def test_goes_on_from_the_open_cupboard_to_another_room():
+    result, helper, toy = lead("Schrank, eine Tür offen", Toy(replace(TABLE, height=0.62)), **{"In welches": ["bad"]})
+    assert result.lines == [(True, "5-mal heran und von selbst weiter in ein anderes Zimmer")] and toy.orders[1::2] == ["Flur"] * 5
+    assert "Bitte eines davon: Küche, Flur." in helper.asked and "Flur" not in str(result)                      # rooms are private
+    result, *_ = lead("Schrank, eine Tür offen", Toy(goes=[None, None, None, "no way"]))
+    assert result.lines[0][0] is False and result.lines[0][1].startswith("beim 2. Mal nicht")
+
+
+def test_leaves_the_table_before_it_is_put_somewhere_else():
+    toy = Toy()
+    helper = Helper(toy)
+    guide = Guide(toy, helper, BOXES)
+    assert guide.run(VISIT["Tisch, Karton im Weg"]).good and toy.at_table
+    assert guide.run(VISIT["Attrappe"]).good and toy.orders[1] == "leave"
+    before = [text for text in helper.told if text.startswith("Attrappe hinstellen") or text == "        ist weg von der Kante"]
+    assert before[0] == "        ist weg von der Kante"
+
+
+def test_whoever_does_not_stop_needs_the_button():
+    toy = Toy(goes=["waits"])
+    stop, toy.stop = toy.stop, lambda: toy.later.append((toy.now + 5.0, stop))
+    _, helper, _ = lead("Attrappe", toy, presses=["kriecht"])
+    assert helper.told.count("Er hält nicht an. Drück den Not-Halt!") == 1
+
+
 def test_names_the_board_of_a_shelf():
     toy = Toy(replace(TABLE, height=0.62))
     result, helper, _ = lead("Regal, unterer Boden", toy, **{"Wie hoch": ["62,5"]})
-    assert result.good and {order[2] for order in toy.orders} == {0.625} and "er maß höchstens 0,5 cm daneben" in str(result.lines)
+    assert result.good and {order[2] for order in drives(toy)} == {0.625} and "er maß höchstens 0,5 cm daneben" in str(result.lines)
     result, *_ = lead("Regal, unterer Boden", toy, **{"Wie hoch": ["64"]})
     assert not result.good
 
@@ -320,9 +430,12 @@ def test_the_verdict_keeps_to_the_plan():
     limits = ApproachLimits()
     assert (limits.closer, limits.further, limits.turned_deg, limits.away_least) == (0.03, 0.02, 3.0, 0.60)
     run = Run(0.28, (0.25, math.radians(3.0)), (0.25, 0.0, 0.75), (0.35, 0.0, 0.0))
-    assert verdict("Tisch", [run, replace(run, tape=(0.30, math.radians(-3.0)))], []).good
-    assert not verdict("Tisch", [replace(run, tape=(0.249, 0.0))], []).good and not verdict("Tisch", [replace(run, tape=(0.301, 0.0))], []).good
-    assert not verdict("Tisch", [], ["etwas steht im Weg"]).good and values([]) == {"band": [], "l2": [], "gewollt": [], "zurueck": []}
+
+    def good(runs, missed=()):
+        return all(good is not False for good, _ in verdict(runs, missed))
+    assert good([run, replace(run, tape=(0.30, math.radians(-3.0)))])
+    assert not good([replace(run, tape=(0.249, 0.0))]) and not good([replace(run, tape=(0.301, 0.0))]) and not good([run], ["etwas steht im Weg"])
+    assert values([]) == {"band": [], "l2": [], "gewollt": [], "zurueck": []}
 
 
 def test_the_report_names_what_is_left():

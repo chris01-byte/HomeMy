@@ -314,7 +314,7 @@ def at_work(kind, more, person):
     try:
         yield robot
     except Trouble as trouble:
-        person.tell(f"FEHLER  {trouble}" + (f"\n        Protokoll: {robot.log}" if robot.log.exists() else ""))
+        person.tell(f"FEHLER  {trouble}" + (f"\n        Protokoll: {robot.log}" if robot.log and robot.log.exists() else ""))
     except KeyboardInterrupt:
         person.tell("\nAbgebrochen. Derselbe Befehl macht später dort weiter.")
     finally:

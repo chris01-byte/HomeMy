@@ -6,7 +6,7 @@ import os
 import time
 from pathlib import Path
 
-from . import calibrate, check, faults, measure, stops
+from . import calibrate, check, faults, measure, stops, tables
 from . import protocol as p
 from .link import Link
 from .obstacles import FilterLimits
@@ -231,7 +231,7 @@ def add_faults(commands):
 
 
 def add_drives(commands):
-    kinds = commands.add_parser("fahrt", help="Stufe D4: erste Fahrt mit Halt").add_subparsers(dest="was", required=True)
+    kinds = commands.add_parser("fahrt", help="Stufe D4: erste Fahrt mit Halt, danach die ersten Tische").add_subparsers(dest="was", required=True)
     brake = kinds.add_parser("bremse", help="Teil 1: hört zu, während du mit dem Controller fährst, und misst den Halteweg")
     brake.add_argument("--mal", type=int, default=stops.STOPS, help="so viele Halte")
     brake.add_argument("--datei", default=str(stops.LOCAL))
@@ -246,9 +246,16 @@ def add_drives(commands):
     drives.add_argument("--start", nargs="*", default=(), metavar="NAME:=WERT", help=argparse.SUPPRESS)
     drives.set_defaults(run=lambda args: with_ros("stops_node", lambda node: node.obstacles(
         args.datei, args.nur, args.mal, args.neu, args.ja, (f"arms:={str(args.mit_armen).lower()}", *args.start))))
+    table = kinds.add_parser("tisch", help="danach: an Tisch, Küchenzeile und Regal, jede Fahrt erst nach deinem „ja“")
+    table.add_argument("--nur", nargs="+", default=(), metavar="WORT", help="nur diese, zum Beispiel --nur attrappe")
+    table.add_argument("--mal", type=int, help="so oft statt wie im Plan")
+    table.add_argument("--neu", action="store_true", help="auch, was schon bestanden ist")
+    table.add_argument("--arm", choices=tables.SIDES, default="links", help="für welchen Arm er sich hinstellt")
+    table.add_argument("--datei", default=str(stops.LOCAL))
+    table.set_defaults(run=lambda args: with_ros("tables_node", lambda node: node.run(args.datei, args.nur, args.mal, args.neu, args.arm)))
     result = kinds.add_parser("bericht", help="alles bisher Gemessene und was noch fehlt")
     result.add_argument("--datei", default=str(stops.LOCAL))
-    result.set_defaults(run=lambda args: print(stops.report(measure.load(args.datei))) or 0)
+    result.set_defaults(run=lambda args: print(stops.report(entries := measure.load(args.datei)), tables.report(entries), sep="\n\n") or 0)
 
 
 def with_ros(module, run):
