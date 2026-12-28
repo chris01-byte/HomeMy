@@ -190,7 +190,7 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     status, result, speeds = drive(c, robot, monkeypatch, DockRobot, 40, x=0.15, y=0.1)
     assert (status, result.success, result.error_code) == (GoalStatus.STATUS_SUCCEEDED, True, 0), result.error_msg
     assert -robot.x == pytest.approx(0.28, abs=0.015) and abs(math.degrees(robot.yaw)) < 2
-    assert robot.y == pytest.approx(0.1, abs=0.05) and speeds[1] < 0.125 and not robot.latch.closed
+    assert robot.y == pytest.approx(0.1, abs=0.07) and speeds[1] < 0.125 and not robot.latch.closed
     c.spin(lambda: c.states[-1].startswith("stands at the table") and {f.state for f in c.feedback} == {table_node.LOOKS, table_node.DRIVES})
     assert c.file.exists()
     # On the way the small LiDAR has seen where nothing stood. Whoever steps beside the robot now is new.

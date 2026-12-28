@@ -28,7 +28,7 @@ TABLE = (3.4, 4.8, 0.35, 1.15, 0.72, 0.75)
 def look(view, seconds=1.0):
     """(points in base_footprint, IMU messages) of the real decoder."""
 
-    sensor, stream, points, imus = L2OnTheRobot(view, Pose.mounted(), noise=0.0), Stream(Limits()), [], []
+    sensor, stream, points, imus = L2OnTheRobot(view, Pose.mounted(), noise=0.0, edges=0.0), Stream(Limits()), [], []
     for t, datagram in sensor.advance(seconds):
         clouds, found = stream.feed(datagram, 1e9 + t)
         points += [Pose.mounted().to_base(c.points) for c in clouds]

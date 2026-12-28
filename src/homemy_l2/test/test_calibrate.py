@@ -40,7 +40,7 @@ def test_finds_the_real_mount(mount, wall):
     x, z, *angles = found.values().values()
     true_x, true_z, *true_angles = mount.values().values()
     assert (x, z) == pytest.approx((true_x, true_z), abs=0.001)
-    assert angles == pytest.approx(true_angles, abs=0.05)
+    assert angles == pytest.approx(true_angles, abs=0.10)          # degrees
 
 
 @pytest.mark.parametrize("surroundings, wall, hint", [

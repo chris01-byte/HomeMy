@@ -43,10 +43,12 @@ class SimulatedL2:
     """advance(t) gives the datagrams sent up to t, receive(datagram) the answers to a command."""
 
     def __init__(self, scene, pose, mode=p.MODE_WIDE, head_hz=4.36, noise=0.01, clock_rate=0.5,
-                 boot=0.0, warmup=0.0, faults=None, seed=0):
+                 boot=0.0, warmup=0.0, faults=None, seed=0, edges=0.5):
+        """edges: how often each of the two rays beside an edge ends in the air. The maker says nothing about it, and nobody has measured
+        it yet: this is as bad as it can be, with a beam as wide as two rays are apart."""
         self.scene, self.pose = scene, pose
         self.mode = self.stored_mode = mode
-        self.head_hz, self.noise, self.clock_rate = head_hz, noise, clock_rate
+        self.head_hz, self.noise, self.clock_rate, self.edges = head_hz, noise, clock_rate, edges
         self.boot, self.warmup = boot, warmup
         self.faults = faults or Faults()
         self.rng = np.random.default_rng(seed)
@@ -96,6 +98,8 @@ class SimulatedL2:
         origins, directions = p.beams(d)
         r = np.asarray(self.scene.cast(self.pose.to_base(origins), directions @ self.pose.rotation.T),
                        float)
+        if self.edges:
+            r = self._in_the_air(r)
         echo = (r >= BLIND) & (r <= REACH) & (self.rng.random(n) >= self.faults.no_echo)
         r = np.where(echo, r, 0.0) + self.rng.normal(0, self.noise, n)
         raw = np.round(r / CALIBRATION["range_scale"] - CALIBRATION["range_bias"])
@@ -103,6 +107,19 @@ class SimulatedL2:
         d["intensities"][:n] = np.where(echo, 100, 0)
         d["dirty_index"] = 100.0 * self.faults.no_echo
         return p.pack(p.POINTS, d)
+
+    def _in_the_air(self, r):
+        """A beam that hits an edge with one part and what stands behind it with the other may measure something in between.
+
+        r: of one turn of the mirror, ray beside ray. Along a wall that they graze every step is large, but one is like the next: no edge.
+        """
+        r = np.where(np.isfinite(r), r, np.nan)
+        step = np.diff(r)
+        before, after = np.append(np.nan, step[:-1]), np.append(step[1:], np.nan)
+        edge = (np.abs(step) > 0.03) & ~(np.abs(step - before) < 0.03) & ~(np.abs(step - after) < 0.03)
+        back, on = np.append(0.0, np.where(edge, -step, 0.0)), np.append(np.where(edge, step, 0.0), 0.0)
+        across = np.where(np.abs(back) > np.abs(on), back, on)              # m to what lies on the other side of the edge
+        return r + np.where(self.rng.random(len(r)) < self.edges, self.rng.random(len(r)), 0.0) * across
 
     def _imu(self, t):
         d = np.zeros((), p.IMU_DATA)
