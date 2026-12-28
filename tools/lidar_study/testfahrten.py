@@ -4,6 +4,7 @@ Treiber, Filter, Haltezonen und Haltespeicher sind der echte Code aus src/homemy
 nachgebildet (homemy_l2/drive.py). Kein ROS, keine Hardware.
 
 Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|zurueck|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
+        python testfahrten.py zufall <arm.urdf> [--fahrten 320] [--ab 0], nach jeder Änderung am Schutz
 """
 import argparse
 import json
@@ -229,6 +230,43 @@ def tuer(auftrag):
                 abstand=round(abstand, 3), person=r.latch.needs_person)
 
 
+def etwas(z):
+    """(Name, Kasten) von etwas Zufälligem vor dem Roboter oder neben ihm, 0,36 bis 1,1 m von seiner Mitte"""
+    name = str(z.choice(['Pfosten', 'Pfosten', 'dicker Pfosten', 'Tischkante', 'Brett', 'Kiste']))
+    weit, winkel = z.uniform(0.36, 1.1), math.radians(z.uniform(-125, 125))
+    x, y, unten = weit * math.cos(winkel), weit * math.sin(winkel), 0.0
+    if name in ('Pfosten', 'dicker Pfosten'):
+        tief = breit = 0.0125 if name == 'Pfosten' else z.uniform(0.03, 0.08)
+        oben = z.uniform(0.6, 1.8 if name == 'Pfosten' else 2.0)
+    elif name == 'Kiste':
+        (tief, breit), oben = z.uniform(0.05, 0.2, 2), z.uniform(0.12, 0.6)
+    else:
+        oben = z.uniform(0.70, 0.78) if name == 'Tischkante' else z.uniform(0.40, 1.30)
+        (tief, breit), unten = z.uniform(0.15, 0.5, 2), oben - 0.03
+    return name, ((x - tief, y - breit, unten), (x + tief, y + breit, oben))
+
+
+def zufall(seed):
+    """Ein bis drei zufällige Hindernisse, zufällige Haltung, zufälliger Fahrbefehl, der nach jedem Halt weitergeht.
+
+    Die anderen Reihen prüfen nur, woran jemand gedacht hat. Am 28.12.2026 war der Rand neben den Armen, in dem der L2 nichts
+    glaubt, zu breit und verbarg Pfosten. Diese Reihe findet das in 3 von 320 Fahrten.
+    """
+    z = np.random.default_rng(seed)
+    haltung = str(z.choice(['ohne Last', 'Flasche rechts', 'Flasche rechts']))
+    while True:
+        namen, kaesten = zip(*[etwas(z) for _ in range(z.integers(1, 4))])
+        r = roboter(list(kaesten), haltung, 0.0, seed)
+        if r.gap() > 0.05:
+            break
+    auf_der_stelle, geradeaus, im_bogen = ((0.0, z.choice([-1, 1]) * z.uniform(0.2, 0.6)), (z.uniform(0.05, 0.3), 0.0),
+                                           (z.uniform(0.05, 0.12), z.choice([-1, 1]) * z.uniform(0.1, 0.3)))
+    v, w = map(float, (auf_der_stelle, auf_der_stelle, geradeaus, im_bogen)[z.integers(4)])
+    e = r.drive(v, w, limit=min(14.0, 2.6 / abs(w)) if w else 6.0, insist=NACHHAKEN)
+    return dict(fahrt=seed, haltung=haltung, hindernis=', '.join(namen), tempo=round(v, 3), drehen=round(w, 3), abstand=round(e.gap, 4),
+                gedreht=round(math.degrees(e.turned)), grund=e.reason, person=e.person)
+
+
 def zeile(gruppe):
     """Kleinster Abstand in cm; ! unter 2 cm, X Berührung, - kein Halt, S gar nicht erst losgefahren, P braucht eine Person"""
     a = min(g['abstand'] for g in gruppe)
@@ -249,17 +287,25 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles'])
+    parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles',
+                                        'zufall'])
     parser.add_argument('urdf')
-    parser.add_argument('--fahrten', type=int, default=3)
+    parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3; bei zufall insgesamt, sonst 320')
+    parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall')
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
     parser.add_argument('--rauschen', type=float, default=0.01, help='Messrauschen in m, aus homemy_l2 messen bericht')
     parser.add_argument('--ohne-regler', action='store_true', help='nur den harten Halt prüfen')
     parser.add_argument('--json')
     args = parser.parse_args()
-    fahrten, alles, start = range(args.fahrten), {}, time.time()
+    fahrten, alles, start = range(args.fahrten or 3), {}, time.time()
     will = lambda was: args.was in (was, 'alles')
     with Pool(os.cpu_count(), vorbereiten, (args.urdf, args.kopf, not args.ohne_regler, args.rauschen)) as pool:
+        if args.was == 'zufall':
+            e = alles['zufall'] = pool.map(zufall, range(args.ab, args.ab + (args.fahrten or 320)), chunksize=1)
+            print(f"\nZufällige Hindernisse und Befehle: {sum(x['abstand'] <= 0 for x in e)} Berührungen, "
+                  f"{sum(x['abstand'] < 0.02 for x in e)} unter 2 cm, Person nötig {sum(x['person'] for x in e)}")
+            for x in (x for x in e if x['abstand'] <= 0):
+                print(f"- Fahrt {x['fahrt']}, {x['haltung']}: {x['hindernis']}; {x['tempo']} m/s, {x['drehen']} rad/s, {100 * x['abstand']:.1f} cm")
         if will('hindernisse'):
             e = alles['hindernisse'] = pool.map(geradeaus, [(n, h, v, s, 0.5, 0.1) for h in HALTUNGEN for n in HINDERNISSE
                                                             for v in SPEEDS for s in fahrten], chunksize=1)

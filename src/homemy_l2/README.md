@@ -339,7 +339,8 @@ The household scenes and the robot model of the mounting study are available thr
 [`testfahrten.py`](../../tools/lidar_study/testfahrten.py) lets a virtual robot drive at household
 obstacles, with and without a bottle in the hand, and measures the gap. Stream, filter, zones and
 latch are the real code. The stand-in for Nav2's monitor stops within 2.5 cm of the real one
-(`test_nav2.py`). Results: [`testfahrten.md`](../../tools/lidar_study/results/testfahrten.md).
+(`test_nav2.py`). After every change of the protection, run `testfahrten.py zufall` too: random obstacles and commands find what
+nobody thought of. Results: [`testfahrten.md`](../../tools/lidar_study/results/testfahrten.md).
 
 For a larger simulation, such as MuJoCo with the STEP model and whole homes:
 
