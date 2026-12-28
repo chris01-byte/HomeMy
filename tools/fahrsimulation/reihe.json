@@ -15,6 +15,6 @@
     {"name": "absturz", "zuhause": "zuhause_2", "ziele": "kueche,flur,schlafzimmer,kuechentisch,flur", "gruendlich": true, "absturz": "drivebase@0.5+amcl@2.0,bt_navigator+planner_server@1.5+motion_gate@2.5,scan_mask@0.5+controller_server@1.5+door_path@2.5+drivebase@3.2+mission_manager@4.0,localization_manager@0.5+scan_normalize@1.5+table_approach@approaching_table,usb_lidar@0.6", "ausgeben": true},
     {"name": "verdreht", "zuhause": "zuhause_2", "ziele": "kueche,flur,kueche,flur", "verdreht_grad": 3, "ausgeben": true},
     {"name": "von_hand", "zuhause": "zuhause_2", "ziele": "kueche,hand:flur,bad", "ausgeben": true},
-    {"name": "app", "zuhause": "zuhause_2", "ziele": "kueche,app:flur,bad", "app": true, "funkabriss_s": 3, "ausgeben": true}
+    {"name": "handy", "zuhause": "zuhause_2", "ziele": "kueche,app:flur,bad", "app": true, "funkabriss_s": 3, "ausgeben": true}
   ]
 }
