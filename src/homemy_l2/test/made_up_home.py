@@ -14,7 +14,9 @@ import threading
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# homemy_mission from the clone: this package cannot name it as a dependency, for it depends on this one by way of the simulation, and
+# GitHub's tests see only the packages that are named.
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[2] / "homemy_mission")]
 
 import rclpy
 from geometry_msgs.msg import Point32, PolygonStamped, PoseStamped, TransformStamped

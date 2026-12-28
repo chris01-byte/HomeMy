@@ -14,7 +14,6 @@ from pathlib import Path
 import pytest
 
 rclpy = pytest.importorskip("rclpy")
-pytest.importorskip("homemy_mission")
 pytest.importorskip("nav2_msgs")
 
 from conftest import BODY_MODEL

@@ -532,6 +532,7 @@ class Guide:
         self.person.call(f"Geh 2 m weg. {ALONE[1] / 60:.0f} Minuten lang soll niemand näher kommen. Ich melde mich.")
         self._until(lambda: False, ALONE[0])
         loud = self._until(lambda: self.robot.space[0] != "ok", ALONE[1])
+        self.person.tell("        Er meldet jemanden." if loud else f"        Die {ALONE[1] / 60:.0f} Minuten sind um, er hat niemanden gemeldet.")
         return [*lines, (not loud, f"sagte „{self.robot.space[0]}“, obwohl niemand da war" if loud else f"{ALONE[1] / 60:.0f} Minuten lang niemanden gemeldet")]
 
     def _in_company(self):
