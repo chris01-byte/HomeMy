@@ -125,7 +125,7 @@ WHY = ((r"shall stand (\d+) cm from it", r"gewollt: \1 cm von der Schulter bis z
        (r"a table that it did not know", "er stand an einer Kante, die er nicht kannte"), (r"[\d.]+ cm, -?[\d.]+ deg, \d+ cm high", ""),
        (r".*(edge|table height|table top|above that height|height is not clear|clouds|nothing there).*", "keine brauchbare Kante zu sehen"))
 WANTED = re.compile(r"shall stand (\d+) cm from it")
-RESULTS = {"app_cancel": "abgebrochen", "mapping_started": "der Kartiermodus wurde eingeschaltet", "table_not_reached": "er kam nicht heran",
+RESULTS = {"app_cancel": "abgebrochen", "mapping_started": "jemand hat das Fahren von Hand eingeschaltet", "table_not_reached": "er kam nicht heran",
            "localization_lost": "er wusste nicht mehr, wo er ist", "table_leave_failed": "er kam nicht von der Kante weg",
            "table_no_edge": "keine brauchbare Kante zu sehen", "table_out_of_reach": "der Arm reicht nicht bis zu diesem Platz"}
 
@@ -154,6 +154,7 @@ SURFACES = {
     "Schrank": "Jetzt ein Schrank mit zwei Türen: eine ganz offen, die andere zu, dahinter ein Boden zwischen 55 und 92 cm.",
 }
 COMES = ("HomeMY muss gerade davor stehen, am besten 1 m vom Sockel bis zur Kante. Leg dafür in der App ein Fahrziel an, mit Blick zur Kante. "
+         "Oder schalte dort „Von Hand fahren“ ein, fahr ihn mit dem Controller hin und schalte es wieder aus. "
          "Nicht schieben: Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht.")
 FOAM = "Schaumstoff an die Kante, oben bündig mit ihr. Ab jetzt ist seine Vorderseite die Kante, auch beim Messen."
 
@@ -490,7 +491,7 @@ class Guide:
                 self.person.tell(f"        Es müssen {100 * GAPS[0]:.0f} bis {100 * GAPS[1]:.0f} cm sein.")
             elif self._ask(f"Dorthin soll sein Arm kommen: {where}. Liegt die Stelle auf der Fläche? (ja, sonst Enter)") == "ja":
                 break
-            self.person.tell("        Rück die Attrappe." if dummy else "        Rück das Fahrziel in der App, dann fährt er noch einmal hin.")
+            self.person.tell("        Rück die Attrappe." if dummy else "        Rück das Fahrziel in der App, oder fahr ihn mit dem Controller zurecht.")
         if self.gap < WIDE:
             self.person.tell(f"        Zum Anfahren genügt das. Erst ab {100 * WIDE:.0f} cm sieht er auch alles, was neben und hinter dem Arm steht.")
 

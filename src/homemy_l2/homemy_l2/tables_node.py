@@ -45,7 +45,7 @@ INTRO = """Danach: die ersten Anfahrten an Tisch, Küchenzeile und Regal
 HomeMY fährt hier selbst, aber jedes Mal erst nach deinem „ja“.
 Vorher:
   1. Die Stufe D5 ist abgenommen.
-  2. Das Startprofil läuft mit use_l2:=true, der Kartiermodus ist aus, Karte und Räume sind gespeichert.
+  2. Das Startprofil läuft mit use_l2:=true, Karte und Räume sind gespeichert.
   3. Du stehst daneben und hast die Hand am Not-Halt. Beide Arme hängen und bewegen sich nicht.
   4. Bereit liegen: ein Maßband und Schaumstoff für die Kanten. Auf der Vorderseite des Turms kleben zwei Marken, 10 cm links und 10 cm
      rechts von der Mitte: Von dort misst du.

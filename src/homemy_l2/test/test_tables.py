@@ -310,10 +310,10 @@ def test_nothing_moves_without_a_yes():
 
 
 def test_asks_again_when_something_came_up_while_the_yes_was_typed():
-    says = iter(["", "der Kartiermodus ist an", "der Kartiermodus ist an"])
+    says = iter(["", "erst das Fahren von Hand beenden", "erst das Fahren von Hand beenden"])
     helper = Helper(type("Late", (Toy,), {"blocked": property(lambda self: next(says, ""))})())
     Guide(helper.toy, helper, BOXES)._released("Darf er?")
-    assert helper.asked == ["Darf er? (ja)"] * 2 and helper.told == ["        Er kann gerade nicht fahren: der Kartiermodus ist an"]
+    assert helper.asked == ["Darf er? (ja)"] * 2 and helper.told == ["        Er kann gerade nicht fahren: erst das Fahren von Hand beenden"]
 
 
 def test_what_is_measured_counts_without_the_last_way_back():
@@ -332,11 +332,11 @@ def test_what_was_typed_before_the_question_is_no_yes():
 
 def test_waits_until_an_order_can_be_given():
     toy = Toy()
-    toy.blocked = "der Kartiermodus ist an"
+    toy.blocked = "erst das Fahren von Hand beenden"
     step = toy.step
     toy.step = lambda: (step(), setattr(toy, "blocked", "" if toy.now > 30 else toy.blocked))
     result, helper, _ = lead("Tisch", toy)
-    assert result.good and helper.told.count("        Er kann gerade nicht fahren: der Kartiermodus ist an") == 1
+    assert result.good and helper.told.count("        Er kann gerade nicht fahren: erst das Fahren von Hand beenden") == 1
 
 
 def test_enter_stops_it_and_that_drive_does_not_count():
