@@ -17,6 +17,7 @@ rclpy = pytest.importorskip("rclpy")
 pytest.importorskip("nav2_msgs")
 
 from conftest import BODY_MODEL
+from std_msgs.msg import String
 
 from homemy_l2 import tables, tables_node
 from homemy_l2.faults import Person
@@ -194,6 +195,16 @@ def test_says_when_the_software_dies_on_the_way(home, tmp_path, monkeypatch):
     person.tell = and_then_it_dies
     assert tables_node.run(tmp_path / "drive.jsonl", ("attrappe",), person=person, before=tmp_path / "none") == 1
     assert any("meldet sich nicht mehr" in text for text in person.told)
+
+
+def test_an_order_from_the_app_is_not_its_own():
+    """After the last way back the guide waits for an answer. Somebody sends the robot off with the app, it says again that it is away
+    from any table, and the guide canceled that order."""
+    robot, canceled = object.__new__(tables_node.Ordered), []
+    robot.leaving, robot.words, robot.stop = True, [], lambda: canceled.append(True)
+    for robot.running in (False, True):
+        robot._on_words(String(data="is away: stands at no table"))
+        assert len(canceled) == robot.running
 
 
 def test_without_a_person_nothing_drives(tmp_path):

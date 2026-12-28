@@ -329,7 +329,7 @@ class Guide:
     def _trip(self, order, harm=None, way="fährt zum Startplatz"):
         """Ein Auftrag bis zu seinem Ende. Der Mensch hält ihn mit Enter an. harm: Er wird unterwegs einmal gestört. way: was er tut, solange
         die Navigation ihn fährt."""
-        robot, person, trip, said, harmed = self.robot, self.person, Trip(), "", False
+        robot, person, trip, said, harmed, backing = self.robot, self.person, Trip(), "", False, False
         robot.heard()                           # was er vorher gesagt hat
         if why := order():
             person.tell(f"        Er lehnt ab: {why}")
@@ -344,8 +344,9 @@ class Guide:
                     trip.wanted = int(found[1]) / 100
                 if state == "gave up":
                     trip.why = why_in_words(why)
+                backing = backing or state == "goes back"
                 if state == "is away" and self.stood:
-                    self._is_away()
+                    self._is_away(backing)
                 said = self._says(in_words(does), said)
                 if harm and not harmed and state == "goes straight on":
                     harmed, self.rest = True, None
@@ -378,11 +379,11 @@ class Guide:
             self.rest = now, wheels
         return now - self.rest[0]
 
-    def _is_away(self):
-        """Wie der Rückweg war, von dort, wo er stand."""
+    def _is_away(self, backing):
+        """Wie der Rückweg war, von dort, wo er stand. backing: Er ist gerade zurückgefahren, sonst hat ihn schon vorher jemand weggeholt."""
         (x, y, yaw), now, self.stood = self.stood, self.robot.wheels, None
         c, s = math.cos(yaw), math.sin(yaw)
-        if self.last:
+        if self.last and backing:
             self.last.back = c * (x - now[0]) + s * (y - now[1]), c * (now[1] - y) - s * (now[0] - x), turned(now[2] - yaw)
         self.last = None
 

@@ -381,6 +381,23 @@ def test_goes_on_from_the_open_cupboard_to_another_room():
     assert result.lines[0][0] is False and result.lines[0][1].startswith("beim 2. Mal nicht")
 
 
+def test_somebody_else_took_it_away_from_the_table():
+    """With the app, or by hand while the button was pressed. That was not its way back."""
+    toy = Toy()
+    helper = Helper(toy)
+    ask = helper.ask
+
+    def and_it_is_gone(text):
+        if "noch einmal hin" in text and len(drives(toy)) == 2:
+            toy.at, toy.at_table = toy.before(3.0, 1.0, 90), False
+        ask(text)
+    helper.ask = and_it_is_gone
+    go = toy.go
+    toy.go = lambda *order: (go(*order), toy.script.insert(0, (0.4, "is away: stands at no table", None)) if not toy.script[0][1].startswith("goes back") else None)[0]
+    result = Guide(toy, helper, BOXES).run(VISIT["Tisch"])
+    assert result.good and [way is None for way in result.values["zurueck"]] == [False, True, False, False, False]
+
+
 def test_leaves_the_table_before_it_is_put_somewhere_else():
     toy = Toy()
     helper = Helper(toy)

@@ -93,7 +93,7 @@ class Ordered(Orders):
     def _on_words(self, msg):
         self.speaks = True
         self.words.append(msg.data)
-        if self.leaving and msg.data.startswith("is away"):     # er soll nur zurück; der Auftrag brächte ihn noch einmal hin
+        if self.running and self.leaving and msg.data.startswith("is away"):        # er soll nur zurück; der Auftrag brächte ihn noch einmal hin
             self.stop()
 
     def _on_surface(self, msg):
