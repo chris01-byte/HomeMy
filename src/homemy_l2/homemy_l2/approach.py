@@ -25,6 +25,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from .edge import IS_ROUND
 from .space import SpaceBeside
 from .zones import AXLE, SWING
 
@@ -80,6 +81,7 @@ AGAIN = 0.45                    # m it goes back for another try
 ASIDE = 0.65                    # m before the edge there is room to come onto its line along it and to turn square after that
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
+ROUND = 26, 18                  # clouds of the last 3 s, and so many of them that call the edge round: then it is, whatever the others say
 TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
 SPARE = 0.02                    # m that the object may lie nearer or further than reported, and the arm still reaches it
 HOLD = math.radians(1.0)        # so far askew it goes on without steering: every turn comes again on the way back
@@ -188,7 +190,7 @@ class TableApproach:
         self.side, self.more_out = {"rechts": -1, "links": 1, None: 0}[arm], 0.0       # more_out: so much further away from a door, m
         self.looked_beside = False              # has it looked for one from 0.72 m before the edge?
         self.faced = None                       # its direction at the last command while it turned square
-        self.track, self.no_edge = EdgeTrack(), ""
+        self.track, self.no_edge, self.round = EdgeTrack(), "", deque(maxlen=ROUND[0])      # round: does the edge look so, cloud for cloud
         self.state, self.why, self.since = "looks for the edge", "", None
         self.cloud_at = self.updated_at = None      # when the last cloud was measured, and when it was asked last
         self.top_at = -math.inf                 # when it last saw the top of the table, not only its front
@@ -261,6 +263,8 @@ class TableApproach:
     def on_edge(self, at, where, edge, why=""):
         """An edge measured at this time and seen from here (x, y, yaw), or None and the reason. Called for every cloud."""
         self.cloud_at = at
+        if edge is not None or not why.startswith("waiting"):
+            self.round.append(why == IS_ROUND)
         if edge is not None and not math.isfinite(edge.distance + edge.angle):
             edge, why = None, "the edge has no place"
         if edge is not None and not edge.top and (self.state not in FAR_AWAY or at - self.top_at < WINDOW):
@@ -313,6 +317,10 @@ class TableApproach:
             self._go(self.state, now)
         if not self._wait_for_the_l2(now):
             return self._give_up(now, "the L2 is missing")
+        if self.state in FAR_AWAY and sum(self.round) >= ROUND[1]:
+            # Single clouds show a round table straight, each in another direction. After four of them it set off in 8 of 16 drives and
+            # wandered about in front of the table for minutes. Straight furniture looked round in 3 of 26 at most (calculated, 2026-12-28).
+            return self._give_up(now, IS_ROUND, True)
         step = {"looks whether it stands at a table": self._look_ahead, "looks for the edge": self._look,
                 "turns to the table": self._face, "drives to the table": self._drive, "turns square": self._turn,
                 "goes straight on": self._go_on, "checks the place": self._check, "creeps to the table": self._creep,

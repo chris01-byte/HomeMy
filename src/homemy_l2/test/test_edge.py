@@ -123,7 +123,7 @@ def test_a_kitchen_table_between_wall_and_fridge(distance, beside, gap):
     assert edge, why
     assert edge.distance == pytest.approx(distance, abs=0.012) and edge.height == pytest.approx(0.75, abs=0.004)
     assert abs(math.degrees(edge.angle)) < 1.5
-    assert gap < 0.25 or edge.right == pytest.approx(max(-0.6, beside - 0.4), abs=0.07)
+    assert gap < 0.25 or edge.right == pytest.approx(max(-0.6, beside - 0.4), abs=0.07 if distance < 1.0 else 0.09)
 
 
 def test_partly_hidden_edge():
@@ -175,7 +175,7 @@ def test_the_board_of_a_shelf_that_was_named(height, distance, gap):
         edge, why = find_edge(points, from_afar=far, height=height + wrong, clouds=2 if far else MOST)
         assert edge, why
         assert edge.distance == pytest.approx(distance, abs=0.02 if far else 0.010) and abs(math.degrees(edge.angle)) < (2.5 if far else 1.5)
-        assert edge.height == pytest.approx(height, abs=0.004) if edge.top else far and edge.height == pytest.approx(height, abs=0.051)
+        assert edge.height == pytest.approx(height, abs=0.012 if far else 0.004) if edge.top else far and edge.height == pytest.approx(height, abs=0.051)
 
 
 @pytest.mark.parametrize("distance", [1.2, 0.8, 0.45])

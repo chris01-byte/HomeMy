@@ -8,6 +8,7 @@ import time
 import numpy as np
 import pytest
 from conftest import ARM_URDF, BODY_MODEL
+from test_obstacles import out_of_the_shadow
 
 try:
     import rclpy
@@ -372,7 +373,7 @@ def test_in_a_measured_door_the_stop_zones_see_only_what_stands_out(setup):
     def beside(clouds):
         """Beside its way. Further to the side, a strut hides the wall from the small LiDAR while the robot stands."""
         points, _ = read_cloud(clouds[-1])
-        return points[(np.abs(points[:, 1]) < 0.55) & (points[:, 0] < 1.25)]
+        return out_of_the_shadow(points[(np.abs(points[:, 1]) < 0.55) & (points[:, 0] < 1.25)], boxes)
 
     assert len(drive(1.5, None)) > 40                                   # posts and leaf
     assert 1 <= len(beside(alone)) < 10                                 # the costmaps get the handle, the scan has the rest

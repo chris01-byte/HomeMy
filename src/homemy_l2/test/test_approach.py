@@ -36,6 +36,7 @@ class World:
         self.rng, self.seen, self.waiting = np.random.default_rng(seed), True, [(0.0, 0.0)] * 4
         self.approach, self.blocked, self.way_back = TableApproach(object_at, arm, rule=rule), False, 9.0
         self.fastest, self.sees_deg, self.clouds, self.sees_top, self.bent = 0.0, 180.0, True, 9.0, 0.0
+        self.round = 0.0                    # share of the clouds that show a round edge, the others show one that is askew
 
     def edge(self, view):
         """From further away than sees_top only the front of the worktop, a little less exactly."""
@@ -51,7 +52,12 @@ class World:
             if i % 2 == 0 and self.clouds:
                 view = self.approach.view(self.at)
                 seen = self.seen and abs(math.degrees(wrap(self.at[2]))) < self.sees_deg
-                self.approach.on_edge(self.now - 0.1, view, *((self.edge(view), "") if seen else (None, "nothing there")))
+                found = (self.edge(view), "") if seen else (None, "nothing there")
+                if self.round and self.rng.random() < self.round:
+                    found = None, "the edge is round"
+                elif self.round > 0.5:
+                    found = replace(found[0], angle=self.rng.uniform(-0.3, 0.3)), ""
+                self.approach.on_edge(self.now - 0.1, view, *found)
             self.waiting.append(self.approach.update(self.now, self.at))
             v, w = self.waiting.pop(0)
             if self.blocked or (v < 0 and self.way_back <= 0):
@@ -63,6 +69,21 @@ class World:
             if until(self.approach):
                 break
         return self.approach.state
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_a_table_is_round_although_some_clouds_show_it_straight(seed):
+    """Four of those were enough to set off, and it wandered about in front of the table for minutes (calculated, 2026-12-28)."""
+    world = World(-1.3, SHOULDER, seed=seed)
+    world.round = 0.9
+    assert world.run(90) == "gave up" and world.approach.why == "the edge is round" and world.approach.unseen
+    assert world.now < 4 and world.at[0] == pytest.approx(-1.3, abs=0.05)
+
+
+def test_a_table_is_straight_although_some_clouds_show_it_round():
+    world = World(-1.3, SHOULDER)
+    world.round = 0.3
+    assert world.run(90) == "stands at the table", world.approach.history
 
 
 @pytest.mark.parametrize("x, y, yaw", [(-1.3, 0.0, 0), (-1.6, 0.2, 15), (-1.0, -0.2, -15), (-1.2, 0.1, 45), (-0.75, 0.2, 0),
