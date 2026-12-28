@@ -57,6 +57,24 @@ def test_cloud_shows_floor_table_and_walls_where_they_are():
     assert np.median(wall[:, 0]) == pytest.approx(2.5, abs=0.01)
 
 
+def in_the_air(boxes, edges):
+    """Share of the points that lie more than 3 cm from every surface, and those points."""
+    points = cloud(SimulatedL2(Boxes(boxes), Pose.mounted(), noise=0.0, edges=edges), 0.5)
+    away = np.abs(points[:, 2])
+    for low, high in boxes:
+        away = np.minimum(away, np.linalg.norm(np.maximum(np.maximum(np.array(low) - points, points - np.array(high)), 0), axis=1))
+    return float((away > 0.03).mean()), points[away > 0.03]
+
+
+def test_some_rays_beside_an_edge_end_in_the_air():
+    """Behind the edge, as far as to what stands there. In an empty room there is no edge, however flat a ray grazes a wall."""
+    post = [((1.0, -0.2, 0.0), (1.1, 0.2, 2.6))]
+    assert in_the_air(room() + post, 0.0)[0] == 0.0 and in_the_air(room(), 1.0)[0] < 1e-3
+    half, points = in_the_air(room() + post, 0.5)
+    assert 0.4 < half / in_the_air(room() + post, 1.0)[0] < 0.6
+    assert points[:, 0].min() > 1.0 and np.abs(points[:, 1]).min() > 0.19
+
+
 def test_standard_mode_sees_nothing_behind_the_scan_plane():
     pose = Pose.mounted()
     for mode, opening, lowest in ((p.MODE_WIDE, 192, -5.5), (0, 180, 3.0)):

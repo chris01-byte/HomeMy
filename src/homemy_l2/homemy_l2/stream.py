@@ -26,6 +26,7 @@ class Limits:
     min_head_hz: float = 3.0
     max_loss: float = 0.2       # share of missing or damaged point packets
     min_echo: float = 0.2       # share of samples with an echo
+    apart: float = 0.06         # m; a point counts only if a ray beside it ends no further from it. A large number: every point counts
 
 
 @dataclass
@@ -114,8 +115,9 @@ class Stream:
             turned = 0.0 if turned > math.pi else turned        # jitter around a standing head
         self.latest, self.last_points, self.silent_since = data, arrival, None
 
-        points, intensity, times = p.points(data)
-        self.window.append(_Packet(arrival, lost, turned, int(data["count"]), len(points)))
+        points, intensity, times = p.points(data, self.limits.apart)
+        echoes = int(np.isfinite(p.distances(data)).sum())
+        self.window.append(_Packet(arrival, lost, turned, int(data["count"]), echoes))
         while self.window[0].arrival < arrival - WINDOW:
             self.window.popleft()
 

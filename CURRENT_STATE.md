@@ -81,7 +81,7 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 6. Define and simulate the ESP32 lifecycle state machine, button timing, heartbeat, hardware latches, event log and LED behavior before connecting actuators. Firmware core in `firmware/pmu-esp32`, service page with simulated PMU in `src/homemy_pmu_service` (ESP-IDF build OK; not yet run on the board).
 7. Done in simulation 2026-11-20: the drive driver is ported and tested against simulated motors. Next on hardware: steps H1 and H2 of `contracts/hardware/drivebase-commissioning.md` (read-only identification and encoder check), with a person present.
 8. Done in simulation 2026-11-20: LiDAR scan normalization with variable-beam inputs, also from the unchanged vendor driver. Next on hardware: steps L0 to L4 of `contracts/hardware/lidar-commissioning.md`, without motors.
-9. L2 path is ready on the synthetic L2 (`src/homemy_l2`). Ordered; then D1 to D5 (`hardware/l2-mount/`), each step a guided command.
+9. L2 path is ready on the synthetic L2 (`src/homemy_l2`), also when half of the rays beside every edge end in the air. Ordered; then D1 to D5 (`hardware/l2-mount/`), each step a guided command.
 10. Assess the smallest hardware-independent `robot_navigation` slice with synthetic maps and a non-moving drivebase profile.
 11. Measure the completed HomeMy chassis, drivebase, mounts, footprint, arm masses, joint speeds, power loads, and safety topology before accepting any real-motion configuration.
 12. Commission obstacle protection and safe-stop behavior with synthetic geometry and fault injection before L2 or STL-27L data can affect movement.

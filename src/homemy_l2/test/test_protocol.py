@@ -63,6 +63,19 @@ def test_points_follow_the_axis_convention():
     assert xyz == pytest.approx(np.array([[0, 1, 0.0445], [0, 0, 2.0445], [0, -3, 0.0445]]), abs=1e-4)
 
 
+def test_only_a_ray_that_another_one_confirms_counts():
+    """A post before a wall, and points in the air between them. A wall or a worktop that the rays graze is a surface as well."""
+    step = math.radians(0.64)
+    ranges = np.array([2.0] * 20 + [1.5] + [1.0] * 6 + [1.7] + [2.0] * 20 + [1.4, np.nan, 2.0, 2.0])
+    assert np.flatnonzero(~p.on_a_surface(ranges, step, 0.06)).tolist() == [20, 27, 48, 49]
+    for flat in (60, 20, 8, 3):                             # degrees between ray and surface where the sweep begins
+        angles = np.radians(flat) + step * np.arange(200)
+        wall = 0.3 / np.sin(angles[angles < math.pi - np.radians(3.0)])
+        noisy = wall + np.random.default_rng(flat).normal(0, 0.01, len(wall))
+        assert p.on_a_surface(wall, step, 0.06).all() and p.on_a_surface(noisy, step, 0.06).mean() > 0.98
+    assert p.on_a_surface(ranges, step, 100.0)[np.isfinite(ranges)].all()           # switched off
+
+
 def test_samples_without_echo_or_out_of_range_are_left_out():
     d = point_record(range_bias=-324.0, time_step=1e-5)
     d["ranges"][:3] = 0, 1324, 60000                # no echo, 1.0 m, beyond 40 m
