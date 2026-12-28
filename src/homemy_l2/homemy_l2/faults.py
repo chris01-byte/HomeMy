@@ -164,8 +164,9 @@ class Person:
         """Was schon getippt ist, auch eine angefangene Zeile, ist keine Antwort auf die nächste Frage und erst recht kein „ja“."""
         if sys.stdin.isatty():
             termios.tcflush(sys.stdin, termios.TCIFLUSH)
-        while self.typed() is not None:
-            pass
+        for _ in range(100):                        # nicht endlos: Vielleicht tippt jemand immer weiter
+            if self.typed() is None:
+                break
 
 
 def in_words(said):
