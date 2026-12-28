@@ -6,7 +6,7 @@ Nur Simulation. ROS, Pakete und Herstellertreiber müssen gesourct sein.
 
 Aufruf: python3 tischfahrt.py <fall> --lager <Ordner mit Karte von Zuhause 2> [--kennung name] [--start x,y,Grad]
 Fälle: siehe FAELLE unten. --merken <Ordner>: Karte und Lage vor dem Tisch dort ablegen, für kürzere Fahrten danach.
-Zum Schrank: --start 5.75,5.55,90 (hilfe_schrank: 5.75,5.98,90) --danach flur, mit roboterarm_planning aus dem Arm-Repository in PYTHONPATH. Ohne die Regel des
+Zum Schrank: --start 5.75,5.55,90 --danach flur, mit roboterarm_planning aus dem Arm-Repository in PYTHONPATH. Ohne die Regel des
 Arms gibt er dort auf: Der Griff der geschlossenen Tür hält ihn 2 cm zu früh auf. Die offene Tür steht nicht in der Karte. Endet
 dieser Fall mit „kommt nicht weg“, hat die Ortung davor das Vertrauen verloren, wie bis zum 27.12.2026 in 4 von 5 Fahrten.
 """
@@ -284,13 +284,13 @@ class Mensch:
         set_parameter(self.f.stack, "lifecycle_bridge", "estop_pressed", gedrueckt)
 
     def schiebt(self):
-        """Steht HomeMY zu nah, rollt er ihn bei gedrücktem Not-Halt zurück, wie das Programm es sagt."""
-        fehlt = 0.80 - (vor_der_kante(self.f)[0] - 0.20)
-        if fehlt < 0.05:
+        """Steht HomeMY zu nah oder zu weit weg, rollt er ihn bei gedrücktem Not-Halt an die richtige Stelle, wie das Programm es sagt."""
+        ab = vor_der_kante(self.f)[0] - 0.20
+        if 0.75 < ab < 1.05:
             return
         self.schalter.setzen("motor_power", False)
         self.f.warte(2.0)
-        self.schalter.schieben({"push_m": (-fehlt,), "push_deg": (4.0, 0.0)})
+        self.schalter.schieben({"push_m": (ab - (0.80 if ab < 0.75 else 0.95),), "push_deg": (4.0, 0.0)})
         self.f.warte(1.0)
         self.schalter.setzen("motor_power", True)
         self.f.warte(5.0)

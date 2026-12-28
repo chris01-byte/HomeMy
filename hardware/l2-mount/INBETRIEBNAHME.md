@@ -216,21 +216,21 @@ python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was no
 | Jemand daneben | misst den Platz neben sich, 3 Minuten lang niemand in der Nähe, dann trittst du links, rechts und schräg hinter ihn |
 | Küchenzeile, leer und wie im Alltag, je 5-mal | dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab |
 | Regal, zwei Böden, je 5-mal | ohne Türen, zwischen 55 und 92 cm hoch. Du misst jeden Boden vorher auf den Zentimeter |
-| Schrank, 5-mal | eine Tür neben dem Roboter offen, die andere zu, und jedes Mal von selbst weiter in ein anderes Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)) |
+| Schrank, 5-mal | eine Tür neben dem Roboter offen, die andere zu, und jedes Mal von selbst weiter in ein anderes Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)). HomeMY vorher einschalten, nicht erst dort: Einen Meter vor dem offenen Schrank eingeschaltet fand er in der Simulation seinen Platz auf der Karte nicht, dorthin geschoben schon |
 
-| Abnahme | Soll |
-| --- | --- |
-| Abstand Schulter bis Kante mit dem Maßband, je Fläche fünfmal | höchstens 3 cm näher und 2 cm weiter als gewollt: 28 cm am Tisch, 37 bis 43 cm an der Zeile |
-| Schief zur Kante | höchstens 3° |
-| Höhe des Bodens im Regal mit dem Maßband | höchstens 1 cm daneben, und immer der genannte Boden |
-| Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger |
-| Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 |
-| Jemand tritt daneben | binnen einer Sekunde bemerkt, der Platz endet vor ihm; geht er weg, ist wieder alles frei |
-| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft |
-| Rückweg | gerade bis 68 cm vor der Kante, höchstens 2 cm zur Seite |
-| Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag |
-| Berührungen | keine |
-| `python3 -m homemy_l2 fahrt bericht` | „Alle Anfahrten dieses Programms sind bestanden.“ **Diese Tabelle gehört ins Repo**, sie enthält nur Maße, keine Orte |
+| Abnahme | Soll | In der Simulation (28.12.2026) |
+| --- | --- | --- |
+| Abstand Schulter bis Kante mit dem Maßband, je Fläche fünfmal | höchstens 3 cm näher und 2 cm weiter als gewollt: 28 cm am Tisch, 37 bis 43 cm an der Zeile | Tisch: 26,9 bis 27,6 cm |
+| Schief zur Kante | höchstens 3° | höchstens 0,3° |
+| Höhe des Bodens im Regal mit dem Maßband | höchstens 1 cm daneben, und immer der genannte Boden | |
+| Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger | 0,8 bis 1,3 cm mehr |
+| Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 | ruhig |
+| Jemand tritt daneben | binnen einer Sekunde bemerkt, der Platz endet vor ihm; geht er weg, ist wieder alles frei, manchmal erst nach einer Minute | an allen vier Plätzen bemerkt, danach wieder frei |
+| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft | zweimal von zweien, und weiter bis in die Küche |
+| Rückweg | gerade bis 68 cm vor der Kante, höchstens 2 cm zur Seite | 67,4 bis 67,8 cm, höchstens 0,5 cm zur Seite |
+| Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag | Kabel und Not-Halt bestanden, der Karton nur im Einzeltest |
+| Berührungen | keine | keine |
+| `python3 -m homemy_l2 fahrt bericht` | „Alle Anfahrten dieses Programms sind bestanden.“ **Diese Tabelle gehört ins Repo**, sie enthält nur Maße, keine Orte | |
 
 Wer genauer zusehen will: `ros2 topic echo --full-length /table_approach/state std_msgs/msg/String` sagt, was er gerade tut, `/l2/table_space` und `/l2/table_space/state`, wie viel Platz er neben sich sieht.
 

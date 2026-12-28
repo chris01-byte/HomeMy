@@ -164,6 +164,23 @@ def test_the_order_ends_with_the_program(home, tmp_path, how):
 
 
 @pytest.mark.parametrize("home", [("slow",)], indirect=True)
+def test_a_fault_in_the_guide_ends_the_order(home, tmp_path):
+    """Whatever goes wrong in it, the robot must not drive on without the person who could stop it."""
+    person = Helper(home)
+    tell = person.tell
+
+    def and_then_it_fails(text):
+        tell(text)
+        if "kriecht das letzte Stück" in text:
+            raise RuntimeError("a mistake of the programmer")
+    person.tell = and_then_it_fails
+    with pytest.raises(RuntimeError):
+        tables_node.run(tmp_path / "drive.jsonl", ("attrappe",), person=person, before=tmp_path / "none")
+    now = home.looks()
+    assert not now["running"] and now["away"] > 0.45 and now["orders"][-1]["command"] == "cancel"
+
+
+@pytest.mark.parametrize("home", [("slow",)], indirect=True)
 def test_says_when_the_software_dies_on_the_way(home, tmp_path, monkeypatch):
     """The motion gate stops the robot then, for nobody says any more that an order is active. The guide would have waited for ever."""
     monkeypatch.setattr(tables_node, "SILENT", 1.0)
