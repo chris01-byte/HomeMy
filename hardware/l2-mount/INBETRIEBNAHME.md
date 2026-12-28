@@ -200,9 +200,9 @@ python3 -m homemy_l2 fahrt tisch --nur attrappe     # nur diese Reihe
 python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was noch fehlt
 ```
 
-1. **Hinstellen.** Es sagt, was gebraucht wird. Du stellst HomeMY gerade davor, am besten 1 m vom Sockel bis zur Kante, mindestens 65 cm, und tippst den Abstand ein. Bei gedrücktem Not-Halt lässt er sich schieben. Danach kennt er die Kante selbst.
-2. **Freigeben.** Er fährt jedes Mal erst nach deinem „ja“. Enter hält ihn an, der Not-Halt sofort. Auch Strg+C und ein geschlossenes Fenster beenden den Auftrag. Das Programm gibt nur dieselben Aufträge wie die App; Schutz und Bewegungsfreigabe entscheiden wie immer.
-3. **Nachmessen.** Am Ziel misst du mit dem Maßband vom Turm waagrecht bis zur Kante, an seiner linken und an seiner rechten Ecke. Daraus werden Abstand und Schieflage, und was der L2 dazu meint, steht daneben. Dass die Vorderseite des Turms 14 cm vor den Schultern liegt, weiß das Programm aus dem Körpermodell (`hardware/arm-body-model/homemy.yaml`); am gebauten Roboter einmal nachmessen.
+1. **Hinstellen.** Es sagt, was gebraucht wird. Die Attrappe stellst du vor HomeMY. Vor alles andere fährt er selbst: Leg in der App ein Fahrziel an, am besten 1 m vom Sockel bis zur Kante, mindestens 65 cm, mit Blick zu ihr. **Nicht schieben:** Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht. Dann tippst du ein, wie viele cm es vom Sockel bis unter die Kante sind. Nach der ersten Anfahrt kennt er die Kante selbst.
+2. **Freigeben.** Er fährt jedes Mal erst nach deinem „ja“, und nur eines, das du nach der Frage tippst, zählt. Enter hält ihn an, der Not-Halt sofort. Auch Strg+C, Strg+Z und ein geschlossenes Fenster beenden den Auftrag. Das Programm gibt nur dieselben Aufträge wie die App; Schutz und Bewegungsfreigabe entscheiden wie immer.
+3. **Nachmessen.** Kleb vorher zwei Marken auf die Vorderseite des Turms, 10 cm links und 10 cm rechts von seiner Mitte. Weiter außen ist sie rund. Am Ziel misst du von jeder Marke waagrecht bis zur Kante. Daraus werden Abstand und Schieflage, und was der L2 dazu meint, steht daneben. Dass die Vorderseite 14 cm vor den Schultern liegt, weiß das Programm aus dem Körpermodell (`hardware/arm-body-model/homemy.yaml`); am gebauten Roboter einmal nachmessen.
 4. **Zurück.** Nach dem nächsten „ja“ fährt er gerade zurück und noch einmal hin. Ein Klebestreifen neben dem Rad zeigt dir, ob er wirklich gerade fuhr.
 
 | Reihe | Was geschieht |
@@ -213,10 +213,10 @@ python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was no
 | Platz zu weit hinten | 45 cm hinter der Kante: Er muss einen halben Meter davor ablehnen |
 | Karton im Weg, Netzwerkkabel ab | wartet und fährt von selbst weiter |
 | Not-Halt | steht, bis ein neuer Auftrag kommt |
-| Jemand daneben | misst den Platz neben sich, 3 Minuten lang niemand in der Nähe, dann trittst du links, rechts und schräg hinter ihn |
+| Jemand daneben | 3 Minuten lang niemand in der Nähe, dann misst du den Platz neben ihm nach und trittst links, rechts und schräg hinter ihn |
 | Küchenzeile, leer und wie im Alltag, je 5-mal | dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab |
 | Regal, zwei Böden, je 5-mal | ohne Türen, zwischen 55 und 92 cm hoch. Du misst jeden Boden vorher auf den Zentimeter |
-| Schrank, 5-mal | eine Tür neben dem Roboter offen, die andere zu, und jedes Mal von selbst weiter in ein anderes Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)). HomeMY vorher einschalten, nicht erst dort: Einen Meter vor dem offenen Schrank eingeschaltet fand er in der Simulation seinen Platz auf der Karte nicht, dorthin geschoben schon |
+| Schrank, 5-mal | eine Tür neben dem Roboter offen, die andere zu, und jedes Mal von selbst weiter in ein anderes Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)). HomeMY vorher einschalten, nicht erst dort: Einen Meter vor dem offenen Schrank eingeschaltet fand er in der Simulation seinen Platz auf der Karte nicht |
 
 | Abnahme | Soll | In der Simulation (28.12.2026) |
 | --- | --- | --- |
@@ -227,7 +227,7 @@ python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was no
 | Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 | ruhig |
 | Jemand tritt daneben | binnen einer Sekunde bemerkt, der Platz endet vor ihm; geht er weg, ist wieder alles frei, manchmal erst nach einer Minute | an allen vier Plätzen bemerkt, danach wieder frei |
 | Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft | zweimal von zweien, und weiter bis in die Küche |
-| Rückweg | gerade bis 68 cm vor der Kante, höchstens 2 cm zur Seite | 67,4 bis 67,8 cm, höchstens 0,5 cm zur Seite |
+| Rückweg | gerade bis 68 cm vor der Kante, höchstens 2 cm zur Seite | 67,3 bis 67,8 cm, höchstens 0,5 cm zur Seite |
 | Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag | Kabel und Not-Halt bestanden, der Karton nur im Einzeltest |
 | Berührungen | keine | keine |
 | `python3 -m homemy_l2 fahrt bericht` | „Alle Anfahrten dieses Programms sind bestanden.“ **Diese Tabelle gehört ins Repo**, sie enthält nur Maße, keine Orte | |

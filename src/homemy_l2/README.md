@@ -285,16 +285,16 @@ sent as 30.7 to 31.4 cm, the board as 0.620 m, and the room as 80 cm to the left
 80 cm, 43 cm while he stands there, and 80 cm as soon as he has gone.
 
 `tischfahrt.py hilfe` and `hilfe_…` (2026-12-28): the guide `python3 -m homemy_l2 fahrt tisch` in a terminal at the same table and
-cupboard. A played person reads it, types, measures as with a tape, pushes, and disturbs:
+cupboard. A played person reads it, types, measures as with a tape, sets a goal in the app, and disturbs:
 
 | Drive | Result |
 | --- | --- |
-| dummy and table, straight and from 20 cm beside and 15° askew, 10 arrivals | by the tape 26.9 to 27.6 cm from the shoulder to the edge, wanted 28 cm, at most 0.3° askew; back straight to 67.4 to 67.8 cm, at most 0.5 cm aside |
+| dummy and table, straight and from 20 cm beside and 15° askew, 14 arrivals | by the tape 26.9 to 27.6 cm from the shoulder to the edge, wanted 28 cm, at most 0.3° askew; back straight to 67.3 to 67.8 cm, at most 0.5 cm aside |
 | Enter while it creeps | stands after 0.5 s; the next order goes back first |
-| pushed 32 cm back, the motors without power | knows its place again after 6 s, to 3 cm |
+| from the dummy to a goal that the person has just set in the app, 80 cm before the table | stands 67 cm before it after 35 s, near enough to start |
 | a place 45 cm behind the edge | says no at the first stop |
 | network cable off for 3.5 s | stands, and goes on by itself 5 s after the cable is back |
-| emergency stop | ends the order, the robot does not move for 10 s after the release, and a new order brings it to the table |
+| emergency stop, as a button and as the switch of the prototype, which only takes the power from the motors | ends the order, the robot does not move for 10 s after the release, and a new order brings it to the table |
 | wardrobe with an open door, pushed there by hand 38 cm | knows its place again after 6 s, arrives, comes away, and drives on to the kitchen, twice of two. Switched on 1.1 m before the open wardrobe it did not find its place on the map within 120 s |
 | nobody near for 3 minutes, then somebody at four places | no false alarm; noticed at all four, and free again after 1 to 2 s, once after 62 s |
 

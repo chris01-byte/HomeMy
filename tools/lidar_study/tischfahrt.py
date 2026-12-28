@@ -56,6 +56,7 @@ HILFE = {"hilfe": ("attrappe", "schief", "weit"), "hilfe_stoerung": ("kabel", "n
          "hilfe_schrank": ("schrank",)}             # welche Reihen des Programms
 TUERBLATT = 5.585                   # m, bis dorthin ragt in der Küche die offene Tür
 TURM = 0.14, 0.175                  # m von der Robotermitte bis zur Vorderseite des Turms, und seine halbe Breite
+MARKEN = {"10 cm links": 0.10, "10 cm rechts": -0.10}      # m neben der Mitte des Turms, von dort misst der Mensch
 MENSCH = dict(zuhause="zuhause_2", steht=[5.0, 1.36, 0.0])                  # er kommt durch die Küchentür
 DANEBEN = [5.77, 1.65]              # m, dort bleibt er stehen, 70 cm links neben der Mitte des Roboters
 STUHL = MITTE - 0.21, KANTE - 0.05                                          # m, seine Ecke; er ist 0,42 m breit und tief
@@ -239,22 +240,36 @@ class Mensch:
             "schräg rechts": [[5.4, 0.95], [6.84, 0.95], [6.84, 1.3]]}
 
     def __init__(self, f, fall):
-        self.f, self.fall, self.angehalten, self.weg = f, fall, fall != "hilfe", []
+        self.f, self.raum, self.angehalten, self.weg = f, "schlafzimmer" if "schrank" in fall else "kueche", fall != "hilfe", []
         self.leute, self.schalter = fahrt.Begegnungen(f, [], {}), fahrt.Nothalt(f, ["schalter"])
-        self.schalter.art = self.schalter.ARTEN["schalter"]
+        self.schalter.art = self.schalter.ARTEN["schalter"]                 # der des Prototyps nimmt nur den Motoren den Strom
 
     def antwortet(self, frage):
         ab, schief, _ = vor_der_kante(self.f)
         schief = math.radians(schief)
+        if "Zu welchem Fahrziel" in frage:
+            return "" if 0.70 < ab - 0.20 < 1.05 else self.legt_fahrziel_an()
         if "gerade nach vorn" in frage:
             return f"{100 * (ab / math.cos(schief) - 0.20 + 0.02):.0f}"     # er vermisst sich um 2 cm
-        for seite, wo in (("linken", 1), ("rechten", -1)):
-            if seite in frage:
-                return f"{100 * (ab - TURM[0] * math.cos(schief) + wo * TURM[1] * math.sin(schief)):.1f}".replace(".", ",")
+        for marke, wo in MARKEN.items():
+            if marke in frage:
+                return f"{100 * (ab - TURM[0] * math.cos(schief) + wo * math.sin(schief)):.1f}".replace(".", ",")
         if "Miss vom Turm waagrecht" in frage:                              # links neben ihm ragt das offene Türblatt der Küche herein
             return f"{100 * (self.f.rek.zustand['x'] - TUERBLATT - TURM[1]):.1f}".replace(".", ",")
         return ("ja" if "(ja)" in frage or "binnen einer Sekunde" in frage else f"{100 * GESAGT:.0f}" if "Wie hoch" in frage
                 else "kü" if "Zimmer" in frage else "")
+
+    def legt_fahrziel_an(self):
+        """In der App, 80 cm vom Sockel bis zur Kante. Gibt den Namen des Raums zurück."""
+        karte = self.f.status["raeume"]["semantic_map"]
+        raum = next(dict(raum) for raum in karte["rooms"] if raum["id"] == self.raum)
+        x, y = self.f.zu_karte(MITTE + 0.10, KANTE - 1.00 + 0.09)           # dorthin soll die Mitte zwischen den Rädern
+        raum["navigation_goal"] = {"x": round(x, 3), "y": round(y, 3), "yaw": round(math.pi / 2 - self.f.start_karte[2], 4)}
+        self.f.befehl("raeume", command="upsert_room", map_fingerprint=karte["map_ref"]["fingerprint"], base_revision=karte["revision"],
+                      room={k: raum[k] for k in ("id", "name", "color", "polygon", "navigation_goal")})
+        self.f.rek.ereignis(f"Der Mensch legt in der App das Fahrziel von {raum['name']} vor die Kante.", quelle="Prüfung")
+        self.f.warte(2.0)
+        return raum["name"]
 
     def liest(self, zeile):
         """Was er auf eine Zeile hin tut. Gibt zurück, was er tippt, None: nichts."""
@@ -263,9 +278,9 @@ class Mensch:
             return ""
         if zeile.startswith(">>>"):
             self.f.warte(0.5)
-            for worte, tut in (("Stell HomeMY gerade davor", self.schiebt),
-                               ("Zieh jetzt", lambda: self.kabel(signal.SIGSTOP)), ("Steck das Kabel", lambda: self.kabel(signal.SIGCONT)),
-                               ("Drück jetzt", lambda: self.knopf(True)), ("Lös den", lambda: self.knopf(False)),
+            for worte, tut in (("Zieh jetzt", lambda: self.kabel(signal.SIGSTOP)), ("Steck das Kabel", lambda: self.kabel(signal.SIGCONT)),
+                               ("Drück jetzt", lambda: self.schalter.setzen("motor_power", False)),
+                               ("Lös den", lambda: self.schalter.setzen("motor_power", True)),
                                ("Geh wieder", lambda: self.geht([*self.weg[-2::-1], self.DA])),
                                *(("Stell dich " + wo, lambda weg=weg: self.geht(weg)) for wo, weg in self.WEGE.items())):
                 if worte in zeile:
@@ -279,22 +294,6 @@ class Mensch:
     def kabel(self, wie):
         for p in fahrt.programme(self.f.node.context.get_domain_id(), ["sim_l2"]):
             os.kill(int(p.name), wie)
-
-    def knopf(self, gedrueckt):
-        set_parameter(self.f.stack, "lifecycle_bridge", "estop_pressed", gedrueckt)
-
-    def schiebt(self):
-        """Steht HomeMY zu nah oder zu weit weg, rollt er ihn bei gedrücktem Not-Halt an die richtige Stelle, wie das Programm es sagt."""
-        ab = vor_der_kante(self.f)[0] - 0.20
-        if 0.75 < ab < 1.05:
-            return
-        self.schalter.setzen("motor_power", False)
-        self.f.warte(2.0)
-        self.schalter.schieben({"push_m": (ab - (0.80 if ab < 0.75 else 0.95),), "push_deg": (4.0, 0.0)})
-        self.f.warte(1.0)
-        self.schalter.setzen("motor_power", True)
-        self.f.warte(5.0)
-        self.schalter.wiedergefunden()
 
 
 def hilfe(f, args):
