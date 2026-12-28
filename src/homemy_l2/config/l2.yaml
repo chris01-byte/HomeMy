@@ -15,6 +15,7 @@ l2_driver:
     min_head_hz: 3.0
     max_loss: 0.2
     min_echo: 0.2
+    apart: 0.06                 # m; a point counts only if a ray beside it ends no further from it; 100.0: every point counts
 
 l2_filter:
   ros__parameters:
@@ -67,6 +68,11 @@ l2_filter:
     floor_offset: 0.03
     floor_noise: 0.02
     floor_points: 80
+    # A beam that hits an edge with one part and what is behind it with the other may measure a point in the air, for example
+    # between the tower and the post of a door. 0 switches each of these off (docs/decisions/2026-12-28-points-in-the-air.md).
+    beside_body: 1.0            # degrees beside the fixed body; a ray that passes it closer does not count
+    beside_arms: 0.025          # m, the same for arms and held object
+    lonely: 5                   # points of the memory in a cell and those around it that make an obstacle
 
 table_edge:
   ros__parameters:

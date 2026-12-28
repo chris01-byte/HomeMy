@@ -14,6 +14,7 @@ from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, r
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
+from homemy_l2.stream import Limits
 from homemy_l2.zones import AXLE, REAR, SWING
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
@@ -42,7 +43,19 @@ def clouds(scene, count=4, angles=FORWARD, **options):
     sensor = SimulatedL2(Solids(body + ROBOT.moving(angles, 0.0), scene), Pose.mounted(), seed=4, **options)
     for i in range(count):
         found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
-        yield sensor.pose.to_base(np.vstack([p.points(d)[0] for d in found]))
+        yield sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found]))
+
+
+def out_of_the_shadow(points, boxes, beside=0.03, back=0.0):
+    """The points without those in the shadow of the boxes, seen from the L2, and right beside it. A beam that hits an edge with one part
+    may end there. Nobody can see what is there, and the robot does not go there without going round the edge first.
+
+    back: m, so far behind the L2 was when it saw them."""
+    eye = Pose.mounted().to_base([0.0, 0.0, 0.0445]) - [back, 0.0, 0.0]
+    way, far = points - eye, np.linalg.norm(points - eye, axis=1)
+    larger = Boxes([(tuple(np.array(low) - beside), tuple(np.array(high) + beside)) for low, high in boxes])
+    at = np.min([np.linalg.norm(np.maximum(np.maximum(low - points, points - high), 0), axis=1) for low, high in map(np.array, boxes)], axis=0)
+    return points[(at <= beside) | (larger.cast(np.broadcast_to(eye, way.shape), way / far[:, None]) >= far)]
 
 
 def run(scene, angles=FORWARD, robot=ROBOT, limits=None, **options):
@@ -160,7 +173,7 @@ def test_held_bottle_is_hidden_only_while_that_arm_holds_it(holding):
     f = ObstacleFilter(CARRYING)
     for i in range(3):
         found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
-        r = f.process(sensor.pose.to_base(np.vstack([p.points(d)[0] for d in found])), CARRY, 0.0, holding)
+        r = f.process(sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found])), CARRY, 0.0, holding)
         assert (len(r.obstacles) == 0) == (holding == ("rechts",))
 
 
@@ -317,6 +330,38 @@ def floor_points(tilt_deg=0.0, n=4000):
     return np.column_stack([xy, math.tan(math.radians(tilt_deg)) * xy[:, 0] + rng.normal(0, 0.005, n)])
 
 
+def standing_there(points, count=30, **limits):
+    """What the filter still reports above the floor when it has seen these points in every cloud."""
+    f = ObstacleFilter(ROBOT, FilterLimits(**limits))
+    for i in range(count):
+        found = f.process(np.vstack([floor_points(n=1500), points]), HANGING, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0)).obstacles
+    return found[found[:, 2] > 0.10]
+
+
+def test_a_ray_right_beside_the_robots_own_outline_does_not_count():
+    """Half of its beam hits the tower, the other half the post of a door: two such points stopped the robot in a narrow door."""
+    eye = Pose.mounted().to_base([0.0, 0.0, 0.0445])
+    edge = np.array([0.140, 0.175, 0.85])                   # of the tower front, 9 to 14 cm behind it on a ray that passes it by 3 mm
+    past = np.repeat(eye + (edge + [0.0, 0.003, 0.0] - eye) * np.array([[1.5], [1.65], [1.8]]), 2, axis=0)
+    assert not len(standing_there(past)) and len(standing_there(past, beside_body=0.0))
+    post = np.repeat([[0.30, 0.34, 0.60], [0.30, 0.34, 0.63], [0.30, 0.34, 0.66]], 2, axis=0)               # 17 cm further ahead
+    assert len(standing_there(post))
+
+
+def test_what_is_half_hidden_by_the_robot_is_not_forgotten():
+    """A cell counts as seen only if all of it is. The middle of a post behind a held bottle was in view, the post itself was not."""
+    f, moving = ObstacleFilter(ROBOT), ROBOT.moving(HANGING, 0.0)
+    places = np.column_stack([np.linspace(-0.10, 0.60, 141), np.full(141, 0.45), np.full(141, 0.50)])       # beside the left arm
+    seen, middle = f._can_see(places, moving), f._past_the_outline(places, moving)
+    assert seen.any() and not seen.all() and (middle | ~seen).all() and 3 <= (middle & ~seen).sum() <= 14   # a few cm at the edge
+
+
+def test_a_few_points_far_from_all_others_are_no_obstacle():
+    lonely = np.array([[1.2, 0.3, 0.7]])
+    assert not len(standing_there(lonely, count=4)) and len(standing_there(lonely, count=4, lonely=0))
+    assert len(standing_there(lonely, count=8))             # but what is still there after a second is one
+
+
 def feed(f, points, start, seconds, **more):
     for i in range(round(seconds / 0.115)):
         result = f.process(points, {}, 0.0, stamp=start + 0.115 * i, **more)
@@ -355,15 +400,17 @@ def test_a_cloud_without_odometry_counts_but_is_not_remembered():
 def test_nothing_ends_up_in_the_wrong_place_while_the_odometry_is_missing():
     """The robot passes a post at 0.2 m/s, and for 1 s nobody tells the filter where it is."""
     post = [((-0.03, 0.42, 0), (0.0, 0.45, 1.2))]
-    f = ObstacleFilter(RobotModel(ROBOT.body, None))
+    f = ObstacleFilter(ROBOT)
     for i in range(45):
         now = 0.115 * i
         x = -0.6 + 0.2 * now
         boxes = [((lo[0] - x, *lo[1:]), (hi[0] - x, *hi[1:])) for lo, hi in post]
         cloud = next(clouds(Boxes(boxes), 1, HANGING))
-        found = f.process(cloud, {}, 0.0, stamp=now, where=None if 1.5 < now < 2.5 else (x, 0.0, 0.0)).near
+        found = f.process(cloud, HANGING, 0.0, stamp=now, where=None if 1.5 < now < 2.5 else (x, 0.0, 0.0)).near
         if now >= 2.5:
             lo, hi = (np.array(corner) - 0.04 * sign for corner, sign in zip(boxes[0], (1, -1)))
+            for back in np.arange(0.0, 0.2 * now, 0.05):    # wherever it was when it measured that: beside the arms it remembers
+                found = out_of_the_shadow(found, boxes, back=back)
             assert ((found > lo) & (found < hi)).all(), (now, found)
 
 
@@ -560,7 +607,7 @@ def test_in_a_measured_door_only_what_stands_out_is_guarded_by_the_l2():
     assert alone.floor_seen is True and beside.floor_seen is True
     assert np.array_equal(alone.near, alone.obstacles) and np.array_equal(alone.obstacles, beside.obstacles)
     assert (np.abs(alone.obstacles[:, 1] - 0.34) < 0.02).sum() > 50                 # posts and leaf are obstacles as before
-    left = beside.near[(np.abs(beside.near[:, 1]) < 0.60) & (beside.near[:, 0] < 1.25)]
+    left = out_of_the_shadow(beside.near[(np.abs(beside.near[:, 1]) < 0.60) & (beside.near[:, 0] < 1.25)], boxes)
     assert len(left) >= 2                                                           # enough for the stop zone, however few cells it fills
     assert ((left > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (left < (x1 + 0.04, y1, z1 + 0.04))).all()          # the handle, and nothing else
 
@@ -575,7 +622,7 @@ def test_a_handle_is_guarded_wherever_the_cells_of_the_filter_lie(beside):
     for i, c in enumerate(clouds(Boxes(boxes), 14, HANGING)):
         found = f.process(c, {}, 0.0, stamp=0.115 * i, where=(0.0, 0.0, 0.0), surfaces=outline_at(boxes, 0.164), in_a_door=True).near
     (x0, y0, z0), (x1, y1, z1) = boxes[-1]
-    near = found[np.hypot(found[:, 0], found[:, 1]) < 0.7]
+    near = out_of_the_shadow(found[np.hypot(found[:, 0], found[:, 1]) < 0.7], boxes)
     assert len(near) >= 2 and ((near > (x0 - 0.04, y0 - 0.02, z0 - 0.04)) & (near < (x1 + 0.04, y1, z1 + 0.04))).all()
     assert near[:, 1].min() < y0 + 0.02                                             # where it really begins, for the stop zone
 
@@ -598,12 +645,14 @@ def test_something_large_on_one_side_does_not_hide_a_handle_on_the_other(left):
 
 
 def test_the_noise_of_a_whole_wall_does_not_add_up_to_something_that_stands_out():
-    """219 points before. Around its axis the L2 measures so densely that a few remain, 4 to 8 cm in front of the wall."""
+    """219 points before. Around its axis the L2 measures so densely that a few remain, 4 to 8 cm in front of the wall, and one low
+    down where the rays pass the edge of the base."""
     wall = ((0.60, -1.0, 0.0), (0.7, 1.0, 2.0))
     f, plane = ObstacleFilter(ROBOT), outline_at([wall], 0.164)
     found = np.vstack([f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, True).near
                        for i, c in enumerate(clouds(Boxes([wall]), 24, HANGING))])
-    assert ((np.abs(found[:, 1]) > 0.1) | (np.abs(found[:, 2] - 0.79) > 0.1)).sum() < 10
+    found = out_of_the_shadow(found, [wall])
+    assert ((np.abs(found[:, 1]) > 0.1) | (np.abs(found[:, 2] - 0.79) > 0.1)).sum() < 20
 
 
 def test_a_handle_beside_an_arm_is_remembered_where_the_l2_cannot_look():
@@ -669,7 +718,7 @@ def test_costmaps_get_only_what_stands_out_and_the_stop_zones_everything_until_t
     boxes = narrow_door()
     before = in_front_of_the_door(outline_at(boxes, 0.164), in_a_door=False)
     assert np.array_equal(before.near, before.obstacles)
-    beside = before.alone[(np.abs(before.alone[:, 1]) < 0.60) & (before.alone[:, 0] < 1.25)]
+    beside = out_of_the_shadow(before.alone[(np.abs(before.alone[:, 1]) < 0.60) & (before.alone[:, 0] < 1.25)], boxes)
     assert 1 <= len(beside) < 10 and (np.abs(beside[:, 2] - 1.05) < 0.06).all()     # the handle
     assert np.array_equal(in_front_of_the_door(None).alone, before.obstacles)       # without the small LiDAR all of it
 

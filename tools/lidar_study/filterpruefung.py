@@ -20,7 +20,7 @@ from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
 from homemy_l2.scene import Pose
 from homemy_l2.sim import SimulatedL2
-from homemy_l2.stream import Stream
+from homemy_l2.stream import Limits, Stream
 
 LAGE = Pose.mounted()
 GRENZEN = np.degrees([(-2.094, 0.174), (0, 1.832), (-0.523, 2.617), (-2.059, 2.059), (-0.174, 3.49), (-2.076, 1.745)])
@@ -39,7 +39,7 @@ class Netze:
 
 def wolke(l2, dauer=0.115):
     daten = [d for _, g in l2.advance(l2.now + dauer) for k, d in p.unpack(g)[0] if k == p.POINTS]
-    return l2.pose.to_base(np.vstack([p.points(d)[0] for d in daten]))
+    return l2.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in daten]))
 
 
 def roboter(q, hub=0.0):

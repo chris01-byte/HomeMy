@@ -43,9 +43,9 @@ class SimulatedL2:
     """advance(t) gives the datagrams sent up to t, receive(datagram) the answers to a command."""
 
     def __init__(self, scene, pose, mode=p.MODE_WIDE, head_hz=4.36, noise=0.01, clock_rate=0.5,
-                 boot=0.0, warmup=0.0, faults=None, seed=0, edges=0.0):
+                 boot=0.0, warmup=0.0, faults=None, seed=0, edges=0.5):
         """edges: how often each of the two rays beside an edge ends in the air. The maker says nothing about it, and nobody has measured
-        it yet: 0.5 is as bad as it can be, with a beam as wide as two rays are apart."""
+        it yet: this is as bad as it can be, with a beam as wide as two rays are apart."""
         self.scene, self.pose = scene, pose
         self.mode = self.stored_mode = mode
         self.head_hz, self.noise, self.clock_rate, self.edges = head_hz, noise, clock_rate, edges
