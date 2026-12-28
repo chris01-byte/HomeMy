@@ -14,7 +14,6 @@ from pathlib import Path
 import pytest
 
 rclpy = pytest.importorskip("rclpy")
-pytest.importorskip("nav2_msgs")
 
 from conftest import BODY_MODEL
 from std_msgs.msg import String
@@ -55,6 +54,7 @@ class Home:
 
 @pytest.fixture
 def home(request):
+    pytest.importorskip("nav2_msgs")
     made = Home(*getattr(request, "param", ()))
     yield made
     os.killpg(made.process.pid, signal.SIGKILL)
