@@ -309,12 +309,13 @@ def at_work(kind, more, person):
     except PackageNotFoundError:
         pass
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)         # sonst wäre ROS nach Strg+C zu, bevor hier aufgeräumt ist
-    before = {number: signal.signal(number, _as_ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    # Strg+Z ließe es nur einschlafen: Der Auftrag liefe weiter, und niemand könnte ihn noch mit Enter anhalten.
+    before = {number: signal.signal(number, _as_ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGTSTP, signal.SIGQUIT)}
     robot = kind(more)
     try:
         yield robot
     except Trouble as trouble:
-        person.tell(f"FEHLER  {trouble}" + (f"\n        Protokoll: {robot.log}" if robot.log.exists() else ""))
+        person.tell(f"FEHLER  {trouble}" + (f"\n        Protokoll: {robot.log}" if robot.log and robot.log.exists() else ""))
     except KeyboardInterrupt:
         person.tell("\nAbgebrochen. Derselbe Befehl macht später dort weiter.")
     finally:
@@ -327,6 +328,7 @@ def at_work(kind, more, person):
 
 
 def agrees(person, question="Stimmt das alles? (ja)"):
+    person.forget()
     person.ask(question)
     while (answer := person.typed()) is None:
         time.sleep(0.05)

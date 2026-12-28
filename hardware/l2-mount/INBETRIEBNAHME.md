@@ -190,37 +190,49 @@ Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lü
 
 ## Danach: erste Anfahrt an Tisch, Küchenzeile und Regal
 
-Vorschlag vom 26.12.2026, das Regal kam am 27.12. dazu, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante.
+Vorschlag vom 26.12.2026, das Regal kam am 27.12. dazu, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante, oben bündig mit ihr. Seine Vorderseite ist dann die Kante, für den L2 und für das Maßband.
 
-Losfahren kann er nur mit einem Auftrag `go_to_table` ([Schnittstelle](../../contracts/api/app-bridge.md#missions)), sonst hält die Bewegungsfreigabe die Motoren an. Der Auftrag braucht den Platz auf dem Tisch in Koordinaten der Karte. **Die App kann das noch nicht, und ein Programm, das den Platz aus „1,2 m vor mir“ ausrechnet, fehlt noch** (Stand 26.12.2026).
-
-Welchen Abstand er wählen will und was er gerade tut, sagt:
+Das Startprofil läuft mit `use_l2:=true`, der Kartiermodus ist aus, Karte und mindestens ein Raum mit Fahrziel sind gespeichert. Durch alles führt ein Programm:
 
 ```bash
-ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
+python3 -m homemy_l2 fahrt tisch                    # was noch fehlt, der Reihe nach
+python3 -m homemy_l2 fahrt tisch --nur attrappe     # nur diese Reihe
+python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was noch fehlt
 ```
 
-1. An eine Attrappe: ein glatter Karton oder ein Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief. Gerade davor, 1,2 m Abstand. Näher als 1,05 m sieht er zu wenig von dem, was später hinter den Schultern liegt.
-2. An einen echten Tisch, erst gerade, dann 20 cm daneben und 15° schief.
-3. Am Tisch stören: Karton in den Weg stellen und wegnehmen, Netzwerkkabel 2 s ziehen, Not-Halt drücken und lösen.
-4. An die Küchenzeile, erst leer, dann so wie im Alltag. Dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab.
-5. Einen Platz 45 cm hinter der Kante nennen: Er muss einen halben Meter davor absagen.
-6. An ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm nacheinander. Der Auftrag nennt die Höhe des Bodens (`z` bei `table`), auf 5 cm genau. Am Ziel steht in der Meldung oben, wie hoch er ihn gemessen hat. Steht seitlich nah am Roboter eine Wand oder ein Schrank, sagt `ros2 topic echo --once /l2/table_space`, wie viel Platz er dort sieht (y in Metern von seiner Mitte aus, links positiv).
-7. Am Tisch, mit Stühlen daneben wie im Alltag, `ros2 topic echo /l2/table_space/state std_msgs/msg/String` offen lassen. Erst 3 Minuten lang niemand im Umkreis von 2 m, dann neben ihn treten: links, rechts und schräg hinter die Schulter, jeweils stehen bleiben und wieder weggehen.
-8. An einen Schrank, eine Tür neben dem Roboter offen, die andere zu, und danach von selbst weg und zu einem Ziel in einem anderen Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)).
+1. **Hinstellen.** Es sagt, was gebraucht wird. Die Attrappe stellst du vor HomeMY. Vor alles andere fährt er selbst: Leg in der App ein Fahrziel an, am besten 1 m vom Sockel bis zur Kante, mindestens 65 cm, mit Blick zu ihr. **Nicht schieben:** Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht. Dann tippst du ein, wie viele cm es vom Sockel bis unter die Kante sind, und siehst nach, ob die Stelle für den Arm auf der Fläche liegt: 31 cm links von seiner Mitte, mit `--arm rechts` rechts davon. Nach der ersten Anfahrt kennt er die Kante selbst.
+2. **Freigeben.** Er fährt jedes Mal erst nach deinem „ja“, und nur eines, das du nach der Frage tippst, zählt. Enter hält ihn an, der Not-Halt sofort. Auch Strg+C, Strg+Z und ein geschlossenes Fenster beenden den Auftrag. Das Programm gibt nur dieselben Aufträge wie die App; Schutz und Bewegungsfreigabe entscheiden wie immer.
+3. **Nachmessen.** Kleb vorher zwei Marken auf die Vorderseite des Turms, 10 cm links und 10 cm rechts von seiner Mitte. Weiter außen ist sie rund. Am Ziel misst du von jeder Marke waagrecht bis zur Kante. Daraus werden Abstand und Schieflage, und was der L2 dazu meint, steht daneben. Dass die Vorderseite 14 cm vor den Schultern liegt, weiß das Programm aus dem Körpermodell (`hardware/arm-body-model/homemy.yaml`); am gebauten Roboter einmal nachmessen.
+4. **Zurück.** Nach dem nächsten „ja“ fährt er gerade zurück und noch einmal hin. Ein Klebestreifen neben dem Rad zeigt dir, ob er wirklich gerade fuhr.
 
-| Abnahme | Soll |
+| Reihe | Was geschieht |
 | --- | --- |
-| Abstand Schulter bis Kante mit dem Maßband, je Fläche fünfmal | höchstens 3 cm näher und 2 cm weiter als gewollt: 28 cm am Tisch, 37 bis 43 cm an der Zeile |
-| Schief zur Kante, links und rechts messen | höchstens 3° |
-| Höhe des Bodens im Regal mit dem Maßband | höchstens 1 cm daneben, und immer der genannte Boden |
-| Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger |
-| Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 |
-| Jemand tritt daneben | binnen einer Sekunde „somebody has stepped beside the robot“, der Platz endet vor ihm; geht er weg, steht dort wieder „ok“ |
-| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft |
-| Rückweg | gerade bis 68 cm, ohne Drehung; ein Klebestreifen neben dem Rad zeigt es |
-| Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag |
-| Berührungen | keine |
+| Attrappe, 5-mal | ein glattes Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief |
+| Tisch, 5-mal | ein echter Tisch, gerade davor |
+| Start daneben und schief, 2-mal | 20 cm neben der Linie und 15° verdreht, erst links, dann rechts; dorthin fährt er selbst |
+| Platz zu weit hinten | 45 cm hinter der Kante: Er muss einen halben Meter davor ablehnen |
+| Karton im Weg, Netzwerkkabel ab | wartet und fährt von selbst weiter |
+| Not-Halt | steht, bis ein neuer Auftrag kommt |
+| Jemand daneben | 3 Minuten lang niemand in der Nähe, dann misst du den Platz neben ihm nach und trittst links, rechts und schräg hinter ihn |
+| Küchenzeile, leer und wie im Alltag, je 5-mal | dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab |
+| Regal, zwei Böden, je 5-mal | ohne Türen, zwischen 55 und 92 cm hoch. Du misst jeden Boden vorher auf den Zentimeter |
+| Schrank, 5-mal | eine Tür neben dem Roboter offen, die andere zu, und jedes Mal von selbst weiter in ein anderes Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)). HomeMY vorher einschalten, nicht erst dort: Einen Meter vor dem offenen Schrank eingeschaltet fand er in der Simulation seinen Platz auf der Karte nicht |
+
+| Abnahme | Soll | In der Simulation (28.12.2026) |
+| --- | --- | --- |
+| Abstand Schulter bis Kante mit dem Maßband, je Fläche fünfmal | höchstens 3 cm näher und 2 cm weiter als gewollt: 28 cm am Tisch, 37 bis 43 cm an der Zeile | Tisch: 26,9 bis 27,6 cm |
+| Schief zur Kante | höchstens 3° | höchstens 0,3° |
+| Höhe des Bodens im Regal mit dem Maßband | höchstens 1 cm daneben, und immer der genannte Boden | |
+| Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger | 0,8 bis 1,3 cm mehr |
+| Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 | ruhig |
+| Jemand tritt daneben | binnen einer Sekunde bemerkt, der Platz endet vor ihm; geht er weg, ist wieder alles frei, manchmal erst nach einer Minute | an allen vier Plätzen bemerkt, danach wieder frei |
+| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft | viermal von vieren, und weiter bis in die Küche |
+| Rückweg | gerade bis 68 cm vor der Kante, höchstens 2 cm zur Seite | 67,3 bis 67,8 cm, höchstens 0,5 cm zur Seite |
+| Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag | Kabel und Not-Halt bestanden, der Karton nur im Einzeltest |
+| Berührungen | keine | keine |
+| `python3 -m homemy_l2 fahrt bericht` | „Alle Anfahrten dieses Programms sind bestanden.“ **Diese Tabelle gehört ins Repo**, sie enthält nur Maße, keine Orte | |
+
+Wer genauer zusehen will: `ros2 topic echo --full-length /table_approach/state std_msgs/msg/String` sagt, was er gerade tut, `/l2/table_space` und `/l2/table_space/state`, wie viel Platz er neben sich sieht.
 
 ## Pflege und Rückweg
 
