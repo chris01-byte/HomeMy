@@ -91,6 +91,14 @@ Eine falsche Lage setzte er in diesen 1916 Fällen nie, auch nicht in 641 weiter
 
 Status: `/homemy/localization/status_json` (Modus, Grund, Übereinstimmung, Unsicherheit, Herkunft der Startlage, Stand der Suche, geschätzte Lage).
 
+## Was nicht mehr da ist
+
+Steht beim Kartieren eine Kiste im Flur, bleibt sie für immer auf der Karte. Der Planer fuhr dann um sie herum, und an der schmalen Stelle daneben wartete die Türregel auf eine Tür, die es nicht gibt: Kein Auftrag führte mehr dort vorbei (0 von 4 gerechneten Fahrten, 27.12.2026). Eine verzogene Karte tat dasselbe (ganze Software auf GitHub, am selben Tag).
+
+`gone.py` zählt für jede belegte Zelle der Karte, wie oft der Laser durch sie hindurchsieht. Nach 10 Blicken von zwei Stellen oder 15 von einer gilt sie als frei: für den Planer (`/map_updates`) und für die Türregel. AMCL und der Lokalisierungs-Manager behalten die alte Karte. Gezählt wird nur bei sicherer Lage, höchstens 2,5 m weit und nicht beim Drehen. Taucht das Ding wieder auf, ist es nach drei Blicken wieder da. Gespeichert wird nichts davon. Einzelheiten und Grenzen: `contracts/ros/localization.md`.
+
+Gerechnet mit Kisten, die nur noch auf der Karte stehen: 54 von 54 Fahrten kamen im ersten Anlauf an, vorher 30 von 41. Auf eigenen Karten ohne solche Kisten 50 von 50, vorher 53 von 53. Je Runde durch alle Räume verschwanden 80 bis 95 von 100 Zellen der Kisten, von 4000 bis 5000 echten Zellen höchstens 43, auch mit einem Laser, der neben Kanten Punkte in der Luft misst und jeden zwanzigsten Strahl verliert. Dabei war die Karte um bis zu 4 cm verzogen, und die Lage schwankte um 2 cm und ein halbes Grad. Ein Blick kostet 3 ms, einer je Sekunde (`wegprobe.py --nur-karte`, 27.12.2026).
+
 ## Kartieren mit slam_toolbox
 
 `launch/slam.launch.py` startet das Programm slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`; ein- und ausgeschaltet wird es allein vom `localization_manager`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.

@@ -628,3 +628,39 @@ def test_the_position_is_checked_on_while_it_looks_again_but_not_after_the_wheel
     manager._on_look_again(String(data="no way"))
     manager.sees(NOW, moving=True)
     assert manager.look is not None and len(checks) == 1
+
+
+def test_what_stood_there_only_while_the_map_was_made_is_told_to_those_who_plan(manager, monkeypatch):
+    """A box in the hall that is gone: the planner went round it and the door rule waited beside it for good (2026-12-27)."""
+
+    ahead_of_it = after_step(BEFORE, (0.80, 0.0, 0.0))
+    column, row = (int((ahead_of_it[i] - ORIGIN[i]) / RESOLUTION) for i in (0, 1))
+    cells = np.asarray(manager.latest_map.data, dtype=np.int8).reshape(manager.latest_map.info.height, -1).copy()
+    assert (cells[row:row + 3, column:column + 3] == 0).all()
+    cells[row:row + 3, column:column + 3] = 100
+    manager.latest_map.data = cells.ravel().tolist()
+    here = TransformStamped()
+    here.header.frame_id, here.child_frame_id = "map", "base_link"
+    here.transform.translation.x, here.transform.translation.y = BEFORE[:2]
+    here.transform.rotation.z, here.transform.rotation.w = math.sin(BEFORE[2] / 2), math.cos(BEFORE[2] / 2)
+    manager.tf_buffer.set_transform_static(here, "test")
+    manager.latest_map.header.frame_id, manager.initial_pose_sent_at = "map", 50.0
+    manager._on_map(manager.latest_map)
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: BEFORE)
+    drive(manager, True, None)
+    manager.amcl_cov = (200.0, 0.02, 0.5)
+    told, before = [], manager.index.occupied_cells if manager.index else None
+    manager.updates_pub = SimpleNamespace(publish=told.append)
+    for _ in range(25):
+        manager.sees(BEFORE, moving=False)
+    assert manager.guard.ready and told
+    last = told[-1]
+    assert last.header.frame_id == "map" and set(last.data) == {0}
+    assert column - 1 <= last.x <= column + 2 and row - 1 <= last.y <= row + 2 and last.width <= 3 and last.height <= 3
+    assert before is None or manager.index.occupied_cells == before         # the localization keeps the map as it was
+    many = len(told)
+    manager._tell_gone(manager.gone_told_at + 1.0)
+    assert len(told) == many
+    manager._tell_gone(manager.gone_told_at + 6.0)
+    assert len(told) == many + 1 and told[-1].data == last.data             # again for those who have just started
+

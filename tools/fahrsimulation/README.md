@@ -97,6 +97,8 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 
 `--schuhe 7` stellt bei jeder Reihe sieben andere niedrige Dinge an die Wände, die nur der L2 sieht. Was in der Wohnung sonst über oder unter der Ebene des kleinen Lasers steht, etwa Tischplatten, Waschbecken und die Schuhe in „Zuhause 3“, zeigt er in jedem Fall.
 
+`--nur-karte 5` stellt bei jeder Reihe fünf Kisten auf die Karte, die es nicht mehr gibt, `--alles-bleibt` lässt HomeMY sie nicht herausnehmen. `--sauberer-laser` lässt die Messfehler des kleinen Lasers weg: keine Punkte in der Luft neben Kanten, kein verlorener Strahl.
+
 `--karte <Ordner>` rechnet auf der Karte, die der Roboter mit `fahrt.py kartieren --lager <Ordner>` selbst gemacht hat. Dort fehlen Wandstücke, die sein Laser nie sah, und genau daran scheiterte die Türregel einmal, obwohl auf der gerechneten Karte alles gelang.
 
 `--physik` ersetzt das Rechenmodell des Roboters durch den aus der 3D-Simulation, mit Reifen, Stützrollen und Schwellen. Das dauert etwa zehnmal länger (rund 5 s je Türfahrt), zeigt aber, was dem Rechenmodell entgeht: Auf einer Schwelle rutscht ein Rad, und der Roboter dreht sich anders, als er glaubt. Steht nur ein Rad darauf, neigt er sich, und ein Arm kommt dem Pfosten bis zu 1,4 cm näher; eine Berührung zählt mit. `--rollen 30,8` nimmt andere Stützrollen (Durchmesser und Nachlauf in mm), auch bei `fahrt.py`.
@@ -107,6 +109,7 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 - **Aus dem CAD:** Maße, Räder, Ort der Stützrollen, blinde Sektoren des STL-27L mit Schlitzring, hängende Arme.
 - **Gerechnet, am Roboter zu prüfen:** Die Stützrollen des Projektinhabers (30 mm, 16 mm Nachlauf laut Händler) kommen über Schwellen von 6 mm und auf einen festen 10-mm-Teppich. Mit den 8 mm Nachlauf, die in der CAD gezeichnet sind, stellen sie sich an der Kante quer, und die Antriebsräder drehen durch (`docs/decisions/2026-12-23-casters-need-more-trail.md`).
 - **Angenommen:** Gewichtsverteilung (35 kg, geschätzt sind 30 bis 40), Reifensteife, Haftung. Akku und PC sitzen mittig im ersten Drittel des Gehäuses; gelesen als unteres Drittel der Höhe.
+- **Kleiner Laser (STL-27L):** Rauschen 1 cm. Neben einer Kante endet jeder zweite Strahl irgendwo zwischen ihr und dem, was dahinter steht, und jeder zwanzigste Strahl kommt nicht zurück. Beide Anteile sind angenommen; am echten Sensor hat sie noch niemand gezählt.
 - **Unitree L2:** Rauschen 1 cm und Drehzahl des Kopfes sind angenommen, die Arme melden keine Gelenkstellung.
 - **Teppiche** (`"weich": true` in der Weltdatei) geben unter den Stützrollen 3,6 mm nach; angenommen.
 - **Menschen** gehen feste Wege und bleiben vor dem Roboter stehen, wenn sie auf ihn zugehen; sie weichen ihm nicht aus. Ihre Beine bewegen sich, ihre Arme nicht.

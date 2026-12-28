@@ -4,7 +4,8 @@
     ros2 run homemy_lidar_bringup lidar_check target  --topic /scan_unconfirmed
     ros2 run homemy_lidar_bringup lidar_check sectors --topic /scan_unconfirmed
 
-stats    beam counts, rate, and age of the scans (contract steps L1, L2)
+stats    beam counts, rate, and age of the scans (contract steps L1, L2), and how often the
+         sensor measures wrong: beams that get lost, points in the air beside an edge
 target   bearing of the nearest object, once per second (step L3)
 sectors  the robot's own parts in the scan, compared with the mask (steps L3 and L4):
          how the LiDAR is mounted, and whether the mask fits
@@ -29,6 +30,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 
 from homemy_lidar_bringup import lidar_check_core as core
+from homemy_lidar_bringup.scan_grid import grid_indices, to_grid
 from homemy_lidar_bringup.scan_mask_core import build_sectors
 
 
@@ -118,9 +120,20 @@ def print_stats(scans: List[LaserScan], ages: List[float]) -> None:
     print(f"gültige Strahlen        : {min(valid) * 100:.0f} bis {max(valid) * 100:.0f} %")
     print(f"Alter beim Empfang      : im Mittel {np.mean(ages) * 1000:.0f} ms, "
           f"höchstens {np.max(ages) * 1000:.0f} ms")
+    faults = core.measuring_faults(on_one_grid(scans), first.range_min, first.range_max)
+    if faults["lost"] is not None:
+        print(f"verlorene Strahlen      : {comma(faults['lost'] * 100)} %")
+    if faults["air"] is not None:
+        print(f"Punkte in der Luft      : {faults['air'] * 100:.0f} % der Strahlen neben {faults['edges']} Kanten")
     if summary["distinct"] > 1:
         print("\nDie Strahlenzahl schwankt. Das ist beim STL-27L normal; die Vereinheitlichung")
         print("(scan_normalize) macht daraus ein festes Raster.")
+
+
+def on_one_grid(scans: List[LaserScan], beams: int = 2160) -> np.ndarray:
+    """One row per scan, whatever number of beams each of them has: per direction the nearest beam, nothing in between."""
+
+    return np.stack([to_grid(s.ranges, *grid_indices(len(s.ranges), s.angle_min, s.angle_increment, beams)) for s in scans])
 
 
 def same_grid(scans: List[LaserScan]) -> bool:

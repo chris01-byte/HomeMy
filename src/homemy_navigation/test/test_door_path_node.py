@@ -19,6 +19,7 @@ rclpy = pytest.importorskip("rclpy")
 from action_msgs.msg import GoalStatus                               # noqa: E402
 from geometry_msgs.msg import PoseStamped, TransformStamped          # noqa: E402
 from nav2_msgs.action import ComputePathToPose, SmoothPath            # noqa: E402
+from map_msgs.msg import OccupancyGridUpdate                          # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
@@ -120,6 +121,39 @@ def test_the_path_goes_through_the_measured_middle_and_ends_at_the_goal(node):
     [door] = status["doors"]
     assert door["measured"] and door["straight"] and door["beside_map_cm"] == pytest.approx(100 * OFF, abs=1.0)
     assert status["reason"] == ""
+
+
+def test_what_is_gone_from_the_map_makes_no_narrow_place_any_more(node):
+    """The map has the wall with its door, and in truth nothing stands there any more (gone.py)."""
+
+    node._on_map(grid())
+    stand(node, 0.8, 0.86)
+    node.scan = scan(node, 0.8, 0.86, half=9.0)
+    _, status = ask(node, planned())
+    assert len(status["doors"]) == 1
+    update = OccupancyGridUpdate(x=59, y=0, width=2, height=100, data=[0] * 200)
+    update.header.frame_id = "map"
+    node._on_map_update(update)
+    for _ in range(2):                                                      # the tree goes on with the very same path
+        path, _ = ask(node, planned())
+        assert node.doors.passages == [] and path == planned()
+    walls = node.doors.walls
+    node._on_map_update(update)
+    assert node.doors.walls is walls                                        # told once more: nothing new
+    node.doors = None                                                       # and it still knows it when it begins anew
+    ask(node, planned())
+    assert node.doors.passages == []
+    node._on_map(grid(half=0.30))
+    assert node.update is None                                              # another map
+
+
+@pytest.mark.parametrize("wrong", [dict(x=119, y=0, width=2, height=1), dict(frame="odom")])
+def test_an_update_that_does_not_fit_the_map_is_ignored(node, wrong):
+    node._on_map(grid())
+    update = OccupancyGridUpdate(x=wrong.get("x", 59), y=wrong.get("y", 0), width=wrong.get("width", 1), height=wrong.get("height", 1), data=[0])
+    update.header.frame_id = wrong.get("frame", "map")
+    node._on_map_update(update)
+    assert node.update is None
 
 
 def test_the_same_map_once_more_is_no_new_one(node):

@@ -152,10 +152,26 @@ def test_when_the_path_is_tight_the_planner_is_asked_for_another_one():
     assert (valid.tag, word.tag, either.tag) == ("IsPathValid", "PlannerSelector", "Fallback")
     assert f'"{word.get("topic_name")}"' in DOOR_NODE and 'self.plan = "anew"' in DOOR_NODE and word.get("default_planner") == "keep"
     enough, another, still = list(either)
-    assert enough.get("code") == f"{word.get('selected_planner')[1:-1]} != 'anew'" and still.tag == "AlwaysSuccess"
-    plan, copy = list(another)
+    assert enough.get("code").split(" && ")[0] == f"{word.get('selected_planner')[1:-1]} != 'anew'" and still.tag == "AlwaysSuccess"
+    plan, copy, _ = list(another)
     assert plan.get("path") == copy.get("value") == "{another}" and copy.get("output_key") == "path" and plan.get("goal") == "{goal}"
     assert plan.get("error_code_id")[1:-1] not in NAV2["bt_navigator"]["ros__parameters"]["error_code_names"]
+
+
+def test_only_a_path_to_the_goal_itself_is_kept_without_asking_again():
+    """The planner that knows a tolerance may lead to a place beside the goal, because something lay on the goal for a moment. The robot
+    stood at the end of such a path for 20 s (whole software, Zuhause 2, 2026-12-28). So the tree remembers whose path it follows."""
+
+    planners = NAV2["planner_server"]["ros__parameters"]
+    [beside] = [name for name in planners["planner_plugins"] if "tolerance" in planners[name]]
+    tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
+    [either] = [e for e in tree.iter("Fallback") if e.get("name") == "WideEnoughOrAnother"]
+    assert list(either)[0].get("code").split(" && ")[1:] == [f"planner != '{beside}'"]
+    above, plans = {child: e for e in tree.iter() for child in e}, list(tree.iter("ComputePathToPose"))
+    assert {plan.get("planner_id") for plan in plans} == set(planners["planner_plugins"]) and len(plans) == 4
+    for plan in plans:
+        steps = above[plan] if above[plan].tag == "Sequence" else above[above[plan]]        # one of them has a time limit around it
+        assert steps.tag == "Sequence" and list(steps)[-1].get("code") == f"planner := '{plan.get('planner_id')}'"
 
 
 def test_door_path_chooses_the_controller():
@@ -186,7 +202,8 @@ def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
     [keep], [wide] = list(tree.iter("ReactiveSequence")), [e for e in tree.iter("Sequence") if valid in list(e)]
     assert list(either) == [condition, wide] and [list(keep)[0].tag, list(keep)[1]] == ["Inverter", either] and new_goal in list(keep.iter())
     first = tree.find(".//Sequence[@name='StageByStage']")[0]
-    assert first.tag == "Script" and first.get("code") == f"controller := '{usual}'"       # else the first tick reads nothing
+    planner = NAV2["planner_server"]["ros__parameters"]["planner_plugins"][0]
+    assert first.tag == "Script" and first.get("code") == f"controller := '{usual}'; planner := '{planner}'"   # else the first tick reads nothing
 
 
 def test_the_door_controller_is_slow_and_as_the_door_path_expects():

@@ -9,7 +9,7 @@
 <root BTCPP_format="4" main_tree_to_execute="NavigateToPoseNoRecovery">
   <BehaviorTree ID="NavigateToPoseNoRecovery">
     <Sequence name="StageByStage">
-      <Script code="controller := 'FollowPath'"/>
+      <Script code="controller := 'FollowPath'; planner := 'Centred'"/>
       <!-- In front of a narrow door the path can end: measuring, or somebody stands in it. Then the robot has
            arrived there but not at the goal, and asks again after a second, for at most 40 seconds. -->
       <ForceSuccess>
@@ -35,30 +35,43 @@
                           <IsPathValid path="{path}" server_timeout="2000"/>
                           <PlannerSelector selected_planner="{plan}" default_planner="keep" topic_name="/homemy/door_path/plan"/>
                           <Fallback name="WideEnoughOrAnother">
-                            <ScriptCondition code="plan != 'anew'"/>
+                            <!-- The path of GridBased may end 30 cm beside the goal, because something lay on the goal for a moment. It stayed
+                                 valid, and the robot stood at its end for 20 s although the goal was free again (whole software, 2026-12-28).
+                                 So the whole way is asked for again every second, until there is one. -->
+                            <ScriptCondition code="plan != 'anew' &amp;&amp; planner != 'GridBased'"/>
                             <Sequence name="Another">
                               <ComputePathToPose goal="{goal}" path="{another}" planner_id="Centred" server_timeout="2000"
                                                  error_code_id="{another_error_code}"/>
                               <SetBlackboard value="{another}" output_key="path"/>
+                              <Script code="planner := 'Centred'"/>
                             </Sequence>
                             <AlwaysSuccess/>
                           </Fallback>
                         </Sequence>
                       </Fallback>
                     </ReactiveSequence>
-                    <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred"
-                                       server_timeout="2000"
-                                       error_code_id="{compute_path_error_code}"/>
-                    <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"
-                                       server_timeout="2000"
-                                       error_code_id="{compute_path_error_code}"/>
-                    <!-- No way from here. When the robot stands with its nose at a wall, there may be one from 30 cm further back on
-                         the way on which it has come. door_path asks the planner for that, and leads the robot back first. -->
-                    <Timeout msec="10000">
-                      <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred" server_name="plan_from_behind"
+                    <Sequence name="WholeWay">
+                      <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred"
                                          server_timeout="2000"
                                          error_code_id="{compute_path_error_code}"/>
-                    </Timeout>
+                      <Script code="planner := 'Centred'"/>
+                    </Sequence>
+                    <Sequence name="AsFarAsPossible">
+                      <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"
+                                         server_timeout="2000"
+                                         error_code_id="{compute_path_error_code}"/>
+                      <Script code="planner := 'GridBased'"/>
+                    </Sequence>
+                    <!-- No way from here. When the robot stands with its nose at a wall, there may be one from 30 cm further back on
+                         the way on which it has come. door_path asks the planner for that, and leads the robot back first. -->
+                    <Sequence name="FromBehind">
+                      <Timeout msec="10000">
+                        <ComputePathToPose goal="{goal}" path="{path}" planner_id="Centred" server_name="plan_from_behind"
+                                           server_timeout="2000"
+                                           error_code_id="{compute_path_error_code}"/>
+                      </Timeout>
+                      <Script code="planner := 'Centred'"/>
+                    </Sequence>
                   </Fallback>
                   <!-- Straight through doors, on the line that the LiDAR measures (door_path). Until it takes the question,
                        the robot drives on along its last path; the planner's own knows neither leaf nor handle. -->

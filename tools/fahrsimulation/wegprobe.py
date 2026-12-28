@@ -34,11 +34,13 @@ if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung 
     sys.path.insert(0, os.environ["WEGPROBE_VERSUCH"])
 from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
-from homemy_lidar_bringup.scan_grid import smooth_near  # noqa: E402
+from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline  # noqa: E402
 from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone  # noqa: E402
+from homemy_navigation.gone import Gone  # noqa: E402
 from homemy_navigation.spin_watch import SpinWatch  # noqa: E402
 from homemy_simulation.home import Home, clear_opening  # noqa: E402
+from homemy_simulation.lidar_faults import EDGES, LOST, with_faults  # noqa: E402
 from homemy_simulation.world import FloorPlanWorld, RobotGeometry, raycast  # noqa: E402
 
 GEOMETRIE = yaml.safe_load((QUELLE / "homemy_description/config/geometry.yaml").read_text())
@@ -70,6 +72,8 @@ UEBERSEHEN = 0.20, 0.05
 GANZES_BLATT = 0.15
 # An so vielen engen Türen hält ihn etwas fest, irgendwo von 0,5 m davor bis 0,8 m dahinter und 1 bis 20 s lang (--anhalten).
 ANHALTEN = 0.0
+LASERFEHLER = EDGES, LOST      # wie in der ganzen Simulation: Punkte in der Luft neben Kanten, verlorene Strahlen (--sauberer-laser: keine)
+AUFRAEUMEN = True           # aus mit --alles-bleibt
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
 G = np.abs(np.degrees(WINKEL))
 SICHT = ~(((G > 71.5) & (G < 77.5)) | ((G > 125.5) & (G < 139.5)) | ((G > 156.0) & (G < 161.5)))
@@ -125,6 +129,7 @@ class Wohnung:
             self.welt = FloorPlanWorld.from_file(str(datei), geo)
             self.ziele = {"wohnzimmer": (3.0, 1.0, math.pi), "kueche": (6.2, 0.6, 0.0), "schlafzimmer": (8.3, 2.2, 0.0)}
         self.kisten = np.array([[*b.min(0), *b.max(0)] for b in self.welt.obstacles])
+        self.nur_karte = np.empty((0, 4))                           # stand nur beim Kartieren da: x0, y0, x1, y1
         # Was nur der L2 sieht: über oder unter der Ebene des kleinen Lasers, höchstens so hoch wie der Roboter. Klinken zählen für sich.
         hoch = GEOMETRIE["hanging_arms"]["z_bottom"]
         neben = [(*b[:4], b[5] > hoch) for k in daten.get("bodies", []) if k["name"] != "Türklinken" for b in k.get("boxes", [])
@@ -144,15 +149,15 @@ class Wohnung:
         self.verdeckt = {}                                          # je Klinke: von wann bis wann der L2 sie nicht zeigt
         self.tueren = [clear_opening(d, [(k[0], k[2], k[1], k[3]) for k in self.kisten]) for d in self.welt.doors]
 
-    def _schuhe(self, anzahl, rng):
-        """Niedrige Dinge an zufälligen Stellen der Wände. Daneben bleibt Platz zum Vorbeifahren, und vor keiner Tür liegt etwas im Weg."""
+    def _schuhe(self, anzahl, rng, tiefen=(0.18, 0.32), frei=0.75):
+        """Dinge an zufälligen Stellen der Wände. Daneben bleibt Platz zum Vorbeifahren, und vor keiner Tür liegt etwas im Weg."""
         tueren = [((d[0] + d[1]) / 2, (d[2] + d[3]) / 2, d[1] - d[0] < d[3] - d[2]) for d in self.welt.doors]
         gefunden = []
         for _ in range(4000):
             if len(gefunden) == anzahl:
                 break
             x0, x1, y0, y1 = list(self.welt.rooms.values())[int(rng.integers(len(self.welt.rooms)))]
-            tief, breit, an = rng.uniform(0.18, 0.32), rng.uniform(0.20, 0.45), rng.uniform(0.005, 0.03)
+            tief, breit, an = rng.uniform(*tiefen), rng.uniform(0.20, 0.45), rng.uniform(0.005, 0.03)
             wand, laengs = int(rng.integers(4)), None
             if wand < 2:
                 laengs = rng.uniform(y0, y1 - breit)
@@ -162,10 +167,10 @@ class Wohnung:
                 k = (laengs, laengs + breit, y0 + an, y0 + an + tief) if wand == 2 else (laengs, laengs + breit, y1 - an - tief, y1 - an)
             mitte = np.array([(k[0] + k[1]) / 2, (k[2] + k[3]) / 2])
             ecken = rand(np.array([[k[0], k[2]], [k[1], k[2]], [k[1], k[3]], [k[0], k[3]]]), 0.04)
-            # An einer Wand steht es wirklich, und in den Raum hinein sind noch 75 cm frei, auch von anderen niedrigen Dingen.
+            # An einer Wand steht es wirklich, und in den Raum hinein sind noch 75 cm frei, auch von anderen solchen Dingen.
             hinein = {0: 0.0, 1: math.pi, 2: math.pi / 2, 3: -math.pi / 2}[wand]
             vor, quer = np.array([math.cos(hinein), math.sin(hinein)]), np.array([-math.sin(hinein), math.cos(hinein)])
-            platz = mitte + np.array([(tief / 2 + a) * vor + b * quer for a in np.arange(0.01, 0.75, 0.04) for b in np.linspace(-breit / 2 - 0.05, breit / 2 + 0.05, 7)])
+            platz = mitte + np.array([(tief / 2 + a) * vor + b * quer for a in np.arange(0.01, frei, 0.04) for b in np.linspace(-breit / 2 - 0.05, breit / 2 + 0.05, 7)])
             dinge = np.vstack([self.kisten, self.nur_l2[:, [0, 2, 1, 3]], np.reshape(gefunden, (-1, 4))[:, [0, 2, 1, 3]]])
             if self.abstand(ecken) < 0.004 or self.abstand(platz, dinge) == 0.0:
                 continue
@@ -214,8 +219,9 @@ class Wohnung:
 
     def scan(self, x, y, g, rng, rauschen=0.01):
         """Punkte relativ zur Achse, wie der STL-27L sie nach Maske und Glättung liefert."""
-        r = self.strahl(lagen(np.array(LIDAR), x, y, g), WINKEL + g, 12.0)
-        r = smooth_near(np.where(r < 11.9, r + rng.normal(0.0, rauschen, STRAHLEN), np.nan).astype(np.float32))
+        r = with_faults(self.strahl(lagen(np.array(LIDAR), x, y, g), WINKEL + g, 12.0), 11.9, rng, *LASERFEHLER)
+        r = drop_points_in_the_air(np.where(r < 11.9, r + rng.normal(0.0, rauschen, STRAHLEN), np.nan), WINKEL[1] - WINKEL[0])
+        r = smooth_near(r)
         gut = SICHT & np.isfinite(r) & (r > 0.05)
         return np.stack([LIDAR[0] + r[gut] * np.cos(WINKEL[gut]), r[gut] * np.sin(WINKEL[gut])], axis=1)
 
@@ -374,7 +380,8 @@ class Planer:
             bild = self._zeichnen(wohnung, verzug, rng)
         # Der Planer kennt, was nur der L2 sieht, aus dessen Schicht der Kostenkarte; die Türregel kennt es nicht von der Karte.
         z = ((verzug.karte(wohnung.flaechen) - self.null) / KASTEN).astype(int) if len(wohnung.flaechen) else np.empty((0, 2), int)
-        z = z[(z >= 0).all(1) & (z < bild.shape[::-1]).all(1)]
+        z = self.nur_l2 = z[(z >= 0).all(1) & (z < bild.shape[::-1]).all(1)]
+        gemalt = np.where(bild == 0, 100, np.where(bild == 254, 0, -1))
         bild[z[:, 1], z[:, 0]] = 0
         (ordner / "karte.pgm").write_bytes(f"P5\n{bild.shape[1]} {bild.shape[0]}\n255\n".encode() + bild[::-1].tobytes())
         (ordner / "karte.yaml").write_text(yaml.safe_dump(dict(
@@ -401,6 +408,10 @@ class Planer:
                   "-p", "node_names:=['map_server','planner_server']", "-p", "bond_timeout:=0.0")
         rclpy.init(signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)     # sonst rechnet ein Abbruch ohne Planer weiter
         self.knoten = rclpy.create_node("wegprobe")
+        from map_msgs.msg import OccupancyGridUpdate
+        # Was der Laser auf der Karte nicht mehr findet, nimmt die Ortung heraus (gone.py): für den Planer und die Türregel.
+        self.fort = Gone(gemalt, bild.shape[1], bild.shape[0], KASTEN, self.null) if AUFRAEUMEN else None
+        self.stueck, self.meldung = OccupancyGridUpdate, self.knoten.create_publisher(OccupancyGridUpdate, "/map_updates", 1)
         self.kunde = ActionClient(self.knoten, ComputePathToPose, "/compute_path_to_pose")
         frist = time.time() + 60.0
         erstes, zweites = list(wohnung.ziele.values())[:2]
@@ -410,9 +421,22 @@ class Planer:
                 raise RuntimeError("Der Planer von Nav2 nennt nach 60 s keinen Weg zwischen den ersten beiden Zielen")
             time.sleep(0.3)
 
+    def blick(self, auge, richtung, weiten):
+        """Ein Blick des Lasers von einer sicheren Lage. Ist etwas fort, erfährt es der Planer, und die Türregel bekommt die übrigen Wände."""
+        if self.fort is None or not self.fort.look(auge, WINKEL[0] + richtung, WINKEL[1] - WINKEL[0], weiten):
+            return None
+        spalte, zeile, zellen = self.fort.update()
+        z = self.nur_l2 - (spalte, zeile)
+        z = z[(z >= 0).all(1) & (z < zellen.shape[::-1]).all(1)]
+        zellen[z[:, 1], z[:, 0]] = 100                              # dort sieht der kleine Laser immer hindurch, der L2 nicht
+        meldung = self.stueck(x=spalte, y=zeile, width=zellen.shape[1], height=zellen.shape[0], data=zellen.ravel().tolist())
+        meldung.header.frame_id = "map"
+        self.meldung.publish(meldung)
+        return self.fort.cells[~self.fort.gone]
+
     def _zeichnen(self, wohnung, verzug, rng):
         ecken = []
-        for x0, y0, x1, y1 in wohnung.kisten:
+        for x0, y0, x1, y1 in np.vstack([wohnung.kisten, wohnung.nur_karte]):
             ecken.append(rand(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), 0.01))
         p = np.vstack(ecken)
         raeume = list(wohnung.welt.rooms.values()) + wohnung.tueren
@@ -546,7 +570,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
         if regel:
             lage = geglaubt()
             regel.set_path(roh, lage, lagen(wohnung.scan(x, y, g, rng), *lage))
-        p, i, stand, naechster, gesperrt, wartet, zu_bis, halter = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0, 0.0, ""
+        p, i, stand, naechster, gesperrt, wartet, zu_bis, halter, faellig = dicht(roh), 0, (t, x, y), 0.0, 0.0, 0.0, 0.0, "", 0.0
         while t < frist:
             vorhin.append((geglaubt(), (x, y, g), rad))
             if t >= naechster:                                          # Laser und Türregel einmal je Sekunde
@@ -554,9 +578,13 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 naechster, ort, sagte, rahmen = t + 1.0, (kx, ky), rahmen, radrahmen((kx, ky, kg), raeder_da)
                 if regel and sagte and not zurueck.stood and regel.put_right(dahinter(sagte, raeder_da), (kx, ky, kg)):
                     zurueck.put_right(dahinter(sagte, raeder_da), (kx, ky, kg))
-                punkte = lagen(wohnung.scan(ex, ey, eg, rng), kx, ky, kg)
+                bild = wohnung.scan(ex, ey, eg, rng)
+                punkte = lagen(bild, kx, ky, kg)
+                if abs(w) < 0.10 and (rest := planer.blick(lagen(np.array(LIDAR), kx, ky, kg), kg, wohnung.strahlen(bild)[1])) is not None and regel:
+                    regel.other_walls(rest)
+                    faellig = time.time() + 1.2                             # so lange braucht die Kostenkarte, bis sie es weiß
                 if regel:
-                    regel.look((kx, ky), punkte, abs(w) > 0.10)
+                    regel.look((kx, ky, kg), punkte, abs(w) > 0.10)
                     mehr = np.empty((0, 2))                                 # wie im Knoten: was nur der L2 sieht, geht zweimal an die Türregel
                     if len(wohnung.klinkenpunkte):
                         mehr = lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg)
@@ -564,8 +592,11 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                             regel.look_beside((kx, ky, kg), mehr, punkte)
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
-                    if getattr(regel, "turns_behind", None) and regel.plan_anew((kx, ky, kg), np.vstack([punkte, mehr]), t):
-                        neu = planer.weg((kx, ky), ziel)        # hindurch, und dahinter ist Platz zum Umdrehen: wie der Baum bei „anew“
+                    # Wie der Baum bei „anew“: hindurch, und dahinter ist Platz zum Umdrehen, oder neben dem Weg steht etwas. Der Planer nennt
+                    # hier nur dann einen anderen Weg, wenn seither etwas aus der Karte verschwunden ist.
+                    if (getattr(regel, "turns_behind", None) or faellig) and regel.plan_anew((kx, ky, kg), np.vstack([punkte, mehr]), t):
+                        time.sleep(max(0.0, min(1.2, faellig - time.time())))
+                        faellig, neu = 0.0, planer.weg((kx, ky), ziel)
                         if neu is not None:
                             regel.set_path(neu, (kx, ky, kg), punkte)
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))
@@ -739,10 +770,12 @@ def drehungen(spur):
 
 
 def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer=None, abstand=None, rutschen=(0.0, 0.0), nur=(),
-          sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None, schuhe=0):
+          sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None, schuhe=0, nur_karte=()):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # damit auch der Planer endet
     rng, ende = np.random.default_rng(saat), time.time() + sekunden
     wohnung = Wohnung(datei, tuer, physik, rollen, schuhe, np.random.default_rng(1000 + saat))
+    kisten = wohnung._schuhe(int(nur_karte[0][0]), np.random.default_rng(2000 + saat), (0.35, 0.60), 0.56) if len(nur_karte) == 1 and len(nur_karte[0]) == 1 else nur_karte
+    wohnung.nur_karte = np.reshape([(k[0], k[2], k[1], k[3]) for k in kisten], (-1, 4))
     verzug = EigeneKarte(karte, wohnung) if karte else Verzug(rng, wohnung.welt.start)
     planer = Planer(wohnung, verzug, rng, domain, werte)
     aus = []
@@ -760,6 +793,11 @@ def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer
                             sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6]), gedreht=round(drehungen(r[4])[0]),
                             stelle=round(drehungen(r[4])[1], 1), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
             print("#" + json.dumps(aus[-1], ensure_ascii=False), flush=True)
+        if planer.fort is not None:                                                     # was fehlt der Karte jetzt, und steht davon etwas noch da?
+            echt = verzug.karte(np.vstack([rand(np.array([[a, b], [c, b], [c, d], [a, d]]), 0.01) for a, b, c, d in wohnung.kisten]))
+            fort = planer.fort.cells[planer.fort.gone]
+            falsch = int((cKDTree(echt).query(fort)[0] < 0.04).sum()) if len(fort) else 0
+            print("%" + json.dumps(dict(fort=len(fort) - falsch, falsch=falsch, alle=len(planer.fort.cells))), flush=True)
     finally:
         planer.ende()
     return aus
@@ -781,6 +819,10 @@ if __name__ == "__main__":
     a.add_argument("--karte", help="auf der Karte fahren, die der Roboter mit fahrt.py --lager <Ordner> selbst gemacht hat")
     a.add_argument("--kasten", type=float, default=KASTEN, help="Kästchengröße der Karte, m")
     a.add_argument("--schuhe", type=int, default=0, metavar="N", help="je Reihe N andere niedrige Dinge an den Wänden, die nur der L2 sieht")
+    a.add_argument("--nur-karte", default="", metavar="x0,x1,y0,y1;...", help="stand nur beim Kartieren da und ist jetzt weg, zum Beispiel eine Kiste im "
+                   "Flur; eine einzelne Zahl: je Reihe so viele Kisten an zufälligen Stellen")
+    a.add_argument("--sauberer-laser", action="store_true", help="keine Punkte in der Luft neben Kanten, kein verlorener Strahl")
+    a.add_argument("--alles-bleibt", action="store_true", help="nichts aus der Karte nehmen, was nicht mehr da ist")
     a.add_argument("--rutschen", default="0,0", help="Streuung an jeder Schwelle: cm,Grad")
     a.add_argument("--wandern", type=float, default=1.0, help="so viel mal unruhiger ist die Ortung")
     a.add_argument("--anhalten", type=float, default=0.0, help="an so vielen engen Türen (0 bis 1) hält ihn etwas 1 bis 20 s lang fest")
@@ -791,21 +833,24 @@ if __name__ == "__main__":
     a.add_argument("--ausfuehrlich", action="store_true")
     a.add_argument("--teil", type=int, help=argparse.SUPPRESS)
     args = a.parse_args()
-    KASTEN, ANHALTEN = args.kasten, args.anhalten
+    KASTEN, ANHALTEN, AUFRAEUMEN = args.kasten, args.anhalten, not args.alles_bleibt
+    LASERFEHLER = (0.0, 0.0) if args.sauberer_laser else LASERFEHLER
     if args.teil is not None:
         start = [float(v) for v in args.von.split(",")] if args.von else None
         reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
-              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte, args.schuhe)
+              (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte, args.schuhe,
+              [[float(v) for v in k.split(",")] for k in args.nur_karte.split(";") if k])
         sys.exit(0)
     je = max(1, args.fahrten // args.kerne)
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     laeufe = [subprocess.Popen([sys.executable, __file__, *[s for s in sys.argv[1:] if s != "--ausfuehrlich"], "--fahrten", str(je), "--teil", str(k)],
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=umgebung) for k in range(args.kerne)]
-    alle = []
+    alle, karten = [], []
     for lauf in laeufe:
         text, _ = lauf.communicate()
         alle += [json.loads(z[1:]) for z in text.splitlines() if z.startswith("#")]
+        karten += [json.loads(z[1:]) for z in text.splitlines() if z.startswith("%")]
         if lauf.returncode:
             print(text[-1500:])
     if not alle:
@@ -818,6 +863,8 @@ if __name__ == "__main__":
     print(f"   Gedreht je Fahrt im Mittel {np.mean([f['gedreht'] for f in alle]):.0f} Grad, davon {np.mean([f['stelle'] for f in alle]):.1f} s auf der Stelle")
     halte = sum((collections.Counter(f["halte"]) for f in alle), collections.Counter())
     print("   Angehalten:", ", ".join(f"{wer} {halte[wer + ' mal']:.0f}-mal, zusammen {halte[wer + ' s']:.0f} s" for wer in ("Freigabe", "L2")))
+    if karten:
+        print("   Aus der Karte genommen, je Reihe:", ", ".join(f"{k['fort']} Zellen, die es nicht mehr gibt, und {k['falsch']} von {k['alle']}, die noch da sind" for k in karten))
     orte = collections.Counter((k[0], round(k[1] * 2) / 2, round(k[2] * 2) / 2) for f in alle for k in f["klemmen"])
     for (art, x, y), n in orte.most_common(8):
         print(f"   {n}-mal {art} bei x {x} y {y}")
