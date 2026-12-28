@@ -3,8 +3,10 @@ homemy_mapping_mode:
   ros__parameters:
     command_topic: "/homemy/mapping_mode/command_json"
     status_topic: "/homemy/mapping_mode/status_json"
-    # Bool für die übrigen Teile des Roboters (Bewegungsfreigabe, Kartierung).
+    # Bool für die übrigen Teile des Roboters: Jemand darf von Hand fahren, mit oder ohne neue Karte (Bewegungsfreigabe, Aufträge).
     active_topic: "/homemy/mapping_mode/active"
+    # Und dabei entsteht eine neue Karte (Ortung, slam_toolbox).
+    new_map_topic: "/homemy/mapping_mode/new_map"
     joy_topic: "/joy"
     # Ob der Controller selbst noch zu hören ist. Der Joystick-Treiber wiederholt nach einem stillen Funkabriss
     # die letzte Taste noch bis zu 20 s lang. "" schaltet das ab, hier und in motion_gate.yaml.

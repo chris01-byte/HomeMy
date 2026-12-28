@@ -5,9 +5,9 @@ Owner: HomeMy platform.
 
 ## Scope
 
-Driving HomeMy with the wireless controller during mapping mode, so that a technician or the customer can map the home once (`docs/decisions/2026-11-16-manual-mapping-and-app-room-management.md`). The app switches mapping mode on and off (`contracts/api/app-bridge.md`); the motion gate decides whether a command reaches the drive (`contracts/ros/motion-gate.md`).
+Driving HomeMy with the wireless controller: in mapping mode, so that a technician or the customer can map the home once (`docs/decisions/2026-11-16-manual-mapping-and-app-room-management.md`), and since 2026-12-28 also without a new map, to move the robot to another place (`docs/decisions/2026-12-28-driving-by-hand-keeps-the-map.md`). Everything below holds for both; where it says mapping mode, driving by hand without a new map is meant as well. The app switches either on and off (`contracts/api/app-bridge.md`); the motion gate decides whether a command reaches the drive (`contracts/ros/motion-gate.md`).
 
-Out of scope: driving outside mapping mode, driving from the app, and driving the arms.
+Out of scope: driving while neither is switched on, driving from the app, and driving the arms.
 
 ## Controller
 

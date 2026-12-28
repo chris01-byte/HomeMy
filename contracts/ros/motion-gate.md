@@ -15,7 +15,7 @@ Inputs:
 
 | Topic | Type | Meaning | Freshness |
 | --- | --- | --- | --- |
-| `/homemy/mapping_mode/active` | `std_msgs/Bool`, latched | mapping mode active | 1.5 s |
+| `/homemy/mapping_mode/active` | `std_msgs/Bool`, latched | somebody may drive by hand, with or without a new map | 1.5 s |
 | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched | a drive mission is active | 1.5 s |
 | `/homemy/lifecycle/state` | `std_msgs/String`, latched | lifecycle state | 3.0 s |
 | `/homemy/safety/estop` | `std_msgs/Bool` | emergency stop pressed | 1.0 s |
@@ -45,7 +45,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
 
    | Mode | Condition | Commands from | Additionally required |
    | --- | --- | --- | --- |
-   | mapping (driving by hand) | mapping mode active | `/homemy/cmd_vel/teleop` | the controller is heard, `controller_link_lost` otherwise (owner decision 2026-12-25); released gives zero |
+   | mapping (driving by hand, with or without a new map) | `/homemy/mapping_mode/active` | `/homemy/cmd_vel/teleop` | the controller is heard, `controller_link_lost` otherwise (owner decision 2026-12-25); released gives zero |
    | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready or the table approach steers, fresh scan, and `door_path` heard while it leads the robot through a narrow door |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.

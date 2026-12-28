@@ -42,7 +42,7 @@ class SyntheticMap(Node):
     def __init__(self, **node_options) -> None:
         super().__init__("homemy_synthetic_map", **node_options)
         self.declare_parameter("map_topic", "/map")
-        self.declare_parameter("active_topic", "/homemy/mapping_mode/active")
+        self.declare_parameter("active_topic", "/homemy/mapping_mode/new_map")
         self.declare_parameter("joy_topic", "/joy")
         self.declare_parameter("frame_id", "map")
         self.declare_parameter("start_columns", 14)

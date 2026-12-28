@@ -5,7 +5,7 @@ Owner: HomeMy platform and app.
 
 ## Scope
 
-This contract defines what the HomeMy app and the robot exchange. It covers mapping mode, the stop request, the live map, the map store, the room overlay, and missions (drive to a room).
+This contract defines what the HomeMy app and the robot exchange. It covers mapping mode and driving by hand, the stop request, the live map, the map store, the room overlay, and missions (drive to a room).
 
 It does not define manual driving itself. Controller input, speed limits, and the stop on controller loss belong to `contracts/hardware/manual-drive.md`; whether a command reaches the drive is decided by the motion gate (`contracts/ros/motion-gate.md`). Both are proposed and tested in simulation only, so the mapping-mode part of this contract may only run in simulation or against the mock until the manual-drive commissioning steps have passed.
 
@@ -22,7 +22,7 @@ It does not define manual driving itself. Controller input, speed limits, and th
 
 | Topic | Type | Direction | Purpose |
 | --- | --- | --- | --- |
-| `/homemy/mapping_mode/command_json` | `std_msgs/String` | app to robot | switch mapping mode, request stop |
+| `/homemy/mapping_mode/command_json` | `std_msgs/String` | app to robot | switch mapping mode or driving by hand, request stop |
 | `/homemy/mapping_mode/status_json` | `std_msgs/String` | robot to app | mapping-mode state |
 | `/map` | `nav_msgs/OccupancyGrid` | robot to app | live map |
 | `/homemy/map_manager/command_json` | `std_msgs/String` | app to robot | save the map |
@@ -39,7 +39,8 @@ Robot-internal topics of the mapping-mode manager, not reachable over the bridge
 
 | Topic | Type | Direction | Purpose |
 | --- | --- | --- | --- |
-| `/homemy/mapping_mode/active` | `std_msgs/Bool` | output, latched | mapping mode active, for the movement gate and mapping |
+| `/homemy/mapping_mode/active` | `std_msgs/Bool` | output, latched | somebody may drive by hand, with or without a new map; for the movement gate and the missions |
+| `/homemy/mapping_mode/new_map` | `std_msgs/Bool` | output, latched | and a new map is made of it; for the localization |
 | `/homemy/lifecycle/state` | `std_msgs/String` | input, latched | lifecycle state name, republished at least every 3 s |
 | `/joy` | `sensor_msgs/Joy` | input | controller activity |
 | `/homemy/controller/link` | `std_msgs/Bool` | input | the controller is heard |
@@ -48,21 +49,23 @@ Every `std_msgs/String` carries exactly one JSON object in `data`.
 
 A `request_id` is 1 to 64 characters, starts with a letter or digit, and otherwise contains only letters, digits, `_`, `.`, `:`, and `-`.
 
-## Mapping Mode
+## Mapping Mode and Driving by Hand
 
-Mapping mode is new for HomeMy. Amadeus started its mapping stack from a terminal.
+Mapping mode is new for HomeMy. Amadeus started its mapping stack from a terminal. In it a person drives the robot with the controller, and a new map is made. Since 2026-12-28 a person can also drive by hand and keep the map ([why](../../docs/decisions/2026-12-28-driving-by-hand-keeps-the-map.md)): the same rules, only no new map.
 
 ### Commands
 
 ```json
 {"command": "enable", "request_id": "ios-mode-1"}
+{"command": "drive", "request_id": "ios-mode-4"}
 {"command": "disable", "request_id": "ios-mode-2"}
 {"command": "stop", "request_id": "ios-stop-3"}
 ```
 
 - `enable` switches mapping mode on. It never moves the robot. Motion additionally needs input from the connected controller.
-- `disable` ends mapping mode in the normal way.
-- `stop` ends mapping mode at once. It is always accepted, in every state, and is idempotent. The app repeats it until the status confirms `off`. The mode manager itself commands no motion; it publishes `off`, and the movement gate turns that into zero motion.
+- `drive` switches driving by hand on, without a new map. The robot keeps its map and follows its position on it, and takes missions again as soon as this has ended.
+- `disable` ends either of them in the normal way.
+- `stop` ends either of them at once. It is always accepted, in every state, and is idempotent. The app repeats it until the status confirms `off`. The mode manager itself commands no motion; it publishes `off`, and the movement gate turns that into zero motion.
 
 `stop` is a software request. It is not an emergency stop and does not replace any hardware stop path.
 
@@ -91,20 +94,23 @@ Published at least once per second and on every change, reliable and latched for
 
 | Field | Values |
 | --- | --- |
-| `event` | `status`, `enable_result`, `disable_result`, `stop_result` |
+| `event` | `status`, `enable_result`, `drive_result`, `disable_result`, `stop_result` |
 | `ok` | false when a command was refused; `message` says why |
 | `request_id` | the command's ID on a result event, otherwise null |
-| `state` | `off` or `active` |
+| `state` | `off`, `active` (mapping mode: a new map is made), or `driving` (by hand, the map stays) |
 | `controller_connected` | whether the wireless controller is connected |
-| `auto_end_timeout_s` | seconds without controller input after which mapping mode ends by itself; greater than zero |
-| `auto_end_remaining_s` | seconds left while `active`; null while `off` |
+| `auto_end_timeout_s` | seconds without controller input after which it ends by itself; greater than zero |
+| `auto_end_remaining_s` | seconds left while `active` or `driving`; null while `off` |
 | `last_end_reason` | null, `app_disable`, `app_stop`, `inactivity_timeout`, `fault`, `shutdown`, or `map_lost`: the program that draws the map has crashed. What was mapped until then can still be saved |
-| `enable_block_reason` | null, or the reason why `enable` would be refused now: `not_ready`, `fault`, or `shutting_down` |
+| `enable_block_reason` | null, or the reason why `enable` and `drive` would be refused now: `not_ready`, `fault`, or `shutting_down` |
 | `time` | robot time in seconds |
 
 ### Rules for the Robot
 
+What is said of mapping mode here holds for driving by hand as well, except for the map.
+
 - Mapping mode is `off` after every power-on and restart.
+- From mapping mode to driving by hand and back only through `off`: `enable` while `driving` and `drive` while `active` are refused. So no button throws away a map that somebody has just driven.
 - `enable` is accepted only in the lifecycle states READY and READY_LIMITED. A missing lifecycle state, or one older than 3 s, counts as not ready. While active, the lifecycle state is OPERATING.
 - A fault or a shutdown ends mapping mode at once.
 - Mapping mode ends by itself after `auto_end_timeout_s` without controller input. The proposed value is 300 seconds.
@@ -116,7 +122,8 @@ Published at least once per second and on every change, reliable and latched for
 
 - A status older than 2.5 seconds is unknown.
 - `enable` is offered only when the control connection is up, the status is fresh, the state is `off`, and `enable_block_reason` is null.
-- The stop button is offered whenever the control connection is up and the state is `active` or unknown.
+- `drive` is offered under the same conditions as `enable`. The app says what becomes of the map.
+- The stop button is offered whenever the control connection is up and the state is not `off`, or unknown.
 - Saving the map is offered only while a fresh status confirms `off`.
 
 ## Map Store and Room Overlay
@@ -192,8 +199,8 @@ Published at least twice per second and on every change, reliable and latched.
 | `mission.state` | `idle`, `running`, `succeeded`, `failed`, `canceled` |
 | `mission.command` | `go_to_room`, `go_to_table` |
 | `mission.phase` | while running: `starting`, `leaving_table`, `driving`, `approaching_table`, `waiting_retry`; afterwards `arrived`, `failed`, `canceled` |
-| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started`, `emergency_stop`, `motor_power_lost`, `motor_fault`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `too_close`, `table_leave_failed`, `table_no_edge`, `table_out_of_reach`, `table_not_reached`, `table_invalid`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
-| `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active`, `emergency_stop` (pressed now), `drive_not_ready` (the drive does not answer, on the prototype also while its switch is pressed), `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` or `go_to_table_result` also `room_invalid` or `table_unavailable` |
+| `mission.result` | null, `arrived`, `app_cancel`, `mapping_started` (somebody began to drive by hand, with or without a new map), `emergency_stop`, `motor_power_lost`, `motor_fault`, `drive_lost`, `localization_lost`, `protection_lost`, `wheels_spin`, `too_close`, `table_leave_failed`, `table_no_edge`, `table_out_of_reach`, `table_not_reached`, `table_invalid`, `navigation_failed:<code>`, `goal_rejected`, `lifecycle_fault`, `lifecycle_shutting_down` |
+| `start_block_reason` | null when `go_to_room` would be accepted now; otherwise `busy`, `mapping_active` (somebody drives by hand, with or without a new map), `emergency_stop` (pressed now), `drive_not_ready` (the drive does not answer, on the prototype also while its switch is pressed), `not_ready`, `no_map`, `rooms_not_bound`, `not_localized`, `navigation_unavailable`; on a refused `go_to_room_result` or `go_to_table_result` also `room_invalid` or `table_unavailable` |
 
 `arrived` means at the place. If the robot could not turn there as the goal says, not even in the last attempt, `message` says so.
 
@@ -202,7 +209,7 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 ### Rules for the Robot
 
 - One mission at a time.
-- `go_to_room` is accepted only with mapping mode off, the emergency stop released, the motion gate alive, a lifecycle state of READY or READY_LIMITED, a trusted position on the saved map (`/homemy/localization/ready`, now or within the last 5 s: while it is only put right, the order waits for it; not needed after an order to a table, for on its way back from there the robot steers by the edge), rooms bound to exactly the loaded map (same fingerprint), and navigation available.
+- `go_to_room` is accepted only while nobody drives by hand (with or without a new map; refused with `mapping_active`), the emergency stop released, the motion gate alive, a lifecycle state of READY or READY_LIMITED, a trusted position on the saved map (`/homemy/localization/ready`, now or within the last 5 s: while it is only put right, the order waits for it; not needed after an order to a table, for on its way back from there the robot steers by the edge), rooms bound to exactly the loaded map (same fingerprint), and navigation available.
 - **Every mission first goes away from a table** if the robot stands at one, because turning there would touch it. At any other place this takes no time. If it cannot get away, for example because somebody stands behind it, the mission ends after three attempts as `failed` with `table_leave_failed`.
 - `go_to_table` ends as `succeeded` when the robot stands at the table; it then stands still, and the arm can work. If it finds no edge, the mission ends at once as `failed`: the approach has tried three times by itself. If the approach breaks off for something that may pass, for example because somebody has moved the robot or a program has crashed, the robot goes away from the table and starts over, once. While the L2 is silent the order waits for it, as on every other way.
 - A failed drive is a pause: the robot waits 3 s and tries again, up to three attempts. Only then the mission ends as `failed`, and the robot is ready for the next command.
@@ -215,7 +222,7 @@ In the idle state `command`, `room_id`, `room_name`, `phase`, and `result` are n
 - While the robot waits in front of a door, `message` says why, for example "Auftrag läuft. In einer Tür steht etwas im Weg." It also says when the robot goes on through a door first because it cannot turn round in it.
 - When the wheels spin without moving the robot, such as at the edge of a carpet, the mission ends as `failed` with `wheels_spin`. In a door the robot first goes back up to 30 cm on its own way and tries again.
 - When the robot stands so close to something that no way can begin there, for example with its nose at a wall, it first goes back up to 30 cm on the way on which it has come. If it does not know that way, for example right after switching on, the mission ends after about 20 s as `failed` with `too_close`, and `message` asks to drive it away from there by hand.
-- Starting mapping mode cancels a running mission. A fault or shutdown ends it.
+- Starting mapping mode or driving by hand cancels a running mission. A fault or shutdown ends it.
 - After a restart no mission continues by itself.
 
 ### Rules for the App

@@ -35,6 +35,7 @@ struct RosbridgeProtocolTests {
 
     @Test(arguments: [
         MappingModeCommandKind.enable,
+        MappingModeCommandKind.drive,
         MappingModeCommandKind.disable,
         MappingModeCommandKind.stop
     ])
@@ -112,6 +113,26 @@ struct RosbridgeProtocolTests {
         #expect(status.mappingMode.autoEndRemainingSeconds == 212.5)
     }
 
+    /// Von Hand fahren, ohne dass eine neue Karte beginnt.
+    @Test
+    func decodesDrivingByHand() throws {
+        let event = try RosbridgeProtocol.decodeEvent(from: statusFrame(
+            event: "drive_result",
+            requestID: "ios-mode-7",
+            state: "driving",
+            controllerConnected: true,
+            remaining: 212.5
+        ))
+        guard case let .mappingModeStatus(status) = event else {
+            Issue.record("Statusereignis erwartet")
+            return
+        }
+        #expect(status.mappingMode.state == .driving)
+        #expect(status.mappingMode.autoEndRemainingSeconds == 212.5)
+        #expect(MappingModeText.name(status.mappingMode.state) == "Fahren von Hand")
+        #expect(MappingModeText.name(.active) == "Kartiermodus")
+    }
+
     @Test
     func decodesRefusalWithBlockReason() throws {
         let event = try RosbridgeProtocol.decodeEvent(from: statusFrame(
@@ -136,7 +157,7 @@ struct RosbridgeProtocolTests {
 
     @Test
     func rejectsUnknownEvent() {
-        expectInvalidStatus(statusFrame(event: "drive_result"))
+        expectInvalidStatus(statusFrame(event: "dance_result"))
     }
 
     @Test
@@ -244,6 +265,7 @@ struct RosbridgeProtocolTests {
         #expect(!canEnable(fresh: false, snapshot: off))
         #expect(!canEnable(snapshot: nil))
         #expect(!canEnable(snapshot: snapshot(state: .active, remaining: 100)))
+        #expect(!canEnable(snapshot: snapshot(state: .driving, remaining: 100)))
         #expect(!canEnable(snapshot: snapshot(state: .off, blockReason: "fault")))
         #expect(!canEnable(snapshot: off, commandPending: true))
         #expect(!canEnable(snapshot: off, stopPending: true))
@@ -258,6 +280,24 @@ struct RosbridgeProtocolTests {
         #expect(!canDisable(snapshot: snapshot(state: .off)))
         #expect(!canDisable(snapshot: active, commandPending: true))
         #expect(!canDisable(snapshot: active, stopPending: true))
+    }
+
+    /// Wer nur von Hand fährt, kann es beenden und anhalten wie beim Kartieren, aber solange keine Karte speichern.
+    @Test
+    func drivingByHandFollowsTheSameRules() {
+        let driving = snapshot(state: .driving, remaining: 100)
+        #expect(canDisable(snapshot: driving))
+        #expect(stopOffered(snapshot: driving))
+        #expect(MappingModePolicy.isConfirmedOn(statusIsFresh: true, snapshot: driving))
+        #expect(!MappingModePolicy.isConfirmedOn(statusIsFresh: false, snapshot: driving))
+        #expect(!MappingModePolicy.mapSaveIsAllowed(connected: true, statusIsFresh: true, snapshot: driving))
+        #expect(snapshot(state: .off, remaining: 100).isValid == false)
+
+        let drive = PendingMappingCommand(kind: .drive, requestID: "a", sentAt: Date())
+        let enable = PendingMappingCommand(kind: .enable, requestID: "b", sentAt: Date())
+        #expect(MappingModePolicy.resolution(of: drive, with: status(state: .driving)) == .confirmed)
+        #expect(MappingModePolicy.resolution(of: drive, with: status(state: .active)) == .stillPending)
+        #expect(MappingModePolicy.resolution(of: enable, with: status(state: .driving)) == .stillPending)
     }
 
     @Test
@@ -458,7 +498,7 @@ struct RosbridgeProtocolTests {
             ok: ok,
             requestID: requestID,
             message: message,
-            mappingMode: snapshot(state: state, remaining: state == .active ? 100 : nil),
+            mappingMode: snapshot(state: state, remaining: state == .off ? nil : 100),
             time: 1
         )
     }

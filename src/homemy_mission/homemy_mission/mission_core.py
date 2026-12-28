@@ -4,8 +4,9 @@ V1 knows two missions, "drive to a room" and "drive to a table", and
 "cancel". Rules (contracts/api/app-bridge.md, section Missions):
 
 - one mission at a time;
-- a mission starts only with mapping mode off, a ready lifecycle state, a
-  trusted position, rooms bound to the loaded map, and navigation available;
+- a mission starts only when nobody drives by hand, with or without a new map,
+  and with a ready lifecycle state, a trusted position, rooms bound to the
+  loaded map, and navigation available;
 - a failed drive is a pause, not the end: wait, then try again, up to a
   fixed number of attempts (healing ladder; owner decision 2026-11-17);
 - a way that is shut, or something ahead, is a longer pause: whoever stands
@@ -19,7 +20,8 @@ V1 knows two missions, "drive to a room" and "drive to a table", and
   new order (owner decision 2026-12-24);
 - a robot that stands at a table goes away from it before anything else, for
   turning there would touch it (contracts/ros/table-approach.md, rule 4);
-- cancel is always accepted and idempotent; starting mapping cancels too.
+- cancel is always accepted and idempotent; somebody who begins to drive by
+  hand cancels too.
 """
 
 from __future__ import annotations
@@ -415,7 +417,7 @@ HINTS = {
     "too narrow": "Eine Tür ist zu schmal.",
     "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
     "turns behind": "In der Tür ist kein Platz zum Umdrehen. HomeMY fährt erst hindurch und dreht dahinter.",
-    "too close": "HomeMY steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam. Fahr ihn bitte von Hand ein Stück davon weg.",
+    "too close": "HomeMY steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam. Fahr ihn bitte mit „Von Hand fahren“ ein Stück davon weg.",
 }
 # Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.
 NO_WAY = {205, 206, 208}
@@ -428,7 +430,7 @@ NO_PROGRESS_S = 20.0            # so long it stands still before that: movement_
 BLOCKED = {"obstacle", "obstacle_clear_wait"}       # reasons of the motion gate: driving on would bring something too close
 AHEAD_HINT = "Etwas steht im Weg oder zu dicht neben HomeMY."
 WAITS_FOR_IT_HINT = AHEAD_HINT + " HomeMY wartet, bis der Weg frei ist."
-STILL_AHEAD_HINT = AHEAD_HINT + " Räum es weg oder schieb HomeMY ein Stück davon weg."
+STILL_AHEAD_HINT = AHEAD_HINT + " Räum es weg oder fahr HomeMY von Hand ein Stück davon weg."
 MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."

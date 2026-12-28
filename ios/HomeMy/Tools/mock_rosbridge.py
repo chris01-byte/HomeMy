@@ -35,7 +35,13 @@ SEMANTIC_STATUS_TOPIC = '/homemy/room_manager/status_json'
 SEMANTIC_COMMAND_TOPIC = '/homemy/room_manager/command_json'
 MAPPING_MODE_STATUS_TOPIC = '/homemy/mapping_mode/status_json'
 MAPPING_MODE_COMMAND_TOPIC = '/homemy/mapping_mode/command_json'
-MAPPING_MODE_COMMANDS = ('enable', 'disable', 'stop')
+MAPPING_MODE_COMMANDS = ('enable', 'drive', 'disable', 'stop')
+# With the first a new map is made, with the second the map stays.
+MAPPING_MODE_NAMES = {'active': 'Kartiermodus', 'driving': 'Fahren von Hand'}
+MAPPING_MODE_ON = {
+    'active': 'Kartiermodus ist aktiv',
+    'driving': 'Fahren von Hand ist an. Die Karte bleibt',
+}
 MISSION_STATUS_TOPIC = '/homemy/mission/status_json'
 MISSION_COMMAND_TOPIC = '/homemy/mission/command_json'
 GRASP_REPORT_TOPIC = '/homemy/arm/grasp_json'
@@ -662,20 +668,17 @@ class RobotState:
         message=None,
     ):
         with self.lock:
-            active = self.mapping_state == 'active'
             remaining = None
-            if active:
+            if self.mapping_state != 'off':
                 elapsed = time.monotonic() - self.mapping_last_input
                 remaining = max(
                     0.0,
                     min(self.mapping_timeout_s, self.mapping_timeout_s - elapsed),
                 )
             if message is None:
-                message = (
-                    'Kartiermodus ist aktiv (Simulator-Mock)'
-                    if active
-                    else 'Kartiermodus ist aus (Simulator-Mock)'
-                )
+                message = MAPPING_MODE_ON.get(
+                    self.mapping_state, 'Kartiermodus ist aus'
+                ) + ' (Simulator-Mock)'
             return {
                 'schema_version': 1,
                 'event': event,
@@ -694,7 +697,7 @@ class RobotState:
             }
 
     def apply_mapping_command(self, command):
-        """Apply enable, disable, or stop and return the result status."""
+        """Apply enable, drive, disable, or stop and return the result status."""
         with self.lock:
             if not isinstance(command, dict):
                 return self.mapping_mode_status(
@@ -717,20 +720,29 @@ class RobotState:
 
             if kind == 'stop':
                 # Always accepted and idempotent, in every state.
-                if self.mapping_state == 'active':
+                name = MAPPING_MODE_NAMES.get(self.mapping_state, 'Kartiermodus')
+                if self.mapping_state != 'off':
                     self._end_mapping('app_stop')
                 return self.mapping_mode_status(
                     event=event,
                     request_id=request_id,
-                    message='Stopp ausgeführt. Kartiermodus ist aus.',
+                    message=f'Stopp ausgeführt. {name} ist aus.',
                 )
 
-            if kind == 'enable':
-                if self.mapping_state == 'active':
+            if kind in ('enable', 'drive'):
+                wanted = 'active' if kind == 'enable' else 'driving'
+                if self.mapping_state != 'off':
+                    # From one to the other only through off.
+                    same = self.mapping_state == wanted
                     return self.mapping_mode_status(
                         event=event,
+                        ok=same,
                         request_id=request_id,
-                        message='Kartiermodus ist bereits aktiv.',
+                        message=(
+                            f'{MAPPING_MODE_NAMES[wanted]} ist bereits an.'
+                            if same
+                            else f'Erst beenden: {MAPPING_MODE_NAMES[self.mapping_state]}.'
+                        ),
                     )
                 if self.mapping_block_reason is not None:
                     return self.mapping_mode_status(
@@ -738,23 +750,24 @@ class RobotState:
                         ok=False,
                         request_id=request_id,
                         message=(
-                            'Kartiermodus nicht möglich: '
+                            f'{MAPPING_MODE_NAMES[wanted]} nicht möglich: '
                             f'{self.mapping_block_reason}'
                         ),
                     )
                 now = time.monotonic()
-                self.mapping_state = 'active'
+                self.mapping_state = wanted
                 self.mapping_last_input = now
                 self.mapping_last_drive_step = now
                 self.mapping_last_end_reason = None
-                # A new mapping run starts a new, still small map.
-                self.map_revision += 1
-                self.map_load_time = time.time()
-                self.map_reveal_columns = MAPPING_REVEAL_START_COLUMNS
+                if kind == 'enable':
+                    # A new mapping run starts a new, still small map.
+                    self.map_revision += 1
+                    self.map_load_time = time.time()
+                    self.map_reveal_columns = MAPPING_REVEAL_START_COLUMNS
                 return self.mapping_mode_status(
                     event=event,
                     request_id=request_id,
-                    message='Kartiermodus ist aktiv.',
+                    message=f'{MAPPING_MODE_ON[wanted]}.',
                 )
 
             if self.mapping_state == 'off':
@@ -763,11 +776,12 @@ class RobotState:
                     request_id=request_id,
                     message='Kartiermodus ist bereits aus.',
                 )
+            name = MAPPING_MODE_NAMES[self.mapping_state]
             self._end_mapping('app_disable')
             return self.mapping_mode_status(
                 event=event,
                 request_id=request_id,
-                message='Kartiermodus beendet.',
+                message=f'{name} beendet.',
             )
 
     def _end_mapping(self, reason):
@@ -776,7 +790,7 @@ class RobotState:
 
     def end_mapping(self, reason):
         with self.lock:
-            if self.mapping_state != 'active':
+            if self.mapping_state == 'off':
                 return False
             self._end_mapping(reason)
             return True
@@ -788,11 +802,13 @@ class RobotState:
         itself, otherwise None.
         """
         with self.lock:
-            if self.mapping_state != 'active':
+            if self.mapping_state == 'off':
                 return None
             now = time.monotonic()
             if self.controller_connected and self.controller_in_use:
                 self.mapping_last_input = now
+                if self.mapping_state == 'driving':
+                    return None
                 if now - self.mapping_last_drive_step < MAPPING_DRIVE_STEP_S:
                     return None
                 self.mapping_last_drive_step = now
@@ -842,7 +858,7 @@ class RobotState:
         with self.lock:
             if self.mission is not None and self.mission['state'] == 'running':
                 return 'busy'
-            if self.mapping_state == 'active':
+            if self.mapping_state != 'off':
                 return 'mapping_active'
             if self.last_saved_map is None:
                 return 'no_map'
@@ -914,7 +930,7 @@ class RobotState:
         with self.lock:
             if self.mission is None or self.mission['state'] != 'running':
                 return
-            if self.mapping_state == 'active':
+            if self.mapping_state != 'off':
                 self.mission.update(state='canceled', phase='canceled', result='mapping_started')
                 return
             elapsed = time.monotonic() - self.mission_started_at

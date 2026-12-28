@@ -71,6 +71,25 @@ struct BackendFixtureTests {
     }
 
     @Test
+    func driveResultConfirmsDrivingByHand() throws {
+        let status = try modeStatus("mode_drive_result")
+        #expect(status.event == "drive_result")
+        #expect(status.mappingMode.state == .driving)
+        #expect(status.mappingMode.autoEndRemainingSeconds != nil)
+        let pending = PendingMappingCommand(
+            kind: .drive, requestID: try #require(status.requestID), sentAt: Date()
+        )
+        #expect(MappingModePolicy.resolution(of: pending, with: status) == .confirmed)
+        #expect(MappingModePolicy.canDisable(
+            connected: true,
+            statusIsFresh: true,
+            snapshot: status.mappingMode,
+            commandPending: false,
+            stopPending: false
+        ))
+    }
+
+    @Test
     func stopResultConfirmsTheStopAndAllowsSaving() throws {
         let status = try modeStatus("mode_stop_result")
         #expect(status.event == "stop_result")

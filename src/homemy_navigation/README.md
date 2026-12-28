@@ -11,6 +11,7 @@ Standort und Wegplanung von HomeMy.
 | Lage | slam_toolbox | Kartenserver und AMCL |
 | --- | --- | --- |
 | Kartiermodus aktiv | aktiv; jede Kartierfahrt beginnt eine neue Karte | aus |
+| Jemand fährt von Hand, ohne neue Karte (`drive` in der App) | wie vorher | wie vorher: Die Karte bleibt, AMCL verfolgt die Lage weiter |
 | Kartiermodus beendet, Karte nicht gespeichert | angehalten, seine Karte bleibt sichtbar | aus |
 | Karte gespeichert (gespeicherte Version = Live-Karte) | aus | Kartenserver lädt genau diese Version; AMCL startet an der letzten SLAM-Lage |
 | Start mit gespeicherter Karte | aus | neueste gespeicherte Version; AMCL startet an der zuletzt gesicherten Lage, wenn sie zu genau dieser Karte gehört; passt sie nicht, sucht der Roboter die ganze Karte ab |

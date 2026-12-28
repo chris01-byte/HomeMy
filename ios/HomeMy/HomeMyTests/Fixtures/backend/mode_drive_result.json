@@ -1,0 +1,7 @@
+{
+ "msg": {
+  "data": "{\"schema_version\":1,\"event\":\"drive_result\",\"ok\":true,\"request_id\":\"ios-drive-1\",\"message\":\"Fahren von Hand ist an. Die Karte bleibt.\",\"mapping_mode\":{\"state\":\"driving\",\"controller_connected\":true,\"auto_end_timeout_s\":300.0,\"auto_end_remaining_s\":299.99954422999997,\"last_end_reason\":null,\"enable_block_reason\":null},\"time\":1798486755.7482493}"
+ },
+ "op": "publish",
+ "topic": "/homemy/mapping_mode/status_json"
+}

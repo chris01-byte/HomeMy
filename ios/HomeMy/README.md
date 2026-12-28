@@ -1,6 +1,6 @@
 # HomeMy – App für iPhone
 
-Native SwiftUI-App für HomeMy. Sie schaltet den Kartiermodus, zeigt die Karte, speichert sie, verwaltet die Räume und schickt den Roboter in einen Raum. Die Schnittstelle zum Roboter steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md).
+Native SwiftUI-App für HomeMy. Sie schaltet den Kartiermodus und das Fahren von Hand, zeigt die Karte, speichert sie, verwaltet die Räume und schickt den Roboter in einen Raum. Die Schnittstelle zum Roboter steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md).
 
 Die App beruht auf der Amadeus-App (`ios/Robotersteuerung` in roboter_ws, Commit `05439c7`).
 
@@ -10,10 +10,11 @@ Die App beruht auf der Amadeus-App (`ios/Robotersteuerung` in roboter_ws, Commit
 
 - Verbindung zum Roboter über rosbridge (WebSocket).
 - Kartiermodus ein- und ausschalten. Gefahren wird danach mit dem Controller am Roboter, nicht mit der App.
-- Stopp-Knopf: hält den Roboter an, beendet den Kartiermodus und bricht einen laufenden Auftrag ab.
+- „Von Hand fahren“ ein- und ausschalten: dasselbe ohne neue Karte, zum Beispiel um den Roboter umzustellen. Er behält seine Karte und nimmt danach sofort wieder Aufträge an.
+- Stopp-Knopf: hält den Roboter an, beendet Kartiermodus oder Fahren von Hand und bricht einen laufenden Auftrag ab.
 - Anzeige: Controller verbunden oder nicht, Zeit bis zum automatischen Ende, Grund des letzten Endes.
 - Live-Karte mit Zoom, Verschieben und Drehen.
-- Karte speichern, sobald der Kartiermodus beendet ist.
+- Karte speichern, sobald niemand mehr von Hand fährt.
 - Räume als Flächen einzeichnen, benennen, optional mit Fahrziel und Blickrichtung, und wieder löschen.
 - Zu einem Raum fahren lassen: „Hinfahren“ am gewählten Raum mit Fahrziel. Die Auftragskarte im Tab **Roboter** zeigt Ziel, Fortschritt und Ergebnis und bietet „Auftrag abbrechen“. Ist eine Fahrt nicht möglich, nennt sie den Grund, zum Beispiel dass der Roboter seine Position in der Karte noch sucht.
 - Sagen, warum der Arm einen Gegenstand nicht bewegt hat, zum Beispiel weil er zu schwer ist. Der Hinweis steht über allen Tabs, bis jemand **Verstanden** tippt oder ein späterer Griff gelingt. Bisher nur mit dem Mock, denn der Arm ist am Roboter noch nicht eingebunden.
@@ -122,6 +123,7 @@ Ablauf zum Durchspielen:
 3. Kartiermodus beenden oder **STOPP** drücken.
 4. Im Tab **Karte** die Karte speichern und Räume mit Fahrziel einzeichnen.
 5. Einen Raum wählen und **Hinfahren** drücken. Der Mock meldet zwölf Sekunden lang die Fahrt und dann „erreicht“.
+6. Im Tab **Kartieren** „Von Hand fahren“ einschalten und wieder beenden: Die Karte bleibt, und **Hinfahren** geht sofort wieder.
 
 Der Mock lässt sich über einen zweiten Port steuern, um Sonderfälle zu prüfen:
 
@@ -148,7 +150,7 @@ Der Mock lässt sich über einen zweiten Port steuern, um Sonderfälle zu prüfe
 
 - Die App schaltet nur frei, was der Roboter frisch bestätigt. Ein Status, der älter als 2,5 Sekunden ist, gilt als unbekannt.
 - Einschalten ist nur möglich, wenn der Roboter frisch „aus“ meldet und keinen Hinderungsgrund nennt.
-- Der Stopp-Knopf ist verfügbar, sobald die Verbindung steht und der Kartiermodus aktiv oder unbekannt ist. Die App wiederholt den Stopp, bis der Roboter „aus“ bestätigt, höchstens vier Sekunden lang. Danach meldet sie, dass die Bestätigung fehlt.
+- Der Stopp-Knopf ist verfügbar, sobald die Verbindung steht und jemand von Hand fährt, mit oder ohne neue Karte, oder der Zustand unbekannt ist. Die App wiederholt den Stopp, bis der Roboter „aus“ bestätigt, höchstens vier Sekunden lang. Danach meldet sie, dass die Bestätigung fehlt.
 - Die Karte lässt sich nur speichern, solange der Roboter frisch „aus“ meldet.
 - Räume lassen sich nur bearbeiten, wenn Live-Karte, Kartenspeicher und Raumverwaltung denselben Fingerabdruck der Karte melden.
 - Unbeantwortete Befehle werden gemeldet und nicht automatisch wiederholt. Einzige Ausnahme ist der Stopp.
@@ -193,7 +195,7 @@ Alle drei Prüfungen laufen auch in GitHub Actions (`.github/workflows/app-check
 | --- | --- |
 | Verbindung, Wiederverbinden, Log | übernommen |
 | Kartenansicht, Karte speichern, Raumeditor | übernommen; Topics umbenannt, Speichern an den Kartiermodus gebunden |
-| Kartiermodus ein/aus, Controller-Status, automatisches Ende | neu |
+| Kartiermodus und Fahren von Hand ein/aus, Controller-Status, automatisches Ende | neu |
 | Software-NOT-AUS mit Freigabe | ersetzt durch den Stopp-Knopf |
 | Missionen: Raum anfahren | neu gebaut nach dem HomeMy-Vertrag, mit Abbrechen und Gründen für Ablehnungen |
 | Missionen Greifen und Bringen, Erkunden, KI-Anzeige | entfernt |

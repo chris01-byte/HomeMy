@@ -367,7 +367,7 @@ class MappingModeMockTests(unittest.TestCase):
         invalid_commands = [
             None,
             'enable',
-            {'command': 'drive', 'request_id': 'ios-1'},
+            {'command': 'dance', 'request_id': 'ios-1'},
             {'command': 'enable'},
             {'command': 'enable', 'request_id': '../unsafe'},
             {'command': 'enable', 'request_id': 'ios-1', 'speed': 1.0},
@@ -379,6 +379,33 @@ class MappingModeMockTests(unittest.TestCase):
                 self.assertFalse(response['ok'])
                 self.assertEqual(response['mapping_mode']['state'], 'off')
                 self.assertEqual(set(response), self.ENVELOPE_KEYS)
+
+    def test_driving_by_hand_keeps_the_map(self):
+        self.command('enable', 'ios-mode-1')
+        refused = self.command('drive', 'ios-mode-2')           # a run that has begun is not thrown away
+        self.assertFalse(refused['ok'])
+        self.assertEqual(refused['mapping_mode']['state'], 'active')
+        self.command('disable', 'ios-mode-3')
+        before = (self.state.map_revision, self.state.map_reveal_columns)
+
+        self.state.mapping_block_reason = 'not_ready'
+        self.assertFalse(self.command('drive', 'ios-mode-4')['ok'])
+        self.state.mapping_block_reason = None
+        driving = self.command('drive', 'ios-mode-5')
+        self.assertTrue(driving['ok'])
+        self.assertEqual(driving['event'], 'drive_result')
+        self.assertEqual(driving['mapping_mode']['state'], 'driving')
+        self.assertIsNotNone(driving['mapping_mode']['auto_end_remaining_s'])
+        self.assertTrue(self.command('drive', 'ios-mode-6')['ok'])
+        self.assertFalse(self.command('enable', 'ios-mode-7')['ok'])
+        self.state.controller_connected = self.state.controller_in_use = True
+        self.state.mapping_last_drive_step -= 60.0
+        self.assertIsNone(self.state.tick_mapping())
+        self.assertEqual((self.state.map_revision, self.state.map_reveal_columns), before)
+
+        ended = self.command('disable', 'ios-mode-8')
+        self.assertEqual(ended['mapping_mode']['last_end_reason'], 'app_disable')
+        self.assertIn('Fahren von Hand', ended['message'])
 
     def test_mapping_mode_ends_by_itself_without_controller_input(self):
         self.state.mapping_timeout_s = 20.0
@@ -523,6 +550,12 @@ class MissionMockTests(unittest.TestCase):
         self.state.apply_mapping_command({'command': 'enable', 'request_id': 'ios-mode-1'})
         refused = self.go('ios-go-3')
         self.assertEqual(refused['start_block_reason'], 'mapping_active')
+
+    def test_refused_while_somebody_drives_by_hand_and_taken_right_afterwards(self):
+        self.state.apply_mapping_command({'command': 'drive', 'request_id': 'ios-mode-1'})
+        self.assertEqual(self.state.mission_start_block_reason(), 'mapping_active')
+        self.state.apply_mapping_command({'command': 'disable', 'request_id': 'ios-mode-2'})
+        self.assertNotEqual(self.state.mission_start_block_reason(), 'mapping_active')
 
     def test_starting_mapping_cancels_a_running_mission(self):
         self.prepare_room()

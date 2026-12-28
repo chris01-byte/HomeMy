@@ -128,7 +128,7 @@ struct StopButton: View {
         .disabled(!enabled || pending)
         .opacity(enabled || pending ? 1 : 0.48)
         .accessibilityLabel("Stopp")
-        .accessibilityHint("Hält den Roboter an und beendet den Kartiermodus.")
+        .accessibilityHint("Hält den Roboter an und beendet das Fahren von Hand.")
     }
 }
 

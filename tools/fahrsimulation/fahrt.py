@@ -11,6 +11,7 @@ raum:      Neustart an der Endlage aus dem Lager, dann „fahre in Raum ...“ w
 Diese Datei spielt Mensch und App. Alles andere ist die unveränderte Roboter-Software gegen nachgebildete Geräte.
 """
 import argparse
+import heapq
 import json
 import math
 import os
@@ -722,6 +723,56 @@ def in_raum(f, args, raum_name, frist):
     return fehler
 
 
+def weg_von_hand(welt, hier, dort):
+    """Ohne Umweg von einer Stelle zur anderen, auf den Linien, auf denen die Wohnung kartiert wurde: Dort ist überall Platz."""
+    weg = welt.get("mapping_route_thorough", welt["mapping_route"])
+    punkte = [tuple(weg["waypoints"][0])]
+    for a, b in zip(weg["waypoints"], weg["waypoints"][1:]):
+        n = max(1, round(math.dist(a, b) / 0.1))
+        punkte += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(1, n + 1)]
+    anfang, ende = (min(range(len(punkte)), key=lambda i: math.dist(punkte[i], stelle)) for stelle in (hier, dort))
+    weit, vorher, offen = {anfang: 0.0}, {}, [(0.0, anfang)]
+    while offen:
+        bis, i = heapq.heappop(offen)
+        if i == ende:
+            break
+        for j, punkt in enumerate(punkte):
+            schritt = math.dist(punkte[i], punkt)
+            if (abs(i - j) == 1 or schritt < 0.07) and bis + schritt < weit.get(j, math.inf):      # weiter auf der Linie, oder eine andere kreuzt
+                weit[j], vorher[j] = bis + schritt, i
+                heapq.heappush(offen, (weit[j], j))
+    teil = [ende]
+    while teil[-1] != anfang:
+        teil.append(vorher[teil[-1]])
+    return dict(weg, waypoints=[list(hier)] + [[round(v, 3) for v in punkte[i]] for i in reversed(teil)])
+
+
+def von_hand(f, args, name, frist):
+    """Jemand fährt HomeMY mit dem Controller in diesen Raum. Die Karte bleibt, und danach nimmt er sofort den nächsten Auftrag an."""
+    rek, raum = f.rek, f.welt["rooms"][name]
+    karte = f.status["ortung"]["map"]["fingerprint"]
+    rek.ereignis(f"Jemand schaltet „Von Hand fahren“ ein und fährt HomeMY mit dem Controller in Raum {raum['titel']}.")
+    f.befehl("modus", command="drive")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+    weg = weg_von_hand(f.welt, (rek.zustand["x"], rek.zustand["y"]), ziel(raum)[:2])
+    f.bediener = None
+    set_parameter(f.stack, "homemy_sim_controller", "route", json.dumps(weg))
+    set_parameter(f.stack, "homemy_sim_controller", "driving", True)
+    while not (f.bediener and f.bediener["waypoints"] == len(weg["waypoints"]) and f.bediener["done"]):
+        f.warte(0.1)
+        if rek.zustand["touched"]:
+            raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
+        if (stand := f.status["ortung"])["mode"] != "navigation" or stand["map"]["fingerprint"] != karte:
+            raise Gescheitert(f"beim Fahren von Hand ist die Karte weg: {stand['mode']}")
+        if time.monotonic() - beginn > frist:
+            raise Gescheitert(f"nach {frist:.0f} s nicht von Hand in {raum['titel']}, Freigabe: {', '.join(f.status['tor']['reasons']) or 'offen'}")
+    set_parameter(f.stack, "homemy_sim_controller", "driving", False)
+    f.warte(1.0)
+    f.befehl("modus", command="disable")
+    rek.ereignis(f"„Fahren von Hand beenden“ nach {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s. HomeMY hat seine Karte noch, "
+                 f"seine Ortung liegt {100 * rek.ortungsfehler()[-1, 1]:.0f} cm neben der wahren Lage.")
+
+
 def riegel_freigeben(f, frist=60.0):
     """Nach dem Einschalten hält der Riegel des L2, bis ein Mensch ihn freigibt; hier ist es dieses Programm."""
     dienst = f.node.create_client(Trigger, "/stop_latch/release")
@@ -761,7 +812,8 @@ def raum(f, args):
             f.auftrag += 1
             if args.verdreht and f.auftrag > 1:
                 verdrehen(f, args.verdreht)
-            (an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, name, args.frist)
+            wie, _, dort = name.rpartition(":")
+            (von_hand if wie == "hand" else an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, dort, args.frist)
             f.warte(1.5)
             if f.nothalt is not None:
                 f.nothalt.am_ziel()
@@ -773,7 +825,8 @@ def raum(f, args):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("was", choices=["kartieren", "raum"])
-    p.add_argument("--ziel", default="kueche", help="Räume oder Tische, mit Komma getrennt, in dieser Reihenfolge")
+    p.add_argument("--ziel", default="kueche", help="Räume oder Tische, mit Komma getrennt, in dieser Reihenfolge; "
+                   "hand:<Raum>: Dorthin fährt ihn jemand mit dem Controller, ohne neue Karte")
     p.add_argument("--zuhause", default="zuhause_1")
     p.add_argument("--lager", required=True, help="Ordner für Karte, Räume und Endlage")
     p.add_argument("--kennung", help="Name der Aufnahme, sonst Szenario und Zeit")

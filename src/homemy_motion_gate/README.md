@@ -10,7 +10,7 @@ Er entscheidet 20-mal je Sekunde neu und sendet auf `/cmd_vel` immer einen Befeh
 
 | Betriebsart | Befehle kommen von | zusätzlich nötig |
 | --- | --- | --- |
-| Kartieren, also Fahren von Hand (`/homemy/mapping_mode/active`) | Controller, `/homemy/cmd_vel/teleop` | der Controller ist zu hören (`/homemy/controller/link`): Reißt der Funk ab, steht der Roboter. Losgelassen steht er auch. **Kein Kollisionsschutz** |
+| Fahren von Hand, mit oder ohne neue Karte (`/homemy/mapping_mode/active`) | Controller, `/homemy/cmd_vel/teleop` | der Controller ist zu hören (`/homemy/controller/link`): Reißt der Funk ab, steht der Roboter. Losgelassen steht er auch. **Kein Kollisionsschutz** |
 | Fahr-Auftrag (`/homemy/mission/drive_active`) | Navigation, `/homemy/cmd_vel/nav` | Standort sicher (`/homemy/localization/ready`) oder die Tischanfahrt lenkt gerade nach der Kante (`/table_approach/steers`), frischer Scan. In einer engen Tür muss `door_path` zu hören sein (`/homemy/door_path/leads`): Stürzt es dort ab, steht der Roboter nach 1 s, bis es wieder da ist |
 
 Immer nötig: genau eine Betriebsart aktiv, Lebenszyklus READY, READY_LIMITED oder OPERATING, Not-Halt frisch als gelöst gemeldet, frischer Befehl. Fehlt etwas oder ist es veraltet, bleibt das Gate zu. Nichts davon rastet ein: Sobald die Bedingungen wieder erfüllt sind, geht es weiter.
@@ -19,7 +19,7 @@ Immer nötig: genau eine Betriebsart aktiv, Lebenszyklus READY, READY_LIMITED od
 
 **Ein Rad, das sich nicht mehr anhalten lässt,** verliert auf einem Roboter mit PMU sofort den Strom: Meldet der Treiber `cannot_stop`, oder verstummt er, während sich die Räder drehen, und sein Wächter hat nicht beide angehalten, ruft das Gate `/pmu/drive_stop_now` auf ([Vertrag](../../contracts/ros/motion-gate.md), Regel 8). Nur Räder und Lift verlieren dann den Strom, erhobene Arme behalten ihren. Nimmt die PMU das nicht an, folgt nach 0,5 s `/pmu/motion_stop_now`: Dann fallen auch die Arme. Was der Wächter erreicht hat, steht in einer Datei im Arbeitsspeicher (`stop_note`); fehlt sie, entscheidet die Zeit: 1,5 s. Stehen beide Räder, bleibt der Strom an. Ohne PMU hilft nur der Not-Halt-Schalter, und die App sagt das.
 
-Die Geschwindigkeit wird auf die Grenzen der Betriebsart begrenzt, beim Kartieren 0,20 m/s und 0,70 rad/s, im Auftrag 0,12 m/s und 0,25 rad/s.
+Die Geschwindigkeit wird auf die Grenzen der Betriebsart begrenzt, von Hand 0,20 m/s und 0,70 rad/s, im Auftrag 0,12 m/s und 0,25 rad/s.
 
 ## Hindernisschutz
 
