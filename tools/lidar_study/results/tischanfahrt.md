@@ -88,7 +88,28 @@ Behobene Fehler:
 | Ein Griff hielt ihn wenige Millimeter zu früh auf | fuhr bis zu dreimal zurück und wieder hin, in 5 von 24 Fahrten an einem Schrank |
 | Er fuhr los, während er sich noch gerade drehte | 5° schief unterwegs und erst 0,62 m vor der Kante wieder gerade, in der ganzen Simulation am Küchentisch |
 
-**Offen, nur in der ganzen Simulation zu sehen:** Neben einer offenen Schranktür verliert die Ortung das Vertrauen, und er kommt nicht mehr weg ([Entscheidung](../../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
+**In der ganzen Simulation** (`tischfahrt.py schrank`): Neben einer offenen Schranktür verlor die Ortung das Vertrauen, und er kam in 4 von 5 Fahrten nicht mehr weg. Seit die Ortung offene Schränke kennt ([Entscheidung](../../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), kommt er in 6 von 6 Fahrten von selbst weg und bis in den Flur.
+
+## Jemand tritt neben ihn
+
+Was neben und hinter den Schultern liegt, weiß HomeMY nur vom Heranfahren. Seit dem Abend des 27.12.2026 achtet der kleine LiDAR im Sockel darauf, ob dort danach jemand hintritt. Gerechnet sind 3000 Anfahrten mit Umwegen, bis zu 3 % falscher Odometrie und bis zu vier Möbeln am Weg. Danach kommt jedes Mal ein Mensch aus einer zufälligen Richtung und bleibt neben oder hinter dem Roboter stehen. Der LiDAR misst dabei so unruhig, wie es ein echter könnte: 1 cm Rauschen, neben Kanten endet jeder zweite Strahl irgendwo in der Luft dahinter, und jeder zwanzigste kommt gar nicht zurück. Das ist angenommen, gemessen ist er noch nicht.
+
+| | Ergebnis |
+| --- | --- |
+| Fehlalarme, bevor jemand kommt | 0 in 90 000 Umläufen |
+| Körper nirgends in dem Platz, der dem Arm gemeldet wird | 2996 von 3000 |
+| Die übrigen 4 | erst mehr als 60 cm neben der Mitte des Roboters. Dort ist der Arm selten: höchstens 71 cm, meistens unter 36 cm |
+| So viel kleiner als nötig ist der gemeldete Platz | im Mittel 15 cm, in 9 von 10 Fällen höchstens 25 cm |
+| Doppeltes Rauschen, jede Kante mit Punkten in der Luft, jeder siebte Strahl verloren (300 Anfahrten) | 0 Fehlalarme, 299 von 300 |
+| Rechenzeit | 0,5 ms je Umlauf |
+
+Ohne die Regel, dass sechs Strahlen nebeneinander auf ihn treffen müssen, gab es mit diesem LiDAR in 3 von 100 Umläufen Fehlalarm.
+
+**In der ganzen Simulation am Küchentisch** (`tischfahrt.py daneben`): Vorher hört der Arm auf beiden Seiten 80 cm. Jemand kommt durch die Küchentür und bleibt 69 cm links neben der Mitte des Roboters stehen, der Arm hört links 41 bis 43 cm. Er geht wieder, der Arm hört 80 cm. Gefragt hat auch das Leseprogramm des Arms selbst (58f0805).
+
+**Grenze:** Eine Strebe im Sockel verdeckt schräg hinter jeder Schulter einen 14° breiten Streifen. Wer dort hineingeht, wurde vorher daneben gesehen und gilt bis zu eine Minute lang als anwesend. Unbemerkt bleibt nur, wer genau in diesem Streifen von weitem herankommt. Eine Hand, die jemand von weiter weg hereinstreckt, sieht der kleine LiDAR nicht.
+
+Wiederholen: `test_newcomers.py` rechnet bei jeder Prüfung die ersten 24 davon, dieselbe Funktion `visit` nimmt jede Zufallszahl.
 
 ## Knappe Starts und Störfälle
 

@@ -15,6 +15,7 @@ Says whether the position on the map can be trusted, and whether the robot stand
 | `/homemy/localization/moved` | `std_msgs/Header`, once, not latched | the robot may stand somewhere else than its wheels say. `frame_id`: `moved`, or `unknown` if nobody can exclude it |
 | `/homemy/localization/map_lost` | `std_msgs/Empty`, once, not latched | slam_toolbox has crashed, and its map is gone. Mapping mode ends (`map_lost`), so that the person knows; the map manager still has the last picture of the map, which can be saved |
 | `/homemy/localization/look_again` | `std_msgs/String`, to the manager | the robot does not get on: compare the scan with the map again |
+| `/map_updates` | `map_msgs/OccupancyGridUpdate`, with every change and every 5 s | what the saved map still shows and is not there any more, as free floor. For whoever plans a way; `/map` stays as it is |
 | `/homemy/localization/status_json` | `std_msgs/String`, latched | mode, reason, position, for the app and the log |
 
 ## Trusted
@@ -24,6 +25,17 @@ AMCL is sure, and the scan fits: 80 % of its points lie within 15 cm of a wall o
 **The wheels keep watch over AMCL.** From the last place where 80 % fitted, and no worse than where the wheels said, the manager counts on with the wheels. If AMCL differs from that by more than 10 cm or 5 degrees (and 3 cm, 1.5 degrees per metre, 3 % of what the robot has turned), it compares the scan with the map at both poses, only on ground that is known at both. If it fits clearly better where the wheels say, AMCL is put back there (`initial_pose_source`: `its wheels`), which takes 1 to 2 s. If it fits no worse where AMCL says, the wheels have slipped, and the manager counts on from there. In between it waits until it is clear. Without this AMCL took the back of an open cupboard for its closed front: 34 cm wrong within 70 cm of way, and trusted.
 
 `status_json` names both: `agreement`, and `on_known_ground` as [agreement there, share of the points there].
+
+## What Is Not There Any More
+
+A box that stood in the hall while the map was made, a chair that has moved, a door leaf that is shut now: the map shows them for good. The manager has the scan, the map, and a position that it trusts, so it notices when the LiDAR sees right through such a place: ten looks from two places 0.4 m apart, or fifteen from one, not further away than 2.5 m, only while at least 80 % of the scan fits and the robot hardly turns. A place counts as still there if a point of the scan lies within 12 cm and nothing else on the map lies nearer to that point.
+
+- **Who takes it over:** the static layer of the global costmap (`subscribe_to_updates`) and `door_path`, which then no longer waits in front of a narrow place that does not exist.
+- **Who does not:** AMCL and the manager itself. What is gone does not mislead them, and a mistake here must not reach the position.
+- **It comes back** as soon as the LiDAR sees it there again three times. After that it takes four times as many looks. Glass shows itself only from right in front.
+- **Nothing is saved.** After a restart the map is as it was, until the robot has looked again.
+
+The robot still stops for everything that its sensors see. What the map alone knew, a pane of glass seen from the side, may cost it a way up to there.
 
 ## Moved While Nobody Counted
 
@@ -48,5 +60,7 @@ If the manager is not there, `/homemy/localization/ready` falls silent and the m
 Limit: a push of 5 cm or 5 degrees differs clearly, one below 3 cm does not (`scan_pair.py`). After less the robot goes back beside its own way by as much, and the motion gate guards it as always.
 
 ## Rollback
+
+What is gone stays on the map for planning if `subscribe_to_updates` is false in `nav2.yaml` and nobody publishes `/map_updates`.
 
 Nobody has to listen to `moved`; without it everybody keeps what they remember, as before 2026-12-25.

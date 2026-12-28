@@ -25,7 +25,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 
-from homemy_lidar_bringup.scan_grid import FULL_TURN, grid_indices, smooth_near, to_grid
+from homemy_lidar_bringup.scan_grid import FULL_TURN, drop_points_in_the_air, grid_indices, smooth_near, to_grid
 
 
 class ScanNormalize(Node):
@@ -43,9 +43,12 @@ class ScanNormalize(Node):
         self.declare_parameter("report_interval_s", 30.0)
         # Beams nearer than this are averaged with their neighbours on the same surface; 0 switches it off.
         self.declare_parameter("near_smoothing_m", 1.5)
+        # Points in the air beside an edge, where a beam saw the edge and what stands behind it at once.
+        self.declare_parameter("drop_points_in_the_air", True)
 
         self.beams = int(self.get_parameter("beams").value)
         self.near_smoothing = float(self.get_parameter("near_smoothing_m").value)
+        self.drop_air = bool(self.get_parameter("drop_points_in_the_air").value)
         if self.beams < 2:
             raise ValueError("beams must be at least 2")
         yaw_deg = float(self.get_parameter("yaw_offset_deg").value)
@@ -110,7 +113,8 @@ class ScanNormalize(Node):
         out.scan_time = message.scan_time
         out.range_min = message.range_min
         out.range_max = message.range_max
-        out.ranges = smooth_near(to_grid(message.ranges, index, valid), self.near_smoothing).tolist()
+        ranges = drop_points_in_the_air(message.ranges, message.angle_increment) if self.drop_air else message.ranges
+        out.ranges = smooth_near(to_grid(ranges, index, valid), self.near_smoothing).tolist()
         if len(message.intensities) == len(message.ranges):
             out.intensities = to_grid(message.intensities, index, valid, 0.0).tolist()
         self.publisher.publish(out)

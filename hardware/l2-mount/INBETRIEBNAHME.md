@@ -203,8 +203,8 @@ ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
 4. An die Küchenzeile, erst leer, dann so wie im Alltag. Dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab.
 5. Einen Platz 45 cm hinter der Kante nennen: Er muss einen halben Meter davor absagen.
 6. An ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm nacheinander. Der Auftrag nennt die Höhe des Bodens (`z` bei `table`), auf 5 cm genau. Am Ziel steht in der Meldung oben, wie hoch er ihn gemessen hat. Steht seitlich nah am Roboter eine Wand oder ein Schrank, sagt `ros2 topic echo --once /l2/table_space`, wie viel Platz er dort sieht (y in Metern von seiner Mitte aus, links positiv).
-
-**Vor einen Schrank mit offener Tür erst, wenn die Ortung das kann** ([offener Punkt](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)). Bis dahin bliebe er dort meistens stehen.
+7. Am Tisch, mit Stühlen daneben wie im Alltag, `ros2 topic echo /l2/table_space/state std_msgs/msg/String` offen lassen. Erst 3 Minuten lang niemand im Umkreis von 2 m, dann neben ihn treten: links, rechts und schräg hinter die Schulter, jeweils stehen bleiben und wieder weggehen.
+8. An einen Schrank, eine Tür neben dem Roboter offen, die andere zu, und danach von selbst weg und zu einem Ziel in einem anderen Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)).
 
 | Abnahme | Soll |
 | --- | --- |
@@ -212,6 +212,9 @@ ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
 | Schief zur Kante, links und rechts messen | höchstens 3° |
 | Höhe des Bodens im Regal mit dem Maßband | höchstens 1 cm daneben, und immer der genannte Boden |
 | Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger |
+| Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 |
+| Jemand tritt daneben | binnen einer Sekunde „somebody has stepped beside the robot“, der Platz endet vor ihm; geht er weg, steht dort wieder „ok“ |
+| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft |
 | Rückweg | gerade bis 68 cm, ohne Drehung; ein Klebestreifen neben dem Rad zeigt es |
 | Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag |
 | Berührungen | keine |

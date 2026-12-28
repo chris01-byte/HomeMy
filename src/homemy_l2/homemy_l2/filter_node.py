@@ -58,6 +58,14 @@ def measured_at(header):
     return time.monotonic() - max(0.0, time.time() - seconds(header.stamp))
 
 
+def read_scan(msg, stamp, mount):
+    """A scan of the STL-27L. mount: the transform of its frame in base_footprint."""
+    ranges = np.array(msg.ranges, float)
+    ranges[ranges < msg.range_min] = np.nan
+    at, turned = mount.translation, mount.rotation
+    return Scan(stamp, ranges, msg.angle_min, msg.angle_increment, (at.x, at.y, at.z), 2 * math.atan2(turned.z, turned.w))
+
+
 def read_cloud(msg):
     """(n, 3) points and the time of the last one after the stamp."""
     offsets = {f.name: f.offset for f in msg.fields if f.datatype == PointField.FLOAT32}
@@ -291,11 +299,7 @@ class L2Filter(Node):
         except TransformException as error:
             self.get_logger().warning(f"scan not used: {error}", throttle_duration_sec=10.0)
             return
-        ranges = np.array(msg.ranges, float)
-        ranges[ranges < msg.range_min] = np.nan
-        scan = Scan(seconds(msg.header.stamp), ranges, msg.angle_min, msg.angle_increment,
-                    (t.translation.x, t.translation.y, t.translation.z), 2 * math.atan2(t.rotation.z, t.rotation.w))
-        where = self._where(msg.header.stamp)
+        scan, where = read_scan(msg, seconds(msg.header.stamp), t), self._where(msg.header.stamp)
         for view in (self.filter.scan, self.plane):
             view.update(scan, where)
 

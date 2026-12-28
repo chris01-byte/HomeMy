@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from sensor_msgs.msg import LaserScan
 
-from homemy_lidar_bringup.lidar_check import load_mask, print_sectors
+from homemy_lidar_bringup.lidar_check import load_mask, print_sectors, print_stats
 from homemy_lidar_bringup.scan_grid import grid_angles
 
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
@@ -58,3 +58,17 @@ def test_the_local_file_is_laid_over_the_delivered_mask(tmp_path):
     assert load_mask(DELIVERED, local)[0] == pytest.approx((70.9, 78.1))
     local.write_text("drivebase:\n  ros__parameters:\n    dry_run: false\n")
     assert load_mask(DELIVERED, local) == load_mask(DELIVERED)
+
+
+def test_it_counts_beams_that_get_lost_whatever_number_of_beams_a_scan_has(capsys):
+    rng, out = np.random.default_rng(6), []
+    for beams in (2146, 2160, 2176, 2151, 2169, 2160):
+        ranges = np.where(np.arange(beams) < beams // 2, 1.0, 3.0)
+        ranges[rng.random(beams) < 0.1] = np.nan
+        scan = LaserScan(angle_min=0.0, angle_max=2 * math.pi, angle_increment=2 * math.pi / (beams - 1), range_min=0.02, range_max=25.0)
+        scan.ranges = ranges.tolist()
+        out.append(scan)
+    print_stats(out, [0.01] * len(out))
+    said = capsys.readouterr().out
+    lost = float(said.split("verlorene Strahlen      : ")[1].split(" %")[0].replace(",", "."))
+    assert lost == pytest.approx(10.0, abs=1.5) and "0 % der Strahlen neben 2 Kanten" in said
