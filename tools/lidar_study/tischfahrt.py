@@ -240,7 +240,9 @@ class Mensch:
             "schräg rechts": [[5.4, 0.95], [6.84, 0.95], [6.84, 1.3]]}
 
     def __init__(self, f, fall):
-        self.f, self.raum, self.angehalten, self.weg = f, "schlafzimmer" if "schrank" in fall else "kueche", fall != "hilfe", []
+        self.f, self.angehalten, self.weg = f, fall != "hilfe", []
+        # Dorthin legt er in der App das Fahrziel: Der Platz für den Arm, 31 cm neben HomeMYs Mitte, muss auf der Fläche liegen.
+        self.raum, self.davor = ("schlafzimmer", MITTE - SCHULTER) if "schrank" in fall else ("kueche", MITTE + 0.10)
         self.leute, self.schalter = fahrt.Begegnungen(f, [], {}), fahrt.Nothalt(f, ["schalter"])
         self.schalter.art = self.schalter.ARTEN["schalter"]                 # der des Prototyps nimmt nur den Motoren den Strom
 
@@ -256,14 +258,14 @@ class Mensch:
                 return f"{100 * (ab - TURM[0] * math.cos(schief) + wo * math.sin(schief)):.1f}".replace(".", ",")
         if "Miss vom Turm waagrecht" in frage:                              # links neben ihm ragt das offene Türblatt der Küche herein
             return f"{100 * (self.f.rek.zustand['x'] - TUERBLATT - TURM[1]):.1f}".replace(".", ",")
-        return ("ja" if "(ja)" in frage or "binnen einer Sekunde" in frage else f"{100 * GESAGT:.0f}" if "Wie hoch" in frage
+        return ("ja" if any(worte in frage for worte in ("(ja)", "Liegt die Stelle", "binnen einer Sekunde")) else f"{100 * GESAGT:.0f}" if "Wie hoch" in frage
                 else "kü" if "Zimmer" in frage else "")
 
     def legt_fahrziel_an(self):
         """In der App, 80 cm vom Sockel bis zur Kante. Gibt den Namen des Raums zurück."""
         karte = self.f.status["raeume"]["semantic_map"]
         raum = next(dict(raum) for raum in karte["rooms"] if raum["id"] == self.raum)
-        x, y = self.f.zu_karte(MITTE + 0.10, KANTE - 1.00 + 0.09)           # dorthin soll die Mitte zwischen den Rädern
+        x, y = self.f.zu_karte(self.davor, KANTE - 1.00 + 0.09)             # dorthin soll die Mitte zwischen den Rädern
         raum["navigation_goal"] = {"x": round(x, 3), "y": round(y, 3), "yaw": round(math.pi / 2 - self.f.start_karte[2], 4)}
         self.f.befehl("raeume", command="upsert_room", map_fingerprint=karte["map_ref"]["fingerprint"], base_revision=karte["revision"],
                       room={k: raum[k] for k in ("id", "name", "color", "polygon", "navigation_goal")})

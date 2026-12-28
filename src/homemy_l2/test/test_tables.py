@@ -186,7 +186,7 @@ class Helper(Person):
                      else f"{100 * (away - front * math.cos(askew) + mark * math.sin(askew)):.1f}".replace(".", ",") if mark
                      else "36" if "Miss vom Turm waagrecht dorthin" in text                 # 53.5 cm beside its middle
                      else "62" if "Wie hoch" in text else "kü" if "Zu welchem Fahrziel" in text else "fl" if "Zimmer" in text or "Bitte eines davon" in text
-                     else "ja" if "(ja)" in text or "binnen einer Sekunde" in text or "Stimmt deine Zahl" in text else "")
+                     else "ja" if "(ja)" in text or "Liegt die Stelle" in text or "binnen einer Sekunde" in text or "Stimmt deine Zahl" in text else "")
 
     def typed(self):
         line, self.line = self.line, None
@@ -281,6 +281,13 @@ def test_a_number_that_cannot_be_is_asked_again():
                                 "Der L2 meint": ["14,0"]})
     assert result.good and "Der L2 meint 14,0 cm. Stimmt deine Zahl? (ja, sonst die richtige)" in helper.asked
     assert sum("65 bis 110" in text for text in helper.told) == 1 and toy.orders.count("Küche") == 2          # it went there once more
+
+
+def test_the_place_has_to_lie_on_the_surface():
+    """For the arm on the side of the open door it lay beyond that door, and the robot found no edge (whole simulation, 2026-12-28)."""
+    result, helper, toy = lead("Tisch", arm="rechts", **{"Liegt die Stelle": ["", "nein"]})
+    assert result.good and toy.orders.count("Küche") == 3
+    assert sum("31 cm rechts von seiner Mitte und 12 cm hinter der Kante" in text for text in helper.asked) == 3
 
 
 def test_a_narrow_kitchen_is_wide_enough_to_drive_to_its_table():

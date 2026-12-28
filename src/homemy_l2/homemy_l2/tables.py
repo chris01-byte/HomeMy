@@ -480,15 +480,17 @@ class Guide:
             self.at = visit.at
 
     def _comes_near(self, dummy):
-        """Bis der Abstand für den Start stimmt. dummy: Die Attrappe kommt zu ihm, zu allem anderen fährt er."""
+        """Bis er für den Start richtig steht. dummy: Die Attrappe kommt zu ihm, zu allem anderen fährt er."""
+        where = f"{100 * (SHOULDER + OUTWARD):.0f} cm {self.arm} von seiner Mitte und {100 * DEPTH:.0f} cm hinter der Kante"
         while True:
             if not dummy:
                 self._comes()
             self.gap = self._number("Wie viele cm sind es vom Sockel gerade nach vorn bis unter die Kante?", 0.10, 5.0)       # weniger: Er meint m
-            if GAPS[0] <= self.gap <= GAPS[1]:
+            if not GAPS[0] <= self.gap <= GAPS[1]:
+                self.person.tell(f"        Es müssen {100 * GAPS[0]:.0f} bis {100 * GAPS[1]:.0f} cm sein.")
+            elif self._ask(f"Dorthin soll sein Arm kommen: {where}. Liegt die Stelle auf der Fläche? (ja, sonst Enter)") == "ja":
                 break
-            self.person.tell(f"        Es müssen {100 * GAPS[0]:.0f} bis {100 * GAPS[1]:.0f} cm sein. "
-                             + ("Rück die Attrappe." if dummy else "Rück das Fahrziel in der App, dann fährt er noch einmal hin."))
+            self.person.tell("        Rück die Attrappe." if dummy else "        Rück das Fahrziel in der App, dann fährt er noch einmal hin.")
         if self.gap < WIDE:
             self.person.tell(f"        Zum Anfahren genügt das. Erst ab {100 * WIDE:.0f} cm sieht er auch alles, was neben und hinter dem Arm steht.")
 

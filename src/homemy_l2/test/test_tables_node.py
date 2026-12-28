@@ -49,7 +49,7 @@ class Home:
         for side, mark in (("10 cm links", 0.10), ("10 cm rechts", -0.10)):
             if side in question:
                 return f"{100 * (now['away'] - FRONT * math.cos(now['askew']) + mark * math.sin(now['askew'])):.1f}"
-        return "ja" if "(ja)" in question or "binnen einer Sekunde" in question else "36" if "Miss vom Turm" in question else "fl" if "Zimmer" in question else ""
+        return "ja" if any(words in question for words in ("(ja)", "Liegt die Stelle", "binnen einer Sekunde")) else "36" if "Miss vom Turm" in question else "fl" if "Zimmer" in question else ""
 
 
 @pytest.fixture
