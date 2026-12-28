@@ -83,7 +83,8 @@ class Toy(Orders):
         return self._order("leave", "app_cancel")
 
     def visit(self, room):
-        return self._order(room, "navigation_failed:208" if self.goes and self.goes.pop(0) == "no way" else "arrived", (5.0, "phase driving", (9.0, 9.0, 0.0)))
+        return self._order(room, "navigation_failed:208" if self.goes and self.goes.pop(0) == "no way" else "arrived", (0.5, "phase driving", None),
+                           (5.0, "phase arrived", (9.0, 9.0, 0.0)))
 
     def stop(self, result="app_cancel"):
         self.running, self.result, self.script, self.stuck = False, result, [], False
@@ -374,6 +375,7 @@ def test_a_false_alarm_is_a_fault():
 def test_goes_on_from_the_open_cupboard_to_another_room():
     result, helper, toy = lead("Schrank, eine Tür offen", Toy(replace(TABLE, height=0.62)), **{"In welches": ["bad"]})
     assert result.lines == [(True, "5-mal heran und von selbst weiter in ein anderes Zimmer")] and toy.orders[1::2] == ["Flur"] * 5
+    assert helper.told.count("        fährt los, Ziel Flur") == 5 and helper.told.count("        fährt zum Startplatz") == 5
     assert "Bitte eines davon: Küche, Flur." in helper.asked and "Flur" not in str(result)                      # rooms are private
     result, *_ = lead("Schrank, eine Tür offen", Toy(goes=[None, None, None, "no way"]))
     assert result.lines[0][0] is False and result.lines[0][1].startswith("beim 2. Mal nicht")

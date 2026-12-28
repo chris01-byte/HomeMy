@@ -326,8 +326,9 @@ class Guide:
 
     # ---- fahren ----------------------------------------------------------------------------------------------------
 
-    def _trip(self, order, harm=None):
-        """Ein Auftrag bis zu seinem Ende. Der Mensch hält ihn mit Enter an. harm: Er wird unterwegs einmal gestört."""
+    def _trip(self, order, harm=None, way="fährt zum Startplatz"):
+        """Ein Auftrag bis zu seinem Ende. Der Mensch hält ihn mit Enter an. harm: Er wird unterwegs einmal gestört. way: was er tut, solange
+        die Navigation ihn fährt."""
         robot, person, trip, said, harmed = self.robot, self.person, Trip(), "", False
         robot.heard()                           # was er vorher gesagt hat
         if why := order():
@@ -354,7 +355,7 @@ class Guide:
                 person.tell("        hat angehalten")
                 person.call(harm.undo)
             if robot.running:
-                said = self._says(robot.hint or ("fährt zum Startplatz" if robot.phase == "driving" else ""), said)
+                said = self._says(robot.hint or (way if robot.phase == "driving" else ""), said)
             if person.typed() is not None and not trip.by_hand:
                 trip.by_hand, warns = True, robot.now + HALTS
                 robot.stop()
@@ -385,11 +386,11 @@ class Guide:
             self.last.back = c * (x - now[0]) + s * (y - now[1]), c * (now[1] - y) - s * (now[0] - x), turned(now[2] - yaw)
         self.last = None
 
-    def _drives(self, order, question="", harm=None, ends=("arrived",)):
+    def _drives(self, order, question="", ends=("arrived",), **how):
         """Fragt, fährt und fragt nach, bis eine Fahrt zählt. ends: So darf sie ausgehen."""
         while True:
             self._released(question or ("Geh zur Seite. Darf er zurück und noch einmal hin?" if self.stood else "Ist der Weg frei, und darf HomeMY fahren?"))
-            trip = self._trip(order, harm)
+            trip = self._trip(order, **how)
             if trip.result in ends:
                 return trip
             if trip.result == "refused":
@@ -579,7 +580,8 @@ class Guide:
         for done in range(1, visit.times + 1):
             trip = self._goes(visit)
             if trip.result == "arrived":
-                trip = self._drives(lambda: self.robot.visit(found[0]), f"Geh zur Seite. Darf er jetzt weg, Ziel {found[0]}?")
+                trip = self._drives(lambda: self.robot.visit(found[0]), f"Geh zur Seite. Darf er jetzt weg, Ziel {found[0]}?",
+                                    way=f"fährt los, Ziel {found[0]}")
             if trip.result != "arrived":
                 return [(False, f"beim {done}. Mal nicht: {trip.why}")]
             self.person.tell(f"  {done} von {visit.times}")
