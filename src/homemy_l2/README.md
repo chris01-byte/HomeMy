@@ -48,6 +48,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 
 - **No usable data, no cloud.** Consumers only need to check the age of `l2/points`. An old or
   missing cloud means: do not rely on the L2.
+- **A point counts only if a ray beside it confirms it** (`apart`): a beam that hits an edge with one part and what stands behind it
+  with the other may measure a point in the air ([decision](../../docs/decisions/2026-12-28-points-in-the-air-l2.md)).
 - Time stamps are arrival times on this computer. The L2's own clock is not used.
 - When that clock is set back, every program goes on. Set back by more than 10 s, the robot stands until it has caught up,
   because TF drops all new positions; `homemy-clock.service` therefore sets it only before the robot software starts.
@@ -101,8 +103,11 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
   `/diagnostics`; Unitree promises at most 2 cm). The least height is three times the noise, at least
   3 cm. With more than 1.2 cm of noise, low things ahead are found over all remembered clouds:
   tested with a 5 cm cube and a 4 cm platform, while a 2 cm carpet stays floor.
-- Below 8 cm an obstacle needs three points close together, above it one is enough. Stray points
-  right in front of a well visible surface, and rays that hit the robot itself, are dropped.
+- An obstacle needs 5 points of the last 2.5 s in its cell and those around it (`lonely`), and below 8 cm three close together in
+  one cloud. Stray points right in front of a well visible surface are dropped.
+- **Rays that hit the robot itself or pass it too closely do not count:** less than 1 degree beside the fixed body (`beside_body`),
+  less than 2.5 cm beside arms and held object (`beside_arms`). Beams that grazed the tower and hit the post beside it stopped the
+  robot in a narrow door, once the simulated L2 was as rough as a real one may be. What stands in that strip is remembered.
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
@@ -129,7 +134,7 @@ drawer, chair and shoe keep at least three points in every cloud from 2 m down t
 
 Known limits:
 
-- Obstacles within 3 cm of the body or 5 cm of an arm are hidden.
+- Obstacles within 3 cm of the body or 5 cm of an arm are hidden, and what the L2 would only see right beside their outline.
 - Up to 2 cm counts as floor.
 - **An object in the gripper** is hidden while the gripper reports `haelt: true`, in a room of
   9 x 9 cm from 8 cm below to 25 cm above the grasp point (`held` in the configuration, owner's
@@ -355,9 +360,9 @@ AGPL, not copied into this repository). In that recording:
 - the internal clock runs at half speed;
 - the scan point lies 44.5 mm above the mounting face.
 
-Assumed, not measured: 1 cm range noise, the warm-up sending IMU but no points, silence in
-standby, and the answers to commands beyond the two recorded ones. Not modelled: glass,
-mirrors, black surfaces, crosstalk and the small gap on the axis.
+Assumed, not measured: 1 cm range noise, half of the rays right beside every edge ending in the air (`edges`, as bad as it can be),
+the warm-up sending IMU but no points, silence in standby, and the answers to commands beyond the two recorded ones. Not modelled:
+glass, mirrors, black surfaces, crosstalk and the small gap on the axis.
 
 The package license field says "All rights reserved" because the repository has no license
 file yet.
