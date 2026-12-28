@@ -100,11 +100,12 @@ function Szene(canvas) {
     r.shadowMap.needsUpdate = true;
   }
 
-  // Gegenstände, die nur bei dieser Fahrt da stehen; einer mit dem Namen eines Möbels steht an dessen Stelle, wie der offene Kleiderschrank
+  // Gegenstände, die nur bei dieser Fahrt da stehen; einer mit dem Namen eines Möbels steht an dessen Stelle, wie der offene Kleiderschrank.
+  // nurKarte: Der steht nur noch auf der Karte des Roboters und ist durchsichtig.
   const extra = new T.Group(); welt.add(extra);
   function dazu(teile) {
     extra.traverse(k => k.geometry?.dispose()); extra.clear();
-    for (const t of teile) for (const b of t.kisten) kiste(b, mat(t.farbe), extra);
+    for (const t of teile) for (const b of t.kisten) kiste(b, mat(t.farbe, t.nurKarte ? {transparent: true, opacity: 0.45, depthWrite: false} : {}), extra, !t.nurKarte);
     for (const k of wohnung ? wohnung.children : []) if (k.userData.name) k.visible = !teile.some(t => t.name === k.userData.name);
     r.shadowMap.needsUpdate = true;
   }

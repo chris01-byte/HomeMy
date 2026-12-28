@@ -117,7 +117,9 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 - **Force:** the motors limit it themselves (`limit_torque`: J1 3, J2 20, J3 6, J4 6, J5 3, J6 3 Nm). That is about 20 to 30 N at the gripper, 67 N at 0.3 m from J2, more between two links. That a real motor keeps to it is not measured.
 - **After a restart:** the guard finds motors that still hold and goes on holding without a jump; not tested for a restart of the whole computer. `arm/freigeben` with false lowers the arm in 10 s, at most 40 s. No program connects PARK_ARMS with it yet.
 - **Over a table or in a shelf** the arm comes to rest there (`liegt_auf`): almost its whole weight lies on the surface, the motors only brake, and ARMS_PARKED does not come. HOLDING then lasts until somebody helps or the time is over. It should stay there without power as well, as long as neither the robot nor the surface moves; hanging half over an edge it can slip. Once a test on the real arm has shown both, `liegt_auf` counts as parked in HOLDING.
-- **Whether it presses, an arm cannot tell yet.** So "free" speaks of planned poses, not of measured forces. It leaves the case that somebody pushes against an arm from outside at that very moment.
+- **When an arm calls itself free** (`contracts/frei.md` in the arm repository, commit `4178029`; simulation only, HomeMy takes it in with a later version of the arm): on a path it has announced and wherever it rests, with at least 1 cm of air around it, and while its motors are off. Never while it moves in on something, grasps, lifts, puts down, lowers itself or lies on something. In ten runs it never called itself free with less than 10 mm of air; 24 planted faults are noticed.
+- **Until the PMU knows, at most 0.2 s, an arm that moves in goes 4 mm at most** (straight paths, 0.2 m/s² at most): less than the air it has.
+- **Whether it presses, an arm notices only from 90 % of the force its motors may use,** then it is no longer free. If somebody leans against a resting arm with less than that when the computer fails, the arm holds against it.
 
 **Tipping:** a robot whose wheels lose their power stands within milliseconds, because the gears lock themselves. How far the arms may reach out on the way: [rule for the arms](../../docs/decisions/2026-12-27-arms-rule-against-falling.md).
 
@@ -126,7 +128,7 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 1. RS00 and RS02, one at a time on a table and with 1 Nm at most, hold for 10 min without the bus, through ten short interruptions and with a silent program (guide part 2, 17.1; `tools/haltetest --lang` of the arm repository).
 2. A real joint whose bus falls silent in the middle of a motion stops, as in simulation.
 3. After a restart of the whole computer the arms are taken over without a jump and laid down. The program that connects PARK_ARMS with `arm/freigeben` does not exist yet (`../ros/motion-control.md`).
-4. Each arm reports whether it is free, and it has been tested that it never does so while it works.
+4. Each arm reports whether it is free, and it has been tested that it never does so while it works. Built and tested in simulation; HomeMy still has to take in that version of the arm and to name its topic in `arms_free_topics`.
 5. Wheels and lift lose their voltage as assumed: measure it with the real lift converter, wheels at rest and turning.
 6. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times, once for 10 min. It is also the first time that warm motors hold a real load; their temperature is noted before and after.
 

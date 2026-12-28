@@ -19,6 +19,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `frames.py` | rotations and the pose of the L2 on the robot |
 | `shapes.py`, `robot_model.py` | where body and arms are, from HomeMy's body model and the arm's URDF |
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
+| `scan.py` | what the small LiDAR in the base adds: the rear, blind sectors, who steps beside the robot at a table; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
@@ -47,6 +48,8 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 
 - **No usable data, no cloud.** Consumers only need to check the age of `l2/points`. An old or
   missing cloud means: do not rely on the L2.
+- **A point counts only if a ray beside it confirms it** (`apart`): a beam that hits an edge with one part and what stands behind it
+  with the other may measure a point in the air ([decision](../../docs/decisions/2026-12-28-points-in-the-air-l2.md)).
 - Time stamps are arrival times on this computer. The L2's own clock is not used.
 - When that clock is set back, every program goes on. Set back by more than 10 s, the robot stands until it has caught up,
   because TF drops all new positions; `homemy-clock.service` therefore sets it only before the robot software starts.
@@ -100,8 +103,11 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
   `/diagnostics`; Unitree promises at most 2 cm). The least height is three times the noise, at least
   3 cm. With more than 1.2 cm of noise, low things ahead are found over all remembered clouds:
   tested with a 5 cm cube and a 4 cm platform, while a 2 cm carpet stays floor.
-- Below 8 cm an obstacle needs three points close together, above it one is enough. Stray points
-  right in front of a well visible surface, and rays that hit the robot itself, are dropped.
+- An obstacle needs 5 points of the last 2.5 s in its cell and those around it (`lonely`), and below 8 cm three close together in
+  one cloud. Stray points right in front of a well visible surface are dropped.
+- **Rays that hit the robot itself or pass its fixed body by less than 1 degree do not count** (`beside_body`). Beams that grazed the
+  tower and hit the post beside it stopped the robot in a narrow door, once the simulated L2 was as rough as a real one may be. What
+  stands in that strip is remembered. Beside arms and held object every point counts: a margin there helped nothing and hid posts.
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
@@ -122,13 +128,14 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 | `no_cloud`, `no_joint_state`, `bad_joint_state`, `floor_differs` | no |
 
 Checked against the real surfaces from the CAD and the arm meshes
-([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py)): in 68 arm poses, 60 of them
-random, none of 10 764 points on the arms was left over. Table, worktop, wall shelf, wall cabinet,
-drawer, chair and shoe keep at least three points in every cloud from 2 m down to 2 cm.
+([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py), 2026-12-28): in 68 arm poses, 60 of them random, it
+recognises every one of 236 000 points on the arms. With points in the air beside every edge some are left in 13 poses. They would
+stop the robot in 5 of the random ones, never in the poses it drives in. Table, worktop, wall shelf, wall cabinet,
+drawer, chair and shoe keep at least two points in every single cloud from 2 m down to 2 cm, and most of them more than 20.
 
 Known limits:
 
-- Obstacles within 3 cm of the body or 5 cm of an arm are hidden.
+- Obstacles within 3 cm of the body or 5 cm of an arm are hidden, and what the L2 would only see right beside the outline of the body.
 - Up to 2 cm counts as floor.
 - **An object in the gripper** is hidden while the gripper reports `haelt: true`, in a room of
   9 x 9 cm from 8 cm below to 25 cm above the grasp point (`held` in the configuration, owner's
@@ -166,11 +173,12 @@ front of something that ends at table height (`from_afar`); this topic never is.
 
 | Simulated with the real surfaces, both arms, head at 4.36 Hz | Largest error | Found |
 | --- | --- | --- |
-| Edge 0.26 to 0.43 m ahead, standing (six clouds), tables 0.60 to 0.92 m | 3.1 mm, 0.2°, height 0.3 mm | always |
-| Edge 0.5 to 1.5 m ahead, driving (two clouds), tables 0.60 and 0.75 m | 8.9 mm, 2.1°, height 0.5 mm | always |
+| Edge 0.26 to 0.43 m ahead, standing (six clouds), tables 0.60 to 0.92 m | 3.1 mm, 0.3°, height 0.4 mm | always |
+| Edge 0.5 to 1.5 m ahead, driving (two clouds), tables 0.60 and 0.75 m | 14 mm, 2.7°, height 0.7 mm | always |
 | Board in 48 full shelves and 48 cupboards with doors, 0.28 to 0.43 m ahead, standing, height known from the first stop | 8 mm, 2.5° | always |
 
-The first two rows: `tools/lidar_study/filterpruefung.py kante`, 2026-12-27, points with 1 cm of noise. With 2 cm of noise the
+The first two rows: `tools/lidar_study/filterpruefung.py kante`, 2026-12-28, 1 cm of noise and points in the air beside every edge. The
+third is from the day before, with clean edges. With 2 cm of noise the
 board was found in 368 of 384 measurements.
 
 While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.
@@ -184,6 +192,14 @@ of the way: at the table the L2 sees nothing beside the shoulders and behind the
 lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves them with the odometry, and counts for places of
 5 cm how many rays ended there and how many went on. Only what a ray has passed is free. When the arm did not reach the object and
 the robot comes again from 0.68 m, it still knows what it saw on the way before.
+
+Whoever steps beside the robot after that is seen by the small LiDAR in the base (`Newcomers` in `scan.py`, topic `scan_masked`). On
+the way it has looked past many places at which nothing stood, or the robot itself has been there. If six rays beside each other end
+in one of them now, somebody has come: walls, chairs, and table legs never were such a place, and what a scanner measures in the air
+right beside an edge are single points. If only one leg is seen beside a blind sector, the other one is expected in there, and
+whoever goes into one is believed to stand there until he comes out again, for a minute at most.
+3000 calculated visits: no false alarm, and nobody nearer than 0.60 m to the robot's middle in the room that the arm hears of
+([numbers](../../tools/lidar_study/results/tischanfahrt.md#jemand-tritt-neben-ihn)).
 
 ## Table approach
 
@@ -258,13 +274,19 @@ edge and room (`roboterarm_planning/flaeche_lesen.py`, arm repository 6b161e0):
 | left arm, kitchen table, no height in the order | edge 27.1 cm, 0.750 m, free up to 80 cm on both sides | 27.0 cm, 0.750 m, nothing there |
 
 At most 0.6° askew. All three went straight back to 69 cm, where the arm hears the edge to within 1 cm, and on with Nav2.
-`tischfahrt.py schrank` is a cupboard like the first. In 4 of 5 drives to it localization lost its trust beside the open door, once
-2 cm before the place and three times at it, where the arm had heard everything right. The motion gate then lets the robot neither
-on nor away ([open](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
+`tischfahrt.py schrank` is a cupboard like the first, and from there the robot drives on into the hall. In 4 of 5 drives it did not
+come away, because localization lost its trust beside the open door. Since that knows open cupboards
+([decision](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), it came away in all of 6. There the edge was
+sent as 30.7 to 31.4 cm, the board as 0.620 m, and the room as 80 cm to the left and 59 to 62 cm to the right. True were 30.6 to
+31.1 cm, 0.620 m, and the door at 61 to 63 cm. In one of them the reader of the arm that HomeMy binds in (58f0805) asked, and got the same.
+
+`tischfahrt.py daneben`: at the kitchen table somebody steps to the left of the robot, 0.69 m beside its middle. The arm's reader gets
+80 cm, 43 cm while he stands there, and 80 cm as soon as he has gone.
 
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
 40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).
-The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`.
+The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`,
+`test_newcomers.py`.
 
 ## Navigation and protection
 
@@ -307,7 +329,8 @@ Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 cloud
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at
 most 125 ms old on arrival at a subscriber. The filter adds 14 % of the core, 27 % with 100 Hz joint states of
 both arms, and 18 ms; its obstacles are then at most 150 ms old. This was before it remembered
-obstacles: now it needs 40 to 90 ms per cloud on one core here, one arrives every 115 ms.
+obstacles: now it needs 31 ms per cloud on one core here, seldom more than 42 (2026-12-28, Ubuntu's numpy 1.26, recorded in a
+corridor, a door, a room, and at a table), and one arrives every 115 ms. A newer numpy takes a quarter less.
 
 The household scenes and the robot model of the mounting study are available through
 [`tools/lidar_study/kuenstlicher_l2.py`](../../tools/lidar_study/README.md).
@@ -317,7 +340,8 @@ The household scenes and the robot model of the mounting study are available thr
 [`testfahrten.py`](../../tools/lidar_study/testfahrten.py) lets a virtual robot drive at household
 obstacles, with and without a bottle in the hand, and measures the gap. Stream, filter, zones and
 latch are the real code. The stand-in for Nav2's monitor stops within 2.5 cm of the real one
-(`test_nav2.py`). Results: [`testfahrten.md`](../../tools/lidar_study/results/testfahrten.md).
+(`test_nav2.py`). After every change of the protection, run `testfahrten.py zufall` too: random obstacles and commands find what
+nobody thought of. Results: [`testfahrten.md`](../../tools/lidar_study/results/testfahrten.md).
 
 For a larger simulation, such as MuJoCo with the STEP model and whole homes:
 
@@ -340,9 +364,9 @@ AGPL, not copied into this repository). In that recording:
 - the internal clock runs at half speed;
 - the scan point lies 44.5 mm above the mounting face.
 
-Assumed, not measured: 1 cm range noise, the warm-up sending IMU but no points, silence in
-standby, and the answers to commands beyond the two recorded ones. Not modelled: glass,
-mirrors, black surfaces, crosstalk and the small gap on the axis.
+Assumed, not measured: 1 cm range noise, half of the rays right beside every edge ending in the air (`edges`, as bad as it can be),
+the warm-up sending IMU but no points, silence in standby, and the answers to commands beyond the two recorded ones. Not modelled:
+glass, mirrors, black surfaces, crosstalk and the small gap on the axis.
 
 The package license field says "All rights reserved" because the repository has no license
 file yet.

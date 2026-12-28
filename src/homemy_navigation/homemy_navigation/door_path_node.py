@@ -38,6 +38,7 @@ import numpy as np
 import rclpy
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped
+from map_msgs.msg import OccupancyGridUpdate
 from nav2_msgs.action import ComputePathToPose, SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionClient, ActionServer
@@ -99,9 +100,14 @@ def the_same_map(one: OccupancyGrid, other: OccupancyGrid) -> bool:
             and a.origin == b.origin and one.data == other.data)
 
 
-def occupied_points(grid: OccupancyGrid) -> np.ndarray:
+def occupied_points(grid: OccupancyGrid, update: Optional[OccupancyGridUpdate] = None) -> np.ndarray:
+    """update: a piece of the map as it is now (gone.py)."""
+
     info = grid.info
-    rows, columns = np.nonzero(np.asarray(grid.data, dtype=np.int16).reshape(info.height, info.width) >= OCCUPIED)
+    cells = np.array(grid.data, dtype=np.int16).reshape(info.height, info.width)
+    if update is not None:
+        cells[update.y:update.y + update.height, update.x:update.x + update.width] = np.reshape(update.data, (update.height, update.width))
+    rows, columns = np.nonzero(cells >= OCCUPIED)
     q = info.origin.orientation
     cells = np.stack(((columns + 0.5) * info.resolution, (rows + 0.5) * info.resolution), axis=1)
     return moved(cells, info.origin.position.x, info.origin.position.y, yaw_from_quaternion(q.x, q.y, q.z, q.w))
@@ -200,11 +206,13 @@ class DoorPathNode(Node):
         self.tf = Buffer(node=self)
         self.tf_listener = TransformListener(self.tf, None, spin_thread=True)         # it goes on listening while an answer is worked out
         self.map: Optional[OccupancyGrid] = None
+        self.update: Optional[OccupancyGridUpdate] = None       # of the map: what is not there any more
         self.scan: Optional[LaserScan] = None
         self.cloud: Optional[PointCloud2] = None
         self.height = float(value("robot_height_m"))
         self.doors: Optional[DoorPath] = None
         self.create_subscription(OccupancyGrid, str(value("map_topic")), self._on_map, LATCHED)
+        self.create_subscription(OccupancyGridUpdate, str(value("map_topic")) + "_updates", self._on_map_update, 1)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(PointCloud2, str(value("l2_topic")), self._on_cloud, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
@@ -245,7 +253,19 @@ class DoorPathNode(Node):
         moved over 10 cm too late, and stood in front of the handle until the mission gave up (whole software, GitHub, 2026-12-26)."""
 
         if self.map is None or not the_same_map(self.map, message):
-            self.map, self.doors, self.holds = message, None, None
+            self.map, self.doors, self.holds, self.update = message, None, None, None
+
+    def _on_map_update(self, message: OccupancyGridUpdate) -> None:
+        """What stood there while the map was made and is gone: beside it there may have been a narrow place that is none any more."""
+
+        if self.map is None or message.header.frame_id != self.map.header.frame_id or self.update is not None and self.update.data == message.data and (
+                self.update.x, self.update.y, self.update.width) == (message.x, message.y, message.width):
+            return
+        if message.x < 0 or message.y < 0 or message.x + message.width > self.map.info.width or message.y + message.height > self.map.info.height:
+            return                                      # of another map
+        self.update = message
+        if self.doors is not None:
+            self.doors.other_walls(occupied_points(self.map, message))
 
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
@@ -383,7 +403,7 @@ class DoorPathNode(Node):
         if self.map is None or self.map.header.frame_id != frame:
             raise LookupError(f"no map in the frame of the path ({frame})")
         if self.doors is None:
-            self.doors = DoorPath(occupied_points(self.map), self.map.info.resolution / 2)
+            self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
         robot = self._put_right(frame)
         scan = self.scan
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
@@ -557,7 +577,7 @@ class DoorPathNode(Node):
         if self.map is None or self.map.header.frame_id != frame:
             return None
         if self.doors is None:
-            self.doors = DoorPath(occupied_points(self.map), self.map.info.resolution / 2)
+            self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
         robot = self._put_right(frame)
         away = lambda p: np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).min(initial=math.inf)         # noqa: E731
         nearest = away(self.doors.walls)

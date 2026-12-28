@@ -311,6 +311,34 @@ def test_a_wide_door_never_makes_the_robot_wait():
     assert doors.waiting == "" and not doors.precise
 
 
+def test_when_something_of_the_map_is_gone_it_goes_on_from_where_it_is():
+    """Behind the robot lie the door that it came through and 3 m of its way, ahead a narrow place that is gone, then another door."""
+
+    first, phantom, second = (wall(x, 1.0, width=0.65) for x in (1.0, 5.0, 7.0))
+    doors, way = DoorPath(np.vstack([first, phantom, second]), HALF_CELL), resample([(0.0, 1.0), (9.0, 1.0)], 0.05)
+    there = np.vstack([scan_of(1.0, 1.0, width=0.68), scan_of(7.0, 1.0, width=0.68)])
+    doors.set_path(way, (0.2, 1.0, 0.0), there)
+    for x in np.arange(0.2, 4.31, 0.1):
+        doors.look((x, 1.0, 0.0), there)
+        path = doors.result((x, 1.0, 0.0), there)
+    assert [(round(p.door.x), p.passed) for p in doors.passages] == [(1, True), (5, False), (7, False)] and doors.waiting == "not measured"
+    before, robot = doors.passages[0], (float(path[-1, 0]) - 0.02, 1.0, 0.0)
+    doors.other_walls(np.vstack([first, second]))
+    doors.set_path(way, robot, there)                                       # the tree goes on with the same path
+    doors.look(robot, there)
+    path = doors.result(robot, there)
+    assert [(round(p.door.x), p.passed) for p in doors.passages] == [(1, True), (7, False)] and doors.passages[0] is before and not doors.waiting
+    ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
+    assert np.diff(ahead[:, 0]).min() > -0.01 and ahead[-1, 0] > 6.0        # and not back to where it began
+    doors.other_walls(np.vstack([first, phantom, second]))                  # it is back
+    assert [round(p.door.x) for p in doors.passages] == [1, 5, 7]
+    [seen] = [p for p in doors.passages if p.door.x > 6.0]
+    doors.look((6.2, 1.0, 0.0), there)
+    assert seen.seen is not None
+    doors.other_walls(first)                                                # what the LiDAR has measured it believes, whatever the map says
+    assert [(round(p.door.x), p.passed) for p in doors.passages] == [(1, True), (5, True), (7, False)] and doors.passages[2] is seen
+
+
 def test_somebody_in_a_narrow_door_stops_the_robot_in_front_of_it():
     doors, scan = narrow_door()
     doors.set_path(slanted())

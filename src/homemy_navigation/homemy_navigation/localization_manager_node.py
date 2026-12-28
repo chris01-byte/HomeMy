@@ -47,6 +47,7 @@ import math
 import os
 import signal
 import time
+from array import array
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -58,6 +59,7 @@ import rclpy
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from lifecycle_msgs.msg import State, Transition
 from lifecycle_msgs.srv import ChangeState, GetState
+from map_msgs.msg import OccupancyGridUpdate
 from nav2_msgs.srv import ClearEntireCostmap, LoadMap
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rcl_interfaces.srv import GetParameters
@@ -73,6 +75,7 @@ from std_srvs.srv import Empty
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_navigation.global_scan_matcher import MapScorer, SearchResult, search_around, search_global_pose, transform_points
+from homemy_navigation.gone import Gone
 from homemy_navigation.relocalization_core import STATE_SEARCHING, SearchConfig, SearchPlanner
 from homemy_navigation.scan_pair import after_step, been_moved, step_between
 from homemy_navigation.localization_core import (
@@ -219,6 +222,8 @@ class LocalizationManager(Node):
         self.before: Optional[Tuple[LaserScan, Pose]] = None        # the last one, and where that was
         self.rest: Optional[Tuple[LaserScan, Pose]] = None          # the first one since the robot stands, if it was sure where
         self.anchor = Anchor()
+        self.gone: Optional[Gone] = None                # what the map still shows and is not there any more
+        self.gone_looked_at, self.gone_told_at, self.gone_logged, self.turning = 0.0, 0.0, 0, 0.0
         self.save_pose_period_s = float(value("save_pose_period_s"))
         self.service_timeout_s = float(value("service_timeout_s"))
         self.nomotion_updates = int(value("nomotion_updates"))
@@ -304,6 +309,7 @@ class LocalizationManager(Node):
         self.ready_pub = self.create_publisher(Bool, str(value("ready_topic")), 10)
         self.moved_pub = self.create_publisher(Header, "/homemy/localization/moved", 10)
         self.map_lost_pub = self.create_publisher(EmptyMessage, "/homemy/localization/map_lost", 10)
+        self.updates_pub = self.create_publisher(OccupancyGridUpdate, str(value("map_topic")) + "_updates", 1)
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._on_mapping_active, LATCHED)
         self.create_subscription(String, str(value("map_status_topic")), self._on_map_status, LATCHED)
@@ -342,7 +348,7 @@ class LocalizationManager(Node):
     def _on_map(self, message: OccupancyGrid) -> None:
         # Kept always; the index for the check is built when navigation uses it.
         self.latest_map = message
-        self.index = None
+        self.index, self.gone, self.gone_logged = None, None, 0
 
     def _ensure_index(self) -> Optional[OccupancyIndex]:
         if self.index is None and self.latest_map is not None:
@@ -350,6 +356,7 @@ class LocalizationManager(Node):
             try:
                 self.index = OccupancyIndex(self.latest_map.data, info.width, info.height, info.resolution,
                                             (info.origin.position.x, info.origin.position.y), self.agreement_radius_m)
+                self.gone = Gone(self.latest_map.data, info.width, info.height, info.resolution, (info.origin.position.x, info.origin.position.y))
                 self.index_frame = self.latest_map.header.frame_id or self.map_frame
             except ValueError as error:
                 self.get_logger().error(f"Map unusable for the localization check: {error}")
@@ -364,6 +371,7 @@ class LocalizationManager(Node):
         now = time.monotonic()
         self.odom_at = now
         twist = message.twist.twist
+        self.turning = twist.angular.z
         if (self.moving_at is None or abs(twist.linear.x) > self.standstill[0]
                 or abs(twist.angular.z) > self.standstill[1]):
             self.moving_at = now
@@ -567,6 +575,24 @@ class LocalizationManager(Node):
         if self.look is None and self._drawn_away(check.agreement, message):
             return
         self.guard.update(check)
+        # While it turns the scan is smeared, and where hardly enough of it fits the position itself may be wrong.
+        if self.guard.ready and check.agreement >= self.guard.config.acquire_agreement and abs(self.turning) < 0.10 and now - self.gone_looked_at > 0.9:
+            self.gone_looked_at = now
+            if self.gone.look((t.x, t.y), message.angle_min + yaw, message.angle_increment, np.where(valid, ranges, np.nan)):
+                self._tell_gone(now, True)
+
+    def _tell_gone(self, now: float, changed: bool = False) -> None:
+        """To the costmap and to door_path, and again every few seconds: who has just started knows only the saved map."""
+
+        if self.gone is None or not changed and (now - self.gone_told_at < 5.0 or not self.gone.ever.any()):
+            return
+        self.gone_told_at, (column, row, cells) = now, self.gone.update()
+        if (many := int(self.gone.gone.sum())) >= self.gone_logged + 10:
+            self.gone_logged = many
+            self.get_logger().info(f"{many} cells of the map show what is not there any more. Ways are planned without them.")
+        message = OccupancyGridUpdate(x=column, y=row, width=cells.shape[1], height=cells.shape[0], data=array("b", cells.tobytes()))
+        message.header.frame_id, message.header.stamp = self.index_frame, self.get_clock().now().to_msg()
+        self.updates_pub.publish(message)
 
     def _drawn_away(self, agreement: float, scan: LaserScan) -> bool:
         """AMCL has left the way of the wheels, the scan fits better where they say, and the position has been put back there."""
@@ -949,6 +975,8 @@ class LocalizationManager(Node):
 
         self._look_after_programs(now)
         self._match_nearby(now)
+        if self.mode == MODE_NAVIGATION:
+            self._tell_gone(now)
         ready = self.mode == MODE_NAVIGATION and self.target is None and self.guard.is_ready(now)
         if ready:
             present = [client for client in self.clear_clients if client.service_is_ready()]

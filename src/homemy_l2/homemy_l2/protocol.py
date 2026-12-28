@@ -11,6 +11,7 @@ first two, the open drivers openl2 and l2lidar_node the third:
 - the work mode is set with packet type 2002; type 107 only reports it.
 """
 
+import math
 import zlib
 
 import numpy as np
@@ -142,10 +143,32 @@ def distances(data):
     return np.where((raw < 1) | (r < data["range_min"]) | (r > data["range_max"]), np.nan, r)
 
 
-def points(data):
-    """(n, 3) points in the L2 frame, their intensities and times after the first sample (s)."""
+FLATTEST = math.tan(math.radians(2.0))      # a ray that grazes a surface at less than this angle does not show it
+
+
+def on_a_surface(r, step, apart):
+    """Mask of the distances of one turn of the mirror that a ray beside them confirms. step: rad from one ray to the next.
+
+    A beam that hits an edge with one part and what stands behind it with the other measures something in between: a point in the air. A
+    surface shows in the next ray, too: no more than ``apart`` nearer or further, or where the rays graze it, the next two are in line.
+    """
+    beyond = np.full(2, np.nan)
+    before2, before, after, after2 = (np.concatenate([beyond, r, beyond])[k:k + len(r)] for k in (0, 1, 3, 4))
+    longest = r * step / FLATTEST
+
+    def in_line(near, further):                             # where this ray meets the straight line through the ends of the next two
+        return (np.abs(near - r) < longest) & (np.abs(1 / (2 * math.cos(step) / near - 1 / further) - r) < apart)
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return (np.abs(before - r) < apart) | (np.abs(after - r) < apart) | in_line(after, after2) | in_line(before, before2)
+
+
+def points(data, apart=math.inf):
+    """(n, 3) points in the L2 frame, their intensities and times after the first sample (s). apart: see on_a_surface."""
     r = distances(data)
     ok = np.isfinite(r)
+    if apart < math.inf:
+        ok &= on_a_surface(r, float(data["angle_step"]), apart)
     origins, directions = beams(data)
     n = int(data["count"])
     times = np.arange(n) * float(data["time_step"])

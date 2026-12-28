@@ -28,7 +28,9 @@ from sensor_msgs.msg import LaserScan
 
 from e2e_support import launched_plain, set_parameter
 from homemy_lidar_bringup import lidar_check_core as core
+from homemy_lidar_bringup.lidar_check import on_one_grid
 from homemy_lidar_bringup.scan_mask_core import blind_mask, build_sectors
+from homemy_simulation.lidar_faults import EDGES, LOST
 
 try:
     get_package_share_directory("ldlidar_stl_ros2")
@@ -128,6 +130,13 @@ def test_vendor_driver_normalisation_and_mask_give_an_aligned_scan():
             median, spread = core.beam_medians(
                 np.array([s.ranges for s in scans]), scans[0].range_min, scans[0].range_max)
 
+            # The device ends in the air beside edges and loses beams, as a real one may. lidar_check counts both; the vendor
+            # driver leaves out another 3 to 4 of 100 beams. Behind scan_normalize hardly any point hangs in the air.
+            wrong = core.measuring_faults(on_one_grid(raw), raw[0].range_min, raw[0].range_max)
+            left = core.measuring_faults(np.array([s.ranges for s in scans]), scans[0].range_min, scans[0].range_max)
+            assert wrong["edges"] >= 8 and wrong["air"] == pytest.approx(EDGES, abs=0.15) and LOST - 0.01 < wrong["lost"] < LOST + 0.08, wrong
+            assert left["edges"] >= 8 and left["air"] < 0.08, left
+
             # L3: direction and rotation sense. The test apartment's start has a
             # wall 0.7 m to the right, 3.3 m to the left, and about 2.9 m ahead.
             def towards(bearing):
@@ -152,7 +161,7 @@ def test_vendor_driver_normalisation_and_mask_give_an_aligned_scan():
                 ranges = np.array(scan.ranges)
                 assert np.isnan(ranges[hidden]).all()
                 visible = ranges[~hidden]
-                assert np.isfinite(visible).mean() > 0.9
+                assert np.isfinite(visible).mean() > 0.9 - LOST         # so many the device itself loses
                 # Nothing of the robot itself is left outside the mask.
                 assert (visible[np.isfinite(visible)] < 0.45).mean() < 0.002
 

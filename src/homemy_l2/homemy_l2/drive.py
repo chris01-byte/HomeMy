@@ -115,8 +115,12 @@ def bottle(radius=0.042, height=0.30, below=0.06):
 class Scanner:
     """The masked scan of the STL-27L, as the topic scan_masked delivers it. Taken in one moment."""
 
-    def __init__(self, noise=0.01, seed=0):
-        self.noise, self.rng = noise, np.random.default_rng(seed)
+    def __init__(self, noise=0.01, seed=0, edges=0.0, lost=0.0):
+        """edges: how often each of the two rays on both sides of an edge ends in the air, between the edge and what stands behind it.
+
+        lost: how often a ray brings nothing back.
+        """
+        self.noise, self.edges, self.lost, self.rng = noise, edges, lost, np.random.default_rng(seed)
         self.angles = -math.pi + np.arange(BEAMS) * 2 * math.pi / BEAMS
         away = np.abs(np.degrees(self.angles))
         self.blind = np.any([(away > lo - 1.5) & (away < hi + 1.5) for lo, hi in BLIND], axis=0)
@@ -125,8 +129,17 @@ class Scanner:
     def scan(self, scene, stamp):
         """scene: something with cast(origins, directions) in base_footprint."""
         ranges = scene.cast(np.broadcast_to(np.array(SCANNER), self.rays.shape), self.rays)
+        if self.edges:
+            true = np.where(np.isfinite(ranges), ranges, np.nan)
+            near = np.array([np.roll(true, beside) for beside in (-2, -1, 1, 2)])
+            most = np.nan_to_num(np.abs(near - true)).argmax(axis=0)            # what lies furthest before or behind it is across the edge
+            other = near[most, np.arange(BEAMS)]
+            hit = np.isfinite(true) & np.isfinite(other) & (self.rng.random(BEAMS) < self.edges)
+            ranges[hit] += self.rng.random(hit.sum()) * (other[hit] - true[hit])
         ranges = ranges + self.rng.normal(0, self.noise, BEAMS)
         ranges[self.blind] = np.nan
+        if self.lost:
+            ranges[self.rng.random(BEAMS) < self.lost] = np.nan
         return Scan(stamp, ranges, self.angles[0], self.angles[1] - self.angles[0], SCANNER)
 
 
@@ -220,6 +233,7 @@ class VirtualRobot:
         self.track, self.waiting = [(0.0, x, 0.0, 0.0)], deque()
         self.next_command = self.next_wheels = self.wheels_at = 0.0
         self.on_surroundings = None                 # called with (time, points, position) of every cloud
+        self.on_scan = None                         # called with (scan, position) of every scan
 
     def move_arms(self, angles, holding=(), held=None):
         """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost."""
@@ -290,6 +304,8 @@ class VirtualRobot:
             _, scan = self.scans.popleft()
             for view in (self.filter.scan, self.plane):
                 view.update(scan, self._known(scan.stamp))
+            if self.on_scan:
+                self.on_scan(scan, self._known(scan.stamp))
 
     def _sense(self):
         self._look_around()

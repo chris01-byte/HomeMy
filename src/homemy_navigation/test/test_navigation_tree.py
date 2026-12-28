@@ -37,6 +37,7 @@ class Robot:
         self.node = rclpy.create_node("around_the_tree")
         self.drives, self.asked, self.plans, self.takes, self.words, self.finds, self.driven = [], 0, 0, 0.6, [], 9, None
         self.behind = None                      # the way that door_path finds from further back
+        self.covered, self.ends = 0, None       # so often something lies on the goal, and where the path ended that was followed last
         self.questions, self.dies_at, self.gone = 0, None, threading.Event()     # door_path crashes while it works on this question
         self.x, self.yaw = 0.0, 0.0
         node = self.node
@@ -63,13 +64,15 @@ class Robot:
 
     def _plan(self, handle):
         self.plans += 1
-        if self.plans > self.finds:
+        exact = handle.request.planner_id == "Centred"
+        self.covered -= exact
+        if self.plans > self.finds or exact and self.covered >= 0:
             handle.abort()
             return ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH)
         path = Path(header=handle.request.goal.header)
         for k in range(5):
             pose = PoseStamped(header=path.header)
-            pose.pose.position.x, pose.pose.orientation.w = self.x + (GOAL - self.x) * k / 4, 1.0
+            pose.pose.position.x, pose.pose.orientation.w = self.x + (GOAL - (0.0 if exact else 0.3) - self.x) * k / 4, 1.0
             pose.pose.position.y = 0.01 * self.plans                    # to tell them apart
             path.poses.append(pose)
         handle.succeed()
@@ -90,6 +93,7 @@ class Robot:
             self.gone.wait(30.0)
         self.word.publish(String(data=self.words.pop(0) if self.words else "keep"))
         self.driven = round(100 * handle.request.path.poses[0].pose.position.y)
+        self.ends = handle.request.path.poses[-1].pose.position.x
         handle.succeed()
         return SmoothPath.Result(path=handle.request.path, was_completed=True)
 
@@ -171,6 +175,20 @@ def test_it_plans_anew_only_when_door_path_asks_for_it(robot):
             assert (robot.plans, robot.driven) == (plans, driven)       # where the planner finds no other, the old path still holds
     finally:
         robot.takes, robot.finds = 0.6, 9
+
+
+def test_a_path_that_ends_beside_the_goal_is_kept_only_until_there_is_a_whole_one(robot):
+    """A point in the air lay on the goal for a moment. The other planner led to 23 cm beside it, that path stayed valid, and the robot stood
+    at its end for 20 s although the goal was free again (whole software, Zuhause 2, 2026-12-28)."""
+
+    robot.takes = 3.6
+    try:
+        for covered, ends in ((1, GOAL), (2, GOAL), (99, GOAL - 0.3)):
+            robot.covered = covered
+            assert robot.navigate(("succeeded", GOAL - 0.12, 0.1))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0)
+            assert robot.ends == pytest.approx(ends)
+    finally:
+        robot.takes, robot.covered = 0.6, 0
 
 
 def test_where_no_way_begins_door_path_is_asked_for_one_from_further_back(robot):

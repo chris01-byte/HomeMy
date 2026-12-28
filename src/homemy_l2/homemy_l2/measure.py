@@ -13,9 +13,10 @@ from pathlib import Path
 import numpy as np
 
 from .edge import find_edge
+from .frames import SCAN_HEIGHT
 from .obstacles import FilterLimits, ObstacleFilter, outside
 from .robot_model import RobotModel
-from .stream import Stream
+from .stream import Limits, Stream
 from .zones import FRONT, MIN_POINTS
 
 LOCAL = Path.home() / ".config" / "homemy" / "l2_messungen.jsonl"
@@ -31,9 +32,12 @@ EDGE_HEIGHT = 0.010             # m; sieht die Handkamera die Fläche weiter dan
 TOP_SEEN, TOP_FROM = 0.4, 0.35  # Anteil, in dem er so nah (m) die Oberseite sehen muss: am ersten Halt der Tischanfahrt
 WORKTOP, WORKTOP_FROM = 0.88, (0.30, 0.80)      # m; ab dieser Höhe sieht der L2 die Oberseite nur flach, deshalb eigene Messungen
 FLOOR_SEEN = 0.95               # Anteil der Messungen mit erkanntem Boden
+IN_THE_AIR = 20                 # falsche Hindernisse je Messung; in zwei nachgebildeten Wohnungen im Mittel 17, mit dem schlimmsten L2
+PER_SOLID_ANGLE = 9000          # Punkte je Sekunde und Steradiant, 64000 über das ganze Blickfeld
+NOTHING_THERE = 0.02            # Anteil der Punkte, die eine Fläche an dieser Stelle bekäme; ein Kabel von 1 cm bekommt das Dreifache
 
 # Was Stufe D2 verlangt: Messung und Abstände (m)
-WANTED = {"rauschen": (0.5, 1.0, 2.0, 4.0), "kante": (0.10, 0.30, 0.80), "boden": (None,), "dauer": (None,)}
+WANTED = {"rauschen": (0.5, 1.0, 2.0, 4.0), "kante": (0.10, 0.30, 0.80), "boden": (None,), "luft": (None,), "dauer": (None,)}
 
 
 class MeasureError(ValueError):
@@ -44,6 +48,7 @@ class MeasureError(ValueError):
 class Recording:
     clouds: list                # [(Zeit, Punkte in base_footprint)]
     up: np.ndarray              # Richtung nach oben laut IMU, None ohne IMU
+    every: list = ()            # dasselbe mit jedem Punkt, auch dem, den kein Nachbar bestätigt; nur für "luft"
 
 
 @dataclass
@@ -59,8 +64,9 @@ class Result:
         return all(good is not False for good, _ in self.lines)
 
 
-def record(link, seconds, wait, pose):
-    stream, clouds, ups = Stream(), [], []
+def record(link, seconds, wait, pose, every=False, apart=Limits().apart):
+    stream, clouds, ups = Stream(Limits(apart=apart)), [], []
+    unsorted, raw = Stream(Limits(apart=math.inf)) if every else None, []
     end, started = time.monotonic() + wait, False
     while time.monotonic() < end:
         got = link.receive(0.1)
@@ -68,6 +74,8 @@ def record(link, seconds, wait, pose):
             continue
         found, imus = stream.feed(*got)
         ups += [pose.up(*imu["quaternion"].astype(float)) for imu in imus]
+        if unsorted:
+            raw += [(cloud.stamp, pose.to_base(cloud.points)) for cloud in unsorted.feed(*got)[0] if started]
         for cloud in found:
             if stream.status(got[1]).usable:
                 if not started:
@@ -75,7 +83,7 @@ def record(link, seconds, wait, pose):
                 clouds.append((cloud.stamp, pose.to_base(cloud.points)))
     if len(clouds) < 5:
         raise MeasureError("Keine brauchbaren Daten vom L2. Zuerst 'python3 -m homemy_l2 pruefen' ausführen.")
-    return Recording(clouds, np.mean(ups, axis=0) if ups else None)
+    return Recording(clouds, np.mean(ups, axis=0) if ups else None, raw)
 
 
 def noise(recording, wall, pose, body):
@@ -108,9 +116,9 @@ def noise(recording, wall, pose, body):
         (None, f"Wand {1000 * off:+.0f} mm neben dem Maßband, {len(error) // len(recording.clouds)} Punkte je Messung.")])
 
 
-def _filtered(recording, body, memory):
+def _filtered(recording, body, memory, **limits):
     """[(Zeit, Ergebnis)] des Hindernisfilters für den stehenden Roboter."""
-    f = ObstacleFilter(RobotModel(body, None), FilterLimits(memory=memory))
+    f = ObstacleFilter(RobotModel(body, None), FilterLimits(memory=memory, **limits))
     if recording.up is not None:
         f.on_gravity(recording.up)
     return [(stamp, f.process(points, {}, 0.0, stamp=stamp)) for stamp, points in recording.clouds]
@@ -161,6 +169,50 @@ def floor(recording, name, body, ahead=2.0, width=1.2):
     return Result("boden", name, None, lines, dict(geister=share, boden=seen))
 
 
+def _density(points, at, size=0.05):
+    """Wie viele der Punkte liegen in der Zelle jedes Platzes und den 26 darum herum?"""
+    def code(cells):
+        return (cells[:, 0] << 42) | (cells[:, 1] << 21) | cells[:, 2]
+
+    known, counts = np.unique(code(np.floor(points / size).astype(np.int64) + (1 << 20)), return_counts=True)
+    cells, total = np.floor(at / size).astype(np.int64) + (1 << 20), np.zeros(len(at))
+    for x in (-1, 0, 1):
+        for y in (-1, 0, 1):
+            for z in (-1, 0, 1):
+                other = code(cells + [x, y, z])
+                k = np.minimum(np.searchsorted(known, other), len(known) - 1)
+                total += np.where(known[k] == other, counts[k], 0)
+    return total
+
+
+def air(recording, name, body, pose, lonely=FilterLimits().lonely):
+    """Punkte in der Luft neben Kanten, in einem möblierten Zimmer, in dem sich nichts bewegt.
+
+    Was dort steht, trifft der L2 immer wieder. Ein Punkt in der Luft liegt jedes Mal woanders.
+    """
+    every, eye = np.vstack([points for _, points in recording.every]), pose.position + SCAN_HEIGHT * pose.rotation[:, 2]
+    seconds = recording.every[-1][0] - recording.every[0][0]
+
+    def nothing_there(points):
+        r = np.linalg.norm(points - eye, axis=1)
+        return _density(every, points) < np.maximum(2.5, NOTHING_THERE * PER_SOLID_ANGLE * seconds * (0.15 / np.maximum(r, 0.3)) ** 2)
+
+    near = every[np.linalg.norm(every - eye, axis=1) < 4.0]
+    raw = float(nothing_there(near).sum()) / len(recording.every)
+    begin, false = recording.clouds[0][0] + FilterLimits().memory, []
+    for stamp, result in _filtered(recording, body, FilterLimits().memory, lonely=lonely):
+        if stamp >= begin:
+            # Der Filter gibt Höhen über dem gemessenen Boden an; der weicht höchstens um eine halbe Zelle ab.
+            false.append(int(nothing_there(result.obstacles).sum()) if len(result.obstacles) else 0)
+    if not false:
+        raise MeasureError("Die Messung war zu kurz.")
+    left = float(np.mean(false))
+    return Result("luft", name, None, values=dict(roh=raw, falsch=left), lines=[
+        (None, f"{raw:.0f} Punkte je Messung liegen in der Luft, von {len(near) / len(recording.every):.0f} bis 4 m."),
+        (left <= IN_THE_AIR, f"Nach den Regeln im Treiber und im Filter bleiben {left:.1f} falsche Hindernisse je Messung, "
+                             f"Soll höchstens {IN_THE_AIR}.")])
+
+
 def edge(recording, distance, body, height=None):
     """Kante eines Tischs oder einer Küchenzeile gegen das Maßband; der Roboter steht gerade davor. height: m über dem Boden."""
     clouds = [result.surroundings for _, result in _filtered(recording, body, 0.0)]
@@ -208,7 +260,7 @@ def load(path):
 
 def report(entries):
     """Bericht als Markdown und was in Stufe D2 noch fehlt."""
-    order = ("rauschen", "erkennen", "kante", "boden", "dauer")
+    order = ("rauschen", "erkennen", "kante", "boden", "luft", "dauer")
     entries = sorted(entries, key=lambda e: (order.index(e["was"]), e["name"], e["abstand"] or 0))
     out = ["| Messung | Abstand | Urteil | Ergebnis |", "| --- | --- | --- | --- |"]
     for e in entries:

@@ -14,7 +14,7 @@ import numpy as np
 from .frames import SCAN_HEIGHT, Pose
 from .obstacles import _seen_from
 
-ROUND = 1.5                     # m, radius below which an edge is not taken for a straight one
+ROUND, IS_ROUND = 1.5, "the edge is round"      # m, radius below which an edge is not taken for a straight one, and what is said then
 GAP = 0.3                       # s between two clouds that still belong together
 MOST = 6                        # clouds taken together while the robot stands or creeps
 CREPT, STILL = (0.03, math.radians(1.0)), (0.003, math.radians(0.2))        # m and rad it may have moved between them, and what is none
@@ -398,7 +398,7 @@ def _front_lines(x, y, limits):
 def _front_line(x, y, limits):
     """(the _Line that holds most of these strips, ""), or (None, why)."""
     if _round(x, y):
-        return None, "the edge is round"
+        return None, IS_ROUND
     on = _line(x, y, 0.02)
     if on.sum() < limits.min_strips:
         return None, "no straight edge"

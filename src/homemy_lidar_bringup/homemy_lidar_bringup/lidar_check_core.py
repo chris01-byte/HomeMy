@@ -57,6 +57,44 @@ def beam_medians(ranges: np.ndarray, range_min: float, range_max: float,
     return median, spread
 
 
+def measuring_faults(field: np.ndarray, range_min: float, range_max: float, jump_m: float = 0.3,
+                     clear_m: float = 0.08, own_m: float = 0.3) -> Dict:
+    """What the sensor measures wrong while it stands still: beams that bring nothing back, and points in the air beside an edge.
+
+    field: one row per scan, all on the same grid. ``lost`` counts only directions in which at least half of the scans saw
+    something. An edge is where the surface a few beams to the left and the one to the right lie more than ``jump_m`` apart.
+    Between them there is nothing, so whatever is measured there, ``clear_m`` away from both, hangs in the air. ``air`` is the
+    number of such points per scan and edge, as a share of four beams, two on either side, and extended to the whole way
+    between both surfaces. Nearer than ``own_m`` stand only the robot's own struts; their edges do not count.
+    """
+
+    field = np.asarray(field, dtype=float)
+    beams = field.shape[1]
+    median, _ = beam_medians(field, range_min, range_max, presence=0.5)
+    valid = np.isfinite(field) & (field >= range_min) & (field <= range_max)
+    seen = np.isfinite(median)
+    with np.errstate(invalid="ignore"):
+        apart = np.abs(np.roll(median, 2) - np.roll(median, -3)) > jump_m      # False where one of both saw nothing
+    shares = []
+    for start in np.flatnonzero(apart & ~np.roll(apart, 1) & ~np.roll(apart, 2) & ~np.roll(apart, 3)):
+        length = 1
+        while length <= 10 and apart[np.arange(start + length, start + length + 3) % beams].any():
+            length += 1
+        window = np.arange(start - 2, start + length + 3) % beams
+        near, far = sorted(median[window[[0, -1]]])
+        # Longer than any edge: a wall that the beams graze. The same surface on both sides: a chair leg, two edges in one.
+        if length > 10 or near < own_m or far - near <= jump_m:
+            continue
+        values, there = field[:, window], valid[:, window]
+        air = there & (values > near + clear_m) & (values < far - clear_m)
+        shares.append(air.sum() / (4 * len(field) * there.mean()) * (far - near) / (far - near - 2 * clear_m))
+    return {
+        "lost": float(1.0 - valid[:, seen].mean()) if seen.any() else None,
+        "air": float(np.mean(shares)) if shares else None,
+        "edges": len(shares),
+    }
+
+
 def fixed_near_beams(median: np.ndarray, spread: np.ndarray, near_limit_m: float = 0.6,
                      spread_limit_m: float = 0.02) -> np.ndarray:
     """True for beams that see something near and immobile: the robot itself."""

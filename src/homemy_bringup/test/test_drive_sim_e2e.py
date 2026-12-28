@@ -86,6 +86,7 @@ class Probe:
         self.operator = None
         self.sim = None
         self.gate = None
+        self.drive = None
         self.map = None
         self.localization = None
         self.node.create_subscription(String, "/homemy/localization/status_json", self._setter("localization"), LATCHED)
@@ -93,6 +94,7 @@ class Probe:
         self.node.create_subscription(String, "/homemy/sim/operator_status", self._setter("operator"), 10)
         self.node.create_subscription(String, "/homemy/sim/status_json", self._setter("sim"), 10)
         self.node.create_subscription(String, "/homemy/motion_gate/status_json", self._setter("gate"), LATCHED)
+        self.node.create_subscription(String, "/homemy/drivebase/state_json", self._setter("drive"), 10)
         self.node.create_subscription(OccupancyGrid, "/map", self._on_map, LATCHED)
 
     def _setter(self, name):
@@ -122,10 +124,15 @@ class Probe:
 
     def let_go_once(self, stack) -> None:
         """Who has held the pad since before the motors got their power has to let go once (motion-gate.md, rule 6), and on a busy computer
-        the drive reaches them late: half a second after the pad had been let go, and then the robot stood for good (GitHub, 2026-12-26)."""
+        the drive reaches them late: half a second after the pad had been let go, and then the robot stood for good (GitHub, 2026-12-26).
+
+        The driver wants to hear a zero command itself. It once began to listen when the pad, let go for 0.2 s, was held again (2026-12-28).
+        So the pad stays let go until the driver has heard it."""
 
         set_parameter(stack, "homemy_sim_controller", "driving", False)
         self.spin_until(lambda: self.gate is not None and self.gate["open"], 40, "the motors have their power, and nobody holds the pad")
+        self.spin_until(lambda: self.drive is not None and self.drive["motors_on_since"] and not self.drive["wait_for_zero"], 40,
+                        "the driver has heard that the pad was let go")
         set_parameter(stack, "homemy_sim_controller", "driving", True)
 
     def moved_since(self, since: float) -> float:

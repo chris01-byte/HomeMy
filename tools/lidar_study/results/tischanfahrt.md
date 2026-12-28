@@ -1,6 +1,6 @@
 # Virtuelle Tischanfahrt
 
-Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
+Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026, am 28.12.2026 alles mit unsauberem L2 wiederholt. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
 
 Gebraucht werden 25 bis 30 cm zwischen Schulter und Kante, höchstens 3° schief. Das Greiffeld reicht 17 cm nach jeder Seite seiner Mitte.
 
@@ -17,6 +17,8 @@ Wie eine Navigation ihn abliefern könnte: 0,95 bis 1,60 m vor der Kante, bis 20
 Keine Berührung und kein Ruf nach einer Person in allen 94 Fahrten. Am engsten wird es, während der Arm am Tisch arbeitet: 2.4 cm zwischen „Bereit“ und der Platte. Beim Hinfahren bleiben mindestens 7 cm, beim Zurückfahren 4 cm.
 
 **Mit dem wirklichen Takt der Räder** (17 Meldungen je Sekunde statt 50, darauf wartet der Kollisionswächter) am 27.12.2026 wiederholt, 110 Fahrten: 20 von 20 am Tisch, 20 von 20 an Küchenzeile und Kommode, 70 von 70 Störfälle. Abstand, Schiefe und Rückweg sind dieselben: höchstens 0,7 cm neben dem Soll, 1,1° schief, 0,3 cm zur Seite bei den zufälligen Starts.
+
+**Mit unsauberem L2** am 28.12.2026 wiederholt, 230 Fahrten: Neben jeder Kante endet jeder zweite Strahl irgendwo in der Luft, so schlimm, wie man es annehmen kann ([Entscheidung](../../../docs/decisions/2026-12-28-points-in-the-air-l2.md)). Es gelingen 40 von 40 an Tischen, 40 von 40 an Küchenzeile und Kommode, 40 von 40 in Regalen, 40 von 40 in Schränken mit offener Tür, alle im ersten Versuch, und 70 von 70 Störfälle. Höchstens 1,5° schief, hin in 11 bis 34 s, zurück, gedreht und abgefahren in 28 bis 33 s.
 
 **Mit dem Tempo der echten Kette:** Seit dem 24.12.2026 abends steht der `velocity_smoother` davor (0,12 m/s vor, 0,05 m/s zurück, 0,25 rad/s), und die Kantenmessung zählt nur noch das, was zum Tisch gehört. Vorher waren mit bis zu 0,15 m/s ebenfalls alle gelungen.
 
@@ -88,49 +90,70 @@ Behobene Fehler:
 | Ein Griff hielt ihn wenige Millimeter zu früh auf | fuhr bis zu dreimal zurück und wieder hin, in 5 von 24 Fahrten an einem Schrank |
 | Er fuhr los, während er sich noch gerade drehte | 5° schief unterwegs und erst 0,62 m vor der Kante wieder gerade, in der ganzen Simulation am Küchentisch |
 
-**Offen, nur in der ganzen Simulation zu sehen:** Neben einer offenen Schranktür verliert die Ortung das Vertrauen, und er kommt nicht mehr weg ([Entscheidung](../../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)).
+**In der ganzen Simulation** (`tischfahrt.py schrank`): Neben einer offenen Schranktür verlor die Ortung das Vertrauen, und er kam in 4 von 5 Fahrten nicht mehr weg. Seit die Ortung offene Schränke kennt ([Entscheidung](../../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), kommt er in 6 von 6 Fahrten von selbst weg und bis in den Flur.
+
+## Jemand tritt neben ihn
+
+Was neben und hinter den Schultern liegt, weiß HomeMY nur vom Heranfahren. Seit dem Abend des 27.12.2026 achtet der kleine LiDAR im Sockel darauf, ob dort danach jemand hintritt. Gerechnet sind 3000 Anfahrten mit Umwegen, bis zu 3 % falscher Odometrie und bis zu vier Möbeln am Weg. Danach kommt jedes Mal ein Mensch aus einer zufälligen Richtung und bleibt neben oder hinter dem Roboter stehen. Der LiDAR misst dabei so unruhig, wie es ein echter könnte: 1 cm Rauschen, neben Kanten endet jeder zweite Strahl irgendwo in der Luft dahinter, und jeder zwanzigste kommt gar nicht zurück. Das ist angenommen, gemessen ist er noch nicht.
+
+| | Ergebnis |
+| --- | --- |
+| Fehlalarme, bevor jemand kommt | 0 in 90 000 Umläufen |
+| Körper nirgends in dem Platz, der dem Arm gemeldet wird | 2996 von 3000 |
+| Die übrigen 4 | erst mehr als 60 cm neben der Mitte des Roboters. Dort ist der Arm selten: höchstens 71 cm, meistens unter 36 cm |
+| So viel kleiner als nötig ist der gemeldete Platz | im Mittel 15 cm, in 9 von 10 Fällen höchstens 25 cm |
+| Doppeltes Rauschen, jede Kante mit Punkten in der Luft, jeder siebte Strahl verloren (300 Anfahrten) | 0 Fehlalarme, 299 von 300 |
+| Rechenzeit | 0,5 ms je Umlauf |
+
+Ohne die Regel, dass sechs Strahlen nebeneinander auf ihn treffen müssen, gab es mit diesem LiDAR in 3 von 100 Umläufen Fehlalarm.
+
+**In der ganzen Simulation am Küchentisch** (`tischfahrt.py daneben`): Vorher hört der Arm auf beiden Seiten 80 cm. Jemand kommt durch die Küchentür und bleibt 69 cm links neben der Mitte des Roboters stehen, der Arm hört links 41 bis 43 cm. Er geht wieder, der Arm hört 80 cm. Gefragt hat auch das Leseprogramm des Arms selbst (58f0805).
+
+**Grenze:** Eine Strebe im Sockel verdeckt schräg hinter jeder Schulter einen 14° breiten Streifen. Wer dort hineingeht, wurde vorher daneben gesehen und gilt bis zu eine Minute lang als anwesend. Unbemerkt bleibt nur, wer genau in diesem Streifen von weitem herankommt. Eine Hand, die jemand von weiter weg hereinstreckt, sieht der kleine LiDAR nicht.
+
+Wiederholen: `test_newcomers.py` rechnet bei jeder Prüfung die ersten 24 davon, dieselbe Funktion `visit` nimmt jede Zufallszahl.
 
 ## Knappe Starts und Störfälle
 
-Am 26.12.2026 neu gerechnet, mit dem Abstand nach Höhe und gerade ab 72 cm, jeder Fall zweimal: 70 von 70 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
+Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
-| gerade davor | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.7° | 18 s hin |
-| nur 0,75 m davor, 20 cm daneben | ganze Aufgabe gelungen, 28.4 bis 28.4 cm, höchstens 0.1° | 26 s hin |
-| nur 0,65 m davor, 10 cm daneben | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.8° | 24 s hin |
-| 40 Grad schief | ganze Aufgabe gelungen, 28.2 bis 28.2 cm, höchstens 0.4° | 22 s hin |
-| 35 cm daneben | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.1° | 22 s hin |
-| Tisch 0,60 m hoch | ganze Aufgabe gelungen, 28.0 bis 28.1 cm, höchstens 0.7° | 17 s hin |
-| Tisch 0,79 m hoch | ganze Aufgabe gelungen, 31.3 bis 31.5 cm, höchstens 0.2° | 17 s hin |
-| Gegenstand an der linken Tischecke | ganze Aufgabe gelungen, 28.3 bis 28.4 cm, höchstens 0.9° | 17 s hin |
-| Gegenstand an der rechten Tischecke | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.9° | 17 s hin |
-| Vase und Teller am Tischrand | ganze Aufgabe gelungen, 31.2 bis 31.4 cm, höchstens 0.2° | 17 s hin |
-| Tischdecke hängt 20 cm herunter | ganze Aufgabe gelungen, 28.8 bis 28.9 cm, höchstens 0.4° | 17 s hin |
-| Kante sieht von weitem 8° schief aus | ganze Aufgabe gelungen, im zweiten Versuch, 28.2 bis 28.3 cm, höchstens 0.3° | 39 bis 41 s hin |
-| Küchenzeile sieht von weitem 8° schief aus | ganze Aufgabe gelungen, im zweiten Versuch, 37.6 bis 37.7 cm, höchstens 0.2° | 39 bis 43 s hin |
-| Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.4 bis 28.6 cm, höchstens 0.3° | 25 s hin |
-| Netzwerkkabel 2 s ab, beim Fahren | ganze Aufgabe gelungen, 28.1 bis 28.4 cm, höchstens 0.8° | 22 s hin |
-| Netzwerkkabel 2 s ab, beim Kriechen | ganze Aufgabe gelungen, 28.2 bis 28.5 cm, höchstens 0.9° | 22 s hin |
-| L2 startet neu, 40 s | ganze Aufgabe gelungen, 28.2 bis 31.4 cm, höchstens 0.8° | 60 s hin |
-| Scan vom Sockel fehlt 5 s | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.7° | 18 s hin |
-| schwache Bremse 0,25 m/s², 0,25 s | ganze Aufgabe gelungen, 27.2 bis 27.4 cm, höchstens 0.3° | 17 s hin |
-| Odometrie 10 % falsch | ganze Aufgabe gelungen, 28.6 bis 28.9 cm, höchstens 0.5° | 18 s hin |
-| Person steht 10 s hinter ihm | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.7° | 18 s hin |
-| Scan fehlt beim Zurück 8 s | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.7° | 18 s hin |
-| Stuhl steht davor | fährt vor die Lehne und lehnt dort ab: keine Tischplatte dahinter, steht 81 cm vor dem Tisch | 18 s |
-| Küchenzeile 0,92 m, leer | ganze Aufgabe gelungen, 37.5 bis 40.8 cm, höchstens 0.8° | 15 s hin |
-| Küchenzeile 0,92 m, 1,3 m davor, 15 Grad schief | ganze Aufgabe gelungen, 40.6 bis 40.8 cm, höchstens 0.8° | 15 s hin |
-| Küchenzeile, Kühlschrank gleich daneben | ganze Aufgabe gelungen, 37.6 bis 37.8 cm, höchstens 0.8° | 15 s hin |
-| Kommode 0,85 m, 80 cm breit | ganze Aufgabe gelungen, 38.1 bis 38.1 cm, höchstens 0.4° | 15 s hin |
-| offene Schublade in der Küchenzeile, 30 cm weit | lehnt ab: die Stelle liegt außer Reichweite, steht 52 cm vor der Schublade | 9 s |
+| gerade davor | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.4° | 17 s hin |
+| nur 0,75 m davor, 20 cm daneben | ganze Aufgabe gelungen, 28.3 bis 31.3 cm, höchstens 0.6° | 25 s hin |
+| nur 0,65 m davor, 10 cm daneben | ganze Aufgabe gelungen, 28.4 bis 28.5 cm, höchstens 0.1° | 24 s hin |
+| 40 Grad schief | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 20 bis 21 s hin |
+| 35 cm daneben | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.3° | 22 s hin |
+| Tisch 0,60 m hoch | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.1° | 16 bis 17 s hin |
+| Tisch 0,79 m hoch | ganze Aufgabe gelungen, 30.9 bis 31.0 cm, höchstens 0.3° | 16 bis 17 s hin |
+| Gegenstand an der linken Tischecke | ganze Aufgabe gelungen, 28.0 bis 28.2 cm, höchstens 0.6° | 17 s hin |
+| Gegenstand an der rechten Tischecke | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.5° | 17 s hin |
+| Vase und Teller am Tischrand | ganze Aufgabe gelungen, 28.3 bis 28.3 cm, höchstens 0.4° | 16 bis 17 s hin |
+| Tischdecke hängt 20 cm herunter | ganze Aufgabe gelungen, 28.7 bis 28.8 cm, höchstens 0.4° | 16 bis 17 s hin |
+| Kante sieht von weitem 8° schief aus | ganze Aufgabe gelungen, im zweiten Versuch, 28.2 bis 28.3 cm, höchstens 0.2° | 41 bis 42 s hin |
+| Küchenzeile sieht von weitem 8° schief aus | ganze Aufgabe gelungen, im zweiten Versuch, 40.1 bis 40.5 cm, höchstens 0.4° | 40 bis 48 s hin |
+| Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.5 bis 28.5 cm, höchstens 0.3° | 24 s hin |
+| Netzwerkkabel 2 s ab, beim Fahren | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.2° | 22 s hin |
+| Netzwerkkabel 2 s ab, beim Kriechen | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.4° | 22 s hin |
+| L2 startet neu, 40 s | ganze Aufgabe gelungen, 28.2 bis 28.4 cm, höchstens 0.5° | 60 s hin |
+| Scan vom Sockel fehlt 5 s | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.4° | 17 s hin |
+| schwache Bremse 0,25 m/s², 0,25 s | ganze Aufgabe gelungen, 27.1 bis 27.2 cm, höchstens 0.6° | 17 s hin |
+| Odometrie 10 % falsch | ganze Aufgabe gelungen, 28.6 bis 28.7 cm, höchstens 0.4° | 17 bis 18 s hin |
+| Person steht 10 s hinter ihm | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.4° | 17 s hin |
+| Scan fehlt beim Zurück 8 s | ganze Aufgabe gelungen, 28.1 bis 28.3 cm, höchstens 0.4° | 17 s hin |
+| Stuhl steht davor | lehnt ab: etwas steht vor der Kante, steht 130 cm davor | 12 s |
+| Küchenzeile 0,92 m, leer | ganze Aufgabe gelungen, 40.2 bis 40.3 cm, höchstens 0.3° | 15 s hin |
+| Küchenzeile 0,92 m, 1,3 m davor, 15 Grad schief | ganze Aufgabe gelungen, 40.3 bis 40.4 cm, höchstens 0.7° | 14 bis 15 s hin |
+| Küchenzeile, Kühlschrank gleich daneben | ganze Aufgabe gelungen, 40.3 bis 40.4 cm, höchstens 0.2° | 15 s hin |
+| Kommode 0,85 m, 80 cm breit | ganze Aufgabe gelungen, 37.1 bis 37.1 cm, höchstens 0.6° | 15 bis 16 s hin |
+| offene Schublade in der Küchenzeile, 30 cm weit | lehnt ab: die Stelle liegt außer Reichweite, steht 51 cm vor der Schublade | 8 bis 9 s |
 | Anrichte 0,96 m | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
-| Gegenstand 45 cm hinter der Kante | lehnt ab: die Stelle liegt außer Reichweite, steht 52 cm davor | 12 s |
+| Gegenstand 45 cm hinter der Kante | lehnt ab: die Stelle liegt außer Reichweite, steht 51 cm davor | 11 bis 12 s |
 | Wand statt Tisch | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
-| runder Tisch, 1,2 m | lehnt ab: die Kante ist rund, steht 130 cm davor | 12 s |
+| runder Tisch, 1,2 m | lehnt ab: die Kante ist rund, steht 130 cm davor | 3 bis 4 s |
 | Arm schon beim ersten Halt in „Bereit“ | bleibt 33 cm davor stehen, näher lässt ihn der Schutz nicht. Seit dem 27.12.2026 genügt das, wenn der Arm den Gegenstand von dort erreicht, vorher gab er auf | 19 s hin |
-| Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.7° | 18 s hin |
-| Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.2 bis 28.3 cm, höchstens 0.8° | 23 s hin |
+| Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.0 bis 28.1 cm, höchstens 0.4° | 17 s hin |
+| Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 22 s hin |
 
 ## Was die Simulation gezeigt hat
 
@@ -145,6 +168,7 @@ Behobene Fehler:
 | Der Haltespeicher zählte rückwärts gefahrene Strecke nicht mit | rief nach dem Zurückfahren grundlos nach einer Person |
 | Er fuhr Drehungen auf der Stelle beim Zurückfahren einzeln zurück | Rückweg nach Hin- und Herdrehen aufgebraucht |
 | Ein runder Tisch galt als gerade Kante | mehrere vergebliche Anläufe |
+| Einzelne Messungen zeigen einen runden Tisch gerade, vier davon genügten zum Losfahren | fuhr in 8 von 16 Anläufen los und irrte minutenlang davor herum. Jetzt entscheiden 18 der letzten 26 Messungen, er lehnt nach 3 s ab |
 
 ## Grenzen
 

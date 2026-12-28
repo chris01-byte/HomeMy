@@ -9,10 +9,12 @@ from pathlib import Path
 from . import calibrate, check, faults, measure, stops
 from . import protocol as p
 from .link import Link
+from .obstacles import FilterLimits
 from .robot_model import load_body
 from .scene import Boxes, Pose, room, table
 from .server import serve
 from .sim import Faults, SimulatedL2
+from .stream import Limits
 
 
 def window(text):
@@ -147,6 +149,7 @@ def add_measurements(commands):
             ("erkennen", 20, "wird ein Gegenstand gemeldet? 1 m dahinter frei lassen"),
             ("boden", 60, "freier Boden, 2 m vor dem Roboter leer: Hindernisse aus dem Nichts?"),
             ("kante", 10, "Kante von Tisch oder Küchenzeile gegen das Maßband"),
+            ("luft", 20, "möbliertes Zimmer, nichts bewegt sich: Punkte in der Luft neben Kanten"),
             ("dauer", 3600, "Dauerlauf: Verlust, Pausen, Kopf, Temperatur"),
             ("bericht", 0, "alle Ergebnisse als Tabelle und was noch fehlt")):
         kind = kinds.add_parser(what, help=text)
@@ -160,8 +163,11 @@ def add_measurements(commands):
             kind.add_argument("--hoehe", type=float, help="Oberkante über dem Boden, mit dem Maßband gemessen (m)")
         if what == "erkennen":
             kind.add_argument("--breite", type=float, default=0.7, help="Bereich, in dem der Gegenstand steht (m)")
-        if what in ("erkennen", "boden", "dauer"):
+        if what in ("erkennen", "boden", "luft", "dauer"):
             kind.add_argument("--name", required=what == "erkennen", default="", help="zum Beispiel 'Glastür schräg'")
+        if what == "luft":
+            kind.add_argument("--apart", type=float, default=Limits().apart, help="wie bei l2_driver in l2.yaml, zum Ausprobieren")
+            kind.add_argument("--lonely", type=int, default=FilterLimits().lonely, help="wie bei l2_filter in l2.yaml, zum Ausprobieren")
         kind.add_argument("--dauer", type=float, default=seconds, help="Sekunden Messung")
         kind.add_argument("--warten", type=float, default=120.0, help="Sekunden bis zu den ersten Punkten")
         kind.add_argument("--einbau", default=str(calibrate.LOCAL), help="Ergebnis von 'einmessen'")
@@ -191,10 +197,12 @@ def measure_command(args):
             result = measure.Result("dauer", args.name, None, check.check_stream(link, args.warten, args.dauer))
         else:
             pose = (mount or calibrate.PLAN).pose()
-            recording = measure.record(link, args.dauer, args.warten, pose)
+            more = dict(every=True, apart=args.apart) if args.was == "luft" else {}
+            recording = measure.record(link, args.dauer, args.warten, pose, **more)
             result = {"rauschen": lambda: measure.noise(recording, args.abstand, pose, body.boxes),
                       "erkennen": lambda: measure.see(recording, args.name, args.abstand, body, args.breite),
                       "boden": lambda: measure.floor(recording, args.name, body),
+                      "luft": lambda: measure.air(recording, args.name, body, pose, args.lonely),
                       "kante": lambda: measure.edge(recording, args.abstand, body, args.hoehe)}[args.was]()
     except measure.MeasureError as error:
         print(f"FEHLER  {error}")

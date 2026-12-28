@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import yaml
 
-from homemy_lidar_bringup.scan_grid import FULL_TURN, grid_angles, grid_indices, to_grid
+from homemy_lidar_bringup.scan_grid import FULL_TURN, drop_points_in_the_air, grid_angles, grid_indices, to_grid
 
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
 BEAMS = 2160
@@ -187,3 +187,52 @@ def test_near_smoothing_keeps_missing_beams_missing_and_can_be_off():
     done = smooth_near(scan)
     assert np.isnan(done[[0, 3]]).all() and np.isinf(done[5]) and np.isfinite(done[[1, 2, 4]]).all()
     assert np.array_equal(smooth_near(scan, near_m=0.0), scan, equal_nan=True)
+
+
+def room_with_a_door(seed=0, air=0.0, lost=0.0, noise=0.01, leg=None):
+    """Seen from 1.5 m in front of a wall with an opening of 0.7 m, the next wall 1.2 m behind it. leg: distance and width of something
+    thin in the opening. The two beams on either side of an edge end in the air with ``air``. Returns the scan and which beams do."""
+
+    angles, rng = grid_angles(BEAMS), np.random.default_rng(seed)
+    front = np.where(np.cos(angles) > 0.05, 1.5 / np.maximum(np.cos(angles), 0.05), 6.0)
+    behind = np.where(np.cos(angles) > 0.05, 2.7 / np.maximum(np.cos(angles), 0.05), 6.0)
+    true = np.minimum(np.where(np.abs(front * np.sin(angles)) < 0.35, behind, front), 2.0 / np.maximum(np.abs(np.sin(angles)), 1e-6))
+    true = np.minimum(true, 6.0)
+    if leg:
+        true = np.where((np.abs(leg[0] * np.sin(angles)) < leg[1] / 2) & (np.cos(angles) > 0), leg[0], true)
+    beside = np.stack([np.roll(true, k) for k in (-2, -1, 1, 2)]) - true
+    other = np.take_along_axis(beside, np.abs(beside).argmax(axis=0)[None], axis=0)[0]
+    scan = np.where(rng.random(BEAMS) < air, true + rng.uniform(0.0, 1.0, BEAMS) * other, true)
+    wrong = np.minimum(np.abs(scan - true), np.abs(scan - true - other)) > 0.15
+    scan = scan + rng.normal(0.0, noise, BEAMS)
+    return np.where(rng.random(BEAMS) < lost, np.nan, scan), wrong
+
+
+def test_points_in_the_air_beside_an_edge_are_dropped_and_surfaces_stay():
+    dropped = stayed = wrong_ones = right_ones = 0
+    for seed in range(60):
+        scan, wrong = room_with_a_door(seed, air=0.5, lost=0.05)
+        seen = np.isfinite(scan)
+        left = np.isfinite(drop_points_in_the_air(scan, FULL_TURN / BEAMS))
+        assert not (left & ~seen).any()                                     # nothing is invented
+        dropped, wrong_ones = dropped + int((wrong & seen & ~left).sum()), wrong_ones + int((wrong & seen).sum())
+        stayed, right_ones = stayed + int((~wrong & left).sum()), right_ones + int((~wrong & seen).sum())
+    assert wrong_ones > 150 and dropped / wrong_ones > 0.9
+    assert stayed / right_ones > 0.98
+
+
+@pytest.mark.parametrize("distance, width", [(0.5, 0.01), (1.0, 0.01), (1.0, 0.02), (2.0, 0.03), (2.6, 0.03)])
+def test_a_chair_leg_or_a_rod_stays(distance, width):
+    for seed in range(20):
+        scan, _ = room_with_a_door(seed, leg=(distance, width))
+        on_it = np.abs(scan - distance) < 0.05
+        assert on_it.sum() >= 3 and np.isfinite(drop_points_in_the_air(scan, FULL_TURN / BEAMS))[on_it].mean() > 0.6
+
+
+def test_a_lone_beam_and_an_empty_scan():
+    scan = np.full(BEAMS, 3.0)
+    scan[700] = 1.0                                     # one beam alone is no surface
+    left = drop_points_in_the_air(scan, FULL_TURN / BEAMS)
+    assert np.flatnonzero(np.isnan(left)).tolist() == [700]
+    for nothing in (np.full(BEAMS, np.nan), [], [1.0, 2.0]):
+        assert not np.isfinite(drop_points_in_the_air(nothing, 0.003)).any()

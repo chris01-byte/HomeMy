@@ -211,7 +211,7 @@ Einzelheiten: `src/homemy_lidar_bringup/README.md`. Der Roboter steht still. Nä
 ros2 run homemy_lidar_bringup lidar_check stats --topic /scan_raw
 ```
 
-Erwartet: etwa 10 Hz, wechselnde Strahlenzahl um 2160.
+Erwartet: etwa 10 Hz, wechselnde Strahlenzahl um 2160. Am Ende zählt es, wie oft der Sensor danebenmisst: „verlorene Strahlen“ und „Punkte in der Luft“ neben Kanten. In der Simulation zeigt es etwa 8,5 % und 50 %; ihr Laser verliert dort 5 % der Strahlen, den Rest lässt der Herstellertreiber aus. Beides ist angenommen. Bitte die echten Zahlen notieren: Liegen sie deutlich höher, war die Simulation zu gnädig (`EDGES` und `LOST` in `src/homemy_simulation/homemy_simulation/lidar_faults.py`).
 
 **Wie er eingebaut ist, verraten die eigenen Streben:**
 
@@ -332,6 +332,8 @@ Die Werte der Räder zeigt `robot_check`.
 Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus einschalten, mit dem Steuerkreuz langsam durch die Räume fahren, Kartiermodus beenden, „Karte speichern“. Danach je Raum „Raum hinzufügen“, und im dritten Schritt „Mit Fahrziel speichern“: Ohne Fahrziel kann er nicht hinfahren.
 
 **Gerade über Türschwellen fahren** und erst wieder lenken, wenn die beiden Rollen hinten darüber sind. Wer auf der Schwelle auf der Stelle dreht, stellt sie quer: In der Simulation drehte dann ein Rad eine halbe Minute durch, und zweimal streifte ein Arm das offene Türblatt (2 von 168 Kartierfahrten).
+
+**Glas und Spiegel bis zum Boden zuerst abkleben:** ein heller Streifen Klebeband in 16 cm Höhe, so hoch misst der kleine LiDAR. Ohne ihn sieht er die Scheibe höchstens von vorn. HomeMY kann sie dann für offen halten und bis davor fahren.
 
 **In jeden Raum ganz hineinfahren und bis etwa 1 m vor jeden Tisch**, an dem HomeMY später arbeiten soll, nicht nur durch die Tür hineinschauen. Was der Laser beim Kartieren nicht sah, kennt die Karte nicht. In der Simulation verlor der Roboter dann schon in der Tür zu so einem Raum das Vertrauen in seine Lage und blieb stehen, und nach einem Neustart am Tisch fand er sich nicht wieder. Von Hand gibt es keinen Kollisionsschutz: Durch enge Türen (unter 75 cm) in kurzen Tippern fahren, links und rechts bleiben bei 68 cm nur 3 cm.
 

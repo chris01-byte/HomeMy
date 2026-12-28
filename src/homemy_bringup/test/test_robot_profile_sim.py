@@ -47,12 +47,10 @@ TEMPLATE = pathlib.Path(get_package_share_directory("homemy_bringup")) / "config
 class RobotProbe(Probe):
     def __init__(self, stack) -> None:
         super().__init__(stack)
-        self.drive = None
         self.imu = None
         self.yaw = None
         self.scans = {"/scan": 0, "/scan_unconfirmed": 0, "/scan_masked": 0}
         node = self.node
-        node.create_subscription(String, "/homemy/drivebase/state_json", self._setter("drive"), 10)
         node.create_subscription(String, "/homemy/imu/status_json", self._setter("imu"), 10)
         node.create_subscription(String, "/homemy/imu/yaw_rate_status_json", self._setter("yaw"), 10)
         for topic in self.scans:

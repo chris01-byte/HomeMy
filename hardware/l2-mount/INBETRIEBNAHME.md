@@ -84,11 +84,14 @@ Weiter ohne Bewegung, Treiber aus, beide Arme hängen. Vorher einmessen (D1b). D
 | Dünnes Stuhlbein in 0,1, 0,2 und 0,4 m | `erkennen --name Stuhlbein --abstand 0.2 --dauer 60` | nie länger als 0,5 s verschwunden |
 | Haushalt: Stuhl, Regalbrett, offene Schublade, Schuh, Kabel in 0,3 und 1 m | `erkennen --name Schuh --abstand 0.3` | alles bis auf das Kabel erkannt |
 | Freier Boden, 2 m leer, bei Tageslicht und mit Lampe | `boden --name "Parkett Lampe"` | kein Hindernis aus dem Nichts |
+| Punkte in der Luft: möbliertes Zimmer, HomeMY mittendrin, 20 s bewegt sich nichts | `luft --name "Zimmer mit Stühlen"` | höchstens 20 falsche Hindernisse je Messung |
 | Tischkante in 0,1, 0,3 und 0,8 m | `kante --abstand 0.3 --hoehe 0.75`, Höhe mit dem Maßband | höchstens 1,5 cm* und 3°* daneben, Höhe höchstens 1 cm |
 | Küchenzeile in 0,3 und 0,8 m, so wie sie im Alltag steht, mit allem darauf | `kante --abstand 0.3 --hoehe 0.92` | dasselbe; in 0,3 m sieht der L2 die Oberseite in mindestens 40 % der Messungen*. Dort entscheidet HomeMY später, ob er heranfährt |
 | 1 Stunde Betrieb, Front geschlossen, Fühler am Halter neben dem L2 | `dauer` | ohne Fehler; unter 60 °C am Halter*, Unitree erlaubt 85 °C an der Unterseite |
 
 **Sieht er die Oberseite der Küchenzeile zu selten,** rauscht der L2 stärker als angenommen, oder sie ist höher als 0,92 m. Dann vor der ersten Fahrt an die Zeile mit dem gemessenen Rauschen nachrechnen (`tischanfahrt.py hoch <arm.urdf> --rauschen …`) und notfalls in der örtlichen Datei bei `table_approach` `highest: 0.79` eintragen. HomeMY lehnt hohe Flächen dann ab, Tische gehen weiter.
+
+**Bleiben bei `luft` zu viele falsche Hindernisse,** misst der L2 an Kanten unsauberer als in der Simulation. Dann mit `luft --lonely 8` noch einmal messen, notfalls mit 12, und erst wenn das nicht reicht auch mit `--apart 0.04`. Was genügt, kommt in die örtliche Datei: `lonely` bei `l2_filter`, `apart` bei `l2_driver`. Danach `erkennen` mit dem dünnen Stuhlbein wiederholen, es darf nicht verschwinden. Ein Punkt in der Luft neben dem eigenen Turm hielte HomeMY sonst in einer engen Tür an ([Entscheidung](../../docs/decisions/2026-12-28-points-in-the-air-l2.md)).
 
 Hinter dem Gegenstand muss bei `erkennen` 1 m frei sein. Zum Schluss zeigt `messen bericht` alles als Tabelle und nennt, was noch fehlt. **Diese Tabelle gehört ins Repo**, aber ohne Angaben zu deiner Wohnung in den Namen.
 
@@ -203,8 +206,8 @@ ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
 4. An die Küchenzeile, erst leer, dann so wie im Alltag. Dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab.
 5. Einen Platz 45 cm hinter der Kante nennen: Er muss einen halben Meter davor absagen.
 6. An ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm nacheinander. Der Auftrag nennt die Höhe des Bodens (`z` bei `table`), auf 5 cm genau. Am Ziel steht in der Meldung oben, wie hoch er ihn gemessen hat. Steht seitlich nah am Roboter eine Wand oder ein Schrank, sagt `ros2 topic echo --once /l2/table_space`, wie viel Platz er dort sieht (y in Metern von seiner Mitte aus, links positiv).
-
-**Vor einen Schrank mit offener Tür erst, wenn die Ortung das kann** ([offener Punkt](../../docs/decisions/2026-12-27-shelves-and-cupboards.md#risks-and-rollback)). Bis dahin bliebe er dort meistens stehen.
+7. Am Tisch, mit Stühlen daneben wie im Alltag, `ros2 topic echo /l2/table_space/state std_msgs/msg/String` offen lassen. Erst 3 Minuten lang niemand im Umkreis von 2 m, dann neben ihn treten: links, rechts und schräg hinter die Schulter, jeweils stehen bleiben und wieder weggehen.
+8. An einen Schrank, eine Tür neben dem Roboter offen, die andere zu, und danach von selbst weg und zu einem Ziel in einem anderen Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)).
 
 | Abnahme | Soll |
 | --- | --- |
@@ -212,6 +215,9 @@ ros2 topic echo --full-length /table_approach/state std_msgs/msg/String
 | Schief zur Kante, links und rechts messen | höchstens 3° |
 | Höhe des Bodens im Regal mit dem Maßband | höchstens 1 cm daneben, und immer der genannte Boden |
 | Platz neben dem Roboter mit dem Maßband | 0 bis 3 cm mehr als gemeldet, nie weniger |
+| Niemand in der Nähe | 3 Minuten lang nur „ok“. Meldet er trotzdem jemanden, misst der kleine LiDAR an Kanten mehr Punkte in der Luft als angenommen: `RAYS` in `scan.py` erhöhen, bis es ruhig ist, höchstens auf 12 |
+| Jemand tritt daneben | binnen einer Sekunde „somebody has stepped beside the robot“, der Platz endet vor ihm; geht er weg, steht dort wieder „ok“ |
+| Weg vom offenen Schrank | fünfmal, ohne dass jemand hilft |
 | Rückweg | gerade bis 68 cm, ohne Drehung; ein Klebestreifen neben dem Rad zeigt es |
 | Störungen | wartet und fährt von selbst weiter; nach dem Not-Halt steht er bis zum neuen Auftrag |
 | Berührungen | keine |
