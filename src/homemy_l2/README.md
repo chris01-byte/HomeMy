@@ -289,7 +289,7 @@ cupboard. A played person reads it, types, measures as with a tape, pushes, and 
 
 | Drive | Result |
 | --- | --- |
-| dummy and table, straight and from 20 cm beside and 15° askew, 6 arrivals | by the tape 26.9 to 27.6 cm from the shoulder to the edge, wanted 28 cm, at most 0.3° askew; back straight to 67.4 to 67.8 cm, at most 0.5 cm aside |
+| dummy and table, straight and from 20 cm beside and 15° askew, 10 arrivals | by the tape 26.9 to 27.6 cm from the shoulder to the edge, wanted 28 cm, at most 0.3° askew; back straight to 67.4 to 67.8 cm, at most 0.5 cm aside |
 | Enter while it creeps | stands after 0.5 s; the next order goes back first |
 | pushed 32 cm back, the motors without power | knows its place again after 6 s, to 3 cm |
 | a place 45 cm behind the edge | says no at the first stop |
