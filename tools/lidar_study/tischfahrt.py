@@ -6,7 +6,7 @@ Nur Simulation. ROS, Pakete und Herstellertreiber müssen gesourct sein.
 
 Aufruf: python3 tischfahrt.py <fall> --lager <Ordner mit Karte von Zuhause 2> [--kennung name] [--start x,y,Grad]
 Fälle: siehe FAELLE unten. --merken <Ordner>: Karte und Lage vor dem Tisch dort ablegen, für kürzere Fahrten danach.
-Zum Schrank: --start 5.75,5.55,90 --danach flur, mit roboterarm_planning aus dem Arm-Repository in PYTHONPATH. Ohne die Regel des
+Zum Schrank: --start 5.75,5.55,90 (hilfe_schrank: 5.75,5.98,90) --danach flur, mit roboterarm_planning aus dem Arm-Repository in PYTHONPATH. Ohne die Regel des
 Arms gibt er dort auf: Der Griff der geschlossenen Tür hält ihn 2 cm zu früh auf. Die offene Tür steht nicht in der Karte. Endet
 dieser Fall mit „kommt nicht weg“, hat die Ortung davor das Vertrauen verloren, wie bis zum 27.12.2026 in 4 von 5 Fahrten.
 """
@@ -219,6 +219,7 @@ def am_bildschirm(f, befehl, antwort, dabei, frist):
                     f.warte(0.3)
                     os.write(bildschirm, f"{getippt}\n".encode())
             if offen.startswith("  ?  "):
+                pruefe(f"darauf weiß der gespielte Mensch keine Antwort: {offen}", "Bitte nur die Zahl" not in offen and "Es müssen" not in offen)
                 getippt, offen = antwort(offen), ""
                 f.warte(0.5)
                 os.write(bildschirm, f"{getippt}\n".encode())

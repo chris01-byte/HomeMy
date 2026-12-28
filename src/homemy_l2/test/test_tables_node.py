@@ -116,6 +116,8 @@ def test_leads_to_the_table_and_back(home, tmp_path, monkeypatch):
 def test_leads_through_the_rest_of_the_plan(home, tmp_path, monkeypatch, name, says):
     monkeypatch.setattr(tables, "ALONE", (0.3, 1.2))
     monkeypatch.setattr(tables, "WAITS", 1.0)
+    monkeypatch.setattr(tables, "WALKS", 0.6)
+    monkeypatch.setattr(tables, "REMAINS", 0.4)
     person, answer = Helper(home), home.answer
     home.answer = lambda question: "75" if "Wie hoch" in question else answer(question)
     assert tables_node.run(tmp_path / "drive.jsonl", (name,), times=1, person=person, before=tmp_path / "none") == 0, person.told

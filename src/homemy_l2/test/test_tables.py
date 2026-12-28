@@ -150,8 +150,10 @@ class Helper(Person):
             self._then(3.0, blocked="")
             if toy.deaf:
                 self._then(6.0, at=toy.before(0.30))
-        elif "Stell dich" in text and not (toy.deaf and "rechts neben" in text):
+        elif "Stell dich" in text:
             self._then(4.0, space=("ok, but somebody has stepped beside the robot", 0.40, 0.52))
+            if toy.deaf and "rechts neben" in text:             # it notices him only on his way there
+                self._then(7.0, space=("ok", 0.80, 0.52))
         elif "Geh wieder" in text:
             self._then(4.0, space=("ok", 0.80, 0.52))
 
@@ -358,6 +360,7 @@ def test_notices_who_steps_beside_it():
     assert result.lines[0] == (True, "nach rechts sind 53,5 cm frei, er meldet 52,0 cm") and "        Nach links meldet er 80 cm oder mehr." in helper.told
     result, *_ = lead("Tisch, jemand daneben", Toy(deaf=True), **{"Miss vom Turm": ["33"]})
     assert [good for good, _ in result.lines] == [False, True, True, False, True, True, True] and "rechts neben ihn: nicht bemerkt" in str(result.lines)
+    assert "links neben ihn: bemerkt, meldet dort noch 40,0 cm" in str(result.lines)
 
 
 def test_a_false_alarm_is_a_fault():

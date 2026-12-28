@@ -155,6 +155,7 @@ class Home:
             self._say("goes back")
             if not self._goes(goal, self.before(0.68, aside, math.degrees(askew)), 0.6):
                 return UndockRobot.Result()
+            time.sleep(0.3)         # it goes ten times as fast as the real one, and a position that is 0.1 s old would be 7 cm wrong
         self._say("is away" if away < 0.6 else "is away: stands at no table")
         goal.succeed()
         return UndockRobot.Result(success=True)

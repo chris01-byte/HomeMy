@@ -29,6 +29,7 @@ STILL = 0.005                   # m, weniger zählt nicht als Fahren
 WAITS = 10.0                    # s nach dem Not-Halt darf er sich ohne neuen Auftrag nicht bewegen
 ALONE = 20.0, 180.0             # s zum Weggehen, und so lange darf er dann niemanden melden, der nicht da ist
 NOTICED, GONE = 40.0, 90.0      # s, die jemand hat, bis er neben ihm steht, und bis wieder alles frei gemeldet ist
+WALKS, REMAINS = 8.0, 3.0       # s, bis der Mensch an seinem Platz ist, und so lange muss er dort dann bemerkt bleiben
 SOMEBODY = "somebody has stepped beside"        # so sagt es /l2/table_space/state
 SPARE = 0.03                    # m, die neben ihm mehr frei sein dürfen, als er meldet, aber nie weniger
 WIDEST = 0.80                   # m neben seiner Mitte, weiter sieht er nicht nach
@@ -539,12 +540,18 @@ class Guide:
         """Merkt er jeden, der neben ihn tritt, und dass er wieder weg ist?"""
         robot, person, lines = self.robot, self.person, []
         self._until(lambda: robot.space[0] == "ok", NOTICED)
-        for where in ("links neben ihn", "rechts neben ihn", "schräg links hinter ihn", "schräg rechts hinter ihn"):
-            person.call(f"Stell dich {where}, eine Armlänge weg, und bleib stehen. Es muss binnen einer Sekunde piepen.")
+        for where, side in (("links neben ihn", 1), ("rechts neben ihn", 2), ("schräg links hinter ihn", 1), ("schräg rechts hinter ihn", 2)):
+            person.call(f"Stell dich {where}, eine Armlänge weg, und bleib dort stehen. Es muss piepen, sobald du neben ihn trittst.")
             noticed = self._until(lambda: SOMEBODY in robot.space[0], NOTICED)
-            person.call("Bemerkt. Geh wieder 2 m weg." if noticed else "Nicht bemerkt. Geh wieder 2 m weg.")
+            if noticed:                         # vielleicht erst auf dem Weg dorthin, deshalb zählt, was er am Platz sagt
+                person.call("Bemerkt. Geh ganz bis zu deinem Platz und bleib stehen.")
+                self._until(lambda: False, WALKS)
+                noticed = not self._until(lambda: SOMEBODY not in robot.space[0], REMAINS)
+            left = robot.space[side]
+            person.call("Geh wieder 2 m weg." if noticed else "Er bemerkt dich dort nicht. Geh wieder 2 m weg.")
             free = self._until(lambda: robot.space[0] == "ok", GONE)
-            lines.append((noticed and free, f"{where}: {'bemerkt' if noticed else 'nicht bemerkt'}" + ("" if free else f", danach „{robot.space[0]}“")))
+            lines.append((noticed and free, f"{where}: " + (f"bemerkt, meldet dort noch {cm(left)} cm" if noticed else "nicht bemerkt")
+                          + ("" if free else f", danach „{robot.space[0]}“")))
         quick = self._ask("Hat es jedes Mal binnen einer Sekunde gepiept? (ja, sonst Enter)") == "ja"
         return [*lines, (quick, "jedes Mal binnen einer Sekunde" if quick else "nicht jedes Mal binnen einer Sekunde")]
 
