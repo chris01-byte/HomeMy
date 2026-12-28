@@ -445,10 +445,12 @@ LEVEL_ERROR = math.tan(math.radians(1.5))       # allowed between a floor and th
 SEEN_SHARE = 0.5                # of the outer corners of arm and object that must be visible at an angle
 
 
-def seen_turns(fixed, moving, pose, beside=0.0):
+def seen_turns(fixed, moving, pose):
     """How far to the left and right the L2 sees the way of the arms (rad): up to there, "free" means free.
 
-    Beside the robot its own tower and arms hide the obstacles, although an arm in front would reach them. beside: degrees around the arms.
+    Beside the robot its own tower and arms hide the obstacles, although an arm in front would reach them. Without the margin of
+    ``beside_arms``: a raised arm with it showed its way at 8 degrees for a moment, then not up to 20, and the robot no longer turned left
+    with a bottle in the right hand (virtual drives, 2026-12-28).
     """
     eye, axis = pose.position + SCAN_HEIGHT * pose.rotation[:, 2], pose.rotation[:, 2]
     outer, arm = [], []                             # corners, and on which side of the robot their arm is
@@ -460,7 +462,7 @@ def seen_turns(fixed, moving, pose, beside=0.0):
     outer = np.vstack(outer) if outer else np.empty((0, 3))
     if not len(outer):
         return LOOK_ROUND, LOOK_ROUND
-    own = Solids([s for s in fixed if not s.inside(eye[None])[0]] + larger(moving, eye, 0.0, beside))
+    own = Solids([s for s in fixed if not s.inside(eye[None])[0]] + moving)
     angles = np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
     found = []
     for side in (1, -1):
@@ -783,7 +785,7 @@ class ObstacleFilter:
         pose = [round(math.degrees(q)) for arm in sorted(angles) for _, q in sorted(angles[arm].items())]
         key = pose, round(lowered, 2), sorted(holding)
         if self.view[0] != key:
-            self.view = key, seen_turns(self.robot.fixed(), moving, self.pose, self.limits.beside_arms)
+            self.view = key, seen_turns(self.robot.fixed(), moving, self.pose)
         return self.view[1]
 
     def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None, in_a_door=False, hidden_too=False):

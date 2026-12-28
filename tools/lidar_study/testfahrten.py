@@ -250,7 +250,8 @@ def zufall(seed):
     """Ein bis drei zufällige Hindernisse, zufällige Haltung, zufälliger Fahrbefehl, der nach jedem Halt weitergeht.
 
     Die anderen Reihen prüfen nur, woran jemand gedacht hat. Am 28.12.2026 war der Rand neben den Armen, in dem der L2 nichts
-    glaubt, zu breit und verbarg Pfosten. Diese Reihe findet das in 3 von 320 Fahrten.
+    glaubt, zu breit und verbarg Pfosten. Diese Reihe findet das in 3 von 320 Fahrten. Der Schutz darf aber auch nicht zu streng sein:
+    Derselbe Rand hielt den Roboter danach bei 52 von 159 Drehbefehlen ganz fest, ohne ihn sind es 9.
     """
     z = np.random.default_rng(seed)
     haltung = str(z.choice(['ohne Last', 'Flasche rechts', 'Flasche rechts']))
@@ -264,7 +265,7 @@ def zufall(seed):
     v, w = map(float, (auf_der_stelle, auf_der_stelle, geradeaus, im_bogen)[z.integers(4)])
     e = r.drive(v, w, limit=min(14.0, 2.6 / abs(w)) if w else 6.0, insist=NACHHAKEN)
     return dict(fahrt=seed, haltung=haltung, hindernis=', '.join(namen), tempo=round(v, 3), drehen=round(w, 3), abstand=round(e.gap, 4),
-                gedreht=round(math.degrees(e.turned)), grund=e.reason, person=e.person)
+                gedreht=round(math.degrees(e.turned)), weg=round(math.hypot(r.x, r.y), 3), grund=e.reason, person=e.person)
 
 
 def zeile(gruppe):
@@ -304,6 +305,9 @@ def main():
             e = alles['zufall'] = pool.map(zufall, range(args.ab, args.ab + (args.fahrten or 320)), chunksize=1)
             print(f"\nZufällige Hindernisse und Befehle: {sum(x['abstand'] <= 0 for x in e)} Berührungen, "
                   f"{sum(x['abstand'] < 0.02 for x in e)} unter 2 cm, Person nötig {sum(x['person'] for x in e)}")
+            for was, g in (('auf der Stelle drehen', [x for x in e if not x['tempo']]), ('fahren', [x for x in e if x['tempo']])):
+                print(f"- {was}: {len(g)} Befehle, gar nicht erst losgefahren {sum(abs(x['gedreht']) < 3 and x['weg'] < 0.01 for x in g)}, "
+                      f"im Mittel {np.mean([abs(x['gedreht']) for x in g]):.0f}° und {100 * np.mean([x['weg'] for x in g]):.0f} cm")
             for x in (x for x in e if x['abstand'] <= 0):
                 print(f"- Fahrt {x['fahrt']}, {x['haltung']}: {x['hindernis']}; {x['tempo']} m/s, {x['drehen']} rad/s, {100 * x['abstand']:.1f} cm")
         if will('hindernisse'):

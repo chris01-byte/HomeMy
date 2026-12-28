@@ -95,6 +95,16 @@ def test_bottle_does_not_touch_while_turning():
     assert outcome.stopped and outcome.gap > 0.02
 
 
+@pytest.mark.parametrize("elbow", [0.9, 1.4, 1.8])
+@pytest.mark.parametrize("side", [1, -1])
+def test_turns_to_both_sides_with_raised_arms_where_nothing_stands(elbow, side):
+    """With a margin beside the arms the L2 seemed to see nothing of their way, and the governor let the robot turn to one side only. No
+    test noticed, for it touched nothing (random drives with the real arm, 2026-12-28)."""
+    raised = {name: {"shoulder": 0.0, "elbow": elbow} for name in ARMED.arms}
+    robot = VirtualRobot(ARMED, [], Boxes([]), raised, x=0.0, holding=("rechts",))
+    assert side * robot.drive(0.0, side * 0.4, limit=6.0).turned > 1.5
+
+
 @pytest.mark.parametrize("edges", [0.0, 0.5])
 def test_weak_brakes_and_a_hidden_obstacle(edges):
     """The bottle ends so close to the post that the filter hides it. The robot goes back and sees it again. With points in the air it
