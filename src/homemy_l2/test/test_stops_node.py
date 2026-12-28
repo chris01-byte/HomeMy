@@ -198,7 +198,7 @@ def test_says_what_is_not_ready_and_touches_nothing(thumb, tmp_path, says):
 @pytest.mark.parametrize("thumb, how", [((), signal.SIGINT), ((), signal.SIGKILL)], indirect=["thumb"])
 def test_the_robot_stands_when_the_program_ends_in_the_middle_of_a_drive(thumb, tmp_path, how):
     program = subprocess.Popen([sys.executable, "-m", "homemy_l2", "fahrt", "hindernisse", "--ja", "--nur", "0,05", "--datei", str(tmp_path / "drive.jsonl"),
-                                "--start", *thumb.more], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, start_new_session=True)
+                                "--start", *thumb.more], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)
     try:
         while "Steuerkreuz nach vorn" not in (line := program.stdout.readline()):
             assert line, "ended too early"

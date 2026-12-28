@@ -285,6 +285,15 @@ def test_what_is_measured_counts_without_the_last_way_back():
     assert result.good and toy.at_table and result.values["zurueck"][-1] is None and len(result.values["band"]) == 5
 
 
+def test_what_was_typed_before_the_question_is_no_yes():
+    toy = Toy()
+    helper = Helper(toy, **{"darf HomeMY fahren": ["s"]})
+    early = ["ja", "ja"]
+    typed = helper.typed
+    helper.typed = lambda: early.pop() if early and helper.told and "Stell HomeMY" in helper.told[-1] and not helper.line else typed()
+    assert Guide(toy, helper, BOXES).run(VISIT["Tisch"]) is None and not early and not toy.orders
+
+
 def test_waits_until_an_order_can_be_given():
     toy = Toy()
     toy.blocked = "der Kartiermodus ist an"
@@ -345,7 +354,7 @@ def test_after_an_emergency_stop_it_waits_for_a_new_order():
 
 def test_notices_who_steps_beside_it():
     result, helper, toy = lead("Tisch, jemand daneben")
-    assert result.good and len(result.lines) == 7 and not toy.watching and toy.now > 200
+    assert result.good and len(result.lines) == 7 and not toy.watching and toy.now > 200 and len(drives(toy)) == 2
     assert result.lines[0] == (True, "nach rechts sind 53,5 cm frei, er meldet 52,0 cm") and "        Nach links meldet er 80 cm oder mehr." in helper.told
     result, *_ = lead("Tisch, jemand daneben", Toy(deaf=True), **{"Miss vom Turm": ["33"]})
     assert [good for good, _ in result.lines] == [False, True, True, False, True, True, True] and "rechts neben ihn: nicht bemerkt" in str(result.lines)

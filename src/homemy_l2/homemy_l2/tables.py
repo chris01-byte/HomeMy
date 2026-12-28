@@ -68,9 +68,9 @@ class Front:
     away: float
 
     @classmethod
-    def told(cls, pose, gap, height=0.0):
+    def told(cls, pose, gap):
         """Wie ein Mensch sie angibt: gerade vor dem Roboter, so viele m vor dem Sockel."""
-        return cls(Edge(*beside(pose, FRONT + gap), pose[2], height), FRONT + gap)
+        return cls(Edge(*beside(pose, FRONT + gap), pose[2]), FRONT + gap)
 
     def measured(self, edge):
         """Dieselbe Stelle an der Kante, wie er sie gemessen hat."""
@@ -108,7 +108,7 @@ WHY = ((r"shall stand (\d+) cm from it", r"gewollt: \1 cm von der Schulter bis z
        (r"the place lies (\d+) cm behind the edge, the arm reaches (\d+) cm there", r"der Platz liegt \1 cm hinter der Kante, der Arm reicht \2 cm weit"),
        (r"the place lies (\d+) cm in front of the edge", r"der Platz liegt \1 cm vor der Kante"),
        (r"the arm cannot work at (\S+) m", r"in \1 m Höhe kann der Arm nicht arbeiten"),
-       (r"the table is (\S+) m high", r"die Kante liegt \1 m hoch, dafür fehlt der Arm oder sein Programm"),
+       (r"the table is (\S+) m high", r"die Kante liegt \1 m hoch, dort kann er nicht arbeiten"),
        (r"the surface is said to be (\S+) m high.*", r"in \1 m Höhe kann der Arm nicht arbeiten"),
        (r"-?(\d+) cm beside the line", r"\1 cm neben seiner Linie"), (r"stands (\S+) m from it", r"er steht \1 m davor"),
        (r"not square to the edge", "er steht schief zur Kante"), (r"too close to turn here", "zu nah, um sich zu drehen"),
@@ -142,11 +142,12 @@ def in_words(does):
 
 SURFACES = {
     "Attrappe": "Attrappe hinstellen: ein glattes Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief.",
-    "Tisch": "Jetzt ein echter Tisch mit gerader Kante. Schaumstoff an die Kante, die Stühle weg.",
-    "Küchenzeile": "Jetzt die Küchenzeile, Schaumstoff an die Kante. Dafür muss das Programm des Arms installiert sein.",
-    "Regal": "Jetzt ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm. Schaumstoff an beide Kanten.",
-    "Schrank": "Jetzt ein Schrank mit zwei Türen: eine ganz offen, die andere zu, dahinter ein Boden zwischen 55 und 92 cm. Schaumstoff an die Kante.",
+    "Tisch": "Jetzt ein echter Tisch mit gerader Kante, die Stühle weg.",
+    "Küchenzeile": "Jetzt die Küchenzeile. Dafür muss das Programm des Arms installiert sein.",
+    "Regal": "Jetzt ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm.",
+    "Schrank": "Jetzt ein Schrank mit zwei Türen: eine ganz offen, die andere zu, dahinter ein Boden zwischen 55 und 92 cm.",
 }
+FOAM = "Schaumstoff an die Kante, oben bündig mit ihr. Ab jetzt ist seine Vorderseite die Kante, auch beim Messen."
 
 
 @dataclass(frozen=True)
@@ -286,6 +287,8 @@ class Guide:
         return True
 
     def _ask(self, question):
+        while self.person.typed() is not None:  # was vor der Frage getippt wurde, ist keine Antwort auf sie, erst recht kein „ja“
+            pass
         self.person.ask(question)
         while (answer := self.person.typed()) is None:
             self.robot.step()
@@ -347,7 +350,7 @@ class Guide:
                     person.call(harm.do)
             if harmed and not harm.ends and not trip.held and self._rests() > HELD:
                 trip.held = True
-                person.tell("        steht")
+                person.tell("        hat angehalten")
                 person.call(harm.undo)
             if robot.running:
                 said = self._says(robot.hint or ("fährt zum Startplatz" if robot.phase == "driving" else ""), said)
@@ -430,6 +433,7 @@ class Guide:
             self.leave()
             self.at, self.front = "", None
             self.person.call(SURFACES[visit.at])
+            self.person.call(FOAM)
         if visit.before:
             self.person.call(visit.before)
         if visit.board:
@@ -509,27 +513,39 @@ class Guide:
 
     def _watches(self, visit):
         """Merkt er am Tisch, wer neben ihn tritt?"""
-        trip = self._goes(visit)
-        if trip.result != "arrived":
-            return [(False, f"kam nicht an: {trip.why}")]
-        robot, person = self.robot, self.person
-        robot.watch(True)
+        robot, person, lines = self.robot, self.person, []
         try:
-            lines = self._room_beside()
-            person.call(f"Geh 2 m weg. {ALONE[1] / 60:.0f} Minuten lang soll niemand näher kommen. Ich melde mich.")
-            self._until(lambda: False, ALONE[0])
-            loud = self._until(lambda: robot.space[0] != "ok", ALONE[1])
-            lines.append((not loud, f"sagte „{robot.space[0]}“, obwohl niemand da war" if loud else f"{ALONE[1] / 60:.0f} Minuten lang niemanden gemeldet"))
-            for where in ("links neben ihn", "rechts neben ihn", "schräg links hinter ihn", "schräg rechts hinter ihn"):
-                person.call(f"Stell dich {where}, eine Armlänge weg, und bleib stehen. Es muss binnen einer Sekunde piepen.")
-                noticed = self._until(lambda: SOMEBODY in robot.space[0], NOTICED)
-                person.call("Bemerkt. Geh wieder 2 m weg." if noticed else "Nicht bemerkt. Geh wieder 2 m weg.")
-                free = self._until(lambda: robot.space[0] == "ok", GONE)
-                lines.append((noticed and free, where + (": nicht bemerkt" if not noticed else ": bemerkt" if free else ": bemerkt, aber danach nicht wieder frei")))
-            lines.append((self._ask("Hat es jedes Mal binnen einer Sekunde gepiept? (ja, sonst Enter)") == "ja", "jedes Mal binnen einer Sekunde"))
+            for step in (self._alone, self._in_company):        # was er beim Heranfahren sah, gilt 5 Minuten: Für beides zusammen reicht das nicht
+                trip = self._goes(visit)
+                if trip.result != "arrived":
+                    return [*lines, (False, f"kam nicht an: {trip.why}")]
+                robot.watch(True)
+                lines += step()
+                robot.watch(False)
         finally:
             robot.watch(False)
         return lines
+
+    def _alone(self):
+        """Stimmt der Platz neben ihm, und meldet er niemanden, der nicht da ist?"""
+        lines = self._room_beside()
+        self.person.call(f"Geh 2 m weg. {ALONE[1] / 60:.0f} Minuten lang soll niemand näher kommen. Ich melde mich.")
+        self._until(lambda: False, ALONE[0])
+        loud = self._until(lambda: self.robot.space[0] != "ok", ALONE[1])
+        return [*lines, (not loud, f"sagte „{self.robot.space[0]}“, obwohl niemand da war" if loud else f"{ALONE[1] / 60:.0f} Minuten lang niemanden gemeldet")]
+
+    def _in_company(self):
+        """Merkt er jeden, der neben ihn tritt, und dass er wieder weg ist?"""
+        robot, person, lines = self.robot, self.person, []
+        self._until(lambda: robot.space[0] == "ok", NOTICED)
+        for where in ("links neben ihn", "rechts neben ihn", "schräg links hinter ihn", "schräg rechts hinter ihn"):
+            person.call(f"Stell dich {where}, eine Armlänge weg, und bleib stehen. Es muss binnen einer Sekunde piepen.")
+            noticed = self._until(lambda: SOMEBODY in robot.space[0], NOTICED)
+            person.call("Bemerkt. Geh wieder 2 m weg." if noticed else "Nicht bemerkt. Geh wieder 2 m weg.")
+            free = self._until(lambda: robot.space[0] == "ok", GONE)
+            lines.append((noticed and free, f"{where}: {'bemerkt' if noticed else 'nicht bemerkt'}" + ("" if free else f", danach „{robot.space[0]}“")))
+        quick = self._ask("Hat es jedes Mal binnen einer Sekunde gepiept? (ja, sonst Enter)") == "ja"
+        return [*lines, (quick, "jedes Mal binnen einer Sekunde" if quick else "nicht jedes Mal binnen einer Sekunde")]
 
     def _room_beside(self):
         """Wie viel Platz er neben sich meldet, und wie viel dort nach dem Maßband ist."""

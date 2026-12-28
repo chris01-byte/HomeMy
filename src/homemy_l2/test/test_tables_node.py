@@ -101,7 +101,7 @@ def test_leads_to_the_table_and_back(home, tmp_path, monkeypatch):
     assert [back[0] for back in found["zurueck"]] == pytest.approx([0.396] * 2, abs=0.02)
     now = home.looks()
     orders = [order for order in now["orders"] if order["command"] == "go_to_table"]
-    assert {order["room_id"] for order in orders} == {"flur"} and {order["arm"] for order in orders} == {"links"} and not now["running"]
+    assert {order["room_id"] for order in orders} == {"kueche"} and {order["arm"] for order in orders} == {"links"} and not now["running"]
     assert now["away"] == pytest.approx(0.50, abs=0.01)                 # the last one was refused there
     # The first start is where the robot stood, and Nav2 aims with the middle between the wheels. It drove 9 cm back for 20 s (whole software).
     first = orders[0]["start"]
@@ -160,6 +160,22 @@ def test_the_order_ends_with_the_program(home, tmp_path, how):
     now = home.looks()
     assert not now["running"] and now["away"] == before["away"] > 0.45
     os.close(main)
+
+
+@pytest.mark.parametrize("home", [("slow",)], indirect=True)
+def test_says_when_the_software_dies_on_the_way(home, tmp_path, monkeypatch):
+    """The motion gate stops the robot then, for nobody says any more that an order is active. The guide would have waited for ever."""
+    monkeypatch.setattr(tables_node, "SILENT", 1.0)
+    person = Helper(home)
+    tell = person.tell
+
+    def and_then_it_dies(text):
+        tell(text)
+        if "kriecht das letzte Stück" in text:
+            os.killpg(home.process.pid, signal.SIGKILL)
+    person.tell = and_then_it_dies
+    assert tables_node.run(tmp_path / "drive.jsonl", ("attrappe",), person=person, before=tmp_path / "none") == 1
+    assert any("meldet sich nicht mehr" in text for text in person.told)
 
 
 def test_without_a_person_nothing_drives(tmp_path):

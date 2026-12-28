@@ -153,7 +153,11 @@ class Person:
 
     def typed(self):
         """Die Zeile, die gerade eingetippt wurde, ohne darauf zu warten. None: noch keine."""
-        return sys.stdin.readline().strip().lower() if select.select([sys.stdin], [], [], 0)[0] else None
+        if not select.select([sys.stdin], [], [], 0)[0]:
+            return None
+        if not (line := sys.stdin.readline()):
+            raise KeyboardInterrupt                 # das Terminal ist zu: Es kann niemand mehr antworten oder anhalten
+        return line.strip().lower()
 
 
 def in_words(said):

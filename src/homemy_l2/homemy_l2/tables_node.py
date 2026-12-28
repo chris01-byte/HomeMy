@@ -34,6 +34,7 @@ except ImportError:
     ORDERS = {}
 
 STATUS_OLD = 2.5                # s, so lange gilt eine Meldung der Auftragsverwaltung, wie in der App
+SILENT = 10.0                   # s ohne ein Wort von ihr; abgestürzt ist sie nach etwa 3 s wieder da
 ANSWERS = 3.0                   # s, die sie für die Antwort auf einen Auftrag hat
 AGAIN = 0.5                     # s, dann kommt ein Abbruch noch einmal, bis er gilt
 ENDS = 4.0                      # s, die ein abgebrochener Auftrag höchstens noch läuft
@@ -143,6 +144,9 @@ class Ordered(Orders):
             rclpy.spin_once(self.node, timeout_sec=min(left, 0.005))
         if self.stopping and self.now >= self.stop_at and self.running:
             self._send("cancel")
+        if self.running and self.now - self.status_at > SILENT:
+            self.running = False
+            raise Trouble("Die Auftragsverwaltung meldet sich nicht mehr, und ohne sie steht HomeMY. Das Startprofil neu starten.")
 
     def _until(self, true, seconds):
         end = self.now + seconds
@@ -166,8 +170,9 @@ class Ordered(Orders):
 
     def go(self, place, start, height, arm):
         (x, y), (at_x, at_y), yaw = place, beside(start, AXLE), start[2]          # die Navigation zielt mit der Mitte zwischen den Rädern
-        # Der Auftrag muss einen Raum mit Fahrziel nennen. Zum Startplatz fährt er aber auf jeden Fall, also genügt irgendeiner.
-        self.order = dict(command="go_to_table", room_id=self.rooms[0]["id"], table={"x": x, "y": y, **({"z": height} if height else {})},
+        # Der Auftrag muss einen Raum mit Fahrziel nennen, der steht dann in der App. Wohin er fährt, sagt aber der Startplatz.
+        room = min(self.rooms, key=lambda one: math.dist((one["navigation_goal"]["x"], one["navigation_goal"]["y"]), (at_x, at_y)))
+        self.order = dict(command="go_to_table", room_id=room["id"], table={"x": x, "y": y, **({"z": height} if height else {})},
                           start={"x": at_x, "y": at_y, "yaw": yaw}, arm=arm)
         return self._starts(False)
 

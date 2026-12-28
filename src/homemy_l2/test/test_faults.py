@@ -2,6 +2,8 @@
 which its protection may be broken must be found."""
 
 import math
+import os
+import sys
 
 import pytest
 
@@ -284,3 +286,18 @@ def test_words_for_people():
     assert faults.in_words([]) == "ohne Meldung" and faults.span([0.41, 0.52]) == "0,4 bis 0,5 s" and faults.span([0.4]) == "0,4 s"
     top = next(speed for speed in SPEEDS if speed >= SPEED)
     assert NEAR + 0.01 < stopping_distance(top) < 0.10                  # so far ahead the stop zone reaches at this speed
+
+
+def test_reads_what_is_typed_without_waiting_and_ends_with_the_terminal(monkeypatch):
+    """Nobody can answer or stop the robot any more then. An empty line for ever would have been taken for Enter."""
+    reads, writes = os.pipe()
+    monkeypatch.setattr(sys, "stdin", os.fdopen(reads))
+    person = Person()
+    assert person.typed() is None
+    os.write(writes, b" JA \n")
+    assert person.typed() == "ja" and person.typed() is None
+    os.write(writes, b"\n")
+    assert person.typed() == ""
+    os.close(writes)
+    with pytest.raises(KeyboardInterrupt):
+        person.typed()
