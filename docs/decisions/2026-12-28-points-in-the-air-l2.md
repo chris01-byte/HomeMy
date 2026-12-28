@@ -36,7 +36,7 @@ The virtual drives at obstacles, doors, tables, and worktops are repeated with i
 
 ## Impact
 
-No interface changes. `/l2/points` lacks the points that no ray confirms. The filter takes 25 to 34 ms for a cloud instead of 22 to 29, one comes every 115 ms. When it starts it needs half a second for a map of its own outline.
+No interface changes. `/l2/points` lacks the points that no ray confirms. The filter takes 33 ms for a cloud on one 2.1 GHz core, before the three rules it took 37, and one comes every 115 ms. At first the rules had made it slower, 47 ms and up to 120 at a table. Now it computes what it needs several times only once, with the same results to the last digit, and asks once for every cell instead of every point whether the L2 can see it. When it starts it needs half a second for a map of its own outline.
 
 ## Risks and Rollback
 

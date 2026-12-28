@@ -328,7 +328,8 @@ Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 cloud
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at
 most 125 ms old on arrival at a subscriber. The filter adds 14 % of the core, 27 % with 100 Hz joint states of
 both arms, and 18 ms; its obstacles are then at most 150 ms old. This was before it remembered
-obstacles: now it needs 40 to 90 ms per cloud on one core here, one arrives every 115 ms.
+obstacles: now it needs 33 ms per cloud on one core here, seldom more than 43 (2026-12-28, Ubuntu's numpy 1.26, recorded in a
+corridor, a door, a room, and at a table), and one arrives every 115 ms. A newer numpy takes a quarter less.
 
 The household scenes and the robot model of the mounting study are available through
 [`tools/lidar_study/kuenstlicher_l2.py`](../../tools/lidar_study/README.md).

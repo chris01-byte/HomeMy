@@ -1,6 +1,7 @@
 """The filter against the synthetic L2 on HomeMy's body model."""
 
 import math
+from itertools import product
 
 import numpy as np
 import pytest
@@ -510,6 +511,23 @@ def test_strays_of_a_wall_do_not_come_closer_but_a_post_in_front_of_it_stays():
     points, weights = without_strays(*condense(np.vstack([wall, post]), np.ones(4012), 0.05), 0.05)
     ahead = points[points[:, 0] < 0.9]
     assert len(ahead) >= 10 and points[points[:, 0] > 0.9][:, 0].min() > 0.975
+
+
+@pytest.mark.parametrize("least", (0, 5))
+def test_the_quick_way_to_find_strays_is_the_same_as_going_from_cell_to_cell(least):
+    """Every cell of a dense block has neighbours on both sides, and one of them alone may decide about it."""
+    rng = np.random.default_rng(3)
+    cells = np.unique(rng.integers(-5, 5, (600, 3)), axis=0)
+    points, weights = (cells + 0.5) * 0.05, np.ceil(rng.exponential(12.0, len(cells)))
+    known = {tuple(cell): weight for cell, weight in zip(cells.tolist(), weights)}
+
+    def stays(cell, weight):
+        around = {(x, y, z): known.get((cell[0] + x, cell[1] + y, cell[2] + z), 0.0) for x, y, z in product((-1, 0, 1), repeat=3)}
+        beside = max(n for (x, y, z), n in around.items() if z == 0 or x == y == 0)
+        return weight >= 0.2 * beside and sum(around.values()) >= least
+    expected = np.array([stays(cell, weight) for cell, weight in zip(cells.tolist(), weights)])
+    assert 0.1 < expected.mean() < 0.9
+    assert np.array_equal(without_strays(points, weights, 0.05, least)[0], points[expected])
 
 
 def test_noise_that_leaves_the_robots_outline_is_not_an_obstacle():
