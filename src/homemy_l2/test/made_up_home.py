@@ -4,7 +4,8 @@ before an order is taken. The mission manager is the real one.
     made_up_home.py [mapping] [dry] [no_l2] [slow]          on stdin: ? how is it, a word: from now on so, no word: not any more
 
 mapping: the mapping mode is on. dry: the drive only calculates. no_l2: no table program. slow: it creeps for a minute.
-carton: something holds the robot. button: the emergency stop is pressed. somebody: stands beside it.
+carton: something holds the robot. button: the emergency stop is pressed. switch: that of the prototype, it only takes the power from the
+motors. somebody: stands beside it.
 """
 
 import json
@@ -42,7 +43,7 @@ ROOMS = [{"id": "flur", "name": "Flur", "polygon": [[-9, -9], [-5, -9], [-5, -5]
 
 class Home:
     def __init__(self, how):
-        self.how, self.orders = set(how), []
+        self.how, self.orders, self.powered_at = set(how), [], -math.inf
         self.at = (*beside((TABLE.x, TABLE.y, TABLE.into), -1.20, 0.10), TABLE.into + math.radians(2))
         self.node, together = rclpy.create_node("made_up_home"), ReentrantCallbackGroup()
         make = self.node.create_publisher
@@ -78,10 +79,16 @@ class Home:
         self.tf.sendTransform(sent)
         return by_wheels
 
+    def _gate(self):
+        if "switch" in self.how:
+            self.powered_at = time.monotonic()
+            return ["drive_not_ready"]
+        return ["estop_pressed"] if "button" in self.how else ["after_motor_power_loss"] if time.monotonic() - self.powered_at < 1.0 else []
+
     def _tell(self):
         rooms = {"schema_version": 1, "ok": True, "semantic_map": {"editable": True, "map_ref": {"fingerprint": MAP, "frame_id": "map"}, "revision": 1, "rooms": ROOMS}}
         for (name, topic), value in zip(self.steady.items(), (
-                "mapping" in self.how, "READY", {"reasons": ["estop_pressed"] * ("button" in self.how)}, True, {"mode": "navigation", "map": {"fingerprint": MAP}}, rooms,
+                "mapping" in self.how, "READY", {"reasons": self._gate()}, True, {"mode": "navigation", "map": {"fingerprint": MAP}}, rooms,
                 {"ready": True, "dry_run": "dry" in self.how})):
             text = value if isinstance(value, str) else json.dumps(value)
             topic.publish(Bool(data=value) if isinstance(value, bool) else String(data=text))
@@ -104,7 +111,7 @@ class Home:
             self.at = x + part * (to[0] - x), y + part * (to[1] - y), yaw + part * turned(to[2] - yaw)
             time.sleep(0.02)
             held_at = time.monotonic()
-            while "carton" in self.how and not goal.is_cancel_requested:
+            while self.how & {"carton", "switch"} and not goal.is_cancel_requested:
                 time.sleep(0.02)
             began += time.monotonic() - held_at
         self.at = to

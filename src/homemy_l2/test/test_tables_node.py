@@ -26,7 +26,7 @@ from homemy_l2.robot_model import load_body
 from homemy_l2.tables import VISITS, beside, tower
 from homemy_l2.zones import AXLE
 
-FRONT, HALF = tower(load_body(BODY_MODEL).boxes, 0.75)
+FRONT, _ = tower(load_body(BODY_MODEL).boxes, 0.75)
 
 
 class Home:
@@ -47,9 +47,9 @@ class Home:
         now = self.looks()
         if "gerade nach vorn" in question:
             return f"{100 * (now['away'] - 0.20 + 0.02):.0f}"
-        for side, sign in (("linken", 1), ("rechten", -1)):
+        for side, mark in (("10 cm links", 0.10), ("10 cm rechts", -0.10)):
             if side in question:
-                return f"{100 * (now['away'] - FRONT * math.cos(now['askew']) + sign * HALF * math.sin(now['askew'])):.1f}"
+                return f"{100 * (now['away'] - FRONT * math.cos(now['askew']) + mark * math.sin(now['askew'])):.1f}"
         return "ja" if "(ja)" in question or "binnen einer Sekunde" in question else "36" if "Miss vom Turm" in question else "fl" if "Zimmer" in question else ""
 
 
@@ -62,8 +62,8 @@ def home(request):
 
 
 class Helper(Person):
-    def __init__(self, home, presses=None):
-        self.home, self.presses, self.told, self.line = home, presses, [], None
+    def __init__(self, home, presses=None, button="button"):
+        self.home, self.presses, self.told, self.line, self.button = home, presses, [], None, button
 
     def tell(self, text):
         print(text)
@@ -74,8 +74,8 @@ class Helper(Person):
     def call(self, text):
         """What a person does whom it asks for something, 0.3 s later."""
         self.tell(">>> " + text)
-        for words, changes in (("Schieb jetzt den Karton", "carton"), ("Nimm den Karton", "no carton"), ("Drück jetzt den Not-Halt", "button"),
-                               ("Lös den Not-Halt", "no button"), ("Stell dich", "somebody"), ("Geh wieder", "no somebody")):
+        for words, changes in (("Schieb jetzt den Karton", "carton"), ("Nimm den Karton", "no carton"), ("Drück jetzt den Not-Halt", self.button),
+                               ("Lös den Not-Halt", "no " + self.button), ("Stell dich", "somebody"), ("Geh wieder", "no somebody")):
             if words in text:
                 threading.Timer(0.3, self.home.says, [changes]).start()
 
@@ -102,24 +102,25 @@ def test_leads_to_the_table_and_back(home, tmp_path, monkeypatch):
     now = home.looks()
     orders = [order for order in now["orders"] if order["command"] == "go_to_table"]
     assert {order["room_id"] for order in orders} == {"kueche"} and {order["arm"] for order in orders} == {"links"} and not now["running"]
-    assert now["away"] == pytest.approx(0.50, abs=0.01)                 # the last one was refused there
+    assert now["away"] == pytest.approx(0.68, abs=0.01)                 # refused 0.50 m before the edge, and at last back from there
     # The first start is where the robot stood, and Nav2 aims with the middle between the wheels. It drove 9 cm back for 20 s (whole software).
     first = orders[0]["start"]
     assert (first["x"], first["y"]) == pytest.approx(beside(before, AXLE), abs=0.002) and first["yaw"] == pytest.approx(before[2], abs=0.002)
     assert any("ACHTUNG  In Stufe D3 fehlen" in text for text in person.told) and any("ACHTUNG  In Stufe D4 fehlen" in text for text in person.told)
 
 
-@pytest.mark.parametrize("name, says", [
-    ("Karton im Weg", ["hielt an und fuhr von selbst weiter, als es vorbei war"]),
-    ("Not-Halt", ["stand nach dem Not-Halt still", "fuhr mit einem neuen Auftrag weiter"]),
-    ("Schrank", ["1-mal heran und von selbst weiter in ein anderes Zimmer"]),
-    ("jemand daneben", ["nach rechts sind 53,5 cm frei, er meldet 52,0 cm"])])
-def test_leads_through_the_rest_of_the_plan(home, tmp_path, monkeypatch, name, says):
+@pytest.mark.parametrize("name, button, says", [
+    ("Karton im Weg", "", ["hielt an und fuhr von selbst weiter, als es vorbei war"]),
+    ("Not-Halt", "button", ["stand nach dem Not-Halt still", "fuhr mit einem neuen Auftrag weiter"]),
+    ("Not-Halt", "switch", ["stand nach dem Not-Halt still", "fuhr mit einem neuen Auftrag weiter"]),
+    ("Schrank", "", ["1-mal heran und von selbst weiter in ein anderes Zimmer"]),
+    ("jemand daneben", "", ["0 Minuten lang niemanden gemeldet", "nach rechts sind 53,5 cm frei, er meldet 52,0 cm"])])
+def test_leads_through_the_rest_of_the_plan(home, tmp_path, monkeypatch, name, button, says):
     monkeypatch.setattr(tables, "ALONE", (0.3, 1.2))
     monkeypatch.setattr(tables, "WAITS", 1.0)
     monkeypatch.setattr(tables, "WALKS", 0.6)
     monkeypatch.setattr(tables, "REMAINS", 0.4)
-    person, answer = Helper(home), home.answer
+    person, answer = Helper(home, button=button), home.answer
     home.answer = lambda question: "75" if "Wie hoch" in question else answer(question)
     assert tables_node.run(tmp_path / "drive.jsonl", (name,), times=1, person=person, before=tmp_path / "none") == 0, person.told
     [entry] = load(tmp_path / "drive.jsonl")
@@ -139,9 +140,10 @@ def test_enter_ends_the_order_at_once(home, tmp_path):
 
 
 @pytest.mark.parametrize("home", [("slow",)], indirect=True)
-@pytest.mark.parametrize("how", [signal.SIGINT, signal.SIGHUP])
+@pytest.mark.parametrize("how", [signal.SIGINT, signal.SIGHUP, signal.SIGTSTP])
 def test_the_order_ends_with_the_program(home, tmp_path, how):
-    """Ctrl+C, or the window is closed. In a terminal, for without one it refuses to drive."""
+    """Ctrl+C, the window is closed, or Ctrl+Z, which only put it to sleep: the robot drove on, and Enter reached nobody (review, 2026-12-28).
+    In a terminal, for without one it refuses to drive."""
     main, other = pty.openpty()
     program = subprocess.Popen([sys.executable, "-m", "homemy_l2", "fahrt", "tisch", "--nur", "attrappe", "--datei", str(tmp_path / "drive.jsonl")],
                                stdin=other, stdout=other, stderr=other, start_new_session=True)
@@ -195,6 +197,39 @@ def test_says_when_the_software_dies_on_the_way(home, tmp_path, monkeypatch):
     person.tell = and_then_it_dies
     assert tables_node.run(tmp_path / "drive.jsonl", ("attrappe",), person=person, before=tmp_path / "none") == 1
     assert any("meldet sich nicht mehr" in text for text in person.told)
+
+
+@pytest.mark.parametrize("home", [("slow",)], indirect=True)
+def test_the_order_ends_even_before_it_was_answered(home, tmp_path, monkeypatch):
+    """Ctrl+C in the milliseconds after the yes: the guide did not know yet that the order was its own (review, 2026-12-28)."""
+    until = tables_node.Ordered._until
+
+    def interrupted(robot, true, seconds):
+        if seconds == tables_node.ANSWERS:
+            raise KeyboardInterrupt
+        return until(robot, true, seconds)
+    monkeypatch.setattr(tables_node.Ordered, "_until", interrupted)
+    assert tables_node.run(tmp_path / "drive.jsonl", ("attrappe",), person=Helper(home), before=tmp_path / "none") == 1
+    now = home.looks()
+    assert [order["command"] for order in now["orders"]][:2] == ["go_to_table", "cancel"] and not now["running"] and now["away"] > 1.1
+
+
+@pytest.mark.parametrize("home", [("slow",)], indirect=True)
+def test_the_order_does_not_go_on_when_the_mission_manager_comes_to_again(home, tmp_path, monkeypatch):
+    """It only hangs. The guide ended without a word to it, and then the robot drove on (review, 2026-12-28)."""
+    monkeypatch.setattr(tables_node, "SILENT", 1.0)
+    person = Helper(home)
+    tell = person.tell
+
+    def and_then_it_hangs(text):
+        tell(text)
+        if "kriecht das letzte Stück" in text:
+            os.killpg(home.process.pid, signal.SIGSTOP)
+            threading.Timer(2.5, os.killpg, [home.process.pid, signal.SIGCONT]).start()
+    person.tell = and_then_it_hangs
+    assert tables_node.run(tmp_path / "drive.jsonl", ("attrappe",), person=person, before=tmp_path / "none") == 1
+    now = home.looks()
+    assert not now["running"] and now["orders"][-1]["command"] == "cancel" and now["away"] > 0.45
 
 
 def test_an_order_from_the_app_is_not_its_own():

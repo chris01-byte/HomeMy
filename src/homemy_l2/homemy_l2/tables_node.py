@@ -15,7 +15,7 @@ import rclpy
 from geometry_msgs.msg import PolygonStamped, PoseStamped
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from . import faults, stops
@@ -34,6 +34,7 @@ except ImportError:
     ORDERS = {}
 
 STATUS_OLD = 2.5                # s, so lange gilt eine Meldung der Auftragsverwaltung, wie in der App
+SURE_FOR = 1.0                  # s, so lange gilt, dass er weiß, wo er ist (contracts/ros/localization.md)
 SILENT = 10.0                   # s ohne ein Wort von ihr; abgestürzt ist sie nach etwa 3 s wieder da
 ANSWERS = 3.0                   # s, die sie für die Antwort auf einen Auftrag hat
 AGAIN = 0.5                     # s, dann kommt ein Abbruch noch einmal, bis er gilt
@@ -46,7 +47,8 @@ Vorher:
   1. Die Stufe D5 ist abgenommen.
   2. Das Startprofil läuft mit use_l2:=true, der Kartiermodus ist aus, Karte und Räume sind gespeichert.
   3. Du stehst daneben und hast die Hand am Not-Halt. Beide Arme hängen und bewegen sich nicht.
-  4. Bereit liegen: ein Maßband und Schaumstoff für die Kanten.
+  4. Bereit liegen: ein Maßband und Schaumstoff für die Kanten. Auf der Vorderseite des Turms kleben zwei Marken, 10 cm links und 10 cm
+     rechts von der Mitte: Von dort misst du.
 „s“ und Enter überspringt eine Reihe, Strg+C hört auf. Fertiges bleibt gespeichert.
 """
 
@@ -63,7 +65,7 @@ class Ordered(Orders):
         self.node, self.log = rclpy.create_node("l2_tische"), None
         self.sends = self.node.create_publisher(String, "/homemy/mission/command_json", 10)
         self.status, self.status_at, self.order, self.asked, self.answer = {}, -math.inf, {}, "", None
-        self.leaving, self.stopping, self.stop_at, self.number = False, False, 0.0, 0
+        self.leaving, self.stopping, self.closing, self.stop_at, self.number, self.sure_at = False, False, False, 0.0, 0, -math.inf
         self.words, self.speaks, self.rooms, self.motors, self.edge, self.watching = [], False, [], {}, None, []
         self.buffer = Buffer()
         self.listener = TransformListener(self.buffer, self.node)
@@ -71,6 +73,7 @@ class Ordered(Orders):
         hear(String, "/homemy/mission/status_json", self._on_status, last)
         hear(String, "/homemy/room_manager/status_json", self._on_rooms, last)
         hear(String, "/homemy/drivebase/state_json", lambda m: setattr(self, "motors", json.loads(m.data)), 10)
+        hear(Bool, "/homemy/localization/ready", lambda m: setattr(self, "sure_at", self.now if m.data else -math.inf), 10)
         hear(String, "table_approach/state", self._on_words, last)
         hear(PoseStamped, SURFACE, self._on_surface, SURFACE_QOS)
 
@@ -127,6 +130,10 @@ class Ordered(Orders):
         return *beside(origin, pose[0], pose[1]), turned(origin[2] + pose[2])
 
     @property
+    def trusted(self):
+        return self.now - self.sure_at < SURE_FOR
+
+    @property
     def blocked(self):
         if self.now - self.status_at > STATUS_OLD:
             return "die Auftragsverwaltung meldet sich nicht"
@@ -143,9 +150,8 @@ class Ordered(Orders):
         while (left := end - self.now) > 0:
             rclpy.spin_once(self.node, timeout_sec=min(left, 0.005))
         if self.stopping and self.now >= self.stop_at and self.running:
-            self._send("cancel")
-        if self.running and self.now - self.status_at > SILENT:
-            self.running = False
+            self._cancel()
+        if self.running and not self.closing and self.now - self.status_at > SILENT:
             raise Trouble("Die Auftragsverwaltung meldet sich nicht mehr, und ohne sie steht HomeMY. Das Startprofil neu starten.")
 
     def _until(self, true, seconds):
@@ -154,15 +160,20 @@ class Ordered(Orders):
             self.step()
         return true()
 
-    def _send(self, command, **more):
-        self.number, self.stop_at = self.number + 1, self.now + AGAIN
-        name = f"l2-tische-{self.node.get_clock().now().nanoseconds}-{self.number}"
-        self.sends.publish(String(data=json.dumps({"command": command, "request_id": name, **more})))
-        return name
+    def _name(self):
+        self.number += 1
+        return f"l2-tische-{self.node.get_clock().now().nanoseconds}-{self.number}"
+
+    def _send(self, **command):
+        self.sends.publish(String(data=json.dumps(command)))
+
+    def _cancel(self):
+        self.stop_at = self.now + AGAIN
+        self._send(command="cancel", request_id=self._name())
 
     def _starts(self, leaving):
-        self.leaving, self.stopping, self.answer = leaving, False, None
-        self.asked = self._send(**self.order)
+        self.leaving, self.stopping, self.answer, self.asked = leaving, False, None, self._name()       # erst merken, dann senden
+        self._send(**self.order, request_id=self.asked)
         if not self._until(lambda: self.answer, ANSWERS):
             self.stop()                                         # vielleicht ging nur die Antwort verloren
             return "die Auftragsverwaltung antwortet nicht"
@@ -196,7 +207,7 @@ class Ordered(Orders):
 
     def stop(self):
         self.stopping = True
-        self._send("cancel")
+        self._cancel()
 
     def ready(self):
         """Wartet, bis alle da sind, oder sagt, wer fehlt."""
@@ -208,10 +219,11 @@ class Ordered(Orders):
             raise Trouble(LOCKED)
 
     def close(self):
-        """Wer hier aufhört, während der Roboter fährt, hält ihn an."""
-        if self.running:
+        """Wer hier aufhört, während der Roboter fährt, hält ihn an, auch wenn die Antwort auf den Auftrag noch unterwegs ist."""
+        if self.running or self.asked and self.answer is None:
+            self.closing = True
             self.stop()
-            if not self._until(lambda: not self.running, ENDS):
+            if not self._until(lambda: not self.running and self.answer, ENDS):
                 print("FEHLER  Der Auftrag läuft vielleicht noch. Jetzt den Not-Halt drücken!", flush=True)
         self.listener.unregister()
         self.node.destroy_node()
@@ -253,7 +265,7 @@ def run(path, only=(), times=None, anew=False, arm="links", person=None, before=
             guide.leave()
         except Skipped:
             pass
-    if guide and guide.stood:
+    if guide and guide.near:
         person.tell("\nHomeMY steht noch an der Kante. Nicht drehen: Der nächste Auftrag fährt zuerst gerade zurück.")
     person.tell("\nBericht: python3 -m homemy_l2 fahrt bericht")
     return 0 if len(results) == len(plan) and all(result is not None and result.good for result in results) else 1

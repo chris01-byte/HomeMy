@@ -3,7 +3,9 @@ which its protection may be broken must be found."""
 
 import math
 import os
+import pty
 import sys
+import time
 
 import pytest
 
@@ -301,3 +303,18 @@ def test_reads_what_is_typed_without_waiting_and_ends_with_the_terminal(monkeypa
     os.close(writes)
     with pytest.raises(KeyboardInterrupt):
         person.typed()
+
+
+def test_forgets_a_line_that_was_only_begun(monkeypatch):
+    """Somebody had typed "ja" without Enter. Then the question came, they pressed Enter for no, and it was a yes (review, 2026-12-28)."""
+    keys, terminal = pty.openpty()
+    monkeypatch.setattr(sys, "stdin", os.fdopen(terminal, closefd=False))
+    person = Person()
+    os.write(keys, b"ja\nja")
+    time.sleep(0.1)
+    person.forget()
+    os.write(keys, b"\n")
+    time.sleep(0.1)
+    assert person.typed() == "" and person.typed() is None
+    os.close(keys)
+    os.close(terminal)

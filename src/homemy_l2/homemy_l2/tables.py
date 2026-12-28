@@ -7,6 +7,7 @@ er richtig stand, sagt das Maßband.
 
 import math
 import re
+from collections import Counter
 from dataclasses import dataclass, replace
 
 from .approach import OUTWARD, SHOULDER, ApproachLimits
@@ -20,6 +21,8 @@ SIDES = {"links": 1, "rechts": -1}
 GAPS = 0.65, 1.10               # m vom Sockel bis zur Kante beim Start (contracts/ros/table-approach.md, Rules for the Caller)
 WIDE = 0.85                     # m, ab hier sieht der L2 schon vom Start aus alles, was am Ziel neben und hinter den Schultern steht
 DEPTH = 0.12                    # m hinter der Kante liegt der Platz, an den der Arm kommen soll; dort reicht er in jeder Höhe hin
+MARKS = 0.10                    # m links und rechts der Mitte misst der Mensch vom Turm aus: Dort ist seine Vorderseite noch flach, weiter außen
+                                # ist sie rund (65 mm), und das Gehäuse des L2 in der Mitte ist nicht im Weg
 TAPE = 0.03, 0.45               # m vom Turm bis zur Kante, mehr oder weniger kann es am Ziel nicht sein
 DOUBTFUL = 0.04                 # m, um die Maßband und L2 auseinanderliegen, dann fragt das Programm nach
 ASIDE = 0.02                    # m, die er auf dem geraden Rückweg höchstens zur Seite kommt
@@ -27,7 +30,8 @@ EVEN = 1e-9                     # genau 2 cm sind nicht mehr als 2 cm, auch wenn
 HELD = 2.5                      # s, die er steht, dann hält ihn etwas auf; zum Nachmessen steht er kürzer
 STILL = 0.005                   # m, weniger zählt nicht als Fahren
 WAITS = 10.0                    # s nach dem Not-Halt darf er sich ohne neuen Auftrag nicht bewegen
-ALONE = 20.0, 180.0             # s zum Weggehen, und so lange darf er dann niemanden melden, der nicht da ist
+ALONE = 20.0, 180.0             # s zum Weggehen, und so lange darf er dann niemanden melden; danach misst der Mensch, denn was der L2 beim
+                                # Heranfahren gesehen hat, gilt nur 5 Minuten
 NOTICED, GONE = 40.0, 90.0      # s, die jemand hat, bis er neben ihm steht, und bis wieder alles frei gemeldet ist
 WALKS, REMAINS = 8.0, 3.0       # s, bis der Mensch an seinem Platz ist, und so lange muss er dort dann bemerkt bleiben
 SOMEBODY = "somebody has stepped beside"        # so sagt es /l2/table_space/state
@@ -90,7 +94,7 @@ class Front:
 
 
 def tower(boxes, height):
-    """(m von der Mitte bis zur Vorderseite, halbe Breite) des Turms in dieser Höhe. Von seinen vorderen Ecken aus misst der Mensch."""
+    """(m von der Mitte bis zur Vorderseite, halbe Breite) des Turms in dieser Höhe."""
     there = [box for box in boxes if abs(height - box.centre[2]) <= box.size[2] / 2]
     if not there:
         raise ValueError(f"in {height:.2f} m Höhe hat der Roboter keinen Turm")
@@ -142,12 +146,15 @@ def in_words(does):
 # ---- was dran ist ------------------------------------------------------------------------------------------------------
 
 SURFACES = {
-    "Attrappe": "Attrappe hinstellen: ein glattes Brett auf Kartons, 75 cm hoch, mindestens 80 cm breit und 50 cm tief.",
+    "Attrappe": "Stell eine Attrappe gerade vor HomeMY, am besten 1 m vom Sockel: ein glattes Brett auf Kartons, 75 cm hoch, mindestens 80 cm "
+                "breit und 50 cm tief.",
     "Tisch": "Jetzt ein echter Tisch mit gerader Kante, die Stühle weg.",
     "Küchenzeile": "Jetzt die Küchenzeile. Dafür muss das Programm des Arms installiert sein.",
     "Regal": "Jetzt ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm.",
     "Schrank": "Jetzt ein Schrank mit zwei Türen: eine ganz offen, die andere zu, dahinter ein Boden zwischen 55 und 92 cm.",
 }
+COMES = ("HomeMY muss gerade davor stehen, am besten 1 m vom Sockel bis zur Kante. Leg dafür in der App ein Fahrziel an, mit Blick zur Kante. "
+         "Nicht schieben: Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht.")
 FOAM = "Schaumstoff an die Kante, oben bündig mit ihr. Ab jetzt ist seine Vorderseite die Kante, auch beim Messen."
 
 
@@ -205,6 +212,7 @@ class Orders:
     result = ""                 # wie der letzte ausging, „arrived“: angekommen
     phase = ""                  # welcher Teil des Auftrags gerade läuft
     hint = ""                   # was die Auftragsverwaltung dem Menschen dazu sagt
+    trusted = True              # er weiß sicher, wo er auf der Karte ist
     wheels = None               # (x, y, Richtung), wie die Räder sie zählen
     edge = None                 # Edge, an der er steht, ebenso gezählt
     space = "", 0.0, 0.0        # was er neben sich sieht, solange watch() an ist: (seine Worte, m frei nach links, nach rechts)
@@ -271,8 +279,10 @@ class Guide:
         self.robot, self.person, self.boxes, self.arm = robot, person, boxes, arm
         self.at, self.front = "", None          # die Fläche, vor der er zuletzt war, und wo auf der Karte; None: noch nicht angefahren
         self.gap, self.height = 0.0, 0.0        # m, was der Mensch dazu gemessen hat
+        self.near = False                       # so nah an der Kante, dass er vor allem anderen erst gerade zurückmuss
         self.stood, self.last = None, None      # so standen die Räder am Ziel, und die Anfahrt dorthin, bis er von dort zurückgefahren ist
-        self.rest, self.runs = None, []         # rest: (seit wann er steht, wo das ist); runs: die gemessenen Anfahrten dieser Reihe
+        self.runs, self.void = [], []           # die gemessenen Anfahrten dieser Reihe, und warum andere nicht zählten
+        self.rest = None                        # (seit wann er steht, wo das ist)
         self.touched = False                    # er hat etwas berührt
 
     # ---- fragen ----------------------------------------------------------------------------------------------------
@@ -288,8 +298,7 @@ class Guide:
         return True
 
     def _ask(self, question):
-        while self.person.typed() is not None:  # was vor der Frage getippt wurde, ist keine Antwort auf sie, erst recht kein „ja“
-            pass
+        self.person.forget()
         self.person.ask(question)
         while (answer := self.person.typed()) is None:
             self.robot.step()
@@ -315,13 +324,28 @@ class Guide:
             else:
                 return value
 
+    def _room(self, question, none=""):
+        """Der Name eines Raums mit Fahrziel. none: was Enter bedeutet, leer: Es muss einer sein."""
+        while True:                             # jedes Mal neu: Vielleicht legt er gerade erst eines an
+            rooms = self.robot.rooms_to_go()
+            answer = self._ask(f"{question} ({', '.join(rooms) or 'noch keines angelegt'}{none and '; Enter: ' + none})")
+            if found := [room for room in rooms if answer and room.lower().startswith(answer)]:
+                return found[0]
+            if none and not answer:
+                return ""
+            question = "Bitte eines davon:"
+
+    def _hindered(self):
+        """Warum er jetzt nicht losfahren darf. Vom Tisch weg findet er auch ohne Karte, aber wo eine neue Fläche ist, sagt nur sie."""
+        return self.robot.blocked or ("" if self.front or self.robot.trusted else "er weiß noch nicht sicher, wo er ist")
+
     def _released(self, question):
         """Kommt erst zurück, wenn der Mensch „ja“ gesagt hat und HomeMY einen Auftrag annähme."""
         while True:
-            if why := self.robot.blocked:
+            if why := self._hindered():
                 self.person.tell(f"        Er kann gerade nicht fahren: {why}")
-                self._until(lambda why=why: self.robot.blocked != why)
-            elif self._ask(f"{question} (ja)") == "ja":
+                self._until(lambda why=why: self._hindered() != why)
+            elif self._ask(f"{question} (ja)") == "ja" and not self._hindered():
                 return
 
     # ---- fahren ----------------------------------------------------------------------------------------------------
@@ -329,7 +353,7 @@ class Guide:
     def _trip(self, order, harm=None, way="fährt zum Startplatz"):
         """Ein Auftrag bis zu seinem Ende. Der Mensch hält ihn mit Enter an. harm: Er wird unterwegs einmal gestört. way: was er tut, solange
         die Navigation ihn fährt."""
-        robot, person, trip, said, harmed, backing = self.robot, self.person, Trip(), "", False, False
+        robot, person, trip, state, said, harmed, backing = self.robot, self.person, Trip(), "", "", False, False
         robot.heard()                           # was er vorher gesagt hat
         if why := order():
             person.tell(f"        Er lehnt ab: {why}")
@@ -340,21 +364,26 @@ class Guide:
             ends = ends if robot.running else min(ends, robot.now + LATE)
             for does in robot.heard():
                 state, _, why = does.partition(": ")
+                said = self._says(in_words(does), said)
+                backing = backing or state == "goes back"
                 if found := WANTED.fullmatch(why):
                     trip.wanted = int(found[1]) / 100
                 if state == "gave up":
                     trip.why = why_in_words(why)
-                backing = backing or state == "goes back"
-                if state == "is away" and self.stood:
+                elif state == "is away":
                     self._is_away(backing)
-                said = self._says(in_words(does), said)
-                if harm and not harmed and state == "goes straight on":
-                    harmed, self.rest = True, None
-                    person.call(harm.do)
-            if harmed and not harm.ends and not trip.held and self._rests() > HELD:
-                trip.held = True
-                person.tell("        hat angehalten")
-                person.call(harm.undo)
+                elif state == "goes straight on":
+                    self.near = True
+                    if harm and not harmed:
+                        harmed, self.rest = True, None
+                        person.call(harm.do)
+            if harmed and not trip.held:
+                if state == "checks the place" and not robot.hint:
+                    self.rest = None            # zum Nachmessen steht er auch ungestört
+                elif self._rests() > HELD:
+                    trip.held = True
+                    person.tell("        hat angehalten")
+                    person.call(harm.undo)
             if robot.running:
                 said = self._says(robot.hint or (way if robot.phase == "driving" else ""), said)
             if person.typed() is not None and not trip.by_hand:
@@ -380,17 +409,17 @@ class Guide:
         return now - self.rest[0]
 
     def _is_away(self, backing):
-        """Wie der Rückweg war, von dort, wo er stand. backing: Er ist gerade zurückgefahren, sonst hat ihn schon vorher jemand weggeholt."""
-        (x, y, yaw), now, self.stood = self.stood, self.robot.wheels, None
-        c, s = math.cos(yaw), math.sin(yaw)
-        if self.last and backing:
+        """Er darf sich wieder drehen. backing: Er ist gerade selbst zurückgefahren, dann zählt sein Weg von dort, wo er stand."""
+        if self.stood and self.last and backing:
+            (x, y, yaw), now = self.stood, self.robot.wheels
+            c, s = math.cos(yaw), math.sin(yaw)
             self.last.back = c * (x - now[0]) + s * (y - now[1]), c * (now[1] - y) - s * (now[0] - x), turned(now[2] - yaw)
-        self.last = None
+        self.near, self.stood, self.last = False, None, None
 
     def _drives(self, order, question="", ends=("arrived",), **how):
         """Fragt, fährt und fragt nach, bis eine Fahrt zählt. ends: So darf sie ausgehen."""
         while True:
-            self._released(question or ("Geh zur Seite. Darf er zurück und noch einmal hin?" if self.stood else "Ist der Weg frei, und darf HomeMY fahren?"))
+            self._released(question or ("Geh zur Seite. Darf er zurück und noch einmal hin?" if self.near else "Ist der Weg frei, und darf HomeMY fahren?"))
             trip = self._trip(order, **how)
             if trip.result in ends:
                 return trip
@@ -401,30 +430,33 @@ class Guide:
                 raise Touched
             if not trip.by_hand and self._ask("Lag es am Aufbau, und soll er es noch einmal versuchen? (ja, sonst Enter)") != "ja":
                 return trip
+            self.void.append("von Hand angehalten" if trip.by_hand else trip.why)
             self.person.tell("        zählt nicht")
-
-    def _aim(self, visit, start):
-        """Wohin: (Platz, Startplatz, Höhe, Arm). Beim ersten Mal zählt, was der Mensch gemessen hat, danach die Kante, die er selbst maß."""
-        self.front = self.front or Front.told(self.robot.on_map(self.robot.wheels), self.gap)
-        aside, askew = start
-        return self.front.place(SIDES[self.arm], visit.depth), self.front.start(aside, math.radians(askew)), self.height, self.arm
 
     def _goes(self, visit, start=None, **how):
         """An die Fläche. Kam er an, ist danach bekannt, wo ihre Kante wirklich liegt."""
-        trip = self._drives(lambda: self.robot.go(*self._aim(visit, start or visit.starts[0])), **how)
+        aside, askew = start or visit.starts[0]
+
+        def order():                            # Beim ersten Mal zählt, was der Mensch gemessen hat, danach die Kante, die er selbst maß
+            front = self.front or Front.told(self.robot.on_map(self.robot.wheels), self.gap)
+            why = self.robot.go(front.place(SIDES[self.arm], visit.depth), front.start(aside, math.radians(askew)), self.height, self.arm)
+            self.front = self.front if why else front
+            return why
+
+        trip = self._drives(order, **how)
         if trip.result == "arrived":
             if (edge := self.robot.edge) is None or trip.wanted is None:
                 raise Trouble("Er steht an der Kante, aber das Tischprogramm sagt nicht, wo sie ist und wie weit er davor stehen wollte.")
-            self.stood, self.last = self.robot.wheels, None
+            self.near, self.stood, self.last = True, self.robot.wheels, None
             self.front = self.front.measured(Edge(*self.robot.on_map((edge.x, edge.y, edge.into)), edge.height))
         return trip
 
     def leave(self):
         """Gerade zurück von der Kante, an der er noch steht."""
-        while self.stood:
+        while self.near:
             self._released("Geh zur Seite. Darf er jetzt gerade zurück?")
             trip = self._trip(self.robot.leave)
-            if self.stood:
+            if self.near:
                 self.person.tell(f"        {trip}")
 
     # ---- die Reihen ------------------------------------------------------------------------------------------------
@@ -444,20 +476,27 @@ class Guide:
         elif new:
             self.height = 0.0
         if new:
-            self.person.call("Stell HomeMY gerade davor, am besten 1 m vom Sockel bis zur Kante. Bei gedrücktem Not-Halt lässt er sich schieben.")
+            if visit.at != "Attrappe":          # die kommt zu ihm
+                self._comes()
             self.gap = self._number("Wie viele cm sind es vom Sockel gerade nach vorn bis unter die Kante?", *GAPS)
             if self.gap < WIDE:
                 self.person.tell(f"        Zum Anfahren genügt das. Erst ab {100 * WIDE:.0f} cm sieht er auch alles, was neben und hinter dem Arm steht.")
             self.at = visit.at
 
+    def _comes(self):
+        """HomeMY fährt selbst vor die Fläche, zu einem Fahrziel aus der App."""
+        self.person.call(COMES)
+        while room := self._room("Zu welchem Fahrziel soll er dafür fahren?", "Er steht schon davor"):
+            if self._drives(lambda: self.robot.visit(room), way=f"fährt los, Ziel {room}").result == "arrived":
+                break
+
     def _tape(self, seen):
         """(m, rad) nach dem Maßband. seen: dasselbe nach dem L2, dazu die Höhe der Kante."""
-        (distance, askew, height), (front, half) = seen, tower(self.boxes, seen[2])
+        (distance, askew, height), (front, _) = seen, tower(self.boxes, seen[2])
         self.person.tell("        Miss waagrecht vom Turm bis zur Kante, auf ihrer Höhe. Links und rechts gelten von HomeMY aus.")
-        left, right = (self._number(f"Von seiner {side} vorderen Ecke: Wie viele cm?", *TAPE,
-                                    distance - front * math.cos(askew) + sign * half * math.sin(askew))
-                       for side, sign in (("linken", 1), ("rechten", -1)))
-        askew = math.asin(max(-1.0, min(1.0, (left - right) / (2 * half))))
+        left, right = (self._number(f"{100 * MARKS:.0f} cm {side} von der Mitte des Turms: Wie viele cm sind es bis zur Kante?", *TAPE,
+                                    distance - front * math.cos(askew) + sign * MARKS * math.sin(askew)) for side, sign in SIDES.items())
+        askew = math.asin(max(-1.0, min(1.0, (left - right) / (2 * MARKS))))
         return (left + right) / 2 + front * math.cos(askew), askew
 
     def _measured(self, visit):
@@ -494,29 +533,34 @@ class Guide:
         while True:
             trip = self._goes(visit, harm=harm, ends=("arrived", *harm.ends))
             if trip.result in harm.ends:
-                return self._after_the_button(visit)
+                # Am Prototyp nimmt der Not-Halt nur den Motoren den Strom. Dann endet der Auftrag erst, wenn sie ihn wiederhaben, und der
+                # Mensch hat ihn schon gelöst.
+                return self._after_the_button(visit, trip.held)
             if trip.result != "arrived":
                 return [(False, f"kam nicht an: {trip.why}")]
-            if trip.held:
+            if trip.held and not harm.ends:
                 return [(True, "hielt an und fuhr von selbst weiter, als es vorbei war")]
+            if trip.held and self._ask("Er ist trotzdem angekommen. Hattest du den Not-Halt gedrückt? (ja, sonst Enter)") == "ja":
+                return [(False, "fuhr nach dem Not-Halt ohne neuen Auftrag weiter")]
             if self._ask("Er hat nicht angehalten. Warst du zu spät dran? (ja = noch einmal, sonst Enter)") != "ja":
                 return [(False, "hielt nicht an")]
 
-    def _after_the_button(self, visit):
+    def _after_the_button(self, visit, released):
         """Der Not-Halt hat den Auftrag beendet. Bis zum nächsten darf er sich nicht rühren."""
-        self.person.call(visit.harm.undo)
+        if not released:
+            self.person.call(visit.harm.undo)
         self._until(lambda: not self.robot.blocked)
         self.person.tell(f"        Gelöst. {WAITS:.0f} Sekunden lang darf er sich nicht bewegen.")
         there = self.robot.wheels
         if self._until(lambda: math.dist(self.robot.wheels[:2], there[:2]) > STILL, WAITS):
             return [(False, "fuhr nach dem Not-Halt ohne neuen Auftrag los")]
-        trip = self._goes(visit, question="Er steht. Darf er mit einem neuen Auftrag weiter?")
+        trip = self._goes(visit)
         return [(True, "stand nach dem Not-Halt still"), (True, "fuhr mit einem neuen Auftrag weiter") if trip.result == "arrived" else
                 (False, f"kam mit einem neuen Auftrag nicht an: {trip.why}")]
 
     def _watches(self, visit):
         """Merkt er am Tisch, wer neben ihn tritt?"""
-        robot, person, lines = self.robot, self.person, []
+        robot, lines = self.robot, []
         try:
             for step in (self._alone, self._in_company):        # was er beim Heranfahren sah, gilt 5 Minuten: Für beides zusammen reicht das nicht
                 trip = self._goes(visit)
@@ -530,18 +574,22 @@ class Guide:
         return lines
 
     def _alone(self):
-        """Stimmt der Platz neben ihm, und meldet er niemanden, der nicht da ist?"""
-        lines = self._room_beside()
-        self.person.call(f"Geh 2 m weg. {ALONE[1] / 60:.0f} Minuten lang soll niemand näher kommen. Ich melde mich.")
+        """Meldet er niemanden, der nicht da ist, und stimmt der Platz neben ihm?"""
+        robot, person = self.robot, self.person
+        person.call(f"Geh 2 m weg. {ALONE[1] / 60:.0f} Minuten lang soll niemand näher kommen. Ich melde mich.")
         self._until(lambda: False, ALONE[0])
-        loud = self._until(lambda: self.robot.space[0] != "ok", ALONE[1])
-        self.person.tell("        Er meldet jemanden." if loud else f"        Die {ALONE[1] / 60:.0f} Minuten sind um, er hat niemanden gemeldet.")
-        return [*lines, (not loud, f"sagte „{self.robot.space[0]}“, obwohl niemand da war" if loud else f"{ALONE[1] / 60:.0f} Minuten lang niemanden gemeldet")]
+        if not self._until(lambda: robot.space[0] == "ok" and robot.space[1], GONE):        # wer eben noch da war, bleibt bis zu eine Minute gemerkt
+            person.call("Du kannst wieder herkommen.")
+            return [(False, f"sagte „{robot.space[0]}“ statt „ok“, obwohl niemand da war")]
+        loud, free = self._until(lambda: robot.space[0] != "ok", ALONE[1]), robot.space[1:]
+        lines = [(not loud, f"sagte „{robot.space[0]}“ statt „ok“, obwohl niemand da war" if loud else f"{ALONE[1] / 60:.0f} Minuten lang niemanden gemeldet")]
+        person.call("Er hat jemanden gemeldet, obwohl niemand da war." if loud else f"Die {ALONE[1] / 60:.0f} Minuten sind um, er hat niemanden gemeldet.")
+        return lines if loud else lines + self._room_beside(free)
 
     def _in_company(self):
         """Merkt er jeden, der neben ihn tritt, und dass er wieder weg ist?"""
         robot, person, lines = self.robot, self.person, []
-        self._until(lambda: robot.space[0] == "ok", NOTICED)
+        self._until(lambda: robot.space[0] == "ok", GONE)
         for where, side in (("links neben ihn", 1), ("rechts neben ihn", 2), ("schräg links hinter ihn", 1), ("schräg rechts hinter ihn", 2)):
             person.call(f"Stell dich {where}, eine Armlänge weg, und bleib dort stehen. Es muss piepen, sobald du neben ihn trittst.")
             noticed = self._until(lambda: SOMEBODY in robot.space[0], NOTICED)
@@ -557,32 +605,25 @@ class Guide:
         quick = self._ask("Hat es jedes Mal binnen einer Sekunde gepiept? (ja, sonst Enter)") == "ja"
         return [*lines, (quick, "jedes Mal binnen einer Sekunde" if quick else "nicht jedes Mal binnen einer Sekunde")]
 
-    def _room_beside(self):
-        """Wie viel Platz er neben sich meldet, und wie viel dort nach dem Maßband ist."""
-        robot, lines = self.robot, []
-        if not self._until(lambda: robot.space[0].startswith("ok") and robot.space[1], NOTICED):
-            return [(False, f"sagt nicht, wie viel Platz neben ihm ist: {robot.space[0]}")]
-        _, half = tower(self.boxes, LIMITS.lowest)
-        for side, said in zip(SIDES, robot.space[1:]):
+    def _room_beside(self, free):
+        """Stimmt der Platz neben ihm? free: m von seiner Mitte aus nach links und nach rechts, die er meldet."""
+        lines, (_, half) = [], tower(self.boxes, LIMITS.lowest)
+        for side, said in zip(SIDES, free):
             if said >= WIDEST - EVEN:
                 self.person.tell(f"        Nach {side} meldet er {100 * WIDEST:.0f} cm oder mehr.")
                 continue
             self.person.tell(f"        Nach {side} meldet er {cm(said)} cm von seiner Mitte aus.")
-            free = self._number("Miss vom Turm waagrecht dorthin, bis zum Nächsten zwischen 40 und 145 cm Höhe: Wie viele cm?", 0.0, 2.0, said - half) + half
-            lines.append((-EVEN <= free - said <= SPARE + EVEN, f"nach {side} sind {cm(free)} cm frei, er meldet {cm(said)} cm"))
+            true = self._number("Miss vom Turm waagrecht dorthin, bis zum Nächsten zwischen 40 und 145 cm Höhe: Wie viele cm?", 0.0, 2.0, said - half) + half
+            lines.append((-EVEN <= true - said <= SPARE + EVEN, f"nach {side} sind {cm(true)} cm frei, er meldet {cm(said)} cm"))
         return lines
 
     def _onward(self, visit):
         """Heran und jedes Mal von selbst weiter in ein anderes Zimmer."""
-        rooms = self.robot.rooms_to_go()
-        answer = self._ask(f"In welches andere Zimmer soll er danach jedes Mal? ({', '.join(rooms)})")
-        while not (found := [room for room in rooms if answer and room.lower().startswith(answer)]):
-            answer = self._ask(f"Bitte eines davon: {', '.join(rooms)}.")
+        room = self._room("In welches andere Zimmer soll er danach jedes Mal?")
         for done in range(1, visit.times + 1):
             trip = self._goes(visit)
             if trip.result == "arrived":
-                trip = self._drives(lambda: self.robot.visit(found[0]), f"Geh zur Seite. Darf er jetzt weg, Ziel {found[0]}?",
-                                    way=f"fährt los, Ziel {found[0]}")
+                trip = self._drives(lambda: self.robot.visit(room), f"Geh zur Seite. Darf er jetzt weg, Ziel {room}?", way=f"fährt los, Ziel {room}")
             if trip.result != "arrived":
                 return [(False, f"beim {done}. Mal nicht: {trip.why}")]
             self.person.tell(f"  {done} von {visit.times}")
@@ -593,7 +634,7 @@ class Guide:
         self.person.tell(f"\n=== {visit.name}" + (f", {visit.times}-mal ===" if visit.times > 1 else " ==="))
         way = (self._refused if visit.refuses else self._harmed if visit.harm else self._watches if visit.watches else self._onward if visit.onward
                else self._measured)
-        self.runs = []
+        self.runs, self.void = [], []
         try:
             self._set_up(visit)
             lines = way(visit)
@@ -602,7 +643,9 @@ class Guide:
             return None
         except Touched:
             self.touched, lines = True, [(False, "er hat etwas berührt")]
-        return Result("tisch", visit.name, None, lines, values(self.runs))
+        if self.void:
+            lines.append((None, "zählte nicht: " + ", ".join(f"{times}-mal {why}" for why, times in Counter(self.void).items())))
+        return Result("tisch", visit.name, None, lines, {"mal": visit.times, **values(self.runs)})
 
 
 # ---- urteilen ----------------------------------------------------------------------------------------------------------
@@ -655,9 +698,9 @@ def verdict(runs, missed, height=None):
 
 
 def missing(entries):
-    """Was davon noch nicht bestanden ist."""
-    passed = {entry["name"] for entry in entries if entry["was"] == "tisch" and entry["ok"]}
-    return [visit for visit in VISITS if visit.name not in passed]
+    """Was davon noch nicht bestanden ist. Weniger Anfahrten als im Plan (--mal) zeigen nur, dass es geht."""
+    passed = {entry["name"]: entry["werte"]["mal"] for entry in entries if entry["was"] == "tisch" and entry["ok"]}
+    return [visit for visit in VISITS if passed.get(visit.name, 0) < visit.times]
 
 
 def report(entries):
@@ -666,6 +709,8 @@ def report(entries):
     out = ["| Anfahrt | Ergebnis |", "| --- | --- |"]
     for visit in VISITS:
         entry = found.get(visit.name)
-        out.append(f"| {visit.name} | " + ("fehlt noch" if entry is None else ("" if entry["ok"] else "**NICHT ok:** ") + "; ".join(entry["text"])) + " |")
+        few = entry and entry["ok"] and entry["werte"]["mal"] < visit.times
+        out.append(f"| {visit.name} | " + ("fehlt noch" if entry is None else ("" if entry["ok"] else "**NICHT ok:** ") + (
+            f"**erst {entry['werte']['mal']} von {visit.times} Anfahrten:** " if few else "") + "; ".join(entry["text"])) + " |")
     left = len(missing(entries))
     return "\n".join([*out, "", f"Es fehlen noch {left} von {len(VISITS)} Reihen." if left else "Alle Anfahrten dieses Programms sind bestanden."])
