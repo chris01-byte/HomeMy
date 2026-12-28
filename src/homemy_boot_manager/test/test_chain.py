@@ -318,7 +318,7 @@ def test_a_crash_lays_down_the_arms_before_anything_locks(chain):
 class Arms:
     """Stand-in for the arms (contracts/hardware/pmu-arms-hold.md): report every 0.1 s whether they are free."""
     def __init__(self, node, free):
-        self.free, self.pub = free, node.create_publisher(Bool, "/homemy/arms_free", 10)
+        self.free, self.pub = free, node.create_publisher(Bool, "/arm/frei", 10)
         node.create_timer(0.1, lambda: self.pub.publish(Bool(data=self.free)))
 
 
