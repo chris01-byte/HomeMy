@@ -3,8 +3,8 @@
 In:  /homemy/lifecycle/state (std_msgs/String, e.g. "READY"), /homemy/motion_flags (std_msgs/UInt8: bit 0 motion idle,
      bit 1 arms parked, bit 2 drives off). Forwarded every 0.1 s while fresh; a lifecycle state older than
      lifecycle_timeout_s becomes SILENT, before the first one BOOTING (or fixed_lifecycle_state while no lifecycle
-     manager exists). arms_free_topics (std_msgs/Bool, 10 Hz and on change): one topic per arm, or /homemy/arms_free for all
-     of them; forwarded at once, true only if every arm is free (contracts/hardware/pmu-arms-hold.md).
+     manager exists). arms_free_topics (std_msgs/Bool, 10 Hz and on change): one topic per arm, /arm/frei for the one arm so
+     far; forwarded at once, true only if every arm is free (contracts/hardware/pmu-arms-hold.md).
      If the manager or this node falls silent while motion is enabled, the service has the arms laid down
      and then reports FAULT to the PMU.
 Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs/DiagnosticStatus, 5 Hz and when
@@ -57,7 +57,7 @@ class PmuBridgeNode(Node):
         self.socket_path = self.declare_parameter("socket_path", "/run/homemy/pmu.sock").value
         lifecycle_topic = self.declare_parameter("lifecycle_topic", "/homemy/lifecycle/state").value
         flags_topic = self.declare_parameter("flags_topic", "/homemy/motion_flags").value
-        self.arms = {topic: (False, float("-inf")) for topic in self.declare_parameter("arms_free_topics", ["/homemy/arms_free"]).value}
+        self.arms = {topic: (False, float("-inf")) for topic in self.declare_parameter("arms_free_topics", ["/arm/frei"]).value}
         self.fixed_state = self.declare_parameter("fixed_lifecycle_state", "").value
         self.timeout = self.declare_parameter("lifecycle_timeout_s", 0.5).value
         self.take_over_shutdown = self.declare_parameter("take_over_shutdown", False).value
