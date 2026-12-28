@@ -35,6 +35,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `measure.py` | commissioning stage D2: noise, detection, floor, table edge, endurance, and a report |
 | `faults.py`, `faults_node.py` | commissioning stage D3: leads a person through forced faults and judges the protection |
 | `stops.py`, `stops_node.py` | commissioning stage D4: listens while a person drives by hand, and measures how the robot stops; then the person keeps the pad pressed towards obstacles, and the protection has to stop the robot |
+| `tables.py`, `tables_node.py` | after stage D5: leads a person through the first drives to a table, a worktop, a shelf, and a cupboard. It gives the orders of the app, each one after a "ja", and judges by the tape measure |
 | `check.py` | checks connection and data stream, in German |
 | `cli.py` | German command line |
 
@@ -283,6 +284,20 @@ sent as 30.7 to 31.4 cm, the board as 0.620 m, and the room as 80 cm to the left
 `tischfahrt.py daneben`: at the kitchen table somebody steps to the left of the robot, 0.69 m beside its middle. The arm's reader gets
 80 cm, 43 cm while he stands there, and 80 cm as soon as he has gone.
 
+`tischfahrt.py hilfe` and `hilfe_…` (2026-12-28): the guide `python3 -m homemy_l2 fahrt tisch` in a terminal at the same table and
+cupboard. A played person reads it, types, measures as with a tape, sets a goal in the app, and disturbs:
+
+| Drive | Result |
+| --- | --- |
+| dummy and table, straight and from 20 cm beside and 15° askew, 14 arrivals | by the tape 26.9 to 27.6 cm from the shoulder to the edge, wanted 28 cm, at most 0.3° askew; back straight to 67.3 to 67.8 cm, at most 0.5 cm aside |
+| Enter while it creeps | stands after 0.5 s; the next order goes back first |
+| from the dummy to a goal that the person has just set in the app, 80 cm before the table | stands 67 cm before it after 35 s, near enough to start |
+| a place 45 cm behind the edge | says no at the first stop |
+| network cable off for 3.5 s | stands, and goes on by itself 5 s after the cable is back |
+| emergency stop, as a button and as the switch of the prototype, which only takes the power from the motors | ends the order, the robot does not move for 10 s after the release, and a new order brings it to the table |
+| wardrobe with an open door, to a goal from the app in front of it | arrives, comes away, and drives on to the kitchen, four of four. When the place for the arm lay beyond the open door it said no. Switched on 1.1 m before the open wardrobe it did not find its place on the map within 120 s |
+| nobody near for 3 minutes, then somebody at four places | no false alarm; noticed at all four, and free again after 1 to 2 s, once after 62 s |
+
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
 40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).
 The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`,
@@ -305,6 +320,7 @@ python3 -m homemy_l2 messen bericht                    # results of stage D2 and
 python3 -m homemy_l2 fehler                            # stage D3: force faults, motors without power; needs ROS 2, starts the programs itself
 python3 -m homemy_l2 fahrt bremse                      # stage D4: measure the brake while somebody drives by hand; needs ROS 2, only listens
 python3 -m homemy_l2 fahrt hindernisse                 # stage D4: a person drives towards obstacles, the protection stops the robot; motors on
+python3 -m homemy_l2 fahrt tisch                       # after D5: the first drives to tables, each after a "ja"; the robot's software runs, motors on
 python3 -m homemy_l2 modus                             # read the work mode of a real L2; driver off
 ```
 

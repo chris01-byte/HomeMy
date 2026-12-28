@@ -106,6 +106,7 @@ def test_stands_as_far_from_every_surface_as_its_arm_wants(height, depth, away):
     assert world.run(90) == "stands at the table", world.approach.history
     assert -world.at[0] == pytest.approx(away, abs=0.015) and abs(math.degrees(world.at[2])) < 2
     assert f"{100 * height:.0f} cm high" in world.approach.why
+    assert f"shall stand {100 * away:.0f} cm from it" in [why for _, state, why in world.approach.history if state == "creeps to the table"]
     world.approach.leave(world.now)
     assert world.run(30) == "is away" and -world.at[0] == pytest.approx(0.68, abs=0.02)
 

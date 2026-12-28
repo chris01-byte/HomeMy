@@ -77,7 +77,7 @@ cd src/homemy_pmu_bridge && python3 -m homemy_pmu_bridge.node --ros-args -p sock
 ```
 
 ```bash
-ros2 topic pub -r 10 /homemy/arms_free std_msgs/msg/Bool "{data: true}"
+ros2 topic pub -r 10 /arm/frei std_msgs/msg/Bool "{data: true}"
 ```
 
 ## 13. Stufe 9: Strom, Wärme, Kurzschluss (Fachperson, eigene Freigabe)

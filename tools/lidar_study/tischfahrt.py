@@ -14,8 +14,10 @@ import argparse
 import json
 import math
 import os
+import pty
 import shutil
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -45,7 +47,16 @@ FAELLE = {
     "eingeschoben": ("", 0.0, "genau dort ein Stuhl unter dem Tisch, die Lehne an der Kante: Er muss ablehnen"),
     "schrank": ("rechts", 0.0, "nicht der Tisch, sondern ein Fach im Kleiderschrank, neben dem Arm steht dessen Tür offen"),
     "daneben": ("links", 0.0, "am Tisch tritt jemand links neben ihn und geht wieder: So lange darf der Arm dort nicht schwenken"),
+    "hilfe": ("links", 0.0, "das Hilfsprogramm „python3 -m homemy_l2 fahrt tisch“, davor ein gespielter Mensch mit Maßband"),
+    "hilfe_stoerung": ("links", 0.0, "dasselbe, und er stört: Netzwerkkabel ab, Not-Halt"),
+    "hilfe_daneben": ("links", 0.0, "dasselbe, und er tritt am Tisch viermal neben HomeMY"),
+    "hilfe_schrank": ("rechts", 0.0, "dasselbe am Kleiderschrank mit einer offenen Tür, danach jedes Mal in die Küche"),
 }
+HILFE = {"hilfe": ("attrappe", "schief", "weit"), "hilfe_stoerung": ("kabel", "not-halt"), "hilfe_daneben": ("jemand",),
+         "hilfe_schrank": ("schrank",)}             # welche Reihen des Programms
+TUERBLATT = 5.585                   # m, bis dorthin ragt in der Küche die offene Tür
+TURM = 0.14, 0.175                  # m von der Robotermitte bis zur Vorderseite des Turms, und seine halbe Breite
+MARKEN = {"10 cm links": 0.10, "10 cm rechts": -0.10}      # m neben der Mitte des Turms, von dort misst der Mensch
 MENSCH = dict(zuhause="zuhause_2", steht=[5.0, 1.36, 0.0])                  # er kommt durch die Küchentür
 DANEBEN = [5.77, 1.65]              # m, dort bleibt er stehen, 70 cm links neben der Mitte des Roboters
 STUHL = MITTE - 0.21, KANTE - 0.05                                          # m, seine Ecke; er ist 0,42 m breit und tief
@@ -173,17 +184,136 @@ def arm_fragt(f):
     pruefe("der Arm hört etwas Falsches", abs(kante.x - ab) < 0.015 and abs(kante.z - BODEN) < 0.005 and tuer - 0.04 < rechts <= tuer)
 
 
-def tisch(f, args):
-    """Tritt an die Stelle von fahrt.raum."""
-    rek = f.rek
-    arm, neben, _ = FAELLE[args.fall]
-    f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
+def eingeschaltet(f):
+    f.bis(lambda: f.rek.zustand and "mission" in f.status, 60, "Software läuft")
     fahrt.vorrang(f.node.context.get_domain_id())
     f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
     f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, "Navigation bereit")
     f.warte(2.0)
     fahrt.riegel_freigeben(f)
-    rek.beginnen()
+    f.rek.beginnen()
+
+
+def am_bildschirm(f, befehl, antwort, dabei, frist):
+    """Startet ein Hilfsprogramm in einem Terminal und spielt den Menschen davor. antwort: was er auf eine Frage tippt, dabei: was er auf
+    eine Zeile hin tippt, None: nichts. Gibt den Rückgabewert des Programms zurück."""
+    bildschirm, anschluss = pty.openpty()
+    programm = subprocess.Popen([sys.executable, "-m", "homemy_l2", *befehl], stdin=anschluss, stdout=anschluss, stderr=anschluss, start_new_session=True,
+                                env=dict(os.environ, ROS_DOMAIN_ID=str(f.node.context.get_domain_id())))
+    os.close(anschluss)
+    os.set_blocking(bildschirm, False)
+    offen, ende, laeuft = "", time.monotonic() + frist, True
+    try:
+        while laeuft:
+            laeuft = programm.poll() is None                                # auch was es zuletzt sagt, wird noch gelesen
+            f.warte(0.05)
+            pruefe(f"Berührung mit {f.rek.zustand['touched']}", not f.rek.zustand["touched"])
+            pruefe(f"das Hilfsprogramm ist nach {frist:.0f} s nicht fertig", time.monotonic() < ende)
+            try:
+                offen += os.read(bildschirm, 65536).decode(errors="replace").replace("\r", "").replace("\a", "")
+            except (BlockingIOError, OSError):                              # gerade nichts, oder zu Ende
+                continue
+            *zeilen, offen = offen.split("\n")
+            for zeile in filter(None, map(str.strip, zeilen)):
+                f.rek.ereignis(f"Bildschirm: {zeile}", quelle="L2")
+                if (getippt := dabei(zeile)) is not None:
+                    f.warte(0.3)
+                    os.write(bildschirm, f"{getippt}\n".encode())
+            if offen.startswith("  ?  "):
+                pruefe(f"darauf weiß der gespielte Mensch keine Antwort: {offen}", "Bitte nur die Zahl" not in offen and "Es müssen" not in offen)
+                getippt, offen = antwort(offen), ""
+                f.warte(0.5)
+                os.write(bildschirm, f"{getippt}\n".encode())
+    finally:
+        if programm.poll() is None:
+            programm.terminate()
+            programm.wait(20)
+        os.close(bildschirm)
+    return programm.returncode
+
+
+class Mensch:
+    """Tut, was das Hilfsprogramm verlangt, und misst am Tisch nach. An der Attrappe hält er HomeMY einmal mit Enter an."""
+
+    DA = MENSCH["steht"][:2]                                                # dort wartet er, von dort geht er 70 cm neben HomeMYs Mitte
+    WEGE = {"links neben": [[5.39, 1.2], [5.56, 1.65]], "schräg links": [[5.66, 1.3]], "rechts neben": [[5.4, 0.95], [6.94, 0.95], [6.94, 1.65]],
+            "schräg rechts": [[5.4, 0.95], [6.84, 0.95], [6.84, 1.3]]}
+
+    def __init__(self, f, fall):
+        self.f, self.angehalten, self.weg = f, fall != "hilfe", []
+        # Dorthin legt er in der App das Fahrziel: Der Platz für den Arm, 31 cm neben HomeMYs Mitte, muss auf der Fläche liegen.
+        self.raum, self.davor = ("schlafzimmer", MITTE - SCHULTER) if "schrank" in fall else ("kueche", MITTE + 0.10)
+        self.leute, self.schalter = fahrt.Begegnungen(f, [], {}), fahrt.Nothalt(f, ["schalter"])
+        self.schalter.art = self.schalter.ARTEN["schalter"]                 # der des Prototyps nimmt nur den Motoren den Strom
+
+    def antwortet(self, frage):
+        ab, schief, _ = vor_der_kante(self.f)
+        schief = math.radians(schief)
+        if "Zu welchem Fahrziel" in frage:
+            return "" if 0.70 < ab - 0.20 < 1.05 else self.legt_fahrziel_an()
+        if "gerade nach vorn" in frage:
+            return f"{100 * (ab / math.cos(schief) - 0.20 + 0.02):.0f}"     # er vermisst sich um 2 cm
+        for marke, wo in MARKEN.items():
+            if marke in frage:
+                return f"{100 * (ab - TURM[0] * math.cos(schief) + wo * math.sin(schief)):.1f}".replace(".", ",")
+        if "Miss vom Turm waagrecht" in frage:                              # links neben ihm ragt das offene Türblatt der Küche herein
+            return f"{100 * (self.f.rek.zustand['x'] - TUERBLATT - TURM[1]):.1f}".replace(".", ",")
+        return ("ja" if any(worte in frage for worte in ("(ja)", "Liegt die Stelle", "binnen einer Sekunde")) else f"{100 * GESAGT:.0f}" if "Wie hoch" in frage
+                else "kü" if "Zimmer" in frage else "")
+
+    def legt_fahrziel_an(self):
+        """In der App, 80 cm vom Sockel bis zur Kante. Gibt den Namen des Raums zurück."""
+        karte = self.f.status["raeume"]["semantic_map"]
+        raum = next(dict(raum) for raum in karte["rooms"] if raum["id"] == self.raum)
+        x, y = self.f.zu_karte(self.davor, KANTE - 1.00 + 0.09)             # dorthin soll die Mitte zwischen den Rädern
+        raum["navigation_goal"] = {"x": round(x, 3), "y": round(y, 3), "yaw": round(math.pi / 2 - self.f.start_karte[2], 4)}
+        self.f.befehl("raeume", command="upsert_room", map_fingerprint=karte["map_ref"]["fingerprint"], base_revision=karte["revision"],
+                      room={k: raum[k] for k in ("id", "name", "color", "polygon", "navigation_goal")})
+        self.f.rek.ereignis(f"Der Mensch legt in der App das Fahrziel von {raum['name']} vor die Kante.", quelle="Prüfung")
+        self.f.warte(2.0)
+        return raum["name"]
+
+    def liest(self, zeile):
+        """Was er auf eine Zeile hin tut. Gibt zurück, was er tippt, None: nichts."""
+        if "kriecht" in zeile and not self.angehalten:
+            self.angehalten = True
+            return ""
+        if zeile.startswith(">>>"):
+            self.f.warte(0.5)
+            for worte, tut in (("Zieh jetzt", lambda: self.kabel(signal.SIGSTOP)), ("Steck das Kabel", lambda: self.kabel(signal.SIGCONT)),
+                               ("Drück jetzt", lambda: self.schalter.setzen("motor_power", False)),
+                               ("Lös den", lambda: self.schalter.setzen("motor_power", True)),
+                               ("Geh wieder", lambda: self.geht([*self.weg[-2::-1], self.DA])),
+                               *(("Stell dich " + wo, lambda weg=weg: self.geht(weg)) for wo, weg in self.WEGE.items())):
+                if worte in zeile:
+                    tut()
+        return None
+
+    def geht(self, weg):
+        self.weg = weg
+        self.leute.losschicken(fahrt.mensch("daneben"), weg, 0.0)
+
+    def kabel(self, wie):
+        for p in fahrt.programme(self.f.node.context.get_domain_id(), ["sim_l2"]):
+            os.kill(int(p.name), wie)
+
+
+def hilfe(f, args):
+    """Tritt an die Stelle von fahrt.raum: Das Hilfsprogramm gibt die Aufträge, der Mensch sagt ja und misst."""
+    eingeschaltet(f)
+    datei, person, reihen = Path(f.stack["storage"]) / "fahrt.jsonl", Mensch(f, args.fall), HILFE[args.fall]
+    befehl = ["fahrt", "tisch", "--nur", *reihen, "--mal", "2", "--arm", FAELLE[args.fall][0], "--datei", str(datei)]
+    zurueck = am_bildschirm(f, befehl, person.antwortet, person.liest, 1200)
+    fertig = [json.loads(zeile) for zeile in datei.read_text().splitlines()]
+    pruefe(f"nicht bestanden, Rückgabe {zurueck}: {fertig}",
+           zurueck == 0 and len(fertig) == len(reihen) and all(reihe["ok"] for reihe in fertig) and person.angehalten)
+
+
+def tisch(f, args):
+    """Tritt an die Stelle von fahrt.raum."""
+    rek = f.rek
+    arm, neben, _ = FAELLE[args.fall]
+    eingeschaltet(f)
     a = Auftrag(f)
     f.warte(1.0)
     a.aktiv = True
@@ -207,7 +337,7 @@ def tisch(f, args):
     getan = []
 
     def stoere():
-        kriecht = a.zustand == "creeps to the table" and vor_der_kante(f)[0] < 0.42
+        kriecht = a.zustand.startswith("creeps to the table") and vor_der_kante(f)[0] < 0.42
         if kriecht and not getan and args.fall == "nothalt":
             getan.append(rek.ereignis("Not-Halt gedrückt. Der Auftrag endet."))
             set_parameter(f.stack, "lifecycle_bridge", "estop_pressed", True)
@@ -277,7 +407,7 @@ def main():
     p.add_argument("--danach", default="kueche", help="Raum, zu dem er danach fährt")
     args = p.parse_args()
     vorher = fahrt.json.loads
-    if args.fall == "schrank":
+    if "schrank" in args.fall:
         global KANTE, MITTE
         KANTE, MITTE = SCHRANK
 
@@ -289,14 +419,14 @@ def main():
             if args.fall == "eingeschoben":
                 d["bodies"].append({"name": "Stuhl davor", "farbe": "#c9a06b", "stuhl": [*STUHL, "s"]})
             for moebel in d["bodies"]:
-                if args.fall == "schrank" and moebel["name"] == "Kleiderschrank":
+                if "schrank" in args.fall and moebel["name"] == "Kleiderschrank":
                     moebel["boxes"] = schrank()
         return d
     fahrt.json.loads = eingerichtet
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # sonst liefe die Robotersoftware ohne uns weiter
-    fahrt.raum = lambda f, _: tisch(f, args)
+    fahrt.raum = lambda f, _: (hilfe if args.fall in HILFE else tisch)(f, args)
     sys.argv = ["fahrt.py", "raum", "--l2", "--zuhause", "zuhause_2", "--lager", args.lager, "--kennung", args.kennung or f"tisch_{args.fall}",
-                *(["--start", args.start] if args.start else []), *(["--menschen", "daneben"] if args.fall == "daneben" else [])]
+                *(["--start", args.start] if args.start else []), *(["--menschen", "daneben"] if args.fall in ("daneben", "hilfe_daneben") else [])]
     return fahrt.main()
 
 

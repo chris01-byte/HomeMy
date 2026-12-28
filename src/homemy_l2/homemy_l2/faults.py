@@ -11,6 +11,7 @@ Zweite Hälfte: die ganze Kette, und der Roboter hilft sich selbst.
 import math
 import select
 import sys
+import termios
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -153,7 +154,19 @@ class Person:
 
     def typed(self):
         """Die Zeile, die gerade eingetippt wurde, ohne darauf zu warten. None: noch keine."""
-        return sys.stdin.readline().strip().lower() if select.select([sys.stdin], [], [], 0)[0] else None
+        if not select.select([sys.stdin], [], [], 0)[0]:
+            return None
+        if not (line := sys.stdin.readline()):
+            raise KeyboardInterrupt                 # das Terminal ist zu: Es kann niemand mehr antworten oder anhalten
+        return line.strip().lower()
+
+    def forget(self):
+        """Was schon getippt ist, auch eine angefangene Zeile, ist keine Antwort auf die nächste Frage und erst recht kein „ja“."""
+        if sys.stdin.isatty():
+            termios.tcflush(sys.stdin, termios.TCIFLUSH)
+        for _ in range(100):                        # nicht endlos: Vielleicht tippt jemand immer weiter
+            if self.typed() is None:
+                break
 
 
 def in_words(said):
