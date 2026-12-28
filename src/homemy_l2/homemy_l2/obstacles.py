@@ -36,8 +36,6 @@ class FilterLimits:
     memory: float = 2.5             # s an obstacle is kept; thin ones are missing in the clouds for up to 2.4 s
     # A beam that hits an edge with one part and what is behind it with the other may measure a point in the air. 0 switches these off.
     beside_body: float = 1.0        # degrees beside the fixed body; a ray that passes it closer does not count. There is one every 0.64
-    beside_arms: float = 1.3        # degrees, the same for arms and held object: two rays. The hanging arm is only 25 cm from the L2,
-                                    # and 2.5 cm around it hid a post behind it: the bottle in the other hand touched it (2026-12-28)
     lonely: int = 5                 # points of the memory in a cell and those around it that make an obstacle
 
 
@@ -80,13 +78,12 @@ def outside(points, shapes, margin):
     return keep
 
 
-def larger(shapes, eye, more, degrees=0.0):
-    """The shapes with so much more around them, in m and in degrees as the L2 sees them, but never so much that they reach the L2: the
-    tower front is right behind it."""
+def larger(shapes, eye, more):
+    """The shapes with so much more around them, but never so much that they reach the L2: the tower front is right behind it."""
     found = []
     for s in shapes:
         if not s.inside(eye[None])[0]:
-            around = min(more + math.radians(degrees) * math.dist(s.centre, eye), 0.8 * float(s.distance(eye[None])[0]))
+            around = min(more, 0.8 * float(s.distance(eye[None])[0]))
             found.append(Shape(s.kind, s.rotation, s.centre, s.size + around * (2 if s.kind == "box" else np.array([1, 2]))))
     return found
 
@@ -448,9 +445,7 @@ SEEN_SHARE = 0.5                # of the outer corners of arm and object that mu
 def seen_turns(fixed, moving, pose):
     """How far to the left and right the L2 sees the way of the arms (rad): up to there, "free" means free.
 
-    Beside the robot its own tower and arms hide the obstacles, although an arm in front would reach them. Without the margin of
-    ``beside_arms``: a raised arm with it showed its way at 8 degrees for a moment, then not up to 20, and the robot no longer turned left
-    with a bottle in the right hand (virtual drives, 2026-12-28).
+    Beside the robot its own tower and arms hide the obstacles, although an arm in front would reach them.
     """
     eye, axis = pose.position + SCAN_HEIGHT * pose.rotation[:, 2], pose.rotation[:, 2]
     outer, arm = [], []                             # corners, and on which side of the robot their arm is
@@ -512,7 +507,6 @@ class ObstacleFilter:
     def __init__(self, robot, limits=None, seed=0, pose=None):
         self.robot, self.limits, self.pose = robot, limits or FilterLimits(), pose or Pose.mounted()
         self.outline, self.watch_rear = robot.outline(), True
-        self.arms = None, None                      # as they were last, and the same with what is hidden beside them
         self.horizon = horizon(robot, self.pose, self.limits.beside_body)
         self.rng = np.random.default_rng(seed)
         self.view = None, (0.0, 0.0)
@@ -600,18 +594,12 @@ class ObstacleFilter:
             keep[near] = ~own
         return keep
 
-    def _past_the_outline(self, points, moving):
-        """Mask of the points whose ray passes the robot itself with all of its beam.
-
-        A beam that hits the edge of the tower with one part and the post of a door beside it with the other measures something in
-        between: a point in the air right beside the robot. In a narrow door two of those were enough to stop it (simulation, 2026-12-27).
-        """
-        if self.arms[0] is not moving:              # once for every cloud
-            self.arms = moving, Solids(larger(moving, self.horizon.eye, 0.0, self.limits.beside_arms))
+    def _past_the_robot(self, points, moving):
+        """Mask of the points before which there is nothing of the robot itself, neither body nor arms."""
         past = self.horizon.clear(points)
         way = points[past] - self.horizon.eye
         far = np.linalg.norm(way, axis=1)
-        past[past] = self.arms[1].cast(np.broadcast_to(self.horizon.eye, way.shape), way / far[:, None]) > far
+        past[past] = Solids(moving).cast(np.broadcast_to(self.horizon.eye, way.shape), way / far[:, None]) > far
         return past
 
     def _remember(self, obstacles, weights, stamp, where, lost):
@@ -640,7 +628,7 @@ class ObstacleFilter:
         _, one, cell = np.unique(codes(points, limits.voxel), return_index=True, return_inverse=True)
         middles, half = (np.floor(points[one] / limits.voxel) + 0.5) * limits.voxel, limits.voxel / 2 * np.eye(3)
         places = np.concatenate([middles, *(middles + side for side in (*half, *-half))])
-        seen = self._past_the_outline(places, moving).reshape(7, -1).all(axis=0)[cell]
+        seen = self._past_the_robot(places, moving).reshape(7, -1).all(axis=0)[cell]
         for shapes, margin in ((fixed, limits.body_margin), (moving, limits.arm_margin)):
             seen[seen] = outside(points[seen], shapes, margin)
             seen[seen] = self._not_own(points[seen], shapes, margin)
@@ -811,7 +799,10 @@ class ObstacleFilter:
         rest = points[off_body & off_arms]
         rest = rest[self._not_own(rest, self.robot.fixed(), limits.body_margin)]
         rest = rest[self._not_own(rest, moving, limits.arm_margin)]
-        rest = rest[self._past_the_outline(rest, moving)]
+        # A beam that hits the edge of the tower with one part and the post of a door beside it with the other measures something in
+        # between, right beside the robot. In a narrow door two such points were enough to stop it (simulation, 2026-12-27). Beside the
+        # arms that made no difference, but what was dropped there was missing: the bottle touched a post and a board (2026-12-28).
+        rest = rest[self.horizon.clear(rest)]
 
         plane = fit_floor(rest, limits, self.rng)
         seen = plane is not None

@@ -11,12 +11,14 @@ With every second ray beside an edge in the air, 21 of 51 virtual drives failed,
 ## Decision
 
 1. **A point counts only if a ray beside it confirms it** (driver, `apart: 0.06`): that one ends no more than 6 cm nearer or further, or the next two are in a straight line with it, as on a worktop that the rays graze.
-2. **A ray that passes the robot itself too closely does not count** (filter): by less than 1 degree at the fixed body (`beside_body`), by less than 1.3 degrees at arms and held object (`beside_arms`). Those are the two rays that an edge can spoil. A place counts as seen only if its whole cell of 5 cm is; else what stood there is remembered.
+2. **A ray that passes the fixed body of the robot by less than 1 degree does not count** (filter, `beside_body`). Those are the rays that its edge can spoil. A place counts as seen only if its whole cell of 5 cm is; else what stood there is remembered.
 3. **An obstacle needs 5 points** of the last 2.5 s in its cell and those around it (filter, `lonely`). A pole of 2 cm gets 8 from 3 m away.
 4. **Every test, every virtual drive, and the whole simulation have the rough L2 from now on:** each of the two rays beside every edge ends in the air half of the time. That is as bad as it can be with a beam as wide as two rays are apart.
 5. **`python3 -m homemy_l2 messen luft` counts them on the real one** in commissioning stage D2.
 
-Not selected: a margin of some centimetres around the fixed body (the tower front is 1.5 cm behind the L2, it would have hidden the edge of a table right beside the robot) or around the arms. For half a day the arms had one of 2.5 cm. The hanging arm is only 25 cm from the L2, so that was 6 degrees. A post 40 cm beside the robot disappeared behind it, and when the robot turned with a bottle in the other hand, the bottle touched the post in 3 of 8 drives. Also not: two confirming rays instead of one (a door handle or the edge of a table top would be lost from 1.5 m on), and more points for the stop zones (every stop would come later).
+Not selected: a margin of some centimetres around the fixed body (the tower front is 1.5 cm behind the L2, it would have hidden the edge of a table right beside the robot), two confirming rays instead of one (a door handle or the edge of a table top would be lost from 1.5 m on), and more points for the stop zones (every stop would come later).
+
+**Also not selected, after half a day in the program: the same margin beside arms and held object.** With 2.5 cm, 6 degrees beside the hanging arm, a post 40 cm beside the robot disappeared, and the bottle in the other hand touched it in 3 of 8 turns. With 1.3 degrees the edge of a board beside a raised arm lost most of its points, and the gripper touched it once in 640 random drives. In the calculation how far the L2 sees the way of the arms it made the robot refuse a third of all orders to turn. And it helped nothing: without it a home has as few false obstacles, and every drive passes.
 
 ## Evidence
 
@@ -46,7 +48,7 @@ No interface changes. `/l2/points` lacks the points that no ray confirms. The fi
 - Right beside its own outline the robot sees less. What comes there was seen a little further out before, and is remembered.
 - With twice the noise (2 cm, what Unitree allows) and points in the air, 27 of 28 virtual drives pass and no more false obstacles are left. Only a door handle half a metre ahead is not seen reliably any more, and that was so before.
 - With brakes half as strong as they have to be and without the speed governor it now tries a second time in front of a hidden post, comes as close as the first time, and then calls for a person. With normal brakes it keeps 10 cm, as before.
-- Way back, each on its own in `l2.yaml`: `apart: 100.0`, and `0` for `beside_body`, `beside_arms`, and `lonely`.
+- Way back, each on its own in `l2.yaml`: `apart: 100.0`, and `0` for `beside_body` and `lonely`.
 
 ## Validation
 

@@ -174,7 +174,7 @@ def test_held_bottle_is_hidden_only_while_that_arm_holds_it(holding):
     f = ObstacleFilter(CARRYING)
     for i in range(3):
         found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
-        r = f.process(sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found])), CARRY, 0.0, holding)
+        r = f.process(sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found])), CARRY, 0.0, holding, i * 0.115)
         assert (len(r.obstacles) == 0) == (holding == ("rechts",))
 
 
@@ -353,7 +353,7 @@ def test_what_is_half_hidden_by_the_robot_is_not_forgotten():
     """A cell counts as seen only if all of it is. The middle of a post behind a held bottle was in view, the post itself was not."""
     f, moving = ObstacleFilter(ROBOT), ROBOT.moving(HANGING, 0.0)
     places = np.column_stack([np.linspace(-0.10, 0.60, 141), np.full(141, 0.45), np.full(141, 0.50)])       # beside the left arm
-    seen, middle = f._can_see(places, moving), f._past_the_outline(places, moving)
+    seen, middle = f._can_see(places, moving), f._past_the_robot(places, moving)
     assert seen.any() and not seen.all() and (middle | ~seen).all() and 3 <= (middle & ~seen).sum() <= 14   # a few cm at the edge
 
 
@@ -514,14 +514,14 @@ def test_strays_of_a_wall_do_not_come_closer_but_a_post_in_front_of_it_stays():
 
 
 @pytest.mark.parametrize("away", [0.25, 0.6])
-def test_two_rays_beside_an_arm_do_not_count_but_the_fourth_does(away):
-    """In centimetres the margin was 6 degrees wide beside the hanging arm, which is only 25 cm from the L2. It hid a post behind the arm,
-    and the bottle in the other hand touched it while the robot turned (virtual drive, 2026-12-28)."""
+def test_what_the_l2_sees_right_beside_an_arm_counts(away):
+    """With a margin there, posts behind the hanging arm and the edge of a board beside a raised one were missing. The bottle in the hand
+    touched both while the robot turned (virtual drives, 2026-12-28)."""
     f = ObstacleFilter(ROBOT)
     arm = Shape("cylinder", np.eye(3), f.horizon.eye + [away, 0.0, 0.0], np.array([0.03, 0.4]))
-    beside = math.asin(0.03 / away) + np.radians([0.6, 1.2, 2.5])
-    behind = f.horizon.eye + np.column_stack([np.cos(beside), np.sin(beside), np.zeros(3)])
-    assert f._past_the_outline(behind, [arm]).tolist() == [False, False, True]
+    aside = math.asin(0.03 / away) + np.radians([-0.6, 0.3, 1.0])
+    behind = f.horizon.eye + np.column_stack([np.cos(aside), np.sin(aside), np.zeros(3)])
+    assert f._past_the_robot(behind, [arm]).tolist() == [False, True, True]
 
 
 @pytest.mark.parametrize("least", (0, 5))

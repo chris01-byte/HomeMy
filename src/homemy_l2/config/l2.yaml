@@ -71,7 +71,6 @@ l2_filter:
     # A beam that hits an edge with one part and what is behind it with the other may measure a point in the air, for example
     # between the tower and the post of a door. 0 switches each of these off (docs/decisions/2026-12-28-points-in-the-air-l2.md).
     beside_body: 1.0            # degrees beside the fixed body; a ray that passes it closer does not count
-    beside_arms: 1.3            # degrees, the same for arms and held object: two rays
     lonely: 5                   # points of the memory in a cell and those around it that make an obstacle
 
 table_edge:

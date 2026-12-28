@@ -105,9 +105,9 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
   tested with a 5 cm cube and a 4 cm platform, while a 2 cm carpet stays floor.
 - An obstacle needs 5 points of the last 2.5 s in its cell and those around it (`lonely`), and below 8 cm three close together in
   one cloud. Stray points right in front of a well visible surface are dropped.
-- **Rays that hit the robot itself or pass it too closely do not count:** less than 1 degree beside the fixed body (`beside_body`),
-  less than 1.3 degrees, two rays, beside arms and held object (`beside_arms`). Beams that grazed the tower and hit the post beside it stopped the
-  robot in a narrow door, once the simulated L2 was as rough as a real one may be. What stands in that strip is remembered.
+- **Rays that hit the robot itself or pass its fixed body by less than 1 degree do not count** (`beside_body`). Beams that grazed the
+  tower and hit the post beside it stopped the robot in a narrow door, once the simulated L2 was as rough as a real one may be. What
+  stands in that strip is remembered. Beside arms and held object every point counts: a margin there helped nothing and hid posts.
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
