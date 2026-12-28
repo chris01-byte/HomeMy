@@ -513,6 +513,17 @@ def test_strays_of_a_wall_do_not_come_closer_but_a_post_in_front_of_it_stays():
     assert len(ahead) >= 10 and points[points[:, 0] > 0.9][:, 0].min() > 0.975
 
 
+@pytest.mark.parametrize("away", [0.25, 0.6])
+def test_two_rays_beside_an_arm_do_not_count_but_the_fourth_does(away):
+    """In centimetres the margin was 6 degrees wide beside the hanging arm, which is only 25 cm from the L2. It hid a post behind the arm,
+    and the bottle in the other hand touched it while the robot turned (virtual drive, 2026-12-28)."""
+    f = ObstacleFilter(ROBOT)
+    arm = Shape("cylinder", np.eye(3), f.horizon.eye + [away, 0.0, 0.0], np.array([0.03, 0.4]))
+    beside = math.asin(0.03 / away) + np.radians([0.6, 1.2, 2.5])
+    behind = f.horizon.eye + np.column_stack([np.cos(beside), np.sin(beside), np.zeros(3)])
+    assert f._past_the_outline(behind, [arm]).tolist() == [False, False, True]
+
+
 @pytest.mark.parametrize("least", (0, 5))
 def test_the_quick_way_to_find_strays_is_the_same_as_going_from_cell_to_cell(least):
     """Every cell of a dense block has neighbours on both sides, and one of them alone may decide about it."""

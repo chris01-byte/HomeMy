@@ -36,7 +36,8 @@ class FilterLimits:
     memory: float = 2.5             # s an obstacle is kept; thin ones are missing in the clouds for up to 2.4 s
     # A beam that hits an edge with one part and what is behind it with the other may measure a point in the air. 0 switches these off.
     beside_body: float = 1.0        # degrees beside the fixed body; a ray that passes it closer does not count. There is one every 0.64
-    beside_arms: float = 0.025      # m, the same for arms and held object, which are never exactly where they say
+    beside_arms: float = 1.3        # degrees, the same for arms and held object: two rays. The hanging arm is only 25 cm from the L2,
+                                    # and 2.5 cm around it hid a post behind it: the bottle in the other hand touched it (2026-12-28)
     lonely: int = 5                 # points of the memory in a cell and those around it that make an obstacle
 
 
@@ -79,12 +80,13 @@ def outside(points, shapes, margin):
     return keep
 
 
-def larger(shapes, eye, more):
-    """The shapes with so much more around them, but never so much that they reach the L2: the tower front is right behind it."""
+def larger(shapes, eye, more, degrees=0.0):
+    """The shapes with so much more around them, in m and in degrees as the L2 sees them, but never so much that they reach the L2: the
+    tower front is right behind it."""
     found = []
     for s in shapes:
         if not s.inside(eye[None])[0]:
-            around = min(more, 0.8 * float(s.distance(eye[None])[0]))
+            around = min(more + math.radians(degrees) * math.dist(s.centre, eye), 0.8 * float(s.distance(eye[None])[0]))
             found.append(Shape(s.kind, s.rotation, s.centre, s.size + around * (2 if s.kind == "box" else np.array([1, 2]))))
     return found
 
@@ -446,7 +448,7 @@ SEEN_SHARE = 0.5                # of the outer corners of arm and object that mu
 def seen_turns(fixed, moving, pose, beside=0.0):
     """How far to the left and right the L2 sees the way of the arms (rad): up to there, "free" means free.
 
-    Beside the robot its own tower and arms hide the obstacles, although an arm in front would reach them. beside: m around the arms.
+    Beside the robot its own tower and arms hide the obstacles, although an arm in front would reach them. beside: degrees around the arms.
     """
     eye, axis = pose.position + SCAN_HEIGHT * pose.rotation[:, 2], pose.rotation[:, 2]
     outer, arm = [], []                             # corners, and on which side of the robot their arm is
@@ -458,7 +460,7 @@ def seen_turns(fixed, moving, pose, beside=0.0):
     outer = np.vstack(outer) if outer else np.empty((0, 3))
     if not len(outer):
         return LOOK_ROUND, LOOK_ROUND
-    own = Solids([s for s in fixed if not s.inside(eye[None])[0]] + larger(moving, eye, beside))
+    own = Solids([s for s in fixed if not s.inside(eye[None])[0]] + larger(moving, eye, 0.0, beside))
     angles = np.arange(TURN_STEP, LOOK_ROUND + 1e-9, TURN_STEP)
     found = []
     for side in (1, -1):
@@ -603,7 +605,7 @@ class ObstacleFilter:
         between: a point in the air right beside the robot. In a narrow door two of those were enough to stop it (simulation, 2026-12-27).
         """
         if self.arms[0] is not moving:              # once for every cloud
-            self.arms = moving, Solids(larger(moving, self.horizon.eye, self.limits.beside_arms))
+            self.arms = moving, Solids(larger(moving, self.horizon.eye, 0.0, self.limits.beside_arms))
         past = self.horizon.clear(points)
         way = points[past] - self.horizon.eye
         far = np.linalg.norm(way, axis=1)
