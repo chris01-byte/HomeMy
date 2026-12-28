@@ -80,7 +80,7 @@ All three events need an acknowledgement. The discharge resistors alone (11 kΩ)
 
 | Name | Type | Direction |
 |---|---|---|
-| `/homemy/arms_free`, or one topic per arm (`arm/frei` in the namespace of each arm; parameter `arms_free_topics` of `pmu_bridge` lists them) | `std_msgs/Bool`, 10 Hz and on change | arms → `pmu_bridge` → service |
+| `/arm/frei` of the one arm so far; a second arm gets a namespace of its own, and the parameter `arms_free_topics` of `pmu_bridge` then lists both | `std_msgs/Bool`, 10 Hz and on change | arms → `pmu_bridge` → service |
 | `/pmu/status`, value `drive_power`: `on`, `off` or empty (not known) | additionally on change | PMU → robot software |
 | `/pmu/status`, value `hold`: `none`, `covered`, `holding` or empty | the same | PMU → robot software |
 | `/pmu/drive_stop_now` | `std_srvs/Trigger` | robot software → PMU |
@@ -117,7 +117,7 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 - **Force:** the motors limit it themselves (`limit_torque`: J1 3, J2 20, J3 6, J4 6, J5 3, J6 3 Nm). That is about 20 to 30 N at the gripper, 67 N at 0.3 m from J2, more between two links. That a real motor keeps to it is not measured.
 - **After a restart:** the guard finds motors that still hold and goes on holding without a jump; not tested for a restart of the whole computer. `arm/freigeben` with false lowers the arm in 10 s, at most 40 s. No program connects PARK_ARMS with it yet.
 - **Over a table or in a shelf** the arm comes to rest there (`liegt_auf`): almost its whole weight lies on the surface, the motors only brake, and ARMS_PARKED does not come. HOLDING then lasts until somebody helps or the time is over. It should stay there without power as well, as long as neither the robot nor the surface moves; hanging half over an edge it can slip. Once a test on the real arm has shown both, `liegt_auf` counts as parked in HOLDING.
-- **When an arm calls itself free** (`contracts/frei.md` in the arm repository, commit `4178029`; simulation only, HomeMy takes it in with a later version of the arm): on a path it has announced and wherever it rests, with at least 1 cm of air around it, and while its motors are off. Never while it moves in on something, grasps, lifts, puts down, lowers itself or lies on something. In ten runs it never called itself free with less than 10 mm of air; 24 planted faults are noticed.
+- **When an arm calls itself free** (`contracts/frei.md` in the arm repository, bound into HomeMy since 2026-12-28; simulation only): on a path it has announced and wherever it rests, with at least 1 cm of air around it, and while its motors are off. Never while it moves in on something, grasps, lifts, puts down, lowers itself or lies on something. In ten runs it never called itself free with less than 10 mm of air; 24 planted faults are noticed.
 - **Until the PMU knows, at most 0.2 s, an arm that moves in goes 4 mm at most** (straight paths, 0.2 m/s² at most): less than the air it has.
 - **Whether it presses, an arm notices only from 90 % of the force its motors may use,** then it is no longer free. If somebody leans against a resting arm with less than that when the computer fails, the arm holds against it.
 
@@ -128,7 +128,7 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 1. RS00 and RS02, one at a time on a table and with 1 Nm at most, hold for 10 min without the bus, through ten short interruptions and with a silent program (guide part 2, 17.1; `tools/haltetest --lang` of the arm repository).
 2. A real joint whose bus falls silent in the middle of a motion stops, as in simulation.
 3. After a restart of the whole computer the arms are taken over without a jump and laid down. The program that connects PARK_ARMS with `arm/freigeben` does not exist yet (`../ros/motion-control.md`).
-4. Each arm reports whether it is free, and it has been tested that it never does so while it works. Built and tested in simulation; HomeMy still has to take in that version of the arm and to name its topic in `arms_free_topics`.
+4. Each arm reports whether it is free, and it has been tested that it never does so while it works. **Done in simulation on 2026-12-28;** `pmu_bridge` listens to `/arm/frei` by itself. The second arm still needs its namespace.
 5. Wheels and lift lose their voltage as assumed: measure it with the real lift converter, wheels at rest and turning.
 6. Then a supervised trial: robot on blocks, arms supported, computer switched off hard ten times, once for 10 min. It is also the first time that warm motors hold a real load; their temperature is noted before and after.
 
@@ -137,6 +137,7 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 - **Firmware core** (`test_app.c`): every row of the tables above, every fault of the switch at every point, parameter 0. 53 planted faults; 50 are noticed, the other three change nothing, because a second line catches the same. **Random runs** (`test_app 300`): 300 minutes of the real firmware with commands, crashes, restarts, emergency stops and faults of the switch in any order, 12.6 million checks from outside: never power for wheels and lift without a computer, never for arms that were not free, never without a new enable and its warning, and an open switch is open within 2.1 s.
 - **Service** (`test_local_api.py` with the simulated PMU): covered, not free, stale report, computer silent and back, a crash of `pmu_bridge` for longer than 4 s, DRIVE_STOP_NOW and a new enable.
 - **Whole chain with ROS** (`test_chain.py`, `test_the_whole_computer_dies`): service, bridge and manager are killed at once, and the test listens on the bus in their place. Free arms: HOLDING with wheels and lift off for as long as nobody comes back, then the arms go down, then LOCKED. Arms at work: everything off.
+- **With the real guard of the arm** (`arm_waechter`, arm repository `cc23988`; a trial on 2026-12-28 with simulated motors and PMU, each side with its own network settings): `/pmu/status` follows each change of `/arm/frei` within 0.3 s. If only the guard crashes, the arms no longer count as free after 0.6 s, and motion goes on. If the whole computer dies, a free arm keeps its power, and one at work loses it.
 - **Whole robot software with simulated motors** (drive session, `src/homemy_bringup/test/test_arms_hold_chain.py`), at 0.1 m/s. The computer dies, arms free: the wheels have no power after 0.55 s, HomeMY rolls 10 cm, the arms keep theirs. Arms at work: wheels after 0.55 s, arms after 0.58 s. The cable of one motor breaks: DRIVE_STOP_NOW, wheels without power after 0.4 s and 6 cm, the arms keep theirs; after the repair and a new enable HomeMY drives on.
 
 ## Way Back

@@ -76,7 +76,7 @@ Compare for equality only. The service reads the number from the log of the PMU,
 |---|---|---|
 | `/homemy/lifecycle/state` (in) | `std_msgs/String` | BOOTING, SELF_TEST, READY, READY_LIMITED, OPERATING, FAULT, SHUTTING_DOWN; at least 5 Hz |
 | `/homemy/motion_flags` (in) | `std_msgs/UInt8` | bit 0 no motion requested, bit 1 arms parked, bit 2 drives off |
-| `/homemy/arms_free` (in), or one topic per arm: parameter `arms_free_topics` | `std_msgs/Bool`, 10 Hz | every arm has clearance ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)) |
+| `/arm/frei` (in); with a second arm one topic each: parameter `arms_free_topics` | `std_msgs/Bool`, 10 Hz | every arm has clearance ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)) |
 | `/pmu/battery` | `sensor_msgs/BatteryState`, 5 Hz | voltage, current (ROS sign: negative while discharging; charge minus discharge), percentage (NaN while the capacity is not learned), charging status, design capacity 17.5 Ah |
 | `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits`, `uv_stage`, `temp_stage`, `current_stage`, `motion_bus_v`, `estop_seq` (above), `drive_power` and `hold` ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)). Who carries out which request: `motion-control.md` |
 | `/diagnostics` | `diagnostic_msgs/DiagnosticArray`, 1 Hz | the same as "homemy: PMU" |
