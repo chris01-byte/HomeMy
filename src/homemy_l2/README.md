@@ -128,13 +128,14 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 | `no_cloud`, `no_joint_state`, `bad_joint_state`, `floor_differs` | no |
 
 Checked against the real surfaces from the CAD and the arm meshes
-([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py), 2026-12-28, with points in the air): in 68 arm poses, 60 of them
-random, none of 10 206 points on the arms was left over. Table, worktop, wall shelf, wall cabinet,
+([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py), 2026-12-28): in 68 arm poses, 60 of them random, it
+recognises every one of 236 000 points on the arms. With points in the air beside every edge some are left in 13 poses. They would
+stop the robot in 5 of the random ones, never in the poses it drives in. Table, worktop, wall shelf, wall cabinet,
 drawer, chair and shoe keep at least two points in every single cloud from 2 m down to 2 cm, and most of them more than 20.
 
 Known limits:
 
-- Obstacles within 3 cm of the body or 5 cm of an arm are hidden, and what the L2 would only see right beside their outline.
+- Obstacles within 3 cm of the body or 5 cm of an arm are hidden, and what the L2 would only see right beside the outline of the body.
 - Up to 2 cm counts as floor.
 - **An object in the gripper** is hidden while the gripper reports `haelt: true`, in a room of
   9 x 9 cm from 8 cm below to 25 cm above the grasp point (`held` in the configuration, owner's
@@ -328,7 +329,7 @@ Measured on 2026-12-22 with the synthetic L2 on one 2.1 GHz Xeon core: 8.6 cloud
 6700 points, 250 IMU messages/s, 16 % of the core. In 10 s, the oldest point of a cloud was at
 most 125 ms old on arrival at a subscriber. The filter adds 14 % of the core, 27 % with 100 Hz joint states of
 both arms, and 18 ms; its obstacles are then at most 150 ms old. This was before it remembered
-obstacles: now it needs 33 ms per cloud on one core here, seldom more than 43 (2026-12-28, Ubuntu's numpy 1.26, recorded in a
+obstacles: now it needs 31 ms per cloud on one core here, seldom more than 42 (2026-12-28, Ubuntu's numpy 1.26, recorded in a
 corridor, a door, a room, and at a table), and one arrives every 115 ms. A newer numpy takes a quarter less.
 
 The household scenes and the robot model of the mounting study are available through
