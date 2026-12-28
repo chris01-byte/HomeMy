@@ -160,9 +160,10 @@ def test_command_line(on_network, tmp_path, capsys):
                    "--koerper", str(BODY_MODEL), "--einbau", str(tmp_path / "keiner"), "--datei", str(file)]
         assert main(["messen", "rauschen", "--abstand", "0.5", "--dauer", "1.5", *address]) == 0
         assert main(["messen", "rauschen", "--abstand", "1.5", "--dauer", "1", *address]) == 1
+        assert main(["messen", "luft", "--dauer", "3.2", "--lonely", "8", "--apart", "0.04", *address]) == 0
         assert main(["messen", "dauer", "--dauer", "1.5", *address]) == 0
     entries = [json.loads(line) for line in file.read_text().splitlines()]
-    assert [e["was"] for e in entries] == ["rauschen", "dauer"] and max(len(line) for line in file.read_text().splitlines()) < 1500
+    assert [e["was"] for e in entries] == ["rauschen", "luft", "dauer"] and max(len(line) for line in file.read_text().splitlines()) < 1500
     capsys.readouterr()
     assert main(["messen", "bericht", "--datei", str(file)]) == 0
     out = capsys.readouterr().out

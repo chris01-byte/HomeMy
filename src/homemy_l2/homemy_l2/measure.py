@@ -64,8 +64,8 @@ class Result:
         return all(good is not False for good, _ in self.lines)
 
 
-def record(link, seconds, wait, pose, every=False):
-    stream, clouds, ups = Stream(), [], []
+def record(link, seconds, wait, pose, every=False, apart=Limits().apart):
+    stream, clouds, ups = Stream(Limits(apart=apart)), [], []
     unsorted, raw = Stream(Limits(apart=math.inf)) if every else None, []
     end, started = time.monotonic() + wait, False
     while time.monotonic() < end:
@@ -116,9 +116,9 @@ def noise(recording, wall, pose, body):
         (None, f"Wand {1000 * off:+.0f} mm neben dem Maßband, {len(error) // len(recording.clouds)} Punkte je Messung.")])
 
 
-def _filtered(recording, body, memory):
+def _filtered(recording, body, memory, **limits):
     """[(Zeit, Ergebnis)] des Hindernisfilters für den stehenden Roboter."""
-    f = ObstacleFilter(RobotModel(body, None), FilterLimits(memory=memory))
+    f = ObstacleFilter(RobotModel(body, None), FilterLimits(memory=memory, **limits))
     if recording.up is not None:
         f.on_gravity(recording.up)
     return [(stamp, f.process(points, {}, 0.0, stamp=stamp)) for stamp, points in recording.clouds]
@@ -185,7 +185,7 @@ def _density(points, at, size=0.05):
     return total
 
 
-def air(recording, name, body, pose):
+def air(recording, name, body, pose, lonely=FilterLimits().lonely):
     """Punkte in der Luft neben Kanten, in einem möblierten Zimmer, in dem sich nichts bewegt.
 
     Was dort steht, trifft der L2 immer wieder. Ein Punkt in der Luft liegt jedes Mal woanders.
@@ -200,7 +200,7 @@ def air(recording, name, body, pose):
     near = every[np.linalg.norm(every - eye, axis=1) < 4.0]
     raw = float(nothing_there(near).sum()) / len(recording.every)
     begin, false = recording.clouds[0][0] + FilterLimits().memory, []
-    for stamp, result in _filtered(recording, body, FilterLimits().memory):
+    for stamp, result in _filtered(recording, body, FilterLimits().memory, lonely=lonely):
         if stamp >= begin:
             # Der Filter gibt Höhen über dem gemessenen Boden an; der weicht höchstens um eine halbe Zelle ab.
             false.append(int(nothing_there(result.obstacles).sum()) if len(result.obstacles) else 0)
