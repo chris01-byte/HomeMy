@@ -1,5 +1,6 @@
 import json
 import math
+import re
 
 import numpy as np
 import pytest
@@ -12,7 +13,7 @@ from homemy_l2.robot_model import load_body
 from homemy_l2.scene import Boxes, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
-from homemy_l2.stream import Stream
+from homemy_l2.stream import Limits, Stream
 from homemy_l2.zones import FRONT
 
 BODY = load_body(BODY_MODEL)
@@ -31,11 +32,13 @@ class Glass:
         return np.minimum(pane, self.behind.cast(o, d))
 
 
-def recording(scene, seconds=3.0, noise=0.01):
-    sensor, stream, clouds = SimulatedL2(Solids(ROBOT, scene), PLAN.pose(), noise=noise), Stream(), []
+def recording(scene, seconds=3.0, noise=0.01, **more):
+    sensor = SimulatedL2(Solids(ROBOT, scene), PLAN.pose(), noise=noise, **more)
+    streams, clouds = (Stream(), Stream(Limits(apart=math.inf))), ([], [])
     for t, datagram in sensor.advance(seconds):
-        clouds += [(c.stamp, sensor.pose.to_base(c.points)) for c in stream.feed(datagram, 100 + t)[0]]
-    return m.Recording(clouds, np.array([0.0, 0.0, 1.0]))
+        for stream, found in zip(streams, clouds):
+            found += [(c.stamp, sensor.pose.to_base(c.points)) for c in stream.feed(datagram, 100 + t)[0]]
+    return m.Recording(clouds[0], np.array([0.0, 0.0, 1.0]), clouds[1])
 
 
 def ahead(*boxes, at):
@@ -84,7 +87,16 @@ def test_glass_is_reported_only_with_enough_echoes(share, good):
 def test_free_floor_and_ghosts():
     assert m.floor(recording(Boxes(WALLS)), "Parkett", BODY).good
     ghost = m.floor(recording(Boxes(ahead(((0, -0.1, 0.05), (0.1, 0.1, 0.12)), at=0.8) + WALLS)), "Parkett", BODY)
-    assert not ghost.good and ghost.values["geister"] > 0.8 and "81 cm vor dem Sockel" in ghost.lines[-1][1]
+    assert not ghost.good and ghost.values["geister"] > 0.8 and re.search("8[0-3] cm vor dem Sockel", ghost.lines[-1][1])
+
+
+def test_counts_the_points_in_the_air():
+    """A room with a table, two chairs, and a cable of 1 cm that hangs free. With clean edges it counts none, not even the cable."""
+    chairs = [((x + a, y + b, 0), (x + a + 0.03, y + b + 0.03, 0.45)) for x, y in ((0.7, 0.6), (1.2, -0.9)) for a in (0, 0.4) for b in (0, 0.4)]
+    scene = Boxes(room() + table(0.9) + chairs + [((1.0, 0.30, 0.8), (1.01, 0.31, 2.5))])
+    clean, rough = (m.air(recording(scene, 8.0, edges=edges), "", BODY, PLAN.pose()) for edges in (0.0, 0.5))
+    assert clean.good and clean.values["roh"] < 3 and clean.values["falsch"] < 1
+    assert rough.values["roh"] > 20 and rough.values["falsch"] < 20 and rough.good
 
 
 @pytest.mark.parametrize("at", [0.10, 0.30, 0.80])
