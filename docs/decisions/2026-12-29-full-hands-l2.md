@@ -38,7 +38,7 @@ Simulation and calculation only. Every second ray beside an edge measures a poin
 
 - **Calculated drives through the same doors** with nothing, a bottle, a mug, and two cans: 32 of 32 in 35 s, latch never closed, never closer than 2 cm in the narrow one. Without the rule it closed 7 times in 6 drives through the narrow door, and in 2 of 24 drives through the wide one the robot stood in front of such points until the end.
 - **Does it still see what stands there?** Random things on the leaf beside the full hand, and the robot drives on stubbornly. Wide door: none of 21 in its way was touched. Narrow door: 34 of 64 were in its way, 5 were touched, without the rule 4, each by 1 cm at most. In front of a handle that is 0.5, 2.5, or 3.5 cm in the way of an arm the robot stops at the same place with full hands as with empty ones (24 of 24 drives).
-- **320 random situations with a hand ahead** ended alike with the rule and without it: 7 of 149 turns and 24 of 171 drives did not begin, 5 times a person was needed, and the same two times the hand grazed the edge of a thin post, by 8 mm at most. On the robot the motion gate stops there as well: these posts stood on the floor.
+- **640 random situations with a hand ahead:** with the rule and without it 13 of 308 turns and 40 of 332 drives did not begin, and 10 times a person was needed. The robot grazed the edge of a thin post 5 times with the rule and 4 times without it, by 1 cm at most, the additional one by 2 mm. On the robot the motion gate stops there as well: all these posts stood on the floor.
 - **While it stands:** something real that only grazing rays still meet was forgotten after 2.5 s in the first version. Now it counts for up to 60 s (test).
 - **Gripped from 20 and 40 degrees above:** no point left over, and the robot sets off.
 - **With hanging arms nothing changes:** the same result to the last bit in 324 clouds.
@@ -47,7 +47,7 @@ Simulation and calculation only. Every second ray beside an edge measures a poin
 ## Risks and Rollback
 
 - How many such points the real L2 makes nobody knows. The commissioning counts them beside the hand as well (stage D2).
-- Something thin that appears right behind the hand, seen from the L2, while the robot stands there, and only there, is not seen by the L2. The small LiDAR sees it 16 cm above the floor. Without the rule such rays would show it sometimes.
+- Something thin that has always stood right behind the hand, seen from the L2, does not count. In one of the random drives such a post was grazed by 2 mm, 5 cm in front of the hand from the start. The small LiDAR sees it 16 cm above the floor. Without the rule such rays would show it sometimes.
 - What reaches less than about 1 cm into the way of hand or arm may be touched, as before.
 - An object that slips in the gripper or tilts leans out of its room and stops the robot. That is right.
 - Way back: `beside_arms: 0.0` in `config/l2.yaml`: every point counts again. `hands_ahead_topic: ""`: the L2 counts on hanging arms, and with a hand ahead it guards everything, in a narrow door as well. Then the robot mostly stays in front of it.

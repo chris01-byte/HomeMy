@@ -164,7 +164,7 @@ Die festen Reihen prüfen nur, woran jemand gedacht hat. Hier sind Hindernisse (
 
 Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitlich nur Millimeter im Weg des Greifers, und der Mittelwert eines Würfels von 5 cm verbirgt das. Der Rand neben den Armen, den es am 28.12.2026 kurz gab, fiel hier mit 3 Berührungen in 320 Fahrten auf, in der schmaleren Form mit 2 in 640 und mit 52 statt 9 von 159 Drehbefehlen, die er gar nicht ausführte.
 
-**Mit voller Hand** (`--haltung 'Flasche unterwegs'`, 320 Fahrten am 29.12.2026) ist der Schutz nicht strenger: 7 von 149 Drehbefehlen und 24 von 171 Fahrbefehlen führte er gar nicht aus, 5-mal war eine Person nötig. Zweimal streifte die Hand die Kante eines schmalen Pfostens um 8 mm, dieselbe Art Berührung wie oben. Ohne die Regel gegen Punkte in der Luft neben der Hand waren es dieselben zwei, um 5 und 8 mm. Beide Pfosten standen auf dem Boden. Dort hält am echten Roboter schon die Bewegungsfreigabe mit dem kleinen LiDAR, die es in diesen Fahrten nicht gibt.
+**Mit voller Hand** (`--haltung 'Flasche unterwegs'`, 640 Fahrten am 29.12.2026) ist der Schutz nicht strenger: 13 von 308 Drehbefehlen und 40 von 332 Fahrbefehlen führte er gar nicht aus, 10-mal war eine Person nötig. Fünfmal streifte er die Kante eines schmalen Pfostens um 2 bis 10 mm, dieselbe Art Berührung wie oben. Ohne die Regel gegen Punkte in der Luft neben der Hand waren es vier von diesen fünf. Der fünfte Pfosten stand von Anfang an 5 cm vor der Hand, vom L2 aus genau dahinter, und nur streifende Strahlen trafen ihn. Alle fünf standen auf dem Boden. Dort hält am echten Roboter schon die Bewegungsfreigabe mit dem kleinen LiDAR, die es in diesen Fahrten nicht gibt.
 
 ## Volle Hände in einer Tür
 
@@ -182,6 +182,8 @@ Der Riegel ging nie zu. Vor der Änderung hielt er in der engen Tür in 6 solche
 **Eine Klinke** steht dem Arm in der engen Tür 0,5, 2,5 oder 3,5 cm im Weg: Mit vollen Händen hält der Roboter an derselben Stelle wie mit leeren, in 24 von 24 Fahrten, 0,9 bis 2,9 cm davor.
 
 **Etwas ragt am Türblatt vor,** neben der vollen Hand, zufällig hoch, dick und lang, und der Roboter fährt stur darauf zu. In der Tür von 81 cm berührte er keines der 21 Dinge, die im Weg standen. In der von 68 cm berührte er die 17 nicht, die 1 cm oder mehr im Weg standen, und streifte 3 von den 4 unter 1 cm. An 64 anderen solchen Dingen in der engen Tür, 34 davon im Weg, berührte er 5, ohne die neue Regel 4, jedes Mal um höchstens 1 cm.
+
+**Feste Hindernisse mit voller Hand** (`hindernisse` und `drehen` mit `--haltung 'Flasche unterwegs'`): 156 Fahrten geradeaus auf 13 Hindernisse mit 0,05 bis 0,50 m/s, nie berührt, am nächsten 1,4 cm (Podest von 4 cm, beim Kriechen). 144-mal Drehen neben Pfosten, Tischkante und Regalbrett in 40 und 50 cm Abstand von der Mitte, nie näher als 4,3 cm.
 
 ## Schlechtere Bremse, nur der harte Halt
 
