@@ -192,7 +192,7 @@ class Fahrt:
             self.executor.spin_once(timeout_sec=0.02)
             if wahr():
                 return
-        raise Gescheitert(f"nach {frist:.0f} s nicht erreicht: {was}")
+        raise Gescheitert(f"nach {frist:.0f} s nicht erreicht: {was() if callable(was) else was}")
 
     def befehl(self, wohin, frist=20.0, **inhalt):
         self.n += 1
@@ -866,7 +866,7 @@ def raum(f, args):
     f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
     vorrang(f.node.context.get_domain_id())
     f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
-    f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, "Navigation bereit")
+    f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, lambda: f"Navigation bereit ({f.status['mission'].get('start_block_reason')})")
     f.warte(2.0)
     if args.l2:
         riegel_freigeben(f)

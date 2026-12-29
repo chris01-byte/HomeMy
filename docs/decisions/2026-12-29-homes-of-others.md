@@ -1,0 +1,45 @@
+# Decision: HomeMy plans tight places with its true outline and trusts its position in a rearranged home
+
+Date: 2026-12-29
+Status: built, tested in simulation only
+Related: [walking round a narrow place](2026-12-29-another-way-round.md), [the roomiest line through a door](2026-12-24-roomiest-line-through-doors.md), [backing up](2026-12-23-door-handles-and-backing-up.md), [self-healing](2026-12-22-self-healing.md)
+
+## Why
+
+In 100 homes that our own program had invented all 600 drives arrived. The owner found that too good to be true, and was right: the homes came from the same hands as the software, and the faults had been removed in those very homes. So agents who do not know this software designed 36 other homes, with four levels of difficulty: doors shut, half open, narrow and wide, slanted furniture, and everything moved after the mapping run. 24 of them are for learning, 12 stay sealed until the end (`tools/fahrsimulation/gegenprobe/README.md`: yardstick, method, limits).
+
+The whole software, as it was then (6c8a1f89), brought HomeMy to the goal in **216 of 308 orders** that are possible for its body, on 2.1 km of way: 104 of 108 in easy homes, 74 of 97 in medium ones, 32 of 84 in hard ones, 6 of 19 in extreme ones. It **touched something three times**, and about 80 times somebody would have had to help.
+
+What held it, in the order of how often:
+
+1. **It planned for a circle.** Nav2 knows the robot as a circle of 26 cm; its arms are 62 cm apart. Where the best way left 8 cm or more beside the outline 122 of 129 orders succeeded, with less than 6 cm only 15 of 51 (first 18 homes). The path led it into lanes at a slant in which it fits only straight, and past half-open leaves for which the rules for doors know no line.
+2. **It gave up a position that was right.** 12 orders ended with `localization_lost`, or were refused afterwards. Each time the robot was 0 to 11 cm off. Suitcases and a wheelchair hid the walls, less than 60 % of the scan fitted the map.
+3. **With full hands the L2 held it.** That is the business of the L2 session ([full hands](2026-12-29-full-hands-l2.md)).
+4. **All three touches happened while it turned on the spot** beside something at the height of its arms that the small LiDAR does not see: twice the frame of a clothes horse, once a door handle that the L2 had not shown.
+
+## Decision
+
+**The true outline has the last word** (`homemy_navigation/true_shape.py`). After all other rules `door_path` checks whether the outline fits on the next 1.2 m of the path, with 3.4 cm to spare, against everything that both LiDARs show, and against the handles that must be on every open leaf. If not, it searches a way of its own over places and directions: forwards, in curves of 1 m and more, and turning on the spot, up to where the path fits again. It prefers room, keeps 4.2 cm, and goes down to 3.2 cm only where nothing else leads on. On such a way it stays while that is free.
+
+- Measured lines through doors keep their own, smaller margins, but only while the outline finds on them what the width of the door promises.
+- **Where nothing leads through, it does not try.** After three searches the place counts as closed, like the narrow places that it leaves alone. Whoever plans finds another way, or says that there is none.
+- **It goes back only where the outline has room for that**, the turn at the beginning included. Outside doors nobody had asked.
+
+**The wheels vouch for the position.** Too little of the scan fits, but it fitted well not more than 6 m of way ago, and AMCL has followed the wheels since: then the position stays trusted. On longer ways a search around the robot decides, 60 cm and 60 degrees: the scan must fit nowhere better than where the robot takes itself to be. And when the wheels have spun and the scan says nothing clear, it stands where they began to spin, for the LiDAR saw the same picture all the time.
+
+Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
+
+## Evidence
+
+- **Position:** calculated for the places where the robot really was, in nine homes that had been rearranged most: the search around it confirms 94 of 100 right positions and none of 972 wrong ones, among them 324 that were off by 20 cm to 1 m and 324 turned by 8 to 40 degrees.
+- **Single orders that had failed**, once more with the whole software: living room in w4_3, where it had lost its position, now 164 s; kitchen in w1_2 192 s instead of giving up after 399 s; hall in w1_2 with a mug and a bottle 74 s.
+- All 24 homes again: see `tools/fahrsimulation/gegenprobe/README.md`.
+
+Not selected: a smaller circle or the true footprint in Nav2's own planner. It would close the narrow doors, or let the path through where the robot does not fit; the direction in which it stands matters, and Theta* does not know it. Also not selected: less than 3 cm beside furniture. That is for the owner to decide; so far 1 cm holds in measured doors only.
+
+## Risks and Rollback
+
+- Nothing of this has run on the robot. The search takes 0.3 to 0.6 s here, and it runs at most every third answer where it finds nothing.
+- A wrong leaf in the scan costs 5.5 cm of room for a handle that is not there. What the map shows as a wall counts as a wall.
+- Behind a real error of more than 6 m of way without a scan that fits, the robot still says that it is lost. That is right.
+- Way back: revert the merge. The older rules are all still there and take over where the search finds nothing.

@@ -274,6 +274,7 @@ class DoorPathNode(Node):
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
+        self.own_way = None                             # the way for the true outline of which it has told last
         self.position_known = self.moved = False
         self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
@@ -395,7 +396,7 @@ class DoorPathNode(Node):
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
                                 self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.doors.turns,
-                                self.on_map)
+                                self.on_map, self.doors.free_on)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -479,6 +480,10 @@ class DoorPathNode(Node):
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         more = self._more(robot, points)
         result = self.doors.result(robot, points, more)
+        if self.doors.way is not None and self.doors.way is not self.own_way:
+            self.get_logger().info(f"The path does not fit the outline: takes a way of its own for {math.dist(robot[:2], self.doors.way[-1, :2]):.1f} m, "
+                                   f"with {100 * self.doors.way_room(robot):.1f} cm beside it.")
+        self.own_way = self.doors.way
         back = self._go_back(original, robot)
         if back is None and self.doors.last is None:
             result = self.doors.result(robot, points, more)             # it has gone back: anew from here
@@ -489,7 +494,7 @@ class DoorPathNode(Node):
         if self.doors.leaves_alone(robot):
             self._tell_shut()
             self.anew_at = self._seconds() + COSTMAP_KNOWS
-            self.get_logger().info(f"Leaves a narrow place of {100 * self.doors.passages_ahead()[0].seen.width:.0f} cm alone: another way leads there.")
+            self.get_logger().info(f"Leaves a narrow place of {100 * self.doors.width_left:.0f} cm alone: another way leads there.")
         if back is None and self.anew_at is not None and self._seconds() >= self.anew_at:
             self.plan, self.anew_at = "anew", None
         if back is None and self.way_back.stands_by:

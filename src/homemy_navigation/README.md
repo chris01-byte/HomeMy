@@ -100,6 +100,16 @@ Steht beim Kartieren eine Kiste im Flur, bleibt sie für immer auf der Karte. De
 
 Gerechnet mit Kisten, die nur noch auf der Karte stehen: 54 von 54 Fahrten kamen im ersten Anlauf an, vorher 30 von 41. Auf eigenen Karten ohne solche Kisten 50 von 50, vorher 53 von 53. Je Runde durch alle Räume verschwanden 80 bis 95 von 100 Zellen der Kisten, von 4000 bis 5000 echten Zellen höchstens 43, auch mit einem Laser, der neben Kanten Punkte in der Luft misst und jeden zwanzigsten Strahl verliert. Dabei war die Karte um bis zu 4 cm verzogen, und die Lage schwankte um 2 cm und ein halbes Grad. Ein Blick kostet 3 ms, einer je Sekunde (`wegprobe.py --nur-karte`, 27.12.2026).
 
+## Enge Stellen mit der wahren Form
+
+Der Planer kennt HomeMY als Kreis von 26 cm. Seine Arme stehen 62 cm auseinander, und manche Stelle passt nur, wenn er genau gerade oder genau schräg steht. Darum prüft `door_path` zuletzt den wahren Umriss auf den nächsten 1,2 m (`true_shape.py`, [Entscheidung](../../docs/decisions/2026-12-29-homes-of-others.md)):
+
+- **Passt der Weg nicht, sucht er einen eigenen** über Ort und Richtung: vorwärts, in Bögen ab 1 m, mit Drehungen auf der Stelle, bis der Weg wieder passt. 4,2 cm bleiben frei, und nur wo sonst nichts weiterführt 3,2 cm.
+- **Führt gar nichts hindurch**, gilt die Stelle nach drei Suchen als zu, wie eine Engstelle, die er in Ruhe lässt. Dann findet der Planer einen anderen Weg oder sagt, dass es keinen gibt.
+- **Auf jedem Türblatt sitzt eine Klinke**, auch wenn der L2 sie nicht zeigt und das Blatt schräg steht.
+- **Zurück nur, wo der ganze Umriss Platz hat**, auch für die Drehung am Anfang.
+- Die gemessenen Linien durch Türen behalten ihre kleineren Abstände, solange der Umriss dort findet, was die Türbreite verspricht.
+
 ## Lieber außen herum, sonst durch die Mitte
 
 Drei Regeln aus 100 erfundenen Wohnungen (`docs/decisions/2026-12-29-another-way-round.md`):

@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import yaml
 
+from homemy_navigation import door_path
 from homemy_navigation import way_off as w
 from homemy_navigation.door_path import EYE, Door, DoorPath, Limits, Spot, WayBack, on_the_floor, resample
 
@@ -188,7 +189,14 @@ def test_with_room_around_it_nothing_changes():
     assert np.array_equal(doors.result(robot, WALL), path) and not (doors.precise or doors.inside or doors.wedged)
 
 
-def test_right_beside_a_wall_it_creeps_although_the_way_on_is_free():
+@pytest.fixture
+def without_search(monkeypatch):
+    """The rule for one place alone. Mostly the search for the true outline finds a way first (test_true_shape.py)."""
+
+    monkeypatch.setattr(door_path, "way_through", lambda *what: door_path.Ahead(fits=True))
+
+
+def test_right_beside_a_wall_it_creeps_although_the_way_on_is_free(without_search):
     """At its usual speed the L2 wants 3 cm beside the arms and 10 cm ahead of the whole front. It held the robot 5 cm from a wall for
     two minutes (whole software, 2026-12-25)."""
 
@@ -235,10 +243,13 @@ def test_somebody_in_front_of_it_is_waited_for():
     assert np.array_equal(doors.result(robot, np.vstack([beside, feet])), path) and not doors.clear and doors.creeps
 
 
-def test_the_top_of_a_table_over_its_leg_is_known_where_the_robot_turns():
+@pytest.mark.parametrize("search", [False, True])
+def test_the_top_of_a_table_over_its_leg_is_known_where_the_robot_turns(search, request):
     """The small LiDAR shows the leg, 0.40 m from the axle, and there it could turn as it likes. The L2 shows the top, and its corner is 5 cm
     nearer. The robot turned towards it until its own L2 held it, and stood there for good (calculated drive, home 6, 2026-12-29)."""
 
+    if not search:
+        request.getfixturevalue("without_search")
     robot, path = (0.0, 0.0, 0.0), resample([(0.0, 0.0), (-0.6, 0.9), (-1.5, 1.5)], 0.05)
     leg = np.vstack([wall((-0.16, -0.38), (-0.11, -0.38), 0.01), wall((-0.11, -0.38), (-0.11, -0.43), 0.01)])
     top = np.vstack([wall((-0.90, -0.345), (-0.07, -0.345), 0.01), wall((-0.07, -0.345), (-0.07, -0.90), 0.01)])
@@ -248,9 +259,10 @@ def test_the_top_of_a_table_over_its_leg_is_known_where_the_robot_turns():
     doors.look_near(robot, np.vstack([top, leg + 0.01]), leg)
     assert len(doors.edges) > 50 and np.hypot(*(doors.edges[:, None] - leg[None]).T).min() > 0.029          # not the leg itself
     doors.result(robot, leg)
-    assert doors.off is not None and not doors.wedged and doors.creeps
-    least = w.Room(top, *robot[:2]).parts(doors.off)
-    assert least.min() > 0.025 and np.hypot(*doors.off[-1, :2]) > 0.05          # first away from the table, and there it turns
+    way = doors.way if search else doors.off
+    assert way is not None and not doors.wedged and doors.creeps
+    least = w.Room(top, *robot[:2]).parts(way[np.hypot(*way[:, :2].T) < 0.4])
+    assert least.min() > 0.025 and np.hypot(*way[-1, :2]) > 0.05                # first away from the table, and there it turns
 
 
 def test_when_the_path_becomes_another_one_the_way_out_does_as_well():
@@ -265,7 +277,7 @@ def test_when_the_path_becomes_another_one_the_way_out_does_as_well():
     assert np.array_equal(doors._out_of_here(ahead, robot, WALL), ahead) and doors.off is None              # it can simply go
 
 
-def test_the_position_put_right_moves_the_way_out_along():
+def test_the_position_put_right_moves_the_way_out_along(without_search):
     robot = (0.0, 0.365, 0.0)
     doors = in_a_room()
     doors.set_path(into_the_room(robot), robot[:2])
