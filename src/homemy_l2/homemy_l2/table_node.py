@@ -27,7 +27,7 @@ from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .approach import IN_FRONT, ApproachLimits, TableApproach, arm_rule, on_the_edge
+from .approach import IN_FRONT, ApproachLimits, TableApproach, arm_rule, heights, on_the_edge, rule_to_put_down
 from .edge import EYE, EdgeFinder, EdgeLimits
 from .edge_node import SURFACE, SURFACE_QOS
 from .filter_node import measured_at, read_cloud, read_scan, seconds
@@ -36,7 +36,9 @@ from .latch_node import BOOT_ID, keep
 from .parameters import parameter
 from .space import OLD, SpaceBeside
 
-ARMS = {"": None, "rechts": "rechts", "links": "links"}
+# dock_type: (the arm that shall reach the place, does it put down there what it holds)
+ARMS = {"": (None, False), "rechts": ("rechts", False), "links": ("links", False),
+        "rechts abstellen": ("rechts", True), "links abstellen": ("links", True)}
 NOT_VALID, NO_EDGE, NOT_ARRIVED, OUT_OF_REACH = 902, 904, 905, 906      # of nav2_msgs/action/DockRobot; 906 there: it stands,
                                                     # but does not get what it came for
 BLOCKED = 907                                       # its own: something stands in front of the edge, such as a chair
@@ -63,14 +65,14 @@ def table_file():
     return Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / f"homemy_table_{os.getuid()}"
 
 
-def rule_of_the_arm(node):
-    """None on a robot without the arm's package, such as most simulations: then 0.28 m, up to 0.79 m high, as before."""
+def rule_of_the_arm(node, rule, without):
+    """None on a robot without the arm's package, such as most simulations, or with one that is too old for this rule."""
     try:
-        return arm_rule()
+        return rule()
     except ImportError:
-        node.get_logger().info("no roboterarm_planning here: always the same distance from a table, and none above 0.79 m")
+        node.get_logger().info(f"no roboterarm_planning here that knows {rule.__name__}: {without}")
     except Exception as error:                      # a broken arm package must not keep the robot from its tables
-        node.get_logger().error(f"the arm's rule for the distance does not work: {error}")
+        node.get_logger().error(f"the arm's {rule.__name__} does not work: {error}")
     return None
 
 
@@ -83,7 +85,9 @@ class TableNode(Node):
         def limits(kind):
             return kind(**{name: parameter(self, name, value) for name, value in vars(kind()).items() if value is not None})
 
-        self.limits, self.rule = limits(ApproachLimits), rule_of_the_arm(self)
+        self.limits = limits(ApproachLimits)
+        self.rule = rule_of_the_arm(self, arm_rule, "always the same distance from a table, and none above 0.79 m")
+        self.rule_to_put_down = rule_of_the_arm(self, rule_to_put_down, "it does not drive anywhere to put something down")
         self.finder = EdgeFinder(limits(EdgeLimits), parameter(self, "clouds", 2), from_afar=True)
         self.odom, self.base = parameter(self, "odom_frame", "odom"), parameter(self, "base_frame", "base_footprint")
         self.goal, self.run, self.sent, self.others = None, None, deque(maxlen=40), 0
@@ -379,7 +383,12 @@ class TableNode(Node):
         else:
             o, frame = request.dock_pose.pose.position, request.dock_pose.header.frame_id
             if request.use_dock_id or request.navigate_to_staging_pose or request.dock_type not in ARMS:
-                self._end(NOT_VALID, "use_dock_id and navigate_to_staging_pose must be false, dock_type rechts, links or empty")
+                self._end(NOT_VALID, f"use_dock_id and navigate_to_staging_pose must be false, dock_type one of {[*ARMS]}")
+                return
+            arm, puts_down = ARMS[request.dock_type]
+            rule = self.rule_to_put_down if puts_down else self.rule
+            if puts_down and rule is None:
+                self._end(NOT_VALID, "the arm here has no rule from where it can put something down: its package is missing or too old")
                 return
             if not frame or not all(map(math.isfinite, (o.x, o.y, o.z))):
                 self._end(NOT_VALID, "dock_pose needs a frame and finite numbers")
@@ -392,13 +401,13 @@ class TableNode(Node):
                 return
             r, p = t.rotation, t.translation
             x, y, up = rotation_of(r.w, r.x, r.y, r.z) @ np.array([o.x, o.y, o.z]) + [p.x, p.y, p.z]
-            lowest, highest = self.limits.lowest, self.limits.highest if self.rule else self.limits.highest_without_rule
+            lowest, highest = heights(rule, self.limits)
             if o.z:
                 if not lowest - TOLD <= up <= highest + TOLD:
                     self._end(NO_EDGE, f"the surface is said to be {up:.2f} m high, the arm works from {lowest:.2f} to {highest:.2f} m")
                     return
                 height = min(max(up, lowest), highest)
-            run, self.recalls = TableApproach((x, y), ARMS[request.dock_type], self.limits, self.rule), True
+            run, self.recalls = TableApproach((x, y), arm, self.limits, rule, puts_down), True
         self.run, self.finder.height = run, height
 
     def _stayed(self, now, where):

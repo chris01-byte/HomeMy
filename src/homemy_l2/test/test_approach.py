@@ -28,13 +28,18 @@ def arm_rule(height, depth, away=None):
     return None if not 0.04 <= depth <= reach else away - 0.03 * (depth >= 0.16 and away >= 0.40)
 
 
+def rule_to_put_down(height, depth, away=None):
+    """As that of the arm (abstellen in the same file): one distance for every height, and only the first centimetres behind the edge."""
+    return 0.42 if not away and 0.60 <= height <= 0.95 and 0.05 <= depth <= 0.14 else None
+
+
 class World:
     """The edge lies at x = 0, the table behind it. The robot follows every command after a short delay."""
 
-    def __init__(self, x, y=0.0, yaw_deg=0.0, height=0.75, noise=0.004, seed=0, arm="rechts", object_at=(0.15, 0.0), rule=None):
+    def __init__(self, x, y=0.0, yaw_deg=0.0, height=0.75, noise=0.004, seed=0, arm="rechts", object_at=(0.15, 0.0), rule=None, puts_down=False):
         self.at, self.now, self.height, self.noise = (x, y, math.radians(yaw_deg)), 0.0, height, noise
         self.rng, self.seen, self.waiting = np.random.default_rng(seed), True, [(0.0, 0.0)] * 4
-        self.approach, self.blocked, self.way_back = TableApproach(object_at, arm, rule=rule), False, 9.0
+        self.approach, self.blocked, self.way_back = TableApproach(object_at, arm, rule=rule, puts_down=puts_down), False, 9.0
         self.fastest, self.sees_deg, self.clouds, self.sees_top, self.bent = 0.0, 180.0, True, 9.0, 0.0
         self.table, self.wrong = None, 0.0  # (x, y, radius) of a round one instead; share of the clouds that take it for the other kind
         self.chairs = []                    # points (x, y) in front of a round one
@@ -102,11 +107,11 @@ def test_a_table_is_straight_although_some_clouds_show_it_round():
         assert -world.at[0] == pytest.approx(0.28, abs=0.015) and abs(math.degrees(world.at[2])) < 2
 
 
-def round_world(x, y, yaw, radius, beside, rim=0.12, arm="rechts", **kwargs):
+def round_world(x, y, yaw, radius, beside, rim=0.12, arm="rechts", rule=arm_rule, **kwargs):
     """The nearest point of the table lies at (0, 0). The object lies rim behind the edge, so many degrees beside the way there."""
     away, beside = radius - rim, math.radians(beside)
     object_at = radius - away * math.cos(beside), away * math.sin(beside)
-    world = World(x, y + object_at[1] + (SHOULDER if arm == "rechts" else -SHOULDER), yaw, object_at=object_at, arm=arm, rule=arm_rule, **kwargs)
+    world = World(x, y + object_at[1] + (SHOULDER if arm == "rechts" else -SHOULDER), yaw, object_at=object_at, arm=arm, rule=rule, **kwargs)
     world.table = radius, 0.0, radius
     return world
 
@@ -419,6 +424,66 @@ def test_the_real_rule_of_the_arm_fits():
     for depth, away in ((0.10, 0.43), (0.24, 0.40)):
         world = World(-1.2, SHOULDER, height=0.91, object_at=(depth, 0.0), rule=rule)
         assert world.run(90) == "stands at the table" and -world.at[0] == pytest.approx(away, abs=0.015)
+
+
+@pytest.mark.parametrize("height, depth, arm", [(0.62, 0.05, "rechts"), (0.75, 0.10, "links"), (0.92, 0.14, "rechts"), (0.75, 0.60, "rechts"),
+                                                (0.75, -0.10, "links")])
+def test_stands_further_away_to_put_something_down(height, depth, arm):
+    """However deep the place lies: the arm decides whether another one near it will do. Nobody stands there with a full hand and says no."""
+    side = SHOULDER if arm == "rechts" else -SHOULDER
+    world, way = World(-1.2, side + 0.1, 10, height=height, object_at=(depth, 0.0), arm=arm, rule=rule_to_put_down, puts_down=True), []
+    assert world.run(90, until=lambda a: a.done or way.append((-world.at[0], world.at[2]))) == "stands at the table", world.approach.history
+    assert -world.at[0] == pytest.approx(0.42, abs=0.015) and world.at[1] == pytest.approx(side, abs=0.05) and world.approach.tries == 0
+    assert last_turn(way) > 0.66 and world.approach.rule(height, 0.10) == world.approach.stand == 0.42
+    world.approach.leave(world.now)
+    assert world.run(30) == "is away" and -world.at[0] == pytest.approx(0.68, abs=0.02)
+
+
+@pytest.mark.parametrize("height, depth, why", [(0.57, 0.10, "cannot work at 0.57 m"), (0.75, -0.25, "25 cm in front of the edge")])
+def test_says_at_the_first_stop_that_nothing_can_be_put_down_there(height, depth, why):
+    world = World(-1.2, SHOULDER, height=height, object_at=(depth, 0.0), rule=rule_to_put_down, puts_down=True)
+    assert world.run(60) == "gave up" and why in world.approach.why and world.approach.out_of_reach, world.approach.history
+    assert -world.at[0] == pytest.approx(0.50, abs=0.02)
+
+
+@pytest.mark.parametrize("held_at, stands", [(0.435, True), (0.46, False)])
+def test_from_further_away_it_puts_nothing_down(held_at, stands):
+    """The arm's rule holds for 39 to 44 cm."""
+    world = World(-1.0, SHOULDER, object_at=(0.10, 0.0), rule=rule_to_put_down, puts_down=True)
+    world.run(60, until=lambda a: -world.at[0] < held_at)
+    world.blocked = True
+    assert world.run(90) == ("stands at the table" if stands else "gave up"), world.approach.history
+    assert stands or world.approach.why == "something is in the way"
+
+
+@pytest.mark.parametrize("beside, rim, deep", [(0, 0.12, 0.12), (0, 0.18, 0.18), (45, 0.12, 0.15), (-45, 0.12, 0.19), (0, 0.50, 0.50)])
+def test_goes_straight_on_to_a_round_table_to_put_something_down(beside, rim, deep):
+    """What lies up to 5 cm deeper than the arm reaches is near enough. In the middle of the table every direction is as good. Where the arm
+    does not see enough outward of the place, it goes around as it does to take something."""
+    world = round_world(-1.3, 0.0, 0, 0.5, beside, rim, rule=rule_to_put_down, puts_down=True)
+    assert world.run(120) == "stands at the table" and world.approach.tries == 0, world.approach.history
+    edge, behind, across = world.stands()
+    assert edge == pytest.approx(0.42, abs=0.015) and behind == pytest.approx(deep, abs=0.02) and across == pytest.approx(-SHOULDER, abs=0.06)
+
+
+def test_the_real_rule_to_put_something_down_fits():
+    """Older versions of the arm's package do not know it yet."""
+    if not hasattr(pytest.importorskip("roboterarm_planning.standplatz"), "abstellen"):
+        with pytest.raises(ImportError):
+            approach.rule_to_put_down()
+        pytest.skip("the arm that is bound in cannot put anything down")
+    rule, limits = approach.rule_to_put_down(), ApproachLimits()
+    lowest, highest = approach.heights(rule, limits)
+    assert lowest == pytest.approx(0.60, abs=0.02) and highest == limits.highest
+    for height in np.arange(lowest, highest, 0.01):
+        there = [rule(float(height), depth / 100) for depth in range(61)]
+        assert set(there) == {0.42, None} and 0.05 <= approach.reach(rule, float(height)) <= 0.20, height
+    assert rule(0.75, 0.10, 0.45) is None
+
+
+@pytest.mark.parametrize("rule, there", [(None, (0.55, 0.79)), (arm_rule, (0.55, 0.93)), (rule_to_put_down, (0.60, 0.93)), (lambda *_: None, (math.inf, -math.inf))])
+def test_knows_at_which_heights_the_arm_works(rule, there):
+    assert approach.heights(rule, ApproachLimits()) == there
 
 
 def test_from_afar_the_front_of_a_worktop_is_enough():
