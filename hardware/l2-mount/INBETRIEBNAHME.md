@@ -143,7 +143,7 @@ Zwei Dinge prüft das Programm noch nicht:
 
 Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abgeschottet werden. Du hast das im Dezember 2026 erst einmal vertagt.
 
-Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartiermodus ist an.
+Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und in der App ist „Von Hand fahren“ an. Den Kartiermodus nicht: Er beginnt jedes Mal eine neue Karte.
 
 1. **Bremse messen.** 3 m sind frei. Du fährst geradeaus und lässt los, fünfmal. Das Programm hört nur zu:
 
@@ -167,6 +167,7 @@ Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartier
    | 0,12 m/s wie im Alltag | einmal | der Tempobegrenzer hält schon vorher sanft an |
 
    - Vorwärts bremst der Schutz. **Rückwärts und beim Drehen schützt nichts,** wie sonst auch von Hand.
+   - Solange diese Prüfung läuft, nur den Controller benutzen. Das Steuerkreuz in der iPhone-App fährt immer ohne Schutz, auch hier. Das ist so gewollt: Wer von Hand fährt, passt selbst auf ([Entscheidung](../../docs/decisions/2026-12-23-no-collision-protection-by-hand.md), von dir am 29.12.2026 bestätigt).
    - **Für die Person am Not-Halt:** Stürzt das normale Controller-Programm genau dann ab, wenn du drückst, bremst der Schutz bei dieser einen Fahrt nicht. Dann helfen nur Loslassen oder der Not-Halt.
    - Nach einem harten Halt öffnet erst dein nächster Druck aufs Steuerkreuz wieder.
    - Strg+C, „s“, `--nur Stuhl` und `--neu` wie in D3.
@@ -192,7 +193,7 @@ Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lü
 
 Vorschlag vom 26.12.2026, das Regal kam am 27.12. dazu, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante, oben bündig mit ihr. Seine Vorderseite ist dann die Kante, für den L2 und für das Maßband.
 
-Das Startprofil läuft mit `use_l2:=true`, der Kartiermodus ist aus, Karte und mindestens ein Raum mit Fahrziel sind gespeichert. Durch alles führt ein Programm:
+Das Startprofil läuft mit `use_l2:=true`, Karte und mindestens ein Raum mit Fahrziel sind gespeichert. Durch alles führt ein Programm:
 
 ```bash
 python3 -m homemy_l2 fahrt tisch                    # was noch fehlt, der Reihe nach
@@ -200,7 +201,7 @@ python3 -m homemy_l2 fahrt tisch --nur attrappe     # nur diese Reihe
 python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was noch fehlt
 ```
 
-1. **Hinstellen.** Es sagt, was gebraucht wird. Die Attrappe stellst du vor HomeMY. Vor alles andere fährt er selbst: Leg in der App ein Fahrziel an, am besten 1 m vom Sockel bis zur Kante, mindestens 65 cm, mit Blick zu ihr. **Nicht schieben:** Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht. Dann tippst du ein, wie viele cm es vom Sockel bis unter die Kante sind, und siehst nach, ob die Stelle für den Arm auf der Fläche liegt: 31 cm links von seiner Mitte, mit `--arm rechts` rechts davon. Nach der ersten Anfahrt kennt er die Kante selbst.
+1. **Hinstellen.** Es sagt, was gebraucht wird. Die Attrappe stellst du vor HomeMY. Vor alles andere fährt er selbst: Leg in der App ein Fahrziel an, am besten 1 m vom Sockel bis zur Kante, mindestens 65 cm, mit Blick zu ihr. Oder schalte dort „Von Hand fahren“ ein, fahr ihn mit dem Controller hin und schalte es wieder aus; von Hand schützt ihn nichts vor Zusammenstößen. **Nicht schieben:** Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht. Dann tippst du ein, wie viele cm es vom Sockel bis unter die Kante sind, und siehst nach, ob die Stelle für den Arm auf der Fläche liegt: 31 cm links von seiner Mitte, mit `--arm rechts` rechts davon. Nach der ersten Anfahrt kennt er die Kante selbst.
 2. **Freigeben.** Er fährt jedes Mal erst nach deinem „ja“, und nur eines, das du nach der Frage tippst, zählt. Enter hält ihn an, der Not-Halt sofort. Auch Strg+C, Strg+Z und ein geschlossenes Fenster beenden den Auftrag. Das Programm gibt nur dieselben Aufträge wie die App; Schutz und Bewegungsfreigabe entscheiden wie immer.
 3. **Nachmessen.** Kleb vorher zwei Marken auf die Vorderseite des Turms, 10 cm links und 10 cm rechts von seiner Mitte. Weiter außen ist sie rund. Am Ziel misst du von jeder Marke waagrecht bis zur Kante. Daraus werden Abstand und Schieflage, und was der L2 dazu meint, steht daneben. Dass die Vorderseite 14 cm vor den Schultern liegt, weiß das Programm aus dem Körpermodell (`hardware/arm-body-model/homemy.yaml`); am gebauten Roboter einmal nachmessen.
 4. **Zurück.** Nach dem nächsten „ja“ fährt er gerade zurück und noch einmal hin. Ein Klebestreifen neben dem Rad zeigt dir, ob er wirklich gerade fuhr.

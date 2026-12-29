@@ -187,7 +187,7 @@ def test_the_real_protection_stops_whoever_keeps_pressing(thumb, tmp_path, monke
     assert not [line for line in children(os.getpid()).values() if any("/lib/homemy_l2/" in part or part == "l2.launch.py" for part in line)]
 
 
-@pytest.mark.parametrize("thumb, says", [(("dry",), "rechnet nur"), (("off",), "Kartiermodus ist aus"), (("l2",), "Der L2 läuft schon mit")],
+@pytest.mark.parametrize("thumb, says", [(("dry",), "rechnet nur"), (("off",), "„Von Hand fahren“ ist aus"), (("l2",), "Der L2 läuft schon mit")],
                          indirect=["thumb"])
 def test_says_what_is_not_ready_and_touches_nothing(thumb, tmp_path, says):
     assert stops_node.obstacles(tmp_path / "drive.jsonl", ("karton",), sure=True, more=thumb.more, person=thumb) == 1
