@@ -1,6 +1,6 @@
 # Virtuelle Tischanfahrt
 
-Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026, am 28.12.2026 alles mit unsauberem L2 wiederholt. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
+Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026, am 28.12.2026 alles mit unsauberem L2 wiederholt, runde Tische vom 29.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
 
 Gebraucht werden 25 bis 30 cm zwischen Schulter und Kante, höchstens 3° schief. Das Greiffeld reicht 17 cm nach jeder Seite seiner Mitte.
 
@@ -92,6 +92,34 @@ Behobene Fehler:
 
 **In der ganzen Simulation** (`tischfahrt.py schrank`): Neben einer offenen Schranktür verlor die Ortung das Vertrauen, und er kam in 4 von 5 Fahrten nicht mehr weg. Seit die Ortung offene Schränke kennt ([Entscheidung](../../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), kommt er in 6 von 6 Fahrten von selbst weg und bis in den Flur.
 
+## Runde Tische
+
+Seit dem 29.12.2026 fährt HomeMY auch an runde Tische ([Entscheidung](../../../docs/decisions/2026-12-29-round-tables.md)). Als Kante gilt die Gerade quer zu ihm, die den Tisch vorn berührt. Gewürfelt sind der Durchmesser (0,6 bis 1,5 m), die Höhe (0,65 bis 0,78 m), der Arm, der Ort des Gegenstands (5 bis 20 cm hinter dem Rand, gemeldet bis 5 cm daneben) und der Start wie oben. Bei jedem vierten Tisch nennt der Auftrag die Höhe.
+
+| Reihe | gelungen | Abstand zur Kante | Messung daneben | hin | Rest |
+| --- | --- | --- | --- | --- | --- |
+| ohne Stühle, Gegenstand bis 50° neben der Vorderseite | 32 von 32 | 27,6 bis 31,2 cm | höchstens 0,3 cm | 15 bis 32 s | keiner |
+| 2 bis 4 Stühle, der nächste 60 bis 80° neben der Vorderseite, die Lehnen 5 bis 35 cm vor dem Rand | 33 von 36 | 27,7 bis 31,2 cm | höchstens 0,4 cm | 15 bis 32 s | 3 abgelehnt: Dort steht ein Stuhl, wo HomeMY hinmüsste |
+| Gegenstand bis 100° neben der Vorderseite, Start schon ab 0,70 m | 31 von 32 | 27,7 bis 31,4 cm | höchstens 0,4 cm | 12 bis 29 s | einmal am ersten Halt abgelehnt: 37 cm hinter der Kante, der Arm reicht 26 cm |
+
+Alle im ersten Versuch und ohne Berührung. Meistens dreht er sich nur und fährt gerade hin, höchstens 53° musste er um den Tisch herum. In den ersten beiden Reihen lag der Gegenstand danach jedes Mal so nah hinter der Kante, dass der Arm ihn von dort erreicht, in der dritten 27-mal von 31. Viermal waren es bis zu 3 cm zu viel, weil der gemeldete Ort nicht stimmte. Dann misst der Arm nach, und HomeMY kommt noch einmal ([Regel 6](../../../contracts/ros/table-approach.md#rules-for-the-caller)).
+
+**Zwischen Stühlen stimmt auch das Nein:** Nachgerechnet gab es bei keinem der abgelehnten Tische eine Richtung, in der HomeMY 40 cm nach beiden Seiten frei gehabt hätte. Mit dem anderen Arm ginge es an zwei der drei Tische, denn dann steht HomeMY auf der anderen Seite des Gegenstands.
+
+**Rauscht der L2 doppelt so stark** (2 cm), gelingen 12 von 12 Fahrten ohne Stühle und 15 von 16 mit Stühlen, höchstens 1,1 cm daneben gemessen. Am letzten Tisch gab es keinen freien Weg.
+
+Behobene Fehler:
+
+| Fehler | Folge vorher |
+| --- | --- |
+| Zwei Stuhllehnen links und rechts sind so hoch wie der Tisch, und dahinter ist er zu sehen: Sie galten als gerade Kante | mal rund, mal gerade: In einer von 32 Fahrten irrte er zwei Minuten lang davor herum |
+| Lag die Tischmitte weit neben ihm, sah er nur die Seite des Tisches und hielt sie für gerade | dasselbe |
+| Ob etwas im Weg steht, prüfte er in Richtung des Gegenstands und nicht dort, wo er hinfahren wollte | lehnte 3 von 12 Tischen mit Stühlen grundlos ab |
+| Ein Stuhlbein bis 12 cm vor der Kante galt als frei, wie der Griff einer Schranktür | blieb 9 cm zu früh stehen und gab nach einer Minute auf |
+| Erst was 15 cm hinter der Kante liegt, galt als Platte. Bei einem kleinen runden Tisch ist das nur noch die Mitte | bei doppeltem Rauschen fand er einen von 9 Tischen zwischen Stühlen nicht. Jetzt genügen dort 0,3 Halbmesser |
+
+**An geraden Kanten ist alles wie vorher:** noch einmal je 40 von 40 an Tischen, an Küchenzeile und Kommode, in Regalen und in Schränken mit offener Tür, mit denselben Starts wie am 28.12.2026. Abstand, Schieflage und Dauer sind dieselben.
+
 ## Jemand tritt neben ihn
 
 Was neben und hinter den Schultern liegt, weiß HomeMY nur vom Heranfahren. Seit dem Abend des 27.12.2026 achtet der kleine LiDAR im Sockel darauf, ob dort danach jemand hintritt. Gerechnet sind 3000 Anfahrten mit Umwegen, bis zu 3 % falscher Odometrie und bis zu vier Möbeln am Weg. Danach kommt jedes Mal ein Mensch aus einer zufälligen Richtung und bleibt neben oder hinter dem Roboter stehen. Der LiDAR misst dabei so unruhig, wie es ein echter könnte: 1 cm Rauschen, neben Kanten endet jeder zweite Strahl irgendwo in der Luft dahinter, und jeder zwanzigste kommt gar nicht zurück. Das ist angenommen, gemessen ist er noch nicht.
@@ -115,7 +143,7 @@ Wiederholen: `test_newcomers.py` rechnet bei jeder Prüfung die ersten 24 davon,
 
 ## Knappe Starts und Störfälle
 
-Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
+Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie gewünscht. Am 29.12.2026 mit den runden Tischen noch einmal, 82 von 82. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
@@ -150,7 +178,12 @@ Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie
 | Anrichte 0,96 m | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
 | Gegenstand 45 cm hinter der Kante | lehnt ab: die Stelle liegt außer Reichweite, steht 51 cm davor | 11 bis 12 s |
 | Wand statt Tisch | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
-| runder Tisch, 1,2 m | lehnt ab: die Kante ist rund, steht 130 cm davor | 3 bis 4 s |
+| runder Tisch, 1,2 m und 0,6 m (29.12.2026) | ganze Aufgabe gelungen, 27.8 bis 28.3 cm | 17 bis 20 s hin |
+| runder Tisch, Gegenstand 60° neben der Vorderseite | ganze Aufgabe gelungen, 27.9 cm, um 10° herum | 23 bis 24 s hin |
+| runder Tisch, Gegenstand in der Mitte, 60 cm hinter dem Rand | lehnt am ersten Halt ab: außer Reichweite, steht 51 cm davor | 28 s |
+| runder Tisch, Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.1 bis 28.2 cm | 25 s hin |
+| runder Tisch, ein Stuhl steht genau davor | sucht eine freie Seite, lehnt dann ab, keine Berührung | 25 bis 27 s |
+| ovaler Tisch, 1,8 x 1,0 m, lange Seite | ganze Aufgabe gelungen, 28.5 bis 28.6 cm | 17 s hin |
 | Arm schon beim ersten Halt in „Bereit“ | bleibt 33 cm davor stehen, näher lässt ihn der Schutz nicht. Seit dem 27.12.2026 genügt das, wenn der Arm den Gegenstand von dort erreicht, vorher gab er auf | 19 s hin |
 | Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.0 bis 28.1 cm, höchstens 0.4° | 17 s hin |
 | Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 22 s hin |
@@ -168,7 +201,7 @@ Behobene Fehler:
 | Der Haltespeicher zählte rückwärts gefahrene Strecke nicht mit | rief nach dem Zurückfahren grundlos nach einer Person |
 | Er fuhr Drehungen auf der Stelle beim Zurückfahren einzeln zurück | Rückweg nach Hin- und Herdrehen aufgebraucht |
 | Ein runder Tisch galt als gerade Kante | mehrere vergebliche Anläufe |
-| Einzelne Messungen zeigen einen runden Tisch gerade, vier davon genügten zum Losfahren | fuhr in 8 von 16 Anläufen los und irrte minutenlang davor herum. Jetzt entscheiden 18 der letzten 26 Messungen, er lehnt nach 3 s ab |
+| Einzelne Messungen zeigen einen runden Tisch gerade, vier davon genügten zum Losfahren | fuhr in 8 von 16 Anläufen los und irrte minutenlang davor herum. Seit dem 29.12.2026 fährt er dort hin, siehe [runde Tische](#runde-tische) |
 
 ## Grenzen
 
