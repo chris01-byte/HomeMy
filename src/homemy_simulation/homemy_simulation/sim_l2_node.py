@@ -19,6 +19,7 @@ import time
 
 import numpy as np
 import rclpy
+import yaml
 from rclpy.executors import ExternalShutdownException
 from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
@@ -29,6 +30,7 @@ from homemy_l2.frames import Pose, rpy
 from homemy_l2.server import serve
 from homemy_l2.sim import REACH, SimulatedL2
 
+from homemy_simulation.arms import ArmFollower
 from homemy_simulation.mujoco_world import HOME, HULL, HomeWorld3D, cast, load
 
 
@@ -36,7 +38,7 @@ class HomeView:
     """The scene for SimulatedL2: ``cast`` answers for rays in base_footprint, wherever the robot stands."""
 
     def __init__(self, world: HomeWorld3D) -> None:
-        self.world, self.model, self.data, self.body, self.shift = world, world.model, world.data, world.body, world.shift
+        self.world, self.shift, self.lock = world, world.shift, threading.Lock()
         self.rotation, self.turning = np.eye(3), 0.0
         pose = world.pose
         self.follow(dict(x=float(world.centre[0]), y=float(world.centre[1]), yaw=float(pose[2]), height=0.0, pitch=0.0, roll=0.0, v=0.0, w=0.0,
@@ -50,18 +52,22 @@ class HomeView:
     def place(self, now: float) -> None:
         """Puts the robot where it is now; the state is up to 40 ms old, so it is carried on with its speed."""
 
-        s = self.state
+        data, s = self.world.data, self.state
         age = min(max(now - s["time"], 0.0), 0.2)
         yaw = s["yaw"] + s["w"] * age
         self.rotation, self.turning = rpy(s["roll"], s["pitch"], yaw), s["w"]
         # The robot turns around its axle: the state gives the place of its centre and the speed of its axle.
         axle = np.array([s["x"] + self.shift * math.cos(s["yaw"]), s["y"] + self.shift * math.sin(s["yaw"])])
         axle += s["v"] * age * np.array([math.cos(yaw - s["w"] * age / 2), math.sin(yaw - s["w"] * age / 2)])
-        q = self.data.qpos
+        q = data.qpos
         q[:3] = axle[0] - self.shift * math.cos(yaw), axle[1] - self.shift * math.sin(yaw), s["height"]
         mujoco.mju_mat2Quat(q[3:7], self.rotation.ravel())
         self.world.show_people()
-        mujoco.mj_kinematics(self.model, self.data)
+        mujoco.mj_kinematics(self.world.model, data)
+
+    def carry(self, carries: str, reaching: dict) -> None:
+        with self.lock:                                 # the rays are cast in a thread of their own
+            self.world.carry(carries, reaching)
 
     def cast(self, origins: np.ndarray, directions: np.ndarray) -> np.ndarray:
         """Distances, inf where nothing is hit. The origins of one sweep lie within a millimetre of each other.
@@ -71,10 +77,11 @@ class HomeView:
         front of the robot stayed there as a ghost after leaving (found by the L2 session, 2026-12-26).
         """
 
-        self.place(time.time())
-        origin = self.data.xpos[self.body] + self.rotation @ np.asarray(origins).mean(axis=0)
-        rays = np.asarray(directions) @ self.rotation.T
-        found = cast(self.model, self.data, origin, rays, (HOME, HULL), REACH)
+        with self.lock:
+            self.place(time.time())
+            origin = self.world.data.xpos[self.world.body] + self.rotation @ np.asarray(origins).mean(axis=0)
+            rays = np.asarray(directions) @ self.rotation.T
+            found = cast(self.world.model, self.world.data, origin, rays, (HOME, HULL), REACH)
         up = rays[:, 2] > 1e-6
         found[up] = np.minimum(found[up], (self.world.home.wall_height - origin[2]) / rays[up, 2])
         return np.where(found >= REACH, np.inf, found)
@@ -127,6 +134,7 @@ class SimL2(Node):
         declare("geometry_file", "")
         declare("mass_file", "")
         declare("carries", "")                          # what the hands hold, as in carried.py
+        declare("arm_programs", "")                     # arms that a program moves (arms.py)
         declare("lidar_port", 6101)                     # the device's side
         declare("host_port", 6201)                      # the driver's side
         declare("head_hz", 4.36)                        # as recorded from a real one; Unitree specifies 5.55
@@ -141,6 +149,9 @@ class SimL2(Node):
                                    warmup=float(value("warmup_s")), seed=int(value("seed")), edges=float(value("edges")))
         self.ports = int(value("lidar_port")), int(value("host_port"))
         self.create_subscription(String, "/homemy/sim/state_json", lambda m: self.view.follow(json.loads(m.data)), 5)
+        if str(value("arm_programs")):
+            with open(str(value("geometry_file")), encoding="utf-8") as handle:
+                self.arm_follower = ArmFollower(self, str(value("arm_programs")), yaml.safe_load(handle), self.view.carry)
         self.get_logger().warning(f"SIMULATION: Unitree L2 in {value('world_file')}, sending to UDP port {self.ports[1]} of this computer.")
 
 

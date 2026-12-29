@@ -139,10 +139,10 @@ def test_the_view_follows_the_robot_between_two_reports():
     state = dict(view.state, v=0.12, w=0.25)
     view.follow(state)
     view.place(state["time"] + 0.1)
-    q = view.data.qpos
+    q = view.world.data.qpos
     yaw = 2 * math.atan2(q[6], q[3])
     assert math.remainder(yaw - state["yaw"], 2 * math.pi) == pytest.approx(0.025, abs=1e-6)
     axle = np.array([q[0] + view.shift * math.cos(yaw), q[1] + view.shift * math.sin(yaw)])
     assert np.linalg.norm(axle - BEFORE_THE_TABLE[:2]) == pytest.approx(0.012, abs=2e-4)     # the axle drives, the centre swings
     view.place(state["time"] + 5.0)                                 # reports stopped: it does not run away
-    assert np.linalg.norm([view.data.qpos[0] - q[0], view.data.qpos[1] - q[1]]) < 0.03
+    assert np.linalg.norm([view.world.data.qpos[0] - q[0], view.world.data.qpos[1] - q[1]]) < 0.03

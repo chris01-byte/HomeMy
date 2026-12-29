@@ -13,13 +13,14 @@ software. The body in MuJoCo has its origin in base_footprint, the floor below t
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Container, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import mujoco
 import numpy as np
 import yaml
 
 from homemy_simulation import carried
+from homemy_simulation.arms import Reaching
 from homemy_simulation.home import Home
 from homemy_simulation.people import PARTS, bodies_xml
 
@@ -49,17 +50,17 @@ SLICES = (
 ARMS = ((0.349, 1.119, -0.049, 0.049, 0.178, 0.310),)       # z0, z1, x0, x1, y0, y1; both sides
 
 
-def arm_parts(carries: Mapping[str, str]) -> Dict[str, List[carried.Part]]:
+def arm_parts(carries: Mapping[str, str], without: Container[str] = ()) -> Dict[str, List[carried.Part]]:
     """name -> level slices of each arm, and of what its hand carries: (z0, z1, x0, x1, y0, y1, corner radius)."""
 
     found = {}
-    for side in carried.SIDES:
+    for side in (side for side in carried.SIDES if side not in without):
         parts = (*carried.ARM, carried.thing_part(carried.THINGS[carries[side]])) if side in carries else [(*arm, 0.0) for arm in ARMS]
         found[side] = [carried.on(side, part) for part in parts]
     return found
 
 
-def mass_properties(model: dict, carries: Mapping[str, str] = {}) -> Tuple[float, np.ndarray, np.ndarray]:
+def mass_properties(model: dict, carries: Mapping[str, str] = {}, reaching: Mapping[str, Reaching] = {}) -> Tuple[float, np.ndarray, np.ndarray]:
     """Mass, centre of mass and principal-axes-free inertia (3 x 3) of the mass table, and of what the hands carry."""
 
     kg = np.array([float(p["kg"]) for p in model["parts"]])
@@ -70,6 +71,11 @@ def mass_properties(model: dict, carries: Mapping[str, str] = {}) -> Tuple[float
         arm = [p["name"] for p in model["parts"]].index("Arm " + carried.ARM_OF[side])
         at[arm, 0] += carried.ARM_AHEAD
         kg, at = np.append(kg, more["kg"]), np.vstack([at, more["at"]])
+    for side, arm in reaching.items():
+        where = [p["name"] for p in model["parts"]].index("Arm " + carried.ARM_OF[side])
+        at[where] += arm.ahead / kg[where]
+        for more in arm.holds:
+            kg, at = np.append(kg, more["kg"]), np.vstack([at, more["at"]])
     centre = (kg[:, None] * at).sum(axis=0) / kg.sum()
     r = at - centre
     inertia = np.zeros((3, 3))
@@ -98,18 +104,29 @@ def _outline(name: str, z0, z1, a, b, radius, middle, aside=0.0) -> List[str]:
             *(upright(i, middle + sx * (a - radius), aside + sy * (b - radius)) for i, (sx, sy) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))))]
 
 
+def _any(name: str, shape, solid: bool) -> str:
+    """A box or cylinder of an arm, turned as it is (homemy_l2.shapes.Shape)."""
+
+    turn, size = np.zeros(4), shape.size / 2 if shape.kind == "box" else (shape.size[0], shape.size[1] / 2)
+    mujoco.mju_mat2Quat(turn, np.ascontiguousarray(shape.rotation, dtype=float).ravel())
+    said = lambda values: " ".join(f"{v:.5f}" for v in values)                              # noqa: E731
+    return (f'<geom name="{name}" class="hull" type="{shape.kind}" pos="{said(shape.centre)}" quat="{said(turn)}" size="{said(size)}"'
+            + ("/>" if solid else ' contype="0" conaffinity="0"/>'))
+
+
 def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float, wheel_separation: float,
-              carries: Mapping[str, str] = {}) -> str:
+              carries: Mapping[str, str] = {}, reaching: Mapping[str, Reaching] = {}) -> str:
     shift = float(geometry["design_to_base_link_x"])
-    kg, centre, inertia = mass_properties(mass_model, carries)
+    kg, centre, inertia = mass_properties(mass_model, carries, reaching)
     wheel_kg, caster_kg = 0.39, 0.05
     own = kg - 2 * wheel_kg - 2 * caster_kg
     caster_radius, trail = float(mass_model["casters_mm"][0]) / 2000, float(mass_model["casters_mm"][1]) / 1000
     homes = [_box(f"home_{i}_{k}", box, HOME, ('class="floor" ' + CARPET * part.soft) if part.kind == "floor" else 'class="home"')
              for i, part in enumerate(home.parts) for k, box in enumerate(part.boxes)]
     hull = [g for i, s in enumerate(SLICES) for g in _outline(f"hull_{i}", *s)]
-    hull += [g for side, parts in arm_parts(carries).items() for i, (z0, z1, x0, x1, y0, y1, r) in enumerate(parts)
+    hull += [g for side, parts in arm_parts(carries, reaching).items() for i, (z0, z1, x0, x1, y0, y1, r) in enumerate(parts)
              for g in _outline(f"arm_{i}_{side[0]}", z0, z1, (x1 - x0) / 2, (y1 - y0) / 2, r, (x0 + x1) / 2, (y0 + y1) / 2)]
+    hull += [_any(f"arm_{i}_{side[0]}", shape, arm.solid) for side, arm in reaching.items() for i, shape in enumerate(arm.shapes)]
     webs, struts = [], geometry["struts"]
     for name, sign in (("left", 1), ("right", -1)):
         y = sorted((sign * struts["y_inner"], sign * struts["y_outer"]))
@@ -170,11 +187,22 @@ class HomeWorld3D:
                  wheel_separation: Optional[float] = None, start: Optional[Sequence[float]] = None, carries: str = "") -> None:
         """carries: what the hands hold, as in carried.py."""
 
-        self.carries = carried.parse(carries)
         self.home, self.shift = home, float(geometry["design_to_base_link_x"])
         self.wheel_radius = float(wheel_radius or geometry["drive_wheels"]["radius"])
         self.wheel_separation = float(wheel_separation or geometry["drive_wheels"]["separation"])
-        self.xml = build_xml(home, geometry, mass_model, self.wheel_radius, self.wheel_separation, self.carries)
+        self.geometry, self.mass_model, self.people = geometry, mass_model, home.people
+        self._build(carries)
+        solid = [(b, p.name) for p in home.parts if p.kind != "floor" for b in p.boxes]
+        self.solid, self.solid_names = np.array([b for b, _ in solid]), [n for _, n in solid]
+        self.start = np.asarray(start if start is not None else home.start, dtype=float)
+        self.travel, self.minimum_clearance, self.collision, self.touched = 0.0, math.inf, False, ""
+        self.nearest_to_a_person = math.inf         # m, while the robot moved and the person stood
+        self.leftover, self.since_check = 0.0, 1.0
+        self.place(self.start)
+
+    def _build(self, carries: str, reaching: Mapping[str, Reaching] = {}) -> None:
+        self.carries, self.reaching = carried.parse(carries), dict(reaching)
+        self.xml = build_xml(self.home, self.geometry, self.mass_model, self.wheel_radius, self.wheel_separation, self.carries, self.reaching)
         self.model = mujoco.MjModel.from_xml_string(self.xml)
         self.data = mujoco.MjData(self.model)
         self.dt = self.model.opt.timestep
@@ -187,16 +215,21 @@ class HomeWorld3D:
         self.wheel_v = [speed("wheel_left"), speed("wheel_right")]
         self.swivel_q = [joint("swivel_left"), joint("swivel_right")]
         self.hull = {i for i in range(self.model.ngeom) if self.model.geom_group[i] == HULL}
-        solid = [(b, p.name) for p in home.parts if p.kind != "floor" for b in p.boxes]
-        self.solid, self.solid_names = np.array([b for b, _ in solid]), [n for _, n in solid]
-        self.people = home.people
         self.people_at = [self.model.body_mocapid[named(mujoco.mjtObj.mjOBJ_BODY, f"person_{i}_{k}")]
                           for i in range(len(self.people)) for k in range(PARTS)]
-        self.start = np.asarray(start if start is not None else home.start, dtype=float)
-        self.travel, self.minimum_clearance, self.collision, self.touched = 0.0, math.inf, False, ""
-        self.nearest_to_a_person = math.inf         # m, while the robot moved and the person stood
-        self.leftover, self.since_check = 0.0, 1.0
-        self.place(self.start)
+
+    def carry(self, carries: str, reaching: Mapping[str, Reaching] = {}) -> None:
+        """From now on the hands hold this (carried.py), "" for nothing, and these arms are in some other pose (arms.py).
+
+        The robot goes on standing or rolling as it did. An arm that reaches out counts for touching, but not in ``clearance``,
+        for over a table nothing there is meant to be far away. Takes 3 ms."""
+
+        before = self.data
+        self._build(carries, reaching)
+        for name in ("qpos", "qvel", "ctrl", "mocap_pos", "mocap_quat"):
+            getattr(self.data, name)[:] = getattr(before, name)
+        self.data.time = before.time
+        mujoco.mj_forward(self.model, self.data)
 
     # --- the interface of world.FloorPlanWorld -----------------------------------------------------
 
@@ -338,7 +371,7 @@ class HomeWorld3D:
         yaw = self.pose[2]
         best, what = math.inf, ""
         parts = [(z0, z1, m - a + r, m + a - r, -b + r, b - r, r) for z0, z1, a, b, r, m in SLICES]
-        parts += [(z0, z1, x0 + r, x1 - r, y0 + r, y1 - r, r) for both in arm_parts(self.carries).values() for z0, z1, x0, x1, y0, y1, r in both]
+        parts += [(z0, z1, x0 + r, x1 - r, y0 + r, y1 - r, r) for both in arm_parts(self.carries, self.reaching).values() for z0, z1, x0, x1, y0, y1, r in both]
         # From the middle of the robot to every box. A part of the shape reaches only so far from the middle: no box is nearer
         # to it than that less the reach, and the nearest at most that plus the reach. Of 1400 boxes a few dozen are left.
         away = np.hypot(np.maximum(np.maximum(solid[:, 0] - x, x - solid[:, 1]), 0.0),

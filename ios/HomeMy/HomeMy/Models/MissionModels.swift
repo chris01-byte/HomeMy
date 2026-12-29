@@ -24,6 +24,10 @@ struct MissionSnapshot: Decodable, Equatable, Sendable {
     let maxAttempts: Int
     let distanceRemainingMeters: Double?
     let result: String?
+    /// Nur beim Bringen: was, ob er es schon hat, und wohin damit.
+    let object: String?
+    let carries: Bool?
+    let toRoomName: String?
 
     enum CodingKeys: String, CodingKey {
         case state
@@ -35,6 +39,9 @@ struct MissionSnapshot: Decodable, Equatable, Sendable {
         case maxAttempts = "max_attempts"
         case distanceRemainingMeters = "distance_remaining_m"
         case result
+        case object
+        case carries
+        case toRoomName = "to_room_name"
     }
 
     init(
@@ -46,7 +53,10 @@ struct MissionSnapshot: Decodable, Equatable, Sendable {
         attempt: Int,
         maxAttempts: Int,
         distanceRemainingMeters: Double?,
-        result: String?
+        result: String?,
+        object: String? = nil,
+        carries: Bool? = nil,
+        toRoomName: String? = nil
     ) {
         self.state = state
         self.command = command
@@ -57,6 +67,9 @@ struct MissionSnapshot: Decodable, Equatable, Sendable {
         self.maxAttempts = maxAttempts
         self.distanceRemainingMeters = distanceRemainingMeters
         self.result = result
+        self.object = object
+        self.carries = carries
+        self.toRoomName = toRoomName
     }
 
     init(from decoder: Decoder) throws {
@@ -81,7 +94,12 @@ struct MissionSnapshot: Decodable, Equatable, Sendable {
             forKey: .distanceRemainingMeters
         )
         result = try container.decodeIfPresent(String.self, forKey: .result)
+        object = try container.decodeIfPresent(String.self, forKey: .object)
+        carries = try container.decodeIfPresent(Bool.self, forKey: .carries)
+        toRoomName = try container.decodeIfPresent(String.self, forKey: .toRoomName)
     }
+
+    static let knownCommands = Set(["go_to_room", "go_to_table", "bring"])
 
     var isValid: Bool {
         guard attempt >= 0, maxAttempts >= 0, attempt <= maxAttempts else {
@@ -95,7 +113,7 @@ struct MissionSnapshot: Decodable, Equatable, Sendable {
         if state == .idle {
             return command == nil && roomID == nil
         }
-        guard command == "go_to_room" || command == "go_to_table", let roomID, !roomID.isEmpty, maxAttempts >= 1 else {
+        guard let command, Self.knownCommands.contains(command), let roomID, !roomID.isEmpty, maxAttempts >= 1 else {
             return false
         }
         return true
@@ -107,6 +125,7 @@ struct MissionStatus: Decodable, Equatable, Sendable {
         "status",
         "go_to_room_result",
         "go_to_table_result",
+        "bring_result",
         "cancel_result",
         "command_result"
     ])
@@ -203,6 +222,9 @@ enum MissionPolicy {
 /// Deutsche Anzeige der Kennungen aus dem Vertrag.
 enum MissionText {
     static func state(_ snapshot: MissionSnapshot) -> String {
+        if snapshot.command == "bring" {
+            return bringing(snapshot)
+        }
         let room = (snapshot.command == "go_to_table" ? "Tisch in " : "")
             + (snapshot.roomName ?? snapshot.roomID ?? "Raum")
         switch snapshot.state {
@@ -216,6 +238,27 @@ enum MissionText {
             return "\(room) nicht erreicht"
         case .canceled:
             return "Fahrt zu \(room) abgebrochen"
+        }
+    }
+
+    private static func bringing(_ snapshot: MissionSnapshot) -> String {
+        let object = snapshot.object.flatMap { $0.isEmpty ? nil : $0 } ?? "Etwas"
+        let target = snapshot.toRoomName ?? "Ziel"
+        switch snapshot.state {
+        case .idle:
+            return "Kein Auftrag"
+        case .running where snapshot.carries == true:
+            return "\(object): unterwegs nach \(target)"
+        case .running:
+            return "\(object): holt es in \(snapshot.roomName ?? snapshot.roomID ?? "Raum")"
+        case .succeeded:
+            return "\(object) steht in \(target)"
+        case .failed where snapshot.carries == true:
+            return "\(object) nicht abgestellt, der Arm hält es noch"
+        case .failed:
+            return "\(object) nicht geholt"
+        case .canceled:
+            return "\(object) nach \(target) bringen abgebrochen"
         }
     }
 
@@ -233,6 +276,12 @@ enum MissionText {
             return "fährt zuerst vom Tisch weg"
         case "approaching_table":
             return "fährt an den Tisch"
+        case "taking":
+            return "der Arm greift"
+        case "putting_down":
+            return "der Arm stellt ab"
+        case "arm_to_driving_pose":
+            return "der Arm macht sich bereit zum Fahren"
         case "waiting_retry":
             return "wartet und versucht es erneut (Versuch \(snapshot.attempt) von \(snapshot.maxAttempts))"
         case let .some(other):
@@ -249,8 +298,12 @@ enum MissionText {
 
     static func result(_ result: String?) -> String? {
         switch result {
-        case .none, "arrived":
+        case .none, "arrived", "brought":
             return nil
+        case "arm_silent", "arm_unavailable":
+            return "das Programm des Arms antwortet nicht"
+        case let .some(other) where other.hasPrefix("arm_"):
+            return "der Arm kam nicht zurecht"
         case "app_cancel":
             return "in der App abgebrochen"
         case "mapping_started":
@@ -322,6 +375,10 @@ enum MissionText {
             return "Der Raum hat kein gültiges Fahrziel."
         case "table_unavailable":
             return "Der Roboter kann gerade nicht an Tische fahren."
+        case "arm_unavailable":
+            return "Das Programm des Arms läuft nicht."
+        case "hand_full":
+            return "Die Hand hält noch etwas. Erst abstellen."
         case let .some(other):
             return "Fahrt derzeit nicht möglich (\(other))."
         }

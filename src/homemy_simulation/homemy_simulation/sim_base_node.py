@@ -64,6 +64,7 @@ from sensor_msgs.msg import Imu, JointState, LaserScan
 from std_msgs.msg import String
 from tf2_ros import TransformBroadcaster
 
+from homemy_simulation.arms import ArmFollower
 from homemy_simulation.ess23_sim import Ess23Bus, Ess23Motor, PtyBusServer
 from homemy_simulation.hwt601_sim import GRAVITY, Hwt601Bus
 from homemy_simulation.lidar_faults import EDGES, LOST, with_faults
@@ -113,6 +114,7 @@ class SimBase(Node):
         declare("total_kg", 0.0)
         declare("casters_mm", "")
         declare("carries", "")
+        declare("arm_programs", "")         # arms that a program moves, and what stands where they grip: "left:mug" (arms.py)
         declare("motor_ramps", False)
         # So long a motor takes to answer: about 2 ms on the wire at 115200 baud, 1 ms in the motor, 1 ms in the USB adapter if the
         # driver has told it to hurry. An FTDI chip that nobody has told waits for up to 16 ms.
@@ -253,6 +255,8 @@ class SimBase(Node):
 
         self.create_subscription(Twist, str(value("cmd_topic")), self._on_cmd, 10)
         self.create_subscription(String, "/homemy/sim/people_json", self._on_people, 10)
+        if str(value("arm_programs")):
+            self.arm_follower = ArmFollower(self, str(value("arm_programs")), geometry, self._arms)
         self.lidar_interface = str(value("lidar_interface"))
         if self.lidar_interface not in ("scan", "raw", "serial"):
             raise ValueError("lidar_interface must be 'scan', 'raw', or 'serial'")
@@ -355,6 +359,10 @@ class SimBase(Node):
         if self.imu_server is not None:
             self.imu_server.close()
         return super().destroy_node()
+
+    def _arms(self, carries: str, reaching: dict) -> None:
+        with self.lock:
+            self.world.carry(carries, reaching)
 
     def _on_people(self, message: String) -> None:
         """{"name", "way": [[x, y], ...], "speed": m/s, "face": rad}: this person of the world file sets off now."""
