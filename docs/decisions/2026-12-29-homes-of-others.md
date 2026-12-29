@@ -29,6 +29,8 @@ What held it, in the order of how often:
 
 **The wheels vouch for the position.** Too little of the scan fits, but it fitted well not more than 6 m of way ago, and AMCL has followed the wheels since: then the position stays trusted. On longer ways a search around the robot decides, 60 cm and 60 degrees: the scan must fit nowhere better than where the robot takes itself to be. And when the wheels have spun and the scan says nothing clear, it stands where they began to spin, for the LiDAR saw the same picture all the time.
 
+**What has gone is told to those who plan in a rearranged home, too.** So far only while 80 % of the scan fitted, and where most things had been moved that was never so: old furniture went on barring the way on the map.
+
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
 
 ## Evidence

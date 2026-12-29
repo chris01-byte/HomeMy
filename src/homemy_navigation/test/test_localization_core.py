@@ -227,6 +227,10 @@ def test_does_the_scan_fit_nowhere_better_around():
         around.ask(1.0, here, (0.0, 0.0, 0.0))
         around.found(there, at_rim)
         assert around.best_here(1.1, (0.0, 0.0, 0.0)) is False
+    for there, exact in (((2.03, 1.03, 3.11), True), ((2.0, 1.06, 3.13), False), ((2.0, 1.0, 3.09), False)):
+        around.ask(1.0, here, (0.0, 0.0, 0.0))
+        around.found(there, False)
+        assert around.best_here(1.1, (0.0, 0.0, 0.0)) is True and around.exactly_here(1.1, (0.0, 0.0, 0.0)) is exact
     around.forget()
     around.found(here, False)                                   # the answer to a question that is no longer asked
     assert around.best_here(1.1, (0.0, 0.0, 0.0)) is None

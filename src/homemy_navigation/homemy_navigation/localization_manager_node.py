@@ -611,10 +611,25 @@ class LocalizationManager(Node):
         elif not was_ready:
             self.guard.update(check)
         # While it turns the scan is smeared, and where hardly enough of it fits the position itself may be wrong.
-        if self.guard.ready and check.agreement >= self.guard.config.acquire_agreement and abs(self.turning) < 0.10 and now - self.gone_looked_at > 0.9:
+        if self.guard.ready and abs(self.turning) < 0.10 and now - self.gone_looked_at > 0.9 and (
+                check.agreement >= self.guard.config.acquire_agreement or self._exactly_here(now, message)):
             self.gone_looked_at = now
             if self.gone.look((t.x, t.y), message.angle_min + yaw, message.angle_increment, np.where(valid, ranges, np.nan)):
                 self._tell_gone(now, True)
+
+    def _exactly_here(self, now: float, scan: LaserScan) -> bool:
+        """In a home that has been rearranged nowhere 80 % of the scan fit. So nothing that had gone was ever told to those who plan, and the old
+        coffee table barred the way on the map: 13 of 14 orders failed there (home of an independent agent, whole software, 2026-12-29).
+        There the search around the robot has to find it where it takes itself to be, to 5 cm and 2 degrees. That also is a sure place to
+        count from (Anchor)."""
+
+        if not self._best_around(now, scan):
+            return False
+        pose, odom = self._robot_pose(), self._latest(self.odom_frame, self.base_frame)
+        if pose is None or odom is None or not self.around.exactly_here(now, odom):
+            return False
+        self.anchor.set(pose, odom)
+        return True
 
     def _best_around(self, now: float, scan: LaserScan) -> Optional[bool]:
         """Does the scan fit nowhere around better than where the robot takes itself to be? None: the answer is still to come. The search takes
