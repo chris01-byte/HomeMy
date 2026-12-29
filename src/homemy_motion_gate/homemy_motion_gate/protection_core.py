@@ -218,6 +218,26 @@ class FootprintGuard:
         return ProtectionResult(True, nearest, "clear")
 
 
+def steadied(ranges: np.ndarray, neighbours: int, apart_m: float) -> np.ndarray:
+    """Every range averaged with those of so many beams on each side that are not further apart from it.
+
+    One beam errs by 1 cm, and by 4.5 mm after the preparation of the scan. With 3.5 cm of room beside an arm two of the dozens of points there
+    are nearly always closer than 3 cm: the robot stood where it had room (homes of others, whole software, 2026-12-29). Beside the robot the
+    beams are a millimetre apart, so a dozen of them see the same spot. All of them come from this one scan: whatever is new counts at once.
+    """
+
+    ranges = np.asarray(ranges, dtype=float)
+    known = np.where(np.isfinite(ranges), ranges, np.nan)
+    total, many = known.copy(), np.ones(len(known))
+    for k in range(1, min(neighbours, len(known) - 1) + 1):
+        with np.errstate(invalid="ignore"):
+            same = np.abs(known[k:] - known[:-k]) < apart_m         # nan: never
+        for here, there in ((np.s_[k:], np.s_[:-k]), (np.s_[:-k], np.s_[k:])):
+            total[here] += np.where(same, known[there], 0.0)
+            many[here] += same
+    return np.where(np.isfinite(ranges), total / many, ranges)
+
+
 def scan_to_points(
     ranges: np.ndarray,
     angle_min: float,
