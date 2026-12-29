@@ -14,7 +14,7 @@ from geometry_msgs.msg import TransformStamped, Twist
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import JointState, LaserScan
 from std_msgs.msg import Bool, Float32, String
 from std_srvs.srv import Trigger
 from tf2_ros import StaticTransformBroadcaster
@@ -571,3 +571,39 @@ def test_missing_geometry_is_refused():
             MotionGateNode(context=context)
     finally:
         rclpy.shutdown(context=context)
+
+
+@pytest.mark.parametrize("harness", [[Parameter("arm_joint_topics", value=["/arm_rechts/joint_states", "/arm_links/joint_states"])]], indirect=True)
+def test_a_hand_that_carries_makes_the_robot_longer_and_an_arm_in_the_way_holds_it(harness):
+    said, arms, angles = [], {}, {"rechts": (0, 0, 0, 0, 0, 0), "links": (0, 0, 0, 0, 0, 0)}
+    harness.driver.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", lambda m: said.append(m.data), LATCHED)
+    for arm in angles:
+        arms[arm] = harness.driver.create_publisher(JointState, f"/arm_{arm}/joint_states", qos_profile_sensor_data)
+
+    def report():
+        for arm, degrees in angles.items():
+            if degrees is not None:
+                arms[arm].publish(JointState(name=[f"arm_j{i}" for i in range(1, 7)], position=[math.radians(v) for v in degrees]))
+
+    harness.driver.create_timer(0.05, report)
+    harness.mission, harness.command, harness.posts = True, (0.10, 0.0), [(0.33, 0.24), (0.33, 0.255), (0.33, 0.225)]       # a post 12 cm before the hand
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.10, 0.0)) and harness.status[-1]["hands_ahead"] is False and said[-1] is False
+
+    angles["rechts"] = (0, 0, 5, 25, 90, 65)
+    harness.run(0.8)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["obstacle"] and said[-1] is True
+    harness.posts = []
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.10, 0.0))
+    assert harness.status[-1]["arms"] == {"/arm_rechts/joint_states": "carrying", "/arm_links/joint_states": "hanging"}
+
+    angles["links"] = (0, 35, 0, 90, 90, -20)
+    harness.run(0.8)
+    assert harness.out[-1] == (0.0, 0.0) and "arm_reaches_out" in harness.status[-1]["reasons"]
+    angles["links"] = None
+    harness.run(1.0)
+    assert "arms_silent" in harness.status[-1]["reasons"]
+    angles.update(rechts=(0, 0, 0, 0, 0, 0), links=(0, 0, 0, 0, 0, 0))
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.10, 0.0)) and said[-1] is False

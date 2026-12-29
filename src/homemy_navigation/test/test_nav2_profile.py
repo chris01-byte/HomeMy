@@ -347,3 +347,16 @@ def test_with_the_l2_both_costmaps_get_the_layer_that_homemy_l2_tests():
 
 def test_server_timeout_follows_the_amadeus_lesson():
     assert NAV2["bt_navigator"]["ros__parameters"]["default_server_timeout"] >= 1000
+
+
+def test_the_outline_that_door_path_tells_nav2_is_the_same_and_grows_with_a_hand():
+    from homemy_navigation.door_path_node import OUTLINES
+    from homemy_navigation.way_off import HAND
+
+    corners = {hands: {*half, *((x, -y) for x, y in half)} for hands, half in OUTLINES.items()}
+    assert corners[False] == {tuple(p) for _, polygon, _ in footprints() for p in polygon}
+    hand = [tuple(p) for p in GEOMETRY["carrying_hands"]["outline"]]
+    assert corners[True] >= {p for p in hand if p[0] > 0.1 and p[1] > 0.22} and max(HAND)[0] == max(hand)[0]
+    from scipy.spatial import ConvexHull
+    everything = sorted(corners[True] | corners[False] | set(hand))
+    assert {everything[i] for i in ConvexHull(everything).vertices} <= corners[True] | {p for p in hand if p[0] < 0.0}

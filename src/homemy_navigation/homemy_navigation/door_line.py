@@ -25,6 +25,10 @@ WIDEST = 0.30                   # m to each side of the axis
 TURN = math.radians(2.0)        # step in direction
 STEEPEST = 11                   # so many of them to each side: as askew as the motion gate lets it pass so close (Limits.steepest)
 BASE = (-0.1906, 0.0094, 0.15, 0.10)    # m from the axle: the middles of its round corners lie from there to there, and so far to each side; radius
+# A hand that carries something, ahead of the hanging arm (carrying_hands in homemy_description/config/geometry.yaml): points and circles,
+# m from the axle, radius. The left one; the way is searched for both, whichever carries.
+HANDS = ((0.0, 0.311, 0.0), (0.045, 0.311, 0.0), (0.090, 0.311, 0.0), (0.135, 0.311, 0.0), (0.160, 0.300, 0.0),
+         (0.148, 0.264, 0.043), (0.173, 0.236, 0.044), (0.156, 0.207, 0.037), (0.124, 0.200, 0.035))
 ENOUGH = 0.06                   # m: more room is worth nothing
 SCALE = 0.004                   # m less room cost e times as much. With 6 mm a line with 5 mm beside a post seemed as good as one with 15 mm that
                                 # crosses the threshold a little askew; the noise of the LiDAR then made the motion gate stop the robot there
@@ -70,24 +74,26 @@ def _between(low, high, share):
     return (1.0 - share) * np.minimum(low, high + BESIDE) + share * np.minimum(high, low + BESIDE)
 
 
-def _shape(arms: tuple, half_width: float) -> tuple:
-    """(points of the hanging arms, circles that cover the base), each (x, y, radius) from the axle.
+def _shape(arms: tuple, half_width: float, hands: bool = False) -> tuple:
+    """(points of the hanging arms, circles that cover the rest), each (x, y, radius) from the axle.
 
     The whole of it and not the edge alone: a foot in the middle of the door lay between the corners, and the way led over it.
+    hands: one of them carries something. It ends below the handles of the doors, so there only the arms count.
     """
 
     return ([(-x, side * half_width, 0.0) for x in np.linspace(*arms, 5) for side in (1.0, -1.0)]
             + [(-x, side * (half_width - 0.02), 0.02) for x in arms for side in (1.0, -1.0)],
-            [(x, y, BASE[3]) for x in (BASE[0], (BASE[0] + BASE[1]) / 2, BASE[1]) for y in np.linspace(-BASE[2], BASE[2], 4)])
+            [(x, y, BASE[3]) for x in (BASE[0], (BASE[0] + BASE[1]) / 2, BASE[1]) for y in np.linspace(-BASE[2], BASE[2], 4)]
+            + [(x, side * y, radius) for x, y, radius in HANDS * hands for side in (1.0, -1.0)])
 
 
-def room_along(course: np.ndarray, points: np.ndarray, arms: tuple, half_width: float) -> float:
+def room_along(course: np.ndarray, points: np.ndarray, arms: tuple, half_width: float, hands: bool = False) -> float:
     """The least room, m, that the points leave on a line that was found before."""
 
     near = points[(np.abs(points[:, 1]) < WIDEST + half_width + 0.10) & (points[:, 0] > course[0, 0] - 0.5) & (points[:, 0] < course[-1, 0] + 0.3)]
     if not len(near):
         return math.inf
-    hanging, base = _shape(arms, half_width)
+    hanging, base = _shape(arms, half_width, hands)
     x, y, radius = np.array(hanging + base).T
     c, s = np.cos(course[:, 2:3]), np.sin(course[:, 2:3])
     at = np.stack([course[:, 0:1] + c * x - s * y, course[:, 1:2] + s * x + c * y], axis=-1)
@@ -97,7 +103,7 @@ def room_along(course: np.ndarray, points: np.ndarray, arms: tuple, half_width: 
 
 def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: float, begin: float, end: float,
              straight: tuple, start: Optional[tuple] = None, guarded: float = 0.02, apart: float = 0.0, last: Optional[np.ndarray] = None,
-             side: Optional[float] = None) -> Optional[np.ndarray]:
+             side: Optional[float] = None, hands: bool = False) -> Optional[np.ndarray]:
     """Rows of (along, across, direction, room) from ``begin`` to ``end``; None: nothing leads through.
 
     points: what the small LiDAR sees, handles: what only the L2 sees, both relative to the door: x through it, y to the left.
@@ -110,10 +116,11 @@ def roomiest(points: np.ndarray, handles: np.ndarray, arms: tuple, half_width: f
     last: the line that was found before. A metre in front of the door many are as good, and with another one every second the
         robot turned to and fro there (calculated drive, 2026-12-24).
     side: without a start, so far across the robot is: the line begins there rather than on the other side.
+    hands: one of them carries something, ahead of its arm.
     """
 
     steps = max(2, round((end - begin) / (ALONG * CELL[0])) + 1)
-    hanging, base = _shape(arms, half_width)
+    hanging, base = _shape(arms, half_width, hands)
     on, step = ALONG * CELL[0], ACROSS * CELL[1]
     along = begin + np.arange(steps) * on
     room = _rooms(points, begin, steps, hanging + base) - apart

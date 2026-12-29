@@ -323,6 +323,37 @@ def test_while_the_drive_cannot_move_the_mission_waits_and_then_goes_on_by_itsel
     assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Der Antrieb hat zu lange nicht geantwortet."
 
 
+@pytest.mark.parametrize("reason, hint", [
+    ("arm_reaches_out", "Ein Arm steht zu weit draußen. HomeMY wartet, bis er hängt oder nah am Körper trägt."),
+    ("arms_silent", "Von einem Arm kommt keine Meldung, HomeMY wartet darauf."),
+])
+def test_the_mission_waits_for_an_arm_that_reaches_out_and_goes_on_by_itself(node, monkeypatch, reason, hint):
+    sent, clock = [], [1000.0]
+    monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(clock[0]))
+
+    def later(seconds):
+        for _ in range(round(10 * seconds)):
+            clock[0] += 0.1
+            node.ready, node.ready_at = True, clock[0]
+            node._tick()
+
+    later(1.0)
+    assert gate(node, reason)["message"] == "Auftrag läuft. " + hint
+    later(9.0)
+    assert gives_up(node, 105)["mission"]["attempt"] == 1       # an attempt that ends because of it does not count
+    later(60.0)
+    assert not sent and node.mission.running
+    gate(node)                                                  # the arm has come in
+    later(3.0)
+    assert len(sent) == 1 and node.mission.attempt == 1
+    gate(node, reason)
+    later(181.0)
+    node._publish(force=True)
+    assert node.said[-1]["mission"]["result"] == "arms_lost"
+    assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Ein Arm stand zu lange draußen oder hat sich nicht gemeldet."
+
+
 def test_when_the_program_that_leads_through_a_door_has_crashed_the_status_says_that_the_robot_waits_for_it(node):
     assert gate(node, "door_path_silent")["message"] == "Auftrag läuft. Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
     assert gate(node)["message"] == "Auftrag läuft."

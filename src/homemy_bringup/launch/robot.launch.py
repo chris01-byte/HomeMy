@@ -83,6 +83,13 @@ def generate_launch_description():
             DeclareLaunchArgument("l2_sim", default_value="false", description="see homemy_l2/launch/l2.launch.py"),
             DeclareLaunchArgument("l2_arms", default_value="true", description="false: the arms report no joint states."),
             DeclareLaunchArgument(
+                "arms_report",
+                default_value=PythonExpression(["str('", LaunchConfiguration("use_l2"), "'.lower() == '", LaunchConfiguration("l2_arms"),
+                                                "'.lower() == 'true').lower()"]),
+                description="true: both arms report their joints. Missions then wait for an arm that reaches out, and the outline of the "
+                            "robot follows a hand that carries (contracts/ros/motion-gate.md, rule 9). Default: as the L2 has it.",
+            ),
+            DeclareLaunchArgument(
                 "use_controller", default_value="true", description="false leaves out controller driving."
             ),
             # Every program must use the same transport as the L2's: a crash heals itself then, and with
@@ -164,6 +171,7 @@ def generate_launch_description():
             ),
             # ---------------------------------------------- driving and missions
             include("homemy_motion_gate", "motion_gate.launch.py", {
+                "arms_report": LaunchConfiguration("arms_report"),
                 "pmu_status_topic": PythonExpression(
                     ["'' if '", LaunchConfiguration("use_lifecycle_bridge"), "'.lower() == 'true' else '/pmu/status'"])}),
             IncludeLaunchDescription(

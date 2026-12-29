@@ -22,7 +22,7 @@ sys.path[:0] = [str(HIER), str(HIER.parents[1] / "src/homemy_navigation")]
 from homemy_navigation.door_line import room_along  # noqa: E402
 from homemy_navigation.door_path import DoorPath, Limits, resample  # noqa: E402
 
-GRENZEN = Limits()
+GRENZEN = Limits()                       # mit --tragen steht vor jedem Arm eine Hand mit Gegenstand
 VORAUS, SCHRITT = 0.14, 0.02            # m: so weit blickt der Regler voraus, so weit fährt er je Schritt; jede zweite Antwort zählt
 
 
@@ -81,7 +81,7 @@ def durchfahrt(tuer, zufall, laser):
     """Fährt von 1,55 m vor der Wand hindurch. laser: eine ``Wohnung`` (wegprobe.py), die mit ``strahl`` der Tür sieht."""
 
     laser.strahl = tuer.strahl
-    regel = DoorPath(tuer.karte, 0.025)
+    regel = DoorPath(tuer.karte, 0.025, GRENZEN)
     regel.set_path(resample([(-1.65, 0.0), (2.0, 0.0)], 0.05))
     x, y, g = -1.55, zufall.uniform(-0.03, 0.03), math.radians(zufall.uniform(-3.0, 3.0))
     ausgabe, weg, wartet, gerichtet = dict(an=False, wand=9.0, klinke=9.0), None, 0, False
@@ -111,7 +111,7 @@ def durchfahrt(tuer, zufall, laser):
             gerichtet, g = True, 0.0 if abs(g) < math.radians(12.0) else g      # ihre Kante richtet ihn quer zu sich aus
         lage = np.array([[x, y, g, 0.0]])
         for was, dinge in (("wand", tuer.wand), ("klinke", tuer.klinke)):
-            ausgabe[was] = min(ausgabe[was], room_along(lage, dinge, GRENZEN.arms, GRENZEN.half_width))
+            ausgabe[was] = min(ausgabe[was], room_along(lage, dinge, GRENZEN.arms, GRENZEN.half_width, GRENZEN.hands and was == "wand"))
         if x > 0.98:
             ausgabe["an"] = True
             break
@@ -125,7 +125,10 @@ def main():
     a.add_argument("--breite", type=float, default=0.68, help="lichte Weite in Metern")
     a.add_argument("--saat", type=int, default=1)
     a.add_argument("--winkel", type=float, help="alle Türblätter so weit offen, in Grad; sonst 90 mit 5 Grad Streuung")
+    a.add_argument("--tragen", action="store_true", help="vor jedem Arm eine Hand mit Gegenstand (carrying_hands in geometry.yaml)")
     args = a.parse_args()
+    global GRENZEN
+    GRENZEN = Limits(hands=args.tragen)
     from wegprobe import Wohnung
     ergebnisse = []
     for i in range(args.tueren):

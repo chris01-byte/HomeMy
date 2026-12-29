@@ -383,3 +383,16 @@ def test_wedged_in_at_a_door_to_which_somebody_drove_it_it_goes_back_as_well():
     found = [back.ask(float(t), spot, wedged=True, on_map=(1.0, 2.0, -0.3)) for t in range(7)]
     way = next(way for way in found if way is not None)
     assert np.allclose(way[0, :2], (1.0, 2.0)) and way[-1, 0] == pytest.approx(0.70, abs=0.03)
+
+
+def test_a_hand_that_carries_is_that_of_the_model():
+    outline = [tuple(p) for p in SHAPE["carrying_hands"]["outline"]]
+    assert set(w.HAND[3:]) <= set(outline) and max(x for x, _ in w.HAND) == max(x for x, _ in outline)
+    assert len(w.CARRYING_STARTS) == len(w.STARTS)                      # the hand belongs to its arm, so ``least`` has the same parts
+    assert max(np.hypot(*w.CARRYING.T)) + GATE < Limits().turning_radius + Limits().margin + 0.001
+
+
+def test_with_a_hand_ahead_it_needs_more_room_in_front():
+    here, wall_ahead = np.array([[0.0, 0.0, 0.0]]), wall((0.24, -1.0), (0.24, 1.0))
+    room, longer = (w.Room(wall_ahead, 0.0, 0.0, hands) for hands in (False, True))
+    assert room.parts(here).min() == pytest.approx(0.24 - 0.1094, abs=0.003) and longer.parts(here).min() == pytest.approx(0.24 - 0.214, abs=0.003)

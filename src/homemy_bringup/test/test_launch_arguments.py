@@ -31,6 +31,8 @@ SHARED = {
     "use_imu_fusion",
     # The same for the L2: planner, protection, and simulation must agree.
     "use_l2", "l2_sim", "l2_arms", "l2_lidar_port", "l2_host_port",
+    # And for the arms: the motion gate and the simulated ones.
+    "arms_report",
 }
 
 
@@ -127,3 +129,20 @@ def test_every_section_of_the_local_file_reaches_its_program(tmp_path):
     profile = get_launch_description_from_python_launch_file(str(SRC / "homemy_bringup" / "launch" / "robot.launch.py"))
     readers = programs_that_read(file, profile.entities, context)
     assert set(yaml.safe_load(template.read_text())) - {"homemy_robot_local"} <= readers, readers
+
+
+@pytest.mark.parametrize("told, waits", [({}, False), ({"use_l2": "true"}, True), ({"use_l2": "true", "l2_arms": "false"}, False), ({"arms_report": "true"}, True)])
+def test_the_motion_gate_knows_of_the_arms_whenever_the_l2_does(told, waits):
+    context = LaunchContext()
+    context.launch_configurations.update(told)
+    profile = get_launch_description_from_python_launch_file(str(SRC / "homemy_bringup" / "launch" / "robot.launch.py"))
+    for entity in profile.entities:
+        if isinstance(entity, DeclareLaunchArgument):
+            entity.execute(context)
+    said = context.launch_configurations["arms_report"]
+    gate = get_launch_description_from_python_launch_file(str(SRC / "homemy_motion_gate" / "launch" / "motion_gate.launch.py"))
+    node = next(entity for entity in gate.entities if isinstance(entity, Node))
+    context.launch_configurations.update(arms_report=said, pmu_status_topic="", motion_gate_params_file="/dev/null")
+    topics = [value for block in evaluate_parameters(context, node._Node__parameters) if isinstance(block, dict)
+              for name, value in block.items() if name == "arm_joint_topics"]
+    assert [list(found) for found in topics] == [["/arm_rechts/joint_states", "/arm_links/joint_states"] if waits else [""]]
