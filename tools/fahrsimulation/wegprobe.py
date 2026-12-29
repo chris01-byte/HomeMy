@@ -35,7 +35,7 @@ if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung 
 from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
-from homemy_motion_gate.protection_core import FootprintGuard, Outline, _hull  # noqa: E402
+from homemy_motion_gate.protection_core import FootprintGuard, Outline, _hull, steadied  # noqa: E402
 from homemy_navigation.another_way import Floor  # noqa: E402
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone  # noqa: E402
 from homemy_navigation.gone import Gone  # noqa: E402
@@ -50,6 +50,7 @@ NAV2 = yaml.safe_load((QUELLE / "homemy_navigation/config/nav2.yaml").read_text(
 TOR = yaml.safe_load((QUELLE / "homemy_motion_gate/config/motion_gate.yaml").read_text())["motion_gate"]["ros__parameters"]
 REGLER = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
 GENAU = NAV2["controller_server"]["ros__parameters"]["Door"]                  # für enge Türen
+LANGSAM = NAV2["controller_server"]["ros__parameters"]["Turn"]                # wie GENAU, dreht halb so schnell, wo es eng ist
 DURCH = NAV2["controller_server"]["ros__parameters"]["Through"]               # zwischen Pfosten und neben dem Blatt
 UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # solange die Stützrollen auf einer Schwelle sein können
 UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]))
@@ -696,6 +697,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 vs, ws = (-0.05, max(-0.25, min(0.25, -0.05 * k))) if vorn < -0.01 else (0.0, 0.0)
                 rueckwaerts += 1
             R = REGLER if not getattr(regel, "precise", False) else UEBER if regel.over and math.dist(ort, (kx, ky)) < regel.over_for else DURCH if regel.inside else GENAU
+            if R is GENAU and hasattr(regel, "turns_tight") and regel.turns_tight(p, (kx, ky, kg)):
+                R = LANGSAM
             i += int(np.hypot(p[i:i + 60, 0] - kx, p[i:i + 60, 1] - ky).argmin())
             j = i
             while j < len(p) - 1 and math.hypot(p[j, 0] - kx, p[j, 1] - ky) < R["lookahead_dist"]:
@@ -747,7 +750,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     waechter.on_obstacles(t, d)
                     waechter.on_arms(t, *(math.inf,) * 5)
                     bv, bw = waechter.limit(v, w, t)
-                frei = schutz.check(bv, bw, sicht, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
+                winkel, strahl = wohnung.strahlen(sicht)                    # die Freigabe mittelt Nachbarstrahlen
+                strahl = steadied(strahl, TOR["protection_neighbours"], TOR["protection_neighbours_apart_m"])
+                ruhig = np.stack([LIDAR[0] + strahl * np.cos(winkel), strahl * np.sin(winkel)], axis=1)
+                frei = schutz.check(bv, bw, ruhig, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
                 wer = "" if frei else "Freigabe"
                 if frei and waechter and (abs(bv) > 0.001 or abs(bw) > 0.001):  # die Haltezonen des L2
                     zone = next((z for z in HALTEZONEN if z.linear[0] <= bv <= z.linear[1] + 1e-6 and z.turning[0] <= bw <= z.turning[1]), HALTEZONEN[-1])
@@ -911,7 +917,7 @@ if __name__ == "__main__":
     LASERFEHLER = (0.0, 0.0) if args.sauberer_laser else LASERFEHLER
     if args.teil is not None:
         start = [float(v) for v in args.von.split(",")] if args.von else None
-        reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, 180 + args.teil, json.loads(args.werte), not args.ohne_tuerweg,
+        reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, int(os.environ.get("WEGPROBE_DOMAENE", 180 + args.teil)), json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
               (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte, args.schuhe,
               [[float(v) for v in k.split(",")] for k in args.nur_karte.split(";") if k])

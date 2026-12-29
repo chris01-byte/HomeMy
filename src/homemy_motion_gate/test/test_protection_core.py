@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points
+from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points, steadied
 
 # HomeMy outline from homemy_description/config/geometry.yaml.
 HOMEMY = Outline(x_min=-0.2906, x_max=0.1094, y_half=0.250, corner_radius=0.100)
@@ -205,3 +205,53 @@ def test_the_side_margin_never_exceeds_the_margin():
     for bad in (0.0, -0.01, 0.031, math.nan):
         with pytest.raises(ValueError):
             in_a_door().check(0.05, 0.0, door_posts(), bad)
+
+
+# The noise of the scan (docs/decisions/2026-12-29-steady-scan-in-the-gate.md)
+
+BEAMS, STEP, LIDAR = 2160, 2.0 * math.pi / 2160, 0.0694            # as scan_normalize delivers them; m ahead of the axle
+
+
+def seen_from_the_lidar(at):
+    """Ranges to a wall along the robot's left side that begins just ahead of its arm, ``at`` m from its middle line."""
+
+    angles = -math.pi + STEP * np.arange(BEAMS)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ranges = np.where(np.sin(angles) > 0.05, at / np.sin(angles), np.inf)
+    x = LIDAR + ranges * np.cos(angles)
+    return np.where((x > -0.02) & (x < 0.30), ranges, np.inf)
+
+
+@pytest.mark.parametrize("room, drives", [(0.040, True), (0.038, True), (0.025, False), (0.020, False)])
+def test_the_mean_of_the_neighbours_takes_the_noise_and_leaves_the_margin(room, drives):
+    """The arm comes past with so much room. The margin is 3 cm. A beam errs by 1 cm, and scan_normalize has taken the mean of five."""
+
+    rng, gate = np.random.default_rng(3), FootprintGuard(ARMED, margin_m=0.03, horizon_s=1.0, min_points=2)
+
+    def passes(neighbours, room=room):
+        seen = seen_from_the_lidar(0.31 + room)
+        scans = (seen + np.convolve(rng.normal(0.0, 0.010, BEAMS), np.full(5, 0.2), "same") for _ in range(80))
+        points = (scan_to_points(steadied(scan, neighbours, 0.010), -math.pi, STEP, 0.03, 25.0, (LIDAR, 0.0), 0.0) for scan in scans)
+        return np.mean([gate.check(0.05, 0.0, p).allowed for p in points])
+
+    assert (passes(6) >= 0.85) if drives else (passes(6) <= 0.02)
+    if room == 0.038:
+        assert passes(6, 0.035) >= 0.50 and passes(0, 0.035) <= 0.30        # there it stood until now
+
+
+def test_what_stands_out_of_a_wall_stays_as_sharp_as_it_is():
+    wall = np.full(200, 0.350)
+    for deep, wide in ((0.011, 3), (0.100, 1)):                     # a screw head of 3 mm, and a cable in front of the wall
+        scan = wall.copy()
+        scan[100:100 + wide] -= deep
+        steady = steadied(scan, 6, 0.010)
+        assert np.allclose(steady, scan)
+    slanted = 0.35 + 0.001 * np.arange(200)                         # a wall seen askew: the mean lies on it
+    assert np.allclose(steadied(slanted, 6, 0.010)[6:-6], slanted[6:-6])
+
+
+def test_beams_that_bring_nothing_back_stay_out_of_it():
+    scan = np.array([0.5, np.nan, 0.504, np.inf, 0.5, 0.502])
+    steady = steadied(scan, 5, 0.015)
+    assert np.isnan(steady[1]) and np.isinf(steady[3]) and np.allclose(steady[[0, 2, 4, 5]], np.mean([0.5, 0.504, 0.5, 0.502]))
+    assert np.array_equal(steadied(scan, 0, 0.015), scan, equal_nan=True) and len(steadied(np.array([]), 4, 0.015)) == 0

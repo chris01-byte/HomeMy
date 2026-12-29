@@ -82,6 +82,8 @@ What still holds with the bridge:
 - A person can block all motion by hand: `ros2 param set /lifecycle_bridge state FAULT`, or `estop_pressed true`.
 - Unknown state names are refused.
 
+**The other stand-in is the PMU dummy** (owner request of 2026-12-29, [decision](../../docs/decisions/2026-12-29-pmu-dummy.md), [runbook](../../docs/runbooks/pmu-dummy.md)): the firmware of the PMU as a program on the robot computer. It gives both values as the board will, with enable, stop, battery and shutdown, so this bridge has to stay off (`use_lifecycle_bridge:=false`). `/pmu/status` then says `dummy` = `true`. It switches nothing: where it says "locked", the motors still have power, and whoever has to reach into the robot presses the emergency-stop switch first.
+
 The bridge is for the laboratory only. It ends when the PMU delivers the lifecycle state and the emergency-stop signal; removing it without a replacement leaves the motion gate closed.
 
 ## Fault Contract

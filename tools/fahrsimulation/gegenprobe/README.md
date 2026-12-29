@@ -84,6 +84,12 @@ Händen so wie am Roboter. Alle fünf Berührungen waren Fahrten mit leeren Hän
 das die L2-Sitzung (`docs/decisions/2026-12-29-edges-beside-the-arms.md`). Seit dem 29.12.2026 abends kennt der L2 die Arme immer. Mit Armschutz
 hält er an knappen Stellen öfter an, der nächste Durchgang zeigt, wie oft.
 
+**Ein Messfehler des Prüfstands, gefunden am 29.12.2026 abends.** Eine Karte liegt als Ganzes ein bis vier Grad verdreht in der Wohnung: So genau weiß der
+Roboter nach der ersten Drehung, wohin er anfangs sah. Der Prüfstand trug die Ziele ein, als läge sie genau, und so lagen sie bis zu 41 cm neben ihrem Platz.
+Neun Ankünfte von 156 zählten deshalb als „daneben“, obwohl der Roboter dort stand, wohin er geschickt war: in allen 156 höchstens 24 cm vom eingetragenen Ziel.
+Wer ihn wirklich einrichtet, tippt das Ziel dort auf die Karte, wo er es sieht. So macht es jetzt auch `fahrt.py`. Der Maßstab blieb, wie er war, und die Zahlen
+in der Tabelle sind nicht nachträglich geändert. Sie sind also etwas zu schlecht.
+
 ## Was diese Prüfung nicht zeigt
 
 - **Glas und Spiegel** sehen beide Laser hier wie feste Wände. Die echten schauen hindurch oder sehen etwas, das nicht da ist. Zehn der 24

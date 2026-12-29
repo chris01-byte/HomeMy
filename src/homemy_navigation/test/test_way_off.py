@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import yaml
 
+from homemy_navigation.true_shape import Things
 from homemy_navigation import door_path
 from homemy_navigation import way_off as w
 from homemy_navigation.door_path import EYE, Door, DoorPath, Limits, Spot, WayBack, on_the_floor, resample
@@ -277,6 +278,20 @@ def test_when_the_path_becomes_another_one_the_way_out_does_as_well():
     assert np.array_equal(doors._out_of_here(ahead, robot, WALL), ahead) and doors.off is None              # it can simply go
 
 
+def test_askew_in_front_of_a_gap_it_takes_a_curve_onto_the_path():
+    """The path fits, but there is no room to turn to it on the spot: 4 cm beside the right arm stands a coat rack, and a chest begins ahead on the
+    left. It went back, three times, and gave up (home w6_4, whole software, 2026-12-29)."""
+
+    grid = lambda x0, x1, y0, y1: np.array([(x, y) for x in np.arange(x0, x1, 0.01) for y in np.arange(y0, y1, 0.01)])                  # noqa: E731
+    points = np.vstack([grid(-0.08, -0.03, -0.55, -0.345), grid(0.04, 1.00, 0.36, 0.40), grid(0.34, 0.50, -0.55, -0.465)])
+    robot = (0.0, 0.0, -0.146)
+    path = np.array([(0.0, 0.0), (0.30, -0.09), (0.60, -0.09), (0.88, -0.10), (1.18, -0.10), (2.00, -0.10)])
+    path = np.column_stack([np.interp(np.arange(0.0, 2.0, 0.05), path[:, 0], path[:, i]) for i in (0, 1)])
+    poses, told = drive_out(robot, path, points, 40)
+    assert not any(wedged for _, _, wedged, _ in told[:3]) and poses[-1][0] > 0.80
+    assert min(Things(points).parts(np.array([pose])).min() for pose in poses) >= 0.030
+
+
 def test_the_position_put_right_moves_the_way_out_along(without_search):
     robot = (0.0, 0.365, 0.0)
     doors = in_a_room()
@@ -285,6 +300,50 @@ def test_the_position_put_right_moves_the_way_out_along(without_search):
     before = doors.off.copy()
     assert doors.put_right(robot, (0.03, 0.375, 0.02))
     assert np.allclose(doors.off[0], (0.03, 0.375, 0.02)) and np.allclose(np.diff(doors.off[:, 2]), np.diff(before[:, 2]))
+
+
+def test_the_position_put_right_moves_its_own_way_along():
+    """Else it lies beside what it was found between. In a half-open door the map came 3 cm aside and back again within 3 s (home w3_4, 2026-12-29)."""
+
+    doors = in_a_room()
+    way = np.array([(0.0, 0.50, 0.0), (0.06, 0.50, 0.05), (0.12, 0.503, 0.05)])
+    doors.way, doors.was_on = way.copy(), None
+    doors.was_on = doors.way, 0.042
+    robot, says = (0.0, 0.50, 0.0), (0.03, 0.51, 0.02)
+    same = doors.way
+    assert doors.put_right(robot, says) and doors.way is same is doors.was_on[0]        # moved once, and the node still knows it as the same way
+    assert doors.way[0] == pytest.approx(says) and np.allclose(np.diff(doors.way[:, 2]), np.diff(way[:, 2]))
+    assert math.dist(doors.way[-1, :2], says[:2]) == pytest.approx(math.dist(way[-1, :2], robot[:2]))
+    doors.way = None
+    assert doors.put_right(says, robot) and doors.was_on[0][0] == pytest.approx(robot)
+
+
+def test_between_two_poses_of_its_way_it_is_still_on_it():
+    doors = in_a_room()
+    path = np.array([(x, 2.0) for x in np.arange(0.0, 2.0, 0.05)])
+    way = np.array([(x, 2.0, yaw % (2.0 * math.pi)) for x, yaw in ((0.0, -0.05), (0.06, 0.0), (0.12, 0.05), (0.18, 0.0), (0.60, 0.0))])
+    doors.way_at, doors.way_keeps = 0, 0.042
+    post = np.array([(0.45, 2.352), (0.45, 1.648)])                                     # 4.2 cm beside each arm: the path itself is no way for the others
+    assert doors._still_on(way, path, (0.09, 2.036, 0.0), post) in (1, 2) and not doors.lost
+    assert doors._still_on(way, path, (0.09, 2.050, 0.0), post) is None and doors.lost          # and now it is beside it
+
+
+def test_a_way_lost_in_the_middle_is_replaced_at_once():
+    """One scan shows the post 2 cm nearer. Then the other rules took over, which only know straight lines (home w6_4, 2026-12-29)."""
+
+    doors, robot = in_a_room(), (0.0, 0.0, -0.146)
+    path = np.array([(x, 0.0) for x in np.arange(0.0, 2.0, 0.05)])
+    beside = np.array([(x, side * 0.40) for x in np.arange(0.20, 0.90, 0.01) for side in (1, -1)])                  # 9 cm beside each arm
+    post = np.array([(0.50, -0.33 - 0.005 * i) for i in range(12)])                     # and there the path itself does not fit
+    doors.set_path(path, robot[:2])
+    doors.waiting = "blocked"
+    points = np.vstack([beside, post])
+    assert doors._as_it_really_is(path, robot, points) is not None
+    first, doors.waiting = doors.way, ""
+    assert doors._as_it_really_is(path, robot, points) is not None and doors.way is first                          # the same scan, the same way
+    nearer = np.vstack([points, post + (0.0, 0.030)])                                                               # 4 cm are left on each side
+    assert doors._as_it_really_is(path, robot, nearer) is not None and doors.way is not first
+    assert Things(nearer).parts(doors.way).min() >= 0.030
 
 
 # Back on its own way

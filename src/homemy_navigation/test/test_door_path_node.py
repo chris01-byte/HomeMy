@@ -30,6 +30,7 @@ from std_msgs.msg import Bool, Header, String  # noqa: E402
 from homemy_navigation import door_path                                 # noqa: E402
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import OCCUPIED_WITHIN, PERHAPS_WITHIN, DoorPathNode              # noqa: E402
+from homemy_navigation.true_shape import Things                          # noqa: E402
 
 DOOR_X, DOOR_Y, OFF = 2.0, 1.0, 0.04          # the real door lies 4 cm beside the one on the map
 LIDAR_X = 0.0694
@@ -288,6 +289,25 @@ def test_near_a_narrow_door_the_exact_controller_drives(node):
     node.doors.limits = Limits(narrow=0.85)
     ask(node, planned())
     assert told == ["FollowPath", "Door"]
+
+
+def test_a_turn_with_hardly_more_room_than_it_needs_is_a_slow_one(node):
+    """3 cm beside an arm as soon as it had turned 5 degrees too far: at full speed the motion gate would not let it begin (home w3_4, 2026-12-29)."""
+
+    node.map = grid()
+    stand(node, 1.0, 0.88)
+    node.scan = scan(node, 1.0, 0.88)
+    ask(node, planned())
+    doors = node.doors
+    robot, path = (1.0, 1.0, 0.0), np.array([1.0, 1.0]) + np.arange(0.0, 0.41, 0.05)[:, None] * (math.cos(0.17), math.sin(0.17))       # 10 degrees
+    corner = lambda turned, room: np.array([1.0, 1.0]) + (0.343 + room) * np.array([math.cos(turned - 2.42), math.sin(turned - 2.42)])  # noqa: E731
+    for room, slowly in ((0.10, False), (0.030, True)):                     # a post behind the right rear corner, where that comes after 15 degrees
+        post = corner(0.26, room) + 0.004 * np.array([(a, b) for a in range(3) for b in range(3)])
+        doors.things = Things(post), robot
+        assert doors.turns_tight(path, robot) is slowly, room
+    assert not doors.turns_tight(np.array([1.0, 1.0]) + np.arange(0.0, 0.41, 0.05)[:, None] * (1.0, 0.0), robot)       # straight on
+    doors.things = None
+    assert not doors.turns_tight(path, robot)
 
 
 def test_when_something_stands_beside_the_path_it_asks_the_planner_for_another_one(node, monkeypatch):
@@ -760,7 +780,7 @@ def test_wedged_in_beside_a_wall_it_goes_back_and_steers_itself_if_it_has_just_c
 
 
 def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
-    """On the spot with the controller Door, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29). Only where the
+    """On the spot, slowly beside the wall, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29). Only where the
     search for the true outline finds no way out forwards."""
 
     monkeypatch.setattr(door_path, "way_through", lambda *what: door_path.Ahead(fits=True))
@@ -793,11 +813,11 @@ def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_ba
         return json.loads(node.told)["controller"], math.atan2(ends[1].y - ends[0].y, ends[1].x - ends[0].x)
 
     told = [answers(2.4) for _ in range(6)]
-    assert told[-1][0] == "Door" and told[-1][1] == pytest.approx(2.4 - 1.75, abs=0.05)
+    assert told[-1][0] == "Turn" and told[-1][1] == pytest.approx(2.4 - 1.75, abs=0.05)
     for yaw in np.arange(2.2, 0.15, -0.2):
         wheels(3.0, yaw)
         told.append(answers(yaw))
-        assert told[-1][0] == "Door" and abs(told[-1][1]) < max(0.1, yaw - 1.7), yaw
+        assert told[-1][0] == "Turn" and abs(told[-1][1]) < max(0.1, yaw - 1.7), yaw
     wheels(3.0, 0.05)
     controller, way = answers(0.05)
     assert controller == "Back" and abs(abs(way) - math.pi) < 0.15

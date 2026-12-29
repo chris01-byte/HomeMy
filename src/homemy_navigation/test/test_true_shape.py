@@ -7,8 +7,9 @@ import numpy as np
 import pytest
 
 from homemy_navigation import door_path
-from homemy_navigation.door_path import Door, DoorPath, Limits, Spot, WayBack, backwards, handles_on_slanted_leaves, on_the_floor, out_of_view, resample
-from homemy_navigation.true_shape import AS_BEFORE, NEAR, TIGHT, Ahead, Things, closed_across, stage, way_through
+from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, backwards, cuts_corners, handles_on_slanted_leaves, on_the_floor,
+                                         out_of_view, resample)
+from homemy_navigation.true_shape import AS_BEFORE, NEAR, TIGHT, Ahead, Things, closed_across, poses_on, stage, way_through
 from homemy_navigation.way_off import KEEPS, SWEEP
 
 
@@ -75,14 +76,17 @@ def test_where_it_does_not_fit_in_any_direction_it_says_so_and_knows_between_wha
 
 
 def test_with_less_room_it_goes_only_if_it_may_and_if_nothing_else_leads_on():
-    """3.6 cm beside each arm: with its usual 3 cm the motion gate lets it pass there in one scan of five, so there is no way."""
+    """3.2 cm beside each arm: with its usual 3 cm the motion gate lets it pass there in one scan of seven, so there is no way. With 3.6 cm there is:
+    since the gate takes the mean of neighbouring beams it lets nearly every scan pass there (docs/decisions/2026-12-29-steady-scan-in-the-gate.md)."""
 
     robot, path = (0.0, -0.05, 0.0), resample([(0.0, -0.05), (3.0, 0.10)], 0.05)
-    narrow, may = lane(0.692), 0.022
+    narrow, may = lane(0.684), 0.022
     ahead = way_through(robot, path, narrow)
     assert ahead.way is None and ahead.stuck is not None
     ahead = way_through(robot, path, narrow, tight=may)
-    assert ahead.keeps == may and 0.030 < least_room(ahead.way, narrow) < KEEPS
+    assert ahead.keeps == may and 0.022 < least_room(ahead.way, narrow) < TIGHT
+    ahead = way_through(robot, path, lane(0.692))
+    assert ahead.keeps == TIGHT <= least_room(ahead.way, lane(0.692)) < KEEPS
     beside = np.vstack([box(0.9, 1.0, 0.346, 0.36), box(0.9, 1.0, -1.2, -0.346)])                # there is a wider way beside one of them
     ahead = way_through((0.0, 0.15, 0.0), resample([(0.0, 0.15), (3.0, 0.15)], 0.05), beside, tight=may)
     assert ahead.keeps == KEEPS and ahead.way[:, 1].max() > 0.69
@@ -242,6 +246,64 @@ def test_it_knows_where_it_has_to_stop_and_turn():
     told = doors.turn_there(here)
     assert np.allclose(told[0], here[:2]) and math.atan2(*(told[-1] - told[0])[::-1]) == pytest.approx(math.radians(30.0), abs=0.001)
     assert not doors.inside and doors.left_to_the_turn(here) is None
+
+
+def test_where_something_is_near_it_does_not_cut_corners():
+    """The path led round a corner with room enough for the outline. The controller for open rooms cut it by 5 cm and came too near."""
+
+    corner, robot = resample([(0.0, 0.0), (0.7, 0.0), (1.4, 0.7), (2.4, 1.7)], 0.05), (0.40, 0.0, 0.0)
+    cut = cuts_corners(robot, corner)
+    beside = np.array([np.hypot(*(corner - pose[:2]).T).min() for pose in cut])
+    assert 0.03 < beside.max() < 0.07 and np.hypot(*(cut[-1, :2] - cut[0, :2])) > 0.5
+    straight = resample([(0.0, 0.0), (3.0, 0.0)], 0.05)
+    assert np.abs(cuts_corners((0.0, 0.0, 0.0), straight)[:, 1]).max() < 0.001
+    turned = cuts_corners((0.0, 0.0, 0.0), resample([(0.0, 0.0), (0.0, 2.0)], 0.05))
+    assert np.hypot(*turned[: np.flatnonzero(turned[:, 2] > 1.2)[0], :2].T).max() < 0.001        # first on the spot
+    post, askew = np.array([[0.52, 0.37]]), (0.45, 0.02, math.radians(10.0))
+    assert Things(post).parts(cuts_corners(askew, corner)).min() < 0.03 and Things(post).parts(poses_on(corner, askew, 1.2)[0]).min() > 0.06
+    for path, things, precise in ((corner, np.array([[9.0, 9.0]]), False), (straight, wall((0.0, -0.375), (3.0, -0.375)), False), (corner, post, True)):
+        doors = in_front_of(things, path, askew)
+        doors.result(askew if path is corner else robot, things)
+        assert doors.precise is precise and doors.way is None
+
+
+def test_between_posts_too_it_turns_where_its_way_turns():
+    """The rule for doors had said that only curves may be driven there. The robot cut the corner, came out 3 cm beside its way, and the motion
+    gate held it (home w1_4, kitchen door, whole software, 2026-12-29)."""
+
+    points, robot = np.array([[9.0, 9.0]]), (0.0, 0.0, 0.0)
+    doors = in_front_of(points, resample([(0.0, 0.0), (1.0, 1.0)], 0.05), robot)
+    turns = [(0.0, 0.0, math.radians(3.0 * k)) for k in range(16)]
+    doors.way = np.array(turns + [(0.05 * k, 0.05 * k, math.radians(45.0)) for k in (1, 2, 3)])
+    doors.way_at, doors.way_keeps, doors.inside = 0, KEEPS, True
+    doors._still_on = lambda way, path, robot, seen: 0
+    doors.fine = resample([(0.0, 0.0), (1.0, 1.0)], 0.05)
+    told = doors._as_it_really_is(doors.fine, robot, points)
+    assert not doors.inside and DoorPath._asks_to_turn(told, robot) == pytest.approx(math.radians(45.0), abs=0.01)
+
+
+def test_standing_on_its_way_it_looks_for_one_from_there_or_goes_back(monkeypatch):
+    points, robot = lane(0.71), (0.0, -0.10, math.radians(4.0))
+    doors = in_front_of(points, resample([robot[:2], (2.6, 0.20)], 0.05), robot)
+    doors.result(robot, points)
+    first = doors.way
+    beside = tuple(first[4] + (0.0, 0.03, 0.0))
+    for _ in range(3):
+        doors.result(beside, points)
+        assert doors.way is first and not doors.wedged
+    doors.result(beside, points)                                                                # something holds it: a new one from where it is
+    assert doors.way is not first and np.allclose(doors.way[0], beside, atol=0.03) and not doors.wedged
+    second = doors.way
+    monkeypatch.setattr(door_path, "way_through", lambda *_: Ahead(stuck=np.array(beside)))
+    for _ in range(2):
+        doors.result(beside, points)
+        assert doors.way is second and not doors.wedged
+    for _ in range(3):
+        doors.result(beside, points)                                                            # nothing leads on from there: back
+        assert doors.way is second and doors.wedged
+    monkeypatch.undo()
+    doors.result(tuple(second[6]), points)
+    assert doors.way is second and not doors.wedged                                             # it moves again
 
 
 def test_what_comes_into_the_way_ends_it():

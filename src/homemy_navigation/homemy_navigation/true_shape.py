@@ -32,9 +32,9 @@ CELL, FINE = 0.01, 0.005                # m: places of the robot, and of the thi
 HELD = ZONE_R + 0.003                   # the stop zone of the L2 begins there (way_off.Room.held)
 INSIDE = np.array([(x, y) for x in (-0.22, -0.13, -0.04, 0.04) for y in (-0.15, -0.05, 0.05, 0.15)])     # no pole may stand under the robot
 NEAR = 0.15                             # m from the robot: there it may stand closer to something than it should, and has to get away
-ENOUGH = 0.038                          # m: with so much room a path of the other rules stays as it is
-TIGHT = 0.038                           # m, instead of KEEPS where nothing else leads on. The motion gate stops the robot at 0.030, and a point beside
-                                        # an arm is off by 0.0055: with 0.035 every fifth scan lets it pass, five in a row must, and it stood there for good
+ENOUGH = 0.037                          # m: with so much room a path of the other rules stays as it is
+TIGHT = 0.035                           # m, instead of KEEPS where nothing else leads on. The motion gate stops the robot at 0.030. Since it takes the
+                                        # mean of neighbouring beams it lets 2 scans of 3 pass there, before 1 of 9, and the robot stood for good
 ARM_PARTS = (0, 4)                      # of the outline (way_off.PARTS)
 UNIT = 0.017                            # m: price 1, as is a turn by one direction on the spot
 AT_ONCE = 8                             # prices that the search takes together
@@ -335,9 +335,10 @@ class Ahead(NamedTuple):
     fits: bool = False                  # the path itself fits
 
 
-def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT) -> Ahead:
+def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT, wedged: bool = False) -> Ahead:
     """points: what the LiDARs see, in the frame of the path. spare: poses -> truth values, places for which others answer. tight: less than
-    TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way)."""
+    TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way). wedged: the path may fit, but where
+    the robot stands it cannot turn to it: a way onto the path, then."""
 
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     points = points[np.hypot(points[:, 0] - robot[0], points[:, 1] - robot[1]) < REACH + 1.0]
@@ -346,7 +347,9 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     others = np.zeros(len(poses), dtype=bool) if spare is None else spare(poses)
     bad = where_it_does_not_fit(poses, far, things, others)
     if bad is None or bad[0] > AHEAD:
-        return Ahead(fits=True)
+        if not wedged:
+            return Ahead(fits=True)
+        bad = 0.0, 0.0
     room, behind = things.parts(poses).min(axis=1), far > bad[1] + 0.02
     for keeps in (KEEPS, tight):
         beyond = np.flatnonzero(things.good(poses, for_each_part(things, keeps)) & ~others & behind)
