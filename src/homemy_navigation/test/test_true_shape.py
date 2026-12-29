@@ -75,14 +75,17 @@ def test_where_it_does_not_fit_in_any_direction_it_says_so_and_knows_between_wha
 
 
 def test_with_less_room_it_goes_only_if_it_may_and_if_nothing_else_leads_on():
-    """3.6 cm beside each arm: with its usual 3 cm the motion gate lets it pass there in one scan of five, so there is no way."""
+    """3.2 cm beside each arm: with its usual 3 cm the motion gate lets it pass there in one scan of seven, so there is no way. With 3.6 cm there is:
+    since the gate takes the mean of neighbouring beams it lets nearly every scan pass there (docs/decisions/2026-12-29-steady-scan-in-the-gate.md)."""
 
     robot, path = (0.0, -0.05, 0.0), resample([(0.0, -0.05), (3.0, 0.10)], 0.05)
-    narrow, may = lane(0.692), 0.022
+    narrow, may = lane(0.684), 0.022
     ahead = way_through(robot, path, narrow)
     assert ahead.way is None and ahead.stuck is not None
     ahead = way_through(robot, path, narrow, tight=may)
-    assert ahead.keeps == may and 0.030 < least_room(ahead.way, narrow) < KEEPS
+    assert ahead.keeps == may and 0.022 < least_room(ahead.way, narrow) < TIGHT
+    ahead = way_through(robot, path, lane(0.692))
+    assert ahead.keeps == TIGHT <= least_room(ahead.way, lane(0.692)) < KEEPS
     beside = np.vstack([box(0.9, 1.0, 0.346, 0.36), box(0.9, 1.0, -1.2, -0.346)])                # there is a wider way beside one of them
     ahead = way_through((0.0, 0.15, 0.0), resample([(0.0, 0.15), (3.0, 0.15)], 0.05), beside, tight=may)
     assert ahead.keeps == KEEPS and ahead.way[:, 1].max() > 0.69

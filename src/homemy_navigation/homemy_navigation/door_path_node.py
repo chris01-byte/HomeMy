@@ -80,6 +80,7 @@ OCCUPIED_WITHIN = 0.26  # m from the axle to the middle of an occupied cell: rob
 PERHAPS_WITHIN = 0.30   # and here it may be so: the robot stands anywhere in its cell, and its position is a little off
 SOMEBODY = 20.0         # s: so long it may be a person who stands in front of it and leaves again
 FOLLOW, EXACT, THROUGH, OVER, BACK = "FollowPath", "Door", "Through", "Over", "Back"      # controllers in nav2.yaml
+TURN = "Turn"                           # EXACT, and it turns slowly
 
 
 def scan_points(message: LaserScan, max_range: float, ranges: Optional[np.ndarray] = None) -> np.ndarray:
@@ -184,6 +185,10 @@ def as_path(points: np.ndarray, original: Path) -> Path:
     if math.dist(points[-1], (original.poses[-1].pose.position.x, original.poses[-1].pose.position.y)) < 0.02:
         path.poses[-1] = original.poses[-1]
     return path
+
+
+def points_of(path: Path) -> np.ndarray:
+    return np.array([(p.pose.position.x, p.pose.position.y) for p in path.poses], dtype=float).reshape(-1, 2)
 
 
 def by_the_wheels(path: Path, odom_frame: str, on_map: tuple) -> Path:
@@ -624,8 +629,11 @@ class DoorPathNode(Node):
                 turns_first = self.way_back.going and self.way_back.turn_to is not None
                 status["controller"] = (EXACT if turns_first else BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
-                if status["controller"] == THROUGH and (here := self._where_it_turns(started)) is not None:
+                here = self._where_it_turns(started) if status["controller"] == THROUGH else None
+                if here is not None:
                     shown, status["controller"] = as_path(self.doors.turn_there(here), planned), EXACT
+                if status["controller"] == EXACT and self.doors.turns_tight(points_of(shown), here):
+                    status["controller"] = TURN
                 result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)
             self.good = planned, started, result.path, status["controller"], shown
         except Exception as error:                      # noqa: BLE001 - in any doubt the planner's path

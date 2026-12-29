@@ -54,20 +54,29 @@ doorway for more than the 60 s for which the filter of the L2 remembers. Askew a
 by 14 cm, and an arm touched the top of a hall table. The small LiDAR saw one thin leg there. Now it works out where the controller will take it on
 its way back, in doorways as well, and goes only where there is room beside such things, or where it was just as close to them when it came.
 
-**With less than 3.8 cm beside an arm there is no way.** The motion gate stops at 3 cm, one point of the LiDAR beside an arm is off by 5.5 mm, and
-it needs five scans in a row without two such points. With 3.5 cm one scan in five passes, so practically never five. Ways with 3.2 cm were planned
-all the same: the robot stood in front of one for 90 s and knew no other. Now it goes back or takes another way at once.
+**With less than 3.5 cm beside an arm there is no way.** Ways with 3.2 cm were planned at first: the robot stood in front of one for 90 s and knew
+no other. Until the evening of 2026-12-29 the limit was 3.8 cm, because the noise of single beams made the motion gate stop the robot below that.
+Since it takes the mean of neighbouring beams, 72 scans of 100 let it pass with 3.5 cm ([steady scan](2026-12-29-steady-scan-in-the-gate.md)).
+
+**Its own way goes along when the localization puts the position right.** The way was found between a handle and a door post, with 4.2 cm on each
+side, and it stayed where it was on the map. In a half-open door the map came 3 cm aside under the robot and back again within 3 s. Each time the
+way lay beside the gap, was lost, and the robot went back, three times, and then stood there. Doors and handles went along already.
+
+**Where it is tight it turns at half the speed.** The motion gate looks a second ahead along every command. At 0.2 rad/s those are 11 degrees, even
+if only 7 are left to turn. In the same door it held the robot for two minutes, although there was room (found by the L2 session). In recorded
+drives the gate let 92 of 107 such turns pass to their end, and at 0.1 rad/s all of them.
 
 **In the simulation the L2 now always knows the arms, as on the robot.** Until the evening of 2026-12-29 it did so only with full hands. All five
 touches in set A happened with empty hands, and the numbers with empty hands until then belong to a robot whose arms nobody guards
 ([what the L2 session found](2026-12-29-edges-beside-the-arms.md)).
 
-Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
+The margins of the protection are the same as before. Motion gate and L2 check the robot on these ways like on any other, with 3 cm.
 
 ## Evidence
 
 - **Position:** calculated for the places where the robot really was, in nine homes that had been rearranged most: the search around it confirms 94 of 100 right positions and none of 972 wrong ones, among them 324 that were off by 20 cm to 1 m and 324 turned by 8 to 40 degrees.
 - **Single orders that had failed**, once more with the whole software: living room in w4_3, where it had lost its position, now 164 s; kitchen in w1_2 192 s instead of giving up after 399 s; hall in w1_2 with a mug and a bottle 74 s.
+- **The half-open door of home w3_4:** the children's room in 82 s, before it gave up after 250 s.
 - All 24 homes again: see `tools/fahrsimulation/gegenprobe/README.md`.
 
 Not selected: a smaller circle or the true footprint in Nav2's own planner. It would close the narrow doors, or let the path through where the robot does not fit; the direction in which it stands matters, and Theta* does not know it. Also not selected: less than 3 cm beside furniture. That is for the owner to decide; so far 1 cm holds in measured doors only.

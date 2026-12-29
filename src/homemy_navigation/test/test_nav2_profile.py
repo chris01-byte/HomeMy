@@ -9,7 +9,8 @@ import xml.etree.ElementTree as ET
 
 import yaml
 
-from homemy_navigation.door_path import Limits
+from homemy_navigation.door_path import GATE_SEES, TURNS_FROM, Limits
+from homemy_navigation.door_path_node import ASKS_EVERY
 
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
 SRC = PACKAGE.parent
@@ -186,7 +187,8 @@ def test_door_path_chooses_the_controller():
     assert selector.attrib == again.attrib and [child.tag for child in tree.find(".//PipelineSequence")] == ["RateController", "ControllerSelector", "FollowPath"]
     assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
     assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
-    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others]
+    [slowly] = re.findall(r"^TURN = \"(\w+)\"", DOOR_NODE, re.MULTILINE)
+    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others, slowly]
 
 
 def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
@@ -223,6 +225,15 @@ def test_the_door_controller_is_slow_and_as_the_door_path_expects():
     ahead = server["Over"]["lookahead_dist"]
     assert over["desired_linear_vel"] == door["desired_linear_vel"] and over["use_regulated_linear_velocity_scaling"] is False
     assert over["desired_linear_vel"] * 2 * math.sin(math.radians(8.0)) / ahead < 0.03
+
+
+def test_where_it_is_tight_it_turns_so_slowly_that_the_motion_gate_sees_no_further_than_it_turns():
+    """RPP turns until 0.1 rad are left and then drives on. The gate looks a second ahead (home w3_4, 2026-12-29)."""
+
+    door, turn = (NAV2["controller_server"]["ros__parameters"][name] for name in ("Door", "Turn"))
+    assert {k: v for k, v in turn.items() if v != door[k]} == {"rotate_to_heading_angular_vel": 0.10} and turn.keys() == door.keys()
+    assert turn["rotate_to_heading_angular_vel"] * 1.0 <= turn["rotate_to_heading_min_angle"] == TURNS_FROM
+    assert door["rotate_to_heading_angular_vel"] * (1.0 + ASKS_EVERY + 0.5) <= GATE_SEES + 0.01
 
 
 def test_only_the_controller_back_drives_backwards_and_slowly():
