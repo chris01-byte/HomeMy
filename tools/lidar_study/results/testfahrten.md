@@ -166,6 +166,21 @@ Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitli
 
 **Mit voller Hand** (`--haltung 'Flasche unterwegs'`, 640 Fahrten am 29.12.2026) ist der Schutz nicht strenger: 13 von 308 Drehbefehlen und 40 von 332 Fahrbefehlen führte er gar nicht aus, 10-mal war eine Person nötig. Fünfmal streifte er die Kante eines schmalen Pfostens um 2 bis 10 mm, dieselbe Art Berührung wie oben. Ohne die Regel gegen Punkte in der Luft neben der Hand waren es vier von diesen fünf. Der fünfte Pfosten stand von Anfang an 5 cm vor der Hand, vom L2 aus genau dahinter, und nur streifende Strahlen trafen ihn. Alle fünf standen auf dem Boden. Dort hält am echten Roboter schon die Bewegungsfreigabe mit dem kleinen LiDAR, die es in diesen Fahrten nicht gibt.
 
+## Dicht an einer Kante vorbei und dann drehen
+
+`python testfahrten.py kanten <arm.urdf> --fahrten 96`: Mit hängenden Armen fährt HomeMY 0 bis 7 cm neben etwas vorbei, das nur der L2 sieht (eine Platte in 35 bis 105 cm Höhe auf dünnen Beinen oder die Klinke eines Türblatts), bleibt manchmal daneben stehen und dreht dann hin und wieder her. 95 gültige Fahrten am 29.12.2026:
+
+| | Filter bis dahin | Verdecktes bleibt gemerkt |
+| --- | --- | --- |
+| Berührungen | 1 | 0 |
+| näher als 1 cm | 2 | 0 |
+| näher als 2 cm | 8 | 0 |
+| im Mittel gedreht | 65° | 69° |
+| gar nicht gedreht | 4 | 2 |
+| Person nötig | 1 | 1 |
+
+Der alte Filter vergaß eine Kante Stück für Stück, während sie neben dem Arm verschwand, und nach 60 s ganz. Beides fand die Gegenprobe in fremden Wohnungen ([Entscheidung](../../../docs/decisions/2026-12-29-edges-beside-the-arms.md)).
+
 ## Volle Hände in einer Tür
 
 Das Blatt links offen, die Haltung zum Fahren aus `geometry.yaml`, je 4 Fahrten (`volle_haende`, 29.12.2026). Neben jeder Kante misst jeder zweite Strahl des L2 einen Punkt in der Luft. In der Tür von 68 cm meldet die Türregel die gemessene Linie, in der von 81 cm sagt niemand etwas.

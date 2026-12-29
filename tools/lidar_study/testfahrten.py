@@ -6,6 +6,7 @@ nachgebildet (homemy_l2/drive.py). Kein ROS, keine Hardware.
 Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|zurueck|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
         python testfahrten.py zufall <arm.urdf> [--fahrten 320] [--ab 0] [--haltung 'Flasche unterwegs'], nach jeder Änderung am Schutz
         python testfahrten.py volle_haende <arm.urdf> [--fahrten 4], durch Türen von 68 und 81 cm
+        python testfahrten.py kanten <arm.urdf> [--fahrten 48] [--ab 0], dicht an etwas in Armhöhe vorbei und dann drehen
 """
 import argparse
 import json
@@ -282,6 +283,57 @@ def ragt_vor(auftrag):
     return dict(breite=breite, fahrt=seed, was=was, hoehe=round(hoch, 2), weit=round(weit, 4), im_weg=im_weg, abstand=round(abstand, 4))
 
 
+def neben_dem_arm(z):
+    """(Name, Kästen) in Armhöhe, vom kleinen LiDAR nicht zu sehen: eine Platte auf dünnen Beinen oder eine Klinke am Türblatt.
+
+    Die Kante liegt bei y = 0, alles andere links davon.
+    """
+    if z.uniform() < 0.6:
+        x, lang, tief, dick, hoch, bein = (z.uniform(*q) for q in ((-0.6, 0.1), (0.3, 1.2), (0.3, 0.6), (0.02, 0.04), (0.35, 1.05), (0.0, 0.15)))
+        return f'Platte {hoch:.2f} m', [((x, 0.0, hoch - dick), (x + lang, tief, hoch))] + [
+            ((a, b, 0.0), (a + 0.018, b + 0.018, hoch - dick)) for a in (x + 0.01, x + lang - 0.03) for b in (bein, tief - 0.02)]
+    x = z.uniform(-0.35, 0.15)
+    return 'Klinke', [((x, 0.0, 1.04), (x + 0.13, 0.055, 1.06)), ((x - 0.65, 0.055, 0.0), (x + 0.18, 0.095, 2.0))]
+
+
+def kanten(seed):
+    """Mit hängenden Armen dicht an einer Kante vorbei, manchmal dort stehen, dann auf der Stelle hin und wieder her drehen.
+
+    In fremden Wohnungen berührte ein Arm dabei dreimal etwas (Gegenprobe der ganzen Software, 29.12.2026): Was er verdeckte, war vergessen.
+    """
+    z = np.random.default_rng(seed)
+    was, kaesten = neben_dem_arm(z)
+    luft, schief, tempo, drehen = z.uniform(0.0, 0.07), math.radians(z.uniform(-6, 6)), z.uniform(0.05, 0.12), z.choice([-1, 1]) * z.uniform(0.15, 0.25)
+    halt, seite, warten = z.uniform(-0.25, 0.25), int(z.choice([-1, 1])), float(z.choice([0.0, 0.0, 3.0, 8.0]))
+    kaesten = [((a[0], a[1] + 0.31 + luft, a[2]), (b[0], b[1] + 0.31 + luft, b[2])) for a, b in kaesten]
+    if seite < 0:
+        kaesten = [((a[0], -b[1], a[2]), (b[0], -a[1], b[2])) for a, b in kaesten]
+    r = roboter(kaesten, 'ohne Last', -1.0, seed)
+    r.y, r.yaw = -math.tan(schief), schief
+    r.believed = r.x, r.y, r.yaw
+    r.track = [(0.0, *r.believed)]
+    r.wait(0.9)
+    r.latch.release(r.now)
+    anfangs, start, gedreht = r.gap(), r.now, []
+    abstand = anfangs
+
+    def weiter(v, w):
+        nonlocal abstand
+        for _ in range(10):
+            r.step(v, w)
+        a = r.gap(coarse=True)
+        abstand = min(abstand, r.gap() if a < 0.03 else a)
+    while r.x < halt and r.now - start < 28 and abstand > 0:
+        weiter(tempo, 0.0)
+    r.wait(warten)
+    for w in (drehen, -drehen):
+        start, von = r.now, r.yaw
+        while r.now - start < 9 and abs(r.yaw - von) < 1.3 and abstand > 0:
+            weiter(0.0, w)
+        gedreht.append(round(math.degrees(r.yaw - von)))
+    return dict(fahrt=seed, hindernis=was, gueltig=anfangs > 0, abstand=round(abstand, 4), gedreht=gedreht, weit=round(r.x, 2), person=r.latch.needs_person)
+
+
 def etwas(z):
     """(Name, Kasten) von etwas Zufälligem vor dem Roboter oder neben ihm, 0,36 bis 1,1 m von seiner Mitte"""
     name = str(z.choice(['Pfosten', 'Pfosten', 'dicker Pfosten', 'Tischkante', 'Brett', 'Kiste']))
@@ -342,10 +394,10 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles',
-                                        'zufall', 'volle_haende'])
+                                        'zufall', 'volle_haende', 'kanten'])
     parser.add_argument('urdf')
-    parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3; bei zufall insgesamt, sonst 320')
-    parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall')
+    parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3; bei zufall und kanten insgesamt, sonst 320 und 48')
+    parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall und kanten')
     parser.add_argument('--haltung', choices=[*HALTUNGEN, *UNTERWEGS], help='nur diese, statt beider und bei zufall statt gewürfelter')
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
     parser.add_argument('--rauschen', type=float, default=0.01, help='Messrauschen in m, aus homemy_l2 messen bericht')
@@ -364,6 +416,14 @@ def main():
                       f"im Mittel {np.mean([abs(x['gedreht']) for x in g]):.0f}° und {100 * np.mean([x['weg'] for x in g]):.0f} cm")
             for x in (x for x in e if x['abstand'] <= 0):
                 print(f"- Fahrt {x['fahrt']}, {x['haltung']}: {x['hindernis']}; {x['tempo']} m/s, {x['drehen']} rad/s, {100 * x['abstand']:.1f} cm")
+        if args.was == 'kanten':
+            e = alles['kanten'] = [x for x in pool.map(kanten, range(args.ab, args.ab + (args.fahrten or 48)), chunksize=1) if x['gueltig']]
+            print(f"\nDicht an einer Kante vorbei und dann drehen, {len(e)} Fahrten: {sum(x['abstand'] <= 0 for x in e)} Berührungen, "
+                  f"{sum(x['abstand'] < 0.01 for x in e)} unter 1 cm, {sum(x['abstand'] < 0.02 for x in e)} unter 2 cm\n"
+                  f"- im Mittel {100 * np.mean([x['weit'] for x in e]):.0f} cm weit und {np.mean([max(map(abs, x['gedreht'])) for x in e]):.0f}° gedreht, "
+                  f"gar nicht gedreht {sum(max(map(abs, x['gedreht'])) < 3 for x in e)}, Person nötig {sum(x['person'] for x in e)}")
+            for x in (x for x in e if x['abstand'] < 0.01):
+                print(f"- Fahrt {x['fahrt']}: {x['hindernis']}, {100 * x['abstand']:.1f} cm")
         if args.was == 'volle_haende':
             e = alles['volle_haende'] = pool.map(volle_haende, [(b, h, w, s) for b in TUEREN for h, w in (
                 ((), ''), (('links',), 'Flasche'), (('rechts',), 'Tasse'), (('rechts', 'links'), 'Dose')) for s in fahrten], chunksize=1)
