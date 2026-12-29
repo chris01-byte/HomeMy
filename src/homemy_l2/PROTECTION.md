@@ -149,16 +149,13 @@ arm touched a handle that it only grazed (3 of 48 slanted approaches in the simu
 On its way from room to room the arm hangs, and only the hand stands 30 cm ahead ([pose](../../docs/decisions/2026-12-29-carrying-pose.md)).
 The motion gate guards that hand, too, and says so on `/homemy/motion_gate/hands_ahead`. As long as arms and objects stay within its
 outline, everything in this file holds as with hanging arms. If one reaches further, or the gate does not know the hand, nobody but the
-L2 guards it: then posts and leaf count for the L2 as well, in a narrow door too.
+L2 guards it: then every point counts, and in a narrow door posts and leaf as well.
 
-**A beam that grazes a hand and hits the leaf behind it measures something in between.** Those points lay 5 to 8 cm in front of the
-leaf, and the robot needed up to 246 s through a door of 68 cm instead of 48. In a narrow door a place therefore counts only if at least one ray
-has seen it that passes hand and object by more than 2 cm (`beside_arms`). What really stands there was seen like that before the hand
-came so close. Points of grazing rays are forgotten after 2.5 s, also where the hand hides the place
-([decision](../../docs/decisions/2026-12-29-full-hands-l2.md), 2026-12-29).
-
-Everywhere else the stop zones go on guarding every point, and only the maps for planning leave those points out. In a door of 81 cm,
-where `door_path` sends no message, they still cost the robot up to a minute (simulation, 2026-12-29).
+**A beam that grazes a hand and hits the leaf of a door behind it measures something in between.** Those points lay 5 to 8 cm in front
+of the leaf. The robot needed up to 246 s through a door of 68 cm instead of 48, and up to 131 s through one of 81 cm instead of 69. A
+place therefore counts only if at least one ray has seen it that passes hand and object by more than 2 cm (`beside_arms`). What really
+stands there was seen like that before the hand came so close. It goes on counting for up to 60 s, also while the robot stands and only
+grazing rays still meet it ([decision](../../docs/decisions/2026-12-29-full-hands-l2.md), 2026-12-29).
 
 ## The scanner in the base
 

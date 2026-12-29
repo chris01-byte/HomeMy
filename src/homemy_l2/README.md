@@ -87,7 +87,7 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 | Output | Content |
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint`; without what only rays right beside a hand have seen |
-| `l2/obstacles_near` | the same up to 1.7 m, with these points, and what the scanner in the base sees all around: for the protection; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
+| `l2/obstacles_near` | the same up to 1.7 m, and what the scanner in the base sees all around: for the protection; with an arm beyond the outline of the motion gate also what only rays right beside it have seen; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
 | `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s before it was measured, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells. Only rays that come back do that: where nothing returns them, such as an open door to the garden, the upper part of somebody who has left can stay in the costmaps |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
@@ -108,8 +108,9 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
   one cloud. Stray points right in front of a well visible surface are dropped.
 - **Rays that hit the robot itself or pass its fixed body by less than 1 degree do not count** (`beside_body`). Beams that grazed the
   tower and hit the post beside it stopped the robot in a narrow door, once the simulated L2 was as rough as a real one may be. What
-  stands in that strip is remembered. Beside arms and held object every point counts, a margin there hid posts. Only in a narrow door
-  what nothing but rays within 2 cm of a hand have seen does not count ([full hands](PROTECTION.md#with-full-hands)).
+  stands in that strip is remembered. Beside raised arms every point counts, a margin there hid posts. Beside a hand that carries
+  something as the robot drives, what no ray has seen that passes it by 2 cm or more does not count
+  ([full hands](PROTECTION.md#with-full-hands)).
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
@@ -131,9 +132,9 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 
 Checked against the real surfaces from the CAD and the arm meshes
 ([`filterpruefung.py`](../../tools/lidar_study/filterpruefung.py), 2026-12-29): in 72 arm poses, 60 of them random, it
-recognises every one of 242 000 points on the arms. With points in the air beside every edge some are left in 15 poses. They would
-stop the robot in 5 of the random ones, and now and then with a hand ahead as it drives with full hands, there only above 0.05 m/s.
-Every pose that the motion gate takes for hanging or carrying lies within its outline for the L2 as well (`umriss`). Table, worktop, wall shelf, wall cabinet,
+recognises every one of 242 000 points on the arms. With points in the air beside every edge some are left in 13 poses. They would
+stop the robot in 5 of the random ones, never in the poses it drives in, with full hands or without. Every pose that the motion
+gate takes for hanging or carrying lies within its outline for the L2 as well (`umriss`). Table, worktop, wall shelf, wall cabinet,
 drawer, chair and shoe keep at least two points in every single cloud from 2 m down to 2 cm, and most of them more than 20.
 
 Known limits:
