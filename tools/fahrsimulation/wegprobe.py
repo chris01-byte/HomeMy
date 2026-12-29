@@ -36,6 +36,7 @@ from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline, _hull  # noqa: E402
+from homemy_navigation.another_way import Floor  # noqa: E402
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, seen_by_the_l2_alone  # noqa: E402
 from homemy_navigation.gone import Gone  # noqa: E402
 from homemy_navigation.spin_watch import SpinWatch  # noqa: E402
@@ -436,6 +437,10 @@ class Planer:
             return None
         return self._melden()
 
+    def boden(self):
+        """Wo die Karte freien Boden zeigt, wie floor_of im Knoten der Türregel."""
+        return Floor(self.engstellen.free(), tuple(self.engstellen.origin), self.engstellen.resolution)
+
     def schliessen(self, linien):
         """Was die Türregel in Ruhe lässt (DoorPath.shut), zählt für den Planer als Wand, wie bei localization_manager_node."""
         return self._melden() if self.engstellen.close(linien) else None
@@ -551,9 +556,11 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2, Limits(hands=TRAEGT))
         regel.with_l2 = len(wohnung.klinkenpunkte) > 0
+        regel.floor = planer.boden()
         if regel.shut:                                              # eine neue Fahrt: Alle Engstellen sind wieder offen
             regel.shut = []
             regel.other_walls(planer.schliessen([]))
+            regel.floor = planer.boden()
     v = w = 0.0
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
@@ -604,6 +611,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 punkte = lagen(bild, kx, ky, kg)
                 if abs(w) < 0.10 and (rest := planer.blick(lagen(np.array(LIDAR), kx, ky, kg), kg, wohnung.strahlen(bild)[1])) is not None and regel:
                     regel.other_walls(rest)
+                    regel.floor = planer.boden()
                     faellig = time.time() + 1.2                             # so lange braucht die Kostenkarte, bis sie es weiß
                 if regel:
                     regel.look((kx, ky, kg), punkte, abs(w) > 0.10)
@@ -620,6 +628,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if schliesst:
                         halte["Engstelle gelassen"] += 1
                         regel.other_walls(rest)
+                        regel.floor = planer.boden()
                         faellig = time.time() + 1.2
                     if (schliesst or getattr(regel, "turns_behind", None) or faellig) and (schliesst or regel.plan_anew((kx, ky, kg), np.vstack([punkte, mehr]), t)):
                         time.sleep(max(0.0, min(1.2, faellig - time.time())))
@@ -627,6 +636,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         if neu is None and schliesst:                       # doch kein anderer Weg: wieder auf
                             regel.shut = []
                             regel.other_walls(planer.schliessen([]))
+                            regel.floor = planer.boden()
                         if neu is not None:
                             regel.set_path(neu, (kx, ky, kg), punkte)
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))

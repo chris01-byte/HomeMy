@@ -55,6 +55,7 @@ from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
+from homemy_navigation.another_way import Floor
 from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone
 from homemy_navigation.localization_core import yaw_from_quaternion
 from homemy_navigation.spin_watch import SpinWatch
@@ -120,6 +121,18 @@ def occupied_points(grid: OccupancyGrid, update: Optional[OccupancyGridUpdate] =
     q = info.origin.orientation
     cells = np.stack(((columns + 0.5) * info.resolution, (rows + 0.5) * info.resolution), axis=1)
     return moved(cells, info.origin.position.x, info.origin.position.y, yaw_from_quaternion(q.x, q.y, q.z, q.w))
+
+
+def floor_of(grid: OccupancyGrid, update: Optional[OccupancyGridUpdate] = None) -> Optional[Floor]:
+    """Where the map shows free floor, not where it knows nothing."""
+
+    info, q = grid.info, grid.info.origin.orientation
+    if abs(yaw_from_quaternion(q.x, q.y, q.z, q.w)) > 1e-3:
+        return None                                     # no map of this robot is turned
+    cells = np.array(grid.data, dtype=np.int16).reshape(info.height, info.width)
+    if update is not None:
+        cells[update.y:update.y + update.height, update.x:update.x + update.width] = np.reshape(update.data, (update.height, update.width))
+    return Floor(((cells >= 0) & (cells < OCCUPIED)).T, (info.origin.position.x, info.origin.position.y), info.resolution)
 
 
 def back_path(way: np.ndarray, beyond: float, original: Path) -> Path:
@@ -284,6 +297,7 @@ class DoorPathNode(Node):
         self.update = message
         if self.doors is not None:
             self.doors.other_walls(occupied_points(self.map, message))
+            self.doors.floor = floor_of(self.map, message)
 
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
@@ -449,6 +463,7 @@ class DoorPathNode(Node):
             raise LookupError(f"no map in the frame of the path ({frame})")
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
+            self.doors.floor = floor_of(self.map, self.update)
         if self.doors.limits.hands != self.hands:
             self.doors.limits = replace(self.doors.limits, hands=self.hands)
         robot = self._put_right(frame)
@@ -631,6 +646,7 @@ class DoorPathNode(Node):
             return None
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
+            self.doors.floor = floor_of(self.map, self.update)
         if self.doors.limits.hands != self.hands:
             self.doors.limits = replace(self.doors.limits, hands=self.hands)
         robot = self._put_right(frame)

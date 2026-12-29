@@ -35,7 +35,7 @@ from typing import List, Optional, Tuple
 import numpy as np
 from scipy.spatial import cKDTree
 
-from homemy_navigation.another_way import length_of_the_way
+from homemy_navigation.another_way import Floor, length_of_the_way
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 from homemy_navigation.in_the_middle import to_the_middle
@@ -1855,6 +1855,7 @@ class DoorPath:
         self.with_l2 = False                            # look_beside comes regularly: in front of a door the robot waits for it
         self.renew = False                              # the last path was made before the threshold turned the robot
         self.shut: List[tuple] = []                     # ((x, y), (x, y)) across the narrow places that it leaves alone in this drive
+        self.floor: Optional[Floor] = None              # where the map shows free floor; without it every way is the only one
         self.low: List[List[Gap]] = []                  # narrow places that only the L2 shows, each with its last views ...
         self.unseen: List[int] = []                     # ... and how many looks since
         self.gap: Optional[Gap] = None                  # the one that the last path goes through ...
@@ -2644,8 +2645,8 @@ class DoorPath:
         if any(math.dist(line[0], a) + math.dist(line[1], b) < 0.6 for a, b in self.shut):
             return False
         if p.detour is None:
-            length = lambda closed: length_of_the_way(self.walls, 2 * self.half_cell, robot[:2], self.path[-1], closed)     # noqa: E731
-            p.detour = length([*self.shut, line]) - min(length(self.shut), 1e6)
+            length = lambda closed: length_of_the_way(self.floor, robot[:2], self.path[-1], closed)         # noqa: E731
+            p.detour = math.inf if self.floor is None else length([*self.shut, line]) - min(length(self.shut), 1e6)
         if not p.detour < (math.inf if p.seen.width < self.limits.no_door or p.tried > 1 else self.limits.roundabout):
             return False
         self.shut.append(line)

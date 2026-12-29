@@ -21,6 +21,8 @@ In 100 homes, three ways each, 293 of 300 drives arrived with hanging arms and 2
 - if the way round is at most 3 m longer, at once. Through a narrow place it drives at 5 cm/s, close to both sides, and first it stops to look: that takes longer than a few metres more;
 - however long the way round is, if the place is narrower than any door (0.66 m), or the robot was stuck in it twice.
 
+Only floor that the map knows counts as a way. At first the walls alone counted. Then a way seemed to lead round the outside of the home, and the robot left the only door of the kitchen alone (whole software, 2026-12-29).
+
 If there is no other way, nothing changes: it goes through as before. The same rule takes another door into a room when the first one is blocked.
 
 **What it means for the others.** `door_path` says which places it leaves alone, `/homemy/door_path/shut`. The localization manager, which already tells the planner what is gone from the map, tells it that these count as walls. Two seconds later the planner is asked again. After the drive all places are open again, and also 6 s after the planner has found no way without them.

@@ -8,6 +8,7 @@ the gap for two minutes and gave up, although there was more than a metre of roo
 from __future__ import annotations
 
 import math
+from typing import NamedTuple
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
@@ -18,30 +19,34 @@ ROOM = 0.275                # m from the middle of the way to the walls of the m
 NEARBY = 0.60               # m: the robot, or its goal, may stand closer to something than that; then the way begins at the nearest free place
 
 
-def length_of_the_way(walls: np.ndarray, cell: float, here, goal, closed=()) -> float:
-    """m, inf if none is left. walls: the middle of every occupied cell of the map. closed: ((x, y), (x, y)) across every place that no longer
-    counts as a way.
+class Floor(NamedTuple):
+    """Where the map shows free floor. free: [x, y], origin: the corner of the first cell, m."""
 
-    Only what is on the map counts, and only the part of the plane in which there is a map. If the way is not free after all, the planner
+    free: np.ndarray
+    origin: tuple
+    cell: float
+
+
+def length_of_the_way(floor: "Floor", here, goal, closed=()) -> float:
+    """m, inf if none is left. closed: ((x, y), (x, y)) across every place that no longer counts as a way.
+
+    What the map does not know is no floor, as for the planner. When only the walls counted, a way into the kitchen seemed to lead round the
+    outside of the home, and the robot left the only door alone (whole software, 2026-12-29). If a way is not free after all, the planner
     finds none, and the place is opened again (door_path_node).
     """
 
-    walls = np.asarray(walls, dtype=float).reshape(-1, 2)
-    if len(walls) == 0:
-        return math.dist(here, goal)
-    low, high = walls.min(axis=0), walls.max(axis=0)
-    size = np.round((high - low) / cell).astype(int) + 1
-    free = np.ones(size, dtype=bool)
+    low, cell, free = np.asarray(floor.origin, dtype=float), floor.cell, floor.free.copy()
+    size = np.array(free.shape)
     lines = [np.asarray(a) + np.linspace(0.0, 1.0, int(2 * math.dist(a, b) / cell) + 2)[:, None] * (np.asarray(b) - a) for a, b in closed]
-    for points in (walls, *lines):
-        i = np.round((points - low) / cell).astype(int)
+    for points in lines:
+        i = np.floor((points - low) / cell).astype(int)
         i = i[((i >= 0) & (i < size)).all(axis=1)]
         free[i[:, 0], i[:, 1]] = False
-    wide = distance_transform_edt(free) * cell >= ROOM
+    wide = distance_transform_edt(np.pad(free, 1))[1:-1, 1:-1] * cell >= ROOM        # nor is there any beyond the edge of the map
     places = np.argwhere(wide)
     if len(places) == 0:
         return math.inf
-    away = [np.hypot(*(low + places * cell - at[:2]).T) for at in (np.asarray(here, dtype=float), np.asarray(goal, dtype=float))]
+    away = [np.hypot(*(low + (places + 0.5) * cell - at[:2]).T) for at in (np.asarray(here, dtype=float), np.asarray(goal, dtype=float))]
     start, end = (int(a.argmin()) for a in away)
     if away[0][start] > NEARBY or away[1][end] > NEARBY:
         return math.inf

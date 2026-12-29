@@ -149,6 +149,13 @@ class Gone:
         rows, columns = np.nonzero(self.closed)
         return np.vstack([self.cells[~self.gone], self.origin + (np.stack([columns, rows], axis=1) + 0.5) * self.resolution])
 
+    def free(self) -> np.ndarray:
+        """[x, y]: where the map shows free floor now, not where it knows nothing."""
+
+        free = (self.grid >= 0) & (self.grid < 65)
+        free[self.rows[self.gone], self.columns[self.gone]] = True
+        return (free & ~self.closed).T
+
     def update(self) -> Optional[tuple]:
         """(column, row, cells): the piece of the map around all that is gone or closed, or was for a while, as it counts now. None if nothing
         ever was."""
