@@ -697,14 +697,17 @@ def behind_the_hand(past=0.005):
     return EYE + over * ((0.41 - EYE[1]) / over[:, 1])[:, None]
 
 
-def in_the_door(way, points, count=20, hands=True, **limits):
-    """What is guarded beside the left arm in a measured door while the robot is at these x and sees these points (or None of them)."""
+def in_the_door(way, points, count=20, hands=True, narrow=True, **limits):
+    """What is guarded beside the left arm in a door while the robot is at these x and sees these points (or None of them).
+
+    narrow: door_path says that it is on the measured line.
+    """
     f, found = ObstacleFilter(ROBOT, FilterLimits(**limits)), []
     for i in range(count):
         x = float(way(i))
         seen = points(i, x)
         result = f.process(np.vstack([floor_points(n=1500), *([] if seen is None else [np.repeat(seen, 2, axis=0)])]), CARRY, 0.0, (), 0.115 * i,
-                           (x, 0.0, 0.0), LEAF, True, hands=hands)
+                           (x, 0.0, 0.0), LEAF, narrow, hands=hands)
         near = result.near
         found.append(near[(near[:, 1] > 0.30) & (near[:, 1] < 0.45) & (near[:, 2] > 0.3) & (near[:, 0] > 0.0)])
     return found
@@ -720,15 +723,17 @@ def test_a_beam_that_grazes_a_hand_and_hits_the_leaf_behind_it_does_not_hold_the
     assert len(in_the_door(lambda i: 0.0, lambda i, x: behind_the_hand(past=0.04))[-1]) >= 2                # clear of the hand it counts
 
 
-def test_outside_a_door_what_only_rays_beside_a_hand_have_seen_is_guarded_but_nobody_plans_around_it():
-    """It may be the edge of a board that nobody else sees, so the stop zones keep it. In the map it would block a way that is free."""
+@pytest.mark.parametrize("known", [True, False])
+def test_outside_a_door_such_points_count_only_beside_a_hand_that_the_motion_gate_does_not_know(known):
+    """In a door of 81 cm, which nobody calls narrow, they held the robot for up to a minute (whole software, 2026-12-29). Beside an arm that
+    reaches further they may be the edge of a table that nobody else guards. For planning they never count: they block a way that is free."""
     def there(points):
-        return points[(points[:, 1] > 0.30) & (points[:, 1] < 0.45) & (points[:, 2] > 0.3)]
-    for past, planned in ((0.005, False), (0.04, True)):
+        return ((points[:, 1] > 0.30) & (points[:, 1] < 0.45) & (points[:, 2] > 0.3)).sum() >= 2
+    for past, clear in ((0.005, False), (0.04, True)):
         f, thing = ObstacleFilter(ROBOT), np.repeat(behind_the_hand(past), 2, axis=0)
         for i in range(3):
-            r = f.process(np.vstack([floor_points(n=1500), thing]), CARRY, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), LEAF, hands=True)
-        assert len(there(r.near)) >= 2 and [len(there(part)) > 0 for part in (r.obstacles, r.alone)] == [planned] * 2
+            r = f.process(np.vstack([floor_points(n=1500), thing]), CARRY, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), LEAF, hands=known)
+        assert [there(part) for part in (r.near, r.obstacles, r.alone)] == [clear or not known, clear, clear]
 
 
 def test_in_a_door_the_l2_guards_everything_as_long_as_the_motion_gate_does_not_know_the_hand():
@@ -742,10 +747,12 @@ def test_in_a_door_the_l2_guards_everything_as_long_as_the_motion_gate_does_not_
     assert all(beyond_the_outline([box], hands=True) for box in inside.values())        # in front of the base no hand is known
 
 
-def test_what_was_seen_before_the_hand_came_close_counts_in_a_door():
-    """Something 6 cm in front of the leaf: the robot drives up to it, and in the end only rays that graze the hand still meet it."""
+@pytest.mark.parametrize("narrow", [True, False])
+def test_what_was_seen_before_the_hand_came_close_goes_on_counting(narrow):
+    """Something 6 cm in front of the leaf: the robot drives up to it and stands there, and only rays that graze the hand still meet it."""
     thing = behind_the_hand().mean(axis=0) + np.array([[0, 0, z] for z in (-0.01, 0.0, 0.01)])
-    found = in_the_door(lambda i: min(0.0, -0.60 + 0.03 * i), lambda i, x: thing - [x, 0.0, 0.0] if x < 0 or i % 2 else None, count=45)
+    found = in_the_door(lambda i: min(0.0, -0.60 + 0.03 * i), lambda i, x: thing - [x, 0.0, 0.0] if x < 0 or i % 2 else None, count=100,
+                        narrow=narrow)
     assert all(len(near) >= 2 for near in found[25:])
 
 
