@@ -13,7 +13,7 @@ import yaml
 from homemy_l2.approach import ApproachLimits
 from homemy_l2.drive import BLIND, ODOMETRY, SCANNER
 from homemy_l2.latch import STEERED_BACK, UNSEEN_BACK_AGE
-from homemy_l2.zones import ARMS_FRONT, AXLE, FRONT, MISSIONS, REAR, SIDE, SWING
+from homemy_l2.zones import ARMS_FRONT, AXLE, FRONT, HANDS, MISSIONS, REAR, SIDE, SWING
 
 SRC = Path(__file__).resolve().parents[2]
 OURS = Path(__file__).resolve().parents[1] / "config"
@@ -36,6 +36,8 @@ def test_dimensions():
     assert AXLE == g["design_to_base_link_x"]
     assert (FRONT, REAR) == (pytest.approx(base["x_max"] + AXLE), pytest.approx(base["x_min"] + AXLE, abs=0.005))
     assert SIDE == arms["y_outer"] and ARMS_FRONT >= max(arms["x_max"] + AXLE, -arms["x_min"] - AXLE)
+    ahead, beside = zip(*g["carrying_hands"]["outline"])
+    assert HANDS == (pytest.approx(max(ahead) + AXLE, abs=0.001), pytest.approx(min(beside))) and max(beside) <= SIDE + 0.001
     corner = math.hypot(-base["x_min"] - base["corner_radius"], base["y_half"] - base["corner_radius"]) + base["corner_radius"]
     assert SWING == pytest.approx(corner, abs=0.003)
     assert SCANNER == pytest.approx((lidar["x"] + AXLE, lidar["y"], lidar["z"]))
@@ -56,6 +58,7 @@ def test_topics():
     gate = parameters("homemy_motion_gate/config/motion_gate.yaml", "motion_gate")
     mask = parameters("homemy_lidar_bringup/config/scan_mask.yaml", "scan_mask")
     assert "/" + ours["scan_topic"].lstrip("/") == mask["output_topic"] == gate["scan_topic"]
+    assert f'"hands_ahead_topic", "{ours["hands_ahead_topic"]}"' in read("homemy_motion_gate/homemy_motion_gate/motion_gate_node.py")
     table = yaml.safe_load((OURS / "l2.yaml").read_text())["table_approach"]["ros__parameters"]
     assert ours["moved_topic"] == latch["moved_topic"] == table["moved_topic"]
     assert f'"{ours["moved_topic"]}"' in read("homemy_navigation/homemy_navigation/localization_manager_node.py")

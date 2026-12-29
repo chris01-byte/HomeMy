@@ -14,7 +14,7 @@ import numpy as np
 from .frames import SCAN_HEIGHT, Pose
 from .scan import ScanView
 from .shapes import Shape, Solids
-from .zones import ARMS_END, AXLE, FRONT, MIN_POINTS, REAR, SIDE, TAIL, body_ahead
+from .zones import ARMS_END, AXLE, FRONT, HANDS, MIN_POINTS, REAR, SIDE, TAIL, body_ahead
 
 
 @dataclass
@@ -423,11 +423,27 @@ def back_free(obstacles):
     return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
 
 
-def beyond_the_outline(moving):
-    """Does an arm or a held object reach beyond base and hanging arms? The motion gate guards only those with the small LiDAR."""
+def _half(shape):
+    """m from its centre to the ends of a shape along x, y, and z."""
+    size = shape.size / 2 if shape.kind == "box" else np.array([shape.size[0], shape.size[0], shape.size[1] / 2])
+    return np.abs(shape.rotation) @ size
+
+
+# m that arms and hands may reach further than the outline of the motion gate and count as inside. As far as that the gate itself still
+# takes an arm for one that hangs or carries (arm_poses in homemy_description/config/geometry.yaml).
+ROOM_OF_THE_GATE = 0.03
+
+
+def beyond_the_outline(moving, hands=False):
+    """Does an arm or a held object reach beyond the outline that the motion gate guards with the small LiDAR?
+
+    That is base and hanging arms. hands: ahead of each arm it also has a hand that carries something, and the gate says so.
+    """
+    ahead, inner = HANDS
     for s in moving:
-        half = np.abs(s.rotation) @ (s.size / 2 if s.kind == "box" else np.array([s.size[0], s.size[0], s.size[1] / 2]))
-        if s.centre[0] + half[0] > FRONT + 0.01 or abs(s.centre[1]) + half[1] > SIDE + 0.01:
+        half = _half(s)
+        front = ahead if hands and abs(s.centre[1]) - half[1] > inner - ROOM_OF_THE_GATE else FRONT
+        if s.centre[0] + half[0] > front + ROOM_OF_THE_GATE or abs(s.centre[1]) + half[1] > SIDE + ROOM_OF_THE_GATE:
             return True
     return False
 
@@ -776,13 +792,15 @@ class ObstacleFilter:
             self.view = key, seen_turns(self.robot.fixed(), moving, self.pose)
         return self.view[1]
 
-    def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None, in_a_door=False, hidden_too=False):
+    def process(self, points, angles, lowered, holding=(), stamp=None, where=None, surfaces=None, in_a_door=False, hidden_too=False,
+                hands=False):
         """points: (n, 3) in base_footprint as measured; the next three as in RobotModel.moving.
 
         surfaces: (n, 2) what the small LiDAR sees, more exactly than the L2; None without it.
         in_a_door: a narrow one, on the measured line. There the motion gate guards the surfaces to half a centimetre with
         the small LiDAR, and the L2, which stops at 2 cm, guards only what stands out from them.
         hidden_too: the same beside furniture. There it also guards what the small LiDAR has seen and cannot see now.
+        hands: the outline that the motion gate guards has a hand that carries something ahead of each arm.
         stamp: s, None: nothing is remembered. where: (x, y, yaw) of the robot in a fixed frame at that
         time, None: it stands still.
 
@@ -855,7 +873,8 @@ class ObstacleFilter:
         weights = np.vstack([weights, np.ones((len(obstacles) - len(weights), 2))])
         stood_out = weights[:, 1] >= STOOD_OUT * weights[:, 0]
         alone, guarded = obstacles, obstacles
-        in_a_door = in_a_door and surfaces is not None and not lost
+        known = not beyond_the_outline(moving, hands)           # what reaches further nobody else guards, neither in a door nor elsewhere
+        in_a_door = in_a_door and surfaces is not None and not lost and known
         if surfaces is not None:
             alone = obstacles[stood_out & standing_out(obstacles, covered)]
             close = surfaces[np.hypot(surfaces[:, 0], surfaces[:, 1]) < NEAR_THE_ROBOT]
@@ -887,7 +906,7 @@ class ObstacleFilter:
         # the word of door_path paused for 0.4 s, the posts were there for the stop latch and then gone again. It took that
         # for something hidden and went 12 cm back each time, until it knew no way any more (simulation, 2026-12-26).
         free = may_vanish = free_way(near)
-        if stamp is not None and not beyond_the_outline(moving):
+        if stamp is not None and known:
             if surfaces is not None and not lost:
                 # Close must be what stands out and the average of all, too: right ahead the L2 measures so densely that the
                 # noise of a wall leaves points 4 to 8 cm in front of it, and they come and go.

@@ -17,10 +17,10 @@ from geometry_msgs.msg import TransformStamped
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import Imu, JointState, LaserScan, PointCloud2, PointField
-from std_msgs.msg import Float32, Header, String
+from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, TransformListener
 
 from .frames import IMU_IN_L2, Pose, quaternion_wxyz
@@ -196,6 +196,9 @@ class L2Filter(Node):
             self.create_subscription(LaserScan, scan, self._scan, QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         if door := param("door_side_margin_topic", "/homemy/door_path/side_margin"):     # "": the L2 guards everything, always
             self.create_subscription(Float32, door, self._door, 10)
+        self.hands = False
+        if hands := param("hands_ahead_topic", "/homemy/motion_gate/hands_ahead"):       # "": the motion gate counts on hanging arms
+            self.create_subscription(Bool, hands, self._hands_ahead, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         if moved := param("moved_topic", "/homemy/localization/moved"):                 # "": its wheels always count
             small(Header, moved, self._moved, 10)
         self.last_cloud, self.reported, self.next_report = None, None, 0.0
@@ -230,6 +233,10 @@ class L2Filter(Node):
         if msg.data > 0.0:                              # never for NaN
             self.in_a_door, self.side_margin = time.monotonic(), msg.data
 
+    def _hands_ahead(self, msg):
+        """Whoever looks for room with the small LiDAR counts a hand that carries something ahead of each arm."""
+        self.hands = msg.data
+
     def _moved(self, msg):
         """While its wheels did not count, somebody has moved the robot, or nobody can say that nobody has."""
         self.get_logger().info(f"what was remembered around the robot is forgotten ({msg.frame_id})")
@@ -257,7 +264,7 @@ class L2Filter(Node):
             where, stamp = self._where(msg.header.stamp), seconds(msg.header.stamp)
             in_a_door = time.monotonic() - self.in_a_door < IN_A_DOOR
             result = self.filter.process(self.pose.to_base(points), angles, lowered, holding, stamp, where,
-                                         self.plane.around(where, stamp), in_a_door, self.side_margin > MANOEUVRES)
+                                         self.plane.around(where, stamp), in_a_door, self.side_margin > MANOEUVRES, self.hands)
         except ValueError as error:                 # e.g. a lift position outside its travel
             self._report("bad_joint_state", str(error), False)
             return

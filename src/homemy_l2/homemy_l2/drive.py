@@ -217,12 +217,13 @@ class VirtualRobot:
     scanner: with the STL-27L in the base; without it nobody sees the rear.
     drift: errors of the odometry, share of the way and share of every turn.
     door: (from, to) in m; between these x door_path would say that the robot is on the measured line of a narrow door.
+    hands: the motion gate would say that its outline has a hand ahead of each arm.
     mute: {"clouds", "arms", "monitor", "door", "scan" or "odometry" (for the filter): ((from, to), ...)} in seconds, for
     faults inside the computer.
     """
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
-                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, door=None,
+                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, door=None, hands=False,
                  drift=(0.0, 0.0), **sensor):
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
@@ -234,7 +235,7 @@ class VirtualRobot:
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
         self.scanner, self.scans = Scanner(seed=sensor.get("seed", 0)) if scanner else None, deque()
-        self.next_scan, self.plane, self.door = SCAN_TIME, PlaneMemory(), door
+        self.next_scan, self.plane, self.door, self.hands = SCAN_TIME, PlaneMemory(), door, hands
         self.monitor, self.latch, self.mute = Monitor(), Latch(limits), mute or {}
         self.governor = Governor() if governor else None
         self.drivetrain = drivetrain or Drivetrain()
@@ -333,7 +334,7 @@ class VirtualRobot:
                     where = self._known(cloud.stamp)
                     in_a_door = self.door is not None and self.door[0] < self.x < self.door[1] and not self._silent("door")
                     result = self.filter.process(points, self.angles, self.lowered, self.holding, cloud.stamp, where,
-                                                 self.plane.around(where, cloud.stamp), in_a_door)
+                                                 self.plane.around(where, cloud.stamp), in_a_door, False, self.hands)
                     if self.on_surroundings:
                         self.on_surroundings(cloud.stamp, result.surroundings, where)
                     if result.floor_sure:
