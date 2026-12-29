@@ -103,8 +103,8 @@ The margins of the protection are the same as before. Motion gate and L2 check t
 - **Position:** calculated for the places where the robot really was, in nine homes that had been rearranged most: the search around it confirms 94 of 100 right positions and none of 972 wrong ones, among them 324 that were off by 20 cm to 1 m and 324 turned by 8 to 40 degrees.
 - **Single orders that had failed**, once more with the whole software: living room in w4_3, where it had lost its position, now 164 s; kitchen in w1_2 192 s instead of giving up after 399 s; hall in w1_2 with a mug and a bottle 74 s.
 - **The half-open door of home w3_4:** the children's room in 82 s, before it gave up after 250 s.
-- **The door of 70 cm in home w4_4:** in three rounds of the counter-check not one of the 28 possible orders to another room got out of the first. Now there in 56 to 62 s and
-  back in 57 to 91 s, five times out of five, four of them without a stop (single drives, whole software).
+- **The door of 70 cm in home w4_4:** in three rounds of the counter-check not one of the 28 possible orders to another room got out of the first. Now there in 57 to 79 s and
+  back in 57 to 91 s, six times out of six (single drives, whole software, the last three states of that evening).
 - **The gap of 69 cm in home w6_4:** there and back at the first attempt; before, 1 of 36 orders got through.
 - All 24 homes again: see `tools/fahrsimulation/gegenprobe/README.md`.
 
