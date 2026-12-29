@@ -32,6 +32,7 @@ import json
 import math
 import signal
 import threading
+import time
 from dataclasses import replace
 from typing import Optional
 
@@ -43,6 +44,7 @@ from map_msgs.msg import OccupancyGridUpdate
 from nav2_msgs.action import ComputePathToPose, SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionClient, ActionServer
+from rclpy.clock import Clock, ClockType
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.experimental import EventsExecutor
@@ -229,7 +231,7 @@ class DoorPathNode(Node):
         # The controller of Nav2 looks ahead with the outline of its costmap. That one forgets it when Nav2 starts again.
         self.outline_pub = self.create_publisher(Polygon, "/local_costmap/footprint", 1)
         self.hands, self.tell_until = False, 0.0            # one of them carries something, ahead of its arm
-        self.create_timer(2.0, self._tell_the_costmap)
+        self.create_timer(2.0, self._tell_the_costmap, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
@@ -298,14 +300,14 @@ class DoorPathNode(Node):
 
     def _on_hands(self, message: Bool) -> None:
         if message.data != self.hands:
-            self.hands, self.tell_until = message.data, self._seconds() + 10.0
+            self.hands, self.tell_until = message.data, time.monotonic() + 10.0
             self._tell_the_costmap()
             self.get_logger().info("A hand carries something: the robot is longer in front of its arms." if self.hands else "Both arms hang.")
 
     def _tell_the_costmap(self) -> None:
         """While both arms hang, Nav2 has the right outline from its own file, also after a crash."""
 
-        if self.hands or self._seconds() < self.tell_until:
+        if self.hands or time.monotonic() < self.tell_until:
             half = OUTLINES[self.hands]
             self.outline_pub.publish(Polygon(points=[Point32(x=x, y=y) for x, y in (*half, *((x, -y) for x, y in half[::-1]))]))
 

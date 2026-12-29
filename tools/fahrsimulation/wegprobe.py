@@ -533,7 +533,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     unruhe, wandern = wandern_mal * np.array([0.010, 0.010, math.radians(0.25)]), np.zeros(3)      # die Ortung wandert in 10 s um gut 1 cm
     for _ in range(50):                                                 # nicht näher als 5 cm an etwas: dorthin fährt er selbst nie
         x, y, g = von[0] + streuen * rng.uniform(-0.12, 0.12), von[1] + streuen * rng.uniform(-0.12, 0.12), von[2] + streuen * rng.uniform(-0.3, 0.3)
-        if wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05:
+        if (wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05
+                and not (TRAEGT and min(wohnung.abstand(p := lagen(haende, x, y, g)), wohnung.abstand(p, wohnung.fuer_haende) if len(wohnung.fuer_haende) else 9.0) < 0.05)):
             break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
     regel, zurueck, raeder, waechter = None, WayBack(), SpinWatch(), Governor() if len(wohnung.klinkenpunkte) else None

@@ -1,0 +1,59 @@
+name: Invented homes
+
+# Drives by calculation through many homes that nobody has seen before, once with hanging arms and once with something in both hands
+# (tools/fahrsimulation/viele.py). The planner, the rule for doors, and the protection are the real ones. A rule that was made for the
+# three homes of the repository shows here whether it holds anywhere else. About a quarter of an hour, so not at every push.
+on:
+  workflow_dispatch:
+    inputs:
+      options:
+        description: More for wegprobe.py, for example --schuhe 3
+        default: ''
+  push:
+    paths:
+      - 'tools/fahrsimulation/anlass_viele/**'
+      - 'tools/fahrsimulation/erfinden.py'
+      - 'tools/fahrsimulation/viele.py'
+      - '.github/workflows/invented-homes.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  homes:
+    name: homes from ${{ matrix.first }}
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [1, 21, 41, 61, 81]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          for pause in 10 30 60 0; do rosdep update --rosdistro jazzy && break; sleep "$pause"; done
+          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+      - name: Build the software
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths src
+      - name: Drive through 20 homes, three ways each, with hanging arms and with something in both hands
+        env:
+          OPTIONS: ${{ inputs.options || '' }}
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          # Only a report for now: it says where the robot does not arrive. With --streng it fails then.
+          python3 tools/fahrsimulation/viele.py --saat ${{ matrix.first }} --anzahl 20 --je 3 --optionen "$OPTIONS" --ergebnis ergebnis.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homes-${{ matrix.first }}
+          path: ergebnis.json
+          retention-days: 14

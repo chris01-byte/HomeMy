@@ -27,8 +27,8 @@ STEEPEST = 11                   # so many of them to each side: as askew as the 
 BASE = (-0.1906, 0.0094, 0.15, 0.10)    # m from the axle: the middles of its round corners lie from there to there, and so far to each side; radius
 # A hand that carries something, ahead of the hanging arm (carrying_hands in homemy_description/config/geometry.yaml): points and circles,
 # m from the axle, radius. The left one; the way is searched for both, whichever carries.
-HANDS = ((0.0, 0.311, 0.0), (0.045, 0.311, 0.0), (0.090, 0.311, 0.0), (0.135, 0.311, 0.0), (0.160, 0.300, 0.0),
-         (0.148, 0.264, 0.043), (0.173, 0.236, 0.044), (0.156, 0.207, 0.037), (0.124, 0.200, 0.035))
+HANDS = ((0.0, 0.311, 0.0), (0.045, 0.311, 0.0), (0.090, 0.311, 0.0), (0.135, 0.311, 0.0), (0.159, 0.305, 0.0),
+         (0.144, 0.259, 0.048), (0.166, 0.236, 0.048), (0.160, 0.208, 0.038), (0.126, 0.204, 0.0355))
 ENOUGH = 0.06                   # m: more room is worth nothing
 SCALE = 0.004                   # m less room cost e times as much. With 6 mm a line with 5 mm beside a post seemed as good as one with 15 mm that
                                 # crosses the threshold a little askew; the noise of the LiDAR then made the motion gate stop the robot there
