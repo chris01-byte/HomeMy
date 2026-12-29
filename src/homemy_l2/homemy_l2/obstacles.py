@@ -37,13 +37,15 @@ class FilterLimits:
     # A beam that hits an edge with one part and what is behind it with the other may measure a point in the air. 0 switches these off.
     beside_body: float = 1.0        # degrees beside the fixed body; a ray that passes it closer does not count. There is one every 0.64
     lonely: int = 5                 # points of the memory in a cell and those around it that make an obstacle
-    beside_arms: float = 0.02       # m beside arms and held object; in a narrow door what only rays closer than that have seen does not count
+    beside_arms: float = 0.02       # m beside arms and held object; what only rays closer than that have seen does not count, as long as arms
+                                    # and object stay within the outline of the motion gate
 
 
 @dataclass
 class Result:
     obstacles: np.ndarray           # (n, 3) from the L2, z is the height above the floor; without what only rays right beside a hand have seen
-    near: np.ndarray                # what stop zones and arms_free look at: all of it and what the scan sees around the base;
+    near: np.ndarray                # what stop zones and arms_free look at: the same and what the scan sees around the base, with an arm
+                                    # beyond the outline of the motion gate also what only such rays have seen;
                                     # in a measured narrow door only what stands out, see standing_out
     clearing: np.ndarray            # (n, 3) everything seen that is not the robot, for ray tracing
     surroundings: np.ndarray        # the same with every point, for measuring
@@ -264,6 +266,20 @@ def _in_cells_of(points, others, size):
     for shift in (0.0, size / 2):
         same |= np.isin(codes(points + shift, size), codes(others + shift, size))
     return same
+
+
+def _latest_in_cells_of(points, others, times, size):
+    """For every point the last of the times of those others that share a cell with it in the same way, -inf without any."""
+    latest = np.full(len(points), -math.inf)
+    for shift in (0.0, size / 2):
+        there, index = np.unique(codes(others + shift, size), return_inverse=True)
+        last = np.full(len(there) + 1, -math.inf)
+        np.maximum.at(last, index, times)
+        mine = codes(points + shift, size)
+        at = np.searchsorted(there, mine)
+        at[np.append(there, -1)[at] != mine] = len(there)
+        latest = np.maximum(latest, last[at])
+    return latest
 
 
 AROUND = np.array([(x << 42) + (y << 21) + z for x, y, z in product((-1, 0, 1), repeat=3)])     # a cell and the 26 around it
@@ -545,7 +561,8 @@ class ObstacleFilter:
         self.low = deque()                          # the same with every point near the floor ahead
         self.out = None, np.empty((0, 3)), np.empty(0), np.empty(0, bool)      # what stands out: (position of the robot, points, seen at,
                                                     # by a ray that passes the arms at some distance)
-        self.near = None                            # (position, points, weights, last seen, rays seen through)
+        self.near = None                            # (position, points, weights, last seen, rays seen through, last seen by a ray that
+                                                    # passes the arms at some distance)
         self.told_apart = -math.inf                 # when it last knew what only the L2 sees
 
     def _steady_floor(self, plane, stamp):
@@ -673,24 +690,25 @@ class ObstacleFilter:
         return seen
 
     def _keep_near(self, stamp, where, present, moving, rays, lost):
-        """(points, weights) of the last result close to the robot that vanished from a place it cannot see.
+        """(points, weights) of the last result close to the robot that vanished from a place it cannot see, and when a ray that passes
+        the arms at some distance has last seen something at each present point.
 
         Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
         to pass through its place, or the robot has to move so that it can see the place again.
         """
-        nothing = np.empty((0, 3)), np.empty((0, 3))
         if not self.near:
-            return nothing
-        then, points, weights, last, through = self.near
+            return (np.empty((0, 3)), np.empty((0, 3))), np.full(len(present), -math.inf)
+        then, points, weights, last, through, clear = self.near
         points = _seen_from(where, then, points)
         some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
+        seen_clear = _latest_in_cells_of(present, points[some], clear[some], self.limits.voxel)
         some[some] = ~_in_cells_of(points[some], present[np.hypot(present[:, 0], present[:, 1]) < 1.0], self.limits.voxel)
         shapes = self.robot.fixed() + moving
         some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
         some[some] = ~self._can_see(points[some], moving)
-        points, weights, last, through = points[some], weights[some], last[some], through[some]
+        points, weights, last, through, clear = points[some], weights[some], last[some], through[some], clear[some]
         if lost:                                    # nobody knows from where these rays look
-            return points, weights
+            return (points, weights), seen_clear
         if len(points):
             eye = self.pose.position + SCAN_HEIGHT * self.pose.rotation[:, 2]
             ray, spot = (rays - eye).astype(np.float32), (points - eye).astype(np.float32)
@@ -702,17 +720,19 @@ class ObstacleFilter:
             # Beside a thin post many rays pass, but some still end on it.
             through += (meets & (further > enough)).sum(axis=0) - 3.0 * (meets & (np.abs(further) <= enough)).sum(axis=0)
             stays = through < MIN_POINTS
-            points, weights, last, through = points[stays], weights[stays], last[stays], np.maximum(through[stays], -6.0)
-        self.near = where, points, weights, last, through
-        return points, weights
+            points, weights, last, through, clear = (points[stays], weights[stays], last[stays], np.maximum(through[stays], -6.0),
+                                                     clear[stays])
+        self.near = where, points, weights, last, through, clear
+        return (points, weights), seen_clear
 
-    def _note_near(self, obstacles, weights, stamp, where):
+    def _note_near(self, obstacles, weights, seen_clear, stamp, where):
         """Remembers the present result for the moment when parts of it go out of sight."""
-        known = self.near if self.near else (where, np.empty((0, 3)), np.empty((0, 3)), np.empty(0), np.empty(0))
+        known = self.near if self.near else (where, np.empty((0, 3)), np.empty((0, 3)), *[np.empty(0)] * 3)
         close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < 0.9
         n = int(close.sum())
         self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
-                     np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]))
+                     np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]),
+                     np.concatenate([known[5], seen_clear[close]]))
 
     def _low_ahead(self, points, stamp, where, lost):
         """Low things ahead that drown in the noise of a single cloud.
@@ -883,7 +903,8 @@ class ObstacleFilter:
         # How many points, how many of them stood out when they were measured, and how many came by rays that pass the arms at some
         # distance. Without a single one of those it is a beam that hit a hand with one part and the leaf of a door with the other: a
         # mug in the hand made such points 5 to 8 cm in front of the leaf, and they held the robot there for minutes (whole software,
-        # 2026-12-29). What really stands there was seen before the hand came so close. Later the odometry may be wrong: on the
+        # 2026-12-29). What really stands there was seen before the hand came so close. With raised arms it is not left out: only the L2
+        # guards them, and one of them grazed the edge of a table then (1 of 320 random drives). Later the odometry may be wrong: on the
         # threshold of a door the robot turned by some degrees and the wheels did not notice. The remembered posts then stood
         # out from the real ones, and held it for 60 s (simulation, 2026-12-25).
         weights[:, 1] *= 1.0 if surfaces is None else standing_out(obstacles, covered)
@@ -892,9 +913,12 @@ class ObstacleFilter:
             obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where, lost), limits.voxel),
                                                 limits.voxel, limits.lonely)
             if limits.memory:
-                near = self._keep_near(stamp, where, obstacles, moving, points, lost)
+                near, seen_clear = self._keep_near(stamp, where, obstacles, moving, points, lost)
+                # What such a ray has seen once goes on counting while the robot stands and only rays right beside the hand still meet it.
+                seen_clear[weights[:, 2] >= 1] = stamp
+                weights[:, 2] = np.maximum(weights[:, 2], stamp - seen_clear < NEAR_AGE)
                 if not lost:
-                    self._note_near(obstacles, weights, stamp, where)
+                    self._note_near(obstacles, weights, seen_clear, stamp, where)
                 obstacles, weights = condense(*(np.concatenate(both) for both in zip((obstacles, weights), near)), limits.voxel)
         obstacles, weights = without_strays(obstacles, weights, limits.voxel)
         if stamp is not None:
@@ -903,8 +927,8 @@ class ObstacleFilter:
         weights = np.vstack([weights, np.ones((len(obstacles) - len(weights), 3))])
         confirmed = weights[:, 2] >= 1
         stood_out = (weights[:, 1] >= STOOD_OUT * weights[:, 0]) & confirmed
-        alone, guarded = obstacles, obstacles
         known = not beyond_the_outline(moving, hands)           # what reaches further nobody else guards, neither in a door nor elsewhere
+        alone, guarded = obstacles, obstacles[confirmed] if known else obstacles
         in_a_door = in_a_door and surfaces is not None and not lost and known
         if surfaces is not None:
             alone = obstacles[stood_out & standing_out(obstacles, covered)]

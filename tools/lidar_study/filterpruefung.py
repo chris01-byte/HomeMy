@@ -62,12 +62,12 @@ def boden():
 
 def still(auftrag):
     """5 s in einem leeren Raum, mit dem Gedächtnis des Filters wie im Betrieb: (übrige Zellen, Wolken mit Halt, Punkte auf den Armen)"""
-    q, hub, kanten = auftrag
+    q, hub, kanten, faehrt_so = auftrag
     l2, strom, f, waechter = SimulatedL2(Netze(roboter(q, hub), boden()), LAGE, seed=1, edges=kanten), Stream(), ObstacleFilter(_modell), Monitor()
     uebrig, halte, eigen = 0, 0, 0
     for t, g in l2.advance(5.0):
         for c in strom.feed(g, 1e9 + t)[0]:
-            e = f.process(l2.pose.to_base(c.points), winkel(_modell, q), hub, (), t, (0.0, 0.0, 0.0))
+            e = f.process(l2.pose.to_base(c.points), winkel(_modell, q), hub, (), t, (0.0, 0.0, 0.0), hands=faehrt_so)
             uebrig, eigen = max(uebrig, len(e.near)), eigen + e.counts['arms']
             halte += any(waechter.stops(v, w, e.near) for v, w in ((0.12, 0.0), (0.0, 0.4)))
     return uebrig, halte, eigen
@@ -80,7 +80,7 @@ def arme(modell):
     proben += [(f'zufall {i}', tuple(rng.uniform(GRENZEN[:, 0], GRENZEN[:, 1])), rng.uniform(0, .25)) for i in range(60)]
     for kanten, was in ((0.0, 'saubere Kanten'), (0.5, 'neben jeder Kante jeder zweite Strahl in der Luft')):
         with Pool(os.cpu_count(), _merken, (modell,)) as pool:
-            alle = pool.map(still, [(q, h, kanten) for _, q, h in proben], chunksize=1)
+            alle = pool.map(still, [(q, h, kanten, n.startswith('unterwegs')) for n, q, h in proben], chunksize=1)
         print(f'{was}: {len(alle)} Stellungen, {sum(e for *_, e in alle)} Punkte auf den Armen, in {sum(u > 0 for u, *_ in alle)} bleibt etwas übrig, '
               f'in {sum(h > 0 for _, h, _ in alle)} hielte es den Roboter an')
         for (name, q, hub), (uebrig, halte, _) in zip(proben, alle):
