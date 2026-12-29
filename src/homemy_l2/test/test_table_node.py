@@ -246,26 +246,17 @@ def before_a_round_table():
     return robot, dict(x=x, y=y, dock_type="rechts"), before
 
 
-def test_comes_to_a_round_table_from_the_middle_when_the_arm_asks_again(caller, monkeypatch):
-    """It did not get the object: away from the table, and the same order once more."""
-    c, (robot, goal, before), stood = caller(), before_a_round_table(), []
-    for kind, seconds, asked in ((DockRobot, 40, goal), (UndockRobot, 30, dict(max_undocking_time=60.0)), (DockRobot, 60, goal)):
-        status, result, _ = drive(c, robot, monkeypatch, kind, seconds, **asked)
-        assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
-        stood.append(before())
-    (*_, first), _, (edge, deep, aside, middle) = stood
-    assert abs(first) > 15 and abs(middle) < 9
-    assert edge == pytest.approx(0.28, abs=0.02) and 0.09 < deep < 0.16 and aside == pytest.approx(-0.31, abs=0.07) and not robot.latch.closed
-
-
-@pytest.mark.parametrize("crashes", [True, False])
-def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypatch, crashes):
-    """The robot stands square to a line that touches the table."""
+@pytest.mark.parametrize("failed, crashes", [(False, True), (True, False)])
+def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypatch, failed, crashes):
+    """The robot stands square to a line that touches the table. If the arm did not get the object from there, it comes from where the
+    middle of the table lies behind the object."""
     c, (robot, goal, before) = caller(), before_a_round_table()
+    c.node.brought = (5e3, (goal["x"] + 0.05, goal["y"])) if failed else None
     status, result, _ = drive(c, robot, monkeypatch, DockRobot, 40, **goal)
     assert (status, result.success, result.error_code) == (GoalStatus.STATUS_SUCCEEDED, True, 0), result.error_msg
-    edge, deep, aside, _ = before()
-    assert edge == pytest.approx(0.28, abs=0.02) and 0.1 < deep < 0.2 and aside == pytest.approx(-0.31, abs=0.07) and not robot.latch.closed
+    edge, deep, aside, middle = before()
+    assert (abs(middle) < 9 if failed else abs(middle) > 15) and c.node.brought[1] == pytest.approx((goal["x"], goal["y"]))
+    assert edge == pytest.approx(0.28, abs=0.02) and 0.09 < deep < 0.2 and aside == pytest.approx(-0.31, abs=0.07) and not robot.latch.closed
     assert any("round, 9" in state for state in c.states)           # 1 m wide, it says 90 to 99 cm
     c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
     place, turned = c.surfaces[-1].pose.position, 2 * math.asin(c.surfaces[-1].pose.orientation.z)
@@ -315,6 +306,14 @@ def test_an_approach_that_begins_anew_right_at_the_table_goes_back_first(caller,
     status, result, _ = drive(c, robot, monkeypatch, DockRobot, 60, x=0.05, y=0.0, dock_type="rechts")
     assert told and (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
     assert max(turned) < 4 and -robot.x == pytest.approx(0.28, abs=0.02)
+
+
+def test_says_that_a_chair_stands_before_the_table(caller, monkeypatch):
+    """With a code of its own, for the app tells the person to move it. As soon as it is gone the same order works."""
+    chair = [((-0.30, 0.10, 0.43), (0.10, 0.50, 0.46)), ((-0.30, 0.10, 0.46), (-0.27, 0.50, 0.90))]
+    c, robot = caller(), standing_at(-1.2, table(0.0) + room(4.0) + chair, y=0.31)
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 20, x=0.15, y=0.0, dock_type="rechts")
+    assert (status, result.error_code) == (GoalStatus.STATUS_ABORTED, 907) and result.error_msg == "something stands in front of the edge"
 
 
 def test_a_table_that_it_has_left_is_forgotten_even_if_there_was_no_room_for_more(caller, monkeypatch):

@@ -27,7 +27,7 @@ from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .approach import ApproachLimits, TableApproach, arm_rule, on_the_edge
+from .approach import IN_FRONT, ApproachLimits, TableApproach, arm_rule, on_the_edge
 from .edge import EYE, EdgeFinder, EdgeLimits
 from .edge_node import SURFACE, SURFACE_QOS
 from .filter_node import measured_at, read_cloud, read_scan, seconds
@@ -39,6 +39,7 @@ from .space import OLD, SpaceBeside
 ARMS = {"": None, "rechts": "rechts", "links": "links"}
 NOT_VALID, NO_EDGE, NOT_ARRIVED, OUT_OF_REACH = 902, 904, 905, 906      # of nav2_msgs/action/DockRobot; 906 there: it stands,
                                                     # but does not get what it came for
+BLOCKED = 907                                       # its own: something stands in front of the edge, such as a chair
 LOOKS, DRIVES, AGAIN = 2, 3, 5                      # its feedback
 DOES = {"looks for the edge": LOOKS, "checks the place": LOOKS, "looks whether it stands at a table": LOOKS,
         "goes back to try again": AGAIN, "goes back": AGAIN}
@@ -433,7 +434,7 @@ class TableNode(Node):
                 self._tell_the_surface(run.edge())
                 self.stands, self.brought = (where, run.errors(where)[0], run.space), (now, run.object_at)
                 run.space.newcomers.stand(where, now - OLD)
-            why_not = NO_EDGE if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
+            why_not = (BLOCKED if run.why == IN_FRONT else NO_EDGE) if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
             self._end(why_not if run.state == "gave up" else 0, run.why)
         elif self.leaving and 0 < self.goal.request.max_undocking_time < now - self.started:
             self._end(NOT_ARRIVED, "took longer than max_undocking_time")

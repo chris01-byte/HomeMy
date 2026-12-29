@@ -29,7 +29,7 @@ Not selected: always going to the point of the edge that is nearest to the objec
 | Where | Change |
 | --- | --- |
 | `src/homemy_l2` | `edge.py`, `approach.py`, `edge_node.py`; the guide `fahrt tisch` has a series for a round table, for whoever has one |
-| [`contracts/ros/table-approach.md`](../../contracts/ros/table-approach.md) | what a table is, `/l2/table_edge`, where the robot stands, 904 no longer for round tables |
+| [`contracts/ros/table-approach.md`](../../contracts/ros/table-approach.md) | what a table is, `/l2/table_edge`, where the robot stands, 904 no longer for round tables, and a code of its own, 907, if something such as a chair stands in front of the edge |
 | Arm repository | the same rule in `contracts/flaeche.md`; it checks the grasps from the places where the robot stands |
 | Protection | unchanged: governor, monitor and latch do not know what the robot drives to |
 

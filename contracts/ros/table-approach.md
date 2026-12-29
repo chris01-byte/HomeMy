@@ -50,9 +50,10 @@ Both results have `success`, `error_code`, and the reason in `error_msg`:
 | `error_code` | Meaning |
 | --- | --- |
 | 902 | the goal is not valid, for example an unknown arm or frame |
-| 904 | no edge to work at: none, none at the height that was named, lower than 0.55 m, higher than 0.92 m, or something stands more than 12 cm in front of it; at a round table more than 5 cm, in every direction from which the arm would reach the object. If the height in the goal already lies outside, it says so at once |
+| 904 | no edge to work at: none, none at the height that was named, lower than 0.55 m, or higher than 0.92 m. If the height in the goal already lies outside, it says so at once |
 | 905 | not arrived: something stays in the way, the L2 or the position stays away, somebody else steers, the order has ended |
 | 906 | the arm cannot reach the place: it lies more than 9 cm beyond what the arm reaches behind this edge, or more than 20 cm in front of it. The robot then stands at its first stop, 0.50 m before the edge. Another place, or another side of the table, may do; the same order again will not |
+| 907 | something stands in front of the edge, such as a chair: at a straight edge more than 12 cm, at a round table more than 5 cm, and there in every direction from which the arm would reach the object. The number is not one of `DockRobot`. As soon as it is gone the same order works |
 
 Feedback of `/table_approach`, once per second and on every change: `state` 2 looks and measures, 3 drives, 5 goes back to try again.
 

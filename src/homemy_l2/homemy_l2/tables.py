@@ -129,7 +129,8 @@ WHY = ((r"shall stand (\d+) cm from it", r"gewollt: \1 cm von der Schulter bis z
 WANTED = re.compile(r"shall stand (\d+) cm from it")
 RESULTS = {"app_cancel": "abgebrochen", "mapping_started": "jemand hat das Fahren von Hand eingeschaltet", "table_not_reached": "er kam nicht heran",
            "localization_lost": "er wusste nicht mehr, wo er ist", "table_leave_failed": "er kam nicht von der Kante weg",
-           "table_no_edge": "keine brauchbare Kante zu sehen", "table_out_of_reach": "der Arm reicht nicht bis zu diesem Platz"}
+           "table_no_edge": "keine brauchbare Kante zu sehen", "table_out_of_reach": "der Arm reicht nicht bis zu diesem Platz",
+           "table_blocked": "vor der Kante steht etwas, zum Beispiel ein Stuhl"}
 
 
 def why_in_words(why):
