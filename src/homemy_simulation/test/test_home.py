@@ -113,6 +113,12 @@ def test_an_open_leaf_narrows_the_opening():
     assert clear_opening(turned, [leaf]) == (1.03, 1.71, 4.75, 4.85)
 
 
+def test_a_shut_wing_leaves_the_other_side_and_a_shut_door_nothing():
+    frame, shut, open_ = (7.6, 7.72, 2.15, 3.65), (7.72, 7.76, 2.14, 2.90, 0.0, 2.0), (7.72, 8.47, 3.62, 3.66, 0.0, 2.0)
+    assert clear_opening(frame, [shut, open_]) == clear_opening(frame, [open_, shut]) == (7.6, 7.72, 2.90, 3.62)
+    assert clear_opening(frame, [(7.72, 7.76, 2.14, 3.66, 0.0, 2.0)]) == (7.6, 7.72, 3.65, 3.65)
+
+
 @pytest.mark.parametrize("file, narrow", [("zuhause_2.json", {"Küchentür", "Badtür"}), ("zuhause_3.json", {"Badtür", "Schlafzimmertür"})])
 def test_two_doors_of_these_homes_are_narrow_and_have_an_open_leaf(file, narrow):
     doors = dict(Home.from_file(str(FOLDER / file)).clear_doors(0.164))
