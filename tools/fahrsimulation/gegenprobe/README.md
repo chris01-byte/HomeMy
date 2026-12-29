@@ -62,19 +62,27 @@ Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fr
 
 ## Ergebnisse
 
-**Satz A, Stand 6c8a1f89** (vor der Gegenprobe, ganze Software, alle 24 Wohnungen, 435 Aufträge, 2,1 km):
+Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
+Prüfrechner mitkam:
 
-| Stufe | freie Aufträge geschafft |
-|---|---|
-| leicht | 104 von 108 |
-| mittel | 74 von 97 |
-| schwer | 32 von 84 |
-| extrem | 6 von 19 |
-| zusammen | 216 von 308 (70 von 100), mit leeren Händen 156 von 211, mit Tasse und Flasche 60 von 97 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb, erster Schritt |
+|---|---|---|
+| leicht | 104 von 108 | 89 von 89 |
+| mittel | 74 von 97 | 76 von 91 |
+| schwer | 32 von 84 | 40 von 75 |
+| extrem | 6 von 19 | 8 von 19 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78 von 100) |
+| leere Hände | 156 von 211 | 163 von 211 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 |
+| Berührungen | 3 | 2 |
 
-Drei Berührungen, alle beim Drehen auf der Stelle: zweimal ein Wäscheständer (w5_4), einmal eine Türklinke (w3_4). Verfehlt sind damit alle
-vier Punkte des Maßstabs. Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam jede Fahrt an. Was dahintersteckte und
-was daraus wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
+Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam fast jede Fahrt an. Verfehlt sind bisher alle vier Punkte des
+Maßstabs. Was dahintersteckte und was daraus wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
+
+**Beide Durchgänge gelten mit leeren Händen für einen Roboter, dessen L2 nichts von seinen Armen weiß.** `fahrt.py` startete den L2 nur mit vollen
+Händen so wie am Roboter. Alle fünf Berührungen waren Fahrten mit leeren Händen: Ein hängender Arm streifte etwas, das nur der L2 sieht. Gefunden hat
+das die L2-Sitzung (`docs/decisions/2026-12-29-edges-beside-the-arms.md`). Seit dem 29.12.2026 abends kennt der L2 die Arme immer. Mit Armschutz
+hält er an knappen Stellen öfter an, der nächste Durchgang zeigt, wie oft.
 
 ## Was diese Prüfung nicht zeigt
 

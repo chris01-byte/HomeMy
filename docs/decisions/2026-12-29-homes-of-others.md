@@ -58,6 +58,10 @@ its way back, in doorways as well, and goes only where there is room beside such
 it needs five scans in a row without two such points. With 3.5 cm one scan in five passes, so practically never five. Ways with 3.2 cm were planned
 all the same: the robot stood in front of one for 90 s and knew no other. Now it goes back or takes another way at once.
 
+**In the simulation the L2 now always knows the arms, as on the robot.** Until the evening of 2026-12-29 it did so only with full hands. All five
+touches in set A happened with empty hands, and the numbers with empty hands until then belong to a robot whose arms nobody guards
+([what the L2 session found](2026-12-29-edges-beside-the-arms.md)).
+
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
 
 ## Evidence
