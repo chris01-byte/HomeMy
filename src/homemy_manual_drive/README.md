@@ -1,6 +1,6 @@
 # homemy_manual_drive
 
-Fahren mit dem Funk-Controller DualShock 4 (CUH-ZCT2E) beim Kartieren. Der Vertrag steht in [`contracts/hardware/manual-drive.md`](../../contracts/hardware/manual-drive.md).
+Fahren von Hand, mit dem Funk-Controller DualShock 4 (CUH-ZCT2E) oder mit dem Steuerkreuz in der App. Der Vertrag steht in [`contracts/hardware/manual-drive.md`](../../contracts/hardware/manual-drive.md).
 
 **Stand:** in der Simulation getestet. An HomeMy nie gelaufen; bei Amadeus fuhr der Projektinhaber mit demselben Controller und derselben Belegung.
 
@@ -14,6 +14,16 @@ Steuerkreuz drücken fährt, loslassen hält an. Hört HomeMY den Controller nic
 
 Sind zwei Controller verbunden, weiß niemand, welcher steuert: Dann fährt keiner. Dasselbe gilt für einen Controller ohne Bewegungssensor. Der Grund steht im Protokoll.
 
+## Das Steuerkreuz in der App
+
+Ist der Kartiermodus oder „Von Hand fahren“ an, zeigt die App ein Steuerkreuz ([Entscheidung](../../docs/decisions/2026-12-28-direction-pad-in-the-app.md), 28.12.2026). Es fährt nur langsam, 0,12 m/s, und der Controller geht vor.
+
+Die App sagt nur, wohin. Der Knoten `app_pad` macht daraus einen Fahrbefehl für die Bewegungsfreigabe. Er kennt die Tücken eines WLAN: Es hat Lücken, und danach kommt alles auf einmal an, was längst vorbei ist.
+
+- Ein Druck gilt 0,25 s, gerechnet ab dem Absenden. Danach meldet der Knoten auf `/homemy/app_pad/link`, dass er das Handy nicht hört, und spätestens 0,32 s nach dessen letztem Wort sagt die Freigabe dem Antrieb Halt. In der Simulation rollt der Roboter noch 4 bis 6 cm.
+- Nach einer Lücke bis 2 s fährt er weiter, was noch gedrückt ist. Nach einer längeren muss der Finger erst einmal weg.
+- Was er nicht von Anfang an gehört hat, zählt nicht. Bei zwei Handys fährt also das erste, bis es loslässt.
+
 ## Am HomeMy-Rechner prüfen (Schritt M1)
 
 Das Prüfprogramm bewegt nichts. Es hört dem Controller zu, während man mit ihm durch die Wohnung geht, hier fünf Minuten lang:
@@ -24,9 +34,11 @@ ros2 run homemy_manual_drive controller_link_check 300
 
 Am Ende steht die längste Pause und ob die Grenze von 0,15 s passt. Ist sie zu knapp, schlägt es eine andere vor; sie gehört als `link_timeout_s` in `config/manual_drive.yaml`. Abschalten lässt sich der Wächter mit `controller_link_topic: ""` in `motion_gate.yaml` und `homemy_mapping_mode.yaml`.
 
+Für die App: bei gesperrtem Antrieb das Steuerkreuz gedrückt halten und durch die Wohnung gehen. Jede Lücke im WLAN steht mit ihrer Länge im Protokoll von `app_pad`. Hält er oft kurz an, gehört ein größeres `timeout_s` unter `app_pad` in die örtliche Datei. Abschalten: `app_pad_topic: ""` in denselben zwei Dateien.
+
 ## Controller-Profil
 
-`launch/manual_drive.launch.py` startet `joy_node`, `teleop_twist_joy` und den Wächter `controller_link`. Die Befehle gehen an `/homemy/cmd_vel/teleop`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
+`launch/manual_drive.launch.py` startet `joy_node`, `teleop_twist_joy`, den Wächter `controller_link` und `app_pad`. Die Befehle gehen an `/homemy/cmd_vel/teleop` und `/homemy/cmd_vel/app_pad`, also an die Bewegungsfreigabe, nie direkt an den Antrieb.
 
 | Taste | Wirkung |
 | --- | --- |

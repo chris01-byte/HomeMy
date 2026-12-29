@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stand-in for the wireless controller, joy_node, the radio-link watchdog, and the person using them.
+"""Stand-in for the wireless controller, joy_node, the radio-link watchdog, and the person using them, or a phone with the app.
 
 Simulation only. Publishes at ``rate_hz`` while ``connected`` is true:
 
@@ -13,6 +13,11 @@ switched off. With ``radio_lost`` true it is out of range: the driver repeats
 what was pressed last, whatever the person does, the watchdog says after
 ``link_timeout_s`` that the controller is not heard, and after
 ``supervision_timeout_s`` Linux removes it.
+
+With ``with_app`` true the person has the phone in the hand instead, and the
+controller lies in the drawer: what is pressed goes to
+``/homemy/app_pad/pressed_json``, as the app says it over the bridge. While
+``radio_lost`` nothing arrives, and then everything at once, as with TCP.
 
 What is pressed:
 
@@ -255,6 +260,8 @@ class SimController(Node):
         declare("radio_lost", False)
         declare("link_timeout_s", 0.15)
         declare("supervision_timeout_s", 20.0)
+        declare("with_app", False)
+        declare("app_pad_topic", "/homemy/app_pad/pressed_json")
         declare("driving", True)
         declare("follow_route", False)
         declare("world_file", "")
@@ -275,10 +282,12 @@ class SimController(Node):
         self.room = math.inf
         self.pressed: Optional[Joy] = None                  # what the driver repeats while the radio is lost ...
         self.lost_since: Optional[float] = None             # ... since then
+        self.underway: List[str] = []                       # what the phone has said, and nobody has heard yet
 
         rate = float(self.get_parameter("rate_hz").value)
         self.joy_pub = self.create_publisher(Joy, self.get_parameter("joy_topic").value, 10)
         self.link_pub = self.create_publisher(Bool, self.get_parameter("link_topic").value, 10)
+        self.app_pub = self.create_publisher(String, self.get_parameter("app_pad_topic").value, 100)
         self.status_pub = self.create_publisher(String, self.get_parameter("status_topic").value, 10)
         self.create_subscription(PoseStamped, self.get_parameter("ground_truth_topic").value, self._on_pose, 10)
         self._look()
@@ -305,6 +314,16 @@ class SimController(Node):
         self.room = float(json.loads(message.data)["clearance"])
 
     def _on_tick(self) -> None:
+        if self.get_parameter("with_app").value:
+            message = self._press()
+            self.underway.append(json.dumps({
+                "session": "sim", "at": time.monotonic(),
+                "drive": round(message.axes[AXIS_DRIVE]), "turn": round(message.axes[AXIS_TURN])}))
+            if not self.get_parameter("radio_lost").value:
+                for said in self.underway:
+                    self.app_pub.publish(String(data=said))
+                self.underway.clear()
+            return
         if not self.get_parameter("connected").value:
             return
         now = time.monotonic()
@@ -317,6 +336,11 @@ class SimController(Node):
             self.pressed.header.stamp = self.get_clock().now().to_msg()
             self.joy_pub.publish(self.pressed)
             return
+        self.pressed = self._press()
+        self.joy_pub.publish(self.pressed)
+
+    def _press(self) -> Joy:
+        """What the person presses now, in the layout of the controller."""
 
         route = str(self.get_parameter("route").value)
         if route and route != self.route:
@@ -342,8 +366,7 @@ class SimController(Node):
             axis = int(self.get_parameter("drive_axis").value)
             if self.get_parameter("driving").value and 0 <= axis < len(message.axes):
                 message.axes[axis] = 1.0
-        self.pressed = message
-        self.joy_pub.publish(message)
+        return message
 
 
 def main(args=None) -> None:

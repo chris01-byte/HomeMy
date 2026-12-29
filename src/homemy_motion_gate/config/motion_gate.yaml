@@ -19,11 +19,17 @@ motion_gate:
     # (owner decision 2026-12-25, contracts/hardware/manual-drive.md). "" switches it off, here and in homemy_mapping_mode.
     controller_link_topic: /homemy/controller/link
     controller_link_timeout_s: 0.2
+    # The direction pad in the app (owner decision 2026-12-28, contracts/hardware/manual-drive.md). "" switches it off, here and in
+    # homemy_mapping_mode. The program app_pad says every 0.05 s what is pressed and whether it hears the phone. Silent for so
+    # long, it is gone itself.
+    app_pad_topic: /homemy/cmd_vel/app_pad
+    app_pad_link_topic: /homemy/app_pad/link
+    app_pad_timeout_s: 0.2
     localization_timeout_s: 1.0
     scan_timeout_s: 0.3
     clear_time_s: 0.5
-    # Driving by hand, with the controller now and with the app later: no collision protection at all (owner decision
-    # 2026-12-23). true brings it back. Missions are always protected.
+    # Driving by hand, with the controller or with the app: no collision protection at all (owner decision 2026-12-23).
+    # true brings it back. Missions are always protected.
     protect_manual_driving: false
     protection_margin_m: 0.03
     protection_min_points: 2

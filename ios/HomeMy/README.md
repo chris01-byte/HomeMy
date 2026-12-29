@@ -1,6 +1,6 @@
 # HomeMy – App für iPhone
 
-Native SwiftUI-App für HomeMy. Sie schaltet den Kartiermodus und das Fahren von Hand, zeigt die Karte, speichert sie, verwaltet die Räume und schickt den Roboter in einen Raum. Die Schnittstelle zum Roboter steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md).
+Native SwiftUI-App für HomeMy. Sie schaltet den Kartiermodus und das Fahren von Hand, fährt den Roboter mit einem Steuerkreuz, zeigt die Karte, speichert sie, verwaltet die Räume und schickt den Roboter in einen Raum. Die Schnittstelle zum Roboter steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md).
 
 Die App beruht auf der Amadeus-App (`ios/Robotersteuerung` in roboter_ws, Commit `05439c7`).
 
@@ -9,8 +9,9 @@ Die App beruht auf der Amadeus-App (`ios/Robotersteuerung` in roboter_ws, Commit
 ## Was die App kann
 
 - Verbindung zum Roboter über rosbridge (WebSocket).
-- Kartiermodus ein- und ausschalten. Gefahren wird danach mit dem Controller am Roboter, nicht mit der App.
+- Kartiermodus ein- und ausschalten.
 - „Von Hand fahren“ ein- und ausschalten: dasselbe ohne neue Karte, zum Beispiel um den Roboter umzustellen. Er behält seine Karte und nimmt danach sofort wieder Aufträge an.
+- Steuerkreuz: Solange der Kartiermodus oder „Von Hand fahren“ an ist, liegt es in beiden Tabs am unteren Rand. HomeMY fährt langsam (0,12 m/s), solange der Finger darauf liegt, und steht nach höchstens einer halben Sekunde, wenn er das Handy nicht mehr hört. Drückt jemand auf dem Controller, geht der vor. Fährt er nicht, sagt die App, warum, zum Beispiel wegen des Not-Halts.
 - Stopp-Knopf: hält den Roboter an, beendet Kartiermodus oder Fahren von Hand und bricht einen laufenden Auftrag ab.
 - Anzeige: Controller verbunden oder nicht, Zeit bis zum automatischen Ende, Grund des letzten Endes.
 - Live-Karte mit Zoom, Verschieben und Drehen.
@@ -21,11 +22,12 @@ Die App beruht auf der Amadeus-App (`ios/Robotersteuerung` in roboter_ws, Commit
 
 ## Was die App nicht kann
 
-- Sie sendet keine Fahrbefehle. Eine Fahrt ist ein Auftrag an den Roboter; ob er fährt, entscheidet seine Bewegungsfreigabe.
+- Vor Hindernissen anhalten, wenn jemand mit dem Steuerkreuz fährt: Das kann der Roboter von Hand nicht, mit dem Controller auch nicht. Nur mit Blick auf ihn fahren.
+- Bestimmen, ob und wie schnell der Roboter fährt. Sie sagt nur, wohin; das andere entscheidet er.
 - Eine zweite Karte speichern, nachdem schon Räume zu einer Karte gehören.
 - Die Roboterposition auf der Karte anzeigen.
 - Den Controller koppeln.
-- Zugriffsschutz: Die Verbindung ist unverschlüsselt und ohne Anmeldung. Nur in einem vertrauenswürdigen Labornetz verwenden.
+- Zugriffsschutz: Die Verbindung ist unverschlüsselt und ohne Anmeldung. Wer im selben WLAN ist und die App hat, kann den Roboter fahren. Nur in einem vertrauenswürdigen Labornetz verwenden.
 
 ## Voraussetzungen
 
@@ -118,12 +120,12 @@ Danach die App im iOS-Simulator starten und `ws://127.0.0.1:9090/` eintragen.
 
 Ablauf zum Durchspielen:
 
-1. Im Tab **Kartieren** den Kartiermodus einschalten.
+1. Im Tab **Roboter** den Kartiermodus einschalten.
 2. In den Tab **Karte** wechseln: Die Testwohnung wächst, als würde der Roboter gefahren.
 3. Kartiermodus beenden oder **STOPP** drücken.
 4. Im Tab **Karte** die Karte speichern und Räume mit Fahrziel einzeichnen.
 5. Einen Raum wählen und **Hinfahren** drücken. Der Mock meldet zwölf Sekunden lang die Fahrt und dann „erreicht“.
-6. Im Tab **Kartieren** „Von Hand fahren“ einschalten und wieder beenden: Die Karte bleibt, und **Hinfahren** geht sofort wieder.
+6. Im Tab **Roboter** „Von Hand fahren“ einschalten: Unten erscheint das Steuerkreuz. Was gedrückt ist, schreibt der Mock ins Terminal. Dann beenden: Die Karte bleibt, und **Hinfahren** geht sofort wieder.
 
 Der Mock lässt sich über einen zweiten Port steuern, um Sonderfälle zu prüfen:
 
@@ -133,6 +135,7 @@ Der Mock lässt sich über einen zweiten Port steuern, um Sonderfälle zu prüfe
 | `http://127.0.0.1:9091/controller-connect` | Controller wieder verbunden |
 | `http://127.0.0.1:9091/controller-idle` | Controller wird nicht benutzt; das automatische Ende zählt herunter |
 | `http://127.0.0.1:9091/controller-drive` | Controller wird wieder benutzt |
+| `http://127.0.0.1:9091/estop-press` | Not-Halt gedrückt: Die App sagt beim Fahren von Hand, warum der Roboter steht. Lösen mit `/estop-release` |
 | `http://127.0.0.1:9091/mapping-timeout?seconds=20` | Automatisches Ende nach 20 Sekunden |
 | `http://127.0.0.1:9091/mapping-block?reason=not_ready` | Einschalten wird abgelehnt |
 | `http://127.0.0.1:9091/mapping-unblock` | Einschalten wieder möglich |
@@ -154,6 +157,7 @@ Der Mock lässt sich über einen zweiten Port steuern, um Sonderfälle zu prüfe
 - Die Karte lässt sich nur speichern, solange der Roboter frisch „aus“ meldet.
 - Räume lassen sich nur bearbeiten, wenn Live-Karte, Kartenspeicher und Raumverwaltung denselben Fingerabdruck der Karte melden.
 - Unbeantwortete Befehle werden gemeldet und nicht automatisch wiederholt. Einzige Ausnahme ist der Stopp.
+- Das Steuerkreuz ist nur da, solange der Roboter frisch meldet, dass jemand von Hand fahren darf. Es lässt von selbst los, wenn es verschwindet, wenn der Finger daneben gerät und wenn die App in den Hintergrund geht. Hängt die Oberfläche, verstummt die App, und der Roboter steht.
 - Karte und Steuerung laufen über zwei getrennte Verbindungen. Eine große Karte kann einen Stopp nicht aufhalten.
 - iOS hält die Verbindung im Hintergrund oder bei gesperrtem Bildschirm nicht zuverlässig. Die App ist deshalb nie Teil der Sicherheitskette. Der Stopp in der App ist kein Not-Aus.
 
@@ -166,6 +170,8 @@ swift test --package-path ios/HomeMy
 ```
 
 Unter Linux ersetzt `Tools/LinuxShims/CryptoKit` Apples CryptoKit durch eine kleine SHA-256-Umsetzung. Die App selbst verwendet immer das CryptoKit des Systems.
+
+`HomeMyUITests/DrivePadUITests.swift` drückt das Steuerkreuz auf einem simulierten iPhone, zieht den Finger weiter und lässt los, in beiden Tabs. Was dabei beim Mock ankam, prüft danach `Tools/check_drive_pad.py`. Das braucht einen Mac; GitHub macht es bei jeder Änderung an der App.
 
 `HomeMyTests/BackendFixtureTests.swift` liest Antworten, die die Ende-zu-Ende-Tests von der echten Roboterseite aufgezeichnet haben (`HomeMyTests/Fixtures/backend/`). Damit ist geprüft, dass die App diese Antworten versteht, denselben Karten-Fingerabdruck berechnet, die Raumbearbeitung freigibt und die Auftragsmeldungen richtig deutet: angenommen, unterwegs, erreicht, abgebrochen, abgelehnt mit Grund.
 

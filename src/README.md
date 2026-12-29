@@ -10,7 +10,7 @@ HomeMy-owned ROS 2 packages for ROS 2 Jazzy. Package names and boundaries follow
 | `homemy_room_manager` | rooms drawn in the app, bound to one map version | ported from Amadeus `semantic_map_manager` at `05439c7` |
 | `homemy_mapping_mode` | mapping mode switched from the app | new |
 | `homemy_description` | robot model (URDF) with CAD dimensions | new |
-| `homemy_manual_drive` | controller profile: pressed drives, released stops | ported from Amadeus `robot_bringup` at `05439c7` |
+| `homemy_manual_drive` | driving by hand, with the controller or the direction pad in the app: pressed drives, released stops | ported from Amadeus `robot_bringup` at `05439c7` |
 | `homemy_motion_gate` | the one place that lets drive commands through, with reactive obstacle protection | rewritten after Amadeus `cmd_vel_mission_gate` at `05439c7` |
 | `homemy_lidar_bringup` | STL-27L: pinned vendor driver and its configuration, scan normalisation, blind-sector mask, check tool; the real scan is locked away from consumers by default | normalisation and vendor pin ported from Amadeus `amadeus_lidar_bringup` at `05439c7`; mask and check tool new |
 | `homemy_navigation` | slam_toolbox profile for the mapping run | settings from Amadeus at `05439c7` and `940a748` |

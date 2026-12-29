@@ -1,9 +1,9 @@
-"""Controller driving on the real robot: joystick driver, teleop, radio-link watchdog.
+"""Driving by hand on the real robot: joystick driver, teleop, radio-link watchdog, and the direction pad in the app.
 
-The teleop output goes to the motion gate (/homemy/cmd_vel/teleop), never to
-the drive. Without mapping mode, a controller that is heard, and the other
-gate conditions, nothing moves. In simulation the joystick driver and the
-watchdog are replaced (see homemy_simulation).
+Their output goes to the motion gate (/homemy/cmd_vel/teleop and .../app_pad),
+never to the drive. Without mapping mode, a controller or a phone that is
+heard, and the other gate conditions, nothing moves. In simulation the
+joystick driver and the watchdog are replaced (see homemy_simulation).
 """
 
 from launch import LaunchDescription
@@ -47,6 +47,15 @@ def generate_launch_description():
                 respawn_delay=1.0,
                 parameters=files,
                 remappings=[("/cmd_vel", "/homemy/cmd_vel/teleop"), ("cmd_vel", "/homemy/cmd_vel/teleop")],
+            ),
+            Node(
+                package="homemy_manual_drive",
+                executable="app_pad",
+                name="app_pad",
+                output="screen",
+                respawn=True,
+                respawn_delay=1.0,
+                parameters=files,
             ),
             Node(
                 package="homemy_manual_drive",

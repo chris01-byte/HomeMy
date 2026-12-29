@@ -90,6 +90,19 @@ struct BackendFixtureTests {
     }
 
     @Test
+    func whoDrivesByHandLearnsWhyTheRobotStands() throws {
+        let status = try modeStatus("mode_status_hint")
+        #expect(status.mappingMode.state == .driving)
+        #expect(status.mappingMode.hint == "Der Not-Halt ist gedrückt.")
+        #expect(DrivePadPolicy.isOffered(
+            connected: true, statusIsFresh: true, snapshot: status.mappingMode,
+            commandPending: false, stopPending: false
+        ))
+        // Ein Roboter, der das noch nicht sagt, bleibt verständlich.
+        #expect(try modeStatus("mode_drive_result").mappingMode.hint == nil)
+    }
+
+    @Test
     func stopResultConfirmsTheStopAndAllowsSaving() throws {
         let status = try modeStatus("mode_stop_result")
         #expect(status.event == "stop_result")

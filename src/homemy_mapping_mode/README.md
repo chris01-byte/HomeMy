@@ -1,6 +1,6 @@
 # homemy_mapping_mode
 
-Schaltet den Kartiermodus von HomeMy und das Fahren von Hand ohne neue Karte. Die App schaltet beides ein und aus, der Roboter beendet es bei Fehler, beim Ausschalten oder nach einer Zeit ohne Controller-Eingabe von selbst. Die Regeln stehen in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md).
+Schaltet den Kartiermodus von HomeMy und das Fahren von Hand ohne neue Karte. Die App schaltet beides ein und aus, der Roboter beendet es bei Fehler, beim Ausschalten oder nach einer Zeit, in der niemand etwas drückt, von selbst. Die Regeln stehen in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md).
 
 Der Knoten bewegt nichts. Er sendet keinen Fahrbefehl und öffnet keinen Antrieb. Er meldet nur, ob jemand von Hand fahren darf und ob dabei eine neue Karte entsteht. Dass „aus“ zu Stillstand führt, ist Aufgabe der Bewegungsfreigabe (`src/homemy_motion_gate`).
 
@@ -17,6 +17,8 @@ Ob slam_toolbox misst, entscheidet der Lokalisierungs-Manager in `homemy_navigat
 | Eingang | `/homemy/mapping_mode/command_json` | `std_msgs/String` | `enable` (neue Karte), `drive` (Karte bleibt), `disable`, `stop` aus der App |
 | Eingang | `/joy` | `sensor_msgs/Joy` | Controller: Eingabe |
 | Eingang | `/homemy/controller/link` | `std_msgs/Bool` | Controller ist zu hören |
+| Eingang | `/homemy/cmd_vel/app_pad` | `geometry_msgs/Twist` | jemand drückt das Steuerkreuz in der App |
+| Eingang | `/homemy/motion_gate/status_json` | `std_msgs/String` | warum der Roboter steht; daraus wird der Hinweis in der App |
 | Eingang | `/homemy/lifecycle/state` | `std_msgs/String` | Zustand des Roboters, z. B. `READY` |
 | Ausgang | `/homemy/mapping_mode/status_json` | `std_msgs/String` | Status für die App, latched, alle 0,5 s und bei jeder Änderung |
 | Ausgang | `/homemy/mapping_mode/active` | `std_msgs/Bool` | jemand darf von Hand fahren, mit oder ohne neue Karte; für Bewegungsfreigabe und Aufträge |
@@ -31,9 +33,9 @@ Sie gelten für den Kartiermodus und für das Fahren von Hand gleich.
 - Einschalten geht nur, wenn der Roboter `READY` oder `READY_LIMITED` meldet. Fehlt die Meldung oder ist sie älter als 3 s, gilt der Roboter als nicht bereit.
 - `FAULT` oder `SHUTTING_DOWN` beenden einen aktiven Kartiermodus sofort.
 - `stop` wird in jedem Zustand angenommen und darf beliebig oft wiederholt werden.
-- Nach 300 s ohne Controller-Eingabe endet der Kartiermodus von selbst. Jede Eingabe am Steuerkreuz, an einem Stick oder einer Taste setzt die Zeit zurück.
+- Nach 300 s, in denen niemand etwas drückt, endet der Kartiermodus von selbst. Jede Eingabe am Steuerkreuz des Controllers oder der App, an einem Stick oder einer Taste setzt die Zeit zurück.
 - Ein getrennter Controller beendet den Kartiermodus nicht, die Zeit läuft aber weiter.
-- Ein Verbindungsabbruch der App hat keine Wirkung.
+- Ein Verbindungsabbruch der App beendet nichts. Wer mit ihrem Steuerkreuz fährt, bleibt stehen (`homemy_manual_drive`).
 
 ## Annahmen, die am Roboter zu prüfen sind
 

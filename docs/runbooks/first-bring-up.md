@@ -203,6 +203,8 @@ Erwartet:
 
 In der App die Adresse `ws://<IP des Roboterrechners>:9090/` eintragen. „Von Hand fahren“ lässt sich einschalten. Das Steuerkreuz bewegt nichts. So muss es sein: Der Antrieb ist gesperrt. Die Freigabe selbst geht beim Drücken auf (`OFFEN`), denn von Hand braucht sie keinen Scan (Entscheidung vom 23.12.2026). Ab Abschnitt 7 hält also nur noch der Not-Halt und das Loslassen den Roboter an.
 
+Mit dem Steuerkreuz in der App ist es genauso. Jetzt gleich prüfen, wie gut das WLAN dafür ist, solange sich noch nichts bewegt: das Steuerkreuz in der App gedrückt halten und damit durch die Wohnung gehen. Für jede Lücke steht im Start-Terminal „The phone is not heard any more“ und danach, wie lange sie war („After 0.6 s the phone is heard again“). Kommt das oft, würde er später ruckeln: die Zahlen notieren und melden (Vertrag `contracts/hardware/manual-drive.md`, Schritt M1).
+
 ## 5. LiDAR prüfen (ohne Motoren)
 
 Einzelheiten: `src/homemy_lidar_bringup/README.md`. Der Roboter steht still. Näher als 0,6 m steht nichts, auch kein Mensch.
@@ -287,7 +289,7 @@ Erwartet: Beide Motoren antworten, Motor 1 und Motor 2. Antwortet nur einer oder
    ```
 
    Erwartet: `1`. Steht dort `16`, wartet der Adapter bei jeder Antwort bis zu 16 ms. Er fährt auch so, meldet den Weg der Räder aber seltener; den Wert melden. Gibt es die Datei nicht, hat der Adapter keinen FTDI-Chip, und es ist nichts zu tun.
-7. Steuerkreuz halten und den Controller ausschalten, danach noch einmal halten und außer Reichweite gehen: Die Räder müssen jedes Mal nach etwa einer halben Sekunde stehen. Zeit notieren. Dauert es länger als eine Sekunde: nicht weitermachen.
+7. Steuerkreuz halten und den Controller ausschalten, danach noch einmal halten und außer Reichweite gehen: Die Räder müssen jedes Mal nach etwa einer halben Sekunde stehen. Zeit notieren. Dauert es länger als eine Sekunde: nicht weitermachen. Dasselbe mit der App: ihr Steuerkreuz halten und am iPhone das WLAN ausschalten.
 8. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. Dann, nur aufgebockt, **das Steuerkreuz gedrückt halten und den Schalter lösen: Die Räder müssen stehen bleiben**, bis das Steuerkreuz einmal losgelassen wurde. Im Start-Terminal steht „Die Motoren waren ohne Strom“. Der Treiber merkt das nur daran, dass die Motoren ohne Strom vergessen, was er in sie geschrieben hat. Das ist bisher eine Annahme (`contracts/hardware/drivebase-commissioning.md`). Drehen die Räder von selbst weiter: nicht weitermachen und das Ergebnis im Vertrag festhalten.
 9. Nur aufgebockt: Steuerkreuz halten und in einem zweiten Terminal den Treiber abstürzen lassen:
 
@@ -343,7 +345,7 @@ Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus ein
 
 **Nach einem Not-Halt steht der Roboter, bis er einen neuen Auftrag bekommt** (`docs/decisions/2026-12-24-after-an-emergency-stop.md`). Am Prototyp gilt das nur, wenn in Abschnitt 7.2 Schritt 8 bestanden ist. Beim ersten Mal trotzdem erst den Auftrag in der App abbrechen, dann den Schalter lösen.
 
-**Später nur umstellen, zum Beispiel weg von einer Wand:** in der App „Von Hand fahren“ einschalten, mit dem Steuerkreuz fahren, „Fahren von Hand beenden“. HomeMY behält seine Karte und nimmt sofort wieder Aufträge an. Der Kartiermodus dagegen beginnt jedes Mal eine neue Karte. Einen Kollisionsschutz gibt es in beiden nicht.
+**Später nur umstellen, zum Beispiel weg von einer Wand:** in der App „Von Hand fahren“ einschalten, mit dem Steuerkreuz der App oder des Controllers fahren, „Fahren von Hand beenden“. HomeMY behält seine Karte und nimmt sofort wieder Aufträge an. Der Kartiermodus dagegen beginnt jedes Mal eine neue Karte. Einen Kollisionsschutz gibt es in beiden nicht.
 
 ## Wenn etwas nicht stimmt
 
@@ -355,7 +357,7 @@ Alle Geräte freigeschaltet, Person am Not-Halt. In der App den Kartiermodus ein
 | Lagesensor „nicht bereit: getrennt“ | `/dev/homemy_imu` fehlt oder gehört einem anderen Gerät | Abschnitt 2 |
 | Lagesensor „wartet auf Stillstand“ | Roboter wurde bewegt, oder der Antrieb meldet sich noch nicht | zehn Sekunden ruhig stehen lassen, Antrieb prüfen |
 | Ein Adapter erscheint und verschwindet gleich wieder (`sudo dmesg \| tail`) | Ubuntu hält einen CH340-Adapter an manchen USB-Hubs für eine Braillezeile | `sudo apt remove brltty` |
-| Kartiermodus oder „Von Hand fahren“ an, Steuerkreuz bewegt nichts | Freigabe zu | Der Grund steht in `robot_check` hinter „Freigabe“ |
+| Kartiermodus oder „Von Hand fahren“ an, Steuerkreuz bewegt nichts | Freigabe zu | Der Grund steht in der App neben dem Steuerkreuz und in `robot_check` hinter „Freigabe“ |
 | Roboter fährt weiter, obwohl niemand drückt | Not-Halt-Schalter drücken | danach nicht weiterfahren, Ursache klären |
 
 ## Software erneuern

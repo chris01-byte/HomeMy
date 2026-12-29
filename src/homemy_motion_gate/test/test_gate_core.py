@@ -9,6 +9,8 @@ from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
     AFTER_MOTOR_FAULT,
     AFTER_POWER_LOSS,
+    APP,
+    CONTROLLER,
     EVERYTHING,
     MODE_CONFLICT,
     MODE_MAPPING,
@@ -202,6 +204,87 @@ def test_a_controller_that_is_heard_drives_and_so_does_one_that_comes_back():
 
 def test_a_mission_does_not_need_the_controller():
     assert step(mission_inputs(), gate=MotionGate(HEARD)).open
+
+
+def app_inputs(command=(0.12, 0.0), heard=True, **more):
+    """Somebody drives with the pad in the app, and no controller has ever been heard. In a gap the last command is what was pressed."""
+
+    said = dict(app_pad=Stamped(command, NOW - 0.05), app_pad_link=Stamped(heard, NOW - 0.05), teleop_command=None)
+    return replace(mapping_inputs(), **{**said, **more})
+
+
+def test_the_pad_of_the_app_drives_without_a_controller():
+    decision = step(app_inputs(), gate=MotionGate(HEARD))
+    assert decision.open and decision.command == (0.12, 0.0) and decision.steered_by == APP
+    assert step(app_inputs((9.0, 9.0))).command == (0.20, 0.70), "clamped like everything"
+    assert step(app_inputs((math.nan, 0.0))).reasons == ("command_invalid",)
+
+
+@pytest.mark.parametrize("silent", [
+    dict(heard=False), dict(app_pad_link=None), dict(app_pad_link=Stamped(True, NOW - 0.25)), dict(app_pad=Stamped((0.12, 0.0), NOW - 0.25)),
+], ids=["the phone", "never heard", "the program behind the pad", "no command"])
+def test_a_phone_that_is_not_heard_drives_nothing_whatever_was_pressed_last(silent):
+    decision = step(app_inputs(**silent), gate=MotionGate(HEARD))
+    assert not decision.open and decision.command == (0.0, 0.0)
+    assert decision.reasons == ("controller_link_lost", "command_stale") and decision.steered_by is None
+
+
+@pytest.mark.parametrize("controller, app, drives, command", [
+    ((0.20, 0.0), (0.0, 0.40), CONTROLLER, (0.20, 0.0)),        # both press
+    ((0.0, 0.0), (0.0, 0.40), APP, (0.0, 0.40)),                # the controller lies on the table
+    ((0.20, 0.0), (0.0, 0.0), CONTROLLER, (0.20, 0.0)),         # the app shows its pad, and nobody presses it
+])
+def test_the_controller_goes_first(controller, app, drives, command):
+    heard = replace(app_inputs(app), teleop_command=Stamped(controller, NOW - 0.05), controller_link=Stamped(True, NOW - 0.05))
+    decision = step(heard, gate=MotionGate(HEARD))
+    assert (decision.open, decision.steered_by, decision.command) == (True, drives, command)
+
+
+def test_a_controller_that_is_lost_while_it_presses_does_not_go_first():
+    lost = replace(app_inputs((0.0, 0.40)), teleop_command=Stamped((0.20, 0.0), NOW - 0.05), controller_link=Stamped(False, NOW - 0.05))
+    assert step(lost, gate=MotionGate(HEARD)).command == (0.0, 0.40)
+
+
+def test_the_pad_of_the_app_moves_nothing_without_the_mode_and_in_a_mission():
+    off = replace(app_inputs(), mapping_active=Stamped(False, NOW - 0.2))
+    assert not step(off).open
+    mission = replace(mission_inputs(), app_pad=Stamped((0.12, 0.0), NOW - 0.05), app_pad_link=Stamped(True, NOW - 0.05))
+    assert step(mission).command == (0.2, 0.1) and step(mission).steered_by is None
+
+
+def test_after_an_emergency_stop_a_phone_in_a_gap_has_not_let_go():
+    gate = MotionGate(CONFIG)
+    assert step(app_inputs(estop_pressed=Stamped(True, NOW)), gate=gate).reasons == ("estop_pressed",)
+    in_a_gap, pressed_again, let_go = app_inputs(heard=False), app_inputs(), app_inputs((0.0, 0.0))
+    for inputs in (in_a_gap, pressed_again, let_go):            # the zero is heard, told once, and counts from then on
+        decision = step(inputs, gate=gate)
+        assert not decision.open and AFTER_ESTOP in decision.reasons
+    assert step(app_inputs(), gate=gate).open
+
+
+@pytest.mark.parametrize("controller, app", [((0.0, 0.0), (0.12, 0.0)), ((0.12, 0.0), (0.0, 0.0))])
+def test_whoever_still_presses_after_an_emergency_stop_learns_why_nothing_moves(controller, app):
+    """The other one lies on the table and could drive at once: open, with a zero, and no word to the one who presses."""
+
+    both = replace(app_inputs(app), teleop_command=Stamped(controller, NOW - 0.05))
+    gate = MotionGate(CONFIG)
+    gate.stopped(AFTER_ESTOP)
+    for _ in range(3):
+        decision = step(both, gate=gate)
+        assert (decision.open, decision.reasons) == (False, (AFTER_ESTOP,))
+
+
+def test_who_never_lets_go_after_an_emergency_stop_does_not_lock_the_other_one():
+    dead_controller = Stamped((0.12, 0.0), NOW - 60.0)          # its battery went flat while somebody pressed
+    dead_phone = Stamped((0.12, 0.0), NOW - 60.0)
+    gate = MotionGate(CONFIG)
+    gate.stopped(AFTER_ESTOP)
+    step(replace(app_inputs((0.0, 0.0)), teleop_command=dead_controller), gate=gate)
+    assert step(replace(app_inputs(), teleop_command=dead_controller), gate=gate).steered_by == APP
+    gate = MotionGate(CONFIG)
+    gate.stopped(AFTER_ESTOP)
+    step(replace(mapping_inputs((0.0, 0.0)), app_pad=dead_phone), gate=gate)
+    assert step(replace(mapping_inputs(), app_pad=dead_phone), gate=gate).steered_by == CONTROLLER
 
 
 def test_stale_command_closes():
@@ -494,4 +577,4 @@ def test_a_drive_that_was_never_heard_is_not_silent():
 def test_a_failed_motor_waits_for_a_new_order_like_an_emergency_stop():
     gate = MotionGate(CONFIG)
     gate.stopped(AFTER_MOTOR_FAULT)
-    assert gate.waiting == {MODE_MISSION: AFTER_MOTOR_FAULT, MODE_MAPPING: AFTER_MOTOR_FAULT}
+    assert gate.waiting == dict.fromkeys((MODE_MISSION, CONTROLLER, APP), AFTER_MOTOR_FAULT)

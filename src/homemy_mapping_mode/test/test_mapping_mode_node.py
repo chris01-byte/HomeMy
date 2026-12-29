@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 import rclpy
+from geometry_msgs.msg import Twist
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -63,6 +64,8 @@ class Harness:
         self.lifecycle = self.helper.create_publisher(String, "/homemy/lifecycle/state", LATCHED)
         self.joy = self.helper.create_publisher(Joy, "/joy", 10)
         self.link = self.helper.create_publisher(Bool, "/homemy/controller/link", 10)
+        self.app_pad = self.helper.create_publisher(Twist, "/homemy/cmd_vel/app_pad", 10)
+        self.gate = self.helper.create_publisher(String, "/homemy/motion_gate/status_json", LATCHED)
         self.map_lost = self.helper.create_publisher(Empty, "/homemy/localization/map_lost", 10)
         self.executor = SingleThreadedExecutor(context=self.context)
         self.executor.add_node(self.node)
@@ -106,6 +109,11 @@ class Harness:
         if pressed:
             message.axes[7] = 1.0
         self.joy.publish(message)
+
+    def app(self, drive=0.0):
+        message = Twist()
+        message.linear.x = drive
+        self.app_pad.publish(message)
 
     def close(self):
         self.executor.shutdown()
@@ -231,6 +239,43 @@ def test_mode_ends_by_itself_and_input_keeps_it_alive(harness):
         feed=h.joy_message,
     )
     assert ended["mapping_mode"]["last_end_reason"] == "inactivity_timeout"
+
+
+def test_who_drives_with_the_app_keeps_it_alive_and_an_open_app_does_not(harness):
+    h = harness(auto_end_timeout_s=1.0, app_pad_topic="/homemy/cmd_vel/app_pad")
+    h.ready()
+    h.spin(0.3)
+    h.send("drive", "ios-mode-1")
+    assert h.result("ios-mode-1")["mapping_mode"]["state"] == "driving"
+    mark, end = len(h.statuses), time.monotonic() + 1.6
+    while time.monotonic() < end:
+        h.app(drive=0.12)
+        h.spin(0.05)
+    assert all(s["mapping_mode"]["state"] == "driving" for s in h.statuses[mark:])
+    ended = h.spin_until(
+        lambda: next((s for s in h.statuses[mark:] if s["mapping_mode"]["state"] == "off"), None), timeout=3.0, feed=h.app)
+    assert ended["mapping_mode"]["last_end_reason"] == "inactivity_timeout"
+
+
+def test_the_status_says_why_the_robot_stands_as_long_as_the_gate_says_so(harness):
+    h = harness(gate_timeout_s=0.6)
+    h.ready()
+    h.spin(0.3)
+    h.send("drive", "ios-mode-1")
+    h.result("ios-mode-1")
+
+    def latest():
+        return h.statuses[-1]["mapping_mode"]["hint"]
+
+    h.gate.publish(String(data=json.dumps({"reasons": ["estop_pressed"]})))
+    h.spin_until(lambda: latest() == "Der Not-Halt ist gedrückt.")
+    h.gate.publish(String(data=json.dumps({"reasons": []})))
+    h.spin_until(lambda: latest() is None)
+    h.gate.publish(String(data=json.dumps({"reasons": ["drive_not_ready"]})))
+    h.spin_until(lambda: latest() == "Der Antrieb antwortet nicht.")
+    for nonsense in ("", "[]", "{", '{"reasons": 3}'):
+        h.gate.publish(String(data=nonsense))
+    h.spin_until(lambda: latest() is None, timeout=2.0)         # the gate is silent: nobody knows why any more
 
 
 def test_fault_ends_mapping_mode(harness):

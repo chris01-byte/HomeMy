@@ -7,7 +7,7 @@ The behavior follows ``contracts/api/app-bridge.md``:
 * both are accepted only while the lifecycle state allows it, and only from ``off``;
 * ``disable`` ends the mode normally;
 * ``stop`` is accepted in every state and is idempotent;
-* the mode ends by itself after a period without controller input;
+* the mode ends by itself after a period in which nobody pressed anything, neither on the controller nor in the app;
 * a lifecycle fault or shutdown ends the mode at once.
 
 Switching mapping mode on never moves the robot. This module does not know
@@ -261,6 +261,31 @@ class MappingMode:
         self.last_activity_at = None
 
 
+# What the motion gate gives as its reasons (contracts/ros/motion-gate.md), for somebody who presses and sees nothing move. That nobody
+# is heard is none of them: then nobody presses.
+HINTS = {
+    "estop_pressed": "Der Not-Halt ist gedrückt.",
+    "wheel_cannot_be_stopped": "Ein Motor antwortet nicht auf den Halt. Drücke den Not-Halt am Roboter.",
+    "drive_not_ready": "Der Antrieb antwortet nicht.",
+    "pmu_not_enabled": "Die Motoren sind nicht freigegeben.",
+    "lifecycle_missing": "Der Roboter ist noch nicht bereit.",
+    "lifecycle_stale": "Der Roboter ist noch nicht bereit.",
+    "lifecycle_not_ready": "Der Roboter ist noch nicht bereit.",
+    "mode_conflict": "Erst muss der Auftrag enden.",
+    "after_estop": "Nach dem Not-Halt: Lass das Steuerkreuz einmal los.",
+    "after_motor_power_loss": "Die Motoren waren ohne Strom. Lass das Steuerkreuz einmal los.",
+    "after_motor_fault": "Ein Motor hat nicht mitgedreht. Lass das Steuerkreuz einmal los.",
+}
+
+
+def hint_for(reasons: Any) -> Optional[str]:
+    """Why the robot stands, although somebody may drive by hand. The most important one only."""
+
+    if not isinstance(reasons, list):
+        return None
+    return next((text for reason, text in HINTS.items() if reason in reasons), None)
+
+
 def build_status(
     mode: MappingMode,
     *,
@@ -272,6 +297,7 @@ def build_status(
     ok: bool = True,
     request_id: Optional[str] = None,
     message: Optional[str] = None,
+    hint: Optional[str] = None,
 ) -> dict[str, Any]:
     """Describe the mode exactly as the app bridge contract requires."""
 
@@ -290,6 +316,7 @@ def build_status(
             "auto_end_remaining_s": mode.remaining(now),
             "last_end_reason": mode.last_end_reason,
             "enable_block_reason": None if mode.active else block_reason,
+            "hint": hint if mode.active else None,
         },
         "time": wall_time,
     }

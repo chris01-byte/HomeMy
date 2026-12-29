@@ -11,6 +11,12 @@ homemy_mapping_mode:
     # Ob der Controller selbst noch zu hören ist. Der Joystick-Treiber wiederholt nach einem stillen Funkabriss
     # die letzte Taste noch bis zu 20 s lang. "" schaltet das ab, hier und in motion_gate.yaml.
     controller_link_topic: "/homemy/controller/link"
+    # Was jemand auf dem Steuerkreuz der App drückt. Zählt wie der Controller als Eingabe. "" schaltet das ab, hier und in
+    # motion_gate.yaml.
+    app_pad_topic: "/homemy/cmd_vel/app_pad"
+    # Warum der Roboter gerade steht, für den Hinweis in der App.
+    gate_status_topic: "/homemy/motion_gate/status_json"
+    gate_timeout_s: 1.5
     # Zustand des Lebenszyklus als Text, z. B. READY. Der Sender muss ihn
     # latched (transient local) und mindestens alle lifecycle_timeout_s senden.
     lifecycle_state_topic: "/homemy/lifecycle/state"

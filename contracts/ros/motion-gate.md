@@ -25,6 +25,8 @@ Inputs:
 | `/table_approach/steers` | `std_msgs/Bool` | the table approach steers by the edge of a table and by the wheels, and needs no position on the map ([`table-approach.md`](table-approach.md)) | 0.3 s |
 | `/homemy/cmd_vel/teleop` | `geometry_msgs/Twist` | commands from the controller | 0.25 s |
 | `/homemy/controller/link` | `std_msgs/Bool` | the controller itself is heard ([`manual-drive.md`](../hardware/manual-drive.md)) | 0.2 s |
+| `/homemy/cmd_vel/app_pad` | `geometry_msgs/Twist` | commands from the direction pad in the app (`app_pad_topic`, "" switches it off) | 0.2 s |
+| `/homemy/app_pad/link` | `std_msgs/Bool` | the phone is heard ([`manual-drive.md`](../hardware/manual-drive.md)) | 0.2 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
 | `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door, and 0.03 while the robot manoeuvres beside a wall or furniture at 0.05 m/s at most. For this gate 0.03 changes nothing; the L2 then leaves to it what the small LiDAR sees (`src/homemy_l2/PROTECTION.md`). Told five times a second, also while `door_path` works out its next answer | 0.5 s |
@@ -35,7 +37,7 @@ Outputs:
 | Topic | Type | Meaning |
 | --- | --- | --- |
 | `/cmd_vel` | `geometry_msgs/Twist` | command to the drive, 20 Hz: the gated command, or zero |
-| `/homemy/motion_gate/status_json` | `std_msgs/String`, latched | mode, open or closed, reasons, command, and `protected`: whether the collision protection watches over this mode |
+| `/homemy/motion_gate/status_json` | `std_msgs/String`, latched | mode, open or closed, reasons, command, `steered_by` (by hand: `controller`, `app`, or null), and `protected`: whether the collision protection watches over this mode |
 
 The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`, and no HomeMy profile may publish to it.
 
@@ -45,7 +47,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
 
    | Mode | Condition | Commands from | Additionally required |
    | --- | --- | --- | --- |
-   | mapping (driving by hand, with or without a new map) | `/homemy/mapping_mode/active` | `/homemy/cmd_vel/teleop` | the controller is heard, `controller_link_lost` otherwise (owner decision 2026-12-25); released gives zero |
+   | mapping (driving by hand, with or without a new map) | `/homemy/mapping_mode/active` | `/homemy/cmd_vel/teleop`; if nobody presses there, `/homemy/cmd_vel/app_pad` (owner decision 2026-12-28) | one of the two is heard: the controller (owner decision 2026-12-25) or the pad in the app, otherwise `controller_link_lost` or `command_stale`; released gives zero |
    | mission | drive mission active | `/homemy/cmd_vel/nav` | localization ready or the table approach steers, fresh scan, and `door_path` heard while it leads the robot through a narrow door |
 
    Neither mode active means `mode_off`; both active means `mode_conflict`. Both keep the gate closed.
@@ -53,11 +55,11 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
 3. **Everything must be fresh.** A missing, stale, malformed, or non-finite input closes the gate. Nothing ever opens it by default.
 4. **Speed limits.** Mapping: 0.20 m/s and 0.70 rad/s. Mission: 0.12 m/s and 0.25 rad/s, as on Amadeus (owner decision 2026-12-23). Commands are clamped, never scaled up.
 5. **Reactive protection** in a mission, see below. **By hand there is none**, and no scan is needed (owner decision 2026-12-23, `docs/decisions/2026-12-23-no-collision-protection-by-hand.md`; `protect_manual_driving: true` brings both back).
-6. **After an emergency stop the robot waits for a new order** (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`). Each mode stays shut until what asked for motion there has ended once: the mission (`drive_active` false), or the pressed direction pad (a zero command from the controller). So the new order is the reset, and nothing has to be confirmed.
+6. **After an emergency stop the robot waits for a new order** (owner decision 2026-12-24, `docs/decisions/2026-12-24-after-an-emergency-stop.md`). Whoever asked for motion is not listened to until that has ended once: the mission (`drive_active` false), the direction pad of the controller, the one in the app (a zero command from it). Each waits for itself: a controller whose battery is flat does not lock out the app, nor the other way round. So the new order is the reset, and nothing has to be confirmed.
    - Reasons in the status: `estop_pressed` while the button is pressed, then `after_estop`. The mission manager ends a running mission at either.
    - A new `motors_on_since` from the drive counts as an emergency stop, because the switch of the prototype only cuts the power of the motors. Reason: `after_motor_power_loss`. The first value after a start of the gate does not count unless the drive had reported null before.
    - The same holds when a drive motor does not turn as told (a new `motor_fault_since`): a hardware fault, which latches (`docs/decisions/2026-11-17-self-healing-and-latching.md`). Reason: `after_motor_fault`. The new order may try again; if the motor still stands, it ends the same way.
-   - What was heard last counts, however long ago. A mission manager or a controller that falls silent has let go of nothing. **So whoever sends commands by hand must send zero when the person lets go; falling silent is not enough.**
+   - What was heard last counts, however long ago. A mission manager, a controller, or a phone that falls silent has let go of nothing. **So whoever sends commands by hand must send zero when the person lets go; falling silent is not enough.**
    - An emergency stop counts even if it is over before the next cycle.
    **Who leads through a narrow door must be heard**, `door_path_silent` otherwise (2026-12-26). When `door_path` crashed there, the robot followed its last path for up to six seconds, cut off the bend round the handle, and stuck. Now it stands after 1 s and at most 5 cm until `door_path` is back and has measured the door from where the robot is. It is a pause, and the end of the mission ends it as well. A `door_path` that has never said true is not missed.
 7. **Nothing else latches here.** When any other cause is gone, the gate opens again at the next cycle. Hardware faults latch in hardware and in the lifecycle state (`docs/decisions/2026-11-17-self-healing-and-latching.md`).
