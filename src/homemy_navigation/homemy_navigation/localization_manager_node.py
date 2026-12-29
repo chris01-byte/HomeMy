@@ -50,7 +50,7 @@ import time
 from array import array
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Deque, Optional, Tuple
 
@@ -83,7 +83,9 @@ from homemy_navigation.localization_core import (
     MODE_MAPPING,
     MODE_NAVIGATION,
     MODE_SLAM_HOLD,
+    VOUCHES_M,
     Anchor,
+    Around,
     Check,
     OccupancyIndex,
     StaleObstacles,
@@ -114,6 +116,9 @@ BETTER_BY_WHEELS = 0.05
 # So little may a match put right that rests on the known part of a hardly known room. With somebody in the picture the best one lay
 # 47 cm away; within this it stayed below 10 cm at the door (320 random places, simulation, 2026-12-26). More heals in several steps.
 A_LITTLE = 0.10, math.radians(6.0)
+# So much of the scan at least fits the map where the robot really stands: never less than 0.59 in the homes of independent agents, however much
+# had been moved there. At a wrong place half the scans reach less than 0.37 (calculated, 2026-12-29).
+HARDLY_ANYTHING = 0.40
 # So often it looks whether the three programs still run as it has set them up: one that crashed comes back unconfigured.
 LOOK_AFTER_S = 1.0
 
@@ -134,6 +139,7 @@ class Look:
     where: str
     maybe_moved: bool = False                               # the motors had no power
     before: Optional[Tuple[LaserScan, Pose]] = None         # what the robot saw when it still had, and where it was
+    unsure_m: Optional[float] = None                        # it certainly stands there; so far it had come since its scan last fitted well
 
 
 class LocalizationManager(Node):
@@ -241,8 +247,9 @@ class LocalizationManager(Node):
         self.search_max_range_m = float(value("search_max_range_m"))
         self.standstill = (float(value("standstill_linear_mps")), float(value("standstill_angular_rps")),
                            float(value("standstill_time_s")))
-        self.search_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="global_search")
+        self.search_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="search")
         self.search_future: Optional[Future] = None
+        self.around, self.around_future = Around(), None
         self.search_scan_stamp: Optional[Tuple[int, int]] = None
         self.scorer: Optional[MapScorer] = None
         self.scorer_map: Optional[OccupancyGrid] = None
@@ -384,7 +391,8 @@ class LocalizationManager(Node):
         if self.mode == MODE_NAVIGATION and self.target is None and before is not None:
             if self.look is not None and self.look.maybe_moved:
                 self._tell_moved(None)
-            self.look = Look(before, time.monotonic(), "where the wheels began to spin")
+            sure = self.anchor.pose is not None and self.anchor.path_m <= VOUCHES_M
+            self.look = Look(before, time.monotonic(), "where the wheels began to spin", unsure_m=self.anchor.path_m if sure else None)
             self.guard.reset("wheels_spun")
             self.anchor.forget()
 
@@ -480,10 +488,12 @@ class LocalizationManager(Node):
             # 2026-12-26). What lies beyond the edge of the map says nothing; of the rest 85 to 90 % fitted at 384 halts.
             known = points[scorer.known(points, look.near, **laser)]
             if look.maybe_moved or len(known) < max(self.planner.config.minimum_scan_points, len(points) / 2):
+                self._still_there(look, points, laser)
                 return
             found = search_around(scorer, known, pose=look.near, **laser)
             away = math.dist((found.x_m, found.y_m), look.near[:2]), abs(math.remainder(found.yaw_rad - look.near[2], 2.0 * math.pi))
             if found.endpoint_within_0_15_m_ratio < self.nearby_known_ratio or away[0] > A_LITTLE[0] or away[1] > A_LITTLE[1]:
+                self._still_there(look, points, laser)
                 return
             matched = self._agreement((found.x_m, found.y_m, found.yaw_rad), points, laser)
         if not found.at_rim:
@@ -491,6 +501,14 @@ class LocalizationManager(Node):
         elif look.maybe_moved and moved is None and found.score > BETTER_ELSEWHERE + search_around(
                 scorer, points, pose=look.near, **laser, **NEARBY).score:
             self._nobody_knows(look.where)
+
+    def _still_there(self, look: Look, points: np.ndarray, laser: dict) -> None:
+        """The wheels have spun on one place, and too much is new there to match the scan. While they spun the LiDAR saw the same picture, so
+        the robot stands where it was. Without this it searched the whole map, found nothing that fits, and lost its order (home of an
+        independent agent, whole software, 2026-12-29)."""
+
+        if look.unsure_m is not None and (fits := self._agreement(look.near, points, laser)) > HARDLY_ANYTHING:
+            self._send_initial_pose(look.near, self.spin_sigma, look.where, fits, look.unsure_m)
 
     def _tell_moved(self, moved: Optional[bool]) -> None:
         """To those who remember on which way the robot has come. False: it stands where it stood. None: nobody can say."""
@@ -577,12 +595,46 @@ class LocalizationManager(Node):
             return
         if self.look is None and self._drawn_away(check.agreement, message):
             return
-        self.guard.update(check)
+        if self.guard.doubts(check):
+            pose, odom = self._robot_pose(), self._latest(self.odom_frame, self.base_frame)
+            if pose is not None and odom is not None and self.anchor.vouches(pose, odom):
+                check = replace(check, vouched=True)
+            elif (best_here := self._best_around(now, message)) is None:
+                return                                  # the search is on; if it takes too long, the last check is too old (ReadinessConfig)
+            else:
+                check = replace(check, best_here=best_here)
+        was_ready = self.guard.ready
+        if was_ready and not self.guard.update(check):
+            self.get_logger().warning(f"Position not trusted ({self.guard.reason}): {100 * check.agreement:.0f} % of the scan fit the map, on known "
+                                      f"ground {100 * check.on_known_ground[0]:.0f} % of {100 * check.on_known_ground[1]:.0f} %; "
+                                      f"sigma {100 * sigma_xy:.0f} cm, {sigma_yaw:.0f} deg.")
+        elif not was_ready:
+            self.guard.update(check)
         # While it turns the scan is smeared, and where hardly enough of it fits the position itself may be wrong.
         if self.guard.ready and check.agreement >= self.guard.config.acquire_agreement and abs(self.turning) < 0.10 and now - self.gone_looked_at > 0.9:
             self.gone_looked_at = now
             if self.gone.look((t.x, t.y), message.angle_min + yaw, message.angle_increment, np.where(valid, ranges, np.nan)):
                 self._tell_gone(now, True)
+
+    def _best_around(self, now: float, scan: LaserScan) -> Optional[bool]:
+        """Does the scan fit nowhere around better than where the robot takes itself to be? None: the answer is still to come. The search takes
+        0.2 s, and runs beside everything else."""
+
+        if self.around_future is not None and self.around_future.done():
+            future, self.around_future = self.around_future, None
+            try:
+                found = future.result()
+                self.around.found((found.x_m, found.y_m, found.yaw_rad), found.at_rim)
+            except Exception as error:  # noqa: BLE001 - any failure of the search is "no"
+                self.get_logger().warning(f"Search around the robot failed: {error}")
+                self.around.found(None, True)
+        pose, odom, laser, scorer = self._robot_pose(), self._latest(self.odom_frame, self.base_frame), self._laser_in_base(), self._ensure_scorer()
+        if pose is None or odom is None or laser is None or scorer is None:
+            return False
+        if self.around_future is None and self.around.wants(now, odom):
+            self.around.ask(now, pose, odom)
+            self.around_future = self.search_pool.submit(search_around, scorer, self._scan_points_in_laser_frame(scan), pose=pose, **laser)
+        return self.around.best_here(now, odom)
 
     def _on_shut(self, message: PolygonStamped) -> None:
         """door_path leaves these narrow places alone, because another way leads there. Without any: all are open again."""
@@ -914,7 +966,7 @@ class LocalizationManager(Node):
             self.initial_pose_sent_at = None
             self.get_logger().info("No pose known on the saved map; the whole map will be searched.")
 
-    def _send_initial_pose(self, pose, sigmas, source: str, matched: float = 1.0) -> None:
+    def _send_initial_pose(self, pose, sigmas, source: str, matched: float = 1.0, unsure_m: float = 0.0) -> None:
         message = PoseWithCovarianceStamped()
         message.header.frame_id = self.map_frame
         message.header.stamp = self.get_clock().now().to_msg()
@@ -929,11 +981,12 @@ class LocalizationManager(Node):
         self.nomotion_left = self.nomotion_updates
         self.guard.reset("initial_pose_set", matched, expected=source not in ("stored", "global_search"))
         self.moved, self.rest = False, None
+        self.around.forget()
         odom = self._latest(self.odom_frame, self.base_frame)
         if source == "stored" or odom is None:
             self.anchor.forget()
         else:
-            self.anchor.set((float(pose[0]), float(pose[1]), float(pose[2])), odom)
+            self.anchor.set((float(pose[0]), float(pose[1]), float(pose[2])), odom, unsure_m)
         self.obstacles.pose_set()
         self.get_logger().info(f"Initial pose from {source}: x={pose[0]:.2f} y={pose[1]:.2f} yaw={math.degrees(pose[2]):.1f} deg.")
 

@@ -47,7 +47,7 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
     node.told, node.moved_pub = [], SimpleNamespace(publish=lambda message: node.told.append(message.frame_id))
     node.heard_drive = True                     # else it says once that it does not know, see below
     node.sent = []
-    node._send_initial_pose = lambda pose, sigmas, source, matched=1.0: node.sent.append((pose, sigmas, source, matched))
+    node._send_initial_pose = lambda pose, sigmas, source, matched=1.0, unsure_m=0.0: node.sent.append((pose, sigmas, source, matched))
     rng = np.random.default_rng(5)
 
     def sees(pose, moving, beside=25.0):
@@ -108,6 +108,24 @@ def test_after_the_wheels_have_spun_it_finds_itself_near_where_it_stood_as_soon_
     assert sigmas == (0.05, 2.0)
     manager.sees(NOW, moving=False)
     assert len(manager.sent) == 1
+
+
+def test_where_too_much_is_new_it_stands_where_the_wheels_began_to_spin(manager, monkeypatch):
+    """With its casters at a threshold it turned, and the wheels spun. 9 cm off by its odometry it searched the whole map, where 74 % of the scan
+    fitted at best, and lost the order (home of an independent agent, whole software, 2026-12-29)."""
+
+    manager.anchor.set(BEFORE, (0.0, 0.0, 0.0), path_m=1.5)
+    monkeypatch.setattr(lm, "search_around", lambda scorer, points, pose, **laser: SimpleNamespace(
+        x_m=pose[0] + 0.4, y_m=pose[1], yaw_rad=pose[2], at_rim=False, endpoint_within_0_15_m_ratio=0.7, score=0.7))
+    sent = []
+    monkeypatch.setattr(manager, "_send_initial_pose", lambda *what: sent.append(what))
+    for i in range(10):
+        manager.trusted.add(40.0 + i, BEFORE)
+    manager._on_wheels_spin(spin_since(49))
+    manager.sees(BEFORE, moving=True)
+    manager.sees(BEFORE, moving=False)
+    [(pose, _sigmas, source, _matched, unsure_m)] = sent
+    assert pose == BEFORE and source == "where the wheels began to spin" and unsure_m == 1.5
 
 
 def test_it_does_not_guess(manager):
@@ -356,6 +374,34 @@ def test_if_the_wheels_have_slipped_amcl_goes_on(driving):
     for beside in (25.0, 0.6):                                          # the second time somebody stands ahead
         driving.goes(there, there, ahead(there, 0.2, aside=0.1, turned=6.0), beside=beside)
         assert driving.sent == [] and driving.guard.ready and driving.anchor.pose == pytest.approx(there)
+
+
+def test_among_new_things_it_goes_on_trusting_its_position_as_long_as_the_wheels_vouch_for_it(driving, monkeypatch):
+    monkeypatch.setattr(driving.index, "agreement", lambda points: (0.45, 400))
+    monkeypatch.setattr(driving.index, "on_known_ground", lambda points: (0.5, 0.9))
+    asked = []
+    monkeypatch.setattr(driving, "_best_around", lambda now, scan: asked.append(now) or False)
+    for step in range(1, 13):
+        there = ahead(BEFORE, 0.05 * step)
+        driving.goes(there, there, there)
+        assert driving.guard.ready and not asked
+    driving.anchor.path_m = 6.0                                 # now it has come too far without a scan that fits: the search around decides
+    driving.goes(ahead(BEFORE, 0.65), ahead(BEFORE, 0.65), ahead(BEFORE, 0.65))
+    assert not driving.guard.ready and len(asked) == 1
+
+
+@pytest.mark.parametrize("there, trusted", [((0.0, 0.0), True), ((0.25, 0.0), False)])
+def test_where_the_wheels_no_longer_vouch_the_search_around_it_decides(driving, monkeypatch, there, trusted):
+    monkeypatch.setattr(driving.index, "agreement", lambda points: (0.45, 400))
+    monkeypatch.setattr(driving.index, "on_known_ground", lambda points: (0.5, 0.9))
+    monkeypatch.setattr(lm, "search_around", lambda scorer, points, pose, **laser: SimpleNamespace(
+        x_m=pose[0] + there[0], y_m=pose[1] + there[1], yaw_rad=pose[2], at_rim=False))
+    driving.anchor.path_m = 6.1
+    for _ in range(3):
+        driving.goes(BEFORE, BEFORE, BEFORE)
+        if driving.around_future is not None:
+            driving.around_future.exception(timeout=5.0)
+    assert driving.guard.ready is trusted
 
 
 def test_what_the_wheels_did_not_count_proves_nothing_against_amcl(driving):

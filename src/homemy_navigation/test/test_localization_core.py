@@ -10,7 +10,9 @@ from homemy_navigation.localization_core import (
     MODE_MAPPING,
     MODE_NAVIGATION,
     MODE_SLAM_HOLD,
+    VOUCHES_M,
     Anchor,
+    Around,
     Check,
     OccupancyIndex,
     ReadinessConfig,
@@ -177,6 +179,57 @@ def test_from_the_last_sure_place_the_wheels_tell_where_the_robot_is():
     assert not anchor.differs((x, y, -math.pi + room - 0.01), wheels) and anchor.differs((x, y, -math.pi + room + 0.01), wheels)
     anchor.forget()
     assert anchor.by_the_wheels((2.0, 0.5, quarter)) is None
+
+
+def test_in_a_rearranged_home_the_wheels_vouch_for_the_position():
+    """12 of 380 orders ended because the robot gave up a position that was right to 11 cm: beside a wheelchair and suitcases less than 60 % of
+    the scan fitted the map (homes of independent agents, whole software, 2026-12-29)."""
+
+    def sees(guard, **more):
+        check = good(0.0, agreement=0.45, on_known_ground=(0.5, 0.9), **more)
+        assert guard.doubts(check) == (guard.ready or guard.expected)
+        for _ in range(3):
+            guard.update(check)
+        return guard.ready
+
+    guard = ReadinessGuard(ReadinessConfig())
+    assert not sees(guard, vouched=True)                        # nobody has ever known where it is
+    for _ in range(2):
+        guard.update(good(0.0))
+    assert not guard.doubts(good(0.0)) and sees(guard, vouched=True) and sees(guard, best_here=True) and not sees(guard)
+    assert sees(guard, vouched=True) and not sees(guard) and sees(guard, best_here=True)            # both also give the trust back
+    wide = Check(time=0.0, agreement=0.95, points=300, sigma_xy_m=0.35, sigma_yaw_deg=2.0)
+    assert guard.doubts(wide) and guard.update(wide.__class__(**{**wide.__dict__, "vouched": True})) and not guard.update(wide)
+
+
+def test_the_wheels_vouch_only_on_a_short_way_and_only_if_amcl_has_followed_them():
+    anchor = Anchor()
+    assert not anchor.vouches((0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
+    anchor.set((5.0, 3.0, 0.0), (0.0, 0.0, 0.0))
+    for x in np.arange(0.5, 6.4, 0.5):
+        assert anchor.vouches((5.0 + x, 3.05, 0.0), (x, 0.0, 0.0)) == (x <= VOUCHES_M)
+    anchor.set((5.0, 3.0, 0.0), (0.0, 0.0, 0.0))
+    assert not anchor.vouches((6.0, 3.2, 0.0), (1.0, 0.0, 0.0)) and anchor.vouches((6.0, 3.1, 0.0), (1.0, 0.0, 0.0))
+    anchor.set((5.0, 3.0, 0.0), (0.0, 0.0, 0.0), path_m=5.5)    # the scan did not fit well when it was put there
+    assert anchor.vouches((5.4, 3.0, 0.0), (0.4, 0.0, 0.0)) and not anchor.vouches((5.6, 3.0, 0.0), (0.6, 0.0, 0.0))
+
+
+def test_does_the_scan_fit_nowhere_better_around():
+    around, here = Around(), (2.0, 1.0, 3.13)
+    assert around.best_here(0.0, (0.0, 0.0, 0.0)) is None and around.wants(0.0, (0.0, 0.0, 0.0))
+    around.ask(0.0, here, (0.0, 0.0, 0.0))
+    assert not around.wants(0.1, (0.0, 0.0, 0.0)) and around.best_here(0.1, (0.0, 0.0, 0.0)) is None
+    around.found((2.05, 1.05, -3.11), False)
+    assert around.best_here(0.3, (0.1, 0.0, 0.0)) is True and not around.wants(0.3, (0.05, 0.0, 0.0))
+    assert around.wants(0.3, (0.2, 0.0, 0.0)) and around.wants(1.2, (0.0, 0.0, 0.0))
+    assert around.best_here(0.3, (0.3, 0.0, 0.0)) is None and around.best_here(3.0, (0.0, 0.0, 0.0)) is None        # too far, too long ago
+    for there, at_rim in (((2.0, 1.0, 3.13), True), ((2.0, 1.12, 3.13), False), ((2.0, 1.0, 3.03), False), (None, False)):
+        around.ask(1.0, here, (0.0, 0.0, 0.0))
+        around.found(there, at_rim)
+        assert around.best_here(1.1, (0.0, 0.0, 0.0)) is False
+    around.forget()
+    around.found(here, False)                                   # the answer to a question that is no longer asked
+    assert around.best_here(1.1, (0.0, 0.0, 0.0)) is None
 
 
 def test_stale_checks_drop_readiness():

@@ -25,6 +25,8 @@ AMCL is sure, and the scan fits: 80 % of its points lie within 15 cm of a wall o
 
 **The wheels keep watch over AMCL.** From the last place where 80 % fitted, and no worse than where the wheels said, the manager counts on with the wheels. If AMCL differs from that by more than 10 cm or 5 degrees (and 3 cm, 1.5 degrees per metre, 3 % of what the robot has turned), it compares the scan with the map at both poses, only on ground that is known at both. If it fits clearly better where the wheels say, AMCL is put back there (`initial_pose_source`: `its wheels`), which takes 1 to 2 s. If it fits no worse where AMCL says, the wheels have slipped, and the manager counts on from there. In between it waits until it is clear. Without this AMCL took the back of an open cupboard for its closed front: 34 cm wrong within 70 cm of way, and trusted.
 
+**They also vouch for a position that the scan no longer proves.** In a home that has been rearranged suitcases and open doors hide the walls, and less than 60 % of the scan fits although the robot is where it thinks. The position stays trusted while the scan fitted well at most 6 m of way ago and AMCL has followed the wheels within the limits above, whatever its covariance says. On a longer way the manager searches 60 cm and 60 degrees around the robot, beside its other work: the position holds if the scan fits best within 10 cm and 4 degrees of it. After the wheels have spun and with too much around it that is new, the robot stands where they began to spin ([decision](../../docs/decisions/2026-12-29-homes-of-others.md)).
+
 `status_json` names both: `agreement`, and `on_known_ground` as [agreement there, share of the points there].
 
 ## What Is Not There Any More

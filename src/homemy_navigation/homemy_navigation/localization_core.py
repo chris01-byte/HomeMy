@@ -172,6 +172,8 @@ class Check:
     sigma_xy_m: float
     sigma_yaw_deg: float
     on_known_ground: Tuple[float, float] = (0.0, 0.0)       # the agreement there, and the share of the points that lie there
+    best_here: bool = False             # the scan fits nowhere around better than there (Around)
+    vouched: bool = False               # it fitted well not long ago, and AMCL has followed the wheels since (Anchor.vouches)
 
 
 class ReadinessGuard:
@@ -208,6 +210,16 @@ class ReadinessGuard:
         agreement, share = check.on_known_ground
         return agreement if share >= self.config.least_known else 0.0
 
+    def doubts(self, check: Check) -> bool:
+        """Scan and covariance do not speak for the position, though the robot was known to be there. Then others are asked."""
+
+        c = self.config
+        if self.ready:
+            return (check.agreement < c.hold_agreement and self.known(check) < c.hold_on_known_ground
+                    or check.sigma_xy_m > c.hold_sigma_xy_m or check.sigma_yaw_deg > c.hold_sigma_yaw_deg)
+        return self.expected and (check.agreement < self.acquire_agreement and self.known(check) < c.acquire_on_known_ground
+                                  or check.sigma_xy_m > c.acquire_sigma_xy_m or check.sigma_yaw_deg > c.acquire_sigma_yaw_deg)
+
     def looks_elsewhere(self, check: Check) -> bool:
         """So little agrees that only the wheels still speak for the position. If all around looks different too, somebody may have carried the robot."""
 
@@ -223,16 +235,17 @@ class ReadinessGuard:
             return self.ready
         known = self.known(check)
         if self.ready:
-            agrees = check.agreement >= c.hold_agreement or known >= c.hold_on_known_ground
-            if agrees and check.sigma_xy_m <= c.hold_sigma_xy_m and check.sigma_yaw_deg <= c.hold_sigma_yaw_deg:
+            agrees = check.agreement >= c.hold_agreement or known >= c.hold_on_known_ground or check.best_here
+            if check.vouched or agrees and check.sigma_xy_m <= c.hold_sigma_xy_m and check.sigma_yaw_deg <= c.hold_sigma_yaw_deg:
                 self.reason = "ok"
                 return True
             self.ready = False
             self.good_in_row = 0
             self.reason = "uncertain" if agrees else "scan_disagrees"
             return False
-        agrees = check.agreement >= self.acquire_agreement or self.expected and known >= c.acquire_on_known_ground
-        if agrees and check.sigma_xy_m <= c.acquire_sigma_xy_m and check.sigma_yaw_deg <= c.acquire_sigma_yaw_deg:
+        agrees = check.agreement >= self.acquire_agreement or self.expected and (known >= c.acquire_on_known_ground or check.best_here)
+        if (self.expected and check.vouched
+                or agrees and check.sigma_xy_m <= c.acquire_sigma_xy_m and check.sigma_yaw_deg <= c.acquire_sigma_yaw_deg):
             self.good_in_row += 1
         else:
             self.good_in_row = 0
@@ -251,11 +264,61 @@ class ReadinessGuard:
         return True
 
 
+class Around:
+    """Does the scan fit nowhere around better than where the robot takes itself to be?
+
+    Asked where the wheels no longer vouch for the position (Anchor.vouches): on a long way through rooms where much is new. That hides what
+    the map shows, but it rarely makes another place fit. So the search that also puts right a pushed robot (search_around, 60 cm and
+    60 degrees) has to find the robot where it thinks it is. Of 1734 wrong places in eight homes it confirmed none.
+    """
+
+    WITHIN = 0.10, math.radians(4.0)
+    KEEPS_S, KEEPS_M = 2.5, 0.25                        # so long, and so far, an answer counts
+    AGAIN_S, AGAIN_M = 1.0, 0.10
+
+    def __init__(self) -> None:
+        self.asked: Optional[Tuple[float, Pose, Pose]] = None          # when, the position then, the same by the wheels
+        self.answer: Optional[Tuple[float, Pose, bool]] = None
+
+    def forget(self) -> None:
+        self.asked = self.answer = None
+
+    def wants(self, now: float, odom: Pose) -> bool:
+        """Time to search (again)."""
+
+        if self.asked is not None:
+            return False
+        return self.answer is None or now - self.answer[0] > self.AGAIN_S or math.dist(odom[:2], self.answer[1][:2]) > self.AGAIN_M
+
+    def ask(self, now: float, pose: Pose, odom: Pose) -> None:
+        self.asked = now, pose, odom
+
+    def found(self, there: Optional[Pose], at_rim: bool) -> None:
+        """What the search has found, None: it failed."""
+
+        if self.asked is None:
+            return
+        (asked_at, pose, odom), self.asked = self.asked, None
+        near = there is not None and not at_rim and math.dist(there[:2], pose[:2]) <= self.WITHIN[0] and (
+            abs(math.remainder(there[2] - pose[2], 2.0 * math.pi)) <= self.WITHIN[1])
+        self.answer = asked_at, odom, near
+
+    def best_here(self, now: float, odom: Pose) -> Optional[bool]:
+        """None: nobody knows yet."""
+
+        if self.answer is None or now - self.answer[0] > self.KEEPS_S or math.dist(odom[:2], self.answer[1][:2]) > self.KEEPS_M:
+            return None
+        return self.answer[2]
+
+
 def step_from(before: Pose, now: Pose) -> Pose:
     """How the robot has moved from one pose to the other, as seen from the first."""
 
     dx, dy, c, s = now[0] - before[0], now[1] - before[1], math.cos(before[2]), math.sin(before[2])
     return c * dx + s * dy, -s * dx + c * dy, math.remainder(now[2] - before[2], 2.0 * math.pi)
+
+
+VOUCHES_M = 6.0                         # m of way: so far the wheels alone are good for a position, to 28 cm
 
 
 class Anchor:
@@ -276,8 +339,10 @@ class Anchor:
         self.last: Pose = self.odom
         self.path_m = self.turned_rad = 0.0
 
-    def set(self, pose: Pose, odom: Pose) -> None:
-        self.pose, self.odom, self.last, self.path_m, self.turned_rad = pose, odom, odom, 0.0, 0.0
+    def set(self, pose: Pose, odom: Pose, path_m: float = 0.0) -> None:
+        """path_m: so far the robot had come already without a scan that fits well."""
+
+        self.pose, self.odom, self.last, self.path_m, self.turned_rad = pose, odom, odom, path_m, 0.0
 
     def by_the_wheels(self, odom: Pose) -> Optional[Pose]:
         """Where the robot is on the map if its wheels have counted rightly. None: nobody knows where it was."""
@@ -295,6 +360,17 @@ class Anchor:
         return (math.dist(pose[:2], wheels[:2]) > self.room_m + 0.03 * self.path_m
                 or abs(math.remainder(pose[2] - wheels[2], 2.0 * math.pi))
                 > self.room_rad + math.radians(1.5) * self.path_m + 0.03 * self.turned_rad)
+
+    def vouches(self, pose: Pose, odom: Pose) -> bool:
+        """The scan fitted well not long ago, and AMCL has followed the wheels since.
+
+        In homes that had been rearranged since the mapping run, the robot gave up its position 12 times in 380 orders, each time wrongly:
+        it was 0 to 11 cm off. Suitcases, a wheelchair, and open doors hid the walls, less than 60 % of the scan fitted the map, and from
+        then on it took no order (homes of independent agents, whole software, 2026-12-29).
+        """
+
+        wheels = self.by_the_wheels(odom)
+        return wheels is not None and self.path_m <= VOUCHES_M and not self.differs(pose, wheels)
 
 
 class TrustedWay:
