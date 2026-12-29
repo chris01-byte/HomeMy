@@ -21,6 +21,8 @@ from .obstacles import _seen_from
 ROUND, MORE, BULGE = (0.20, 2.5), 1.4, 0.04
 GAP = 0.3                       # s between two clouds that still belong together
 REMEMBERED = 5.0                # s it knows where a round table was that it has seen
+SMALL = 0.3                     # share of the radius of a round table: so deep behind its edge its top has to show, if that is less than
+                                # min_depth. Of one 0.6 to 0.9 m wide, 1.4 m away, two clouds showed it in 42 of 60 cases instead of 29
 MOST = 6                        # clouds taken together while the robot stands or creeps
 CREPT, STILL = (0.03, math.radians(1.0)), (0.003, math.radians(0.2))        # m and rad it may have moved between them, and what is none
 APART = 0.25                    # m between strips of different things; one edge has gaps of up to 0.17 m (simulation)
@@ -627,7 +629,8 @@ def _table_behind(line, points, ends, height, limits):
     own = p[p[:, 0] < limit[((p[:, 1] + limits.half_width) / limits.strip).astype(int)]]
     edge = Edge(height=height, height_error=0.0, **line.found(limits))
     behind = edge.behind(own[:, 0], own[:, 1])
-    if ((np.abs(own[:, 2] - height) < 0.03) & (behind > limits.min_depth)).sum() < limits.min_points:   # or too far away
+    deep = min(limits.min_depth, SMALL * edge.radius) if edge.radius else limits.min_depth
+    if ((np.abs(own[:, 2] - height) < 0.03) & (behind > deep)).sum() < limits.min_points:   # or too far away
         return None, "no table top behind the edge"
     # The first height may lie on the front face. Behind the edge there is only the top.
     surface = own[behind > 0.03, 2]

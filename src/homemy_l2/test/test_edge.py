@@ -161,6 +161,14 @@ def test_two_clouds_are_enough_to_see_that_a_table_is_round(radius, distance):
     assert np.median([edge.distance for edge in edges if edge and edge.radius]) == pytest.approx(distance, abs=0.012)
 
 
+def test_the_top_of_a_small_round_table_shows_to_two_clouds():
+    """15 cm behind its edge only 30 cm of it are left. With twice the noise the robot did not find one between chairs (calculated, 2026-12-29)."""
+    for distance, height in ((1.0, 0.75), (1.2, 0.72)):
+        for seed in range(5):
+            edge, why = find_edge(surroundings(round_table(distance, 0.30, height, 0.31), seed), from_afar=True)
+            assert edge and edge.radius and edge.top, why
+
+
 @pytest.mark.parametrize("width", [0.6, 1.0, 1.6])
 @pytest.mark.parametrize("distance, degrees", [(1.0, 0), (1.0, 25), (0.72, -40), (0.30, 0)])
 def test_a_straight_edge_is_not_taken_for_a_round_one(width, distance, degrees):
