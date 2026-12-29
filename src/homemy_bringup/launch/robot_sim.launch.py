@@ -80,6 +80,11 @@ def generate_launch_description():
             DeclareLaunchArgument("casters_mm", default_value="", description="Diameter and trail of the casters, e.g. 30,8; empty: those of the robot."),
             DeclareLaunchArgument("carries", default_value="", description="What the hands hold: right:mug, left:can, both:bottle, box; "
                                   "empty: both arms hang. See homemy_simulation/carried.py."),
+            DeclareLaunchArgument("arm_programs", default_value="", description="An arm that the stand-in of the arm repository moves "
+                                  "(roboterarm_auftrag), and what it finds where it grips: left:mug. See homemy_simulation/arms.py."),
+            DeclareLaunchArgument("arm_tempo", default_value="5.0", description="So much faster than the real arm that stand-in works."),
+            DeclareLaunchArgument("arm_outcomes", default_value="['']", description="What becomes of its first orders, \"\" for success: "
+                                  "\"['zugestellt', 'leer']\" (contracts/auftrag.md in the arm repository)."),
             DeclareLaunchArgument("use_l2", default_value="false", description="The Unitree L2 looks into the home and protects."),
             DeclareLaunchArgument("l2_arms", default_value="false", description="true: the L2 hides the arms and what they hold. "
                                   "Needs roboterarm_description (integration/arm)."),
@@ -137,6 +142,7 @@ def generate_launch_description():
                         "total_kg": ParameterValue(LaunchConfiguration("total_kg"), value_type=float),
                         "casters_mm": ParameterValue(LaunchConfiguration("casters_mm"), value_type=str),
                         "carries": ParameterValue(LaunchConfiguration("carries"), value_type=str),
+                        "arm_programs": ParameterValue(LaunchConfiguration("arm_programs"), value_type=str),
                     },
                 ],
             ),
@@ -153,6 +159,7 @@ def generate_launch_description():
                     "lidar_port": ParameterValue(LaunchConfiguration("l2_lidar_port"), value_type=int),
                     "host_port": ParameterValue(LaunchConfiguration("l2_host_port"), value_type=int),
                     "carries": ParameterValue(LaunchConfiguration("carries"), value_type=str),
+                    "arm_programs": ParameterValue(LaunchConfiguration("arm_programs"), value_type=str),
                     "edges": ParameterValue(LaunchConfiguration("l2_edges"), value_type=float),
                 }],
             ),
@@ -165,6 +172,19 @@ def generate_launch_description():
                 parameters=[{
                     "geometry_file": share("homemy_description", "config", "geometry.yaml"),
                     "carries": ParameterValue(LaunchConfiguration("carries"), value_type=str),
+                    "arm_programs": ParameterValue(LaunchConfiguration("arm_programs"), value_type=str),
+                }],
+            ),
+            Node(
+                package="roboterarm_auftrag",
+                executable="attrappe",
+                name="arm_attrappe",
+                namespace=PythonExpression(["'arm_links' if '", LaunchConfiguration("arm_programs"), "'.startswith('left') else 'arm_rechts'"]),
+                output="screen",
+                condition=IfCondition(PythonExpression(["'", LaunchConfiguration("arm_programs"), "' != ''"])),
+                parameters=[{
+                    "tempo": ParameterValue(LaunchConfiguration("arm_tempo"), value_type=float),
+                    "ausgaenge": ParameterValue(LaunchConfiguration("arm_outcomes")),
                 }],
             ),
             # The simulated person holds the direction pad forward or drives the mapping route.

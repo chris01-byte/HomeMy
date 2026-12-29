@@ -36,7 +36,7 @@ from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
-from homemy_simulation.carried import parse  # noqa: E402
+from homemy_simulation.carried import ARM_OF, parse  # noqa: E402
 from homemy_simulation.home import Home  # noqa: E402
 
 from rekorder import LATCHED, Rekorder, drehen  # noqa: E402
@@ -671,12 +671,13 @@ def verdrehen(f, grad):
     f.warte(1.0)
 
 
-def zu_ende(f, frist, wohin, dort):
-    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet, er ist noch einmal zu
-    geben. None: Jemand hat ihn abgebrochen, der nächste folgt."""
+def zu_ende(f, frist, wohin, dort, dabei=lambda: None):
+    """Wartet, bis der Auftrag erfüllt ist, und ruft so lange dabei(). False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet,
+    er ist noch einmal zu geben. None: Jemand hat ihn abgebrochen, der nächste folgt."""
     beginn = time.monotonic()
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
+        dabei()
         if f.begegnungen is not None:
             f.begegnungen.schauen()
         if f.nothalt is not None:
@@ -705,32 +706,72 @@ def zu_ende(f, frist, wohin, dort):
     return True
 
 
-def an_tisch(f, args, name, frist):
-    """Mit Nav2 vor den Tisch und dann an seine Kante, die der L2 misst (contracts/ros/table-approach.md)."""
-    rek, tisch = f.rek, f.welt["tische"][name]
-    (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
-    rek.ereignis(f"Auftrag: Fahre an den {tisch['titel']}.")
-    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+def stelle_am(f, tisch, hoehe):
+    """Raum, Stelle auf dem Tisch und Fahrziel davor, wie der Auftragsverwalter sie nimmt. hoehe: der Fläche, None: soll er selbst messen."""
 
     def karte(x, y):
         return dict(zip("xy", (round(v, 3) for v in f.zu_karte(x, y))))
 
-    stelle = dict(karte(x, y), **({"z": tisch["hoehe"]} if "hoehe" in tisch else {}))       # im Regal sagt die Höhe, welches Fach
-    f.befehl("mission", command="go_to_table", room_id=tisch["raum"], table=stelle, arm=tisch["arm"],
-             start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
-    if not zu_ende(f, frist, tisch["titel"], (sx, sy)):
-        return an_tisch(f, args, name, frist)
-    z, (vor, quer) = rek.zustand, (math.cos(sw), math.sin(sw))              # die Mitte des Roboters, nicht seine Achse
+    sx, sy, sw = tisch["start"]
+    return dict(room_id=tisch["raum"], table=dict(karte(*tisch["stelle"]), **({"z": hoehe} if hoehe else {})),
+                start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
+
+
+def steht_davor(f, tisch, nah, fern):
+    """cm vor der Kante und Grad schief. Wirft Gescheitert, wenn der Arm von dort nicht arbeiten kann."""
+    (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
+    z, (vor, quer) = f.rek.zustand, (math.cos(sw), math.sin(sw))            # die Mitte des Roboters, nicht seine Achse
     ab = (x - z["x"]) * vor + (y - z["y"]) * quer - tisch["kante"]
     daneben = (sx - z["x"]) * quer - (sy - z["y"]) * vor
     schief = math.degrees(math.remainder(z["yaw"] - sw, 2 * math.pi))
-    nah, fern = tisch.get("abstand", (0.25, 0.30))      # je nach Höhe und Tiefe der Stelle (contracts/ros/table-approach.md)
     if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
         raise Gescheitert(f"steht {100 * ab:.1f} cm vor der Kante, {schief:+.1f}° schief, {100 * daneben:+.0f} cm neben der Linie: so kann der Arm nicht arbeiten")
-    rek.ereignis(f"Steht am {tisch['titel']}: {100 * ab:.1f} cm vor der Kante, {abs(schief):.1f}° schief, {rek.zustand['travel'] - weg0:.1f} m "
+    return ab, abs(schief)
+
+
+def an_tisch(f, args, name, frist):
+    """Mit Nav2 vor den Tisch und dann an seine Kante, die der L2 misst (contracts/ros/table-approach.md)."""
+    rek, tisch = f.rek, f.welt["tische"][name]
+    rek.ereignis(f"Auftrag: Fahre an den {tisch['titel']}.")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+    f.befehl("mission", command="go_to_table", arm=tisch["arm"], **stelle_am(f, tisch, tisch.get("hoehe")))     # im Regal sagt die Höhe, welches Fach
+    if not zu_ende(f, frist, tisch["titel"], tisch["start"][:2]):
+        return an_tisch(f, args, name, frist)
+    ab, schief = steht_davor(f, tisch, *tisch.get("abstand", (0.25, 0.30)))     # je nach Höhe und Tiefe der Stelle (contracts/ros/table-approach.md)
+    rek.ereignis(f"Steht am {tisch['titel']}: {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief, {rek.zustand['travel'] - weg0:.1f} m "
                  f"in {time.monotonic() - beginn:.0f} s. Jetzt könnte der Arm arbeiten.")
     f.warte(6.0)
     return ab
+
+
+SCHRITTE = {"leaving_table": "Weg vom Tisch", "driving": "Fahren", "approaching_table": "An den Tisch", "taking": "Greifen", "putting_down": "Abstellen",
+            "arm_to_driving_pose": "Arm in die Fahrhaltung"}
+
+
+def bringen(f, args, von_nach, frist):
+    """„kuechentisch>schreibtisch“: holt dort etwas und bringt es hierher. Den Arm spielt die Attrappe aus dem Arm-Repo (--arm-programm)."""
+    rek, tische = f.rek, [f.welt["tische"][name] for name in von_nach.split(">")]
+    seite, _, ding = args.arm_programm.partition(":")
+    rek.ereignis(f"Auftrag: Hole eine Tasse vom {tische[0]['titel']} und stelle sie auf den {tische[1]['titel']}.")
+    beginn, weg0, war = time.monotonic(), rek.zustand["travel"], [""]
+    f.befehl("mission", command="bring", arm=ARM_OF[seite], object={"name": "Tasse", "form": {"can": "dose", "bottle": "dose", "box": "schachtel"}.get(ding, "becher")},
+             **{"from": stelle_am(f, tische[0], tische[0]["platte"]), "to": stelle_am(f, tische[1], None)})
+
+    def dabei():
+        auftrag = f.status["mission"]["mission"]
+        if (schritt := auftrag["phase"]) == war[0] or schritt not in SCHRITTE:
+            return
+        war[0] = schritt
+        dazu = ""
+        if schritt in ("taking", "putting_down"):
+            # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, Regel 1)
+            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44) if schritt == "putting_down" else (0.25, 0.30)))
+            dazu = f": steht {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief"
+        rek.ereignis(f"{SCHRITTE[schritt]}{' mit der Tasse' if auftrag.get('carries') and schritt != 'putting_down' else ''}{dazu}.")
+
+    if not zu_ende(f, 3 * frist, tische[1]["titel"], tische[1]["start"][:2], dabei):
+        return bringen(f, args, von_nach, frist)
+    rek.ereignis(f"Die Tasse steht auf dem {tische[1]['titel']}: {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
 
 
 def in_raum(f, args, raum_name, frist):
@@ -887,7 +928,7 @@ def raum(f, args):
             if args.verdreht and f.auftrag > 1:
                 verdrehen(f, args.verdreht)
             wie, _, dort = name.rpartition(":")
-            fahre = {"hand": von_hand, "app": mit_app}.get(wie) or (an_tisch if dort in f.welt.get("tische", {}) else in_raum)
+            fahre = {"hand": von_hand, "app": mit_app}.get(wie) or (bringen if ">" in dort else an_tisch if dort in f.welt.get("tische", {}) else in_raum)
             if args.weiter:
                 if not versuch(f, args, dort, fahre):
                     break
@@ -931,6 +972,8 @@ def main():
     p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
     p.add_argument("--traegt", default="", metavar="HAND:WAS", help="Gegenstand in der Hand, zum Beispiel right:mug oder both:bottle, siehe "
                    "homemy_simulation/carried.py; mit --l2 muss dafür roboterarm_description gebaut sein (integration/arm)")
+    p.add_argument("--arm-programm", default="", metavar="HAND:WAS", help="die Attrappe des Arms (Arm-Repo, roboterarm_auftrag) nimmt Aufträge an und findet, "
+                   "wo sie greift, zum Beispiel eine Tasse: left:mug. Für Ziele wie kuechentisch>schreibtisch")
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
@@ -995,6 +1038,8 @@ def main():
         argumente += ["l2_arms:=true", "arms_report:=true"]
     if args.traegt:
         argumente.append(f"carries:={args.traegt}")
+    if args.arm_programm:
+        argumente.append(f"arm_programs:={args.arm_programm}")
     if args.rollen:
         argumente.append(f"casters_mm:={args.rollen}")
     argumente += args.startwert
@@ -1005,6 +1050,8 @@ def main():
     with launched("home_sim.launch.py", argumente, ready_timeout=60.0, storage_root=str(arbeit)) as stack:
         f = Fahrt(stack, welt, start)
         f.start_karte = f.rek.start = tuple(start_karte)
+        if args.arm_programm:
+            f.rek.arm_dazu(args.arm_programm)
         f.ohne_waechter = any(a.startswith("motion_gate_params_file:=") for a in args.startwert)       # zum Vergleich mit früher
         try:
             {"kartieren": kartieren, "raum": raum}[args.was](f, args)

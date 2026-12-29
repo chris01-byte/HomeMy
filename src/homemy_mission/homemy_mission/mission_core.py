@@ -1,7 +1,7 @@
 """Mission logic of HomeMy without ROS: commands, preconditions, and the run.
 
-V1 knows two missions, "drive to a room" and "drive to a table", and
-"cancel". Rules (contracts/api/app-bridge.md, section Missions):
+V1 knows three missions, "drive to a room", "drive to a table", and "bring",
+which takes something from one table to another, and "cancel". Rules (contracts/api/app-bridge.md, section Missions):
 
 - one mission at a time;
 - a mission starts only when nobody drives by hand, with or without a new map,
@@ -20,6 +20,9 @@ V1 knows two missions, "drive to a room" and "drive to a table", and
   new order (owner decision 2026-12-24);
 - a robot that stands at a table goes away from it before anything else, for
   turning there would touch it (contracts/ros/table-approach.md, rule 4);
+- while an arm works, the robot stands, and it drives only as the arm allows
+  (arm repository, contracts/auftrag.md): with the arm in the way not at all,
+  with something lifted straight back, and everywhere in its driving pose;
 - cancel is always accepted and idempotent; somebody who begins to drive by
   hand cancels too.
 """
@@ -29,8 +32,8 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass, field, replace
+from typing import NamedTuple, Optional
 
 MAX_COMMAND_BYTES = 4096
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$")
@@ -50,7 +53,14 @@ PHASE_CANCELING = "canceling"
 
 # The steps of a mission, in this order. What the robot does during them, for the status.
 LEAVE, DRIVE, APPROACH = "leaving_table", PHASE_DRIVING, "approaching_table"
+TAKE, PUT, POSE = "taking", "putting_down", "arm_to_driving_pose"
+ARM_STEPS = (TAKE, PUT, POSE)
 ARMS = ("rechts", "links")
+FORMS = ("dose", "becher", "schachtel")         # round and closed, round and open, square (arm repository, contracts/auftrag.md)
+# How the robot may drive after an order to an arm, as Ergebnis.msg numbers it: not at all, straight back from the table, everywhere.
+STAND, STRAIGHT_BACK, EVERYWHERE = 0, 1, 2
+# And what it shall do next: go on, the same once more, drive away and come again, ask a person.
+GO_ON, ONCE_MORE, STAND_ELSEWHERE, PERSON = 0, 1, 2, 3
 
 
 class CommandError(ValueError):
@@ -67,6 +77,8 @@ class MissionCommand:
     room_name: Optional[str] = None
     table: Optional[tuple] = None       # x, y on the table in the map frame, how high its surface is (0: nobody knows), and the arm, "" for none
     start: Optional[tuple] = None       # x, y, yaw from where it goes to the table, None: the goal of the room
+    thing: Optional[tuple] = None       # what an arm shall take there: its name, "" for none, and one of FORMS
+    to: Optional["MissionCommand"] = None       # and where to put it: a go_to_table
 
 
 def parse_numbers(payload: dict, field_name: str, names: tuple, request_id: str, optional: tuple = ()) -> tuple:
@@ -77,6 +89,53 @@ def parse_numbers(payload: dict, field_name: str, names: tuple, request_id: str,
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
             raise CommandError(f"{field_name} must have finite numbers", request_id)
     return tuple(float(numbers.get(name, 0.0)) for name in (*names, *optional))
+
+
+def parse_place(payload: dict, command: str, request_id: str, others: set) -> MissionCommand:
+    """A room, and for go_to_table a place on a table in it. others: fields that somebody else reads."""
+
+    known = others | {"room_id", "room"} | ({"table", "arm", "start"} if command == "go_to_table" else set())
+    if set(payload) - known:
+        raise CommandError(f"unknown fields in {command}", request_id)
+    room_id, room = payload.get("room_id"), payload.get("room")
+    for value in (room_id, room):
+        if value is not None and (not isinstance(value, str) or not value.strip() or len(value) > ROOM_REF_MAX):
+            raise CommandError("room_id and room must be non-empty strings", request_id)
+    if room_id is None and room is None:
+        raise CommandError(f"{command} needs room_id or room", request_id)
+    table = start = None
+    if command == "go_to_table":
+        arm = payload.get("arm", "")
+        if arm not in ("", *ARMS):
+            raise CommandError("arm must be rechts or links", request_id)
+        table = (*parse_numbers(payload, "table", ("x", "y"), request_id, optional=("z",)), arm)
+        if "start" in payload:
+            start = parse_numbers(payload, "start", ("x", "y", "yaw"), request_id)
+    return MissionCommand(command, request_id, room_id=room_id, room_name=room, table=table, start=start)
+
+
+def parse_bring(payload: dict, request_id: str) -> MissionCommand:
+    """Something from one table to another. ``from`` and ``to`` are what go_to_table takes, without the arm: it is the same all the way."""
+
+    if set(payload) - {"command", "request_id", "object", "arm", "from", "to"}:
+        raise CommandError("unknown fields in bring", request_id)
+    thing, arm = payload.get("object"), payload.get("arm")
+    if not isinstance(thing, dict) or set(thing) - {"name", "form"} or thing.get("form") not in FORMS:
+        raise CommandError("object needs form: " + ", ".join(FORMS) + ", perhaps name", request_id)
+    name = thing.get("name", "")
+    if not isinstance(name, str) or len(name) > ROOM_REF_MAX:
+        raise CommandError("the name of the object must be a string", request_id)
+    if arm not in ARMS:
+        raise CommandError("bring needs arm: rechts or links", request_id)
+    places = []
+    for which in ("from", "to"):
+        place = payload.get(which)
+        if not isinstance(place, dict) or "arm" in place:
+            raise CommandError(f"{which} needs a room and a table, and no arm", request_id)
+        places.append(parse_place({**place, "arm": arm}, "go_to_table", request_id, set()))
+    if places[0].table[2] <= 0.0:
+        raise CommandError("bring needs z of the table from which it takes the object", request_id)
+    return replace(places[0], command="bring", thing=(name.strip(), thing["form"]), to=places[1])
 
 
 def parse_command(text: str) -> MissionCommand:
@@ -97,24 +156,9 @@ def parse_command(text: str) -> MissionCommand:
             raise CommandError("cancel takes no further fields", request_id)
         return MissionCommand("cancel", request_id)
     if command in ("go_to_room", "go_to_table"):
-        known = {"command", "request_id", "room_id", "room"} | ({"table", "arm", "start"} if command == "go_to_table" else set())
-        if set(payload) - known:
-            raise CommandError(f"unknown fields in {command}", request_id)
-        room_id, room = payload.get("room_id"), payload.get("room")
-        for value in (room_id, room):
-            if value is not None and (not isinstance(value, str) or not value.strip() or len(value) > ROOM_REF_MAX):
-                raise CommandError("room_id and room must be non-empty strings", request_id)
-        if room_id is None and room is None:
-            raise CommandError(f"{command} needs room_id or room", request_id)
-        table = start = None
-        if command == "go_to_table":
-            arm = payload.get("arm", "")
-            if arm not in ("", *ARMS):
-                raise CommandError("arm must be rechts or links", request_id)
-            table = (*parse_numbers(payload, "table", ("x", "y"), request_id, optional=("z",)), arm)
-            if "start" in payload:
-                start = parse_numbers(payload, "start", ("x", "y", "yaw"), request_id)
-        return MissionCommand(command, request_id, room_id=room_id, room_name=room, table=table, start=start)
+        return parse_place(payload, command, request_id, {"command", "request_id"})
+    if command == "bring":
+        return parse_bring(payload, request_id)
     raise CommandError("unknown command", request_id)
 
 
@@ -169,6 +213,7 @@ class MissionPolicy:
     # Somebody stood in the kitchen door for 25 s, and the mission had used up its attempts after 14 (simulation, 2026-12-25).
     shut_grace_s: float = 120.0
     closer_m: float = 1.0               # it is another place when so much less is left to drive
+    arm_tries: int = 2                  # so often at most the same once more, and so often from elsewhere (contracts/auftrag.md, rule 7)
     max_failures: int = 9               # wherever
 
     def __post_init__(self) -> None:
@@ -206,9 +251,16 @@ SAME_FAULT_S = 3.0      # a drive that ends so soon after a gap ended because of
 SAME_SHUT_S = 15.0      # a way that is found shut again so soon was so in between; else the robot has driven meanwhile
 
 
+class Place(NamedTuple):
+    room_id: str
+    room_name: str
+    goal: tuple                         # x, y, yaw in the map frame
+    table: Optional[tuple] = None       # see MissionCommand
+
+
 @dataclass
 class Mission:
-    """One go_to_room or go_to_table run. Times are monotonic seconds."""
+    """One go_to_room, go_to_table, or bring run. Times are monotonic seconds."""
 
     room_id: str
     room_name: str
@@ -234,10 +286,44 @@ class Mission:
     failures: int = 0                   # all of this order
     counted_from_m: Optional[float] = None      # what was left to drive at the first failure of the present count
     history: list = field(default_factory=list)
+    thing: Optional[tuple] = None       # name and form of what it brings
+    then: Optional[Place] = None        # where it brings it; None as soon as it is on the way there
+    at: int = 0                         # which of ``steps`` it does
+    arm: str = ""                       # the arm that works, or stands in the way; "": none
+    drives: int = EVERYWHERE            # how it may drive as far as that arm is concerned
+    on_the_side: bool = False           # it does POSE before the step that is due
+    arm_says: str = ""                  # a sentence of the arm for the person
+    once_more: int = 0                  # so often the arm has tried the present step again
+    elsewhere: int = 0                  # and so often from another place
 
     @property
     def running(self) -> bool:
         return self.state == STATE_RUNNING
+
+    @property
+    def steps(self) -> list:
+        if self.thing is None:
+            return [LEAVE, DRIVE] + [APPROACH] * (self.table is not None)
+        return [LEAVE, DRIVE, APPROACH, TAKE, LEAVE, DRIVE, APPROACH, PUT, LEAVE]
+
+    @property
+    def brings(self) -> bool:
+        """It is past the first table: it carries the thing, or has put it down."""
+
+        return self.thing is not None and self.at > 3
+
+    def _to_step(self, at: int, now: float) -> None:
+        self.at, self.step, self.on_the_side = at, self.steps[at], False
+        self.phase, self.attempt, self.retry_at = PHASE_STARTING, 1, now
+        self.distance_remaining_m = self.counted_from_m = None
+
+    def needs_the_arm(self) -> bool:
+        """Before the step that is due the arm has to go into its driving pose. True: that comes first now."""
+
+        least = {LEAVE: STRAIGHT_BACK, DRIVE: EVERYWHERE, APPROACH: EVERYWHERE}.get(self.step, STAND)
+        if self.arm and not self.on_the_side and self.drives < least:
+            self.on_the_side, self.step = True, POSE
+        return self.on_the_side
 
     def note(self, now: float, event: str) -> None:
         self.history.append((round(now - self.started_at, 2), event))
@@ -259,19 +345,64 @@ class Mission:
                 self.drive_failed(now, broke_off)
                 return False
             self.askew = True
-        steps = [LEAVE, DRIVE] + [APPROACH] * (self.table is not None)
-        if self.step == steps[-1]:
+        if self.on_the_side:
+            self._to_step(self.at, now)
+            return True
+        if self.step != self.steps[self.at]:                    # somebody has set it to a step, as tests do
+            self.at = self.steps.index(self.step)
+        if self.at == len(self.steps) - 1:
             self.arrived(now)
             return False
-        self.step = steps[steps.index(self.step) + 1]
-        self.phase, self.attempt, self.retry_at = PHASE_STARTING, 1, now
-        self.distance_remaining_m = self.counted_from_m = None
+        self._to_step(self.at + 1, now)
+        if self.then is not None and self.at == 5:              # away from the first table: from here on everything is about the second
+            self.room_id, self.room_name, self.goal, self.table = self.then
+            self.then, self.elsewhere, self.started_over = None, 0, False
         return True
 
+    def arm_done(self, now: float, gone_well: bool, reason: str, says: str, what_next: int, drives: int, table: Optional[tuple] = None) -> None:
+        """The arm has finished, or given up. table: x, y, z in the map frame where it has seen the thing, if not where it was said to be.
+
+        What it says comes from outside: a number that nobody knows counts as "a person", and as "stand"."""
+
+        self.drives = drives if drives in (STAND, STRAIGHT_BACK, EVERYWHERE) else STAND
+        self.arm_says = says
+        self.note(now, f"arm: {reason}")
+        if gone_well:
+            self.once_more = 0
+            self.step_done(now)
+        elif what_next == ONCE_MORE and self.once_more < self.policy.arm_tries:
+            self.once_more += 1
+            self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
+        elif what_next == STAND_ELSEWHERE and self.on_the_side and self.steps[self.at] == LEAVE and self.drives >= STRAIGHT_BACK:
+            self._to_step(self.at, now)                         # no room for the driving pose at the table: straight back first
+        elif what_next == STAND_ELSEWHERE and self.elsewhere < self.policy.arm_tries and not self.on_the_side:
+            self.elsewhere, self.once_more = self.elsewhere + 1, 0
+            if table is not None and self.step == TAKE:
+                self.table = (*table, self.table[3])
+            self._back_to_the_drive(now)
+        else:
+            self.fail(now, f"arm_{reason}")
+
+    def arm_silent(self, now: float, why: str) -> None:
+        """Its program has crashed or hangs. It comes back within 10 s, still knows what the gripper holds, and then is asked once more."""
+
+        self.note(now, why)
+        if self.once_more < self.policy.arm_tries:
+            self.once_more += 1
+            self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
+        else:
+            self.fail(now, "arm_silent")
+
+    def _back_to_the_drive(self, now: float) -> None:
+        """Away from this table, and to it once more."""
+
+        self._to_step(4 if self.brings else 0, now)
+        self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
+
     def arrived(self, now: float) -> None:
-        self.state, self.phase, self.result = STATE_SUCCEEDED, "arrived", "arrived"
+        self.state, self.phase, self.result = STATE_SUCCEEDED, "arrived", "arrived" if self.thing is None else "brought"
         self.distance_remaining_m = 0.0
-        self.note(now, "arrived")
+        self.note(now, self.result)
 
     def drive_failed(self, now: float, reason: str, shut: bool = False, held_up_for: float = 0.0) -> None:
         """Nav2 gave up. Retry after a pause, or end the mission: after three attempts at one place, or nine altogether.
@@ -326,9 +457,7 @@ class Mission:
                 self.fail(now, reason)
                 return
             self.started_over = True
-        self.step, self.attempt = LEAVE, 1
-        self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
-        self.distance_remaining_m = self.counted_from_m = None
+        self._back_to_the_drive(now)
 
     def _waits_for_a_way(self, now: float, reason: str, since: float) -> bool:
         """False: it happened too often, now it counts like any other failure. So it always does without ``shut_grace_s``."""
@@ -397,7 +526,7 @@ class Mission:
     def as_dict(self) -> dict:
         return {
             "state": self.state,
-            "command": "go_to_room" if self.table is None else "go_to_table",
+            "command": "bring" if self.thing is not None else "go_to_room" if self.table is None else "go_to_table",
             "room_id": self.room_id,
             "room_name": self.room_name,
             "phase": self.phase,
@@ -406,6 +535,8 @@ class Mission:
             "distance_remaining_m": None if self.distance_remaining_m is None
             else round(self.distance_remaining_m, 2),
             "result": self.result,
+            **({} if self.thing is None else {"object": self.thing[0], "carries": self.brings and self.at < 8,
+                                              "to_room_name": self.room_name if self.then is None else self.then.room_name}),
         }
 
 
@@ -449,7 +580,9 @@ ARM_HINTS = {ARMS_SILENT: "Von einem Arm kommt keine Meldung, HomeMY wartet dara
 # What the mission ended with, for people: it had to wait too long for one of them, or somebody has to help.
 FAILED_HINTS = {"protection_lost": MISSED_TOO_LONG_HINT, "drive_lost": DRIVE_TOO_LONG_HINT,
                 "arms_lost": "Ein Arm stand zu lange draußen oder hat sich nicht gemeldet.",
-                "table_blocked": "Vor dem Tisch steht etwas im Weg, zum Beispiel ein Stuhl. Rück es bitte weg."}
+                "table_blocked": "Vor dem Tisch steht etwas im Weg, zum Beispiel ein Stuhl. Rück es bitte weg.",
+                "arm_unavailable": "Das Programm des Arms läuft nicht.",
+                "arm_silent": "Das Programm des Arms antwortet nicht mehr. Schau bitte nach, ob der Arm etwas hält."}
 ASKEW_HINT = "HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
 STOPPED_HINTS = {
     "emergency_stop": "Der Not-Halt wurde gedrückt. HomeMY fährt erst mit einem neuen Auftrag weiter.",
@@ -463,7 +596,7 @@ TABLE_NOT_REACHED, TABLE_LEAVE_FAILED = "table_not_reached", "table_leave_failed
 TABLE_NEVER_AGAIN = {902, 906}          # neither a wrong order nor the reach of the arm changes by itself
 TABLE_PASSES = {905, 907}               # broke off, or something stands in front of the edge: tries once more, for it may only have passed by
 # Nobody takes on the goal of a step any more, neither the program that did nor a new one.
-NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED}
+NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED, **dict.fromkeys(ARM_STEPS, "arm_unavailable")}
 PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
 REJECTED_HINT = "Die Navigation nimmt keinen Auftrag an. Versuch es gleich noch einmal; hilft das nicht, starte die Software von HomeMY neu."
 DOOR_PATH_SILENT = "door_path_silent"      # a reason of the motion gate: the program that leads through a narrow door has crashed in the middle of it

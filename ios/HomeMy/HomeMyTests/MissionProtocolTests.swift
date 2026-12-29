@@ -228,7 +228,7 @@ struct MissionProtocolTests {
     @Test
     func textsExplainEveryBlockReason() {
         for reason in ["busy", "mapping_active", "emergency_stop", "drive_not_ready", "not_ready", "no_map", "rooms_not_bound",
-                       "not_localized", "navigation_unavailable", "room_invalid", "table_unavailable"] {
+                       "not_localized", "navigation_unavailable", "room_invalid", "table_unavailable", "arm_unavailable", "hand_full"] {
             let text = MissionText.blockReason(reason)
             #expect(text != nil)
             #expect(!(text ?? "").contains(reason))
@@ -240,11 +240,40 @@ struct MissionProtocolTests {
     func textsExplainWhyAMissionEnded() {
         for result in ["app_cancel", "mapping_started", "emergency_stop", "motor_power_lost", "motor_fault", "drive_lost", "localization_lost",
                        "protection_lost", "arms_lost", "wheels_spin", "too_close", "table_leave_failed", "table_no_edge", "table_blocked", "table_out_of_reach", "table_not_reached",
-                       "table_invalid", "navigation_failed:103", "goal_rejected", "lifecycle_fault"] {
+                       "table_invalid", "navigation_failed:103", "goal_rejected", "lifecycle_fault", "arm_zugestellt", "arm_silent",
+                       "arm_unavailable"] {
             let text = MissionText.result(result)
             #expect(text != nil)
             #expect(!(text ?? "").contains(result))
         }
         #expect(MissionText.result("arrived") == nil)
+        #expect(MissionText.result("brought") == nil)
+    }
+
+    /// Ein Hol-Auftrag kommt noch nicht aus der App, aber sie zeigt ihn an, wer immer ihn gegeben hat.
+    @Test
+    func aMissionThatBringsSomethingIsShown() throws {
+        func bringing(_ state: String, carries: Bool, phase: String, room: String) throws -> MissionSnapshot {
+            var said = payload(state: state)
+            var mission = try #require(said["mission"] as? [String: Any])
+            mission["command"] = "bring"
+            mission["object"] = "Tasse"
+            mission["carries"] = carries
+            mission["phase"] = phase
+            mission["room_name"] = room
+            mission["to_room_name"] = "Wohnzimmer"
+            said["mission"] = mission
+            let snapshot = try decode(said).mission
+            #expect(snapshot.isValid)
+            return snapshot
+        }
+        let taking = try bringing("running", carries: false, phase: "taking", room: "Küche")
+        #expect(MissionText.state(taking) == "Tasse: holt es in Küche")
+        #expect(MissionText.phase(taking) == "der Arm greift")
+        let carrying = try bringing("running", carries: true, phase: "arm_to_driving_pose", room: "Wohnzimmer")
+        #expect(MissionText.state(carrying) == "Tasse: unterwegs nach Wohnzimmer")
+        #expect(MissionText.phase(carrying) == "der Arm macht sich bereit zum Fahren")
+        #expect(MissionText.state(try bringing("succeeded", carries: false, phase: "arrived", room: "Wohnzimmer")) == "Tasse steht in Wohnzimmer")
+        #expect(MissionText.state(try bringing("failed", carries: true, phase: "failed", room: "Wohnzimmer")).contains("hält es noch"))
     }
 }

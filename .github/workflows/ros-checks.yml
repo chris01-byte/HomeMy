@@ -101,6 +101,17 @@ jobs:
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           colcon test --base-paths src --event-handlers console_cohesion+ ${{ matrix.packages }}
           colcon test-result --all --verbose
+      - name: The arm in the simulation, with the shape of the pinned one
+        if: ${{ !cancelled() && matrix.part == 'everything else' }}
+        run: |
+          # Only the description of the arm, and only here: all other tests run as on a robot without its packages.
+          source /opt/ros/jazzy/setup.bash
+          tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
+          source "$RUNNER_TEMP/homemy_arm_ws/install/setup.bash"
+          source install/setup.bash
+          cd src/homemy_simulation
+          python3 -m pytest -q -p no:cacheprovider test/test_arms.py | tee /tmp/arms.txt
+          ! grep -q skipped /tmp/arms.txt
 
   jazzy:                          # both halves in one check, under the name that everybody looks for
     needs: tests

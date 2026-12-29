@@ -45,13 +45,14 @@ async function einziehen(name) {
 async function ladeFahrt(e, beginn = 0) {
   $('laden').hidden = false; laeuft = false; knopf();
   try {
-    const d = await holen('daten/fahrten/' + e.datei, 'Fahrt'); await einziehen(d.zuhause || 'zuhause_1'); szene.dazu(d.dazu || []);
+    const d = await holen('daten/fahrten/' + e.datei, 'Fahrt'); await einziehen(d.zuhause || 'zuhause_1'); szene.dazu(d.dazu || []); szene.traegt(d.traegt);
     for (const k in d.spur) if (typeof d.spur[k] === 'string') d.spur[k] = f32(d.spur[k]);
     if (d.scans) d.scans.mm = new Uint16Array(roh(d.scans.mm));
     if (d.l2) { d.l2.p = new Int16Array(roh(d.l2.p)); d.l2.ab = [0]; d.l2.n.forEach((n, i) => d.l2.ab.push(d.l2.ab[i] + n)); }
     for (const w of d.menschen?.wer || []) for (const k in w) w[k] = f32(w[k]);
+    for (const b of Object.values(d.arme || {})) b.grad = new Int16Array(roh(b.grad));
     (d.karten || []).forEach(k => k.zellen = entrollen(k.zellen, k.b * k.h));
-    fahrt = Object.assign(d, {eintrag: e}); t = Math.min(beginn, d.dauer); letzterScan = letzteWolke = letzteKarte = letzterPlan = letzteSpur = dran = -1;
+    fahrt = Object.assign(d, {eintrag: e}); szene.bewegteArme(d.arme, lage); t = Math.min(beginn, d.dauer); letzterScan = letzteWolke = letzteKarte = letzterPlan = letzteSpur = dran = -1;
     $('zeit').max = d.dauer; $('start').disabled = false; $('verlauf').hidden = false;
     $('marken').replaceChildren(...(d.marken || []).map(m => { const i = neu('i', null, m[1]); i.style.left = 100 * m[0] / d.dauer + '%'; i.title = m[2]; return i; }));
     szene.scan(null, LIDAR, null); szene.wolke(null); szene.zeigeKarte(null); szene.plan([]); szene.spur([]);
@@ -70,7 +71,7 @@ const menschen = z => (fahrt.menschen?.wer || []).map(w => {
 });
 let malen = true;
 function stellen() {
-  if (!fahrt || !szene) return; const p = lage(t); szene.stelle(p); szene.menschen(menschen(t)); malen = true;
+  if (!fahrt || !szene) return; const p = lage(t); szene.stelle(p); szene.armeJetzt(t); szene.menschen(menschen(t)); malen = true;
   if (fahrt.scans) {
     const s = fahrt.scans, i = suche(s.t, t);
     if (i !== letzterScan) {
