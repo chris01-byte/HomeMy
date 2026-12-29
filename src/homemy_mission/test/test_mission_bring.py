@@ -105,6 +105,20 @@ def test_it_comes_again_to_where_the_arm_has_seen_the_thing_but_only_twice():
     assert (m.state, m.result, m.arm_says) == ("failed", "arm_nicht_erreichbar", "Zu weit weg.")
 
 
+def test_out_of_reach_on_the_second_table_it_first_asks_for_the_best_free_place():
+    """From 42 cm the arm does not reach every place of a table. Where the thing goes is a wish (found by the L2 session, 2026-12-29)."""
+
+    m = up_to(mission(), PUT)
+    m.table = (*m.table[:2], 0.72, m.table[3])                                                   # somebody has said where on it, and how high it is
+    m.arm_done(2.0, False, "nicht_erreichbar", "", STAND_ELSEWHERE, STAND)
+    assert m.running and m.step == PUT and m.anywhere and m.elsewhere == 0 and m.retry_at == 5.0
+    m.arm_done(6.0, False, "nicht_erreichbar", "", STAND_ELSEWHERE, EVERYWHERE)                  # not there either: from another place
+    assert m.step == LEAVE and m.elsewhere == 1
+    m = up_to(mission(), TAKE)
+    m.arm_done(2.0, False, "nicht_erreichbar", "", STAND_ELSEWHERE, EVERYWHERE, table=(1.6, 2.1, 0.75))
+    assert not m.anywhere and m.step == LEAVE                                                    # what it takes is where it is
+
+
 def test_no_room_on_the_second_table_it_keeps_the_thing_and_comes_again():
     m = up_to(mission(), PUT)
     m.arm_done(2.0, False, "kein_platz", "", STAND_ELSEWHERE, EVERYWHERE, table=(9.0, 9.0, 0.7))

@@ -295,6 +295,7 @@ class Mission:
     arm_says: str = ""                  # a sentence of the arm for the person
     once_more: int = 0                  # so often the arm has tried the present step again
     elsewhere: int = 0                  # and so often from another place
+    anywhere: bool = False              # the arm did not reach the place that was said: it puts the thing down where there is room
 
     @property
     def running(self) -> bool:
@@ -375,6 +376,10 @@ class Mission:
             self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
         elif what_next == STAND_ELSEWHERE and self.on_the_side and self.steps[self.at] == LEAVE and self.drives >= STRAIGHT_BACK:
             self._to_step(self.at, now)                         # no room for the driving pose at the table: straight back first
+        elif what_next == STAND_ELSEWHERE and reason == "nicht_erreichbar" and self.step == PUT and self.table[2] > 0.0 and not self.anywhere:
+            # Where it goes on the table is a wish. Before the robot drives away and comes again, the arm looks for the best free place in front of it.
+            self.anywhere = True
+            self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
         elif what_next == STAND_ELSEWHERE and self.elsewhere < self.policy.arm_tries and not self.on_the_side:
             self.elsewhere, self.once_more = self.elsewhere + 1, 0
             if table is not None and self.step == TAKE:
