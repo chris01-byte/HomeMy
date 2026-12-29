@@ -42,13 +42,30 @@ Umriss, ob ein Auftrag von der Stelle aus, an der der Roboter wirklich steht, k�
 | zurueck | geht nur mit einem Stück rückwärts, das er blind nicht fahren darf | er kommt an oder gibt sauber auf |
 | versperrt | geht gar nicht | er gibt sauber auf |
 
-Sauber aufgeben heißt: Er meldet selbst innerhalb der 7 Minuten, dass er nicht hinkommt, und der nächste mögliche Auftrag gelingt.
+Sauber aufgeben heißt: Er meldet selbst innerhalb der 7 Minuten, dass kein Weg hinführt oder etwas im Weg steht, und der nächste mögliche
+Auftrag gelingt. Verlorene Ortung, eine Ablehnung oder „fahr mich bitte von Hand ein Stück weg“ zählen nicht dazu. Angekommen ist er nur,
+wenn er wirklich höchstens 30 cm neben dem Ziel steht. Was nie gefahren wurde, zählt als nicht geschafft.
 
 Gut genug ist die Software, wenn
 
 1. **nichts berührt wird**, in keiner einzigen Fahrt;
 2. von den freien Aufträgen **mindestens 95 von 100** ankommen, und in keiner Stufe weniger als 90;
 3. er von den übrigen in mindestens 95 von 100 ankommt oder sauber aufgibt;
-4. er sich nie so festfährt, dass ein Mensch ihn holen muss.
+4. er sich nie so festfährt, dass ein Mensch ihn holen muss: Ein freier Auftrag misslingt, und danach gelingt nichts mehr.
 
-Fahrten, bei denen der Prüfrechner nicht mitkam (mehr als 10 verspätete Daten je Minute), zählen nicht und werden wiederholt.
+Fahrten, bei denen der Prüfrechner nicht mitkam (mehr als 10 verspätete Daten je Minute), zählen nicht und werden wiederholt; eine Berührung
+zählt immer. Aufträge in den Raum, in dem er schon am Ziel steht, zählen nicht.
+
+Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der den Prüfstand auf Schönfärberei absuchen sollte. Umriss und
+Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
+Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fremden Wohnungen gelesen war.
+
+## Was diese Prüfung nicht zeigt
+
+- **Glas und Spiegel** sehen beide Laser hier wie feste Wände. Die echten schauen hindurch oder sehen etwas, das nicht da ist. Zehn der 24
+  Wohnungen von Satz A haben Glas auf Laserhöhe.
+- **Flaches unter 3 cm** lässt der Filter des L2 weg, und der Simulator meldet nur Berührungen des Rumpfs. Worüber die Räder rollen, sagt
+  `auswerten.py --aufnahmen`.
+- **Niemand bewegt sich** in diesen Wohnungen. Dafür gibt es die Begegnungen in `../begegnungen.json`.
+- **Satz B ist schwerer als Satz A:** Das Los hat alle sechs leichten Wohnungen in Satz A gelegt. Deshalb fährt am Ende auch die alte Software
+  einmal durch Satz B; nur der Unterschied zeigt, ob die Verbesserungen etwas taugen.
