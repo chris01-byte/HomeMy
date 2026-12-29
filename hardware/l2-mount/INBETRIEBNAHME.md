@@ -167,6 +167,7 @@ Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und in der App 
    | 0,12 m/s wie im Alltag | einmal | der Tempobegrenzer hält schon vorher sanft an |
 
    - Vorwärts bremst der Schutz. **Rückwärts und beim Drehen schützt nichts,** wie sonst auch von Hand.
+   - Solange diese Prüfung läuft, nur den Controller benutzen. Das Steuerkreuz in der iPhone-App fährt immer ohne Schutz, auch hier. Das ist so gewollt: Wer von Hand fährt, passt selbst auf ([Entscheidung](../../docs/decisions/2026-12-23-no-collision-protection-by-hand.md), von dir am 29.12.2026 bestätigt).
    - **Für die Person am Not-Halt:** Stürzt das normale Controller-Programm genau dann ab, wenn du drückst, bremst der Schutz bei dieser einen Fahrt nicht. Dann helfen nur Loslassen oder der Not-Halt.
    - Nach einem harten Halt öffnet erst dein nächster Druck aufs Steuerkreuz wieder.
    - Strg+C, „s“, `--nur Stuhl` und `--neu` wie in D3.
