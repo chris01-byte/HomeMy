@@ -662,7 +662,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                             regel.set_path(neu, (kx, ky, kg), punkte)
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
-                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen).items() if v is not None})
+                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None)).items() if v is not None})
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:

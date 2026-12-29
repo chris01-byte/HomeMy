@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from homemy_navigation import door_path
 from homemy_navigation.door_path import DoorPath, resample
 from homemy_navigation.in_the_middle import STEEPEST, WANTED, to_the_middle
 
@@ -66,7 +67,8 @@ def test_it_goes_on_from_where_the_robot_is():
     assert moved[:3, 1] == pytest.approx([-0.05] * 3, abs=0.004) and room(moved, LEAF).min() > WANTED - 0.03
 
 
-def test_beside_a_wall_the_path_bends_away_only_further_on():
+def test_beside_a_wall_the_path_bends_away_only_further_on(monkeypatch):
+    monkeypatch.setattr(door_path, "way_through", lambda *what: door_path.Ahead(fits=True))        # else the search for the true outline does it
     beside, robot = line((-1.0, 0.355), (3.0, 0.355)), (0.0, 0.0, 0.0)
     doors = DoorPath(np.vstack([line((-1.0, 3.0), (4.0, 3.0), 0.05), line((-1.0, -2.0), (4.0, -2.0), 0.05)]), 0.025)
     doors.set_path(STRAIGHT)

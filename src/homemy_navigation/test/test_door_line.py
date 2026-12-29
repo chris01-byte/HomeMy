@@ -108,7 +108,10 @@ def test_behind_a_wide_door_it_keeps_away_from_a_leaf_that_leans_into_the_way():
         ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):][:4]
         run = np.r_[0.0, np.cumsum(np.hypot(*np.diff(ahead, axis=0).T))]
         x, y = (float(np.interp(0.04, run, column)) for column in ahead.T)
-        robot = (x, y, math.atan2(y - robot[1], x - robot[0]))
+        turn = math.remainder(math.atan2(y - robot[1], x - robot[0]) - robot[2], 2.0 * math.pi)
+        if abs(turn) > 0.35:                                            # so far askew the controllers turn on the spot
+            x, y, turn = robot[0], robot[1], math.copysign(0.10, turn)
+        robot = (x, y, robot[2] + turn)
         poses.append((x - FRONT, y - 1.0, robot[2]))
         if x > FRONT + 1.05:
             break

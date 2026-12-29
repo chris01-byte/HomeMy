@@ -27,6 +27,7 @@ from rclpy.time import Time                                           # noqa: E4
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
 from std_msgs.msg import Bool, Header, String  # noqa: E402
 
+from homemy_navigation import door_path                                 # noqa: E402
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import OCCUPIED_WITHIN, PERHAPS_WITHIN, DoorPathNode              # noqa: E402
 
@@ -696,7 +697,7 @@ def test_beside_a_wall_it_is_led_out_by_the_two_controllers_for_doors(node):
     path, status = ask(node, away_from_the_wall())
     assert status["controller"] == "Through" and path.header.frame_id == "odom" and status["waiting"] == ""
     first, last = path.poses[0].pose.position, path.poses[-1].pose.position
-    assert first.x == pytest.approx(3.0, abs=0.01) and last.x > 3.3 and abs(last.y - 0.5) < 0.2     # forwards, along the wall
+    assert first.x == pytest.approx(3.0, abs=0.01) and last.x > 3.3 and 0.0 < last.y - 0.5 < 0.3    # forwards, along the wall and away from it
     node._tell()
     assert told == [0.03]
     node.scan = beside_a_wall(node, 0.60)
@@ -737,8 +738,11 @@ def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(no
 
 
 def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
-    """On the spot with the controller Door, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29)."""
+    """On the spot with the controller Door, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29). Only where the
+    search for the true outline finds no way out forwards."""
 
+    monkeypatch.setattr(door_path, "way_through", lambda *what: door_path.Ahead(fits=True))
+    monkeypatch.setattr(door_path.DoorPath, "free_on", lambda self, poses: True)       # so near to a wall it would not turn back either
     clock = [100.0]
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid()

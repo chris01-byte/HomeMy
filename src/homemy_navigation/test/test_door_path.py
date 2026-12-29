@@ -947,7 +947,7 @@ def test_beside_the_handle_of_a_leaf_that_stands_wide_open_it_does_not_turn_on_t
     doors.set_path(resample([robot[:2], (2.8, 1.8)], 0.05))                 # planned anew: nearly straight to the left
     path = doors.result(robot, scan)
     turns = abs(math.atan2(path[4, 1] - path[0, 1], path[4, 0] - path[0, 0])) > math.radians(45.0)
-    assert turns is not known and (doors.off is not None or doors.wedged) is known
+    assert turns is not known and (doors.way is not None or doors.off is not None or doors.wedged) is known
 
 
 def test_a_handle_that_the_l2_shows_only_behind_the_door_counts_where_the_robot_turns():
@@ -970,7 +970,9 @@ def test_a_handle_that_the_l2_shows_only_behind_the_door_counts_where_the_robot_
         doors.look_beside(robot, handle, scan)
         path = doors.result(robot, scan)
     turns = abs(math.atan2(path[4, 1] - path[0, 1], path[4, 0] - path[0, 0])) > math.radians(30.0)
-    assert len(doors._handles_near(robot, scan)) and (doors.wedged or doors.off is not None and not turns)          # back, or out forwards
+    assert len(doors._handles_near(robot, scan)) and (doors.wedged or doors.way is not None or doors.off is not None and not turns)  # back, or out
+    if doors.way is not None:
+        assert doors.things[0].parts(doors.way[np.hypot(*(doors.way[:, :2] - robot[:2]).T) > 0.15]).min() > 0.03
     # 30 cm back it may turn, and the handle stays known.
     path = doors.result((WALL_X + 0.44, 1.0, 0.0), scan)
     assert not doors.wedged and doors.off is None and len(doors._handles_near((WALL_X + 0.44, 1.0, 0.0), scan))
@@ -2463,8 +2465,10 @@ def test_what_lies_behind_the_arms_does_not_bar_the_way_on(begin, free):
     assert len(p.beside(Limits())) == 2                                 # the handle, and what is not there
     doors.start_again()
     path = doors.result(here, scan)
-    assert (doors.waiting == "") is free
-    if free:
+    # Or the search for the true outline finds a way between the two, with all the room that it wants (true_shape.py).
+    around = doors.way is not None and doors.things[0].parts(doors.way[np.hypot(*(doors.way[:, :2] - here[:2]).T) > 0.15]).min() > 0.037
+    assert (doors.waiting == "") is (free or around)
+    if free and not around:
         q = p.seen.local(path)
         beside = q[(q[:, 0] > 0.60) & (q[:, 0] < 0.75), 1]
         assert len(beside) and beside.max() < -0.05                     # past the handle, as without the false point
