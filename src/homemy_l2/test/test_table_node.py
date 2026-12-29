@@ -226,10 +226,9 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     assert result.success and "no table" in result.error_msg and robot.x == pytest.approx(before, abs=0.001)
 
 
-@pytest.mark.parametrize("crashes", [True, False])
-def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypatch, crashes):
-    """1 m wide, the object 12 cm behind its edge and 25 degrees beside the way there. The robot stands square to a line that touches it."""
-    c, world, (x, y) = caller(), round_table(0.0, 0.5) + room(4.0), (0.5 - 0.38 * math.cos(0.44), 0.38 * math.sin(0.44))
+def before_a_round_table():
+    """(robot, place of the object, how it stands). 1 m wide, the object 12 cm behind its edge and 25 degrees beside the way there."""
+    world, (x, y) = round_table(0.0, 0.5) + room(4.0), (0.5 - 0.38 * math.cos(0.44), 0.38 * math.sin(0.44))
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
     robot.y = y + 0.31 - 0.15                           # 15 cm beside the line that goes straight along x
     robot.believed = robot.x, robot.y, robot.yaw
@@ -238,14 +237,26 @@ def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypa
     assert robot.latch.release(robot.now)[0]
 
     def before():
+        """m to the edge, m that the object lies behind it and to the left, deg that the middle of the table lies to the left of the object"""
         c, s = math.cos(robot.yaw), math.sin(robot.yaw)
         edge = c * (0.5 - robot.x) - s * robot.y - 0.5
-        return edge, c * (x - robot.x) + s * (y - robot.y) - edge, c * (y - robot.y) - s * (x - robot.x)
+        return (edge, c * (x - robot.x) + s * (y - robot.y) - edge, c * (y - robot.y) - s * (x - robot.x),
+                math.degrees(math.atan2(-y, 0.5 - x) - robot.yaw))
 
-    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 40, x=x, y=y, dock_type="rechts")
+    return robot, dict(x=x, y=y, dock_type="rechts"), before
+
+
+@pytest.mark.parametrize("failed, crashes", [(False, True), (True, False)])
+def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypatch, failed, crashes):
+    """The robot stands square to a line that touches the table. If the arm did not get the object from there, it comes from where the
+    middle of the table lies behind the object."""
+    c, (robot, goal, before) = caller(), before_a_round_table()
+    c.node.brought = (5e3, (goal["x"] + 0.05, goal["y"])) if failed else None
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 40, **goal)
     assert (status, result.success, result.error_code) == (GoalStatus.STATUS_SUCCEEDED, True, 0), result.error_msg
-    edge, deep, aside = before()
-    assert edge == pytest.approx(0.28, abs=0.02) and 0.1 < deep < 0.2 and aside == pytest.approx(-0.31, abs=0.07) and not robot.latch.closed
+    edge, deep, aside, middle = before()
+    assert (abs(middle) < 9 if failed else abs(middle) > 15) and c.node.brought[1] == pytest.approx((goal["x"], goal["y"]))
+    assert edge == pytest.approx(0.28, abs=0.02) and 0.09 < deep < 0.2 and aside == pytest.approx(-0.31, abs=0.07) and not robot.latch.closed
     assert any("round, 9" in state for state in c.states)           # 1 m wide, it says 90 to 99 cm
     c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
     place, turned = c.surfaces[-1].pose.position, 2 * math.asin(c.surfaces[-1].pose.orientation.z)
@@ -295,6 +306,14 @@ def test_an_approach_that_begins_anew_right_at_the_table_goes_back_first(caller,
     status, result, _ = drive(c, robot, monkeypatch, DockRobot, 60, x=0.05, y=0.0, dock_type="rechts")
     assert told and (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
     assert max(turned) < 4 and -robot.x == pytest.approx(0.28, abs=0.02)
+
+
+def test_says_that_a_chair_stands_before_the_table(caller, monkeypatch):
+    """With a code of its own, for the app tells the person to move it. As soon as it is gone the same order works."""
+    chair = [((-0.30, 0.10, 0.43), (0.10, 0.50, 0.46)), ((-0.30, 0.10, 0.46), (-0.27, 0.50, 0.90))]
+    c, robot = caller(), standing_at(-1.2, table(0.0) + room(4.0) + chair, y=0.31)
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 20, x=0.15, y=0.0, dock_type="rechts")
+    assert (status, result.error_code) == (GoalStatus.STATUS_ABORTED, 907) and result.error_msg == "something stands in front of the edge"
 
 
 def test_a_table_that_it_has_left_is_forgotten_even_if_there_was_no_room_for_more(caller, monkeypatch):
@@ -490,28 +509,36 @@ def test_an_order_that_nobody_confirms_any_more_ends_it(caller):
 
 
 def test_remembers_what_it_saw_on_the_last_way_if_it_has_stayed_there(caller):
-    """The next try begins 0.68 m before the edge. From there it sees too little behind its shoulders, and the arm refuses again."""
-    c, ways = caller(), []
+    """The next try begins 0.68 m before the edge. From there it sees too little behind its shoulders, and the arm refuses again.
+    And if it stood at the place of this object already, it shall go to a round table from another side."""
+    c, ways, agains = caller(), [], []
 
-    def begin():
-        goal = c.ask()
+    def begin(x=0.15):
+        goal = c.ask(x=x)
         c.spin(lambda: c.node.run and not c.node.recalls)
         ways.append(c.node.run.space)
+        agains.append(c.node.run.again)
         goal.cancel_goal_async()
         c.result(goal)
 
     begin()
     begin()                                             # it has not moved since
+    c.node.brought = time.monotonic(), (0.15, 0.0)      # now as if it had arrived
+    begin(0.25)                                         # there the arm has seen it
+    begin(0.55)                                         # another object
     c.moved.publish(Header(frame_id="unknown"))         # but perhaps somebody has moved it
     c.spin(lambda: c.node.ended is None)
     begin()
     position = c.position
     c.position = lambda x, *where, **how: position(x + 0.1, *where, **how)      # it has been somewhere else
-    begin()
+    c.node.brought = time.monotonic(), (0.15, 0.0)
+    begin()                                             # Nav2 has brought it to where it began the first time
     c.node.ended = c.node.ended[0] - 300, c.node.ended[1]       # a long time ago
+    c.node.brought = c.node.brought[0] - 700, c.node.brought[1]
     begin()
-    first, again, unknown, elsewhere, later = ways
-    assert again is first and len({id(way) for way in (first, unknown, elsewhere, later)}) == 4
+    first, again, seen, other, unknown, elsewhere, later = ways
+    assert again is first and seen is first and other is first and len({id(way) for way in (first, unknown, elsewhere, later)}) == 4
+    assert agains == [False, False, True, False, False, True, False]
 
 
 def test_says_with_every_command_that_it_needs_no_map(caller):

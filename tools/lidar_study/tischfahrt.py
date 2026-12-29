@@ -53,6 +53,7 @@ FAELLE = {
     "hilfe_schrank": ("rechts", 0.0, "dasselbe am Kleiderschrank mit einer offenen Tür, danach jedes Mal in die Küche"),
     "rund": ("links", 0.105, "statt des Küchentischs ein runder, 66 cm breit, mit einem Stuhl links und einem rechts, und der Gegenstand liegt "
              "30 Grad neben seiner Vorderseite"),
+    "rund_noch": ("links", -0.105, "dasselbe mit dem Gegenstand auf der anderen Seite, und der Arm bekommt ihn nicht: derselbe Auftrag noch einmal"),
     "hilfe_rund": ("links", 0.0, "das Hilfsprogramm an diesem runden Tisch, der Mensch misst bis zu einer Latte"),
 }
 HILFE = {"hilfe": ("attrappe", "schief", "weit"), "hilfe_stoerung": ("kabel", "not-halt"), "hilfe_daneben": ("jemand",),
@@ -154,6 +155,12 @@ def vor_der_kante(f):
     if RUND:
         return math.cos(z["yaw"]) * (MITTE - z["x"]) + math.sin(z["yaw"]) * (KANTE + RUND - z["y"]) - RUND, 0.0, z["x"] - MITTE
     return KANTE - z["y"], math.degrees(math.remainder(z["yaw"] - math.pi / 2, 2 * math.pi)), z["x"] - MITTE
+
+
+def mitte_daneben(f, gegenstand):
+    """Grad, die die Mitte des runden Tisches links neben dem Gegenstand liegt, so wie der Roboter schaut, in Wahrheit"""
+    x, y = MITTE - gegenstand[0], KANTE + RUND - gegenstand[1]
+    return math.degrees(math.remainder(math.atan2(y, x) - f.rek.zustand["yaw"], 2 * math.pi))
 
 
 def pruefe(was, wahr):
@@ -382,7 +389,7 @@ def tisch(f, args):
         status, ergebnis = a.an_den_tisch(arm, *gegenstand)
     if args.fall == "eingeschoben":
         rek.ereignis(f"Lehnt ab, {100 * vor_der_kante(f)[0]:.0f} cm vor der Kante: {ergebnis.error_msg}")
-        pruefe(f"Stuhl nicht bemerkt: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.error_code == 904)
+        pruefe(f"Stuhl nicht bemerkt: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.error_code in (904, 907))
     else:
         pruefe(f"kommt nicht an: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.success)
         f.warte(1.0)
@@ -396,11 +403,12 @@ def tisch(f, args):
         ort = f.lage()
         if args.fall == "schrank":
             arm_fragt(f)
-        if args.fall == "rund":
+        if args.fall in ("rund", "rund_noch"):
             kante = hoere(f, PoseWithCovarianceStamped, "/l2/table_edge").pose.pose
             rek.ereignis(f"Der Arm hört: vorderster Punkt {100 * kante.position.x:.1f} cm vor und {100 * kante.position.y:.0f} cm links neben der Mitte, "
                          f"gedreht um {math.degrees(2 * math.atan2(kante.orientation.z, kante.orientation.w)):.1f} Grad. Wahr: {100 * ab:.1f} cm.")
             pruefe("der Arm hört etwas Falsches", abs(kante.position.x - ab) < 0.015 and kante.orientation.z == 0)
+            rek.ereignis(f"Die Tischmitte liegt {mitte_daneben(f, gegenstand):+.0f} Grad neben dem Gegenstand.")
         if args.fall == "daneben":
             jemand_daneben(f)
         if args.fall == "absturz":
@@ -415,6 +423,17 @@ def tisch(f, args):
     ab, schief, _ = vor_der_kante(f)
     rek.ereignis(f"Weg vom Tisch: {100 * ab:.0f} cm vor der Kante, {schief:+.0f} Grad ({ergebnis.error_msg or 'zurückgefahren'}).")
     pruefe("zu nah, um sich zu drehen", ab >= 0.59)
+    if args.fall == "rund_noch":
+        rek.ereignis("Der Arm hat ihn nicht bekommen. Derselbe Auftrag noch einmal: zum Startplatz und an den Tisch.")
+        a.nach(x, KANTE - START + 0.09, math.pi / 2)
+        status, ergebnis = a.an_den_tisch(arm, *gegenstand)
+        pruefe(f"kommt beim zweiten Mal nicht an: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.success)
+        f.warte(1.0)
+        ab, grad = vor_der_kante(f)[0], mitte_daneben(f, gegenstand)
+        rek.ereignis(f"Steht wieder am Tisch: {100 * ab:.1f} cm vor der Kante, die Tischmitte {grad:+.0f} Grad neben dem Gegenstand.")
+        pruefe("kommt nicht aus Richtung der Tischmitte", abs(grad) <= 15 and 0.25 <= ab <= 0.30)
+        status, ergebnis = a.vom_tisch()
+        pruefe(f"kommt nicht weg: {ergebnis.error_msg}", ergebnis.success)
     x, y, w = fahrt.ziel(f.welt["rooms"][args.danach])
     a.nach(x, y, w)
     rek.ereignis(f"Weiter mit Nav2, angekommen in {f.welt['rooms'][args.danach]['titel']}.")

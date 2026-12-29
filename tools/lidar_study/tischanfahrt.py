@@ -4,7 +4,7 @@ Echter Code aus src/homemy_l2: Treiber, Filter, Kantenmessung, Anfahrt, Tempo-Re
 Nachgebildet sind Sensoren, Antrieb und Odometrie. Der Arm springt zwischen seinen festen Haltungen, das Greifen
 selbst wird nicht gerechnet, auch nicht, ob der Arm anderen Dingen auf dem Tisch ausweicht. Kein ROS, keine Hardware.
 
-Aufruf: python tischanfahrt.py streuung|hoch|fach|tuer|rund|stuehle|herum|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
+Aufruf: python tischanfahrt.py streuung|hoch|fach|tuer|rund|stuehle|herum|noch|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
 
 Wie weit weg er steht, sagt die Regel des Arms. Dafür muss dessen Paket roboterarm_planning in PYTHONPATH liegen (integration/arm).
 """
@@ -159,12 +159,32 @@ class Fahrt:
         c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
         return c * (self.ding[0] - self.r.x) + s * (self.ding[1] - self.r.y) - self.stand()[0]
 
+    def mitte(self):
+        """Grad, die die Mitte des runden Tisches neben dem Gegenstand liegt, so wie der Roboter schaut, nach außen positiv, in Wahrheit"""
+        return -self.links * math.degrees(math.remainder(math.atan2(-self.ding[1], self.rund - self.ding[0]) - self.r.yaw, math.tau))
+
+    def noch_einmal(self):
+        """Der Arm kam nicht an den Gegenstand: weg vom Tisch, und derselbe Auftrag noch einmal, mit dem Ort, den der Arm gemessen hat."""
+        r, vorher = self.r, self.anfahrt
+        d = self.ding - [r.x, r.y]
+        weit, seite = math.hypot(*d), math.atan2(d[1], d[0]) - r.yaw + r.believed[2]
+        ort = r.believed[0] + weit * math.cos(seite), r.believed[1] + weit * math.sin(seite)
+        r.latch.way_at = (r.latch.way_at or r.now) - 90         # so lange hat der Arm es versucht
+        self.phase = 'zurueck'
+        vorher.leave(r.now)
+        if self.regeln() == 'is away':
+            self.finder.forget()
+            self.phase, self.anfahrt = 'hin', TableApproach(ort, self.arm, rule=vorher.rule)
+            self.anfahrt.space, self.anfahrt.again = vorher.space, True         # wie table_node.py
+            self.regeln()
+        return self.anfahrt
+
 
 def aufgabe(auftrag):
     """Die ganze Kette. auftrag: Name, Zufallszahl und was an der Fahrt anders ist."""
     name, seed, anders = auftrag
-    dann, beim_halt, beim_greifen, haengt, tuer = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen', 'haengt', 'tuer'))
-    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen', 'haengt', 'tuer')}
+    dann, beim_halt, beim_greifen, haengt, tuer, noch = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen', 'haengt', 'tuer', 'noch'))
+    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen', 'haengt', 'tuer', 'noch')}
     f = Fahrt(seed=seed, **anders)
     r, a = f.r, f.anfahrt
     r.wait(0.9)
@@ -173,10 +193,12 @@ def aufgabe(auftrag):
     f.beim_halt = beim_halt
     ergebnis = dict(name=name, seed=seed, start=[round(-r.x, 2), round(r.y - f.ding[1] - SHOULDER - OUTWARD, 2), round(math.degrees(r.yaw), 1)])
     f.regeln()
+    if noch and a.state == 'stands at the table':
+        ergebnis['zuerst'], a = round(f.mitte()), f.noch_einmal()
     ab, neben, schief = f.stand()
     ergebnis.update(hin=a.state, warum=a.why, dauer=round(r.now, 1), versuche=a.tries + 1, abstand=round(ab, 4), neben=round(neben, 4),
                     schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history], hoehe=f.hoehe, soll=a.stand,
-                    rund=f.rund, tiefe=round(f.tiefe(), 3), herum=round(math.degrees(r.yaw)), reicht=a.rule is None or a.rule(f.hoehe, f.tiefe(), a.stand) is not None)
+                    rund=f.rund, tiefe=round(f.tiefe(), 3), herum=round(math.degrees(r.yaw)), mitte=round(f.mitte()), reicht=a.rule is None or a.rule(f.hoehe, f.tiefe(), a.stand) is not None)
     if a.state == 'stands at the table':
         f.phase = 'greifen'
         # Was der Arm über den Platz neben dem Roboter hört, und wie viel dort in Wahrheit ist, neben der Mitte des Roboters
@@ -419,7 +441,7 @@ FAELLE = {
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['streuung', 'hoch', 'fach', 'tuer', 'rund', 'stuehle', 'herum', 'faelle', 'alles'])
+    parser.add_argument('was', choices=['streuung', 'hoch', 'fach', 'tuer', 'rund', 'stuehle', 'herum', 'noch', 'faelle', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=40)
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl')
@@ -442,6 +464,9 @@ def main():
         auftraege += [('runder Tisch mit Stühlen', s, am_runden(s, stuehle=2 + s % 3)) for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('herum', 'alles'):
         auftraege += [('um den runden Tisch herum', s, am_runden(1000 + s, 100, 0.70)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('noch', 'alles'):
+        auftraege += [('runder Tisch, noch einmal', s, am_runden(s, stuehle=s % 3) | dict(noch=True, haengt=True))
+                      for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('faelle', 'alles'):
         auftraege += [(n, s) for n in FAELLE if not args.nur or args.nur in n for s in range(args.ab, args.ab + (1 if args.nur else 2))]
     ergebnisse = []
@@ -451,7 +476,8 @@ def main():
             print(('ok   ' if e['gut'] else 'NICHT'), f"{e['name'][:38]:38s} {e['seed']:3d} {e['hin']:20s} {100 * e['abstand']:5.1f} cm {100 * e['neben']:+5.1f} cm "
                   f"{e['schief']:+5.1f}° Versuche {e['versuche']} enge {100 * min(e['engste'].values()):5.1f} cm {e['dauer']:5.1f} s {e.get('dauer_weg', 0):5.1f} s "
                   f"gedreht {e.get('gedreht', '-')} {'Tür {} gemeldet {}'.format(e['tuer'], e['tuer_gemeldet']) if 'tuer' in e else ''}"
-                  f"{'{:.0f} cm breit, {:.0f} cm tief, {}° herum{} '.format(200 * e['rund'], 100 * e['tiefe'], e['herum'], '' if e['reicht'] else ', zu tief') if e['rund'] else ''}| {e['warum']} {'PERSON ' + e['grund'] if e['person'] else ''}", flush=True)
+                  f"{'{:.0f} cm breit, {:.0f} cm tief, {}° herum{} '.format(200 * e['rund'], 100 * e['tiefe'], e['herum'], '' if e['reicht'] else ', zu tief') if e['rund'] else ''}"
+                  f"{'Mitte {}° außen {}'.format(e['mitte'], 'zuerst {}° '.format(e['zuerst']) if 'zuerst' in e else '') if e['rund'] else ''}| {e['warum']} {'PERSON ' + e['grund'] if e['person'] else ''}", flush=True)
     print(f"{sum(e['gut'] for e in ergebnisse)} von {len(ergebnisse)} wie gewünscht, {time.time() - start:.0f} s")
     if args.json:
         Path(args.json).write_text(json.dumps(ergebnisse, indent=0, ensure_ascii=False, default=float), encoding='utf-8')

@@ -223,7 +223,9 @@ leaves it out.
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
   table, and refuses what is higher than 0.79 m.
 - To a round table it goes from the side where it stands already, so that it only turns and goes straight on. If the arm does not
-  reach the object from there, it goes around the table as far as needed, and if a chair stands there it looks for a free side ([why](../../docs/knowledge/table-approach.md#at-a-round-table)).
+  reach the object from there or does not see where its hand has to pass, it goes around the table as far as needed, and if a chair
+  stands there it looks for a free side. If the same order comes again, the arm did not get the object, and it goes to the point of the
+  edge that is nearest to the object ([why](../../docs/knowledge/table-approach.md#at-a-round-table)).
 - It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
   hold something still over the surface. If it is not square at the first stop, it goes back and comes again; it never turns there.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
@@ -293,6 +295,8 @@ sent as 30.7 to 31.4 cm, the board as 0.620 m, and the room as 80 cm to the left
 `tischfahrt.py rund` (2026-12-29): instead of the kitchen table a round one, 66 cm wide, with a chair on either side, and the object
 30 degrees beside its front. Nav2 leaves the robot 95 cm before the edge and 14 cm beside the line. It turns a little, goes straight on,
 and stands 27.8 cm before the edge. The arm hears 28.0 cm, turned by 0, nearest 42 cm to the left. Straight back to 68 cm, and on with Nav2.
+`rund_noch` puts the object on the other side, 28 degrees beside the middle of the table, and gives the same order twice, as when the
+arm did not get it. Nav2 brings the robot back to its start, and the second time the middle lies 5 degrees beside the object.
 
 `tischfahrt.py hilfe` and `hilfe_…` (2026-12-28): the guide `python3 -m homemy_l2 fahrt tisch` in a terminal at the same table and
 cupboard. A played person reads it, types, measures as with a tape, sets a goal in the app, and disturbs:

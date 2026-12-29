@@ -134,14 +134,63 @@ def test_only_turns_and_goes_straight_on_to_a_round_table(radius, x, y, yaw, bes
     assert world.run(30) == "is away" and world.stands()[0] == pytest.approx(0.68, abs=0.02)
 
 
-@pytest.mark.parametrize("beside", [-60, 60])
-def test_goes_around_a_round_table_as_far_as_the_arm_needs(beside):
-    """Straight ahead of where it begins the object lies 31 cm behind the edge, and the arm reaches 28 cm."""
-    world = round_world(-1.3, 0.0, 0, 0.5, beside)
-    assert world.approach.object_at[0] == pytest.approx(0.31)
-    assert world.run(120) == "stands at the table", world.approach.history
+def middle_beside(world):
+    """deg that the middle of the round table lies to the left of the object, seen as the robot stands."""
+    (cx, cy, _), (ox, oy) = world.table, world.approach.object_at
+    return math.degrees(wrap(math.atan2(cy - oy, cx - ox) - world.at[2]))
+
+
+@pytest.mark.parametrize("beside", [-35, 35])
+def test_goes_around_a_round_table_as_far_as_the_arm_reaches(beside):
+    """Straight ahead of where it begins the object lies 32 cm behind the edge, and the arm reaches 28 cm."""
+    world = round_world(-1.3, 0.0, 0, 0.75, beside, rim=0.23)
+    assert world.approach.object_at[0] == pytest.approx(0.324, abs=0.001)
+    assert world.run(120) == "stands at the table" and world.approach.tries == 0, world.approach.history
     edge, deep, across = world.stands()
-    assert edge == pytest.approx(0.28, abs=0.015) and across == pytest.approx(-SHOULDER, abs=0.05) and 0.20 < deep < 0.27
+    assert edge == pytest.approx(0.28, abs=0.015) and across == pytest.approx(-SHOULDER, abs=0.05) and 0.23 < deep < 0.27
+
+
+@pytest.mark.parametrize("arm, beside, off", [("rechts", 60, -25), ("rechts", -60, 40), ("links", -60, 25), ("links", 60, -40),
+                                              ("rechts", 20, -20), ("links", 35, -35)])
+def test_goes_around_a_round_table_until_the_arm_sees_where_its_hand_passes(arm, beside, off):
+    """Outward of the object the edge may go back less than inward: the hand comes from inside. If it is well as it is, it goes straight on."""
+    world = round_world(-1.3, 0.0, 0, 0.5, beside, arm=arm)
+    assert world.run(120) == "stands at the table" and world.approach.tries == 0, world.approach.history
+    assert middle_beside(world) == pytest.approx(off, abs=6) and world.stands()[0] == pytest.approx(0.28, abs=0.015)
+
+
+@pytest.mark.parametrize("x", [-0.70, -0.62])
+@pytest.mark.parametrize("arm, beside", [("rechts", -75), ("links", 75)])
+def test_goes_back_first_if_it_is_too_close_to_go_around(x, arm, beside):
+    world = round_world(x, 0.0, 0, 0.5, beside, arm=arm)
+    assert world.run(60) == "stands at the table" and world.approach.tries == 1, world.approach.history
+    assert [why for _, state, why in world.approach.history if state == "goes back to try again"] == ["too close to go around the table"]
+    assert middle_beside(world) == pytest.approx(math.copysign(40, -beside), abs=7)
+
+
+@pytest.mark.parametrize("x, beside", [(-0.70, -75), (-0.62, -50)])
+def test_does_without_more_room_if_it_cannot_go_back(x, beside):
+    """Nothing is free behind it. It goes around as far as it can, and does not wait for long."""
+    world = round_world(x, 0.0, 0, 0.5, beside)
+    world.way_back = 0.0
+    assert world.run(90) == "stands at the table" and world.now < 60, world.approach.history
+    assert world.stands()[0] == pytest.approx(0.28, abs=0.015) and world.stands()[1] < 0.30
+
+
+@pytest.mark.parametrize("arm", ["rechts", "links"])
+@pytest.mark.parametrize("radius, beside", [(0.30, 25), (0.50, -30), (0.50, 38), (0.75, 20), (0.75, -38)])
+def test_goes_towards_the_middle_if_the_arm_did_not_get_the_object(arm, radius, beside):
+    """The next order comes 0.68 m before the edge. From there it goes further back, and around the table."""
+    world = round_world(-1.3, 0.0, 0, radius, beside, arm=arm)
+    assert world.run(90) == "stands at the table", world.approach.history
+    world.approach.leave(world.now)
+    assert world.run(30) == "is away" and world.stands()[0] == pytest.approx(0.68, abs=0.02)
+    world.approach = TableApproach(world.approach.object_at, arm, rule=arm_rule)
+    world.approach.again = True
+    assert world.run(90) == "stands at the table" and world.approach.tries <= 1, world.approach.history
+    edge, deep, across = world.stands()
+    assert abs(middle_beside(world)) < 12 and edge == pytest.approx(0.28, abs=0.015) and 0.09 < deep < 0.16
+    assert across == pytest.approx(-SHOULDER if arm == "rechts" else SHOULDER, abs=0.06)
 
 
 @pytest.mark.parametrize("arm, chair", [("rechts", 50), ("links", -50), ("rechts", 35)])
@@ -158,6 +207,15 @@ def test_comes_to_a_round_table_beside_a_chair(arm, chair):
     assert not any(world.in_front(point, world.at, edge) for point in world.chairs) and 0.04 < deep < 0.28
     assert edge == pytest.approx(0.28, abs=0.015) and across == pytest.approx(-SHOULDER if arm == "rechts" else SHOULDER, abs=0.06)
     assert 5 < abs(math.degrees(world.at[2])) < 50
+
+
+def test_goes_straight_on_if_somebody_stands_in_front_of_all_other_sides():
+    """The same order again does not always mean that the arm failed: some minutes later somebody may want another cup from there. The other
+    sides are better for the arm, but a chair stands there, and here it has just stood."""
+    world = round_world(-0.68, 0.0, 0, 0.75, 31, rim=0.17, height=0.65)
+    world.approach.again, world.chairs = True, [(0.0, 0.92), (-0.09, 0.90), (-0.25, 1.02), (-0.40, 1.10), (-0.55, 1.20), (-0.70, 1.30)]
+    assert world.run(60) == "stands at the table", world.approach.history
+    assert world.now > 3 and abs(math.degrees(world.at[2])) < 3 and world.stands()[0] == pytest.approx(0.28, abs=0.015)
 
 
 def test_waits_until_somebody_has_gone_from_a_round_table_but_not_for_long():

@@ -81,6 +81,8 @@ ASKEW, FACING = math.radians(35), math.radians(10)      # turned away further th
 HELD = 3.0                      # s without progress at the table: the stop zone holds it, close enough or not
 AGAIN = 0.45                    # m it goes back for another try
 ASIDE = 0.65                    # m before the edge there is room to come onto its line along it and to turn square after that
+FOR_ROOM, WORTH = 0.60, math.radians(5)         # m that it goes back at most for that, before a round table that it has to go around, and
+                                # rad that it has to gain by it
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
 # Clouds of the last 3 s, and so many of them that call the edge the other kind, round or straight: then it is, after all. It decides
@@ -89,6 +91,12 @@ LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at 
 KIND = 26, 24
 IN_FRONT, ASKANCE = "something stands in front of the edge", range(8, 49, 8)      # and so many degrees further aside it looks for a free way
 REACHED = 0.03                  # m that the object shall lie nearer than the arm reaches, before a round table: its place is known to 5 cm
+# So far inward and outward of the object the middle of a round table may lie, seen in the direction in which the robot goes there. Further
+# outward the edge goes back just where the hand has to pass. The wrist camera sees nothing but the far floor there, and the arm does not
+# move: between 30 and 50 degrees 18 of 29 grasps worked, up to 25 all but one of 43, inward up to 40 all of 70 (arm session, 2026-12-29).
+INWARD_MOST, OUTWARD_MOST = math.radians(40), math.radians(25)
+TOWARDS_THE_MIDDLE = math.radians(5)            # the same if the arm did not get the object from where the robot stood last
+CENTRAL = 0.10                  # m from the middle of the table every direction is as good
 TURNS = AXLE + SWING + 0.03     # m before an edge the base can turn, the arms hanging
 SPARE = 0.02                    # m that the object may lie nearer or further than reported, and the arm still reaches it
 HOLD = math.radians(1.0)        # so far askew it goes on without steering: every turn comes again on the way back
@@ -232,7 +240,10 @@ class TableApproach:
     """object_at: (x, y) of the object in the odometry frame. arm: 'rechts', 'links' or None (the object straight ahead).
 
     rule: the arm's, (height, m behind the edge) -> m from the shoulder to the edge, or None where it cannot grasp.
+    again: the arm did not get this object from where the robot stood last. Set from outside; only at a round table there is another way.
     """
+
+    again = False
 
     def __init__(self, object_at, arm="rechts", limits=None, rule=None):
         self.limits, self.object_at, self.arm, self.rule = limits or ApproachLimits(), object_at, arm, rule
@@ -243,6 +254,7 @@ class TableApproach:
         self.straight, self.round, self.no_edge = EdgeTrack(), RoundTrack(), ""
         self.is_round, self.kinds = False, deque(maxlen=KIND[0])        # kinds: does the edge look round, cloud for cloud
         self.sides, self.looked = None, 0       # directions in which it may still go to a round table, the best first; clouds seen of that
+        self.short = 0.0                        # m that it has to go back first to get around the table to where the arm sees and reaches
         self.state, self.why, self.since = "looks for the edge", "", None
         self.cloud_at = self.updated_at = None      # when the last cloud was measured, and when it was asked last
         self.top_at = -math.inf                 # when it last saw the top of the table, not only its front
@@ -397,6 +409,8 @@ class TableApproach:
 
     def _go(self, state, now, why=""):
         self.state, self.why, self.since, self.best, self.best_at, self.sides = state, why, now, None, now, None
+        if state != "goes back to try again":
+            self.short = 0.0
         self.history.append((now, state, why))
         return 0.0, 0.0
 
@@ -442,9 +456,13 @@ class TableApproach:
         rounds = sum(self.kinds)
         self.is_round, least = 2 * rounds > len(self.kinds), min(rounds, len(self.kinds) - rounds)
         clear = 3 * least <= len(self.kinds) or len(self.kinds) == KIND[0]
-        if clear and len(self.track.seen) >= SURE and (not self.is_round or self._found_a_side(where)) and self.track.fresh(now):
-            self._make_room()
-            return self._go("drives to the table", now, f"it is round, {200 * self.round.circle()[2]:.0f} cm wide" if self.is_round else "")
+        if clear and len(self.track.seen) >= SURE and self.track.fresh(now):
+            found = not self.is_round or self._found_a_side(where)
+            if self.short:
+                return self._again(now, self.errors(where)[0], "too close to go around the table", self.short)
+            if found:
+                self._make_room()
+                return self._go("drives to the table", now, f"it is round, {200 * self.round.circle()[2]:.0f} cm wide" if self.is_round else "")
         if abs(self._aside(where)) > ASKEW:
             return self._go("turns to the table", now)
         return self._give_up(now, self.no_edge or "no edge", True) if now - self.since > LOOK else (0.0, 0.0)
@@ -466,8 +484,9 @@ class TableApproach:
         """[rad, ...], the directions in which it may go to a round table, the best first.
 
         Best is the one in which it only has to turn and then goes straight on: whoever has sent it there has seen to it that there is
-        room, and beside that place chairs may stand. If the object then lies too far behind the edge for the arm, it goes around the
-        table, no further than needed, and as long as it still stands far enough from the edge to get there. The others are for the case
+        room, and beside that place chairs may stand. If the object then lies too far behind the edge for the arm, or the arm would not
+        see where its hand has to pass, it goes around the table, no further than needed, and as long as it still stands far enough from
+        the edge to get there. Is it too close for that, short says how far it has to go back first. The other directions are for the case
         that something stands in front of the edge there.
         """
         x, y, yaw = where
@@ -484,11 +503,25 @@ class TableApproach:
         into = math.atan2(oy - axle[1], ox - axle[0]) - math.asin(aside)
         # Where nobody shall grasp, or the arm cannot at all, it goes straight on.
         reach = max((at / 100 for at in range(61) if self.rule(height, at / 100) is not None), default=math.inf) if self.rule and self.arm else math.inf
-        turn = math.copysign(math.radians(1.0), wrap(math.atan2(cy - oy, cx - ox) - into))
-        while deep(into) > reach - REACHED and deep(into + turn) < deep(into) and before(into + turn) > ASIDE:
-            into += turn
+        middle, central = math.atan2(cy - oy, cx - ox), math.dist((cx, cy), self.object_at) < CENTRAL
+        inward, outward = (TOWARDS_THE_MIDDLE,) * 2 if self.again else (INWARD_MOST, OUTWARD_MOST)
+
+        def suits(into):                        # the arm
+            return deep(into) <= reach - REACHED and (central or -inward <= self.side * wrap(middle - into) <= outward)
+
+        ways, turn = [into], math.copysign(math.radians(1.0), wrap(middle - into))
+        while not suits(ways[-1]) and deep(ways[-1] + turn) < deep(ways[-1]):
+            ways.append(ways[-1] + turn)
+        into, best = next((way for way in reversed(ways) if before(way) > ASIDE), into), ways[-1]
+        if abs(best - into) > WORTH and not self.tries and math.cos(best - yaw) > 0.5 and deep(best) <= reach + self.limits.too_far:
+            short = (ASIDE + SPARE - before(best)) / math.cos(best - yaw)       # the robot goes back in its own direction
+            self.short = short if short <= FOR_ROOM else 0.0
         others = [into + sign * math.radians(off) for off in ASKANCE for sign in (-1, 1)]
-        return [wrap(into)] + [wrap(side) for side in others if deep(side) <= max(reach - REACHED, deep(into)) and before(side) > ASIDE]
+        others = [side for side in others if deep(side) <= max(reach - REACHED, deep(into)) and before(side) > ASIDE]
+        if ways[0] != into and deep(ways[0]) <= reach + self.limits.too_far:
+            others.append(ways[0])              # there it only has to turn, and if the same order comes again, there it stood already
+        others.sort(key=lambda side: (not suits(side), round(abs(side - into), 6)))                 # what suits the arm less comes last
+        return [wrap(side) for side in (into, *others)]
 
     def _aside(self, where):
         """rad that the place on the table lies to the left of its own direction."""
@@ -607,11 +640,11 @@ class TableApproach:
             return 0.0, 0.0
         return limits.creep, _hold(turned)
 
-    def _again(self, now, distance, why):
+    def _again(self, now, distance, why, back=AGAIN):
         self.tries += 1
         if self.tries >= self.limits.tries:
             return self._give_up(now, why)
-        self.away, self.at_table, self.track.close = distance + AGAIN, False, self.track.value()[1]
+        self.away, self.at_table, self.track.close = distance + back, False, self.track.value()[1]
         self.looked_beside, self.height = False, None
         return self._go("goes back to try again", now, why)
 
@@ -624,8 +657,8 @@ class TableApproach:
         self.askew = turned if self.askew is None else self.askew
         if not trying and distance > self.limits.away_least and abs(wrap(turned - self.askew)) > math.radians(self.limits.turned_deg):
             return self._go("is away", now, "its way turns here")       # what the arm holds may still be over the edge
-        if waited > HELD and distance > (ASIDE if trying else self.limits.away_least):
-            # Its known way ends here. Trying again it now goes sideways along the edge.
+        if waited > HELD and (self.short or distance > (ASIDE if trying else self.limits.away_least)):
+            # Its known way ends here. Trying again it now goes sideways along the edge, and if it only wanted more room, it does without.
             return self._go("looks for the edge" if trying else "is away", now)
         if self.ahead and waited > HELD and distance > TURNS:       # better than to stand there for good
             return self._go("is away", now, "can go back no further, but turn with hanging arms")
