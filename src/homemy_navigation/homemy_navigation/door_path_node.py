@@ -407,8 +407,10 @@ class DoorPathNode(Node):
             return None
         if not went:
             why = "No room to turn here" if self.way_back.wedged else "Stuck in a door" if spot.in_a_door else "The wheels spin"
-            self.get_logger().info(f"{why}: goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
-        return back_path(way, self.beyond, original)
+            first = "first turns back, then " if self.way_back.turn_to is not None else ""
+            self.get_logger().info(f"{why}: {first}goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
+        turn = self.way_back.turns_back(robot)
+        return back_path(way, self.beyond, original) if turn is None else as_path(turn, original)
 
     def _pose(self, frame: str, child: str, stamp: Time) -> tuple:
         transform = self.tf.lookup_transform(frame, child, stamp).transform
@@ -492,7 +494,7 @@ class DoorPathNode(Node):
             self.plan, self.anew_at = "anew", None
         if back is None and self.way_back.stands_by:
             back = standing(robot, original)
-        going = self.way_back.going
+        going = self.way_back.going and self.way_back.turn_to is None
         self.holds = self.doors.margin(going), self.on_map, going and not self.way_back.wedged, self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
@@ -570,7 +572,8 @@ class DoorPathNode(Node):
                 if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
                     status["low_thing"] = dict(x=round(gap.x, 2), y=round(gap.y, 2), width_m=round(gap.width, 2), length_m=round(gap.length, 2))
                 status["waiting"] = "wheels spin" if self.spins else self.doors.waiting or "turns behind" * (self.doors.turns_behind is not None)
-                status["controller"] = (BACK if self.way_back.going else FOLLOW if not self.doors.precise else
+                turns_first = self.way_back.going and self.way_back.turn_to is not None
+                status["controller"] = (EXACT if turns_first else BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
                 result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)
             self.good = planned, started, result.path, status["controller"], shown

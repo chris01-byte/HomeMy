@@ -1303,6 +1303,49 @@ def test_from_a_turn_on_the_spot_it_goes_back_as_long_as_it_comes_nearer_to_its_
     assert (math.dist(there[:2], robot.true[:2]) > 0.17) is comes_back and (comes_back or seconds <= 2)          # 30 cm at most, in an arc
 
 
+@pytest.mark.parametrize("held", [False, True])
+def test_turned_round_at_the_end_of_its_way_it_first_takes_that_turn_back(held):
+    """It had come along a sofa and turned round at the end, by 145 degrees. Its way lay ahead of it then, so it could not go back on it, tried
+    that for ever, and stood there for good (GitHub, home 50, 2026-12-29)."""
+
+    robot = OnTheFloor()
+    for _ in range(16):
+        robot.second()
+    came = robot.true[2]
+
+    def turns(angle):
+        for pose in (robot.true, robot.believed, robot.wheels):
+            pose[2] += angle
+        return robot.second(0.0)
+
+    for _ in range(12):
+        turns(-0.21)
+    there = robot.true.copy()
+    for tried in range(3 if held else 1):
+        for _ in range(12):                                             # it stands although it seems to have room: as good as wedged
+            robot.second(0.0)
+            if robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True) is not None:
+                break
+        assert robot.way.going and robot.way.turns_back(robot.believed) is not None
+        for _ in range(20):
+            if robot.way.turn_to is None:
+                break
+            path = robot.way.turns_back(robot.believed)
+            way = math.atan2(*(path[-1] - path[0])[::-1])
+            assert abs(math.remainder(way - robot.believed[2], 2.0 * math.pi)) < 1.76 and robot.way.going
+            turns(0.0 if held else 0.2)                                 # the shorter way back is the one that it came
+        assert robot.way.going is not held
+    if held:                                                            # three tries, and then somebody is asked for help
+        for _ in range(12):
+            robot.second(0.0)
+            assert robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True) is None
+        return
+    assert abs(math.remainder(robot.true[2] - came, 2.0 * math.pi)) < 0.2 and robot.way.turns_back(robot.believed) is None
+    while robot.way.going:
+        robot.second(-0.05, -0.02)
+    assert 0.20 < math.dist(there[:2], robot.true[:2]) < 0.31
+
+
 def test_it_does_not_give_up_when_it_has_just_begun_to_roll():
     """In the simulation the gate opened after 4 s, and it gave up at the next question, 4 cm further back."""
 

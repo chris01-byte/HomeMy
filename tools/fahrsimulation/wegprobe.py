@@ -668,7 +668,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 return True, anlauf, kleinster, klemmen, spur, t, spruenge
             kx, ky, kg = lenkt()
             zurueck.drive(t, *rad)
-            if zurueck.going and len(rueck) > 1:                        # rückwärts auf der eigenen Spur, der Regler zielt 0,20 m voraus
+            if zurueck.going and getattr(zurueck, "turn_to", None) is not None:             # erst nimmt er die letzte Drehung zurück
+                links = math.remainder(zurueck.turn_to - kg, 2.0 * math.pi)
+                vs, ws = 0.0, math.copysign(0.20, links) if abs(links) > 0.10 else 0.0
+            elif zurueck.going and len(rueck) > 1:                      # rückwärts auf der eigenen Spur, der Regler zielt 0,20 m voraus
                 hinten = rueck[int(np.hypot(rueck[:, 0] - kx, rueck[:, 1] - ky).argmin()):]
                 hinten = hinten[min(len(hinten) - 1, int(np.searchsorted(np.hypot(hinten[:, 0] - kx, hinten[:, 1] - ky), 0.20)))]
                 dx, dy = hinten[0] - kx, hinten[1] - ky
@@ -715,7 +718,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             fahr, dreh = unterwegs.popleft()
             if int(round(t / SCHRITT)) % 2 == 0:                          # Schutzregel und Kollisionsprüfung mit 10 Hz
                 sicht = wohnung.scan(x, y, g, rng)
-                neben = getattr(regel, "margin_to_tell", getattr(regel, "side_margin", None))(dahinter(rahmen, rad), zurueck.going) if regel and abs(v) <= TOR["door_side_margin_max_linear_mps"] + 1e-6 else None
+                neben = getattr(regel, "margin_to_tell", getattr(regel, "side_margin", None))(dahinter(rahmen, rad), zurueck.going and getattr(zurueck, "turn_to", None) is None) if regel and abs(v) <= TOR["door_side_margin_max_linear_mps"] + 1e-6 else None
                 davor = raeder.spinning
                 if echt is not None and raeder.look(*rad, *wohnung.strahlen(sicht), LIDAR[0]) and not davor:
                     zurueck.spun(raeder.since)

@@ -1524,6 +1524,8 @@ class WayBack:
         self.rolls_since = 0.0                  # time at which it still stood
         self.off = self.off_at_first = (0.0, 0.0)       # beside its own way, m, and askew to it, rad: now, and so much more than usual it may be
         self.comes_near = False                         # it began to go back from further beside its way, or more askew
+        self.turn_to: Optional[float] = None            # rad in the frame of the path: first it turns back on the spot until it looks there
+        self.turned = 0.0, 0.0                          # when it last got on with that, and where it looked then
         self.astray = False                     # it has left that way
         self.waits: Optional[float] = None      # since then it would go back, but the door has not been measured afresh
         self.wedged_since: Optional[float] = None       # since then it can neither turn nor get out forwards
@@ -1649,15 +1651,28 @@ class WayBack:
                 return None
             self.comes_near, self.off_at_first = not spot.between_the_posts, (math.inf, math.inf)
             self._nearer()
+            self.turn_to = None if spot.between_the_posts or spinning or self._lies_behind(spot) else spot.door.yaw + self.track[-1][3]
+            self.turned = now, spot.door.yaw + spot.pose[2]
             if not_yet:
                 # Somebody who stands in front may just be leaving. Until then it stands: turned as far as the motion gate let it, 39 degrees in
                 # four seconds, it was too askew to its way to go back, and stood there for good (calculated drive, 2026-12-25).
-                self.stuck_at, self.stands_by = None, True
+                self.stuck_at, self.turn_to, self.stands_by = None, None, True
                 self.track, self.place, self.door = as_it_was
                 return None
             self.tries.append(here)
             return way
         way = self._way(spot) if spot is not None else np.empty((0, 3))
+        if self.turn_to is not None and spot is not None:
+            looks = spot.door.yaw + spot.pose[2]
+            if abs(math.remainder(self.turn_to - looks, 2.0 * math.pi)) > 0.13 and len(way) > 1:
+                if abs(math.remainder(looks - self.turned[1], 2.0 * math.pi)) > 0.05:
+                    self.turned = now, looks
+                elif now - self.turned[0] > 6.0:        # held, by whatever it is: this try counts
+                    self.stuck_at, self.turn_to, self.asked_since = None, None, now
+                    return None
+                return way
+            self.turn_to, self.stuck_at, self.rolls_since, self.off_at_first = None, now, now, (math.inf, math.inf)
+            self._nearer()
         if self.stood:                          # the gate is shut until the position has been put right
             self.rolls_since, self.off_at_first, self.comes_near = now, self.off, False
         if self.comes_near:
@@ -1677,6 +1692,30 @@ class WayBack:
                 self._remember(now, spot)
             return None
         return way
+
+    def turns_back(self, robot) -> Optional[np.ndarray]:
+        """The path for the turn on the spot that comes before going back, or None. The controller turns the shorter way: never told more
+        than 100 degrees at once."""
+
+        if self.turn_to is None:
+            return None
+        yaw = robot[2] + max(-1.75, min(1.75, math.remainder(self.turn_to - robot[2], 2.0 * math.pi)))
+        return np.array(robot[:2]) + np.arange(0.0, 0.41, 0.05)[:, None] * (math.cos(yaw), math.sin(yaw))
+
+    def _lies_behind(self, spot: Spot) -> bool:
+        """The last 10 cm of its way lie behind it, or it knows less than that.
+
+        It had come along a sofa and turned round at the end, by 145 degrees. Its way lay ahead of it then. It could neither turn on, for a rear
+        corner was 4 cm beside the sofa, nor go back on its way, tried that for ever, and stood there for good (GitHub, home 50, 2026-12-29).
+        Now it first takes that turn back, which leads through the same places, and then its way lies behind it.
+        """
+
+        (x, y, yaw), run = spot.pose, 0.0
+        for newer, older in zip(self.track[::-1], self.track[-2::-1]):
+            run += math.dist(newer[1:3], older[1:3])
+            if run >= 0.10:
+                return (older[1] - x) * math.cos(yaw) + (older[2] - y) * math.sin(yaw) < -0.5 * math.dist(older[1:3], (x, y))
+        return True
 
     def _nearer(self) -> None:
         """Further beside its way or more askew to it than usual only as long as it comes nearer to it.

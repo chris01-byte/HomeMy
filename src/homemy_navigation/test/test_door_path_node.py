@@ -23,6 +23,7 @@ from nav2_msgs.action import ComputePathToPose, SmoothPath            # noqa: E4
 from map_msgs.msg import OccupancyGridUpdate                          # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
+from rclpy.time import Time                                           # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
 from std_msgs.msg import Bool, Header, String  # noqa: E402
 
@@ -733,6 +734,47 @@ def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(no
     assert path.poses[-1].pose.position.x == pytest.approx(3.0 - 0.45, abs=0.04)                # 15 cm behind the 30 cm, the goal tolerance
     node._tell()
     assert word == []
+
+
+def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
+    """On the spot with the controller Door, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29)."""
+
+    clock = [100.0]
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map = grid()
+
+    def wheels(x, yaw):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", float(x), 0.5
+        message.pose.pose.orientation.z, message.pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        node._on_odom(message)
+        clock[0] += 0.1
+
+    for x in np.arange(2.0, 3.001, 0.01):
+        wheels(x, 0.0)
+    for yaw in np.arange(0.0, 2.401, 0.05):
+        wheels(3.0, yaw)
+
+    def answers(yaw):
+        stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+        turned = node.tf.lookup_transform("odom", "base_link", Time())
+        turned.transform.rotation.z, turned.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        node.tf.set_transform_static(turned, "test")
+        node.scan = beside_a_wall(node, 0.345, front=0.20)
+        path, _ = ask(node, away_from_the_wall())
+        clock[0] += 1.0
+        ends = [pose.pose.position for pose in (path.poses[0], path.poses[-1])]
+        return json.loads(node.told)["controller"], math.atan2(ends[1].y - ends[0].y, ends[1].x - ends[0].x)
+
+    told = [answers(2.4) for _ in range(6)]
+    assert told[-1][0] == "Door" and told[-1][1] == pytest.approx(2.4 - 1.75, abs=0.05)
+    for yaw in np.arange(2.2, 0.15, -0.2):
+        wheels(3.0, yaw)
+        told.append(answers(yaw))
+        assert told[-1][0] == "Door" and abs(told[-1][1]) < max(0.1, yaw - 1.7), yaw
+    wheels(3.0, 0.05)
+    controller, way = answers(0.05)
+    assert controller == "Back" and abs(abs(way) - math.pi) < 0.15
 
 
 class Planner:
