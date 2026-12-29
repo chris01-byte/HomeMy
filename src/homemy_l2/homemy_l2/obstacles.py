@@ -48,7 +48,7 @@ class Result:
                                     # beyond the outline of the motion gate also what only such rays have seen;
                                     # in a measured narrow door only what stands out, see standing_out
     clearing: np.ndarray            # (n, 3) everything seen that is not the robot, for ray tracing
-    surroundings: np.ndarray        # the same with every point, for measuring
+    surroundings: np.ndarray        # the same with every point, for measuring; without those of rays right beside a hand that is ahead
     floor: tuple                    # (tilt forward in deg, tilt to the left in deg, height at the centre in m)
     floor_seen: bool
     floor_sure: bool                # False: the floor differs lastingly from the known one, do not use this
@@ -677,8 +677,8 @@ class ObstacleFilter:
             self.arms = (joints, holding), at, shapes
         return shapes
 
-    def _clear_of_the_arms(self, points, moving):
-        """Mask of the points whose rays pass a hand and what it holds at some distance, and of all that lie further away.
+    def _clear_of_the_arms(self, points, moving, reach=OUT_REACH):
+        """Mask of the points whose rays pass a hand and what it holds at some distance, and of all that lie further away than reach.
 
         Past hanging arms the L2 does not look.
         """
@@ -686,8 +686,8 @@ class ObstacleFilter:
         if self.ahead[0] is not moving:
             some = [s for s in larger(moving, eye, self.limits.beside_arms) if s.centre[0] + _half(s)[0] > ARMS_FRONT + 0.05]
             self.ahead = moving, Solids(some) if some and self.limits.beside_arms else None
-        near = np.flatnonzero(np.hypot(points[:, 0], points[:, 1]) < OUT_REACH)
-        if self.ahead[1] and len(near):
+        near = np.flatnonzero(np.hypot(points[:, 0], points[:, 1]) < reach) if self.ahead[1] else ()
+        if len(near):
             way = points[near] - eye
             far = np.linalg.norm(way, axis=1)
             clear[near] = self.ahead[1].cast(np.broadcast_to(eye, way.shape), way / far[:, None]) > far
@@ -1048,7 +1048,7 @@ class ObstacleFilter:
                     may_vanish = tuple(map(max, everything, may_vanish))
             elif 0 <= stamp - self.told_apart < TOLD_APART:
                 may_vanish = (math.nan,) * 4
-        return Result(obstacles[confirmed], near, thin(rest, limits.voxel), rest,
+        return Result(obstacles[confirmed], near, thin(rest, limits.voxel), rest[self._clear_of_the_arms(rest, moving, math.inf)],
                       (math.degrees(math.atan(plane[0])), math.degrees(math.atan(plane[1])), float(plane[2])), seen, sure,
                       free[:3], self._seen_turns(moving, angles, lowered, holding), back, alone, may_vanish,
                       {"points": len(points), "body": int((~off_body).sum()), "arms": int((off_body & ~off_arms).sum()),

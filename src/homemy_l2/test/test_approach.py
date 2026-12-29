@@ -5,15 +5,16 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from conftest import BODY_MODEL
+from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2 import approach
 from homemy_l2.approach import OUTWARD, ApproachLimits, TableApproach, wrap
 from homemy_l2.approach import SHOULDER as J1_BESIDE
 from homemy_l2.drive import VirtualRobot, _rolled
 from homemy_l2.edge import Edge, EdgeFinder
-from homemy_l2.robot_model import RobotModel, load_body
-from homemy_l2.scene import Boxes, table
+from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
+from homemy_l2.scene import Boxes, room, table
+from homemy_l2.space import WIDE
 
 STEP = 0.05
 SHOULDER = J1_BESIDE + OUTWARD          # m, there the robot's centre stands beside the object
@@ -350,6 +351,9 @@ class Stands:
         self.asked, self.place = self.asked + 1, place
         return self
 
+    def is_enough(self, *_):
+        return True
+
     def beside_it(self):
         y = self.place[1]
         return [(0.80 if self.left is None else self.left - y, None), (0.80 if self.right is None else y - self.right, None)]
@@ -454,6 +458,18 @@ def test_from_further_away_it_puts_nothing_down(held_at, stands):
     world.blocked = True
     assert world.run(90) == ("stands at the table" if stands else "gave up"), world.approach.history
     assert stands or world.approach.why == "something is in the way"
+
+
+@pytest.mark.parametrize("why, stands", [("no table top behind the edge", True), (approach.IN_FRONT, False)])
+def test_what_it_carries_may_hide_the_edge_where_it_stands(why, stands):
+    """Beside an open cupboard door the hand hides most of the board at the standing place, but not from half a metre (calculated, 2026-12-29)."""
+    world = World(-1.0, SHOULDER, object_at=(0.10, 0.0), rule=rule_to_put_down, puts_down=True)
+    world.run(60, until=lambda a: -world.at[0] < 0.46)
+    world.edge = lambda view: None
+    seen = world.approach.on_edge
+    world.approach.on_edge = lambda at, view, edge, _: seen(at, view, None, why)
+    assert world.run(30) == ("stands at the table" if stands else "gave up"), world.approach.history
+    assert -world.at[0] == pytest.approx(0.42, abs=0.02) and world.approach.tries == 0
 
 
 @pytest.mark.parametrize("beside, rim, deep", [(0, 0.12, 0.12), (0, 0.18, 0.18), (45, 0.12, 0.15), (-45, 0.12, 0.19), (0, 0.50, 0.50)])
@@ -567,6 +583,67 @@ def test_through_sensor_filter_and_protection_to_a_worktop_and_back():
         assert abs(math.degrees(robot.yaw)) < 3 and not robot.latch.closed
         a.leave(robot.now)
     assert any(fronts[:20])
+
+
+def with_a_bottle(arm, seed, x=-1.05, beside=()):
+    """(robot, approach, its line moved so many m aside, what it does until it stands at the table). The hand is 27 cm ahead, as it carries
+    from room to room."""
+    side, moved, world = -1 if arm == "rechts" else 1, [], table(0.0) + list(beside) + room(4.0, ceiling=True)
+    angles = {name: {"shoulder": 0.0, "elbow": math.radians(50 if name == arm else 0)} for name in ("rechts", "links")}
+    robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF), HeldObject(link="tip")), world, Boxes(world), angles, x=x,
+                         holding=(arm,), hands=True, seed=seed, drift=(0.02, -0.02))
+    robot.y = -side * SHOULDER
+    robot.believed, robot.track = (robot.x, robot.y, robot.yaw), [(0.0, robot.x, robot.y, robot.yaw)]
+    a, finder = TableApproach((0.10, 0.0), arm, rule=rule_to_put_down, puts_down=True), EdgeFinder(from_afar=True)
+
+    def on_surroundings(stamp, points, where):
+        a.space.on_way(points, where)
+        a.on_edge(stamp, a.view(where), *finder.add(stamp, points, where, a.view(where)))
+        moved.append(a.more_out)
+
+    def come():
+        robot.on_surroundings, end = on_surroundings, robot.now + 60
+        while not a.done and robot.now < end:
+            v, w = a.update(robot.now, robot.believed)
+            for _ in range(10):
+                robot.step(v, w)
+            assert robot.gap(coarse=True) > 0.03
+        assert a.state == "stands at the table" and not robot.latch.closed and -robot.x == pytest.approx(0.42, abs=0.02), a.history
+        (left, right, _, back), _ = a.space.look(robot.believed, a.errors(robot.believed)[0]).space()
+        return (right, left, back) if side < 0 else (left, right, back)
+
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    return robot, a, moved, come
+
+
+@pytest.mark.parametrize("arm, seed", [("rechts", 1), ("links", 2)])
+def test_what_it_holds_is_nothing_that_stands_beside_it(arm, seed):
+    """Rays that graze a bottle in the hand end in the air beside the robot. It took that for an open door, and went 11 cm aside for nothing
+    (virtual drive, 2026-12-29)."""
+    robot, a, moved, come = with_a_bottle(arm, seed)
+    outer, inner, back = come()
+    assert (outer, inner, a.tries) == (WIDE, WIDE, 0) and back > 0.15 and set(moved) == {0.0}
+    assert abs(robot.y) == pytest.approx(SHOULDER, abs=0.05)
+
+
+def test_sees_a_door_beside_it_past_what_it_holds():
+    """0.14 m outward of the place it stands open. So the robot stands 15 cm further away from it, as it does to take something."""
+    robot, a, _, come = with_a_bottle("rechts", 3, beside=[((-0.50, -0.158, 0.10), (0.0, -0.14, 2.0))])
+    outer, inner, _ = come()
+    assert a.tries == 0 and robot.y == pytest.approx(SHOULDER + 0.15, abs=0.05) and inner == WIDE and outer == pytest.approx(0.14 + robot.y, abs=0.03)
+
+
+def test_comes_again_from_further_away_if_it_has_seen_too_little_beside_it():
+    """From 0.70 m the bottle hides too much. Nothing would be said about the room, and the arm would not move. The robot has come from
+    1.05 m, so its way back is known."""
+    robot, a, _, come = with_a_bottle("rechts", 4)
+    while robot.x < -0.72:
+        robot.step(0.12, 0.0)
+    robot.wait(0.5)
+    outer, inner, back = come()
+    assert [why for _, state, why in a.history if state == "goes back to try again"] == ["has seen too little of what is beside it"]
+    assert (outer, inner) == (WIDE, WIDE) and back > 0.05
 
 
 def test_goes_back_until_it_can_turn():

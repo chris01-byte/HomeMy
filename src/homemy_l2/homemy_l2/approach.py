@@ -285,6 +285,7 @@ class TableApproach:
         self.stand = self.limits.stand          # m from the edge, chosen at the first stop
         self.side, self.more_out = {"rechts": -1, "links": 1, None: 0}[arm], 0.0       # more_out: so much further away from a door, m
         self.looked_beside = False              # has it looked for one from 0.72 m before the edge?
+        self.came_again = False                 # to see more of what is beside its place
         self.faced = None                       # its direction at the last command while it turned square
         self.straight, self.round, self.no_edge = EdgeTrack(), RoundTrack(), ""
         self.is_round, self.kinds = False, deque(maxlen=KIND[0])        # kinds: does the edge look round, cloud for cloud
@@ -623,13 +624,18 @@ class TableApproach:
     def _check(self, now, where):
         """Stands and measures anew before the next step."""
         new = sum(edge.at > self.since + 0.5 for edge in self.track.seen)
-        if new < SURE:
+        # What it carries may hide the edge just here. It has seen it from half a metre, and the wheels know the last 12 cm.
+        by_the_wheels = self.at_table and now - self.since > HELD and self.no_edge != IN_FRONT
+        if new < SURE and not by_the_wheels:
             return self._give_up(now, self.no_edge or "no edge", True) if now - self.since > LOOK else (0.0, 0.0)
         limits, (distance, beside, turned) = self.limits, self.errors(where)
         beside -= AXLE * math.sin(turned)                           # that of the J1 axes
         square = abs(turned) <= math.radians(limits.turned_deg)
         if self.at_table:
             if square and self._may_stand(distance):
+                if self.side and not self.came_again and self.tries + 1 < limits.tries and not self.space.is_enough(where, distance):
+                    self.came_again = True                          # from further away it sees more
+                    return self._again(now, distance, "has seen too little of what is beside it")
                 self.stand = distance if distance > self.stand + limits.further else self.stand
                 return self._go("stands at the table", now, f"{100 * distance:.1f} cm, {math.degrees(turned):.1f} deg, "
                                                              f"{100 * self.track.value()[3]:.0f} cm high")

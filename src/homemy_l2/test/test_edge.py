@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 from conftest import BODY_MODEL
 
-from homemy_l2.edge import MOST, EdgeFinder, EdgeLimits, find_edge
+from homemy_l2 import edge as edges
+from homemy_l2.edge import EYE, MOST, EdgeFinder, EdgeLimits, find_edge, is_known
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
 from homemy_l2.scene import Boxes, Pose, room, round_table, shelf, table
@@ -324,6 +325,54 @@ def test_closed_doors_beside_the_board_do_not_turn_its_edge(seed):
     assert edge, why
     assert edge.distance - math.tan(edge.angle) * 0.41 == pytest.approx(distance, abs=0.010)        # where the arm works
     assert abs(math.degrees(edge.angle)) < 1.5 and edge.height == pytest.approx(height, abs=0.004)
+
+
+def behind_a_hand(points, low=(0.205, -0.29, 0.40), high=(0.305, -0.19, 0.83)):
+    """The same without what a hand hides that carries a bottle on the right (docs/decisions/2026-12-29-carrying-pose.md)."""
+    way, far = points - EYE, np.linalg.norm(points - EYE, axis=1)
+    return points[Boxes([(low, high)]).cast(np.broadcast_to(EYE, way.shape), way / far[:, None]) > far]
+
+
+def test_the_shadow_of_a_hand_does_not_turn_the_edge(monkeypatch):
+    """Where it ends on the board, the board seemed to begin. The robot stands aside for an open door, and the board lies to its right."""
+    seen = [[behind_a_hand(cloud) for cloud in clouds(shelf(0.42, 0.73, right=-0.66, left=-0.10, door=0.48), seed, MOST)] for seed in range(4)]
+
+    def worst():
+        """(deg, m) that the edge is askew, and wrong in the middle of what is seen of it"""
+        found = []
+        for points in seen:
+            finder = EdgeFinder(height=0.73)
+            finder.measured = 0.73
+            edge, why = [finder.add(0.2 * i, cloud, (0.0, 0.0, 0.0)) for i, cloud in enumerate(points)][-1]
+            assert edge, why
+            found.append((abs(math.degrees(edge.angle)), abs(edge.at(edge.best[0]) - 0.42)))
+        return tuple(map(max, zip(*found)))
+
+    askew, wrong = worst()
+    assert askew < 2 and wrong < 0.008
+    monkeypatch.setattr(edges, "SHADOW", (0.05, math.inf, 0.0))
+    assert worst()[0] > askew + 1.5
+
+
+@pytest.mark.parametrize("right, left", [(-0.74, -0.28), (0.20, 0.62)])
+def test_knows_the_edge_best_where_it_sees_it(right, left):
+    """On the robot's centre line such a board is known to 2 cm only, and there the arm refused it. From more clouds it is known better."""
+    found = []
+    for number in (3, MOST):
+        finder = EdgeFinder(height=0.70)
+        found += [[finder.add(0.2 * i, cloud, (0.0, 0.0, 0.0)) for i, cloud in enumerate(clouds(shelf(0.42, 0.70, right, left), 2, number))][-1][0]]
+    few, many = found
+    assert right < many.best[0] < left and many.at(many.best[0]) == pytest.approx(0.42, abs=0.012)
+    assert 0.004 <= many.best[1] < 0.007 < many.distance_error and many.angle_error < 0.8 * few.angle_error
+    assert 2 * many.best[1] + 0.7 * many.angle_error < 0.030           # the most that the arm allows (its flaeche.py)
+
+
+@pytest.mark.parametrize("askew, further, yaw, known", [(0, 0.0, 0, True), (4, 0.02, 90, True), (15, 0.0, 0, False), (0, 0.07, -120, False), (-8, 0.0, 30, False)])
+def test_another_edge_than_the_one_at_which_it_stands(askew, further, yaw, known):
+    edge = find_edge(turned(surroundings(table(0.42), 1), math.radians(askew), 0.42), clouds=2)[0]
+    yaw, c, s = math.radians(yaw), math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    surface = 3.0 + (0.42 - further) * c, -1.0 + (0.42 - further) * s, 0.75, yaw
+    assert is_known(edge, (3.0, -1.0, yaw), surface) == known
 
 
 CUPBOARD = dict(right=0.26, left=0.66, door=0.40, side=1, shut=[(-0.2, 0.24), (0.68, 1.1)], handles=True, recessed=0.01)
