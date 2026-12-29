@@ -25,7 +25,31 @@ What held it, in the order of how often:
 - **Where nothing leads through, it does not try.** After three searches the place counts as closed, like the narrow places that it leaves alone. Whoever plans finds another way, or says that there is none.
 - **It goes back only where the outline has room for that**, the turn at the beginning included. Outside doors nobody had asked.
 
+**In a door it goes on until its casters are off the threshold, and only then it turns.** So far only narrow doors had that rule. In one of 87 cm the robot turned for a new path with a caster at the threshold, the wheels spun, and it lost position and order.
+
 **The wheels vouch for the position.** Too little of the scan fits, but it fitted well not more than 6 m of way ago, and AMCL has followed the wheels since: then the position stays trusted. On longer ways a search around the robot decides, 60 cm and 60 degrees: the scan must fit nowhere better than where the robot takes itself to be. And when the wheels have spun and the scan says nothing clear, it stands where they began to spin, for the LiDAR saw the same picture all the time.
+
+**What has gone is told to those who plan in a rearranged home, too.** So far only while 80 % of the scan fitted, and where most things had been moved that was never so: old furniture went on barring the way on the map.
+
+**The scan is averaged over the last eight** (0.8 s, `calm_scan.py`) before the outline is laid on it. One scan measures a spot to about a
+centimetre; in a gap with 3.5 cm beside each arm the way was there in one second and gone in the next, and the robot turned to and fro. Where
+somebody moves nothing is averaged. The motion gate still looks at every single scan.
+
+**Points of the L2 close to the robot count when two of the last three clouds show them.** Beside a post single clouds had points between the post
+and the arm, or on the arm itself, each time somewhere else, and each of them ended the way through the gap.
+
+**It stops exactly where it has to turn.** The next answer comes 1.3 to 1.6 s after the last one, and until then the robot rolls 7 cm. In a hall,
+with a bottle in its hand, 4 cm were free all round where it was to turn and 3 where it stood: there it could neither turn nor go on. Now the
+answer waits until the robot is there.
+
+**Beside furniture, too, it steers itself when it goes back**, if it has come there in the last 50 s and the outline has room on that way. The stop
+latch of the L2 used to undo its last commands one by one. The last one had been the beginning of a turn, by half a degree, for which there was
+no room: "went back 0 cm", until the order ended. Still 30 cm at most on its own way, and the motion gate checks every command.
+
+**What only the L2 has shown counts for as long as the L2 cannot look there again** (`seen_before.py`, at most five minutes). HomeMY had stood in a
+doorway for more than the 60 s for which the filter of the L2 remembers. Askew after a turn on the threshold it went back, came round, left its way
+by 14 cm, and an arm touched the top of a hall table. The small LiDAR saw one thin leg there. Now it works out where the controller will take it on
+its way back, in doorways as well, and goes only where there is room beside such things.
 
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
 

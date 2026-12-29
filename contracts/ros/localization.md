@@ -31,7 +31,7 @@ AMCL is sure, and the scan fits: 80 % of its points lie within 15 cm of a wall o
 
 ## What Is Not There Any More
 
-A box that stood in the hall while the map was made, a chair that has moved, a door leaf that is shut now: the map shows them for good. The manager has the scan, the map, and a position that it trusts, so it notices when the LiDAR sees right through such a place: ten looks from two places 0.4 m apart, or fifteen from one, not further away than 2.5 m, only while at least 80 % of the scan fits and the robot hardly turns. A place counts as still there if a point of the scan lies within 12 cm and nothing else on the map lies nearer to that point.
+A box that stood in the hall while the map was made, a chair that has moved, a door leaf that is shut now: the map shows them for good. The manager has the scan, the map, and a position that it trusts, so it notices when the LiDAR sees right through such a place: ten looks from two places 0.4 m apart, or fifteen from one, not further away than 2.5 m, only while the robot hardly turns and at least 80 % of the scan fits, or, in a home that has been rearranged, the search around the robot finds it within 5 cm and 2 degrees of where it takes itself to be. A place counts as still there if a point of the scan lies within 12 cm and nothing else on the map lies nearer to that point.
 
 - **Who takes it over:** the static layer of the global costmap (`subscribe_to_updates`) and `door_path`, which then no longer waits in front of a narrow place that does not exist.
 - **Who does not:** AMCL and the manager itself. What is gone does not mislead them, and a mistake here must not reach the position.

@@ -60,6 +60,22 @@ Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der de
 Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
 Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fremden Wohnungen gelesen war.
 
+## Ergebnisse
+
+**Satz A, Stand 6c8a1f89** (vor der Gegenprobe, ganze Software, alle 24 Wohnungen, 435 Aufträge, 2,1 km):
+
+| Stufe | freie Aufträge geschafft |
+|---|---|
+| leicht | 104 von 108 |
+| mittel | 74 von 97 |
+| schwer | 32 von 84 |
+| extrem | 6 von 19 |
+| zusammen | 216 von 308 (70 von 100), mit leeren Händen 156 von 211, mit Tasse und Flasche 60 von 97 |
+
+Drei Berührungen, alle beim Drehen auf der Stelle: zweimal ein Wäscheständer (w5_4), einmal eine Türklinke (w3_4). Verfehlt sind damit alle
+vier Punkte des Maßstabs. Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam jede Fahrt an. Was dahintersteckte und
+was daraus wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
+
 ## Was diese Prüfung nicht zeigt
 
 - **Glas und Spiegel** sehen beide Laser hier wie feste Wände. Die echten schauen hindurch oder sehen etwas, das nicht da ist. Zehn der 24

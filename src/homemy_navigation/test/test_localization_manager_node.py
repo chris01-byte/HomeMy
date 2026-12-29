@@ -381,6 +381,7 @@ def test_among_new_things_it_goes_on_trusting_its_position_as_long_as_the_wheels
     monkeypatch.setattr(driving.index, "on_known_ground", lambda points: (0.5, 0.9))
     asked = []
     monkeypatch.setattr(driving, "_best_around", lambda now, scan: asked.append(now) or False)
+    monkeypatch.setattr(driving, "_exactly_here", lambda now, scan: False)                      # that is for what has gone
     for step in range(1, 13):
         there = ahead(BEFORE, 0.05 * step)
         driving.goes(there, there, there)
@@ -689,8 +690,10 @@ def test_the_position_is_checked_on_while_it_looks_again_but_not_after_the_wheel
     assert manager.look is not None and len(checks) == 1
 
 
-def test_what_stood_there_only_while_the_map_was_made_is_told_to_those_who_plan(manager, monkeypatch):
-    """A box in the hall that is gone: the planner went round it and the door rule waited beside it for good (2026-12-27)."""
+@pytest.mark.parametrize("fits, there, tells", [(None, None, True), (0.72, 0.03, True), (0.72, 0.08, False)])
+def test_what_stood_there_only_while_the_map_was_made_is_told_to_those_who_plan(manager, monkeypatch, fits, there, tells):
+    """A box in the hall that is gone: the planner went round it and the door rule waited beside it for good (2026-12-27). Also in a home that has
+    been rearranged, where never enough of the scan fits: then the search around the robot has to find it right there (2026-12-29)."""
 
     ahead_of_it = after_step(BEFORE, (0.80, 0.0, 0.0))
     column, row = (int((ahead_of_it[i] - ORIGIN[i]) / RESOLUTION) for i in (0, 1))
@@ -710,9 +713,23 @@ def test_what_stood_there_only_while_the_map_was_made_is_told_to_those_who_plan(
     manager.amcl_cov = (200.0, 0.02, 0.5)
     told, before = [], manager.index.occupied_cells if manager.index else None
     manager.updates_pub = SimpleNamespace(publish=told.append)
-    for _ in range(25):
+    if fits is not None:
+        odom = TransformStamped()
+        odom.header.frame_id, odom.child_frame_id, odom.transform.rotation.w = "odom", "base_link", 1.0
+        monkeypatch.setattr(manager, "_latest", lambda parent, child: (0.0, 0.0, 0.0) if parent == "odom" else BEFORE)
+        for _ in range(3):
+            manager.sees(BEFORE, moving=False)                          # once it was sure
+        manager.gone.looks[:] = 0
+        monkeypatch.setattr(manager.index, "agreement", lambda points: (fits, 400))
+        monkeypatch.setattr(lm, "search_around", lambda scorer, points, pose, **laser: SimpleNamespace(
+            x_m=pose[0] + there, y_m=pose[1], yaw_rad=pose[2], at_rim=False))
+    for _ in range(40):
         manager.sees(BEFORE, moving=False)
-    assert manager.guard.ready and told
+        if manager.around_future is not None:
+            manager.around_future.exception(timeout=5.0)
+    assert manager.guard.ready and bool(told) is tells
+    if not tells:
+        return
     last = told[-1]
     assert last.header.frame_id == "map" and set(last.data) == {0}
     assert column - 1 <= last.x <= column + 2 and row - 1 <= last.y <= row + 2 and last.width <= 3 and last.height <= 3

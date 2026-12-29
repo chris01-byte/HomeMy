@@ -273,12 +273,14 @@ class Around:
     """
 
     WITHIN = 0.10, math.radians(4.0)
+    EXACT = 0.05, math.radians(2.0)                     # and so near, the position is good enough to tell what is not there any more (gone.py)
     KEEPS_S, KEEPS_M = 2.5, 0.25                        # so long, and so far, an answer counts
     AGAIN_S, AGAIN_M = 1.0, 0.10
 
     def __init__(self) -> None:
         self.asked: Optional[Tuple[float, Pose, Pose]] = None          # when, the position then, the same by the wheels
         self.answer: Optional[Tuple[float, Pose, bool]] = None
+        self.off = math.inf, math.inf                                  # so far from there the last search has found it, m and rad
 
     def forget(self) -> None:
         self.asked = self.answer = None
@@ -299,9 +301,9 @@ class Around:
         if self.asked is None:
             return
         (asked_at, pose, odom), self.asked = self.asked, None
-        near = there is not None and not at_rim and math.dist(there[:2], pose[:2]) <= self.WITHIN[0] and (
-            abs(math.remainder(there[2] - pose[2], 2.0 * math.pi)) <= self.WITHIN[1])
-        self.answer = asked_at, odom, near
+        self.off = (math.inf, math.inf) if there is None or at_rim else (
+            math.dist(there[:2], pose[:2]), abs(math.remainder(there[2] - pose[2], 2.0 * math.pi)))
+        self.answer = asked_at, odom, self.off[0] <= self.WITHIN[0] and self.off[1] <= self.WITHIN[1]
 
     def best_here(self, now: float, odom: Pose) -> Optional[bool]:
         """None: nobody knows yet."""
@@ -309,6 +311,10 @@ class Around:
         if self.answer is None or now - self.answer[0] > self.KEEPS_S or math.dist(odom[:2], self.answer[1][:2]) > self.KEEPS_M:
             return None
         return self.answer[2]
+
+
+    def exactly_here(self, now: float, odom: Pose) -> bool:
+        return self.best_here(now, odom) is True and self.off[0] <= self.EXACT[0] and self.off[1] <= self.EXACT[1]
 
 
 def step_from(before: Pose, now: Pose) -> Pose:

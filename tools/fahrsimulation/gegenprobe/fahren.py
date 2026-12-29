@@ -36,6 +36,7 @@ def main():
     p.add_argument("--lager", required=True)
     p.add_argument("--arten", default=",".join(ARTEN))
     p.add_argument("--frist", type=float, default=420.0, help="s je Auftrag, danach bricht ein Mensch ihn ab")
+    p.add_argument("--startwerte", default="", help="Argumente der Startdatei für Versuche, name:=wert, mit Komma getrennt")
     p.add_argument("--hoechstens", type=int, default=99, help="Aufträge je Art, zum Ausprobieren")
     wahl = p.parse_args()
     d = json.loads(Path(wahl.wohnung).read_text(encoding="utf-8"))
@@ -59,7 +60,8 @@ def main():
             datei = lager / f"{art}_{lauf}.jsonl"
             datei.unlink(missing_ok=True)
             code, zahlen = starten("raum", "--l2", "--zuhause", lager / f"{kennung}_jetzt", "--lager", lager, "--kennung", f"{kennung}_{art}_{lauf}",
-                                   "--ziel", ",".join(rest), "--weiter", datei, "--frist", wahl.frist, *ARTEN[art])
+                                   "--ziel", ",".join(rest), "--weiter", datei, "--frist", wahl.frist, *ARTEN[art],
+                                   *(teil for wert in wahl.startwerte.split(",") if wert for teil in ("--startwert", wert)))
             zeilen = [json.loads(z) for z in datei.read_text(encoding="utf-8").splitlines()] if datei.exists() else []
             for nummer, z in enumerate(zeilen, 1):
                 print("#G " + json.dumps(dict(z, kennung=kennung, stufe=d["stufe"], art=art, lauf=lauf, nummer=nummer, zu_spaet=zahlen.get("zu_spaet"),

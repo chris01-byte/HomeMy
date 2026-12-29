@@ -1,12 +1,13 @@
 """Tight places with the outline as it is. All of them come from homes that independent agents designed (2026-12-29)."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from homemy_navigation import door_path
-from homemy_navigation.door_path import Door, DoorPath, Limits, Spot, WayBack, handles_on_slanted_leaves, on_the_floor, resample
+from homemy_navigation.door_path import Door, DoorPath, Limits, Spot, WayBack, backwards, handles_on_slanted_leaves, on_the_floor, resample
 from homemy_navigation.true_shape import AS_BEFORE, NEAR, TIGHT, Ahead, Things, closed_across, stage, way_through
 from homemy_navigation.way_off import KEEPS, SWEEP
 
@@ -96,10 +97,11 @@ def test_a_way_comes_in_pieces_first_a_turn_then_a_curve_up_to_the_next_turn():
     turned = lambda yaw, x=0.0: (x, 0.0, math.radians(yaw))                                     # noqa: E731
     way = np.array([turned(0), turned(3), turned(6), turned(6, 0.1), turned(9, 0.1), turned(9, 0.2), *(turned(9 + 3 * k, 0.2) for k in range(1, 8)),
                     turned(30, 0.3)])
-    spot, curve = stage(way, 0)
+    spot, curve, end = stage(way, 0)
     assert math.degrees(spot) == pytest.approx(6.0) and curve[:, 0] == pytest.approx([0.0, 0.1, 0.1, 0.2])    # 3 degrees belong to the curve
-    spot, curve = stage(way, 5)
-    assert math.degrees(spot) == pytest.approx(21.0) and curve[:, 0] == pytest.approx([0.2, 0.3])
+    assert end == 5 and curve[-1] == pytest.approx(way[end])
+    spot, curve, end = stage(way, 5)
+    assert math.degrees(spot) == pytest.approx(21.0) and curve[:, 0] == pytest.approx([0.2, 0.3]) and end == len(way) - 1
 
 
 # In DoorPath
@@ -143,6 +145,26 @@ def test_a_way_that_ends_where_it_begins_is_not_over_before_it_has_turned():
     assert doors.way is not way
 
 
+def test_it_knows_where_it_has_to_stop_and_turn():
+    """1.3 to 1.6 s lie between two answers: until the next one came it had rolled 3 to 7 cm too far (whole software, 2026-12-29)."""
+
+    points, robot = np.array([[9.0, 9.0]]), (0.0, 0.0, 0.0)
+    doors = in_front_of(points, resample([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)], 0.05), robot)
+    turns = [(0.3, 0.0, math.radians(3.0 * k)) for k in range(1, 11)]
+    way = np.array([(0.1 * k, 0.0, 0.0) for k in range(4)] + turns + [(0.3 + 0.1 * k * math.cos(math.radians(30.0)), 0.05 * k, math.radians(30.0)) for k in (1, 2)])
+    doors.way, doors.way_at, doors.way_keeps = way, 0, KEEPS
+    doors._still_on = lambda way, path, robot, seen: int(np.hypot(*(way[:, :2] - robot[:2]).T).argmin())
+    doors.fine = resample([(0.0, 0.0), (1.0, 0.0)], 0.05)
+    told = doors._as_it_really_is(doors.fine, robot, points)
+    assert doors.inside and doors.left_to_the_turn(robot) == pytest.approx(0.3) and told[-1, 0] == pytest.approx(0.6, abs=0.03)
+    assert doors.left_to_the_turn((0.28, 0.004, 0.01)) == pytest.approx(0.02, abs=0.001)
+    assert doors.left_to_the_turn((0.33, 0.0, 0.0)) == pytest.approx(-0.03)                     # already past it
+    here = 0.295, 0.004, 0.02
+    told = doors.turn_there(here)
+    assert np.allclose(told[0], here[:2]) and math.atan2(*(told[-1] - told[0])[::-1]) == pytest.approx(math.radians(30.0), abs=0.001)
+    assert not doors.inside and doors.left_to_the_turn(here) is None
+
+
 def test_what_comes_into_the_way_ends_it():
     points, robot = lane(0.71), (0.0, -0.10, math.radians(4.0))
     doors = in_front_of(points, resample([robot[:2], (2.6, 0.20)], 0.05), robot)
@@ -167,6 +189,29 @@ def test_where_it_does_not_fit_the_place_is_closed_for_whoever_plans(monkeypatch
     assert told == [False] * 6 + [True, False] and len(asked) == 3
     [(a, b)] = doors.shut
     assert abs(a[0] - b[0]) < 0.3 and doors.width_left == pytest.approx(0.66, abs=0.02)
+
+
+def test_closer_than_3_cm_only_if_it_is_allowed_and_only_at_the_sides_of_its_arms():
+    """Not delivered: 3 cm hold everywhere outside a measured door until the owner decides otherwise (own_way_side_margin_m)."""
+
+    points, robot, path = lane(0.678), (0.0, 0.0, 0.0), resample([(0.0, 0.0), (3.0, 0.0)], 0.05)
+    assert way_through(robot, path, points).way is None
+    for allowed, told in ((0.03, None), (0.01, 0.01)):
+        doors = in_front_of(points, path, robot)
+        doors.limits = replace(doors.limits, own_way=allowed)
+        doors.result(robot, points)
+        assert (doors.way is not None) is (allowed < 0.03)
+        if doors.way is not None:
+            assert doors.way_keeps == pytest.approx(0.022) and 0.022 <= least_room(doors.way, points) < TIGHT
+            between = int((doors.way[:, 0] > 1.2).argmax())
+            assert doors.margin_to_tell(tuple(doors.way[between])) == told
+            assert doors.margin_to_tell(tuple(doors.way[between] + (0.0, 0.06, 0.0))) == 0.03          # not on its way
+            assert np.abs(doors.way[(doors.way[:, 0] > 1.0) & (doors.way[:, 0] < 1.7), 1]).max() < 0.006         # in the middle
+            way, doors.way = doors.way, None
+            assert doors.margin_to_tell(tuple(way[between])) == 0.01                                 # also when it has just lost it there
+            doors.way = way
+            others = np.setdiff1d(np.arange(8), (0, 4))
+            assert Things(points).parts(doors.way)[1:, others].min() >= TIGHT                        # ahead and behind as ever
 
 
 def test_standing_in_it_it_closes_nothing():
@@ -238,3 +283,64 @@ def test_beside_a_clothes_horse_it_does_not_turn_to_go_back():
             back.drive(float(k), 0.0, 0.0, 0.0)
             way = way if way is not None else back.ask(float(k), on_the_floor(robot), wedged=True, free=doors.free_on)
         assert (way is not None) is goes
+
+
+def test_its_way_back_is_the_one_that_the_controller_steers():
+    straight = np.stack([np.linspace(0.0, -0.30, 16), np.zeros(16), np.zeros(16)], axis=1)
+    way = backwards((0.0, 0.0, 0.0), straight)
+    assert np.allclose(way[:, 1:], 0.0) and way[-1, 0] == pytest.approx(-0.32, abs=0.02) and np.diff(way[:, 0]).max() < 0.0
+    askew = backwards((0.0, 0.0, math.radians(25.0)), straight)
+    assert askew[-1, 2] == pytest.approx(0.0, abs=0.12) and np.diff(askew[:, 2]).min() > -0.041                    # it comes round, at 0.2 rad/s
+    assert len(backwards((0.0, 0.0, 0.0), straight, 1.0)) == 6
+
+
+@pytest.mark.parametrize("table, handle, askew, goes", [(False, False, 25.0, True), (True, False, 25.0, False), (True, False, 0.0, True), (False, True, 25.0, True)])
+def test_in_a_doorway_it_does_not_go_back_against_a_table_that_only_the_l2_has_shown(table, handle, askew, goes):
+    """Right of the door behind it a hall table stood 7 cm into the way. The robot had turned on the threshold, came round while it went back, and
+    touched the corner of the top. The small LiDAR saw one thin leg there (home of an independent agent, whole software, 2026-12-29)."""
+
+    door, robot = Door(2.05, 1.0, 0.0, 0.87), (1.93, 1.0, math.radians(askew))
+    top = box(1.2, 1.80, 0.25, 0.685)
+    posts = np.vstack([wall((2.0, y), (2.0, to)) for y, to in ((1.435, 3.0), (0.565, -1.0))] + [wall((2.0, y), (2.1, y)) for y in (1.435, 0.565)])
+    doors = in_front_of(posts, resample([robot[:2], (3.5, 1.0)], 0.05), robot)
+    doors.edges = np.empty((0, 2))
+    doors.before = top if table else np.empty((0, 2))
+    if handle:                                                  # that is what the rule for the door measures, to the centimetre
+        doors.before = box(1.80, 1.90, 0.60, 0.675)
+        doors._handles_near = lambda *what, all_=True: doors.before
+    doors.result(robot, posts)
+    spot = Spot((2.05, 1.0), door, (robot[0] - door.x, 0.0, robot[2]), fresh=True)
+    way = np.stack([np.linspace(robot[0], robot[0] - 0.30, 16), np.full(16, 1.0), np.zeros(16)], axis=1)
+    assert spot.in_a_door and WayBack()._free(way, spot, doors.free_on) is goes
+
+
+# Thresholds
+
+def behind_a_wide_door(robot, path, more=np.empty((0, 2))):
+    """A door of 87 cm in a wall 10 cm deep that the robot has measured, and where it stands now: (the path that it is told, DoorPath)."""
+
+    scan = np.vstack([wall((2.0, y), (2.0, to)) for y, to in ((1.435, 3.0), (0.565, -1.0))] + [wall((2.0, y), (2.1, y)) for y in (1.435, 0.565)])
+    doors = DoorPath(np.vstack([wall((2.05, 1.45), (2.05, 3.0), 0.05), wall((2.05, 0.55), (2.05, -1.0), 0.05)]), 0.025)
+    doors.set_path(resample([(0.5, 1.0), (3.5, 1.0)], 0.05))
+    for x in np.arange(0.9, robot[0], 0.1):
+        doors.look((x, 1.0, 0.0), scan)
+        doors.result((x, 1.0, 0.0), scan)
+    doors.set_path(resample([robot[:2], *path], 0.05), robot, np.vstack([scan, more]))
+    doors.look(robot, np.vstack([scan, more]))
+    return doors.result(robot, np.vstack([scan, more])), doors
+
+
+def test_with_its_casters_at_a_threshold_it_goes_on_before_it_turns():
+    """In a door of 87 cm it turned on the spot for a new path. A caster stood at the threshold, 5 mm high, and jammed: the wheels spun."""
+
+    left = [(2.4, 2.0), (2.4, 2.8)]
+    for x, straight in ((2.21, True), (2.30, True), (2.36, True), (2.45, False)):
+        path, doors = behind_a_wide_door((x, 1.0, 0.0), left)
+        turned = abs(DoorPath._asks_to_turn(path, (x, 1.0, 0.0)))
+        assert (turned < 0.02) is straight and (turned > 0.3) is not straight, x
+        if straight:
+            assert doors.inside and doors.precise and path[-1, 0] > 2.40                       # with the controller that only drives curves
+    path, _ = behind_a_wide_door((2.21, 1.0, 0.0), left, wall((2.40, 0.5), (2.40, 1.5)))
+    assert np.abs(path[:, 0] - 2.21).max() < 0.2 or path[:, 1].max() > 1.5                      # somebody stands ahead
+    path, _ = behind_a_wide_door((2.25, 1.0, 0.0), [(3.5, 1.05)])
+    assert path[-1, 0] > 3.4                                                                    # the way leads on anyway
