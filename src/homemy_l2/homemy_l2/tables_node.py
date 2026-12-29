@@ -21,7 +21,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from . import faults, stops
 from .edge_node import SURFACE, SURFACE_QOS
 from .faults import Person, Skipped, Trouble
-from .faults_node import at_work
+from .faults_node import at_work, ctrl_c
 from .measure import load, save
 from .robot_model import load_body
 from .stops_node import FOUND_WITHIN, LOCKED, not_yet
@@ -148,7 +148,7 @@ class Ordered(Orders):
     def step(self):
         end = self.now + 0.02
         while (left := end - self.now) > 0:
-            rclpy.spin_once(self.node, timeout_sec=min(left, 0.005))
+            ctrl_c.spin_once(self.node, min(left, 0.005))
         if self.stopping and self.now >= self.stop_at and self.running:
             self._cancel()
         if self.running and not self.closing and self.now - self.status_at > SILENT:
