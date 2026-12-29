@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from homemy_navigation.seen_before import KEPT, SeenBefore
+from homemy_navigation.seen_before import KEPT, REACH, SeenBefore
 
 TABLE = np.stack([np.full(12, 1.0), np.linspace(-0.40, -0.80, 12)], axis=1)       # the rim of a table to the right
 
@@ -20,12 +20,23 @@ def test_the_rim_of_a_table_that_it_has_passed_stays_known():
     memory = SeenBefore()
     driven_past(memory)
     known = memory.out_of_sight((1.4, 0.0, 0.0))
-    assert len(known) >= 10 and all(np.hypot(*(known - p).T).min() < 0.03 for p in TABLE)
+    away = np.hypot(*(TABLE - (1.4, 0.0)).T)
+    assert len(known) >= 4 and all(np.hypot(*(known - p).T).min() < 0.03 for p in TABLE[away < REACH - 0.02])
     for k in range(20, 200, 5):                                                              # it stands there for three minutes
         memory.look(float(k), (1.4, 0.0, 0.0), np.empty((0, 2)))
     assert len(memory.out_of_sight((1.4, 0.0, 0.0))) == len(known)
     memory.look(20.0 + KEPT, (1.4, 0.0, 0.0), np.empty((0, 2)))
     assert len(memory.out_of_sight((1.4, 0.0, 0.0))) == 0
+
+
+def test_what_it_cannot_touch_from_here_does_not_count():
+    """The handle of a door had wandered 10 cm into it while the robot turned round, 0.75 m away, and closed it. The L2 shows it again before the robot
+    gets there (home w4_4, whole software, 2026-12-29)."""
+
+    memory = SeenBefore()
+    driven_past(memory)
+    assert np.hypot(*(memory.out_of_sight((1.4, 0.0, 0.0)) - (1.4, 0.0)).T).max() < REACH
+    assert len(memory.out_of_sight((1.9, 0.0, 0.0))) == 0 and len(memory.out_of_sight((1.35, -0.5, 0.0))) >= 10
 
 
 def test_where_the_l2_can_look_only_what_it_shows_now_counts():

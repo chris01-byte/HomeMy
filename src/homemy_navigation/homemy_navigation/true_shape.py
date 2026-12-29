@@ -32,12 +32,15 @@ CELL, FINE = 0.01, 0.005                # m: places of the robot, and of the thi
 HELD = ZONE_R + 0.003                   # the stop zone of the L2 begins there (way_off.Room.held)
 INSIDE = np.array([(x, y) for x in (-0.22, -0.13, -0.04, 0.04) for y in (-0.15, -0.05, 0.05, 0.15)])     # no pole may stand under the robot
 NEAR = 0.15                             # m from the robot: there it may stand closer to something than it should, and has to get away
-ENOUGH = 0.036                          # m: with so much room a path of the other rules stays as it is
+ENOUGH = 0.036                          # m: with so much room a path of the other rules stays as it is, if no way with KEEPS or a straighter one is found
 TIGHT = 0.033                           # m, instead of KEEPS where nothing else leads on. The motion gate stops the robot at 0.030. Since it takes the
                                         # mean of three scans and of neighbouring beams it lets 3 scans of 4 pass there, before 1 of 14
 ARM_PARTS = (0, 4)                      # of the outline (way_off.PARTS)
 UNIT = 0.017                            # m: price 1, as is a turn by one direction on the spot
-AT_ONCE = 8                             # prices that the search takes together
+NARROW = 60                             # prices from here on: less than KEEPS beside it
+FIRST_STRAIGHT = 3                      # so many times more it costs to turn there than to go on: it looks straight ahead before it goes in,
+RUN_UP = 60                             # and so much more a turn costs on the last 15 cm before: the controller still comes round there
+AT_ONCE = 40                             # prices that the search takes together
 AS_BEFORE = 0.010                       # m less room than when it was found, and a way stays: noise alone does not end it
 STAGE = math.radians(15.0)              # a turn on the spot by more than that is one of its own, less belongs to a curve
 
@@ -133,14 +136,14 @@ def poses_on(path: np.ndarray, robot, length: float) -> tuple:
     return np.array(poses), np.array(where)
 
 
-def where_it_does_not_fit(poses: np.ndarray, far: np.ndarray, things: Things, spare: Optional[np.ndarray] = None) -> Optional[tuple]:
+def where_it_does_not_fit(poses: np.ndarray, far: np.ndarray, things: Things, spare: Optional[np.ndarray] = None, enough: float = ENOUGH) -> Optional[tuple]:
     """(m along the path of the first place where the outline does not fit, of the last one before it fits again for a while), None: it fits.
 
     spare: poses that other rules answer for, such as the measured line through a door."""
 
-    least = np.minimum(things.parts(poses[:1]) - 0.002, ENOUGH + 0.001)
+    least = np.minimum(things.parts(poses[:1]) - 0.002, enough + 0.001)
     near = np.hypot(poses[:, 0] - poses[0, 0], poses[:, 1] - poses[0, 1]) < NEAR
-    fine = np.where(near, things.good(poses, least - 0.001), things.good(poses, np.full_like(least, ENOUGH)))
+    fine = np.where(near, things.good(poses, least - 0.001), things.good(poses, np.full_like(least, enough)))
     if spare is not None:
         fine |= spare
     bad = far[~fine]
@@ -202,7 +205,7 @@ def _price(least: int) -> np.ndarray:
     more = np.maximum(mm - 1000.0 * KEEPS, 0.0)
     price = np.rint(1.0 + 12.0 * np.exp(-more / 15.0) + 2.0 * np.exp(-more / 50.0)).astype(int)
     tight = mm < round(1000.0 * KEEPS)
-    price[tight] = 60 + 5 * (round(1000.0 * KEEPS) - mm[tight]).astype(int)                     # and there in the middle
+    price[tight] = NARROW + 5 * (round(1000.0 * KEEPS) - mm[tight]).astype(int)                     # and there in the middle
     price[mm < least] = 0
     return price
 
@@ -263,10 +266,21 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT) -> Op
     # At least so much it costs from every place to the next goal: so the search goes there first.
     away = np.min([np.hypot(x + i - b, y + j - c) for _, b, c in (ground.node(goal) for goal in goals)], axis=0).ravel()
     left = np.floor(away * 0.9 * CELL / UNIT).astype(np.int32)
+    narrow, soon = (ground.room >= usual) & (ground.room < round(1000.0 * KEEPS)), np.zeros(ground.room.shape, dtype=bool)
+    for n, (a, b) in enumerate(STEPS):                      # is it narrow in one of the next three steps straight on?
+        for k in (1, 2, 3):
+            soon[n] |= np.roll(narrow[n], (-k * a, -k * b), axis=(0, 1))
+    soon = soon.ravel()
+
+    def dearer(nodes: np.ndarray, price_there: np.ndarray) -> np.ndarray:
+        """What a turn costs there on top, where it is narrow or soon will be."""
+
+        return np.where(price_there >= NARROW, FIRST_STRAIGHT * price_there, RUN_UP * soon[nodes])
+
     done, came, mark = np.zeros(room.size, dtype=bool), np.zeros(room.size, dtype=np.int8), np.empty(room.size, dtype=np.int32)
     now, idle = int(left[begin % plane]) // AT_ONCE, 0
     waiting = {now: [(np.array([begin]), np.array([9], dtype=np.int8), np.zeros(1, dtype=np.int32))]}
-    while idle < 200 // AT_ONCE:
+    while idle < 1000 // AT_ONCE:                           # more than the dearest single move costs
         if now not in waiting:
             now, idle = now + 1, idle + 1
             continue
@@ -299,14 +313,14 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT) -> Op
             price_there = np.where(close, price_here[least], price[least])
             free = price_there > 0
             nodes.append((turned + step[to])[free])
-            costs.append((paid + price_there * LONG[to] + (move != 0))[free])
+            costs.append((paid + price_there * LONG[to] + (dearer(turned, price_there) + 1 if move else 0))[free])
             moves.append(np.full(nodes[-1].size, move, dtype=np.int8))
         for move in (3, -3):
             turned = (those + move // 3 * plane) % room.size
             price_there = np.where(near[turned % plane], price_here[room[turned]], price[room[turned]])
             free = price_there > 0
             nodes.append(turned[free])
-            costs.append((paid + price_there)[free])
+            costs.append((paid + price_there + dearer(turned, price_there))[free])
             moves.append(np.full(nodes[-1].size, move, dtype=np.int8))
         nodes, moves, costs = np.concatenate(nodes), np.concatenate(moves), np.concatenate(costs).astype(np.int32)
         fresh = ~done[np.minimum(nodes, room.size - 1)]
@@ -332,20 +346,43 @@ class Ahead(NamedTuple):
     way: Optional[np.ndarray] = None    # poses (x, y, yaw) from the robot to where its path fits again
     keeps: float = KEEPS                # m that stay free beside it on that way
     stuck: Optional[np.ndarray] = None  # the first pose on the path that does not fit, if no way leads past it
-    fits: bool = False                  # the path itself fits
+    fits: bool = False                  # the path itself fits, with KEEPS, or with a little less where no better way leads on
 
 
-def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT, wedged: bool = False) -> Ahead:
+def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
+    """The same way, but where it is narrow in the middle, to a millimetre or two.
+
+    The search knows places one centimetre apart. In a door of 70 cm its way had 3.3 cm on one side and 4.7 on the other. A little noise, and the motion
+    gate held the robot there (home w4_4, whole software, 2026-12-29). Where the robot stands now the way stays."""
+
+    aside = np.arange(-4, 5) * 0.002
+    normal = np.stack([-np.sin(way[:, 2]), np.cos(way[:, 2])], axis=1)
+    moved = np.repeat(way[None], len(aside), axis=0)
+    moved[..., :2] += aside[:, None, None] * normal[None]
+    room = things.parts(moved.reshape(-1, 3)).min(axis=1).reshape(len(aside), len(way))
+    away = np.hypot(*(way[:, :2] - way[0, :2]).T)
+    narrow = (room[4] < KEEPS + 0.006) & (away > 0.05)
+    if not narrow.any():
+        return way
+    best = np.where(narrow, aside[(room - 0.02 * np.abs(aside)[:, None]).argmax(axis=0)], 0.0)
+    best = np.where(narrow, np.convolve(best, np.ones(3), "same") / np.maximum(np.convolve(narrow, np.ones(3), "same"), 1.0), 0.0)
+    middle = way.copy()
+    middle[:, :2] += best[:, None] * normal
+    return middle if things.parts(middle[narrow]).min() >= room[4][narrow].min() else way
+
+
+def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT, wedged: bool = False,
+                wanted: float = KEEPS) -> Ahead:
     """points: what the LiDARs see, in the frame of the path. spare: poses -> truth values, places for which others answer. tight: less than
     TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way). wedged: the path may fit, but where
-    the robot stands it cannot turn to it: a way onto the path, then."""
+    the robot stands it cannot turn to it: a way onto the path, then. wanted: with so much room the path is good enough, and nothing is looked for."""
 
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     points = points[np.hypot(points[:, 0] - robot[0], points[:, 1] - robot[1]) < REACH + 1.0]
     things = Things(points, hands)
     poses, far = poses_on(np.asarray(path, dtype=float), robot, REACH)
     others = np.zeros(len(poses), dtype=bool) if spare is None else spare(poses)
-    bad = where_it_does_not_fit(poses, far, things, others)
+    bad = where_it_does_not_fit(poses, far, things, others, wanted)
     if bad is None or bad[0] > AHEAD:
         if not wedged:
             return Ahead(fits=True)
@@ -363,7 +400,11 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     corners = poses[: goals[-1] + 1, :2]
     way = search(Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands, tight), robot, poses[goals], tight)
     if way is None:
-        return Ahead(stuck=poses[int((far >= bad[0]).argmax())])
+        # A path with a little less room than usual led into a door at a slant, and nobody looked for a better way until the robot stood at the post
+        # (home w4_4, whole software, 2026-12-29). Where there is none, it stays as it is.
+        less = where_it_does_not_fit(poses, far, things, others)
+        return Ahead(fits=True, keeps=ENOUGH) if less is None or less[0] > AHEAD else Ahead(stuck=poses[int((far >= less[0]).argmax())])
+    way = in_the_middle(way, things)
     beside = things.parts(way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) >= NEAR]).min(initial=1.0)
     return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight)
 
