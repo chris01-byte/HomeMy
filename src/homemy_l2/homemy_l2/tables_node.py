@@ -268,4 +268,4 @@ def run(path, only=(), times=None, anew=False, arm="links", person=None, before=
     if guide and guide.near:
         person.tell("\nHomeMY steht noch an der Kante. Nicht drehen: Der nächste Auftrag fährt zuerst gerade zurück.")
     person.tell("\nBericht: python3 -m homemy_l2 fahrt bericht")
-    return 0 if len(results) == len(plan) and all(result is not None and result.good for result in results) else 1
+    return 0 if len(results) == len(plan) and all(result.good if result else visit.extra for visit, result in zip(plan, results)) else 1
