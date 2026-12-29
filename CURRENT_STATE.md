@@ -136,7 +136,7 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 - Global position search: the uniqueness margin (5 % instead of Amadeus' 15 %) and the other thresholds are simulation values, to be confirmed on a real map; rooms that look the same from everywhere stay ambiguous.
 - Motion gate (`contracts/ros/motion-gate.md`, proposed): margins, horizon, and clear time of the reactive protection; an obstacle memory for the blind sectors; the arm side; the link to the PMU motion gate.
 - Whether HomeMy needs a tilt-based scan gate on tile joints; to be measured on the built chassis.
-- App bridge access control and customer network setup before customer use. The laboratory prototype runs without access control by owner decision (2026-11-19).
+- App bridge access control and customer network setup before customer use. The laboratory prototype runs without access control by owner decision (2026-11-19). It is built later, but must not be forgotten (owner, 2026-12-29): since the direction pad, whoever is in the same network can also drive the robot by hand. Proposed: a phone is paired once, and only paired phones give commands.
 - Moving rooms to a new map version after remapping. The app cannot save a second map once rooms exist; the owner accepted this for the prototype (2026-11-19).
 - Measured LiDAR mask sectors and margins for the slotted base ring (L4); the recorded values are CAD predictions.
 - OAK-D-S2 tilt check: the tilt is set by hand (owner decision 2026-11-19), so the camera transform is a calibrated constant. The threshold of the proposed start-up floor-plane check is open.
