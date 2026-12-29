@@ -2646,3 +2646,18 @@ def test_from_the_hall_it_first_goes_in_front_of_the_middle_of_the_door_and_face
         doors.look_beside((x, y, 0.0), handle)
     path = doors.result((x, y, 0.0), scan)
     assert not doors.waiting and doors.passages[0].beside(doors.limits) and path[-1, 0] > 3.5
+
+
+def test_looking_first_it_decides_only_once_between_the_middle_and_where_it_stands():
+    """The way to the middle was just as wide as needed. The noise of the LiDAR opened and shut it every few seconds, the robot turned to and
+    fro, and while it turns no look counts: the order ended after 300 s in front of the bathroom door (calculated, invented home 12)."""
+
+    scan, _ = with_a_leaf(0.68, 1)
+    doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), (1.05, 0.62, 0.0)
+    doors.set_path(resample([robot[:2], (1.35, 1.0), (5.5, 1.0)], 0.05))
+    for _ in range(3):
+        doors.look(robot, scan)
+    [p], needs = doors.passages, doors.limits.half_width + doors.limits.margin
+    goes = lambda behind: np.ptp(doors._look_first(p, robot, np.array([(robot[0] - behind, robot[1])])), axis=0).max() > 0.2      # noqa: E731
+    assert goes(needs + 0.01) and goes(needs + 0.01)
+    assert not goes(needs - 0.01) and not goes(needs + 0.01) and not goes(0.60)

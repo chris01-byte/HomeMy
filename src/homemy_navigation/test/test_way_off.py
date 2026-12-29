@@ -196,7 +196,9 @@ def test_right_beside_a_wall_it_creeps_although_the_way_on_is_free():
     for away, creeps in ((0.358, True), (0.380, False)):
         doors, robot = in_a_room(), (0.0, away, 0.0)
         doors.set_path(ahead(robot), robot[:2])
-        assert np.array_equal(doors.result(robot, WALL), ahead(robot)) and doors.precise is creeps and not doors.inside
+        told = doors.result(robot, WALL)
+        assert (told[:, 1] >= ahead(robot)[:len(told), 1] - 1e-9).all() and np.allclose(told[-1], ahead(robot)[-1])          # rather further away
+        assert doors.precise is creeps and not doors.inside
         assert doors.side_margin(robot) is None and doors.margin_to_tell(robot) == (0.03 if creeps else None)
         assert doors.margin_to_tell(robot, back=True) == 0.03               # 0.05 m/s as well
 
@@ -229,7 +231,7 @@ def test_somebody_in_front_of_it_is_waited_for():
     assert not doors.clear                                                  # so it does not go back for that person either
     assert np.array_equal(doors.result(robot, feet + (1.0, 0.0)), path) and not doors.clear             # nothing beside it at all
     beside = wall((-0.5, 0.355), (0.5, 0.355))
-    assert np.array_equal(doors.result(robot, beside), path) and doors.clear and doors.creeps
+    assert np.allclose(doors.result(robot, beside)[:6], path[:6], atol=0.004) and doors.clear and doors.creeps
     assert np.array_equal(doors.result(robot, np.vstack([beside, feet])), path) and not doors.clear and doors.creeps
 
 

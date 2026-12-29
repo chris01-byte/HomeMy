@@ -215,7 +215,7 @@ def test_without_a_door_the_message_is_not_touched(node):
     node.map = grid()
     node.map.data = [0] * len(node.map.data)
     stand(node, 0.8, 0.86)
-    node.scan = scan(node, 0.8, 0.86)
+    node.scan = scan(node, 0.8, 0.86, half=0.60)                            # and nothing stands so near that the path would move away from it
     path, status = ask(node, planned())
     assert path == planned() and (status is None or status["reason"] == "")
 
@@ -926,3 +926,29 @@ def test_a_hand_that_carries_changes_the_outline_everywhere(node):
     assert node.doors.limits.hands
     node._on_hands(Bool(data=False))
     assert max(p.x for p in told[-1].points) == pytest.approx(0.1094)
+
+
+def test_a_narrow_place_that_it_leaves_alone_is_told_the_planner_asked_anew_and_open_again_after_the_drive(node, monkeypatch):
+    """Another way is not much longer (another_way.py). The costmap knows of the closed place only a moment later: until then it goes on."""
+
+    clock, told, plans = [500.0], [], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.shut_pub = type("Shut", (), {"publish": staticmethod(told.append)})()
+    node.plan_pub = type("Plan", (), {"publish": staticmethod(lambda message: plans.append(message.data))})()
+    node.map = grid()
+    stand(node, 0.8, 0.96)
+    monkeypatch.setattr("homemy_navigation.door_path.length_of_the_way", lambda walls, cell, here, goal, closed=(): 4.0 + 1.5 * len(closed))
+    for second in range(4):
+        node.scan = scan(node, 0.8, 0.96, half=0.34)
+        ask(node, planned())
+        clock[0] += 1.0
+    [message] = told
+    assert message.header.frame_id == "map" and [p.x for p in message.polygon.points] == pytest.approx([DOOR_X - 0.05] * 2, abs=0.03)
+    assert sorted(p.y for p in message.polygon.points) == pytest.approx([DOOR_Y + OFF - 0.39, DOOR_Y + OFF + 0.39], abs=0.03)
+    assert plans.count("anew") == 1 and plans[0] != "anew"
+    node._open_again()
+    assert len(told) == 1                                                   # it still asks: the drive goes on
+    clock[0] += 7.0
+    node._open_again()
+    node._open_again()
+    assert len(told) == 2 and list(told[-1].polygon.points) == [] and node.doors.shut == []

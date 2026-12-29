@@ -120,3 +120,16 @@ def test_what_it_cannot_see_is_not_gone(gone, why):
 def test_far_away_it_says_nothing(gone):
     looks(gone, HALL, 0.55, BOX[1] - Config.far - 0.1, times=30)
     assert not gone.gone.any()
+
+
+def test_a_narrow_place_that_is_left_alone_counts_as_a_wall_until_it_is_open_again(gone):
+    before = gone.grid.copy()
+    assert gone.update() is None and not gone.told
+    line = ((1.0, 1.0), (1.0, 1.6))
+    assert gone.close([line]) and not gone.close([line]) and gone.told
+    column, row, cells = gone.update()
+    at = lambda x, y: tuple(np.floor((np.array([y, x]) - gone.origin[::-1]) / gone.resolution).astype(int) - (row, column))          # noqa: E731
+    assert all(cells[at(1.0, y)] == 100 for y in (1.02, 1.3, 1.58)) and len(gone.walls()) >= len(gone.cells) + 12
+    assert gone.close([])
+    column, row, cells = gone.update()                                      # told once more, for the others still have it closed
+    assert (cells == before[row:row + cells.shape[0], column:column + cells.shape[1]]).all() and len(gone.walls()) == len(gone.cells)

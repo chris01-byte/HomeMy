@@ -39,7 +39,7 @@ So HomeMy is no wider than with hanging arms, and turns in the same circle. **No
 
 Simulation and calculation only, no real arm and no real object.
 
-- **Drives in two invented homes, by calculation, a hand ahead on both sides:** 30 of 30 arrived at the first attempt, no touch, never nearer than 2.3 cm. With hanging arms it is the same.
+- **Drives in 100 invented homes, by calculation, a hand ahead on both sides:** 294 of 300 arrived, with hanging arms 293. The six that did not, and the only touch, had other reasons ([another way round](2026-12-29-another-way-round.md)); since then they arrive.
 - **100 random narrow doors of 68 and 70 cm:** 99 driven through without a touch, one waits in front; with hanging arms 100.
 - **Shocks at the object:** 2.3 m/s² at a hard stop of the motion gate and on the edge of a carpet, 8 m/s² at an emergency stop. The arm's own simulation holds the object with the usual 20 N up to six times that, and does not hold it when the friction is 0.2 instead of the assumed 0.6: a wet or greasy glass can slip.
 - **Power failure:** the hand sinks by 19 cm, touches neither the robot nor the floor, and the gripper keeps the object.

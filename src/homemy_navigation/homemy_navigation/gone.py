@@ -51,6 +51,8 @@ class Gone:
         self.need = np.ones(len(self.cells), dtype=np.int16)            # so many times the usual looks
         self.gone = np.zeros(len(self.cells), dtype=bool)
         self.ever = np.zeros(len(self.cells), dtype=bool)               # told to the others at some time
+        self.closed = np.zeros(self.grid.shape, dtype=bool)             # places that the robot leaves alone for now (close) ...
+        self.ever_closed = self.closed.copy()                           # ... or did at some time
 
     def look(self, eye, angle_min: float, step: float, ranges: np.ndarray) -> bool:
         """One scan from a position that is sure. eye: x, y of the LiDAR on the map, angle_min: direction of the first beam on the map.
@@ -120,13 +122,44 @@ class Gone:
                 mark[so_far[:, 1] + reach + dy, so_far[:, 0] + reach + dx] = True
         return mark[self.rows[at] + reach, self.columns[at] + reach]
 
+    def close(self, lines) -> bool:
+        """lines: ((x, y), (x, y)) across places that the robot leaves alone for now, because another way leads there (door_path.py). For whoever
+        plans a way they count as walls, until this is called without them. Has anything changed?"""
+
+        closed = np.zeros_like(self.closed)
+        for a, b in lines:
+            a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+            points = a + np.linspace(0.0, 1.0, int(2 * math.dist(a, b) / self.resolution) + 2)[:, None] * (b - a)
+            i = np.floor((points - self.origin) / self.resolution).astype(int)
+            i = i[((i >= 0) & (i < (self.width, self.height))).all(axis=1)]
+            closed[i[:, 1], i[:, 0]] = True
+        changed = bool((closed != self.closed).any())
+        self.closed, self.ever_closed = closed, self.ever_closed | closed
+        return changed
+
+    @property
+    def told(self) -> bool:
+        """There is something to tell, or was."""
+
+        return bool(self.ever.any() or self.ever_closed.any())
+
+    def walls(self) -> np.ndarray:
+        """The middle of every cell that counts as occupied now."""
+
+        rows, columns = np.nonzero(self.closed)
+        return np.vstack([self.cells[~self.gone], self.origin + (np.stack([columns, rows], axis=1) + 0.5) * self.resolution])
+
     def update(self) -> Optional[tuple]:
-        """(column, row, cells): the piece of the map around all that is gone, or was for a while, with that free. None if nothing ever was."""
+        """(column, row, cells): the piece of the map around all that is gone or closed, or was for a while, as it counts now. None if nothing
+        ever was."""
 
         self.ever |= self.gone
-        if not self.ever.any():
+        if not self.told:
             return None
-        top, left = int(self.rows[self.ever].min()), int(self.columns[self.ever].min())
-        piece = self.grid[top:int(self.rows[self.ever].max()) + 1, left:int(self.columns[self.ever].max()) + 1].copy()
+        rows, columns = np.nonzero(self.ever_closed)
+        rows, columns = np.r_[rows, self.rows[self.ever]], np.r_[columns, self.columns[self.ever]]
+        top, left = int(rows.min()), int(columns.min())
+        piece = self.grid[top:int(rows.max()) + 1, left:int(columns.max()) + 1].copy()
         piece[self.rows[self.gone] - top, self.columns[self.gone] - left] = 0
+        piece[self.closed[top:top + piece.shape[0], left:left + piece.shape[1]]] = 100
         return left, top, piece

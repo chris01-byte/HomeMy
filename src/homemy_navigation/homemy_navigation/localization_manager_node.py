@@ -56,7 +56,7 @@ from typing import Callable, Deque, Optional, Tuple
 
 import numpy as np
 import rclpy
-from geometry_msgs.msg import PoseWithCovarianceStamped
+from geometry_msgs.msg import PolygonStamped, PoseWithCovarianceStamped
 from lifecycle_msgs.msg import State, Transition
 from lifecycle_msgs.srv import ChangeState, GetState
 from map_msgs.msg import OccupancyGridUpdate
@@ -314,6 +314,8 @@ class LocalizationManager(Node):
         self.create_subscription(Bool, str(value("new_map_topic")), self._on_mapping_active, LATCHED)
         self.create_subscription(String, str(value("map_status_topic")), self._on_map_status, LATCHED)
         self.create_subscription(OccupancyGrid, str(value("map_topic")), self._on_map, LATCHED)
+        self.shut: list = []                            # lines across narrow places that door_path leaves alone in this drive
+        self.create_subscription(PolygonStamped, "/homemy/door_path/shut", self._on_shut, LATCHED)
         self.create_subscription(PoseWithCovarianceStamped, str(value("amcl_pose_topic")), self._on_amcl_pose, 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, 10)
@@ -358,6 +360,7 @@ class LocalizationManager(Node):
                                             (info.origin.position.x, info.origin.position.y), self.agreement_radius_m)
                 self.gone = Gone(self.latest_map.data, info.width, info.height, info.resolution, (info.origin.position.x, info.origin.position.y))
                 self.index_frame = self.latest_map.header.frame_id or self.map_frame
+                self.gone.close(self.shut)
             except ValueError as error:
                 self.get_logger().error(f"Map unusable for the localization check: {error}")
                 self.latest_map = None
@@ -581,10 +584,18 @@ class LocalizationManager(Node):
             if self.gone.look((t.x, t.y), message.angle_min + yaw, message.angle_increment, np.where(valid, ranges, np.nan)):
                 self._tell_gone(now, True)
 
+    def _on_shut(self, message: PolygonStamped) -> None:
+        """door_path leaves these narrow places alone, because another way leads there. Without any: all are open again."""
+
+        points = [(p.x, p.y) for p in message.polygon.points]
+        self.shut = list(zip(points[::2], points[1::2]))
+        if self.gone is not None and self.gone.close(self.shut):
+            self._tell_gone(time.monotonic(), True)
+
     def _tell_gone(self, now: float, changed: bool = False) -> None:
         """To the costmap and to door_path, and again every few seconds: who has just started knows only the saved map."""
 
-        if self.gone is None or not changed and (now - self.gone_told_at < 5.0 or not self.gone.ever.any()):
+        if self.gone is None or not changed and (now - self.gone_told_at < 5.0 or not self.gone.told):
             return
         self.gone_told_at, (column, row, cells) = now, self.gone.update()
         if (many := int(self.gone.gone.sum())) >= self.gone_logged + 10:
