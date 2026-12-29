@@ -16,6 +16,7 @@ from .frames import SCAN_HEIGHT, Pose, rpy
 from .governor import Governor
 from .latch import Latch, close_by, in_the_way
 from .obstacles import ObstacleFilter
+from .robot_model import leaning
 from .scan import PlaneMemory, Scan
 from .shapes import Shape, Solids
 from .sim import CALIBRATION, SimulatedL2
@@ -216,23 +217,25 @@ class VirtualRobot:
     scanner: with the STL-27L in the base; without it nobody sees the rear.
     drift: errors of the odometry, share of the way and share of every turn.
     door: (from, to) in m; between these x door_path would say that the robot is on the measured line of a narrow door.
+    hands: the motion gate would say that its outline has a hand ahead of each arm.
     mute: {"clouds", "arms", "monitor", "door", "scan" or "odometry" (for the filter): ((from, to), ...)} in seconds, for
     faults inside the computer.
     """
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
-                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, door=None,
+                 latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, door=None, hands=False,
                  drift=(0.0, 0.0), **sensor):
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
         self.x, self.y, self.yaw, self.now = x, 0.0, 0.0, 0.0
         self.drift, self.believed = drift, (x, 0.0, 0.0)
         mounted = Pose.mounted()
+        self.standing = {}
         self.move_arms(angles, holding, held)
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
         self.scanner, self.scans = Scanner(seed=sensor.get("seed", 0)) if scanner else None, deque()
-        self.next_scan, self.plane, self.door = SCAN_TIME, PlaneMemory(), door
+        self.next_scan, self.plane, self.door, self.hands = SCAN_TIME, PlaneMemory(), door, hands
         self.monitor, self.latch, self.mute = Monitor(), Latch(limits), mute or {}
         self.governor = Governor() if governor else None
         self.drivetrain = drivetrain or Drivetrain()
@@ -243,13 +246,18 @@ class VirtualRobot:
         self.on_scan = None                         # called with (scan, position) of every scan
 
     def move_arms(self, angles, holding=(), held=None):
-        """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost."""
+        """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost.
+
+        What an arm holds stands upright when it appears in the gripper, and leans with it from then on.
+        """
         robot, mounted, self.angles, self.holding, self.arms_since = self.robot, Pose.mounted(), angles, holding, self.now
+        self.standing = {name: self.standing[name] if name in self.standing else robot.up_in_the_gripper(angles[name]) for name in holding}
         self.shapes = robot.moving(angles, self.lowered)
         for name in holding:
             mount = robot.body.arms[name]
             foot = mount.foot - np.array([0, 0, self.lowered])
-            self.shapes.append(robot.arm.at(angles[name], foot, mount.mirrored, {robot.held.link: held or bottle()})[-1])
+            upright = {robot.held.link: leaning(held or bottle(), self.standing[name])}
+            self.shapes.append(robot.arm.at(angles[name], foot, mount.mirrored, upright)[-1])
         scan_point = mounted.position + SCAN_HEIGHT * mounted.rotation[:, 2]
         # The body model has a generous box around the L2. It would blind the L2 and touch things too early.
         fixed = [s for s in robot.fixed() if not s.inside(scan_point[None])[0]]
@@ -326,7 +334,7 @@ class VirtualRobot:
                     where = self._known(cloud.stamp)
                     in_a_door = self.door is not None and self.door[0] < self.x < self.door[1] and not self._silent("door")
                     result = self.filter.process(points, self.angles, self.lowered, self.holding, cloud.stamp, where,
-                                                 self.plane.around(where, cloud.stamp), in_a_door)
+                                                 self.plane.around(where, cloud.stamp), in_a_door, False, self.hands)
                     if self.on_surroundings:
                         self.on_surroundings(cloud.stamp, result.surroundings, where)
                     if result.floor_sure:

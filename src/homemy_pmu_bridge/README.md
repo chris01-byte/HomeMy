@@ -13,6 +13,8 @@ Verbindet die Robotersoftware mit dem PMU-Dienst `../homemy_pmu_service` über d
 
 **Ein:** `/homemy/lifecycle/state` (Zustand des Roboters, mindestens 5-mal je Sekunde), `/homemy/motion_flags` (keine Bewegung, Arme abgelegt, Antriebe aus). Bleibt der Zustand 0,5 s aus, meldet der Knoten das weiter (`SILENT`): Bei freigegebenen Antrieben werden erst die Arme abgelegt, dann sperrt die PMU. Den Zustand liefert der Lebenszyklus-Manager `../homemy_boot_manager`; mit ihm läuft der Knoten mit `take_over_shutdown:=true`. Ohne Manager: Parameter `fixed_lifecycle_state:=SELF_TEST` (Antriebe bleiben gesperrt).
 
+Meldet der Dienst, dass die PMU nur der Dummy ist, hört der Knoten außerdem auf `/homemy/drivebase/state_json`: Waren die Motoren ohne Strom, zählt das als Not-Halt ([Anleitung](../../docs/runbooks/pmu-dummy.md)). `/pmu/status` trägt dann `dummy` = `true`.
+
 **Aus:** `/pmu/battery` (Spannung, Strom, Ladezustand), `/pmu/status` und `/diagnostics` (Zustand, Sperrgründe, Bitten an Linux wie „zur Ladestation“), `/pmu/events` (jede Meldung der PMU), `/homemy/safety/estop` (Not-Halt-Schleife an J22 offen, also gedrückt oder unterbrochen). Schweigt die PMU oder hängt ihr Dienst, schweigt auch diese Meldung nach 1 s, und die Bewegungsfreigabe schließt. `/pmu/status` enthält außerdem `estop_seq`, die Protokollnummer des letzten Not-Halts: Daran erkennt die Fahr-Software auch hinterher und nach Neustarts, ob einer dazwischenkam (`contracts/ros/pmu-linux.md`). Dienste: `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/fault_acknowledge`, `/pmu/shutdown`; die Antwort enthält die Begründung der PMU, z. B. „abgelehnt: Einstellungssatz ungültig“.
 
 ## Bauen und starten

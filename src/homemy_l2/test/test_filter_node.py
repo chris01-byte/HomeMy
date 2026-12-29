@@ -18,7 +18,7 @@ try:
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
     from sensor_msgs.msg import JointState, LaserScan, PointCloud2
-    from std_msgs.msg import Float32, Header, String
+    from std_msgs.msg import Bool, Float32, Header, String
     from tf2_msgs.msg import TFMessage
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 except ImportError:
@@ -273,6 +273,21 @@ def test_forgets_what_it_remembers_when_somebody_may_have_moved_the_robot(setup,
     s.moved.publish(Header(frame_id=word))
     s.spin(0.3)
     assert forgotten == [True] and s.filter.plane is not known
+
+
+def test_knows_from_the_motion_gate_whether_its_outline_has_a_hand_ahead(setup, monkeypatch):
+    """The gate says it once, and again when it changes. Until then its outline has hanging arms."""
+    s, told = setup(with_arms=False, lift__topic=""), []
+    process = s.filter.filter.process
+    monkeypatch.setattr(s.filter.filter, "process", lambda *args: told.append(args[-1]) or process(*args))
+    s.spin(0.5)
+    gate = s.node.create_publisher(Bool, "/homemy/motion_gate/hands_ahead", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+    for word in (True, False):
+        assert told and set(told) == {not word}
+        gate.publish(Bool(data=word))
+        s.spin(0.4)
+        told.clear()
+        s.spin(0.4)
 
 
 def test_missing_odometry_is_reported(setup):

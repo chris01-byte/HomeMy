@@ -53,6 +53,7 @@ Unix socket `/run/homemy/pmu.sock` (mode 0660, directory of the service account;
 | `{"op": "arms_free", "free": true}` from the arms, forwarded by `pmu_bridge` ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)) at least every 0.5 s | none; `hold` in the status |
 | `{"op": "command", "id": n, "command": C, "source": "ros"}` | `{"op": "reply", "id": n, "ok": true, "result": {...}}` |
 | `{"op": "subscribe"}` | `{"op": "status", ...}` every 0.2 s and when `hold` or `drive_power` changes (same content as the service page), `{"op": "event", ...}` per PMU event |
+| `{"op": "motors_had_no_power"}` from `pmu_bridge`, only with the dummy (below) | none; an error from a real PMU |
 | `{"op": "shutdown_takeover"}` | none; the robot software handles a PMU shutdown request itself. Valid for 10 s, repeated every 2 s, sent only while the lifecycle manager is alive |
 | anything invalid | `{"op": "error", "id": n, "error": text}` |
 
@@ -78,13 +79,23 @@ Compare for equality only. The service reads the number from the log of the PMU,
 | `/homemy/motion_flags` (in) | `std_msgs/UInt8` | bit 0 no motion requested, bit 1 arms parked, bit 2 drives off |
 | `/arm/frei` (in); with a second arm one topic each: parameter `arms_free_topics` | `std_msgs/Bool`, 10 Hz | every arm has clearance ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)) |
 | `/pmu/battery` | `sensor_msgs/BatteryState`, 5 Hz | voltage, current (ROS sign: negative while discharging; charge minus discharge), percentage (NaN while the capacity is not learned), charging status, design capacity 17.5 Ah |
-| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits`, `uv_stage`, `temp_stage`, `current_stage`, `motion_bus_v`, `estop_seq` (above), `drive_power` and `hold` ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)). Who carries out which request: `motion-control.md` |
+| `/pmu/status` | `diagnostic_msgs/DiagnosticStatus`, 5 Hz | level (OK, WARN with an inhibit or a warning stage, ERROR with FAULT, STALE without PMU), PMU and motion state, inhibit reasons, requests to Linux and stages as German text, last enable source; machine-readable keys `pmu_state`, `motion_state`, `pmu_fault_active`, `request_codes` (PARK_ARMS, DRIVES_OFF, GO_TO_DOCK, SHUTDOWN_PENDING, REDUCE_LOAD, CHARGING), `inhibit_bits`, `uv_stage`, `temp_stage`, `current_stage`, `motion_bus_v`, `estop_seq` (above), `drive_power` and `hold` ([`pmu-arms-hold.md`](../hardware/pmu-arms-hold.md)), `dummy` (`true`: see below). Who carries out which request: `motion-control.md` |
 | `/diagnostics` | `diagnostic_msgs/DiagnosticArray`, 1 Hz | the same as "homemy: PMU" |
 | `/homemy/safety/estop` | `std_msgs/Bool`, 5 Hz | true while the emergency-stop loop at J22 is open, that is pressed or broken (inhibit bit 5). Sent only while the PMU answers and its service delivers a status younger than 1 s; otherwise nothing is sent and the motion gate closes (`motion-gate.md`). Information only: the loop itself locks motion in hardware |
 | `/pmu/events` | `diagnostic_msgs/DiagnosticStatus` | one per PMU event: name "PMU 0xCODE NAME", German text, value |
 | `/pmu/motion_enable`, `/pmu/motion_stop_planned`, `/pmu/motion_stop_now`, `/pmu/drive_stop_now` (only wheels and lift), `/pmu/fault_acknowledge`, `/pmu/shutdown` | `std_srvs/Trigger` | success and the PMU's answer as text, e.g. "abgelehnt: Einstellungssatz ungültig" |
 
 Standard message types for now; dedicated `homemy_interfaces` messages replace them once that package exists.
+
+## The Dummy on a Robot Without a PMU
+
+Owner request of 2026-12-29 ([decision](../../docs/decisions/2026-12-29-pmu-dummy.md), [runbook](../../docs/runbooks/pmu-dummy.md)). The PMU service runs with `--dummy` against the simulated PMU on the same computer; `pmu_dummy.launch.py` of `homemy_pmu_dummy` starts both with `pmu_bridge` and the lifecycle manager. Everything in this contract holds, except:
+
+- **Nothing is switched or measured.** `motion_state`, `drive_power`, `hold`, voltages and currents describe the simulated board. LOCKED does not mean that the motors have no power. `/pmu/status` carries `dummy` = `true`, `/pmu/battery` the location "dummy, not measured", and the page a red notice. Whoever acts on the power of the motors has to look at `dummy`.
+- **Emergency stop:** only the switch of the robot takes the power from the motors, and it tells nobody. `pmu_bridge` hears from the drive (`motors_on_since` in `/homemy/drivebase/state_json`, first value ignored as in `motion-gate.md`, rule 6) that they were without power, and the dummy then opens its emergency-stop loop for 1 s: motion LOCKED, `/homemy/safety/estop` true, another `estop_seq`. Until the motors are back the software knows only that the drive does not answer.
+- **Setting up:** a new dummy saves its start values and acknowledges the missing parameter set by itself. The real PMU leaves that to a person.
+- **A dead computer** takes the dummy with it: no motion lock, no switch-off after `linux_lost_poweroff_min`. A person stands at the emergency stop.
+- **Shutdown:** the launch file leaves the computer on unless it is started with `poweroff:=true`.
 
 ## Shutdown and Restart
 
@@ -97,6 +108,8 @@ Standard message types for now; dedicated `homemy_interfaces` messages replace t
 ## Validation
 
 `src/homemy_pmu_service/test/test_local_api.py` (lifecycle state, commands and sources, refused commands, invalid input, FAULT within 1.5 s after the reports stop, poweroff on request and takeover, POWEROFF_READY switches the PMU off), `src/homemy_pmu_bridge/test` (conversions; chain simulated PMU → service → ROS node → ROS participant: battery state, refused and accepted enable via ROS, stop, FAULT when the lifecycle state stops), firmware `test_app.c` (switch-off after 10 min without heartbeat, a one-minute gap is tolerated). Not tested: systemd units, real CAN, ROS on the robot computer.
+
+The dummy: `test_local_api.py` (setting up, the word of the drive, refused by a real PMU) and `src/homemy_pmu_dummy/test` (real drive driver and motion gate, simulated motors).
 
 ## Rollback
 

@@ -152,6 +152,9 @@ function render(s) {
   document.body.classList.remove("stale");
   $("#relogin").classList.toggle("hidden", s.login !== false);
   $("#simBadge").classList.toggle("hidden", !s.simulation);
+  $("#simBadge").textContent = s.dummy ? "PMU-Dummy" : "Simulation";
+  $("#dummyBanner").classList.toggle("hidden", !s.dummy);
+  $("#simLinux").classList.toggle("hidden", (s.linux || {}).source === "api");       // the robot software reports it itself
   $("#simTab").classList.toggle("hidden", !s.simulation);
   $("#conn").textContent = s.link_error ? s.link_error : "PMU verbunden";
   $("#conn").className = "chip " + (s.link_error ? "bad" : "ok");
@@ -159,7 +162,7 @@ function render(s) {
   if (st) {
     motionState = st.motion_state;
     $("#pmuState").textContent = st.pmu_state_text;
-    $("#motionState").textContent = st.motion_text;
+    $("#motionState").textContent = st.motion_text + (s.dummy ? " (nur Software)" : "");
     $("#motionState").className = "big " + (st.motion_state === 3 ? "ok-text" : "");
     $("#led").textContent = "LED: " + st.led_text;
     $("#led").className = "chip led led-" + st.led_name;
@@ -175,7 +178,8 @@ function render(s) {
     $("#unsaved").classList.toggle("hidden", !st.unsaved);
   }
   const m = s.meas || {};
-  $("#meas").replaceChildren(...MEAS.filter(([k]) => k in m).map(([k, label, d, unit]) => {
+  // The dummy has no idea whether the motors have power, and 0 V would look as if they had none.
+  $("#meas").replaceChildren(...MEAS.filter(([k]) => k in m && !(s.dummy && ["motion_v", "drive_v"].includes(k))).map(([k, label, d, unit]) => {
     const c = document.createElement("div");
     c.className = "card tile";
     const a = document.createElement("div"); a.className = "muted"; a.textContent = label;
@@ -195,7 +199,7 @@ function render(s) {
     li($("#outputs"), Object.entries(s.io.outputs).map(([k, v]) => `${v ? "1" : "0"}  ${k}`)
       .concat([`Chopper aktiv ${s.io.chop_on_ms} ms`, `Chopper-Einschaltungen ${s.io.chop_switch_ons}`]), "–");
   }
-  $("#power").textContent = `Räder und Lift: ${{ on: "Strom an", off: "Strom aus" }[s.drive_power] || "nicht bekannt"}. ` +
+  $("#power").textContent = s.dummy ? "Strom gibt und nimmt nur der Not-Halt-Schalter am Roboter." : `Räder und Lift: ${{ on: "Strom an", off: "Strom aus" }[s.drive_power] || "nicht bekannt"}. ` +
     ({ covered: "Fällt der Rechner aus, gehen nur sie aus, und die Arme halten.",
       holding: `Der Rechner war stumm. Die Arme halten noch höchstens ${Math.ceil((s.hold_left_s || 0) / 60)} min und werden abgelegt.` }[s.hold] || "");
   const le = s.last_motion_enable;

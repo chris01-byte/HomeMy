@@ -6,7 +6,7 @@ from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2 import robot_model
 from homemy_l2.frames import Pose, quaternion_wxyz, rpy
-from homemy_l2.robot_model import ArmModel, RobotModel, load_body
+from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.shapes import Shape
 
 HANGING = {"shoulder": 0.0, "elbow": 0.0}
@@ -52,6 +52,28 @@ def test_mirrored_arm_is_the_mirror_image():
     for one, other in zip(arm.at(angles, np.zeros(3)), arm.at(angles, np.zeros(3), mirrored=True)):
         assert np.linalg.det(other.rotation) == pytest.approx(1.0)
         assert (one.inside(points) == other.inside(points * [1, -1, 1])).all()
+
+
+@pytest.mark.parametrize("pointed_down", [0, 20, 40, 90])
+def test_an_object_gripped_from_above_leans_in_the_gripper_and_is_carried_upright(pointed_down):
+    """x of the grasp point points up while the gripper is level. The elbow of the test arm stands for the wrist."""
+    robot = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF), HeldObject(link="tip"))
+    gripped, level = ({"shoulder": 0.0, "elbow": math.pi / 2 - math.radians(down)} for down in (pointed_down, 0))
+    up = robot.up_in_the_gripper(gripped)
+    assert math.degrees(math.acos(min(1.0, up[0]))) == pytest.approx(pointed_down, abs=0.01)
+
+    def room(angles, holding):
+        [box] = [s for s in robot.moving({name: angles for name in robot.arms}, 0.0, holding) if s.size[0] == pytest.approx(0.33)]
+        return box
+
+    for name in robot.arms:
+        there = room(gripped, {name: up})
+        assert abs(there.rotation[2, 0]) == pytest.approx(1.0) and np.linalg.det(there.rotation) == pytest.approx(1.0)
+        foot = robot.arm.at(gripped, robot.body.arms[name].foot)[-1]                        # the lower arm; the tip is 0.15 m further
+        tip = foot.centre - 0.15 * foot.rotation[:, 2]
+        assert there.centre == pytest.approx(tip + [0, 0, 0.085])                           # 8 cm below the grasp point to 25 above
+        assert abs(room(level, {name: up}).rotation[2, 0]) == pytest.approx(math.cos(math.radians(pointed_down)))      # it tilts with the hand
+    assert room(gripped, ["rechts"]).rotation[:, 0] == pytest.approx(room(gripped, {"rechts": (1.0, 0.0, 0.0)}).rotation[:, 0])
 
 
 def test_unsupported_urdf_is_refused():

@@ -3,6 +3,7 @@
 On Linux only this process sends the Linux -> PMU messages (contracts/hardware/pmu-can-interface.md, "Security").
 """
 import collections
+import contextlib
 import hashlib
 import logging
 import os
@@ -24,8 +25,9 @@ SILENT = "SILENT"            # reported by pmu_bridge: it lives, but the lifecyc
 ARMS_FIRST_S = 32.0          # the PMU itself ends the stop after arms_park_max_ms (20 s, at most 30 s); this only if it does not
 BRIDGE_BACK_S = 4.0          # without pmu_bridge nobody hears "lay down the arms": time for systemd to start it again
 PMU_GAP_S = 1.0              # a status after a longer silence: the PMU may have started again or logged something unheard
+LOOP_OPEN_S = 1.0            # dummy: so long the emergency-stop loop counts as open after an emergency stop nobody has told it
 ARMS_FREE_S = 0.5            # "arms free" (contracts/hardware/pmu-arms-hold.md) older than this counts as "not free"
-PERMIT_LOOP = 5              # inhibit bit and motion states (contracts/hardware/pmu-can-interface.md)
+PERMIT_LOOP, PARAM_SET_INVALID = 5, 11         # inhibit bits and motion states (contracts/hardware/pmu-can-interface.md)
 LOCKED, ENABLED, STOPPING_PLANNED, ARMS_ONLY = 0, 3, 4, 6
 READY_STATES = [P.LIFECYCLE.index(s) for s in ("READY", "READY_LIMITED", "OPERATING")]
 START_STATES = [P.LIFECYCLE.index(s) for s in ("BOOTING", "SELF_TEST")]
@@ -116,12 +118,13 @@ class SocketCanTransport:
 
 
 class PmuBridge:
-    def __init__(self, transport, linux_state="READY", send_heartbeat=True, linux_source="fixed"):
+    def __init__(self, transport, linux_state="READY", send_heartbeat=True, linux_source="fixed", dummy=False):
         """linux_source "fixed": the heartbeat carries linux_state (bench, simulation) and, on a real bus, no flags:
         only the robot software knows whether the arms are parked. "api": it carries the state the robot software
         reports over the local interface; before the first report SELF_TEST, after a report older than API_STALE_S
-        FAULT, with motion enabled only once the arms are down (contracts/ros/pmu-linux.md)."""
-        self.t = transport
+        FAULT, with motion enabled only once the arms are down (contracts/ros/pmu-linux.md).
+        dummy: the simulated PMU stands in for the board on a real robot (docs/runbooks/pmu-dummy.md)."""
+        self.t, self.dummy = transport, dummy
         self.linux_source = linux_source
         self.api_state, self.api_flags, self.api_time, self.api_seen = P.LIFECYCLE.index("SELF_TEST"), 0, 0.0, False
         self.api_reporter, self.api_free_from = None, 0.0
@@ -302,6 +305,41 @@ class PmuBridge:
         with self.cv:
             self.cv.wait_for(lambda: self.news != seen, timeout)
             return self.news
+
+    # ---- the dummy on a real robot (docs/runbooks/pmu-dummy.md) ------------------------------------------------
+    def commission(self):
+        """A new PMU stays locked until a person has looked at its settings and saved them. The dummy protects nothing, so there is
+        nothing to look at."""
+        threading.Thread(target=self._guard, args=(self._commission_loop,), daemon=True).start()
+
+    def _commission_loop(self):
+        while self.running:
+            time.sleep(0.5)
+            if self.status is None or PARAM_SET_INVALID not in self.status["inhibit_bits"]:
+                continue
+            try:
+                self.param("SAVE_ALL")
+                self.command("FAULT_ACKNOWLEDGE", source="dummy, Startwerte gespeichert")
+            except (TimeoutError, RuntimeError) as e:
+                log.info("Dummy noch nicht eingerichtet: %s", e)
+
+    def api_motors_had_no_power(self):
+        """Without the board the emergency-stop switch takes the power from the motors and tells nobody. The drive program notices it
+        when they have power again. To the dummy it is what the board would have seen: the loop was open. Motion is locked."""
+        if not self.dummy:
+            raise ValueError("nur mit dem PMU-Dummy: die echte PMU sieht den Not-Halt selbst")
+
+        def open_the_loop():
+            try:
+                self.t.sim_control("permit 0")
+                time.sleep(LOOP_OPEN_S)
+            except OSError as e:
+                log.error("Der Dummy hat vom Not-Halt nichts gehört: %s", e)
+            finally:
+                with contextlib.suppress(OSError):
+                    self.t.sim_control("permit 1")
+        log.warning("Die Motoren waren ohne Strom: zählt als Not-Halt, die Antriebe sind gesperrt")
+        threading.Thread(target=open_the_loop, daemon=True).start()
 
     # ---- requests ----------------------------------------------------------------------------------------
     def _request(self, req_id, reply_id, frame, match, timeout, retries):
@@ -779,5 +817,5 @@ class PmuBridge:
                     "hold_left_s": self.hold and self.hold["left_s"],
                     "link_error": self.link_error,
                     "last_motion_enable": self.last_enable, "estop_seq": self.estop_seq,
-                    "simulation": self.t.sim_control_target is not None, "rx_frames": self.rx_frames,
+                    "simulation": self.t.sim_control_target is not None, "dummy": self.dummy, "rx_frames": self.rx_frames,
                     "time": now}

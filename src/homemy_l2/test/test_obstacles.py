@@ -10,7 +10,8 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, back_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
+from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, back_free,
+                                 beyond_the_outline, condense, fit_floor, seen_turns, standing_out, thin, without_strays)
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
@@ -176,6 +177,27 @@ def test_held_bottle_is_hidden_only_while_that_arm_holds_it(holding):
         found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
         r = f.process(sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found])), CARRY, 0.0, holding, i * 0.115)
         assert (len(r.obstacles) == 0) == (holding == ("rechts",))
+
+
+@pytest.mark.parametrize("pointed_down", [20, 40])
+def test_a_bottle_gripped_from_above_is_no_obstacle(pointed_down):
+    """It stands upright when the gripper closes, and leans in the gripper from then on. The filter took its top for an obstacle right in
+    front of the robot, and in an empty room the latch did not let it go (calculated, 2026-12-29)."""
+    def pose(down):
+        return {name: {"shoulder": 0.0, "elbow": math.pi / 2 - math.radians(down)} for name in ROBOT.arms}
+    body, now = [Shape("box", s.rotation, s.centre, s.size - 0.01) for s in ROBOT.fixed() if not np.allclose(s.size, [0.1, 0.09, 0.1])], 0.0
+    f, up = ObstacleFilter(CARRYING), CARRYING.up_in_the_gripper(pose(pointed_down)["rechts"])
+    for down in (pointed_down, pointed_down / 2, 0):                    # the hand levels out, and the bottle tilts with it
+        [room] = [s for s in CARRYING.moving(pose(down), 0.0, {"rechts": up}) if s.size[0] == pytest.approx(0.33)]
+        bottle = Shape("cylinder", room.rotation @ rpy(0, math.pi / 2, 0), room.centre, np.array([0.042, 0.30]))
+        sensor = SimulatedL2(Solids(body + ROBOT.moving(pose(down), 0.0) + [bottle], Boxes()), Pose.mounted(), seed=4)
+        for i in range(2):
+            now += 0.115
+            found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
+            points = sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found]))
+            assert not len(f.process(points, pose(down), 0.0, ("rechts",), now).obstacles)
+        if down == pointed_down:                                        # started again meanwhile: the arm carries it upright
+            assert not len(ObstacleFilter(CARRYING).process(points, pose(down), 0.0, ("rechts",), now).obstacles)
 
 
 def reach(points, angles=CARRY, holding=("rechts",)):
@@ -662,6 +684,69 @@ def beside_a_wall(*more, count=24):
     f, plane = ObstacleFilter(ROBOT), outline_at([*boxes, ((-0.4, 0.40, 0.0), (1.2, 0.45, 1.0))], 0.164)
     found = [f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, True) for i, c in enumerate(clouds(Boxes(boxes), count, HANGING))]
     return found[12:]
+
+
+EYE = Pose.mounted().to_base([0.0, 0.0, 0.0445])
+LEAF = np.array([(x, 0.47) for x in np.arange(-0.5, 1.0, 0.02)])            # of a door, as the small LiDAR sees it
+
+
+def behind_the_hand(past=0.005):
+    """Points 6 cm in front of the leaf, on rays that pass so many m above the left lower arm in the pose CARRY."""
+    [arm] = [s for s in ROBOT.moving(CARRY, 0.0) if s.size[-1] == 0.3 and s.kind == "cylinder" and s.centre[1] > 0]
+    over = np.array([[x, arm.centre[1], arm.centre[2] + arm.size[0] + past] for x in (0.20, 0.21, 0.22)]) - EYE
+    return EYE + over * ((0.41 - EYE[1]) / over[:, 1])[:, None]
+
+
+def in_the_door(way, points, count=20, hands=True, **limits):
+    """What is guarded beside the left arm in a measured door while the robot is at these x and sees these points (or None of them)."""
+    f, found = ObstacleFilter(ROBOT, FilterLimits(**limits)), []
+    for i in range(count):
+        x = float(way(i))
+        seen = points(i, x)
+        result = f.process(np.vstack([floor_points(n=1500), *([] if seen is None else [np.repeat(seen, 2, axis=0)])]), CARRY, 0.0, (), 0.115 * i,
+                           (x, 0.0, 0.0), LEAF, True, hands=hands)
+        near = result.near
+        found.append(near[(near[:, 1] > 0.30) & (near[:, 1] < 0.45) & (near[:, 2] > 0.3) & (near[:, 0] > 0.0)])
+    return found
+
+
+def test_a_beam_that_grazes_a_hand_and_hits_the_leaf_behind_it_does_not_hold_the_robot_in_a_door():
+    """With a mug in the hand that was 5 to 8 cm in front of the leaf, where nothing is. Through a door of 68 cm the robot needed up to
+    246 instead of 49 s (whole software, 2026-12-29)."""
+    air = behind_the_hand()
+    found = in_the_door(lambda i: 0.0, lambda i, x: air)
+    assert not any(map(len, found))
+    assert len(in_the_door(lambda i: 0.0, lambda i, x: air, beside_arms=0.0)[-1]) >= 2                      # as it was before
+    assert len(in_the_door(lambda i: 0.0, lambda i, x: behind_the_hand(past=0.04))[-1]) >= 2                # clear of the hand it counts
+
+
+def test_outside_a_door_what_only_rays_beside_a_hand_have_seen_is_guarded_but_nobody_plans_around_it():
+    """It may be the edge of a board that nobody else sees, so the stop zones keep it. In the map it would block a way that is free."""
+    def there(points):
+        return points[(points[:, 1] > 0.30) & (points[:, 1] < 0.45) & (points[:, 2] > 0.3)]
+    for past, planned in ((0.005, False), (0.04, True)):
+        f, thing = ObstacleFilter(ROBOT), np.repeat(behind_the_hand(past), 2, axis=0)
+        for i in range(3):
+            r = f.process(np.vstack([floor_points(n=1500), thing]), CARRY, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), LEAF, hands=True)
+        assert len(there(r.near)) >= 2 and [len(there(part)) > 0 for part in (r.obstacles, r.alone)] == [planned] * 2
+
+
+def test_in_a_door_the_l2_guards_everything_as_long_as_the_motion_gate_does_not_know_the_hand():
+    """Nobody else would. And a hand that reaches further than the gate thinks counts like one that it does not know."""
+    air = behind_the_hand()
+    assert len(in_the_door(lambda i: 0.0, lambda i, x: air, hands=False)[-1])
+    higher = {n: {"shoulder": 0.3, "elbow": 1.3} for n in ROBOT.arms}
+    assert beyond_the_outline(ROBOT.moving(CARRY, 0.0)) and not beyond_the_outline(ROBOT.moving(CARRY, 0.0), hands=True)
+    assert beyond_the_outline(ROBOT.moving(higher, 0.0), hands=True) and not beyond_the_outline(ROBOT.moving(HANGING, 0.0))
+    inside = {n: Shape("box", np.eye(3), np.array([0.25, side * 0.10, 0.6]), np.full(3, 0.05)) for n, side in (("links", 1), ("rechts", -1))}
+    assert all(beyond_the_outline([box], hands=True) for box in inside.values())        # in front of the base no hand is known
+
+
+def test_what_was_seen_before_the_hand_came_close_counts_in_a_door():
+    """Something 6 cm in front of the leaf: the robot drives up to it, and in the end only rays that graze the hand still meet it."""
+    thing = behind_the_hand().mean(axis=0) + np.array([[0, 0, z] for z in (-0.01, 0.0, 0.01)])
+    found = in_the_door(lambda i: min(0.0, -0.60 + 0.03 * i), lambda i, x: thing - [x, 0.0, 0.0] if x < 0 or i % 2 else None, count=45)
+    assert all(len(near) >= 2 for near in found[25:])
 
 
 @pytest.mark.parametrize("left", [[], [((-0.4, 0.33, 0.85), (1.2, 0.9, 1.3)), ((-0.4, 0.40, 0.0), (1.2, 0.9, 0.85))]], ids=["", "cabinet"])

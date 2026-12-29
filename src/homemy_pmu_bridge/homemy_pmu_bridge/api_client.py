@@ -76,6 +76,9 @@ class ApiClient:
     def arms_free(self, free):
         return self._send_raw({"op": "arms_free", "free": free})
 
+    def motors_had_no_power(self):
+        return self._send_raw({"op": "motors_had_no_power"})
+
     def shutdown_takeover(self):
         return self._send_raw({"op": "shutdown_takeover"})
 
