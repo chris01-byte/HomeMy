@@ -35,6 +35,10 @@ def eine(ordner, d, platz, art, je):
     frei = [f for f in aus if f["moeglich_cm"] >= 3]
     print(f"  {d['kennung']} {d['stufe']:7s} {art:8s}: {sum(f['an'] for f in frei)} von {len(frei)} freien an, {sum(f['abstand'] <= 0.05 for f in aus)} Berührungen"
           + (f"; {(lauf.stdout + lauf.stderr)[-200:]}" if lauf.returncode or not aus else ""), flush=True)
+    for f in frei:
+        if not f["an"] or f["abstand"] <= 0.05:
+            print(f"      {f['von']} -> {f['nach']}: {f['anlaeufe']} Anläufe, {f['dauer']} s, näher als {f['abstand']} cm war er nirgends, "
+                  + ", ".join(f"{k} {v:g}" for k, v in f["halte"].items() if v), flush=True)
     return aus
 
 
