@@ -17,6 +17,7 @@ STEEPEST = 1                # steps of GRID to the side from one point of the pa
                             # that turns more swings a rear corner towards it
 IN_THE_WAY = 0.26           # m: what is nearer than that to the path stands in the way of the planner's circle. It may be somebody: then the robot waits
 BEND, MOVE = 0.5, 0.02      # price of 1 cm more to the side than the point before, and of being 1 cm off the path; a missing cm costs 1; all squared
+ENOUGH = 0.36               # m from what one view alone has shown: there the robot can turn, and more is not asked for
 PERHAPS = 3.0               # a cm nearer to what one view alone has shown counts as so many missing ones
 WORTH = 0.01                # m: for less than that the path stays as it is
 
@@ -43,7 +44,7 @@ def to_the_middle(path: np.ndarray, things: np.ndarray, fixed: np.ndarray, perha
     short = 100.0 * (WANTED - room)
     price = short ** 2 + MOVE * (100.0 * aside) ** 2
     if len(perhaps):
-        there = np.minimum(cKDTree(perhaps).query(places, distance_upper_bound=WANTED)[0], WANTED)
+        there = np.minimum(cKDTree(perhaps).query(places, distance_upper_bound=WANTED)[0], ENOUGH)
         price += (PERHAPS * 100.0 * np.maximum(0.0, there[:, [middle]] - there)) ** 2
     fixed, here = np.asarray(fixed, dtype=bool) | (long < 0.05), middle + round(max(-ASIDE, min(ASIDE, start)) / GRID)
     price[fixed[:, None] & (np.arange(len(aside)) != middle)] = np.inf

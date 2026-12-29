@@ -4,3 +4,4 @@ Warum GitHub die vielen erfundenen Wohnungen neu durchfahren soll (`.github/work
 - 29.12.2026: Um Engstellen geht er außen herum, wenn es geht, sonst führt der Weg durch die Mitte. Vorher kamen 293 (hängend) und 294 (tragend) von 300 Fahrten an, mit einer Berührung.
 - 29.12.2026: Hinter einer Tür ohne Platz jenseits der Klinke dreht er davor, und der Rest des Wegs bleibt, wie er ist. Vorher kamen 298 (hängend) und 299 (tragend) von 300 Fahrten an, ohne Berührung.
 - 29.12.2026: Neben einem Tisch kennt er den überstehenden Rand, und nach einer Drehung auf der Stelle darf er auch schief auf seiner Spur zurück. Vorher kamen 299 (hängend) und 300 (tragend) von 300 Fahrten an, ohne Berührung.
+- 29.12.2026: Der Rand eines Tisches zählt neben dem Weg wie jedes andere Ding. Vorher (d0de53b4) kamen 298 (hängend) und 298 (tragend) von 300 Fahrten an, ohne Berührung, davor (a85fb708) 299 und 300.

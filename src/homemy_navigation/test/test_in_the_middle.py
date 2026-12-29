@@ -74,6 +74,19 @@ def test_beside_a_wall_the_path_bends_away_only_further_on():
     assert np.abs(told[:6, 1]).max() < 0.004 and told[:, 1].min() < -0.02 and doors.creeps and doors.off is None
 
 
+def test_between_a_leaf_and_the_edge_of_a_table_the_path_goes_through_the_middle():
+    """The L2 shows the edge of the top, 4 cm in front of the legs. As long as it only kept paths from coming nearer, the path stayed 32 cm beside
+    the end of a leaf, and with something in its hands the robot did not get past it (GitHub, home 84, 2026-12-29)."""
+
+    leg, top = line((1.0, -0.53), (1.05, -0.53)), line((0.96, -0.49), (2.0, -0.49))
+    doors = DoorPath(np.vstack([line((-1.0, 3.0), (4.0, 3.0), 0.05), line((-1.0, -2.0), (4.0, -2.0), 0.05)]), 0.025)
+    doors.set_path(STRAIGHT)
+    scan = np.vstack([LEAF, leg])
+    doors.look_near((0.0, 0.0, 0.0), top, scan)
+    told = doors.result((0.0, 0.0, 0.0), scan)
+    assert room(told, LEAF).min() > 0.375 and room(told, top).min() > 0.375
+
+
 def test_what_must_stay_stays():
     fixed = STRAIGHT[:, 0] < 1.55
     assert to_the_middle(STRAIGHT, LEAF, fixed) is STRAIGHT or np.allclose(to_the_middle(STRAIGHT, LEAF, fixed)[fixed], STRAIGHT[fixed])

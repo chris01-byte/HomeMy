@@ -2389,7 +2389,7 @@ class DoorPath:
                 if goes_on:
                     self.creeps, self.clear, self.precise, self.inside = True, True, True, True
             return path
-        path = self._between_things(path, robot, np.vstack([scan, self._handles_near(robot, scan)]), np.vstack([more, self.edges]))
+        path = self._between_things(path, robot, np.vstack([scan, self.edges, self._handles_near(robot, scan)]), more)
         path = self._out_of_here(path, robot, np.vstack([seen, self.edges]))
         self.clear = self.clear and math.dist(path[-1], robot[:2]) > 0.20   # at its end it stands because it has come there, or waits for a door
         return path
@@ -2512,7 +2512,9 @@ class DoorPath:
         to_the_end = (len(fine) - 1 - np.arange(first, last)) * self.limits.step
         fixed = (to_the_end < 0.50) | (np.arange(len(part)) >= len(part) - 1)
         for p in self.passages:
-            if p.fitted and p.used is not None and not p.passed:
+            # A door that is only on the map may be the gap between a leaf and a desk. Its line lay 35 cm beside the leaf and 45 cm beside the desk,
+            # and with something in its hands the robot did not get past the leaf (GitHub, home 84, 2026-12-29).
+            if p.fitted and p.used is not None and p.seen is not None and not p.passed:
                 along, across = p.used.door.local(part).T
                 fixed |= (along > -max(0.90, p.used.join + 0.10)) & (along < p.after + 0.10) & (np.abs(across) < 0.50)
         near, perhaps = (q[np.hypot(q[:, 0] - robot[0], q[:, 1] - robot[1]) < 3.2] for q in (seen, more))
@@ -2774,7 +2776,9 @@ class DoorPath:
         if not p.holds:
             # The controller calls a goal reached 0.15 m before it, so the goal is a little beyond the middle.
             way = resample([robot[:2], p.seen.world(p.place, -math.copysign(0.10, across))], self.limits.step)
-            if clearance(way, obstacles) > self.limits.half_width + self.limits.margin:
+            # Where it stands and looks, it also has to turn. In front of the gap between a sofa and the end of a leaf it could not, 31 cm beside the
+            # sofa: it turned round there as far as it went, could then go neither on nor back, and stood there for good (GitHub, home 50, 2026-12-29).
+            if clearance(way, obstacles) > self.limits.half_width + self.limits.margin and clearance(way[-1:], obstacles) > SWEEP + KEEPS:
                 return np.vstack([way, way[-1] + 0.02 * ahead])
             # Then from here, and for good: where the way was just as wide as needed, the noise of the LiDAR opened and shut it, and the robot
             # turned to and fro in front of the bathroom door until the order ended (calculated drive, invented home 12, 2026-12-29).

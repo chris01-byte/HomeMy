@@ -37,6 +37,8 @@ If there is no other way, nothing changes: it goes through as before. The same r
 
 **The top of a table counts where the robot turns.** The small LiDAR shows the legs, the L2 the top. For the way through a door the points of the L2 do not count within 8 cm of what is known, for its noise would make the door look too narrow. So the robot believed that the top ended at the legs. It stuck out by 4 cm, the robot turned towards its corner until its own L2 held it, and it did not get away. Now everything counts that stands 3 cm or more in front of what the small LiDAR shows, wherever the robot turns or drives beside something (`DoorPath.look_near`). And if it is held after a turn on the spot, it may go back on its way although it is askew to it ([going back](2026-12-23-door-handles-and-backing-up.md)). Either of the two alone solves that place.
 
+At first such an edge only kept paths from coming nearer to it. That was worse than before: 596 of 600 (GitHub, d0de53b4). A path stayed 32 cm beside the end of a leaf because of a desk on the other side, where the middle would have left 39 cm on both sides. Now the edge counts like any other thing. The line of a door that is only on the map does not hold the path any more either, for such a door may be the gap between a leaf and a desk. And the robot stops to look for a handle only where it has room to turn.
+
 ## What it was tested with
 
 Calculation only: the real planner, the real rule for doors, and the real protection, against a model of the robot.
