@@ -37,7 +37,7 @@ final class DrivePadUITests: XCTestCase {
         app.tabBars.buttons["Roboter"].tap()
         app.buttons["Fahren von Hand beenden"].tap()
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: pad)
-        wait(for: [gone], timeout: 10)
+        wait(for: [gone], timeout: 30)      // ein einziger Blick darauf dauerte auf GitHub schon 9 s (29.12.2026)
     }
 
     /// Von links oben, als Anteil des Steuerkreuzes.
