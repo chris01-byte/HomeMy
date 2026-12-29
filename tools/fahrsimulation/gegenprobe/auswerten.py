@@ -91,7 +91,7 @@ def beurteilen(satz, kennung, art, gefahren, aufnahmen):
         folgen = [f for f in alle[n + 1:] if f["lauf"] == z["lauf"] and f["urteil"] == "frei" and not f["schon_da"]]
         z["danach"] = folgen[0]["ergebnis"] if folgen else None
         if z["roh"] in ("gemeldet", "abgelehnt"):
-            weg = z["klasse"].startswith("navigation_failed:") and z["roh"] == "gemeldet"
+            weg = z["klasse"].startswith("navigation_failed:") and z["roh"] == "gemeldet" and not any(hilfe in z["grund"] for hilfe in ("von Hand", "Freigabe"))
             z["ergebnis"] = "sauber" if weg and z["danach"] in (None, "an") else "hilflos"
         z["fest"] = z["urteil"] == "frei" and z["ergebnis"] not in ("an", "fehlt") and not any(f["roh"] == "an" for f in alle[n + 1:] if f["lauf"] == z["lauf"])
     return alle
