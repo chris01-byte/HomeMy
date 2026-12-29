@@ -2555,7 +2555,10 @@ class DoorPath:
             # and with something in its hands the robot did not get past the leaf (GitHub, home 84, 2026-12-29).
             if p.fitted and p.used is not None and p.seen is not None and not p.passed:
                 along, across = p.used.door.local(part).T
-                fixed |= (along > -max(0.90, p.used.join + 0.10)) & (along < p.after + 0.10) & (np.abs(across) < 0.50)
+                # Its line itself, and everything right in front of the posts. On the way there the path was 32 cm beside the end of the leaf, with
+                # 41 cm to a wardrobe and to the leaf in the middle, and three times the robot got no further there (GitHub, home 59, 2026-12-29).
+                on_it = np.abs(p.used.beside(part)[:, 1]) < 0.03
+                fixed |= (along > -max(0.90, p.used.join + 0.10)) & (along < p.after + 0.10) & (np.abs(across) < 0.50) & (on_it | (along > -0.40))
         near, perhaps = (q[np.hypot(q[:, 0] - robot[0], q[:, 1] - robot[1]) < 3.2] for q in (seen, more))
         # Beside a wall it cannot turn away at once: a rear corner would swing towards it. Then it goes on as it stands, and the path bends later.
         on = part[min(3, len(part) - 1)] - part[0]

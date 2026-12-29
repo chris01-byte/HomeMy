@@ -39,6 +39,8 @@ If there is no other way, nothing changes: it goes through as before. The same r
 
 At first such an edge only kept paths from coming nearer to it. That was worse than before: 596 of 600 (GitHub, d0de53b4). A path stayed 32 cm beside the end of a leaf because of a desk on the other side, where the middle would have left 39 cm on both sides. Now the edge counts like any other thing. The line of a door that is only on the map does not hold the path any more either, for such a door may be the gap between a leaf and a desk. And the robot stops to look for a handle only where it has room to turn.
 
+**In front of a door only its measured line stays.** Until then the path did not move at all within 0.9 m of a narrow door. So it passed the end of the leaf at 32 cm, with 41 cm to the leaf and to a wardrobe in the middle, and three times the robot got no further there. Now the way to the line goes through the middle too, up to 0.4 m in front of the posts.
+
 ## What it was tested with
 
 Calculation only: the real planner, the real rule for doors, and the real protection, against a model of the robot.

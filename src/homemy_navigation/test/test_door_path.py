@@ -752,6 +752,27 @@ def test_the_way_leads_round_the_handle_of_an_open_door(width, direction):
     assert steep.max() < 16.0 and doors.precise and not doors.waiting
 
 
+def test_on_the_way_to_a_door_the_path_passes_the_end_of_its_leaf_in_the_middle_and_its_line_stays():
+    """The leaf stands open towards the robot, which comes along beside it, and a wardrobe stands opposite its end. The path led 32 cm past that
+    end, with 41 cm on both sides in the middle, and three times the robot got no further there (GitHub, home 59, 2026-12-29)."""
+
+    scan, handle = with_a_leaf(0.68, -1)                                # its end at (1.22, 1.34)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for _ in range(3):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    [p] = doors.passages
+    line = np.array([p.used.point(along) for along in np.arange(-0.90, 0.60, 0.05)])
+    path = resample(np.vstack([[(0.92, 2.40), (0.92, 1.25)], line, [(4.0, 1.0)]]), 0.05)
+    wardrobe = np.array([(0.47, y) for y in np.arange(-0.5, 1.3, 0.02)])
+    moved = doors._between_things(path, (0.92, 2.30, math.radians(-90.0)), np.vstack([scan, wardrobe]), np.empty((0, 2)))
+    end = np.array([(1.22, 1.34)])
+    assert clearance(path, end) < 0.31 and clearance(moved, end) > 0.36 and clearance(moved, wardrobe) > 0.36
+    assert np.hypot(*(moved[:, None] - line[None]).T).min(axis=1).max() < 0.02
+
+
 @pytest.mark.parametrize("where", [(0.95, 1.02), (1.05, 1.00), (1.05, 1.01), (1.05, 1.02), (1.05, 1.03), (0.78, 1.15)])
 def test_no_slant_leads_past_a_handle_in_front_of_the_wall(where, monkeypatch):
     """The leaf stands open towards the robot, and its handle 0.6 to 0.73 m in front of the wall. Beside the line, the robot has to be on it

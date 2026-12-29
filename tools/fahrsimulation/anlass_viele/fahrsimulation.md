@@ -6,3 +6,4 @@ Warum GitHub die vielen erfundenen Wohnungen neu durchfahren soll (`.github/work
 - 29.12.2026: Neben einem Tisch kennt er den überstehenden Rand, und nach einer Drehung auf der Stelle darf er auch schief auf seiner Spur zurück. Vorher kamen 299 (hängend) und 300 (tragend) von 300 Fahrten an, ohne Berührung.
 - 29.12.2026: Der Rand eines Tisches zählt neben dem Weg wie jedes andere Ding. Vorher (d0de53b4) kamen 298 (hängend) und 298 (tragend) von 300 Fahrten an, ohne Berührung, davor (a85fb708) 299 und 300.
 - 29.12.2026: Hat er sich am Ende seines Wegs umgedreht und kommt nicht weiter, nimmt er erst diese Drehung zurück und setzt dann auf seiner Spur zurück. Vergleich mit f4de84ec.
+- 29.12.2026: Die Anfahrt zu einer Tür rückt in die Mitte, nur die gemessene Linie bleibt. Außerdem kennt er am Start jeder Rechenfahrt sein letztes Stück Weg, wie in Wirklichkeit. Vorher (de3a0acd) 299 (hängend) und 299 (tragend) von 300, ohne Berührung.
