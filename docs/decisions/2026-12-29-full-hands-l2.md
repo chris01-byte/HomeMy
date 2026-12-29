@@ -31,10 +31,10 @@ Simulation and calculation only. Every second ray beside an edge measures a poin
 | 68 cm, nothing | 48 and 49 s | 46 and 46 s |
 | 68 cm, mug or bottle, in one hand or in both | 56, 75, 120, and 246 s, latch closed 1, 2, 6, and 6 times | 46 and 46 s. With the rule in narrow doors only, 15 drives: 46 to 53 s, and once 72 s |
 | 81 cm, nothing | 69 s | 71 s |
-| 81 cm, mug or bottle, in one hand or in both | 70, 72, 93, 130, and 131 s, latch closed 0, 0, 1, 2, and 3 times | 59, 64, 66, 69, and 74 s |
+| 81 cm, mug or bottle, in one hand or in both | 68, 70, 70, 70, 72, 93, 130, and 131 s; in the last three the latch closed 1, 2, and 3 times | 59, 64, 66, 69, and 74 s |
 | Living room, kitchen, and bedroom one after the other, 15 m | 437 s with a mug, 364 s with empty hands | 364 s with a mug |
 
-"Before" for 81 cm is the rule in narrow doors only, which changes nothing there. With the rule everywhere the latch never closed because of points beside a hand, only because the computer was late with its data (in 2 of 8 drives).
+"Before" for 81 cm is the rule in narrow doors only, which changes nothing there. With nothing in the hands the simulation did not tell the L2 of the arms ([found later that day](2026-12-29-edges-beside-the-arms.md)): those rows show the robot without its arm protection. With the rule everywhere the latch never closed because of points beside a hand, only because the computer was late with its data (in 2 of 8 drives).
 
 - **Calculated drives through the same doors** with nothing, a bottle, a mug, and two cans: 32 of 32 in 35 s, latch never closed, never closer than 2 cm in the narrow one. Without the rule it closed 7 times in 6 drives through the narrow door, and in 2 of 24 drives through the wide one the robot stood in front of such points until the end.
 - **Does it still see what stands there?** Random things on the leaf beside the full hand, and the robot drives on stubbornly. Wide door: none of 21 in its way was touched. Narrow door: 34 of 64 were in its way, 5 were touched, without the rule 4, each by 1 cm at most. In front of a handle that is 0.5, 2.5, or 3.5 cm in the way of an arm the robot stops at the same place with full hands as with empty ones (24 of 24 drives).

@@ -61,6 +61,8 @@ def test_many_shapes_at_once_are_hit_like_one_by_one():
     o, d = rng.uniform(-1, 1, (500, 3)), rng.normal(size=(500, 3))
     d /= np.linalg.norm(d, axis=1)[:, None]
     assert Solids(shapes).cast(o, d) == pytest.approx(np.min([s.cast(o, d) for s in shapes], axis=0))
+    for margin in (0.0, 0.05):
+        assert (Solids(shapes).holds(o, margin) == np.any([s.inside(o, margin) for s in shapes], axis=0)).all()
 
 
 def test_surface_covers_the_box():
@@ -206,6 +208,24 @@ def test_can_go_back_after_standing_in_a_narrow_door():
     for _ in range(1200):
         robot.step(-0.05, 0.0)
     assert stood - robot.x == pytest.approx(0.29, abs=0.02) and robot.gap() > 0.015
+
+
+@pytest.mark.parametrize("side, begin, end, speed", [(1, -0.1, 0.4, 0.1), (-1, -0.05, 0.02, 0.05)])
+def test_does_not_turn_an_arm_against_a_board_that_it_has_driven_past(side, begin, end, speed):
+    """Beside the arm the L2 sees nothing. While the robot drove past slowly, it forgot the hidden part of the edge bit by bit, turned,
+    and the arm passed the edge by 8 mm. In a home from others an arm touched a clothes horse like that (whole software, 2026-12-29)."""
+    y = sorted((side * 0.335, side * 0.9))                              # 3.5 cm beside the arm, whose rear swings out by 2.7 cm
+    board = [((begin, y[0], 1.01), (end, y[1], 1.04))]
+    robot = VirtualRobot(ARMED, board, Boxes(board), {name: {"shoulder": 0.0, "elbow": 0.0} for name in ARMED.arms}, x=-1.0)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    while robot.x < 0.0 and robot.now < 30:
+        robot.step(speed, 0.0)
+    assert robot.x >= 0.0                                               # it may drive past
+    assert robot.drive(0.0, -side * 0.2, limit=4.0, insist=4.0).gap > 0.03
+    for _ in range(400):
+        robot.step(speed, 0.0)
+    assert robot.x > 0.05 and not robot.latch.needs_person              # and on
 
 
 def test_a_door_handle_shows_up_before_the_robot_is_at_the_door():
