@@ -4,7 +4,8 @@ Treiber, Filter, Haltezonen und Haltespeicher sind der echte Code aus src/homemy
 nachgebildet (homemy_l2/drive.py). Kein ROS, keine Hardware.
 
 Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|zurueck|kriechen|stoerungen|tueren|alles <arm.urdf> [--fahrten 3] [--ohne-regler]
-        python testfahrten.py zufall <arm.urdf> [--fahrten 320] [--ab 0], nach jeder Änderung am Schutz
+        python testfahrten.py zufall <arm.urdf> [--fahrten 320] [--ab 0] [--haltung 'Flasche unterwegs'], nach jeder Änderung am Schutz
+        python testfahrten.py volle_haende <arm.urdf> [--fahrten 4], durch eine Tür von 68 cm
 """
 import argparse
 import json
@@ -21,9 +22,9 @@ import numpy as np  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
-from homemy_l2.drive import Drivetrain, VirtualRobot, start_gap  # noqa: E402
+from homemy_l2.drive import Drivetrain, VirtualRobot, bottle, start_gap, surface  # noqa: E402
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body  # noqa: E402
-from homemy_l2.scene import Boxes, table  # noqa: E402
+from homemy_l2.scene import Boxes, narrow_door, table  # noqa: E402
 from homemy_l2.sim import Faults  # noqa: E402
 from homemy_l2.zones import FRONT, SPEEDS  # noqa: E402
 
@@ -45,6 +46,8 @@ HINDERNISSE = {
     'Podest 4 cm': [((0, -1, 0), (1.0, 1, 0.04))],
 }
 HALTUNGEN = {'ohne Last': ((0, 0, 0, 0, 0, 0), ()), 'Flasche rechts': ((0, 0, 0, 90, 90, 0), ('rechts',))}
+UNTERWEGS = {'Flasche unterwegs': ((0, 0, 5, 25, 90, 65), ('rechts',))}         # so trägt er von Raum zu Raum: Der Arm hängt, nur die Hand
+                                                                                # steht vorn (docs/decisions/2026-12-29-carrying-pose.md)
 UEBER_SOCKEL = 0.20         # m, so weit ragt die Flasche vor die Sockelvorderkante
 NACHHAKEN = 12.0            # s, so lange kommt der Fahrbefehl in Fahrt 0 nach dem Halt weiter: 2,5 s Gedächtnis, dann gibt er sich nach 5 s freiem Weg frei
 _rauschen = 0.01             # m
@@ -59,9 +62,10 @@ def vorbereiten(urdf, kopf=4.36, regler=True, rauschen=0.01):
 
 
 def roboter(kaesten, haltung, x, seed, **mehr):
-    winkel, haelt = HALTUNGEN[haltung]
+    winkel, haelt = (HALTUNGEN | UNTERWEGS)[haltung]
     angles = {arm: dict(zip(_modell.arm.names, np.radians(winkel))) for arm in _modell.body.arms}
-    return VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haelt, seed=seed, head_hz=_kopf, noise=_rauschen, governor=_regler, **mehr)
+    return VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haelt, seed=seed, head_hz=_kopf, noise=_rauschen, governor=_regler,
+                        hands=haltung in UNTERWEGS, **mehr)
 
 
 def geradeaus(auftrag):
@@ -230,6 +234,50 @@ def tuer(auftrag):
                 abstand=round(abstand, 3), person=r.latch.needs_person)
 
 
+GEGENSTAENDE = {'Flasche': bottle(0.040, 0.300), 'Tasse': bottle(0.042, 0.095), 'Dose': bottle(0.033, 0.115)}
+
+
+def in_der_engen_tuer(haende, was, x, seed, dazu=()):
+    """Auf der gemessenen Linie einer Tür von 68 cm, so sagt es die Türregel, das Blatt links offen. dazu: was an diesem Blatt vorragt."""
+    kaesten = narrow_door(ahead=0.0, handle=False) + list(dazu)
+    angles = {arm: dict(zip(_modell.arm.names, np.radians(UNTERWEGS['Flasche unterwegs'][0] if arm in haende else (0,) * 6))) for arm in _modell.body.arms}
+    r = VirtualRobot(_modell, kaesten, Boxes(kaesten), angles, x=x, holding=haende, held=GEGENSTAENDE.get(was), seed=seed, head_hz=_kopf,
+                     noise=_rauschen, governor=_regler, door=(-9.0, 9.0), hands=bool(haende))
+    r.wait(0.9)
+    r.latch.release(r.now)
+    return r
+
+
+def volle_haende(auftrag):
+    """Mit etwas in der Hand durch die Tür. Strahlen, die Hand oder Gegenstand streifen, enden zwischen ihr und dem Türblatt in der Luft, und
+    solche Punkte hielten den Roboter dort minutenlang fest (29.12.2026)."""
+    haende, was, seed = auftrag
+    r = in_der_engen_tuer(haende, was, -0.7, seed)
+    start, halte, zu, abstand = r.now, 0, False, 1.0
+    while r.now - start < 70 and r.x < 1.05:
+        for _ in range(10):
+            r.step(0.05, 0.04 * math.cos(r.now - start) if seed % 2 else 0.0)        # er pendelt um 2 Grad
+        halte, zu, abstand = halte + (r.latch.closed and not zu), r.latch.closed, min(abstand, r.gap(coarse=True))
+    return dict(haende='+'.join(haende) or 'leer', was=was, fahrt=seed, durch=r.x >= 1.05, dauer=round(r.now - start, 1), halte=halte,
+                abstand=round(abstand, 3))
+
+
+def ragt_vor(seed):
+    """Am Türblatt ragt neben der vollen Hand etwas vor, zufällig hoch, dick, lang und weit im Weg. Der Roboter fährt stur darauf zu."""
+    z = np.random.default_rng(seed).uniform
+    was, hoch, dick, lang, weit, x = list(GEGENSTAENDE)[seed % 3], z(0.45, 1.05), z(0.02, 0.06), z(0.02, 0.13), z(0.003, 0.04), 0.55
+    teil = (x, 0.31 - weit, hoch - dick / 2), (x + lang, 0.345, hoch + dick / 2)
+    r = in_der_engen_tuer(('links',), was, -0.15, seed, [teil])
+    r.obstacles = r.coarse = surface([teil], 0.005)
+    im_weg = min(r.gap((-0.15 + 0.03 * i, 0.0, 0.0)) for i in range(30)) <= 0
+    start, abstand = r.now, r.gap()
+    while r.now - start < 14 and abstand > 0:
+        for _ in range(10):
+            r.step(0.05, 0.0)
+        abstand = min(abstand, r.gap())
+    return dict(fahrt=seed, was=was, hoehe=round(hoch, 2), weit=round(weit, 4), im_weg=im_weg, abstand=round(abstand, 4))
+
+
 def etwas(z):
     """(Name, Kasten) von etwas Zufälligem vor dem Roboter oder neben ihm, 0,36 bis 1,1 m von seiner Mitte"""
     name = str(z.choice(['Pfosten', 'Pfosten', 'dicker Pfosten', 'Tischkante', 'Brett', 'Kiste']))
@@ -246,15 +294,16 @@ def etwas(z):
     return name, ((x - tief, y - breit, unten), (x + tief, y + breit, oben))
 
 
-def zufall(seed):
+def zufall(auftrag):
     """Ein bis drei zufällige Hindernisse, zufällige Haltung, zufälliger Fahrbefehl, der nach jedem Halt weitergeht.
 
     Die anderen Reihen prüfen nur, woran jemand gedacht hat. Am 28.12.2026 war der Rand neben den Armen, in dem der L2 nichts
     glaubt, zu breit und verbarg Pfosten. Diese Reihe findet das in 3 von 320 Fahrten. Der Schutz darf aber auch nicht zu streng sein:
     Derselbe Rand hielt den Roboter danach bei 52 von 159 Drehbefehlen ganz fest, ohne ihn sind es 9.
     """
+    seed, haltung = auftrag
     z = np.random.default_rng(seed)
-    haltung = str(z.choice(['ohne Last', 'Flasche rechts', 'Flasche rechts']))
+    haltung = (haltung, str(z.choice(['ohne Last', 'Flasche rechts', 'Flasche rechts'])))[haltung is None]
     while True:
         namen, kaesten = zip(*[etwas(z) for _ in range(z.integers(1, 4))])
         r = roboter(list(kaesten), haltung, 0.0, seed)
@@ -289,10 +338,11 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles',
-                                        'zufall'])
+                                        'zufall', 'volle_haende'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3; bei zufall insgesamt, sonst 320')
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall')
+    parser.add_argument('--haltung', choices=[*HALTUNGEN, *UNTERWEGS], help='bei zufall immer diese')
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
     parser.add_argument('--rauschen', type=float, default=0.01, help='Messrauschen in m, aus homemy_l2 messen bericht')
     parser.add_argument('--ohne-regler', action='store_true', help='nur den harten Halt prüfen')
@@ -302,7 +352,7 @@ def main():
     will = lambda was: args.was in (was, 'alles')
     with Pool(os.cpu_count(), vorbereiten, (args.urdf, args.kopf, not args.ohne_regler, args.rauschen)) as pool:
         if args.was == 'zufall':
-            e = alles['zufall'] = pool.map(zufall, range(args.ab, args.ab + (args.fahrten or 320)), chunksize=1)
+            e = alles['zufall'] = pool.map(zufall, [(s, args.haltung) for s in range(args.ab, args.ab + (args.fahrten or 320))], chunksize=1)
             print(f"\nZufällige Hindernisse und Befehle: {sum(x['abstand'] <= 0 for x in e)} Berührungen, "
                   f"{sum(x['abstand'] < 0.02 for x in e)} unter 2 cm, Person nötig {sum(x['person'] for x in e)}")
             for was, g in (('auf der Stelle drehen', [x for x in e if not x['tempo']]), ('fahren', [x for x in e if x['tempo']])):
@@ -310,6 +360,17 @@ def main():
                       f"im Mittel {np.mean([abs(x['gedreht']) for x in g]):.0f}° und {100 * np.mean([x['weg'] for x in g]):.0f} cm")
             for x in (x for x in e if x['abstand'] <= 0):
                 print(f"- Fahrt {x['fahrt']}, {x['haltung']}: {x['hindernis']}; {x['tempo']} m/s, {x['drehen']} rad/s, {100 * x['abstand']:.1f} cm")
+        if args.was == 'volle_haende':
+            e = alles['volle_haende'] = pool.map(volle_haende, [(h, w, s) for h, w in (
+                ((), ''), (('links',), 'Flasche'), (('rechts',), 'Tasse'), (('rechts', 'links'), 'Dose')) for s in fahrten], chunksize=1)
+            for h, w in dict.fromkeys((x['haende'], x['was']) for x in e):
+                g = [x for x in e if (x['haende'], x['was']) == (h, w)]
+                print(f"- {h} {w}: durch {sum(x['durch'] for x in g)} von {len(g)}, {min(x['dauer'] for x in g):.0f} bis {max(x['dauer'] for x in g):.0f} s, "
+                      f"Riegel zu {sum(x['halte'] for x in g)}-mal, kleinster Abstand {100 * min(x['abstand'] for x in g):.1f} cm")
+            e = alles['ragt_vor'] = pool.map(ragt_vor, range(args.ab, args.ab + 8 * len(fahrten)), chunksize=1)
+            for unter, ueber in ((0.0, 0.01), (0.01, 0.02), (0.02, 1.0)):
+                g = [x for x in e if x['im_weg'] and unter <= x['weit'] < ueber]
+                print(f"- Etwas am Türblatt {100 * unter:.0f} bis {100 * min(ueber, 0.04):.0f} cm im Weg: {len(g)}, berührt {sum(x['abstand'] <= 0 for x in g)}")
         if will('hindernisse'):
             e = alles['hindernisse'] = pool.map(geradeaus, [(n, h, v, s, 0.5, 0.1) for h in HALTUNGEN for n in HINDERNISSE
                                                             for v in SPEEDS for s in fahrten], chunksize=1)

@@ -164,6 +164,23 @@ Die festen Reihen prüfen nur, woran jemand gedacht hat. Hier sind Hindernisse (
 
 Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitlich nur Millimeter im Weg des Greifers, und der Mittelwert eines Würfels von 5 cm verbirgt das. Der Rand neben den Armen, den es am 28.12.2026 kurz gab, fiel hier mit 3 Berührungen in 320 Fahrten auf, in der schmaleren Form mit 2 in 640 und mit 52 statt 9 von 159 Drehbefehlen, die er gar nicht ausführte.
 
+**Mit voller Hand** (`--haltung 'Flasche unterwegs'`, 320 Fahrten am 29.12.2026) ist der Schutz nicht strenger: 7 von 149 Drehbefehlen und 24 von 171 Fahrbefehlen führte er gar nicht aus, 5-mal war eine Person nötig. Zweimal streifte die Hand die Kante eines schmalen Pfostens um 5 und 8 mm, dieselbe Art Berührung wie oben. Beide Pfosten standen auf dem Boden. Dort hält am echten Roboter schon die Bewegungsfreigabe mit dem kleinen LiDAR, die es in diesen Fahrten nicht gibt.
+
+## Volle Hände an einer engen Tür
+
+Tür von 68 cm auf der gemessenen Linie, das Blatt links offen, die Haltung zum Fahren aus `geometry.yaml`, je 4 Fahrten (`volle_haende`, 29.12.2026). Neben jeder Kante misst jeder zweite Strahl des L2 einen Punkt in der Luft.
+
+| In den Händen | durch die Tür | Riegel zu | kleinster Abstand |
+| --- | --- | --- | --- |
+| nichts | 4 von 4, je 35 s | nie | 2,3 cm |
+| links eine Flasche | 4 von 4, je 35 s | nie | 2,0 cm |
+| rechts eine Tasse | 4 von 4, je 35 s | nie | 2,3 cm |
+| beidseits eine Dose | 4 von 4, je 35 s | nie | 2,0 cm |
+
+Vor der Änderung hielt der Riegel in 6 solchen Fahrten 7-mal an.
+
+**Etwas ragt am Türblatt vor,** neben der vollen Hand, zufällig hoch, dick und lang, und der Roboter fährt stur darauf zu. Von 21 Dingen, die im Weg standen, berührte er die 17 nicht, die 1 cm oder mehr im Weg standen. Von den 4 unter 1 cm streifte er 3. An 64 anderen solchen Dingen, 34 davon im Weg, berührte er 5, ohne die neue Regel 4, jedes Mal um höchstens 1 cm.
+
 ## Schlechtere Bremse, nur der harte Halt
 
 Der Stuhl trifft den Sockel, der Tisch die Flasche. Beide stehen schon da, der L2 sieht sie also lange vorher. Für etwas, das plötzlich auftaucht, bleibt weniger. Das rechnet Stufe D4 der [Inbetriebnahme](../../../hardware/l2-mount/INBETRIEBNAHME.md) mit der gemessenen Bremse aus.
@@ -312,4 +329,4 @@ Alles davon ist behoben:
 - Wie unsauber der echte L2 an Kanten misst, weiß niemand. Angenommen ist der schlimmste Fall, gemessen wird es in Stufe D2 mit `messen luft`.
 - Der nachgebildete Kollisionswächter hielt im Vergleich höchstens 1,3 cm neben dem echten von Nav2 (0,05 bis 0,5 m/s, Räder 17-mal je Sekunde).
 
-Wiederholen: `python testfahrten.py alles <arm.urdf>` und nach jeder Änderung am Schutz `python testfahrten.py zufall <arm.urdf>`, für den harten Halt allein mit `--ohne-regler`, mit dem gemessenen Rauschen des echten L2 mit `--rauschen 0.007`, siehe [README](../README.md).
+Wiederholen: `python testfahrten.py alles <arm.urdf>` und nach jeder Änderung am Schutz `python testfahrten.py zufall <arm.urdf>` und `python testfahrten.py volle_haende <arm.urdf>`, für den harten Halt allein mit `--ohne-regler`, mit dem gemessenen Rauschen des echten L2 mit `--rauschen 0.007`, siehe [README](../README.md).

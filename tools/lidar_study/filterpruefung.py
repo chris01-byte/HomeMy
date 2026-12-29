@@ -1,15 +1,17 @@
 """Prüft Hindernisfilter und Tischkante (src/homemy_l2) gegen die echten Oberflächen: Körper aus dem CAD, beide
 Arme aus ihren Netzen, Haushaltsszenen.
 
-Aufruf: python filterpruefung.py arme|faelle|kante <arm.urdf>
+Aufruf: python filterpruefung.py arme|faelle|kante|umriss <arm.urdf>
 arm.urdf: xacro .../roboterarm_description/urdf/roboterarm.urdf.xacro > arm.urdf
 """
 import os
 import sys
 from collections import deque
+from itertools import product
 from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
+import yaml
 import abtastung as ab
 import strahlen, welt
 from faelle import FAELLE
@@ -19,7 +21,7 @@ sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
 from homemy_l2 import protocol as p
 from homemy_l2.drive import Monitor
 from homemy_l2.edge import MOST, find_edge
-from homemy_l2.obstacles import ObstacleFilter
+from homemy_l2.obstacles import ObstacleFilter, beyond_the_outline
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body
 from homemy_l2.scene import Pose
 from homemy_l2.sim import SimulatedL2
@@ -28,7 +30,7 @@ from homemy_l2.stream import Limits, Stream
 LAGE = Pose.mounted()
 GRENZEN = np.degrees([(-2.094, 0.174), (0, 1.832), (-0.523, 2.617), (-2.059, 2.059), (-0.174, 3.49), (-2.076, 1.745)])
 STELLUNGEN = dict(ruhe=(0, 0, 0, 0, 0, 0), tragen=(0, 0, 0, 90, 90, 0), bereit=(0, 35, 0, 90, 90, -20),
-                  tragen_am_tisch=(-55, 88, 134, 107, 161, 41))
+                  tragen_am_tisch=(-55, 88, 134, 107, 161, 41), unterwegs=(0, 0, 5, 25, 90, 65), unterwegs_40_grad=(0, 0, 5, 35, 90, 15))
 
 
 class Netze:
@@ -66,7 +68,7 @@ def still(auftrag):
     for t, g in l2.advance(5.0):
         for c in strom.feed(g, 1e9 + t)[0]:
             e = f.process(l2.pose.to_base(c.points), winkel(_modell, q), hub, (), t, (0.0, 0.0, 0.0))
-            uebrig, eigen = max(uebrig, len(e.obstacles)), eigen + e.counts['arms']
+            uebrig, eigen = max(uebrig, len(e.near)), eigen + e.counts['arms']
             halte += any(waechter.stops(v, w, e.near) for v, w in ((0.12, 0.0), (0.0, 0.4)))
     return uebrig, halte, eigen
 
@@ -132,6 +134,23 @@ def kante(modell, stellung='ruhe'):
             print(f'  Tisch {hoehe:.2f} m, Kante {e:.2f} m: gefunden {len(fehler)}/{versuche}, größter Fehler mm, Grad, mm: {groesster}')
 
 
+def umriss(modell):
+    """Bleibt der Arm in jeder Haltung, die die Bewegungsfreigabe gelten lässt, auch für den L2 in ihrem Umriss? Sonst bewacht er an einer
+    engen Tür Pfosten und Türblatt selbst und hält davor an."""
+    haltungen = yaml.safe_load((REPO / 'src' / 'homemy_description' / 'config' / 'geometry.yaml').read_text())['arm_poses']
+    for name, grenzen in haltungen.items():
+        tief, hoch = (np.array(grenzen[ende], float) for ende in ('lowest', 'highest'))
+        alle = [np.array(q) for q in (*product(*zip(tief, hoch)), *np.random.default_rng(0).uniform(tief, hoch, (2000, 6)))]
+        if name == 'carrying':                  # J4 und J6 gehören zusammen, siehe geometry.yaml, auf 2 Grad genau
+            alle = [q for q in alle if abs(q[3] - 25 - (90 - q[3] - q[5]) / 4) <= 2]
+        aus = 0
+        for q in alle:
+            w = winkel(modell, q)
+            traegt = {arm: modell.up_in_the_gripper(w[arm]) for arm in w} if name == 'carrying' else {}
+            aus += beyond_the_outline(modell.moving(w, 0.0, traegt), hands=name == 'carrying')
+        print(f'  {name:9s} {len(alle)} Haltungen im Bereich der Bewegungsfreigabe, {aus} davon ragen für den L2 über ihren Umriss hinaus')
+
+
 if __name__ == '__main__':
     m = RobotModel(load_body(REPO / 'hardware' / 'arm-body-model' / 'homemy.yaml'), ArmModel(Path(sys.argv[2]).read_text()))
-    dict(arme=arme, faelle=faelle, kante=kante)[sys.argv[1]](m)
+    dict(arme=arme, faelle=faelle, kante=kante, umriss=umriss)[sys.argv[1]](m)
