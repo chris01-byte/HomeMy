@@ -674,6 +674,14 @@ def test_what_the_arm_hides_is_remembered_longer_while_the_robot_stands(moves, s
     assert (result.arms_free[0] < 0.25) == known
 
 
+def test_the_position_may_come_after_the_first_clouds_and_be_missing_again():
+    """At the start the L2 may be faster than the wheels. The filter ended there with an error."""
+    f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
+    for i, where in enumerate([None, None, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), None, (0.01, 0.0, 0.0), (0.01, 0.0, 0.0)]):
+        found = f.process(np.vstack([bottle, floor_points()]), HANGING, 0.0, (), 0.1 * i, where).obstacles
+        assert len(found) >= 2
+
+
 def test_forgets_what_the_arm_hides_when_the_robot_has_been_moved():
     f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
     for i in range(5):
