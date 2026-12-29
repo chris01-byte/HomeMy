@@ -85,21 +85,18 @@ def test_the_world_follows_what_the_program_of_the_arm_says(poses):
     pytest.importorskip("rclpy")
     follower = arms.ArmFollower(node, "left:mug", GEOMETRY, lambda *what: told.append(what), poses)
 
-    def stands(angles, holds):
+    def stands(angles, holds, busy=None):
         follower._on_joints("left", SimpleNamespace(name=[f"arm_j{i}" for i in range(1, 7)], position=list(angles)))
-        follower._on_order("left", SimpleNamespace(data=json.dumps({"in_der_hand": holds})))
+        follower._on_order("left", SimpleNamespace(data=json.dumps({"in_der_hand": holds, "laeuft": busy})))
         follower.look()
         return told[-1]
 
     assert stands(np.zeros(6), False) == ("", {})
-    carries, reaching = stands(OVER_THE_TABLE, True)
+    carries, reaching = stands(OVER_THE_TABLE, True, busy="holen")
     assert carries == "" and reaching["left"].holds[0]["kg"] == 0.6 and not reaching["left"].solid
     count = len(told)
-    stands(OVER_THE_TABLE + 0.002, True)
+    stands(OVER_THE_TABLE + 0.002, True, busy="holen")
     assert len(told) == count                                       # not for every tenth of a degree
-    for _ in range(arms.STILL):
-        carries, reaching = stands(OVER_THE_TABLE, True)
-    assert len(told) == count + 1 and reaching["left"].solid        # it keeps still: now it is as hard as the rest
-    assert not stands(OVER_THE_TABLE + 0.1, True)[1]["left"].solid
+    assert stands(OVER_THE_TABLE, True)[1]["left"].solid            # its order is done, the robot drives back: now it is as hard as the rest
     assert stands(np.radians(GEOMETRY["arm_poses"]["carrying"]["told"]), True) == ("left:mug", {})
     assert stands(np.zeros(6), False) == ("", {})

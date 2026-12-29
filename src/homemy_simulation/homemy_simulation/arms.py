@@ -4,9 +4,9 @@ Driving knows two poses, and carried.py has their shape as measured on the model
 an arm has here the shapes of its own description (roboterarm_description, bound in by integration/arm). The filter of the L2 takes
 the arm out of its view by the same description, so what it leaves over is no test of that.
 
-An arm that moves is seen, but touches nothing: the stand-in of the arm repository turns its joints straight from pose to pose, right
-through the edge of a table. The real one plans its way around, and that is proved in the simulation of the arm. As soon as it keeps
-still it is as solid as the rest of the robot, and so it always is while the robot drives.
+An arm at work is seen, but touches nothing: the stand-in of the arm repository turns its joints straight from pose to pose, right
+through the edge of a table. The real one plans its way around, and that is proved in the simulation of the arm. Without an order it
+is as solid as the rest of the robot, and so it always is while the robot drives.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ from homemy_simulation.carried import ARM_OF, LOWEST, SIDES, THINGS, parse
 ARM_KG = 2.5                    # what moves with J1 and all joints after it, weighed by the owner
 NEAR = math.radians(3.0)        # so close to one of the two poses for driving it is that pose
 STEP = math.radians(1.0)        # the shape follows in steps of this size
-STILL = 5                       # looks, 0.1 s apart, after which an arm keeps still
 MIRROR = np.diag([1.0, -1.0, 1.0])
 GRASP_LINK = "arm_grasp_point"
 
@@ -36,7 +35,7 @@ class Reaching(NamedTuple):
     shapes: Tuple                       # homemy_l2.shapes.Shape, with what the hand holds
     ahead: np.ndarray                   # kg m: how far its weight has moved against hanging
     holds: Tuple[dict, ...] = ()        # {"kg", "at"} of what the hand holds
-    solid: bool = True                  # False: it moves
+    solid: bool = True                  # False: it is at work
 
 
 def description() -> str:
@@ -97,7 +96,7 @@ class ArmFollower:
         self.things, self.tell, self.poses = parse(programs), tell, poses or ArmPoses(description())
         self.known = {name: np.radians(pose["told"]) for name, pose in geometry["arm_poses"].items()}
         self.angles, self.holds = {side: np.zeros(6) for side in self.things}, dict.fromkeys(self.things, False)
-        self.told, self.stood, self.still = None, None, 0
+        self.busy, self.told = dict.fromkeys(self.things, False), None
         latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         for side in self.things:
             node.create_subscription(JointState, f"/arm_{ARM_OF[side]}/joint_states", partial(self._on_joints, side), 10)
@@ -110,20 +109,20 @@ class ArmFollower:
         self.angles[side] = np.array([angles.get(f"arm_j{i}", 0.0) for i in range(1, 7)])
 
     def _on_order(self, side: str, message) -> None:
-        self.holds[side] = json.loads(message.data).get("in_der_hand") is True
+        state = json.loads(message.data)
+        self.holds[side], self.busy[side] = state.get("in_der_hand") is True, bool(state.get("laeuft"))
 
     def _pose(self, side: str) -> str:
         found = "carrying" if self.holds[side] else "hanging"
         return found if np.abs(self.angles[side] - self.known[found]).max() < NEAR else ""
 
     def look(self) -> None:
-        now = {side: self._pose(side) or tuple(np.round(self.angles[side] / STEP).astype(int)) + (self.holds[side],) for side in self.things}
-        self.still = self.still + 1 if now == self.stood else 0
-        self.stood, solid = now, self.still >= STILL
-        if (now, solid) == self.told or now == (self.told or (None,))[0] and not solid:
+        now = {side: self._pose(side) or (*np.round(self.angles[side] / STEP).astype(int), self.holds[side], self.busy[side]) for side in self.things}
+        if now == self.told:
             return
-        self.told = now, solid
+        self.told = now
         carries: Dict[str, str] = {side: thing for side, thing in self.things.items() if now[side] == "carrying"}
         self.tell(",".join(f"{side}:{thing}" for side, thing in carries.items()),
-                  {side: self.poses.reaching(side, self.angles[side], self.things[side] if self.holds[side] else "")._replace(solid=solid)
+                  {side: self.poses.reaching(side, self.angles[side], self.things[side] if self.holds[side] else "")
+                   ._replace(solid=not self.busy[side])
                    for side in self.things if not isinstance(now[side], str)})
