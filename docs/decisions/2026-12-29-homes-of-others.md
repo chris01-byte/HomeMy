@@ -22,6 +22,8 @@ What held it, in the order of how often:
 **The true outline has the last word** (`homemy_navigation/true_shape.py`). After all other rules `door_path` checks whether the outline fits on the next 1.2 m of the path, with 3.8 cm to spare, against everything that both LiDARs show, and against the handles that must be on every open leaf. If not, it searches a way of its own over places and directions: forwards, in curves of 1 m and more, and turning on the spot, up to where the path fits again. It prefers room, keeps 4.2 cm, and goes down to 3.2 cm only where nothing else leads on. On such a way it stays while that is free.
 
 - Measured lines through doors keep their own, smaller margins, but only while the outline finds on them what the width of the door promises.
+- **Where the LiDAR cannot look, the walls of the map stand.** An open leaf hid the wall behind it, and the way led round the leaf and through that wall. In the 100 own homes 10 of 596 drives failed for that and for the next point, 2 before.
+- A handle that is only supposed on the leaf of a measured door does not count against its line: the robot waits there until the L2 has looked.
 - Between the posts the rule for doors leads the robot past the handles that it has measured. If it knows of none, the outline is asked there as well: a leaf stood open at a slant behind the door, and the line led into the corner between the leaf and its handle.
 - **Where nothing leads through, it does not try.** After three searches the place counts as closed, like the narrow places that it leaves alone. Whoever plans finds another way, or says that there is none.
 - **It goes back only where the outline has room for that**, the turn at the beginning included. Outside doors nobody had asked.

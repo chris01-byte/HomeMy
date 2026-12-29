@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from homemy_navigation import door_path
-from homemy_navigation.door_path import Door, DoorPath, Limits, Spot, WayBack, backwards, handles_on_slanted_leaves, on_the_floor, resample
+from homemy_navigation.door_path import Door, DoorPath, Limits, Spot, WayBack, backwards, handles_on_slanted_leaves, on_the_floor, out_of_view, resample
 from homemy_navigation.true_shape import AS_BEFORE, NEAR, TIGHT, Ahead, Things, closed_across, stage, way_through
 from homemy_navigation.way_off import KEEPS, SWEEP
 
@@ -158,6 +158,53 @@ def test_behind_the_posts_the_outline_is_asked_as_well():
     doors._through_the_doors = lambda robot, scan, more: setattr(doors, "inside", True) or path
     for _ in range(8):
         assert doors.result(robot, lane(0.66)) is path and doors.no_way is None and not doors.shut
+
+
+def visible(eye, points):
+    """The nearest of these points in every half degree."""
+
+    to = points - eye
+    direction, far = np.round(np.degrees(np.arctan2(to[:, 1], to[:, 0])) * 2).astype(int), np.hypot(to[:, 0], to[:, 1])
+    order = np.lexsort((far, direction))
+    return points[order[np.unique(direction[order], return_index=True)[1]]]
+
+
+BEHIND_A_LEAF = np.vstack([wall((-2.0, 0.0), (-0.34, 0.0)), wall((0.34, 0.0), (2.0, 0.0)), wall((-2.0, 0.0), (-2.0, 3.0)), wall((2.0, 0.0), (2.0, 3.0))])
+
+
+def test_the_wall_behind_an_open_leaf_is_there_although_nobody_sees_it(monkeypatch):
+    """What the LiDAR did not see there counted as free, and the robot was to go round the leaf and through the wall (calculated drive, home 49,
+    2026-12-29)."""
+
+    robot, eye = (-0.05, 1.0, -math.pi / 2), (-0.05, 0.93)
+    leaf, chair = wall((0.36, 0.0), (0.36, 0.72), 0.002), box(-0.15, 0.15, 0.25, 0.45)           # the chair stands in the doorway
+    scan = visible(np.array(eye), np.vstack([BEHIND_A_LEAF, leaf, chair]))
+    hidden = out_of_view(eye, scan, BEHIND_A_LEAF)
+    assert len(hidden) > 100 and hidden.min(axis=0) == pytest.approx([0.51, 0.0], abs=0.02) and hidden[:, 1].max() < 0.01
+    assert np.sqrt(((hidden[:, None] - scan[None]) ** 2).sum(-1)).min() > 0.15                   # where it looks it knows better than the map
+    told = []
+    monkeypatch.setattr(door_path, "way_through", lambda robot, path, points, *more: told.append(points) or Ahead(fits=True))
+    for known in (np.array([[-9.0, -9.0]]), BEHIND_A_LEAF):
+        doors = DoorPath(known, 0.025)
+        doors.set_path(resample([robot[:2], (0.0, -1.5)], 0.05), robot, scan)
+        doors._through_the_doors = lambda robot, scan, more: doors.path
+        doors.result(robot, scan)
+    without, with_map = (np.hypot(*(points - (1.0, 0.0)).T).min() for points in (told[0], told[-1]))
+    assert without > 0.4 and with_map < 0.02
+
+
+def test_a_handle_that_is_only_supposed_does_not_lead_away_from_a_measured_door():
+    """In front of the same door: 5 cm in front of its leaf the robot supposed a handle, so the line through the door was none any more."""
+
+    robot = 0.0, 1.2, -math.pi / 2
+    scan = visible(np.array([0.0, 1.13]), np.vstack([BEHIND_A_LEAF, wall((0.36, 0.0), (0.36, 0.72), 0.002)]))
+    doors = DoorPath(BEHIND_A_LEAF, 0.025)
+    path = resample([robot[:2], (0.0, -1.5)], 0.05)
+    doors.set_path(path, robot, scan)
+    for _ in range(4):
+        doors.look(robot, scan)
+        doors.result(robot, scan)
+    assert doors.passages[0].fitted and doors._perhaps_handles(robot, scan).size and doors.way is None and doors.no_way is None
 
 
 def test_a_way_that_ends_where_it_begins_is_not_over_before_it_has_turned():

@@ -599,6 +599,25 @@ def seen_by_the_l2_alone(points: np.ndarray, known: np.ndarray, near: float = 0.
     return points[np.concatenate(far)]
 
 
+def out_of_view(eye, seen: np.ndarray, walls: np.ndarray, far: float = 3.5) -> np.ndarray:
+    """The walls of the map where the small LiDAR (eye) cannot look from here: something stands in front of them, or no beam came back.
+
+    An open leaf hid the wall behind it. What nobody sees counted as free, and the way for the true outline led round the leaf and through that
+    wall. In front of a kitchen door the robot turned to and fro for that until the order ended (calculated drive, home 49, 2026-12-29). Where the
+    LiDAR does look it knows better than the map, by a few centimetres, and so it does for what is 15 cm beside that.
+    """
+
+    walls = walls[np.hypot(walls[:, 0] - eye[0], walls[:, 1] - eye[1]) < far]
+    if len(walls) == 0 or len(seen) == 0:
+        return walls
+    direction = lambda p: np.floor(np.degrees(np.arctan2(p[:, 1] - eye[1], p[:, 0] - eye[0]))).astype(int) % 360           # noqa: E731
+    away = lambda p: np.hypot(p[:, 0] - eye[0], p[:, 1] - eye[1])                                                          # noqa: E731
+    ranges = np.full(360, -1.0)                         # the furthest that is seen there, -1: nothing
+    np.maximum.at(ranges, direction(seen), away(seen))
+    furthest = np.maximum.reduce([np.roll(ranges, k) for k in (-1, 0, 1)])
+    return apart_from(walls[away(walls) > furthest[direction(walls)] + 0.10], seen, 0.15)
+
+
 def apart_from(points: np.ndarray, others: np.ndarray, far: float) -> np.ndarray:
     """Those of the points that are further away than that from all of the others."""
 
@@ -2078,6 +2097,7 @@ class DoorPath:
         self.was_on: Optional[tuple] = None             # (the last of them, also after it was lost, what stayed free there)
         self.turns_at: Optional[int] = None             # the pose on that way where this piece ends, and it turns on the spot next
         self.things: Optional[tuple] = None             # (what stands around the robot, where that stands): of the last answer
+        self.certain: Optional[Things] = None           # the same without the handles that are only supposed on the leaf of a measured door
         self.others: Optional[Things] = None            # what of it only the L2 shows or has shown, without the handles of the doors
         self.before = np.empty((0, 2))                  # what the L2 has shown where it cannot look now (seen_before.py)
         self.looked: Optional[tuple] = None             # (from where it found no way for its outline, so many answers it does not search again)
@@ -2671,12 +2691,15 @@ class DoorPath:
         self.stood_at = tuple(map(float, robot[:2]))
         if self.inside and not self.over and self._turns_round(path, robot, np.vstack([scan, more, self.edges, self._handles_near(robot, scan)])):
             self.inside = False
-        supposed = np.vstack([self._perhaps_handles(robot, scan), self._on_slanted_leaves(robot, scan)]) if len(robot) > 2 else np.empty((0, 2))
-        handles = self._handles_near(robot, scan)
+        perhaps, slanted = (self._perhaps_handles(robot, scan), self._on_slanted_leaves(robot, scan)) if len(robot) > 2 else (np.empty((0, 2)),) * 2
+        supposed, handles = np.vstack([perhaps, slanted]), self._handles_near(robot, scan)
         everything = np.vstack([scan, more, self.edges, self.before, handles, supposed])
+        self.certain = Things(np.vstack([scan, more, self.edges, self.before, handles, slanted]), self.limits.hands)
+        eye = (robot[0] + EYE * math.cos(robot[2]), robot[1] + EYE * math.sin(robot[2])) if len(robot) > 2 else robot[:2]
+        hidden = out_of_view(eye, scan, self.walls)
         self.things = (Things(everything, self.limits.hands), tuple(map(float, robot[:3]))) if len(robot) > 2 else None
         self.others = Things(apart_from(np.vstack([self.edges, self.before]), handles, 0.08), self.limits.hands)
-        if len(robot) > 2 and (way := self._as_it_really_is(path, robot, everything)) is not None:
+        if len(robot) > 2 and (way := self._as_it_really_is(path, robot, np.vstack([everything, hidden]))) is not None:
             self.off, self.gap, self.gap_from = None, None, None
             return way
         path = self._beside_low_things(path, robot, scan, more)
@@ -2686,7 +2709,7 @@ class DoorPath:
             # The line answers for the posts and the handles beside it, not for what comes then. Behind a door whose leaf stood open at a slant it
             # led into the corner between the leaf and its handle, and from there nothing led on or back. For 25 s before that the outline
             # knew a way with 4.2 cm to spare, and nobody asked (home w1_2, whole software, 2026-12-29).
-            if len(robot) > 2 and not self.over and (way := self._as_it_really_is(path, robot, everything, last=True)) is not None:
+            if len(robot) > 2 and not self.over and (way := self._as_it_really_is(path, robot, np.vstack([everything, hidden]), last=True)) is not None:
                 return way
             return path
         seen, on_its_line = np.vstack([scan, more, self._handles_near(robot, scan)]), self.side_margin(robot) is not None
@@ -2701,7 +2724,7 @@ class DoorPath:
                     self.creeps, self.clear, self.precise, self.inside = True, True, True, True
             return path
         path = self._between_things(path, robot, np.vstack([scan, self.edges, self._handles_near(robot, scan)]), more)
-        if (way := self._as_it_really_is(path, robot, np.vstack([seen, self.edges, self.before, supposed]), last=True)) is not None:
+        if (way := self._as_it_really_is(path, robot, np.vstack([seen, self.edges, self.before, supposed, hidden]), last=True)) is not None:
             self.off = None
             return way
         path = self._out_of_here(path, robot, np.vstack([seen, self.edges, self.before, supposed]))
@@ -2850,14 +2873,15 @@ class DoorPath:
         for p in self.passages:
             if p.fitted and p.used is not None and not p.passed:
                 here = p.used.door.local(poses[:, :2])[:, 0] < p.after
-                led |= here if p.passes() or self.things is None else here & ~self.things[0].struck(poses)
+                led |= here if p.passes() or self.certain is None else here & ~self.certain.struck(poses)
         return led
 
     def _at_a_measured_door(self, poses: np.ndarray) -> np.ndarray:
         """Which of these poses are on the measured line through a door, or on the middle line past a low thing: that line answers for them. It
         leads round the handles, in a narrow door with less room (``Limits.side``), and beside a shoe rack it comes from many views.
 
-        Only while the outline finds on that line what the width of the door promises. Between the corner of a hall and the wall opposite, 73 cm
+        Only while the outline finds on that line what the width of the door promises. Not beside a handle that nobody has seen: for that the robot
+        waits in front of the door until the L2 has looked. Between the corner of a hall and the wall opposite, 73 cm
         apart, the rule had measured a door that was none. Its line led the robot to 1 cm from the corner, and there it stood (home of an
         independent agent, whole software, 2026-12-29)."""
 
@@ -2870,8 +2894,8 @@ class DoorPath:
                 along = p.used.door.local(poses[:, :2])[:, 0]
                 on_line = np.abs(p.used.beside(poses[:, :2])[:, 1]) < (0.08 if p.exact(self.limits) else 0.04)
                 mine = np.flatnonzero((along > -max(0.90, p.used.join + 0.10)) & (along < p.after) & on_line)
-                if self.things is not None and len(mine):
-                    room, promised = self.things[0].parts(poses[mine]).min(axis=1), p.seen.width / 2 - self.limits.half_width - 0.02
+                if self.certain is not None and len(mine):
+                    room, promised = self.certain.parts(poses[mine]).min(axis=1), p.seen.width / 2 - self.limits.half_width - 0.02
                     promised = min(max(promised, 0.003), 0.003 if p.passes() else 0.02 if p.beside(self.limits) else ENOUGH)
                     mine = mine[room >= promised]
                 on_it[mine] = True
