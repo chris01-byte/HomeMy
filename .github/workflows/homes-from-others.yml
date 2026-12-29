@@ -2,7 +2,8 @@ name: Homes from others
 
 # The whole software in homes that people designed who do not know it (tools/fahrsimulation/gegenprobe/README.md): closed doors, narrow
 # and wide ones, furniture at a slant, things on the floor, and much that has changed since the map was made. One computer for each home,
-# up to two hours. Which homes, says the file in the folder anlass that has changed. Only a report: gegenprobe/auswerten.py judges it.
+# up to two hours. Which homes, says the file in the folder anlass that has the name of the branch: claude/fahrsimulation has
+# anlass/fahrsimulation.json. Only a report: gegenprobe/auswerten.py judges it.
 on:
   workflow_dispatch:
   push:
@@ -20,11 +21,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
           cd tools/fahrsimulation/gegenprobe
           # {"satz": "satz_a", "wohnungen": ["w1_1", ...] or [] for all of them, "arten": "haengend,tragend",
           #  "startwerte": "name:=value,..."}, the last one only for trials: arguments of the launch file
-          reason=$(ls anlass/*.json | head -n 1)
+          reason="anlass/${GITHUB_REF_NAME##*/}.json"
+          # A merge brings the reasons of other branches along. They drive there: on 2026-12-29 18 homes drove twice for that, and others waited.
+          if [ ! -f "$reason" ] || { [ "$GITHUB_EVENT_NAME" = push ] && git fetch -q --depth=1 origin "$BEFORE" \
+              && git diff --quiet "$BEFORE" HEAD -- "$reason"; }; then
+            echo "$reason is missing or has not changed."
+            echo "homes=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           set=$(jq -r .satz "$reason")
           [ -d "$set" ] || tar -xJf "$set.tar.xz"
           homes=$(jq -c --arg set "$set" --arg all "$(ls "$set" | sed 's/\.json$//' | tr '\n' ' ')" \
@@ -34,6 +44,7 @@ jobs:
 
   home:
     needs: list
+    if: ${{ needs.list.outputs.homes != '[]' }}
     name: ${{ matrix.drive.home }}
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base
