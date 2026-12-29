@@ -19,7 +19,7 @@ What held it, in the order of how often:
 
 ## Decision
 
-**The true outline has the last word** (`homemy_navigation/true_shape.py`). After all other rules `door_path` checks whether the outline fits on the next 1.2 m of the path, with 3.4 cm to spare, against everything that both LiDARs show, and against the handles that must be on every open leaf. If not, it searches a way of its own over places and directions: forwards, in curves of 1 m and more, and turning on the spot, up to where the path fits again. It prefers room, keeps 4.2 cm, and goes down to 3.2 cm only where nothing else leads on. On such a way it stays while that is free.
+**The true outline has the last word** (`homemy_navigation/true_shape.py`). After all other rules `door_path` checks whether the outline fits on the next 1.2 m of the path, with 3.8 cm to spare, against everything that both LiDARs show, and against the handles that must be on every open leaf. If not, it searches a way of its own over places and directions: forwards, in curves of 1 m and more, and turning on the spot, up to where the path fits again. It prefers room, keeps 4.2 cm, and goes down to 3.2 cm only where nothing else leads on. On such a way it stays while that is free.
 
 - Measured lines through doors keep their own, smaller margins, but only while the outline finds on them what the width of the door promises.
 - **Where nothing leads through, it does not try.** After three searches the place counts as closed, like the narrow places that it leaves alone. Whoever plans finds another way, or says that there is none.
