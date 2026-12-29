@@ -122,7 +122,8 @@ def robot(tmp_path):
                 launch.wait()
         lock.close()
         said.close()
-        print("".join(open(said.name, encoding="utf-8").readlines()[-60:]))
+        lines = open(said.name, encoding="utf-8").readlines()               # the start tells more than the end
+        print("".join(lines if len(lines) < 140 else [*lines[:90], "...\n", *lines[-40:]]))
         os.environ.clear()
         os.environ.update(before)
 

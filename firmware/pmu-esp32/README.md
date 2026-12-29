@@ -44,7 +44,7 @@ cmake --build build/sim
 build/sim/pmu_sim
 ```
 
-Sie empfängt CAN auf UDP 47010, sendet an 47011 und nimmt Steuerbefehle auf 47012 an (`battery 38.5`, `current 12`, `short 60`, `temp 65`, `permit 0`, `chopper 0`, `stuck 1`, `drive_stuck 1`, `drive_short 1`, `charger 2`, `hall 0`, `fault motion_flt 1`, `button`, `status`). Ein Update über CAN landet in `ota.bin`; nach dem Neustart läuft die Simulation mit der neuen Version, bis sie bestätigt oder zurückgenommen wird (`contracts/hardware/pmu-update.md`). Der Flash liegt als Dateien in `~/.local/state/homemy-pmu-sim` (`--state DIR` für einen anderen Ort). Gibt die PMU die Selbsthaltung frei, ist sie „aus“; `button` schaltet wieder ein.
+Sie empfängt CAN auf UDP 5710, sendet an 5711 und nimmt Steuerbefehle auf 5712 an (`battery 38.5`, `current 12`, `short 60`, `temp 65`, `permit 0`, `chopper 0`, `stuck 1`, `drive_stuck 1`, `drive_short 1`, `charger 2`, `hall 0`, `fault motion_flt 1`, `button`, `status`). Ein Update über CAN landet in `ota.bin`; nach dem Neustart läuft die Simulation mit der neuen Version, bis sie bestätigt oder zurückgenommen wird (`contracts/hardware/pmu-update.md`). Der Flash liegt als Dateien in `~/.local/state/homemy-pmu-sim` (`--state DIR` für einen anderen Ort). Gibt die PMU die Selbsthaltung frei, ist sie „aus“; `button` schaltet wieder ein.
 
 Hinweis zur Inbetriebnahme: Eine neue PMU hat noch keinen gespeicherten Einstellungssatz. Nach FW-04 bleiben die Antriebe gesperrt und die LED zeigt FAULT, bis der Satz einmal gespeichert wurde (Service-Seite: „Speichern“).
 
