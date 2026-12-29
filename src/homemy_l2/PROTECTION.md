@@ -68,6 +68,10 @@ above a table.
 beyond the side of the base, away from the direction of the turn. `left` and `right` in `l2/arms_free`
 cover that too. Turning on the spot is free from about 15 cm beside the base; closer, it stops in time.
 
+- **What an arm hides is not forgotten.** Beside a hanging arm the L2 sees nothing. The edge of a board, a clothes horse, or a shelf that
+  the robot has driven past is remembered there, and it does not turn against it: for a minute while it drives, for up to 5 min while
+  it stands. Until 2026-12-29 it forgot such an edge bit by bit when it drove past slowly, and after a minute of standing, too
+  ([decision](../../docs/decisions/2026-12-29-edges-beside-the-arms.md)).
 - **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
   Turning towards that arm is limited to about 0.55 rad/s in "carry"; in "carry at the table" it is
   refused.
@@ -81,7 +85,7 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 | its own, for example away from a table, or the one on which somebody has driven it by hand (owner decision 2026-12-25) | 60 cm and 200°, without a time limit | the latch drives its last commands, or what the wheels told, backwards |
 | the same while no scan shows the rear | 30 cm and 60°, within 60 s | the same |
 | none known, but `table_approach` has found an edge closer than 0.50 m ahead, as after a restart (owner decision 2026-12-25) | 45 cm, only while the scan shows the rear | straight back: the robot cannot turn there, so it has come straight |
-| measured by `door_path`: stuck in a door, or wheels spinning at a carpet (owner decision 2026-12-23) | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
+| measured by `door_path`: stuck in a door, wheels spinning at a carpet (owner decision 2026-12-23), or beside furniture where it cannot turn | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
 
 - If something stands within 5 cm behind the base, it waits until it has left. The same if there is no room to turn, but only
   where the way back turns by 4 degrees or more within 5 cm: less the filter cannot tell from no room at all, and beside a
@@ -141,7 +145,7 @@ alone a handle right in front of an arm counted as leaf in 93 of 100 clouds, and
 (simulation, 2026-12-24). A cloud has only 2 to 7 points of a handle, so those of the last 2.5 s count together; 25 of them
 must lie within 7.5 cm along the way and 4 cm in height. A handle that an arm would pass by less than 2 cm shows up in every
 cloud, one at more than 2.5 cm in none. What lies where the L2 cannot look, beside the arms or behind one, stays for up
-to 60 s. Such a thing counts from where it begins, not from the middle of its cell: that lay up to 3 cm further away, and an
+to 60 s of driving or 5 min of standing. Such a thing counts from where it begins, not from the middle of its cell: that lay up to 3 cm further away, and an
 arm touched a handle that it only grazed (3 of 48 slanted approaches in the simulation, now none closer than 3.5 cm).
 
 ## With full hands
@@ -154,7 +158,7 @@ L2 guards it: then every point counts, and in a narrow door posts and leaf as we
 **A beam that grazes a hand and hits the leaf of a door behind it measures something in between.** Those points lay 5 to 8 cm in front
 of the leaf. The robot needed up to 246 s through a door of 68 cm instead of 48, and up to 131 s through one of 81 cm instead of 69. A
 place therefore counts only if at least one ray has seen it that passes hand and object by more than 2 cm (`beside_arms`). What really
-stands there was seen like that before the hand came so close. It goes on counting for up to 60 s, also while the robot stands and only
+stands there was seen like that before the hand came so close. It goes on counting just as long, also while the robot stands and only
 grazing rays still meet it ([decision](../../docs/decisions/2026-12-29-full-hands-l2.md), 2026-12-29).
 
 ## The scanner in the base

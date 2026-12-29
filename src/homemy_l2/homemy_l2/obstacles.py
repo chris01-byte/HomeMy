@@ -135,7 +135,9 @@ RINGS = (0.55, 0.8, 1.2, 1.7, 2.5)     # m from the robot's centre
 NEAR_RINGS = 3                          # the floor must begin within these; further away it could be anything flat
 PRIOR_TILT, PRIOR_OFFSET, NOISE = math.radians(2.0), 0.01, 0.01
 NEAR_KEEP, NEAR_AGE = 0.25, 60.0        # m from arms and body, s
+STANDING_AGE = 0.2                      # so many times as fast it grows old while the robot stands: 5 min in all
 SEEN_THROUGH = 0.012                    # m beside a ray
+WHOLE = 0.6                             # share of the most points that a cell has ever had; with fewer a part of it is hidden
 LOW_AHEAD, LOW_CUT = 1.2, 0.04          # m
 LOW_POINTS, LOW_SIGMAS = 8, 4.0         # points above that height, standard deviations above a carpet
 NOISE_MOST = 0.04               # m; a sensor worse than this is not followed any further
@@ -264,16 +266,8 @@ def _around(found, counts, along, aside, height, others=None):
     return (total, most, more[0]) if more else (total, most)
 
 
-def _in_cells_of(points, others, size):
-    """Mask of the points that share a cell with one of the others, in one of two shifted grids."""
-    same = np.zeros(len(points), bool)
-    for shift in (0.0, size / 2):
-        same |= np.isin(codes(points + shift, size), codes(others + shift, size))
-    return same
-
-
 def _latest_in_cells_of(points, others, times, size):
-    """For every point the last of the times of those others that share a cell with it in the same way, -inf without any."""
+    """For every point the last of the times of those others that share a cell with it in one of two shifted grids, -inf without any."""
     latest = np.full(len(points), -math.inf)
     for shift in (0.0, size / 2):
         there, index = np.unique(codes(others + shift, size), return_inverse=True)
@@ -597,6 +591,7 @@ class ObstacleFilter:
         self.near = None                            # (position, points, weights, last seen, rays seen through, last seen by a ray that
                                                     # passes the arms at some distance)
         self.told_apart = -math.inf                 # when it last knew what only the L2 sees
+        self.looked = None, None                    # time and position of the last cloud
 
     def _steady_floor(self, plane, stamp):
         """Is the known floor still right? Updates it with the measured plane, None: no floor in view.
@@ -740,12 +735,31 @@ class ObstacleFilter:
             seen[seen] = self._not_own(points[seen], shapes, margin)
         return seen
 
+    def _grow_old_slowly(self, stamp, where):
+        """While the robot stands, what it cannot see any more is remembered for up to 5 min instead of one.
+
+        It had stood in a door for more than a minute. The table top beside its arm was forgotten, and the arm touched it when the
+        robot turned (simulated homes from others, 2026-12-29). In motion the minute stays: wheels slip, and what is then remembered
+        in the wrong place holds the robot.
+        """
+        (before, there), self.looked = self.looked, (stamp, where)
+        if before is None or not 0.0 < stamp - before < 1.0 or where != there and max(np.abs(np.subtract(where, there))) > 0.002:
+            return
+        younger = (1.0 - STANDING_AGE) * (stamp - before)
+        if self.near:
+            then, points, weights, last, through, clear = self.near
+            self.near = then, points, weights, last + younger, through, clear + younger
+        then, known, seen, sound = self.out
+        self.out = then, known, seen + younger * (stamp - seen >= self.limits.memory), sound       # what is in view is not older than that
+
     def _keep_near(self, stamp, where, present, moving, rays, lost):
         """(points, weights) of the last result close to the robot that vanished from a place it cannot see, and when a ray that passes
         the arms at some distance has last seen something at each present point.
 
         Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
-        to pass through its place, or the robot has to move so that it can see the place again.
+        to pass through its place, or the robot has to move so that it can see the place again. A longer edge goes out of sight bit by
+        bit, and what is still seen of a cell says nothing about its hidden part. While that replaced it, a robot that drove slowly past
+        a board knew nothing of it beside its arm, turned, and came as close as 8 mm (virtual drive, 2026-12-29).
         """
         if not self.near:
             return (np.empty((0, 3)), np.empty((0, 3))), np.full(len(present), -math.inf)
@@ -753,7 +767,6 @@ class ObstacleFilter:
         points = _seen_from(where, then, points)
         some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
         seen_clear = _latest_in_cells_of(present, points[some], clear[some], self.limits.voxel)
-        some[some] = ~_in_cells_of(points[some], present[np.hypot(present[:, 0], present[:, 1]) < 1.0], self.limits.voxel)
         shapes = self.robot.fixed() + moving
         some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
         some[some] = ~self._can_see(points[some], moving)
@@ -766,6 +779,16 @@ class ObstacleFilter:
             stays = through < MIN_POINTS
             points, weights, last, through, clear = (points[stays], weights[stays], last[stays], np.maximum(through[stays], -6.0),
                                                      clear[stays])
+        # Of every place in the room only the views with the most points, from before a part of it was hidden, and their mean. In two shifted
+        # grids: in one alone the noise in front of a surface stayed, too, and the post before a bottle seemed 2 cm nearer than it was.
+        for shift in (0.0, self.limits.voxel / 2) if len(points) else ():
+            cell, counts = cells(_seen_from((0.0, 0.0, 0.0), where, points) + shift, self.limits.voxel)
+            order, ends = np.lexsort((weights[:, 0], cell)), np.cumsum(counts)
+            best = order[ends - 1]
+            share = weights[:, 0] * (weights[:, 0] >= WHOLE * weights[best, 0][cell])
+            points = np.column_stack([np.bincount(cell, share * column) for column in points.T]) / np.bincount(cell, share)[:, None]
+            last, clear = (np.maximum.reduceat(times[order], ends - counts) for times in (last, clear))
+            weights, through = weights[best], through[best]
         self.near = where, points, weights, last, through, clear
         return (points, weights), seen_clear
 
@@ -901,6 +924,8 @@ class ObstacleFilter:
         limits = self.limits
         lost = where is None and self.place is not None
         self.place = where = self.place if lost else where
+        if stamp is not None:
+            self._grow_old_slowly(stamp, where)
         # When a gripper closes, the object still stands on its surface, upright. After a restart nobody knows that any more, but the arm
         # carries upright. Without this a bottle that was gripped from 20 degrees above was an obstacle right in front of the robot.
         self.standing = {name: self.standing[name] if name in self.standing else self.robot.up_in_the_gripper(angles[name]) for name in holding}
@@ -966,6 +991,10 @@ class ObstacleFilter:
                 obstacles, weights = condense(*(np.concatenate(both) for both in zip((obstacles, weights), near)), limits.voxel)
         obstacles, weights = without_strays(obstacles, weights, limits.voxel)
         if stamp is not None:
+            if limits.memory:
+                # Beside an arm that turns there are often only one or two cells, now and then in reach together. So each counts alone.
+                well_seen = near[1][:, 0] >= SURE_OUT
+                obstacles, weights = np.vstack([obstacles, near[0][well_seen]]), np.vstack([weights, near[1][well_seen]])
             low = self._low_ahead(rest, stamp, where, lost)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
         weights = np.vstack([weights, np.ones((len(obstacles) - len(weights), 3))])

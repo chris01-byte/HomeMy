@@ -114,8 +114,10 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 - **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
   the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
-  place that arms, tower or the self filter hide stays for up to 60 s, until a ray passes its place
-  or the robot has moved so that it can see it again. All of it is forgotten if somebody may have pushed the robot while its
+  place that arms, tower or the self filter hide stays for up to 60 s of driving or 5 min of standing, until a ray passes its place
+  or the robot has moved so that it can see it again. That holds for the hidden part of a longer edge, too, while its other end is
+  still in view, and one well seen place beside an arm is enough
+  ([decision](../../docs/decisions/2026-12-29-edges-beside-the-arms.md)). All of it is forgotten if somebody may have pushed the robot while its
   motors had no power (`/homemy/localization/moved`, [contract](../../contracts/ros/localization.md)).
 - **On a slow computer** it takes the newest cloud and scan and leaves out the others. Odometry that comes late is carried on
   for up to 0.2 s. What is measured without a known position counts at once but is not remembered: a post remembered in the

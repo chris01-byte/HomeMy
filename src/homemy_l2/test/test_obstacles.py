@@ -663,6 +663,17 @@ def test_what_the_arm_hides_stays_and_what_could_be_seen_goes():
     assert at(after, bottle.mean(axis=0)) == 0
 
 
+@pytest.mark.parametrize("moves, seconds, known", [(0.0, 200, True), (0.0, 320, False), (0.01, 50, True), (0.01, 70, False)])
+def test_what_the_arm_hides_is_remembered_longer_while_the_robot_stands(moves, seconds, known):
+    """It had stood in a door for more than a minute, and the table top beside its arm was forgotten. In motion wheels slip."""
+    f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
+    for i in range(5):
+        f.process(np.vstack([bottle, floor_points()]), HANGING, 0.0, (), 0.1 * i, (0.0, 0.0, 0.0))
+    for i in range(2 * seconds):
+        result = f.process(floor_points(n=500), CARRY, 0.0, (), 0.5 + 0.5 * i, (moves * (i % 2), 0.0, 0.0))
+    assert (result.arms_free[0] < 0.25) == known
+
+
 def test_forgets_what_the_arm_hides_when_the_robot_has_been_moved():
     f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
     for i in range(5):
