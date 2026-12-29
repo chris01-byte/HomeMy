@@ -88,3 +88,5 @@ label input[type="text"], label input[type="file"] { margin-left: 6px; }
 .row button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 table.kv td:first-child { color: var(--muted); width: 45%; }
 #recTable a { margin-left: 8px; }
+
+#dummyBanner { background: #7a1f1f; color: #fff; padding: .7rem 1.2rem; line-height: 1.45; }

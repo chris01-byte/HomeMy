@@ -43,6 +43,10 @@ python3 -m homemy_pmu_service --sim
 
 Dann im Browser `http://127.0.0.1:8080/` öffnen. Eine neue PMU meldet zuerst „Einstellungssatz ungültig“ (FW-04): unter „Einstellungen“ einmal „Speichern“, dann „Fehler quittieren“; nach einer kurzen Wartezeit lassen sich die Antriebe freigeben. Das alles geht auch komplett auf dem Mac (Xcode-Befehlszeilenwerkzeuge, CMake, Python 3 mit PyYAML).
 
+## Am Roboter ohne PMU: der Dummy
+
+Bis es die Platine gibt, läuft der Dienst mit `--dummy` gegen die nachgebildete PMU auf demselben Rechner: Den Zustand meldet die Robotersoftware, und die Seite sagt oben rot, dass nichts geschaltet und nichts gemessen wird. Gestartet wird er mit allem anderen zusammen: [`homemy_pmu_dummy`](../homemy_pmu_dummy/README.md), [Anleitung](../../docs/runbooks/pmu-dummy.md).
+
 ## Am Roboter
 
 ```bash

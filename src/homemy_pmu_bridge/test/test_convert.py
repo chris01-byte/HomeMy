@@ -55,6 +55,14 @@ def test_number_of_the_last_emergency_stop():
     assert seq(snap(estop_seq=17, connected=False)) is None                  # without the PMU nobody knows either
 
 
+def test_nobody_mistakes_the_dummy_for_a_pmu():
+    dummy, real = snap(dummy=True), snap()
+    for s, says, text in ((dummy, "true", "PMU-Dummy, schaltet nichts"), (real, "false", "")):
+        _, message, values = convert.diagnostic(s)
+        assert dict(values)["dummy"] == says and message.startswith(text) and ("Dummy" in message) == (says == "true")
+    assert convert.battery(dummy)["location"] == "dummy, not measured" and convert.battery(real)["location"] == "main"
+
+
 def test_every_arm_has_to_be_free():
     assert convert.arms_free([(True, 9.6)], 10.0) and convert.arms_free([(True, 9.6), (True, 10.0)], 10.0)
     for other in ((False, 10.0), (True, 9.4), (False, float("-inf"))):                # not free, silent, never heard of

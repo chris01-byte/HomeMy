@@ -32,7 +32,7 @@ def battery(snapshot):
             "power_supply_status": STATUS_CHARGING if charging else
             (STATUS_DISCHARGING if not math.isnan(current) and current < 0 else STATUS_NOT_CHARGING),
             "power_supply_health": HEALTH_UNKNOWN, "power_supply_technology": TECHNOLOGY_LION,
-            "present": bool(snapshot.get("connected")), "location": "main"}
+            "present": bool(snapshot.get("connected")), "location": "dummy, not measured" if snapshot.get("dummy") else "main"}
 
 
 def arms_free(arms, now):
@@ -76,8 +76,9 @@ def diagnostic(snapshot):
               ("inhibit_bits", ",".join(str(b) for b in st.get("inhibit_bits", []))),
               ("estop_seq", "" if snapshot.get("estop_seq") is None else str(snapshot["estop_seq"])),
               # contracts/hardware/pmu-arms-hold.md: have wheels and lift power; do the arms keep theirs if the computer fails
-              ("drive_power", snapshot.get("drive_power") or ""), ("hold", snapshot.get("hold") or "")]
-    return level, f"{st['pmu_state_text']}, Antriebe {st['motion_text']}", values
+              ("drive_power", snapshot.get("drive_power") or ""), ("hold", snapshot.get("hold") or ""),
+              ("dummy", "true" if snapshot.get("dummy") else "false")]           # true: switches and measures nothing (docs/runbooks/pmu-dummy.md)
+    return level, f"{'PMU-Dummy, schaltet nichts: ' if snapshot.get('dummy') else ''}{st['pmu_state_text']}, Antriebe {st['motion_text']}", values
 
 
 def event(e):

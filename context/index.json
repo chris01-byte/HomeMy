@@ -378,6 +378,13 @@
         "contracts/ros/pmu-linux.md"
       ]
     },
+    "pmu-dummy": {
+      "when": "Testing the robot without the PMU: the dummy on the robot computer, how to start it, what it cannot do, situations to play through, what to measure before the board is ordered",
+      "files": [
+        "docs/runbooks/pmu-dummy.md",
+        "docs/decisions/2026-12-29-pmu-dummy.md"
+      ]
+    },
     "motion-control": {
       "when": "Rules for the motion controller of the robot software: when drives may move, setup after a stop, current and torque limits, supervision, answers to PMU requests",
       "files": [
