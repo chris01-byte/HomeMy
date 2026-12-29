@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, jut_points, juts,
-                                         measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, turns_there,
-                                         where_handles_are)
+                                         measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, to_the_side,
+                                         turns_there, where_handles_are)
 from homemy_navigation.way_off import UP_THERE, Room, towards
 
 HALF_CELL = 0.025
@@ -2235,6 +2235,19 @@ def test_behind_the_threshold_it_moves_over_the_quickest_way_and_carries_on_with
     assert doors.side_margin((x, y, p.seen.yaw - math.radians(31.0)), back=True) == 0.005
     # A threshold turns it straight 0.24 m behind the front of the wall, where the arms leave the posts: 3 cm are left there.
     assert abs(float(p.used.across(0.24))) < 0.015
+
+
+def test_the_way_past_a_handle_leaves_the_rest_of_a_path_alone_that_turns_back_behind_the_door():
+    """Behind the door the way led to the right, and a little back towards the wall. Past the handle that rest was drawn onto the way beside
+    the leaf as well: more than a metre of the path became a line of 14 cm straight to the side. The robot turned after it, stood 5 cm beside a
+    bed, and could neither turn nor go back (calculated drive, home 40, 2026-12-29)."""
+
+    doors, p, _ = through_the_door()
+    for along in (0.60, 0.90, 1.04):                                    # it is on its way past the handle, and the corner of the path is right ahead
+        robot = (*p.seen.world(along, -0.08), p.seen.yaw - 0.3)
+        path = resample([robot[:2], p.seen.world(along + 0.04, -0.12), p.seen.world(along - 0.15, -1.6)], 0.05)
+        moved, _ = to_the_side(path, p.used, robot, p.after, doors.limits, p.passes())
+        assert np.hypot(*np.diff(moved, axis=0).T).max() < 0.12 and np.allclose(moved[4:], path[4:]), along
 
 
 def through_the_door():

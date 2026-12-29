@@ -31,12 +31,16 @@ If there is no other way, nothing changes: it goes through as before. The same r
 
 **Where it looks from is decided once.** If the way to the middle of the door is not free, the robot looks from where it stands, and stays with that.
 
+**It turns in front of a handle if there is no room behind it.** 1.10 m behind a door stood a desk. Past the handle of the open leaf, 0.80 m behind the door, the robot could not turn any more, so it waited in front of an open door. Now it looks for a place to turn on the way through the door, which keeps away from the leaf. Before, it looked only on the axis of the door, and there 3 cm were missing.
+
+**The rest of the path stays as it is.** If a path turned back towards the wall right behind a door, the rule for the handle drew more than a metre of it together into a line of 14 cm to the side. The robot turned after it and got stuck beside a bed. That was a mistake in `to_the_side`.
+
 ## What it was tested with
 
 Calculation only: the real planner, the real rule for doors, and the real protection, against a model of the robot.
 
-- Homes 1 to 16, three ways each: 48 of 48 with hanging arms and 48 of 48 with something in both hands, no touch. Before it were 44 of 48 with a touch.
-- The other places in the 100 homes where it had not arrived (homes 32, 40, and 84): it arrives.
+- 100 homes, three ways each (GitHub, 22b09d67): 298 of 300 with hanging arms and 299 of 300 with something in both hands, no touch.
+- The two places that were left (homes 32 and 40) are the reason for the last two rules. With them it arrives there as well.
 - The three homes of the repository: as before, every drive arrives without a touch.
 
 ## Rejected

@@ -814,12 +814,16 @@ def not_reached(door: Door, out: dict, obstacles: np.ndarray, limits: Limits, de
 
     depth: of the posts. Shoes at the other wall of a hall, 0.93 m behind the door, counted as a handle, for a leaf may be that long. Straight
     on past them led into that wall. So there was no line, and the robot stood in front of an open door for three minutes (GitHub, 2026-12-25).
+    That place lies on the way through the door, which keeps away from the leaf, and not on its axis. 1.10 m behind a door stood a desk. Past
+    the handle, 0.80 m behind the door, there was no room to turn any more, and before it 3 cm were missing on the axis (calculated drive, home
+    32, 2026-12-29).
     """
 
     behind = {key: jut for key, jut in out.items() if key[0] > 0}
     around = np.vstack([obstacles, jut_points(door, out)])
+    way = Lane.through(door, around, limits, {key: jut for key, jut in out.items() if key[0] < 0}) or Lane(door)
     for along in np.arange(depth + limits.over_to, max((jut.begin for jut in behind.values()), default=0.0), 0.05):
-        if clearance(door.world(along, 0.0)[None], around) > limits.turning_radius + limits.margin:
+        if clearance(way.point(along)[None], around) > limits.turning_radius + limits.margin:
             return frozenset(key for key, jut in behind.items() if jut.begin > along)
     return frozenset()
 
@@ -1301,9 +1305,10 @@ def to_the_side(path: np.ndarray, lane: Lane, robot, after: float, limits: Limit
     p = np.array(path, dtype=float)
     q, beside = lane.door.local(p), np.abs(lane.beside(p)[:, 1])
     here = int(np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).argmin())
+    own = abs(float(lane.beside([robot[:2]])[0, 1])) + 0.03     # so far beside the lane it may still be on the way over
     for i in range(here, len(p) - 1):                           # the last point is the goal: it stays
-        if q[i, 0] > after or q[i, 0] > along + 0.05 and beside[i] > 0.02:
-            break
+        if q[i, 0] > after or beside[i] > (0.02 if q[i, 0] > along + 0.05 else own):
+            break                                               # the path has left the lane, perhaps back towards the wall
         p[i] = lane.door.world(q[i, 0], side * float(np.interp(q[i, 0], *ways.T)))
     return p, room
 

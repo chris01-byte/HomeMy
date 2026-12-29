@@ -144,7 +144,7 @@ class Mitschrift:
         if alt is None or len(alt[1]) != len(p) or np.hypot(*(alt[1] - p).T).max() > 0.02:
             self.plaene.append((self.jetzt, p))
 
-    def _zurueck(self, rueckweg, *_):
+    def _zurueck(self, rueckweg, *_, **__):
         if rueckweg.going and not self.ging:
             self.melden("warn", "door_path", "Kommt nicht weiter und setzt auf der eigenen Spur zurück")
         self.ging = rueckweg.going
