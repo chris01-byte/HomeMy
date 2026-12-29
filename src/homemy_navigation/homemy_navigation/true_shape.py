@@ -32,9 +32,9 @@ CELL, FINE = 0.01, 0.005                # m: places of the robot, and of the thi
 HELD = ZONE_R + 0.003                   # the stop zone of the L2 begins there (way_off.Room.held)
 INSIDE = np.array([(x, y) for x in (-0.22, -0.13, -0.04, 0.04) for y in (-0.15, -0.05, 0.05, 0.15)])     # no pole may stand under the robot
 NEAR = 0.15                             # m from the robot: there it may stand closer to something than it should, and has to get away
-ENOUGH = 0.037                          # m: with so much room a path of the other rules stays as it is
-TIGHT = 0.035                           # m, instead of KEEPS where nothing else leads on. The motion gate stops the robot at 0.030. Since it takes the
-                                        # mean of neighbouring beams it lets 2 scans of 3 pass there, before 1 of 9, and the robot stood for good
+ENOUGH = 0.036                          # m: with so much room a path of the other rules stays as it is
+TIGHT = 0.033                           # m, instead of KEEPS where nothing else leads on. The motion gate stops the robot at 0.030. Since it takes the
+                                        # mean of three scans and of neighbouring beams it lets 3 scans of 4 pass there, before 1 of 14
 ARM_PARTS = (0, 4)                      # of the outline (way_off.PARTS)
 UNIT = 0.017                            # m: price 1, as is a turn by one direction on the spot
 AT_ONCE = 8                             # prices that the search takes together

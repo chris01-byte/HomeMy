@@ -3022,7 +3022,27 @@ class DoorPath:
             on = path[int(np.hypot(*(path - last).T).argmin()) + 1:]
             on = on[(on - last) @ (math.cos(yaw), math.sin(yaw)) > 0.02] if len(on) < 3 else on
         told = resample(curve[:, :2], self.limits.step) if len(curve) > 1 else curve[:, :2]
-        return np.vstack([told, on]) if len(on) else told
+        told = np.vstack([told, on]) if len(on) else told
+        return self._gently(told, robot, way[at], None if self.turns_at is None else self.left_to_the_turn(robot))
+
+    def _gently(self, path: np.ndarray, robot, pose: np.ndarray, until: Optional[float]) -> np.ndarray:
+        """The same path, but where something is close beside the robot now it comes back to it gently, as between the posts of a door (``ease_in``).
+
+        In a door of 70 cm it was 4 mm beside its way and one degree askew. The controller, which looks 14 cm ahead, wanted all of that back at once,
+        with 0.03 rad/s. So one arm swung out, by 4 mm in the second for which the motion gate looks ahead, and the gate held the robot for 8 s until
+        it went back (home w4_4, whole software, 2026-12-29). pose: the one of its way beside which it is. until: m to where it has to turn."""
+
+        reach = min(self.limits.ease, math.inf if until is None else until)
+        if self.things is None or len(path) < 3 or reach < 0.20 or self.things[0].parts(np.array([robot[:3]], dtype=float)).min() > KEEPS + 0.003:
+            return path
+        c, s = math.cos(pose[2]), math.sin(pose[2])
+        x, y = robot[0] - pose[0], robot[1] - pose[1]
+        along, across, askew = c * x + s * y, c * y - s * x, math.remainder(robot[2] - pose[2], 2.0 * math.pi)
+        if abs(across) > 0.02 or abs(askew) > math.radians(6.0):
+            return path                                                     # so far beside it, it has to get back
+        u = np.clip(((path - pose[:2]) @ (c, s) - along) / reach, 0.0, 1.0)
+        aside = across * (1.0 - u * u * (3.0 - 2.0 * u)) + math.tan(askew) * reach * u * (1.0 - u) ** 2
+        return path + aside[:, None] * (-s, c)
 
     def _turned(self, robot, spot: float) -> np.ndarray:
         """The path for a turn on the spot, from where the robot stands. The controller turns the shorter way: never told more than 100 degrees."""

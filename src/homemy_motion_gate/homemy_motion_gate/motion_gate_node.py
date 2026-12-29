@@ -51,7 +51,7 @@ from homemy_motion_gate.gate_core import (
     select_mode,
     wheels_have_power,
 )
-from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points, steadied
+from homemy_motion_gate.protection_core import FootprintGuard, Outline, SteadyScan, scan_to_points
 
 LATCHED = QoSProfile(
     depth=1,
@@ -131,7 +131,9 @@ class MotionGateNode(Node):
         declare("protection_horizon_s", 1.0)
         declare("protection_min_lookahead_m", 0.05)
         declare("protection_min_points", 2)
-        declare("protection_neighbours", 6)
+        declare("protection_scans", 3)              # a beam counts as the mean of so many scans that measured almost the same ...
+        declare("protection_scans_apart_m", 0.020)
+        declare("protection_neighbours", 6)         # ... and of so many beams on each side
         declare("protection_neighbours_apart_m", 0.010)
         declare("door_side_margin_topic", "/homemy/door_path/side_margin")
         declare("door_side_margin_min_m", 0.03)
@@ -156,9 +158,8 @@ class MotionGateNode(Node):
             min_lookahead_m=float(value("protection_min_lookahead_m")),
             min_points=int(value("protection_min_points")),
         )
-        self.neighbours = int(value("protection_neighbours")), float(value("protection_neighbours_apart_m"))
-        if self.neighbours[0] < 0 or not 0.0 < self.neighbours[1] <= 0.03:
-            raise ValueError("protection_neighbours must not be negative, and they may be 3 cm apart at most, the usual margin")
+        self.steady = SteadyScan(int(value("protection_scans")), float(value("protection_scans_apart_m")),
+                                 int(value("protection_neighbours")), float(value("protection_neighbours_apart_m")))
         arm_topics = [str(topic) for topic in value("arm_joint_topics") if topic]
         self.outlines = {carrying: load_outline(geometry_file, carrying) if carrying else self.guard.outline for carrying in (False, bool(arm_topics))}
         self.gate = MotionGate(
@@ -402,7 +403,7 @@ class MotionGateNode(Node):
             # Without the sensor transform the scan cannot be used: treat as missing.
             return
         self.points = scan_to_points(
-            steadied(np.asarray(message.ranges, dtype=float), *self.neighbours),
+            self.steady.add(self._now(), message.ranges, (message.angle_min, message.angle_increment)),
             message.angle_min,
             message.angle_increment,
             message.range_min,

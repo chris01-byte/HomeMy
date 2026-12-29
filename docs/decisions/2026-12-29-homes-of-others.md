@@ -54,9 +54,12 @@ doorway for more than the 60 s for which the filter of the L2 remembers. Askew a
 by 14 cm, and an arm touched the top of a hall table. The small LiDAR saw one thin leg there. Now it works out where the controller will take it on
 its way back, in doorways as well, and goes only where there is room beside such things, or where it was just as close to them when it came.
 
-**With less than 3.5 cm beside an arm there is no way.** Ways with 3.2 cm were planned at first: the robot stood in front of one for 90 s and knew
-no other. Until the evening of 2026-12-29 the limit was 3.8 cm, because the noise of single beams made the motion gate stop the robot below that.
-Since it takes the mean of neighbouring beams, 72 scans of 100 let it pass with 3.5 cm ([steady scan](2026-12-29-steady-scan-in-the-gate.md)).
+**With less than 3.3 cm beside an arm there is no way.** Until the evening of 2026-12-29 the limit was 3.8 cm, because the noise of single beams
+made the motion gate stop the robot below that. Since it takes the mean of three scans and of neighbouring beams, 97 scans of 100 let it pass
+with 3.5 cm ([steady scan](2026-12-29-steady-scan-in-the-gate.md)).
+
+**Where something is close beside it, it comes back to its way gently**, as it does between the posts of a measured door. In a door of 70 cm it was
+4 mm beside its way and a degree askew, and steered back so hard that an arm swung out by 4 mm: the gate held it.
 
 **Its own way goes along when the localization puts the position right.** The way was found between a handle and a door post, with 4.2 cm on each
 side, and it stayed where it was on the map. In a half-open door the map came 3 cm aside under the robot and back again within 3 s. Each time the

@@ -35,7 +35,7 @@ if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung 
 from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
-from homemy_motion_gate.protection_core import FootprintGuard, Outline, _hull, steadied  # noqa: E402
+from homemy_motion_gate.protection_core import FootprintGuard, Outline, SteadyScan, _hull  # noqa: E402
 from homemy_navigation.another_way import Floor  # noqa: E402
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone  # noqa: E402
 from homemy_navigation.gone import Gone  # noqa: E402
@@ -544,6 +544,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     """
     u, arme = GEOMETRIE["base_outline"], GEOMETRIE["hanging_arms"]
     abstand = abstand or TOR["protection_margin_m"]
+    ruhe = SteadyScan(TOR["protection_scans"], TOR["protection_scans_apart_m"], TOR["protection_neighbours"], TOR["protection_neighbours_apart_m"])
     schutz = FootprintGuard(Outline(u["x_min"], u["x_max"], u["y_half"], u["corner_radius"],
                                     (arme["x_min"], arme["x_max"], arme["y_outer"]), tuple(map(tuple, HAND)) if TRAEGT else ()), abstand,
                             TOR["protection_horizon_s"], min_lookahead_m=TOR["protection_min_lookahead_m"],
@@ -750,8 +751,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     waechter.on_obstacles(t, d)
                     waechter.on_arms(t, *(math.inf,) * 5)
                     bv, bw = waechter.limit(v, w, t)
-                winkel, strahl = wohnung.strahlen(sicht)                    # die Freigabe mittelt Nachbarstrahlen
-                strahl = steadied(strahl, TOR["protection_neighbours"], TOR["protection_neighbours_apart_m"])
+                winkel, strahl = wohnung.strahlen(sicht)                    # die Freigabe mittelt über Bilder und Nachbarstrahlen
+                strahl = ruhe.add(t, strahl)
                 ruhig = np.stack([LIDAR[0] + strahl * np.cos(winkel), strahl * np.sin(winkel)], axis=1)
                 frei = schutz.check(bv, bw, ruhig, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
                 wer = "" if frei else "Freigabe"

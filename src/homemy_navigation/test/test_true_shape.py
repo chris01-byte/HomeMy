@@ -267,6 +267,31 @@ def test_where_something_is_near_it_does_not_cut_corners():
         assert doors.precise is precise and doors.way is None
 
 
+def test_close_to_something_it_comes_back_to_its_way_gently():
+    """In a door of 70 cm it was 4 mm beside its way and a degree askew. The controller steered back so hard that an arm swung out, and the motion
+    gate held it (home w4_4, whole software, 2026-12-29)."""
+
+    def steers(path, robot):                                                                    # 14 cm ahead, as the controller Through does
+        to = path[int((np.hypot(*(path - robot[:2]).T) >= 0.14).argmax())] - robot[:2]
+        return 2.0 * (to[1] * math.cos(robot[2]) - to[0] * math.sin(robot[2])) / float(to @ to)
+
+    def told(free, robot):
+        points = lane(free, -0.5, 1.5)
+        doors = in_front_of(points, resample([(0.0, 0.0), (3.0, 0.0)], 0.05), robot)
+        doors.way, doors.way_at, doors.way_keeps = np.array([(0.04 * k, 0.0, 0.0) for k in range(25)]), 0, 0.035
+        doors._still_on = lambda way, path, robot, seen: int(np.hypot(*(way[:, :2] - robot[:2]).T).argmin())
+        doors.fine, doors.things = resample([(0.0, 0.0), (3.0, 0.0)], 0.05), (Things(points), robot)
+        return doors._as_it_really_is(doors.fine, robot, points)
+
+    for side in (1.0, -1.0):
+        robot = 0.41, side * 0.004, side * math.radians(1.2)
+        tight, wide = told(0.70, robot), told(0.90, robot)
+        assert -side * steers(wide, robot) > 0.6 and 0.0 < -side * steers(tight, robot) < 0.35 * -side * steers(wide, robot)
+        assert np.abs(tight[tight[:, 0] > robot[0] + 0.51, 1]).max() < 0.001                    # and half a metre on it is back on it
+        far = 0.41, side * 0.03, 0.0
+        assert steers(told(0.70, far), far) == pytest.approx(steers(told(0.90, far), far))      # so far beside it, it has to get back
+
+
 def test_between_posts_too_it_turns_where_its_way_turns():
     """The rule for doors had said that only curves may be driven there. The robot cut the corner, came out 3 cm beside its way, and the motion
     gate held it (home w1_4, kitchen door, whole software, 2026-12-29)."""
