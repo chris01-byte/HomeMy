@@ -33,11 +33,12 @@ def programs(context):
     state = os.path.expanduser(value("state"))
     os.makedirs(state, mode=0o700, exist_ok=True)
     port = int(value("port"))
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
-        try:
-            free.bind(("127.0.0.1", port))
-        except OSError:
-            raise RuntimeError(f"Der PMU-Dummy läuft schon (Port {port} ist belegt). Beende ihn zuerst mit Strg+C in seinem Fenster.") from None
+    for one in range(port, port + 3):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
+            try:
+                free.bind(("127.0.0.1", one))
+            except OSError:
+                raise RuntimeError(f"Der PMU-Dummy läuft schon (Port {one} ist belegt). Beende ihn zuerst mit Strg+C in seinem Fenster.") from None
     talks = os.path.join(state, "pmu.sock")
     password = ["--password-file", value("password_file")] if value("password_file") else []
     return [
@@ -61,6 +62,7 @@ def generate_launch_description():
                               description="true: the computer really goes off when the PMU or somebody on its page asks for it. The motors keep their power."),
         DeclareLaunchArgument("state", default_value="~/.local/state/homemy-pmu-dummy", description="Settings, log and faults."),
         DeclareLaunchArgument("password_file", default_value="", description="Password of the page; default ~/.config/homemy/pmu-service.pw."),
-        DeclareLaunchArgument("port", default_value="47010", description="First of three UDP ports of the dummy on this computer."),
+        DeclareLaunchArgument("port", default_value="5710",
+                              description="First of three UDP ports of the dummy on this computer. Below 7400: ROS and Linux hand out those above."),
         OpaqueFunction(function=programs),
     ])

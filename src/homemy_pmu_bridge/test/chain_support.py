@@ -30,11 +30,13 @@ def robot_network(domain):
 def own_place(patience_s=300.0):
     """(ROS domain, first of three UDP ports, lock) that no other test on this computer uses; the lock is an open file.
     Domains 220 to 232 lie outside the ports that Linux hands out, and the other tests end at 219. Drawn at random, two
-    chains met once and one heard the other's lifecycle state (2026-12-24). With all 13 taken it waits for the next free one."""
+    chains met once and one heard the other's lifecycle state (2026-12-24). With all 13 taken it waits for the next free one.
+    The UDP ports lie below 7400: ROS hands out those from there on, Linux those from 32768 on. In between another program may take
+    the port first, and the PMU never comes up; most likely that is what happened once on GitHub (2026-12-29)."""
     end = time.monotonic() + patience_s
     while time.monotonic() < end:
         for domain in random.sample(range(220, 233), 13):
-            lock, base = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{domain}", "w"), 48000 + 10 * (domain - 220)
+            lock, base = open(Path(tempfile.gettempdir()) / f"homemy_ros_domain_{domain}", "w"), 6800 + 10 * (domain - 220)
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 for port in range(base, base + 3):

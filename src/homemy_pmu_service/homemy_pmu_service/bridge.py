@@ -53,7 +53,7 @@ class SenderLock:
 class UdpTransport:
     """CAN frames as UDP datagrams to the simulated PMU (firmware/pmu-esp32/sim)."""
 
-    def __init__(self, pmu_port=47010, local_port=47011, host="127.0.0.1"):
+    def __init__(self, pmu_port=5710, local_port=5711, host="127.0.0.1"):
         self.rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.rx.bind((host, local_port))
         self.rx.settimeout(0.05)
