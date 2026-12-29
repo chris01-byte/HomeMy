@@ -57,7 +57,7 @@ def main():
     if wahl.ergebnis:
         Path(wahl.ergebnis).write_text(json.dumps(alle, ensure_ascii=False), encoding="utf-8")
     for art in ARTEN:
-        for name, von, bis in (("frei, ab 10 cm", 10, 99), ("frei, 6 bis 10 cm", 6, 10), ("frei, 3 bis 6 cm", 3, 6), ("knapp, 1 bis 3 cm", 1, 3), ("versperrt", 0, 1)):
+        for name, von, bis in (("frei, ab 3 cm", 3, 99), ("knapp, 1 bis 3 cm", 1, 3), ("sonst", 0, 1)):
             if teil := [f for f in alle if f["art"] == art and von <= f["moeglich_cm"] < bis]:
                 print(f"{art:9s} {name:20s} {sum(f['an'] for f in teil):4d} von {len(teil):4d} an, {sum(f['abstand'] <= 0.05 for f in teil)} mit Berührung")
 
