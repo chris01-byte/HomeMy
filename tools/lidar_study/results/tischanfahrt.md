@@ -232,6 +232,38 @@ Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie
 | Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.0 bis 28.1 cm, höchstens 0.4° | 17 s hin |
 | Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 22 s hin |
 
+## Ein Tisch, den er nicht kennt
+
+Vor jedem Auftrag fährt HomeMY zuerst vom Tisch weg, falls er an einem steht. Kennt er keinen, sieht er nach. In zwei Wohnungen der
+[Gegenprobe](../../fahrsimulation/gegenprobe/README.md) hielt er dabei etwas **neben** sich für einen Tisch vor sich: Windelkartons 29 cm
+neben seiner Mitte (w2_4) und die Ecke des Küchentischs (w5_4). Den Abstand maß er zu einer Kante ohne Ende, und sein eigener Rückweg führte
+an ihr entlang. So wartete er dreimal eine Minute, der Auftrag war gescheitert, und der nächste auch, denn die Kante hatte er sich gemerkt.
+
+Seit dem 29.12.2026 zählt nur, was bis auf 25 cm an seine Mitte heranreicht. Kommt er 3 s lang nicht weiter weg, sieht er von dort noch
+einmal nach. Nach 20 s überlässt er den Rest der Navigation. Merken tut er sich nur Tische, zu denen er selbst gefahren ist.
+
+An 60 zufälligen Stellen in den 24 Wohnungen, je 3 bis 20 cm neben etwas und mit einem Möbel in Tischhöhe vor oder schräg vor ihm:
+
+| | vorher | jetzt |
+| --- | --- | --- |
+| vermutet einen Tisch | 12 | 6 |
+| kommt nicht weiter (nach 30 s) | 5, darunter der Küchentisch aus w5_4 | 0 |
+| braucht dafür | 10 s und länger | 4 bis 14 s |
+| fährt rückwärts, alle Stellen zusammen | 4,9 m | 0,9 m |
+
+Einen echten Tisch darf er darüber nicht übersehen. Nach einem Neustart steht er an seinem Standplatz und weiß es nicht mehr:
+
+| Je 36 Stellen | vorher erkannt | jetzt |
+| --- | --- | --- |
+| Tisch, Küchenzeile und Kommode, runder Tisch | 108 von 108 | 108 von 108 |
+| Regalfach | 23 | 23 |
+| Schrank mit offener Tür | 7 | 5 |
+
+An Regal und Schrank sieht er ohne die Höhe des Bodens oft keine Kante. Dann dreht ihn die Navigation dort, und der Riegel hält die Arme 3 cm
+davor an. Das gilt nur nach einem Neustart des Rechners. Startet bloß das Tischprogramm neu, kennt es seinen Tisch noch.
+
+Wiederholen: `python wegfahren.py stellen|zufall|neustart <arm.urdf>`.
+
 ## Was die Simulation gezeigt hat
 
 - **Der Arm darf erst am Tisch hoch.** Hebt er schon beim ersten Halt in „Bereit“, hält der Schutz den Roboter 38 bis 41 cm vor der Kante auf: Die Hand käme dem Gegenstand auf der Platte zu nah. Hängend oder in „Kamera vorn“ kommt er an.

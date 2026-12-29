@@ -30,7 +30,7 @@ from typing import NamedTuple
 import numpy as np
 
 from .space import SpaceBeside
-from .zones import AXLE, SWING
+from .zones import AXLE, FRONT, SWING
 
 SHOULDER = 0.26                 # m, the J1 axes beside the robot's centre
 OUTWARD = 0.05                  # m, middle of the grasp region beside the shoulder: 22 cm outward to 12 cm inward
@@ -86,7 +86,9 @@ FOR_ROOM, WORTH = 0.60, math.radians(5)         # m that it goes back at most fo
                                 # rad that it has to gain by it
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
-BESIDE = 0.25                   # m to each side of its middle: an edge that comes no nearer lies beside the robot, which does not stand at it
+# m to each side of its middle: an edge that comes no nearer lies beside the robot, which does not stand at it. Nor does it if the edge begins
+# behind its own front: that was the corner of a kitchen table beside it, taken for a round one (homes of others, 2026-12-29).
+BESIDE = 0.25
 MOVED_ON = 0.03, math.radians(5)        # since it looked whether it stands at a table: then it looks again
 SUSPECTED = 20.0                # s that it waits there for whoever stands behind it. Who gives no max_undocking_time gives it 30 s
 # Clouds of the last 3 s, and so many of them that call the edge the other kind, round or straight: then it is, after all. It decides
@@ -390,7 +392,7 @@ class TableApproach:
         elif edge is not None and edge.top:
             self.top_at = at
         if self.ahead is not None and (edge or not why.startswith("waiting")):         # further away it can turn
-            self.ahead.append(edge is not None and edge.distance < self.limits.stop and edge.right < BESIDE and edge.left > -BESIDE)
+            self.ahead.append(edge is not None and FRONT < edge.distance < self.limits.stop and edge.right < BESIDE and edge.left > -BESIDE)
         if edge is None:
             self.no_edge = why
         elif self.limits.lowest <= edge.height <= (self.limits.highest if self.rule else self.limits.highest_without_rule):

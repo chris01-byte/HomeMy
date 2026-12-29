@@ -16,7 +16,7 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, as far from its edge as the arm needs for this height and this place: 0.28 m at a table, up to 0.43 m at a worktop, and always 0.42 m to put something down; 3 cm closer or 2 cm further at most |
-| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is right ahead and closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none; what comes no nearer than 0.25 m to its centre line only stands beside it. An edge that it finds so may still be no table, and never holds up an order for good, see [below](#a-table-that-it-does-not-know). Once it has succeeded the table is forgotten |
+| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is right ahead and closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none; what comes no nearer than 0.25 m to its centre line, or begins behind its own front, only stands beside it. An edge that it finds so may still be no table, and never holds up an order for good, see [below](#a-table-that-it-does-not-know). Once it has succeeded the table is forgotten |
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words; from the first stop on also how far from the edge it wants to stand: `creeps to the table: shall stand 28 cm from it` |
 | `/table_approach/surface` | `geometry_msgs/PoseStamped` in `odom`, latched | the surface at which the robot stands or that it has left last: a point of its edge, z its measured height. Empty frame: none. `l2/table_edge` then measures only this one, so that in a shelf the arm gets the same board |
 | `/l2/table_edge` | `geometry_msgs/PoseWithCovarianceStamped` in `base_footprint`, while somebody listens | the edge ahead, for the arm (`flaeche/kante`): x points into the table. The position is the point of the edge that is known best, in the middle of what is seen of it, so it may lie up to 0.8 m beside the robot's centre line (y), and the covariance holds for this point. At a round table it is always turned by 0, and the position is the point where the table comes nearest. At the table to which the robot has driven only that edge counts |
@@ -119,6 +119,10 @@ latch goes back the way that the robot has come, and that may lead along such an
 
 A table to which `/table_approach` has driven it stays known, and there nothing of this holds: the arm may still have something over the
 surface. If the way back is blocked for 60 s, `/table_leave` fails.
+
+After a restart of the computer it found all of 108 calculated tables, worktops, and round tables at which it stood, but only 23 of 36
+shelves and 5 of 36 cupboards with an open door: it does not know then how high the board is. There it succeeds at once although the
+robot stands right before the shelf, and only the stop latch keeps the arms away from it.
 
 ## Known Limits
 

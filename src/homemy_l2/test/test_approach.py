@@ -44,7 +44,6 @@ class World:
         self.fastest, self.sees_deg, self.clouds, self.sees_top, self.bent = 0.0, 180.0, True, 9.0, 0.0
         self.table, self.wrong = None, 0.0  # (x, y, radius) of a round one instead; share of the clouds that take it for the other kind
         self.chairs = []                    # points (x, y) in front of a round one
-        self.ends = 0.6, -0.6               # m to the left, as far as the edge is seen
         self.came = None                    # (rad, m): it had come straight on so far, and then turned so far on the spot
 
     def edge(self, view):
@@ -62,7 +61,7 @@ class World:
         top = -x < self.sees_top
         yaw += self.bent * (-x > 0.6)
         return Edge(-x / math.cos(yaw) + self.rng.normal(0, self.noise) + 0.01 * (not top), -yaw + self.rng.normal(0, math.radians(0.7)),
-                    self.height, *self.ends, 0.004, 0.01, 0.002, top)
+                    self.height, 0.6, -0.6, 0.004, 0.01, 0.002, top)
 
     @staticmethod
     def in_front(chair, view, edge):
@@ -731,16 +730,21 @@ def test_tries_to_turn_if_it_cannot_go_far_back_from_a_table_it_did_not_know(x, 
     assert seconds[0] < world.now < seconds[1], world.approach.history
 
 
-@pytest.mark.parametrize("ends, there", [((0.57, 0.29), False), ((-0.29, -0.86), False), ((0.57, 0.20), True), ((-0.05, -0.70), True)])
-def test_what_only_lies_beside_it_is_no_table_at_which_it_stands(ends, there):
-    """Boxes with nappies 29 cm beside its middle, and a kitchen table beside which it had turned. It took both for a table right ahead,
-    waited three times for a minute, and the order failed (homes of others, w2_4 and w5_4, 2026-12-29). In a cupboard the board may
-    begin 20 cm beside its middle, and there it does stand."""
-    world = World(-0.28)
-    world.ends, world.approach = ends, TableApproach.at_unknown_place(world.at)
-    world.run(3, lambda a: a.done or a.state == "goes back")
-    assert world.approach.state == ("goes back" if there else "is away") and world.now < 0.9
-    assert there or world.approach.why == "stands at no table"
+@pytest.mark.parametrize("distance, turned, left, right, radius, there", [
+    (0.247, -15.6, 0.57, 0.29, 0.0, False), (0.109, 0.0, -0.14, -0.79, 0.54, False), (0.133, -0.4, -0.29, -0.86, 0.0, False),
+    (0.28, 0.0, -0.02, -0.64, 0.0, True), (0.42, 0.0, -0.20, -0.51, 0.0, True), (0.30, 0.0, 0.05, -0.80, 0.50, True)])
+def test_what_only_lies_beside_it_is_no_table_at_which_it_stands(distance, turned, left, right, radius, there):
+    """Boxes with nappies 29 cm beside its middle, and the corner of a kitchen table beside which it had turned, that looked like a round
+    one 11 cm ahead of its middle, behind its own front. It took both for a table right ahead, waited three times for a minute, and the
+    order failed (measured in homes of others, w2_4 and w5_4, 2026-12-29). In front of a shelf or cupboard the board may begin 20 cm
+    beside its middle, and of a round table it may see only one side. There it does stand."""
+    a, here = TableApproach.at_unknown_place((0.0, 0.0, 0.0)), (0.0, 0.0, 0.0)
+    edge = Edge(distance, math.radians(turned), 0.75, left, right, 0.004, 0.01, 0.002, True, radius, (left + right) / 2 if radius else 0.0)
+    for i in range(6):
+        if not a.done and a.state != "goes back":
+            a.on_edge(0.115 * i, a.view(here), edge)
+            a.update(0.115 * i, here)
+    assert (a.state, a.why) == (("goes back", "a table that it did not know") if there else ("is away", "stands at no table"))
 
 
 @pytest.mark.parametrize("turned", [90, -90, 170])
