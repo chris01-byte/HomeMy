@@ -249,7 +249,8 @@
         "docs/knowledge/table-approach.md",
         "docs/knowledge/sensors.md",
         "docs/decisions/2026-12-26-distance-by-height.md",
-        "docs/decisions/2026-12-27-shelves-and-cupboards.md"
+        "docs/decisions/2026-12-27-shelves-and-cupboards.md",
+        "docs/decisions/2026-12-29-round-tables.md"
       ]
     },
     "arm-integration": {

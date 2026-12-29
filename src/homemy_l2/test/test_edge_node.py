@@ -23,7 +23,7 @@ from homemy_l2.edge_node import SURFACE, SURFACE_QOS, TableEdge
 from homemy_l2.filter_node import cloud_message, seconds
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, room, shelf, table
+from homemy_l2.scene import Boxes, Pose, room, round_table, shelf, table
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
 
@@ -146,6 +146,19 @@ def test_measures_the_board_to_which_the_robot_has_driven(approach):
         assert len(found) > 4
         heights = [msg.pose.pose.position.z for msg in found]
         assert heights == pytest.approx([seen] * len(found), abs=0.004) if seen else min(abs(h - z) for h in heights for z in (0.60, 0.888)) < 0.004
+
+
+def test_tells_the_arm_where_a_round_table_is_nearest(approach):
+    """Square to the robot, and no point of the table lies in front of that line (agreed with the arm session, 2026-12-29)."""
+    a, found = approach(boxes=round_table(0.28, 0.4, aside=-0.31), speed=0.0), []
+    a.node.create_subscription(PoseWithCovarianceStamped, "l2/table_edge", found.append, 10)
+    a.run(3.0)
+    assert len(found) > 8
+    for msg in found:
+        place, turned, covariance = msg.pose.pose.position, msg.pose.pose.orientation, np.reshape(msg.pose.covariance, (6, 6))
+        assert (place.x, place.y, place.z) == (pytest.approx(0.28, abs=0.008), pytest.approx(-0.31, abs=0.02), pytest.approx(0.75, abs=0.004))
+        assert (turned.z, turned.w) == (0.0, 1.0)
+        assert 0.004 <= math.sqrt(covariance[0, 0]) < 0.01 and covariance[5, 5] > 0
 
 
 def test_says_when_the_oldest_of_its_clouds_was_measured(approach):

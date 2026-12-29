@@ -120,7 +120,7 @@ WHY = ((r"shall stand (\d+) cm from it", r"gewollt: \1 cm von der Schulter bis z
        (r"something is in the way", "etwas steht im Weg"), (r"the way back is blocked", "der Rückweg ist versperrt"),
        (r"its way turns here", "ab hier macht sein Weg eine Kurve"), (r"can go back no further.*", "weiter zurück geht es nicht"),
        (r"the L2 is missing", "vom L2 kommt nichts"), (r"no position", "er weiß nicht, wo er ist"), (r"cannot turn.*", "er kann sich nicht drehen"),
-       (r"the edge is round", "die Kante ist rund"), (r"canceled", "abgebrochen"), (r"the order has ended", "der Auftrag ist zu Ende"),
+       (r"it is round, (\d+) cm wide", r"sie ist rund, etwa \1 cm breit"), (r"canceled", "abgebrochen"), (r"the order has ended", "der Auftrag ist zu Ende"),
        (r"somebody else steers", "noch jemand steuert"), (r"stands at no table", "er steht an keiner Kante"),
        (r"a table that it did not know", "er stand an einer Kante, die er nicht kannte"), (r"[\d.]+ cm, -?[\d.]+ deg, \d+ cm high", ""),
        (r".*(edge|table height|table top|above that height|height is not clear|clouds|nothing there).*", "keine brauchbare Kante zu sehen"))
@@ -149,6 +149,8 @@ SURFACES = {
     "Attrappe": "Stell eine Attrappe gerade vor HomeMY, am besten 1 m vom Sockel: ein glattes Brett auf Kartons, 75 cm hoch, mindestens 80 cm "
                 "breit und 50 cm tief.",
     "Tisch": "Jetzt ein echter Tisch mit gerader Kante, die Stühle weg.",
+    "Runder Tisch": "Jetzt ein runder Tisch, 60 bis 150 cm breit, die Stühle weg. Dazu eine gerade Latte, mindestens 60 cm lang. "
+                    "Gibt es keinen, tipp bei der nächsten Frage „s“.",
     "Küchenzeile": "Jetzt die Küchenzeile. Dafür muss das Programm des Arms installiert sein.",
     "Regal": "Jetzt ein Regal ohne Türen, mit zwei verschieden hohen Böden zwischen 55 und 92 cm.",
     "Schrank": "Jetzt ein Schrank mit zwei Türen: eine ganz offen, die andere zu, dahinter ein Boden zwischen 55 und 92 cm.",
@@ -156,6 +158,7 @@ SURFACES = {
 COMES = ("HomeMY muss gerade davor stehen, am besten 1 m vom Sockel bis zur Kante. Leg dafür in der App ein Fahrziel an, mit Blick zur Kante. "
          "Oder schalte dort „Von Hand fahren“ ein, fahr ihn mit dem Controller hin und schalte es wieder aus. "
          "Nicht schieben: Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht.")
+BESIDE = "Die Mitte des runden Tisches soll dabei etwa {:.0f} cm {} neben seiner Mitte liegen."
 FOAM = "Schaumstoff an die Kante, oben bündig mit ihr. Ab jetzt ist seine Vorderseite die Kante, auch beim Messen."
 
 
@@ -181,6 +184,8 @@ class Visit:
     harm: Harm = None
     watches: bool = False       # Merkt er, wer am Ziel neben ihn tritt?
     onward: bool = False        # danach jedes Mal in ein anderes Zimmer
+    lath: bool = False          # ein runder Tisch: Statt der Kante misst der Mensch eine Latte, die ihn vorn berührt
+    extra: bool = False         # nur wer so etwas hat, sonst fehlt im Bericht nichts
 
 
 VISITS = (
@@ -199,6 +204,7 @@ VISITS = (
     Visit("Regal, unterer Boden", "Regal", board=True),
     Visit("Regal, oberer Boden", "Regal", board=True),
     Visit("Schrank, eine Tür offen", "Schrank", board=True, onward=True),
+    Visit("Runder Tisch", "Runder Tisch", lath=True, extra=True),
 )
 
 
@@ -254,6 +260,7 @@ class Run:
     tape: tuple                 # (m, rad)
     l2: tuple                   # (m, rad, m über dem Boden)
     back: tuple = None          # (m zurück, m zur Seite, rad gedreht) auf dem Rückweg, nach den Rädern
+    lath: bool = False          # gemessen bis zu einer Latte vor einem runden Tisch: Schief dazu kann er nicht stehen
 
 
 @dataclass
@@ -477,16 +484,19 @@ class Guide:
         elif new:
             self.height = 0.0
         if new:
-            self._comes_near(visit.at == "Attrappe")
+            self._comes_near(visit.at == "Attrappe", visit.lath)
             self.at = visit.at
 
-    def _comes_near(self, dummy):
-        """Bis er für den Start richtig steht. dummy: Die Attrappe kommt zu ihm, zu allem anderen fährt er."""
-        where = f"{100 * (SHOULDER + OUTWARD):.0f} cm {self.arm} von seiner Mitte und {100 * DEPTH:.0f} cm hinter der Kante"
+    def _comes_near(self, dummy, round_one=False):
+        """Bis er für den Start richtig steht. dummy: Die Attrappe kommt zu ihm, zu allem anderen fährt er. round_one: Ein runder Tisch ist
+        nicht dort am nächsten, wo HomeMYs Mitte hinzeigt, sondern neben ihm vor dem Arm."""
+        aside = 100 * (SHOULDER + OUTWARD)
+        where = f"{aside:.0f} cm {self.arm} von seiner Mitte und {100 * DEPTH:.0f} cm hinter der Kante"
         while True:
             if not dummy:
-                self._comes()
-            self.gap = self._number("Wie viele cm sind es vom Sockel gerade nach vorn bis unter die Kante?", 0.10, 5.0)       # weniger: Er meint m
+                self._comes(BESIDE.format(aside, self.arm) if round_one else "")
+            self.gap = self._number(f"Wie viele cm sind es {f'{aside:.0f} cm {self.arm} neben der Mitte des Sockels' if round_one else 'vom Sockel'} "
+                                    "gerade nach vorn bis unter die Kante?", 0.10, 5.0)       # weniger: Er meint m
             if not GAPS[0] <= self.gap <= GAPS[1]:
                 self.person.tell(f"        Es müssen {100 * GAPS[0]:.0f} bis {100 * GAPS[1]:.0f} cm sein.")
             elif self._ask(f"Dorthin soll sein Arm kommen: {where}. Liegt die Stelle auf der Fläche? (ja, sonst Enter)") == "ja":
@@ -495,9 +505,9 @@ class Guide:
         if self.gap < WIDE:
             self.person.tell(f"        Zum Anfahren genügt das. Erst ab {100 * WIDE:.0f} cm sieht er auch alles, was neben und hinter dem Arm steht.")
 
-    def _comes(self):
+    def _comes(self, more=""):
         """HomeMY fährt selbst vor die Fläche, zu einem Fahrziel aus der App."""
-        self.person.call(COMES)
+        self.person.call(f"{COMES} {more}".strip())
         while room := self._room("Zu welchem Fahrziel soll er dafür fahren?", "Er steht schon davor"):
             if self._drives(lambda: self.robot.visit(room), way=f"fährt los, Ziel {room}").result == "arrived":
                 break
@@ -511,6 +521,12 @@ class Guide:
         askew = math.asin(max(-1.0, min(1.0, (left - right) / (2 * MARKS))))
         return (left + right) / 2 + front * math.cos(askew), askew
 
+    def _lath(self, seen):
+        """Dasselbe an einem runden Tisch: Seine Kante ist die Gerade quer zu HomeMY, die ihn vorn berührt."""
+        front, _ = tower(self.boxes, seen[2])
+        self.person.tell("        Halt die Latte waagrecht vorn an den Tisch, auf Höhe der Platte: Sie berührt ihn und ist von beiden Marken gleich weit weg.")
+        return self._number("Wie viele cm sind es von einer Marke bis zur Latte?", *TAPE, seen[0] - front) + front, 0.0
+
     def _measured(self, visit):
         """Mehrmals an dieselbe Stelle, jedes Mal nachgemessen."""
         missed = []
@@ -521,7 +537,7 @@ class Guide:
                 continue
             distance, _, askew = self.robot.edge.seen_from(self.stood)
             seen = distance, askew, self.robot.edge.height
-            self.last = Run(trip.wanted, self._tape(seen), seen)
+            self.last = Run(trip.wanted, (self._lath if visit.lath else self._tape)(seen), seen, lath=visit.lath)
             self.runs.append(self.last)
             self.person.tell(f"  {done + 1} von {visit.times}: {told(self.last)}")
         try:
@@ -674,8 +690,10 @@ def degrees(angle):
 
 def told(run):
     near, square = fits(run)
-    return (f"von der Schulter bis zur Kante {cm(run.tape[0])} cm, gewollt {100 * run.wanted:.0f} cm{'' if near else ' (FEHLER)'}, "
-            f"{degrees(run.tape[1])} schief{'' if square else ' (FEHLER)'}. Der L2 meint {cm(run.l2[0])} cm und {degrees(run.l2[1])}.")
+    away = f"von der Schulter bis zur {'Latte' if run.lath else 'Kante'} {cm(run.tape[0])} cm, gewollt {100 * run.wanted:.0f} cm{'' if near else ' (FEHLER)'}"
+    if run.lath:
+        return f"{away}. Der L2 meint {cm(run.l2[0])} cm."
+    return f"{away}, {degrees(run.tape[1])} schief{'' if square else ' (FEHLER)'}. Der L2 meint {cm(run.l2[0])} cm und {degrees(run.l2[1])}."
 
 
 def values(runs):
@@ -696,8 +714,10 @@ def verdict(runs, missed, height=None):
     lines = [(False, f"nicht angekommen: {why}") for why in missed]
     if runs:
         wanted = " und ".join(f"{100 * value:.0f}" for value in sorted({run.wanted for run in runs}))
-        lines += [(all(fits(run)[0] for run in runs), f"Schulter bis Kante {span([100 * run.tape[0] for run in runs], ' cm')}, gewollt {wanted} cm"),
-                  (all(fits(run)[1] for run in runs), f"höchstens {max(degrees(run.tape[1]) for run in runs)} schief")]
+        what = "Latte vor der Kante" if runs[0].lath else "Kante"
+        lines.append((all(fits(run)[0] for run in runs), f"Schulter bis {what} {span([100 * run.tape[0] for run in runs], ' cm')}, gewollt {wanted} cm"))
+        if not runs[0].lath:
+            lines.append((all(fits(run)[1] for run in runs), f"höchstens {max(degrees(run.tape[1]) for run in runs)} schief"))
         if height is not None:
             off = max(abs(run.l2[2] - height) for run in runs)
             lines.append((off <= 0.01 + EVEN, f"Boden {cm(height)} cm hoch, er maß höchstens {cm(off)} cm daneben"))
@@ -720,9 +740,12 @@ def report(entries):
     found = {entry["name"]: entry for entry in entries if entry["was"] == "tisch"}
     out = ["| Anfahrt | Ergebnis |", "| --- | --- |"]
     for visit in VISITS:
-        entry = found.get(visit.name)
-        few = entry and entry["ok"] and entry["werte"]["mal"] < visit.times
-        out.append(f"| {visit.name} | " + ("fehlt noch" if entry is None else ("" if entry["ok"] else "**NICHT ok:** ") + (
-            f"**erst {entry['werte']['mal']} von {visit.times} Anfahrten:** " if few else "") + "; ".join(entry["text"])) + " |")
-    left = len(missing(entries))
-    return "\n".join([*out, "", f"Es fehlen noch {left} von {len(VISITS)} Reihen." if left else "Alle Anfahrten dieses Programms sind bestanden."])
+        if (entry := found.get(visit.name)) is None:
+            out.append(f"| {visit.name} | {'nicht geprüft, nur wer einen hat' if visit.extra else 'fehlt noch'} |")
+            continue
+        few = entry["ok"] and entry["werte"]["mal"] < visit.times
+        out.append(f"| {visit.name} | " + ("" if entry["ok"] else "**NICHT ok:** ") + (
+            f"**erst {entry['werte']['mal']} von {visit.times} Anfahrten:** " if few else "") + "; ".join(entry["text"]) + " |")
+    needed = [visit for visit in VISITS if not visit.extra or visit.name in found]
+    left = sum(visit in needed for visit in missing(entries))
+    return "\n".join([*out, "", f"Es fehlen noch {left} von {len(needed)} Reihen." if left else "Alle Anfahrten dieses Programms sind bestanden."])

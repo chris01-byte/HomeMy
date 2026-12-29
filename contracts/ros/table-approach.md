@@ -7,7 +7,9 @@ Owner: `src/homemy_l2` offers it, `src/homemy_mission` uses it (`go_to_table`, `
 
 Navigation brings the robot near a table. From there it is brought to the place where an arm can work, and away again, by the edge of the table that the Unitree L2 measures. The map plays no part in it. How it drives and why: [table approach](../../docs/knowledge/table-approach.md).
 
-"Table" is every surface with a straight edge, from 0.55 to 0.92 m high: also a worktop, a chest, a desk, a board in a shelf or in an open cupboard.
+"Table" is every surface from 0.55 to 0.92 m high with a straight edge, also a worktop, a chest, a desk, a board in a shelf or in an open cupboard, and every round or oval table (owner decision of 2026-12-29).
+
+**The edge of a round table** is, here and in all that follows, the straight line that touches it square in front of the robot. The whole table lies behind that line, which is all the arm needs, and the robot stands and goes back as at any other edge.
 
 ## Interface
 
@@ -17,6 +19,7 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none. If something behind the robot leaves no more room, such a table counts as left from 0.47 m on, enough to turn with hanging arms. Once it has succeeded the table is forgotten |
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words; from the first stop on also how far from the edge it wants to stand: `creeps to the table: shall stand 28 cm from it` |
 | `/table_approach/surface` | `geometry_msgs/PoseStamped` in `odom`, latched | the surface at which the robot stands or that it has left last: a point of its edge, z its measured height. Empty frame: none. `l2/table_edge` then measures only this one, so that in a shelf the arm gets the same board |
+| `/l2/table_edge` | `geometry_msgs/PoseWithCovarianceStamped` in `base_footprint`, while somebody listens | the edge ahead, for the arm (`flaeche/kante`): x points into the table. At a round table it is always turned by 0, and the position is the point where the table comes nearest, up to 0.8 m beside the robot's centre line (y); at a straight edge y is 0 |
 | `/l2/table_space` | `geometry_msgs/PolygonStamped` in `base_footprint`, while the robot stands there and somebody listens | how much room the arms have beside the robot, see below; the arm's `flaeche/platz` |
 | `/l2/table_space/state` | `std_msgs/String`, the same | `ok`, `ok, but somebody has stepped beside the robot`, or why nothing is said about the room |
 | `/table_approach/steers` | `std_msgs/Bool`, 20 Hz with every command, silent otherwise | for the motion gate: always true. It steers by the edge and the wheels, the place was converted at the start, so on its way there and back it needs no trusted position on the map. Older than 0.3 s it says nothing |
@@ -34,6 +37,8 @@ Goal of `/table_leave`: `max_undocking_time` is kept. While somebody stands behi
 
 **Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 15 cm further away from it, as far as there are 36 cm beside its centre on the other side. The object then lies up to 20 cm outward.
 
+**From which side at a round table:** where it only has to turn and then goes straight on, for whoever has sent it to its start knows that there is room. If the object then lies too far behind the edge for the arm, it goes around the table, no further than needed, and only as long as it still stands 0.65 m before the edge. If something stands in front of the edge there, such as a chair, it looks up to 48 degrees further to both sides for a direction in which nothing does.
+
 **How far from the edge:** as the arm's rule says. If something holds it a little too early, such as a shoe on the floor or the handle of a closed door beside the board, and by the same rule the arm reaches the place from there as well, it stays there. Without the arm's package there is no such rule: more than 2 cm too early it gives up after 60 s.
 
 Both results have `success`, `error_code`, and the reason in `error_msg`:
@@ -41,7 +46,7 @@ Both results have `success`, `error_code`, and the reason in `error_msg`:
 | `error_code` | Meaning |
 | --- | --- |
 | 902 | the goal is not valid, for example an unknown arm or frame |
-| 904 | no edge to work at: none, none at the height that was named, lower than 0.55 m, higher than 0.92 m, round, or something stands more than 12 cm in front of it. If the height in the goal already lies outside, it says so at once |
+| 904 | no edge to work at: none, none at the height that was named, lower than 0.55 m, higher than 0.92 m, or something stands more than 12 cm in front of it; at a round table more than 5 cm, in every direction from which the arm would reach the object. If the height in the goal already lies outside, it says so at once |
 | 905 | not arrived: something stays in the way, the L2 or the position stays away, somebody else steers, the order has ended |
 | 906 | the arm cannot reach the place: it lies more than 9 cm beyond what the arm reaches behind this edge, or more than 20 cm in front of it. The robot then stands at its first stop, 0.50 m before the edge. Another place, or another side of the table, may do; the same order again will not |
 
@@ -51,7 +56,7 @@ A goal is refused while another one is running, and while no order is active.
 
 ## Rules for the Caller
 
-1. **Start** 0.85 to 1.30 m before the edge, measured from the middle of the robot (`base_footprint`) as all distances here, better from 1.05 m on, so that the arm learns how much room is behind its shoulders (below), and up to 25 cm beside the line, turned in any direction: it turns to the place by itself. 0.65 m is enough if it stands less than 10 cm beside the line. In the simulation Nav2 reported its arrival up to 73 degrees askew.
+1. **Start** 0.85 to 1.30 m before the edge, measured from the middle of the robot (`base_footprint`) as all distances here, better from 1.05 m on, so that the arm learns how much room is behind its shoulders (below), and up to 25 cm beside the line, turned in any direction: it turns to the place by itself. 0.65 m is enough if it stands less than 10 cm beside the line. In the simulation Nav2 reported its arrival up to 73 degrees askew. Before a round table every place at that distance will do from which the object lies in front of the table's middle, up to about 50 degrees to the side; best is right in front of the object.
 2. **`/homemy/mission/drive_active` stays true** while one of the actions runs, and becomes false while the arm works. When it becomes false, or nobody says anything for 1.5 s, the action ends and does not come back: the order has ended, for example by an [emergency stop](../../docs/decisions/2026-12-24-after-an-emergency-stop.md).
 3. **No Nav2 goal runs meanwhile.** If somebody else steers at the same time, the action ends.
 4. **Before every other drive, and before another approach, call `/table_leave`**, also after an approach that failed or was canceled. Turning at the table would touch it.
@@ -92,7 +97,8 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 
 ## Known Limits
 
-- Straight edges only. Round tables, surfaces above 0.92 m, and a chair in front of the place are refused with a reason; choosing another place is the caller's task.
+- Surfaces above 0.92 m and a chair in front of the place are refused with a reason; choosing another place is the caller's task.
+- **Round tables** from 0.6 m wide on, in every calculated case up to 1.5 m. How far away the line is, is known to 1 cm, and where it touches the table to 5 cm. At 0.75 m the arm reaches 26 cm behind the edge, so what stands in the middle of a large round table stays out of reach (906). Chairs beside the place may stay, but not where the robot has to stand itself: it needs 0.40 m to both sides of its centre.
 - The distance comes from the arm's own rule, `roboterarm_planning/standplatz.py`, bound in at a fixed version with [`integration/arm`](../../integration/arm/README.md). Without that package it is always 0.28 m, nothing above 0.79 m is accepted, and nobody checks whether the arm reaches the place.
 - From 1 m away the L2 sees only the front of a worktop, not its top. So it drives up to 0.50 m before anything whose front ends at a table's height, such as the back of a chair or a sofa, and refuses it only there. If the height is named, an open front is enough from afar: above that height nothing may close it.
 - **In a shelf** the board needs at least 20 cm of its front that are not hidden by things flush with it, and the next board at least 26 cm away. A height that is wrong by more than 7 cm finds nothing, or another board.

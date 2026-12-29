@@ -37,7 +37,7 @@ from homemy_l2.edge_node import SURFACE, SURFACE_QOS
 from homemy_l2.filter_node import cloud_message, seconds
 from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import RobotModel, load_body
-from homemy_l2.scene import Boxes, room, table
+from homemy_l2.scene import Boxes, room, round_table, table
 from test_edge import clouds
 from test_newcomers import come as watched
 from test_newcomers import person, scan
@@ -224,6 +224,43 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     before = robot.x
     status, result, _ = drive(again, robot, monkeypatch, UndockRobot, 5)
     assert result.success and "no table" in result.error_msg and robot.x == pytest.approx(before, abs=0.001)
+
+
+@pytest.mark.parametrize("crashes", [True, False])
+def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypatch, crashes):
+    """1 m wide, the object 12 cm behind its edge and 25 degrees beside the way there. The robot stands square to a line that touches it."""
+    c, world, (x, y) = caller(), round_table(0.0, 0.5) + room(4.0), (0.5 - 0.38 * math.cos(0.44), 0.38 * math.sin(0.44))
+    robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
+    robot.y = y + 0.31 - 0.15                           # 15 cm beside the line that goes straight along x
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+
+    def before():
+        c, s = math.cos(robot.yaw), math.sin(robot.yaw)
+        edge = c * (0.5 - robot.x) - s * robot.y - 0.5
+        return edge, c * (x - robot.x) + s * (y - robot.y) - edge, c * (y - robot.y) - s * (x - robot.x)
+
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 40, x=x, y=y, dock_type="rechts")
+    assert (status, result.success, result.error_code) == (GoalStatus.STATUS_SUCCEEDED, True, 0), result.error_msg
+    edge, deep, aside = before()
+    assert edge == pytest.approx(0.28, abs=0.02) and 0.1 < deep < 0.2 and aside == pytest.approx(-0.31, abs=0.07) and not robot.latch.closed
+    assert any("round, 9" in state for state in c.states)           # 1 m wide, it says 90 to 99 cm
+    c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
+    place, turned = c.surfaces[-1].pose.position, 2 * math.asin(c.surfaces[-1].pose.orientation.z)
+    # It tells of the line, not of the edge itself. There somebody would find nothing 0.3 m beside the object.
+    assert math.cos(turned) * (place.x - robot.x) + math.sin(turned) * (place.y - robot.y) == pytest.approx(edge, abs=0.04)
+    if not crashes:
+        c.file.unlink()
+    again = caller()
+    assert (again.node.table is not None) == crashes
+    c.executor.remove_node(c.node)
+    Node.destroy_node(c.node)
+    c.node.destroy_node = lambda: None
+    status, result, _ = drive(again, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
+    assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
+    assert before()[0] == pytest.approx(0.68, abs=0.03) and not again.file.exists()
 
 
 def standing_at(x, world, y=0.0):
