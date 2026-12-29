@@ -42,6 +42,7 @@ ENDS = 0.012, 0.03, 0.13        # m around the height of a board that was measur
 # m before and behind the edge in which its rays are counted, how many must end behind it, and so few before it for each of those: then a
 # shadow ends there, not the surface. Beside the shadow of a hand it was 0.6 to 1.8, in it 0 to 0.1 (calculated, 2026-12-29).
 SHADOW = 0.05, 8, 0.15
+LOW = 0.10                      # m below the L2: only on surfaces as low as that it looks for shadows
 BESIDE, BEFORE = 0.05, 0.12     # m in front of a board closed doors beside it may stand; what stands further in front is in the way
 BEFORE_ROUND = 0.05             # m, the same before a round table: it has no doors, and the leg of a chair there holds the base too early
 
@@ -323,9 +324,10 @@ def _in_a_shadow(points, height, x, y, limits, eye, rays):
 
     What the robot carries stands between the L2 and the table. Behind its shadow the surface seemed to begin 2 to 3 cm further away, and
     from beside a cupboard that turned the edge by 3 degrees (calculated, 2026-12-29). Where it really begins, as many rays pass right in
-    front of it and go on further down as end on it.
+    front of it and go on further down as end on it. Along a high worktop the L2 looks too flat to tell, and what is carried ends 0.82 m
+    above the floor: it hides nothing there.
     """
-    if eye[2] < height + 0.02 or not len(x):
+    if eye[2] < height + LOW or not len(x):
         return np.zeros(len(x), bool)
     way, (near, many, few) = rays[rays[:, 2] < height - 0.005] - eye, SHADOW
     passed = eye + ((height - eye[2]) / way[:, 2])[:, None] * way               # there it crossed the height of the surface
