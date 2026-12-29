@@ -108,6 +108,7 @@ Der Planer kennt HomeMY als Kreis von 26 cm. Seine Arme stehen 62 cm auseinander
 - **Führt gar nichts hindurch**, gilt die Stelle nach drei Suchen als zu, wie eine Engstelle, die er in Ruhe lässt. Dann findet der Planer einen anderen Weg oder sagt, dass es keinen gibt.
 - **Auf jedem Türblatt sitzt eine Klinke**, auch wenn der L2 sie nicht zeigt und das Blatt schräg steht.
 - **Zurück nur, wo der ganze Umriss Platz hat**, auch für die Drehung am Anfang.
+- **An einer Schwelle dreht er nicht:** Stehen die Lenkrollen noch im Türrahmen, fährt er erst geradeaus hindurch, in jeder Tür bis 1 m Breite.
 - Die gemessenen Linien durch Türen behalten ihre kleineren Abstände, solange der Umriss dort findet, was die Türbreite verspricht.
 
 ## Lieber außen herum, sonst durch die Mitte

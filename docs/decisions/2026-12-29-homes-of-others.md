@@ -25,6 +25,8 @@ What held it, in the order of how often:
 - **Where nothing leads through, it does not try.** After three searches the place counts as closed, like the narrow places that it leaves alone. Whoever plans finds another way, or says that there is none.
 - **It goes back only where the outline has room for that**, the turn at the beginning included. Outside doors nobody had asked.
 
+**In a door it goes on until its casters are off the threshold, and only then it turns.** So far only narrow doors had that rule. In one of 87 cm the robot turned for a new path with a caster at the threshold, the wheels spun, and it lost position and order.
+
 **The wheels vouch for the position.** Too little of the scan fits, but it fitted well not more than 6 m of way ago, and AMCL has followed the wheels since: then the position stays trusted. On longer ways a search around the robot decides, 60 cm and 60 degrees: the scan must fit nowhere better than where the robot takes itself to be. And when the wheels have spun and the scan says nothing clear, it stands where they began to spin, for the LiDAR saw the same picture all the time.
 
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.

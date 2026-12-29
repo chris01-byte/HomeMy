@@ -734,6 +734,7 @@ def leaf_behind(door: Door, key: tuple, jut: Jut, scan: np.ndarray) -> bool:
 
 EYE = 0.0694             # m ahead of the axle: there the small LiDAR is (geometry.yaml)
 LEAF_THICK = 0.04        # m
+CASTERS = 0.2406, 0.17   # m behind the axle and beside its middle: there the casters stand on the floor (geometry.yaml)
 LEAF_LONGER = 0.06       # m: so much longer than the way beside it is wide is a leaf
 WHOLE = 0.11             # m: a jut shorter than that is only a piece of a handle. They are 11 to 14 cm long
 
@@ -2534,8 +2535,57 @@ class DoorPath:
         return clearance(coming, close) > self.limits.half_width - 0.01
 
     def result(self, robot, scan: np.ndarray, more: np.ndarray = np.empty((0, 2))) -> np.ndarray:
-        """The path to drive now: through the doors on it, and where there is no room to turn towards it, first out of there."""
+        """The path to drive now: through the doors on it, and where there is no room to turn towards it, first out of there. And with its casters
+        at the threshold of a door it does not turn at all, but goes on until they are off it."""
 
+        path = self._answer(robot, scan, more)
+        if len(robot) < 3 or self.over or self.things is None or abs(self._asks_to_turn(path, robot)) < math.radians(20.0):
+            return path
+        if not (on := self._at_a_threshold(robot)):
+            return path
+        steps = np.arange(0.0, on + 1e-6, 0.03)[:, None]
+        ahead = np.array([math.cos(robot[2]), math.sin(robot[2])])
+        poses = np.column_stack([np.array(robot[:2]) + steps * ahead, np.full(len(steps), robot[2])])
+        least = np.minimum(self.things[0].parts(poses[:1]) - 0.003, for_each_part(self.things[0], TIGHT))
+        if not self.things[0].good(poses, least).all():
+            return path
+        self.way, self.off, self.waiting, self.wedged = None, None, "", False
+        self.precise, self.inside, self.creeps, self.clear = True, True, True, True
+        return np.array(robot[:2]) + np.arange(0.0, on + 0.31, self.limits.step)[:, None] * ahead
+
+    @staticmethod
+    def _asks_to_turn(path: np.ndarray, robot) -> float:
+        """rad from where the robot looks to where the next 20 cm of the path lead."""
+
+        rest = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
+        far = np.hypot(*(rest - robot[:2]).T)
+        if len(rest) == 0 or far.max() < 0.03:
+            return 0.0
+        to = rest[int((far >= min(0.20, far.max())).argmax())] - robot[:2]
+        return math.remainder(math.atan2(to[1], to[0]) - robot[2], 2.0 * math.pi)
+
+    def _at_a_threshold(self, robot) -> float:
+        """m straight on until its casters are off the threshold of the door in which it stands; 0: they are not at one.
+
+        A caster climbs over 5 mm from in front, but not from the side: in a door of 87 cm the robot turned on the spot for a new path, the wheels
+        spun, and it lost its position and the order. The rules for thresholds knew only narrow doors, where it cannot turn anyway (home of
+        an independent agent, three times in one run, whole software, 2026-12-29). Nobody sees a threshold, so every door may have one."""
+
+        for p in [*self.passages, *self.behind]:
+            if p.seen is None or p.seen.width > self.limits.door_width:
+                continue
+            along, across = map(float, p.seen.local([robot[:2]])[0])
+            looks = math.remainder(robot[2] - p.seen.yaw, 2.0 * math.pi)
+            if abs(looks) > math.radians(90.0):                             # it goes through in the other direction
+                along, looks = p.far() - along, math.remainder(looks + math.pi, 2.0 * math.pi)
+            if abs(across) > p.seen.width / 2 or abs(looks) > math.radians(50.0):
+                continue
+            behind = [CASTERS[0] * math.cos(looks) + side * CASTERS[1] * math.sin(looks) for side in (1, -1)]       # m behind the axle
+            if any(-0.05 < along - b < p.far() + 0.04 for b in behind):
+                return max(0.0, (p.far() + 0.05 + max(behind) - along) / math.cos(looks))
+        return 0.0
+
+    def _answer(self, robot, scan: np.ndarray, more: np.ndarray) -> np.ndarray:
         path, self.wedged, self.creeps, self.clear, self.turns = self._through_the_doors(robot, scan, more), False, False, False, False
         stands = self.stood_at is not None and math.dist(self.stood_at, robot[:2]) < 0.03
         self.looking = self.looking + 1 if stands and self.waiting == "not looked beside" else 0

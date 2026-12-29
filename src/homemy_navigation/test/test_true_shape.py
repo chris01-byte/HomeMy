@@ -258,3 +258,35 @@ def test_beside_a_clothes_horse_it_does_not_turn_to_go_back():
             back.drive(float(k), 0.0, 0.0, 0.0)
             way = way if way is not None else back.ask(float(k), on_the_floor(robot), wedged=True, free=doors.free_on)
         assert (way is not None) is goes
+
+
+# Thresholds
+
+def behind_a_wide_door(robot, path, more=np.empty((0, 2))):
+    """A door of 87 cm in a wall 10 cm deep that the robot has measured, and where it stands now: (the path that it is told, DoorPath)."""
+
+    scan = np.vstack([wall((2.0, y), (2.0, to)) for y, to in ((1.435, 3.0), (0.565, -1.0))] + [wall((2.0, y), (2.1, y)) for y in (1.435, 0.565)])
+    doors = DoorPath(np.vstack([wall((2.05, 1.45), (2.05, 3.0), 0.05), wall((2.05, 0.55), (2.05, -1.0), 0.05)]), 0.025)
+    doors.set_path(resample([(0.5, 1.0), (3.5, 1.0)], 0.05))
+    for x in np.arange(0.9, robot[0], 0.1):
+        doors.look((x, 1.0, 0.0), scan)
+        doors.result((x, 1.0, 0.0), scan)
+    doors.set_path(resample([robot[:2], *path], 0.05), robot, np.vstack([scan, more]))
+    doors.look(robot, np.vstack([scan, more]))
+    return doors.result(robot, np.vstack([scan, more])), doors
+
+
+def test_with_its_casters_at_a_threshold_it_goes_on_before_it_turns():
+    """In a door of 87 cm it turned on the spot for a new path. A caster stood at the threshold, 5 mm high, and jammed: the wheels spun."""
+
+    left = [(2.4, 2.0), (2.4, 2.8)]
+    for x, straight in ((2.21, True), (2.30, True), (2.36, True), (2.45, False)):
+        path, doors = behind_a_wide_door((x, 1.0, 0.0), left)
+        turned = abs(DoorPath._asks_to_turn(path, (x, 1.0, 0.0)))
+        assert (turned < 0.02) is straight and (turned > 0.3) is not straight, x
+        if straight:
+            assert doors.inside and doors.precise and path[-1, 0] > 2.40                       # with the controller that only drives curves
+    path, _ = behind_a_wide_door((2.21, 1.0, 0.0), left, wall((2.40, 0.5), (2.40, 1.5)))
+    assert np.abs(path[:, 0] - 2.21).max() < 0.2 or path[:, 1].max() > 1.5                      # somebody stands ahead
+    path, _ = behind_a_wide_door((2.25, 1.0, 0.0), [(3.5, 1.05)])
+    assert path[-1, 0] > 3.4                                                                    # the way leads on anyway
