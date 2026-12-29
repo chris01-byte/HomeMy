@@ -37,8 +37,10 @@ motion_gate:
     protect_manual_driving: false
     protection_margin_m: 0.03
     protection_min_points: 2
-    # Against the noise of the scan every beam counts as the mean of itself and so many beams on each side that measure almost the same. 0: off.
-    # Nothing is remembered: what comes new counts at once (docs/decisions/2026-12-29-steady-scan-in-the-gate.md).
+    # Against the noise of the scan every beam counts as the mean of so many scans that measured almost the same (1: only the newest), and then of
+    # so many beams on each side (0: none). What comes new counts at once (docs/decisions/2026-12-29-steady-scan-in-the-gate.md).
+    protection_scans: 3
+    protection_scans_apart_m: 0.020
     protection_neighbours: 6
     protection_neighbours_apart_m: 0.010
     protection_horizon_s: 1.0

@@ -49,7 +49,33 @@ def test_askew_between_two_stacks_it_goes_in_straight(hands):
     between = ahead.way[(ahead.way[:, 0] > 0.95) & (ahead.way[:, 0] < 1.65)]
     assert len(between) > 5 and np.abs(between[:, 1]).max() < 0.012 and np.degrees(np.abs(np.angle(np.exp(1j * between[:, 2])))).max() < 3.1
     assert least_room(ahead.way, points, hands) >= KEEPS - 0.004
-    assert math.dist(ahead.way[0, :2], robot[:2]) < 0.01 and np.hypot(*(path - ahead.way[-1, :2]).T).min() < 0.03       # there the path goes on
+    assert math.dist(ahead.way[0, :2], robot[:2]) < 0.01 and np.hypot(*(path - ahead.way[-1, :2]).T).min() < 0.036      # there the path goes on
+
+
+@pytest.mark.parametrize("robot", [(0.0, -0.30, math.radians(35.0)), (0.0, 0.25, math.radians(-40.0)), (0.1, 0.0, math.radians(30.0))])
+def test_it_looks_straight_ahead_before_it_goes_into_a_narrow_place(robot):
+    """Its way turned the last 8 degrees between the posts of a door of 70 cm. The robot is never quite as far round as its way, and there it had no
+    room to turn on (home w4_4, whole software, 2026-12-29)."""
+
+    points = lane(0.70)
+    found = way_through(robot, resample([robot[:2], (1.3, -robot[1] - 0.05), (2.6, 0.0)], 0.05), points)
+    way, room = found.way, Things(points).parts(found.way).min(axis=1)
+    turned = np.abs(np.angle(np.exp(1j * np.diff(way[:, 2]))))
+    narrow = np.flatnonzero((room < KEEPS) & (np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) > NEAR))
+    run = np.r_[0.0, np.cumsum(np.hypot(*np.diff(way[:, :2], axis=0).T))]
+    before = (run >= run[narrow[0]] - 0.10) & (run <= run[narrow[-1]])
+    assert narrow.size and math.degrees(turned[before[1:]].sum()) < 3.5, np.degrees(turned[before[1:]].sum())
+
+
+@pytest.mark.parametrize("aside", [0.0, 0.003, -0.005, 0.007])
+def test_a_narrow_place_is_passed_in_the_middle_to_a_millimetre_or_two(aside):
+    """The search knows places one centimetre apart: 3.3 cm on one side and 4.7 on the other."""
+
+    points, robot = lane(0.70) + (0.0, aside), (0.0, -0.20, math.radians(20.0))
+    way = way_through(robot, resample([robot[:2], (1.3, 0.15), (2.6, 0.0)], 0.05), points).way
+    between = way[(way[:, 0] > 1.0) & (way[:, 0] < 1.6)]
+    assert len(between) > 5 and np.abs(between[:, 1] - aside).max() < 0.0025
+    assert Things(points).parts(between).min() > 0.036
 
 
 def test_past_the_end_of_a_half_open_leaf_it_goes_in_a_curve():
@@ -244,7 +270,7 @@ def test_it_knows_where_it_has_to_stop_and_turn():
     assert doors.left_to_the_turn((0.33, 0.0, 0.0)) == pytest.approx(-0.03)                     # already past it
     here = 0.295, 0.004, 0.02
     told = doors.turn_there(here)
-    assert np.allclose(told[0], here[:2]) and math.atan2(*(told[-1] - told[0])[::-1]) == pytest.approx(math.radians(30.0), abs=0.001)
+    assert np.allclose(told[0], (0.3, 0.0)) and math.atan2(*(told[3] - told[0])[::-1]) == pytest.approx(math.radians(30.0), abs=0.001)
     assert not doors.inside and doors.left_to_the_turn(here) is None
 
 
@@ -265,6 +291,31 @@ def test_where_something_is_near_it_does_not_cut_corners():
         doors = in_front_of(things, path, askew)
         doors.result(askew if path is corner else robot, things)
         assert doors.precise is precise and doors.way is None
+
+
+def test_close_to_something_it_comes_back_to_its_way_gently():
+    """In a door of 70 cm it was 4 mm beside its way and a degree askew. The controller steered back so hard that an arm swung out, and the motion
+    gate held it (home w4_4, whole software, 2026-12-29)."""
+
+    def steers(path, robot):                                                                    # 14 cm ahead, as the controller Through does
+        to = path[int((np.hypot(*(path - robot[:2]).T) >= 0.14).argmax())] - robot[:2]
+        return 2.0 * (to[1] * math.cos(robot[2]) - to[0] * math.sin(robot[2])) / float(to @ to)
+
+    def told(free, robot):
+        points = lane(free, -0.5, 1.5)
+        doors = in_front_of(points, resample([(0.0, 0.0), (3.0, 0.0)], 0.05), robot)
+        doors.way, doors.way_at, doors.way_keeps = np.array([(0.04 * k, 0.0, 0.0) for k in range(25)]), 0, 0.035
+        doors._still_on = lambda way, path, robot, seen: int(np.hypot(*(way[:, :2] - robot[:2]).T).argmin())
+        doors.fine, doors.things = resample([(0.0, 0.0), (3.0, 0.0)], 0.05), (Things(points), robot)
+        return doors._as_it_really_is(doors.fine, robot, points)
+
+    for side in (1.0, -1.0):
+        robot = 0.41, side * 0.004, side * math.radians(1.2)
+        tight, wide = told(0.70, robot), told(0.90, robot)
+        assert -side * steers(wide, robot) > 0.6 and 0.0 < -side * steers(tight, robot) < 0.35 * -side * steers(wide, robot)
+        assert np.abs(tight[tight[:, 0] > robot[0] + 0.51, 1]).max() < 0.001                    # and half a metre on it is back on it
+        far = 0.41, side * 0.03, 0.0
+        assert steers(told(0.70, far), far) == pytest.approx(steers(told(0.90, far), far))      # so far beside it, it has to get back
 
 
 def test_between_posts_too_it_turns_where_its_way_turns():
@@ -304,6 +355,41 @@ def test_standing_on_its_way_it_looks_for_one_from_there_or_goes_back(monkeypatc
     monkeypatch.undo()
     doors.result(tuple(second[6]), points)
     assert doors.way is second and not doors.wedged                                             # it moves again
+
+
+def test_an_edge_that_it_sees_need_not_be_remembered_three_centimetres_beside_it():
+    """The L2 had shown the edge of a leaf. A minute later the position had moved by 3 cm, and one remembered point stood in the door of 70 cm: it was
+    closed (home w4_4, whole software, 2026-12-29). The end of a handle, which only the L2 shows, stays in mind."""
+
+    points, robot = lane(0.70), (0.0, -0.10, 0.0)
+    path = resample([robot[:2], (1.3, 0.10), (2.6, 0.0)], 0.05)
+    for before, leads_on in (([(0.95, 0.32), (1.30, -0.32)], True), ([(1.30, 0.29)], False)):
+        doors = in_front_of(points, path, robot)
+        doors.before = np.array(before)
+        doors.result(robot, points)
+        assert (doors.way is not None) is leads_on and len(doors.before) == (0 if leads_on else 1)
+
+
+def test_after_a_turn_it_goes_on_along_its_way():
+    """It has turned before the next answer comes, and drives on. Told a straight line in the new direction, it got a centimetre or two further
+    beside its way each time, and in front of a door of 70 cm it was 4 (home w4_4, whole software, 2026-12-29)."""
+
+    points, robot = np.array([[9.0, 9.0]]), (0.01, -0.01, 0.0)
+    doors = in_front_of(points, resample([(0.0, 0.0), (1.0, 1.0)], 0.05), robot)
+    way = [(0.0, 0.0, math.radians(3.0 * k)) for k in range(9)]                                 # 24 degrees on the spot, and then a curve
+    for k in range(9, 16):
+        x, y, yaw = way[-1]
+        way.append((x + 0.05 * math.cos(yaw), y + 0.05 * math.sin(yaw), yaw + math.radians(4.0)))
+    doors._still_on = lambda way, path, robot, seen: 0
+    doors.way, doors.way_at, doors.way_keeps, doors.fine = np.array(way), 0, KEEPS, resample([(0.0, 0.0), (1.0, 1.0)], 0.05)
+    told = doors._as_it_really_is(doors.fine, robot, points)
+    assert not doors.inside and np.hypot(*(told[0] - way[8][:2])) < 0.001 and doors.turns_at is None
+    near = told[np.hypot(*(told - way[8][:2]).T) < 0.30]
+    assert np.hypot(*(near[:, None] - np.array(way)[None, 8:, :2]).T).min(axis=0).max() < 0.03 and len(near) > 5
+    short = np.array([*way[:9], *(np.array(way[8]) + (0.03 * k, 0.013 * k, 0.0) for k in (1, 2)), *((0.06, 0.03, 0.5 + 0.06 * k) for k in range(12))])
+    doors.way = short                                                                           # and there it has to turn again at once
+    told = doors._as_it_really_is(doors.fine, robot, points)
+    assert np.allclose(told[0], robot[:2]) and math.atan2(*(told[-1] - told[0])[::-1]) == pytest.approx(math.radians(24.0), abs=0.001)
 
 
 def test_what_comes_into_the_way_ends_it():

@@ -457,7 +457,7 @@ class MissionManager(Node):
             return Haltung.Goal(haltung="fahren")
         goal = Holen.Goal(gegenstand=mission.thing[0], form=mission.thing[1]) if mission.step == TAKE else Abstellen.Goal()
         x, y, height, _ = mission.table
-        if height > 0.0:
+        if height > 0.0 and not (mission.step == PUT and mission.anywhere):
             goal.ort.header.frame_id = "map"
             goal.ort.point.x, goal.ort.point.y, goal.ort.point.z = x, y, height
         return goal

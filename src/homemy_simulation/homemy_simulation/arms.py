@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
 from functools import partial
 from pathlib import Path
@@ -51,7 +52,7 @@ class ArmPoses:
     def __init__(self, urdf: str) -> None:
         from homemy_l2.robot_model import ArmModel, load_body
 
-        body = load_body()
+        body = load_body(os.environ.get("ROBOTERARM_KOERPER", ""))                  # as the L2 and the motion gate find it
         self.model, self.mounts = ArmModel(urdf), {side: body.arms[ARM_OF[side]] for side in SIDES}
         self.hanging = {side: self._weight(self._shapes(side, [0.0] * 6)) for side in SIDES}
 

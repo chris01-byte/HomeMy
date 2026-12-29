@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points, steadied
+from homemy_motion_gate.protection_core import FootprintGuard, Outline, SteadyScan, scan_to_points, steadied
 
 # HomeMy outline from homemy_description/config/geometry.yaml.
 HOMEMY = Outline(x_min=-0.2906, x_max=0.1094, y_half=0.250, corner_radius=0.100)
@@ -222,21 +222,40 @@ def seen_from_the_lidar(at):
     return np.where((x > -0.02) & (x < 0.30), ranges, np.inf)
 
 
-@pytest.mark.parametrize("room, drives", [(0.040, True), (0.038, True), (0.025, False), (0.020, False)])
-def test_the_mean_of_the_neighbours_takes_the_noise_and_leaves_the_margin(room, drives):
+@pytest.mark.parametrize("room, drives", [(0.040, True), (0.036, True), (0.028, False), (0.020, False)])
+def test_the_mean_takes_the_noise_and_leaves_the_margin(room, drives):
     """The arm comes past with so much room. The margin is 3 cm. A beam errs by 1 cm, and scan_normalize has taken the mean of five."""
 
     rng, gate = np.random.default_rng(3), FootprintGuard(ARMED, margin_m=0.03, horizon_s=1.0, min_points=2)
 
-    def passes(neighbours, room=room):
-        seen = seen_from_the_lidar(0.31 + room)
-        scans = (seen + np.convolve(rng.normal(0.0, 0.010, BEAMS), np.full(5, 0.2), "same") for _ in range(80))
-        points = (scan_to_points(steadied(scan, neighbours, 0.010), -math.pi, STEP, 0.03, 25.0, (LIDAR, 0.0), 0.0) for scan in scans)
-        return np.mean([gate.check(0.05, 0.0, p).allowed for p in points])
+    def passes(scans, neighbours, room=room):
+        seen, steady, passed = seen_from_the_lidar(0.31 + room), SteadyScan(scans, 0.02, neighbours, 0.010), []
+        for k in range(60):
+            scan = steady.add(0.1 * k, seen + np.convolve(rng.normal(0.0, 0.010, BEAMS), np.full(5, 0.2), "same"))
+            passed.append(gate.check(0.05, 0.0, scan_to_points(scan, -math.pi, STEP, 0.03, 25.0, (LIDAR, 0.0), 0.0)).allowed)
+        return np.mean(passed[2:])
 
-    assert (passes(6) >= 0.85) if drives else (passes(6) <= 0.02)
-    if room == 0.038:
-        assert passes(6, 0.035) >= 0.50 and passes(0, 0.035) <= 0.30        # there it stood until now
+    assert (passes(3, 6) >= 0.95) if drives else (passes(3, 6) <= 0.02)
+    if room == 0.036:
+        assert passes(3, 6, 0.035) >= 0.85 and passes(1, 0, 0.035) <= 0.35      # there it stood until now
+
+
+def test_what_comes_new_counts_at_once_and_what_comes_slowly_a_centimetre_late_at_most():
+    def seen(*ranges):
+        steady = SteadyScan(3, 0.02, 0, 0.01)
+        return [float(steady.add(0.1 * k, np.array([r]))[0]) for k, r in enumerate(ranges)][-1]
+
+    assert seen(0.50, 0.50, 0.40) == pytest.approx(0.40)                        # somebody steps there
+    assert seen(0.50, 0.50, np.inf) == math.inf and seen(np.inf, np.nan, 0.40) == pytest.approx(0.40)
+    assert seen(0.51, 0.505, 0.50) == pytest.approx(0.505)                      # the robot comes nearer at 0.05 m/s
+    assert max(seen(0.5 + 2 * step, 0.5 + step, 0.5) - 0.5 for step in np.arange(0.0, 0.05, 0.0005)) <= 0.0101
+    steady = SteadyScan(3, 0.02, 0, 0.01)
+    steady.add(0.0, np.array([0.51]), (0.0, 0.1))
+    assert steady.add(0.1, np.array([0.50]), (0.1, 0.1))[0] == pytest.approx(0.50)      # another grid: the beams look elsewhere
+    assert steady.add(0.9, np.array([0.49]), (0.1, 0.1))[0] == pytest.approx(0.49)      # and that was too long ago
+    for wrong in ((0, 0.02, 6, 0.01), (3, 0.04, 6, 0.01), (3, 0.02, -1, 0.01), (3, 0.02, 6, 0.0)):
+        with pytest.raises(ValueError):
+            SteadyScan(*wrong)
 
 
 def test_what_stands_out_of_a_wall_stays_as_sharp_as_it_is():
