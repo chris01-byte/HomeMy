@@ -38,6 +38,19 @@ somebody moves nothing is averaged. The motion gate still looks at every single 
 **Points of the L2 close to the robot count when two of the last three clouds show them.** Beside a post single clouds had points between the post
 and the arm, or on the arm itself, each time somewhere else, and each of them ended the way through the gap.
 
+**It stops exactly where it has to turn.** The next answer comes 1.3 to 1.6 s after the last one, and until then the robot rolls 7 cm. In a hall,
+with a bottle in its hand, 4 cm were free all round where it was to turn and 3 where it stood: there it could neither turn nor go on. Now the
+answer waits until the robot is there.
+
+**Beside furniture, too, it steers itself when it goes back**, if it has come there in the last 50 s and the outline has room on that way. The stop
+latch of the L2 used to undo its last commands one by one. The last one had been the beginning of a turn, by half a degree, for which there was
+no room: "went back 0 cm", until the order ended. Still 30 cm at most on its own way, and the motion gate checks every command.
+
+**What only the L2 has shown counts for as long as the L2 cannot look there again** (`seen_before.py`, at most five minutes). HomeMY had stood in a
+doorway for more than the 60 s for which the filter of the L2 remembers. Askew after a turn on the threshold it went back, came round, left its way
+by 14 cm, and an arm touched the top of a hall table. The small LiDAR saw one thin leg there. Now it works out where the controller will take it on
+its way back, in doorways as well, and goes only where there is room beside such things.
+
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
 
 ## Evidence

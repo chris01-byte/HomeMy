@@ -368,7 +368,8 @@ def closed_across(stuck: np.ndarray, points: np.ndarray, wide: float = 0.80) -> 
 
 
 def stage(way: np.ndarray, at: int) -> tuple:
-    """The next piece of the way from pose ``at`` on: (how far to turn on the spot first, rad; poses of the curve after it)."""
+    """The next piece of the way from pose ``at`` on: (how far to turn on the spot first, rad; poses of the curve after it; the last of them on
+    the way)."""
 
     rest = way[at:]
     moves = np.hypot(*np.diff(rest[:, :2], axis=0).T) > 0.001
@@ -386,4 +387,4 @@ def stage(way: np.ndarray, at: int) -> tuple:
         if abs(turns[end:stop].sum()) > STAGE:          # there it stops and turns
             break
         end = stop
-    return spot, rest[first:end + 1]
+    return spot, rest[first:end + 1], at + min(end, len(rest) - 1)

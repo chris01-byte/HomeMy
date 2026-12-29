@@ -518,6 +518,25 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     assert path.poses[-1].pose.position.x > DOOR_X - 5.0 + 0.5          # through the door again
 
 
+@pytest.mark.parametrize("left, speed, waits", [(0.045, 0.05, True), (0.12, 0.05, False), (0.045, 0.0, False), (-0.02, 0.05, True)])
+def test_the_answer_comes_when_the_robot_is_where_it_has_to_turn(node, left, speed, waits):
+    """Not a second later. If something holds the robot, or another answer comes before that, there is nothing to wait for."""
+
+    began = time.monotonic()
+    at = lambda: 1.0 + speed * (time.monotonic() - began)                                       # noqa: E731
+    node.on_map = 0.0, 0.0, 0.0
+    node._pose = lambda *names: (at(), 0.5, 0.0)
+
+    class Doors:
+        left_to_the_turn = staticmethod(lambda robot: 1.0 + left - robot[0])
+
+    node.doors = Doors()
+    robot = node._where_it_turns(node.get_clock().now())
+    assert (robot is not None) == waits and time.monotonic() - began < 1.5
+    if waits:
+        assert robot[0] == pytest.approx(1.0 + max(left, 0.0) - 0.005, abs=0.006)
+
+
 def test_as_soon_as_the_casters_are_off_the_threshold_it_may_steer_not_only_at_the_next_answer(node):
     """There are 18 cm left to move over in front of the handle, and the next answer comes up to a second later: 5 cm."""
 
@@ -708,8 +727,10 @@ def test_beside_a_wall_it_is_led_out_by_the_two_controllers_for_doors(node):
     assert told == [0.03]                                               # at the usual speed the L2 guards everything again
 
 
-def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(node, monkeypatch):
-    """Something stands right in front of it as well. Nothing is measured here, so it does not say that it steers along a measured way."""
+@pytest.mark.parametrize("stood, steers", [(600.0, False), (5.0, True)])
+def test_wedged_in_beside_a_wall_it_goes_back_and_steers_itself_if_it_has_just_come(node, monkeypatch, stood, steers):
+    """Something stands right in front of it as well. What it did a minute ago and longer the stop latch undoes command by command. But the last one
+    had been the beginning of a turn for which there was no room: it "went back 0 cm" until the order ended (whole software, 2026-12-29)."""
 
     clock, word = [100.0], []
     node.steers_back_pub.publish = word.append
@@ -721,7 +742,7 @@ def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(no
         message.pose.pose.orientation.w = 1.0
         node._on_odom(message)
         clock[0] += 0.1
-    clock[0] += 600.0                                                   # it has stood there for ten minutes
+    clock[0] += stood
     stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
     told = []
     for _ in range(6):
@@ -735,7 +756,7 @@ def test_wedged_in_beside_a_wall_it_goes_back_as_the_stop_latch_knows_its_way(no
     assert told[-1] == "Back" and "Back" not in told[:4]
     assert path.poses[-1].pose.position.x == pytest.approx(3.0 - 0.45, abs=0.04)                # 15 cm behind the 30 cm, the goal tolerance
     node._tell()
-    assert word == []
+    assert [w.data for w in word] == [True] * steers
 
 
 def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
@@ -743,7 +764,7 @@ def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_ba
     search for the true outline finds no way out forwards."""
 
     monkeypatch.setattr(door_path, "way_through", lambda *what: door_path.Ahead(fits=True))
-    monkeypatch.setattr(door_path.DoorPath, "free_on", lambda self, poses: True)       # so near to a wall it would not turn back either
+    monkeypatch.setattr(door_path.DoorPath, "free_on", lambda self, poses, in_a_door: True)       # so near to a wall it would not turn back either
     clock = [100.0]
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid()

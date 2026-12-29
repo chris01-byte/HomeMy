@@ -58,8 +58,9 @@ from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_navigation.another_way import Floor
 from homemy_navigation.calm_scan import calm
-from homemy_navigation.door_path import DoorPath, Limits, WayBack, seen_by_the_l2_alone
+from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone
 from homemy_navigation.localization_core import step_from, yaw_from_quaternion
+from homemy_navigation.seen_before import SeenBefore
 from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -70,6 +71,10 @@ OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or ther
 # a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
 REAR = ((-0.1396, 0.31), (-0.2613, 0.2207), (-0.283, 0.1883), (-0.2906, 0.15))
 OUTLINES = {False: ((0.1094, 0.15), (0.1018, 0.1883), (0.0801, 0.2207), (-0.0416, 0.31), *REAR), True: ((0.214, 0.250), (0.182, 0.293), (0.135, 0.311), *REAR)}
+CREEPS = 0.05           # m/s on a way of its own
+ASKS_EVERY = 1.1        # s from one answer to the next question (RateController of the behaviour tree), and until the controller has it
+STOPS_IN = 0.010        # m from the answer until the robot stands
+WAITS_AT_MOST = 3.0     # s for an answer: the behaviour tree gives up after 4
 HELD_FOR = 3.0          # s after the data are back: the stop latch needs 2.5 s to open. When they come and go it changes ten times a second
 OCCUPIED_WITHIN = 0.26  # m from the axle to the middle of an occupied cell: robot_radius of the global costmap, no way begins there
 PERHAPS_WITHIN = 0.30   # and here it may be so: the robot stands anywhere in its cell, and its position is a little off
@@ -236,6 +241,7 @@ class DoorPathNode(Node):
         self.update: Optional[OccupancyGridUpdate] = None       # of the map: what is not there any more
         self.scan: Optional[LaserScan] = None
         self.scans: deque = deque(maxlen=8)
+        self.seen_before, self.spun_to = SeenBefore(), None         # (what only the L2 has shown, up to where the wheels have spun without moving it)
         self.cloud: Optional[PointCloud2] = None
         self.height = float(value("robot_height_m"))
         self.doors: Optional[DoorPath] = None
@@ -369,7 +375,7 @@ class DoorPathNode(Node):
         if self.way_back.track or len(self.way_back.wheels) > 1:
             self.get_logger().info(f"Forgets on which way the robot has come ({message.frame_id}).")
         self.way_back.forget()
-        self.moved = True
+        self.moved, self.seen_before = True, SeenBefore()
 
     def _spin(self) -> None:
         self.get_logger().warning("The wheels turn, but the robot does not move: the LiDAR sees the same picture.")
@@ -435,6 +441,11 @@ class DoorPathNode(Node):
         """
 
         cloud, self.doors.with_l2, self.doors.edges = self.cloud, False, np.empty((0, 2))
+        if self.at is not None:
+            if self.wheels.spinning:                    # so long the robot has stood where it was: everything goes along with what the wheels tell
+                self.seen_before.carried(*step_from(self.spun_to or self.wheels.since or self.at, self.at), self.at)
+            self.spun_to = self.at if self.wheels.spinning else None
+            self.doors.before = moved(self.seen_before.out_of_sight(self.at), *self.on_map)
         if cloud is None or self.get_clock().now() - Time.from_msg(cloud.header.stamp) > Duration(seconds=2 * self.scan_timeout):
             return np.empty((0, 2))
         self.doors.with_l2 = self.evade
@@ -443,6 +454,8 @@ class DoorPathNode(Node):
         if self.evade and (self.turned_at is None or self.get_clock().now() - self.turned_at > self.settle):
             self.doors.look_beside(robot, near(points), near(scan))
         self.doors.look_near(robot, points, scan)
+        if self.at is not None:
+            self.seen_before.look(self._seconds(), self.at, carried(self.doors.edges, self.on_map, (0.0, 0.0, 0.0)))
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _calm(self, scan: LaserScan) -> np.ndarray:
@@ -531,7 +544,7 @@ class DoorPathNode(Node):
         if back is None and self.way_back.stands_by:
             back = standing(robot, original)
         going = self.way_back.going and self.way_back.turn_to is None
-        self.holds = self.doors.margin(going), self.on_map, going and not self.way_back.wedged, self.get_clock().now()
+        self.holds = self.doors.margin(going), self.on_map, going and self.way_back.steered, self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
                       stands_out_cm=[round(100 * (p.width() / 2 - jut.tip), 1) for jut in p.beside(self.doors.limits).values()],
@@ -611,6 +624,8 @@ class DoorPathNode(Node):
                 turns_first = self.way_back.going and self.way_back.turn_to is not None
                 status["controller"] = (EXACT if turns_first else BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
+                if status["controller"] == THROUGH and (here := self._where_it_turns(started)) is not None:
+                    shown, status["controller"] = as_path(self.doors.turn_there(here), planned), EXACT
                 result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)
             self.good = planned, started, result.path, status["controller"], shown
         except Exception as error:                      # noqa: BLE001 - in any doubt the planner's path
@@ -634,6 +649,31 @@ class DoorPathNode(Node):
         self.lets_go = (*self.at[:2], self.doors.over_for) if status["controller"] == OVER and self.at is not None else None
         goal_handle.succeed()
         return result
+
+    def _where_it_turns(self, started: Time) -> Optional[tuple]:
+        """The robot as soon as it is where it has to stop and turn on its own way (``DoorPath.turns_at``). None: there will be another answer
+        before that, or something holds it.
+
+        The tree asks a second after the last answer, and until the next one the robot rolls 7 cm. In a hall, with a bottle in its hand, 4 cm were
+        free all round where it was to turn, and 3 where it stood: there it could neither turn nor go on (whole software, 2026-12-29).
+        """
+
+        took = (self.get_clock().now() - started).nanoseconds * 1e-9
+        robot = on(self.on_map, self._pose(self.odom_frame, self.base_frame, Time()))
+        left = self.doors.left_to_the_turn(robot)
+        if left is None or left > CREEPS * (ASKS_EVERY + took):
+            return None
+        nearest, since = left, time.monotonic()
+        while left > STOPS_IN:
+            if self.get_clock().now() - started > Duration(seconds=WAITS_AT_MOST) or time.monotonic() - since > 0.4:
+                return None
+            time.sleep(0.02)
+            robot = on(self.on_map, self._pose(self.odom_frame, self.base_frame, Time()))
+            left = self.doors.left_to_the_turn(robot)
+            if left < nearest - 0.002:
+                nearest, since = left, time.monotonic()
+        self.wheels.reset()                             # what odometry and scan said meanwhile comes late and does not belong together
+        return robot
 
     def _only_just_started(self, frame: str) -> Optional[tuple]:
         """Where the robot stands, (x, y, yaw), as long as this program has seen nothing yet after its start, else None.

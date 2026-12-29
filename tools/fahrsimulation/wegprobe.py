@@ -37,8 +37,9 @@ from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline, _hull  # noqa: E402
 from homemy_navigation.another_way import Floor  # noqa: E402
-from homemy_navigation.door_path import DoorPath, Limits, WayBack, seen_by_the_l2_alone  # noqa: E402
+from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone  # noqa: E402
 from homemy_navigation.gone import Gone  # noqa: E402
+from homemy_navigation.seen_before import SeenBefore  # noqa: E402
 from homemy_navigation.spin_watch import SpinWatch  # noqa: E402
 from homemy_simulation.home import Home, clear_opening  # noqa: E402
 from homemy_simulation.lidar_faults import EDGES, LOST, with_faults  # noqa: E402
@@ -567,6 +568,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
     regel, zurueck, raeder, waechter = None, WayBack(), SpinWatch(), Governor() if len(wohnung.klinkenpunkte) else None
+    gesehen = SeenBefore()
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2, Limits(hands=TRAEGT))
         regel.with_l2 = len(wohnung.klinkenpunkte) > 0
@@ -641,6 +643,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         if abs(w) < 0.10:
                             regel.look_beside((kx, ky, kg), mehr, punkte)
                         regel.look_near((kx, ky, kg), mehr, punkte)
+                        gesehen.look(t, rad, carried(regel.edges, (kx, ky, kg), rad))
+                        regel.before = carried(gesehen.out_of_sight(rad), rad, (kx, ky, kg))
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
                     # Wie der Baum bei „anew“: hindurch, und dahinter ist Platz zum Umdrehen, oder neben dem Weg steht etwas. Der Planer nennt
@@ -678,6 +682,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 return True, anlauf, kleinster, klemmen, spur, t, spruenge
             kx, ky, kg = lenkt()
             zurueck.drive(t, *rad)
+            if regel and not zurueck.going and (links := regel.left_to_the_turn((kx, ky, kg))) is not None and links < 0.005:
+                p, i = dicht(regel.turn_there((kx, ky, kg))), 0             # wie im Knoten: genau dort hält er und dreht
             if zurueck.going and getattr(zurueck, "turn_to", None) is not None:             # erst nimmt er die letzte Drehung zurück
                 links = math.remainder(zurueck.turn_to - kg, 2.0 * math.pi)
                 vs, ws = 0.0, math.copysign(0.20, links) if abs(links) > 0.10 else 0.0
