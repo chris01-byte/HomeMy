@@ -179,6 +179,8 @@ Tür von 68 cm auf der gemessenen Linie, das Blatt links offen, die Haltung zum 
 
 Vor der Änderung hielt der Riegel in 6 solchen Fahrten 7-mal an.
 
+**Eine Klinke** steht dem Arm 0,5, 2,5 oder 3,5 cm im Weg: Mit vollen Händen hält der Roboter an derselben Stelle wie mit leeren, in 24 von 24 Fahrten, 0,9 bis 2,9 cm davor.
+
 **Etwas ragt am Türblatt vor,** neben der vollen Hand, zufällig hoch, dick und lang, und der Roboter fährt stur darauf zu. Von 21 Dingen, die im Weg standen, berührte er die 17 nicht, die 1 cm oder mehr im Weg standen. Von den 4 unter 1 cm streifte er 3. An 64 anderen solchen Dingen, 34 davon im Weg, berührte er 5, ohne die neue Regel 4, jedes Mal um höchstens 1 cm.
 
 ## Schlechtere Bremse, nur der harte Halt

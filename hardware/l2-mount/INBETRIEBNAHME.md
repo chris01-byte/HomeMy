@@ -99,7 +99,8 @@ Von Hand, mit laufendem Treiber und Filter, also `ros2 launch homemy_l2 l2.launc
 
 | Messung | So geht es | Soll |
 | --- | --- | --- |
-| Gegenstand im Greifer, erst wenn die Arme montiert sind (dann ohne `arms:=false`) | Flasche, Tasse und Dose in „Tragen“ und „Tragen am Tisch“, danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
+| Gegenstand im Greifer, erst wenn die Arme montiert sind (dann ohne `arms:=false`) | Flasche, Tasse und Dose in „Tragen“, „Tragen am Tisch“ und in der Haltung zum Fahren, eine Flasche auch schräg von oben gegriffen. Danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
+| Punkte in der Luft neben der Hand, auch erst mit montierten Armen | Tasse in der Haltung zum Fahren, die Hand 5 bis 10 cm neben einem offenen Türblatt, in RViz `/l2/obstacles_near` ansehen und aufschreiben, wie weit von der Hand entfernt Punkte in der Luft stehen | An einer engen Tür zählen sie nicht ([warum](../../src/homemy_l2/PROTECTION.md#with-full-hands)). Hält HomeMY dort später doch grundlos an, `beside_arms` von 0.02 auf 0.03 |
 | Anlaufzeit | `pruefen` starten, dann den kalten L2 einschalten, dreimal | aufschreiben, für den Start des Roboters |
 | Alter der Daten | `ros2 topic delay /l2/obstacles_near`, nach einigen Sekunden steht da „average delay“, Ende mit Strg+C | unter 0,2 s |
 | Rechenlast | `top` mit allen Knoten | aufschreiben, PC im Budget von 65 W |
