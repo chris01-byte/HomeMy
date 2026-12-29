@@ -1,0 +1,94 @@
+name: Homes from others
+
+# The whole software in homes that people designed who do not know it (tools/fahrsimulation/gegenprobe/README.md): closed doors, narrow
+# and wide ones, furniture at a slant, things on the floor, and much that has changed since the map was made. One computer for each home,
+# up to two hours. Which homes, says the file in the folder anlass that has changed. Only a report: gegenprobe/auswerten.py judges it.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/fahrsimulation/gegenprobe/anlass/**'
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      homes: ${{ steps.read.outputs.homes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          cd tools/fahrsimulation/gegenprobe
+          # {"satz": "satz_a", "wohnungen": ["w1_1", ...] or [] for all of them, "arten": "haengend,tragend"}
+          reason=$(ls anlass/*.json | head -n 1)
+          set=$(jq -r .satz "$reason")
+          [ -d "$set" ] || tar -xJf "$set.tar.xz"
+          homes=$(jq -c --arg set "$set" --arg all "$(ls "$set" | sed 's/\.json$//' | tr '\n' ' ')" \
+            '. as $r | (if (.wohnungen | length) > 0 then .wohnungen else ($all | split(" ") | map(select(. != ""))) end)
+             | map({home: ., set: $set, kinds: ($r.arten // "haengend,tragend")})' "$reason")
+          echo "homes=$homes" >> "$GITHUB_OUTPUT"
+
+  home:
+    needs: list
+    name: ${{ matrix.drive.home }}
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        drive: ${{ fromJSON(needs.list.outputs.homes) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      HOME_NAME: ${{ matrix.drive.home }}
+      SET: ${{ matrix.drive.set }}
+      KINDS: ${{ matrix.drive.kinds }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          for pause in 10 30 60 0; do rosdep update --rosdistro jazzy && break; sleep "$pause"; done
+          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+          apt-get install -y python3-pip xz-utils
+          python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
+          python3 -m pip install --break-system-packages -r src/homemy_simulation/requirements-mujoco.txt
+      - name: Build the vendor LiDAR driver and the software
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
+          colcon build --base-paths src
+      - name: Fetch the shape of the pinned arm
+        run: |
+          # With something in its hands the L2 looks past the arms and has to know them (integration/arm). Only the description, not the rest.
+          source /opt/ros/jazzy/setup.bash
+          repos="$PWD/integration/arm/roboterarm-robstride.repos"
+          git init -q "$RUNNER_TEMP/homemy_arm_ws/src/arm"
+          cd "$RUNNER_TEMP/homemy_arm_ws/src/arm"
+          git fetch -q --depth 1 "$(sed -n 's/^ *url: *//p' "$repos")" "$(sed -n 's/^ *version: *//p' "$repos")"
+          git checkout -q --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/homemy_arm_ws"
+          colcon build --base-paths src --packages-select roboterarm_description
+      - name: Map the home and drive all orders
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
+          source "$RUNNER_TEMP/homemy_arm_ws/install/setup.bash"
+          source install/setup.bash
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          cd tools/fahrsimulation/gegenprobe
+          [ -d "$SET" ] || tar -xJf "$SET.tar.xz"
+          python3 fahren.py "$SET/$HOME_NAME.json" --lager "$RUNNER_TEMP/lager" --arten "$KINDS"
+      - name: Print the recordings
+        if: ${{ !cancelled() }}
+        run: |
+          cd tools/fahrsimulation_app/daten/fahrten
+          for recording in "$HOME_NAME"_*.json; do
+            [ -f "$recording" ] && python3 "$GITHUB_WORKSPACE/tools/fahrsimulation/aufnahme.py" ausgeben "$recording"
+          done
+          exit 0

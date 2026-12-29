@@ -89,7 +89,7 @@ class Home:
                 pieces = [p for piece in pieces for p in subtract_box(piece, other)]
             done += pieces
         walls = [Part("Wand", "wall", "#efe9df", tuple((*p, 0.0, height) for p in done))]
-        lintels = tuple((*box, top, height) for _, box, top in self.doors)
+        lintels = tuple((*box, top, height) for _, box, top in self.doors if top < height)      # an opening may reach the ceiling
         return walls + [Part("Türsturz", "lintel", "#efe9df", lintels)]
 
     def _furniture(self) -> List[Part]:

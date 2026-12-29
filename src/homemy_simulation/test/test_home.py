@@ -1,5 +1,6 @@
 """The virtual home: one description for physics, rays, floor plan and picture."""
 
+import json
 import math
 from pathlib import Path
 
@@ -86,6 +87,22 @@ def test_floor_plan_is_the_cut_at_the_scan_plane(home):
     low = home.floor_plan(0.1638)["furniture"]
     assert len(low) < len(home.floor_plan(0.45)["furniture"]) + len(low)
     assert all(b in home.slice(0.1638) for b in low)
+
+
+def test_an_opening_may_reach_the_ceiling():
+    """Rooms that run into each other. A lintel without height stopped the 3D world in a third of the homes from others (2026-12-29)."""
+
+    import mujoco
+
+    from homemy_simulation import mujoco_world
+
+    data = json.loads((FOLDER / "zuhause_1.json").read_text(encoding="utf-8"))
+    data["doors"][0]["height"] = data["walls"]["height"]
+    home = Home(data)
+    assert len(home.parts[1].boxes) == len(data["doors"]) - 1
+    masses = yaml.safe_load((FOLDER.parent / "config" / "mass_model.yaml").read_text())
+    xml = mujoco_world.build_xml(home, GEOMETRY, masses, GEOMETRY["drive_wheels"]["radius"], GEOMETRY["drive_wheels"]["separation"])
+    assert mujoco.MjModel.from_xml_string(xml).ngeom > 0
 
 
 def test_an_open_leaf_narrows_the_opening():

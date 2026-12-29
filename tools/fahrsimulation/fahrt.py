@@ -54,6 +54,7 @@ ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten
 # Öfter als das, und der Auftrag gelang nicht: Schuld war der Rechner. Auf GitHub stand der Roboter so mit 241 alten Meldungen drei
 # Minuten in einer Tür, durch die er am selben Tag ohne eine einzige fuhr (25.12.2026). Eigener Rückgabewert, wie EX_TEMPFAIL.
 ZU_LANGSAM, RECHNER_ZU_LANGSAM = 100, 75
+ABSTAND = 11                    # Stelle des Abstands zum nächsten Ding in Rekorder.lagen
 # Auf dem Roboter hat die Software den Rechner für sich, hier teilt sie ihn mit der nachgebildeten Welt. Als der Prüfrechner
 # zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
 EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
@@ -161,7 +162,7 @@ class Fahrt:
         self.executor = EventsExecutor(context=stack["context"])
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
-        self.absturz = None
+        self.absturz, self.nichts_geht, self.gescheitert = None, 0, False
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         self.gesagt = ""
         self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
@@ -638,6 +639,8 @@ def kartieren(f, args):
     links, unten = k["x"] + 0.05, k["y"] + 0.05
     rechts, oben = k["x"] + k["b"] * k["zelle"] - 0.05, k["y"] + k["h"] * k["zelle"] - 0.05
     for name, raum in f.welt["rooms"].items():
+        if raum.get("ohne_ziel"):                                       # dort war beim Einrichten niemand
+            continue
         x0, x1, y0, y1 = raum["box"]
         ecken = [f.zu_karte(x, y) for x, y in ((x0 + .05, y0 + .05), (x1 - .05, y0 + .05), (x1 - .05, y1 - .05), (x0 + .05, y1 - .05))]
         ecken = [(min(max(x, links), rechts), min(max(y, unten), oben)) for x, y in ecken]
@@ -741,6 +744,38 @@ def in_raum(f, args, raum_name, frist):
     fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
     rek.ereignis(f"Angekommen in {raum['titel']}: {100 * fehler:.0f} cm neben dem Ziel, {dreh:.0f}° verdreht, {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
     return fehler
+
+
+def versuch(f, args, name, fahre):
+    """Ein Auftrag von vielen (--weiter): Was daraus wurde, kommt als eine Zeile in die Datei, und der nächste folgt. False: Weiter geht es nicht."""
+    von, beginn, t0, weg0 = f.lage(), time.monotonic(), f.rek.jetzt(), f.rek.zustand["travel"]
+    ergebnis, grund = "an", ""
+    try:
+        fahre(f, args, name, args.frist)
+    except Gescheitert as fehler:
+        f.gescheitert, grund, stand = True, str(fehler), f.status["mission"]["mission"]["state"]
+        ergebnis = ("beruehrt" if f.rek.zustand["touched"] else "abgelehnt" if " abgelehnt: " in grund else "gemeldet" if stand == "failed" else "haengt")
+        f.rek.ereignis(grund, "schlecht")
+    seit = [lage for lage in f.rek.lagen if lage[0] >= t0]
+    bis = f.lage()
+    zeile = dict(ziel=name, ergebnis=ergebnis, grund=grund, von=[round(v, 3) for v in von], bis=[round(v, 3) for v in bis], dauer=round(time.monotonic() - beginn),
+                 weg=round(f.rek.zustand["travel"] - weg0, 1), neben_dem_ziel=round(math.dist(ziel(f.welt["rooms"][name])[:2], bis[:2]), 2) if name in f.welt["rooms"] else None,
+                 abstand_cm=round(100 * min((lage[ABSTAND] for lage in seit), default=0.0), 1), ab_s=round(t0), nahe=f.rek.zustand["nearest"],
+                 klasse=(f.status["mission"]["mission"].get("result") or ""), sagt=f.status["mission"].get("message", "")[:200])
+    with open(args.weiter, "a", encoding="utf-8") as datei:
+        datei.write(json.dumps(zeile, ensure_ascii=False) + "\n")
+    print("#A " + json.dumps(zeile, ensure_ascii=False), flush=True)
+    if ergebnis == "haengt":                                            # ein Mensch verliert die Geduld und bricht ab
+        try:
+            f.befehl("mission", command="cancel")
+            f.bis(lambda: f.status["mission"]["mission"]["state"] in ("succeeded", "failed", "canceled"), 30, "Auftrag abgebrochen")
+        except Gescheitert as fehler:
+            f.rek.ereignis(str(fehler), "schlecht")
+            return False
+    f.warte(1.5)
+    if name not in f.welt.get("versperrt", {}).get("tragend" if args.traegt else "haengend", ()):        # dorthin kommt niemand, das zählt nicht
+        f.nichts_geht = 0 if ergebnis == "an" else f.nichts_geht + 1
+    return ergebnis != "beruehrt" and f.nichts_geht < 2                 # sonst muss ein Mensch helfen
 
 
 def weg_von_hand(welt, hier, dort):
@@ -852,6 +887,10 @@ def raum(f, args):
                 verdrehen(f, args.verdreht)
             wie, _, dort = name.rpartition(":")
             fahre = {"hand": von_hand, "app": mit_app}.get(wie) or (an_tisch if dort in f.welt.get("tische", {}) else in_raum)
+            if args.weiter:
+                if not versuch(f, args, dort, fahre):
+                    break
+                continue
             fahre(f, args, dort, args.frist)
             f.warte(1.5)
             if f.nothalt is not None:
@@ -874,6 +913,7 @@ def main():
     p.add_argument("--rollen", default="", help="andere Stützrollen: Raddurchmesser und Nachlauf in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
     p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
+    p.add_argument("--weiter", metavar="DATEI", help="nach einem gescheiterten Auftrag den nächsten geben; jeder steht danach als eine Zeile in dieser Datei")
     p.add_argument("--gruendlich", action="store_true", help="beim Kartieren auch durch enge Türen hinein (mapping_route_thorough der Wohnung)")
     p.add_argument("--app", action="store_true", help="beim Kartieren mit dem Steuerkreuz der App fahren statt mit dem Controller")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
@@ -985,8 +1025,8 @@ def main():
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
     print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
-    if not gut:
-        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg), sep="\n")
+    if not gut or f.gescheitert:
+        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg, 400 if args.weiter else 80), sep="\n")
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,
