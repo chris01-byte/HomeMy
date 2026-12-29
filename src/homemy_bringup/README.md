@@ -128,13 +128,22 @@ ros2 run homemy_bringup robot_check
 6. Getrennter Controller wird gemeldet.
 7. Ein Fehler im Lebenszyklus beendet den Kartiermodus und sperrt das Einschalten.
 
+`test/test_app_pad_e2e.py` fährt den Roboter in `drive_sim.launch.py` mit einem nachgebildeten Handy: Ein WebSocket sendet zwanzigmal je Sekunde, was auf dem Steuerkreuz der App gedrückt ist. Geprüft werden:
+
+1. Ohne „Von Hand fahren“ bewegt das Steuerkreuz nichts.
+2. Gedrückt fährt er 0,12 m/s, losgelassen steht er.
+3. Verstummt das Handy, während jemand drückt, steht er nach 4 bis 5 cm. Kommt es mit dem Finger auf dem Steuerkreuz zurück, bewegt sich nichts, bis der Finger einmal weg war.
+4. Nach einem Not-Halt sagt die App, warum er steht, und gedrückt bleiben ist kein neuer Auftrag.
+5. Eine Geschwindigkeit lässt sich nicht mitschicken.
+6. Auch beim Kartieren fährt er ohne Stocken, während die wachsende Karte über dieselbe Brücke geht.
+
 ```bash
 colcon test --base-paths src --packages-select homemy_bringup
 ```
 
-Mit `HOMEMY_RECORD_FIXTURES=<Ordner>` schreiben beide Tests die empfangenen Nachrichten in diesen Ordner. So entstanden die Dateien in `ios/HomeMy/HomeMyTests/Fixtures/backend/`, mit denen die Swift-Tests der App prüfen, dass sie die echten Antworten des Roboters versteht. Die Auftragsnachrichten (`mission_*.json`) stammen aus dem Fahrtest:
+Mit `HOMEMY_RECORD_FIXTURES=<Ordner>` schreiben diese Tests die empfangenen Nachrichten in diesen Ordner. So entstanden die Dateien in `ios/HomeMy/HomeMyTests/Fixtures/backend/`, mit denen die Swift-Tests der App prüfen, dass sie die echten Antworten des Roboters versteht. Die Auftragsnachrichten (`mission_*.json`) stammen aus dem Fahrtest:
 
 ```bash
 HOMEMY_RECORD_FIXTURES=$PWD/ios/HomeMy/HomeMyTests/Fixtures/backend \
-  python3 -m pytest src/homemy_bringup/test/test_app_bridge_e2e.py src/homemy_bringup/test/test_drive_sim_e2e.py
+  python3 -m pytest src/homemy_bringup/test/test_app_bridge_e2e.py src/homemy_bringup/test/test_app_pad_e2e.py src/homemy_bringup/test/test_drive_sim_e2e.py
 ```

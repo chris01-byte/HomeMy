@@ -80,6 +80,8 @@ class MotionGateNode(Node):
         declare("output_topic", "/cmd_vel")
         declare("status_topic", "/homemy/motion_gate/status_json")
         declare("teleop_topic", "/homemy/cmd_vel/teleop")
+        declare("app_pad_topic", "")                # /homemy/cmd_vel/app_pad: the direction pad in the app
+        declare("app_pad_link_topic", "/homemy/app_pad/link")
         declare("nav_topic", "/homemy/cmd_vel/nav")
         declare("mapping_active_topic", "/homemy/mapping_mode/active")
         declare("mission_drive_active_topic", "/homemy/mission/drive_active")
@@ -103,6 +105,7 @@ class MotionGateNode(Node):
         declare("lifecycle_timeout_s", 3.0)
         declare("estop_timeout_s", 1.0)
         declare("command_timeout_s", 0.25)
+        declare("app_pad_timeout_s", 0.2)
         declare("controller_link_timeout_s", 0.2)
         declare("localization_timeout_s", 1.0)
         declare("steers_by_edge_timeout_s", 0.3)
@@ -149,6 +152,7 @@ class MotionGateNode(Node):
                 lifecycle_timeout_s=float(value("lifecycle_timeout_s")),
                 estop_timeout_s=float(value("estop_timeout_s")),
                 command_timeout_s=float(value("command_timeout_s")),
+                app_pad_timeout_s=float(value("app_pad_timeout_s")),
                 controller_link_timeout_s=float(value("controller_link_timeout_s")),
                 localization_timeout_s=float(value("localization_timeout_s")),
                 steers_by_edge_timeout_s=float(value("steers_by_edge_timeout_s")),
@@ -191,6 +195,9 @@ class MotionGateNode(Node):
         self.status = self.create_publisher(String, str(value("status_topic")), LATCHED)
 
         self.create_subscription(Twist, str(value("teleop_topic")), self._on_teleop, 10)
+        if value("app_pad_topic"):
+            self.create_subscription(Twist, str(value("app_pad_topic")), self._on_app_pad, 10)
+            self.create_subscription(Bool, str(value("app_pad_link_topic")), self._setter("app_pad_link"), 10)
         self.create_subscription(Twist, str(value("nav_topic")), self._on_nav, 10)
         self.create_subscription(Bool, str(value("mapping_active_topic")), self._setter("mapping_active"), LATCHED)
         self.create_subscription(
@@ -317,6 +324,9 @@ class MotionGateNode(Node):
     def _on_teleop(self, message: Twist) -> None:
         self.inputs.teleop_command = Stamped((message.linear.x, message.angular.z), self._now())
 
+    def _on_app_pad(self, message: Twist) -> None:
+        self.inputs.app_pad = Stamped((message.linear.x, message.angular.z), self._now())
+
     def _on_nav(self, message: Twist) -> None:
         self.inputs.nav_command = Stamped((message.linear.x, message.angular.z), self._now())
 
@@ -394,6 +404,7 @@ class MotionGateNode(Node):
                 "mode": decision.mode,
                 "open": decision.open,
                 "reasons": list(decision.reasons),
+                "steered_by": decision.steered_by,
                 "protected": protected(decision.mode, self.gate.config),
                 "side_margin_m": self._side_margin(decision.command[0]) or self.guard.margin_m,
                 "command": {"linear_mps": decision.command[0], "angular_rps": decision.command[1]},

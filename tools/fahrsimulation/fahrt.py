@@ -357,13 +357,18 @@ class Funkabriss:
 
     Der Joystick-Treiber wiederholt dann die letzte Richtung. HomeMY muss stehen, bis der Funk wieder da ist, und danach
     weiterfahren (Entscheidung des Projektinhabers, docs/decisions/2026-12-25-stop-when-the-controller-is-lost.md).
+
+    Mit der App ist es das WLAN, zuerst halb so lang, dann ganz, dann wieder halb. Der Finger bleibt auf dem Steuerkreuz. Nach einer
+    Lücke bis 2 s fährt HomeMY weiter, nach einer längeren erst, wenn der Finger einmal weg war (contracts/hardware/manual-drive.md).
     """
 
     WEITER = 0.15           # m darf er danach noch rollen
-    ALLE = 4.0              # m zwischen zwei Abrissen
 
-    def __init__(self, f, dauer):
-        self.f, self.dauer, self.noch, self.ab, self.bis = f, dauer, 3, 2.0, None
+    def __init__(self, f, dauer, app=False):
+        self.f, self.app, self.bis = f, app, None
+        self.dauern = [dauer / 2, dauer, dauer / 2] if app else [dauer] * 3
+        self.alle = 0.5 if app else 4.0                                 # m zwischen zwei Abrissen
+        self.ab = f.rek.zustand["travel"] + 0.5 if app else 2.0
         self.zuegig = self.los = self.steht = None
 
     def setzen(self, weg):
@@ -373,21 +378,45 @@ class Funkabriss:
         jetzt, z = time.monotonic(), self.f.rek.zustand
         if self.bis is None:
             self.zuegig = (self.zuegig or jetzt) if z["v"] > 0.1 else None
-            if self.noch and z["travel"] >= self.ab and self.zuegig and jetzt - self.zuegig > 1.0:
-                self.noch, self.los, self.steht, self.bis = self.noch - 1, z["travel"], None, jetzt + self.dauer
+            if self.dauern and z["travel"] >= self.ab and self.zuegig and jetzt - self.zuegig > 1.0:
+                self.los, self.steht, self.bis = z["travel"], None, jetzt + self.dauern.pop(0)
                 self.setzen(True)
-                self.f.rek.ereignis("Der Funk zum Controller reißt ab. Der Treiber ruft weiter „vorwärts“.", quelle="Prüfung")
+                self.f.rek.ereignis("Das WLAN reißt ab. Der Finger bleibt auf dem Steuerkreuz." if self.app else
+                                    "Der Funk zum Controller reißt ab. Der Treiber ruft weiter „vorwärts“.", quelle="Prüfung")
             return
         weiter = self.f.rek.zustand["travel"] - self.los
         if self.steht is None and abs(z["v"]) < 0.003:
             self.steht = jetzt
             self.f.rek.ereignis(f"HomeMY steht nach {100 * weiter:.0f} cm.", quelle="Prüfung")
-        if weiter > self.WEITER and self.noch >= 0 and not self.f.ohne_waechter:
+        if weiter > self.WEITER and not self.f.ohne_waechter:
             raise Gescheitert(f"rollt ohne Funk weiter, schon {100 * weiter:.0f} cm")
         if jetzt >= self.bis:
             self.setzen(False)
-            self.ab, self.bis, self.zuegig = z["travel"] + self.ALLE, None, None
-            self.f.rek.ereignis("Der Funk ist wieder da.", quelle="Prüfung")
+            self.ab, self.bis, self.zuegig = z["travel"] + self.alle, None, None
+            self.f.rek.ereignis("Das WLAN ist wieder da." if self.app else "Der Funk ist wieder da.", quelle="Prüfung")
+
+
+class Geduld:
+    """Wer drückt und sieht, dass sich so viele Sekunden lang nichts rührt, lässt los und drückt neu.
+
+    So geht es weiter, wenn schon jemand drückte, als die Motoren erst Strom bekamen: Dann muss man einmal loslassen (Regel 6 der
+    Bewegungsfreigabe). Der nachgebildete Mensch hielt auf einem langsamen Rechner zehn Minuten lang fest (GitHub, 25.12.2026).
+    """
+
+    def __init__(self, f, sekunden):
+        self.f, self.sekunden, self.seit, self.lage = f, sekunden, time.monotonic(), None
+
+    def schauen(self, wartet=False):
+        lage = tuple(round(self.f.rek.zustand[k], 2) for k in ("x", "y", "yaw"))
+        if lage != self.lage or wartet:
+            self.seit, self.lage = time.monotonic(), lage
+        elif time.monotonic() - self.seit > self.sekunden:
+            self.f.rek.ereignis(f"Er rührt sich nicht ({', '.join(self.f.status['tor']['reasons']) or 'Freigabe offen'}): "
+                                "Der Mensch lässt los und drückt neu.")
+            set_parameter(self.f.stack, "homemy_sim_controller", "driving", False)
+            self.f.warte(0.5)
+            set_parameter(self.f.stack, "homemy_sim_controller", "driving", True)
+            self.seit, self.lage = time.monotonic(), None
 
 
 class Nothalt:
@@ -568,6 +597,7 @@ def kartieren(f, args):
     vorrang(f.node.context.get_domain_id())
     # Auch bis das Kartieren freigegeben ist: Auf einem langsamen Rechner kam „enable“ zu früh und wurde abgelehnt (GitHub, 25.12.2026).
     f.bis(lambda: (m := f.status["modus"]["mapping_mode"])["controller_connected"] and not m["enable_block_reason"], 60, "Kartiermodus bereit")
+    set_parameter(f.stack, "homemy_sim_controller", "with_app", args.app)
     f.warte(2.0)
     rek.beginnen()
     rek.ereignis("Alles gestartet. Der Kartiermodus wird eingeschaltet.")
@@ -575,23 +605,12 @@ def kartieren(f, args):
     gesamt, zuletzt = len(f.welt["mapping_route"]["waypoints"]), None
     set_parameter(f.stack, "homemy_sim_controller", "driving", True)
     ende = time.monotonic() + args.frist
-    funk = Funkabriss(f, args.funkabriss) if args.funkabriss else None
-    bewegt = time.monotonic(), None
+    funk, geduld = Funkabriss(f, args.funkabriss, args.app) if args.funkabriss else None, Geduld(f, 2.0 if args.app else 5.0)
     while not (f.bediener and f.bediener["done"]):
         f.warte(0.05 if funk else 0.2)
         if funk:
             funk.schauen()
-        # Wer schon drückt, wenn die Motoren erst Strom bekommen, muss einmal loslassen (Regel 6 der Bewegungsfreigabe). Ein Mensch merkt
-        # das und drückt neu. Dieser hier hielt auf einem langsamen Rechner zehn Minuten lang fest (GitHub, 25.12.2026).
-        lage = tuple(round(rek.zustand[k], 2) for k in ("x", "y", "yaw"))
-        if lage != bewegt[1] or funk and funk.bis is not None:
-            bewegt = time.monotonic(), lage
-        elif time.monotonic() - bewegt[0] > 5.0:
-            rek.ereignis(f"Er rührt sich nicht ({', '.join(f.status['tor']['reasons']) or 'Freigabe offen'}): Der Mensch lässt los und drückt neu.")
-            set_parameter(f.stack, "homemy_sim_controller", "driving", False)
-            f.warte(0.5)
-            set_parameter(f.stack, "homemy_sim_controller", "driving", True)
-            bewegt = time.monotonic(), None
+        geduld.schauen(wartet=bool(funk and funk.bis))
         raum = next((r["titel"] for r in f.welt["rooms"].values()
                      if r["box"][0] <= rek.zustand["x"] <= r["box"][1] and r["box"][2] <= rek.zustand["y"] <= r["box"][3]), zuletzt)
         if raum != zuletzt:
@@ -747,19 +766,32 @@ def weg_von_hand(welt, hier, dort):
     return dict(weg, waypoints=[list(hier)] + [[round(v, 3) for v in punkte[i]] for i in reversed(teil)])
 
 
-def von_hand(f, args, name, frist):
-    """Jemand fährt HomeMY mit dem Controller in diesen Raum. Die Karte bleibt, und danach nimmt er sofort den nächsten Auftrag an."""
+def mit_app(f, args, name, frist):
+    von_hand(f, args, name, frist, app=True)
+
+
+def von_hand(f, args, name, frist, app=False):
+    """Jemand fährt HomeMY mit dem Controller oder mit dem Steuerkreuz der App in diesen Raum. Die Karte bleibt, und danach nimmt er
+    sofort den nächsten Auftrag an."""
     rek, raum = f.rek, f.welt["rooms"][name]
     karte = f.status["ortung"]["map"]["fingerprint"]
-    rek.ereignis(f"Jemand schaltet „Von Hand fahren“ ein und fährt HomeMY mit dem Controller in Raum {raum['titel']}.")
+    womit = "dem Steuerkreuz in der App" if app else "dem Controller"
+    rek.ereignis(f"Jemand schaltet „Von Hand fahren“ ein und fährt HomeMY mit {womit} in Raum {raum['titel']}.")
+    set_parameter(f.stack, "homemy_sim_controller", "with_app", app)
     f.befehl("modus", command="drive")
     beginn, weg0 = time.monotonic(), rek.zustand["travel"]
     weg = weg_von_hand(f.welt, (rek.zustand["x"], rek.zustand["y"]), ziel(raum)[:2])
     f.bediener = None
     set_parameter(f.stack, "homemy_sim_controller", "route", json.dumps(weg))
     set_parameter(f.stack, "homemy_sim_controller", "driving", True)
+    funk, geduld = Funkabriss(f, args.funkabriss, app=True) if app and args.funkabriss else None, Geduld(f, 2.0 if app else 5.0)
     while not (f.bediener and f.bediener["waypoints"] == len(weg["waypoints"]) and f.bediener["done"]):
-        f.warte(0.1)
+        f.warte(0.05 if funk else 0.1)
+        if funk:
+            funk.schauen()
+        geduld.schauen(wartet=bool(funk and funk.bis))
+        if app and (tor := f.status["tor"])["steered_by"] == "controller" and any(tor["command"].values()):
+            raise Gescheitert("der Controller fährt, nicht die App")
         if rek.zustand["touched"]:
             raise Gescheitert(f"Berührung mit {rek.zustand['touched']}")
         if (stand := f.status["ortung"])["mode"] != "navigation" or stand["map"]["fingerprint"] != karte:
@@ -768,7 +800,12 @@ def von_hand(f, args, name, frist):
             raise Gescheitert(f"nach {frist:.0f} s nicht von Hand in {raum['titel']}, Freigabe: {', '.join(f.status['tor']['reasons']) or 'offen'}")
     set_parameter(f.stack, "homemy_sim_controller", "driving", False)
     f.warte(1.0)
+    if funk:
+        funk.setzen(False)
+        if funk.dauern:
+            raise Gescheitert(f"das WLAN riss {3 - len(funk.dauern)}-mal ab, nicht dreimal")
     f.befehl("modus", command="disable")
+    set_parameter(f.stack, "homemy_sim_controller", "with_app", False)
     rek.ereignis(f"„Fahren von Hand beenden“ nach {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s. HomeMY hat seine Karte noch, "
                  f"seine Ortung liegt {100 * rek.ortungsfehler()[-1, 1]:.0f} cm neben der wahren Lage.")
 
@@ -813,7 +850,8 @@ def raum(f, args):
             if args.verdreht and f.auftrag > 1:
                 verdrehen(f, args.verdreht)
             wie, _, dort = name.rpartition(":")
-            (von_hand if wie == "hand" else an_tisch if name in f.welt.get("tische", {}) else in_raum)(f, args, dort, args.frist)
+            fahre = {"hand": von_hand, "app": mit_app}.get(wie) or (an_tisch if dort in f.welt.get("tische", {}) else in_raum)
+            fahre(f, args, dort, args.frist)
             f.warte(1.5)
             if f.nothalt is not None:
                 f.nothalt.am_ziel()
@@ -826,7 +864,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("was", choices=["kartieren", "raum"])
     p.add_argument("--ziel", default="kueche", help="Räume oder Tische, mit Komma getrennt, in dieser Reihenfolge; "
-                   "hand:<Raum>: Dorthin fährt ihn jemand mit dem Controller, ohne neue Karte")
+                   "hand:<Raum>: Dorthin fährt ihn jemand mit dem Controller, ohne neue Karte; app:<Raum>: mit dem Steuerkreuz der App")
     p.add_argument("--zuhause", default="zuhause_1")
     p.add_argument("--lager", required=True, help="Ordner für Karte, Räume und Endlage")
     p.add_argument("--kennung", help="Name der Aufnahme, sonst Szenario und Zeit")
@@ -836,6 +874,7 @@ def main():
     p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
     p.add_argument("--gruendlich", action="store_true", help="beim Kartieren auch durch enge Türen hinein (mapping_route_thorough der Wohnung)")
+    p.add_argument("--app", action="store_true", help="beim Kartieren mit dem Steuerkreuz der App fahren statt mit dem Controller")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
     p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
@@ -846,7 +885,8 @@ def main():
     p.add_argument("--ausfall", default="", metavar="S[@ABSCHNITT]",
                    help="in jedem Auftrag so lange nichts vom L2, nach 1,5 m oder in diesem Abschnitt, zum Beispiel 40@approaching_table")
     p.add_argument("--funkabriss", type=float, default=0.0, metavar="S",
-                   help="beim Kartieren dreimal so lange kein Funk zum Controller, während die Person vorwärts drückt")
+                   help="beim Kartieren dreimal so lange kein Funk zum Controller, während die Person vorwärts drückt; bei app:<Raum> dreimal "
+                        "kein WLAN zum Handy, einmal so lange und zweimal halb so lang")
     p.add_argument("--nothalt", default="", metavar="ART",
                    help="je Auftrag knopf, schalter, schieben, motor, abbruch, ziel oder nichts, mit Komma getrennt: Not-Halt, Ausfall eines "
                         "Fahrmotors oder Abbruch mitten in der ersten engen Tür, bei ziel erst nach der Ankunft")

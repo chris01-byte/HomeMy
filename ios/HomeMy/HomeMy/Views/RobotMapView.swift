@@ -44,6 +44,9 @@ struct RobotMapView: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                DrivePadPanel()
+            }
         }
         .preferredColorScheme(.dark)
         .onAppear {

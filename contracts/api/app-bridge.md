@@ -13,10 +13,10 @@ It does not define manual driving itself. Controller input, speed limits, and th
 
 - rosbridge v2 protocol over WebSocket, JSON text frames, default `ws://<robot>:9090/`.
 - The app opens two connections: one for control (mapping mode, missions, and stop) and one for the map and rooms. Large map messages can then never delay a stop request.
-- The app sends no motor commands and publishes to no velocity topic.
+- The app sends no motor commands and publishes to no velocity topic. On its direction pad it says which way, and the robot decides whether and how fast it moves (`contracts/hardware/manual-drive.md`).
 - The bridge listens on the loopback interface by default. Opening it to the network is an explicit launch argument.
-- The bridge accepts only the topics in the table below: the app may publish to the four command topics and subscribe to the four status topics, the grasp result and `/map`. Services and actions are refused. A velocity command cannot pass the bridge.
-- This version has no authentication and no encryption. By owner decision of 2026-11-19 the laboratory prototype runs without access control, on a trusted laboratory network only. Authentication is required before customer use, because the mapping-mode switch travels over this bridge.
+- The bridge accepts only the topics in the table below: the app may publish to the four command topics and to the direction pad, and subscribe to the four status topics, the grasp result and `/map`. Services and actions are refused. A velocity command cannot pass the bridge.
+- This version has no authentication and no encryption. By owner decision of 2026-11-19 the laboratory prototype runs without access control, on a trusted laboratory network only. Authentication is required before customer use, because the mapping-mode switch travels over this bridge, and since 2026-12-28 the direction pad: whoever is in this network can drive the robot, without collision protection and without seeing it.
 
 ## Topics
 
@@ -24,6 +24,7 @@ It does not define manual driving itself. Controller input, speed limits, and th
 | --- | --- | --- | --- |
 | `/homemy/mapping_mode/command_json` | `std_msgs/String` | app to robot | switch mapping mode or driving by hand, request stop |
 | `/homemy/mapping_mode/status_json` | `std_msgs/String` | robot to app | mapping-mode state |
+| `/homemy/app_pad/pressed_json` | `std_msgs/String` | app to robot | what is pressed on the direction pad |
 | `/map` | `nav_msgs/OccupancyGrid` | robot to app | live map |
 | `/homemy/map_manager/command_json` | `std_msgs/String` | app to robot | save the map |
 | `/homemy/map_manager/status_json` | `std_msgs/String` | robot to app | map store state |
@@ -44,6 +45,8 @@ Robot-internal topics of the mapping-mode manager, not reachable over the bridge
 | `/homemy/lifecycle/state` | `std_msgs/String` | input, latched | lifecycle state name, republished at least every 3 s |
 | `/joy` | `sensor_msgs/Joy` | input | controller activity |
 | `/homemy/controller/link` | `std_msgs/Bool` | input | the controller is heard |
+| `/homemy/cmd_vel/app_pad` | `geometry_msgs/Twist` | input | somebody presses the direction pad in the app |
+| `/homemy/motion_gate/status_json` | `std_msgs/String` | input, latched | why the robot stands, for `hint` |
 
 Every `std_msgs/String` carries exactly one JSON object in `data`.
 
@@ -51,7 +54,7 @@ A `request_id` is 1 to 64 characters, starts with a letter or digit, and otherwi
 
 ## Mapping Mode and Driving by Hand
 
-Mapping mode is new for HomeMy. Amadeus started its mapping stack from a terminal. In it a person drives the robot with the controller, and a new map is made. Since 2026-12-28 a person can also drive by hand and keep the map ([why](../../docs/decisions/2026-12-28-driving-by-hand-keeps-the-map.md)): the same rules, only no new map.
+Mapping mode is new for HomeMy. Amadeus started its mapping stack from a terminal. In it a person drives the robot with the controller or with the direction pad in the app, and a new map is made. Since 2026-12-28 a person can also drive by hand and keep the map ([why](../../docs/decisions/2026-12-28-driving-by-hand-keeps-the-map.md)): the same rules, only no new map.
 
 ### Commands
 
@@ -62,7 +65,7 @@ Mapping mode is new for HomeMy. Amadeus started its mapping stack from a termina
 {"command": "stop", "request_id": "ios-stop-3"}
 ```
 
-- `enable` switches mapping mode on. It never moves the robot. Motion additionally needs input from the connected controller.
+- `enable` switches mapping mode on. It never moves the robot. Motion additionally needs somebody who presses, on the connected controller or in the app.
 - `drive` switches driving by hand on, without a new map. The robot keeps its map and follows its position on it, and takes missions again as soon as this has ended.
 - `disable` ends either of them in the normal way.
 - `stop` ends either of them at once. It is always accepted, in every state, and is idempotent. The app repeats it until the status confirms `off`. The mode manager itself commands no motion; it publishes `off`, and the movement gate turns that into zero motion.
@@ -86,7 +89,8 @@ Published at least once per second and on every change, reliable and latched for
     "auto_end_timeout_s": 300,
     "auto_end_remaining_s": null,
     "last_end_reason": null,
-    "enable_block_reason": null
+    "enable_block_reason": null,
+    "hint": null
   },
   "time": 1731790000.0
 }
@@ -99,10 +103,11 @@ Published at least once per second and on every change, reliable and latched for
 | `request_id` | the command's ID on a result event, otherwise null |
 | `state` | `off`, `active` (mapping mode: a new map is made), or `driving` (by hand, the map stays) |
 | `controller_connected` | whether the wireless controller is connected |
-| `auto_end_timeout_s` | seconds without controller input after which it ends by itself; greater than zero |
+| `auto_end_timeout_s` | seconds after which it ends by itself if nobody presses anything, on the controller or in the app; greater than zero |
 | `auto_end_remaining_s` | seconds left while `active` or `driving`; null while `off` |
 | `last_end_reason` | null, `app_disable`, `app_stop`, `inactivity_timeout`, `fault`, `shutdown`, or `map_lost`: the program that draws the map has crashed. What was mapped until then can still be saved |
 | `enable_block_reason` | null, or the reason why `enable` and `drive` would be refused now: `not_ready`, `fault`, or `shutting_down` |
+| `hint` | why the robot stands although somebody may drive, as a German sentence, for example that the emergency stop is pressed; null if nothing is in the way, and while `off`. A robot from before 2026-12-28 leaves it out |
 | `time` | robot time in seconds |
 
 ### Rules for the Robot
@@ -113,10 +118,28 @@ What is said of mapping mode here holds for driving by hand as well, except for 
 - From mapping mode to driving by hand and back only through `off`: `enable` while `driving` and `drive` while `active` are refused. So no button throws away a map that somebody has just driven.
 - `enable` is accepted only in the lifecycle states READY and READY_LIMITED. A missing lifecycle state, or one older than 3 s, counts as not ready. While active, the lifecycle state is OPERATING.
 - A fault or a shutdown ends mapping mode at once.
-- Mapping mode ends by itself after `auto_end_timeout_s` without controller input. The proposed value is 300 seconds.
-- A lost app connection does not end mapping mode. The app is never part of the stop path.
-- A disconnected controller does not end mapping mode by itself, but the robot stands still while no controller messages arrive; the motion gate enforces this. The controller counts as connected while `/joy` messages are at most 0.5 s old and the controller itself is heard (`/homemy/controller/link`, owner decision 2026-12-25, `contracts/hardware/manual-drive.md`): out of range the joystick driver alone would repeat the last input for up to 20 s.
+- Mapping mode ends by itself after `auto_end_timeout_s` in which nobody pressed anything. The proposed value is 300 seconds.
+- A lost app connection does not end mapping mode. No stop depends on the app: who drives with its pad is stopped by its silence.
+- A disconnected controller does not end mapping mode by itself, but the robot stands still while no controller messages arrive and nobody drives with the app; the motion gate enforces this. The controller counts as connected while `/joy` messages are at most 0.5 s old and the controller itself is heard (`/homemy/controller/link`, owner decision 2026-12-25, `contracts/hardware/manual-drive.md`): out of range the joystick driver alone would repeat the last input for up to 20 s.
 - While mapping mode is active the growing map is published on `/map`. After it ends, the last map stays available on `/map` and in the map store status until it is saved or a new mapping run begins.
+
+### Direction Pad
+
+```json
+{"session": "ios-pad-1", "at": 12.5, "drive": 1, "turn": 0}
+```
+
+| Field | Values |
+| --- | --- |
+| `session` | one connection of one app; the same characters as a `request_id` |
+| `at` | seconds since that connection began, by a clock of the phone that nobody sets and that runs on while it sleeps |
+| `drive` | 1 ahead, -1 back, 0 neither |
+| `turn` | 1 left, -1 right, 0 neither |
+
+- No other field, and no answer. Anything else is refused as a whole, so a speed cannot be asked for.
+- The app sends it at least every 0.1 s while somebody presses, at once when the finger is lifted (0 and 0), and every 0.5 s while the pad is shown and nobody presses. A connection begins with 0 and 0.
+- What the robot makes of it, above all when messages come late or not at all: `contracts/hardware/manual-drive.md`.
+- The app shows the pad only while a fresh status says `active` or `driving`, and lets go when it disappears, when the app leaves the foreground, and when the finger leaves the pad.
 
 ### Rules for the App
 

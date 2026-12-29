@@ -33,7 +33,7 @@ jobs:
 
   app:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Protocol, policy, and map geometry tests
@@ -47,6 +47,45 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
           build
+      - name: The direction pad on a simulated iPhone, against the mock
+        run: |
+          set -euo pipefail
+          python3 -u ios/HomeMy/Tools/mock_rosbridge.py > "$RUNNER_TEMP/mock.txt" 2>&1 &
+          # Not every phone in the list runs with this Xcode: its system may not be newer than the SDK.
+          phone=$(xcrun simctl list devices available -j | SDK=$(xcrun --sdk iphonesimulator --show-sdk-version) python3 -c '
+          import json, os, re, sys
+          newest = tuple(int(part) for part in os.environ["SDK"].split("."))[:2]
+          phones = []
+          for system, devices in json.load(sys.stdin)["devices"].items():
+              version = re.search(r"\.iOS-(\d+)-(\d+)$", system)
+              if version:
+                  version = tuple(int(part) for part in version.groups())
+                  phones += [(version, d["name"], d["udid"]) for d in devices if d["name"].startswith("iPhone")]
+          print("SDK", newest, "phones", [(v, name) for v, name, _ in phones], file=sys.stderr)
+          print(max(phone for phone in phones if phone[0] <= newest)[2])')
+          mkdir -p "$RUNNER_TEMP/pictures"
+          TEST_RUNNER_PICTURES="$RUNNER_TEMP/pictures" xcodebuild test \
+            -project ios/HomeMy/HomeMy.xcodeproj -scheme HomeMy -only-testing:HomeMyUITests \
+            -destination "id=$phone" 2>&1 | tee "$RUNNER_TEMP/uitest.txt" | grep -E "Test |error:|\*\*" || true
+          grep -q "TEST SUCCEEDED" "$RUNNER_TEMP/uitest.txt" || { tail -n 60 "$RUNNER_TEMP/uitest.txt"; tail -n 30 "$RUNNER_TEMP/mock.txt"; exit 1; }
+          python3 ios/HomeMy/Tools/check_drive_pad.py http://127.0.0.1:9091/events
+      - name: Print the pictures, for whoever cannot reach the storage of the artifacts
+        if: ${{ !cancelled() }}
+        run: |
+          for picture in "$RUNNER_TEMP"/pictures/*.png; do
+            [ -e "$picture" ] || continue
+            sips -Z 1100 -s format jpeg -s formatOptions 55 "$picture" --out small.jpg > /dev/null
+            echo "::group::$(basename "$picture" .png).jpg"
+            base64 -b 160 -i small.jpg
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: app-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Signing settings come from the xcconfig, and a local file overrides them
         run: |
           set -euo pipefail

@@ -3,7 +3,8 @@
 
 Starts no driver and sends no motion command. The bridge listens only on the
 loopback interface unless ``bridge_address`` is set explicitly. It has no
-authentication; open it only in a trusted laboratory network:
+authentication, and whoever reaches it can switch on driving by hand and steer
+the robot with the direction pad. Open it only in a trusted laboratory network:
 
     ros2 launch homemy_bringup app_backend.launch.py bridge_address:=0.0.0.0
 """
@@ -19,11 +20,13 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 # What the app may publish and subscribe to over the bridge. Everything else,
 # in particular every velocity topic, is refused (contracts/api/app-bridge.md).
+# On the direction pad it says which way, and the robot decides how fast.
 APP_PUBLISH_TOPICS = (
     "['/homemy/mapping_mode/command_json', "
     "'/homemy/map_manager/command_json', "
     "'/homemy/room_manager/command_json', "
-    "'/homemy/mission/command_json']"
+    "'/homemy/mission/command_json', "
+    "'/homemy/app_pad/pressed_json']"
 )
 APP_SUBSCRIBE_TOPICS = (
     "['/homemy/mapping_mode/status_json', "
