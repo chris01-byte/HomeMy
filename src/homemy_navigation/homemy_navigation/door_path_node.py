@@ -421,7 +421,7 @@ class DoorPathNode(Node):
         Tells the doors, too: what stands out right beside the way through them, such as a handle, is left out here.
         """
 
-        cloud, self.doors.with_l2 = self.cloud, False
+        cloud, self.doors.with_l2, self.doors.edges = self.cloud, False, np.empty((0, 2))
         if cloud is None or self.get_clock().now() - Time.from_msg(cloud.header.stamp) > Duration(seconds=2 * self.scan_timeout):
             return np.empty((0, 2))
         self.doors.with_l2 = self.evade
@@ -429,6 +429,7 @@ class DoorPathNode(Node):
         near = lambda p: p[np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]) < 2.5]     # noqa: E731
         if self.evade and (self.turned_at is None or self.get_clock().now() - self.turned_at > self.settle):
             self.doors.look_beside(robot, near(points), near(scan))
+        self.doors.look_near(robot, points, scan)
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _sensor(self, header: Header) -> tuple:

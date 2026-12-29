@@ -102,10 +102,11 @@ Gerechnet mit Kisten, die nur noch auf der Karte stehen: 54 von 54 Fahrten kamen
 
 ## Lieber außen herum, sonst durch die Mitte
 
-Zwei Regeln aus 100 erfundenen Wohnungen (`docs/decisions/2026-12-29-another-way-round.md`):
+Drei Regeln aus 100 erfundenen Wohnungen (`docs/decisions/2026-12-29-another-way-round.md`):
 
 - **Engstellen lässt er in Ruhe, wenn ein anderer Weg führt** (`another_way.py`): gleich, wenn der Umweg höchstens 3 m lang ist, und bei jeder Länge, wenn die Stelle enger ist als jede Tür (66 cm) oder er dort zweimal steckte. `door_path` nennt solche Stellen auf `/homemy/door_path/shut`, der Lokalisierungs-Manager macht daraus für den Planer eine Wand. Nach der Fahrt sind alle wieder offen, und auch, wenn der Planer 6 s lang keinen anderen Weg findet.
 - **Neben Ecken rückt der Weg in die Mitte** (`in_the_middle.py`): 39 cm Abstand auf den nächsten 2,5 m, oder so viel, wie da ist. Der Planer kennt nur einen Kreis von 26 cm und führte 32 cm an einer Blattkante vorbei, wo 38 frei waren. Die gemessene Linie durch eine Tür bleibt.
+- **Ein Tisch hört nicht an seinen Beinen auf** (`DoorPath.look_near`): Wo er sich dreht, zählt alles, was der L2 mindestens 3 cm vor den Dingen sieht, die der kleine Laser zeigt. Für den Weg durch eine Tür zählen solche Punkte erst ab 8 cm, sonst machte ihr Rauschen die Tür zu eng.
 
 ## Kartieren mit slam_toolbox
 

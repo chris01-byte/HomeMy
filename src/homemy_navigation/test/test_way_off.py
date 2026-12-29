@@ -235,6 +235,24 @@ def test_somebody_in_front_of_it_is_waited_for():
     assert np.array_equal(doors.result(robot, np.vstack([beside, feet])), path) and not doors.clear and doors.creeps
 
 
+def test_the_top_of_a_table_over_its_leg_is_known_where_the_robot_turns():
+    """The small LiDAR shows the leg, 0.40 m from the axle, and there it could turn as it likes. The L2 shows the top, and its corner is 5 cm
+    nearer. The robot turned towards it until its own L2 held it, and stood there for good (calculated drive, home 6, 2026-12-29)."""
+
+    robot, path = (0.0, 0.0, 0.0), resample([(0.0, 0.0), (-0.6, 0.9), (-1.5, 1.5)], 0.05)
+    leg = np.vstack([wall((-0.16, -0.38), (-0.11, -0.38), 0.01), wall((-0.11, -0.38), (-0.11, -0.43), 0.01)])
+    top = np.vstack([wall((-0.90, -0.345), (-0.07, -0.345), 0.01), wall((-0.07, -0.345), (-0.07, -0.90), 0.01)])
+    doors = in_a_room()
+    doors.set_path(path, robot[:2])
+    assert np.array_equal(doors.result(robot, leg), path) and doors.off is None
+    doors.look_near(robot, np.vstack([top, leg + 0.01]), leg)
+    assert len(doors.edges) > 50 and np.hypot(*(doors.edges[:, None] - leg[None]).T).min() > 0.029          # not the leg itself
+    doors.result(robot, leg)
+    assert doors.off is not None and not doors.wedged and doors.creeps
+    least = w.Room(top, *robot[:2]).parts(doors.off)
+    assert least.min() > 0.025 and np.hypot(*doors.off[-1, :2]) > 0.05          # first away from the table, and there it turns
+
+
 def test_when_the_path_becomes_another_one_the_way_out_does_as_well():
     robot = (0.0, 0.365, 0.0)
     doors = in_a_room()

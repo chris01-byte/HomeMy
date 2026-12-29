@@ -35,12 +35,15 @@ If there is no other way, nothing changes: it goes through as before. The same r
 
 **The rest of the path stays as it is.** If a path turned back towards the wall right behind a door, the rule for the handle drew more than a metre of it together into a line of 14 cm to the side. The robot turned after it and got stuck beside a bed. That was a mistake in `to_the_side`.
 
+**The top of a table counts where the robot turns.** The small LiDAR shows the legs, the L2 the top. For the way through a door the points of the L2 do not count within 8 cm of what is known, for its noise would make the door look too narrow. So the robot believed that the top ended at the legs. It stuck out by 4 cm, the robot turned towards its corner until its own L2 held it, and it did not get away. Now everything counts that stands 3 cm or more in front of what the small LiDAR shows, wherever the robot turns or drives beside something (`DoorPath.look_near`). And if it is held after a turn on the spot, it may go back on its way although it is askew to it ([going back](2026-12-23-door-handles-and-backing-up.md)). Either of the two alone solves that place.
+
 ## What it was tested with
 
 Calculation only: the real planner, the real rule for doors, and the real protection, against a model of the robot.
 
 - 100 homes, three ways each (GitHub, 22b09d67): 298 of 300 with hanging arms and 299 of 300 with something in both hands, no touch.
-- The two places that were left (homes 32 and 40) are the reason for the last two rules. With them it arrives there as well.
+- The two places that were left (homes 32 and 40) are the reason for the last two rules above. With them it was 599 of 600 (GitHub, a85fb708).
+- The last one, home 6, is the reason for the next section.
 - The three homes of the repository: as before, every drive arrives without a touch.
 
 ## Rejected

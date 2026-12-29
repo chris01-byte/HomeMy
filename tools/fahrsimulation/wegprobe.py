@@ -155,6 +155,7 @@ class Wohnung:
         self.klinkenpunkte = np.array([(x, y) for x0, x1, y0, y1 in self.klinken for x in np.linspace(x0, x1, 7) for y in (y0 - 0.0025, y1 + 0.0025)]).reshape(-1, 2)
         self.klinkenpunkte = np.vstack([self.klinkenpunkte, self.flaechen])                     # davor halten seine Haltezonen
         self.verdeckt = {}                                          # je Klinke: von wann bis wann der L2 sie nicht zeigt
+        self.gemerkt = np.full(len(self.flaechen), -math.inf)       # je Stelle eines Möbels: wann der L2 sie zuletzt gesehen hat
         self.tueren = [clear_opening(d, [(k[0], k[2], k[1], k[3]) for k in self.kisten]) for d in self.welt.doors]
 
     def _schuhe(self, anzahl, rng, tiefen=(0.18, 0.32), frei=0.75):
@@ -238,7 +239,9 @@ class Wohnung:
     def l2(self, x, y, g, rng, t):
         """Was der Filter des L2 von den Klinken als vorstehend meldet, relativ zur Achse: 1 bis 6 Punkte je sichtbarer Klinke.
 
-        Hinter dem Roboter verdeckt der Turm die Sicht."""
+        Hinter dem Roboter verdeckt der Turm die Sicht. Was der L2 dort bis 25 cm neben dem Roboter in den letzten 60 s von Möbeln gesehen hat,
+        meldet sein Filter weiter (obstacles.py, _keep_near). Ohne das drehte HomeMY hier neben einer Tischecke, die er eben noch gesehen hatte, bis sein eigener
+        L2 ihn festhielt (erfundene Wohnung 6, 29.12.2026)."""
         auge, aus = lagen(np.array(L2), x, y, g), [np.empty((0, 2))]
         for nummer, (x0, x1, y0, y1) in enumerate(self.klinken):
             weg = np.array([(x0 + x1) / 2, (y0 + y1) / 2]) - auge
@@ -251,12 +254,18 @@ class Wohnung:
             if fern < 3.0 and self.strahl(auge, np.array([math.atan2(weg[1], weg[0])]), 4.0)[0] > fern - 0.02:
                 n = rng.integers(1, 7)
                 aus.append(np.stack([rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)], 1) + rng.normal(0.0, 0.007, (n, 2)))
-        nah = self.flaechen[np.hypot(*(self.flaechen - auge).T) < 2.5]
-        if len(nah):                                                # groß und deutlich: Die übersieht er kaum
+        welche = np.flatnonzero(np.hypot(*(self.flaechen - auge).T) < 2.5)
+        if len(welche):                                             # groß und deutlich: Die übersieht er kaum
+            nah = self.flaechen[welche]
             weg = nah - auge
             winkel, fern = np.arctan2(weg[:, 1], weg[:, 0]), np.hypot(*weg.T)
-            frei = (np.cos(winkel - g) > -0.2) & (self.strahl(auge, winkel, 4.0) > fern - 0.02) & (rng.random(len(nah)) < 0.7)
-            aus.append(nah[frei] + rng.normal(0.0, 0.007, (int(frei.sum()), 2)))
+            vorn = np.cos(winkel - g) > -0.2
+            frei = vorn & (self.strahl(auge, winkel, 4.0) > fern - 0.02) & (rng.random(len(nah)) < 0.7)
+            self.gemerkt[welche[frei]] = t
+            hinten, links = (nah - (x, y)) @ (-math.cos(g), -math.sin(g)), (nah - (x, y)) @ (-math.sin(g), math.cos(g))
+            daneben = np.hypot(np.maximum(np.abs(hinten - 0.09) - 0.20, 0.0), np.maximum(np.abs(links) - 0.31, 0.0)) < 0.25
+            da = frei | ~vorn & daneben & (t - self.gemerkt[welche] < 60.0)
+            aus.append(nah[da] + rng.normal(0.0, 0.007, (int(da.sum()), 2)))
         p = np.vstack(aus) - (x, y)
         c, s = math.cos(g), math.sin(g)
         p = p @ np.array([[c, -s], [s, c]])
@@ -566,6 +575,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     rad = x, y, g                                                       # Lage laut Rädern
     rahmen = None                                                       # wo sie bei der letzten Antwort auf der Karte begann
     wohnung.verdeckt.clear()
+    wohnung.gemerkt[:] = -math.inf
     offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
     vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
     halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
@@ -620,6 +630,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         mehr = lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg)
                         if abs(w) < 0.10:
                             regel.look_beside((kx, ky, kg), mehr, punkte)
+                        regel.look_near((kx, ky, kg), mehr, punkte)
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
                     # Wie der Baum bei „anew“: hindurch, und dahinter ist Platz zum Umdrehen, oder neben dem Weg steht etwas. Der Planer nennt
