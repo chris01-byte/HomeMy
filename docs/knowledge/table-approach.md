@@ -32,6 +32,8 @@ At a table of 0.75 m:
 
 The base and the lower bell may pass under the table top. The tower decides the distance.
 
+**To put something down** it is always 0.42 m, at surfaces from 0.60 to 0.92 m, and 0.39 to 0.44 m will do (arm repository, `standplatz.abstellen`, 2026-12-29). What the arm carries from room to room stands ahead of the robot, its front 0.30 m from the robot's middle, and the arm has to lift it in front of the edge. From there it puts it down 5 to 14 cm behind the edge of a table of 0.75 m, from 20 cm outward to 10 cm inward of its shoulder. It needs 30 to 35 cm of room outward of the shoulder, like a grasp, but only 10 cm behind it (calculated with its `abstellen.py`, 2026-12-29).
+
 ## Measuring the edge
 
 The OAK alone cannot measure it at the standing position (see [sensors.md](sensors.md)). The Unitree L2 sees the edge on the whole way in:

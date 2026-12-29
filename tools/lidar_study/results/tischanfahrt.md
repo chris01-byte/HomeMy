@@ -1,6 +1,6 @@
 # Virtuelle Tischanfahrt
 
-Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026, am 28.12.2026 alles mit unsauberem L2 wiederholt, runde Tische vom 29.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
+Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026, am 28.12.2026 alles mit unsauberem L2 wiederholt, runde Tische und Abstellen vom 29.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
 
 Gebraucht werden 25 bis 30 cm zwischen Schulter und Kante, höchstens 3° schief. Das Greiffeld reicht 17 cm nach jeder Seite seiner Mitte.
 
@@ -124,6 +124,43 @@ Behobene Fehler:
 | Erst was 15 cm hinter der Kante liegt, galt als Platte. Bei einem kleinen runden Tisch ist das nur noch die Mitte | bei doppeltem Rauschen fand er einen von 9 Tischen zwischen Stühlen nicht. Jetzt genügen dort 0,3 Halbmesser |
 
 **An geraden Kanten ist alles wie vorher:** noch einmal je 40 von 40 an Tischen, an Küchenzeile und Kommode, in Regalen und in Schränken mit offener Tür, mit denselben Starts wie am 28.12.2026. Abstand, Schieflage und Dauer sind dieselben.
+
+## Etwas abstellen
+
+Seit dem 29.12.2026 fährt HomeMY auch mit vollem Greifer an einen Tisch (`tischanfahrt.py abstellen`). Er steht dann immer 42 cm vor der Kante, die Arm-Sitzung hat 39 bis 44 cm vorgegeben. In der Hand ist eine Flasche, eine Tasse oder eine Dose, bis 40° von oben gegriffen. Gewürfelt ist alles andere wie in den Reihen oben, ab 0,61 m Höhe. Am Standplatz hört der Arm 3 s lang zu, dann steht der Gegenstand auf der Fläche, der Arm hängt, und HomeMY fährt gerade zurück, dreht sich und fährt ab.
+
+| Reihe | steht richtig | Abstand zur Kante | schief, höchstens | hin | der Arm hört genug, um anzufangen |
+| --- | --- | --- | --- | --- | --- |
+| Tische | 15 von 15 | 41,4 bis 42,0 cm | 0,9° | 12 bis 18 s | 15 von 15 |
+| Küchenzeile und Kommode | 15 von 15 | 42,0 bis 42,6 cm | 0,5° | 12 bis 20 s | 15 von 15 |
+| runde Tische | 15 von 15 | 41,1 bis 42,2 cm | 0° | 13 bis 27 s | 15 von 15 |
+| Regale | 14 von 14 | 40,8 bis 41,8 cm | 1,6° | 13 bis 20 s | 14 von 14 |
+| Schränke mit offener Tür | 14 von 14 | 41,3 bis 43,6 cm | 0,7° | 12 bis 50 s | 12 von 14 |
+
+Keine Berührung, kein Ruf nach einer Person. Beim Hinfahren bleiben mindestens 10 cm, beim Zurückfahren 18 cm. Bis auf die beiden Schränke, an denen der Arm zu wenig hört, gelang alles im ersten Versuch.
+
+**Mit der ganzen Software** in der eigenen Testwohnung, zweimal von Tisch zu Tisch: [`src/homemy_l2/README.md`](../../../src/homemy_l2/README.md#table-approach).
+
+**Die Hand verdeckt etwas.** Drei Dinge waren dafür zu ändern:
+
+| Gefunden | Folge vorher | Jetzt |
+| --- | --- | --- |
+| Strahlen, die Hand oder Flasche nur streifen, enden daneben in der Luft | HomeMY hielt das für eine offene Tür und wich 11 cm aus, 8 bis 15 s umsonst | Solche Punkte kommen nicht mehr in die Wolke, mit der gemessen wird |
+| Aus weniger als 80 cm Abstand verdeckt eine Flasche jeden zehnten Platz neben ihm | der Arm hörte nichts über den Platz und wäre stehen geblieben | HomeMY fährt einmal zurück und kommt mit mehr Anlauf neu |
+| Wo der Schatten der Hand auf der Fläche endet, schien sie erst zu beginnen, 2 bis 3 cm zu weit weg | Kante an schmalen Böden bis 7° schief, zweimal 12 und 15° | Solche Streifen zählen nicht, und eine andere Kante als die angefahrene meldet er nicht |
+
+**Kante für den Arm, auch beim Greifen.** Neu geprüft ist, ob der Arm die gemeldete Kante annimmt. Er tut es nur, wenn sie auf 3 cm genau bekannt ist. 120 Plätze an Regalen und Schränken, je 60 mit leeren Händen 28 cm davor und mit vollen 42 cm davor:
+
+| | leere Hände, Regale | leere Hände, offene Schränke | volle Hand, Regale | volle Hand, offene Schränke |
+| --- | --- | --- | --- | --- |
+| vorher | 19 von 30 | 17 von 30 | 18 von 30 | 17 von 30 |
+| jetzt | 30 von 30 | 28 von 30 | 29 von 30 | 25 von 30 |
+
+HomeMY meldete die Kante dort, wo seine Mittellinie sie trifft. Ein Boden in einem Schrank liegt aber oft einen halben Meter daneben, und so weit verlängert ist eine Kante nur auf 2 cm bekannt. Jetzt meldet er den Punkt, an dem er sie sieht, dort auf 5 mm genau. Außerdem zählt, dass er im Stand sechs Wolken zusammennimmt. In keinem der 120 Fälle war die Kante weiter weg gemeldet, als der Arm es einplant.
+
+**Vor offenen Schränken** verdeckt die volle Hand manchmal den ganzen Boden, wenn HomeMY dort steht. Dann sagt er dem Arm nichts, und der Arm bleibt stehen.
+
+**Wie viel Platz braucht der Arm?** Gerechnet mit `abstellen.py` der Arm-Sitzung, dazu Wände neben ihm: 30 bis 35 cm neben der Schulter wie beim Greifen, aber nur 10 cm nach hinten. Aus 42 cm stellt er überall 5 bis 14 cm hinter der Kante ab, von 20 cm außen bis 10 cm innen neben der Schulter. Deshalb rückt HomeMY auch zum Abstellen bis zu 15 cm von einer offenen Tür ab.
 
 ## Jemand tritt neben ihn
 

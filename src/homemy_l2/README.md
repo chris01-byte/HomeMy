@@ -167,10 +167,16 @@ navigation and arm. It works only while somebody listens and needs odometry to j
 - **Stamp:** while the robot stands, up to six clouds count together, 0.7 s, and the stamp is that of the oldest. So whoever
   asks after the robot has stopped knows that everything was measured after that. While it drives there are two, and the stamp
   is that of the newest.
+- **Position:** the point where the edge is known best, in the middle of what is seen of it. A board in a cupboard may lie half a metre
+  beside the robot. On the robot's centre line it is then known to 2 cm only, on the board itself to 5 mm. When the position was the
+  point on the centre line, the arm refused the edge before every fourth of 120 shelves and cupboards (calculated, 2026-12-29).
 - **At a round table** the edge is the straight line that touches it square in front of the robot: turned by 0, and the position is
   the point where it does, up to 0.8 m beside the centre line (y). The whole table lies behind that line.
 - **In front of a shelf** it measures the board to which `table_approach` has driven (`table_approach/surface`), as long as the
-  robot is within 1.2 m of it. Without that it is the surface that shows best.
+  robot is within 1.2 m of it, and nothing that differs from that edge by more than 4 cm or 6°. Without that it is the surface that
+  shows best.
+- **What an arm carries ahead of the robot** hides a part of the edge. Where its shadow ends the surface seems to begin, 2 to 3 cm too
+  far away. Such strips do not count: no ray has passed right in front of them (`_in_a_shadow`).
 - **No message means no usable edge.** `l2/table_edge/state` says why. Consumers check the age.
 
 Only what lies between the edge and the first upright thing counts as surface: a wall, the back of a shelf, a bottle. Closed
@@ -202,7 +208,9 @@ For the last centimetres the robot should creep or stand.
 of the way: at the table the L2 sees nothing beside the shoulders and behind them, but from half a metre further back all of that
 lay ahead of it. `space.py` keeps one cloud for every 2 cm of the way, moves them with the odometry, and counts for places of
 5 cm how many rays ended there and how many went on. Only what a ray has passed is free. When the arm did not reach the object and
-the robot comes again from 0.68 m, it still knows what it saw on the way before.
+the robot comes again from 0.68 m, it still knows what it saw on the way before. If it has seen too little for the arm to move at all, it
+goes back once and comes again from further away. What a hand carries is no obstacle beside it: rays that graze the hand do not get into
+`l2/surroundings`. Before that the robot took a bottle in its hand for an open door and went 11 cm aside for nothing.
 
 Whoever steps beside the robot after that is seen by the small LiDAR in the base (`Newcomers` in `scan.py`, topic `scan_masked`). On
 the way it has looked past many places at which nothing stood, or the robot itself has been there. If six rays beside each other end
@@ -228,6 +236,9 @@ leaves it out.
   that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
   table, and refuses what is higher than 0.79 m.
+- To put something down (`dock_type` `rechts abstellen`, `links abstellen`) it stands 0.42 m from every edge, for surfaces of 0.60 to
+  0.92 m: also the arm's own rule, `standplatz.abstellen`. A version of the arm's package that does not know it yet cannot put
+  anything down either, and such a goal is refused at once.
 - To a round table it goes from the side where it stands already, so that it only turns and goes straight on. If the arm does not
   reach the object from there or does not see where its hand has to pass, it goes around the table as far as needed, and if a chair
   stands there it looks for a free side. If the same order comes again, the arm did not get the object, and it goes to the point of the
@@ -304,6 +315,14 @@ and stands 27.8 cm before the edge. The arm hears 28.0 cm, turned by 0, nearest 
 `rund_noch` puts the object on the other side, 28 degrees beside the middle of the table, and gives the same order twice, as when the
 arm did not get it. Nav2 brings the robot back to its start, and the second time the middle lies 5 degrees beside the object.
 
+**With something in the hand** (2026-12-29): the order `bring` of the mission manager, with the stand-in of the arm repository (87ccaee)
+that moves the arm and the arm's own reader listening at the table. `tools/fahrsimulation/fahrt.py raum --l2 --zuhause zuhause_2`:
+
+| Drive | Takes it from | Puts it down from | The arm hears there | All of it |
+| --- | --- | --- | --- | --- |
+| mug from the kitchen table to the desk | 27.1 cm | 40.4 cm before the edge, 0.1° askew | not listened to | 15.4 m in 381 s |
+| bottle from the desk to the kitchen table | 27.6 cm | 41.8 cm, 0.5° | after 2.7 s: edge 42.2 cm, turned by 0.1°, 0.750 m high, free up to 80 cm on both sides and 22 cm behind the shoulders | 16.2 m in 384 s |
+
 `tischfahrt.py hilfe` and `hilfe_…` (2026-12-28): the guide `python3 -m homemy_l2 fahrt tisch` in a terminal at the same table and
 cupboard. A played person reads it, types, measures as with a tape, sets a goal in the app, and disturbs:
 
@@ -321,6 +340,7 @@ cupboard. A played person reads it, types, measures as with a tape, sets a goal 
 
 80 calculated approaches to worktops and chests from 0.80 to 0.92 m: [series](../../tools/lidar_study/results/tischanfahrt.md#küchenzeile-und-kommode).
 40 to shelves and 40 to cupboards with an open door: [series](../../tools/lidar_study/results/tischanfahrt.md#regale-und-schränke).
+73 to all of these to put something down: [series](../../tools/lidar_study/results/tischanfahrt.md#etwas-abstellen).
 The nodes on their own: `test_table_node.py`, `test_edge_node.py`, `test_approach.py`, `test_edge.py`, `test_space.py`,
 `test_newcomers.py`.
 

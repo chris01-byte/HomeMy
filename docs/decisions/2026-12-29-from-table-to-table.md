@@ -27,7 +27,7 @@ The owner asked on 2026-12-29 for a robot that fetches something in one room and
 
 ## Open
 
-- `/table_approach` has to stop 42 cm before the edge for putting something down, instead of 28: `dock_type` `links abstellen` (agreed with the L2 session, not built yet).
+- `/table_approach` stops 42 cm before the edge for putting something down, instead of 28: `dock_type` `links abstellen` ([contract](../../contracts/ros/table-approach.md), built on 2026-12-29). It asks the arm's package from where, so it needs one that knows `standplatz.abstellen`.
 - The arm repository's packages for this (`ca15dc7`) are not on its main yet; `integration/arm` still names an older version without them.
 - Nobody tells the robot yet where an object stands. For now the order says so; later the camera does.
 - Everything on the real robot.
