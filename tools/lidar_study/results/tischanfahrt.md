@@ -158,6 +158,8 @@ Keine Berührung, kein Ruf nach einer Person. Beim Hinfahren bleiben mindestens 
 
 HomeMY meldete die Kante dort, wo seine Mittellinie sie trifft. Ein Boden in einem Schrank liegt aber oft einen halben Meter daneben, und so weit verlängert ist eine Kante nur auf 2 cm bekannt. Jetzt meldet er den Punkt, an dem er sie sieht, dort auf 5 mm genau. Außerdem zählt, dass er im Stand sechs Wolken zusammennimmt. In keinem der 120 Fälle war die Kante weiter weg gemeldet, als der Arm es einplant.
 
+**Zum Greifen fährt er wie vorher** (am selben Abend wiederholt): 12 von 12 an Tischen, 12 von 12 an Küchenzeile und Kommode, 16 von 16 an Regalen, 16 von 16 an Schränken mit offener Tür, 26 von 28 an runden Tischen. An den zwei übrigen steht wie vorher ein Stuhl, wo er hinmüsste.
+
 **Vor offenen Schränken** verdeckt die volle Hand manchmal den ganzen Boden, wenn HomeMY dort steht. Dann sagt er dem Arm nichts, und der Arm bleibt stehen.
 
 **Wie viel Platz braucht der Arm?** Gerechnet mit `abstellen.py` der Arm-Sitzung, dazu Wände neben ihm: 30 bis 35 cm neben der Schulter wie beim Greifen, aber nur 10 cm nach hinten. Aus 42 cm stellt er überall 5 bis 14 cm hinter der Kante ab, von 20 cm außen bis 10 cm innen neben der Schulter. Deshalb rückt HomeMY auch zum Abstellen bis zu 15 cm von einer offenen Tür ab.
@@ -185,7 +187,7 @@ Wiederholen: `test_newcomers.py` rechnet bei jeder Prüfung die ersten 24 davon,
 
 ## Knappe Starts und Störfälle
 
-Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie gewünscht. Am 29.12.2026 mit den runden Tischen noch einmal, 82 von 82. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
+Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie gewünscht. Am 29.12.2026 mit den runden Tischen noch einmal, 82 von 82, und am Abend mit dem Abstellen und einem Zimmer ringsum 80 von 82: Mit dem Arm in „Bereit“ kommt er nicht mehr hin, siehe unten. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
@@ -226,13 +228,13 @@ Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie
 | runder Tisch, Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.1 bis 28.2 cm | 25 s hin |
 | runder Tisch, ein Stuhl steht genau davor | sucht eine freie Seite, lehnt dann ab, keine Berührung | 25 bis 27 s |
 | ovaler Tisch, 1,8 x 1,0 m, lange Seite | ganze Aufgabe gelungen, 28.5 bis 28.6 cm | 17 s hin |
-| Arm schon beim ersten Halt in „Bereit“ | bleibt 33 cm davor stehen, näher lässt ihn der Schutz nicht. Seit dem 27.12.2026 genügt das, wenn der Arm den Gegenstand von dort erreicht, vorher gab er auf | 19 s hin |
+| Arm schon beim ersten Halt in „Bereit“ | bleibt 38 bis 41 cm davor stehen und gibt nach einer Minute auf: Die vorgestreckte Hand käme der Dose zu nah. Bis zum 29.12.2026 stand er 33 cm davor, denn was die Hand verdeckte, vergaß der L2 | 73 bis 77 s |
 | Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.0 bis 28.1 cm, höchstens 0.4° | 17 s hin |
 | Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 22 s hin |
 
 ## Was die Simulation gezeigt hat
 
-- **Der Arm darf erst am Tisch hoch.** Hebt er schon beim ersten Halt in „Bereit“, hält der Schutz den Roboter 33 cm vor der Kante auf: Die Hand käme der Platte zu nah. Hängend oder in „Kamera vorn“ kommt er an.
+- **Der Arm darf erst am Tisch hoch.** Hebt er schon beim ersten Halt in „Bereit“, hält der Schutz den Roboter 38 bis 41 cm vor der Kante auf: Die Hand käme dem Gegenstand auf der Platte zu nah. Hängend oder in „Kamera vorn“ kommt er an.
 - **22 cm zurück genügen nicht zum Wegdrehen.** Dort (0,50 m vor der Kante) kann er sich mit einem Gegenstand in „Tragen“ zur anderen Seite nur 16° drehen. Ab 0,58 m ist er nach beiden Seiten frei. Er fährt deshalb 0,68 m weit zurück, der Arm bleibt so lange in „Tragen am Tisch“.
 
 Behobene Fehler:

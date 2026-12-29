@@ -58,7 +58,7 @@ The program `table_approach` in `src/homemy_l2` steers by the measured edge, thr
 
 | Rule | Why |
 | --- | --- |
-| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come within 3 cm of the table top: the protection holds the robot at 0.33 m. |
+| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come too close to the table top and to what stands there: the protection holds the robot at 0.33 to 0.41 m. |
 | Square at 0.72 m, and no turn after that. | The robot goes back exactly the way that it has come, and the arm may hold the object still over the surface until 0.68 m. When the robot turned square only at 0.50 m, by up to 24°, the object moved up to 17 cm aside on the way back, in 5 of 20 calculated approaches more than 12 cm. Now it is less than 1 cm (2026-12-26). The arm makes sure of a straight way back before it grasps. So if the robot is not square at 0.50 m, because the edge looked askew from afar, it goes back and comes again with the direction that it has measured close by; it never turns there. |
 | Back to at least 0.60 m before turning, better 0.68 m. | From 0.58 m on it can turn to both sides with an object in "carry". At 0.50 m, the 0.22 m of the arm's rule, only 16° to the other side. |
 | Surfaces 0.55 to 0.92 m high. | Owner decision of 2026-12-26, before that up to 0.79 m. Higher the L2, 0.95 m above the floor, sees hardly anything of the top. |

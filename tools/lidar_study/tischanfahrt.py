@@ -512,7 +512,7 @@ FAELLE = {
     'runder Tisch, Person tritt für 6 s dazwischen': (dict(rund=0.5, ding=(0.15, 0.0), dann={3.0: tritt_hin(6)}), None),
     'runder Tisch, Stuhl steht davor': (dict(rund=0.5, ding=(0.15, 0.0), dazu=stuhl_am(0.5, 15, 0.15)), ''),
     'ovaler Tisch, 1,8 x 1,0 m': (dict(tisch=ovaler_tisch(), ding=(0.15, 0.0)), None),
-    'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), None),          # bleibt 33 cm davor, von dort reicht es
+    'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), 'something is in the way'),        # die Hand käme der Dose zu nah
     'Arm schon beim ersten Halt in „Kamera vorn“': (dict(beim_halt=KAMERA_VORN), None),
     'Rechner stockt: Wolken fehlen 3 s': (dict(mute={'clouds': ((6.0, 9.0),)}), None),
 }
