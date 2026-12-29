@@ -27,6 +27,12 @@
   </div>
 </header>
 
+<div id="dummyBanner" class="hidden" role="note">
+  <strong>PMU-Dummy.</strong> Alle Werte hier sind nachgebildet, und kein Knopf schaltet Strom.
+  „Gesperrt“ heißt nur: Die Software bewegt nichts. <strong>Die Motoren haben Strom, solange der Not-Halt am Roboter nicht gedrückt ist.</strong>
+  Fällt der Rechner aus, hält sie niemand an, und vor einem leeren Akku warnt niemand.
+</div>
+
 <div id="stopbar">
   <button data-cmd="MOTION_STOP_NOW" class="danger">Sofort stoppen</button>
   <button data-cmd="MOTION_STOP_PLANNED">Geordnet stoppen</button>
@@ -162,7 +168,7 @@
 
 <section id="sim" class="tab hidden">
   <div class="grid">
-    <div class="card">
+    <div class="card" id="simLinux">
       <h3>Linux (nachgebildet)</h3>
       <label>Zustand <select id="linuxState">
         <option value="BOOTING">startet</option><option value="SELF_TEST">Selbsttest</option>

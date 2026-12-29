@@ -2,6 +2,7 @@
 
   python3 -m homemy_pmu_service set-password --password-file FILE
   python3 -m homemy_pmu_service --sim [--http 127.0.0.1:8080] --password-file FILE
+  python3 -m homemy_pmu_service --dummy --password-file FILE
   python3 -m homemy_pmu_service --can can0 --http 192.168.x.y:8080 --password-file FILE [--linux-state SELF_TEST]
   python3 -m homemy_pmu_service update --can can0 --file pmu_esp32.bin [--version 1.2.3] [--no-confirm]
   python3 -m homemy_pmu_service poweroff-ready --can can0
@@ -9,6 +10,10 @@
 With --sim the service talks to firmware/pmu-esp32/sim/pmu_sim over UDP and allows setting the Linux state and
 simulation inputs from the page. On a real bus (--can) the Linux state defaults to SELF_TEST, so motion stays
 inhibited until the robot software reports a ready state.
+
+--dummy is for the real robot as long as the board does not exist (docs/runbooks/pmu-dummy.md): the simulated PMU as with
+--sim, but the lifecycle state comes from the robot software, a new PMU gets its start values by itself, and page and ROS
+say that nothing is switched or measured.
 
 Robot software connects over the local interface (--api-socket, contracts/ros/pmu-linux.md). On a real bus the
 heartbeat then carries the lifecycle state the robot software reports (--linux-source api, the default with --can):
@@ -49,6 +54,7 @@ def main(argv=None):
     ap.add_argument("--version", default=None, help="version a.b.c, if not taken from the image")
     ap.add_argument("--no-confirm", action="store_true", help="update: do not confirm (rollback test)")
     ap.add_argument("--sim", action="store_true", help="simulated PMU over UDP")
+    ap.add_argument("--dummy", action="store_true", help="simulated PMU in place of the board on a real robot")
     ap.add_argument("--sim-port", type=int, default=47010)
     ap.add_argument("--local-port", type=int, default=47011)
     ap.add_argument("--can", default=None, help="SocketCAN interface, e.g. can0")
@@ -64,6 +70,7 @@ def main(argv=None):
     ap.add_argument("--poweroff-command", default="systemctl poweroff")
     ap.add_argument("--poweroff-delay", type=float, default=10.0, help="s between request and poweroff")
     a = ap.parse_args(argv)
+    a.sim = a.sim or a.dummy
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     if a.action == "set-password":
@@ -88,14 +95,17 @@ def main(argv=None):
     lock = sender_lock(a)
     transport = UdpTransport(a.sim_port, a.local_port) if a.sim else SocketCanTransport(a.can)
     sock = default_socket() if a.api_socket is None else a.api_socket
-    source = a.linux_source or ("fixed" if a.sim or a.linux_state or not sock else "api")
+    source = a.linux_source or ("fixed" if (a.sim and not a.dummy) or a.linux_state or not sock else "api")
     if source == "api" and not sock:
         sys.exit("--linux-source api braucht --api-socket")
-    state = a.linux_state or ("READY" if a.sim else "SELF_TEST")
-    bridge = PmuBridge(transport, linux_state=state, linux_source=source)
+    state = a.linux_state or ("READY" if a.sim and not a.dummy else "SELF_TEST")
+    bridge = PmuBridge(transport, linux_state=state, linux_source=source, dummy=a.dummy)
     bridge.bridge_back_s = a.bridge_back_s
     bridge.start()
     bridge.follow_emergency_stops()
+    if a.dummy:
+        bridge.commission()
+        logging.warning("PMU-Dummy: schaltet und misst nichts. Die Motoren haben Strom, solange der Not-Halt am Roboter nicht gedrückt ist.")
     api = None
     if sock:
         api = local_api.ApiServer(sock, bridge)
@@ -108,7 +118,7 @@ def main(argv=None):
     server = web.ServiceServer((host, int(port)), bridge, a.password_file.read_text().strip())
     threading.Thread(target=end_with_bridge, args=(bridge, server), daemon=True).start()
     server.allow_linux_override = a.sim and source == "fixed"
-    logging.info("Service-Seite: http://%s:%s/  (%s)", host, port, "Simulation" if a.sim else f"CAN {a.can}")
+    logging.info("Service-Seite: http://%s:%s/  (%s)", host, port, "Dummy" if a.dummy else "Simulation" if a.sim else f"CAN {a.can}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
