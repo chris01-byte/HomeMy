@@ -98,11 +98,16 @@ Seit dem 29.12.2026 fährt HomeMY auch an runde Tische ([Entscheidung](../../../
 
 | Reihe | gelungen | Abstand zur Kante | Messung daneben | hin | Rest |
 | --- | --- | --- | --- | --- | --- |
-| ohne Stühle, Gegenstand bis 50° neben der Vorderseite | 32 von 32 | 27,6 bis 31,2 cm | höchstens 0,3 cm | 15 bis 32 s | keiner |
-| 2 bis 4 Stühle, der nächste 60 bis 80° neben der Vorderseite, die Lehnen 5 bis 35 cm vor dem Rand | 33 von 36 | 27,7 bis 31,2 cm | höchstens 0,4 cm | 15 bis 32 s | 3 abgelehnt: Dort steht ein Stuhl, wo HomeMY hinmüsste |
-| Gegenstand bis 100° neben der Vorderseite, Start schon ab 0,70 m | 31 von 32 | 27,7 bis 31,4 cm | höchstens 0,4 cm | 12 bis 29 s | einmal am ersten Halt abgelehnt: 37 cm hinter der Kante, der Arm reicht 26 cm |
+| ohne Stühle, Gegenstand bis 50° neben der Vorderseite | 32 von 32 | 27,6 bis 31,2 cm | höchstens 0,5 cm | 15 bis 30 s | keiner |
+| 2 bis 4 Stühle, der nächste 60 bis 80° neben der Vorderseite, die Lehnen 5 bis 35 cm vor dem Rand | 33 von 36 | 27,7 bis 31,2 cm | höchstens 0,7 cm | 15 bis 27 s | 3 abgelehnt: Dort steht ein Stuhl, wo HomeMY hinmüsste |
+| Gegenstand bis 100° neben der Vorderseite, Start schon ab 0,70 m | 31 von 32 | 27,2 bis 31,4 cm | höchstens 0,6 cm | 12 bis 34 s | einmal am ersten Halt abgelehnt: 37 cm hinter der Kante, der Arm reicht 26 cm |
+| der Arm bekam ihn nicht, derselbe Auftrag noch einmal, 0 bis 2 Stühle | 24 von 24 | 27,6 bis 31,7 cm | höchstens 0,6 cm | 36 bis 62 s, beide Male zusammen | keiner |
 
-Alle im ersten Versuch und ohne Berührung. Meistens dreht er sich nur und fährt gerade hin, höchstens 53° musste er um den Tisch herum. In den ersten beiden Reihen lag der Gegenstand danach jedes Mal so nah hinter der Kante, dass der Arm ihn von dort erreicht, in der dritten 27-mal von 31. Viermal waren es bis zu 3 cm zu viel, weil der gemeldete Ort nicht stimmte. Dann misst der Arm nach, und HomeMY kommt noch einmal ([Regel 6](../../../contracts/ros/table-approach.md#rules-for-the-caller)).
+Alle ohne Berührung. Meistens dreht er sich nur und fährt gerade hin, höchstens 54° musste er um den Tisch herum. In den ersten beiden Reihen lag der Gegenstand danach jedes Mal so nah hinter der Kante, dass der Arm ihn von dort erreicht, in der dritten 29-mal von 31. Zweimal waren es bis zu 2 cm zu viel, weil der gemeldete Ort nicht stimmte. Dann misst der Arm nach, und HomeMY kommt noch einmal ([Regel 6](../../../contracts/ros/table-approach.md#rules-for-the-caller)).
+
+**Wo der Arm hinsieht:** Weicht der Rand dort zurück, wo die Hand hindurch muss, sieht die Handkamera nur den fernen Boden, und der Arm bleibt stehen. Das hat die Arm-Sitzung am 29.12.2026 gerechnet. Seitdem fährt HomeMY so weit herum, bis die Mitte des Tisches höchstens 25° außen oder 40° innen neben dem Gegenstand liegt. Vorher lag sie bei 19 von 96 Ankünften weiter daneben, jetzt noch bei 9, und bis auf eine um höchstens 6°, weil der gemeldete Ort bis 5 cm falsch ist. An der einen lag der Gegenstand 8 cm neben der Tischmitte, dort ist jede Richtung gleich gut. Fehlt der Platz zum Herumfahren, fährt er erst ein Stück zurück.
+
+**Der zweite Versuch** beginnt 68 cm vor der Kante. Die Mitte des Tisches lag vorher bis 31° neben dem Gegenstand, danach in 20 der 24 Fahrten höchstens 7°. Zweimal ging es wegen eines Stuhls nicht näher als 21 und 29°.
 
 **Zwischen Stühlen stimmt auch das Nein:** Nachgerechnet gab es bei keinem der abgelehnten Tische eine Richtung, in der HomeMY 40 cm nach beiden Seiten frei gehabt hätte. Mit dem anderen Arm ginge es an zwei der drei Tische, denn dann steht HomeMY auf der anderen Seite des Gegenstands.
 

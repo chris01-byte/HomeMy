@@ -37,10 +37,12 @@ Not selected: always going to the point of the edge that is nearest to the objec
 
 Simulation, 2026-12-29. Nothing has been checked on the robot.
 
-- **Without chairs** 32 of 32 calculated drives did the whole task, to tables 0.75 to 1.5 m wide with the object up to 50 degrees beside the front: there, stand, back, turn, drive off. With the object up to 100 degrees aside and starts from 0.70 m on it was 31 of 32, and once the robot said at the first stop that the arm does not reach the place ([series](../../tools/lidar_study/results/tischanfahrt.md#runde-tische)).
+- **Without chairs** 32 of 32 calculated drives did the whole task, to tables 0.6 to 1.5 m wide with the object up to 50 degrees beside the front: there, stand, back, turn, drive off. With the object up to 100 degrees aside and starts from 0.70 m on it was 31 of 32, and once the robot said at the first stop that the arm does not reach the place ([series](../../tools/lidar_study/results/tischanfahrt.md#runde-tische)).
 - **Between two to four chairs** 33 of 36. The other three it refused after 10 s, and calculated from the true places of the chairs there was no free direction at any of them. At all of the 33 there was one.
-- All at the first try, 0.4 cm from the measured distance at most, no touch. With twice the assumed noise 12 of 12 and 15 of 16, and at the last one there was no free direction either.
-- **The whole software** with Nav2 at a round kitchen table with a chair on either side, the wall behind it, and the fridge beside: 27.8 cm, straight back, on with Nav2. The guide led a played person through the series for round tables, twice there and back, 26.7 and 27.2 cm by the lath (`tischfahrt.py rund` and `hilfe_rund`).
+- **The same order again** 24 of 24, with up to two chairs. In 20 of them the middle of the table then lay at most 7 degrees beside the object.
+- The middle of the table lay further outward or inward than the arm wants it at 9 of 96 arrivals instead of 19, and by 6 degrees at most, but for one object that lay almost in the middle.
+- 0.7 cm from the measured distance at most, no touch. With twice the assumed noise 12 of 12 and 15 of 16, and at the last one there was no free direction either.
+- **The whole software** with Nav2 at a round kitchen table with a chair on either side, the wall behind it, and the fridge beside: 27.8 cm, straight back, on with Nav2. The guide led a played person through the series for round tables, twice there and back, 26.7 and 27.2 cm by the lath (`tischfahrt.py rund` and `hilfe_rund`). With the same order twice and Nav2 in between, the middle lay 28 degrees beside the object at first and then 5 (`rund_noch`).
 - **Straight tables, worktops, shelves, and cupboards** go as before: 40 of 40 calculated drives to each of the four, at the first try, and 82 of 82 tight starts and faults, two times seven of them at round tables. In the whole software the robot came to the straight kitchen table and to the wardrobe with an open door as before.
 
 ## Risks and Rollback
