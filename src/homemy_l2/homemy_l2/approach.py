@@ -518,7 +518,10 @@ class TableApproach:
             self.short = short if short <= FOR_ROOM else 0.0
         others = [into + sign * math.radians(off) for off in ASKANCE for sign in (-1, 1)]
         others = [side for side in others if deep(side) <= max(reach - REACHED, deep(into)) and before(side) > ASIDE]
-        return [wrap(side) for side in (into, *sorted(others, key=lambda side: not suits(side)))]           # what suits it less comes last
+        if ways[0] != into and deep(ways[0]) <= reach + self.limits.too_far:
+            others.append(ways[0])              # there it only has to turn, and if the same order comes again, there it stood already
+        others.sort(key=lambda side: (not suits(side), round(abs(side - into), 6)))                 # what suits the arm less comes last
+        return [wrap(side) for side in (into, *others)]
 
     def _aside(self, where):
         """rad that the place on the table lies to the left of its own direction."""

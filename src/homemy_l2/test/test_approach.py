@@ -209,6 +209,15 @@ def test_comes_to_a_round_table_beside_a_chair(arm, chair):
     assert 5 < abs(math.degrees(world.at[2])) < 50
 
 
+def test_goes_straight_on_if_somebody_stands_in_front_of_all_other_sides():
+    """The same order again does not always mean that the arm failed: some minutes later somebody may want another cup from there. The other
+    sides are better for the arm, but a chair stands there, and here it has just stood."""
+    world = round_world(-0.68, 0.0, 0, 0.75, 31, rim=0.17, height=0.65)
+    world.approach.again, world.chairs = True, [(0.0, 0.92), (-0.09, 0.90), (-0.25, 1.02), (-0.40, 1.10), (-0.55, 1.20), (-0.70, 1.30)]
+    assert world.run(60) == "stands at the table", world.approach.history
+    assert world.now > 3 and abs(math.degrees(world.at[2])) < 3 and world.stands()[0] == pytest.approx(0.28, abs=0.015)
+
+
 def test_waits_until_somebody_has_gone_from_a_round_table_but_not_for_long():
     for goes, ends in ((5.0, "stands at the table"), (99.0, "gave up")):
         world = round_world(-1.3, 0.0, 0, 0.5, 0)
