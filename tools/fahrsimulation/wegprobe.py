@@ -75,6 +75,7 @@ ANHALTEN = 0.0
 LASERFEHLER = EDGES, LOST      # wie in der ganzen Simulation: Punkte in der Luft neben Kanten, verlorene Strahlen (--sauberer-laser: keine)
 AUFRAEUMEN = True           # aus mit --alles-bleibt
 TRAEGT = False              # an mit --tragen: vor jedem Arm eine Hand mit Gegenstand, 0,50 bis 0,82 m über dem Boden
+IN_DEN_HAENDEN = "both:bottle"                                    # mit --tragen und --physik, wie in homemy_simulation/carried.py
 HAND = np.array(GEOMETRIE["carrying_hands"]["outline"])
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
 G = np.abs(np.degrees(WINKEL))
@@ -204,7 +205,8 @@ class Wohnung:
                 modell = yaml.safe_load((QUELLE / "homemy_simulation/config/mass_model.yaml").read_text())
                 yaml.safe_dump(dict(modell, casters_mm=self.rollen or modell["casters_mm"]), gewicht)
                 gewicht.flush()
-                return mujoco_world.load(f.name, str(QUELLE / "homemy_description/config/geometry.yaml"), gewicht.name, start=[x, y, g])
+                return mujoco_world.load(f.name, str(QUELLE / "homemy_description/config/geometry.yaml"), gewicht.name, start=[x, y, g],
+                                         carries=IN_DEN_HAENDEN if TRAEGT else "")
 
     def abstand(self, punkte, kisten=None):
         """Kleinster Abstand der Punkte zu irgendetwas; 0 bei Berührung."""
@@ -416,7 +418,8 @@ class Planer:
         self.knoten = rclpy.create_node("wegprobe")
         from map_msgs.msg import OccupancyGridUpdate
         # Was der Laser auf der Karte nicht mehr findet, nimmt die Ortung heraus (gone.py): für den Planer und die Türregel.
-        self.fort = Gone(gemalt, bild.shape[1], bild.shape[0], KASTEN, self.null) if AUFRAEUMEN else None
+        self.engstellen = Gone(gemalt, bild.shape[1], bild.shape[0], KASTEN, self.null)
+        self.fort = self.engstellen if AUFRAEUMEN else None
         self.stueck, self.meldung = OccupancyGridUpdate, self.knoten.create_publisher(OccupancyGridUpdate, "/map_updates", 1)
         self.kunde = ActionClient(self.knoten, ComputePathToPose, "/compute_path_to_pose")
         frist = time.time() + 60.0
@@ -431,14 +434,21 @@ class Planer:
         """Ein Blick des Lasers von einer sicheren Lage. Ist etwas fort, erfährt es der Planer, und die Türregel bekommt die übrigen Wände."""
         if self.fort is None or not self.fort.look(auge, WINKEL[0] + richtung, WINKEL[1] - WINKEL[0], weiten):
             return None
-        spalte, zeile, zellen = self.fort.update()
+        return self._melden()
+
+    def schliessen(self, linien):
+        """Was die Türregel in Ruhe lässt (DoorPath.shut), zählt für den Planer als Wand, wie bei localization_manager_node."""
+        return self._melden() if self.engstellen.close(linien) else None
+
+    def _melden(self):
+        spalte, zeile, zellen = self.engstellen.update()
         z = self.nur_l2 - (spalte, zeile)
         z = z[(z >= 0).all(1) & (z < zellen.shape[::-1]).all(1)]
         zellen[z[:, 1], z[:, 0]] = 100                              # dort sieht der kleine Laser immer hindurch, der L2 nicht
         meldung = self.stueck(x=spalte, y=zeile, width=zellen.shape[1], height=zellen.shape[0], data=zellen.ravel().tolist())
         meldung.header.frame_id = "map"
         self.meldung.publish(meldung)
-        return self.fort.cells[~self.fort.gone]
+        return self.engstellen.walls()
 
     def _zeichnen(self, wohnung, verzug, rng):
         ecken = []
@@ -541,6 +551,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2, Limits(hands=TRAEGT))
         regel.with_l2 = len(wohnung.klinkenpunkte) > 0
+        if regel.shut:                                              # eine neue Fahrt: Alle Engstellen sind wieder offen
+            regel.shut = []
+            regel.other_walls(planer.schliessen([]))
     v = w = 0.0
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
@@ -603,9 +616,17 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
                     # Wie der Baum bei „anew“: hindurch, und dahinter ist Platz zum Umdrehen, oder neben dem Weg steht etwas. Der Planer nennt
                     # hier nur dann einen anderen Weg, wenn seither etwas aus der Karte verschwunden ist.
-                    if (getattr(regel, "turns_behind", None) or faellig) and regel.plan_anew((kx, ky, kg), np.vstack([punkte, mehr]), t):
+                    schliesst = regel.leaves_alone((kx, ky, kg)) and (rest := planer.schliessen(regel.shut)) is not None
+                    if schliesst:
+                        halte["Engstelle gelassen"] += 1
+                        regel.other_walls(rest)
+                        faellig = time.time() + 1.2
+                    if (schliesst or getattr(regel, "turns_behind", None) or faellig) and (schliesst or regel.plan_anew((kx, ky, kg), np.vstack([punkte, mehr]), t)):
                         time.sleep(max(0.0, min(1.2, faellig - time.time())))
                         faellig, neu = 0.0, planer.weg((kx, ky), ziel)
+                        if neu is None and schliesst:                       # doch kein anderer Weg: wieder auf
+                            regel.shut = []
+                            regel.other_walls(planer.schliessen([]))
                         if neu is not None:
                             regel.set_path(neu, (kx, ky, kg), punkte)
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))

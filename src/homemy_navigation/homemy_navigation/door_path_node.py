@@ -39,7 +39,7 @@ from typing import Optional
 import numpy as np
 import rclpy
 from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import Point32, Polygon, PoseStamped
+from geometry_msgs.msg import Point32, Polygon, PolygonStamped, PoseStamped
 from map_msgs.msg import OccupancyGridUpdate
 from nav2_msgs.action import ComputePathToPose, SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
@@ -61,6 +61,8 @@ from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 OCCUPIED = 65
+COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of the map: it comes by way of the localization_manager, once a second
+OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
 # The outline for Nav2, m from the axle, left side from the front to the rear: as in config/nav2.yaml while both arms hang, and the hull with
 # a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
 REAR = ((-0.1396, 0.31), (-0.2613, 0.2207), (-0.283, 0.1883), (-0.2906, 0.15))
@@ -231,7 +233,11 @@ class DoorPathNode(Node):
         # The controller of Nav2 looks ahead with the outline of its costmap. That one forgets it when Nav2 starts again.
         self.outline_pub = self.create_publisher(Polygon, "/local_costmap/footprint", 1)
         self.hands, self.tell_until = False, 0.0            # one of them carries something, ahead of its arm
-        self.create_timer(2.0, self._tell_the_costmap, clock=Clock(clock_type=ClockType.STEADY_TIME))
+        steady = Clock(clock_type=ClockType.STEADY_TIME)
+        self.create_timer(2.0, self._tell_the_costmap, clock=steady)
+        # Narrow places that it leaves alone in this drive, in pairs of points; the localization_manager tells them the costmap (gone.py).
+        self.shut_pub, self.anew_at = self.create_publisher(PolygonStamped, "/homemy/door_path/shut", LATCHED), None
+        self.create_timer(1.0, self._open_again, clock=steady)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
@@ -310,6 +316,20 @@ class DoorPathNode(Node):
         if self.hands or time.monotonic() < self.tell_until:
             half = OUTLINES[self.hands]
             self.outline_pub.publish(Polygon(points=[Point32(x=x, y=y) for x, y in (*half, *((x, -y) for x, y in half[::-1]))]))
+
+    def _tell_shut(self) -> None:
+        message = PolygonStamped()
+        message.header.frame_id, message.header.stamp = self.map.header.frame_id, self.get_clock().now().to_msg()
+        message.polygon.points = [Point32(x=x, y=y) for line in self.doors.shut for x, y in line]
+        self.shut_pub.publish(message)
+
+    def _open_again(self) -> None:
+        """The drive is over, or the planner knows no way without the narrow places that it left alone: then nobody asks here any more."""
+
+        doors = self.doors
+        if doors is not None and doors.shut and (self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > OPEN_AGAIN):
+            doors.shut, self.anew_at = [], None
+            self._tell_shut()
 
     def _on_ready(self, message: Bool) -> None:
         lost, self.position_known = self.position_known and not message.data, message.data
@@ -448,6 +468,12 @@ class DoorPathNode(Node):
             self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
         if back is None and self.doors.plan_anew(robot, np.vstack([points, more]), self._seconds()):
             self.plan = "anew"
+        if self.doors.leaves_alone(robot):
+            self._tell_shut()
+            self.anew_at = self._seconds() + COSTMAP_KNOWS
+            self.get_logger().info(f"Leaves a narrow place of {100 * self.doors.passages_ahead()[0].seen.width:.0f} cm alone: another way leads there.")
+        if back is None and self.anew_at is not None and self._seconds() >= self.anew_at:
+            self.plan, self.anew_at = "anew", None
         if back is None and self.way_back.stands_by:
             back = standing(robot, original)
         going = self.way_back.going

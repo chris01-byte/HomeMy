@@ -5,7 +5,7 @@ wegprobe.py rechnet Fahrten mit dem echten Planer, der echten Türregel, der ech
 Male schneller als in Wirklichkeit und ohne den Rest der Software. Bisher kamen dabei nur Zahlen heraus. Hier entsteht dieselbe
 Datei wie aus rekorder.py, mit Lage, Laserbildern, Wegen und Meldungen der Türregel.
 
-    python3 training.py zuhause_2 --folge kueche,bad,schlafzimmer,flur --saat 1 --kennung training_1
+    python3 training.py zuhause_2 --folge kueche,bad,schlafzimmer,flur --saat 1 --kennung training_1 [--traegt both:mug]
 
 Eine Welt außerhalb des Repositorys: ihr Pfad statt des Namens, und --ablage für die Aufnahme.
 """
@@ -24,6 +24,7 @@ import wegprobe  # noqa: E402
 from rekorder import SCAN_PAUSE, TAKT, WARTEN, b64  # noqa: E402
 
 from homemy_simulation import mujoco_world  # noqa: E402
+from homemy_simulation.carried import parse  # noqa: E402
 
 SPALTEN = "x y yaw nick roll hoehe v w vSoll wSoll abstand radL radR".split()
 JEDER = 3                   # nur jeder dritte Laserstrahl kommt in die Datei, sonst wird sie für das Handy zu groß
@@ -148,7 +149,7 @@ class Mitschrift:
             self.melden("warn", "door_path", "Kommt nicht weiter und setzt auf der eigenen Spur zurück")
         self.ging = rueckweg.going
 
-    def schreiben(self, pfad, kennung, zuhause, zahlen):
+    def schreiben(self, pfad, kennung, zuhause, zahlen, traegt=None):
         roh, t = np.array(self.lagen), np.arange(len(self.lagen)) * wegprobe.SCHRITT
         z = np.arange(0.0, t[-1], TAKT)
         spur = {name: b64(np.interp(z, t, np.unwrap(roh[:, i]) if name == "yaw" else roh[:, i]), "<f4") for i, name in enumerate(SPALTEN)}
@@ -157,6 +158,8 @@ class Mitschrift:
                                 schritt=float(wegprobe.WINKEL[1] - wegprobe.WINKEL[0]) * JEDER, mm=b64(np.concatenate([s[1] for s in self.scans]), "<u2")),
                      karten=[], plaene=[dict(t=round(a, 2), xy=[round(float(v), 3) for v in p.ravel()]) for a, p in self.plaene],
                      kartenlage=[0.0, 0.0, 0.0], logs=self.logs, marken=self.marken, zahlen=zahlen)
+        if traegt:
+            daten["traegt"] = traegt
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(json.dumps(daten, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -190,7 +193,7 @@ def ueben(welt, folge, saat, kennung, ablage, domain):
         zahlen = [[f"{sum(e[0] for e in ergebnisse)} von {len(ergebnisse)}", "angekommen"], [f"{sum(e[0] and e[1] == 1 for e in ergebnisse)}", "im ersten Anlauf"],
                   [f"{deutsch(schrift.weg)} m", "gefahren"], [f"{deutsch(100 * min(e[2] for e in ergebnisse))} cm", "kleinster Abstand"]]
         name = Path(welt).stem
-        schrift.schreiben(Path(ablage) / f"{kennung}.json", kennung, name, zahlen)
+        schrift.schreiben(Path(ablage) / f"{kennung}.json", kennung, name, zahlen, parse(wegprobe.IN_DEN_HAENDEN) if wegprobe.TRAEGT else None)
         print("#" + json.dumps(dict(id=kennung, zahlen=zahlen, dauer=round(schrift.jetzt)), ensure_ascii=False), flush=True)
 
 
@@ -202,6 +205,10 @@ if __name__ == "__main__":
     a.add_argument("--kennung", default=f"training_{int(time.time())}")
     a.add_argument("--ablage", default=str(HIER.parent / "fahrsimulation_app" / "daten" / "fahrten"))
     a.add_argument("--domain", type=int, default=178)
+    a.add_argument("--traegt", default="", metavar="HAND:WAS", help="Gegenstand in der Hand, zum Beispiel right:mug oder both:bottle")
     w = a.parse_args()
+    if w.traegt:
+        parse(w.traegt)
+        wegprobe.TRAEGT, wegprobe.IN_DEN_HAENDEN = True, w.traegt
     datei = Path(w.welt) if Path(w.welt).suffix == ".json" else wegprobe.QUELLE / "homemy_simulation" / "worlds" / f"{w.welt}.json"
     ueben(datei, w.folge.split(","), w.saat, w.kennung, w.ablage, w.domain)
