@@ -555,10 +555,15 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     versatz = rng.uniform(0, zelle, 2)
     fehler = np.r_[rng.normal(0.0, 0.012, 2), math.radians(rng.normal(0.0, 0.4))]
     unruhe, wandern = wandern_mal * np.array([0.010, 0.010, math.radians(0.25)]), np.zeros(3)      # die Ortung wandert in 10 s um gut 1 cm
+
+    def luft(x, y, g):
+        haende_da = lagen(haende, x, y, g) if TRAEGT else None
+        return min(wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)), wohnung.abstand(haende_da) if TRAEGT else 9.0,
+                   wohnung.abstand(haende_da, wohnung.fuer_haende) if TRAEGT and len(wohnung.fuer_haende) else 9.0)
+
     for _ in range(50):                                                 # nicht näher als 5 cm an etwas: dorthin fährt er selbst nie
         x, y, g = von[0] + streuen * rng.uniform(-0.12, 0.12), von[1] + streuen * rng.uniform(-0.12, 0.12), von[2] + streuen * rng.uniform(-0.3, 0.3)
-        if (wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05
-                and not (TRAEGT and min(wohnung.abstand(p := lagen(haende, x, y, g)), wohnung.abstand(p, wohnung.fuer_haende) if len(wohnung.fuer_haende) else 9.0) < 0.05)):
+        if luft(x, y, g) > 0.05:
             break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
     regel, zurueck, raeder, waechter = None, WayBack(), SpinWatch(), Governor() if len(wohnung.klinkenpunkte) else None
@@ -573,6 +578,11 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     v = w = 0.0
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
     rad = x, y, g                                                       # Lage laut Rädern
+    # Er ist selbst hierher gefahren und kennt das letzte Stück Weg. Ohne das stand er mit etwas in den Händen im engen Bad, wo er sich nicht
+    # drehen kann, und kam nie weg (erfundene Wohnung 6, GitHub, 29.12.2026).
+    if all(luft(x - s * math.cos(g), y - s * math.sin(g), g) > 0.03 for s in np.arange(0.05, 0.41, 0.05)):
+        for s in np.arange(-0.40, 0.001, 0.01):
+            zurueck.drive(-10.0 + s, x + s * math.cos(g), y + s * math.sin(g), g)
     rahmen = None                                                       # wo sie bei der letzten Antwort auf der Karte begann
     wohnung.verdeckt.clear()
     wohnung.gemerkt[:] = -math.inf
