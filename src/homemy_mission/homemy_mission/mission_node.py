@@ -32,6 +32,7 @@ from std_msgs.msg import Bool, String
 from homemy_mission.mission_core import (
     AHEAD,
     APPROACH,
+    ARM_HINTS,
     ASKEW_HINT,
     BLOCKED,
     CANNOT_STOP,
@@ -39,11 +40,9 @@ from homemy_mission.mission_core import (
     DOOR_PATH_SILENT,
     DRIVE,
     DRIVE_HINT,
-    DRIVE_TOO_LONG_HINT,
     ENDING,
     HINTS,
     LEAVE,
-    MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
     NOBODY,
     NO_PROGRESS,
@@ -67,6 +66,7 @@ from homemy_mission.mission_core import (
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
     TABLE_RESULTS,
+    TOO_LONG_HINTS,
     WAITS_FOR_A_WAY_HINT,
     WAITS_FOR_IT_HINT,
     CommandError,
@@ -239,6 +239,9 @@ class MissionManager(Node):
 
     def _drive_missing(self) -> bool:
         return any(reason in self.gate_reasons for reason in ("drive_not_ready", PMU_NOT_ENABLED))
+
+    def _arm_missing(self) -> Optional[str]:
+        return next((reason for reason in ARM_HINTS if reason in self.gate_reasons), None)
 
     def _on_door_path(self, message: String) -> None:
         try:
@@ -487,8 +490,8 @@ class MissionManager(Node):
             elif not self._drive_missing() and mission.localization(
                     self._position_trusted(), now, self._fresh(self.steers_by_edge_at, 1.0)):
                 self._cancel("localization_lost", failed=True)
-            elif mission.protection("the drive" if self._drive_missing() else self.missing, now):
-                self._cancel("drive_lost" if self._drive_missing() else "protection_lost", failed=True)
+            elif mission.protection("the drive" if self._drive_missing() else self.missing or self._arm_missing() or "", now):
+                self._cancel("drive_lost" if self._drive_missing() else "protection_lost" if self.missing else "arms_lost", failed=True)
             elif mission.goal_due(now):
                 self._next_goal(now)
             else:
@@ -509,8 +512,8 @@ class MissionManager(Node):
             return ASKEW_HINT if self.mission.askew else None
         if self.mission.state == STATE_CANCELED:
             return STOPPED_HINTS.get(self.mission.result)
-        if not running and self.mission.result in ("protection_lost", "drive_lost"):
-            return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
+        if not running and self.mission.result in TOO_LONG_HINTS:
+            return TOO_LONG_HINTS[self.mission.result]
         if not running and self.mission.result == "goal_rejected":
             return REJECTED_HINT
         if running and self._drive_missing():
@@ -519,6 +522,8 @@ class MissionManager(Node):
             return PMU_HINT if PMU_NOT_ENABLED in self.gate_reasons else DRIVE_HINT
         if running and self.missing:
             return MISSING_INPUT_HINT
+        if running and (arm := self._arm_missing()):
+            return ARM_HINTS[arm]
         if self.person_needed:
             return PERSON_HINT
         if running and (DOOR_PATH_SILENT in self.gate_reasons

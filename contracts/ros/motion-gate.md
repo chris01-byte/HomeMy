@@ -28,6 +28,7 @@ Inputs:
 | `/homemy/cmd_vel/app_pad` | `geometry_msgs/Twist` | commands from the direction pad in the app (`app_pad_topic`, "" switches it off) | 0.2 s |
 | `/homemy/app_pad/link` | `std_msgs/Bool` | the phone is heard ([`manual-drive.md`](../hardware/manual-drive.md)) | 0.2 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
+| `arm_rechts/joint_states`, `arm_links/joint_states` | `sensor_msgs/JointState` | only on a robot with arms (`arm_joint_topics`): `arm_j1` to `arm_j6` in rad, see rule 9 | 0.5 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
 | `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door, and 0.03 while the robot manoeuvres beside a wall or furniture at 0.05 m/s at most. For this gate 0.03 changes nothing; the L2 then leaves to it what the small LiDAR sees (`src/homemy_l2/PROTECTION.md`). Told five times a second, also while `door_path` works out its next answer | 0.5 s |
 | `/homemy/door_path/leads` | `std_msgs/Bool` | true while the robot follows a way through a narrow door that `door_path` has measured, false otherwise, five times a second. Before its first answer `door_path` says nothing, nor while an answer takes longer than 2.5 s | 1.0 s after true; after false none |
@@ -37,7 +38,8 @@ Outputs:
 | Topic | Type | Meaning |
 | --- | --- | --- |
 | `/cmd_vel` | `geometry_msgs/Twist` | command to the drive, 20 Hz: the gated command, or zero |
-| `/homemy/motion_gate/status_json` | `std_msgs/String`, latched | mode, open or closed, reasons, command, `steered_by` (by hand: `controller`, `app`, or null), and `protected`: whether the collision protection watches over this mode |
+| `/homemy/motion_gate/status_json` | `std_msgs/String`, latched | mode, open or closed, reasons, command, `steered_by` (by hand: `controller`, `app`, or null), and `protected`: whether the collision protection watches over this mode; with arms also `arms`: the pose of each, and `hands_ahead` |
+| `/homemy/motion_gate/hands_ahead` | `std_msgs/Bool`, latched | true: whoever looks for room counts a hand ahead of each hanging arm, see rule 9 |
 
 The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`, and no HomeMy profile may publish to it.
 
@@ -69,6 +71,11 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    - Another `estop_seq` than the one heard before counts as an emergency stop (rule 6), also if nobody here saw the button. Empty means not known and changes nothing.
    - `motors_on_since` counts for nothing there: every enable gives the motors their power back, and that would end the order that asked for it.
    - **A wheel that nobody can stop loses its power at once** ([`motion-control.md`](motion-control.md), "Supervision"). When the drive reports `cannot_stop`, or falls silent after it reported `turning` and its guard has not stopped every motor, the gate calls `/pmu/drive_stop_now`: the PMU takes the power from wheels and lift alone, and raised arms keep theirs ([own switch on board A5](../hardware/pmu-arms-hold.md), since 2026-12-27). If the PMU refuses that, if motion is still `ENABLED` 0.5 s later, or if the service is not there, the gate calls `/pmu/motion_stop_now`, every 0.3 s until the PMU has locked motion or the drive has stopped the motor. Raised arms drop then, and what they hold with them: while the robot carries something its arms are up during the drive (owner, 2026-12-25). In a planned stop the motion state does not say whether the wheels are off, and their voltage may be gone only later; there the answer of the PMU counts, so that the arms do not drop on their way down. All this is the last resort: first the guard of the drive program stops the wheels itself, 15 ms after a crash and 0.7 s after the last sign of life of a program that hangs, and notes which motor did not confirm it (`stop_note`). With an empty list the power stays on; with a motor in it, it goes at once; without a note for this program, for the guard may be dead too, after 1.5 s of silence (`power_cut_after_s`) ([decision](../../docs/decisions/2026-12-26-every-program-comes-back.md)). Only what begins while the motors have power counts, so the gate does not cut it again right after somebody has enabled motion. Without a PMU only the emergency-stop switch helps; the reason `wheel_cannot_be_stopped` lets the mission manager say so.
+9. **The outline of the robot follows its arms** (`docs/decisions/2026-12-29-carrying-pose.md`), once `arm_joint_topics` names them. Driving knows two poses, `arm_poses` in `homemy_description/config/geometry.yaml`: an arm hangs, or it carries something with the hand bent forward.
+   - While a hand carries, or as long as nobody knows that both arms hang, the outline has a hand ahead of each arm. The gate says so on `/homemy/motion_gate/hands_ahead`, and `door_path` and the local costmap of Nav2 take the same outline from there. It counts for both sides, whichever hand carries.
+   - An arm in any other pose holds a mission, reason `arm_reaches_out`: it would reach where nobody looks. The table approach may drive with it while `/table_approach/steers` is true; which poses it allows says [`table-approach.md`](table-approach.md).
+   - An arm that is not heard holds every mission, reason `arms_silent`.
+   - Driving by hand is not held by any of it.
 
 When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own watchdog is always fed with a known command.
 
@@ -76,7 +83,7 @@ When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own wa
 
 In a mission the gate checks every command against the latest masked scan:
 
-- It moves the robot outline (the rounded 400 × 500 mm base and the hanging arms, 620 mm wide, from `homemy_description`) along the commanded motion for 1.0 s, or at least 5 cm.
+- It moves the robot outline (the rounded 400 × 500 mm base and the hanging arms, 620 mm wide, from `homemy_description`; with a hand that carries, see rule 9) along the commanded motion for 1.0 s, or at least 5 cm.
 - If at least two scan points would come closer to the outline than 3 cm **and** closer than they are now, the command is blocked. 3 cm is also the side margin of the L2 zones at this speed; one point alone may be noise. Motion away from an obstacle stays allowed, so the robot can back out of a stop.
 - **In a narrow door that has just been measured, less is enough beside the robot:** 1 cm, and 0.5 cm in doors below 0.70 m (owner decision 2026-12-23). `door_path` asks for it only on the line it has measured (not older than 2.5 s), while the robot stands on that line and less than 10 degrees askew, or up to 26 degrees where it moves over from the middle of the door to the line round a handle, or up to 45 degrees while it goes back on the way it has just come and `door_path` has measured. The gate grants it only in a mission, only to commands of up to 0.05 m/s, and never less than 0.5 cm, whatever it is told. Ahead and behind the 3 cm stay. Silence or a faster command bring them back at the sides too.
 - After a block, a command passes only when the protection has been clear for 0.5 s (clear time).

@@ -87,6 +87,7 @@ class Limits:
     back_beside: float = 0.03           # m: further beside its own way than when it began, the robot stops going back
     back_askew: float = math.radians(10.0)      # or so much further askew; in doors it was 1.6 cm at most, and mostly below 6 degrees
     arms: tuple = (0.04, 0.14)          # m behind the axle: there the hanging arms begin and end
+    hands: bool = False                 # one of them carries something, ahead of its arm (door_line.HANDS)
     steepest: float = math.radians(22.0)        # more must the robot not turn between leaf and handle: its arms swing out behind
     turns_over: float = math.radians(4.0)       # the controller stays 3 degrees below it as a rule; 24 degrees were the most ever
     bends: float = 0.30                 # m, radius of the way over there; at 0.04 m/s that is 0.13 rad/s
@@ -911,8 +912,8 @@ class Lane:
         line = np.stack([along, self.across(along), np.arctan2(self.across(along + 0.02) - self.across(along - 0.02), 0.04)], axis=1)
         points, squared = self.door.local(obstacles), line[(along > limits.over_from) & (along < depth + limits.steers_from)] * (1.0, 1.0, 0.0)
         handles = room_along(line, self.door.local(jut_points(self.door, out)), limits.arms, limits.half_width) - limits.past_least + limits.side_tight if out else math.inf
-        turned = room_along(squared, points, limits.arms, limits.half_width) + 0.005 if len(squared) else math.inf
-        return min(handles, room_along(line, points, limits.arms, limits.half_width) - apart, turned - apart)
+        turned = room_along(squared, points, limits.arms, limits.half_width, limits.hands) + 0.005 if len(squared) else math.inf
+        return min(handles, room_along(line, points, limits.arms, limits.half_width, limits.hands) - apart, turned - apart)
 
     @staticmethod
     def roomiest(door: Door, obstacles: np.ndarray, limits: Limits, out: Optional[dict], depth: float, robot=None, end: float = 0.70, apart: float = 0.0,
@@ -932,7 +933,7 @@ class Lane:
         end = max(end + 0.30, lane.leave + 0.15, begin + 0.20)
         course = roomiest(door.local(obstacles), door.local(jut_points(door, out or {})), limits.arms, limits.half_width, begin, end,
                           (limits.over_from, depth + limits.arms_behind, depth + limits.steers_from), start, limits.past_least - limits.side_tight, apart,
-                          None if last is None else last.course, side)
+                          None if last is None else last.course, side, limits.hands)
         if course is None:
             return None
         aside = lambda to: float(np.interp(to, course[:, 0], course[:, 1]))            # noqa: E731
@@ -2306,7 +2307,7 @@ class DoorPath:
                 if now.course is None and occupied(now, np.vstack([scan, more]), self.limits, -0.30, p.after):
                     return False
                 if now.course is not None and room_along(now.course[now.course[:, 0] < p.after], door.local(calm(door, scan, p.picture)),
-                                                         self.limits.arms, self.limits.half_width) - now.apart < self.limits.side_tight:
+                                                         self.limits.arms, self.limits.half_width, self.limits.hands) - now.apart < self.limits.side_tight:
                     return False
                 q = door.local(scan)
                 lane &= (np.abs(q[:, 0]) > 0.35) | (np.abs(q[:, 1]) > 0.70)
@@ -2428,7 +2429,7 @@ class DoorPath:
         here = np.array([robot], dtype=float)
         if abs(towards(here, path, 0.20)[0]) < 0.10 or clearance(here[:, :2], np.vstack([seen, handles])) > SWEEP + 0.03:
             return None
-        room, beside = Room(seen, *robot[:2]), Room(handles, *robot[:2])
+        room, beside = Room(seen, *robot[:2], self.limits.hands), Room(handles, *robot[:2])
         best, far, free, stands = turning(here), None, math.inf, least(here)
         for step in np.arange(0.01, 0.121, 0.01):
             on = moved(here, 0.0, step, 0.0)
@@ -2464,7 +2465,7 @@ class DoorPath:
         self.creeps = beside < self.limits.half_width + self.limits.creeps_below
         self.precise = self.precise or self.creeps
         look, turns_from = (0.20, 0.10) if self.precise else (0.30, 0.35)
-        room, turn = Room(seen, *robot[:2]), towards(here, path, look)
+        room, turn = Room(seen, *robot[:2], self.limits.hands), towards(here, path, look)
         least = np.minimum(room.parts(here) - 0.001, KEEPS)
         self.turns = bool(abs(turn[0]) > turns_from)
         if self.turns:

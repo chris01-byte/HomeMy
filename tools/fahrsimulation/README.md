@@ -14,6 +14,8 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Viele Fahrten in einer Minute, als Rechnung | `wegprobe.py <Welt>` |
 | Übungsfahrten rechnen und in der App ansehen | `training.py zuhause_2 --folge wohnzimmer,kueche,bad` |
 | Zufällige erfundene Türen, die niemand vorher kannte | `tuerprobe.py --tueren 40 --breite 0.68` |
+| Viele erfundene Wohnungen, die niemand vorher kannte, mit hängenden Armen und mit Gegenständen in den Händen | `viele.py --anzahl 40`, die Wohnungen macht `erfinden.py` |
+| Wie hält der Arm etwas, während HomeMY fährt? Umriss, Momente, Sicht des L2 | `tragehaltung.py --arm <Arm-Repo>` |
 | Fällt er nach vorn, wenn die Räder in der Fahrt auf einen Schlag stehen? | `kippen.py --kg 35` |
 | App zum Ansehen | `tools/fahrsimulation_app/` |
 
@@ -86,6 +88,8 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 ## Lange Fahrten auf GitHub
 
 Ändert sich `reihe.json` oder eine Datei im Ordner `anlass`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich. Wer eine Probe braucht, schreibt den Grund in die Datei seines Zweigs, etwa `anlass/fahrsimulation.txt`, und nur dorthin: So ändern zwei Zweige nie dieselbe Zeile. Ohne neuen Grund fahren nur die Zeilen, die in `reihe.json` neu oder geändert sind. `dazu` stellt Dinge aus `hindernisse.json` in die Wohnung, die auf der Karte fehlen, etwa das flache Schuhregal, neben dem im Flur 74 cm frei bleiben. Kommt beim Zusammenführen die Datei eines anderen Zweigs mit, wird auch gefahren. Kam der Prüfrechner bei einer gescheiterten Fahrt öfter als 100-mal nicht mit, wiederholt GitHub sie einmal: `fahrt.py` endet dann mit 75. Scheitert sie auf einem Rechner, der mitkam, oder zweimal, bleibt sie rot.
+
+Ändert sich `erfinden.py`, `viele.py` oder eine Datei im Ordner `anlass_viele`, rechnet GitHub 100 erfundene Wohnungen durch, je drei Wege mit hängenden Armen und mit einem Gegenstand in jeder Hand (`.github/workflows/invented-homes.yml`, etwa eine Viertelstunde). Das ist ein Bericht: Er nennt jede Fahrt, die etwas berührte oder nicht ankam. Mit `--streng` wird daraus eine Prüfung.
 
 ## Schnell rechnen statt fahren
 

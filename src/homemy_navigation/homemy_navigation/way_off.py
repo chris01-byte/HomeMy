@@ -21,6 +21,8 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt
 
 ARMS = (-0.1396, -0.0416, 0.31)         # m from the axle: the hanging arms from there to there, and so far to each side
+# Corners of a hand that carries something, ahead of the hanging arm, left side (carrying_hands in homemy_description/config/geometry.yaml)
+HAND = ((0.0, 0.311), (0.045, 0.311), (0.090, 0.311), (0.135, 0.311), (0.182, 0.293), (0.214, 0.250), (0.214, 0.218), (0.182, 0.178))
 BASE = (-0.1906, 0.0094, 0.15, 0.10)    # the middles of the round corners of the base, and their radius (as in door_line.py)
 SWEEP = 0.3425                          # so far around the axle everything sweeps that turns
 AHEAD = (0.02, 0.16, 0.28)              # the stop zone of the L2 at creeping speed: in front of the arms and the base, and so far to each side
@@ -39,12 +41,12 @@ FURTHEST, MOVES, MOST = 0.8, 40, 400    # m from the start, moves one after the 
 CELL = 0.005
 
 
-def _edge() -> Tuple[np.ndarray, np.ndarray]:
+def _edge(hands: bool = False) -> Tuple[np.ndarray, np.ndarray]:
     """(points on the outline, which part each belongs to). Parts: an arm or a side of the base may already stand too close
     to something; then only it must not come closer still."""
 
     back, front, outer = ARMS
-    arm = [(x, outer) for x in np.linspace(back, front, 5)] + [(back, 0.285), (front, 0.285)]
+    arm = [(x, outer) for x in np.linspace(back, front, 5)] + [(back, 0.285), (front, 0.285), *HAND * hands]
     corner = [(x + BASE[3] * math.cos(a), BASE[2] + BASE[3] * math.sin(a)) for x, turns in ((BASE[0], (95, 116, 138, 159, 180)), (BASE[1], (0, 21, 42, 64, 85)))
               for a in map(math.radians, turns)]
     flat = [(-0.165, 0.25), (-0.015, 0.25)]
@@ -69,20 +71,22 @@ def _zone() -> np.ndarray:
 
 ZONE_R = 0.03
 EDGE, PARTS = _edge()
+CARRYING, _parts = _edge(hands=True)
 HOUSING = (-0.2281, 0.0894, 0.175)      # m from the axle, like ARMS
 # The robot 1 m above the floor, where the handles of the doors are: the outsides of its arms, and the corners of the housing.
 UP_THERE = np.array([(x, side * y) for side in (-1, 1) for x, y in [
     *((x, ARMS[2]) for x in np.linspace(*ARMS[:2], 21)), *((x, y) for x in ARMS[:2] for y in np.linspace(0.25, ARMS[2], 13)),
     *((x, HOUSING[2]) for x in HOUSING[:2])]])
-STARTS = np.flatnonzero(np.r_[True, np.diff(PARTS) > 0])
+STARTS, CARRYING_STARTS = (np.flatnonzero(np.r_[True, np.diff(parts) > 0]) for parts in (PARTS, _parts))
 ZONE = _zone()
 SIDES = [0, 1, 4, 5]                    # the arms and what is behind them
 
 
 class Room:
-    """How far every place around the robot is from what the LiDARs see."""
+    """How far every place around the robot is from what the LiDARs see. hands: one of them carries something."""
 
-    def __init__(self, points: np.ndarray, x: float, y: float) -> None:
+    def __init__(self, points: np.ndarray, x: float, y: float, hands: bool = False) -> None:
+        self.edge, self.starts = (CARRYING, CARRYING_STARTS) if hands else (EDGE, STARTS)
         reach = FURTHEST + 0.50
         self.size = int(round(2 * reach / CELL)) + 1
         self.null = np.array([x - reach, y - reach])
@@ -114,7 +118,7 @@ class Room:
     def parts(self, poses: np.ndarray) -> np.ndarray:
         """The least room of each part of the outline (columns) in every pose (rows)."""
 
-        return np.minimum.reduceat(self.at(poses, EDGE), STARTS, axis=1)
+        return np.minimum.reduceat(self.at(poses, self.edge), self.starts, axis=1)
 
     def held(self, poses: np.ndarray) -> np.ndarray:
         """The L2 would stop the robot in this pose, whatever it does but go back."""

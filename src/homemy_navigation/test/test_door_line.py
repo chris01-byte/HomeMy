@@ -2,15 +2,19 @@
 
 import dataclasses
 import math
+import pathlib
 
 import numpy as np
 import pytest
+import yaml
 
+from homemy_navigation import door_line
 from homemy_navigation.door_line import STEEPEST, TURN, room_along, roomiest
 from homemy_navigation.door_path import (Door, DoorPath, Lane, Limits, back_of_the_wall, depth_of_the_frame, follow, juts, measure, resample,
                                           sides, straighten)
 
 L = Limits()
+GEOMETRY = pathlib.Path(__file__).resolve().parents[2] / "homemy_description" / "config" / "geometry.yaml"
 FRONT, WIDE = 2.0, 0.68                 # the face of the wall, and the clear width of the door around y = 1
 STRAIGHT = resample([(0.0, 1.0), (5.5, 1.0)], 0.05)
 
@@ -418,3 +422,20 @@ def test_the_searched_line_begins_on_the_side_from_which_the_robot_comes():
     left, right = (roomiest(walls, np.empty((0, 2)), L.arms, L.half_width, -0.80, 1.0, straight, side=side) for side in (0.6, -0.6))
     assert left[0, 1] > 0.10 and right[0, 1] < -0.10
     assert np.abs(left[(left[:, 0] > -0.15) & (left[:, 0] < 0.30), 1]).max() < 0.03        # between the posts it is in the middle all the same
+
+
+def test_the_circles_of_a_hand_that_carries_cover_it_and_not_much_more():
+    corners = np.array(yaml.safe_load(GEOMETRY.read_text())["carrying_hands"]["outline"])
+    x, y, radius = np.array(door_line.HANDS).T
+    ahead = np.vstack([a + (b - a) * np.linspace(0, 1, 30)[:, None] for a, b in zip(corners[1:5], corners[2:6])])       # its outer edge from the arm to the tip
+    apart = (np.hypot(ahead[:, 0:1] - x, ahead[:, 1:2] - y) - radius).min(axis=1)
+    assert apart.max() < 0.004 and apart.min() > -0.004
+    assert max(x + radius) == pytest.approx(corners[:, 0].max(), abs=0.001) and max(y + radius) == pytest.approx(corners[:, 1].max(), abs=0.001)
+
+
+def test_a_hand_counts_for_posts_and_not_for_handles():
+    course, arms = np.array([[0.0, 0.0, 0.0]]), (0.04, 0.14)
+    post = np.array([[0.17, 0.32]])                                         # beside the left hand, ahead of the base and of the arms
+    assert door_line.room_along(course, post, arms, 0.31) > 0.08
+    assert door_line.room_along(course, post, arms, 0.31, True) == pytest.approx(0.0189, abs=0.002)
+    assert len(door_line._shape(arms, 0.31, True)[0]) == len(door_line._shape(arms, 0.31)[0])       # what a handle at 1.05 m could meet

@@ -442,6 +442,13 @@ CANNOT_STOP_HINT = "Der Antrieb antwortet nicht. Dreht sich noch ein Rad, drück
 PMU_NOT_ENABLED = "pmu_not_enabled"        # a reason of the motion gate on a robot with a PMU: a pause, like a drive that does not answer
 PMU_HINT = "Die PMU hat die Motoren nicht freigegeben, HomeMY wartet darauf."
 DRIVE_TOO_LONG_HINT = "Der Antrieb hat zu lange nicht geantwortet."
+# Reasons of the motion gate on a robot with arms (rule 9 there): a pause as well. The arm may be on its way into the pose for driving.
+ARM_REACHES_OUT, ARMS_SILENT = "arm_reaches_out", "arms_silent"
+ARM_HINTS = {ARMS_SILENT: "Von einem Arm kommt keine Meldung, HomeMY wartet darauf.",
+             ARM_REACHES_OUT: "Ein Arm steht zu weit draußen. HomeMY wartet, bis er hängt oder nah am Körper trägt."}
+# What the mission ends with when it had to wait too long for one of them.
+TOO_LONG_HINTS = {"protection_lost": MISSED_TOO_LONG_HINT, "drive_lost": DRIVE_TOO_LONG_HINT,
+                  "arms_lost": "Ein Arm stand zu lange draußen oder hat sich nicht gemeldet."}
 ASKEW_HINT = "HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
 STOPPED_HINTS = {
     "emergency_stop": "Der Not-Halt wurde gedrückt. HomeMY fährt erst mit einem neuen Auftrag weiter.",

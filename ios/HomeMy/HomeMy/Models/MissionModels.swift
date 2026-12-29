@@ -268,6 +268,8 @@ enum MissionText {
             return "der Roboter wusste nicht mehr sicher, wo er ist"
         case "protection_lost":
             return "dem Kollisionsschutz fehlten zu lange Daten vom L2"
+        case "arms_lost":
+            return "ein Arm stand zu lange draußen oder hat sich nicht gemeldet"
         case "wheels_spin":
             return "die Räder drehen durch, zum Beispiel an einer Teppichkante"
         case "too_close":

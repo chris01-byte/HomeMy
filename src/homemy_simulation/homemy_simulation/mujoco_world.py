@@ -13,12 +13,13 @@ software. The body in MuJoCo has its origin in base_footprint, the floor below t
 from __future__ import annotations
 
 import math
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import mujoco
 import numpy as np
 import yaml
 
+from homemy_simulation import carried
 from homemy_simulation.home import Home
 from homemy_simulation.people import PARTS, bodies_xml
 
@@ -48,13 +49,27 @@ SLICES = (
 ARMS = ((0.349, 1.119, -0.049, 0.049, 0.178, 0.310),)       # z0, z1, x0, x1, y0, y1; both sides
 
 
-def mass_properties(model: dict) -> Tuple[float, np.ndarray, np.ndarray]:
-    """Mass, centre of mass and principal-axes-free inertia (3 x 3) of the mass table."""
+def arm_parts(carries: Mapping[str, str]) -> Dict[str, List[carried.Part]]:
+    """name -> level slices of each arm, and of what its hand carries: (z0, z1, x0, x1, y0, y1, corner radius)."""
+
+    found = {}
+    for side in carried.SIDES:
+        parts = (*carried.ARM, carried.thing_part(carried.THINGS[carries[side]])) if side in carries else [(*arm, 0.0) for arm in ARMS]
+        found[side] = [carried.on(side, part) for part in parts]
+    return found
+
+
+def mass_properties(model: dict, carries: Mapping[str, str] = {}) -> Tuple[float, np.ndarray, np.ndarray]:
+    """Mass, centre of mass and principal-axes-free inertia (3 x 3) of the mass table, and of what the hands carry."""
 
     kg = np.array([float(p["kg"]) for p in model["parts"]])
     at = np.array([p["at"] for p in model["parts"]], dtype=float)
     scale = float(model["total_kg"]) / kg.sum()
     kg = kg * scale
+    for side, more in zip(carries, carried.masses(dict(carries))):
+        arm = [p["name"] for p in model["parts"]].index("Arm " + carried.ARM_OF[side])
+        at[arm, 0] += carried.ARM_AHEAD
+        kg, at = np.append(kg, more["kg"]), np.vstack([at, more["at"]])
     centre = (kg[:, None] * at).sum(axis=0) / kg.sum()
     r = at - centre
     inertia = np.zeros((3, 3))
@@ -69,31 +84,32 @@ def _box(name: str, box, group: int, extra: str = "") -> str:
             f'size="{(x1 - x0) / 2:.5f} {(y1 - y0) / 2:.5f} {(z1 - z0) / 2:.5f}" {extra}/>')
 
 
-def _outline(name: str, z0, z1, a, b, radius, middle) -> List[str]:
-    """A slice with rounded corners: two boxes and four upright cylinders."""
+def _outline(name: str, z0, z1, a, b, radius, middle, aside=0.0) -> List[str]:
+    """A slice with rounded corners: two boxes and four upright cylinders; one cylinder if nothing else is left of it."""
 
+    upright = lambda which, x, y: (f'<geom name="{name}_c{which}" type="cylinder" class="hull" pos="{x:.5f} {y:.5f} {(z0 + z1) / 2:.5f}" '
+                                   f'size="{radius:.5f} {(z1 - z0) / 2:.5f}"/>')            # noqa: E731
     if radius <= 0.0:
-        return [_box(name, (middle - a, middle + a, -b, b, z0, z1), HULL, 'class="hull"')]
-    found = [_box(name + "_a", (middle - a, middle + a, -b + radius, b - radius, z0, z1), HULL, 'class="hull"'),
-             _box(name + "_b", (middle - a + radius, middle + a - radius, -b, b, z0, z1), HULL, 'class="hull"')]
-    for i, (sx, sy) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):
-        found.append(f'<geom name="{name}_c{i}" type="cylinder" class="hull" pos="{middle + sx * (a - radius):.5f} '
-                     f'{sy * (b - radius):.5f} {(z0 + z1) / 2:.5f}" size="{radius:.5f} {(z1 - z0) / 2:.5f}"/>')
-    return found
+        return [_box(name, (middle - a, middle + a, aside - b, aside + b, z0, z1), HULL, 'class="hull"')]
+    if min(a, b) - radius < 1e-6:
+        return [upright(0, middle, aside)]
+    return [_box(name + "_a", (middle - a, middle + a, aside - b + radius, aside + b - radius, z0, z1), HULL, 'class="hull"'),
+            _box(name + "_b", (middle - a + radius, middle + a - radius, aside - b, aside + b, z0, z1), HULL, 'class="hull"'),
+            *(upright(i, middle + sx * (a - radius), aside + sy * (b - radius)) for i, (sx, sy) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))))]
 
 
-def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float, wheel_separation: float) -> str:
+def build_xml(home: Home, geometry: dict, mass_model: dict, wheel_radius: float, wheel_separation: float,
+              carries: Mapping[str, str] = {}) -> str:
     shift = float(geometry["design_to_base_link_x"])
-    kg, centre, inertia = mass_properties(mass_model)
+    kg, centre, inertia = mass_properties(mass_model, carries)
     wheel_kg, caster_kg = 0.39, 0.05
     own = kg - 2 * wheel_kg - 2 * caster_kg
     caster_radius, trail = float(mass_model["casters_mm"][0]) / 2000, float(mass_model["casters_mm"][1]) / 1000
     homes = [_box(f"home_{i}_{k}", box, HOME, ('class="floor" ' + CARPET * part.soft) if part.kind == "floor" else 'class="home"')
              for i, part in enumerate(home.parts) for k, box in enumerate(part.boxes)]
     hull = [g for i, s in enumerate(SLICES) for g in _outline(f"hull_{i}", *s)]
-    for i, (z0, z1, x0, x1, y0, y1) in enumerate(ARMS):
-        hull += [_box(f"arm_{i}_l", (x0, x1, y0, y1, z0, z1), HULL, 'class="hull"'),
-                 _box(f"arm_{i}_r", (x0, x1, -y1, -y0, z0, z1), HULL, 'class="hull"')]
+    hull += [g for side, parts in arm_parts(carries).items() for i, (z0, z1, x0, x1, y0, y1, r) in enumerate(parts)
+             for g in _outline(f"arm_{i}_{side[0]}", z0, z1, (x1 - x0) / 2, (y1 - y0) / 2, r, (x0 + x1) / 2, (y0 + y1) / 2)]
     webs, struts = [], geometry["struts"]
     for name, sign in (("left", 1), ("right", -1)):
         y = sorted((sign * struts["y_inner"], sign * struts["y_outer"]))
@@ -151,11 +167,14 @@ class HomeWorld3D:
     """The robot in the home. Not thread-safe by itself, except ``ray_view``."""
 
     def __init__(self, home: Home, geometry: dict, mass_model: dict, wheel_radius: Optional[float] = None,
-                 wheel_separation: Optional[float] = None, start: Optional[Sequence[float]] = None) -> None:
+                 wheel_separation: Optional[float] = None, start: Optional[Sequence[float]] = None, carries: str = "") -> None:
+        """carries: what the hands hold, as in carried.py."""
+
+        self.carries = carried.parse(carries)
         self.home, self.shift = home, float(geometry["design_to_base_link_x"])
         self.wheel_radius = float(wheel_radius or geometry["drive_wheels"]["radius"])
         self.wheel_separation = float(wheel_separation or geometry["drive_wheels"]["separation"])
-        self.xml = build_xml(home, geometry, mass_model, self.wheel_radius, self.wheel_separation)
+        self.xml = build_xml(home, geometry, mass_model, self.wheel_radius, self.wheel_separation, self.carries)
         self.model = mujoco.MjModel.from_xml_string(self.xml)
         self.data = mujoco.MjData(self.model)
         self.dt = self.model.opt.timestep
@@ -319,7 +338,7 @@ class HomeWorld3D:
         yaw = self.pose[2]
         best, what = math.inf, ""
         parts = [(z0, z1, m - a + r, m + a - r, -b + r, b - r, r) for z0, z1, a, b, r, m in SLICES]
-        parts += [(z0, z1, x0, x1, s * y0 if s > 0 else -y1, s * y1 if s > 0 else -y0, 0.0) for z0, z1, x0, x1, y0, y1 in ARMS for s in (1, -1)]
+        parts += [(z0, z1, x0 + r, x1 - r, y0 + r, y1 - r, r) for both in arm_parts(self.carries).values() for z0, z1, x0, x1, y0, y1, r in both]
         # From the middle of the robot to every box. A part of the shape reaches only so far from the middle: no box is nearer
         # to it than that less the reach, and the nearest at most that plus the reach. Of 1400 boxes a few dozen are left.
         away = np.hypot(np.maximum(np.maximum(solid[:, 0] - x, x - solid[:, 1]), 0.0),

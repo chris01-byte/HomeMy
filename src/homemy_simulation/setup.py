@@ -31,6 +31,7 @@ setup(
             "sim_controller = homemy_simulation.sim_controller_node:main",
             "sim_base = homemy_simulation.sim_base_node:main",
             "sim_l2 = homemy_simulation.sim_l2_node:main",
+            "sim_arms = homemy_simulation.sim_arms_node:main",
         ],
     },
 )

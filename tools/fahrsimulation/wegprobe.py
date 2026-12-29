@@ -35,8 +35,8 @@ if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung 
 from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
-from homemy_motion_gate.protection_core import FootprintGuard, Outline  # noqa: E402
-from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone  # noqa: E402
+from homemy_motion_gate.protection_core import FootprintGuard, Outline, _hull  # noqa: E402
+from homemy_navigation.door_path import DoorPath, Limits, WayBack, seen_by_the_l2_alone  # noqa: E402
 from homemy_navigation.gone import Gone  # noqa: E402
 from homemy_navigation.spin_watch import SpinWatch  # noqa: E402
 from homemy_simulation.home import Home, clear_opening  # noqa: E402
@@ -74,6 +74,8 @@ GANZES_BLATT = 0.15
 ANHALTEN = 0.0
 LASERFEHLER = EDGES, LOST      # wie in der ganzen Simulation: Punkte in der Luft neben Kanten, verlorene Strahlen (--sauberer-laser: keine)
 AUFRAEUMEN = True           # aus mit --alles-bleibt
+TRAEGT = False              # an mit --tragen: vor jedem Arm eine Hand mit Gegenstand, 0,50 bis 0,82 m über dem Boden
+HAND = np.array(GEOMETRIE["carrying_hands"]["outline"])
 WINKEL = -math.pi + np.arange(STRAHLEN) * 2 * math.pi / STRAHLEN
 G = np.abs(np.degrees(WINKEL))
 SICHT = ~(((G > 71.5) & (G < 77.5)) | ((G > 125.5) & (G < 139.5)) | ((G > 156.0) & (G < 161.5)))
@@ -140,6 +142,10 @@ class Wohnung:
             daten["bodies"] += [dict(name="Schuhe", farbe="#6b4a3a", boxes=[[*k, 0.0, 0.10]]) for k in mehr]
             neben, self.nur_l2 = neben + [(*k, False) for k in mehr], np.vstack([self.nur_l2, np.reshape(mehr, (-1, 4))])
         self.fuer_arme = np.array([b[4] for b in neben], dtype=bool)                            # so hoch, dass auch ein Arm daran käme
+        hand = GEOMETRIE["carrying_hands"]
+        auf_handhoehe = [b[:4] for k in daten.get("bodies", []) if k["name"] != "Türklinken" for b in k.get("boxes", [])
+                         if len(b) > 5 and b[5] > hand["z_bottom"] and b[4] < hand["z_top"] and not b[4] <= self.hoehe <= b[5]]
+        self.fuer_haende = np.array(auf_handhoehe).reshape(-1, 4)[:, [0, 2, 1, 3]]
         flaechen = [np.stack(np.meshgrid(np.r_[np.arange(x0, x1, 0.03), x1], np.r_[np.arange(y0, y1, 0.03), y1]), -1).reshape(-1, 2) for x0, x1, y0, y1 in self.nur_l2]
         self.flaechen = np.vstack([np.empty((0, 2)), *flaechen])
         self.klinken = np.array([b[:4] for k in daten.get("bodies", []) if k["name"] == "Türklinken" for b in k["boxes"]]).reshape(-1, 4)
@@ -513,10 +519,12 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     u, arme = GEOMETRIE["base_outline"], GEOMETRIE["hanging_arms"]
     abstand = abstand or TOR["protection_margin_m"]
     schutz = FootprintGuard(Outline(u["x_min"], u["x_max"], u["y_half"], u["corner_radius"],
-                                    (arme["x_min"], arme["x_max"], arme["y_outer"])), abstand,
+                                    (arme["x_min"], arme["x_max"], arme["y_outer"]), tuple(map(tuple, HAND)) if TRAEGT else ()), abstand,
                             TOR["protection_horizon_s"], min_lookahead_m=TOR["protection_min_lookahead_m"],
                             min_points=TOR["protection_min_points"])
-    umriss, fein, sockel = rand(UMRISS, 0.015), rand(UMRISS, 0.01), sockelrand(0.015)
+    huelle = np.array(_hull(np.vstack([UMRISS, HAND, HAND * (1, -1)]))) if TRAEGT else UMRISS         # so kennt ihn der Regler (door_path_node)
+    umriss, fein, sockel = rand(UMRISS, 0.015), rand(huelle, 0.01), sockelrand(0.015)
+    haende = np.vstack([rand(HAND, 0.015), rand(HAND * (1, -1), 0.015)]) if TRAEGT else None
     arm = rand(np.array([[arme["x_min"], arme["y_outer"]], [arme["x_max"], arme["y_outer"]], [arme["x_max"], -arme["y_outer"]],
                          [arme["x_min"], -arme["y_outer"]]]), 0.015)
     zelle = NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"]
@@ -525,12 +533,13 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     unruhe, wandern = wandern_mal * np.array([0.010, 0.010, math.radians(0.25)]), np.zeros(3)      # die Ortung wandert in 10 s um gut 1 cm
     for _ in range(50):                                                 # nicht näher als 5 cm an etwas: dorthin fährt er selbst nie
         x, y, g = von[0] + streuen * rng.uniform(-0.12, 0.12), von[1] + streuen * rng.uniform(-0.12, 0.12), von[2] + streuen * rng.uniform(-0.3, 0.3)
-        if wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05:
+        if (wohnung.abstand(lagen(np.vstack([umriss, arm]), x, y, g)) > 0.05
+                and not (TRAEGT and min(wohnung.abstand(p := lagen(haende, x, y, g)), wohnung.abstand(p, wohnung.fuer_haende) if len(wohnung.fuer_haende) else 9.0) < 0.05)):
             break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
     regel, zurueck, raeder, waechter = None, WayBack(), SpinWatch(), Governor() if len(wohnung.klinkenpunkte) else None
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
-        regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2)
+        regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2, Limits(hands=TRAEGT))
         regel.with_l2 = len(wohnung.klinkenpunkte) > 0
     v = w = 0.0
     kleinster, klemmen, spur, t = 9.0, [], [], 0.0
@@ -731,6 +740,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         fehler -= np.array([-quer * math.sin(g + verzug.dreh), quer * math.cos(g + verzug.dreh), dg])
             if int(round(t / SCHRITT)) % 4 == 0:
                 kleinster = min(kleinster, wohnung.abstand(lagen(umriss, x, y, g)))
+                if TRAEGT:
+                    dort = lagen(haende, x, y, g)
+                    kleinster = min(kleinster, wohnung.abstand(dort), wohnung.abstand(dort, wohnung.fuer_haende) if len(wohnung.fuer_haende) else 9.0)
                 if len(wohnung.klinken):
                     kleinster = min(kleinster, wohnung.abstand(lagen(arm, x, y, g), wohnung.klinken[:, [0, 2, 1, 3]]))
                 for teil, welche in ((sockel, slice(None)), (arm, wohnung.fuer_arme)):
@@ -829,11 +841,12 @@ if __name__ == "__main__":
     a.add_argument("--physik", action="store_true", help="mit Reifen, Stützrollen und Schwellen; braucht MuJoCo")
     a.add_argument("--rollen", type=lambda s: [float(v) for v in s.split(",")],
                    help="mit --physik: Durchmesser und Nachlauf der Stützrollen in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
+    a.add_argument("--tragen", action="store_true", help="vor jedem Arm eine Hand mit Gegenstand (docs/decisions/2026-12-29-carrying-pose.md)")
     a.add_argument("--ohne-tuerweg", action="store_true")
     a.add_argument("--ausfuehrlich", action="store_true")
     a.add_argument("--teil", type=int, help=argparse.SUPPRESS)
     args = a.parse_args()
-    KASTEN, ANHALTEN, AUFRAEUMEN = args.kasten, args.anhalten, not args.alles_bleibt
+    KASTEN, ANHALTEN, AUFRAEUMEN, TRAEGT = args.kasten, args.anhalten, not args.alles_bleibt, args.tragen
     LASERFEHLER = (0.0, 0.0) if args.sauberer_laser else LASERFEHLER
     if args.teil is not None:
         start = [float(v) for v in args.von.split(",")] if args.von else None

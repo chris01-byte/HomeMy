@@ -42,6 +42,8 @@ GATE = {
     "estop_pressed": "Not-Halt gedrückt",
     "localization_not_ready": "er weiß nicht sicher, wo er ist",
     "pmu_not_enabled": "die PMU hat die Motoren nicht freigegeben",
+    "arms_silent": "von einem Arm kommt keine Meldung",
+    "arm_reaches_out": "ein Arm steht zu weit draußen",
 }
 ORDERS = {
     None: "möglich",

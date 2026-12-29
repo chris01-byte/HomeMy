@@ -32,16 +32,19 @@ import json
 import math
 import signal
 import threading
+import time
+from dataclasses import replace
 from typing import Optional
 
 import numpy as np
 import rclpy
 from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import Point32, Polygon, PoseStamped
 from map_msgs.msg import OccupancyGridUpdate
 from nav2_msgs.action import ComputePathToPose, SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionClient, ActionServer
+from rclpy.clock import Clock, ClockType
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.experimental import EventsExecutor
@@ -58,6 +61,10 @@ from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 OCCUPIED = 65
+# The outline for Nav2, m from the axle, left side from the front to the rear: as in config/nav2.yaml while both arms hang, and the hull with
+# a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
+REAR = ((-0.1396, 0.31), (-0.2613, 0.2207), (-0.283, 0.1883), (-0.2906, 0.15))
+OUTLINES = {False: ((0.1094, 0.15), (0.1018, 0.1883), (0.0801, 0.2207), (-0.0416, 0.31), *REAR), True: ((0.214, 0.250), (0.182, 0.293), (0.135, 0.311), *REAR)}
 HELD_FOR = 3.0          # s after the data are back: the stop latch needs 2.5 s to open. When they come and go it changes ten times a second
 OCCUPIED_WITHIN = 0.26  # m from the axle to the middle of an occupied cell: robot_radius of the global costmap, no way begins there
 PERHAPS_WITHIN = 0.30   # and here it may be so: the robot stands anywhere in its cell, and its position is a little off
@@ -218,8 +225,13 @@ class DoorPathNode(Node):
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
+        self.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", self._on_hands, LATCHED)
         self.create_subscription(Header, "/homemy/localization/moved", self._on_moved, 10)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
+        # The controller of Nav2 looks ahead with the outline of its costmap. That one forgets it when Nav2 starts again.
+        self.outline_pub = self.create_publisher(Polygon, "/local_costmap/footprint", 1)
+        self.hands, self.tell_until = False, 0.0            # one of them carries something, ahead of its arm
+        self.create_timer(2.0, self._tell_the_costmap, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
@@ -285,6 +297,19 @@ class DoorPathNode(Node):
         step = max(1, len(message.ranges) // 540)
         ranges = np.asarray(message.ranges, dtype=float)[::step]
         return message.angle_min + np.arange(len(ranges)) * step * message.angle_increment, np.where(np.isfinite(ranges), ranges, np.nan)
+
+    def _on_hands(self, message: Bool) -> None:
+        if message.data != self.hands:
+            self.hands, self.tell_until = message.data, time.monotonic() + 10.0
+            self._tell_the_costmap()
+            self.get_logger().info("A hand carries something: the robot is longer in front of its arms." if self.hands else "Both arms hang.")
+
+    def _tell_the_costmap(self) -> None:
+        """While both arms hang, Nav2 has the right outline from its own file, also after a crash."""
+
+        if self.hands or time.monotonic() < self.tell_until:
+            half = OUTLINES[self.hands]
+            self.outline_pub.publish(Polygon(points=[Point32(x=x, y=y) for x, y in (*half, *((x, -y) for x, y in half[::-1]))]))
 
     def _on_ready(self, message: Bool) -> None:
         lost, self.position_known = self.position_known and not message.data, message.data
@@ -404,6 +429,8 @@ class DoorPathNode(Node):
             raise LookupError(f"no map in the frame of the path ({frame})")
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
+        if self.doors.limits.hands != self.hands:
+            self.doors.limits = replace(self.doors.limits, hands=self.hands)
         robot = self._put_right(frame)
         scan = self.scan
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
@@ -578,6 +605,8 @@ class DoorPathNode(Node):
             return None
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
+        if self.doors.limits.hands != self.hands:
+            self.doors.limits = replace(self.doors.limits, hands=self.hands)
         robot = self._put_right(frame)
         away = lambda p: np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).min(initial=math.inf)         # noqa: E731
         nearest = away(self.doors.walls)

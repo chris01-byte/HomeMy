@@ -1,6 +1,7 @@
 """The node around door_path: map, scan, and position in, the driven path out; in any doubt the planner's path."""
 
 import asyncio
+import contextlib
 import json
 import math
 import os
@@ -23,7 +24,7 @@ from map_msgs.msg import OccupancyGridUpdate                          # noqa: E4
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
-from std_msgs.msg import Header, String  # noqa: E402
+from std_msgs.msg import Bool, Header, String  # noqa: E402
 
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import OCCUPIED_WITHIN, PERHAPS_WITHIN, DoorPathNode              # noqa: E402
@@ -903,3 +904,25 @@ def test_nothing_waits_for_good_when_python_tidies_the_old_node_away(tmp_path):
     done = subprocess.run([sys.executable, str(script)], env=dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, sys.path))),
                           timeout=60, capture_output=True, text=True)
     assert done.stdout == "it goes on\n", done.stderr
+
+
+def test_a_hand_that_carries_changes_the_outline_everywhere(node):
+    """The motion gate says so once; Nav2 forgets it when it starts again."""
+
+    told = []
+    node.outline_pub = type("Costmap", (), {"publish": staticmethod(told.append)})()
+    node._tell_the_costmap()
+    assert not told                                             # while both arms hang, its own file is right
+    node._on_hands(Bool(data=True))
+    node._on_hands(Bool(data=True))
+    node._tell_the_costmap()
+    assert len(told) == 2 and max(p.x for p in told[-1].points) == pytest.approx(0.214)
+    assert sorted((round(p.x, 4), round(p.y, 4)) for p in told[-1].points) == sorted((round(p.x, 4), round(-p.y, 4)) for p in told[-1].points)
+
+    node.map = grid()
+    node._on_scan(scan(node, 0.0, 1.0))
+    with contextlib.suppress(Exception):                        # nobody says here where the robot is
+        node._fit(planned())
+    assert node.doors.limits.hands
+    node._on_hands(Bool(data=False))
+    assert max(p.x for p in told[-1].points) == pytest.approx(0.1094)

@@ -50,6 +50,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable, Container, Dict, Generic, List, Optional, Tuple, TypeVar
 
+from homemy_motion_gate.arms_core import HANGING, REACHING_OUT
+
 T = TypeVar("T")
 
 MODE_OFF = "off"
@@ -106,6 +108,8 @@ class GateConfig:
     with_controller_link: bool = False
     with_pmu: bool = False
     pmu_timeout_s: float = 1.0
+    with_arms: bool = False
+    arms_timeout_s: float = 0.5
 
     def __post_init__(self) -> None:
         for name in (
@@ -121,6 +125,7 @@ class GateConfig:
             "door_path_timeout_s",
             "drive_timeout_s",
             "pmu_timeout_s",
+            "arms_timeout_s",
         ):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0):
@@ -147,6 +152,7 @@ class GateInputs:
     drive_cannot_stop: bool = False     # a motor may go on turning, because it does not answer the stop
     pmu_enabled: Optional[Stamped[bool]] = None
     scan_received_at: Optional[float] = None
+    arms: Dict[str, Optional[Stamped[str]]] = field(default_factory=dict)       # arm -> its pose as in arms_core, None: never heard
 
 
 @dataclass(frozen=True)
@@ -267,15 +273,27 @@ def precondition_reasons(
     elif mode == MODE_MISSION:
         # In front of an open cupboard the scan may fit so little that nobody trusts the position. The robot could not even go back then
         # (found by the L2 session, simulation, 2026-12-27).
-        if not (fresh(inputs.localization_ready, now, config.localization_timeout_s) and inputs.localization_ready.value
-                or fresh(inputs.steers_by_edge, now, config.steers_by_edge_timeout_s) and inputs.steers_by_edge.value):
+        by_edge = fresh(inputs.steers_by_edge, now, config.steers_by_edge_timeout_s) and inputs.steers_by_edge.value
+        if not (fresh(inputs.localization_ready, now, config.localization_timeout_s) and inputs.localization_ready.value or by_edge):
             reasons.append("localization_not_ready")
+        if config.with_arms:
+            poses = [pose.value if fresh(pose, now, config.arms_timeout_s) else None for pose in inputs.arms.values()]
+            if not poses or None in poses:
+                reasons.append("arms_silent")
+            elif REACHING_OUT in poses and not by_edge:
+                reasons.append("arm_reaches_out")
         leads = inputs.door_path_leads
         if leads is not None and leads.value and not fresh(leads, now, config.door_path_timeout_s):
             reasons.append("door_path_silent")
         if not fresh(inputs.nav_command, now, config.command_timeout_s):
             reasons.append("command_stale")
     return reasons
+
+
+def hands_ahead(inputs: GateInputs, now: float, config: GateConfig) -> bool:
+    """Whoever looks for room has to count hands ahead of the arms: one carries something, or nobody knows that both arms hang."""
+
+    return config.with_arms and any(not fresh(pose, now, config.arms_timeout_s) or pose.value != HANGING for pose in inputs.arms.values())
 
 
 def finite_command(command: Tuple[float, float]) -> bool:
