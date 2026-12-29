@@ -21,7 +21,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, label
 from scipy.spatial import cKDTree
 
-from homemy_navigation.way_off import CARRYING, CARRYING_PARTS, CARRYING_STARTS, EDGE, KEEPS, PARTS, STARTS, ZONE, ZONE_R
+from homemy_navigation.way_off import ARMS, BASE, CARRYING, CARRYING_PARTS, CARRYING_STARTS, EDGE, KEEPS, PARTS, STARTS, SWEEP, ZONE, ZONE_R
 
 AHEAD = 1.2                             # m of the path that have to fit; further on the rules for doors and low things are still measuring
 FITS_FOR = 0.30                         # m: so long it must fit again where the search ends
@@ -32,8 +32,9 @@ CELL, FINE = 0.01, 0.005                # m: places of the robot, and of the thi
 HELD = ZONE_R + 0.003                   # the stop zone of the L2 begins there (way_off.Room.held)
 INSIDE = np.array([(x, y) for x in (-0.22, -0.13, -0.04, 0.04) for y in (-0.15, -0.05, 0.05, 0.15)])     # no pole may stand under the robot
 NEAR = 0.15                             # m from the robot: there it may stand closer to something than it should, and has to get away
-ENOUGH = 0.034                          # m: with so much room a path of the other rules stays as it is
-TIGHT = 0.032                           # m, instead of KEEPS where nothing else leads on: the motion gate stops the robot at 0.030
+ENOUGH = 0.038                          # m: with so much room a path of the other rules stays as it is
+TIGHT = 0.038                           # m, instead of KEEPS where nothing else leads on. The motion gate stops the robot at 0.030, and a point beside
+                                        # an arm is off by 0.0055: with 0.035 every fifth scan lets it pass, five in a row must, and it stood there for good
 ARM_PARTS = (0, 4)                      # of the outline (way_off.PARTS)
 UNIT = 0.017                            # m: price 1, as is a turn by one direction on the spot
 AT_ONCE = 8                             # prices that the search takes together
@@ -58,7 +59,7 @@ class Things:
 
     def __init__(self, points: np.ndarray, hands: bool = False) -> None:
         self.points = np.asarray(points, dtype=float).reshape(-1, 2)
-        self.edge, self.starts = (CARRYING, CARRYING_STARTS) if hands else (EDGE, STARTS)
+        self.edge, self.starts, self.hands = (CARRYING, CARRYING_STARTS, True) if hands else (EDGE, STARTS, False)
         self.tree = cKDTree(self.points) if len(self.points) else None
 
     def at(self, poses: np.ndarray, shape: np.ndarray) -> np.ndarray:
@@ -74,6 +75,23 @@ class Things:
         """The room of each part of the outline (columns) in every pose (rows)."""
 
         return np.minimum.reduceat(self.at(poses, self.edge), self.starts, axis=1)
+
+    def struck(self, poses: np.ndarray, by: float = 0.01) -> np.ndarray:
+        """Does something lie further than that inside the outline there? ``parts`` only knows how far it is from the edge, on whichever side."""
+
+        poses, found = np.asarray(poses, dtype=float), np.zeros(len(poses), dtype=bool)
+        if self.tree is None:
+            return found
+        for k, near in enumerate(self.tree.query_ball_point(poses[:, :2], SWEEP + 0.02)):
+            if not near:
+                continue
+            c, s, to = math.cos(poses[k, 2]), math.sin(poses[k, 2]), self.points[near] - poses[k, :2]
+            x, y = to[:, 0] * c + to[:, 1] * s, np.abs(to[:, 1] * c - to[:, 0] * s)
+            base = np.hypot(x - np.clip(x, *BASE[:2]), np.maximum(y - BASE[2], 0.0)) < BASE[3] - by
+            arm = (x > ARMS[0] + by) & (x < ARMS[1] - by) & (y < ARMS[2] - by)
+            hand = self.hands & (x > ARMS[1]) & (x < 0.182 - by) & (y > 0.178 + by) & (y < 0.300 - by)
+            found[k] = (base | arm | hand).any()
+        return found
 
     def good(self, poses: np.ndarray, least: np.ndarray, held: float = HELD) -> np.ndarray:
         """Every part keeps its room there, the L2 does not hold the robot, and nothing stands under it."""

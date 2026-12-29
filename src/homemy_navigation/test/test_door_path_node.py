@@ -764,7 +764,7 @@ def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_ba
     search for the true outline finds no way out forwards."""
 
     monkeypatch.setattr(door_path, "way_through", lambda *what: door_path.Ahead(fits=True))
-    monkeypatch.setattr(door_path.DoorPath, "free_on", lambda self, poses, in_a_door: True)       # so near to a wall it would not turn back either
+    monkeypatch.setattr(door_path.DoorPath, "free_on", lambda *what: True)       # so near to a wall it would not turn back either
     clock = [100.0]
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid()

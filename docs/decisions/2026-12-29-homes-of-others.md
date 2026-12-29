@@ -19,9 +19,12 @@ What held it, in the order of how often:
 
 ## Decision
 
-**The true outline has the last word** (`homemy_navigation/true_shape.py`). After all other rules `door_path` checks whether the outline fits on the next 1.2 m of the path, with 3.4 cm to spare, against everything that both LiDARs show, and against the handles that must be on every open leaf. If not, it searches a way of its own over places and directions: forwards, in curves of 1 m and more, and turning on the spot, up to where the path fits again. It prefers room, keeps 4.2 cm, and goes down to 3.2 cm only where nothing else leads on. On such a way it stays while that is free.
+**The true outline has the last word** (`homemy_navigation/true_shape.py`). After all other rules `door_path` checks whether the outline fits on the next 1.2 m of the path, with 3.8 cm to spare, against everything that both LiDARs show, and against the handles that must be on every open leaf. If not, it searches a way of its own over places and directions: forwards, in curves of 1 m and more, and turning on the spot, up to where the path fits again. It prefers room, keeps 4.2 cm, and goes down to 3.2 cm only where nothing else leads on. On such a way it stays while that is free.
 
 - Measured lines through doors keep their own, smaller margins, but only while the outline finds on them what the width of the door promises.
+- **Where the LiDAR cannot look, the walls of the map stand.** An open leaf hid the wall behind it, and the way led round the leaf and through that wall. In the 100 own homes 10 of 596 drives failed for that and for the next point, 2 before.
+- A handle that is only supposed on the leaf of a measured door does not count against its line: the robot waits there until the L2 has looked.
+- Between the posts the rule for doors leads the robot past the handles that it has measured. If it knows of none, the outline is asked there as well: a leaf stood open at a slant behind the door, and the line led into the corner between the leaf and its handle.
 - **Where nothing leads through, it does not try.** After three searches the place counts as closed, like the narrow places that it leaves alone. Whoever plans finds another way, or says that there is none.
 - **It goes back only where the outline has room for that**, the turn at the beginning included. Outside doors nobody had asked.
 
@@ -49,7 +52,11 @@ no room: "went back 0 cm", until the order ended. Still 30 cm at most on its own
 **What only the L2 has shown counts for as long as the L2 cannot look there again** (`seen_before.py`, at most five minutes). HomeMY had stood in a
 doorway for more than the 60 s for which the filter of the L2 remembers. Askew after a turn on the threshold it went back, came round, left its way
 by 14 cm, and an arm touched the top of a hall table. The small LiDAR saw one thin leg there. Now it works out where the controller will take it on
-its way back, in doorways as well, and goes only where there is room beside such things.
+its way back, in doorways as well, and goes only where there is room beside such things, or where it was just as close to them when it came.
+
+**With less than 3.8 cm beside an arm there is no way.** The motion gate stops at 3 cm, one point of the LiDAR beside an arm is off by 5.5 mm, and
+it needs five scans in a row without two such points. With 3.5 cm one scan in five passes, so practically never five. Ways with 3.2 cm were planned
+all the same: the robot stood in front of one for 90 s and knew no other. Now it goes back or takes another way at once.
 
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
 
