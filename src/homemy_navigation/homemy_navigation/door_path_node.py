@@ -33,6 +33,7 @@ import math
 import signal
 import threading
 import time
+from collections import deque
 from dataclasses import replace
 from typing import Optional
 
@@ -56,8 +57,9 @@ from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_navigation.another_way import Floor
+from homemy_navigation.calm_scan import calm
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, seen_by_the_l2_alone
-from homemy_navigation.localization_core import yaw_from_quaternion
+from homemy_navigation.localization_core import step_from, yaw_from_quaternion
 from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -75,8 +77,10 @@ SOMEBODY = 20.0         # s: so long it may be a person who stands in front of i
 FOLLOW, EXACT, THROUGH, OVER, BACK = "FollowPath", "Door", "Through", "Over", "Back"      # controllers in nav2.yaml
 
 
-def scan_points(message: LaserScan, max_range: float) -> np.ndarray:
-    ranges = np.asarray(message.ranges, dtype=float)
+def scan_points(message: LaserScan, max_range: float, ranges: Optional[np.ndarray] = None) -> np.ndarray:
+    """ranges: in place of those of the message."""
+
+    ranges = np.asarray(message.ranges, dtype=float) if ranges is None else ranges
     angles = message.angle_min + np.arange(len(ranges)) * message.angle_increment
     valid = np.isfinite(ranges) & (ranges > max(message.range_min, 0.05)) & (ranges < min(message.range_max, max_range))
     return np.stack((ranges[valid] * np.cos(angles[valid]), ranges[valid] * np.sin(angles[valid])), axis=1)
@@ -231,6 +235,7 @@ class DoorPathNode(Node):
         self.map: Optional[OccupancyGrid] = None
         self.update: Optional[OccupancyGridUpdate] = None       # of the map: what is not there any more
         self.scan: Optional[LaserScan] = None
+        self.scans: deque = deque(maxlen=8)
         self.cloud: Optional[PointCloud2] = None
         self.height = float(value("robot_height_m"))
         self.doors: Optional[DoorPath] = None
@@ -306,6 +311,7 @@ class DoorPathNode(Node):
 
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
+        self.scans.append(message)
         if self.at is None:
             return
         if self.lidar_x is None:
@@ -439,6 +445,27 @@ class DoorPathNode(Node):
         self.doors.look_near(robot, points, scan)
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
+    def _calm(self, scan: LaserScan) -> np.ndarray:
+        """Its ranges, averaged with the scans of the last second (calm_scan.py). The wheels tell where the LiDAR was then."""
+
+        stamp, frame, before = Time.from_msg(scan.header.stamp), scan.header.frame_id, []
+        ranges = lambda message: np.where((r := np.asarray(message.ranges, dtype=float)) < 25.0, r, np.nan)     # noqa: E731
+
+        def seen_from(at: Time) -> tuple:
+            try:
+                return self._pose(self.odom_frame, frame, at)
+            except TransformException:                  # it is a little newer than the last odometry
+                return self._pose(self.odom_frame, frame, Time())
+
+        for old in list(self.scans):
+            age = (stamp - Time.from_msg(old.header.stamp)).nanoseconds * 1e-9
+            if not 0.0 < age <= 1.0 or (old.angle_min, old.angle_increment, len(old.ranges)) != (scan.angle_min, scan.angle_increment, len(scan.ranges)):
+                continue
+            then = step_from(seen_from(stamp), seen_from(Time.from_msg(old.header.stamp)))
+            if math.hypot(*then[:2]) < 0.12 and abs(math.remainder(then[2], 2.0 * math.pi)) < 0.25:
+                before.append((then, ranges(old)))
+        return calm(ranges(scan), before, scan.angle_min, scan.angle_increment)
+
     def _sensor(self, header: Header) -> tuple:
         """Where on the map a sensor was when it measured."""
 
@@ -478,7 +505,7 @@ class DoorPathNode(Node):
         scan = self.scan
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
             raise LookupError("no fresh scan")
-        points = moved(scan_points(scan, self.scan_range), *self._sensor(scan.header))
+        points = moved(scan_points(scan, self.scan_range, self._calm(scan)), *self._sensor(scan.header))
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
         self.doors.set_path(planned, robot, points)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)

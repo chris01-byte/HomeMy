@@ -185,6 +185,10 @@ def test_closer_than_3_cm_only_if_it_is_allowed_and_only_at_the_sides_of_its_arm
             between = int((doors.way[:, 0] > 1.2).argmax())
             assert doors.margin_to_tell(tuple(doors.way[between])) == told
             assert doors.margin_to_tell(tuple(doors.way[between] + (0.0, 0.06, 0.0))) == 0.03          # not on its way
+            assert np.abs(doors.way[(doors.way[:, 0] > 1.0) & (doors.way[:, 0] < 1.7), 1]).max() < 0.006         # in the middle
+            way, doors.way = doors.way, None
+            assert doors.margin_to_tell(tuple(way[between])) == 0.01                                 # also when it has just lost it there
+            doors.way = way
             others = np.setdiff1d(np.arange(8), (0, 4))
             assert Things(points).parts(doors.way)[1:, others].min() >= TIGHT                        # ahead and behind as ever
 

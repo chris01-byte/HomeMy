@@ -31,6 +31,13 @@ What held it, in the order of how often:
 
 **What has gone is told to those who plan in a rearranged home, too.** So far only while 80 % of the scan fitted, and where most things had been moved that was never so: old furniture went on barring the way on the map.
 
+**The scan is averaged over the last eight** (0.8 s, `calm_scan.py`) before the outline is laid on it. One scan measures a spot to about a
+centimetre; in a gap with 3.5 cm beside each arm the way was there in one second and gone in the next, and the robot turned to and fro. Where
+somebody moves nothing is averaged. The motion gate still looks at every single scan.
+
+**Points of the L2 close to the robot count when two of the last three clouds show them.** Beside a post single clouds had points between the post
+and the arm, or on the arm itself, each time somewhere else, and each of them ended the way through the gap.
+
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
 
 ## Evidence

@@ -75,12 +75,12 @@ class Things:
 
         return np.minimum.reduceat(self.at(poses, self.edge), self.starts, axis=1)
 
-    def good(self, poses: np.ndarray, least: np.ndarray) -> np.ndarray:
+    def good(self, poses: np.ndarray, least: np.ndarray, held: float = HELD) -> np.ndarray:
         """Every part keeps its room there, the L2 does not hold the robot, and nothing stands under it."""
 
         fine = (self.parts(poses) >= least).all(axis=1)
         those = np.flatnonzero(fine)
-        fine[those] = (self.at(poses[those], ZONE) >= HELD).all(axis=1) & (self.at(poses[those], INSIDE) >= 0.02).all(axis=1)
+        fine[those] = (self.at(poses[those], ZONE) >= held).all(axis=1) & (self.at(poses[those], INSIDE) >= 0.02).all(axis=1)
         return fine
 
 
@@ -183,7 +183,8 @@ def _price(least: int) -> np.ndarray:
     mm = np.arange(256, dtype=float)
     more = np.maximum(mm - 1000.0 * KEEPS, 0.0)
     price = np.rint(1.0 + 12.0 * np.exp(-more / 15.0) + 2.0 * np.exp(-more / 50.0)).astype(int)
-    price[mm < round(1000.0 * KEEPS)] = 60
+    tight = mm < round(1000.0 * KEEPS)
+    price[tight] = 60 + 5 * (round(1000.0 * KEEPS) - mm[tight]).astype(int)                     # and there in the middle
     price[mm < least] = 0
     return price
 
