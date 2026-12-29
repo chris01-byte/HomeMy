@@ -228,7 +228,7 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
 
 def before_a_round_table():
     """(robot, place of the object, how it stands). 1 m wide, the object 12 cm behind its edge and 25 degrees beside the way there."""
-    world, (x, y) = round_table(0.0, 0.5) + room(4.0), (0.5 - 0.38 * math.cos(0.44), 0.38 * math.sin(0.44))
+    world, (x, y) = round_table(0.0, 0.5) + room(4.0, ceiling=True), (0.5 - 0.38 * math.cos(0.44), 0.38 * math.sin(0.44))
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
     robot.y = y + 0.31 - 0.15                           # 15 cm beside the line that goes straight along x
     robot.believed = robot.x, robot.y, robot.yaw
@@ -347,12 +347,12 @@ def test_the_position_may_come_after_the_frame_of_the_place(caller):
 
 @pytest.fixture
 def arm(monkeypatch):
-    """A stand-in for the arm's package. arm(None): it is there, but broken."""
-    def bind(bester):
+    """A stand-in for the arm's package. arm(None): it is there, but broken. Without abstellen it is an older one."""
+    def bind(bester, **abstellen):
         def broken(*_):
             raise FileNotFoundError("standplatz.yaml")
 
-        rule = types.SimpleNamespace(bester=bester or broken, spielraum=lambda *_: 0.05)
+        rule = types.SimpleNamespace(bester=bester or broken, spielraum=lambda *_: 0.05, **abstellen)
         for name, module in (("roboterarm_planning", types.ModuleType("roboterarm_planning")), ("roboterarm_planning.standplatz", rule)):
             monkeypatch.setitem(sys.modules, name, module)
     return bind
@@ -374,6 +374,48 @@ def test_asks_the_arm_where_to_stand_and_says_what_it_cannot_reach(caller, arm):
     assert "40 cm behind the edge" in result.error_msg
 
 
+def puts_down(height):
+    """As roboterarm_planning/standplatz.py: from so many m before the edge, so many m behind it."""
+    return (0.42, (0.05, 0.14)) if 0.60 <= height <= 0.95 else None
+
+
+@pytest.mark.parametrize("dock_type, side", [("rechts abstellen", -1), ("links abstellen", 1)])
+def test_asks_the_arm_from_where_it_puts_something_down(caller, arm, dock_type, side):
+    arm(lambda *_: 0.28, abstellen=puts_down)
+    c = caller()
+    c.ask(dock_type=dock_type, z=0.56)              # the height is known to 5 cm, and the arm puts things down from 0.60 m on
+    c.spin(lambda: c.node.run)
+    run = c.node.run
+    assert run.puts_down and run.side == side and (run.rule(0.75, 0.10), run.rule(0.75, 0.20), run.rule(0.57, 0.10)) == (0.42, None, None)
+    assert c.node.finder.height == pytest.approx(0.60)
+
+
+@pytest.mark.parametrize("rule, z, code, why", [
+    (dict(abstellen=puts_down), 0.50, table_node.NO_EDGE, "0.50 m high, the arm works from 0.60 to 0.93 m"), ({}, 0.75, table_node.NOT_VALID, "too old")])
+def test_says_at_once_that_nothing_can_be_put_down(caller, arm, rule, z, code, why):
+    """With an older package of the arm it goes on driving to where the arm takes something."""
+    arm(lambda *_: 0.28, **rule)
+    c = caller()
+    status, result = c.result(c.ask(z=z, dock_type="links abstellen"))
+    assert (status, result.error_code) == (GoalStatus.STATUS_ABORTED, code) and why in result.error_msg
+    c.ask(z=0.75, dock_type="links")
+    c.spin(lambda: c.node.run)
+    assert not c.node.run.puts_down and c.node.run.rule(0.75, 0.10) == 0.28
+
+
+def test_puts_something_down_from_further_away_through_the_whole_protection(caller, monkeypatch, arm):
+    arm(lambda *_: 0.28, abstellen=puts_down)
+    c, world = caller(), table(0.0) + room(4.0, ceiling=True)
+    robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 60, x=0.10, y=-0.31, dock_type="rechts abstellen")
+    assert (status, result.success, result.error_code) == (GoalStatus.STATUS_SUCCEEDED, True, 0), result.error_msg
+    assert -robot.x == pytest.approx(0.42, abs=0.02) and robot.y == pytest.approx(0.0, abs=0.06) and not robot.latch.closed
+    c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
+    assert c.surfaces[-1].pose.position.z == pytest.approx(0.75, abs=0.004)
+
+
 @pytest.mark.parametrize("installed", [False, True])
 def test_without_the_rule_of_the_arm_it_does_what_it_did_before(caller, arm, monkeypatch, installed):
     if installed:
@@ -381,7 +423,7 @@ def test_without_the_rule_of_the_arm_it_does_what_it_did_before(caller, arm, mon
     else:
         monkeypatch.setitem(sys.modules, "roboterarm_planning", None)
     c = caller()
-    assert c.node.rule is None
+    assert c.node.rule is None and c.node.rule_to_put_down is None
     c.ask()
     c.spin(lambda: c.node.run)
     assert c.node.run.stand == 0.28
@@ -587,7 +629,7 @@ def test_gives_way_to_somebody_else_but_not_to_zeros(caller):
 
 
 @pytest.mark.parametrize("wrong, why", [
-    (dict(dock_type="mitte"), "dock_type"), (dict(use_dock_id=True), "use_dock_id"), (dict(frame=""), "frame"), (dict(x=math.nan), "finite")])
+    (dict(dock_type="mitte"), "dock_type"), (dict(dock_type=" abstellen"), "dock_type"), (dict(use_dock_id=True), "use_dock_id"), (dict(frame=""), "frame"), (dict(x=math.nan), "finite")])
 def test_says_what_is_wrong_with_a_goal(caller, wrong, why):
     c = caller()
     status, result = c.result(c.ask(**wrong))

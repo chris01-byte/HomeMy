@@ -198,7 +198,9 @@ def jemand_daneben(f):
 
 def arm_fragt(f):
     """Stimmt, was der Arm über Kante und Platz erfährt?"""
-    kante, platz = hoere(f, PoseWithCovarianceStamped, "/l2/table_edge").pose.pose.position, hoere(f, PolygonStamped, "/l2/table_space").polygon.points
+    lage, platz = hoere(f, PoseWithCovarianceStamped, "/l2/table_edge").pose.pose, hoere(f, PolygonStamped, "/l2/table_space").polygon.points
+    kante = lage.position
+    kante.x += kante.y * math.tan(2 * math.atan2(lage.orientation.z, lage.orientation.w))       # so rechnet der Arm: auf der Mittellinie des Roboters
     links, rechts, tuer, ab = max(p.y for p in platz), -min(p.y for p in platz), MITTE + TUER - f.rek.zustand["x"], vor_der_kante(f)[0]
     f.rek.ereignis(f"Der Arm hört: Kante {100 * kante.x:.1f} cm, Boden {kante.z:.3f} m, frei bis {100 * links:.0f} cm links und {100 * rechts:.0f} cm rechts. "
                    f"Wahr: {100 * ab:.1f} cm, {BODEN:.3f} m, rechts die Tür bei {100 * tuer:.0f} cm.")

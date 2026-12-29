@@ -108,9 +108,9 @@ def outline_at(boxes, height, step=0.01):
     return np.vstack(found) if found else np.empty((0, 2))
 
 
-def room(front=2.5, side=2.0, back=2.0, height=2.5):
-    """Four walls around the robot."""
+def room(front=2.5, side=2.0, back=2.0, height=2.5, ceiling=False):
+    """Four walls around the robot. Without a ceiling the rays upwards never return, and nobody knows what they have passed."""
     return [((front, -side, 0), (front + 0.1, side, height)),
             ((-back - 0.1, -side, 0), (-back, side, height)),
             ((-back, side, 0), (front, side + 0.1, height)),
-            ((-back, -side - 0.1, 0), (front, -side, height))]
+            ((-back, -side - 0.1, 0), (front, -side, height))] + [((-back, -side, height), (front, side, height + 0.1))] * ceiling

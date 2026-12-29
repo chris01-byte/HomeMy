@@ -34,9 +34,10 @@ PLACES = []                                         # locks of the last places t
 
 def free_udp_ports(n):
     """n consecutive free UDP ports starting at an even port (simulator uses port and port + 2). A lock file keeps other test
-    processes off them: two had found the same ports free and then talked to each other's simulator (2026-12-26)."""
+    processes off them: two had found the same ports free and then talked to each other's simulator (2026-12-26). Below 7400, see
+    own_place in homemy_pmu_bridge/test/chain_support.py."""
     first = os.getpid() % 90
-    for base in (47100 + (first + i) % 90 * 10 for i in range(90)):
+    for base in (5800 + (first + i) % 90 * 10 for i in range(90)):
         lock, socks = open(Path(tempfile.gettempdir()) / f"homemy_udp_{base}", "w"), []
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

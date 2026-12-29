@@ -67,7 +67,7 @@ Der Fahrbefehl geht einfach weiter. Zeit vom Ende der Störung, bis der Roboter 
 | 0.80 m, 3 cm | 17 s (6 cm) | 17 s (4 cm) |
 | 0.76 m, 0 cm | 7 s (7 cm) | 7 s (5 cm) |
 | 0.74 m, 0 cm | 11 s (6 cm) | 11 s (4 cm) |
-| 0.70 m, 0 cm | 2 von 3 | 0 von 3 |
+| 0.70 m, 0 cm | 9 s (4 cm) | 0 von 3 |
 
 Mit 2 cm Rauschen:
 
@@ -122,7 +122,7 @@ Mit einer 30-cm-Flasche in der rechten Hand, beide Arme in „Tragen“:
 | Tisch 0,75 m | 9.0 | 10.9 | 10.4 | 10.2 |
 | Küchenzeile 0,92 m | 9.7 | 11.3 | 10.4 | 12.3 |
 | Stuhl | 3.8 | 10.0 | 9.6 | 10.6 |
-| Regalbrett 1,00 m | 9.5 | 10.4 | 11.0 | 12.0 |
+| Regalbrett 1,00 m | 9.3 | 10.4 | 11.0 | 12.0 |
 | schmales Brett vor dem L2 | 5.7 | 11.8 | 10.6 | 11.7 |
 | Hängeschrank ab 1,20 m | 10.2 | 15.9 | 15.9 | 16.9 |
 | offene Schublade | 9.4 | 10.0 | 10.6 | 10.3 |
@@ -267,12 +267,12 @@ Ohne Last, mit Regler:
 | | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- |
 | Wand daneben 0.36 m | 4.9 (0 bis 0) | 4.9 (0 bis 0) | 4.9 (0 bis 0) |
-| Wand daneben 0.38 m | 4.1 (27 bis 37) | 4.2 (29 bis 35) | 4.2 (29 bis 35) |
+| Wand daneben 0.38 m | 4.2 (27 bis 36) | 4.1 (29 bis 37) | 4.1 (29 bis 37) |
 | Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (90 bis 90) | 7.0 (90 bis 90) |
 | Pfosten am Heck 0.36 m | 9.5 (90 bis 90) | 9.5 (90 bis 90) | 9.5 (90 bis 90) |
 | Pfosten am Heck 0.40 m | 12.1 (90 bis 90) | 12.1 (90 bis 90) | 12.1 (90 bis 91) |
 | Wand davor 0.42 m | 7.8 (54 bis 62) | 8.1 (58 bis 61) | 8.1 (58 bis 61) |
-| Wand davor 0.47 m | 3.5 (120 bis 131) | 3.8 (119 bis 128) | 3.8 (119 bis 128) |
+| Wand davor 0.47 m | 4.1 (120 bis 124) | 3.5 (120 bis 130) | 3.5 (120 bis 130) |
 | Wand davor 0.53 m | 8.9 (180 bis 180) | 8.9 (180 bis 180) | 8.9 (180 bis 180) |
 
 Mit Flasche rechts:
@@ -280,7 +280,7 @@ Mit Flasche rechts:
 | | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- |
 | Wand daneben 0.36 m | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P |
-| Wand daneben 0.38 m | 3.8 (0 bis 34) | 4.0 (0 bis 35) | 4.0 (0 bis 35) |
+| Wand daneben 0.38 m | 4.2 (0 bis 33) | 3.9 (0 bis 36) | 3.9 (0 bis 36) |
 | Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (90 bis 91) | 7.0 (90 bis 91) |
 | Pfosten am Heck 0.36 m | 6.3 (0 bis 90) | 6.3 (0 bis 90) | 6.3 (0 bis 90) |
 | Pfosten am Heck 0.40 m | 9.7 (0 bis 90) | 9.7 (0 bis 90) | 9.7 (0 bis 91) |

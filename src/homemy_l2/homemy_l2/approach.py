@@ -11,7 +11,8 @@ edge comes from the object. Distances to the edge are those of the J1 axes, whic
 
 How far from the edge it stands is the business of the arm: the higher the surface, the further away, 0.28 m from a table
 and 0.43 m from a worktop. The arm's own rule says so (rule, integration/arm), for the height and the depth that were
-measured at the first stop. There the robot also says no if the object lies clearly out of the arm's reach.
+measured at the first stop. There the robot also says no if the object lies clearly out of the arm's reach. To put something down
+it stands 0.42 m from every edge (rule_to_put_down): the arm carries it ahead of the robot and has to lift it in front of the edge.
 
 The latch goes back exactly the way that the robot has come. The arm keeps still meanwhile and may hold something over the
 surface until the robot stands 0.68 m from the edge. So it does not turn on the last 0.7 m: with a turn of 20 degrees at
@@ -90,7 +91,9 @@ LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at 
 # 18 it changed its mind five times (calculated, 2026-12-29).
 KIND = 26, 24
 IN_FRONT, ASKANCE = "something stands in front of the edge", range(8, 49, 8)      # and so many degrees further aside it looks for a free way
-REACHED = 0.03                  # m that the object shall lie nearer than the arm reaches, before a round table: its place is known to 5 cm
+# m that the object shall lie nearer than the arm reaches, before a round table: its place is known to 5 cm. What is to be put down may lie so
+# much deeper: the arm takes the best free place within 15 cm of the one that was named (arm repository, contracts/auftrag.md).
+REACHED, NEAR_ENOUGH = 0.03, 0.05
 # So far inward and outward of the object the middle of a round table may lie, seen in the direction in which the robot goes there. Further
 # outward the edge goes back just where the hand has to pass. The wrist camera sees nothing but the far floor there, and the arm does not
 # move: between 30 and 50 degrees 18 of 29 grasps worked, up to 25 all but one of 43, inward up to 40 all of 70 (arm session, 2026-12-29).
@@ -138,6 +141,35 @@ def arm_rule():
 
     rule(0.75, 0.12)                # with its table, not only the program
     return rule
+
+
+def rule_to_put_down():
+    """The same for what the arm shall put down: one distance for every height. From any other the rule does not say what the arm reaches.
+
+    The older versions of its package cannot put anything down. That raises ImportError as well.
+    """
+    from roboterarm_planning.standplatz import abstellen
+
+    def rule(height, depth, away=None):
+        found = None if away else abstellen(height)
+        return found[0] if found and found[1][0] <= depth <= found[1][1] else None
+
+    abstellen(0.75)
+    return rule
+
+
+def reach(rule, height):
+    """m behind the edge that the arm reaches at most, None: it cannot work at this height."""
+    return max((at / 100 for at in range(61) if rule(height, at / 100) is not None), default=None)
+
+
+def heights(rule, limits):
+    """(lowest, highest) surface in m above the floor at which the arm works, as far as the L2 sees one."""
+    if rule is None:
+        return limits.lowest, limits.highest_without_rule
+    there = [at / 100 for at in range(round(100 * limits.lowest), round(100 * limits.highest) + 1)]
+    return (next((at for at in there if reach(rule, at) is not None), math.inf),
+            next((at for at in reversed(there) if reach(rule, at) is not None), -math.inf))
 
 
 class Seen(NamedTuple):
@@ -240,16 +272,20 @@ class TableApproach:
     """object_at: (x, y) of the object in the odometry frame. arm: 'rechts', 'links' or None (the object straight ahead).
 
     rule: the arm's, (height, m behind the edge) -> m from the shoulder to the edge, or None where it cannot grasp.
+    puts_down: the arm holds the object, and object_at is where it shall stand. The rule is then rule_to_put_down(). However deep behind
+    the edge that lies, the robot stands in front of it, and the arm decides whether a place nearby will do.
     again: the arm did not get this object from where the robot stood last. Set from outside; only at a round table there is another way.
     """
 
     again = False
 
-    def __init__(self, object_at, arm="rechts", limits=None, rule=None):
-        self.limits, self.object_at, self.arm, self.rule = limits or ApproachLimits(), object_at, arm, rule
+    def __init__(self, object_at, arm="rechts", limits=None, rule=None, puts_down=False):
+        self.limits, self.object_at, self.arm, self.rule, self.puts_down = limits or ApproachLimits(), object_at, arm, rule, puts_down
+        self.too_far = math.inf if puts_down else self.limits.too_far           # m beyond the arm's reach
         self.stand = self.limits.stand          # m from the edge, chosen at the first stop
         self.side, self.more_out = {"rechts": -1, "links": 1, None: 0}[arm], 0.0       # more_out: so much further away from a door, m
         self.looked_beside = False              # has it looked for one from 0.72 m before the edge?
+        self.came_again = False                 # to see more of what is beside its place
         self.faced = None                       # its direction at the last command while it turned square
         self.straight, self.round, self.no_edge = EdgeTrack(), RoundTrack(), ""
         self.is_round, self.kinds = False, deque(maxlen=KIND[0])        # kinds: does the edge look round, cloud for cloud
@@ -431,7 +467,7 @@ class TableApproach:
             return f"the arm cannot work at {height:.2f} m"
         _, reached, self.stand = min(places)                                            # the nearest that it can reach
         self.reached = reached
-        if self.arm and depth > reached + self.limits.too_far:
+        if self.arm and depth > reached + self.too_far:
             return f"the place lies {100 * depth:.0f} cm behind the edge, the arm reaches {100 * reached:.0f} cm there"
         if self.arm and depth < -self.limits.in_front:
             return f"the place lies {-100 * depth:.0f} cm in front of the edge"
@@ -502,23 +538,25 @@ class TableApproach:
         aside = self.shoulder / max(math.dist(axle, self.object_at), abs(self.shoulder), 1e-9)
         into = math.atan2(oy - axle[1], ox - axle[0]) - math.asin(aside)
         # Where nobody shall grasp, or the arm cannot at all, it goes straight on.
-        reach = max((at / 100 for at in range(61) if self.rule(height, at / 100) is not None), default=math.inf) if self.rule and self.arm else math.inf
+        most = reach(self.rule, height) if self.rule and self.arm else None
+        deepest = math.inf if most is None else most + NEAR_ENOUGH if self.puts_down else most - REACHED
+        far = math.inf if most is None else most + self.too_far
         middle, central = math.atan2(cy - oy, cx - ox), math.dist((cx, cy), self.object_at) < CENTRAL
         inward, outward = (TOWARDS_THE_MIDDLE,) * 2 if self.again else (INWARD_MOST, OUTWARD_MOST)
 
         def suits(into):                        # the arm
-            return deep(into) <= reach - REACHED and (central or -inward <= self.side * wrap(middle - into) <= outward)
+            return deep(into) <= deepest and (central or -inward <= self.side * wrap(middle - into) <= outward)
 
         ways, turn = [into], math.copysign(math.radians(1.0), wrap(middle - into))
         while not suits(ways[-1]) and deep(ways[-1] + turn) < deep(ways[-1]):
             ways.append(ways[-1] + turn)
         into, best = next((way for way in reversed(ways) if before(way) > ASIDE), into), ways[-1]
-        if abs(best - into) > WORTH and not self.tries and math.cos(best - yaw) > 0.5 and deep(best) <= reach + self.limits.too_far:
+        if abs(best - into) > WORTH and not self.tries and math.cos(best - yaw) > 0.5 and deep(best) <= far:
             short = (ASIDE + SPARE - before(best)) / math.cos(best - yaw)       # the robot goes back in its own direction
             self.short = short if short <= FOR_ROOM else 0.0
         others = [into + sign * math.radians(off) for off in ASKANCE for sign in (-1, 1)]
-        others = [side for side in others if deep(side) <= max(reach - REACHED, deep(into)) and before(side) > ASIDE]
-        if ways[0] != into and deep(ways[0]) <= reach + self.limits.too_far:
+        others = [side for side in others if deep(side) <= max(deepest, deep(into)) and before(side) > ASIDE]
+        if ways[0] != into and deep(ways[0]) <= far:
             others.append(ways[0])              # there it only has to turn, and if the same order comes again, there it stood already
         others.sort(key=lambda side: (not suits(side), round(abs(side - into), 6)))                 # what suits the arm less comes last
         return [wrap(side) for side in (into, *others)]
@@ -586,13 +624,18 @@ class TableApproach:
     def _check(self, now, where):
         """Stands and measures anew before the next step."""
         new = sum(edge.at > self.since + 0.5 for edge in self.track.seen)
-        if new < SURE:
+        # What it carries may hide the edge just here. It has seen it from half a metre, and the wheels know the last 12 cm.
+        by_the_wheels = self.at_table and now - self.since > HELD and self.no_edge != IN_FRONT
+        if new < SURE and not by_the_wheels:
             return self._give_up(now, self.no_edge or "no edge", True) if now - self.since > LOOK else (0.0, 0.0)
         limits, (distance, beside, turned) = self.limits, self.errors(where)
         beside -= AXLE * math.sin(turned)                           # that of the J1 axes
         square = abs(turned) <= math.radians(limits.turned_deg)
         if self.at_table:
             if square and self._may_stand(distance):
+                if self.side and not self.came_again and self.tries + 1 < limits.tries and not self.space.is_enough(where, distance):
+                    self.came_again = True                          # from further away it sees more
+                    return self._again(now, distance, "has seen too little of what is beside it")
                 self.stand = distance if distance > self.stand + limits.further else self.stand
                 return self._go("stands at the table", now, f"{100 * distance:.1f} cm, {math.degrees(turned):.1f} deg, "
                                                              f"{100 * self.track.value()[3]:.0f} cm high")

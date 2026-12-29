@@ -14,7 +14,7 @@ ros2 launch homemy_pmu_dummy pmu_dummy.launch.py
 | `poweroff` | `false` | `true`: Der Rechner geht wirklich aus, wenn der Dummy darum bittet. Die Motoren behalten dann ihren Strom |
 | `state` | `~/.local/state/homemy-pmu-dummy` | Einstellungen, Protokoll, Fehler |
 | `password_file` | `~/.config/homemy/pmu-service.pw` | Passwort der Bedienseite |
-| `port` | `47010` | erster von drei UDP-Ports auf diesem Rechner |
+| `port` | `5710` | erster von drei UDP-Ports auf diesem Rechner |
 
 | | |
 |---|---|
