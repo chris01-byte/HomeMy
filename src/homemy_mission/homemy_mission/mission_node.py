@@ -32,6 +32,7 @@ from std_msgs.msg import Bool, String
 from homemy_mission.mission_core import (
     AHEAD,
     APPROACH,
+    ARM_HINTS,
     ASKEW_HINT,
     BLOCKED,
     CANNOT_STOP,
@@ -39,11 +40,10 @@ from homemy_mission.mission_core import (
     DOOR_PATH_SILENT,
     DRIVE,
     DRIVE_HINT,
-    DRIVE_TOO_LONG_HINT,
     ENDING,
+    FAILED_HINTS,
     HINTS,
     LEAVE,
-    MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
     NOBODY,
     NO_PROGRESS,
@@ -62,10 +62,10 @@ from homemy_mission.mission_core import (
     STATE_SUCCEEDED,
     STILL_AHEAD_HINT,
     STOPPED_HINTS,
-    TABLE_BROKE_OFF,
     TABLE_NEVER_AGAIN,
     TABLE_LEAVE_FAILED,
     TABLE_NOT_REACHED,
+    TABLE_PASSES,
     TABLE_RESULTS,
     WAITS_FOR_A_WAY_HINT,
     WAITS_FOR_IT_HINT,
@@ -88,6 +88,9 @@ ORDER_KNOWN_S = 0.3         # until everybody has heard that an order is active:
 PUT_RIGHT_S = 5.0           # so long after the last trusted position an order is still accepted, and waits: it is just being put right
 PROGRAM_S = 30.0            # so long a program may take to come back after a crash. That of the tables still knows then whether the
                             # robot stands at one
+ANSWER_S = 3.0              # so long it may take at first to say whether it takes on a goal, and then each time as long as it has not answered
+                            # so far. Asked again sooner than it can answer, a slow computer was always one answer behind, and the order
+                            # never began (GitHub, 2026-12-29)
 LEAVE_S = 90.0              # it waits so long for somebody behind the robot
 ASK_AGAIN_S = 5.0           # after so long without a word from the program that has the goal, it is asked for the result once more
 SILENT_S = LEAVE_S + 30.0   # after so long the goal counts as lost; on the way from a table nothing is said before the result
@@ -240,6 +243,9 @@ class MissionManager(Node):
     def _drive_missing(self) -> bool:
         return any(reason in self.gate_reasons for reason in ("drive_not_ready", PMU_NOT_ENABLED))
 
+    def _arm_missing(self) -> Optional[str]:
+        return next((reason for reason in ARM_HINTS if reason in self.gate_reasons), None)
+
     def _on_door_path(self, message: String) -> None:
         try:
             waits_for = json.loads(message.data).get("waiting")
@@ -328,18 +334,20 @@ class MissionManager(Node):
 
     def _next_goal(self, now: float) -> None:
         mission = self.mission
-        mission.retry_at = now + self.policy.retry_wait_s       # once more only if nobody answers at all
         if self.unanswered_since is None:
             self.unanswered_since = now
-        elif now - self.unanswered_since > PROGRAM_S:
+        waited = now - self.unanswered_since
+        if waited > PROGRAM_S:
             self._cancel(NOBODY[mission.step], failed=True)
             return
+        once_more = now + max(ANSWER_S, self.policy.retry_wait_s, min(waited, PROGRAM_S - waited))
+        mission.retry_at = once_more                            # only if nobody answers at all
         if mission.step == LEAVE and not self.leave.server_is_ready():
             if self.with_tables:                                # it may stand at one, and turning there would touch it
                 mission.retry_at = now
                 return
             mission.step_done(now)                              # nobody here has ever driven to a table
-            mission.retry_at = now + self.policy.retry_wait_s
+            mission.retry_at = once_more
         self._send_goal()
 
     def _send_goal(self) -> None:
@@ -439,7 +447,7 @@ class MissionManager(Node):
             self.mission.cancel(now, "navigation_canceled")
         elif self.mission.step == APPROACH:                     # it has tried three times by itself
             self.mission.note(now, getattr(result.result, "error_msg", ""))
-            passes = code == TABLE_BROKE_OFF or code not in TABLE_NEVER_AGAIN and self.mission.in_a_gap(now)
+            passes = code in TABLE_PASSES or code not in TABLE_NEVER_AGAIN and self.mission.in_a_gap(now)
             (self.mission.start_over if passes else self.mission.fail)(now, TABLE_RESULTS.get(code, TABLE_NOT_REACHED))
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
@@ -487,8 +495,8 @@ class MissionManager(Node):
             elif not self._drive_missing() and mission.localization(
                     self._position_trusted(), now, self._fresh(self.steers_by_edge_at, 1.0)):
                 self._cancel("localization_lost", failed=True)
-            elif mission.protection("the drive" if self._drive_missing() else self.missing, now):
-                self._cancel("drive_lost" if self._drive_missing() else "protection_lost", failed=True)
+            elif mission.protection("the drive" if self._drive_missing() else self.missing or self._arm_missing() or "", now):
+                self._cancel("drive_lost" if self._drive_missing() else "protection_lost" if self.missing else "arms_lost", failed=True)
             elif mission.goal_due(now):
                 self._next_goal(now)
             else:
@@ -509,8 +517,8 @@ class MissionManager(Node):
             return ASKEW_HINT if self.mission.askew else None
         if self.mission.state == STATE_CANCELED:
             return STOPPED_HINTS.get(self.mission.result)
-        if not running and self.mission.result in ("protection_lost", "drive_lost"):
-            return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
+        if not running and self.mission.result in FAILED_HINTS:
+            return FAILED_HINTS[self.mission.result]
         if not running and self.mission.result == "goal_rejected":
             return REJECTED_HINT
         if running and self._drive_missing():
@@ -519,6 +527,8 @@ class MissionManager(Node):
             return PMU_HINT if PMU_NOT_ENABLED in self.gate_reasons else DRIVE_HINT
         if running and self.missing:
             return MISSING_INPUT_HINT
+        if running and (arm := self._arm_missing()):
+            return ARM_HINTS[arm]
         if self.person_needed:
             return PERSON_HINT
         if running and (DOOR_PATH_SILENT in self.gate_reasons

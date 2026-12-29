@@ -126,17 +126,19 @@ class SimL2(Node):
         declare("world_file", "")
         declare("geometry_file", "")
         declare("mass_file", "")
+        declare("carries", "")                          # what the hands hold, as in carried.py
         declare("lidar_port", 6101)                     # the device's side
         declare("host_port", 6201)                      # the driver's side
         declare("head_hz", 4.36)                        # as recorded from a real one; Unitree specifies 5.55
         declare("noise_m", 0.01)                        # assumed, like the L2's own tests
         declare("warmup_s", 0.0)
+        declare("edges", 0.5)                           # how often a ray beside an edge ends in the air (homemy_l2/sim.py)
         declare("seed", 11)
         value = lambda name: self.get_parameter(name).value         # noqa: E731
-        world = load(str(value("world_file")), str(value("geometry_file")), str(value("mass_file")))
+        world = load(str(value("world_file")), str(value("geometry_file")), str(value("mass_file")), carries=str(value("carries")))
         self.view = HomeView(world)
         self.sensor = L2OnTheRobot(self.view, Pose.mounted(), head_hz=float(value("head_hz")), noise=float(value("noise_m")),
-                                   warmup=float(value("warmup_s")), seed=int(value("seed")))
+                                   warmup=float(value("warmup_s")), seed=int(value("seed")), edges=float(value("edges")))
         self.ports = int(value("lidar_port")), int(value("host_port"))
         self.create_subscription(String, "/homemy/sim/state_json", lambda m: self.view.follow(json.loads(m.data)), 5)
         self.get_logger().warning(f"SIMULATION: Unitree L2 in {value('world_file')}, sending to UDP port {self.ports[1]} of this computer.")

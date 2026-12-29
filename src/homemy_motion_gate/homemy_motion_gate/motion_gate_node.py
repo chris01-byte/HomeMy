@@ -27,11 +27,12 @@ from rclpy.qos import (
     ReliabilityPolicy,
     qos_profile_sensor_data,
 )
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import JointState, LaserScan
 from std_msgs.msg import Bool, Float32, String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
+from homemy_motion_gate.arms_core import ArmPoses
 from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
     AFTER_MOTOR_FAULT,
@@ -45,6 +46,7 @@ from homemy_motion_gate.gate_core import (
     PowerCut,
     Stamped,
     fresh,
+    hands_ahead,
     protected,
     select_mode,
     wheels_have_power,
@@ -58,17 +60,26 @@ LATCHED = QoSProfile(
 )
 
 
-def load_outline(geometry_file: str) -> Outline:
+def load_outline(geometry_file: str, carrying: bool = False) -> Outline:
+    """carrying: with a hand ahead of each arm."""
+
     with open(geometry_file, encoding="utf-8") as handle:
         geometry = yaml.safe_load(handle)
     outline, arms = geometry["base_outline"], geometry.get("hanging_arms")
+    hands = tuple((float(x), float(y)) for x, y in geometry["carrying_hands"]["outline"]) if carrying else ()
     return Outline(
         x_min=float(outline["x_min"]),
         x_max=float(outline["x_max"]),
         y_half=float(outline["y_half"]),
         corner_radius=float(outline["corner_radius"]),
         arms=(float(arms["x_min"]), float(arms["x_max"]), float(arms["y_outer"])) if arms else None,
+        hands=hands,
     )
+
+
+def load_arm_poses(geometry_file: str) -> ArmPoses:
+    with open(geometry_file, encoding="utf-8") as handle:
+        return ArmPoses(yaml.safe_load(handle)["arm_poses"])
 
 
 class MotionGateNode(Node):
@@ -126,6 +137,9 @@ class MotionGateNode(Node):
         declare("door_side_margin_timeout_s", 0.5)
         declare("door_path_leads_topic", "/homemy/door_path/leads")
         declare("door_path_timeout_s", 1.0)
+        declare("arm_joint_topics", [""])
+        declare("arms_timeout_s", 0.5)
+        declare("hands_ahead_topic", "/homemy/motion_gate/hands_ahead")
 
         def value(name):
             return self.get_parameter(name).value
@@ -140,6 +154,8 @@ class MotionGateNode(Node):
             min_lookahead_m=float(value("protection_min_lookahead_m")),
             min_points=int(value("protection_min_points")),
         )
+        arm_topics = [str(topic) for topic in value("arm_joint_topics") if topic]
+        self.outlines = {carrying: load_outline(geometry_file, carrying) if carrying else self.guard.outline for carrying in (False, bool(arm_topics))}
         self.gate = MotionGate(
             GateConfig(
                 mapping_limits=ModeLimits(
@@ -164,6 +180,8 @@ class MotionGateNode(Node):
                 with_controller_link=bool(value("controller_link_topic")),
                 with_pmu=bool(value("pmu_status_topic")),
                 pmu_timeout_s=float(value("pmu_timeout_s")),
+                with_arms=bool(arm_topics),
+                arms_timeout_s=float(value("arms_timeout_s")),
             )
         )
         if not self.gate.config.protect_manual_driving:
@@ -193,6 +211,12 @@ class MotionGateNode(Node):
 
         self.output = self.create_publisher(Twist, str(value("output_topic")), 10)
         self.status = self.create_publisher(String, str(value("status_topic")), LATCHED)
+        self.hands, self.hands_pub = None, self.create_publisher(Bool, str(value("hands_ahead_topic")), LATCHED)
+        if arm_topics:
+            self.arm_poses = load_arm_poses(geometry_file)
+            self.inputs.arms = {topic: None for topic in arm_topics}
+            for topic in arm_topics:
+                self.create_subscription(JointState, topic, lambda message, arm=topic: self._on_arm(arm, message), qos_profile_sensor_data)
 
         self.create_subscription(Twist, str(value("teleop_topic")), self._on_teleop, 10)
         if value("app_pad_topic"):
@@ -330,6 +354,11 @@ class MotionGateNode(Node):
     def _on_nav(self, message: Twist) -> None:
         self.inputs.nav_command = Stamped((message.linear.x, message.angular.z), self._now())
 
+    def _on_arm(self, arm: str, message: JointState) -> None:
+        pose = self.arm_poses.name(message.name, message.position)
+        if pose is not None:
+            self.inputs.arms[arm] = Stamped(pose, self._now())
+
     def _on_door_side(self, message: Float32) -> None:
         self.door_side = Stamped(float(message.data), self._now())
 
@@ -386,6 +415,11 @@ class MotionGateNode(Node):
         now = self._now()
         if self.gate.config.with_pmu:
             self._cut_the_power_if_nothing_else_helps(now)
+        hands = hands_ahead(self.inputs, now, self.gate.config)
+        self.guard.outline = self.outlines[hands]
+        if hands != self.hands:
+            self.hands = hands
+            self.hands_pub.publish(Bool(data=hands))
         decision = self.gate.step(self.inputs, now, self._protection)
         twist = Twist()
         twist.linear.x = float(decision.command[0])
@@ -405,6 +439,9 @@ class MotionGateNode(Node):
                 "open": decision.open,
                 "reasons": list(decision.reasons),
                 "steered_by": decision.steered_by,
+                "arms": {arm: pose.value if fresh(pose, now, self.gate.config.arms_timeout_s) else None
+                         for arm, pose in self.inputs.arms.items()} or None,
+                "hands_ahead": hands,
                 "protected": protected(decision.mode, self.gate.config),
                 "side_margin_m": self._side_margin(decision.command[0]) or self.guard.margin_m,
                 "command": {"linear_mps": decision.command[0], "angular_rps": decision.command[1]},

@@ -442,6 +442,14 @@ CANNOT_STOP_HINT = "Der Antrieb antwortet nicht. Dreht sich noch ein Rad, drück
 PMU_NOT_ENABLED = "pmu_not_enabled"        # a reason of the motion gate on a robot with a PMU: a pause, like a drive that does not answer
 PMU_HINT = "Die PMU hat die Motoren nicht freigegeben, HomeMY wartet darauf."
 DRIVE_TOO_LONG_HINT = "Der Antrieb hat zu lange nicht geantwortet."
+# Reasons of the motion gate on a robot with arms (rule 9 there): a pause as well. The arm may be on its way into the pose for driving.
+ARM_REACHES_OUT, ARMS_SILENT = "arm_reaches_out", "arms_silent"
+ARM_HINTS = {ARMS_SILENT: "Von einem Arm kommt keine Meldung, HomeMY wartet darauf.",
+             ARM_REACHES_OUT: "Ein Arm steht zu weit draußen. HomeMY wartet, bis er hängt oder nah am Körper trägt."}
+# What the mission ended with, for people: it had to wait too long for one of them, or somebody has to help.
+FAILED_HINTS = {"protection_lost": MISSED_TOO_LONG_HINT, "drive_lost": DRIVE_TOO_LONG_HINT,
+                "arms_lost": "Ein Arm stand zu lange draußen oder hat sich nicht gemeldet.",
+                "table_blocked": "Vor dem Tisch steht etwas im Weg, zum Beispiel ein Stuhl. Rück es bitte weg."}
 ASKEW_HINT = "HomeMY konnte sich dort aber nicht so drehen wie gewünscht."
 STOPPED_HINTS = {
     "emergency_stop": "Der Not-Halt wurde gedrückt. HomeMY fährt erst mit einem neuen Auftrag weiter.",
@@ -450,10 +458,10 @@ STOPPED_HINTS = {
                    "HomeMY fährt erst mit einem neuen Auftrag weiter.",
 }
 # What the table approach reports (contracts/ros/table-approach.md): its error code -> the result of the mission.
-TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge", 906: "table_out_of_reach"}
+TABLE_RESULTS = {902: "table_invalid", 904: "table_no_edge", 906: "table_out_of_reach", 907: "table_blocked"}
 TABLE_NOT_REACHED, TABLE_LEAVE_FAILED = "table_not_reached", "table_leave_failed"
 TABLE_NEVER_AGAIN = {902, 906}          # neither a wrong order nor the reach of the arm changes by itself
-TABLE_BROKE_OFF = 905                   # tries once more, for something may only have passed by
+TABLE_PASSES = {905, 907}               # broke off, or something stands in front of the edge: tries once more, for it may only have passed by
 # Nobody takes on the goal of a step any more, neither the program that did nor a new one.
 NOBODY = {LEAVE: TABLE_LEAVE_FAILED, DRIVE: "goal_rejected", APPROACH: TABLE_NOT_REACHED}
 PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."

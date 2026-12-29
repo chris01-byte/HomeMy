@@ -32,16 +32,19 @@ import json
 import math
 import signal
 import threading
+import time
+from dataclasses import replace
 from typing import Optional
 
 import numpy as np
 import rclpy
 from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import Point32, Polygon, PolygonStamped, PoseStamped
 from map_msgs.msg import OccupancyGridUpdate
 from nav2_msgs.action import ComputePathToPose, SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.action import ActionClient, ActionServer
+from rclpy.clock import Clock, ClockType
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.experimental import EventsExecutor
@@ -52,12 +55,19 @@ from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
+from homemy_navigation.another_way import Floor
 from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone
 from homemy_navigation.localization_core import yaw_from_quaternion
 from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 OCCUPIED = 65
+COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of the map: it comes by way of the localization_manager, once a second
+OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
+# The outline for Nav2, m from the axle, left side from the front to the rear: as in config/nav2.yaml while both arms hang, and the hull with
+# a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
+REAR = ((-0.1396, 0.31), (-0.2613, 0.2207), (-0.283, 0.1883), (-0.2906, 0.15))
+OUTLINES = {False: ((0.1094, 0.15), (0.1018, 0.1883), (0.0801, 0.2207), (-0.0416, 0.31), *REAR), True: ((0.214, 0.250), (0.182, 0.293), (0.135, 0.311), *REAR)}
 HELD_FOR = 3.0          # s after the data are back: the stop latch needs 2.5 s to open. When they come and go it changes ten times a second
 OCCUPIED_WITHIN = 0.26  # m from the axle to the middle of an occupied cell: robot_radius of the global costmap, no way begins there
 PERHAPS_WITHIN = 0.30   # and here it may be so: the robot stands anywhere in its cell, and its position is a little off
@@ -111,6 +121,18 @@ def occupied_points(grid: OccupancyGrid, update: Optional[OccupancyGridUpdate] =
     q = info.origin.orientation
     cells = np.stack(((columns + 0.5) * info.resolution, (rows + 0.5) * info.resolution), axis=1)
     return moved(cells, info.origin.position.x, info.origin.position.y, yaw_from_quaternion(q.x, q.y, q.z, q.w))
+
+
+def floor_of(grid: OccupancyGrid, update: Optional[OccupancyGridUpdate] = None) -> Optional[Floor]:
+    """Where the map shows free floor, not where it knows nothing."""
+
+    info, q = grid.info, grid.info.origin.orientation
+    if abs(yaw_from_quaternion(q.x, q.y, q.z, q.w)) > 1e-3:
+        return None                                     # no map of this robot is turned
+    cells = np.array(grid.data, dtype=np.int16).reshape(info.height, info.width)
+    if update is not None:
+        cells[update.y:update.y + update.height, update.x:update.x + update.width] = np.reshape(update.data, (update.height, update.width))
+    return Floor(((cells >= 0) & (cells < OCCUPIED)).T, (info.origin.position.x, info.origin.position.y), info.resolution)
 
 
 def back_path(way: np.ndarray, beyond: float, original: Path) -> Path:
@@ -218,8 +240,17 @@ class DoorPathNode(Node):
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
+        self.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", self._on_hands, LATCHED)
         self.create_subscription(Header, "/homemy/localization/moved", self._on_moved, 10)
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
+        # The controller of Nav2 looks ahead with the outline of its costmap. That one forgets it when Nav2 starts again.
+        self.outline_pub = self.create_publisher(Polygon, "/local_costmap/footprint", 1)
+        self.hands, self.tell_until = False, 0.0            # one of them carries something, ahead of its arm
+        steady = Clock(clock_type=ClockType.STEADY_TIME)
+        self.create_timer(2.0, self._tell_the_costmap, clock=steady)
+        # Narrow places that it leaves alone in this drive, in pairs of points; the localization_manager tells them the costmap (gone.py).
+        self.shut_pub, self.anew_at = self.create_publisher(PolygonStamped, "/homemy/door_path/shut", LATCHED), None
+        self.create_timer(1.0, self._open_again, clock=steady)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
@@ -266,6 +297,7 @@ class DoorPathNode(Node):
         self.update = message
         if self.doors is not None:
             self.doors.other_walls(occupied_points(self.map, message))
+            self.doors.floor = floor_of(self.map, message)
 
     def _on_scan(self, message: LaserScan) -> None:
         self.scan = message
@@ -285,6 +317,33 @@ class DoorPathNode(Node):
         step = max(1, len(message.ranges) // 540)
         ranges = np.asarray(message.ranges, dtype=float)[::step]
         return message.angle_min + np.arange(len(ranges)) * step * message.angle_increment, np.where(np.isfinite(ranges), ranges, np.nan)
+
+    def _on_hands(self, message: Bool) -> None:
+        if message.data != self.hands:
+            self.hands, self.tell_until = message.data, time.monotonic() + 10.0
+            self._tell_the_costmap()
+            self.get_logger().info("A hand carries something: the robot is longer in front of its arms." if self.hands else "Both arms hang.")
+
+    def _tell_the_costmap(self) -> None:
+        """While both arms hang, Nav2 has the right outline from its own file, also after a crash."""
+
+        if self.hands or time.monotonic() < self.tell_until:
+            half = OUTLINES[self.hands]
+            self.outline_pub.publish(Polygon(points=[Point32(x=x, y=y) for x, y in (*half, *((x, -y) for x, y in half[::-1]))]))
+
+    def _tell_shut(self) -> None:
+        message = PolygonStamped()
+        message.header.frame_id, message.header.stamp = self.map.header.frame_id, self.get_clock().now().to_msg()
+        message.polygon.points = [Point32(x=x, y=y) for line in self.doors.shut for x, y in line]
+        self.shut_pub.publish(message)
+
+    def _open_again(self) -> None:
+        """The drive is over, or the planner knows no way without the narrow places that it left alone: then nobody asks here any more."""
+
+        doors = self.doors
+        if doors is not None and doors.shut and (self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > OPEN_AGAIN):
+            doors.shut, self.anew_at = [], None
+            self._tell_shut()
 
     def _on_ready(self, message: Bool) -> None:
         lost, self.position_known = self.position_known and not message.data, message.data
@@ -348,8 +407,10 @@ class DoorPathNode(Node):
             return None
         if not went:
             why = "No room to turn here" if self.way_back.wedged else "Stuck in a door" if spot.in_a_door else "The wheels spin"
-            self.get_logger().info(f"{why}: goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
-        return back_path(way, self.beyond, original)
+            first = "first turns back, then " if self.way_back.turn_to is not None else ""
+            self.get_logger().info(f"{why}: {first}goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
+        turn = self.way_back.turns_back(robot)
+        return back_path(way, self.beyond, original) if turn is None else as_path(turn, original)
 
     def _pose(self, frame: str, child: str, stamp: Time) -> tuple:
         transform = self.tf.lookup_transform(frame, child, stamp).transform
@@ -362,7 +423,7 @@ class DoorPathNode(Node):
         Tells the doors, too: what stands out right beside the way through them, such as a handle, is left out here.
         """
 
-        cloud, self.doors.with_l2 = self.cloud, False
+        cloud, self.doors.with_l2, self.doors.edges = self.cloud, False, np.empty((0, 2))
         if cloud is None or self.get_clock().now() - Time.from_msg(cloud.header.stamp) > Duration(seconds=2 * self.scan_timeout):
             return np.empty((0, 2))
         self.doors.with_l2 = self.evade
@@ -370,6 +431,7 @@ class DoorPathNode(Node):
         near = lambda p: p[np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]) < 2.5]     # noqa: E731
         if self.evade and (self.turned_at is None or self.get_clock().now() - self.turned_at > self.settle):
             self.doors.look_beside(robot, near(points), near(scan))
+        self.doors.look_near(robot, points, scan)
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _sensor(self, header: Header) -> tuple:
@@ -404,6 +466,9 @@ class DoorPathNode(Node):
             raise LookupError(f"no map in the frame of the path ({frame})")
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
+            self.doors.floor = floor_of(self.map, self.update)
+        if self.doors.limits.hands != self.hands:
+            self.doors.limits = replace(self.doors.limits, hands=self.hands)
         robot = self._put_right(frame)
         scan = self.scan
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
@@ -421,9 +486,15 @@ class DoorPathNode(Node):
             self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
         if back is None and self.doors.plan_anew(robot, np.vstack([points, more]), self._seconds()):
             self.plan = "anew"
+        if self.doors.leaves_alone(robot):
+            self._tell_shut()
+            self.anew_at = self._seconds() + COSTMAP_KNOWS
+            self.get_logger().info(f"Leaves a narrow place of {100 * self.doors.passages_ahead()[0].seen.width:.0f} cm alone: another way leads there.")
+        if back is None and self.anew_at is not None and self._seconds() >= self.anew_at:
+            self.plan, self.anew_at = "anew", None
         if back is None and self.way_back.stands_by:
             back = standing(robot, original)
-        going = self.way_back.going
+        going = self.way_back.going and self.way_back.turn_to is None
         self.holds = self.doors.margin(going), self.on_map, going and not self.way_back.wedged, self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
                       measured=p.seen is not None, straight=p.fitted,
@@ -501,7 +572,8 @@ class DoorPathNode(Node):
                 if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
                     status["low_thing"] = dict(x=round(gap.x, 2), y=round(gap.y, 2), width_m=round(gap.width, 2), length_m=round(gap.length, 2))
                 status["waiting"] = "wheels spin" if self.spins else self.doors.waiting or "turns behind" * (self.doors.turns_behind is not None)
-                status["controller"] = (BACK if self.way_back.going else FOLLOW if not self.doors.precise else
+                turns_first = self.way_back.going and self.way_back.turn_to is not None
+                status["controller"] = (EXACT if turns_first else BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
                 result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)
             self.good = planned, started, result.path, status["controller"], shown
@@ -578,6 +650,9 @@ class DoorPathNode(Node):
             return None
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
+            self.doors.floor = floor_of(self.map, self.update)
+        if self.doors.limits.hands != self.hands:
+            self.doors.limits = replace(self.doors.limits, hands=self.hands)
         robot = self._put_right(frame)
         away = lambda p: np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).min(initial=math.inf)         # noqa: E731
         nearest = away(self.doors.walls)

@@ -24,6 +24,7 @@ class Outline:
 
     ``arms`` is (x_min, x_max, y_outer) of the hanging arms. They are wider than the base but short, so the
     outline is a cross and not a wide rectangle, which would close doors that HomeMy fits through.
+    ``hands``: corners of a convex polygon ahead of the left arm, a hand that carries something; the right one mirrored.
     """
 
     x_min: float
@@ -31,6 +32,7 @@ class Outline:
     y_half: float
     corner_radius: float
     arms: Optional[Tuple[float, float, float]] = None
+    hands: Tuple[Tuple[float, float], ...] = ()
 
     def __post_init__(self) -> None:
         if not (self.x_max > self.x_min and self.y_half > 0):
@@ -40,6 +42,8 @@ class Outline:
             raise ValueError("corner radius does not fit the outline")
         if self.arms is not None and not (self.arms[1] > self.arms[0] and self.arms[2] > 0):
             raise ValueError("arms must have positive size")
+        if self.hands and (len(self.hands) < 3 or min(y for _, y in self.hands) < 0 or len(_hull(self.hands)) != len(self.hands)):
+            raise ValueError("hands must be the corners of a convex polygon on the left")
 
     def signed_distance(self, points: np.ndarray) -> np.ndarray:
         """Distance from each point to the outline; negative inside."""
@@ -48,13 +52,26 @@ class Outline:
         found = self._box(points, self.x_min, self.x_max, self.y_half, self.corner_radius)
         if self.arms is not None:
             found = np.minimum(found, self._box(points, *self.arms, 0.0))
+        if self.hands:
+            found = np.minimum(found, self._convex(np.abs(points) * (0.0, 1.0) + points * (1.0, 0.0), np.array(self.hands)))
         return found
 
     def grown(self, along: float, across: float) -> "Outline":
         """The outline with this much more ahead and behind, and this much more at the sides."""
 
         arms = None if self.arms is None else (self.arms[0] - along, self.arms[1] + along, self.arms[2] + across)
-        return Outline(self.x_min - along, self.x_max + along, self.y_half + across, self.corner_radius + min(along, across), arms)
+        hands = _hull([(x + i * along, max(0.0, y + j * across)) for x, y in self.hands for i in (-1, 1) for j in (-1, 1)]) if self.hands else ()
+        return Outline(self.x_min - along, self.x_max + along, self.y_half + across, self.corner_radius + min(along, across), arms, hands)
+
+    @staticmethod
+    def _convex(points: np.ndarray, corners: np.ndarray) -> np.ndarray:
+        """Distance to a convex polygon with these corners in turn; negative inside."""
+
+        edges, away = np.roll(corners, -1, axis=0) - corners, points[:, None] - corners[None]
+        along = np.clip((away * edges).sum(axis=-1) / (edges * edges).sum(axis=-1), 0.0, 1.0)
+        distance = np.linalg.norm(away - along[..., None] * edges, axis=-1).min(axis=1)
+        side = edges[:, 0] * away[..., 1] - edges[:, 1] * away[..., 0]
+        return np.where((side >= 0.0).all(axis=1) | (side <= 0.0).all(axis=1), -distance, distance)
 
     @staticmethod
     def _box(points: np.ndarray, x_min: float, x_max: float, y_half: float, radius: float) -> np.ndarray:
@@ -76,7 +93,22 @@ class Outline:
         base = max(math.hypot(x, y) for x, y in corners) + r
         if self.arms is None:
             return base
-        return max(base, *(math.hypot(x, self.arms[2]) for x in self.arms[:2]))
+        return max(base, *(math.hypot(x, self.arms[2]) for x in self.arms[:2]), *(math.hypot(x, y) for x, y in self.hands))
+
+
+def _hull(points) -> Tuple[Tuple[float, float], ...]:
+    """The corners of the convex hull, counter-clockwise."""
+
+    points, half = sorted(set((float(x), float(y)) for x, y in points)), []
+    for way in (points, points[::-1]):
+        corners = []
+        for p in way:
+            while len(corners) > 1 and ((corners[-1][0] - corners[-2][0]) * (p[1] - corners[-2][1])
+                                        - (corners[-1][1] - corners[-2][1]) * (p[0] - corners[-2][0])) <= 1e-12:
+                corners.pop()
+            corners.append(p)
+        half += corners[:-1]
+    return tuple(half)
 
 
 @dataclass(frozen=True)

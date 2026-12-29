@@ -15,7 +15,8 @@ Says whether the position on the map can be trusted, and whether the robot stand
 | `/homemy/localization/moved` | `std_msgs/Header`, once, not latched | the robot may stand somewhere else than its wheels say. `frame_id`: `moved`, or `unknown` if nobody can exclude it |
 | `/homemy/localization/map_lost` | `std_msgs/Empty`, once, not latched | slam_toolbox has crashed, and its map is gone. Mapping mode ends (`map_lost`), so that the person knows; the map manager still has the last picture of the map, which can be saved |
 | `/homemy/localization/look_again` | `std_msgs/String`, to the manager | the robot does not get on: compare the scan with the map again |
-| `/map_updates` | `map_msgs/OccupancyGridUpdate`, with every change and every 5 s | what the saved map still shows and is not there any more, as free floor. For whoever plans a way; `/map` stays as it is |
+| `/map_updates` | `map_msgs/OccupancyGridUpdate`, with every change and every 5 s | what the saved map still shows and is not there any more, as free floor, and the narrow places that `door_path` leaves alone, as walls. For whoever plans a way; `/map` stays as it is |
+| `/homemy/door_path/shut` | `geometry_msgs/PolygonStamped`, latched, to the manager | lines across narrow places, in pairs of points on the map: in this drive another way leads there (`docs/decisions/2026-12-29-another-way-round.md`). Empty: all are open again |
 | `/homemy/localization/status_json` | `std_msgs/String`, latched | mode, reason, position, for the app and the log |
 
 ## Trusted

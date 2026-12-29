@@ -196,7 +196,9 @@ def test_right_beside_a_wall_it_creeps_although_the_way_on_is_free():
     for away, creeps in ((0.358, True), (0.380, False)):
         doors, robot = in_a_room(), (0.0, away, 0.0)
         doors.set_path(ahead(robot), robot[:2])
-        assert np.array_equal(doors.result(robot, WALL), ahead(robot)) and doors.precise is creeps and not doors.inside
+        told = doors.result(robot, WALL)
+        assert (told[:, 1] >= ahead(robot)[:len(told), 1] - 1e-9).all() and np.allclose(told[-1], ahead(robot)[-1])          # rather further away
+        assert doors.precise is creeps and not doors.inside
         assert doors.side_margin(robot) is None and doors.margin_to_tell(robot) == (0.03 if creeps else None)
         assert doors.margin_to_tell(robot, back=True) == 0.03               # 0.05 m/s as well
 
@@ -229,8 +231,26 @@ def test_somebody_in_front_of_it_is_waited_for():
     assert not doors.clear                                                  # so it does not go back for that person either
     assert np.array_equal(doors.result(robot, feet + (1.0, 0.0)), path) and not doors.clear             # nothing beside it at all
     beside = wall((-0.5, 0.355), (0.5, 0.355))
-    assert np.array_equal(doors.result(robot, beside), path) and doors.clear and doors.creeps
+    assert np.allclose(doors.result(robot, beside)[:6], path[:6], atol=0.004) and doors.clear and doors.creeps
     assert np.array_equal(doors.result(robot, np.vstack([beside, feet])), path) and not doors.clear and doors.creeps
+
+
+def test_the_top_of_a_table_over_its_leg_is_known_where_the_robot_turns():
+    """The small LiDAR shows the leg, 0.40 m from the axle, and there it could turn as it likes. The L2 shows the top, and its corner is 5 cm
+    nearer. The robot turned towards it until its own L2 held it, and stood there for good (calculated drive, home 6, 2026-12-29)."""
+
+    robot, path = (0.0, 0.0, 0.0), resample([(0.0, 0.0), (-0.6, 0.9), (-1.5, 1.5)], 0.05)
+    leg = np.vstack([wall((-0.16, -0.38), (-0.11, -0.38), 0.01), wall((-0.11, -0.38), (-0.11, -0.43), 0.01)])
+    top = np.vstack([wall((-0.90, -0.345), (-0.07, -0.345), 0.01), wall((-0.07, -0.345), (-0.07, -0.90), 0.01)])
+    doors = in_a_room()
+    doors.set_path(path, robot[:2])
+    assert np.array_equal(doors.result(robot, leg), path) and doors.off is None
+    doors.look_near(robot, np.vstack([top, leg + 0.01]), leg)
+    assert len(doors.edges) > 50 and np.hypot(*(doors.edges[:, None] - leg[None]).T).min() > 0.029          # not the leg itself
+    doors.result(robot, leg)
+    assert doors.off is not None and not doors.wedged and doors.creeps
+    least = w.Room(top, *robot[:2]).parts(doors.off)
+    assert least.min() > 0.025 and np.hypot(*doors.off[-1, :2]) > 0.05          # first away from the table, and there it turns
 
 
 def test_when_the_path_becomes_another_one_the_way_out_does_as_well():
@@ -383,3 +403,16 @@ def test_wedged_in_at_a_door_to_which_somebody_drove_it_it_goes_back_as_well():
     found = [back.ask(float(t), spot, wedged=True, on_map=(1.0, 2.0, -0.3)) for t in range(7)]
     way = next(way for way in found if way is not None)
     assert np.allclose(way[0, :2], (1.0, 2.0)) and way[-1, 0] == pytest.approx(0.70, abs=0.03)
+
+
+def test_a_hand_that_carries_is_that_of_the_model():
+    outline = [tuple(p) for p in SHAPE["carrying_hands"]["outline"]]
+    assert set(w.HAND[3:]) <= set(outline) and max(x for x, _ in w.HAND) == max(x for x, _ in outline)
+    assert len(w.CARRYING_STARTS) == len(w.STARTS)                      # the hand belongs to its arm, so ``least`` has the same parts
+    assert max(np.hypot(*w.CARRYING.T)) + GATE < Limits().turning_radius + Limits().margin + 0.001
+
+
+def test_with_a_hand_ahead_it_needs_more_room_in_front():
+    here, wall_ahead = np.array([[0.0, 0.0, 0.0]]), wall((0.24, -1.0), (0.24, 1.0))
+    room, longer = (w.Room(wall_ahead, 0.0, 0.0, hands) for hands in (False, True))
+    assert room.parts(here).min() == pytest.approx(0.24 - 0.1094, abs=0.003) and longer.parts(here).min() == pytest.approx(0.24 - 0.214, abs=0.003)

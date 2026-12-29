@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 rclpy = pytest.importorskip("rclpy")
-from geometry_msgs.msg import TransformStamped  # noqa: E402
+from geometry_msgs.msg import Point32, PolygonStamped, TransformStamped  # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Odometry  # noqa: E402
 from sensor_msgs.msg import LaserScan  # noqa: E402
 from std_msgs.msg import Bool, Header, String  # noqa: E402
@@ -677,3 +677,22 @@ def test_what_stood_there_only_while_the_map_was_made_is_told_to_those_who_plan(
     manager._tell_gone(manager.gone_told_at + 6.0)
     assert len(told) == many + 1 and told[-1].data == last.data             # again for those who have just started
 
+
+
+def test_a_narrow_place_that_door_path_leaves_alone_is_a_wall_for_those_who_plan_until_it_is_open_again(manager):
+    column, row = 20, 10
+    at = lambda x, y: Point32(x=ORIGIN[0] + (x + 0.5) * RESOLUTION, y=ORIGIN[1] + (y + 0.5) * RESOLUTION)              # noqa: E731
+    line = PolygonStamped()
+    line.header.frame_id, line.polygon.points = "map", [at(column, row), at(column, row + 8)]
+    told, saved = [], np.asarray(manager.latest_map.data, dtype=np.int8).reshape(manager.latest_map.info.height, -1)[row:row + 9, column].tolist()
+    manager.updates_pub = SimpleNamespace(publish=told.append)
+    manager._on_shut(line)                                                  # latched: it may come before the first look at the map
+    assert not told
+    manager._ensure_index()
+    manager._tell_gone(100.0)
+    assert (told[-1].x, told[-1].y, told[-1].width, told[-1].height) == (column, row, 1, 9) and set(told[-1].data) == {100}
+    manager._on_shut(line)
+    assert len(told) == 1                                                   # nothing new
+    line.polygon.points = []
+    manager._on_shut(line)
+    assert len(told) == 2 and list(told[-1].data) == saved

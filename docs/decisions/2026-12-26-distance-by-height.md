@@ -8,7 +8,7 @@ Until then the robot stood 0.28 m before every table and refused everything abov
 
 ## Decision
 
-- HomeMY works at surfaces with a straight edge from 0.55 to 0.92 m.
+- HomeMY works at surfaces with a straight edge from 0.55 to 0.92 m. Since 2026-12-29 also at [round tables](2026-12-29-round-tables.md).
 - The distance is the arm's own rule for the measured height and depth: 0.28 m at a table, up to 0.43 m at a worktop. It is bound in with the arm (`roboterarm_planning/standplatz.py`, [`integration/arm`](../../integration/arm/README.md)), not copied. It is asked at the first stop, 0.50 m before the edge.
 - If the object lies clearly out of the arm's reach, the robot says so at that stop and does not creep to the edge first.
 

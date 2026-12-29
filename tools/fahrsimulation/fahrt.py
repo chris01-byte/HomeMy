@@ -35,6 +35,7 @@ from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
+from homemy_simulation.carried import parse  # noqa: E402
 from homemy_simulation.home import Home  # noqa: E402
 
 from rekorder import LATCHED, Rekorder, drehen  # noqa: E402
@@ -877,6 +878,8 @@ def main():
     p.add_argument("--app", action="store_true", help="beim Kartieren mit dem Steuerkreuz der App fahren statt mit dem Controller")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
     p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
+    p.add_argument("--traegt", default="", metavar="HAND:WAS", help="Gegenstand in der Hand, zum Beispiel right:mug oder both:bottle, siehe "
+                   "homemy_simulation/carried.py; mit --l2 muss dafür roboterarm_description gebaut sein (integration/arm)")
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
@@ -934,7 +937,9 @@ def main():
         os.environ["XDG_RUNTIME_DIR"] = str(arbeit)             # dort merkt sich der Riegel seine Freigabe
         os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
         lidar, host = free_udp_ports(2)
-        argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}"]
+        argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}", f"l2_arms:={'true' if args.traegt else 'false'}"]
+    if args.traegt:
+        argumente.append(f"carries:={args.traegt}")
     if args.rollen:
         argumente.append(f"casters_mm:={args.rollen}")
     argumente += args.startwert
@@ -968,7 +973,7 @@ def main():
         if griff_ein["zu_spaet"] > 10 and not args.ausfall:
             zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
-        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
+        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu, traegt=parse(args.traegt))
         ende = f.lage()
         protokoll = Path(stack["log"])
     if gut and args.was == "kartieren":

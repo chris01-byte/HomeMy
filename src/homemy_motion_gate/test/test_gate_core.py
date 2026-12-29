@@ -23,6 +23,7 @@ from homemy_motion_gate.gate_core import (
     MotionGate,
     PowerCut,
     Stamped,
+    hands_ahead,
     wheels_have_power,
 )
 
@@ -578,3 +579,40 @@ def test_a_failed_motor_waits_for_a_new_order_like_an_emergency_stop():
     gate = MotionGate(CONFIG)
     gate.stopped(AFTER_MOTOR_FAULT)
     assert gate.waiting == dict.fromkeys((MODE_MISSION, CONTROLLER, APP), AFTER_MOTOR_FAULT)
+
+
+def with_arms(**arms):
+    """The inputs of a mission on a robot with arms; each arm: its pose, or None if it was never heard, or (pose, age in s)."""
+
+    stamped = {arm: pose and Stamped(*((pose, NOW - 0.05) if isinstance(pose, str) else (pose[0], NOW - pose[1]))) for arm, pose in arms.items()}
+    return replace(mission_inputs(), arms=stamped)
+
+
+@pytest.mark.parametrize("arms, reason, ahead", [
+    (dict(rechts="hanging", links="hanging"), None, False),
+    (dict(rechts="carrying", links="hanging"), None, True),
+    (dict(rechts="carrying", links="reaching_out"), "arm_reaches_out", True),
+    (dict(rechts="hanging", links=None), "arms_silent", True),
+    (dict(rechts=("hanging", 0.8), links="hanging"), "arms_silent", True),
+])
+def test_missions_drive_only_with_arms_that_hang_or_carry(arms, reason, ahead):
+    config = replace(CONFIG, with_arms=True)
+    decision = step(with_arms(**arms), gate=MotionGate(config))
+    assert (list(decision.reasons), decision.open) == (([reason], False) if reason else ([], True))
+    assert hands_ahead(with_arms(**arms), NOW, config) is ahead
+
+
+def test_at_a_table_an_arm_may_reach_out_but_must_be_heard():
+    gate = lambda: MotionGate(replace(CONFIG, with_arms=True))                      # noqa: E731
+    there = replace(with_arms(rechts="reaching_out", links="hanging"), steers_by_edge=Stamped(True, NOW - 0.05))
+    assert step(there, gate=gate()).open
+    assert list(step(replace(there, arms={"rechts": None}), gate=gate()).reasons) == ["arms_silent"]
+
+
+def test_without_arms_nobody_waits_for_them():
+    assert step(with_arms(rechts=None)).open and not hands_ahead(with_arms(rechts=None), NOW, CONFIG)
+
+
+def test_who_drives_by_hand_is_not_held_by_an_arm():
+    inputs = replace(mapping_inputs(), arms=with_arms(rechts="reaching_out").arms)
+    assert step(inputs, gate=MotionGate(replace(CONFIG, with_arms=True))).open

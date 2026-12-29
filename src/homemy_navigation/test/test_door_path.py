@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, jut_points, juts,
-                                         measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, turns_there,
-                                         where_handles_are)
+                                         measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, to_the_side,
+                                         turns_there, where_handles_are)
 from homemy_navigation.way_off import UP_THERE, Room, towards
 
 HALF_CELL = 0.025
@@ -752,6 +752,27 @@ def test_the_way_leads_round_the_handle_of_an_open_door(width, direction):
     assert steep.max() < 16.0 and doors.precise and not doors.waiting
 
 
+def test_on_the_way_to_a_door_the_path_passes_the_end_of_its_leaf_in_the_middle_and_its_line_stays():
+    """The leaf stands open towards the robot, which comes along beside it, and a wardrobe stands opposite its end. The path led 32 cm past that
+    end, with 41 cm on both sides in the middle, and three times the robot got no further there (GitHub, home 59, 2026-12-29)."""
+
+    scan, handle = with_a_leaf(0.68, -1)                                # its end at (1.22, 1.34)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    for _ in range(3):
+        doors.look((0.92, 1.0), scan)
+        doors.look_beside((0.92, 1.0), handle)
+        doors.result((0.92, 1.0, 0.0), scan)
+    [p] = doors.passages
+    line = np.array([p.used.point(along) for along in np.arange(-0.90, 0.60, 0.05)])
+    path = resample(np.vstack([[(0.92, 2.40), (0.92, 1.25)], line, [(4.0, 1.0)]]), 0.05)
+    wardrobe = np.array([(0.47, y) for y in np.arange(-0.5, 1.3, 0.02)])
+    moved = doors._between_things(path, (0.92, 2.30, math.radians(-90.0)), np.vstack([scan, wardrobe]), np.empty((0, 2)))
+    end = np.array([(1.22, 1.34)])
+    assert clearance(path, end) < 0.31 and clearance(moved, end) > 0.36 and clearance(moved, wardrobe) > 0.36
+    assert np.hypot(*(moved[:, None] - line[None]).T).min(axis=1).max() < 0.02
+
+
 @pytest.mark.parametrize("where", [(0.95, 1.02), (1.05, 1.00), (1.05, 1.01), (1.05, 1.02), (1.05, 1.03), (0.78, 1.15)])
 def test_no_slant_leads_past_a_handle_in_front_of_the_wall(where, monkeypatch):
     """The leaf stands open towards the robot, and its handle 0.6 to 0.73 m in front of the wall. Beside the line, the robot has to be on it
@@ -1274,6 +1295,76 @@ def test_it_stops_going_back_when_it_leaves_its_own_way(aside):
         robot.second(-0.05, aside)
         askew += 1
     assert askew <= 3 and math.dist(there[:2], robot.true[:2]) < 0.16
+
+
+@pytest.mark.parametrize("turned, comes_back", [(0.6, True), (0.6, False), (-0.5, True)])
+def test_from_a_turn_on_the_spot_it_goes_back_as_long_as_it_comes_nearer_to_its_way(turned, comes_back):
+    """Beside a table it had turned by 32 degrees until its own L2 held it. Askew to its way it went back 2 cm, gave up, and stood there for good
+    (calculated drive, home 6, 2026-12-29)."""
+
+    robot = OnTheFloor()
+    for _ in range(16):
+        robot.second()
+    for _ in range(3):                                                  # on the spot, 0.2 rad a second
+        for pose in (robot.true, robot.believed, robot.wheels):
+            pose[2] += turned / 3
+        robot.second(0.0)
+    there, on_map = robot.true.copy(), (0.0, 0.0, 0.0)
+    ask = lambda: robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True, on_map=None)                         # noqa: E731
+    for _ in range(12):                                                 # it stands although it seems to have room: as good as wedged
+        robot.second(0.0)
+        if ask() is not None:
+            break
+    assert robot.way.going
+    seconds = 0
+    while robot.way.going and seconds < 12:
+        askew = math.remainder(robot.true[2] - robot.way.track[-1][3], 2.0 * math.pi)
+        robot.second(-0.05, -0.15 * np.sign(askew) if comes_back and abs(askew) > 0.05 else 0.0 if comes_back else 0.12)
+        seconds += 1
+    assert (math.dist(there[:2], robot.true[:2]) > 0.17) is comes_back and (comes_back or seconds <= 2)          # 30 cm at most, in an arc
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_turned_round_at_the_end_of_its_way_it_first_takes_that_turn_back(held):
+    """It had come along a sofa and turned round at the end, by 145 degrees. Its way lay ahead of it then, so it could not go back on it, tried
+    that for ever, and stood there for good (GitHub, home 50, 2026-12-29)."""
+
+    robot = OnTheFloor()
+    for _ in range(16):
+        robot.second()
+    came = robot.true[2]
+
+    def turns(angle):
+        for pose in (robot.true, robot.believed, robot.wheels):
+            pose[2] += angle
+        return robot.second(0.0)
+
+    for _ in range(12):
+        turns(-0.21)
+    there = robot.true.copy()
+    for tried in range(3 if held else 1):
+        for _ in range(12):                                             # it stands although it seems to have room: as good as wedged
+            robot.second(0.0)
+            if robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True) is not None:
+                break
+        assert robot.way.going and robot.way.turns_back(robot.believed) is not None
+        for _ in range(20):
+            if robot.way.turn_to is None:
+                break
+            path = robot.way.turns_back(robot.believed)
+            way = math.atan2(*(path[-1] - path[0])[::-1])
+            assert abs(math.remainder(way - robot.believed[2], 2.0 * math.pi)) < 1.76 and robot.way.going
+            turns(0.0 if held else 0.2)                                 # the shorter way back is the one that it came
+        assert robot.way.going is not held
+    if held:                                                            # three tries, and then somebody is asked for help
+        for _ in range(12):
+            robot.second(0.0)
+            assert robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True) is None
+        return
+    assert abs(math.remainder(robot.true[2] - came, 2.0 * math.pi)) < 0.2 and robot.way.turns_back(robot.believed) is None
+    while robot.way.going:
+        robot.second(-0.05, -0.02)
+    assert 0.20 < math.dist(there[:2], robot.true[:2]) < 0.31
 
 
 def test_it_does_not_give_up_when_it_has_just_begun_to_roll():
@@ -2237,6 +2328,19 @@ def test_behind_the_threshold_it_moves_over_the_quickest_way_and_carries_on_with
     assert abs(float(p.used.across(0.24))) < 0.015
 
 
+def test_the_way_past_a_handle_leaves_the_rest_of_a_path_alone_that_turns_back_behind_the_door():
+    """Behind the door the way led to the right, and a little back towards the wall. Past the handle that rest was drawn onto the way beside
+    the leaf as well: more than a metre of the path became a line of 14 cm straight to the side. The robot turned after it, stood 5 cm beside a
+    bed, and could neither turn nor go back (calculated drive, home 40, 2026-12-29)."""
+
+    doors, p, _ = through_the_door()
+    for along in (0.60, 0.90, 1.04):                                    # it is on its way past the handle, and the corner of the path is right ahead
+        robot = (*p.seen.world(along, -0.08), p.seen.yaw - 0.3)
+        path = resample([robot[:2], p.seen.world(along + 0.04, -0.12), p.seen.world(along - 0.15, -1.6)], 0.05)
+        moved, _ = to_the_side(path, p.used, robot, p.after, doors.limits, p.passes())
+        assert np.hypot(*np.diff(moved, axis=0).T).max() < 0.12 and np.allclose(moved[4:], path[4:]), along
+
+
 def through_the_door():
     """A 0.68 m door, its leaf to the left with a handle, seen twice from in front of it."""
 
@@ -2646,3 +2750,18 @@ def test_from_the_hall_it_first_goes_in_front_of_the_middle_of_the_door_and_face
         doors.look_beside((x, y, 0.0), handle)
     path = doors.result((x, y, 0.0), scan)
     assert not doors.waiting and doors.passages[0].beside(doors.limits) and path[-1, 0] > 3.5
+
+
+def test_looking_first_it_decides_only_once_between_the_middle_and_where_it_stands():
+    """The way to the middle was just as wide as needed. The noise of the LiDAR opened and shut it every few seconds, the robot turned to and
+    fro, and while it turns no look counts: the order ended after 300 s in front of the bathroom door (calculated, invented home 12)."""
+
+    scan, _ = with_a_leaf(0.68, 1)
+    doors, robot = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), (1.05, 0.62, 0.0)
+    doors.set_path(resample([robot[:2], (1.35, 1.0), (5.5, 1.0)], 0.05))
+    for _ in range(3):
+        doors.look(robot, scan)
+    [p], needs = doors.passages, doors.limits.half_width + doors.limits.margin
+    goes = lambda behind: np.ptp(doors._look_first(p, robot, np.array([(robot[0] - behind, robot[1])])), axis=0).max() > 0.2      # noqa: E731
+    assert goes(needs + 0.01) and goes(needs + 0.01)
+    assert not goes(needs - 0.01) and not goes(needs + 0.01) and not goes(0.60)

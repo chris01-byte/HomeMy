@@ -2,6 +2,7 @@
 
 import json
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -224,6 +225,23 @@ def test_while_the_l2_is_missing_the_mission_waits_and_then_goes_on_by_itself(no
     assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 
 
+def test_a_program_that_answers_slowly_gets_the_time_for_it(node, monkeypatch):
+    """Asked again every 0.3 s, a program on a slow computer answered every goal after the next one had been sent. Each answer came too
+    late, and the order never began (GitHub, 2026-12-29)."""
+
+    sent, clock = [], [1000.0]
+    monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(clock[0]))
+    node.policy = replace(node.policy, retry_wait_s=0.3)
+    gives_up(node, 207)
+    for _ in range(280):
+        clock[0] += 0.1
+        node.ready, node.ready_at = True, clock[0]
+        node._tick()
+    waits = [b - a for a, b in zip(sent, sent[1:])]
+    assert node.mission.running and waits == pytest.approx([3.0, 3.0, 6.0, 12.0], abs=0.15)
+
+
 def gate(node, *reasons):
     node._on_motion_gate(String(data=json.dumps({"open": not reasons, "reasons": reasons})))
     node._publish(force=True)
@@ -321,6 +339,37 @@ def test_while_the_drive_cannot_move_the_mission_waits_and_then_goes_on_by_itsel
     node._publish(force=True)
     assert node.said[-1]["mission"]["result"] == "drive_lost"
     assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Der Antrieb hat zu lange nicht geantwortet."
+
+
+@pytest.mark.parametrize("reason, hint", [
+    ("arm_reaches_out", "Ein Arm steht zu weit draußen. HomeMY wartet, bis er hängt oder nah am Körper trägt."),
+    ("arms_silent", "Von einem Arm kommt keine Meldung, HomeMY wartet darauf."),
+])
+def test_the_mission_waits_for_an_arm_that_reaches_out_and_goes_on_by_itself(node, monkeypatch, reason, hint):
+    sent, clock = [], [1000.0]
+    monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(clock[0]))
+
+    def later(seconds):
+        for _ in range(round(10 * seconds)):
+            clock[0] += 0.1
+            node.ready, node.ready_at = True, clock[0]
+            node._tick()
+
+    later(1.0)
+    assert gate(node, reason)["message"] == "Auftrag läuft. " + hint
+    later(9.0)
+    assert gives_up(node, 105)["mission"]["attempt"] == 1       # an attempt that ends because of it does not count
+    later(60.0)
+    assert not sent and node.mission.running
+    gate(node)                                                  # the arm has come in
+    later(3.0)
+    assert len(sent) == 1 and node.mission.attempt == 1
+    gate(node, reason)
+    later(181.0)
+    node._publish(force=True)
+    assert node.said[-1]["mission"]["result"] == "arms_lost"
+    assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Ein Arm stand zu lange draußen oder hat sich nicht gemeldet."
 
 
 def test_when_the_program_that_leads_through_a_door_has_crashed_the_status_says_that_the_robot_waits_for_it(node):

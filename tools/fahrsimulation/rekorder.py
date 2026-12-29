@@ -259,7 +259,7 @@ class Rekorder:
         o, (x, y, a) = np.array(self.ortung), self.kartenlage()
         return np.column_stack([o[:, 0], np.linalg.norm(drehen(o[:, 1:3], a) + [x, y] - o[:, 4:6], axis=1)])
 
-    def schreiben(self, pfad, kennung, zuhause, zahlen, v_max=0.15, dazu=()):
+    def schreiben(self, pfad, kennung, zuhause, zahlen, v_max=0.15, dazu=(), traegt=None):
         """Schreibt die Datei für die App und gibt die Dauer zurück."""
         roh = np.array([z for z in self.lagen if z[0] >= 0.0])
         t = np.arange(0.0, roh[-1, 0], TAKT)
@@ -279,6 +279,8 @@ class Rekorder:
                      scans=dict(t=[round(s[0], 2) for s in scans], n=n, winkel0=winkel0, schritt=schritt,
                                 mm=b64(np.concatenate([s[1] for s in scans]) if scans else [], "<u2")),
                      karten=karten, plaene=plaene, kartenlage=[round(v, 4) for v in lage], logs=zusammenfassen(self.logs), marken=self.marken, zahlen=zahlen)
+        if traegt:
+            daten["traegt"] = traegt
         if self.menschen:
             zeiten, stand = np.array([m[0] for m in self.menschen]), np.array([m[1] for m in self.menschen], dtype=float)
             takte = np.arange(0.0, t[-1], MENSCHEN_TAKT)

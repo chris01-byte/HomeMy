@@ -161,6 +161,8 @@ navigation and arm. It works only while somebody listens and needs odometry to j
 - **Stamp:** while the robot stands, up to six clouds count together, 0.7 s, and the stamp is that of the oldest. So whoever
   asks after the robot has stopped knows that everything was measured after that. While it drives there are two, and the stamp
   is that of the newest.
+- **At a round table** the edge is the straight line that touches it square in front of the robot: turned by 0, and the position is
+  the point where it does, up to 0.8 m beside the centre line (y). The whole table lies behind that line.
 - **In front of a shelf** it measures the board to which `table_approach` has driven (`table_approach/surface`), as long as the
   robot is within 1.2 m of it. Without that it is the surface that shows best.
 - **No message means no usable edge.** `l2/table_edge/state` says why. Consumers check the age.
@@ -176,10 +178,12 @@ front of something that ends at table height (`from_afar`); this topic never is.
 | --- | --- | --- |
 | Edge 0.26 to 0.43 m ahead, standing (six clouds), tables 0.60 to 0.92 m | 3.1 mm, 0.3°, height 0.4 mm | always |
 | Edge 0.5 to 1.5 m ahead, driving (two clouds), tables 0.60 and 0.75 m | 14 mm, 2.7°, height 0.7 mm | always |
+| Round tables 0.7 to 1.5 m wide, 0.28 and 0.40 m ahead, standing (six clouds), nearest up to 0.31 m beside the robot | 7 mm, the nearest point 24 mm sideways | always |
+| The same, nearest 0.5 to 0.65 m beside the robot | 9 mm, 53 mm | always |
 | Board in 48 full shelves and 48 cupboards with doors, 0.28 to 0.43 m ahead, standing, height known from the first stop | 8 mm, 2.5° | always |
 
 The first two rows: `tools/lidar_study/filterpruefung.py kante`, 2026-12-28, 1 cm of noise and points in the air beside every edge. The
-third is from the day before, with clean edges. With 2 cm of noise the
+round tables: 576 measurements with the same noise, 2026-12-29; the height is right to 2 mm there, too. The last row is from 2026-12-27, with clean edges; with 2 cm of noise the
 board was found in 368 of 384 measurements.
 
 While driving, the points of a cloud are up to 0.115 s younger than its stamp: 12 mm at 0.1 m/s.
@@ -218,6 +222,10 @@ leaves it out.
   that were measured at the first stop: 0.28 m at a table, 0.43 m at a worktop of 0.92 m. The package comes with the arm
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
   table, and refuses what is higher than 0.79 m.
+- To a round table it goes from the side where it stands already, so that it only turns and goes straight on. If the arm does not
+  reach the object from there or does not see where its hand has to pass, it goes around the table as far as needed, and if a chair
+  stands there it looks for a free side. If the same order comes again, the arm did not get the object, and it goes to the point of the
+  edge that is nearest to the object ([why](../../docs/knowledge/table-approach.md#at-a-round-table)).
 - It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
   hold something still over the surface. If it is not square at the first stop, it goes back and comes again; it never turns there.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
@@ -284,12 +292,19 @@ sent as 30.7 to 31.4 cm, the board as 0.620 m, and the room as 80 cm to the left
 `tischfahrt.py daneben`: at the kitchen table somebody steps to the left of the robot, 0.69 m beside its middle. The arm's reader gets
 80 cm, 43 cm while he stands there, and 80 cm as soon as he has gone.
 
+`tischfahrt.py rund` (2026-12-29): instead of the kitchen table a round one, 66 cm wide, with a chair on either side, and the object
+30 degrees beside its front. Nav2 leaves the robot 95 cm before the edge and 14 cm beside the line. It turns a little, goes straight on,
+and stands 27.8 cm before the edge. The arm hears 28.0 cm, turned by 0, nearest 42 cm to the left. Straight back to 68 cm, and on with Nav2.
+`rund_noch` puts the object on the other side, 28 degrees beside the middle of the table, and gives the same order twice, as when the
+arm did not get it. Nav2 brings the robot back to its start, and the second time the middle lies 5 degrees beside the object.
+
 `tischfahrt.py hilfe` and `hilfe_…` (2026-12-28): the guide `python3 -m homemy_l2 fahrt tisch` in a terminal at the same table and
 cupboard. A played person reads it, types, measures as with a tape, sets a goal in the app, and disturbs:
 
 | Drive | Result |
 | --- | --- |
 | dummy and table, straight and from 20 cm beside and 15° askew, 14 arrivals | by the tape 26.9 to 27.6 cm from the shoulder to the edge, wanted 28 cm, at most 0.3° askew; back straight to 67.3 to 67.8 cm, at most 0.5 cm aside |
+| that round table, twice, measured to a lath held against it (2026-12-29) | 26.7 and 27.2 cm |
 | Enter while it creeps | stands after 0.5 s; the next order goes back first |
 | from the dummy to a goal that the person has just set in the app, 80 cm before the table | stands 67 cm before it after 35 s, near enough to start |
 | a place 45 cm behind the edge | says no at the first stop |

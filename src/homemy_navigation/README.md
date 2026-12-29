@@ -100,6 +100,14 @@ Steht beim Kartieren eine Kiste im Flur, bleibt sie für immer auf der Karte. De
 
 Gerechnet mit Kisten, die nur noch auf der Karte stehen: 54 von 54 Fahrten kamen im ersten Anlauf an, vorher 30 von 41. Auf eigenen Karten ohne solche Kisten 50 von 50, vorher 53 von 53. Je Runde durch alle Räume verschwanden 80 bis 95 von 100 Zellen der Kisten, von 4000 bis 5000 echten Zellen höchstens 43, auch mit einem Laser, der neben Kanten Punkte in der Luft misst und jeden zwanzigsten Strahl verliert. Dabei war die Karte um bis zu 4 cm verzogen, und die Lage schwankte um 2 cm und ein halbes Grad. Ein Blick kostet 3 ms, einer je Sekunde (`wegprobe.py --nur-karte`, 27.12.2026).
 
+## Lieber außen herum, sonst durch die Mitte
+
+Drei Regeln aus 100 erfundenen Wohnungen (`docs/decisions/2026-12-29-another-way-round.md`):
+
+- **Engstellen lässt er in Ruhe, wenn ein anderer Weg führt** (`another_way.py`): gleich, wenn der Umweg höchstens 3 m lang ist, und bei jeder Länge, wenn die Stelle enger ist als jede Tür (66 cm) oder er dort zweimal steckte. `door_path` nennt solche Stellen auf `/homemy/door_path/shut`, der Lokalisierungs-Manager macht daraus für den Planer eine Wand. Nach der Fahrt sind alle wieder offen, und auch, wenn der Planer 6 s lang keinen anderen Weg findet.
+- **Neben Ecken rückt der Weg in die Mitte** (`in_the_middle.py`): 39 cm Abstand auf den nächsten 2,5 m, oder so viel, wie da ist. Der Planer kennt nur einen Kreis von 26 cm und führte 32 cm an einer Blattkante vorbei, wo 38 frei waren. Die gemessene Linie durch eine Tür bleibt.
+- **Ein Tisch hört nicht an seinen Beinen auf** (`DoorPath.look_near`): Wo er sich dreht, zählt alles, was der L2 mindestens 3 cm vor den Dingen sieht, die der kleine Laser zeigt. Für den Weg durch eine Tür zählen solche Punkte erst ab 8 cm, sonst machte ihr Rauschen die Tür zu eng.
+
 ## Kartieren mit slam_toolbox
 
 `launch/slam.launch.py` startet das Programm slam_toolbox (online, asynchron) mit `config/slam_toolbox.yaml`; ein- und ausgeschaltet wird es allein vom `localization_manager`. Ausgangspunkt ist Amadeus (`slam_toolbox_amadeus.yaml`, Commit `05439c7`) mit den strengeren Schwellen für Schleifenschlüsse aus dem Amadeus-Prüfstand. Eingang ist `/scan_masked`; 3-cm-Raster wie auf Amadeus, damit schmale Türen in der Karte offen bleiben.

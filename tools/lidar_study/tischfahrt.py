@@ -51,9 +51,14 @@ FAELLE = {
     "hilfe_stoerung": ("links", 0.0, "dasselbe, und er stört: Netzwerkkabel ab, Not-Halt"),
     "hilfe_daneben": ("links", 0.0, "dasselbe, und er tritt am Tisch viermal neben HomeMY"),
     "hilfe_schrank": ("rechts", 0.0, "dasselbe am Kleiderschrank mit einer offenen Tür, danach jedes Mal in die Küche"),
+    "rund": ("links", 0.105, "statt des Küchentischs ein runder, 66 cm breit, mit einem Stuhl links und einem rechts, und der Gegenstand liegt "
+             "30 Grad neben seiner Vorderseite"),
+    "rund_noch": ("links", -0.105, "dasselbe mit dem Gegenstand auf der anderen Seite, und der Arm bekommt ihn nicht: derselbe Auftrag noch einmal"),
+    "hilfe_rund": ("links", 0.0, "das Hilfsprogramm an diesem runden Tisch, der Mensch misst bis zu einer Latte"),
 }
 HILFE = {"hilfe": ("attrappe", "schief", "weit"), "hilfe_stoerung": ("kabel", "not-halt"), "hilfe_daneben": ("jemand",),
-         "hilfe_schrank": ("schrank",)}             # welche Reihen des Programms
+         "hilfe_schrank": ("schrank",), "hilfe_rund": ("runder",)}             # welche Reihen des Programms
+RUND = 0.0                          # m, Halbmesser des runden Tisches, 0: Der Tisch ist gerade
 TUERBLATT = 5.585                   # m, bis dorthin ragt in der Küche die offene Tür
 TURM = 0.14, 0.175                  # m von der Robotermitte bis zur Vorderseite des Turms, und seine halbe Breite
 MARKEN = {"10 cm links": 0.10, "10 cm rechts": -0.10}      # m neben der Mitte des Turms, von dort misst der Mensch
@@ -70,6 +75,13 @@ def schrank():
     dinge = [((0.10, -0.033, BODEN), (0.166, 0.033, BODEN + 0.12)), ((0.02, 0.30, BODEN), (0.19, 0.42, BODEN + 0.20))]
     kasten = shelf(0.0, BODEN, -TUER, 1.18, depth=0.39, recessed=0.01, door=0.71, shut=[(0.465, 1.18)], handles=True)
     return [[MITTE - b[1], MITTE - a[1], KANTE + a[0], KANTE + b[0], a[2], b[2]] for a, b in kasten + dinge if a[1] > -1.5]      # ohne Wand
+
+
+def runder_tisch(breit=0.02):
+    """Streifen für Streifen, denn die Wohnung kennt nur Kästen. Dazu ein Bein in der Mitte."""
+    streifen, y = [round(-RUND + breit * i, 3) for i in range(round(2 * RUND / breit))], KANTE + RUND
+    halb = [math.sqrt(RUND ** 2 - (u + breit / 2) ** 2) for u in streifen]
+    return [[MITTE + u, MITTE + u + breit, y - h, y + h, 0.72, 0.75] for u, h in zip(streifen, halb)] + [[MITTE - 0.04, MITTE + 0.04, y - 0.04, y + 0.04, 0, 0.72]]
 
 
 class Auftrag:
@@ -137,9 +149,18 @@ class Auftrag:
 
 
 def vor_der_kante(f):
-    """(m von der Robotermitte zur Kante, Grad schief, m neben der Tischmitte), in Wahrheit"""
+    """(m von der Robotermitte zur Kante, Grad schief, m neben der Tischmitte), in Wahrheit. Die eines runden Tisches ist die Gerade quer
+    zum Roboter, die ihn vorn berührt."""
     z = f.rek.zustand
+    if RUND:
+        return math.cos(z["yaw"]) * (MITTE - z["x"]) + math.sin(z["yaw"]) * (KANTE + RUND - z["y"]) - RUND, 0.0, z["x"] - MITTE
     return KANTE - z["y"], math.degrees(math.remainder(z["yaw"] - math.pi / 2, 2 * math.pi)), z["x"] - MITTE
+
+
+def mitte_daneben(f, gegenstand):
+    """Grad, die die Mitte des runden Tisches links neben dem Gegenstand liegt, so wie der Roboter schaut, in Wahrheit"""
+    x, y = MITTE - gegenstand[0], KANTE + RUND - gegenstand[1]
+    return math.degrees(math.remainder(math.atan2(y, x) - f.rek.zustand["yaw"], 2 * math.pi))
 
 
 def pruefe(was, wahr):
@@ -242,7 +263,7 @@ class Mensch:
     def __init__(self, f, fall):
         self.f, self.angehalten, self.weg = f, fall != "hilfe", []
         # Dorthin legt er in der App das Fahrziel: Der Platz für den Arm, 31 cm neben HomeMYs Mitte, muss auf der Fläche liegen.
-        self.raum, self.davor = ("schlafzimmer", MITTE - SCHULTER) if "schrank" in fall else ("kueche", MITTE + 0.10)
+        self.raum, self.davor = ("schlafzimmer", MITTE - SCHULTER) if "schrank" in fall else ("kueche", MITTE + (SCHULTER if RUND else 0.10))
         self.leute, self.schalter = fahrt.Begegnungen(f, [], {}), fahrt.Nothalt(f, ["schalter"])
         self.schalter.art = self.schalter.ARTEN["schalter"]                 # der des Prototyps nimmt nur den Motoren den Strom
 
@@ -253,6 +274,8 @@ class Mensch:
             return "" if 0.70 < ab - 0.20 < 1.05 else self.legt_fahrziel_an()
         if "gerade nach vorn" in frage:
             return f"{100 * (ab / math.cos(schief) - 0.20 + 0.02):.0f}"     # er vermisst sich um 2 cm
+        if "bis zur Latte" in frage:
+            return f"{100 * (ab - TURM[0]):.1f}".replace(".", ",")
         for marke, wo in MARKEN.items():
             if marke in frage:
                 return f"{100 * (ab - TURM[0] * math.cos(schief) + wo * math.sin(schief)):.1f}".replace(".", ",")
@@ -349,7 +372,8 @@ def tisch(f, args):
                 f.warte(5.0)
                 os.kill(int(p.name), signal.SIGCONT)
 
-    status, ergebnis = a.an_den_tisch(arm, MITTE + neben, KANTE + 0.15, stoere, GESAGT if args.fall == "schrank" else 0.0)
+    gegenstand = MITTE + neben, KANTE + 0.15
+    status, ergebnis = a.an_den_tisch(arm, *gegenstand, stoere, GESAGT if args.fall == "schrank" else 0.0)
     if args.fall == "nothalt":
         pruefe(f"nach dem Not-Halt: {ergebnis.error_msg}", status == GoalStatus.STATUS_ABORTED and "order" in ergebnis.error_msg)
         f.warte(3.0)
@@ -362,15 +386,16 @@ def tisch(f, args):
         a.aktiv = True
         status, ergebnis = a.vom_tisch()
         pruefe(f"kommt nicht weg: {ergebnis.error_msg}", ergebnis.success)
-        status, ergebnis = a.an_den_tisch(arm, MITTE + neben, KANTE + 0.15)
+        status, ergebnis = a.an_den_tisch(arm, *gegenstand)
     if args.fall == "eingeschoben":
         rek.ereignis(f"Lehnt ab, {100 * vor_der_kante(f)[0]:.0f} cm vor der Kante: {ergebnis.error_msg}")
-        pruefe(f"Stuhl nicht bemerkt: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.error_code == 904)
+        pruefe(f"Stuhl nicht bemerkt: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.error_code in (904, 907))
     else:
         pruefe(f"kommt nicht an: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.success)
         f.warte(1.0)
-        ab, schief, seite = vor_der_kante(f)
-        daneben = rek.zustand["x"] - x
+        ab, schief, _ = vor_der_kante(f)
+        w, seite = rek.zustand["yaw"], {"links": SCHULTER, "rechts": -SCHULTER}.get(arm, 0.0)
+        daneben = seite - math.cos(w) * (gegenstand[1] - rek.zustand["y"]) + math.sin(w) * (gegenstand[0] - rek.zustand["x"])
         rek.ereignis(f"Steht am Tisch: {100 * ab:.1f} cm vor der Kante, {schief:+.1f} Grad schief, {100 * daneben:+.1f} cm neben der Linie.")
         weit = 0.33 if args.fall == "schrank" else 0.30                     # vor Griffen darf er weiter weg stehen, die Regel des Arms sagt wie weit
         pruefe("steht nicht dort, wo der Arm arbeiten kann", 0.25 <= ab <= weit and abs(schief) <= 3 and abs(daneben) <= 0.17)
@@ -378,6 +403,12 @@ def tisch(f, args):
         ort = f.lage()
         if args.fall == "schrank":
             arm_fragt(f)
+        if args.fall in ("rund", "rund_noch"):
+            kante = hoere(f, PoseWithCovarianceStamped, "/l2/table_edge").pose.pose
+            rek.ereignis(f"Der Arm hört: vorderster Punkt {100 * kante.position.x:.1f} cm vor und {100 * kante.position.y:.0f} cm links neben der Mitte, "
+                         f"gedreht um {math.degrees(2 * math.atan2(kante.orientation.z, kante.orientation.w)):.1f} Grad. Wahr: {100 * ab:.1f} cm.")
+            pruefe("der Arm hört etwas Falsches", abs(kante.position.x - ab) < 0.015 and kante.orientation.z == 0)
+            rek.ereignis(f"Die Tischmitte liegt {mitte_daneben(f, gegenstand):+.0f} Grad neben dem Gegenstand.")
         if args.fall == "daneben":
             jemand_daneben(f)
         if args.fall == "absturz":
@@ -392,6 +423,17 @@ def tisch(f, args):
     ab, schief, _ = vor_der_kante(f)
     rek.ereignis(f"Weg vom Tisch: {100 * ab:.0f} cm vor der Kante, {schief:+.0f} Grad ({ergebnis.error_msg or 'zurückgefahren'}).")
     pruefe("zu nah, um sich zu drehen", ab >= 0.59)
+    if args.fall == "rund_noch":
+        rek.ereignis("Der Arm hat ihn nicht bekommen. Derselbe Auftrag noch einmal: zum Startplatz und an den Tisch.")
+        a.nach(x, KANTE - START + 0.09, math.pi / 2)
+        status, ergebnis = a.an_den_tisch(arm, *gegenstand)
+        pruefe(f"kommt beim zweiten Mal nicht an: {ergebnis.error_code} {ergebnis.error_msg}", ergebnis.success)
+        f.warte(1.0)
+        ab, grad = vor_der_kante(f)[0], mitte_daneben(f, gegenstand)
+        rek.ereignis(f"Steht wieder am Tisch: {100 * ab:.1f} cm vor der Kante, die Tischmitte {grad:+.0f} Grad neben dem Gegenstand.")
+        pruefe("kommt nicht aus Richtung der Tischmitte", abs(grad) <= 15 and 0.25 <= ab <= 0.30)
+        status, ergebnis = a.vom_tisch()
+        pruefe(f"kommt nicht weg: {ergebnis.error_msg}", ergebnis.success)
     x, y, w = fahrt.ziel(f.welt["rooms"][args.danach])
     a.nach(x, y, w)
     rek.ereignis(f"Weiter mit Nav2, angekommen in {f.welt['rooms'][args.danach]['titel']}.")
@@ -407,20 +449,26 @@ def main():
     p.add_argument("--danach", default="kueche", help="Raum, zu dem er danach fährt")
     args = p.parse_args()
     vorher = fahrt.json.loads
+    global KANTE, MITTE, RUND
     if "schrank" in args.fall:
-        global KANTE, MITTE
         KANTE, MITTE = SCHRANK
+    RUND = 0.33 if "rund" in args.fall else 0.0
 
-    def eingerichtet(text, *a, **k):                                        # die Wohnung, für zwei der Fälle umgeräumt
+    def eingerichtet(text, *a, **k):                                        # die Wohnung, für manche Fälle umgeräumt
         d = vorher(text, *a, **k)
         if isinstance(d, dict) and "kuechentuer" in d:                      # das sind die Begegnungen
             d["daneben"] = MENSCH
         if isinstance(d, dict) and "bodies" in d and "rooms" in d:
             if args.fall == "eingeschoben":
                 d["bodies"].append({"name": "Stuhl davor", "farbe": "#c9a06b", "stuhl": [*STUHL, "s"]})
+            if RUND:                                                        # die Lehnen 10 cm neben der Platte
+                d["bodies"] += [{"name": f"Stuhl {seite}", "farbe": "#c9a06b", "stuhl": [MITTE + x, KANTE + RUND - 0.21, lehne]}
+                                for seite, x, lehne in (("links", -RUND - 0.10, "w"), ("rechts", RUND + 0.10 - 0.42, "e"))]
             for moebel in d["bodies"]:
                 if "schrank" in args.fall and moebel["name"] == "Kleiderschrank":
                     moebel["boxes"] = schrank()
+                if RUND and moebel["name"] == "Küchentisch":
+                    moebel["boxes"] = runder_tisch()
         return d
     fahrt.json.loads = eingerichtet
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # sonst liefe die Robotersoftware ohne uns weiter

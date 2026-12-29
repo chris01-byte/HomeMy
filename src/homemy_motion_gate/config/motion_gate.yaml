@@ -25,6 +25,10 @@ motion_gate:
     app_pad_topic: /homemy/cmd_vel/app_pad
     app_pad_link_topic: /homemy/app_pad/link
     app_pad_timeout_s: 0.2
+    # The joint angles of each arm (contracts/ros/motion-gate.md, rule 9). Missions then drive only while both arms hang or a hand
+    # carries something in the pose made for it (arm_poses in homemy_description/config/geometry.yaml). [""]: no arm is mounted.
+    arm_joint_topics: [""]
+    arms_timeout_s: 0.5
     localization_timeout_s: 1.0
     scan_timeout_s: 0.3
     clear_time_s: 0.5

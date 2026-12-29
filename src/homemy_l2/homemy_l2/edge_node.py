@@ -28,10 +28,13 @@ THERE = 1.2                                 # m from its edge the robot still st
 
 
 def edge_message(edge, header):
-    """Pose of the edge: x points into the table, z up, origin where the robot's centre line meets it."""
+    """Pose of the edge: x points into the table, z up, origin where the robot's centre line meets it.
+
+    A round table has the line for an edge that touches it square to the robot. Then the origin is where it does, beside the centre line.
+    """
     msg = PoseWithCovarianceStamped(header=header)
     pose = msg.pose.pose
-    pose.position.x, pose.position.z = edge.distance, edge.height
+    pose.position.x, pose.position.y, pose.position.z = edge.distance, edge.across, edge.height
     pose.orientation.z, pose.orientation.w = math.sin(edge.angle / 2), math.cos(edge.angle / 2)
     covariance = np.zeros((6, 6))
     covariance[[0, 2, 5], [0, 2, 5]] = edge.distance_error ** 2, edge.height_error ** 2, edge.angle_error ** 2
@@ -42,7 +45,7 @@ def edge_message(edge, header):
 class TableEdge(Node):
     def __init__(self, **kwargs):
         super().__init__("table_edge", **kwargs)
-        limits = EdgeLimits(**{name: parameter(self, name, value) for name, value in vars(EdgeLimits()).items()})
+        limits = EdgeLimits(**{name: parameter(self, name, value) for name, value in vars(EdgeLimits()).items() if value is not None})
         self.odom = self.declare_parameter("odom_frame", "odom").value
         self.finder = EdgeFinder(limits, self.declare_parameter("clouds", 2).value)
         self.buffer, self.surface = Buffer(), None
@@ -60,7 +63,7 @@ class TableEdge(Node):
         elif not wanted and self.subscription is not None:
             self.destroy_subscription(self.subscription)
             self.subscription = None
-            self.finder.clouds.clear()
+            self.finder.forget()
 
     def _on_surface(self, msg):
         place = msg.pose.position
