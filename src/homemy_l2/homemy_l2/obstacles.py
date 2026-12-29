@@ -513,7 +513,7 @@ class ObstacleFilter:
         self.floor = None                           # smoothed plane
         self.other_floor = None                     # (since when, plane) of one that differs
         self.level = None                           # slope of a level floor as the IMU feels it
-        self.holding = ()
+        self.holding, self.standing = (), {}        # names of arms, and how each object stands in its gripper
         self.place = None                           # last known position of the robot
         self.noise = NOISE                          # m along the ray, measured at the floor
         self.forget()
@@ -771,7 +771,7 @@ class ObstacleFilter:
     def _seen_turns(self, moving, angles, lowered, holding):
         """The arms mostly stand still while the robot drives, so the last answer is kept."""
         pose = [round(math.degrees(q)) for arm in sorted(angles) for _, q in sorted(angles[arm].items())]
-        key = pose, round(lowered, 2), sorted(holding)
+        key = pose, round(lowered, 2), sorted((name, *np.round(up, 1)) for name, up in self.standing.items())
         if self.view[0] != key:
             self.view = key, seen_turns(self.robot.fixed(), moving, self.pose)
         return self.view[1]
@@ -793,7 +793,10 @@ class ObstacleFilter:
         limits = self.limits
         lost = where is None and self.place is not None
         self.place = where = self.place if lost else where
-        moving = self.robot.moving(angles, lowered, holding)
+        # When a gripper closes, the object still stands on its surface, upright. After a restart nobody knows that any more, but the arm
+        # carries upright. Without this a bottle that was gripped from 20 degrees above was an obstacle right in front of the robot.
+        self.standing = {name: self.standing[name] if name in self.standing else self.robot.up_in_the_gripper(angles[name]) for name in holding}
+        moving = self.robot.moving(angles, lowered, self.standing)
         off_body = outside(points, self.robot.fixed(), limits.body_margin)
         off_arms = outside(points, moving, limits.arm_margin)
         rest = points[off_body & off_arms]

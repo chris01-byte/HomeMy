@@ -178,6 +178,27 @@ def test_held_bottle_is_hidden_only_while_that_arm_holds_it(holding):
         assert (len(r.obstacles) == 0) == (holding == ("rechts",))
 
 
+@pytest.mark.parametrize("pointed_down", [20, 40])
+def test_a_bottle_gripped_from_above_is_no_obstacle(pointed_down):
+    """It stands upright when the gripper closes, and leans in the gripper from then on. The filter took its top for an obstacle right in
+    front of the robot, and in an empty room the latch did not let it go (calculated, 2026-12-29)."""
+    def pose(down):
+        return {name: {"shoulder": 0.0, "elbow": math.pi / 2 - math.radians(down)} for name in ROBOT.arms}
+    body, now = [Shape("box", s.rotation, s.centre, s.size - 0.01) for s in ROBOT.fixed() if not np.allclose(s.size, [0.1, 0.09, 0.1])], 0.0
+    f, up = ObstacleFilter(CARRYING), CARRYING.up_in_the_gripper(pose(pointed_down)["rechts"])
+    for down in (pointed_down, pointed_down / 2, 0):                    # the hand levels out, and the bottle tilts with it
+        [room] = [s for s in CARRYING.moving(pose(down), 0.0, {"rechts": up}) if s.size[0] == pytest.approx(0.33)]
+        bottle = Shape("cylinder", room.rotation @ rpy(0, math.pi / 2, 0), room.centre, np.array([0.042, 0.30]))
+        sensor = SimulatedL2(Solids(body + ROBOT.moving(pose(down), 0.0) + [bottle], Boxes()), Pose.mounted(), seed=4)
+        for i in range(2):
+            now += 0.115
+            found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
+            points = sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found]))
+            assert not len(f.process(points, pose(down), 0.0, ("rechts",), now).obstacles)
+        if down == pointed_down:                                        # started again meanwhile: the arm carries it upright
+            assert not len(ObstacleFilter(CARRYING).process(points, pose(down), 0.0, ("rechts",), now).obstacles)
+
+
 def reach(points, angles=CARRY, holding=("rechts",)):
     return arms_free(np.repeat(np.array(points, float), 2, axis=0), CARRYING.moving(angles, 0.0, holding))
 

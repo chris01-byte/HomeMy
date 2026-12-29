@@ -16,6 +16,7 @@ from .frames import SCAN_HEIGHT, Pose, rpy
 from .governor import Governor
 from .latch import Latch, close_by, in_the_way
 from .obstacles import ObstacleFilter
+from .robot_model import leaning
 from .scan import PlaneMemory, Scan
 from .shapes import Shape, Solids
 from .sim import CALIBRATION, SimulatedL2
@@ -228,6 +229,7 @@ class VirtualRobot:
         self.x, self.y, self.yaw, self.now = x, 0.0, 0.0, 0.0
         self.drift, self.believed = drift, (x, 0.0, 0.0)
         mounted = Pose.mounted()
+        self.standing = {}
         self.move_arms(angles, holding, held)
         self.sensor = SimulatedL2(self, mounted, **sensor)
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
@@ -243,13 +245,18 @@ class VirtualRobot:
         self.on_scan = None                         # called with (scan, position) of every scan
 
     def move_arms(self, angles, holding=(), held=None):
-        """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost."""
+        """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost.
+
+        What an arm holds stands upright when it appears in the gripper, and leans with it from then on.
+        """
         robot, mounted, self.angles, self.holding, self.arms_since = self.robot, Pose.mounted(), angles, holding, self.now
+        self.standing = {name: self.standing[name] if name in self.standing else robot.up_in_the_gripper(angles[name]) for name in holding}
         self.shapes = robot.moving(angles, self.lowered)
         for name in holding:
             mount = robot.body.arms[name]
             foot = mount.foot - np.array([0, 0, self.lowered])
-            self.shapes.append(robot.arm.at(angles[name], foot, mount.mirrored, {robot.held.link: held or bottle()})[-1])
+            upright = {robot.held.link: leaning(held or bottle(), self.standing[name])}
+            self.shapes.append(robot.arm.at(angles[name], foot, mount.mirrored, upright)[-1])
         scan_point = mounted.position + SCAN_HEIGHT * mounted.rotation[:, 2]
         # The body model has a generous box around the L2. It would blind the L2 and touch things too early.
         fixed = [s for s in robot.fixed() if not s.inside(scan_point[None])[0]]
