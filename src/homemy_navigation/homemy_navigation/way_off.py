@@ -71,13 +71,13 @@ def _zone() -> np.ndarray:
 
 ZONE_R = 0.03
 EDGE, PARTS = _edge()
-CARRYING, _parts = _edge(hands=True)
+CARRYING, CARRYING_PARTS = _edge(hands=True)
 HOUSING = (-0.2281, 0.0894, 0.175)      # m from the axle, like ARMS
 # The robot 1 m above the floor, where the handles of the doors are: the outsides of its arms, and the corners of the housing.
 UP_THERE = np.array([(x, side * y) for side in (-1, 1) for x, y in [
     *((x, ARMS[2]) for x in np.linspace(*ARMS[:2], 21)), *((x, y) for x in ARMS[:2] for y in np.linspace(0.25, ARMS[2], 13)),
     *((x, HOUSING[2]) for x in HOUSING[:2])]])
-STARTS, CARRYING_STARTS = (np.flatnonzero(np.r_[True, np.diff(parts) > 0]) for parts in (PARTS, _parts))
+STARTS, CARRYING_STARTS = (np.flatnonzero(np.r_[True, np.diff(parts) > 0]) for parts in (PARTS, CARRYING_PARTS))
 ZONE = _zone()
 SIDES = [0, 1, 4, 5]                    # the arms and what is behind them
 

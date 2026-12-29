@@ -39,7 +39,7 @@ from homemy_navigation.another_way import Floor, length_of_the_way
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 from homemy_navigation.in_the_middle import to_the_middle
-from homemy_navigation.true_shape import AHEAD, AS_BEFORE, ENOUGH, Ahead, Things, closed_across, poses_on, stage, way_through
+from homemy_navigation.true_shape import AHEAD, AS_BEFORE, ENOUGH, TIGHT, Ahead, Things, closed_across, for_each_part, poses_on, stage, way_through
 from homemy_navigation.way_off import EDGE, KEEPS, Room, SIDES, SWEEP, UP_THERE, can_turn, moved, towards, way_off
 
 
@@ -85,6 +85,8 @@ class Limits:
     looks_long: int = 10                # so many answers (s) that takes at most: turning to the door, standing still, and those looks
     stuck_after: float = 8.0            # s with less than ``progress`` on the line through a door
     progress: float = 0.03              # m, or as many radians
+    own_way: float = 0.03               # so close may its arms come on a way of its own between furniture (true_shape.py), at 0.05 m/s. In a measured
+    #                                     door the owner has allowed less (``side``), here not: 3 cm is what the motion gate wants everywhere
     creeps_below: float = 0.055         # m beside a wall the arms may pass at the usual speed; nearer it creeps
     wedged_for: float = 4.0             # s beside a wall without a way out forwards; somebody who stands in front may just be leaving
     back: float = 0.30                  # so far back at most, on the way it has just come (owner, 2026-12-23)
@@ -1949,6 +1951,17 @@ class Margin:
     back: bool                          # it goes back on the way it has just come. However askew it is then, it comes no closer to anything
     #                                     than it has already been; with the usual margin it was wedged in at 31 degrees (simulation, 2026-12-24)
     limits: Limits
+    way: Optional[np.ndarray] = None    # the rest of a way of its own (DoorPath.way)
+
+    def on_its_way(self, robot) -> Optional[float]:
+        """``Limits.own_way`` while the robot is on a way of its own, None everywhere else, or if that is what holds anyway."""
+
+        if self.way is None or self.limits.own_way >= self.limits.margin or len(self.way) == 0:
+            return None
+        off = np.hypot(self.way[:, 0] - robot[0], self.way[:, 1] - robot[1])
+        turned = np.abs(np.angle(np.exp(1j * (self.way[:, 2] - robot[2]))))
+        k = int((off + 0.10 * turned).argmin())
+        return self.limits.own_way if off[k] < 0.045 and turned[k] < math.radians(14.0) else None
 
     def in_a_door(self, robot) -> Optional[float]:
         """Only on the measured line through a narrow door, None everywhere else. The motion gate decides whether it follows."""
@@ -1976,6 +1989,7 @@ class Margin:
         """
 
         margin = self.in_a_door(robot)
+        margin = self.on_its_way(robot) if margin is None else margin
         return self.limits.margin if margin is None and (self.creeps or self.back) else margin
 
 
@@ -2472,7 +2486,7 @@ class DoorPath:
                 # posts, its latch stayed closed, and the robot could not go back to look again from in front of the door: a
                 # post seen in the wrong place for a moment kept it there until the mission gave up (simulation, 2026-12-24).
                 doors.append((p.seen, Lane(p.seen), ARMS_IN, 0.30))
-        return Margin(tuple(doors), self.creeps, back, self.limits)
+        return Margin(tuple(doors), self.creeps, back, self.limits, None if self.way is None else self.way[self.way_at:])
 
     def side_margin(self, robot, back: bool = False) -> Optional[float]:
         """``Margin.in_a_door`` as things are now."""
@@ -2772,7 +2786,8 @@ class DoorPath:
             if left > 0 and math.dist(there[:2], robot[:2]) < 0.05 and abs(math.remainder(there[2] - robot[2], 2.0 * math.pi)) < 0.10:
                 self.looked = there, left - 1
                 return Ahead()
-        found, self.looked = way_through(robot, path, seen, self.limits.hands, spare), None
+        tight = min(TIGHT, self.limits.own_way + 0.012)             # the noise of the small LiDAR on top
+        found, self.looked = way_through(robot, path, seen, self.limits.hands, spare, tight), None
         if found.stuck is not None:
             self.looked = tuple(map(float, robot[:3])), 2
             self._no_way_there(found.stuck, robot, seen)
@@ -2836,10 +2851,10 @@ class DoorPath:
         if things.good(poses_on(path, robot, AHEAD)[0], np.full((1, len(things.starts)), KEEPS + AS_BEFORE)).all():
             return None                                 # what stood beside the path has gone, or the robot is past it
         ahead = way[at + 1:at + 60]
-        keeps = self.way_keeps - AS_BEFORE
+        keeps = for_each_part(things, self.way_keeps) - AS_BEFORE
         least = np.minimum(things.parts(np.array([robot], dtype=float)) - 0.005, keeps)
         near = np.hypot(ahead[:, 0] - robot[0], ahead[:, 1] - robot[1]) < 0.15
-        fine = np.where(near, things.good(ahead, least), things.good(ahead, np.full_like(least, keeps)))
+        fine = np.where(near, things.good(ahead, least), things.good(ahead, keeps))
         return at if fine.all() else None
 
     def _out_of_here(self, path: np.ndarray, robot, seen: np.ndarray) -> np.ndarray:

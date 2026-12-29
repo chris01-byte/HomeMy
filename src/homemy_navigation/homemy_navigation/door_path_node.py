@@ -56,7 +56,7 @@ from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_navigation.another_way import Floor
-from homemy_navigation.door_path import DoorPath, WayBack, seen_by_the_l2_alone
+from homemy_navigation.door_path import DoorPath, Limits, WayBack, seen_by_the_l2_alone
 from homemy_navigation.localization_core import yaw_from_quaternion
 from homemy_navigation.spin_watch import SpinWatch
 
@@ -210,6 +210,7 @@ class DoorPathNode(Node):
         declare("goal_tolerance_m", 0.15)       # xy_goal_tolerance of the controller server
         declare("goal_left_m", 0.164)           # from the end of the path; goal_reached_tol of the tree less half a cell of the map (config/nav2.yaml)
         declare("side_margin_s", 2.5)           # so long after the last measurement
+        declare("own_way_side_margin_m", 0.03)  # so close may an arm come on a way of its own between furniture (door_path.Limits.own_way)
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
         declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)
         declare("settle_s", 1.0)                # so long after turning the L2's points beside a door are not trusted
@@ -275,6 +276,9 @@ class DoorPathNode(Node):
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
         self.own_way = None                             # the way for the true outline of which it has told last
+        self.own_way_margin = float(value("own_way_side_margin_m"))
+        if not 0.01 <= self.own_way_margin <= Limits.margin:
+            raise ValueError("own_way_side_margin_m must be between 0.01 and 0.03")
         self.position_known = self.moved = False
         self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
@@ -468,8 +472,8 @@ class DoorPathNode(Node):
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
             self.doors.floor = floor_of(self.map, self.update)
-        if self.doors.limits.hands != self.hands:
-            self.doors.limits = replace(self.doors.limits, hands=self.hands)
+        if (self.doors.limits.hands, self.doors.limits.own_way) != (self.hands, self.own_way_margin):
+            self.doors.limits = replace(self.doors.limits, hands=self.hands, own_way=self.own_way_margin)
         robot = self._put_right(frame)
         scan = self.scan
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
@@ -656,8 +660,8 @@ class DoorPathNode(Node):
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
             self.doors.floor = floor_of(self.map, self.update)
-        if self.doors.limits.hands != self.hands:
-            self.doors.limits = replace(self.doors.limits, hands=self.hands)
+        if (self.doors.limits.hands, self.doors.limits.own_way) != (self.hands, self.own_way_margin):
+            self.doors.limits = replace(self.doors.limits, hands=self.hands, own_way=self.own_way_margin)
         robot = self._put_right(frame)
         away = lambda p: np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).min(initial=math.inf)         # noqa: E731
         nearest = away(self.doors.walls)

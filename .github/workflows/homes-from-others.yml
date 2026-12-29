@@ -22,13 +22,14 @@ jobs:
       - id: read
         run: |
           cd tools/fahrsimulation/gegenprobe
-          # {"satz": "satz_a", "wohnungen": ["w1_1", ...] or [] for all of them, "arten": "haengend,tragend"}
+          # {"satz": "satz_a", "wohnungen": ["w1_1", ...] or [] for all of them, "arten": "haengend,tragend",
+          #  "startwerte": "name:=value,..."}, the last one only for trials: arguments of the launch file
           reason=$(ls anlass/*.json | head -n 1)
           set=$(jq -r .satz "$reason")
           [ -d "$set" ] || tar -xJf "$set.tar.xz"
           homes=$(jq -c --arg set "$set" --arg all "$(ls "$set" | sed 's/\.json$//' | tr '\n' ' ')" \
             '. as $r | (if (.wohnungen | length) > 0 then .wohnungen else ($all | split(" ") | map(select(. != ""))) end)
-             | map({home: ., set: $set, kinds: ($r.arten // "haengend,tragend")})' "$reason")
+             | map({home: ., set: $set, kinds: ($r.arten // "haengend,tragend"), values: ($r.startwerte // "")})' "$reason")
           echo "homes=$homes" >> "$GITHUB_OUTPUT"
 
   home:
@@ -48,6 +49,7 @@ jobs:
       HOME_NAME: ${{ matrix.drive.home }}
       SET: ${{ matrix.drive.set }}
       KINDS: ${{ matrix.drive.kinds }}
+      VALUES: ${{ matrix.drive.values }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -83,7 +85,7 @@ jobs:
           lscpu | grep -E "Model name|^CPU\(s\)"
           cd tools/fahrsimulation/gegenprobe
           [ -d "$SET" ] || tar -xJf "$SET.tar.xz"
-          python3 fahren.py "$SET/$HOME_NAME.json" --lager "$RUNNER_TEMP/lager" --arten "$KINDS"
+          python3 fahren.py "$SET/$HOME_NAME.json" --lager "$RUNNER_TEMP/lager" --arten "$KINDS" --startwerte "$VALUES"
       - name: Print the recordings
         if: ${{ !cancelled() }}
         run: |

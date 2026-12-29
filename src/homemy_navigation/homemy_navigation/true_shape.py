@@ -21,7 +21,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, label
 from scipy.spatial import cKDTree
 
-from homemy_navigation.way_off import CARRYING, CARRYING_STARTS, EDGE, KEEPS, STARTS, ZONE, ZONE_R
+from homemy_navigation.way_off import CARRYING, CARRYING_PARTS, CARRYING_STARTS, EDGE, KEEPS, PARTS, STARTS, ZONE, ZONE_R
 
 AHEAD = 1.2                             # m of the path that have to fit; further on the rules for doors and low things are still measuring
 FITS_FOR = 0.30                         # m: so long it must fit again where the search ends
@@ -34,6 +34,7 @@ INSIDE = np.array([(x, y) for x in (-0.22, -0.13, -0.04, 0.04) for y in (-0.15, 
 NEAR = 0.15                             # m from the robot: there it may stand closer to something than it should, and has to get away
 ENOUGH = 0.034                          # m: with so much room a path of the other rules stays as it is
 TIGHT = 0.032                           # m, instead of KEEPS where nothing else leads on: the motion gate stops the robot at 0.030
+ARM_PARTS = (0, 4)                      # of the outline (way_off.PARTS)
 UNIT = 0.017                            # m: price 1, as is a turn by one direction on the spot
 AT_ONCE = 8                             # prices that the search takes together
 AS_BEFORE = 0.010                       # m less room than when it was found, and a way stays: noise alone does not end it
@@ -138,7 +139,7 @@ def where_it_does_not_fit(poses: np.ndarray, far: np.ndarray, things: Things, sp
 class Ground:
     """How much room the outline has in every place of a window and in every direction, in mm."""
 
-    def __init__(self, points: np.ndarray, low: np.ndarray, high: np.ndarray, hands: bool) -> None:
+    def __init__(self, points: np.ndarray, low: np.ndarray, high: np.ndarray, hands: bool, tight: float = TIGHT) -> None:
         self.low, self.size = np.asarray(low, dtype=float), np.ceil((np.asarray(high) - low) / CELL).astype(int) + 1
         ratio, pad = round(CELL / FINE), round(0.46 / FINE)
         free = np.ones(tuple(self.size * ratio + 2 * pad), dtype=bool)
@@ -146,10 +147,12 @@ class Ground:
         at = at[((at >= 0) & (at < free.shape)).all(axis=1)]
         free[at[:, 0], at[:, 1]] = False
         away = np.minimum(1000.0 * FINE * distance_transform_edt(free), 255.0)
-        layers = []
-        for shape, least in ((CARRYING if hands else EDGE, 0.0), (ZONE, HELD), (INSIDE, 0.02)):
-            # Too near to the stop zone, or with something under the robot, there is no way, not even a tight one. Only from where it stands.
-            mm = away if least == 0.0 else np.where(away >= 1000.0 * least, away + 1000.0 * (KEEPS - least), np.minimum(away, 1000.0 * TIGHT - 1.0))
+        outline, layers = CARRYING if hands else EDGE, []
+        arms = np.isin(CARRYING_PARTS if hands else PARTS, ARM_PARTS)
+        # Too near to the stop zone, or with something under the robot, there is no way, not even a tight one, only from where it stands. And with
+        # less than TIGHT only the arms may pass something: the motion gate wants 3 cm ahead of the robot and behind it in any case.
+        for shape, least, more in ((outline[arms], 0.0, 0.0), (outline[~arms], TIGHT, 0.0), (ZONE, HELD, KEEPS - HELD), (INSIDE, 0.02, KEEPS - 0.02)):
+            mm = np.where(away >= 1000.0 * least, away + 1000.0 * more, np.minimum(away, 1000.0 * tight - 1.0))
             mm = np.clip(np.rint(mm), 0, 255).astype(np.uint8)
             layers.append((shape, [[np.ascontiguousarray(mm[a::ratio, b::ratio]) for b in range(ratio)] for a in range(ratio)]))
         self.room = np.full((TURNS, *self.size), 255, dtype=np.uint8)
@@ -207,18 +210,18 @@ def _joined(free: np.ndarray, begin: int, wanted: np.ndarray, shape: tuple) -> b
     return bool(np.isin(same[here[here > 0]], same[there[there > 0]]).any())
 
 
-def search(ground: Ground, start, goals: np.ndarray) -> Optional[np.ndarray]:
+def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT) -> Optional[np.ndarray]:
     """Poses from the robot to the cheapest of the goals: straight on, in curves of 1 m and more, and with turns on the spot.
 
     goals: poses. Near the robot it may be as close to something as it stands now, everywhere else KEEPS stay free, or
-    TIGHT where nothing else leads on."""
+    ``tight`` where nothing else leads on."""
 
     room, plane, wide = ground.room.ravel(), int(ground.size[0] * ground.size[1]), int(ground.size[1])
     n, i, j = ground.node(start)
     if not (0 <= i < ground.size[0] and 0 <= j < ground.size[1]):
         return None
     begin = (n * int(ground.size[0]) + i) * wide + j
-    usual = round(1000.0 * TIGHT)
+    usual = round(1000.0 * tight)
     here = min(int(room[begin]) - 3, usual)
     if here < 4:
         return None
@@ -296,6 +299,14 @@ def search(ground: Ground, start, goals: np.ndarray) -> Optional[np.ndarray]:
     return None
 
 
+def for_each_part(things: Things, keeps: float) -> np.ndarray:
+    """So much room for each part of the outline: less than TIGHT only for the arms."""
+
+    least = np.full((1, len(things.starts)), max(keeps, min(TIGHT, KEEPS)))
+    least[:, ARM_PARTS] = keeps
+    return least
+
+
 class Ahead(NamedTuple):
     """What the outline finds on the next metres of the path."""
 
@@ -305,8 +316,9 @@ class Ahead(NamedTuple):
     fits: bool = False                  # the path itself fits
 
 
-def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None) -> Ahead:
-    """points: what the LiDARs see, in the frame of the path. spare: poses -> truth values, places for which others answer."""
+def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT) -> Ahead:
+    """points: what the LiDARs see, in the frame of the path. spare: poses -> truth values, places for which others answer. tight: less than
+    TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way)."""
 
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     points = points[np.hypot(points[:, 0] - robot[0], points[:, 1] - robot[1]) < REACH + 1.0]
@@ -317,8 +329,8 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     if bad is None or bad[0] > AHEAD:
         return Ahead(fits=True)
     room, behind = things.parts(poses).min(axis=1), far > bad[1] + 0.02
-    for keeps in (KEEPS, TIGHT):
-        beyond = np.flatnonzero(things.good(poses, np.full((1, len(things.starts)), keeps)) & ~others & behind)
+    for keeps in (KEEPS, tight):
+        beyond = np.flatnonzero(things.good(poses, for_each_part(things, keeps)) & ~others & behind)
         if len(beyond):
             break
     else:
@@ -327,11 +339,11 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     goals = beyond[far[beyond] <= far[beyond[0]] + 0.45]
     goals = goals[room[goals] >= min(room[goals].max(), 0.07) - 0.004]
     corners = poses[: goals[-1] + 1, :2]
-    way = search(Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands), robot, poses[goals])
+    way = search(Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands, tight), robot, poses[goals], tight)
     if way is None:
         return Ahead(stuck=poses[int((far >= bad[0]).argmax())])
     beside = things.parts(way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) >= NEAR]).min(initial=1.0)
-    return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else TIGHT)
+    return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight)
 
 
 def closed_across(stuck: np.ndarray, points: np.ndarray, wide: float = 0.80) -> Optional[tuple]:

@@ -1,6 +1,7 @@
 """Tight places with the outline as it is. All of them come from homes that independent agents designed (2026-12-29)."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -167,6 +168,25 @@ def test_where_it_does_not_fit_the_place_is_closed_for_whoever_plans(monkeypatch
     assert told == [False] * 6 + [True, False] and len(asked) == 3
     [(a, b)] = doors.shut
     assert abs(a[0] - b[0]) < 0.3 and doors.width_left == pytest.approx(0.66, abs=0.02)
+
+
+def test_closer_than_3_cm_only_if_it_is_allowed_and_only_at_the_sides_of_its_arms():
+    """Not delivered: 3 cm hold everywhere outside a measured door until the owner decides otherwise (own_way_side_margin_m)."""
+
+    points, robot, path = lane(0.678), (0.0, 0.0, 0.0), resample([(0.0, 0.0), (3.0, 0.0)], 0.05)
+    assert way_through(robot, path, points).way is None
+    for allowed, told in ((0.03, None), (0.01, 0.01)):
+        doors = in_front_of(points, path, robot)
+        doors.limits = replace(doors.limits, own_way=allowed)
+        doors.result(robot, points)
+        assert (doors.way is not None) is (allowed < 0.03)
+        if doors.way is not None:
+            assert doors.way_keeps == pytest.approx(0.022) and 0.022 <= least_room(doors.way, points) < TIGHT
+            between = int((doors.way[:, 0] > 1.2).argmax())
+            assert doors.margin_to_tell(tuple(doors.way[between])) == told
+            assert doors.margin_to_tell(tuple(doors.way[between] + (0.0, 0.06, 0.0))) == 0.03          # not on its way
+            others = np.setdiff1d(np.arange(8), (0, 4))
+            assert Things(points).parts(doors.way)[1:, others].min() >= TIGHT                        # ahead and behind as ever
 
 
 def test_standing_in_it_it_closes_nothing():
