@@ -108,6 +108,17 @@ def test_a_way_comes_in_pieces_first_a_turn_then_a_curve_up_to_the_next_turn():
     assert math.degrees(spot) == pytest.approx(21.0) and curve[:, 0] == pytest.approx([0.2, 0.3]) and end == len(way) - 1
 
 
+def test_what_lies_inside_the_outline_is_no_room():
+    """Three centimetres from the edge of an arm, but on the inner side."""
+
+    at = lambda x, y, hands=False: bool(Things(np.array([(x, y)]), hands).struck(np.array([(0.0, 0.0, 0.0)]))[0])               # noqa: E731
+    assert at(-0.09, 0.28) and at(-0.09, -0.28) and at(0.05, 0.0) and at(-0.28, 0.0) and at(0.09, 0.14)
+    assert not at(-0.09, 0.305) and not at(-0.09, 0.33) and not at(0.0, 0.28) and not at(0.105, 0.0) and not at(0.10, 0.24) and not at(0.15, 0.24)
+    assert at(0.15, 0.24, True) and not at(0.15, 0.24) and not at(0.20, 0.24, True) and not at(0.15, 0.0, True)
+    turned = Things(np.array([(1.0, 2.0)])).struck(np.array([(1.28, 2.09, math.pi / 2), (1.28, 2.30, 0.0)]))
+    assert turned.tolist() == [True, False]
+
+
 # In DoorPath
 
 def in_front_of(points, path, robot):
@@ -130,6 +141,23 @@ def test_the_robot_stays_on_its_way_until_the_path_fits_again():
     beyond = way[-1] + (0.4, 0.0, 0.0)
     doors.result(tuple(beyond), points)
     assert doors.way is None
+
+
+def test_behind_the_posts_the_outline_is_asked_as_well():
+    """The rule for doors led it on into the corner between a leaf that stood open at a slant and its handle, and there it stuck. The outline had
+    known a way past that with 4.2 cm to spare, but between the posts nobody asked it (home w1_2, whole software, 2026-12-29)."""
+
+    points, robot = lane(0.74), (0.45, 0.0, 0.0)
+    for aside, own in ((0.045, True), (0.0, False)):                        # so far beside the middle the line would lead it
+        path = resample([robot[:2], (0.9, aside), (2.6, aside)], 0.05)
+        doors = in_front_of(points, path, robot)
+        doors._through_the_doors = lambda robot, scan, more: setattr(doors, "inside", True) or path
+        told, closed = doors.result(robot, points), doors.no_way
+        assert (doors.way is not None) is own and (own or told is path) and closed is None
+    doors = in_front_of(lane(0.66), path, robot)                            # nothing leads on: in a door it does not close the door behind itself
+    doors._through_the_doors = lambda robot, scan, more: setattr(doors, "inside", True) or path
+    for _ in range(8):
+        assert doors.result(robot, lane(0.66)) is path and doors.no_way is None and not doors.shut
 
 
 def test_a_way_that_ends_where_it_begins_is_not_over_before_it_has_turned():

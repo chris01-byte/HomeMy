@@ -2683,6 +2683,11 @@ class DoorPath:
         # On the measured line through a narrow door it may come much closer, and there the way back has its own rules (WayBack).
         if len(robot) < 3 or self.inside or self.over:
             self.off = None
+            # The line answers for the posts and the handles beside it, not for what comes then. Behind a door whose leaf stood open at a slant it
+            # led into the corner between the leaf and its handle, and from there nothing led on or back. For 25 s before that the outline
+            # knew a way with 4.2 cm to spare, and nobody asked (home w1_2, whole software, 2026-12-29).
+            if len(robot) > 2 and not self.over and (way := self._as_it_really_is(path, robot, everything, last=True)) is not None:
+                return way
             return path
         seen, on_its_line = np.vstack([scan, more, self._handles_near(robot, scan)]), self.side_margin(robot) is not None
         if on_its_line:                                 # the line leads round the handles of its door, but where it turns they are in its way
@@ -2837,6 +2842,17 @@ class DoorPath:
         moved_over = to_the_middle(part, near, fixed, perhaps, off, 7 if tight else 1)
         return path if moved_over is part else np.vstack([fine[:first], moved_over, fine[last:]])
 
+    def _between_the_posts(self, poses: np.ndarray) -> np.ndarray:
+        """The same while the robot is there: its whole path as far as the rule for this door leads it, also where it only comes back to the line.
+        Where it leads past a handle that it has measured, it does so by half a centimetre. If it knows of none, nothing may stand in its way."""
+
+        led = np.zeros(len(poses), dtype=bool)
+        for p in self.passages:
+            if p.fitted and p.used is not None and not p.passed:
+                here = p.used.door.local(poses[:, :2])[:, 0] < p.after
+                led |= here if p.passes() or self.things is None else here & ~self.things[0].struck(poses)
+        return led
+
     def _at_a_measured_door(self, poses: np.ndarray) -> np.ndarray:
         """Which of these poses are on the measured line through a door, or on the middle line past a low thing: that line answers for them. It
         leads round the handles, in a narrow door with less room (``Limits.side``), and beside a shoe rack it comes from many views.
@@ -2876,7 +2892,7 @@ class DoorPath:
                 return None
             if not last:
                 path = planned
-            found = self._look_ahead(path, robot, seen, self._at_a_measured_door if last else None)
+            found = self._look_ahead(path, robot, seen, None if not last else self._between_the_posts if self.inside else self._at_a_measured_door)
             if not last and found.fits and self.waits_long():
                 # Wherever a handle may be, it fits. In a hall 95 cm wide the robot turned to and fro to look first (as above).
                 self.waiting, self.precise, self.renew = "", True, True
@@ -2941,7 +2957,8 @@ class DoorPath:
         found, self.looked = way_through(robot, path, seen, self.limits.hands, spare, tight), None
         if found.stuck is not None:
             self.looked = tuple(map(float, robot[:3])), 2
-            self._no_way_there(found.stuck, robot, seen)
+            if not self.inside:                                     # in a door it does not close the door behind itself
+                self._no_way_there(found.stuck, robot, seen)
         elif found.fits or found.way is not None:
             self.no_way = None
         return found
