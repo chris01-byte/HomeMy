@@ -25,6 +25,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
+from ament_index_python.packages import PackageNotFoundError, get_package_prefix  # noqa: E402
 from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue  # noqa: E402
@@ -900,6 +901,16 @@ def raum(f, args):
             ausfall.ende()
 
 
+def arme_bekannt():
+    """Der L2 blendet die Arme aus und schützt sie nach ihrer Beschreibung in der Arm-Sitzung (integration/arm). Fehlt sie, bricht das hier ab:
+    Sonst führe ein Roboter, dessen L2 nichts von seinen Armen weiß."""
+
+    try:
+        get_package_prefix("roboterarm_description")
+    except PackageNotFoundError:
+        raise SystemExit("Das Paket roboterarm_description fehlt. So kennt der L2 die Arme nicht. Bitte integration/arm bauen und einbinden.") from None
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("was", choices=["kartieren", "raum"])
@@ -977,7 +988,11 @@ def main():
         os.environ["XDG_RUNTIME_DIR"] = str(arbeit)             # dort merkt sich der Riegel seine Freigabe
         os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
         lidar, host = free_udp_ports(2)
-        argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}", f"l2_arms:={'true' if args.traegt else 'false'}"]
+        argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}"]
+        # Wie am Roboter kennt der L2 die Arme immer, auch wenn die Hände leer sind. Bis zum 29.12.2026 stand das hier nur mit --traegt: Dann
+        # schützte er sie nicht, und dreimal berührte ein hängender Arm etwas in seiner Höhe (gegenprobe/README.md).
+        arme_bekannt()
+        argumente += ["l2_arms:=true", "arms_report:=true"]
     if args.traegt:
         argumente.append(f"carries:={args.traegt}")
     if args.rollen:

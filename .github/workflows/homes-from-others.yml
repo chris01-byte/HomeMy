@@ -67,15 +67,9 @@ jobs:
           colcon build --base-paths src
       - name: Fetch the shape of the pinned arm
         run: |
-          # With something in its hands the L2 looks past the arms and has to know them (integration/arm). Only the description, not the rest.
+          # The L2 looks past the arms and guards them, so it has to know them (integration/arm). Only the description, not the rest.
           source /opt/ros/jazzy/setup.bash
-          repos="$PWD/integration/arm/roboterarm-robstride.repos"
-          git init -q "$RUNNER_TEMP/homemy_arm_ws/src/arm"
-          cd "$RUNNER_TEMP/homemy_arm_ws/src/arm"
-          git fetch -q --depth 1 "$(sed -n 's/^ *url: *//p' "$repos")" "$(sed -n 's/^ *version: *//p' "$repos")"
-          git checkout -q --detach FETCH_HEAD
-          cd "$RUNNER_TEMP/homemy_arm_ws"
-          colcon build --base-paths src --packages-select roboterarm_description
+          tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
       - name: Map the home and drive all orders
         run: |
           source /opt/ros/jazzy/setup.bash

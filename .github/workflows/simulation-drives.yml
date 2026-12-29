@@ -91,6 +91,11 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
           colcon build --base-paths src
+      - name: Fetch the shape of the pinned arm
+        run: |
+          # The L2 looks past the arms and guards them, so it has to know them (integration/arm). Only the description, not the rest.
+          source /opt/ros/jazzy/setup.bash
+          tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
       - name: Map the home
         run: |
           source /opt/ros/jazzy/setup.bash
@@ -104,6 +109,7 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
+          source "$RUNNER_TEMP/homemy_arm_ws/install/setup.bash"
           source install/setup.bash
           drive() {
             python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \

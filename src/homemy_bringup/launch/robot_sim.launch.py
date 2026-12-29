@@ -83,8 +83,9 @@ def generate_launch_description():
             DeclareLaunchArgument("use_l2", default_value="false", description="The Unitree L2 looks into the home and protects."),
             DeclareLaunchArgument("l2_arms", default_value="false", description="true: the L2 hides the arms and what they hold. "
                                   "Needs roboterarm_description (integration/arm)."),
-            DeclareLaunchArgument("arms_report", default_value=PythonExpression(["'false' if '", LaunchConfiguration("carries"), "' == '' else 'true'"]),
-                                  description="true: simulated arms report their joints, as when a hand carries something."),
+            DeclareLaunchArgument("arms_report", default_value=PythonExpression(["'false' if '", LaunchConfiguration("carries"), "' == '' and '",
+                                                                                 LaunchConfiguration("l2_arms"), "'.lower() != 'true' else 'true'"]),
+                                  description="true: simulated arms report their joints, as when a hand carries something or the L2 knows them."),
             DeclareLaunchArgument("l2_lidar_port", default_value="6101", description="UDP port of the simulated L2"),
             DeclareLaunchArgument("l2_edges", default_value="0.5", description="How often a ray of the L2 beside an edge ends in the air; "
                                   "0.5 is as bad as it can be, nobody has measured it."),
