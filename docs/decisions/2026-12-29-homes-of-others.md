@@ -66,6 +66,16 @@ way lay beside the gap, was lost, and the robot went back, three times, and then
 if only 7 are left to turn. In the same door it held the robot for two minutes, although there was room (found by the L2 session). In recorded
 drives the gate let 92 of 107 such turns pass to their end, and at 0.1 rad/s all of them.
 
+**Between door posts, too, it turns where its own way turns.** The rule for doors had said that only curves may be driven there, and that stayed. In a
+kitchen door the robot was to turn by 24 degrees and then to go straight on. It cut that corner, came out 3 cm beside its way, and the curve back
+led within 1 cm of the post. The motion gate held it for 37 s, five times in a row (home w1_4).
+
+**If it does not get on along its own way for three answers, 4 s, it looks for a new one from where it stands**, and where there is none it goes back
+at once.
+
+**Where the controller for open rooms would cut a corner too closely, the exact one drives.** `door_path` works out where the first one would take
+the robot in the next 60 cm. Up to 5 cm lay between that and the path.
+
 **In the simulation the L2 now always knows the arms, as on the robot.** Until the evening of 2026-12-29 it did so only with full hands. All five
 touches in set A happened with empty hands, and the numbers with empty hands until then belong to a robot whose arms nobody guards
 ([what the L2 session found](2026-12-29-edges-beside-the-arms.md)).
