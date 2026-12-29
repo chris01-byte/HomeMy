@@ -507,3 +507,18 @@ def test_a_real_program_is_killed_on_the_way_and_the_order_arrives(monkeypatch, 
             program.wait()
         node.destroy_node()
         rclpy.shutdown()
+
+
+def test_something_in_front_of_the_table_is_waited_for_once_and_then_somebody_is_asked_to_move_it(robot):
+    """A chair may stand there for good, but somebody may also just have passed by."""
+
+    r, node = robot, robot.node
+    r.order(TABLE)
+    r.later(0.4)
+    for number in (1, 2):
+        at_the_table(r)
+        assert r.sent() == (number, number, number)
+        node.approach.finish(FAILED, 907)
+        r.later(5.0)
+    assert r.said[-1]["mission"]["state"] == "failed" and r.said[-1]["mission"]["result"] == "table_blocked"
+    assert r.said[-1]["message"] == "Auftrag nicht erfüllt. Vor dem Tisch steht etwas im Weg, zum Beispiel ein Stuhl. Rück es bitte weg."

@@ -278,6 +278,8 @@ enum MissionText {
             return "kam nicht vom Tisch weg; steht etwas hinter dem Roboter?"
         case "table_no_edge":
             return "keine Tischkante gefunden, an der er arbeiten kann"
+        case "table_blocked":
+            return "vor dem Tisch steht etwas im Weg, zum Beispiel ein Stuhl; rück es bitte weg"
         case "table_out_of_reach":
             return "der Gegenstand liegt zu weit von der Kante weg für den Arm; leg ihn näher heran oder versuch es von einer anderen Seite"
         case "table_not_reached", "table_invalid":
