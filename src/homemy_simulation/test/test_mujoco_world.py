@@ -205,3 +205,25 @@ def test_imu_feels_gravity_and_turning():
     drive(world, (0.0, 0.3), 2.0)
     force, rate = world.imu()
     assert force[2] == pytest.approx(9.81, abs=0.2) and rate[2] == pytest.approx(0.3, abs=0.02)
+
+
+def test_a_hand_that_carries_is_in_the_way_and_has_weight():
+    hanging, carrying = mw.load(*FILES), mw.load(*FILES, carries="right:bottle")
+    assert carrying.model.body_subtreemass[carrying.body] - hanging.model.body_subtreemass[hanging.body] == pytest.approx(0.85, abs=1e-3)
+    box = np.array([[0.26 + hanging.centre[0], 0.27 + hanging.centre[0], -0.25 + hanging.centre[1], -0.24 + hanging.centre[1], 0.0, 0.0]])
+    for low, high, near in ((0.70, 0.75, True), (0.90, 1.00, False)):           # at the height of the bottle, and above it
+        box[0, 4:] = low, high
+        assert (carrying._clearance(box, ["post"])[0] == 0.0) is near and hanging._clearance(box, ["post"])[0] > 0.10
+    ahead = np.array([[1.0, 0.0, 0.0]])
+    at = carrying.data.xpos[carrying.body] + (0.6, -0.238, 0.70)
+    seen = [float(mw.cast(world.model, world.data, at, -ahead, (mw.HULL,), 5.0)[0]) for world in (hanging, carrying)]
+    assert seen[1] == pytest.approx(0.6 - 0.295, abs=0.003) and seen[0] == pytest.approx(0.6 - 0.049, abs=0.003)
+
+
+def test_with_two_bottles_ahead_it_still_stands_on_its_casters_and_drives_straight():
+    world = mw.load(*FILES, carries="both:bottle")
+    x, y, _ = world.pose
+    drive(world, (0.12, 0.0), 4.0)
+    drive(world, (0.0, 0.0), 1.0)
+    assert world.pose[0] - x == pytest.approx(0.48, abs=0.02) and abs(world.pose[1] - y) < 0.01
+    assert max(abs(a) for a in world.tilt) < math.radians(0.4)
