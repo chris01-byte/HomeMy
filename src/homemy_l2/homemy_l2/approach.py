@@ -86,6 +86,9 @@ FOR_ROOM, WORTH = 0.60, math.radians(5)         # m that it goes back at most fo
                                 # rad that it has to gain by it
 ALONG = 1.0                     # m beside its place, along the edge, the robot still counts as standing at this table
 LOOKS, AT_LEAST, LOOKED = 4, 2, 3.0     # clouds that tell whether it stands at a table, how many must say so, and s at most
+BESIDE = 0.25                   # m to each side of its middle: an edge that comes no nearer lies beside the robot, which does not stand at it
+MOVED_ON = 0.03, math.radians(5)        # since it looked whether it stands at a table: then it looks again
+SUSPECTED = 20.0                # s that it waits there for whoever stands behind it. Who gives no max_undocking_time gives it 30 s
 # Clouds of the last 3 s, and so many of them that call the edge the other kind, round or straight: then it is, after all. It decides
 # while it stands, with six clouds together. On the way there are only two, and between chairs they often show a round table straight: with
 # 18 it changed its mind five times (calculated, 2026-12-29).
@@ -301,7 +304,8 @@ class TableApproach:
         self.out_of_reach = False               # gave up because the arm cannot reach the object from here
         self.reached, self.height = None, None      # m behind the edge, there it shall grasp by its rule; m, measured at the first stop
         self.unseen_at = -math.inf              # when it last saw no edge while it crept
-        self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it does not look for that
+        self.ahead = None                       # was there an edge right ahead, cloud for cloud; None: it knows this table
+        self.looked_from = None                 # (x, y, yaw) where it did so last
         self.space = SpaceBeside()              # what it has seen beside its place on the way
         self.history = []                       # (time, state, why) for people and reports
 
@@ -316,11 +320,16 @@ class TableApproach:
     @classmethod
     def at_unknown_place(cls, where, limits=None):
         """Does it stand at a table? Nobody knows after a restart, or when somebody has driven it there by hand. Only to leave it."""
-        x, y, yaw = where
-        limits = replace(limits or ApproachLimits(), lowest=0.0, highest=math.inf, highest_without_rule=math.inf)
-        approach = cls((x + math.cos(yaw), y + math.sin(yaw)), None, limits)
-        approach.state, approach.ahead = "looks whether it stands at a table", []
+        approach = cls(where[:2], None, replace(limits or ApproachLimits(), lowest=0.0, highest=math.inf, highest_without_rule=math.inf))
+        approach.state = "looks whether it stands at a table"
+        approach._forget_what_was_ahead(where)
         return approach
+
+    def _forget_what_was_ahead(self, where):
+        x, y, yaw = self.looked_from = where
+        self.object_at, self.ahead = (x + math.cos(yaw), y + math.sin(yaw)), []
+        self.straight, self.round = EdgeTrack(), RoundTrack()
+        self.kinds.clear()
 
     @property
     def track(self):
@@ -357,6 +366,8 @@ class TableApproach:
         an open door right beside the object is not in its way.
         """
         x, y, yaw = where
+        if self.ahead is not None:
+            return where                        # does it stand at a table as it stands there?
         if len(self.track.seen) < SURE:
             yaw = math.atan2(self.object_at[1] - y, self.object_at[0] - x)
             return x + self.shoulder * math.sin(yaw), y - self.shoulder * math.cos(yaw), yaw
@@ -378,8 +389,8 @@ class TableApproach:
             edge, why = None, "no table top behind the edge"        # closer it must see the top, and then it counts more
         elif edge is not None and edge.top:
             self.top_at = at
-        if self.ahead is not None and (edge or not why.startswith("waiting")):
-            self.ahead.append(edge is not None and edge.distance < self.limits.stop)       # further away it can turn
+        if self.ahead is not None and (edge or not why.startswith("waiting")):         # further away it can turn
+            self.ahead.append(edge is not None and edge.distance < self.limits.stop and edge.right < BESIDE and edge.left > -BESIDE)
         if edge is None:
             self.no_edge = why
         elif self.limits.lowest <= edge.height <= (self.limits.highest if self.rule else self.limits.highest_without_rule):
@@ -703,8 +714,16 @@ class TableApproach:
         if waited > HELD and (self.short or distance > (ASIDE if trying else self.limits.away_least)):
             # Its known way ends here. Trying again it now goes sideways along the edge, and if it only wanted more room, it does without.
             return self._go("looks for the edge" if trying else "is away", now)
-        if self.ahead and waited > HELD and distance > TURNS:       # better than to stand there for good
-            return self._go("is away", now, "can go back no further, but turn with hanging arms")
+        if self.ahead is not None and waited > HELD:
+            # It has not driven to this table, and perhaps it is none. All this is better than to stand there for good.
+            if distance > TURNS:
+                return self._go("is away", now, "can go back no further, but turn with hanging arms")
+            if math.dist(where[:2], self.looked_from[:2]) > MOVED_ON[0] or abs(wrap(where[2] - self.looked_from[2])) > MOVED_ON[1]:
+                # Where it had turned on the spot before, its way back leads along the edge or even past it, never away from it.
+                self._forget_what_was_ahead(where)
+                return self._go("looks whether it stands at a table", now)
+            if waited > SUSPECTED:
+                return self._go("is away", now, "can go back no further from what may be a table")
         if waited > self.limits.patience:
             return self._give_up(now, "the way back is blocked")
         return -self.limits.back, 0.0

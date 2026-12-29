@@ -68,6 +68,8 @@ The program `table_approach` in `src/homemy_l2` steers by the measured edge, thr
 
 If something is in the way or the L2 is missing, it waits up to 60 s and goes on. A chair in front of the place, a wall or a wrong height ends it with a reason; choosing another place is the planner's task.
 
+**Before every order the robot leaves the table at which it stands.** If it knows none, it looks for one. In two homes of others it took what stood beside it for a table right ahead: a chest of nappy boxes 29 cm beside its middle, and the corner of a kitchen table. It measured how far away it was by an edge without end, and its own way back led along that. So it waited three times for a minute, the order failed, and the next one as well, for it remembered that edge (2026-12-29). Now an edge has to come within 25 cm of its middle, it looks again when it gets no further away, and it only remembers tables to which it has driven itself.
+
 ## At a round table
 
 Owner decision of 2026-12-29; until then round tables were refused. The arm does not need a straight edge, only a straight line behind which the whole table lies (arm session: 120 of 120 grasps at 40 calculated arrivals, tables 80, 100 and 120 cm wide). So the edge of a round table is the line that touches it square in front of the robot, and everything else stays as at any table.

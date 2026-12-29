@@ -44,6 +44,8 @@ class World:
         self.fastest, self.sees_deg, self.clouds, self.sees_top, self.bent = 0.0, 180.0, True, 9.0, 0.0
         self.table, self.wrong = None, 0.0  # (x, y, radius) of a round one instead; share of the clouds that take it for the other kind
         self.chairs = []                    # points (x, y) in front of a round one
+        self.ends = 0.6, -0.6               # m to the left, as far as the edge is seen
+        self.came = None                    # (rad, m): it had come straight on so far, and then turned so far on the spot
 
     def edge(self, view):
         """From further away than sees_top only the front of the worktop, a little less exactly."""
@@ -60,7 +62,7 @@ class World:
         top = -x < self.sees_top
         yaw += self.bent * (-x > 0.6)
         return Edge(-x / math.cos(yaw) + self.rng.normal(0, self.noise) + 0.01 * (not top), -yaw + self.rng.normal(0, math.radians(0.7)),
-                    self.height, 0.6, -0.6, 0.004, 0.01, 0.002, top)
+                    self.height, *self.ends, 0.004, 0.01, 0.002, top)
 
     @staticmethod
     def in_front(chair, view, edge):
@@ -91,6 +93,10 @@ class World:
             v, w = self.waiting.pop(0)
             if self.blocked or (v < 0 and self.way_back <= 0):
                 v = w = 0.0
+            if self.came and v < 0:         # the latch takes its own way back: first it turns
+                (turned, way), step = self.came, 0.2 * STEP
+                v, w = (0.0, -math.copysign(min(0.2, abs(turned) / STEP), turned)) if turned else (v if way > 0 else 0.0, 0.0)
+                self.came = turned - math.copysign(min(step, abs(turned)), turned), way + v * STEP
             self.way_back += v * STEP
             self.fastest = max(self.fastest, abs(v))
             self.at = _rolled(self.at, v * STEP, w * STEP)
@@ -715,12 +721,46 @@ def test_without_any_cloud_it_does_not_look_for_long():
     assert a.state == "is away"
 
 
-@pytest.mark.parametrize("x, way_back, ends", [(-0.28, 0.0, "gave up"), (-0.28, 0.25, "is away"), (-0.48, 0.0, "is away")])
-def test_tries_to_turn_if_it_cannot_go_far_back_from_a_table_it_did_not_know(x, way_back, ends):
-    """The latch lets it go back only on its own way, and forgets that in a restart. With hanging arms 0.47 m are enough."""
+@pytest.mark.parametrize("x, way_back, seconds", [(-0.28, 0.0, (20, 24)), (-0.28, 0.12, (20, 30)), (-0.28, 0.25, (5, 12)), (-0.48, 0.0, (3, 5))])
+def test_tries_to_turn_if_it_cannot_go_far_back_from_a_table_it_did_not_know(x, way_back, seconds):
+    """The latch lets it go back only on its own way, and forgets that in a restart. With hanging arms 0.47 m are enough. Closer it waits
+    20 s for whoever may stand behind it. But it has not driven to this table, so for good it does not hold up the navigation."""
     world = World(x)
     world.way_back, world.approach = way_back, TableApproach.at_unknown_place(world.at)
-    assert world.run(90) == ends
+    assert world.run(90) == "is away" and world.approach.why.startswith("can go back no further")
+    assert seconds[0] < world.now < seconds[1], world.approach.history
+
+
+@pytest.mark.parametrize("ends, there", [((0.57, 0.29), False), ((-0.29, -0.86), False), ((0.57, 0.20), True), ((-0.05, -0.70), True)])
+def test_what_only_lies_beside_it_is_no_table_at_which_it_stands(ends, there):
+    """Boxes with nappies 29 cm beside its middle, and a kitchen table beside which it had turned. It took both for a table right ahead,
+    waited three times for a minute, and the order failed (homes of others, w2_4 and w5_4, 2026-12-29). In a cupboard the board may
+    begin 20 cm beside its middle, and there it does stand."""
+    world = World(-0.28)
+    world.ends, world.approach = ends, TableApproach.at_unknown_place(world.at)
+    world.run(3, lambda a: a.done or a.state == "goes back")
+    assert world.approach.state == ("goes back" if there else "is away") and world.now < 0.9
+    assert there or world.approach.why == "stands at no table"
+
+
+@pytest.mark.parametrize("turned", [90, -90, 170])
+def test_looks_again_if_its_way_back_leads_along_the_edge(turned):
+    """It had come along a worktop and turned to it on the spot. Going back it turned away again, went on along the worktop, as far from it
+    as before, and waited there for good."""
+    world = World(-0.35, 0.0, 0.0)
+    world.came, world.sees_deg, world.approach = (math.radians(turned), 0.6), 45, TableApproach.at_unknown_place(world.at)
+    assert world.run(90) == "is away" and world.approach.why == "stands at no table", world.approach.history
+    assert world.now < 12 and 40 < abs(math.degrees(world.at[2])) < 95 and world.came[1] > 0.4
+    assert [state for _, state, _ in world.approach.history].count("looks whether it stands at a table") in (2, 3)
+
+
+def test_goes_on_back_when_it_has_looked_again():
+    """Somebody stood behind it for a while, and the table is a table."""
+    world = World(-0.28)
+    world.approach, world.way_back = TableApproach.at_unknown_place(world.at), 0.10
+    assert world.run(15) == "goes back" and -world.at[0] == pytest.approx(0.38, abs=0.01)
+    world.way_back = 9.0
+    assert world.run(20) == "is away" and -world.at[0] == pytest.approx(0.68, abs=0.02) and world.approach.why == ""
 
 
 @pytest.mark.parametrize("at, close", [

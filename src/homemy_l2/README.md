@@ -247,9 +247,10 @@ leaves it out.
 - It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
   hold something still over the surface. If it is not square at the first stop, it goes back and comes again; it never turns there.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
-  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
-  there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
-  (`straight_back`, [protection](PROTECTION.md#going-back)).
+  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is right ahead and closer than
+  0.50 m: there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
+  (`straight_back`, [protection](PROTECTION.md#going-back)). What it finds so may be no table at all, so it never holds up an order for
+  good ([contract](../../contracts/ros/table-approach.md#a-table-that-it-does-not-know)).
 
 On the complete robot the order `go_to_table` of the mission manager starts it
 ([interface](../../contracts/api/app-bridge.md#missions)); without an order the motion gate stays shut. For a trial without gate
