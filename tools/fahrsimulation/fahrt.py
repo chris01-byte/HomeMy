@@ -1050,6 +1050,8 @@ def main():
     with launched("home_sim.launch.py", argumente, ready_timeout=60.0, storage_root=str(arbeit)) as stack:
         f = Fahrt(stack, welt, start)
         f.start_karte = f.rek.start = tuple(start_karte)
+        if args.arm_programm:
+            f.rek.arm_dazu(args.arm_programm)
         f.ohne_waechter = any(a.startswith("motion_gate_params_file:=") for a in args.startwert)       # zum Vergleich mit früher
         try:
             {"kartieren": kartieren, "raum": raum}[args.was](f, args)

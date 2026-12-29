@@ -10,6 +10,7 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Unitree L2 in der Wohnung | `src/homemy_simulation/homemy_simulation/sim_l2_node.py` |
 | Startdatei | `ros2 launch homemy_bringup home_sim.launch.py` |
 | Fahrten ausführen und aufnehmen | `fahrt.py`, `rekorder.py` in diesem Ordner |
+| Etwas von einem Tisch zum anderen bringen, den Arm spielt die Attrappe aus dem Arm-Repo | `fahrt.py raum --ziel "kuechentisch>schreibtisch" --zuhause zuhause_2 --l2 --arm-programm left:mug …` |
 | Wie mittig er durch die Türen fuhr | `tueren.py <Aufnahme>` |
 | Viele Fahrten in einer Minute, als Rechnung | `wegprobe.py <Welt>` |
 | Übungsfahrten rechnen und in der App ansehen | `training.py zuhause_2 --folge wohnzimmer,kueche,bad` |
