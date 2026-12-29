@@ -8,10 +8,14 @@ import numpy as np
 import pytest
 import yaml
 
-mujoco = pytest.importorskip("mujoco")
-pytest.importorskip("homemy_l2.robot_model")
+try:
+    import mujoco
+    from homemy_simulation import arms, carried, mujoco_world as mw
+except ImportError:
+    mw = None
 
-from homemy_simulation import arms, carried, mujoco_world as mw      # noqa: E402
+# Not pytest.importorskip, see test_mujoco_world.py.
+pytestmark = pytest.mark.skipif(mw is None, reason="needs MuJoCo and homemy_l2, see requirements-mujoco.txt")
 
 PACKAGES = Path(__file__).resolve().parents[2]
 FILES = (str(PACKAGES / "homemy_simulation" / "worlds" / "zuhause_2.json"), str(PACKAGES / "homemy_description" / "config" / "geometry.yaml"),
@@ -81,8 +85,8 @@ def test_the_robot_goes_on_as_it_did_when_a_hand_takes_something(world):
 
 
 def test_the_world_follows_what_the_program_of_the_arm_says(poses):
-    told, node = [], SimpleNamespace(create_subscription=lambda *_: None, create_timer=lambda *_: None)
     pytest.importorskip("rclpy")
+    told, node = [], SimpleNamespace(create_subscription=lambda *_: None, create_timer=lambda *_: None)
     follower = arms.ArmFollower(node, "left:mug", GEOMETRY, lambda *what: told.append(what), poses)
 
     def stands(angles, holds, busy=None):
