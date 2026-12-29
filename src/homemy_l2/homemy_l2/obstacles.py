@@ -743,7 +743,9 @@ class ObstacleFilter:
         in the wrong place holds the robot.
         """
         (before, there), self.looked = self.looked, (stamp, where)
-        if before is None or not 0.0 < stamp - before < 1.0 or where != there and max(np.abs(np.subtract(where, there))) > 0.002:
+        if before is None or not 0.0 < stamp - before < 1.0:
+            return
+        if where != there and (where is None or there is None or np.abs(np.subtract(where, there)).max() > 0.002):
             return
         younger = (1.0 - STANDING_AGE) * (stamp - before)
         if self.near:
