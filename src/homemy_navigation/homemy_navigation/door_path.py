@@ -1822,9 +1822,11 @@ class WayBack:
             turn = math.remainder(way[0, 2] - looks, 2.0 * math.pi)
             turned = looks + turn * np.linspace(0.0, 1.0, max(2, math.ceil(abs(turn) / 0.05) + 1))
             poses = np.stack([np.full(len(turned), x), np.full(len(turned), y), turned], axis=1)
+            came = None
         else:
             poses = backwards((x, y, looks), way, seconds)
-        return bool(free(poses, spot.in_a_door))
+            came = way[[int((np.hypot(way[:, 0] - a, way[:, 1] - b) + 0.10 * np.abs(np.angle(np.exp(1j * (way[:, 2] - c))))).argmin()) for a, b, c in poses]]
+        return bool(free(poses, spot.in_a_door, came))
 
     def turns_back(self, robot) -> Optional[np.ndarray]:
         """The path for the turn on the spot that comes before going back, or None. The controller turns the shorter way: never told more
@@ -2972,11 +2974,13 @@ class DoorPath:
         ahead = self.way[np.hypot(self.way[:, 0] - robot[0], self.way[:, 1] - robot[1]) >= 0.15]
         return float(self.things[0].parts(ahead).min(initial=0.5))
 
-    def free_on(self, poses: np.ndarray, in_a_door: bool = False) -> bool:
+    def free_on(self, poses: np.ndarray, in_a_door: bool = False, came: Optional[np.ndarray] = None) -> bool:
         """In none of these poses does the robot come closer to anything than it stands now, or than it may.
 
         in_a_door: it has come between these posts and past these handles by a centimetre, and the motion gate sees the posts. There only the
-        other things that the small LiDAR does not show count."""
+        other things that the small LiDAR does not show count. came: for each of them the pose next to it that it has had on its way here. There
+        it was as close to something as it was, and may be again: beside a leaf it knew no way on, and was not allowed the one back (whole
+        software, 2026-12-29)."""
 
         if self.things is None:
             return True
@@ -2984,6 +2988,8 @@ class DoorPath:
         if in_a_door:
             things, keeps = self.others, 0.02
         least = np.minimum(things.parts(np.array([robot], dtype=float)) - 0.003, keeps)
+        if came is not None:
+            least = np.minimum(least, np.maximum(things.parts(np.asarray(came, dtype=float)) - 0.007, 0.012))
         return bool((things.parts(np.asarray(poses, dtype=float)) >= least).all())
 
     def _still_on(self, way: np.ndarray, path: np.ndarray, robot, seen: np.ndarray) -> Optional[int]:

@@ -104,7 +104,7 @@ Gerechnet mit Kisten, die nur noch auf der Karte stehen: 54 von 54 Fahrten kamen
 
 Der Planer kennt HomeMY als Kreis von 26 cm. Seine Arme stehen 62 cm auseinander, und manche Stelle passt nur, wenn er genau gerade oder genau schräg steht. Darum prüft `door_path` zuletzt den wahren Umriss auf den nächsten 1,2 m (`true_shape.py`, [Entscheidung](../../docs/decisions/2026-12-29-homes-of-others.md)). Das Laserbild dafür ist über die letzten acht Umläufe gemittelt (`calm_scan.py`), und muss er unterwegs auf der Stelle drehen, kommt die Antwort genau dann, wenn er dort ist:
 
-- **Passt der Weg nicht, sucht er einen eigenen** über Ort und Richtung: vorwärts, in Bögen ab 1 m, mit Drehungen auf der Stelle, bis der Weg wieder passt. 4,2 cm bleiben frei, und nur wo sonst nichts weiterführt 3,2 cm.
+- **Passt der Weg nicht, sucht er einen eigenen** über Ort und Richtung: vorwärts, in Bögen ab 1 m, mit Drehungen auf der Stelle, bis der Weg wieder passt. 4,2 cm bleiben frei, und nur wo sonst nichts weiterführt 3,8 cm: Mit weniger lässt ihn die Bewegungsfreigabe wegen des Laserrauschens praktisch nicht durch.
 - **Führt gar nichts hindurch**, gilt die Stelle nach drei Suchen als zu, wie eine Engstelle, die er in Ruhe lässt. Dann findet der Planer einen anderen Weg oder sagt, dass es keinen gibt.
 - **Auf jedem Türblatt sitzt eine Klinke**, auch wenn der L2 sie nicht zeigt und das Blatt schräg steht.
 - **Zurück nur, wo der ganze Umriss Platz hat**, auch für die Drehung am Anfang.

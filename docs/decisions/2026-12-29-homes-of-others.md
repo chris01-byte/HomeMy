@@ -49,7 +49,11 @@ no room: "went back 0 cm", until the order ended. Still 30 cm at most on its own
 **What only the L2 has shown counts for as long as the L2 cannot look there again** (`seen_before.py`, at most five minutes). HomeMY had stood in a
 doorway for more than the 60 s for which the filter of the L2 remembers. Askew after a turn on the threshold it went back, came round, left its way
 by 14 cm, and an arm touched the top of a hall table. The small LiDAR saw one thin leg there. Now it works out where the controller will take it on
-its way back, in doorways as well, and goes only where there is room beside such things.
+its way back, in doorways as well, and goes only where there is room beside such things, or where it was just as close to them when it came.
+
+**With less than 3.8 cm beside an arm there is no way.** The motion gate stops at 3 cm, one point of the LiDAR beside an arm is off by 5.5 mm, and
+it needs five scans in a row without two such points. With 3.5 cm one scan in five passes, so practically never five. Ways with 3.2 cm were planned
+all the same: the robot stood in front of one for 90 s and knew no other. Now it goes back or takes another way at once.
 
 Nothing about the protection has changed. Motion gate and L2 check the robot on these ways like on any other, with the same 3 cm.
 

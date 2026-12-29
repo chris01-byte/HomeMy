@@ -881,7 +881,9 @@ def test_shoes_at_the_other_wall_of_a_hall_do_not_bar_the_door(width, hall, begi
         doors.look(robot, scan, turning=True)
         path = doors.result(robot, scan, shoes)
         assert not doors.waiting and not p.holds_the_arms(robot, doors.limits) and p.short_of
-        assert p.seen.local(path)[:, 0].max() < begin - 0.10 and clearance(path, shoes) > Limits().half_width + Limits().margin
+        # Where it takes a way for its true outline, the line for a turn on the spot only tells where to look. What counts are the poses.
+        driven = path if doors.way is None else doors.way[:, :2]
+        assert p.seen.local(driven)[:, 0].max() < begin - 0.10 and clearance(driven, shoes) > Limits().half_width + Limits().margin
 
 
 @pytest.mark.parametrize("hall, where", [(0.52, 0.52), (0.30, 0.43), (0.90, 0.62), (None, 0.62)])
