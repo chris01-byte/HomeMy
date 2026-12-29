@@ -88,6 +88,9 @@ ORDER_KNOWN_S = 0.3         # until everybody has heard that an order is active:
 PUT_RIGHT_S = 5.0           # so long after the last trusted position an order is still accepted, and waits: it is just being put right
 PROGRAM_S = 30.0            # so long a program may take to come back after a crash. That of the tables still knows then whether the
                             # robot stands at one
+ANSWER_S = 3.0              # so long it may take at first to say whether it takes on a goal, and then each time as long as it has not answered
+                            # so far. Asked again sooner than it can answer, a slow computer was always one answer behind, and the order
+                            # never began (GitHub, 2026-12-29)
 LEAVE_S = 90.0              # it waits so long for somebody behind the robot
 ASK_AGAIN_S = 5.0           # after so long without a word from the program that has the goal, it is asked for the result once more
 SILENT_S = LEAVE_S + 30.0   # after so long the goal counts as lost; on the way from a table nothing is said before the result
@@ -331,18 +334,20 @@ class MissionManager(Node):
 
     def _next_goal(self, now: float) -> None:
         mission = self.mission
-        mission.retry_at = now + self.policy.retry_wait_s       # once more only if nobody answers at all
         if self.unanswered_since is None:
             self.unanswered_since = now
-        elif now - self.unanswered_since > PROGRAM_S:
+        waited = now - self.unanswered_since
+        if waited > PROGRAM_S:
             self._cancel(NOBODY[mission.step], failed=True)
             return
+        once_more = now + max(ANSWER_S, self.policy.retry_wait_s, min(waited, PROGRAM_S - waited))
+        mission.retry_at = once_more                            # only if nobody answers at all
         if mission.step == LEAVE and not self.leave.server_is_ready():
             if self.with_tables:                                # it may stand at one, and turning there would touch it
                 mission.retry_at = now
                 return
             mission.step_done(now)                              # nobody here has ever driven to a table
-            mission.retry_at = now + self.policy.retry_wait_s
+            mission.retry_at = once_more
         self._send_goal()
 
     def _send_goal(self) -> None:

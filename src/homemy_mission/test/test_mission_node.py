@@ -2,6 +2,7 @@
 
 import json
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -222,6 +223,23 @@ def test_while_the_l2_is_missing_the_mission_waits_and_then_goes_on_by_itself(no
     node._publish(force=True)
     assert node.said[-1]["mission"]["result"] == "protection_lost"
     assert node.said[-1]["message"] == "Auftrag nicht erfüllt. Dem Kollisionsschutz fehlten zu lange Daten vom L2."
+
+
+def test_a_program_that_answers_slowly_gets_the_time_for_it(node, monkeypatch):
+    """Asked again every 0.3 s, a program on a slow computer answered every goal after the next one had been sent. Each answer came too
+    late, and the order never began (GitHub, 2026-12-29)."""
+
+    sent, clock = [], [1000.0]
+    monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(node, "_send_goal", lambda: sent.append(clock[0]))
+    node.policy = replace(node.policy, retry_wait_s=0.3)
+    gives_up(node, 207)
+    for _ in range(280):
+        clock[0] += 0.1
+        node.ready, node.ready_at = True, clock[0]
+        node._tick()
+    waits = [b - a for a, b in zip(sent, sent[1:])]
+    assert node.mission.running and waits == pytest.approx([3.0, 3.0, 6.0, 12.0], abs=0.15)
 
 
 def gate(node, *reasons):
