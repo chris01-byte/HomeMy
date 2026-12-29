@@ -144,11 +144,18 @@ class Scanner:
 
 
 def surface(boxes, spacing=0.01):
-    """Points on the surfaces of axis-aligned boxes (low corner, high corner)."""
+    """Points on the surfaces of axis-aligned boxes (low corner, high corner) and of upright cylinders (x, y, radius, bottom, top)."""
+    def steps(a, b):
+        return np.linspace(a, b, max(2, int(math.ceil((b - a) / spacing)) + 1))
+
     found = []
-    for lo, hi in boxes:
+    for x, y, radius, bottom, top in (thing for thing in boxes if len(thing) == 5):
+        for r, heights in [(radius, steps(bottom, top))] + [(r, (bottom, top)) for r in steps(0.0, radius)]:
+            around, up = (m.ravel() for m in np.meshgrid(np.arange(0.0, math.tau, spacing / max(r, spacing)), heights))
+            found.append(np.column_stack([x + r * np.cos(around), y + r * np.sin(around), up]))
+    for lo, hi in (thing for thing in boxes if len(thing) == 2):
         lo, hi = np.array(lo, float), np.array(hi, float)
-        axes = [np.linspace(a, b, max(2, int(math.ceil((b - a) / spacing)) + 1)) for a, b in zip(lo, hi)]
+        axes = [steps(a, b) for a, b in zip(lo, hi)]
         for i in range(3):
             j, k = (i + 1) % 3, (i + 2) % 3
             u, v = (m.ravel() for m in np.meshgrid(axes[j], axes[k]))

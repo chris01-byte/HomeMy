@@ -36,15 +36,43 @@ class World:
         self.rng, self.seen, self.waiting = np.random.default_rng(seed), True, [(0.0, 0.0)] * 4
         self.approach, self.blocked, self.way_back = TableApproach(object_at, arm, rule=rule), False, 9.0
         self.fastest, self.sees_deg, self.clouds, self.sees_top, self.bent = 0.0, 180.0, True, 9.0, 0.0
-        self.round = 0.0                    # share of the clouds that show a round edge, the others show one that is askew
+        self.table, self.wrong = None, 0.0  # (x, y, radius) of a round one instead; share of the clouds that take it for the other kind
+        self.chairs = []                    # points (x, y) in front of a round one
 
     def edge(self, view):
         """From further away than sees_top only the front of the worktop, a little less exactly."""
-        x, _, yaw = view
+        x, y, yaw = view
+        wrong = self.wrong > 0 and self.rng.random() < self.wrong
+        if wrong != (self.table is not None):
+            cx, cy, radius = self.table or (0.75, y, 0.75)
+            ahead, across = math.cos(yaw) * (cx - x) + math.sin(yaw) * (cy - y), math.cos(yaw) * (cy - y) - math.sin(yaw) * (cx - x)
+            smaller, noise = self.rng.uniform(0.0, 0.05), self.rng.normal(0, self.noise, 2)     # its middle and its radius are wrong together
+            return Edge(ahead - radius + noise[0], 0.0, self.height, 0.6, -0.6, 0.004, 0.01, 0.002, True, radius - smaller, across + 2 * noise[1],
+                        not any(self.in_front(chair, view, ahead - radius) for chair in self.chairs))
+        if self.table:                      # single clouds show a round one straight, each in another direction
+            return Edge(self.before() + 0.02, self.rng.uniform(-0.3, 0.3), self.height, 0.6, -0.6, 0.004, 0.01, 0.002)
         top = -x < self.sees_top
         yaw += self.bent * (-x > 0.6)
         return Edge(-x / math.cos(yaw) + self.rng.normal(0, self.noise) + 0.01 * (not top), -yaw + self.rng.normal(0, math.radians(0.7)),
                     self.height, 0.6, -0.6, 0.004, 0.01, 0.002, top)
+
+    @staticmethod
+    def in_front(chair, view, edge):
+        """Does it stand in the way of the robot, as the edge finder sees it? More than 12 cm in front of the edge."""
+        (x, y, yaw), (cx, cy) = view, chair
+        c, s = math.cos(yaw), math.sin(yaw)
+        return 0.25 < c * (cx - x) + s * (cy - y) < edge - 0.12 and abs(c * (cy - y) - s * (cx - x)) < 0.40
+
+    def before(self):
+        """m from the robot's centre to the edge, at a round table to its nearest point."""
+        return math.dist(self.at[:2], self.table[:2]) - self.table[2] if self.table else -self.at[0]
+
+    def stands(self):
+        """(m to the edge of a round table, m that the object lies behind it, and beside the robot's centre): square to the robot."""
+        (x, y, yaw), (cx, cy, radius), (ox, oy) = self.at, self.table, self.approach.object_at
+        c, s = math.cos(yaw), math.sin(yaw)
+        edge = c * (cx - x) + s * (cy - y) - radius
+        return edge, c * (ox - x) + s * (oy - y) - edge, c * (oy - y) - s * (ox - x)
 
     def run(self, seconds, until=lambda a: a.done):
         for i in range(round(seconds / STEP)):
@@ -52,12 +80,7 @@ class World:
             if i % 2 == 0 and self.clouds:
                 view = self.approach.view(self.at)
                 seen = self.seen and abs(math.degrees(wrap(self.at[2]))) < self.sees_deg
-                found = (self.edge(view), "") if seen else (None, "nothing there")
-                if self.round and self.rng.random() < self.round:
-                    found = None, "the edge is round"
-                elif self.round > 0.5:
-                    found = replace(found[0], angle=self.rng.uniform(-0.3, 0.3)), ""
-                self.approach.on_edge(self.now - 0.1, view, *found)
+                self.approach.on_edge(self.now - 0.1, view, *((self.edge(view), "") if seen else (None, "nothing there")))
             self.waiting.append(self.approach.update(self.now, self.at))
             v, w = self.waiting.pop(0)
             if self.blocked or (v < 0 and self.way_back <= 0):
@@ -65,25 +88,134 @@ class World:
             self.way_back += v * STEP
             self.fastest = max(self.fastest, abs(v))
             self.at = _rolled(self.at, v * STEP, w * STEP)
-            assert -self.at[0] > 0.24, "too close"
+            assert self.before() > 0.24, "too close"
             if until(self.approach):
                 break
         return self.approach.state
 
 
-@pytest.mark.parametrize("seed", range(4))
-def test_a_table_is_round_although_some_clouds_show_it_straight(seed):
-    """Four of those were enough to set off, and it wandered about in front of the table for minutes (calculated, 2026-12-28)."""
-    world = World(-1.3, SHOULDER, seed=seed)
-    world.round = 0.9
-    assert world.run(90) == "gave up" and world.approach.why == "the edge is round" and world.approach.unseen
-    assert world.now < 4 and world.at[0] == pytest.approx(-1.3, abs=0.05)
-
-
 def test_a_table_is_straight_although_some_clouds_show_it_round():
-    world = World(-1.3, SHOULDER)
-    world.round = 0.3
-    assert world.run(90) == "stands at the table", world.approach.history
+    for seed in range(4):
+        world = World(-1.3, SHOULDER, seed=seed)
+        world.wrong = 0.3
+        assert world.run(90) == "stands at the table" and not world.approach.is_round, world.approach.history
+        assert -world.at[0] == pytest.approx(0.28, abs=0.015) and abs(math.degrees(world.at[2])) < 2
+
+
+def round_world(x, y, yaw, radius, beside, rim=0.12, arm="rechts", **kwargs):
+    """The nearest point of the table lies at (0, 0). The object lies rim behind the edge, so many degrees beside the way there."""
+    away, beside = radius - rim, math.radians(beside)
+    object_at = radius - away * math.cos(beside), away * math.sin(beside)
+    world = World(x, y + object_at[1] + (SHOULDER if arm == "rechts" else -SHOULDER), yaw, object_at=object_at, arm=arm, rule=arm_rule, **kwargs)
+    world.table = radius, 0.0, radius
+    return world
+
+
+def axle(world):
+    x, y, yaw = world.at
+    return x + approach.AXLE * math.cos(yaw), y + approach.AXLE * math.sin(yaw)
+
+
+@pytest.mark.parametrize("radius", [0.30, 0.50, 0.75])
+@pytest.mark.parametrize("x, y, yaw, beside", [(-1.3, 0.0, 0, 0), (-1.5, 0.2, 15, 20), (-1.0, -0.2, -15, -20), (-0.9, 0.05, 50, 0), (-0.75, 0.2, 0, 10)])
+@pytest.mark.parametrize("arm", ["rechts", "links"])
+def test_only_turns_and_goes_straight_on_to_a_round_table(radius, x, y, yaw, beside, arm):
+    """Its edge is square to every direction, so the robot takes that in which it need not go sideways."""
+    world, way = round_world(x, y, yaw, radius, beside, arm=arm), []
+    (x0, y0), shoulder = axle(world), -SHOULDER if arm == "rechts" else SHOULDER
+    assert world.run(90, until=lambda a: a.done or way.append((world.before(), world.at[2]))) == "stands at the table", world.approach.history
+    edge, deep, across = world.stands()
+    assert edge == pytest.approx(0.28, abs=0.015) and across == pytest.approx(shoulder, abs=0.06) and 0.04 < deep < 0.28
+    assert world.approach.tries == 0 and last_turn(way) > 0.66 and world.fastest <= 0.12
+    (x1, y1), turned = axle(world), world.at[2]
+    assert [why for _, state, why in world.approach.history if state == "drives to the table"][0].startswith("it is round, ")
+    assert abs(math.cos(turned) * (y1 - y0) - math.sin(turned) * (x1 - x0)) < 0.06          # all the way on one line
+    world.approach.leave(world.now)
+    assert world.run(30) == "is away" and world.stands()[0] == pytest.approx(0.68, abs=0.02)
+
+
+@pytest.mark.parametrize("beside", [-60, 60])
+def test_goes_around_a_round_table_as_far_as_the_arm_needs(beside):
+    """Straight ahead of where it begins the object lies 31 cm behind the edge, and the arm reaches 28 cm."""
+    world = round_world(-1.3, 0.0, 0, 0.5, beside)
+    assert world.approach.object_at[0] == pytest.approx(0.31)
+    assert world.run(120) == "stands at the table", world.approach.history
+    edge, deep, across = world.stands()
+    assert edge == pytest.approx(0.28, abs=0.015) and across == pytest.approx(-SHOULDER, abs=0.05) and 0.20 < deep < 0.27
+
+
+@pytest.mark.parametrize("arm, chair", [("rechts", 50), ("links", -50), ("rechts", 35)])
+def test_comes_to_a_round_table_beside_a_chair(arm, chair):
+    """In the first direction its back stands in front of the edge. Around a round table there are others."""
+    world = round_world(-1.3, 0.0, 0, 0.5, 0, arm=arm)
+    middle = 0.5 - 0.85 * math.cos(math.radians(chair)), 0.85 * math.sin(math.radians(chair))
+    world.chairs = [(middle[0] + 0.21 * along * math.sin(math.radians(chair)), middle[1] + 0.21 * along * math.cos(math.radians(chair)))
+                    for along in (-1, -0.5, 0, 0.5, 1)]
+    view = *world.at[:2], 0.0
+    assert any(world.in_front(point, view, 1.3) for point in world.chairs)
+    assert world.run(60) == "stands at the table" and world.approach.tries == 0, world.approach.history
+    edge, deep, across = world.stands()
+    assert not any(world.in_front(point, world.at, edge) for point in world.chairs) and 0.04 < deep < 0.28
+    assert edge == pytest.approx(0.28, abs=0.015) and across == pytest.approx(-SHOULDER if arm == "rechts" else SHOULDER, abs=0.06)
+    assert 5 < abs(math.degrees(world.at[2])) < 50
+
+
+def test_waits_until_somebody_has_gone_from_a_round_table_but_not_for_long():
+    for goes, ends in ((5.0, "stands at the table"), (99.0, "gave up")):
+        world = round_world(-1.3, 0.0, 0, 0.5, 0)
+        world.chairs = [(-0.5, 0.1 * y) for y in range(-20, 21)]            # nobody comes past there
+        world.run(goes, until=lambda a, world=world: a.done)
+        world.chairs, before = [], world.at
+        assert world.run(60) == ends
+        assert goes < 9 or (world.at == before and world.approach.unseen and world.approach.why == "something stands in front of the edge")
+
+
+@pytest.mark.parametrize("x", [-0.68, -1.3])
+def test_goes_around_a_round_table_only_as_far_as_it_has_room(x):
+    """0.68 m before the edge is where /table_leave ends. The object lies on the far side: it says so at the first stop and tries nothing else."""
+    world, way = round_world(x, 0.0, 0, 0.5, 150), []
+    assert world.run(120, until=lambda a: a.done or way.append((world.before(), world.at[2]))) == "gave up", world.approach.history
+    assert world.approach.out_of_reach and world.approach.tries == 0 and 45 < abs(math.degrees(world.at[2])) < 75
+    assert last_turn(way) > 0.60                    # closer to the table it does not turn
+
+
+def test_says_at_a_round_table_that_the_arm_does_not_reach_its_middle():
+    world = round_world(-1.3, 0.0, 0, 0.6, 0, rim=0.6)
+    assert world.run(60) == "gave up" and world.approach.out_of_reach and "60 cm behind the edge, the arm reaches 28 cm" in world.approach.why
+    assert world.stands()[0] == pytest.approx(0.50, abs=0.02)
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_a_table_is_round_although_some_clouds_show_it_straight(seed):
+    """Each in another direction. Four of those were enough to set off, and it wandered about in front of the table for minutes
+    (calculated, 2026-12-28)."""
+    world = round_world(-1.3, 0.0, 0, 0.5, 10, seed=seed)
+    world.wrong = 0.3
+    assert world.run(90) == "stands at the table" and world.approach.is_round, world.approach.history
+    assert world.stands()[0] == pytest.approx(0.28, abs=0.015) and world.approach.tries == 0
+
+
+@pytest.mark.parametrize("is_round", [True, False])
+def test_looks_again_if_it_has_taken_the_table_for_the_other_kind(is_round):
+    """The first clouds were wrong, all of them."""
+    world = round_world(-1.3, 0.0, 0, 0.5, 10) if is_round else World(-1.3, SHOULDER)
+    world.wrong = 1.0
+    assert world.run(9, until=lambda a: a.state == "drives to the table") == "drives to the table" and world.approach.is_round != is_round
+    world.wrong = 0.0
+    assert world.run(90) == "stands at the table" and world.approach.is_round == is_round, world.approach.history
+    assert (world.stands()[0] if is_round else world.before()) == pytest.approx(0.28, abs=0.015) and world.approach.tries == 0
+
+
+@pytest.mark.parametrize("yaw", [0, 12])
+def test_leaves_a_round_table_that_it_does_not_know(yaw):
+    """After a restart: straight back, whatever its direction is. And it remembers the line in front of it as any other edge."""
+    world = World(-0.28, 0.25, yaw)
+    world.table = 0.5, 0.0, 0.5
+    world.approach = TableApproach.at_unknown_place(world.at)
+    begun = world.stands()[0]
+    assert world.run(3, lambda a: a.done or a.state == "goes back") == "goes back" and world.now < 0.6
+    assert world.approach.edge()[0] == pytest.approx(math.radians(yaw)) and world.approach.errors(world.at)[0] == pytest.approx(begun, abs=0.01)
+    assert world.run(30) == "is away" and world.stands()[0] == pytest.approx(0.68, abs=0.02) and world.at[2] == pytest.approx(math.radians(yaw), abs=0.01)
 
 
 @pytest.mark.parametrize("x, y, yaw", [(-1.3, 0.0, 0), (-1.6, 0.2, 15), (-1.0, -0.2, -15), (-1.2, 0.1, 45), (-0.75, 0.2, 0),

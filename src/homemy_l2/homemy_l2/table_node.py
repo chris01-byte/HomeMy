@@ -77,7 +77,7 @@ class TableNode(Node):
         super().__init__("table_approach", **kwargs)
 
         def limits(kind):
-            return kind(**{name: parameter(self, name, value) for name, value in vars(kind()).items()})
+            return kind(**{name: parameter(self, name, value) for name, value in vars(kind()).items() if value is not None})
 
         self.limits, self.rule = limits(ApproachLimits), rule_of_the_arm(self)
         self.finder = EdgeFinder(limits(EdgeLimits), parameter(self, "clouds", 2), from_afar=True)
@@ -145,7 +145,7 @@ class TableNode(Node):
 
     def _anew(self):
         self.run, self.began = None, time.monotonic()
-        self.finder.clouds.clear()
+        self.finder.forget()
 
     def _start(self, goal):
         self._anew()
