@@ -61,6 +61,8 @@ def test_many_shapes_at_once_are_hit_like_one_by_one():
     o, d = rng.uniform(-1, 1, (500, 3)), rng.normal(size=(500, 3))
     d /= np.linalg.norm(d, axis=1)[:, None]
     assert Solids(shapes).cast(o, d) == pytest.approx(np.min([s.cast(o, d) for s in shapes], axis=0))
+    for margin in (0.0, 0.05):
+        assert (Solids(shapes).holds(o, margin) == np.any([s.inside(o, margin) for s in shapes], axis=0)).all()
 
 
 def test_surface_covers_the_box():

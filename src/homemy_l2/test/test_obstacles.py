@@ -10,8 +10,9 @@ from conftest import ARM_URDF, BODY_MODEL
 from homemy_l2 import protocol as p
 from homemy_l2.frames import rpy
 from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, back_free,
-                                 beyond_the_outline, condense, fit_floor, seen_turns, standing_out, thin, without_strays)
+from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _around,
+                                 _seen_through, arms_free, back_free, beyond_the_outline, condense, fit_floor, seen_turns, standing_out, thin,
+                                 without_strays)
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
@@ -271,6 +272,21 @@ def test_look_ahead_agrees_with_a_simple_search():
                 assert not touches((points - axle) @ rpy(0, 0, side * a) + axle)
 
 
+def test_free_angles_are_those_that_trying_out_gives():
+    """The filter looks only at obstacles that a part can meet. Trying every angle with all of them must give the same."""
+    rng, axle, body = np.random.default_rng(6), np.array([AXLE, 0, 0]), ROBOT.outline()
+    for i in range(24):
+        moving = ROBOT.moving(HANGING if i % 2 else {n: dict(zip(("shoulder", "elbow"), rng.uniform(-1, 2, 2))) for n in ROBOT.arms}, 0.0)
+        grown = [Shape(s.kind, s.rotation, s.centre, s.size + 0.03 * (2 if s.kind == "box" else np.array([1, 2]))) for s in moving + body]
+        points = np.repeat(rng.uniform([-0.6, -0.9, 0.05], [1.0, 0.9, 1.4], (int(rng.integers(1, 40)), 3)), 2, axis=0)
+        found = []
+        for side in (1, -1):
+            angles = np.arange(math.radians(4), LOOK_ROUND + 1e-9, math.radians(4))
+            hit = [any(s.inside((points - axle) @ rpy(0, 0, side * a) + axle).any() for s in grown) for a in angles]
+            found.append(angles[hit.index(True)] - math.radians(4) if True in hit else LOOK_ROUND)
+        assert arms_free(points, moving, body)[1:] == pytest.approx(found)
+
+
 def test_object_can_be_brought_to_a_table():
     """The arm carries the grasp point 14 cm above the table top; the object must not stop the robot there."""
     top = [[x, y, 0.757 - 0.14] for x in np.arange(0.25, 0.8, 0.05) for y in np.arange(-0.5, 0.5, 0.05)]
@@ -377,6 +393,32 @@ def test_what_is_half_hidden_by_the_robot_is_not_forgotten():
     places = np.column_stack([np.linspace(-0.10, 0.60, 141), np.full(141, 0.45), np.full(141, 0.50)])       # beside the left arm
     seen, middle = f._can_see(places, moving), f._past_the_robot(places, moving)
     assert seen.any() and not seen.all() and (middle | ~seen).all() and 3 <= (middle & ~seen).sum() <= 14   # a few cm at the edge
+    assert (f._can_see(places[::-1], moving) == seen[::-1]).all()                                           # asked already
+    raised = ROBOT.moving({name: {"shoulder": 0.0, "elbow": 1.5} for name in ROBOT.arms}, 0.0)
+    assert (f._can_see(places, raised) == ObstacleFilter(ROBOT)._can_see(places, raised)).all() and (f._can_see(places, raised) != seen).any()
+
+
+def test_rays_through_a_place_are_counted_like_one_by_one():
+    rng = np.random.default_rng(8)
+    rays = rng.normal(size=(3000, 3))
+    rays *= rng.uniform(0.2, 3.0, (3000, 1)) / np.linalg.norm(rays, axis=1)[:, None]
+    places = np.vstack([rng.uniform(-0.7, 0.7, (150, 3)), 0.6 * rays[:40], rays[:40], [[0.001, 0.0, 0.0]]])     # some are met for certain
+    for place, count in zip(places, _seen_through(rays, places, 0.045)):
+        r = np.linalg.norm(rays, axis=1)
+        along = rays @ place / r
+        meets = (along > 0) & (np.linalg.norm(place - along[:, None] * rays / r[:, None], axis=1) < SEEN_THROUGH)
+        further = r[meets] - along[meets]
+        assert count == (further > 0.045).sum() - 3 * (np.abs(further) <= 0.045).sum()
+
+
+def test_the_shapes_of_the_arms_stay_while_they_stand_still():
+    f, up = ObstacleFilter(CARRYING), CARRYING.up_in_the_gripper(CARRY["links"])
+    shapes = f._arms(CARRY, 0.0, {})
+    assert f._arms({n: {"shoulder": 0.0005, "elbow": math.pi / 2} for n in ROBOT.arms}, 0.0005, {}) is shapes
+    moved = f._arms({n: {"shoulder": 0.002, "elbow": math.pi / 2} for n in ROBOT.arms}, 0.0, {})
+    assert moved is not shapes and not np.allclose(moved[-1].centre, shapes[-1].centre, atol=1e-5)
+    assert len(f._arms(CARRY, 0.0, {"links": up})) == len(shapes) + 1       # something in the gripper
+    assert f._arms(CARRY, 0.1, {"links": up})[0].centre[2] == pytest.approx(shapes[0].centre[2] - 0.1)      # the lift
 
 
 def test_a_few_points_far_from_all_others_are_no_obstacle():

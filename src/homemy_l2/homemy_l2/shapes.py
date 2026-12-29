@@ -1,12 +1,16 @@
 """Boxes and upright cylinders in any orientation: is a point inside, where does a ray hit."""
 
+import math
 from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 
 
-@dataclass
+@dataclass(eq=False)
 class Shape:
+    """Nothing of it may change once it is made. Two of them are equal only if they are the same one, so they can be a key."""
+
     kind: str                   # 'box' (size x, y, z) or 'cylinder' (radius, length along z)
     rotation: np.ndarray
     centre: np.ndarray
@@ -28,10 +32,10 @@ class Shape:
             over = np.column_stack([np.hypot(local[:, 0], local[:, 1]) - self.size[0], local[:, 2] - self.size[1] / 2])
         return np.linalg.norm(np.maximum(over, 0), axis=1) + np.minimum(over.max(axis=1), 0)
 
+    @cached_property
     def reach(self):
         """Radius of a ball around the centre that holds the shape."""
-        return float(np.linalg.norm(self.size) / 2 if self.kind == "box"
-                     else np.hypot(self.size[0], self.size[1] / 2))
+        return math.hypot(*self.size) / 2 if self.kind == "box" else math.hypot(self.size[0], self.size[1] / 2)
 
     def cast(self, origins, directions):
         """Distance to the first hit from outside, inf without one."""
@@ -63,7 +67,22 @@ class Solids:
             if some:
                 size = np.array([s.size / 2 if kind == "box" else [s.size[0], s.size[0], s.size[1] / 2] for s in some])
                 self.groups.append((kind, np.array([s.rotation for s in some]), np.array([s.centre for s in some]), size,
-                                    np.array([s.reach() for s in some]) ** 2 * (1 + 1e-9)))
+                                    np.array([s.reach for s in some]) ** 2 * (1 + 1e-9)))
+        if len(shapes):                                     # a box around all of them
+            self.low = np.min([s.centre - s.reach for s in shapes], axis=0)
+            self.high = np.max([s.centre + s.reach for s in shapes], axis=0)
+
+    def holds(self, points, margin=0.0):
+        """Mask of the points that lie in one of the shapes, each of them larger by the margin on every side."""
+        found = np.zeros(len(points), bool)
+        for kind, rotation, centre, half, reach in self.groups:
+            apart = (points * points).sum(axis=1)[:, None] - 2 * (points @ centre.T) + (centre * centre).sum(axis=1)
+            point, shape = np.nonzero(apart <= (np.sqrt(reach) + 2 * margin) ** 2)
+            local = np.abs(np.einsum("nj,njk->nk", points[point] - centre[shape], rotation[shape]))
+            if kind == "cylinder":
+                local[:, 0] = local[:, 1] = np.hypot(local[:, 0], local[:, 1])
+            found[point[(local <= half[shape] + margin).all(axis=1)]] = True
+        return found
 
     def cast(self, origins, directions):
         o, d = np.asarray(origins, float), np.asarray(directions, float)
