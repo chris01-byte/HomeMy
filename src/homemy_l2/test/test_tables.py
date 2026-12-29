@@ -492,15 +492,18 @@ def test_says_everything_in_german():
             world.approach.leave(world.now)
             world.run(30)
         said |= {f"{state}: {why}" if why else state for _, state, why in world.approach.history}
-    world = round_world(-1.2, 0.0, 0, 0.5, 0)
-    world.run(90)
-    said |= {f"{state}: {why}" for _, state, why in world.approach.history if why}
+    for x, beside in ((-1.2, 0), (-0.7, -75)):
+        world = round_world(x, 0.0, 0, 0.5, beside)
+        world.run(90)
+        said |= {f"{state}: {why}" for _, state, why in world.approach.history if why}
     assert "creeps to the table: shall stand 43 cm from it" in said and any("round" in words for words in said)
+    assert "goes back to try again: too close to go around the table" in said
     said |= {"gave up: " + why for why in (
         "no edge", "no straight edge", "the edge is not straight", "the edge is turned too far", "no table top behind the edge", "the edge has no place",
         "the height is not clear", "too few points at table height", "it is closed above that height", "waiting for clouds and odometry",
         "the L2 is missing", "no position", "cannot turn", "cannot turn to the table", "-9 cm beside the line", "stands 0.33 m from it",
-        "something is in the way", "the way back is blocked", "too close to turn here", "not square to the edge", "the order has ended")}
+        "something is in the way", "the way back is blocked", "too close to turn here", "not square to the edge", "the order has ended",
+        "something stands in front of the edge")}
     said |= {"stopped: canceled", "is away: stands at no table", "is away: its way turns here", "goes back: a table that it did not know",
              "is away: can go back no further, but turn with hanging arms"}
     for words in said:
@@ -510,6 +513,7 @@ def test_says_everything_in_german():
     assert in_words("creeps to the table: shall stand 43 cm from it") == "kriecht das letzte Stück (gewollt: 43 cm von der Schulter bis zur Kante)"
     assert in_words("stands at the table: 28.3 cm, -0.4 deg, 75 cm high") == "steht"
     assert in_words("drives to the table: it is round, 98 cm wide") == "fährt auf die Kante zu (sie ist rund, etwa 98 cm breit)"
+    assert in_words("gave up: something stands in front of the edge") == "gibt auf (vor der Kante steht etwas, zum Beispiel ein Stuhl)"
 
 
 def test_the_verdict_keeps_to_the_plan():

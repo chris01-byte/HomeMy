@@ -223,7 +223,9 @@ leaves it out.
   ([`integration/arm`](../../integration/arm/README.md)). Without it the program says so in the log, stands 0.28 m from every
   table, and refuses what is higher than 0.79 m.
 - To a round table it goes from the side where it stands already, so that it only turns and goes straight on. If the arm does not
-  reach the object from there, it goes around the table as far as needed, and if a chair stands there it looks for a free side ([why](../../docs/knowledge/table-approach.md#at-a-round-table)).
+  reach the object from there or does not see where its hand has to pass, it goes around the table as far as needed, and if a chair
+  stands there it looks for a free side. If the same order comes again, the arm did not get the object, and it goes to the point of the
+  edge that is nearest to the object ([why](../../docs/knowledge/table-approach.md#at-a-round-table)).
 - It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
   hold something still over the surface. If it is not square at the first stop, it goes back and comes again; it never turns there.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or

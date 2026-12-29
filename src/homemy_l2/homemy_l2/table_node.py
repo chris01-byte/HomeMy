@@ -52,6 +52,9 @@ MOVED = 0.01, math.radians(1.0)         # m and rad; when the robot has moved fu
 ANEW = 20.0                     # s after which it looks through all of its way again while somebody asks for the room: some of it is too old then
 WATCHED = 1.0                   # s without a scan of the base after which nobody sees any more who steps beside the robot
 STAYED = 120.0, 0.05, math.radians(3.0)     # s, m, and rad since the last goal ended: so it has not been anywhere else since then
+# s and m between two orders: it is the same object, and the arm did not get it from there. It has measured the place meanwhile. If it did
+# get it and brings it back, the other side is as good.
+SAME = 600.0, 0.30
 
 
 def table_file():
@@ -93,6 +96,7 @@ class TableNode(Node):
         self.steers_pub = self.create_publisher(Bool, "table_approach/steers", 5)           # for the motion gate
         self.stands, self.beside, self.asked = None, None, []       # at a table: (where, m to its edge, SpaceBeside); what it sees there now
         self.seen, self.ended, self.recalls = SpaceBeside(), None, False        # on the last way to a table; (when, where) the last goal ended
+        self.brought = None                         # (when, (x, y) of the object) it has arrived last
         self.looked_at = -math.inf                  # when it last looked through all of its way
         self.scan_topic, self.scanning = parameter(self, "scan_topic", "scan_masked"), None     # "": nobody watches who steps beside it
         self.mount, self.last_scan, self.people, self.scan_at = None, None, np.empty((0, 2)), -math.inf
@@ -122,7 +126,7 @@ class TableNode(Node):
         """
         self.unsure = self.goal is not None
         self._anew()
-        self.table = self.stands = self.ended = None
+        self.table = self.stands = self.ended = self.brought = None
         self._tell_the_surface(None)
         keep(self, self.file, None)
         if self.goal is None:
@@ -408,6 +412,8 @@ class TableNode(Node):
             # When the arm did not reach the object, the next approach begins 0.68 m before the edge. From there the L2 sees only 0.17 m
             # behind the shoulders, the arm needs 0.5 m, and it would refuse every time. But the robot has just come this way.
             self.recalls, run.space = False, self.seen if self._stayed(now, where) else run.space
+            at, there = self.brought or (-math.inf, run.object_at)
+            run.again = now - at < SAME[0] and math.dist(there, run.object_at) < SAME[1]
         self._steer(*run.update(now, where))
         if run.state == "goes back":                # away from a table, not only to try again
             self.ahead_pub.publish(Bool(data=True))
@@ -425,7 +431,7 @@ class TableNode(Node):
         elif run.done:
             if run.state == "stands at the table":
                 self._tell_the_surface(run.edge())
-                self.stands = where, run.errors(where)[0], run.space
+                self.stands, self.brought = (where, run.errors(where)[0], run.space), (now, run.object_at)
                 run.space.newcomers.stand(where, now - OLD)
             why_not = NO_EDGE if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
             self._end(why_not if run.state == "gave up" else 0, run.why)

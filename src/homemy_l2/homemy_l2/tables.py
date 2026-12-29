@@ -117,6 +117,8 @@ WHY = ((r"shall stand (\d+) cm from it", r"gewollt: \1 cm von der Schulter bis z
        (r"the surface is said to be (\S+) m high.*", r"in \1 m Höhe kann der Arm nicht arbeiten"),
        (r"-?(\d+) cm beside the line", r"\1 cm neben seiner Linie"), (r"stands (\S+) m from it", r"er steht \1 m davor"),
        (r"not square to the edge", "er steht schief zur Kante"), (r"too close to turn here", "zu nah, um sich zu drehen"),
+       (r"too close to go around the table", "zu nah am Tisch, um darum herumzufahren"),
+       (r"something stands in front of the edge", "vor der Kante steht etwas, zum Beispiel ein Stuhl"),
        (r"something is in the way", "etwas steht im Weg"), (r"the way back is blocked", "der Rückweg ist versperrt"),
        (r"its way turns here", "ab hier macht sein Weg eine Kurve"), (r"can go back no further.*", "weiter zurück geht es nicht"),
        (r"the L2 is missing", "vom L2 kommt nichts"), (r"no position", "er weiß nicht, wo er ist"), (r"cannot turn.*", "er kann sich nicht drehen"),
