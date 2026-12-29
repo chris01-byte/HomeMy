@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from gutachter import STUFEN, Gutachten
+from gutachter import Gutachten
 
 TRAEGT = {"haengend": "", "tragend": "right:mug,left:bottle"}
 STUFE = ("leicht", "mittel", "schwer", "extrem")
@@ -33,9 +33,8 @@ def beurteilen(satz, kennung, art, fahrten):
     g = Gutachten(jetzt, TRAEGT[art], faeden=1)
     for z in fahrten:
         dort = jetzt["rooms"][z["ziel"]]["ziel"]
-        weit = g.abstaende({"von": z["von"], "nach": dort}, STUFEN[1:])["von", "nach"]
+        z["urteil"], weit = g.urteil(z["von"], dort)
         z["moeglich_cm"] = round(100 * weit)
-        z["urteil"] = "frei" if weit >= 0.03 else "knapp" if weit >= 0.01 else "zurueck" if g.zurueck(z["von"], dort) else "versperrt"
     return fahrten
 
 

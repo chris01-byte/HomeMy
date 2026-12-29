@@ -162,7 +162,7 @@ class Fahrt:
         self.executor = EventsExecutor(context=stack["context"])
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
-        self.absturz, self.nichts_geht = None, 0
+        self.absturz, self.nichts_geht, self.gescheitert = None, 0, False
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         self.gesagt = ""
         self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
@@ -753,7 +753,7 @@ def versuch(f, args, name, fahre):
     try:
         fahre(f, args, name, args.frist)
     except Gescheitert as fehler:
-        grund, stand = str(fehler), f.status["mission"]["mission"]["state"]
+        f.gescheitert, grund, stand = True, str(fehler), f.status["mission"]["mission"]["state"]
         ergebnis = ("beruehrt" if f.rek.zustand["touched"] else "abgelehnt" if " abgelehnt: " in grund else "gemeldet" if stand == "failed" else "haengt")
         f.rek.ereignis(grund, "schlecht")
     seit = [lage for lage in f.rek.lagen if lage[0] >= t0]
@@ -1025,8 +1025,8 @@ def main():
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
     print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
-    if not gut:
-        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg), sep="\n")
+    if not gut or f.gescheitert:
+        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg, 400 if args.weiter else 80), sep="\n")
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,

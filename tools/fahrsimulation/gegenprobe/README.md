@@ -10,6 +10,11 @@ frühere Ergebnisse. Jeder hatte ein anderes Thema (Altbau, Neubau, Familien, ä
 baute sechs Wohnungen: eine leichte, zwei mittlere, zwei schwere, eine extreme. Ihre Aufgabe steht wörtlich in `AUFGABE.md`, ihr
 Baukasten in `wohnbau.py`. Alle Wohnungen sind erfunden.
 
+Was dabei nicht ganz sauber war: Den Agenten standen beim Start ungefragt die `AGENTS.md` von Amadeus und die Titelzeilen meiner Notizen vor
+Augen. Vier von ihnen haben das selbst gemeldet und nach eigener Angabe nichts davon benutzt. Schräge und runde Möbel bestehen aus
+schmalen geraden Kästen; ihr Umriss weicht bis zu 5 cm vom gedachten ab. Es zählt der gespeicherte Kasten, für den Roboter wie für den
+Gutachter.
+
 ## Zwei Sätze
 
 Aus den sechs Wohnungen jedes Agenten zieht das Los vier für Satz A und zwei für Satz B.

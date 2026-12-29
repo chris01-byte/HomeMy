@@ -21,16 +21,15 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import dijkstra
 
 from homemy_simulation import carried
 from homemy_simulation.mujoco_world import SLICES, arm_parts
 
-FEIN, ZELLE, GRAD = 0.005, 0.01, 5              # m: Raster der Dinge, der Stellungen; Grad zwischen zwei Drehungen
+FEIN, ZELLE, GRAD = 0.005, 0.01, 2.5            # m: Raster der Dinge, der Stellungen; Grad zwischen zwei Drehungen
 ACHSE = 0.0906                                  # m: So weit liegt die Radachse vor der Mitte des Roboters; alle Stellungen meinen die Achse
 UNGENAU = 0.005                                 # m: So viel kann der Gutachter danebenliegen, zugunsten von „möglich“
 STUFEN = (0.0, 0.01, 0.03, 0.06, 0.10)          # m Abstand ringsum
+NULL = 100
 RAND = 0.60
 
 
@@ -38,10 +37,10 @@ def _schritt(n):
     """Der kurze Schritt auf dem Raster, der am besten in diese Richtung zeigt."""
     w = math.radians(n * GRAD)
     return min(((dx, dy) for dx in range(-15, 16) for dy in range(-15, 16) if 5 <= math.hypot(dx, dy) <= 15.5),
-               key=lambda v: (round(abs(math.remainder(math.atan2(v[1], v[0]) - w, 2 * math.pi)), 3), math.hypot(*v)))
+               key=lambda v: (round(abs(math.remainder(math.atan2(v[1], v[0]) - w, 2 * math.pi)), 2), math.hypot(*v)))
 
 
-SCHRITTE = [_schritt(n) for n in range(360 // GRAD)]
+SCHRITTE = [_schritt(n) for n in range(round(360 / GRAD))]
 
 
 def umriss(traegt=""):
@@ -67,7 +66,7 @@ class Gutachten:
         for b in raeume + [t["box"] for t in welt["doors"]]:
             offen[self._fleck(b)] = True
         kaesten = [b for k in welt["bodies"] for b in k["boxes"]]
-        abstaende, teile = {}, []
+        abstaende, teile, k = {}, [], round(ZELLE / FEIN)
         for z0, z1, punkte, r in umriss(traegt):
             hier = tuple(i for i, b in enumerate(kaesten) if b[4] < z1 and b[5] > z0)
             if hier not in abstaende:
@@ -75,8 +74,9 @@ class Gutachten:
                 for i in hier:
                     frei[self._fleck(kaesten[i], mindestens=True)] = False
                 abstaende[hier] = (distance_transform_edt(frei) * FEIN - FEIN / 2).astype(np.float32)
-            teile.append((abstaende[hier], punkte, r))
-        k = round(ZELLE / FEIN)
+            # In ganzen Millimetern um 100 verschoben: 100 heißt, der Umriss liegt gerade an. Das geht viel schneller als mit Kommazahlen.
+            mm = np.clip(np.rint(1000.0 * (abstaende[hier] - r)) + NULL, 0, 255).astype(np.uint8)
+            teile.append(([[np.ascontiguousarray(mm[a::k, b::k]) for b in range(k)] for a in range(k)], punkte))
         self.rand = round(RAND * 0.75 / FEIN / k) * k
         self.form = tuple((n - 2 * self.rand) // k for n in (nx, ny))
         self.k = k
@@ -84,18 +84,16 @@ class Gutachten:
         def eine(n):
             w = math.radians(n * GRAD)
             c, s = math.cos(w), math.sin(w)
-            luft = np.full(self.form, 9.0, dtype=np.float32)
-            for abstand, punkte, r in teile:
-                unten = np.full(self.form, 9.0, dtype=np.float32)
+            luft = np.full(self.form, 255, dtype=np.uint8)
+            for felder, punkte in teile:
                 for dx, dy in sorted({(round((c * x - s * y) / FEIN), round((s * x + c * y) / FEIN)) for x, y in punkte}):
                     a, b = self.rand + dx, self.rand + dy
-                    np.minimum(unten, abstand[a:a + self.form[0] * k:k, b:b + self.form[1] * k:k], out=unten)
-                np.minimum(luft, unten - r, out=luft)
+                    np.minimum(luft, felder[a % k][b % k][a // k:a // k + self.form[0], b // k:b // k + self.form[1]], out=luft)
             return luft
 
         with ThreadPoolExecutor(faeden) as becken:
-            self.luft = np.stack(list(becken.map(eine, range(360 // GRAD))))
-        self._teile = {}
+            self.mm = np.stack(list(becken.map(eine, range(round(360 / GRAD)))))
+        self._teile, self._netze, self._marke = {}, {}, np.empty(self.mm.size, dtype=np.int32)
 
     def _fleck(self, b, mindestens=False):
         a = [int(math.ceil((v - o) / FEIN - 0.5)) for v, o in ((b[0], self.x0), (b[1], self.x0), (b[2], self.y0), (b[3], self.y0))]
@@ -104,7 +102,11 @@ class Gutachten:
         return slice(max(a[0], 0), max(a[1], 0)), slice(max(a[2], 0), max(a[3], 0))
 
     def stelle(self, x, y, w):
-        return round(math.degrees(w) / GRAD) % (360 // GRAD), int((x - self.x0) / ZELLE - self.rand / self.k), int((y - self.y0) / ZELLE - self.rand / self.k)
+        return round(math.degrees(w) / GRAD) % (round(360 / GRAD)), int((x - self.x0) / ZELLE - self.rand / self.k), int((y - self.y0) / ZELLE - self.rand / self.k)
+
+    def luft(self, *wo):
+        """m Abstand zum nächsten Ding, höchstens 0,155, für Drehung, Spalte und Zeile oder ganze Bereiche davon"""
+        return (self.mm[wo].astype(np.float32) - NULL) / 1000.0
 
     def ort(self, i, j):
         return self.x0 + (i + self.rand / self.k) * ZELLE + FEIN / 2, self.y0 + (j + self.rand / self.k) * ZELLE + FEIN / 2
@@ -112,7 +114,7 @@ class Gutachten:
     def _frei(self, stufe):
         """(freie Stellungen, von welchen aus ein Schritt voraus frei ist), beide als flache Felder"""
         if stufe not in self._teile:
-            frei = self.luft >= max(0.0, stufe - UNGENAU)
+            frei = self.mm >= NULL + round(1000 * max(0.0, stufe - UNGENAU))
             voraus = frei.copy()
             for n, (dx, dy) in enumerate(SCHRITTE):
                 for t in np.linspace(0.0, 1.0, 5)[1:]:
@@ -140,9 +142,11 @@ class Gutachten:
             if wie != "zurueck":
                 neu += [(rand + flach) % frei.size, (rand - flach) % frei.size]
             neu = np.concatenate(neu)
-            neu = np.unique(neu[frei[neu] & ~war[neu]])
+            neu = neu[frei[neu] & ~war[neu]]
             war[neu] = True
-            rand = neu
+            nummer = np.arange(neu.size, dtype=np.int32)                # jede Stellung nur einmal, ohne zu sortieren
+            self._marke[neu] = nummer
+            rand = neu[self._marke[neu] == nummer]
         return war
 
     def _um(self, stufe, lage, weit, grad):
@@ -156,152 +160,168 @@ class Gutachten:
         return k[self._frei(stufe)[0][k]]
 
     def _start(self, stufe, lage):
-        for weit, grad in ((0.02, 0), (0.05, 5), (0.10, 15), (0.16, 25)):               # steht er selbst enger, darf er erst ein wenig rücken
+        for weit, grad in ((0.02, 2.5), (0.05, 5), (0.10, 15), (0.16, 25)):               # steht er selbst enger, darf er erst ein wenig rücken
             if len(k := self._um(stufe, lage, weit, grad)):
                 return k
         return []
 
-    def abstaende(self, lagen, stufen=STUFEN[1:]):
-        """{(von, nach): größte Stufe, mit der er vorwärts und mit Drehen auf der Stelle hinkommt, sonst 0,0} für benannte Lagen"""
-        aus = {(a, b): 0.0 for a in lagen for b in lagen if a != b}
+    def _bereich(self, stufe, lage):
+        """Alles, was er von dieser Lage aus erreicht. Aus demselben zusammenhängenden Bereich heraus ist es dasselbe, das wird nur einmal gesucht."""
+        start = self._start(stufe, lage)
+        if not len(start):
+            return None
+        for hin, her in self._netze.setdefault(stufe, []):
+            if (hin[start] & her[start]).any():
+                return hin
+        hin, her = self._erreicht(stufe, start), self._erreicht(stufe, start, "her")
+        if len(self._netze[stufe]) < 2:
+            self._netze[stufe].append((hin, her))
+        return hin
+
+    def abstand(self, von, nach, stufen=STUFEN[1:]):
+        """Die größte Stufe, mit der er vorwärts und mit Drehen auf der Stelle hinkommt, sonst 0,0"""
+        beste = 0.0
         for stufe in stufen:
-            start, dort = ({n: f(stufe, lage) for n, lage in lagen.items()} for f in (self._start, lambda s, lage: self._um(s, lage, 0.12, 15)))
-            erster = next((n for n in lagen if len(start[n])), None)
-            if erster is None:
+            dort = self._um(stufe, nach, 0.12, 15)
+            if not len(dort) or (bereich := self._bereich(stufe, von)) is None or not bereich[dort].any():
                 break
-            hin, her = self._erreicht(stufe, start[erster]), self._erreicht(stufe, dort[erster], "her") if len(dort[erster]) else None
-            for a in lagen:
-                if not len(start[a]):
-                    continue
-                gleich = a == erster or (her is not None and her[start[a]].any() and hin[start[a]].any())        # gehört zusammen: derselbe Bereich
-                bereich = hin if gleich else self._erreicht(stufe, start[a])
-                for b in lagen:
-                    if a != b and len(dort[b]) and bereich[dort[b]].any():
-                        aus[a, b] = stufe
-            if not any(w == stufe for w in aus.values()):
-                break
-        return aus
+            beste = stufe
+        return beste
+
+    def abstaende(self, lagen, stufen=STUFEN[1:]):
+        """{(von, nach): Abstand} für benannte Lagen"""
+        return {(a, b): self.abstand(lagen[a], lagen[b], stufen) for a in lagen for b in lagen if a != b}
 
     def zurueck(self, von, nach, stufe=0.01):
         """Kommt er hin, wenn er einmal unterwegs beliebig weit gerade zurückfährt?"""
         dort = self._um(stufe, nach, 0.12, 15)
-        if not len(dort) or not len(start := self._start(stufe, von)):
+        if not len(dort) or (da := self._bereich(stufe, von)) is None:
             return False
-        da = self._erreicht(stufe, start)
         da = self._erreicht(stufe, np.flatnonzero(da), "zurueck")
         return bool(self._erreicht(stufe, np.flatnonzero(da))[dort].any())
 
-    def urteile(self, lagen):
-        """{(von, nach): frei, knapp, zurueck oder versperrt}"""
-        return {ab: "frei" if w >= 0.03 else "knapp" if w >= 0.01 else "zurueck" if self.zurueck(lagen[ab[0]], lagen[ab[1]]) else "versperrt"
-                for ab, w in self.abstaende(lagen, STUFEN[1:3]).items()}
+    def urteil(self, von, nach):
+        """(frei, knapp, zurueck oder versperrt, Abstand in m: 0,03 heißt mindestens 3 cm)"""
+        weit = self.abstand(von, nach, STUFEN[1:3])
+        return "frei" if weit >= 0.03 else "knapp" if weit >= 0.01 else "zurueck" if self.zurueck(von, nach) else "versperrt", weit
 
     # ---- der Weg des Menschen beim Einrichten ----------------------------------------------------------------------------------
 
-    def route(self, start, ziele, schritt=5, mindestens=0.010):
-        """(Wegpunkte, Reihenfolge der Räume, kleinster Abstand unterwegs): von start zu allen Zielen, immer zum nächsten."""
-        richtungen = [(1, 0), (2, 1), (1, 1), (1, 2), (0, 1), (-1, 2), (-1, 1), (-2, 1), (-1, 0), (-2, -1), (-1, -1), (-1, -2), (0, -1), (1, -2), (1, -1), (2, -1)]
-        fach = [round(math.degrees(math.atan2(dy, dx)) / GRAD) % (360 // GRAD) for dx, dy in richtungen]
-        # Durch eine Tür darf die Linie um bis zu 2 cm neben dem groben Raster liegen; am Ende rückt sie genau in die Mitte.
-        quer = {}
-        for r, (dx, dy) in enumerate(richtungen):
-            l = self.luft[fach[r]]
-            if dx * dy == 0:
-                l = np.max([np.roll(l, v, axis=1 if dy == 0 else 0) for v in range(-2, 3)], axis=0)
-            quer[r] = l
-        nx, ny = (n // schritt for n in self.form)
-        nummer = lambda r, i, j: (r * nx + i) * ny + j                                                                          # noqa: E731
-        von, nach, kosten = [], [], []
-        I, J = np.meshgrid(np.arange(nx), np.arange(ny), indexing="ij")
-        for r, (dx, dy) in enumerate(richtungen):
-            gut = (I + dx >= 0) & (I + dx < nx) & (J + dy >= 0) & (J + dy < ny)
-            i, j = I[gut], J[gut]
-            l = np.full(i.shape, 9.0, dtype=np.float32)
-            for t in np.linspace(0, 1, 4):
-                l = np.minimum(l, quer[r][np.round((i + t * dx) * schritt).astype(int), np.round((j + t * dy) * schritt).astype(int)])
-            ok = l >= mindestens
-            von.append(nummer(r, i, j)[ok])
-            nach.append(nummer(r, i + dx, j + dy)[ok])
-            kosten.append(schritt * ZELLE * math.hypot(dx, dy) * (1 + 10 * np.exp(-l[ok] / 0.02) + 3 * np.exp(-l[ok] / 0.12)))
-            weiter = (r + 1) % len(richtungen)                          # auf der Stelle drehen, in beide Richtungen
-            schritte = (fach[weiter] - fach[r]) % (360 // GRAD)
-            l = np.min([self.luft[(fach[r] + s) % (360 // GRAD)][::schritt, ::schritt][:nx, :ny] for s in range(schritte + 1)], axis=0)
-            i, j = np.nonzero(l >= mindestens + 0.01)
-            preis = 0.12 * (1 + 10 * np.exp(-l[i, j] / 0.02) + 3 * np.exp(-l[i, j] / 0.12))
-            for a, b in ((r, weiter), (weiter, r)):
-                von.append(nummer(a, i, j))
-                nach.append(nummer(b, i, j))
-                kosten.append(preis)
-        n = len(richtungen) * nx * ny
-        graph = coo_matrix((np.concatenate(kosten), (np.concatenate(von), np.concatenate(nach))), shape=(n, n)).tocsr()
+    def _suche(self, start, ziele, mindestens):
+        """(Name des nächsten Ziels, Stellungen dorthin): der kürzeste Weg, wobei Enge zählt wie Umweg."""
+        mm, flach, breit = self.mm.ravel(), self.form[0] * self.form[1], self.form[1]
+        grenze = NULL + round(1000 * mindestens)
+        weit = np.array([dx * breit + dy for dx, dy in SCHRITTE])
+        zwischen = np.array([[round(t * dx) * breit + round(t * dy) for dx, dy in SCHRITTE] for t in (0.25, 0.5, 0.75, 1.0)])
+        lang = np.array([max(1, round(math.hypot(*v) / 5)) for v in SCHRITTE])
+        luft = np.maximum(np.arange(256) - NULL, 0) / 1000.0
+        preis = np.rint(1 + 25 * np.exp(-luft / 0.012) + 4 * np.exp(-luft / 0.06)).astype(int)
+        wohin = np.zeros(mm.size, dtype=np.uint8)
+        namen = list(ziele)
+        for i, n in enumerate(namen, 1):                                # beim Einrichten ist egal, wohin er dort blickt
+            k = self._um(0.01, ziele[n], 0.04, 180)
+            wohin[k[mm[k] >= grenze]] = i
+        k = self._start(0.01, start)
+        if not len(k):
+            return None, []
+        fertig, her, eimer, d, leer = np.zeros(mm.size, dtype=bool), np.zeros(mm.size, dtype=np.uint8), {0: [(k[:1], np.array([4], dtype=np.uint8))]}, 0, 0
+        while leer < 200:
+            if d not in eimer:
+                d, leer = d + 1, leer + 1
+                continue
+            leer = 0
+            k, wie = (np.concatenate(v) for v in zip(*eimer.pop(d)))    # wie: 1 voraus, 2 und 3 gedreht, 4 der Anfang
+            neu = ~fertig[k]
+            k, wie = k[neu], wie[neu]
+            nummer = np.arange(k.size, dtype=np.int32)
+            self._marke[k] = nummer
+            neu = self._marke[k] == nummer
+            k, wie = k[neu], wie[neu]
+            fertig[k], her[k] = True, wie
+            if wohin[k].any():
+                ende = int(k[wohin[k] > 0][0])
+                spur, name = [ende], namen[wohin[ende] - 1]
+                while her[spur[-1]] != 4:
+                    q = spur[-1]
+                    spur.append(int(q - weit[q // flach]) if her[q] == 1 else int((q - flach) % mm.size) if her[q] == 2 else int((q + flach) % mm.size))
+                return name, [(q // flach, q % flach // breit, q % breit) for q in spur[::-1]]
+            r = k // flach
+            links, rechts = (k + flach) % mm.size, (k - flach) % mm.size
+            eng = np.min(mm[np.minimum(k + zwischen[:, r], mm.size - 1)], axis=0)
+            n, l = np.concatenate([k + weit[r], links, rechts]), np.concatenate([eng, mm[links], mm[rechts]])
+            kosten = preis[l] * np.concatenate([lang[r], np.ones(2 * k.size, dtype=int)])
+            code = np.repeat(np.array([1, 2, 3], dtype=np.uint8), k.size)
+            ok = (l >= grenze) & ~fertig[np.minimum(n, mm.size - 1)]
+            n, kosten, code = n[ok], kosten[ok], code[ok]
+            for c in np.unique(kosten):
+                das = kosten == c
+                eimer.setdefault(d + int(c), []).append((n[das], code[das]))
+            d += 1
+        return None, []
 
-        def knoten(lage):
-            f, i, j = self.stelle(*lage)
-            r = min(range(len(richtungen)), key=lambda r: min((fach[r] - f) % (360 // GRAD), (f - fach[r]) % (360 // GRAD)))
-            return r, min(nx - 1, round(i / schritt)), min(ny - 1, round(j / schritt))
+    def route(self, start, ziele, zuletzt=None):
+        """(Wegpunkte, kleinster Abstand unterwegs, Reihenfolge der Räume, nicht erreicht): von start zu allen Zielen, immer zum nächsten,
+        am Ende nach zuletzt. Gerade Stücke, die nirgends enger sind als der Weg, den sie abkürzen."""
+        offen, hier, folge, ohne = {n: z for n, z in ziele.items() if n != zuletzt}, start, [], []
+        wege, engste = [], math.inf
+        while offen or zuletzt not in (None, *folge):
+            for mindestens in (0.03, 0.022, 0.016, 0.012, 0.008):       # so weit wie möglich von allem weg, erst dann enger
+                name, spur = self._suche(hier, offen or {zuletzt: ziele[zuletzt]}, mindestens)
+                if name:
+                    break
+            if name is None:
+                ohne += list(offen) or [zuletzt]
+                if not offen:
+                    break
+                offen = {}
+                continue
+            stueck, enge = self._linie(spur)                            # für jeden Raum einzeln, sonst kürzte es über ihn hinweg ab
+            wege += stueck if not wege else stueck[1:]
+            engste = min(engste, enge)
+            r, i, j = spur[-1]
+            hier = (*self.ort(i, j), math.radians(r * GRAD))
+            folge.append(name)
+            offen.pop(name, None)
+        return wege, engste, folge, ohne
 
-        hier, offen, folge, spur = nummer(*knoten(start)), dict(ziele), [], []
-        while offen:
-            weit, vorher = dijkstra(graph, indices=hier, return_predecessors=True)
-            naechstes, preis, ende = None, math.inf, None
-            for name, lage in offen.items():
-                _, i, j = knoten(lage)
-                for r in range(len(richtungen)):                        # beim Einrichten ist egal, wohin er dort blickt
-                    for a in range(max(0, i - 1), min(nx, i + 2)):
-                        for b in range(max(0, j - 1), min(ny, j + 2)):
-                            if weit[nummer(r, a, b)] < preis:
-                                naechstes, preis, ende = name, weit[nummer(r, a, b)], nummer(r, a, b)
-            if naechstes is None:
-                raise ValueError(f"kein Weg zu {', '.join(offen)}")
-            stueck = [ende]
-            while stueck[-1] != hier:
-                stueck.append(vorher[stueck[-1]])
-            spur += stueck[::-1] if not spur else stueck[::-1][1:]
-            hier = ende
-            folge.append(naechstes)
-            del offen[naechstes]
-        lagen = [(k // (nx * ny), (k // ny) % nx * schritt, k % ny * schritt) for k in spur]
-        return (*self._linie(lagen, richtungen, fach), folge)
+    def _gerade(self, a, b, dabei=()):
+        """(kleinster Abstand auf der geraden Linie von a nach b mit der Nase voraus, Drehung, Abstand dort, wo sie an diesen Punkten vorbeikommt)"""
+        weit = np.array(b, float) - a
+        lang = float(np.hypot(*weit))
+        r = round(math.degrees(math.atan2(weit[1], weit[0])) / GRAD) % len(SCHRITTE)
+        bei = lambda t: self.luft(r, np.rint(a[0] + t * weit[0]).astype(int), np.rint(a[1] + t * weit[1]).astype(int))            # noqa: E731
+        neben = bei(np.clip((np.reshape(dabei, (-1, 2)) - a) @ weit / lang ** 2, 0, 1)) if len(dabei) else None
+        return float(bei(np.linspace(0, 1, max(2, int(lang) + 1))).min()), r, neben
 
-    def _linie(self, lagen, richtungen, fach):
-        """Gerade Stücke; jedes rückt quer dorthin, wo ringsum am meisten Platz ist."""
-        stuecke, i = [], 0
-        while i < len(lagen) - 1:
-            k = i
-            while k < len(lagen) - 1 and lagen[k + 1][0] == lagen[i][0] and lagen[k + 1][1:] != lagen[k][1:]:
-                k += 1
-            if k > i:
-                stuecke.append((lagen[i][0], np.array(lagen[i][1:], float), np.array(lagen[k][1:], float)))
-            i = max(k, i + 1)
-        engste, linien = math.inf, []
-        for r, a, b in stuecke:
-            u = np.array(richtungen[r], float)
-            u /= np.hypot(*u)
-            q = np.array([-u[1], u[0]])
-            t = np.linspace(0, np.hypot(*(b - a)), max(2, int(np.hypot(*(b - a))) + 1))
-            beste = None
-            for v in sorted(range(-4, 5), key=abs):
-                p = np.round(a + v * q + t[:, None] * u).astype(int)
-                p[:, 0], p[:, 1] = np.clip(p[:, 0], 0, self.form[0] - 1), np.clip(p[:, 1], 0, self.form[1] - 1)
-                l = float(self.luft[fach[r], p[:, 0], p[:, 1]].min())
-                if beste is None or min(l, 0.08) > min(beste[0], 0.08) + 0.0005:
-                    beste = l, v
-            engste = min(engste, beste[0])
-            linien.append((a + beste[1] * q, b + beste[1] * q, u))
-        punkte = [linien[0][0]]
-        for (a, b, u), (c, d, v) in zip(linien, linien[1:]):
-            kreuz = u[0] * v[1] - u[1] * v[0]
-            if abs(kreuz) > 0.3:                                        # der Schnitt der beiden Linien
-                punkte.append(a + u * ((c - a)[0] * v[1] - (c - a)[1] * v[0]) / kreuz)
-            else:
-                punkte += [b] if np.hypot(*(c - b)) < 0.5 else [b, c]
-        punkte.append(linien[-1][1])
-        aus = []
-        for p in punkte:
+    def _drehung(self, ort, von, nach):
+        """Abstand beim Drehen auf der Stelle, auf dem kurzen Weg"""
+        um = (nach - von + len(SCHRITTE) // 2) % len(SCHRITTE) - len(SCHRITTE) // 2
+        richtungen = [(von + s) % len(SCHRITTE) for s in range(0, um + (1 if um >= 0 else -1), 1 if um >= 0 else -1)]
+        return float(self.luft(richtungen, ort[0], ort[1]).min())
+
+    def _linie(self, stellungen):
+        punkte, enge = [stellungen[0][1:]], []
+        for (_, *a), (_, *b) in zip(stellungen, stellungen[1:]):
+            if a != b:
+                punkte.append(tuple(b))
+                enge.append(self._gerade(a, b)[0])
+        aus, a, richtung, engste = [punkte[0]], 0, stellungen[0][0], math.inf
+        mitten, enge = (np.array(punkte[1:]) + np.array(punkte[:-1])) / 2, np.array(enge)
+        while a < len(punkte) - 1:
+            weiteste, davon = a + 1, self._gerade(punkte[a], punkte[a + 1])
+            for b in range(a + 2, min(len(punkte), a + 90)):
+                l, r, neben = self._gerade(punkte[a], punkte[b], mitten[a:b])
+                # An keiner Stelle enger als der Weg, den sie abkürzt, sonst verließe sie in schmalen Türen die Mitte.
+                if (neben >= np.minimum(enge[a:b], 0.06) - 0.002).all() and l >= min(enge[a:b].min(), 0.06) - 0.002 and self._drehung(punkte[a], richtung, r) >= 0.02:
+                    weiteste, davon = b, (l, r)
+            aus.append(punkte[weiteste])
+            engste, richtung, a = min(engste, davon[0]), davon[1], weiteste
+        wege = []
+        for p in aus:
             p = [round(v, 3) for v in self.ort(*p)]
-            if not aus or math.dist(p, aus[-1]) > 0.03:
-                aus.append(p)
-        return aus, engste
+            if not wege or math.dist(p, wege[-1]) > 0.03:
+                wege.append(p)
+        return wege, engste
 
 
 def main():

@@ -14,14 +14,14 @@ from pathlib import Path
 
 import numpy as np
 
-from gutachter import Gutachten
+from gutachter import STUFEN, Gutachten
 
 PLATZ_AM_ENDE = 0.05            # m ringsum bei jeder Drehung: Dort steht er nach dem Einrichten und wird später eingeschaltet
 
 
 def frei_dort(g, lage):
     _, i, j = g.stelle(*lage)
-    return float(g.luft[:, i, j].min())
+    return float(g.luft(slice(None), i, j).min())
 
 
 def auftraege(kennung, raeume, zuletzt):
@@ -44,26 +44,20 @@ def auftraege(kennung, raeume, zuletzt):
 def bauen(datei, nach):
     d = json.loads(Path(datei).read_text(encoding="utf-8"))
     karte, jetzt = d["karte"], d["jetzt"]
-    g, j = Gutachten(karte), Gutachten(jetzt)
     ziele = {n: r["ziel"] for n, r in karte["rooms"].items() if "ziel" in r}
-    start, ohne = karte["start"], []
-    while True:
-        try:
-            weg, enge, folge = g.route(start, ziele)
-            break
-        except ValueError as fehler:                            # so schmal, dass auch ein Mensch ihn nicht hineinbringt
-            weitere = [n for n in str(fehler).removeprefix("kein Weg zu ").split(", ")]
-            ohne += weitere
-            ziele = {n: z for n, z in ziele.items() if n not in weitere}
-    weiten = {}
+    weiten, platz = {}, {}
     for art, traegt in (("haengend", ""), ("tragend", "right:mug,left:bottle")):
-        weiten[art] = (j if not traegt else Gutachten(jetzt, traegt)).abstaende(ziele)
-    # Dort bleibt er nach dem Einrichten stehen: wo jetzt Platz ist und wohin die meisten Wege offen sind, sonst im letzten Raum.
-    offen = {n: (frei_dort(j, z) >= PLATZ_AM_ENDE, sum(w >= 0.03 for (a, _), w in weiten["haengend"].items() if a == n), n == folge[-1]) for n, z in ziele.items()}
-    ende = max(offen, key=offen.get)
-    if ende != folge[-1]:
-        weiter, e, _ = g.route([*weg[-1], ziele[folge[-1]][2]], {ende: ziele[ende]})
-        weg, enge = weg + weiter[1:], min(enge, e)
+        g = Gutachten(jetzt, traegt)
+        weiten[art] = g.abstaende(ziele, STUFEN[1:3])
+        platz = platz or {n: frei_dort(g, z) for n, z in ziele.items()}
+        del g
+    # Dort bleibt er nach dem Einrichten stehen: wo jetzt Platz ist und wohin die meisten Wege offen sind.
+    ende = max(ziele, key=lambda n: (platz[n] >= PLATZ_AM_ENDE, sum(w >= 0.03 for (a, _), w in weiten["haengend"].items() if a == n), platz[n]))
+    g = Gutachten(karte)
+    weg, enge, _, ohne = g.route(karte["start"], ziele, ende)           # ohne: So schmal, dass auch ein Mensch ihn nicht hineinbringt
+    del g
+    ziele = {n: z for n, z in ziele.items() if n not in ohne}
+    weiten = {art: {ab: w for ab, w in u.items() if not set(ab) & set(ohne)} for art, u in weiten.items()}
     for welt in (karte, jetzt):
         for n, r in welt["rooms"].items():
             if n not in ziele:
@@ -90,7 +84,8 @@ def main():
     p.add_argument("--nach", required=True)
     wahl = p.parse_args()
     for datei in wahl.dateien:
-        bauen(datei, wahl.nach)
+        if not (Path(wahl.nach) / Path(datei).name).exists():           # neu bauen: erst löschen
+            bauen(datei, wahl.nach)
 
 
 if __name__ == "__main__":

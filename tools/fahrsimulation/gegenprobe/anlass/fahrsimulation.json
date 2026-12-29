@@ -1,1 +1,1 @@
-{"warum": "Der Ablauf selbst, mit einer eigenen kleinen Wohnung.", "satz": "satz_probe", "wohnungen": [], "arten": "haengend,tragend"}
+{"warum": "Satz A, erste Hälfte: die Software, wie sie bei 6c8a1f89 war.", "satz": "satz_a", "wohnungen": ["w1_1", "w1_2", "w1_4", "w1_6", "w2_1", "w2_2", "w2_5", "w6_6"], "arten": "haengend,tragend"}
