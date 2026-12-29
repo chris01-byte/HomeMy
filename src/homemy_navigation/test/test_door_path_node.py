@@ -310,6 +310,7 @@ def test_when_something_stands_beside_the_path_it_asks_the_planner_for_another_o
     told = []
     for _ in range(9):
         clock[0] += 1.0
+        node.scan.header.stamp = node.get_clock().now().to_msg()        # on a slow computer nine answers take longer than a scan stays fresh
         status = ask(node, planned())[1]                                # None: the same as before
         told.append(status and status["asks_for_another_path"])
     assert words[1:] == ["anew", "keep", "keep"] * 3 and told == [True, False, None] * 3

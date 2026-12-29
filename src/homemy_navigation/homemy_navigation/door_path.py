@@ -841,8 +841,8 @@ def handles_on_slanted_leaves(door: Door, scan: np.ndarray, limits: Limits, eye,
             continue
         at = np.arange(end - 0.20, end - 0.02, 0.01)
         middle = np.array([begin, side * door.width / 2]) + at[:, None] * ways[:, k] + (off0 + bent * at)[:, None] * across
-        out = limits.handle + 0.005
-        for over in (out, -out, out + LEAF_THICK, -out - LEAF_THICK):           # it sees one face of the leaf, and does not know which
+        out, towards_it = limits.handle + 0.005, math.copysign(1.0, near)
+        for over in (towards_it * out, -towards_it * (out + LEAF_THICK)):       # one on the face that it sees, one on the other
             found.append(door.world(*(middle + over * across).T).T)
     return np.vstack(found)
 

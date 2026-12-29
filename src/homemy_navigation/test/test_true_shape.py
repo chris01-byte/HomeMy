@@ -188,9 +188,9 @@ def leaf(degrees, side, begin=0.0, long=0.82):
     turn = math.radians(degrees)
     hinge, to = np.array([2.0 + begin, 1.0 + side * 0.43]), np.array([math.sin(turn), -side * math.cos(turn)])
     face = hinge + np.arange(0.02, long, 0.01)[:, None] * to
-    across = np.array([-to[1], to[0]])
+    across = side * np.array([-to[1], to[0]])                   # away from the middle of the door, where the robot looks at it from
     at = hinge + (long - 0.12) * to
-    return face, [at + out * across for out in (0.055, -0.095)]
+    return face, [at + out * across for out in (-0.055, 0.095)]
 
 
 @pytest.mark.parametrize("side", [1, -1])
@@ -199,12 +199,12 @@ def test_handles_are_supposed_on_a_leaf_however_far_it_is_open(degrees, side):
     """Beside a leaf open by 62 degrees the robot turned until its arm touched the handle, which the L2 had not shown."""
 
     face, handles = leaf(degrees, side)
-    posts, eye = np.vstack([wall((2.0, 1.45), (2.0, 2.5)), wall((2.0, 0.55), (2.0, -0.5))]), np.array([1.2 if degrees == 150 else 1.6, 1.0])         # not in line with it
+    posts, eye = np.vstack([wall((2.0, 1.45), (2.0, 2.5)), wall((2.0, 0.55), (2.0, -0.5))]), np.array([2.6 if degrees == 150 else 1.6, 1.0])         # not in line with it
     noise = np.random.default_rng(degrees).normal(0.0, 0.004, face.shape)
     end = face[-1]
     past = np.array([eye + (end + s * (end - face[-20]) - eye) * 3.0 for s in np.arange(0.05, 1.0, 0.05)])         # what beams beyond its end meet
     found = handles_on_slanted_leaves(DOOR, np.vstack([posts, face + noise, past]), Limits(), eye)
-    assert min(np.hypot(*(found - handles[0]).T).min(), np.hypot(*(found - handles[1]).T).min()) < 0.02
+    assert max(np.hypot(*(found - handles[0]).T).min(), np.hypot(*(found - handles[1]).T).min()) < 0.02
     assert np.hypot(found[:, 0] - 2.0, found[:, 1] - 1.0).max() < 1.25
     on_the_map = handles_on_slanted_leaves(DOOR, np.vstack([posts, face + noise, past]), Limits(), eye, face[::5] + 0.02)
     assert len(on_the_map) == 0                                 # the pier between two openings

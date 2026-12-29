@@ -744,6 +744,9 @@ def test_the_way_leads_round_the_handle_of_an_open_door(width, direction):
         # Beside the handle, from 0.14 m behind the axle (the arms) to 0.16 m ahead of it (the stop zone of the L2).
         q = p.seen.local(path)
         beside = q[(direction * q[:, 0] > 0.55) & (direction * q[:, 0] < 0.80)]
+        if doors.way is not None:                       # it stands askew beside the leaf: a way of its own leads into the lane (true_shape.py)
+            assert doors.things[0].parts(doors.way[np.hypot(*(doors.way[:, :2] - robot[:2]).T) > 0.15]).min() > 0.037
+            return
         room = float((width / 2 - 0.055 - beside[:, 1]).min())
         assert room > 0.35 if view else width > 0.7 or room < 0.33, view       # one view alone may be noise
     assert np.abs(between(path, p.seen, 0.10)[:, 1]).max() < 0.015
@@ -2466,7 +2469,7 @@ def test_what_lies_behind_the_arms_does_not_bar_the_way_on(begin, free):
     doors.start_again()
     path = doors.result(here, scan)
     # Or the search for the true outline finds a way between the two, with all the room that it wants (true_shape.py).
-    around = doors.way is not None and doors.things[0].parts(doors.way[np.hypot(*(doors.way[:, :2] - here[:2]).T) > 0.15]).min() > 0.037
+    around = doors.way is not None and bool(doors.things[0].parts(doors.way[np.hypot(*(doors.way[:, :2] - here[:2]).T) > 0.15]).min() > 0.037)
     assert (doors.waiting == "") is (free or around)
     if free and not around:
         q = p.seen.local(path)
