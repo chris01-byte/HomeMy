@@ -633,7 +633,10 @@ def kartieren(f, args):
     f.befehl("karte", command="save", name="wohnung")          # diesen Namen erwartet die Ortung
     f.bis(lambda: f.status.get("ortung", {}).get("mode") == "navigation" and f.status["ortung"].get("ready"), 90, "Ortung auf der gespeicherten Karte")
     rek.ereignis("Karte gespeichert, der Roboter weiß, wo er steht.")
-    f.start_karte = f.start
+    # Die Karte ist in sich richtig, liegt aber als Ganzes ein bis vier Grad verdreht in der Wohnung: So genau weiß der Roboter nach der ersten
+    # Drehung, wohin er anfangs sah. Wer ihn einrichtet, tippt ein Ziel dort auf die Karte, wo er es sieht. Am Startpunkt angelegt, lagen Ziele bis
+    # 41 cm neben ihrem Platz, und neun Ankünfte zählten als „daneben“ (Gegenprobe, 29.12.2026).
+    f.start_karte = tuple(rek.kartenlage())
     f.bis(lambda: (f.status.get("raeume", {}).get("semantic_map") or {}).get("editable") is True, 20, "Räume bearbeitbar")
     stand = f.status["raeume"]["semantic_map"]["revision"]
     k = rek.karten[-1]
@@ -649,7 +652,7 @@ def kartieren(f, args):
         mx, my = f.zu_karte(zx, zy)
         antwort = f.befehl("raeume", command="upsert_room", map_fingerprint=abdruck, base_revision=stand,
                            room={"id": name, "name": raum["titel"], "color": "#31A8FF", "polygon": [{"x": round(x, 3), "y": round(y, 3)} for x, y in ecken],
-                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": winkel(zw - f.start[2])}})
+                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": winkel(zw - f.start_karte[2])}})
         stand = antwort["semantic_map"]["revision"]
     rek.ereignis(f"{len(f.welt['rooms'])} Räume eingetragen.")
     f.warte(3.0)
@@ -1076,7 +1079,7 @@ def main():
             zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
         dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu, traegt=parse(args.traegt))
-        ende = f.lage()
+        ende, start_karte = f.lage(), f.start_karte
         protokoll = Path(stack["log"])
     if gut and args.was == "kartieren":
         shutil.rmtree(lager / "speicher", ignore_errors=True)
