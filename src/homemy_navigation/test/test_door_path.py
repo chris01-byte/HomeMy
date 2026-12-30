@@ -394,6 +394,7 @@ def test_it_goes_on_in_the_direction_in_which_it_looks_already(heading):
     where = (1.20, 0.50)
     doors.set_path(resample([where, (1.7, 1.0), (5.5, 1.0)], 0.05))
     robot, said = (*where, math.radians(heading)), []
+    doors.waits_for_data = True                                             # nothing holds it: it stands here only for this test
     for _ in range(6):
         doors.look(robot, scan)
         doors.last = None                                                   # every answer from the beginning
@@ -1135,7 +1136,7 @@ def test_when_a_short_way_back_did_not_help_the_next_is_longer_and_never_ends_fu
 
     robot = Drive(bend=0.0).comes()
     first, reached = robot.true.copy(), []
-    for _ in range(3):
+    for _ in range(4):
         back = robot.way.ask(robot.now + 0.5, at(*robot.true, most=0.09), True)
         assert back is not None and robot.beside_its_way(back)[0] < 0.004
         while robot.way.going:
@@ -1144,7 +1145,7 @@ def test_when_a_short_way_back_did_not_help_the_next_is_longer_and_never_ends_fu
         while robot.true[0] < first[0] - 0.01:                          # forward again to the same place
             robot.second(0.05)
     assert reached[0] < 0.12 and all(0.23 < far <= 0.31 for far in reached[1:])
-    assert robot.way.ask(robot.now + 0.5, at(*robot.true, most=0.09), True) is None                 # three tries
+    assert robot.way.ask(robot.now + 0.5, at(*robot.true, most=0.09), True) is None                 # four tries
 
 
 def test_it_only_goes_back_when_it_is_stuck_in_a_door():
@@ -1183,7 +1184,7 @@ def test_where_it_turned_on_the_spot_before_its_way_does_not_count_as_askew():
     assert 0.20 <= math.dist(from_there[:2], robot.true[:2]) <= 0.26
 
 
-def test_it_gives_up_when_something_stands_behind_it_and_after_three_tries():
+def test_it_gives_up_when_something_stands_behind_it_and_after_four_tries():
     robot = Drive().comes()
     assert robot.stands() is not None
     assert next(s for s in range(1, 9) if robot.second(0.0) is None) in (3, 4) and not robot.way.going
@@ -1195,7 +1196,7 @@ def test_it_gives_up_when_something_stands_behind_it_and_after_three_tries():
             robot.second(-0.05)
         for _ in range(5):                                              # and forward again to the same place
             robot.second(0.05)
-    assert tries == 3
+    assert tries == 4
 
 
 @pytest.mark.parametrize("most", [0.30, 0.03])
@@ -1349,7 +1350,7 @@ def test_turned_round_at_the_end_of_its_way_it_first_takes_that_turn_back(held):
     for _ in range(12):
         turns(-0.21)
     there = robot.true.copy()
-    for tried in range(3 if held else 1):
+    for tried in range(4 if held else 1):
         for _ in range(12):                                             # it stands although it seems to have room: as good as wedged
             robot.second(0.0)
             if robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True) is not None:
@@ -1363,7 +1364,7 @@ def test_turned_round_at_the_end_of_its_way_it_first_takes_that_turn_back(held):
             assert abs(math.remainder(way - robot.believed[2], 2.0 * math.pi)) < 1.76 and robot.way.going
             turns(0.0 if held else 0.2)                                 # the shorter way back is the one that it came
         assert robot.way.going is not held
-    if held:                                                            # three tries, and then somebody is asked for help
+    if held:                                                            # four tries, and then somebody is asked for help
         for _ in range(12):
             robot.second(0.0)
             assert robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True) is None
@@ -1478,7 +1479,7 @@ def test_a_new_drive_may_try_again_and_a_place_far_away_is_no_way():
                 robot.second(-0.05, 0.0)
             for _ in range(5):
                 robot.second(0.05, 0.0)
-    assert tries == 3
+    assert tries == 4
     robot.now += 5.0                                                    # the next mission, from the same place
     for _ in range(3):
         robot.second(0.05, 0.0)
@@ -1490,7 +1491,7 @@ def test_a_new_drive_may_try_again_and_a_place_far_away_is_no_way():
     assert carried.second(0.0, spinning=True) is None and len(carried.way.track) == 1
 
 
-def test_three_tries_at_one_place_whether_it_is_seen_from_the_door_or_not():
+def test_four_tries_at_one_place_whether_it_is_seen_from_the_door_or_not():
     """A carpet begins right behind the door: now the door is measured, now the localization has to do."""
 
     robot, tries = Drive(along=0.3).comes(0.4), []
@@ -1499,10 +1500,10 @@ def test_three_tries_at_one_place_whether_it_is_seen_from_the_door_or_not():
         robot.now += 1.0
         return robot.way.ask(robot.now, on_the_floor(pose) if on_the_floor_ else at(*robot.true), True)
 
-    for floor in (False, True, False, True, False):
+    for floor in (False, True, False, True, False, True):
         tries.append(ask(floor) is not None)
         robot.way.stuck_at = None                                       # it has gone back and come again
-    assert tries == [True, True, True, False, False]
+    assert tries == [True, True, True, True, False, False]
 
 
 def test_where_the_robot_is_at_a_door_and_where_it_may_go_back():

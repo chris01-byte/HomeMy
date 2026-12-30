@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from functools import lru_cache
-from typing import NamedTuple, Optional
+from typing import Callable, NamedTuple, Optional
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, label
@@ -61,6 +61,9 @@ ASKEW, FELT_ASKEW = 400, 5000           # and so much more a step costs there, i
 NEARLY_SQUARE = math.radians(7.0)       # so far from it still counts as square
 AS_BEFORE = 0.010                       # m less room than when it was found, and a way stays: noise alone does not end it
 STAGE = math.radians(15.0)              # a turn on the spot by more than that is one of its own, less belongs to a curve
+HELD_NEAR, HELD_ROUND = 3, 2            # cells and directions around the robot in which it cannot begin to turn, if it has just not got round there
+OPEN = 0.045                            # m free all round, however the robot turns: whoever plans finds ways that begin there
+OUT = 1.2, 2.4                          # m to each side of the robot: there it looks for such a place, further away only if there is none nearer
 
 
 def _step(n: int) -> tuple:
@@ -224,6 +227,17 @@ class Ground:
         for edge in (np.s_[:, :rim], np.s_[:, -rim:], np.s_[:, :, :rim], np.s_[:, :, -rim:]):
             self.room[edge] = 0
 
+    def holds(self, robot, sides: tuple) -> None:
+        """Right here it may not begin to turn to these sides, 1 left, -1 right: it was told to, and did not (``DoorPath.held``)."""
+
+        if not sides:
+            return
+        self.sill = np.zeros_like(self.room) if self.sill is None else self.sill
+        n, i, j = self.node(robot)
+        around = np.ix_([(n + k) % TURNS for k in range(-HELD_ROUND, HELD_ROUND + 1)],
+                        *(np.arange(max(0, at - HELD_NEAR), min(size, at + HELD_NEAR + 1)) for at, size in zip((i, j), self.size)))
+        self.sill[around] |= np.uint8(sum(1 if side > 0 else 2 for side in set(sides)))
+
     def _away(self, points: np.ndarray) -> np.ndarray:
         """mm from every fine cell to the next of the points, at most 255."""
 
@@ -321,12 +335,14 @@ class Way(NamedTuple):
     begins: int = 0                     # at which of the starts
 
 
-def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, starts: tuple = (), limit: int = 10 ** 6) -> Optional[Way]:
+def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, starts: tuple = (), limit: int = 10 ** 6,
+           places: Optional[np.ndarray] = None) -> Optional[Way]:
     """The cheapest way from the robot to one of the goals: straight on, in curves of 1 m and more, and with turns on the spot.
 
     goals: poses. Near the robot it may be as close to something as it stands now, everywhere else KEEPS stay free, or
     ``tight`` where nothing else leads on. starts: (pose, what it costs to get there) of other places where it may begin instead; then nowhere is it
-    closer to anything than ``tight``. None: there is no way for less than ``limit``."""
+    closer to anything than ``tight``. places: instead of goals, for every cell of the window: may the way end there, whichever way the robot looks?
+    None: there is no way for less than ``limit``."""
 
     room, plane, wide = ground.room.ravel(), int(ground.size[0] * ground.size[1]), int(ground.size[1])
     (n, i, j), usual, begins = ground.node(start), round(1000.0 * tight), []
@@ -350,6 +366,8 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
             for u in range(max(0, b - 2), min(int(ground.size[0]), b + 3)):
                 for v in range(max(0, c - 2), min(wide, c + 3)):
                     wanted[(((a + turn) % TURNS) * int(ground.size[0]) + u) * wide + v] = True
+    if places is not None:
+        wanted = np.tile(places.ravel(), TURNS)
     wanted &= room >= usual
     if not wanted.any() or not _joined((room >= usual) | (np.tile(near, TURNS) & (room >= here)), [node for node, *_ in begins], wanted, ground.room.shape):
         return None
@@ -358,7 +376,8 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
         return Way(ground.poses(nodes), int(costs), next(k for node, _, k in begins if node == nodes[0]))
 
     # At least so much it costs from every place to the next goal: so the search goes there first.
-    away = np.min([np.hypot(x + i - b, y + j - c) for _, b, c in (ground.node(goal) for goal in goals)], axis=0).ravel()
+    away = (np.min([np.hypot(x + i - b, y + j - c) for _, b, c in (ground.node(goal) for goal in goals)], axis=0) if places is None else
+            distance_transform_edt(~places)).ravel()
     left = np.floor(away * 0.9 * CELL / UNIT).astype(np.int32)
     if (fast := compiled()) is not None:
         way = fast.cheapest_way(room, ground.room.shape, (i, j), *np.array(begins, dtype=np.int64).T[:2], usual, price, price_here, wanted, left,
@@ -552,12 +571,13 @@ def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
 
 
 def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT, wedged: bool = False,
-                wanted: float = KEEPS, behind: Optional[np.ndarray] = None, alone: Optional[np.ndarray] = None, sills: tuple = ()) -> Ahead:
+                wanted: float = KEEPS, behind: Optional[np.ndarray] = None, alone: Optional[np.ndarray] = None, sills: tuple = (),
+                held: tuple = ()) -> Ahead:
     """points: what the LiDARs see, in the frame of the path. spare: poses -> truth values, places for which others answer. tight: less than
     TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way). wedged: the path may fit, but where
     the robot stands it cannot turn to it: a way onto the path, then. wanted: with so much room the path is good enough, and nothing is looked for.
     behind: poses of the way that it has just come, from right behind it on. From there a straight run may lead in where from here none does.
-    alone: those of the points that only the L2 sees. sills: doors that it may cross."""
+    alone: those of the points that only the L2 sees. sills: doors that it may cross. held: the sides to which it cannot begin to turn from here."""
 
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     points = points[np.hypot(points[:, 0] - robot[0], points[:, 1] - robot[1]) < REACH + 1.0]
@@ -567,7 +587,7 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     bad = where_it_does_not_fit(poses, far, things, others, wanted)
     if bad is None or bad[0] > AHEAD:
         askew = max((over for over in (_over_it_askew(poses, far, sill) for sill in sills if sill.felt) if over is not None), default=None)
-        if not wedged and askew is None:
+        if not wedged and askew is None and not held:
             return Ahead(fits=True)
         bad = 0.0, askew or 0.0
     room, past = things.parts(poses).min(axis=1), far > bad[1] + 0.02
@@ -582,9 +602,11 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     goals = goals[room[goals] >= min(room[goals].max(), 0.07) - 0.004]
     corners, search_for = poses[: goals[-1] + 1, :2], tight - ROUGH
     ground, back = Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands, search_for, alone, sills), 0.0
+    ground.holds(robot, held)
     found = search(ground, robot, poses[goals], search_for)
-    if found is None and ground.sill is not None and ground.sill.any() and not any(sill.felt for sill in sills):
+    if found is None and sills and ground.sill.any() and not any(sill.felt for sill in sills):
         ground.sill = None                              # better askew over a threshold than not at all, if there is one
+        ground.holds(robot, held)
         found = search(ground, robot, poses[goals], search_for)
     if found is not None and _dead_end(found, sills, things, ground, poses[goals], tight):
         found = None
@@ -610,6 +632,35 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
         less = where_it_does_not_fit(poses, far, things, others)
         return Ahead(fits=True, keeps=ENOUGH) if less is None or less[0] > AHEAD else Ahead(stuck=poses[int((far >= less[0]).argmax())])
     return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight, back)
+
+
+def to_an_open_place(robot, points: np.ndarray, hands: bool = False, tight: float = TIGHT, alone: Optional[np.ndarray] = None, sills: tuple = (),
+                     on_the_floor: Optional[Callable] = None, held: tuple = ()) -> Ahead:
+    """From here to the next place where the robot can turn all the way round, wherever its path leads (``Ahead.way``, or None).
+
+    Beside a cupboard in a hall 67 cm wide it was told to turn back. There was no room for that, and the way back is known for 30 cm only. But 1.8 m
+    further on it could have turned. ``way_through`` looks for places on the path, and 80 cm beside it. In homes of independent agents such a way
+    out led from 32 of 36 places where robots stood for good, with 2.5 cm to spare and more, and most of them were less than half a metre long
+    (calculated, 2026-12-30). points, alone, sills, held: as for ``way_through``. on_the_floor: places -> truth values: does the map show floor there?"""
+
+    robot, points = np.asarray(robot, dtype=float), np.asarray(points, dtype=float).reshape(-1, 2)
+    for reach in OUT:
+        near = points[(np.abs(points - robot[:2]) < reach + 0.60).all(axis=1)]
+        ground = Ground(near, robot[:2] - reach, robot[:2] + reach, hands, tight - ROUGH, alone, sills)
+        ground.holds(robot, held)
+        places = (ground.room >= round(1000.0 * OPEN)).all(axis=0)
+        if on_the_floor is not None and places.any():
+            i, j = np.nonzero(places)
+            places[i, j] = on_the_floor(ground.low + CELL * np.stack([i, j], axis=1))
+        found = search(ground, robot, np.empty((0, 3)), tight - ROUGH, places=places) if places.any() else None
+        if found is None or found.costs >= FELT_ASKEW and _dead_end(found, sills, Things(near, hands), ground, found.poses[-1:], tight):
+            continue
+        things = Things(near, hands)
+        way = in_the_middle(found.poses, things)
+        beside = things.parts(way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) >= NEAR]).min(initial=1.0)
+        if beside >= tight - 0.001:
+            return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight)
+    return Ahead()
 
 
 def closed_across(stuck: np.ndarray, points: np.ndarray, wide: float = 0.80) -> Optional[tuple]:

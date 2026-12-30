@@ -387,7 +387,7 @@ def test_until_it_goes_back_it_stands_and_does_not_turn_away_from_its_way():
         way = back.ask(float(t), on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
         stood.append((back.stands_by, way is not None))
     assert stood == [(True, False)] * 4 + [(False, True)] * 3
-    for pushed, tries in ((0.2, 0), (0.0, 3)):                              # it knows no way, or has tried it three times: then it may as well turn
+    for pushed, tries in ((0.2, 0), (0.0, 4)):                              # it knows no way, or has tried it four times: then it may as well turn
         back = driven(True, pushed=pushed)
         back.ask(-1.0, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
         back.tries = [((1.0, 2.0), None)] * tries
@@ -462,7 +462,7 @@ def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():
     assert asks(driven(True), 40, wedged=lambda t: t % 4 != 3) == (None, None)
     back = driven(True)
     back.ask(-1.0, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
-    back.tries = [((1.0, 2.0), None)] * 3
+    back.tries = [((1.0, 2.0), None)] * 4
     assert asks(back, 20) == (None, None)
 
 
@@ -498,9 +498,9 @@ def test_it_knows_no_way_for_a_straight_run_where_it_may_not_go_back():
         assert len(back.behind(now, spot)) == 0
     back, now, spot = navigated()
     assert len(back.behind(now, spot, lambda *_: False)) == 0 and len(back.behind(now + 100.0, spot)) == 0          # something stands there, or may by now
-    back.tries = [((0.1, 0.0), None)] * 2
-    assert len(back.behind(now, spot)) == 0                                 # twice at one place; the third time is for when it is stuck
-    back.tries = [((2.0, 0.0), None)] * 2
+    back.tries = [((0.1, 0.0), None)] * 3
+    assert len(back.behind(now, spot)) == 0                                 # three times at one place; the fourth is for when it is stuck
+    back.tries = [((2.0, 0.0), None)] * 3
     assert len(back.behind(now, spot)) > 5
 
 

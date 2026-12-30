@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from homemy_navigation.another_way import Floor, length_of_the_way
+from homemy_navigation.another_way import Floor, ShorterWay, length_of_the_way
 from homemy_navigation.door_path import DoorPath, Limits, resample
 
 CELL = 0.05
@@ -128,3 +128,60 @@ def test_not_while_it_stands_right_in_front_of_it():
     near = (doors.passages[0].seen.x - 0.20, robot[1], 0.0)
     assert not doors.leaves_alone(near) and doors.leaves_alone(robot)
     assert Limits().no_door < 0.68
+
+
+def way(*corners):
+    corners = np.array(corners, dtype=float)
+    far = np.r_[0.0, np.cumsum(np.hypot(*np.diff(corners, axis=0).T))]
+    at = np.arange(0.0, far[-1] + 1e-9, 0.03)
+    return np.stack([np.interp(at, far, corners[:, 0]), np.interp(at, far, corners[:, 1])], axis=1)
+
+
+SHORT = way((0.0, 0.0), (4.0, 0.0))
+ROUND = way((1.0, 0.0), (1.0, 3.0), (4.0, 3.0), (4.0, 0.0))         # 9 m from there
+
+
+def test_a_shorter_way_that_was_free_until_now_gets_some_seconds():
+    """It mostly is free again at once: a point in the air behind the edge of a door, or somebody who passes (home w1_6, 2026-12-30)."""
+
+    shorter = ShorterWay()
+    assert not shorter.waits(SHORT, (0.5, 0.0), 10.0) and not shorter.waits(SHORT, (1.0, 0.0), 11.0)
+    assert shorter.waits(ROUND, (1.0, 0.0), 12.0) and shorter.waits(ROUND, (1.0, 0.0), 13.0)
+    assert not shorter.waits(SHORT, (1.0, 0.0), 14.0)                               # free again
+    assert [shorter.waits(ROUND, (1.0, 0.0), 15.0 + k) for k in range(8)] == [True] * 6 + [False] * 2       # it stays closed: then round
+    assert not shorter.waits(SHORT, (1.0, 0.5), 23.0) and shorter.waits(ROUND, (1.0, 0.5), 24.0)            # and so each time
+
+
+def test_it_does_not_wait_when_nothing_was_free_or_the_way_round_is_wanted():
+    shorter = ShorterWay()
+    assert not shorter.waits(ROUND, (1.0, 0.0), 10.0)                               # the first way of a drive
+    assert not shorter.waits(SHORT, (1.0, 0.0), 11.0)
+    a_little = way((1.0, 0.0), (1.0, 0.8), (4.0, 0.8), (4.0, 0.0))
+    assert not shorter.waits(a_little, (1.0, 0.0), 12.0)                            # round a chair
+    assert not shorter.waits(SHORT, (1.0, 0.0), 13.0)
+    line = ((2.0, -0.4), (2.0, 0.4))
+    assert not shorter.waits(ROUND, (1.0, 0.0), 14.0, [line])                       # the door rule has closed the narrow place itself
+    assert not shorter.waits(SHORT, (1.0, 0.0), 15.0)
+    assert not shorter.waits(way((1.0, 0.0), (1.0, 8.0)), (1.0, 0.0), 16.0)         # to another goal
+    assert not shorter.waits(SHORT, (1.0, 0.0), 17.0)
+    assert not shorter.waits(ROUND, (1.0, 0.0), 30.0)                               # another drive, with the same goal
+
+
+def test_a_place_where_it_does_not_get_through_is_given_up_for_this_goal():
+    """After the fourth time that it had gone back at one place 8 orders arrived, and 47 did not (counter-check, rounds 4 and 5, 2026-12-30)."""
+
+    walls, floor = room(gap=0.66)
+    doors = DoorPath(walls, CELL / 2)
+    doors.floor = floor
+    path = resample([(1.0, 3.6), (4.0, 3.6)], 0.05)                                 # through the gap above the table, 66 cm wide
+    robot, seen = (1.70, 3.67, 0.0), walls[np.hypot(walls[:, 0] - 1.7, walls[:, 1] - 3.67) < 2.5]
+    doors.set_path(path)
+    assert not doors.gives_up(robot)                                                # it has not even looked
+    doors.result(robot, seen)
+    assert doors.gives_up(robot)
+    [((x, y), (u, v))] = doors.shut
+    assert abs(x - u) < 0.3 and 2.1 < min(x, u) and max(x, u) < 3.3 and sorted((y, v)) == pytest.approx([3.34, 4.0], abs=0.10)
+    assert doors.width_left == pytest.approx(0.66, abs=0.04) and not doors.gives_up(robot)       # it is closed already
+    doors.opens_again()
+    assert len(doors.shut) == 1 == len(doors.given_up)                              # also when there is no other way
+    assert doors.another_goal() and doors.shut == [] and not doors.another_goal()

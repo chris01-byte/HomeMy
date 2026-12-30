@@ -462,7 +462,8 @@ class LocalizationManager(Node):
             now, last, nth = time.monotonic(), self.looked_again, 0
             self.look = Look(pose, now, "where it stood")
             if message.data == "no way":
-                nth = 1 + last[2] if last is not None and now - last[0] < 30.0 and math.dist(last[1][:2], pose[:2]) < 0.30 else 1
+                # In between it goes back a little, or the few metres to the next door: with 30 cm and 30 s it doubted only at the fourth time.
+                nth = 1 + last[2] if last is not None and now - last[0] < 60.0 and math.dist(last[1][:2], pose[:2]) < 1.0 else 1
                 self.looked_again = now, pose, nth % 3
             if nth == 2 and self.gone is not None and self.gone.doubt_small():
                 self.get_logger().info(f"No way: {int(self.gone.doubted.sum())} cells of the map, small things that nobody has seen lately, may be gone.")

@@ -38,7 +38,7 @@ The costmaps made it worse. Without a way the manager had them emptied, everywhe
 - It now forgets only what it can see anew, 2.5 m to each side. Everything goes only if there is no way three times in a row at one place, or if the position was wrong.
 - The second time, small things that stand free on the map and that it has not seen for ten minutes do not count for whoever plans a way (`Gone.doubt_small`). It drives there and looks. If the thing is still there, the LiDAR shows it within one look, and it is back on the planner's map.
 
-Whole software, the same order from the same place: before, not arrived in 420 s, in three of three rounds; now arrived in 247 s after 10.4 m, never closer than 4.0 cm to anything. It lost 100 s of them in front of the other door before it doubted.
+Whole software, the same order from the same place: before, not arrived in 420 s, in three of three rounds; now arrived in 247 s after 10.4 m, never closer than 4.0 cm to anything. For about 100 s of them it went to and fro between both doors once more. Why, and what helps: [out of there by itself](2026-12-30-out-of-there-by-itself.md).
 
 Not selected: doubting everything that has not been seen today. Walls would go, and the robot would look for its way through them.
 

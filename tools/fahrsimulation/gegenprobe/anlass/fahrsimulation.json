@@ -1,21 +1,6 @@
 {
- "warum": "Versuch, zweite Hälfte: dieselben 14 Wohnungen und dieselbe Software wie ad1ae3c2, aber mit den 3 cm Schutzabstand, die ausgeliefert werden.",
+ "warum": "Siebter Durchgang, 3 cm: HomeMY befreit sich selbst (Weg zum nächsten freien Platz, lernt aus dem Stehenbleiben, gibt eine Stelle nach vier Versuchen auf), wartet kurz auf den kürzeren Weg und zweifelt kleine Dinge der Karte an, die er lange nicht gesehen hat.",
  "satz": "satz_a",
- "wohnungen": [
-  "w1_2",
-  "w1_4",
-  "w1_6",
-  "w2_2",
-  "w2_4",
-  "w3_4",
-  "w3_6",
-  "w4_3",
-  "w4_4",
-  "w5_4",
-  "w5_5",
-  "w6_3",
-  "w6_4",
-  "w6_6"
- ],
+ "wohnungen": [],
  "arten": "haengend,tragend"
 }

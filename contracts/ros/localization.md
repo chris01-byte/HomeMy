@@ -44,7 +44,7 @@ The robot still stops for everything that its sensors see. What the map alone kn
 
 ## No Way
 
-The mission manager says `no way` on `/homemy/localization/look_again` when the planner finds none. The robot then compares the scan with the map, and forgets what it can see anew from where it stands. How much, depends on how often there was no way at this place (within 30 cm, and not more than 30 s apart):
+The mission manager says `no way` on `/homemy/localization/look_again` when the planner finds none. The robot then compares the scan with the map, and forgets what it can see anew from where it stands. How much, depends on how often there was no way around here (within 1 m, and not more than 60 s apart):
 
 1. **First:** the local costmap, and the global one within 2.5 m to each side. What it does not see from here it keeps. When it forgot everything, it also forgot what barred the shorter way, turned back to that, saw it, and so to and fro for a whole order.
 2. **Second:** the same, and small things of the saved map count as gone for whoever plans a way: what stands free on it, is at most 0.8 m from corner to corner, and has not been seen for ten minutes. The robot goes there and looks. What it sees there is back at once.

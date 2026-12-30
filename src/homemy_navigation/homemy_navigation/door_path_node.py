@@ -56,7 +56,7 @@ from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from homemy_navigation.another_way import Floor
+from homemy_navigation.another_way import Floor, ShorterWay
 from homemy_navigation.calm_scan import calm, with_neighbours
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone
 from homemy_navigation.localization_core import step_from, yaw_from_quaternion
@@ -67,6 +67,9 @@ LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability
 OCCUPIED = 65
 COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of the map: it comes by way of the localization_manager, once a second
 OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
+DRIVE_IS_OVER = 20.0        # s without a question for a path or for a way from further back
+GIVES_UP_AFTER = 4          # times gone back at one place, on the way to one goal
+LEAVES_AFTER = 10.0         # s: by then it would have gone back, if it could (Limits.stuck_after, wedged_for)
 # The outline for Nav2, m from the axle, left side from the front to the rear: as in config/nav2.yaml while both arms hang, and the hull with
 # a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
 REAR = ((-0.1396, 0.31), (-0.2613, 0.2207), (-0.283, 0.1883), (-0.2906, 0.15))
@@ -293,6 +296,10 @@ class DoorPathNode(Node):
         self.bridge, self.good = float(value("bridge_s")), None      # good: (planner's path, time, answer, controller, the answer on the map)
         self.began, self.first_look = self.get_clock().now(), Duration(seconds=float(value("first_look_s")))
         self.told, self.plan = "", "keep"
+        self.shorter_way, self.waits_for_shorter = ShorterWay(), False
+        self.leaves_on = None                           # a way out of here: from its end the planner has found one to the goal
+        self.goal, self.backs = None, []                # where it is to go, and the places from which it has gone back on its way there
+        self.told_by_wheels: deque = deque(maxlen=100)  # (time, x, y, yaw) of the odometry, two seconds of it
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
@@ -337,8 +344,18 @@ class DoorPathNode(Node):
             except TransformException:
                 return
         before = self.wheels.spinning
-        if self.wheels.look(*self.at, *self._beams(message), lidar_x=self.lidar_x) and not before:
+        if self.wheels.look(*self._wheels_at(message), *self._beams(message), lidar_x=self.lidar_x) and not before:
             self._spin()
+
+    def _wheels_at(self, scan: LaserScan) -> tuple:
+        """What the wheels said when this scan was taken. It comes a tenth of a second or two later than they do.
+
+        Setting off, the robot turned to one side, back, and to the first side again, at 0.2 rad/s. The scan was compared with where the wheels were
+        by then, 3 degrees further, and seemed to have stood still: the order ended after 9 s with spinning wheels (home w5_4, 2026-12-30)."""
+
+        taken = scan.header.stamp.sec + 1e-9 * scan.header.stamp.nanosec
+        near = min(self.told_by_wheels, key=lambda told: abs(told[0] - taken), default=None)
+        return self.at if near is None or abs(near[0] - taken) > 0.1 else near[1:]
 
     @staticmethod
     def _beams(message: LaserScan) -> tuple:
@@ -368,16 +385,29 @@ class DoorPathNode(Node):
     def _open_again(self) -> None:
         """The drive is over, or the planner knows no way without the narrow places that it left alone: then nobody asks here any more."""
 
-        doors, asked = self.doors, max(self.way_back.asked_at or -math.inf, self.opened_at)
-        if doors is not None and doors.shut and self._seconds() - asked > OPEN_AGAIN:
+        doors, now, asked = self.doors, self._seconds(), self.way_back.asked_at or -math.inf
+        if now - max(asked, self.no_way_at) > DRIVE_IS_OVER:
+            self._on_the_way_to(None)
+        if doors is not None and doors.shut and now - max(asked, self.opened_at) > OPEN_AGAIN:
+            was = doors.shut
             doors.opens_again()
-            self.anew_at, self.opened_at = None, self._seconds()
+            self.anew_at, self.opened_at = None, now
+            if doors.shut != was:                       # what it has given up for this goal stays closed
+                self._tell_shut()
+
+    def _on_the_way_to(self, goal: Optional[tuple]) -> None:
+        """What it has given up on the way to one goal may lead to another."""
+
+        if goal is not None and self.goal is not None and math.dist(goal, self.goal) < 0.5:
+            return
+        self.goal, self.backs = goal, []
+        if self.doors is not None and self.doors.another_goal():
             self._tell_shut()
 
     def _on_ready(self, message: Bool) -> None:
         lost, self.position_known = self.position_known and not message.data, message.data
         if (lost and self.scan is not None and self.lidar_x is not None and self.at is not None and not self.wheels.spinning
-                and self.wheels.lost(*self.at, *self._beams(self.scan), lidar_x=self.lidar_x)):
+                and self.wheels.lost(*self._wheels_at(self.scan), *self._beams(self.scan), lidar_x=self.lidar_x)):
             self._spin()
 
     def _on_moved(self, message: Header) -> None:
@@ -424,6 +454,7 @@ class DoorPathNode(Node):
             self.turned_at = self.get_clock().now()
         pose, q = message.pose.pose.position, message.pose.pose.orientation
         self.at = pose.x, pose.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
+        self.told_by_wheels.append((message.header.stamp.sec + 1e-9 * message.header.stamp.nanosec, *self.at))
         self.way_back.drive(self._seconds(), *self.at)
         if self.lets_go is not None and math.dist(self.at[:2], self.lets_go[:2]) >= self.lets_go[2]:
             self.lets_go = None                         # off the threshold: now it may steer, not only at the next answer
@@ -449,8 +480,13 @@ class DoorPathNode(Node):
                 beside, askew = self.way_back.off
                 left = f" It had left its way, {100 * beside:.0f} cm beside it and {math.degrees(askew):.0f} degrees askew."
                 self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again." + left * self.way_back.astray)
+                if sum(math.dist(self.backs[-1], there) < 0.8 for there in self.backs) >= GIVES_UP_AFTER and self.doors.gives_up(robot):
+                    self._tell_shut()
+                    self.anew_at, self.backs = self._seconds() + COSTMAP_KNOWS, []
+                    self.get_logger().info(f"Does not get through a place of {100 * self.doors.width_left:.0f} cm: gives it up for this goal.")
             return None
         if not went:
+            self.backs.append(tuple(robot[:2]))
             why = ("Takes a straight run at it" if self.way_back.runs_up else "No room to turn here" if self.way_back.wedged else
                    "Stuck in a door" if spot.in_a_door else "The wheels spin")
             first = "first turns back, then " if self.way_back.turn_to is not None else ""
@@ -535,6 +571,8 @@ class DoorPathNode(Node):
         frame = original.header.frame_id
         if self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > 3.0:
             self.wheels.reset()                         # a new drive
+            if self.doors is not None:
+                self.doors.left_from = []
         self.spins = False
         if self.map is None or self.map.header.frame_id != frame:
             raise LookupError(f"no map in the frame of the path ({frame})")
@@ -544,14 +582,15 @@ class DoorPathNode(Node):
         if (self.doors.limits.hands, self.doors.limits.own_way) != (self.hands, self.own_way_margin):
             self.doors.limits = replace(self.doors.limits, hands=self.hands, own_way=self.own_way_margin)
         robot = self._put_right(frame)
-        scan = self.scan
-        if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
-            raise LookupError("no fresh scan")
-        calm_, sensor = self._calm(scan), self._sensor(scan.header)
-        points = moved(scan_points(scan, self.scan_range, calm_), *sensor)
-        self.doors.steady = moved(scan_points(scan, self.scan_range, with_neighbours(calm_, scan.angle_increment)), *sensor)
+        points = self._points()
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
+        self._on_the_way_to(tuple(map(float, planned[-1])))
+        self.waits_for_shorter = not self.way_back.going and self.shorter_way.waits(planned, robot, self._seconds(), self.doors.shut)
+        if self.waits_for_shorter:
+            self.plan, self.way_back.asked_at = "anew", self._seconds()         # it is the same drive when it goes on
+            return standing(robot, original), []
         self.doors.set_path(planned, robot, points)
+        self.doors.waits_for_data = self.held or not self.position_known
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         self.doors.feels = self._seconds() - self.feels_at < 2.0
         self.doors.feel(robot, [on(self.on_map, self.felt.popleft()) for _ in range(len(self.felt))])
@@ -563,8 +602,19 @@ class DoorPathNode(Node):
             self.get_logger().info(f"The path does not fit the outline: takes a way of its own for {math.dist(robot[:2], self.doors.way[-1, :2]):.1f} m, "
                                    f"with {100 * self.doors.way_room(robot):.1f} cm beside it.")
         self.own_way = self.doors.way
-        back = self._go_back(original, robot)
-        if back is None and self.doors.last is None:
+        out, self.leaves_on = self.leaves_on, None
+        if out is not None and (math.dist(out.way[0, :2], robot[:2]) > 0.05 or abs(math.remainder(out.way[0, 2] - robot[2], 2.0 * math.pi)) > 0.10):
+            out = None                                                  # it no longer stands there
+        if out is None and self._stands_for_good() and (out := self.doors.way_out_of_here(robot)) is None:
+            # Beside a chest, 4 cm on each side, the L2 let it neither turn nor steer, and the door rule waited for the L2 to look at the next door. It
+            # had gone back 8 cm, and stood there for good, for this order and the next two (home w5_4, whole software, GitHub, 2026-12-30).
+            self.doors.wedged = True
+        back = None if out is not None else self._go_back(original, robot)
+        if out is not None:
+            result = self.doors.leave_here(out, robot)
+            self.get_logger().info(f"Neither on nor back: first {float(np.hypot(*np.diff(out.way[:, :2], axis=0).T).sum()):.1f} m to a place where it can "
+                                   f"turn round, with {100 * self.doors.way_room(robot):.1f} cm beside it.")
+        elif back is None and self.doors.last is None:
             result = self.doors.result(robot, points, more)             # it has gone back: anew from here
         elif back is None and self.doors.run_up and not self.way_back.soon(self._seconds()):
             self.no_run_up, self.doors.came = self._seconds() + 10.0, None        # it may not go back there: the best way from where it stands
@@ -658,7 +708,8 @@ class DoorPathNode(Node):
                 shown, status["doors"] = self._fit(planned)
                 if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
                     status["low_thing"] = dict(x=round(gap.x, 2), y=round(gap.y, 2), width_m=round(gap.width, 2), length_m=round(gap.length, 2))
-                status["waiting"] = "wheels spin" if self.spins else self.doors.waiting or "turns behind" * (self.doors.turns_behind is not None)
+                status["waiting"] = "shorter way" if self.waits_for_shorter else "wheels spin" if self.spins else (
+                    self.doors.waiting or "turns behind" * (self.doors.turns_behind is not None))
                 turns_first = self.way_back.going and self.way_back.turn_to is not None
                 status["controller"] = (EXACT if turns_first else BACK if self.way_back.going else FOLLOW if not self.doors.precise else
                                         OVER if self.doors.over else THROUGH if self.doors.inside else EXACT)
@@ -681,6 +732,8 @@ class DoorPathNode(Node):
                 self.get_logger().warning(f"The planner's path stays: {status['reason']}", throttle_duration_sec=5.0)
         finally:
             self.at_work = False
+            if self.way_back.asked_at is not None:
+                self.way_back.asked_at = self._seconds()        # an answer may take 3 s where it searches in vain: that is no new drive
         result.smoothing_duration = (self.get_clock().now() - started).to_msg()
         status["asks_for_another_path"] = self.plan == "anew"
         self._say(status)
@@ -730,41 +783,86 @@ class DoorPathNode(Node):
         except TransformException:
             return None
 
+    def _points(self) -> np.ndarray:
+        """What the small LiDAR sees now, in the frame of the path."""
+
+        scan = self.scan
+        if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
+            raise LookupError("no fresh scan")
+        calm_, sensor = self._calm(scan), self._sensor(scan.header)
+        self.doors.steady = moved(scan_points(scan, self.scan_range, with_neighbours(calm_, scan.angle_increment)), *sensor)
+        return moved(scan_points(scan, self.scan_range, calm_), *sensor)
+
+    def _stands_for_good(self) -> bool:
+        """It gets neither on nor back, and has stood there for some seconds. Not while it waits for data, or in front of a door that is blocked.
+
+        It may also wait for the L2 to look beside a door. Beside a cupboard it was told to turn round for that, and had no room to turn (home w5_4)."""
+
+        now, back = self._seconds(), self.way_back
+        return (self.doors.waiting in ("", "not looked beside") and not (self.wheels.spinning or self.held or back.soon(now) or back.stands_by)
+                and back.stands(now, LEAVES_AFTER))
+
     async def _plan_from_behind(self, goal_handle) -> ComputePathToPose.Result:
         """The way to the goal from a little further back on the way on which the robot has come.
 
         The tree asks when the planner finds none from here. Somebody had parked the robot with its nose 5 cm from a wall. There its axle is
         closer to the wall than any robot can be, says the costmap, and every order failed after two minutes (whole software, 2026-12-25). From
         30 cm further back there is a way. The robot is wedged in here, so it goes back first (``WayBack``) and then follows that way.
+
+        Or from the next place where it can turn round, wherever that lies (``DoorPath.way_out_of_here``). In a door beside its open leaf the robot
+        stood 5 cm from everything, and there was no way for any of its orders (home w3_6, whole software, 2026-12-30).
         """
 
         request, now = goal_handle.request, self._seconds()
+        self._on_the_way_to((request.goal.pose.position.x, request.goal.pose.position.y))
         if now - self.no_way_at > 30.0:
             self.no_way_since = now
         self.no_way_at = now
-        result = ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH)
-        try:
-            start = self._further_back(request.goal.header.frame_id, now - self.no_way_since)
-        except Exception as error:                      # noqa: BLE001 - then there is no way, as the planner said
-            self.get_logger().warning(f"No way from further back: {type(error).__name__}: {error}", throttle_duration_sec=5.0)
-            start = None
-        if start is not None and self.planner.server_is_ready():
+        result, self.too_close = ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH), False
+        for find, where in ((self._further_back, "from further back, where it has come from"), (self._outside, "from the next place where it can turn round")):
+            try:
+                start, out = find(request.goal.header.frame_id, now - self.no_way_since)
+            except Exception as error:                  # noqa: BLE001 - then there is no way, as the planner said
+                self.get_logger().warning(f"No way {where}: {type(error).__name__}: {error}", throttle_duration_sec=5.0)
+                continue
+            if start is None or not self.planner.server_is_ready():
+                continue
             asked = await self.planner.send_goal_async(ComputePathToPose.Goal(goal=request.goal, start=start, use_start=True,
                                                                               planner_id=request.planner_id))
             if asked.accepted:
                 answer = await asked.get_result_async()
                 if answer.status == GoalStatus.STATUS_SUCCEEDED:
-                    self.get_logger().info("No way from here, too close to something. There is one from further back, where it has come from.")
+                    self.get_logger().info(f"No way from here, too close to something. There is one {where}.")
+                    self.leaves_on = out
                     goal_handle.succeed()
                     return answer.result
+        if self.too_close:                              # only a person can help it out of there
+            self.told = ""                              # every mission must hear it
+            self._say(dict(doors=[], low_thing=None, reason="", waiting="too close", controller=FOLLOW, asks_for_another_path=False))
         goal_handle.abort()
         return result
 
-    def _further_back(self, frame: str, waits: float) -> Optional[PoseStamped]:
-        """Where the robot was ``Limits.back`` before, when it now stands so close to something that no way can begin here."""
+    def _outside(self, frame: str, _waits: float) -> tuple:
+        """(the next place where the robot can turn all the way round, the way there), or None for both."""
+
+        if self.doors is None:
+            return None, None
+        robot = self._put_right(frame)
+        points = self._points()
+        out = self.doors.way_out_of_here(robot, points, self._more(robot, points))
+        return (None, None) if out is None else (self._stamped(frame, out.way[-1]), out)
+
+    def _stamped(self, frame: str, there) -> PoseStamped:
+        pose = PoseStamped(header=Header(frame_id=frame, stamp=self.get_clock().now().to_msg()))
+        pose.pose.position.x, pose.pose.position.y = float(there[0]), float(there[1])
+        pose.pose.orientation.z, pose.pose.orientation.w = math.sin(there[2] / 2), math.cos(there[2] / 2)
+        return pose
+
+    def _further_back(self, frame: str, waits: float) -> tuple:
+        """Where the robot was ``Limits.back`` before, when it now stands so close to something that no way can begin here, else None. (That, None)"""
 
         if self.map is None or self.map.header.frame_id != frame:
-            return None
+            return None, None
         if self.doors is None:
             self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
             self.doors.floor = floor_of(self.map, self.update)
@@ -779,17 +877,11 @@ class DoorPathNode(Node):
                     if message is not None]
             nearest = min(map(away, seen), default=math.inf)
         if nearest > PERHAPS_WITHIN:
-            return None
+            return None, None
         there = self.way_back.further_back(self.on_map) if self.may_go_back_on_floor else None
-        if there is None:
-            if waits >= SOMEBODY and nearest < OCCUPIED_WITHIN:         # the localization has looked meanwhile where it stands: that alone may help
-                self.told = ""                          # every mission must hear it
-                self._say(dict(doors=[], low_thing=None, reason="", waiting="too close", controller=FOLLOW, asks_for_another_path=False))
-            return None
-        pose = PoseStamped(header=Header(frame_id=frame, stamp=self.get_clock().now().to_msg()))
-        pose.pose.position.x, pose.pose.position.y = there[:2]
-        pose.pose.orientation.z, pose.pose.orientation.w = math.sin(there[2] / 2), math.cos(there[2] / 2)
-        return pose
+        # The localization has looked meanwhile where it stands: that alone may help.
+        self.too_close = there is None and waits >= SOMEBODY and nearest < OCCUPIED_WITHIN
+        return None if there is None else self._stamped(frame, there), None
 
     def _say(self, status: dict) -> None:
         text = json.dumps(status)

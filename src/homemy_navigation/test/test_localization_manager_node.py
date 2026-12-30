@@ -556,7 +556,7 @@ def test_what_it_does_not_see_from_here_it_does_not_forget(manager, monkeypatch)
     assert look_again("no way") == near and len(doubts) == len(told) == 1       # small things of the map may have been carried away
     assert look_again("no way") == everything                                   # and somebody may have stood where it does not see now
     assert look_again("no way") == near and look_again("no way") == near and len(doubts) == 2 and len(told) == 1
-    here[0] = NOW[0] + 1.0, NOW[1], NOW[2]
+    here[0] = NOW[0] + 1.1, NOW[1], NOW[2]
     assert look_again("no way") == near and len(doubts) == 2                    # it stands somewhere else now
     assert look_again("no way", after_s=60.0) == near and len(doubts) == 2      # another order
 

@@ -60,3 +60,38 @@ def length_of_the_way(floor: "Floor", here, goal, closed=()) -> float:
     a, b, long = (np.concatenate(part) for part in zip(*edges))
     ways = dijkstra(coo_matrix((long, (a, b)), shape=(len(places),) * 2).tocsr(), directed=False, indices=start)
     return float(ways[end] + away[0][start] + away[1][end])
+
+
+LONGER, WAITS = 2.0, 6.0    # m, s
+NEW_DRIVE = 5.0             # s without a question
+
+
+class ShorterWay:
+    """The way that the robot follows was free until now, and the planner suddenly names a much longer one. Then it first stands and looks for some
+    seconds.
+
+    Often nothing is there. Three points in the air behind the edge of a door leaf closed the only way into a living room for a second. The robot
+    took the way round, 11 m instead of 4, turned its back to that door, and so never saw that it was free: to and fro for a whole order (home w1_6,
+    whole software, 2026-12-30). In 80 of 375 orders of the counter-check the planned way grew by more than 3 m on the way, and 36 of them failed;
+    of the others 83 of 295. Or somebody only passes. If it is still closed after that, the robot goes round.
+    """
+
+    def __init__(self) -> None:
+        self.goal, self.left, self.asked_at, self.since, self.shut = None, math.inf, -math.inf, None, ()
+
+    def waits(self, path: np.ndarray, robot, now: float, shut=()) -> bool:
+        """Is this path to be left alone for now, and asked for anew? shut: the narrow places that the door rule leaves alone by itself; if that has
+        just closed one, the way round is what it wants."""
+
+        path, shut = np.asarray(path, dtype=float).reshape(-1, 2), tuple(shut)
+        nearest = int(np.hypot(*(path - np.asarray(robot[:2], dtype=float)).T).argmin())
+        ahead = np.vstack([[robot[:2]], path[nearest + 1:]])
+        left = float(np.hypot(*np.diff(ahead, axis=0).T).sum())
+        same = self.goal is not None and math.dist(self.goal, path[-1]) < 0.5 and now - self.asked_at < NEW_DRIVE and shut == self.shut
+        self.asked_at = now
+        if same and left > self.left + LONGER:
+            self.since = now if self.since is None else self.since
+            if now - self.since < WAITS:
+                return True
+        self.goal, self.left, self.since, self.shut = tuple(map(float, path[-1])), left, None, shut
+        return False
