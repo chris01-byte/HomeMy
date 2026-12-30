@@ -1,22 +1,6 @@
 {
- "warum": "Versuch, nur in der Simulation: 1 cm statt 3 cm neben eigenen, gerade vermessenen Wegen zwischen Möbeln, in den 14 schwersten Wohnungen, mit der Software des zehnten Durchgangs. Ausgeliefert bleiben 3 cm, bis der Eigentümer anders entscheidet.",
+ "warum": "Elfter Durchgang, alle 24 Wohnungen, mit den 3 cm des Projektinhabers und 30 cm zurück. Neu seit dem zehnten, der nicht zählt: Der Filter des L2 hält Ausreißer vor einer Tischkante nicht mehr für Hindernisse, und sein Riegel ruft nach dem Zurücksetzen keinen Menschen mehr. Eine enge Stelle, die sein einziger Weg ist, gibt HomeMY erst nach zehn statt vier Versuchen auf. Und die Linie durch eine Tür führt ihn nicht mehr an die Klinke dahinter.",
  "satz": "satz_a",
- "wohnungen": [
-  "w1_2",
-  "w1_4",
-  "w1_6",
-  "w2_2",
-  "w2_4",
-  "w3_4",
-  "w3_6",
-  "w4_3",
-  "w4_4",
-  "w5_4",
-  "w5_5",
-  "w6_3",
-  "w6_4",
-  "w6_6"
- ],
- "arten": "haengend,tragend",
- "startwerte": "own_way_side_margin_m:=0.01"
+ "wohnungen": [],
+ "arten": "haengend,tragend"
 }
