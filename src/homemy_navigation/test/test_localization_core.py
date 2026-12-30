@@ -14,16 +14,20 @@ from homemy_navigation.localization_core import (
     Anchor,
     Around,
     Check,
+    Moment,
     OccupancyIndex,
     ReadinessConfig,
     ReadinessGuard,
     TrustedWay,
     SavedMapRef,
+    Slipped,
     desired_mode,
     load_last_pose,
     save_last_pose,
     sigmas_from_covariance,
+    step_from,
 )
+from homemy_navigation.scan_pair import after_step
 
 SAVED = SavedMapRef(fingerprint="a" * 64, yaml_path="/maps/wohnung/v1/map.yaml", version="v1")
 
@@ -357,3 +361,97 @@ def test_where_the_robot_was_trusted_to_be_when_its_wheels_began_to_spin():
     assert way.at(121.5) == pytest.approx((0.02 * 99, 1.0, 0.1))        # trust was lost a moment before
     assert way.at(125.0) is None and way.at(105.0) is None              # lost long before, or forgotten
     assert len(way.poses) <= 51
+
+
+class AtTheThreshold:
+    """The robot at the threshold of a door, ten looks a second. ``goes``: so far the wheels turn, and so far it really comes. ``says``: what two scans
+    show, from where it really was to where it is."""
+
+    def __init__(self, says=lambda came: came):
+        self.slipped, self.says, self.now, self.asked = Slipped(), says, 0.0, 0
+        self.wheels = self.really = (0.0, 0.0, 0.0)
+
+    def goes(self, seconds, wheels, really, turned=0.0, amcl=True):
+        for _ in range(round(10 * seconds)):
+            self.now += 0.1
+            self.wheels, self.really = (after_step(pose, (0.1 * v, 0.0, 0.1 * math.radians(turned))) for pose, v in ((self.wheels, wheels), (self.really, really)))
+            moment = Moment(self.now, lambda: None, self.wheels, self.really, self.wheels, after_step(HERE, self.wheels) if amcl else None)
+            then = self.slipped.look(moment)
+            if then is not None:
+                self.asked += 1
+                self.slipped.compared(then, moment, self.says(step_from(then.footing, self.really)))
+            self.found = self.slipped.really(self.really)
+        return self
+
+    def off(self):
+        """m that it takes itself to be beside the truth, None: AMCL knows."""
+
+        return None if self.found is None else math.dist(self.found[1][:2], after_step(HERE, self.really)[:2])
+
+
+HERE = 5.0, 3.0, 0.6
+
+
+def test_as_long_as_the_wheels_tell_it_rightly_no_scans_are_compared():
+    robot = AtTheThreshold().goes(10.0, 0.10, 0.10).goes(5.0, 0.0, 0.0, turned=20.0).goes(5.0, 0.05, 0.05)
+    assert robot.asked == 0 and robot.off() is None and not robot.slipped.unproven
+
+
+def test_when_the_wheels_slip_the_robot_is_where_the_scans_say():
+    """At a threshold they went on at 5 cm/s, and the robot stood."""
+
+    robot = AtTheThreshold().goes(4.0, 0.10, 0.10).goes(0.5, 0.05, 0.0)
+    assert robot.asked == 0 and robot.off() is None
+    robot.goes(0.3, 0.05, 0.0)
+    assert robot.asked == 1 and robot.off() < 0.001
+    really, on_the_map = robot.goes(10.0, 0.05, 0.0).goes(1.0, 0.05, 0.05).found
+    assert robot.off() < 0.001 and really == pytest.approx(robot.really) and 2 <= robot.asked <= 6
+
+
+def test_after_ten_slips_in_the_same_door_nothing_has_added_up():
+    """Compared with where it was 5 s ago, a little was left over each time: 20 cm in the end (home w6_3, whole software, 2026-12-30)."""
+
+    robot = AtTheThreshold().goes(4.0, 0.10, 0.10)
+    for _ in range(10):
+        robot.goes(2.0, 0.05, 0.0).goes(2.0, -0.05, -0.05).goes(2.0, 0.05, 0.05).goes(1.0, 0.0, 0.0)
+        assert robot.off() < 0.001
+
+
+def test_if_two_scans_contradict_nobody_is_believed():
+    robot = AtTheThreshold(says=lambda came: (came[0] + 0.07, came[1], came[2])).goes(4.0, 0.10, 0.10).goes(3.0, 0.05, 0.0)
+    assert robot.asked >= 2 and robot.off() is None
+    for off in (0.0, 0.05):                                                     # so far they may be wrong themselves, and then they are no better
+        robot = AtTheThreshold(says=lambda came: (came[0] + off, came[1], came[2])).goes(4.0, 0.10, 0.10).goes(3.0, 0.05, 0.0)     # noqa: B023
+        assert robot.off() < 0.001
+
+
+def test_what_the_scans_cannot_confirm_is_not_proven():
+    """Then what the map says counts again, and the robot stops and looks when its wheels spin."""
+
+    robot = AtTheThreshold(says=lambda came: None).goes(4.0, 0.10, 0.10).goes(3.0, 0.05, 0.0)
+    assert robot.asked >= 2 and robot.off() is None and robot.slipped.unproven
+
+
+def test_further_on_it_counts_from_another_place_and_from_where_it_really_was():
+    robot = AtTheThreshold().goes(4.0, 0.10, 0.10).goes(4.0, 0.05, 0.0)
+    before = robot.slipped.then
+    while robot.slipped.then is before:
+        robot.goes(0.1, 0.10, 0.10)
+    then = robot.slipped.then
+    assert then.pose == pytest.approx(after_step(HERE, robot.really)) and then.really == pytest.approx(robot.really) and robot.off() is None
+    assert math.dist(before.footing[:2], then.footing[:2]) > 0.50
+
+
+def test_when_the_program_of_the_l2_begins_anew_the_robot_has_not_leapt():
+    """Its first word is that nothing has slipped so far. Two scans would notice that, but only 3 s later."""
+
+    robot = AtTheThreshold().goes(4.0, 0.10, 0.10).goes(4.0, 0.05, 0.0)
+    assert robot.off() < 0.001
+    robot.really = robot.wheels
+    robot.goes(0.2, 0.0, 0.0)
+    assert robot.found is None and not robot.slipped.unproven
+
+
+def test_while_amcl_has_not_answered_nothing_is_counted_from_there():
+    robot = AtTheThreshold().goes(1.0, 0.10, 0.10, amcl=False)
+    assert robot.slipped.then is None and robot.goes(0.2, 0.10, 0.10).slipped.then is not None

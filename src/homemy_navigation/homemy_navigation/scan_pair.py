@@ -63,11 +63,13 @@ def _sorted(angles: np.ndarray, ranges: np.ndarray) -> Tuple[np.ndarray, np.ndar
     return angles[order], ranges[order]
 
 
-def step_between(before: np.ndarray, now: np.ndarray, *, laser_translation_x: float, laser_translation_y: float,
+def step_between(before: np.ndarray, now: np.ndarray, near: Tuple[float, float, float] = (0.0, 0.0, 0.0), reach_m: float = 0.60, reach_deg: float = 60.0,
+                 least: Optional[Tuple[float, float]] = None, *, laser_translation_x: float, laser_translation_y: float,
                  laser_yaw_rad: float) -> Optional[Tuple[float, float, float]]:
     """(x, y, yaw) where the robot stands now, seen from where it stood. None: it was moved too far, or too much is different.
 
-    ``before``, ``now``: the points of the two scans in the frame of the laser, which sits on the robot as the rest says.
+    ``before``, ``now``: the points of the two scans in the frame of the laser, which sits on the robot as the rest says. ``near``: it searches around that.
+    ``least``: so much of the scans has to fit, in place of LEAST_RATIO and LEAST_RATIO_BACK.
     """
 
     laser = dict(laser_translation_x=laser_translation_x, laser_translation_y=laser_translation_y, laser_yaw_rad=laser_yaw_rad)
@@ -77,11 +79,12 @@ def step_between(before: np.ndarray, now: np.ndarray, *, laser_translation_x: fl
                                    for points in (was, is_))
     except ValueError:                      # nothing in reach
         return None
-    found = search_around(around_then, now, pose=(0.0, 0.0, 0.0), **laser)
+    found = search_around(around_then, now, pose=near, reach_m=reach_m, reach_deg=reach_deg, **laser)
     step = found.x_m, found.y_m, found.yaw_rad
     c, s = math.cos(step[2]), math.sin(step[2])
     back = -c * step[0] - s * step[1], s * step[0] - c * step[1], -step[2]
-    if found.at_rim or _fits(around_then, is_, step) < LEAST_RATIO or _fits(around_now, was, back) < LEAST_RATIO_BACK:
+    one_way, other_way = least or (LEAST_RATIO, LEAST_RATIO_BACK)
+    if found.at_rim or _fits(around_then, is_, step) < one_way or _fits(around_now, was, back) < other_way:
         return None
     return step
 

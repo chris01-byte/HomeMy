@@ -1262,6 +1262,32 @@ def test_the_doors_stay_where_they_are_when_it_was_the_robot_that_moved(node):
     assert seen()[1] == pytest.approx(before[1] + 0.05, abs=0.001)
 
 
+def comes(node, x, y) -> None:
+    """The localization manager tells where the robot stands in the frame of its wheels, as if they had not slipped."""
+
+    message = PoseStamped()
+    message.header.frame_id, message.pose.position.x, message.pose.position.y, message.pose.orientation.w = "odom", x, y, 1.0
+    node._on_real_way(message)
+
+
+def test_when_the_wheels_slip_the_door_stays_as_far_away_as_the_robot_has_measured_it(node):
+    """At a threshold they tell 10 cm too much, and AMCL believes them for a second (home w6_3, whole software, 2026-12-30)."""
+
+    node.map, y = grid(half=0.325), DOOR_Y + OFF
+    for x in (1.0, 1.4):
+        stand(node, x, y, wheels=(x - 3.0, y))
+        comes(node, x - 3.0, y)
+        node.scan = scan(node, x, y, half=0.34)
+        ask(node, planned())
+    seen = lambda: node.doors.passages[0].seen.x        # noqa: E731
+    before = seen()
+    for told, on_the_map, off in ((1.404, 1.404, 0.0), (1.408, 1.408, 0.0), (1.412, 1.412, 0.012), (1.50, 1.50, 0.10), (1.50, 1.40, 0.0), (1.50, 1.40, 0.0)):
+        stand(node, on_the_map, y, wheels=(told - 3.0, y))
+        comes(node, 1.4 - 3.0, y)
+        node._put_right("map")
+        assert seen() == pytest.approx(before + off, abs=1e-6), (told, on_the_map)
+
+
 def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_tries_again(node, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
@@ -1443,6 +1469,16 @@ def test_what_got_behind_a_strut_of_the_lidar_on_the_way_back_is_still_among_its
         node._on_scan(node.scan)
     ask(node, planned())
     assert np.isnan(ranges[sees]).all() and np.hypot(*(node.doors.steady - post).T).min() < 0.02 < np.hypot(*(node._points() - post).T).min()
+    # Then its wheels tell 8 cm ahead, and it has not moved. Beside its arm the corner is where it was, wherever AMCL takes the robot to be.
+    comes(node, x, 0.86)
+    wheels.pose.pose.position.x = x + 0.08
+    for on_the_map in (x + 0.08, x):
+        stand(node, on_the_map, 0.86, wheels=(x + 0.08, 0.86))
+        comes(node, x, 0.86)
+        node._on_odom(wheels)
+        node._on_scan(node.scan)
+        ask(node, planned())
+        assert np.hypot(*(node.doors.steady - (post[0] + on_the_map - x, post[1])).T).min() < 0.02
     node._on_moved(Header(frame_id="pushed"))                               # somebody has put it elsewhere
     ask(node, planned())
     assert np.hypot(*(node.doors.steady - post).T).min() > 0.10

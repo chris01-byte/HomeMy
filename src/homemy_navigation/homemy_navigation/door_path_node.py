@@ -57,6 +57,7 @@ from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_motion_gate.behind_the_struts import BehindTheStruts
+from homemy_motion_gate.real_way import NOWHERE, RealWay, onward, seen_from
 from homemy_navigation.another_way import Floor, ShorterWay
 from homemy_navigation.calm_scan import calm, with_neighbours
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone
@@ -237,6 +238,7 @@ class DoorPathNode(Node):
         declare("own_way_side_margin_m", 0.03)  # so close may an arm come on a way of its own between furniture (door_path.Limits.own_way)
         declare("go_back_to_turn_m", 0.30)      # so far back on its own way, if only there it can turn round again (door_path.Limits.back_to_turn)
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
+        declare("real_way_topic", "/homemy/localization/real_way")      # how far the robot has really come, although its wheels slip
         declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)
         declare("settle_s", 1.0)                # so long after turning the L2's points beside a door are not trusted
         declare("evade_handles", True)          # false: straight on beside a door handle, the stop zones of the L2 hold the robot
@@ -259,6 +261,9 @@ class DoorPathNode(Node):
         self.scans: deque = deque(maxlen=8)
         self.seen_before, self.spun_to = SeenBefore(), None         # (what only the L2 has shown, up to where the wheels have spun without moving it)
         self.struts = BehindTheStruts()                 # what has got into a blind sector of the small LiDAR since that has seen it
+        # Both keep places where the robot has really been: what it had seen beside its arms seemed 10 cm further back than it was, after its wheels had
+        # slipped at a threshold. And where it was (on the map, really) when what it had measured lay right around it.
+        self.way_it_came, self.stood = RealWay(), None
         self.cloud: Optional[PointCloud2] = None
         self.height = float(value("robot_height_m"))
         self.doors: Optional[DoorPath] = None
@@ -267,6 +272,7 @@ class DoorPathNode(Node):
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(PointCloud2, str(value("l2_topic")), self._on_cloud, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, ALL_OF_THE_WHEELS)
+        self.create_subscription(PoseStamped, str(value("real_way_topic")), self._on_real_way, 5)
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
         self.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", self._on_hands, LATCHED)
@@ -358,10 +364,10 @@ class DoorPathNode(Node):
             except TransformException:
                 return
         before, there = self.wheels.spinning, self._wheels_at(message)
-        if before:
+        if before and not self.way_it_came.fresh(self._seconds()):
             self.struts.forget()                        # it stands where it stood, whatever the wheels tell
         elif there is not None:
-            self.struts.look(self._seconds(), there, scan_points(message, self.scan_range) + (self.lidar_x, 0.0), message.ranges,
+            self.struts.look(self._seconds(), self.way_it_came.really(there), scan_points(message, self.scan_range) + (self.lidar_x, 0.0), message.ranges,
                              message.angle_min, message.angle_increment, (self.lidar_x, 0.0, 0.0))
         if there is not None and self.wheels.look(*there, *self._beams(message), lidar_x=self.lidar_x) and not before:
             self._spin()
@@ -444,6 +450,19 @@ class DoorPathNode(Node):
         self.felt.clear()
         self.moved, self.seen_before = True, SeenBefore()
         self.struts.forget()
+
+    def _on_real_way(self, message: PoseStamped) -> None:
+        try:
+            wheels = self._pose(self.odom_frame, self.base_frame, Time.from_msg(message.header.stamp))
+        except TransformException:
+            return
+        p, q = message.pose.position, message.pose.orientation
+        self.way_it_came.told(self._seconds(), (p.x, p.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)), wheels)
+
+    def _its_room(self) -> tuple:
+        """Where the frame in which the robot has really moved lies on the map, as the localization puts the robot there now."""
+
+        return onward(on(self.on_map or NOWHERE, self.at), seen_from(self.way_it_came.really(self.at), NOWHERE))
 
     def _on_feels(self, message: Bool) -> None:
         if message.data:
@@ -549,10 +568,11 @@ class DoorPathNode(Node):
 
         cloud, self.doors.with_l2, self.doors.edges = self.cloud, False, np.empty((0, 2))
         if self.at is not None:
-            if self.wheels.spinning:                    # so long the robot has stood where it was: everything goes along with what the wheels tell
-                self.seen_before.carried(*step_from(self.spun_to or self.wheels.since or self.at, self.at), self.at)
+            if self.wheels.spinning and not self.way_it_came.fresh(self._seconds()):
+                # So long the robot has stood where it was: everything goes along with what the wheels tell.
+                self.seen_before.carried(*step_from(self.spun_to or self.wheels.since or self.at, self.at), self.way_it_came.really(self.at))
             self.spun_to = self.at if self.wheels.spinning else None
-            self.doors.before = moved(self.seen_before.out_of_sight(self.at), *self.on_map)
+            self.doors.before = moved(self.seen_before.out_of_sight(self.way_it_came.really(self.at)), *self._its_room())
         if cloud is None or self.get_clock().now() - Time.from_msg(cloud.header.stamp) > Duration(seconds=2 * self.scan_timeout):
             return np.empty((0, 2))
         self.doors.with_l2 = self.evade
@@ -562,7 +582,7 @@ class DoorPathNode(Node):
             self.doors.look_beside(robot, near(points), near(scan))
         self.doors.look_near(robot, points, scan)
         if self.at is not None:
-            self.seen_before.look(self._seconds(), self.at, carried(self.doors.edges, self.on_map, (0.0, 0.0, 0.0)))
+            self.seen_before.look(self._seconds(), self.way_it_came.really(self.at), carried(self.doors.edges, self._its_room(), NOWHERE))
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _calm(self, scan: LaserScan) -> np.ndarray:
@@ -597,14 +617,21 @@ class DoorPathNode(Node):
     def _put_right(self, frame: str) -> tuple:
         """Takes over where the localization puts the robot now, and returns that. What the robot has measured goes along.
 
-        Not while its wheels have spun: then they told a way that it never went, and the position goes back to where it stands.
+        Not while its wheels have spun: then they told a way that it never went, and the position goes back to where it stands. If somebody tells how
+        far it has really come, that counts: when they slip, the robot is ahead of what it has measured, and when that is put right, it is back.
         """
 
         said, moved, self.moved = self.on_map, self.moved, False
         wheels, self.on_map = self._pose(self.odom_frame, self.base_frame, Time()), self._pose(frame, self.odom_frame, Time())
-        robot = on(self.on_map, wheels)
-        if said not in (None, self.on_map) and not moved and not self.way_back.stood and self.doors.put_right(on(said, wheels), robot):
-            self.way_back.put_right(on(said, wheels), robot)
+        robot, really = on(self.on_map, wheels), self.way_it_came.really(wheels)
+        if said is not None and not moved and not self.way_back.stood:
+            told = self.way_it_came.fresh(self._seconds()) and self.stood is not None
+            was = onward(self.stood[0], seen_from(self.stood[1], really)) if told else on(said, wheels)
+            if told and math.dist(was[:2], robot[:2]) < 0.01 and abs(math.remainder(robot[2] - was[2], 2.0 * math.pi)) < math.radians(1.0):
+                return robot                            # the noise of the scans. It adds up from there until it is more
+            if (told or said != self.on_map) and self.doors.put_right(was, robot):
+                self.way_back.put_right(was, robot)
+        self.stood = robot, really
         return robot
 
     def _fit(self, original: Path) -> tuple:
@@ -872,7 +899,7 @@ class DoorPathNode(Node):
         calm_, sensor = self._calm(scan), self._sensor(scan.header)
         # Of its room it also counts what stands behind a strut of the LiDAR now. The door rule measures only what it sees.
         self.doors.steady = np.vstack([moved(scan_points(scan, self.scan_range, with_neighbours(calm_, scan.angle_increment)), *sensor),
-                                       moved(self.struts.points, *(self.on_map or (0.0, 0.0, 0.0)))])
+                                       moved(self.struts.points, *(self._its_room() if self.at else NOWHERE))])
         return moved(scan_points(scan, self.scan_range, calm_), *sensor)
 
     def _stands_for_good(self) -> bool:

@@ -32,6 +32,7 @@ Inputs:
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
 | `/odom` | `nav_msgs/Odometry` | where the wheels were when the scan was taken, only for what has got into a blind sector since; silence closes nothing | 0.3 s from the scan |
 | `/homemy/localization/moved` | `std_msgs/Header` | somebody has moved the robot, or nobody can say that nobody has: forgets what is in the blind sectors ([`localization.md`](localization.md)) | event |
+| `/homemy/localization/real_way` | `geometry_msgs/PoseStamped` | how far the robot has really come although its wheels slip, only for what has got into a blind sector; silent: the wheels count alone | none |
 | `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door, and 0.03 while the robot manoeuvres; while it goes back on its own way, as little as it was told at the same place when it came beside a wall or furniture at 0.05 m/s at most. For this gate 0.03 changes nothing; the L2 then leaves to it what the small LiDAR sees (`src/homemy_l2/PROTECTION.md`). Told five times a second, also while `door_path` works out its next answer | 0.5 s |
 | `/homemy/door_path/leads` | `std_msgs/Bool` | true while the robot follows a way through a narrow door that `door_path` has measured, false otherwise, five times a second. Before its first answer `door_path` says nothing, nor while an answer takes longer than 2.5 s | 1.0 s after true; after false none |
 
