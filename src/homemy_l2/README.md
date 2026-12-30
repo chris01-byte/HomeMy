@@ -87,7 +87,7 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 
 | Output | Content |
 | --- | --- |
-| `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint`; without what only rays right beside a hand have seen |
+| `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, or two at one place for a surface on the border of two cells, in `base_footprint`; without what only rays right beside a hand have seen |
 | `l2/obstacles_near` | the same up to 1.7 m, and what the scanner in the base sees all around: for the protection; with an arm beyond the outline of the motion gate also what only rays right beside it have seen; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
 | `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s before it was measured, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells. Only rays that come back do that: where nothing returns them, such as an open door to the garden, the upper part of somebody who has left can stay in the costmaps |

@@ -170,16 +170,49 @@ Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitli
 
 `python testfahrten.py kanten <arm.urdf> --fahrten 96`: Mit hängenden Armen fährt HomeMY 0 bis 7 cm neben etwas vorbei, das nur der L2 sieht (eine Platte in 35 bis 105 cm Höhe auf dünnen Beinen oder die Klinke eines Türblatts), bleibt manchmal daneben stehen und dreht dann hin und wieder her. 95 gültige Fahrten am 29.12.2026:
 
-| | Filter bis dahin | Verdecktes bleibt gemerkt |
-| --- | --- | --- |
-| Berührungen | 1 | 0 |
-| näher als 1 cm | 2 | 0 |
-| näher als 2 cm | 8 | 0 |
-| im Mittel gedreht | 65° | 69° |
-| gar nicht gedreht | 4 | 2 |
-| Person nötig | 1 | 1 |
+| | bis zum 29.12. | Verdecktes bleibt gemerkt | Enden bleiben, wo sie sind (30.12.) |
+| --- | --- | --- | --- |
+| Berührungen | 1 | 0 | 0 |
+| näher als 1 cm | 2 | 0 | 0 |
+| näher als 2 cm | 8 | 0 | 0 |
+| kleinster Abstand | berührt | 2,0 cm | 2,9 cm |
+| im Mittel gedreht | 65° | 69° | 65° |
+| gar nicht gedreht | 4 | 2 | 5 |
+| Person nötig | 1 | 1 | 1 |
 
-Der alte Filter vergaß eine Kante Stück für Stück, während sie neben dem Arm verschwand, und nach 60 s ganz. Beides fand die Gegenprobe in fremden Wohnungen ([Entscheidung](../../../docs/decisions/2026-12-29-edges-beside-the-arms.md)).
+Der alte Filter vergaß eine Kante Stück für Stück, während sie neben dem Arm verschwand, und nach 60 s ganz. Beides fand die Gegenprobe in fremden Wohnungen ([Entscheidung](../../../docs/decisions/2026-12-29-edges-beside-the-arms.md)). Danach mittelte er über alle Ansichten eines Orts, und der Mittelwert wanderte von der Ecke einer Platte weg, je mehr der Arm davon verdeckte. Jetzt behält er die äußersten ([Entscheidung](../../../docs/decisions/2026-12-30-three-centimetres.md)).
+
+## 3 cm sind 3 cm
+
+`python testfahrten.py vorbei <arm.urdf>`: HomeMY steht mit hängenden Armen neben einer Wand, der Kante einer Tischplatte, einer Klinke oder einem dünnen Pfosten. Bei so viel der Wolken lässt der L2-Schutz den Arm geradeaus vorbei (30.12.2026):
+
+| Zwischen Arm und Ding | 2,4 cm | 2,8 cm | 3,0 cm | 3,2 cm | 3,4 cm | 3,6 cm | 3,8 cm | 4,4 cm |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Wand, bisher | 0 % | 0 % | 0 % | 0 % | 0 % | 15 % | 99 % | 100 % |
+| Wand, jetzt | 0 % | 0 % | 0 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| Klinke, bisher | 0 % | 0 % | 0 % | 0 % | 1 % | 67 % | 100 % | 100 % |
+| Klinke, jetzt | 0 % | 0 % | 0 % | 0 % | 67 % | 67 % | 100 % | 100 % |
+| Pfosten, bisher | 0 % | 0 % | 0 % | 0 % | 0 % | 100 % | 100 % | 100 % |
+| Pfosten, jetzt | 0 % | 0 % | 0 % | 33 % | 33 % | 67 % | 100 % | 100 % |
+| Tischplatte, bisher und jetzt | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+
+Eine Wand lässt er jetzt ab 3,2 cm vorbei, vorher ab 3,8. Das gilt für das angenommene Messrauschen von 1 cm. Bei 1,5 cm (`--rauschen 0.015`) lässt er den Arm selbst bei 4,4 cm höchstens in der Hälfte der Wolken an der Wand vorbei, bei 2 cm in keiner, mit dem alten Filter ebenso. Eine Klinke oder ein Pfosten füllt nur ein bis zwei Würfel, da ändert sich wenig. Auf der Höhe der Tischplatte (72 bis 75 cm) ist der hängende Arm schmaler, darum kommt er dort immer vorbei.
+
+Der Filter mittelt alle Punkte eines Würfels von 5 cm. Eine Grenze der Würfel liegt 35 cm neben der Mitte des Roboters, 4 cm neben dem Arm. Eine Wand genau dort zerfiel in zwei Hälften, und in der näheren lagen nur die zu kurz gemessenen Punkte. Jetzt bekommen beide Hälften einen gemeinsamen Mittelwert.
+
+**An engen Stellen fremder Wohnungen** (dieselben 24 Stellen wie [unten](#von-einer-schwelle-verdreht-dann-zurück)) hält er so noch seltener zu Unrecht:
+
+| Hält zu Unrecht | bis 30.12. | Gemerktes am richtigen Ort | dazu 3 cm genau |
+| --- | --- | --- | --- |
+| Haltezone beim Kriechen | 1,2 % | 0,0 % | 0,0 % |
+| Arme geradeaus | 3,5 % | 1,6 % | 1,5 % |
+| Drehen nach links | 4,5 % | 0,8 % | 0,2 % |
+| Drehen nach rechts | 1,2 % | 0,3 % | 0,4 % |
+| zurück | 5,3 % | 3,5 % | 3,1 % |
+| zusammen, Wolken | 697 | 278 | 229 |
+| hinten zu nah und nicht bemerkt, von 237 Wolken | 21 | 22 | 11 |
+
+Von den übrigen 229 gehören 138 zu einer Tür, deren Pfosten wirklich nur 3,1 cm neben den Armen stehen.
 
 ## Von einer Schwelle verdreht, dann zurück
 

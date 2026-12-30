@@ -8,6 +8,7 @@ Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|zurueck|kriech
         python testfahrten.py volle_haende <arm.urdf> [--fahrten 4], durch Türen von 68 und 81 cm
         python testfahrten.py kanten <arm.urdf> [--fahrten 48] [--ab 0], dicht an etwas in Armhöhe vorbei und dann drehen
         python testfahrten.py schwelle <arm.urdf> [--fahrten 48] [--ab 0], daran vorbei, von einer Schwelle verdreht, dann zurück
+        python testfahrten.py vorbei <arm.urdf> [--fahrten 3] [--rauschen 0.01], wie nah darf ein Arm an etwas vorbei?
 """
 import argparse
 import json
@@ -375,6 +376,36 @@ def schwelle(auftrag):
                 platz=round(platz, 2), zurueck=round(math.hypot(r.x - x, r.y - y), 3), hielt=r.latch.behind or r.drivetrain.linear == 0.0)
 
 
+NEBENAN = {                     # Kästen, deren Kante bei y = 0 liegt, alles andere links davon
+    'Wand': [((-2.0, 0.0, 0.0), (2.0, 0.1, 2.2))],
+    'Tischplatte': [((-0.5, 0.0, 0.72), (0.7, 0.5, 0.75))] + [((a, b, 0.0), (a + 0.02, b + 0.02, 0.72)) for a in (-0.45, 0.65) for b in (0.12, 0.45)],
+    'Klinke': [((0.02, 0.0, 1.04), (0.15, 0.055, 1.06)), ((-0.7, 0.055, 0.0), (0.25, 0.095, 2.0))],
+    'Pfosten': [((0.02, 0.0, 0.0), (0.045, 0.025, 1.1))]}
+SO_NAH = 2.4, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.4         # cm neben dem Arm, der außen bei 31,1 cm endet
+
+
+def vorbei(auftrag):
+    """In wie viel der Wolken lässt der Schutz einen hängenden Arm geradeaus weiter? Der Roboter fährt ungebremst daneben und bleibt dort stehen."""
+    was, cm, seed = auftrag
+    kaesten = [((a[0], a[1] + 0.311 + cm / 100, a[2]), (b[0], b[1] + 0.311 + cm / 100, b[2])) for a, b in NEBENAN[was]]
+    r = VirtualRobot(_modell, kaesten, Boxes(kaesten + room(3.0, 3.0, 3.0, ceiling=True)), {arm: dict.fromkeys(_modell.arm.names, 0.0) for arm in _modell.body.arms},
+                     x=-0.9, seed=seed, head_hz=_kopf, noise=_rauschen, governor=False)
+    r._control, filtern, frei = lambda v, w: r.drivetrain.command(v, w, r.now), r.filter.process, []
+
+    def process(*args, **mehr):
+        ergebnis = filtern(*args, **mehr)
+        frei.append((r.now, ergebnis.arms_free[0] > 0.25))
+        return ergebnis
+    r.filter.process = process
+    r.wait(0.6)
+    halt = np.random.default_rng(seed).uniform(-0.03, 0.03)
+    while r.x < halt:
+        r.step(0.10, 0.0)
+    da = r.now + 0.8
+    r.wait(4.0)
+    return dict(hindernis=was, cm=cm, fahrt=seed, frei=float(np.mean([f for t, f in frei if t > da])))
+
+
 def etwas(z):
     """(Name, Kasten) von etwas Zufälligem vor dem Roboter oder neben ihm, 0,36 bis 1,1 m von seiner Mitte"""
     name = str(z.choice(['Pfosten', 'Pfosten', 'dicker Pfosten', 'Tischkante', 'Brett', 'Kiste']))
@@ -435,7 +466,7 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles',
-                                        'zufall', 'volle_haende', 'kanten', 'schwelle'])
+                                        'zufall', 'volle_haende', 'kanten', 'schwelle', 'vorbei'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3; bei zufall, kanten, und schwelle insgesamt, sonst 320, 48, und 48')
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall, kanten, und schwelle')
@@ -477,6 +508,12 @@ def main():
                       f"- gerade zurück wären 30 cm frei: {len(weit)}, zurück im Mittel {100 * np.mean([x['zurueck'] for x in weit]):.0f} cm")
                 for x in (x for x in g if x['abstand'] < 0.01):
                     print(f"- Fahrt {x['fahrt']}: {x['hindernis']}, um {x['verdreht']}° verdreht, {100 * x['abstand']:.1f} cm")
+        if args.was == 'vorbei':
+            e = alles['vorbei'] = pool.map(vorbei, [(w, c, s) for w in NEBENAN for c in SO_NAH for s in fahrten], chunksize=1)
+            print(f"\nSo viel der Wolken lassen einen Arm geradeaus weiter, Rauschen {100 * args.rauschen:.1f} cm:\n\n| cm daneben | "
+                  + ' | '.join(f'{c:.1f}' for c in SO_NAH) + ' |\n' + '| --- ' * (len(SO_NAH) + 1) + '|')
+            for w in NEBENAN:
+                print(f'| {w} | ' + ' | '.join(f"{100 * np.mean([x['frei'] for x in e if (x['hindernis'], x['cm']) == (w, c)]):.0f} %" for c in SO_NAH) + ' |')
         if args.was == 'volle_haende':
             e = alles['volle_haende'] = pool.map(volle_haende, [(b, h, w, s) for b in TUEREN for h, w in (
                 ((), ''), (('links',), 'Flasche'), (('rechts',), 'Tasse'), (('rechts', 'links'), 'Dose')) for s in fahrten], chunksize=1)

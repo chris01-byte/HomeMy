@@ -64,6 +64,10 @@ Arms and a held object reach beyond the base, so the latch also stops when `l2/a
 than the stopping distance or angle at the present age of the data. Heights count: the arm may pass
 above a table.
 
+**The 3 cm beside an arm are 3 cm.** Until 2026-12-30 it was let past a wall from 3.8 cm on only: where a wall lies on the border of two cells
+of the filter, the nearer half held only what had been measured too near. Now both halves have one mean, and an arm passes from 3.2 cm on, if
+the real L2 has no more noise than the assumed 1 cm ([decision](../../docs/decisions/2026-12-30-three-centimetres.md), [measured](../../tools/lidar_study/results/testfahrten.md#3-cm-sind-3-cm)).
+
 **The robot turns around its wheel axle, 9 cm ahead of its centre.** Its rear swings out up to 9 cm
 beyond the side of the base, away from the direction of the turn. `left` and `right` in `l2/arms_free`
 cover that too. Turning on the spot is free from about 15 cm beside the base; closer, it stops in time.
@@ -71,7 +75,8 @@ cover that too. Turning on the spot is free from about 15 cm beside the base; cl
 - **What an arm hides is not forgotten.** Beside a hanging arm the L2 sees nothing. The edge of a board, a clothes horse, or a shelf that
   the robot has driven past is remembered there, and it does not turn against it: for a minute while it drives, for up to 5 min while
   it stands. Until 2026-12-29 it forgot such an edge bit by bit when it drove past slowly, and after a minute of standing, too
-  ([decision](../../docs/decisions/2026-12-29-edges-beside-the-arms.md)).
+  ([decision](../../docs/decisions/2026-12-29-edges-beside-the-arms.md)). Where such an edge ends, it keeps the outermost view, so the
+  corner of a plate stays known while the arm hides more and more of it: 94 drives close past edges, then turning, came no nearer than 2.9 cm.
 - **What is remembered stays where it is, also when the wheels are wrong.** They count too much on a threshold and nothing when it turns the
   robot. Each scan of the small LiDAR is laid on an earlier one and puts them right ([`footing.py`](homemy_l2/footing.py),
   [decision](../../docs/decisions/2026-12-30-remembered-where-it-is.md)). What was seen beside an arm 15 s before used to lie more than 3 cm
