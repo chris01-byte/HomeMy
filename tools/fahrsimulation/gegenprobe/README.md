@@ -55,6 +55,8 @@ Gut genug ist die Software, wenn
 
 Fahrten, bei denen der Prüfrechner nicht mitkam (mehr als 10 verspätete Daten je Minute), zählen nicht und werden wiederholt; eine Berührung
 zählt immer. Aufträge in den Raum, in dem er schon am Ziel steht, zählen nicht.
+Seit dem 30.12.2026 verlässt eine Wohnung einen Rechner, der dafür bekannt ist, sofort und fährt nach allen anderen auf dem, der dann kommt
+(`<Wohnung>-again` im Ablauf `homes-from-others.yml`).
 
 Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der den Prüfstand auf Schönfärberei absuchen sollte. Umriss und
 Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
