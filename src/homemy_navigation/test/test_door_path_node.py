@@ -950,6 +950,39 @@ def test_where_no_way_begins_it_first_goes_to_a_place_where_it_can_turn_round(no
     assert node.doors.way is not out.way and len(node.doors.left_from) == 1
 
 
+def test_without_any_way_it_does_not_stay_in_a_narrow_place(node, monkeypatch):
+    """Between a chest and the wall it had found out that the door behind them is shut. There it stood, for the next order as well (home w5_4)."""
+
+    clock, y, planner = [100.0], DOOR_Y + OFF, Planner(finds=False)
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map = grid(0.35)
+
+    def there(x):
+        stand(node, x, y)
+        node.scan = scan(node, x, y, 0.345)
+
+    there(1.80)
+    ask(node, planned())
+    node.doors.given_up = node.doors.shut = [((5.0, 5.0), (5.0, 6.0))]
+    node.goal = (-3.0, 0.0)                                                 # that of ``no_way_from_here``
+    assert no_way_from_here(node, planner) == (False, ComputePathToPose.Result.NO_VALID_PATH)          # perhaps somebody only passes
+    clock[0] += 7.0
+    there(1.80)
+    goal = Goal(Path())
+    goal.request = ComputePathToPose.Goal(planner_id="Centred")
+    goal.request.goal.header.frame_id, goal.request.goal.pose.position.x = "map", -3.0
+    path = asyncio.run(node._plan_from_behind(goal)).path
+    out = node.leaves_on
+    assert goal.done and path.header.frame_id == "map" and len(path.poses) == len(out.way) > 5
+    end = path.poses[-1].pose.position
+    assert (end.x, end.y) == pytest.approx(out.way[-1, :2]) and end.x > 2.15                           # through the door, where there is room
+    ask(node, path)
+    assert node.doors.way is out.way and node.doors.given_up and node.goal == (-3.0, 0.0)              # it is still on the way to the same goal
+    node.doors.left_from *= 2
+    there(1.80)
+    assert no_way_from_here(node, planner) == (False, ComputePathToPose.Result.NO_VALID_PATH)          # twice, not for ever
+
+
 def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch):
     clock, y = [100.0], DOOR_Y + OFF
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])

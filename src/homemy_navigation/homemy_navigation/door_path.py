@@ -931,6 +931,7 @@ def not_reached(door: Door, out: dict, obstacles: np.ndarray, limits: Limits, de
 
 # m from the front of the wall: there the way past a handle ends in front of it and begins behind it; so long it is at most.
 HOLDS_AFTER = 4                         # answers, a good second apart: so long it was told to turn, and did not
+GENTLE = 0.065                          # m: with less room beside it, it comes back to its way only as fast as the motion gate lets it
 STEERS_AT = 0.14                        # m: so far ahead the controller for doors looks (nav2.yaml, Through)
 BENDS_FROM = 0.03                       # rad to the point there: a radius of 2 m and more, with which the governor of the L2 goes straight on
 HARDLY = math.radians(3.5)              # with its casters at a threshold a path may ask for no more than that: 0.04 rad/s at 5 cm/s. With twice as much
@@ -1599,18 +1600,19 @@ def on_the_floor(robot, limits: Limits = Limits()) -> Spot:
     return Spot(None, FLOOR, tuple(map(float, robot)), most=limits.back)
 
 
-def driven(path: np.ndarray, robot, far: float, ahead: float = 0.14) -> np.ndarray:
+def driven(path: np.ndarray, robot, far: float, ahead: float = 0.14, as_it_begins: bool = False) -> np.ndarray:
     """Where the robot gets on this path in the next ``far`` m, one pose per centimetre: the controller Through (config/nav2.yaml) steers for the
-    point 14 cm ahead."""
+    point 14 cm ahead. as_it_begins: with its first bend all the way, as the motion gate sees it, which knows no path, only the present command."""
 
-    (x, y, yaw), poses = map(float, robot[:3]), []
+    (x, y, yaw), poses, bend = map(float, robot[:3]), [], None
     fine = resample(path[: int((far + ahead) / 0.02) + 2], 0.01)
     for _ in range(round(far / 0.01)):
         to = fine - (x, y)
         away = np.hypot(to[:, 0], to[:, 1])
         on = int(away.argmin())
         to = to[on + int((away[on:] >= ahead).argmax()) if (away[on:] >= ahead).any() else -1]
-        bend = 2.0 * (to[1] * math.cos(yaw) - to[0] * math.sin(yaw)) / max(float(to @ to), 1e-6)
+        if bend is None or not as_it_begins:
+            bend = 2.0 * (to[1] * math.cos(yaw) - to[0] * math.sin(yaw)) / max(float(to @ to), 1e-6)
         yaw += 0.01 * bend
         x, y = x + 0.01 * math.cos(yaw), y + 0.01 * math.sin(yaw)
         poses.append((x, y, yaw))
@@ -3368,11 +3370,13 @@ class DoorPath:
         with 0.03 rad/s. So one arm swung out, by 4 mm in the second for which the motion gate looks ahead, and the gate held the robot for 8 s until
         it went back (home w4_4, whole software, 2026-12-29). Always taking half a metre for it was too gentle: that began anew with every answer, and
         in a lane beside a clothes horse the robot stayed 8 mm beside its way until something held it (home w5_4, 2026-12-30). So it takes the
-        quickest of several ways back on which the gate keeps its room, or else the one with the most. pose: the one of its way beside which it is.
+        quickest of several ways back on which the gate keeps its room, or else the one with the most. Up to ``GENTLE`` of room, for the gate looks a
+        second ahead: with 4.9 cm on each side of a hall the first bend of its way, 5 mm and 3 degrees that only came from rounding, made 0.09 rad/s, and
+        the gate held it for 13 to 50 s (home w1_4, 2026-12-30). pose: the one of its way beside which it is.
         until: m to where it has to turn."""
 
         here = np.array([robot[:3]], dtype=float)
-        if self.things is None or len(path) < 3 or (now := self.things[0].parts(here).min()) > KEEPS + 0.003:
+        if self.things is None or len(path) < 3 or (now := self.things[0].parts(here).min()) > GENTLE:
             return path
         c, s = math.cos(pose[2]), math.sin(pose[2])
         x, y = robot[0] - pose[0], robot[1] - pose[1]
@@ -3386,7 +3390,7 @@ class DoorPath:
             u = np.clip(((path - pose[:2]) @ (c, s) - along) / reach, 0.0, 1.0)
             aside = across * (1.0 - u * u * (3.0 - 2.0 * u)) + math.tan(askew) * reach * u * (1.0 - u) ** 2
             back = path + aside[:, None] * (-s, c)
-            room = float(self.things[0].parts(driven(back, robot, 0.06)).min())
+            room = float(self.things[0].parts(np.vstack([driven(back, robot, 0.06), driven(back, robot, 0.06, as_it_begins=True)])).min())
             if room > best[0]:
                 best = room, back
             if room >= min(now, LETS_PASS) - 0.0005:

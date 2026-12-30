@@ -60,6 +60,7 @@ ASKEW, FELT_ASKEW = 400, 5000           # and so much more a step costs there, i
                                         # turns between the console and the door (home w6_3): the one is as good as no way
 NEARLY_SQUARE = math.radians(7.0)       # so far from it still counts as square
 AS_BEFORE = 0.010                       # m less room than when it was found, and a way stays: noise alone does not end it
+MOVES_OVER_IN = 0.45, 0.25, 0.12, 0.01  # m of its way: so long it takes to come into the middle of a narrow place, or less where that is too late
 STAGE = math.radians(15.0)              # a turn on the spot by more than that is one of its own, less belongs to a curve
 HELD_NEAR, HELD_ROUND = 3, 2            # cells and directions around the robot in which it cannot begin to turn, if it has just not got round there
 OPEN = 0.045                            # m free all round, however the robot turns: whoever plans finds ways that begin there
@@ -548,11 +549,13 @@ def _dead_end(way: Way, sills: tuple, things: Things, ground: Ground, goals: np.
     return False
 
 
-def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
+def in_the_middle(way: np.ndarray, things: Things, enough: float = TIGHT) -> np.ndarray:
     """The same way, but where it is narrow in the middle, to a millimetre or two.
 
     The search knows places one centimetre apart. In a door of 70 cm its way had 3.3 cm on one side and 4.7 on the other. A little noise, and the motion
-    gate held the robot there (home w4_4, whole software, 2026-12-29). Where the robot stands now the way stays."""
+    gate held the robot there (home w4_4, whole software, 2026-12-29). Where the robot stands now the way stays, and it moves over gently: in a hall
+    it was led 2 cm aside within 10 cm, so sharply that the motion gate held it for up to 50 s, with 4.9 cm on each side (home w1_4, 2026-12-30). As
+    gently as leaves ``enough`` free."""
 
     aside = np.arange(-4, 5) * 0.002
     normal = np.stack([-np.sin(way[:, 2]), np.cos(way[:, 2])], axis=1)
@@ -565,8 +568,13 @@ def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
         return way
     best = np.where(narrow, aside[(room - 0.02 * np.abs(aside)[:, None]).argmax(axis=0)], 0.0)
     best = np.where(narrow, np.convolve(best, np.ones(3), "same") / np.maximum(np.convolve(narrow, np.ones(3), "same"), 1.0), 0.0)
-    middle = way.copy()
-    middle[:, :2] += best[:, None] * normal
+    run = np.r_[0.0, np.cumsum(np.hypot(*np.diff(way[:, :2], axis=0).T))]
+    for over in MOVES_OVER_IN:
+        begun = np.clip((run - 0.05) / over, 0.0, 1.0)
+        middle = way.copy()
+        middle[:, :2] += (best * begun * begun * (3.0 - 2.0 * begun))[:, None] * normal
+        if things.parts(middle[away >= NEAR]).min(initial=1.0) >= enough:
+            break
     return middle if things.parts(middle[narrow]).min() >= room[4][narrow].min() else way
 
 
@@ -624,7 +632,7 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
             found, back = further, float(run[len(run) - len(starts) + further.begins])
     way, beside = None, 0.0
     if found is not None:                               # in the middle to the millimetre, and then measured exactly
-        way = in_the_middle(found.poses, things)
+        way = in_the_middle(found.poses, things, tight)
         beside = things.parts(way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) >= NEAR]).min(initial=1.0)
     if beside < tight - 0.001:
         # A path with a little less room than usual led into a door at a slant, and nobody looked for a better way until the robot stood at the post
@@ -656,7 +664,7 @@ def to_an_open_place(robot, points: np.ndarray, hands: bool = False, tight: floa
         if found is None or found.costs >= FELT_ASKEW and _dead_end(found, sills, Things(near, hands), ground, found.poses[-1:], tight):
             continue
         things = Things(near, hands)
-        way = in_the_middle(found.poses, things)
+        way = in_the_middle(found.poses, things, tight)
         beside = things.parts(way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) >= NEAR]).min(initial=1.0)
         if beside >= tight - 0.001:
             return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight)

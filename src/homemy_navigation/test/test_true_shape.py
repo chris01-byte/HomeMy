@@ -781,3 +781,31 @@ def test_where_it_did_not_get_round_the_search_begins_otherwise():
     assert first[()][2] > 0.0 and math.hypot(*first[()][:2]) < 0.02                     # to the left on the spot
     assert first[(1,)][2] < 0.0 or math.hypot(*first[(1,)][:2]) > 0.02
     assert math.hypot(*first[(1, -1)][:2]) > 0.02                                       # to neither side: first a little straight on
+
+
+@pytest.mark.parametrize("aside, askew", [(0.005, 3.0), (-0.005, -3.0), (0.004, 0.0)])
+def test_in_a_hall_its_way_begins_so_gently_that_the_motion_gate_lets_it_go(aside, askew):
+    """With 4.9 cm on each side the first bend, only from rounding, made 0.09 rad/s, and the gate held it for 13 to 50 s (home w1_4, 2026-12-30)."""
+
+    hall = np.vstack([wall((-1.5, 0.359), (3.0, 0.359)), wall((-1.5, -0.359), (3.0, -0.359))])
+    doors, robot = DoorPath(np.empty((0, 2)), 0.015), (0.0, 0.0, 0.0)
+    doors.things, turn = (Things(hall, False), robot), math.radians(askew)
+    way = np.array([(0.0, aside, turn)])                                                # where its way has it, a little beside where it is
+    path = resample([(0.0, aside), (0.10, aside + 0.10 * math.tan(turn)), (0.4, 0.0), (2.0, 0.0)], 0.05)
+    seen = lambda told: 100 * doors.things[0].parts(door_path.driven(told, robot, 0.05, as_it_begins=True)).min()                     # noqa: E731
+    told = doors._gently(path, robot, way[0], None)
+    assert seen(told) >= min(seen(path), 100 * door_path.LETS_PASS) - 0.05 and seen(told) >= 3.4, (seen(path), seen(told))
+    assert np.allclose(told[-1], path[-1])
+
+
+def test_in_a_hall_its_own_way_moves_over_to_the_middle_gently():
+    """2 cm beside the middle of a hall it was led there within 10 cm. That bend was too sharp for the motion gate (home w1_4, 2026-12-30)."""
+
+    robot, hall = (0.0, 0.0, 0.0), np.vstack([wall((-1.5, 0.379), (0.8, 0.379)), wall((-1.5, -0.339), (0.8, -0.339))])             # its middle 2 cm to the left
+    ahead = way_through(robot, resample([(0.0, 0.0), (2.0, 0.02)], 0.05), hall, wanted=0.05)
+    assert ahead.way is not None
+    told, things = resample(ahead.way[:, :2], 0.05), Things(hall)
+    seen = things.parts(door_path.driven(told, robot, 0.05, as_it_begins=True)).min()
+    assert seen > things.parts(np.array([robot])).min() - 0.006
+    there = ahead.way[(ahead.way[:, 0] > 0.50) & (ahead.way[:, 0] < 0.70)]
+    assert len(there) and np.abs(there[:, 1] - 0.02).max() < 0.013                       # it moves over by 8 mm at most

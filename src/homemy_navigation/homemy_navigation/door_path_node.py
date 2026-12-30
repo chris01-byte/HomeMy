@@ -69,6 +69,7 @@ COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of
 OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
 DRIVE_IS_OVER = 20.0        # s without a question for a path or for a way from further back
 GIVES_UP_AFTER = 4          # times gone back at one place, on the way to one goal
+STEPS_OUT_AFTER = 6.0       # s without a way: perhaps somebody only passes, and the localization has looked twice
 LEAVES_AFTER = 10.0         # s: by then it would have gone back, if it could (Limits.stuck_after, wedged_for)
 # The outline for Nav2, m from the axle, left side from the front to the rear: as in config/nav2.yaml while both arms hang, and the hull with
 # a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
@@ -297,7 +298,8 @@ class DoorPathNode(Node):
         self.began, self.first_look = self.get_clock().now(), Duration(seconds=float(value("first_look_s")))
         self.told, self.plan = "", "keep"
         self.shorter_way, self.waits_for_shorter = ShorterWay(), False
-        self.leaves_on = None                           # a way out of here: from its end the planner has found one to the goal
+        self.leaves_on = None                           # a way out of here: from its end the planner has found one to the goal, or ...
+        self.only_out: Optional[tuple] = None           # ... there is none, and it only leaves the narrow place where it stands: (x, y) of its end
         self.goal, self.backs = None, []                # where it is to go, and the places from which it has gone back on its way there
         self.told_by_wheels: deque = deque(maxlen=100)  # (time, x, y, yaw) of the odometry, two seconds of it
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
@@ -584,7 +586,8 @@ class DoorPathNode(Node):
         robot = self._put_right(frame)
         points = self._points()
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
-        self._on_the_way_to(tuple(map(float, planned[-1])))
+        if self.only_out is None or math.dist(planned[-1], self.only_out) > 0.02:
+            self._on_the_way_to(tuple(map(float, planned[-1])))
         self.waits_for_shorter = not self.way_back.going and self.shorter_way.waits(planned, robot, self._seconds(), self.doors.shut)
         if self.waits_for_shorter:
             self.plan, self.way_back.asked_at = "anew", self._seconds()         # it is the same drive when it goes on
@@ -818,7 +821,7 @@ class DoorPathNode(Node):
         if now - self.no_way_at > 30.0:
             self.no_way_since = now
         self.no_way_at = now
-        result, self.too_close = ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH), False
+        result, self.too_close, out = ComputePathToPose.Result(error_code=ComputePathToPose.Result.NO_VALID_PATH), False, None
         for find, where in ((self._further_back, "from further back, where it has come from"), (self._outside, "from the next place where it can turn round")):
             try:
                 start, out = find(request.goal.header.frame_id, now - self.no_way_since)
@@ -836,6 +839,16 @@ class DoorPathNode(Node):
                     self.leaves_on = out
                     goal_handle.succeed()
                     return answer.result
+        if out is not None and now - self.no_way_since >= STEPS_OUT_AFTER:
+            # No way at all, and it stands where it cannot even turn round. In a gap beside a chest it had found out that the door behind it is shut, and
+            # stayed there, 5 degrees askew: for the next order as well (home w5_4, whole software, 2026-12-30). So first out of there.
+            self.get_logger().info("No way to there. It stands in a narrow place, and first goes out of it.")
+            self.leaves_on, self.only_out = out, tuple(map(float, out.way[-1, :2]))
+            result.path = Path(header=Header(frame_id=request.goal.header.frame_id, stamp=self.get_clock().now().to_msg()),
+                               poses=[self._stamped(request.goal.header.frame_id, pose) for pose in out.way])
+            result.error_code = ComputePathToPose.Result.NONE
+            goal_handle.succeed()
+            return result
         if self.too_close:                              # only a person can help it out of there
             self.told = ""                              # every mission must hear it
             self._say(dict(doors=[], low_thing=None, reason="", waiting="too close", controller=FOLLOW, asks_for_another_path=False))

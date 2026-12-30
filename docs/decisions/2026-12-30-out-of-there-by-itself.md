@@ -23,6 +23,10 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 6. **It learns from standing** (`DoorPath.held`). Told to turn or to bend to one side for 4 answers, and it stands as it did although nothing is in front of it: then something holds it to that side, whatever that is. Its next way does not begin with that. The same place, 6 cm and 9 degrees around, counts for 20 answers. Not while it waits for data, and not while somebody stands in front of it.
 7. **Four times at one place, then that place is given up for this goal** (`DoorPath.gives_up`). A line across it closes it for whoever plans, so another way is found, or the order ends with "no free way". For another goal, or 20 s after the drive, it is open again. Before, a pause of 3 s was enough to count from the beginning, and it went back up to 9 times.
 
+8. **"No way" is not said from inside a narrow place.** If there is no way to the goal at all for 6 s and the robot stands where it cannot turn round, it first goes to the next open place, and the order ends there. Else it blocks itself for the next order. `plan_from_behind` then answers with the way out alone.
+
+9. **Its own ways begin gently.** In a hall with 4.9 cm on each side the robot stood for 13 to 50 s. The recorded chain of commands showed the motion gate, not the L2: its way led it 2 cm aside, into the middle, within the first 10 cm. That made 0.09 rad/s, and an arm would have come closer than 3 cm. Now it takes up to 45 cm of way for that (`in_the_middle`), and with less than 6.5 cm of room it comes back to its way only as fast as the gate lets it (`_gently`; before, below 4.3 cm), counted the way the gate counts: with the first bend held for a second. It now sets off after 4 s.
+
 The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four instead of three times at one place is a number of this session, taken from the table below.
 
 ## Evidence
@@ -39,12 +43,13 @@ Whole software, places where robots had stood for good on GitHub:
 | --- | --- | --- |
 | w1_6, out of the bedroom into the living room, the shorter way closes for a moment | not in 420 s, or in 247 s with the change of the map alone | arrived in 160 s after 6.8 m, 5 cm to the nearest thing |
 | w5_4 with a mug, past a door handle 2 cm beside the arm | stood there, for this order and two more | passes at the first attempt |
+| w1_4 with a mug, begun in a hall 70 cm wide between a chest and the wall, to be turned back | stood there, for two orders | after 10 s 0.6 m on to where it can turn, arrived in 139 s after 5.4 m |
 | w5_4, to a room whose door is shut, through a gap of 70 cm beside a chest | 420 s, stands in the gap | through the gap at the second attempt, "no free way" after 297 s |
-| w5_4, from there back out of the dead end | not | **not:** it stands 5 degrees askew with 3.4 cm on each side. With 3 cm of protection it may neither turn nor go on nor back |
+| w5_4, from there back out of the dead end | not | **not:** it stands 5 degrees askew with 3.4 cm on each side, and may neither turn nor go on nor back |
 
-The last line is what 3 cm between furniture mean in a gap of 70 cm: the robot gets in, straight, and not out again. No rule of the way search can change that.
+The last line shows the limit. In a gap of 70 cm the robot gets in, straight, and not out again. Two rules hold it there: the motion gate with its 3 cm, and the governor of the L2, which lets it not turn by a single degree there, because the arms would need room for 18 degrees more. Tried with 1 cm instead of 3 (`own_way_side_margin_m:=0.01`, simulation only): it stands in the same place, 3 degrees askew. So less protection alone does not help there; it has to stay straight, or the L2 has to allow small corrections at creeping speed.
 
-759 navigation tests and 156 tests of the mission manager pass.
+766 navigation tests and 156 tests of the mission manager pass. Of our own homes the five hardest, calculated: 36 of 36 ways, 1.7 cm at the closest, in a measured door.
 
 ## Risks and Rollback
 

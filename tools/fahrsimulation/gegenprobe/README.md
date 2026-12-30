@@ -65,23 +65,27 @@ Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fr
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
 
-| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 |
-|---|---|---|---|---|
-| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 |
-| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 |
-| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 |
-| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 |
-| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) |
-| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 |
-| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 |
-| Berührungen | 3 | 2 | 0 | 1 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f |
+|---|---|---|---|---|---|
+| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 |
+| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 |
+| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 |
+| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) |
+| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 |
+| Berührungen | 3 | 2 | 0 | 1 | 0 |
 
-Zwischen den letzten beiden Durchgängen liegt weniger, als die Prozente sagen: Roh kamen 273 und 275 von 435 Aufträgen an. In 36419c50 fielen doppelt so
+Zwischen 19f7f5b0 und 36419c50 liegt weniger, als die Prozente sagen: Roh kamen 273 und 275 von 435 Aufträgen an. In 36419c50 fielen doppelt so
 viele heraus, weil der Prüfrechner nicht mitkam. Woran das lag und was daraus wurde: `docs/decisions/2026-12-30-a-straight-run-into-tight-gaps.md`.
 
 **Wie viel Platz an der engsten Stelle ist, entscheidet fast alles.** Satz A, 36419c50, die 17 schwersten Wohnungen, Platz neben dem Umriss auf dem
 besten Weg: ab 6,5 cm kamen 76 von 79 Aufträgen an, bei 4,5 bis 6,5 cm 39 von 58, bei 3,5 bis 4,5 cm 10 von 24, bei 3 bis 3,5 cm keiner von 10. Die
-Bewegungsfreigabe will 3 cm. Bei 3,2 cm lässt sie jedes zweite Laserbild durch.
+Bewegungsfreigabe will 3 cm. Bei 3,2 cm lässt sie jedes zweite Laserbild durch. Mit 4eae2c4f, elf Wohnungen: ab 6,5 cm 65 von 67, bei 4,5 bis 6,5 cm
+36 von 43, bei 3,5 bis 4,5 cm 5 von 9, bei 3 bis 3,5 cm einer von 5.
+
+**In 4eae2c4f stand er 34-mal am Ende eines Auftrags fest,** und ein Mensch hätte ihn holen müssen. Meist führte ein Weg heraus, den er nicht suchte. Zahlen
+und was daraus wurde: `docs/decisions/2026-12-30-out-of-there-by-itself.md`.
 
 **Seit dem 30.12.2026 zählt der Kreisel mit** (`fahren.py`), wie am fertig eingerichteten Roboter. In den Durchgängen davor drehten Türschwellen ihn 43-mal
 um mehr als 8 Grad, ohne dass die Räder es merkten. Eine dieser Drehungen führte zu der Berührung.
