@@ -1802,6 +1802,8 @@ TURNS_FROM = 0.10                       # rad: a smaller turn at the beginning b
 TURNS_ROUND = 1.2                       # rad: with a longer turn the controller might take the other way round, so it is told in pieces
 SAME_EDGE = 0.04                        # m: the position moves by up to 3 cm. The end of a handle stands out further than that
 RATHER_ON = 0.10                        # m: with less than that left of its way back, it does not try a second time what has not helped
+BESIDE_ITS_TRACK = 0.08     # m: having gone back a little askew it stands so far beside the way it had come, and still knows it. With 4 cm it had lost its whole way
+#                             in 15 of 78 places where it stood for good (counter-check, round 11). Whether it gets back onto it, _free looks before it goes
 ARMS_BEHIND = 0.15                      # m from the back of a wall to the axle: then its arms have left the door in it
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
 AIMS_FROM, AIMS_AT = 0.04, 0.05         # rad: from here on it turns onto its path on the spot, if the bend onto it has no room; and rad/s (Aim in nav2.yaml)
@@ -1891,8 +1893,8 @@ class WayBack:
             self.rolled += max(0.0, back)
             self.told_right = max(0.0, self.told_right - back)
         self.wheels.append((now, x, y, yaw))
-        if len(self.wheels) > 400:
-            del self.wheels[:200]
+        if len(self.wheels) > 4000:             # it turns to and fro in a tight place for minutes, and must not forget how it got in
+            del self.wheels[:2000]
 
     def _moved(self, now: float, seconds: float) -> bool:
         """Did the wheels get anywhere in the last seconds?"""
@@ -2224,10 +2226,10 @@ class WayBack:
                 ahead, aside = (x - pose[0]) * math.cos(pose[2]) + (y - pose[1]) * math.sin(pose[2]), math.dist((x, y), pose[:2])
                 beside = abs((y - pose[1]) * math.cos(pose[2]) - (x - pose[0]) * math.sin(pose[2]))
                 along = abs(math.remainder(yaw - pose[2], 2.0 * math.pi)) < 0.8 or aside <= self.limits.back
-                if ahead < -0.004 and aside <= self.furthest and along and (len(way) == 1 or beside < 0.04):
+                if ahead < -0.004 and aside <= self.furthest and along and (len(way) == 1 or beside < BESIDE_ITS_TRACK):
                     already, again = max(already, -ahead) if len(way) == 1 else already, True      # there it has just been, and gone back
                     continue
-                if aside > 0.10 or aside > 0.004 and ahead < 0.7 * aside and not (again and beside < 0.04):
+                if aside > 0.10 or aside > 0.004 and ahead < 0.7 * aside and not (again and beside < BESIDE_ITS_TRACK):
                     break                               # it was pushed, or came backwards
                 again = False
                 run += aside

@@ -1405,6 +1405,45 @@ def test_from_a_turn_on_the_spot_it_goes_back_as_long_as_it_comes_nearer_to_its_
     assert (math.dist(there[:2], robot.true[:2]) > 0.17) is comes_back and (comes_back or seconds <= 2)          # 30 cm at most
 
 
+def test_turning_to_and_fro_in_a_tight_place_it_does_not_forget_how_it_got_in():
+    """Its memory held 400 steps, and turning by 23 degrees fills it with 20 of them. After two minutes of trying it knew no way back any more, and stood there
+    for good (home w5_4, a hall beside a clothes horse, whole software, GitHub, 2026-12-30)."""
+
+    way, now = WayBack(Limits(back_to_turn=1.5)), 0.0
+
+    def moves(x, yaw):
+        nonlocal now
+        now += 0.2
+        way.drive(now, x, 0.0, yaw)
+
+    for x in np.arange(0.0, 2.0, 0.01):
+        moves(x, 0.0)
+    for _ in range(20):
+        for yaw in (*np.arange(0.0, 0.4, 0.025), *np.arange(0.4, -0.4, -0.025), *np.arange(-0.4, 0.01, 0.025)):
+            moves(1.99, yaw)
+    came, already = way._driven_there((0.0, 0.0, 0.0))
+    assert already == 0.0 and came[0][1] == pytest.approx(1.99 - 1.6, abs=0.04) and came[-1][1] == pytest.approx(1.99)
+    assert way.further_back((0.0, 0.0, 0.0))[0] == pytest.approx(1.99 - 0.30, abs=0.04)
+
+
+@pytest.mark.parametrize("back, knows", [(0.08, True), (0.12, False)])
+def test_a_little_beside_its_way_it_still_knows_it(back, knows):
+    """It had turned by 50 degrees and gone back 8 cm like that. Then it stood 6 cm beside the way it had come, and knew none any more: from 4 cm on it
+    was lost. At 9 cm it is (home w3_6 and others, whole software, GitHub, 2026-12-30)."""
+
+    way, now, x, y = WayBack(Limits(back_to_turn=1.5)), 0.0, 0.0, 0.0
+    for speed, turn, times in ((0.01, 0.0, 200), (0.0, -0.025, 35), (-0.01, 0.0, round(100 * back))):
+        for _ in range(times):
+            now += 0.2
+            yaw = way.wheels[-1][3] + turn if way.wheels else 0.0
+            x, y = x + speed * math.cos(yaw), y + speed * math.sin(yaw)
+            way.drive(now, x, y, yaw)
+    assert abs(y) == pytest.approx(back * math.sin(0.875), abs=0.002)
+    came, already = way._driven_there((0.0, 0.0, 0.0))
+    long = sum(math.dist(a[1:3], b[1:3]) for a, b in zip(came, came[1:]))
+    assert already == pytest.approx(back, abs=0.02) and (long > 1.3) is knows and (knows or long < 0.02)
+
+
 @pytest.mark.parametrize("held", [False, True])
 def test_turned_round_at_the_end_of_its_way_it_first_takes_that_turn_back(held):
     """It had come along a sofa and turned round at the end, by 145 degrees. Its way lay ahead of it then, so it could not go back on it, tried
