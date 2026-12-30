@@ -1,5 +1,5 @@
 {
- "warum": "Versuch, erste Hälfte: die 14 Wohnungen mit den engsten Stellen, auf eigenen Wegen zwischen Möbeln mit 1 cm Schutzabstand neben den Armen statt 3 cm. Der nächste Stand fährt dieselben Wohnungen mit derselben Software und 3 cm. Ausgeliefert bleibt 3 cm, das entscheidet der Projektinhaber. Neu gegenüber 6a885e9e: Einen Durchgang, den er am Ende doch brauchte, lässt er nicht noch einmal liegen, und Türen ab 72 cm nimmt er gleich.",
+ "warum": "Versuch, zweite Hälfte: dieselben 14 Wohnungen und dieselbe Software wie ad1ae3c2, aber mit den 3 cm Schutzabstand, die ausgeliefert werden.",
  "satz": "satz_a",
  "wohnungen": [
   "w1_2",
@@ -17,6 +17,5 @@
   "w6_4",
   "w6_6"
  ],
- "arten": "haengend,tragend",
- "startwerte": "own_way_side_margin_m:=0.01"
+ "arten": "haengend,tragend"
 }
