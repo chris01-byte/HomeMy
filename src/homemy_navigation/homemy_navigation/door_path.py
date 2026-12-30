@@ -340,6 +340,76 @@ def doors_on(path, walls: np.ndarray, half_cell: float, limits: Limits = Limits(
     return [d for d in found if d.width < limits.wide or not any(askew_to(d, other, limits) for other in found if other is not d)]
 
 
+def joins_two_rooms(door: Door, rooms: List[np.ndarray]) -> Optional[bool]:
+    """Does this narrow place lead from one room into another, as they are drawn on the map (homemy_room_manager)? None: on one side there is none.
+
+    Only for doors has the owner allowed less than 3 cm (2026-12-23). Between a pile of books and boxes, in the middle of a room, an arm had passed the
+    books at 1 cm (home w6_6, whole software, 2026-12-30). Of 129 narrow places in 18 homes that others had designed, this tells all 81 doors, and one
+    of the 48 gaps between furniture, 0.99 m wide, it takes for one. With every corner of the rooms drawn up to 30 cm off it knows 99 of 100 doors."""
+
+    sides = [{k for k, room in enumerate(rooms) if _inside(room, door.world(along))} for along in (-0.45, 0.55)]
+    return not sides[0] & sides[1] if all(sides) else None
+
+
+def _inside(outline: np.ndarray, point: np.ndarray) -> bool:
+    a, b = np.asarray(outline, dtype=float), np.roll(outline, -1, axis=0)
+    crosses = (a[:, 1] > point[1]) != (b[:, 1] > point[1])
+    a, b = a[crosses], b[crosses]
+    return bool((point[0] < (b[:, 0] - a[:, 0]) * (point[1] - a[:, 1]) / (b[:, 1] - a[:, 1]) + a[:, 0]).sum() % 2)
+
+
+def in_a_wall(door: Door, walls: np.ndarray, floor: Optional[Floor]) -> bool:
+    """The same from the map alone, where a room is not drawn. A wall is thin, and it goes on beside the door.
+
+    One of these is enough, on either side, for furniture stands beside many a door: the post is at most 25 cm deep, and at least 30 cm of wall follow on
+    it; or on 15 cm of that wall there is free floor in front of it and behind it. In the same 129 places it finds 73 of the 81 doors and takes 5 of the 48
+    gaps between furniture for one. floor: None: nobody knows, then it is one."""
+
+    if floor is None:
+        return True
+    q = door.local(walls)
+    q = q[(np.abs(q[:, 0]) < 1.3) & (np.abs(q[:, 1]) < 1.6)]
+
+    def piece(at: np.ndarray, there: float) -> Optional[tuple]:
+        """(from, to) of what stands there without a gap."""
+
+        at = np.sort(at)
+        found = min(((run[0], run[-1]) for run in np.split(at, np.flatnonzero(np.diff(at) > 0.11) + 1) if len(run)),
+                    key=lambda run: max(run[0] - there, there - run[1], 0.0), default=None)
+        return found if found is not None and max(found[0] - there, there - found[1], 0.0) < 0.20 else None
+
+    def is_free(across: float) -> np.ndarray:
+        """Along this line through the wall, and at least 10 cm of it: a single free cell in a cupboard is none."""
+
+        i = np.floor((door.world(along, np.full(len(along), across)).T - floor.origin) / floor.cell).astype(int)
+        on, free = ((i >= 0) & (i < floor.free.shape)).all(axis=1), np.zeros(len(along), dtype=bool)
+        free[on] = floor.free[i[on, 0], i[on, 1]]
+        for run in np.split(np.arange(len(along)), np.flatnonzero(free[1:] != free[:-1]) + 1):
+            if len(run) < 4 and run[0] > 0 and run[-1] < len(along) - 1:
+                free[run] = False
+        return free
+
+    edge, along = door.width / 2, np.arange(-0.60, 0.601, 0.025)
+    middle = np.abs(along - 0.05) < 0.14
+    for side in (1, -1):
+        p = q * (1.0, side)
+        post = piece(p[(p[:, 1] > edge - 0.06) & (p[:, 1] < edge + 0.12), 0], 0.0)
+        beside = piece(p[(np.abs(p[:, 0]) < 0.16) & (p[:, 1] > 0.0), 1], edge + 0.03)
+        if post is not None and beside is not None and post[1] - post[0] <= 0.25 and beside[1] - edge >= 0.30:
+            return True
+        thin = 0
+        for away in np.arange(edge + 0.06, edge + 1.0, 0.05):
+            stands = np.abs(p[np.abs(p[:, 1] - away) < 0.6 * floor.cell, 0][:, None] - along).min(axis=0, initial=1.0) < 0.6 * floor.cell
+            if not stands[middle].any():
+                break                                   # here the wall ends
+            free, there = is_free(side * away), np.flatnonzero(stands & middle)
+            before, behind = np.flatnonzero(free[:there[0]]), np.flatnonzero(free[there[-1]:])
+            thin = thin + 1 if len(before) and len(behind) and along[there[-1] + behind[0]] - along[before[-1]] <= 0.301 else 0
+            if thin >= 3:
+                return True
+    return False
+
+
 def askew_to(gap: Door, other: Door, limits: Limits) -> bool:
     """The next opening is so near and so far beside the axis of this one that nobody goes straight through both.
 
@@ -1542,6 +1612,7 @@ class Passage:
     looked: int = 0                     # so often the L2 has looked through it from in front of it, standing or driving straight
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
     place: Optional[float] = None       # ... so far from the wall, < 0: there it has the most room to turn
+    real: bool = True                   # else it is a gap between furniture, and there the usual 3 cm hold (DoorPath.is_a_door)
 
     def far(self) -> float:
         """How far behind its front the back of the wall is, m: 0.10 as usual, unless the posts were seen to be clearly deeper.
@@ -2384,6 +2455,7 @@ class DoorPath:
         self.given_up: List[tuple] = []                 # and those where it did not get through again and again: they stay closed for this goal (gives_up)
         self.lines: List[tuple] = []                    # the last ones that it has drawn into the map
         self.floor: Optional[Floor] = None              # where the map shows free floor; without it every way is the only one
+        self.rooms: List[np.ndarray] = []               # outlines of the rooms that are drawn on the map (is_a_door)
         self.edges = np.empty((0, 2))                   # what the L2 sees near the robot a little in front of what the scan shows (look_near)
         self.near_views: List[np.ndarray] = []          # the same in the last three clouds: only what two of them show counts
         self.low: List[List[Gap]] = []                  # narrow places that only the L2 shows, each with its last views ...
@@ -2422,6 +2494,19 @@ class DoorPath:
         self.wedged = False                             # nothing leads out of there forwards: only back on its own way
         self.turns_behind: Optional[tuple] = None       # (door, along): it goes on through that one first, to turn round from there on
 
+    def is_a_door(self, gap: Door) -> bool:
+        """Or only a gap between furniture? There the owner has allowed nothing less than 3 cm."""
+
+        joins = joins_two_rooms(gap, self.rooms)
+        return in_a_wall(gap, self.walls, self.floor) if joins is None else joins
+
+    def knows_rooms(self, outlines: List[np.ndarray]) -> None:
+        """The rooms as they are drawn on this map now."""
+
+        self.rooms = outlines
+        for p in self.passages:
+            p.real = self.is_a_door(p.door)
+
     def other_walls(self, walls: np.ndarray) -> None:
         """Something of the map is gone, or back again (gone.py). The robot goes on from where it is: only the doors that it has not measured yet
         are looked for anew on the same path. What the LiDAR has measured stays, whatever the map says, and so does what lies behind."""
@@ -2433,7 +2518,8 @@ class DoorPath:
             return
         known, before = [p for p in self.passages if p.passed or p.seen is not None], self.passages
         ahead = [d for d in doors_on(self.path, self.walls, self.half_cell, self.limits) if apart(d, *(p.door for p in known))]
-        self.passages = known + [next((p for p in before if p.door == d), None) or Passage(d, cell=2 * self.half_cell, out=self._remembered(d)) for d in ahead]
+        self.passages = known + [next((p for p in before if p.door == d), None) or Passage(d, cell=2 * self.half_cell, out=self._remembered(d),
+                                                                                                   real=self.is_a_door(d)) for d in ahead]
         self.passages.sort(key=lambda p: int(np.hypot(*(self.fine - (p.door.x, p.door.y)).T).argmin()))
         self.renew = self.renew or [id(p) for p in self.passages] != [id(p) for p in before]
 
@@ -2471,6 +2557,7 @@ class DoorPath:
                          and math.cos(k.door.yaw - door.yaw) > 0.9), Passage(door))
             self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back, scene=same.scene,
                                          out=same.out or self._remembered(door), wide=same.wide, frame=same.frame,
+                                         real=self.is_a_door(door),
                                          **({} if same.passed else dict(looked=same.looked, careful=same.careful, stuck=same.stuck, tried=same.tried,
                                                                           detour=same.detour))))
         self.behind = [b for b in self.behind if apart(b.seen, *(p.seen for p in self.passages if p.seen is not None))]
@@ -2892,7 +2979,7 @@ class DoorPath:
 
         doors = []
         for p in self.passages:
-            if p.passed or p.seen is None or not p.narrow(self.limits):
+            if p.passed or p.seen is None or not p.narrow(self.limits) or not p.real:
                 continue
             if p.fitted and p.used is not None:
                 doors.append((p.seen, p.used, -self.limits.before, p.after + 0.05))
@@ -3560,6 +3647,8 @@ class DoorPath:
     def _promised(self, p: Passage) -> float:
         """So much room the measured line through this door leaves at its posts and its handles, m."""
 
+        if not p.real:
+            return ENOUGH
         promised = (p.seen or p.door).width / 2 - self.limits.half_width - 0.02
         return min(max(promised, 0.003), 0.003 if p.passes() else 0.02 if p.beside(self.limits) else ENOUGH)
 
@@ -4235,9 +4324,11 @@ class DoorPath:
                                   behind if behind > p.far() + self.limits.arms_behind else None, robot if len(robot) > 2 else None,
                                   p.far() if p.seen is not None else None,
                                   p.used if p.fitted else None, 0.70 if exact else p.reach(),
-                                  0.0 if exact else self.limits.margin - self.limits.side_tight)
+                                  0.0 if exact and p.real else self.limits.margin - self.limits.side_tight)
 
             made = None if why else line(p.bent, obstacles)
+            if made is not None and not p.real and made[3].room(obstacles, self.limits, p.bent, behind - 0.14 if behind > -0.16 else -0.30, p.far(), p.reach()) < TIGHT:
+                made = None                             # no door: the usual 3 cm on both sides, and the noise of the LiDAR
             if made is None and not why and (short := not_reached(door, p.bent, obstacles, self.limits, p.far())):
                 made = line({key: jut for key, jut in p.bent.items() if key not in short},
                             np.vstack([obstacles, jut_points(door, {key: p.bent[key] for key in short})]))

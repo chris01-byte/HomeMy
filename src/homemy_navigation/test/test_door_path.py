@@ -293,6 +293,64 @@ def test_less_room_beside_the_robot_is_enough_only_on_the_measured_line_of_a_nar
         assert doors.side_margin((1.7, 1.0, 0.0)) == margin, width
 
 
+ONE_ROOM = [np.array([(-1.0, -1.5), (6.0, -1.5), (6.0, 3.5), (-1.0, 3.5)])]
+TWO_ROOMS = [np.array([(-1.0, -1.5), (WALL_X - 0.05, -1.5), (WALL_X - 0.05, 3.5), (-1.0, 3.5)]),
+             np.array([(WALL_X + 0.05, -1.5), (6.0, -1.5), (6.0, 3.5), (WALL_X + 0.05, 3.5)])]
+
+
+@pytest.mark.parametrize("width, rooms, margin, leads_through", [
+    (0.68, TWO_ROOMS, 0.005, True), (0.72, TWO_ROOMS, 0.01, True),
+    (0.72, ONE_ROOM, None, True), (0.68, ONE_ROOM, None, False),        # 5 cm on each side are enough, 3 are not
+])
+def test_only_a_place_that_joins_two_rooms_is_a_door_where_less_than_3_cm_are_enough(width, rooms, margin, leads_through):
+    """Between a pile of books and boxes in the middle of a room an arm had passed the books at 1 cm. The owner has allowed that for doors only
+    (home w6_6, whole software, 2026-12-30)."""
+
+    doors, scan = narrow_door(width, width - 0.03)
+    doors.knows_rooms(rooms)
+    doors.set_path(slanted())
+    doors.look((1.0, 0.7), scan)
+    doors.result((1.0, 0.7, 0.0), scan)
+    [place] = doors.passages
+    assert place.real is (rooms is TWO_ROOMS) and place.fitted is leads_through
+    assert doors.side_margin((1.7, 1.0, 0.0)) == margin
+    if leads_through:
+        assert np.abs(between(doors.result((1.0, 0.7, 0.0), scan), Door(WALL_X, 1.0, 0.0, width))[:, 1]).max() < 0.02
+    doors.knows_rooms(TWO_ROOMS)                                        # somebody draws them while it drives
+    assert place.real
+
+
+def test_outside_of_the_drawn_rooms_the_map_tells_a_door_from_a_gap_between_furniture():
+    """A wall is thin, and it goes on beside the door. Piles of books are 55 cm deep, and free floor is on no more than one side of a cupboard."""
+
+    from homemy_navigation.another_way import Floor
+
+    low, cell = np.array([-1.5, -2.0]), 0.05
+    xs, ys = (low[k] + (np.arange(100) + 0.5) * cell for k in (0, 1))
+    x, y = np.meshgrid(xs, ys, indexing="ij")
+
+    def told(*boxes, unknown=()):
+        """is_a_door for the gap at x = 0 between y = -0.36 and 0.36"""
+
+        inside = lambda box: (x > box[0]) & (x < box[1]) & (y > box[2]) & (y < box[3])                   # noqa: E731
+        stands = np.any([inside(box) for box in boxes], axis=0)
+        doors = DoorPath(np.stack([x[stands], y[stands]], axis=1), cell / 2)
+        doors.floor = Floor(~stands & ~np.any([inside(box) for box in unknown] or [np.zeros_like(stands)], axis=0), tuple(low), cell)
+        gap = Door(0.0, 0.0, 0.0, 0.72)
+        assert doors.is_a_door(replace(gap, yaw=math.pi)) is doors.is_a_door(gap)
+        return doors.is_a_door(gap)
+
+    left, right = (0.0, 0.1, 0.36, 2.5), (0.0, 0.1, -2.0, -0.36)
+    leaf = (0.0, 0.9, 0.36, 0.40)
+    assert told(left, right) and told(left, right, leaf)
+    cupboards = (-0.4, 0.0, 0.36, 1.1), (-0.4, 0.0, -1.1, -0.36)         # beside the door, one on each side: the wall goes on behind them
+    assert told(left, right, *cupboards)
+    books = (-0.55, 0.0, 0.36, 0.60), (-0.7, 0.0, 0.60, 2.5), (-0.5, 0.3, -2.0, -0.36)
+    assert not told(*books)
+    shelves = (-0.6, 0.6, 0.36, 0.41), (-0.6, 0.6, -0.41, -0.36)         # two cupboards, of which the LiDAR has seen only the fronts
+    assert not told(*shelves, unknown=((-0.6, 0.6, 0.41, 0.90), (-0.6, 0.6, -0.90, -0.41)))
+
+
 def test_who_waits_beside_a_wall_for_a_door_is_not_stuck_there():
     """It has room to go on and stands all the same, but not because the motion gate holds it: it must not go back (WayBack)."""
 

@@ -689,6 +689,28 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
     assert np.ptp(way[:, 0]) == pytest.approx(0.50, abs=0.07)            # without the 15 cm that the wheels only spun
 
 
+def test_it_knows_the_rooms_of_the_map_that_it_drives_on_and_no_others(node):
+    """A place that joins two rooms is a door (test_door_path.py). homemy_room_manager tells them, latched, as often as anything changes there."""
+
+    room = lambda x0, x1: dict(id="a", name="A", polygon=[dict(x=x, y=y) for x, y in ((x0, -1.5), (x1, -1.5), (x1, 3.5), (x0, 3.5))])      # noqa: E731
+    told = dict(map_ref=dict(width=120, height=100, resolution=0.05000000074505806, origin=dict(position=dict(x=-1.0, y=-1.5, z=0.0), yaw=0.0)),
+                rooms=[room(-1.0, 1.95), room(2.05, 5.0)])
+    say = lambda semantic_map: node._on_rooms(String(data=json.dumps(dict(semantic_map=semantic_map))))       # noqa: E731
+    say(told)                                                           # before there is a map
+    node.map, node.lidar_x = grid(half=0.36), LIDAR_X
+    stand(node, 1.0, DOOR_Y)
+    node.scan = scan(node, 1.0, DOOR_Y, half=0.34)
+    ask(node, planned())
+    assert len(node.doors.rooms) == 2 and [p.real for p in node.doors.passages] == [True]
+    say(dict(told, rooms=[room(-1.0, 5.0)]))                            # one large room: then it is a gap in the middle of it
+    assert [p.real for p in node.doors.passages] == [False]
+    say(dict(told, map_ref=dict(told["map_ref"], width=121)))           # those of another map say nothing
+    assert node.doors.rooms == []
+    for nothing in (None, dict(told, map_ref=None, rooms=[])):          # none are drawn
+        say(nothing)
+        assert node.doors.rooms == [] and node.rooms is None
+
+
 @pytest.mark.parametrize("allowed", [True, False])
 def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monkeypatch, allowed):
     """Owner decision 2026-12-23. The odometry runs on, but the LiDAR sees the same picture. No door is near."""

@@ -240,6 +240,7 @@ class DoorPathNode(Node):
         declare("go_back_to_turn_m", 0.30)      # so far back on its own way, if only there it can turn round again (door_path.Limits.back_to_turn)
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
         declare("real_way_topic", "/homemy/localization/real_way")      # how far the robot has really come, although its wheels slip
+        declare("room_status_topic", "/homemy/room_manager/status_json")      # the rooms on the map: a door joins two of them (homemy_room_manager)
         declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)
         declare("settle_s", 1.0)                # so long after turning the L2's points beside a door are not trusted
         declare("evade_handles", True)          # false: straight on beside a door handle, the stop zones of the L2 hold the robot
@@ -270,6 +271,7 @@ class DoorPathNode(Node):
         self.doors: Optional[DoorPath] = None
         self.create_subscription(OccupancyGrid, str(value("map_topic")), self._on_map, LATCHED)
         self.create_subscription(OccupancyGridUpdate, str(value("map_topic")) + "_updates", self._on_map_update, 1)
+        self.create_subscription(String, str(value("room_status_topic")), self._on_rooms, LATCHED)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(PointCloud2, str(value("l2_topic")), self._on_cloud, qos_profile_sensor_data)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, ALL_OF_THE_WHEELS)
@@ -315,6 +317,7 @@ class DoorPathNode(Node):
         self.shorter_way, self.waits_for_shorter = ShorterWay(), False
         self.leaves_on = None                           # a way out of here: from its end the planner has found one to the goal, or ...
         self.only_out: Optional[tuple] = None           # ... there is none, and it only leaves the narrow place where it stands: (x, y) of its end
+        self.rooms: Optional[tuple] = None              # (which map, outlines of the rooms that are drawn on it)
         self.goal, self.backs = None, []                # where it is to go, and the places from which it has gone back on its way there
         self.spun_at: Optional[tuple] = None            # (since when, last) its wheels have spun and it has not gone back
         self.spun_there: list = []                      # and where it has tried on after that
@@ -342,6 +345,36 @@ class DoorPathNode(Node):
 
         if self.map is None or not the_same_map(self.map, message):
             self.map, self.doors, self.holds, self.update = message, None, None, None
+
+    def _on_rooms(self, message: String) -> None:
+        """The rooms as they are drawn on the map now, each as an outline, and which map that is."""
+
+        try:
+            drawn = json.loads(message.data)["semantic_map"]
+            of, at = drawn["map_ref"], drawn["map_ref"]["origin"]["position"]
+            self.rooms = ((of["width"], of["height"], float(of["resolution"]), float(at["x"]), float(at["y"])),
+                          [np.array([(float(p["x"]), float(p["y"])) for p in room["polygon"]]) for room in drawn["rooms"]])
+        except (ValueError, KeyError, TypeError):
+            self.rooms = None                           # none are drawn yet
+        if self.doors is not None:
+            self.doors.knows_rooms(self._rooms_here())
+
+    def _rooms_here(self) -> list:
+        """Those of another map say nothing about this one."""
+
+        if self.map is None or self.rooms is None:
+            return []
+        info, (width, height, *rest) = self.map.info, self.rooms[0]
+        same = (width, height) == (info.width, info.height) and np.allclose(rest, (info.resolution, info.origin.position.x, info.origin.position.y), atol=0.001)
+        return self.rooms[1] if same else []
+
+    def _begins_anew(self) -> DoorPath:
+        """On this map, as it is now."""
+
+        doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
+        doors.floor = floor_of(self.map, self.update)
+        doors.knows_rooms(self._rooms_here())
+        return doors
 
     def _on_map_update(self, message: OccupancyGridUpdate) -> None:
         """What stood there while the map was made and is gone: beside it there may have been a narrow place that is none any more."""
@@ -650,8 +683,7 @@ class DoorPathNode(Node):
         if self.map is None or self.map.header.frame_id != frame:
             raise LookupError(f"no map in the frame of the path ({frame})")
         if self.doors is None:
-            self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
-            self.doors.floor = floor_of(self.map, self.update)
+            self.doors = self._begins_anew()
         if (self.doors.limits.hands, self.doors.limits.own_way) != (self.hands, self.own_way_margin):
             self.doors.limits = replace(self.doors.limits, hands=self.hands, own_way=self.own_way_margin)
         robot = self._put_right(frame)
@@ -1033,8 +1065,7 @@ class DoorPathNode(Node):
         if self.map is None or self.map.header.frame_id != frame:
             return None, None
         if self.doors is None:
-            self.doors = DoorPath(occupied_points(self.map, self.update), self.map.info.resolution / 2)
-            self.doors.floor = floor_of(self.map, self.update)
+            self.doors = self._begins_anew()
         if (self.doors.limits.hands, self.doors.limits.own_way) != (self.hands, self.own_way_margin):
             self.doors.limits = replace(self.doors.limits, hands=self.hands, own_way=self.own_way_margin)
         robot = self._put_right(frame)

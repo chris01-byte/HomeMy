@@ -580,6 +580,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2, Limits(hands=TRAEGT))
         regel.with_l2 = len(wohnung.klinkenpunkte) > 0
         regel.floor = planer.boden()
+        regel.knows_rooms([verzug.karte(np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])) for x0, x1, y0, y1 in wohnung.welt.rooms.values()])
         if regel.shut:                                              # eine neue Fahrt: Alle Engstellen sind wieder offen
             regel.shut = []
             regel.other_walls(planer.schliessen([]))
