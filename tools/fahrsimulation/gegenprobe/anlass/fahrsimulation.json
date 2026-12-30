@@ -1,5 +1,5 @@
 {
- "warum": "Versuch für den Projektinhaber: Kommt HomeMY in einer engen Stelle nicht weiter und kann dort nicht umdrehen, darf er auf seiner eigenen Spur bis zu 1,5 m zurück statt 30 cm, bis er wieder drehen kann. In den 14 schwersten Wohnungen, mit der Software des zwölften Durchgangs. Ausgeliefert bleiben 30 cm.",
+ "warum": "Versuch für den Projektinhaber: 1,5 m zurück und dazu 1 cm statt 3 cm neben eigenen Wegen zwischen Möbeln, in den 14 schwersten Wohnungen, mit der Software des zwölften Durchgangs. Ausgeliefert bleiben 30 cm und 3 cm.",
  "satz": "satz_a",
  "wohnungen": [
   "w1_2",
@@ -18,5 +18,5 @@
   "w6_6"
  ],
  "arten": "haengend,tragend",
- "startwerte": "go_back_to_turn_m:=1.5"
+ "startwerte": "go_back_to_turn_m:=1.5,own_way_side_margin_m:=0.01"
 }
