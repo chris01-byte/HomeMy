@@ -25,6 +25,7 @@
   <depend>python3-numpy</depend>
   <depend>python3-scipy</depend>
   <depend>homemy_map_manager</depend>
+  <exec_depend>homemy_way_search</exec_depend>
   <exec_depend>nav2_map_server</exec_depend>
   <exec_depend>nav2_amcl</exec_depend>
   <exec_depend>nav2_planner</exec_depend>

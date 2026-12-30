@@ -7,6 +7,8 @@ Zuerst fährt der nachgebildete Mensch den Roboter durch die Wohnung, wie sie be
 jetzt, und die Aufträge folgen einer nach dem anderen, auch nach einem gescheiterten. Nach einer Berührung, oder wenn zweimal
 hintereinander nichts mehr ging, stellt ihn jemand an den Platz zurück, an dem er nach dem Einrichten stand; das wird gezählt.
 Jeder Auftrag steht danach als eine Zeile „#G {...}“ in der Ausgabe. Wie gut es war, sagt erst auswerten.py.
+
+Der Kreisel (IMU) zählt mit, wie am fertig eingerichteten Roboter: Eine Türschwelle dreht ihn um bis zu 40 Grad, und die Räder merken es nicht.
 """
 import argparse
 import json
@@ -16,6 +18,7 @@ import time
 from pathlib import Path
 
 FAHRT = Path(__file__).resolve().parents[1] / "fahrt.py"
+IMMER = ("--fusion",)
 ARTEN = {"haengend": [], "tragend": ["--traegt", "right:mug,left:bottle"]}
 
 
@@ -46,7 +49,7 @@ def main():
         (lager / f"{kennung}_{wann}.json").write_text(json.dumps(d[wann], ensure_ascii=False), encoding="utf-8")
     beginn = time.time()
     for anlauf in range(3):
-        code, zahlen = starten("kartieren", "--zuhause", lager / f"{kennung}_karte", "--lager", lager, "--kennung", f"karte_{kennung}", "--frist", 1800)
+        code, zahlen = starten("kartieren", "--zuhause", lager / f"{kennung}_karte", "--lager", lager, "--kennung", f"karte_{kennung}", "--frist", 1800, *IMMER)
         print("#K " + json.dumps(dict(kennung=kennung, anlauf=anlauf + 1, gut=code == 0, grund=zahlen.get("grund", ""), dauer=zahlen.get("dauer"),
                                       zu_spaet=zahlen.get("zu_spaet")), ensure_ascii=False), flush=True)
         if code == 0:
@@ -60,7 +63,7 @@ def main():
             datei = lager / f"{art}_{lauf}.jsonl"
             datei.unlink(missing_ok=True)
             code, zahlen = starten("raum", "--l2", "--zuhause", lager / f"{kennung}_jetzt", "--lager", lager, "--kennung", f"{kennung}_{art}_{lauf}",
-                                   "--ziel", ",".join(rest), "--weiter", datei, "--frist", wahl.frist, *ARTEN[art],
+                                   "--ziel", ",".join(rest), "--weiter", datei, "--frist", wahl.frist, *IMMER, *ARTEN[art],
                                    *(teil for wert in wahl.startwerte.split(",") if wert for teil in ("--startwert", wert)))
             zeilen = [json.loads(z) for z in datei.read_text(encoding="utf-8").splitlines()] if datei.exists() else []
             for nummer, z in enumerate(zeilen, 1):

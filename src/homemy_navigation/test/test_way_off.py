@@ -466,6 +466,44 @@ def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():
     assert asks(back, 20) == (None, None)
 
 
+def navigated(long=0.6, askew=0.0, beside=0.0):
+    """A robot that has come straight along the x axis of the map to (0, 0), asked every 5 cm on the way, and then has turned a little."""
+
+    back = WayBack()
+    for i, x in enumerate(np.arange(-long, 0.001, 0.05)):
+        back.drive(float(i), x, 0.0, 0.0)
+        back.ask(float(i), on_the_floor((x, 0.0, 0.0)))
+    back.drive(float(i) + 0.5, 0.0, 0.0, askew)
+    return back, float(i) + 1.0, on_the_floor((0.0, beside, askew))
+
+
+def test_for_a_straight_run_it_goes_back_at_once_and_only_as_far_as_it_takes():
+    back, now, spot = navigated()
+    came = back.behind(now, spot)
+    assert np.allclose(came[:, 1:], 0.0) and came[0, 0] < 0.0 and came[-1, 0] == pytest.approx(-0.30, abs=0.021)     # from right behind it on
+    assert not back.going and back.gone == 0.0                                                                      # it only asked
+    way = back.ask(now, spot, free=lambda *_: True, run_up=0.16)
+    assert way is not None and back.runs_up and back.steered and way[-1, 0] == pytest.approx(-0.20, abs=0.03)
+    for x in np.arange(-0.01, -0.30, -0.01):                                # it has come there: 16 cm
+        now += 0.2
+        back.drive(now, x, 0.0, 0.0)
+        if back.ask(now, on_the_floor((x, 0.0, 0.0)), free=lambda *_: True) is None:
+            break
+    assert x == pytest.approx(-0.16, abs=0.021) and not back.going
+
+
+def test_it_knows_no_way_for_a_straight_run_where_it_may_not_go_back():
+    for more in (dict(askew=math.radians(40.0)), dict(beside=0.06), dict(long=0.0)):                # it has left its way, or knows none
+        back, now, spot = navigated(**more)
+        assert len(back.behind(now, spot)) == 0
+    back, now, spot = navigated()
+    assert len(back.behind(now, spot, lambda *_: False)) == 0 and len(back.behind(now + 100.0, spot)) == 0          # something stands there, or may by now
+    back.tries = [((0.1, 0.0), None)] * 2
+    assert len(back.behind(now, spot)) == 0                                 # twice at one place; the third time is for when it is stuck
+    back.tries = [((2.0, 0.0), None)] * 2
+    assert len(back.behind(now, spot)) > 5
+
+
 def test_wedged_in_at_a_door_to_which_somebody_drove_it_it_goes_back_as_well():
     """It has not navigated there, so it knows no way relative to that door, only what its wheels have told."""
 

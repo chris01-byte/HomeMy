@@ -14,6 +14,7 @@ HomeMy-owned ROS 2 packages for ROS 2 Jazzy. Package names and boundaries follow
 | `homemy_motion_gate` | the one place that lets drive commands through, with reactive obstacle protection | rewritten after Amadeus `cmd_vel_mission_gate` at `05439c7` |
 | `homemy_lidar_bringup` | STL-27L: pinned vendor driver and its configuration, scan normalisation, blind-sector mask, check tool; the real scan is locked away from consumers by default | normalisation and vendor pin ported from Amadeus `amadeus_lidar_bringup` at `05439c7`; mask and check tool new |
 | `homemy_navigation` | slam_toolbox profile for the mapping run | settings from Amadeus at `05439c7` and `940a748` |
+| `homemy_way_search` | the slow loops of the search for a way through tight places, compiled; without ROS | new |
 | `homemy_drivebase` | driver of the two ESS23-RS drive motors over RS485; non-moving by default | ported from Amadeus `base_hardware` at `05439c7` |
 | `homemy_state_estimation` | HWT601 IMU: read-only reader and yaw-rate aid for the odometry; fusing it into the odometry is opt-in | reader ported from Amadeus `robot_state_estimation` at `08a4b9a`; yaw-rate aid new |
 | `homemy_boot_manager` | lifecycle manager (`boot_manager`, needs the PMU or the simulated one); without a PMU a bridge that reports a fixed lifecycle state and a fixed emergency-stop signal (`lifecycle_bridge`) | new |

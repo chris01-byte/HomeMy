@@ -296,6 +296,7 @@ class DoorPathNode(Node):
         if not 0.01 <= self.own_way_margin <= Limits.margin:
             raise ValueError("own_way_side_margin_m must be between 0.01 and 0.03")
         self.position_known = self.moved = False
+        self.no_run_up = 0.0                            # time until which it does not ask for a way that begins further back
         self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
@@ -417,18 +418,19 @@ class DoorPathNode(Node):
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
                                 self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.doors.turns,
-                                self.on_map, self.doors.free_on)
+                                self.on_map, self.doors.free_on, self.doors.run_up)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
             if went:
-                self.doors.start_again()
+                self.doors.start_again(self.way_back.runs_up)
                 beside, askew = self.way_back.off
                 left = f" It had left its way, {100 * beside:.0f} cm beside it and {math.degrees(askew):.0f} degrees askew."
                 self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again." + left * self.way_back.astray)
             return None
         if not went:
-            why = "No room to turn here" if self.way_back.wedged else "Stuck in a door" if spot.in_a_door else "The wheels spin"
+            why = ("Takes a straight run at it" if self.way_back.runs_up else "No room to turn here" if self.way_back.wedged else
+                   "Stuck in a door" if spot.in_a_door else "The wheels spin")
             first = "first turns back, then " if self.way_back.turn_to is not None else ""
             self.get_logger().info(f"{why}: {first}goes back on the way it has just come, {100 * self.way_back.most:.0f} cm at most.")
         turn = self.way_back.turns_back(robot)
@@ -528,6 +530,8 @@ class DoorPathNode(Node):
         self.doors.set_path(planned, robot, points)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         more = self._more(robot, points)
+        self.doors.came = None if self.wheels.spinning or self._seconds() < self.no_run_up else self.way_back.behind(
+            self._seconds(), self.doors.where(robot), self.doors.free_on)
         result = self.doors.result(robot, points, more)
         if self.doors.way is not None and self.doors.way is not self.own_way:
             self.get_logger().info(f"The path does not fit the outline: takes a way of its own for {math.dist(robot[:2], self.doors.way[-1, :2]):.1f} m, "
@@ -536,6 +540,9 @@ class DoorPathNode(Node):
         back = self._go_back(original, robot)
         if back is None and self.doors.last is None:
             result = self.doors.result(robot, points, more)             # it has gone back: anew from here
+        elif back is None and self.doors.run_up and not self.way_back.soon(self._seconds()):
+            self.no_run_up, self.doors.came = self._seconds() + 10.0, None        # it may not go back there: the best way from where it stands
+            result = self.doors.result(robot, points, more)
         if back is None and self.wheels.spinning:
             self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
         if back is None and self.doors.plan_anew(robot, np.vstack([points, more]), self._seconds()):

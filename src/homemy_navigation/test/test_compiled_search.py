@@ -1,0 +1,105 @@
+"""The search as a compiled program (homemy_way_search) and in numpy: the same rules, so the same room everywhere, and ways that cost the same."""
+
+import math
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from homemy_navigation import compiled_search, true_shape
+from homemy_navigation.true_shape import CELL, FIRST_STRAIGHT, LONG, NARROW, NEAR, RUN_UP, STEPS, TIGHT, TURN, TURNS, Ground, Things, search
+from homemy_navigation.way_off import KEEPS
+
+SOURCE = Path(__file__).resolve().parents[2] / "homemy_way_search" / "src" / "way_search.cpp"
+
+
+@pytest.fixture(scope="module")
+def library(tmp_path_factory):
+    path = tmp_path_factory.mktemp("way_search") / "way_search.so"
+    subprocess.run(["c++", "-std=c++17", "-O2", "-shared", "-fPIC", "-o", str(path), str(SOURCE)], check=True)
+    return compiled_search.Compiled(path)
+
+
+def between_two_things(seed: int, hands: bool) -> tuple:
+    """(what stands there, where the robot stands, where it wants to go): a gap a little wider than its arms, and it stands askew in front of it."""
+
+    rng = np.random.default_rng(seed)
+    half, x, long = 0.31 + rng.uniform(0.031, 0.075), rng.uniform(0.75, 0.95), rng.uniform(0.05, 0.45)
+    along = np.arange(0.0, long + 0.01, 0.01)
+    edges = [np.column_stack([x + along, np.full(len(along), side * half)]) for side in (1, -1)]
+    ends = [np.column_stack([np.full(60, x + a), side * (half + np.arange(60) * 0.01)]) for side in (1, -1) for a in (0.0, long)]
+    goal = np.array([[x + long + rng.uniform(0.4, 0.6), rng.uniform(-0.05, 0.05), 0.0]])
+    return np.vstack([*edges, *ends]), (0.0, rng.uniform(-0.12, 0.12), rng.uniform(-0.6, 0.6)), goal, hands
+
+
+def cost(ground: Ground, way: np.ndarray, tight: float, strict: bool = False) -> int:
+    """What a way costs by the rules of the search, which are written down here once more. Every step must be one that it may take.
+
+    strict: nowhere closer to anything, not even where the robot stands."""
+
+    usual, nodes = round(1000.0 * tight), [ground.node(pose) for pose in way]
+    _, at, across = nodes[0]
+    near, far = true_shape._price(usual if strict else min(int(ground.room[nodes[0]]) - 3, usual)), true_shape._price(usual)
+    total = 0
+    for (n, i, j), (m, u, v) in zip(nodes, nodes[1:]):
+        price = near if math.hypot(i - at, j - across) * CELL < NEAR else far
+        if (u, v) == (i, j):
+            there = int(price[ground.room[m, i, j]])
+            total += there
+        else:
+            assert (u - i, v - j) == tuple(STEPS[m])
+            there = int(price[min(ground.room[(m, *(np.array([i, j]) + np.rint(part * STEPS[m]).astype(int)))] for part in (0.25, 0.5, 0.75, 1.0))])
+            total += there * int(LONG[m])
+        assert there > 0
+        if n != m:
+            assert (m - n) % TURNS in (1, TURNS - 1)
+            soon = any(usual <= ground.room[(m, *(np.array([i, j]) + k * STEPS[m]))] < round(1000.0 * KEEPS) for k in (1, 2, 3))
+            total += TURN + (FIRST_STRAIGHT * there if there >= NARROW else RUN_UP * soon)
+    return total
+
+
+@pytest.mark.parametrize("hands", (False, True))
+@pytest.mark.parametrize("seed", range(4))
+def test_the_compiled_search_finds_what_numpy_finds_and_no_dearer_way(monkeypatch, library, seed, hands):
+    points, robot, goals, hands = between_two_things(seed, hands)
+    grounds, ways = [], []
+    for fast in (None, library):
+        monkeypatch.setattr(true_shape, "compiled", lambda: fast)       # noqa: B023 - asked at once
+        grounds.append(Ground(points, (-0.8, -0.9), (2.0, 0.9), hands))
+        ways.append(search(grounds[-1], robot, goals))
+    assert np.array_equal(grounds[0].room, grounds[1].room)
+    assert (ways[0] is None) == (ways[1] is None)
+    if ways[0] is None:
+        return
+    slow, fast = ways
+    assert Things(points, hands).parts(fast.poses).min() >= TIGHT - 0.005       # the lattice is as fine as that
+    assert np.array_equal(fast.poses[0], slow.poses[0]) and np.hypot(*(fast.poses[-1] - goals[0])[:2]) < 0.05
+    assert [cost(grounds[0], way.poses, TIGHT) for way in ways] == [slow.costs, fast.costs] and fast.costs <= slow.costs
+    # From further back as well, and that costs what it costs to get there. For no more than that there is none.
+    starts = tuple((np.array([robot[0] - back, robot[1], 0.0]), 100 + round(1000 * back)) for back in (0.1, 0.2, 0.3))
+    for ground, only in zip(grounds, (None, library)):
+        monkeypatch.setattr(true_shape, "compiled", lambda: only)       # noqa: B023 - asked at once
+        way = search(ground, robot, goals, TIGHT, starts)
+        assert np.hypot(*(way.poses[0] - starts[way.begins][0])[:2]) < 0.008
+        assert way.costs == starts[way.begins][1] + cost(ground, way.poses, TIGHT, strict=True)
+        assert search(ground, robot, goals, TIGHT, starts, way.costs // 2) is None
+
+
+def test_behind_a_gap_that_is_too_narrow_both_find_nothing(monkeypatch, library):
+    points, robot, goals, _ = between_two_things(1, False)
+    points[:, 1] -= np.sign(points[:, 1]) * 0.07
+    for fast in (None, library):
+        monkeypatch.setattr(true_shape, "compiled", lambda: fast)       # noqa: B023 - asked at once
+        assert search(Ground(points, (-0.8, -0.9), (2.0, 0.9), False), robot, goals) is None
+
+
+def test_where_it_is_not_built_or_another_version_numpy_does_it(monkeypatch, library):
+    try:
+        for said, version, there in (("numpy", 1, False), ("/there/is/no/such.so", 1, False), (str(library.path), 1, True), (str(library.path), 2, False)):
+            monkeypatch.setattr(compiled_search, "VERSION", version)
+            monkeypatch.setenv("HOMEMY_WAY_SEARCH", said)
+            compiled_search.compiled.cache_clear()
+            assert (compiled_search.compiled() is not None) == there
+    finally:
+        compiled_search.compiled.cache_clear()

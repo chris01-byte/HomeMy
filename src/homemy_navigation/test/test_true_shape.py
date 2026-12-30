@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 
 from homemy_navigation import door_path
-from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, backwards, cuts_corners, handles_on_slanted_leaves, on_the_floor,
+from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, backwards, cuts_corners, driven, handles_on_slanted_leaves, on_the_floor,
                                          out_of_view, resample)
-from homemy_navigation.true_shape import AS_BEFORE, NEAR, TIGHT, Ahead, Things, closed_across, poses_on, stage, way_through
-from homemy_navigation.way_off import KEEPS, SWEEP
+from homemy_navigation.true_shape import NEAR, TIGHT, Ahead, Things, closed_across, poses_on, stage, way_through
+from homemy_navigation.way_off import KEEPS
 
 
 def wall(a, b, step=0.01):
@@ -102,11 +102,11 @@ def test_where_it_does_not_fit_in_any_direction_it_says_so_and_knows_between_wha
 
 
 def test_with_less_room_it_goes_only_if_it_may_and_if_nothing_else_leads_on():
-    """3.2 cm beside each arm: with its usual 3 cm the motion gate lets it pass there in one scan of seven, so there is no way. With 3.6 cm there is:
-    since the gate takes the mean of neighbouring beams it lets nearly every scan pass there (docs/decisions/2026-12-29-steady-scan-in-the-gate.md)."""
+    """3.0 cm beside each arm: with its usual 3 cm the motion gate lets it pass there in one scan of twenty, so there is no way. With 3.6 cm there is:
+    since the gate takes the mean of three scans it lets every one of them pass there (docs/decisions/2026-12-29-steady-scan-in-the-gate.md)."""
 
     robot, path = (0.0, -0.05, 0.0), resample([(0.0, -0.05), (3.0, 0.10)], 0.05)
-    narrow, may = lane(0.684), 0.022
+    narrow, may = lane(0.680), 0.022
     ahead = way_through(robot, path, narrow)
     assert ahead.way is None and ahead.stuck is not None
     ahead = way_through(robot, path, narrow, tight=may)
@@ -116,6 +116,26 @@ def test_with_less_room_it_goes_only_if_it_may_and_if_nothing_else_leads_on():
     beside = np.vstack([box(0.9, 1.0, 0.346, 0.36), box(0.9, 1.0, -1.2, -0.346)])                # there is a wider way beside one of them
     ahead = way_through((0.0, 0.15, 0.0), resample([(0.0, 0.15), (3.0, 0.15)], 0.05), beside, tight=may)
     assert ahead.keeps == KEEPS and ahead.way[:, 1].max() > 0.69
+
+
+@pytest.mark.parametrize("away, alone, back", ((0.20, None, True), (0.25, 90.0, True), (0.35, 0.0, False)))
+def test_close_in_front_of_a_gap_it_goes_back_a_little_rather_than_turn_to_and_fro(away, alone, back):
+    """With something in its hands it stood in front of a gap of 70 cm between a clothes horse and a wall, 6 cm beside its middle. Forwards only a turn
+    all the way round led there, or nothing. It got as far as the wall and stood there for good (home w5_4, whole software, 2026-12-30). alone: so
+    many degrees at least it turns if it knows no way back, None: then there is no way. From further away it does not go back."""
+
+    gap, robot = np.vstack([lane(0.70, away, away + 1.2), box(-1.0, away, -0.45, -0.44)]), (0.0, 0.06, 0.0)
+    path, came = resample([(0.0, 0.06), (3.0, 0.0)], 0.05), np.array([(-0.02 * k, 0.06, 0.0) for k in range(1, 16)])
+
+    def turned(way):
+        return math.degrees(np.abs(np.diff(np.unwrap(way[:, 2]))).sum())
+
+    way = way_through(robot, path, gap, True).way
+    assert way is None if alone is None else turned(way) > alone
+    ahead = way_through(robot, path, gap, True, behind=came)
+    assert turned(ahead.way) < 60.0 and least_room(ahead.way, gap, True) >= TIGHT - 0.001
+    assert 0.10 < ahead.back <= 0.30 if back else ahead.back == 0.0
+    assert np.allclose(ahead.way[0, :2], (-ahead.back, 0.06), atol=0.01)
 
 
 def test_nothing_may_stand_under_it_nor_where_the_l2_would_stop_it():
@@ -293,13 +313,10 @@ def test_where_something_is_near_it_does_not_cut_corners():
         assert doors.precise is precise and doors.way is None
 
 
-def test_close_to_something_it_comes_back_to_its_way_gently():
+def test_close_to_something_it_comes_back_to_its_way_as_fast_as_there_is_room():
     """In a door of 70 cm it was 4 mm beside its way and a degree askew. The controller steered back so hard that an arm swung out, and the motion
-    gate held it (home w4_4, whole software, 2026-12-29)."""
-
-    def steers(path, robot):                                                                    # 14 cm ahead, as the controller Through does
-        to = path[int((np.hypot(*(path - robot[:2]).T) >= 0.14).argmax())] - robot[:2]
-        return 2.0 * (to[1] * math.cos(robot[2]) - to[0] * math.sin(robot[2])) / float(to @ to)
+    gate held it (home w4_4, whole software, 2026-12-29). Always half a metre for it was too gentle: beginning anew with every answer, it stayed 8 mm
+    beside its way (home w5_4, 2026-12-30)."""
 
     def told(free, robot):
         points = lane(free, -0.5, 1.5)
@@ -309,13 +326,20 @@ def test_close_to_something_it_comes_back_to_its_way_gently():
         doors.fine, doors.things = resample([(0.0, 0.0), (3.0, 0.0)], 0.05), (Things(points), robot)
         return doors._as_it_really_is(doors.fine, robot, points)
 
+    def bend(path, robot):
+        return (driven(path, robot, 0.01)[0, 2] - robot[2]) / 0.01
+
     for side in (1.0, -1.0):
-        robot = 0.41, side * 0.004, side * math.radians(1.2)
+        robot = 0.41, side * 0.005, side * math.radians(-1.0)                                   # its rear corner is the nearest, and swings out further
+        room = lambda poses: Things(lane(0.70, -0.5, 1.5)).parts(poses).min()                   # noqa: B023, E731 - asked at once
         tight, wide = told(0.70, robot), told(0.90, robot)
-        assert -side * steers(wide, robot) > 0.6 and 0.0 < -side * steers(tight, robot) < 0.35 * -side * steers(wide, robot)
-        assert np.abs(tight[tight[:, 0] > robot[0] + 0.51, 1]).max() < 0.001                    # and half a metre on it is back on it
+        assert -side * bend(tight, robot) < -side * bend(wide, robot)
+        assert room(driven(tight, robot, 0.06)) > room(driven(wide, robot, 0.06)) and room(driven(tight, robot, 0.06)) > 0.0315
+        for _ in range(6):                                                                      # told anew every 6 cm it is on its way 36 cm on
+            robot = tuple(driven(told(0.70, robot), robot, 0.06)[-1])
+        assert abs(robot[1]) < 0.0015
         far = 0.41, side * 0.03, 0.0
-        assert steers(told(0.70, far), far) == pytest.approx(steers(told(0.90, far), far))      # so far beside it, it has to get back
+        assert bend(told(0.70, far), far) == pytest.approx(bend(told(0.90, far), far))          # so far beside it, it has to get back
 
 
 def test_between_posts_too_it_turns_where_its_way_turns():

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from homemy_navigation.calm_scan import calm
+from homemy_navigation.calm_scan import LIKE, calm
 
 STEP, BEAMS = math.radians(0.5), 720
 ANGLES = -math.pi + np.arange(BEAMS) * STEP
@@ -43,11 +43,26 @@ def test_eight_scans_leave_a_third_of_the_noise_also_while_the_robot_creeps(spee
     assert np.quantile(np.abs(off), 0.99) < 0.014                                               # one scan alone: 0.026
 
 
+def test_beside_a_wall_it_does_not_seem_nearer_than_it_is():
+    """The nearest of the points along 1 m of a wall, 35 cm beside the LiDAR: that decides whether there is room for the arm. It was 1 cm too near, on
+    both sides of a gap that leaves 4 cm beside each arm (whole software, 2026-12-30)."""
+
+    rng, step, nearest = np.random.default_rng(5), math.radians(1.0 / 6.0), []
+    angles = np.arange(-900, 900) * step
+    truth = np.where(np.abs(angles) < math.radians(55.0), 0.35 / np.maximum(np.cos(angles), 0.1), np.nan)
+    for _ in range(20):
+        scans = [truth + rng.normal(0.0, 0.01, len(truth)) for _ in range(8)]
+        better = calm(scans[0], [((0.0, 0.0, 0.0), scan) for scan in scans[1:]], angles[0], step)
+        nearest.append(np.nanmin(better * np.cos(angles)))
+    assert 0.343 < np.mean(nearest) < 0.350                                 # with the eight scans alone 0.340
+
+
 def test_who_steps_in_front_of_it_counts_at_once_and_who_has_left_does_not():
     now, before = (1.2, 1.1, 0.0), room((1.2, 1.1, 0.0))
     here = room(now, post=(1.9, 1.1))
-    assert np.allclose(calm(here, [((0.0, 0.0, 0.0), before)] * 7, -math.pi, STEP), here)
-    assert np.allclose(calm(before, [((0.0, 0.0, 0.0), here)] * 7, -math.pi, STEP), before)
+    for now_, then in ((here, before), (before, here)):
+        alone = calm(now_, [], -math.pi, STEP)
+        assert np.allclose(calm(now_, [((0.0, 0.0, 0.0), then)] * 7, -math.pi, STEP), alone) and np.abs(alone - now_).max() < LIKE
 
 
 def test_where_nothing_was_seen_nothing_is_invented():
@@ -55,6 +70,6 @@ def test_where_nothing_was_seen_nothing_is_invented():
     now[100:140] = np.nan
     better = calm(now, [((0.0, 0.0, 0.0), room((1.2, 1.1, 0.0)))] * 3, -math.pi, STEP)
     assert np.isnan(better[100:140]).all() and np.isfinite(better[:100]).all()
-    assert np.allclose(calm(now, [], -math.pi, STEP), now, equal_nan=True)
+    assert np.nanmax(np.abs(calm(now, [], -math.pi, STEP) - now)) < LIKE
     part = now[:500]                                            # a scan that does not go all the way round
     assert len(calm(part, [((0.0, 0.0, 0.0), part)], -math.pi, STEP)) == 500

@@ -556,7 +556,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                          [arme["x_min"], -arme["y_outer"]]]), 0.015)
     zelle = NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["resolution"]
     versatz = rng.uniform(0, zelle, 2)
-    fehler = np.r_[rng.normal(0.0, 0.012, 2), math.radians(rng.normal(0.0, 0.4))]
+    fehler, kein_anlauf = np.r_[rng.normal(0.0, 0.012, 2), math.radians(rng.normal(0.0, 0.4))], 0.0
     unruhe, wandern = wandern_mal * np.array([0.010, 0.010, math.radians(0.25)]), np.zeros(3)      # die Ortung wandert in 10 s um gut 1 cm
 
     def luft(x, y, g):
@@ -648,6 +648,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         gesehen.look(t, rad, carried(regel.edges, (kx, ky, kg), rad))
                         regel.before = carried(gesehen.out_of_sight(rad), rad, (kx, ky, kg))
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
+                    if hasattr(zurueck, "behind"):                          # eine ältere Fassung (WEGPROBE_VERSUCH) kennt keinen Anlauf
+                        regel.came = None if raeder.spinning or t < kein_anlauf else zurueck.behind(t, regel.where((kx, ky, kg)), regel.free_on)
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
                     # Wie der Baum bei „anew“: hindurch, und dahinter ist Platz zum Umdrehen, oder neben dem Weg steht etwas. Der Planer nennt
                     # hier nur dann einen anderen Weg, wenn seither etwas aus der Karte verschwunden ist.
@@ -668,11 +670,14 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                             regel.set_path(neu, (kx, ky, kg), punkte)
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
-                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None)).items() if v is not None})
+                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None), run_up=getattr(regel, "run_up", None)).items() if v is not None})
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
-                        regel.start_again()
+                        regel.start_again(*([zurueck.runs_up] if hasattr(zurueck, "runs_up") else []))
+                        p = dicht(regel.result((kx, ky, kg), punkte, mehr))
+                    elif rueck is None and getattr(regel, "run_up", 0.0) and not zurueck.soon(t):
+                        kein_anlauf, regel.came = t + 10.0, None            # er darf dort nicht zurück: der beste Weg von hier aus
                         p = dicht(regel.result((kx, ky, kg), punkte, mehr))
                     if t - stand[0] < 100.0 and len(spur) > 5:
                         d = richtung(p) - richtung(alt)
