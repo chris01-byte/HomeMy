@@ -64,6 +64,7 @@ from homemy_navigation.seen_before import SeenBefore
 from homemy_navigation.spin_watch import SpinWatch
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+ALL_OF_THE_WHEELS = QoSProfile(depth=100, reliability=ReliabilityPolicy.BEST_EFFORT)     # two seconds of it wait here while an answer is worked out
 OCCUPIED = 65
 COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of the map: it comes by way of the localization_manager, once a second
 OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
@@ -262,7 +263,7 @@ class DoorPathNode(Node):
         self.create_subscription(OccupancyGridUpdate, str(value("map_topic")) + "_updates", self._on_map_update, 1)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
         self.create_subscription(PointCloud2, str(value("l2_topic")), self._on_cloud, qos_profile_sensor_data)
-        self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, qos_profile_sensor_data)
+        self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, ALL_OF_THE_WHEELS)
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
         self.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", self._on_hands, LATCHED)
@@ -350,19 +351,22 @@ class DoorPathNode(Node):
                 self.lidar_x = self._pose(self.base_frame, message.header.frame_id, Time())[0]
             except TransformException:
                 return
-        before = self.wheels.spinning
-        if self.wheels.look(*self._wheels_at(message), *self._beams(message), lidar_x=self.lidar_x) and not before:
+        before, there = self.wheels.spinning, self._wheels_at(message)
+        if there is not None and self.wheels.look(*there, *self._beams(message), lidar_x=self.lidar_x) and not before:
             self._spin()
 
-    def _wheels_at(self, scan: LaserScan) -> tuple:
-        """What the wheels said when this scan was taken. It comes a tenth of a second or two later than they do.
+    def _wheels_at(self, scan: LaserScan) -> Optional[tuple]:
+        """What the wheels said when this scan was taken, None if nothing is left of that. It comes a tenth of a second or two later than they do.
 
         Setting off, the robot turned to one side, back, and to the first side again, at 0.2 rad/s. The scan was compared with where the wheels were
-        by then, 3 degrees further, and seemed to have stood still: the order ended after 9 s with spinning wheels (home w5_4, 2026-12-30)."""
+        by then, 3 degrees further, and seemed to have stood still: the order ended after 9 s with spinning wheels (home w5_4, 2026-12-30).
+
+        And while an answer was worked out, only the last five words of the wheels were kept, a tenth of a second. Then a scan from before that was
+        compared with where they were by now. In 8 of the 10 times that it said its wheels spin, in 16 homes, they did not (GitHub, 2026-12-30)."""
 
         taken = scan.header.stamp.sec + 1e-9 * scan.header.stamp.nanosec
         near = min(self.told_by_wheels, key=lambda told: abs(told[0] - taken), default=None)
-        return self.at if near is None or abs(near[0] - taken) > 0.1 else near[1:]
+        return None if near is None or abs(near[0] - taken) > 0.1 else near[1:]
 
     @staticmethod
     def _beams(message: LaserScan) -> tuple:
@@ -414,8 +418,8 @@ class DoorPathNode(Node):
 
     def _on_ready(self, message: Bool) -> None:
         lost, self.position_known = self.position_known and not message.data, message.data
-        if (lost and self.scan is not None and self.lidar_x is not None and self.at is not None and not self.wheels.spinning
-                and self.wheels.lost(*self._wheels_at(self.scan), *self._beams(self.scan), lidar_x=self.lidar_x)):
+        there = self._wheels_at(self.scan) if lost and self.scan is not None and self.lidar_x is not None and not self.wheels.spinning else None
+        if there is not None and self.wheels.lost(*there, *self._beams(self.scan), lidar_x=self.lidar_x):
             self._spin()
 
     def _on_moved(self, message: Header) -> None:

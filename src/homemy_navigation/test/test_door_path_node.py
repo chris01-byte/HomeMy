@@ -24,7 +24,6 @@ from map_msgs.msg import OccupancyGridUpdate                          # noqa: E4
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from rclpy.time import Time                                           # noqa: E402
-from rclpy.time import Time                                           # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
 from std_msgs.msg import Bool, Header, String  # noqa: E402
 
@@ -650,7 +649,7 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
         for part in np.linspace(-0.045, 0.0, 10):
             message = Odometry()
             message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + part, y
-            message.pose.pose.orientation.w = 1.0
+            message.pose.pose.orientation.w, message.header.stamp = 1.0, node.get_clock().now().to_msg()
             node._on_odom(message)
             node._on_scan(scan(node, truth(x + part), y, 0.34))
         stand(node, truth(x), y, wheels=(x, y))
@@ -681,7 +680,7 @@ def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monke
         for part in np.linspace(-0.045, 0.0, 10):
             message = Odometry()
             message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + part, DOOR_Y
-            message.pose.pose.orientation.w = 1.0
+            message.pose.pose.orientation.w, message.header.stamp = 1.0, node.get_clock().now().to_msg()
             node._on_odom(message)
             node._on_scan(scan(node, truth(x + part), DOOR_Y))
         stand(node, truth(x), DOOR_Y, wheels=(x, DOOR_Y))
@@ -1160,7 +1159,7 @@ def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_t
         for part in np.linspace(-0.045, 0.0, 10):
             message = Odometry()
             message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + part, DOOR_Y
-            message.pose.pose.orientation.w = 1.0
+            message.pose.pose.orientation.w, message.header.stamp = 1.0, node.get_clock().now().to_msg()
             node._on_odom(message)
             node._on_scan(scan(node, 0.2, DOOR_Y))                      # it always sees the same
         path, _ = ask(node, planned())
@@ -1263,6 +1262,54 @@ def test_a_narrow_place_that_it_leaves_alone_is_told_the_planner_asked_anew_and_
     assert len(told) == 2 and list(told[-1].polygon.points) == [] and node.doors.shut == []
 
 
+def of_the_wheels(t, yaw) -> Odometry:
+    message = Odometry()
+    message.header.stamp = Time(nanoseconds=round(1e9 * (100.0 + t))).to_msg()
+    message.pose.pose.orientation.z, message.pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+    return message
+
+
+def in_a_room(t, yaw) -> LaserScan:
+    """The four walls of a room, as the LiDAR sees them at that time, looking there."""
+
+    corners, angles = np.array([(-1.5, -1.0), (2.5, -1.0), (2.5, 1.8), (-1.5, 1.8)]), -math.pi + np.arange(720) * math.pi / 360
+    c, s, far = np.cos(angles + yaw), np.sin(angles + yaw), np.full(720, np.inf)
+    for (x0, y0), (x1, y1) in zip(corners, np.roll(corners, -1, axis=0)):
+        dx, dy = x1 - x0, y1 - y0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            across = c * dy - s * dx
+            away, along = (x0 * dy - y0 * dx) / across, (x0 * s - y0 * c) / across
+        far = np.fmin(far, np.where((away > 0.0) & (along >= 0.0) & (along <= 1.0), away, np.inf))
+    seen = LaserScan(angle_min=-math.pi, angle_increment=math.pi / 360, range_min=0.05, range_max=25.0, ranges=far.tolist())
+    seen.header.stamp = Time(nanoseconds=round(1e9 * (100.0 + t))).to_msg()
+    return seen
+
+
+@pytest.mark.parametrize("turns", [True, False])
+def test_what_it_has_missed_of_the_wheels_while_it_worked_out_an_answer_is_no_spinning(node, turns):
+    """Every other second it works, and of the wheels only the last tenth of that second is left, of the LiDAR the last half. The scans come 0.3 s late."""
+
+    noticed, node.lidar_x = None, 0.0
+    for second in range(12):
+        works, came = second % 2 == 1, []
+        for tick in range(50):
+            t = second + 0.02 * tick
+            yaw = 0.2 * (t % 3.0 if t % 3.0 < 1.5 else 3.0 - t % 3.0) if turns else 0.2 * t
+            if not works or tick >= 45:
+                came.append((0 if works else tick, lambda t=t, yaw=yaw: node._on_odom(of_the_wheels(t, yaw))))
+            if tick % 5 == 0 and t >= 0.3 and (not works or tick >= 25):
+                old = t - 0.3
+                looks = 0.2 * (old % 3.0 if old % 3.0 < 1.5 else 3.0 - old % 3.0) if turns else 0.0           # the wheels spin, and it stands
+                came.append((1 if works else tick, lambda old=old, looks=looks: node._on_scan(in_a_room(old, looks))))
+        for _, comes in sorted(came, key=lambda one: one[0]):
+            comes()
+            noticed = second if noticed is None and node.wheels.spinning else noticed
+        node.position_known = True
+        node._on_ready(Bool(data=False))                                    # the localization is busy too: one look is enough
+        noticed = second if noticed is None and node.wheels.spinning else noticed
+    assert (noticed is None) if turns else (noticed is not None and noticed <= 3)
+
+
 @pytest.mark.parametrize("late", [0.0, 0.2])
 def test_turning_to_and_fro_is_no_spinning_although_the_scan_comes_later_than_the_wheels(node, late):
     """Setting off it turned by 14 degrees, back by 9, and on again (home w5_4, whole software, GitHub, 2026-12-30)."""
@@ -1270,29 +1317,12 @@ def test_turning_to_and_fro_is_no_spinning_although_the_scan_comes_later_than_th
     def yaw(t):                                                             # 0.2 rad/s to one side, half a second less back, and so on
         return 0.2 * (t % 2.0 if t % 2.0 < 1.0 else 2.0 - t % 2.0) + 0.02 * t
 
-    corners, angles = np.array([(-1.5, -1.0), (2.5, -1.0), (2.5, 1.8), (-1.5, 1.8)]), -math.pi + np.arange(720) * math.pi / 360
-
-    def ranges(heading):
-        c, s, far = np.cos(angles + heading), np.sin(angles + heading), np.full(720, np.inf)
-        for (x0, y0), (x1, y1) in zip(corners, np.roll(corners, -1, axis=0)):
-            dx, dy = x1 - x0, y1 - y0
-            with np.errstate(divide="ignore", invalid="ignore"):
-                across = c * dy - s * dx
-                away, along = (x0 * dy - y0 * dx) / across, (x0 * s - y0 * c) / across
-            far = np.fmin(far, np.where((away > 0.0) & (along >= 0.0) & (along <= 1.0), away, np.inf))
-        return far
-
-    stamp = lambda message, t: setattr(message.header, "stamp", Time(nanoseconds=round(1e9 * (100.0 + t))).to_msg())         # noqa: E731
     node.lidar_x = 0.0
     for tick in range(500):                                                 # 10 s, 50 times a second
-        t, message = 0.02 * tick, Odometry()
-        stamp(message, t)
-        message.pose.pose.orientation.z, message.pose.pose.orientation.w = math.sin(yaw(t) / 2), math.cos(yaw(t) / 2)
-        node._on_odom(message)
+        t = 0.02 * tick
+        node._on_odom(of_the_wheels(t, yaw(t)))
         if tick % 5 == 0 and t >= late:
-            seen = LaserScan(angle_min=-math.pi, angle_increment=math.pi / 360, range_min=0.05, range_max=25.0, ranges=ranges(yaw(t - late)).tolist())
-            stamp(seen, t - late)
-            node._on_scan(seen)
+            node._on_scan(in_a_room(t - late, yaw(t - late)))
             assert not node.wheels.spinning
             node.position_known = True
             node._on_ready(Bool(data=False))                                # it looks on half the way, and one look is enough
