@@ -1,5 +1,5 @@
 {
- "warum": "Neunter Durchgang, zuerst die 14 schwersten Wohnungen mit 3 cm, als Vergleich für die Versuche danach. Neu gegen a1293d5b: Klinken vermutet er nur noch an echten Türblättern, vor einer Tür setzt er nach acht vergeblichen Blicken zurück, für ein paar Millimeter dreht er sich nicht mehr um sich selbst, nach mehreren Anläufen kennt er seinen Rückweg noch, ohne Platz zum Drehen setzt er erst gerade zurück, und durchdrehende Räder meldet er nicht mehr, wenn er sich in Wahrheit gerade dreht.",
+ "warum": "Versuch für den Bau, nur in der Simulation: Lenkrollen mit 50 mm statt 30 mm in den 14 schwersten Wohnungen. Dieselbe Software wie der Lauf davor (191d9543), dieselben Aufträge.",
  "satz": "satz_a",
  "wohnungen": [
   "w1_2",
@@ -17,5 +17,6 @@
   "w6_4",
   "w6_6"
  ],
- "arten": "haengend,tragend"
+ "arten": "haengend,tragend",
+ "startwerte": "casters_mm:=50,25"
 }
