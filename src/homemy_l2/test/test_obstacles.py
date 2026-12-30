@@ -11,15 +11,15 @@ from eyes import Robot
 from homemy_l2 import protocol as p
 from homemy_l2.frames import SCAN_HEIGHT, rpy
 from homemy_l2.drive import Scanner, VirtualRobot, _rolled
-from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _around, _ends, _rear_edge,
-                                 _seen_through, arms_free, back_free, beyond_the_outline, cells, condense, fit_floor, halves_together, seen_turns,
-                                 standing_out, thin, without_strays)
+from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _apart, _around, _ends,
+                                 _rear_edge, _scatter, _seen_through, _spread_turned, arms_free, back_free, beyond_the_outline, cells, condense, fit_floor,
+                                 halves_together, seen_turns, standing_out, surfaces_of, thin, turns_behind, without_strays)
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Limits, Stream
-from homemy_l2.zones import AXLE, FRONT, REAR, SWING, zones
+from homemy_l2.zones import ARMS_END, AXLE, FRONT, REAR, SWING, zones
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
 FORWARD = {name: {"shoulder": 0.3, "elbow": 1.3} for name in ROBOT.arms}        # lower arms in view
@@ -238,7 +238,7 @@ def test_the_rear_swings_out_to_the_other_side():
     def turns(y):
         return arms_free(wall(y), [], CARRYING.outline())[1:]
 
-    assert turns(-0.38) == (LOOK_ROUND, LOOK_ROUND)             # 3 cm of margin around the real corner
+    assert turns(-0.39) == (LOOK_ROUND, LOOK_ROUND)             # 4 cm of margin around the real corner
     left, right = turns(-0.36)
     assert math.radians(20) < left < math.radians(40)
     assert turns(0.36) == (right, left)
@@ -274,18 +274,22 @@ def test_look_ahead_agrees_with_a_simple_search():
 
 
 def test_free_angles_are_those_that_trying_out_gives():
-    """The filter looks only at obstacles that a part can meet. Trying every angle with all of them must give the same."""
+    """The filter looks only at obstacles that a part can meet, in steps of 2 degrees and then of half a one. Trying every half degree with all
+    of them must give the same: the angle at which something comes closer than 4 cm, the owner's limit, or closer than it is already.
+    Around a hand ahead of the hanging arms it is 1 cm more, for the hand hides a part of what is beside it."""
     rng, axle, body = np.random.default_rng(6), np.array([AXLE, 0, 0]), ROBOT.outline()
     for i in range(24):
         moving = ROBOT.moving(HANGING if i % 2 else {n: dict(zip(("shoulder", "elbow"), rng.uniform(-1, 2, 2))) for n in ROBOT.arms}, 0.0)
-        grown = [Shape(s.kind, s.rotation, s.centre, s.size + 0.03 * (2 if s.kind == "box" else np.array([1, 2]))) for s in moving + body]
         points = np.repeat(rng.uniform([-0.6, -0.9, 0.05], [1.0, 0.9, 1.4], (int(rng.integers(1, 40)), 3)), 2, axis=0)
-        found = []
-        for side in (1, -1):
-            angles = np.arange(math.radians(4), LOOK_ROUND + 1e-9, math.radians(4))
-            hit = [any(s.inside((points - axle) @ rpy(0, 0, side * a) + axle).any() for s in grown) for a in angles]
-            found.append(angles[hit.index(True)] - math.radians(4) if True in hit else LOOK_ROUND)
-        assert arms_free(points, moving, body)[1:] == pytest.approx(found)
+        found, angles = arms_free(points, moving, body)[1:], np.arange(0.5, 76.1, 0.5)
+        for side, free in zip((1, -1), found):
+            seen = np.concatenate([(points - axle) @ rpy(0, 0, side * math.radians(a)) + axle for a in angles])
+            near = [(s.distance(seen).reshape(len(angles), -1) - (0.01 if i < len(moving) and s.centre[0] > ARMS_END else 0.0),
+                     s.distance(points) - 1e-3 - (0.01 if i < len(moving) and s.centre[0] > ARMS_END else 0.0)) for i, s in enumerate(moving + body)]
+            # What comes closer for less than 2 degrees passes between two steps, 2 mm nearer at most.
+            least, most = (angles[np.argmax(hit)] - 0.5 if hit.any() else 76.0 for hit in (
+                np.any([(d < np.minimum(0.04, now) - less).any(axis=1) for d, now in near], axis=0) for less in (0.0, 0.002)))
+            assert least - 0.01 <= math.degrees(free) <= most + 0.01
 
 
 def test_object_can_be_brought_to_a_table():
@@ -1029,6 +1033,49 @@ def test_way_back_ends_where_the_base_would_touch():
             assert found == pytest.approx(way, abs=0.001)
     assert back_free(np.array([(-0.10, 0.26, 0.16)] * 2)) == LOOK_AHEAD         # beside the base, not behind it
     assert back_free(np.array([(-0.15, 0.27, 0.16)] * 2)) < 0.05                # 2 cm beside a corner
+
+
+def test_behind_a_thing_nothing_is_free_for_a_hand():
+    """Of a post ahead the L2 sees the front. Hands ahead of the hanging arms do not come behind it, whatever it is like there."""
+    eye, front = np.array([0.2, 0.0, 0.96]), np.array([[0.32, y, z] for y in np.arange(-0.075, 0.08, 0.05) for z in np.arange(0.5, 1.1, 0.05)])
+    carrying = CARRYING.moving(CARRY, 0.0, ("rechts",))
+    left, right = turns_behind(front, carrying, eye)
+    assert max(left, right) < math.radians(20) and turns_behind(front * [1, -1, 1], carrying, eye) == pytest.approx((left, right), abs=0.08)
+    for places, arms in ((front, ROBOT.moving(HANGING, 0.0)), (front + [0.6, 0, 0], carrying), (front[:1], carrying), (front[:0], carrying)):
+        assert turns_behind(places, arms, eye) == (LOOK_ROUND, LOOK_ROUND)
+
+
+@pytest.mark.parametrize("turned", [0.0, 0.5, -1.2])
+def test_knows_how_far_the_surface_in_a_cell_goes_on(turned):
+    """The end of an edge to 1 cm, and a wall no nearer than it is, also after the robot has turned and with a surface measured in two halves."""
+    rng, eye = np.random.default_rng(3), np.array([0.2, 0.0, 0.96])
+
+    def cell(x, y, more):
+        points = np.column_stack([rng.uniform(*x, 400), rng.uniform(*y, 400), rng.uniform(0.95, 0.98, 400)]) + more
+        way = points - eye
+        way /= np.linalg.norm(way, axis=1)[:, None]
+        points += way * rng.normal(0, 0.01, 400)[:, None]               # as the L2 measures it
+        columns = np.column_stack([np.ones((400, 3)), _apart(np.full(400, -0.01 ** 2), way), np.zeros(400)])
+        point, weights = halves_together(*condense(points, columns, 0.05), 0.05)
+        assert len(point) == 1
+        spots = (point[:, None, :2] + surfaces_of(_scatter(_spread_turned(weights, turned), 0.01)) @ rpy(0, 0, turned)[:2, :2])[0]
+        return spots.min(axis=0), spots.max(axis=0)
+
+    low, high = cell((0.12, 0.15), (0.31, 0.35), 0.0)                   # the corner of a board
+    assert low == pytest.approx([0.12, 0.31], abs=0.0105) and high == pytest.approx([0.15, 0.35], abs=0.0105)
+    for more in (0.0, [0.0, 0.025, 0.0]):                               # a wall, in one cell and on the border of two
+        low, high = cell((0.10, 0.15), (0.325, 0.325), more)
+        assert high[1] - low[1] < 0.012 and high[0] - low[0] == pytest.approx(0.05, abs=0.005)
+
+
+@pytest.mark.parametrize("away, towards_it", [(0.025, 0.5), (0.035, 0.5), (0.045, 5.0), (0.05, 8.5), (0.06, 76.0)])
+def test_turns_away_from_what_is_nearer_than_4_cm_already(away, towards_it):
+    """Beside a wall. Turned to the left the arm at the left leaves it, turned to the right its rear corner comes nearer."""
+    arms, wall = ROBOT.moving(HANGING, 0.0), np.array([[x, 0.0, z] for x in np.arange(-0.6, 0.8, 0.05) for z in (0.5, 0.8, 1.1)])
+    outer = max(s.centre[1] + (s.size[1] / 2 if s.kind == "box" else s.size[0]) for s in arms)
+    wall[:, 1] = outer + away
+    _, left, right = arms_free(wall, arms, ROBOT.outline())
+    assert left == LOOK_ROUND and math.degrees(right) == pytest.approx(towards_it, abs=0.6)
 
 
 def test_the_free_way_back_on_a_curve_is_the_one_that_the_robot_rolls():

@@ -1,0 +1,47 @@
+# Turning Until Four Centimetres Are Left
+
+Status: accepted (owner, 2026-12-30: beside furniture the robot may turn on slowly, until 4 cm are left). Built on the same day, tested in simulation only.
+
+## Context
+
+In narrow places the robot stood and did not turn. The governor let a turn on the spot begin only where 17 degrees were free: 8 were a reserve of the stop latch, 9 its own. The filter measured the free angle in steps of 4 degrees, always to the safe side. 6 cm beside a wall, where 11 degrees are free until 4 cm are left, it did not move at all. The limit behind all this was 3 cm, as for driving straight on, and at thin posts it came as close as 3.2.
+
+## Decision
+
+1. **Nothing comes nearer than 4 cm while it turns**, neither an arm nor what it holds nor the rear that swings out (`TURN_MARGIN` in [`obstacles.py`](../../src/homemy_l2/homemy_l2/obstacles.py)). `left` and `right` in `l2/arms_free` are the angles until then, to half a degree. What is nearer already, such as the post of a door that it passes with 3 cm, it may turn away from, but come no nearer to. Straight on 3 cm stay enough.
+2. **The closer, the slower** ([`governor.py`](../../src/homemy_l2/homemy_l2/governor.py)): as many degrees per second as are free, less one, and at least 3. A turn begins where 2 degrees are free instead of 17. The 8 degrees of reserve in `stopping_angle` are gone. What it needs to stop at that speed is one degree.
+3. **The filter knows how far a surface goes on** (`surfaces_of`). It takes the mean of all points in a cell of 5 cm, and the end of an edge lies up to 2.5 cm beyond that. Behind the 17 degrees nobody noticed. On the first try with the new limit an arm that was to keep 4 cm came as close as 2.5 to the end of a door handle. Now each cell also knows how far its points scatter, less the noise of the L2 along its rays. Points that fill a line scatter by 0.29 of its length: so the end of an edge is known to 1 cm, and a wall does not come nearer by that. Only turning looks at it.
+4. **Around a hand that carries it keeps 5 cm** (`HAND_MARGIN`). The hand hides a part of what is beside it, and the mean of the rest lies up to 1 cm further out: with 4 cm it came as close as 2.6 cm to a thin post.
+5. **A hand does not swing behind what the L2 sees only from the front** (`turns_behind`). Without the 17 degrees two of 320 random drives touched something for the first time in days. A thick post stood right ahead, between both raised arms, and one of them swung against its side, of which the filter knew nothing. With the old rule it had come as close as 6 and 8 mm there, so that was luck. Now `left_seen` and `right_seen` end where a hand or a raised arm would come behind something, as seen from the L2. In those two drives 8 cm are left. Hanging arms never get there.
+6. **What it has turned away from is not out of sight** (`_out_of_sight` in [`latch.py`](../../src/homemy_l2/homemy_l2/latch.py)). The stop latch goes back to look again when something close beside an arm vanishes. Now that the robot often stops there, that would happen after every turn. The latch remembers the free angle, too: has it grown by not much more than the robot has turned away, the thing is where it was. Not much more are 20 degrees, for the angle jumps where something passes the arm with hardly more than 4 cm.
+7. **What is close beside an arm no longer sends it back, only what vanishes there.** The latch used to go back 12 cm after every hard stop beside an arm, to look again, and without a way back it asked for a person. The filter has remembered what an arm hides [since the day before](2026-12-29-edges-beside-the-arms.md), so there is nothing to look for. The latch also lets 1 degree more pass than before it stops a turn hard: the governor stops it gently 2 degrees earlier, and one uneasy cloud is no reason.
+
+Not selected:
+
+- **4 cm for driving straight on as well.** Doors of 69 cm leave 3.4 cm on each side.
+- **A flat reserve for the ends of edges.** With 2.5 cm more the robot would stop 6.5 cm beside a wall, where the filter is right to 3 mm.
+- **Posts as deep as they are wide.** Of a thin post the L2 sees only the front. Taken for as deep, a post beside a hanging arm came 1.5 cm nearer than it stood, and the robot did not turn at all 6 cm beside it.
+- **A narrower zone in the stop monitor.** It is the hard stop behind everything else and stays as it is. Its closest zone is 2 cm wider than the hanging arms at every height, though an arm is narrower at the wrist. So beside a table top the robot is sometimes stopped with 5 cm to spare.
+- **A gentle stop before that zone.** The monitor lets the robot turn neither on nor back then, so at first the governor stopped it 1 degree earlier. But the stop latch hears only what the governor lets through, and the planner goes back only once the latch is closed. Held by the governor alone the robot stood in front of a table until the drive was ended after 270 s (home w5_4, whole software). Without this stop the order ended after 130 s, as before.
+
+## Evidence
+
+- **23 tight places in 15 homes of others**, the same recorded tracks for both rules ([table](../../tools/lidar_study/results/testfahrten.md#drehen-bis-4-cm-übrig-sind)). Where 3 to 30 degrees were really free the robot was allowed to begin a turn in 67 % of the clouds before, now in 90. Where nothing was free any more it was allowed to in 18 % before, now in 1. So the new rule is less strict and safer. A 24th place does not count: there the recording begins with the robot in a door that the filter has never seen.
+- **64 turns on the spot** beside a wall, a table top, a door handle, and a post of 2.5 cm, 4.5 to 11 cm beside the hanging arms, with empty hands and with a bottle (series `nebenan`): no touch, 3.5 cm at the closest, before 3.2. Nearer than 3.9 only beside the thin post, 3 times instead of 6. Where at least 3 degrees were free it did not begin 3 instead of 7 times out of 60. Close beside things with a bottle in the hand it stops earlier than before.
+- **320 random drives** with raised or hanging arms: no touch, 1.2 cm at the closest, before 0.6. While turning on the spot nearer than 4 cm 5 times instead of 7. 7 of 155 turns were not begun at all, before 8. **320 more with a bottle carried in front:** one touch, by 8 mm on a curve, of a thing that the L2 never saw behind the hand, and the state before touches it just the same. On the robot the motion gate holds there, for the small LiDAR sees its foot. These drives have no motion gate.
+- **94 drives close past an edge, then turning to and fro:** no touch, 2.9 cm at the closest, as before. It turned by 64 degrees on average, before by 66.
+- **Nothing else in the filter has changed.** The same 602 clouds through both versions gave the same obstacles, the same free way ahead and behind, and the same stop zones to the last digit.
+- **Doors and thresholds:** four of four through a door of 68 cm and one of 81 with whatever it carries, 2.0 and 8.4 cm at the closest, as before. None of 32 things on the leaf and none of 48 posts behind a threshold touched.
+- **Beside the rear and going back:** no touch but the shoe box behind the robot, which [neither LiDAR sees](../../tools/lidar_study/results/testfahrten.md#zurück-nach-langem-stehen). Beside a wall it keeps 4 cm where it kept 4.5 to 5, and turns by up to 35 degrees where it turned by up to 40.
+- **200 table approaches** ([series](../../tools/lidar_study/results/tischanfahrt.md)): 82 of 82 single cases, 39 of 40 with something to put down, 40 of 40 with scattered values, 38 of 40 at a cupboard with an open door (before 39), and 37 of 40 at round tables with chairs, the rest without a touch. In the new one of those, points in the air beside the carrying hand held the robot while it turned away from the cupboard. They are older than this rule: without it 3 of 18 turns with a bottle in the hand did not begin either. They get a remedy of their own.
+- **Whole software**, together with the newest planner: two orders in homes w6_3 and w5_4 with both versions, with the same outcome. Both fail, in the hard door of w6_3 after 300 s. What the rule brings there depends on the planner, which has allowed a turn only with 21 degrees to spare until now.
+- **Computing time:** 17.3 ms per cloud with a bottle in the hand, before 16.7 (container, one core). A cloud comes every 116 ms.
+
+## Limits, Risks, and Rollback
+
+- **What is written here holds for 1 cm of noise**, as assumed for the L2. Step D2 of the [plan](../../hardware/l2-mount/INBETRIEBNAHME.md) measures the real one. With 1.5 and 2 cm nothing touched either, but only 2.7 cm were left beside a door handle and 2.8 beside a wall.
+- Where something passes the arm or the rear with 4 to 5 cm to spare at the closest, the robot sometimes stops half way: the filter is right to half a centimetre there, not better.
+- What the L2 has never seen it cannot keep away from. Switched on right beside a thin post, it knows nothing of it until it has moved.
+- 3 degrees per second are 1 cm/s at the wheels. Whether the real motors turn them so slowly without a jerk shows only on the robot. Otherwise raise `SLOWEST_TURN`.
+- The planner of the driving session allows a turn only where 21 degrees more than wanted are free with 3.2 cm to spare. It has the new numbers.
+- Way back: `TURN_MARGIN` and `HAND_MARGIN` 0.03, `KEEP_TURN` 9 degrees, and 8 degrees more in `stopping_angle`.

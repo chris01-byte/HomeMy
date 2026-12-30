@@ -166,21 +166,23 @@ Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitli
 
 **Mit dem genaueren Filter** ([3 cm sind 3 cm](#3-cm-sind-3-cm), 320 dieser Fahrten am 30.12.2026) berührte er nichts, kam höchstens bis auf 6 mm heran (vorher 3 mm) und fuhr bei 8 von 155 Drehbefehlen und 22 von 165 Fahrbefehlen gar nicht erst los, vorher bei 10 und 23.
 
-**Mit voller Hand** (`--haltung 'Flasche unterwegs'`, 640 Fahrten am 29.12.2026) ist der Schutz nicht strenger: 13 von 308 Drehbefehlen und 40 von 332 Fahrbefehlen führte er gar nicht aus, 10-mal war eine Person nötig. Fünfmal streifte er die Kante eines schmalen Pfostens um 2 bis 10 mm, dieselbe Art Berührung wie oben. Ohne die Regel gegen Punkte in der Luft neben der Hand waren es vier von diesen fünf. Der fünfte Pfosten stand von Anfang an 5 cm vor der Hand, vom L2 aus genau dahinter, und nur streifende Strahlen trafen ihn. Alle fünf standen auf dem Boden. Dort hält am echten Roboter schon die Bewegungsfreigabe mit dem kleinen LiDAR, die es in diesen Fahrten nicht gibt.
+**Mit der neuen Regel fürs Drehen** ([bis 4 cm übrig sind](#drehen-bis-4-cm-übrig-sind), dieselben 320 Fahrten): keine Berührung, höchstens bis auf 12 mm heran, beim Drehen auf der Stelle 5- statt 7-mal näher als 4 cm, und bei 7 von 155 Dreh- und 22 von 165 Fahrbefehlen gar nicht erst losgefahren. Eine Zwischenfassung berührte zweimal etwas: Ein dicker Pfosten stand direkt vor HomeMY zwischen beiden gestreckten Armen, und eine Hand schwenkte gegen seine Seite, die der L2 nie gesehen hatte. Vorher war das mit 6 und 8 mm gerade noch gut gegangen. Jetzt schwenkt keine Hand mehr hinter etwas, das er nur von vorn sieht, und dort bleiben 8 cm.
+
+**Mit voller Hand** (`--haltung 'Flasche unterwegs'`, 640 Fahrten am 29.12.2026) ist der Schutz nicht strenger: 13 von 308 Drehbefehlen und 40 von 332 Fahrbefehlen führte er gar nicht aus, 10-mal war eine Person nötig. Fünfmal streifte er die Kante eines schmalen Pfostens um 2 bis 10 mm, dieselbe Art Berührung wie oben. Ohne die Regel gegen Punkte in der Luft neben der Hand waren es vier von diesen fünf. Der fünfte Pfosten stand von Anfang an 5 cm vor der Hand, vom L2 aus genau dahinter, und nur streifende Strahlen trafen ihn. Alle fünf standen auf dem Boden. Dort hält am echten Roboter schon die Bewegungsfreigabe mit dem kleinen LiDAR, die es in diesen Fahrten nicht gibt. Mit der neuen Regel fürs Drehen (320 Fahrten am 30.12.2026) war es eine Berührung, 8 mm an einem Ding, das der L2 hinter der Hand nie sah, mit dem Stand davor genauso; 4 von 149 Drehbefehlen und 24 von 171 Fahrbefehlen führte er gar nicht aus.
 
 ## Dicht an einer Kante vorbei und dann drehen
 
 `python testfahrten.py kanten <arm.urdf> --fahrten 96`: Mit hängenden Armen fährt HomeMY 0 bis 7 cm neben etwas vorbei, das nur der L2 sieht (eine Platte in 35 bis 105 cm Höhe auf dünnen Beinen oder die Klinke eines Türblatts), bleibt manchmal daneben stehen und dreht dann hin und wieder her. 95 gültige Fahrten am 29.12.2026:
 
-| | bis zum 29.12. | Verdecktes bleibt gemerkt | Enden bleiben, wo sie sind (30.12.) |
-| --- | --- | --- | --- |
-| Berührungen | 1 | 0 | 0 |
-| näher als 1 cm | 2 | 0 | 0 |
-| näher als 2 cm | 8 | 0 | 0 |
-| kleinster Abstand | berührt | 2,0 cm | 2,9 cm |
-| im Mittel gedreht | 65° | 69° | 65° |
-| gar nicht gedreht | 4 | 2 | 5 |
-| Person nötig | 1 | 1 | 1 |
+| | bis zum 29.12. | Verdecktes bleibt gemerkt | Enden bleiben, wo sie sind (30.12.) | dazu drehen bis 4 cm |
+| --- | --- | --- | --- | --- |
+| Berührungen | 1 | 0 | 0 | 0 |
+| näher als 1 cm | 2 | 0 | 0 | 0 |
+| näher als 2 cm | 8 | 0 | 0 | 0 |
+| kleinster Abstand | berührt | 2,0 cm | 2,9 cm | 2,9 cm |
+| im Mittel gedreht | 65° | 69° | 65° | 64° |
+| gar nicht gedreht | 4 | 2 | 5 | 5 |
+| Person nötig | 1 | 1 | 1 | 1 |
 
 Der alte Filter vergaß eine Kante Stück für Stück, während sie neben dem Arm verschwand, und nach 60 s ganz. Beides fand die Gegenprobe in fremden Wohnungen ([Entscheidung](../../../docs/decisions/2026-12-29-edges-beside-the-arms.md)). Danach mittelte er über alle Ansichten eines Orts, und der Mittelwert wanderte von der Ecke einer Platte weg, je mehr der Arm davon verdeckte. Jetzt behält er die äußersten ([Entscheidung](../../../docs/decisions/2026-12-30-three-centimetres.md)).
 
@@ -211,10 +213,10 @@ Der Filter mittelt alle Punkte eines Würfels von 5 cm. Eine Grenze der Würfel 
 | Drehen nach links | 4,5 % | 0,8 % | 0,2 % |
 | Drehen nach rechts | 1,2 % | 0,3 % | 0,4 % |
 | zurück | 5,3 % | 3,5 % | 3,1 % |
-| zusammen, Wolken | 697 | 278 | 229 |
+| zusammen, Wolken | 697 | 278 | 230 |
 | hinten zu nah und nicht bemerkt, von 237 Wolken | 21 | 22 | 11 |
 
-Von den übrigen 229 gehören 138 zu einer Tür, deren Pfosten wirklich nur 3,1 cm neben den Armen stehen.
+Von den übrigen 230 gehören 139 zu einer Tür, deren Pfosten wirklich nur 3,1 cm neben den Armen stehen.
 
 ## Von einer Schwelle verdreht, dann zurück
 
@@ -323,6 +325,40 @@ Tisch 0,75 m, Flasche rechts:
 | 0.15 m/s², 0.1 s | 8.7 | 4.8 | -0.3 X | -0.5 X |
 | 0.15 m/s², 0.25 s | 8.2 | 2.7 | -1.0 X | -0.7 X |
 
+## Drehen, bis 4 cm übrig sind
+
+`python testfahrten.py nebenan <arm.urdf>`: HomeMY fährt 45 cm an etwas entlang und hält daneben. Dann soll er sich auf der Stelle drehen, erst hin, solange er darf, und danach wieder weg. Neben ihm steht eine Wand, eine Tischplatte, eine Türklinke oder ein Pfosten von 2,5 cm, und zwar 4,5 bis 11 cm neben dem Umriss mit hängenden Armen. Er dreht einmal links und einmal rechts herum, mit leeren Händen und mit einer Flasche in dem Arm, neben dem es steht. 64 Fahrten am 30.12.2026, Rauschen 1 cm:
+
+| | bisher | jetzt |
+| --- | --- | --- |
+| Berührungen | 0 | 0 |
+| kleinster Abstand | 3,2 cm | 3,5 cm |
+| näher als 3,9 cm, immer neben dem dünnen Pfosten | 6 Fahrten | 3 Fahrten |
+| gar nicht erst gedreht, obwohl mindestens 3° frei waren | 7 von 60 | 3 von 60 |
+| leere Hände, 4,5 / 6 / 8 cm daneben: bis 4 cm möglich 48 / 54 / 75° | 47 / 51 / 75° | 39 / 52 / 71° |
+| mit Flasche, 4,5 / 6 / 8 cm daneben: bis 4 cm möglich 26 / 36 / 64° | 24 / 35 / 67° | 9 / 32 / 52° |
+| 11 cm daneben | ganz herum | ganz herum |
+
+Er beginnt also auch eine Drehung, für die nur noch 2° frei sind, und hält dafür die 4 cm ein. Bisher drehte er entweder gar nicht oder, einmal in Fahrt, bis auf 3 cm heran. Mit etwas in der Hand bleibt er knapp neben Möbeln früher stehen als vorher: Um die Hand hält er 5 cm frei, weil sie einen Teil von dem verdeckt, was neben ihr steht ([Entscheidung](../../../docs/decisions/2026-12-30-turning-until-four-centimetres.md)).
+
+**An engen Stellen fremder Wohnungen** (dieselben aufgezeichneten Fahrten wie [bei den 3 cm](#3-cm-sind-3-cm), 23 Stellen in 15 Wohnungen, je Wolke und Seite gezählt): Wo wirklich noch etwas frei war, darf HomeMY jetzt öfter zu drehen anfangen, und wo nichts mehr frei war, fast nie.
+
+| Bis 4 cm wirklich noch frei | so oft gezählt | durfte anfangen, bisher | jetzt |
+| --- | --- | --- | --- |
+| mindestens 3° | 8991 | 91,5 % | 96,9 % |
+| davon höchstens 30° | 2359 | 67 % | 90 % |
+| nichts | 510 | 18,0 % | 1,2 % |
+
+Eine 24. Stelle zählt nicht mit: Dort beginnt die Aufzeichnung erst, als HomeMY schon in der Tür steht, und was die Arme verdecken, hat der Filter nie gesehen.
+
+**Rauscht der L2 stärker als angenommen** (dieselben 64 Drehungen, in Klammern bisher), berührt HomeMY auch nichts, die 4 cm hält er dann aber nicht mehr überall ein. Am nächsten kam er bei 1,5 cm einer Türklinke und bei 2 cm einer Wand:
+
+| Rauschen | kleinster Abstand | näher als 3,9 cm | gar nicht erst gedreht, obwohl mindestens 3° frei waren |
+| --- | --- | --- | --- |
+| 1 cm | 3,5 cm (3,2) | 3 (6) | 3 von 60 (7) |
+| 1,5 cm | 2,7 cm (2,5) | 2 (5) | 5 von 61 (13) |
+| 2 cm | 2,8 cm (3,3) | 6 (7) | 2 von 61 (8) |
+
 ## Drehen auf der Stelle, mit Regler
 
 Hindernis auf der Seite, zu der er dreht, Abstand von der Robotermitte. Zu schnelle Drehungen macht der Regler langsamer.
@@ -334,21 +370,21 @@ Ohne Last:
 | | 0.2 rad/s | 0.3 rad/s | 0.4 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- | --- |
 | Pfosten 0.4 m | 26.5 - | 27.4 - | 22.4 - | 18.1 - |
-| Pfosten 0.5 m | 36.4 - | 37.3 - | 37.3 - | 36.9 - |
+| Pfosten 0.5 m | 36.4 - | 37.3 - | 37.7 - | 38.5 - |
 | Tischkante 0.4 m | 33.4 - | 33.0 - | 30.2 - | 26.5 - |
-| Tischkante 0.5 m | 43.4 - | 43.0 - | 42.3 - | 41.7 - |
+| Tischkante 0.5 m | 43.4 - | 43.0 - | 42.5 - | 42.3 - |
 | Regalbrett 0.4 m | 31.3 - | 31.3 - | 30.2 - | 25.1 - |
-| Regalbrett 0.5 m | 41.1 - | 41.1 - | 41.0 - | 41.0 - |
+| Regalbrett 0.5 m | 41.1 - | 41.1 - | 41.1 - | 41.0 - |
 
 Mit Flasche rechts, beide Arme in „Tragen“:
 
 | | 0.2 rad/s | 0.3 rad/s | 0.4 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- | --- |
-| Pfosten 0.4 m | 8.4 | 7.4 | 7.4 | 7.4 |
+| Pfosten 0.4 m | 4.8 | 4.7 | 4.7 | 5.2 - |
 | Pfosten 0.5 m | 6.8 - | 6.8 - | 6.8 - | 6.8 - |
-| Tischkante 0.4 m | S | S | S | S |
+| Tischkante 0.4 m | 5.8 | 5.8 | 5.8 | 5.8 |
 | Tischkante 0.5 m | 6.1 - | 6.1 - | 6.1 - | 6.1 - |
-| Regalbrett 0.4 m | 9.8 - | 9.2 - | 9.8 - | 9.8 - |
+| Regalbrett 0.4 m | 7.5 - | 7.5 - | 7.5 - | 7.5 - |
 | Regalbrett 0.5 m | 9.1 - | 9.1 - | 9.1 - | 9.1 - |
 
 ## Das Heck schwenkt aus
@@ -359,13 +395,13 @@ Ohne Last, mit Regler:
 
 | | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- |
-| Wand daneben 0.36 m | 4.9 (0 bis 0) | 4.9 (0 bis 0) | 4.9 (0 bis 0) |
-| Wand daneben 0.38 m | 4.2 (27 bis 36) | 4.1 (29 bis 37) | 4.1 (29 bis 37) |
+| Wand daneben 0.36 m | 4.4 (0 bis 3) | 4.4 (0 bis 3) | 4.4 (0 bis 3) |
+| Wand daneben 0.38 m | 4.2 (19 bis 35) | 4.2 (19 bis 35) | 4.2 (19 bis 35) |
 | Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (90 bis 90) | 7.0 (90 bis 90) |
 | Pfosten am Heck 0.36 m | 9.5 (90 bis 90) | 9.5 (90 bis 90) | 9.5 (90 bis 90) |
 | Pfosten am Heck 0.40 m | 12.1 (90 bis 90) | 12.1 (90 bis 90) | 12.1 (90 bis 91) |
-| Wand davor 0.42 m | 7.8 (54 bis 62) | 8.1 (58 bis 61) | 8.1 (58 bis 61) |
-| Wand davor 0.47 m | 4.1 (120 bis 124) | 3.5 (120 bis 130) | 3.5 (120 bis 130) |
+| Wand davor 0.42 m | 4.7 (73 bis 74) | 4.7 (72 bis 74) | 4.7 (72 bis 74) |
+| Wand davor 0.47 m | 4.1 (107 bis 124) | 4.1 (108 bis 124) | 4.1 (108 bis 124) |
 | Wand davor 0.53 m | 8.9 (180 bis 180) | 8.9 (180 bis 180) | 8.9 (180 bis 180) |
 
 Mit Flasche rechts:
@@ -373,15 +409,15 @@ Mit Flasche rechts:
 | | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- |
 | Wand daneben 0.36 m | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P |
-| Wand daneben 0.38 m | 4.2 (0 bis 33) | 3.9 (0 bis 36) | 3.9 (0 bis 36) |
-| Wand daneben 0.42 m | 7.0 (90 bis 90) | 7.0 (90 bis 91) | 7.0 (90 bis 91) |
-| Pfosten am Heck 0.36 m | 6.3 (0 bis 90) | 6.3 (0 bis 90) | 6.3 (0 bis 90) |
-| Pfosten am Heck 0.40 m | 9.7 (0 bis 90) | 9.7 (0 bis 90) | 9.7 (0 bis 91) |
-| Wand davor 0.42 m | 3.0 (0 bis 0) | 3.0 (0 bis 0) | 3.0 (0 bis 0) |
-| Wand davor 0.47 m | 7.9 (0 bis 0) | 7.9 (0 bis 0) | 7.9 (0 bis 0) |
-| Wand davor 0.53 m | 6.8 (9 bis 17) | 6.7 (9 bis 18) | 6.7 (9 bis 18) |
+| Wand daneben 0.38 m | 4.2 (0 bis 34) | 4.2 (0 bis 34) | 4.2 (0 bis 34) |
+| Wand daneben 0.42 m | 7.0 (0 bis 90) | 7.0 (0 bis 90) | 7.0 (0 bis 90) |
+| Pfosten am Heck 0.36 m | 5.2 (0 bis 90) | 5.2 (0 bis 90) | 5.2 (0 bis 90) |
+| Pfosten am Heck 0.40 m | 9.1 (0 bis 90) | 9.1 (0 bis 91) | 9.1 (0 bis 91) |
+| Wand davor 0.42 m | 2.9 (0 bis 2) | 2.9 (0 bis 2) | 2.9 (0 bis 2) |
+| Wand davor 0.47 m | 5.7 (3 bis 6) | 5.7 (3 bis 6) | 5.7 (3 bis 6) |
+| Wand davor 0.53 m | 5.7 (18 bis 20) | 5.7 (18 bis 20) | 5.7 (18 bis 20) |
 
-Von einer Wand in 0,42 m (17 cm neben dem Sockel) dreht er sich frei weg. In 0,38 m hält er an, bevor das Heck die Wand berührt. Umdrehen kann er ab 0,53 m vor einer Wand, mit der Flasche braucht er mehr Platz.
+Von einer Wand in 0,42 m (17 cm neben dem Sockel) dreht er sich frei weg. In 0,38 m hält er an, wenn zwischen Heck und Wand noch 4 cm sind. Mit gestreckten Armen 3 cm vor einer Wand geht es weder hin noch her, da hilft nur zurück; einen Menschen ruft er dort nicht. Umdrehen kann er ab 0,53 m vor einer Wand, mit der Flasche braucht er mehr Platz.
 
 ## Zurück nach langem Stehen
 
@@ -390,14 +426,14 @@ Der STL-27L im Sockel sieht rundum auf 16 cm Höhe, mit sechs blinden Winkeln hi
 | | ohne Last | Flasche rechts | Person nötig |
 | --- | --- | --- | --- |
 | nichts | (60 cm) | (60 cm) | nein |
-| Beine 15 cm hinter ihm | 6.8 cm (8 cm) | 7.1 cm (7 cm) | nein |
-| Beine 30 cm hinter ihm | 6.6 cm (23 cm) | 6.6 cm (23 cm) | nein |
-| Stuhlbein 15 cm hinter ihm | 6.3 cm (7 cm) | 6.3 cm (7 cm) | nein |
+| Beine 15 cm hinter ihm | 5.9 cm (8 cm) | 5.9 cm (8 cm) | nein |
+| Beine 30 cm hinter ihm | 6.3 cm (23 cm) | 5.9 cm (23 cm) | nein |
+| Stuhlbein 15 cm hinter ihm | 6.0 cm (8 cm) | 5.7 cm (8 cm) | nein |
 | Stuhlbein im toten Winkel hinten | 4.9 cm (8 cm) | 4.9 cm (8 cm) | nein |
-| Beine im toten Winkel hinten | 4.5 cm (8 cm) | 4.5 cm (8 cm) | nein |
+| Beine im toten Winkel hinten | 4.5 cm (8 cm) | 4.2 cm (8 cm) | nein |
 | Schuhkarton hinter ihm | -12.0 cm X (60 cm) | -12.0 cm X (60 cm) | nein |
-| Beine neben dem Heck | 2.4 cm (1°) | 1.4 cm (0°) | nein |
-| Stuhlbein im toten Winkel neben dem Heck | 2.6 cm (16°) | 2.1 cm (16°) | nein |
+| Beine neben dem Heck | 2.5 cm (0°) | 1.7 cm (0°) | nein |
+| Stuhlbein im toten Winkel neben dem Heck | 2.8 cm (14°) | 2.8 cm (14°) | nein |
 | Beine im toten Winkel neben dem Heck | 1.4 cm (12°) | 1.4 cm (12°) | nein |
 
 **Der Schuhkarton (12 cm hoch) ist die bekannte Lücke:** Er liegt unter der Scanebene, und der L2 sieht nicht nach hinten. Was niedriger als 16 cm ist und hinter dem stehenden Roboter abgelegt wird, sieht keiner der Sensoren. Fällt der Scan aus, fährt der Roboter weiter und darf nur noch 30 cm und nur innerhalb von 60 s zurück.

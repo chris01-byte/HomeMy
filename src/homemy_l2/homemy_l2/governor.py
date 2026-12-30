@@ -16,7 +16,9 @@ COMFORT = 0.3                   # m/s^2, gentler than the brakes can do
 KEEP = 0.07                     # m left between the obstacle and the stop zone, also with late data
 KEEP_BACK = 0.03                # m, the same when it creeps back
 KEEP_ARMS = 0.08                # m, and so is the distance to an arm or a held object
-KEEP_TURN = math.radians(9)     # so far from an arm that the filter does not hide the obstacle
+KEEP_TURN = math.radians(1)     # so much stays free when it stops, or the latch would stop it hard
+SLOWEST_TURN = 0.05             # rad/s: 1 cm/s at the wheels, which hardly turn any slower
+CLOSE_IN = 1.0                  # s in which it would be there if it went on like that: the closer, the slower it turns
 KEEP_ROUND = 0.85               # turns slowly before something enters the round zone: 7 cm outside of it
 STRAIGHT = 2.0                  # m, radius from which on a curve is as good as straight ahead
 CREEP = SPEEDS[0]               # who asks for this or less wants to get close, such as to a table
@@ -94,8 +96,7 @@ class Governor:
         side = 0 if wanted > 0 else 1
         free = min(self.arms[1 + side], self.seen[side]) - KEEP_TURN
         age = max(DATA_AGE, now - self.arms_at)
-        while speed > 0.02 and stopping_angle(speed, age) > free:
-            speed -= 0.02
+        speed = min(speed, max(SLOWEST_TURN, free / CLOSE_IN))
         return speed if stopping_angle(speed, age) <= free else 0.0
 
     def limit(self, linear, turning, now):

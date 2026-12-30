@@ -723,8 +723,23 @@ def test_arms_need_more_room_the_older_the_measurement(moving):
     assert not d.latch._arms_stop(0.3, 0.0, d.now) and d.latch._arms_stop(0.3, 0.0, d.now + 0.2)
 
 
-@pytest.mark.parametrize("arms", [(0.03, 1.3, 1.3), (0.8, 0.0, 1.3)])
-def test_goes_back_to_look_again_when_something_next_to_an_arm_may_vanish(moving, arms):
+@pytest.mark.parametrize("long_ago", [False, True])
+def test_what_is_close_beside_an_arm_neither_sends_it_back_nor_needs_a_person(moving, long_ago):
+    """The filter remembers what an arm hides. In front of a wall, with raised arms and no way back, the robot asked for a person as soon as
+    it turned until 4 cm were left (virtual drive, 2026-12-30). It may turn away, and only what vanishes sends it back."""
+    moving.run(62.0 if long_ago else 1.0, (0.0, 0.0) if long_ago else (0.2, 0.0))
+    moving.arms = (0.8, 0.0, 1.3)
+    assert set(moving.run(4.0, (0.0, 0.1))[10:]) == {(0.0, 0.0)}
+    assert moving.latch.doing == "waits for a clear way" and not moving.latch.needs_person
+    assert moving.run(3.0, (0.0, -0.1))[-1] == (0.0, -0.1)
+    if not long_ago:
+        moving.run(1.0, (0.0, 0.1))
+        moving.arms = (0.8, 1.3, 1.3)
+        assert min(map(min, moving.run(2.0, (0.0, 0.1)))) < 0
+
+
+@pytest.mark.parametrize("arms", [(0.03, 1.3, 1.3)])
+def test_goes_back_to_look_again_when_something_ahead_of_an_arm_may_vanish(moving, arms):
     moving.run(1.0, (0.2, 0.0))
     moving.arms = arms
     out = moving.run(0.45, (0.2, 0.1))
@@ -1021,7 +1036,7 @@ def test_without_a_way_back_a_person_has_to_look(moving):
 @pytest.mark.parametrize("rate, stops", [(0.3, False), (-0.3, False), (0.5, False), (-0.5, True)])
 def test_turning_only_as_fast_as_the_way_of_the_arm_is_seen(moving, rate, stops):
     on_arms = moving.latch.on_arms
-    moving.latch.on_arms = lambda at, *free, **_: on_arms(at, *free, 1.3, 0.35)     # 20 degrees to the right
+    moving.latch.on_arms = lambda at, *free, **_: on_arms(at, *free, 1.3, 0.25)     # 14 degrees to the right
     moving.arms = (0.8, 1.3, 1.3)
     moving.run(0.3, (0.0, rate))
     assert moving.latch.closed == stops and not (stops and moving.latch.needs_person)
@@ -1053,12 +1068,25 @@ def test_steering_corrections_do_not_start_the_waiting_again(moving):
 def test_looks_again_when_something_vanishes_beside_a_gently_held_robot(moving):
     """The governor held the robot, so the latch never closed. The filter then hid what was too close."""
     moving.run(1.0, (0.0, 0.3))
-    moving.arms = (0.8, math.radians(4), 1.3)
+    moving.arms = (0.8, math.radians(1.5), 1.3)
     assert set(moving.run(3.0)) == {(0.0, 0.0)} and not moving.latch.closed
     moving.arms = (0.8, 1.3, 1.3)
     out = moving.run(2.0, (0.0, 0.3))
     assert "out of sight" in moving.latch.reason and max(w for _, w in out) <= 0 and way(out)[1] < -0.15
     assert moving.run(3.0, (0.0, 0.3))[-1] == (0.0, 0.3)
+
+
+@pytest.mark.parametrize("vanished", [False, True])
+def test_what_it_has_turned_away_from_is_still_there(moving, vanished):
+    """It turns until 4 cm before something, away from there, and back. Then the thing is as many degrees further away, not out of sight."""
+    moving.arms = (0.8, math.radians(1.5), 1.3)
+    moving.run(1.0)
+    for step in range(8):
+        moving.arms = (0.8, math.radians(1.5 + 1.15 * step), 1.3)           # 0.2 rad/s
+        moving.run(0.1, (0.0, -0.2))
+    moving.arms = (0.8, 1.3 if vanished else math.radians(24), 1.3)     # it jumps where something just passes the arm
+    out = moving.run(0.5, (0.0, 0.1))
+    assert (out[-1] == (0.0, 0.1)) != vanished and ("out of sight" in moving.latch.reason) == vanished
 
 
 def test_posts_that_come_and_go_with_the_word_of_door_path_do_not_send_it_back(moving):

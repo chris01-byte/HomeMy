@@ -55,7 +55,7 @@ def left_over(speed, reaction, way=None):
 
 
 def stopping_angle(rate, age=DATA_AGE):
-    return abs(rate) * (age + MONITOR + DRIVE) + rate ** 2 / (2 * TURN_BRAKING) + math.radians(8)
+    return abs(rate) * (age + MONITOR + DRIVE) + rate ** 2 / (2 * TURN_BRAKING)
 
 
 def body_distance(points):

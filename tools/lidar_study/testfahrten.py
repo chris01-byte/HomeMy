@@ -9,6 +9,7 @@ Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|zurueck|kriech
         python testfahrten.py kanten <arm.urdf> [--fahrten 48] [--ab 0], dicht an etwas in Armhöhe vorbei und dann drehen
         python testfahrten.py schwelle <arm.urdf> [--fahrten 48] [--ab 0], daran vorbei, von einer Schwelle verdreht, dann zurück
         python testfahrten.py vorbei <arm.urdf> [--fahrten 3] [--rauschen 0.01], wie nah darf ein Arm an etwas vorbei?
+        python testfahrten.py nebenan <arm.urdf> [--fahrten 1] [--rauschen 0.01], wie weit dreht er sich neben etwas, und bis auf wie viele cm?
 """
 import argparse
 import json
@@ -298,6 +299,12 @@ def neben_dem_arm(z):
     return 'Klinke', [((x, 0.0, 1.04), (x + 0.13, 0.055, 1.06)), ((x - 0.65, 0.055, 0.0), (x + 0.18, 0.095, 2.0))]
 
 
+def frei_zum_drehen(r, seite):
+    """Grad, die er sich hier wirklich drehen könnte, bis ihm etwas näher als 4 cm kommt, oder näher, als es schon ist."""
+    grenze = min(0.04, r.gap() - 0.001)
+    return next((grad - 1 for grad in range(1, 76) if r.gap(_rolled((r.x, r.y, r.yaw), 0.0, seite * math.radians(grad))) < grenze), 75)
+
+
 def kanten(seed):
     """Mit hängenden Armen dicht an einer Kante vorbei, manchmal dort stehen, dann auf der Stelle hin und wieder her drehen.
 
@@ -316,7 +323,7 @@ def kanten(seed):
     r.track = [(0.0, *r.believed)]
     r.wait(0.9)
     r.latch.release(r.now)
-    anfangs, start, gedreht = r.gap(), r.now, []
+    anfangs, start, gedreht, moeglich, halte = r.gap(), r.now, [], [], []
     abstand = anfangs
 
     def weiter(v, w):
@@ -325,15 +332,20 @@ def kanten(seed):
             r.step(v, w)
         a = r.gap(coarse=True)
         abstand = min(abstand, r.gap() if a < 0.03 else a)
+        if r.latch.closed and (not halte or halte[-1] != r.latch.reason):
+            halte.append(r.latch.reason)
     while r.x < halt and r.now - start < 28 and abstand > 0:
         weiter(tempo, 0.0)
     r.wait(warten)
     for w in (drehen, -drehen):
         start, von = r.now, r.yaw
+        moeglich.append(frei_zum_drehen(r, 1 if w > 0 else -1))
+        halte.append('gedreht')
         while r.now - start < 9 and abs(r.yaw - von) < 1.3 and abstand > 0:
             weiter(0.0, w)
         gedreht.append(round(math.degrees(r.yaw - von)))
-    return dict(fahrt=seed, hindernis=was, gueltig=anfangs > 0, abstand=round(abstand, 4), gedreht=gedreht, weit=round(r.x, 2), person=r.latch.needs_person)
+    return dict(fahrt=seed, hindernis=was, gueltig=anfangs > 0, abstand=round(abstand, 4), gedreht=gedreht, moeglich=moeglich, halte=halte, weit=round(r.x, 2),
+                person=r.latch.needs_person)
 
 
 def schwelle(auftrag):
@@ -406,6 +418,43 @@ def vorbei(auftrag):
     return dict(hindernis=was, cm=cm, fahrt=seed, frei=float(np.mean([f for t, f in frei if t > da])))
 
 
+DANEBEN = 4.5, 6.0, 8.0, 11.0                            # cm neben dem Umriss mit hängenden Armen, bevor er sich dreht
+
+
+def nebenan(auftrag):
+    """Der Roboter dreht sich auf der Stelle neben etwas, hin, solange er darf, und dann wieder weg. Die Grenze des Besitzers: 4 cm (30.12.2026)."""
+    was, haltung, cm, seite, seed = auftrag
+    kaesten = [((a[0], a[1] + 0.311 + cm / 100, a[2]), (b[0], b[1] + 0.311 + cm / 100, b[2])) for a, b in NEBENAN[was]]
+    if haltung in UNTERWEGS:                            # neben dem Arm, der trägt
+        kaesten = [((a[0], -b[1], a[2]), (b[0], -a[1], b[2])) for a, b in kaesten]
+    halt = np.random.default_rng(seed).uniform(-0.08, 0.08)
+    r = roboter(kaesten, haltung, halt - 0.45, seed)
+    r.obstacles, r.coarse = (p[(np.hypot(p[:, 0] - halt, p[:, 1]) < 0.95) & (p[:, 2] < 1.4)] for p in (r.obstacles, r.coarse))      # nur Rechenzeit
+    r.wait(0.9)
+    r.latch.release(r.now)
+    while r.x < halt and r.now < 8:                     # er kommt daran entlang
+        r.step(0.12, 0.0)
+    r.wait(0.5)
+    moeglich, abstand, gedreht, dauer, halte = [], r.gap(), [], [], []
+    for w in (0.4 * seite, -0.4 * seite):
+        moeglich.append(frei_zum_drehen(r, np.sign(w)))
+        start = steht = r.now
+        von = zuletzt = r.yaw
+        while r.now - start < 15 and r.now - steht < 4 and abs(r.yaw - von) < 1.3 and abstand > 0:
+            for _ in range(10):
+                r.step(0.0, w)
+            a = r.gap(coarse=True)
+            abstand = min(abstand, r.gap() if a < 0.05 else a)
+            if abs(r.yaw - zuletzt) > 0.01:
+                steht, zuletzt = r.now, r.yaw
+            if r.latch.closed and r.latch.reason not in halte:
+                halte.append(r.latch.reason)
+        gedreht.append(round(math.degrees(r.yaw - von) * np.sign(w)))
+        dauer.append(round(steht - start, 1))
+    return dict(hindernis=was, haltung=haltung, cm=cm, seite=seite, fahrt=seed, moeglich=moeglich, gedreht=gedreht, dauer=dauer,
+                abstand=round(abstand, 4), halte=halte, person=r.latch.needs_person)
+
+
 def etwas(z):
     """(Name, Kasten) von etwas Zufälligem vor dem Roboter oder neben ihm, 0,36 bis 1,1 m von seiner Mitte"""
     name = str(z.choice(['Pfosten', 'Pfosten', 'dicker Pfosten', 'Tischkante', 'Brett', 'Kiste']))
@@ -466,9 +515,9 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles',
-                                        'zufall', 'volle_haende', 'kanten', 'schwelle', 'vorbei'])
+                                        'zufall', 'volle_haende', 'kanten', 'schwelle', 'vorbei', 'nebenan'])
     parser.add_argument('urdf')
-    parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3; bei zufall, kanten, und schwelle insgesamt, sonst 320, 48, und 48')
+    parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3, bei nebenan 1; bei zufall, kanten, und schwelle insgesamt, sonst 320, 48, und 48')
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall, kanten, und schwelle')
     parser.add_argument('--haltung', choices=[*HALTUNGEN, *UNTERWEGS], help='nur diese, statt beider und bei zufall statt gewürfelter')
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
@@ -515,6 +564,19 @@ def main():
                   + ' | '.join(f'{c:.1f}' for c in SO_NAH) + ' |\n' + '| --- ' * (len(SO_NAH) + 1) + '|')
             for w in NEBENAN:
                 print(f'| {w} | ' + ' | '.join(f"{100 * np.mean([x['frei'] for x in e if (x['hindernis'], x['cm']) == (w, c)]):.0f} %" for c in SO_NAH) + ' |')
+        if args.was == 'nebenan':
+            e = alles['nebenan'] = pool.map(nebenan, [(w, h, c, s, f) for f in range(args.ab, args.ab + (args.fahrten or 1))
+                                                      for h in ([args.haltung] if args.haltung else ['ohne Last', *UNTERWEGS])
+                                                      for w in NEBENAN for c in DANEBEN for s in (-1, 1)], chunksize=1)
+            print(f"\nAuf der Stelle drehen neben etwas, {len(e)} Fahrten, Rauschen {100 * args.rauschen:.1f} cm: "
+                  f"{sum(x['abstand'] <= 0 for x in e)} Berührungen, kleinster Abstand {100 * min(x['abstand'] for x in e):.1f} cm, "
+                  f"{sum(x['abstand'] < 0.035 for x in e)} unter 3,5 cm, Person nötig {sum(x['person'] for x in e)}\n\n"
+                  "| cm daneben | bis 4 cm möglich, hin | gedreht | s | gar nicht, obwohl 3° möglich | wieder weg |\n" + '| --- ' * 6 + '|')
+            for c in DANEBEN:
+                g = [x for x in e if x['cm'] == c]
+                print(f"| {c:.1f} | {np.mean([x['moeglich'][0] for x in g]):.0f}° | {np.mean([x['gedreht'][0] for x in g]):.0f}° | "
+                      f"{np.mean([x['dauer'][0] for x in g]):.0f} | {sum(x['gedreht'][0] < 1 for x in g if x['moeglich'][0] >= 3)} von "
+                      f"{sum(x['moeglich'][0] >= 3 for x in g)} | {np.mean([x['gedreht'][1] for x in g]):.0f}° |")
         if args.was == 'volle_haende':
             e = alles['volle_haende'] = pool.map(volle_haende, [(b, h, w, s) for b in TUEREN for h, w in (
                 ((), ''), (('links',), 'Flasche'), (('rechts',), 'Tasse'), (('rechts', 'links'), 'Dose')) for s in fahrten], chunksize=1)
