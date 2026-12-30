@@ -70,6 +70,9 @@ OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or ther
 DRIVE_IS_OVER = 20.0        # s without a question for a path or for a way from further back
 GIVES_UP_AFTER = 4          # times gone back at one place, on the way to one goal
 STEPS_OUT_AFTER = 6.0       # s without a way: perhaps somebody only passes, and the localization has looked twice
+BARRED_FOR = 4.0            # s: a clear way opens the stop latch of the L2 after 2.5 s
+FOR_DATA, DATA_LATER = ("invalid source", "no present", "unknown", "silent", "restart"), 8.0        # so it says that data were missing; and so many s more then
+IN_VAIN = 2                 # so often it went back and did not roll: then it looks for a way out that leads on, before it tries that again
 LEAVES_AFTER = 10.0         # s: by then it would have gone back, if it could (Limits.stuck_after, wedged_for)
 # The outline for Nav2, m from the axle, left side from the front to the rear: as in config/nav2.yaml while both arms hang, and the hull with
 # a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
@@ -312,6 +315,7 @@ class DoorPathNode(Node):
         self.position_known = self.moved = False
         self.no_run_up = 0.0                            # time until which it does not ask for a way that begins further back
         self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
+        self.barred_since: Optional[float] = None       # since then it waits for a clear way
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
     def _on_map(self, message: OccupancyGrid) -> None:
@@ -382,6 +386,7 @@ class DoorPathNode(Node):
         message = PolygonStamped()
         message.header.frame_id, message.header.stamp = self.map.header.frame_id, self.get_clock().now().to_msg()
         message.polygon.points = [Point32(x=x, y=y) for line in self.doors.shut for x, y in line]
+        self.doors.drawn(self.doors.shut)
         self.shut_pub.publish(message)
 
     def _open_again(self) -> None:
@@ -402,7 +407,7 @@ class DoorPathNode(Node):
 
         if goal is not None and self.goal is not None and math.dist(goal, self.goal) < 0.5:
             return
-        self.goal, self.backs = goal, []
+        self.goal, self.backs, self.no_way_at = goal, [], -math.inf
         if self.doors is not None and self.doors.another_goal():
             self._tell_shut()
 
@@ -449,6 +454,9 @@ class DoorPathNode(Node):
         if self.held:                                   # it speaks only when something changes: until now it did
             self.held_at = self._seconds()
         self.held = message.data.startswith("closed: ") and "; waits for: " in message.data
+        barred = message.data.startswith("closed: ") and message.data.endswith("; waits for a clear way") and "something is behind it" not in message.data
+        since = self._seconds() + DATA_LATER * any(word in message.data for word in FOR_DATA)
+        self.barred_since = None if not barred else since if self.barred_since is None else self.barred_since
 
     def _on_odom(self, message: Odometry) -> None:
         self.yaw_rate = message.twist.twist.angular.z
@@ -465,15 +473,15 @@ class DoorPathNode(Node):
     def _seconds(self) -> float:
         return self.get_clock().now().nanoseconds * 1e-9
 
-    def _go_back(self, original: Path, robot: tuple) -> Optional[Path]:
-        """The way back while the robot is stuck in a door or its wheels spin, else None (WayBack)."""
+    def _go_back(self, original: Path, robot: tuple, at_once: bool = False) -> Optional[Path]:
+        """The way back while the robot is stuck in a door or its wheels spin, else None (WayBack). at_once: it has stood there long enough."""
 
         went = self.way_back.going
         spot = self.doors.where(robot, self.wheels.spinning)
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
                                 self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.doors.turns,
-                                self.on_map, self.doors.free_on, self.doors.run_up)
+                                self.on_map, self.doors.free_on, self.doors.run_up, at_once)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -608,11 +616,19 @@ class DoorPathNode(Node):
         out, self.leaves_on = self.leaves_on, None
         if out is not None and (math.dist(out.way[0, :2], robot[:2]) > 0.05 or abs(math.remainder(out.way[0, 2] - robot[2], 2.0 * math.pi)) > 0.10):
             out = None                                                  # it no longer stands there
-        if out is None and self._stands_for_good() and (out := self.doors.way_out_of_here(robot)) is None:
+        for_good, barred, in_vain = self._stands_for_good(), self._barred(robot, result), self.way_back.in_vain >= IN_VAIN
+        if out is None and for_good and (in_vain or not barred):
+            out = self.doors.way_out_of_here(robot)
+        if out is None and (for_good or barred):
             # Beside a chest, 4 cm on each side, the L2 let it neither turn nor steer, and the door rule waited for the L2 to look at the next door. It
             # had gone back 8 cm, and stood there for good, for this order and the next two (home w5_4, whole software, GitHub, 2026-12-30).
             self.doors.wedged = True
-        back = None if out is not None else self._go_back(original, robot)
+        back = None if out is not None else self._go_back(original, robot, for_good or barred)
+        if out is None and back is None and for_good and barred and not in_vain:       # perhaps the L2 bars only the turn that it was told
+            out = self.doors.way_out_of_here(robot)
+        if out is None and back is None and for_good:
+            self.get_logger().info(f"Stands there and gets neither on nor back{' (the L2 bars its way)' if barred else ''}: {self.way_back.why}.",
+                                   throttle_duration_sec=10.0)
         if out is not None:
             result = self.doors.leave_here(out, robot)
             self.get_logger().info(f"Neither on nor back: first {float(np.hypot(*np.diff(out.way[:, :2], axis=0).T).sum()):.1f} m to a place where it can "
@@ -809,7 +825,19 @@ class DoorPathNode(Node):
 
         now, back = self._seconds(), self.way_back
         waits = self.doors.waiting not in ("", "not looked beside") and not (self.doors.waiting in ("blocked", "too narrow") and self.doors.inside)
-        return not (waits or self.wheels.spinning or self.held or back.soon(now) or back.stands_by) and back.stands(now, LEAVES_AFTER)
+        return not (waits or self.wheels.spinning or self.held or back.soon(now) or back.going) and (
+            back.stands(now, LEAVES_AFTER) or back.in_vain >= IN_VAIN and back.stands(now, 1.5))
+
+    def _barred(self, robot: tuple, told: np.ndarray) -> bool:
+        """The L2 has held it for some seconds, although it is told to drive on.
+
+        Closer than 3 cm to the edge of a table, the L2 lets it neither go on nor turn, only back. By its own reckoning it had room, and stood
+        there until the order ended, for this one and the next (home w3_3, whole software, GitHub, 2026-12-30)."""
+
+        now, back = self._seconds(), self.way_back
+        told_to_drive = self.doors.waiting in ("", "not looked beside") and len(told) > 1 and math.dist(told[-1], robot[:2]) > self.beyond
+        return (self.barred_since is not None and now - self.barred_since >= BARRED_FOR and told_to_drive and not (back.going or self.wheels.spinning)
+                and back.stands(now, BARRED_FOR))
 
     async def _plan_from_behind(self, goal_handle) -> ComputePathToPose.Result:
         """The way to the goal from a little further back on the way on which the robot has come.
@@ -888,14 +916,15 @@ class DoorPathNode(Node):
         if (self.doors.limits.hands, self.doors.limits.own_way) != (self.hands, self.own_way_margin):
             self.doors.limits = replace(self.doors.limits, hands=self.hands, own_way=self.own_way_margin)
         robot = self._put_right(frame)
-        away = lambda p: np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).min(initial=math.inf)         # noqa: E731
+        # What the sensors see counts from the fourth point on: a scan shows a hundred of whatever stands so near, and the L2 now and then one in the air.
+        away = lambda p, k=0: float(np.partition(np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]), k)[k]) if len(p) > k else math.inf       # noqa: E731
         nearest = away(self.doors.walls)
         if nearest > PERHAPS_WITHIN and waits >= SOMEBODY:                      # until then it may be a person: the map does not know it
             seen = [moved(points, *self._sensor(message.header)) for message, points in (
                 (self.scan, self.scan and scan_points(self.scan, 1.0)), (self.cloud, self.cloud and cloud_points(self.cloud, self.height)))
                     if message is not None]
-            nearest = min(map(away, seen), default=math.inf)
-        if nearest > PERHAPS_WITHIN:
+            nearest = min((away(points, 3) for points in seen), default=math.inf)
+        if nearest > PERHAPS_WITHIN and not self.doors.near_a_line(robot):
             return None, None
         there = self.way_back.further_back(self.on_map) if self.may_go_back_on_floor else None
         # The localization has looked meanwhile where it stands: that alone may help.

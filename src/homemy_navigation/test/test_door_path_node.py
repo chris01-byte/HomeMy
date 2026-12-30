@@ -28,7 +28,7 @@ from rclpy.time import Time                                           # noqa: E4
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
 from std_msgs.msg import Bool, Header, String  # noqa: E402
 
-from homemy_navigation import door_path                                 # noqa: E402
+from homemy_navigation import door_path, door_path_node                 # noqa: E402
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import OCCUPIED_WITHIN, PERHAPS_WITHIN, DoorPathNode              # noqa: E402
 from homemy_navigation.true_shape import Things                          # noqa: E402
@@ -810,6 +810,67 @@ def test_wedged_in_beside_a_wall_it_goes_back_and_steers_itself_if_it_has_just_c
     assert [w.data for w in word] == [True] * steers
 
 
+@pytest.mark.parametrize("says, after", [
+    ("closed: stopped: stop_zone; waits for a clear way", 4),
+    ("closed: an arm, the object in the gripper or the rear would touch something; waits for a clear way", 4),
+    ("closed: stopped: invalid source; waits for a clear way", 12),                         # data were late. It opens by itself, unless something is there
+    ("closed: stopped: stop_zone; something is behind it; waits for a clear way", None),
+    ("closed: stopped: stop_zone; waits for: no present obstacle cloud", None),
+    ("open", None)])
+def test_where_the_l2_holds_it_although_it_has_room_it_goes_back(node, monkeypatch, says, after):
+    """Closer than 3 cm to the edge of a table, the L2 let it neither go on nor turn. By its own reckoning it had room, and it stood there until the
+    order ended, for this one and the next. The way back was free (home w3_3, whole software, GitHub, 2026-12-30)."""
+
+    clock = [100.0]
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: None)
+    monkeypatch.setattr(door_path_node, "LEAVES_AFTER", 1000.0)
+    node.map = grid()
+    for x in np.arange(2.0, 3.001, 0.01):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", float(x), 0.5
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        clock[0] += 0.1
+    stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+    ask(node, away_from_the_wall())
+    node._on_stop_latch(String(data=says))
+    began, told = clock[0], []
+    for _ in range(16):
+        node.scan = beside_a_wall(node, 0.60)
+        ask(node, away_from_the_wall())
+        told.append(json.loads(node.told)["controller"])
+        clock[0] += 1.0
+    assert ("Back" in told) is (after is not None)
+    if after is not None:
+        assert told.index("Back") == after and told[0] == "FollowPath"
+
+
+def test_where_it_goes_back_in_vain_it_looks_for_another_way_out(node, monkeypatch):
+    """Beside a leaf the L2 and the motion gate held it on the way back as well: 55 times (home w1_4, whole software, GitHub, 2026-12-30)."""
+
+    clock, asked, said = [100.0], [], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: asked.append(clock[0]))
+    monkeypatch.setattr(node.get_logger(), "info", lambda text, **_: said.append(text))
+    node.map = grid()
+    for x in np.arange(2.0, 3.001, 0.01):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", float(x), 0.5
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        clock[0] += 0.1
+    stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+    node._on_stop_latch(String(data="closed: stopped: stop_zone; waits for a clear way"))
+    began = clock[0]
+    for _ in range(40):
+        node.scan = beside_a_wall(node, 0.60)
+        ask(node, away_from_the_wall())
+        clock[0] += 1.0
+    vain = [text for text in said if text.startswith("Went back 0 cm")]
+    assert len(vain) >= 3 and asked and 10.0 < asked[0] - began < 25.0
+
+
 def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
     """On the spot, slowly beside the wall, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29). Only where the
     search for the true outline finds no way out forwards."""
@@ -921,6 +982,29 @@ def test_with_its_nose_at_a_wall_it_asks_for_a_way_from_where_it_has_come(node, 
     assert all(start == pytest.approx((x - 0.30, -0.5), abs=0.03) for start in planner.starts), (x, planner.starts)
     assert told == (["too close"] * 2 if comes == "carried" else [])    # then only a person can help
     assert no_way_from_here(node, Planner(finds=False)) == (False, ComputePathToPose.Result.NO_VALID_PATH)
+
+
+def test_a_point_in_the_air_is_nothing_that_it_stands_too_close_to(node, monkeypatch):
+    """The L2 now and then shows one or two where nothing is. And a new goal gets as long to find a way as the last one had."""
+
+    clock, told = [100.0], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: None)
+    node.status_pub.publish = lambda message: told.append(json.loads(message.data)["waiting"])
+    node.map = grid()
+    stand(node, 0.5, -0.5, wheels=(5.0, 0.0))
+    for beams, says in ((2, []), (12, ["too close"] * 2)):                  # carried there: it knows no way back
+        for wait in (0.0, 21.0):
+            clock[0] += wait
+            node.scan = beside_a_wall(node, 9.0)
+            ranges = np.array(node.scan.ranges)
+            ranges[1080:1080 + beams] = 0.10
+            node.scan.ranges = ranges.astype(np.float32).tolist()
+            assert not no_way_from_here(node, Planner())[0]
+        assert told == says
+    told.clear()
+    node._on_the_way_to((7.0, 7.0))                                         # the next order: perhaps it is only somebody in front of it
+    assert not no_way_from_here(node, Planner())[0] and told == []
 
 
 def test_where_no_way_begins_it_first_goes_to_a_place_where_it_can_turn_round(node, monkeypatch):

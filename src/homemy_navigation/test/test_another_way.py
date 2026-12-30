@@ -185,3 +185,30 @@ def test_a_place_where_it_does_not_get_through_is_given_up_for_this_goal():
     doors.opens_again()
     assert len(doors.shut) == 1 == len(doors.given_up)                              # also when there is no other way
     assert doors.another_goal() and doors.shut == [] and not doors.another_goal()
+
+
+def test_its_own_line_across_a_place_that_it_gave_up_is_no_thing_and_no_way_begins_right_in_front_of_it():
+    """It still stood in front of the place. The line went by 10 cm from its axle, and it said "too close to something", for this order and the next, with
+    8 cm of room all round: 12 of 55 failures of the seventh round (homes w4_1, w4_4 and w6_3, whole software, GitHub, 2026-12-30)."""
+
+    walls, floor = room(gap=0.66)
+    doors = DoorPath(walls, CELL / 2)
+    doors.floor = floor
+    doors.set_path(resample([(1.0, 3.6), (4.0, 3.6)], 0.05))
+    robot = (1.95, 3.67, 0.0)
+    doors.result(robot, walls[np.hypot(walls[:, 0] - robot[0], walls[:, 1] - robot[1]) < 2.5])
+    assert doors.gives_up(robot)
+    [line] = doors.shut
+    doors.drawn(doors.shut)
+    across = np.asarray(line[0]) + np.linspace(0.0, 1.0, 30)[:, None] * np.subtract(line[1], line[0])
+    doors.other_walls(np.vstack([walls, across]))                                   # so it comes back on the map
+    assert len(doors.walls) < len(walls) + 10
+    kept = {tuple(p) for p in np.round(doors.walls, 3)}
+    assert sum(tuple(p) not in kept for p in np.round(walls, 3)) <= 1               # and everything else is still there
+    middle = np.mean(line, axis=0)
+    places = middle + np.array([(-0.60, 0.0), (-0.20, 0.0), (0.0, 0.0), (0.60, 0.0)])
+    doors._on_the_floor = lambda places: np.ones(len(places), dtype=bool)
+    assert doors._may_begin(places, (middle[0] - 0.40, middle[1], 0.0)).tolist() == [True, False, False, False]     # not behind it either
+    assert doors._may_begin(places, (middle[0] + 0.40, middle[1], 0.0)).tolist() == [False, False, False, True]
+    assert doors.near_a_line((middle[0] - 0.25, middle[1], 0.0)) and not doors.near_a_line((middle[0] - 0.40, middle[1], 0.0))
+    assert doors.another_goal() and doors._may_begin(places, robot).all() and not doors.near_a_line(robot)          # for another goal it counts no more

@@ -457,6 +457,64 @@ def test_it_knows_a_place_further_back_from_where_a_way_may_begin():
     assert back.further_back((1.0, 2.0, -0.3)) is None
 
 
+def rolls_back(back, now, far):
+    for i in range(1, round(100 * far) + 1):
+        back.drive(now + 0.2 * i, -0.01 * i * math.cos(0.3), -0.01 * i * math.sin(0.3), 0.3)
+
+
+def test_after_a_few_centimetres_back_it_still_knows_the_rest_of_its_way():
+    """It went back 3 cm beside a wall, something held it for a moment, and it had forgotten the other 27. From then on it stood there for good (home
+    w4_2, whole software, GitHub, 2026-12-30). What it has gone back counts: never more than 30 cm from where it was stuck first."""
+
+    for gone, ends in ((0.03, 0.70), (0.12, 0.70), (0.26, 0.70), (0.29, None)):
+        back = driven(True)
+        t, way = asks(back, 9)
+        rolls_back(back, t, gone)
+        found = [back.ask(t + 7.0 + k, on_the_floor((1.0 - gone, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3)) for k in range(12)]
+        assert found[0] is None or gone < 0.24                              # so far it has come at the first go
+        first = next(k for k, way in enumerate(found) if way is None)
+        again = next((way for way in found[first:] if way is not None), None)
+        assert (again is None) is (ends is None), gone
+        if ends is not None:
+            assert again[0, 0] == pytest.approx(1.0 - gone) and again[-1, 0] == pytest.approx(ends, abs=0.025) and again[-1, 0] > ends - 0.012
+            assert (np.diff(again[:, 0]) < 0.0).all()                       # and not first forwards to where it was stuck
+
+
+def test_where_the_l2_bars_every_way_on_it_goes_back_at_once():
+    assert asks(driven(True), 3, at_once=True)[0] == 0
+
+
+def test_a_door_that_lies_behind_it_need_not_be_measured_afresh():
+    """The edge of a table seemed to be a handle, and so the door to last until 1.4 m behind the wall. There the L2 held the robot beside the table. It
+    waited for the door to be measured afresh, which it could not see from there, for this order and the next (home w3_3, GitHub, 2026-12-30)."""
+
+    door = Door(0.4, 2.0, 0.0, 0.88)
+    def answers(along, door):
+        back = driven(True)
+        back.track = [(-20.0 + i, along - 0.8 + 0.05 * i, 0.0, 0.0) for i in range(17)]
+        back.place, back.door = (door.x, door.y), door
+        spot = Spot((door.x, door.y), door, (along, 0.0, 0.0), fresh=False)
+        return back, [back.ask(float(t), spot, on_map=(1.0, 2.0, -0.3)) for t in range(16)]
+
+    back, found = answers(0.6, door)
+    first = next(t for t, way in enumerate(found) if way is not None)
+    assert 12 <= first <= 14 and found[first][-1, 0] == pytest.approx(0.70, abs=0.03) and np.allclose(found[first][:, 1], 2.0, atol=0.02)
+    back, found = answers(0.2, Door(0.8, 2.0, 0.0, 0.70))                   # between its posts nothing else is exact enough
+    assert found == [None] * 16 and back.why == "the door has not been measured afresh"
+
+
+def test_it_counts_how_often_it_began_to_go_back_in_vain():
+    """The L2, or the motion gate, holds it there as well. Beside a leaf it began 55 times and never rolled (home w1_4, GitHub, 2026-12-30)."""
+
+    back = driven(True)
+    began = [back.ask(float(t), on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3)) is not None for t in range(41)]
+    assert any(began[:6]) and back.in_vain >= 3 and not back.tries[1:]      # those are no tries: it may still go back
+    back.drive(41.0, 0.05 * math.cos(0.3), 0.05 * math.sin(0.3), 0.3)
+    back.stuck_at = None
+    back.ask(41.0, on_the_floor((1.05, 2.0, 0.0)), on_map=(1.0, 2.0, -0.3))
+    assert back.in_vain == 0
+
+
 def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():
     assert asks(driven(True, pushed=0.2), 20) == (None, None)
     assert asks(driven(True), 40, wedged=lambda t: t % 4 != 3) == (None, None)

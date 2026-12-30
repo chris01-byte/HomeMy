@@ -1,22 +1,6 @@
 {
- "warum": "Versuch für den Bau, nur Simulation: dieselbe Fahrsoftware wie Durchgang 7 (f762024a), aber Lenkrollen mit 50 mm Durchmesser und 25 mm Nachlauf statt 30 und 16 mm, in den 14 engsten Wohnungen. Frage: Lohnen sich größere Lenkrollen, bevor das Fahrgestell gebaut wird?",
+ "warum": "Achter Durchgang, 3 cm: Hält ihn der L2 fest, setzt HomeMY auf dem eigenen Weg zurück und vergisst dessen Rest nicht. Seine eigenen Striche durch aufgegebene Engstellen zählen nicht mehr als Ding neben ihm. Möbelkanten gelten nicht mehr als Türklinken. Steht er länger, sagt er, warum.",
  "satz": "satz_a",
- "wohnungen": [
-  "w1_2",
-  "w1_4",
-  "w1_6",
-  "w2_2",
-  "w2_4",
-  "w3_4",
-  "w3_6",
-  "w4_3",
-  "w4_4",
-  "w5_4",
-  "w5_5",
-  "w6_3",
-  "w6_4",
-  "w6_6"
- ],
- "arten": "haengend,tragend",
- "startwerte": "casters_mm:=50,25"
+ "wohnungen": [],
+ "arten": "haengend,tragend"
 }

@@ -1,6 +1,6 @@
 # Out of there by itself
 
-Status: accepted (driving session, within the owner's demand of 2026-12-22 that the robot heals itself). Simulation only.
+Status: accepted (driving session, within the owner's demand of 2026-12-22 that the robot heals itself). Simulation only. Its first round did not get better; what was wrong with point 7 and what else held the robot: [held, it goes back](2026-12-30-held-it-goes-back.md).
 
 ## Context
 
