@@ -102,6 +102,17 @@ Und er brachte eine Berührung: Beim Zurücksetzen kam ein Arm gegen die Ecke ei
 (`docs/decisions/2026-12-30-behind-the-struts.md`). In 15 der 49 und 16 der 46 zuerst gelesenen Fehlschläge von a1293d5b und 191d9543 pendelte er um ein
 Wegstück unter 15 cm, das er nie fuhr, bis zu 390 s lang: ein Fehler aus der Nacht davor (Punkt 19 in `docs/decisions/2026-12-30-held-it-goes-back.md`).
 
+**Danach ging es wieder voran.** 96dc9dcb fuhr dieselben 14 Wohnungen noch einmal. In den elf, die auf schnellen Rechnern fertig wurden, kamen 103 von 131
+möglichen Aufträgen an, mit 191d9543 waren es dort 86 von 120. Berührt hat er nichts.
+
+**39471e02, der zehnte Durchgang, zählt nicht:** Im Filter des L2 (b76a86a4) galten Ausreißer vor einer Tischkante als Hindernisse, und der Roboter hielt bis zu
+4 cm zu früh. Er wurde vor den Wiederholungen abgebrochen. In den 15 Wohnungen auf schnellen Rechnern kamen trotzdem 174 von 198 an, ohne Berührung. Eine Fahrt in w3_1,
+einer leichten Wohnung, zeigte einen eigenen Fehler: Er pendelte zwei Minuten vor einer Tür (Punkt 13 in `docs/decisions/2026-12-30-out-of-there-by-itself.md`).
+
+**Nach dem Platz an der engsten Stelle,** a1293d5b und 191d9543 zusammen, die 14 schwersten Wohnungen: ab 6,5 cm auf jeder Seite 102 von 105, bei 4,5 bis 6,5 cm
+70 von 90, bei 3,5 bis 4,5 cm 20 von 47, darunter 3 von 48. Durch eine Stelle unter 3,5 cm führt etwa jeder zwölfte mögliche Auftrag aller 24 Wohnungen.
+Mit 3 cm Schutzabstand sind die 95 von 100 deshalb kaum zu schaffen. Ob zwischen Möbeln weniger erlaubt ist, entscheidet der Eigentümer.
+
 **Ob größere Lenkrollen helfen, ist offen.** Dieselbe Software und dieselben Aufträge in den 14 schwersten Wohnungen, einmal mit den Rollen des
 Eigentümers (30 mm, 191d9543), einmal mit 50 mm (4d663d4e): 98 von 150 und 110 von 157 möglichen Aufträgen. Zuerst sah es nach einem klaren Gewinn an
 Türschwellen aus. Ein Teil davon kam vom Prüfrechner (siehe die Datenlücken). Ohne die betroffenen Aufträge sind es 92 von 134 und 103 von 143. Sicher ist

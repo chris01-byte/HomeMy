@@ -1,5 +1,5 @@
 {
- "warum": "Versuch, nur in der Simulation: 1 cm statt 3 cm neben eigenen, gerade vermessenen Wegen zwischen Möbeln, in den 14 schwersten Wohnungen, mit der Software des zehnten Durchgangs. Ausgeliefert bleiben 3 cm, bis der Eigentümer anders entscheidet.",
+ "warum": "Versuch für den Bau, noch einmal: Lenkrollen mit 50 mm und 25 mm Nachlauf statt der 30 mm des Eigentümers, in den 14 schwersten Wohnungen, mit der Software des elften Durchgangs. Der erste Vergleich war von zu langsamen Rechnern verfälscht.",
  "satz": "satz_a",
  "wohnungen": [
   "w1_2",
@@ -18,5 +18,5 @@
   "w6_6"
  ],
  "arten": "haengend,tragend",
- "startwerte": "own_way_side_margin_m:=0.01"
+ "startwerte": "casters_mm:=50,25"
 }

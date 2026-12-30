@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from homemy_navigation import door_path, true_shape
-from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, backwards, cuts_corners, driven, handles_on_slanted_leaves, on_the_floor,
-                                         out_of_view, resample)
+from homemy_navigation.door_path import (Door, DoorPath, Jut, Lane, Limits, Passage, Spot, WayBack, backwards, cuts_corners, driven,
+                                         handles_on_slanted_leaves, on_the_floor, out_of_view, resample)
 from homemy_navigation.true_shape import (NEAR, NEARLY_SQUARE, TIGHT, Ahead, Sill, Things, closed_across, meets_askew, poses_on, stage,
                                           to_an_open_place, turned, way_through)
 from homemy_navigation.way_off import KEEPS
@@ -230,6 +230,46 @@ def test_behind_the_posts_the_outline_is_asked_as_well():
     doors._through_the_doors = lambda robot, scan, more: setattr(doors, "inside", True) or path
     for _ in range(8):
         assert doors.result(robot, lane(0.66)) is path and doors.no_way is None and not doors.shut
+
+
+def door_with_a_leaf(wide, degrees):
+    """(posts of a door in x = 0 ... 0.10 and its leaf half open behind it on the right, with the end of the handle on that; its passage)"""
+
+    half, turn, door = wide / 2, math.radians(degrees), Door(0.0, 0.0, 0.0, wide)
+    along, away, hinge = np.array([math.sin(turn), math.cos(turn)]), np.array([-math.cos(turn), math.sin(turn)]), np.array([0.10, -half])
+    points = np.vstack([box(0.0, 0.10, half, half + 0.5), box(0.0, 0.10, -half - 0.5, -half), hinge + np.arange(0.0, 0.72, 0.01)[:, None] * along,
+                        hinge + 0.64 * along + np.arange(0.01, 0.061, 0.01)[:, None] * away])
+    return points, Passage(door, seen=door, entered=True, fitted=True, used=Lane(door), after=0.60)
+
+
+@pytest.mark.parametrize("measured", [False, True])
+def test_the_line_through_a_door_does_not_answer_for_the_handle_behind_it(measured):
+    """The leaf stood half open. From between the posts there was a way past its handle with 3.3 to 4.5 cm. The line led to 7 mm from that, five times,
+    and the robot went back and took the line again (home w1_4, whole software, 2026-12-30)."""
+
+    (points, p), robot = door_with_a_leaf(0.74, 70.0), (0.04, 0.0, 0.0)
+    path = resample([robot[:2], (0.22, 0.05), (0.45, 0.22), (0.62, 0.32), (0.70, 0.47), (0.75, 1.6)], 0.05)
+    doors = in_front_of(points, path, robot)
+    doors._through_the_doors = lambda robot, scan, more: setattr(doors, "inside", True) or path
+    doors.passages = [p]
+    p.bent = {(1, -1): Jut(0.10, 0.5, 0.6)} if measured else {}
+    told = doors.result(robot, points)
+    assert least_room(poses_on(path, robot, 1.0)[0], points) < 0.02
+    if measured:                                                            # past that the line leads by half a centimetre
+        assert doors.way is None and told is path
+    else:
+        assert doors.way is not None and least_room(doors.way, points) >= TIGHT - 0.001
+
+
+@pytest.mark.parametrize("wide, between", ((0.74, 0.036), (0.68, 0.010), (0.90, 0.036)))
+def test_between_the_posts_the_line_needs_the_room_that_the_door_promises_and_behind_them_as_much_as_anywhere(wide, between):
+    _, p = door_with_a_leaf(wide, 67.0)
+    for x, needs in ((0.0, between), (0.24, between), (0.26, 0.036), (0.55, 0.036)):
+        for room in (needs + 0.002, needs - 0.002):
+            beside = np.array([(x - 0.09, 0.31 + room)])
+            doors = in_front_of(beside, resample([(0.0, 0.0), (2.0, 0.0)], 0.05), (0.0, 0.0, 0.0))
+            doors.passages, doors.certain = [p], Things(beside)
+            assert doors._between_the_posts(np.array([(x, 0.0, 0.0), (0.61, 0.0, 0.0)])).tolist() == [room > needs, False]
 
 
 def visible(eye, points):

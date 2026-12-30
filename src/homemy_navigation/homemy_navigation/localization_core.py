@@ -20,8 +20,8 @@ import math
 import os
 import tempfile
 from collections import deque
-from dataclasses import dataclass
-from typing import Deque, List, Optional, Sequence, Tuple
+from dataclasses import dataclass, replace
+from typing import Callable, Deque, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -343,6 +343,9 @@ def _apart(a: Pose, b: Pose, limits: Tuple[float, float]) -> bool:
     return math.dist(a[:2], b[:2]) > limits[0] or abs(math.remainder(a[2] - b[2], 2.0 * math.pi)) > limits[1]
 
 
+NOWHERE: Pose = (0.0, 0.0, 0.0)
+
+
 def step_from(before: Pose, now: Pose) -> Pose:
     """How the robot has moved from one pose to the other, as seen from the first."""
 
@@ -403,6 +406,95 @@ class Anchor:
 
         wheels = self.by_the_wheels(odom)
         return wheels is not None and self.path_m <= VOUCHES_M and not self.differs(pose, wheels)
+
+
+@dataclass(frozen=True)
+class Moment:
+    """When a scan was taken."""
+
+    at: float
+    points: Callable[[], np.ndarray]                        # of the scan, in the frame of the laser
+    wheels: Pose                                            # where the robot was by its wheels,
+    footing: Pose                                           # by the scans, as the program of the L2 lays them on each other,
+    really: Pose                                            # by its wheels without their slipping, as far as that is known (RealWay),
+    pose: Optional[Pose]                                    # and on the map, as AMCL says. None: it has not answered yet
+
+
+class Slipped:
+    """Have the wheels slipped since the robot came here, and has AMCL believed them?
+
+    At a threshold the small casters jam, and the wheels slip on: the position ran 10 to 45 cm ahead within 15 s, right between the posts of a door,
+    and the match with the map put that right only then. By that time the robot had turned into the leaf (homes w4_4, w6_3 and w1_4, whole software,
+    2026-12-30). The program of the L2 lays every scan on an earlier one (``/l2/footing``). That was 0.4 cm off on average after 5 s and 1.4 cm at
+    worst, slipping or not, and 2.6 cm after 11 minutes in which the wheels had gone wrong by 77 cm. So it leads, and as a check two scans are
+    compared directly (``scan_pair.step_between``: 1 cm off on average and 6 cm at worst in 5154 moments of 21 drives).
+
+    It counts from where the robot came to this place as long as that is near, so that nothing adds up: from 5 s ago, a little was left over each time,
+    and after ten slips in the same door the position was 20 cm off.
+    """
+
+    NEXT = 0.50, math.radians(40.0)                         # further away from there it counts from another place,
+    SOON = 0.15, math.radians(15.0), 5.0                    # so soon already as long as the wheels have told it rightly
+    BY = 0.03, math.radians(4.0)                            # so much the wheels have to be wrong
+    AGAIN_S, CHECK_S = 0.8, 3.0                             # so often it asks for two scans until they have confirmed it, and from then on
+    CONTRADICTS = 0.06, math.radians(5.0)
+    LEAPS = 0.10, math.radians(10.0)                        # from one word to the next no wheels slip so far: that program has begun anew
+    REACH = dict(reach_m=0.50, reach_deg=12.0, least=(0.60, 0.60))              # around what the wheels tell
+
+    def __init__(self) -> None:
+        self.asked_at = -math.inf
+        self.forget()
+
+    def forget(self) -> None:
+        self.then: Optional[Moment] = None
+        self.last: Optional[Moment] = None
+        self.sure = False                                   # they have slipped since then, and two scans do not contradict
+        self.unproven = False                               # they seem to have, and nobody has confirmed it yet
+
+    def look(self, now: Moment) -> Optional[Moment]:
+        """The moment with whose scan the one of this moment is to be compared. None: with none."""
+
+        last = self.last
+        if last is not None and _apart(step_from(last.wheels, now.wheels), step_from(last.footing, now.footing), self.LEAPS):
+            self.forget()
+        self.last, then = now, self.then
+        if then is None:
+            self.then = now if now.pose is not None else None
+            return None
+        told, came = step_from(then.wheels, now.wheels), step_from(then.footing, now.footing)
+        if not self.sure:
+            soon = _apart(came, NOWHERE, self.SOON[:2]) or now.at - then.at > self.SOON[2]
+            if now.pose is not None and (_apart(came, NOWHERE, self.NEXT) or soon and math.dist(told[:2], came[:2]) < 0.01):
+                self.then = now
+                return None
+            self.unproven = _apart(told, came, self.BY)
+            if not self.unproven:
+                return None
+        elif _apart(came, NOWHERE, self.NEXT):              # and the position goes along
+            self.then, self.sure = replace(now, pose=after_step(then.pose, came), really=after_step(then.really, came)), False
+            return None
+        if now.at - self.asked_at < (self.CHECK_S if self.sure else self.AGAIN_S):
+            return None
+        self.asked_at = now.at
+        return then
+
+    def compared(self, then: Moment, now: Moment, step: Optional[Pose]) -> None:
+        """step: so far the robot has come from then to now, as the two scans say. None: they cannot tell."""
+
+        if then is not self.then or step is None:
+            return
+        if _apart(step, step_from(then.footing, now.footing), self.CONTRADICTS):
+            self.forget()                                   # one of the two is wrong, and nobody knows which
+        else:
+            self.sure, self.unproven = True, False
+
+    def really(self, footing: Pose) -> Optional[Tuple[Pose, Pose]]:
+        """(for RealWay, on the map): where the robot is, although its wheels have slipped. None: they have not, and AMCL knows."""
+
+        if not self.sure:
+            return None
+        came = step_from(self.then.footing, footing)
+        return after_step(self.then.really, came), after_step(self.then.pose, came)
 
 
 class TrustedWay:

@@ -39,9 +39,9 @@ def scans_in(world, sectors):  # noqa: F811
     return from_there
 
 
-def step(scan, geometry, before, now):  # noqa: F811
+def step(scan, geometry, before, now, **how):  # noqa: F811
     return step_between(scan.points(before), scan.points(now), laser_translation_x=geometry.lidar_xy[0],
-                        laser_translation_y=geometry.lidar_xy[1], laser_yaw_rad=0.0)
+                        laser_translation_y=geometry.lidar_xy[1], laser_yaw_rad=0.0, **how)
 
 
 @pytest.mark.parametrize("place", PLACES)
@@ -50,6 +50,17 @@ def test_it_finds_how_far_it_was_moved(scan, geometry, place):  # noqa: F811
     for push in ((0.0, 0.0, 0.0), (-0.10, 0.0, math.radians(20.0)), (0.25, -0.15, math.radians(-12.0))):
         found = step(scan, geometry, before, scan(after_step(place, push)))
         assert math.dist(found[:2], push[:2]) < 0.03 and abs(math.degrees(found[2] - push[2])) < 1.5
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_around_what_its_wheels_tell_it_finds_how_far_they_have_slipped(scan, geometry, place):  # noqa: F811
+    """It drives on meanwhile, and the search need not reach further than they can have slipped."""
+
+    before, came, told = scan(place), (0.30, 0.02, math.radians(9.0)), (0.55, 0.02, math.radians(9.0))
+    how = dict(near=told, reach_m=0.50, reach_deg=12.0, least=(0.60, 0.60))
+    found = step(scan, geometry, before, scan(after_step(place, came)), **how)
+    assert math.dist(found[:2], came[:2]) < 0.03 and abs(math.degrees(found[2] - came[2])) < 1.5
+    assert step(scan, geometry, before, scan(after_step(place, came)), **{**how, "reach_m": 0.12}) is None          # it lies outside
 
 
 def test_somebody_who_stands_beside_it_does_not_disturb(scan, geometry):  # noqa: F811

@@ -19,7 +19,7 @@ import numpy as np
 import rclpy
 import yaml
 from diagnostic_msgs.msg import DiagnosticStatus
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import PoseStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
@@ -36,6 +36,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_motion_gate.arms_core import ArmPoses
 from homemy_motion_gate.behind_the_struts import BehindTheStruts
+from homemy_motion_gate.real_way import RealWay
 from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
     AFTER_MOTOR_FAULT,
@@ -110,6 +111,7 @@ class MotionGateNode(Node):
         declare("steers_by_edge_topic", "/table_approach/steers")
         declare("scan_topic", "/scan_masked")
         declare("odom_topic", "/odom")              # only for what has just got behind a strut of the LiDAR (behind_the_struts.py) ...
+        declare("real_way_topic", "/homemy/localization/real_way")  # the same: how far the robot has really come, although its wheels slip
         declare("moved_topic", "/homemy/localization/moved")        # ... until somebody has moved the robot
         declare("publish_rate_hz", 20.0)
         declare("status_period_s", 0.5)
@@ -214,6 +216,7 @@ class MotionGateNode(Node):
         self.estop_seq = ""                     # the number of the last emergency stop in the log of the PMU, "": not heard yet
         self.points = np.empty((0, 2))
         self.struts, self.wheels = BehindTheStruts(), deque(maxlen=200)         # the wheels: (when, x, y, yaw)
+        self.way = RealWay()                    # what it has seen before stays where it is, also when the wheels slip
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.sensor_pose: Optional[Tuple[str, float, float, float]] = None
@@ -255,6 +258,7 @@ class MotionGateNode(Node):
         self.create_subscription(Float32, str(value("door_side_margin_topic")), self._on_door_side, 10)
         self.create_subscription(Bool, str(value("door_path_leads_topic")), self._setter("door_path_leads"), 10)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, QoSProfile(depth=50, reliability=ReliabilityPolicy.BEST_EFFORT))
+        self.create_subscription(PoseStamped, str(value("real_way_topic")), self._on_real_way, 5)
         self.create_subscription(Header, str(value("moved_topic")), lambda _: self.struts.forget(), 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
 
@@ -425,8 +429,15 @@ class MotionGateNode(Node):
         if at is None or abs(at[0] - taken) > 0.3:
             self.struts.forget()
         else:
-            self.points = np.vstack([self.points, self.struts.look(self._now(), at[1:], self.points, ranges, message.angle_min, message.angle_increment, pose)])
+            self.points = np.vstack([self.points, self.struts.look(self._now(), self.way.really(at[1:]), self.points, ranges, message.angle_min,
+                                                                   message.angle_increment, pose)])
         self.inputs.scan_received_at = self._now()
+
+    def _on_real_way(self, message: PoseStamped) -> None:
+        taken, p, q = message.header.stamp.sec + 1e-9 * message.header.stamp.nanosec, message.pose.position, message.pose.orientation
+        at = min(self.wheels, key=lambda told: abs(told[0] - taken), default=None)
+        if at is not None and abs(at[0] - taken) < 0.05:
+            self.way.told(self._now(), (p.x, p.y, 2.0 * math.atan2(q.z, q.w)), at[1:])
 
     def _on_odom(self, message: Odometry) -> None:
         p, q, stamp = message.pose.pose.position, message.pose.pose.orientation, message.header.stamp
