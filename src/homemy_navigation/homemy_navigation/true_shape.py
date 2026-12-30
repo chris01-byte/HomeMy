@@ -40,7 +40,7 @@ TIGHT = 0.033                           # m, instead of KEEPS where nothing else
                                         # mean of three scans and of neighbouring beams it lets 3 scans of 4 pass there, before 1 of 14
 ROUGH = 0.003                           # m: so much the lattice of the search is off. Beside a clothes horse, 4 cm on each side, it found a way in one second
                                         # and none in the next, and the robot turned away from the gap that it had begun to go into (home w5_4)
-ARM_PARTS = (0, 4)                      # of the outline (way_off.PARTS)
+ARM_PARTS, REARS = (0, 4), (1, 5)       # of the outline (way_off.PARTS)
 UNIT = 0.017                            # m: price 1, as is a turn by one direction on the spot
 NARROW = 60                             # prices from here on: less than KEEPS beside it
 FIRST_STRAIGHT = 3                      # so many times more it costs to turn there than to go on: it looks straight ahead before it goes in,
@@ -48,9 +48,11 @@ TURN = 4                                # a turn by one direction costs so much 
 RUN_UP = 60                             # and so much more a turn costs on the last 15 cm before: the controller still comes round there
 AT_ONCE = 40                             # prices that the search takes together
 BACK_UNIT = 4                           # and so much each ``UNIT`` that it first goes back on the way it has just come
-SWING_LEAST, SWING_TURNS = 32, 7        # mm that the arms need beside what only the L2 sees, for so many directions further round (21 degrees), wherever
-                                        # it turns or drives a curve: with less than 18 its governor lets the robot do neither (homemy_l2, governor.py)
-SWING_ROUND = SWING_TURNS * 2.0 * math.pi / TURNS
+# mm beside what only the L2 sees: nearer than that neither the arms nor the rear come while it turns (4 cm, homemy_l2, owner, 2026-12-30), wherever that is
+# a turn on the spot or a curve. What is nearer already it may turn away from. Around arms that carry so much more. One direction further than it turns, for
+# with less than 2 degrees free the governor of the L2 does not begin.
+SWING_LEAST, SWING_HANDS, SWING_TURNS = 42, 10, 2
+SWING_ROUND = math.radians(2.5)
 TURNS_LESS = math.radians(60.0)         # it does that only if it saves so much turning. In a door with 8 cm on each side it went back three times rather
                                         # than turn by 20 degrees and back again (home w4_3, whole software, 2026-12-30)
 ROUND_FOR_IT = math.radians(120.0)      # a way that turns by more is taken only if the path does not even fit with ``ENOUGH`` ...
@@ -242,7 +244,8 @@ class Ground:
         self.room = self._least([(shape, np.where(away >= 1000.0 * least, away + 1000.0 * more, np.minimum(away, 1000.0 * tight - 1.0)))
                                  for shape, least, more in ((outline[arms], 0.0, 0.0), (outline[~arms], TIGHT - ROUGH, 0.0), (ZONE, HELD, KEEPS - HELD),
                                                             (INSIDE, 0.02, KEEPS - 0.02))])
-        self.swing = None if alone is None or (beside := self._away(alone)).min() > 1000.0 * SWEEP else self._least([(outline[arms], beside)])
+        self.swing = None if alone is None or (beside := self._away(alone)).min() > 1000.0 * SWEEP else self._least(
+            [(outline[arms], beside - SWING_HANDS * hands), (outline[np.isin(CARRYING_PARTS if hands else PARTS, REARS)], beside)])
         self.sill = self._at_a_sill(sills) if sills else None
         rim = int(np.abs(STEPS).max()) + 1              # no step leads over the rim of the window and in again on its other side
         for edge in (np.s_[:, :rim], np.s_[:, -rim:], np.s_[:, :, :rim], np.s_[:, :, -rim:]):
@@ -414,8 +417,8 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
     soon = soon.ravel()
 
     # Where it may neither turn nor drive a curve to that side.
-    held = {} if ground.swing is None else {by: np.min([np.roll(ground.swing, -by * k, axis=0) for k in range(1, SWING_TURNS + 1)], axis=0).ravel()
-                                            < SWING_LEAST for by in (1, -1)}
+    held = {} if ground.swing is None else {by: (np.min([np.roll(ground.swing, -by * k, axis=0) for k in range(1, SWING_TURNS + 1)], axis=0)
+                                                 < np.minimum(ground.swing, SWING_LEAST)).ravel() for by in (1, -1)}
     sill = None if ground.sill is None else ground.sill.ravel()
     if sill is not None:
         held = {by: (sill & (1 if by > 0 else 2) > 0) | held.get(by, False) for by in (1, -1)}

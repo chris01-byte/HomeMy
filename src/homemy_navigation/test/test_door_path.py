@@ -1405,6 +1405,23 @@ def test_from_a_turn_on_the_spot_it_goes_back_as_long_as_it_comes_nearer_to_its_
     assert (math.dist(there[:2], robot.true[:2]) > 0.17) is comes_back and (comes_back or seconds <= 2)          # 30 cm at most
 
 
+@pytest.mark.parametrize("thing, turn, may", [
+    ((0.06, -0.30), 8, True), ((0.06, -0.30), 10, False), ((0.06, -0.30), -20, True),   # ahead of its right arm: 4 cm have to be left
+    ((-0.005, -0.30), 3, False), ((-0.005, -0.30), -10, True),                          # 3.8 cm: no nearer, but away from it
+    ((-0.21, -0.31), 5, True), ((-0.21, -0.31), 8, False),                              # beside its rear, which swings out
+])
+def test_beside_what_only_the_l2_sees_it_turns_until_4_cm_are_left(thing, turn, may):
+    """Owner decision 2026-12-30, docs/decisions/2026-12-30-turning-until-four-centimetres.md. Until then the L2 wanted 17 degrees more than the turn."""
+
+    doors = DoorPath(np.zeros((0, 2)), HALF_CELL)
+    assert doors._may_turn((0.0, 0.0, 0.0), math.radians(turn))         # nothing is there
+    doors.alone = np.array([thing])
+    assert doors._may_turn((0.0, 0.0, 0.0), math.radians(turn)) is may
+    carries = DoorPath(np.zeros((0, 2)), HALF_CELL, Limits(hands=True))
+    carries.alone = np.array([(0.28, -0.25)])                           # 6.6 cm ahead of its right hand: after 5 degrees less than 5 cm are left
+    assert carries._may_turn((0.0, 0.0, 0.0), math.radians(1.0)) and not carries._may_turn((0.0, 0.0, 0.0), math.radians(5.0))
+
+
 def test_turning_to_and_fro_in_a_tight_place_it_does_not_forget_how_it_got_in():
     """Its memory held 400 steps, and turning by 23 degrees fills it with 20 of them. After two minutes of trying it knew no way back any more, and stood there
     for good (home w5_4, a hall beside a clothes horse, whole software, GitHub, 2026-12-30)."""

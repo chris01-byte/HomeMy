@@ -39,8 +39,8 @@ from homemy_navigation.another_way import EASY, ROOM, Floor, length_of_the_way
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 from homemy_navigation.in_the_middle import to_the_middle
-from homemy_navigation.true_shape import (AHEAD, ARM_PARTS, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, OPEN, REACH, STAGE, SWING_LEAST, SWING_ROUND, TIGHT,
-                                          Ahead, Sill, Things, closed_across, comes_square, for_each_part, meets_askew, poses_on, stage,
+from homemy_navigation.true_shape import (AHEAD, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, OPEN, REACH, STAGE, SWING_HANDS, SWING_LEAST, SWING_ROUND,
+                                          TIGHT, Ahead, Sill, Things, closed_across, comes_square, for_each_part, meets_askew, poses_on, stage,
                                           to_an_open_place, turned, way_through)
 from homemy_navigation.way_off import EDGE, KEEPS, Room, SIDES, SWEEP, UP_THERE, can_turn, moved, towards, way_off
 
@@ -3082,7 +3082,7 @@ class DoorPath:
     def _straight_on(self, path: np.ndarray, robot) -> np.ndarray:
         """The same path, but straight on from here to where the L2 lets the robot steer again, if it asks for a little now and here it may not.
 
-        Beside what only the L2 sees its governor wants the arms to have room for 18 degrees more. Else it lets only 2 m of radius and more pass, as
+        Where it may not turn beside what only the L2 sees (``_may_turn``), its governor lets only 2 m of radius and more pass, as
         a straight line, and stops everything that bends more, without a word. The search knows places a centimetre apart and directions 3 degrees
         apart, so its ways begin with a little bend. 2 cm beside a handle the robot stood for two minutes, although its way was free (home w5_4,
         whole software, 2026-12-30)."""
@@ -3998,16 +3998,19 @@ class DoorPath:
         return np.vstack([way, way[-1] + np.arange(self.limits.step, 0.31, self.limits.step)[:, None] * (math.cos(yaw), math.sin(yaw))])
 
     def _may_turn(self, robot, turn: float) -> bool:
-        """Does the L2 let it turn so far on the spot? Beside what only it sees, its governor wants the arms to have room for 18 degrees more than that.
+        """Does the L2 let it turn so far on the spot? Nothing that only it sees may come nearer than 4 cm to the arms or the rear, 5 cm to arms that carry, but
+        what is nearer already it may turn away from (owner, 2026-12-30). Until then its governor wanted room for 18 degrees more.
 
         In a door 94 cm wide the handle on the open leaf stood beside its right arm. It was to turn left by 21 degrees, with 4.6 cm to spare, and stood
         there for 11 s, twice (home w4_3, whole software, 2026-12-30)."""
 
         if len(self.alone) == 0 or abs(turn) < 0.02:
             return True
-        looks = robot[2] + math.copysign(1.0, turn) * np.arange(0.0, abs(turn) + SWING_ROUND, 0.05)
+        far = abs(turn) + SWING_ROUND
+        looks = robot[2] + math.copysign(1.0, turn) * np.linspace(0.0, far, int(far / 0.05) + 2)
         poses = np.stack([np.full(len(looks), robot[0]), np.full(len(looks), robot[1]), looks], axis=1)
-        return bool(Things(self.alone, self.limits.hands).parts(poses)[:, list(ARM_PARTS)].min() >= 0.001 * SWING_LEAST)
+        beside = Things(self.alone, self.limits.hands).parts(poses)[:, SIDES] - 0.001 * SWING_HANDS * self.limits.hands * np.array([1.0, 0.0, 1.0, 0.0])
+        return bool((beside >= np.minimum(beside[0], 0.001 * SWING_LEAST) - 0.001).all())
 
     def _still_leads_out(self, plan: np.ndarray, path: np.ndarray, here: np.ndarray, room: Room, look: float) -> bool:
         """The robot is still on this way out, it is still free, and at its end the robot looks along the present path.
