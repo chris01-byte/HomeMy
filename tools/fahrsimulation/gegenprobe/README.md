@@ -67,18 +67,20 @@ Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fr
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
 
-| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a |
-|---|---|---|---|---|---|---|---|
-| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 |
-| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 |
-| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 |
-| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 |
-| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) |
-| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 |
-| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 |
-| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 |
-| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 |
-| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a | a1293d5b |
+|---|---|---|---|---|---|---|---|---|
+| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 | 90 von 90 |
+| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 | 80 von 86 |
+| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 | 51 von 84 |
+| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 | 9 von 19 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) | 230 von 279 (82) |
+| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 | 154 von 188 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 | 76 von 91 |
+| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 |
+| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 | 43 |
+| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 | 44 von 87 |
+
+In a1293d5b fehlt die Wohnung w5_2: Der Rechner von GitHub stand dort alle zehn Sekunden eine Sekunde lang still.
 
 Zwischen 19f7f5b0 und 36419c50 liegt weniger, als die Prozente sagen: Roh kamen 273 und 275 von 435 Aufträgen an. In 36419c50 fielen doppelt so
 viele heraus, weil der Prüfrechner nicht mitkam. Woran das lag und was daraus wurde: `docs/decisions/2026-12-30-a-straight-run-into-tight-gaps.md`.
@@ -87,6 +89,19 @@ viele heraus, weil der Prüfrechner nicht mitkam. Woran das lag und was daraus w
 besten Weg: ab 6,5 cm kamen 76 von 79 Aufträgen an, bei 4,5 bis 6,5 cm 39 von 58, bei 3,5 bis 4,5 cm 10 von 24, bei 3 bis 3,5 cm keiner von 10. Die
 Bewegungsfreigabe will 3 cm. Bei 3,2 cm lässt sie jedes zweite Laserbild durch. Mit 4eae2c4f, elf Wohnungen: ab 6,5 cm 65 von 67, bei 4,5 bis 6,5 cm
 36 von 43, bei 3,5 bis 4,5 cm 5 von 9, bei 3 bis 3,5 cm einer von 5.
+
+**Mit weniger als 3,5 cm neben den Armen kommt er mit 3 cm Schutzabstand nicht durch.** Mit 191d9543, die 14 schwersten Wohnungen: ab 6,5 cm 51 von 51, bei
+4,5 bis 6,5 cm 33 von 44, bei 3,5 bis 4,5 cm 9 von 20, darunter 1 von 25. Diese 25 Aufträge liegen in w6_4 und w6_6, je hinter einer einzigen Engstelle
+gleich am Startzimmer. Dort bleiben auf dem besten Weg 31 bis 33 mm auf jeder Seite, also 1 bis 3 mm Spielraum. So genau fährt und misst niemand.
+
+**191d9543, der neunte Durchgang, fuhr nur diese 14 Wohnungen und war nicht besser als a1293d5b:** 98 von 150 möglichen Aufträgen, davor dort 101 von 150.
+Und er brachte eine Berührung: Beim Zurücksetzen kam ein Arm gegen die Ecke eines Türpfostens, die ein Steg im Gehäuse dem kleinen Laser verdeckte
+(`docs/decisions/2026-12-30-behind-the-struts.md`). In 15 der 49 und 16 der 46 zuerst gelesenen Fehlschläge von a1293d5b und 191d9543 pendelte er um ein
+Wegstück unter 15 cm, das er nie fuhr, bis zu 390 s lang: ein Fehler aus der Nacht davor (Punkt 19 in `docs/decisions/2026-12-30-held-it-goes-back.md`).
+
+**Größere Lenkrollen helfen an Türschwellen.** Dieselbe Software und dieselben Aufträge in den 14 schwersten Wohnungen, einmal mit den Rollen des
+Eigentümers (30 mm, 191d9543), einmal mit 50 mm (4d663d4e): In den sieben Wohnungen mit Schwellen kamen 42 von 76 und 54 von 84 möglichen Aufträgen an,
+in den sieben ohne 56 von 74 und 56 von 73. Zahlen und was sie am Fahrgestell brauchen: `docs/decisions/2026-12-30-the-wheels-feel-the-threshold.md`.
 
 **In 4eae2c4f stand er 34-mal am Ende eines Auftrags fest, in 6a885e9e 32-mal,** und ein Mensch hätte ihn holen müssen. Meist führte ein Weg heraus, den er
 nicht suchte. Zahlen und was daraus wurde: `docs/decisions/2026-12-30-out-of-there-by-itself.md`.
@@ -98,8 +113,8 @@ Regel „zu dicht an etwas“, auch beim nächsten Auftrag: 51-mal fest statt 32
 **Seit dem 30.12.2026 zählt der Kreisel mit** (`fahren.py`), wie am fertig eingerichteten Roboter. In den Durchgängen davor drehten Türschwellen ihn 43-mal
 um mehr als 8 Grad, ohne dass die Räder es merkten. Eine dieser Drehungen führte zu der Berührung.
 
-Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam fast jede Fahrt an. Berührt hat er in den
-letzten drei Durchgängen nichts mehr, auf zusammen 6,7 km. Die drei anderen Punkte des Maßstabs sind verfehlt. Was dahintersteckte und was daraus
+Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam fast jede Fahrt an. Berührt hat er in den vier Durchgängen 4eae2c4f bis
+a1293d5b nichts, auf zusammen 8,8 km, in 191d9543 dann einmal. Alle Punkte des Maßstabs sind bisher verfehlt. Was dahintersteckte und was daraus
 wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
 
 **Die ersten beiden Durchgänge gelten mit leeren Händen für einen Roboter, dessen L2 nichts von seinen Armen weiß.** `fahrt.py` startete den L2 nur mit vollen

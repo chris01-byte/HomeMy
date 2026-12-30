@@ -2380,7 +2380,7 @@ class DoorPath:
         self.lost = False                               # it was not at the end of them, and now they are not free, or the robot is beside them
         self.turns_at: Optional[int] = None             # the pose on that way where this piece ends, and it turns on the spot next
         self.outwards: Optional[np.ndarray] = None      # that way, if it only leads out of here, to a place where it can turn round ...
-        self.only_out = False                           # ... and nobody knows how to go on from there: so it goes there in any case
+        self.only_out = False                           # the present path only leads out of here, too: nobody knows how to go on from its end
         self.outside = False                            # ... it has just come there: whoever plans is asked for the way from there ...
         self.left_from: List[tuple] = []                # ... and from these places it has left like that on this drive
         self.none_from: Optional[tuple] = None          # (x, y, yaw) from which it has found no such way, and for how many answers it does not search again
@@ -3545,6 +3545,8 @@ class DoorPath:
         planned = np.vstack([[robot[:2]], self.fine[self.at + 1:]])
         way, self.way, self.turns_at, self.lost = self.way, None, None, False
         at, held = None if way is None else self._still_on(way, planned, robot, seen), False
+        if at is None and self.only_out and self.outside:
+            return None                                 # it has come out
         self.since_new += 1
         if at is not None and ((stands := self.still >= STAYS) or self.since_new >= STAYS and self._closes(way[at + 1:], robot, seen)):
             # It stands on its way, so the motion gate sees less room there. In a doorway it was 3 cm beside it. The curve back onto it led within
@@ -3582,6 +3584,8 @@ class DoorPath:
         if way is None:
             return None
         self.way, self.way_at, self.waiting, self.was_on = way, at, "", (way, self.way_keeps)
+        if self.only_out:
+            self.outwards = way                         # it goes to its end, however near that is, and there everything is planned anew
         self.precise, self.creeps, self.clear, self.wedged = True, True, True, held
         self.then = path
         return self._next_piece(robot)
