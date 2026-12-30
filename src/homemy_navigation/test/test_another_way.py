@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from homemy_navigation.another_way import Floor, ShorterWay, length_of_the_way
-from homemy_navigation.door_path import DoorPath, Limits, resample
+from homemy_navigation.door_path import SHUT_FROM, DoorPath, Limits, from_a_line, resample
 
 CELL = 0.05
 
@@ -187,6 +187,13 @@ def test_where_it_does_not_get_through_it_first_takes_another_way_if_there_is_on
     doors.set_path(resample([(1.0, 3.6), (4.0, 3.6)], 0.05))                        # through the gap above the table, 66 cm wide
     robot = (1.70, 3.67, 0.0)
     assert not doors.goes_round(robot)                                              # it has not even looked
+    doors.result(robot, walls[np.hypot(walls[:, 0] - 1.7, walls[:, 1] - 3.67) < 2.5])
+    narrowest = np.mean(doors._where_it_fails(robot), axis=0)
+    for before in (0.0, 0.20):                                                      # standing in it, it closes nothing: from there every way leads on
+        there = (narrowest[0] - before, narrowest[1], 0.0)
+        doors.result(there, walls[np.hypot(walls[:, 0] - there[0], walls[:, 1] - there[1]) < 2.5])
+        assert from_a_line(np.array([there[:2]]), doors._where_it_fails(there))[0] < SHUT_FROM
+        assert not doors.goes_round(there) and doors.shut == []
     doors.result(robot, walls[np.hypot(walls[:, 0] - 1.7, walls[:, 1] - 3.67) < 2.5])
     assert doors.goes_round(robot) and len(doors.shut) == 1 and not doors.given_up  # below the table there is room
     assert not doors.goes_round(robot)                                              # it is closed already

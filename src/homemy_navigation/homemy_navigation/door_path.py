@@ -4045,11 +4045,14 @@ class DoorPath:
         choose: should whoever plans find none after all, it is open again (``opens_again``).
 
         It used to give the place up right away. Of 159 possible orders in which it had gone back four times or more at one place 10 arrived then. Before
-        that rule, when it tried on, it was 13 of 46, the last of them after the ninth time (counter-check, rounds 7 to 9 and 4 to 6, 2026-12-30)."""
+        that rule, when it tried on, it was 13 of 46, the last of them after the ninth time (counter-check, rounds 7 to 9 and 4 to 6, 2026-12-30).
+
+        Not while it stands in that place itself: behind the line every way leads on, and none could begin there. Between a clothes horse and a table it
+        closed the gap right under itself (home w6_4, whole software, the same day)."""
 
         line = self._where_it_fails(robot)
-        if line is None or self.floor is None or self._is_among(line, [*self.shut, *self.needed]) or not math.isfinite(
-                length_of_the_way(self.floor, robot[:2], self.path[-1], [*self.shut, line])):
+        if (line is None or self.floor is None or self._is_among(line, [*self.shut, *self.needed]) or from_a_line(np.array([robot[:2]]), line)[0] < SHUT_FROM
+                or not math.isfinite(length_of_the_way(self.floor, robot[:2], self.path[-1], [*self.shut, line]))):
             return False
         self.by_choice, self.shut, self.width_left = [*self.by_choice, line], [*self.shut, line], math.dist(*line) - 0.10
         self.way = self.outwards = self.was_on = None

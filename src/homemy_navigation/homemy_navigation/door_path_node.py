@@ -513,13 +513,13 @@ class DoorPathNode(Node):
                     self._tell_shut()
                     self.anew_at, self.backs = self._seconds() + COSTMAP_KNOWS, []
                     self.get_logger().info(f"Does not get through a place of {100 * self.doors.width_left:.0f} cm: gives it up for this goal.")
-                elif times == LOOKS_ROUND_AFTER:
+                elif times >= LOOKS_ROUND_AFTER:
                     self.way_back.tries = []                    # it may go back here again
                     if self.doors.goes_round(robot):
                         self._tell_shut()
                         self.anew_at = self._seconds() + COSTMAP_KNOWS
                         self.get_logger().info(f"Does not get through a place of {100 * self.doors.width_left:.0f} cm: another way leads there.")
-                    else:
+                    elif times == LOOKS_ROUND_AFTER:
                         self.get_logger().info("Has not got through here yet, and knows no other way: tries on.")
             return None
         if not went:

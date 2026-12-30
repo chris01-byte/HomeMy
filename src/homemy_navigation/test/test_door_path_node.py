@@ -1070,18 +1070,18 @@ def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(n
         def turns_back(self, _robot):
             return None
 
-    called, told, back = [], [], Back()
+    called, told, back, ways = [], [], Back(), [round_it]
     doors = SimpleNamespace(where=lambda *_: SimpleNamespace(in_a_door=False), too_late=False, wedged=True, clear=False, turns=True, free_on=None, run_up=0.0,
                             turns_round_in=None, start_again=lambda _: None, width_left=0.7,
-                            goes_round=lambda _: called.append(("round", times)) or round_it, gives_up=lambda _: called.append(("up", times)) or True)
+                            goes_round=lambda _: called.append(times) or bool(ways and ways.pop()), gives_up=lambda _: called.append("up") or True)
     monkeypatch.setattr(node, "way_back", back)
     monkeypatch.setattr(node, "doors", doors)
     monkeypatch.setattr(node, "_tell_shut", lambda: told.append(times))
     node.backs = [(8.0, 8.0)] * 3                                           # elsewhere, on the same way
     for times in range(1, 11):
         assert node._go_back(planned(), (1.0 + 0.02 * times, 2.0, 0.0)) is not None and node._go_back(planned(), (1.0, 2.0, 0.0)) is None
-        assert (back.tries == []) == (times >= 4)                           # from then on it may go back four times more
-    assert called == [("round", 4), ("up", 10)] and told == ([4, 10] if round_it else [10]) and node.backs == []
+        assert (back.tries == []) == (times >= 4)                           # from then on it may go back here again
+    assert called == [4, 5, 6, 7, 8, 9, "up"] and told == ([4, 10] if round_it else [10]) and node.backs == []
 
 
 def test_a_place_that_it_has_given_up_is_no_reason_to_wait(node, monkeypatch):
