@@ -239,8 +239,12 @@ Vor jedem Auftrag fährt HomeMY zuerst vom Tisch weg, falls er an einem steht. K
 neben seiner Mitte (w2_4) und die Ecke des Küchentischs (w5_4). Den Abstand maß er zu einer Kante ohne Ende, und sein eigener Rückweg führte
 an ihr entlang. So wartete er dreimal eine Minute, der Auftrag war gescheitert, und der nächste auch, denn die Kante hatte er sich gemerkt.
 
-Seit dem 29.12.2026 zählt nur, was bis auf 25 cm an seine Mitte heranreicht. Kommt er 3 s lang nicht weiter weg, sieht er von dort noch
-einmal nach. Nach 20 s überlässt er den Rest der Navigation. Merken tut er sich nur Tische, zu denen er selbst gefahren ist.
+Seit dem 29.12.2026 zählt nur, was bis auf 25 cm an seine Mitte heranreicht und vor seiner eigenen Vorderkante beginnt. Kommt er 3 s lang
+nicht weiter weg, sieht er von dort noch einmal nach. Nach 20 s überlässt er den Rest der Navigation. Merken tut er sich nur Tische, zu
+denen er selbst gefahren ist.
+
+**Mit der ganzen Software** neben den Windelkartons, von Hand dorthin gefahren, dann der Auftrag „Fahre ins Wohnzimmer“ (4 m): vorher 117 s,
+davon 61 s Warten vor dem vermeintlichen Tisch, jetzt 52 s. In der Gegenprobe selbst war der Auftrag nach 189 s gescheitert.
 
 An 60 zufälligen Stellen in den 24 Wohnungen, je 3 bis 20 cm neben etwas und mit einem Möbel in Tischhöhe vor oder schräg vor ihm:
 
@@ -248,8 +252,8 @@ An 60 zufälligen Stellen in den 24 Wohnungen, je 3 bis 20 cm neben etwas und mi
 | --- | --- | --- |
 | vermutet einen Tisch | 12 | 6 |
 | kommt nicht weiter (nach 30 s) | 5, darunter der Küchentisch aus w5_4 | 0 |
-| braucht dafür | 10 s und länger | 4 bis 14 s |
-| fährt rückwärts, alle Stellen zusammen | 4,9 m | 0,9 m |
+| braucht dafür | 10 s und länger | 4 bis 11 s |
+| fährt rückwärts, alle Stellen zusammen | 4,9 m | 0,8 m |
 
 Einen echten Tisch darf er darüber nicht übersehen. Nach einem Neustart steht er an seinem Standplatz und weiß es nicht mehr:
 
