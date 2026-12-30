@@ -245,22 +245,31 @@ def halves_together(points, weights, size):
     was not let past, in none of 100 clouds (synthetic L2, noise 1 cm, 2026-12-30). Two neighbours are such halves if their means are less than
     half a cell apart across the border: where a surface goes on through a cell, its mean lies in the middle.
 
+    What holds only the stray points of a surface beside it goes, unless it is the smaller half of one. That has to be found out before: a table
+    top is as high as such a border, its two halves became one below it, and nothing at the height of the stray points in front of its edge
+    told that they were none. The robot stopped hard, 4 cm too early (ROS test, 2026-12-30).
+
     weights: as for condense. The last column becomes 1 for them, for they still are two points: one alone would not hold the robot.
     """
-    code = codes(points, size)
-    for axis, step in enumerate((1 << 42, 1 << 21, 1)) if len(points) else ():
+    if not len(points):
+        return points, weights
+    code, sound = codes(points, size), np.empty(len(points), bool)
+    order, _, _, good = _in_order(points, weights, size)
+    sound[order] = good
+    for axis, step in enumerate((1 << 42, 1 << 21, 1)):
         order = np.argsort(code)
         beyond = order[np.minimum(np.searchsorted(code, code + step, sorter=order), len(code) - 1)]
-        one = np.flatnonzero((code[beyond] == code + step) & (points[beyond, axis] - points[:, axis] < size / 2))
+        one = np.flatnonzero((code[beyond] == code + step) & (points[beyond, axis] - points[:, axis] < size / 2) & (sound | sound[beyond]))
         other, points, weights = beyond[one], points.copy(), weights.copy()
         both = weights[one] + weights[other]
         points[one] += (points[other] - points[one]) * (weights[other, 0] / both[:, 0])[:, None]
         weights[one] = both
         weights[one, -1] = 1.0
+        sound[one] = True
         stays = np.ones(len(points), bool)
         stays[other] = False
-        points, weights, code = points[stays], weights[stays], code[stays]
-    return points, weights
+        points, weights, code, sound = points[stays], weights[stays], code[stays], sound[stays]
+    return points[sound], weights[sound]
 
 
 def _where_they_begin(points, index, counts, share=0.05):
@@ -418,6 +427,22 @@ def standing_out(points, surfaces, by=STANDS_OUT, cell=0.01):
     return Covered(surfaces, by, cell).leaves_out(points)
 
 
+def _in_order(points, weights, size):
+    """(order, codes, counts, which of them hold more than the stray points of a well visible surface right beside them), the last three in
+    that order: so one search after the other is much faster."""
+    code = codes(points, size)
+    order = np.argsort(code)
+    code, counts = code[order], weights.reshape(len(points), -1)[order, 0]
+    best = counts.copy()
+    for step in (1, 1 << 21, 1 << 42, (1 << 42) + (1 << 21), (1 << 42) - (1 << 21)):        # above, and beside at the same height
+        at = np.minimum(np.searchsorted(code, code + step), len(code) - 1)
+        one = np.flatnonzero(code[at] == code + step)
+        other = at[one]
+        best[one] = np.maximum(best[one], counts[other])
+        best[other] = np.maximum(best[other], counts[one])          # not in one line: most cells are both one and other
+    return order, code, counts, counts >= STRAYS * best
+
+
 def without_strays(points, weights, size, least=0):
     """Drops cells that hold only the stray points of a well visible surface right beside them, or less than ``least`` with those around.
 
@@ -426,25 +451,12 @@ def without_strays(points, weights, size, least=0):
     """
     if not len(points):
         return points, weights
-    code = codes(points, size)
-    order = np.argsort(code)                                        # in this order one search after the other is much faster
-    code, counts = code[order], weights.reshape(len(points), -1)[order, 0]
-
-    def find(wanted):
-        at = np.minimum(np.searchsorted(code, wanted), len(code) - 1)
-        return at, code[at] == wanted
-
-    best = counts.copy()
-    for step in (1, 1 << 21, 1 << 42, (1 << 42) + (1 << 21), (1 << 42) - (1 << 21)):        # above, and beside at the same height
-        at, there = find(code + step)
-        one, other = np.flatnonzero(there), at[there]
-        best[one] = np.maximum(best[one], counts[other])
-        best[other] = np.maximum(best[other], counts[one])          # not in one line: most cells are both one and other
-    good = counts >= STRAYS * best
+    order, code, counts, good = _in_order(points, weights, size)
     weak = np.flatnonzero(good & (counts < least))                  # most cells have enough points of their own
     if len(weak):
-        at, there = find(code[weak] + AROUND[:, None])
-        good[weak] = (counts[at] * there).sum(axis=0) >= least
+        wanted = code[weak] + AROUND[:, None]
+        at = np.minimum(np.searchsorted(code, wanted), len(code) - 1)
+        good[weak] = (counts[at] * (code[at] == wanted)).sum(axis=0) >= least
     keep = np.empty(len(points), bool)
     keep[order] = good
     return points[keep], weights[keep]

@@ -33,7 +33,7 @@ Not changed: the stop zones of Nav2 behind the robot. They are fixed shapes and 
 
   It came no nearer than 3.3 cm to anything that it had not been nearer to before.
 - **The hard bedroom door of home w6_3,** whole software together with the state of the driving session: through it at the first attempt, both times (213 and 197 s, 3.7 cm at the closest). In 8 tries before that it got in twice. The driving session had changed its part as well.
-- **94 drives close past an edge** and the 24 tight places in homes of others, with all three changes of the day: no touch, 2.9 cm at the closest ([there](2026-12-30-three-centimetres.md)). **320 random drives and 96 through doors with full hands and past things on the leaf**, with the first two: no touch.
+- **94 drives close past an edge** and the 24 tight places in homes of others, with all three changes of the day: no touch, 2.9 cm at the closest ([there](2026-12-30-three-centimetres.md)). **320 random drives**, the same with all three: no touch, 6 mm at the closest, before 3. It did not begin 30 of the 320 commands, before 33. Doors of 68 and 81 cm with full hands, things on the leaf, and what steps behind it: as before.
 
 ## Limits, Risks, and Rollback
 
