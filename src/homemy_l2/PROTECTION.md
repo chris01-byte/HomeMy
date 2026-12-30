@@ -138,7 +138,8 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
   arm, 4.5 degrees beside one, or 4.5 cm ahead of the body. Only what the small LiDAR does not see can get lost like that,
   such as the edge of a table (`only_l2_*` in `l2/arms_free`). Posts and walls it goes on seeing, and the motion gate guards
   them. They used to count too: in a narrow door each gap in the word of `door_path` sent the robot back, until it knew no
-  way any more (GitHub, 2026-12-26). An arm or object that reaches beyond base and hanging arms is not guarded by the motion
+  way any more (GitHub, 2026-12-26). Whoever has gone back those 12 cm anyway, as `door_path` steered it, has looked again: until 2026-12-30
+  it wanted to do it once more, found that way used up, and asked for a person. An arm or object that reaches beyond base and hanging arms is not guarded by the motion
   gate; then everything counts as before.
 
 ## In a narrow door

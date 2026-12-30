@@ -737,6 +737,22 @@ def test_goes_back_to_look_again_when_something_next_to_an_arm_may_vanish(moving
     assert moving.run(2.6, (0.2, 0.1))[-1] == (0.2, 0.1)
 
 
+@pytest.mark.parametrize("seconds, looked", [(4.8, True), (1.5, False)])
+def test_whoever_has_been_steered_back_out_of_a_door_has_looked_again(moving, seconds, looked):
+    """24 cm back it had 18 cm around it, and asked for a person: that way was used up (homes w5_4 and w3_6, whole software, 2026-12-30)."""
+    moving.back = 0.8
+    moving.run(2.0, (0.15, 0.0))
+    moving.arms = (0.035, 1.3, 1.3)
+    moving.run(0.3)                                                     # the governor holds it, and the latch stays open
+    moving.arms = (0.8, 1.3, 1.3)
+    for _ in range(round(seconds / 0.05)):
+        moving.latch.on_steered_back(moving.now)
+        moving.run(0.05, (-0.05, 0.0))
+    moving.run(1.0)
+    out = moving.run(0.5, (0.1, 0.0))
+    assert (out[-1] == (0.1, 0.0)) == looked and moving.latch.closed != looked and not moving.latch.needs_person
+
+
 def test_after_turning_it_turns_back_to_look_again(moving):
     moving.run(62.0)
     moving.run(1.5, (0.0, 0.4))

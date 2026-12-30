@@ -278,10 +278,14 @@ class Latch:
         return found | {side for side, free in (("left", left), ("right", right)) if free < ARM_CLOSE_ANGLE}
 
     def _out_of_sight(self, kind, close):
-        """Was something very close in this direction, and is gone although the robot has hardly moved?"""
+        """Was something very close in this direction, and is gone although the robot has hardly moved?
+
+        Not if it has gone back since then as far as it does to look again: it has done that. door_path had steered it 24 cm back out of a door,
+        that way was used up then, and only a person could release it (7 times in 4 rounds of the counter-check, 2026-12-30).
+        """
         self.near.update(dict.fromkeys(close, self.driven))
         self.near = {side: at for side, at in self.near.items()
-                     if abs(self.driven[0] - at[0]) < FORGET and abs(self.driven[1] - at[1]) < FORGET_ANGLE}
+                     if -LOOK_AGAIN < self.driven[0] - at[0] < FORGET and abs(self.driven[1] - at[1]) < FORGET_ANGLE}
         return kind in self.near and kind not in close
 
     def on_request(self, linear, turning, now):
