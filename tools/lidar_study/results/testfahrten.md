@@ -164,6 +164,8 @@ Die festen Reihen prüfen nur, woran jemand gedacht hat. Hier sind Hindernisse (
 
 Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitlich nur Millimeter im Weg des Greifers, und der Mittelwert eines Würfels von 5 cm verbirgt das. Der Rand neben den Armen, den es am 28.12.2026 kurz gab, fiel hier mit 3 Berührungen in 320 Fahrten auf, in der schmaleren Form mit 2 in 640 und mit 52 statt 9 von 159 Drehbefehlen, die er gar nicht ausführte.
 
+**Mit dem genaueren Filter** ([3 cm sind 3 cm](#3-cm-sind-3-cm), 320 dieser Fahrten am 30.12.2026) berührte er nichts, kam höchstens bis auf 6 mm heran (vorher 3 mm) und fuhr bei 8 von 155 Drehbefehlen und 22 von 165 Fahrbefehlen gar nicht erst los, vorher bei 10 und 23.
+
 **Mit voller Hand** (`--haltung 'Flasche unterwegs'`, 640 Fahrten am 29.12.2026) ist der Schutz nicht strenger: 13 von 308 Drehbefehlen und 40 von 332 Fahrbefehlen führte er gar nicht aus, 10-mal war eine Person nötig. Fünfmal streifte er die Kante eines schmalen Pfostens um 2 bis 10 mm, dieselbe Art Berührung wie oben. Ohne die Regel gegen Punkte in der Luft neben der Hand waren es vier von diesen fünf. Der fünfte Pfosten stand von Anfang an 5 cm vor der Hand, vom L2 aus genau dahinter, und nur streifende Strahlen trafen ihn. Alle fünf standen auf dem Boden. Dort hält am echten Roboter schon die Bewegungsfreigabe mit dem kleinen LiDAR, die es in diesen Fahrten nicht gibt.
 
 ## Dicht an einer Kante vorbei und dann drehen

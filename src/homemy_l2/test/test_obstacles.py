@@ -6,6 +6,7 @@ from itertools import product
 import numpy as np
 import pytest
 from conftest import ARM_URDF, BODY_MODEL
+from eyes import Robot
 
 from homemy_l2 import protocol as p
 from homemy_l2.frames import SCAN_HEIGHT, rpy
@@ -17,8 +18,8 @@ from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, r
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
-from homemy_l2.stream import Limits
-from homemy_l2.zones import AXLE, REAR, SWING
+from homemy_l2.stream import Limits, Stream
+from homemy_l2.zones import AXLE, FRONT, REAR, SWING, zones
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
 FORWARD = {name: {"shoulder": 0.3, "elbow": 1.3} for name in ROBOT.arms}        # lower arms in view
@@ -614,6 +615,39 @@ def test_halves_lie_together_and_whole_surfaces_stay():
         means, _, twice = means_of(board)
         assert means == pytest.approx(without_strays(*condense(board, np.ones(9000), 0.05), 0.05)[0]) and twice.max() == 1
     assert halves_together(np.empty((0, 3)), np.empty((0, 2)), 0.05)[0].shape == (0, 3)
+
+
+def test_stray_points_in_front_of_an_edge_go_although_its_halves_become_one():
+    """The top of a table at 75 cm lies on the border of two cells. Its halves became one below it, and nothing at the height of the stray
+    points in front of its edge told that they were none (2026-12-30)."""
+    rng = np.random.default_rng(9)
+    top = np.column_stack([rng.uniform(0.282, 0.60, 30000), rng.uniform(-0.3, 0.3, 30000), 0.746 + rng.normal(0, 0.006, 30000)])
+    stray = np.column_stack([rng.uniform(0.23, 0.249, 40), rng.uniform(-0.3, 0.3, 40), rng.uniform(0.751, 0.76, 40)])
+    means, _, _ = means_of(np.vstack([top, stray]))
+    assert means[:, 0].min() > 0.27 and len(means) > 60
+
+
+@pytest.mark.parametrize("gap", (0.085, 0.09))
+def test_sees_nothing_in_front_of_a_table_before_which_it_has_braked(gap):
+    """While it drove, the points of a cloud were up to 3 cm nearer than the table. For 2.5 s they are remembered. The stop zone ends 5 cm
+    ahead, and it stopped hard in 10 of 18 drives with the real monitor (2026-12-30)."""
+    robot, f, stream, zone, went = Robot(), ObstacleFilter(RobotModel(ROBOT.body, None)), Stream(), zones()[0], []
+    robot.scene = Boxes(table(1.2) + room(3.0, 3.0, 3.0))
+    sensor, brake = SimulatedL2(robot, Pose.mounted()), 0.86
+
+    def where(t):
+        """At 0.3 m/s, and from 1.6 s on it brakes."""
+        s = min(max(t - 1.6, 0.0), brake)
+        return 1.2 - FRONT - gap - 0.3 * brake / 2 + 0.3 * min(t - 1.6, 0.0) + 0.3 * s - 0.3 / brake * s * s / 2, 0.0, 0.0
+
+    for i in range(1000):
+        t = 0.005 * (i + 1)
+        robot.at, robot.time = (t, where(t)[0], 0.0, 0.0, 0.0, 0.0), t
+        for at, datagram in sensor.advance(t):
+            for cloud in stream.feed(datagram, at)[0]:
+                near = f.process(Pose.mounted().to_base(cloud.points), {}, 0.0, (), cloud.stamp, where(cloud.stamp)).near
+                went += [zone.holds(near[:, 0], near[:, 1]).sum()] if t > 2.5 else []
+    assert len(went) > 15 and max(went) < 2
 
 
 @pytest.mark.parametrize("away", (0.345, 0.35, 0.355))
