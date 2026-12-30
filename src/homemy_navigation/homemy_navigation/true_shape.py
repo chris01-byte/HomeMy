@@ -53,6 +53,12 @@ SWING_LEAST, SWING_TURNS = 32, 7        # mm that the arms need beside what only
 SWING_ROUND = SWING_TURNS * 2.0 * math.pi / TURNS
 TURNS_LESS = math.radians(60.0)         # it does that only if it saves so much turning. In a door with 8 cm on each side it went back three times rather
                                         # than turn by 20 degrees and back again (home w4_3, whole software, 2026-12-30)
+CASTERS = 0.2406, 0.17                  # m behind the axle and beside its middle: there the casters stand on the floor (geometry.yaml)
+SILL = -0.03, 0.04                      # so far before the front of a wall and behind its back a caster may stand at the threshold of the door in it
+ASKEW, FELT_ASKEW = 400, 5000           # and so much more a step costs there, if the robot does not meet it square: where one may lie, and where one does.
+                                        # With 100 it went over it 24 degrees askew, and jammed. There was a way that is square and keeps 4.8 cm, with two
+                                        # turns between the console and the door (home w6_3): the one is as good as no way
+NEARLY_SQUARE = math.radians(7.0)       # so far from it still counts as square
 AS_BEFORE = 0.010                       # m less room than when it was found, and a way stays: noise alone does not end it
 STAGE = math.radians(15.0)              # a turn on the spot by more than that is one of its own, less belongs to a curve
 
@@ -182,12 +188,29 @@ def _under(shape: bytes) -> tuple:
     return np.ascontiguousarray(np.vstack(cells), dtype=np.int32), np.array(begins, dtype=np.int32)
 
 
+class Sill(NamedTuple):
+    """The floor in a door. A threshold may lie there, nobody sees it.
+
+    With 30 mm of wheel the casters climb 5 mm only square to it. At any slant the threshold turns the robot square, by up to 40 degrees, and its wheels
+    do not notice. If it steers against that, it jams. If it steers along with it, nothing happens (calculated in 3D, 2026-12-30)."""
+
+    x: float                            # the middle of the door at the front of the wall ...
+    y: float
+    yaw: float                          # ... and the direction through it
+    deep: float                         # m, from its front to its back
+    width: float
+    felt: bool = False                  # the drive wheels have climbed something there
+
+
 class Ground:
     """How much room the outline has in every place of a window and in every direction, in mm.
 
-    alone: points that only the L2 sees. Beside them the arms need room to swing (``swing``, None: there are none)."""
+    alone: points that only the L2 sees. Beside them the arms need room to swing (``swing``, None: there are none).
+    sills: doors that it may cross (``sill``, for each pose: 1 it may not turn left, 2 not right, 4 a step costs ASKEW more, 8 FELT_ASKEW, 16 it may not turn on
+    the spot; None: there are none)."""
 
-    def __init__(self, points: np.ndarray, low: np.ndarray, high: np.ndarray, hands: bool, tight: float = TIGHT, alone: Optional[np.ndarray] = None) -> None:
+    def __init__(self, points: np.ndarray, low: np.ndarray, high: np.ndarray, hands: bool, tight: float = TIGHT, alone: Optional[np.ndarray] = None,
+                 sills: tuple = ()) -> None:
         self.low, self.size = np.asarray(low, dtype=float), np.ceil((np.asarray(high) - low) / CELL).astype(int) + 1
         away, outline, arms = self._away(points), CARRYING if hands else EDGE, np.isin(CARRYING_PARTS if hands else PARTS, ARM_PARTS)
         # Too near to the stop zone, or with something under the robot, there is no way, not even a tight one, only from where it stands. And with
@@ -196,6 +219,7 @@ class Ground:
                                  for shape, least, more in ((outline[arms], 0.0, 0.0), (outline[~arms], TIGHT - ROUGH, 0.0), (ZONE, HELD, KEEPS - HELD),
                                                             (INSIDE, 0.02, KEEPS - 0.02))])
         self.swing = None if alone is None or (beside := self._away(alone)).min() > 1000.0 * SWEEP else self._least([(outline[arms], beside)])
+        self.sill = self._at_a_sill(sills) if sills else None
         rim = int(np.abs(STEPS).max()) + 1              # no step leads over the rim of the window and in again on its other side
         for edge in (np.s_[:, :rim], np.s_[:, -rim:], np.s_[:, :, :rim], np.s_[:, :, -rim:]):
             self.room[edge] = 0
@@ -208,6 +232,29 @@ class Ground:
         at = at[((at >= 0) & (at < free.shape)).all(axis=1)]
         free[at[:, 0], at[:, 1]] = False
         return np.minimum(1000.0 * FINE * distance_transform_edt(free), 255.0) if len(at) else np.full(free.shape, 255.0)
+
+    def _at_a_sill(self, sills: tuple) -> np.ndarray:
+        """What it may not do in each pose because one of its casters is at a threshold there: turn away from square to it."""
+
+        rules, far = np.zeros((TURNS, *self.size), dtype=np.uint8), int(math.hypot(*CASTERS) / CELL) + 2
+        x, y = (self.low[k] + CELL * (np.arange(self.size[k] + 2 * far) - far) for k in (0, 1))
+        for sill in sills:
+            c, s = math.cos(sill.yaw), math.sin(sill.yaw)
+            along, across = c * (x - sill.x)[:, None] + s * (y - sill.y)[None, :], c * (y - sill.y)[None, :] - s * (x - sill.x)[:, None]
+            strip = ((along > SILL[0]) & (along < sill.deep + SILL[1]) & (np.abs(across) < sill.width / 2.0)).astype(np.uint8)
+            if not strip.any():
+                continue
+            for n in range(TURNS):
+                yaw = 2.0 * math.pi * n / TURNS
+                askew = math.remainder(yaw - sill.yaw, math.pi) * TURNS / (2.0 * math.pi)               # in directions, through it either way
+                if abs(askew) > TURNS / 7:                                                              # so it does not go through a door
+                    continue
+                rule = (3 if abs(askew) <= 0.5 else (1 if askew > 0.0 else 2) + (8 if sill.felt else 4) * (abs(askew) > 1.5)) + 16 * sill.felt
+                for side in (1, -1):
+                    i = far + round((-CASTERS[0] * math.cos(yaw) - side * CASTERS[1] * math.sin(yaw)) / CELL)
+                    j = far + round((-CASTERS[0] * math.sin(yaw) + side * CASTERS[1] * math.cos(yaw)) / CELL)
+                    rules[n] |= rule * strip[i:i + self.size[0], j:j + self.size[1]]
+        return rules
 
     def _least(self, layers: list) -> np.ndarray:
         """What lies under these shapes, (shape, mm in every fine cell): the least of all, in every direction and place."""
@@ -315,7 +362,7 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
     left = np.floor(away * 0.9 * CELL / UNIT).astype(np.int32)
     if (fast := compiled()) is not None:
         way = fast.cheapest_way(room, ground.room.shape, (i, j), *np.array(begins, dtype=np.int64).T[:2], usual, price, price_here, wanted, left,
-                                ground.swing, limit)
+                                ground.swing, ground.sill, limit)
         return None if way is None else found(*way)
     step = STEPS[:, 0] * wide + STEPS[:, 1]
     between = np.rint(np.array([0.25, 0.5, 0.75, 1.0])[:, None, None] * STEPS[None]).astype(int)
@@ -329,6 +376,9 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
     # Where it may neither turn nor drive a curve to that side.
     held = {} if ground.swing is None else {by: np.min([np.roll(ground.swing, -by * k, axis=0) for k in range(1, SWING_TURNS + 1)], axis=0).ravel()
                                             < SWING_LEAST for by in (1, -1)}
+    sill = None if ground.sill is None else ground.sill.ravel()
+    if sill is not None:
+        held = {by: (sill & (1 if by > 0 else 2) > 0) | held.get(by, False) for by in (1, -1)}
 
     def dearer(nodes: np.ndarray, price_there: np.ndarray) -> np.ndarray:
         """What a turn costs there on top, where it is narrow or soon will be."""
@@ -340,7 +390,7 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
     for node, costs, _ in begins:
         waiting.setdefault((costs + int(left[node % plane])) // AT_ONCE, []).append((np.array([node]), np.array([9], dtype=np.int8), np.array([costs], dtype=np.int32)))
     now = min(waiting)
-    while idle < 1000 // AT_ONCE and now * AT_ONCE < limit:  # more than the dearest single move costs
+    while idle < (FELT_ASKEW + 1000) // AT_ONCE and now * AT_ONCE < limit:  # more than the dearest single move costs
         if now not in waiting:
             now, idle = now + 1, idle + 1
             continue
@@ -369,13 +419,16 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
         for move in (0, 1, -1):
             turned = (those + move * plane) % room.size
             to, close = turned // plane, near[turned % plane]
-            least = room[np.minimum(turned + between[:, to], room.size - 1)].min(axis=0)
+            on_it = np.minimum(turned + between[:, to], room.size - 1)
+            least = room[on_it].min(axis=0)
             price_there = np.where(close, price_here[least], price[least])
             free = price_there > 0
             if move and held:
                 free &= ~held[move][those]
             nodes.append((turned + step[to])[free])
-            costs.append((paid + price_there * LONG[to] + (dearer(turned, price_there) + TURN if move else 0))[free])
+            rules = np.zeros(1, dtype=np.uint8) if sill is None else sill[turned] | np.bitwise_or.reduce(sill[on_it], axis=0)
+            askew = np.where(rules & 8 > 0, FELT_ASKEW, ASKEW * (rules & 4 > 0))
+            costs.append((paid + price_there * LONG[to] + (dearer(turned, price_there) + TURN if move else 0) + askew)[free])
             moves.append(np.full(nodes[-1].size, move, dtype=np.int8))
         for move in (3, -3):
             turned = (those + move // 3 * plane) % room.size
@@ -383,6 +436,8 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
             free = price_there > 0
             if held:
                 free &= ~held[move // 3][those]
+            if sill is not None:
+                free &= sill[those] & 16 == 0
             nodes.append(turned[free])
             costs.append((paid + price_there + TURN + dearer(turned, price_there))[free])
             moves.append(np.full(nodes[-1].size, move, dtype=np.int8))
@@ -420,6 +475,60 @@ def turned(way: np.ndarray) -> float:
     return float(np.abs(np.diff(np.unwrap(way[:, 2]))).sum())
 
 
+def meets_askew(way: np.ndarray, sill: Sill) -> float:
+    """How far from square to this threshold the robot is on that way when one of its casters gets to it, rad. 0: none does."""
+
+    if len(way) < 2:
+        return 0.0
+    fine, worst, c, s = np.arange(0.0, len(way) - 1 + 1e-9, 0.1), 0.0, math.cos(sill.yaw), math.sin(sill.yaw)
+    x, y, yaw = (np.interp(fine, np.arange(len(way)), column) for column in (way[:, 0] - sill.x, way[:, 1] - sill.y, np.unwrap(way[:, 2])))
+    for side in (1, -1):
+        a, b = x - CASTERS[0] * np.cos(yaw) - side * CASTERS[1] * np.sin(yaw), y - CASTERS[0] * np.sin(yaw) + side * CASTERS[1] * np.cos(yaw)
+        along, across = c * a + s * b, c * b - s * a
+        over = np.flatnonzero((along[:-1] < 0.0) != (along[1:] < 0.0))
+        worst = max([worst, *(abs(math.remainder(yaw[k] - sill.yaw, math.pi)) for k in over if abs(across[k]) < sill.width / 2.0 + 0.05)])
+    return worst
+
+
+def comes_square(pose, turn: float, far: float) -> np.ndarray:
+    """The poses on the next so many metres if the robot drives towards a point 35 cm ahead in a direction that lies ``turn`` further to the left:
+    it comes round within 12 cm (door_path, DoorPath._comes_square)."""
+
+    steps = np.arange(0.0, far + 0.03, 0.03)
+    yaws = pose[2] + turn * (1.0 - np.exp(-steps / 0.12))
+    return np.column_stack([pose[0] + np.cumsum(np.cos(yaws)) * 0.03, pose[1] + np.cumsum(np.sin(yaws)) * 0.03, yaws])
+
+
+def _over_it_askew(poses: np.ndarray, far: np.ndarray, sill: Sill) -> Optional[float]:
+    """How far on that path both casters are over the threshold, if it meets it askew. None: it meets it square, or not at all."""
+
+    if meets_askew(poses, sill) < NEARLY_SQUARE:
+        return None
+    along = np.abs((poses[:, 0] - sill.x) * math.cos(sill.yaw) + (poses[:, 1] - sill.y) * math.sin(sill.yaw))
+    return float(far[int(along.argmin())]) + 0.32
+
+
+def _dead_end(way: Way, sills: tuple, things: Things, ground: Ground, goals: np.ndarray, tight: float) -> bool:
+    """That way crosses a threshold askew. There the robot comes square to it, and has not the room for that, or from there nothing leads on."""
+
+    if way.costs < FELT_ASKEW:
+        return False
+    rules, ground.sill = ground.sill, None
+    try:
+        for sill in sills:
+            if not sill.felt or meets_askew(way.poses, sill) < NEARLY_SQUARE:
+                continue
+            ahead = 1.0 if math.cos(way.poses[0, 2] - sill.yaw) > 0.0 else -1.0
+            over = ahead * ((way.poses[:, 0] - sill.x) * math.cos(sill.yaw) + (way.poses[:, 1] - sill.y) * math.sin(sill.yaw)) >= 0.0
+            here = way.poses[int(over.argmax())] if over.any() else way.poses[0]
+            square = comes_square(here, -math.remainder(here[2] - sill.yaw, math.pi), 0.30)
+            if not things.good(square, for_each_part(things, tight - ROUGH)).all() or search(ground, square[-1], goals, tight - ROUGH) is None:
+                return True
+    finally:
+        ground.sill = rules
+    return False
+
+
 def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
     """The same way, but where it is narrow in the middle, to a millimetre or two.
 
@@ -443,12 +552,12 @@ def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
 
 
 def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT, wedged: bool = False,
-                wanted: float = KEEPS, behind: Optional[np.ndarray] = None, alone: Optional[np.ndarray] = None) -> Ahead:
+                wanted: float = KEEPS, behind: Optional[np.ndarray] = None, alone: Optional[np.ndarray] = None, sills: tuple = ()) -> Ahead:
     """points: what the LiDARs see, in the frame of the path. spare: poses -> truth values, places for which others answer. tight: less than
     TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way). wedged: the path may fit, but where
     the robot stands it cannot turn to it: a way onto the path, then. wanted: with so much room the path is good enough, and nothing is looked for.
     behind: poses of the way that it has just come, from right behind it on. From there a straight run may lead in where from here none does.
-    alone: those of the points that only the L2 sees."""
+    alone: those of the points that only the L2 sees. sills: doors that it may cross."""
 
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     points = points[np.hypot(points[:, 0] - robot[0], points[:, 1] - robot[1]) < REACH + 1.0]
@@ -457,9 +566,10 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     others = np.zeros(len(poses), dtype=bool) if spare is None else spare(poses)
     bad = where_it_does_not_fit(poses, far, things, others, wanted)
     if bad is None or bad[0] > AHEAD:
-        if not wedged:
+        askew = max((over for over in (_over_it_askew(poses, far, sill) for sill in sills if sill.felt) if over is not None), default=None)
+        if not wedged and askew is None:
             return Ahead(fits=True)
-        bad = 0.0, 0.0
+        bad = 0.0, askew or 0.0
     room, past = things.parts(poses).min(axis=1), far > bad[1] + 0.02
     for keeps in (KEEPS, tight):
         beyond = np.flatnonzero(things.good(poses, for_each_part(things, keeps)) & ~others & past)
@@ -471,17 +581,24 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     goals = beyond[far[beyond] <= far[beyond[0]] + 0.45]
     goals = goals[room[goals] >= min(room[goals].max(), 0.07) - 0.004]
     corners, search_for = poses[: goals[-1] + 1, :2], tight - ROUGH
-    ground, back = Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands, search_for, alone), 0.0
+    ground, back = Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands, search_for, alone, sills), 0.0
     found = search(ground, robot, poses[goals], search_for)
+    if found is None and ground.sill is not None and ground.sill.any() and not any(sill.felt for sill in sills):
+        ground.sill = None                              # better askew over a threshold than not at all, if there is one
+        found = search(ground, robot, poses[goals], search_for)
+    if found is not None and _dead_end(found, sills, things, ground, poses[goals], tight):
+        found = None
     turns = math.inf if found is None else turned(found.poses)
-    if behind is not None and len(behind) and turns > TURNS_LESS:
+    slants = found is not None and found.costs >= FELT_ASKEW            # over a threshold that it has felt: it would jam there
+    if behind is not None and len(behind) and (turns > TURNS_LESS or slants):
         # With something in its hands it stood 35 cm in front of a gap of 70 cm, 6 cm beside its middle. Forwards only a turn all the way round led
         # there, and then another. It got as far as the wall, and stood there for good (home w5_4, whole software, 2026-12-30).
         run = np.cumsum(np.hypot(*np.diff(np.vstack([[robot[:2]], behind[:, :2]]), axis=0).T))
         costs = BACK_UNIT * run / UNIT + TURN * np.abs(np.angle(np.exp(1j * (behind[:, 2] - robot[2])))) * TURNS / (2.0 * math.pi)
         starts = tuple((pose, int(c)) for pose, c, r in zip(behind, costs, run) if r > 0.03)
         further = search(ground, robot, poses[goals], search_for, starts) if starts else None
-        if further is not None and turned(further.poses) < turns - TURNS_LESS:
+        if (further is not None and (turned(further.poses) < turns - TURNS_LESS or slants and further.costs < found.costs - FELT_ASKEW / 2)
+                and not _dead_end(further, sills, things, ground, poses[goals], tight)):
             found, back = further, float(run[len(run) - len(starts) + further.begins])
     way, beside = None, 0.0
     if found is not None:                               # in the middle to the millimetre, and then measured exactly

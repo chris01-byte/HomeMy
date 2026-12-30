@@ -40,7 +40,7 @@ from typing import Optional
 import numpy as np
 import rclpy
 from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import Point32, Polygon, PolygonStamped, PoseStamped
+from geometry_msgs.msg import Point32, PointStamped, Polygon, PolygonStamped, PoseStamped
 from map_msgs.msg import OccupancyGridUpdate
 from nav2_msgs.action import ComputePathToPose, SmoothPath
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
@@ -259,6 +259,10 @@ class DoorPathNode(Node):
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
         self.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", self._on_hands, LATCHED)
         self.create_subscription(Header, "/homemy/localization/moved", self._on_moved, 10)
+        self.create_subscription(PointStamped, "/homemy/floor/edge", self._on_edge, 10)
+        self.create_subscription(Bool, "/homemy/floor/feels_edges", self._on_feels, 10)
+        self.felt: deque = deque(maxlen=8)              # what its drive wheels have climbed since the last answer: (x, y, where it looked) by the odometry
+        self.feels_at = -math.inf                       # until when they were sure to tell it
         self.path_pub = self.create_publisher(Path, "/homemy/door_path/path", LATCHED)
         # The controller of Nav2 looks ahead with the outline of its costmap. That one forgets it when Nav2 starts again.
         self.outline_pub = self.create_publisher(Polygon, "/local_costmap/footprint", 1)
@@ -381,7 +385,23 @@ class DoorPathNode(Node):
         if self.way_back.track or len(self.way_back.wheels) > 1:
             self.get_logger().info(f"Forgets on which way the robot has come ({message.frame_id}).")
         self.way_back.forget()
+        self.felt.clear()
         self.moved, self.seen_before = True, SeenBefore()
+
+    def _on_feels(self, message: Bool) -> None:
+        if message.data:
+            self.feels_at = self._seconds()
+
+    def _on_edge(self, message: PointStamped) -> None:
+        """A drive wheel has just climbed something. The casters have it still before them."""
+
+        try:
+            robot = self._pose(self.odom_frame, self.base_frame, Time.from_msg(message.header.stamp))
+        except TransformException:
+            robot = self.at
+        if robot is not None:
+            self.felt.append(on(robot, (message.point.x, message.point.y, 0.0)))
+            self.get_logger().info(f"The {'left' if message.point.y > 0.0 else 'right'} wheel has climbed {1000 * message.point.z:.0f} mm.")
 
     def _spin(self) -> None:
         self.get_logger().warning("The wheels turn, but the robot does not move: the LiDAR sees the same picture.")
@@ -531,6 +551,8 @@ class DoorPathNode(Node):
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
         self.doors.set_path(planned, robot, points)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
+        self.doors.feels = self._seconds() - self.feels_at < 2.0
+        self.doors.feel(robot, [on(self.on_map, self.felt.popleft()) for _ in range(len(self.felt))])
         more = self._more(robot, points)
         self.doors.came = None if self.wheels.spinning or self._seconds() < self.no_run_up else self.way_back.behind(
             self._seconds(), self.doors.where(robot), self.doors.free_on)

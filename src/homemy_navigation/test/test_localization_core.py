@@ -236,6 +236,31 @@ def test_does_the_scan_fit_nowhere_better_around():
     assert around.best_here(1.1, (0.0, 0.0, 0.0)) is None
 
 
+def test_found_three_times_at_the_same_place_that_is_where_it_is():
+    """The wheels had slipped at a threshold, and the position ran 25 cm ahead. 14 searches in a row found the robot where it really was, and nobody
+    listened (home w6_3, whole software, 2026-12-30)."""
+
+    def searches(finds, fits=(0.5, 0.8), rolls=0.05, begin=0.0):
+        """Each second one, while it drives on: it takes itself to be at x = 1 m plus what the wheels count, and is found so far behind that."""
+
+        around = Around()
+        for k, (behind, aside) in enumerate(finds):
+            odom = (begin + rolls * k, 0.0, 0.0)
+            around.ask(float(k), (1.0 + rolls * k, 2.0, 0.0), odom)
+            around.found((1.0 + rolls * k - behind, 2.0 + aside, 0.0), False, fits)
+        return around, float(k) + 0.3, (begin + rolls * k + 0.01, 0.0, 0.0)
+
+    around, now, odom = searches([(0.25, 0.0), (0.27, 0.01), (0.24, 0.0)])
+    assert around.put_right(now, odom) == pytest.approx((1.0 + 0.10 - 0.24 + 0.01, 2.0, 0.0))           # and it goes along with the wheels since then
+    assert around.put_right(now + 5.0, odom) is None                                                    # too long ago
+    for finds in ([(0.25, 0.0)] * 2, [(0.25, 0.0), (0.25, 0.10), (0.25, 0.0)], [(0.25, 0.0), (0.25, 0.0), (0.03, 0.0)], [(0.05, 0.0)] * 4):
+        assert searches(finds)[0].put_right(now, odom) is None                                          # not often enough, or not at one place
+    for fits in ((0.5, 0.58), (0.75, 0.8)):                                                             # too little fits there, or hardly more than here
+        assert searches([(0.25, 0.0)] * 4, fits)[0].put_right(now, odom) is None
+    around.forget()
+    assert around.put_right(now, odom) is None
+
+
 def test_stale_checks_drop_readiness():
     guard = ReadinessGuard(ReadinessConfig(check_timeout_s=1.0))
     guard.update(good(0.0))

@@ -9,7 +9,8 @@ import pytest
 from homemy_navigation import door_path
 from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, backwards, cuts_corners, driven, handles_on_slanted_leaves, on_the_floor,
                                          out_of_view, resample)
-from homemy_navigation.true_shape import NEAR, TIGHT, Ahead, Things, closed_across, poses_on, stage, way_through
+from homemy_navigation.true_shape import (NEAR, NEARLY_SQUARE, TIGHT, Ahead, Sill, Things, closed_across, meets_askew, poses_on, stage, turned,
+                                          way_through)
 from homemy_navigation.way_off import KEEPS
 
 
@@ -567,8 +568,10 @@ def test_in_a_doorway_it_does_not_go_back_against_a_table_that_only_the_l2_has_s
 
 # Thresholds
 
-def behind_a_wide_door(robot, path, more=np.empty((0, 2))):
-    """A door of 87 cm in a wall 10 cm deep that the robot has measured, and where it stands now: (the path that it is told, DoorPath)."""
+def behind_a_wide_door(robot, path, more=np.empty((0, 2)), felt=None):
+    """A door of 87 cm in a wall 10 cm deep that the robot has measured, and where it stands now: (the path that it is told, DoorPath).
+
+    felt: what its drive wheels have climbed, (x, y, where the robot looked), None: nothing tells it."""
 
     scan = np.vstack([wall((2.0, y), (2.0, to)) for y, to in ((1.435, 3.0), (0.565, -1.0))] + [wall((2.0, y), (2.1, y)) for y in (1.435, 0.565)])
     doors = DoorPath(np.vstack([wall((2.05, 1.45), (2.05, 3.0), 0.05), wall((2.05, 0.55), (2.05, -1.0), 0.05)]), 0.025)
@@ -576,8 +579,10 @@ def behind_a_wide_door(robot, path, more=np.empty((0, 2))):
     for x in np.arange(0.9, robot[0], 0.1):
         doors.look((x, 1.0, 0.0), scan)
         doors.result((x, 1.0, 0.0), scan)
+    doors.feels = felt is not None
     doors.set_path(resample([robot[:2], *path], 0.05), robot, np.vstack([scan, more]))
     doors.look(robot, np.vstack([scan, more]))
+    doors.feel(robot, felt or [])
     return doors.result(robot, np.vstack([scan, more])), doors
 
 
@@ -595,3 +600,81 @@ def test_with_its_casters_at_a_threshold_it_goes_on_before_it_turns():
     assert np.abs(path[:, 0] - 2.21).max() < 0.2 or path[:, 1].max() > 1.5                      # somebody stands ahead
     path, _ = behind_a_wide_door((2.25, 1.0, 0.0), [(3.5, 1.05)])
     assert path[-1, 0] > 3.4                                                                    # the way leads on anyway
+    # A curve of 13 degrees jammed them as well, three times in a row (home w6_3, whole software, 2026-12-30). But only where there is a threshold.
+    for x, straight in ((2.28, True), (2.40, False)):
+        path, _ = behind_a_wide_door((x, 1.0, 0.0), [(3.3, 1.24)], felt=[(2.05, 1.2, 0.0)])
+        assert (abs(DoorPath._asks_to_turn(path, (x, 1.0, 0.0))) < 0.02) is straight, x
+
+
+def test_its_drive_wheels_have_told_where_the_threshold_is():
+    """24 cm before the casters get there. Where there is none it need not wait, and behind its front edge it may turn as well (homemy_state_estimation,
+    floor_edge_core)."""
+
+    left, front = [(2.4, 2.0), (2.4, 2.8)], [(2.0, 0.8, 0.0), (2.0, 1.2, 0.0)]
+    felt_there = [(2.0, 1.2, math.pi)], [(1.6, 1.2, 0.0)]     # when it came the other way, and in the room before
+    for x, felt, straight in ((2.28, [], False), (2.28, front, True), (2.34, front, False), (2.28, felt_there[0], False), (2.28, felt_there[1], False)):
+        path, _ = behind_a_wide_door((x, 1.0, 0.0), left, felt=felt)
+        turned = abs(DoorPath._asks_to_turn(path, (x, 1.0, 0.0)))
+        assert (turned < 0.02) is straight and (turned > 0.3) is not straight, (x, felt)
+    for x, square in ((2.05, True), (2.20, True), (2.36, False)):           # at once, as soon as the first wheel is up
+        robot = (x, 1.0, math.radians(20.0))
+        _, doors = behind_a_wide_door(robot, [(3.2, 1.0 + math.tan(robot[2]) * (3.2 - x))], felt=front[1:])
+        assert doors.over is square, x
+
+
+def test_it_keeps_in_mind_with_the_door_what_it_has_felt_there():
+    here, before, on_the_way_back = (2.21, 1.0, 0.0), (1.0, 1.0, 0.0), (3.0, 1.0, math.pi)
+    _, doors = behind_a_wide_door(here, [(3.5, 1.0)], felt=[(2.02, 1.2, 0.0)])
+    doors.feel(here, [(2.09, 0.8, 0.0)])                                    # the casters jam at it, and the wheels have run ahead
+    [sill] = doors._sills(before)
+    assert sill.felt and sill.x == pytest.approx(2.02, abs=0.015)
+    [sill] = doors._sills(on_the_way_back)
+    assert not sill.felt and sill.x == pytest.approx(2.10, abs=0.015)       # from that side it does not know, so the face of the wall may be one
+    _, doors = behind_a_wide_door((2.30, 1.0, 0.0), [(3.5, 1.0)], felt=[])
+    assert doors._sills(before) == () and len(doors._sills(on_the_way_back)) == 1       # through it, and there was nothing
+    _, doors = behind_a_wide_door((2.30, 1.0, 0.0), [(3.5, 1.0)])
+    assert doors._sills(before) == () and doors.sills == []                 # nothing feels it: the older rules
+
+
+def console_and_leaf(open_to=62.0):
+    """The bedroom door of home w6_3: 90 cm wide in a wall 15 cm deep, its leaf open to 62 degrees, and a console in front of its right side."""
+
+    out = np.array([math.cos(math.radians(90.0 - open_to)), math.sin(math.radians(90.0 - open_to))])
+    leaf = np.vstack([wall((0.15, 0.45) + side * 0.02 * out[::-1], np.array((0.15, 0.45)) + 0.86 * out * (1, -1) + side * 0.02 * out[::-1]) for side in (1, -1)])
+    return np.vstack([wall((x, side * 0.45), (x, side * 1.2)) for x in (0.0, 0.15) for side in (1, -1)]
+                     + [wall((0.0, side * 0.45), (0.15, side * 0.45)) for side in (1, -1)] + [leaf, box(-0.90, -0.10, -0.64, -0.36)])
+
+
+def test_a_threshold_that_it_has_felt_it_crosses_square_with_two_turns_more():
+    """Between the console and the half-open leaf the shortest way led over it 24 degrees askew. The casters jammed there in every drive, again and again,
+    until the order ended. A square way was there, with 4.8 cm to spare (home w6_3, whole software, 2026-12-30)."""
+
+    points, robot, path = console_and_leaf(), (-1.20, 0.02, 0.0), resample([(-1.20, 0.02), (0.15, -0.09), (0.95, -0.42), (1.9, -0.9)], 0.05)
+    felt, askew = Sill(0.0, 0.0, 0.0, 0.0, 0.90, True), way_through(robot, path, points).way
+    assert math.degrees(meets_askew(askew, felt)) > 15.0
+    way = way_through(robot, path, points, sills=(felt,)).way
+    assert least_room(way, points) > TIGHT - 0.001 and meets_askew(way, felt) < NEARLY_SQUARE and turned(way) > turned(askew) + math.radians(20.0)
+    # From close in front of it only a slant leads over it, and after that the leaf is in its way. From a little further back it goes square again.
+    near = (0.05, 0.04, math.radians(-14.0))
+    assert way_through(near, path, points, sills=(felt,)).way is None
+    came = np.array([(0.05 - k * 0.03, 0.04 + k * 0.004, math.radians(-14.0 + min(k, 14))) for k in range(1, 28)])
+    again = way_through(near, path, points, sills=(felt,), behind=came)
+    assert again.back > 0.10 and meets_askew(again.way, felt) < NEARLY_SQUARE
+
+
+@pytest.mark.parametrize("slant", [20.0, -12.0])
+def test_with_its_casters_at_a_threshold_it_comes_square(slant):
+    """At any slant the threshold turns it square to the door, and its wheels do not notice. The controller steered against that, and it jammed for 5 s
+    (home w6_3, whole software, 2026-12-30). Steered along with it nothing happens."""
+
+    robot, felt = (2.21, 1.0 - 0.03 * math.copysign(1.0, slant), math.radians(slant)), [(2.03, 1.0 + math.copysign(0.2, slant), math.radians(slant))]
+    path, doors = behind_a_wide_door(robot, [(3.2, robot[1] + math.tan(robot[2]) * 1.0)], felt=felt)
+    end = path[-1] - np.array(robot[:2])
+    assert doors.over and doors.precise and doors.over_for > 0.05
+    assert abs(math.atan2(end[1], end[0])) < 0.02 and 0.30 < math.hypot(*end) < 0.36                    # towards a point in the direction of the door
+    all_round = np.array([(math.cos(a) * 0.37 + robot[0] - 0.05, math.sin(a) * 0.37 + robot[1]) for a in np.arange(0.0, 6.3, 0.05)])
+    doors.things = Things(all_round), robot
+    assert doors._comes_square(robot, robot[2], 0.10) is None                                           # there is no room for that
+    for x, slant_there, there in ((1.95, slant, []), (2.50, slant, felt), (2.21, 2.0, felt), (2.21, slant, [])):       # not yet, not any more, hardly
+        _, doors = behind_a_wide_door((x, robot[1], math.radians(slant_there)), [(3.2, robot[1])], felt=there)          # askew, and no threshold
+        assert not doors.over, (x, slant_there)

@@ -250,6 +250,7 @@ class LocalizationManager(Node):
         self.search_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="search")
         self.search_future: Optional[Future] = None
         self.around, self.around_future = Around(), None
+        self.around_seen: Optional[tuple] = None                # what it searches with, and where the robot took itself to be
         self.search_scan_stamp: Optional[Tuple[int, int]] = None
         self.scorer: Optional[MapScorer] = None
         self.scorer_map: Optional[OccupancyGrid] = None
@@ -636,10 +637,11 @@ class LocalizationManager(Node):
         0.2 s, and runs beside everything else."""
 
         if self.around_future is not None and self.around_future.done():
-            future, self.around_future = self.around_future, None
+            (future, seen, thought), self.around_future = (self.around_future, *self.around_seen), None
             try:
                 found = future.result()
-                self.around.found((found.x_m, found.y_m, found.yaw_rad), found.at_rim)
+                there = found.x_m, found.y_m, found.yaw_rad
+                self.around.found(there, found.at_rim, tuple(self._agreement(where, *seen) for where in (thought, there)))
             except Exception as error:  # noqa: BLE001 - any failure of the search is "no"
                 self.get_logger().warning(f"Search around the robot failed: {error}")
                 self.around.found(None, True)
@@ -648,7 +650,15 @@ class LocalizationManager(Node):
             return False
         if self.around_future is None and self.around.wants(now, odom):
             self.around.ask(now, pose, odom)
-            self.around_future = self.search_pool.submit(search_around, scorer, self._scan_points_in_laser_frame(scan), pose=pose, **laser)
+            points = self._scan_points_in_laser_frame(scan)
+            self.around_seen = (points, laser), pose
+            self.around_future = self.search_pool.submit(search_around, scorer, points, pose=pose, **laser)
+        if (there := self.around.put_right(now, odom)) is not None and self.look is None:
+            # The wheels had slipped. What was trusted since then was wrong as well, and so is what they would vouch for.
+            self.trusted = TrustedWay()
+            fits = self._agreement(there, self._scan_points_in_laser_frame(scan), laser)
+            self._send_initial_pose(there, self.spin_sigma, f"where the scan fits {100 * math.dist(there[:2], pose[:2]):.0f} cm away", fits)
+            return None
         return self.around.best_here(now, odom)
 
     def _on_shut(self, message: PolygonStamped) -> None:

@@ -405,6 +405,27 @@ def test_where_the_wheels_no_longer_vouch_the_search_around_it_decides(driving, 
     assert driving.guard.ready is trusted
 
 
+@pytest.mark.parametrize("fits, right", [(0.80, True), (0.50, False)])
+def test_found_elsewhere_three_times_it_goes_there_although_the_wheels_vouch(driving, monkeypatch, fits, right):
+    """The wheels had slipped, AMCL had followed them, and nothing contradicted: the robot stayed 25 cm beside the truth (home w6_3, 2026-12-30)."""
+
+    really = ahead(BEFORE, -0.25)
+    monkeypatch.setattr(driving.index, "agreement", lambda points: (0.55, 400))
+    monkeypatch.setattr(driving, "_agreement", lambda pose, points, laser: fits if math.dist(pose[:2], really[:2]) < 0.05 else 0.45)
+    monkeypatch.setattr(lm, "search_around", lambda scorer, points, pose, **laser: SimpleNamespace(
+        x_m=really[0], y_m=really[1], yaw_rad=really[2], at_rim=False))
+    driving.trusted.add(1.0, BEFORE)
+    for _ in range(6):
+        driving.goes(BEFORE, BEFORE, BEFORE)
+        if driving.around_future is not None:
+            driving.around_future.exception(timeout=5.0)
+        if driving.sent:
+            break
+    assert [pose == pytest.approx(really) for pose, *_ in driving.sent] == [True] * right
+    if right:
+        assert driving.sent[0][2:] == ("where the scan fits 25 cm away", 0.80) and driving.trusted.at(1.0) is None       # that was wrong as well
+
+
 def test_what_the_wheels_did_not_count_proves_nothing_against_amcl(driving):
     driving.uncounted = True
     driving.goes(ahead(BEFORE, 0.4), ahead(BEFORE, 0.1), ahead(BEFORE, 0.4))

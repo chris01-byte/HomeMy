@@ -1,1 +1,6 @@
-{"warum": "Satz A, Stand vom 30.12.2026 nachts. Neu gegenüber 36419c50: Die Wegsuche ist übersetzt und braucht ein Drittel bis ein Fünftel der Zeit; der Kreisel zählt mit, weil Türschwellen den Roboter drehen, ohne dass die Räder es merken; vor engen Lücken setzt er bis 30 cm auf seiner eigenen Spur zurück und fährt gerade ein; was nur der L2 sieht, zählt dort, wo seine Punkte liegen; neben Türklinken dreht er nur, wo der L2 es zulässt; Tischkanten, an denen er nur zufällig steht, halten ihn nicht mehr auf. Der Schutzabstand bleibt bei 3 cm.", "satz": "satz_a", "wohnungen": [], "arten": "haengend,tragend"}
+{
+ "warum": "Sechster Durchgang: Der Lagesensor spürt jede Schwelle, die Antriebsräder sind 24 cm vor den Lenkrollen dort. HomeMY merkt sie sich mit der Tür und fährt gerade darüber. Und läuft seine Position davon, zählt der Vergleich mit der Karte mehr als die Räder.",
+ "satz": "satz_a",
+ "wohnungen": [],
+ "arten": "haengend,tragend"
+}

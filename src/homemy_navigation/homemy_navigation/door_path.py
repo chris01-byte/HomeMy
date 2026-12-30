@@ -39,8 +39,8 @@ from homemy_navigation.another_way import Floor, length_of_the_way
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 from homemy_navigation.in_the_middle import to_the_middle
-from homemy_navigation.true_shape import (AHEAD, ARM_PARTS, AS_BEFORE, ENOUGH, HELD, SWING_LEAST, SWING_ROUND, TIGHT, Ahead, Things, closed_across,
-                                          for_each_part, poses_on, stage, way_through)
+from homemy_navigation.true_shape import (AHEAD, ARM_PARTS, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, REACH, SWING_LEAST, SWING_ROUND, TIGHT, Ahead,
+                                          Sill, Things, closed_across, comes_square, for_each_part, meets_askew, poses_on, stage, way_through)
 from homemy_navigation.way_off import EDGE, KEEPS, Room, SIDES, SWEEP, UP_THERE, can_turn, moved, towards, way_off
 
 
@@ -766,7 +766,6 @@ def leaf_behind(door: Door, key: tuple, jut: Jut, scan: np.ndarray) -> bool:
 
 EYE = 0.0694             # m ahead of the axle: there the small LiDAR is (geometry.yaml)
 LEAF_THICK = 0.04        # m
-CASTERS = 0.2406, 0.17   # m behind the axle and beside its middle: there the casters stand on the floor (geometry.yaml)
 LEAF_LONGER = 0.06       # m: so much longer than the way beside it is wide is a leaf
 WHOLE = 0.11             # m: a jut shorter than that is only a piece of a handle. They are 11 to 14 cm long
 
@@ -929,6 +928,8 @@ def not_reached(door: Door, out: dict, obstacles: np.ndarray, limits: Limits, de
 
 
 # m from the front of the wall: there the way past a handle ends in front of it and begins behind it; so long it is at most.
+HARDLY = math.radians(3.5)              # with its casters at a threshold a path may ask for no more than that: 0.04 rad/s at 5 cm/s. With twice as much
+                                        # they jammed. A curve of 15 degrees did that three times in a row, and the order ended there (home w6_3, 2026-12-30)
 LETS_PASS = 0.035                       # m: with so much room the motion gate lets 97 scans of 100 pass (decision of 2026-12-29 on the steady scan)
 ALL_ROUND = math.radians(100.0)          # turning by more than that to get out of somewhere forwards takes longer than going back
 # Behind it the controller, which looks 0.14 m ahead, begins to turn about 7 cm earlier. When a threshold straightens the
@@ -2156,6 +2157,8 @@ class DoorPath:
         self.waits_at: Optional[Passage] = None         # the door that it waits for
         self.too_late = False                           # to move over in front of the handle: only back leads on
         self.over_for = 0.0                             # m straight on until it may steer again, while ``over``
+        self.feels = False                              # its drive wheels tell every edge that they climb (homemy_state_estimation, floor_edge_core) ...
+        self.sills: List[tuple] = []                    # ... (a door as it goes through it, [where they did, m behind the face of the wall])
         self.handles: List[tuple] = []                  # (door, its juts, thickness of the wall) where it has driven through or up to
         self.behind: List[Passage] = []                 # measured doors of earlier paths: their handles are still there
         self.with_l2 = False                            # look_beside comes regularly: in front of a door the robot waits for it
@@ -2730,9 +2733,16 @@ class DoorPath:
         at the threshold of a door it does not turn at all, but goes on until they are off it."""
 
         path = self._answer(robot, scan, more)
-        if len(robot) < 3 or self.over or self.things is None or abs(self._asks_to_turn(path, robot)) < math.radians(20.0):
-            return path
-        if not (on := self._at_a_threshold(robot)):
+        if len(robot) < 3 or self.things is None or self.still >= STAYS:
+            return path                                                     # or it stands there for good: then the others may try
+        on, askew = self._at_a_threshold(robot)
+        # Where nothing feels a threshold there may be none, and nobody gives up room or a way for it. Only a turn on the spot has to wait.
+        sure, line = on and self.feels, self._line_through(robot) if on else None
+        if sure and self.way is not None and self._meets_square(self.way[self.way_at:], robot):
+            return path                                 # its own way knows of it, and meets it square
+        if sure and abs(askew) > HARDLY and line is not True and (square := self._comes_square(robot, askew, on)) is not None:
+            return square
+        if not on or self.over or abs(self._asks_to_turn(path, robot)) < (HARDLY if sure and line is None else math.radians(20.0)):
             return path
         steps = np.arange(0.0, on + 1e-6, 0.03)[:, None]
         ahead = np.array([math.cos(robot[2]), math.sin(robot[2])])
@@ -2743,6 +2753,42 @@ class DoorPath:
         self.way, self.off, self.waiting, self.wedged = None, None, "", False
         self.precise, self.inside, self.creeps, self.clear = True, True, True, True
         return np.array(robot[:2]) + np.arange(0.0, on + 0.31, self.limits.step)[:, None] * ahead
+
+    def _meets_square(self, way: np.ndarray, robot) -> bool:
+        """The casters get over every threshold that it has felt without being turned. The way behind them does not count."""
+
+        return all(meets_askew(way, sill) < NEARLY_SQUARE for sill in self._sills(robot) if sill.felt)
+
+    def _line_through(self, robot) -> Optional[bool]:
+        """Is it on the measured line through a door? None: it follows none. That line may lead through at a slant, where a leaf or a handle leaves
+        the most room, and there is none to come square."""
+
+        for p in self.passages if self.way is None else ():
+            if p.used is not None and p.fitted and not p.passed and p.exact(self.limits):
+                along, beside = map(float, p.used.beside([robot[:2]])[0])
+                looks = math.remainder(robot[2] - p.used.door.yaw - p.used.slope(along), 2.0 * math.pi)
+                if -0.30 < along < p.after:
+                    return abs(beside) < 0.03 and abs(looks) < math.radians(8.0)
+        return None
+
+    def _comes_square(self, robot, askew: float, on: float) -> Optional[np.ndarray]:
+        """The path in the direction of the door from where the robot is: with its casters at the threshold it turns square to it. None: no room for that.
+
+        The threshold turns it square anyway: at 20 degrees askew by 20 degrees, and its wheels, that notice nothing, run 9 cm ahead. The controller
+        steered against that and jammed for 5 s, 25 cm ahead of itself (home w6_3, whole software). Steering along with it that is 2 degrees and 2 cm
+        (calculated in 3D, 30 mm of wheel, thresholds of 4 to 6 mm, up to 40 degrees askew, 2026-12-30)."""
+
+        for turn in (-askew, -0.5 * askew):
+            poses = comes_square(robot, turn, on)
+            # Where it stands it may be nearer to something, but not further on: a little closer with each answer it came within 2.9 cm of a leaf.
+            enough = for_each_part(self.things[0], ENOUGH)
+            least = np.where((np.arange(len(poses)) < 2)[:, None], np.minimum(self.things[0].parts(np.array([robot[:3]], dtype=float)) - 0.003, enough), enough)
+            if self.things[0].good(poses, least).all():
+                self.over, self.over_for, self.waiting, self.wedged = True, on, "", False
+                self.precise, self.inside, self.creeps, self.clear = True, True, True, True
+                ahead = np.array([math.cos(robot[2] + turn), math.sin(robot[2] + turn)])
+                return np.array(robot[:2]) + np.arange(0.0, 0.35 + 1e-6, self.limits.step)[:, None] * ahead
+        return None
 
     @staticmethod
     def _asks_to_turn(path: np.ndarray, robot) -> float:
@@ -2773,26 +2819,92 @@ class DoorPath:
         poses = np.column_stack([np.tile(robot[:2], (len(ahead), 1)), robot[2] + math.copysign(1.0, turn) * ahead])
         return bool(self.things[0].parts(poses).min() < KEEPS)
 
-    def _at_a_threshold(self, robot) -> float:
-        """m straight on until its casters are off the threshold of the door in which it stands; 0: they are not at one.
+    def _at_a_threshold(self, robot) -> tuple:
+        """(m straight on until its casters are off the threshold of the door in which it stands, 0: they are not at one; rad that it looks further to
+        the left than the door leads through).
 
         A caster climbs over 5 mm from in front, but not from the side: in a door of 87 cm the robot turned on the spot for a new path, the wheels
         spun, and it lost its position and the order. The rules for thresholds knew only narrow doors, where it cannot turn anyway (home of
         an independent agent, three times in one run, whole software, 2026-12-29). Nobody sees a threshold, so every door may have one."""
 
         for p in [*self.passages, *self.behind]:
-            if p.seen is None or p.seen.width > self.limits.door_width:
-                continue
-            along, across = map(float, p.seen.local([robot[:2]])[0])
-            looks = math.remainder(robot[2] - p.seen.yaw, 2.0 * math.pi)
-            if abs(looks) > math.radians(90.0):                             # it goes through in the other direction
-                along, looks = p.far() - along, math.remainder(looks + math.pi, 2.0 * math.pi)
-            if abs(across) > p.seen.width / 2 or abs(looks) > math.radians(50.0):
-                continue
-            behind = [CASTERS[0] * math.cos(looks) + side * CASTERS[1] * math.sin(looks) for side in (1, -1)]       # m behind the axle
-            if any(-0.05 < along - b < p.far() + 0.04 for b in behind):
-                return max(0.0, (p.far() + 0.05 + max(behind) - along) / math.cos(looks))
-        return 0.0
+            if p.seen is not None and p.seen.width <= self.limits.door_width and (found := self._still_to_climb(p, robot)):
+                return found
+        return 0.0, 0.0
+
+    def _still_to_climb(self, p: Passage, robot) -> Optional[tuple]:
+        """``_at_a_threshold`` for this door alone, None: there its casters are at none.
+
+        The drive wheels go over a threshold 24 cm before them, and the gyro feels that (homemy_state_estimation, floor_edge_core). Without the gyro
+        it may lie anywhere in the door."""
+
+        along, across, looks, back = self._comes_in(p, robot)
+        if abs(across) > p.width() / 2 or abs(looks) > math.radians(50.0):
+            return None
+        begin, end = 0.0, p.far()
+        if self.feels:
+            climbed = [edge for edge in self._edges(p, back) or () if edge < along + 0.03]
+            if not climbed:
+                return None
+            begin, end = -math.inf, max(climbed) - 0.01
+        behind = [CASTERS[0] * math.cos(looks) + side * CASTERS[1] * math.sin(looks) for side in (1, -1)]           # m behind the axle
+        if not any(begin - 0.05 < along - b < end + 0.04 for b in behind):
+            return None
+        return max(0.0, (end + 0.05 + max(behind) - along) / math.cos(looks)), looks
+
+    @staticmethod
+    def _comes_in(p: Passage, pose) -> tuple:
+        """(m behind the face of the wall where it comes in, m beside the middle, rad to the left of straight through, does it come from behind)."""
+
+        door = p.seen or p.door
+        (along, across), looks = map(float, door.local([pose[:2]])[0]), math.remainder(pose[2] - door.yaw, 2.0 * math.pi)
+        if abs(looks) <= math.radians(90.0):
+            return along, across, looks, False
+        return p.far() - along, -across, math.remainder(looks + math.pi, 2.0 * math.pi), True
+
+    def _edges(self, p: Passage, back: bool) -> Optional[List[float]]:
+        """What its drive wheels have climbed in this door on this way, m from where it comes in. None: it has not come through that way yet."""
+
+        door = turned_about(p.door, (p.door.x, p.door.y), math.pi) if back else p.door
+        return next((edges for d, edges in self.sills if math.hypot(d.x - door.x, d.y - door.y) < 0.3 and math.cos(d.yaw - door.yaw) > 0.7), None)
+
+    def _learns(self, p: Passage, back: bool) -> List[float]:
+        if (edges := self._edges(p, back)) is None:
+            edges = []
+            door = turned_about(p.door, (p.door.x, p.door.y), math.pi) if back else p.door
+            self.sills = [*self.sills[-40:], (door, edges)]
+        return edges
+
+    def feel(self, robot, climbed) -> None:
+        """climbed: what its drive wheels have climbed since the last answer, (x, y, where the robot looked). It is kept with the door, for this time and
+        for the next one. Its odometry would not do: while the casters jam at that edge, the wheels run ahead."""
+
+        around = [p for p in [*self.passages, *self.behind] if p.width() < self.limits.door_width] if self.feels else []
+        for pose in climbed:
+            for p in around:
+                along, across, _, back = self._comes_in(p, pose)
+                if abs(across) < p.width() / 2 + 0.05 and -0.06 < along < p.far() + 0.06:
+                    if not self._still_to_climb(p, robot) and all(abs(along - edge) > 0.05 for edge in self._edges(p, back) or ()):
+                        self._learns(p, back).append(along)
+                    break
+        for p in around:                                # through a door without a threshold it knows that, too
+            along, across, looks, back = self._comes_in(p, robot)
+            if p.seen is not None and abs(across) < p.width() / 2 and abs(looks) < math.radians(50.0) and p.far() + 0.05 < along < p.far() + 0.30:
+                self._learns(p, back)
+
+    def _sills(self, robot) -> tuple:
+        """The doors around, for the search: where its casters may have to climb something it should go square. None if nothing feels that."""
+
+        found = []
+        for p in [*self.passages, *self.behind] if self.feels else ():
+            if p.width() < self.limits.door_width:
+                door, back = p.seen or p.door, self._comes_in(p, robot)[-1]
+                edges = self._edges(p, back)
+                if edges is None:                       # at the face of the wall, until it knows better
+                    found.append(Sill(*map(float, door.world(p.far() if back else 0.0)), door.yaw, 0.0, p.width()))
+                for edge in edges or ():
+                    found.append(Sill(*map(float, door.world(p.far() - edge if back else edge)), door.yaw, 0.0, p.width(), True))
+        return tuple(found)
 
     def _answer(self, robot, scan: np.ndarray, more: np.ndarray) -> np.ndarray:
         path, self.wedged, self.creeps, self.clear, self.turns = self._through_the_doors(robot, scan, more), False, False, False, False
@@ -3194,9 +3306,10 @@ class DoorPath:
                 return Ahead()
         tight = min(TIGHT, self.limits.own_way + 0.012)             # the noise of the small LiDAR on top
         # With its casters at a threshold it goes on before it turns: no way that turns there, and nothing better than a path that fits is looked for.
-        on = self._at_a_threshold(robot)
+        # If it has felt it, the search knows where it is (_sills).
+        on = 0.0 if self.feels else self._at_a_threshold(robot)[0]
         found, self.looked = way_through(robot, path, seen, self.limits.hands, spare, tight, wedged, ENOUGH if on else KEEPS,
-                                         None if on else self.came, self.alone), None
+                                         None if on else self.came, self.alone, self._sills(robot)), None
         if on and found.way is not None and not wedged:
             spot, curve, end = stage(found.way, 0)
             straight = float(np.hypot(*np.diff(curve[:, :2], axis=0).T).sum())
@@ -3277,8 +3390,12 @@ class DoorPath:
         if np.hypot(*(path - way[-1, :2]).T).min() > 0.35:                  # it leads to another path: the other rules had moved that aside
             return None
         things = Things(seen, self.limits.hands)
-        if things.good(poses_on(path, robot, AHEAD)[0], np.full((1, len(things.starts)), KEEPS + AS_BEFORE)).all():
+        if things.good(poses_on(path, robot, AHEAD)[0], np.full((1, len(things.starts)), KEEPS + AS_BEFORE)).all() and self._meets_square(
+                poses_on(path, robot, REACH)[0], robot):
             return None                                 # what stood beside the path has gone, or the robot is past it
+        if self.feels and not self._meets_square(way[at:], robot):
+            self.lost = True                            # its drive wheels have just climbed something that this way crosses askew
+            return None
         # One with 3.8 cm was given up as soon as one scan showed 3.1, for one that began the other way round (home w5_4, whole software, 2026-12-30).
         ahead = way[at + 1:at + 60]
         keeps = for_each_part(things, min(self.way_keeps, TIGHT)) - AS_BEFORE
@@ -3415,6 +3532,8 @@ class DoorPath:
         # spin. So it lets go until both are over: straight on from here.
         threshold = next((p for p, (along, across) in inside if abs(across) < 0.12 and
                           self.limits.over_from < along < p.used.steers_again(p.far(), self.limits) - 0.015), None)
+        if threshold is not None and self.feels and len(robot) > 2 and not self._still_to_climb(threshold, robot):
+            threshold = None                            # its drive wheels have felt none, or the casters are over it
         self.over = threshold is not None and (not self.waiting or threshold is not self.waits_at)      # it may wait for a later door
         self.renew = self.over or bool(self.waiting)
         if self.over and len(robot) > 2:

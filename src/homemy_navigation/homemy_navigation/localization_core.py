@@ -21,7 +21,7 @@ import os
 import tempfile
 from collections import deque
 from dataclasses import dataclass
-from typing import Deque, Optional, Sequence, Tuple
+from typing import Deque, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -270,20 +270,28 @@ class Around:
     Asked where the wheels no longer vouch for the position (Anchor.vouches): on a long way through rooms where much is new. That hides what
     the map shows, but it rarely makes another place fit. So the search that also puts right a pushed robot (search_around, 60 cm and
     60 degrees) has to find the robot where it thinks it is. Of 1734 wrong places in eight homes it confirmed none.
+
+    And it finds it elsewhere if it is there (``put_right``). At a threshold the wheels slipped for some seconds, and the position ran 25 cm ahead.
+    The search said so 14 times in a row, but the wheels still vouched for the position. The robot turned too early, right on the threshold, and
+    gave up (home w6_3, whole software, 2026-12-30).
     """
 
     WITHIN = 0.10, math.radians(4.0)
     EXACT = 0.05, math.radians(2.0)                     # and so near, the position is good enough to tell what is not there any more (gone.py)
     KEEPS_S, KEEPS_M = 2.5, 0.25                        # so long, and so far, an answer counts
     AGAIN_S, AGAIN_M = 1.0, 0.10
+    TIMES, SAME = 3, (0.06, math.radians(3.0))          # so often in a row the search has to find it at the same place, as the wheels count
+    BETTER, FITS = 0.10, 0.60                           # and so much more of the scan has to fit there, and so much of it at least
 
     def __init__(self) -> None:
+        self.elsewhere: List[Tuple[float, Pose, Pose]] = []            # when, by the wheels, and there it was found instead
         self.asked: Optional[Tuple[float, Pose, Pose]] = None          # when, the position then, the same by the wheels
         self.answer: Optional[Tuple[float, Pose, bool]] = None
         self.off = math.inf, math.inf                                  # so far from there the last search has found it, m and rad
 
     def forget(self) -> None:
         self.asked = self.answer = None
+        self.elsewhere = []
 
     def wants(self, now: float, odom: Pose) -> bool:
         """Time to search (again)."""
@@ -295,8 +303,8 @@ class Around:
     def ask(self, now: float, pose: Pose, odom: Pose) -> None:
         self.asked = now, pose, odom
 
-    def found(self, there: Optional[Pose], at_rim: bool) -> None:
-        """What the search has found, None: it failed."""
+    def found(self, there: Optional[Pose], at_rim: bool, fits: Tuple[float, float] = (1.0, 0.0)) -> None:
+        """What the search has found, None: it failed. fits: how much of the scan fits where it took itself to be, and how much there."""
 
         if self.asked is None:
             return
@@ -304,6 +312,20 @@ class Around:
         self.off = (math.inf, math.inf) if there is None or at_rim else (
             math.dist(there[:2], pose[:2]), abs(math.remainder(there[2] - pose[2], 2.0 * math.pi)))
         self.answer = asked_at, odom, self.off[0] <= self.WITHIN[0] and self.off[1] <= self.WITHIN[1]
+        if self.answer[2] or self.off[0] == math.inf or fits[1] < max(self.FITS, fits[0] + self.BETTER):
+            self.elsewhere = []
+            return
+        if self.elsewhere and _apart(after_step(self.elsewhere[-1][2], step_from(self.elsewhere[-1][1], odom)), there, self.SAME):
+            self.elsewhere = []
+        self.elsewhere.append((asked_at, odom, there))
+
+    def put_right(self, now: float, odom: Pose) -> Optional[Pose]:
+        """Where the robot is instead, None: where it takes itself to be, or nobody can tell."""
+
+        if len(self.elsewhere) < self.TIMES or now - self.elsewhere[-1][0] > self.KEEPS_S:
+            return None
+        _, then, there = self.elsewhere[-1]
+        return after_step(there, step_from(then, odom))
 
     def best_here(self, now: float, odom: Pose) -> Optional[bool]:
         """None: nobody knows yet."""
@@ -315,6 +337,10 @@ class Around:
 
     def exactly_here(self, now: float, odom: Pose) -> bool:
         return self.best_here(now, odom) is True and self.off[0] <= self.EXACT[0] and self.off[1] <= self.EXACT[1]
+
+
+def _apart(a: Pose, b: Pose, limits: Tuple[float, float]) -> bool:
+    return math.dist(a[:2], b[:2]) > limits[0] or abs(math.remainder(a[2] - b[2], 2.0 * math.pi)) > limits[1]
 
 
 def step_from(before: Pose, now: Pose) -> Pose:

@@ -107,3 +107,7 @@ yaw_rate:
     # unten (-1) zeigt
     # yaw_axis: z
     # yaw_sign: 1.0
+    # I3: welche Sensorachse nach vorn (+1) oder nach hinten (-1) zeigt. Damit
+    # spürt HomeMY eine Schwelle, über die ein Antriebsrad rollt
+    # forward_axis: x
+    # forward_sign: 1.0

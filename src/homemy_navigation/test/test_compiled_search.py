@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 
 from homemy_navigation import compiled_search, true_shape
-from homemy_navigation.true_shape import CELL, FIRST_STRAIGHT, LONG, NARROW, NEAR, RUN_UP, STEPS, TIGHT, TURN, TURNS, Ground, Things, search
+from homemy_navigation.true_shape import (ASKEW, CELL, FELT_ASKEW, FIRST_STRAIGHT, LONG, NARROW, NEAR, RUN_UP, STEPS, TIGHT, TURN, TURNS, Ground, Sill, Things,
+                                          search)
 from homemy_navigation.way_off import KEEPS
 
 SOURCE = Path(__file__).resolve().parents[2] / "homemy_way_search" / "src" / "way_search.cpp"
@@ -52,6 +53,11 @@ def cost(ground: Ground, way: np.ndarray, tight: float, strict: bool = False) ->
             there = int(price[min(ground.room[(m, *(np.array([i, j]) + np.rint(part * STEPS[m]).astype(int)))] for part in (0.25, 0.5, 0.75, 1.0))])
             total += there * int(LONG[m])
         assert there > 0
+        if ground.sill is not None:
+            on_it = [(m, *(np.array([i, j]) + np.rint(part * STEPS[m]).astype(int))) for part in (0.0, 0.25, 0.5, 0.75, 1.0)]
+            rules = [int(ground.sill[node]) for node in on_it] * ((u, v) != (i, j))
+            total += FELT_ASKEW if any(rule & 8 for rule in rules) else ASKEW if any(rule & 4 for rule in rules) else 0
+            assert n == m or not int(ground.sill[n, i, j]) & (1 if (m - n) % TURNS == 1 else 2)     # there it does not turn away from square
         if n != m:
             assert (m - n) % TURNS in (1, TURNS - 1)
             soon = any(usual <= ground.room[(m, *(np.array([i, j]) + k * STEPS[m]))] < round(1000.0 * KEEPS) for k in (1, 2, 3))
@@ -104,6 +110,33 @@ def test_beside_what_only_the_l2_sees_it_turns_where_the_l2_lets_it(monkeypatch,
         room = Things(handle).parts(np.array(further))[:, list(true_shape.ARM_PARTS)].min()
         assert (room > 0.027) == told
     assert poses[False, True].costs < poses[True, True].costs <= poses[True, False].costs
+
+
+@pytest.mark.parametrize("back", (False, True))
+def test_over_a_threshold_it_goes_square(monkeypatch, library, back):
+    """A door of 95 cm in a wall 15 cm deep, and it comes at a slant of 35 degrees. A caster that meets 5 mm like that turns the robot, or jams."""
+
+    wall = [np.column_stack([np.full(120, x), side * (0.475 + 0.01 * np.arange(120))]) for side in (1, -1) for x in (0.0, 0.15)]
+    posts = [np.column_stack([np.arange(0.0, 0.16, 0.01), np.full(16, side * 0.475)]) for side in (1, -1)]
+    yaw = math.radians(35.0) + math.pi * back
+    robot, goals = (*((1.05, 0.60) if back else (-0.90, -0.60)), yaw), np.array([[*((-0.90, -0.60) if back else (1.05, 0.60)), yaw]])
+    slants = []
+    for sills in ((), (Sill(0.0, 0.0, 0.0, 0.15, 0.95),), (Sill(0.15 * back, 0.0, 0.0, 0.0, 0.95, True),)):       # nobody has felt it, or its front edge
+        ways = []
+        for fast in (None, library):
+            monkeypatch.setattr(true_shape, "compiled", lambda: fast)   # noqa: B023 - asked at once
+            ground = Ground(np.vstack([*wall, *posts]), (-1.5, -1.2), (1.6, 1.2), False, TIGHT, None, sills)
+            ways.append(search(ground, robot, goals))
+            assert ways[-1].costs == cost(ground, ways[-1].poses, TIGHT)
+        assert ways[1].costs <= ways[0].costs
+        for way in ways:
+            x, turned = way.poses[:, 0], np.unwrap(way.poses[:, 2])
+            casters = [x - 0.2406 * np.cos(turned) - side * 0.17 * np.sin(turned) for side in (1, -1)]
+            begin, end = (sills[0].x - 0.03, sills[0].x + sills[0].deep + 0.04) if sills else (-0.03, 0.19)
+            fine = [np.interp(np.arange(0.0, len(x) - 1.0, 0.1), np.arange(len(x)), c) for c in (*casters, turned)]
+            on = np.any([(c > begin) & (c < end) for c in fine[:2]], axis=0)
+            slants.append(np.degrees(np.abs(np.angle(np.exp(2j * fine[2][on])) / 2.0)).max())
+    assert min(slants[:2]) > 15.0 and max(slants[2:]) < 6.1
 
 
 def test_behind_a_gap_that_is_too_narrow_both_find_nothing(monkeypatch, library):

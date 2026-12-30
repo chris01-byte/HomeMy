@@ -18,6 +18,7 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Viele erfundene Wohnungen, die niemand vorher kannte, mit hängenden Armen und mit Gegenständen in den Händen | `viele.py --anzahl 40`, die Wohnungen macht `erfinden.py` |
 | Wie hält der Arm etwas, während HomeMY fährt? Umriss, Momente, Sicht des L2 | `tragehaltung.py --arm <Arm-Repo>` |
 | Fällt er nach vorn, wenn die Räder in der Fahrt auf einen Schlag stehen? | `kippen.py --kg 35` |
+| Wie weit dreht ihn eine Schwelle, die er schräg nimmt? Was brächten größere Lenkrollen? | `schwelle.py --rollen 50,25` |
 | App zum Ansehen | `tools/fahrsimulation_app/` |
 
 ## Einrichten
