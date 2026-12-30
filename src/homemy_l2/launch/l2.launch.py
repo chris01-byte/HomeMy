@@ -9,6 +9,7 @@ robot, with sections for the programs here, such as stop_latch: the file with wh
 (robot_params_file), or without that ~/.config/homemy/robot_local.yaml.
 protection:=true adds Nav2's collision monitor and the stop latch; they need odom and cmd_vel_smoothed.
 With it also comes table_approach, which drives to a table when it is asked to (table_approach:=false: without).
+go_back_to_turn_m, an argument of homemy_navigation, holds for the stop latch as well (steered_back). More than 0.30 only for trials.
 """
 
 import os
@@ -83,6 +84,8 @@ def start(context):
                             parameters=[config, *own]))
     if is_true("protection"):
         nav2 = str(Path(get_package_share_directory("homemy_l2")) / "config" / "nav2_l2.yaml")
+        back = context.launch_configurations.get("go_back_to_turn_m")
+        further = [{"steered_back": float(back)}] if back else []
         monitor = Node(package="nav2_collision_monitor", executable="collision_monitor", name="collision_monitor",
                        parameters=[nav2, *own], **HEAL)
         manager = Node(package="nav2_lifecycle_manager", executable="lifecycle_manager", name="l2_lifecycle_manager",
@@ -91,7 +94,7 @@ def start(context):
             monitor, manager,
             RegisterEventHandler(OnProcessExit(target_action=monitor, on_exit=lambda _, context: anew(manager, context))),
             Node(package="homemy_l2", executable="speed_governor", name="speed_governor", **HEAL),
-            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", parameters=[nav2, *own], **HEAL)]
+            Node(package="homemy_l2", executable="stop_latch", name="stop_latch", parameters=[nav2, *own, *further], **HEAL)]
         if is_true("table_approach"):
             edge = yaml.safe_load(Path(config).read_text())["table_edge"]["ros__parameters"]       # the same edges as table_edge
             actions.append(Node(package="homemy_l2", executable="table_approach", name="table_approach",

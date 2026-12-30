@@ -25,7 +25,7 @@ import numpy as np  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
-from homemy_l2.drive import Drivetrain, VirtualRobot, bottle, start_gap, surface  # noqa: E402
+from homemy_l2.drive import Drivetrain, VirtualRobot, _rolled, bottle, start_gap, surface  # noqa: E402
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body  # noqa: E402
 from homemy_l2.scene import Boxes, narrow_door, room, table  # noqa: E402
 from homemy_l2.sim import Faults  # noqa: E402
@@ -363,9 +363,9 @@ def schwelle(auftrag):
         a = r.gap(coarse=True)
         vorher = min(vorher, r.gap() if a < 0.03 else a)
     r.wait(1.0)
-    start, x, y, abstand, platz = r.now, r.x, r.y, vorher, 0.0
-    while platz < 0.30 and r.gap((x - platz * math.cos(r.yaw), y - platz * math.sin(r.yaw), r.yaw)) > 0:        # gerade zurück, bis er anstößt
-        platz += 0.01
+    start, x, y, abstand, platz, lage = r.now, r.x, r.y, vorher, 0.0, (r.x, r.y, r.yaw)
+    while platz < 0.30 and r.gap(lage) > min(0.03, vorher) - 1e-3:              # so weit käme er auf dieser Kurve mit 3 cm daneben
+        platz, lage = platz + 0.01, _rolled(lage, -0.01, -seite * lenkt * 0.2)
     while r.now - start < 9 and abstand > 0:
         r.latch.on_steered_back(r.now)
         for _ in range(10):
@@ -504,8 +504,9 @@ def main():
                 eng, weit = [x for x in g if x['platz'] < 0.25], [x for x in g if x['platz'] >= 0.30]
                 print(f"\nVon einer Schwelle verdreht, dann zurück, {wie}, {len(g)} Fahrten: {sum(x['abstand'] <= 0 for x in g)} Berührungen, "
                       f"{sum(x['abstand'] < 0.01 for x in g)} unter 1 cm, {sum(x['abstand'] < 0.02 for x in g)} unter 2 cm\n"
-                      f"- weniger als 25 cm Platz hinter ihm: {len(eng)}, zurück im Mittel {100 * np.mean([x['zurueck'] for x in eng]):.0f} cm\n"
-                      f"- gerade zurück wären 30 cm frei: {len(weit)}, zurück im Mittel {100 * np.mean([x['zurueck'] for x in weit]):.0f} cm")
+                      f"- weniger als 25 cm Platz auf seiner Kurve (3 cm daneben frei): {len(eng)}, da im Mittel {100 * np.mean([x['platz'] for x in eng]):.0f} cm, "
+                      f"zurück {100 * np.mean([x['zurueck'] for x in eng]):.0f} cm\n"
+                      f"- 30 cm frei: {len(weit)}, zurück im Mittel {100 * np.mean([x['zurueck'] for x in weit]):.0f} cm")
                 for x in (x for x in g if x['abstand'] < 0.01):
                     print(f"- Fahrt {x['fahrt']}: {x['hindernis']}, um {x['verdreht']}° verdreht, {100 * x['abstand']:.1f} cm")
         if args.was == 'vorbei':

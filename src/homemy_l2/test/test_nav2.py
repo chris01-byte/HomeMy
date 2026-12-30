@@ -372,14 +372,15 @@ def test_along_a_way_that_door_path_has_measured_the_command_steers_back(world):
     world.run(1.5, 0.2)
     said = world.node.create_publisher(Bool, "/homemy/door_path/steers_back", 5)
     world.protected.clear()
-    for _ in range(12):
-        said.publish(Bool(data=True))
-        world.run(0.2, -0.05, 0.04)
-    assert world.protected[-1] == pytest.approx((-0.05, 0.04))
-    world.run(1.0)                                                  # silence: its own commands backwards, straight here
-    world.protected.clear()
-    world.run(1.0, -0.05, 0.04)
-    assert (-0.05, 0.0) in world.protected and all(turning <= 0.0 for _, turning in world.protected)
+    for turning, own_way in ((0.01, True), (0.04, False)):              # 1 degree, and then 4 more than on the way here
+        for _ in range(12):
+            said.publish(Bool(data=True))
+            world.run(0.2, -0.05, turning)
+        assert world.protected[-1] == pytest.approx((-0.05, turning))
+        world.run(1.0)
+        world.protected.clear()
+        world.run(1.0, -0.05, turning)                                  # silence: its own commands backwards, straight here
+        assert set(world.protected) <= {(-0.05, 0.0), (0.0, 0.0)} and ((-0.05, 0.0) in world.protected) == own_way
 
 
 def test_object_in_the_gripper_stops_the_robot_before_the_base_would(world):

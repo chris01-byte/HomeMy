@@ -13,7 +13,7 @@ from collections import deque
 import numpy as np
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import PoseStamped, TransformStamped
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -188,6 +188,7 @@ class L2Filter(Node):
         self.clearing_pub = self.create_publisher(PointCloud2, "l2/clearing", 5)
         self.surroundings_pub = self.create_publisher(PointCloud2, "l2/surroundings", 5)
         self.arms_free_pub = self.create_publisher(JointState, "l2/arms_free", 5)
+        self.footing_pub = self.create_publisher(PoseStamped, "l2/footing", 5)
         self.diagnostics_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
         self._publish_mount(param("frame_id", "l2_lidar"), param("imu_frame_id", "l2_imu"))
         # Only the newest cloud and scan: whoever cannot keep up must not work through old ones.
@@ -319,6 +320,8 @@ class L2Filter(Node):
             if way > SLIPPED or abs(turn) > SLIPPED_TURN:
                 self.get_logger().info(f"the wheels were wrong by {100 * way:.0f} cm and {math.degrees(turn):.0f} degrees within 3 s; "
                                        "the scan has put that right", throttle_duration_sec=3.0)
+            if not self.wheels_alone:
+                self._publish_footing(msg.header.stamp, *self.footing.where(scan.stamp, wheels))
         for view in (self.filter.scan, self.plane):
             view.update(scan, where)
 
@@ -328,6 +331,14 @@ class L2Filter(Node):
             share = 1 - math.exp(-max(0.0, at - self.imu_at) / GRAVITY)         # however many messages were left out
             self.filter.on_gravity(self.pose.up(q.w, q.x, q.y, q.z), share)
             self.imu_at = at
+
+    def _publish_footing(self, stamp, x, y, yaw):
+        """Where the robot was at the time of that scan, in the frame of its wheels, but as if they had not slipped."""
+        pose = PoseStamped()
+        pose.header.frame_id, pose.header.stamp = self.odom, stamp
+        pose.pose.position.x, pose.pose.position.y = float(x), float(y)
+        pose.pose.orientation.z, pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        self.footing_pub.publish(pose)
 
     def _where(self, stamp):
         """(x, y, yaw) of the robot in the odometry frame as its wheels say, None without odometry.

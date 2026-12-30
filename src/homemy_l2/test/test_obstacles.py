@@ -9,8 +9,8 @@ from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2 import protocol as p
 from homemy_l2.frames import SCAN_HEIGHT, rpy
-from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _around, _ends,
+from homemy_l2.drive import Scanner, VirtualRobot, _rolled
+from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _around, _ends, _rear_edge,
                                  _seen_through, arms_free, back_free, beyond_the_outline, cells, condense, fit_floor, halves_together, seen_turns,
                                  standing_out, thin, without_strays)
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
@@ -995,6 +995,25 @@ def test_way_back_ends_where_the_base_would_touch():
             assert found == pytest.approx(way, abs=0.001)
     assert back_free(np.array([(-0.10, 0.26, 0.16)] * 2)) == LOOK_AHEAD         # beside the base, not behind it
     assert back_free(np.array([(-0.15, 0.27, 0.16)] * 2)) < 0.05                # 2 cm beside a corner
+
+
+def test_the_free_way_back_on_a_curve_is_the_one_that_the_robot_rolls():
+    """Moved bit by bit with drive._rolled against a post at arm height: the arms with 3 cm on each side, and the base."""
+    rng, found = np.random.default_rng(4), 0
+    for _ in range(60):
+        post, bend = np.array([rng.uniform(-0.35, -0.08), rng.choice([-1, 1]) * rng.uniform(0.29, 0.42)]), rng.uniform(-4, 4)
+        where, way = (0.0, 0.0, 0.0), 0.0
+        while way < 0.35:
+            x, y = (post - where[:2]) @ rpy(0, 0, where[2])[:2, :2]
+            if _rear_edge(abs(y)) < x < 0.06 and abs(y) < 0.34:
+                break
+            where, way = _rolled(where, -0.001, 0.001 * bend), way + 0.001
+        else:
+            continue
+        found += 1
+        assert back_free(np.array([[*post, 0.9]] * 2), bend) == pytest.approx(way, abs=0.012), (post, bend)
+    assert found > 20
+    assert back_free(np.array([[-0.10, 0.33, 0.9]] * 2), 100.0) == back_free(np.array([[-0.10, 0.33, 0.9]] * 2), 4.0)
 
 
 def test_says_what_may_go_out_of_sight():

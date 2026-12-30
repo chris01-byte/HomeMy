@@ -508,19 +508,39 @@ def arms_free(obstacles, moving, body=()):
 
 CORNER = 0.10                   # m, radius of the rear corners of the base (CAD, robot_model.CORNERS)
 ROOM_BESIDE = 0.03              # m that TAIL is wider than the base
+BACK_STEPS = 0.005              # m, how finely a bent way back is looked at
+SHARPEST = 4.0                  # rad per m: 0.2 rad/s at 0.05 m/s. A command that begins to roll while it turns already is not looked at as sharper
 
 
-def back_free(obstacles):
-    """How far the robot can go straight back, m. Up to a height of 0.35 m only the base counts, above it the arms.
+def _rear_edge(beside):
+    """x of the rear end of the robot so far beside its middle: base with round corners, further out the arms."""
+    inwards = np.clip(beside - (TAIL - ROOM_BESIDE - CORNER), 0.0, CORNER)
+    return np.where(beside < TAIL, REAR + CORNER - np.sqrt(CORNER ** 2 - inwards ** 2), -ARMS_END)
+
+
+def back_free(obstacles, bend=0.0):
+    """How far the robot can go back, m. Up to a height of 0.35 m only the base counts, above it the arms.
 
     The arms end 14 cm ahead of the rear: a door handle behind one of them is so much further away. The corners of the
     base are round: beside them something may stand further ahead than the rear edge and still be in the way.
+
+    bend: rad that it turns to the left on each metre of that way. The handle of a pram was 5 cm behind an arm, and the way on which
+    door_path steered the robot led past it. It was held there for good (whole software, home w2_4, 2026-12-30).
     """
-    beside = np.abs(obstacles[:, 1])
-    inwards = np.clip(beside - (TAIL - ROOM_BESIDE - CORNER), 0.0, CORNER)
-    way = np.where(beside < TAIL, REAR + CORNER - np.sqrt(CORNER ** 2 - inwards ** 2), -ARMS_END) - obstacles[:, 0]
-    way = way[(way > 0) & (beside < np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03))]
-    return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
+    x, y, wide = obstacles[:, 0], obstacles[:, 1], np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03)
+    way = _rear_edge(np.abs(y)) - x
+    if abs(bend) < 1e-3:
+        way = way[(way > 0) & (np.abs(y) < wide)]
+        return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
+    bend = max(-SHARPEST, min(SHARPEST, bend))
+    behind = (way > 0) & (x > -1.0)                         # what is beside it already the turn has to clear, see arms_free
+    x, y, wide = x[behind, None] - AXLE, y[behind, None], wide[behind, None]
+    gone = np.arange(0.0, LOOK_AHEAD / 2, BACK_STEPS)
+    turned = bend * gone
+    x, y = x + np.sin(turned) / bend, y + (1 - np.cos(turned)) / bend       # seen from the axle, which has rolled back on a circle
+    x, y = x * np.cos(turned) + y * np.sin(turned) + AXLE, np.abs(y * np.cos(turned) - x * np.sin(turned))
+    hits = np.flatnonzero(((x > _rear_edge(y)) & (x < np.where(y < TAIL, FRONT, ARMS_END)) & (y < wide)).sum(axis=0) >= MIN_POINTS)
+    return float(gone[max(0, hits[0] - 1)]) if len(hits) else LOOK_AHEAD
 
 
 def _half(shape):

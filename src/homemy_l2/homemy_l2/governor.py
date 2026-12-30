@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 
+from .obstacles import back_free
 from .zones import (ARMS_END, AXLE, DATA_AGE, DRIVE, FASTEST_TURN, FRONT, MIN_POINTS, MONITOR, REAR, SPEEDS, TURNING,
                     stopping_angle, stopping_distance, zones)
 
@@ -34,7 +35,9 @@ class Governor:
         self.obstacles_at, self.arms_at = None, None
         self.speed = 0.0                            # last command, m/s
         self.around = False
+        self.held = ""                              # what the last command wanted and did not get at all, and why
         self.arms, self.seen, self.back = (math.inf,) * 3, (math.inf,) * 2, math.nan
+        self.points = np.empty((0, 3))
         found = {zone.name: zone for zone in zones()}
         self.turn_zone = found["turn"]
         self.back_zone, self.creep_back_zone = (REAR - min(x for x, _ in found[name].points)        # length behind the base
@@ -45,8 +48,8 @@ class Governor:
         self.ahead = [math.inf] * len(self.bands)
 
     def on_obstacles(self, at, points):
-        """points: (n, 2 or more) in base_footprint."""
-        self.obstacles_at = at
+        """points: (n, 3) in base_footprint."""
+        self.obstacles_at, self.points = at, points
         self.ahead = []
         before = points[points[:, 0] > -ARMS_END]
         for _, length, zone in self.bands:
@@ -59,13 +62,17 @@ class Governor:
     def on_arms(self, at, forward, left, right, left_seen, right_seen, back=math.nan):
         self.arms_at, self.arms, self.seen, self.back = at, (forward, left, right), (left_seen, right_seen), back
 
-    def _backward(self, wanted):
-        """The latch lets the robot go back only the way it came; here it just stops gently before the zones behind it."""
+    def _backward(self, wanted, turning):
+        """The latch lets the robot go back only the way it came; here it just stops gently before the zones behind it.
+
+        What is straight behind it does not hold it on a curve that leads past it. What it would only swing into is left to the latch.
+        """
         if math.isnan(self.back):
-            return wanted
-        if self.back > self.back_zone + KEEP:
-            return min(wanted, speed_for(self.back - KEEP))
-        return min(wanted, CREEP) if self.back > self.creep_back_zone + KEEP_BACK else 0.0
+            return wanted, math.inf
+        back = self.back if abs(turning) <= STILL else max(self.back, back_free(self.points, turning / wanted))
+        if back > self.back_zone + KEEP:
+            return min(wanted, speed_for(back - KEEP)), back
+        return min(wanted, CREEP) if back > self.creep_back_zone + KEEP_BACK else 0.0, back
 
     def _forward(self, wanted, now):
         if wanted <= CREEP:
@@ -93,6 +100,7 @@ class Governor:
 
     def limit(self, linear, turning, now):
         """The command, slower if necessary, on the same curve. Where it must not turn, a slight curve becomes a straight line."""
+        self.held = ""
         linear, turning = self._limit(linear, turning, now)
         self.speed = max(0.0, linear)
         return linear, turning
@@ -101,16 +109,21 @@ class Governor:
         if abs(linear) <= STILL and abs(turning) <= STILL:
             return 0.0, 0.0
         if self.obstacles_at is None or self.arms_at is None:
+            self.held = "no data"
             return 0.0, 0.0
         # Not at once: on a busy computer the data were too old for one command now and then. Each of these stops began the
         # waiting of the latch anew, and it stayed closed in a door for 66 s (simulation, 2026-12-24).
         share = min(1.0, (LOST - (now - min(self.obstacles_at, self.arms_at))) / (LOST - STALE))
         if share <= 0.0:
+            self.held = "old data"
             return 0.0, 0.0
         if linear > STILL:
             share = min(share, self._forward(linear, now) / linear)
+            self.held = "" if share else f"ahead, {self.arms[0]:.2f} m free"
         elif linear < -STILL:
-            share = min(share, self._backward(-linear) / -linear)
+            allowed, back = self._backward(-linear, turning)
+            share = min(share, allowed / -linear)
+            self.held = "" if share else f"back, {back:.2f} m free"
         # Backwards the latch decides: it drives its own way, or lets door_path steer along the measured one. Both know better
         # than the free angle beside an arm. With 15 degrees of room a turn of 2 degrees a second stopped the whole way back.
         if abs(turning) > STILL and linear >= -STILL:
@@ -119,4 +132,7 @@ class Governor:
                 turning = 0.0           # a curve of 17 m radius held it in a door for 50 s, though the way ahead was free (2026-12-24)
             else:
                 share = min(share, allowed / abs(turning))
+                if not allowed and not self.held:
+                    side = 0 if turning > 0 else 1
+                    self.held = f"turn {('left', 'right')[side]}, {math.degrees(min(self.arms[1 + side], self.seen[side])):.0f} degrees free"
         return linear * share, turning * share

@@ -218,15 +218,22 @@ Von den übrigen 229 gehören 138 zu einer Tür, deren Pfosten wirklich nur 3,1 
 
 `python testfahrten.py schwelle <arm.urdf>`: HomeMY fährt mit hängenden Armen 4 bis 10 cm neben einer Platte oder Klinke vorbei, die nur der L2 sieht. Dort dreht ihn eine Türschwelle um 8 bis 35°, und die Räder merken nichts davon. Dann führt ihn die Türregel bis zu 30 cm zurück, gerade oder gelenkt. So streifte ein Arm in der Gegenprobe die Ecke einer Konsole. 48 Fahrten, jede einmal mit den Rädern allein und einmal so, dass der kleine LiDAR sie berichtigt (30.12.2026):
 
-| | nur die Räder | der kleine LiDAR berichtigt sie |
-| --- | --- | --- |
-| Berührungen | 4 | 0 |
-| näher als 1 cm | 8 | 1 |
-| näher als 2 cm | 11 | 2 |
-| weniger als 25 cm Platz hinter ihm (6 Fahrten): zurück im Mittel | 17 cm | 7 cm |
-| gerade zurück wären 30 cm frei (37 Fahrten): zurück im Mittel | 25 cm | 21 cm |
+| | nur die Räder | der kleine LiDAR berichtigt sie | dazu [3 cm genau](#3-cm-sind-3-cm) und der Blick entlang der Kurve |
+| --- | --- | --- | --- |
+| Berührungen | 4 | 0 | 0 |
+| näher als 1 cm | 8 | 1 | 0 |
+| näher als 2 cm | 11 | 2 | 1 |
 
-Die beiden knappen Fahrten mit Berichtigung waren schon vor dem Zurücksetzen so nah.
+Die knappen Fahrten mit Berichtigung waren schon vor dem Zurücksetzen so nah. **Zu streng ist er dabei nicht.** So weit fuhr er zurück, je nachdem, wie weit er auf seiner Kurve wirklich gekommen wäre, ohne dass ihm etwas näher als 3 cm kommt:
+
+| Platz auf seiner Kurve | Fahrten | nur die Räder | berichtigt | alles zusammen |
+| --- | --- | --- | --- | --- |
+| 1 bis 3 cm | 3 | 15 cm, berührt | 7 cm | 0 cm |
+| 11 bis 20 cm | 15 | 19 cm, berührt | 11 cm | 10 cm |
+| 21 bis 29 cm | 16 | 22 cm | 18 cm | 15 cm |
+| 30 cm und mehr | 14 | 30 cm | 30 cm | 28 cm |
+
+Alles zusammen kam er nie näher als 3,3 cm, außer wo er schon vorher näher stand.
 
 **Echte Rückwege.** In den 77 Aufnahmen der Gegenprobe setzte HomeMY 396-mal zurück. Der Filter sah alle noch einmal an, bei denen es hinten wirklich eng war:
 

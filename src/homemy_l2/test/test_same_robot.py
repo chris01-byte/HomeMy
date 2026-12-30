@@ -12,7 +12,7 @@ import yaml
 
 from homemy_l2.approach import ApproachLimits
 from homemy_l2.drive import BLIND, ODOMETRY, SCANNER
-from homemy_l2.latch import STEERED_BACK, UNSEEN_BACK_AGE
+from homemy_l2.latch import STEERED_BACK, UNSEEN_BACK_AGE, LatchLimits
 from homemy_l2.zones import ARMS_FRONT, AXLE, FRONT, HANDS, MISSIONS, REAR, SIDE, SWING
 
 SRC = Path(__file__).resolve().parents[2]
@@ -71,8 +71,12 @@ def test_the_latch_lets_it_go_back_from_a_table_as_far_as_the_table_program_want
 
 
 def test_the_latch_ends_the_way_back_where_door_path_does():
-    """Owner, 2026-12-23: 30 cm at most, in a door and at the edge of a carpet."""
+    """Owner, 2026-12-23: 30 cm at most, in a door and at the edge of a carpet. One argument sets both for trials with more."""
     read("homemy_navigation/homemy_navigation/door_path.py")
+    latch = yaml.safe_load((OURS / "nav2_l2.yaml").read_text())["stop_latch"]["ros__parameters"]
+    assert latch["steered_back"] == LatchLimits().steered_back == 0.30
+    assert 'DeclareLaunchArgument("go_back_to_turn_m", default_value="0.30"' in read("homemy_navigation/launch/navigation.launch.py")
+    assert '"go_back_to_turn_m"' in (OURS.parent / "launch" / "l2.launch.py").read_text()
     sys.path.insert(0, str(SRC / "homemy_navigation"))
     try:
         limits = pytest.importorskip("homemy_navigation.door_path").Limits()

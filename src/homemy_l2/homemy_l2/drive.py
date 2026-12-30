@@ -354,7 +354,7 @@ class VirtualRobot:
             if self._silent("clouds"):
                 continue
             self.monitor.cloud = stamp, result.near
-            self.latch.on_obstacles(stamp, *in_the_way(result.near), close_by(result.near))
+            self.latch.on_obstacles(stamp, *in_the_way(result.near), close_by(result.near), result.near)
             if self.governor:
                 self.governor.on_obstacles(stamp, result.near)
             if not self._silent("arms"):

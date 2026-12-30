@@ -95,13 +95,16 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 | its own, for example away from a table, or the one on which somebody has driven it by hand (owner decision 2026-12-25) | 60 cm and 200°, without a time limit | the latch drives its last commands, or what the wheels told, backwards |
 | the same while no scan shows the rear | 30 cm and 60°, within 60 s | the same |
 | none known, but `table_approach` has found an edge closer than 0.50 m ahead, as after a restart (owner decision 2026-12-25) | 45 cm, only while the scan shows the rear | straight back: the robot cannot turn there, so it has come straight |
-| measured by `door_path`: stuck in a door, wheels spinning at a carpet (owner decision 2026-12-23), or beside furniture where it cannot turn | 30 cm, within 60 s | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
+| measured by `door_path`: stuck in a door, wheels spinning at a carpet (owner decision 2026-12-23), or beside furniture where it cannot turn | 30 cm; within 60 s while no scan shows the rear | the command, while `/homemy/door_path/steers_back` is not older than 0.5 s |
 
 - If something stands within 5 cm behind the base, it waits until it has left. The same if there is no room to turn, but only
   where the way back turns by 4 degrees or more within 5 cm: less the filter cannot tell from no room at all, and beside a
   wall one degree in 40 cm held the robot for good (simulation, 2026-12-25).
 - **Behind the arms counts what the L2 has seen before**, higher than 35 cm and as wide as the hanging arms with 3 cm on each side, and lower
-  things behind the base. The governor stops the robot 8.6 cm before that. Until 2026-12-30 what was more than 25 cm behind it for a
+  things behind the base. **What counts lies on the curve on which it goes back**: the latch looks along the next 5 cm of its own way, or along
+  the way on which `door_path` steers. The governor stops the robot 8.6 cm before that, unless the curve leads past what is straight behind it
+  ([decision](../../docs/decisions/2026-12-30-back-on-the-way-it-came.md)). The stop zones do not bend: what is in them, up to 7 cm behind an
+  arm, holds it all the same. Until 2026-12-30 what was more than 25 cm behind it for a
   moment was forgotten, though it goes back up to 60 cm.
 - **On the way that `door_path` measures no arm swings against what only the L2 sees**, such as the edge of a table. Without room to turn
   it steers by 4 degrees on 10 cm at most (`SLIGHT`), and does not stop for it: straight back the arms leave behind what is beside them.
@@ -124,6 +127,12 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
   because there was no way back, being moved was the help. `moved_topic: ""` in the two files of `config` switches this off.
 - Wheels that spin make its own way wrong: at the edge of a carpet the robot turned by 31 degrees on it. That is why the
   measured way goes first. `steered_back_topic: ""` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches it off.
+- **Its own way counts only as long as it fits.** Once the robot has turned 3 degrees further on a measured way back than on the way here,
+  the rest of its own way is forgotten. `door_path` had taken it back straight where it had turned on the spot, and then its own way led it
+  3 cm beside its track, with an arm against the post of a door (whole software, home w1_4, 2026-12-30).
+- `steered_back` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml): the 30 cm of a measured way. More only for trials in the simulation, and only
+  while the scan shows the rear; the argument `go_back_to_turn_m` of `homemy_navigation` sets it for both. What only the L2 has seen is
+  remembered within 90 cm of the robot's centre; further back only the small LiDAR guards the rear.
 - Turning to and fro on the spot counts only as the net angle.
 - **To look again it goes back 12 cm** when something is so close that the L2 is about to lose sight of it: 4 cm ahead of an
   arm, 4.5 degrees beside one, or 4.5 cm ahead of the body. Only what the small LiDAR does not see can get lost like that,
@@ -215,6 +224,10 @@ one missing scan of the base was enough to get there. After switching on it take
 start by the Power button the lifecycle manager shall call it
 ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
 An emergency stop needs nothing here: it [ends the order](../../docs/decisions/2026-12-24-after-an-emergency-stop.md) (not built yet).
+`speed_governor/state` says when the governor lets nothing of a command through: `holds: turn left, 12 degrees free`, `holds: back,
+0.04 m free`, `holds: ahead, 0.05 m free`, or `holds: old data`, and `free` when it lets something through again. Before 2026-12-30 it held
+the robot in silence.
+
 `stop_latch/state` says what the robot is doing: `open`, or `closed: <why>; ` and then
 `needs a person`, `waits for: <input that is missing>`, `waits for a clear way`,
 `something is behind it; waits for a clear way` or `goes back to look again`. With something behind it, it says so while it
