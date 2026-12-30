@@ -298,6 +298,25 @@ def test_missing_odometry_is_reported(setup):
     assert s.states[-1] == "ok"
 
 
+@pytest.mark.parametrize("wheels_alone", [False, True])
+def test_wheels_that_spin_do_not_move_what_it_remembers(setup, wheels_alone):
+    """The scan shows that the robot stands. wheels_alone is the way back to how it was before."""
+    s, start = setup(with_arms=False, lift__topic="", wheels_alone=wheels_alone), time.time()
+    s.around = Boxes([((-2.1, -1.5, 0), (-2.0, 1.5, 2)), ((2.0, -1.5, 0), (2.1, 1.5, 2)), ((-2, 1.5, 0), (2, 1.6, 2)), ((-2, -1.6, 0), (2, -1.5, 2))])
+
+    def spinning():
+        t = TransformStamped(child_frame_id="base_footprint")
+        t.header.frame_id, t.header.stamp, t.transform.rotation.w = "odom", to_stamp(now := time.time()), 1.0
+        t.transform.translation.x = 0.1 * (now - start)
+        s.odometry.sendTransform(t)
+
+    s.send_odometry = spinning
+    s.spin(2.5, silent=("arm_rechts", "arm_links", "lift"))
+    where, *_ = s.filter.filter.near
+    assert where[0] == pytest.approx(0.1 * (time.time() - start), abs=0.08) if wheels_alone else abs(where[0]) < 0.03
+    assert (float(s.values["slipped_mm"]) > 100) != wheels_alone
+
+
 def test_late_odometry_is_carried_on_for_a_moment(setup):
     node, start = setup().filter, time.time()
     for i in range(20):                                                 # until 0.38 s, 0.3 m/s and 0.5 rad/s

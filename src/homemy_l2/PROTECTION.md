@@ -72,6 +72,11 @@ cover that too. Turning on the spot is free from about 15 cm beside the base; cl
   the robot has driven past is remembered there, and it does not turn against it: for a minute while it drives, for up to 5 min while
   it stands. Until 2026-12-29 it forgot such an edge bit by bit when it drove past slowly, and after a minute of standing, too
   ([decision](../../docs/decisions/2026-12-29-edges-beside-the-arms.md)).
+- **What is remembered stays where it is, also when the wheels are wrong.** They count too much on a threshold and nothing when it turns the
+  robot. Each scan of the small LiDAR is laid on an earlier one and puts them right ([`footing.py`](homemy_l2/footing.py),
+  [decision](../../docs/decisions/2026-12-30-remembered-where-it-is.md)). What was seen beside an arm 15 s before used to lie more than 3 cm
+  off in 21 % of the time, now never (77 recorded drives, 2.3 km, simulation). Along a smooth hall, and while there is no scan, the wheels
+  count alone. `wheels_alone: true` in [`config/l2.yaml`](config/l2.yaml) switches it off.
 - **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
   Turning towards that arm is limited to about 0.55 rad/s in "carry"; in "carry at the table" it is
   refused.
@@ -90,6 +95,12 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
 - If something stands within 5 cm behind the base, it waits until it has left. The same if there is no room to turn, but only
   where the way back turns by 4 degrees or more within 5 cm: less the filter cannot tell from no room at all, and beside a
   wall one degree in 40 cm held the robot for good (simulation, 2026-12-25).
+- **Behind the arms counts what the L2 has seen before**, higher than 35 cm and as wide as the hanging arms with 3 cm on each side, and lower
+  things behind the base. The governor stops the robot 8.6 cm before that. Until 2026-12-30 what was more than 25 cm behind it for a
+  moment was forgotten, though it goes back up to 60 cm.
+- **On the way that `door_path` measures no arm swings against what only the L2 sees**, such as the edge of a table. Without room to turn
+  it steers by 4 degrees on 10 cm at most (`SLIGHT`), and does not stop for it: straight back the arms leave behind what is beside them.
+  Posts and walls the motion gate knows more exactly.
 - `straight_back: 0` in [`config/nav2_l2.yaml`](config/nav2_l2.yaml) switches the way from a table off. After a restart at a
   table somebody then has to drive the robot away.
 - **A command counts only once the wheels turn**, forwards and backwards. The motion gate behind the latch may be shut, and
