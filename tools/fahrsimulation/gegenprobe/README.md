@@ -93,7 +93,8 @@ Prüfrechner mitkam:
 
 In a1293d5b fehlt die Wohnung w5_2: Der Rechner von GitHub stand dort alle zehn Sekunden eine Sekunde lang still.
 
-**75653640, der elfte Durchgang, ist der beste bisher,** auf 2,5 km ohne Berührung. In den 23 Wohnungen, die auch a1293d5b gefahren hat, kamen 271 von 313
+**75653640, der elfte Durchgang, liegt gleichauf mit dem sechsten,** auf 2,5 km ohne Berührung: In den 22 Wohnungen, die in beiden zählen, kamen 269 von 303
+möglichen Aufträgen an, damals 266 von 304. In den 23 Wohnungen, die auch a1293d5b gefahren hat, kamen 271 von 313
 möglichen Aufträgen an, damals 230 von 293. In 18 der 313 fehlten dem L2 zehnmal oder öfter die Daten, von ihnen kam einer an; ohne sie sind es 270 von 295.
 Von den 42 Fehlschlägen sind 6 nur die Folge eines Auftrags davor. Schwer und extrem bleiben weit unter dem Ziel.
 

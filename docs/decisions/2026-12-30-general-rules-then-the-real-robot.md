@@ -14,7 +14,7 @@ The rounds agree. Since the sixth one more rules have hardly helped any more:
 | --- | --- | --- |
 | possible orders that arrived, in the 22 homes that count in both | 266 of 304 (88 %) | 269 of 303 (89 %) |
 | the same without orders in which the test computer lost data of the L2 ten times or more | 266 of 300 (89 %) | 268 of 287 (93 %) |
-| somebody had to fetch the robot, all 24 homes | 22 times | 25 times |
+| stuck at the end of an order, all 24 homes | 32 times | 38 times |
 | touches | none | none |
 | lines of `homemy_navigation` (6891 before the counter-check, 10254 on 2026-12-30) | 8922 | 9808 |
 
