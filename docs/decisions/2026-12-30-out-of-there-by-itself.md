@@ -54,7 +54,7 @@ Whole software, places where robots had stood for good on GitHub:
 
 The line about the dead end shows the limit. In a gap of 70 cm the robot gets in, straight, and not out again. Two rules hold it there: the motion gate with its 3 cm, and the governor of the L2, which lets it not turn by a single degree there, because the arms would need room for 18 degrees more. Tried with 1 cm instead of 3 (`own_way_side_margin_m:=0.01`, simulation only): it stands in the same place, 3 degrees askew. So less protection alone does not help there; it has to stay straight, or the L2 has to allow small corrections at creeping speed.
 
-767 navigation tests and 156 tests of the mission manager pass. Of our own homes the five hardest, calculated: 36 of 36 ways, 1.7 cm at the closest, in a measured door.
+767 navigation tests and 156 tests of the mission manager pass. Of our own homes the five hardest, calculated with a1d4826c: 36 of 36 ways, 1.7 cm at the closest. The same drive with f762024a comes to 2.5 cm, in a measured door of 68 cm.
 
 ## Risks and Rollback
 

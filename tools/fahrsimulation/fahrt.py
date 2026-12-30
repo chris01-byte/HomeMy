@@ -801,11 +801,11 @@ def versuch(f, args, name, fahre):
         f.gescheitert, grund, stand = True, str(fehler), f.status["mission"]["mission"]["state"]
         ergebnis = ("beruehrt" if f.rek.zustand["touched"] else "abgelehnt" if " abgelehnt: " in grund else "gemeldet" if stand == "failed" else "haengt")
         f.rek.ereignis(grund, "schlecht")
-    seit = [lage for lage in f.rek.lagen if lage[0] >= t0]
+    seit = [lage for lage in f.rek.lagen if lage[0] >= t0] or f.rek.lagen[-1:]              # sofort abgelehnt: Er stand nur da
     bis = f.lage()
     zeile = dict(ziel=name, ergebnis=ergebnis, grund=grund, von=[round(v, 3) for v in von], bis=[round(v, 3) for v in bis], dauer=round(time.monotonic() - beginn),
                  weg=round(f.rek.zustand["travel"] - weg0, 1), neben_dem_ziel=round(math.dist(ziel(f.welt["rooms"][name])[:2], bis[:2]), 2) if name in f.welt["rooms"] else None,
-                 abstand_cm=round(100 * min((lage[ABSTAND] for lage in seit), default=0.0), 1), ab_s=round(t0), nahe=f.rek.zustand["nearest"],
+                 abstand_cm=round(100 * min(lage[ABSTAND] for lage in seit), 1), ab_s=round(t0), nahe=f.rek.zustand["nearest"],
                  klasse=(f.status["mission"]["mission"].get("result") or ""), sagt=f.status["mission"].get("message", "")[:200])
     with open(args.weiter, "a", encoding="utf-8") as datei:
         datei.write(json.dumps(zeile, ensure_ascii=False) + "\n")
