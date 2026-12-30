@@ -43,7 +43,7 @@ The rest of the robot goes on with its own position. For the localization and th
 - **Whole software, home w6_3,** 30 m in 10 minutes, seven times over that threshold: in the end the wheels were 2.6 m and 77 degrees off, put right 2.5 cm and less than a degree, never more than 3.3 cm. No touch.
 - **The bedroom behind that threshold stays hard.** The door leaf stands half open there and leaves 71 cm. From the hall or the kitchen the robot got in 2 of 5 times with the old filter, and in none of 3 with the new one: chance, as far as the recordings show. Where it was held it really stood 3 to 4 cm from the leaf or a post, and on the same tracks the new filter holds it no more often than the old one.
 - **What might confuse it:** people walking around the robot, points in the air at every edge, and a tenth of the rays missing make less than 1 cm (calculated). Carried away to somewhere else it began anew in 262 of 269 cases; the other 7 looked the same, and for that there is `/homemy/localization/moved`.
-- **The other series**, such as 320 random drives and doors with full hands, were driven together with the averaging that came right after (`2026-12-30-three-centimetres.md`): no touch.
+- **The other series**, such as 320 random drives and doors with full hands, were driven together with [the third change of the day](2026-12-30-back-on-the-way-it-came.md).
 - **Computing time:** 33 ms per cloud instead of 37 beside a rack in a narrow hall, 34 instead of 38 in a crowded room with both hands full.
 
 ## Limits, Risks, and Rollback

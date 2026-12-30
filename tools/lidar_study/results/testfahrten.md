@@ -170,30 +170,70 @@ Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitli
 
 `python testfahrten.py kanten <arm.urdf> --fahrten 96`: Mit hängenden Armen fährt HomeMY 0 bis 7 cm neben etwas vorbei, das nur der L2 sieht (eine Platte in 35 bis 105 cm Höhe auf dünnen Beinen oder die Klinke eines Türblatts), bleibt manchmal daneben stehen und dreht dann hin und wieder her. 95 gültige Fahrten am 29.12.2026:
 
-| | Filter bis dahin | Verdecktes bleibt gemerkt |
-| --- | --- | --- |
-| Berührungen | 1 | 0 |
-| näher als 1 cm | 2 | 0 |
-| näher als 2 cm | 8 | 0 |
-| im Mittel gedreht | 65° | 69° |
-| gar nicht gedreht | 4 | 2 |
-| Person nötig | 1 | 1 |
+| | bis zum 29.12. | Verdecktes bleibt gemerkt | Enden bleiben, wo sie sind (30.12.) |
+| --- | --- | --- | --- |
+| Berührungen | 1 | 0 | 0 |
+| näher als 1 cm | 2 | 0 | 0 |
+| näher als 2 cm | 8 | 0 | 0 |
+| kleinster Abstand | berührt | 2,0 cm | 2,9 cm |
+| im Mittel gedreht | 65° | 69° | 65° |
+| gar nicht gedreht | 4 | 2 | 5 |
+| Person nötig | 1 | 1 | 1 |
 
-Der alte Filter vergaß eine Kante Stück für Stück, während sie neben dem Arm verschwand, und nach 60 s ganz. Beides fand die Gegenprobe in fremden Wohnungen ([Entscheidung](../../../docs/decisions/2026-12-29-edges-beside-the-arms.md)).
+Der alte Filter vergaß eine Kante Stück für Stück, während sie neben dem Arm verschwand, und nach 60 s ganz. Beides fand die Gegenprobe in fremden Wohnungen ([Entscheidung](../../../docs/decisions/2026-12-29-edges-beside-the-arms.md)). Danach mittelte er über alle Ansichten eines Orts, und der Mittelwert wanderte von der Ecke einer Platte weg, je mehr der Arm davon verdeckte. Jetzt behält er die äußersten ([Entscheidung](../../../docs/decisions/2026-12-30-three-centimetres.md)).
+
+## 3 cm sind 3 cm
+
+`python testfahrten.py vorbei <arm.urdf>`: HomeMY steht mit hängenden Armen neben einer Wand, der Kante einer Tischplatte, einer Klinke oder einem dünnen Pfosten. Bei so viel der Wolken lässt der L2-Schutz den Arm geradeaus vorbei (30.12.2026):
+
+| Zwischen Arm und Ding | 2,4 cm | 2,8 cm | 3,0 cm | 3,2 cm | 3,4 cm | 3,6 cm | 3,8 cm | 4,4 cm |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Wand, bisher | 0 % | 0 % | 0 % | 0 % | 0 % | 15 % | 99 % | 100 % |
+| Wand, jetzt | 0 % | 0 % | 0 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| Klinke, bisher | 0 % | 0 % | 0 % | 0 % | 1 % | 67 % | 100 % | 100 % |
+| Klinke, jetzt | 0 % | 0 % | 0 % | 0 % | 67 % | 67 % | 100 % | 100 % |
+| Pfosten, bisher | 0 % | 0 % | 0 % | 0 % | 0 % | 100 % | 100 % | 100 % |
+| Pfosten, jetzt | 0 % | 0 % | 0 % | 33 % | 33 % | 67 % | 100 % | 100 % |
+| Tischplatte, bisher und jetzt | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+
+Eine Wand lässt er jetzt ab 3,2 cm vorbei, vorher ab 3,8. Das gilt für das angenommene Messrauschen von 1 cm. Bei 1,5 cm (`--rauschen 0.015`) lässt er den Arm selbst bei 4,4 cm höchstens in der Hälfte der Wolken an der Wand vorbei, bei 2 cm in keiner, mit dem alten Filter ebenso. Eine Klinke oder ein Pfosten füllt nur ein bis zwei Würfel, da ändert sich wenig. Auf der Höhe der Tischplatte (72 bis 75 cm) ist der hängende Arm schmaler, darum kommt er dort immer vorbei.
+
+Der Filter mittelt alle Punkte eines Würfels von 5 cm. Eine Grenze der Würfel liegt 35 cm neben der Mitte des Roboters, 4 cm neben dem Arm. Eine Wand genau dort zerfiel in zwei Hälften, und in der näheren lagen nur die zu kurz gemessenen Punkte. Jetzt bekommen beide Hälften einen gemeinsamen Mittelwert.
+
+**An engen Stellen fremder Wohnungen** (dieselben 24 Stellen wie [unten](#von-einer-schwelle-verdreht-dann-zurück)) hält er so noch seltener zu Unrecht:
+
+| Hält zu Unrecht | bis 30.12. | Gemerktes am richtigen Ort | dazu 3 cm genau |
+| --- | --- | --- | --- |
+| Haltezone beim Kriechen | 1,2 % | 0,0 % | 0,0 % |
+| Arme geradeaus | 3,5 % | 1,6 % | 1,5 % |
+| Drehen nach links | 4,5 % | 0,8 % | 0,2 % |
+| Drehen nach rechts | 1,2 % | 0,3 % | 0,4 % |
+| zurück | 5,3 % | 3,5 % | 3,1 % |
+| zusammen, Wolken | 697 | 278 | 229 |
+| hinten zu nah und nicht bemerkt, von 237 Wolken | 21 | 22 | 11 |
+
+Von den übrigen 229 gehören 138 zu einer Tür, deren Pfosten wirklich nur 3,1 cm neben den Armen stehen.
 
 ## Von einer Schwelle verdreht, dann zurück
 
 `python testfahrten.py schwelle <arm.urdf>`: HomeMY fährt mit hängenden Armen 4 bis 10 cm neben einer Platte oder Klinke vorbei, die nur der L2 sieht. Dort dreht ihn eine Türschwelle um 8 bis 35°, und die Räder merken nichts davon. Dann führt ihn die Türregel bis zu 30 cm zurück, gerade oder gelenkt. So streifte ein Arm in der Gegenprobe die Ecke einer Konsole. 48 Fahrten, jede einmal mit den Rädern allein und einmal so, dass der kleine LiDAR sie berichtigt (30.12.2026):
 
-| | nur die Räder | der kleine LiDAR berichtigt sie |
-| --- | --- | --- |
-| Berührungen | 4 | 0 |
-| näher als 1 cm | 8 | 1 |
-| näher als 2 cm | 11 | 2 |
-| weniger als 25 cm Platz hinter ihm (6 Fahrten): zurück im Mittel | 17 cm | 7 cm |
-| gerade zurück wären 30 cm frei (37 Fahrten): zurück im Mittel | 25 cm | 21 cm |
+| | nur die Räder | der kleine LiDAR berichtigt sie | dazu [3 cm genau](#3-cm-sind-3-cm) und der Blick entlang der Kurve |
+| --- | --- | --- | --- |
+| Berührungen | 4 | 0 | 0 |
+| näher als 1 cm | 8 | 1 | 0 |
+| näher als 2 cm | 11 | 2 | 1 |
 
-Die beiden knappen Fahrten mit Berichtigung waren schon vor dem Zurücksetzen so nah.
+Die knappen Fahrten mit Berichtigung waren schon vor dem Zurücksetzen so nah. **Zu streng ist er dabei nicht.** So weit fuhr er zurück, je nachdem, wie weit er auf seiner Kurve wirklich gekommen wäre, ohne dass ihm etwas näher als 3 cm kommt:
+
+| Platz auf seiner Kurve | Fahrten | nur die Räder | berichtigt | alles zusammen |
+| --- | --- | --- | --- | --- |
+| 1 bis 3 cm | 3 | 15 cm, berührt | 7 cm | 0 cm |
+| 11 bis 20 cm | 15 | 19 cm, berührt | 11 cm | 10 cm |
+| 21 bis 29 cm | 16 | 22 cm | 18 cm | 15 cm |
+| 30 cm und mehr | 14 | 30 cm | 30 cm | 28 cm |
+
+Alles zusammen kam er nie näher als 3,3 cm, außer wo er schon vorher näher stand.
 
 **Echte Rückwege.** In den 77 Aufnahmen der Gegenprobe setzte HomeMY 396-mal zurück. Der Filter sah alle noch einmal an, bei denen es hinten wirklich eng war:
 

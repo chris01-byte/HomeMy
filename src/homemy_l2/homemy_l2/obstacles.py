@@ -137,7 +137,7 @@ PRIOR_TILT, PRIOR_OFFSET, NOISE = math.radians(2.0), 0.01, 0.01
 NEAR_AGE = 60.0                 # s
 STANDING_AGE = 0.2                      # so many times as fast it grows old while the robot stands: 5 min in all
 SEEN_THROUGH = 0.012                    # m beside a ray
-WHOLE = 0.6                             # share of the most points that a cell has ever had; with fewer a part of it is hidden
+WHOLE = 0.3                             # share of the most points that a cell has ever had; with fewer it holds hardly more than noise
 LOW_AHEAD, LOW_CUT = 1.2, 0.04          # m
 LOW_POINTS, LOW_SIGMAS = 8, 4.0         # points above that height, standard deviations above a carpet
 NOISE_MOST = 0.04               # m; a sensor worse than this is not followed any further
@@ -238,6 +238,31 @@ def condense(points, weights, size):
     return means, total.reshape(-1, *weights.shape[1:])
 
 
+def halves_together(points, weights, size):
+    """(points, weights) with one mean for the two halves of a surface that lies on the border of two cells.
+
+    The nearer half holds only what was measured too near. Beside a wall at 3.4 cm its mean lay at 2.8 cm, and an arm, which is to keep 3 cm,
+    was not let past, in none of 100 clouds (synthetic L2, noise 1 cm, 2026-12-30). Two neighbours are such halves if their means are less than
+    half a cell apart across the border: where a surface goes on through a cell, its mean lies in the middle.
+
+    weights: as for condense. The last column becomes 1 for them, for they still are two points: one alone would not hold the robot.
+    """
+    code = codes(points, size)
+    for axis, step in enumerate((1 << 42, 1 << 21, 1)) if len(points) else ():
+        order = np.argsort(code)
+        beyond = order[np.minimum(np.searchsorted(code, code + step, sorter=order), len(code) - 1)]
+        one = np.flatnonzero((code[beyond] == code + step) & (points[beyond, axis] - points[:, axis] < size / 2))
+        other, points, weights = beyond[one], points.copy(), weights.copy()
+        both = weights[one] + weights[other]
+        points[one] += (points[other] - points[one]) * (weights[other, 0] / both[:, 0])[:, None]
+        weights[one] = both
+        weights[one, -1] = 1.0
+        stays = np.ones(len(points), bool)
+        stays[other] = False
+        points, weights, code = points[stays], weights[stays], code[stays]
+    return points, weights
+
+
 def _where_they_begin(points, index, counts, share=0.05):
     """x at which the points of every cell begin, seen from the robot: only this share of them is nearer, by noise.
 
@@ -278,6 +303,36 @@ def _latest_in_cells_of(points, others, times, size):
         at[np.append(there, -1)[at] != mine] = len(there)
         latest = np.maximum(latest, last[at])
     return latest
+
+
+def _ends(points, counts, cell, size):
+    """(which, points): of every cell the one with the most counts, and where what the points show ends there, the one that lies furthest out
+    along it. Across it all lie where their mean does.
+
+    They are the means of what was seen of a place from here and there. Such a mean lies up to 2.5 cm from the end of an edge, and each time
+    somewhere else. One mean of all of them went away from the corner of a plate the more of it an arm hid, and the arm came as close as
+    6 mm (virtual drive, 2026-12-30). Those furthest out to every side were the ones that had been measured nearest to the robot, too.
+    """
+    most = np.zeros(cell.max() + 1)
+    np.maximum.at(most, cell, counts)
+    good = np.flatnonzero(counts >= WHOLE * most[cell])
+    cell, weight, total = cell[good], counts[good], np.bincount(cell[good], counts[good])
+
+    def mean(values):
+        return (np.bincount(cell, weight * values) / total)[cell]
+
+    x, y, z = points[good].T
+    middle_x, middle_y = mean(x), mean(y)
+    x, y = x - middle_x, y - middle_y
+    course = 0.5 * np.arctan2(2 * mean(x * y), mean(x * x - y * y))
+    out, found = x * np.cos(course) + y * np.sin(course), []
+    taken, along = np.unique(codes(points, size)), size * np.column_stack([np.cos(course), np.sin(course), np.zeros(len(course))])
+    for key, onward in ((weight, 0.0), (out, 1.0), (-out, -1.0)):
+        order = np.lexsort((key, cell))
+        last = order[np.flatnonzero(np.diff(cell[order], append=-1))]                           # the last one of every cell
+        found.append(last[~np.isin(codes(points[good[last]] + onward * along[last], size), taken)] if onward else last)
+    found = np.unique(np.concatenate(found))
+    return good[found], np.column_stack([middle_x + out * np.cos(course), middle_y + out * np.sin(course), z])[found]
 
 
 def _seen_through(rays, spots, enough):
@@ -453,19 +508,39 @@ def arms_free(obstacles, moving, body=()):
 
 CORNER = 0.10                   # m, radius of the rear corners of the base (CAD, robot_model.CORNERS)
 ROOM_BESIDE = 0.03              # m that TAIL is wider than the base
+BACK_STEPS = 0.005              # m, how finely a bent way back is looked at
+SHARPEST = 4.0                  # rad per m: 0.2 rad/s at 0.05 m/s. A command that begins to roll while it turns already is not looked at as sharper
 
 
-def back_free(obstacles):
-    """How far the robot can go straight back, m. Up to a height of 0.35 m only the base counts, above it the arms.
+def _rear_edge(beside):
+    """x of the rear end of the robot so far beside its middle: base with round corners, further out the arms."""
+    inwards = np.clip(beside - (TAIL - ROOM_BESIDE - CORNER), 0.0, CORNER)
+    return np.where(beside < TAIL, REAR + CORNER - np.sqrt(CORNER ** 2 - inwards ** 2), -ARMS_END)
+
+
+def back_free(obstacles, bend=0.0):
+    """How far the robot can go back, m. Up to a height of 0.35 m only the base counts, above it the arms.
 
     The arms end 14 cm ahead of the rear: a door handle behind one of them is so much further away. The corners of the
     base are round: beside them something may stand further ahead than the rear edge and still be in the way.
+
+    bend: rad that it turns to the left on each metre of that way. The handle of a pram was 5 cm behind an arm, and the way on which
+    door_path steered the robot led past it. It was held there for good (whole software, home w2_4, 2026-12-30).
     """
-    beside = np.abs(obstacles[:, 1])
-    inwards = np.clip(beside - (TAIL - ROOM_BESIDE - CORNER), 0.0, CORNER)
-    way = np.where(beside < TAIL, REAR + CORNER - np.sqrt(CORNER ** 2 - inwards ** 2), -ARMS_END) - obstacles[:, 0]
-    way = way[(way > 0) & (beside < np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03))]
-    return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
+    x, y, wide = obstacles[:, 0], obstacles[:, 1], np.where(obstacles[:, 2] < 0.35, TAIL, SIDE + 0.03)
+    way = _rear_edge(np.abs(y)) - x
+    if abs(bend) < 1e-3:
+        way = way[(way > 0) & (np.abs(y) < wide)]
+        return float(min(LOOK_AHEAD, np.partition(way, MIN_POINTS - 1)[MIN_POINTS - 1])) if len(way) >= MIN_POINTS else LOOK_AHEAD
+    bend = max(-SHARPEST, min(SHARPEST, bend))
+    behind = (way > 0) & (x > -1.0)                         # what is beside it already the turn has to clear, see arms_free
+    x, y, wide = x[behind, None] - AXLE, y[behind, None], wide[behind, None]
+    gone = np.arange(0.0, LOOK_AHEAD / 2, BACK_STEPS)
+    turned = bend * gone
+    x, y = x + np.sin(turned) / bend, y + (1 - np.cos(turned)) / bend       # seen from the axle, which has rolled back on a circle
+    x, y = x * np.cos(turned) + y * np.sin(turned) + AXLE, np.abs(y * np.cos(turned) - x * np.sin(turned))
+    hits = np.flatnonzero(((x > _rear_edge(y)) & (x < np.where(y < TAIL, FRONT, ARMS_END)) & (y < wide)).sum(axis=0) >= MIN_POINTS)
+    return float(gone[max(0, hits[0] - 1)]) if len(hits) else LOOK_AHEAD
 
 
 def _half(shape):
@@ -765,7 +840,7 @@ class ObstacleFilter:
         a board knew nothing of it beside its arm, turned, and came as close as 8 mm (virtual drive, 2026-12-29).
         """
         if not self.near:
-            return (np.empty((0, 3)), np.empty((0, 3))), np.full(len(present), -math.inf)
+            return (np.empty((0, 3)), np.empty((0, 4))), np.full(len(present), -math.inf)
         then, points, weights, last, through, clear = self.near
         points = _seen_from(where, then, points)
         some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < OUT_REACH)
@@ -781,22 +856,19 @@ class ObstacleFilter:
             stays = through < MIN_POINTS
             points, weights, last, through, clear = (points[stays], weights[stays], last[stays], np.maximum(through[stays], -6.0),
                                                      clear[stays])
-        # Of every place in the room only the views with the most points, from before a part of it was hidden, and their mean. In two shifted
-        # grids: in one alone the noise in front of a surface stayed, too, and the post before a bottle seemed 2 cm nearer than it was.
-        for shift in (0.0, self.limits.voxel / 2) if len(points) else ():
-            cell, counts = cells(_seen_from((0.0, 0.0, 0.0), where, points) + shift, self.limits.voxel)
-            order, ends = np.lexsort((weights[:, 0], cell)), np.cumsum(counts)
-            best = order[ends - 1]
-            share = weights[:, 0] * (weights[:, 0] >= WHOLE * weights[best, 0][cell])
-            points = np.column_stack([np.bincount(cell, share * column) for column in points.T]) / np.bincount(cell, share)[:, None]
-            last, clear = (np.maximum.reduceat(times[order], ends - counts) for times in (last, clear))
-            weights, through = weights[best], through[best]
+        if len(points):
+            here, room = (0.0, 0.0, 0.0), _seen_from((0.0, 0.0, 0.0), where, points)
+            cell, counts = cells(room, self.limits.voxel)
+            order, first = np.argsort(cell, kind="stable"), np.cumsum(counts) - counts
+            some, room = _ends(room, weights[:, 0], cell, self.limits.voxel)
+            last, clear = (np.maximum.reduceat(times[order], first)[cell[some]] for times in (last, clear))
+            points, weights, through = _seen_from(where, here, room), weights[some], through[some]
         self.near = where, points, weights, last, through, clear
         return (points, weights), seen_clear
 
     def _note_near(self, obstacles, weights, seen_clear, stamp, where):
         """Remembers the present result for the moment when parts of it go out of sight."""
-        known = self.near if self.near else (where, np.empty((0, 3)), np.empty((0, 3)), *[np.empty(0)] * 3)
+        known = self.near if self.near else (where, np.empty((0, 3)), np.empty((0, 4)), *[np.empty(0)] * 3)
         close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < OUT_REACH
         n = int(close.sum())
         self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
@@ -965,7 +1037,7 @@ class ObstacleFilter:
             counts = np.bincount(index, candidates[:, 2] < top + 0.15)     # a table top above does not count
             candidates = candidates[~low | (counts[index] >= limits.low_points)]
         clear = self._clear_of_the_arms(candidates, moving)
-        obstacles, weights = condense(candidates, np.column_stack([np.ones((len(candidates), 2)), clear]), limits.voxel)
+        obstacles, weights = condense(candidates, np.column_stack([np.ones((len(candidates), 2)), clear, np.zeros(len(candidates))]), limits.voxel)
         if surfaces is not None and stamp is not None:
             # The last 3 s do not show what a strut hides while the robot stands. Posts then stood out from nothing, and
             # the robot could not go back (simulation, 2026-12-24).
@@ -981,8 +1053,8 @@ class ObstacleFilter:
         weights[:, 1] *= 1.0 if surfaces is None else standing_out(obstacles, covered)
         if stamp is not None:
             self._forget_gripped(moving, holding, where)
-            obstacles, weights = without_strays(*condense(*self._remember(obstacles, weights, stamp, where, lost), limits.voxel),
-                                                limits.voxel, limits.lonely)
+            obstacles, weights = halves_together(*condense(*self._remember(obstacles, weights, stamp, where, lost), limits.voxel), limits.voxel)
+            obstacles, weights = without_strays(obstacles, weights, limits.voxel, limits.lonely)
             if limits.memory:
                 near, seen_clear = self._keep_near(stamp, where, obstacles, moving, points, lost)
                 # What such a ray has seen once goes on counting while the robot stands and only rays right beside the hand still meet it.
@@ -992,14 +1064,16 @@ class ObstacleFilter:
                     self._note_near(obstacles, weights, seen_clear, stamp, where)
                 obstacles, weights = condense(*(np.concatenate(both) for both in zip((obstacles, weights), near)), limits.voxel)
         obstacles, weights = without_strays(obstacles, weights, limits.voxel)
+        obstacles, weights = (np.repeat(part, 1 + (weights[:, 3] > 0), axis=0) for part in (obstacles, weights))        # both halves
         if stamp is not None:
             if limits.memory:
                 # Beside an arm that turns there are often only one or two cells, now and then in reach together. So each counts alone.
                 well_seen = near[1][:, 0] >= SURE_OUT
-                obstacles, weights = np.vstack([obstacles, near[0][well_seen]]), np.vstack([weights, near[1][well_seen]])
+                obstacles, weights = (np.vstack([now, np.repeat(then[well_seen], MIN_POINTS, axis=0)])
+                                      for now, then in zip((obstacles, weights), near))
             low = self._low_ahead(rest, stamp, where, lost)
             obstacles = np.vstack([obstacles, np.repeat(low, MIN_POINTS, axis=0)])      # sure enough to count alone
-        weights = np.vstack([weights, np.ones((len(obstacles) - len(weights), 3))])
+        weights = np.vstack([weights, np.ones((len(obstacles) - len(weights), 1)) * [1, 1, 1, 0]])
         confirmed = weights[:, 2] >= 1
         stood_out = (weights[:, 1] >= STOOD_OUT * weights[:, 0]) & confirmed
         known = not beyond_the_outline(moving, hands)           # what reaches further nobody else guards, neither in a door nor elsewhere

@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pytest
 
 from homemy_l2.latch import Latch, LatchLimits
@@ -12,6 +13,7 @@ class Drive:
         self.latch, self.now, self.arms = Latch(LatchLimits(**limits)), 100.0, (0.8, 1.0, 1.0)
         self.back = math.nan                                # nobody sees the rear
         self.may_vanish = None                              # as if only the L2 saw what is near
+        self.points = None                                  # what is near
 
     def run(self, seconds, request=(0.0, 0.0), command=None, clouds=True, monitor=True, blocked=False, little_room=False):
         out = []
@@ -19,7 +21,7 @@ class Drive:
             self.latch.on_arms(self.now - 0.1, *self.arms, back=self.back, may_vanish=self.may_vanish)
             self.now += 0.05
             if clouds:
-                self.latch.on_obstacles(self.now - 0.15, blocked, blocked or little_room)
+                self.latch.on_obstacles(self.now - 0.15, blocked, blocked or little_room, points=self.points)
             if request is not None:
                 self.latch.on_request(*request, self.now)
                 if monitor:
@@ -317,6 +319,97 @@ def test_30_cm_are_the_end_of_a_measured_way_even_with_a_view_to_the_rear(moving
         moving.latch.on_steered_back(moving.now)
         out += moving.run(0.05, (-0.05, 0.0))
     assert way(out)[0] == pytest.approx(-0.2, abs=0.02)
+
+
+class Track:
+    """Where a robot goes that does what the latch tells it."""
+
+    def __init__(self, drive):
+        self.drive, self.poses = drive, [(0.0, 0.0, 0.0)]
+
+    def go(self, seconds, command, steered=False):
+        for _ in range(round(seconds / 0.05)):
+            if steered:
+                self.drive.latch.on_steered_back(self.drive.now)
+            [(linear, turning)] = self.drive.run(0.05, command)
+            x, y, yaw = self.poses[-1]
+            yaw += turning * 0.05
+            self.poses.append((x + linear * 0.05 * math.cos(yaw), y + linear * 0.05 * math.sin(yaw), yaw))
+        return self.poses[-1]
+
+
+def test_after_a_measured_way_back_its_own_way_leads_nowhere_else(moving):
+    """It had turned by 14 degrees on the spot, and door_path took it back straight. That turn fell out of the way that it remembers, and on that
+    way it came 3 cm beside its track. An arm touched the post of a door (home w1_4, whole software, 2026-12-30)."""
+    moving.back, track = 0.8, Track(moving)
+    track.go(3.0, (0.1, 0.14))
+    track.go(1.25, (0.0, -0.2))
+    track.go(0.75, (0.1, 0.0))
+    for _ in range(2):
+        track.go(2.5, (-0.05, 0.0), steered=True)
+        track.go(1.0, (0.1, 0.0))
+    came = list(track.poses)
+    track.go(20.0, (-0.05, 0.0))
+    assert math.dist(came[-1][:2], track.poses[-1][:2]) > 0.05                      # it still goes back, as far as it knows the way
+    assert max(min(math.dist(p[:2], q[:2]) for q in came) for p in track.poses[len(came):]) < 0.01
+
+
+def test_small_differences_of_many_ways_back_do_not_add_up(moving):
+    """What it remembers of its way is 60 cm long. What it turned too far before that is not in it any more."""
+    moving.back, track = 0.8, Track(moving)
+    for _ in range(4):
+        track.go(7.0, (0.1, 0.0))
+        track.go(0.5, (0.1, 0.07))                          # 2 degrees
+        track.go(2.0, (-0.05, 0.0), steered=True)
+        assert moving.latch.way
+    track.go(0.5, (0.1, -0.07))                             # and 2 more right away are too much
+    track.go(2.0, (-0.05, 0.0), steered=True)
+    track.go(0.5, (0.1, -0.07))
+    track.go(2.0, (-0.05, 0.0), steered=True)
+    track.go(0.5, (0.1, -0.07))
+    track.go(2.0, (-0.05, 0.0), steered=True)
+    assert not moving.latch.way
+
+
+@pytest.mark.parametrize("own_way", [False, True])
+@pytest.mark.parametrize("place, bend, goes", [
+    ((-0.10, 0.335, 0.95), 0.0, False), ((-0.10, 0.335, 0.95), 2.0, True),      # the handle of a pram behind the left arm, and the way past it
+    ((-0.085, 0.345, 0.95), 0.0, True), ((-0.085, 0.345, 0.95), -1.0, False),   # beside the way straight back, and the arm swings into it
+    ((-0.10, 0.335, 0.20), 0.0, True), ((-0.24, 0.10, 0.20), 2.0, False)])      # so low only the base counts, and what is behind that
+def test_looks_behind_itself_along_the_curve_on_which_it_goes_back(moving, place, bend, goes, own_way):
+    """Until 2026-12-30 only what is straight behind it counted. bend: rad to the left on each metre back."""
+    moving.back = 0.8
+    moving.run(4.0, (0.05, -0.05 * bend))
+    moving.points, out = np.array([place] * 2), []
+    for _ in range(20):
+        if not own_way:
+            moving.latch.on_steered_back(moving.now)
+        out += moving.run(0.05, (-0.05, 0.05 * bend))
+    assert (out[-1][0] < 0.0) == goes and moving.latch.behind != goes
+
+
+@pytest.mark.parametrize("sees_the_rear", [True, False])
+def test_a_measured_way_back_stays_open_as_long_as_the_rear_is_seen(moving, sees_the_rear):
+    """Nobody can step there unseen. Until 2026-12-30 it was closed after a minute of standing all the same, and door_path could not steer."""
+    moving.back, track = 0.8 if sees_the_rear else math.nan, Track(moving)
+    track.go(4.0, (0.1, 0.0))
+    track.go(90.0, (0.0, 0.0))
+    x, *_ = track.poses[-1]
+    assert track.go(12.0, (-0.05, 0.0), steered=True)[0] == pytest.approx(x - (0.30 if sees_the_rear else 0.0), abs=0.01)
+
+
+def test_further_back_than_30_cm_only_if_it_is_set_and_the_rear_is_seen():
+    """For trials. The owner allows 30 cm."""
+    with pytest.raises(ValueError):
+        LatchLimits(steered_back=2.0)
+    for back, far in ((0.8, 0.70), (math.nan, 0.30)):
+        d = Drive(steered_back=0.70)
+        d.back = back
+        d.run(1.0)
+        d.latch.release(d.now)
+        track = Track(d)
+        x, *_ = track.go(10.0, (0.1, 0.0))
+        assert track.go(20.0, (-0.05, 0.0), steered=True)[0] == pytest.approx(x - far, abs=0.01)
 
 
 @pytest.mark.parametrize("linear, turning, knows", [(0.0, 0.0, True), (0.004, 0.01, True), (0.01, 0.0, True), (0.0, 0.03, True), (-0.05, 0.0, False)])

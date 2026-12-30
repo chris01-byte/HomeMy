@@ -148,5 +148,7 @@ stop_latch:
     straight_back: 0.45                 # m; straight back from a table right ahead even without a known way, while the scan
                                         # shows it free, as after a restart (owner, 2026-12-25); 0: never
     step_back: 0.0                      # m; 0.12: a step back without a known way to look again, if the scan shows it free
+    steered_back: 0.30                  # m; so far back along a way that door_path has measured (owner, 2026-12-23). More only for trials
+                                        # in the simulation: go_back_to_turn_m of homemy_navigation sets it for both
     steered_back_topic: /homemy/door_path/steers_back       # that way is measured and steered along; "": as the last commands led here
     moved_topic: /homemy/localization/moved                 # moved while its wheels did not count: the way is forgotten; "": never

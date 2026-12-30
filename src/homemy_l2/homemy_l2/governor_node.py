@@ -6,7 +6,9 @@ import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import JointState, PointCloud2
+from std_msgs.msg import String
 
 from .filter_node import ARMS_FREE, measured_at, read_cloud
 from .governor import Governor
@@ -17,6 +19,8 @@ class SpeedGovernor(Node):
         super().__init__("speed_governor", **kwargs)
         self.governor = Governor()
         self.command_pub = self.create_publisher(Twist, "cmd_vel_limited", 1)
+        self.state, self.state_pub = None, self.create_publisher(
+            String, "speed_governor/state", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         make = self.create_subscription
         make(Twist, "cmd_vel_smoothed", self._command, 1)
         make(PointCloud2, "l2/obstacles_near", self._obstacles, 2)
@@ -32,6 +36,11 @@ class SpeedGovernor(Node):
     def _command(self, msg):
         msg.linear.x, msg.angular.z = map(float, self.governor.limit(msg.linear.x, msg.angular.z, time.monotonic()))
         self.command_pub.publish(msg)
+        held = self.governor.held
+        kind = held.split(",")[0]                       # not again for every centimetre
+        if kind != self.state:
+            self.state = kind
+            self.state_pub.publish(String(data=f"holds: {held}" if held else "free"))
 
 
 def main(args=None):

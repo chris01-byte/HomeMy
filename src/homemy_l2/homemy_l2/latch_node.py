@@ -84,7 +84,7 @@ class StopLatch(Node):
 
     def _obstacles(self, msg):
         points, _ = read_cloud(msg)
-        self.latch.on_obstacles(measured_at(msg.header), *in_the_way(points), close_by(points))
+        self.latch.on_obstacles(measured_at(msg.header), *in_the_way(points), close_by(points), points)
 
     def _arms(self, msg):
         value = dict(zip(msg.name, msg.position))

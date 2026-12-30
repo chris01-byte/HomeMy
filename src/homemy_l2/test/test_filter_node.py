@@ -13,7 +13,7 @@ from test_obstacles import out_of_the_shadow
 try:
     import rclpy
     from diagnostic_msgs.msg import DiagnosticArray
-    from geometry_msgs.msg import TransformStamped
+    from geometry_msgs.msg import PoseStamped, TransformStamped
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
@@ -52,12 +52,13 @@ class Setup:
         self.filter = L2Filter(parameter_overrides=[Parameter(k.replace("__", "."), value=v) for k, v in values.items()])
         self.node = rclpy.create_node("surroundings")
         self.obstacles, self.clearing, self.states, self.transforms = [], [], [], []
-        self.values, self.arms_free = {}, []
+        self.values, self.arms_free, self.footing = {}, [], []
         make = self.node.create_subscription
         make(PointCloud2, "l2/obstacles", self.obstacles.append, 10)
         make(PointCloud2, "l2/clearing", self.clearing.append, 10)
         make(DiagnosticArray, "/diagnostics", self.on_diagnostics, 10)
         make(JointState, "l2/arms_free", self.arms_free.append, 10)
+        make(PoseStamped, "l2/footing", self.footing.append, 10)
         self.odometry = TransformBroadcaster(self.node)
         self.gripper = self.node.create_publisher(String, "arm_rechts/greifer/status", 10)
         self.moved = self.node.create_publisher(Header, "/homemy/localization/moved", 10)
@@ -315,6 +316,11 @@ def test_wheels_that_spin_do_not_move_what_it_remembers(setup, wheels_alone):
     where, *_ = s.filter.filter.near
     assert where[0] == pytest.approx(0.1 * (time.time() - start), abs=0.08) if wheels_alone else abs(where[0]) < 0.03
     assert (float(s.values["slipped_mm"]) > 100) != wheels_alone
+    if wheels_alone:
+        assert not s.footing
+    else:                                                               # and it tells the others
+        assert s.footing[-1].header.frame_id == "odom" and abs(s.footing[-1].pose.position.x) < 0.03
+        assert time.time() - measured_at(s.footing[-1].header) - (time.time() - time.monotonic()) < 0.5
 
 
 def test_late_odometry_is_carried_on_for_a_moment(setup):

@@ -8,11 +8,11 @@ import pytest
 from conftest import ARM_URDF, BODY_MODEL
 
 from homemy_l2 import protocol as p
-from homemy_l2.frames import rpy
-from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _around,
-                                 _seen_through, arms_free, back_free, beyond_the_outline, condense, fit_floor, seen_turns, standing_out, thin,
-                                 without_strays)
+from homemy_l2.frames import SCAN_HEIGHT, rpy
+from homemy_l2.drive import Scanner, VirtualRobot, _rolled
+from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _around, _ends, _rear_edge,
+                                 _seen_through, arms_free, back_free, beyond_the_outline, cells, condense, fit_floor, halves_together, seen_turns,
+                                 standing_out, thin, without_strays)
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
@@ -588,6 +588,44 @@ def test_what_the_l2_sees_right_beside_an_arm_counts(away):
     assert f._past_the_robot(behind, [arm]).tolist() == [False, True, True]
 
 
+def means_of(points):
+    """What the filter makes of many points of one thing: (points, weights, for how many points each counts)."""
+    means, weights = halves_together(*condense(points, np.column_stack([np.ones(len(points)), np.zeros(len(points))]), 0.05), 0.05)
+    means, weights = without_strays(means, weights, 0.05)
+    return means, weights, 1 + weights[:, 1].astype(int)
+
+
+@pytest.mark.parametrize("border", np.arange(0.0, 0.05, 0.005))
+def test_a_wall_is_as_far_away_as_it_is_wherever_the_borders_of_the_cells_lie(border):
+    """Right on a border the nearer half held only what was measured too near: 0.8 cm on average."""
+    rng = np.random.default_rng(5)
+    wall = np.column_stack([rng.uniform(0, 1, 20000), 0.40 + border + rng.normal(0, 0.01, 20000), rng.uniform(0.5, 1.0, 20000)])
+    means, _, twice = means_of(wall)
+    assert np.sort(means[:, 1])[1] > 0.40 + border - 0.006 and twice.sum() >= 200
+
+
+def test_halves_lie_together_and_whole_surfaces_stay():
+    rng = np.random.default_rng(6)
+    knob = np.array([0.40, 0.35, 0.90]) + rng.uniform(-0.01, 0.01, (4000, 3))           # on the corner of eight cells
+    means, weights, twice = means_of(knob)
+    assert means == pytest.approx(np.array([[0.40, 0.35, 0.90]]), abs=0.001) and weights[0, 0] == 4000 and twice[0] == 2
+    for edge in np.arange(0.30, 0.35, 0.004):                                           # a board that begins anywhere in a cell
+        board = np.column_stack([rng.uniform(edge, edge + 0.3, 9000), rng.uniform(0, 0.3, 9000), np.full(9000, 0.72)])
+        means, _, twice = means_of(board)
+        assert means == pytest.approx(without_strays(*condense(board, np.ones(9000), 0.05), 0.05)[0]) and twice.max() == 1
+    assert halves_together(np.empty((0, 3)), np.empty((0, 2)), 0.05)[0].shape == (0, 3)
+
+
+@pytest.mark.parametrize("away", (0.345, 0.35, 0.355))
+def test_a_wall_beside_the_robot_is_not_taken_for_nearer(away):
+    """The borders of the cells lie 35 cm from the middle, 4 cm beside the arms."""
+    f, walls = ObstacleFilter(ROBOT), Boxes([((-1.0, away, 0.0), (2.0, away + 0.1, 2.0)), ((-1.0, -1.6, 0.0), (2.0, -1.5, 2.0))])
+    for i, c in enumerate(clouds(walls, 30, HANGING)):
+        near = f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0)).near
+        if i >= 15:
+            assert np.sort(near[(np.abs(near[:, 1] - away) < 0.05) & (near[:, 2] > 0.3) & (near[:, 0] > 0.0), 1])[1] > away - 0.005
+
+
 @pytest.mark.parametrize("least", (0, 5))
 def test_the_quick_way_to_find_strays_is_the_same_as_going_from_cell_to_cell(least):
     """Every cell of a dense block has neighbours on both sides, and one of them alone may decide about it."""
@@ -661,6 +699,47 @@ def test_what_the_arm_hides_stays_and_what_could_be_seen_goes():
     for i in range(3):                                                  # the arm is gone, the place is empty
         after = f.process(floor_points(), HANGING, 0.0, (), 4.6 + 0.1 * i).obstacles
     assert at(after, bottle.mean(axis=0)) == 0
+
+
+@pytest.mark.parametrize("turned", (0.0, 0.7, 2.0))
+def test_of_all_views_of_an_edge_its_ends_stay_and_across_it_their_mean(turned):
+    """Those that lay furthest out to every side were the ones measured nearest to the robot, and a wall held it more often."""
+    rng = np.random.default_rng(8)
+    seen = np.column_stack([rng.uniform(-0.02, 0.02, 60), rng.normal(0.0, 0.003, 60), np.full(60, 0.9)])
+    counts, middle = np.full(60, 100.0), seen[:, 1].mean()
+    seen, counts = np.vstack([seen, [0.024, 0.02, 0.9]]), np.append(counts, 20.0)            # one of them is hardly more than noise
+    which, found = _ends(seen @ rpy(0, 0, turned).T + [0.4, 0.3, 0.0], counts, np.zeros(61, int), 0.2)
+    along, across, _ = ((found - [0.4, 0.3, 0.0]) @ rpy(0, 0, turned)).T
+    assert along.min() == pytest.approx(seen[:60, 0].min(), abs=0.001) and along.max() == pytest.approx(seen[:60, 0].max(), abs=0.001)
+    assert np.abs(across - middle).max() < 0.0015 and 60 not in which and len(which) <= 3
+
+
+def test_of_an_edge_that_goes_on_one_view_of_every_place_is_enough():
+    """Three of each made 4000 points out of 1700 in a crowded room. The filter took half as long again, and its data came too late (whole
+    software, home w2_4, 2026-12-30)."""
+    rng = np.random.default_rng(3)
+    seen = np.column_stack([rng.uniform(0.40, 0.90, 2000), rng.normal(0.32, 0.003, 2000), np.full(2000, 0.92)])
+    which, found = _ends(seen, rng.uniform(50, 100, 2000), cells(seen, 0.05)[0], 0.05)
+    assert len(which) <= 10 + 2 and found[:, 0].min() < 0.402 and found[:, 0].max() > 0.898
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_the_corner_of_a_plate_stays_where_it_is_while_an_arm_hides_more_and_more_of_it(seed):
+    """The robot stands beside a plate at the height of the L2 and turns against it. One mean of all views went away from the corner, and the
+    arm came as close as 6 mm (virtual drive, 2026-12-30)."""
+    rng, f, moving = np.random.default_rng(seed), ObstacleFilter(ROBOT), ROBOT.moving(HANGING, 0.0)
+    eye, way = f.pose.position + SCAN_HEIGHT * f.pose.rotation[:, 2], [(0.0075 * i - 0.30, 0.0, 0.0) for i in range(56)]
+    way += [(way[-1][0] + AXLE * (1 - math.cos(a)), -AXLE * math.sin(a), a) for a in 0.018 * np.arange(30)]
+    for i, (x, y, yaw) in enumerate(way):
+        def seen(points):
+            return (points - [x, y, 0.0]) @ rpy(0, 0, yaw)
+        edge = seen(np.column_stack([rng.uniform(0.30, 0.90, 500), np.full(500, -0.335), rng.uniform(0.925, 0.955, 500)]))
+        ray = edge - eye
+        edge += ray / np.linalg.norm(ray, axis=1)[:, None] * rng.normal(0, 0.01, 500)[:, None]
+        result = f.process(np.vstack([floor_points(n=1500), edge[f._can_see(edge, moving)]]), HANGING, 0.0, (), 0.115 * i, (x, y, yaw))
+        if yaw > math.radians(11):
+            corner = seen(np.array([0.30, -0.335, 0.94]))
+            assert (np.linalg.norm(result.near - corner, axis=1) < 0.025).sum() >= 2 and result.arms_free[1] < math.radians(30)
 
 
 @pytest.mark.parametrize("moves, seconds, known", [(0.0, 200, True), (0.0, 320, False), (0.01, 50, True), (0.01, 70, False)])
@@ -916,6 +995,25 @@ def test_way_back_ends_where_the_base_would_touch():
             assert found == pytest.approx(way, abs=0.001)
     assert back_free(np.array([(-0.10, 0.26, 0.16)] * 2)) == LOOK_AHEAD         # beside the base, not behind it
     assert back_free(np.array([(-0.15, 0.27, 0.16)] * 2)) < 0.05                # 2 cm beside a corner
+
+
+def test_the_free_way_back_on_a_curve_is_the_one_that_the_robot_rolls():
+    """Moved bit by bit with drive._rolled against a post at arm height: the arms with 3 cm on each side, and the base."""
+    rng, found = np.random.default_rng(4), 0
+    for _ in range(60):
+        post, bend = np.array([rng.uniform(-0.35, -0.08), rng.choice([-1, 1]) * rng.uniform(0.29, 0.42)]), rng.uniform(-4, 4)
+        where, way = (0.0, 0.0, 0.0), 0.0
+        while way < 0.35:
+            x, y = (post - where[:2]) @ rpy(0, 0, where[2])[:2, :2]
+            if _rear_edge(abs(y)) < x < 0.06 and abs(y) < 0.34:
+                break
+            where, way = _rolled(where, -0.001, 0.001 * bend), way + 0.001
+        else:
+            continue
+        found += 1
+        assert back_free(np.array([[*post, 0.9]] * 2), bend) == pytest.approx(way, abs=0.012), (post, bend)
+    assert found > 20
+    assert back_free(np.array([[-0.10, 0.33, 0.9]] * 2), 100.0) == back_free(np.array([[-0.10, 0.33, 0.9]] * 2), 4.0)
 
 
 def test_says_what_may_go_out_of_sight():
