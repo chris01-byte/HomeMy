@@ -72,6 +72,7 @@ COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of
 OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
 DRIVE_IS_OVER = 20.0        # s without a question for a path or for a way from further back
 LOOKS_ROUND_AFTER, GIVES_UP_AFTER = 4, 10   # times gone back at one place, on the way to one goal: then it takes another way, if one leads there, or gives up
+SPINS_FOR, SPINS_AT_MOST = 4.0, 3           # s that it stands where its wheels spin and it does not go back, before it tries on; and so often at one place
 STEPS_OUT_AFTER = 6.0       # s without a way: perhaps somebody only passes, and the localization has looked twice
 BARRED_FOR = 4.0            # s: a clear way opens the stop latch of the L2 after 2.5 s
 FOR_DATA, DATA_LATER = ("invalid source", "no present", "unknown", "silent", "restart"), 8.0        # so it says that data were missing; and so many s more then
@@ -315,6 +316,8 @@ class DoorPathNode(Node):
         self.leaves_on = None                           # a way out of here: from its end the planner has found one to the goal, or ...
         self.only_out: Optional[tuple] = None           # ... there is none, and it only leaves the narrow place where it stands: (x, y) of its end
         self.goal, self.backs = None, []                # where it is to go, and the places from which it has gone back on its way there
+        self.spun_at: Optional[tuple] = None            # (since when, last) its wheels have spun and it has not gone back
+        self.spun_there: list = []                      # and where it has tried on after that
         self.told_by_wheels: deque = deque(maxlen=100)  # (time, x, y, yaw) of the odometry, two seconds of it
         self.let_in: List[tuple] = []                   # (x, y, yaw) by the wheels where less than the usual margin was told, and how much
         if not Limits.back <= (to_turn := float(value("go_back_to_turn_m"))) <= 1.50:
@@ -640,6 +643,7 @@ class DoorPathNode(Node):
         frame = original.header.frame_id
         if self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > 3.0:
             self.wheels.reset()                         # a new drive
+            self.spun_at, self.spun_there = None, []
             if self.doors is not None:
                 self.doors.left_from, self.doors.spun = [], []
         self.spins = False
@@ -703,8 +707,12 @@ class DoorPathNode(Node):
                 self.wheels.reset()
                 result = self.doors.result(robot, points, more)
                 self.get_logger().info("The wheels spin where it turns, and it does not go back: rolls straight on a little first.")
+            elif not self.way_back.soon(self._seconds()) and self._tries_on(robot):
+                self.wheels.reset()
+                result = self.doors.result(robot, points, more)
+                self.get_logger().info("The wheels spin, and it does not go back: tries on from where it stands.")
             else:
-                self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
+                back = standing(robot, original)
         if back is None and self.doors.plan_anew(robot, np.vstack([points, more]), self._seconds()):
             self.plan = "anew"
         if self.doors.leaves_alone(robot):
@@ -917,6 +925,24 @@ class DoorPathNode(Node):
         waits = self.doors.waiting not in ("", "not looked beside") and not (self.doors.waiting in ("blocked", "too narrow") and in_vain)
         return not (waits or self.wheels.spinning or self.held or back.soon(now) or back.going) and (
             back.stands(now, LEAVES_AFTER) or back.in_vain >= IN_VAIN and back.stands(now, 1.5 if self.barred_since is None else BARRED_FOR))
+
+    def _tries_on(self, robot: tuple) -> bool:
+        """Its wheels spin, and it does not go back. It stands for some seconds and tries on, and only after the third time at one place it gives up.
+
+        Its casters had jammed at a threshold, it had to look where it was, and the door was to be measured afresh. 8 s later the order was over, and
+        14 orders of six rounds ended like that (home w1_4 and others, whole software, GitHub, 2026-12-30)."""
+
+        now = self._seconds()
+        since = self.spun_at[0] if self.spun_at is not None and now - self.spun_at[1] < 3.0 else now
+        self.spun_at = since, now
+        if now - since < SPINS_FOR:
+            return False
+        if sum(math.dist(there, robot[:2]) < 0.8 for there in self.spun_there) >= SPINS_AT_MOST - 1:
+            self.spins = True
+            return False
+        self.spun_there.append(tuple(robot[:2]))
+        self.spun_at = None
+        return True
 
     def _barred(self, robot: tuple, told: np.ndarray) -> bool:
         """The L2 has held it for some seconds, although it is told to drive on.

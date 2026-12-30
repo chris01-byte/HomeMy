@@ -714,9 +714,10 @@ def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monke
 
     for x in np.arange(0.0, edge + 0.01, 0.05):
         assert drive(float(x), lambda v: v)[1]["controller"] == "FollowPath"
-    said = [drive(edge + 0.05 * i, lambda v: edge) for i in range(1, 7)]
+    said = [drive(edge + 0.05 * i, lambda v: edge) for i in range(1, 7 if allowed else 30)]
     if not allowed:
-        assert said[-1][1]["waiting"] == "wheels spin" and all(status["controller"] != "Back" for _, status in said)
+        gives_up = [status["waiting"] for _, status in said].index("wheels spin")           # it has tried on twice before that
+        assert 15 <= gives_up <= 25 and all(status["controller"] != "Back" for _, status in said)
         return
     since = told[0]
     assert since.stamp.sec + since.stamp.nanosec * 1e-9 == pytest.approx(112.0, abs=1.1)    # when it reached the edge
@@ -1305,12 +1306,15 @@ def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_t
         clock[0] += 1.0
         return path, json.loads(node.told)["waiting"]
 
-    said = [drive(0.05 * i) for i in range(6)]
-    path, waiting = said[-1]
-    assert [w for _, w in said][:2] == ["", ""] and waiting == "wheels spin"
-    assert {(p.pose.position.x, p.pose.position.y) for p in path.poses} == {(0.2, DOOR_Y)}
+    said = [drive(0.05 * i) for i in range(30)]
+    stands = [{(p.pose.position.x, p.pose.position.y) for p in path.poses} == {(0.2, DOOR_Y)} for path, _ in said]
+    gives_up = [waiting for _, waiting in said].index("wheels spin")
+    # Its wheels spin, it stands for 4 s and tries on, two times: with its casters at a threshold the first try was the only one, and the order was over
+    # after 8 s (home w1_4, whole software, GitHub, 2026-12-30). At the third time somebody has to help.
+    assert 15 <= gives_up <= 25 and stands[gives_up] and stands[:gives_up + 1].count(True) >= 12 and not stands[0]
+    assert "".join("s" if s else "-" for s in stands[:gives_up + 1]).strip("-").count("-s") == 2
     clock[0] += 5.0                                                     # the next mission
-    assert drive(0.30)[1] == ""
+    assert drive(1.60)[1] == ""
 
 
 TIDIES_UP_WHILE_A_THREAD_STARTS = """

@@ -36,6 +36,8 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 
 14. **It gives the latch of the L2 the time to open** (`_stands_for_good`, `RATHER_ON`). A clear way opens that after 2.5 s of the same command. After two times back in vain the robot had only 1.5 s of patience. Now it is 4 s while that latch is closed. And with less than 10 cm left of its way back it does not try again what has not helped: the controller calls the goal reached 15 cm before the end of a path, so it only stood there.
 
+15. **One moment of spinning wheels is no reason to give an order up** (`_tries_on`). Its casters had jammed at a threshold, it looked where it was, the door was to be measured afresh, and 8 s later the order was over with `wheels_spin`. 14 orders of six rounds ended like that. Now it stands for 4 s and tries on. At the third time at one place somebody has to help.
+
 The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four and ten times at one place are numbers of this session, taken from the tables below.
 
 ## Evidence
