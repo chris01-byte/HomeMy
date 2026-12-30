@@ -1,6 +1,22 @@
 {
- "warum": "Sechster Durchgang: Der Lagesensor spürt jede Schwelle, die Antriebsräder sind 24 cm vor den Lenkrollen dort. HomeMY merkt sie sich mit der Tür und fährt gerade darüber. Und läuft seine Position davon, zählt der Vergleich mit der Karte mehr als die Räder.",
+ "warum": "Versuch: die 14 Wohnungen mit den engsten Stellen, auf eigenen Wegen zwischen Möbeln mit 1 cm Schutzabstand neben den Armen statt 3 cm. Zum Vergleich mit dem sechsten Durchgang (6a885e9e). Ausgeliefert bleibt 3 cm, das entscheidet der Projektinhaber. Neu außerdem: Einen Durchgang, den er am Ende doch brauchte, lässt er nicht noch einmal liegen.",
  "satz": "satz_a",
- "wohnungen": [],
- "arten": "haengend,tragend"
+ "wohnungen": [
+  "w1_2",
+  "w1_4",
+  "w1_6",
+  "w2_2",
+  "w2_4",
+  "w3_4",
+  "w3_6",
+  "w4_3",
+  "w4_4",
+  "w5_4",
+  "w5_5",
+  "w6_3",
+  "w6_4",
+  "w6_6"
+ ],
+ "arten": "haengend,tragend",
+ "startwerte": "own_way_side_margin_m:=0.01"
 }
