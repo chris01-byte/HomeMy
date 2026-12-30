@@ -56,7 +56,8 @@ Gut genug ist die Software, wenn
 Fahrten, bei denen der Prüfrechner nicht mitkam (mehr als 10 verspätete Daten je Minute), zählen nicht und werden wiederholt; eine Berührung
 zählt immer. Aufträge in den Raum, in dem er schon am Ziel steht, zählen nicht.
 Seit dem 30.12.2026 verlässt eine Wohnung einen Rechner, der dafür bekannt ist, sofort und fährt nach allen anderen auf dem, der dann kommt
-(`<Wohnung>-again` im Ablauf `homes-from-others.yml`).
+(`<Wohnung>-again` im Ablauf `homes-from-others.yml`). Seit dem Abend desselben Tages gehört auch der Platinum 8573C dazu: Dort fehlten dem L2 in
+7 von 10 Wohnungen mehr als fünfzigmal die Daten, auf den schnellen Rechnern in 1 von 71 (Durchgänge 8 bis 11).
 
 Seit dem 30.12.2026 verlangt der Gutachter die 3 cm auch über und unter den Armen. Vorher durfte ein Arm mit 9 mm Luft über einen Wäschekorb schwenken. In
 den neun Durchgängen davor ändert das zusammen zwei Urteile, beide in w4_4.
