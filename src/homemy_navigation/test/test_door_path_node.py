@@ -871,7 +871,7 @@ def test_where_the_l2_holds_it_although_it_has_room_it_goes_back(node, monkeypat
 def test_where_it_goes_back_in_vain_it_looks_for_another_way_out(node, monkeypatch):
     """Beside a leaf the L2 and the motion gate held it on the way back as well: 55 times (home w1_4, whole software, GitHub, 2026-12-30)."""
 
-    clock, asked, said = [100.0], [], []
+    clock, asked, said, told = [100.0], [], [], []
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: asked.append(clock[0]))
     monkeypatch.setattr(node.get_logger(), "info", lambda text, **_: said.append(text))
@@ -888,9 +888,13 @@ def test_where_it_goes_back_in_vain_it_looks_for_another_way_out(node, monkeypat
     for _ in range(40):
         node.scan = beside_a_wall(node, 0.60)
         ask(node, away_from_the_wall())
+        told.append("b" if json.loads(node.told)["controller"] == "Back" else "-")
         clock[0] += 1.0
     vain = [text for text in said if text.startswith("Went back 0 cm")]
     assert len(vain) >= 3 and asked and 10.0 < asked[0] - began < 25.0
+    # In between it is told to drive on for so long that the latch could open: a clear way does that after 2.5 s. After two times in vain it had been 1.5 s,
+    # and the latch stayed closed for 57 s with a clear way ahead (home w6_3, GitHub, the same day).
+    assert min(len(pause) for pause in "".join(told).strip("-").split("b") if pause) >= 4
 
 
 def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
@@ -1058,10 +1062,11 @@ def test_where_no_way_begins_it_first_goes_to_a_place_where_it_can_turn_round(no
 
 @pytest.mark.parametrize("round_it", [True, False])
 def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(node, monkeypatch, round_it):
-    """It gave the place up after the fourth time, also where no other way led to its goal (counter-check, rounds 7 to 9, 2026-12-30)."""
+    """It gave the place up after the fourth time, also where no other way led to its goal (counter-check, rounds 7 to 9, 2026-12-30). Only those count
+    in which it got away from there: held by the L2 it "went back 0 cm" eight times in 50 s, and gave up its only way (home w6_3, the same day)."""
 
     class Back:
-        off, gone, astray, runs_up, wedged, most, turn_to, tries, going = (0.0, 0.0), 0.3, False, False, True, 0.3, None, ["once"], False
+        off, gone, astray, runs_up, wedged, most, turn_to, tries, going, rolled = (0.0, 0.0), 0.3, False, False, True, 0.3, None, ["once"], False, 0.3
 
         def ask(self, *_):
             self.going = not self.going
@@ -1079,7 +1084,8 @@ def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(n
     monkeypatch.setattr(node, "_tell_shut", lambda: told.append(times))
     node.backs = [(8.0, 8.0)] * 3                                           # elsewhere, on the same way
     for times in range(1, 11):
-        assert node._go_back(planned(), (1.0 + 0.02 * times, 2.0, 0.0)) is not None and node._go_back(planned(), (1.0, 2.0, 0.0)) is None
+        for back.rolled in (0.0, 0.01, 0.0, 0.3):
+            assert node._go_back(planned(), (1.0 + 0.02 * times, 2.0, 0.0)) is not None and node._go_back(planned(), (1.0, 2.0, 0.0)) is None
         assert (back.tries == []) == (times >= 4)                           # from then on it may go back here again
     assert called == [4, 5, 6, 7, 8, 9, "up"] and told == ([4, 10] if round_it else [10]) and node.backs == []
 

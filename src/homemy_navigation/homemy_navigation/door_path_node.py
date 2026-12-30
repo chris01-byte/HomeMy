@@ -508,6 +508,11 @@ class DoorPathNode(Node):
                 beside, askew = self.way_back.off
                 left = f" It had left its way, {100 * beside:.0f} cm beside it and {math.degrees(askew):.0f} degrees askew."
                 self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again." + left * self.way_back.astray)
+                if self.way_back.rolled < 0.02:
+                    # That was none, the L2 held it. Eight of ten in a row were such, in 50 s, and the robot gave up its only way into a bedroom
+                    # (home w6_3, whole software, GitHub, 2026-12-30).
+                    del self.backs[-1:]
+                    return None
                 times = sum(math.dist(self.backs[-1], there) < 0.8 for there in self.backs)
                 if times >= GIVES_UP_AFTER and self.doors.gives_up(robot):
                     self._tell_shut()
@@ -875,13 +880,16 @@ class DoorPathNode(Node):
 
         It may also wait for the L2 to look beside a door. Beside a cupboard it was told to turn round for that, and had no room to turn (home w5_4).
         And between the posts, where a leaf stands across the line through the door, nobody goes away (home w1_4, both 2026-12-30). In front of a door
-        it may be the place where it stands from which no line leads in (``DoorPath.faced``): then it goes back for another run at it."""
+        it may be the place where it stands from which no line leads in (``DoorPath.faced``): then it goes back for another run at it.
+
+        While the latch of the L2 is closed it takes its time also after it has gone back in vain: a clear way opens that after 2.5 s. It had changed
+        its mind every two seconds, and so the latch stayed closed for 57 s, with a clear way ahead (home w6_3, GitHub, the same day)."""
 
         now, back, faced = self._seconds(), self.way_back, self.doors.faced
         in_vain = self.doors.inside or faced is not None and faced[1] >= FACES_FOR
         waits = self.doors.waiting not in ("", "not looked beside") and not (self.doors.waiting in ("blocked", "too narrow") and in_vain)
         return not (waits or self.wheels.spinning or self.held or back.soon(now) or back.going) and (
-            back.stands(now, LEAVES_AFTER) or back.in_vain >= IN_VAIN and back.stands(now, 1.5))
+            back.stands(now, LEAVES_AFTER) or back.in_vain >= IN_VAIN and back.stands(now, 1.5 if self.barred_since is None else BARRED_FOR))
 
     def _barred(self, robot: tuple, told: np.ndarray) -> bool:
         """The L2 has held it for some seconds, although it is told to drive on.

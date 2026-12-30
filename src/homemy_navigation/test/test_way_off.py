@@ -640,6 +640,21 @@ def test_it_counts_how_often_it_began_to_go_back_in_vain():
     assert back.in_vain == 0
 
 
+def test_a_few_centimetres_that_have_not_helped_it_does_not_try_again():
+    """Of its 30 cm it had gone back 24. The controller calls the goal reached 15 cm before the end of the path, so it stood. Eight times it tried the rest,
+    and in between it told the L2 to let it on only for a moment (home w6_3, whole software, GitHub, 2026-12-30)."""
+
+    for far, again in ((0.06, False), (0.20, True)):
+        back = WayBack()
+        for k in range(1 + round(far / 0.02)):
+            back.drive(0.1 * k, 1.0 - far + 0.02 * k, 2.0, 0.0)
+        found = [back.ask(5.0 + t, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(0.0, 0.0, 0.0)) is not None for t in range(41)]
+        first = found.index(True)
+        rest = found[first + 4:]
+        assert back.in_vain == (1 if not again else back.in_vain) and any(rest) is again, far
+        assert again or back.why == "what is left of its way back has not helped"
+
+
 def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():
     assert asks(driven(True, pushed=0.2), 20) == (None, None)
     assert asks(driven(True), 40, wedged=lambda t: t % 4 != 3) == (None, None)

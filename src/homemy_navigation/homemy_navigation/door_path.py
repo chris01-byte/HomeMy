@@ -1730,6 +1730,7 @@ def cuts_corners(robot, path: np.ndarray, length: float = 0.60) -> np.ndarray:
 TURNS_FROM = 0.10                       # rad: a smaller turn at the beginning belongs to a curve (rotate_to_heading_min_angle in nav2.yaml)
 TURNS_ROUND = 1.2                       # rad: with a longer turn the controller might take the other way round, so it is told in pieces
 SAME_EDGE = 0.04                        # m: the position moves by up to 3 cm. The end of a handle stands out further than that
+RATHER_ON = 0.10                        # m: with less than that left of its way back, it does not try a second time what has not helped
 ARMS_BEHIND = 0.15                      # m from the back of a wall to the axle: then its arms have left the door in it
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
 AIMS_FROM, AIMS_AT = 0.04, 0.05         # rad: from here on it turns onto its path on the spot, if the bend onto it has no room; and rad/s (Aim in nav2.yaml)
@@ -1925,13 +1926,17 @@ class WayBack:
             elif wedged and not spinning and turns_round is not None and self.limits.back_to_turn > self.limits.back:
                 self.most = max(self.most, self._to_where_it_turns(spot, self.limits.back_to_turn - already, turns_round))
             self.stuck_at, self.gone, self.rolled, self.rolls_since, self.wedged = now, 0.0, 0.0, now, (wedged or self.runs_up) and not spinning
-            short, self.straight = len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least, False
+            # A few centimetres were left of its 30. The controller calls the goal reached 15 cm before the end, so it stood, and tried them eight times
+            # (home w6_3, whole software, GitHub, 2026-12-30).
+            least = RATHER_ON if self.in_vain else self.limits.back_least
+            short, self.straight = len(way := self._way(spot)) < 2 or self._length(way) < least, False
             first = None if short or spinning or spot.between_the_posts or self.in_vain % 2 else self._takes_back(spot, free)
             if not (short or (goes := first is not None or self._free(way, spot, free))):
                 way = self._straight(way, spot)
-                self.straight = goes = self._length(way) >= self.limits.back_least and self._free(way, spot, free)
+                self.straight = goes = self._length(way) >= least and self._free(way, spot, free)
             if short or not goes:
-                self.stuck_at, self.why = None, "it knows no way back" if short else "there it would come closer to something"
+                self.stuck_at, self.why = None, "there it would come closer to something" if not short else (
+                    "what is left of its way back has not helped" if self.in_vain and len(way) > 1 else "it knows no way back")
                 return None
             self.most = min(self.most, self._length(way)) if self.straight else self.most
             self.comes_near, self.off_at_first = not spot.between_the_posts, (math.inf, math.inf)
