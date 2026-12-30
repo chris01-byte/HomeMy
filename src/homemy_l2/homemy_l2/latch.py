@@ -34,13 +34,20 @@ STILL = 1e-3                    # m/s or rad/s
 # The filter hides everything within 5 cm of an arm and 3 cm of the body. What came closer than this is
 # about to vanish: a clear way afterwards proves nothing until the robot has looked from further away.
 ARM_MARGIN = 0.03               # m; keeps the stop in front of an arm outside of that range
-ARM_CLOSE, ARM_CLOSE_ANGLE = 0.04, math.radians(4.5)        # free way of the arms, m and rad
+ARM_CLOSE, ARM_CLOSE_ANGLE = 0.04, math.radians(2)          # free way of the arms, m and rad
 BODY_CLOSE = 0.045              # m
+SPARE_ANGLE = math.radians(1)   # so much less than a turn needs to stop must be free, half a centimetre at an arm: the governor stops it gently
+                                # 2 degrees before that, and one uneasy cloud need not stop it hard
 
 WAY_BACK, WAY_BACK_ANGLE = 0.60, math.radians(200)          # how much of its way the robot remembers
 UNSEEN_BACK, UNSEEN_BACK_ANGLE = 0.30, math.radians(60)     # how much of that it goes while nobody sees the rear
 UNSEEN_BACK_AGE = 60.0          # s; afterwards somebody may stand behind it
-TURN_FREE = math.radians(4)     # the smallest free angle that the filter tells from none
+TURN_FREE = math.radians(2)     # so much room a turn on its way back needs
+SMALL_TURN = math.radians(4)    # but not one that is smaller within TURNS_WITHIN
+ARM_OUT = 0.34                  # m from the axle to the outer edge of a hanging arm
+# So much further away something may seem to be than it should, and still be there. The angle is that large because the free angle jumps where
+# something passes an arm with hardly more room than 4 cm: from 1 to 16 degrees while the robot turned away by 5 (virtual drive, 2026-12-30).
+STILL_THERE, STILL_THERE_ANGLE = 0.05, math.radians(20)
 TURNS_WITHIN = 0.05             # m of the way back over which a turn has to be that large before it needs room
 STEERED_BACK = 0.30             # m along a way that door_path has measured, in a door or at the edge of a carpet
 STEERED = 0.5                   # s so long the word holds that the way back is measured
@@ -262,7 +269,7 @@ class Latch:
         if self.arms_at is None:
             return ""
         (forward, *free), age, side = self.arms_free, now - self.arms_at, 0 if turning > 0 else 1
-        needed = stopping_angle(turning, age) if abs(turning) > STILL else 0.0
+        needed = max(0.0, stopping_angle(turning, age) - SPARE_ANGLE) if abs(turning) > STILL else 0.0
         if (linear > STILL and forward < stopping_distance(linear, age) + ARM_MARGIN) or free[side] < needed:
             return "an arm, the object in the gripper or the rear would touch something"
         if self.turns_seen[side] < needed:
@@ -281,12 +288,25 @@ class Latch:
         """Was something very close in this direction, and is gone although the robot has hardly moved?
 
         Not if it has gone back since then as far as it does to look again: it has done that. door_path had steered it 24 cm back out of a door,
-        that way was used up then, and only a person could release it (7 times in 4 rounds of the counter-check, 2026-12-30).
+        that way was used up then, and only a person could release it (7 times in 4 rounds of the counter-check, 2026-12-30). And not if it is
+        as much further away as the robot has moved away from it: it often turns away from where it stopped 4 cm before something.
         """
-        self.near.update(dict.fromkeys(close, self.driven))
+        self.near.update({side: (*self.driven, self._free(side)) for side in close})
         self.near = {side: at for side, at in self.near.items()
                      if -LOOK_AGAIN < self.driven[0] - at[0] < FORGET and abs(self.driven[1] - at[1]) < FORGET_ANGLE}
-        return kind in self.near and kind not in close
+        if kind not in self.near or kind in close:
+            return False
+        way, angle, free = self.near[kind]
+        back, turned = way - self.driven[0], self.driven[1] - angle
+        if kind == "ahead":
+            return self._free(kind) > free + back + ARM_OUT * abs(turned) + STILL_THERE
+        # A little way on it is no longer beside the arm, and further than 5 cm from it the L2 sees it again.
+        return abs(back) <= PUSHED and self._free(kind) > free + (turned if kind == "right" else -turned) + STILL_THERE_ANGLE
+
+    def _free(self, side):
+        """How far it may go (m) or turn (rad) before something that may go out of sight comes too close."""
+        forward, left, right, body = self.may_vanish or (*self.arms_free, 0.0 if self.close_by else math.inf)
+        return {"left": left, "right": right, "ahead": min(forward, body)}[side]
 
     def on_request(self, linear, turning, now):
         """Command that goes into the collision monitor."""
@@ -359,7 +379,9 @@ class Latch:
             close = {kind}
         elif self.closed and asked:                 # what is close beside the robot does not matter ahead
             wanted = _directions(self.request[0], 0.0 if self.request[0] < -STILL and not free_reverse else self.request[1])
-            close = {side for side in wanted if side in close or self._out_of_sight(side, close)}
+            # Beside an arm only what has vanished sends it back: what the arm hides the filter remembers. Until 2026-12-30 whatever was
+            # close there did, and in front of a wall, with raised arms and no way back, it asked for a person.
+            close = {side for side in wanted if side == "ahead" and side in close or self._out_of_sight(side, close)}
         else:
             close = set()
         if self.closed and close and not self.hidden:
@@ -453,7 +475,7 @@ class Latch:
             return True
         back = self.back if self.points is None else back_free(self.points, bend)
         return ((linear >= -STILL or back > stopping_distance(linear, now - self.arms_at))
-                and (abs(angle) < TURN_FREE or self.arms_free[1 if angle > 0 else 2] >= TURN_FREE))
+                and (abs(angle) < SMALL_TURN or self.arms_free[1 if angle > 0 else 2] >= TURN_FREE))
 
     def _turns_back(self):
         """So far the robot turns on the next 5 cm of its way back, rad. 0 while it goes straight.

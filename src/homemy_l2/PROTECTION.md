@@ -18,7 +18,8 @@ Reduces speed and turning to what the free way allows, on the same curve, so tha
 rarely needed. Close to an obstacle it holds the robot and lets it go on once the way is clear.
 Whoever asks for 0.05 m/s or less wants to get close, such as to a table, and is not held. Where an arm
 must not turn any further, a slight curve of 2 m radius or more is driven as a straight line: with something
-8 degrees beside an arm, a curve of 17 m held the robot for good though the way ahead was free. Backwards it leaves the
+8 degrees beside an arm, a curve of 17 m held the robot for good though the way ahead was free. The closer something is, the slower the
+robot turns towards it, at least 3 degrees per second, until 4 cm are left. Backwards it leaves the
 turning alone: the latch drives its own way there, or `door_path` steers along a measured one. With data
 older than 0.35 s it slows down, until the latch stops the robot at 0.5 s. It is comfort, not
 protection: the monitor and the latch do not rely on it.
@@ -72,6 +73,12 @@ the real L2 has no more noise than the assumed 1 cm ([decision](../../docs/decis
 beyond the side of the base, away from the direction of the turn. `left` and `right` in `l2/arms_free`
 cover that too. Turning on the spot is free from about 15 cm beside the base; closer, it stops in time.
 
+**While it turns, nothing comes nearer than 4 cm** (owner, 2026-12-30), 5 cm around a hand that carries, for that hides a part of what is
+beside it. What is nearer already it may turn away from, but come no nearer to. For that the filter keeps in each cell how far the points
+scatter: the mean lies up to 2.5 cm from the end of an edge, and an arm came as close as that suggests. Until then a turn on the spot began
+only where 17 degrees were free, now it begins at 2 ([decision](../../docs/decisions/2026-12-30-turning-until-four-centimetres.md),
+[measured](../../tools/lidar_study/results/testfahrten.md#drehen-bis-4-cm-übrig-sind)).
+
 - **What an arm hides is not forgotten.** Beside a hanging arm the L2 sees nothing. The edge of a board, a clothes horse, or a shelf that
   the robot has driven past is remembered there, and it does not turn against it: for a minute while it drives, for up to 5 min while
   it stands. Until 2026-12-29 it forgot such an edge bit by bit when it drove past slowly, and after a minute of standing, too
@@ -82,7 +89,8 @@ cover that too. Turning on the spot is free from about 15 cm beside the base; cl
   [decision](../../docs/decisions/2026-12-30-remembered-where-it-is.md)). What was seen beside an arm 15 s before used to lie more than 3 cm
   off in 21 % of the time, now never (77 recorded drives, 2.3 km, simulation). Along a smooth hall, and while there is no scan, the wheels
   count alone. `wheels_alone: true` in [`config/l2.yaml`](config/l2.yaml) switches it off.
-- **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot.
+- **Unseen is not free.** With an arm in front, tower and arm hide most of what is beside the robot. And of a thing ahead the L2 sees only the
+  front: neither a hand that carries nor a raised arm swings behind it. One had touched the side of a thick post (2 of 320 random drives, 2026-12-30).
   Turning towards that arm is limited to about 0.55 rad/s in "carry"; in "carry at the table" it is
   refused.
 
@@ -135,7 +143,9 @@ Backwards the latch lets the robot go only on the way it has just come, at up to
   remembered within 90 cm of the robot's centre; further back only the small LiDAR guards the rear.
 - Turning to and fro on the spot counts only as the net angle.
 - **To look again it goes back 12 cm** when something is so close that the L2 is about to lose sight of it: 4 cm ahead of an
-  arm, 4.5 degrees beside one, or 4.5 cm ahead of the body. Only what the small LiDAR does not see can get lost like that,
+  arm or 4.5 cm ahead of the body. What was 2 degrees beside an arm sends it back only once it has vanished: until then the filter knows it.
+  Nor is anything out of sight if the robot has turned or gone away from it by about as much as it is further away now.
+  Only what the small LiDAR does not see can get lost like that,
   such as the edge of a table (`only_l2_*` in `l2/arms_free`). Posts and walls it goes on seeing, and the motion gate guards
   them. They used to count too: in a narrow door each gap in the word of `door_path` sent the robot back, until it knew no
   way any more (GitHub, 2026-12-26). Whoever has gone back those 12 cm anyway, as `door_path` steered it, has looked again: until 2026-12-30
@@ -225,7 +235,7 @@ one missing scan of the base was enough to get there. After switching on it take
 start by the Power button the lifecycle manager shall call it
 ([decision](../../docs/decisions/2026-12-22-power-button-releases.md), not built yet).
 An emergency stop needs nothing here: it [ends the order](../../docs/decisions/2026-12-24-after-an-emergency-stop.md) (not built yet).
-`speed_governor/state` says when the governor lets nothing of a command through: `holds: turn left, 12 degrees free`, `holds: back,
+`speed_governor/state` says when the governor lets nothing of a command through: `holds: turn left, 1 degrees free`, `holds: back,
 0.04 m free`, `holds: ahead, 0.05 m free`, or `holds: old data`, and `free` when it lets something through again. Before 2026-12-30 it held
 the robot in silence.
 
