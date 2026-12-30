@@ -39,5 +39,6 @@ The rounds agree. Since the sixth one more rules have hardly helped any more:
 
 ## Consequences
 
-- The yardstick of the counter-check stays as it was written on 2026-12-29, and is reported as it is. It is not reached: 60 of 90 possible orders arrived in the hard homes of round 11, 8 of 17 in the extreme ones. In the easy and medium ones it was 203 of 206. Whether that is enough to begin with the real robot is for the owner to decide.
+- The yardstick of the counter-check stays as it was written on 2026-12-29, and is reported as it is. It is not reached: 60 of 90 possible orders arrived in the hard homes of round 11, 8 of 17 in the extreme ones. In the easy and medium ones it was 203 of 206.
+- **Good enough to begin with the real robot** is the driving software when nothing is touched and at least 95 of 100 possible orders arrive in the easy and medium homes. The owner agreed to that on 2026-12-31, if round 12 shows it as well. In the hard and extreme homes the robot may give up.
 - Rules of the last days that show no use in set B may go again. Those that keep the robot from touching anything stay.

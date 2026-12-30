@@ -77,6 +77,9 @@ soll allgemein taugen und dann in die Praxis. Deshalb ist Durchgang 12 (867fb86b
 von vor der Gegenprobe und mit dieser. Geändert wird bis dahin nur noch, was eine Berührung verhindert oder ein klarer Fehler ist. Was zurückgestellt
 ist, steht in `docs/decisions/2026-12-30-general-rules-then-the-real-robot.md`. Der Maßstab oben bleibt, wie er war.
 
+Für den Schritt zum echten Roboter reicht dem Projektinhaber seit dem 31.12.2026 weniger: nichts berührt, und in den leichten und mittleren Wohnungen kommen mindestens
+95 von 100 möglichen Aufträgen an, wenn Durchgang 12 das bestätigt. In den schweren und extremen darf der Roboter aufgeben.
+
 ## Ergebnisse
 
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
