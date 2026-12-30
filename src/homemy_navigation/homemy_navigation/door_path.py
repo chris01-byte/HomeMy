@@ -2039,18 +2039,22 @@ class WayBack:
         """(the way that the wheels tell, on the map, as far as it led forwards; m that it has already gone back on it).
 
         Also a way on which somebody has driven the robot. Turns on the spot at its end do not count as long as the robot still looks along it.
+        Nor do the pieces that it has gone back and driven once more. After three tries at a door it knew the last 6 cm of its way, "no way back", and
+        stood there for good, for three orders, 2 cm beside the post (home w4_2, whole software, GitHub, 2026-12-30).
         """
 
-        way, run, already = [], 0.0, 0.0
+        way, run, already, again = [], 0.0, 0.0, False
         for t, *pose in reversed(self.wheels):
             if way:
                 x, y, yaw = way[-1][1:]
                 ahead, aside = (x - pose[0]) * math.cos(pose[2]) + (y - pose[1]) * math.sin(pose[2]), math.dist((x, y), pose[:2])
-                if len(way) == 1 and ahead < -0.004 and aside <= self.limits.back:
-                    already = max(already, -ahead)      # there it has just been, and gone back
+                beside = abs((y - pose[1]) * math.cos(pose[2]) - (x - pose[0]) * math.sin(pose[2]))
+                if ahead < -0.004 and aside <= self.limits.back and (len(way) == 1 or beside < 0.04):
+                    already, again = max(already, -ahead) if len(way) == 1 else already, True      # there it has just been, and gone back
                     continue
-                if aside > 0.10 or aside > 0.004 and ahead < 0.7 * aside:
+                if aside > 0.10 or aside > 0.004 and ahead < 0.7 * aside and not (again and beside < 0.04):
                     break                               # it was pushed, or came backwards
+                again = False
                 run += aside
                 if aside < 0.004:
                     continue

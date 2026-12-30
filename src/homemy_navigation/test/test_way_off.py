@@ -369,6 +369,22 @@ def asks(back, seconds, on_map=(1.0, 2.0, -0.3), wedged=lambda t: True, robot=(1
     return None, None
 
 
+@pytest.mark.parametrize("aside, knows", [(0.0, 0.40), (0.02, 0.40), (0.15, 0.0)])
+def test_going_back_and_on_again_does_not_make_it_forget_the_way_behind(aside, knows):
+    """After three tries at a door it knew the last 4 cm of its way, "no way back", and stood there for good, for three orders, 2 cm beside the post (home
+    w4_2, whole software, GitHub, 2026-12-30). aside: so far it gets beside its old way on the last 6 cm. With 15 cm that is another way."""
+
+    back, t, x = WayBack(), 0.0, 0.0
+    back.drive(t, x, 0.0, 0.0)
+    for to in (0.60, 0.36, 0.60, 0.54, 0.60):
+        while abs(to - x) > 0.005:
+            x, t = x + math.copysign(0.01, to - x), t + 0.2
+            back.drive(t, x, aside * (x - 0.54) / 0.06 if t > 22.9 else 0.0, 0.0)
+    way, already = back._driven_there((0.0, 0.0, 0.0))
+    long = sum(math.dist(a[1:3], b[1:3]) for a, b in zip(way, way[1:]))
+    assert already == 0.0 and long == pytest.approx(knows, abs=0.04) and way[-1][1] == pytest.approx(0.60, abs=0.01)
+
+
 def test_wedged_in_beside_a_wall_it_goes_back_on_the_way_on_which_it_was_driven_there():
     """Somebody parks it at the wall with the controller. It has not navigated on that way, but its wheels have told it."""
 
