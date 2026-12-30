@@ -23,6 +23,7 @@ from sensor_msgs.msg import Imu, JointState, LaserScan, PointCloud2, PointField
 from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, StaticTransformBroadcaster, TransformException, TransformListener
 
+from .footing import LATE, Footing
 from .frames import IMU_IN_L2, Pose, quaternion_wxyz
 from .obstacles import FilterLimits, ObstacleFilter
 from .parameters import parameter
@@ -46,6 +47,7 @@ IN_A_DOOR = 0.5                 # s the message counts
 # that a strut hides from the small LiDAR at this moment. The motion gate remembers nothing, so the L2 goes on guarding it.
 MANOEUVRES = 0.029              # m
 ODOMETRY_LAG = 0.2              # s
+SLIPPED, SLIPPED_TURN = 0.03, math.radians(5)   # so wrong the wheels are only on a threshold or where they spin
 GRAVITY = 0.4                   # s over which the direction of gravity is averaged
 
 
@@ -191,6 +193,7 @@ class L2Filter(Node):
         # Only the newest cloud and scan: whoever cannot keep up must not work through old ones.
         self.create_subscription(PointCloud2, "l2/points", self._cloud, 1)
         self.plane, self.filter.watch_rear = PlaneMemory(), param("watch_rear", True)
+        self.footing, self.wheels_alone = Footing(param("scan_late", LATE)), param("wheels_alone", False)       # True: the scan never puts them right
         self.in_a_door, self.side_margin = -math.inf, 0.0
         if scan := param("scan_topic", "scan_masked"):
             self.create_subscription(LaserScan, scan, self._scan, QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
@@ -241,6 +244,7 @@ class L2Filter(Node):
         """While its wheels did not count, somebody has moved the robot, or nobody can say that nobody has."""
         self.get_logger().info(f"what was remembered around the robot is forgotten ({msg.frame_id})")
         self.filter.forget()
+        self.footing.forget()
         self.plane = PlaneMemory()
 
     def _cloud(self, msg):
@@ -261,7 +265,8 @@ class L2Filter(Node):
             return
         try:
             holding = [name for name, until in self.held_until.items() if time.monotonic() < until]
-            where, stamp = self._where(msg.header.stamp), seconds(msg.header.stamp)
+            stamp = seconds(msg.header.stamp)
+            where = self.footing.where(stamp, self._where(msg.header.stamp))
             in_a_door = time.monotonic() - self.in_a_door < IN_A_DOOR
             result = self.filter.process(self.pose.to_base(points), angles, lowered, holding, stamp, where,
                                          self.plane.around(where, stamp), in_a_door, self.side_margin > MANOEUVRES, self.hands)
@@ -286,6 +291,7 @@ class L2Filter(Node):
         values = {**result.counts, "floor_forward_deg": forward, "floor_left_deg": left, "floor_height_m": height,
                   "holding": len(holding), "arms_free_m": result.arms_free[0],
                   "noise_mm": 1000 * self.filter.noise, "back_m": result.back,
+                  "slipped_mm": 1000 * self.footing.slipped[0], "slipped_deg": math.degrees(self.footing.slipped[1]),
                   "milliseconds": 1000 * (time.perf_counter() - started)}
         if not result.floor_seen:
             self._report("floor_unseen", "too little floor in view: the last known one is used", True, values)
@@ -306,7 +312,13 @@ class L2Filter(Node):
         except TransformException as error:
             self.get_logger().warning(f"scan not used: {error}", throttle_duration_sec=10.0)
             return
-        scan, where = read_scan(msg, seconds(msg.header.stamp), t), self._where(msg.header.stamp)
+        scan, wheels = read_scan(msg, seconds(msg.header.stamp), t), self._where(msg.header.stamp)
+        where = wheels if self.wheels_alone else self.footing.update(scan, wheels)
+        if where is not None:
+            way, turn = self.footing.slipped
+            if way > SLIPPED or abs(turn) > SLIPPED_TURN:
+                self.get_logger().info(f"the wheels were wrong by {100 * way:.0f} cm and {math.degrees(turn):.0f} degrees within 3 s; "
+                                       "the scan has put that right", throttle_duration_sec=3.0)
         for view in (self.filter.scan, self.plane):
             view.update(scan, where)
 
@@ -318,7 +330,7 @@ class L2Filter(Node):
             self.imu_at = at
 
     def _where(self, stamp):
-        """(x, y, yaw) of the robot in the odometry frame, None without odometry.
+        """(x, y, yaw) of the robot in the odometry frame as its wheels say, None without odometry.
 
         If the odometry comes late, its last movement is carried on for a moment.
         """

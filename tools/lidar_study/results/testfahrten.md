@@ -181,6 +181,57 @@ Beide Berührungen sind von derselben Art: Die Kante eines Pfostens steht seitli
 
 Der alte Filter vergaß eine Kante Stück für Stück, während sie neben dem Arm verschwand, und nach 60 s ganz. Beides fand die Gegenprobe in fremden Wohnungen ([Entscheidung](../../../docs/decisions/2026-12-29-edges-beside-the-arms.md)).
 
+## Von einer Schwelle verdreht, dann zurück
+
+`python testfahrten.py schwelle <arm.urdf>`: HomeMY fährt mit hängenden Armen 4 bis 10 cm neben einer Platte oder Klinke vorbei, die nur der L2 sieht. Dort dreht ihn eine Türschwelle um 8 bis 35°, und die Räder merken nichts davon. Dann führt ihn die Türregel bis zu 30 cm zurück, gerade oder gelenkt. So streifte ein Arm in der Gegenprobe die Ecke einer Konsole. 48 Fahrten, jede einmal mit den Rädern allein und einmal so, dass der kleine LiDAR sie berichtigt (30.12.2026):
+
+| | nur die Räder | der kleine LiDAR berichtigt sie |
+| --- | --- | --- |
+| Berührungen | 4 | 0 |
+| näher als 1 cm | 8 | 1 |
+| näher als 2 cm | 11 | 2 |
+| weniger als 25 cm Platz hinter ihm (6 Fahrten): zurück im Mittel | 17 cm | 7 cm |
+| gerade zurück wären 30 cm frei (37 Fahrten): zurück im Mittel | 25 cm | 21 cm |
+
+Die beiden knappen Fahrten mit Berichtigung waren schon vor dem Zurücksetzen so nah.
+
+**Echte Rückwege.** In den 77 Aufnahmen der Gegenprobe setzte HomeMY 396-mal zurück. Der Filter sah alle noch einmal an, bei denen es hinten wirklich eng war:
+
+| Was der Filter nach hinten für frei hielt | nur die Räder | berichtigt |
+| --- | --- | --- |
+| Konsole (w6_3), kurz vor der Berührung | 80, dann 72 cm | 18, 14, 9, 4 cm: Bei 8,6 cm hätte er gehalten |
+| Klinke hinter dem Arm (w3_6), wirklich 19 bis 15 cm | 27 bis 30 cm | 16 cm |
+
+Die Klinke in w3_6 kannte er vorher nicht, weil sie für einige Sekunden mehr als 25 cm hinter dem Arm lag. So weit reichte das Gedächtnis hinter dem Roboter; jetzt reicht es 90 cm um seine Mitte.
+
+**Hält er öfter zu Unrecht?** Nein, seltener. Der alte und der neue Filter sahen dieselben 24 engen Stellen aus 16 fremden Wohnungen, zufällig aus den Aufnahmen gewählt (je 25 s, dazu 45 s Vorlauf). „Zu Unrecht“ heißt: Mit den wahren Flächen gerechnet wäre in dieser Richtung deutlich mehr Platz, als der Schutz verlangt. Anteil der Wolken, 8 je Sekunde:
+
+| Hält zu Unrecht | bisher | jetzt |
+| --- | --- | --- |
+| Haltezone beim Kriechen | 1,2 % | 0,0 % |
+| Arme geradeaus | 3,5 % | 1,6 % |
+| Drehen nach links | 4,5 % | 0,8 % |
+| Drehen nach rechts | 1,2 % | 0,3 % |
+| zurück | 5,3 % | 3,5 % |
+
+Zusammen sind das 278 statt 697 Wolken. Umgekehrt stand in 237 Wolken hinten etwas so nah, dass er anhalten muss. In 22 davon (bisher 21) hielt er 9 bis 10 cm für frei, und bis zum Anstoßen waren es noch mindestens 6,4.
+
+**Wie falsch lag Gemerktes?** Dieselben Fahrten (19 h, 2,3 km), wahre Spur und Radwinkel aus der Aufnahme, die Bilder des kleinen LiDAR aus den Wohnungen gerechnet (`python lagefehler.py <Ordner>`). Gemessen an einem Punkt neben einem Arm:
+
+| | gesehen vor | in der Hälfte der Zeit höchstens | in 99 % höchstens | am meisten | über 3 cm |
+| --- | --- | --- | --- | --- | --- |
+| nur Räder | 5 s | 0,7 cm | 2,8 cm | 46 cm | 0,93 % |
+| nur Räder | 15 s | 1,6 cm | 10,1 cm | 73 cm | 21,00 % |
+| nur Räder | 30 s | 2,6 cm | 24,1 cm | 95 cm | 45,69 % |
+| mit Kreisel | 5 s | 0,3 cm | 1,4 cm | 18 cm | 0,31 % |
+| mit Kreisel | 15 s | 0,6 cm | 3,0 cm | 26 cm | 1,00 % |
+| mit Kreisel | 30 s | 0,6 cm | 7,4 cm | 46 cm | 1,90 % |
+| mit kleinem LiDAR | 5 s | 0,3 cm | 1,1 cm | 2 cm | 0,00 % |
+| mit kleinem LiDAR | 15 s | 0,5 cm | 1,5 cm | 3 cm | 0,00 % |
+| mit kleinem LiDAR | 30 s | 0,5 cm | 1,9 cm | 3 cm | 0,03 % |
+
+Jedes Bild ist dabei wie am echten Gerät über eine Umdrehung von 0,1 s verteilt, auch während der Roboter dreht. Menschen, die um ihn herumgehen, Luftpunkte an jeder Kante und ein Zwanzigstel fehlender Strahlen machen weniger als 1 cm aus. In einem glatten Flur, dessen Enden er nicht sieht, zählen in Längsrichtung weiter die Räder allein.
+
 ## Volle Hände in einer Tür
 
 Das Blatt links offen, die Haltung zum Fahren aus `geometry.yaml`, je 4 Fahrten (`volle_haende`, 29.12.2026). Neben jeder Kante misst jeder zweite Strahl des L2 einen Punkt in der Luft. In der Tür von 68 cm meldet die Türregel die gemessene Linie, in der von 81 cm sagt niemand etwas.

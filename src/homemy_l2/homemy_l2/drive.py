@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import protocol as p
+from .footing import LATE, Footing
 from .frames import SCAN_HEIGHT, Pose, rpy
 from .governor import Governor
 from .latch import Latch, close_by, in_the_way
@@ -28,9 +29,9 @@ COMMAND = 0.05                  # s between two commands
 LATENCY = 0.035                 # s from the end of a cloud to its obstacles (measured, 2.1 GHz core)
 SOURCE_TIMEOUT = 0.5            # s, as in config/nav2_l2.yaml
 ODOMETRY = 0.06                 # s between two messages of the drive: it sends one after every reading of both encoders
-# STL-27L in the base: place (CAD), beams, time of a turn and of its way to the filter. The blind sectors behind struts
+# STL-27L in the base: place (CAD), beams, time of a turn and from its middle to the filter. The blind sectors behind struts
 # and webs are those of homemy_lidar_bringup/config/scan_mask.yaml, which includes 1.5 degrees of margin.
-SCANNER, BEAMS, SCAN_TIME, SCAN_LATENCY = (0.160, 0.0, 0.1638), 2160, 0.1, 0.05
+SCANNER, BEAMS, SCAN_TIME, SCAN_LATENCY = (0.160, 0.0, 0.1638), 2160, 0.1, LATE + 0.01
 BLIND = ((72.9, 76.1), (126.9, 137.9), (157.2, 160.1))
 
 
@@ -114,10 +115,11 @@ def bottle(radius=0.042, height=0.30, below=0.06):
 
 
 class Scanner:
-    """The masked scan of the STL-27L, as the topic scan_masked delivers it. Taken in one moment."""
+    """The masked scan of the STL-27L, as the topic scan_masked delivers it: near beams averaged over five. Taken in one moment."""
 
     def __init__(self, noise=0.01, seed=0, edges=0.0, lost=0.0):
-        """edges: how often each of the two rays on both sides of an edge ends in the air, between the edge and what stands behind it.
+        """noise: m, of a single ray. edges: how often each of the two rays on both sides of an edge ends in the air, between the edge and what
+        stands behind it.
 
         lost: how often a ray brings nothing back.
         """
@@ -138,9 +140,13 @@ class Scanner:
             hit = np.isfinite(true) & np.isfinite(other) & (self.rng.random(BEAMS) < self.edges)
             ranges[hit] += self.rng.random(hit.sum()) * (other[hit] - true[hit])
         ranges = ranges + self.rng.normal(0, self.noise, BEAMS)
-        ranges[self.blind] = np.nan
         if self.lost:
             ranges[self.rng.random(BEAMS) < self.lost] = np.nan
+        around = np.stack([np.roll(ranges, beside) for beside in range(-2, 3)])         # as homemy_lidar_bringup/scan_grid.py smooth_near
+        with np.errstate(invalid="ignore"):
+            same = np.abs(around - ranges) < 0.04
+        ranges = np.where(ranges < 1.5, np.where(same, around, 0.0).sum(axis=0) / np.maximum(same.sum(axis=0), 1), ranges)
+        ranges[self.blind] = np.nan
         return Scan(stamp, ranges, self.angles[0], self.angles[1] - self.angles[0], SCANNER)
 
 
@@ -216,6 +222,8 @@ class VirtualRobot:
     governor: slow down in front of obstacles; without it only the hard stop is tried.
     scanner: with the STL-27L in the base; without it nobody sees the rear.
     drift: errors of the odometry, share of the way and share of every turn.
+    sills: ((from, to, rad per m, share), ...): on the way forward between these x something on the floor turns the robot by so much
+    more than its wheels count, and it gets only that share of their way.
     door: (from, to) in m; between these x door_path would say that the robot is on the measured line of a narrow door.
     hands: the motion gate would say that its outline has a hand ahead of each arm.
     mute: {"clouds", "arms", "monitor", "door", "scan" or "odometry" (for the filter): ((from, to), ...)} in seconds, for
@@ -224,11 +232,11 @@ class VirtualRobot:
 
     def __init__(self, robot, boxes, scene, angles, x=0.0, lowered=0.0, holding=(), held=None, drivetrain=None,
                  latency=LATENCY, limits=None, governor=True, mute=None, scanner=True, door=None, hands=False,
-                 drift=(0.0, 0.0), **sensor):
+                 drift=(0.0, 0.0), sills=(), **sensor):
         self.robot, self.scene, self.angles = robot, scene, angles
         self.lowered, self.holding, self.latency = lowered, holding, latency
         self.x, self.y, self.yaw, self.now = x, 0.0, 0.0, 0.0
-        self.drift, self.believed = drift, (x, 0.0, 0.0)
+        self.drift, self.sills, self.believed = drift, sills, (x, 0.0, 0.0)
         mounted = Pose.mounted()
         self.standing = {}
         self.move_arms(angles, holding, held)
@@ -236,14 +244,15 @@ class VirtualRobot:
         self.stream, self.filter = Stream(), ObstacleFilter(robot)
         self.scanner, self.scans = Scanner(seed=sensor.get("seed", 0)) if scanner else None, deque()
         self.next_scan, self.plane, self.door, self.hands = SCAN_TIME, PlaneMemory(), door, hands
+        self.footing = Footing()
         self.monitor, self.latch, self.mute = Monitor(), Latch(limits), mute or {}
         self.governor = Governor() if governor else None
         self.drivetrain = drivetrain or Drivetrain()
         self.place(boxes, scene)
         self.track, self.waiting = [(0.0, x, 0.0, 0.0)], deque()
         self.next_command = self.next_wheels = self.wheels_at = 0.0
-        self.on_surroundings = None                 # called with (time, points, position) of every cloud
-        self.on_scan = None                         # called with (scan, position) of every scan
+        self.on_surroundings = None                 # called with (time, points, position by the wheels) of every cloud
+        self.on_scan = None                         # called with (scan, position by the wheels) of every scan
 
     def move_arms(self, angles, holding=(), held=None):
         """Other arm poses from now on. The robot has to stand: they are there at once, and the cloud of that moment is lost.
@@ -296,7 +305,7 @@ class VirtualRobot:
         return min([1.0] + [float(s.distance(local).min()) for s in self.shapes]) if len(local) else 1.0
 
     def _known(self, stamp):
-        """What the filter learns about the position at that moment."""
+        """What the wheels say about the position at that moment, or None."""
         return None if self._silent("odometry") else self._where(stamp)
 
     def _where(self, stamp):
@@ -314,11 +323,12 @@ class VirtualRobot:
         if self.scanner and self.now >= self.next_scan:
             self.next_scan += SCAN_TIME
             if not self._silent("scan"):
-                self.scans.append((self.now + SCAN_LATENCY, self.scanner.scan(self._world(), self.now)))
+                self.scans.append((self.now + SCAN_LATENCY, self.scanner.scan(self._world(), self.now + LATE)))
         while self.scans and self.scans[0][0] <= self.now:
             _, scan = self.scans.popleft()
+            where = self.footing.update(scan, self._known(scan.stamp))
             for view in (self.filter.scan, self.plane):
-                view.update(scan, self._known(scan.stamp))
+                view.update(scan, where)
             if self.on_scan:
                 self.on_scan(scan, self._known(scan.stamp))
 
@@ -331,12 +341,12 @@ class VirtualRobot:
             for cloud in clouds:
                 if self.stream.status(arrival).usable and cloud.stamp >= self.arms_since:
                     points = self.sensor.pose.to_base(cloud.points)
-                    where = self._known(cloud.stamp)
+                    where = self.footing.where(cloud.stamp, self._known(cloud.stamp))
                     in_a_door = self.door is not None and self.door[0] < self.x < self.door[1] and not self._silent("door")
                     result = self.filter.process(points, self.angles, self.lowered, self.holding, cloud.stamp, where,
                                                  self.plane.around(where, cloud.stamp), in_a_door, False, self.hands)
                     if self.on_surroundings:
-                        self.on_surroundings(cloud.stamp, result.surroundings, where)
+                        self.on_surroundings(cloud.stamp, result.surroundings, self._known(cloud.stamp))
                     if result.floor_sure:
                         self.waiting.append((arrival + self.latency, cloud.stamp, result))
         while self.waiting and self.waiting[0][0] <= self.now:
@@ -374,7 +384,8 @@ class VirtualRobot:
     def step(self, linear, turning):
         self.now += STEP
         v, w = self.drivetrain.step(self.now, STEP)
-        self.x, self.y, self.yaw = _rolled((self.x, self.y, self.yaw), v * STEP, w * STEP)
+        turned, share = next((sill[2:] for sill in self.sills if v > 0.0 and sill[0] < self.x < sill[1]), (0.0, 1.0))
+        self.x, self.y, self.yaw = _rolled((self.x, self.y, self.yaw), v * STEP * share, w * STEP + v * STEP * share * turned)
         self.believed = _rolled(self.believed, v * STEP * (1 + self.drift[0]), w * STEP * (1 + self.drift[1]))
         self.track.append((self.now, *self.believed))
         self.sensor.turning = np.array([0.0, 0.0, w])

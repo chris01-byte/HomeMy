@@ -338,6 +338,22 @@ def test_keeps_its_way_unless_somebody_else_drives_it_backwards(moving, linear, 
     assert (way(moving.run(5.0, (-0.05, 0.0)))[0] < -0.2) == knows
 
 
+@pytest.mark.parametrize("beside, only_l2, wanted, steers", [
+    ((0.8, 0.0, 1.3), (0.8, 0.0, 1.3, math.inf), 0.1, 0.035),       # the plate of a console right beside an arm
+    ((0.8, 0.0, 1.3), None, 0.1, 0.035),                            # nobody knows whether the small LiDAR sees it
+    ((0.8, 0.0, 1.3), (0.8, 0.0, 1.3, math.inf), 0.03, 0.03),       # in a narrow door it has to steer a little
+    ((0.8, 0.0, 1.3), (0.8, 0.0, 1.3, math.inf), -0.1, -0.1),       # to the other side
+    ((0.8, 0.0, 1.3), (0.8, math.radians(4), 1.3, math.inf), 0.1, 0.1),     # there is some room
+    ((0.8, 0.0, 0.0), (0.8, 1.3, 1.3, math.inf), 0.1, 0.1)])        # posts: the motion gate guards them
+def test_on_a_measured_way_back_no_arm_swings_against_what_only_the_l2_sees(moving, beside, only_l2, wanted, steers):
+    """Straight back the arms leave behind what is beside them. Standing there would help nobody."""
+    moving.back, moving.arms, moving.may_vanish = 0.8, beside, only_l2
+    for _ in range(20):
+        moving.latch.on_steered_back(moving.now)
+        out = moving.run(0.05, (-0.05, wanted))
+    assert out[-1] == (-0.05, pytest.approx(steers, abs=1e-3)) and not moving.latch.behind
+
+
 @pytest.mark.parametrize("steered", [False, True])
 def test_goes_back_on_a_way_on_which_somebody_has_driven_it_by_hand(steered):
     """Beside a shelf it could neither turn nor go on, and it did not know how it had come there (simulation, 2026-12-25)."""

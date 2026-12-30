@@ -134,7 +134,7 @@ class Horizon:
 RINGS = (0.55, 0.8, 1.2, 1.7, 2.5)     # m from the robot's centre
 NEAR_RINGS = 3                          # the floor must begin within these; further away it could be anything flat
 PRIOR_TILT, PRIOR_OFFSET, NOISE = math.radians(2.0), 0.01, 0.01
-NEAR_KEEP, NEAR_AGE = 0.25, 60.0        # m from arms and body, s
+NEAR_AGE = 60.0                 # s
 STANDING_AGE = 0.2                      # so many times as fast it grows old while the robot stands: 5 min in all
 SEEN_THROUGH = 0.012                    # m beside a ray
 WHOLE = 0.6                             # share of the most points that a cell has ever had; with fewer a part of it is hidden
@@ -316,7 +316,8 @@ STOOD_OUT = 0.25                # share of the points of a remembered cell that 
 # 290 there, the noise of a leaf right beside the L2 up to 11 (synthetic L2, noise 1 cm, 2.5 s). Without the limit aside a
 # cabinet on the left outweighed a handle on the right, and the noise of a whole wall ahead added up (2026-12-26).
 SURE_OUT, OUT_AROUND = 25, (0.075, 0.10, 0.04)
-OUT_REACH = 0.9                 # m from the robot's centre
+OUT_REACH = 0.9                 # m from the robot's centre: so far what it cannot see now is remembered. It goes back up to 0.6 m, and what
+                                # lay more than 25 cm behind an arm for a moment used to be forgotten (home w3_6, 2026-12-30)
 RIGHT_BEHIND = 0.20             # m to each side: the straight part of the rear edge and most of its round corners
 TOLD_APART = 1.0                # s without position or scan in which nobody says what only the L2 sees; then it is everything
 
@@ -755,7 +756,7 @@ class ObstacleFilter:
         self.out = then, known, seen + younger * (stamp - seen >= self.limits.memory), sound       # what is in view is not older than that
 
     def _keep_near(self, stamp, where, present, moving, rays, lost):
-        """(points, weights) of the last result close to the robot that vanished from a place it cannot see, and when a ray that passes
+        """(points, weights) of the last result around the robot that vanished from a place it cannot see, and when a ray that passes
         the arms at some distance has last seen something at each present point.
 
         Arms and body hide what is right beside them. Time alone does not remove such an obstacle: a ray has
@@ -767,10 +768,9 @@ class ObstacleFilter:
             return (np.empty((0, 3)), np.empty((0, 3))), np.full(len(present), -math.inf)
         then, points, weights, last, through, clear = self.near
         points = _seen_from(where, then, points)
-        some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < 0.9)
+        some = (stamp - last < NEAR_AGE) & (np.hypot(points[:, 0], points[:, 1]) < OUT_REACH)
         seen_clear = _latest_in_cells_of(present, points[some], clear[some], self.limits.voxel)
-        shapes = self.robot.fixed() + moving
-        some[some] = ~outside(points[some], shapes, NEAR_KEEP) & outside(points[some], shapes, 0.0)     # the arm is there now
+        some[some] = outside(points[some], self.robot.fixed() + moving, 0.0)            # the arm is there now
         some[some] = ~self._can_see(points[some], moving)
         points, weights, last, through, clear = points[some], weights[some], last[some], through[some], clear[some]
         if lost:                                    # nobody knows from where these rays look
@@ -797,7 +797,7 @@ class ObstacleFilter:
     def _note_near(self, obstacles, weights, seen_clear, stamp, where):
         """Remembers the present result for the moment when parts of it go out of sight."""
         known = self.near if self.near else (where, np.empty((0, 3)), np.empty((0, 3)), *[np.empty(0)] * 3)
-        close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < 0.9
+        close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < OUT_REACH
         n = int(close.sum())
         self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
                      np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]),
