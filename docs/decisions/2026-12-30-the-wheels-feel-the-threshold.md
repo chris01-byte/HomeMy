@@ -33,6 +33,7 @@ So the threshold turns the robot square, whatever its wheels do. Where the contr
 
 - **The gyro is not optional.** Without it the robot notices neither the threshold nor that it has been turned.
 - **Larger casters would end this.** The same calculation, straight on at a slant of 20 and 30 degrees: wheels of 30 mm 20 and 30 degrees, 40 mm with 20 mm of trail 2 and 16, 50 mm with 25 mm of trail 1 and 1. But a caster of 50 mm is about 70 mm high, one of 40 mm about 55, and the base plate is 38 mm above the floor. It would need an opening of about 8 to 10 cm in the plate and a higher mount above it.
+- **Driven through the 14 hardest homes of others** (whole software, 191d9543 with 30 mm and 16 mm of trail, 4d663d4e with 50 and 25; the same orders, 2026-12-30). In the seven homes with thresholds of 4 to 5 mm 42 of 76 possible orders arrived with the small casters and 54 of 84 with the large ones; in the seven without any, 56 of 74 and 56 of 73. Of 122 orders that both drove, 3 arrived only with the small ones and 12 only with the large ones. Something turned the robot by more than 8 degrees without its wheels noticing at 65 places with the small casters, at one with the large ones. No touch with the large ones, one with the small ones, which had nothing to do with a threshold. Which casters are built, the owner decides.
 
 ## Limits
 

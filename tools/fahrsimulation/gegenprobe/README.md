@@ -99,6 +99,10 @@ Und er brachte eine Berührung: Beim Zurücksetzen kam ein Arm gegen die Ecke ei
 (`docs/decisions/2026-12-30-behind-the-struts.md`). In 15 der 49 und 16 der 46 zuerst gelesenen Fehlschläge von a1293d5b und 191d9543 pendelte er um ein
 Wegstück unter 15 cm, das er nie fuhr, bis zu 390 s lang: ein Fehler aus der Nacht davor (Punkt 19 in `docs/decisions/2026-12-30-held-it-goes-back.md`).
 
+**Größere Lenkrollen helfen an Türschwellen.** Dieselbe Software und dieselben Aufträge in den 14 schwersten Wohnungen, einmal mit den Rollen des
+Eigentümers (30 mm, 191d9543), einmal mit 50 mm (4d663d4e): In den sieben Wohnungen mit Schwellen kamen 42 von 76 und 54 von 84 möglichen Aufträgen an,
+in den sieben ohne 56 von 74 und 56 von 73. Zahlen und was sie am Fahrgestell brauchen: `docs/decisions/2026-12-30-the-wheels-feel-the-threshold.md`.
+
 **In 4eae2c4f stand er 34-mal am Ende eines Auftrags fest, in 6a885e9e 32-mal,** und ein Mensch hätte ihn holen müssen. Meist führte ein Weg heraus, den er
 nicht suchte. Zahlen und was daraus wurde: `docs/decisions/2026-12-30-out-of-there-by-itself.md`.
 
