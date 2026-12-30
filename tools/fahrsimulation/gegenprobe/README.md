@@ -62,6 +62,10 @@ Seit dem 30.12.2026 verlässt eine Wohnung einen Rechner, der dafür bekannt ist
 Seit dem 30.12.2026 verlangt der Gutachter die 3 cm auch über und unter den Armen. Vorher durfte ein Arm mit 9 mm Luft über einen Wäschekorb schwenken. In
 den neun Durchgängen davor ändert das zusammen zwei Urteile, beide in w4_4.
 
+Zum Einrichten hat der nachgebildete Mensch seit dem 31.12.2026 fünf statt drei Versuche. Er steuert von Hand, und von Hand ist der Kollisionsschutz auf Wunsch
+des Projektinhabers aus. In w3_6 streift er auf dem Weg ins Bad etwa bei jedem dritten Versuch die Tür. Im Durchgang 12 (867fb86b) geschah das dreimal
+hintereinander, und die Wohnung fiel aus, bevor ein Auftrag begann. Sie fuhr deshalb in einem eigenen Lauf noch einmal, mit derselben Software.
+
 Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der den Prüfstand auf Schönfärberei absuchen sollte. Umriss und
 Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
 Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fremden Wohnungen gelesen war.

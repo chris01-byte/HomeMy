@@ -50,14 +50,14 @@ def main():
     for wann in ("karte", "jetzt"):
         (lager / f"{kennung}_{wann}.json").write_text(json.dumps(d[wann], ensure_ascii=False), encoding="utf-8")
     beginn = time.time()
-    for anlauf in range(3):
+    for anlauf in range(5):                                     # der Mensch streift von Hand auch einmal eine Klinke; er kartiert dann neu
         code, zahlen = starten("kartieren", "--zuhause", lager / f"{kennung}_karte", "--lager", lager, "--kennung", f"karte_{kennung}", "--frist", 1800, *IMMER)
         print("#K " + json.dumps(dict(kennung=kennung, anlauf=anlauf + 1, gut=code == 0, grund=zahlen.get("grund", ""), dauer=zahlen.get("dauer"),
                                       zu_spaet=zahlen.get("zu_spaet")), ensure_ascii=False), flush=True)
         if code == 0:
             break
     else:
-        sys.exit("Einrichten gelang dreimal nicht. Das sagt nichts über den Roboter allein.")
+        sys.exit("Einrichten gelang fünfmal nicht. Das sagt nichts über den Roboter allein.")
     for art in wahl.arten.split(","):
         rest, lauf, seiten = d["auftraege"][art][:wahl.hoechstens], 0, 0
         while rest and lauf < 8:
