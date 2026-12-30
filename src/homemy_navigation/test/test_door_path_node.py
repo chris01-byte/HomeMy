@@ -1235,7 +1235,7 @@ def test_a_narrow_place_that_it_leaves_alone_is_told_the_planner_asked_anew_and_
     node.plan_pub = type("Plan", (), {"publish": staticmethod(lambda message: plans.append(message.data))})()
     node.map = grid()
     stand(node, 0.8, 0.96)
-    monkeypatch.setattr("homemy_navigation.door_path.length_of_the_way", lambda floor, here, goal, closed=(): 4.0 + 1.5 * len(closed))
+    monkeypatch.setattr("homemy_navigation.door_path.length_of_the_way", lambda floor, here, goal, closed=(), room=0.0: 4.0 + 1.5 * len(closed))
     for second in range(4):
         node.scan = scan(node, 0.8, 0.96, half=0.34)
         ask(node, planned())

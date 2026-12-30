@@ -35,7 +35,7 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 from scipy.spatial import cKDTree
 
-from homemy_navigation.another_way import Floor, length_of_the_way
+from homemy_navigation.another_way import EASY, ROOM, Floor, length_of_the_way
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 from homemy_navigation.in_the_middle import to_the_middle
@@ -1502,7 +1502,7 @@ class Passage:
     views_within: int = 0               # so many views from there have gone into the picture
     stuck: int = 0                      # so often it has gone back here since it last looked anew for handles
     tried: int = 0                      # so often altogether
-    detour: Optional[float] = None      # m that the way to the goal is longer without it, inf: there is none (leaves_alone)
+    detour: Optional[tuple] = None      # m that the way to the goal is longer without it, any way and one without a narrow place, inf: there is none (leaves_alone)
     looked: int = 0                     # so often the L2 has looked through it from in front of it, standing or driving straight
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
     place: Optional[float] = None       # ... so far from the wall, < 0: there it has the most room to turn
@@ -3813,10 +3813,12 @@ class DoorPath:
         if self._is_among(line, self.shut):
             return False
         if p.detour is None:
-            length = lambda closed: length_of_the_way(self.floor, robot[:2], self.path[-1], closed)         # noqa: E731
-            p.detour = math.inf if self.floor is None else length([*self.shut, line]) - min(length(self.shut), 1e6)
-        chooses = p.seen.width >= self.limits.no_door and p.tried <= 1
-        if not p.detour < (self.limits.roundabout if chooses else math.inf):
+            # Any way round, and one without another narrow place. A place of 66 cm and more it left alone for any that was not much longer. In 7 of 36
+            # such orders it arrived, in 505 of 551 others (counter-check, rounds 5 and 6): the way round was as narrow, and it went to and fro.
+            length = lambda closed, room=ROOM: length_of_the_way(self.floor, robot[:2], self.path[-1], closed, room)                 # noqa: E731
+            p.detour = (math.inf,) * 2 if self.floor is None else tuple(length([*self.shut, line], room) - min(length(self.shut), 1e6) for room in (ROOM, EASY))
+        chooses = bool(p.seen.width >= self.limits.no_door and p.tried <= 1)
+        if not p.detour[chooses] < (self.limits.roundabout if chooses else math.inf):
             return False
         if chooses and (p.seen.width >= self.limits.good_enough or self._is_among(line, self.needed)):
             return False
