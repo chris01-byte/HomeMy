@@ -500,13 +500,18 @@ class StaleObstacles:
     ready, and whenever the robot does not get on: from afar the L2 also sees the head of somebody who stands
     there, from nearby no ray reaches that high any more, and the place stayed occupied when nobody was there
     (simulation, 2026-12-25). ``step`` says what to do: "fine", "call" the clearing services now, or "wait".
+
+    ``everywhere``: not only around the robot. What it does not see from here it does not see again either. A sofa barred the way into the living
+    room, the robot went round through the workshop, stopped there to look again, forgot the sofa, and turned back: to and fro for the whole
+    order (home w1_6, whole software, 2026-12-30). So it forgets that only if it was somewhere else than it thought, or still finds no way.
     """
 
     def __init__(self, timeout_s: float = 2.0, settle_s: float = 1.5) -> None:
         self.timeout_s, self.settle_s = timeout_s, settle_s     # settle: the costmap refills once a second
-        self.stale, self.called_at, self.fresh_from = False, None, 0.0
+        self.stale, self.called_at, self.fresh_from, self.everywhere = False, None, 0.0, True
 
-    def pose_set(self) -> None:
+    def pose_set(self, everywhere: bool = True) -> None:
+        self.everywhere = everywhere or self.stale and self.everywhere
         self.stale, self.called_at = True, None
 
     def step(self, now: float, available: bool, done: bool) -> str:

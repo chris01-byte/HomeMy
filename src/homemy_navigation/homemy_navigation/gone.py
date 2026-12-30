@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import binary_dilation, distance_transform_edt, find_objects, label
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,8 @@ class Config:
     looks_from_one: int = 15    # ... or so often from one, where the robot stands and waits
     back: int = 3               # so often it has to be seen there again
     doubt: int = 4              # and what has come back needs so many times the looks: glass shows itself only from right in front
+    small: float = 0.80         # m from corner to corner: what stands free on the map and is no bigger can have been carried away (doubt_small)
+    lately: int = 600           # looks, one a second: not while the robot has seen it in the last ten minutes
 
 
 class Gone:
@@ -51,6 +53,8 @@ class Gone:
         self.need = np.ones(len(self.cells), dtype=np.int16)            # so many times the usual looks
         self.gone = np.zeros(len(self.cells), dtype=bool)
         self.ever = np.zeros(len(self.cells), dtype=bool)               # told to the others at some time
+        self.count, self.seen_at = 0, np.full(len(self.cells), -config.lately, dtype=np.int64)     # looks so far, and at which of them it was last seen
+        self.doubted = np.zeros(len(self.cells), dtype=bool)            # it may have been carried away: whoever plans a way goes and looks
         self.closed = np.zeros(self.grid.shape, dtype=bool)             # places that the robot leaves alone for now (close) ...
         self.ever_closed = self.closed.copy()                           # ... or did at some time
 
@@ -58,6 +62,7 @@ class Gone:
         """One scan from a position that is sure. eye: x, y of the LiDAR on the map, angle_min: direction of the first beam on the map.
         Has anything changed?"""
 
+        self.count += 1
         eye, ranges, c = np.asarray(eye, dtype=float), np.asarray(ranges, dtype=float), self.config
         rays = self.cells - eye
         far = np.hypot(rays[:, 0], rays[:, 1])
@@ -81,7 +86,8 @@ class Gone:
         self.looks[at[there]], self.missed[at[there]], self.twice[at[there]], self.first[at[there]] = 0, 0, False, np.nan
         self.again[at[there]] += self.gone[at[there]]
         came_back = at[there][self.again[at[there]] >= c.back]
-        changed = bool(self.gone[came_back].any())
+        changed = bool(self.gone[came_back].any() or self.doubted[at[there]].any())
+        self.doubted[at[there]], self.seen_at[at[there]] = False, self.count
         self.gone[came_back], self.again[came_back], self.need[came_back] = False, 0, c.doubt
         i = at[through & ~there]
         new = np.isnan(self.first[i, 0])
@@ -94,6 +100,30 @@ class Gone:
         self.missed[i] = np.minimum(self.missed[i] + 1, 1000)
         self._with_the_rest(i[(self.missed[i] >= c.looks_from_one * self.need[i]) & ~self.gone[i]])
         return changed or int(self.gone.sum()) != before
+
+    def doubt_small(self) -> bool:
+        """There is no way with all that the map shows. What is small, stands free on it and has not been seen lately may have been carried away: it
+        does not count for whoever plans a way, until the LiDAR sees it there. Has anything changed?
+
+        A globe stood behind a double door while the map was made. Later it was gone, and boxes stood beside its place. Between both there was no
+        way, and the robot never came so near that it could have seen through the globe: 0 of 12 orders arrived (home w1_6 of an independent
+        agent, whole software, 2026-12-30).
+        """
+
+        occupied = np.zeros(self.grid.shape, dtype=bool)
+        occupied[self.rows, self.columns] = True
+        things, _ = label(binary_dilation(occupied, np.ones((3, 3))), np.ones((3, 3)))          # up to two free cells between them do not part it
+        across = np.array([math.hypot(*(s.stop - s.start - 2 for s in part)) * self.resolution for part in find_objects(things)])
+        small = across[things[self.rows, self.columns] - 1] <= self.config.small
+        new = small & ~self.gone & ~self.doubted & (self.count - self.seen_at >= self.config.lately)
+        self.doubted |= new
+        return bool(new.any())
+
+    @property
+    def away(self) -> np.ndarray:
+        """These cells do not count for whoever plans a way."""
+
+        return self.gone | self.doubted
 
     def _with_the_rest(self, i: np.ndarray) -> None:
         """What stands right in front of the wall is never seen through from beside it. It goes with what it touches: a box goes as a whole."""
@@ -147,26 +177,26 @@ class Gone:
         """The middle of every cell that counts as occupied now."""
 
         rows, columns = np.nonzero(self.closed)
-        return np.vstack([self.cells[~self.gone], self.origin + (np.stack([columns, rows], axis=1) + 0.5) * self.resolution])
+        return np.vstack([self.cells[~self.away], self.origin + (np.stack([columns, rows], axis=1) + 0.5) * self.resolution])
 
     def free(self) -> np.ndarray:
         """[x, y]: where the map shows free floor now, not where it knows nothing."""
 
         free = (self.grid >= 0) & (self.grid < 65)
-        free[self.rows[self.gone], self.columns[self.gone]] = True
+        free[self.rows[self.away], self.columns[self.away]] = True
         return (free & ~self.closed).T
 
     def update(self) -> Optional[tuple]:
         """(column, row, cells): the piece of the map around all that is gone or closed, or was for a while, as it counts now. None if nothing
         ever was."""
 
-        self.ever |= self.gone
+        self.ever |= self.away
         if not self.told:
             return None
         rows, columns = np.nonzero(self.ever_closed)
         rows, columns = np.r_[rows, self.rows[self.ever]], np.r_[columns, self.columns[self.ever]]
         top, left = int(rows.min()), int(columns.min())
         piece = self.grid[top:int(rows.max()) + 1, left:int(columns.max()) + 1].copy()
-        piece[self.rows[self.gone] - top, self.columns[self.gone] - left] = 0
+        piece[self.rows[self.away] - top, self.columns[self.away] - left] = 0
         piece[self.closed[top:top + piece.shape[0], left:left + piece.shape[1]]] = 100
         return left, top, piece

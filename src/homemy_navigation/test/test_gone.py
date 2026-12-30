@@ -122,6 +122,40 @@ def test_far_away_it_says_nothing(gone):
     assert not gone.gone.any()
 
 
+GLOBE, CHEST = (0.56, 3.6, 0.64, 3.68), (0.30, 1.0, 0.90, 1.7)
+
+
+def test_without_a_way_small_things_that_nobody_has_seen_lately_may_have_been_carried_away():
+    grid = drawn(HALL + around(*GLOBE) + around(*CHEST) + around(1.12, 5.0, 1.2, 5.1))
+    gone = Gone(grid, grid.shape[1], grid.shape[0], CELL, ORIGIN)
+    x, y = gone.cells.T
+    globe = (x > GLOBE[0] - 0.02) & (x < GLOBE[2] + 0.02) & (y > GLOBE[1] - 0.02) & (y < GLOBE[3] + 0.02)
+    assert globe.sum() >= 8 and gone.update() is None
+    assert gone.doubt_small() and (gone.doubted == globe).all()             # not the chest, and not what is one with the wall
+    assert not gone.doubt_small() and len(gone.walls()) == len(gone.cells) - globe.sum()
+    left, top, piece = gone.update()
+    assert gone.told and (piece == 0).all() and piece.size >= globe.sum() and gone.free()[left:left + piece.shape[1], top:top + piece.shape[0]].all()
+
+    there = HALL + around(*GLOBE)
+    assert not looks(gone, there, 0.55, GLOBE[1] - Config.far - 0.2) and gone.doubted.any()          # too far away
+    assert looks(gone, there, 0.55, 2.0)                                    # it goes there and sees it: the side in front of it is back at once
+    front = globe & (y < GLOBE[1] + 0.02)
+    assert not gone.doubted[front].any() and (gone.update()[2][0] == 100).any()
+    looks(gone, there, 0.55, 2.0, times=Config.lately - 1)
+    assert not gone.doubted[front].any() and not (gone.doubt_small() and gone.doubted[front].any())
+    looks(gone, there, 0.55, 5.9, times=Config.lately)                      # ten minutes somewhere else, where the other side is seen
+    assert gone.doubt_small() and gone.doubted[front].any()
+
+
+def test_what_was_doubted_and_is_not_there_is_gone():
+    grid = drawn(HALL + around(*GLOBE))
+    gone = Gone(grid, grid.shape[1], grid.shape[0], CELL, ORIGIN)
+    assert gone.doubt_small()
+    looks(gone, HALL, 0.45, 2.4, times=Config.looks_from_one + 1)
+    globe = gone.doubted.copy()
+    assert gone.gone[globe].mean() > 0.8 and (gone.update()[2] == 0).all()
+
+
 def test_a_narrow_place_that_is_left_alone_counts_as_a_wall_until_it_is_open_again(gone):
     before = gone.grid.copy()
     assert gone.update() is None and not gone.told

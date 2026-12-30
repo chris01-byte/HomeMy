@@ -515,6 +515,67 @@ def test_both_costmaps_forget_what_nobody_can_see_any_more(manager, monkeypatch)
         manager.look = None
 
 
+def test_what_it_does_not_see_from_here_it_does_not_forget(manager, monkeypatch):
+    """A sofa barred the way into the living room, and the robot went round through the workshop. There it stopped to look again, forgot the sofa,
+    turned back, saw the sofa: to and fro for a whole order of 420 s (home w1_6, whole software, 2026-12-30)."""
+
+    class Clear:
+        def __init__(self, there=True):
+            self.there, self.asked = there, []
+
+        def service_is_ready(self):
+            return self.there
+
+        def call_async(self, request):
+            self.asked.append(getattr(request, "reset_distance", None))
+            return SimpleNamespace(done=lambda: True)
+
+    here, doubts, told = [NOW], [], []
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: here[0])
+    manager.gone = SimpleNamespace(doubt_small=lambda: doubts.append(1) or len(doubts) == 1, doubted=np.ones(4, dtype=bool), told=False)
+    monkeypatch.setattr(manager, "_tell_gone", lambda now, changed=False: changed and told.append(now))
+    monkeypatch.setattr(manager.guard, "is_ready", lambda _now: True)
+    monkeypatch.setattr(lm, "save_last_pose", lambda *_: None)
+    manager.loaded = manager.saved = lm.SavedMapRef("the map", "map.yaml", 1)
+
+    def look_again(why, after_s=10.0):
+        manager.clock += after_s
+        everywhere, local, manager.clear_around = Clear(), Clear(), Clear()
+        manager.clear_clients = [everywhere, local]
+        manager._on_look_again(String(data=why))
+        for _ in range(4):
+            manager._tick()
+            manager.clock += 1.0
+        manager.look = None
+        assert not manager.obstacles.stale and len(local.asked) == 1            # that one knows the surroundings only
+        return len(everywhere.asked), manager.clear_around.asked
+
+    near, everything = (0, [pytest.approx(5.0)]), (1, [])                       # 2.5 m to each side
+    assert look_again("no way") == near and not doubts
+    assert look_again("ahead") == near and not doubts                           # only something in front of it
+    assert look_again("no way") == near and len(doubts) == len(told) == 1       # small things of the map may have been carried away
+    assert look_again("no way") == everything                                   # and somebody may have stood where it does not see now
+    assert look_again("no way") == near and look_again("no way") == near and len(doubts) == 2 and len(told) == 1
+    here[0] = NOW[0] + 1.0, NOW[1], NOW[2]
+    assert look_again("no way") == near and len(doubts) == 2                    # it stands somewhere else now
+    assert look_again("no way", after_s=60.0) == near and len(doubts) == 2      # another order
+
+    manager.clock += 60.0
+    manager.clear_clients, manager.clear_around = [Clear(), Clear()], Clear(there=False)
+    manager._on_look_again(String(data="ahead"))
+    manager._tick()
+    assert [len(client.asked) for client in manager.clear_clients] == [1, 1]    # a costmap that knows only how to forget everything
+
+
+@pytest.mark.parametrize("source, beside, turned, everywhere", [
+    ("where it stood", 0.03, 0.5, False), ("after moving", 0.05, 2.0, False), ("where it stood", 0.14, 0.5, True), ("where it stood", 0.02, 5.0, True),
+    ("stored", 0.0, 0.0, True), ("global_search", 0.03, 0.5, True)])
+def test_what_it_saw_from_a_wrong_place_it_forgets_everywhere(manager, monkeypatch, source, beside, turned, everywhere):
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: (NOW[0] + beside, NOW[1], NOW[2] + math.radians(turned)))
+    lm.LocalizationManager._send_initial_pose(manager, NOW, (0.05, 2.0), source, 0.8)
+    assert manager.obstacles.stale and manager.obstacles.everywhere is everywhere
+
+
 def answers(state, label):
     """A lifecycle node in this state; ``asked`` collects the transitions."""
 

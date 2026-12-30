@@ -326,6 +326,20 @@ def test_obstacles_seen_before_the_position_was_known_are_forgotten_once():
     assert o.step(8.7, True, False) == "fine"
 
 
+def test_it_forgets_everything_if_anybody_asked_for_that():
+    from homemy_navigation.localization_core import StaleObstacles
+
+    o = StaleObstacles()
+    o.pose_set(everywhere=False)
+    assert o.step(1.0, True, False) == "call" and not o.everywhere
+    o.pose_set()
+    o.pose_set(everywhere=False)                        # it is where it thinks, but nobody has cleared yet what it saw from elsewhere
+    assert o.step(2.0, True, False) == "call" and o.everywhere
+    assert o.step(2.1, True, True) == "wait"
+    o.pose_set(everywhere=False)
+    assert o.step(5.0, True, False) == "call" and not o.everywhere
+
+
 def test_without_a_costmap_there_is_nothing_to_forget():
     from homemy_navigation.localization_core import StaleObstacles
 

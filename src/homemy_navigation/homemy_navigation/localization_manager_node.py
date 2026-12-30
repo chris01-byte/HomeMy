@@ -60,7 +60,7 @@ from geometry_msgs.msg import PolygonStamped, PoseWithCovarianceStamped
 from lifecycle_msgs.msg import State, Transition
 from lifecycle_msgs.srv import ChangeState, GetState
 from map_msgs.msg import OccupancyGridUpdate
-from nav2_msgs.srv import ClearEntireCostmap, LoadMap
+from nav2_msgs.srv import ClearCostmapAroundRobot, ClearEntireCostmap, LoadMap
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rcl_interfaces.srv import GetParameters
 from rclpy.clock import Clock, ClockType
@@ -119,6 +119,7 @@ A_LITTLE = 0.10, math.radians(6.0)
 # So much of the scan at least fits the map where the robot really stands: never less than 0.59 in the homes of independent agents, however much
 # had been moved there. At a wrong place half the scans reach less than 0.37 (calculated, 2026-12-29).
 HARDLY_ANYTHING = 0.40
+AROUND_M = 2.5                          # to each side of the robot: what stands there it sees from where it stands
 # So often it looks whether the three programs still run as it has set them up: one that crashed comes back unconfigured.
 LOOK_AFTER_S = 1.0
 
@@ -162,6 +163,7 @@ class LocalizationManager(Node):
         declare("amcl_node", "/amcl")
         declare("clear_costmap_services", ["/global_costmap/clear_entirely_global_costmap",
                                            "/local_costmap/clear_entirely_local_costmap"])
+        declare("clear_around_service", "/global_costmap/clear_around_global_costmap")      # instead of the first of them, if it only looks again
         declare("map_frame", "map")
         declare("odom_frame", "odom")
         declare("base_frame", "base_link")
@@ -277,6 +279,8 @@ class LocalizationManager(Node):
         self.nomotion_client = self.create_client(
             Empty, f"{str(value('amcl_node')).rstrip('/')}/request_nomotion_update")
         self.clear_clients = [self.create_client(ClearEntireCostmap, str(name)) for name in value("clear_costmap_services")]
+        self.clear_around = self.create_client(ClearCostmapAroundRobot, str(value("clear_around_service")))
+        self.looked_again: Optional[Tuple[float, Pose, int]] = None     # when and where there was no way, and how often in a row
         self.clearing = []
         self.obstacles = StaleObstacles()
 
@@ -455,8 +459,15 @@ class LocalizationManager(Node):
 
         pose = self._robot_pose()
         if self.mode == MODE_NAVIGATION and self.target is None and self.look is None and pose is not None:
-            self.look = Look(pose, time.monotonic(), "where it stood")
-            self.obstacles.pose_set()
+            now, last, nth = time.monotonic(), self.looked_again, 0
+            self.look = Look(pose, now, "where it stood")
+            if message.data == "no way":
+                nth = 1 + last[2] if last is not None and now - last[0] < 30.0 and math.dist(last[1][:2], pose[:2]) < 0.30 else 1
+                self.looked_again = now, pose, nth % 3
+            if nth == 2 and self.gone is not None and self.gone.doubt_small():
+                self.get_logger().info(f"No way: {int(self.gone.doubted.sum())} cells of the map, small things that nobody has seen lately, may be gone.")
+                self._tell_gone(now, True)
+            self.obstacles.pose_set(everywhere=nth == 3)        # somebody may have stood further away
 
     def _match_nearby(self, now: float) -> None:
         """As soon as the robot has come to rest and there is a scan from there."""
@@ -1007,12 +1018,14 @@ class LocalizationManager(Node):
         self.guard.reset("initial_pose_set", matched, expected=source not in ("stored", "global_search"))
         self.moved, self.rest = False, None
         self.around.forget()
-        odom = self._latest(self.odom_frame, self.base_frame)
+        odom, thought = self._latest(self.odom_frame, self.base_frame), self._robot_pose()
         if source == "stored" or odom is None:
             self.anchor.forget()
         else:
             self.anchor.set((float(pose[0]), float(pose[1]), float(pose[2])), odom, unsure_m)
-        self.obstacles.pose_set()
+        # What it has seen from a place 10 cm beside this one lies in the wrong place.
+        self.obstacles.pose_set(source in ("stored", "global_search") or thought is None or math.dist(thought[:2], pose[:2]) > 0.10
+                                or abs(math.remainder(thought[2] - pose[2], 2.0 * math.pi)) > math.radians(3.0))
         self.get_logger().info(f"Initial pose from {source}: x={pose[0]:.2f} y={pose[1]:.2f} yaw={math.degrees(pose[2]):.1f} deg.")
 
     # ------------------------------------------------------------ main loop
@@ -1071,8 +1084,11 @@ class LocalizationManager(Node):
             present = [client for client in self.clear_clients if client.service_is_ready()]
             todo = self.obstacles.step(now, bool(present), all(future.done() for future in self.clearing))
             if todo == "call":
-                self.clearing = [client.call_async(ClearEntireCostmap.Request()) for client in present]
-                self.get_logger().info("Position known: the costmaps forget what they saw before.")
+                near = not self.obstacles.everywhere and self.clear_around.service_is_ready()
+                self.clearing = [client.call_async(ClearEntireCostmap.Request()) for client in present if not near or client is not self.clear_clients[0]]
+                if near:
+                    self.clearing.append(self.clear_around.call_async(ClearCostmapAroundRobot.Request(reset_distance=2.0 * AROUND_M)))
+                self.get_logger().info(f"Position known: the costmaps forget what they saw before{f' within {AROUND_M} m' if near else ''}.")
             ready = todo == "fine"
         if (not ready and self.mode == MODE_NAVIGATION and self.target is None and self.nomotion_left > 0
                 and now - self.nomotion_at >= self.nomotion_period_s and self.nomotion_client.service_is_ready()):
