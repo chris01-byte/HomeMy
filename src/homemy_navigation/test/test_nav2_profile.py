@@ -351,9 +351,11 @@ def test_with_the_l2_both_costmaps_get_the_layer_that_homemy_l2_tests():
         assert params["l2_layer"]["mark"].pop("topic") == "/l2/standing_out"
         assert params["l2_layer"] == {**tested, "mark": {k: v for k, v in tested["mark"].items() if k != "topic"}}
         before = NAV2[name][name]["ros__parameters"]["plugins"]
-        # Everything as without the L2, and its layer before the inflation, which must be last.
-        assert params["plugins"] == [*before[:-1], "l2_layer", "inflation_layer"] and before[-1] == "inflation_layer"
-        assert set(params) == {"plugins", "l2_layer"}
+        # Everything as without the L2, and its layer before the inflation, which must be last. The planner's map leaves out single cells in between.
+        denoise = ["denoise_layer"] * (name == "global_costmap")
+        assert params["plugins"] == [*before[:-1], "l2_layer", *denoise, "inflation_layer"] and before[-1] == "inflation_layer"
+        assert set(params) == {"plugins", "l2_layer", *denoise}
+    assert params["denoise_layer"] == dict(plugin="nav2_costmap_2d::DenoiseLayer", enabled=True, minimal_group_size=2, group_connectivity_type=8)
 
 
 def test_server_timeout_follows_the_amadeus_lesson():

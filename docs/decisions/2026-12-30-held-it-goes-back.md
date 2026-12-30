@@ -22,6 +22,8 @@ The second is older. Three things can keep the robot from going back. They were 
 
 The way back was free, with 4 cm and more.
 
+And one thing that had been taken for given: "points in the air". In home w4_3 the planner found no way for over a minute through a passage of 80 cm. In its map stood 25 single cells, 9 of them more than 6 cm from anything real, four in the middle of that passage. The L2 shows one to three such points per cloud, each marks a cell, and one is enough to close the passage for a circle of 26 cm. When they went, the way was open again, for some seconds. That also is what makes ways jump by metres: 36 of 80 orders with such a jump had failed in round 5.
+
 ## Decision
 
 1. **Held by the L2 for 4 s although it is told to drive, it goes back** (`DoorPathNode._barred`). A clear way opens the stop latch after 2.5 s. If data had been late, 12 s. Not when something is behind it.
@@ -31,16 +33,20 @@ The way back was free, with 4 cm and more.
 5. **Its own lines are no things** (`DoorPath._without_lines`). After it has given a place up, a way begins at least 32 cm from the line, and on this side of it. "Too close to something" needs a wall of the map, or four points of a sensor, within 26 cm: a single point in the air was enough before. A new order gets its full 20 s.
 6. **What is longer than 45 cm is no handle** (`Passage.beside`). A line past a handle keeps 4 cm, for the leaf is behind it. Beside furniture the true outline looks for the way with the most room, as everywhere else.
 
+7. **The planner leaves out single cells** (`denoise_layer` in `nav2_with_l2.yaml`, Nav2's own filter). A cell of the global costmap without any occupied neighbour does not count. Groups of two stay: 18 of 18 belonged to real things in w4_3, 55 of 63 in w1_6. Only for whoever plans a way. The motion gate, the stop zones of the L2 and the door rule work with the sensors themselves, as before.
+
 The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its own way.
 
 ## Evidence
 
 - Home w3_3: the real robot stood beside the table for 290 s, for two orders. Its way back was free: 3.1 cm where it stood, at least 4.2 cm behind it. Played back, the passage behind it counts until 1.43 m behind the wall, it stands at 0.79 m, and cannot measure it. What the door rule really decided there is not in the recording. From now on it is: the robot says why it stands.
 - Whole software with a stop zone 1.5 cm wider than it is, so that it is held beside that table: arrived in 70 s after three times back.
+- Home w4_3, from the hall to the nursery, whole software: before, "no free way" from 60 to 142 s and the order failed after 305 s on GitHub; on the test rig the same. With the filter the passage stays open, and it arrived in 138 s after 6.9 m.
 - Handles in the logs of four rounds: 6834 of 7388 reports are shorter than 30 cm, 279 are 30 to 39 cm long, 275 longer. Each case is held by a test.
 - How much of this helps in whole homes only the eighth round can tell. The change of the night before looked good on the test rig as well.
 
 ## Risks and Rollback
 
 - Somebody who stands in front of the robot for more than 4 s, within 5 cm, makes it go back up to 30 cm. It does that slowly, on the way that it has just come, and not when the L2 sees something there.
-- Way back, each on its own: `BARRED_FOR = 1e9` and `IN_VAIN = 1e9` in `door_path_node.py`; `NO_HANDLE = 1e9` and `SEES_IT_BY = 1e9` in `door_path.py`.
+- Something so thin that it marks one cell only, seen from far away, does not turn a way aside at first. From nearer it marks more, and the door rule sees its points in any case.
+- Way back, each on its own: without `denoise_layer` in the list of plugins; `BARRED_FOR = 1e9` and `IN_VAIN = 1e9` in `door_path_node.py`; `NO_HANDLE = 1e9` and `SEES_IT_BY = 1e9` in `door_path.py`.
