@@ -1,6 +1,22 @@
 {
- "warum": "Zehnter Durchgang, alle 24 Wohnungen, mit den 3 cm des Projektinhabers und 30 cm zurück. Neu seit dem neunten: Was hinter einen Steg des kleinen Lasers gerät, bleibt gemerkt (Berührung in w1_4). Ein kurzer Weg hinaus wird wirklich gefahren. Beim L2 sind 3 cm neben dem Arm jetzt 3 cm, sein Gedächtnis berichtigt die Räder, und zurück fährt er auf dem Weg, den er gekommen ist, entlang der Kurve.",
+ "warum": "Versuch für den Bau, noch einmal: Lenkrollen mit 50 mm und 25 mm Nachlauf statt der 30 mm des Eigentümers, in den 14 schwersten Wohnungen, mit der Software des zehnten Durchgangs. Der erste Vergleich war von zu langsamen Rechnern verfälscht.",
  "satz": "satz_a",
- "wohnungen": [],
- "arten": "haengend,tragend"
+ "wohnungen": [
+  "w1_2",
+  "w1_4",
+  "w1_6",
+  "w2_2",
+  "w2_4",
+  "w3_4",
+  "w3_6",
+  "w4_3",
+  "w4_4",
+  "w5_4",
+  "w5_5",
+  "w6_3",
+  "w6_4",
+  "w6_6"
+ ],
+ "arten": "haengend,tragend",
+ "startwerte": "casters_mm:=50,25"
 }
