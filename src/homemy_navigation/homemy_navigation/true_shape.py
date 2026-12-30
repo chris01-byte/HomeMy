@@ -53,6 +53,8 @@ SWING_LEAST, SWING_TURNS = 32, 7        # mm that the arms need beside what only
 SWING_ROUND = SWING_TURNS * 2.0 * math.pi / TURNS
 TURNS_LESS = math.radians(60.0)         # it does that only if it saves so much turning. In a door with 8 cm on each side it went back three times rather
                                         # than turn by 20 degrees and back again (home w4_3, whole software, 2026-12-30)
+ROUND_FOR_IT = math.radians(120.0)      # a way that turns by more is taken only if the path does not even fit with ``ENOUGH`` ...
+ROUND = 2.0 * math.pi                   # ... and none that turns by more than this
 CASTERS = 0.2406, 0.17                  # m behind the axle and beside its middle: there the casters stand on the floor (geometry.yaml)
 SILL = -0.03, 0.04                      # so far before the front of a wall and behind its back a caster may stand at the threshold of the door in it
 ASKEW, FELT_ASKEW = 400, 5000           # and so much more a step costs there, if the robot does not meet it square: where one may lie, and where one does.
@@ -593,6 +595,7 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     poses, far = poses_on(np.asarray(path, dtype=float), robot, REACH)
     others = np.zeros(len(poses), dtype=bool) if spare is None else spare(poses)
     bad = where_it_does_not_fit(poses, far, things, others, wanted)
+    leads_on, nearly = not wedged and not held, bad is not None     # it does not fit, but perhaps only for want of a little room
     if bad is None or bad[0] > AHEAD:
         askew = max((over for over in (_over_it_askew(poses, far, sill) for sill in sills if sill.felt) if over is not None), default=None)
         if not wedged and askew is None and not held:
@@ -634,11 +637,16 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     if found is not None:                               # in the middle to the millimetre, and then measured exactly
         way = in_the_middle(found.poses, things, tight)
         beside = things.parts(way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) >= NEAR]).min(initial=1.0)
-    if beside < tight - 0.001:
-        # A path with a little less room than usual led into a door at a slant, and nobody looked for a better way until the robot stood at the post
-        # (home w4_4, whole software, 2026-12-29). Where there is none, it stays as it is.
+    # A path with a little less room than usual led into a door at a slant, and nobody looked for a better way until the robot stood at the post
+    # (home w4_4, whole software, 2026-12-29). Where there is none, it stays as it is. Nor is one better that has no more room, or turns all the way
+    # round for it: between the posts of a door of 68 cm the path met the threshold 11 degrees askew, and the robot left it for a way that turned by 399
+    # degrees. After the first 140 it stood askew beside the leaf, for good (calculated drive, home 24, 2026-12-30).
+    if beside < tight - 0.001 or leads_on and (nearly and beside < KEEPS - 0.004 or turned(way) > ROUND_FOR_IT):
         less = where_it_does_not_fit(poses, far, things, others)
-        return Ahead(fits=True, keeps=ENOUGH) if less is None or less[0] > AHEAD else Ahead(stuck=poses[int((far >= less[0]).argmax())])
+        if less is None or less[0] > AHEAD:
+            return Ahead(fits=True, keeps=ENOUGH)
+        if beside < tight - 0.001 or turned(way) > ROUND:
+            return Ahead(stuck=poses[int((far >= less[0]).argmax())])
     return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight, back)
 
 

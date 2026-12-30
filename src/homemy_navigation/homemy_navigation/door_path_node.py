@@ -73,6 +73,7 @@ STEPS_OUT_AFTER = 6.0       # s without a way: perhaps somebody only passes, and
 BARRED_FOR = 4.0            # s: a clear way opens the stop latch of the L2 after 2.5 s
 FOR_DATA, DATA_LATER = ("invalid source", "no present", "unknown", "silent", "restart"), 8.0        # so it says that data were missing; and so many s more then
 IN_VAIN = 2                 # so often it went back and did not roll: then it looks for a way out that leads on, before it tries that again
+FACES_FOR = 8               # looks from the same place in front of a door, one a second, without a line through it
 LEAVES_AFTER = 10.0         # s: by then it would have gone back, if it could (Limits.stuck_after, wedged_for)
 # The outline for Nav2, m from the axle, left side from the front to the rear: as in config/nav2.yaml while both arms hang, and the hull with
 # a hand that carries something ahead of each arm (homemy_description/config/geometry.yaml).
@@ -818,13 +819,15 @@ class DoorPathNode(Node):
         return moved(scan_points(scan, self.scan_range, calm_), *sensor)
 
     def _stands_for_good(self) -> bool:
-        """It gets neither on nor back, and has stood there for some seconds. Not while it waits for data, or in front of a door that is blocked.
+        """It gets neither on nor back, and has stood there for some seconds. Not while it waits for data, or has just come to a door that is blocked.
 
         It may also wait for the L2 to look beside a door. Beside a cupboard it was told to turn round for that, and had no room to turn (home w5_4).
-        And between the posts, where a leaf stands across the line through the door, nobody goes away (home w1_4, both 2026-12-30)."""
+        And between the posts, where a leaf stands across the line through the door, nobody goes away (home w1_4, both 2026-12-30). In front of a door
+        it may be the place where it stands from which no line leads in (``DoorPath.faced``): then it goes back for another run at it."""
 
-        now, back = self._seconds(), self.way_back
-        waits = self.doors.waiting not in ("", "not looked beside") and not (self.doors.waiting in ("blocked", "too narrow") and self.doors.inside)
+        now, back, faced = self._seconds(), self.way_back, self.doors.faced
+        in_vain = self.doors.inside or faced is not None and faced[1] >= FACES_FOR
+        waits = self.doors.waiting not in ("", "not looked beside") and not (self.doors.waiting in ("blocked", "too narrow") and in_vain)
         return not (waits or self.wheels.spinning or self.held or back.soon(now) or back.going) and (
             back.stands(now, LEAVES_AFTER) or back.in_vain >= IN_VAIN and back.stands(now, 1.5))
 

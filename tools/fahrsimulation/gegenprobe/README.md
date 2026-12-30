@@ -65,18 +65,18 @@ Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fr
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
 
-| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e |
-|---|---|---|---|---|---|---|
-| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 |
-| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 |
-| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 |
-| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 |
-| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) |
-| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 |
-| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 |
-| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 |
-| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 |
-| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a |
+|---|---|---|---|---|---|---|---|
+| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 |
+| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 |
+| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 |
+| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) |
+| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 |
+| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 |
+| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 |
+| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 |
 
 Zwischen 19f7f5b0 und 36419c50 liegt weniger, als die Prozente sagen: Roh kamen 273 und 275 von 435 Aufträgen an. In 36419c50 fielen doppelt so
 viele heraus, weil der Prüfrechner nicht mitkam. Woran das lag und was daraus wurde: `docs/decisions/2026-12-30-a-straight-run-into-tight-gaps.md`.
@@ -89,11 +89,15 @@ Bewegungsfreigabe will 3 cm. Bei 3,2 cm lässt sie jedes zweite Laserbild durch.
 **In 4eae2c4f stand er 34-mal am Ende eines Auftrags fest, in 6a885e9e 32-mal,** und ein Mensch hätte ihn holen müssen. Meist führte ein Weg heraus, den er
 nicht suchte. Zahlen und was daraus wurde: `docs/decisions/2026-12-30-out-of-there-by-itself.md`.
 
+**f762024a war schlechter als der Durchgang davor, und das lag an der Änderung selbst.** HomeMY sollte aus engen Stellen selbst herausfinden und eine Stelle nach
+vier Versuchen aufgeben. Der Strich, mit dem er sie dem Planer sperrte, kam mit der Karte als Wand zu ihm zurück. Danach stand er für seine eigene
+Regel „zu dicht an etwas“, auch beim nächsten Auftrag: 51-mal fest statt 32-mal. Was daraus wurde: `docs/decisions/2026-12-30-held-it-goes-back.md`.
+
 **Seit dem 30.12.2026 zählt der Kreisel mit** (`fahren.py`), wie am fertig eingerichteten Roboter. In den Durchgängen davor drehten Türschwellen ihn 43-mal
 um mehr als 8 Grad, ohne dass die Räder es merkten. Eine dieser Drehungen führte zu der Berührung.
 
 Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam fast jede Fahrt an. Berührt hat er in den
-letzten beiden Durchgängen nichts mehr, auf zusammen 4,6 km. Die drei anderen Punkte des Maßstabs sind verfehlt. Was dahintersteckte und was daraus
+letzten drei Durchgängen nichts mehr, auf zusammen 6,7 km. Die drei anderen Punkte des Maßstabs sind verfehlt. Was dahintersteckte und was daraus
 wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
 
 **Die ersten beiden Durchgänge gelten mit leeren Händen für einen Roboter, dessen L2 nichts von seinen Armen weiß.** `fahrt.py` startete den L2 nur mit vollen

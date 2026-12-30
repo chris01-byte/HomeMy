@@ -1828,6 +1828,38 @@ def test_a_handle_is_supposed_at_the_free_end_of_the_leaf_even_if_the_robot_itse
         assert len(where_handles_are(door, scan, Limits(), {(-1, side): Jut(0.285, begin, end, 4)}, eye)) == supposed
 
 
+@pytest.mark.parametrize("seen_beyond, drawn_from, supposed", [(0.60, None, False), (0.0, (-0.7, 0.7), False), (0.0, (0.0, 0.7), True), (0.0, None, True)])
+@pytest.mark.parametrize("side", [1, -1])
+def test_a_wall_that_goes_on_through_the_opening_is_no_leaf(side, seen_beyond, drawn_from, supposed):
+    """The wall of a hall ended at the door of the next room, 0.8 m in front of a narrow place, and passed for its open leaf. The handle supposed on it
+    closed a gap of 71 cm beside a laundry basket (home w3_4, whole software, 2026-12-30). seen_beyond: so far behind the opening the small LiDAR
+    sees that wall. drawn_from: from there to there the map draws it, 5 cm off, m behind the opening. A leaf begins at the opening."""
+
+    def line(x0, x1, off):
+        x = np.arange(x0, x1, 0.01)
+        return np.stack([WALL_X + x, np.full(len(x), 1.0 + side * (0.42 - off))], axis=1)
+
+    door = Door(WALL_X, 1.0, 0.0, 0.84)
+    scan = np.vstack([line(-0.80, 0.0, 0.0), line(0.0, seen_beyond, 0.0)]) + RNG.normal(0.0, 0.003, (80 + round(100 * seen_beyond), 2))
+    walls = np.empty((0, 2)) if drawn_from is None else line(-drawn_from[1], -drawn_from[0], 0.05)[::4]
+    eye = np.array([WALL_X - 1.0, 1.0])
+    assert (len(where_handles_are(door, scan, Limits(), {}, eye, walls)) > 0) == supposed
+
+
+@pytest.mark.parametrize("wall_at, further_in, supposed", [(0.42, 0.0, True), (0.42, 0.12, False), (0.84, 0.0, False)])
+def test_the_side_of_a_basket_is_no_leaf(wall_at, further_in, supposed):
+    """A laundry basket stood in a hall 1.15 m wide, new since the map was made. The gap of 71 cm beside it was measured like a door, and its side passed
+    for an open leaf with a handle: for the gap itself, and for the narrow place behind it, although it stood 12 cm further in than the shelf there
+    (home w3_4, whole software, 2026-12-30). A leaf hangs at the post, and the post is a wall of the map. wall_at: m from the middle."""
+
+    door, eye = Door(WALL_X, 1.0, 0.0, 0.84), np.array([WALL_X - 1.0, 1.0])
+    along = np.arange(-0.75, -0.06, 0.01)
+    scan = np.stack([WALL_X + along, np.full(len(along), 1.42 - further_in)], axis=1) + RNG.normal(0.0, 0.003, (len(along), 2))
+    walls = np.stack([WALL_X + np.arange(0.0, 0.15, 0.05), np.full(3, 1.0 + wall_at)], axis=1)
+    beyond = behind_the_leaf(np.array([*eye, 0.0]), WALL_X - 0.75 - np.arange(0.01, 0.6, 0.01), 1.42 - further_in, 2.0)
+    assert (len(where_handles_are(door, np.vstack([scan, beyond]), Limits(), {}, eye, walls)) > 0) == supposed
+
+
 @pytest.mark.parametrize("back, aside, askew, short, shown, piece", [
     (0.37, 0.006, 13.0, 0.0, 4, ()), (0.40, 0.012, 13.0, 0.010, 4, ()), (0.37, 0.006, 13.0, 0.0, 1, ()), (0.37, 0.006, 13.0, 0.0, 0, ()),
     (0.40, 0.012, 13.0, 0.0, 0, ()), (0.40, 0.012, 13.0, 0.025, 4, ()), (0.40, 0.012, 13.0, 0.0, 4, (0.62, 0.66)), (0.40, 0.012, 13.0, 0.0, 0, (0.62, 0.66)),
@@ -2577,8 +2609,9 @@ def test_in_front_of_a_door_without_a_line_it_goes_on_facing_it():
     [p] = doors.passages
     assert doors.waiting == "blocked" and len(path) == 2 and math.dist(path[0], robot[:2]) < 0.001
     assert math.atan2(*(path[1] - path[0])[::-1]) == pytest.approx(p.seen.yaw, abs=0.01)
+    assert doors.faced == ((at_the_door, 1.05), 2)                      # and counts the looks in vain from there
     doors.result((at_the_door, 0.2, math.pi / 2), scan)                 # further back in the hall, looking along it: on to the door
-    assert not doors._stands_before(p, (at_the_door, 0.2, math.pi / 2))
+    assert not doors._stands_before(p, (at_the_door, 0.2, math.pi / 2)) and doors.faced is None
 
 
 def test_blocked_between_leaf_and_handle_it_stands_and_does_not_follow_the_planner():

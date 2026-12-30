@@ -1193,6 +1193,17 @@ thread.join()
 
 
 @pytest.mark.skipif(not hasattr(threading, "_maintain_shutdown_locks"), reason="only up to Python 3.12 a starting thread holds that lock")
+@pytest.mark.parametrize("waiting, inside, looks, leaves", [
+    ("blocked", False, 7, False), ("blocked", False, 8, True), ("blocked", False, None, False), ("blocked", True, None, True), ("not measured", False, 8, False)])
+def test_in_front_of_a_door_without_a_line_it_waits_for_some_looks_and_then_goes_back(node, monkeypatch, waiting, inside, looks, leaves):
+    """Beside a toy car it stood 8 cm beside the line and 11 degrees askew. No further look puts that right, only another run at it: it stood there for
+    70 s (home w3_4, whole software, 2026-12-30)."""
+
+    monkeypatch.setattr(node.way_back, "stands", lambda now, seconds: True)
+    node.doors = type("Doors", (), dict(waiting=waiting, inside=inside, faced=looks and ((0.0, 0.0), looks)))()
+    assert node._stands_for_good() == leaves
+
+
 def test_nothing_waits_for_good_when_python_tidies_the_old_node_away(tmp_path):
     """Every test here makes a node of its own. Python tidied an old one away while the thread of the next was just starting, and waited for
     a lock that it held itself. Twice all tests stood still until GitHub gave up after 45 minutes (2026-12-26)."""

@@ -768,6 +768,7 @@ def leaf_behind(door: Door, key: tuple, jut: Jut, scan: np.ndarray) -> bool:
 
 EYE = 0.0694             # m ahead of the axle: there the small LiDAR is (geometry.yaml)
 LEAF_THICK = 0.04        # m
+HANGS = 0.18             # m from the hinge of a leaf to the nearest wall of the map: the leaf, half a cell, and what the localization is off
 LEAF_LONGER = 0.06       # m: so much longer than the way beside it is wide is a leaf
 WHOLE = 0.11             # m: a jut shorter than that is only a piece of a handle. They are 11 to 14 cm long
 
@@ -789,21 +790,35 @@ def where_a_leaf_ends(end: float, longest: float, along: np.ndarray, across: np.
     return max(end, min(longest, float(past[2]) if len(past) > 2 else longest))             # one alone may be a point in the air
 
 
-def where_handles_are(door: Door, scan: np.ndarray, limits: Limits, known: dict, eye) -> np.ndarray:
+def on_a_wall(door: Door, side: int, walls: np.ndarray) -> bool:
+    """Is there a wall of the map where a leaf of this door would hang on that side? Without a map nobody knows.
+
+    A laundry basket stood in a hall, new since the map was made. The gap beside it was measured like a door, its side passed for a leaf half open,
+    and the handle supposed on it closed the gap (home w3_4, whole software, 2026-12-30). A door hangs on a wall, and walls are on the map."""
+
+    return len(walls) == 0 or any(np.hypot(*(walls - door.world(along, side * door.width / 2)).T).min() < HANGS for along in (0.0, 0.12))
+
+
+def where_handles_are(door: Door, scan: np.ndarray, limits: Limits, known: dict, eye, walls: np.ndarray = np.empty((0, 2))) -> np.ndarray:
     """The places of the handles on the open leaves beside the way that the small LiDAR sees, as points in the frame of the path.
 
     Near its free end every leaf has one. The L2 cannot show it while an arm of the robot is beside it: its filter leaves out what is within
     5 cm of an arm. known: the juts that it has shown. There nothing is supposed, unless one is only a part of the handle, too short or
     standing out too little. A wall goes on where a leaf ends. eye: where the small LiDAR is.
+
+    Or it goes on through the opening, in the scan or on the map (walls), for a leaf begins there. The wall of a hall ended at the door of the next room, 0.8 m in front of a narrow
+    place, and passed for a leaf. So a handle was supposed on it, and a gap of 71 cm beside a laundry basket was closed for good (home w3_4, whole
+    software, five times in two rounds of the counter-check, 2026-12-30).
     """
 
     found, q, eye = [np.empty((0, 2))], door.local(scan), door.local([eye])[0]
+    on_map = door.local(walls[np.hypot(walls[:, 0] - door.x, walls[:, 1] - door.y) < 1.2])
     for direction in (-1, 1):
         for side in (-1, 1):
             along, across = (q * (direction, side)).T
             leaf = (along > 0.05) & (along < limits.furthest + 0.30) & (across > 0.22) & (across < 0.50)
             for within in (0.05, 0.02):                                     # leaves the frame out, and whatever stands beside the leaf
-                if np.count_nonzero(leaf) < 12:
+                if np.count_nonzero(leaf) < 12 or not on_a_wall(door, side, walls):
                     break
                 bent, off = np.polyfit(along[leaf], across[leaf], 1)
                 leaf &= np.abs(across - off - bent * along) < within
@@ -814,9 +829,18 @@ def where_handles_are(door: Door, scan: np.ndarray, limits: Limits, known: dict,
                 if end > 0.50:                          # in front of the opening it begins at the wall, behind it where the post ends
                     longest = (there[0] if direction > 0 else 0.0) + door.width + LEAF_LONGER
                     end = where_a_leaf_ends(end, longest, along, across, bent, off, eye * (direction, side))
+                # In pieces of 5 cm, of 11 on the other side of the opening and 9 on its own. The map draws a wall up to 5 cm off, and the
+                # localization is off by as much. There it has to be drawn on both sides.
+                line = lambda a, b, far: np.unique(np.floor(a[np.abs(b - off - bent * a) < far] / 0.05)) + 0.5          # noqa: E731
+                seen, drawn = line(along, across, 0.02), line(*(on_map * (direction, side)).T, 0.09)
+                beyond = [np.count_nonzero((at > -12) & (at < -1)) for at in (seen, drawn)]
+                if beyond[0] >= 6 or beyond[1] >= 6 and np.count_nonzero((drawn > 1) & (drawn < 10)) >= 5:
+                    continue
                 at, jut = np.arange(end - 0.20, end - 0.02, 0.005), known.get((direction, side))
                 shown = jut is not None and jut.end - jut.begin > WHOLE and jut.tip < off + bent * (end - 0.11) - limits.handle + 0.01
-                if len(there) and there[0] < 0.30 and 0.50 < end < limits.furthest and abs(bent) < 0.20 and not shown:
+                # It hangs at the post. The side of that basket stood 12 cm further in than the shelf behind it, and passed for a leaf as well.
+                hangs = abs(off - door.width / 2) < 0.07
+                if len(there) and there[0] < 0.30 and 0.50 < end < limits.furthest and abs(bent) < 0.20 and hangs and not shown:
                     found.append(door.world(direction * at, side * (off + bent * at - limits.handle - 0.005)).T)
     return np.vstack(found)
 
@@ -837,6 +861,8 @@ def handles_on_slanted_leaves(door: Door, scan: np.ndarray, limits: Limits, eye,
     ways = np.stack([np.cos(turns), np.sin(turns)])
     for side in (-1, 1):
         best = None
+        if not on_a_wall(door, side, walls):
+            continue
         for begin in np.arange(-0.10, 0.36, 0.05):      # along the depth of the frame: there the hinges are
             to = q - (begin, side * door.width / 2)
             far, off = to @ ways, to @ np.stack([-ways[1], ways[0]])
@@ -2213,6 +2239,7 @@ class DoorPath:
         self.waits_at: Optional[Passage] = None         # the door that it waits for
         self.too_late = False                           # to move over in front of the handle: only back leads on
         self.over_for = 0.0                             # m straight on until it may steer again, while ``over``
+        self.faced: Optional[tuple] = None              # ((x, y), looks) in front of a door in which no line fits from there (_stands_before)
         self.feels = False                              # its drive wheels tell every edge that they climb (homemy_state_estimation, floor_edge_core) ...
         self.sills: List[tuple] = []                    # ... (a door as it goes through it, [where they did, m behind the face of the wall])
         self.handles: List[tuple] = []                  # (door, its juts, thickness of the wall) where it has driven through or up to
@@ -2649,7 +2676,7 @@ class DoorPath:
 
         doors = [p for p in [*self.passages, *self.behind] if p.seen is not None and math.hypot(p.seen.x - robot[0], p.seen.y - robot[1]) < 1.5]
         eye = robot[0] + EYE * math.cos(robot[2]), robot[1] + EYE * math.sin(robot[2])
-        points = np.vstack([np.empty((0, 2)), *(where_handles_are(p.seen, scan, self.limits, p.beside(self.limits), eye) for p in doors)])
+        points = np.vstack([np.empty((0, 2)), *(where_handles_are(p.seen, scan, self.limits, p.beside(self.limits), eye, self.walls) for p in doors)])
         turned = np.array([[math.cos(robot[2]), -math.sin(robot[2])], [math.sin(robot[2]), math.cos(robot[2])]])
         (ahead, aside), (begin, end) = ((points - robot[:2]) @ turned).T, self.limits.arms
         return points[(ahead < -end - 0.01) | (ahead > -begin + 0.01) | (np.abs(aside) > self.limits.half_width + 0.01)]
@@ -2809,6 +2836,7 @@ class DoorPath:
         # Not if another rule has found a way on. On that one it drove for a second or two past the posts, went back 20 cm, and began again, four
         # times, although it came past the handle that way in the end (calculated drive, home 40, 2026-12-30).
         self.too_late = self.too_late and self.waiting == "blocked"
+        self.faced = self.faced if self.waiting == "blocked" else None
         if len(robot) > 2 and self.things is not None and self.precise:
             path = self._straight_on(path, robot)
         turn = float(towards(np.array([robot[:3]], dtype=float), path, STEERS_AT)[0]) if len(robot) > 2 and len(path) > 1 else 0.0
@@ -4035,13 +4063,20 @@ class DoorPath:
         """It has looked at this door from the front, and stands there: then it goes on facing it while it finds no line.
 
         Whether one fits is often a matter of 2 mm, and the next look finds it. But it was sent back to the path along the hall each time, so it turned
-        away from the door and back again for a minute, and while it turns no look counts (calculated drive, home 40, 2026-12-30)."""
+        away from the door and back again for a minute, and while it turns no look counts (calculated drive, home 40, 2026-12-30). faced: for so many
+        looks in vain. Beside a toy car it stood 8 cm beside the line and 11 degrees askew. That no look puts right, only another run at it: it
+        stood there for 70 s (home w3_4, whole software, the same day)."""
 
         if len(robot) < 3 or p.seen is None:
             return False
         along, across = map(float, p.seen.local([robot[:2]])[0])
         faces = abs(math.remainder(robot[2] - p.seen.yaw, 2.0 * math.pi)) < math.radians(45.0)
-        return -1.3 < along < -0.30 and abs(across) < 0.60 and (p.holds or faces)
+        if not (-1.3 < along < -0.30 and abs(across) < 0.60 and (p.holds or faces)):
+            self.faced = None
+            return False
+        moved = self.faced is None or math.dist(self.faced[0], robot[:2]) > 0.05
+        self.faced = (tuple(map(float, robot[:2])), 1) if moved else (self.faced[0], self.faced[1] + 1)
+        return True
 
     def _gone_along(self, p: Passage, door: Door) -> np.ndarray:
         """The last path, but where the door is now.

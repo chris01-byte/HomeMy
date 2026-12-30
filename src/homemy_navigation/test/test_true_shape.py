@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from homemy_navigation import door_path
+from homemy_navigation import door_path, true_shape
 from homemy_navigation.door_path import (Door, DoorPath, Limits, Spot, WayBack, backwards, cuts_corners, driven, handles_on_slanted_leaves, on_the_floor,
                                          out_of_view, resample)
 from homemy_navigation.true_shape import (NEAR, NEARLY_SQUARE, TIGHT, Ahead, Sill, Things, closed_across, meets_askew, poses_on, stage,
@@ -51,6 +51,27 @@ def test_askew_between_two_stacks_it_goes_in_straight(hands):
     assert len(between) > 5 and np.abs(between[:, 1]).max() < 0.012 and np.degrees(np.abs(np.angle(np.exp(1j * between[:, 2])))).max() < 3.1
     assert least_room(ahead.way, points, hands) >= KEEPS - 0.004
     assert math.dist(ahead.way[0, :2], robot[:2]) < 0.01 and np.hypot(*(path - ahead.way[-1, :2]).T).min() < 0.036      # there the path goes on
+
+
+@pytest.mark.parametrize("beside, found, round_, sill, takes", [
+    (0.005, 0.0, 200.0, False, "path"), (0.005, 0.0, 60.0, False, "way"), (0.014, 0.0, 200.0, False, "way"), (0.014, 0.0, 400.0, False, "nothing"),
+    (0.005, 0.010, 60.0, False, "path"), (0.0, 0.0, 200.0, True, "path"), (0.0, 0.0, 60.0, True, "way")])
+def test_it_does_not_turn_all_the_way_round_for_a_little_more_room(monkeypatch, beside, found, round_, sill, takes):
+    """Between the posts of a door of 68 cm its path met the threshold 11 degrees askew, and it left that path for a way that turned by 399 degrees. After
+    the first 140 it stood askew beside the leaf, for good (calculated drive, home 24, 2026-12-30). beside: m from the middle of a lane with 4.4 cm on
+    each side to its path. found: to the way that the search finds. round_: degrees by which that turns before it goes in. sill: the path fits, but its
+    casters meet a threshold askew that the drive wheels have felt."""
+
+    robot, points = (0.0, beside, 0.0), lane(0.708)
+    path = resample([(0.0, beside), (2.6, beside)], 0.05)
+    spin = [(0.0, beside, math.radians(a)) for a in np.r_[np.arange(0.0, round_ / 2, 3.0), np.arange(round_ / 2, -0.1, -3.0)]]
+    way = np.array([*spin, *((x, found + (beside - found) * max(0.0, 1.0 - x / 0.5), 0.0) for x in np.arange(0.03, 2.2, 0.03))])
+    monkeypatch.setattr(true_shape, "search", lambda *_: true_shape.Way(way, 1000))
+    monkeypatch.setattr(true_shape, "in_the_middle", lambda poses, *_: poses)
+    if sill:
+        monkeypatch.setattr(true_shape, "_over_it_askew", lambda *_: 0.5)
+    ahead = way_through(robot, path, points, sills=(Sill(0.0, 1.0, 0.0, 0.10, 0.80, True),) if sill else ())
+    assert takes == ("path" if ahead.fits else "way" if ahead.way is not None else "nothing") and (takes != "nothing") == (ahead.stuck is None)
 
 
 @pytest.mark.parametrize("robot", [(0.0, -0.30, math.radians(35.0)), (0.0, 0.25, math.radians(-40.0)), (0.1, 0.0, math.radians(30.0))])

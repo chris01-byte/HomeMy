@@ -1,6 +1,21 @@
 {
- "warum": "Achter Durchgang, 3 cm: Hält ihn der L2 fest, setzt HomeMY auf dem eigenen Weg zurück und vergisst dessen Rest nicht. Seine eigenen Striche durch aufgegebene Engstellen zählen nicht mehr als Ding neben ihm. Einzelne Punkte in der Luft sperren dem Planer keinen Weg mehr. Eine Engstelle lässt er nur noch für einen bequemen Weg liegen. Vor einer Tür bleibt er ihr zugewandt, und auf einem gefundenen Weg kehrt er nicht mehr um. Steht er länger, sagt er, warum.",
+ "warum": "Neunter Durchgang, zuerst die 14 schwersten Wohnungen mit 3 cm, als Vergleich für die Versuche danach. Neu gegen a1293d5b: Klinken vermutet er nur noch an echten Türblättern, vor einer Tür setzt er nach acht vergeblichen Blicken zurück, und für ein paar Millimeter dreht er sich nicht mehr um sich selbst.",
  "satz": "satz_a",
- "wohnungen": [],
+ "wohnungen": [
+  "w1_2",
+  "w1_4",
+  "w1_6",
+  "w2_2",
+  "w2_4",
+  "w3_4",
+  "w3_6",
+  "w4_3",
+  "w4_4",
+  "w5_4",
+  "w5_5",
+  "w6_3",
+  "w6_4",
+  "w6_6"
+ ],
  "arten": "haengend,tragend"
 }
