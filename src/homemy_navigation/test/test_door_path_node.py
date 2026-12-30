@@ -1085,10 +1085,16 @@ def test_without_any_way_it_does_not_stay_in_a_narrow_place(node, monkeypatch):
     ask(node, path)
     assert node.doors.way is out.way and node.doors.given_up and node.goal == (-3.0, 0.0)              # it is still on the way to the same goal
     assert node.plan == "keep"
-    stand(node, end.x - 0.10, end.y)                                        # it has come out of there
+    stand(node, end.x - 0.10, end.y)                                        # it has lost that way, right before its end
     node.scan = scan(node, end.x - 0.10, end.y, 0.345)
     node.doors.way = None
-    ask(node, path)
+    told, _ = ask(node, path)
+    last = told.poses[-1].pose.position
+    assert node.plan == "over" or node.doors.way is node.doors.outwards and node.plan == "keep" and last.x - (end.x - 0.10) > 0.20
+    stand(node, end.x, end.y)                                               # it has come out of there
+    node.scan = scan(node, end.x, end.y, 0.345)
+    for _ in range(2):
+        ask(node, path)
     assert node.plan == "over"
     node.doors.left_from *= 2
     there(1.80)

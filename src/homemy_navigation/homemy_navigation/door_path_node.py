@@ -619,6 +619,7 @@ class DoorPathNode(Node):
             self.plan, self.way_back.asked_at = "anew", self._seconds()         # it is the same drive when it goes on
             return standing(robot, original), []
         self.doors.set_path(planned, robot, points)
+        leads_out = self.doors.only_out = self.only_out is not None and math.dist(planned[-1], self.only_out) <= 0.02
         self.doors.waits_for_data = self.held or not self.position_known
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)
         self.doors.feels = self._seconds() - self.feels_at < 2.0
@@ -648,7 +649,7 @@ class DoorPathNode(Node):
             self.get_logger().info(f"Stands there and gets neither on nor back{' (the L2 bars its way)' if barred else ''}: {self.way_back.why}.",
                                    throttle_duration_sec=10.0)
         if out is not None:
-            result = self.doors.leave_here(out, robot, self.only_out is not None and math.dist(planned[-1], self.only_out) <= 0.02)
+            result = self.doors.leave_here(out, robot, leads_out)
             self.get_logger().info(f"Neither on nor back: first {float(np.hypot(*np.diff(out.way[:, :2], axis=0).T).sum()):.1f} m to a place where it can "
                                    f"turn round, with {100 * self.doors.way_room(robot):.1f} cm beside it.")
         elif back is None and self.doors.last is None:
@@ -673,7 +674,6 @@ class DoorPathNode(Node):
             self.plan, self.anew_at = "anew", None
         if back is None and self.way_back.stands_by:
             back = standing(robot, original)
-        leads_out = self.only_out is not None and math.dist(planned[-1], self.only_out) <= 0.02
         if back is None and leads_out and not (self.doors.way is not None and self.doors.way is self.doors.outwards) and (
                 math.dist(planned[-1], robot[:2]) < self.beyond):
             self.plan = "over"                                      # that path only led out of there, and the robot has come out
