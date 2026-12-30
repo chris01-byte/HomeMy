@@ -45,6 +45,7 @@ And one thing that had been taken for given: "points in the air". In home w4_3 t
 16. **What lies inside its outline already does not hold it there** (`DoorPath.free_on`, `Things.depth`). A handle over the mug in its hand, or a position that is 2 cm off. From inside every way out leads across the edge of the outline, so every one counted as coming closer. Now it only may not go further in.
 17. **The last degrees it turns on the spot, where the bend has no room** (`DoorPath.turns_first`, controller `Aim`). Below 6 degrees it always drove a bend. Beside a post that came to 2.9 cm, the motion gate wants 3.0, and the robot stood there until its order failed. On the spot, and then straight on, 3.4 cm are left.
 18. **A turn that it has just made on the spot it takes back before it goes back** (`WayBack._takes_back`), if the wheels tell that it has made it there, and with as little room as it had then (`_has_just_turned`). Before, it steered back to its way in a bend. Past the handle of a pram it had turned by 14 degrees; then that handle stood 4 to 7 cm straight behind its arm, and the L2, which looks straight back, did not let it roll. If the turn does not help, it steers at the next try, as before.
+19. **A way out of a narrow place that is shorter than 15 cm, or only a turn, is driven as well.** Such a way is a path of its own for Nav2 when the planner knows none (`plan_from_behind`). Its end is mostly nearer than the 15 cm at which the controller calls a goal reached. So the robot counted as having come there, did not move, and was asked the same up to 40 times. A turn on the spot was a path of one point, and nobody asked `door_path` about it at all. Now it goes to the end of that way in any case (`DoorPath.only_out`). Once it is there, that path no longer holds, and everything is planned from the beginning (`over` on `/homemy/door_path/plan`): if there is no way then, the order hears that at once instead of 41 s later.
 
 The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its own way.
 
@@ -68,6 +69,7 @@ The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its 
 - The 100 invented homes, calculated with points 1 to 14 (GitHub, 191d9543): 597 of 598 drives arrive, without a touch, 593 with a1293d5b.
 - Each case is held by a test.
 - How much of this helps in whole homes only the eighth round can tell. The change of the night before looked good on the test rig as well.
+- Standing at the end of a path that is none (recordings of round 8, 42 drives): 87 times for more than five questions in a row, 48 minutes together. 14 of them, 41 s each, were ways out that were never driven. Another 18 were doors in which something stood: there it waits on purpose. In possible orders that failed it cost 484 s, in 6 of 49 of them.
 
 ## Rejected
 

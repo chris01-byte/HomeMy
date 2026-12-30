@@ -2380,6 +2380,7 @@ class DoorPath:
         self.lost = False                               # it was not at the end of them, and now they are not free, or the robot is beside them
         self.turns_at: Optional[int] = None             # the pose on that way where this piece ends, and it turns on the spot next
         self.outwards: Optional[np.ndarray] = None      # that way, if it only leads out of here, to a place where it can turn round ...
+        self.only_out = False                           # ... and nobody knows how to go on from there: so it goes there in any case
         self.outside = False                            # ... it has just come there: whoever plans is asked for the way from there ...
         self.left_from: List[tuple] = []                # ... and from these places it has left like that on this drive
         self.none_from: Optional[tuple] = None          # (x, y, yaw) from which it has found no such way, and for how many answers it does not search again
@@ -3354,9 +3355,10 @@ class DoorPath:
         free[known] = self.floor.free[tuple(i[known].T)]
         return free
 
-    def leave_here(self, found: Ahead, robot) -> np.ndarray:
-        """The first piece of that way."""
+    def leave_here(self, found: Ahead, robot, only: bool = False) -> np.ndarray:
+        """The first piece of that way. only: from its end no way is known either."""
 
+        self.only_out = only
         self.left_from.append(tuple(map(float, robot[:2])))
         self.way = self.outwards = found.way
         self.way_at, self.way_keeps, self.since_new, self.still, self.waiting, self.was_on = 0, found.keeps, 0, 0, "", (found.way, found.keeps)
@@ -3784,7 +3786,8 @@ class DoorPath:
         if way is not self.outwards and np.hypot(*(path - way[-1, :2]).T).min() > 0.35:
             return None
         things = Things(seen, self.limits.hands)
-        if things.good(poses_on(path, robot, AHEAD)[0], np.full((1, len(things.starts)), KEEPS + AS_BEFORE)).all() and self._meets_square(
+        if not (way is self.outwards and self.only_out) and things.good(
+                poses_on(path, robot, AHEAD)[0], np.full((1, len(things.starts)), KEEPS + AS_BEFORE)).all() and self._meets_square(
                 poses_on(path, robot, REACH)[0], robot):
             return None                                 # what stood beside the path has gone, or the robot is past it
         if self.feels and not self._meets_square(way[at:], robot):

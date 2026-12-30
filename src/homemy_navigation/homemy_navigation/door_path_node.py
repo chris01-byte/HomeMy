@@ -648,7 +648,7 @@ class DoorPathNode(Node):
             self.get_logger().info(f"Stands there and gets neither on nor back{' (the L2 bars its way)' if barred else ''}: {self.way_back.why}.",
                                    throttle_duration_sec=10.0)
         if out is not None:
-            result = self.doors.leave_here(out, robot)
+            result = self.doors.leave_here(out, robot, self.only_out is not None and math.dist(planned[-1], self.only_out) <= 0.02)
             self.get_logger().info(f"Neither on nor back: first {float(np.hypot(*np.diff(out.way[:, :2], axis=0).T).sum()):.1f} m to a place where it can "
                                    f"turn round, with {100 * self.doors.way_room(robot):.1f} cm beside it.")
         elif back is None and self.doors.last is None:
@@ -673,6 +673,10 @@ class DoorPathNode(Node):
             self.plan, self.anew_at = "anew", None
         if back is None and self.way_back.stands_by:
             back = standing(robot, original)
+        leads_out = self.only_out is not None and math.dist(planned[-1], self.only_out) <= 0.02
+        if back is None and leads_out and not (self.doors.way is not None and self.doors.way is self.doors.outwards) and (
+                math.dist(planned[-1], robot[:2]) < self.beyond):
+            self.plan = "over"                                      # that path only led out of there, and the robot has come out
         going = self.way_back.going and self.way_back.turn_to is None
         self.holds = self.doors.margin(going), self.on_map, going and self.way_back.steered, self.get_clock().now()
         ahead = [dict(x=round(p.door.x, 2), y=round(p.door.y, 2), width_m=round((p.seen or p.door).width, 2),
@@ -689,7 +693,9 @@ class DoorPathNode(Node):
         goal = original.poses[-1].pose
         q = goal.orientation
         goal = goal.position.x, goal.position.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
-        if back is None and not self.doors.inside and self._stays_at(goal, math.dist(robot[:2], goal[:2])):
+        # The next place where it can turn round is mostly nearer than 15 cm. It counted as having come there, and did not move (whole software, 14 times
+        # for 41 s each in round 8 of the counter-check, 2026-12-30).
+        if back is None and not self.doors.inside and not leads_out and self._stays_at(goal, math.dist(robot[:2], goal[:2])):
             back = standing((*robot[:2], goal[2]), original)
         return back or (original if result is self.doors.path else as_path(result, original)), ahead
 
@@ -917,9 +923,13 @@ class DoorPathNode(Node):
             # No way at all, and it stands where it cannot even turn round. In a gap beside a chest it had found out that the door behind it is shut, and
             # stayed there, 5 degrees askew: for the next order as well (home w5_4, whole software, 2026-12-30). So first out of there.
             self.get_logger().info("No way to there. It stands in a narrow place, and first goes out of it.")
-            self.leaves_on, self.only_out = out, tuple(map(float, out.way[-1, :2]))
+            way, (x, y, yaw) = out.way, out.way[-1]
+            if len(way) < 4 or float(np.hypot(*np.diff(way[:, :2], axis=0).T).sum()) < 0.03:
+                # It only turns. That is no path for anybody: nobody asked here for the turn, and it stood there (home w1_6, 2026-12-30).
+                way = np.array([(x + far * math.cos(yaw), y + far * math.sin(yaw), yaw) for far in (0.0, 0.01, 0.02, 0.03)])
+            self.leaves_on, self.only_out = out, tuple(map(float, way[-1, :2]))
             result.path = Path(header=Header(frame_id=request.goal.header.frame_id, stamp=self.get_clock().now().to_msg()),
-                               poses=[self._stamped(request.goal.header.frame_id, pose) for pose in out.way])
+                               poses=[self._stamped(request.goal.header.frame_id, pose) for pose in way])
             result.error_code = ComputePathToPose.Result.NONE
             goal_handle.succeed()
             return result

@@ -34,6 +34,10 @@
                         <Sequence name="ValidAndWideEnough">
                           <IsPathValid path="{path}" server_timeout="2000"/>
                           <PlannerSelector selected_planner="{plan}" default_planner="keep" topic_name="/homemy/door_path/plan"/>
+                          <!-- The path only led out of a narrow place (FromBehind), and the robot has come to its end. It stood there, asked the
+                               same up to 40 times, and had arrived each time, for 41 s and up to three times in a row (whole software, 14 times
+                               in round 8 of the counter-check, 2026-12-30). So everything from the beginning, or there is no way. -->
+                          <ScriptCondition code="plan != 'over'"/>
                           <Fallback name="WideEnoughOrAnother">
                             <!-- The path of GridBased may end 30 cm beside the goal, because something lay on the goal for a moment. It stayed
                                  valid, and the robot stood at its end for 20 s although the goal was free again (whole software, 2026-12-28).

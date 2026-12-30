@@ -149,8 +149,9 @@ def test_when_the_path_is_tight_the_planner_is_asked_for_another_one():
 
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
     [wide] = [e for e in tree.iter("Sequence") if e.get("name") == "ValidAndWideEnough"]
-    valid, word, either = list(wide)
-    assert (valid.tag, word.tag, either.tag) == ("IsPathValid", "PlannerSelector", "Fallback")
+    valid, word, over, either = list(wide)
+    assert (valid.tag, word.tag, over.tag, either.tag) == ("IsPathValid", "PlannerSelector", "ScriptCondition", "Fallback")
+    assert over.get("code") == f"{word.get('selected_planner')[1:-1]} != 'over'" and 'self.plan = "over"' in DOOR_NODE
     assert f'"{word.get("topic_name")}"' in DOOR_NODE and 'self.plan = "anew"' in DOOR_NODE and word.get("default_planner") == "keep"
     enough, another, still = list(either)
     assert enough.get("code").split(" && ")[0] == f"{word.get('selected_planner')[1:-1]} != 'anew'" and still.tag == "AlwaysSuccess"
@@ -198,7 +199,7 @@ def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
     [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, OVER, BACK = ((?:\"\w+\", ){4}\"\w+\")", DOOR_NODE, re.MULTILINE)
     usual, _, *between = ast.literal_eval(names)
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
-    [condition, _], [valid], [new_goal] = (list(tree.iter(tag)) for tag in ("ScriptCondition", "IsPathValid", "GlobalUpdatedGoal"))
+    [condition, *_], [valid], [new_goal] = (list(tree.iter(tag)) for tag in ("ScriptCondition", "IsPathValid", "GlobalUpdatedGoal"))
     assert condition.get("code").split(" || ") == [f"controller == '{name}'" for name in (*between, "Aim")]
     [either] = [e for e in tree.iter("Fallback") if condition in list(e)]
     [keep], [wide] = list(tree.iter("ReactiveSequence")), [e for e in tree.iter("Sequence") if valid in list(e)]

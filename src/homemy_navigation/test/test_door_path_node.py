@@ -1084,9 +1084,38 @@ def test_without_any_way_it_does_not_stay_in_a_narrow_place(node, monkeypatch):
     assert (end.x, end.y) == pytest.approx(out.way[-1, :2]) and end.x > 2.15                           # through the door, where there is room
     ask(node, path)
     assert node.doors.way is out.way and node.doors.given_up and node.goal == (-3.0, 0.0)              # it is still on the way to the same goal
+    assert node.plan == "keep"
+    stand(node, end.x - 0.10, end.y)                                        # it has come out of there
+    node.scan = scan(node, end.x - 0.10, end.y, 0.345)
+    node.doors.way = None
+    ask(node, path)
+    assert node.plan == "over"
     node.doors.left_from *= 2
     there(1.80)
     assert no_way_from_here(node, planner) == (False, ComputePathToPose.Result.NO_VALID_PATH)          # twice, not for ever
+
+
+def test_a_way_out_that_only_turns_is_driven_as_well(node, monkeypatch):
+    """It was a path of one point. Nobody asked ``door_path`` for more, and the robot stood there for 41 s, three times (home w1_6, round 8, 2026-12-30)."""
+
+    clock, y = [100.0], DOOR_Y + OFF
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map = grid(0.35)
+    stand(node, 0.8, y)
+    node.scan = scan(node, 0.8, y, 0.345)
+    ask(node, planned())
+    turn = np.column_stack([np.full(12, 0.8), np.full(12, y), np.linspace(0.0, 1.1, 12)])
+    monkeypatch.setattr(node.doors, "way_out_of_here", lambda *what: door_path.Ahead(turn, 0.042))
+    node.goal, node.no_way_since, node.no_way_at = (-3.0, 0.0), 90.0, 99.0
+    goal = Goal(Path())
+    goal.request = ComputePathToPose.Goal(planner_id="Centred")
+    goal.request.goal.header.frame_id, goal.request.goal.pose.position.x = "map", -3.0
+    path = asyncio.run(node._plan_from_behind(goal)).path
+    assert goal.done and len(path.poses) > 2
+    for _ in range(2):                                                      # and it goes on with that until it looks there
+        told, _ = ask(node, path)
+        a, b = told.poses[0].pose.position, told.poses[-1].pose.position
+        assert node.plan == "keep" and math.atan2(b.y - a.y, b.x - a.x) == pytest.approx(1.1, abs=0.02) and math.dist((a.x, a.y), (b.x, b.y)) > 0.25
 
 
 def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch):
