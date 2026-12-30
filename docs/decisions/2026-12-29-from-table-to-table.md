@@ -6,7 +6,7 @@ Related: [carrying pose](2026-12-29-carrying-pose.md), [table approach](../../co
 
 ## Why
 
-The owner asked on 2026-12-29 for a robot that fetches something in one room and brings it to another, and wants to see in simulation how it drives with something in the hand before he builds anything. Until then the mission manager knew two orders, to a room and to a table. The arm session has built the other half: a program of the arm that grips, puts down, and takes the pose for driving on request.
+The owner asked on 2026-12-29 for a robot that fetches something in one room and brings it to another, and wants to see in simulation how it drives with something in the hand before anything is built. Until then the mission manager knew two orders, to a room and to a table. The arm session has built the other half: a program of the arm that grips, puts down, and takes the pose for driving on request.
 
 ## Decision
 

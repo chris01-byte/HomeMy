@@ -19,7 +19,7 @@ Of the 17 places in that round where the robot had less than 2.5 cm beside it, 1
 Not selected:
 
 - **The map alone.** It misses 8 of the 81 doors, those with a cupboard right beside them, and among them two of 0.65 m, which need the smaller margin.
-- **To leave it as it was and ask the owner for 1 cm between furniture.** He is asked that anyway once it is known how far edges stand out that the LiDAR does not see. Until then the software does what has been allowed.
+- **To leave it as it was and ask the owner for 1 cm between furniture.** That question waits for the real robot ([decision](2026-12-30-general-rules-then-the-real-robot.md)). Until then the software does what has been allowed.
 
 ## Evidence
 

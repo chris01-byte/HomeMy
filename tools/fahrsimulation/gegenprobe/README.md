@@ -66,6 +66,13 @@ Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der de
 Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
 Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fremden Wohnungen gelesen war.
 
+## Strich unter Satz A
+
+Am 30.12.2026 hat der Projektinhaber entschieden: keine Sonderregeln für einzelne Dinge oder Wohnungen, „das würde ja ins Endlose laufen“. Die Software
+soll allgemein taugen und dann in die Praxis. Deshalb ist Durchgang 12 (867fb86b) der letzte durch Satz A. Danach fährt Satz B einmal, mit der Software
+von vor der Gegenprobe und mit dieser. Geändert wird bis dahin nur noch, was eine Berührung verhindert oder ein klarer Fehler ist. Was zurückgestellt
+ist, steht in `docs/decisions/2026-12-30-general-rules-then-the-real-robot.md`. Der Maßstab oben bleibt, wie er war.
+
 ## Ergebnisse
 
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
