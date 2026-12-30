@@ -379,6 +379,16 @@ def test_stands_further_away_from_an_open_door_beside_the_arm(arm, side, door, i
         assert world.approach.tries == 0 and last_turn(way) > 0.68 and abs(math.degrees(world.at[2])) < 2
 
 
+@pytest.mark.parametrize("arm, side", [("rechts", 1), ("links", -1)])
+@pytest.mark.parametrize("door, aside", [(0.40, 0.0), (0.30, 0.07), (0.25, 0.12), (0.13, 0.15)])
+def test_stands_even_further_away_from_it_to_put_something_down(arm, side, door, aside):
+    """The arm has to look past what it holds. With 35 cm beside its shoulder it often found no place, with 40 cm always (arm session, 2026-12-30)."""
+    world = World(-1.2, side * SHOULDER + 0.05, 5, arm=arm, rule=rule_to_put_down, puts_down=True)
+    world.approach.space = Stands(*((-side * door, None) if side < 0 else (None, -side * door)))
+    assert world.run(90) == "stands at the table" and -world.at[0] == pytest.approx(0.42, abs=0.02), world.approach.history
+    assert world.approach.more_out == pytest.approx(aside, abs=0.011) and side * world.at[1] - SHOULDER == pytest.approx(aside, abs=0.05)
+
+
 @pytest.mark.parametrize("x, y, yaw, seed", [(-1.12, 0.16, 15, 3), (-1.12, -0.13, -10, 5), (-1.12, 0.16, 0, 4)])
 def test_sets_off_only_when_it_has_stopped_turning(x, y, yaw, seed):
     """In the whole software the wheels follow 0.3 s later than here. It came past square while it still turned and set off: 5 to 7

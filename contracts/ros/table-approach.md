@@ -35,7 +35,7 @@ Goal of `/table_approach`:
 
 Goal of `/table_leave`: `max_undocking_time` is kept. While somebody stands behind the robot it waits, so give it 60 s or more; the default is 30 s.
 
-**Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 15 cm further away from it, as far as there are 36 cm beside its centre on the other side. The object then lies up to 20 cm outward.
+**Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, or 68 cm to put something down, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 15 cm further away from it, as far as there are 36 cm beside its centre on the other side. The object then lies up to 20 cm outward.
 
 **To put something down** the robot stands 0.42 m from every edge, 0.39 to 0.44 m, before surfaces from 0.60 to 0.92 m (agreed with the arm session on 2026-12-29, its `standplatz.abstellen`): what the arm carries reaches 0.30 m ahead of the robot's middle, and the arm has to lift it in front of the edge. The place is a wish. However deep behind the edge it lies, the robot stands in front of it, and the arm decides whether a free place near it will do (`umkreis` in its order). It has to be the arm's own rule: without the arm's package, or with one that is too old for this, such a goal is refused with 902.
 

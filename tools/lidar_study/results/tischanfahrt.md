@@ -162,7 +162,9 @@ HomeMY meldete die Kante dort, wo seine Mittellinie sie trifft. Ein Boden in ein
 
 **Vor offenen Schränken** verdeckt die volle Hand manchmal den ganzen Boden, wenn HomeMY dort steht. Dann sagt er dem Arm nichts, und der Arm bleibt stehen.
 
-**Wie viel Platz braucht der Arm?** Gerechnet mit `abstellen.py` der Arm-Sitzung, dazu Wände neben ihm: 30 bis 35 cm neben der Schulter wie beim Greifen, aber nur 10 cm nach hinten. Aus 42 cm stellt er überall 5 bis 14 cm hinter der Kante ab, von 20 cm außen bis 10 cm innen neben der Schulter. Deshalb rückt HomeMY auch zum Abstellen bis zu 15 cm von einer offenen Tür ab.
+**Wie viel Platz braucht der Arm?** Aus 42 cm stellt er überall 5 bis 14 cm hinter der Kante ab, von 20 cm außen bis 10 cm innen neben der Schulter (gerechnet mit `abstellen.py` der Arm-Sitzung). Neben einer Wand braucht er dafür 40 cm neben der Schulter und 10 cm nach hinten, oder 35 und 30 cm. Er muss am Gegenstand in seiner Hand vorbei hinsehen, das ist enger als der Weg allein (Arm-Sitzung, 30.12.2026).
+
+Deshalb rückt HomeMY zum Abstellen schon ab, wenn weniger als 42 cm neben der Schulter frei sind, beim Greifen erst unter 37 cm. An 40 Wänden, 13 bis 43 cm neben dem Platz, bleiben so in 26 Fällen mindestens 40 cm, vorher in 7. Nach dem Maß der Arm-Sitzung reicht es wie vorher in 34 Fällen, jetzt mit mehr Reserve. Steht die Wand näher als 17 cm am Platz, reicht es nicht: Weiter als 15 cm rückt er nicht ab, denn dann käme der Arm nicht mehr hin.
 
 ## Jemand tritt neben ihn
 

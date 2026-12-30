@@ -39,6 +39,9 @@ OUTWARD = 0.05                  # m, middle of the grasp region beside the shoul
 # all of 57 grasps beside a door worked, 15 cm outward 52 of 58, and further out the arm often does not reach (arm repository,
 # contracts/flaeche.md, d613528). On its other side the robot itself needs so much beside its centre.
 FURTHER_OUT, ROOM, INWARD = 0.15, 0.35 + 0.02, 0.36
+# To put something down it has to look past what it holds, from the side. On full surfaces beside a wall it found a place in 21 of 21 calculated
+# cases with 40 cm beside its shoulder, with 35 cm in 18 of 23, with 30 cm in 1 of 8 (arm repository, contracts/auftrag.md, d70ad26).
+ROOM_TO_PUT_DOWN = 0.40 + 0.02
 GLANCE = 12                     # clouds that are enough to see such a thing. All of them took 0.3 s, and it rolled 5 cm too far meanwhile
 
 
@@ -423,7 +426,7 @@ class TableApproach:
         place = *on_the_edge(direction, distance - self.limits.stand, along), direction
         (left, _), (right, _) = self.space.look(place, self.limits.stand, GLANCE).beside_it()
         outer, inner = (left, right) if self.side > 0 else (right, left)
-        self.more_out = max(0.0, min(SHOULDER + ROOM - outer, FURTHER_OUT, inner - INWARD))
+        self.more_out = max(0.0, min(SHOULDER + (ROOM_TO_PUT_DOWN if self.puts_down else ROOM) - outer, FURTHER_OUT, inner - INWARD))
         if abs(self.more_out - before) < 0.02:
             self.more_out = before
         return self.more_out != before

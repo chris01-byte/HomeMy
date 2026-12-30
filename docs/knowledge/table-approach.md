@@ -32,7 +32,7 @@ At a table of 0.75 m:
 
 The base and the lower bell may pass under the table top. The tower decides the distance.
 
-**To put something down** it is always 0.42 m, at surfaces from 0.60 to 0.92 m, and 0.39 to 0.44 m will do (arm repository, `standplatz.abstellen`, 2026-12-29). What the arm carries from room to room stands ahead of the robot, its front 0.30 m from the robot's middle, and the arm has to lift it in front of the edge. From there it puts it down 5 to 14 cm behind the edge of a table of 0.75 m, from 20 cm outward to 10 cm inward of its shoulder. It needs 30 to 35 cm of room outward of the shoulder, like a grasp, but only 10 cm behind it (calculated with its `abstellen.py`, 2026-12-29).
+**To put something down** it is always 0.42 m, at surfaces from 0.60 to 0.92 m, and 0.39 to 0.44 m will do (arm repository, `standplatz.abstellen`, 2026-12-29). What the arm carries from room to room stands ahead of the robot, its front 0.30 m from the robot's middle, and the arm has to lift it in front of the edge. From there it puts it down 5 to 14 cm behind the edge of a table of 0.75 m, from 20 cm outward to 10 cm inward of its shoulder. It needs 40 cm of room outward of the shoulder, more than for a grasp, because it has to look past what it holds, but only 10 cm behind it; 35 cm will do if the L2 has seen 30 cm behind the shoulder (arm repository, `contracts/auftrag.md`, 2026-12-30). So the robot moves away from a wall or an open door for that already when 42 cm beside the shoulder are not free, by 15 cm at most.
 
 ## Measuring the edge
 
