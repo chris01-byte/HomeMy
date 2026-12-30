@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Limits, Spot, WayBack, carried, clearance, doors_on, follow, join, jut_points, juts,
+from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Limits, Passage, Spot, WayBack, carried, clearance, doors_on, follow, join, jut_points, juts,
                                          measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, to_the_side,
                                          turns_there, where_handles_are)
 from homemy_navigation.way_off import UP_THERE, Room, towards
@@ -1013,6 +1013,16 @@ def test_what_stands_in_the_way_is_no_handle():
     assert juts(door, np.array([(WALL_X + 1.2, 1.33), (WALL_X + 0.6, 1.40), (WALL_X, 1.33)]), Limits()) == {}      # far, wide, a post
     [(where, jut)] = juts(door, np.array([(WALL_X - 0.6, 0.70), (WALL_X - 0.7, 0.72)]), Limits()).items()
     assert where == (-1, -1) and jut.tip == pytest.approx(0.28) and (jut.begin, jut.end) == pytest.approx((0.6, 0.7))
+
+
+def test_the_edge_of_a_table_beside_the_line_counts_however_long_it_is():
+    """The small LiDAR sees only the legs, and for the line through this door nobody else looks at the edge. Left out as furniture from 45 cm on, a
+    hand with a mug touched a coffee table (calculated drive, home 1, 2026-12-30)."""
+
+    door, edge = Door(WALL_X, 1.0, 0.0, 0.80, True), np.array([(WALL_X + x, 1.0 - 0.31) for x in np.arange(0.30, 0.95, 0.02)])
+    out = {key: replace(jut, views=Limits().views) for key, jut in juts(door, edge, Limits()).items()}
+    [(where, jut)] = Passage(door, out=out).beside(Limits()).items()
+    assert where == (1, -1) and jut.tip == pytest.approx(0.31) and jut.end - jut.begin > 0.60
 
 
 # --- back on its own way -----------------------------------------------------------------------------------------

@@ -31,11 +31,9 @@ And one thing that had been taken for given: "points in the air". In home w4_3 t
 3. **A door that lies behind it need not be measured afresh.** After 5 s the localization is good enough. Between the posts it is not.
 4. **After going back twice in vain it looks for another way out** before it tries that again. And when it stands for good it says why, every 10 s.
 5. **Its own lines are no things** (`DoorPath._without_lines`). After it has given a place up, a way begins at least 32 cm from the line, and on this side of it. "Too close to something" needs a wall of the map, or four points of a sensor, within 26 cm: a single point in the air was enough before. A new order gets its full 20 s.
-6. **What is longer than 45 cm is no handle** (`Passage.beside`). A line past a handle keeps 4 cm, for the leaf is behind it. Beside furniture the true outline looks for the way with the most room, as everywhere else.
+6. **The planner leaves out single cells** (`denoise_layer` in `nav2_with_l2.yaml`, Nav2's own filter). A cell of the global costmap without any occupied neighbour does not count. Groups of two stay: 18 of 18 belonged to real things in w4_3, 55 of 63 in w1_6. Only for whoever plans a way. The motion gate, the stop zones of the L2 and the door rule work with the sensors themselves, as before.
 
-7. **The planner leaves out single cells** (`denoise_layer` in `nav2_with_l2.yaml`, Nav2's own filter). A cell of the global costmap without any occupied neighbour does not count. Groups of two stay: 18 of 18 belonged to real things in w4_3, 55 of 63 in w1_6. Only for whoever plans a way. The motion gate, the stop zones of the L2 and the door rule work with the sensors themselves, as before.
-
-8. **It leaves a narrow place alone only for an easy way** (`another_way.EASY`). [Until now](2026-12-29-another-way-round.md) any way round that was at most 3 m longer would do, also one through the next narrow place. Now the way round needs 72 cm on the map everywhere. If the place is narrower than 66 cm, or the robot was stuck in it twice, any way will do, as before.
+7. **It leaves a narrow place alone only for an easy way** (`another_way.EASY`). [Until now](2026-12-29-another-way-round.md) any way round that was at most 3 m longer would do, also one through the next narrow place. Now the way round needs 72 cm on the map everywhere. If the place is narrower than 66 cm, or the robot was stuck in it twice, any way will do, as before.
 
 The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its own way.
 
@@ -45,11 +43,15 @@ The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its 
 - Whole software with a stop zone 1.5 cm wider than it is, so that it is held beside that table: arrived in 70 s after three times back.
 - Home w4_3, from the hall to the nursery, whole software: before, "no free way" from 60 to 142 s and the order failed after 305 s on GitHub; on the test rig the same. With the filter the passage stays open, and it arrived in 138 s after 6.9 m.
 - Orders that are possible with 3 cm, rounds 5 and 6: 7 of 36 arrived in which the robot had left a narrow place alone, 505 of 551 of the others. Many of the first are hard in any case. But the logs show the same door left alone up to 9 times in one order, to and fro.
-- Handles in the logs of four rounds: 6834 of 7388 reports are shorter than 30 cm, 279 are 30 to 39 cm long, 275 longer. Each case is held by a test.
+- Each case is held by a test.
 - How much of this helps in whole homes only the eighth round can tell. The change of the night before looked good on the test rig as well.
+
+## Rejected
+
+- **"What is longer than 45 cm is no handle."** In home w3_3 the edge of a table counted as one. A line past a handle keeps 4 cm, so the robot left a way with 8 cm for one close to the table, with half a metre free on the other side. Left out of the handles, nobody looked at the edge any more: for the line through a door the true outline trusts the door rule. In an invented home a hand with a mug touched a coffee table (calculated drive, home 1). It was in daf4fc9f for a quarter of an hour, and no result of that commit counts.
 
 ## Risks and Rollback
 
 - Somebody who stands in front of the robot for more than 4 s, within 5 cm, makes it go back up to 30 cm. It does that slowly, on the way that it has just come, and not when the L2 sees something there.
 - Something so thin that it marks one cell only, seen from far away, does not turn a way aside at first. From nearer it marks more, and the door rule sees its points in any case.
-- Way back, each on its own: without `denoise_layer` in the list of plugins; `BARRED_FOR = 1e9` and `IN_VAIN = 1e9` in `door_path_node.py`; `NO_HANDLE = 1e9` and `SEES_IT_BY = 1e9` in `door_path.py`; `EASY = ROOM` in `another_way.py`.
+- Way back, each on its own: without `denoise_layer` in the list of plugins; `BARRED_FOR = 1e9` and `IN_VAIN = 1e9` in `door_path_node.py`; `SEES_IT_BY = 1e9` in `door_path.py`; `EASY = ROOM` in `another_way.py`.

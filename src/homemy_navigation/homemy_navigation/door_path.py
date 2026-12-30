@@ -731,11 +731,7 @@ def juts(door: Door, points: np.ndarray, limits: Limits, scan: np.ndarray = np.e
             nearest = float(np.sort(tip[those])[int(those.sum() >= 8)])
             # Behind a surface less than 0.22 m from the axis the robot does not fit anyway: that is a wall seen from beside the door.
             if wide and nearest + 0.025 < leaf < nearest + 0.09 or not wide and leaf > 0.22 and nearest > min(limits.half_width, leaf) - limits.deepest:
-                along = np.sort(away[those])
-                if along[-1] - along[0] > NO_HANDLE and len(gaps := np.flatnonzero(np.diff(along) > APART)) and gaps[0] > 0:
-                    along = along[:gaps[0] + 1]
-                    nearest = float(np.sort(tip[those & (away <= along[-1])])[int(len(along) >= 8)])
-                found[direction, side] = Jut(nearest, float(along[0]), float(along[-1]))
+                found[direction, side] = Jut(nearest, float(away[those].min()), float(away[those].max()))
     return found
 
 
@@ -774,8 +770,6 @@ EYE = 0.0694             # m ahead of the axle: there the small LiDAR is (geomet
 LEAF_THICK = 0.04        # m
 LEAF_LONGER = 0.06       # m: so much longer than the way beside it is wide is a leaf
 WHOLE = 0.11             # m: a jut shorter than that is only a piece of a handle. They are 11 to 14 cm long
-NO_HANDLE = 0.45         # m: and one longer than that is furniture. With the edge of a leaf that is not quite open handles seemed up to 39 cm long
-APART = 0.10             # m: with such a gap behind it a handle is not one thing with the furniture further on
 
 
 def where_a_leaf_ends(end: float, longest: float, along: np.ndarray, across: np.ndarray, bent: float, off: float, eye: np.ndarray) -> float:
@@ -1523,12 +1517,10 @@ class Passage:
         return self.seen.width if self.seen is not None else self.door.width + self.cell
 
     def beside(self, limits: Limits) -> dict:
-        """The juts that were seen often enough. Not furniture: that is the business of the true outline (true_shape.py), which looks for the way with room.
+        """The juts that were seen often enough. The edge of a table is one as well, however long it is: for the line through this door nobody else
+        looks at what only the L2 sees. Left out from 45 cm on, a hand with a mug touched a coffee table (calculated drive, home 1, 2026-12-30)."""
 
-        The edge of a table behind a passage, 70 cm long, counted as a handle. A line past a handle keeps 4 cm, and so the robot left a way with 8 cm for one
-        that led it to 3 cm from the table, with half a metre free on the other side (home w3_3, whole software, GitHub, 2026-12-30)."""
-
-        return {key: jut for key, jut in self.out.items() if jut.views >= limits.views and jut.end - jut.begin <= NO_HANDLE}
+        return {key: jut for key, jut in self.out.items() if jut.views >= limits.views}
 
     def passes(self) -> dict:
         """Those that the last path goes past."""
