@@ -2171,6 +2171,8 @@ class DoorPath:
         self.came: Optional[np.ndarray] = None          # poses of the way that it has just come and may go back on (WayBack.behind)
         self.run_up = 0.0                               # so far back on that a way begins that leads on, m; until it has gone there it stands
         self.shut: List[tuple] = []                     # ((x, y), (x, y)) across the narrow places that it leaves alone in this drive
+        self.by_choice: List[tuple] = []                # those of them where it would get through: the way round is only a little longer
+        self.needed: List[tuple] = []                   # and those where in the end no other way led to this goal: it does not leave them alone again
         self.floor: Optional[Floor] = None              # where the map shows free floor; without it every way is the only one
         self.edges = np.empty((0, 2))                   # what the L2 sees near the robot a little in front of what the scan shows (look_near)
         self.near_views: List[np.ndarray] = []          # the same in the last three clouds: only what two of them show counts
@@ -2219,6 +2221,8 @@ class DoorPath:
             # The same path once more, and the robot is back at its beginning, driven there by hand: all doors lie ahead again.
             if robot is None or not any(p.passed for p in self.passages) or math.dist(robot[:2], path[0]) > 0.30:
                 return
+        if self.planned is None or math.dist(self.planned[-1], path[-1]) > 0.5:
+            self.needed = []                            # to another goal another way may do
         known, self.planned, self.path, self.last, self.passages = self.passages, path, path, None, []
         for k in known:
             if k.seen is not None:
@@ -3580,16 +3584,34 @@ class DoorPath:
         if along > -SHUT_FROM and abs(across) < p.seen.width:
             return False
         line = tuple(tuple(map(float, p.seen.world(0.0, side * (p.seen.width / 2 + 0.05)))) for side in (1, -1))
-        if any(math.dist(line[0], a) + math.dist(line[1], b) < 0.6 for a, b in self.shut):
+        if self._is_among(line, self.shut):
             return False
         if p.detour is None:
             length = lambda closed: length_of_the_way(self.floor, robot[:2], self.path[-1], closed)         # noqa: E731
             p.detour = math.inf if self.floor is None else length([*self.shut, line]) - min(length(self.shut), 1e6)
-        if not p.detour < (math.inf if p.seen.width < self.limits.no_door or p.tried > 1 else self.limits.roundabout):
+        chooses = p.seen.width >= self.limits.no_door and p.tried <= 1
+        if not p.detour < (self.limits.roundabout if chooses else math.inf) or chooses and self._is_among(line, self.needed):
             return False
         self.shut.append(line)
+        if chooses:
+            self.by_choice.append(line)
         self.width_left = p.seen.width
         return True
+
+    @staticmethod
+    def _is_among(line: tuple, others: List[tuple]) -> bool:
+        return any(math.dist(line[0], a) + math.dist(line[1], b) < 0.6 or math.dist(line[0], b) + math.dist(line[1], a) < 0.6 for a, b in others)
+
+    def opens_again(self) -> None:
+        """No way leads to the goal without the narrow places that it has left alone, or the drive is over: first those are open again that it only
+        did not choose, and this time it goes through them. If still nobody finds a way, all of them.
+
+        It left a door of 74 cm alone. The way round was barred by something else, and so all was open again, and it left that door alone once more:
+        to and fro for 20 minutes, four orders long (home w4_4, whole software, 2026-12-30)."""
+
+        self.shut, self.needed, self.by_choice = [line for line in self.shut if line not in self.by_choice] if self.by_choice else [], [
+            *self.needed, *self.by_choice], []
+
 
     def plan_anew(self, robot, seen: np.ndarray, now: float) -> bool:
         """Something stands so near the path that the robot would stop beside it. The planner may know a better way.

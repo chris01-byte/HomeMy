@@ -271,6 +271,7 @@ class DoorPathNode(Node):
         self.create_timer(2.0, self._tell_the_costmap, clock=steady)
         # Narrow places that it leaves alone in this drive, in pairs of points; the localization_manager tells them the costmap (gone.py).
         self.shut_pub, self.anew_at = self.create_publisher(PolygonStamped, "/homemy/door_path/shut", LATCHED), None
+        self.opened_at = -math.inf                      # when the last of them were opened again
         self.create_timer(1.0, self._open_again, clock=steady)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
@@ -367,9 +368,10 @@ class DoorPathNode(Node):
     def _open_again(self) -> None:
         """The drive is over, or the planner knows no way without the narrow places that it left alone: then nobody asks here any more."""
 
-        doors = self.doors
-        if doors is not None and doors.shut and (self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > OPEN_AGAIN):
-            doors.shut, self.anew_at = [], None
+        doors, asked = self.doors, max(self.way_back.asked_at or -math.inf, self.opened_at)
+        if doors is not None and doors.shut and self._seconds() - asked > OPEN_AGAIN:
+            doors.opens_again()
+            self.anew_at, self.opened_at = None, self._seconds()
             self._tell_shut()
 
     def _on_ready(self, message: Bool) -> None:

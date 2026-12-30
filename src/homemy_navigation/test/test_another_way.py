@@ -94,6 +94,28 @@ def test_a_short_way_round_it_takes_at_once():
     assert doors.leaves_alone(robot) and 2.0 < doors.passages[0].detour < 4.0
 
 
+def test_if_no_other_way_led_there_after_all_it_goes_through_it_and_does_not_leave_it_alone_again():
+    """A door of 74 cm it left alone, and the way round was barred. Then all was open again, and it left the door alone once more: to and fro for 20
+    minutes, four orders long (home w4_4, whole software, 2026-12-30)."""
+
+    doors, robot = beside_the_table(0.70)
+    doors.limits = replace(doors.limits, roundabout=4.0)
+    assert doors.leaves_alone(robot)
+    barred = (5.0, 1.0), (5.6, 1.0)
+    doors.shut.append(barred)                                               # round the table its outline does not fit (_no_way_there)
+    doors.opens_again()
+    assert doors.shut == [barred] and not doors.leaves_alone(robot)         # so it goes through here after all
+    doors.start_again()
+    doors.start_again()
+    assert doors.leaves_alone(robot)                                        # unless it gets stuck in it twice
+    doors.opens_again()
+    assert doors.shut == []
+    doors.passages[0].tried = 0
+    assert not doors.leaves_alone(robot)
+    doors.set_path(np.vstack([doors.path, (GOAL[0], GOAL[1] + 1.0)]))
+    assert doors.needed == []                                               # to another goal another way may do
+
+
 def test_not_while_it_stands_right_in_front_of_it():
     """Whoever plans the way could not begin there: the closed place is a wall."""
 

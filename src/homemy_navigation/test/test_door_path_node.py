@@ -335,6 +335,7 @@ def test_when_something_stands_beside_the_path_it_asks_the_planner_for_another_o
         told.append(status and status["asks_for_another_path"])
     assert words[1:] == ["anew", "keep", "keep"] * 3 and told == [True, False, None] * 3
     for node.scan.ranges in (nothing, box):                             # it has gone: then it counts from the beginning
+        node.scan.header.stamp = node.get_clock().now().to_msg()
         ask(node, planned())
     assert words[-2:] == ["keep", "anew"]
 
