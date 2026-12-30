@@ -327,6 +327,8 @@ enum MissionText {
             return "die Räder drehen durch, zum Beispiel an einer Teppichkante"
         case "too_close":
             return "steht zu dicht an etwas und weiß nicht, wie er dorthin kam; bitte mit „Von Hand fahren“ ein Stück davon wegfahren"
+        case "too_tight":
+            return "kommt an einer engen Stelle nicht hindurch, auch nach vielen Versuchen; bitte dort etwas zur Seite räumen"
         case "table_leave_failed":
             return "kam nicht vom Tisch weg; steht etwas hinter dem Roboter?"
         case "table_no_edge":

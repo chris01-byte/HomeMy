@@ -21,7 +21,7 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 5. **Straight on where it may not steer** (`DoorPath._straight_on`). Ways of its own began with a bend of up to 4 degrees, only because the search knows places one centimetre apart. Where the L2 allows no bend they now begin exactly straight, up to where it does.
 
 6. **It learns from standing** (`DoorPath.held`). Told to turn or to bend to one side for 4 answers, and it stands as it did although nothing is in front of it: then something holds it to that side, whatever that is. Its next way does not begin with that. The same place, 6 cm and 9 degrees around, counts for 20 answers. Not while it waits for data, and not while somebody stands in front of it.
-7. **Four times at one place, then that place is given up for this goal** (`DoorPath.gives_up`). A line across it closes it for whoever plans, so another way is found, or the order ends with "no free way". For another goal, or 20 s after the drive, it is open again. Before, a pause of 3 s was enough to count from the beginning, and it went back up to 9 times.
+7. **After four times at one place it takes another way, if one leads to its goal, and after ten it gives that place up for this goal** (`DoorPath.goes_round`, `gives_up`; changed in the afternoon, see below). A line across it closes it for whoever plans. If no other way leads there, it tries on. When it has given up, the order ends at once with `too_tight`, and the app asks to clear something out of the way there. For another goal, or 20 s after the drive, the place is open again. Before, a pause of 3 s was enough to count from the beginning.
 
 8. **"No way" is not said from inside a narrow place.** If there is no way to the goal at all for 6 s and the robot stands where it cannot turn round, it first goes to the next open place, and the order ends there. Else it blocks itself for the next order. `plan_from_behind` then answers with the way out alone.
 
@@ -30,7 +30,7 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 10. **Where its wheels spin in a turn it first rolls on** (`DoorPath.tries_otherwise`). At the edge of a mat of 8 mm the casters catch when it turns on the spot. If it does not go back, because it knows no way back or that has not helped, its next way goes 12 cm straight on before it turns. Twice at one place, then a person is asked as before.
 11. **Between the posts "blocked" is no reason to wait for good.** In front of a door somebody may be about to leave it. Between its posts, with a leaf across the line, nobody does: after 10 s it looks for a way out there as well.
 
-The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four instead of three times at one place is a number of this session, taken from the table below.
+The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four and ten times at one place are numbers of this session, taken from the tables below.
 
 ## Evidence
 
@@ -39,6 +39,15 @@ How often the robot had gone back at one place (within 0.8 m) during an order, a
 | times | 0 | 1 | 2 | 3 | 4 | 5 and more |
 | --- | --- | --- | --- | --- | --- | --- |
 | arrived, of the orders that are possible with 3 cm | 454 of 500 | 48 of 64 | 10 of 19 | 10 of 18 | 4 of 12 | 4 of 43 |
+
+**Giving up after the fourth time was wrong,** and it cost more than it brought. In 34 of the 49 failures of round 8 and in 39 of 52 of round 9 the robot had given a place up. Hardly any other way led anywhere, so that ended the order, and mostly the next ones too. Possible orders in which it had gone back four times or more at one place:
+
+| times | 4 | 5 | 6 | 7 | 8 and 9 | 10 and more | together |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| rounds 4 to 6, it tries on | 5 of 9 | 2 of 8 | 1 of 4 | 2 of 9 | 3 of 8 | 0 of 8 | 13 of 46 |
+| rounds 7 to 9 and two more like them, it gives up after the fourth | 4 of 93 | 3 of 29 | 0 of 8 | 2 of 9 | 1 of 14 | 0 of 6 | 10 of 159 |
+
+In home w1_4 a threshold of 6 mm made its wheels spin twice. It went back each time, that counted, and so it gave up a passage with 6.5 cm on each side that it had driven through in every round before. How much the new numbers bring, the next round has to show. In home w6_4, with 31 mm on each side, it got out twice in round 6, after the tenth and the eleventh time: that is luck, not a way.
 
 Whole software, places where robots had stood for good on GitHub:
 
@@ -60,5 +69,5 @@ The line about the dead end shows the limit. In a gap of 70 cm the robot gets in
 
 - If the shorter way really is closed, every such change costs 6 s.
 - The open place may lie further inside a dead end. From there the robot can turn, and comes back through the same narrow place, now straight. If it cannot, it says so after the second time.
-- A place may be given up although a fifth try would have got through: about one order in 150. If it is the only way, the order ends there, and the next order opens it again.
-- Way back, each on its own: `WAITS = 0` in `another_way.py`; `LEAVES_AFTER = 1e9` and `GIVES_UP_AFTER = 1000` in `door_path_node.py`; `HOLDS_AFTER = 1000` in `door_path.py`; `_straight_on` returns its path.
+- Ten times going back and on again take up to four minutes. Whoever waits for the robot sees it try. If it is the only way, the order ends there, and the next order opens it again.
+- Way back, each on its own: `WAITS = 0` in `another_way.py`; `LEAVES_AFTER = 1e9`, `LOOKS_ROUND_AFTER = 1000`, and `GIVES_UP_AFTER = 4` (as before) or `1000` (never) in `door_path_node.py`; `HOLDS_AFTER = 1000` in `door_path.py`; `_straight_on` returns its path.

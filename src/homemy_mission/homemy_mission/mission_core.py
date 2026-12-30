@@ -554,6 +554,7 @@ HINTS = {
     "wheels spin": "Die Räder drehen durch, zum Beispiel an einer Teppichkante.",
     "turns behind": "In der Tür ist kein Platz zum Umdrehen. HomeMY fährt erst hindurch und dreht dahinter.",
     "shorter way": "Auf dem kürzeren Weg steht gerade etwas. HomeMY wartet kurz, ob er wieder frei wird.",
+    "gave up": "HomeMY kommt an einer engen Stelle nicht hindurch, auch nach vielen Versuchen. Räum dort bitte etwas zur Seite.",
     "too close": "HomeMY steht zu dicht an etwas und weiß nicht, auf welchem Weg er dorthin kam. Fahr ihn bitte mit „Von Hand fahren“ ein Stück davon weg.",
 }
 # Errors of nav2_msgs/action/ComputePathToPose: the start or the goal counts as occupied, or no way leads from one to the other.
@@ -607,8 +608,9 @@ PROGRAM_HINT = "Ein Programm antwortet gerade nicht, HomeMY wartet darauf."
 REJECTED_HINT = "Die Navigation nimmt keinen Auftrag an. Versuch es gleich noch einmal; hilft das nicht, starte die Software von HomeMY neu."
 DOOR_PATH_SILENT = "door_path_silent"      # a reason of the motion gate: the program that leads through a narrow door has crashed in the middle of it
 ORDER_LOST_HINT = "HomeMY hat den Auftrag vergessen, weil unterwegs ein Programm abgestürzt ist. Gib ihn bitte noch einmal."
-# The mission ends at once with this result: driving on would only polish the floor, and out of a place too close to a wall only a person helps.
-ENDING = {"wheels spin": "wheels_spin", "too close": "too_close"}
+# The mission ends at once with this result: driving on would only polish the floor, out of a place too close to a wall only a person helps, and what
+# door_path has given up stays closed for this goal however long the mission waits.
+ENDING = {"wheels spin": "wheels_spin", "too close": "too_close", "gave up": "too_tight"}
 
 
 def idle_dict() -> dict:

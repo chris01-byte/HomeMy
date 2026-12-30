@@ -239,7 +239,7 @@ struct MissionProtocolTests {
     @Test
     func textsExplainWhyAMissionEnded() {
         for result in ["app_cancel", "mapping_started", "emergency_stop", "motor_power_lost", "motor_fault", "drive_lost", "localization_lost",
-                       "protection_lost", "arms_lost", "wheels_spin", "too_close", "table_leave_failed", "table_no_edge", "table_blocked", "table_out_of_reach", "table_not_reached",
+                       "protection_lost", "arms_lost", "wheels_spin", "too_close", "too_tight", "table_leave_failed", "table_no_edge", "table_blocked", "table_out_of_reach", "table_not_reached",
                        "table_invalid", "navigation_failed:103", "goal_rejected", "lifecycle_fault", "arm_zugestellt", "arm_silent",
                        "arm_unavailable"] {
             let text = MissionText.result(result)
