@@ -65,7 +65,7 @@ def beurteilen(satz, kennung, art, gefahren, aufnahmen):
     """Alle Aufträge dieser Art, auch die nie gefahrenen, mit dem Urteil von der Stelle aus, an der er wirklich stand."""
     d = json.loads((Path(satz) / f"{kennung}.json").read_text(encoding="utf-8"))
     jetzt, plan = d["jetzt"], d["auftraege"][art]
-    g = Gutachten(jetzt, TRAEGT[art], faeden=1)
+    g = Gutachten(jetzt, TRAEGT[art], faeden=1, hoch=0.03)               # 3 cm ringsum, also auch über und unter den Armen
     alle, hier = [], None
     for nummer, name in enumerate(plan):
         dort = jetzt["rooms"][name]["ziel"]
