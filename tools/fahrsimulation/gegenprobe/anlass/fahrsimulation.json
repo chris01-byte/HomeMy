@@ -1,6 +1,22 @@
 {
- "warum": "Siebter Durchgang, 3 cm: HomeMY befreit sich selbst (Weg zum nächsten freien Platz, auch zwischen Türpfosten; lernt aus dem Stehenbleiben; rollt nach dem Durchdrehen erst geradeaus; gibt eine Stelle nach vier Versuchen auf; meldet „kein Weg“ nicht aus einer engen Stelle heraus), beginnt eigene Wege sanft, wartet kurz auf den kürzeren Weg und zweifelt kleine Dinge der Karte an.",
+ "warum": "Versuch, nur Simulation: dieselbe Software wie Durchgang 7 (f762024a), aber mit 1 cm statt 3 cm neben den Armen auf eigenen, gerade vermessenen Wegen bei 5 cm/s, in den 14 engsten Wohnungen. Ausgeliefert bleiben 3 cm.",
  "satz": "satz_a",
- "wohnungen": [],
- "arten": "haengend,tragend"
+ "wohnungen": [
+  "w1_2",
+  "w1_4",
+  "w1_6",
+  "w2_2",
+  "w2_4",
+  "w3_4",
+  "w3_6",
+  "w4_3",
+  "w4_4",
+  "w5_4",
+  "w5_5",
+  "w6_3",
+  "w6_4",
+  "w6_6"
+ ],
+ "arten": "haengend,tragend",
+ "startwerte": "own_way_side_margin_m:=0.01"
 }
