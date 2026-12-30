@@ -572,8 +572,8 @@ def _front_line(x, y, limits):
 def _through(groups, limits):
     """(the _Line through the first of these groups of strips (x, y), what is left): all are parallel, each at its own distance.
 
-    From more clouds a strip is known better. Before 120 shelves six of them gave the direction to 0.5 degrees, and it was said to be known
-    to 1.2: too little for the arm at every fourth. Doors beside a board are not that parallel (calculated, 2026-12-29).
+    From more clouds a strip is known better. Before 48 shelves six of them gave the direction to 0.5 degrees, and it was said to be known to
+    1.2 only. Doors beside a board are not that parallel (calculated, 2026-12-29).
     """
     x, y = (np.concatenate(column) for column in zip(*groups))
     rows = np.column_stack([y] + [np.repeat(np.arange(len(groups)) == i, [len(g[0]) for g in groups]) for i in range(len(groups))]).astype(float)

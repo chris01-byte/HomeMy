@@ -16,7 +16,7 @@ Navigation brings the robot near a table. From there it is brought to the place 
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `/table_approach` | `nav2_msgs/action/DockRobot` | drive to the table and stand square, as far from its edge as the arm needs for this height and this place: 0.28 m at a table, up to 0.43 m at a worktop, and always 0.42 m to put something down; 3 cm closer or 2 cm further at most |
-| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none. If something behind the robot leaves no more room, such a table counts as left from 0.47 m on, enough to turn with hanging arms. Once it has succeeded the table is forgotten |
+| `/table_leave` | `nav2_msgs/action/UndockRobot` | go back until the robot can turn: 0.68 m, at least 0.60 m. If it knows no table, as after a restart, it first looks for 0.4 to 0.7 s whether an edge is right ahead and closer than 0.50 m, for 3 s at most if no clouds come. Succeeds if there is none; what comes no nearer than 0.25 m to its centre line, or begins behind its own front, only stands beside it. An edge that it finds so may still be no table, and never holds up an order for good, see [below](#a-table-that-it-does-not-know). Once it has succeeded the table is forgotten |
 | `/table_approach/state` | `std_msgs/String`, latched | what it is doing, in words; from the first stop on also how far from the edge it wants to stand: `creeps to the table: shall stand 28 cm from it` |
 | `/table_approach/surface` | `geometry_msgs/PoseStamped` in `odom`, latched | the surface at which the robot stands or that it has left last: a point of its edge, z its measured height. Empty frame: none. `l2/table_edge` then measures only this one, so that in a shelf the arm gets the same board |
 | `/l2/table_edge` | `geometry_msgs/PoseWithCovarianceStamped` in `base_footprint`, while somebody listens | the edge ahead, for the arm (`flaeche/kante`): x points into the table. The position is the point of the edge that is known best, in the middle of what is seen of it, so it may lie up to 0.8 m beside the robot's centre line (y), and the covariance holds for this point. At a round table it is always turned by 0, and the position is the point where the table comes nearest. At the table to which the robot has driven only that edge counts |
@@ -35,7 +35,7 @@ Goal of `/table_approach`:
 
 Goal of `/table_leave`: `max_undocking_time` is kept. While somebody stands behind the robot it waits, so give it 60 s or more; the default is 30 s.
 
-**Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 15 cm further away from it, as far as there are 36 cm beside its centre on the other side. The object then lies up to 20 cm outward.
+**Where it stands along the edge:** so that the object lies 5 cm outward of the arm's shoulder. If something stands less than 63 cm beside the robot's centre on that side, or 68 cm to put something down, in front of the edge, such as an open cupboard door, a wall, or a fridge that stands out, the robot stands up to 15 cm further away from it, as far as there are 36 cm beside its centre on the other side. The object then lies up to 20 cm outward.
 
 **To put something down** the robot stands 0.42 m from every edge, 0.39 to 0.44 m, before surfaces from 0.60 to 0.92 m (agreed with the arm session on 2026-12-29, its `standplatz.abstellen`): what the arm carries reaches 0.30 m ahead of the robot's middle, and the arm has to lift it in front of the edge. The place is a wish. However deep behind the edge it lies, the robot stands in front of it, and the arm decides whether a free place near it will do (`umkreis` in its order). It has to be the arm's own rule: without the arm's package, or with one that is too old for this, such a goal is refused with 902.
 
@@ -79,7 +79,7 @@ In front of a table the arm swings up to 45 cm outwards, and it has no eyes for 
 
 - **Four corners of a rectangle.** Up to there it is free, from 0.40 to 1.45 m above the floor: to the left, to the right, ahead to the edge, and back to 0.5 m behind the shoulders, for the robot draws the elbow of the grasping arm through there when it drives back. 0.80 m beside the robot's centre is as far as it looks and means "at least so much".
 - **Free is only what the L2 has looked through.** What lies beside the shoulders and behind them it has seen on the way there. For all 0.5 m the approach has to begin about 0.77 m further away than the robot will stand: 1.05 m before a table, 1.15 to 1.20 m before a worktop. From closer the rear corners are nearer by as much, 0.22 m from a start at 0.75 m. The next try after `/table_leave` begins 0.68 m before the edge; it still knows what the last one has shown, if it begins within 2 minutes and the robot has not been anywhere else. If too little was seen, nothing is sent, never a guess. `/l2/table_space/state` says why. **It comes again by itself:** if nothing would be sent, or less than 10 cm behind the shoulders, `/table_approach` goes back once by 0.45 m, as far as it can, and comes from there, before it says that it has arrived. That takes some 20 s.
-- **What the hand carries is no obstacle,** as long as the arm says that it holds something (`arm/griff`), and rays that graze it do not count. It hides little: from 0.85 m on, with a 30 cm bottle in the hand, all is sent.
+- **What the hand carries is no obstacle,** as long as the arm says that it holds something (`arm/griff`), and rays that graze it do not count. It hides little: with a 30 cm bottle in the hand the L2 has seen 20 cm behind the shoulders on a way from 0.85 m, and 40 cm on one from 1.05 m.
 - **The stamp** is that of the last cloud. Ahead of the shoulders it goes on looking, and the rectangle shrinks when something comes. Ask while the arms hang; an arm in front hides what stands beside it.
 - **Whoever steps beside or behind the robot after it has come is seen by the small LiDAR in the base:** his legs, 16 cm above the floor, where nothing stood on the way there. Beside the robot the rectangle then ends 20 cm before them. If he stands behind the shoulders, and too near for the arm, it reaches back less far instead. As soon as he goes away it is whole again. This goes on as long as somebody listens, also while an arm works, so an arm that keeps listening hears of him within half a second. Without a present scan nothing is sent. The state then begins with `ok, but`, and that stays so: the arm waits and asks again instead of giving up the grasp (agreed with the arm session, 2026-12-28).
 - **What the L2 saw more than 5 minutes ago counts no more,** for somebody may have come since then. If too little is left, nothing is sent any more, and the robot has to leave and come again.
@@ -104,6 +104,25 @@ It asks for at most 0.12 m/s ahead, 0.05 m/s back, and 0.25 rad/s, the limits of
 | The program crashes | it is started again and still knows the table for `/table_leave`; the running goal is lost, and the robot stands |
 | Somebody may have moved the robot while its wheels did not count (`localization.md`) | it forgets the table and looks for an edge ahead, as after a restart. An approach goes on: it begins anew, and if it stands at a table it goes back first |
 | The whole software is started again at a table | `/table_leave` finds the table by its edge. The stop latch has forgotten the way back and lets the robot go straight back by up to 45 cm (owner decision 2026-12-25), while the small LiDAR sees that it is free |
+
+## A table that it does not know
+
+After a restart of the computer, or when somebody has driven the robot by hand, `/table_leave` goes back from whatever edge it finds
+right ahead. Sometimes that is no table at which it stands, only the corner of one, or a chest beside which it had turned. The stop
+latch goes back the way that the robot has come, and that may lead along such an edge, no further away from it. So:
+
+- If it gets no further away for 3 s, it looks again from where it stands then. Mostly nothing is right ahead any more, and it succeeds.
+- If something behind the robot leaves no more room, the table counts as left from 0.47 m on, enough to turn with hanging arms.
+- Closer than that it waits up to 20 s for whoever stands behind the robot. Then it succeeds as well: "can go back no further from what
+  may be a table". Navigation looks for another way, and the stop latch still keeps the arms 3 cm away from the edge.
+- It does not remember such an edge. The next `/table_leave` looks anew.
+
+A table to which `/table_approach` has driven it stays known, and there nothing of this holds: the arm may still have something over the
+surface. If the way back is blocked for 60 s, `/table_leave` fails.
+
+After a restart of the computer it found all of 108 calculated tables, worktops, and round tables at which it stood, but only 23 of 36
+shelves and 5 of 36 cupboards with an open door: it does not know then how high the board is. There it succeeds at once although the
+robot stands right before the shelf, and only the stop latch keeps the arms away from it.
 
 ## Known Limits
 

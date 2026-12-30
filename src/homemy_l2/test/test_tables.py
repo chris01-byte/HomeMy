@@ -505,7 +505,7 @@ def test_says_everything_in_german():
         "something is in the way", "the way back is blocked", "too close to turn here", "not square to the edge", "the order has ended",
         "something stands in front of the edge")}
     said |= {"stopped: canceled", "is away: stands at no table", "is away: its way turns here", "goes back: a table that it did not know",
-             "is away: can go back no further, but turn with hanging arms"}
+             "is away: can go back no further, but turn with hanging arms", "is away: can go back no further from what may be a table"}
     for words in said:
         german = in_words(words)
         assert not set(german.replace("(", " ").replace(")", " ").split()) & {"the", "edge", "table", "it", "place", "is", "no", "from", "back", "back,", "cannot"}, german

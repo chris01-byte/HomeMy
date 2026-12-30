@@ -169,7 +169,8 @@ navigation and arm. It works only while somebody listens and needs odometry to j
   is that of the newest.
 - **Position:** the point where the edge is known best, in the middle of what is seen of it. A board in a cupboard may lie half a metre
   beside the robot. On the robot's centre line it is then known to 2 cm only, on the board itself to 5 mm. When the position was the
-  point on the centre line, the arm refused the edge before every fourth of 120 shelves and cupboards (calculated, 2026-12-29).
+  point on the centre line, the arm would have refused the edge before 24 of 60 shelves and cupboards, now before 2
+  (calculated, 2026-12-29).
 - **At a round table** the edge is the straight line that touches it square in front of the robot: turned by 0, and the position is
   the point where it does, up to 0.8 m beside the centre line (y). The whole table lies behind that line.
 - **In front of a shelf** it measures the board to which `table_approach` has driven (`table_approach/surface`), as long as the
@@ -246,9 +247,10 @@ leaves it out.
 - It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
   hold something still over the surface. If it is not square at the first stop, it goes back and comes again; it never turns there.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
-  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
-  there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
-  (`straight_back`, [protection](PROTECTION.md#going-back)).
+  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is right ahead and closer than
+  0.50 m: there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
+  (`straight_back`, [protection](PROTECTION.md#going-back)). What it finds so may be no table at all, so it never holds up an order for
+  good ([contract](../../contracts/ros/table-approach.md#a-table-that-it-does-not-know)).
 
 On the complete robot the order `go_to_table` of the mission manager starts it
 ([interface](../../contracts/api/app-bridge.md#missions)); without an order the motion gate stays shut. For a trial without gate

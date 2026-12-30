@@ -327,6 +327,26 @@ def test_a_table_that_it_has_left_is_forgotten_even_if_there_was_no_room_for_mor
     assert c.node.table is None and not c.file.exists()
 
 
+def test_is_not_held_up_by_a_table_beside_which_its_way_back_leads(caller, monkeypatch):
+    """It has come past the end of a table and turned to it on the spot, 36 cm before the edge. Its way back turns it away again and leads
+    past the end of the table. By the edge it was no further away then: it waited three times for a minute, knew that edge from then on,
+    and the next order waited as long (homes of others, w5_4, 2026-12-29)."""
+    c, robot = caller(), standing_at(-0.27, table(0.0) + room(4.0), y=1.40)
+    robot.yaw = math.radians(-90.0)
+    robot.believed = robot.x, robot.y, robot.yaw
+    for speeds, seconds in (((0.08, 0.0), 6.6), ((0.0, 0.0), 0.5), ((0.0, 0.2), 7.8), ((0.0, 0.0), 0.5)):
+        for _ in range(round(seconds / 0.005)):
+            robot.step(*speeds)
+    assert abs(math.degrees(robot.yaw)) < 6 and robot.x == pytest.approx(-0.36, abs=0.03) and robot.y == pytest.approx(0.78, abs=0.05)
+    monkeypatch.setattr(c.node.ahead_pub, "publish", lambda _: robot.latch.on_table_ahead(robot.now))
+    began, known, remember = robot.now, [], c.node._remember
+    monkeypatch.setattr(c.node, "_remember", lambda: (remember(), known.append(c.node.table)))
+    status, result, _ = drive(c, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
+    assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), c.states
+    assert robot.now - began < 15 and c.states.count("looks whether it stands at a table") > 1, (robot.now - began, c.states)
+    assert len(known) > 2 and not any(known) and not c.file.exists()
+
+
 def test_the_position_may_come_after_the_frame_of_the_place(caller):
     """Every goal builds a new listener. With map -> odom there first, the approach failed after 0.1 s: "no position"."""
     c = caller()
