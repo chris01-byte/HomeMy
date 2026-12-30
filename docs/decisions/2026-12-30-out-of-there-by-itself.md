@@ -27,6 +27,9 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 
 9. **Its own ways begin gently.** In a hall with 4.9 cm on each side the robot stood for 13 to 50 s. The recorded chain of commands showed the motion gate, not the L2: its way led it 2 cm aside, into the middle, within the first 10 cm. That made 0.09 rad/s, and an arm would have come closer than 3 cm. Now it takes up to 45 cm of way for that (`in_the_middle`), and with less than 6.5 cm of room it comes back to its way only as fast as the gate lets it (`_gently`; before, below 4.3 cm), counted the way the gate counts: with the first bend held for a second. It now sets off after 4 s.
 
+10. **Where its wheels spin in a turn it first rolls on** (`DoorPath.tries_otherwise`). At the edge of a mat of 8 mm the casters catch when it turns on the spot. If it does not go back, because it knows no way back or that has not helped, its next way goes 12 cm straight on before it turns. Twice at one place, then a person is asked as before.
+11. **Between the posts "blocked" is no reason to wait for good.** In front of a door somebody may be about to leave it. Between its posts, with a leaf across the line, nobody does: after 10 s it looks for a way out there as well.
+
 The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four instead of three times at one place is a number of this session, taken from the table below.
 
 ## Evidence
@@ -46,10 +49,12 @@ Whole software, places where robots had stood for good on GitHub:
 | w1_4 with a mug, begun in a hall 70 cm wide between a chest and the wall, to be turned back | stood there, for two orders | after 10 s 0.6 m on to where it can turn, arrived in 139 s after 5.4 m |
 | w5_4, to a room whose door is shut, through a gap of 70 cm beside a chest | 420 s, stands in the gap | through the gap at the second attempt, "no free way" after 297 s |
 | w5_4, from there back out of the dead end | not | **not:** it stands 5 degrees askew with 3.4 cm on each side, and may neither turn nor go on nor back |
+| w1_4, over the edge of a mat, and through a door whose leaf stands half open | "wheels spin" after 10 s; on GitHub never through that door | rolls on and turns, crosses the threshold square, and then **not:** the gate holds it beside the leaf |
+| the same with `own_way_side_margin_m:=0.01`, simulation only | | arrived in 111 s, 1.4 cm beside the handle, no touch |
 
-The last line shows the limit. In a gap of 70 cm the robot gets in, straight, and not out again. Two rules hold it there: the motion gate with its 3 cm, and the governor of the L2, which lets it not turn by a single degree there, because the arms would need room for 18 degrees more. Tried with 1 cm instead of 3 (`own_way_side_margin_m:=0.01`, simulation only): it stands in the same place, 3 degrees askew. So less protection alone does not help there; it has to stay straight, or the L2 has to allow small corrections at creeping speed.
+The line about the dead end shows the limit. In a gap of 70 cm the robot gets in, straight, and not out again. Two rules hold it there: the motion gate with its 3 cm, and the governor of the L2, which lets it not turn by a single degree there, because the arms would need room for 18 degrees more. Tried with 1 cm instead of 3 (`own_way_side_margin_m:=0.01`, simulation only): it stands in the same place, 3 degrees askew. So less protection alone does not help there; it has to stay straight, or the L2 has to allow small corrections at creeping speed.
 
-766 navigation tests and 156 tests of the mission manager pass. Of our own homes the five hardest, calculated: 36 of 36 ways, 1.7 cm at the closest, in a measured door.
+767 navigation tests and 156 tests of the mission manager pass. Of our own homes the five hardest, calculated: 36 of 36 ways, 1.7 cm at the closest, in a measured door.
 
 ## Risks and Rollback
 

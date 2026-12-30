@@ -62,7 +62,7 @@ NEARLY_SQUARE = math.radians(7.0)       # so far from it still counts as square
 AS_BEFORE = 0.010                       # m less room than when it was found, and a way stays: noise alone does not end it
 MOVES_OVER_IN = 0.45, 0.25, 0.12, 0.01  # m of its way: so long it takes to come into the middle of a narrow place, or less where that is too late
 STAGE = math.radians(15.0)              # a turn on the spot by more than that is one of its own, less belongs to a curve
-HELD_NEAR, HELD_ROUND = 3, 2            # cells and directions around the robot in which it cannot begin to turn, if it has just not got round there
+HELD_ROUND = 2                          # directions to each side of where it looks, in which it cannot begin to turn, if it has just not got round there
 OPEN = 0.045                            # m free all round, however the robot turns: whoever plans finds ways that begin there
 OUT = 1.2, 2.4                          # m to each side of the robot: there it looks for such a place, further away only if there is none nearer
 
@@ -228,16 +228,16 @@ class Ground:
         for edge in (np.s_[:, :rim], np.s_[:, -rim:], np.s_[:, :, :rim], np.s_[:, :, -rim:]):
             self.room[edge] = 0
 
-    def holds(self, robot, sides: tuple) -> None:
-        """Right here it may not begin to turn to these sides, 1 left, -1 right: it was told to, and did not (``DoorPath.held``)."""
+    def holds(self, robot, held: tuple) -> None:
+        """held: (side, m): so near to here it may not turn to that side, 1 left, -1 right. It was told to, and did not (``DoorPath.held``)."""
 
-        if not sides:
-            return
-        self.sill = np.zeros_like(self.room) if self.sill is None else self.sill
         n, i, j = self.node(robot)
-        around = np.ix_([(n + k) % TURNS for k in range(-HELD_ROUND, HELD_ROUND + 1)],
-                        *(np.arange(max(0, at - HELD_NEAR), min(size, at + HELD_NEAR + 1)) for at, size in zip((i, j), self.size)))
-        self.sill[around] |= np.uint8(sum(1 if side > 0 else 2 for side in set(sides)))
+        for side, near in held:
+            self.sill = np.zeros_like(self.room) if self.sill is None else self.sill
+            cells = round(near / CELL)
+            around = np.ix_([(n + k) % TURNS for k in range(-HELD_ROUND, HELD_ROUND + 1)],
+                            *(np.arange(max(0, at - cells), min(size, at + cells + 1)) for at, size in zip((i, j), self.size)))
+            self.sill[around] |= np.uint8(1 if side > 0 else 2)
 
     def _away(self, points: np.ndarray) -> np.ndarray:
         """mm from every fine cell to the next of the points, at most 255."""
@@ -585,7 +585,7 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way). wedged: the path may fit, but where
     the robot stands it cannot turn to it: a way onto the path, then. wanted: with so much room the path is good enough, and nothing is looked for.
     behind: poses of the way that it has just come, from right behind it on. From there a straight run may lead in where from here none does.
-    alone: those of the points that only the L2 sees. sills: doors that it may cross. held: the sides to which it cannot begin to turn from here."""
+    alone: those of the points that only the L2 sees. sills: doors that it may cross. held: (side, m) as for ``Ground.holds``."""
 
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     points = points[np.hypot(points[:, 0] - robot[0], points[:, 1] - robot[1]) < REACH + 1.0]

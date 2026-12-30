@@ -574,7 +574,7 @@ class DoorPathNode(Node):
         if self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > 3.0:
             self.wheels.reset()                         # a new drive
             if self.doors is not None:
-                self.doors.left_from = []
+                self.doors.left_from, self.doors.spun = [], []
         self.spins = False
         if self.map is None or self.map.header.frame_id != frame:
             raise LookupError(f"no map in the frame of the path ({frame})")
@@ -623,7 +623,12 @@ class DoorPathNode(Node):
             self.no_run_up, self.doors.came = self._seconds() + 10.0, None        # it may not go back there: the best way from where it stands
             result = self.doors.result(robot, points, more)
         if back is None and self.wheels.spinning:
-            self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
+            if not self.way_back.soon(self._seconds()) and self.doors.tries_otherwise(robot):
+                self.wheels.reset()
+                result = self.doors.result(robot, points, more)
+                self.get_logger().info("The wheels spin where it turns, and it does not go back: rolls straight on a little first.")
+            else:
+                self.spins, back = not self.way_back.soon(self._seconds()), standing(robot, original)
         if back is None and self.doors.plan_anew(robot, np.vstack([points, more]), self._seconds()):
             self.plan = "anew"
         if self.doors.leaves_alone(robot):
@@ -799,11 +804,12 @@ class DoorPathNode(Node):
     def _stands_for_good(self) -> bool:
         """It gets neither on nor back, and has stood there for some seconds. Not while it waits for data, or in front of a door that is blocked.
 
-        It may also wait for the L2 to look beside a door. Beside a cupboard it was told to turn round for that, and had no room to turn (home w5_4)."""
+        It may also wait for the L2 to look beside a door. Beside a cupboard it was told to turn round for that, and had no room to turn (home w5_4).
+        And between the posts, where a leaf stands across the line through the door, nobody goes away (home w1_4, both 2026-12-30)."""
 
         now, back = self._seconds(), self.way_back
-        return (self.doors.waiting in ("", "not looked beside") and not (self.wheels.spinning or self.held or back.soon(now) or back.stands_by)
-                and back.stands(now, LEAVES_AFTER))
+        waits = self.doors.waiting not in ("", "not looked beside") and not (self.doors.waiting in ("blocked", "too narrow") and self.doors.inside)
+        return not (waits or self.wheels.spinning or self.held or back.soon(now) or back.stands_by) and back.stands(now, LEAVES_AFTER)
 
     async def _plan_from_behind(self, goal_handle) -> ComputePathToPose.Result:
         """The way to the goal from a little further back on the way on which the robot has come.

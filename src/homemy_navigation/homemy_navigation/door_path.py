@@ -930,6 +930,7 @@ def not_reached(door: Door, out: dict, obstacles: np.ndarray, limits: Limits, de
 
 
 # m from the front of the wall: there the way past a handle ends in front of it and begins behind it; so long it is at most.
+HELD_NEAR, ROLLS_ON = 0.03, 0.12        # m: so near to where it did not get round it does not begin to turn, and where its wheels spun
 HOLDS_AFTER = 4                         # answers, a good second apart: so long it was told to turn, and did not
 GENTLE = 0.065                          # m: with less room beside it, it comes back to its way only as fast as the motion gate lets it
 STEERS_AT = 0.14                        # m: so far ahead the controller for doors looks (nav2.yaml, Through)
@@ -2208,7 +2209,10 @@ class DoorPath:
         self.none_from: Optional[tuple] = None          # (x, y, yaw) from which it has found no such way, and for how many answers it does not search again
         self.around = np.empty((0, 2))                  # everything that stands around the robot as far as anybody knows
         self.told_to, self.told_for = 0, 0              # 1 it was told to turn left, -1 right, and for how many answers it has stood there like that
-        self.held: List[tuple] = []                     # (x, y, yaw, side, for how many answers more): there it did not get round to that side
+        self.turned_there = False                       # so far that it does so on the spot
+        self.held: List[tuple] = []                     # (x, y, yaw, (side, m), for how many answers more): there it did not get round to that side
+        self.spun: List[tuple] = []                     # and here its wheels spun while it turned (tries_otherwise)
+        self.begins_otherwise = False
         self.waits_for_data = False                     # or for the localization: then nothing stands in its way
         self.things: Optional[tuple] = None             # (what stands around the robot, where that stands): of the last answer
         self.certain: Optional[Things] = None           # the same without the handles that are only supposed on the leaf of a measured door
@@ -2763,6 +2767,7 @@ class DoorPath:
         turn = float(towards(np.array([robot[:3]], dtype=float), path, STEERS_AT)[0]) if len(robot) > 2 and len(path) > 1 else 0.0
         side = 0 if abs(turn) < BENDS_FROM or math.dist(path[-1], robot[:2]) < 0.05 else 1 if turn > 0.0 else -1
         self.told_to, self.told_for = side, self.told_for if side == self.told_to else 0
+        self.turned_there = side != 0 and abs(turn) > math.radians(20.0)
         if len(robot) < 3 or self.things is None or self.still >= STAYS:
             return path                                                     # or it stands there for good: then the others may try
         on, askew = self._at_a_threshold(robot)
@@ -2971,7 +2976,8 @@ class DoorPath:
             self.inside = False
         everything, supposed, hidden = self._all_around(robot, scan, more)
         steady = scan if self.steady is None else self.steady
-        if len(robot) > 2 and self._does_not_get_round(robot):
+        if len(robot) > 2 and (self._does_not_get_round(robot) or self.begins_otherwise):
+            self.begins_otherwise = False
             before, self.way, self.looked, self.none_from = (self.way, self.way_at, self.way_keeps), None, None, None
             if (way := self._as_it_really_is(path, robot, self.around, last=True, wedged=True)) is not None:
                 self.off, self.gap, self.gap_from = None, None, None        # that way began with a turn which it cannot do here: another one
@@ -3033,17 +3039,30 @@ class DoorPath:
 
         Beside a chest it was to turn by 7 degrees, and got the same answer for 90 seconds (home w5_4, whole software, 2026-12-30)."""
 
-        self.held = [(x, y, yaw, side, left - 1) for x, y, yaw, side, left in self.held
-                     if left > 1 and math.dist((x, y), robot[:2]) < 0.06 and abs(math.remainder(yaw - robot[2], 2.0 * math.pi)) < 0.15]
+        self.held = [(x, y, yaw, (side, near), left - 1) for x, y, yaw, (side, near), left in self.held
+                     if left > 1 and math.dist((x, y), robot[:2]) < 2.0 * near and abs(math.remainder(yaw - robot[2], 2.0 * math.pi)) < 0.15]
         self.told_for = self.told_for + 1 if self.told_to and self.still and not self.waits_for_data else 0
-        if self.told_for < HOLDS_AFTER or any(side == self.told_to for *_, side, _ in self.held):
+        if self.told_for < HOLDS_AFTER or any(side == self.told_to for *_, (side, _), _ in self.held):
             return False
         c, s = math.cos(robot[2]), math.sin(robot[2])
         ahead, aside = (self.around - robot[:2]) @ (c, s), (self.around - robot[:2]) @ (-s, c)
         if ((ahead > 0.10) & (ahead < 0.45) & (np.abs(aside) < 0.18)).any():
             return False                                                    # perhaps somebody stands there: for them it waits
-        self.held.append((*map(float, robot[:3]), self.told_to, 20))
+        self.held.append((*map(float, robot[:3]), (self.told_to, HELD_NEAR), 20))
         self.told_for = 0
+        return True
+
+    def tries_otherwise(self, robot) -> bool:
+        """Its wheels spun while it turned, and it does not go back: it knows no way back, or that has not helped. Then its next way does not turn, to
+        neither side, before it has rolled on a little. Twice at one place, else a person has to help.
+
+        Its casters stood at the edge of a coconut mat. On the spot they catch there, straight on they roll over it (home w1_4, 2026-12-30)."""
+
+        if not self.turned_there or sum(math.dist(there, robot[:2]) < 0.40 for there in self.spun) >= 2:
+            return False
+        self.spun.append(tuple(map(float, robot[:2])))
+        self.held += [(*map(float, robot[:3]), (side, ROLLS_ON), 40) for side in (1, -1)]
+        self.told_for, self.begins_otherwise = 0, True
         return True
 
     def _all_around(self, robot, scan: np.ndarray, more: np.ndarray) -> tuple:
@@ -3078,7 +3097,7 @@ class DoorPath:
             return None
         tight = min(TIGHT, self.limits.own_way + 0.012)
         found = to_an_open_place(robot, self.around, self.limits.hands, tight, self.alone, self._sills(robot), self._on_the_floor,
-                                 tuple(side for *_, side, _ in self.held))
+                                 tuple(held for *_, held, _ in self.held))
         if found.way is None or float(np.hypot(*np.diff(found.way[:, :2], axis=0).T).sum()) < 0.05 and turned(found.way) < math.radians(5.0):
             self.none_from = *map(float, robot[:3]), 5                      # a search in vain takes up to a second
             return None
@@ -3435,7 +3454,7 @@ class DoorPath:
         # If it has felt it, the search knows where it is (_sills).
         on = 0.0 if self.feels else self._at_a_threshold(robot)[0]
         found, self.looked = way_through(robot, path, seen, self.limits.hands, spare, tight, wedged, ENOUGH if on else KEEPS,
-                                         None if on else self.came, self.alone, self._sills(robot), tuple(side for *_, side, _ in self.held)), None
+                                         None if on else self.came, self.alone, self._sills(robot), tuple(held for *_, held, _ in self.held)), None
         if on and found.way is not None and not wedged:
             spot, curve, end = stage(found.way, 0)
             straight = float(np.hypot(*np.diff(curve[:, :2], axis=0).T).sum())

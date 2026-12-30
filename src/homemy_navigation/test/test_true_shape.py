@@ -768,7 +768,7 @@ def test_told_to_turn_and_held_it_begins_its_next_way_otherwise(somebody):
     if somebody:
         assert not doors.held and all(at > 30.0 for at in told)                         # perhaps they go away
         return
-    assert [held[3] for held in doors.held] == [1] and all(at < 5.0 for at in told[5:]), told
+    assert [held[3][0] for held in doors.held] == [1] and all(at < 5.0 for at in told[5:]), told
     doors.waits_for_data, doors.held, doors.told_for, doors.way = True, [], 0, None
     assert [doors.result(robot, points) is not None for _ in range(8)] and not doors.held               # then nothing stands in its way
 
@@ -776,7 +776,7 @@ def test_told_to_turn_and_held_it_begins_its_next_way_otherwise(somebody):
 def test_where_it_did_not_get_round_the_search_begins_otherwise():
     points, back = np.vstack([wall((-2.0, -1.5), (3.0, -1.5)), wall((-2.0, 1.5), (3.0, 1.5))]), resample([(0.0, 0.0), (0.0, 1.2)], 0.05)
     assert way_through((0.0, 0.0, 0.0), back, points).fits
-    ways = {held: way_through((0.0, 0.0, 0.0), back, points, wedged=True, held=held).way for held in ((), (1,), (1, -1))}
+    ways = {held: way_through((0.0, 0.0, 0.0), back, points, wedged=True, held=tuple((side, 0.03) for side in held)).way for held in ((), (1,), (1, -1))}
     first = {held: next((n for n, d in zip(way[1:], np.diff(np.unwrap(way[:, 2]))) if abs(d) > 0.01), way[-1]) for held, way in ways.items()}
     assert first[()][2] > 0.0 and math.hypot(*first[()][:2]) < 0.02                     # to the left on the spot
     assert first[(1,)][2] < 0.0 or math.hypot(*first[(1,)][:2]) > 0.02
@@ -809,3 +809,23 @@ def test_in_a_hall_its_own_way_moves_over_to_the_middle_gently():
     assert seen > things.parts(np.array([robot])).min() - 0.006
     there = ahead.way[(ahead.way[:, 0] > 0.50) & (ahead.way[:, 0] < 0.70)]
     assert len(there) and np.abs(there[:, 1] - 0.02).max() < 0.013                       # it moves over by 8 mm at most
+
+
+def test_where_its_wheels_spun_in_a_turn_it_first_rolls_straight_on():
+    """Its casters stood at the edge of a coconut mat: on the spot they catch there, straight on they roll over it (home w1_4, 2026-12-30)."""
+
+    robot, points = (0.0, 0.0, 0.0), np.vstack([wall((-2.0, -1.5), (3.0, -1.5)), wall((-2.0, 1.5), (3.0, 1.5))])
+    doors = DoorPath(np.empty((0, 2)), 0.015)
+    doors.set_path(resample([(0.0, 0.0), (-2.0, 0.3)], 0.05))                           # to behind it, over its left side
+    turns = lambda told: math.degrees(math.atan2(*(told[3] - robot[:2])[::-1]))                              # noqa: E731
+    assert turns(doors.result(robot, points)) > 60.0 and doors.told_to == 1
+    for _ in range(2):
+        doors.turned_there = True                                                       # it has turned there, once more
+        assert doors.tries_otherwise(robot)
+        told = doors.result(robot, points)
+        assert abs(turns(told)) < 3.0 and told[:, 0].max() > 0.10
+    doors.turned_there = True
+    assert not doors.tries_otherwise(robot)                                             # twice, then a person has to help
+    assert doors.tries_otherwise((0.6, 0.0, 0.0))                                       # somewhere else
+    doors.turned_there = False
+    assert not doors.tries_otherwise((1.2, 0.0, 0.0))                                   # it did not turn
