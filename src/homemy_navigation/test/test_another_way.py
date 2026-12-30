@@ -92,6 +92,11 @@ def test_a_short_way_round_it_takes_at_once():
     doors, robot = beside_the_table(0.70)
     doors.limits = replace(doors.limits, roundabout=4.0)
     assert doors.leaves_alone(robot) and 2.0 < doors.passages[0].detour < 4.0
+    doors, robot = beside_the_table(0.735)                                  # with 5 cm on each side it goes through, until it was stuck twice
+    doors.limits = replace(doors.limits, roundabout=4.0)
+    for stuck in (0, 1, 2):
+        assert doors.leaves_alone(robot) == (stuck == 2), stuck
+        doors.start_again()
 
 
 def test_if_no_other_way_led_there_after_all_it_goes_through_it_and_does_not_leave_it_alone_again():

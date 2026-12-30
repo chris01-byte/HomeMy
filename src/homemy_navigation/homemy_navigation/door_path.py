@@ -60,7 +60,8 @@ class Limits:
     askew: float = math.radians(20.0)
     narrowest: float = 0.635            # measured: below this the robot does not fit
     no_door: float = 0.66               # measured: below this it is no door but a gap between furniture (leaves_alone)
-    roundabout: float = 3.0             # m: so much further rather than through a narrow place
+    roundabout: float = 3.0             # m: so much further rather than through a narrow place ...
+    good_enough: float = 0.72           # ... that is narrower than this: with 5 cm on each side it gets through, and who knows what stands on the way round
     map_error: float = 0.13             # so much narrower may a gap be on the map: every one that the planner lets through is known
     door_width: float = 1.00            # wider openings need no help
     wide: float = 0.85                  # nor do those above that on the map when another one is near and not in line with it
@@ -3590,7 +3591,9 @@ class DoorPath:
             length = lambda closed: length_of_the_way(self.floor, robot[:2], self.path[-1], closed)         # noqa: E731
             p.detour = math.inf if self.floor is None else length([*self.shut, line]) - min(length(self.shut), 1e6)
         chooses = p.seen.width >= self.limits.no_door and p.tried <= 1
-        if not p.detour < (self.limits.roundabout if chooses else math.inf) or chooses and self._is_among(line, self.needed):
+        if not p.detour < (self.limits.roundabout if chooses else math.inf):
+            return False
+        if chooses and (p.seen.width >= self.limits.good_enough or self._is_among(line, self.needed)):
             return False
         self.shut.append(line)
         if chooses:
