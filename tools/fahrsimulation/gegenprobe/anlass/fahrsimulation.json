@@ -1,21 +1,6 @@
 {
- "warum": "Zwischendurchgang vor dem zehnten, nur die 14 schwersten Wohnungen, mit den 3 cm des Projektinhabers: Was hinter einen Steg des kleinen Lasers gerät, bleibt gemerkt (Berührung in w1_4), ein kurzer Weg hinaus wird wirklich gefahren (Pendeln in einem Drittel der Fehlschläge), und der L2 berichtigt sein Gedächtnis, wenn die Räder sich irren. Der ganze Durchgang wartet auf die nächsten Teile der L2-Sitzung.",
+ "warum": "Zehnter Durchgang, alle 24 Wohnungen, mit den 3 cm des Projektinhabers und 30 cm zurück. Neu seit dem neunten: Was hinter einen Steg des kleinen Lasers gerät, bleibt gemerkt (Berührung in w1_4). Ein kurzer Weg hinaus wird wirklich gefahren. Beim L2 sind 3 cm neben dem Arm jetzt 3 cm, sein Gedächtnis berichtigt die Räder, und zurück fährt er auf dem Weg, den er gekommen ist, entlang der Kurve.",
  "satz": "satz_a",
- "wohnungen": [
-  "w1_2",
-  "w1_4",
-  "w1_6",
-  "w2_2",
-  "w2_4",
-  "w3_4",
-  "w3_6",
-  "w4_3",
-  "w4_4",
-  "w5_4",
-  "w5_5",
-  "w6_3",
-  "w6_4",
-  "w6_6"
- ],
+ "wohnungen": [],
  "arten": "haengend,tragend"
 }
