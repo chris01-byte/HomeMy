@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -24,11 +25,10 @@ from map_msgs.msg import OccupancyGridUpdate                          # noqa: E4
 from nav_msgs.msg import OccupancyGrid, Odometry, Path                # noqa: E402
 from rclpy.duration import Duration                                   # noqa: E402
 from rclpy.time import Time                                           # noqa: E402
-from rclpy.time import Time                                           # noqa: E402
 from sensor_msgs.msg import LaserScan, PointCloud2                    # noqa: E402
 from std_msgs.msg import Bool, Header, String  # noqa: E402
 
-from homemy_navigation import door_path                                 # noqa: E402
+from homemy_navigation import door_path, door_path_node                 # noqa: E402
 from homemy_navigation.door_path import Limits, clearance               # noqa: E402
 from homemy_navigation.door_path_node import OCCUPIED_WITHIN, PERHAPS_WITHIN, DoorPathNode              # noqa: E402
 from homemy_navigation.true_shape import Things                          # noqa: E402
@@ -431,6 +431,28 @@ def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_aga
     assert told == [0.005] and leads == [False, True, False]
 
 
+def test_on_its_way_back_it_may_come_as_close_again_as_it_was_let_on_its_way_there(node):
+    """Behind a measured door it stood 1.6 cm beside the slanted leaf. With the usual 3 cm it could not go back out of there (home w1_4, 2026-12-30)."""
+
+    told = []
+    node.side_pub.publish = lambda message: told.append(round(message.data, 3))
+
+    def tells(x, back):
+        margin = SimpleNamespace(back=back, limits=Limits(), at=lambda robot: 0.01 if robot[0] < 2.30 else 0.03 if back else None)
+        stand(node, x, DOOR_Y)
+        node.holds = margin, (0.0, 0.0, 0.0), back, node.get_clock().now()
+        told.clear()
+        node._tell()
+        return told[-1] if told else None
+
+    assert [tells(x, True) for x in (2.25, 2.34)] == [0.01, 0.03]                                       # it does not know how it came there
+    assert [tells(x, False) for x in (2.10, 2.16, 2.22, 2.28, 2.34)] == [0.01] * 4 + [None]
+    assert [tells(x, True) for x in (2.34, 2.32, 2.28, 2.50)] == [0.01] * 3 + [0.03]
+    assert node._as_it_came((2.28, DOOR_Y, 0.1)) and not node._as_it_came((2.28, DOOR_Y, math.pi)) and not node._as_it_came((2.28, DOOR_Y + 0.2, 0.0))
+    node._on_moved(Header(frame_id="moved"))
+    assert tells(2.34, True) == 0.03
+
+
 def test_it_goes_on_telling_while_it_works_out_the_next_answer(node):
     """That took a slow computer half a second. So long nobody told the margin, the motion gate fell back to 3 cm in the middle of the door and
     shut, 25 times in one drive (GitHub, 2026-12-25)."""
@@ -650,7 +672,7 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
         for part in np.linspace(-0.045, 0.0, 10):
             message = Odometry()
             message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + part, y
-            message.pose.pose.orientation.w = 1.0
+            message.pose.pose.orientation.w, message.header.stamp = 1.0, node.get_clock().now().to_msg()
             node._on_odom(message)
             node._on_scan(scan(node, truth(x + part), y, 0.34))
         stand(node, truth(x), y, wheels=(x, y))
@@ -681,7 +703,7 @@ def test_at_the_edge_of_a_carpet_the_robot_goes_back_and_tries_again(node, monke
         for part in np.linspace(-0.045, 0.0, 10):
             message = Odometry()
             message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + part, DOOR_Y
-            message.pose.pose.orientation.w = 1.0
+            message.pose.pose.orientation.w, message.header.stamp = 1.0, node.get_clock().now().to_msg()
             node._on_odom(message)
             node._on_scan(scan(node, truth(x + part), DOOR_Y))
         stand(node, truth(x), DOOR_Y, wheels=(x, DOOR_Y))
@@ -810,6 +832,67 @@ def test_wedged_in_beside_a_wall_it_goes_back_and_steers_itself_if_it_has_just_c
     assert [w.data for w in word] == [True] * steers
 
 
+@pytest.mark.parametrize("says, after", [
+    ("closed: stopped: stop_zone; waits for a clear way", 4),
+    ("closed: an arm, the object in the gripper or the rear would touch something; waits for a clear way", 4),
+    ("closed: stopped: invalid source; waits for a clear way", 12),                         # data were late. It opens by itself, unless something is there
+    ("closed: stopped: stop_zone; something is behind it; waits for a clear way", None),
+    ("closed: stopped: stop_zone; waits for: no present obstacle cloud", None),
+    ("open", None)])
+def test_where_the_l2_holds_it_although_it_has_room_it_goes_back(node, monkeypatch, says, after):
+    """Closer than 3 cm to the edge of a table, the L2 let it neither go on nor turn. By its own reckoning it had room, and it stood there until the
+    order ended, for this one and the next. The way back was free (home w3_3, whole software, GitHub, 2026-12-30)."""
+
+    clock = [100.0]
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: None)
+    monkeypatch.setattr(door_path_node, "LEAVES_AFTER", 1000.0)
+    node.map = grid()
+    for x in np.arange(2.0, 3.001, 0.01):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", float(x), 0.5
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        clock[0] += 0.1
+    stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+    ask(node, away_from_the_wall())
+    node._on_stop_latch(String(data=says))
+    began, told = clock[0], []
+    for _ in range(16):
+        node.scan = beside_a_wall(node, 0.60)
+        ask(node, away_from_the_wall())
+        told.append(json.loads(node.told)["controller"])
+        clock[0] += 1.0
+    assert ("Back" in told) is (after is not None)
+    if after is not None:
+        assert told.index("Back") == after and told[0] == "FollowPath"
+
+
+def test_where_it_goes_back_in_vain_it_looks_for_another_way_out(node, monkeypatch):
+    """Beside a leaf the L2 and the motion gate held it on the way back as well: 55 times (home w1_4, whole software, GitHub, 2026-12-30)."""
+
+    clock, asked, said = [100.0], [], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: asked.append(clock[0]))
+    monkeypatch.setattr(node.get_logger(), "info", lambda text, **_: said.append(text))
+    node.map = grid()
+    for x in np.arange(2.0, 3.001, 0.01):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", float(x), 0.5
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        clock[0] += 0.1
+    stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+    node._on_stop_latch(String(data="closed: stopped: stop_zone; waits for a clear way"))
+    began = clock[0]
+    for _ in range(40):
+        node.scan = beside_a_wall(node, 0.60)
+        ask(node, away_from_the_wall())
+        clock[0] += 1.0
+    vain = [text for text in said if text.startswith("Went back 0 cm")]
+    assert len(vain) >= 3 and asked and 10.0 < asked[0] - began < 25.0
+
+
 def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
     """On the spot, slowly beside the wall, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29). Only where the
     search for the true outline finds no way out forwards."""
@@ -923,6 +1006,29 @@ def test_with_its_nose_at_a_wall_it_asks_for_a_way_from_where_it_has_come(node, 
     assert no_way_from_here(node, Planner(finds=False)) == (False, ComputePathToPose.Result.NO_VALID_PATH)
 
 
+def test_a_point_in_the_air_is_nothing_that_it_stands_too_close_to(node, monkeypatch):
+    """The L2 now and then shows one or two where nothing is. And a new goal gets as long to find a way as the last one had."""
+
+    clock, told = [100.0], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: None)
+    node.status_pub.publish = lambda message: told.append(json.loads(message.data)["waiting"])
+    node.map = grid()
+    stand(node, 0.5, -0.5, wheels=(5.0, 0.0))
+    for beams, says in ((2, []), (12, ["too close"] * 2)):                  # carried there: it knows no way back
+        for wait in (0.0, 21.0):
+            clock[0] += wait
+            node.scan = beside_a_wall(node, 9.0)
+            ranges = np.array(node.scan.ranges)
+            ranges[1080:1080 + beams] = 0.10
+            node.scan.ranges = ranges.astype(np.float32).tolist()
+            assert not no_way_from_here(node, Planner())[0]
+        assert told == says
+    told.clear()
+    node._on_the_way_to((7.0, 7.0))                                         # the next order: perhaps it is only somebody in front of it
+    assert not no_way_from_here(node, Planner())[0] and told == []
+
+
 def test_where_no_way_begins_it_first_goes_to_a_place_where_it_can_turn_round(node, monkeypatch):
     """In a door beside its open leaf it stood 5 cm from everything, and the planner found no way for any order (home w3_6, 2026-12-30)."""
 
@@ -978,9 +1084,38 @@ def test_without_any_way_it_does_not_stay_in_a_narrow_place(node, monkeypatch):
     assert (end.x, end.y) == pytest.approx(out.way[-1, :2]) and end.x > 2.15                           # through the door, where there is room
     ask(node, path)
     assert node.doors.way is out.way and node.doors.given_up and node.goal == (-3.0, 0.0)              # it is still on the way to the same goal
+    assert node.plan == "keep"
+    stand(node, end.x - 0.10, end.y)                                        # it has come out of there
+    node.scan = scan(node, end.x - 0.10, end.y, 0.345)
+    node.doors.way = None
+    ask(node, path)
+    assert node.plan == "over"
     node.doors.left_from *= 2
     there(1.80)
     assert no_way_from_here(node, planner) == (False, ComputePathToPose.Result.NO_VALID_PATH)          # twice, not for ever
+
+
+def test_a_way_out_that_only_turns_is_driven_as_well(node, monkeypatch):
+    """It was a path of one point. Nobody asked ``door_path`` for more, and the robot stood there for 41 s, three times (home w1_6, round 8, 2026-12-30)."""
+
+    clock, y = [100.0], DOOR_Y + OFF
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map = grid(0.35)
+    stand(node, 0.8, y)
+    node.scan = scan(node, 0.8, y, 0.345)
+    ask(node, planned())
+    turn = np.column_stack([np.full(12, 0.8), np.full(12, y), np.linspace(0.0, 1.1, 12)])
+    monkeypatch.setattr(node.doors, "way_out_of_here", lambda *what: door_path.Ahead(turn, 0.042))
+    node.goal, node.no_way_since, node.no_way_at = (-3.0, 0.0), 90.0, 99.0
+    goal = Goal(Path())
+    goal.request = ComputePathToPose.Goal(planner_id="Centred")
+    goal.request.goal.header.frame_id, goal.request.goal.pose.position.x = "map", -3.0
+    path = asyncio.run(node._plan_from_behind(goal)).path
+    assert goal.done and len(path.poses) > 2
+    for _ in range(2):                                                      # and it goes on with that until it looks there
+        told, _ = ask(node, path)
+        a, b = told.poses[0].pose.position, told.poses[-1].pose.position
+        assert node.plan == "keep" and math.atan2(b.y - a.y, b.x - a.x) == pytest.approx(1.1, abs=0.02) and math.dist((a.x, a.y), (b.x, b.y)) > 0.25
 
 
 def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch):
@@ -1076,7 +1211,7 @@ def test_with_spinning_wheels_on_open_floor_the_path_ends_here_and_a_new_drive_t
         for part in np.linspace(-0.045, 0.0, 10):
             message = Odometry()
             message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x + part, DOOR_Y
-            message.pose.pose.orientation.w = 1.0
+            message.pose.pose.orientation.w, message.header.stamp = 1.0, node.get_clock().now().to_msg()
             node._on_odom(message)
             node._on_scan(scan(node, 0.2, DOOR_Y))                      # it always sees the same
         path, _ = ask(node, planned())
@@ -1109,6 +1244,17 @@ thread.join()
 
 
 @pytest.mark.skipif(not hasattr(threading, "_maintain_shutdown_locks"), reason="only up to Python 3.12 a starting thread holds that lock")
+@pytest.mark.parametrize("waiting, inside, looks, leaves", [
+    ("blocked", False, 7, False), ("blocked", False, 8, True), ("blocked", False, None, False), ("blocked", True, None, True), ("not measured", False, 8, False)])
+def test_in_front_of_a_door_without_a_line_it_waits_for_some_looks_and_then_goes_back(node, monkeypatch, waiting, inside, looks, leaves):
+    """Beside a toy car it stood 8 cm beside the line and 11 degrees askew. No further look puts that right, only another run at it: it stood there for
+    70 s (home w3_4, whole software, 2026-12-30)."""
+
+    monkeypatch.setattr(node.way_back, "stands", lambda now, seconds: True)
+    node.doors = type("Doors", (), dict(waiting=waiting, inside=inside, faced=looks and ((0.0, 0.0), looks)))()
+    assert node._stands_for_good() == leaves
+
+
 def test_nothing_waits_for_good_when_python_tidies_the_old_node_away(tmp_path):
     """Every test here makes a node of its own. Python tidied an old one away while the thread of the next was just starting, and waited for
     a lock that it held itself. Twice all tests stood still until GitHub gave up after 45 minutes (2026-12-26)."""
@@ -1151,7 +1297,7 @@ def test_a_narrow_place_that_it_leaves_alone_is_told_the_planner_asked_anew_and_
     node.plan_pub = type("Plan", (), {"publish": staticmethod(lambda message: plans.append(message.data))})()
     node.map = grid()
     stand(node, 0.8, 0.96)
-    monkeypatch.setattr("homemy_navigation.door_path.length_of_the_way", lambda floor, here, goal, closed=(): 4.0 + 1.5 * len(closed))
+    monkeypatch.setattr("homemy_navigation.door_path.length_of_the_way", lambda floor, here, goal, closed=(), room=0.0: 4.0 + 1.5 * len(closed))
     for second in range(4):
         node.scan = scan(node, 0.8, 0.96, half=0.34)
         ask(node, planned())
@@ -1168,6 +1314,79 @@ def test_a_narrow_place_that_it_leaves_alone_is_told_the_planner_asked_anew_and_
     assert len(told) == 2 and list(told[-1].polygon.points) == [] and node.doors.shut == []
 
 
+def of_the_wheels(t, yaw) -> Odometry:
+    message = Odometry()
+    message.header.stamp = Time(nanoseconds=round(1e9 * (100.0 + t))).to_msg()
+    message.pose.pose.orientation.z, message.pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+    return message
+
+
+def in_a_room(t, yaw) -> LaserScan:
+    """The four walls of a room, as the LiDAR sees them at that time, looking there."""
+
+    corners, angles = np.array([(-1.5, -1.0), (2.5, -1.0), (2.5, 1.8), (-1.5, 1.8)]), -math.pi + np.arange(720) * math.pi / 360
+    c, s, far = np.cos(angles + yaw), np.sin(angles + yaw), np.full(720, np.inf)
+    for (x0, y0), (x1, y1) in zip(corners, np.roll(corners, -1, axis=0)):
+        dx, dy = x1 - x0, y1 - y0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            across = c * dy - s * dx
+            away, along = (x0 * dy - y0 * dx) / across, (x0 * s - y0 * c) / across
+        far = np.fmin(far, np.where((away > 0.0) & (along >= 0.0) & (along <= 1.0), away, np.inf))
+    seen = LaserScan(angle_min=-math.pi, angle_increment=math.pi / 360, range_min=0.05, range_max=25.0, ranges=far.tolist())
+    seen.header.stamp = Time(nanoseconds=round(1e9 * (100.0 + t))).to_msg()
+    return seen
+
+
+@pytest.mark.parametrize("turns", [True, False])
+def test_what_it_has_missed_of_the_wheels_while_it_worked_out_an_answer_is_no_spinning(node, turns):
+    """Every other second it works, and of the wheels only the last tenth of that second is left, of the LiDAR the last half. The scans come 0.3 s late."""
+
+    noticed, node.lidar_x = None, 0.0
+    for second in range(12):
+        works, came = second % 2 == 1, []
+        for tick in range(50):
+            t = second + 0.02 * tick
+            yaw = 0.2 * (t % 3.0 if t % 3.0 < 1.5 else 3.0 - t % 3.0) if turns else 0.2 * t
+            if not works or tick >= 45:
+                came.append((0 if works else tick, lambda t=t, yaw=yaw: node._on_odom(of_the_wheels(t, yaw))))
+            if tick % 5 == 0 and t >= 0.3 and (not works or tick >= 25):
+                old = t - 0.3
+                looks = 0.2 * (old % 3.0 if old % 3.0 < 1.5 else 3.0 - old % 3.0) if turns else 0.0           # the wheels spin, and it stands
+                came.append((1 if works else tick, lambda old=old, looks=looks: node._on_scan(in_a_room(old, looks))))
+        for _, comes in sorted(came, key=lambda one: one[0]):
+            comes()
+            noticed = second if noticed is None and node.wheels.spinning else noticed
+        node.position_known = True
+        node._on_ready(Bool(data=False))                                    # the localization is busy too: one look is enough
+        noticed = second if noticed is None and node.wheels.spinning else noticed
+    assert (noticed is None) if turns else (noticed is not None and noticed <= 3)
+
+
+def test_what_got_behind_a_strut_of_the_lidar_on_the_way_back_is_still_among_its_things(node):
+    """The corner of a wall behind the left arm had been in view until 8 cm before. Then the way back was free, and the arm came against it (home w1_4,
+    whole software, GitHub, 2026-12-30)."""
+
+    node.map, post = grid(), (0.8 - 0.33, 0.86 + 0.285)
+    for gone in (0.0, 0.05, 0.10):
+        x = 0.8 - gone
+        stand(node, x, 0.86)
+        node.scan = scan(node, x, 0.86)
+        ranges, angles = np.array(node.scan.ranges), np.degrees(-math.pi + np.arange(2160) * node.scan.angle_increment)
+        sees = np.abs(angles - math.degrees(math.atan2(post[1] - 0.86, post[0] - x - LIDAR_X))) < 1.0
+        ranges[sees] = math.hypot(post[1] - 0.86, post[0] - x - LIDAR_X)
+        ranges[(np.abs(angles) > 125.4) & (np.abs(angles) < 139.4)] = np.nan
+        node.scan.ranges = ranges.tolist()
+        wheels = Odometry()
+        wheels.header.stamp, wheels.pose.pose.position.x, wheels.pose.pose.position.y, wheels.pose.pose.orientation.w = node.scan.header.stamp, x, 0.86, 1.0
+        node._on_odom(wheels)
+        node._on_scan(node.scan)
+    ask(node, planned())
+    assert np.isnan(ranges[sees]).all() and np.hypot(*(node.doors.steady - post).T).min() < 0.02 < np.hypot(*(node._points() - post).T).min()
+    node._on_moved(Header(frame_id="pushed"))                               # somebody has put it elsewhere
+    ask(node, planned())
+    assert np.hypot(*(node.doors.steady - post).T).min() > 0.10
+
+
 @pytest.mark.parametrize("late", [0.0, 0.2])
 def test_turning_to_and_fro_is_no_spinning_although_the_scan_comes_later_than_the_wheels(node, late):
     """Setting off it turned by 14 degrees, back by 9, and on again (home w5_4, whole software, GitHub, 2026-12-30)."""
@@ -1175,29 +1394,12 @@ def test_turning_to_and_fro_is_no_spinning_although_the_scan_comes_later_than_th
     def yaw(t):                                                             # 0.2 rad/s to one side, half a second less back, and so on
         return 0.2 * (t % 2.0 if t % 2.0 < 1.0 else 2.0 - t % 2.0) + 0.02 * t
 
-    corners, angles = np.array([(-1.5, -1.0), (2.5, -1.0), (2.5, 1.8), (-1.5, 1.8)]), -math.pi + np.arange(720) * math.pi / 360
-
-    def ranges(heading):
-        c, s, far = np.cos(angles + heading), np.sin(angles + heading), np.full(720, np.inf)
-        for (x0, y0), (x1, y1) in zip(corners, np.roll(corners, -1, axis=0)):
-            dx, dy = x1 - x0, y1 - y0
-            with np.errstate(divide="ignore", invalid="ignore"):
-                across = c * dy - s * dx
-                away, along = (x0 * dy - y0 * dx) / across, (x0 * s - y0 * c) / across
-            far = np.fmin(far, np.where((away > 0.0) & (along >= 0.0) & (along <= 1.0), away, np.inf))
-        return far
-
-    stamp = lambda message, t: setattr(message.header, "stamp", Time(nanoseconds=round(1e9 * (100.0 + t))).to_msg())         # noqa: E731
     node.lidar_x = 0.0
     for tick in range(500):                                                 # 10 s, 50 times a second
-        t, message = 0.02 * tick, Odometry()
-        stamp(message, t)
-        message.pose.pose.orientation.z, message.pose.pose.orientation.w = math.sin(yaw(t) / 2), math.cos(yaw(t) / 2)
-        node._on_odom(message)
+        t = 0.02 * tick
+        node._on_odom(of_the_wheels(t, yaw(t)))
         if tick % 5 == 0 and t >= late:
-            seen = LaserScan(angle_min=-math.pi, angle_increment=math.pi / 360, range_min=0.05, range_max=25.0, ranges=ranges(yaw(t - late)).tolist())
-            stamp(seen, t - late)
-            node._on_scan(seen)
+            node._on_scan(in_a_room(t - late, yaw(t - late)))
             assert not node.wheels.spinning
             node.position_known = True
             node._on_ready(Bool(data=False))                                # it looks on half the way, and one look is enough

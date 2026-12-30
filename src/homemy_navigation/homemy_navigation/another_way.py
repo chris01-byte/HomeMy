@@ -16,6 +16,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 
 ROOM = 0.275                # m from the middle of the way to the walls of the map: a door of 0.68 m, which the map may draw 0.13 m too narrow
+EASY = 0.36                 # m: a way without a narrow place, for which it is worth leaving one alone through which the robot fits
 NEARBY = 0.60               # m: the robot, or its goal, may stand closer to something than that; then the way begins at the nearest free place
 
 
@@ -27,8 +28,8 @@ class Floor(NamedTuple):
     cell: float
 
 
-def length_of_the_way(floor: "Floor", here, goal, closed=()) -> float:
-    """m, inf if none is left. closed: ((x, y), (x, y)) across every place that no longer counts as a way.
+def length_of_the_way(floor: "Floor", here, goal, closed=(), room: float = ROOM) -> float:
+    """m, inf if none is left. closed: ((x, y), (x, y)) across every place that no longer counts as a way. room: m to each side of it.
 
     What the map does not know is no floor, as for the planner. When only the walls counted, a way into the kitchen seemed to lead round the
     outside of the home, and the robot left the only door alone (whole software, 2026-12-29). If a way is not free after all, the planner
@@ -42,7 +43,7 @@ def length_of_the_way(floor: "Floor", here, goal, closed=()) -> float:
         i = np.floor((points - low) / cell).astype(int)
         i = i[((i >= 0) & (i < size)).all(axis=1)]
         free[i[:, 0], i[:, 1]] = False
-    wide = distance_transform_edt(np.pad(free, 1))[1:-1, 1:-1] * cell >= ROOM        # nor is there any beyond the edge of the map
+    wide = distance_transform_edt(np.pad(free, 1))[1:-1, 1:-1] * cell >= room        # nor is there any beyond the edge of the map
     places = np.argwhere(wide)
     if len(places) == 0:
         return math.inf

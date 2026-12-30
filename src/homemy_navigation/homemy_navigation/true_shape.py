@@ -23,7 +23,7 @@ from scipy.ndimage import distance_transform_edt, label
 from scipy.spatial import cKDTree
 
 from homemy_navigation.compiled_search import compiled
-from homemy_navigation.way_off import ARMS, BASE, CARRYING, CARRYING_PARTS, CARRYING_STARTS, EDGE, KEEPS, PARTS, STARTS, SWEEP, ZONE, ZONE_R
+from homemy_navigation.way_off import ARMS, BASE, CARRYING, CARRYING_PARTS, CARRYING_STARTS, EDGE, HAND, KEEPS, PARTS, STARTS, SWEEP, ZONE, ZONE_R
 
 AHEAD = 1.2                             # m of the path that have to fit; further on the rules for doors and low things are still measuring
 FITS_FOR = 0.30                         # m: so long it must fit again where the search ends
@@ -53,6 +53,8 @@ SWING_LEAST, SWING_TURNS = 32, 7        # mm that the arms need beside what only
 SWING_ROUND = SWING_TURNS * 2.0 * math.pi / TURNS
 TURNS_LESS = math.radians(60.0)         # it does that only if it saves so much turning. In a door with 8 cm on each side it went back three times rather
                                         # than turn by 20 degrees and back again (home w4_3, whole software, 2026-12-30)
+ROUND_FOR_IT = math.radians(120.0)      # a way that turns by more is taken only if the path does not even fit with ``ENOUGH`` ...
+ROUND = 2.0 * math.pi                   # ... and none that turns by more than this
 CASTERS = 0.2406, 0.17                  # m behind the axle and beside its middle: there the casters stand on the floor (geometry.yaml)
 SILL = -0.03, 0.04                      # so far before the front of a wall and behind its back a caster may stand at the threshold of the door in it
 ASKEW, FELT_ASKEW = 400, 5000           # and so much more a step costs there, if the robot does not meet it square: where one may lie, and where one does.
@@ -117,6 +119,24 @@ class Things:
             hand = self.hands & (x > ARMS[1]) & (x < 0.182 - by) & (y > 0.178 + by) & (y < 0.300 - by)
             found[k] = (base | arm | hand).any()
         return found
+
+    def depth(self, poses: np.ndarray, points: np.ndarray) -> np.ndarray:
+        """How far each of these points (columns) is from the outline in every pose (rows), m. Below 0 it lies inside."""
+
+        c, s, far = np.cos(poses[:, 2:3]), np.sin(poses[:, 2:3]), points[None] - poses[:, None, :2]
+        x, y = c * far[..., 0] + s * far[..., 1], np.abs(c * far[..., 1] - s * far[..., 0])
+
+        def box(x0: float, x1: float, wide: float, rounded: float = 0.0) -> np.ndarray:
+            a, b = np.maximum(x0 - x, x - x1), y - wide
+            return np.hypot(np.maximum(a, 0.0), np.maximum(b, 0.0)) + np.minimum(np.maximum(a, b), 0.0) - rounded
+
+        least = np.minimum(box(BASE[0], BASE[1], BASE[2], BASE[3]), box(ARMS[0], ARMS[1], ARMS[2]))
+        if self.hands:                                  # convex: the edge that it lies furthest beyond
+            around = np.array([*HAND, (HAND[0][0], HAND[-1][1])])
+            along = np.roll(around, -1, axis=0) - around
+            beyond = [((x - a) * -v + (y - b) * u) / math.hypot(u, v) for (a, b), (u, v) in zip(around, along)]
+            least = np.minimum(least, np.max(beyond, axis=0))
+        return least
 
     def good(self, poses: np.ndarray, least: np.ndarray, held: float = HELD) -> np.ndarray:
         """Every part keeps its room there, the L2 does not hold the robot, and nothing stands under it."""
@@ -593,6 +613,7 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     poses, far = poses_on(np.asarray(path, dtype=float), robot, REACH)
     others = np.zeros(len(poses), dtype=bool) if spare is None else spare(poses)
     bad = where_it_does_not_fit(poses, far, things, others, wanted)
+    leads_on, nearly = not wedged and not held, bad is not None     # it does not fit, but perhaps only for want of a little room
     if bad is None or bad[0] > AHEAD:
         askew = max((over for over in (_over_it_askew(poses, far, sill) for sill in sills if sill.felt) if over is not None), default=None)
         if not wedged and askew is None and not held:
@@ -634,11 +655,16 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     if found is not None:                               # in the middle to the millimetre, and then measured exactly
         way = in_the_middle(found.poses, things, tight)
         beside = things.parts(way[np.hypot(way[:, 0] - robot[0], way[:, 1] - robot[1]) >= NEAR]).min(initial=1.0)
-    if beside < tight - 0.001:
-        # A path with a little less room than usual led into a door at a slant, and nobody looked for a better way until the robot stood at the post
-        # (home w4_4, whole software, 2026-12-29). Where there is none, it stays as it is.
+    # A path with a little less room than usual led into a door at a slant, and nobody looked for a better way until the robot stood at the post
+    # (home w4_4, whole software, 2026-12-29). Where there is none, it stays as it is. Nor is one better that has no more room, or turns all the way
+    # round for it: between the posts of a door of 68 cm the path met the threshold 11 degrees askew, and the robot left it for a way that turned by 399
+    # degrees. After the first 140 it stood askew beside the leaf, for good (calculated drive, home 24, 2026-12-30).
+    if beside < tight - 0.001 or leads_on and (nearly and beside < KEEPS - 0.004 or turned(way) > ROUND_FOR_IT):
         less = where_it_does_not_fit(poses, far, things, others)
-        return Ahead(fits=True, keeps=ENOUGH) if less is None or less[0] > AHEAD else Ahead(stuck=poses[int((far >= less[0]).argmax())])
+        if less is None or less[0] > AHEAD:
+            return Ahead(fits=True, keeps=ENOUGH)
+        if beside < tight - 0.001 or turned(way) > ROUND:
+            return Ahead(stuck=poses[int((far >= less[0]).argmax())])
     return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight, back)
 
 

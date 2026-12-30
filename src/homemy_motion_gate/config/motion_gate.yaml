@@ -5,6 +5,8 @@ motion_gate:
   ros__parameters:
     output_topic: /cmd_vel
     scan_topic: /scan_masked
+    # What the robot takes behind a strut of its LiDAR by its own motion stays known there, as its wheels tell (behind_the_struts.py).
+    odom_topic: /odom
     publish_rate_hz: 20.0
     # Mapping with the controller: owner decision 2026-11-16, Amadeus values.
     mapping_max_linear_mps: 0.20

@@ -4,6 +4,9 @@ name: Homes from others
 # and wide ones, furniture at a slant, things on the floor, and much that has changed since the map was made. One computer for each home,
 # up to two hours. Which homes, says the file in the folder anlass that has the name of the branch: claude/fahrsimulation has
 # anlass/fahrsimulation.json. Only a report: gegenprobe/auswerten.py judges it.
+#
+# Some of the computers of GitHub are too slow for the whole software at once. What happens there does not count, touches aside. So a home that
+# lands on one of those is left at once, and driven afterwards, when all others are done, on whichever computer comes then.
 on:
   workflow_dispatch:
   push:
@@ -53,17 +56,35 @@ jobs:
       fail-fast: false
       matrix:
         drive: ${{ fromJSON(needs.list.outputs.homes) }}
-    defaults:
+    defaults: &in_bash
       run:
         shell: bash
-    env:
+    env: &this_home
       HOME_NAME: ${{ matrix.drive.home }}
       SET: ${{ matrix.drive.set }}
       KINDS: ${{ matrix.drive.kinds }}
       VALUES: ${{ matrix.drive.values }}
-    steps:
+      SECOND: ${{ matrix.drive.second }}
+    steps: &drive_through_it
+      - name: Is this computer fast enough?
+        id: computer
+        run: |
+          # More than 100 scans, positions or commands came too late in 16 of 21 homes on the first of them and in 3 of 3 on the second; on the
+          # others in 3 of 72 (rounds 6 to 8, 2026-12-30).
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          fast=yes
+          if [ "$SECOND" != yes ] && lscpu | grep -qE "EPYC 7763|Platinum 8370C"; then fast=no; mkdir slow; touch "slow/$HOME_NAME"; fi
+          echo "fast=$fast" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.computer.outputs.fast == 'no' }}
+        with:
+          name: slow-${{ matrix.drive.home }}
+          path: slow
+          retention-days: 1
       - uses: actions/checkout@v4
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
       - name: Install dependencies
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           apt-get update
           for pause in 10 30 60 0; do rosdep update --rosdistro jazzy && break; sleep "$pause"; done
@@ -72,16 +93,19 @@ jobs:
           python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
           python3 -m pip install --break-system-packages -r src/homemy_simulation/requirements-mujoco.txt
       - name: Build the vendor LiDAR driver and the software
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           source /opt/ros/jazzy/setup.bash
           src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
           colcon build --base-paths src
       - name: Fetch the shape of the pinned arm
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           # The L2 looks past the arms and guards them, so it has to know them (integration/arm). Only the description, not the rest.
           source /opt/ros/jazzy/setup.bash
           tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
       - name: Map the home and drive all orders
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           source /opt/ros/jazzy/setup.bash
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
@@ -92,10 +116,47 @@ jobs:
           [ -d "$SET" ] || tar -xJf "$SET.tar.xz"
           python3 fahren.py "$SET/$HOME_NAME.json" --lager "$RUNNER_TEMP/lager" --arten "$KINDS" --startwerte "$VALUES"
       - name: Print the recordings
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.computer.outputs.fast == 'yes' }}
         run: |
           cd tools/fahrsimulation_app/daten/fahrten
           for recording in "$HOME_NAME"_*.json; do
             [ -f "$recording" ] && python3 "$GITHUB_WORKSPACE/tools/fahrsimulation/aufnahme.py" ausgeben "$recording"
           done
           exit 0
+
+  slow:
+    needs: [list, home]
+    if: ${{ !cancelled() && needs.list.outputs.homes != '[]' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      homes: ${{ steps.read.outputs.homes }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: slow-*
+          path: slow
+          merge-multiple: true
+      - id: read
+        env:
+          HOMES: ${{ needs.list.outputs.homes }}
+        run: |
+          mkdir -p slow
+          homes=$(jq -c --arg slow "$(ls slow)" \
+            '($slow | split("\n")) as $names | map(select(.home as $name | $names | index($name)) + {second: "yes"})' <<< "$HOMES")
+          echo "homes=$homes" >> "$GITHUB_OUTPUT"
+          echo "On another computer: $homes"
+
+  again:
+    needs: slow
+    if: ${{ !cancelled() && needs.slow.result == 'success' && needs.slow.outputs.homes != '[]' }}
+    name: ${{ matrix.drive.home }}-again
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        drive: ${{ fromJSON(needs.slow.outputs.homes) }}
+    defaults: *in_bash
+    env: *this_home
+    steps: *drive_through_it

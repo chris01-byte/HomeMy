@@ -50,11 +50,11 @@ def test_no_way_leads_where_the_map_knows_nothing():
     assert length_of_the_way(floor._replace(free=np.pad(floor.free[20:-20, 20:-20], 20, constant_values=True)), HERE, GOAL, [GAP]) < 12.0
 
 
-def beside_the_table(width, around=True):
+def beside_the_table(width, around=True, below=1.2):
     """The robot in front of the narrow place above the table, and what the LiDAR sees of it, 1 cm off here and there."""
 
     top = 4.0 - width
-    walls, floor = room(gap=0.60, around=around)
+    walls, floor = room(gap=0.60, around=around, below=below)
     fine = lambda a, b: np.array(a) + np.linspace(0, 1, max(2, int(math.dist(a, b) / 0.01)))[:, None] * (np.array(b) - a)              # noqa: E731
     scan = np.vstack([fine((0.02, 4.0), (5.0, 4.0)), fine((2.2, 1.2), (2.2, top)), fine((2.2, top), (3.0, top)), fine((0.0, 0.0), (0.0, 4.0))])
     doors = DoorPath(walls, CELL / 2)
@@ -77,7 +77,7 @@ def test_leaves_a_place_alone_that_is_narrower_than_any_door():
 
 def test_but_not_when_no_other_way_leads_there():
     doors, robot = beside_the_table(0.645, around=False)
-    assert not doors.leaves_alone(robot) and doors.passages[0].detour == math.inf and doors.shut == []
+    assert not doors.leaves_alone(robot) and doors.passages[0].detour == (math.inf, math.inf) and doors.shut == []
 
 
 def test_through_a_place_as_wide_as_a_door_it_drives_if_the_way_round_is_long_until_it_was_stuck_twice():
@@ -91,12 +91,23 @@ def test_through_a_place_as_wide_as_a_door_it_drives_if_the_way_round_is_long_un
 def test_a_short_way_round_it_takes_at_once():
     doors, robot = beside_the_table(0.70)
     doors.limits = replace(doors.limits, roundabout=4.0)
-    assert doors.leaves_alone(robot) and 2.0 < doors.passages[0].detour < 4.0
+    assert doors.leaves_alone(robot) and all(2.0 < longer < 4.0 for longer in doors.passages[0].detour)
     doors, robot = beside_the_table(0.735)                                  # with 5 cm on each side it goes through, until it was stuck twice
     doors.limits = replace(doors.limits, roundabout=4.0)
     for stuck in (0, 1, 2):
         assert doors.leaves_alone(robot) == (stuck == 2), stuck
         doors.start_again()
+
+
+def test_it_does_not_leave_one_narrow_place_alone_for_another():
+    """Of the orders in which it did 7 of 36 arrived, of the others 505 of 551. It went to and fro between the two (counter-check, rounds 5 and 6)."""
+
+    doors, robot = beside_the_table(0.70, below=0.66)                       # on the other side of the table there is no more room
+    doors.limits = replace(doors.limits, roundabout=6.0)
+    for stuck in (0, 1, 2):
+        assert doors.leaves_alone(robot) == (stuck == 2), stuck             # stuck in it twice, it tries the other one
+        doors.start_again()
+    assert 4.0 < doors.passages[0].detour[0] < 6.0 and doors.passages[0].detour[1] == math.inf
 
 
 def test_if_no_other_way_led_there_after_all_it_goes_through_it_and_does_not_leave_it_alone_again():
@@ -185,3 +196,30 @@ def test_a_place_where_it_does_not_get_through_is_given_up_for_this_goal():
     doors.opens_again()
     assert len(doors.shut) == 1 == len(doors.given_up)                              # also when there is no other way
     assert doors.another_goal() and doors.shut == [] and not doors.another_goal()
+
+
+def test_its_own_line_across_a_place_that_it_gave_up_is_no_thing_and_no_way_begins_right_in_front_of_it():
+    """It still stood in front of the place. The line went by 10 cm from its axle, and it said "too close to something", for this order and the next, with
+    8 cm of room all round: 12 of 55 failures of the seventh round (homes w4_1, w4_4 and w6_3, whole software, GitHub, 2026-12-30)."""
+
+    walls, floor = room(gap=0.66)
+    doors = DoorPath(walls, CELL / 2)
+    doors.floor = floor
+    doors.set_path(resample([(1.0, 3.6), (4.0, 3.6)], 0.05))
+    robot = (1.95, 3.67, 0.0)
+    doors.result(robot, walls[np.hypot(walls[:, 0] - robot[0], walls[:, 1] - robot[1]) < 2.5])
+    assert doors.gives_up(robot)
+    [line] = doors.shut
+    doors.drawn(doors.shut)
+    across = np.asarray(line[0]) + np.linspace(0.0, 1.0, 30)[:, None] * np.subtract(line[1], line[0])
+    doors.other_walls(np.vstack([walls, across]))                                   # so it comes back on the map
+    assert len(doors.walls) < len(walls) + 10
+    kept = {tuple(p) for p in np.round(doors.walls, 3)}
+    assert sum(tuple(p) not in kept for p in np.round(walls, 3)) <= 1               # and everything else is still there
+    middle = np.mean(line, axis=0)
+    places = middle + np.array([(-0.60, 0.0), (-0.20, 0.0), (0.0, 0.0), (0.60, 0.0)])
+    doors._on_the_floor = lambda places: np.ones(len(places), dtype=bool)
+    assert doors._may_begin(places, (middle[0] - 0.40, middle[1], 0.0)).tolist() == [True, False, False, False]     # not behind it either
+    assert doors._may_begin(places, (middle[0] + 0.40, middle[1], 0.0)).tolist() == [False, False, False, True]
+    assert doors.near_a_line((middle[0] - 0.25, middle[1], 0.0)) and not doors.near_a_line((middle[0] - 0.40, middle[1], 0.0))
+    assert doors.another_goal() and doors._may_begin(places, robot).all() and not doors.near_a_line(robot)          # for another goal it counts no more

@@ -1,7 +1,7 @@
 # Decision: HomeMy walks round a narrow place if it can, and else through the middle
 
 Date: 2026-12-29
-Status: built, tested in simulation only
+Status: built, tested in simulation only. Since 2026-12-30 the way round must be an easy one: [held, it goes back](2026-12-30-held-it-goes-back.md)
 Related: [the roomiest line through a door](2026-12-24-roomiest-line-through-doors.md), [how HomeMy carries something](2026-12-29-carrying-pose.md), [self-healing](2026-12-22-self-healing.md)
 
 ## Why
