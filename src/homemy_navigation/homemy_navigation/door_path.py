@@ -1717,6 +1717,7 @@ SAME_EDGE = 0.04                        # m: the position moves by up to 3 cm. T
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
 GATE_SEES = 0.52                        # rad that the motion gate looks ahead at 0.2 rad/s until the next answer: 1.6 s, and a second more
 SEES_IT_BY = 5.0                        # s: by then a door that it still sees has been measured afresh
+STRAIGHT_BACK = 0.15                    # m that it goes back without turning, if there is no room to turn onto its way: 3 cm beside that at most
 STEERS_FOR = 50.0                       # s after it has come there: the L2 follows a way back that is steered for 60 s (its PROTECTION.md)
 
 
@@ -1759,6 +1760,7 @@ class WayBack:
         self.waits: Optional[float] = None      # since then it would go back, but the door has not been measured afresh
         self.wedged_since: Optional[float] = None       # since then it can neither turn nor get out forwards
         self.wedged = False                     # that is why it goes back
+        self.straight = False                   # it goes back as it looks now, for it has no room to turn onto its way
         self.stands_by = False                  # it soon will: until then it must not turn away from its way
         self.steered = False                    # its way back is measured here, and this program steers along it, not the L2 (contracts: steers_back)
         self.runs_up = False                    # it goes back for a straight run, not because it is stuck
@@ -1895,13 +1897,17 @@ class WayBack:
             if self.runs_up:
                 self.most = min(self.most, run_up / self.limits.back_enough)
             self.stuck_at, self.gone, self.rolled, self.rolls_since, self.wedged = now, 0.0, 0.0, now, (wedged or self.runs_up) and not spinning
-            short = len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least
-            if short or not self._free(way, spot, free):
+            short, self.straight = len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least, False
+            if not (short or (goes := self._free(way, spot, free))):
+                way = self._straight(way, spot)
+                self.straight = goes = self._length(way) >= self.limits.back_least and self._free(way, spot, free)
+            if short or not goes:
                 self.stuck_at, self.why = None, "it knows no way back" if short else "there it would come closer to something"
                 return None
+            self.most = min(self.most, self._length(way)) if self.straight else self.most
             self.comes_near, self.off_at_first = not spot.between_the_posts, (math.inf, math.inf)
             self._nearer()
-            self.turn_to = None if spot.between_the_posts or spinning or self._lies_behind(spot) else spot.door.yaw + self.track[-1][3]
+            self.turn_to = None if (self.straight or spot.between_the_posts or spinning or self._lies_behind(spot)) else spot.door.yaw + self.track[-1][3]
             if self.turn_to is not None and not self._free(np.array([[*here[0], self.turn_to]]), spot, free):
                 self.stuck_at = self.turn_to = None
                 self.why = "it cannot turn to where it came from"
@@ -1921,6 +1927,7 @@ class WayBack:
             self.tries.append(here)
             return way
         way = self._way(spot) if spot is not None else np.empty((0, 3))
+        way = self._straight(way, spot) if self.straight and len(way) > 1 else way
         if self.turn_to is not None and spot is not None:
             looks = spot.door.yaw + spot.pose[2]
             if abs(math.remainder(self.turn_to - looks, 2.0 * math.pi)) > 0.13 and len(way) > 1:
@@ -1977,6 +1984,21 @@ class WayBack:
         if off[0] > self.limits.back_beside or off[1] > math.radians(25.0) or len(way) < 2 or not self._free(way, spot, free):
             return nothing
         return way[1:]
+
+    def _straight(self, way: np.ndarray, spot: Spot) -> np.ndarray:
+        """The first piece of that way without a turn: straight back as the robot looks now, as far as it has just come there.
+
+        It had come 14 cm to the footrest of a wheelchair, and looked 4 degrees past its way in the end. Turning onto that, the hand with the mug would have
+        come nearer to the footrest, 2 cm away. So it stood for two minutes (home w4_3, whole software, GitHub, 2026-12-30). In 10 of 16 places where
+        it said "there it would come closer to something" the way straight back was free (counter-check, round 8)."""
+
+        (x, y), looks = map(float, spot.door.world(*spot.pose[:2])), spot.door.yaw + spot.pose[2]
+        far = np.arange(0.0, min(self._length(way), STRAIGHT_BACK) + 1e-9, 0.02)
+        back = np.column_stack([x - far * math.cos(looks), y - far * math.sin(looks), np.full(len(far), looks)])
+        away = np.hypot(back[:, None, 0] - way[None, :, 0], back[:, None, 1] - way[None, :, 1])
+        askew = np.abs(np.angle(np.exp(1j * (way[away.argmin(axis=1), 2] - looks))))
+        there = (away.min(axis=1) < 0.03) & (askew < math.radians(8.0))
+        return back if there.all() else back[:int(there.argmin())]
 
     def _free(self, way: np.ndarray, spot: Spot, free: Optional[Callable], seconds: float = math.inf) -> bool:
         """Is there room for the robot where it gets on its way back in so many seconds, or for the turn on the spot before that (one pose)?

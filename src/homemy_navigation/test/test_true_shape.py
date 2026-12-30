@@ -538,14 +538,15 @@ def test_a_wall_or_a_wardrobe_is_no_leaf():
 # Back on its own way
 
 def test_beside_a_clothes_horse_it_does_not_turn_to_go_back():
-    """An arm stood 2.7 cm beside its frame, 95 cm above the floor, and turned with 0.2 rad/s: twice it touched it."""
+    """An arm stood 2.7 cm beside its frame, 95 cm above the floor, and turned with 0.2 rad/s: twice it touched it. Straight back beside the frame it may go,
+    as far as it has come there looking much the same."""
 
     frame = wall((-0.6, 0.337), (0.4, 0.337))
     robot = (0.0, 0.0, 0.0)
     doors = in_front_of(frame, resample([robot[:2], (0.0, 2.0)], 0.05), robot)
     doors.result(robot, frame)
     assert doors.free_on(np.array([(-0.1, 0.0, 0.0), (-0.2, 0.0, 0.0)])) and not doors.free_on(np.array([(0.0, 0.0, -0.10)]))
-    for came_askew, goes in ((0.0, True), (-0.35, False)):
+    for came_askew, far in ((0.0, 0.29), (-0.35, 0.14), (-1.75, None)):
         back = WayBack()
         for k in range(12):                                     # it has come from 40 cm further back
             x = -0.4 + 0.4 * k / 11
@@ -555,7 +556,7 @@ def test_beside_a_clothes_horse_it_does_not_turn_to_go_back():
         for k in range(12, 24):
             back.drive(float(k), 0.0, 0.0, 0.0)
             way = way if way is not None else back.ask(float(k), on_the_floor(robot), wedged=True, free=doors.free_on)
-        assert (way is not None) is goes
+        assert (way is None) if far is None else (np.abs(way[:, 1:]).max() < 0.01 and way[-1, 0] == pytest.approx(-far, abs=0.03))
 
 
 def test_its_way_back_is_the_one_that_the_controller_steers():

@@ -394,6 +394,25 @@ def test_wedged_in_beside_a_wall_it_goes_back_on_the_way_on_which_it_was_driven_
     assert np.allclose(way[:, 1], 2.0, atol=0.02) and way[-1, 0] < 0.75     # straight back, where it came from
 
 
+@pytest.mark.parametrize("turned, back", [(0.07, True), (0.25, False)])
+def test_without_room_to_turn_onto_its_way_it_first_goes_straight_back(turned, back):
+    """It had come 14 cm to the footrest of a wheelchair, and looked 4 degrees past its way in the end. Turning onto that, its hand would have come nearer
+    to the footrest. So it stood for two minutes (home w4_3, whole software, GitHub, 2026-12-30). But straight back only where it has just come from."""
+
+    looks = 0.0 + turned
+    no_turn = lambda poses, in_a_door, came: bool(np.abs(poses[:, 2] - looks).max() < 0.02)                          # noqa: E731
+    robot, way_back = (1.0, 2.0, looks), driven(True, turns=turned)
+    t, way = asks(way_back, 20, robot=robot, free=no_turn)
+    assert (way is not None) == back and way_back.straight == back
+    if back:
+        assert np.allclose(way[:, 2], looks) and np.hypot(*(way[-1, :2] - way[0, :2])) == pytest.approx(0.14, abs=0.02)
+        assert abs((way[-1, 1] - 2.0) - math.tan(looks) * (way[-1, 0] - 1.0)) < 0.002 and way[-1, 0] < 0.88
+        way = way_back.ask(t + 1.0, on_the_floor((0.95, 2.0 - 0.05 * math.tan(looks), looks)), wedged=True, on_map=(1.0, 2.0, -0.3), free=no_turn)
+        assert np.allclose(way[:, 2], looks) and 0.05 < np.hypot(*(way[-1, :2] - way[0, :2])) < 0.12             # and it stays with that
+    else:
+        assert "closer" in way_back.why
+
+
 def test_until_it_goes_back_it_stands_and_does_not_turn_away_from_its_way():
     """The controller turned it towards the path, 39 degrees in those four seconds, as far as the motion gate let it. So askew to its way it
     could not go back, and stood at the wall for good in 6 of 10 calculated drives (2026-12-25)."""
