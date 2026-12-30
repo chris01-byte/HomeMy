@@ -32,6 +32,8 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 
 12. **The line through a door answers only for the room that the door promises** (`DoorPath._between_the_posts`). Between the posts nothing was wrong until something really stood inside the outline. Behind a door of 74 cm with a leaf half open the line led to 7 mm from the handle, and there the robot stuck. Now a place on that line counts as good with the room that the width of the door leaves at the posts, and with 3.6 cm once the arms are behind them. Otherwise the true outline looks for a way, and if there is none, it takes the line as before. Not for a handle that it has measured: past that the line leads by half a centimetre, on purpose.
 
+13. **A path that doubles back is not driven as it is** (`doubles_back` in `door_path.py`). Past a handle in front of the wall the line through a door begins up to 1.3 m in front of it. If the robot stands nearer, its path led back there, and then on along the line. The controllers look 20 to 30 cm ahead: as soon as that corner was nearer, they looked round it, and the robot turned to and fro. Now the true outline looks for a way onto what comes behind the corner. If it finds none, the path stays as it is. Only for that corner, not for one behind a door: a first version was for all of them, and held the robot for 45 s where a path led sharply round a post (calculated drive, home 32).
+
 The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four and ten times at one place are numbers of this session, taken from the tables below.
 
 ## Evidence
@@ -60,6 +62,8 @@ In home w1_4 a threshold of 6 mm made its wheels spin twice. It went back each t
 
 **It still does not get in there.** Its way turns behind the posts while the casters are on the threshold. There they jam while the wheels turn on, and the robot was up to 17 cm away from where it believed to be. In rounds 6 to 9 and three trials 1 of 21 orders arrived, and that one with casters of 50 mm.
 
+**The path that doubles back** (point 13). Home w3_1, an easy one, round 10: from the bedroom to the kitchen the robot turned to and fro between 0 and 150 degrees for two minutes, with 23 cm free all round, until the order failed. The door rule with a simple controller that looks 22 cm ahead, 16 starts in front of such a door: before, 70 to 381 degrees of turning and 14 to 34 answers until it was at the door, now 70 to 234 degrees and 14 to 24 answers. The whole software drove the same order twice on the test rig without that fault, with the old rule, so there it is not shown.
+
 Whole software, places where robots had stood for good on GitHub:
 
 | | before | now |
@@ -74,7 +78,7 @@ Whole software, places where robots had stood for good on GitHub:
 
 The line about the dead end shows the limit. In a gap of 70 cm the robot gets in, straight, and not out again. Two rules hold it there: the motion gate with its 3 cm, and the governor of the L2, which lets it not turn by a single degree there, because the arms would need room for 18 degrees more. Tried with 1 cm instead of 3 (`own_way_side_margin_m:=0.01`, simulation only): it stands in the same place, 3 degrees askew. So less protection alone does not help there; it has to stay straight, or the L2 has to allow small corrections at creeping speed.
 
-844 navigation tests and 159 tests of the mission manager pass. Of our own homes the five hardest, calculated with a1d4826c: 36 of 36 ways, 1.7 cm at the closest. The same drive with f762024a comes to 2.5 cm, in a measured door of 68 cm.
+857 navigation tests and 159 tests of the mission manager pass. Of our own homes the five hardest, calculated with a1d4826c: 36 of 36 ways, 1.7 cm at the closest. The same drive with f762024a comes to 2.5 cm, in a measured door of 68 cm.
 
 ## Risks and Rollback
 

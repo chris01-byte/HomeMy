@@ -6,9 +6,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Limits, Passage, Spot, WayBack, carried, clearance, doors_on, follow, join, jut_points, juts,
-                                         measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped, straighten, to_the_side,
-                                         turns_there, where_handles_are)
+from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Lane, Limits, Passage, Spot, WayBack, carried, clearance, doors_on, doubles_back, follow,
+                                         join, jut_points, juts, measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped,
+                                         straighten, to_the_side, turns_there, where_handles_are)
 from homemy_navigation.way_off import UP_THERE, Room, towards
 
 HALF_CELL = 0.025
@@ -2006,7 +2006,10 @@ def test_beside_the_line_past_a_handle_it_goes_onto_it_wherever_the_route_swings
     assert np.ptp(begins, axis=0).max() < 0.012                             # the same way each time
 
 
-def test_a_way_back_that_is_shorter_than_the_controllers_look_ahead_is_none():
+@pytest.mark.parametrize("search", [False, True])
+def test_a_way_back_that_is_shorter_than_the_controllers_look_ahead_is_none(search):
+    """The rule for doors alone. With the search for the true outline there is no way back to the beginning of the line at all."""
+
     rng, back = np.random.default_rng(2), []
     for _ in range(120):
         scan = scan_of(WALL_X, 1.0, width=NARROW, noise=0.004)
@@ -2015,6 +2018,8 @@ def test_a_way_back_that_is_shorter_than_the_controllers_look_ahead_is_none():
         if clearance(np.array([robot[:2]]), np.vstack([scan, thing])) < 0.36:
             continue
         doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+        if not search:
+            doors._as_it_really_is = lambda *_, **__: None
         doors.set_path(resample([robot[:2], (1.5, 1.0 + rng.uniform(-0.2, 0.2)), (2.0, 1.0), (4.0, 1.0)], 0.05), robot, np.vstack([scan, thing]))
         for _ in range(3):
             doors.look(robot, np.vstack([scan, thing]))
@@ -2023,7 +2028,69 @@ def test_a_way_back_that_is_shorter_than_the_controllers_look_ahead_is_none():
         # On a way of its own it is told one piece after the other, and stops in between (test_true_shape.py).
         if doors.way is None and not doors.waiting and doors.passages[0].fitted and ahead[:, 0].min() < robot[0] - 0.03:
             back.append(float(np.hypot(*(ahead[ahead[:, 0].argmin()] - robot[:2]))))
-    assert len(back) > 2 and min(back) > 0.33
+    assert not back if search else len(back) > 2 and min(back) > 0.33
+
+
+def test_where_a_path_doubles_back():
+    straight, robot = resample([(0.0, 0.0), (2.0, 0.0)], 0.05), (0.0, 0.0, 0.0)
+    assert doubles_back(straight, robot) is None
+    for turn, sharp in ((60.0, False), (95.0, False), (125.0, True), (170.0, True)):
+        to = (0.3 + math.cos(math.radians(turn)), math.sin(math.radians(turn)))
+        path = resample([(0.0, 0.0), (0.3, 0.0), to], 0.05)
+        corner = doubles_back(path, robot)
+        assert (corner is not None) is sharp and (not sharp or math.dist(path[corner], (0.3, 0.0)) < 0.08)
+        assert doubles_back(path, (-0.5, 0.0, 0.0)) is None                 # so far away it is not yet its business
+        assert doubles_back(path, (*(path[-4]), 0.0)) is None               # and behind it no more
+
+
+@pytest.mark.parametrize("where", [(-1.12, -0.40, 132.0), (-1.05, -0.36, 34.0), (-0.95, -0.55, 132.0), (-1.00, -0.45, 0.0), (-0.91, -0.61, 11.0)])
+def test_to_the_line_past_a_handle_it_does_not_turn_to_and_fro(where):
+    """The handle on the leaf in front of the wall stood 22 cm beside the middle, and the line past it began 1.2 m in front of the wall. That was a hand's
+    breadth behind the robot: the path led back there, and then on along the line. Its controllers look 20 to 30 cm ahead. As soon as that corner was
+    nearer they looked round it, and it turned to and fro for two minutes with 23 cm free all round (home w3_1, whole software, GitHub, 2026-12-30)."""
+
+    rng = np.random.default_rng(1)
+    away, half = np.arange(0.06, 0.78, 0.01), 0.38
+    leaf = np.stack([WALL_X - away, np.full(len(away), 1.0 + half)], axis=1)
+    handle = np.stack([WALL_X - np.linspace(0.51, 0.74, 8), 1.0 + np.linspace(0.22, 0.32, 8)], axis=1)
+    x, y, yaw, turned = WALL_X + where[0], 1.0 + where[1], math.radians(where[2]), 0.0
+    scan = np.vstack([scan_of(WALL_X, 1.0, width=2 * half), leaf])
+    doors, planned = DoorPath(wall(WALL_X, 1.0, width=2 * half - 0.03), HALF_CELL), resample([(x, y), (1.5, 1.0 + where[1] / 2), (2.0, 1.0), (4.0, 1.0)], 0.05)
+    for answers in range(40):                                               # one every second and a half, as a simple controller follows them
+        robot, seen, beside = (x, y, yaw), scan + rng.normal(0.0, 0.004, scan.shape), handle + rng.normal(0.0, 0.012, handle.shape)
+        if x > WALL_X - 0.35:
+            break
+        doors.set_path(planned, robot, seen)
+        doors.look(robot, seen)
+        doors.look_beside(robot, beside, seen)
+        path = doors.result(robot, seen)
+        ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
+        far = np.hypot(*(ahead - robot[:2]).T)
+        if far.max() < 0.22:
+            continue                                                        # it stands and looks
+        to = ahead[int((far >= 0.22).argmax())] - robot[:2]
+        turn = math.remainder(math.atan2(to[1], to[0]) - yaw, 2.0 * math.pi)
+        step, turn = (0.0, math.copysign(0.30, turn)) if abs(turn) > 0.30 else (0.07, turn)
+        yaw, turned = yaw + turn, turned + abs(turn)
+        x, y = x + step * math.cos(yaw), y + step * math.sin(yaw)
+    assert x > WALL_X - 0.35 and answers < 27 and math.degrees(turned) < 240.0             # before: up to 34 answers and 381 degrees
+
+
+def test_only_the_corner_where_the_line_begins_is_left_out():
+    """Behind a wide door the path led sharply round the post. The search, asked again with each answer, held the robot there for 45 s (calculated drive,
+    home 32, 2026-12-30)."""
+
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(STRAIGHT)
+    door = Door(WALL_X, 1.0, 0.0, 0.68)
+    doors.passages[0].seen, doors.passages[0].fitted, doors.passages[0].used, doors.passages[0].start = door, True, Lane(door), -1.25
+    begins = (WALL_X - 1.25, 1.0)
+    back = resample([(1.05, 0.75), begins, (WALL_X, 1.0), (3.0, 1.0)], 0.05)
+    assert math.dist(back[doors._back_to_the_line(back, (1.05, 0.75, 2.0))], begins) < 0.08
+    elsewhere = resample([(1.30, 1.0), (1.60, 1.0), (1.20, 1.3)], 0.05)
+    assert doubles_back(elsewhere, (1.30, 1.0, 0.0)) is not None and doors._back_to_the_line(elsewhere, (1.30, 1.0, 0.0)) is None
+    doors.passages[0].passed = True
+    assert doors._back_to_the_line(back, (1.05, 0.75, 2.0)) is None
 
 
 def test_joining_the_line_tries_every_way_only_once_and_still_finds_the_same():

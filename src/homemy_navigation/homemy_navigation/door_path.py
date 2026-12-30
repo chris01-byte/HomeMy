@@ -1165,6 +1165,20 @@ def tightness(lane: Lane, along: float, obstacles: np.ndarray, limits: Limits) -
     return max(0.0, limits.margin + limits.slack - room)
 
 
+def doubles_back(path: np.ndarray, robot, reach: float = 0.60, by: float = math.radians(105.0)) -> Optional[int]:
+    """The first point ahead, up to ``reach`` away from the robot, at which the path turns sharply: back the way it came, more or less. None: nowhere."""
+
+    path = np.asarray(path, dtype=float)
+    first = int(np.hypot(*(path - robot[:2]).T).argmin())
+    for k in range(first + 1, len(path) - 2):
+        if math.dist(path[k], robot[:2]) > reach:
+            return None
+        come, goes = path[k] - path[max(first, k - 2)], path[k + 2] - path[k]
+        if np.hypot(*come) > 0.02 and abs(math.remainder(math.atan2(goes[1], goes[0]) - math.atan2(come[1], come[0]), 2.0 * math.pi)) > by:
+            return k
+    return None
+
+
 HOOK = 0.35             # m: a way back that ends sooner is none. The controllers look up to 0.30 m ahead and leave it out
 
 
@@ -3228,12 +3242,30 @@ class DoorPath:
                             ) is not None:
             self.off = None
             return way
+        # Back to where the line past a handle begins, and then along it. As soon as it was less than 30 cm from that corner, the controllers looked round
+        # it, now at one side of it and now at the other. It turned to and fro for two minutes in the middle of a bedroom, with 23 cm free all round,
+        # until the order failed (home w3_1, whole software, GitHub, 2026-12-30). So the search leads it onto what comes behind the corner.
+        if not self.waiting and len(robot) > 2 and (corner := self._back_to_the_line(path, robot)) is not None and (way := self._as_it_really_is(
+                path, robot, np.vstack([seen, self.edges, self.before, supposed, hidden]), last=True, wedged=True, onto=path[corner:])) is not None:
+            self.off = None
+            return way
         self.clear = self.clear and math.dist(path[-1], robot[:2]) > 0.20   # at its end it stands because it has come there, or waits for a door
         # Behind a door the path led round two corners, with room enough for the outline. The controller for open rooms cut the first of them by
         # 5 cm, and there the robot could neither turn nor go on (home w1_4, whole software, 2026-12-29).
         if len(robot) > 2 and not self.precise and len(path) > 1 and self.things[0].parts(cuts_corners(robot, path)).min() < KEEPS + AS_BEFORE:
             self.precise = True
         return path
+
+    def _back_to_the_line(self, path: np.ndarray, robot) -> Optional[int]:
+        """The corner at which the path, right ahead, has come back to where the straight run through a door begins, and doubles back (``approach``).
+
+        Not every sharp corner. Behind a wide door one led round the post, and the search, asked again with each answer, held the robot there for 45 s
+        (calculated drive, home 32, 2026-12-30)."""
+
+        if (corner := doubles_back(path, robot)) is None:
+            return None
+        begins = [p.used.point(p.start) for p in self.passages if p.fitted and not p.passed and p.used is not None and p.start is not None and p.start < 0.0]
+        return corner if any(math.dist(path[corner], begin) < 0.12 for begin in begins) else None
 
     def _does_not_get_round(self, robot) -> bool:
         """It was told to turn or to bend to one side for some seconds, and stands as it did. So something holds it: the governor of the L2, which lets it
@@ -3549,12 +3581,13 @@ class DoorPath:
                 on_it[mine] = True
         return on_it
 
-    def _as_it_really_is(self, path: np.ndarray, robot, seen: np.ndarray, last: bool = False, wedged: bool = False) -> Optional[np.ndarray]:
+    def _as_it_really_is(self, path: np.ndarray, robot, seen: np.ndarray, last: bool = False, wedged: bool = False,
+                         onto: Optional[np.ndarray] = None) -> Optional[np.ndarray]:
         """The next piece of a way for the true outline, where the path does not fit it (true_shape.py), or None: the path fits, or nothing does.
 
         On such a way the robot stays while it is free, whatever the other rules say: they only know straight lines through doors. A new one is
         looked for in front of a door in which these rules find no line, and at the end (last), when all of them have had their say. wedged: they
-        know no way out of here."""
+        know no way out of here. onto: the path that it is to reach, if that is not the planned one."""
 
         planned = np.vstack([[robot[:2]], self.fine[self.at + 1:]])
         way, self.way, self.turns_at, self.lost = self.way, None, None, False
@@ -3581,7 +3614,9 @@ class DoorPath:
             at, before = 0, (self.waiting in ("blocked", "too narrow") or self.waits_long() or self.lost) and not self.over
             if not last and not before:
                 return None
-            if not last or wedged:
+            if onto is not None:
+                path = onto
+            elif not last or wedged:
                 path = planned
             found = self._look_ahead(path, robot, seen, None if not last else self._between_the_posts if self.inside else self._at_a_measured_door, wedged)
             if not last and found.fits and self.waits_long():
