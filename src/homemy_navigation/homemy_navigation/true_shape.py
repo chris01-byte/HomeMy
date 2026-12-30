@@ -31,6 +31,7 @@ REACH = 3.0                             # m of the path: further away nothing is
 BESIDE = 0.80                           # m beside robot and path the search may use
 TURNS = 120                             # directions
 CELL, FINE = 0.01, 0.005                # m: places of the robot, and of the things around it
+RATIO, PAD = 2, 92                      # fine cells per cell, and so many around the window: 46 cm, further than the outline reaches from the axle
 HELD = ZONE_R + 0.003                   # the stop zone of the L2 begins there (way_off.Room.held)
 INSIDE = np.array([(x, y) for x in (-0.22, -0.13, -0.04, 0.04) for y in (-0.15, -0.05, 0.05, 0.15)])     # no pole may stand under the robot
 NEAR = 0.15                             # m from the robot: there it may stand closer to something than it should, and has to get away
@@ -46,7 +47,12 @@ FIRST_STRAIGHT = 3                      # so many times more it costs to turn th
 TURN = 4                                # a turn by one direction costs so much anywhere: a way of many small ones is driven less exactly
 RUN_UP = 60                             # and so much more a turn costs on the last 15 cm before: the controller still comes round there
 AT_ONCE = 40                             # prices that the search takes together
-BACK_FIRST, BACK_UNIT = 250, 8          # what it costs to stop and first go back on the way it has just come, and each ``UNIT`` of that
+BACK_UNIT = 4                           # and so much each ``UNIT`` that it first goes back on the way it has just come
+SWING_LEAST, SWING_TURNS = 32, 7        # mm that the arms need beside what only the L2 sees, for so many directions further round (21 degrees), wherever
+                                        # it turns or drives a curve: with less than 18 its governor lets the robot do neither (homemy_l2, governor.py)
+SWING_ROUND = SWING_TURNS * 2.0 * math.pi / TURNS
+TURNS_LESS = math.radians(60.0)         # it does that only if it saves so much turning. In a door with 8 cm on each side it went back three times rather
+                                        # than turn by 20 degrees and back again (home w4_3, whole software, 2026-12-30)
 AS_BEFORE = 0.010                       # m less room than when it was found, and a way stays: noise alone does not end it
 STAGE = math.radians(15.0)              # a turn on the spot by more than that is one of its own, less belongs to a curve
 
@@ -164,49 +170,60 @@ def where_it_does_not_fit(poses: np.ndarray, far: np.ndarray, things: Things, sp
 
 
 @lru_cache(maxsize=None)
-def _under(shape: bytes, pad: int) -> tuple:
+def _under(shape: bytes) -> tuple:
     """(the fine cells under the points of an outline in all directions, one after the other; where those of each direction begin)."""
 
     outline, cells, begins = np.frombuffer(shape).reshape(-1, 2), [], [0]
     for n in range(TURNS):
         yaw = 2.0 * math.pi * n / TURNS
         turned = np.array([[math.cos(yaw), math.sin(yaw)], [-math.sin(yaw), math.cos(yaw)]])
-        cells.append(np.unique(np.rint(outline @ turned / FINE).astype(np.int32) + pad, axis=0))
+        cells.append(np.unique(np.rint(outline @ turned / FINE).astype(np.int32) + PAD, axis=0))
         begins.append(begins[-1] + len(cells[-1]))
     return np.ascontiguousarray(np.vstack(cells), dtype=np.int32), np.array(begins, dtype=np.int32)
 
 
 class Ground:
-    """How much room the outline has in every place of a window and in every direction, in mm."""
+    """How much room the outline has in every place of a window and in every direction, in mm.
 
-    def __init__(self, points: np.ndarray, low: np.ndarray, high: np.ndarray, hands: bool, tight: float = TIGHT) -> None:
+    alone: points that only the L2 sees. Beside them the arms need room to swing (``swing``, None: there are none)."""
+
+    def __init__(self, points: np.ndarray, low: np.ndarray, high: np.ndarray, hands: bool, tight: float = TIGHT, alone: Optional[np.ndarray] = None) -> None:
         self.low, self.size = np.asarray(low, dtype=float), np.ceil((np.asarray(high) - low) / CELL).astype(int) + 1
-        ratio, pad = round(CELL / FINE), round(0.46 / FINE)
-        free = np.ones(tuple(self.size * ratio + 2 * pad), dtype=bool)
-        at = np.rint((points - self.low) / FINE).astype(int) + pad
-        at = at[((at >= 0) & (at < free.shape)).all(axis=1)]
-        free[at[:, 0], at[:, 1]] = False
-        away = np.minimum(1000.0 * FINE * distance_transform_edt(free), 255.0)
-        outline, layers = CARRYING if hands else EDGE, []
-        arms = np.isin(CARRYING_PARTS if hands else PARTS, ARM_PARTS)
+        away, outline, arms = self._away(points), CARRYING if hands else EDGE, np.isin(CARRYING_PARTS if hands else PARTS, ARM_PARTS)
         # Too near to the stop zone, or with something under the robot, there is no way, not even a tight one, only from where it stands. And with
         # less than TIGHT only the arms may pass something: the motion gate wants 3 cm ahead of the robot and behind it in any case.
-        for shape, least, more in ((outline[arms], 0.0, 0.0), (outline[~arms], TIGHT - ROUGH, 0.0), (ZONE, HELD, KEEPS - HELD), (INSIDE, 0.02, KEEPS - 0.02)):
-            mm = np.where(away >= 1000.0 * least, away + 1000.0 * more, np.minimum(away, 1000.0 * tight - 1.0))
-            mm = np.clip(np.rint(mm), 0, 255).astype(np.uint8)
-            layers.append((*_under(shape.tobytes(), pad), [[np.ascontiguousarray(mm[a::ratio, b::ratio]) for b in range(ratio)] for a in range(ratio)]))
-        self.room = np.full((TURNS, *self.size), 255, dtype=np.uint8)
-        for cells, begins, lattice in layers:
-            if (fast := compiled()) is not None:
-                fast.least_room(self.room, lattice, cells, begins, ratio)
-                continue
-            for n, room in enumerate(self.room):
-                for dx, dy in cells[begins[n]:begins[n + 1]].tolist():
-                    part = lattice[dx % ratio][dy % ratio][dx // ratio:dx // ratio + self.size[0], dy // ratio:dy // ratio + self.size[1]]
-                    np.minimum(room, part, out=room)
+        self.room = self._least([(shape, np.where(away >= 1000.0 * least, away + 1000.0 * more, np.minimum(away, 1000.0 * tight - 1.0)))
+                                 for shape, least, more in ((outline[arms], 0.0, 0.0), (outline[~arms], TIGHT - ROUGH, 0.0), (ZONE, HELD, KEEPS - HELD),
+                                                            (INSIDE, 0.02, KEEPS - 0.02))])
+        self.swing = None if alone is None or (beside := self._away(alone)).min() > 1000.0 * SWEEP else self._least([(outline[arms], beside)])
         rim = int(np.abs(STEPS).max()) + 1              # no step leads over the rim of the window and in again on its other side
         for edge in (np.s_[:, :rim], np.s_[:, -rim:], np.s_[:, :, :rim], np.s_[:, :, -rim:]):
             self.room[edge] = 0
+
+    def _away(self, points: np.ndarray) -> np.ndarray:
+        """mm from every fine cell to the next of the points, at most 255."""
+
+        free = np.ones(tuple(self.size * RATIO + 2 * PAD), dtype=bool)
+        at = np.rint((np.asarray(points, dtype=float).reshape(-1, 2) - self.low) / FINE).astype(int) + PAD
+        at = at[((at >= 0) & (at < free.shape)).all(axis=1)]
+        free[at[:, 0], at[:, 1]] = False
+        return np.minimum(1000.0 * FINE * distance_transform_edt(free), 255.0) if len(at) else np.full(free.shape, 255.0)
+
+    def _least(self, layers: list) -> np.ndarray:
+        """What lies under these shapes, (shape, mm in every fine cell): the least of all, in every direction and place."""
+
+        least = np.full((TURNS, *self.size), 255, dtype=np.uint8)
+        for shape, mm in layers:
+            (cells, begins), mm = _under(shape.tobytes()), np.clip(np.rint(mm), 0, 255).astype(np.uint8)
+            lattice = [[np.ascontiguousarray(mm[a::RATIO, b::RATIO]) for b in range(RATIO)] for a in range(RATIO)]
+            if (fast := compiled()) is not None:
+                fast.least_room(least, lattice, cells, begins, RATIO)
+                continue
+            for n, room in enumerate(least):
+                for dx, dy in cells[begins[n]:begins[n + 1]].tolist():
+                    part = lattice[dx % RATIO][dy % RATIO][dx // RATIO:dx // RATIO + self.size[0], dy // RATIO:dy // RATIO + self.size[1]]
+                    np.minimum(room, part, out=room)
+        return least
 
     def node(self, pose) -> tuple:
         i, j = np.rint((np.asarray(pose[:2]) - self.low) / CELL).astype(int)
@@ -297,7 +314,8 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
     away = np.min([np.hypot(x + i - b, y + j - c) for _, b, c in (ground.node(goal) for goal in goals)], axis=0).ravel()
     left = np.floor(away * 0.9 * CELL / UNIT).astype(np.int32)
     if (fast := compiled()) is not None:
-        way = fast.cheapest_way(room, ground.room.shape, (i, j), *np.array(begins, dtype=np.int64).T[:2], usual, price, price_here, wanted, left, limit)
+        way = fast.cheapest_way(room, ground.room.shape, (i, j), *np.array(begins, dtype=np.int64).T[:2], usual, price, price_here, wanted, left,
+                                ground.swing, limit)
         return None if way is None else found(*way)
     step = STEPS[:, 0] * wide + STEPS[:, 1]
     between = np.rint(np.array([0.25, 0.5, 0.75, 1.0])[:, None, None] * STEPS[None]).astype(int)
@@ -307,6 +325,10 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
         for k in (1, 2, 3):
             soon[n] |= np.roll(narrow[n], (-k * a, -k * b), axis=(0, 1))
     soon = soon.ravel()
+
+    # Where it may neither turn nor drive a curve to that side.
+    held = {} if ground.swing is None else {by: np.min([np.roll(ground.swing, -by * k, axis=0) for k in range(1, SWING_TURNS + 1)], axis=0).ravel()
+                                            < SWING_LEAST for by in (1, -1)}
 
     def dearer(nodes: np.ndarray, price_there: np.ndarray) -> np.ndarray:
         """What a turn costs there on top, where it is narrow or soon will be."""
@@ -350,6 +372,8 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
             least = room[np.minimum(turned + between[:, to], room.size - 1)].min(axis=0)
             price_there = np.where(close, price_here[least], price[least])
             free = price_there > 0
+            if move and held:
+                free &= ~held[move][those]
             nodes.append((turned + step[to])[free])
             costs.append((paid + price_there * LONG[to] + (dearer(turned, price_there) + TURN if move else 0))[free])
             moves.append(np.full(nodes[-1].size, move, dtype=np.int8))
@@ -357,6 +381,8 @@ def search(ground: Ground, start, goals: np.ndarray, tight: float = TIGHT, start
             turned = (those + move // 3 * plane) % room.size
             price_there = np.where(near[turned % plane], price_here[room[turned]], price[room[turned]])
             free = price_there > 0
+            if held:
+                free &= ~held[move // 3][those]
             nodes.append(turned[free])
             costs.append((paid + price_there + TURN + dearer(turned, price_there))[free])
             moves.append(np.full(nodes[-1].size, move, dtype=np.int8))
@@ -388,6 +414,12 @@ class Ahead(NamedTuple):
     fits: bool = False                  # the path itself fits, with KEEPS, or with a little less where no better way leads on
 
 
+def turned(way: np.ndarray) -> float:
+    """How far it turns on that way in all, rad."""
+
+    return float(np.abs(np.diff(np.unwrap(way[:, 2]))).sum())
+
+
 def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
     """The same way, but where it is narrow in the middle, to a millimetre or two.
 
@@ -411,11 +443,12 @@ def in_the_middle(way: np.ndarray, things: Things) -> np.ndarray:
 
 
 def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False, spare=None, tight: float = TIGHT, wedged: bool = False,
-                wanted: float = KEEPS, behind: Optional[np.ndarray] = None) -> Ahead:
+                wanted: float = KEEPS, behind: Optional[np.ndarray] = None, alone: Optional[np.ndarray] = None) -> Ahead:
     """points: what the LiDARs see, in the frame of the path. spare: poses -> truth values, places for which others answer. tight: less than
     TIGHT if the arms may pass something closer than the motion gate usually wants (door_path.Limits.own_way). wedged: the path may fit, but where
     the robot stands it cannot turn to it: a way onto the path, then. wanted: with so much room the path is good enough, and nothing is looked for.
-    behind: poses of the way that it has just come, from right behind it on. From there a straight run may lead in where from here none does."""
+    behind: poses of the way that it has just come, from right behind it on. From there a straight run may lead in where from here none does.
+    alone: those of the points that only the L2 sees."""
 
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     points = points[np.hypot(points[:, 0] - robot[0], points[:, 1] - robot[1]) < REACH + 1.0]
@@ -438,15 +471,17 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
     goals = beyond[far[beyond] <= far[beyond[0]] + 0.45]
     goals = goals[room[goals] >= min(room[goals].max(), 0.07) - 0.004]
     corners, search_for = poses[: goals[-1] + 1, :2], tight - ROUGH
-    ground, back = Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands, search_for), 0.0
+    ground, back = Ground(points, corners.min(axis=0) - BESIDE, corners.max(axis=0) + BESIDE, hands, search_for, alone), 0.0
     found = search(ground, robot, poses[goals], search_for)
-    if behind is not None and len(behind) and (found is None or found.costs > BACK_FIRST):
+    turns = math.inf if found is None else turned(found.poses)
+    if behind is not None and len(behind) and turns > TURNS_LESS:
         # With something in its hands it stood 35 cm in front of a gap of 70 cm, 6 cm beside its middle. Forwards only a turn all the way round led
         # there, and then another. It got as far as the wall, and stood there for good (home w5_4, whole software, 2026-12-30).
         run = np.cumsum(np.hypot(*np.diff(np.vstack([[robot[:2]], behind[:, :2]]), axis=0).T))
-        costs = BACK_FIRST + BACK_UNIT * run / UNIT + 2 * TURN * np.abs(np.angle(np.exp(1j * (behind[:, 2] - robot[2])))) * TURNS / (2.0 * math.pi)
+        costs = BACK_UNIT * run / UNIT + TURN * np.abs(np.angle(np.exp(1j * (behind[:, 2] - robot[2])))) * TURNS / (2.0 * math.pi)
         starts = tuple((pose, int(c)) for pose, c, r in zip(behind, costs, run) if r > 0.03)
-        if starts and (further := search(ground, robot, poses[goals], search_for, starts, 10 ** 6 if found is None else found.costs)) is not None:
+        further = search(ground, robot, poses[goals], search_for, starts) if starts else None
+        if further is not None and turned(further.poses) < turns - TURNS_LESS:
             found, back = further, float(run[len(run) - len(starts) + further.begins])
     way, beside = None, 0.0
     if found is not None:                               # in the middle to the millimetre, and then measured exactly

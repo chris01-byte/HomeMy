@@ -8,4 +8,6 @@ Stand: nur in der Simulation gelaufen. Das Paket kennt kein ROS, keinen Sensor u
 
 **Ohne das Paket** rechnet `homemy_navigation` dieselben Regeln in Python: langsamer, nicht anders. `HOMEMY_WAY_SEARCH=numpy` erzwingt das, `HOMEMY_WAY_SEARCH=<Datei>` nimmt eine bestimmte Bibliothek.
 
+Die Bibliothek trägt eine Versionsnummer. Passt sie nicht zum Python-Teil, etwa weil nach einer Änderung nur ein Teil neu gebaut wurde, rechnet er ebenfalls in Python.
+
 **Prüfung:** `src/homemy_navigation/test/test_compiled_search.py` übersetzt die Quelle und vergleicht beide Fassungen in erfundenen Engstellen: gleicher Platz an jeder Stelle, und ein Weg, der überall frei ist und nicht mehr kostet als der aus Python.

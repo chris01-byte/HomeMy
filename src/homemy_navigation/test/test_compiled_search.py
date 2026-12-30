@@ -86,6 +86,26 @@ def test_the_compiled_search_finds_what_numpy_finds_and_no_dearer_way(monkeypatc
         assert search(ground, robot, goals, TIGHT, starts, way.costs // 2) is None
 
 
+def test_beside_what_only_the_l2_sees_it_turns_where_the_l2_lets_it(monkeypatch, library):
+    """The handle on an open leaf stood beside its right arm. The way began with a turn of 21 degrees to the left. That kept 4.6 cm, but the governor of
+    the L2 wants 18 degrees more than that to be free, and let it do nothing for 11 s, twice (home w4_3, whole software, 2026-12-30)."""
+
+    handle, robot, goals = np.array([(0.09, -0.337), (0.09, -0.347), (0.09, -0.357)]), (0.0, 0.0, 0.0), np.array([[0.16, 0.22, 1.0]])
+    poses = {}
+    for alone in (None, handle):
+        for fast in (None, library):
+            monkeypatch.setattr(true_shape, "compiled", lambda: fast)   # noqa: B023 - asked at once
+            ground = Ground(handle, (-0.8, -0.9), (1.2, 1.1), False, TIGHT, alone)
+            poses[alone is not None, fast is not None] = way = search(ground, robot, goals, TIGHT)
+            assert way.costs == cost(ground, way.poses, TIGHT)
+    for (told, _), way in poses.items():
+        turns = [k for k, (a, b) in enumerate(zip(way.poses, way.poses[1:])) if math.remainder(b[2] - a[2], 2.0 * math.pi) > 0.01]
+        further = [(*way.poses[k, :2], way.poses[k, 2] + math.radians(3.0 * more)) for k in turns for more in range(1, 7)]
+        room = Things(handle).parts(np.array(further))[:, list(true_shape.ARM_PARTS)].min()
+        assert (room > 0.027) == told
+    assert poses[False, True].costs < poses[True, True].costs <= poses[True, False].costs
+
+
 def test_behind_a_gap_that_is_too_narrow_both_find_nothing(monkeypatch, library):
     points, robot, goals, _ = between_two_things(1, False)
     points[:, 1] -= np.sign(points[:, 1]) * 0.07
@@ -95,8 +115,9 @@ def test_behind_a_gap_that_is_too_narrow_both_find_nothing(monkeypatch, library)
 
 
 def test_where_it_is_not_built_or_another_version_numpy_does_it(monkeypatch, library):
+    now = compiled_search.VERSION
     try:
-        for said, version, there in (("numpy", 1, False), ("/there/is/no/such.so", 1, False), (str(library.path), 1, True), (str(library.path), 2, False)):
+        for said, version, there in (("numpy", now, False), ("/there/is/no/such.so", now, False), (str(library.path), now, True), (str(library.path), now + 1, False)):
             monkeypatch.setattr(compiled_search, "VERSION", version)
             monkeypatch.setenv("HOMEMY_WAY_SEARCH", said)
             compiled_search.compiled.cache_clear()

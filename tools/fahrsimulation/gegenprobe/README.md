@@ -65,28 +65,37 @@ Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fr
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
 
-| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb, erster Schritt |
-|---|---|---|
-| leicht | 104 von 108 | 89 von 89 |
-| mittel | 74 von 97 | 76 von 91 |
-| schwer | 32 von 84 | 40 von 75 |
-| extrem | 6 von 19 | 8 von 19 |
-| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78 von 100) |
-| leere Hände | 156 von 211 | 163 von 211 |
-| Tasse und Flasche | 60 von 97 | 50 von 63 |
-| Berührungen | 3 | 2 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 |
+|---|---|---|---|---|
+| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 |
+| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 |
+| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 |
+| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) |
+| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 |
+| Berührungen | 3 | 2 | 0 | 1 |
+
+Zwischen den letzten beiden Durchgängen liegt weniger, als die Prozente sagen: Roh kamen 273 und 275 von 435 Aufträgen an. In 36419c50 fielen doppelt so
+viele heraus, weil der Prüfrechner nicht mitkam. Woran das lag und was daraus wurde: `docs/decisions/2026-12-30-a-straight-run-into-tight-gaps.md`.
+
+**Wie viel Platz an der engsten Stelle ist, entscheidet fast alles.** Satz A, 36419c50, die 17 schwersten Wohnungen, Platz neben dem Umriss auf dem
+besten Weg: ab 6,5 cm kamen 76 von 79 Aufträgen an, bei 4,5 bis 6,5 cm 39 von 58, bei 3,5 bis 4,5 cm 10 von 24, bei 3 bis 3,5 cm keiner von 10. Die
+Bewegungsfreigabe will 3 cm. Bei 3,2 cm lässt sie jedes zweite Laserbild durch.
+
+**Seit dem 30.12.2026 zählt der Kreisel mit** (`fahren.py`), wie am fertig eingerichteten Roboter. In den Durchgängen davor drehten Türschwellen ihn 43-mal
+um mehr als 8 Grad, ohne dass die Räder es merkten. Eine dieser Drehungen führte zu der Berührung.
 
 Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam fast jede Fahrt an. Verfehlt sind bisher alle vier Punkte des
 Maßstabs. Was dahintersteckte und was daraus wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
 
-**Beide Durchgänge gelten mit leeren Händen für einen Roboter, dessen L2 nichts von seinen Armen weiß.** `fahrt.py` startete den L2 nur mit vollen
-Händen so wie am Roboter. Alle fünf Berührungen waren Fahrten mit leeren Händen: Ein hängender Arm streifte etwas, das nur der L2 sieht. Gefunden hat
-das die L2-Sitzung (`docs/decisions/2026-12-29-edges-beside-the-arms.md`). Seit dem 29.12.2026 abends kennt der L2 die Arme immer. Mit Armschutz
-hält er an knappen Stellen öfter an, der nächste Durchgang zeigt, wie oft.
+**Die ersten beiden Durchgänge gelten mit leeren Händen für einen Roboter, dessen L2 nichts von seinen Armen weiß.** `fahrt.py` startete den L2 nur mit vollen
+Händen so wie am Roboter. Ihre fünf Berührungen waren Fahrten mit leeren Händen: Ein hängender Arm streifte etwas, das nur der L2 sieht. Gefunden hat
+das die L2-Sitzung (`docs/decisions/2026-12-29-edges-beside-the-arms.md`). Seit dem 29.12.2026 abends kennt der L2 die Arme immer.
 
 **Ein Messfehler des Prüfstands, gefunden am 29.12.2026 abends.** Eine Karte liegt als Ganzes ein bis vier Grad verdreht in der Wohnung: So genau weiß der
 Roboter nach der ersten Drehung, wohin er anfangs sah. Der Prüfstand trug die Ziele ein, als läge sie genau, und so lagen sie bis zu 41 cm neben ihrem Platz.
-Neun Ankünfte von 156 zählten deshalb als „daneben“, obwohl der Roboter dort stand, wohin er geschickt war: in allen 156 höchstens 24 cm vom eingetragenen Ziel.
+In den ersten drei Durchgängen zählten deshalb Ankünfte als „daneben“, im dritten neun von 156, obwohl der Roboter dort stand, wohin er geschickt war: in allen 156 höchstens 24 cm vom eingetragenen Ziel.
 Wer ihn wirklich einrichtet, tippt das Ziel dort auf die Karte, wo er es sieht. So macht es jetzt auch `fahrt.py`. Der Maßstab blieb, wie er war, und die Zahlen
 in der Tabelle sind nicht nachträglich geändert. Sie sind also etwas zu schlecht.
 

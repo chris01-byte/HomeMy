@@ -57,7 +57,7 @@ from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_navigation.another_way import Floor
-from homemy_navigation.calm_scan import calm
+from homemy_navigation.calm_scan import calm, with_neighbours
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone
 from homemy_navigation.localization_core import step_from, yaw_from_quaternion
 from homemy_navigation.seen_before import SeenBefore
@@ -525,7 +525,9 @@ class DoorPathNode(Node):
         scan = self.scan
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
             raise LookupError("no fresh scan")
-        points = moved(scan_points(scan, self.scan_range, self._calm(scan)), *self._sensor(scan.header))
+        calm_, sensor = self._calm(scan), self._sensor(scan.header)
+        points = moved(scan_points(scan, self.scan_range, calm_), *sensor)
+        self.doors.steady = moved(scan_points(scan, self.scan_range, with_neighbours(calm_, scan.angle_increment)), *sensor)
         planned = np.array([(p.pose.position.x, p.pose.position.y) for p in original.poses])
         self.doors.set_path(planned, robot, points)
         self.doors.look(robot, points, abs(self.yaw_rate) > self.turning_from)

@@ -21,7 +21,7 @@ Zeros<T> zeros(size_t many) { return Zeros<T>(static_cast<T*>(std::calloc(many, 
 extern "C" {
 
 // Another number whenever a function here is called in another way or finds something else (compiled_search.VERSION).
-int32_t homemy_way_search_version() { return 1; }
+int32_t homemy_way_search_version() { return 2; }
 
 // room[n][i][j] = the least of what it was and of the fine lattice under every point of the outline, in mm. lattices: the fine lattice taken apart into
 // ratio x ratio coarser ones, so that neighbours lie side by side. offsets: (x, y) of the points in fine cells, those of direction n from begins[n] on.
@@ -45,15 +45,17 @@ struct Rules {
   int32_t near_square;                              // so many cells away, squared: there it may be as close to something as it stands now
   int32_t usual, wide_enough;                       // mm: less is no way; less is narrow
   int32_t narrow, first_straight, run_up, turn;     // the price from which on it is narrow, and what a turn costs there, on the way to there, and anywhere
+  int32_t swing_least, swing_turns;                 // mm that the arms need in so many directions further round, or the L2 lets it neither turn nor bend
 };
 
 // The cheapest way from one of the poses where it may begin to one of the wanted ones: the numbers of its poses (n * wide_x + i) * wide_y + j, how many
 // of them. 0: there is none for less than the limit. -1: longer than most. begins, begin_costs: where it may begin, and what that costs. cost: what the
 // way costs with that. steps, longs: for each direction the step straight on, in cells, and how many units long it is.
-// price, price_here: of a unit with so many mm of room, 0: no way. left: what it costs at least from each place to the next goal.
+// price, price_here: of a unit with so many mm of room, 0: no way. left: what it costs at least from each place to the next goal. swing: like room, but
+// only for the arms, beside what only the L2 sees; null: there is no such thing.
 int32_t homemy_cheapest_way(const Rules* rules, const uint8_t* room, const int32_t* begins, const int32_t* begin_costs, int32_t many_begins,
                             const int32_t* steps, const int32_t* longs, const int32_t* price, const int32_t* price_here, const uint8_t* wanted,
-                            const int32_t* left, int32_t limit, int64_t* way, int32_t most, int32_t* cost_of_it) {
+                            const int32_t* left, const uint8_t* swing, int32_t limit, int64_t* way, int32_t most, int32_t* cost_of_it) {
   const Rules& r = *rules;
   const int32_t plane = r.wide_x * r.wide_y, size = plane * r.turns;
   // What is known of a pose: one more than the least that has been paid to get there, how it got there, and whether the ways on from there have been
@@ -86,6 +88,17 @@ int32_t homemy_cheapest_way(const Rules* rules, const uint8_t* room, const int32
       if (ahead >= n * plane && ahead < (n + 1) * plane && room[ahead] >= r.usual && room[ahead] < r.wide_enough) return r.turn + r.run_up;
     }
     return r.turn;
+  };
+  std::vector<uint8_t> beside(swing ? plane : 0);   // places where the arms come too close to such a thing in some direction
+  if (swing) {
+    for (int32_t n = 0; n < r.turns; ++n)
+      for (int32_t cell = 0; cell < plane; ++cell) beside[cell] |= swing[n * plane + cell] < r.swing_least;
+  }
+  const auto may_turn = [&](int32_t n, int32_t cell, int32_t by) {
+    if (!swing || !beside[cell]) return true;
+    for (int32_t k = 1; k <= r.swing_turns; ++k)
+      if (swing[(n + by * k + r.turns) % r.turns * plane + cell] < r.swing_least) return false;
+    return true;
   };
   std::vector<std::vector<int32_t>> waiting;        // poses by what a way through them costs at least
   size_t now = 0;
@@ -123,6 +136,7 @@ int32_t homemy_cheapest_way(const Rules* rules, const uint8_t* room, const int32
         const int32_t* here = is_near(cell) ? price_here : price;
         for (const How how : {kStraight, kLeftAndOn, kRightAndOn}) {
           const int32_t to = (n + turned_by[how] + r.turns) % r.turns, turned = to * plane + cell;
+          if (how != kStraight && !may_turn(n, cell, turned_by[how])) continue;
           if (how != kStraight) {                   // on the spot
             const int32_t there = here[room[turned]];
             if (there > 0) offer(turned, cost + there + dearer(turned, to, there), how == kLeftAndOn ? kLeft : kRight);

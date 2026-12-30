@@ -1960,7 +1960,7 @@ def test_beside_the_line_past_a_handle_it_goes_onto_it_wherever_the_route_swings
 
 def test_a_way_back_that_is_shorter_than_the_controllers_look_ahead_is_none():
     rng, back = np.random.default_rng(2), []
-    for _ in range(60):
+    for _ in range(120):
         scan = scan_of(WALL_X, 1.0, width=NARROW, noise=0.004)
         robot = (rng.uniform(0.7, 1.6), 1.0 + rng.uniform(-0.45, 0.45), rng.uniform(-3.1, 3.1))
         thing = np.array(robot[:2]) + rng.uniform(-0.8, 0.8, 2) + rng.normal(0.0, 0.02, (6, 2))
@@ -1972,7 +1972,8 @@ def test_a_way_back_that_is_shorter_than_the_controllers_look_ahead_is_none():
             doors.look(robot, np.vstack([scan, thing]))
             path = doors.result(robot, np.vstack([scan, thing]))
         ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
-        if not doors.waiting and doors.passages[0].fitted and ahead[:, 0].min() < robot[0] - 0.03:
+        # On a way of its own it is told one piece after the other, and stops in between (test_true_shape.py).
+        if doors.way is None and not doors.waiting and doors.passages[0].fitted and ahead[:, 0].min() < robot[0] - 0.03:
             back.append(float(np.hypot(*(ahead[ahead[:, 0].argmin()] - robot[:2]))))
     assert len(back) > 2 and min(back) > 0.33
 
