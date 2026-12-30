@@ -35,6 +35,7 @@ if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung 
 from homemy_l2.governor import Governor  # noqa: E402
 from homemy_l2.zones import AXLE, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
+from homemy_motion_gate.behind_the_struts import BehindTheStruts  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline, SteadyScan, _hull  # noqa: E402
 from homemy_navigation.another_way import Floor  # noqa: E402
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone  # noqa: E402
@@ -572,8 +573,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
         if luft(x, y, g) > 0.05:
             break
     ziel, echt = verzug.karte(np.array(nach[:2])), wohnung.physik(x, y, g)
-    regel, zurueck, raeder, waechter = None, WayBack(), SpinWatch(), Governor() if len(wohnung.klinkenpunkte) else None
-    gesehen = SeenBefore()
+    weiter = dict(back_to_turn=float(os.environ["WEGPROBE_ZURUECK"])) if os.environ.get("WEGPROBE_ZURUECK") else {}        # Versuch: weiter als 30 cm zurück
+    regel, zurueck, raeder, waechter = None, WayBack(Limits(**weiter)), SpinWatch(), Governor() if len(wohnung.klinkenpunkte) else None
+    gesehen, stege = SeenBefore(), [BehindTheStruts(), BehindTheStruts()]         # stege: was hinter die Stege des kleinen Lasers geriet (Türregel, Freigabe)
     if tuerweg:                                                     # eine für alle Fahrten: Sie merkt sich die Klinken
         regel = planer.regel = getattr(planer, "regel", None) or DoorPath(planer.waende, KASTEN / 2, Limits(hands=TRAEGT))
         regel.with_l2 = len(wohnung.klinkenpunkte) > 0
@@ -637,6 +639,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     zurueck.put_right(dahinter(sagte, raeder_da), (kx, ky, kg))
                 bild = wohnung.scan(ex, ey, eg, rng)
                 punkte = lagen(bild, kx, ky, kg)
+                if regel:
+                    dunkel = stege[0].look(t, raeder_da, bild, np.where(SICHT, 1.0, np.nan), WINKEL[0], WINKEL[1] - WINKEL[0], (*LIDAR, 0.0))
+                    regel.steady = np.vstack([punkte, lagen(dunkel, kx, ky, kg)])
                 if abs(w) < 0.10 and (rest := planer.blick(lagen(np.array(LIDAR), kx, ky, kg), kg, wohnung.strahlen(bild)[1])) is not None and regel:
                     regel.other_walls(rest)
                     regel.floor = planer.boden()
@@ -678,7 +683,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                             regel.set_path(neu, (kx, ky, kg), punkte)
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
-                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None), run_up=getattr(regel, "run_up", None)).items() if v is not None})
+                                                                    **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None), run_up=getattr(regel, "run_up", None),
+                                                                                              turns_round=regel.turns_round_in if weiter else None).items() if v is not None})
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
@@ -769,6 +775,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 winkel, strahl = wohnung.strahlen(sicht)                    # die Freigabe mittelt über Bilder und Nachbarstrahlen
                 strahl = ruhe.add(t, strahl)
                 ruhig = np.stack([LIDAR[0] + strahl * np.cos(winkel), strahl * np.sin(winkel)], axis=1)
+                ruhig = np.vstack([ruhig, stege[1].look(t, rad, ruhig, np.where(SICHT, 1.0, np.nan), WINKEL[0], WINKEL[1] - WINKEL[0], (*LIDAR, 0.0))])
                 frei = schutz.check(bv, bw, ruhig, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
                 wer = "" if frei else "Freigabe"
                 if frei and waechter and (abs(bv) > 0.001 or abs(bw) > 0.001):  # die Haltezonen des L2

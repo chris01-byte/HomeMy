@@ -413,6 +413,46 @@ def test_without_room_to_turn_onto_its_way_it_first_goes_straight_back(turned, b
         assert "closer" in way_back.why
 
 
+@pytest.mark.parametrize("straight_back, waits, most", [(False, 120.0, 0.30), (True, 120.0, 0.10), (True, 10.0, 0.30)])
+def test_what_the_l2_remembers_wrongly_it_does_not_go_back_on(straight_back, waits, most):
+    """It had come in 14 degrees further round, turned on the spot, and rolled on a little. Beside a wall it was steered 10 cm straight back and drove on
+    again. Two minutes later nobody steers it any more: the L2 drives its own commands backwards, and of those the turn was missing. An arm came against
+    the corner of a wall (home w1_4, whole software, GitHub, 2026-12-30). So only as far as it has come since; if this program steers, as far as usual."""
+
+    back, t, pose = WayBack(), 0.0, [0.0, 0.0, 0.25]
+
+    def rolls(far, turns=0.0):
+        nonlocal t
+        for _ in range(max(1, round(abs(far) / 0.005))):
+            t, pose[2] = t + 0.1, pose[2] + turns
+            pose[0], pose[1] = pose[0] + math.copysign(0.005, far) * math.cos(pose[2]) * (far != 0), pose[1] + math.copysign(0.005, far) * math.sin(pose[2]) * (far != 0)
+            back.drive(t, *pose)
+
+    def asked(free):
+        return back.ask(t, on_the_floor(tuple(pose)), wedged=True, on_map=(0.0, 0.0, 0.0), free=free)
+
+    rolls(0.50)
+    for _ in range(10):
+        rolls(0.0, -0.025)
+    rolls(0.04)
+    if straight_back:
+        no_turn = lambda poses, in_a_door, came: bool(np.abs(poses[:, 2] - pose[2]).max() < 0.02)                    # noqa: E731
+        began = pose[0]
+        for _ in range(20):
+            t, way = t + 1.0, asked(no_turn)
+            if way is not None:
+                assert back.straight and back.steered
+                rolls(-0.02)
+            elif pose[0] < began:
+                break
+        assert way is None and 0.05 < began - pose[0] < 0.15
+        rolls(0.10)
+    t, way = t + waits, None
+    for _ in range(9):
+        t, way = t + 1.0, asked(lambda poses, in_a_door, came: True) if way is None else way
+    assert way is not None and back.steered == (waits < 50.0) and back.most == pytest.approx(most, abs=0.03)
+
+
 @pytest.mark.parametrize("turned, in_vain, room, first", [(0.25, 0, True, True), (0.25, 1, True, False), (0.25, 0, False, False), (0.10, 0, True, False)])
 def test_a_turn_that_it_has_just_made_it_takes_back_before_it_goes_back(turned, in_vain, room, first):
     """It had come past the handle of a pram and turned by 14 degrees. Then that stood 7 cm straight behind its arm, and the L2 did not let it roll

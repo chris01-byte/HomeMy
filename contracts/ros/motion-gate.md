@@ -30,6 +30,8 @@ Inputs:
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `arm_rechts/joint_states`, `arm_links/joint_states` | `sensor_msgs/JointState` | only on a robot with arms (`arm_joint_topics`): `arm_j1` to `arm_j6` in rad, see rule 9 | 0.5 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
+| `/odom` | `nav_msgs/Odometry` | where the wheels were when the scan was taken, only for what has got into a blind sector since; silence closes nothing | 0.3 s from the scan |
+| `/homemy/localization/moved` | `std_msgs/Header` | somebody has moved the robot, or nobody can say that nobody has: forgets what is in the blind sectors ([`localization.md`](localization.md)) | event |
 | `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door, and 0.03 while the robot manoeuvres; while it goes back on its own way, as little as it was told at the same place when it came beside a wall or furniture at 0.05 m/s at most. For this gate 0.03 changes nothing; the L2 then leaves to it what the small LiDAR sees (`src/homemy_l2/PROTECTION.md`). Told five times a second, also while `door_path` works out its next answer | 0.5 s |
 | `/homemy/door_path/leads` | `std_msgs/Bool` | true while the robot follows a way through a narrow door that `door_path` has measured, false otherwise, five times a second. Before its first answer `door_path` says nothing, nor while an answer takes longer than 2.5 s | 1.0 s after true; after false none |
 
@@ -87,13 +89,13 @@ In a mission the gate checks every command against the latest masked scan:
 - If at least two scan points would come closer to the outline than 3 cm **and** closer than they are now, the command is blocked. 3 cm is also the side margin of the L2 zones at this speed; one point alone may be noise. Every beam counts as the mean of the last three scans (0.2 s) where they measured almost the same (2 cm), and of up to six beams on each side (1 cm), so that noise does not make 4 cm of the 3. What comes new counts at once ([decision](../../docs/decisions/2026-12-29-steady-scan-in-the-gate.md)). Motion away from an obstacle stays allowed, so the robot can back out of a stop.
 - **In a narrow door that has just been measured, less is enough beside the robot:** 1 cm, and 0.5 cm in doors below 0.70 m (owner decision 2026-12-23). `door_path` asks for it only on the line it has measured (not older than 2.5 s), while the robot stands on that line and less than 10 degrees askew, or up to 26 degrees where it moves over from the middle of the door to the line round a handle, or up to 45 degrees while it goes back on the way it has just come and `door_path` has measured. The gate grants it only in a mission, only to commands of up to 0.05 m/s, and never less than 0.5 cm, whatever it is told. Ahead and behind the 3 cm stay. Silence or a faster command bring them back at the sides too.
 - After a block, a command passes only when the protection has been clear for 0.5 s (clear time).
-- Points in the blind sectors are NaN and ignored.
+- Points in the blind sectors are NaN. What the robot has taken into one by its own motion counts there as it was seen last, moved as the wheels tell, until the scan can look there again, for 5 minutes at most (`docs/decisions/2026-12-30-behind-the-struts.md`).
 
 The values are simulation proposals. Margin, horizon, and clear time are commissioning results (`contracts/hardware/obstacle-protection.md`).
 
 Known gaps:
 
-- The protection remembers nothing. An obstacle that lies only in a blind sector, close to the struts, can be hit when the robot turns.
+- What gets into a blind sector by itself, while the robot stands, is not known, and neither is what has been there since the start.
 - Obstacles below the scan plane (164 mm) and at arm height are not seen by this check. The owner accepted this for the laboratory and the prototype. The Unitree L2 covers them once it is in use (`docs/decisions/2026-12-23-l2-in-navigation.md`).
 - OAK depth is not an input yet.
 - 0.5 cm is less than a LiDAR of this kind usually guarantees. It is where the robot stops, not where it drives: that is the measured middle. The range error of the real STL-27L at 0.3 m must be known before the first narrow door (`contracts/hardware/lidar-commissioning.md`).
@@ -114,7 +116,6 @@ Simulation only. 2026-12-25: a motor that does not turn ends the order (ROS test
 - Arm side of the gate (drive or arms, measured standstill), software concept section 5.4.
 - The PMU motion gate and its link to this node.
 - With a PMU nobody asks for `MOTION_ENABLE` yet. An order would have to: until then the drive is not ready, and orders are refused.
-- A short obstacle memory for the blind sectors.
 - Measured margins, speeds, and clear time.
 
 ## Rollback

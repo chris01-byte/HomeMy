@@ -56,6 +56,7 @@ from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Float32, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
+from homemy_motion_gate.behind_the_struts import BehindTheStruts
 from homemy_navigation.another_way import Floor, ShorterWay
 from homemy_navigation.calm_scan import calm, with_neighbours
 from homemy_navigation.door_path import DoorPath, Limits, WayBack, carried, seen_by_the_l2_alone
@@ -256,6 +257,7 @@ class DoorPathNode(Node):
         self.scan: Optional[LaserScan] = None
         self.scans: deque = deque(maxlen=8)
         self.seen_before, self.spun_to = SeenBefore(), None         # (what only the L2 has shown, up to where the wheels have spun without moving it)
+        self.struts = BehindTheStruts()                 # what has got into a blind sector of the small LiDAR since that has seen it
         self.cloud: Optional[PointCloud2] = None
         self.height = float(value("robot_height_m"))
         self.doors: Optional[DoorPath] = None
@@ -353,6 +355,11 @@ class DoorPathNode(Node):
             except TransformException:
                 return
         before, there = self.wheels.spinning, self._wheels_at(message)
+        if before:
+            self.struts.forget()                        # it stands where it stood, whatever the wheels tell
+        elif there is not None:
+            self.struts.look(self._seconds(), there, scan_points(message, self.scan_range) + (self.lidar_x, 0.0), message.ranges,
+                             message.angle_min, message.angle_increment, (self.lidar_x, 0.0, 0.0))
         if there is not None and self.wheels.look(*there, *self._beams(message), lidar_x=self.lidar_x) and not before:
             self._spin()
 
@@ -433,6 +440,7 @@ class DoorPathNode(Node):
         self.let_in = []
         self.felt.clear()
         self.moved, self.seen_before = True, SeenBefore()
+        self.struts.forget()
 
     def _on_feels(self, message: Bool) -> None:
         if message.data:
@@ -839,7 +847,9 @@ class DoorPathNode(Node):
         if scan is None or self.get_clock().now() - Time.from_msg(scan.header.stamp) > Duration(seconds=self.scan_timeout):
             raise LookupError("no fresh scan")
         calm_, sensor = self._calm(scan), self._sensor(scan.header)
-        self.doors.steady = moved(scan_points(scan, self.scan_range, with_neighbours(calm_, scan.angle_increment)), *sensor)
+        # Of its room it also counts what stands behind a strut of the LiDAR now. The door rule measures only what it sees.
+        self.doors.steady = np.vstack([moved(scan_points(scan, self.scan_range, with_neighbours(calm_, scan.angle_increment)), *sensor),
+                                       moved(self.struts.points, *(self.on_map or (0.0, 0.0, 0.0)))])
         return moved(scan_points(scan, self.scan_range, calm_), *sensor)
 
     def _stands_for_good(self) -> bool:

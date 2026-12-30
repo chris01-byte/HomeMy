@@ -1721,6 +1721,7 @@ SEES_IT_BY = 5.0                        # s: by then a door that it still sees h
 ON_THE_SPOT = 0.05                      # m that it may roll back meanwhile. More is no turn on the spot
 TAKES_BACK = 0.15                       # rad: a turn on the spot by more than that it first takes back, before it goes back
 STRAIGHT_BACK = 0.15                    # m that it goes back without turning, if there is no room to turn onto its way: 3 cm beside that at most
+TOLD_RIGHT = math.radians(3.0)          # so askew to its own way it may be steered back before what the L2 remembers of that is wrong
 STEERS_FOR = 50.0                       # s after it has come there: the L2 follows a way back that is steered for 60 s (its PROTECTION.md)
 
 
@@ -1769,6 +1770,7 @@ class WayBack:
         self.runs_up = False                    # it goes back for a straight run, not because it is stuck
         self.why = ""                           # why it does not go back, as of the last answer
         self.in_vain = 0                        # so often in a row it began to go back since it last moved, and did not roll
+        self.told_right = math.inf              # so far back the way is right that the L2 has made of its own commands, m
 
     def put_right(self, said, says) -> None:
         """``DoorPath.put_right``. The way in a door goes along with that door; elsewhere the localization says where it was.
@@ -1796,7 +1798,9 @@ class WayBack:
             _, a, b, c = self.wheels[-1]
             if math.hypot(x - a, y - b) < 0.01 and abs(math.remainder(yaw - c, 2.0 * math.pi)) < 0.02:
                 return
-            self.rolled += max(0.0, (a - x) * math.cos(c) + (b - y) * math.sin(c))
+            back = (a - x) * math.cos(c) + (b - y) * math.sin(c)
+            self.rolled += max(0.0, back)
+            self.told_right = max(0.0, self.told_right - back)
         self.wheels.append((now, x, y, yaw))
         if len(self.wheels) > 400:
             del self.wheels[:200]
@@ -1928,10 +1932,20 @@ class WayBack:
             # a degree. The motion gate looks a second ahead and saw no room to take that back: "went back 0 cm", again and again until the order
             # ended (full hands, whole software, 2026-12-29). The L2 follows for 60 s after the robot has come there.
             self.steered = not self.wedged or free is not None and now - self.track[-1][0] < STEERS_FOR
+            if not self.steered and self.told_right < self.most:
+                self.most = self.told_right
+                if self.most < self.limits.back_least:
+                    self.stuck_at, self.turn_to, self.why = None, None, "nobody steers it back any more, and what the L2 remembers is no longer its way"
+                    return None
             self.waits = None
             self.tries.append(here)
             return way
         way = self._way(spot) if spot is not None else np.empty((0, 3))
+        if self.steered and self.turn_to is None and self.rolled > 0.005 and self.off[1] > TOLD_RIGHT:
+            # Without a word of this program the L2 drives its own commands backwards. It takes back what the robot is steered back here by distance, and so
+            # it had lost a turn of 14 degrees on the spot that the robot had not taken back. Two minutes later it went back 18 cm straight on past its
+            # way, with an arm against the corner of a wall (home w1_4, whole software, GitHub, 2026-12-30).
+            self.told_right = 0.0
         way = self._straight(way, spot) if self.straight and len(way) > 1 else way
         if self.turn_to is not None and spot is not None:
             left = abs(math.remainder(self.turn_to - spot.door.yaw - spot.pose[2], 2.0 * math.pi))

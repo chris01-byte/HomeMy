@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import time
+from collections import deque
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -19,6 +20,7 @@ import rclpy
 import yaml
 from diagnostic_msgs.msg import DiagnosticStatus
 from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import (
@@ -28,11 +30,12 @@ from rclpy.qos import (
     qos_profile_sensor_data,
 )
 from sensor_msgs.msg import JointState, LaserScan
-from std_msgs.msg import Bool, Float32, String
+from std_msgs.msg import Bool, Float32, Header, String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from homemy_motion_gate.arms_core import ArmPoses
+from homemy_motion_gate.behind_the_struts import BehindTheStruts
 from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
     AFTER_MOTOR_FAULT,
@@ -106,6 +109,8 @@ class MotionGateNode(Node):
         declare("localization_ready_topic", "/homemy/localization/ready")
         declare("steers_by_edge_topic", "/table_approach/steers")
         declare("scan_topic", "/scan_masked")
+        declare("odom_topic", "/odom")              # only for what has just got behind a strut of the LiDAR (behind_the_struts.py) ...
+        declare("moved_topic", "/homemy/localization/moved")        # ... until somebody has moved the robot
         declare("publish_rate_hz", 20.0)
         declare("status_period_s", 0.5)
         declare("mapping_max_linear_mps", 0.20)
@@ -208,6 +213,7 @@ class MotionGateNode(Node):
         self.wheels_have_power: Optional[Stamped] = None            # as the PMU says
         self.estop_seq = ""                     # the number of the last emergency stop in the log of the PMU, "": not heard yet
         self.points = np.empty((0, 2))
+        self.struts, self.wheels = BehindTheStruts(), deque(maxlen=200)         # the wheels: (when, x, y, yaw)
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.sensor_pose: Optional[Tuple[str, float, float, float]] = None
@@ -248,6 +254,8 @@ class MotionGateNode(Node):
         self.create_subscription(Bool, str(value("steers_by_edge_topic")), self._setter("steers_by_edge"), 10)
         self.create_subscription(Float32, str(value("door_side_margin_topic")), self._on_door_side, 10)
         self.create_subscription(Bool, str(value("door_path_leads_topic")), self._setter("door_path_leads"), 10)
+        self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, QoSProfile(depth=50, reliability=ReliabilityPolicy.BEST_EFFORT))
+        self.create_subscription(Header, str(value("moved_topic")), lambda _: self.struts.forget(), 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
 
         rate = float(value("publish_rate_hz"))
@@ -402,8 +410,9 @@ class MotionGateNode(Node):
         if pose is None:
             # Without the sensor transform the scan cannot be used: treat as missing.
             return
+        ranges = self.steady.add(self._now(), message.ranges, (message.angle_min, message.angle_increment))
         self.points = scan_to_points(
-            self.steady.add(self._now(), message.ranges, (message.angle_min, message.angle_increment)),
+            ranges,
             message.angle_min,
             message.angle_increment,
             message.range_min,
@@ -411,7 +420,17 @@ class MotionGateNode(Node):
             (pose[0], pose[1]),
             pose[2],
         )
+        taken = message.header.stamp.sec + 1e-9 * message.header.stamp.nanosec
+        at = min(self.wheels, key=lambda told: abs(told[0] - taken), default=None)
+        if at is None or abs(at[0] - taken) > 0.3:
+            self.struts.forget()
+        else:
+            self.points = np.vstack([self.points, self.struts.look(self._now(), at[1:], self.points, ranges, message.angle_min, message.angle_increment, pose)])
         self.inputs.scan_received_at = self._now()
+
+    def _on_odom(self, message: Odometry) -> None:
+        p, q, stamp = message.pose.pose.position, message.pose.pose.orientation, message.header.stamp
+        self.wheels.append((stamp.sec + 1e-9 * stamp.nanosec, p.x, p.y, 2.0 * math.atan2(q.z, q.w)))
 
     def _protection(self, v: float, w: float):
         result = self.guard.check(v, w, self.points, self._side_margin(v))

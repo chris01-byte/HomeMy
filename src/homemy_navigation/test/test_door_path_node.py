@@ -1333,6 +1333,31 @@ def test_what_it_has_missed_of_the_wheels_while_it_worked_out_an_answer_is_no_sp
     assert (noticed is None) if turns else (noticed is not None and noticed <= 3)
 
 
+def test_what_got_behind_a_strut_of_the_lidar_on_the_way_back_is_still_among_its_things(node):
+    """The corner of a wall behind the left arm had been in view until 8 cm before. Then the way back was free, and the arm came against it (home w1_4,
+    whole software, GitHub, 2026-12-30)."""
+
+    node.map, post = grid(), (0.8 - 0.33, 0.86 + 0.285)
+    for gone in (0.0, 0.05, 0.10):
+        x = 0.8 - gone
+        stand(node, x, 0.86)
+        node.scan = scan(node, x, 0.86)
+        ranges, angles = np.array(node.scan.ranges), np.degrees(-math.pi + np.arange(2160) * node.scan.angle_increment)
+        sees = np.abs(angles - math.degrees(math.atan2(post[1] - 0.86, post[0] - x - LIDAR_X))) < 1.0
+        ranges[sees] = math.hypot(post[1] - 0.86, post[0] - x - LIDAR_X)
+        ranges[(np.abs(angles) > 125.4) & (np.abs(angles) < 139.4)] = np.nan
+        node.scan.ranges = ranges.tolist()
+        wheels = Odometry()
+        wheels.header.stamp, wheels.pose.pose.position.x, wheels.pose.pose.position.y, wheels.pose.pose.orientation.w = node.scan.header.stamp, x, 0.86, 1.0
+        node._on_odom(wheels)
+        node._on_scan(node.scan)
+    ask(node, planned())
+    assert np.isnan(ranges[sees]).all() and np.hypot(*(node.doors.steady - post).T).min() < 0.02 < np.hypot(*(node._points() - post).T).min()
+    node._on_moved(Header(frame_id="pushed"))                               # somebody has put it elsewhere
+    ask(node, planned())
+    assert np.hypot(*(node.doors.steady - post).T).min() > 0.10
+
+
 @pytest.mark.parametrize("late", [0.0, 0.2])
 def test_turning_to_and_fro_is_no_spinning_although_the_scan_comes_later_than_the_wheels(node, late):
     """Setting off it turned by 14 degrees, back by 9, and on again (home w5_4, whole software, GitHub, 2026-12-30)."""
