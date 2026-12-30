@@ -52,6 +52,7 @@ REGLER = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
 GENAU = NAV2["controller_server"]["ros__parameters"]["Door"]                  # für enge Türen
 LANGSAM = NAV2["controller_server"]["ros__parameters"]["Turn"]                # wie GENAU, dreht halb so schnell, wo es eng ist
 DURCH = NAV2["controller_server"]["ros__parameters"]["Through"]               # zwischen Pfosten und neben dem Blatt
+RADSPUR = 0.3994                                                            # m zwischen den Mitten der Antriebsräder (homemy_drivebase)
 UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # solange die Stützrollen auf einer Schwelle sein können
 UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]))
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
@@ -135,6 +136,7 @@ class Wohnung:
             self.welt = FloorPlanWorld.from_file(str(datei), geo)
             self.ziele = {"wohnzimmer": (3.0, 1.0, math.pi), "kueche": (6.2, 0.6, 0.0), "schlafzimmer": (8.3, 2.2, 0.0)}
         self.kisten = np.array([[*b.min(0), *b.max(0)] for b in self.welt.obstacles])
+        self.stufen = [b["box"] for b in daten.get("floor_patches", []) if b["height"] >= 0.003]            # Schwellen und Teppiche, die der Lagesensor spürt
         self.nur_karte = np.empty((0, 4))                           # stand nur beim Kartieren da: x0, y0, x1, y1
         # Was nur der L2 sieht: über oder unter der Ebene des kleinen Lasers, höchstens so hoch wie der Roboter. Klinken zählen für sich.
         hoch = GEOMETRIE["hanging_arms"]["z_bottom"]
@@ -593,6 +595,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
     vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
     halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
+    oben, gespuert = [True, True], []                                   # steht das linke, das rechte Antriebsrad auf etwas; was sie seither erklommen haben
     halt = Halt(wohnung, rng) if ANHALTEN else None
 
     def richtung(weg):
@@ -639,6 +642,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     faellig = time.time() + 1.2                             # so lange braucht die Kostenkarte, bis sie es weiß
                 if regel:
                     regel.look((kx, ky, kg), punkte, abs(w) > 0.10)
+                    if hasattr(regel, "feel"):                              # wie im Knoten: Er spürt mit den Antriebsrädern, was die Lenkrollen noch vor sich haben
+                        regel.feels = True
+                        regel.feel((kx, ky, kg), [(*(verzug.karte(np.array(dort)) + fehler[:2] + wandern[:2]), kg) for dort in gespuert])
+                        gespuert.clear()
                     mehr = np.empty((0, 2))                                 # wie im Knoten: was nur der L2 sieht, geht zweimal an die Türregel
                     if len(wohnung.klinkenpunkte):
                         mehr = lagen(wohnung.l2(ex, ey, eg, rng, t), kx, ky, kg)
@@ -799,6 +806,11 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 g = laut_raedern[2] + math.remainder(g - laut_raedern[2], 2 * math.pi)
                 # Die Ortung glaubt den Rädern und findet einen Fehler erst auf dem nächsten Stück Weg.
                 fehler = (fehler + laut_raedern - (x, y, g)) * math.exp(-abs(fahr) * SCHRITT / 0.3)
+            for k, seitlich in enumerate((RADSPUR / 2, -RADSPUR / 2)):
+                dort, vorher = (x - seitlich * math.sin(g), y + seitlich * math.cos(g)), oben[k]
+                oben[k] = any(b[0] <= dort[0] <= b[1] and b[2] <= dort[1] <= b[3] for b in wohnung.stufen)
+                if oben[k] and not vorher:
+                    gespuert.append(dort)
             t += SCHRITT
             wandern += rng.normal(0.0, 1.0, 3) * unruhe * math.sqrt(2 * SCHRITT / 8.0) - wandern * SCHRITT / 8.0
             if abs(fahr) + abs(dreh) > 0.001 and rng.random() < SPRUENGE[0] * SCHRITT:

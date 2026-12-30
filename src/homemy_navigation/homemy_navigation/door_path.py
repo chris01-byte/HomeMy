@@ -2806,6 +2806,9 @@ class DoorPath:
         at the threshold of a door it does not turn at all, but goes on until they are off it."""
 
         path = self._answer(robot, scan, more)
+        # Not if another rule has found a way on. On that one it drove for a second or two past the posts, went back 20 cm, and began again, four
+        # times, although it came past the handle that way in the end (calculated drive, home 40, 2026-12-30).
+        self.too_late = self.too_late and self.waiting == "blocked"
         if len(robot) > 2 and self.things is not None and self.precise:
             path = self._straight_on(path, robot)
         turn = float(towards(np.array([robot[:3]], dtype=float), path, STEERS_AT)[0]) if len(robot) > 2 and len(path) > 1 else 0.0
@@ -4006,6 +4009,8 @@ class DoorPath:
                 self.waiting, self.waits_at = why, p
                 if p.holds_the_arms(robot, self.limits):
                     return self._stands(robot)          # not on the planner's path: that knows neither leaf nor handle
+                if standing and why == "blocked" and self._stands_before(p, robot):
+                    return self._stands((*robot[:2], p.seen.yaw))
                 path = up_to(path, door, obstacles, self.limits, keep, standing)
                 break
             if made is not None:
@@ -4025,6 +4030,18 @@ class DoorPath:
                     self.waiting, self.waits_at, self.too_late = "blocked", p, True
                     return self._stands(robot)
         return path
+
+    def _stands_before(self, p: Passage, robot) -> bool:
+        """It has looked at this door from the front, and stands there: then it goes on facing it while it finds no line.
+
+        Whether one fits is often a matter of 2 mm, and the next look finds it. But it was sent back to the path along the hall each time, so it turned
+        away from the door and back again for a minute, and while it turns no look counts (calculated drive, home 40, 2026-12-30)."""
+
+        if len(robot) < 3 or p.seen is None:
+            return False
+        along, across = map(float, p.seen.local([robot[:2]])[0])
+        faces = abs(math.remainder(robot[2] - p.seen.yaw, 2.0 * math.pi)) < math.radians(45.0)
+        return -1.3 < along < -0.30 and abs(across) < 0.60 and (p.holds or faces)
 
     def _gone_along(self, p: Passage, door: Door) -> np.ndarray:
         """The last path, but where the door is now.

@@ -2549,6 +2549,38 @@ def test_too_late_to_move_over_it_goes_back_at_once():
     assert len(doors.result((x, y, 0.0), scan)) > 10 and not doors.waiting and not doors.too_late
 
 
+def test_it_is_not_too_late_if_the_true_outline_finds_a_way_on(monkeypatch):
+    """It drove on that way for a second or two, went back 20 cm, and began again, four times (calculated drive, home 40, 2026-12-30)."""
+
+    doors, p, scan = through_the_door()
+    x, y = p.seen.world(0.47, 0.01)
+
+    def finds(*_, **__):
+        doors.waiting = ""
+        return resample([(x, y), (x + 0.4, y - 0.05)], 0.05)
+
+    monkeypatch.setattr(doors, "_as_it_really_is", finds)
+    assert len(doors.result((x, y, 0.0), scan)) > 5 and not doors.waiting and not doors.too_late
+
+
+def test_in_front_of_a_door_without_a_line_it_goes_on_facing_it():
+    """It was sent back to the path along the hall, turned away from the door and back again for a minute, and while it turns no look counts. The line
+    was missing by 2 mm (calculated drive, home 40, 2026-12-30)."""
+
+    scan, handle = with_a_leaf(0.655, 1, right=0.36)
+    doors, at_the_door = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL), WALL_X - 0.60
+    doors.set_path(resample([(at_the_door, -1.5), (at_the_door, 1.0), (WALL_X + 1.0, 1.0)], 0.05))          # along a hall, and round the corner
+    for robot in ((at_the_door, 1.05, 0.2), (at_the_door, 1.05, 0.2), (at_the_door, 1.05, 0.0)):
+        doors.look(robot, scan)
+        doors.look_beside(robot, handle)
+        path = doors.result(robot, scan)
+    [p] = doors.passages
+    assert doors.waiting == "blocked" and len(path) == 2 and math.dist(path[0], robot[:2]) < 0.001
+    assert math.atan2(*(path[1] - path[0])[::-1]) == pytest.approx(p.seen.yaw, abs=0.01)
+    doors.result((at_the_door, 0.2, math.pi / 2), scan)                 # further back in the hall, looking along it: on to the door
+    assert not doors._stands_before(p, (at_the_door, 0.2, math.pi / 2))
+
+
 def test_blocked_between_leaf_and_handle_it_stands_and_does_not_follow_the_planner():
     """A new mission began between the posts of a door where a wall on the right leaves no way round the handle on the left. The
     planner's path knows neither leaf nor handle; before, the robot followed it, and only the stop zone of the L2 held it.

@@ -4,7 +4,7 @@ Status: accepted (driving session, within the owner's demand of 2026-12-22 that 
 
 ## Context
 
-The seventh round of the counter-check drove with [out of there by itself](2026-12-30-out-of-there-by-itself.md) (f762024a). It did not get better. In the 16 homes read so far 171 of 246 orders arrived, 180 in the round before, still without a touch. Of the orders that are possible with 3 cm, on computers that kept up, 22 of 163 failed. Read one by one:
+The seventh round of the counter-check drove with [out of there by itself](2026-12-30-out-of-there-by-itself.md) (f762024a). It did not get better. In the 24 homes 261 of all 435 orders arrived, 287 in the round before, still without a touch. In the first 16 homes, of the orders that are possible with 3 cm, on computers that kept up, 22 of 163 failed. Read one by one:
 
 | what stopped them | orders |
 | --- | --- |
@@ -32,8 +32,9 @@ And one thing that had been taken for given: "points in the air". In home w4_3 t
 4. **After going back twice in vain it looks for another way out** before it tries that again. And when it stands for good it says why, every 10 s.
 5. **Its own lines are no things** (`DoorPath._without_lines`). After it has given a place up, a way begins at least 32 cm from the line, and on this side of it. "Too close to something" needs a wall of the map, or four points of a sensor, within 26 cm: a single point in the air was enough before. A new order gets its full 20 s.
 6. **The planner leaves out single cells** (`denoise_layer` in `nav2_with_l2.yaml`, Nav2's own filter). A cell of the global costmap without any occupied neighbour does not count. Groups of two stay: 18 of 18 belonged to real things in w4_3, 55 of 63 in w1_6. Only for whoever plans a way. The motion gate, the stop zones of the L2 and the door rule work with the sensors themselves, as before.
-
 7. **It leaves a narrow place alone only for an easy way** (`another_way.EASY`). [Until now](2026-12-29-another-way-round.md) any way round that was at most 3 m longer would do, also one through the next narrow place. Now the way round needs 72 cm on the map everywhere. If the place is narrower than 66 cm, or the robot was stuck in it twice, any way will do, as before.
+8. **In front of a door it goes on facing it while it finds no line** (`DoorPath._stands_before`). Whether one fits is often a matter of 2 mm, and the next look may find it. It had been sent back to the path along the hall each time, turned away from the door and back again, and while it turns no look counts.
+9. **"Too late, only back leads on" does not count once the true outline has found a way on** (`DoorPath.result`). The robot followed that way for two seconds, went back 20 cm, and began again.
 
 The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its own way.
 
@@ -43,6 +44,8 @@ The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its 
 - Whole software with a stop zone 1.5 cm wider than it is, so that it is held beside that table: arrived in 70 s after three times back.
 - Home w4_3, from the hall to the nursery, whole software: before, "no free way" from 60 to 142 s and the order failed after 305 s on GitHub; on the test rig the same. With the filter the passage stays open, and it arrived in 138 s after 6.9 m.
 - Orders that are possible with 3 cm, rounds 5 and 6: 7 of 36 arrived in which the robot had left a narrow place alone, 505 of 551 of the others. Many of the first are hard in any case. But the logs show the same door left alone up to 9 times in one order, to and fro.
+- The two last points come from an invented home (home 40, calculated): a bathroom behind a door of 68 cm, with a handle 55 cm behind the wall. Before, it turned to and fro in front of it for 70 s, went back four times between the posts, and had not arrived after 300 s. Now it arrives at the first attempt in 203 s, with a mug in 191 s. In the counter-check it had gone back like that in the middle of a drive 9 times in round 6 and 6 times in round 7.
+- The calculated drives now feel a threshold as the robot does with its gyro. Before, they drove as if it had none.
 - Each case is held by a test.
 - How much of this helps in whole homes only the eighth round can tell. The change of the night before looked good on the test rig as well.
 
@@ -54,4 +57,4 @@ The limits of the owner stay: 3 cm between furniture, 30 cm back at most on its 
 
 - Somebody who stands in front of the robot for more than 4 s, within 5 cm, makes it go back up to 30 cm. It does that slowly, on the way that it has just come, and not when the L2 sees something there.
 - Something so thin that it marks one cell only, seen from far away, does not turn a way aside at first. From nearer it marks more, and the door rule sees its points in any case.
-- Way back, each on its own: without `denoise_layer` in the list of plugins; `BARRED_FOR = 1e9` and `IN_VAIN = 1e9` in `door_path_node.py`; `SEES_IT_BY = 1e9` in `door_path.py`; `EASY = ROOM` in `another_way.py`.
+- Way back, each on its own: without `denoise_layer` in the list of plugins; `BARRED_FOR = 1e9` and `IN_VAIN = 1e9` in `door_path_node.py`; `SEES_IT_BY = 1e9` in `door_path.py`; `EASY = ROOM` in `another_way.py`; `_stands_before` returning False, and the line for `too_late` in `DoorPath.result`.
