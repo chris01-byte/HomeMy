@@ -1716,6 +1716,7 @@ def cuts_corners(robot, path: np.ndarray, length: float = 0.60) -> np.ndarray:
 TURNS_FROM = 0.10                       # rad: a smaller turn at the beginning belongs to a curve (rotate_to_heading_min_angle in nav2.yaml)
 TURNS_ROUND = 1.2                       # rad: with a longer turn the controller might take the other way round, so it is told in pieces
 SAME_EDGE = 0.04                        # m: the position moves by up to 3 cm. The end of a handle stands out further than that
+ARMS_BEHIND = 0.15                      # m from the back of a wall to the axle: then its arms have left the door in it
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
 AIMS_FROM, AIMS_AT = 0.04, 0.05         # rad: from here on it turns onto its path on the spot, if the bend onto it has no room; and rad/s (Aim in nav2.yaml)
 GATE_SEES = 0.52                        # rad that the motion gate looks ahead at 0.2 rad/s until the next answer: 1.6 s, and a second more
@@ -3501,14 +3502,29 @@ class DoorPath:
 
     def _between_the_posts(self, poses: np.ndarray) -> np.ndarray:
         """The same while the robot is there: its whole path as far as the rule for this door leads it, also where it only comes back to the line.
-        Where it leads past a handle that it has measured, it does so by half a centimetre. If it knows of none, nothing may stand in its way."""
+        Where it leads past a handle that it has measured, it does so by half a centimetre. If it knows of none, it needs the room that the door
+        promises, and behind the posts as much as anywhere.
+
+        Until now nothing was wrong until something really stood in its way. Behind a door of 74 cm with a leaf half open the line led to 7 mm from the
+        handle, and there the robot stuck, five times, with a way of 3.3 to 4.5 cm to be found from between the posts each time. Of 60 drives on the
+        test rig 12 had such places (home w1_4, whole software, 2026-12-30)."""
 
         led = np.zeros(len(poses), dtype=bool)
         for p in self.passages:
             if p.fitted and p.used is not None and not p.passed:
-                here = p.used.door.local(poses[:, :2])[:, 0] < p.after
-                led |= here if p.passes() or self.certain is None else here & ~self.certain.struck(poses)
+                along = p.used.door.local(poses[:, :2])[:, 0]
+                here = along < p.after
+                if not p.passes() and self.certain is not None:
+                    promised = np.where(along < p.far() + ARMS_BEHIND, self._promised(p), ENOUGH)
+                    here &= ~self.certain.struck(poses) & (self.certain.parts(poses).min(axis=1) >= promised)
+                led |= here
         return led
+
+    def _promised(self, p: Passage) -> float:
+        """So much room the measured line through this door leaves at its posts and its handles, m."""
+
+        promised = (p.seen or p.door).width / 2 - self.limits.half_width - 0.02
+        return min(max(promised, 0.003), 0.003 if p.passes() else 0.02 if p.beside(self.limits) else ENOUGH)
 
     def _at_a_measured_door(self, poses: np.ndarray) -> np.ndarray:
         """Which of these poses are on the measured line through a door, or on the middle line past a low thing: that line answers for them. It
@@ -3529,9 +3545,7 @@ class DoorPath:
                 on_line = np.abs(p.used.beside(poses[:, :2])[:, 1]) < (0.08 if p.exact(self.limits) else 0.04)
                 mine = np.flatnonzero((along > -max(0.90, p.used.join + 0.10)) & (along < p.after) & on_line)
                 if self.certain is not None and len(mine):
-                    room, promised = self.certain.parts(poses[mine]).min(axis=1), p.seen.width / 2 - self.limits.half_width - 0.02
-                    promised = min(max(promised, 0.003), 0.003 if p.passes() else 0.02 if p.beside(self.limits) else ENOUGH)
-                    mine = mine[room >= promised]
+                    mine = mine[self.certain.parts(poses[mine]).min(axis=1) >= self._promised(p)]
                 on_it[mine] = True
         return on_it
 

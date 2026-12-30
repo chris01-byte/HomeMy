@@ -30,6 +30,8 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 10. **Where its wheels spin in a turn it first rolls on** (`DoorPath.tries_otherwise`). At the edge of a mat of 8 mm the casters catch when it turns on the spot. If it does not go back, because it knows no way back or that has not helped, its next way goes 12 cm straight on before it turns. Twice at one place, then a person is asked as before.
 11. **Between the posts "blocked" is no reason to wait for good.** In front of a door somebody may be about to leave it. Between its posts, with a leaf across the line, nobody does: after 10 s it looks for a way out there as well.
 
+12. **The line through a door answers only for the room that the door promises** (`DoorPath._between_the_posts`). Between the posts nothing was wrong until something really stood inside the outline. Behind a door of 74 cm with a leaf half open the line led to 7 mm from the handle, and there the robot stuck. Now a place on that line counts as good with the room that the width of the door leaves at the posts, and with 3.6 cm once the arms are behind them. Otherwise the true outline looks for a way, and if there is none, it takes the line as before. Not for a handle that it has measured: past that the line leads by half a centimetre, on purpose.
+
 The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four and ten times at one place are numbers of this session, taken from the tables below.
 
 ## Evidence
@@ -49,6 +51,15 @@ How often the robot had gone back at one place (within 0.8 m) during an order, a
 
 In home w1_4 a threshold of 6 mm made its wheels spin twice. It went back each time, that counted, and so it gave up a passage with 6.5 cm on each side that it had driven through in every round before. How much the new numbers bring, the next round has to show. In home w6_4, with 31 mm on each side, it got out twice in round 6, after the tenth and the eleventh time: that is luck, not a way.
 
+**The line through a door** (point 12). In 60 recorded drives on the test rig the robot answered 564 times from between the posts of a door. In 82 of them the line came closer than 3.3 cm to something behind the posts, and the outline knew a way with more room: 58 times without a measured handle, in 12 drives. Home w1_4, whole software, from the back hall into the bedroom, a door of 81 cm with a threshold of 5 mm and a leaf that stands open by 67 degrees:
+
+| | before | now |
+| --- | --- | --- |
+| closest to the leaf or its handle | 1.7 cm by the true furniture, 0.7 cm by its own measurement | 2.7 cm by its own measurement |
+| what became of the order | stood there for two minutes, and for the next order | tried ten times, then `too_tight` after 338 s |
+
+**It still does not get in there.** Its way turns behind the posts while the casters are on the threshold. There they jam while the wheels turn on, and the robot was up to 17 cm away from where it believed to be. In rounds 6 to 9 and three trials 1 of 21 orders arrived, and that one with casters of 50 mm.
+
 Whole software, places where robots had stood for good on GitHub:
 
 | | before | now |
@@ -63,11 +74,12 @@ Whole software, places where robots had stood for good on GitHub:
 
 The line about the dead end shows the limit. In a gap of 70 cm the robot gets in, straight, and not out again. Two rules hold it there: the motion gate with its 3 cm, and the governor of the L2, which lets it not turn by a single degree there, because the arms would need room for 18 degrees more. Tried with 1 cm instead of 3 (`own_way_side_margin_m:=0.01`, simulation only): it stands in the same place, 3 degrees askew. So less protection alone does not help there; it has to stay straight, or the L2 has to allow small corrections at creeping speed.
 
-767 navigation tests and 156 tests of the mission manager pass. Of our own homes the five hardest, calculated with a1d4826c: 36 of 36 ways, 1.7 cm at the closest. The same drive with f762024a comes to 2.5 cm, in a measured door of 68 cm.
+844 navigation tests and 159 tests of the mission manager pass. Of our own homes the five hardest, calculated with a1d4826c: 36 of 36 ways, 1.7 cm at the closest. The same drive with f762024a comes to 2.5 cm, in a measured door of 68 cm.
 
 ## Risks and Rollback
 
 - If the shorter way really is closed, every such change costs 6 s.
+- Between the posts the search now runs more often, 0.05 to 0.2 s each time.
 - The open place may lie further inside a dead end. From there the robot can turn, and comes back through the same narrow place, now straight. If it cannot, it says so after the second time.
 - Ten times going back and on again take up to four minutes. Whoever waits for the robot sees it try. If it is the only way, the order ends there, and the next order opens it again.
 - Way back, each on its own: `WAITS = 0` in `another_way.py`; `LEAVES_AFTER = 1e9`, `LOOKS_ROUND_AFTER = 1000`, and `GIVES_UP_AFTER = 4` (as before) or `1000` (never) in `door_path_node.py`; `HOLDS_AFTER = 1000` in `door_path.py`; `_straight_on` returns its path.
