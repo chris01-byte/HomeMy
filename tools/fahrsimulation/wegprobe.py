@@ -51,6 +51,7 @@ TOR = yaml.safe_load((QUELLE / "homemy_motion_gate/config/motion_gate.yaml").rea
 REGLER = NAV2["controller_server"]["ros__parameters"]["FollowPath"]
 GENAU = NAV2["controller_server"]["ros__parameters"]["Door"]                  # für enge Türen
 LANGSAM = NAV2["controller_server"]["ros__parameters"]["Turn"]                # wie GENAU, dreht halb so schnell, wo es eng ist
+ZIELEN = NAV2["controller_server"]["ros__parameters"]["Aim"]                  # und so die letzten Grad, wo der Bogen keinen Platz hat
 DURCH = NAV2["controller_server"]["ros__parameters"]["Through"]               # zwischen Pfosten und neben dem Blatt
 RADSPUR = 0.3994                                                            # m zwischen den Mitten der Antriebsräder (homemy_drivebase)
 UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # solange die Stützrollen auf einer Schwelle sein können
@@ -712,6 +713,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
             R = REGLER if not getattr(regel, "precise", False) else UEBER if regel.over and math.dist(ort, (kx, ky)) < regel.over_for else DURCH if regel.inside else GENAU
             if R is GENAU and hasattr(regel, "turns_tight") and regel.turns_tight(p, (kx, ky, kg)):
                 R = LANGSAM
+            elif (R is GENAU or R is DURCH) and regel and not zurueck.going and hasattr(regel, "turns_first") and regel.turns_first(p, (kx, ky, kg)):
+                R = ZIELEN
             i += int(np.hypot(p[i:i + 60, 0] - kx, p[i:i + 60, 1] - ky).argmin())
             j = i
             while j < len(p) - 1 and math.hypot(p[j, 0] - kx, p[j, 1] - ky) < R["lookahead_dist"]:

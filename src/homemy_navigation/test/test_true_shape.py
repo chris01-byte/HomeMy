@@ -559,6 +559,42 @@ def test_beside_a_clothes_horse_it_does_not_turn_to_go_back():
         assert (way is None) if far is None else (np.abs(way[:, 1:]).max() < 0.01 and way[-1, 0] == pytest.approx(-far, abs=0.03))
 
 
+@pytest.mark.parametrize("hands", [True, False])
+def test_what_lies_inside_its_outline_already_does_not_hold_it_there(hands):
+    """It stood with the mug in its hand under a door handle, or the position was a little off. From inside every way out leads across the edge of the
+    outline, so every one came closer, and it stood there for 40 s (home w1_4, whole software, 2026-12-30). Further in it does not go."""
+
+    bar = wall((0.05, 0.29), (0.30, 0.29)) if hands else wall((-0.12, 0.29), (-0.06, 0.29))             # 2 cm inside the outer side of hand or arm
+    robot, path = (0.0, 0.0, 0.0), resample([(0.0, 0.0), (0.0, -2.0)], 0.05)
+    doors = DoorPath(np.array([[-9.0, -9.0]]), 0.025, Limits(hands=hands))
+    doors.set_path(path, robot, bar)
+    doors.result(robot, bar)
+    assert (doors.things[0].depth(np.array([robot]), bar) < 0.0).any()
+    back, ahead, aside = (np.array([(k * dx, k * dy, 0.0) for k in range(1, 8)]) for dx, dy in ((-0.02, 0.0), (0.02, 0.0), (0.0, 0.01)))
+    if hands:
+        assert doors.free_on(back) and not doors.free_on(ahead)
+    else:
+        assert not doors.free_on(aside) and doors.free_on(-aside)
+    beside = np.vstack([bar, wall((-0.20, -0.33), (0.30, -0.33))])           # and something else, 2 cm beside the other arm, counts as ever
+    doors.result(robot, beside)
+    assert not doors.free_on(np.array([(-0.01, -0.01, 0.0)]))
+
+
+@pytest.mark.parametrize("degrees, corner, behind, first", [(3.5, -0.335, False, True), (8.0, -0.325, False, True), (3.5, -0.37, False, False),
+                                                            (0.0, -0.335, False, False), (-5.0, -0.335, False, False), (3.5, -0.335, True, False)])
+def test_beside_a_post_it_turns_the_last_degrees_on_the_spot_if_the_bend_has_no_room(degrees, corner, behind, first):
+    """It stood 3.5 degrees askew to its way, 4.2 cm from the post of the kitchen door. The bend onto it came to 2.9 cm, and the motion gate stayed shut
+    for five minutes (home w1_4, whole software, 2026-12-30). Not if there is room for the bend, nor if there is none to turn."""
+
+    robot, angle = (0.0, 0.0, 0.0), math.radians(degrees)
+    post = np.vstack([wall((0.21, corner), (0.21, corner - 0.2)), wall((0.21, corner), (0.33, corner)), wall((-0.26, -0.275), (-0.23, -0.275))[:3 * behind]])
+    path = np.arange(0.0, 1.0, 0.05)[:, None] * (math.cos(angle), math.sin(angle))
+    doors = DoorPath(np.array([[-9.0, -9.0]]), 0.025, Limits(hands=True))
+    doors.set_path(path, robot, post)
+    doors.result(robot, post)
+    assert doors.turns_first(path) is first
+
+
 def test_its_way_back_is_the_one_that_the_controller_steers():
     straight = np.stack([np.linspace(0.0, -0.30, 16), np.zeros(16), np.zeros(16)], axis=1)
     way = backwards((0.0, 0.0, 0.0), straight)

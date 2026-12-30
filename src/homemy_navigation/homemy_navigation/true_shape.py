@@ -23,7 +23,7 @@ from scipy.ndimage import distance_transform_edt, label
 from scipy.spatial import cKDTree
 
 from homemy_navigation.compiled_search import compiled
-from homemy_navigation.way_off import ARMS, BASE, CARRYING, CARRYING_PARTS, CARRYING_STARTS, EDGE, KEEPS, PARTS, STARTS, SWEEP, ZONE, ZONE_R
+from homemy_navigation.way_off import ARMS, BASE, CARRYING, CARRYING_PARTS, CARRYING_STARTS, EDGE, HAND, KEEPS, PARTS, STARTS, SWEEP, ZONE, ZONE_R
 
 AHEAD = 1.2                             # m of the path that have to fit; further on the rules for doors and low things are still measuring
 FITS_FOR = 0.30                         # m: so long it must fit again where the search ends
@@ -119,6 +119,24 @@ class Things:
             hand = self.hands & (x > ARMS[1]) & (x < 0.182 - by) & (y > 0.178 + by) & (y < 0.300 - by)
             found[k] = (base | arm | hand).any()
         return found
+
+    def depth(self, poses: np.ndarray, points: np.ndarray) -> np.ndarray:
+        """How far each of these points (columns) is from the outline in every pose (rows), m. Below 0 it lies inside."""
+
+        c, s, far = np.cos(poses[:, 2:3]), np.sin(poses[:, 2:3]), points[None] - poses[:, None, :2]
+        x, y = c * far[..., 0] + s * far[..., 1], np.abs(c * far[..., 1] - s * far[..., 0])
+
+        def box(x0: float, x1: float, wide: float, rounded: float = 0.0) -> np.ndarray:
+            a, b = np.maximum(x0 - x, x - x1), y - wide
+            return np.hypot(np.maximum(a, 0.0), np.maximum(b, 0.0)) + np.minimum(np.maximum(a, b), 0.0) - rounded
+
+        least = np.minimum(box(BASE[0], BASE[1], BASE[2], BASE[3]), box(ARMS[0], ARMS[1], ARMS[2]))
+        if self.hands:                                  # convex: the edge that it lies furthest beyond
+            around = np.array([*HAND, (HAND[0][0], HAND[-1][1])])
+            along = np.roll(around, -1, axis=0) - around
+            beyond = [((x - a) * -v + (y - b) * u) / math.hypot(u, v) for (a, b), (u, v) in zip(around, along)]
+            least = np.minimum(least, np.max(beyond, axis=0))
+        return least
 
     def good(self, poses: np.ndarray, least: np.ndarray, held: float = HELD) -> np.ndarray:
         """Every part keeps its room there, the L2 does not hold the robot, and nothing stands under it."""

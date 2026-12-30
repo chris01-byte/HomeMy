@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -428,6 +429,28 @@ def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_aga
     node.at_work = True                                 # it cannot finish an answer: the motion gate shall stop the robot
     node._tell()
     assert told == [0.005] and leads == [False, True, False]
+
+
+def test_on_its_way_back_it_may_come_as_close_again_as_it_was_let_on_its_way_there(node):
+    """Behind a measured door it stood 1.6 cm beside the slanted leaf. With the usual 3 cm it could not go back out of there (home w1_4, 2026-12-30)."""
+
+    told = []
+    node.side_pub.publish = lambda message: told.append(round(message.data, 3))
+
+    def tells(x, back):
+        margin = SimpleNamespace(back=back, limits=Limits(), at=lambda robot: 0.01 if robot[0] < 2.30 else 0.03 if back else None)
+        stand(node, x, DOOR_Y)
+        node.holds = margin, (0.0, 0.0, 0.0), back, node.get_clock().now()
+        told.clear()
+        node._tell()
+        return told[-1] if told else None
+
+    assert [tells(x, True) for x in (2.25, 2.34)] == [0.01, 0.03]                                       # it does not know how it came there
+    assert [tells(x, False) for x in (2.10, 2.16, 2.22, 2.28, 2.34)] == [0.01] * 4 + [None]
+    assert [tells(x, True) for x in (2.34, 2.32, 2.28, 2.50)] == [0.01] * 3 + [0.03]
+    assert node._as_it_came((2.28, DOOR_Y, 0.1)) and not node._as_it_came((2.28, DOOR_Y, math.pi)) and not node._as_it_came((2.28, DOOR_Y + 0.2, 0.0))
+    node._on_moved(Header(frame_id="moved"))
+    assert tells(2.34, True) == 0.03
 
 
 def test_it_goes_on_telling_while_it_works_out_the_next_answer(node):

@@ -39,8 +39,8 @@ from homemy_navigation.another_way import EASY, ROOM, Floor, length_of_the_way
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 from homemy_navigation.in_the_middle import to_the_middle
-from homemy_navigation.true_shape import (AHEAD, ARM_PARTS, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, REACH, SWING_LEAST, SWING_ROUND, TIGHT, Ahead,
-                                          Sill, Things, closed_across, comes_square, for_each_part, meets_askew, poses_on, stage,
+from homemy_navigation.true_shape import (AHEAD, ARM_PARTS, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, REACH, STAGE, SWING_LEAST, SWING_ROUND, TIGHT,
+                                          Ahead, Sill, Things, closed_across, comes_square, for_each_part, meets_askew, poses_on, stage,
                                           to_an_open_place, turned, way_through)
 from homemy_navigation.way_off import EDGE, KEEPS, Room, SIDES, SWEEP, UP_THERE, can_turn, moved, towards, way_off
 
@@ -1715,8 +1715,11 @@ TURNS_FROM = 0.10                       # rad: a smaller turn at the beginning b
 TURNS_ROUND = 1.2                       # rad: with a longer turn the controller might take the other way round, so it is told in pieces
 SAME_EDGE = 0.04                        # m: the position moves by up to 3 cm. The end of a handle stands out further than that
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
+AIMS_FROM, AIMS_AT = 0.04, 0.05         # rad: from here on it turns onto its path on the spot, if the bend onto it has no room; and rad/s (Aim in nav2.yaml)
 GATE_SEES = 0.52                        # rad that the motion gate looks ahead at 0.2 rad/s until the next answer: 1.6 s, and a second more
 SEES_IT_BY = 5.0                        # s: by then a door that it still sees has been measured afresh
+ON_THE_SPOT = 0.05                      # m that it may roll back meanwhile. More is no turn on the spot
+TAKES_BACK = 0.15                       # rad: a turn on the spot by more than that it first takes back, before it goes back
 STRAIGHT_BACK = 0.15                    # m that it goes back without turning, if there is no room to turn onto its way: 3 cm beside that at most
 STEERS_FOR = 50.0                       # s after it has come there: the L2 follows a way back that is steered for 60 s (its PROTECTION.md)
 
@@ -1755,7 +1758,7 @@ class WayBack:
         self.off = self.off_at_first = (0.0, 0.0)       # beside its own way, m, and askew to it, rad: now, and so much more than usual it may be
         self.comes_near = False                         # it began to go back from further beside its way, or more askew
         self.turn_to: Optional[float] = None            # rad in the frame of the path: first it turns back on the spot until it looks there
-        self.turned = 0.0, 0.0                          # when it last got on with that, and where it looked then
+        self.turned = 0.0, 0.0                          # when it last got on with that, and how much was left then, rad
         self.astray = False                     # it has left that way
         self.waits: Optional[float] = None      # since then it would go back, but the door has not been measured afresh
         self.wedged_since: Optional[float] = None       # since then it can neither turn nor get out forwards
@@ -1898,7 +1901,8 @@ class WayBack:
                 self.most = min(self.most, run_up / self.limits.back_enough)
             self.stuck_at, self.gone, self.rolled, self.rolls_since, self.wedged = now, 0.0, 0.0, now, (wedged or self.runs_up) and not spinning
             short, self.straight = len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least, False
-            if not (short or (goes := self._free(way, spot, free))):
+            first = None if short or spinning or spot.between_the_posts or self.in_vain % 2 else self._takes_back(spot, free)
+            if not (short or (goes := first is not None or self._free(way, spot, free))):
                 way = self._straight(way, spot)
                 self.straight = goes = self._length(way) >= self.limits.back_least and self._free(way, spot, free)
             if short or not goes:
@@ -1907,12 +1911,13 @@ class WayBack:
             self.most = min(self.most, self._length(way)) if self.straight else self.most
             self.comes_near, self.off_at_first = not spot.between_the_posts, (math.inf, math.inf)
             self._nearer()
-            self.turn_to = None if (self.straight or spot.between_the_posts or spinning or self._lies_behind(spot)) else spot.door.yaw + self.track[-1][3]
+            self.turn_to = first if first is not None else (None if self.straight or spot.between_the_posts or spinning or self._lies_behind(spot) else
+                                                            spot.door.yaw + self.track[-1][3])
             if self.turn_to is not None and not self._free(np.array([[*here[0], self.turn_to]]), spot, free):
                 self.stuck_at = self.turn_to = None
                 self.why = "it cannot turn to where it came from"
                 return None
-            self.turned = now, spot.door.yaw + spot.pose[2]
+            self.turned = now, math.inf
             if not_yet:
                 # Somebody who stands in front may just be leaving. Until then it stands: turned as far as the motion gate let it, 39 degrees in
                 # four seconds, it was too askew to its way to go back, and stood there for good (calculated drive, 2026-12-25).
@@ -1929,12 +1934,13 @@ class WayBack:
         way = self._way(spot) if spot is not None else np.empty((0, 3))
         way = self._straight(way, spot) if self.straight and len(way) > 1 else way
         if self.turn_to is not None and spot is not None:
-            looks = spot.door.yaw + spot.pose[2]
-            if abs(math.remainder(self.turn_to - looks, 2.0 * math.pi)) > 0.13 and len(way) > 1:
-                if abs(math.remainder(looks - self.turned[1], 2.0 * math.pi)) > 0.05:
-                    self.turned = now, looks
-                elif now - self.turned[0] > 6.0:        # held, by whatever it is: this try counts
+            left = abs(math.remainder(self.turn_to - spot.door.yaw - spot.pose[2], 2.0 * math.pi))
+            if left > 0.13 and len(way) > 1:
+                if left < self.turned[1] - 0.05 and self.rolled < ON_THE_SPOT:
+                    self.turned = now, left
+                elif now - self.turned[0] > 6.0 or self.rolled >= ON_THE_SPOT:             # held, by whatever it is, or it leaves: this try counts
                     self.stuck_at, self.turn_to, self.asked_since = None, None, now
+                    self.in_vain += 1
                     return None
                 return way
             self.turn_to, self.stuck_at, self.rolls_since, self.off_at_first = None, now, now, (math.inf, math.inf)
@@ -2016,11 +2022,46 @@ class WayBack:
             turn = math.remainder(way[0, 2] - looks, 2.0 * math.pi)
             turned = looks + turn * np.linspace(0.0, 1.0, max(2, math.ceil(abs(turn) / 0.05) + 1))
             poses = np.stack([np.full(len(turned), x), np.full(len(turned), y), turned], axis=1)
-            came = None
+            came = poses if self._has_just_turned(turn) else None
         else:
             poses = backwards((x, y, looks), way, seconds)
             came = way[[int((np.hypot(way[:, 0] - a, way[:, 1] - b) + 0.10 * np.abs(np.angle(np.exp(1j * (way[:, 2] - c))))).argmin()) for a, b, c in poses]]
         return bool(free(poses, spot.in_a_door, came))
+
+    def _takes_back(self, spot: Spot, free: Optional[Callable]) -> Optional[float]:
+        """Where it looks after it has taken back the turn that it has just made on this spot, rad. None: it has made none, or has no room for that.
+
+        It had come past the handle of a pram, and then turned by 14 degrees. Now that handle stood 7 cm straight behind its arm. It tried to steer back
+        round that, onto the way on which it had come, but the L2, which looks straight back, did not let it roll, seven times in a row (home
+        w2_4, with a mug and a bottle, GitHub, 2026-12-30)."""
+
+        x, y, looks = spot.pose
+        came = next((yaw for _, a, b, yaw in reversed(self.track) if math.dist((a, b), (x, y)) > 0.008), looks)
+        turn = math.remainder(came - looks, 2.0 * math.pi)
+        if abs(turn) <= TAKES_BACK or not self._has_just_turned(turn):
+            return None
+        there, turned = np.array([[*map(float, spot.door.world(x, y)), spot.door.yaw + looks + turn]]), replace(spot, pose=(x, y, looks + turn))
+        as_it_is = self.gone, self.off
+        if self._free(there, spot, free) and self._free(self._way(turned), turned, free):
+            return float(there[0, 2])
+        self.gone, self.off = as_it_is
+        return None
+
+    def _has_just_turned(self, turn: float) -> bool:
+        """Has it come through all of this turn on this spot, the other way round? Then it may take it back with as little room as it had.
+
+        In a hall of 74 cm it turned by 24 degrees to the kitchen door, 3.0 cm from the post, and was not allowed the 3.1 cm on the way back out of
+        that (home w1_4, whole software, 2026-12-30)."""
+
+        angle, now = 0.0, self.wheels[-1] if self.wheels else None
+        last = now
+        for then in reversed(self.wheels):
+            if math.dist(then[1:3], now[1:3]) > 0.03:
+                break
+            angle, last = angle + math.remainder(then[3] - last[3], 2.0 * math.pi), then
+            if math.copysign(1.0, turn) * angle >= abs(turn) - 0.05:
+                return True
+        return False
 
     def turns_back(self, robot) -> Optional[np.ndarray]:
         """The path for the turn on the spot that comes before going back, or None. The controller turns the shorter way: never told more
@@ -2977,6 +3018,26 @@ class DoorPath:
         poses = np.column_stack([np.tile(robot[:2], (len(ahead), 1)), robot[2] + math.copysign(1.0, turn) * ahead])
         return bool(self.things[0].parts(poses).min() < KEEPS)
 
+    def turns_first(self, path: np.ndarray, robot=None) -> bool:
+        """The path leads on a little askew to where the robot looks. The bend onto it comes closer to something than the motion gate lets it, and on the
+        spot there is more room to turn onto it first.
+
+        In a hall of 74 cm, with something in both hands, it stood 3.5 degrees askew to its way through the kitchen door, 4.2 cm from the post. The bend
+        came to 2.9 cm, the turn and then straight on to 3.4. The gate stayed shut for five minutes, until the order failed (home w1_4, whole software,
+        2026-12-30). robot: as for ``turns_tight``."""
+
+        if self.things is None or len(path) < 3 or self.over:
+            return False
+        things, robot = self.things[0], self.things[1] if robot is None else robot
+        if not AIMS_FROM < abs(turn := self._asks_to_turn(path, robot)) <= STAGE or self._at_a_threshold(robot)[0]:       # there the casters do not turn
+            return False
+        bend = things.parts(np.vstack([driven(path, robot, 0.08), driven(path, robot, 0.06, as_it_begins=True)])).min()
+        if bend >= LETS_PASS:
+            return False
+        ahead = np.arange(0.0, abs(turn) + AIMS_AT + 0.01, 0.01)           # and what the gate sees a second later
+        spot = np.column_stack([np.tile(robot[:2], (len(ahead), 1)), robot[2] + math.copysign(1.0, turn) * ahead])
+        return bool(things.parts(np.vstack([spot, driven(path, (*robot[:2], robot[2] + turn), 0.08)])).min() > bend + 0.001)
+
     def _at_a_threshold(self, robot) -> tuple:
         """(m straight on until its casters are off the threshold of the door in which it stands, 0: they are not at one; rad that it looks further to
         the left than the door leads through).
@@ -3640,9 +3701,16 @@ class DoorPath:
 
         if self.things is None:
             return True
-        (things, robot), keeps = self.things, KEEPS - AS_BEFORE
+        (things, robot), keeps, poses = self.things, KEEPS - AS_BEFORE, np.asarray(poses, dtype=float)
         if in_a_door:
             things, keeps = self.others, 0.02
+        # What lies inside its outline already is lower or higher than what the robot has there, such as a handle over the mug in its hand. From inside
+        # every way out leads across the edge, and so every one came closer: it stood there for 40 s (home w1_4, whole software, 2026-12-30).
+        now = things.depth(np.array([robot], dtype=float), things.points)[0]
+        if (inside := now < 0.0).any():
+            if (things.depth(poses, things.points[inside]) < now[inside] - 0.003).any():
+                return False                            # further in it does not go
+            things = Things(things.points[~inside], things.hands)
         least = np.minimum(things.parts(np.array([robot], dtype=float)) - 0.003, keeps)
         if came is not None:
             least = np.minimum(least, np.maximum(things.parts(np.asarray(came, dtype=float)) - 0.007, 0.012))

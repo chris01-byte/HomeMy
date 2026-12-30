@@ -27,7 +27,7 @@
                            be a few centimetres beside its place there: the planner then takes that place for occupied, finds no
                            way at all, and the robot would stop in the door. -->
                       <Fallback name="BetweenThePostsOrValid">
-                        <ScriptCondition code="controller == 'Through' || controller == 'Over' || controller == 'Back'"/>
+                        <ScriptCondition code="controller == 'Through' || controller == 'Over' || controller == 'Back' || controller == 'Aim'"/>
                         <!-- The path is valid until something stands within 0.26 m of it, and the arms need more. door_path says
                              so before the robot stands beside it, and the planner is asked for another one. If it finds none, the
                              old one still holds. (A selector of planners is what reads a word from a topic.) -->

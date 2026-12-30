@@ -1335,11 +1335,16 @@ def test_from_a_turn_on_the_spot_it_goes_back_as_long_as_it_comes_nearer_to_its_
             break
     assert robot.way.going
     seconds = 0
-    while robot.way.going and seconds < 12:
+    while robot.way.going and seconds < 16:
         askew = math.remainder(robot.true[2] - robot.way.track[-1][3], 2.0 * math.pi)
-        robot.second(-0.05, -0.15 * np.sign(askew) if comes_back and abs(askew) > 0.05 else 0.0 if comes_back else 0.12)
+        if comes_back and robot.way.turn_to is not None:                    # it has just turned here: first it takes that back (2026-12-30)
+            for pose in (robot.true, robot.believed, robot.wheels):
+                pose[2] -= min(0.2, abs(askew)) * np.sign(askew)
+            robot.second(0.0)
+        else:
+            robot.second(-0.05, -0.15 * np.sign(askew) if comes_back and abs(askew) > 0.05 else 0.0 if comes_back else 0.12)
         seconds += 1
-    assert (math.dist(there[:2], robot.true[:2]) > 0.17) is comes_back and (comes_back or seconds <= 2)          # 30 cm at most, in an arc
+    assert (math.dist(there[:2], robot.true[:2]) > 0.17) is comes_back and (comes_back or seconds <= 2)          # 30 cm at most
 
 
 @pytest.mark.parametrize("held", [False, True])

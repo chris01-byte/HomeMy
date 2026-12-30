@@ -30,7 +30,7 @@ Inputs:
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `arm_rechts/joint_states`, `arm_links/joint_states` | `sensor_msgs/JointState` | only on a robot with arms (`arm_joint_topics`): `arm_j1` to `arm_j6` in rad, see rule 9 | 0.5 s |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
-| `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door, and 0.03 while the robot manoeuvres beside a wall or furniture at 0.05 m/s at most. For this gate 0.03 changes nothing; the L2 then leaves to it what the small LiDAR sees (`src/homemy_l2/PROTECTION.md`). Told five times a second, also while `door_path` works out its next answer | 0.5 s |
+| `/homemy/door_path/side_margin` | `std_msgs/Float32` | so little room is enough beside the robot, in metres; silent except in a measured narrow door, and 0.03 while the robot manoeuvres; while it goes back on its own way, as little as it was told at the same place when it came beside a wall or furniture at 0.05 m/s at most. For this gate 0.03 changes nothing; the L2 then leaves to it what the small LiDAR sees (`src/homemy_l2/PROTECTION.md`). Told five times a second, also while `door_path` works out its next answer | 0.5 s |
 | `/homemy/door_path/leads` | `std_msgs/Bool` | true while the robot follows a way through a narrow door that `door_path` has measured, false otherwise, five times a second. Before its first answer `door_path` says nothing, nor while an answer takes longer than 2.5 s | 1.0 s after true; after false none |
 
 Outputs:

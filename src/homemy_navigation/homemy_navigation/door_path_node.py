@@ -35,7 +35,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import replace
-from typing import Optional
+from typing import List, Optional
 
 import numpy as np
 import rclpy
@@ -89,7 +89,7 @@ OCCUPIED_WITHIN = 0.26  # m from the axle to the middle of an occupied cell: rob
 PERHAPS_WITHIN = 0.30   # and here it may be so: the robot stands anywhere in its cell, and its position is a little off
 SOMEBODY = 20.0         # s: so long it may be a person who stands in front of it and leaves again
 FOLLOW, EXACT, THROUGH, OVER, BACK = "FollowPath", "Door", "Through", "Over", "Back"      # controllers in nav2.yaml
-TURN = "Turn"                           # EXACT, and it turns slowly
+TURN, AIM = "Turn", "Aim"               # EXACT, and it turns slowly; and the same for the last few degrees
 
 
 def scan_points(message: LaserScan, max_range: float, ranges: Optional[np.ndarray] = None) -> np.ndarray:
@@ -307,6 +307,7 @@ class DoorPathNode(Node):
         self.only_out: Optional[tuple] = None           # ... there is none, and it only leaves the narrow place where it stands: (x, y) of its end
         self.goal, self.backs = None, []                # where it is to go, and the places from which it has gone back on its way there
         self.told_by_wheels: deque = deque(maxlen=100)  # (time, x, y, yaw) of the odometry, two seconds of it
+        self.let_in: List[tuple] = []                   # (x, y, yaw) by the wheels where less than the usual margin was told, and how much
         self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
@@ -429,6 +430,7 @@ class DoorPathNode(Node):
         if self.way_back.track or len(self.way_back.wheels) > 1:
             self.get_logger().info(f"Forgets on which way the robot has come ({message.frame_id}).")
         self.way_back.forget()
+        self.let_in = []
         self.felt.clear()
         self.moved, self.seen_before = True, SeenBefore()
 
@@ -719,12 +721,28 @@ class DoorPathNode(Node):
         if steers_back:
             self.steers_back_pub.publish(Bool(data=True))
         try:
-            beside = margin.at(on(on_map, self._pose(self.odom_frame, self.base_frame, Time())))
+            here = self._pose(self.odom_frame, self.base_frame, Time())
         except TransformException:
             return
+        beside = margin.at(on(on_map, here))
+        if margin.back:
+            beside = min([beside or math.inf, *self._as_it_came(here)])
+            beside = None if beside == math.inf else beside
+        elif beside is not None and beside < margin.limits.margin:
+            self.let_in = [*self.let_in[-399:], (*here, beside)]
         self.leads_pub.publish(Bool(data=beside is not None))
         if beside is not None:
             self.side_pub.publish(Float32(data=beside))
+
+    def _as_it_came(self, here: tuple) -> List[float]:
+        """How close it was let to things beside it when it came here. On its way back it may come as close again, and it comes no closer.
+
+        Behind a door it stood 1.6 cm beside the slanted leaf: on the line through a measured door the owner allows 1 cm. For its way back out of there the
+        usual 3 cm held again. The leaf behind its arm would have come nearer than that, so the motion gate stayed shut, ten times in a row,
+        and it was stuck for good (home w1_4 with a mug and a bottle, whole software, 2026-12-30)."""
+
+        return [beside for x, y, yaw, beside in self.let_in
+                if math.dist((x, y), here[:2]) < 0.12 and abs(math.remainder(yaw - here[2], 2.0 * math.pi)) < math.radians(12.0)]
 
     def _execute(self, goal_handle) -> SmoothPath.Result:
         started = self.get_clock().now()
@@ -747,6 +765,8 @@ class DoorPathNode(Node):
                     shown, status["controller"] = as_path(self.doors.turn_there(here), planned), EXACT
                 if status["controller"] == EXACT and self.doors.turns_tight(points_of(shown), here):
                     status["controller"] = TURN
+                elif status["controller"] in (EXACT, THROUGH) and here is None and self.doors.turns_first(points_of(shown)):
+                    status["controller"] = AIM
                 result.path = shown if status["controller"] == FOLLOW else by_the_wheels(shown, self.odom_frame, self.on_map)
             self.good = planned, started, result.path, status["controller"], shown
         except Exception as error:                      # noqa: BLE001 - in any doubt the planner's path

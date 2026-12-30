@@ -413,6 +413,36 @@ def test_without_room_to_turn_onto_its_way_it_first_goes_straight_back(turned, b
         assert "closer" in way_back.why
 
 
+@pytest.mark.parametrize("turned, in_vain, room, first", [(0.25, 0, True, True), (0.25, 1, True, False), (0.25, 0, False, False), (0.10, 0, True, False)])
+def test_a_turn_that_it_has_just_made_it_takes_back_before_it_goes_back(turned, in_vain, room, first):
+    """It had come past the handle of a pram and turned by 14 degrees. Then that stood 7 cm straight behind its arm, and the L2 did not let it roll
+    (home w2_4, GitHub, 2026-12-30). If the turn does not help either, it steers back to its way at the next try, as before."""
+
+    back = driven(True)
+    for i in range(1, round(turned / 0.02) + 1):
+        back.drive(-40.0 + 0.1 * i, 0.0, 0.0, 0.3 + 0.02 * i)
+    looks, back.in_vain = 0.02 * round(turned / 0.02), in_vain
+    free = lambda poses, in_a_door, came: room or np.ptp(poses[:, :2], axis=0).max() > 0.01                          # noqa: E731
+    _, way = asks(back, 20, robot=(1.0, 2.0, looks), free=free)
+    assert way is not None and (back.turn_to is not None) is first and (not first or back.turn_to == pytest.approx(0.0, abs=0.01))
+
+
+def test_a_turn_on_the_spot_it_may_take_back_with_as_little_room_as_it_had():
+    """Three centimetres from the post of the kitchen door it had turned by 24 degrees, and found no way on. Back again it was not allowed
+    (home w1_4, whole software, 2026-12-30). But only through the same places, and only if it has turned here."""
+
+    back, asked = driven(True), []
+    for i in range(1, 22):
+        back.drive(-40.0 + 0.1 * i, 0.001 * (i % 3), 0.0, 0.3 + 0.02 * i)
+    assert back._has_just_turned(-0.42) and back._has_just_turned(-0.20) and not back._has_just_turned(0.20) and not back._has_just_turned(-0.90)
+    spot, turn = on_the_floor((1.0, 2.0, 0.42)), np.array([(1.0, 2.0, 0.0)])
+    back._free(turn, spot, lambda poses, in_a_door, came: asked.append((poses, came)) or True)
+    [(poses, came)] = asked
+    assert np.allclose(poses, came) and poses[0, 2] == pytest.approx(0.42) and poses[-1, 2] == pytest.approx(0.0)
+    back.drive(-30.0, 0.10, 0.04, 0.72)                                     # 10 cm further on it has not turned
+    assert not back._has_just_turned(-0.42)
+
+
 def test_until_it_goes_back_it_stands_and_does_not_turn_away_from_its_way():
     """The controller turned it towards the path, 39 degrees in those four seconds, as far as the motion gate let it. So askew to its way it
     could not go back, and stood at the wall for good in 6 of 10 calculated drives (2026-12-25)."""
