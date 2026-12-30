@@ -720,14 +720,14 @@ def stelle_am(f, tisch, hoehe):
                 start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
 
 
-def steht_davor(f, tisch, nah, fern):
+def steht_davor(f, tisch, nah, fern, daneben_hoechstens=0.17):
     """cm vor der Kante und Grad schief. Wirft Gescheitert, wenn der Arm von dort nicht arbeiten kann."""
     (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
     z, (vor, quer) = f.rek.zustand, (math.cos(sw), math.sin(sw))            # die Mitte des Roboters, nicht seine Achse
     ab = (x - z["x"]) * vor + (y - z["y"]) * quer - tisch["kante"]
     daneben = (sx - z["x"]) * quer - (sy - z["y"]) * vor
     schief = math.degrees(math.remainder(z["yaw"] - sw, 2 * math.pi))
-    if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
+    if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= daneben_hoechstens):
         raise Gescheitert(f"steht {100 * ab:.1f} cm vor der Kante, {schief:+.1f}° schief, {100 * daneben:+.0f} cm neben der Linie: so kann der Arm nicht arbeiten")
     return ab, abs(schief)
 
@@ -767,8 +767,10 @@ def bringen(f, args, von_nach, frist):
         war[0] = schritt
         dazu = ""
         if schritt in ("taking", "putting_down"):
-            # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, Regel 1)
-            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44) if schritt == "putting_down" else (0.25, 0.30)))
+            # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, „Holen und
+            # bringen“). Neben etwas, das dem Arm im Weg ist, rückt er 15 cm zur Seite. Dazu kommt, was die Ortung falsch liegt: Den
+            # Platz sucht der Arm selbst, im Umkreis von 15 cm um die gewünschte Stelle.
+            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44, 0.21) if schritt == "putting_down" else (0.25, 0.30)))
             dazu = f": steht {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief"
         rek.ereignis(f"{SCHRITTE[schritt]}{' mit der Tasse' if auftrag.get('carries') and schritt != 'putting_down' else ''}{dazu}.")
 
