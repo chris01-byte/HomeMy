@@ -385,6 +385,26 @@ def test_going_back_and_on_again_does_not_make_it_forget_the_way_behind(aside, k
     assert already == 0.0 and long == pytest.approx(knows, abs=0.04) and way[-1][1] == pytest.approx(0.60, abs=0.01)
 
 
+@pytest.mark.parametrize("may, turns_at, gets", [(0.30, 0.70, 0.24), (1.50, 0.70, 0.72), (1.50, 9.0, 0.24), (1.00, 1.20, 0.24)])
+def test_further_than_30_cm_it_goes_back_only_if_it_may_and_only_to_where_it_can_turn_round(may, turns_at, gets):
+    """In 91 of 165 orders of the counter-check that ended wedged in, the next place where it can turn round lay further behind it than the 30 cm that the
+    owner allows (rounds 6 to 8, 2026-12-30). Delivered it stays with 30 cm."""
+
+    back, t, far = WayBack(Limits(back_to_turn=may)), 0.0, 0.0
+    for i in range(251):
+        run = -2.5 + 0.01 * i
+        back.drive(-100.0 + 0.1 * i, run * math.cos(0.3), run * math.sin(0.3), 0.3)
+    round_there = lambda poses: 1.0 - poses[:, 0] >= turns_at                                                             # noqa: E731
+    t, way = asks(back, 20, turns_round=round_there)
+    assert way is not None and np.allclose(way[:, 1:], (2.0, 0.0), atol=0.01)
+    while way is not None and t < 90.0:
+        for _ in range(5):
+            t, far = t + 0.2, far + 0.01
+            back.drive(t, -far * math.cos(0.3), -far * math.sin(0.3), 0.3)
+        way = back.ask(t, on_the_floor((1.0 - far, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3), turns_round=round_there)
+    assert far == pytest.approx(gets, abs=0.06)
+
+
 def test_wedged_in_beside_a_wall_it_goes_back_on_the_way_on_which_it_was_driven_there():
     """Somebody parks it at the wall with the controller. It has not navigated on that way, but its wheels have told it."""
 

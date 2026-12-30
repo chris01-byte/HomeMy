@@ -99,12 +99,16 @@ def generate_launch_description():
             DeclareLaunchArgument("own_way_side_margin_m", default_value="0.03",
                                   description="so close may an arm come to furniture on a way that door_path has searched for the true outline; "
                                               "less than 0.03 only for trials in the simulation, until the owner decides otherwise"),
+            DeclareLaunchArgument("go_back_to_turn_m", default_value="0.30",
+                                  description="so far may the robot go back on the way it has just come, if only there it can turn round again; "
+                                              "more than 0.30 only for trials in the simulation, until the owner decides otherwise"),
             Node(package="nav2_map_server", executable="map_server", name="map_server", parameters=[params], **HEAL),
             Node(package="nav2_amcl", executable="amcl", name="amcl", parameters=[params], **HEAL),
             *nav2,
             *start_anew_together(nav2),
             Node(package="homemy_navigation", executable="door_path", name="door_path",
-                 parameters=[{"own_way_side_margin_m": ParameterValue(LaunchConfiguration("own_way_side_margin_m"), value_type=float)}], **HEAL),
+                 parameters=[{name: ParameterValue(LaunchConfiguration(name), value_type=float) for name in ("own_way_side_margin_m", "go_back_to_turn_m")}],
+                 **HEAL),
             Node(package="homemy_navigation", executable="localization_manager", name="localization_manager", **HEAL,
                  parameters=[{"maps_root": [storage_root, "/maps"],
                               "last_pose_file": [storage_root, "/localization/last_pose.json"]}]),

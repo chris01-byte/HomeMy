@@ -235,6 +235,7 @@ class DoorPathNode(Node):
         declare("goal_left_m", 0.164)           # from the end of the path; goal_reached_tol of the tree less half a cell of the map (config/nav2.yaml)
         declare("side_margin_s", 2.5)           # so long after the last measurement
         declare("own_way_side_margin_m", 0.03)  # so close may an arm come on a way of its own between furniture (door_path.Limits.own_way)
+        declare("go_back_to_turn_m", 0.30)      # so far back on its own way, if only there it can turn round again (door_path.Limits.back_to_turn)
         declare("l2_topic", "/l2/standing_out")     # silent without the L2
         declare("stop_latch_state_topic", "/stop_latch/state")          # the same (homemy_l2, PROTECTION.md)
         declare("settle_s", 1.0)                # so long after turning the L2's points beside a door are not trusted
@@ -310,7 +311,9 @@ class DoorPathNode(Node):
         self.goal, self.backs = None, []                # where it is to go, and the places from which it has gone back on its way there
         self.told_by_wheels: deque = deque(maxlen=100)  # (time, x, y, yaw) of the odometry, two seconds of it
         self.let_in: List[tuple] = []                   # (x, y, yaw) by the wheels where less than the usual margin was told, and how much
-        self.way_back, self.beyond = WayBack(), float(value("goal_tolerance_m"))
+        if not Limits.back <= (to_turn := float(value("go_back_to_turn_m"))) <= 1.50:
+            raise ValueError("go_back_to_turn_m must be between 0.30 and 1.50")
+        self.way_back, self.beyond = WayBack(Limits(back_to_turn=to_turn)), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
         self.own_way = None                             # the way for the true outline of which it has told last
@@ -496,7 +499,7 @@ class DoorPathNode(Node):
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning or self.doors.too_late,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
                                 self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.doors.turns,
-                                self.on_map, self.doors.free_on, self.doors.run_up, at_once)
+                                self.on_map, self.doors.free_on, self.doors.run_up, at_once, self.doors.turns_round_in)
         if way is not None and not went:
             self.wheels.reset()
         if way is None:

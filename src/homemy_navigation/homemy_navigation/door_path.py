@@ -39,7 +39,7 @@ from homemy_navigation.another_way import EASY, ROOM, Floor, length_of_the_way
 from homemy_navigation.beside_low_things import KEPT, Gap, is_the_same, low_things, middle_of, narrow_place
 from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_along
 from homemy_navigation.in_the_middle import to_the_middle
-from homemy_navigation.true_shape import (AHEAD, ARM_PARTS, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, REACH, STAGE, SWING_LEAST, SWING_ROUND, TIGHT,
+from homemy_navigation.true_shape import (AHEAD, ARM_PARTS, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, OPEN, REACH, STAGE, SWING_LEAST, SWING_ROUND, TIGHT,
                                           Ahead, Sill, Things, closed_across, comes_square, for_each_part, meets_askew, poses_on, stage,
                                           to_an_open_place, turned, way_through)
 from homemy_navigation.way_off import EDGE, KEEPS, Room, SIDES, SWEEP, UP_THERE, can_turn, moved, towards, way_off
@@ -93,6 +93,8 @@ class Limits:
     creeps_below: float = 0.055         # m beside a wall the arms may pass at the usual speed; nearer it creeps
     wedged_for: float = 4.0             # s beside a wall without a way out forwards; somebody who stands in front may just be leaving
     back: float = 0.30                  # so far back at most, on the way it has just come (owner, 2026-12-23)
+    back_to_turn: float = 0.30          # and so far, if only there on its way it can turn round again. More than ``back`` only for trials in the
+    #                                     simulation, until the owner decides otherwise: in 91 of 165 orders that ended wedged in it lay further back
     back_enough: float = 0.8            # share of the way back after which it tries again
     back_least: float = 0.03            # less is not worth it
     back_beside: float = 0.03           # m: further beside its own way than when it began, the robot stops going back
@@ -1834,7 +1836,8 @@ class WayBack:
 
     def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True, held: bool = False,
             wedged: bool = False, clear: bool = False, turns: bool = True, on_map: Optional[tuple] = None,
-            free: Optional[Callable] = None, run_up: float = 0.0, at_once: bool = False) -> Optional[np.ndarray]:
+            free: Optional[Callable] = None, run_up: float = 0.0, at_once: bool = False,
+            turns_round: Optional[Callable] = None) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
         Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
@@ -1847,6 +1850,7 @@ class WayBack:
         which somebody has driven it there by hand. free: poses -> does the robot come nowhere closer to anything there than it stands
         (``DoorPath.free_on``)? Asked only outside doors, where nothing has been measured. run_up: m, so far back a way begins that leads on
         straight (``DoorPath.run_up``), 0: none. at_once: it has stood there long enough, or the L2 bars every way on: whoever stood in front has not left.
+        turns_round: poses -> in which of them can it turn all the way round (``DoorPath.turns_round_in``)? For ``Limits.back_to_turn``.
         """
 
         self.why = ""
@@ -1903,6 +1907,8 @@ class WayBack:
             self.runs_up = run_up > 0.0 and not spinning
             if self.runs_up:
                 self.most = min(self.most, run_up / self.limits.back_enough)
+            elif wedged and not spinning and turns_round is not None and self.limits.back_to_turn > self.limits.back:
+                self.most = max(self.most, self._to_where_it_turns(spot, self.limits.back_to_turn - already, turns_round))
             self.stuck_at, self.gone, self.rolled, self.rolls_since, self.wedged = now, 0.0, 0.0, now, (wedged or self.runs_up) and not spinning
             short, self.straight = len(way := self._way(spot)) < 2 or self._length(way) < self.limits.back_least, False
             first = None if short or spinning or spot.between_the_posts or self.in_vain % 2 else self._takes_back(spot, free)
@@ -1968,7 +1974,7 @@ class WayBack:
             self._nearer()
         self.astray = (self.off[0] > self.off_at_first[0] + self.limits.back_beside
                        or self.off[1] > self.off_at_first[1] + self.limits.back_askew)
-        if (self.gone >= self.limits.back_enough * self.most or self.astray or len(way) < 2 or now - self.stuck_at > 20.0
+        if (self.gone >= self.limits.back_enough * self.most or self.astray or len(way) < 2 or now - self.stuck_at > 20.0 + max(0.0, self.most - self.limits.back) / 0.03
                 or self.stood and now - self.stuck_at > self.limits.back_after_spin
                 or now - self.rolls_since > 3.0 and not self._moved(now, 3.0)):
             self.stuck_at, self.stood = None, False
@@ -2126,7 +2132,8 @@ class WayBack:
                 x, y, yaw = way[-1][1:]
                 ahead, aside = (x - pose[0]) * math.cos(pose[2]) + (y - pose[1]) * math.sin(pose[2]), math.dist((x, y), pose[:2])
                 beside = abs((y - pose[1]) * math.cos(pose[2]) - (x - pose[0]) * math.sin(pose[2]))
-                if ahead < -0.004 and aside <= self.limits.back and (len(way) == 1 or beside < 0.04):
+                along = abs(math.remainder(yaw - pose[2], 2.0 * math.pi)) < 0.8 or aside <= self.limits.back
+                if ahead < -0.004 and aside <= self.furthest and along and (len(way) == 1 or beside < 0.04):
                     already, again = max(already, -ahead) if len(way) == 1 else already, True      # there it has just been, and gone back
                     continue
                 if aside > 0.10 or aside > 0.004 and ahead < 0.7 * aside and not (again and beside < 0.04):
@@ -2136,7 +2143,7 @@ class WayBack:
                 if aside < 0.004:
                     continue
             way.append((t, *pose))
-            if run > self.limits.back + 0.10:
+            if run > self.furthest + 0.10:
                 break
         if len(way) > 1 and abs(math.remainder(way[0][3] - way[1][3], 2.0 * math.pi)) > 0.10:
             way[0] = *way[0][:3], way[1][3]             # it has turned there on the spot, and had come looking elsewhere
@@ -2152,10 +2159,27 @@ class WayBack:
         way, already = self._driven_there(on_map)
         run, there, way = 0.0, None, way[::-1]
         for newer, older in zip(way, way[1:]):
-            if run + math.dist(newer[1:3], older[1:3]) > self.limits.back - already + 0.001:
+            if run + math.dist(newer[1:3], older[1:3]) > min(self.limits.back, self.furthest - already) + 0.001:
                 break
             run, there = run + math.dist(newer[1:3], older[1:3]), older[1:]
         return there if run >= 0.10 else None
+
+    @property
+    def furthest(self) -> float:
+        """So far behind the place where it was stuck first it ever goes, m."""
+
+        return max(self.limits.back, self.limits.back_to_turn)
+
+    def _to_where_it_turns(self, spot: Spot, most: float, turns_round: Callable) -> float:
+        """m on its way back to the next place where it can turn round, and what it takes to get there (``back_enough``). 0: there is none so near."""
+
+        as_it_was, self.most = (self.most, self.gone, self.off), max(0.0, most)
+        way = self._way(spot)
+        self.most, self.gone, self.off = as_it_was
+        there = np.flatnonzero(turns_round(way)) if len(way) > 1 else ()
+        if len(there) == 0:
+            return 0.0
+        return min(max(0.0, most), (self._length(way[:there[0] + 1]) + 0.02) / self.limits.back_enough)
 
     def _still_behind(self, now: float, spot: Optional[Spot]) -> List[tuple]:
         """What lies between here and ``Limits.back`` behind the place where it was stuck.
@@ -2164,11 +2188,11 @@ class WayBack:
         there for good, 1 cm beside a wall (home w4_2, whole software, GitHub, 2026-12-30).
         """
 
-        if self.astray or len(self.track) < 2 or self.gone >= self.limits.back_enough * self.limits.back:
+        if self.astray or len(self.track) < 2 or self.gone >= self.limits.back_enough * self.furthest:
             return []                                   # it has left that way, or has gone as far as it may
         far = np.r_[0.0, np.cumsum([math.dist(a[1:3], b[1:3]) for a, b in zip(self.track[:0:-1], self.track[-2::-1])])][::-1]     # of each from its end
         here = self.gone if spot is None else float(far[int(np.argmin([math.dist(p[1:3], spot.pose[:2]) for p in self.track]))])
-        return [p for p, run in zip(self.track, far) if here + 0.01 < run <= self.limits.back and now - p[0] <= self.limits.back_age]
+        return [p for p, run in zip(self.track, far) if here + 0.01 < run <= self.furthest and now - p[0] <= self.limits.back_age]
 
     def _ends_here(self, spot: Spot) -> List[tuple]:
         """The same way, but it ends where the robot is said to be now: its wheels have turned on, it has not moved.
@@ -3290,6 +3314,15 @@ class DoorPath:
         for line in self.shut:
             fine &= (from_a_line(places, line) >= SHUT_FROM) & ~crosses(robot, places, line)
         return fine
+
+    def turns_round_in(self, poses: np.ndarray) -> np.ndarray:
+        """In which of these poses can it turn all the way round, with ``OPEN`` to spare, and a way begin? For its way back."""
+
+        poses = np.asarray(poses, dtype=float).reshape(-1, 3)
+        if self.things is None or self.things[0].tree is None:
+            return np.zeros(len(poses), dtype=bool)
+        room = self.things[0].tree.query(poses[:, :2])[0] - float(np.hypot(*self.things[0].edge.T).max())
+        return (room >= OPEN) & self._may_begin(poses[:, :2], self.things[1])
 
     def near_a_line(self, robot) -> bool:
         """It stands so near to a narrow place that it has closed that no way begins here (``shut``)."""
