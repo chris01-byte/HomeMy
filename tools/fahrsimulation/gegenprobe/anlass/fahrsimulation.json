@@ -1,6 +1,22 @@
 {
- "warum": "Zwölfter Durchgang, alle 24 Wohnungen, mit den ausgelieferten Werten: 3 cm zwischen Möbeln und 30 cm zurück. Neu seit dem elften: Rutschende Räder verschieben seine Lage nicht mehr. Weniger als 3 cm fährt er nur noch an echten Türen heran, nicht mehr zwischen Möbeln, die auf der Karte wie eine Tür aussehen. Rückzüge, bei denen er sich gar nicht bewegt hat, zählen nicht, und ein kurzes Durchdrehen der Räder beendet keinen Auftrag. Vor einer Tür mit Klinke pendelt er nicht mehr. Seinen Weg hinein merkt er sich länger. Neben Möbeln dreht er langsam weiter, bis 4 cm übrig sind (L2-Sitzung). Eine dritte Sorte langsamer Rechner wird aussortiert.",
+ "warum": "Versuch für den Projektinhaber: Kommt HomeMY in einer engen Stelle nicht weiter und kann dort nicht umdrehen, darf er auf seiner eigenen Spur bis zu 1,5 m zurück statt 30 cm, bis er wieder drehen kann. In den 14 schwersten Wohnungen, mit der Software des zwölften Durchgangs. Ausgeliefert bleiben 30 cm.",
  "satz": "satz_a",
- "wohnungen": [],
- "arten": "haengend,tragend"
+ "wohnungen": [
+  "w1_2",
+  "w1_4",
+  "w1_6",
+  "w2_2",
+  "w2_4",
+  "w3_4",
+  "w3_6",
+  "w4_3",
+  "w4_4",
+  "w5_4",
+  "w5_5",
+  "w6_3",
+  "w6_4",
+  "w6_6"
+ ],
+ "arten": "haengend,tragend",
+ "startwerte": "go_back_to_turn_m:=1.5"
 }
