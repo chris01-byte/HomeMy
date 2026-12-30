@@ -58,6 +58,9 @@ zählt immer. Aufträge in den Raum, in dem er schon am Ziel steht, zählen nich
 Seit dem 30.12.2026 verlässt eine Wohnung einen Rechner, der dafür bekannt ist, sofort und fährt nach allen anderen auf dem, der dann kommt
 (`<Wohnung>-again` im Ablauf `homes-from-others.yml`).
 
+Seit dem 30.12.2026 verlangt der Gutachter die 3 cm auch über und unter den Armen. Vorher durfte ein Arm mit 9 mm Luft über einen Wäschekorb schwenken. In
+den neun Durchgängen davor ändert das zusammen zwei Urteile, beide in w4_4.
+
 Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der den Prüfstand auf Schönfärberei absuchen sollte. Umriss und
 Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
 Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fremden Wohnungen gelesen war.
@@ -99,9 +102,16 @@ Und er brachte eine Berührung: Beim Zurücksetzen kam ein Arm gegen die Ecke ei
 (`docs/decisions/2026-12-30-behind-the-struts.md`). In 15 der 49 und 16 der 46 zuerst gelesenen Fehlschläge von a1293d5b und 191d9543 pendelte er um ein
 Wegstück unter 15 cm, das er nie fuhr, bis zu 390 s lang: ein Fehler aus der Nacht davor (Punkt 19 in `docs/decisions/2026-12-30-held-it-goes-back.md`).
 
-**Größere Lenkrollen helfen an Türschwellen.** Dieselbe Software und dieselben Aufträge in den 14 schwersten Wohnungen, einmal mit den Rollen des
-Eigentümers (30 mm, 191d9543), einmal mit 50 mm (4d663d4e): In den sieben Wohnungen mit Schwellen kamen 42 von 76 und 54 von 84 möglichen Aufträgen an,
-in den sieben ohne 56 von 74 und 56 von 73. Zahlen und was sie am Fahrgestell brauchen: `docs/decisions/2026-12-30-the-wheels-feel-the-threshold.md`.
+**Ob größere Lenkrollen helfen, ist offen.** Dieselbe Software und dieselben Aufträge in den 14 schwersten Wohnungen, einmal mit den Rollen des
+Eigentümers (30 mm, 191d9543), einmal mit 50 mm (4d663d4e): 98 von 150 und 110 von 157 möglichen Aufträgen. Zuerst sah es nach einem klaren Gewinn an
+Türschwellen aus. Ein Teil davon kam vom Prüfrechner (siehe die Datenlücken). Ohne die betroffenen Aufträge sind es 92 von 134 und 103 von 143. Sicher ist
+nur, dass eine Schwelle die großen Rollen kaum verdreht: 1-mal um mehr als 8 Grad statt 65-mal. Beides fährt mit neuerer Software noch einmal. Was sie am
+Fahrgestell brauchen: `docs/decisions/2026-12-30-the-wheels-feel-the-threshold.md`.
+
+**Datenlücken des L2, gefunden am 30.12.2026.** Kommt ein Rechner von GitHub nicht mit, fehlen dem L2 Punktwolken, sein Riegel schließt („no present obstacle
+cloud“), und HomeMY steht. Die Grenze von 10 verspäteten Daten je Minute hat das nicht erfasst. In a1293d5b schloss er bei 14 der 279 möglichen Aufträge
+dreimal oder öfter deswegen, nur 5 davon kamen an; in 191d9543 bei 16 von 150, 6 kamen an. Am meisten traf es w3_4 und w4_4. Die Zahlen in der Tabelle
+sind nicht geändert, sie sind also etwas zu schlecht.
 
 **In 4eae2c4f stand er 34-mal am Ende eines Auftrags fest, in 6a885e9e 32-mal,** und ein Mensch hätte ihn holen müssen. Meist führte ein Weg heraus, den er
 nicht suchte. Zahlen und was daraus wurde: `docs/decisions/2026-12-30-out-of-there-by-itself.md`.

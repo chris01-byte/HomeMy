@@ -178,8 +178,43 @@ def test_it_does_not_wait_when_nothing_was_free_or_the_way_round_is_wanted():
     assert not shorter.waits(ROUND, (1.0, 0.0), 30.0)                               # another drive, with the same goal
 
 
+def test_where_it_does_not_get_through_it_first_takes_another_way_if_there_is_one():
+    """It gave such a place up for good, and the order was over: 10 of 159 arrived. When it tried on, 13 of 46 (counter-check, 2026-12-30)."""
+
+    walls, floor = room(gap=0.66)
+    doors = DoorPath(walls, CELL / 2)
+    doors.floor = floor
+    doors.set_path(resample([(1.0, 3.6), (4.0, 3.6)], 0.05))                        # through the gap above the table, 66 cm wide
+    robot = (1.70, 3.67, 0.0)
+    assert not doors.goes_round(robot)                                              # it has not even looked
+    doors.result(robot, walls[np.hypot(walls[:, 0] - 1.7, walls[:, 1] - 3.67) < 2.5])
+    assert doors.goes_round(robot) and len(doors.shut) == 1 and not doors.given_up  # below the table there is room
+    assert not doors.goes_round(robot)                                              # it is closed already
+    [line] = doors.shut
+    doors.opens_again()                                                             # whoever plans has found no other way after all
+    assert doors.shut == [] and doors.needed == [line]
+    doors.result(robot, walls[np.hypot(walls[:, 0] - 1.7, walls[:, 1] - 3.67) < 2.5])
+    assert not doors.goes_round(robot) and doors.shut == []                         # so it tries on here, and does not send it round again
+    assert doors.gives_up(robot) and len(doors.given_up) == 1                       # until it is enough
+    doors.opens_again()
+    assert len(doors.shut) == 1 and doors.another_goal() and doors.shut == []
+
+
+def test_without_another_way_it_tries_on():
+    walls, floor = room(gap=0.66)
+    doors = DoorPath(walls, CELL / 2)
+    doors.floor = floor
+    doors.set_path(resample([(1.0, 3.6), (4.0, 3.6)], 0.05))
+    robot = (1.70, 3.67, 0.0)
+    doors.result(robot, walls[np.hypot(walls[:, 0] - 1.7, walls[:, 1] - 3.67) < 2.5])
+    barred = (2.6, -0.2), (2.6, 3.2)                                                # below the table something else stands across
+    doors.shut = [barred]
+    assert not doors.goes_round(robot) and doors.shut == [barred]
+    doors.shut, doors.floor = [], None                                              # it has no map yet
+    assert not doors.goes_round(robot) and doors.shut == []
+
+
 def test_a_place_where_it_does_not_get_through_is_given_up_for_this_goal():
-    """After the fourth time that it had gone back at one place 8 orders arrived, and 47 did not (counter-check, rounds 4 and 5, 2026-12-30)."""
 
     walls, floor = room(gap=0.66)
     doors = DoorPath(walls, CELL / 2)

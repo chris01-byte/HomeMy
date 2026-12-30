@@ -1,5 +1,5 @@
 {
- "warum": "Zwischendurchgang vor dem zehnten, nur die 14 schwersten Wohnungen, mit den 3 cm des Projektinhabers: Was hinter einen Steg des kleinen Lasers gerät, bleibt gemerkt (Berührung in w1_4), ein kurzer Weg hinaus wird wirklich gefahren (Pendeln in einem Drittel der Fehlschläge), und der L2 berichtigt sein Gedächtnis, wenn die Räder sich irren. Der ganze Durchgang wartet auf die nächsten Teile der L2-Sitzung.",
+ "warum": "Versuch, nur in der Simulation: 1 cm statt 3 cm neben eigenen, gerade vermessenen Wegen zwischen Möbeln, in den 14 schwersten Wohnungen, mit der Software des zehnten Durchgangs. Ausgeliefert bleiben 3 cm, bis der Eigentümer anders entscheidet.",
  "satz": "satz_a",
  "wohnungen": [
   "w1_2",
@@ -17,5 +17,6 @@
   "w6_4",
   "w6_6"
  ],
- "arten": "haengend,tragend"
+ "arten": "haengend,tragend",
+ "startwerte": "own_way_side_margin_m:=0.01"
 }

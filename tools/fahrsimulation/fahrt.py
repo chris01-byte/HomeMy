@@ -720,14 +720,14 @@ def stelle_am(f, tisch, hoehe):
                 start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
 
 
-def steht_davor(f, tisch, nah, fern):
+def steht_davor(f, tisch, nah, fern, daneben_hoechstens=0.17):
     """cm vor der Kante und Grad schief. Wirft Gescheitert, wenn der Arm von dort nicht arbeiten kann."""
     (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
     z, (vor, quer) = f.rek.zustand, (math.cos(sw), math.sin(sw))            # die Mitte des Roboters, nicht seine Achse
     ab = (x - z["x"]) * vor + (y - z["y"]) * quer - tisch["kante"]
     daneben = (sx - z["x"]) * quer - (sy - z["y"]) * vor
     schief = math.degrees(math.remainder(z["yaw"] - sw, 2 * math.pi))
-    if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
+    if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= daneben_hoechstens):
         raise Gescheitert(f"steht {100 * ab:.1f} cm vor der Kante, {schief:+.1f}° schief, {100 * daneben:+.0f} cm neben der Linie: so kann der Arm nicht arbeiten")
     return ab, abs(schief)
 
@@ -749,15 +749,17 @@ def an_tisch(f, args, name, frist):
 
 SCHRITTE = {"leaving_table": "Weg vom Tisch", "driving": "Fahren", "approaching_table": "An den Tisch", "taking": "Greifen", "putting_down": "Abstellen",
             "arm_to_driving_pose": "Arm in die Fahrhaltung"}
+DINGE = {"mug": ("Tasse", "becher"), "can": ("Dose", "dose"), "bottle": ("Flasche", "dose"), "box": ("Schachtel", "schachtel")}     # Name, Form für den Arm
 
 
 def bringen(f, args, von_nach, frist):
     """„kuechentisch>schreibtisch“: holt dort etwas und bringt es hierher. Den Arm spielt die Attrappe aus dem Arm-Repo (--arm-programm)."""
     rek, tische = f.rek, [f.welt["tische"][name] for name in von_nach.split(">")]
     seite, _, ding = args.arm_programm.partition(":")
-    rek.ereignis(f"Auftrag: Hole eine Tasse vom {tische[0]['titel']} und stelle sie auf den {tische[1]['titel']}.")
+    name, form = DINGE.get(ding, DINGE["mug"])
+    rek.ereignis(f"Auftrag: Hole eine {name} vom {tische[0]['titel']} und stelle sie auf den {tische[1]['titel']}.")
     beginn, weg0, war = time.monotonic(), rek.zustand["travel"], [""]
-    f.befehl("mission", command="bring", arm=ARM_OF[seite], object={"name": "Tasse", "form": {"can": "dose", "bottle": "dose", "box": "schachtel"}.get(ding, "becher")},
+    f.befehl("mission", command="bring", arm=ARM_OF[seite], object={"name": name, "form": form},
              **{"from": stelle_am(f, tische[0], tische[0]["platte"]), "to": stelle_am(f, tische[1], None)})
 
     def dabei():
@@ -767,14 +769,16 @@ def bringen(f, args, von_nach, frist):
         war[0] = schritt
         dazu = ""
         if schritt in ("taking", "putting_down"):
-            # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, Regel 1)
-            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44) if schritt == "putting_down" else (0.25, 0.30)))
+            # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, „Holen und
+            # bringen“). Neben etwas, das dem Arm im Weg ist, rückt er 15 cm zur Seite. Dazu kommt, was die Ortung falsch liegt: Den
+            # Platz sucht der Arm selbst, im Umkreis von 15 cm um die gewünschte Stelle.
+            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44, 0.21) if schritt == "putting_down" else (0.25, 0.30)))
             dazu = f": steht {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief"
-        rek.ereignis(f"{SCHRITTE[schritt]}{' mit der Tasse' if auftrag.get('carries') and schritt != 'putting_down' else ''}{dazu}.")
+        rek.ereignis(f"{SCHRITTE[schritt]}{f' mit der {name}' if auftrag.get('carries') and schritt != 'putting_down' else ''}{dazu}.")
 
     if not zu_ende(f, 3 * frist, tische[1]["titel"], tische[1]["start"][:2], dabei):
         return bringen(f, args, von_nach, frist)
-    rek.ereignis(f"Die Tasse steht auf dem {tische[1]['titel']}: {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
+    rek.ereignis(f"Die {name} steht auf dem {tische[1]['titel']}: {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
 
 
 def in_raum(f, args, raum_name, frist):

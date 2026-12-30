@@ -70,7 +70,7 @@ OCCUPIED = 65
 COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of the map: it comes by way of the localization_manager, once a second
 OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
 DRIVE_IS_OVER = 20.0        # s without a question for a path or for a way from further back
-GIVES_UP_AFTER = 4          # times gone back at one place, on the way to one goal
+LOOKS_ROUND_AFTER, GIVES_UP_AFTER = 4, 10   # times gone back at one place, on the way to one goal: then it takes another way, if one leads there, or gives up
 STEPS_OUT_AFTER = 6.0       # s without a way: perhaps somebody only passes, and the localization has looked twice
 BARRED_FOR = 4.0            # s: a clear way opens the stop latch of the L2 after 2.5 s
 FOR_DATA, DATA_LATER = ("invalid source", "no present", "unknown", "silent", "restart"), 8.0        # so it says that data were missing; and so many s more then
@@ -508,10 +508,19 @@ class DoorPathNode(Node):
                 beside, askew = self.way_back.off
                 left = f" It had left its way, {100 * beside:.0f} cm beside it and {math.degrees(askew):.0f} degrees askew."
                 self.get_logger().info(f"Went back {100 * self.way_back.gone:.0f} cm on its own way, tries again." + left * self.way_back.astray)
-                if sum(math.dist(self.backs[-1], there) < 0.8 for there in self.backs) >= GIVES_UP_AFTER and self.doors.gives_up(robot):
+                times = sum(math.dist(self.backs[-1], there) < 0.8 for there in self.backs)
+                if times >= GIVES_UP_AFTER and self.doors.gives_up(robot):
                     self._tell_shut()
                     self.anew_at, self.backs = self._seconds() + COSTMAP_KNOWS, []
                     self.get_logger().info(f"Does not get through a place of {100 * self.doors.width_left:.0f} cm: gives it up for this goal.")
+                elif times == LOOKS_ROUND_AFTER:
+                    self.way_back.tries = []                    # it may go back here again
+                    if self.doors.goes_round(robot):
+                        self._tell_shut()
+                        self.anew_at = self._seconds() + COSTMAP_KNOWS
+                        self.get_logger().info(f"Does not get through a place of {100 * self.doors.width_left:.0f} cm: another way leads there.")
+                    else:
+                        self.get_logger().info("Has not got through here yet, and knows no other way: tries on.")
             return None
         if not went:
             self.backs.append(tuple(robot[:2]))
@@ -933,9 +942,11 @@ class DoorPathNode(Node):
             result.error_code = ComputePathToPose.Result.NONE
             goal_handle.succeed()
             return result
-        if self.too_close:                              # only a person can help it out of there
+        gave_up = out is None and self.doors is not None and self.doors.given_up and now - self.no_way_since >= STEPS_OUT_AFTER
+        if self.too_close or gave_up:                   # only a person can help it out of there, or make room where it does not get through
             self.told = ""                              # every mission must hear it
-            self._say(dict(doors=[], low_thing=None, reason="", waiting="too close", controller=FOLLOW, asks_for_another_path=False))
+            self._say(dict(doors=[], low_thing=None, reason="", waiting="too close" if self.too_close else "gave up", controller=FOLLOW,
+                           asks_for_another_path=False))
         goal_handle.abort()
         return result
 

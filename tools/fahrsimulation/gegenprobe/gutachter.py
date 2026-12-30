@@ -43,10 +43,10 @@ def _schritt(n):
 SCHRITTE = [_schritt(n) for n in range(round(360 / GRAD))]
 
 
-def umriss(traegt=""):
-    """[(z von, z bis, Punkte im Roboter mit der Achse bei 0, Eckenradius)]"""
+def umriss(traegt="", hoch=0.0):
+    """[(z von, z bis, Punkte im Roboter mit der Achse bei 0, Eckenradius)]. hoch: so viel Luft brauchen die Arme auch nach oben und unten, m."""
     teile = [(max(0.012, z0) if z0 > 0.04 else 0.012, z1, m - a + r, m + a - r, -b + r, b - r, r) for z0, z1, a, b, r, m in SLICES]
-    teile += [(z0, z1, x0 + r, x1 - r, y0 + r, y1 - r, r) for seite in arm_parts(carried.parse(traegt)).values() for z0, z1, x0, x1, y0, y1, r in seite]
+    teile += [(z0 - hoch, z1 + hoch, x0 + r, x1 - r, y0 + r, y1 - r, r) for seite in arm_parts(carried.parse(traegt)).values() for z0, z1, x0, x1, y0, y1, r in seite]
     aus = []
     for z0, z1, x0, x1, y0, y1, r in teile:
         weit = 0.015 if r < 0.03 else 0.035
@@ -58,7 +58,7 @@ def umriss(traegt=""):
 
 
 class Gutachten:
-    def __init__(self, welt, traegt="", faeden=4):
+    def __init__(self, welt, traegt="", faeden=4, hoch=0.0):
         raeume = [r["box"] for r in welt["rooms"].values()]
         self.x0, self.y0 = min(r[0] for r in raeume) - RAND, min(r[2] for r in raeume) - RAND
         nx, ny = (int(math.ceil((max(r[k] for r in raeume) + RAND - o) / FEIN)) for k, o in ((1, self.x0), (3, self.y0)))
@@ -67,7 +67,7 @@ class Gutachten:
             offen[self._fleck(b)] = True
         kaesten = [b for k in welt["bodies"] for b in k["boxes"]]
         abstaende, teile, k = {}, [], round(ZELLE / FEIN)
-        for z0, z1, punkte, r in umriss(traegt):
+        for z0, z1, punkte, r in umriss(traegt, hoch):
             hier = tuple(i for i, b in enumerate(kaesten) if b[4] < z1 and b[5] > z0)
             if hier not in abstaende:
                 frei = offen.copy()

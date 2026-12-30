@@ -110,7 +110,7 @@ class Limits:
     arms_behind: float = 0.17           # m behind the back of the wall the hanging arms have left the posts, and 3 cm
     back_age: float = 60.0              # s since it came that way; afterwards somebody may stand behind it
     back_after_spin: float = 8.0        # s until it rolls: when the wheels have spun, the position has to be found again first
-    back_tries: int = 4                 # for each door, and at any other place; then it gives that place up (DoorPath.gives_up)
+    back_tries: int = 4                 # for each door, and at any other place; then it looks for a way round, or begins to count anew (DoorPath.goes_round)
     max_shift: float = 0.12             # a measured middle further from the map's is something else
     max_wider: float = 0.22             # so much wider may it be, seen from right in front of it: the map draws doors too narrow
     max_turn: float = math.radians(12.0)
@@ -4013,24 +4013,40 @@ class DoorPath:
         self.shut, self.needed, self.by_choice = [line for line in self.shut if line not in self.by_choice] if self.by_choice else list(self.given_up), [
             *self.needed, *self.by_choice], []
 
-    def gives_up(self, robot) -> bool:
-        """It has gone back here several times and never got through: for this goal that place is closed, and whoever plans finds another way, or says
-        that there is none.
-
-        After the fourth time at one place 8 orders of the counter-check still arrived, and 47 did not: they tried on until a person had to fetch the
-        robot (rounds 4 and 5, 2026-12-30)."""
+    def _where_it_fails(self, robot) -> Optional[tuple]:
+        """A line across the narrowest place on the next 1.5 m of its way, ((x, y), (x, y)). None: nothing narrow lies there."""
 
         if self.things is None or self.path is None or len(robot) < 3:
-            return False
+            return None
         way = self.was_on[0] if self.was_on is not None else np.empty((0, 3))
         ahead = way[(way[:, :2] - robot[:2]) @ (math.cos(robot[2]), math.sin(robot[2])) > 0.10]
         if len(ahead) < 5:
             poses, far = poses_on(np.vstack([[robot[:2]], self.fine[self.at + 1:]]), robot, 1.5)
             ahead = poses[far > 0.10]
         ahead = ahead[np.hypot(ahead[:, 0] - robot[0], ahead[:, 1] - robot[1]) < 1.5]
-        if len(ahead) == 0:
+        return closed_across(ahead[int(self.things[0].parts(ahead).min(axis=1).argmin())], self.around) if len(ahead) else None
+
+    def goes_round(self, robot) -> bool:
+        """It has gone back here several times. Does another way lead to its goal, however long? Then this place is left alone like one that it does not
+        choose: should whoever plans find none after all, it is open again (``opens_again``).
+
+        It used to give the place up right away. Of 159 possible orders in which it had gone back four times or more at one place 10 arrived then. Before
+        that rule, when it tried on, it was 13 of 46, the last of them after the ninth time (counter-check, rounds 7 to 9 and 4 to 6, 2026-12-30)."""
+
+        line = self._where_it_fails(robot)
+        if line is None or self.floor is None or self._is_among(line, [*self.shut, *self.needed]) or not math.isfinite(
+                length_of_the_way(self.floor, robot[:2], self.path[-1], [*self.shut, line])):
             return False
-        line = closed_across(ahead[int(self.things[0].parts(ahead).min(axis=1).argmin())], self.around)
+        self.by_choice, self.shut, self.width_left = [*self.by_choice, line], [*self.shut, line], math.dist(*line) - 0.10
+        self.way = self.outwards = self.was_on = None
+        return True
+
+    def gives_up(self, robot) -> bool:
+        """It has tried here again and again, and knows no other way: for this goal that place is closed, and whoever plans says that there is none.
+
+        After the tenth time none of 8 possible orders arrived (counter-check, rounds 4 to 6, 2026-12-30)."""
+
+        line = self._where_it_fails(robot)
         if line is None or self._is_among(line, self.given_up):
             return False
         self.given_up, self.shut, self.width_left = [*self.given_up, line], [*self.shut, line], math.dist(*line) - 0.10

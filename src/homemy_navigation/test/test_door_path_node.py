@@ -1056,6 +1056,55 @@ def test_where_no_way_begins_it_first_goes_to_a_place_where_it_can_turn_round(no
     assert node.doors.way is not out.way and len(node.doors.left_from) == 1
 
 
+@pytest.mark.parametrize("round_it", [True, False])
+def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(node, monkeypatch, round_it):
+    """It gave the place up after the fourth time, also where no other way led to its goal (counter-check, rounds 7 to 9, 2026-12-30)."""
+
+    class Back:
+        off, gone, astray, runs_up, wedged, most, turn_to, tries, going = (0.0, 0.0), 0.3, False, False, True, 0.3, None, ["once"], False
+
+        def ask(self, *_):
+            self.going = not self.going
+            return np.array([(1.0, 2.0, 0.0), (0.9, 2.0, 0.0)]) if self.going else None
+
+        def turns_back(self, _robot):
+            return None
+
+    called, told, back = [], [], Back()
+    doors = SimpleNamespace(where=lambda *_: SimpleNamespace(in_a_door=False), too_late=False, wedged=True, clear=False, turns=True, free_on=None, run_up=0.0,
+                            turns_round_in=None, start_again=lambda _: None, width_left=0.7,
+                            goes_round=lambda _: called.append(("round", times)) or round_it, gives_up=lambda _: called.append(("up", times)) or True)
+    monkeypatch.setattr(node, "way_back", back)
+    monkeypatch.setattr(node, "doors", doors)
+    monkeypatch.setattr(node, "_tell_shut", lambda: told.append(times))
+    node.backs = [(8.0, 8.0)] * 3                                           # elsewhere, on the same way
+    for times in range(1, 11):
+        assert node._go_back(planned(), (1.0 + 0.02 * times, 2.0, 0.0)) is not None and node._go_back(planned(), (1.0, 2.0, 0.0)) is None
+        assert (back.tries == []) == (times >= 4)                           # from then on it may go back four times more
+    assert called == [("round", 4), ("up", 10)] and told == ([4, 10] if round_it else [10]) and node.backs == []
+
+
+def test_a_place_that_it_has_given_up_is_no_reason_to_wait(node, monkeypatch):
+    clock, planner = [100.0], Planner(finds=False)
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map = grid(0.35)
+    stand(node, 1.80, DOOR_Y + OFF)
+    node.scan = scan(node, 1.80, DOOR_Y + OFF, 0.345)
+    ask(node, planned())
+    monkeypatch.setattr(node, "_outside", lambda *_: (None, None))          # it does not stand in a narrow place
+    said = []
+    monkeypatch.setattr(node, "_say", lambda status: said.append(status["waiting"]))
+    for given_up, after, words in (([], 7.0, []), ([((5.0, 5.0), (5.0, 6.0))], 0.0, []), ([((5.0, 5.0), (5.0, 6.0))], 7.0, ["gave up"])):
+        node.no_way_at = -math.inf
+        node.goal, node.doors.given_up, node.doors.shut = (-3.0, 0.0), given_up, list(given_up)
+        assert no_way_from_here(node, planner) == (False, ComputePathToPose.Result.NO_VALID_PATH)
+        clock[0] += after
+        said.clear()
+        no_way_from_here(node, planner)
+        assert said == words
+        clock[0] += 100.0
+
+
 def test_without_any_way_it_does_not_stay_in_a_narrow_place(node, monkeypatch):
     """Between a chest and the wall it had found out that the door behind them is shut. There it stood, for the next order as well (home w5_4)."""
 
