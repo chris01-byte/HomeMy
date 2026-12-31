@@ -1,9 +1,8 @@
 {
- "warum": "Satz B, neue Software: Die tragende Fahrt in w6_2 zählt nicht, weil der Prüfrechner nicht mitkam (17,6 verspätete Daten je Minute, mehr als 10 zählen nicht). Sie fährt mit derselben Software noch einmal. Angestoßen, bevor jemand ein Ergebnis von Satz B gelesen hat.",
- "satz": "satz_b",
+ "warum": "Probe des eingefrorenen L2-Stands (987f6ff) mit vollen Händen: w5_2 landete auch im dritten Anlauf auf einem zu langsamen Rechner (EPYC 7763, 22 bis 44 verspätete Daten je Minute) und zählt nicht. In den anderen fünf Wohnungen kamen 31 von 31 Aufträgen an.",
+ "satz": "satz_a",
  "wohnungen": [
-  "w6_2"
+  "w5_2"
  ],
- "arten": "tragend",
- "software": "e8ac05adb897c1e0c6f60f234d2a13d0fad322b4"
+ "arten": "tragend"
 }
