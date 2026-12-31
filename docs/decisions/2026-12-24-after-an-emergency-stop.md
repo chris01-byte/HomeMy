@@ -71,6 +71,8 @@ Simulation, 2026-12-24. The three rows of the table above are tests now:
 
 Also new: while the drive does not answer, an order waits for up to 180 s instead of failing after 11 s, and the app says why. After every emergency stop the robot looks where it stands, because it may have been pushed.
 
+**However long it lasts (2026-12-31).** The drive `nothalt` failed once on `main`: after the switch, in the middle of the kitchen door, the robot said that nobody knows whether it was moved, forgot the way it had come, and its stop latch asked for a person. In an earlier run of the same files it had driven on. The cause is the length of the stop. tf2 remembers 10 s, and the wheels report again a moment before the localization does. After a longer stop no time has both, the position was missing for that moment, and the robot gave up instead of looking. These stops had lasted 10.0 and 10.2 s until the wheels reported again; whoever releases a real switch later than that would have met it nearly every time. Now it takes its last known position and compares the scans as before. The switch stays pressed for 20 s in that drive since then.
+
 In the whole software the robot was also pushed 25 cm back and turned by 25 degrees while its motors had no power: it found itself again and drove the new order.
 
 Not tested: anything on the robot.

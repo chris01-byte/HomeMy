@@ -425,8 +425,8 @@ class Geduld:
 
 
 class Nothalt:
-    """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang. Danach darf sich nichts bewegen, bis ein
-    neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
+    """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang, am Schalter 20 s: Nach zehn vergisst tf2, was
+    vorher war, und HomeMY muss trotzdem nachsehen können, ob ihn jemand verschoben hat. Danach darf sich nichts bewegen, bis ein neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
 
     knopf:    Die Software erfährt davon, wie später von der PMU.
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
@@ -518,7 +518,7 @@ class Nothalt:
         """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""
         if self.seit is None:
             return False
-        self.f.warte(max(0.0, 8.0 - (time.monotonic() - self.seit)))
+        self.f.warte(max(0.0, (20.0 if self.art is self.ARTEN["schalter"] else 8.0) - (time.monotonic() - self.seit)))
         geschoben, motor = (self.arten[self.f.auftrag - 1] == art for art in ("schieben", "motor"))
         if geschoben:
             self.schieben(self.SCHUEBE)

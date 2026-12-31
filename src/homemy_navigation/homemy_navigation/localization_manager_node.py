@@ -519,7 +519,7 @@ class LocalizationManager(Node):
             self.heard_drive = True
             self._tell_moved(None)
         if self.uncounted:
-            pose = self._robot_pose()
+            pose = self._robot_pose() or self._pose_by_the_wheels()     # after 10 s without power tf2 knows no time any more that had both
             if self.mode == MODE_NAVIGATION and self.target is None and pose is not None:
                 self.look = Look(pose, now, "where it stood", maybe_moved=True, before=self.before)
                 self.obstacles.pose_set()
