@@ -51,7 +51,7 @@ WALLS = room(3.0, 2.5, 2.5) + [((-2.5, -2.5, 2.5), (3.0, 2.5, 2.6))]       # and
 ARMS_FREE = (0.8, 1.3, 1.3)     # what the filter reports for arms with nothing around them
 
 
-STILL, LATE = 0.15, 0.45        # s that this computer stood still, or that a cloud was old when it came. In 30 calm runs 0.05 and 0.33 at most
+STILL, LATE = 0.15, 0.45        # s that this computer stood still, or that a cloud was old when it came. In 40 drives with nothing else running 0.05 and 0.32 at most
 
 
 def with_room(boxes=()):
@@ -546,8 +546,8 @@ def test_with_the_governor_it_stops_and_goes_on_by_itself(world):
 def test_governor_and_real_monitor_together(world, speed):
     """Straight at a table: the monitor's hard stop is not needed. Missions drive 0.12 m/s.
 
-    At 0.3 m/s it comes now and then, and the robot stands no nearer for it: 5 times in 27 drives on a calm computer, while it still brakes, or
-    once it stands 7 cm in front of the table (2026-12-31). PROTECTION.md says what has to be done before anything drives that fast.
+    With nothing else running it came in none of 24 drives at 0.12 and 0.15 m/s, and in 2 of 16 at 0.3: the robot already stood, 6.9 cm in front
+    of the table, without it 7.4 to 8.8 (2026-12-31). PROTECTION.md says what has to be done before anything drives that fast.
     """
     def drive():
         world.request = world.planner

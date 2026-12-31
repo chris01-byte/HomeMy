@@ -51,8 +51,8 @@ zones count on 0.20 s, so with 17 reports they are too short for sudden things f
 before, and the robot also stops from 0.50 m/s. **Before anything drives faster than 0.12 m/s:** measure the brake (stage D4),
 then calculate again with `left_over`, and let the wheels report at least 25 times a second. With 17 the monitor sometimes checks an
 older, faster command against a newer cloud than the governor had: 11 needless hard stops in 16 drives through doors at 0.3 m/s, 2 with
-25 or 30 reports, none at 0.12 m/s ([drives](../../tools/lidar_study/results/testfahrten.md#türen)). In front of a table it was 5 in 27 at 0.3 m/s
-and none in 8 at 0.12 and 0.15 (2026-12-31, `test_nav2.py`), each time with 6.9 cm or more to spare. Stage D3 measures the reaction on
+25 or 30 reports, none at 0.12 m/s ([drives](../../tools/lidar_study/results/testfahrten.md#türen)). In front of a table it was 2 in 16 at 0.3 m/s,
+each time when the robot already stood, 6.9 cm from it, and none in 24 at 0.12 and 0.15 (2026-12-31, `test_nav2.py`). Stage D3 measures the reaction on
 the robot's own computer.
 
 The forward zones end behind the arms: with its back to a wall the robot can still leave. Up to 0.05 m/s the zone is as
