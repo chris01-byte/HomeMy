@@ -28,7 +28,7 @@ Offen in D0: nichts.
 ## Einkaufen
 
 - Unitree L2: bestellt (Stand 22.12.2026). Beim Auspacken prüfen, was dabei ist: Netzteil, Adapter, Datenkabel, Gummimatte.
-- Fester Wandler auf 12 V, mindestens 2 A, Eingang mindestens 27 bis 46 V ([ANSCHLUSS.md](ANSCHLUSS.md)).
+- **Kein eigener Wandler:** Der L2 läuft am 12-V-Wandler des PCs, einem Victron Orion-Tr 48/12 (gekauft, [ANSCHLUSS.md](ANSCHLUSS.md)). Ob dazu ein Sicherungshalter mit 3 A gehört, ist noch zu entscheiden.
 - Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,5 mm².
 - 8 × M3×10 Zylinderkopf, 4 × M3-Einschmelzgewinde (Bohrung Ø 4,0 × 7), Kabelbinder.
 - ASA für Halter und Probestück, später für das Frontteil.
@@ -55,7 +55,7 @@ Erst danach das ganze Frontteil drucken.
 
 ## D1b: Am Roboter, einmessen
 
-Alle Motoren stromlos, beide Arme hängen. Der L2 läuft am eigenen Wandler, dessen Spannung vorher ohne L2 gemessen ist.
+Alle Motoren stromlos, beide Arme hängen. Der L2 läuft am 12-V-Wandler des PCs, der vorher ohne L2 geprüft und auf 12,0 V gestellt ist ([ANSCHLUSS.md](ANSCHLUSS.md)). Ist er noch nicht eingebaut, genügt hier das mitgelieferte Netzteil, denn der Roboter steht.
 
 1. Roboter gerade vor eine freie, glatte Wand stellen, 0,80 m zwischen Sockelvorderkante und Wand. Links und rechts messen, höchstens 1 mm Unterschied. Auf 50 cm Breite sind 2 mm schon 0,2°.
 2. `python3 -m homemy_l2 einmessen --wand 0.80` ausführen, den Roboter nicht berühren.
