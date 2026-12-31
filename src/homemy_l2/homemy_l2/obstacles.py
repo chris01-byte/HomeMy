@@ -1030,9 +1030,13 @@ class ObstacleFilter:
         return (points, weights), seen_clear
 
     def _note_near(self, obstacles, weights, seen_clear, stamp, where):
-        """Remembers the present result for the moment when parts of it go out of sight."""
+        """Remembers the present result for the moment when parts of it go out of sight.
+
+        Not what only rays right beside a hand have met: that is mostly a point in the air, and once the hand hid it nothing could show any
+        more that nothing is there. Three of those held the robot at a cupboard until the end (virtual drive, 2026-12-30).
+        """
         known = self.near if self.near else (where, np.empty((0, 3)), np.empty((0, COLUMNS)), *[np.empty(0)] * 3)
-        close = np.hypot(obstacles[:, 0], obstacles[:, 1]) < OUT_REACH
+        close = (np.hypot(obstacles[:, 0], obstacles[:, 1]) < OUT_REACH) & np.isfinite(seen_clear)
         n = int(close.sum())
         self.near = (where, np.vstack([known[1], obstacles[close]]), np.concatenate([known[2], weights[close]]),
                      np.concatenate([known[3], np.full(n, stamp)]), np.concatenate([known[4], np.zeros(n)]),
