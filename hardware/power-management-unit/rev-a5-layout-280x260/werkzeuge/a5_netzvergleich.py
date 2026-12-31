@@ -50,9 +50,19 @@ def main():
         for pin, netz in c['pins'].items():
             if p5.get((r, pin)) != netz and not (netz is None and str(p5.get((r, pin))).startswith('unconnected-')):
                 fehler.append(f'{r}.{pin}: {p5.get((r, pin))} statt {netz}')
+    neue_werte = {r: {'wert': w, 'mpn': m} for r, w, m, _, _ in S.WERTE}
     for r in sorted(set(t4) & set(t5)):
-        if t4[r] != t5[r]:
-            fehler.append(f'{r}: {t5[r]} statt {t4[r]}')
+        soll = t4[r] | neue_werte.get(r, {})
+        if t5[r] != soll:
+            fehler.append(f'{r}: {t5[r]} statt {soll}')
+    if not neue_werte:
+        fehler.append('Liste der neuen Werte ist leer')
+    platine = open(os.path.join(a.kicad, NAME + '.kicad_pcb'), encoding='utf-8').read()
+    for r, w in neue_werte.items():
+        block = platine[platine.index(f'(property "Reference" "{r}"'):][:4000]
+        ist = {'wert': re.search(r'\(property "Value" "([^"]*)"', block)[1], 'mpn': re.search(r'\(property "MPN" "([^"]*)"', block)[1]}
+        if ist != w:
+            fehler.append(f'{r} auf der Platine: {ist} statt {w}')
     um = {(r, p): n for r, p, n, _ in [*S.UMHAENGEN, *S.ANSCHLIESSEN]}
     for k in sorted(set(p4) | set(p5)):
         if k[0] in neu:
@@ -67,7 +77,7 @@ def main():
     fehler += [f'Lage {b}' for b in bewegt]
     if set(l5) - set(l4) != set(neu):
         fehler.append(f'neue Bauteile auf der Platine weichen ab: {sorted((set(l5) - set(l4)) ^ set(neu))}')
-    zahl = {'bauteile_a4': len(t4), 'bauteile_a5': len(t5), 'neu': len(neu), 'davon_messpunkte': sum(r.startswith('TP') for r in neu), 'umgehaengte_pins': umgehaengt,
+    zahl = {'bauteile_a4': len(t4), 'bauteile_a5': len(t5), 'neu': len(neu), 'davon_messpunkte': sum(r.startswith('TP') for r in neu), 'neue_werte': neue_werte, 'umgehaengte_pins': umgehaengt,
             'netze_a4': len(set(p4.values())), 'netze_a5': len(set(p5.values())), 'bauteile_a4_am_alten_ort': len(l4) - len(bewegt), 'abweichungen': len(fehler)}
     print(json.dumps(zahl, ensure_ascii=False))
     for f in fehler:

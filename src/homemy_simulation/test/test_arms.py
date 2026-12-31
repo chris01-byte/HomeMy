@@ -96,6 +96,9 @@ def test_the_world_follows_what_the_program_of_the_arm_says(poses):
         return told[-1]
 
     assert stands(np.zeros(6), False) == ("", {})
+    count = len(told)
+    stands(np.full(6, np.nan), False)                               # what the arm's own software reports before a person has released it
+    assert len(told) == count
     carries, reaching = stands(OVER_THE_TABLE, True, busy="holen")
     assert carries == "" and reaching["left"].holds[0]["kg"] == 0.6 and not reaching["left"].solid
     count = len(told)

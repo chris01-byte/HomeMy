@@ -5,7 +5,8 @@ name: Simulation drives
 # starts it by hand. Every branch writes only its own reason, so that two branches never change the same line for it.
 #
 # Some of the computers of GitHub are too slow for the whole software at once: on 2026-12-31 that failed 4 of 15 drives. A drive that lands on one
-# leaves it at once and waits for another, twice at most, as in homes-from-others.yml.
+# leaves it at once and waits for another, twice at most, as in homes-from-others.yml. So does one that failed where the software came too late
+# more than a hundred times: any kind of computer can have a bad hour, and it still has it when the drive begins again.
 on:
   workflow_dispatch:
   push:
@@ -55,7 +56,9 @@ jobs:
     if: ${{ needs.list.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}
     runs-on: ubuntu-24.04
-    container: ros:jazzy-ros-base
+    container: &room_for_the_urgent
+      image: ros:jazzy-ros-base
+      options: --cap-add SYS_NICE         # fahrt.py lets the programs with a deadline go first, and the thinking of the arm while it works
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -79,6 +82,9 @@ jobs:
       WITH_APP: ${{ matrix.drive.app && '--app' || '' }}
       PEOPLE: ${{ matrix.drive.menschen || '' }}
       EXTRA: ${{ matrix.drive.dazu || '' }}
+      ARM: ${{ matrix.drive.arm || '' }}
+      REAL_ARM: ${{ matrix.drive.arm_echt && '--arm-echt' || '' }}
+      LIMIT: ${{ matrix.drive.frist_s || 300 }}
     steps: &drive_there
       - name: Is this computer fast enough?
         id: computer
@@ -86,8 +92,11 @@ jobs:
           # The three that homes-from-others.yml leaves, too. The numbers behind them are there.
           lscpu | grep -E "Model name|^CPU\(s\)"
           fast=yes
-          if [ "$TURN" != last ] && lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then fast=no; mkdir slow; touch "slow/$TURN-$DRIVE"; fi
+          slow_kind=no
+          if lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then slow_kind=yes; fi
+          if [ "$TURN" != last ] && [ "$slow_kind" = yes ]; then fast=no; mkdir slow; touch "slow/$TURN-$DRIVE"; fi
           echo "fast=$fast" >> "$GITHUB_OUTPUT"
+          echo "slow_kind=$slow_kind" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: ${{ steps.computer.outputs.fast == 'no' }}
         with:
@@ -112,12 +121,17 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
           colcon build --base-paths src
-      - name: Fetch the shape of the pinned arm
+      - name: Fetch the pinned arm
         if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           # The L2 looks past the arms and guards them, so it has to know them (integration/arm). Only the description, not the rest.
           source /opt/ros/jazzy/setup.bash
           tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
+          if [ -n "$ARM" ]; then                              # it works too: its stand-in, or all of its software in its own simulation (arm_bruecke.py)
+            cd "$RUNNER_TEMP/homemy_arm_ws"
+            rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+            colcon build --base-paths src
+          fi
       - name: Map the home
         if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
@@ -129,23 +143,40 @@ jobs:
           python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH $WITH_APP --funkabriss "$RADIO" --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
             --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
       - name: Drive from room to room
+        id: drive
         if: ${{ steps.computer.outputs.fast == 'yes' }}
+        env:
+          SLOW_KIND: ${{ steps.computer.outputs.slow_kind }}
         run: |
           source /opt/ros/jazzy/setup.bash
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source "$RUNNER_TEMP/homemy_arm_ws/install/setup.bash"
           source install/setup.bash
+          export ROBOTERARM_KOERPER="$PWD/hardware/arm-body-model/homemy.yaml"
+          # Two programs that need a whole computer are too much for these. The arm took the cup after twenty minutes there, and right after that it
+          # said that it was not released any more ("holen", three times in a row such a computer, 2026-12-31). So its stand-in plays it.
+          if [ "$SLOW_KIND" = yes ] && [ -n "$REAL_ARM" ]; then
+            REAL_ARM=""
+            echo "::warning title=$DRIVE::Only a slow computer was left: the stand-in played the arm, not its own software."
+          fi
           drive() {
             python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
               --ausfall "$OUTAGE" --absturz "$CRASHES" --verdreht "$ASKEW" --nothalt "$STOPS" --menschen "$PEOPLE" --dazu "$EXTRA" --funkabriss "$RADIO" \
-              --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+              ${ARM:+--arm-programm "$ARM"} $REAL_ARM --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist "$LIMIT" | tee -a aufnahme/ausgabe.txt
           }
-          # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so once more.
-          # A drive that fails on a computer that kept up stays failed, and so does one that fails twice.
+          # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so another one drives it. In the
+          # last turn it is this one, once more. A drive that fails on a computer that kept up stays failed.
           code=0
           drive || code=$?
+          if [ "$code" = 75 ] && [ "$TURN" != last ]; then code=0; mkdir slow; touch "slow/$TURN-$DRIVE"; echo "slow=yes" >> "$GITHUB_OUTPUT"; fi
           if [ "$code" = 75 ]; then code=0; drive || code=$?; fi
           exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.drive.outputs.slow == 'yes' }}
+        with:
+          name: slow-${{ matrix.drive.turn }}-${{ matrix.drive.name }}
+          path: slow
+          retention-days: 1
       - name: Print the recording for the app
         if: ${{ !cancelled() && steps.computer.outputs.fast == 'yes' && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |
@@ -164,6 +195,7 @@ jobs:
           name: fahrt-${{ matrix.drive.name }}
           path: aufnahme
           retention-days: 14
+          overwrite: true                                                     # by the next turn
 
   slow:
     needs: [list, drive]
@@ -194,7 +226,7 @@ jobs:
     if: ${{ !cancelled() && needs.slow.result == 'success' && needs.slow.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}-again
     runs-on: ubuntu-24.04
-    container: ros:jazzy-ros-base
+    container: *room_for_the_urgent
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -220,7 +252,7 @@ jobs:
     if: ${{ !cancelled() && needs.still-slow.result == 'success' && needs.still-slow.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}-last
     runs-on: ubuntu-24.04
-    container: ros:jazzy-ros-base
+    container: *room_for_the_urgent
     timeout-minutes: 75
     strategy:
       fail-fast: false

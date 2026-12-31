@@ -261,6 +261,7 @@ class DoorPathNode(Node):
         self.update: Optional[OccupancyGridUpdate] = None       # of the map: what is not there any more
         self.scan: Optional[LaserScan] = None
         self.scans: deque = deque(maxlen=8)
+        self.all_round = np.empty((0, 2))                           # where the beams of the small LiDAR end now, however far away
         self.seen_before, self.spun_to = SeenBefore(), None         # (what only the L2 has shown, up to where the wheels have spun without moving it)
         self.struts = BehindTheStruts()                 # what has got into a blind sector of the small LiDAR since that has seen it
         # Both keep places where the robot has really been: what it had seen beside its arms seemed 10 cm further back than it was, after its wheels had
@@ -618,7 +619,8 @@ class DoorPathNode(Node):
             self.doors.look_beside(robot, near(points), near(scan))
         self.doors.look_near(robot, points, scan)
         if self.at is not None:
-            self.seen_before.look(self._seconds(), self.way_it_came.really(self.at), carried(self.doors.edges, self._its_room(), NOWHERE))
+            self.seen_before.look(self._seconds(), self.way_it_came.really(self.at), *(
+                carried(p, self._its_room(), NOWHERE) for p in (self.doors.edges, self.all_round, near(self.doors.walls))))
         return seen_by_the_l2_alone(near(points), near(np.vstack([scan, self.doors.walls])))
 
     def _calm(self, scan: LaserScan) -> np.ndarray:
@@ -940,6 +942,7 @@ class DoorPathNode(Node):
         # Of its room it also counts what stands behind a strut of the LiDAR now. The door rule measures only what it sees.
         self.doors.steady = np.vstack([moved(scan_points(scan, self.scan_range, with_neighbours(calm_, scan.angle_increment)), *sensor),
                                        moved(self.struts.points, *(self._its_room() if self.at else NOWHERE))])
+        self.all_round = moved(scan_points(scan, math.inf, calm_), *sensor)
         return moved(scan_points(scan, self.scan_range, calm_), *sensor)
 
     def _stands_for_good(self) -> bool:

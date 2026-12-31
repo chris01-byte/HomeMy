@@ -63,6 +63,9 @@ jobs:
                   phones += [(version, d["name"], d["udid"]) for d in devices if d["name"].startswith("iPhone")]
           print("SDK", newest, "phones", [(v, name) for v, name, _ in phones], file=sys.stderr)
           print(max(phone for phone in phones if phone[0] <= newest)[2])')
+          # It has to be up before anybody asks it anything. Started by the test it was still busy with itself: opening the app took 34 s, and the first
+          # look at its screen timed out (2026-12-31).
+          xcrun simctl bootstatus "$phone" -b || true
           mkdir -p "$RUNNER_TEMP/pictures"
           TEST_RUNNER_PICTURES="$RUNNER_TEMP/pictures" xcodebuild test \
             -project ios/HomeMy/HomeMy.xcodeproj -scheme HomeMy -only-testing:HomeMyUITests \

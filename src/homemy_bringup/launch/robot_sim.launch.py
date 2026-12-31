@@ -82,6 +82,8 @@ def generate_launch_description():
                                   "empty: both arms hang. See homemy_simulation/carried.py."),
             DeclareLaunchArgument("arm_programs", default_value="", description="An arm that the stand-in of the arm repository moves "
                                   "(roboterarm_auftrag), and what it finds where it grips: left:mug. See homemy_simulation/arms.py."),
+            DeclareLaunchArgument("arm_stand_in", default_value="true", description="false: another program moves that arm, such as the arm's own "
+                                  "software in its own simulation (tools/fahrsimulation/arm_bruecke.py)."),
             DeclareLaunchArgument("arm_tempo", default_value="5.0", description="So much faster than the real arm that stand-in works."),
             DeclareLaunchArgument("arm_outcomes", default_value="['']", description="What becomes of its first orders, \"\" for success: "
                                   "\"['zugestellt', 'leer']\" (contracts/auftrag.md in the arm repository)."),
@@ -181,7 +183,8 @@ def generate_launch_description():
                 name="arm_attrappe",
                 namespace=PythonExpression(["'arm_links' if '", LaunchConfiguration("arm_programs"), "'.startswith('left') else 'arm_rechts'"]),
                 output="screen",
-                condition=IfCondition(PythonExpression(["'", LaunchConfiguration("arm_programs"), "' != ''"])),
+                condition=IfCondition(PythonExpression(["'", LaunchConfiguration("arm_programs"), "' != '' and '", LaunchConfiguration("arm_stand_in"),
+                                                        "'.lower() == 'true'"])),
                 parameters=[{
                     "tempo": ParameterValue(LaunchConfiguration("arm_tempo"), value_type=float),
                     "ausgaenge": ParameterValue(LaunchConfiguration("arm_outcomes")),

@@ -130,22 +130,22 @@ Use a current-limited supply with an explicit energy limit. Start below nominal 
 
 - Characterize the PC converter and 5 V converter alone on a bench supply at 27.5 V, 36 V, and 42 V.
 - Measure efficiency, startup current, current limit, short response, thermal equilibrium, output ripple, input transients, and recovery.
-- Demonstrate the PC eFuse allows normal startup while protecting its harness. Confirm the 65 W policy separately in Linux/BIOS; do not infer it from the eFuse setting.
+- Demonstrate the PC eFuse allows normal startup while protecting its harness. Show 4.8 A at `J9` for 30 min at 31.5 V without a trip (reserve for 130 W at 12 V, owner 2026-12-31). Confirm the processor limit separately in Linux/BIOS; do not infer it from the eFuse setting.
 - Demonstrate the 5 V converter supports the maximum physical LED/logic load without relying on a software current limit.
 - Characterize the 24 V lift converter (Victron Orion-Tr 48/24-5A since 2026-12-26, set to 23.5 V) with two electronic loads: 4 A continuous, 6 A for 10 s, short circuit once. The J8 input current stays below 12 A.
-- The PC converter is an unbranded module without type label or datasheet (owner statement 2026-12-16). Its bench record is the only evidence; the vendor claim (60 V / 200 W) is not proof. Before it or the lift converter is connected to the PMU, record on a current-limited bench supply, without motors:
+- The PC converter is a Victron Orion-Tr 48/12-9 (110 W) since 2026-12-31 (before: an unbranded module). Before it or the lift converter is connected to the PMU, record on a current-limited bench supply, without motors:
   - input withstand at the highest system voltage with margin: PC converter 51 V (eFuse overvoltage trip up to 50.6 V), lift converter 47 V (motion hardware stop up to 46.3 V), each for at least 10 minutes with the planned load;
   - input turn-on and turn-off thresholds, and the delay from input applied to output in regulation with the real load connected (replaces EW-03 for the PC converter: it takes power no earlier than 150 ms after the input is applied and has at most 1000 µF at its input, or it has at most 470 µF and takes at most 5 W during the first 150 ms; otherwise U3 latches off while starting);
   - no-load input current at 27.5 V, 36 V and 42 V (needed for the firmware quiescent-current check);
   - output overshoot at start and at load release;
-  - resistance between input minus and output minus: lift converter above 1 MΩ; PC converter non-isolated expected, record the result;
+  - resistance between input minus and output minus: both converters above 1 MΩ, otherwise do not install;
   - the lift branch has no fuse (owner decision 2026-12-16, residual risk accepted): the converter limits an overload, not a short circuit in J8 or in the 1.0 mm² input wire.
 
 ## V4: Linux lifecycle with motion inhibited
 
 - Boot basic Ubuntu and repeat the existing approximately 25 W battery-side baseline measurement.
 - Run the intended ROS nodes, sensors, logging, CAN/RS485 adapters, and realistic CPU load.
-- Configure and verify the approximately 65 W battery-side computer/sensor budget using BIOS/RAPL or the final Linux mechanism.
+- Configure and verify the processor limit (45 W with the 110 W converter) using BIOS/RAPL or the final Linux mechanism; computer and L2 together stay below 85 W at 12 V with the 110 W converter.
 - Verify `homemy.target` boots without a GUI/login and `graphical.target` remains available for development.
 - Verify heartbeat, power telemetry, dashboard, logs, button events, and every LED lifecycle state.
 - Verify a short press closes the motion gate, logs final state, shuts Linux down, and only then releases main self-hold.

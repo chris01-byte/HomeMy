@@ -35,7 +35,7 @@ Nach Kurzschluss, Funken, Hitze, Abrutschen mit der Messspitze, Wasser oder eine
 | Kurzschluss an Rädern oder Lift | DT16 und DT17 (`Q601`, `D601`); danach 8.17 bis 8.20 |
 | Verdacht auf Überspannung oder Funken am Akkuanschluss | Schutzdiode `D1` nach 5.8. **Ist `D1` ausgefallen, die Platine nicht reparieren:** Die Messleitungen des Hauptschalters laufen unter ihr hindurch und können beschädigt sein. Geschieht es doch: 10 A durch `RSH1` schicken, `TP3` gegen `TP4` muss 5,0 mV zeigen, dazu die Anzeige des Akkustroms vergleichen |
 | Dauerversorgung `TP17` war über 3,6 V | alle Bausteine an `AON_3V3` tauschen, nicht nur den Regler |
-| Wandler für den Rechner ausgefallen | Wandler **und** Schutzdiode ersetzen, Diode nach 6.10; Rechner erst am Labornetzteil prüfen |
+| 12-V-Wandler für Rechner und L2 ausgefallen | gleichen Typ einsetzen, nach 6.4 auf 12,0 V stellen, Schutzdiode nach 6.10 prüfen oder ersetzen; Rechner und L2 erst am Labornetzteil prüfen |
 | Wandler für den Lift ausgefallen | gleichen Typ einsetzen und nach 6.12 auf 23,5 V stellen, bevor die Liftmotoren angesteckt werden |
 | Überlast an den Antrieben | `TP7` gegen `TP6` und `TP8` gegen `TP6` 10 kΩ, danach 8.7; ein Schluss an diesen Leitungen nimmt den Überstromschutz unbemerkt |
 

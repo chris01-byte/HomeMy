@@ -213,6 +213,37 @@ def test_a_robot_that_was_pushed_without_motor_power_finds_itself_or_knows_that_
     assert not manager.moved                                            # found
 
 
+def test_after_an_emergency_stop_of_any_length_it_looks_whether_somebody_has_moved_it(manager):
+    """tf2 forgets after 10 s. The wheels report again a moment before AMCL does, and then no time has both. It said that nobody knows, forgot
+    the way it had come, and waited for a person in the middle of a door (long drive "nothalt" on main, 2026-12-31)."""
+
+    def tells(parent, child, pose, at):
+        message = TransformStamped()
+        message.header.frame_id, message.child_frame_id, message.header.stamp.sec = parent, child, int(at)
+        message.transform.translation.x, message.transform.translation.y = pose[:2]
+        message.transform.rotation.z, message.transform.rotation.w = math.sin(pose[2] / 2.0), math.cos(pose[2] / 2.0)
+        manager.tf_buffer.set_transform(message, "test")
+
+    drive(manager, True, None)
+    for _ in range(4):
+        tells(manager.map_frame, manager.odom_frame, (0.0, 0.0, 0.0), manager.clock + 1.0)
+        tells(manager.odom_frame, manager.base_frame, NOW, manager.clock + 1.0)
+        manager.sees(NOW, moving=False)
+        manager.trusted.add(manager.clock, NOW)
+    drive(manager, False, None)
+    manager.clock += 60.0
+    drive(manager, False, manager.clock)
+    for _ in range(2):
+        manager.clock += 1.0
+        tells(manager.odom_frame, manager.base_frame, NOW, manager.clock)
+    assert manager._robot_pose() is None
+    drive(manager, True, manager.clock)
+    manager.sees(NOW, moving=False)
+    assert manager.told == [] and manager.look is None                  # it stands where it stood
+    [(pose, *_)] = manager.sent
+    assert math.dist(pose[:2], NOW[:2]) < 0.04
+
+
 HERE = (6.3, 3.2, 2.2)                          # in the bedroom, which the map knows from its door only
 PUSHED = (HERE[0] - 0.10, HERE[1] + 0.05, HERE[2] + math.radians(20.0))
 

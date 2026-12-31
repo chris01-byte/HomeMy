@@ -280,20 +280,26 @@ computer_branch:
   PC-001:
     status: LOCKED
     efuse: TPS26631
-    external_buck_claimed_input_range_v: [8, 55]
+    # Owner 2026-12-31: Victron Orion-Tr 48/12, isolated, also feeds the Unitree L2 (10 W, 13 W while heating). Fitted: 48/12-9
+    # (110 W, 85 W at 40 °C), enough for now with 45 W processor limit; the board carries PC-002 for a larger or second one. Before: a module without type label, claimed 8 to 55 V.
+    external_converter: Victron Orion-Tr 48/12
+    external_converter_input_range_v: [32, 70]   # off at 28 V, on again at 30 V
     planned_output_voltage_v: 12
     output_overvoltage_protection: tvs_5kp13a  # owner decision 2026-12-24, at the converter output; U3 then latches off
     dedicated_current_sensor: false
   PC-002:
     status: LOCKED
-    battery_side_power_budget_w: 65
-    enforcement: linux_bios_cpu_power_configuration
+    # Owner 2026-12-31: the branch must deliver 120 to 130 W at 12 V for computer and L2. Before: 65 W at the battery side.
+    required_output_power_at_12v_w: 130
+    battery_side_power_w: 150   # at 87 % converter efficiency
+    enforcement: linux_bios_cpu_power_configuration   # processor 45 W with the 48/12-9, both limits; 65 W with a larger converter
     basic_measured_battery_side_power_w: 25
     measured_condition: ubuntu_only_no_ros_no_discrete_gpu
   PC-003:
     status: PROVISIONAL
-    allowed_input_current_near_low_battery_a: 3.0
-    note: efuse_protects_harness_not_precision_65w_limit
+    allowed_input_current_near_low_battery_a: 5.0
+    efuse_trip_window_a: [5.4, 6.2]   # R40 3.09 kΩ on A5
+    note: efuse_protects_harness_not_precision_power_limit
   PC-004:
     status: REV_B_VALIDATION
     required_module_tests:

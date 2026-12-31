@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "homemy_pmu_builder") (uuid dfc2635c-3355-5b0d-b74c-854dfd68ee51) (paper "A2")
-(title_block (title "PMU A / INA228 and analog") (date "2026-12-27") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
+(title_block (title "PMU A / INA228 and analog") (date "2026-12-31") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
 (lib_symbols (symbol "PMU_RevA:U11" (pin_names (offset 0.8)) (in_bom yes) (on_board yes)
 (property "Reference" "U11" (at 0.000 10.620 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "INA228AIDGSR" (at 0.000 12.620 0) (effects (font (size 1.0 1.0)) ))

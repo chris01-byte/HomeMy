@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "homemy_pmu_builder") (uuid 33f1f92d-78cc-5957-ba5f-8b9087e31dfb) (paper "A2")
-(title_block (title "HomeMy PMU Rev A5 – Freigabe und Rückmeldung des Schalters") (date "2026-12-27") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Entwurf, nicht freigegeben; siehe release-status.json"))
+(title_block (title "HomeMy PMU Rev A5 – Freigabe und Rückmeldung des Schalters") (date "2026-12-31") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Entwurf, nicht freigegeben; siehe release-status.json"))
 (lib_symbols (symbol "PMU_RevA:U602" (pin_names (offset 0.8)) (in_bom yes) (on_board yes)
 (property "Reference" "U602" (at 0.000 8.080 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "SN74LVC1G11DBVR" (at 0.000 10.080 0) (effects (font (size 1.0 1.0)) ))

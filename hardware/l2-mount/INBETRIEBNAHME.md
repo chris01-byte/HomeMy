@@ -28,8 +28,9 @@ Offen in D0: nichts.
 ## Einkaufen
 
 - Unitree L2: bestellt (Stand 22.12.2026). Beim Auspacken prüfen, was dabei ist: Netzteil, Adapter, Datenkabel, Gummimatte.
-- Fester Wandler auf 12 V, mindestens 2 A, Eingang mindestens 27 bis 46 V ([ANSCHLUSS.md](ANSCHLUSS.md)).
-- Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,5 mm².
+- **Kein eigener Wandler:** Der L2 läuft am 12-V-Wandler des PCs, einem Victron Orion-Tr 48/12 (gekauft, [ANSCHLUSS.md](ANSCHLUSS.md)).
+- Selbstrückstellender Schutz Littelfuse RUEF250 für die Plusader zum L2, ein paar Stück als Reserve. Keine Schmelzsicherung. Nicht RGEF250 oder RXEF250, die vertragen zu wenig Spannung oder Strom.
+- Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,75 mm².
 - 8 × M3×10 Zylinderkopf, 4 × M3-Einschmelzgewinde (Bohrung Ø 4,0 × 7), Kabelbinder.
 - ASA für Halter und Probestück, später für das Frontteil.
 
@@ -55,7 +56,7 @@ Erst danach das ganze Frontteil drucken.
 
 ## D1b: Am Roboter, einmessen
 
-Alle Motoren stromlos, beide Arme hängen. Der L2 läuft am eigenen Wandler, dessen Spannung vorher ohne L2 gemessen ist.
+Alle Motoren stromlos, beide Arme hängen. Der L2 läuft am 12-V-Wandler des PCs, der vorher ohne L2 geprüft und auf 12,0 V gestellt ist, über das Kabel mit dem geprüften Schutz ([ANSCHLUSS.md](ANSCHLUSS.md)). Ist er noch nicht eingebaut, genügt hier das mitgelieferte Netzteil, denn der Roboter steht.
 
 1. Roboter gerade vor eine freie, glatte Wand stellen, 0,80 m zwischen Sockelvorderkante und Wand. Links und rechts messen, höchstens 1 mm Unterschied. Auf 50 cm Breite sind 2 mm schon 0,2°.
 2. `python3 -m homemy_l2 einmessen --wand 0.80` ausführen, den Roboter nicht berühren.
@@ -101,9 +102,10 @@ Von Hand, mit laufendem Treiber und Filter, also `ros2 launch homemy_l2 l2.launc
 | --- | --- | --- |
 | Gegenstand im Greifer, erst wenn die Arme montiert sind (dann ohne `arms:=false`) | Flasche, Tasse und Dose in „Tragen“, „Tragen am Tisch“ und in der Haltung zum Fahren, eine Flasche auch schräg von oben gegriffen. Danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
 | Punkte in der Luft neben der Hand, auch erst mit montierten Armen | Tasse in der Haltung zum Fahren, die Hand 5 bis 10 cm neben einem offenen Türblatt, in RViz `/l2/obstacles_near` ansehen und aufschreiben, wie weit von der Hand entfernt Punkte in der Luft stehen | An einer engen Tür zählen sie nicht ([warum](../../src/homemy_l2/PROTECTION.md#with-full-hands)). Hält HomeMY dort später doch grundlos an, `beside_arms` von 0.02 auf 0.03 |
+| Blick zur Seite | HomeMY gerade neben eine glatte Wand stellen, 60 cm von seiner Mitte entfernt. In RViz `/l2/surroundings` ansehen: Wie weit vor der Vorderkante des Sockels beginnen die Punkte an der Wand? | 6 bis 12 cm*. Ab 17 cm sieht er nur 70° statt 77° weit zur Seite. Dann kennt er am Tisch auch nach 1,05 m Anlauf zu wenig Platz hinter der Schulter (gerechnet 36 statt 46 cm, der Arm braucht rund 40), und der Arm greift womöglich nicht. Aufschreiben |
 | Anlaufzeit | `pruefen` starten, dann den kalten L2 einschalten, dreimal | aufschreiben, für den Start des Roboters |
 | Alter der Daten | `ros2 topic delay /l2/obstacles_near`, nach einigen Sekunden steht da „average delay“, Ende mit Strg+C | unter 0,2 s |
-| Rechenlast | `top` mit allen Knoten | aufschreiben, PC im Budget von 65 W |
+| Rechenlast | `top` mit allen Knoten | aufschreiben. Mit dem jetzigen Wandler (110 W) ist der Prozessor auf 45 W begrenzt; PC und L2 zusammen höchstens 85 W an 12 V |
 
 ## D3: Fehler erzwingen
 
@@ -239,9 +241,12 @@ Wer genauer zusehen will: `ros2 topic echo --full-length /table_approach/state s
 
 ## Bewusst offen
 
-Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Zwei Kleinigkeiten sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
+Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Fünf Punkte sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
 
 - **Lehnen, die über die Stuhlbeine hinausragen:** Fährt HomeMY zwischen Möbeln eng an so einem Stuhl vorbei, miss nach, wie viel Luft zwischen Lehne und Ellbogen bleibt (knapp 1 m hoch). Unter 2 cm: melden.
+- **Langes Warten dicht neben etwas:** Steht HomeMY länger als 5 Minuten neben einer Arbeitsplatte oder etwas, das auf Ellbogenhöhe hängt, vergisst er, was sein Arm verdeckt. Dreht er sich danach auf der Stelle, kommt der Ellbogen näher heran als 4 cm, gerechnet aber ohne Berührung. Schau dort beim ersten Mal hin.
+- **Jemand geht dicht am Arm vorbei:** Stand jemand höchstens etwa 6 cm neben einem Arm und geht weg, während HomeMY steht, dann dreht er sich womöglich bis zu 5 Minuten lang nicht zur anderen Seite. Fährt er ein Stück zurück, geht es wieder. Melde es, wenn er minutenlang so stehen bleibt.
+- **Wenig Platz vor dem Tisch:** Sind zwischen Tischkante und den Möbeln dahinter weniger als etwa 1,30 bis 1,40 m frei, kennt HomeMY womöglich zu wenig Platz hinter seiner Schulter. Der Arm braucht dort rund 40 cm, sonst holt er nichts und meldet „zugestellt“. Zum Abstellen reicht ihm ein kürzerer Anlauf, 0,85 m. Eine Lösung ist gerechnet, aber nicht gebaut: Er schaut sich vor dem Heranfahren kurz nach beiden Seiten um.
 - **Schief am Tisch:** Steht HomeMY nicht ganz gerade vor der Kante, kann der Platz, den er neben sich meldet, um bis zu 4 cm falsch sein.
 
 ## Pflege und Rückweg

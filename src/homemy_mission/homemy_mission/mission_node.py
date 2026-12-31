@@ -36,6 +36,7 @@ from homemy_mission.mission_core import (
     ARM_HINTS,
     ARM_STEPS,
     ASKEW_HINT,
+    BETWEEN_THE_POSTS,
     BLOCKED,
     CANNOT_STOP,
     CANNOT_STOP_HINT,
@@ -48,6 +49,7 @@ from homemy_mission.mission_core import (
     GO_ON,
     HINTS,
     LEAVE,
+    LOOKS_HINT,
     MISSING_INPUT_HINT,
     NOBODY,
     NO_PROGRESS,
@@ -107,6 +109,7 @@ ANSWER_S = 3.0              # so long it may take at first to say whether it tak
                             # so far. Asked again sooner than it can answer, a slow computer was always one answer behind, and the order
                             # never began (GitHub, 2026-12-29)
 LEAVE_S = 90.0              # it waits so long for somebody behind the robot
+LOOK_S = 25.0               # so long it may take to turn and look somewhere: half a turn takes 16 s
 ASK_AGAIN_S = 5.0           # after so long without a word from the program that has the goal, it is asked for the result once more
 ARM_SILENT_S = 8.0          # an arm at work says something every second (arm repository, contracts/auftrag.md)
 ARM_DRIVES = {"stehen": STAND, "zurueck": STRAIGHT_BACK, "ueberall": EVERYWHERE}
@@ -209,6 +212,9 @@ class MissionManager(Node):
         self.gate_at: Optional[float] = None
         self.waits_for = ""                 # what keeps the robot from driving on, from door_path
         self.hindered = ""                  # what ended the last attempt: "no way" or "ahead"
+        self.with_l2 = False                # its stop latch has said something: then there is one
+        self.between_the_posts = False      # of a narrow door, says door_path
+        self.looks_since: Optional[float] = None    # the present goal is only to turn and look there
         self.in_the_way = False             # whether the stop latch of the L2 waits for a clear way
         self.in_the_way_at = -math.inf      # when it last did, or the motion gate was closed because of something near
         self.missing, self.person_needed = "", False        # what the stop latch of the L2 waits for
@@ -305,16 +311,19 @@ class MissionManager(Node):
 
     def _on_door_path(self, message: String) -> None:
         try:
-            waits_for = json.loads(message.data).get("waiting")
+            said = json.loads(message.data)
+            waits_for, controller = said.get("waiting"), said.get("controller")
         except (ValueError, AttributeError):
             return
         self.waits_for = waits_for if isinstance(waits_for, str) else ""
+        self.between_the_posts = controller in BETWEEN_THE_POSTS
         if self.waits_for in ENDING and self.mission is not None and self.mission.running:
             self._cancel(ENDING[self.waits_for], failed=True)
 
     def _on_stop_latch(self, message: String) -> None:
         if self.in_the_way:
             self.in_the_way_at = time.monotonic()
+        self.with_l2 = True
         self.missing, self.person_needed, self.in_the_way = latch_waits_for(message.data)
         if self.mission is not None and self.mission.running:
             self.mission.protection(self.missing, time.monotonic())     # at once: a short gap is over before the next tick
@@ -442,8 +451,11 @@ class MissionManager(Node):
             goal.dock_pose.pose.position.z = height         # in a shelf this says which board
         else:
             client, goal = self.nav, NavigateToPose.Goal(behavior_tree=self.bt_xml)
-            self._on_map(goal.pose, *mission.goal)
-        self.hindered = ""
+            looks = mission.looks_to is not None and self.pose is not None
+            self._on_map(goal.pose, *((*self.pose[:2], mission.looks_to) if looks else mission.goal))
+            self.looks_since = time.monotonic() if looks else None
+        if self.looks_since is None or mission.step != DRIVE:
+            self.hindered, self.looks_since = "", None
         self.goal_epoch += 1
         epoch = self.goal_epoch
         self.goal_handle = None
@@ -489,7 +501,9 @@ class MissionManager(Node):
         now = time.monotonic()
         self.unanswered_since = None
         if handle is None or not handle.accepted:
-            if self.mission.running:
+            if self.mission.running and self.looks_since is not None:
+                self._has_looked(now)
+            elif self.mission.running:
                 self.mission.drive_failed(now, "goal_rejected")
             return
         self.goal_handle = handle
@@ -519,7 +533,7 @@ class MissionManager(Node):
         mission = self.mission
         if self.goal_handle is not None:
             self.goal_handle.cancel_goal_async()                # perhaps it only was too busy to answer
-        self.goal_handle = None
+        self.goal_handle, self.looks_since, mission.looks_to = None, None, None
         self.goal_epoch += 1
         mission.note(now, f"the program for {mission.step} {why}")
         if mission.step == APPROACH:
@@ -533,6 +547,8 @@ class MissionManager(Node):
     def _on_feedback(self, epoch: int, feedback) -> None:
         if epoch == self.goal_epoch and self.mission is not None and self.mission.running:
             self.heard_at = time.monotonic()
+            if self.looks_since is not None:
+                return                                          # that is not what is left to drive
             self.mission.arm_says = getattr(feedback.feedback, "text", "")              # only an arm says something
             distance = getattr(feedback.feedback, "distance_remaining", math.nan)       # the table actions have none
             if math.isfinite(distance) and distance > 0.0:              # 0: Nav2 has no path yet
@@ -550,6 +566,9 @@ class MissionManager(Node):
         status = None if result is None else result.status
         if status == GoalStatus.STATUS_UNKNOWN:
             self._lost(now, "does not know the goal any more")
+            return
+        if self.looks_since is not None:
+            self._has_looked(now)
             return
         if self.mission.step in ARM_STEPS and status != GoalStatus.STATUS_CANCELED:
             said = result.result.ergebnis
@@ -581,6 +600,18 @@ class MissionManager(Node):
             # stayed 48 degrees askew because of somebody who had gone (2026-12-25).
             self.look_again_pub.publish(String(data=self.hindered))
             self.mission.note(now, self.hindered + ": looks again where it is and what is there")
+            if self.hindered == "no way" and self.with_l2 and not self.between_the_posts and self.pose is not None:
+                self.mission.look_there(self.pose)
+        self._publish(force=True)
+
+    def _has_looked(self, now: float) -> None:
+        """It has turned there, or gets no further with that: then the way is asked for again."""
+
+        if self.goal_handle is not None:
+            self.goal_handle.cancel_goal_async()
+        self.goal_handle, self.looks_since = None, None
+        self.goal_epoch += 1
+        self.mission.has_looked(now)
         self._publish(force=True)
 
     def _cancel(self, reason: str, failed: bool = False) -> None:
@@ -592,7 +623,7 @@ class MissionManager(Node):
             self.mission.cancel(time.monotonic(), reason)
         if self.goal_handle is not None:
             self.goal_handle.cancel_goal_async()
-        self.goal_handle = None                                 # else the next order would ask it for its result
+        self.goal_handle, self.looks_since = None, None         # else the next order would ask it for its result
         self.goal_epoch += 1  # late callbacks of the old goal are ignored
 
     # ------------------------------------------------------------ loop
@@ -617,6 +648,8 @@ class MissionManager(Node):
                 self._cancel("localization_lost", failed=True)
             elif mission.protection("the drive" if self._drive_missing() else self.missing or self._arm_missing() or "", now):
                 self._cancel("drive_lost" if self._drive_missing() else "protection_lost" if self.missing else "arms_lost", failed=True)
+            elif self.looks_since is not None and now - self.looks_since > LOOK_S and mission.phase == DRIVE:
+                self._has_looked(now)
             elif mission.goal_due(now):
                 self._next_goal(now)
             else:
@@ -658,6 +691,8 @@ class MissionManager(Node):
             return PROGRAM_HINT
         if not running and self.mission.result in ENDING.values():
             return next(HINTS[why] for why, result in ENDING.items() if result == self.mission.result)
+        if running and self.mission.looks_to is not None:
+            return LOOKS_HINT
         if self.hindered:
             waiting, failed = {"no way": (WAITS_FOR_A_WAY_HINT, NO_WAY_HINT), "ahead": (WAITS_FOR_IT_HINT, STILL_AHEAD_HINT)}[self.hindered]
             return waiting if running else failed

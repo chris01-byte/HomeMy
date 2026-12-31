@@ -107,7 +107,9 @@ class ArmFollower:
 
     def _on_joints(self, side: str, message) -> None:
         angles = dict(zip(message.name, message.position))
-        self.angles[side] = np.array([angles.get(f"arm_j{i}", 0.0) for i in range(1, 7)])
+        found = np.array([angles.get(f"arm_j{i}", 0.0) for i in range(1, 7)])
+        if np.isfinite(found).all():        # until a person has released it, the arm's own software reports "not a number" for each joint
+            self.angles[side] = found
 
     def _on_order(self, side: str, message) -> None:
         state = json.loads(message.data)

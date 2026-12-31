@@ -26,6 +26,7 @@ import a3_stromverteilung as S                                   # noqa: E402  l
 import pcbnew                                                    # noqa: E402
 
 GRENZE_K, GRENZE_C, I_HAUPT, I_ZWEIG, I_LIFT = 20.0, 125.0, 50.0, 16.5, 12.0
+I_PC, I_PC_DAUER = 6.25, 4.8      # A: U3 trennt spätestens hier (18 kΩ / 3,09 kΩ, +7 %); 130 W am 12-V-Wandler (87 %) bei 31 V am Eingang
 ALLE = ('F', 'I1', 'I2', 'B')
 NY, NX, B = 260, 280, int(round(W.ZELLE * 1e3 / S.FEIN))
 LAGEN = [ln for ln, _, _ in S.LAYERS]
@@ -59,9 +60,9 @@ def abgaenge():
         ('J3 -> J12 (Bremsen)', 'MOTION_BUS_P', [st('J3', 11.2)], [st('J12', -11.2)]),
         ('J12 -> Q40', 'CHOP_DRAIN', [st('J12', 11.2)], [pad('Q40', 'CHOP_DRAIN', -11.2)]),
         ('Q40 -> NT7', 'CHOPPER_N', [pad('Q40', 'CHOPPER_N', 11.2)], [nt('NT7', '1', -11.2)]),
-        ('Systembus -> U3, U4', 'SYS_BUS_P', q(['Q4', 'Q5', 'Q6'], 'SYS_BUS_P', 5.7), [pad('U3', 'SYS_BUS_P', -3.6), pad('U4', 'SYS_BUS_P', -2.1)]),
-        ('U3 -> J9', 'PC_BUCK_IN_P', [pad('U3', 'PC_BUCK_IN_P', 3.6)], [st('J9', -3.6)]),
-        ('J9 -> NT5', 'PC_N', [st('J9', 3.6)], [nt('NT5', '1', -3.6)]),
+        ('Systembus -> U3, U4', 'SYS_BUS_P', q(['Q4', 'Q5', 'Q6'], 'SYS_BUS_P', I_PC + 2.1), [pad('U3', 'SYS_BUS_P', -I_PC), pad('U4', 'SYS_BUS_P', -2.1)]),
+        ('U3 -> J9', 'PC_BUCK_IN_P', [pad('U3', 'PC_BUCK_IN_P', I_PC)], [st('J9', -I_PC)]),
+        ('J9 -> NT5', 'PC_N', [st('J9', I_PC)], [nt('NT5', '1', -I_PC)]),
         ('U4 -> J10', 'LOGIC_BUCK_IN_P', [pad('U4', 'LOGIC_BUCK_IN_P', 2.1)], [st('J10', -2.1)]),
         ('J10 -> NT6', 'LOGIC_BUCK_N', [st('J10', 2.1)], [nt('NT6', '1', -2.1)]),
         ('J11 -> J18, U12', 'V5V', [st('J11', 6.0)], [st('J18', -5.0), pad('U12', 'V5V', -1.0)]),
@@ -134,6 +135,8 @@ def main():
     for p in ('1', '4'):
         quelle(p_neu, 'RSH3', [p], I_ZWEIG ** 2 * 2e-3 / 2)
     quelle(p_neu, 'Q601', ['13'], I_ZWEIG ** 2 * 2.2e-3)             # derselbe Typ wie Q7 bis Q10, bei 100 °C
+    for ref, i in (('U3', I_PC_DAUER), ('U4', 2.1)):
+        quelle(p_neu, ref, ['25'], i ** 2 * 52e-3)                   # 45 mΩ höchstens bei 85 °C (Datenblatt), hochgerechnet auf 125 °C
     # --- Leitwerte: ungünstige Querleitung, Hülsen aller Vias und Bohrungen
     gx, gy = [], []
     for (ln, lid, _), t in zip(S.LAYERS, W.T_LAGE):
@@ -168,7 +171,7 @@ def main():
     if kurz:
         print(f'höchste Übertemperatur {hoch:.1f} K (Grenze {GRENZE_K:.0f} K); nur Teil 1 gerechnet')
         return 1
-    refs = ['RSH1', 'RSH2', 'RSH3', 'Q601', 'U601', 'D601', *(f'Q{i}' for i in range(1, 11)), 'C601', 'C602', 'C603', 'C604', *(f'J{i}' for i in (1, 2, 3, 4, 5, 6, 7, 8, 12)), 'U2', 'Q11', 'TH20', 'TH21']
+    refs = ['RSH1', 'RSH2', 'RSH3', 'Q601', 'U601', 'D601', 'U3', 'U4', 'J9', *(f'Q{i}' for i in range(1, 11)), 'C601', 'C602', 'C603', 'C604', *(f'J{i}' for i in (1, 2, 3, 4, 5, 6, 7, 8, 12)), 'U2', 'Q11', 'TH20', 'TH21']
     waerme = {}
     for name in ('hauptpfad_allein', 'alles_zugleich'):
         t, ein, aus = lsg[name]

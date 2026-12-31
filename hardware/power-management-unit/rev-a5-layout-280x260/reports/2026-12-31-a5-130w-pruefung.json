@@ -1,0 +1,33 @@
+{
+ "pcb_sha256": "ba19af5896c03cff4fdd8e0d45fdc7a1bdaf66b9b4c5467563e9b95038b64b6a",
+ "schaltplan_sha256": "3b9e64176bb68bec72b4f7551e07157468014b8b5e341d99d2699009daf4d2e2",
+ "regeln_sha256": "714fce5c2b6cbcd7e38d3772d466a93194c5f368f4a12974a0b227a05cbc424e",
+ "vollstaendig": true,
+ "schriftfeld": {
+  "einheitlich": true,
+  "revision_datum": [
+   "('A5', '2026-12-31')"
+  ]
+ },
+ "erc": {
+  "meldungen": 0,
+  "arten": {},
+  "kicad": "10.0.9",
+  "liste": []
+ },
+ "drc": {
+  "meldungen": 0,
+  "arten": {},
+  "kicad": "10.0.9",
+  "offen": 0,
+  "abgleich_schaltplan": 0,
+  "liste": []
+ },
+ "drc_gespeicherte_fuellung": {
+  "meldungen": 0,
+  "arten": {},
+  "kicad": "10.0.9",
+  "offen": 0,
+  "liste": []
+ }
+}

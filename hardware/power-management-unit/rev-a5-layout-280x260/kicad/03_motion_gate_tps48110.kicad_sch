@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "homemy_pmu_builder") (uuid 96e52b78-1552-5ded-87d5-8e4bd60e1487) (paper "A2")
-(title_block (title "PMU A / Motion gate") (date "2026-12-27") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
+(title_block (title "PMU A / Motion gate") (date "2026-12-31") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
 (lib_symbols (symbol "PMU_RevA:U2" (pin_names (offset 0.8)) (in_bom yes) (on_board yes)
 (property "Reference" "U2" (at 0.000 16.970 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "TPS48110-Q1" (at 0.000 18.970 0) (effects (font (size 1.0 1.0)) ))

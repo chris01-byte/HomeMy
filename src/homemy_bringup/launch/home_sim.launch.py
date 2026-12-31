@@ -42,6 +42,7 @@ ARGUMENTS = {
     "l2_edges": "0.5",
     "carries": "",
     "arm_programs": "",
+    "arm_stand_in": "true",
     "arm_tempo": "5.0",
     "arm_outcomes": "['']",
 }

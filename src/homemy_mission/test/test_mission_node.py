@@ -1,6 +1,7 @@
 """What the mission manager makes of a robot that cannot go on. Needs a sourced ROS 2 environment."""
 
 import json
+import math
 import time
 from dataclasses import replace
 from types import SimpleNamespace
@@ -165,6 +166,124 @@ def test_without_a_way_it_looks_again_where_it_is_before_the_next_attempt(node):
     said = gives_up(node, 205)
     assert len(asked) == 5 and said["mission"]["state"] == "failed"
     assert said["message"] == "Auftrag nicht erfüllt. Dorthin ist gerade kein freier Weg zu finden."
+
+
+@pytest.fixture()
+def looking(node, monkeypatch):
+    """With an L2, in a mission to 1.0, 2.0. ``ticks(s)`` lets time pass; ``sent``: x, y, yaw of every goal that Nav2 got."""
+
+    clock, sent = [1000.0], []
+    monkeypatch.setattr("homemy_mission.mission_node.time.monotonic", lambda: clock[0])
+
+    def send(goal, feedback_callback=None):
+        at = goal.pose.pose
+        sent.append((round(at.position.x, 2), round(at.position.y, 2), round(math.degrees(2.0 * math.atan2(at.orientation.z, at.orientation.w)))))
+        return SimpleNamespace(add_done_callback=lambda _: None)
+
+    def ticks(seconds):
+        for _ in range(round(10 * seconds)):
+            clock[0] += 0.1
+            node.ready, node.ready_at = True, clock[0]
+            node._tick()
+
+    monkeypatch.setattr(node.nav, "send_goal_async", send)
+    node.mission.shut_seen_at, node.mission.started_at = -1000.0, clock[0]
+    node._on_stop_latch(String(data="open"))
+    node.pose, node.sent, node.ticks, node.clock = (1.0, 1.4, math.radians(-20.0)), sent, ticks, clock
+    return node
+
+
+def accepted(node):
+    handle = SimpleNamespace(accepted=True, cancel_goal_async=lambda: node.sent.append("canceled"),
+                             get_result_async=lambda: SimpleNamespace(add_done_callback=lambda _: None))
+    node._on_goal_response(node.goal_epoch, SimpleNamespace(result=lambda: handle))
+
+
+def ends(node, code, status=GoalStatus.STATUS_ABORTED):
+    result = SimpleNamespace(status=status, result=SimpleNamespace(error_code=code))
+    node._on_result(node.goal_epoch, SimpleNamespace(result=lambda: result))
+    return node.said[-1]
+
+
+def test_without_a_way_it_first_turns_to_look_there(looking):
+    """Somebody had stood at its goal and left while it looked 107 degrees past them. The filter of the L2 remembers that as long as the robot stands.
+    So it stood in front of its goal, in an empty room, for two minutes, and gave up (whole software, simulation, 2026-12-31)."""
+
+    said = ends(looking, 208)
+    assert said["message"] == "Auftrag läuft. Dorthin ist gerade kein freier Weg zu finden. HomeMY schaut nach, vielleicht ist er schon wieder frei."
+    looking.ticks(3.2)
+    assert looking.sent == [(1.0, 1.4, 90)]                             # where it stands, turned to the goal
+    accepted(looking)
+    looking._on_feedback(looking.goal_epoch, SimpleNamespace(feedback=SimpleNamespace(distance_remaining=0.05)))
+    looking.pose = 1.0, 1.4, math.radians(88.0)
+    said = ends(looking, 0, GoalStatus.STATUS_SUCCEEDED)
+    assert said["mission"]["state"] == "running" and said["mission"]["attempt"] == 1 and looking.mission.distance_remaining_m is None
+    looking.ticks(1.2)
+    assert looking.sent[1:] == [(1.0, 2.0, 0)]                          # and now there
+    accepted(looking)
+    assert ends(looking, 0, GoalStatus.STATUS_SUCCEEDED)["mission"]["state"] == "succeeded"
+
+
+def test_while_somebody_really_stands_there_it_keeps_an_eye_on_them_and_gives_up_as_ever(looking):
+    ends(looking, 208)
+    began = looking.clock[0]
+    while looking.mission.running and looking.clock[0] < began + 200.0:
+        looking.ticks(0.1)
+        if len(looking.sent) and looking.goal_handle is None and looking.mission.phase != "waiting_retry" or looking.sent and looking.sent[-1] != "seen":
+            accepted(looking)
+            looks = looking.looks_since is not None
+            looking.ticks(12.0 if looks else 0.3)
+            looking.pose = (*looking.pose[:2], math.radians(85.0)) if looks else looking.pose
+            ends(looking, 0 if looks else 208, GoalStatus.STATUS_SUCCEEDED if looks else GoalStatus.STATUS_ABORTED)
+            looking.sent.append("seen")
+    goals = [goal for goal in looking.sent if goal != "seen"]
+    assert goals.count((1.0, 1.4, 90)) == 1 and goals[0] == (1.0, 1.4, 90) and set(goals[1:]) == {(1.0, 2.0, 0)}
+    assert looking.mission.result == "navigation_failed:208" and 115.0 < looking.clock[0] - began < 130.0
+
+
+@pytest.mark.parametrize("why", ["it looks there", "no L2", "between the posts", "it stands there", "it is far away", "something ahead",
+                                 "no position"])
+def test_it_does_not_turn_to_look_there_when_that_would_be_of_no_use(looking, why):
+    if why == "it looks there":
+        looking.pose = 1.0, 1.4, math.radians(45.0)
+    elif why == "no L2":
+        looking.with_l2 = False
+    elif why == "between the posts":
+        looking._on_door_path(String(data=json.dumps(dict(waiting="", controller="Through"))))
+    elif why == "it stands there":
+        looking.pose = 1.0, 1.95, math.radians(-90.0)
+    elif why == "it is far away":                       # it may be looking at the door that somebody bars
+        looking.pose = 1.0, 0.65, math.radians(-20.0)
+    elif why == "no position":
+        looking.pose = None
+    ends(looking, 104 if why == "something ahead" else 208)
+    looking.ticks(3.2)
+    assert looking.sent == [(1.0, 2.0, 0)]
+
+
+def test_if_it_cannot_turn_there_it_goes_on_all_the_same(looking):
+    """Something holds it: once more the next time, and then not again. A goal that never ends is taken back after 25 s."""
+
+    for _ in range(2):
+        ends(looking, 208)
+        looking.ticks(3.2)
+        accepted(looking)
+        looking.ticks(27.0)
+        assert looking.sent[-2:] == ["canceled", (1.0, 2.0, 0)] and looking.mission.attempt == 1
+        accepted(looking)
+    ends(looking, 208)
+    looking.ticks(3.2)
+    assert [goal for goal in looking.sent if goal != "canceled"] == [(1.0, 1.4, 90), (1.0, 2.0, 0)] * 2 + [(1.0, 2.0, 0)]
+
+
+def test_an_order_that_is_taken_back_while_it_turns_to_look_ends_like_any_other(looking):
+    ends(looking, 208)
+    looking.ticks(3.2)
+    accepted(looking)
+    looking._cancel("app_cancel")
+    assert looking.sent[-1] == "canceled" and looking.looks_since is None
+    looking.ticks(5.0)
+    assert len(looking.sent) == 2 and looking.mission.state == "canceled"
 
 
 def test_with_something_ahead_it_waits_and_looks_again(node):

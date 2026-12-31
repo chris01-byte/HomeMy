@@ -734,3 +734,45 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 **Einzelheiten:** `../2026-12-27-eigener-schalter-raeder-lift/README.md`, `../../rev-a5-layout-280x260/A5_ARBEITSPROTOKOLL.md`, `../../../../contracts/hardware/pmu-arms-hold.md`.
 
 **Rückfallweg:** A4 mit Firmware, Dienst und Anleitungen aus Commit `80bd2f6`.
+
+## Nachtrag 2026-12-31: Beide Wandler gekauft, der L2 kommt an die 12 V
+
+**Mitteilung des Projektinhabers:** Für 12 V und für 24 V ist je ein getrennter Victron Orion gekauft („Orion Isolated DC-DC“). An den 12-V-Wandler kommt zum Rechner der L2 hinzu. An der Platine ändert sich nichts.
+
+**Was sich ändert:**
+- Das 12-V-Modul ohne Typenschild entfällt. Damit liegt auch am Rechner bei einem durchlegierten Schalter keine Akkuspannung mehr am Ausgang. Die Schutzdiode 5KP13A bleibt für einen Fehler der Regelung.
+- Der eigene Wandler für den L2 (Entscheidung vom 2026-12-22, `../../../l2-mount/ANSCHLUSS.md`) entfällt. Sein Grund war das ungeprüfte, bis 36 V verstellbare Modul.
+- Einstellen auf 12,0 V; der Orion lässt sich bis 15 V verstellen, und wie viel der L2 verträgt, nennt sein Handbuch nicht.
+
+**Rechnung** (Wirkungsgrad 87 % laut Datenblatt; Rechner ohne Prozessor rund 17 W, aus den gemessenen 25 W am Akku geschätzt): `U3` trennt ab 3,1 A, bei 28 V Eingang sind das rund 75 W am Ausgang. Prozessor mit 65 W, Rechner und L2 (13 W beim Aufheizen) wären 95 W, bei 33 V also 3,3 A: Der Rechner könnte bei fast leerem Akku ausgehen. Mit 45 W sind es 2,6 A. Deshalb gilt bis zur Messung (Schritt 6.9) 45 W für beide Leistungsgrenzen des Prozessors. Das Budget von 65 W am Akku (PC-002) bleibt als Dauerwert stehen und ist zu messen.
+
+**Offen:**
+- **Typenschilder ablesen.** Beide müssen mit „48/“ beginnen. Die 24-V-Ausführungen vertragen am Eingang höchstens 35 V, der volle Akku hat 42 V.
+- **Sicherung im Kabel zum L2.** Im Kurzschluss liefert der Wandler 27 A (Größe 9 A) bis 60 A (Größe 30 A). Für das dünne Kabel ist das zu viel, und `U3` bemerkt es am Kabelende nicht sicher. Empfohlen: 3 A direkt am Wandler. TOP-005 sieht keine weiteren Schmelzsicherungen vor, deshalb entscheidet der Projektinhaber.
+
+**Rückfallweg:** eigener Wandler für den L2 wie in `ANSCHLUSS.md` beschrieben.
+
+## Nachtrag 2026-12-31 (2): 130 W für Rechner und L2, keine Schmelzsicherung
+
+**Entscheidungen des Projektinhabers:**
+1. Keine Schmelzsicherung im Kabel zum L2 und auch sonst nicht. Zentrales Konzept: Kunden sollen keine Sicherungen tauschen müssen. Die Empfehlung aus dem vorigen Nachtrag ist damit erledigt.
+2. Der 12-V-Zweig muss mindestens 120 bis 130 W liefern. 75 W sind zu wenig, weil Rechner und L2 zusammen mehr brauchen können.
+3. Das Kabel zum L2 bekommt das selbstrückstellende RUEF250 direkt am 12-V-Wandler („RUEF250 eintragen“).
+
+**Woher die 75 W kamen:** aus der alten Vorgabe von 65 W am Akku (PC-002), als nur der Rechner daran hing. Die Platine hätte mehr gekonnt; der Wert steckte in `R40`, der die elektronische Sicherung `U3` einstellt.
+
+**Umgesetzt auf A5 (Kennung A5-07):** `R40` 3,09 kΩ statt 5,36 kΩ, 16 statt 6 Bohrungen unter `U3`. `U3` trennt jetzt bei 5,4 bis 6,2 A; am 12-V-Wandler kommen gerechnet bei jedem Akkustand mindestens 130 W an. Der Schutz bleibt derselbe, nur seine Schwelle liegt höher. Rechnung und Prüfungen: `../../rev-a5-layout-280x260/A5_ARBEITSPROTOKOLL.md`, Schritt 6.
+
+**Folgen:**
+- **Der vorhandene Wandler bleibt vorerst** (Projektinhaber, 2026-12-31): Orion-Tr 48/12 mit 110 W laut Typenschild, also Größe 9 A, bei 40 °C laut Datenblatt 85 W. Das genügt zunächst. Die Platine muss die höhere Leistung trotzdem von Anfang an können, weil sie sich später nicht mehr umbauen lässt.
+- Solange er eingebaut ist, steht die Prozessorgrenze auf 45 W: Rechner und L2 brauchen dann gerechnet rund 75 W.
+- Mehr Leistung später: 48/12-20 statt des vorhandenen, oder ein zweiter 48/12-9 parallel (vom Hersteller erlaubt). Beide hängen an `J9`; dauernd nachgerechnet sind an diesem Abgang 130 W, auch wenn der Wandler mehr könnte. Kapazität am Eingang vorher neu messen (6.4).
+- Kabel an `J9`: 1,5 mm² statt 0,75 bis 1,0 mm².
+- Mit einem größeren oder zweiten Wandler kann die Prozessorgrenze auf 65 W steigen; mit Rechner und L2 sind das rund 95 W an 12 V.
+- Volle Last leert den Akku schneller, und an der Ladestation zieht der Roboter mehr als die bisher genannten 65 W. Die Abschaltschwelle der Station deshalb auch unter voller Rechenlast messen.
+
+**Zum Schutz der Kabel am 12-V-Wandler:**
+- Kabel zum L2. Im Kurzschluss liefert der vorhandene Wandler 27 A, ein größerer 50 bis 60 A, und `U3` bemerkt es nicht, weil am Eingang nur rund 2 bis 3 A fließen. **Berichtigt am selben Tag nach einem Hinweis der L2-Sitzung:** Dickes Kabel bis kurz vor den L2 schützt nicht, bei 50 bis 60 A würden 2 × 2,5 mm² rechnerisch 150 bis 200 °C heiß, und schon bei 27 A verschmort ein dünnes Endstück. Gewählt: ein selbstrückstellendes Element (PPTC) in der Plusleitung, direkt an der Ausgangsklemme des Wandlers, Littelfuse RUEF250. Herstellerkatalog Radial-Leaded vom Juni 2016: hält 2,5 A bei 20 °C, 2,08 A bei 40 °C, 1,70 A bei 60 °C; löst bei 5,0 A aus, 30 V, höchstens 100 A, 0,02 bis 0,07 Ω. Aus der Kurve R17 abgelesen: rund 0,9 s bei 27 A, rund 0,2 s bei 50 A; ein Kabel mit 0,75 mm² wird dabei gerechnet nur rund 6 K wärmer. Vorgezogen gegenüber RGEF250, weil 30 V statt 16 V auch beim Ansprechen der Schutzdiode genügen. Einbau: Beinchen nur 0,205 mm², deshalb zugentlasten; nicht vergießen und mit Abstand zu Kunststoff, weil es beim Sperren heiß wird. Der L2 zieht höchstens 1,1 A. Getauscht wird es nie. Der L2 kommt erst nach dem Prüfschritt 6.13 an den Wandler. Grenze: Bis das Element sperrt, bricht die 12-V-Spannung ein, der Rechner kann dabei ausgehen.
+- Das Kabel zum Rechner hat dieselbe Lage und führt im Betrieb bis 11 A. Dort steht jetzt 2 × 4 mm² Silikonleitung statt 2,5 mm²: im Kurzschluss rechnerisch 100 bis 130 °C, erlaubt sind 180 °C.
+
+**Rückfallweg:** `R40` wieder 5,36 kΩ, oder Commit `88e0525`.
