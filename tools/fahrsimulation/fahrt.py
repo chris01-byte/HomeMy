@@ -425,8 +425,8 @@ class Geduld:
 
 
 class Nothalt:
-    """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang. Danach darf sich nichts bewegen, bis ein
-    neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
+    """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang, am Schalter 20 s: Nach zehn vergisst tf2, was
+    vorher war, und HomeMY muss trotzdem nachsehen können, ob ihn jemand verschoben hat. Danach darf sich nichts bewegen, bis ein neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
 
     knopf:    Die Software erfährt davon, wie später von der PMU.
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
@@ -518,7 +518,7 @@ class Nothalt:
         """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""
         if self.seit is None:
             return False
-        self.f.warte(max(0.0, 8.0 - (time.monotonic() - self.seit)))
+        self.f.warte(max(0.0, (20.0 if self.art is self.ARTEN["schalter"] else 8.0) - (time.monotonic() - self.seit)))
         geschoben, motor = (self.arten[self.f.auftrag - 1] == art for art in ("schieben", "motor"))
         if geschoben:
             self.schieben(self.SCHUEBE)
@@ -773,8 +773,11 @@ def bringen(f, args, von_nach, frist):
         if schritt in ("taking", "putting_down"):
             # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, „Holen und
             # bringen“). Neben etwas, das dem Arm im Weg ist, rückt er 15 cm zur Seite. Dazu kommt, was die Ortung falsch liegt: Den
-            # Platz sucht der Arm selbst, im Umkreis von 15 cm um die gewünschte Stelle.
-            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44, 0.21) if schritt == "putting_down" else (0.25, 0.30)))
+            # Platz sucht der Arm selbst, im Umkreis von 15 cm um die gewünschte Stelle. Ist es die echte Arm-Software, weiß sie auch selbst, ob
+            # sie von dort heranreicht: Hält ihn etwas zu früh an, bleibt er manchmal weiter weg stehen (contracts/ros/table-approach.md).
+            weit = 0.05 if args.arm_echt else 0.0
+            nah, fern, daneben = (0.39, 0.44 + weit, 0.21) if schritt == "putting_down" else (0.25, 0.30 + 3 * weit, 0.17)
+            ab, schief = steht_davor(f, tische[schritt == "putting_down"], nah, fern, daneben)
             dazu = f": steht {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief"
         rek.ereignis(f"{SCHRITTE[schritt]}{f' mit der {name}' if auftrag.get('carries') and schritt != 'putting_down' else ''}{dazu}.")
 
