@@ -29,7 +29,7 @@ Offen in D0: nichts.
 
 - Unitree L2: bestellt (Stand 22.12.2026). Beim Auspacken prüfen, was dabei ist: Netzteil, Adapter, Datenkabel, Gummimatte.
 - **Kein eigener Wandler:** Der L2 läuft am 12-V-Wandler des PCs, einem Victron Orion-Tr 48/12 (gekauft, [ANSCHLUSS.md](ANSCHLUSS.md)). Eine Schmelzsicherung kommt nicht dazu. Ob ein selbstrückstellender Schutz dazukommt, ist noch zu entscheiden.
-- Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,5 mm².
+- Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,75 mm².
 - 8 × M3×10 Zylinderkopf, 4 × M3-Einschmelzgewinde (Bohrung Ø 4,0 × 7), Kabelbinder.
 - ASA für Halter und Probestück, später für das Frontteil.
 
