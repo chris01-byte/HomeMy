@@ -70,10 +70,11 @@ jobs:
         id: computer
         run: |
           # More than 100 scans, positions or commands came too late in 16 of 21 homes on the first of them and in 3 of 3 on the second; on the
-          # others in 3 of 72 (rounds 6 to 8, 2026-12-30).
+          # others in 3 of 72 (rounds 6 to 8, 2026-12-30). On the third the clouds of the L2 were missing more than 50 times in 7 of 10 homes,
+          # on EPYC 9V45, EPYC 9V74, and Xeon 6975P-C in 1 of 69 (rounds 8 to 11).
           lscpu | grep -E "Model name|^CPU\(s\)"
           fast=yes
-          if [ "$SECOND" != yes ] && lscpu | grep -qE "EPYC 7763|Platinum 8370C"; then fast=no; mkdir slow; touch "slow/$HOME_NAME"; fi
+          if [ "$SECOND" != yes ] && lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then fast=no; mkdir slow; touch "slow/$HOME_NAME"; fi
           echo "fast=$fast" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: ${{ steps.computer.outputs.fast == 'no' }}

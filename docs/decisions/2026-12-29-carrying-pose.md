@@ -6,7 +6,7 @@ Related: [motion gate, rule 9](../../contracts/ros/motion-gate.md), [table appro
 
 ## Why
 
-Until now HomeMy drove with hanging arms, and every part of the driving software counted on that. The owner asked on 2026-12-29 for the next step: the robot fetches something from one room and brings it to another. He wanted to know first, and before he builds the robot, which pose of the arms holds an object safely and does not disturb driving.
+Until now HomeMy drove with hanging arms, and every part of the driving software counted on that. The owner asked on 2026-12-29 for the next step: the robot fetches something from one room and brings it to another. The owner wanted to know first, and before the robot is built, which pose of the arms holds an object safely and does not disturb driving.
 
 What a pose has to do:
 

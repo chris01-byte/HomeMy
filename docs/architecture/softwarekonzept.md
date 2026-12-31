@@ -281,12 +281,12 @@ Geplante Pakete:
 | S0 | Arbeitsumgebung, Schnittstellenpaket, Robotermodell, Prüfstand | nein | leeres System startet in der Simulation |
 | S1 | Roboterseite der App: Kartenspeicher, Räume, Kartiermodus | nein | App läuft gegen echtes ROS statt gegen den Mock. **In der Simulation erledigt am 17.11.2026.** |
 | S2 | Fahren in der Simulation: Antrieb, Standort, Wegplanung, Freigabe, Auftrag „Fahre zu“ | nein | V1 in der Simulation. **Erledigt am 19.11.2026:** Robotermodell, Prüfstand, Controller-Fahrt über die Bewegungsfreigabe, Kartierfahrt mit slam_toolbox, Umschalten auf die gespeicherte Karte mit AMCL, „Fahre zu Raum“ aus der App, Selbstfinden in der Karte nach dem Versetzen. |
-| S3 | Arm in der Simulation: Modell, Bewegungsplanung, Haltungen, Greifen an bekannter Lage | nein | Arm greift simuliert |
-| S4 | Hol-Auftrag in der Simulation mit künstlichen Bildern | nein | V2 in der Simulation |
-| S5 | Fahrwerk in Betrieb: Antrieb, LiDAR, IMU, Controller-Fahrt, Kartieren | Fahrgestell, PMU | echte Karte |
+| S3 | Arm in der Simulation: Modell, Bewegungsplanung, Haltungen, Greifen an bekannter Lage | nein | Arm greift simuliert. **In der Simulation erledigt** (Arm-Repo, eingebunden bei `a882237`, 30.12.2026): Er greift vom Tisch, aus dem Fach und am runden Tisch, holt, trägt und stellt ab. |
+| S4 | Hol-Auftrag in der Simulation mit künstlichen Bildern | nein | V2 in der Simulation. **Zur Hälfte, 30.12.2026:** Eine Tasse kommt mit der ganzen Fahrsoftware von Tisch zu Tisch, den Arm spielt ein Stellvertreter. Offen: Arm- und Fahrsoftware zusammen, und dass die OAK sagt, wo der Gegenstand steht. |
+| S5 | Fahrwerk in Betrieb: Antrieb, LiDAR, IMU, Controller-Fahrt, Kartieren | Fahrgestell, Verdrahtung mit Not-Halt; statt der PMU der [PMU-Dummy](../decisions/2026-12-29-pmu-dummy.md) | echte Karte. **Offen:** Die Verdrahtung ohne PMU ist noch nicht geplant. Die Anleitung für den ersten Start ist geprobt. |
 | S6 | Räume und Orte anfahren am Roboter | wie S5 | V1 am Roboter |
 | S7 | Kamera und Erkennung am Roboter, ohne Motoren | OAK, KI-Rechner | Objektlage gemessen gegen Maßband |
-| S8 | Arm in Betrieb: ein Gelenk, dann der Arm, Hub, Greifer, Einmessen | Arm, Greifer | Arm fährt Haltungen |
+| S8 | Arm in Betrieb: ein Gelenk, dann der Arm, Hub, Greifer, Einmessen | Arm, Greifer | Arm fährt Haltungen. **Offen:** Für die beiden Hubmotoren gibt es noch kein Programm. |
 | S9 | Greifen im Stand an einem Tisch | wie S8 | erster echter Griff |
 | S10 | Hol-Auftrag am Roboter | alles | V2 am Roboter |
 
@@ -369,7 +369,7 @@ S0 bis S4 können sofort beginnen und brauchen weder Fahrgestell noch PMU. S1 is
 - **Selbstständiges Weiterfahren.** Der Roboter fährt nach einem Halt von selbst wieder an, zum Beispiel wenn jemand aus dem Weg geht. Wartezeit und Grenzen der Heilung müssen gemessen und in der Simulation mit Störungen geprüft werden.
 - **Standort in ähnlich aussehenden Räumen** war bei Amadeus mehrdeutig.
 - **Funkverbindung zum KI-Rechner.** Etwa zwei Sekunden Antwortzeit bei Amadeus. Für das Finden reicht das, für eine Regelung während der Armbewegung nicht.
-- **PMU und Fahrgestell** sind noch nicht gebaut. S5 und später hängen davon ab.
+- **Das Fahrgestell** ist noch nicht gebaut. S5 und später hängen davon ab. Die PMU wird erst nach dem Praxistest bestellt (Entscheidung vom 29.12.2026).
 
 ## 12. Nicht Teil dieses Konzepts
 

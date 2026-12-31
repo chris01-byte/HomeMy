@@ -10,7 +10,7 @@ import pytest
 from homemy_navigation import compiled_search, true_shape
 from homemy_navigation.true_shape import (ASKEW, CELL, FELT_ASKEW, FIRST_STRAIGHT, LONG, NARROW, NEAR, RUN_UP, STEPS, TIGHT, TURN, TURNS, Ground, Sill, Things,
                                           search)
-from homemy_navigation.way_off import KEEPS
+from homemy_navigation.way_off import KEEPS, SIDES
 
 SOURCE = Path(__file__).resolve().parents[2] / "homemy_way_search" / "src" / "way_search.cpp"
 
@@ -94,9 +94,10 @@ def test_the_compiled_search_finds_what_numpy_finds_and_no_dearer_way(monkeypatc
 
 def test_beside_what_only_the_l2_sees_it_turns_where_the_l2_lets_it(monkeypatch, library):
     """The handle on an open leaf stood beside its right arm. The way began with a turn of 21 degrees to the left. That kept 4.6 cm, but the governor of
-    the L2 wants 18 degrees more than that to be free, and let it do nothing for 11 s, twice (home w4_3, whole software, 2026-12-30)."""
+    the L2 wanted 18 degrees more than that to be free, and let it do nothing for 11 s, twice (home w4_3, whole software, 2026-12-30). Since that day
+    the L2 lets it turn until 4 cm are left (owner). Here the handle is 4 mm nearer, and the cheapest way would leave 3.7."""
 
-    handle, robot, goals = np.array([(0.09, -0.337), (0.09, -0.347), (0.09, -0.357)]), (0.0, 0.0, 0.0), np.array([[0.16, 0.22, 1.0]])
+    handle, robot, goals = np.array([(0.09, -0.333), (0.09, -0.343), (0.09, -0.353)]), (0.0, 0.0, 0.0), np.array([[0.16, 0.22, 1.0]])
     poses = {}
     for alone in (None, handle):
         for fast in (None, library):
@@ -106,9 +107,9 @@ def test_beside_what_only_the_l2_sees_it_turns_where_the_l2_lets_it(monkeypatch,
             assert way.costs == cost(ground, way.poses, TIGHT)
     for (told, _), way in poses.items():
         turns = [k for k, (a, b) in enumerate(zip(way.poses, way.poses[1:])) if math.remainder(b[2] - a[2], 2.0 * math.pi) > 0.01]
-        further = [(*way.poses[k, :2], way.poses[k, 2] + math.radians(3.0 * more)) for k in turns for more in range(1, 7)]
-        room = Things(handle).parts(np.array(further))[:, list(true_shape.ARM_PARTS)].min()
-        assert (room > 0.027) == told
+        further = [(*way.poses[k, :2], way.poses[k, 2] + math.radians(3.0 * more)) for k in turns for more in (1, 2)]
+        room = Things(handle).parts(np.array(further))[:, SIDES].min()
+        assert (room > 0.041) == told
     assert poses[False, True].costs < poses[True, True].costs <= poses[True, False].costs
 
 

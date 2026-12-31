@@ -14,7 +14,7 @@ from typing import Optional
 import numpy as np
 
 NAME = "homemy_way_search"
-VERSION = 3                             # as in way_search.cpp. Built from another state of the repository, it would crash or go by other rules
+VERSION = 4                             # as in way_search.cpp. Built from another state of the repository, it would crash or go by other rules
 MOST = 4096                             # poses of a way
 
 

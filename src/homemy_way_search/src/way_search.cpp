@@ -21,7 +21,7 @@ Zeros<T> zeros(size_t many) { return Zeros<T>(static_cast<T*>(std::calloc(many, 
 extern "C" {
 
 // Another number whenever a function here is called in another way or finds something else (compiled_search.VERSION).
-int32_t homemy_way_search_version() { return 3; }
+int32_t homemy_way_search_version() { return 4; }
 
 // room[n][i][j] = the least of what it was and of the fine lattice under every point of the outline, in mm. lattices: the fine lattice taken apart into
 // ratio x ratio coarser ones, so that neighbours lie side by side. offsets: (x, y) of the points in fine cells, those of direction n from begins[n] on.
@@ -100,8 +100,9 @@ int32_t homemy_cheapest_way(const Rules* rules, const uint8_t* room, const int32
   const auto may_turn = [&](int32_t n, int32_t cell, int32_t by) {
     if (sill && sill[n * plane + cell] & (by > 0 ? 1 : 2)) return false;
     if (!swing || !beside[cell]) return true;
+    const int32_t least = std::min<int32_t>(swing[n * plane + cell], r.swing_least);     // what is nearer already it may turn away from
     for (int32_t k = 1; k <= r.swing_turns; ++k)
-      if (swing[(n + by * k + r.turns) % r.turns * plane + cell] < r.swing_least) return false;
+      if (swing[(n + by * k + r.turns) % r.turns * plane + cell] < least) return false;
     return true;
   };
   std::vector<std::vector<int32_t>> waiting;        // poses by what a way through them costs at least

@@ -1,22 +1,8 @@
 {
- "warum": "Versuch für den Bau, noch einmal: Lenkrollen mit 50 mm und 25 mm Nachlauf statt der 30 mm des Eigentümers, in den 14 schwersten Wohnungen, mit der Software des elften Durchgangs. Der erste Vergleich war von zu langsamen Rechnern verfälscht.",
+ "warum": "Nachtrag zu Durchgang 12: w3_6 noch einmal, mit derselben Software. Im Lauf 52855503892 streifte der nachgebildete Mensch beim Kartieren von Hand dreimal die Badtür, und kein Auftrag begann.",
  "satz": "satz_a",
  "wohnungen": [
-  "w1_2",
-  "w1_4",
-  "w1_6",
-  "w2_2",
-  "w2_4",
-  "w3_4",
-  "w3_6",
-  "w4_3",
-  "w4_4",
-  "w5_4",
-  "w5_5",
-  "w6_3",
-  "w6_4",
-  "w6_6"
+  "w3_6"
  ],
- "arten": "haengend,tragend",
- "startwerte": "casters_mm:=50,25"
+ "arten": "haengend,tragend"
 }

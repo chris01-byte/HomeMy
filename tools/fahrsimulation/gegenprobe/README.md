@@ -56,34 +56,58 @@ Gut genug ist die Software, wenn
 Fahrten, bei denen der Prüfrechner nicht mitkam (mehr als 10 verspätete Daten je Minute), zählen nicht und werden wiederholt; eine Berührung
 zählt immer. Aufträge in den Raum, in dem er schon am Ziel steht, zählen nicht.
 Seit dem 30.12.2026 verlässt eine Wohnung einen Rechner, der dafür bekannt ist, sofort und fährt nach allen anderen auf dem, der dann kommt
-(`<Wohnung>-again` im Ablauf `homes-from-others.yml`).
+(`<Wohnung>-again` im Ablauf `homes-from-others.yml`). Seit dem Abend desselben Tages gehört auch der Platinum 8573C dazu: Dort fehlten dem L2 in
+7 von 10 Wohnungen mehr als fünfzigmal die Daten, auf den schnellen Rechnern in 1 von 71 (Durchgänge 8 bis 11).
 
 Seit dem 30.12.2026 verlangt der Gutachter die 3 cm auch über und unter den Armen. Vorher durfte ein Arm mit 9 mm Luft über einen Wäschekorb schwenken. In
 den neun Durchgängen davor ändert das zusammen zwei Urteile, beide in w4_4.
 
+Zum Einrichten hat der nachgebildete Mensch seit dem 31.12.2026 fünf statt drei Versuche. Er steuert von Hand, und von Hand ist der Kollisionsschutz auf Wunsch
+des Projektinhabers aus. In w3_6 streift er auf dem Weg ins Bad etwa bei jedem dritten Versuch die Tür. Im Durchgang 12 (867fb86b) geschah das dreimal
+hintereinander, und die Wohnung fiel aus, bevor ein Auftrag begann. Sie fuhr deshalb in einem eigenen Lauf noch einmal, mit derselben Software.
+
 Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der den Prüfstand auf Schönfärberei absuchen sollte. Umriss und
 Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
 Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fremden Wohnungen gelesen war.
+
+## Strich unter Satz A
+
+Am 30.12.2026 hat der Projektinhaber entschieden: keine Sonderregeln für einzelne Dinge oder Wohnungen, „das würde ja ins Endlose laufen“. Die Software
+soll allgemein taugen und dann in die Praxis. Deshalb ist Durchgang 12 (867fb86b) der letzte durch Satz A. Danach fährt Satz B einmal, mit der Software
+von vor der Gegenprobe und mit dieser. Geändert wird bis dahin nur noch, was eine Berührung verhindert oder ein klarer Fehler ist. Was zurückgestellt
+ist, steht in `docs/decisions/2026-12-30-general-rules-then-the-real-robot.md`. Der Maßstab oben bleibt, wie er war.
+
+Für den Schritt zum echten Roboter reicht dem Projektinhaber seit dem 31.12.2026 weniger: nichts berührt, und in den leichten und mittleren Wohnungen kommen mindestens
+95 von 100 möglichen Aufträgen an, wenn Durchgang 12 das bestätigt. In den schweren und extremen darf der Roboter aufgeben.
 
 ## Ergebnisse
 
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
 
-| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a | a1293d5b |
-|---|---|---|---|---|---|---|---|---|
-| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 | 90 von 90 |
-| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 | 80 von 86 |
-| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 | 51 von 84 |
-| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 | 9 von 19 |
-| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) | 230 von 279 (82) |
-| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 | 154 von 188 |
-| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 | 76 von 91 |
-| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 |
-| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 | 43 |
-| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 | 44 von 87 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a | a1293d5b | 75653640 |
+|---|---|---|---|---|---|---|---|---|---|
+| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 | 90 von 90 | 108 von 108 |
+| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 | 80 von 86 | 95 von 98 |
+| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 | 51 von 84 | 60 von 90 |
+| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 | 9 von 19 | 8 von 17 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) | 230 von 279 (82) | 271 von 313 (87) |
+| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 | 154 von 188 | 182 von 208 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 | 76 von 91 | 89 von 105 |
+| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 | 43 | 38 |
+| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 | 44 von 87 | 42 von 99 |
 
 In a1293d5b fehlt die Wohnung w5_2: Der Rechner von GitHub stand dort alle zehn Sekunden eine Sekunde lang still.
+
+**75653640, der elfte Durchgang, liegt gleichauf mit dem sechsten,** auf 2,5 km ohne Berührung: In den 22 Wohnungen, die in beiden zählen, kamen 269 von 303
+möglichen Aufträgen an, damals 266 von 304. In den 23 Wohnungen, die auch a1293d5b gefahren hat, kamen 271 von 313
+möglichen Aufträgen an, damals 230 von 293. In 18 der 313 fehlten dem L2 zehnmal oder öfter die Daten, von ihnen kam einer an; ohne sie sind es 270 von 295.
+Von den 42 Fehlschlägen sind 6 nur die Folge eines Auftrags davor. Schwer und extrem bleiben weit unter dem Ziel.
+
+**An einer Lücke zwischen Möbeln fuhr er dort zu nah heran.** In w6_6 kam ein Arm auf 1,0 cm an einen Bücherstapel. Die Türregel hatte die Lücke für eine Tür
+gehalten, und nur für Türen hat der Eigentümer weniger als 3 cm erlaubt. Jetzt ist eine Tür, was zwei Räume verbindet
+(`docs/decisions/2026-12-30-only-doors-are-doors.md`).
 
 Zwischen 19f7f5b0 und 36419c50 liegt weniger, als die Prozente sagen: Roh kamen 273 und 275 von 435 Aufträgen an. In 36419c50 fielen doppelt so
 viele heraus, weil der Prüfrechner nicht mitkam. Woran das lag und was daraus wurde: `docs/decisions/2026-12-30-a-straight-run-into-tight-gaps.md`.

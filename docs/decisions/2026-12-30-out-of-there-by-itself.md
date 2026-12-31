@@ -36,6 +36,12 @@ Three guesses were looked at in the recordings, and two of them were wrong:
 
 14. **It gives the latch of the L2 the time to open** (`_stands_for_good`, `RATHER_ON`). A clear way opens that after 2.5 s of the same command. After two times back in vain the robot had only 1.5 s of patience. Now it is 4 s while that latch is closed. And with less than 10 cm left of its way back it does not try again what has not helped: the controller calls the goal reached 15 cm before the end of a path, so it only stood there.
 
+15. **One moment of spinning wheels is no reason to give an order up** (`_tries_on`). Its casters had jammed at a threshold, it looked where it was, the door was to be measured afresh, and 8 s later the order was over with `wheels_spin`. 14 orders of six rounds ended like that. Now it stands for 4 s and tries on. At the third time at one place somebody has to help.
+
+16. **It remembers its way in for longer, and from a little beside it.** 78 times in round 11 it stood in a tight place and said that it knew no way back. Mostly its 30 cm were used up, and that is the owner's limit. But having gone back a little askew it stood 4 cm beside its former way, and then the whole way was lost; and turning by 23 degrees to and fro 20 times filled the memory of 400 steps. Now it may stand 8 cm beside it (`BESIDE_ITS_TRACK`), and the memory holds 4000. With the 30 cm it knows a way in 22 instead of 18 of those places, with 1.5 m as a trial in 54 instead of 34, and in 37 instead of 11 more than one metre of it. Whether it gets back onto that way without coming closer to anything, `_free` works out before it goes, as before.
+
+17. **It turns where the L2 lets it since that evening** (`SWING_LEAST`, `_may_turn`): until 4 cm are left, 5 cm around arms that carry, and away from what is nearer already ([the owner's decision](2026-12-30-turning-until-four-centimetres.md)). Until then the search left out every turn that had not 21 degrees more to spare beside what only the L2 sees, for its governor would not have begun it. The rear counts now, too.
+
 The limits of the owner stay: 3 cm between furniture, and 30 cm back at most on its own way. Four and ten times at one place are numbers of this session, taken from the tables below.
 
 ## Evidence
