@@ -69,7 +69,8 @@ every kind:
 
 The recorded drive once more, with the same measurements, begun at four different moments: it is never wedged there again, and 22 to 37 s after somebody
 left nothing of them counts any more. Up to 17 s of that the filter of the L2 still showed them. What hangs on a wall stays known, and so does what stands on
-legs that something hides, or beside a chair that somebody takes away.
+legs that something hides, or beside a chair that somebody takes away. In 100 invented homes 598 of 599 calculated drives arrived and nothing was touched
+(595 of 598 before), so it does not forget what is still there.
 
 **With less than 3.3 cm beside an arm there is no way.** Until the evening of 2026-12-29 the limit was 3.8 cm, because the noise of single beams
 made the motion gate stop the robot below that. Since it takes the mean of three scans and of neighbouring beams, 97 scans of 100 let it pass
