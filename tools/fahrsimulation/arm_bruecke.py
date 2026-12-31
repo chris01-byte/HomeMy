@@ -43,6 +43,7 @@ HIER = Path(__file__).resolve()
 sys.path.insert(0, str(HIER.parents[2] / "src" / "homemy_simulation"))
 from homemy_simulation.carried import ARM_OF, parse  # noqa: E402
 
+WORT = {"holen": "Greifen", "abstellen": "Abstellen", "haltung": "Fahrhaltung"}
 ARTEN = {"mug": "becher", "can": "dose", "bottle": "dose", "box": "schachtel"}      # so heißen die Dinge in der Simulation des Arms
 WEG = 1.25                      # m vor der Kante: Dort steht die Fläche, solange er vor keinem Tisch steht
 VOR_IHM = 1.20                  # m: näher zählt ein Tisch als der, vor dem er steht
@@ -193,7 +194,8 @@ class Bruecke:
         x, y, _ = self.flaeche.zum_arm(self.szene, (vorn, self.spiegel * links, hoch))
         self.setzen.publish(self.String(data=json.dumps([[ARTEN[self.ding], "ziel", round(float(x), 4), round(float(y), 4), 0.0]])))
         self.gesetzt = True
-        self.sagen(f"{ARTEN[self.ding]} steht {100 * (vorn - ab):.0f} cm hinter der Kante, {100 * float(y):+.0f} cm neben der Schulter")
+        self.sagen(f"Der Gegenstand steht {100 * (vorn - ab):.0f} cm hinter der Kante und {abs(100 * float(y)):.0f} cm {'außen' if y < 0.0 else 'innen'} neben "
+                   "der Schulter.")
         time.sleep(1.5)
 
     # ---- Meldungen -----------------------------------------------------------------------------------------------------
@@ -229,8 +231,8 @@ class Bruecke:
         kanten, plaetze = (np.array(list(liste)) for liste in self.gemessen)
         if len(kanten) and len(plaetze):
             (ab, grad, hoch), (hinten, links, rechts) = np.median(kanten, axis=0), plaetze.min(axis=0)
-            self.sagen(f"L2 misst ihm: Kante {100 * ab:.1f} cm vorn, {grad:+.1f}°, {100 * hoch:.1f} cm hoch; Platz links {100 * links:.0f}, "
-                       f"rechts {100 * rechts:.0f}, nach hinten {100 * hinten:.0f} cm")
+            self.sagen(f"Der L2 misst für den Arm: Kante {100 * ab:.1f} cm vor HomeMY, {grad:+.1f}° verdreht, {100 * hoch:.1f} cm hoch, Platz links "
+                       f"{100 * links:.0f} cm, rechts {100 * rechts:.0f} cm, nach hinten {100 * hinten:.0f} cm.")
 
     def kante_weiter(self, m):
         m.header.stamp = self.in_seiner_zeit(m.header.stamp)
@@ -319,7 +321,7 @@ class Bruecke:
             if e.ort.header.frame_id:
                 e.ort.point.y *= self.spiegel
                 e.ort.header.stamp = self.fahrt.get_clock().now().to_msg()
-            self.sagen(f"{name} nach {time.monotonic() - beginn:.0f} s: {e.grund}. {e.text}")
+            self.sagen(f"{WORT[name]} nach {time.monotonic() - beginn:.0f} s{'' if e.gelungen else f' misslungen ({e.grund})'}: {e.text}")
             {GoalStatus.STATUS_SUCCEEDED: ziel.succeed, GoalStatus.STATUS_CANCELED: ziel.canceled}.get(antwort.status, ziel.abort)()
             return antwort.result
         finally:

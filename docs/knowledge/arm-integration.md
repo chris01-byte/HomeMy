@@ -43,6 +43,16 @@ Owner's decision of 2026-12-24: the arm holds its pose or goes down slowly; it m
 
 On hardware so far: one RS02 and one RS00 on a bench.
 
+## Both programs together (Simulation, 2026-12-31)
+
+`fahrt.py --arm-echt` ([`tools/fahrsimulation`](../../tools/fahrsimulation/README.md)) lets the arm's real programs work in an order of HomeMY, each side in its own simulation. `arm_bruecke.py` passes on what they tell each other on the robot: orders, feedback and results, the edge and the room that the L2 really measures, joints and state. Nothing in the contract had to change.
+
+- **Fetched and put down again at the same table:** HomeMY drove up by the L2's edge, the arm looked around, took the cup and weighed it, HomeMY went back, the arm took the driving pose, HomeMY came again to 41 cm, and the arm put the cup down. Nothing was touched.
+- **One whole order**, from the kitchen table through two doors to the desk: 11.1 m in 945 s, nothing touched. For that the planning of the arm had four times its usual limits, in the test only (next point). Fetching took 270 s, putting down 295 s, most of it looking around and planning.
+- **The planning of the arm gives up by the wall clock** (5 s for each path). Beside HomeMY's software it plans five to ten times as slowly as alone, even while HomeMY only stands there. Then plans run out of time, each of them costs one of ten looks, and the arm reports `zugestellt` in front of a table with nothing else on it: twice on GitHub, after 739 and 844 s. Alone it takes the same cup from the same place in 136 to 162 s. With four times the limits, in the test only, it took it in 270 s. On the robot both share one computer as well. The arm session knows (2026-12-31).
+- **Little room beside the arm costs time.** With 62 cm to the outer side instead of 80 the same grasp took 300 s, alone.
+- **The arm asks for the edge for 6 s and needs five measurements begun after its question.** In front of a table the L2 delivers about two in a second, 1.0 to 1.5 s old. On an overloaded computer that was too few a few times, and the order tried again by itself.
+
 ## Body model used by the arm planning
 
 HomeMy's body model for the arm planning is [`hardware/arm-body-model/homemy.yaml`](../../hardware/arm-body-model/homemy.yaml), in format 1 of the arm repository (its `contracts/koerpermodell.md`). It holds the base, the narrowed bell in 1 cm bands, the tower, the top deck, the OAK, the L2 on its 20° wedge and both arms hanging in rest. The arm planning reads it through the parameter `koerpermodell` of its node `pruefszene` or the variable `ROBOTERARM_KOERPER` (arm milestone A9, in the arm's `main` since `888c735`). Sources and checks: [`hardware/arm-body-model/README.md`](../../hardware/arm-body-model/README.md).
