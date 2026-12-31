@@ -1882,6 +1882,19 @@ class WayBack:
         self.stuck_at = self.waits = self.wedged_since = None
         self.stood = self.wedged = False
 
+    def begins(self, now: float) -> bool:
+        """Is this the first question of a new drive? Before anything else is asked: how long it has stood before that does not count (``stands``).
+
+        After an emergency stop somebody had rolled it back beside the handle of an open door. It had stood there for 35 s, so with the first answer
+        it took the last way out instead of the usual one, into the corner between handle and leaf. On its way back out of there an arm touched the
+        handle (whole software, GitHub, 2026-12-31)."""
+
+        new = self.asked_at is None or now - self.asked_at > 3.0
+        if new:
+            self.asked_since, self.tries = now, []
+        self.asked_at = now
+        return new
+
     def drive(self, now: float, x: float, y: float, yaw: float) -> None:
         """Position from the odometry, as often as it comes."""
 
@@ -1945,9 +1958,7 @@ class WayBack:
         self.why = ""
         if self.in_vain and self.stuck_at is None and self._moved(now, 1.5):
             self.in_vain = 0
-        if self.asked_at is None or now - self.asked_at > 3.0:
-            self.asked_since, self.tries = now, []      # a new drive
-        self.asked_at = now
+        self.begins(now)
         if held:
             self.asked_since = self.rolls_since = now
         if spot is not None:
@@ -2003,7 +2014,9 @@ class WayBack:
             # (home w6_3, whole software, GitHub, 2026-12-30).
             least = RATHER_ON if self.in_vain else self.limits.back_least
             short, self.straight = len(way := self._way(spot)) < 2 or self._length(way) < least, False
-            first = None if short or spinning or spot.between_the_posts or self.in_vain % 2 else self._takes_back(spot, free)
+            # Between posts as well. In front of the leaf it had turned by 22 degrees on the spot, went back so askew, and came round onto its way beside
+            # the handle, which only the L2 sees (whole software, GitHub, 2026-12-31).
+            first = None if short or spinning or self.in_vain % 2 else self._takes_back(spot, free)
             if not (short or (goes := first is not None or self._free(way, spot, free))):
                 way = self._straight(way, spot)
                 self.straight = goes = self._length(way) >= least and self._free(way, spot, free)

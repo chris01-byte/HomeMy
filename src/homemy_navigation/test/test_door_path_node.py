@@ -583,8 +583,10 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     assert back.header.frame_id == "odom" and back.poses[0].pose.position.x == pytest.approx(1.65 - 5.0, abs=0.01)
     assert back.poses[-1].pose.position.x == pytest.approx(1.65 - 5.0 - 0.45, abs=0.03)
     assert all(abs(p.pose.orientation.z) < 0.01 and abs(p.pose.position.y - y) < 0.01 for p in back.poses)
-    went = [at(x)[1] for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
-    assert went == ["Back"] * 4 + ["Door"]
+    went = [at(x) for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
+    assert [controller for _, controller in went] == ["Back"] * 4 + ["Door"]
+    # Then it stands. The wheels still roll, and a turn that has room where this answer began may have none a few centimetres further back.
+    assert all(math.dist((p.pose.position.x, p.pose.position.y), (1.40 - 5.0, y)) < 0.005 for p in went[-1][0].poses)
     node._tell()
     assert len(word) == 1
     path, _ = at(1.40)
@@ -1252,7 +1254,11 @@ def test_a_way_out_that_only_turns_is_driven_as_well(node, monkeypatch):
         assert node.plan == "keep" and math.atan2(b.y - a.y, b.x - a.x) == pytest.approx(1.1, abs=0.02) and math.dist((a.x, a.y), (b.x, b.y)) > 0.25
 
 
-def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch):
+@pytest.mark.parametrize("before, blind", [(0, False), (30, False), (30, True)])
+def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch, before, blind):
+    """before: so many seconds it had stood there when it got its order, blind: and at first it sees nothing. That does not count. After an emergency
+    stop it had stood beside the handle of a door for 35 s, and took this way out at once, not the usual one (whole software, GitHub, 2026-12-31)."""
+
     clock, y = [100.0], DOOR_Y + OFF
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid(0.35)
@@ -1261,9 +1267,16 @@ def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, m
     stand(node, 1.80, y)
     back = planned()                                                        # it is sent back, and has no room to turn there
     back.poses = back.poses[36:0:-1]
+    if before:
+        for _ in range(3):
+            node.scan = scan(node, 1.80, y, 0.345)
+            node._on_odom(message)
+            ask(node, back)
+            clock[0] += 1.0
+        clock[0] += before
     left_at = None
     for second in range(20):
-        node.scan = scan(node, 1.80, y, 0.345)
+        node.scan = None if blind and second < 2 else scan(node, 1.80, y, 0.345)
         node._on_odom(message)
         node.doors and monkeypatch.setattr(node.doors, "result", stuck(node.doors))
         ask(node, back)

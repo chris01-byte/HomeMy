@@ -1147,6 +1147,24 @@ def test_stuck_in_a_door_it_goes_back_the_way_it_came():
     assert robot.stands() is None                                       # further back it never goes
 
 
+@pytest.mark.parametrize("ends", [-0.25, 0.25, 0.45])
+def test_in_a_door_too_it_first_takes_back_the_turn_that_it_has_just_made(ends):
+    """30 cm behind the posts it had turned by 22 degrees on the spot, beside the open leaf. It went back so askew, came round onto its way beside the
+    handle, and an arm touched that (whole software, GitHub, 2026-12-31). ends: so far behind the front of the wall it has turned, m."""
+
+    robot = Drive(ends - 0.8, bend=0.0).comes()
+    for _ in range(4):
+        assert robot.second(0.0, -0.1) is None
+    assert robot.stands() is not None and robot.way.turn_to == pytest.approx(THERE.yaw, abs=0.02)
+    there = robot.true.copy()
+    while robot.way.turn_to is not None:
+        robot.second(0.0, 0.1)
+    assert robot.way.going and abs(robot.true[2]) < 0.15 and math.dist(robot.true[:2], there[:2]) < 0.001
+    while robot.way.going:
+        robot.second(-0.05)
+    assert 0.20 < there[0] - robot.true[0] <= 0.31 and abs(robot.true[1]) < 0.05
+
+
 def test_the_way_back_is_the_one_the_lidar_has_seen_not_the_one_the_wheels_remember():
     """A caster at the threshold turns the robot by 9 degrees without the wheels noticing; then they turn it by 15 degrees
     that never happen. In the simulation the robot went back 25 degrees askew, with one arm against the post."""

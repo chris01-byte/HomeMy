@@ -676,8 +676,8 @@ class DoorPathNode(Node):
         """(path, the doors on it). Raises when something is missing."""
 
         frame = original.header.frame_id
-        if self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > 3.0:
-            self.wheels.reset()                         # a new drive
+        if self.way_back.begins(self._seconds()):       # a new drive
+            self.wheels.reset()
             self.spun_at, self.spun_there = None, []
             if self.doors is not None:
                 self.doors.left_from, self.doors.spun = [], []
@@ -721,6 +721,7 @@ class DoorPathNode(Node):
             # Beside a chest, 4 cm on each side, the L2 let it neither turn nor steer, and the door rule waited for the L2 to look at the next door. It
             # had gone back 8 cm, and stood there for good, for this order and the next two (home w5_4, whole software, GitHub, 2026-12-30).
             self.doors.wedged = True
+        went = self.way_back.going
         back = None if out is not None else self._go_back(original, robot, for_good or barred)
         if out is None and back is None and for_good and barred and not in_vain:       # perhaps the L2 bars only the turn that it was told
             out = self.doors.way_out_of_here(robot)
@@ -731,8 +732,12 @@ class DoorPathNode(Node):
             result = self.doors.leave_here(out, robot, leads_out)
             self.get_logger().info(f"Neither on nor back: first {float(np.hypot(*np.diff(out.way[:, :2], axis=0).T).sum()):.1f} m to a place where it can "
                                    f"turn round, with {100 * self.doors.way_room(robot):.1f} cm beside it.")
+        elif back is None and went:
+            # It has gone back, and still rolls. Where it was when this answer began it had room to turn. It did that 5 cm further back, and there an arm
+            # touched the handle of a door (whole software, GitHub, 2026-12-31). So first it stands, and the next answer looks from there.
+            back = standing(robot, original)
         elif back is None and self.doors.last is None:
-            result = self.doors.result(robot, points, more)             # it has gone back: anew from here
+            result = self.doors.result(robot, points, more)
         elif back is None and self.doors.run_up and not self.way_back.soon(self._seconds()):
             self.no_run_up, self.doors.came = self._seconds() + 10.0, None        # it may not go back there: the best way from where it stands
             result = self.doors.result(robot, points, more)
