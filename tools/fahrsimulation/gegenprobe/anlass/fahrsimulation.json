@@ -1,11 +1,10 @@
 {
- "warum": "Nachtrag zu Durchgang 12: vier Wohnungen noch einmal, mit derselben Software. Dort kam der Prüfrechner nicht mit (11 bis 74 verspätete Daten je Minute), w3_3 und w2_4 landeten auch im zweiten Anlauf auf einem zu langsamen. So eine Fahrt wird nach dem Maßstab wiederholt.",
+ "warum": "Probe vor Satz B: Läuft die Software von vor der Gegenprobe im heutigen Prüfstand? Zwei bekannte Wohnungen aus Satz A, eine leichte und eine mittlere.",
  "satz": "satz_a",
  "wohnungen": [
-  "w2_4",
-  "w3_3",
-  "w3_4",
-  "w5_4"
+  "w1_1",
+  "w4_3"
  ],
- "arten": "haengend,tragend"
+ "arten": "haengend,tragend",
+ "software": "6c8a1f89804f8eda6f5ffa56e7badd68fb11c58c"
 }

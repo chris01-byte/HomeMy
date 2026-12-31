@@ -57,7 +57,12 @@ Fahrten, bei denen der Prüfrechner nicht mitkam (mehr als 10 verspätete Daten 
 zählt immer. Aufträge in den Raum, in dem er schon am Ziel steht, zählen nicht.
 Seit dem 30.12.2026 verlässt eine Wohnung einen Rechner, der dafür bekannt ist, sofort und fährt nach allen anderen auf dem, der dann kommt
 (`<Wohnung>-again` im Ablauf `homes-from-others.yml`). Seit dem Abend desselben Tages gehört auch der Platinum 8573C dazu: Dort fehlten dem L2 in
-7 von 10 Wohnungen mehr als fünfzigmal die Daten, auf den schnellen Rechnern in 1 von 71 (Durchgänge 8 bis 11).
+7 von 10 Wohnungen mehr als fünfzigmal die Daten, auf den schnellen Rechnern in 1 von 71 (Durchgänge 8 bis 11). Seit dem 31.12.2026 gibt es einen dritten
+Anlauf (`<Wohnung>-last`): Von den acht Wohnungen, die im Durchgang 12 warten mussten, landeten zwei auch im zweiten auf so einem Rechner. Erst im dritten fährt
+eine Wohnung auf jedem.
+
+**Eine frühere Software im heutigen Prüfstand** fährt mit `"software": "<Commit>"` im Anlass (`fruehere_software.sh`). Sie ersetzt alles unter `src/` bis auf die
+Simulation. So fährt Satz B einmal mit der Software von vor der Gegenprobe und einmal mit der heutigen, in denselben Wohnungen und mit demselben Maß.
 
 Seit dem 30.12.2026 verlangt der Gutachter die 3 cm auch über und unter den Armen. Vorher durfte ein Arm mit 9 mm Luft über einen Wäschekorb schwenken. In
 den neun Durchgängen davor ändert das zusammen zwei Urteile, beide in w4_4.

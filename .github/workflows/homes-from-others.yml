@@ -6,7 +6,11 @@ name: Homes from others
 # anlass/fahrsimulation.json. Only a report: gegenprobe/auswerten.py judges it.
 #
 # Some of the computers of GitHub are too slow for the whole software at once. What happens there does not count, touches aside. So a home that
-# lands on one of those is left at once, and driven afterwards, when all others are done, on whichever computer comes then.
+# lands on one of those is left at once, and driven afterwards, when all others are done. If it lands on one again, it waits once more, and then
+# drives on whichever computer comes. With two turns only, two of the eight homes that had
+# to wait landed on such a computer again (round 12, 2026-12-31).
+#
+# For a comparison the software of the robot can come from an earlier commit ("software"). The test rig stays that of today.
 on:
   workflow_dispatch:
   push:
@@ -29,7 +33,8 @@ jobs:
         run: |
           cd tools/fahrsimulation/gegenprobe
           # {"satz": "satz_a", "wohnungen": ["w1_1", ...] or [] for all of them, "arten": "haengend,tragend",
-          #  "startwerte": "name:=value,..."}, the last one only for trials: arguments of the launch file
+          #  "startwerte": "name:=value,...", "software": "commit"}, the last two only for trials and comparisons: arguments of the launch file,
+          #  and the state from which the software of the robot comes
           reason="anlass/${GITHUB_REF_NAME##*/}.json"
           # A merge brings the reasons of other branches along. They drive there: on 2026-12-29 18 homes drove twice for that, and others waited.
           if [ ! -f "$reason" ] || { [ "$GITHUB_EVENT_NAME" = push ] && git fetch -q --depth=1 origin "$BEFORE" \
@@ -42,7 +47,8 @@ jobs:
           [ -d "$set" ] || tar -xJf "$set.tar.xz"
           homes=$(jq -c --arg set "$set" --arg all "$(ls "$set" | sed 's/\.json$//' | tr '\n' ' ')" \
             '. as $r | (if (.wohnungen | length) > 0 then .wohnungen else ($all | split(" ") | map(select(. != ""))) end)
-             | map({home: ., set: $set, kinds: ($r.arten // "haengend,tragend"), values: ($r.startwerte // "")})' "$reason")
+             | map({home: ., set: $set, kinds: ($r.arten // "haengend,tragend"), values: ($r.startwerte // ""), software: ($r.software // ""),
+                    turn: "1"})' "$reason")
           echo "homes=$homes" >> "$GITHUB_OUTPUT"
 
   home:
@@ -64,7 +70,8 @@ jobs:
       SET: ${{ matrix.drive.set }}
       KINDS: ${{ matrix.drive.kinds }}
       VALUES: ${{ matrix.drive.values }}
-      SECOND: ${{ matrix.drive.second }}
+      SOFTWARE: ${{ matrix.drive.software }}
+      TURN: ${{ matrix.drive.turn }}
     steps: &drive_through_it
       - name: Is this computer fast enough?
         id: computer
@@ -74,16 +81,19 @@ jobs:
           # on EPYC 9V45, EPYC 9V74, and Xeon 6975P-C in 1 of 69 (rounds 8 to 11).
           lscpu | grep -E "Model name|^CPU\(s\)"
           fast=yes
-          if [ "$SECOND" != yes ] && lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then fast=no; mkdir slow; touch "slow/$HOME_NAME"; fi
+          if [ "$TURN" != last ] && lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then fast=no; mkdir slow; touch "slow/$TURN-$HOME_NAME"; fi
           echo "fast=$fast" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: ${{ steps.computer.outputs.fast == 'no' }}
         with:
-          name: slow-${{ matrix.drive.home }}
+          name: slow-${{ matrix.drive.turn }}-${{ matrix.drive.home }}
           path: slow
           retention-days: 1
       - uses: actions/checkout@v4
         if: ${{ steps.computer.outputs.fast == 'yes' }}
+      - name: Take the software of the robot from an earlier commit
+        if: ${{ steps.computer.outputs.fast == 'yes' && matrix.drive.software != '' }}
+        run: tools/fahrsimulation/gegenprobe/fruehere_software.sh "$SOFTWARE"
       - name: Install dependencies
         if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
@@ -131,19 +141,21 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       homes: ${{ steps.read.outputs.homes }}
-    steps:
+    env:
+      HOMES: ${{ needs.list.outputs.homes }}
+      NEXT: "2"
+    steps: &those_that_were_slow
       - uses: actions/download-artifact@v4
         with:
           pattern: slow-*
           path: slow
           merge-multiple: true
       - id: read
-        env:
-          HOMES: ${{ needs.list.outputs.homes }}
         run: |
+          # In the second turn the notes of the first are there as well, but HOMES holds only those that drove in it.
           mkdir -p slow
-          homes=$(jq -c --arg slow "$(ls slow)" \
-            '($slow | split("\n")) as $names | map(select(.home as $name | $names | index($name)) + {second: "yes"})' <<< "$HOMES")
+          homes=$(jq -c --arg slow "$(ls slow)" --arg next "$NEXT" \
+            '($slow | split("\n")) as $notes | map(select((.turn + "-" + .home) as $note | $notes | index($note)) + {turn: $next})' <<< "$HOMES")
           echo "homes=$homes" >> "$GITHUB_OUTPUT"
           echo "On another computer: $homes"
 
@@ -158,6 +170,32 @@ jobs:
       fail-fast: false
       matrix:
         drive: ${{ fromJSON(needs.slow.outputs.homes) }}
+    defaults: *in_bash
+    env: *this_home
+    steps: *drive_through_it
+
+  still-slow:
+    needs: [slow, again]
+    if: ${{ !cancelled() && needs.slow.result == 'success' && needs.slow.outputs.homes != '[]' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      homes: ${{ steps.read.outputs.homes }}
+    env:
+      HOMES: ${{ needs.slow.outputs.homes }}
+      NEXT: last
+    steps: *those_that_were_slow
+
+  last:
+    needs: still-slow
+    if: ${{ !cancelled() && needs.still-slow.result == 'success' && needs.still-slow.outputs.homes != '[]' }}
+    name: ${{ matrix.drive.home }}-last
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        drive: ${{ fromJSON(needs.still-slow.outputs.homes) }}
     defaults: *in_bash
     env: *this_home
     steps: *drive_through_it
