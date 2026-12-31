@@ -722,6 +722,10 @@ class DoorPathNode(Node):
             # had gone back 8 cm, and stood there for good, for this order and the next two (home w5_4, whole software, GitHub, 2026-12-30).
             self.doors.wedged = True
         went = self.way_back.going
+        if not self.doors.run_up and self.way_back.still_where_it_began(self._seconds()) and self.doors.in_a_narrow_door(robot):
+            # Halted between the posts, by an emergency stop for example, and now it gets an order. From there it comes too late for the bend round a
+            # handle behind the door: it stuck beside it four times, until the order failed (whole software, GitHub, 2026-12-31). So first a run-up.
+            self.doors.run_up = self.doors.limits.back_enough * self.doors.limits.back
         back = None if out is not None else self._go_back(original, robot, for_good or barred)
         if out is None and back is None and for_good and barred and not in_vain:       # perhaps the L2 bars only the turn that it was told
             out = self.doors.way_out_of_here(robot)
@@ -760,7 +764,7 @@ class DoorPathNode(Node):
             self.get_logger().info(f"Leaves a narrow place of {100 * self.doors.width_left:.0f} cm alone: another way leads there.")
         if back is None and self.anew_at is not None and self._seconds() >= self.anew_at:
             self.plan, self.anew_at = "anew", None
-        if back is None and self.way_back.stands_by:
+        if back is None and (self.way_back.stands_by or self.doors.run_up and self.way_back.soon(self._seconds())):
             back = standing(robot, original)
         if back is None and leads_out and not (self.doors.way is not None and self.doors.way is self.doors.outwards) and (
                 math.dist(planned[-1], robot[:2]) < self.beyond):

@@ -1295,6 +1295,7 @@ def test_after_going_back_it_gets_as_long_to_come_forward_as_before(most):
         robot.second(0.0)
     while robot.way.going:
         robot.second(-0.05 if most > 0.1 else -0.025)
+    assert robot.way.asked_since == pytest.approx(robot.now + 1.1)      # for one answer it stands, and that does not count
     assert all(robot.second(0.0) is None for _ in range(4))             # the latch opens, the controller starts gently
     assert all(robot.second(0.02) is None for _ in range(12))
     assert robot.stands() is not None                                   # and stuck once more it goes back once more
