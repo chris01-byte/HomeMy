@@ -19,8 +19,9 @@ gespiegelt, und die Gelenkwinkel bleiben gleich: So ist er gebaut (hardware/arm-
 
 Vier Prozessorkerne reichen nicht für beide auf einmal, und die Fahrt kann nicht langsamer laufen. Solange der Arm nichts zu tun hat, bekommen
 seine Programme deshalb nur ein Achtel der Zeit. Seine Uhr läuft dann ebenso viel langsamer, und Regler und Wächter folgen ihr (roboterarm_sim,
-Gleichtakt). Arbeitet er, steht HomeMY, und er hat Vorrang: Seine Bahnplanung hört nach der Wanduhr auf. Kam sie zu kurz, sah er zehnmal statt
-dreimal hin und fand trotzdem keinen Weg (GitHub, 31.12.2026).
+Gleichtakt). Arbeitet er, steht HomeMY. Dann gehen seine Bahnplanung und sein Auftragsprogramm allem anderen vor, sobald der L2 ihm den Tisch
+vermessen hat: Sie rechnen nach der Wanduhr, höchstens 5 s je Weg. Ohne das brauchten sie zehnmal so lange wie allein, und der Arm sah zehnmal
+statt dreimal hin und fand trotzdem keinen Weg (31.12.2026).
 """
 import argparse
 import json
@@ -32,6 +33,7 @@ import sys
 import threading
 import time
 import traceback
+from collections import deque
 from functools import partial
 from pathlib import Path
 
@@ -45,7 +47,9 @@ ARTEN = {"mug": "becher", "can": "dose", "bottle": "dose", "box": "schachtel"}  
 WEG = 1.25                      # m vor der Kante: Dort steht die Fläche, solange er vor keinem Tisch steht
 VOR_IHM = 1.20                  # m: näher zählt ein Tisch als der, vor dem er steht
 SCHIEF, DANEBEN = math.radians(20.0), 0.8
-NACHRANG, VORRANG = 10, -5      # der Arm ohne Auftrag und mit einem, die Fahrt hat 0
+NACHRANG, MISST, ARBEITET = 10, 0, -2                   # Rang des Arms ohne Auftrag, solange der L2 für ihn misst, und danach. Die Fahrt: 0 bis -10
+KAMERA = b"roboterarm_nachmessen/tiefe_attrappe"
+DABEI = {b"moveit_ros_move_group/move_group": -20, b"roboterarm_auftrag/arm": -20, KAMERA: 5}          # sie zeichnet ununterbrochen, so viel braucht niemand
 RECHNET, RUHT = 0.03, 0.21      # s: ohne Auftrag im Wechsel. Der Wächter verträgt 0,5 s ohne Sollwert, und wer länger schwiege, gälte in ROS als fort
 GEBREMST = (b"roboterarm_mujoco/welt_mujoco", b"roboterarm_sim/attrappe", b"roboterarm_nachmessen/tiefe_attrappe", b"roboterarm_auftrag/arm",
             b"moveit_ros_move_group/move_group", b"robot_state_publisher/robot_state_publisher")        # ohne Frist nach der Wanduhr
@@ -112,7 +116,8 @@ class Bruecke:
         self.tische, self.szene = welt["tische"], kuenstlich.World().scene
         self.dort = [self.szene.table_front_x + self.szene.foot[0], self.szene.table_top_z - self.szene.floor_z]       # Kante und Höhe am Anfang
         self.lage, self.umgebung, self.gesetzt, self.laeuft, self.winkel, self.wach = None, [0.0, 0.0], False, 0, None, True
-        self.schloss = threading.Lock()
+        self.schloss, self.gemessen, self.misst = threading.Lock(), ([], []), True
+        self.uhren = deque([(0.0, 0.0)], maxlen=400)                                            # (Wanduhr, seine), 20 s lang
         gehalten = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
         self.zwei = rclpy.Context()                                                             # der Bereich des Arms
@@ -136,8 +141,7 @@ class Bruecke:
         # Von der Fahrsoftware zum Arm
         self.kante = self.arm.create_publisher(PoseWithCovarianceStamped, "flaeche/kante", 5)
         self.platz = self.arm.create_publisher(PolygonStamped, "flaeche/platz", 5)
-        self.fahrt.create_subscription(PoseWithCovarianceStamped, "/l2/table_edge", self.kante_weiter, 5)
-        self.fahrt.create_subscription(PolygonStamped, "/l2/table_space", self.platz_weiter, 5)
+        self.abos, self.themen = [], ((PoseWithCovarianceStamped, "/l2/table_edge", self.kante_weiter), (PolygonStamped, "/l2/table_space", self.platz_weiter))
         self.versetzen = self.arm.create_publisher(String, "sim/umgebung", gehalten)
         self.setzen = self.arm.create_publisher(String, "sim/gegenstaende_setzen", gehalten)
         self.fahrt.create_subscription(String, "/homemy/sim/state_json", self.lage_merken, 10)
@@ -161,9 +165,11 @@ class Bruecke:
         zuletzt = None
         while True:
             time.sleep(0.05)
+            self.uhren.append((time.time(), self.arm.get_clock().now().nanoseconds * 1e-9))
             if self.lage is None:
                 continue
             davor = vor_welchem_tisch(self.tische, *self.lage)
+            self.zuhoeren(davor is not None and self.misst)
             ziel = [davor[1] - self.dort[0], davor[2] - self.dort[1]] if davor else [WEG - self.dort[0], self.umgebung[1]]
             schritt = 0.025 if min(ziel[0], self.umgebung[0]) + self.dort[0] > 0.70 else 0.010
             self.umgebung = [a + max(-schritt, min(schritt, z - a)) for a, z in zip(self.umgebung, ziel)]
@@ -201,20 +207,44 @@ class Bruecke:
                 self.gelenke.publish(m)
 
     def in_seiner_zeit(self, stempel):
-        """Ebenso alt nach der Uhr des Arms. Sie läuft nie schneller als die Wanduhr, also hält er keine Messung für neuer, als sie ist."""
+        """Was seine Uhr zeigte, als der L2 maß. Sie läuft langsamer, und wie viel, wechselt. Der Arm nimmt nur Messungen, die nach seiner Frage
+        begannen: Um ihr Alter nach der Wanduhr zurückgerechnet, schienen sie ihm zu alt."""
         from rclpy.time import Time
 
-        return (self.arm.get_clock().now() - (self.fahrt.get_clock().now() - Time.from_msg(stempel))).to_msg()
+        wand, seine = zip(*list(self.uhren))
+        return Time(seconds=float(np.interp(stempel.sec + stempel.nanosec * 1e-9, wand, seine))).to_msg()
+
+    def zuhoeren(self, an):
+        """Der L2 misst Kante und Platz nur, solange jemand zuhört, und das kostet einen halben Prozessorkern. Am Roboter hört der Arm nur zu, während
+        er fragt. Hier geht es los, sobald HomeMY vor dem Tisch ist, denn auf einem vollen Rechner braucht der L2 für die erste Kante zu lange."""
+        if an and not self.abos:
+            self.abos = [self.fahrt.create_subscription(typ, thema, weiter, 5) for typ, thema, weiter in self.themen]
+        elif not an:
+            abos, self.abos = self.abos, []
+            for abo in abos:
+                self.fahrt.destroy_subscription(abo)
+
+    def vermessen(self):
+        """Womit der Arm jetzt plant: Er nimmt von der Kante die Mitte und auf jeder Seite den engsten Platz (Arm-Repo, contracts/flaeche.md)."""
+        kanten, plaetze = (np.array(list(liste)) for liste in self.gemessen)
+        if len(kanten) and len(plaetze):
+            (ab, grad, hoch), (hinten, links, rechts) = np.median(kanten, axis=0), plaetze.min(axis=0)
+            self.sagen(f"L2 misst ihm: Kante {100 * ab:.1f} cm vorn, {grad:+.1f}°, {100 * hoch:.1f} cm hoch; Platz links {100 * links:.0f}, "
+                       f"rechts {100 * rechts:.0f}, nach hinten {100 * hinten:.0f} cm")
 
     def kante_weiter(self, m):
         m.header.stamp = self.in_seiner_zeit(m.header.stamp)
+        self.gemessen[0].append((m.pose.pose.position.x, math.degrees(2.0 * math.atan2(m.pose.pose.orientation.z, m.pose.pose.orientation.w)),
+                                 m.pose.pose.position.z))
         m.pose.pose.position.y *= self.spiegel
         m.pose.pose.orientation.z *= self.spiegel
         self.kante.publish(m)
 
     def platz_weiter(self, m):
         m.header.stamp = self.in_seiner_zeit(m.header.stamp)
-        for p in m.polygon.points:
+        ecken = m.polygon.points
+        self.gemessen[1].append((-min(p.x for p in ecken), min([p.y for p in ecken if p.y > 0.0], default=0.0), min([-p.y for p in ecken if p.y < 0.0], default=0.0)))
+        for p in ecken:
             p.y *= self.spiegel
         self.platz.publish(m)
 
@@ -242,10 +272,12 @@ class Bruecke:
         from action_msgs.msg import GoalStatus
         from tf2_geometry_msgs import do_transform_point
 
-        anfrage, beginn = ziel.request, time.monotonic()
+        anfrage, beginn, vorrang = ziel.request, time.monotonic(), []
         with self.schloss:
             self.laeuft += 1
-            self.reihen(VORRANG)
+            self.reihen(MISST)
+            for liste in self.gemessen:
+                liste.clear()
         try:
             if name == "holen":
                 self.gegenstand_hinstellen()
@@ -254,6 +286,8 @@ class Bruecke:
                     anfrage.ort = do_transform_point(anfrage.ort, self.umrechnung(anfrage.ort.header.frame_id))
                     anfrage.ort.header.frame_id = self.flaeche.RAHMEN
                 anfrage.ort.point.y *= self.spiegel
+            while name != "haltung" and len(self.gemessen[0]) < 3 and time.monotonic() - beginn < 10.0:
+                time.sleep(0.05)                                # er fragt nur 6 s lang, und nach der Zeitlupe müssen sich beide erst wieder finden
             k = self.klienten[name]
             if not k.wait_for_server(timeout_sec=10.0):
                 self.sagen(f"{name}: Der Arm antwortet nicht.")
@@ -262,6 +296,13 @@ class Bruecke:
 
             def weiter(m):
                 ziel.publish_feedback(m.feedback)
+                self.misst = name == "haltung" or m.feedback.schritt in ("", "messen")
+                if m.feedback.schritt not in ("", "messen", *vorrang):
+                    if not vorrang:
+                        self.reihen(ARBEITET)
+                        if name != "haltung":
+                            self.vermessen()
+                    vorrang.append(m.feedback.schritt)
 
             griff = self.warten(k.send_goal_async(anfrage, feedback_callback=weiter))
             if not griff.accepted:
@@ -284,15 +325,28 @@ class Bruecke:
         finally:
             with self.schloss:
                 self.laeuft -= 1
+                self.misst = True
                 if not self.laeuft:
                     self.reihen(NACHRANG)
 
     def reihen(self, rang):
-        """Für alle seine Programme. Vorrang darf nur root geben, sonst bleibt es, wie es ist."""
-        try:
-            os.setpriority(os.PRIO_PGRP, self.gruppe, rang)
-        except PermissionError:
-            pass
+        """Für alle seine Programme. Vorrang darf nur root geben, sonst bleibt es, wie es ist.
+
+        Außerhalb eines Containers teilt Linux die Zeit erst gleich unter die Sitzungen und beachtet den Rang nur innerhalb (sched_autogroup). Dann
+        bekämen Arm und Fahrt immer gleich viel, deshalb auch der Rang der ganzen Sitzung.
+        """
+        def versuchen(was, *womit):
+            try:
+                was(*womit)
+            except OSError:
+                pass
+
+        versuchen(os.setpriority, os.PRIO_PGRP, self.gruppe, rang)
+        versuchen(Path(f"/proc/{self.gruppe}/autogroup").write_text, str(rang))
+        for name, eigener in DABEI.items() if rang == ARBEITET else ():
+            for nummer in laufende(name):
+                for faden in Path(f"/proc/{nummer}/task").iterdir():
+                    versuchen(os.setpriority, os.PRIO_PROCESS, int(faden.name), eigener)
 
     def umrechnung(self, rahmen):
         """Am Roboter rechnet der Arm selbst um, über TF. Hier hört dafür so lange dieses Programm zu, wie es dauert."""
@@ -402,6 +456,7 @@ def main():
     try:
         b = Bruecke(json.loads(Path(wahl.welt).read_text(encoding="utf-8")), wahl.arm, wahl.arm_bereich, lauf.pid)
         b.freigeben()
+        b.reihen(NACHRANG)
         threading.Thread(target=b.bremsen, daemon=True).start()
         print("[Arm] bereit", flush=True)
         while lauf.poll() is None:
