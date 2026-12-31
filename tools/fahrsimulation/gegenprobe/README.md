@@ -90,20 +90,29 @@ Für den Schritt zum echten Roboter reicht dem Projektinhaber seit dem 31.12.202
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
 
-| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a | a1293d5b | 75653640 |
-|---|---|---|---|---|---|---|---|---|---|
-| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 | 90 von 90 | 108 von 108 |
-| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 | 80 von 86 | 95 von 98 |
-| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 | 51 von 84 | 60 von 90 |
-| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 | 9 von 19 | 8 von 17 |
-| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) | 230 von 279 (82) | 271 von 313 (87) |
-| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 | 154 von 188 | 182 von 208 |
-| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 | 76 von 91 | 89 von 105 |
-| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 | 43 | 38 |
-| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 | 44 von 87 | 42 von 99 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a | a1293d5b | 75653640 | 867fb86b |
+|---|---|---|---|---|---|---|---|---|---|---|
+| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 | 90 von 90 | 108 von 108 | 108 von 108 |
+| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 | 80 von 86 | 95 von 98 | 96 von 99 |
+| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 | 51 von 84 | 60 von 90 | 57 von 91 |
+| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 | 9 von 19 | 8 von 17 | 11 von 21 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) | 230 von 279 (82) | 271 von 313 (87) | 272 von 319 (85) |
+| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 | 154 von 188 | 182 von 208 | 178 von 210 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 | 76 von 91 | 89 von 105 | 94 von 109 |
+| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 | 43 | 38 | 43 |
+| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 | 44 von 87 | 42 von 99 | 56 von 108 |
 
 In a1293d5b fehlt die Wohnung w5_2: Der Rechner von GitHub stand dort alle zehn Sekunden eine Sekunde lang still.
+
+**867fb86b, der zwölfte und letzte Durchgang durch Satz A, reicht für den Schritt zum echten Roboter.** Auf 2,5 km hat er nichts berührt, und in den leichten und
+mittleren Wohnungen kamen 204 von 207 möglichen Aufträgen an. In den schweren und extremen blieb es wie davor, der Maßstab oben ist dort verfehlt.
+Sechs Wohnungen fuhren nach, wie es der Maßstab will: w2_4, w3_3, w3_4, w4_1 und w5_4, weil der Prüfrechner nicht mitkam, w3_6, weil das Kartieren von Hand
+misslang. Näher als 2,5 cm kam er etwas an 17 Stellen an Türen und an einer daneben, dort 2,3 cm. Die Regel „nur echte Türen sind Türen“ hält also.
+
+**Drei Versuche in den 14 schwersten Wohnungen**, je mit der Software eines Durchgangs, alle ohne Berührung. Zum Vergleich: 75653640 brachte dort 109 von 151 an.
+Bis zu 1,5 m zurück statt 30 cm (f9dedf9e): 113 von 151. 1 cm statt 3 cm neben eigenen Wegen (b554856f): 123 von 152. Lenkrollen mit 50 mm statt 30 mm (9a11a212):
+105 von 152. Übernommen ist keiner. Die 1 cm klären sich erst am echten Roboter.
 
 **75653640, der elfte Durchgang, liegt gleichauf mit dem sechsten,** auf 2,5 km ohne Berührung: In den 22 Wohnungen, die in beiden zählen, kamen 269 von 303
 möglichen Aufträgen an, damals 266 von 304. In den 23 Wohnungen, die auch a1293d5b gefahren hat, kamen 271 von 313
