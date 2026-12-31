@@ -42,6 +42,7 @@ Not selected:
 
 - **What is written here holds for 1 cm of noise**, as assumed for the L2. Step D2 of the [plan](../../hardware/l2-mount/INBETRIEBNAHME.md) measures the real one. With 1.5 and 2 cm nothing touched either, but only 2.7 cm were left beside a door handle and 2.8 beside a wall.
 - Where something passes the arm or the rear with 4 to 5 cm to spare at the closest, the robot sometimes stops half way: the filter is right to half a centimetre there, not better.
+- **After more than 5 min of standing the 4 cm do not hold for what an arm hides,** for by then it is forgotten. In one of twelve sealed homes the arm came to 1.7 cm beside a bag on a hook that way (2026-12-31). It does not touch: a hanging arm swings out by 2.8 cm at most, and the robot stands at least 3 cm beside things ([put off](2026-12-31-l2-frozen-until-the-sensor.md)).
 - What the L2 has never seen it cannot keep away from. Switched on right beside a thin post, it knows nothing of it until it has moved.
 - 3 degrees per second are 1 cm/s at the wheels. Whether the real motors turn them so slowly without a jerk shows only on the robot. Otherwise raise `SLOWEST_TURN`.
 - The planner of the driving session allows a turn only where 21 degrees more than wanted are free with 3.2 cm to spare. It has the new numbers.

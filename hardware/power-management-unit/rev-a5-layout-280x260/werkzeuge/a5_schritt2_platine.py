@@ -26,6 +26,29 @@ KP, KN, CP, CN, CS, IS = 'DRIVE_KELVIN_P', 'DRIVE_KELVIN_N', 'DRIVE_CSP_F', 'DRI
 GD, G, RC, PU, BST, VS = 'DRIVE_GATE_DRIVE', 'Q601_G', 'DRIVE_GATE_RC', 'DRIVE_PU', 'DRIVE_BST', 'DRIVE_VS'
 
 
+def werte():
+    for ref, value, mpn, url, _ in S5.WERTE:
+        f = P.fp(ref)
+        f.SetValue(value)
+        f.SetField('MPN', mpn)
+        f.SetField('Datasheet', url)
+
+
+def kuehlung():
+    """U3 trägt seit A5-07 dauernd bis 4,8 A und gibt dann 1,2 W ab. 16 statt 6 Bohrungen führen die Wärme aus seiner Kühlfläche auf In2; die
+    Meldeleitung, die dort die dritte Reihe versperrte, macht einen Bogen darum."""
+    F = 'PC_EFUSE_FAULT_N'
+    weg(F, 'In2', (34.119, 176.704), (42.651, 176.704))
+    weg(F, 'In2', (42.651, 176.704), (43.464, 177.518))
+    bahn(F, 'In2', [(34.119, 176.704), (36.604, 176.704), (37.85, 177.95), (43.032, 177.95), (43.464, 177.518)])
+    for x, y in ((39.0, 174.95), (40.0, 174.95), (41.0, 174.95), (39.0, 175.9), (40.0, 176.0), (41.0, 175.9)):
+        wegvia('BATT_N', x, y)
+    neu = [via('BATT_N', 38.95 + 0.7 * i, 174.95 + 0.7 * k, gruppe=False) for i in range(4) for k in range(4)]
+    for v in neu:
+        v.SetBackPluggingMode(pcbnew.PLUGGING_MODE_PLUGGED)      # wie bei A4: von hinten verschlossen, damit kein Lot abfließt
+    gruppe(EFUSE_EP, neu)
+
+
 def leistung():
     for ref in ('J7', 'J8'):
         padnetz(ref, 1, ZW)

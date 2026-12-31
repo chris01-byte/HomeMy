@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "homemy_pmu_builder") (uuid b1479d06-bf48-57a0-93b4-20b5002f34bc) (paper "A2")
-(title_block (title "PMU A / Power tree") (date "2026-12-27") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
+(title_block (title "PMU A / Power tree") (date "2026-12-31") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Review before ordering; see release.json"))
 (lib_symbols )
 (text "REVISION A - ENGINEERING PROTOTYPE" (at 25.000 20.000 0) (effects (font (size 3 3)) (justify left)) (uuid 9e9ab0a4-c1d5-56d1-b1f1-12fe7805158e))
 (text "BATT_FUSED_P -> RSH1 -> BATT_SENSED_P -> main back-to-back banks -> SYS_BUS_P" (at 25.000 30.000 0) (effects (font (size 1.3 1.3)) (justify left)) (uuid 04ea7f27-08ec-52bd-95d1-5fa34b9c57f1))

@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "homemy_pmu_builder") (uuid 6b8dba03-376c-52c4-a31b-a462ce72ddd1) (paper "A2")
-(title_block (title "HomeMy PMU Rev A4 – Ergänzungen Leistungsteil") (date "2026-12-27") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Entwurf, nicht freigegeben; siehe release-status.json"))
+(title_block (title "HomeMy PMU Rev A4 – Ergänzungen Leistungsteil") (date "2026-12-31") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Entwurf, nicht freigegeben; siehe release-status.json"))
 (lib_symbols (symbol "PMU_RevA:C501" (pin_names (offset 0.8) hide) (in_bom yes) (on_board yes)
 (property "Reference" "C501" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "220uF100V20% low-ESR, hand-solder after T2" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))

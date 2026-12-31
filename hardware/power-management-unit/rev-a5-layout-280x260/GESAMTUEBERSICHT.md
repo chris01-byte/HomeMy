@@ -32,7 +32,7 @@ Grundsatz (festgelegt 2026-12-06): **Software schaltet zuerst, Hardware ist die 
 | Bauteile | 579 Schaltplansymbole, darunter 49 Messpunkte und 10 Netzbrücken; 488 SMD-Teile vom Werk, 19 von Hand, 6 eingepresst, 7 unbestückt | `manufacturing/README.md` |
 | Steuerung | ESP32-S3-WROOM-1-N8 (U10), WLAN und Bluetooth aus | CTRL-001, Entscheidung 2026-12-18 |
 | Kommunikation | klassisches CAN, 1 Mbit/s, lineares Rückgrat, 12 RobStride-Gelenke + PMU | COM-001, COM-002 |
-| PCB-Stand | SHA-256 `cd1a3af27a23c3551c8bc8f2a9ddb903db6e9a16decf5bf2cf39f627a7fd8993`, KiCad 10.0.9 | `release-status.json` |
+| PCB-Stand | SHA-256 `ba19af5896c03cff4fdd8e0d45fdc7a1bdaf66b9b4c5467563e9b95038b64b6a`, KiCad 10.0.9 | `release-status.json` |
 
 ## 3. Energiepfad (Blockbild)
 
@@ -123,7 +123,7 @@ Firmware-Werte sind Startwerte und einstellbar, Hardware-Werte sind fest. Fenste
 | 102–134 A (gesamt) | Mikrosekunden | Hauptschalter, Kurzschluss | alles aus |
 | 60 A Nennwert | Sekunden bis Minuten | Sicherung im Akku | Kennlinie offen |
 | 150 A | mindestens 1 s angenommen | BMS | Annahme A21 |
-| 3,1–3,6 A / 1,8–2,1 A | 0,15–0,24 s | Sicherungen `U3` PC / `U4` 5 V | Zweig aus bis zum nächsten Einschalten |
+| 5,4–6,2 A / 1,8–2,1 A | 0,15–0,24 s | Sicherungen `U3` PC / `U4` 5 V | Zweig aus bis zum nächsten Einschalten |
 
 Zwischen rund 13 A und 50 A schützt in den Abgängen der Arme nichts die Leitung, außer im Stillstand (angenommenes Restrisiko, E3). Räder und Lift sind ab rund 15 A geschützt. Die Fenster von Motion-Gate und Hauptschalter überlappen im Strom; die Zeit staffelt sie.
 
@@ -218,6 +218,8 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | E3 Abgänge (GP-19) | keine Sicherung je Abgang (gesperrte Anforderungen); Räder und Lift seit A5 elektronisch ab 15 A | die Leitungen der Arme nur gemeinsam geschützt; Ruhestromprüfung der Firmware |
 | Eigener Schalter für Räder und Lift (A5, 2026-12-27) | ohne Rechner gehen Räder und Lift aus, freie Arme behalten ihren Strom | näher als etwa 0,5 m am Stecker kann ein Schluss weiter alles ausschalten; ein Schluss in einem der neuen Keramikkondensatoren `C601`–`C604` ebenso |
 | Lift-Wandler (2026-12-26) | Victron Orion-Tr 48/24-5A, galvanisch getrennt, statt des Moduls mit 20 A und seiner Schutzdiode | Überlast bleibt unter den 12 A von `J8`; am 24-V-Ausgang fließen dann bis 25 A |
+| 12-V-Wandler (2026-12-31) | Victron Orion-Tr 48/12, galvanisch getrennt, für Rechner **und L2**, statt des Moduls ohne Typenschild | beide hängen an einem Wandler und an `U3`: mindestens 130 W zusammen (Vorgabe vom selben Tag, vorher rund 75 W), davon 10 bis 13 W für den L2. Fällt er aus, fehlen Rechner und L2 zugleich |
+| Kabel zum L2 (2026-12-31) | keine Schmelzsicherung | im Kurzschluss liefert der Wandler 50 bis 60 A, und `U3` bemerkt es nicht. Vorgeschlagen ist ein selbstrückstellender Schutz direkt am Wandler; bis dahin bleibt der L2 ab |
 | E4a Arme | Ablegen vor geplantem Abschalten, bis zu 20 s, seit 2026-12-25 überall, wo die Zeit reicht | Kurzschluss, gefährliche Spannung, Schalterdefekt und Stopp-Taster lassen die Arme fallen (keine Bremsen). Fehlendes Lebenszeichen auch, bis das Halten nach dem Haltetest eingeschaltet ist |
 | E4b Motion-Schalter defekt | Erkennung durch Firmware über `MOTION_BUS_ADC` | zwei Fehler gleichzeitig (FET + ESP32) bleiben unerkannt |
 | E4c Stopp-Taster | einkanalig an J22 auf den Freigabespeicher; kein zweiter Abschaltweg, kein eigener Trennschalter | ein Einzelfehler kann ihn unwirksam machen; vor jeder Versuchsreihe erproben, der Akkustecker muss erreichbar sein |
@@ -239,7 +241,7 @@ Vollständig: `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` 
 
 1. Prüfung durch eine Fachperson (`../reviews/2026-12-19-pruefkonzept-extern/`, mit den Nachträgen für A4 und A5).
 2. Zusagen des Fertigers und des Bestückers, Lieferbarkeit aller Teile am Bestelltag.
-3. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC vermessen, den neuen für den Lift nach 6.12 einstellen; Sicherung im Akku ablesen.
+3. Bestellnummer der 8,2-Ω-Widerstände; 12-V-Wandler (48/12-9, 110 W, genügt vorerst) vermessen und einstellen (6.4), den für den Lift nach 6.12; selbstrückstellenden Schutz für das Kabel zum L2 entscheiden, direkt am Wandler; Sicherung im Akku ablesen.
 4. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
 5. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
 6. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](../rev-a4-layout-280x260/AENDERUNGSLISTE_A4.md).

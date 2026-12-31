@@ -1,6 +1,6 @@
 # Änderungsliste Rev A5 gegenüber Rev A4
 
-Freigabe zum Zeichnen: Projektinhaber, 2026-12-27 („Platine A5 zeichnen“). Alle Werte, Bestellnummern und Netze stehen in `werkzeuge/a5_schritt1_schaltplan.py`; hier stehen Zweck und Grund. Kein Bauteil der A4 ist entfallen, geändert oder verschoben.
+Freigabe zum Zeichnen: Projektinhaber, 2026-12-27 („Platine A5 zeichnen“). Alle Werte, Bestellnummern und Netze stehen in `werkzeuge/a5_schritt1_schaltplan.py`; hier stehen Zweck und Grund. Kein Bauteil der A4 ist entfallen oder verschoben; geändert ist nur der Wert von `R40` (A5-07).
 
 | Kennung | Stelle | Änderung | Grund |
 |---|---|---|---|
@@ -9,7 +9,8 @@ Freigabe zum Zeichnen: Projektinhaber, 2026-12-27 („Platine A5 zeichnen“). A
 | A5-03 | Messpunkte `TP47` bis `TP49` | Spannung des Zweigs, Freigabe, Fehler des Treibers | Inbetriebnahme |
 | A5-04 | Kupfer | Zweig vom Transistor über In1 und In2 unter der Rückleitung des linken Arms hindurch, dann am rechten Rand auf Oberseite, In1 und In2 bis `J8`. Die Randschiene des Motion-Busses zu `J12` liegt nur noch auf der Unterseite, ab `J7` dafür breit | zwei Leistungswege statt eines am rechten Rand |
 | A5-05 | Aufdruck | Bezeichner der neuen Teile, Namen der Messpunkte, Punkt an Anschluss 1 von `Q601` und `U601`; drei Texte und elf Bezeichner der A4 sind ausgewichen | Bestückung und Messung |
-| A5-06 | Schriftfeld | Revision A5, Datum 2026-12-27 | – |
+| A5-06 | Schriftfeld | Revision A5, Datum 2026-12-31 | – |
+| A5-07 | Abgang für Rechner und L2: `R40`; Bohrungen unter `U3`, Meldeleitung `PC_EFUSE_FAULT_N` | `R40` 3,09 kΩ statt 5,36 kΩ: `U3` trennt bei 5,4 bis 6,2 A statt bei 3,1 bis 3,6 A. 16 statt 6 von hinten verschlossene Bohrungen in der Kühlfläche; die Meldeleitung auf In2 macht dafür einen Bogen | Vorgabe des Projektinhabers vom 2026-12-31: mindestens 130 W am 12-V-Wandler. Mit sechs Bohrungen würde `U3` zu warm |
 
 ## Folgen für die Firmware
 

@@ -20,6 +20,7 @@ Put off until it is in the way on the real robot:
 | what | what the robot does today | where to look |
 | --- | --- | --- |
 | Something that stands out by less than 3 cm right beside a leg or a post, such as a backrest, while the robot manoeuvres between furniture | The L2 leaves it out there, for the small LiDAR guards the leg. A rule is drafted: then everything counts that the arm would pass at less than 2 cm. At the 27 tightest passes of round 11 it held the robot in 1 of 1836 clouds more going ahead and in 18 more turning | first supervised orders between furniture |
+| Turning on the spot after more than 5 min beside something at the height of the elbow that only the L2 sees, such as a bag on a hook or an overhanging board | What an arm hides it has [forgotten by then](2026-12-29-edges-beside-the-arms.md), and only what is ahead of the arm still counts. In set B it came to 1.7 cm instead of 4 beside a gym bag, after 9 min in a hall where it did not get on. A hanging arm swings out by 2.8 cm at most, and 3 cm is the least it stands beside anything: by calculation it does not touch | wherever the robot waits for long, for example beside a worktop |
 | Standing askew at a table | The strip in front of the edge where doors and handles may stand is 9 cm deep along the robot, not square to the edge. At 3 degrees it is up to 4 cm wrong at its outer end | first approaches to a table |
 
 The drafted rule, so that it need not be found again: while the filter is told that the robot manoeuvres (`hidden_too` in `ObstacleFilter.process`), `arms_free` is calculated a second time, with every confirmed place and 2 cm instead of 3, 4, and 5, and the smaller value counts. The stop zones and `l2/standing_out` stay as they are.
@@ -29,6 +30,7 @@ Not selected: to go on with the drafts because there is time until the delivery.
 ## Evidence
 
 - **The whole software through 24 homes of others**, rounds 11 and 12: 121 recorded drives, 35.9 hours, 4.4 km, nothing touched. The arm itself came no nearer than 2.3 cm to furniture.
+- **Twelve sealed homes (set B)**, driven by the driving session on 2026-12-31 with bee4bc98, the state before the last fix: nothing touched. One place nearer than 2.5 cm was the L2's, the gym bag above.
 - **Calculated drives with the frozen state:** no touch in 320 random drives, 94 drives close past an edge, and 242 table approaches. One in 320 random drives with a bottle carried in front, of a thing that the L2 cannot see behind the hand; there the motion gate holds.
 - **Tests:** all of `src/homemy_l2`, without and with ROS, and all checks on GitHub.
 

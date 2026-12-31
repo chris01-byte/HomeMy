@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "homemy_pmu_builder") (uuid c9a0974f-d1a3-5e62-8f08-3607ce4b52e2) (paper "A2")
-(title_block (title "HomeMy PMU Rev A3 – Ergänzungen A3") (date "2026-12-27") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Entwurf, nicht freigegeben; siehe release-status.json"))
+(title_block (title "HomeMy PMU Rev A3 – Ergänzungen A3") (date "2026-12-31") (rev "A5") (company "HomeMy") (comment 1 "rev_a_engineering_prototype: true") (comment 2 "rev_b_production: false") (comment 3 "Entwurf, nicht freigegeben; siehe release-status.json"))
 (lib_symbols (symbol "PMU_RevA:C400" (pin_names (offset 0.8) hide) (in_bom yes) (on_board yes)
 (property "Reference" "C400" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Value" "47nF100V5% C0G" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
