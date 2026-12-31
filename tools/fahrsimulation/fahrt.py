@@ -773,8 +773,11 @@ def bringen(f, args, von_nach, frist):
         if schritt in ("taking", "putting_down"):
             # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, „Holen und
             # bringen“). Neben etwas, das dem Arm im Weg ist, rückt er 15 cm zur Seite. Dazu kommt, was die Ortung falsch liegt: Den
-            # Platz sucht der Arm selbst, im Umkreis von 15 cm um die gewünschte Stelle.
-            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44, 0.21) if schritt == "putting_down" else (0.25, 0.30)))
+            # Platz sucht der Arm selbst, im Umkreis von 15 cm um die gewünschte Stelle. Ist es die echte Arm-Software, weiß sie auch selbst, ob
+            # sie von dort heranreicht: Hält ihn etwas zu früh an, bleibt er manchmal weiter weg stehen (contracts/ros/table-approach.md).
+            weit = 0.05 if args.arm_echt else 0.0
+            nah, fern, daneben = (0.39, 0.44 + weit, 0.21) if schritt == "putting_down" else (0.25, 0.30 + 3 * weit, 0.17)
+            ab, schief = steht_davor(f, tische[schritt == "putting_down"], nah, fern, daneben)
             dazu = f": steht {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief"
         rek.ereignis(f"{SCHRITTE[schritt]}{f' mit der {name}' if auftrag.get('carries') and schritt != 'putting_down' else ''}{dazu}.")
 

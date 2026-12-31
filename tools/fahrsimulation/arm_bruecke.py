@@ -19,7 +19,8 @@ gespiegelt, und die Gelenkwinkel bleiben gleich: So ist er gebaut (hardware/arm-
 
 Vier Prozessorkerne reichen nicht für beide auf einmal, und die Fahrt kann nicht langsamer laufen. Solange der Arm nichts zu tun hat, bekommen
 seine Programme deshalb nur ein Achtel der Zeit. Seine Uhr läuft dann ebenso viel langsamer, und Regler und Wächter folgen ihr (roboterarm_sim,
-Gleichtakt).
+Gleichtakt). Arbeitet er, steht HomeMY, und er hat Vorrang: Seine Bahnplanung hört nach der Wanduhr auf. Kam sie zu kurz, sah er zehnmal statt
+dreimal hin und fand trotzdem keinen Weg (GitHub, 31.12.2026).
 """
 import argparse
 import json
@@ -44,6 +45,7 @@ ARTEN = {"mug": "becher", "can": "dose", "bottle": "dose", "box": "schachtel"}  
 WEG = 1.25                      # m vor der Kante: Dort steht die Fläche, solange er vor keinem Tisch steht
 VOR_IHM = 1.20                  # m: näher zählt ein Tisch als der, vor dem er steht
 SCHIEF, DANEBEN = math.radians(20.0), 0.8
+NACHRANG, VORRANG = 10, -5      # der Arm ohne Auftrag und mit einem, die Fahrt hat 0
 RECHNET, RUHT = 0.03, 0.21      # s: ohne Auftrag im Wechsel. Der Wächter verträgt 0,5 s ohne Sollwert, und wer länger schwiege, gälte in ROS als fort
 GEBREMST = (b"roboterarm_mujoco/welt_mujoco", b"roboterarm_sim/attrappe", b"roboterarm_nachmessen/tiefe_attrappe", b"roboterarm_auftrag/arm",
             b"moveit_ros_move_group/move_group", b"robot_state_publisher/robot_state_publisher")        # ohne Frist nach der Wanduhr
@@ -89,7 +91,7 @@ def signalisieren(zeichen, *namen):
 
 
 class Bruecke:
-    def __init__(self, welt, arm, bereich):
+    def __init__(self, welt, arm, bereich, gruppe):
         import rclpy
         from rclpy.action import ActionClient, ActionServer, CancelResponse, GoalResponse
         from rclpy.executors import SingleThreadedExecutor
@@ -104,7 +106,7 @@ class Bruecke:
         from sensor_msgs.msg import JointState
         from std_msgs.msg import Bool, String
 
-        self.flaeche, self.String = flaeche, String
+        self.flaeche, self.String, self.gruppe = flaeche, String, gruppe
         (self.seite, self.ding), = parse(arm).items()
         self.spiegel = -1.0 if self.seite == "left" else 1.0
         self.tische, self.szene = welt["tische"], kuenstlich.World().scene
@@ -243,6 +245,7 @@ class Bruecke:
         anfrage, beginn = ziel.request, time.monotonic()
         with self.schloss:
             self.laeuft += 1
+            self.reihen(VORRANG)
         try:
             if name == "holen":
                 self.gegenstand_hinstellen()
@@ -281,6 +284,15 @@ class Bruecke:
         finally:
             with self.schloss:
                 self.laeuft -= 1
+                if not self.laeuft:
+                    self.reihen(NACHRANG)
+
+    def reihen(self, rang):
+        """Für alle seine Programme. Vorrang darf nur root geben, sonst bleibt es, wie es ist."""
+        try:
+            os.setpriority(os.PRIO_PGRP, self.gruppe, rang)
+        except PermissionError:
+            pass
 
     def umrechnung(self, rahmen):
         """Am Roboter rechnet der Arm selbst um, über TF. Hier hört dafür so lange dieses Programm zu, wie es dauert."""
@@ -383,13 +395,12 @@ def main():
     netz_des_arms()
     umgebung = dict(os.environ, ROS_DOMAIN_ID=str(wahl.arm_bereich))
     ausgabe = open(wahl.protokoll, "w") if wahl.protokoll else subprocess.DEVNULL
-    # Auf einem vollen Rechner geht die Fahrt vor: Die Uhr des Arms läuft dann langsamer, die der Fahrt kann das nicht.
-    lauf = subprocess.Popen(["nice", "-n", "10", "ros2", "launch", "roboterarm_bringup", "auftrag_sim.launch.py", f"physik:={wahl.physik}"], env=umgebung,
-                            stdout=ausgabe, stderr=subprocess.STDOUT, start_new_session=True)
+    lauf = subprocess.Popen(["nice", "-n", str(NACHRANG), "ros2", "launch", "roboterarm_bringup", "auftrag_sim.launch.py", f"physik:={wahl.physik}"],
+                            env=umgebung, stdout=ausgabe, stderr=subprocess.STDOUT, start_new_session=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     b = None
     try:
-        b = Bruecke(json.loads(Path(wahl.welt).read_text(encoding="utf-8")), wahl.arm, wahl.arm_bereich)
+        b = Bruecke(json.loads(Path(wahl.welt).read_text(encoding="utf-8")), wahl.arm, wahl.arm_bereich, lauf.pid)
         b.freigeben()
         threading.Thread(target=b.bremsen, daemon=True).start()
         print("[Arm] bereit", flush=True)
