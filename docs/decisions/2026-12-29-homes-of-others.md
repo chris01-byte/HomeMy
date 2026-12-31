@@ -56,12 +56,16 @@ its way back, in doorways as well, and goes only where there is room beside such
 
 **What has left while the L2 looked elsewhere is forgotten, too (2026-12-31).** In the long drive `menschen` somebody stood where HomeMY was to go, and
 walked off to the side. By then it looked 60 to 80 degrees past that place. For the memory they went on standing there: with half a metre free all
-round it said "No room to turn here", went back and tried again for 140 s, until the order ended (GitHub, `1b4426ff`). Two rules now, for things of
+round it said "No room to turn here", went back and tried again for 140 s, until the order ended (GitHub, `1b4426ff`). Driven once more on the test rig,
+the same encounter ended otherwise, and no better: the planner took the goal for occupied, because the filter of the L2 remembers for five minutes what stood
+beside the robot while the robot stands. It stood there for two minutes, looked 107 degrees past an empty place, and gave up. Three rules now, for things of
 every kind:
 
 - The small LiDAR looks all round, and of somebody it sees the legs. What stood on something that it had seen has left as soon as it looks through
   there, unless something that is not on the map stands within 20 cm: then it may only have moved a little.
 - Where the L2 cannot look, its filter repeats for up to 60 s what it remembers, also the way on which somebody has just walked off. That confirms nothing.
+- Without a way to the goal HomeMY turns to look there before it asks again ([homemy_mission](../../src/homemy_mission/README.md)), and so keeps an eye on
+  whoever really stands there. The same encounter once more: it turned, the place was free after 7 s, and it arrived 28 s after they had left.
 
 The recorded drive once more, with the same measurements, begun at four different moments: it is never wedged there again, and 22 to 37 s after somebody
 left nothing of them counts any more. Up to 17 s of that the filter of the L2 still showed them. What hangs on a wall stays known, and so does what stands on

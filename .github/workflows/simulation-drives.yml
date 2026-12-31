@@ -92,8 +92,11 @@ jobs:
           # The three that homes-from-others.yml leaves, too. The numbers behind them are there.
           lscpu | grep -E "Model name|^CPU\(s\)"
           fast=yes
-          if [ "$TURN" != last ] && lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then fast=no; mkdir slow; touch "slow/$TURN-$DRIVE"; fi
+          slow_kind=no
+          if lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then slow_kind=yes; fi
+          if [ "$TURN" != last ] && [ "$slow_kind" = yes ]; then fast=no; mkdir slow; touch "slow/$TURN-$DRIVE"; fi
           echo "fast=$fast" >> "$GITHUB_OUTPUT"
+          echo "slow_kind=$slow_kind" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: ${{ steps.computer.outputs.fast == 'no' }}
         with:
@@ -142,12 +145,20 @@ jobs:
       - name: Drive from room to room
         id: drive
         if: ${{ steps.computer.outputs.fast == 'yes' }}
+        env:
+          SLOW_KIND: ${{ steps.computer.outputs.slow_kind }}
         run: |
           source /opt/ros/jazzy/setup.bash
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source "$RUNNER_TEMP/homemy_arm_ws/install/setup.bash"
           source install/setup.bash
           export ROBOTERARM_KOERPER="$PWD/hardware/arm-body-model/homemy.yaml"
+          # Two programs that need a whole computer are too much for these. The arm took the cup after twenty minutes there, and right after that it
+          # said that it was not released any more ("holen", three times in a row such a computer, 2026-12-31). So its stand-in plays it.
+          if [ "$SLOW_KIND" = yes ] && [ -n "$REAL_ARM" ]; then
+            REAL_ARM=""
+            echo "::warning title=$DRIVE::Only a slow computer was left: the stand-in played the arm, not its own software."
+          fi
           drive() {
             python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
               --ausfall "$OUTAGE" --absturz "$CRASHES" --verdreht "$ASKEW" --nothalt "$STOPS" --menschen "$PEOPLE" --dazu "$EXTRA" --funkabriss "$RADIO" \

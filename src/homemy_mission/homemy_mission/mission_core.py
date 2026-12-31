@@ -249,6 +249,8 @@ def ended_by(gate_reasons) -> Optional[str]:
 
 SAME_FAULT_S = 3.0      # a drive that ends so soon after a gap ended because of it: Nav2 notices it later than the latch
 SAME_SHUT_S = 15.0      # a way that is found shut again so soon was so in between; else the robot has driven meanwhile
+SEES = math.radians(60.0)           # so far to each side the L2 surely sees what stands near the robot (homemy_navigation/seen_before.py)
+LOOKS = 2                           # so often at most it turns to look there while no way leads there: the first time something may have held it
 
 
 class Place(NamedTuple):
@@ -281,6 +283,8 @@ class Mission:
     pauses: int = 0
     shut_at: Optional[float] = None                 # since when there is no way
     shut_seen_at: float = -math.inf                 # last time at which there was none
+    looks_to: Optional[float] = None    # before the next attempt it turns and looks there (yaw on the map)
+    looked: int = 0                     # so often it has done that since there is no way
     askew: bool = False                 # it is there, but it could not turn as it should
     started_over: bool = False          # the approach to the table has broken off once
     failures: int = 0                   # all of this order
@@ -314,7 +318,7 @@ class Mission:
         return self.thing is not None and self.at > 3
 
     def _to_step(self, at: int, now: float) -> None:
-        self.at, self.step, self.on_the_side = at, self.steps[at], False
+        self.at, self.step, self.on_the_side, self.looks_to = at, self.steps[at], False, None
         self.phase, self.attempt, self.retry_at = PHASE_STARTING, 1, now
         self.distance_remaining_m = self.counted_from_m = None
 
@@ -470,13 +474,34 @@ class Mission:
         if since - self.shut_seen_at > SAME_SHUT_S:
             if self.pauses >= self.policy.max_pauses or not self.policy.shut_grace_s:
                 return False
-            self.shut_at, self.pauses = since, self.pauses + 1
+            self.shut_at, self.pauses, self.looked = since, self.pauses + 1, 0
         self.shut_seen_at = now
         if now - self.shut_at < self.policy.shut_grace_s:
             self.phase, self.retry_at = PHASE_WAITING_RETRY, now + self.policy.retry_wait_s
         else:
             self.fail(now, reason)
         return True
+
+    def look_there(self, pose: tuple) -> None:
+        """No way leads there now, and the robot (x, y, yaw) looks elsewhere: before the next attempt it turns to where it wants to go, and keeps an
+        eye on it while it waits.
+
+        What stood near the robot where the L2 cannot look now, its filter remembers for up to five minutes, as long as the robot stands. Without a way
+        it stands, and without looking there it finds none. Somebody had stood at its goal for 20 s. It had turned away to go round them and looked 107
+        degrees past that place when they left. Then it stood 0.6 m from its goal, in an empty room, for two minutes, and gave up (whole software,
+        simulation, 2026-12-31)."""
+
+        x, y, yaw = pose
+        there = math.atan2(self.goal[1] - y, self.goal[0] - x)
+        if self.looked < LOOKS and math.dist(self.goal[:2], (x, y)) > 0.10 and abs(math.remainder(there - yaw, 2.0 * math.pi)) > SEES:
+            self.looks_to = there
+
+    def has_looked(self, now: float) -> None:
+        """It has turned there, or could not. That was no attempt, and it has not driven meanwhile."""
+
+        self.note(now, "has turned to look there")
+        self.looks_to, self.looked, self.shut_seen_at = None, self.looked + 1, now
+        self.phase, self.retry_at = PHASE_WAITING_RETRY, now + min(1.0, self.policy.retry_wait_s)       # the costmaps need a moment
 
     def goal_due(self, now: float) -> bool:
         """The goal of the present step is to be sent, for the first time or once more.
@@ -561,6 +586,8 @@ HINTS = {
 NO_WAY = {205, 206, 208}
 NO_WAY_HINT = "Dorthin ist gerade kein freier Weg zu finden."
 WAITS_FOR_A_WAY_HINT = NO_WAY_HINT + " HomeMY wartet, vielleicht steht nur jemand im Weg."
+LOOKS_HINT = NO_WAY_HINT + " HomeMY schaut nach, vielleicht ist er schon wieder frei."
+BETWEEN_THE_POSTS = {"Through", "Over", "Back", "Aim"}       # controllers of door_path: there it cannot turn
 # Errors of nav2_msgs/action/FollowPath: the controller sees something ahead on its costmap, or the robot does not get on. The
 # latter has many reasons; it was something in the way if the stop latch of the L2 or the motion gate said so just before.
 AHEAD, NO_PROGRESS = {104, 106}, 105
