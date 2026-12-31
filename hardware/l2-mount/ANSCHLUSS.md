@@ -52,9 +52,10 @@ Zurück: `sudo nmcli connection delete l2`.
 
 - **Warum kein eigener mehr?** Der Grund war das alte Modul ohne Typenschild am PC, bis 36 V verstellbar und ungeprüft. Es kommt nicht in den Roboter.
 - **Erst einstellen, dann anstecken.** Der Orion ist von 10 bis 15 V verstellbar und kommt mit 12,2 V. Auf 12,0 V stellen, bevor der L2 daran kommt.
-- **Sicherung:** Im Kurzschluss liefert der Wandler je nach Größe 27 bis 60 A (Angabe der PMU-Sitzung), zu viel für eine dünne Leitung. Empfohlen: 3 A, direkt am Wandler. Das entscheidet der Projektinhaber, seine Antwort steht noch aus. Bis dahin den L2 nicht an den Wandler anschließen.
-- **Leitung:** 0,5 mm², höchstens 1,5 m lang. Beim Aufheizen fallen darauf 0,12 V ab (gerechnet mit 1,1 A), am Stecker bleiben rund 11,9 V. Ist sie länger, 0,75 mm² nehmen.
-- **Bedarf:** 11,5 bis 15 W auf der Akkuseite. PC und L2 teilen sich rund 75 W am Ausgang. Fällt der Wandler aus, fehlen beide zugleich.
+- **Schutz der Leitung, noch offen:** Eine Schmelzsicherung kommt nicht hinein, Kunden sollen keine tauschen müssen (Projektinhaber, 31.12.2026). Angefragt ist ein selbstrückstellender Schutz, der nie getauscht wird. **Bis er sitzt, den L2 nicht an den Wandler anschließen.**
+- **Der Schutz gehört direkt an den Wandler, nicht erst vor den L2.** Im Kurzschluss liefert der Wandler 50 bis 60 A (Datenblatt, Angabe der PMU-Sitzung). Auf Dauer verträgt das auch ein Kabel mit 2,5 mm² nicht: Gerechnet wird es 140 bis 190 °C heiß, übliches PVC darf 70 °C (Annahme: 30 A wären dauernd erlaubt, 30 °C Umgebung). Die elektronische Sicherung der PMU merkt davon nichts, denn am Eingang des Wandlers fließen dabei nur rund 2 bis 3 A.
+- **Leitung:** Nach der Montageanleitung 2 × 2,5 mm² bis kurz vor den L2, dünner nur das letzte kurze Stück zum Hohlstecker. Sitzt der Schutz am Wandler, genügen auf ganzer Länge 0,75 mm²: Auf 1,5 m fallen dann beim Aufheizen 0,08 V ab (gerechnet mit 1,1 A).
+- **Bedarf:** 11,5 bis 15 W auf der Akkuseite. Der 12-V-Zweig liefert gerechnet mindestens 130 W für PC und L2 zusammen. Fällt der Wandler aus, fehlen beide zugleich.
 
 Zurück: ein eigener fester Wandler nur für den L2, zum Beispiel Mean Well DDR-30L-12 (Eingang 18 bis 75 V, Ausgang fest 12 V bis 2,5 A), hinter der Sicherung des PC-Zweigs (TPS26631), parallel zum Wandler des PCs.
 
