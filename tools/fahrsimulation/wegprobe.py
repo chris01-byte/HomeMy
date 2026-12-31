@@ -659,7 +659,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         if abs(w) < 0.10:
                             regel.look_beside((kx, ky, kg), mehr, punkte)
                         regel.look_near((kx, ky, kg), mehr, punkte)
-                        gesehen.look(t, rad, carried(regel.edges, (kx, ky, kg), rad))
+                        nahe_waende = regel.walls[np.hypot(regel.walls[:, 0] - kx, regel.walls[:, 1] - ky) < 2.5]
+                        gesehen.look(t, rad, *(carried(p, (kx, ky, kg), rad) for p in (regel.edges, punkte, nahe_waende)))
                         regel.before = carried(gesehen.out_of_sight(rad), rad, (kx, ky, kg))
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     if hasattr(zurueck, "behind"):                          # eine ältere Fassung (WEGPROBE_VERSUCH) kennt keinen Anlauf
