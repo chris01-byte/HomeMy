@@ -218,6 +218,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | E3 Abgänge (GP-19) | keine Sicherung je Abgang (gesperrte Anforderungen); Räder und Lift seit A5 elektronisch ab 15 A | die Leitungen der Arme nur gemeinsam geschützt; Ruhestromprüfung der Firmware |
 | Eigener Schalter für Räder und Lift (A5, 2026-12-27) | ohne Rechner gehen Räder und Lift aus, freie Arme behalten ihren Strom | näher als etwa 0,5 m am Stecker kann ein Schluss weiter alles ausschalten; ein Schluss in einem der neuen Keramikkondensatoren `C601`–`C604` ebenso |
 | Lift-Wandler (2026-12-26) | Victron Orion-Tr 48/24-5A, galvanisch getrennt, statt des Moduls mit 20 A und seiner Schutzdiode | Überlast bleibt unter den 12 A von `J8`; am 24-V-Ausgang fließen dann bis 25 A |
+| 12-V-Wandler (2026-12-31) | Victron Orion-Tr 48/12, galvanisch getrennt, für Rechner **und L2**, statt des Moduls ohne Typenschild | beide hängen an einem Wandler und an `U3`: rund 75 W zusammen, davon 10 bis 13 W für den L2. Fällt er aus, fehlen Rechner und L2 zugleich |
 | E4a Arme | Ablegen vor geplantem Abschalten, bis zu 20 s, seit 2026-12-25 überall, wo die Zeit reicht | Kurzschluss, gefährliche Spannung, Schalterdefekt und Stopp-Taster lassen die Arme fallen (keine Bremsen). Fehlendes Lebenszeichen auch, bis das Halten nach dem Haltetest eingeschaltet ist |
 | E4b Motion-Schalter defekt | Erkennung durch Firmware über `MOTION_BUS_ADC` | zwei Fehler gleichzeitig (FET + ESP32) bleiben unerkannt |
 | E4c Stopp-Taster | einkanalig an J22 auf den Freigabespeicher; kein zweiter Abschaltweg, kein eigener Trennschalter | ein Einzelfehler kann ihn unwirksam machen; vor jeder Versuchsreihe erproben, der Akkustecker muss erreichbar sein |
@@ -239,7 +240,7 @@ Vollständig: `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` 
 
 1. Prüfung durch eine Fachperson (`../reviews/2026-12-19-pruefkonzept-extern/`, mit den Nachträgen für A4 und A5).
 2. Zusagen des Fertigers und des Bestückers, Lieferbarkeit aller Teile am Bestelltag.
-3. Bestellnummer der 8,2-Ω-Widerstände; Wandler für PC vermessen, den neuen für den Lift nach 6.12 einstellen; Sicherung im Akku ablesen.
+3. Bestellnummer der 8,2-Ω-Widerstände; 12-V-Wandler: Größe vom Typenschild, dann vermessen und einstellen (6.4), den für den Lift nach 6.12; Sicherung für das Kabel zum L2 entscheiden; Sicherung im Akku ablesen.
 4. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
 5. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
 6. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](../rev-a4-layout-280x260/AENDERUNGSLISTE_A4.md).

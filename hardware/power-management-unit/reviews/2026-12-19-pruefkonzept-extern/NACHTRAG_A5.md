@@ -29,6 +29,7 @@ Zahlen im Prüfkonzept (zum Beispiel in B04 bis B10) beschreiben den Stand vom 2
 | Taster gehalten, Hardware trennt | 4,1–9,5 s | 8,8 bis 23,3 s |
 | Leitung zur Bremsbank | 1,5 mm² mit 15-A-Sicherung | 2 × 2,5 mm² ohne Sicherung |
 | Lift-Wandler an `J8` | 20-A-Modul ohne Typenschild | Victron Orion-Tr 48/24-5A, galvanisch getrennt, auf 23,5 V gestellt (2026-12-26) |
+| Wandler an `J9` | Modul ohne Typenschild, nur Rechner | Victron Orion-Tr 48/12, galvanisch getrennt, auf 12,0 V gestellt, für Rechner und L2 (2026-12-31) |
 | Akkustufen der Firmware | 33,5 / 33,0 / 31,5 V | 35,0 / 34,5 / 33,0 V, Einschalten ab 33,5 V |
 
 ## 3. Zusätzlich zu prüfen

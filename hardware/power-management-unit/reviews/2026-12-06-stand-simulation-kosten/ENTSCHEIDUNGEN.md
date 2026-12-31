@@ -734,3 +734,20 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 **Einzelheiten:** `../2026-12-27-eigener-schalter-raeder-lift/README.md`, `../../rev-a5-layout-280x260/A5_ARBEITSPROTOKOLL.md`, `../../../../contracts/hardware/pmu-arms-hold.md`.
 
 **Rückfallweg:** A4 mit Firmware, Dienst und Anleitungen aus Commit `80bd2f6`.
+
+## Nachtrag 2026-12-31: Beide Wandler gekauft, der L2 kommt an die 12 V
+
+**Mitteilung des Projektinhabers:** Für 12 V und für 24 V ist je ein getrennter Victron Orion gekauft („Orion Isolated DC-DC“). An den 12-V-Wandler kommt zum Rechner der L2 hinzu. An der Platine ändert sich nichts.
+
+**Was sich ändert:**
+- Das 12-V-Modul ohne Typenschild entfällt. Damit liegt auch am Rechner bei einem durchlegierten Schalter keine Akkuspannung mehr am Ausgang. Die Schutzdiode 5KP13A bleibt für einen Fehler der Regelung.
+- Der eigene Wandler für den L2 (Entscheidung vom 2026-12-22, `../../../l2-mount/ANSCHLUSS.md`) entfällt. Sein Grund war das ungeprüfte, bis 36 V verstellbare Modul.
+- Einstellen auf 12,0 V; der Orion lässt sich bis 15 V verstellen, und wie viel der L2 verträgt, nennt sein Handbuch nicht.
+
+**Rechnung** (Wirkungsgrad 87 % laut Datenblatt; Rechner ohne Prozessor rund 17 W, aus den gemessenen 25 W am Akku geschätzt): `U3` trennt ab 3,1 A, bei 28 V Eingang sind das rund 75 W am Ausgang. Prozessor mit 65 W, Rechner und L2 (13 W beim Aufheizen) wären 95 W, bei 33 V also 3,3 A: Der Rechner könnte bei fast leerem Akku ausgehen. Mit 45 W sind es 2,6 A. Deshalb gilt bis zur Messung (Schritt 6.9) 45 W für beide Leistungsgrenzen des Prozessors. Das Budget von 65 W am Akku (PC-002) bleibt als Dauerwert stehen und ist zu messen.
+
+**Offen:**
+- **Typenschilder ablesen.** Beide müssen mit „48/“ beginnen. Die 24-V-Ausführungen vertragen am Eingang höchstens 35 V, der volle Akku hat 42 V.
+- **Sicherung im Kabel zum L2.** Im Kurzschluss liefert der Wandler 27 A (Größe 9 A) bis 60 A (Größe 30 A). Für das dünne Kabel ist das zu viel, und `U3` bemerkt es am Kabelende nicht sicher. Empfohlen: 3 A direkt am Wandler. TOP-005 sieht keine weiteren Schmelzsicherungen vor, deshalb entscheidet der Projektinhaber.
+
+**Rückfallweg:** eigener Wandler für den L2 wie in `ANSCHLUSS.md` beschrieben.

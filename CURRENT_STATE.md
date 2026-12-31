@@ -123,7 +123,8 @@ Software stages S1 (robot side of the app) and S2 (driving in simulation: mappin
 ## Open Decisions
 
 - PMU cross-review findings GP-01 to GP-25: all component values are decided (2026-12-06); GP-19 kept as is (no branch fuses, risk accepted, firmware idle-current check); GP-20 decided for the prototype (arm parking, firmware switch check, hardened single-channel J22); GP-07 via isolated 5 V converter and coded plug, GP-10 marking only (fitted once by trained staff); GP-13 up to six extra holes with copper keep-out; GP-08 no coating, 42 V outer spacing widened to 0.4 mm. GP-25: the repository stays public (2026-12-24) and becomes open source when finished; a licence for all parts is open. Log: `hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten`.
-- PMU inputs still missing: lift and 5 V converter selection, battery source impedance. Regen max 8.6 A (2026-12-07).
+- Both isolated converters are bought (owner, 2026-12-31): Victron Orion-Tr 48/12 for computer and L2, 48/24-5A for the lift. Open: read the type labels (both must begin with 48/), a 3 A fuse for the thin cable to the L2 (`hardware/power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md`, last addendum).
+- PMU inputs still missing: battery source impedance. Regen max 8.6 A (2026-12-07).
 - Revision-A circuit choices are implemented in the A2 board. Physical component behavior, thermal/current assumptions and external integration remain to be validated.
 - Conservative Revision-A prototype assumptions to document: generous board outline and mounting, connector directions, external converter pinouts, busbar/heat-spreader provisions, and initial test limits.
 - Revision-B measurements: main inrush/no-precharge proof, regenerative energy, 24 V lift-bus behavior, converter capability, per-arm current, connector/cable temperature, full-load thermal behavior, and fuse/BMS/electronic-trip selectivity.

@@ -280,7 +280,10 @@ computer_branch:
   PC-001:
     status: LOCKED
     efuse: TPS26631
-    external_buck_claimed_input_range_v: [8, 55]
+    # Owner 2026-12-31: Victron Orion-Tr 48/12, isolated, also feeds the Unitree L2 (10 W, 13 W while heating). Size (9, 20 or 30 A)
+    # not yet read from the label. Before: a module without type label, claimed 8 to 55 V.
+    external_converter: Victron Orion-Tr 48/12
+    external_converter_input_range_v: [32, 70]   # off at 28 V, on again at 30 V
     planned_output_voltage_v: 12
     output_overvoltage_protection: tvs_5kp13a  # owner decision 2026-12-24, at the converter output; U3 then latches off
     dedicated_current_sensor: false

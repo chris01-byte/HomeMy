@@ -29,7 +29,7 @@ Contract: `contracts/ros/pmu-linux.md`. Code is expected under `/opt/homemy` (re
 
 The PMU switches the computer off and on by its supply, so these settings belong to every installation:
 
-1. BIOS: switch on when power returns ("restore on AC power loss: power on"); package power limit 65 W, checked after every start.
+1. BIOS: switch on when power returns ("restore on AC power loss: power on"); both processor power limits (long and short term) 45 W, checked after every start. The L2 hangs on the same 12 V converter since 2026-12-31: with 65 W the branch would draw about 3.3 A at 33 V, and its electronic fuse opens from 3.1 A on. Calculated, to be confirmed in step 6.9 of the PMU bench guide.
 2. Service account: polkit rule above, for `power-off` and `power-off-multiple-sessions`, so that an open SSH session does not block the shutdown.
 3. No suspend or hibernation, no unattended updates or reboots.
 4. File system with journal: the supply can end without warning (hard button press, battery protection).
