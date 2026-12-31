@@ -251,6 +251,7 @@ SAME_FAULT_S = 3.0      # a drive that ends so soon after a gap ended because of
 SAME_SHUT_S = 15.0      # a way that is found shut again so soon was so in between; else the robot has driven meanwhile
 SEES = math.radians(60.0)           # so far to each side the L2 surely sees what stands near the robot (homemy_navigation/seen_before.py)
 LOOKS = 2                           # so often at most it turns to look there while no way leads there: the first time something may have held it
+AT_HAND = 1.3                       # m: what the filter of the L2 remembers, 0.9 m from the robot at most (homemy_l2), can only bar a goal so near
 
 
 class Place(NamedTuple):
@@ -483,8 +484,8 @@ class Mission:
         return True
 
     def look_there(self, pose: tuple) -> None:
-        """No way leads there now, and the robot (x, y, yaw) looks elsewhere: before the next attempt it turns to where it wants to go, and keeps an
-        eye on it while it waits.
+        """No way leads to a goal at hand, and the robot (x, y, yaw) looks elsewhere: before the next attempt it turns there, and keeps an eye on that
+        place while it waits. Not to one further away: something else bars that way, perhaps the door at which it looks.
 
         What stood near the robot where the L2 cannot look now, its filter remembers for up to five minutes, as long as the robot stands. Without a way
         it stands, and without looking there it finds none. Somebody had stood at its goal for 20 s. It had turned away to go round them and looked 107
@@ -493,7 +494,7 @@ class Mission:
 
         x, y, yaw = pose
         there = math.atan2(self.goal[1] - y, self.goal[0] - x)
-        if self.looked < LOOKS and math.dist(self.goal[:2], (x, y)) > 0.10 and abs(math.remainder(there - yaw, 2.0 * math.pi)) > SEES:
+        if self.looked < LOOKS and 0.10 < math.dist(self.goal[:2], (x, y)) < AT_HAND and abs(math.remainder(there - yaw, 2.0 * math.pi)) > SEES:
             self.looks_to = there
 
     def has_looked(self, now: float) -> None:

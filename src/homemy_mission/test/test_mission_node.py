@@ -241,7 +241,8 @@ def test_while_somebody_really_stands_there_it_keeps_an_eye_on_them_and_gives_up
     assert looking.mission.result == "navigation_failed:208" and 115.0 < looking.clock[0] - began < 130.0
 
 
-@pytest.mark.parametrize("why", ["it looks there", "no L2", "between the posts", "it stands there", "something ahead", "no position"])
+@pytest.mark.parametrize("why", ["it looks there", "no L2", "between the posts", "it stands there", "it is far away", "something ahead",
+                                 "no position"])
 def test_it_does_not_turn_to_look_there_when_that_would_be_of_no_use(looking, why):
     if why == "it looks there":
         looking.pose = 1.0, 1.4, math.radians(45.0)
@@ -251,6 +252,8 @@ def test_it_does_not_turn_to_look_there_when_that_would_be_of_no_use(looking, wh
         looking._on_door_path(String(data=json.dumps(dict(waiting="", controller="Through"))))
     elif why == "it stands there":
         looking.pose = 1.0, 1.95, math.radians(-90.0)
+    elif why == "it is far away":                       # it may be looking at the door that somebody bars
+        looking.pose = 1.0, 0.65, math.radians(-20.0)
     elif why == "no position":
         looking.pose = None
     ends(looking, 104 if why == "something ahead" else 208)
