@@ -26,6 +26,21 @@ The rounds agree. Since the sixth one more rules have hardly helped any more:
 4. **Then `main`, with the owner's yes, and the real robot.** Fine-tuning happens there. The noise of the real LiDAR, the weight, the floor: no simulated home shows them.
 5. **What is put off is written down below** and is taken up again only if it is in the way there.
 
+## What Set B Said (2026-12-31)
+
+Twelve homes that nobody had looked at, each driven once with the software from before the counter-check (6c8a1f89) and once with this one (867fb86b), read only when both were done. Nothing was touched in either.
+
+| possible orders that arrived | before | now |
+| --- | --- | --- |
+| medium homes | 42 of 67 | 64 of 71 |
+| hard homes | 17 of 43 | 19 of 44 |
+| extreme homes | 8 of 16 | 11 of 17 |
+| all | 67 of 126 | 94 of 132 |
+
+- **The rules hold in general, between 4.5 and 6.5 cm of room on each side:** 39 of 51 orders arrived there instead of 17 of 52. With more room it nearly always arrived before as well. With less, neither does: 3 of 27 and 2 of 23. That is the 3 cm of protection, about which the owner decides on the real robot.
+- **In medium homes it is 90 of 100, not the 97 of set A.** All seven failures are in one home (w3_2), at one place between a pram in the hall and the wall, with 5.7 cm on each side. The software from before brought 8 of 15 there as well, and got stuck at the same place six times. In the other four medium homes 56 of 56 arrived, before it was 34 of 52.
+- No rule goes: the drives do not tell which of them earned what, and none did harm.
+
 ## Put off
 
 | what | where it showed | what the robot does today |

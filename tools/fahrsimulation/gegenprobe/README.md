@@ -20,8 +20,8 @@ Gutachter.
 Aus den sechs Wohnungen jedes Agenten zieht das Los vier für Satz A und zwei für Satz B.
 
 - **Satz A** prüft die Software, wie sie war, als der Verdacht kam (Commit 6c8a1f89). Danach darf an ihm verbessert werden.
-- **Satz B** bleibt versiegelt (`satz_b.tar.xz`, Prüfsumme in `satz_b.sha256`). Niemand sieht hinein. Er wird genau einmal gefahren, wenn
-  die Verbesserungen fertig sind. Nur seine Zahlen sagen dann, ob sie auch anderswo helfen.
+- **Satz B** blieb bis zum 31.12.2026 versiegelt (`satz_b.tar.xz`, Prüfsumme in `satz_b.sha256`). Niemand sah hinein. Er ist genau einmal gefahren, als
+  die Verbesserungen fertig waren. Nur seine Zahlen sagen, ob sie auch anderswo helfen: siehe „Satz B“ weiter unten.
 
 ## Wie gefahren wird
 
@@ -85,7 +85,51 @@ ist, steht in `docs/decisions/2026-12-30-general-rules-then-the-real-robot.md`. 
 Für den Schritt zum echten Roboter reicht dem Projektinhaber seit dem 31.12.2026 weniger: nichts berührt, und in den leichten und mittleren Wohnungen kommen mindestens
 95 von 100 möglichen Aufträgen an, wenn Durchgang 12 das bestätigt. In den schweren und extremen darf der Roboter aufgeben.
 
-## Ergebnisse
+## Satz B: Wohnungen, die niemand kannte
+
+Gefahren am 31.12.2026, jede Fassung genau einmal, beide im heutigen Prüfstand. Gelesen hat die Ergebnisse erst jemand, als beide fertig waren. Satz B hat keine
+leichte Wohnung. Gezählt wird wie in Satz A:
+
+| | 6c8a1f89, vor der Gegenprobe | 867fb86b |
+|---|---|---|
+| mittel, fünf Wohnungen | 42 von 67 | 64 von 71 |
+| schwer, vier | 17 von 43 | 19 von 44 |
+| extrem, drei | 8 von 16 | 11 von 17 |
+| zusammen | 67 von 126 (53 von 100) | 94 von 132 (71) |
+| leere Hände | 48 von 87 | 60 von 89 |
+| Tasse und Flasche | 19 von 39 | 34 von 43 |
+| Berührungen | 0 | 0 |
+| am Ende eines Auftrags fest | 45 | 33 |
+| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 42 von 81 | 54 von 81 |
+
+**Die neue Software kommt auch dort weiter, wo niemand an ihr gearbeitet hat.** Auf zusammen 2,2 km hat keine der beiden etwas berührt.
+
+**Der Gewinn liegt fast ganz bei 4,5 bis 6,5 cm Platz neben den Armen.** Ankünfte nach dem Platz an der engsten Stelle des besten Wegs, auf jeder Seite:
+
+| Platz | 6c8a1f89 | 867fb86b |
+|---|---|---|
+| ab 6,5 cm | 48 von 51 | 52 von 54 |
+| 4,5 bis 6,5 cm | 17 von 52 | 39 von 51 |
+| 3,5 bis 4,5 cm | 2 von 11 | 1 von 13 |
+| unter 3,5 cm | 0 von 12 | 2 von 14 |
+
+Mit hängenden Armen ist HomeMY 62 cm breit, 4,5 cm je Seite sind also ein Durchgang von 71 cm. Was enger ist, hat keine der neuen Regeln verbessert. Dort zählt der
+Schutzabstand von 3 cm, und über den entscheidet der Projektinhaber am echten Roboter. Deshalb ist in den schweren Wohnungen fast nichts gewonnen: 24 ihrer 44 möglichen
+Aufträge führen durch eine so enge Stelle. Von den übrigen 20 kamen 17 an, vorher 15 von 23.
+
+**In den mittleren Wohnungen sind es 90 von 100, in Satz A waren es 97.** Alle sieben Fehlschläge liegen in w3_2 an derselben
+Stelle, zwischen einem Kinderwagen im Flur und der Wand. Auf dem besten Weg bleiben dort 5,7 cm neben jedem Arm. Auch die alte Fassung brachte in dieser Wohnung
+nur 8 von 15 an und blieb sechsmal an derselben Stelle hängen. In den anderen vier mittleren Wohnungen kamen 56 von 56 an, vorher 34 von 52. Der Prüfrechner war in
+w3_2 mit der neuen Fassung am Rand seiner Leistung (bis 9,1 verspätete Daten je Minute, mehr als 10 zählen nicht).
+
+Näher als 2,5 cm kam er etwas an 19 Stellen an Türen und an zwei anderen: 1,7 cm an einem Turnbeutel, der an einem Haken hängt, und 2,4 cm an Bausteinen.
+
+Die tragende Fahrt in w6_2 fuhr nach, weil der Prüfrechner dort nicht mitkam (17,6 verspätete Daten je Minute). Angestoßen wurde sie, bevor jemand ein Ergebnis
+gelesen hatte.
+
+An den Fahrregeln ändert sich deswegen nichts. Satz B ist damit verbraucht: Für eine neue unabhängige Prüfung braucht es neue Wohnungen.
+
+## Ergebnisse in Satz A
 
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
@@ -193,5 +237,5 @@ in der Tabelle sind nicht nachträglich geändert. Sie sind also etwas zu schlec
 - **Flaches unter 3 cm** lässt der Filter des L2 weg, und der Simulator meldet nur Berührungen des Rumpfs. Worüber die Räder rollen, sagt
   `auswerten.py --aufnahmen`.
 - **Niemand bewegt sich** in diesen Wohnungen. Dafür gibt es die Begegnungen in `../begegnungen.json`.
-- **Satz B ist schwerer als Satz A:** Das Los hat alle sechs leichten Wohnungen in Satz A gelegt. Deshalb fährt am Ende auch die alte Software
+- **Satz B ist schwerer als Satz A:** Das Los hat alle sechs leichten Wohnungen in Satz A gelegt. Deshalb fuhr auch die alte Software
   einmal durch Satz B; nur der Unterschied zeigt, ob die Verbesserungen etwas taugen.
