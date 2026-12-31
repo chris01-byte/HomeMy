@@ -219,7 +219,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | Eigener Schalter für Räder und Lift (A5, 2026-12-27) | ohne Rechner gehen Räder und Lift aus, freie Arme behalten ihren Strom | näher als etwa 0,5 m am Stecker kann ein Schluss weiter alles ausschalten; ein Schluss in einem der neuen Keramikkondensatoren `C601`–`C604` ebenso |
 | Lift-Wandler (2026-12-26) | Victron Orion-Tr 48/24-5A, galvanisch getrennt, statt des Moduls mit 20 A und seiner Schutzdiode | Überlast bleibt unter den 12 A von `J8`; am 24-V-Ausgang fließen dann bis 25 A |
 | 12-V-Wandler (2026-12-31) | Victron Orion-Tr 48/12, galvanisch getrennt, für Rechner **und L2**, statt des Moduls ohne Typenschild | beide hängen an einem Wandler und an `U3`: mindestens 130 W zusammen (Vorgabe vom selben Tag, vorher rund 75 W), davon 10 bis 13 W für den L2. Fällt er aus, fehlen Rechner und L2 zugleich |
-| Kabel zum L2 (2026-12-31) | keine Schmelzsicherung | im Kurzschluss liefert der Wandler 50 bis 60 A, und `U3` bemerkt es nicht. Vorgeschlagen ist ein selbstrückstellender Schutz direkt am Wandler; bis dahin bleibt der L2 ab |
+| Kabel zum L2 (2026-12-31) | keine Schmelzsicherung, sondern das selbstrückstellende RUEF250 direkt am Wandler | im Kurzschluss liefert der Wandler 27 A (ein größerer 50 bis 60 A), und `U3` bemerkt es nicht. Bis das Bauteil nach rund 1 s sperrt, bricht die 12-V-Spannung ein: Der Rechner kann dabei ausgehen |
 | E4a Arme | Ablegen vor geplantem Abschalten, bis zu 20 s, seit 2026-12-25 überall, wo die Zeit reicht | Kurzschluss, gefährliche Spannung, Schalterdefekt und Stopp-Taster lassen die Arme fallen (keine Bremsen). Fehlendes Lebenszeichen auch, bis das Halten nach dem Haltetest eingeschaltet ist |
 | E4b Motion-Schalter defekt | Erkennung durch Firmware über `MOTION_BUS_ADC` | zwei Fehler gleichzeitig (FET + ESP32) bleiben unerkannt |
 | E4c Stopp-Taster | einkanalig an J22 auf den Freigabespeicher; kein zweiter Abschaltweg, kein eigener Trennschalter | ein Einzelfehler kann ihn unwirksam machen; vor jeder Versuchsreihe erproben, der Akkustecker muss erreichbar sein |
@@ -241,7 +241,7 @@ Vollständig: `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` 
 
 1. Prüfung durch eine Fachperson (`../reviews/2026-12-19-pruefkonzept-extern/`, mit den Nachträgen für A4 und A5).
 2. Zusagen des Fertigers und des Bestückers, Lieferbarkeit aller Teile am Bestelltag.
-3. Bestellnummer der 8,2-Ω-Widerstände; 12-V-Wandler (48/12-9, 110 W, genügt vorerst) vermessen und einstellen (6.4), den für den Lift nach 6.12; selbstrückstellenden Schutz für das Kabel zum L2 entscheiden, direkt am Wandler; Sicherung im Akku ablesen.
+3. Bestellnummer der 8,2-Ω-Widerstände; 12-V-Wandler (48/12-9, 110 W, genügt vorerst) vermessen und einstellen (6.4), den für den Lift nach 6.12; Schutz im Kabel zum L2 prüfen (6.13); Sicherung im Akku ablesen.
 4. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
 5. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
 6. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](../rev-a4-layout-280x260/AENDERUNGSLISTE_A4.md).
