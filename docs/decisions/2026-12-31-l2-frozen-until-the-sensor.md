@@ -22,6 +22,8 @@ Put off until it is in the way on the real robot:
 | Something that stands out by less than 3 cm right beside a leg or a post, such as a backrest, while the robot manoeuvres between furniture | The L2 leaves it out there, for the small LiDAR guards the leg. A rule is drafted: then everything counts that the arm would pass at less than 2 cm. At the 27 tightest passes of round 11 it held the robot in 1 of 1836 clouds more going ahead and in 18 more turning | first supervised orders between furniture |
 | Standing askew at a table | The strip in front of the edge where doors and handles may stand is 9 cm deep along the robot, not square to the edge. At 3 degrees it is up to 4 cm wrong at its outer end | first approaches to a table |
 
+The drafted rule, so that it need not be found again: while the filter is told that the robot manoeuvres (`hidden_too` in `ObstacleFilter.process`), `arms_free` is calculated a second time, with every confirmed place and 2 cm instead of 3, 4, and 5, and the smaller value counts. The stop zones and `l2/standing_out` stay as they are.
+
 Not selected: to go on with the drafts because there is time until the delivery. They would fit the simulation better, not the sensor.
 
 ## Evidence
