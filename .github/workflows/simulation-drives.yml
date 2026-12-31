@@ -3,6 +3,9 @@ name: Simulation drives
 # Whole missions with the real software in a virtual home: map it, then drive from room to room, with both LiDARs. About half
 # an hour each, so not at every push, only when the list of drives or a reason in the folder anlass changes, or somebody
 # starts it by hand. Every branch writes only its own reason, so that two branches never change the same line for it.
+#
+# Some of the computers of GitHub are too slow for the whole software at once: on 2026-12-31 that failed 4 of 15 drives. A drive that lands on one
+# leaves it at once and waits for another, twice at most, as in homes-from-others.yml.
 on:
   workflow_dispatch:
   push:
@@ -44,7 +47,7 @@ jobs:
               new=$(git show "$BEFORE:tools/fahrsimulation/reihe.json" | jq -c --argjson all "$drives" '$all - .fahrten' || true)
               if [ -n "$new" ] && [ "$new" != "[]" ]; then drives=$new; fi
             fi
-            echo "drives=$drives" >> "$GITHUB_OUTPUT"
+            echo "drives=$(jq -c 'map(. + {turn: "1"})' <<< "$drives")" >> "$GITHUB_OUTPUT"
           fi
 
   drive:
@@ -58,11 +61,12 @@ jobs:
       fail-fast: false
       matrix:
         drive: ${{ fromJSON(needs.list.outputs.drives) }}
-    defaults:
+    defaults: &in_bash
       run:
         shell: bash
-    env:
+    env: &this_drive
       DRIVE: ${{ matrix.drive.name }}
+      TURN: ${{ matrix.drive.turn }}
       HOME_NAME: ${{ matrix.drive.zuhause }}
       ROOMS: ${{ matrix.drive.ziele }}
       LEAPS: ${{ matrix.drive.spruenge_cm || 0 }}
@@ -75,9 +79,25 @@ jobs:
       WITH_APP: ${{ matrix.drive.app && '--app' || '' }}
       PEOPLE: ${{ matrix.drive.menschen || '' }}
       EXTRA: ${{ matrix.drive.dazu || '' }}
-    steps:
+    steps: &drive_there
+      - name: Is this computer fast enough?
+        id: computer
+        run: |
+          # The three that homes-from-others.yml leaves, too. The numbers behind them are there.
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          fast=yes
+          if [ "$TURN" != last ] && lscpu | grep -qiE "EPYC 7763|Platinum 8370C|Platinum 8573C"; then fast=no; mkdir slow; touch "slow/$TURN-$DRIVE"; fi
+          echo "fast=$fast" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.computer.outputs.fast == 'no' }}
+        with:
+          name: slow-${{ matrix.drive.turn }}-${{ matrix.drive.name }}
+          path: slow
+          retention-days: 1
       - uses: actions/checkout@v4
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
       - name: Install dependencies
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           apt-get update
           # A download that failed for a moment had cost a whole drive (2026-12-25).
@@ -87,16 +107,19 @@ jobs:
           python3 -m pip install --break-system-packages -r src/homemy_drivebase/requirements-modbus.txt
           python3 -m pip install --break-system-packages -r src/homemy_simulation/requirements-mujoco.txt
       - name: Build the vendor LiDAR driver and the software
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           source /opt/ros/jazzy/setup.bash
           src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
           colcon build --base-paths src
       - name: Fetch the shape of the pinned arm
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           # The L2 looks past the arms and guards them, so it has to know them (integration/arm). Only the description, not the rest.
           source /opt/ros/jazzy/setup.bash
           tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
       - name: Map the home
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           source /opt/ros/jazzy/setup.bash
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
@@ -106,6 +129,7 @@ jobs:
           python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH $WITH_APP --funkabriss "$RADIO" --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
             --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
       - name: Drive from room to room
+        if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           source /opt/ros/jazzy/setup.bash
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
@@ -123,20 +147,85 @@ jobs:
           if [ "$code" = 75 ]; then code=0; drive || code=$?; fi
           exit "$code"
       - name: Print the recording for the app
-        if: ${{ !cancelled() && matrix.drive.ausgeben }}          # a drive that has failed most of all
+        if: ${{ !cancelled() && steps.computer.outputs.fast == 'yes' && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |
           # Not every environment that can read this output reaches the storage of the artifacts.
           recordings=tools/fahrsimulation_app/daten/fahrten
           if [ ! -f "$recordings/$DRIVE.json" ]; then DRIVE="karte_$DRIVE"; fi       # it has already failed while it was driven by hand
           python3 tools/fahrsimulation/aufnahme.py ausgeben "$recordings/$DRIVE.json"
       - name: Collect the recordings
-        if: always()
+        if: ${{ always() && steps.computer.outputs.fast == 'yes' }}
         run: |
           # In the workspace: inside a container the path of the runner's own temporary folder is another one for actions.
           cp -r tools/fahrsimulation_app/daten/fahrten "$RUNNER_TEMP/lager" aufnahme/ || true
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && steps.computer.outputs.fast == 'yes' }}
         with:
           name: fahrt-${{ matrix.drive.name }}
           path: aufnahme
           retention-days: 14
+
+  slow:
+    needs: [list, drive]
+    if: ${{ !cancelled() && needs.list.outputs.drives != '[]' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      drives: ${{ steps.read.outputs.drives }}
+    env:
+      DRIVES: ${{ needs.list.outputs.drives }}
+      NEXT: "2"
+    steps: &those_that_were_slow
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: slow-*
+          path: slow
+          merge-multiple: true
+      - id: read
+        run: |
+          # In the second turn the notes of the first are there as well, but DRIVES holds only those that drove in it.
+          mkdir -p slow
+          drives=$(jq -c --arg slow "$(ls slow)" --arg next "$NEXT" \
+            '($slow | split("\n")) as $notes | map(select((.turn + "-" + .name) as $note | $notes | index($note)) + {turn: $next})' <<< "$DRIVES")
+          echo "drives=$drives" >> "$GITHUB_OUTPUT"
+          echo "On another computer: $drives"
+
+  again:
+    needs: slow
+    if: ${{ !cancelled() && needs.slow.result == 'success' && needs.slow.outputs.drives != '[]' }}
+    name: ${{ matrix.drive.name }}-again
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        drive: ${{ fromJSON(needs.slow.outputs.drives) }}
+    defaults: *in_bash
+    env: *this_drive
+    steps: *drive_there
+
+  still-slow:
+    needs: [slow, again]
+    if: ${{ !cancelled() && needs.slow.result == 'success' && needs.slow.outputs.drives != '[]' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      drives: ${{ steps.read.outputs.drives }}
+    env:
+      DRIVES: ${{ needs.slow.outputs.drives }}
+      NEXT: last
+    steps: *those_that_were_slow
+
+  last:
+    needs: still-slow
+    if: ${{ !cancelled() && needs.still-slow.result == 'success' && needs.still-slow.outputs.drives != '[]' }}
+    name: ${{ matrix.drive.name }}-last
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        drive: ${{ fromJSON(needs.still-slow.outputs.drives) }}
+    defaults: *in_bash
+    env: *this_drive
+    steps: *drive_there
