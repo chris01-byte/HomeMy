@@ -11,6 +11,7 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Startdatei | `ros2 launch homemy_bringup home_sim.launch.py` |
 | Fahrten ausführen und aufnehmen | `fahrt.py`, `rekorder.py` in diesem Ordner |
 | Etwas von einem Tisch zum anderen bringen, den Arm spielt die Attrappe aus dem Arm-Repo | `fahrt.py raum --ziel "kuechentisch>schreibtisch" --zuhause zuhause_2 --l2 --arm-programm left:mug …` |
+| Dasselbe mit der echten Arm-Software in ihrer eigenen Simulation | dazu `--arm-echt`, siehe „Mit der echten Arm-Software“ |
 | Wie mittig er durch die Türen fuhr | `tueren.py <Aufnahme>` |
 | Viele Fahrten in einer Minute, als Rechnung | `wegprobe.py <Welt>` |
 | Übungsfahrten rechnen und in der App ansehen | `training.py zuhause_2 --folge wohnzimmer,kueche,bad` |
@@ -58,6 +59,14 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 ```
 
 `--dazu` stellt Gegenstände aus `hindernisse.json` in die Wohnung, die in keiner Karte stehen, zum Beispiel eine offene Schublade im Flur von „Zuhause 1“. Dieselbe Fahrt ohne `--l2` endet an der Schublade. Heißt ein Gegenstand wie ein Möbel der Wohnung, steht er an dessen Stelle: `--dazu schrank_offen --ziel schrank,flur` öffnet in „Zuhause 2“ den Kleiderschrank, den die Karte nur geschlossen kennt, und schickt HomeMY an das Fach in 62 cm Höhe.
+
+**Mit der echten Arm-Software:** `--arm-echt` startet statt der Attrappe die ganze Software des Arms in ihrer eigenen Simulation, und `arm_bruecke.py` verbindet beide. HomeMY fährt in seiner Welt an den Tisch, der Arm bekommt in seiner die Kante und den Platz, die der L2 wirklich misst, greift dort und sagt HomeMY, ob es fahren darf. Beide Programme sind die, die auch am Roboter laufen sollen, und reden nach dem Vertrag des Arm-Repos (`contracts/auftrag.md`). Dafür das Arm-Repo vorher ganz bauen, siehe `integration/arm/README.md`, und `ROBOTERARM_KOERPER` setzen wie oben.
+
+```bash
+python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause zuhause_2 --ziel "kuechentisch>schreibtisch" --arm-programm left:mug --arm-echt --lager ~/fahrsim/zuhause_2
+```
+
+Beide zusammen brauchen einen schnellen Rechner. Auf vier Kernen mit 2,1 GHz kommt der L2 während der Fahrt nicht mehr mit, obwohl der Arm dann nur ein Achtel seiner Zeit bekommt; bei GitHub ist es die Fahrt `holen`. Was sie nicht zeigt: Der Arm steht in seiner Simulation vor einer geraden Platte ohne Stühle, und was er in der Hand hält, sieht die Fahrsimulation als einfache Form.
 
 „Zuhause 2“ hat an jeder Tür ein offenes Blatt mit Klinke. Die Klinken sieht nur der L2: Fahrten durch diese Türen brauchen `--l2`, sonst stößt ein Arm dagegen.
 

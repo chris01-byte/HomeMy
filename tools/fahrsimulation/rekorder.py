@@ -133,7 +133,7 @@ class Rekorder:
 
     def _gelenke(self, reihe, m):
         """Zehnmal je Sekunde, solange er sich bewegt. Vor jeder Bewegung noch einmal die alte Haltung, sonst schwebte er langsam los."""
-        if self.t0 is None or reihe and self.jetzt() - reihe[-1][0] < 0.1:
+        if self.t0 is None or reihe and self.jetzt() - reihe[-1][0] < 0.1 or not all(map(math.isfinite, m.position[:6])):
             return
         jetzt, winkel = self.jetzt(), list(m.position[:6])
         if not reihe or max(abs(a - b) for a, b in zip(winkel, reihe[-1][1])) > 0.005:

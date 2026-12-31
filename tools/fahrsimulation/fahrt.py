@@ -18,7 +18,9 @@ import os
 import re
 import shutil
 import signal
+import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -781,6 +783,38 @@ def bringen(f, args, von_nach, frist):
     rek.ereignis(f"Die {name} steht auf dem {tische[1]['titel']}: {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
 
 
+class ArmDazu:
+    """Die echte Arm-Software in ihrer eigenen Simulation, verbunden mit dieser (arm_bruecke.py). Was sie sagt, steht in der Aufnahme."""
+
+    def __init__(self, f, args, stack, welt_datei, protokoll):
+        self.f, bereit = f, threading.Event()
+        self.lauf = subprocess.Popen([sys.executable, str(Path(__file__).with_name("arm_bruecke.py")), "--welt", str(welt_datei), "--arm", args.arm_programm,
+                                      "--protokoll", str(protokoll)], env=dict(os.environ, ROS_DOMAIN_ID=str(stack["context"].get_domain_id())),
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+
+        def hoeren():
+            for zeile in self.lauf.stdout:
+                print(zeile, end="", flush=True)
+                if zeile.startswith("[Arm] "):
+                    bereit.set() if zeile.startswith("[Arm] bereit") else f.rek.t0 is not None and f.rek.ereignis(zeile[6:].strip())
+
+        threading.Thread(target=hoeren, daemon=True).start()
+        ende = time.monotonic() + 240.0
+        while not bereit.is_set():
+            f.warte(0.5)
+            if self.lauf.poll() is not None or time.monotonic() > ende:
+                self.ende()
+                raise SystemExit("Die Simulation des Arms kam nicht in Gang.")
+
+    def ende(self):
+        if self.lauf.poll() is None:
+            os.killpg(self.lauf.pid, signal.SIGTERM)
+            try:
+                self.lauf.wait(30.0)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.lauf.pid, signal.SIGKILL)
+
+
 def in_raum(f, args, raum_name, frist):
     rek, raum = f.rek, f.welt["rooms"][raum_name]
     zx, zy, zw = ziel(raum)
@@ -981,6 +1015,7 @@ def main():
                    "homemy_simulation/carried.py; mit --l2 muss dafür roboterarm_description gebaut sein (integration/arm)")
     p.add_argument("--arm-programm", default="", metavar="HAND:WAS", help="die Attrappe des Arms (Arm-Repo, roboterarm_auftrag) nimmt Aufträge an und findet, "
                    "wo sie greift, zum Beispiel eine Tasse: left:mug. Für Ziele wie kuechentisch>schreibtisch")
+    p.add_argument("--arm-echt", action="store_true", help="statt der Attrappe arbeitet die echte Arm-Software in ihrer eigenen Simulation (arm_bruecke.py)")
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
@@ -1001,6 +1036,8 @@ def main():
     p.add_argument("--startwert", action="append", default=[], metavar="name:=wert",
                    help="weiteres Argument der Startdatei, für Versuche, zum Beispiel motion_gate_params_file:=<Datei>")
     args = p.parse_args()
+    if args.arm_echt and not args.arm_programm:
+        p.error("--arm-echt braucht --arm-programm, zum Beispiel left:mug")
     args.ausfall = args.ausfall if args.ausfall.strip("0.") else ""         # von GitHub kommt „0“
     welt_datei, lager = WELTEN / f"{args.zuhause}.json", Path(args.lager).expanduser()
     welt = json.loads(welt_datei.read_text(encoding="utf-8"))
@@ -1046,7 +1083,7 @@ def main():
     if args.traegt:
         argumente.append(f"carries:={args.traegt}")
     if args.arm_programm:
-        argumente.append(f"arm_programs:={args.arm_programm}")
+        argumente += [f"arm_programs:={args.arm_programm}", f"arm_stand_in:={'false' if args.arm_echt else 'true'}"]
     if args.rollen:
         argumente.append(f"casters_mm:={args.rollen}")
     argumente += args.startwert
@@ -1059,6 +1096,7 @@ def main():
         f.start_karte = f.rek.start = tuple(start_karte)
         if args.arm_programm:
             f.rek.arm_dazu(args.arm_programm)
+        arm = ArmDazu(f, args, stack, welt_kopie, lager / f"{args.kennung or 'fahrt'}_arm.log") if args.arm_echt else None
         f.ohne_waechter = any(a.startswith("motion_gate_params_file:=") for a in args.startwert)       # zum Vergleich mit früher
         try:
             {"kartieren": kartieren, "raum": raum}[args.was](f, args)
@@ -1068,6 +1106,9 @@ def main():
                 print(auszug(Path(stack["log"]).read_text(errors="replace")))       # es ging gar nicht erst los
                 raise
             f.rek.ereignis(grund, "schlecht")
+        finally:
+            if arm:
+                arm.ende()
         f.warte(1.0)
         z, a = f.rek.zustand, f.anlage or {}
         o = f.rek.ortungsfehler()

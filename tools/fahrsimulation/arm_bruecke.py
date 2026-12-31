@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""Lässt die echte Arm-Software und die Fahrsoftware zusammen arbeiten, jede in ihrer eigenen Simulation. Nur Simulation.
+
+    python3 arm_bruecke.py --welt <welt.json> --arm left:mug [--arm-bereich 77]
+
+In der Fahrsimulation fährt HomeMY, in der Simulation des Arm-Repos (roboterarm_bringup, auftrag_sim.launch.py) steht er, und der Tisch
+kommt auf ihn zu. Beide haben eine eigene Uhr, eigene Gelenke und ein eigenes TF, deshalb läuft jede in ihrem eigenen ROS-Bereich. Dieses
+Programm startet die Simulation des Arms, ist in beiden Bereichen zugleich und übersetzt:
+
+    Fahrsimulation                                  Simulation des Arms
+    /arm_links/arm/holen, abstellen, haltung   →    arm/holen, abstellen, haltung, mit Rückmeldung, Abbruch und Ergebnis
+    /l2/table_edge, /l2/table_space            →    flaeche/kante, flaeche/platz: was der L2 der Fahrsoftware wirklich misst
+    wahre Lage vor dem Tisch                   →    sim/umgebung: so weit weg und so hoch steht er dort
+    der Gegenstand auf dem Tisch               →    sim/gegenstaende_setzen, wenn der Auftrag zum Holen kommt
+    /arm_links/joint_states, arm/auftrag       ←    joint_states, arm/auftrag
+
+Es spielt auch die Person, die Arm und Greifer freigibt. Die Simulation des Arms kennt nur den rechten Arm. Arbeitet der linke, sieht sie alles
+gespiegelt, und die Gelenkwinkel bleiben gleich: So ist er gebaut (hardware/arm-body-model/homemy.yaml).
+
+Vier Prozessorkerne reichen nicht für beide auf einmal, und die Fahrt kann nicht langsamer laufen. Solange der Arm nichts zu tun hat, bekommen
+seine Programme deshalb nur ein Achtel der Zeit. Seine Uhr läuft dann ebenso viel langsamer, und Regler und Wächter folgen ihr (roboterarm_sim,
+Gleichtakt).
+"""
+import argparse
+import json
+import math
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+import traceback
+from functools import partial
+from pathlib import Path
+
+import numpy as np
+
+HIER = Path(__file__).resolve()
+sys.path.insert(0, str(HIER.parents[2] / "src" / "homemy_simulation"))
+from homemy_simulation.carried import ARM_OF, parse  # noqa: E402
+
+ARTEN = {"mug": "becher", "can": "dose", "bottle": "dose", "box": "schachtel"}      # so heißen die Dinge in der Simulation des Arms
+WEG = 1.25                      # m vor der Kante: Dort steht die Fläche, solange er vor keinem Tisch steht
+VOR_IHM = 1.20                  # m: näher zählt ein Tisch als der, vor dem er steht
+SCHIEF, DANEBEN = math.radians(20.0), 0.8
+RECHNET, RUHT = 0.03, 0.21      # s: ohne Auftrag im Wechsel. Der Wächter verträgt 0,5 s ohne Sollwert, und wer länger schwiege, gälte in ROS als fort
+GEBREMST = (b"roboterarm_mujoco/welt_mujoco", b"roboterarm_sim/attrappe", b"roboterarm_nachmessen/tiefe_attrappe", b"roboterarm_auftrag/arm",
+            b"moveit_ros_move_group/move_group", b"robot_state_publisher/robot_state_publisher")        # ohne Frist nach der Wanduhr
+
+
+def netz_des_arms():
+    """Beide Seiten hören nur auf diesen Rechner, so wie es am Roboter sein soll. Vor rclpy.init() und vor jedem Start."""
+    from roboterarm_robstride import netz
+
+    netz.nur_dieser_rechner()
+
+
+def vor_welchem_tisch(tische, x, y, yaw):
+    """(Name, Abstand der Mitte zur Kante, Höhe) des Tischs, vor dem er steht, oder None."""
+    nah = []
+    for name, t in tische.items():
+        (sx, sy), w = t["stelle"], t["start"][2]
+        ab = (sx - x) * math.cos(w) + (sy - y) * math.sin(w) - t["kante"]
+        quer = -(sx - x) * math.sin(w) + (sy - y) * math.cos(w)
+        if 0.0 < ab < VOR_IHM and abs(quer) < DANEBEN and abs(math.remainder(yaw - w, 2 * math.pi)) < SCHIEF:
+            nah.append((ab, name, t.get("platte") or t.get("hoehe") or 0.75))
+    return (lambda ab, name, hoch: (name, ab, hoch))(*min(nah)) if nah else None
+
+
+def laufende(*namen):
+    """Nummern der Programme, in deren Befehl einer dieser Namen steht."""
+    gefunden = []
+    for ordner in Path("/proc").iterdir():
+        try:
+            if ordner.name.isdigit() and any(name in (ordner / "cmdline").read_bytes() for name in namen):
+                gefunden.append(int(ordner.name))
+        except OSError:
+            pass
+    return gefunden
+
+
+def signalisieren(zeichen, *namen):
+    for nummer in laufende(*namen):
+        try:
+            os.kill(nummer, zeichen)
+        except OSError:
+            pass
+
+
+class Bruecke:
+    def __init__(self, welt, arm, bereich):
+        import rclpy
+        from rclpy.action import ActionClient, ActionServer, CancelResponse, GoalResponse
+        from rclpy.executors import SingleThreadedExecutor
+        from rclpy.node import Node
+        from rclpy.parameter import Parameter
+        from rclpy.qos import DurabilityPolicy, QoSProfile
+        from rclpy.signals import SignalHandlerOptions
+        from geometry_msgs.msg import PolygonStamped, PoseWithCovarianceStamped
+        from roboterarm_interfaces.action import Abstellen, Haltung, Holen
+        from roboterarm_nachmessen import kuenstlich
+        from roboterarm_planning import flaeche
+        from sensor_msgs.msg import JointState
+        from std_msgs.msg import Bool, String
+
+        self.flaeche, self.String = flaeche, String
+        (self.seite, self.ding), = parse(arm).items()
+        self.spiegel = -1.0 if self.seite == "left" else 1.0
+        self.tische, self.szene = welt["tische"], kuenstlich.World().scene
+        self.dort = [self.szene.table_front_x + self.szene.foot[0], self.szene.table_top_z - self.szene.floor_z]       # Kante und Höhe am Anfang
+        self.lage, self.umgebung, self.gesetzt, self.laeuft, self.winkel, self.wach = None, [0.0, 0.0], False, 0, None, True
+        self.schloss = threading.Lock()
+        gehalten = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+
+        self.zwei = rclpy.Context()                                                             # der Bereich des Arms
+        rclpy.init(context=self.zwei, domain_id=bereich)
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+        self.fahrt = Node("arm_bruecke", namespace=f"arm_{ARM_OF[self.seite]}")
+        self.arm = Node("fahr_bruecke", context=self.zwei, parameter_overrides=[Parameter("use_sim_time", value=True)])
+        self.laeufer = [SingleThreadedExecutor(), SingleThreadedExecutor(context=self.zwei)]
+        for laeufer, knoten in zip(self.laeufer, (self.fahrt, self.arm)):
+            laeufer.add_node(knoten)
+            threading.Thread(target=laeufer.spin, daemon=True).start()
+
+        # Vom Arm zur Fahrsoftware
+        self.gelenke = self.fahrt.create_publisher(JointState, "joint_states", 10)
+        self.arm.create_subscription(JointState, "joint_states", lambda m: setattr(self, "winkel", m), 10)
+        threading.Thread(target=self.gelenke_weiter, daemon=True).start()
+        for typ, thema in ((String, "arm/auftrag"), (Bool, "arm/frei"), (String, "arm/griff")):
+            raus = self.fahrt.create_publisher(typ, thema, gehalten if typ is String else 10)
+            self.arm.create_subscription(typ, thema, raus.publish, gehalten if typ is String else 10)
+
+        # Von der Fahrsoftware zum Arm
+        self.kante = self.arm.create_publisher(PoseWithCovarianceStamped, "flaeche/kante", 5)
+        self.platz = self.arm.create_publisher(PolygonStamped, "flaeche/platz", 5)
+        self.fahrt.create_subscription(PoseWithCovarianceStamped, "/l2/table_edge", self.kante_weiter, 5)
+        self.fahrt.create_subscription(PolygonStamped, "/l2/table_space", self.platz_weiter, 5)
+        self.versetzen = self.arm.create_publisher(String, "sim/umgebung", gehalten)
+        self.setzen = self.arm.create_publisher(String, "sim/gegenstaende_setzen", gehalten)
+        self.fahrt.create_subscription(String, "/homemy/sim/state_json", self.lage_merken, 10)
+        threading.Thread(target=self.tisch_ruecken, daemon=True).start()
+
+        self.klienten = {}
+        for typ, name in ((Holen, "holen"), (Abstellen, "abstellen"), (Haltung, "haltung")):
+            self.klienten[name] = ActionClient(self.arm, typ, f"arm/{name}")
+        self.server = [ActionServer(self.fahrt, typ, f"arm/{name}", execute_callback=partial(self.annehmen, name, typ),
+                                    goal_callback=lambda _: GoalResponse.ACCEPT, cancel_callback=lambda _: CancelResponse.ACCEPT)
+                       for typ, name in ((Holen, "holen"), (Abstellen, "abstellen"), (Haltung, "haltung"))]
+
+    # ---- wo er steht ---------------------------------------------------------------------------------------------------
+
+    def lage_merken(self, m):
+        z = json.loads(m.data)
+        self.lage = z["x"], z["y"], z["yaw"]
+
+    def tisch_ruecken(self):
+        """Zwanzigmal je Sekunde: Der Tisch steht vor dem Arm, wo er in der Fahrsimulation vor HomeMY steht. Weit weg darf er springen."""
+        zuletzt = None
+        while True:
+            time.sleep(0.05)
+            if self.lage is None:
+                continue
+            davor = vor_welchem_tisch(self.tische, *self.lage)
+            ziel = [davor[1] - self.dort[0], davor[2] - self.dort[1]] if davor else [WEG - self.dort[0], self.umgebung[1]]
+            schritt = 0.025 if min(ziel[0], self.umgebung[0]) + self.dort[0] > 0.70 else 0.010
+            self.umgebung = [a + max(-schritt, min(schritt, z - a)) for a, z in zip(self.umgebung, ziel)]
+            neu = [round(v, 4) for v in self.umgebung]
+            if neu != zuletzt:
+                zuletzt = neu
+                self.versetzen.publish(self.String(data=json.dumps(neu)))
+
+    def im_roboter(self, x, y):
+        """Eine Stelle der Wohnung vor der Mitte des Roboters: (vorn, links)."""
+        rx, ry, w = self.lage
+        return (x - rx) * math.cos(w) + (y - ry) * math.sin(w), -(x - rx) * math.sin(w) + (y - ry) * math.cos(w)
+
+    def gegenstand_hinstellen(self):
+        """Einmal: Er steht auf dem Tisch, vor dem HomeMY gerade steht, dort, wo er in der Wohnung steht."""
+        davor = vor_welchem_tisch(self.tische, *self.lage)
+        if self.gesetzt or davor is None:
+            return
+        name, ab, hoch = davor
+        vorn, links = self.im_roboter(*self.tische[name]["stelle"])
+        x, y, _ = self.flaeche.zum_arm(self.szene, (vorn, self.spiegel * links, hoch))
+        self.setzen.publish(self.String(data=json.dumps([[ARTEN[self.ding], "ziel", round(float(x), 4), round(float(y), 4), 0.0]])))
+        self.gesetzt = True
+        self.sagen(f"{ARTEN[self.ding]} steht {100 * (vorn - ab):.0f} cm hinter der Kante, {100 * float(y):+.0f} cm neben der Schulter")
+        time.sleep(1.5)
+
+    # ---- Meldungen -----------------------------------------------------------------------------------------------------
+
+    def gelenke_weiter(self):
+        """Dreißigmal je Sekunde, wie langsam die Uhr des Arms auch läuft: Am Roboter kommen sie hundertmal."""
+        while True:
+            time.sleep(0.033)
+            if (m := self.winkel) is not None:
+                m.header.stamp = self.fahrt.get_clock().now().to_msg()
+                self.gelenke.publish(m)
+
+    def in_seiner_zeit(self, stempel):
+        """Ebenso alt nach der Uhr des Arms. Sie läuft nie schneller als die Wanduhr, also hält er keine Messung für neuer, als sie ist."""
+        from rclpy.time import Time
+
+        return (self.arm.get_clock().now() - (self.fahrt.get_clock().now() - Time.from_msg(stempel))).to_msg()
+
+    def kante_weiter(self, m):
+        m.header.stamp = self.in_seiner_zeit(m.header.stamp)
+        m.pose.pose.position.y *= self.spiegel
+        m.pose.pose.orientation.z *= self.spiegel
+        self.kante.publish(m)
+
+    def platz_weiter(self, m):
+        m.header.stamp = self.in_seiner_zeit(m.header.stamp)
+        for p in m.polygon.points:
+            p.y *= self.spiegel
+        self.platz.publish(m)
+
+    # ---- Aufträge ------------------------------------------------------------------------------------------------------
+
+    async def annehmen(self, name, typ, ziel):
+        """Der Auftrag läuft in einem eigenen Faden, die Meldungen gehen weiter."""
+        from rclpy.task import Future
+
+        fertig = Future(executor=self.laeufer[0])
+
+        def arbeiten():
+            try:
+                fertig.set_result(self.auftrag(name, typ, ziel))
+            except Exception:                                   # noqa: BLE001  der Auftragsverwalter soll es erfahren
+                traceback.print_exc()
+                ziel.abort()
+                fertig.set_result(typ.Result())
+
+        threading.Thread(target=arbeiten, daemon=True).start()
+        return await fertig
+
+    def auftrag(self, name, typ, ziel):
+        """Ein Auftrag der Fahrsoftware an den Arm, von Anfang bis Ende."""
+        from action_msgs.msg import GoalStatus
+        from tf2_geometry_msgs import do_transform_point
+
+        anfrage, beginn = ziel.request, time.monotonic()
+        with self.schloss:
+            self.laeuft += 1
+        try:
+            if name == "holen":
+                self.gegenstand_hinstellen()
+            if name != "haltung" and anfrage.ort.header.frame_id:
+                if anfrage.ort.header.frame_id != self.flaeche.RAHMEN:                     # so rechnet am Roboter der Arm selbst um, über TF
+                    anfrage.ort = do_transform_point(anfrage.ort, self.umrechnung(anfrage.ort.header.frame_id))
+                    anfrage.ort.header.frame_id = self.flaeche.RAHMEN
+                anfrage.ort.point.y *= self.spiegel
+            k = self.klienten[name]
+            if not k.wait_for_server(timeout_sec=10.0):
+                self.sagen(f"{name}: Der Arm antwortet nicht.")
+                ziel.abort()
+                return typ.Result()
+
+            def weiter(m):
+                ziel.publish_feedback(m.feedback)
+
+            griff = self.warten(k.send_goal_async(anfrage, feedback_callback=weiter))
+            if not griff.accepted:
+                ziel.abort()
+                return typ.Result()
+            fertig, abbruch = griff.get_result_async(), False
+            while not fertig.done():
+                if ziel.is_cancel_requested and not abbruch:
+                    abbruch = True
+                    griff.cancel_goal_async()
+                time.sleep(0.05)
+            antwort = fertig.result()
+            e = antwort.result.ergebnis
+            if e.ort.header.frame_id:
+                e.ort.point.y *= self.spiegel
+                e.ort.header.stamp = self.fahrt.get_clock().now().to_msg()
+            self.sagen(f"{name} nach {time.monotonic() - beginn:.0f} s: {e.grund}. {e.text}")
+            {GoalStatus.STATUS_SUCCEEDED: ziel.succeed, GoalStatus.STATUS_CANCELED: ziel.canceled}.get(antwort.status, ziel.abort)()
+            return antwort.result
+        finally:
+            with self.schloss:
+                self.laeuft -= 1
+
+    def umrechnung(self, rahmen):
+        """Am Roboter rechnet der Arm selbst um, über TF. Hier hört dafür so lange dieses Programm zu, wie es dauert."""
+        from rclpy.time import Time
+        from tf2_ros import Buffer, TransformListener
+
+        puffer, ende = Buffer(), time.monotonic() + 10.0
+        hoerer = TransformListener(puffer, self.fahrt)
+        try:
+            while not puffer.can_transform(self.flaeche.RAHMEN, rahmen, Time()):
+                if time.monotonic() > ende:
+                    raise TimeoutError(f"keine Umrechnung aus {rahmen}")
+                time.sleep(0.05)
+            return puffer.lookup_transform(self.flaeche.RAHMEN, rahmen, Time())
+        finally:
+            hoerer.unregister()
+
+    @staticmethod
+    def warten(etwas, frist=30.0):
+        ende = time.monotonic() + frist
+        while not etwas.done():
+            if time.monotonic() > ende:
+                raise TimeoutError("keine Antwort aus der Simulation des Arms")
+            time.sleep(0.02)
+        return etwas.result()
+
+    def bremsen(self):
+        """Ohne Auftrag nur ein Achtel der Zeit. Die Simulation des Arms holt danach nichts auf (roboterarm_sim, takt.py)."""
+        wer = laufende(*GEBREMST)
+        while self.wach:
+            for zeichen, dauer in ((signal.SIGCONT, 0.05),) if self.laeuft else ((signal.SIGCONT, RECHNET), (signal.SIGSTOP, RUHT)):
+                for nummer in wer:
+                    os.kill(nummer, zeichen)
+                time.sleep(dauer)
+
+    # ---- die Person ----------------------------------------------------------------------------------------------------
+
+    def rufen(self, typ, dienst, anfrage, frist=60.0):
+        k = self.arm.create_client(typ, dienst)
+        if not k.wait_for_service(timeout_sec=frist):
+            raise TimeoutError(f"Dienst {dienst} fehlt")
+        return self.warten(k.call_async(anfrage), frist)
+
+    def freigeben(self):
+        """Eine Person gibt Arm und Greifer frei, wie am Roboter."""
+        from builtin_interfaces.msg import Duration
+        from controller_manager_msgs.srv import ListControllers, SwitchController
+        from std_srvs.srv import SetBool, Trigger
+
+        ende = time.monotonic() + 180.0
+        while next((c.state for c in self.rufen(ListControllers, "controller_manager/list_controllers", ListControllers.Request()).controller
+                    if c.name == "arm_controller"), "") != "inactive":
+            if time.monotonic() > ende:
+                raise TimeoutError("Der Bahnregler des Arms meldet sich nicht.")
+            time.sleep(0.5)
+        a = self.rufen(SetBool, "arm/freigeben", SetBool.Request(data=True))
+        time.sleep(1.0)
+        b = self.rufen(SwitchController, "controller_manager/switch_controller", SwitchController.Request(
+            activate_controllers=["arm_controller"], strictness=SwitchController.Request.STRICT, timeout=Duration(sec=5)))
+        if not (a.success and b.ok):
+            raise RuntimeError(f"Freigabe des Arms misslang: {a.message}")
+        while True:                                             # solange der Rechner noch startet, antwortet der Greifer manchmal zu spät
+            c = self.rufen(SetBool, "greifer/freigeben", SetBool.Request(data=True))
+            d = self.rufen(Trigger, "greifer/referenzfahrt", Trigger.Request()) if c.success else c
+            if d.success:
+                break
+            if time.monotonic() > ende:
+                raise RuntimeError(f"Freigabe des Greifers misslang: {d.message}")
+            time.sleep(4.0)
+        self.sagen("Arm und Greifer sind freigegeben.")
+        while not (e := self.probe()).gelungen:                 # nach dem Start finden sich seine Programme erst
+            if time.monotonic() > ende:
+                raise RuntimeError(f"Der Arm nimmt die Fahrhaltung nicht ein: {e.text}")
+            time.sleep(1.0)
+
+    def probe(self):
+        """Einmal in die Fahrhaltung, noch vor dem ersten Auftrag."""
+        from roboterarm_interfaces.action import Haltung
+
+        k = self.klienten["haltung"]
+        if not k.wait_for_server(timeout_sec=30.0):
+            raise TimeoutError("Das Programm für die Aufträge des Arms meldet sich nicht.")
+        griff = self.warten(k.send_goal_async(Haltung.Goal(haltung=Haltung.Goal.FAHREN)))
+        return self.warten(griff.get_result_async(), 60.0).result.ergebnis
+
+    @staticmethod
+    def sagen(text):
+        print(f"[Arm] {text}", flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--welt", required=True, help="Datei der Wohnung mit ihren Tischen")
+    p.add_argument("--arm", required=True, metavar="HAND:WAS", help="wie --arm-programm von fahrt.py, zum Beispiel left:mug")
+    p.add_argument("--arm-bereich", type=int, default=77, help="ROS_DOMAIN_ID der Simulation des Arms")
+    p.add_argument("--physik", default="attrappe", choices=["attrappe", "mujoco"], help="mujoco: mit Kontakt, wie sie das Arm-Repo für sich prüft. Auf vier "
+                   "Kernen läuft sie neben der Fahrt zu langsam für den Greifer-Treiber, der nach der Wanduhr rechnet")
+    p.add_argument("--protokoll", default="", help="Datei für die Ausgabe der Simulation des Arms")
+    wahl = p.parse_args()
+    netz_des_arms()
+    umgebung = dict(os.environ, ROS_DOMAIN_ID=str(wahl.arm_bereich))
+    ausgabe = open(wahl.protokoll, "w") if wahl.protokoll else subprocess.DEVNULL
+    # Auf einem vollen Rechner geht die Fahrt vor: Die Uhr des Arms läuft dann langsamer, die der Fahrt kann das nicht.
+    lauf = subprocess.Popen(["nice", "-n", "10", "ros2", "launch", "roboterarm_bringup", "auftrag_sim.launch.py", f"physik:={wahl.physik}"], env=umgebung,
+                            stdout=ausgabe, stderr=subprocess.STDOUT, start_new_session=True)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    b = None
+    try:
+        b = Bruecke(json.loads(Path(wahl.welt).read_text(encoding="utf-8")), wahl.arm, wahl.arm_bereich)
+        b.freigeben()
+        threading.Thread(target=b.bremsen, daemon=True).start()
+        print("[Arm] bereit", flush=True)
+        while lauf.poll() is None:
+            time.sleep(0.5)
+        print("[Arm] Die Simulation des Arms ist zu Ende gegangen.", flush=True)
+    except (KeyboardInterrupt, SystemExit):
+        pass
+    except Exception:                                           # noqa: BLE001  unten geht es ohne Aufräumen hinaus, sonst sähe das niemand
+        traceback.print_exc()
+    finally:
+        if b is not None:
+            b.wach = False
+            time.sleep(0.2)
+        signalisieren(signal.SIGCONT, *GEBREMST)                # angehalten ließen sie sich nicht beenden
+        os.killpg(lauf.pid, signal.SIGINT)
+        try:
+            lauf.wait(15.0)
+        except subprocess.TimeoutExpired:
+            os.killpg(lauf.pid, signal.SIGKILL)
+        sys.stdout.flush()
+        os._exit(0)
+
+
+if __name__ == "__main__":
+    main()

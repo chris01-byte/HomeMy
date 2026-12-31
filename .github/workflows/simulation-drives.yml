@@ -80,6 +80,8 @@ jobs:
       WITH_APP: ${{ matrix.drive.app && '--app' || '' }}
       PEOPLE: ${{ matrix.drive.menschen || '' }}
       EXTRA: ${{ matrix.drive.dazu || '' }}
+      ARM: ${{ matrix.drive.arm || '' }}
+      LIMIT: ${{ matrix.drive.frist_s || 300 }}
     steps: &drive_there
       - name: Is this computer fast enough?
         id: computer
@@ -113,12 +115,17 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           src/homemy_lidar_bringup/vendor/build_vendor_driver.sh "$RUNNER_TEMP/homemy_lidar_ws"
           colcon build --base-paths src
-      - name: Fetch the shape of the pinned arm
+      - name: Fetch the pinned arm
         if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           # The L2 looks past the arms and guards them, so it has to know them (integration/arm). Only the description, not the rest.
           source /opt/ros/jazzy/setup.bash
           tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
+          if [ -n "$ARM" ]; then                              # its own software works too, in its own simulation (arm_bruecke.py)
+            cd "$RUNNER_TEMP/homemy_arm_ws"
+            rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+            colcon build --base-paths src
+          fi
       - name: Map the home
         if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
@@ -137,10 +144,11 @@ jobs:
           source "$RUNNER_TEMP/homemy_lidar_ws/install/setup.bash"
           source "$RUNNER_TEMP/homemy_arm_ws/install/setup.bash"
           source install/setup.bash
+          export ROBOTERARM_KOERPER="$PWD/hardware/arm-body-model/homemy.yaml"
           drive() {
             python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
               --ausfall "$OUTAGE" --absturz "$CRASHES" --verdreht "$ASKEW" --nothalt "$STOPS" --menschen "$PEOPLE" --dazu "$EXTRA" --funkabriss "$RADIO" \
-              --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
+              ${ARM:+--arm-programm "$ARM" --arm-echt} --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist "$LIMIT" | tee -a aufnahme/ausgabe.txt
           }
           # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so another one drives it. In the
           # last turn it is this one, once more. A drive that fails on a computer that kept up stays failed.
