@@ -281,7 +281,7 @@ computer_branch:
     status: LOCKED
     efuse: TPS26631
     # Owner 2026-12-31: Victron Orion-Tr 48/12, isolated, also feeds the Unitree L2 (10 W, 13 W while heating). Size 20 or 30 A
-    # is needed for PC-002 (the 9 A size gives 110 W, 85 W at 40 °C); label not yet read. Before: a module without type label, claimed 8 to 55 V.
+    # is needed for PC-002 (the 9 A size gives 110 W, 85 W at 40 °C); owner read 110 W on the label, so it has to be exchanged or doubled. Before: a module without type label, claimed 8 to 55 V.
     external_converter: Victron Orion-Tr 48/12
     external_converter_input_range_v: [32, 70]   # off at 28 V, on again at 30 V
     planned_output_voltage_v: 12

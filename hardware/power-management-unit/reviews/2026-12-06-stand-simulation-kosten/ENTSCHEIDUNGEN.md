@@ -769,7 +769,9 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 - Volle Last leert den Akku schneller, und an der Ladestation zieht der Roboter mehr als die bisher genannten 65 W. Die Abschaltschwelle der Station deshalb auch unter voller Rechenlast messen.
 
 **Offen:**
-- Typenschild des 12-V-Wandlers ablesen.
+- **12-V-Wandler ist zu klein** (Mitteilung des Projektinhabers vom selben Tag: laut Typenschild 110 W am Ausgang, also Größe 9 A; laut Datenblatt bei 40 °C nur 85 W). Die Platine liefert die 130 W, dieser Wandler nicht. Zwei Wege: Umtausch gegen 48/12-20 (240 W bei 40 °C, 130 × 186 × 70 mm, 1,3 kg; empfohlen) oder ein zweiter 48/12-9 parallel (vom Hersteller erlaubt, zusammen 170 W bei 40 °C). Der Projektinhaber entscheidet.
+- Für die Testzeit genügt der vorhandene Wandler mit 45 W Prozessorgrenze: Rechner und L2 brauchen dann gerechnet rund 75 W.
+- **Eingangsspannung noch bestätigen:** 110 W gibt es auch als 12/12-9 und 24/12-9. Nur ein 48/12-9 verträgt den Akku mit bis zu 42 V.
 - Schutz des Kabels zum L2. Im Kurzschluss liefert der Wandler 50 bis 60 A, und `U3` bemerkt es nicht, weil am Eingang nur rund 2 bis 3 A fließen. **Berichtigt am selben Tag nach einem Hinweis der L2-Sitzung:** Dickes Kabel bis kurz vor den L2 schützt nicht, 2 × 2,5 mm² würden rechnerisch 150 bis 200 °C heiß. Vorschlag: ein selbstrückstellendes Element (PPTC) in der Plusleitung, direkt an der Ausgangsklemme des Wandlers, zum Beispiel Littelfuse RGEF250 (hält 2,5 A, löst bei 4,7 A aus, 16 V, höchstens 100 A laut Händlerangaben; Datenblatt und Lieferbarkeit noch prüfen). Der L2 zieht höchstens 1,1 A. Getauscht wird es nie. Der Projektinhaber entscheidet; bis dahin kommt der L2 nicht an den Wandler.
 - Das Kabel zum Rechner hat dieselbe Lage und führt im Betrieb bis 11 A. Dort steht jetzt 2 × 4 mm² Silikonleitung statt 2,5 mm²: im Kurzschluss rechnerisch 100 bis 130 °C, erlaubt sind 180 °C.
 
