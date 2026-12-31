@@ -237,6 +237,13 @@ python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was no
 
 Wer genauer zusehen will: `ros2 topic echo --full-length /table_approach/state std_msgs/msg/String` sagt, was er gerade tut, `/l2/table_space` und `/l2/table_space/state`, wie viel Platz er neben sich sieht.
 
+## Bewusst offen
+
+Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Zwei Kleinigkeiten sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
+
+- **Lehnen, die über die Stuhlbeine hinausragen:** Fährt HomeMY zwischen Möbeln eng an so einem Stuhl vorbei, miss nach, wie viel Luft zwischen Lehne und Ellbogen bleibt (knapp 1 m hoch). Unter 2 cm: melden.
+- **Schief am Tisch:** Steht HomeMY nicht ganz gerade vor der Kante, kann der Platz, den er neben sich meldet, um bis zu 4 cm falsch sein.
+
 ## Pflege und Rückweg
 
 - Fenster einmal im Monat* mit einem weichen Tuch wischen, bei Bedarf mit etwas Alkohol.
