@@ -5,7 +5,8 @@ name: Simulation drives
 # starts it by hand. Every branch writes only its own reason, so that two branches never change the same line for it.
 #
 # Some of the computers of GitHub are too slow for the whole software at once: on 2026-12-31 that failed 4 of 15 drives. A drive that lands on one
-# leaves it at once and waits for another, twice at most, as in homes-from-others.yml.
+# leaves it at once and waits for another, twice at most, as in homes-from-others.yml. So does one that failed where the software came too late
+# more than a hundred times: any kind of computer can have a bad hour, and it still has it when the drive begins again.
 on:
   workflow_dispatch:
   push:
@@ -129,6 +130,7 @@ jobs:
           python3 tools/fahrsimulation/fahrt.py kartieren $THOROUGH $WITH_APP --funkabriss "$RADIO" --zuhause "$HOME_NAME" --lager "$RUNNER_TEMP/lager" \
             --kennung "karte_$DRIVE" | tee aufnahme/ausgabe.txt
       - name: Drive from room to room
+        id: drive
         if: ${{ steps.computer.outputs.fast == 'yes' }}
         run: |
           source /opt/ros/jazzy/setup.bash
@@ -140,12 +142,19 @@ jobs:
               --ausfall "$OUTAGE" --absturz "$CRASHES" --verdreht "$ASKEW" --nothalt "$STOPS" --menschen "$PEOPLE" --dazu "$EXTRA" --funkabriss "$RADIO" \
               --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist 300 | tee -a aufnahme/ausgabe.txt
           }
-          # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so once more.
-          # A drive that fails on a computer that kept up stays failed, and so does one that fails twice.
+          # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so another one drives it. In the
+          # last turn it is this one, once more. A drive that fails on a computer that kept up stays failed.
           code=0
           drive || code=$?
+          if [ "$code" = 75 ] && [ "$TURN" != last ]; then code=0; mkdir slow; touch "slow/$TURN-$DRIVE"; echo "slow=yes" >> "$GITHUB_OUTPUT"; fi
           if [ "$code" = 75 ]; then code=0; drive || code=$?; fi
           exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.drive.outputs.slow == 'yes' }}
+        with:
+          name: slow-${{ matrix.drive.turn }}-${{ matrix.drive.name }}
+          path: slow
+          retention-days: 1
       - name: Print the recording for the app
         if: ${{ !cancelled() && steps.computer.outputs.fast == 'yes' && matrix.drive.ausgeben }}          # a drive that has failed most of all
         run: |
@@ -164,6 +173,7 @@ jobs:
           name: fahrt-${{ matrix.drive.name }}
           path: aufnahme
           retention-days: 14
+          overwrite: true                                                     # by the next turn
 
   slow:
     needs: [list, drive]
