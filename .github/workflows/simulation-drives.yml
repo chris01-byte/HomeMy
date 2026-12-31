@@ -7,6 +7,8 @@ name: Simulation drives
 # Some of the computers of GitHub are too slow for the whole software at once: on 2026-12-31 that failed 4 of 15 drives. A drive that lands on one
 # leaves it at once and waits for another, twice at most, as in homes-from-others.yml. So does one that failed where the software came too late
 # more than a hundred times: any kind of computer can have a bad hour, and it still has it when the drive begins again.
+# On main (d89d9673) three of sixteen drives landed on such a computer three times in a row, and two of them failed for that. The ARM computers of GitHub are
+# all of one kind. "rechner" in the list of drives says which kind a drive asks for: three of them try that one.
 on:
   workflow_dispatch:
   push:
@@ -55,7 +57,7 @@ jobs:
     needs: list
     if: ${{ needs.list.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.drive.rechner || 'ubuntu-24.04' }}
     container: &room_for_the_urgent
       image: ros:jazzy-ros-base
       options: --cap-add SYS_NICE         # fahrt.py lets the programs with a deadline go first, and the thinking of the arm while it works
@@ -225,7 +227,7 @@ jobs:
     needs: slow
     if: ${{ !cancelled() && needs.slow.result == 'success' && needs.slow.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}-again
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.drive.rechner || 'ubuntu-24.04' }}
     container: *room_for_the_urgent
     timeout-minutes: 75
     strategy:
@@ -251,7 +253,7 @@ jobs:
     needs: still-slow
     if: ${{ !cancelled() && needs.still-slow.result == 'success' && needs.still-slow.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}-last
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.drive.rechner || 'ubuntu-24.04' }}
     container: *room_for_the_urgent
     timeout-minutes: 75
     strategy:
