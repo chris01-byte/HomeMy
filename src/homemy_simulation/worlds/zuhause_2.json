@@ -112,7 +112,7 @@
    "kante": 0.15,
    "platte": 0.75,
    "arm": "links",
-   "start": [6.46, 1.11, 1.5708]
+   "start": [6.46, 0.97, 1.5708]
   },
   "schreibtisch": {
    "titel": "Schreibtisch",

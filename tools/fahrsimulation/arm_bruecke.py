@@ -184,13 +184,14 @@ class Bruecke:
         rx, ry, w = self.lage
         return (x - rx) * math.cos(w) + (y - ry) * math.sin(w), -(x - rx) * math.sin(w) + (y - ry) * math.cos(w)
 
-    def gegenstand_hinstellen(self):
-        """Einmal: Er steht auf dem Tisch, vor dem HomeMY gerade steht, dort, wo er in der Wohnung steht."""
+    def gegenstand_hinstellen(self, ort):
+        """Einmal: Er steht auf dem Tisch, vor dem HomeMY gerade steht, dort, wo er in der Wohnung steht. ort: wo der Auftrag ihn vermutet, im Rahmen
+        des Roboters. Hat ein Tisch mehrere Stellen, ist es die nächste."""
         davor = vor_welchem_tisch(self.tische, *self.lage)
         if self.gesetzt or davor is None:
             return
-        name, ab, hoch = davor
-        vorn, links = self.im_roboter(*self.tische[name]["stelle"])
+        _, ab, hoch = davor
+        vorn, links = min((self.im_roboter(*t["stelle"]) for t in self.tische.values()), key=lambda stelle: math.dist(stelle, (ort.x, ort.y)))
         x, y, _ = self.flaeche.zum_arm(self.szene, (vorn, self.spiegel * links, hoch))
         self.setzen.publish(self.String(data=json.dumps([[ARTEN[self.ding], "ziel", round(float(x), 4), round(float(y), 4), 0.0]])))
         self.gesetzt = True
@@ -281,12 +282,12 @@ class Bruecke:
             for liste in self.gemessen:
                 liste.clear()
         try:
-            if name == "holen":
-                self.gegenstand_hinstellen()
             if name != "haltung" and anfrage.ort.header.frame_id:
                 if anfrage.ort.header.frame_id != self.flaeche.RAHMEN:                     # so rechnet am Roboter der Arm selbst um, über TF
                     anfrage.ort = do_transform_point(anfrage.ort, self.umrechnung(anfrage.ort.header.frame_id))
                     anfrage.ort.header.frame_id = self.flaeche.RAHMEN
+                if name == "holen":
+                    self.gegenstand_hinstellen(anfrage.ort.point)
                 anfrage.ort.point.y *= self.spiegel
             while name != "haltung" and len(self.gemessen[0]) < 3 and time.monotonic() - beginn < 10.0:
                 time.sleep(0.05)                                # er fragt nur 6 s lang, und nach der Zeitlupe müssen sich beide erst wieder finden
