@@ -56,7 +56,9 @@ jobs:
     if: ${{ needs.list.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}
     runs-on: ubuntu-24.04
-    container: ros:jazzy-ros-base
+    container: &room_for_the_urgent
+      image: ros:jazzy-ros-base
+      options: --cap-add SYS_NICE         # fahrt.py lets the programs with a deadline go first, and the thinking of the arm while it works
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -81,6 +83,7 @@ jobs:
       PEOPLE: ${{ matrix.drive.menschen || '' }}
       EXTRA: ${{ matrix.drive.dazu || '' }}
       ARM: ${{ matrix.drive.arm || '' }}
+      REAL_ARM: ${{ matrix.drive.arm_echt && '--arm-echt' || '' }}
       LIMIT: ${{ matrix.drive.frist_s || 300 }}
     steps: &drive_there
       - name: Is this computer fast enough?
@@ -121,7 +124,7 @@ jobs:
           # The L2 looks past the arms and guards them, so it has to know them (integration/arm). Only the description, not the rest.
           source /opt/ros/jazzy/setup.bash
           tools/fahrsimulation/arm_holen.sh "$RUNNER_TEMP/homemy_arm_ws"
-          if [ -n "$ARM" ]; then                              # its own software works too, in its own simulation (arm_bruecke.py)
+          if [ -n "$ARM" ]; then                              # it works too: its stand-in, or all of its software in its own simulation (arm_bruecke.py)
             cd "$RUNNER_TEMP/homemy_arm_ws"
             rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
             colcon build --base-paths src
@@ -148,7 +151,7 @@ jobs:
           drive() {
             python3 tools/fahrsimulation/fahrt.py raum --l2 --zuhause "$HOME_NAME" --ziel "$ROOMS" --spruenge "$LEAPS" \
               --ausfall "$OUTAGE" --absturz "$CRASHES" --verdreht "$ASKEW" --nothalt "$STOPS" --menschen "$PEOPLE" --dazu "$EXTRA" --funkabriss "$RADIO" \
-              ${ARM:+--arm-programm "$ARM" --arm-echt} --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist "$LIMIT" | tee -a aufnahme/ausgabe.txt
+              ${ARM:+--arm-programm "$ARM"} $REAL_ARM --lager "$RUNNER_TEMP/lager" --kennung "$DRIVE" --frist "$LIMIT" | tee -a aufnahme/ausgabe.txt
           }
           # 75: it failed, and this computer was too slow more than a hundred times. That says nothing about the robot, so another one drives it. In the
           # last turn it is this one, once more. A drive that fails on a computer that kept up stays failed.
@@ -212,7 +215,7 @@ jobs:
     if: ${{ !cancelled() && needs.slow.result == 'success' && needs.slow.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}-again
     runs-on: ubuntu-24.04
-    container: ros:jazzy-ros-base
+    container: *room_for_the_urgent
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -238,7 +241,7 @@ jobs:
     if: ${{ !cancelled() && needs.still-slow.result == 'success' && needs.still-slow.outputs.drives != '[]' }}
     name: ${{ matrix.drive.name }}-last
     runs-on: ubuntu-24.04
-    container: ros:jazzy-ros-base
+    container: *room_for_the_urgent
     timeout-minutes: 75
     strategy:
       fail-fast: false
