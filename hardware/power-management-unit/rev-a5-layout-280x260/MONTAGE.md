@@ -67,8 +67,8 @@ Mit halogenfreiem Kleber, nur seitlich, nie über die Ventile: `C312`, `C313`, `
 | 2 Räder und Lift | `J8` Lift-Wandler | 2 × 1,0 mm² verdrillt; Länge wie bei `J7` |
 | 3 Bremsbank | `J12` | 2 × 2,5 mm², verdrillt, hitzefest, höchstens 0,6 m, Kabelschuhe M6 |
 | 4 Wandler | `J9` zum 12-V-Wandler | 2 × 1,5 mm² (bis 5 A dauernd, `U3` trennt spätestens bei 6,2 A) |
-| 4 Wandler | 12-V-Wandler zum Rechner | 2 × 2,5 mm², kurz: Im Kurzschluss liefert der Wandler je nach Größe 27 bis 60 A |
-| 4 Wandler | 12-V-Wandler zum L2 | **keine Schmelzsicherung** (Projektinhaber 2026-12-31: Kunden sollen nichts tauschen müssen). 2 × 2,5 mm² bis kurz vor den L2, dünner nur das letzte Stück zum Stecker, kurz und zugentlastet. **Offen:** ob in dieses Stück ein selbstrückstellender Schutz kommt, der nie getauscht wird |
+| 4 Wandler | 12-V-Wandler zum Rechner | 2 × 4 mm² **Silikonleitung** (bis 180 °C), kurz. Im Kurzschluss liefert der Wandler dauernd 50 bis 60 A, und `U3` bemerkt es nicht (am Eingang nur rund 2 bis 3 A). Gerechnet wird dieses Kabel dann 100 bis 130 °C heiß; 2,5 mm² mit PVC kämen auf 150 bis 200 °C und halten das nicht aus. Abstand zu Kunststoff und anderen Leitungen |
+| 4 Wandler | 12-V-Wandler zum L2 | **keine Schmelzsicherung** (Projektinhaber 2026-12-31: Kunden sollen nichts tauschen müssen). **Offen:** selbstrückstellender Schutz in der Plusleitung, direkt an der Ausgangsklemme des Wandlers; damit genügen 2 × 0,75 mm² auf ganzer Länge. Ohne ihn den L2 nicht an diesen Wandler anschließen: Dickeres Kabel allein schützt nicht |
 | 4 Wandler | `J10` 5-V-Wandler ein, `J11` 5 V zurück | 2 × 1,0 mm² |
 | 5 LED | `J18` | 2 × 1,0 mm² und Datenader, auf nicht brennbarem Träger |
 | 6 Taster | `J20` | 2 Adern, eigene Hülle, nie bei 42 V oder 24 V |

@@ -770,6 +770,7 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 
 **Offen:**
 - Typenschild des 12-V-Wandlers ablesen.
-- Schutz des dünnen Kabelstücks am L2. Im Kurzschluss liefert der Wandler 50 bis 60 A, und `U3` bemerkt es am Kabelende nicht sicher. Vorgesehen ist dickes Kabel bis kurz vor den L2. Vorschlag für das letzte Stück: ein selbstrückstellendes Schutzelement, das nie getauscht wird. Der Projektinhaber entscheidet.
+- Schutz des Kabels zum L2. Im Kurzschluss liefert der Wandler 50 bis 60 A, und `U3` bemerkt es nicht, weil am Eingang nur rund 2 bis 3 A fließen. **Berichtigt am selben Tag nach einem Hinweis der L2-Sitzung:** Dickes Kabel bis kurz vor den L2 schützt nicht, 2 × 2,5 mm² würden rechnerisch 150 bis 200 °C heiß. Vorschlag: ein selbstrückstellendes Element (PPTC) in der Plusleitung, direkt an der Ausgangsklemme des Wandlers, zum Beispiel Littelfuse RGEF250 (hält 2,5 A, löst bei 4,7 A aus, 16 V, höchstens 100 A laut Händlerangaben; Datenblatt und Lieferbarkeit noch prüfen). Der L2 zieht höchstens 1,1 A. Getauscht wird es nie. Der Projektinhaber entscheidet; bis dahin kommt der L2 nicht an den Wandler.
+- Das Kabel zum Rechner hat dieselbe Lage und führt im Betrieb bis 11 A. Dort steht jetzt 2 × 4 mm² Silikonleitung statt 2,5 mm²: im Kurzschluss rechnerisch 100 bis 130 °C, erlaubt sind 180 °C.
 
 **Rückfallweg:** `R40` wieder 5,36 kΩ, oder Commit `88e0525`.
