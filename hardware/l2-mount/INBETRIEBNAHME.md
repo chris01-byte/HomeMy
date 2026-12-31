@@ -241,10 +241,11 @@ Wer genauer zusehen will: `ros2 topic echo --full-length /table_approach/state s
 
 ## Bewusst offen
 
-Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Vier Punkte sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
+Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Fünf Punkte sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
 
 - **Lehnen, die über die Stuhlbeine hinausragen:** Fährt HomeMY zwischen Möbeln eng an so einem Stuhl vorbei, miss nach, wie viel Luft zwischen Lehne und Ellbogen bleibt (knapp 1 m hoch). Unter 2 cm: melden.
 - **Langes Warten dicht neben etwas:** Steht HomeMY länger als 5 Minuten neben einer Arbeitsplatte oder etwas, das auf Ellbogenhöhe hängt, vergisst er, was sein Arm verdeckt. Dreht er sich danach auf der Stelle, kommt der Ellbogen näher heran als 4 cm, gerechnet aber ohne Berührung. Schau dort beim ersten Mal hin.
+- **Jemand geht dicht am Arm vorbei:** Stand jemand höchstens etwa 6 cm neben einem Arm und geht weg, während HomeMY steht, dann dreht er sich womöglich bis zu 5 Minuten lang nicht zur anderen Seite. Fährt er ein Stück zurück, geht es wieder. Melde es, wenn er minutenlang so stehen bleibt.
 - **Wenig Platz vor dem Tisch:** Sind zwischen Tischkante und den Möbeln dahinter weniger als etwa 1,40 m frei, kennt HomeMY zu wenig Platz hinter seiner Schulter. Der Arm holt dann nichts und meldet „zugestellt“. Zum Abstellen reicht ihm ein kürzerer Anlauf, 0,85 m. Eine Lösung ist gerechnet, aber nicht gebaut: Er schaut sich vor dem Heranfahren kurz nach beiden Seiten um.
 - **Schief am Tisch:** Steht HomeMY nicht ganz gerade vor der Kante, kann der Platz, den er neben sich meldet, um bis zu 4 cm falsch sein.
 
