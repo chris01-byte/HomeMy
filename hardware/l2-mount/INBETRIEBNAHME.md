@@ -28,7 +28,7 @@ Offen in D0: nichts.
 ## Einkaufen
 
 - Unitree L2: bestellt (Stand 22.12.2026). Beim Auspacken prüfen, was dabei ist: Netzteil, Adapter, Datenkabel, Gummimatte.
-- **Kein eigener Wandler:** Der L2 läuft am 12-V-Wandler des PCs, einem Victron Orion-Tr 48/12 (gekauft, [ANSCHLUSS.md](ANSCHLUSS.md)). Ob dazu ein Sicherungshalter mit 3 A gehört, ist noch zu entscheiden.
+- **Kein eigener Wandler:** Der L2 läuft am 12-V-Wandler des PCs, einem Victron Orion-Tr 48/12 (gekauft, [ANSCHLUSS.md](ANSCHLUSS.md)). Eine Schmelzsicherung kommt nicht dazu. Ob ein selbstrückstellender Schutz dazukommt, ist noch zu entscheiden.
 - Netzwerkkabel, Kabel mit Hohlstecker 3,5 × 1,35 mm, Leitung 0,5 mm².
 - 8 × M3×10 Zylinderkopf, 4 × M3-Einschmelzgewinde (Bohrung Ø 4,0 × 7), Kabelbinder.
 - ASA für Halter und Probestück, später für das Frontteil.
@@ -103,7 +103,7 @@ Von Hand, mit laufendem Treiber und Filter, also `ros2 launch homemy_l2 l2.launc
 | Punkte in der Luft neben der Hand, auch erst mit montierten Armen | Tasse in der Haltung zum Fahren, die Hand 5 bis 10 cm neben einem offenen Türblatt, in RViz `/l2/obstacles_near` ansehen und aufschreiben, wie weit von der Hand entfernt Punkte in der Luft stehen | An einer engen Tür zählen sie nicht ([warum](../../src/homemy_l2/PROTECTION.md#with-full-hands)). Hält HomeMY dort später doch grundlos an, `beside_arms` von 0.02 auf 0.03 |
 | Anlaufzeit | `pruefen` starten, dann den kalten L2 einschalten, dreimal | aufschreiben, für den Start des Roboters |
 | Alter der Daten | `ros2 topic delay /l2/obstacles_near`, nach einigen Sekunden steht da „average delay“, Ende mit Strg+C | unter 0,2 s |
-| Rechenlast | `top` mit allen Knoten | aufschreiben, PC im Budget von 65 W |
+| Rechenlast | `top` mit allen Knoten | aufschreiben; der Prozessor darf höchstens 65 W, PC und L2 zusammen höchstens 130 W an 12 V |
 
 ## D3: Fehler erzwingen
 
