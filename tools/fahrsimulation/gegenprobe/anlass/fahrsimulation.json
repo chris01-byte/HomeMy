@@ -1,8 +1,11 @@
 {
- "warum": "Nachtrag zu Durchgang 12: w4_1 noch einmal, mit derselben Software. In der Fahrt mit vollen Händen kam der Prüfrechner nicht mit (408 verspätete Daten in gut zehn Minuten), und so eine Fahrt wird nach dem Maßstab wiederholt.",
+ "warum": "Nachtrag zu Durchgang 12: vier Wohnungen noch einmal, mit derselben Software. Dort kam der Prüfrechner nicht mit (11 bis 74 verspätete Daten je Minute), w3_3 und w2_4 landeten auch im zweiten Anlauf auf einem zu langsamen. So eine Fahrt wird nach dem Maßstab wiederholt.",
  "satz": "satz_a",
  "wohnungen": [
-  "w4_1"
+  "w2_4",
+  "w3_3",
+  "w3_4",
+  "w5_4"
  ],
  "arten": "haengend,tragend"
 }
