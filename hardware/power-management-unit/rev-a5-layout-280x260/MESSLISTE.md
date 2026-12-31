@@ -115,7 +115,7 @@ Alles abgezogen, auch `J12`, `J14`, `J15`, `J20` und `J22`. Rote Spitze an den e
 
 | Nr. | rot | schwarz | was | Soll | Lage rot | Ist |
 |---|---|---|---|---|---|---|
-| W79 | `R40.1` | `TP15` | Stromgrenze PC | 5,36 kΩ ±3 % | 36 \| 184, unten | |
+| W79 | `R40.1` | `TP15` | Stromgrenze PC | 3,09 kΩ ±3 % | 36 \| 184, unten | |
 | W80 | `R50.1` | `TP15` | Stromgrenze 5 V | 9,09 kΩ ±3 % | 86 \| 184, unten | |
 | W81 | `R41.2` | `TP15` | Unterspannung PC | 9,46 kΩ ±3 % | 27 \| 170, oben | |
 | W82 | `R51.2` | `TP15` | Unterspannung 5 V | 9,46 kΩ ±3 % | 77 \| 170, oben | |
@@ -350,7 +350,7 @@ Gerechnet mit den Bauteilwerten von A5 und den Grenzen der Datenblätter für 0 
 | Bremschopper | Bank zu heiß (`J14`) | 82 bis 86 °C | mit Festwiderstand: 1,3 kΩ gut, 1,0 kΩ löst aus, offen löst aus | |
 | Sicherungen | Unterspannung aus | 15,9 bis 17,0 V | sicher ein ab 22,4 V | |
 | Sicherungen | Überspannung aus | 48,2 bis 50,7 V |  | |
-| Sicherungen | Strombegrenzung PC (`U3`) | 3,1 bis 3,6 A | trennt nach 0,15 bis 0,24 s und bleibt aus; kurze Spitzen bis rund 6,2 bis 7,2 A | |
+| Sicherungen | Strombegrenzung PC (`U3`) | 5,4 bis 6,2 A | trennt nach 0,15 bis 0,24 s und bleibt aus; kurze Spitzen bis rund 10,8 bis 12,5 A | |
 | Sicherungen | Strombegrenzung 5 V (`U4`) | 1,8 bis 2,1 A | ebenso; Spitzen bis rund 3,6 bis 4,3 A | |
 | Dauerversorgung und Wecken | Dauerversorgung (`TP17`) | 3,24 bis 3,55 V |  | |
 | Dauerversorgung und Wecken | Taster bis zum Einschalten | 0,14 bis 0,24 s |  | |
@@ -360,4 +360,4 @@ Gerechnet mit den Bauteilwerten von A5 und den Grenzen der Datenblätter für 0 
 | Stopp und Watchdog | Watchdog ohne Puls | 1,36 bis 1,84 s | `TP43` danach 0,17 bis 0,23 s low | |
 | Stopp und Watchdog | Stopp-Schleife öffnen bis `TP42` low | 1,5 bis 4,0 ms | `TP21` folgt in höchstens 10 µs | |
 
-Abdeckung: 153 Messungen und die Diodentests finden 250 von 365 möglichen Lötbrücken zwischen Lötflächen, die weniger als 0,8 mm auseinanderliegen. Die übrigen 115 liegen in Logik- und Meldeleitungen und zeigen sich in den Funktionsprüfungen der Anleitung; Liste im Bericht `reports/2026-12-27-a5-messliste.json`.
+Abdeckung: 153 Messungen und die Diodentests finden 250 von 365 möglichen Lötbrücken zwischen Lötflächen, die weniger als 0,8 mm auseinanderliegen. Die übrigen 115 liegen in Logik- und Meldeleitungen und zeigen sich in den Funktionsprüfungen der Anleitung; Liste im Bericht `reports/2026-12-31-a5-130w-messliste.json`.

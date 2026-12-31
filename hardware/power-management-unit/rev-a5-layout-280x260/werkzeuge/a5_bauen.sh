@@ -11,7 +11,7 @@ cp -r "$W/../../rev-a4-layout-280x260/kicad" "$Z"
 lauf() { echo "== $*"; "$@" >"$LOG" 2>&1 || { tail -30 "$LOG"; echo "ABGEBROCHEN: $*"; exit 1; }; grep "^OFFEN\|^NETZ\|^FEHLER" "$LOG" | grep -v "nichts" || true; }
 lauf python3 "$W/a5_schritt1_schaltplan.py" "$Z"
 lauf python3 "$W/a5_hv_regel.py" eintragen "$Z"
-lauf /usr/bin/python3 "$W/a5_schritt2_platine.py" "$Z" leistung treiber logik leitungen
+lauf /usr/bin/python3 "$W/a5_schritt2_platine.py" "$Z" werte kuehlung leistung treiber logik leitungen
 lauf /usr/bin/python3 "$W/a5_schritt3_abschluss.py" "$Z" pads vias aufdruck
 lauf python3 "$W/a5_hv_regel.py" fuellen "$Z"
 rm -f "$LOG"

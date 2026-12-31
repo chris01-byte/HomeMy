@@ -24,7 +24,7 @@ Stand: Am 29.12.2026 mit dem unveränderten Roboterprofil und nachgebildeten Mot
 - Abschnitt 1 bis 7 aus [first-bring-up.md](first-bring-up.md) sind bestanden, noch ohne den Dummy.
 - **Der Not-Halt-Schalter nimmt allen Motoren den Strom,** Rädern, Lift und Armen, auch wenn der Rechner läuft. Er ist geprüft.
 - **Eine Person steht am Not-Halt, solange die Motoren Strom haben.** Das gilt auch, wenn HomeMY allein einen Auftrag fährt.
-- Jedes Kabel hat eine Sicherung, die zu seinem Querschnitt passt. Die Platine übernimmt das noch nicht.
+- Jedes Kabel hat eine Sicherung, die zu seinem Querschnitt passt. Die Platine übernimmt das noch nicht. Das gilt nur für diese Testzeit; im fertigen Roboter schaltet die PMU elektronisch ab, und Kunden müssen keine Sicherungen tauschen.
 - Beim Einschalten fließt kurz ein hoher Strom in die Motoren. Der Schalter muss dafür ausgelegt sein oder eine Vorladung haben, sonst können seine Kontakte verschweißen, und der Not-Halt trennt nicht mehr.
 - Ein Spannungsmesser am Akku, am besten mit Warnton. Bei 35 V im Stand aufhören und laden, nie unter 33 V. Geladen wird nur bei ausgeschaltetem Roboter.
 
@@ -110,7 +110,7 @@ Vor der Bestellung mit einer Stromzange für Gleichstrom messen, die den Höchst
 | jeder Arm | sein Pluskabel, mit 0,85 kg, schnellste Bewegung | höchstens 25 A |
 | Arme im Stillstand | beide erhoben und beladen, Räder stehen | zusammen unter 12 A, sonst stoppt die Firmware nach 2 s. Einstellbar |
 | ganzer Roboter | Pluskabel am Akku, alles zugleich | dauernd höchstens 35 A, kurz 45 A |
-| Rechner mit L2 und den übrigen Sensoren | Eingang des 12-V-Wandlers, volle Rechenlast, Akku fast leer | unter 3 A |
+| Rechner mit L2 und den übrigen Sensoren | Eingang des 12-V-Wandlers, volle Rechenlast, Akku fast leer | unter 5 A |
 | Rückspeisung | Pluskabel eines Arms beim schnellen Senken und Bremsen, Strom rückwärts | alle zusammen höchstens 8,6 A |
 | Platz und Wärme | wo die Platine sitzen soll | 280 × 260 mm, dort höchstens 40 °C |
 | Anschlüsse | zählen, was wirklich Strom braucht | 2 Arme, Räder, Lift, Rechner, 5 V. Fehlt ein Abgang, ist jetzt die Zeit |

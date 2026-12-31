@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(HERE, '..', '..', 'rev-a4-layout
 import a4_schritt1_schaltplan as S4  # noqa: E402
 from a4_schaltplan_lib import SchaltplanA4, uid  # noqa: E402
 
-BLATT_S, BLATT_F, DATUM = '13_a5_schalter', '14_a5_freigabe', '2026-12-27'
+BLATT_S, BLATT_F, DATUM = '13_a5_schalter', '14_a5_freigabe', '2026-12-31'
 YAGEO, MURATA, KEMET, TDK = S4.YAGEO, S4.MURATA, S4.KEMET, S4.TDK
 C0603, C0805, C1206, C1210 = S4.C0603, S4.C0805, S4.C1206, S4.C1210
 BUS, ZWEIG, GND, LOG = 'MOTION_BUS_P', 'DRIVE_BUS_P', 'BATT_N', 'LOGIC_GND'
@@ -127,13 +127,18 @@ STEUERUNG = [
 ]
 NEU = LEISTUNG + TREIBER + STEUERUNG
 
+# ---- vorhandene Bauteile mit neuem Wert (ref, wert, mpn, datenblatt, kennung) ----
+# U3 begrenzt auf 18 kOhm / R40 = 5,83 A statt 3,36 A: 130 W am 12-V-Wandler für Rechner und L2 (Projektinhaber, 2026-12-31). TI lässt
+# 3 bis 30 kOhm zu.
+WERTE = [('R40', '3K09 1%', 'RC0805FR-073K09L', YAGEO, 'A5-07')]
+
 # ---- vorhandene Pins: umhängen (ref, pin, netz, kennung) und erstmals anschließen (ref, pin, netz, pintyp) ----
 UMHAENGEN = [('J7', '1', ZWEIG, 'A5-01'), ('J8', '1', ZWEIG, 'A5-01'), ('U65', '10', 'SW_RESET_N', 'A5-02')]
 ANSCHLIESSEN = [('U10', '16', 'ESP_DRIVE_REQUEST', 'output'), ('U10', '15', 'DRIVE_BUS_ADC', 'input'), ('U10', '14', 'DRIVE_FLT_ESP_N', 'input'),
                 ('U65', '9', 'DRIVE_BUS_DIV', 'passive'), ('U65', '8', 'DRIVE_BUS_ADC', 'passive')]
 PINNAMEN = [('J7', '1', ZWEIG), ('J8', '1', ZWEIG)]
 # Schnittstelle der Hilfen von A4
-WERTE, DATENBLATT, FOOTPRINT, NICHT_BESTUECKEN, ENTFAELLT = [], [], [], [], []
+DATENBLATT, FOOTPRINT, NICHT_BESTUECKEN, ENTFAELLT = [], [], [], []
 
 
 def sym_uuid(ref):
@@ -161,6 +166,8 @@ def deckblatt(sp):
 def main():
     kicad = sys.argv[1]
     sp = SchaltplanA4(kicad)
+    for ref, value, mpn, url, _ in WERTE:
+        sp.set_value(ref, value, mpn=mpn, datasheet=url)
     for ref, pin, net, _ in UMHAENGEN:
         sp.set_pin_net(ref, pin, net)
     for ref, pin, net, typ in ANSCHLIESSEN:

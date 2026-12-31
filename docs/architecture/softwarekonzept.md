@@ -244,7 +244,7 @@ Regeln:
 | ESP32 in der PMU | Stromversorgung, LED, Hardware-Gate für Bewegung | Roboter aus |
 | iPhone | Bedienung | Roboter arbeitet weiter; Stopp nur noch am Roboter |
 
-Der Bordrechner hat keine Grafikkarte und ein Leistungsbudget von 65 W. Deshalb läuft die Erkennung zunächst außerhalb.
+Der Bordrechner hat keine Grafikkarte und eine Prozessorgrenze von 65 W; der 12-V-Zweig liefert für Rechner und L2 zusammen mindestens 130 W. Deshalb läuft die Erkennung zunächst außerhalb.
 
 ## 7. Technische Vorschläge
 

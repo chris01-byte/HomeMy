@@ -1607,7 +1607,7 @@
 ))
 (symbol "R40" (pin_names (offset 0.8) hide) (in_bom yes) (on_board yes)
 (property "Reference" "R40" (at 0.000 6.810 0) (effects (font (size 1.0 1.0)) ))
-(property "Value" "5K36 1%" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
+(property "Value" "3K09 1%" (at 0.000 8.810 0) (effects (font (size 1.0 1.0)) ))
 (property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 0.000 0.000 0) (effects (font (size 1.0 1.0)) (hide yes)))
 (symbol "R40_0_1" (rectangle (start -3.81 2.54) (end 3.81 0.0) (stroke (width 0.254) (type default)) (fill (type none))) (polyline (pts (xy -5.08 1.27) (xy -3.81 1.27)) (stroke (width 0.254) (type default)) (fill (type none))) (polyline (pts (xy 5.08 1.27) (xy 3.81 1.27)) (stroke (width 0.254) (type default)) (fill (type none))))
 (symbol "R40_1_1"

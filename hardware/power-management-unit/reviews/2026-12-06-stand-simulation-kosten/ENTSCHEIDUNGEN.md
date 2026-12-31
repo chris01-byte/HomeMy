@@ -751,3 +751,25 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 - **Sicherung im Kabel zum L2.** Im Kurzschluss liefert der Wandler 27 A (Größe 9 A) bis 60 A (Größe 30 A). Für das dünne Kabel ist das zu viel, und `U3` bemerkt es am Kabelende nicht sicher. Empfohlen: 3 A direkt am Wandler. TOP-005 sieht keine weiteren Schmelzsicherungen vor, deshalb entscheidet der Projektinhaber.
 
 **Rückfallweg:** eigener Wandler für den L2 wie in `ANSCHLUSS.md` beschrieben.
+
+## Nachtrag 2026-12-31 (2): 130 W für Rechner und L2, keine Schmelzsicherung
+
+**Entscheidungen des Projektinhabers:**
+1. Keine Schmelzsicherung im Kabel zum L2 und auch sonst nicht. Zentrales Konzept: Kunden sollen keine Sicherungen tauschen müssen. Die Empfehlung aus dem vorigen Nachtrag ist damit erledigt.
+2. Der 12-V-Zweig muss mindestens 120 bis 130 W liefern. 75 W sind zu wenig, weil Rechner und L2 zusammen mehr brauchen können.
+
+**Woher die 75 W kamen:** aus der alten Vorgabe von 65 W am Akku (PC-002), als nur der Rechner daran hing. Die Platine hätte mehr gekonnt; der Wert steckte in `R40`, der die elektronische Sicherung `U3` einstellt.
+
+**Umgesetzt auf A5 (Kennung A5-07):** `R40` 3,09 kΩ statt 5,36 kΩ, 16 statt 6 Bohrungen unter `U3`. `U3` trennt jetzt bei 5,4 bis 6,2 A; am 12-V-Wandler kommen gerechnet bei jedem Akkustand mindestens 130 W an. Der Schutz bleibt derselbe, nur seine Schwelle liegt höher. Rechnung und Prüfungen: `../../rev-a5-layout-280x260/A5_ARBEITSPROTOKOLL.md`, Schritt 6.
+
+**Folgen:**
+- Der Wandler muss die Größe 20 oder 30 A haben. Die Größe 9 A gibt laut Datenblatt nur 110 W ab, bei 40 °C 85 W.
+- Kabel an `J9`: 1,5 mm² statt 0,75 bis 1,0 mm².
+- Die Prozessorgrenze steht wieder auf 65 W; der Grund für 45 W ist entfallen. Mit Rechner und L2 sind das rund 95 W an 12 V.
+- Volle Last leert den Akku schneller, und an der Ladestation zieht der Roboter mehr als die bisher genannten 65 W. Die Abschaltschwelle der Station deshalb auch unter voller Rechenlast messen.
+
+**Offen:**
+- Typenschild des 12-V-Wandlers ablesen.
+- Schutz des dünnen Kabelstücks am L2. Im Kurzschluss liefert der Wandler 50 bis 60 A, und `U3` bemerkt es am Kabelende nicht sicher. Vorgesehen ist dickes Kabel bis kurz vor den L2. Vorschlag für das letzte Stück: ein selbstrückstellendes Schutzelement, das nie getauscht wird. Der Projektinhaber entscheidet.
+
+**Rückfallweg:** `R40` wieder 5,36 kΩ, oder Commit `88e0525`.

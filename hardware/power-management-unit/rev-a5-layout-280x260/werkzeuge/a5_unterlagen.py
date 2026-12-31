@@ -34,7 +34,7 @@ def lade(name, *ersetzen):
 
 def fertigung():
     m = lade('a4_fertigung', ("NAME = 'HomeMy_PMU_A4'", "NAME = 'HomeMy_PMU_A5'", 1), ('HomeMy PMU Rev A4', 'HomeMy PMU Rev A5', 2), ('A4_STUECKLISTE_PLATINE.csv', 'A5_STUECKLISTE_PLATINE.csv', 2),
-             ('ZEIT = (2026, 12, 23, 0, 0, 0)', 'ZEIT = (2026, 12, 27, 0, 0, 0)', 1), ('U24, U27, U30 and U55 by', 'U24, U27, U30, U55 and U601 by', 1),
+             ('ZEIT = (2026, 12, 23, 0, 0, 0)', 'ZEIT = (2026, 12, 31, 0, 0, 0)', 1), ('U24, U27, U30 and U55 by', 'U24, U27, U30, U55 and U601 by', 1),
              ('- RSH1, RSH2: narrow sense pads towards the top edge, marking readable from the top edge downwards.',
               '- RSH1, RSH2: narrow sense pads towards the top edge, marking readable from the top edge downwards. RSH3: narrow sense pads towards the right edge.', 1),
              ('D509, J16, J17, J24, Q40, RSH1, RSH2 and Q1-Q10\n', 'D509, D601, J16, J17, J24, Q40, RSH1 to RSH3, Q601 and Q1-Q10\n', 1),
@@ -58,13 +58,15 @@ def lochbild():
 
 def messliste():
     m = lade('a4_messliste', ('# Messliste Rev A4', '# Messliste Rev A5', 1), ('werkzeuge/a4_messliste.py` aus', 'werkzeuge/a5_unterlagen.py messliste` aus', 1), ('Bauteilwerten von A4 und', 'Bauteilwerten von A5 und', 2),
-             ("'2026-12-24-a4-messliste.json'", "'2026-12-27-a5-messliste.json'", 1), ('homemy.pmu.a4-messliste.v1', 'homemy.pmu.a5-messliste.v1', 1),
+             ("'2026-12-24-a4-messliste.json'", "'2026-12-31-a5-130w-messliste.json'", 1), ('homemy.pmu.a4-messliste.v1', 'homemy.pmu.a5-messliste.v1', 1),
              ("    return [\n        (h, 'Unterspannung aus (fallend)'", "    zweig = [\n        (z, 'Unterspannung aus (fallend)', band(1.110, 1.137, 'R614', 'R615', (-1e-7, 1e-7)), 'Treiber `U601`; darunter ist der Zweig aus'),\n"
               "        (z, 'Überstrom', '14,6 bis 16,3 A', 'nach 10 bis 23 ms; bleibt aus, bis die Anforderung einmal weg war'),\n        (z, 'Kurzschluss', '22 bis 29 A', 'höchstens 1,6 µs'),\n"
               "        (z, 'bereit nach dem Motion-Bus', '0,3 bis 0,6 s', 'Bootstrap an `C608`'),\n        (z, 'Rampe des Zweigs auf 36 V', '20 bis 35 ms', 'nach der Anforderung; Lift-Wandler bis 4,7 mF'),\n"
               "        (z, 'Entladung des offenen Zweigs', 'Zeitkonstante 10,4 kΩ mal Kapazität', 'ohne Verbraucher; 1 mF: 9 s bis 15 V'),\n    ]\n    return zweig + [\n        (h, 'Unterspannung aus (fallend)'", 1),
+             ('kurze Spitzen bis rund 6,2 bis 7,2 A', 'kurze Spitzen bis rund 10,8 bis 12,5 A', 1),
              ("    h, m, b, e, d, w = 'Hauptschalter',", "    z = 'Räder und Lift'\n    h, m, b, e, d, w = 'Hauptschalter',", 1))
     i = [k for k, *_ in m.KONTAKTE].index('TP46') + 1
+    m.ANNAHME['R40'] = '3K09 1%'
     m.KONTAKTE[i:i] = [
         ('TP47', 'DRIVE_BUS_P', 'Spannung an Rädern und Lift', 'an 42 V'),
         ('TP48', 'DRIVE_GATE_EN', 'Freigabe des Schalters für Räder und Lift (high = ein)', ''),

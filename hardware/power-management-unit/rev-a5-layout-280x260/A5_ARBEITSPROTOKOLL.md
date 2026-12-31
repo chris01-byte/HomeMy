@@ -68,6 +68,30 @@ Rechenwerte, keine Messungen. Die Berichte `pruefung`, `netzvergleich`, `masse`,
 - Messliste: 153 Widerstände, 17 Diodentests, 79 Messkontakte. Alle neuen Lötbrücken zwischen Nachbarn am neuen Schalter werden stromlos gefunden.
 - Montage, Prüfstand, Wartung, Bedienung, Gesamtübersicht und V0-Rechnungen sind von A4 hierher umgezogen und angepasst; die neuen Schritte 8.17 bis 8.21 sind mit der nachgebildeten PMU durchgespielt.
 
+## Schritt 6 – Abgang für Rechner und L2 auf 130 W (2026-12-31)
+
+Vorgabe des Projektinhabers: Der 12-V-Zweig soll 120 bis 130 W liefern, weil neben dem Rechner jetzt der L2 daran hängt. Die alte Grenze von rund 75 W kam aus dem Budget von 65 W am Akku (PC-002) und steckte in einem Widerstand. Kennung A5-07 in der [Änderungsliste](AENDERUNGSLISTE_A5.md).
+
+**Rechnung:** 18 kΩ / 3,09 kΩ = 5,83 A, mit den Toleranzen des Bausteins (±7 %) und des Widerstands 5,36 bis 6,30 A. Mit 87 % Wirkungsgrad kommen am Wandler sicher an: 131 W bei 28 V am Eingang, 147 W bei 31,5 V, 168 W bei 36 V. TI erlaubt 3 bis 30 kΩ und 6 A Dauerstrom.
+
+**Fund beim Nachrechnen:** Die Wärmerechnung führte `U3` bisher nicht als Wärmequelle. Mit dem höheren Strom und den alten sechs Bohrungen kam sie auf über 125 °C. Seit 16 Bohrungen in der Kühlfläche sitzen, sind es 64 K über der Umgebung.
+
+**Fund beim Bauen:** Eine zweite Zeile im Schritt 1 leerte die Liste der neuen Werte wieder, und der Netzvergleich las dieselbe leere Liste. Aufgefallen ist es an der Messliste. Der Netzvergleich liest die Werte jetzt zusätzlich in der Platinendatei und meldet eine leere Liste als Fehler.
+
+Neu gebaut mit `werkzeuge/a5_bauen.sh`, PCB-SHA-256 `ba19af5896c03cff4fdd8e0d45fdc7a1bdaf66b9b4c5467563e9b95038b64b6a`:
+
+| Prüfung | Ergebnis | Bericht unter `reports/2026-12-31-a5-130w-…` |
+|---|---|---|
+| ERC, DRC mit und ohne Neufüllen, offene Verbindungen, Schaltplanabgleich | je 0 | `pruefung.json` |
+| Netzliste, Werte und Bauteillagen gegen A4 | 58 neue Teile, `R40` geändert, keine unbeabsichtigte Abweichung | `netzvergleich.json` |
+| Bezugsmasse, Engstellen | keine Fehler, keine Brücke unter 1 mm zwischen großen Flächen | `masse.json`, `engstellen.json` |
+| Abgänge, alle zugleich, `U3` mit 6,25 A | höchstens 19,7 K, erlaubt 20 K; der Abgang selbst 9,4 K | `waerme.json` |
+| Alles zugleich, eingebaut, 40 °C, `U3` dauernd mit 4,8 A | höchstens 115 °C an `RSH1`, `U3` 104 °C, erlaubt 125 °C | dieselbe Datei |
+| Hauptpfad, Schleife und Kurzschluss am Schalter für Räder und Lift | wie Schritt 4, keine Fehler | `stromverteilung.json`, `schleife.json`, `kurzschluss.json` |
+| Fertigungsdaten mit gerbv, Messliste | ohne Abweichung | `gerber-gegenpruefung.json`, `messliste.json` |
+
+Rechenwerte, keine Messungen; den Nachweis bringen die Schritte 6.1, 6.4 und 6.9 der Prüfstand-Anleitung. Dieser Schritt ist noch nicht von einer zweiten Stelle durchgesehen. Rückfallweg: Commit `88e0525`.
+
 ## Offen
 
 - Beim ersten Kurzschlussversuch mit begrenzter Energie die Spannung zwischen `C608`.2 und Masse am Treiber messen, nicht an `TP47`.

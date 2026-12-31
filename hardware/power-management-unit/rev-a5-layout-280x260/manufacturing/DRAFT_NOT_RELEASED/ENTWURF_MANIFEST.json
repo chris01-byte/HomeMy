@@ -3,9 +3,9 @@
  "orderable": false,
  "fabrication_release": false,
  "assembly_release": false,
- "pcb_sha256": "cd1a3af27a23c3551c8bc8f2a9ddb903db6e9a16decf5bf2cf39f627a7fd8993",
+ "pcb_sha256": "ba19af5896c03cff4fdd8e0d45fdc7a1bdaf66b9b4c5467563e9b95038b64b6a",
  "kicad_version": "10.0.9",
- "letzte_pruefung": "reports/2026-12-27-a5-nacharbeit-pruefung.json",
+ "letzte_pruefung": "reports/2026-12-31-a5-130w-pruefung.json",
  "platine_mm": [
   280.0,
   260.0
@@ -14,7 +14,7 @@
  "dicke_mm": "mindestens 1,60, höchstens 1,86",
  "oberflaeche": "Immersion tin",
  "bohrungen_metallisiert": {
-  "0.3": 1179,
+  "0.3": 1189,
   "0.4": 1558,
   "1.0": 19,
   "1.1": 5,
@@ -24,7 +24,7 @@
   "1.475": 48
  },
  "davon_vias": {
-  "0.3": 1163,
+  "0.3": 1173,
   "0.4": 1414
  },
  "bohrungen_nicht_metallisiert": {
@@ -34,38 +34,98 @@
  "einpressloecher": 48,
  "vias_von_hinten_verschlossen": [
   {
-   "x_mm": 39.0,
+   "x_mm": 38.95,
    "y_mm": 174.95,
    "bohrung_mm": 0.3,
    "netz": "BATT_N"
   },
   {
-   "x_mm": 39.0,
-   "y_mm": 175.9,
+   "x_mm": 38.95,
+   "y_mm": 175.65,
    "bohrung_mm": 0.3,
    "netz": "BATT_N"
   },
   {
-   "x_mm": 40.0,
+   "x_mm": 38.95,
+   "y_mm": 176.35,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 38.95,
+   "y_mm": 177.05,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 39.65,
    "y_mm": 174.95,
    "bohrung_mm": 0.3,
    "netz": "BATT_N"
   },
   {
-   "x_mm": 40.0,
-   "y_mm": 176.0,
+   "x_mm": 39.65,
+   "y_mm": 175.65,
    "bohrung_mm": 0.3,
    "netz": "BATT_N"
   },
   {
-   "x_mm": 41.0,
+   "x_mm": 39.65,
+   "y_mm": 176.35,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 39.65,
+   "y_mm": 177.05,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 40.35,
    "y_mm": 174.95,
    "bohrung_mm": 0.3,
    "netz": "BATT_N"
   },
   {
-   "x_mm": 41.0,
-   "y_mm": 175.9,
+   "x_mm": 40.35,
+   "y_mm": 175.65,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 40.35,
+   "y_mm": 176.35,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 40.35,
+   "y_mm": 177.05,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 41.05,
+   "y_mm": 174.95,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 41.05,
+   "y_mm": 175.65,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 41.05,
+   "y_mm": 176.35,
+   "bohrung_mm": 0.3,
+   "netz": "BATT_N"
+  },
+  {
+   "x_mm": 41.05,
+   "y_mm": 177.05,
    "bohrung_mm": 0.3,
    "netz": "BATT_N"
   },
@@ -124,29 +184,29 @@
   "R415"
  ],
  "dateien": {
-  "DRAFT_NOT_RELEASED/ENTWURF_SMD_positionen.csv": "0359ccd0dcc6431fdbfdf10fc8793ef9f3d27fc5e7299705d061f8c66744f355",
-  "DRAFT_NOT_RELEASED/HomeMy_PMU_A5_netlist_IPC-D-356.ipc": "b35eab32fa13a4e60fe1237bcc8fa8473ce60c25e981e5e43b842bc2341b9321",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Cu.gbl": "6803eca56ab7bda090789484d2e6f75aaf95d9637cc7732394767cd07f839f67",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Mask.gbs": "098e5fa6be947ca5859368fd0aec8eceb186f44c92de2466782fc382fb43916a",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Paste.gbp": "bf5697975d849f6159db3288fa24f286294761349ce3f78e17d3d26b022a639c",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Silkscreen.gbo": "2697850bd9e9fb5c9a7d0cc35b0c4d35d6438d9d5466093f983f58b28fa85ef8",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-Edge_Cuts.gm1": "216ed0b0a5615c14be887a32297d4685b2980440a3ee03df057e263c5197df46",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Cu.gtl": "b51ec8a3c9ee64c04cc58df33227d02d5159c662ea1236f5df65b9e64d763a17",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Mask.gts": "471080a4e93b3954225784166d7bd0beacd9eb594cac95458a130ac19178e903",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Paste.gtp": "7ff673755ec3156f314cb5ccf6c284ecd3862901962ad57a0b22a2f8f2dc7d3c",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto": "928bf1d652dab99ccff95ef8c6f688b574c7a92dcbf721d4fe7dbfe740f44ac4",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-In1_Cu.g1": "b8b158aae11d9b9898952fbc808876488c914d0b554128117380ae8140ef454b",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-In2_Cu.g2": "96809f53c80cb12debc9008dba718918d1790fe0a3ed1f72b881ccd2e505edb5",
-  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-job.gbrjob": "4b5c339a1b691282a18db21825e3a5389c22d24df5faf6125254ca31ec0b90fd",
-  "DRAFT_NOT_RELEASED/drill/ENTWURF_bohrbericht.txt": "b25ee548bd6246d483ee67bd6c889da34347549434a465e27d292ef7290d9aa2",
-  "DRAFT_NOT_RELEASED/drill/HomeMy_PMU_RevA-NPTH.drl": "1d5e0e47cb91ca038e9f827b4d652c9eb4431820908467c476d51d127cf9b209",
-  "DRAFT_NOT_RELEASED/drill/HomeMy_PMU_RevA-PTH.drl": "4b6878d15999f0ea22bb925e3ae64564f18c979b912cfc3b97677ef5ae352b87",
-  "bestellunterlagen/HomeMy_PMU_A5_BOM_factory.csv": "2f6fdc146709bd721ed8ef6aa335a4b7e9b7c12cd6799c0cd81a19aaeb9b0174",
-  "bestellunterlagen/HomeMy_PMU_A5_PCB_fabrication_notes.txt": "ce08e4df8f89a08af280c7714f13614c72a0423283c34f9e69b11861fd6adeca",
-  "bestellunterlagen/HomeMy_PMU_A5_assembly_notes.txt": "12111992e47c15fec1919532dc57e979cfdffaf741b0135be7c2190d4f572d89",
+  "DRAFT_NOT_RELEASED/ENTWURF_SMD_positionen.csv": "fb7744fd77754d071f687a0311fdbf60fc8a7256f06f49dc88130c32d19f0225",
+  "DRAFT_NOT_RELEASED/HomeMy_PMU_A5_netlist_IPC-D-356.ipc": "28cc7207a94037adb9b0882aa01c63be2c0c5658cb39d343d5f1c95f3890d172",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Cu.gbl": "0b1b79681c6854fbad8ee7cbdaf21f0ca3e7bf19485102e884bce1e2d71d952b",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Mask.gbs": "a2259d1ed47a0732cf2ca5fd94b19980adfa99c4dd5841199b33987399401b53",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Paste.gbp": "e7c8d0f3462dbd3d49cd5d8421798e2a14b8808c967d2213f511d4bc94ee69b3",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-B_Silkscreen.gbo": "98fbde408f6de109891270cd7bf909ee43284a204cd135e73b406e42d4594dd2",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-Edge_Cuts.gm1": "6f692286f21fbc6a91801e852c2f9fdbd7b42746074be9ff0226202eb2a4510a",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Cu.gtl": "3fa98d06d87ba733af869acd4d1f26f9b1aeb30790433446df40b39ccda5b590",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Mask.gts": "28e9d75b32fcdde8e7118fe932ce765ed08d8f8fe5aa9f88ca1722574b29e53e",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Paste.gtp": "663b7614d96537351a80cb45492cf1ba1baf898c7b79268c0a4aa8ff3f5c1730",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-F_Silkscreen.gto": "676bef2478d36a16984c689805b84fa10166db76f862c6ad61a88e94e9f34c51",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-In1_Cu.g1": "0228873d8385d55caca307d4ec1bf387319870bbca88e3617ba0469a87f75120",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-In2_Cu.g2": "2118419d174e75d9ed97ecccb6ccdc26060d458c077ef85178756436b706afc1",
+  "DRAFT_NOT_RELEASED/gerbers/HomeMy_PMU_RevA-job.gbrjob": "9d3d4cb0edd551efd6e8aa5d83d2ada49253b1c828a1963c1a72a911069a5a4c",
+  "DRAFT_NOT_RELEASED/drill/ENTWURF_bohrbericht.txt": "2094f49f73b6e9f5b58a046b371638cc875b405caeac5e8ed27f42e88da07b37",
+  "DRAFT_NOT_RELEASED/drill/HomeMy_PMU_RevA-NPTH.drl": "0273108dbbf957feb199c0e69ec527312b6ca39a081f522bf1706e4fe323cbb9",
+  "DRAFT_NOT_RELEASED/drill/HomeMy_PMU_RevA-PTH.drl": "b4449da8e7bcf0b1cda4b5589b79056ca8b25f74c6459ffde085f2fdd8d6b702",
+  "bestellunterlagen/HomeMy_PMU_A5_BOM_factory.csv": "6728c2bb220fd0b1785ab20533c8827a9c9e3d811e09e48c6cf5c8b069d168df",
+  "bestellunterlagen/HomeMy_PMU_A5_PCB_fabrication_notes.txt": "f38c07b87017160245fb4e558c6a6c55cf65887bae83c30975f12f27d923fb75",
+  "bestellunterlagen/HomeMy_PMU_A5_assembly_notes.txt": "f37b8da0b004bd9f6a30e47bda573a48299aa0363c5ff00a5335dc93bd003f80",
   "bestellunterlagen/HomeMy_PMU_A5_orientation_pin1.csv": "2a18451d00387bb41d7bb15ee257a0ba164feb4416954074dff983aba55b9933",
   "bestellunterlagen/HomeMy_PMU_A5_parts_customer.csv": "8599cbf14517e24371d6557b2fbd68cd7dd2bfd7d6dd925514d3958c985bbcc4",
-  "bestellunterlagen/HomeMy_PMU_A5_placement_factory.csv": "fd5887e305a6b82d0b580cbe8e05e48ad175ffd5a7c1f087579984c006cb1c6c",
+  "bestellunterlagen/HomeMy_PMU_A5_placement_factory.csv": "f16b97e1315137af85abf66757d5846dc75b7983f9cc0e4e2525ea8a36d7b79f",
   "bestellunterlagen/HomeMy_PMU_A5_pressfit_holes.csv": "74d154bd9045772f73e022bd12006de97a479ce47909629f092940741eba7ecc"
  }
 }

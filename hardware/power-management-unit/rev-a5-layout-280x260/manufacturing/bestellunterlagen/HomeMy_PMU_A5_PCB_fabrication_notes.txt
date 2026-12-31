@@ -1,7 +1,7 @@
 HomeMy PMU Rev A5 - PCB fabrication notes
 ==========================================
 Status: CANDIDATE - NOT RELEASED FOR ORDER
-Board file SHA-256: cd1a3af27a23c3551c8bc8f2a9ddb903db6e9a16decf5bf2cf39f627a7fd8993
+Board file SHA-256: ba19af5896c03cff4fdd8e0d45fdc7a1bdaf66b9b4c5467563e9b95038b64b6a
 
 1  Board
 - Size 280 x 260 mm (routing follows the centre line of the Edge.Cuts line), 4 layers.
@@ -25,8 +25,8 @@ Board file SHA-256: cd1a3af27a23c3551c8bc8f2a9ddb903db6e9a16decf5bf2cf39f627a7fd
   at the lower edge between x = 30 and 200 mm (connectors J16 to J22 are flush with the edge or overhang). Copper reaches to 1.0 mm from the edge.
 
 2  Holes
-- 14 non-plated and 2843 plated holes, Excellon, metric, absolute coordinates, same origin as the Gerber files.
-  0.300 mm:  1179 plated (1163 vias)
+- 14 non-plated and 2853 plated holes, Excellon, metric, absolute coordinates, same origin as the Gerber files.
+  0.300 mm:  1189 plated (1173 vias)
   0.400 mm:  1558 plated (1414 vias)
   1.000 mm:    19 plated
   1.100 mm:     5 plated
@@ -41,11 +41,14 @@ Board file SHA-256: cd1a3af27a23c3551c8bc8f2a9ddb903db6e9a16decf5bf2cf39f627a7fd
   finished diameter 1.475 mm +/-0.050 mm after tin, raw drill 1.600 mm +0.000/-0.030 mm, barrel copper 38 to 50 um,
   annular ring after registration at least 0.10 mm (pad 2.10 mm), no paste, solder or mask residue in the holes.
   Coordinates of all 48 holes are listed in HomeMy_PMU_A5_pressfit_holes.csv.
-- 12 vias of 0.30 mm in the exposed pads of U3 and U4 must be plugged from the back side (IPC-4761 type III-a). If this is not available:
+- 22 vias of 0.30 mm in the exposed pads of U3 and U4 must be plugged from the back side (IPC-4761 type III-a). If this is not available:
   filled and capped (type VII) for these vias only, after approval. Coordinates (KiCad, Y down from the upper left corner):
-  (39.00 | 174.95) 0.30, (39.00 | 175.90) 0.30, (40.00 | 174.95) 0.30, (40.00 | 176.00) 0.30
-  (41.00 | 174.95) 0.30, (41.00 | 175.90) 0.30, (89.00 | 174.95) 0.30, (89.00 | 175.90) 0.30
-  (89.80 | 174.95) 0.30, (90.00 | 176.00) 0.30, (90.60 | 174.95) 0.30, (90.60 | 175.90) 0.30
+  (38.95 | 174.95) 0.30, (38.95 | 175.65) 0.30, (38.95 | 176.35) 0.30, (38.95 | 177.05) 0.30
+  (39.65 | 174.95) 0.30, (39.65 | 175.65) 0.30, (39.65 | 176.35) 0.30, (39.65 | 177.05) 0.30
+  (40.35 | 174.95) 0.30, (40.35 | 175.65) 0.30, (40.35 | 176.35) 0.30, (40.35 | 177.05) 0.30
+  (41.05 | 174.95) 0.30, (41.05 | 175.65) 0.30, (41.05 | 176.35) 0.30, (41.05 | 177.05) 0.30
+  (89.00 | 174.95) 0.30, (89.00 | 175.90) 0.30, (89.80 | 174.95) 0.30, (90.00 | 176.00) 0.30
+  (90.60 | 174.95) 0.30, (90.60 | 175.90) 0.30
 - All other vias are at least 0.20 mm away from solder pads except: C4 pin 2 0.19 mm; U1 pin 22 0.16 mm.
 
 3  Electrical test and acceptance

@@ -1,0 +1,54 @@
+{
+ "schema": "homemy_pmu_a5_netzvergleich_v1",
+ "ergebnis": {
+  "bauteile_a4": 521,
+  "bauteile_a5": 579,
+  "neu": 58,
+  "davon_messpunkte": 3,
+  "neue_werte": {
+   "R40": {
+    "wert": "3K09 1%",
+    "mpn": "RC0805FR-073K09L"
+   }
+  },
+  "umgehaengte_pins": {
+   "J7.1": [
+    "MOTION_BUS_P",
+    "DRIVE_BUS_P"
+   ],
+   "J8.1": [
+    "MOTION_BUS_P",
+    "DRIVE_BUS_P"
+   ],
+   "U10.14": [
+    "unconnected-(U10-IO20_USB_DP-Pad14)",
+    "DRIVE_FLT_ESP_N"
+   ],
+   "U10.15": [
+    "unconnected-(U10-IO3_STRAP-Pad15)",
+    "DRIVE_BUS_ADC"
+   ],
+   "U10.16": [
+    "unconnected-(U10-IO46_STRAP-Pad16)",
+    "ESP_DRIVE_REQUEST"
+   ],
+   "U65.10": [
+    "LOGIC_GND",
+    "SW_RESET_N"
+   ],
+   "U65.8": [
+    "unconnected-(U65-D3-Pad8)",
+    "DRIVE_BUS_ADC"
+   ],
+   "U65.9": [
+    "unconnected-(U65-S3-Pad9)",
+    "DRIVE_BUS_DIV"
+   ]
+  },
+  "netze_a4": 298,
+  "netze_a5": 324,
+  "bauteile_a4_am_alten_ort": 534,
+  "abweichungen": 0
+ },
+ "abweichungen": []
+}

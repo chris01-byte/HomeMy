@@ -1,7 +1,7 @@
 HomeMy PMU Rev A5 - assembly notes
 ===================================
 Status: CANDIDATE - NOT RELEASED FOR ORDER
-Board file SHA-256: cd1a3af27a23c3551c8bc8f2a9ddb903db6e9a16decf5bf2cf39f627a7fd8993
+Board file SHA-256: ba19af5896c03cff4fdd8e0d45fdc7a1bdaf66b9b4c5467563e9b95038b64b6a
 
 1  Scope
 - Assemble all 488 SMD parts in HomeMy_PMU_A5_BOM_factory.csv (152 lines), all on the top side. Placement: HomeMy_PMU_A5_placement_factory.csv.
