@@ -1,6 +1,13 @@
 {
- "warum": "Satz B, die zwölf versiegelten Wohnungen, einmal mit der Software von Durchgang 12. Niemand hat vorher hineingesehen, und nach ihnen wird nichts mehr geändert.",
- "satz": "satz_b",
- "wohnungen": [],
- "arten": "haengend,tragend"
+ "warum": "Probe des eingefrorenen L2-Stands (987f6ff) mit Tasse und Flasche in den Händen, in sechs leichten und mittleren Wohnungen aus Satz A. Er merkt sich keine Luftpunkte neben einer erhobenen Hand mehr. Zum Vergleich: Im Durchgang 12 kamen dort alle möglichen Aufträge mit vollen Händen an.",
+ "satz": "satz_a",
+ "wohnungen": [
+  "w1_1",
+  "w2_2",
+  "w3_1",
+  "w4_3",
+  "w5_2",
+  "w6_1"
+ ],
+ "arten": "tragend"
 }
