@@ -380,7 +380,7 @@ Mit Flasche rechts, beide Arme in „Tragen“:
 
 | | 0.2 rad/s | 0.3 rad/s | 0.4 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- | --- |
-| Pfosten 0.4 m | 4.8 | 4.7 | 4.7 | 5.2 - |
+| Pfosten 0.4 m | 4.8 | 5.1 | 5.1 | 5.3 - |
 | Pfosten 0.5 m | 6.8 - | 6.8 - | 6.8 - | 6.8 - |
 | Tischkante 0.4 m | 5.8 | 5.8 | 5.8 | 5.8 |
 | Tischkante 0.5 m | 6.1 - | 6.1 - | 6.1 - | 6.1 - |
@@ -409,15 +409,15 @@ Mit Flasche rechts:
 | | 0.2 rad/s | 0.3 rad/s | 0.6 rad/s |
 | --- | --- | --- | --- |
 | Wand daneben 0.36 m | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P | 3.0 (0 bis 0) P |
-| Wand daneben 0.38 m | 4.2 (0 bis 34) | 4.2 (0 bis 34) | 4.2 (0 bis 34) |
-| Wand daneben 0.42 m | 7.0 (0 bis 90) | 7.0 (0 bis 90) | 7.0 (0 bis 90) |
-| Pfosten am Heck 0.36 m | 5.2 (0 bis 90) | 5.2 (0 bis 90) | 5.2 (0 bis 90) |
-| Pfosten am Heck 0.40 m | 9.1 (0 bis 90) | 9.1 (0 bis 91) | 9.1 (0 bis 91) |
+| Wand daneben 0.38 m | 4.2 (20 bis 34) | 4.2 (20 bis 34) | 4.2 (20 bis 34) |
+| Wand daneben 0.42 m | 7.0 (90 bis 91) | 7.0 (90 bis 90) | 7.0 (90 bis 90) |
+| Pfosten am Heck 0.36 m | 9.4 (90 bis 91) | 9.4 (90 bis 90) | 9.4 (90 bis 90) |
+| Pfosten am Heck 0.40 m | 12.1 (90 bis 91) | 12.1 (90 bis 91) | 12.1 (90 bis 91) |
 | Wand davor 0.42 m | 2.9 (0 bis 2) | 2.9 (0 bis 2) | 2.9 (0 bis 2) |
 | Wand davor 0.47 m | 5.7 (3 bis 6) | 5.7 (3 bis 6) | 5.7 (3 bis 6) |
 | Wand davor 0.53 m | 5.7 (18 bis 20) | 5.7 (18 bis 20) | 5.7 (18 bis 20) |
 
-Von einer Wand in 0,42 m (17 cm neben dem Sockel) dreht er sich frei weg. In 0,38 m hält er an, wenn zwischen Heck und Wand noch 4 cm sind. Mit gestreckten Armen 3 cm vor einer Wand geht es weder hin noch her, da hilft nur zurück; einen Menschen ruft er dort nicht. Umdrehen kann er ab 0,53 m vor einer Wand, mit der Flasche braucht er mehr Platz.
+Von einer Wand in 0,42 m (17 cm neben dem Sockel) dreht er sich frei weg. In 0,38 m hält er an, wenn zwischen Heck und Wand noch 4 cm sind. Mit gestreckten Armen 3 cm vor einer Wand geht es weder hin noch her, da hilft nur zurück; einen Menschen ruft er dort nicht. Mit der Flasche drehte er sich bis zum 30.12. in 3 von 18 Fällen gar nicht erst vom Pfosten oder von der Wand in 0,42 m weg: Strahlen, die den Rand der eigenen Hand streifen, enden in der Luft, und der Filter merkte sich diese Punkte ([Entscheidung](../../../docs/decisions/2026-12-29-full-hands-l2.md)). Umdrehen kann er ab 0,53 m vor einer Wand, mit der Flasche braucht er mehr Platz.
 
 ## Zurück nach langem Stehen
 
@@ -427,10 +427,10 @@ Der STL-27L im Sockel sieht rundum auf 16 cm Höhe, mit sechs blinden Winkeln hi
 | --- | --- | --- | --- |
 | nichts | (60 cm) | (60 cm) | nein |
 | Beine 15 cm hinter ihm | 5.9 cm (8 cm) | 5.9 cm (8 cm) | nein |
-| Beine 30 cm hinter ihm | 6.3 cm (23 cm) | 5.9 cm (23 cm) | nein |
-| Stuhlbein 15 cm hinter ihm | 6.0 cm (8 cm) | 5.7 cm (8 cm) | nein |
-| Stuhlbein im toten Winkel hinten | 4.9 cm (8 cm) | 4.9 cm (8 cm) | nein |
-| Beine im toten Winkel hinten | 4.5 cm (8 cm) | 4.2 cm (8 cm) | nein |
+| Beine 30 cm hinter ihm | 6.3 cm (23 cm) | 6.1 cm (23 cm) | nein |
+| Stuhlbein 15 cm hinter ihm | 6.0 cm (8 cm) | 6.0 cm (8 cm) | nein |
+| Stuhlbein im toten Winkel hinten | 4.9 cm (8 cm) | 4.7 cm (8 cm) | nein |
+| Beine im toten Winkel hinten | 4.5 cm (8 cm) | 4.5 cm (8 cm) | nein |
 | Schuhkarton hinter ihm | -12.0 cm X (60 cm) | -12.0 cm X (60 cm) | nein |
 | Beine neben dem Heck | 2.5 cm (0°) | 1.7 cm (0°) | nein |
 | Stuhlbein im toten Winkel neben dem Heck | 2.8 cm (14°) | 2.8 cm (14°) | nein |
