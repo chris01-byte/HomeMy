@@ -103,7 +103,7 @@ Von Hand, mit laufendem Treiber und Filter, also `ros2 launch homemy_l2 l2.launc
 | Punkte in der Luft neben der Hand, auch erst mit montierten Armen | Tasse in der Haltung zum Fahren, die Hand 5 bis 10 cm neben einem offenen Türblatt, in RViz `/l2/obstacles_near` ansehen und aufschreiben, wie weit von der Hand entfernt Punkte in der Luft stehen | An einer engen Tür zählen sie nicht ([warum](../../src/homemy_l2/PROTECTION.md#with-full-hands)). Hält HomeMY dort später doch grundlos an, `beside_arms` von 0.02 auf 0.03 |
 | Anlaufzeit | `pruefen` starten, dann den kalten L2 einschalten, dreimal | aufschreiben, für den Start des Roboters |
 | Alter der Daten | `ros2 topic delay /l2/obstacles_near`, nach einigen Sekunden steht da „average delay“, Ende mit Strg+C | unter 0,2 s |
-| Rechenlast | `top` mit allen Knoten | aufschreiben; der Prozessor darf höchstens 65 W, PC und L2 zusammen höchstens 130 W an 12 V |
+| Rechenlast | `top` mit allen Knoten | aufschreiben. Mit dem jetzigen Wandler (110 W) ist der Prozessor auf 45 W begrenzt; PC und L2 zusammen höchstens 85 W an 12 V |
 
 ## D3: Fehler erzwingen
 
@@ -239,9 +239,10 @@ Wer genauer zusehen will: `ros2 topic echo --full-length /table_approach/state s
 
 ## Bewusst offen
 
-Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Zwei Kleinigkeiten sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
+Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Drei Kleinigkeiten sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
 
 - **Lehnen, die über die Stuhlbeine hinausragen:** Fährt HomeMY zwischen Möbeln eng an so einem Stuhl vorbei, miss nach, wie viel Luft zwischen Lehne und Ellbogen bleibt (knapp 1 m hoch). Unter 2 cm: melden.
+- **Langes Warten dicht neben etwas:** Steht HomeMY länger als 5 Minuten neben einer Arbeitsplatte oder etwas, das auf Ellbogenhöhe hängt, vergisst er, was sein Arm verdeckt. Dreht er sich danach auf der Stelle, kommt der Ellbogen näher heran als 4 cm, gerechnet aber ohne Berührung. Schau dort beim ersten Mal hin.
 - **Schief am Tisch:** Steht HomeMY nicht ganz gerade vor der Kante, kann der Platz, den er neben sich meldet, um bis zu 4 cm falsch sein.
 
 ## Pflege und Rückweg

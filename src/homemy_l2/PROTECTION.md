@@ -74,7 +74,8 @@ beyond the side of the base, away from the direction of the turn. `left` and `ri
 cover that too. Turning on the spot is free from about 15 cm beside the base; closer, it stops in time.
 
 **While it turns, nothing comes nearer than 4 cm** (owner, 2026-12-30), 5 cm around a hand that carries, for that hides a part of what is
-beside it. What is nearer already it may turn away from, but come no nearer to. For that the filter keeps in each cell how far the points
+beside it. What is nearer already it may turn away from, but come no nearer to. What an arm hides counts only as long as it is remembered: after more than
+5 min of standing an arm may swing nearer, by 2.8 cm at most (1.7 cm were left once, 2026-12-31). For that the filter keeps in each cell how far the points
 scatter: the mean lies up to 2.5 cm from the end of an edge, and an arm came as close as that suggests. Until then a turn on the spot began
 only where 17 degrees were free, now it begins at 2 ([decision](../../docs/decisions/2026-12-30-turning-until-four-centimetres.md),
 [measured](../../tools/lidar_study/results/testfahrten.md#drehen-bis-4-cm-übrig-sind)).
