@@ -914,6 +914,21 @@ def test_outside_a_door_such_points_count_only_beside_a_hand_that_the_motion_gat
         assert [there(part) for part in (r.near, r.obstacles, r.alone)] == [clear or not known, clear, clear]
 
 
+@pytest.mark.parametrize("before, stays", [("HANGING", True), ("CARRY", False)])
+def test_points_in_the_air_beside_the_own_hand_are_soon_forgotten(before, stays):
+    """A beam that meets the rim of a hand with one part and what stands behind it with the other ends somewhere between them. The filter
+    took three of those for something that the hand hides, and with a bottle in the hand 3 of 18 turns did not begin (virtual drives,
+    2026-12-30). What a ray has seen that passes the hand stays."""
+    f, thing = ObstacleFilter(ROBOT), np.repeat(behind_the_hand(), 2, axis=0)
+    higher = {name: {"shoulder": now["shoulder"] + 0.1, "elbow": now["elbow"]} for name, now in CARRY.items()}
+    for i in range(45):                                                 # half a second there, then the arm hides it for 4.5 s
+        arms = higher if i >= 5 else HANGING if before == "HANGING" else CARRY
+        near = f.process(np.vstack([floor_points(n=1500), *[thing] * (i < 5)]), arms, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0)).near
+        if i == 4:
+            assert (np.linalg.norm(near - thing.mean(axis=0), axis=1) < 0.05).sum() >= 2
+    assert ((np.linalg.norm(near - thing.mean(axis=0), axis=1) < 0.05).sum() >= 2) == stays
+
+
 def test_in_a_door_the_l2_guards_everything_as_long_as_the_motion_gate_does_not_know_the_hand():
     """Nobody else would. And a hand that reaches further than the gate thinks counts like one that it does not know."""
     air = behind_the_hand()

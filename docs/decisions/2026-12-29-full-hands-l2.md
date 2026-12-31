@@ -20,6 +20,8 @@ Three things were wrong:
 
 Not selected: the same rule beside raised arms. There nobody but the L2 guards arm and object, and with the rule the gripper grazed the edge of a table by half a millimetre (1 of 320 random drives, without the rule none; a similar rule had hidden the edge of a board before, [2026-12-28](2026-12-28-points-in-the-air-l2.md)). Also not selected: only points of clear rays, instead of all as soon as one of them is clear. Then a thing 2 cm in the way of the hand was touched.
 
+**Added on 2026-12-30: beside raised arms such points are not remembered.** There they count, but only while rays meet them, which is 2.5 s after the last one. The filter keeps what an arm hides [since 2026-12-29](2026-12-29-edges-beside-the-arms.md), and it kept these points as well. No ray could show any more that nothing was there, and the robot stood. Now it keeps only what at least one ray has seen that passes hand and object by 2 cm.
+
 ## Evidence
 
 Simulation and calculation only. Every second ray beside an edge measures a point in the air, the worst case that is assumed for the L2.
@@ -43,9 +45,11 @@ Simulation and calculation only. Every second ray beside an edge measures a poin
 - **Gripped from 20 and 40 degrees above:** no point left over, and the robot sets off.
 - **With hanging arms nothing changes:** the same result to the last bit in 324 clouds.
 - **Cost:** about 20 ms instead of 14 per cloud with a full hand in a door, of 115 there are.
+- **Points beside raised arms no longer remembered (2026-12-30):** with a bottle in the right hand the robot turns away from a post or a wall 36 to 42 cm beside its centre in 18 of 18 cases, before in 15. The cupboard with an open door that such points had cost is back: 39 of 40. No touch in 320 random drives with raised or hanging arms and in 94 drives close past an edge, one in 320 with a bottle carried in front, the same one as without the change. Doors of 68 and 81 cm with full hands: 32 of 32, as before. The other table approaches are as before: 82 of 82, 39 of 40 with something to put down, 40 of 40 with scattered values, 37 of 40 at round tables with chairs.
 
 ## Risks and Rollback
 
+- What stands right behind a raised hand from the start, and only grazing rays have ever met it, is forgotten 2.5 s after the last of them. It counted for up to 5 min on 2026-12-29 and 30, and never before.
 - How many such points the real L2 makes nobody knows. The commissioning counts them beside the hand as well (stage D2).
 - Something thin that has always stood right behind the hand, seen from the L2, does not count. In one of the random drives such a post was grazed by 2 mm, 5 cm in front of the hand from the start. The small LiDAR sees it 16 cm above the floor. Without the rule such rays would show it sometimes.
 - What reaches less than about 1 cm into the way of hand or arm may be touched, as before.

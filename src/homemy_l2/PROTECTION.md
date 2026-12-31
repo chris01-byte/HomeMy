@@ -197,6 +197,10 @@ place therefore counts only if at least one ray has seen it that passes hand and
 stands there was seen like that before the hand came so close. It goes on counting just as long, also while the robot stands and only
 grazing rays still meet it ([decision](../../docs/decisions/2026-12-29-full-hands-l2.md), 2026-12-29).
 
+Beside a raised arm such points count, too, for nobody else guards it, but only while rays meet them. Once the hand hides one that no free
+ray has ever seen, the filter forgets it after 2.5 s. Until 2026-12-30 it kept them like everything that an arm hides, and nothing could show
+any more that nothing was there: with a bottle in the hand 3 of 18 turns did not begin.
+
 ## The scanner in the base
 
 The L2 does not see the rear. The filter therefore adds the masked scan of the STL-27L (`scan_masked`, from
