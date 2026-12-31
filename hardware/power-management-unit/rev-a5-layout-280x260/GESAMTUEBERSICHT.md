@@ -241,7 +241,7 @@ Vollständig: `../reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md` 
 
 1. Prüfung durch eine Fachperson (`../reviews/2026-12-19-pruefkonzept-extern/`, mit den Nachträgen für A4 und A5).
 2. Zusagen des Fertigers und des Bestückers, Lieferbarkeit aller Teile am Bestelltag.
-3. Bestellnummer der 8,2-Ω-Widerstände; 12-V-Wandler: der vorhandene hat 110 W und ist zu klein, gegen 48/12-20 tauschen oder einen zweiten parallel, dann vermessen und einstellen (6.4), den für den Lift nach 6.12; selbstrückstellenden Schutz für das Kabel zum L2 entscheiden, direkt am Wandler; Sicherung im Akku ablesen.
+3. Bestellnummer der 8,2-Ω-Widerstände; 12-V-Wandler (48/12-9, 110 W, genügt vorerst) vermessen und einstellen (6.4), den für den Lift nach 6.12; selbstrückstellenden Schutz für das Kabel zum L2 entscheiden, direkt am Wandler; Sicherung im Akku ablesen.
 4. Inbetriebnahme nach der Prüfstand-Anleitung ([Teil 1](PRUEFSTAND_ANLEITUNG.md), [Teil 2](PRUEFSTAND_ANLEITUNG_TEIL2.md)), nichts davon ist durchgeführt.
 5. Sicherheitsvertrag der Bewegungssteuerung (Kraft, Geschwindigkeit, Arbeitsraum) durch den Projektinhaber.
 6. Für die nächste Fassung vorgemerkt: Liste „Nicht aufgenommen“ in [AENDERUNGSLISTE_A4.md](../rev-a4-layout-280x260/AENDERUNGSLISTE_A4.md).
