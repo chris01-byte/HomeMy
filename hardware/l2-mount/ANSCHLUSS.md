@@ -1,6 +1,6 @@
 # Unitree L2 anschließen
 
-Am 22.12.2026 entschieden: Der L2 bekommt den freien Netzwerkanschluss des PCs für sich und einen eigenen festen 12-V-Wandler. Am echten Gerät ist noch nichts ausprobiert.
+Am 22.12.2026 entschieden: Der L2 bekommt den freien Netzwerkanschluss des PCs für sich. Seinen Strom nimmt er seit dem 31.12.2026 vom 12-V-Wandler des PCs, vorher war ein eigener geplant. Am echten Gerät ist noch nichts ausprobiert.
 
 ## Netzwerk
 
@@ -48,14 +48,19 @@ Zurück: `sudo nmcli connection delete l2`.
 | Stecker | Hohlstecker 3,5 × 1,35 mm; rote Ader plus, schwarze minus | Handbuch |
 | Zulässige Abweichung der Spannung | nicht angegeben | – |
 
-**Eigener fester Wandler nur für den L2**, zum Beispiel Mean Well DDR-30L-12: Eingang 18 bis 75 V, Ausgang fest 12 V bis 2,5 A, Wirkungsgrad 89 %, 35 × 90 × 58 mm. Er hängt hinter der Sicherung des PC-Zweigs (TPS26631), parallel zum Wandler des PCs. So geht der L2 mit dem PC an und aus, und an der PMU ändert sich nichts.
+**Der L2 hängt am 12-V-Wandler des PCs**, einem galvanisch getrennten Victron Orion-Tr 48/12 (gekauft, Mitteilung des Projektinhabers vom 31.12.2026, letzter Nachtrag der [PMU-Entscheidungen](../power-management-unit/reviews/2026-12-06-stand-simulation-kosten/ENTSCHEIDUNGEN.md)). So geht der L2 mit dem PC an und aus. Einbauen, einstellen und prüfen: [Montage](../power-management-unit/rev-a5-layout-280x260/MONTAGE.md) und [Prüfstand](../power-management-unit/rev-a5-layout-280x260/PRUEFSTAND_ANLEITUNG_TEIL2.md), Schritt 6.4.
 
-- **Warum nicht am 12-V-Wandler des PCs?** Der ist bis 36 V verstellbar und noch ungeprüft. Ein verdrehter Regler oder ein Fehler könnte den Sensor zerstören.
-- **Bedarf auf der Akkuseite:** 11 bis 15 W, bei leerem Akku (27,5 V) höchstens 0,55 A. Das zählt in die 65 W für PC und Sensoren (`PC-002`). Neben den gemessenen 25 W bleiben rund 25 bis 29 W für den Rest.
-- **Leitung:** 0,5 mm² oder mehr. Keine Schmelzsicherung, die PMU-Vorgabe lässt nur die 60-A-Sicherung am Akku zu. Den Überlastschutz des Wandlers vor dem Kauf im Datenblatt prüfen.
+- **Warum kein eigener mehr?** Der Grund war das alte Modul ohne Typenschild am PC, bis 36 V verstellbar und ungeprüft. Es kommt nicht in den Roboter.
+- **Erst einstellen, dann anstecken.** Der Orion ist von 10 bis 15 V verstellbar und kommt mit 12,2 V. Auf 12,0 V stellen, bevor der L2 daran kommt.
+- **Sicherung:** Im Kurzschluss liefert der Wandler je nach Größe 27 bis 60 A (Angabe der PMU-Sitzung), zu viel für eine dünne Leitung. Empfohlen: 3 A, direkt am Wandler. Das entscheidet der Projektinhaber, seine Antwort steht noch aus. Bis dahin den L2 nicht an den Wandler anschließen.
+- **Leitung:** 0,5 mm², höchstens 1,5 m lang. Beim Aufheizen fallen darauf 0,12 V ab (gerechnet mit 1,1 A), am Stecker bleiben rund 11,9 V. Ist sie länger, 0,75 mm² nehmen.
+- **Bedarf:** 11,5 bis 15 W auf der Akkuseite. PC und L2 teilen sich rund 75 W am Ausgang. Fällt der Wandler aus, fehlen beide zugleich.
+
+Zurück: ein eigener fester Wandler nur für den L2, zum Beispiel Mean Well DDR-30L-12 (Eingang 18 bis 75 V, Ausgang fest 12 V bis 2,5 A), hinter der Sicherung des PC-Zweigs (TPS26631), parallel zum Wandler des PCs.
 
 Vor dem ersten Einstecken, ohne L2:
 
 1. **Polung:** Am mitgelieferten Netzteil messen, ob plus innen oder außen liegt. Das Handbuch sagt es nicht. Das eigene Kabel genauso anschließen und nachmessen.
-2. **Spannung:** Am Stecker müssen 11,8 bis 12,2 V anliegen (eigene Vorgabe), auch 10 Sekunden nach dem Einschalten.
-3. Zuerst mit dem mitgelieferten Netzteil am Tisch testen, dann erst am Roboter.
+2. **Spannung:** Am Stecker müssen 11,8 bis 12,2 V anliegen (eigene Vorgabe), auch 10 Sekunden nach dem Einschalten, während der PC startet und während er voll rechnet.
+3. **Den Wandler ohne L2 prüfen.** Braucht eine Messung eine Last, nimm eine 12-V-Lampe mit 10 W. Der L2 kommt erst daran, wenn der Wandler alle Prüfungen bestanden hat.
+4. Zuerst mit dem mitgelieferten Netzteil am Tisch testen, dann erst am Roboter.
