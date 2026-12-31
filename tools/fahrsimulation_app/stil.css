@@ -77,7 +77,12 @@ h2{font-size:18px;font-weight:700;margin:26px 0 8px}h3{font-size:14px;font-weigh
 #zeilen .kommt{opacity:.45}
 #gerade{background:var(--feld);border-radius:14px;padding:14px 16px}
 #gerade strong{display:block;font-size:19px;line-height:1.25}
-#gerade span{font-size:14px;color:var(--leise)}
+#gerade span{font-size:14px;color:var(--leise)}#gerade p{margin:6px 0 8px;font-size:15px}
+#gesamtbild p{margin:0 0 10px;font-size:14px}#gesamtbild h3{margin:18px 0 0;color:var(--ink)}
+.stufe{display:flex;gap:2px;align-self:center}.stufe i{flex:1;height:8px;border-radius:2px;background:var(--linie)}.stufe .voll{background:var(--petrol)}
+.leiter{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;background:var(--feld);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.25;color:var(--leise)}.leiter .stufe{margin-bottom:5px}
+#gesamtbild ul li{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:1px 14px;padding:9px 0;border-bottom:1px solid var(--linie)}
+#gesamtbild ul strong{font-weight:600}#gesamtbild ul span:not(.stufe),#gesamtbild em{font-size:14px;line-height:1.35;color:var(--leise)}#gesamtbild em{font-style:normal;font-size:13px}
 #balken{height:8px;border-radius:4px;background:var(--linie);overflow:hidden;margin:4px 0 10px}#balken b{display:block;height:100%;background:var(--petrol)}
 #schritte li{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--linie)}
 #schritte svg{width:20px;height:20px;margin-top:2px;fill:none;stroke:var(--leise);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}

@@ -165,12 +165,20 @@ let jetzt = null;
 function zeigeJetzt() {
   $('jetzt').hidden = !jetzt; if (!jetzt) { $('gerade').replaceChildren(neu('span', document.documentElement.classList.contains('einzeln') ? 'Diese Datei enthält die Fahrten. Den laufenden Arbeitsstand zeigt der Simulator in der Claude-App.' : 'Der Arbeitsstand ist gerade nicht erreichbar.')); return; }
   $('jetzt').classList.toggle('ruht', !jetzt.arbeitet); $('jetzt').lastElementChild.textContent = jetzt.kurz || jetzt.text;
-  $('gerade').replaceChildren(neu('span', jetzt.arbeitet ? 'Daran wird gerade gearbeitet' : 'Letzter Stand'), neu('strong', jetzt.text), neu('span', 'Stand ' + wann(jetzt.zeit)));
+  $('gerade').replaceChildren(neu('span', jetzt.arbeitet ? 'Daran wird gerade gearbeitet' : 'Letzter Stand'), neu('strong', jetzt.kurz || jetzt.text), ...(jetzt.kurz ? [neu('p', jetzt.text)] : []), neu('span', 'Stand ' + wann(jetzt.zeit)));
 }
 setInterval(() => jetzt && zeigeJetzt(), 30000);
 function zeigeSchritte(l) {
   const f = l.filter(s => s.status === 'fertig').length; $('balken').hidden = !l.length; $('balken').firstElementChild.style.width = 100 * f / Math.max(1, l.length) + '%';
   $('schritte').replaceChildren(...l.map(s => { const li = neu('li', null, s.status), d = neu('div'); li.innerHTML = `<svg viewBox="0 0 24 24" role="img" aria-label="${ZEICHEN[s.status] ? s.status.replace('laeuft', 'läuft') : 'offen'}"><path d="${ZEICHEN[s.status] || ZEICHEN.offen}"/></svg>`; d.append(neu('strong', s.titel)); if (s.notiz) d.append(neu('span', s.notiz)); li.append(d); return li; }));
+}
+/* Wie weit jedes Teil ist: {stand, stufen: [Name, ...], gruppen: [{titel, zeilen: [{teil, stufe (1 bis n), text}]}]} */
+function zeigeGesamtbild(g) {
+  const e = $('gesamtbild'); e.hidden = !g?.gruppen?.length; if (e.hidden) { e.replaceChildren(); return; }
+  const leiste = k => { const b = neu('span', null, 'stufe'); g.stufen.forEach((_, i) => b.append(neu('i', null, i < k ? 'voll' : ''))); return b; };
+  const kopf = neu('ol', null, 'leiter'); g.stufen.forEach((s, i) => { const li = neu('li'); li.append(leiste(i + 1), neu('span', s)); kopf.append(li); });
+  const teile = g.gruppen.flatMap(q => { const u = neu('ul'); q.zeilen.forEach(z => { const li = neu('li'); li.append(neu('strong', z.teil), leiste(z.stufe), neu('span', z.text), neu('em', g.stufen[z.stufe - 1] || '')); u.append(li); }); return [neu('h3', q.titel), u]; });
+  e.replaceChildren(neu('h2', 'Gesamtbild'), neu('p', 'So weit ist jedes Teil, Stand ' + g.stand, 'leer'), kopf, ...teile);
 }
 function zeigeFragen(l) {
   if (!l.length) { $('fragen').replaceChildren(); return; } const u = neu('ul');
@@ -183,6 +191,7 @@ async function datenbank() {
   const weg = () => { if (!jetzt) zeigeJetzt(); }, frist = setTimeout(weg, 10000), stand = db.collection('stand');
   stand.doc('jetzt').onSnapshot(s => { clearTimeout(frist); jetzt = s.exists ? s.data() : null; zeigeJetzt(); }, weg);
   stand.doc('schritte').onSnapshot(s => zeigeSchritte(s.exists ? s.data().liste || [] : []), () => {});
+  stand.doc('gesamtbild').onSnapshot(s => zeigeGesamtbild(s.exists ? s.data() : null), () => {});
   stand.doc('fragen').onSnapshot(s => zeigeFragen(s.exists ? s.data().liste || [] : []), () => {});
   db.collection('protokoll').orderBy('zeit', 'desc').limit(60).onSnapshot(s => zeigeProtokoll(s.docs.map(d => d.data())), () => {});
 }

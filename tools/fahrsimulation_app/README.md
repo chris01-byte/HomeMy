@@ -30,4 +30,4 @@ Als eigenes Programm: in der Claude-Desktop-App öffnen, oben links „Als Progr
 python3 tools/fahrsimulation_app/eine_datei.py "HomeMY Simulator.html"
 ```
 
-Der Arbeitsstand erscheint nur in der veröffentlichten Fassung, weil er aus deren Datenbank kommt: `stand/jetzt`, `stand/schritte`, `stand/fragen` und `protokoll/*`.
+Der Arbeitsstand erscheint nur in der veröffentlichten Fassung, weil er aus deren Datenbank kommt: `stand/jetzt`, `stand/gesamtbild` (wie weit jedes Teil des Roboters ist), `stand/schritte`, `stand/fragen` und `protokoll/*`.
