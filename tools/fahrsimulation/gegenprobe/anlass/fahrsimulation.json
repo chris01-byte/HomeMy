@@ -1,10 +1,7 @@
 {
- "warum": "Probe vor Satz B: Läuft die Software von vor der Gegenprobe im heutigen Prüfstand? Zwei bekannte Wohnungen aus Satz A, eine leichte und eine mittlere.",
- "satz": "satz_a",
- "wohnungen": [
-  "w1_1",
-  "w4_3"
- ],
+ "warum": "Satz B, dieselben zwölf Wohnungen, einmal mit der Software von vor der Gegenprobe (6c8a1f89), im selben Prüfstand. Nur der Unterschied zeigt, ob die Verbesserungen auch anderswo helfen.",
+ "satz": "satz_b",
+ "wohnungen": [],
  "arten": "haengend,tragend",
  "software": "6c8a1f89804f8eda6f5ffa56e7badd68fb11c58c"
 }

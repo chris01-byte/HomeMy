@@ -1,6 +1,6 @@
 # Further back than 30 cm, to where it can turn round
 
-Status: proposed (driving session). The owner decides. Delivered it stays with 30 cm (`go_back_to_turn_m: 0.30`).
+Status: tried on 2026-12-31, not taken over (driving session). The robot stays with 30 cm (`go_back_to_turn_m: 0.30`), as the owner allowed.
 
 ## Context
 
@@ -26,6 +26,12 @@ The motion gate, the stop zones and the stop latch of the L2 stay as they are. T
 
 - Above 16 cm nobody sees what has come behind the robot since it drove there. Somebody's legs the small LiDAR sees, a hand or a child leaning over it does not.
 - The further back, the more the way by its wheels is off. Beside it the motion gate keeps its 3 cm by the LiDAR in any case.
+
+## Tried, and it hardly helps (2026-12-31)
+
+The software of round 12 drove with 1.5 m through the 14 hardest homes of set A (f9dedf9e). 113 of 151 possible orders arrived, with 30 cm in round 11 it had been 109 of 151. At the end of an order it was stuck for good 13 times instead of 14. Nothing was touched.
+
+On the test rig it had got out of a hall of 70 cm twice that way, where with 30 cm it stood until the end. Over many drives that is lost among the rest: some places need more than 1.5 m, and it gets stuck again at the next one. For so little the owner is not asked to allow what nobody can see behind the robot. The switch stays for trials.
 
 ## Way back
 
