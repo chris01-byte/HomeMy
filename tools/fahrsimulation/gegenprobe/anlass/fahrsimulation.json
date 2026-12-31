@@ -1,13 +1,9 @@
 {
- "warum": "Probe des eingefrorenen L2-Stands (987f6ff) mit Tasse und Flasche in den Händen, in sechs leichten und mittleren Wohnungen aus Satz A. Er merkt sich keine Luftpunkte neben einer erhobenen Hand mehr. Zum Vergleich: Im Durchgang 12 kamen dort alle möglichen Aufträge mit vollen Händen an.",
- "satz": "satz_a",
+ "warum": "Satz B, neue Software: Die tragende Fahrt in w6_2 zählt nicht, weil der Prüfrechner nicht mitkam (17,6 verspätete Daten je Minute, mehr als 10 zählen nicht). Sie fährt mit derselben Software noch einmal. Angestoßen, bevor jemand ein Ergebnis von Satz B gelesen hat.",
+ "satz": "satz_b",
  "wohnungen": [
-  "w1_1",
-  "w2_2",
-  "w3_1",
-  "w4_3",
-  "w5_2",
-  "w6_1"
+  "w6_2"
  ],
- "arten": "tragend"
+ "arten": "tragend",
+ "software": "e8ac05adb897c1e0c6f60f234d2a13d0fad322b4"
 }
