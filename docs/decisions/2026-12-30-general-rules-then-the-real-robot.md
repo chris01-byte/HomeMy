@@ -30,7 +30,7 @@ The rounds agree. Since the sixth one more rules have hardly helped any more:
 
 | what | where it showed | what the robot does today |
 | --- | --- | --- |
-| arms pass over things lower than about 30 cm | a toy car in front of a bathroom door (w3_4) | takes it for as high as a cupboard and gives up |
+| arms pass over things lower than about 30 cm | a toy car in front of a bathroom door (w3_4) | takes it for as high as a cupboard and gives up. Below 0.88 m the arm that hangs straight is 2 to 3 cm narrower than the upright column that motion gate and way search count with (0.289 instead of 0.310 m, L2 session, checked in the CAD). At the limits that `arm_poses.hanging` allows it reaches 0.306 m, so the column stays |
 | less than 3 cm between furniture | gaps with less than 3.5 cm on each side; with 1 cm 123 of 152 possible orders arrived instead of 109 of 151 in the 14 hardest homes (b554856f) | gives up |
 | flat things on the floor, below 3 cm | a fallen walking stick (w4_4) | its wheels spin, it tries three times and gives up |
 | half-open doors with a threshold, where it has to pass at a slant | w1_4, w6_3 | often gives up |
