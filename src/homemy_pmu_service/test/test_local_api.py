@@ -339,6 +339,39 @@ def test_only_wheels_and_lift_off(setup):
     assert planned == 0 and 0.7 < seconds < 2.5
 
 
+def test_the_dummy_needs_no_setup_and_hears_of_the_switch(setup):
+    """On a robot without a PMU (docs/runbooks/pmu-dummy.md): nobody has to save its settings first, and what the drive has noticed
+    counts as an emergency stop. The real PMU sees that itself and takes no such word."""
+    bridge, api, path, _, _ = setup
+    c = Client(path)
+    c.send(op="motors_had_no_power")
+    assert "Dummy" in c.wait(lambda m: m.get("op") == "error")["error"] and bridge.snapshot()["dummy"] is False
+    wait_status(bridge, lambda s: "Einstellungssatz ungültig" in s["inhibit"])
+
+    bridge.dummy = True                                            # as with --dummy
+    bridge.commission()
+    bridge.follow_emergency_stops()
+    stop = threading.Event()
+
+    def report():
+        while not stop.wait(0.1):
+            c.send(op="lifecycle", state="READY", flags=[])
+    threading.Thread(target=report, daemon=True).start()
+    wait_status(bridge, lambda s: not s["inhibit"], 10.0)
+    assert bridge.command("MOTION_ENABLE")["result"] in (0, 1)
+    wait_status(bridge, lambda s: s["motion_name"] == "ENABLED")
+    assert bridge.estop_seq == 0 and bridge.snapshot()["dummy"] is True
+    c.send(op="motors_had_no_power")
+    wait_status(bridge, lambda s: "Not-Halt-Schleife offen" in s["inhibit"] and s["motion_name"] == "LOCKED", 2.0)
+    wait_status(bridge, lambda s: not s["inhibit"], 10.0)          # released by itself; motion waits for a person
+    end = time.monotonic() + 3.0
+    while not bridge.estop_seq and time.monotonic() < end:
+        time.sleep(0.05)
+    assert bridge.estop_seq and bridge.status["motion_state"] == bridge_module.LOCKED
+    stop.set()
+    c.close()
+
+
 def test_reports_that_make_no_sense(setup):
     bridge, api, path, _, _ = setup
     c = Client(path)

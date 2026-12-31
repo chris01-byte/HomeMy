@@ -5,6 +5,8 @@ motion_gate:
   ros__parameters:
     output_topic: /cmd_vel
     scan_topic: /scan_masked
+    # What the robot takes behind a strut of its LiDAR by its own motion stays known there, as its wheels tell (behind_the_struts.py).
+    odom_topic: /odom
     publish_rate_hz: 20.0
     # Mapping with the controller: owner decision 2026-11-16, Amadeus values.
     mapping_max_linear_mps: 0.20
@@ -25,6 +27,10 @@ motion_gate:
     app_pad_topic: /homemy/cmd_vel/app_pad
     app_pad_link_topic: /homemy/app_pad/link
     app_pad_timeout_s: 0.2
+    # The joint angles of each arm (contracts/ros/motion-gate.md, rule 9). Missions then drive only while both arms hang or a hand
+    # carries something in the pose made for it (arm_poses in homemy_description/config/geometry.yaml). [""]: no arm is mounted.
+    arm_joint_topics: [""]
+    arms_timeout_s: 0.5
     localization_timeout_s: 1.0
     scan_timeout_s: 0.3
     clear_time_s: 0.5
@@ -33,6 +39,12 @@ motion_gate:
     protect_manual_driving: false
     protection_margin_m: 0.03
     protection_min_points: 2
+    # Against the noise of the scan every beam counts as the mean of so many scans that measured almost the same (1: only the newest), and then of
+    # so many beams on each side (0: none). What comes new counts at once (docs/decisions/2026-12-29-steady-scan-in-the-gate.md).
+    protection_scans: 3
+    protection_scans_apart_m: 0.020
+    protection_neighbours: 6
+    protection_neighbours_apart_m: 0.010
     protection_horizon_s: 1.0
     protection_min_lookahead_m: 0.05
     # In a narrow door that the LiDAR has just measured less is enough beside the robot: 1 cm, in the narrowest 0.5 cm

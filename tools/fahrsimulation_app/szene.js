@@ -169,13 +169,80 @@ function Szene(canvas) {
   function modell(d) {
     for (const t of d.teile) {
       if (!knoten[t.knoten]) { const k = new T.Group(); k.position.set(...t.drehpunkt); k.rotation.order = 'ZYX'; roboter.add(k); knoten[t.knoten] = k; }
-      const q = new Uint16Array(roh(t.v)), p = new Float32Array(q.length); for (let i = 0; i < q.length; i++) p[i] = q[i] * t.schritt + t.min[i % 3];
-      const i = roh(t.i), g = netz(p, t.weit ? new Uint32Array(i) : new Uint16Array(i), t.stoff);
+      const g = form(t);
       const metall = /rahmen|getriebe|felge|l2$/.test(t.name), m = new T.Mesh(g, t.stoff ? stoff(t.farbe)
         : new T.MeshStandardMaterial({color: t.farbe, roughness: metall ? 0.45 : 0.6, metalness: metall ? 0.35 : 0, side: T.DoubleSide}));
       m.castShadow = true; m.receiveShadow = true; knoten[t.knoten].add(m);
     }
+    if (d.arm) armeBauen(d.arm);
     r.shadowMap.needsUpdate = true;
+  }
+  function form(t) {
+    const q = new Uint16Array(roh(t.v)), p = new Float32Array(q.length); for (let i = 0; i < q.length; i++) p[i] = q[i] * t.schritt + t.min[i % 3];
+    const i = roh(t.i); return netz(p, t.weit ? new Uint32Array(i) : new Uint16Array(i), t.stoff);
+  }
+
+  /* Beide Arme mit ihren sechs Gelenken; der linke ist das Spiegelbild. Winkel in Grad. */
+  const arme = {}, HAENGT = [0, 0, 0, 0, 0, 0], TRAEGT = [0, 0, 5, 25, 90, 65];
+  function armeBauen(a) {
+    const formen = a.glieder.map(form), farbe = new T.MeshStandardMaterial({color: a.glieder[0].farbe, roughness: 0.6, metalness: 0, side: T.DoubleSide});
+    for (const seite of ['right', 'left']) {
+      const fuss = new T.Group(), gelenke = []; fuss.position.set(...a.fuss[seite]); if (seite === 'left') fuss.scale.y = -1; roboter.add(fuss);
+      let an = fuss;
+      a.glieder.forEach((g, i) => {
+        const k = new T.Group(); k.position.set(...g.ort); an.add(k); an = k; if (g.achse) gelenke.push([k, new T.Vector3(...g.achse)]);
+        const m = new T.Mesh(formen[i], farbe); m.castShadow = m.receiveShadow = true; k.add(m);
+      });
+      const hand = new T.Group(); hand.position.set(...a.griff); an.add(hand);           // dort steht der Gegenstand, seine Achse ist y
+      arme[seite] = {gelenke, hand};
+    }
+  }
+  const armStellen = (seite, winkel) => arme[seite] && arme[seite].gelenke.forEach(([k, achse], i) => k.quaternion.setFromAxisAngle(achse, winkel[i] * Math.PI / 180));
+  const DINGE = {                                              // Radius, Höhe, Farbe: homemy_simulation/carried.py
+    mug: [0.042, 0.095, '#e8823a'], can: [0.033, 0.115, '#c8323c'], bottle: [0.04, 0.3, '#2f8fd6'], box: [0.0325, 0.1, '#b98a55']};
+  function ding(name) {
+    const [radius, hoch, farbe] = DINGE[name], g = new T.Group(), stoffe = new T.MeshStandardMaterial({color: farbe, roughness: 0.4, side: T.DoubleSide});
+    const teil = (f, y) => { const m = new T.Mesh(f, stoffe); m.position.y = y - Math.max(0.03, Math.min(0.06, hoch - 0.025)); m.castShadow = true; g.add(m); return m; };
+    if (name === 'box') teil(new T.BoxGeometry(0.065, hoch, 0.065), hoch / 2);
+    else if (name === 'bottle') { teil(new T.CylinderGeometry(radius, radius, 0.2, 28), 0.1); teil(new T.CylinderGeometry(0.015, radius, 0.05, 28), 0.225); teil(new T.CylinderGeometry(0.015, 0.015, 0.05, 20), 0.275); }
+    else { teil(new T.CylinderGeometry(radius, radius, hoch, 28, 1, name === 'mug'), hoch / 2); if (name === 'mug') { teil(new T.CylinderGeometry(radius, radius, 0.004, 28), 0.004); teil(new T.TorusGeometry(0.024, 0.005, 10, 20, Math.PI), hoch / 2).position.x = radius; } }
+    return g;
+  }
+  /* was: {right: 'mug'} oder leer; so fährt er die ganze Aufnahme lang */
+  function traegt(was) {
+    for (const seite in arme) {
+      const name = was && was[seite], {hand} = arme[seite]; while (hand.children.length) hand.remove(hand.children[0]);
+      armStellen(seite, name ? TRAEGT : HAENGT); if (name && DINGE[name]) hand.add(ding(name));
+    }
+    r.shadowMap.needsUpdate = true;
+  }
+
+  /* Arme, die ein Programm bewegt: {left: {t: [s], grad: je Zeile 6 Winkel in 0,1 Grad, was: 'mug', haelt: [[von, bis oder null], ...]}}.
+     Bevor er es greift und nachdem er es abstellt, steht der Gegenstand dort, wo die Hand in diesem Augenblick ist. */
+  const abgestellt = new T.Group(); welt.add(abgestellt); let bewegt = {};
+  function winkelBei(b, z) {
+    let i = 0, j = b.t.length - 1; if (j < 0) return HAENGT; while (i < j) { const m = (i + j + 1) >> 1; if (b.t[m] <= z) i = m; else j = m - 1; }
+    const n = Math.min(b.t.length - 1, i + 1), r = n > i ? Math.min(1, Math.max(0, (z - b.t[i]) / (b.t[n] - b.t[i]))) : 0;
+    return HAENGT.map((_, k) => ((1 - r) * b.grad[6 * i + k] + r * b.grad[6 * n + k]) / 10);
+  }
+  function bewegteArme(d, lageBei) {
+    bewegt = d || {}; abgestellt.clear();
+    for (const seite in bewegt) {
+      const b = bewegt[seite], {hand} = arme[seite], orte = b.haelt.flat().map(z => {
+        if (z === null) return null;
+        stelle(lageBei(z)); armStellen(seite, winkelBei(b, z)); roboter.updateMatrixWorld(true); return hand.getWorldPosition(new T.Vector3());
+      });
+      b.inDerHand = ding(b.was); hand.add(b.inDerHand); b.aufDemTisch = ding(b.was); b.aufDemTisch.rotation.x = Math.PI / 2; abgestellt.add(b.aufDemTisch);
+      b.orte = orte;
+    }
+    lage = null;
+  }
+  function armeJetzt(z) {
+    for (const seite in bewegt) {
+      const b = bewegt[seite], i = b.haelt.findIndex(([von, bis]) => bis === null || z < bis), haelt = i >= 0 && z >= b.haelt[i][0];
+      armStellen(seite, winkelBei(b, z)); b.inDerHand.visible = haelt;
+      const ort = haelt || !b.haelt.length ? null : b.orte[i >= 0 ? 2 * i : 2 * b.haelt.length - 1]; b.aufDemTisch.visible = !!ort; if (ort) b.aufDemTisch.position.copy(ort);
+    }
   }
 
   let art = 'folgen', lage = null, schattenZeit = 0;
@@ -250,6 +317,6 @@ function Szene(canvas) {
     durchsichtig(); r.render(welt, kamera);
   }
   waendeOben.an = false; waendeOben.visible = false; karte.visible = true;
-  return {zuhause, dazu, menschen, modell, stelle, blick, scan, wolke, zeigeKarte, malen, spur: xy => band(spur, xy, 0.022), plan: xy => band(plan, xy, 0.03),
+  return {zuhause, dazu, menschen, modell, traegt, bewegteArme, armeJetzt, stelle, blick, scan, wolke, zeigeKarte, malen, spur: xy => band(spur, xy, 0.022), plan: xy => band(plan, xy, 0.03),
     ebene(name, an) { ebenen[name].an = an; ebenen[name].visible = an; }, art: () => art, info: () => r.info.render};
 }

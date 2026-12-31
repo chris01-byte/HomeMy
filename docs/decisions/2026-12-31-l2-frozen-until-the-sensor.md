@@ -1,0 +1,39 @@
+# The Software for the L2 Stays as It Is Until the Sensor Is Here
+
+Status: accepted (owner, 2026-12-31: "L2 einfrieren").
+
+## Context
+
+The L2 is ordered and has not arrived. The reader has decoded a public recording of a real one ([2026-12-22](2026-12-22-own-l2-driver.md)), everything behind it has only ever seen a synthetic one. How much the real one scatters, how many points in the air it makes beside an edge, and how late its clouds come is assumed.
+
+The day before, the owner had stopped [rules for single cases](2026-12-30-general-rules-then-the-real-robot.md) in the driving software: first something that holds in general, then the real robot, and fine-tuning there. The next rule for the L2 would have been one of those. In a round through strange homes an arm seemed to pass the seat of a chair at 0.7 cm. Calculated with the true shape of the arm it was 3.8 cm to the seat and 2.8 to the backrest.
+
+## Decision
+
+1. **The state of 987f6ff stays**, with everything in `src/homemy_l2`, until steps D1 and D2 of the [plan](../../hardware/l2-mount/INBETRIEBNAHME.md) have measured the real sensor.
+2. **It changes for three reasons only**, the same as the driving software: something was touched or could be, a plain fault, or a decision of the owner.
+3. **What the others build on stays, too:** the topics and actions of the [README](../../src/homemy_l2/README.md) and the contract for [table approaches](../../contracts/ros/table-approach.md).
+4. **With the sensor the plan goes on.** If D2 finds more than 1 cm of noise, the test drives are repeated with the measured value (`--rauschen`) before anything else changes.
+
+Put off until it is in the way on the real robot:
+
+| what | what the robot does today | where to look |
+| --- | --- | --- |
+| Something that stands out by less than 3 cm right beside a leg or a post, such as a backrest, while the robot manoeuvres between furniture | The L2 leaves it out there, for the small LiDAR guards the leg. A rule is drafted: then everything counts that the arm would pass at less than 2 cm. At the 27 tightest passes of round 11 it held the robot in 1 of 1836 clouds more going ahead and in 18 more turning | first supervised orders between furniture |
+| Standing askew at a table | The strip in front of the edge where doors and handles may stand is 9 cm deep along the robot, not square to the edge. At 3 degrees it is up to 4 cm wrong at its outer end | first approaches to a table |
+
+The drafted rule, so that it need not be found again: while the filter is told that the robot manoeuvres (`hidden_too` in `ObstacleFilter.process`), `arms_free` is calculated a second time, with every confirmed place and 2 cm instead of 3, 4, and 5, and the smaller value counts. The stop zones and `l2/standing_out` stay as they are.
+
+Not selected: to go on with the drafts because there is time until the delivery. They would fit the simulation better, not the sensor.
+
+## Evidence
+
+- **The whole software through 24 homes of others**, rounds 11 and 12: 121 recorded drives, 35.9 hours, 4.4 km, nothing touched. The arm itself came no nearer than 2.3 cm to furniture.
+- **Calculated drives with the frozen state:** no touch in 320 random drives, 94 drives close past an edge, and 242 table approaches. One in 320 random drives with a bottle carried in front, of a thing that the L2 cannot see behind the hand; there the motion gate holds.
+- **Tests:** all of `src/homemy_l2`, without and with ROS, and all checks on GitHub.
+
+## Impact
+
+- `src/homemy_l2` and `tools/lidar_study`. No contract changes.
+- Other branches are still merged into this one and tested with it.
+- Still open for the owner, before the first real drive: whether the programs of the L2 are shielded from the home network. It was put off in December 2026 and is written down in step D4.

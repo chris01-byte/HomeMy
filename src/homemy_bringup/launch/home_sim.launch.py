@@ -38,6 +38,12 @@ ARGUMENTS = {
     "use_l2": "false",
     "l2_lidar_port": "6101",
     "l2_host_port": "6201",
+    "l2_arms": "false",
+    "l2_edges": "0.5",
+    "carries": "",
+    "arm_programs": "",
+    "arm_tempo": "5.0",
+    "arm_outcomes": "['']",
 }
 
 

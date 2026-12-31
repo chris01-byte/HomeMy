@@ -39,17 +39,18 @@ def chair(x: float, y: float, back: str) -> List[Box3]:
 
 
 def clear_opening(door, boxes) -> Tuple[float, float, float, float]:
-    """The opening (x0, x1, y0, y1) without what stands in it from the side: an open door leaf takes a few centimetres."""
+    """The opening (x0, x1, y0, y1) without what stands in it: an open door leaf takes a few centimetres. Beside a wing that is shut the wider
+    side is left, behind a shut door nothing."""
 
     x0, x1, y0, y1 = door
+    along_y = x1 - x0 < y1 - y0                         # the wall runs along y
     for b in boxes:
         if b[0] > x1 + 0.1 or b[1] < x0 - 0.1 or b[2] > y1 + 0.1 or b[3] < y0 - 0.1:
             continue
-        if x1 - x0 < y1 - y0:                           # the wall runs along y
-            if b[3] > y0 and b[2] < y1:
-                y0, y1 = (max(y0, b[3]), y1) if b[3] < (y0 + y1) / 2 else (y0, min(y1, b[2]))
-        elif b[1] > x0 and b[0] < x1:
-            x0, x1 = (max(x0, b[1]), x1) if b[1] < (x0 + x1) / 2 else (x0, min(x1, b[0]))
+        if along_y and b[3] > y0 and b[2] < y1:
+            y0, y1 = (y0, b[2]) if b[2] - y0 > max(0.0, y1 - b[3]) else (min(b[3], y1), y1)
+        elif not along_y and b[1] > x0 and b[0] < x1:
+            x0, x1 = (x0, b[0]) if b[0] - x0 > max(0.0, x1 - b[1]) else (min(b[1], x1), x1)
     return x0, x1, y0, y1
 
 
@@ -89,7 +90,7 @@ class Home:
                 pieces = [p for piece in pieces for p in subtract_box(piece, other)]
             done += pieces
         walls = [Part("Wand", "wall", "#efe9df", tuple((*p, 0.0, height) for p in done))]
-        lintels = tuple((*box, top, height) for _, box, top in self.doors)
+        lintels = tuple((*box, top, height) for _, box, top in self.doors if top < height)      # an opening may reach the ceiling
         return walls + [Part("Türsturz", "lintel", "#efe9df", lintels)]
 
     def _furniture(self) -> List[Part]:

@@ -8,15 +8,18 @@ import json
 import math
 import re
 import time
+from functools import partial
 
 import numpy as np
 from nav_msgs.msg import OccupancyGrid, Path
 from rcl_interfaces.msg import Log
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
-from sensor_msgs.msg import LaserScan, PointCloud2
+from sensor_msgs.msg import JointState, LaserScan, PointCloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformListener
+
+from homemy_simulation.carried import ARM_OF, parse
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 MANY = QoSProfile(depth=1000, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -118,6 +121,34 @@ class Rekorder:
         node.create_subscription(Log, "/rosout", self._log, MANY)
         node.create_subscription(PointCloud2, "/l2/obstacles", self._l2, qos_profile_sensor_data)     # nur mit L2
         node.create_timer(0.5, self._orten)
+        self.arme, self.haelt = {}, {}                          # {"left": [(t, [6 Winkel in rad]), ...]} und {"left": [was, [[von, bis], ...]]}
+
+    def arm_dazu(self, was):
+        """Ein Arm, den ein Programm bewegt, wie arm_programs der Simulation: left:mug."""
+        for seite, ding in parse(was).items():
+            self.arme[seite], self.haelt[seite] = [], [ding, []]
+            vor = f"/arm_{ARM_OF[seite]}/"
+            self.node.create_subscription(JointState, vor + "joint_states", partial(self._gelenke, self.arme[seite]), 5)
+            self.node.create_subscription(String, vor + "arm/auftrag", partial(self._arm, self.haelt[seite][1]), LATCHED)
+
+    def _gelenke(self, reihe, m):
+        """Zehnmal je Sekunde, solange er sich bewegt. Vor jeder Bewegung noch einmal die alte Haltung, sonst schwebte er langsam los."""
+        if self.t0 is None or reihe and self.jetzt() - reihe[-1][0] < 0.1:
+            return
+        jetzt, winkel = self.jetzt(), list(m.position[:6])
+        if not reihe or max(abs(a - b) for a, b in zip(winkel, reihe[-1][1])) > 0.005:
+            if reihe and jetzt - reihe[-1][0] > 0.3:
+                reihe.append((jetzt - 0.1, reihe[-1][1]))
+            reihe.append((jetzt, winkel))
+
+    def _arm(self, zeiten, m):
+        if self.t0 is None:
+            return
+        haelt, offen = json.loads(m.data).get("in_der_hand") is True, bool(zeiten) and zeiten[-1][1] is None
+        if haelt and not offen:
+            zeiten.append([round(self.jetzt(), 2), None])
+        elif offen and not haelt:
+            zeiten[-1][1] = round(self.jetzt(), 2)
 
     def beginnen(self):
         self.t0 = time.time()
@@ -259,7 +290,7 @@ class Rekorder:
         o, (x, y, a) = np.array(self.ortung), self.kartenlage()
         return np.column_stack([o[:, 0], np.linalg.norm(drehen(o[:, 1:3], a) + [x, y] - o[:, 4:6], axis=1)])
 
-    def schreiben(self, pfad, kennung, zuhause, zahlen, v_max=0.15, dazu=()):
+    def schreiben(self, pfad, kennung, zuhause, zahlen, v_max=0.15, dazu=(), traegt=None):
         """Schreibt die Datei für die App und gibt die Dauer zurück."""
         roh = np.array([z for z in self.lagen if z[0] >= 0.0])
         t = np.arange(0.0, roh[-1, 0], TAKT)
@@ -279,6 +310,12 @@ class Rekorder:
                      scans=dict(t=[round(s[0], 2) for s in scans], n=n, winkel0=winkel0, schritt=schritt,
                                 mm=b64(np.concatenate([s[1] for s in scans]) if scans else [], "<u2")),
                      karten=karten, plaene=plaene, kartenlage=[round(v, 4) for v in lage], logs=zusammenfassen(self.logs), marken=self.marken, zahlen=zahlen)
+        if traegt:
+            daten["traegt"] = traegt
+        if self.arme:
+            daten["arme"] = {seite: dict(t=[round(max(0.0, z[0]), 2) for z in reihe], was=self.haelt[seite][0], haelt=self.haelt[seite][1],
+                                         grad=b64(np.rint(np.degrees([z[1] for z in reihe]) * 10).astype(np.int16) if reihe else [], "<i2"))
+                             for seite, reihe in self.arme.items()}
         if self.menschen:
             zeiten, stand = np.array([m[0] for m in self.menschen]), np.array([m[1] for m in self.menschen], dtype=float)
             takte = np.arange(0.0, t[-1], MENSCHEN_TAKT)

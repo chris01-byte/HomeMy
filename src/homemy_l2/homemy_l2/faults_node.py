@@ -70,8 +70,33 @@ def _hears_ctrl_c():
     signal.signal(signal.SIGINT, signal.SIG_DFL)            # im Hintergrund gestartet, wäre es sonst taub dafür
 
 
-def _as_ctrl_c(*_):
-    raise KeyboardInterrupt
+class CtrlC:
+    """Strg+C und was dasselbe heißt, zum Beispiel ein geschlossenes Fenster. Es bricht sofort ab, nur nicht mitten in rclpy.
+
+    Dort blieb der Executor danach gesperrt. Das Programm kam nicht mehr dazu, das Steuerkreuz bis zum Loslassen stumm zu halten, und der
+    Roboter wäre unter dem Daumen ohne Schutz weitergefahren (GitHub, 29.12.2026).
+    """
+
+    def __init__(self):
+        self.listening = self.asked = False
+
+    def __call__(self, *_):
+        if not self.listening:
+            raise KeyboardInterrupt
+        self.asked = True
+
+    def spin_once(self, node, seconds):
+        self.listening = True
+        try:
+            rclpy.spin_once(node, timeout_sec=seconds)
+        finally:
+            self.listening = False
+        if self.asked:
+            self.asked = False
+            raise KeyboardInterrupt
+
+
+ctrl_c = CtrlC()
 
 
 def children(pid):
@@ -193,7 +218,7 @@ class Robot(World):
                 command = Twist()
                 command.linear.x = self.wish
                 self.commands[self.itself].publish(command)
-            rclpy.spin_once(self.node, timeout_sec=min(left, 0.005))
+            ctrl_c.spin_once(self.node, min(left, 0.005))
 
     def _until(self, true, seconds):
         end = self.now + seconds
@@ -310,7 +335,7 @@ def at_work(kind, more, person):
         pass
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)         # sonst wäre ROS nach Strg+C zu, bevor hier aufgeräumt ist
     # Strg+Z ließe es nur einschlafen: Der Auftrag liefe weiter, und niemand könnte ihn noch mit Enter anhalten.
-    before = {number: signal.signal(number, _as_ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGTSTP, signal.SIGQUIT)}
+    before = {number: signal.signal(number, ctrl_c) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGTSTP, signal.SIGQUIT)}
     robot = kind(more)
     try:
         yield robot
@@ -321,6 +346,7 @@ def at_work(kind, more, person):
     finally:
         for number in before:                               # wer noch einmal Strg+C drückt, stört das Aufräumen nicht
             signal.signal(number, signal.SIG_IGN)
+        ctrl_c.asked = False
         robot.close()
         rclpy.shutdown()
         for number, handler in before.items():

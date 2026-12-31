@@ -1,6 +1,6 @@
 # Virtuelle Tischanfahrt
 
-Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026, am 28.12.2026 alles mit unsauberem L2 wiederholt. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
+Stand 24.12.2026, Küchenzeile und Kommode vom 26.12.2026, Regale und Schränke vom 27.12.2026, am 28.12.2026 alles mit unsauberem L2 wiederholt, runde Tische und Abstellen vom 29.12.2026. Ein virtueller Roboter erledigt die ganze Aufgabe am Tisch: Er sucht die Kante, fährt hin, steht 90 s zum Greifen, fährt zurück, nimmt den Arm in „Tragen“, dreht sich um 180° und fährt ab. Treiber, Filter, Kantenmessung, Anfahrt und der ganze Schutz sind der echte Code aus [`src/homemy_l2`](../../../src/homemy_l2/README.md). Sensoren, Antrieb und Odometrie sind nachgebildet. Der Arm springt zwischen seinen festen Haltungen, das Greifen selbst wird nicht gerechnet. **Am echten Roboter ist nichts davon geprüft.**
 
 Gebraucht werden 25 bis 30 cm zwischen Schulter und Kante, höchstens 3° schief. Das Greiffeld reicht 17 cm nach jeder Seite seiner Mitte.
 
@@ -92,6 +92,80 @@ Behobene Fehler:
 
 **In der ganzen Simulation** (`tischfahrt.py schrank`): Neben einer offenen Schranktür verlor die Ortung das Vertrauen, und er kam in 4 von 5 Fahrten nicht mehr weg. Seit die Ortung offene Schränke kennt ([Entscheidung](../../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)), kommt er in 6 von 6 Fahrten von selbst weg und bis in den Flur.
 
+## Runde Tische
+
+Seit dem 29.12.2026 fährt HomeMY auch an runde Tische ([Entscheidung](../../../docs/decisions/2026-12-29-round-tables.md)). Als Kante gilt die Gerade quer zu ihm, die den Tisch vorn berührt. Gewürfelt sind der Durchmesser (0,6 bis 1,5 m), die Höhe (0,65 bis 0,78 m), der Arm, der Ort des Gegenstands (5 bis 20 cm hinter dem Rand, gemeldet bis 5 cm daneben) und der Start wie oben. Bei jedem vierten Tisch nennt der Auftrag die Höhe.
+
+| Reihe | gelungen | Abstand zur Kante | Messung daneben | hin | Rest |
+| --- | --- | --- | --- | --- | --- |
+| ohne Stühle, Gegenstand bis 50° neben der Vorderseite | 32 von 32 | 27,6 bis 31,2 cm | höchstens 0,5 cm | 15 bis 30 s | keiner |
+| 2 bis 4 Stühle, der nächste 60 bis 80° neben der Vorderseite, die Lehnen 5 bis 35 cm vor dem Rand | 33 von 36 | 27,7 bis 31,2 cm | höchstens 0,7 cm | 15 bis 27 s | 3 abgelehnt: Dort steht ein Stuhl, wo HomeMY hinmüsste |
+| Gegenstand bis 100° neben der Vorderseite, Start schon ab 0,70 m | 31 von 32 | 27,2 bis 31,4 cm | höchstens 0,6 cm | 12 bis 34 s | einmal am ersten Halt abgelehnt: 37 cm hinter der Kante, der Arm reicht 26 cm |
+| der Arm bekam ihn nicht, derselbe Auftrag noch einmal, 0 bis 2 Stühle | 24 von 24 | 27,6 bis 31,7 cm | höchstens 0,6 cm | 36 bis 62 s, beide Male zusammen | keiner |
+
+Alle ohne Berührung. Meistens dreht er sich nur und fährt gerade hin, höchstens 54° musste er um den Tisch herum. In den ersten beiden Reihen lag der Gegenstand danach jedes Mal so nah hinter der Kante, dass der Arm ihn von dort erreicht, in der dritten 29-mal von 31. Zweimal waren es bis zu 2 cm zu viel, weil der gemeldete Ort nicht stimmte. Dann misst der Arm nach, und HomeMY kommt noch einmal ([Regel 6](../../../contracts/ros/table-approach.md#rules-for-the-caller)).
+
+**Wo der Arm hinsieht:** Weicht der Rand dort zurück, wo die Hand hindurch muss, sieht die Handkamera nur den fernen Boden, und der Arm bleibt stehen. Das hat die Arm-Sitzung am 29.12.2026 gerechnet. Seitdem fährt HomeMY so weit herum, bis die Mitte des Tisches höchstens 25° außen oder 40° innen neben dem Gegenstand liegt. Vorher lag sie bei 19 von 96 Ankünften weiter daneben, jetzt noch bei 9, und bis auf eine um höchstens 6°, weil der gemeldete Ort bis 5 cm falsch ist. An der einen lag der Gegenstand 8 cm neben der Tischmitte, dort ist jede Richtung gleich gut. Fehlt der Platz zum Herumfahren, fährt er erst ein Stück zurück.
+
+**Der zweite Versuch** beginnt 68 cm vor der Kante. Die Mitte des Tisches lag vorher bis 31° neben dem Gegenstand, danach in 20 der 24 Fahrten höchstens 7°. Zweimal ging es wegen eines Stuhls nicht näher als 21 und 29°.
+
+**Zwischen Stühlen stimmt auch das Nein:** Nachgerechnet gab es bei keinem der abgelehnten Tische eine Richtung, in der HomeMY 40 cm nach beiden Seiten frei gehabt hätte. Mit dem anderen Arm ginge es an zwei der drei Tische, denn dann steht HomeMY auf der anderen Seite des Gegenstands.
+
+**Rauscht der L2 doppelt so stark** (2 cm), gelingen 12 von 12 Fahrten ohne Stühle und 15 von 16 mit Stühlen, höchstens 1,1 cm daneben gemessen. Am letzten Tisch gab es keinen freien Weg.
+
+Behobene Fehler:
+
+| Fehler | Folge vorher |
+| --- | --- |
+| Zwei Stuhllehnen links und rechts sind so hoch wie der Tisch, und dahinter ist er zu sehen: Sie galten als gerade Kante | mal rund, mal gerade: In einer von 32 Fahrten irrte er zwei Minuten lang davor herum |
+| Lag die Tischmitte weit neben ihm, sah er nur die Seite des Tisches und hielt sie für gerade | dasselbe |
+| Ob etwas im Weg steht, prüfte er in Richtung des Gegenstands und nicht dort, wo er hinfahren wollte | lehnte 3 von 12 Tischen mit Stühlen grundlos ab |
+| Ein Stuhlbein bis 12 cm vor der Kante galt als frei, wie der Griff einer Schranktür | blieb 9 cm zu früh stehen und gab nach einer Minute auf |
+| Erst was 15 cm hinter der Kante liegt, galt als Platte. Bei einem kleinen runden Tisch ist das nur noch die Mitte | bei doppeltem Rauschen fand er einen von 9 Tischen zwischen Stühlen nicht. Jetzt genügen dort 0,3 Halbmesser |
+
+**An geraden Kanten ist alles wie vorher:** noch einmal je 40 von 40 an Tischen, an Küchenzeile und Kommode, in Regalen und in Schränken mit offener Tür, mit denselben Starts wie am 28.12.2026. Abstand, Schieflage und Dauer sind dieselben.
+
+## Etwas abstellen
+
+Seit dem 29.12.2026 fährt HomeMY auch mit vollem Greifer an einen Tisch (`tischanfahrt.py abstellen`). Er steht dann immer 42 cm vor der Kante, die Arm-Sitzung hat 39 bis 44 cm vorgegeben. In der Hand ist eine Flasche, eine Tasse oder eine Dose, bis 40° von oben gegriffen. Gewürfelt ist alles andere wie in den Reihen oben, ab 0,61 m Höhe. Am Standplatz hört der Arm 3 s lang zu, dann steht der Gegenstand auf der Fläche, der Arm hängt, und HomeMY fährt gerade zurück, dreht sich und fährt ab.
+
+| Reihe | steht richtig | Abstand zur Kante | schief, höchstens | hin | der Arm hört genug, um anzufangen |
+| --- | --- | --- | --- | --- | --- |
+| Tische | 15 von 15 | 41,4 bis 42,0 cm | 0,9° | 12 bis 18 s | 15 von 15 |
+| Küchenzeile und Kommode | 15 von 15 | 42,0 bis 42,6 cm | 0,5° | 12 bis 20 s | 15 von 15 |
+| runde Tische | 15 von 15 | 41,1 bis 42,2 cm | 0° | 13 bis 27 s | 15 von 15 |
+| Regale | 14 von 14 | 40,8 bis 41,8 cm | 1,6° | 13 bis 20 s | 14 von 14 |
+| Schränke mit offener Tür | 14 von 14 | 41,3 bis 43,6 cm | 0,7° | 12 bis 50 s | 12 von 14 |
+
+Keine Berührung, kein Ruf nach einer Person. Beim Hinfahren bleiben mindestens 10 cm, beim Zurückfahren 18 cm. Bis auf die beiden Schränke, an denen der Arm zu wenig hört, gelang alles im ersten Versuch.
+
+**Mit der ganzen Software** in der eigenen Testwohnung, zweimal von Tisch zu Tisch: [`src/homemy_l2/README.md`](../../../src/homemy_l2/README.md#table-approach).
+
+**Die Hand verdeckt etwas.** Drei Dinge waren dafür zu ändern:
+
+| Gefunden | Folge vorher | Jetzt |
+| --- | --- | --- |
+| Strahlen, die Hand oder Flasche nur streifen, enden daneben in der Luft | HomeMY hielt das für eine offene Tür und wich 11 cm aus, 8 bis 15 s umsonst | Solche Punkte kommen nicht mehr in die Wolke, mit der gemessen wird |
+| Aus weniger als 80 cm Abstand verdeckt eine Flasche jeden zehnten Platz neben ihm | der Arm hörte nichts über den Platz und wäre stehen geblieben | HomeMY fährt einmal zurück und kommt mit mehr Anlauf neu |
+| Wo der Schatten der Hand auf der Fläche endet, schien sie erst zu beginnen, 2 bis 3 cm zu weit weg | Kante an schmalen Böden bis 7° schief, zweimal 12 und 15° | Solche Streifen zählen nicht, und eine andere Kante als die angefahrene meldet er nicht |
+
+**Kante für den Arm, auch beim Greifen.** Neu geprüft ist, ob der Arm die gemeldete Kante annimmt. Er tut es nur, wenn sie auf 3 cm genau bekannt ist. 120 Plätze an Regalen und Schränken, je 60 mit leeren Händen 28 cm davor und mit vollen 42 cm davor:
+
+| | leere Hände, Regale | leere Hände, offene Schränke | volle Hand, Regale | volle Hand, offene Schränke |
+| --- | --- | --- | --- | --- |
+| vorher | 19 von 30 | 17 von 30 | 18 von 30 | 17 von 30 |
+| jetzt | 30 von 30 | 28 von 30 | 29 von 30 | 25 von 30 |
+
+HomeMY meldete die Kante dort, wo seine Mittellinie sie trifft. Ein Boden in einem Schrank liegt aber oft einen halben Meter daneben, und so weit verlängert ist eine Kante nur auf 2 cm bekannt. Jetzt meldet er den Punkt, an dem er sie sieht, dort auf 5 mm genau. Außerdem zählt, dass er im Stand sechs Wolken zusammennimmt. In keinem der 120 Fälle war die Kante weiter weg gemeldet, als der Arm es einplant.
+
+**Zum Greifen fährt er wie vorher** (am selben Abend wiederholt): 12 von 12 an Tischen, 12 von 12 an Küchenzeile und Kommode, 16 von 16 an Regalen, 16 von 16 an Schränken mit offener Tür, 26 von 28 an runden Tischen. An den zwei übrigen steht wie vorher ein Stuhl, wo er hinmüsste.
+
+**Vor offenen Schränken** verdeckt die volle Hand manchmal den ganzen Boden, wenn HomeMY dort steht. Dann sagt er dem Arm nichts, und der Arm bleibt stehen.
+
+**Wie viel Platz braucht der Arm?** Aus 42 cm stellt er überall 5 bis 14 cm hinter der Kante ab, von 20 cm außen bis 10 cm innen neben der Schulter (gerechnet mit `abstellen.py` der Arm-Sitzung). Neben einer Wand braucht er dafür 40 cm neben der Schulter und 10 cm nach hinten, oder 35 und 30 cm. Er muss am Gegenstand in seiner Hand vorbei hinsehen, das ist enger als der Weg allein (Arm-Sitzung, 30.12.2026).
+
+Deshalb rückt HomeMY zum Abstellen schon ab, wenn weniger als 42 cm neben der Schulter frei sind, beim Greifen erst unter 37 cm. An 40 Wänden, 13 bis 43 cm neben dem Platz, bleiben so in 26 Fällen mindestens 40 cm, vorher in 7. Nach dem Maß der Arm-Sitzung reicht es wie vorher in 34 Fällen, jetzt mit mehr Reserve. Steht die Wand näher als 17 cm am Platz, reicht es nicht: Weiter als 15 cm rückt er nicht ab, denn dann käme der Arm nicht mehr hin.
+
 ## Jemand tritt neben ihn
 
 Was neben und hinter den Schultern liegt, weiß HomeMY nur vom Heranfahren. Seit dem Abend des 27.12.2026 achtet der kleine LiDAR im Sockel darauf, ob dort danach jemand hintritt. Gerechnet sind 3000 Anfahrten mit Umwegen, bis zu 3 % falscher Odometrie und bis zu vier Möbeln am Weg. Danach kommt jedes Mal ein Mensch aus einer zufälligen Richtung und bleibt neben oder hinter dem Roboter stehen. Der LiDAR misst dabei so unruhig, wie es ein echter könnte: 1 cm Rauschen, neben Kanten endet jeder zweite Strahl irgendwo in der Luft dahinter, und jeder zwanzigste kommt gar nicht zurück. Das ist angenommen, gemessen ist er noch nicht.
@@ -115,7 +189,7 @@ Wiederholen: `test_newcomers.py` rechnet bei jeder Prüfung die ersten 24 davon,
 
 ## Knappe Starts und Störfälle
 
-Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie gewünscht. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
+Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie gewünscht. Am 29.12.2026 mit den runden Tischen noch einmal, 82 von 82, und am Abend mit dem Abstellen und einem Zimmer ringsum 80 von 82: Mit dem Arm in „Bereit“ kommt er nicht mehr hin, siehe unten. In jeder zweiten Fahrt hält der Arm den Gegenstand still, statt in „Tragen am Tisch“ zu gehen.
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
@@ -150,14 +224,55 @@ Am 28.12.2026 mit unsauberem L2 neu gerechnet, jeder Fall zweimal: 70 von 70 wie
 | Anrichte 0,96 m | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
 | Gegenstand 45 cm hinter der Kante | lehnt ab: die Stelle liegt außer Reichweite, steht 51 cm davor | 11 bis 12 s |
 | Wand statt Tisch | lehnt ab: keine Tischplatte, steht 130 cm davor | 12 s |
-| runder Tisch, 1,2 m | lehnt ab: die Kante ist rund, steht 130 cm davor | 3 bis 4 s |
-| Arm schon beim ersten Halt in „Bereit“ | bleibt 33 cm davor stehen, näher lässt ihn der Schutz nicht. Seit dem 27.12.2026 genügt das, wenn der Arm den Gegenstand von dort erreicht, vorher gab er auf | 19 s hin |
+| runder Tisch, 1,2 m und 0,6 m (29.12.2026) | ganze Aufgabe gelungen, 27.8 bis 28.3 cm | 17 bis 20 s hin |
+| runder Tisch, Gegenstand 60° neben der Vorderseite | ganze Aufgabe gelungen, 27.9 cm, um 10° herum | 23 bis 24 s hin |
+| runder Tisch, Gegenstand in der Mitte, 60 cm hinter dem Rand | lehnt am ersten Halt ab: außer Reichweite, steht 51 cm davor | 28 s |
+| runder Tisch, Person tritt für 6 s dazwischen | ganze Aufgabe gelungen, 28.1 bis 28.2 cm | 25 s hin |
+| runder Tisch, ein Stuhl steht genau davor | sucht eine freie Seite, lehnt dann ab, keine Berührung | 25 bis 27 s |
+| ovaler Tisch, 1,8 x 1,0 m, lange Seite | ganze Aufgabe gelungen, 28.5 bis 28.6 cm | 17 s hin |
+| Arm schon beim ersten Halt in „Bereit“ | bleibt 38 bis 41 cm davor stehen und gibt nach einer Minute auf: Die vorgestreckte Hand käme der Dose zu nah. Bis zum 29.12.2026 stand er 33 cm davor, denn was die Hand verdeckte, vergaß der L2 | 73 bis 77 s |
 | Arm schon beim ersten Halt in „Kamera vorn“ | ganze Aufgabe gelungen, 28.0 bis 28.1 cm, höchstens 0.4° | 17 s hin |
 | Rechner stockt: Wolken fehlen 3 s | ganze Aufgabe gelungen, 28.1 bis 28.2 cm, höchstens 0.3° | 22 s hin |
 
+## Ein Tisch, den er nicht kennt
+
+Vor jedem Auftrag fährt HomeMY zuerst vom Tisch weg, falls er an einem steht. Kennt er keinen, sieht er nach. In zwei Wohnungen der
+[Gegenprobe](../../fahrsimulation/gegenprobe/README.md) hielt er dabei etwas **neben** sich für einen Tisch vor sich: Windelkartons 29 cm
+neben seiner Mitte (w2_4) und die Ecke des Küchentischs (w5_4). Den Abstand maß er zu einer Kante ohne Ende, und sein eigener Rückweg führte
+an ihr entlang. So wartete er dreimal eine Minute, der Auftrag war gescheitert, und der nächste auch, denn die Kante hatte er sich gemerkt.
+
+Seit dem 29.12.2026 zählt nur, was bis auf 25 cm an seine Mitte heranreicht und vor seiner eigenen Vorderkante beginnt. Kommt er 3 s lang
+nicht weiter weg, sieht er von dort noch einmal nach. Nach 20 s überlässt er den Rest der Navigation. Merken tut er sich nur Tische, zu
+denen er selbst gefahren ist.
+
+**Mit der ganzen Software** neben den Windelkartons, von Hand dorthin gefahren, dann der Auftrag „Fahre ins Wohnzimmer“ (4 m): vorher 117 s,
+davon 61 s Warten vor dem vermeintlichen Tisch, jetzt 52 s. In der Gegenprobe selbst war der Auftrag nach 189 s gescheitert.
+
+An 60 zufälligen Stellen in den 24 Wohnungen, je 3 bis 20 cm neben etwas und mit einem Möbel in Tischhöhe vor oder schräg vor ihm:
+
+| | vorher | jetzt |
+| --- | --- | --- |
+| vermutet einen Tisch | 12 | 6 |
+| kommt nicht weiter (nach 30 s) | 5, darunter der Küchentisch aus w5_4 | 0 |
+| braucht dafür | 10 s und länger | 4 bis 11 s |
+| fährt rückwärts, alle Stellen zusammen | 4,9 m | 0,8 m |
+
+Einen echten Tisch darf er darüber nicht übersehen. Nach einem Neustart steht er an seinem Standplatz und weiß es nicht mehr:
+
+| Je 36 Stellen | vorher erkannt | jetzt |
+| --- | --- | --- |
+| Tisch, Küchenzeile und Kommode, runder Tisch | 108 von 108 | 108 von 108 |
+| Regalfach | 23 | 23 |
+| Schrank mit offener Tür | 7 | 5 |
+
+An Regal und Schrank sieht er ohne die Höhe des Bodens oft keine Kante. Dann dreht ihn die Navigation dort, und der Riegel hält die Arme 3 cm
+davor an. Das gilt nur nach einem Neustart des Rechners. Startet bloß das Tischprogramm neu, kennt es seinen Tisch noch.
+
+Wiederholen: `python wegfahren.py stellen|zufall|neustart <arm.urdf>`.
+
 ## Was die Simulation gezeigt hat
 
-- **Der Arm darf erst am Tisch hoch.** Hebt er schon beim ersten Halt in „Bereit“, hält der Schutz den Roboter 33 cm vor der Kante auf: Die Hand käme der Platte zu nah. Hängend oder in „Kamera vorn“ kommt er an.
+- **Der Arm darf erst am Tisch hoch.** Hebt er schon beim ersten Halt in „Bereit“, hält der Schutz den Roboter 38 bis 41 cm vor der Kante auf: Die Hand käme dem Gegenstand auf der Platte zu nah. Hängend oder in „Kamera vorn“ kommt er an.
 - **22 cm zurück genügen nicht zum Wegdrehen.** Dort (0,50 m vor der Kante) kann er sich mit einem Gegenstand in „Tragen“ zur anderen Seite nur 16° drehen. Ab 0,58 m ist er nach beiden Seiten frei. Er fährt deshalb 0,68 m weit zurück, der Arm bleibt so lange in „Tragen am Tisch“.
 
 Behobene Fehler:
@@ -168,7 +283,7 @@ Behobene Fehler:
 | Der Haltespeicher zählte rückwärts gefahrene Strecke nicht mit | rief nach dem Zurückfahren grundlos nach einer Person |
 | Er fuhr Drehungen auf der Stelle beim Zurückfahren einzeln zurück | Rückweg nach Hin- und Herdrehen aufgebraucht |
 | Ein runder Tisch galt als gerade Kante | mehrere vergebliche Anläufe |
-| Einzelne Messungen zeigen einen runden Tisch gerade, vier davon genügten zum Losfahren | fuhr in 8 von 16 Anläufen los und irrte minutenlang davor herum. Jetzt entscheiden 18 der letzten 26 Messungen, er lehnt nach 3 s ab |
+| Einzelne Messungen zeigen einen runden Tisch gerade, vier davon genügten zum Losfahren | fuhr in 8 von 16 Anläufen los und irrte minutenlang davor herum. Seit dem 29.12.2026 fährt er dort hin, siehe [runde Tische](#runde-tische) |
 
 ## Grenzen
 

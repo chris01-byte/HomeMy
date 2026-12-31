@@ -78,9 +78,22 @@ def generate_launch_description():
             DeclareLaunchArgument("motor_power", default_value="true", description="false: switched on with the emergency stop pressed."),
             DeclareLaunchArgument("total_kg", default_value="0.0", description="Weight of the robot; 0: as in the mass table."),
             DeclareLaunchArgument("casters_mm", default_value="", description="Diameter and trail of the casters, e.g. 30,8; empty: those of the robot."),
+            DeclareLaunchArgument("carries", default_value="", description="What the hands hold: right:mug, left:can, both:bottle, box; "
+                                  "empty: both arms hang. See homemy_simulation/carried.py."),
+            DeclareLaunchArgument("arm_programs", default_value="", description="An arm that the stand-in of the arm repository moves "
+                                  "(roboterarm_auftrag), and what it finds where it grips: left:mug. See homemy_simulation/arms.py."),
+            DeclareLaunchArgument("arm_tempo", default_value="5.0", description="So much faster than the real arm that stand-in works."),
+            DeclareLaunchArgument("arm_outcomes", default_value="['']", description="What becomes of its first orders, \"\" for success: "
+                                  "\"['zugestellt', 'leer']\" (contracts/auftrag.md in the arm repository)."),
             DeclareLaunchArgument("use_l2", default_value="false", description="The Unitree L2 looks into the home and protects."),
-            DeclareLaunchArgument("l2_arms", default_value="false", description="The hanging arms report no joint states here."),
+            DeclareLaunchArgument("l2_arms", default_value="false", description="true: the L2 hides the arms and what they hold. "
+                                  "Needs roboterarm_description (integration/arm)."),
+            DeclareLaunchArgument("arms_report", default_value=PythonExpression(["'false' if '", LaunchConfiguration("carries"), "' == '' and '",
+                                                                                 LaunchConfiguration("l2_arms"), "'.lower() != 'true' else 'true'"]),
+                                  description="true: simulated arms report their joints, as when a hand carries something or the L2 knows them."),
             DeclareLaunchArgument("l2_lidar_port", default_value="6101", description="UDP port of the simulated L2"),
+            DeclareLaunchArgument("l2_edges", default_value="0.5", description="How often a ray of the L2 beside an edge ends in the air; "
+                                  "0.5 is as bad as it can be, nobody has measured it."),
             DeclareLaunchArgument("l2_host_port", default_value="6201", description="UDP port of its driver"),
             DeclareLaunchArgument(
                 "simulated_params_file",
@@ -96,6 +109,7 @@ def generate_launch_description():
                     "use_imu_fusion": LaunchConfiguration("use_imu_fusion"),
                     "use_l2": LaunchConfiguration("use_l2"),
                     "l2_arms": LaunchConfiguration("l2_arms"),
+                    "arms_report": LaunchConfiguration("arms_report"),
                     "l2_sim": "home",
                     "robot_params_file": local,
                     "drive_port": drive_port,
@@ -127,6 +141,8 @@ def generate_launch_description():
                         "motor_power": ParameterValue(LaunchConfiguration("motor_power"), value_type=bool),
                         "total_kg": ParameterValue(LaunchConfiguration("total_kg"), value_type=float),
                         "casters_mm": ParameterValue(LaunchConfiguration("casters_mm"), value_type=str),
+                        "carries": ParameterValue(LaunchConfiguration("carries"), value_type=str),
+                        "arm_programs": ParameterValue(LaunchConfiguration("arm_programs"), value_type=str),
                     },
                 ],
             ),
@@ -142,6 +158,33 @@ def generate_launch_description():
                     "mass_file": share("homemy_simulation", "config", "mass_model.yaml"),
                     "lidar_port": ParameterValue(LaunchConfiguration("l2_lidar_port"), value_type=int),
                     "host_port": ParameterValue(LaunchConfiguration("l2_host_port"), value_type=int),
+                    "carries": ParameterValue(LaunchConfiguration("carries"), value_type=str),
+                    "arm_programs": ParameterValue(LaunchConfiguration("arm_programs"), value_type=str),
+                    "edges": ParameterValue(LaunchConfiguration("l2_edges"), value_type=float),
+                }],
+            ),
+            Node(
+                package="homemy_simulation",
+                executable="sim_arms",
+                name="homemy_sim_arms",
+                output="screen",
+                condition=IfCondition(LaunchConfiguration("arms_report")),
+                parameters=[{
+                    "geometry_file": share("homemy_description", "config", "geometry.yaml"),
+                    "carries": ParameterValue(LaunchConfiguration("carries"), value_type=str),
+                    "arm_programs": ParameterValue(LaunchConfiguration("arm_programs"), value_type=str),
+                }],
+            ),
+            Node(
+                package="roboterarm_auftrag",
+                executable="attrappe",
+                name="arm_attrappe",
+                namespace=PythonExpression(["'arm_links' if '", LaunchConfiguration("arm_programs"), "'.startswith('left') else 'arm_rechts'"]),
+                output="screen",
+                condition=IfCondition(PythonExpression(["'", LaunchConfiguration("arm_programs"), "' != ''"])),
+                parameters=[{
+                    "tempo": ParameterValue(LaunchConfiguration("arm_tempo"), value_type=float),
+                    "ausgaenge": ParameterValue(LaunchConfiguration("arm_outcomes")),
                 }],
             ),
             # The simulated person holds the direction pad forward or drives the mapping route.

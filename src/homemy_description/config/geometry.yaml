@@ -33,6 +33,26 @@ hanging_arms:            # both arms in their driving pose "ruhe" (arm repositor
   z_bottom: 0.349
   z_top: 1.119
 
+carrying_hands:          # a hand that carries something, ahead of the hanging arm: the arm still hangs, only the hand is bent forward
+  # Level hull of hand, gripper fully open, and an object up to 8.4 cm thick, left side; the right one is its mirror image. Pose
+  # "carrying" below, and up to 8 mm more in front. Calculated: tools/fahrsimulation/tragehaltung.py,
+  # docs/decisions/2026-12-29-carrying-pose.md. No wider than hanging arms, and inside the circle that the robot turns in anyway.
+  outline: [[-0.0416, 0.311], [0.135, 0.311], [0.182, 0.293], [0.214, 0.250], [0.214, 0.218], [0.182, 0.178], [0.121, 0.165], [-0.0416, 0.165]]
+  z_bottom: 0.40         # of a gripper that points down by 40 degrees; otherwise 0.50
+  z_top: 0.82            # of a 30 cm bottle
+
+arm_poses:               # J1 to J6 in degrees, for both arms alike: the left one is the mirror image. lowest and highest that still count
+  hanging:               # how the robot drives
+    told: [0, 0, 0, 0, 0, 0]
+    lowest: [-5, -3, -5, -3, -5, -3]
+    highest: [5, 3, 5, 3, 5, 3]
+  carrying:              # one degree more or less in J1 or J3 is 4 mm aside, in J2 8 mm ahead
+    told: [0, 0, 5, 25, 90, 65]
+    # If the gripper pointed down by an angle of up to 40 degrees when it gripped: J4 = 25 + angle / 4, and J6 = 90 - angle - J4, so
+    # that the object stays upright.
+    lowest: [-1.5, -1.5, 3.5, 23, 88, 13]
+    highest: [1.5, 1.5, 6.5, 37, 92, 67]
+
 casters:                 # two rear swivel casters, 30 mm wheel, 37 mm high
   x: -0.2326
   y_half: 0.170

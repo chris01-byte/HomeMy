@@ -249,7 +249,8 @@
         "docs/knowledge/table-approach.md",
         "docs/knowledge/sensors.md",
         "docs/decisions/2026-12-26-distance-by-height.md",
-        "docs/decisions/2026-12-27-shelves-and-cupboards.md"
+        "docs/decisions/2026-12-27-shelves-and-cupboards.md",
+        "docs/decisions/2026-12-29-round-tables.md"
       ]
     },
     "arm-integration": {
@@ -375,6 +376,13 @@
       "when": "Linux side of the PMU: service process, local interface, ROS 2 bridge, liveness chain, shutdown and reboot, systemd templates",
       "files": [
         "contracts/ros/pmu-linux.md"
+      ]
+    },
+    "pmu-dummy": {
+      "when": "Testing the robot without the PMU: the dummy on the robot computer, how to start it, what it cannot do, situations to play through, what to measure before the board is ordered",
+      "files": [
+        "docs/runbooks/pmu-dummy.md",
+        "docs/decisions/2026-12-29-pmu-dummy.md"
       ]
     },
     "motion-control": {

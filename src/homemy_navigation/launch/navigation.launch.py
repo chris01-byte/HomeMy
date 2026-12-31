@@ -24,6 +24,7 @@ from launch.events import matches_action
 from launch.events.process import SignalProcess
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 HEAL = {"output": "screen", "respawn": True, "respawn_delay": 1.0}        # a crashed program comes back by itself
@@ -95,11 +96,19 @@ def generate_launch_description():
             DeclareLaunchArgument("nav2_params_file", default_value=PathJoinSubstitution([share, "config", "nav2.yaml"])),
             DeclareLaunchArgument("storage_root", default_value="~/.local/share/homemy"),
             DeclareLaunchArgument("use_l2", default_value="false"),
+            DeclareLaunchArgument("own_way_side_margin_m", default_value="0.03",
+                                  description="so close may an arm come to furniture on a way that door_path has searched for the true outline; "
+                                              "less than 0.03 only for trials in the simulation, until the owner decides otherwise"),
+            DeclareLaunchArgument("go_back_to_turn_m", default_value="0.30",
+                                  description="so far may the robot go back on the way it has just come, if only there it can turn round again; "
+                                              "more than 0.30 only for trials in the simulation, until the owner decides otherwise"),
             Node(package="nav2_map_server", executable="map_server", name="map_server", parameters=[params], **HEAL),
             Node(package="nav2_amcl", executable="amcl", name="amcl", parameters=[params], **HEAL),
             *nav2,
             *start_anew_together(nav2),
-            Node(package="homemy_navigation", executable="door_path", name="door_path", **HEAL),
+            Node(package="homemy_navigation", executable="door_path", name="door_path",
+                 parameters=[{name: ParameterValue(LaunchConfiguration(name), value_type=float) for name in ("own_way_side_margin_m", "go_back_to_turn_m")}],
+                 **HEAL),
             Node(package="homemy_navigation", executable="localization_manager", name="localization_manager", **HEAL,
                  parameters=[{"maps_root": [storage_root, "/maps"],
                               "last_pose_file": [storage_root, "/localization/last_pose.json"]}]),

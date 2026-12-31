@@ -1,8 +1,9 @@
 /*
  * Simulated PMU: the real firmware core (pmu_core) with a model of the A5 board, running in real time on Linux.
  *
- *   pmu_sim [--port 47010] [--peer-port 47011] [--state DIR]
+ *   pmu_sim [--port 5710] [--peer-port 5711] [--state DIR]
  *
+ * The ports lie below those that Linux (32768 to 60999) and ROS (from 7400) hand out to other programs.
  * CAN frames travel as UDP datagrams on 127.0.0.1: the simulator receives on --port and sends to --peer-port.
  * Datagram: u16 id (little endian), u8 dlc, 8 data bytes.
  * Simulation control: UDP text commands on --port + 2, for example "battery 32.5", "permit 0", "button",
@@ -337,7 +338,7 @@ static void control(const char *cmd, uint32_t t, struct sockaddr_in *from, sockl
 
 int main(int argc, char **argv)
 {
-    int port = 47010, peer_port = 47011;
+    int port = 5710, peer_port = 5711;
     const char *home = getenv("HOME");
     snprintf(state_dir, sizeof state_dir, "%s/.local/state/homemy-pmu-sim", home ? home : ".");
     for (int i = 1; i + 1 < argc; i += 2) {

@@ -37,7 +37,7 @@ from homemy_l2.edge_node import SURFACE, SURFACE_QOS
 from homemy_l2.filter_node import cloud_message, seconds
 from homemy_l2.latch import LatchLimits
 from homemy_l2.robot_model import RobotModel, load_body
-from homemy_l2.scene import Boxes, room, table
+from homemy_l2.scene import Boxes, room, round_table, table
 from test_edge import clouds
 from test_newcomers import come as watched
 from test_newcomers import person, scan
@@ -226,6 +226,54 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     assert result.success and "no table" in result.error_msg and robot.x == pytest.approx(before, abs=0.001)
 
 
+def before_a_round_table():
+    """(robot, place of the object, how it stands). 1 m wide, the object 12 cm behind its edge and 25 degrees beside the way there."""
+    world, (x, y) = round_table(0.0, 0.5) + room(4.0, ceiling=True), (0.5 - 0.38 * math.cos(0.44), 0.38 * math.sin(0.44))
+    robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
+    robot.y = y + 0.31 - 0.15                           # 15 cm beside the line that goes straight along x
+    robot.believed = robot.x, robot.y, robot.yaw
+    robot.track = [(0.0, *robot.believed)]
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+
+    def before():
+        """m to the edge, m that the object lies behind it and to the left, deg that the middle of the table lies to the left of the object"""
+        c, s = math.cos(robot.yaw), math.sin(robot.yaw)
+        edge = c * (0.5 - robot.x) - s * robot.y - 0.5
+        return (edge, c * (x - robot.x) + s * (y - robot.y) - edge, c * (y - robot.y) - s * (x - robot.x),
+                math.degrees(math.atan2(-y, 0.5 - x) - robot.yaw))
+
+    return robot, dict(x=x, y=y, dock_type="rechts"), before
+
+
+@pytest.mark.parametrize("failed, crashes", [(False, True), (True, False)])
+def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypatch, failed, crashes):
+    """The robot stands square to a line that touches the table. If the arm did not get the object from there, it comes from where the
+    middle of the table lies behind the object."""
+    c, (robot, goal, before) = caller(), before_a_round_table()
+    c.node.brought = (5e3, (goal["x"] + 0.05, goal["y"])) if failed else None
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 40, **goal)
+    assert (status, result.success, result.error_code) == (GoalStatus.STATUS_SUCCEEDED, True, 0), result.error_msg
+    edge, deep, aside, middle = before()
+    assert (abs(middle) < 9 if failed else abs(middle) > 15) and c.node.brought[1] == pytest.approx((goal["x"], goal["y"]))
+    assert edge == pytest.approx(0.28, abs=0.02) and 0.09 < deep < 0.2 and aside == pytest.approx(-0.31, abs=0.07) and not robot.latch.closed
+    assert any("round, 9" in state for state in c.states)           # 1 m wide, it says 90 to 99 cm
+    c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
+    place, turned = c.surfaces[-1].pose.position, 2 * math.asin(c.surfaces[-1].pose.orientation.z)
+    # It tells of the line, not of the edge itself. There somebody would find nothing 0.3 m beside the object.
+    assert math.cos(turned) * (place.x - robot.x) + math.sin(turned) * (place.y - robot.y) == pytest.approx(edge, abs=0.04)
+    if not crashes:
+        c.file.unlink()
+    again = caller()
+    assert (again.node.table is not None) == crashes
+    c.executor.remove_node(c.node)
+    Node.destroy_node(c.node)
+    c.node.destroy_node = lambda: None
+    status, result, _ = drive(again, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
+    assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
+    assert before()[0] == pytest.approx(0.68, abs=0.03) and not again.file.exists()
+
+
 def standing_at(x, world, y=0.0):
     """A virtual robot that has driven to x, looking at the table, and whose latch lets it go straight back from there."""
     robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=x, limits=LatchLimits(straight_back=0.45))
@@ -260,6 +308,14 @@ def test_an_approach_that_begins_anew_right_at_the_table_goes_back_first(caller,
     assert max(turned) < 4 and -robot.x == pytest.approx(0.28, abs=0.02)
 
 
+def test_says_that_a_chair_stands_before_the_table(caller, monkeypatch):
+    """With a code of its own, for the app tells the person to move it. As soon as it is gone the same order works."""
+    chair = [((-0.30, 0.10, 0.43), (0.10, 0.50, 0.46)), ((-0.30, 0.10, 0.46), (-0.27, 0.50, 0.90))]
+    c, robot = caller(), standing_at(-1.2, table(0.0) + room(4.0) + chair, y=0.31)
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 20, x=0.15, y=0.0, dock_type="rechts")
+    assert (status, result.error_code) == (GoalStatus.STATUS_ABORTED, 907) and result.error_msg == "something stands in front of the edge"
+
+
 def test_a_table_that_it_has_left_is_forgotten_even_if_there_was_no_room_for_more(caller, monkeypatch):
     """A chair 24 cm behind it: it is away from 0.47 m on. The next order must not find that it still stands too close."""
     chair = ((-1.05, -0.2, 0.0), (-0.75, 0.2, 0.9))
@@ -269,6 +325,26 @@ def test_a_table_that_it_has_left_is_forgotten_even_if_there_was_no_room_for_mor
     _, result, _ = drive(c, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
     assert result.success and "hanging arms" in result.error_msg and 0.45 < -robot.x < 0.55
     assert c.node.table is None and not c.file.exists()
+
+
+def test_is_not_held_up_by_a_table_beside_which_its_way_back_leads(caller, monkeypatch):
+    """It has come past the end of a table and turned to it on the spot, 36 cm before the edge. Its way back turns it away again and leads
+    past the end of the table. By the edge it was no further away then: it waited three times for a minute, knew that edge from then on,
+    and the next order waited as long (homes of others, w5_4, 2026-12-29)."""
+    c, robot = caller(), standing_at(-0.27, table(0.0) + room(4.0), y=1.40)
+    robot.yaw = math.radians(-90.0)
+    robot.believed = robot.x, robot.y, robot.yaw
+    for speeds, seconds in (((0.08, 0.0), 6.6), ((0.0, 0.0), 0.5), ((0.0, 0.2), 7.8), ((0.0, 0.0), 0.5)):
+        for _ in range(round(seconds / 0.005)):
+            robot.step(*speeds)
+    assert abs(math.degrees(robot.yaw)) < 6 and robot.x == pytest.approx(-0.36, abs=0.03) and robot.y == pytest.approx(0.78, abs=0.05)
+    monkeypatch.setattr(c.node.ahead_pub, "publish", lambda _: robot.latch.on_table_ahead(robot.now))
+    began, known, remember = robot.now, [], c.node._remember
+    monkeypatch.setattr(c.node, "_remember", lambda: (remember(), known.append(c.node.table)))
+    status, result, _ = drive(c, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
+    assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), c.states
+    assert robot.now - began < 15 and c.states.count("looks whether it stands at a table") > 1, (robot.now - began, c.states)
+    assert len(known) > 2 and not any(known) and not c.file.exists()
 
 
 def test_the_position_may_come_after_the_frame_of_the_place(caller):
@@ -291,12 +367,12 @@ def test_the_position_may_come_after_the_frame_of_the_place(caller):
 
 @pytest.fixture
 def arm(monkeypatch):
-    """A stand-in for the arm's package. arm(None): it is there, but broken."""
-    def bind(bester):
+    """A stand-in for the arm's package. arm(None): it is there, but broken. Without abstellen it is an older one."""
+    def bind(bester, **abstellen):
         def broken(*_):
             raise FileNotFoundError("standplatz.yaml")
 
-        rule = types.SimpleNamespace(bester=bester or broken, spielraum=lambda *_: 0.05)
+        rule = types.SimpleNamespace(bester=bester or broken, spielraum=lambda *_: 0.05, **abstellen)
         for name, module in (("roboterarm_planning", types.ModuleType("roboterarm_planning")), ("roboterarm_planning.standplatz", rule)):
             monkeypatch.setitem(sys.modules, name, module)
     return bind
@@ -318,6 +394,48 @@ def test_asks_the_arm_where_to_stand_and_says_what_it_cannot_reach(caller, arm):
     assert "40 cm behind the edge" in result.error_msg
 
 
+def puts_down(height):
+    """As roboterarm_planning/standplatz.py: from so many m before the edge, so many m behind it."""
+    return (0.42, (0.05, 0.14)) if 0.60 <= height <= 0.95 else None
+
+
+@pytest.mark.parametrize("dock_type, side", [("rechts abstellen", -1), ("links abstellen", 1)])
+def test_asks_the_arm_from_where_it_puts_something_down(caller, arm, dock_type, side):
+    arm(lambda *_: 0.28, abstellen=puts_down)
+    c = caller()
+    c.ask(dock_type=dock_type, z=0.56)              # the height is known to 5 cm, and the arm puts things down from 0.60 m on
+    c.spin(lambda: c.node.run)
+    run = c.node.run
+    assert run.puts_down and run.side == side and (run.rule(0.75, 0.10), run.rule(0.75, 0.20), run.rule(0.57, 0.10)) == (0.42, None, None)
+    assert c.node.finder.height == pytest.approx(0.60)
+
+
+@pytest.mark.parametrize("rule, z, code, why", [
+    (dict(abstellen=puts_down), 0.50, table_node.NO_EDGE, "0.50 m high, the arm works from 0.60 to 0.93 m"), ({}, 0.75, table_node.NOT_VALID, "too old")])
+def test_says_at_once_that_nothing_can_be_put_down(caller, arm, rule, z, code, why):
+    """With an older package of the arm it goes on driving to where the arm takes something."""
+    arm(lambda *_: 0.28, **rule)
+    c = caller()
+    status, result = c.result(c.ask(z=z, dock_type="links abstellen"))
+    assert (status, result.error_code) == (GoalStatus.STATUS_ABORTED, code) and why in result.error_msg
+    c.ask(z=0.75, dock_type="links")
+    c.spin(lambda: c.node.run)
+    assert not c.node.run.puts_down and c.node.run.rule(0.75, 0.10) == 0.28
+
+
+def test_puts_something_down_from_further_away_through_the_whole_protection(caller, monkeypatch, arm):
+    arm(lambda *_: 0.28, abstellen=puts_down)
+    c, world = caller(), table(0.0) + room(4.0, ceiling=True)
+    robot = VirtualRobot(RobotModel(load_body(BODY_MODEL), None), world, Boxes(world), {}, x=-1.05, drift=(0.02, -0.02))
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    status, result, _ = drive(c, robot, monkeypatch, DockRobot, 60, x=0.10, y=-0.31, dock_type="rechts abstellen")
+    assert (status, result.success, result.error_code) == (GoalStatus.STATUS_SUCCEEDED, True, 0), result.error_msg
+    assert -robot.x == pytest.approx(0.42, abs=0.02) and robot.y == pytest.approx(0.0, abs=0.06) and not robot.latch.closed
+    c.spin(lambda: c.surfaces and c.surfaces[-1].header.frame_id == "odom")
+    assert c.surfaces[-1].pose.position.z == pytest.approx(0.75, abs=0.004)
+
+
 @pytest.mark.parametrize("installed", [False, True])
 def test_without_the_rule_of_the_arm_it_does_what_it_did_before(caller, arm, monkeypatch, installed):
     if installed:
@@ -325,7 +443,7 @@ def test_without_the_rule_of_the_arm_it_does_what_it_did_before(caller, arm, mon
     else:
         monkeypatch.setitem(sys.modules, "roboterarm_planning", None)
     c = caller()
-    assert c.node.rule is None
+    assert c.node.rule is None and c.node.rule_to_put_down is None
     c.ask()
     c.spin(lambda: c.node.run)
     assert c.node.run.stand == 0.28
@@ -453,28 +571,36 @@ def test_an_order_that_nobody_confirms_any_more_ends_it(caller):
 
 
 def test_remembers_what_it_saw_on_the_last_way_if_it_has_stayed_there(caller):
-    """The next try begins 0.68 m before the edge. From there it sees too little behind its shoulders, and the arm refuses again."""
-    c, ways = caller(), []
+    """The next try begins 0.68 m before the edge. From there it sees too little behind its shoulders, and the arm refuses again.
+    And if it stood at the place of this object already, it shall go to a round table from another side."""
+    c, ways, agains = caller(), [], []
 
-    def begin():
-        goal = c.ask()
+    def begin(x=0.15):
+        goal = c.ask(x=x)
         c.spin(lambda: c.node.run and not c.node.recalls)
         ways.append(c.node.run.space)
+        agains.append(c.node.run.again)
         goal.cancel_goal_async()
         c.result(goal)
 
     begin()
     begin()                                             # it has not moved since
+    c.node.brought = time.monotonic(), (0.15, 0.0)      # now as if it had arrived
+    begin(0.25)                                         # there the arm has seen it
+    begin(0.55)                                         # another object
     c.moved.publish(Header(frame_id="unknown"))         # but perhaps somebody has moved it
     c.spin(lambda: c.node.ended is None)
     begin()
     position = c.position
     c.position = lambda x, *where, **how: position(x + 0.1, *where, **how)      # it has been somewhere else
-    begin()
+    c.node.brought = time.monotonic(), (0.15, 0.0)
+    begin()                                             # Nav2 has brought it to where it began the first time
     c.node.ended = c.node.ended[0] - 300, c.node.ended[1]       # a long time ago
+    c.node.brought = c.node.brought[0] - 700, c.node.brought[1]
     begin()
-    first, again, unknown, elsewhere, later = ways
-    assert again is first and len({id(way) for way in (first, unknown, elsewhere, later)}) == 4
+    first, again, seen, other, unknown, elsewhere, later = ways
+    assert again is first and seen is first and other is first and len({id(way) for way in (first, unknown, elsewhere, later)}) == 4
+    assert agains == [False, False, True, False, False, True, False]
 
 
 def test_says_with_every_command_that_it_needs_no_map(caller):
@@ -523,7 +649,7 @@ def test_gives_way_to_somebody_else_but_not_to_zeros(caller):
 
 
 @pytest.mark.parametrize("wrong, why", [
-    (dict(dock_type="mitte"), "dock_type"), (dict(use_dock_id=True), "use_dock_id"), (dict(frame=""), "frame"), (dict(x=math.nan), "finite")])
+    (dict(dock_type="mitte"), "dock_type"), (dict(dock_type=" abstellen"), "dock_type"), (dict(use_dock_id=True), "use_dock_id"), (dict(frame=""), "frame"), (dict(x=math.nan), "finite")])
 def test_says_what_is_wrong_with_a_goal(caller, wrong, why):
     c = caller()
     status, result = c.result(c.ask(**wrong))

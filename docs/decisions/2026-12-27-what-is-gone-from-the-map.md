@@ -29,6 +29,19 @@ One round through all rooms, map bent by up to 4 cm, position off by 2 cm and ha
 
 Whole software, "Zuhause 3" with a box that only the map has (`andere_wohnung` with a changed map): from the children's room to the bedroom in 155 s and back in 176 s, without going back or trying again. With a right map the way there takes 156 s. Before, it waited at that place until the mission gave up.
 
+## Changed on 2026-12-30: it also doubts what it does not see
+
+In home w1_6 of an independent agent a globe stood behind a double door while the map was made. That day it was gone, and a pile of boxes stood beside its place. On the planner's map there was no way between both. From where the robot was it could not see through the globe, and nobody sent it nearer: "living room" failed in every round of the counter-check, although there are 5 cm of room on each side.
+
+The costmaps made it worse. Without a way the manager had them emptied, everywhere. So the boxes were gone as well, the planner took the double door again, the robot turned round, saw the boxes, found no way, and turned to the other door: to and fro for 420 s.
+
+- It now forgets only what it can see anew, 2.5 m to each side. Everything goes only if there is no way three times in a row at one place, or if the position was wrong.
+- The second time, small things that stand free on the map and that it has not seen for ten minutes do not count for whoever plans a way (`Gone.doubt_small`). It drives there and looks. If the thing is still there, the LiDAR shows it within one look, and it is back on the planner's map.
+
+Whole software, the same order from the same place: before, not arrived in 420 s, in three of three rounds; now arrived in 247 s after 10.4 m, never closer than 4.0 cm to anything. For about 100 s of them it went to and fro between both doors once more. Why, and what helps: [out of there by itself](2026-12-30-out-of-there-by-itself.md).
+
+Not selected: doubting everything that has not been seen today. Walls would go, and the robot would look for its way through them.
+
 ## Risks and Rollback
 
 - A pane of glass that the map had caught from right in front may go while the robot sees it only from the side. Then a way may lead up to it. From right in front the LiDAR mostly sees it, it comes back, and the robot stops as for everything else. Nobody has tried that on glass yet, so the runbook asks for a strip of tape at the height of the LiDAR on every pane that reaches the floor.

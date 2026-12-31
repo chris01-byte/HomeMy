@@ -10,11 +10,15 @@ Die echte Roboter-Software (`robot.launch.py`) fährt unverändert gegen nachgeb
 | Unitree L2 in der Wohnung | `src/homemy_simulation/homemy_simulation/sim_l2_node.py` |
 | Startdatei | `ros2 launch homemy_bringup home_sim.launch.py` |
 | Fahrten ausführen und aufnehmen | `fahrt.py`, `rekorder.py` in diesem Ordner |
+| Etwas von einem Tisch zum anderen bringen, den Arm spielt die Attrappe aus dem Arm-Repo | `fahrt.py raum --ziel "kuechentisch>schreibtisch" --zuhause zuhause_2 --l2 --arm-programm left:mug …` |
 | Wie mittig er durch die Türen fuhr | `tueren.py <Aufnahme>` |
 | Viele Fahrten in einer Minute, als Rechnung | `wegprobe.py <Welt>` |
 | Übungsfahrten rechnen und in der App ansehen | `training.py zuhause_2 --folge wohnzimmer,kueche,bad` |
 | Zufällige erfundene Türen, die niemand vorher kannte | `tuerprobe.py --tueren 40 --breite 0.68` |
+| Viele erfundene Wohnungen, die niemand vorher kannte, mit hängenden Armen und mit Gegenständen in den Händen | `viele.py --anzahl 40`, die Wohnungen macht `erfinden.py` |
+| Wie hält der Arm etwas, während HomeMY fährt? Umriss, Momente, Sicht des L2 | `tragehaltung.py --arm <Arm-Repo>` |
 | Fällt er nach vorn, wenn die Räder in der Fahrt auf einen Schlag stehen? | `kippen.py --kg 35` |
+| Wie weit dreht ihn eine Schwelle, die er schräg nimmt? Was brächten größere Lenkrollen? | `schwelle.py --rollen 50,25` |
 | App zum Ansehen | `tools/fahrsimulation_app/` |
 
 ## Einrichten
@@ -85,7 +89,9 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 
 ## Lange Fahrten auf GitHub
 
-Ändert sich `reihe.json` oder eine Datei im Ordner `anlass`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich. Wer eine Probe braucht, schreibt den Grund in die Datei seines Zweigs, etwa `anlass/fahrsimulation.txt`, und nur dorthin: So ändern zwei Zweige nie dieselbe Zeile. Ohne neuen Grund fahren nur die Zeilen, die in `reihe.json` neu oder geändert sind. `dazu` stellt Dinge aus `hindernisse.json` in die Wohnung, die auf der Karte fehlen, etwa das flache Schuhregal, neben dem im Flur 74 cm frei bleiben. Kommt beim Zusammenführen die Datei eines anderen Zweigs mit, wird auch gefahren. Kam der Prüfrechner bei einer gescheiterten Fahrt öfter als 100-mal nicht mit, wiederholt GitHub sie einmal: `fahrt.py` endet dann mit 75. Scheitert sie auf einem Rechner, der mitkam, oder zweimal, bleibt sie rot.
+Ändert sich `reihe.json` oder eine Datei im Ordner `anlass`, nimmt GitHub für jede Zeile darin die Wohnung neu auf und fährt dann die Räume ab, mit beiden Lasern (`.github/workflows/simulation-drives.yml`, je Fahrt etwa eine halbe Stunde). Grün heißt: alle Räume erreicht. Einen Rechner, der dafür bekanntermaßen zu langsam ist, verlässt eine Fahrt seit dem 31.12.2026 sofort und wartet auf einen anderen, höchstens zweimal (`<Fahrt>-again`, `<Fahrt>-last`). Aufnahme, Protokoll und Karte liegen 14 Tage am Lauf unter „Artifacts“; die Datei aus `fahrten/` lässt sich in der App abspielen. `spruenge_cm: 0` fährt ohne Ortungssprünge. Nur erfundene Wohnungen: Das Repository ist öffentlich. Wer eine Probe braucht, schreibt den Grund in die Datei seines Zweigs, etwa `anlass/fahrsimulation.txt`, und nur dorthin: So ändern zwei Zweige nie dieselbe Zeile. Ohne neuen Grund fahren nur die Zeilen, die in `reihe.json` neu oder geändert sind. `dazu` stellt Dinge aus `hindernisse.json` in die Wohnung, die auf der Karte fehlen, etwa das flache Schuhregal, neben dem im Flur 74 cm frei bleiben. Kommt beim Zusammenführen die Datei eines anderen Zweigs mit, wird auch gefahren. Kam der Prüfrechner bei einer gescheiterten Fahrt öfter als 100-mal nicht mit, wiederholt GitHub sie einmal: `fahrt.py` endet dann mit 75. Scheitert sie auf einem Rechner, der mitkam, oder zweimal, bleibt sie rot.
+
+Ändert sich `erfinden.py`, `viele.py` oder eine Datei im Ordner `anlass_viele`, rechnet GitHub 100 erfundene Wohnungen durch, je drei Wege mit hängenden Armen und mit einem Gegenstand in jeder Hand (`.github/workflows/invented-homes.yml`, etwa eine Viertelstunde). Das ist ein Bericht: Er nennt jede Fahrt, die etwas berührte oder nicht ankam. Mit `--streng` wird daraus eine Prüfung.
 
 ## Schnell rechnen statt fahren
 
@@ -95,7 +101,7 @@ python3 tools/fahrsimulation/fahrt.py raum --l2 --dazu schublade --ziel kueche -
 python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kueche,bad
 ```
 
-`--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. `--anhalten 1` hält ihn an jeder engen Tür irgendwo 1 bis 20 s lang fest, wie es der Riegel des L2 tut, und jedes zweite Mal auch rückwärts. Der L2 ist hier so unzuverlässig wie sein echter Filter: Er übersieht manche Klinke (`UEBERSEHEN`) und meldet manchmal das ganze Türblatt als vorstehend (`GANZES_BLATT`). `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
+`--tuer 0.71` ändert die Breite der engen Türen, `--rutschen 1,1` versetzt den Roboter auf jeder Schwelle um etwa 1 cm und 1 Grad, `--wandern 2` macht die Ortung doppelt so unruhig. Schwellen und Teppichkanten spürt der gerechnete Roboter mit den Antriebsrädern wie der echte mit dem Lagesensor. `--anhalten 1` hält ihn an jeder engen Tür irgendwo 1 bis 20 s lang fest, wie es der Riegel des L2 tut, und jedes zweite Mal auch rückwärts. Der L2 ist hier so unzuverlässig wie sein echter Filter: Er übersieht manche Klinke (`UEBERSEHEN`) und meldet manchmal das ganze Türblatt als vorstehend (`GANZES_BLATT`). `--abstand` ändert den Schutzabstand **nur in dieser Rechnung**.
 
 `--schuhe 7` stellt bei jeder Reihe sieben andere niedrige Dinge an die Wände, die nur der L2 sieht. Was in der Wohnung sonst über oder unter der Ebene des kleinen Lasers steht, etwa Tischplatten, Waschbecken und die Schuhe in „Zuhause 3“, zeigt er in jedem Fall.
 

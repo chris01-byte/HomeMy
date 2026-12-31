@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 from conftest import BODY_MODEL
-from test_approach import World
+from test_approach import World, round_world
 from test_approach import arm_rule as rule
 
 from homemy_l2.approach import ApproachLimits, TableApproach
@@ -183,6 +183,7 @@ class Helper(Person):
         away, _, askew = self.toy.true.seen_from(self.toy.at)
         mark = 0.10 if "10 cm links" in text else -0.10 if "10 cm rechts" in text else 0.0
         self.line = (f"{100 * (away - 0.20 + self.off):.0f}" if "gerade nach vorn" in text
+                     else f"{100 * (away - front):.1f}" if "Latte" in text
                      else f"{100 * (away - front * math.cos(askew) + mark * math.sin(askew)):.1f}".replace(".", ",") if mark
                      else "36" if "Miss vom Turm waagrecht dorthin" in text                 # 53.5 cm beside its middle
                      else "62" if "Wie hoch" in text else "kü" if "Zu welchem Fahrziel" in text else "fl" if "Zimmer" in text or "Bitte eines davon" in text
@@ -310,10 +311,10 @@ def test_nothing_moves_without_a_yes():
 
 
 def test_asks_again_when_something_came_up_while_the_yes_was_typed():
-    says = iter(["", "der Kartiermodus ist an", "der Kartiermodus ist an"])
+    says = iter(["", "erst das Fahren von Hand beenden", "erst das Fahren von Hand beenden"])
     helper = Helper(type("Late", (Toy,), {"blocked": property(lambda self: next(says, ""))})())
     Guide(helper.toy, helper, BOXES)._released("Darf er?")
-    assert helper.asked == ["Darf er? (ja)"] * 2 and helper.told == ["        Er kann gerade nicht fahren: der Kartiermodus ist an"]
+    assert helper.asked == ["Darf er? (ja)"] * 2 and helper.told == ["        Er kann gerade nicht fahren: erst das Fahren von Hand beenden"]
 
 
 def test_what_is_measured_counts_without_the_last_way_back():
@@ -332,11 +333,11 @@ def test_what_was_typed_before_the_question_is_no_yes():
 
 def test_waits_until_an_order_can_be_given():
     toy = Toy()
-    toy.blocked = "der Kartiermodus ist an"
+    toy.blocked = "erst das Fahren von Hand beenden"
     step = toy.step
     toy.step = lambda: (step(), setattr(toy, "blocked", "" if toy.now > 30 else toy.blocked))
     result, helper, _ = lead("Tisch", toy)
-    assert result.good and helper.told.count("        Er kann gerade nicht fahren: der Kartiermodus ist an") == 1
+    assert result.good and helper.told.count("        Er kann gerade nicht fahren: erst das Fahren von Hand beenden") == 1
 
 
 def test_enter_stops_it_and_that_drive_does_not_count():
@@ -454,6 +455,25 @@ def test_names_the_board_of_a_shelf():
     assert not result.good
 
 
+@pytest.mark.parametrize("arm", ["links", "rechts"])
+def test_at_a_round_table_a_lath_stands_for_the_edge(arm):
+    """Straight ahead of the marks its edge goes back, by up to 21 cm at a table of 1 m, and nobody can stand askew to it."""
+    result, helper, toy = lead("Runder Tisch", Toy(stands=(0.004, 0.6)), arm)
+    assert result.good and len(drives(toy)) == 5 and len(result.lines) == 3
+    assert sum("bis zur Latte" in text for text in helper.asked) == 5 and not any("10 cm links von" in text for text in helper.asked)
+    assert result.lines[0] == (True, "Schulter bis Latte vor der Kante 28,4 cm, gewollt 28 cm") and "schief" not in str(result.lines)
+    assert any(f"Die Mitte des runden Tisches soll dabei etwa 31 cm {arm} neben seiner Mitte liegen." in text for text in helper.told)
+    assert any(f"Wie viele cm sind es 31 cm {arm} neben der Mitte des Sockels gerade nach vorn" in text for text in helper.asked)
+    assert "  1 von 5: von der Schulter bis zur Latte 28,4 cm, gewollt 28 cm. Der L2 meint 28,4 cm." in helper.told
+    result, *_ = lead("Runder Tisch", Toy(stands=(0.03, 0.0)), arm)
+    assert not result.good
+
+
+def test_whoever_has_no_round_table_misses_nothing():
+    result, helper, toy = lead("Runder Tisch", **{"Zu welchem Fahrziel": ["s"]})
+    assert result is None and not toy.orders and "tipp bei der nächsten Frage „s“" in helper.told[1]
+
+
 def test_the_same_surface_is_measured_only_once():
     toy = Toy()
     helper = Helper(toy)
@@ -472,20 +492,28 @@ def test_says_everything_in_german():
             world.approach.leave(world.now)
             world.run(30)
         said |= {f"{state}: {why}" if why else state for _, state, why in world.approach.history}
-    assert "creeps to the table: shall stand 43 cm from it" in said
+    for x, beside in ((-1.2, 0), (-0.7, -75)):
+        world = round_world(x, 0.0, 0, 0.5, beside)
+        world.run(90)
+        said |= {f"{state}: {why}" for _, state, why in world.approach.history if why}
+    assert "creeps to the table: shall stand 43 cm from it" in said and any("round" in words for words in said)
+    assert "goes back to try again: too close to go around the table" in said
     said |= {"gave up: " + why for why in (
         "no edge", "no straight edge", "the edge is not straight", "the edge is turned too far", "no table top behind the edge", "the edge has no place",
-        "the height is not clear", "too few points at table height", "it is closed above that height", "waiting for clouds and odometry", "the edge is round",
+        "the height is not clear", "too few points at table height", "it is closed above that height", "waiting for clouds and odometry",
         "the L2 is missing", "no position", "cannot turn", "cannot turn to the table", "-9 cm beside the line", "stands 0.33 m from it",
-        "something is in the way", "the way back is blocked", "too close to turn here", "not square to the edge", "the order has ended")}
+        "something is in the way", "the way back is blocked", "too close to turn here", "not square to the edge", "the order has ended",
+        "something stands in front of the edge")}
     said |= {"stopped: canceled", "is away: stands at no table", "is away: its way turns here", "goes back: a table that it did not know",
-             "is away: can go back no further, but turn with hanging arms"}
+             "is away: can go back no further, but turn with hanging arms", "is away: can go back no further from what may be a table"}
     for words in said:
         german = in_words(words)
         assert not set(german.replace("(", " ").replace(")", " ").split()) & {"the", "edge", "table", "it", "place", "is", "no", "from", "back", "back,", "cannot"}, german
         assert "?" not in german
     assert in_words("creeps to the table: shall stand 43 cm from it") == "kriecht das letzte Stück (gewollt: 43 cm von der Schulter bis zur Kante)"
     assert in_words("stands at the table: 28.3 cm, -0.4 deg, 75 cm high") == "steht"
+    assert in_words("drives to the table: it is round, 98 cm wide") == "fährt auf die Kante zu (sie ist rund, etwa 98 cm breit)"
+    assert in_words("gave up: something stands in front of the edge") == "gibt auf (vor der Kante steht etwas, zum Beispiel ein Stuhl)"
 
 
 def test_the_verdict_keeps_to_the_plan():
@@ -501,8 +529,11 @@ def test_the_verdict_keeps_to_the_plan():
 
 
 def test_the_report_names_what_is_left():
-    assert report([]).count("fehlt noch") == len(VISITS) and f"Es fehlen noch {len(VISITS)} von {len(VISITS)} Reihen." in report([])
-    entries = [dict(was="tisch", name=visit.name, ok=visit.name != "Tisch", text=["steht"], werte={"mal": visit.times}) for visit in VISITS]
+    assert report([]).count("fehlt noch") == 13 and "Es fehlen noch 13 von 13 Reihen." in report([])
+    assert "| Runder Tisch | nicht geprüft, nur wer einen hat |" in report([]) and VISIT["Runder Tisch"] in missing([])
+    everything = [dict(was="tisch", name=visit.name, ok=visit.name != "Tisch", text=["steht"], werte={"mal": visit.times}) for visit in VISITS]
+    assert "Es fehlen noch 2 von 14 Reihen." in report([dict(entry, ok=entry["ok"] and entry["name"] != "Runder Tisch") for entry in everything])
+    entries = everything[:-1]
     assert "| Tisch | **NICHT ok:** steht |" in report(entries) and "Es fehlen noch 1 von" in report(entries)
     assert "Alle Anfahrten dieses Programms sind bestanden." in report([dict(entry, ok=True) for entry in entries])
     few = report([dict(entry, ok=True, werte={"mal": 1}) for entry in entries])

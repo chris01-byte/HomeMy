@@ -2,6 +2,7 @@
 
 import math
 import os
+import signal
 import threading
 from pathlib import Path
 
@@ -94,6 +95,42 @@ def test_ctrl_c_leaves_nothing_running(person, tmp_path):
     assert faults_node.run(tmp_path / "faults.jsonl", (2,), ("Kabel",), sure=True, more=person.more, person=person) == 1
     assert any("Abgebrochen" in text for text in person.told)
     assert len(started) >= 8 and not any(Path(f"/proc/{pid}").exists() for pid in started)
+
+
+def test_ctrl_c_in_the_middle_of_rclpy_does_not_lock_it(monkeypatch):
+    """Between two steps of its executor it left that locked: close() ended with an error, and the direction pad drove on without
+    protection (GitHub, 2026-12-29)."""
+    class Listening:
+        log = None
+
+        def __init__(self, more):
+            self.node, self.closed = rclpy.create_node("listening"), False
+
+        def step(self):
+            faults_node.ctrl_c.spin_once(self.node, 0.005)
+
+        def close(self):
+            self.step()
+            self.node.destroy_node()
+            self.closed = True
+
+    person = Helper(None)
+    with faults_node.at_work(Listening, (), person) as robot:
+        executor = rclpy.get_global_executor()
+        done = executor._exit_spin
+
+        def interrupted():
+            monkeypatch.setattr(executor, "_exit_spin", done)
+            os.kill(os.getpid(), signal.SIGINT)
+            for _ in range(1000):                       # by now the signal is there
+                pass
+            done()
+        monkeypatch.setattr(executor, "_exit_spin", interrupted)
+        robot.step()
+        pytest.fail("goes on after Ctrl+C")
+    assert robot.closed and person.told[-1].startswith("\nAbgebrochen")
+    with pytest.raises(KeyboardInterrupt):              # while it waits for an answer it ends at once
+        faults_node.CtrlC()()
 
 
 def test_refuses_while_the_software_of_the_robot_runs(tmp_path, person):

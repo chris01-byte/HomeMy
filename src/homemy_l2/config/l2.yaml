@@ -38,10 +38,15 @@ l2_filter:
     memory: 2.5                 # s an obstacle is kept, moved by the odometry; thin ones are missing for up to 2.4 s
     odom_frame: odom
     scan_topic: scan_masked     # STL-27L in the base, masked (homemy_lidar_bringup); "" without it
+    wheels_alone: false         # true: that scan does not put the wheels right for what is remembered (homemy_l2/footing.py)
+    scan_late: 0.06             # s that the middle of that scan is older than its stamp
     watch_rear: true            # with that scan; false: nobody sees the rear, and the robot goes back 30 cm at most
     # In a narrow door on the measured line the motion gate guards posts and leaf to half a centimetre with that scan, and
     # the stop zones of the L2 guard only what stands out from them by 3 cm. "" switches that off.
     door_side_margin_topic: /homemy/door_path/side_margin
+    # While a hand carries something, the motion gate guards an outline with a hand ahead of each arm, and says so here. "": it counts
+    # on hanging arms. Then the L2 goes on guarding posts and leaf as well while a hand is ahead.
+    hands_ahead_topic: /homemy/motion_gate/hands_ahead
     # Without power, as after the emergency stop switch, the wheels do not notice when somebody pushes the robot. The localization
     # tells it afterwards (contracts/ros/localization.md), and everything remembered is forgotten. "": never.
     moved_topic: /homemy/localization/moved
@@ -72,6 +77,8 @@ l2_filter:
     # between the tower and the post of a door. 0 switches each of these off (docs/decisions/2026-12-28-points-in-the-air-l2.md).
     beside_body: 1.0            # degrees beside the fixed body; a ray that passes it closer does not count
     lonely: 5                   # points of the memory in a cell and those around it that make an obstacle
+    beside_arms: 0.02           # m beside arms and held object; what only rays closer than that have seen does not count, as long as arms
+                                # and object stay within the outline of the motion gate (docs/decisions/2026-12-29-full-hands-l2.md)
 
 table_edge:
   ros__parameters:

@@ -134,10 +134,10 @@ class World:
         q.w, q.x, q.y, q.z = (float(c) for c in quaternion_wxyz(pose.rotation))
         return t
 
-    def run(self, seconds, speed=None, turning=0.0):
+    def run(self, seconds, speed=None, turning=0.0, end_when=lambda: False):
         """Let time pass. speed: request to move at 20 Hz; the robot itself moves only through turn()."""
         end, command = time.time() + seconds, 0.0
-        while (now := time.time()) < end:
+        while not end_when() and (now := time.time()) < end:
             self._roll(now - self.start)
             self.eyes.tell("at", self._at(now - self.start))
             if now >= self.next_wheels:                 # as rarely as the real drive: the monitor waits for them
@@ -161,10 +161,10 @@ class World:
                 self.executor.spin_once(timeout_sec=0.002)
 
     def until(self, condition, limit, **kwargs):
+        """Seconds until then. In steps of 0.1 s it was up to that much too long, and a stop after 0.54 s seemed to take more than 0.6."""
         start = time.time()
-        while not condition():
-            assert time.time() - start < limit, "waited too long"
-            self.run(0.1, **kwargs)
+        self.run(limit, end_when=condition, **kwargs)
+        assert condition(), "waited too long"
         return time.time() - start
 
     def cost(self, x0, x1, y0, y1):
@@ -372,14 +372,15 @@ def test_along_a_way_that_door_path_has_measured_the_command_steers_back(world):
     world.run(1.5, 0.2)
     said = world.node.create_publisher(Bool, "/homemy/door_path/steers_back", 5)
     world.protected.clear()
-    for _ in range(12):
-        said.publish(Bool(data=True))
-        world.run(0.2, -0.05, 0.04)
-    assert world.protected[-1] == pytest.approx((-0.05, 0.04))
-    world.run(1.0)                                                  # silence: its own commands backwards, straight here
-    world.protected.clear()
-    world.run(1.0, -0.05, 0.04)
-    assert (-0.05, 0.0) in world.protected and all(turning <= 0.0 for _, turning in world.protected)
+    for turning, own_way in ((0.01, True), (0.04, False)):              # 1 degree, and then 4 more than on the way here
+        for _ in range(12):
+            said.publish(Bool(data=True))
+            world.run(0.2, -0.05, turning)
+        assert world.protected[-1] == pytest.approx((-0.05, turning))
+        world.run(1.0)
+        world.protected.clear()
+        world.run(1.0, -0.05, turning)                                  # silence: its own commands backwards, straight here
+        assert set(world.protected) <= {(-0.05, 0.0), (0.0, 0.0)} and ((-0.05, 0.0) in world.protected) == own_way
 
 
 def test_object_in_the_gripper_stops_the_robot_before_the_base_would(world):

@@ -6,17 +6,20 @@ from itertools import product
 import numpy as np
 import pytest
 from conftest import ARM_URDF, BODY_MODEL
+from eyes import Robot
 
 from homemy_l2 import protocol as p
-from homemy_l2.frames import rpy
-from homemy_l2.drive import Scanner, VirtualRobot
-from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, FilterLimits, ObstacleFilter, _around, arms_free, back_free, condense, fit_floor, seen_turns, standing_out, thin, without_strays
+from homemy_l2.frames import SCAN_HEIGHT, rpy
+from homemy_l2.drive import Scanner, VirtualRobot, _rolled
+from homemy_l2.obstacles import (LOOK_AHEAD, LOOK_ROUND, OUT_AROUND, SEEN_THROUGH, FilterLimits, ObstacleFilter, _apart, _around, _ends,
+                                 _rear_edge, _scatter, _seen_through, _spread_turned, arms_free, back_free, beyond_the_outline, cells, condense, fit_floor,
+                                 halves_together, seen_turns, standing_out, surfaces_of, thin, turns_behind, without_strays)
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body, rounded
 from homemy_l2.scene import Boxes, Pose, narrow_door, outline_at, room, table
 from homemy_l2.shapes import Shape, Solids
 from homemy_l2.sim import SimulatedL2
-from homemy_l2.stream import Limits
-from homemy_l2.zones import AXLE, REAR, SWING
+from homemy_l2.stream import Limits, Stream
+from homemy_l2.zones import ARMS_END, AXLE, FRONT, REAR, SWING, zones
 
 ROBOT = RobotModel(load_body(BODY_MODEL), ArmModel(ARM_URDF))
 FORWARD = {name: {"shoulder": 0.3, "elbow": 1.3} for name in ROBOT.arms}        # lower arms in view
@@ -178,6 +181,27 @@ def test_held_bottle_is_hidden_only_while_that_arm_holds_it(holding):
         assert (len(r.obstacles) == 0) == (holding == ("rechts",))
 
 
+@pytest.mark.parametrize("pointed_down", [20, 40])
+def test_a_bottle_gripped_from_above_is_no_obstacle(pointed_down):
+    """It stands upright when the gripper closes, and leans in the gripper from then on. The filter took its top for an obstacle right in
+    front of the robot, and in an empty room the latch did not let it go (calculated, 2026-12-29)."""
+    def pose(down):
+        return {name: {"shoulder": 0.0, "elbow": math.pi / 2 - math.radians(down)} for name in ROBOT.arms}
+    body, now = [Shape("box", s.rotation, s.centre, s.size - 0.01) for s in ROBOT.fixed() if not np.allclose(s.size, [0.1, 0.09, 0.1])], 0.0
+    f, up = ObstacleFilter(CARRYING), CARRYING.up_in_the_gripper(pose(pointed_down)["rechts"])
+    for down in (pointed_down, pointed_down / 2, 0):                    # the hand levels out, and the bottle tilts with it
+        [room] = [s for s in CARRYING.moving(pose(down), 0.0, {"rechts": up}) if s.size[0] == pytest.approx(0.33)]
+        bottle = Shape("cylinder", room.rotation @ rpy(0, math.pi / 2, 0), room.centre, np.array([0.042, 0.30]))
+        sensor = SimulatedL2(Solids(body + ROBOT.moving(pose(down), 0.0) + [bottle], Boxes()), Pose.mounted(), seed=4)
+        for i in range(2):
+            now += 0.115
+            found = [d for _, g in sensor.advance((i + 1) * 0.115) for kind, d in p.unpack(g)[0] if kind == p.POINTS]
+            points = sensor.pose.to_base(np.vstack([p.points(d, Limits().apart)[0] for d in found]))
+            assert not len(f.process(points, pose(down), 0.0, ("rechts",), now).obstacles)
+        if down == pointed_down:                                        # started again meanwhile: the arm carries it upright
+            assert not len(ObstacleFilter(CARRYING).process(points, pose(down), 0.0, ("rechts",), now).obstacles)
+
+
 def reach(points, angles=CARRY, holding=("rechts",)):
     return arms_free(np.repeat(np.array(points, float), 2, axis=0), CARRYING.moving(angles, 0.0, holding))
 
@@ -214,7 +238,7 @@ def test_the_rear_swings_out_to_the_other_side():
     def turns(y):
         return arms_free(wall(y), [], CARRYING.outline())[1:]
 
-    assert turns(-0.38) == (LOOK_ROUND, LOOK_ROUND)             # 3 cm of margin around the real corner
+    assert turns(-0.39) == (LOOK_ROUND, LOOK_ROUND)             # 4 cm of margin around the real corner
     left, right = turns(-0.36)
     assert math.radians(20) < left < math.radians(40)
     assert turns(0.36) == (right, left)
@@ -247,6 +271,25 @@ def test_look_ahead_agrees_with_a_simple_search():
         for free, side in ((left, 1), (right, -1)):
             for a in np.arange(0, free + 1e-6, math.radians(4)):
                 assert not touches((points - axle) @ rpy(0, 0, side * a) + axle)
+
+
+def test_free_angles_are_those_that_trying_out_gives():
+    """The filter looks only at obstacles that a part can meet, in steps of 2 degrees and then of half a one. Trying every half degree with all
+    of them must give the same: the angle at which something comes closer than 4 cm, the owner's limit, or closer than it is already.
+    Around a hand ahead of the hanging arms it is 1 cm more, for the hand hides a part of what is beside it."""
+    rng, axle, body = np.random.default_rng(6), np.array([AXLE, 0, 0]), ROBOT.outline()
+    for i in range(24):
+        moving = ROBOT.moving(HANGING if i % 2 else {n: dict(zip(("shoulder", "elbow"), rng.uniform(-1, 2, 2))) for n in ROBOT.arms}, 0.0)
+        points = np.repeat(rng.uniform([-0.6, -0.9, 0.05], [1.0, 0.9, 1.4], (int(rng.integers(1, 40)), 3)), 2, axis=0)
+        found, angles = arms_free(points, moving, body)[1:], np.arange(0.5, 76.1, 0.5)
+        for side, free in zip((1, -1), found):
+            seen = np.concatenate([(points - axle) @ rpy(0, 0, side * math.radians(a)) + axle for a in angles])
+            near = [(s.distance(seen).reshape(len(angles), -1) - (0.01 if i < len(moving) and s.centre[0] > ARMS_END else 0.0),
+                     s.distance(points) - 1e-3 - (0.01 if i < len(moving) and s.centre[0] > ARMS_END else 0.0)) for i, s in enumerate(moving + body)]
+            # What comes closer for less than 2 degrees passes between two steps, 2 mm nearer at most.
+            least, most = (angles[np.argmax(hit)] - 0.5 if hit.any() else 76.0 for hit in (
+                np.any([(d < np.minimum(0.04, now) - less).any(axis=1) for d, now in near], axis=0) for less in (0.0, 0.002)))
+            assert least - 0.01 <= math.degrees(free) <= most + 0.01
 
 
 def test_object_can_be_brought_to_a_table():
@@ -355,6 +398,32 @@ def test_what_is_half_hidden_by_the_robot_is_not_forgotten():
     places = np.column_stack([np.linspace(-0.10, 0.60, 141), np.full(141, 0.45), np.full(141, 0.50)])       # beside the left arm
     seen, middle = f._can_see(places, moving), f._past_the_robot(places, moving)
     assert seen.any() and not seen.all() and (middle | ~seen).all() and 3 <= (middle & ~seen).sum() <= 14   # a few cm at the edge
+    assert (f._can_see(places[::-1], moving) == seen[::-1]).all()                                           # asked already
+    raised = ROBOT.moving({name: {"shoulder": 0.0, "elbow": 1.5} for name in ROBOT.arms}, 0.0)
+    assert (f._can_see(places, raised) == ObstacleFilter(ROBOT)._can_see(places, raised)).all() and (f._can_see(places, raised) != seen).any()
+
+
+def test_rays_through_a_place_are_counted_like_one_by_one():
+    rng = np.random.default_rng(8)
+    rays = rng.normal(size=(3000, 3))
+    rays *= rng.uniform(0.2, 3.0, (3000, 1)) / np.linalg.norm(rays, axis=1)[:, None]
+    places = np.vstack([rng.uniform(-0.7, 0.7, (150, 3)), 0.6 * rays[:40], rays[:40], [[0.001, 0.0, 0.0]]])     # some are met for certain
+    for place, count in zip(places, _seen_through(rays, places, 0.045)):
+        r = np.linalg.norm(rays, axis=1)
+        along = rays @ place / r
+        meets = (along > 0) & (np.linalg.norm(place - along[:, None] * rays / r[:, None], axis=1) < SEEN_THROUGH)
+        further = r[meets] - along[meets]
+        assert count == (further > 0.045).sum() - 3 * (np.abs(further) <= 0.045).sum()
+
+
+def test_the_shapes_of_the_arms_stay_while_they_stand_still():
+    f, up = ObstacleFilter(CARRYING), CARRYING.up_in_the_gripper(CARRY["links"])
+    shapes = f._arms(CARRY, 0.0, {})
+    assert f._arms({n: {"shoulder": 0.0005, "elbow": math.pi / 2} for n in ROBOT.arms}, 0.0005, {}) is shapes
+    moved = f._arms({n: {"shoulder": 0.002, "elbow": math.pi / 2} for n in ROBOT.arms}, 0.0, {})
+    assert moved is not shapes and not np.allclose(moved[-1].centre, shapes[-1].centre, atol=1e-5)
+    assert len(f._arms(CARRY, 0.0, {"links": up})) == len(shapes) + 1       # something in the gripper
+    assert f._arms(CARRY, 0.1, {"links": up})[0].centre[2] == pytest.approx(shapes[0].centre[2] - 0.1)      # the lift
 
 
 def test_a_few_points_far_from_all_others_are_no_obstacle():
@@ -524,6 +593,77 @@ def test_what_the_l2_sees_right_beside_an_arm_counts(away):
     assert f._past_the_robot(behind, [arm]).tolist() == [False, True, True]
 
 
+def means_of(points):
+    """What the filter makes of many points of one thing: (points, weights, for how many points each counts)."""
+    means, weights = halves_together(*condense(points, np.column_stack([np.ones(len(points)), np.zeros(len(points))]), 0.05), 0.05)
+    means, weights = without_strays(means, weights, 0.05)
+    return means, weights, 1 + weights[:, 1].astype(int)
+
+
+@pytest.mark.parametrize("border", np.arange(0.0, 0.05, 0.005))
+def test_a_wall_is_as_far_away_as_it_is_wherever_the_borders_of_the_cells_lie(border):
+    """Right on a border the nearer half held only what was measured too near: 0.8 cm on average."""
+    rng = np.random.default_rng(5)
+    wall = np.column_stack([rng.uniform(0, 1, 20000), 0.40 + border + rng.normal(0, 0.01, 20000), rng.uniform(0.5, 1.0, 20000)])
+    means, _, twice = means_of(wall)
+    assert np.sort(means[:, 1])[1] > 0.40 + border - 0.006 and twice.sum() >= 200
+
+
+def test_halves_lie_together_and_whole_surfaces_stay():
+    rng = np.random.default_rng(6)
+    knob = np.array([0.40, 0.35, 0.90]) + rng.uniform(-0.01, 0.01, (4000, 3))           # on the corner of eight cells
+    means, weights, twice = means_of(knob)
+    assert means == pytest.approx(np.array([[0.40, 0.35, 0.90]]), abs=0.001) and weights[0, 0] == 4000 and twice[0] == 2
+    for edge in np.arange(0.30, 0.35, 0.004):                                           # a board that begins anywhere in a cell
+        board = np.column_stack([rng.uniform(edge, edge + 0.3, 9000), rng.uniform(0, 0.3, 9000), np.full(9000, 0.72)])
+        means, _, twice = means_of(board)
+        assert means == pytest.approx(without_strays(*condense(board, np.ones(9000), 0.05), 0.05)[0]) and twice.max() == 1
+    assert halves_together(np.empty((0, 3)), np.empty((0, 2)), 0.05)[0].shape == (0, 3)
+
+
+def test_stray_points_in_front_of_an_edge_go_although_its_halves_become_one():
+    """The top of a table at 75 cm lies on the border of two cells. Its halves became one below it, and nothing at the height of the stray
+    points in front of its edge told that they were none (2026-12-30)."""
+    rng = np.random.default_rng(9)
+    top = np.column_stack([rng.uniform(0.282, 0.60, 30000), rng.uniform(-0.3, 0.3, 30000), 0.746 + rng.normal(0, 0.006, 30000)])
+    stray = np.column_stack([rng.uniform(0.23, 0.249, 40), rng.uniform(-0.3, 0.3, 40), rng.uniform(0.751, 0.76, 40)])
+    means, _, _ = means_of(np.vstack([top, stray]))
+    assert means[:, 0].min() > 0.27 and len(means) > 60
+
+
+@pytest.mark.parametrize("gap", (0.085, 0.09))
+def test_sees_nothing_in_front_of_a_table_before_which_it_has_braked(gap):
+    """While it drove, the points of a cloud were up to 3 cm nearer than the table. For 2.5 s they are remembered. The stop zone ends 5 cm
+    ahead, and it stopped hard in 10 of 18 drives with the real monitor (2026-12-30)."""
+    robot, f, stream, zone, went = Robot(), ObstacleFilter(RobotModel(ROBOT.body, None)), Stream(), zones()[0], []
+    robot.scene = Boxes(table(1.2) + room(3.0, 3.0, 3.0))
+    sensor, brake = SimulatedL2(robot, Pose.mounted()), 0.86
+
+    def where(t):
+        """At 0.3 m/s, and from 1.6 s on it brakes."""
+        s = min(max(t - 1.6, 0.0), brake)
+        return 1.2 - FRONT - gap - 0.3 * brake / 2 + 0.3 * min(t - 1.6, 0.0) + 0.3 * s - 0.3 / brake * s * s / 2, 0.0, 0.0
+
+    for i in range(1000):
+        t = 0.005 * (i + 1)
+        robot.at, robot.time = (t, where(t)[0], 0.0, 0.0, 0.0, 0.0), t
+        for at, datagram in sensor.advance(t):
+            for cloud in stream.feed(datagram, at)[0]:
+                near = f.process(Pose.mounted().to_base(cloud.points), {}, 0.0, (), cloud.stamp, where(cloud.stamp)).near
+                went += [zone.holds(near[:, 0], near[:, 1]).sum()] if t > 2.5 else []
+    assert len(went) > 15 and max(went) < 2
+
+
+@pytest.mark.parametrize("away", (0.345, 0.35, 0.355))
+def test_a_wall_beside_the_robot_is_not_taken_for_nearer(away):
+    """The borders of the cells lie 35 cm from the middle, 4 cm beside the arms."""
+    f, walls = ObstacleFilter(ROBOT), Boxes([((-1.0, away, 0.0), (2.0, away + 0.1, 2.0)), ((-1.0, -1.6, 0.0), (2.0, -1.5, 2.0))])
+    for i, c in enumerate(clouds(walls, 30, HANGING)):
+        near = f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0)).near
+        if i >= 15:
+            assert np.sort(near[(np.abs(near[:, 1] - away) < 0.05) & (near[:, 2] > 0.3) & (near[:, 0] > 0.0), 1])[1] > away - 0.005
+
+
 @pytest.mark.parametrize("least", (0, 5))
 def test_the_quick_way_to_find_strays_is_the_same_as_going_from_cell_to_cell(least):
     """Every cell of a dense block has neighbours on both sides, and one of them alone may decide about it."""
@@ -599,6 +739,66 @@ def test_what_the_arm_hides_stays_and_what_could_be_seen_goes():
     assert at(after, bottle.mean(axis=0)) == 0
 
 
+@pytest.mark.parametrize("turned", (0.0, 0.7, 2.0))
+def test_of_all_views_of_an_edge_its_ends_stay_and_across_it_their_mean(turned):
+    """Those that lay furthest out to every side were the ones measured nearest to the robot, and a wall held it more often."""
+    rng = np.random.default_rng(8)
+    seen = np.column_stack([rng.uniform(-0.02, 0.02, 60), rng.normal(0.0, 0.003, 60), np.full(60, 0.9)])
+    counts, middle = np.full(60, 100.0), seen[:, 1].mean()
+    seen, counts = np.vstack([seen, [0.024, 0.02, 0.9]]), np.append(counts, 20.0)            # one of them is hardly more than noise
+    which, found = _ends(seen @ rpy(0, 0, turned).T + [0.4, 0.3, 0.0], counts, np.zeros(61, int), 0.2)
+    along, across, _ = ((found - [0.4, 0.3, 0.0]) @ rpy(0, 0, turned)).T
+    assert along.min() == pytest.approx(seen[:60, 0].min(), abs=0.001) and along.max() == pytest.approx(seen[:60, 0].max(), abs=0.001)
+    assert np.abs(across - middle).max() < 0.0015 and 60 not in which and len(which) <= 3
+
+
+def test_of_an_edge_that_goes_on_one_view_of_every_place_is_enough():
+    """Three of each made 4000 points out of 1700 in a crowded room. The filter took half as long again, and its data came too late (whole
+    software, home w2_4, 2026-12-30)."""
+    rng = np.random.default_rng(3)
+    seen = np.column_stack([rng.uniform(0.40, 0.90, 2000), rng.normal(0.32, 0.003, 2000), np.full(2000, 0.92)])
+    which, found = _ends(seen, rng.uniform(50, 100, 2000), cells(seen, 0.05)[0], 0.05)
+    assert len(which) <= 10 + 2 and found[:, 0].min() < 0.402 and found[:, 0].max() > 0.898
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_the_corner_of_a_plate_stays_where_it_is_while_an_arm_hides_more_and_more_of_it(seed):
+    """The robot stands beside a plate at the height of the L2 and turns against it. One mean of all views went away from the corner, and the
+    arm came as close as 6 mm (virtual drive, 2026-12-30)."""
+    rng, f, moving = np.random.default_rng(seed), ObstacleFilter(ROBOT), ROBOT.moving(HANGING, 0.0)
+    eye, way = f.pose.position + SCAN_HEIGHT * f.pose.rotation[:, 2], [(0.0075 * i - 0.30, 0.0, 0.0) for i in range(56)]
+    way += [(way[-1][0] + AXLE * (1 - math.cos(a)), -AXLE * math.sin(a), a) for a in 0.018 * np.arange(30)]
+    for i, (x, y, yaw) in enumerate(way):
+        def seen(points):
+            return (points - [x, y, 0.0]) @ rpy(0, 0, yaw)
+        edge = seen(np.column_stack([rng.uniform(0.30, 0.90, 500), np.full(500, -0.335), rng.uniform(0.925, 0.955, 500)]))
+        ray = edge - eye
+        edge += ray / np.linalg.norm(ray, axis=1)[:, None] * rng.normal(0, 0.01, 500)[:, None]
+        result = f.process(np.vstack([floor_points(n=1500), edge[f._can_see(edge, moving)]]), HANGING, 0.0, (), 0.115 * i, (x, y, yaw))
+        if yaw > math.radians(11):
+            corner = seen(np.array([0.30, -0.335, 0.94]))
+            assert (np.linalg.norm(result.near - corner, axis=1) < 0.025).sum() >= 2 and result.arms_free[1] < math.radians(30)
+
+
+@pytest.mark.parametrize("moves, seconds, known", [(0.0, 200, True), (0.0, 320, False), (0.01, 50, True), (0.01, 70, False)])
+def test_what_the_arm_hides_is_remembered_longer_while_the_robot_stands(moves, seconds, known):
+    """It had stood in a door for more than a minute, and the table top beside its arm was forgotten. In motion wheels slip."""
+    f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
+    for i in range(5):
+        f.process(np.vstack([bottle, floor_points()]), HANGING, 0.0, (), 0.1 * i, (0.0, 0.0, 0.0))
+    for i in range(2 * seconds):
+        result = f.process(floor_points(n=500), CARRY, 0.0, (), 0.5 + 0.5 * i, (moves * (i % 2), 0.0, 0.0))
+    assert (result.arms_free[0] < 0.25) == known
+
+
+def test_the_position_may_come_after_the_first_clouds_and_be_missing_again():
+    """At the start the L2 may be faster than the wheels. The filter ended there with an error."""
+    f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
+    for i, where in enumerate([None, None, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), None, (0.01, 0.0, 0.0), (0.01, 0.0, 0.0)]):
+        found = f.process(np.vstack([bottle, floor_points()]), HANGING, 0.0, (), 0.1 * i, where).obstacles
+        assert len(found) >= 2
+
+
 def test_forgets_what_the_arm_hides_when_the_robot_has_been_moved():
     f, bottle = ObstacleFilter(CARRYING), bottle_on_a_table()
     for i in range(5):
@@ -662,6 +862,91 @@ def beside_a_wall(*more, count=24):
     f, plane = ObstacleFilter(ROBOT), outline_at([*boxes, ((-0.4, 0.40, 0.0), (1.2, 0.45, 1.0))], 0.164)
     found = [f.process(c, HANGING, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), plane, True) for i, c in enumerate(clouds(Boxes(boxes), count, HANGING))]
     return found[12:]
+
+
+EYE = Pose.mounted().to_base([0.0, 0.0, 0.0445])
+LEAF = np.array([(x, 0.47) for x in np.arange(-0.5, 1.0, 0.02)])            # of a door, as the small LiDAR sees it
+
+
+def behind_the_hand(past=0.005):
+    """Points 6 cm in front of the leaf, on rays that pass so many m above the left lower arm in the pose CARRY."""
+    [arm] = [s for s in ROBOT.moving(CARRY, 0.0) if s.size[-1] == 0.3 and s.kind == "cylinder" and s.centre[1] > 0]
+    over = np.array([[x, arm.centre[1], arm.centre[2] + arm.size[0] + past] for x in (0.20, 0.21, 0.22)]) - EYE
+    return EYE + over * ((0.41 - EYE[1]) / over[:, 1])[:, None]
+
+
+def in_the_door(way, points, count=20, hands=True, narrow=True, **limits):
+    """What is guarded beside the left arm in a door while the robot is at these x and sees these points (or None of them).
+
+    narrow: door_path says that it is on the measured line.
+    """
+    f, found = ObstacleFilter(ROBOT, FilterLimits(**limits)), []
+    for i in range(count):
+        x = float(way(i))
+        seen = points(i, x)
+        result = f.process(np.vstack([floor_points(n=1500), *([] if seen is None else [np.repeat(seen, 2, axis=0)])]), CARRY, 0.0, (), 0.115 * i,
+                           (x, 0.0, 0.0), LEAF, narrow, hands=hands)
+        near = result.near
+        found.append(near[(near[:, 1] > 0.30) & (near[:, 1] < 0.45) & (near[:, 2] > 0.3) & (near[:, 0] > 0.0)])
+    return found
+
+
+def test_a_beam_that_grazes_a_hand_and_hits_the_leaf_behind_it_does_not_hold_the_robot_in_a_door():
+    """With a mug in the hand that was 5 to 8 cm in front of the leaf, where nothing is. Through a door of 68 cm the robot needed up to
+    246 instead of 49 s (whole software, 2026-12-29)."""
+    air = behind_the_hand()
+    found = in_the_door(lambda i: 0.0, lambda i, x: air)
+    assert not any(map(len, found))
+    assert len(in_the_door(lambda i: 0.0, lambda i, x: air, beside_arms=0.0)[-1]) >= 2                      # as it was before
+    assert len(in_the_door(lambda i: 0.0, lambda i, x: behind_the_hand(past=0.04))[-1]) >= 2                # clear of the hand it counts
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_outside_a_door_such_points_count_only_beside_a_hand_that_the_motion_gate_does_not_know(known):
+    """In a door of 81 cm, which nobody calls narrow, they held the robot for up to a minute (whole software, 2026-12-29). Beside an arm that
+    reaches further they may be the edge of a table that nobody else guards. For planning they never count: they block a way that is free."""
+    def there(points):
+        return ((points[:, 1] > 0.30) & (points[:, 1] < 0.45) & (points[:, 2] > 0.3)).sum() >= 2
+    for past, clear in ((0.005, False), (0.04, True)):
+        f, thing = ObstacleFilter(ROBOT), np.repeat(behind_the_hand(past), 2, axis=0)
+        for i in range(3):
+            r = f.process(np.vstack([floor_points(n=1500), thing]), CARRY, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0), LEAF, hands=known)
+        assert [there(part) for part in (r.near, r.obstacles, r.alone)] == [clear or not known, clear, clear]
+
+
+@pytest.mark.parametrize("before, stays", [("HANGING", True), ("CARRY", False)])
+def test_points_in_the_air_beside_the_own_hand_are_soon_forgotten(before, stays):
+    """A beam that meets the rim of a hand with one part and what stands behind it with the other ends somewhere between them. The filter
+    took three of those for something that the hand hides, and with a bottle in the hand 3 of 18 turns did not begin (virtual drives,
+    2026-12-30). What a ray has seen that passes the hand stays."""
+    f, thing = ObstacleFilter(ROBOT), np.repeat(behind_the_hand(), 2, axis=0)
+    higher = {name: {"shoulder": now["shoulder"] + 0.1, "elbow": now["elbow"]} for name, now in CARRY.items()}
+    for i in range(45):                                                 # half a second there, then the arm hides it for 4.5 s
+        arms = higher if i >= 5 else HANGING if before == "HANGING" else CARRY
+        near = f.process(np.vstack([floor_points(n=1500), *[thing] * (i < 5)]), arms, 0.0, (), 0.115 * i, (0.0, 0.0, 0.0)).near
+        if i == 4:
+            assert (np.linalg.norm(near - thing.mean(axis=0), axis=1) < 0.05).sum() >= 2
+    assert ((np.linalg.norm(near - thing.mean(axis=0), axis=1) < 0.05).sum() >= 2) == stays
+
+
+def test_in_a_door_the_l2_guards_everything_as_long_as_the_motion_gate_does_not_know_the_hand():
+    """Nobody else would. And a hand that reaches further than the gate thinks counts like one that it does not know."""
+    air = behind_the_hand()
+    assert len(in_the_door(lambda i: 0.0, lambda i, x: air, hands=False)[-1])
+    higher = {n: {"shoulder": 0.3, "elbow": 1.3} for n in ROBOT.arms}
+    assert beyond_the_outline(ROBOT.moving(CARRY, 0.0)) and not beyond_the_outline(ROBOT.moving(CARRY, 0.0), hands=True)
+    assert beyond_the_outline(ROBOT.moving(higher, 0.0), hands=True) and not beyond_the_outline(ROBOT.moving(HANGING, 0.0))
+    inside = {n: Shape("box", np.eye(3), np.array([0.25, side * 0.10, 0.6]), np.full(3, 0.05)) for n, side in (("links", 1), ("rechts", -1))}
+    assert all(beyond_the_outline([box], hands=True) for box in inside.values())        # in front of the base no hand is known
+
+
+@pytest.mark.parametrize("narrow", [True, False])
+def test_what_was_seen_before_the_hand_came_close_goes_on_counting(narrow):
+    """Something 6 cm in front of the leaf: the robot drives up to it and stands there, and only rays that graze the hand still meet it."""
+    thing = behind_the_hand().mean(axis=0) + np.array([[0, 0, z] for z in (-0.01, 0.0, 0.01)])
+    found = in_the_door(lambda i: min(0.0, -0.60 + 0.03 * i), lambda i, x: thing - [x, 0.0, 0.0] if x < 0 or i % 2 else None, count=100,
+                        narrow=narrow)
+    assert all(len(near) >= 2 for near in found[25:])
 
 
 @pytest.mark.parametrize("left", [[], [((-0.4, 0.33, 0.85), (1.2, 0.9, 1.3)), ((-0.4, 0.40, 0.0), (1.2, 0.9, 0.85))]], ids=["", "cabinet"])
@@ -763,6 +1048,68 @@ def test_way_back_ends_where_the_base_would_touch():
             assert found == pytest.approx(way, abs=0.001)
     assert back_free(np.array([(-0.10, 0.26, 0.16)] * 2)) == LOOK_AHEAD         # beside the base, not behind it
     assert back_free(np.array([(-0.15, 0.27, 0.16)] * 2)) < 0.05                # 2 cm beside a corner
+
+
+def test_behind_a_thing_nothing_is_free_for_a_hand():
+    """Of a post ahead the L2 sees the front. Hands ahead of the hanging arms do not come behind it, whatever it is like there."""
+    eye, front = np.array([0.2, 0.0, 0.96]), np.array([[0.32, y, z] for y in np.arange(-0.075, 0.08, 0.05) for z in np.arange(0.5, 1.1, 0.05)])
+    carrying = CARRYING.moving(CARRY, 0.0, ("rechts",))
+    left, right = turns_behind(front, carrying, eye)
+    assert max(left, right) < math.radians(20) and turns_behind(front * [1, -1, 1], carrying, eye) == pytest.approx((left, right), abs=0.08)
+    for places, arms in ((front, ROBOT.moving(HANGING, 0.0)), (front + [0.6, 0, 0], carrying), (front[:1], carrying), (front[:0], carrying)):
+        assert turns_behind(places, arms, eye) == (LOOK_ROUND, LOOK_ROUND)
+
+
+@pytest.mark.parametrize("turned", [0.0, 0.5, -1.2])
+def test_knows_how_far_the_surface_in_a_cell_goes_on(turned):
+    """The end of an edge to 1 cm, and a wall no nearer than it is, also after the robot has turned and with a surface measured in two halves."""
+    rng, eye = np.random.default_rng(3), np.array([0.2, 0.0, 0.96])
+
+    def cell(x, y, more):
+        points = np.column_stack([rng.uniform(*x, 400), rng.uniform(*y, 400), rng.uniform(0.95, 0.98, 400)]) + more
+        way = points - eye
+        way /= np.linalg.norm(way, axis=1)[:, None]
+        points += way * rng.normal(0, 0.01, 400)[:, None]               # as the L2 measures it
+        columns = np.column_stack([np.ones((400, 3)), _apart(np.full(400, -0.01 ** 2), way), np.zeros(400)])
+        point, weights = halves_together(*condense(points, columns, 0.05), 0.05)
+        assert len(point) == 1
+        spots = (point[:, None, :2] + surfaces_of(_scatter(_spread_turned(weights, turned), 0.01)) @ rpy(0, 0, turned)[:2, :2])[0]
+        return spots.min(axis=0), spots.max(axis=0)
+
+    low, high = cell((0.12, 0.15), (0.31, 0.35), 0.0)                   # the corner of a board
+    assert low == pytest.approx([0.12, 0.31], abs=0.0105) and high == pytest.approx([0.15, 0.35], abs=0.0105)
+    for more in (0.0, [0.0, 0.025, 0.0]):                               # a wall, in one cell and on the border of two
+        low, high = cell((0.10, 0.15), (0.325, 0.325), more)
+        assert high[1] - low[1] < 0.012 and high[0] - low[0] == pytest.approx(0.05, abs=0.005)
+
+
+@pytest.mark.parametrize("away, towards_it", [(0.025, 0.5), (0.035, 0.5), (0.045, 5.0), (0.05, 8.5), (0.06, 76.0)])
+def test_turns_away_from_what_is_nearer_than_4_cm_already(away, towards_it):
+    """Beside a wall. Turned to the left the arm at the left leaves it, turned to the right its rear corner comes nearer."""
+    arms, wall = ROBOT.moving(HANGING, 0.0), np.array([[x, 0.0, z] for x in np.arange(-0.6, 0.8, 0.05) for z in (0.5, 0.8, 1.1)])
+    outer = max(s.centre[1] + (s.size[1] / 2 if s.kind == "box" else s.size[0]) for s in arms)
+    wall[:, 1] = outer + away
+    _, left, right = arms_free(wall, arms, ROBOT.outline())
+    assert left == LOOK_ROUND and math.degrees(right) == pytest.approx(towards_it, abs=0.6)
+
+
+def test_the_free_way_back_on_a_curve_is_the_one_that_the_robot_rolls():
+    """Moved bit by bit with drive._rolled against a post at arm height: the arms with 3 cm on each side, and the base."""
+    rng, found = np.random.default_rng(4), 0
+    for _ in range(60):
+        post, bend = np.array([rng.uniform(-0.35, -0.08), rng.choice([-1, 1]) * rng.uniform(0.29, 0.42)]), rng.uniform(-4, 4)
+        where, way = (0.0, 0.0, 0.0), 0.0
+        while way < 0.35:
+            x, y = (post - where[:2]) @ rpy(0, 0, where[2])[:2, :2]
+            if _rear_edge(abs(y)) < x < 0.06 and abs(y) < 0.34:
+                break
+            where, way = _rolled(where, -0.001, 0.001 * bend), way + 0.001
+        else:
+            continue
+        found += 1
+        assert back_free(np.array([[*post, 0.9]] * 2), bend) == pytest.approx(way, abs=0.012), (post, bend)
+    assert found > 20
+    assert back_free(np.array([[-0.10, 0.33, 0.9]] * 2), 100.0) == back_free(np.array([[-0.10, 0.33, 0.9]] * 2), 4.0)
 
 
 def test_says_what_may_go_out_of_sight():

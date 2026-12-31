@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import time
+from collections import deque
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -18,7 +19,8 @@ import numpy as np
 import rclpy
 import yaml
 from diagnostic_msgs.msg import DiagnosticStatus
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import PoseStamped, Twist
+from nav_msgs.msg import Odometry
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import (
@@ -27,11 +29,14 @@ from rclpy.qos import (
     ReliabilityPolicy,
     qos_profile_sensor_data,
 )
-from sensor_msgs.msg import LaserScan
-from std_msgs.msg import Bool, Float32, String
+from sensor_msgs.msg import JointState, LaserScan
+from std_msgs.msg import Bool, Float32, Header, String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
+from homemy_motion_gate.arms_core import ArmPoses
+from homemy_motion_gate.behind_the_struts import BehindTheStruts
+from homemy_motion_gate.real_way import RealWay
 from homemy_motion_gate.gate_core import (
     AFTER_ESTOP,
     AFTER_MOTOR_FAULT,
@@ -45,11 +50,12 @@ from homemy_motion_gate.gate_core import (
     PowerCut,
     Stamped,
     fresh,
+    hands_ahead,
     protected,
     select_mode,
     wheels_have_power,
 )
-from homemy_motion_gate.protection_core import FootprintGuard, Outline, scan_to_points
+from homemy_motion_gate.protection_core import FootprintGuard, Outline, SteadyScan, scan_to_points
 
 LATCHED = QoSProfile(
     depth=1,
@@ -58,17 +64,26 @@ LATCHED = QoSProfile(
 )
 
 
-def load_outline(geometry_file: str) -> Outline:
+def load_outline(geometry_file: str, carrying: bool = False) -> Outline:
+    """carrying: with a hand ahead of each arm."""
+
     with open(geometry_file, encoding="utf-8") as handle:
         geometry = yaml.safe_load(handle)
     outline, arms = geometry["base_outline"], geometry.get("hanging_arms")
+    hands = tuple((float(x), float(y)) for x, y in geometry["carrying_hands"]["outline"]) if carrying else ()
     return Outline(
         x_min=float(outline["x_min"]),
         x_max=float(outline["x_max"]),
         y_half=float(outline["y_half"]),
         corner_radius=float(outline["corner_radius"]),
         arms=(float(arms["x_min"]), float(arms["x_max"]), float(arms["y_outer"])) if arms else None,
+        hands=hands,
     )
+
+
+def load_arm_poses(geometry_file: str) -> ArmPoses:
+    with open(geometry_file, encoding="utf-8") as handle:
+        return ArmPoses(yaml.safe_load(handle)["arm_poses"])
 
 
 class MotionGateNode(Node):
@@ -95,6 +110,9 @@ class MotionGateNode(Node):
         declare("localization_ready_topic", "/homemy/localization/ready")
         declare("steers_by_edge_topic", "/table_approach/steers")
         declare("scan_topic", "/scan_masked")
+        declare("odom_topic", "/odom")              # only for what has just got behind a strut of the LiDAR (behind_the_struts.py) ...
+        declare("real_way_topic", "/homemy/localization/real_way")  # the same: how far the robot has really come, although its wheels slip
+        declare("moved_topic", "/homemy/localization/moved")        # ... until somebody has moved the robot
         declare("publish_rate_hz", 20.0)
         declare("status_period_s", 0.5)
         declare("mapping_max_linear_mps", 0.20)
@@ -120,12 +138,19 @@ class MotionGateNode(Node):
         declare("protection_horizon_s", 1.0)
         declare("protection_min_lookahead_m", 0.05)
         declare("protection_min_points", 2)
+        declare("protection_scans", 3)              # a beam counts as the mean of so many scans that measured almost the same ...
+        declare("protection_scans_apart_m", 0.020)
+        declare("protection_neighbours", 6)         # ... and of so many beams on each side
+        declare("protection_neighbours_apart_m", 0.010)
         declare("door_side_margin_topic", "/homemy/door_path/side_margin")
         declare("door_side_margin_min_m", 0.03)
         declare("door_side_margin_max_linear_mps", 0.05)
         declare("door_side_margin_timeout_s", 0.5)
         declare("door_path_leads_topic", "/homemy/door_path/leads")
         declare("door_path_timeout_s", 1.0)
+        declare("arm_joint_topics", [""])
+        declare("arms_timeout_s", 0.5)
+        declare("hands_ahead_topic", "/homemy/motion_gate/hands_ahead")
 
         def value(name):
             return self.get_parameter(name).value
@@ -140,6 +165,10 @@ class MotionGateNode(Node):
             min_lookahead_m=float(value("protection_min_lookahead_m")),
             min_points=int(value("protection_min_points")),
         )
+        self.steady = SteadyScan(int(value("protection_scans")), float(value("protection_scans_apart_m")),
+                                 int(value("protection_neighbours")), float(value("protection_neighbours_apart_m")))
+        arm_topics = [str(topic) for topic in value("arm_joint_topics") if topic]
+        self.outlines = {carrying: load_outline(geometry_file, carrying) if carrying else self.guard.outline for carrying in (False, bool(arm_topics))}
         self.gate = MotionGate(
             GateConfig(
                 mapping_limits=ModeLimits(
@@ -164,6 +193,8 @@ class MotionGateNode(Node):
                 with_controller_link=bool(value("controller_link_topic")),
                 with_pmu=bool(value("pmu_status_topic")),
                 pmu_timeout_s=float(value("pmu_timeout_s")),
+                with_arms=bool(arm_topics),
+                arms_timeout_s=float(value("arms_timeout_s")),
             )
         )
         if not self.gate.config.protect_manual_driving:
@@ -184,6 +215,8 @@ class MotionGateNode(Node):
         self.wheels_have_power: Optional[Stamped] = None            # as the PMU says
         self.estop_seq = ""                     # the number of the last emergency stop in the log of the PMU, "": not heard yet
         self.points = np.empty((0, 2))
+        self.struts, self.wheels = BehindTheStruts(), deque(maxlen=200)         # the wheels: (when, x, y, yaw)
+        self.way = RealWay()                    # what it has seen before stays where it is, also when the wheels slip
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.sensor_pose: Optional[Tuple[str, float, float, float]] = None
@@ -193,6 +226,12 @@ class MotionGateNode(Node):
 
         self.output = self.create_publisher(Twist, str(value("output_topic")), 10)
         self.status = self.create_publisher(String, str(value("status_topic")), LATCHED)
+        self.hands, self.hands_pub = None, self.create_publisher(Bool, str(value("hands_ahead_topic")), LATCHED)
+        if arm_topics:
+            self.arm_poses = load_arm_poses(geometry_file)
+            self.inputs.arms = {topic: None for topic in arm_topics}
+            for topic in arm_topics:
+                self.create_subscription(JointState, topic, lambda message, arm=topic: self._on_arm(arm, message), qos_profile_sensor_data)
 
         self.create_subscription(Twist, str(value("teleop_topic")), self._on_teleop, 10)
         if value("app_pad_topic"):
@@ -218,6 +257,9 @@ class MotionGateNode(Node):
         self.create_subscription(Bool, str(value("steers_by_edge_topic")), self._setter("steers_by_edge"), 10)
         self.create_subscription(Float32, str(value("door_side_margin_topic")), self._on_door_side, 10)
         self.create_subscription(Bool, str(value("door_path_leads_topic")), self._setter("door_path_leads"), 10)
+        self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, QoSProfile(depth=50, reliability=ReliabilityPolicy.BEST_EFFORT))
+        self.create_subscription(PoseStamped, str(value("real_way_topic")), self._on_real_way, 5)
+        self.create_subscription(Header, str(value("moved_topic")), lambda _: self.struts.forget(), 10)
         self.create_subscription(LaserScan, str(value("scan_topic")), self._on_scan, qos_profile_sensor_data)
 
         rate = float(value("publish_rate_hz"))
@@ -330,6 +372,11 @@ class MotionGateNode(Node):
     def _on_nav(self, message: Twist) -> None:
         self.inputs.nav_command = Stamped((message.linear.x, message.angular.z), self._now())
 
+    def _on_arm(self, arm: str, message: JointState) -> None:
+        pose = self.arm_poses.name(message.name, message.position)
+        if pose is not None:
+            self.inputs.arms[arm] = Stamped(pose, self._now())
+
     def _on_door_side(self, message: Float32) -> None:
         self.door_side = Stamped(float(message.data), self._now())
 
@@ -367,8 +414,9 @@ class MotionGateNode(Node):
         if pose is None:
             # Without the sensor transform the scan cannot be used: treat as missing.
             return
+        ranges = self.steady.add(self._now(), message.ranges, (message.angle_min, message.angle_increment))
         self.points = scan_to_points(
-            np.asarray(message.ranges, dtype=float),
+            ranges,
             message.angle_min,
             message.angle_increment,
             message.range_min,
@@ -376,7 +424,24 @@ class MotionGateNode(Node):
             (pose[0], pose[1]),
             pose[2],
         )
+        taken = message.header.stamp.sec + 1e-9 * message.header.stamp.nanosec
+        at = min(self.wheels, key=lambda told: abs(told[0] - taken), default=None)
+        if at is None or abs(at[0] - taken) > 0.3:
+            self.struts.forget()
+        else:
+            self.points = np.vstack([self.points, self.struts.look(self._now(), self.way.really(at[1:]), self.points, ranges, message.angle_min,
+                                                                   message.angle_increment, pose)])
         self.inputs.scan_received_at = self._now()
+
+    def _on_real_way(self, message: PoseStamped) -> None:
+        taken, p, q = message.header.stamp.sec + 1e-9 * message.header.stamp.nanosec, message.pose.position, message.pose.orientation
+        at = min(self.wheels, key=lambda told: abs(told[0] - taken), default=None)
+        if at is not None and abs(at[0] - taken) < 0.05:
+            self.way.told(self._now(), (p.x, p.y, 2.0 * math.atan2(q.z, q.w)), at[1:])
+
+    def _on_odom(self, message: Odometry) -> None:
+        p, q, stamp = message.pose.pose.position, message.pose.pose.orientation, message.header.stamp
+        self.wheels.append((stamp.sec + 1e-9 * stamp.nanosec, p.x, p.y, 2.0 * math.atan2(q.z, q.w)))
 
     def _protection(self, v: float, w: float):
         result = self.guard.check(v, w, self.points, self._side_margin(v))
@@ -386,6 +451,11 @@ class MotionGateNode(Node):
         now = self._now()
         if self.gate.config.with_pmu:
             self._cut_the_power_if_nothing_else_helps(now)
+        hands = hands_ahead(self.inputs, now, self.gate.config)
+        self.guard.outline = self.outlines[hands]
+        if hands != self.hands:
+            self.hands = hands
+            self.hands_pub.publish(Bool(data=hands))
         decision = self.gate.step(self.inputs, now, self._protection)
         twist = Twist()
         twist.linear.x = float(decision.command[0])
@@ -405,6 +475,9 @@ class MotionGateNode(Node):
                 "open": decision.open,
                 "reasons": list(decision.reasons),
                 "steered_by": decision.steered_by,
+                "arms": {arm: pose.value if fresh(pose, now, self.gate.config.arms_timeout_s) else None
+                         for arm, pose in self.inputs.arms.items()} or None,
+                "hands_ahead": hands,
                 "protected": protected(decision.mode, self.gate.config),
                 "side_margin_m": self._side_margin(decision.command[0]) or self.guard.margin_m,
                 "command": {"linear_mps": decision.command[0], "angular_rps": decision.command[1]},

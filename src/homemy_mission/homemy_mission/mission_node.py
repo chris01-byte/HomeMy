@@ -32,6 +32,9 @@ from std_msgs.msg import Bool, String
 from homemy_mission.mission_core import (
     AHEAD,
     APPROACH,
+    ARMS,
+    ARM_HINTS,
+    ARM_STEPS,
     ASKEW_HINT,
     BLOCKED,
     CANNOT_STOP,
@@ -39,39 +42,46 @@ from homemy_mission.mission_core import (
     DOOR_PATH_SILENT,
     DRIVE,
     DRIVE_HINT,
-    DRIVE_TOO_LONG_HINT,
     ENDING,
+    EVERYWHERE,
+    FAILED_HINTS,
+    GO_ON,
     HINTS,
     LEAVE,
-    MISSED_TOO_LONG_HINT,
     MISSING_INPUT_HINT,
     NOBODY,
     NO_PROGRESS,
     NO_PROGRESS_S,
     NO_WAY,
     NO_WAY_HINT,
+    ORDER_LOST_HINT,
     PERSON_HINT,
     PHASE_WAITING_RETRY,
     PMU_HINT,
     PMU_NOT_ENABLED,
-    ORDER_LOST_HINT,
+    POSE,
     PROGRAM_HINT,
+    PUT,
     REJECTED_HINT,
     SAME_FAULT_S,
+    STAND,
     STATE_CANCELED,
     STATE_SUCCEEDED,
     STILL_AHEAD_HINT,
     STOPPED_HINTS,
-    TABLE_BROKE_OFF,
-    TABLE_NEVER_AGAIN,
+    STRAIGHT_BACK,
     TABLE_LEAVE_FAILED,
+    TABLE_NEVER_AGAIN,
     TABLE_NOT_REACHED,
+    TABLE_PASSES,
     TABLE_RESULTS,
+    TAKE,
     WAITS_FOR_A_WAY_HINT,
     WAITS_FOR_IT_HINT,
     CommandError,
     Mission,
     MissionPolicy,
+    Place,
     Preconditions,
     ended_by,
     idle_dict,
@@ -81,6 +91,11 @@ from homemy_mission.mission_core import (
 )
 from homemy_mission.room_goal import decode_semantic_map_status, resolve_room_goal, semantic_snapshot_is_fresh
 
+try:
+    from roboterarm_interfaces.action import Abstellen, Haltung, Holen
+except ImportError:                     # no arm here (integration/arm): then this program knows rooms and tables
+    Abstellen = Haltung = Holen = None
+
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 COMMANDS = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
 READY_STATES = {"READY", "READY_LIMITED"}  # to start; a running mission ends only on FAULT or SHUTTING_DOWN
@@ -88,9 +103,45 @@ ORDER_KNOWN_S = 0.3         # until everybody has heard that an order is active:
 PUT_RIGHT_S = 5.0           # so long after the last trusted position an order is still accepted, and waits: it is just being put right
 PROGRAM_S = 30.0            # so long a program may take to come back after a crash. That of the tables still knows then whether the
                             # robot stands at one
+ANSWER_S = 3.0              # so long it may take at first to say whether it takes on a goal, and then each time as long as it has not answered
+                            # so far. Asked again sooner than it can answer, a slow computer was always one answer behind, and the order
+                            # never began (GitHub, 2026-12-29)
 LEAVE_S = 90.0              # it waits so long for somebody behind the robot
 ASK_AGAIN_S = 5.0           # after so long without a word from the program that has the goal, it is asked for the result once more
+ARM_SILENT_S = 8.0          # an arm at work says something every second (arm repository, contracts/auftrag.md)
+ARM_DRIVES = {"stehen": STAND, "zurueck": STRAIGHT_BACK, "ueberall": EVERYWHERE}
+ARM_SEES_M = 1.5            # across a table 1 m deep and 0.6 m to the side: further from the robot's middle the camera in the hand sees nothing
+TO_PUT_DOWN = "{} abstellen"            # dock_type for /table_approach: 42 cm before the edge instead of 28, for what the hand holds has to go over it
 SILENT_S = LEAVE_S + 30.0   # after so long the goal counts as lost; on the way from a table nothing is said before the result
+
+
+class Arm:
+    """The three actions of one arm, and what it says about itself (arm repository, contracts/auftrag.md)."""
+
+    def __init__(self, node: Node, prefix: str) -> None:
+        self.clients = {step: ActionClient(node, kind, f"{prefix}/arm/{name}")
+                        for step, kind, name in ((TAKE, Holen, "holen"), (PUT, Abstellen, "abstellen"), (POSE, Haltung, "haltung")) if kind}
+        self.state, self.heard_at = {}, -math.inf
+        node.create_subscription(String, f"{prefix}/arm/auftrag", self.on_state, LATCHED)
+
+    def on_state(self, message: String) -> None:
+        try:
+            state = json.loads(message.data)
+        except ValueError:
+            state = None
+        self.state, self.heard_at = (state, time.monotonic()) if isinstance(state, dict) else ({}, -math.inf)
+
+    @property
+    def present(self) -> bool:
+        return bool(self.clients) and self.clients[TAKE].server_is_ready() and time.monotonic() - self.heard_at < ARM_SILENT_S
+
+    @property
+    def holds(self) -> bool:
+        return self.state.get("in_der_hand") is True
+
+    @property
+    def drives(self) -> int:
+        return ARM_DRIVES.get(self.state.get("fahren"), STAND)
 
 
 class MissionManager(Node):
@@ -112,6 +163,7 @@ class MissionManager(Node):
         declare("navigate_action", "/navigate_to_pose")
         declare("table_approach_action", "/table_approach")             # of homemy_l2; without it there are no tables
         declare("table_leave_action", "/table_leave")
+        declare("arm_prefixes", ["/arm_rechts", "/arm_links"])          # in the order of ARMS
         declare("look_again_topic", "/homemy/localization/look_again")
         declare("bt_xml", "")
         declare("max_attempts", 3)
@@ -166,6 +218,8 @@ class MissionManager(Node):
         self.nav = ActionClient(self, NavigateToPose, str(value("navigate_action")))
         self.leave = ActionClient(self, UndockRobot, str(value("table_leave_action")))
         self.approach = ActionClient(self, DockRobot, str(value("table_approach_action")))
+        self.arms = {name: Arm(self, str(prefix).rstrip("/")) for name, prefix in zip(ARMS, value("arm_prefixes"))}
+        self.pose: Optional[tuple] = None               # x, y, yaw on the map while the position is trusted
         self.with_tables = False            # the table program has been there since the start of this one
         # If this program has crashed, its goals still run, and nobody else ends them. Nav2 would steer against the way from a table.
         self.leftovers = [self.create_client(CancelGoal, f"{str(value(name))}/_action/cancel_goal")
@@ -199,7 +253,9 @@ class MissionManager(Node):
             fingerprint = (status.get("map") or {}).get("fingerprint") if status.get("mode") == "navigation" else None
             self.localization_fp = fingerprint if isinstance(fingerprint, str) else None
             self.localization_at = time.monotonic()
-        except (ValueError, AttributeError):
+            pose = status.get("pose")
+            self.pose = tuple(float(pose[name]) for name in ("x", "y", "yaw")) if isinstance(pose, dict) else None
+        except (ValueError, AttributeError, KeyError, TypeError):
             self.localization_fp = None
 
     def _on_ready(self, message: Bool) -> None:
@@ -239,6 +295,13 @@ class MissionManager(Node):
 
     def _drive_missing(self) -> bool:
         return any(reason in self.gate_reasons for reason in ("drive_not_ready", PMU_NOT_ENABLED))
+
+    def _arm_missing(self) -> Optional[str]:
+        """While an arm works it stands elsewhere, and with something just lifted the robot goes straight back from the table."""
+
+        if self.mission is not None and self.mission.running and self.mission.arm and self.mission.step != DRIVE:
+            return None
+        return next((reason for reason in ARM_HINTS if reason in self.gate_reasons), None)
 
     def _on_door_path(self, message: String) -> None:
         try:
@@ -297,6 +360,9 @@ class MissionManager(Node):
         reason = start_block_reason(running, self._preconditions())
         if reason is None and command.table is not None and not self.approach.server_is_ready():
             reason = "table_unavailable"
+        if reason is None and command.thing is not None:
+            arm = self.arms[command.table[3]]
+            reason = "arm_unavailable" if not arm.present else "hand_full" if arm.holds else None
         if reason is not None:
             self._publish(force=True, event=result, ok=False, request_id=command.request_id,
                           message=f"Fahrt nicht möglich: {reason}", block_reason=reason)
@@ -304,18 +370,30 @@ class MissionManager(Node):
         snapshot, error = self._snapshot()
         goal, error = (None, error) if snapshot is None else resolve_room_goal(
             snapshot, room_name=command.room_name, room_id=command.room_id)
+        then = None
+        if goal is not None and command.to is not None:
+            then, error = resolve_room_goal(snapshot, room_name=command.to.room_name, room_id=command.to.room_id)
+            goal = goal if then is not None else None
         if goal is None:
             self._publish(force=True, event=result, ok=False, request_id=command.request_id,
                           message=f"Raum nicht anfahrbar: {error}", block_reason="room_invalid")
             return
         now = time.monotonic()
         self.mission = Mission(goal.room_id, goal.room_name, command.start or (goal.x, goal.y, goal.yaw), self.policy, now, command.table)
+        if command.thing is not None:
+            self.mission.thing, self.mission.arm = command.thing, command.table[3]
+            self.mission.then = Place(then.room_id, then.room_name, command.to.start or (then.x, then.y, then.yaw), command.to.table)
+        else:                                               # an arm that an order before has left in the way
+            self.mission.arm = next((name for name, arm in self.arms.items() if arm.present and arm.drives < EVERYWHERE), "")
+        if self.mission.arm:
+            self.mission.drives = self.arms[self.mission.arm].drives
         self.mission.retry_at = now + ORDER_KNOWN_S * self.leave.server_is_ready()
         self.mission.note(now, f"{command.command} {goal.room_name}")
         self.unanswered_since = None
         self.active_pub.publish(Bool(data=True))            # at once: the table actions need to know it
         self._publish(force=True, event=result, ok=True, request_id=command.request_id,
-                      message=f"Fahrt zu {goal.room_name} gestartet.")
+                      message=f"Fahrt zu {goal.room_name} gestartet." if then is None else
+                      f"HomeMY holt {command.thing[0] or 'etwas'} aus {goal.room_name} und bringt es nach {then.room_name}.")
 
     # ------------------------------------------------------------ Nav2 and the table
 
@@ -328,27 +406,38 @@ class MissionManager(Node):
 
     def _next_goal(self, now: float) -> None:
         mission = self.mission
-        mission.retry_at = now + self.policy.retry_wait_s       # once more only if nobody answers at all
         if self.unanswered_since is None:
             self.unanswered_since = now
-        elif now - self.unanswered_since > PROGRAM_S:
+        waited = now - self.unanswered_since
+        if waited > PROGRAM_S:
             self._cancel(NOBODY[mission.step], failed=True)
             return
-        if mission.step == LEAVE and not self.leave.server_is_ready():
+        once_more = now + max(ANSWER_S, self.policy.retry_wait_s, min(waited, PROGRAM_S - waited))
+        mission.retry_at = once_more                            # only if nobody answers at all
+        if mission.needs_the_arm() or mission.step in ARM_STEPS:
+            arm = self.arms[mission.arm]
+            # It has crashed in the middle of it, and what it was to do is done all the same. It says so itself as soon as it is back.
+            if arm.present and mission.once_more and arm.drives > STAND and arm.holds is (mission.step == TAKE) and mission.step != POSE:
+                mission.arm_done(now, True, "gegriffen" if mission.step == TAKE else "abgestellt", "", GO_ON, arm.drives)
+                return
+        elif mission.step == LEAVE and not self.leave.server_is_ready():
             if self.with_tables:                                # it may stand at one, and turning there would touch it
                 mission.retry_at = now
                 return
             mission.step_done(now)                              # nobody here has ever driven to a table
-            mission.retry_at = now + self.policy.retry_wait_s
+            mission.retry_at = once_more
         self._send_goal()
 
     def _send_goal(self) -> None:
         mission = self.mission
         if mission.step == LEAVE:
             client, goal = self.leave, UndockRobot.Goal(max_undocking_time=LEAVE_S)
+        elif mission.step in ARM_STEPS:
+            client, goal = self.arms[mission.arm].clients[mission.step], self._arm_goal(mission)
         elif mission.step == APPROACH:
             x, y, height, arm = mission.table
-            client, goal = self.approach, DockRobot.Goal(use_dock_id=False, navigate_to_staging_pose=False, dock_type=arm)
+            client, goal = self.approach, DockRobot.Goal(use_dock_id=False, navigate_to_staging_pose=False,
+                                                         dock_type=TO_PUT_DOWN.format(arm) if mission.brings else arm)
             self._on_map(goal.dock_pose, x, y)
             goal.dock_pose.pose.position.z = height         # in a shelf this says which board
         else:
@@ -360,6 +449,36 @@ class MissionManager(Node):
         self.goal_handle = None
         self.goal_future = client.send_goal_async(goal, feedback_callback=lambda f: self._on_feedback(epoch, f))
         self.goal_future.add_done_callback(lambda future: self._on_goal_response(epoch, future))
+
+    def _arm_goal(self, mission: Mission):
+        """TAKE: where the thing stands, on the map; the arm looks 5 cm around that. PUT: there if somebody has said how high that table is, or
+        the best free place in front of the arm."""
+
+        if mission.step == POSE:
+            return Haltung.Goal(haltung="fahren")
+        goal = Holen.Goal(gegenstand=mission.thing[0], form=mission.thing[1]) if mission.step == TAKE else Abstellen.Goal()
+        x, y, height, _ = mission.table
+        if height > 0.0 and not (mission.step == PUT and mission.anywhere):
+            goal.ort.header.frame_id = "map"
+            goal.ort.point.x, goal.ort.point.y, goal.ort.point.z = x, y, height
+        return goal
+
+    def _seen_at(self, place) -> Optional[tuple]:
+        """x, y, z on the map of what the arm has measured from here (base_footprint), before the robot drives away."""
+
+        if place.header.frame_id not in ("map", "base_footprint") or self.pose is None:
+            return None
+        x, y, yaw = self.pose
+        seen = place.point.x, place.point.y
+        if place.header.frame_id == "base_footprint":
+            c, s = math.cos(yaw), math.sin(yaw)
+            seen = x + c * seen[0] - s * seen[1], y + s * seen[0] + c * seen[1]
+        if math.dist(seen, (x, y)) > ARM_SEES_M:
+            # The arm's stand-in gave back a place on the map as one that it had measured from here. The robot then looked for the mug
+            # 3.6 m behind the edge of the table, and the order was over (whole software, simulation, 2026-12-30).
+            self.mission.note(time.monotonic(), "the arm cannot have seen the thing there: goes by the old place")
+            return None
+        return *seen, place.point.z
 
     def _on_goal_response(self, epoch: int, future) -> None:
         handle = future.result()
@@ -391,7 +510,7 @@ class MissionManager(Node):
 
         if self.goal_handle is None:
             return
-        if now - self.heard_at > SILENT_S:
+        if now - self.heard_at > (ARM_SILENT_S if self.mission.step in ARM_STEPS else SILENT_S):
             self._lost(now, "says nothing any more")
         elif now - max(self.heard_at, self.asked_at) > ASK_AGAIN_S:
             self._ask(now)
@@ -405,6 +524,8 @@ class MissionManager(Node):
         mission.note(now, f"the program for {mission.step} {why}")
         if mission.step == APPROACH:
             mission.start_over(now, TABLE_NOT_REACHED)
+        elif mission.step in ARM_STEPS:
+            mission.arm_silent(now, "asks the arm once more")
         else:
             mission.drive_failed(now, NOBODY[mission.step])
         self._publish(force=True)
@@ -412,6 +533,7 @@ class MissionManager(Node):
     def _on_feedback(self, epoch: int, feedback) -> None:
         if epoch == self.goal_epoch and self.mission is not None and self.mission.running:
             self.heard_at = time.monotonic()
+            self.mission.arm_says = getattr(feedback.feedback, "text", "")              # only an arm says something
             distance = getattr(feedback.feedback, "distance_remaining", math.nan)       # the table actions have none
             if math.isfinite(distance) and distance > 0.0:              # 0: Nav2 has no path yet
                 self.mission.distance_remaining_m = float(distance)
@@ -429,6 +551,12 @@ class MissionManager(Node):
         if status == GoalStatus.STATUS_UNKNOWN:
             self._lost(now, "does not know the goal any more")
             return
+        if self.mission.step in ARM_STEPS and status != GoalStatus.STATUS_CANCELED:
+            said = result.result.ergebnis
+            self.mission.arm_done(now, status == GoalStatus.STATUS_SUCCEEDED and said.gelungen, said.grund, said.text, said.weiter, said.fahren,
+                                  self._seen_at(said.ort))
+            self._publish(force=True)
+            return
         code = getattr(getattr(result, "result", None), "error_code", 0)
         ahead = code in AHEAD or code == NO_PROGRESS and (self.in_the_way or now - self.in_the_way_at < SAME_FAULT_S)
         if self.mission.step == DRIVE and status != GoalStatus.STATUS_CANCELED:
@@ -439,7 +567,7 @@ class MissionManager(Node):
             self.mission.cancel(now, "navigation_canceled")
         elif self.mission.step == APPROACH:                     # it has tried three times by itself
             self.mission.note(now, getattr(result.result, "error_msg", ""))
-            passes = code == TABLE_BROKE_OFF or code not in TABLE_NEVER_AGAIN and self.mission.in_a_gap(now)
+            passes = code in TABLE_PASSES or code not in TABLE_NEVER_AGAIN and self.mission.in_a_gap(now)
             (self.mission.start_over if passes else self.mission.fail)(now, TABLE_RESULTS.get(code, TABLE_NOT_REACHED))
         elif self.mission.step == LEAVE:
             self.mission.drive_failed(now, TABLE_LEAVE_FAILED)
@@ -487,8 +615,8 @@ class MissionManager(Node):
             elif not self._drive_missing() and mission.localization(
                     self._position_trusted(), now, self._fresh(self.steers_by_edge_at, 1.0)):
                 self._cancel("localization_lost", failed=True)
-            elif mission.protection("the drive" if self._drive_missing() else self.missing, now):
-                self._cancel("drive_lost" if self._drive_missing() else "protection_lost", failed=True)
+            elif mission.protection("the drive" if self._drive_missing() else self.missing or self._arm_missing() or "", now):
+                self._cancel("drive_lost" if self._drive_missing() else "protection_lost" if self.missing else "arms_lost", failed=True)
             elif mission.goal_due(now):
                 self._next_goal(now)
             else:
@@ -509,8 +637,10 @@ class MissionManager(Node):
             return ASKEW_HINT if self.mission.askew else None
         if self.mission.state == STATE_CANCELED:
             return STOPPED_HINTS.get(self.mission.result)
-        if not running and self.mission.result in ("protection_lost", "drive_lost"):
-            return MISSED_TOO_LONG_HINT if self.mission.result == "protection_lost" else DRIVE_TOO_LONG_HINT
+        if not running and self.mission.result in FAILED_HINTS:
+            return FAILED_HINTS[self.mission.result]
+        if not running and self.mission.result.startswith("arm_") or running and self.mission.step in ARM_STEPS and self.mission.arm_says:
+            return self.mission.arm_says or None
         if not running and self.mission.result == "goal_rejected":
             return REJECTED_HINT
         if running and self._drive_missing():
@@ -519,6 +649,8 @@ class MissionManager(Node):
             return PMU_HINT if PMU_NOT_ENABLED in self.gate_reasons else DRIVE_HINT
         if running and self.missing:
             return MISSING_INPUT_HINT
+        if running and (arm := self._arm_missing()):
+            return ARM_HINTS[arm]
         if self.person_needed:
             return PERSON_HINT
         if running and (DOOR_PATH_SILENT in self.gate_reasons
@@ -545,7 +677,7 @@ class MissionManager(Node):
             message = {
                 "idle": "Kein Auftrag.",
                 "running": "Auftrag läuft.",
-                "succeeded": "Ziel erreicht.",
+                "succeeded": "Abgestellt." if mission["result"] == "brought" else "Ziel erreicht.",
                 "failed": "Auftrag nicht erfüllt.",
                 "canceled": "Auftrag abgebrochen.",
             }[mission["state"]]

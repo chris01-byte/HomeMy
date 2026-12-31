@@ -1,6 +1,6 @@
 # homemy_mission
 
-Auftragssteuerung von HomeMy. Version 1 kennt zwei Aufträge: **zu einem Raum fahren** und **an einen Tisch fahren**. Dazu kommt **Abbrechen**. Die Schnittstelle zur App steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md), Abschnitt Missions.
+Auftragssteuerung von HomeMy. Version 1 kennt drei Aufträge: **zu einem Raum fahren**, **an einen Tisch fahren** und **etwas von einem Tisch zum anderen bringen**. Dazu kommt **Abbrechen**. Die Schnittstelle zur App steht in [`contracts/api/app-bridge.md`](../../contracts/api/app-bridge.md), Abschnitt Missions.
 
 **Stand:** in der Simulation getestet. Am Roboter nie gelaufen.
 
@@ -11,6 +11,16 @@ Auftragssteuerung von HomeMy. Version 1 kennt zwei Aufträge: **zu einem Raum fa
 3. Er löst das Fahrziel des Raums auf. Der Code dafür ist aus Amadeus übernommen (`semantic_room_goal.py`, Commit `05439c7`), samt Tests.
 4. Er schickt das Ziel an Nav2 (`navigate_to_pose`) mit dem Verhaltensbaum ohne Recovery aus `homemy_navigation`.
 5. Er meldet `/homemy/mission/drive_active`. Nur damit öffnet die Bewegungsfreigabe die Navigation.
+
+## Holen und bringen
+
+`bring` reiht aneinander: weg vom Tisch, fahren, an den ersten Tisch, **greifen**, gerade zurück, Arm in die Fahrhaltung, zum zweiten Tisch fahren, heranfahren, **abstellen**, gerade zurück. Greifen, Abstellen und die Haltung macht der Arm (`arm/holen`, `arm/abstellen`, `arm/haltung`, [Vertrag im Arm-Repo](https://github.com/chris01-byte/roboterarm-robstride), `contracts/auftrag.md`). Ohne das Paket `roboterarm_interfaces` lehnt der Knoten `bring` ab, alles andere geht wie immer.
+
+- **Der Roboter fährt nur, wie der Arm es erlaubt.** Hält er gerade etwas über der Fläche, geht es nur gerade zurück. Überallhin fährt HomeMY erst, wenn der Arm die Fahrhaltung gemeldet hat.
+- **Was der Arm verlangt, geschieht:** dasselbe noch einmal, oder wegfahren und neu heran, dorthin, wo er den Gegenstand gesehen hat. Beides höchstens zweimal je Tisch. Danach endet der Auftrag, und die App zeigt den Satz des Arms.
+- **Ist auf dem zweiten Tisch kein Platz,** behält er den Gegenstand in der Hand.
+- **Stürzt das Programm des Arms ab,** fragt HomeMY es nach dem Neustart noch einmal. Hält der Arm den Gegenstand dann schon, geht es gleich weiter.
+- **Bricht jemand ab, während der Arm über dem Tisch steht,** nimmt ihn der nächste Auftrag zuerst in die Fahrhaltung, auch wenn es nur in einen Raum gehen soll.
 
 ## Am Tisch
 

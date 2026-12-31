@@ -99,7 +99,8 @@ Von Hand, mit laufendem Treiber und Filter, also `ros2 launch homemy_l2 l2.launc
 
 | Messung | So geht es | Soll |
 | --- | --- | --- |
-| Gegenstand im Greifer, erst wenn die Arme montiert sind (dann ohne `arms:=false`) | Flasche, Tasse und Dose in „Tragen“ und „Tragen am Tisch“, danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
+| Gegenstand im Greifer, erst wenn die Arme montiert sind (dann ohne `arms:=false`) | Flasche, Tasse und Dose in „Tragen“, „Tragen am Tisch“ und in der Haltung zum Fahren, eine Flasche auch schräg von oben gegriffen. Danach den Greifer leer melden | gehalten: kein Hindernis; leer gemeldet: Hindernis |
+| Punkte in der Luft neben der Hand, auch erst mit montierten Armen | Tasse in der Haltung zum Fahren, die Hand 5 bis 10 cm neben einem offenen Türblatt, in RViz `/l2/obstacles_near` ansehen und aufschreiben, wie weit von der Hand entfernt Punkte in der Luft stehen | An einer engen Tür zählen sie nicht ([warum](../../src/homemy_l2/PROTECTION.md#with-full-hands)). Hält HomeMY dort später doch grundlos an, `beside_arms` von 0.02 auf 0.03 |
 | Anlaufzeit | `pruefen` starten, dann den kalten L2 einschalten, dreimal | aufschreiben, für den Start des Roboters |
 | Alter der Daten | `ros2 topic delay /l2/obstacles_near`, nach einigen Sekunden steht da „average delay“, Ende mit Strg+C | unter 0,2 s |
 | Rechenlast | `top` mit allen Knoten | aufschreiben, PC im Budget von 65 W |
@@ -143,7 +144,7 @@ Zwei Dinge prüft das Programm noch nicht:
 
 Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abgeschottet werden. Du hast das im Dezember 2026 erst einmal vertagt.
 
-Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartiermodus ist an.
+Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und in der App ist „Von Hand fahren“ an. Den Kartiermodus nicht: Er beginnt jedes Mal eine neue Karte.
 
 1. **Bremse messen.** 3 m sind frei. Du fährst geradeaus und lässt los, fünfmal. Das Programm hört nur zu:
 
@@ -167,6 +168,7 @@ Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartier
    | 0,12 m/s wie im Alltag | einmal | der Tempobegrenzer hält schon vorher sanft an |
 
    - Vorwärts bremst der Schutz. **Rückwärts und beim Drehen schützt nichts,** wie sonst auch von Hand.
+   - Solange diese Prüfung läuft, nur den Controller benutzen. Das Steuerkreuz in der iPhone-App fährt immer ohne Schutz, auch hier. Das ist so gewollt: Wer von Hand fährt, passt selbst auf ([Entscheidung](../../docs/decisions/2026-12-23-no-collision-protection-by-hand.md), von dir am 29.12.2026 bestätigt).
    - **Für die Person am Not-Halt:** Stürzt das normale Controller-Programm genau dann ab, wenn du drückst, bremst der Schutz bei dieser einen Fahrt nicht. Dann helfen nur Loslassen oder der Not-Halt.
    - Nach einem harten Halt öffnet erst dein nächster Druck aufs Steuerkreuz wieder.
    - Strg+C, „s“, `--nur Stuhl` und `--neu` wie in D3.
@@ -180,7 +182,7 @@ Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und der Kartier
 
 Fahren Aufträge später schneller, gehören dieselben Prüfungen mit dem neuen Tempo dazu.
 
-**Mit montierten Armen:** In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
+**Mit montierten Armen:** Neben Möbeln dreht er sich langsam weiter, bis 4 cm übrig sind, um eine tragende Hand 5 cm (deine Entscheidung vom 30.12.2026). Das letzte Stück dreht er mit 3° je Sekunde. Bei den ersten beaufsichtigten Aufträgen dort nachmessen, wo er neben etwas stehen bleibt: mindestens 3,5 cm. Ruckelt er so langsam oder dreht gar nicht, melden, dann wird das kleinste Tempo erhöht (`SLOWEST_TURN` in `governor.py`). In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
 
 ## D5: Abnahme
 
@@ -192,7 +194,7 @@ Aufschreiben und als Entscheidung ins Repo: erlaubtes Höchsttempo, bekannte Lü
 
 Vorschlag vom 26.12.2026, das Regal kam am 27.12. dazu, vorher zu besprechen. **Nur mit deiner ausdrücklichen Freigabe, und du stehst mit dem Not-Halt daneben.** Voraussetzung ist D5. Beide Arme hängen und bewegen sich nicht. Am Tisch bleiben vor dem L2-Gehäuse nur 5 cm, deshalb Schaumstoff an die Kante, oben bündig mit ihr. Seine Vorderseite ist dann die Kante, für den L2 und für das Maßband.
 
-Das Startprofil läuft mit `use_l2:=true`, der Kartiermodus ist aus, Karte und mindestens ein Raum mit Fahrziel sind gespeichert. Durch alles führt ein Programm:
+Das Startprofil läuft mit `use_l2:=true`, Karte und mindestens ein Raum mit Fahrziel sind gespeichert. Durch alles führt ein Programm:
 
 ```bash
 python3 -m homemy_l2 fahrt tisch                    # was noch fehlt, der Reihe nach
@@ -200,9 +202,9 @@ python3 -m homemy_l2 fahrt tisch --nur attrappe     # nur diese Reihe
 python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was noch fehlt
 ```
 
-1. **Hinstellen.** Es sagt, was gebraucht wird. Die Attrappe stellst du vor HomeMY. Vor alles andere fährt er selbst: Leg in der App ein Fahrziel an, am besten 1 m vom Sockel bis zur Kante, mindestens 65 cm, mit Blick zu ihr. **Nicht schieben:** Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht. Dann tippst du ein, wie viele cm es vom Sockel bis unter die Kante sind, und siehst nach, ob die Stelle für den Arm auf der Fläche liegt: 31 cm links von seiner Mitte, mit `--arm rechts` rechts davon. Nach der ersten Anfahrt kennt er die Kante selbst.
+1. **Hinstellen.** Es sagt, was gebraucht wird. Die Attrappe stellst du vor HomeMY. Vor alles andere fährt er selbst: Leg in der App ein Fahrziel an, am besten 1 m vom Sockel bis zur Kante, mindestens 65 cm, mit Blick zu ihr. Oder schalte dort „Von Hand fahren“ ein, fahr ihn mit dem Controller hin und schalte es wieder aus; von Hand schützt ihn nichts vor Zusammenstößen. **Nicht schieben:** Die Getriebe halten die Räder auch ohne Strom fest, und er kippt leicht. Dann tippst du ein, wie viele cm es vom Sockel bis unter die Kante sind, und siehst nach, ob die Stelle für den Arm auf der Fläche liegt: 31 cm links von seiner Mitte, mit `--arm rechts` rechts davon. Nach der ersten Anfahrt kennt er die Kante selbst.
 2. **Freigeben.** Er fährt jedes Mal erst nach deinem „ja“, und nur eines, das du nach der Frage tippst, zählt. Enter hält ihn an, der Not-Halt sofort. Auch Strg+C, Strg+Z und ein geschlossenes Fenster beenden den Auftrag. Das Programm gibt nur dieselben Aufträge wie die App; Schutz und Bewegungsfreigabe entscheiden wie immer.
-3. **Nachmessen.** Kleb vorher zwei Marken auf die Vorderseite des Turms, 10 cm links und 10 cm rechts von seiner Mitte. Weiter außen ist sie rund. Am Ziel misst du von jeder Marke waagrecht bis zur Kante. Daraus werden Abstand und Schieflage, und was der L2 dazu meint, steht daneben. Dass die Vorderseite 14 cm vor den Schultern liegt, weiß das Programm aus dem Körpermodell (`hardware/arm-body-model/homemy.yaml`); am gebauten Roboter einmal nachmessen.
+3. **Nachmessen.** Kleb vorher zwei Marken auf die Vorderseite des Turms, 10 cm links und 10 cm rechts von seiner Mitte. Weiter außen ist sie rund. Am Ziel misst du von jeder Marke waagrecht bis zur Kante. Daraus werden Abstand und Schieflage, und was der L2 dazu meint, steht daneben. Dass die Vorderseite 14 cm vor den Schultern liegt, weiß das Programm aus dem Körpermodell (`hardware/arm-body-model/homemy.yaml`); am gebauten Roboter einmal nachmessen. **Am runden Tisch** hältst du stattdessen eine gerade Latte waagrecht vorn an die Platte: Sie berührt den Tisch und ist von beiden Marken gleich weit weg. Dann misst du einmal bis zur Latte.
 4. **Zurück.** Nach dem nächsten „ja“ fährt er gerade zurück und noch einmal hin. Ein Klebestreifen neben dem Rad zeigt dir, ob er wirklich gerade fuhr.
 
 | Reihe | Was geschieht |
@@ -217,6 +219,7 @@ python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was no
 | Küchenzeile, leer und wie im Alltag, je 5-mal | dafür muss das Paket des Arms installiert sein. Steht beim Start „no roboterarm_planning here“ im Protokoll, fehlt es, und er lehnt die Zeile ab |
 | Regal, zwei Böden, je 5-mal | ohne Türen, zwischen 55 und 92 cm hoch. Du misst jeden Boden vorher auf den Zentimeter |
 | Schrank, 5-mal | eine Tür neben dem Roboter offen, die andere zu, und jedes Mal von selbst weiter in ein anderes Zimmer. Die Karte kennt den Schrank nur geschlossen, die Ortung muss das aushalten ([Entscheidung](../../docs/decisions/2026-12-27-position-at-an-open-cupboard.md)). HomeMY vorher einschalten, nicht erst dort: Einen Meter vor dem offenen Schrank eingeschaltet fand er in der Simulation seinen Platz auf der Karte nicht |
+| Runder Tisch, 5-mal, nur wenn es einen gibt | 60 bis 150 cm breit, dazu eine gerade Latte. HomeMY steht so davor, dass die Tischmitte etwa 31 cm links von seiner Mitte liegt, mit `--arm rechts` rechts davon. Wer keinen hat, tippt „s“, im Bericht fehlt dann nichts |
 
 | Abnahme | Soll | In der Simulation (28.12.2026) |
 | --- | --- | --- |
@@ -233,6 +236,13 @@ python3 -m homemy_l2 fahrt bericht                  # alle Ergebnisse und was no
 | `python3 -m homemy_l2 fahrt bericht` | „Alle Anfahrten dieses Programms sind bestanden.“ **Diese Tabelle gehört ins Repo**, sie enthält nur Maße, keine Orte | |
 
 Wer genauer zusehen will: `ros2 topic echo --full-length /table_approach/state std_msgs/msg/String` sagt, was er gerade tut, `/l2/table_space` und `/l2/table_space/state`, wie viel Platz er neben sich sieht.
+
+## Bewusst offen
+
+Seit dem 31.12.2026 bleibt die Software des L2, wie sie ist, bis der echte Sensor gemessen ist ([Entscheidung](../../docs/decisions/2026-12-31-l2-frozen-until-the-sensor.md)). Zwei Kleinigkeiten sind deshalb offen. Sieh sie dir bei den ersten beaufsichtigten Aufträgen an und melde sie nur, wenn sie stören:
+
+- **Lehnen, die über die Stuhlbeine hinausragen:** Fährt HomeMY zwischen Möbeln eng an so einem Stuhl vorbei, miss nach, wie viel Luft zwischen Lehne und Ellbogen bleibt (knapp 1 m hoch). Unter 2 cm: melden.
+- **Schief am Tisch:** Steht HomeMY nicht ganz gerade vor der Kante, kann der Platz, den er neben sich meldet, um bis zu 4 cm falsch sein.
 
 ## Pflege und Rückweg
 

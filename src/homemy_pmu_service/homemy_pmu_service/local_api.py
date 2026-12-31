@@ -5,6 +5,7 @@ service account and its group can open; there is no further login. Requests:
 
   {"op": "lifecycle", "state": "READY", "flags": ["MOTION_IDLE", "ARMS_PARKED"]}   at least every 0.2 s
   {"op": "arms_free", "free": true}    from the arms at least every 0.5 s (contracts/hardware/pmu-arms-hold.md)
+  {"op": "motors_had_no_power"}        only with the dummy: the drive has noticed the emergency-stop switch
   {"op": "command", "id": 7, "command": "MOTION_STOP_NOW", "source": "ros"}      -> {"op": "reply", "id": 7, ...}
   {"op": "subscribe"}                                    -> {"op": "status", ...} every 0.2 s and when hold or drive_power changes, {"op": "event", ...}
   {"op": "shutdown_takeover"}       the robot software handles the PMU shutdown request itself; repeat every 2 s
@@ -129,6 +130,8 @@ class Handler(socketserver.StreamRequestHandler):
                     elif op == "arms_free":
                         b.claim_reporter(self)
                         b.api_arms_free(msg["free"])
+                    elif op == "motors_had_no_power":
+                        b.api_motors_had_no_power()
                     elif op == "command":
                         name = str(msg["command"])
                         if name not in API_COMMANDS:

@@ -11,6 +11,8 @@ import numpy as np
 
 FRONT, REAR = 0.200, -0.204     # m, docs/knowledge/robot-geometry.md
 SIDE = 0.31                     # m, with both arms hanging
+HANDS = 0.305, 0.165            # m, so far ahead, and from there on outward, reaches a hand that carries something, bent forward from a hanging
+                                # arm (docs/decisions/2026-12-29-carrying-pose.md). It is no wider than the arm
 AXLE = 0.0906                   # m, the robot turns around the middle of its wheel axle, ahead of the centre (CAD)
 SWING = 0.344                   # m from there to the rear corners of the base, the outermost part of a turn (CAD)
 
@@ -53,7 +55,7 @@ def left_over(speed, reaction, way=None):
 
 
 def stopping_angle(rate, age=DATA_AGE):
-    return abs(rate) * (age + MONITOR + DRIVE) + rate ** 2 / (2 * TURN_BRAKING) + math.radians(8)
+    return abs(rate) * (age + MONITOR + DRIVE) + rate ** 2 / (2 * TURN_BRAKING)
 
 
 def body_distance(points):

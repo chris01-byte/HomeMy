@@ -203,6 +203,20 @@ def test_where_no_way_begins_door_path_is_asked_for_one_from_further_back(robot)
         robot.finds, robot.behind = 9, None
 
 
+def test_a_path_that_only_led_out_of_a_narrow_place_does_not_hold_any_more_at_its_end(robot):
+    """The robot stood at its end for 41 s, up to three times in a row: it had arrived there each time (round 8 of the counter-check, 2026-12-30)."""
+
+    robot.words, robot.finds, began = ["keep", "over"], 1, time.monotonic()
+    try:
+        assert robot.navigate(("succeeded", 0.1, 0.0)) == (GoalStatus.STATUS_ABORTED, ComputePathToPose.Result.NO_VALID_PATH, 2)
+        assert time.monotonic() - began < 8.0                               # nobody finds a way: then the drive has failed, and that at once
+        robot.words, robot.finds = ["keep", "over"], 9
+        assert robot.navigate(("succeeded", 0.1, 0.0), ("succeeded", 0.1, 0.0), ("succeeded", GOAL - 0.12, 0.1)) == (GoalStatus.STATUS_SUCCEEDED, 0, 3)
+        assert robot.driven == 2
+    finally:
+        robot.words, robot.finds = [], 9
+
+
 def test_a_question_to_door_path_that_is_never_answered_is_asked_again(robot):
     """It crashed while it worked on an answer. The tree waited for that without an end, and the robot followed its old path, past the goal,
     until the L2 stopped it (whole software, 2026-12-26)."""

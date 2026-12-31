@@ -1,6 +1,6 @@
 # Table approach
 
-Source: simulation in `chris01-byte/roboterarm-robstride` and in `tools/lidar_study/`, with the lift at the top. "Table" stands for every surface with a straight edge, also a worktop, a chest, or a board in a shelf.
+Source: simulation in `chris01-byte/roboterarm-robstride` and in `tools/lidar_study/`, with the lift at the top. "Table" stands for every surface with a straight edge, also a worktop, a chest, or a board in a shelf, and for [round tables](#at-a-round-table).
 
 ## Where the robot must stand
 
@@ -32,6 +32,8 @@ At a table of 0.75 m:
 
 The base and the lower bell may pass under the table top. The tower decides the distance.
 
+**To put something down** it is always 0.42 m, at surfaces from 0.60 to 0.92 m, and 0.39 to 0.44 m will do (arm repository, `standplatz.abstellen`, 2026-12-29). What the arm carries from room to room stands ahead of the robot, its front 0.30 m from the robot's middle, and the arm has to lift it in front of the edge. From there it puts it down 5 to 14 cm behind the edge of a table of 0.75 m, from 20 cm outward to 10 cm inward of its shoulder. It needs 40 cm of room outward of the shoulder, more than for a grasp, because it has to look past what it holds, but only 10 cm behind it; 35 cm will do if the L2 has seen 30 cm behind the shoulder (arm repository, `contracts/auftrag.md`, 2026-12-30). So the robot moves away from a wall or an open door for that already when 42 cm beside the shoulder are not free, by 15 cm at most.
+
 ## Measuring the edge
 
 The OAK alone cannot measure it at the standing position (see [sensors.md](sensors.md)). The Unitree L2 sees the edge on the whole way in:
@@ -56,15 +58,34 @@ The program `table_approach` in `src/homemy_l2` steers by the measured edge, thr
 
 | Rule | Why |
 | --- | --- |
-| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come within 3 cm of the table top: the protection holds the robot at 0.33 m. |
+| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come too close to the table top and to what stands there: the protection holds the robot at 0.33 to 0.41 m. |
 | Square at 0.72 m, and no turn after that. | The robot goes back exactly the way that it has come, and the arm may hold the object still over the surface until 0.68 m. When the robot turned square only at 0.50 m, by up to 24°, the object moved up to 17 cm aside on the way back, in 5 of 20 calculated approaches more than 12 cm. Now it is less than 1 cm (2026-12-26). The arm makes sure of a straight way back before it grasps. So if the robot is not square at 0.50 m, because the edge looked askew from afar, it goes back and comes again with the direction that it has measured close by; it never turns there. |
 | Back to at least 0.60 m before turning, better 0.68 m. | From 0.58 m on it can turn to both sides with an object in "carry". At 0.50 m, the 0.22 m of the arm's rule, only 16° to the other side. |
-| Surfaces with a straight edge, 0.55 to 0.92 m high. | Owner decision of 2026-12-26, before that up to 0.79 m. Higher the L2, 0.95 m above the floor, sees hardly anything of the top. Round tables are recognised and refused with a reason. |
+| Surfaces 0.55 to 0.92 m high. | Owner decision of 2026-12-26, before that up to 0.79 m. Higher the L2, 0.95 m above the floor, sees hardly anything of the top. |
 | Far away the front of a worktop is enough, at 0.50 m the top must be seen. | From 1 m the L2 looks along a top of 0.92 m at less than 2 degrees. But it sees how far up the front goes, and the edge of the worktop, some centimetres before the doors. |
 | Say no at the first stop if the object lies more than 9 cm beyond the reach. | The camera knows its place to about 5 cm. Before, the robot crept to the edge and only the arm noticed. |
 | Start at least 0.75 m before the edge if it is up to 20 cm off, 0.65 m if up to 10 cm. | Closer it has no room to get onto its line. |
 
 If something is in the way or the L2 is missing, it waits up to 60 s and goes on. A chair in front of the place, a wall or a wrong height ends it with a reason; choosing another place is the planner's task.
+
+**Before every order the robot leaves the table at which it stands.** If it knows none, it looks for one. In two homes of others it took what stood beside it for a table right ahead: a chest of nappy boxes 29 cm beside its middle, and the corner of a kitchen table. It measured how far away it was by an edge without end, and its own way back led along that. So it waited three times for a minute, the order failed, and the next one as well, for it remembered that edge (2026-12-29). Now an edge has to come within 25 cm of its middle, it looks again when it gets no further away, and it only remembers tables to which it has driven itself.
+
+## At a round table
+
+Owner decision of 2026-12-29; until then round tables were refused. The arm does not need a straight edge, only a straight line behind which the whole table lies (arm session: 120 of 120 grasps at 40 calculated arrivals, tables 80, 100 and 120 cm wide). So the edge of a round table is the line that touches it square in front of the robot, and everything else stays as at any table.
+
+| Question | Answer |
+| --- | --- |
+| Is it round? | The circle that holds most of the 5 cm strips against the straight line that does. At round tables the circle holds 1.4 to 3.3 times as many, at straight ones 1.3 times at most. The robot decides while it stands, with six clouds together, and changes its mind on the way only if 24 of 26 clouds say so. |
+| How exactly is the line known? | At the standing position, six clouds together: 0.2 cm too far away on average, 0.9 cm at most, even if the nearest point lies 0.65 m beside the robot. That point itself is known to 5 cm sideways, the radius comes out 1 to 3 cm too small. Neither matters to the line. |
+| From which side? | From where the robot stands already: it turns and goes straight on. Every direction has such a line, so it need not go sideways, and beside its place chairs may stand. |
+| And if the arm does not reach the object from there? | Then it goes around the table, no further than needed. If it is too close to get around, it goes back first. |
+| And if the arm cannot see where its hand has to pass? | The same. On its outer side the edge may go back less than on its inner side, for the hand comes from inside: the middle of the table lies at most 25 degrees outward of the object and 40 degrees inward (arm session: beyond 30 degrees outward only 18 of 29 grasps worked). |
+| And if the grasp still fails? | The same order again brings it to where the middle of the table lies behind the object. There 119 of 120 grasps worked. |
+| And if a chair stands there? | It looks for another direction, up to 48 degrees further to both sides, 0.7 s for each. After 10 s it says that something stands in front of the edge. |
+| Why do chairs not confuse it? | The back of a chair is as high as the table, and the table shows behind it. Two of them beside the place looked like a straight edge. But they rise above the table right at their front, and an edge does not. And a table that was once seen round is followed: what little shows of it between chairs has to fit the circle that is known. |
+
+What stands in the middle of a large round table stays out of reach, as at any table: at 0.75 m the arm reaches 26 cm behind the line. An oval table counts as round where its edge looks like a circle of up to 2.5 m.
 
 ## In front of a shelf or cupboard
 

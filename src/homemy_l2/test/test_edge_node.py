@@ -23,7 +23,7 @@ from homemy_l2.edge_node import SURFACE, SURFACE_QOS, TableEdge
 from homemy_l2.filter_node import cloud_message, seconds
 from homemy_l2.obstacles import ObstacleFilter
 from homemy_l2.robot_model import RobotModel, load_body
-from homemy_l2.scene import Boxes, Pose, room, shelf, table
+from homemy_l2.scene import Boxes, Pose, room, round_table, shelf, table
 from homemy_l2.sim import SimulatedL2
 from homemy_l2.stream import Stream
 
@@ -146,6 +146,41 @@ def test_measures_the_board_to_which_the_robot_has_driven(approach):
         assert len(found) > 4
         heights = [msg.pose.pose.position.z for msg in found]
         assert heights == pytest.approx([seen] * len(found), abs=0.004) if seen else min(abs(h - z) for h in heights for z in (0.60, 0.888)) < 0.004
+
+
+def test_tells_the_arm_a_board_beside_the_robot_where_it_is_known_best(approach):
+    """In the middle of what is seen of it, not on the robot's centre line, for there it is known to 2 cm only. And no other edge: told that
+    this one lies 10 degrees askew, it says nothing."""
+    a, found, states = approach(boxes=shelf(0.42, 0.70, right=0.20, left=0.62), speed=0.0), [], []
+    told = a.node.create_publisher(PoseStamped, SURFACE, SURFACE_QOS)
+    a.node.create_subscription(PoseWithCovarianceStamped, "l2/table_edge", found.append, 10)
+    a.node.create_subscription(String, "l2/table_edge/state", lambda m: states.append(m.data), 10)
+    for askew in (0.0, math.radians(10)):
+        msg = PoseStamped()
+        msg.header.frame_id, msg.pose.position.x, msg.pose.position.y, msg.pose.position.z = "odom", 0.42, 0.31, 0.70
+        msg.pose.orientation.z, msg.pose.orientation.w = math.sin(askew / 2), math.cos(askew / 2)
+        told.publish(msg)
+        a.run(time.time() - a.start + 1.2)
+        found.clear()
+        a.run(time.time() - a.start + 1.0)
+        assert len(found) > 4 if not askew else not found and states[-1] == "another edge than the one to which it has driven"
+        for msg in found:
+            place, covariance = msg.pose.pose.position, np.reshape(msg.pose.covariance, (6, 6))
+            assert (place.x, place.z) == (pytest.approx(0.42, abs=0.012), pytest.approx(0.70, abs=0.004)) and 0.25 < place.y < 0.57
+            assert 0.004 <= math.sqrt(covariance[0, 0]) < 0.007 and 2 * math.sqrt(covariance[0, 0]) + 0.7 * math.sqrt(covariance[5, 5]) < 0.030
+
+
+def test_tells_the_arm_where_a_round_table_is_nearest(approach):
+    """Square to the robot, and no point of the table lies in front of that line (agreed with the arm session, 2026-12-29)."""
+    a, found = approach(boxes=round_table(0.28, 0.4, aside=-0.31), speed=0.0), []
+    a.node.create_subscription(PoseWithCovarianceStamped, "l2/table_edge", found.append, 10)
+    a.run(3.0)
+    assert len(found) > 8
+    for msg in found:
+        place, turned, covariance = msg.pose.pose.position, msg.pose.pose.orientation, np.reshape(msg.pose.covariance, (6, 6))
+        assert (place.x, place.y, place.z) == (pytest.approx(0.28, abs=0.008), pytest.approx(-0.31, abs=0.02), pytest.approx(0.75, abs=0.004))
+        assert (turned.z, turned.w) == (0.0, 1.0)
+        assert 0.004 <= math.sqrt(covariance[0, 0]) < 0.01 and covariance[5, 5] > 0
 
 
 def test_says_when_the_oldest_of_its_clouds_was_measured(approach):

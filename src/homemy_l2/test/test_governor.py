@@ -85,6 +85,16 @@ def test_stops_gently_before_something_behind_it():
         assert g.limit(-0.05, 0.0, 10.1)[0] == pytest.approx(-min(speed, 0.05))     # it creeps out of a door
 
 
+def test_looks_behind_itself_along_the_curve_on_which_it_goes_back():
+    """The handle of a pram, 5 cm behind an arm, held it for good, though it was steered past it (home w2_4, 2026-12-30)."""
+    g = governor()
+    g.on_arms(10.0, *FREE, 0.05)
+    g.on_obstacles(10.0, np.array([[-0.11, 0.335, 0.95]] * 2))
+    assert g.limit(-0.05, 0.0, 10.1) == (0.0, 0.0) and g.held == "back, 0.05 m free"
+    assert g.limit(-0.05, -0.05, 10.1) == (0.0, 0.0)
+    assert g.limit(-0.05, 0.1, 10.1) == (-0.05, 0.1) and not g.held
+
+
 def test_a_door_handle_holds_it_in_front_of_an_arm_not_in_front_of_the_base():
     """The slowest zone is as wide as the arms only 5 cm ahead of them."""
     for ahead_of_the_centre, speed in ((0.35, CREEP), (0.20, CREEP), (0.17, 0.0), (0.0, 0.0), (-0.10, 0.5)):
@@ -112,10 +122,25 @@ def test_stops_gently_without_present_data():
     assert g.limit(0.3, 0.0, 11.1) == (0.0, 0.0)                    # the arms are old
 
 
+@pytest.mark.parametrize("command, held", [
+    ((0.1, 0.0), "ahead, 0.05 m free"), ((-0.05, 0.0), "back, 0.04 m free"), ((0.0, 0.2), "turn left, 1 degrees free"), ((0.0, -0.2), ""),
+    ((0.05, 0.002), ""), ((0.0, 0.0), "")])
+def test_says_what_it_does_not_let_through(command, held):
+    """It held the robot in front of a door for 18 s, and nobody knew who did (home w1_4, whole software, 2026-12-30)."""
+    g = governor(arms=(0.05, math.radians(1), 1.3, math.inf, math.inf, 0.04))
+    g.limit(*command, 10.1)
+    assert g.held == held
+    g.on_arms(10.2, *FREE, 0.8)
+    g.on_obstacles(10.2, np.empty((0, 3)))
+    assert g.limit(*command, 10.3) == pytest.approx(command) and g.held == ""
+    g.limit(0.1, 0.0, 12.0)
+    assert g.held == "old data"
+
+
 @pytest.mark.parametrize("command, passes", [
     ((0.05, -0.003), (0.05, 0.0)), ((0.05, -0.05), (0.0, 0.0)), ((0.0, -0.003), (0.0, 0.0)), ((0.05, 0.003), (0.05, 0.003)),
     ((-0.05, -0.02), (-0.05, -0.02)), ((-0.05, -0.2), (-0.05, -0.2))])      # backwards the latch and the motion gate decide
 def test_where_it_must_not_turn_a_slight_curve_becomes_a_straight_line(command, passes):
-    """Something is 8 degrees beside the right arm. The way ahead and behind is free."""
-    g = governor(arms=(0.8, 1.3, math.radians(8), math.inf, math.inf, 2.0))
+    """The right arm must not turn any further. The way ahead and behind is free."""
+    g = governor(arms=(0.8, 1.3, math.radians(0.5), math.inf, math.inf, 2.0))
     assert g.limit(*command, 10.1) == pytest.approx(passes)

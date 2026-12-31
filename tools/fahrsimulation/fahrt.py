@@ -25,6 +25,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src" / "homemy_bringup" / "test"), str(Path(__file__).resolve().parent)]
+from ament_index_python.packages import PackageNotFoundError, get_package_prefix  # noqa: E402
 from e2e_support import free_udp_ports, launched, set_parameter  # noqa: E402
 from geometry_msgs.msg import PoseWithCovarianceStamped  # noqa: E402
 from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue  # noqa: E402
@@ -35,6 +36,7 @@ from rclpy.time import Time  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
+from homemy_simulation.carried import ARM_OF, parse  # noqa: E402
 from homemy_simulation.home import Home  # noqa: E402
 
 from rekorder import LATCHED, Rekorder, drehen  # noqa: E402
@@ -53,6 +55,7 @@ ZU_SPAET = "timestamps differ on"       # so meldet der Kollisionswächter Daten
 # Öfter als das, und der Auftrag gelang nicht: Schuld war der Rechner. Auf GitHub stand der Roboter so mit 241 alten Meldungen drei
 # Minuten in einer Tür, durch die er am selben Tag ohne eine einzige fuhr (25.12.2026). Eigener Rückgabewert, wie EX_TEMPFAIL.
 ZU_LANGSAM, RECHNER_ZU_LANGSAM = 100, 75
+ABSTAND = 11                    # Stelle des Abstands zum nächsten Ding in Rekorder.lagen
 # Auf dem Roboter hat die Software den Rechner für sich, hier teilt sie ihn mit der nachgebildeten Welt. Als der Prüfrechner
 # zeitweise nur halb so schnell war, kamen die Daten des L2 hundertmal je Fahrt zu spät (24.12.2026). Was nicht warten kann, geht vor:
 EILIG = ("sim_base", "sim_l2", "drivebase", "hwt601_imu", "yaw_rate", "ldlidar_stl_ros2_node", "scan_normalize", "scan_mask", "l2_driver",
@@ -160,7 +163,7 @@ class Fahrt:
         self.executor = EventsExecutor(context=stack["context"])
         self.executor.add_node(self.node)
         self.status, self.bediener, self.anlage, self.auftrag, self.nothalt, self.begegnungen = {}, None, None, 0, None, None
-        self.absturz = None
+        self.absturz, self.nichts_geht, self.gescheitert = None, 0, False
         self.senden = {k: self.node.create_publisher(String, t, 10) for k, t in BEFEHL.items()}
         self.gesagt = ""
         self.antworten = {}                 # je Kennung; die nächste Meldung kommt nach 0,1 s und darf sie nicht verdrängen
@@ -190,7 +193,7 @@ class Fahrt:
             self.executor.spin_once(timeout_sec=0.02)
             if wahr():
                 return
-        raise Gescheitert(f"nach {frist:.0f} s nicht erreicht: {was}")
+        raise Gescheitert(f"nach {frist:.0f} s nicht erreicht: {was() if callable(was) else was}")
 
     def befehl(self, wohin, frist=20.0, **inhalt):
         self.n += 1
@@ -630,13 +633,18 @@ def kartieren(f, args):
     f.befehl("karte", command="save", name="wohnung")          # diesen Namen erwartet die Ortung
     f.bis(lambda: f.status.get("ortung", {}).get("mode") == "navigation" and f.status["ortung"].get("ready"), 90, "Ortung auf der gespeicherten Karte")
     rek.ereignis("Karte gespeichert, der Roboter weiß, wo er steht.")
-    f.start_karte = f.start
+    # Die Karte ist in sich richtig, liegt aber als Ganzes ein bis vier Grad verdreht in der Wohnung: So genau weiß der Roboter nach der ersten
+    # Drehung, wohin er anfangs sah. Wer ihn einrichtet, tippt ein Ziel dort auf die Karte, wo er es sieht. Am Startpunkt angelegt, lagen Ziele bis
+    # 41 cm neben ihrem Platz, und neun Ankünfte zählten als „daneben“ (Gegenprobe, 29.12.2026).
+    f.start_karte = tuple(rek.kartenlage())
     f.bis(lambda: (f.status.get("raeume", {}).get("semantic_map") or {}).get("editable") is True, 20, "Räume bearbeitbar")
     stand = f.status["raeume"]["semantic_map"]["revision"]
     k = rek.karten[-1]
     links, unten = k["x"] + 0.05, k["y"] + 0.05
     rechts, oben = k["x"] + k["b"] * k["zelle"] - 0.05, k["y"] + k["h"] * k["zelle"] - 0.05
     for name, raum in f.welt["rooms"].items():
+        if raum.get("ohne_ziel"):                                       # dort war beim Einrichten niemand
+            continue
         x0, x1, y0, y1 = raum["box"]
         ecken = [f.zu_karte(x, y) for x, y in ((x0 + .05, y0 + .05), (x1 - .05, y0 + .05), (x1 - .05, y1 - .05), (x0 + .05, y1 - .05))]
         ecken = [(min(max(x, links), rechts), min(max(y, unten), oben)) for x, y in ecken]
@@ -644,7 +652,7 @@ def kartieren(f, args):
         mx, my = f.zu_karte(zx, zy)
         antwort = f.befehl("raeume", command="upsert_room", map_fingerprint=abdruck, base_revision=stand,
                            room={"id": name, "name": raum["titel"], "color": "#31A8FF", "polygon": [{"x": round(x, 3), "y": round(y, 3)} for x, y in ecken],
-                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": winkel(zw - f.start[2])}})
+                                 "navigation_goal": {"x": round(mx, 3), "y": round(my, 3), "yaw": winkel(zw - f.start_karte[2])}})
         stand = antwort["semantic_map"]["revision"]
     rek.ereignis(f"{len(f.welt['rooms'])} Räume eingetragen.")
     f.warte(3.0)
@@ -666,12 +674,13 @@ def verdrehen(f, grad):
     f.warte(1.0)
 
 
-def zu_ende(f, frist, wohin, dort):
-    """Wartet, bis der Auftrag erfüllt ist. False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet, er ist noch einmal zu
-    geben. None: Jemand hat ihn abgebrochen, der nächste folgt."""
+def zu_ende(f, frist, wohin, dort, dabei=lambda: None):
+    """Wartet, bis der Auftrag erfüllt ist, und ruft so lange dabei(). False: Ein Not-Halt oder ein Absturz dieser Prüfung hat ihn beendet,
+    er ist noch einmal zu geben. None: Jemand hat ihn abgebrochen, der nächste folgt."""
     beginn = time.monotonic()
     while f.status["mission"]["mission"]["state"] not in ("succeeded", "failed", "canceled"):
         f.warte(0.1)
+        dabei()
         if f.begegnungen is not None:
             f.begegnungen.schauen()
         if f.nothalt is not None:
@@ -700,32 +709,76 @@ def zu_ende(f, frist, wohin, dort):
     return True
 
 
-def an_tisch(f, args, name, frist):
-    """Mit Nav2 vor den Tisch und dann an seine Kante, die der L2 misst (contracts/ros/table-approach.md)."""
-    rek, tisch = f.rek, f.welt["tische"][name]
-    (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
-    rek.ereignis(f"Auftrag: Fahre an den {tisch['titel']}.")
-    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+def stelle_am(f, tisch, hoehe):
+    """Raum, Stelle auf dem Tisch und Fahrziel davor, wie der Auftragsverwalter sie nimmt. hoehe: der Fläche, None: soll er selbst messen."""
 
     def karte(x, y):
         return dict(zip("xy", (round(v, 3) for v in f.zu_karte(x, y))))
 
-    stelle = dict(karte(x, y), **({"z": tisch["hoehe"]} if "hoehe" in tisch else {}))       # im Regal sagt die Höhe, welches Fach
-    f.befehl("mission", command="go_to_table", room_id=tisch["raum"], table=stelle, arm=tisch["arm"],
-             start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
-    if not zu_ende(f, frist, tisch["titel"], (sx, sy)):
-        return an_tisch(f, args, name, frist)
-    z, (vor, quer) = rek.zustand, (math.cos(sw), math.sin(sw))              # die Mitte des Roboters, nicht seine Achse
+    sx, sy, sw = tisch["start"]
+    return dict(room_id=tisch["raum"], table=dict(karte(*tisch["stelle"]), **({"z": hoehe} if hoehe else {})),
+                start=dict(karte(sx, sy), yaw=winkel(sw - f.start_karte[2])))
+
+
+def steht_davor(f, tisch, nah, fern, daneben_hoechstens=0.17):
+    """cm vor der Kante und Grad schief. Wirft Gescheitert, wenn der Arm von dort nicht arbeiten kann."""
+    (x, y), (sx, sy, sw) = tisch["stelle"], tisch["start"]
+    z, (vor, quer) = f.rek.zustand, (math.cos(sw), math.sin(sw))            # die Mitte des Roboters, nicht seine Achse
     ab = (x - z["x"]) * vor + (y - z["y"]) * quer - tisch["kante"]
     daneben = (sx - z["x"]) * quer - (sy - z["y"]) * vor
     schief = math.degrees(math.remainder(z["yaw"] - sw, 2 * math.pi))
-    nah, fern = tisch.get("abstand", (0.25, 0.30))      # je nach Höhe und Tiefe der Stelle (contracts/ros/table-approach.md)
-    if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= 0.17):
+    if not (nah <= ab <= fern and abs(schief) <= 3.0 and abs(daneben) <= daneben_hoechstens):
         raise Gescheitert(f"steht {100 * ab:.1f} cm vor der Kante, {schief:+.1f}° schief, {100 * daneben:+.0f} cm neben der Linie: so kann der Arm nicht arbeiten")
-    rek.ereignis(f"Steht am {tisch['titel']}: {100 * ab:.1f} cm vor der Kante, {abs(schief):.1f}° schief, {rek.zustand['travel'] - weg0:.1f} m "
+    return ab, abs(schief)
+
+
+def an_tisch(f, args, name, frist):
+    """Mit Nav2 vor den Tisch und dann an seine Kante, die der L2 misst (contracts/ros/table-approach.md)."""
+    rek, tisch = f.rek, f.welt["tische"][name]
+    rek.ereignis(f"Auftrag: Fahre an den {tisch['titel']}.")
+    beginn, weg0 = time.monotonic(), rek.zustand["travel"]
+    f.befehl("mission", command="go_to_table", arm=tisch["arm"], **stelle_am(f, tisch, tisch.get("hoehe")))     # im Regal sagt die Höhe, welches Fach
+    if not zu_ende(f, frist, tisch["titel"], tisch["start"][:2]):
+        return an_tisch(f, args, name, frist)
+    ab, schief = steht_davor(f, tisch, *tisch.get("abstand", (0.25, 0.30)))     # je nach Höhe und Tiefe der Stelle (contracts/ros/table-approach.md)
+    rek.ereignis(f"Steht am {tisch['titel']}: {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief, {rek.zustand['travel'] - weg0:.1f} m "
                  f"in {time.monotonic() - beginn:.0f} s. Jetzt könnte der Arm arbeiten.")
     f.warte(6.0)
     return ab
+
+
+SCHRITTE = {"leaving_table": "Weg vom Tisch", "driving": "Fahren", "approaching_table": "An den Tisch", "taking": "Greifen", "putting_down": "Abstellen",
+            "arm_to_driving_pose": "Arm in die Fahrhaltung"}
+DINGE = {"mug": ("Tasse", "becher"), "can": ("Dose", "dose"), "bottle": ("Flasche", "dose"), "box": ("Schachtel", "schachtel")}     # Name, Form für den Arm
+
+
+def bringen(f, args, von_nach, frist):
+    """„kuechentisch>schreibtisch“: holt dort etwas und bringt es hierher. Den Arm spielt die Attrappe aus dem Arm-Repo (--arm-programm)."""
+    rek, tische = f.rek, [f.welt["tische"][name] for name in von_nach.split(">")]
+    seite, _, ding = args.arm_programm.partition(":")
+    name, form = DINGE.get(ding, DINGE["mug"])
+    rek.ereignis(f"Auftrag: Hole eine {name} vom {tische[0]['titel']} und stelle sie auf den {tische[1]['titel']}.")
+    beginn, weg0, war = time.monotonic(), rek.zustand["travel"], [""]
+    f.befehl("mission", command="bring", arm=ARM_OF[seite], object={"name": name, "form": form},
+             **{"from": stelle_am(f, tische[0], tische[0]["platte"]), "to": stelle_am(f, tische[1], None)})
+
+    def dabei():
+        auftrag = f.status["mission"]["mission"]
+        if (schritt := auftrag["phase"]) == war[0] or schritt not in SCHRITTE:
+            return
+        war[0] = schritt
+        dazu = ""
+        if schritt in ("taking", "putting_down"):
+            # Zum Abstellen steht er weiter weg, denn der Gegenstand muss über die Kante (Arm-Repo, contracts/auftrag.md, „Holen und
+            # bringen“). Neben etwas, das dem Arm im Weg ist, rückt er 15 cm zur Seite. Dazu kommt, was die Ortung falsch liegt: Den
+            # Platz sucht der Arm selbst, im Umkreis von 15 cm um die gewünschte Stelle.
+            ab, schief = steht_davor(f, tische[schritt == "putting_down"], *((0.39, 0.44, 0.21) if schritt == "putting_down" else (0.25, 0.30)))
+            dazu = f": steht {100 * ab:.1f} cm vor der Kante, {schief:.1f}° schief"
+        rek.ereignis(f"{SCHRITTE[schritt]}{f' mit der {name}' if auftrag.get('carries') and schritt != 'putting_down' else ''}{dazu}.")
+
+    if not zu_ende(f, 3 * frist, tische[1]["titel"], tische[1]["start"][:2], dabei):
+        return bringen(f, args, von_nach, frist)
+    rek.ereignis(f"Die {name} steht auf dem {tische[1]['titel']}: {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
 
 
 def in_raum(f, args, raum_name, frist):
@@ -740,6 +793,38 @@ def in_raum(f, args, raum_name, frist):
     fehler, dreh = math.hypot(zx - x, zy - y), math.degrees(abs(math.atan2(math.sin(w - zw), math.cos(w - zw))))
     rek.ereignis(f"Angekommen in {raum['titel']}: {100 * fehler:.0f} cm neben dem Ziel, {dreh:.0f}° verdreht, {rek.zustand['travel'] - weg0:.1f} m in {time.monotonic() - beginn:.0f} s.")
     return fehler
+
+
+def versuch(f, args, name, fahre):
+    """Ein Auftrag von vielen (--weiter): Was daraus wurde, kommt als eine Zeile in die Datei, und der nächste folgt. False: Weiter geht es nicht."""
+    von, beginn, t0, weg0 = f.lage(), time.monotonic(), f.rek.jetzt(), f.rek.zustand["travel"]
+    ergebnis, grund = "an", ""
+    try:
+        fahre(f, args, name, args.frist)
+    except Gescheitert as fehler:
+        f.gescheitert, grund, stand = True, str(fehler), f.status["mission"]["mission"]["state"]
+        ergebnis = ("beruehrt" if f.rek.zustand["touched"] else "abgelehnt" if " abgelehnt: " in grund else "gemeldet" if stand == "failed" else "haengt")
+        f.rek.ereignis(grund, "schlecht")
+    seit = [lage for lage in f.rek.lagen if lage[0] >= t0] or f.rek.lagen[-1:]              # sofort abgelehnt: Er stand nur da
+    bis = f.lage()
+    zeile = dict(ziel=name, ergebnis=ergebnis, grund=grund, von=[round(v, 3) for v in von], bis=[round(v, 3) for v in bis], dauer=round(time.monotonic() - beginn),
+                 weg=round(f.rek.zustand["travel"] - weg0, 1), neben_dem_ziel=round(math.dist(ziel(f.welt["rooms"][name])[:2], bis[:2]), 2) if name in f.welt["rooms"] else None,
+                 abstand_cm=round(100 * min(lage[ABSTAND] for lage in seit), 1), ab_s=round(t0), nahe=f.rek.zustand["nearest"],
+                 klasse=(f.status["mission"]["mission"].get("result") or ""), sagt=f.status["mission"].get("message", "")[:200])
+    with open(args.weiter, "a", encoding="utf-8") as datei:
+        datei.write(json.dumps(zeile, ensure_ascii=False) + "\n")
+    print("#A " + json.dumps(zeile, ensure_ascii=False), flush=True)
+    if ergebnis == "haengt":                                            # ein Mensch verliert die Geduld und bricht ab
+        try:
+            f.befehl("mission", command="cancel")
+            f.bis(lambda: f.status["mission"]["mission"]["state"] in ("succeeded", "failed", "canceled"), 30, "Auftrag abgebrochen")
+        except Gescheitert as fehler:
+            f.rek.ereignis(str(fehler), "schlecht")
+            return False
+    f.warte(1.5)
+    if name not in f.welt.get("versperrt", {}).get("tragend" if args.traegt else "haengend", ()):        # dorthin kommt niemand, das zählt nicht
+        f.nichts_geht = 0 if ergebnis == "an" else f.nichts_geht + 1
+    return ergebnis != "beruehrt" and f.nichts_geht < 2                 # sonst muss ein Mensch helfen
 
 
 def weg_von_hand(welt, hier, dort):
@@ -830,7 +915,7 @@ def raum(f, args):
     f.bis(lambda: rek.zustand and "mission" in f.status, 60, "Software läuft")
     vorrang(f.node.context.get_domain_id())
     f.bis(lambda: f.status.get("ortung", {}).get("ready"), 120, "Ortung nach dem Einschalten")
-    f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, "Navigation bereit")
+    f.bis(lambda: not f.status["mission"].get("start_block_reason"), 60, lambda: f"Navigation bereit ({f.status['mission'].get('start_block_reason')})")
     f.warte(2.0)
     if args.l2:
         riegel_freigeben(f)
@@ -850,7 +935,11 @@ def raum(f, args):
             if args.verdreht and f.auftrag > 1:
                 verdrehen(f, args.verdreht)
             wie, _, dort = name.rpartition(":")
-            fahre = {"hand": von_hand, "app": mit_app}.get(wie) or (an_tisch if dort in f.welt.get("tische", {}) else in_raum)
+            fahre = {"hand": von_hand, "app": mit_app}.get(wie) or (bringen if ">" in dort else an_tisch if dort in f.welt.get("tische", {}) else in_raum)
+            if args.weiter:
+                if not versuch(f, args, dort, fahre):
+                    break
+                continue
             fahre(f, args, dort, args.frist)
             f.warte(1.5)
             if f.nothalt is not None:
@@ -858,6 +947,16 @@ def raum(f, args):
     finally:
         if ausfall:
             ausfall.ende()
+
+
+def arme_bekannt():
+    """Der L2 blendet die Arme aus und schützt sie nach ihrer Beschreibung in der Arm-Sitzung (integration/arm). Fehlt sie, bricht das hier ab:
+    Sonst führe ein Roboter, dessen L2 nichts von seinen Armen weiß."""
+
+    try:
+        get_package_prefix("roboterarm_description")
+    except PackageNotFoundError:
+        raise SystemExit("Das Paket roboterarm_description fehlt. So kennt der L2 die Arme nicht. Bitte integration/arm bauen und einbinden.") from None
 
 
 def main():
@@ -873,10 +972,15 @@ def main():
     p.add_argument("--rollen", default="", help="andere Stützrollen: Raddurchmesser und Nachlauf in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
     p.add_argument("--frist", type=float, default=600.0, help="s für die Route oder je Raum")
     p.add_argument("--start", help="x,y,Drehung in Grad statt der Endlage im Lager")
+    p.add_argument("--weiter", metavar="DATEI", help="nach einem gescheiterten Auftrag den nächsten geben; jeder steht danach als eine Zeile in dieser Datei")
     p.add_argument("--gruendlich", action="store_true", help="beim Kartieren auch durch enge Türen hinein (mapping_route_thorough der Wohnung)")
     p.add_argument("--app", action="store_true", help="beim Kartieren mit dem Steuerkreuz der App fahren statt mit dem Controller")
     p.add_argument("--fusion", action="store_true", help="Drehrate der IMU benutzen")
     p.add_argument("--dazu", default="", help="Gegenstände aus hindernisse.json, mit Komma getrennt; die Karte kennt sie nicht")
+    p.add_argument("--traegt", default="", metavar="HAND:WAS", help="Gegenstand in der Hand, zum Beispiel right:mug oder both:bottle, siehe "
+                   "homemy_simulation/carried.py; mit --l2 muss dafür roboterarm_description gebaut sein (integration/arm)")
+    p.add_argument("--arm-programm", default="", metavar="HAND:WAS", help="die Attrappe des Arms (Arm-Repo, roboterarm_auftrag) nimmt Aufträge an und findet, "
+                   "wo sie greift, zum Beispiel eine Tasse: left:mug. Für Ziele wie kuechentisch>schreibtisch")
     p.add_argument("--l2", action="store_true", help="mit dem Unitree L2: Haltezonen, Riegel und Kostenkarten")
     p.add_argument("--spruenge", type=float, default=0.0, metavar="CM",
                    help="die Ortung in jeder engen Tür einmal auf die andere Seite setzen, so weit neben die wahre Lage")
@@ -935,6 +1039,14 @@ def main():
         os.environ.setdefault("ROBOTERARM_KOERPER", str(REPO / "hardware" / "arm-body-model" / "homemy.yaml"))
         lidar, host = free_udp_ports(2)
         argumente += ["use_l2:=true", f"l2_lidar_port:={lidar}", f"l2_host_port:={host}"]
+        # Wie am Roboter kennt der L2 die Arme immer, auch wenn die Hände leer sind. Bis zum 29.12.2026 stand das hier nur mit --traegt: Dann
+        # schützte er sie nicht, und dreimal berührte ein hängender Arm etwas in seiner Höhe (gegenprobe/README.md).
+        arme_bekannt()
+        argumente += ["l2_arms:=true", "arms_report:=true"]
+    if args.traegt:
+        argumente.append(f"carries:={args.traegt}")
+    if args.arm_programm:
+        argumente.append(f"arm_programs:={args.arm_programm}")
     if args.rollen:
         argumente.append(f"casters_mm:={args.rollen}")
     argumente += args.startwert
@@ -945,6 +1057,8 @@ def main():
     with launched("home_sim.launch.py", argumente, ready_timeout=60.0, storage_root=str(arbeit)) as stack:
         f = Fahrt(stack, welt, start)
         f.start_karte = f.rek.start = tuple(start_karte)
+        if args.arm_programm:
+            f.rek.arm_dazu(args.arm_programm)
         f.ohne_waechter = any(a.startswith("motion_gate_params_file:=") for a in args.startwert)       # zum Vergleich mit früher
         try:
             {"kartieren": kartieren, "raum": raum}[args.was](f, args)
@@ -968,8 +1082,8 @@ def main():
         if griff_ein["zu_spaet"] > 10 and not args.ausfall:
             zahlen.append([f"{griff_ein['zu_spaet']}-mal", "kam der Prüfrechner nicht mit"])
         APP.joinpath("fahrten").mkdir(parents=True, exist_ok=True)
-        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu)
-        ende = f.lage()
+        dauer = f.rek.schreiben(APP / "fahrten" / f"{kennung}.json", kennung, args.zuhause, zahlen, dazu=dazu, traegt=parse(args.traegt))
+        ende, start_karte = f.lage(), f.start_karte
         protokoll = Path(stack["log"])
     if gut and args.was == "kartieren":
         shutil.rmtree(lager / "speicher", ignore_errors=True)
@@ -980,8 +1094,8 @@ def main():
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
     print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
-    if not gut:
-        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg), sep="\n")
+    if not gut or f.gescheitert:
+        print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg, 400 if args.weiter else 80), sep="\n")
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]
     tueren = f"{len(seitlich)}, neben der Mitte im Mittel {sum(seitlich) / len(seitlich):.1f} cm, höchstens {max(seitlich):.1f} cm" if seitlich else "keine"
     print(json.dumps(dict(id=kennung, gut=gut, grund=grund, dauer=dauer, zahlen=zahlen, ortung_max=round(max(ort), 3) if ort else None, **griff_ein, tueren=tueren,

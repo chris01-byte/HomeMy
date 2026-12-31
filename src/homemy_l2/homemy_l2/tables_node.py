@@ -21,7 +21,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from . import faults, stops
 from .edge_node import SURFACE, SURFACE_QOS
 from .faults import Person, Skipped, Trouble
-from .faults_node import at_work
+from .faults_node import at_work, ctrl_c
 from .measure import load, save
 from .robot_model import load_body
 from .stops_node import FOUND_WITHIN, LOCKED, not_yet
@@ -45,7 +45,7 @@ INTRO = """Danach: die ersten Anfahrten an Tisch, Küchenzeile und Regal
 HomeMY fährt hier selbst, aber jedes Mal erst nach deinem „ja“.
 Vorher:
   1. Die Stufe D5 ist abgenommen.
-  2. Das Startprofil läuft mit use_l2:=true, der Kartiermodus ist aus, Karte und Räume sind gespeichert.
+  2. Das Startprofil läuft mit use_l2:=true, Karte und Räume sind gespeichert.
   3. Du stehst daneben und hast die Hand am Not-Halt. Beide Arme hängen und bewegen sich nicht.
   4. Bereit liegen: ein Maßband und Schaumstoff für die Kanten. Auf der Vorderseite des Turms kleben zwei Marken, 10 cm links und 10 cm
      rechts von der Mitte: Von dort misst du.
@@ -148,7 +148,7 @@ class Ordered(Orders):
     def step(self):
         end = self.now + 0.02
         while (left := end - self.now) > 0:
-            rclpy.spin_once(self.node, timeout_sec=min(left, 0.005))
+            ctrl_c.spin_once(self.node, min(left, 0.005))
         if self.stopping and self.now >= self.stop_at and self.running:
             self._cancel()
         if self.running and not self.closing and self.now - self.status_at > SILENT:
@@ -268,4 +268,4 @@ def run(path, only=(), times=None, anew=False, arm="links", person=None, before=
     if guide and guide.near:
         person.tell("\nHomeMY steht noch an der Kante. Nicht drehen: Der nächste Auftrag fährt zuerst gerade zurück.")
     person.tell("\nBericht: python3 -m homemy_l2 fahrt bericht")
-    return 0 if len(results) == len(plan) and all(result is not None and result.good for result in results) else 1
+    return 0 if len(results) == len(plan) and all(result.good if result else visit.extra for visit, result in zip(plan, results)) else 1

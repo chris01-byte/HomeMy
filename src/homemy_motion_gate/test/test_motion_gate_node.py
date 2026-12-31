@@ -11,11 +11,12 @@ import rclpy
 import yaml
 from diagnostic_msgs.msg import DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped, Twist
+from nav_msgs.msg import Odometry
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
-from sensor_msgs.msg import LaserScan
-from std_msgs.msg import Bool, Float32, String
+from sensor_msgs.msg import JointState, LaserScan
+from std_msgs.msg import Bool, Float32, Header, String
 from std_srvs.srv import Trigger
 from tf2_ros import StaticTransformBroadcaster
 
@@ -69,6 +70,8 @@ def harness(request):
         "estop": driver.create_publisher(Bool, "/homemy/safety/estop", 10),
         "teleop": driver.create_publisher(Twist, "/homemy/cmd_vel/teleop", 10),
         "scan": driver.create_publisher(LaserScan, "/scan_masked", qos_profile_sensor_data),
+        "odom": driver.create_publisher(Odometry, "/odom", 10),
+        "moved": driver.create_publisher(Header, "/homemy/localization/moved", 10),
         "nav": driver.create_publisher(Twist, "/homemy/cmd_vel/nav", 10),
         "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
@@ -100,6 +103,7 @@ def harness(request):
     h.pubs = pubs
     h.mission, h.posts, h.door, h.leads = False, [], None, None        # posts: (x, y) in base_link
     h.wall_at = None
+    h.wheels, h.strut = None, []                        # m that they have rolled ahead, None: nobody says; beams that a strut hides, degrees
     h.silent, h.sees, h.link, h.sure, h.steers = False, True, None, True, False
     h.command, h.app = (0.15, 0.0), None                # what the controller and the app press, h.app None: nobody has the app open
 
@@ -128,8 +132,13 @@ def harness(request):
             twist = Twist()
             twist.linear.x, twist.angular.z = h.app
             pubs["app"].publish(twist)
+        now = driver.get_clock().now().to_msg()
+        if h.wheels is not None:
+            odom = Odometry()
+            odom.header.stamp, odom.pose.pose.position.x, odom.pose.pose.orientation.w = now, h.wheels, 1.0
+            pubs["odom"].publish(odom)
         scan = LaserScan()
-        scan.header.frame_id = "lidar_link"
+        scan.header.frame_id, scan.header.stamp = "lidar_link", now
         scan.angle_min = -math.pi
         scan.angle_increment = 2 * math.pi / 360
         scan.angle_max = math.pi - scan.angle_increment
@@ -141,6 +150,8 @@ def harness(request):
                 ranges[i] = h.wall_at
         for x, y in h.posts:
             ranges[round(math.degrees(math.atan2(y, x - 0.0694)) + 180)] = math.hypot(x - 0.0694, y)
+        for i in h.strut:
+            ranges[i + 180] = math.nan
         scan.ranges = ranges
         if h.sees:
             pubs["scan"].publish(scan)
@@ -315,6 +326,28 @@ def test_the_smaller_margin_beside_a_door_counts_only_slowly_only_in_a_mission_a
     harness.door, harness.mission = 0.01, False         # with the controller the usual margin counts
     harness.run(1.0)
     assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["mode"] == "mapping"
+
+
+@pytest.mark.parametrize("wheels", [True, False])
+def test_what_got_behind_a_strut_of_the_lidar_on_the_way_back_still_holds_it(harness, wheels):
+    """The arm came against the corner of a wall that had been in view until 8 cm before (home w1_4, whole software, GitHub, 2026-12-30)."""
+
+    corner = [(-0.33, 0.295), (-0.33, 0.300), (-0.33, 0.305)]           # 19 cm behind the left arm, just inside its outer edge
+    harness.mission, harness.command, harness.strut = True, (-0.05, 0.0), range(126, 139)
+    harness.posts, harness.wheels = corner, 0.0 if wheels else None
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((-0.05, 0.0))               # still far enough
+    for i in range(1, 13):
+        harness.wheels, harness.posts = -0.01 * i if wheels else None, [(x + 0.01 * i, y) for x, y in corner]
+        harness.run(0.2)
+    assert harness.out[-1] == ((0.0, 0.0) if wheels else pytest.approx((-0.05, 0.0)))
+    harness.command = (0.05, 0.0)                                       # away from it is always possible
+    harness.run(0.8)
+    assert harness.out[-1] == pytest.approx((0.05, 0.0))
+    harness.command, harness.posts = (-0.05, 0.0), []
+    harness.pubs["moved"].publish(Header(frame_id="moved"))             # somebody has put it elsewhere
+    harness.run(0.8)
+    assert harness.out[-1] == pytest.approx((-0.05, 0.0))
 
 
 def test_when_door_path_falls_silent_while_it_leads_through_a_door_the_robot_stands_until_it_is_back(harness):
@@ -571,3 +604,39 @@ def test_missing_geometry_is_refused():
             MotionGateNode(context=context)
     finally:
         rclpy.shutdown(context=context)
+
+
+@pytest.mark.parametrize("harness", [[Parameter("arm_joint_topics", value=["/arm_rechts/joint_states", "/arm_links/joint_states"])]], indirect=True)
+def test_a_hand_that_carries_makes_the_robot_longer_and_an_arm_in_the_way_holds_it(harness):
+    said, arms, angles = [], {}, {"rechts": (0, 0, 0, 0, 0, 0), "links": (0, 0, 0, 0, 0, 0)}
+    harness.driver.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", lambda m: said.append(m.data), LATCHED)
+    for arm in angles:
+        arms[arm] = harness.driver.create_publisher(JointState, f"/arm_{arm}/joint_states", qos_profile_sensor_data)
+
+    def report():
+        for arm, degrees in angles.items():
+            if degrees is not None:
+                arms[arm].publish(JointState(name=[f"arm_j{i}" for i in range(1, 7)], position=[math.radians(v) for v in degrees]))
+
+    harness.driver.create_timer(0.05, report)
+    harness.mission, harness.command, harness.posts = True, (0.10, 0.0), [(0.33, 0.24), (0.33, 0.255), (0.33, 0.225)]       # a post 12 cm before the hand
+    harness.run(1.5)
+    assert harness.out[-1] == pytest.approx((0.10, 0.0)) and harness.status[-1]["hands_ahead"] is False and said[-1] is False
+
+    angles["rechts"] = (0, 0, 5, 25, 90, 65)
+    harness.run(0.8)
+    assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["reasons"] == ["obstacle"] and said[-1] is True
+    harness.posts = []
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.10, 0.0))
+    assert harness.status[-1]["arms"] == {"/arm_rechts/joint_states": "carrying", "/arm_links/joint_states": "hanging"}
+
+    angles["links"] = (0, 35, 0, 90, 90, -20)
+    harness.run(0.8)
+    assert harness.out[-1] == (0.0, 0.0) and "arm_reaches_out" in harness.status[-1]["reasons"]
+    angles["links"] = None
+    harness.run(1.0)
+    assert "arms_silent" in harness.status[-1]["reasons"]
+    angles.update(rechts=(0, 0, 0, 0, 0, 0), links=(0, 0, 0, 0, 0, 0))
+    harness.run(1.0)
+    assert harness.out[-1] == pytest.approx((0.10, 0.0)) and said[-1] is False

@@ -18,7 +18,7 @@ from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from .driver_node import to_stamp
-from .edge import MOST, EdgeFinder, EdgeLimits
+from .edge import MOST, EdgeFinder, EdgeLimits, is_known
 from .parameters import parameter
 from .filter_node import read_cloud, seconds
 
@@ -28,13 +28,19 @@ THERE = 1.2                                 # m from its edge the robot still st
 
 
 def edge_message(edge, header):
-    """Pose of the edge: x points into the table, z up, origin where the robot's centre line meets it."""
+    """Pose of the edge: x points into the table, z up, origin where the edge is known best: that is in the middle of what is seen of it.
+
+    A board in a cupboard may lie half a metre beside the robot. On its centre line such an edge is known to 2 cm only, and the arm refused
+    it, although it reached for the board itself, where it is known to 5 mm (calculated, 2026-12-29).
+    A round table has the line for an edge that touches it square to the robot. Then the origin is where it does.
+    """
     msg = PoseWithCovarianceStamped(header=header)
     pose = msg.pose.pose
-    pose.position.x, pose.position.z = edge.distance, edge.height
+    beside, error = (edge.across, None) if edge.radius else edge.best
+    pose.position.x, pose.position.y, pose.position.z = edge.at(beside), beside, edge.height
     pose.orientation.z, pose.orientation.w = math.sin(edge.angle / 2), math.cos(edge.angle / 2)
     covariance = np.zeros((6, 6))
-    covariance[[0, 2, 5], [0, 2, 5]] = edge.distance_error ** 2, edge.height_error ** 2, edge.angle_error ** 2
+    covariance[[0, 2, 5], [0, 2, 5]] = (error or edge.distance_error) ** 2, edge.height_error ** 2, edge.angle_error ** 2
     msg.pose.covariance = covariance.ravel().tolist()
     return msg
 
@@ -42,7 +48,7 @@ def edge_message(edge, header):
 class TableEdge(Node):
     def __init__(self, **kwargs):
         super().__init__("table_edge", **kwargs)
-        limits = EdgeLimits(**{name: parameter(self, name, value) for name, value in vars(EdgeLimits()).items()})
+        limits = EdgeLimits(**{name: parameter(self, name, value) for name, value in vars(EdgeLimits()).items() if value is not None})
         self.odom = self.declare_parameter("odom_frame", "odom").value
         self.finder = EdgeFinder(limits, self.declare_parameter("clouds", 2).value)
         self.buffer, self.surface = Buffer(), None
@@ -60,11 +66,11 @@ class TableEdge(Node):
         elif not wanted and self.subscription is not None:
             self.destroy_subscription(self.subscription)
             self.subscription = None
-            self.finder.clouds.clear()
+            self.finder.forget()
 
     def _on_surface(self, msg):
-        place = msg.pose.position
-        self.surface = (place.x, place.y, place.z) if msg.header.frame_id == self.odom else None
+        place, turned = msg.pose.position, msg.pose.orientation
+        self.surface = (place.x, place.y, place.z, 2 * math.atan2(turned.z, turned.w)) if msg.header.frame_id == self.odom else None
 
     def _cloud(self, msg):
         points, _ = read_cloud(msg)
@@ -74,6 +80,8 @@ class TableEdge(Node):
         edge, why = self.finder.add(seconds(msg.header.stamp), points, where)
         if self.finder.since is not None and self.finder.used < MOST:
             edge, why = None, "looks longer, for the robot stands"
+        elif edge and there and not is_known(edge, where, self.surface):
+            edge, why = None, "another edge than the one to which it has driven"
         self.state_pub.publish(String(data="ok" if edge else why))
         if edge:
             if self.finder.since is not None:       # it stands: whoever asks wants to know when the first of it was measured

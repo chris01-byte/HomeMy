@@ -27,7 +27,7 @@ from sensor_msgs.msg import LaserScan, PointCloud2
 from std_msgs.msg import Bool, Header, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .approach import ApproachLimits, TableApproach, arm_rule, on_the_edge
+from .approach import IN_FRONT, ApproachLimits, TableApproach, arm_rule, heights, on_the_edge, rule_to_put_down
 from .edge import EYE, EdgeFinder, EdgeLimits
 from .edge_node import SURFACE, SURFACE_QOS
 from .filter_node import measured_at, read_cloud, read_scan, seconds
@@ -36,9 +36,12 @@ from .latch_node import BOOT_ID, keep
 from .parameters import parameter
 from .space import OLD, SpaceBeside
 
-ARMS = {"": None, "rechts": "rechts", "links": "links"}
+# dock_type: (the arm that shall reach the place, does it put down there what it holds)
+ARMS = {"": (None, False), "rechts": ("rechts", False), "links": ("links", False),
+        "rechts abstellen": ("rechts", True), "links abstellen": ("links", True)}
 NOT_VALID, NO_EDGE, NOT_ARRIVED, OUT_OF_REACH = 902, 904, 905, 906      # of nav2_msgs/action/DockRobot; 906 there: it stands,
                                                     # but does not get what it came for
+BLOCKED = 907                                       # its own: something stands in front of the edge, such as a chair
 LOOKS, DRIVES, AGAIN = 2, 3, 5                      # its feedback
 DOES = {"looks for the edge": LOOKS, "checks the place": LOOKS, "looks whether it stands at a table": LOOKS,
         "goes back to try again": AGAIN, "goes back": AGAIN}
@@ -52,6 +55,9 @@ MOVED = 0.01, math.radians(1.0)         # m and rad; when the robot has moved fu
 ANEW = 20.0                     # s after which it looks through all of its way again while somebody asks for the room: some of it is too old then
 WATCHED = 1.0                   # s without a scan of the base after which nobody sees any more who steps beside the robot
 STAYED = 120.0, 0.05, math.radians(3.0)     # s, m, and rad since the last goal ended: so it has not been anywhere else since then
+# s and m between two orders: it is the same object, and the arm did not get it from there. It has measured the place meanwhile. If it did
+# get it and brings it back, the other side is as good.
+SAME = 600.0, 0.30
 
 
 def table_file():
@@ -59,14 +65,14 @@ def table_file():
     return Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / f"homemy_table_{os.getuid()}"
 
 
-def rule_of_the_arm(node):
-    """None on a robot without the arm's package, such as most simulations: then 0.28 m, up to 0.79 m high, as before."""
+def rule_of_the_arm(node, rule, without):
+    """None on a robot without the arm's package, such as most simulations, or with one that is too old for this rule."""
     try:
-        return arm_rule()
+        return rule()
     except ImportError:
-        node.get_logger().info("no roboterarm_planning here: always the same distance from a table, and none above 0.79 m")
+        node.get_logger().info(f"no roboterarm_planning here that knows {rule.__name__}: {without}")
     except Exception as error:                      # a broken arm package must not keep the robot from its tables
-        node.get_logger().error(f"the arm's rule for the distance does not work: {error}")
+        node.get_logger().error(f"the arm's {rule.__name__} does not work: {error}")
     return None
 
 
@@ -77,9 +83,11 @@ class TableNode(Node):
         super().__init__("table_approach", **kwargs)
 
         def limits(kind):
-            return kind(**{name: parameter(self, name, value) for name, value in vars(kind()).items()})
+            return kind(**{name: parameter(self, name, value) for name, value in vars(kind()).items() if value is not None})
 
-        self.limits, self.rule = limits(ApproachLimits), rule_of_the_arm(self)
+        self.limits = limits(ApproachLimits)
+        self.rule = rule_of_the_arm(self, arm_rule, "always the same distance from a table, and none above 0.79 m")
+        self.rule_to_put_down = rule_of_the_arm(self, rule_to_put_down, "it does not drive anywhere to put something down")
         self.finder = EdgeFinder(limits(EdgeLimits), parameter(self, "clouds", 2), from_afar=True)
         self.odom, self.base = parameter(self, "odom_frame", "odom"), parameter(self, "base_frame", "base_footprint")
         self.goal, self.run, self.sent, self.others = None, None, deque(maxlen=40), 0
@@ -93,6 +101,7 @@ class TableNode(Node):
         self.steers_pub = self.create_publisher(Bool, "table_approach/steers", 5)           # for the motion gate
         self.stands, self.beside, self.asked = None, None, []       # at a table: (where, m to its edge, SpaceBeside); what it sees there now
         self.seen, self.ended, self.recalls = SpaceBeside(), None, False        # on the last way to a table; (when, where) the last goal ended
+        self.brought = None                         # (when, (x, y) of the object) it has arrived last
         self.looked_at = -math.inf                  # when it last looked through all of its way
         self.scan_topic, self.scanning = parameter(self, "scan_topic", "scan_masked"), None     # "": nobody watches who steps beside it
         self.mount, self.last_scan, self.people, self.scan_at = None, None, np.empty((0, 2)), -math.inf
@@ -122,7 +131,7 @@ class TableNode(Node):
         """
         self.unsure = self.goal is not None
         self._anew()
-        self.table = self.stands = self.ended = None
+        self.table = self.stands = self.ended = self.brought = None
         self._tell_the_surface(None)
         keep(self, self.file, None)
         if self.goal is None:
@@ -145,7 +154,7 @@ class TableNode(Node):
 
     def _anew(self):
         self.run, self.began = None, time.monotonic()
-        self.finder.clouds.clear()
+        self.finder.forget()
 
     def _start(self, goal):
         self._anew()
@@ -246,8 +255,10 @@ class TableNode(Node):
         if self.run is None or where is None:
             return
         # What it has left it has left, even if 10 cm more would have been better. It used to know that table still, and the
-        # next order stood there for 3 minutes, because the way back was blocked (2026-12-26).
-        table = self.run.edge() if self.run.state != "is away" and self.run.too_close_to_turn(where) else None
+        # next order stood there for 3 minutes, because the way back was blocked (2026-12-26). And an edge to which it has not
+        # driven is looked for anew: it was none, and the next order stood there for 3 minutes as well (homes of others, 2026-12-29).
+        known = self.run.ahead is None and self.run.state != "is away" and self.run.too_close_to_turn(where)
+        table = self.run.edge() if known else None
         if table != self.table:
             self.table = table
             keep(self, self.file, json.dumps({"boot": self.boot, "edge": table}) if table else None)
@@ -374,7 +385,12 @@ class TableNode(Node):
         else:
             o, frame = request.dock_pose.pose.position, request.dock_pose.header.frame_id
             if request.use_dock_id or request.navigate_to_staging_pose or request.dock_type not in ARMS:
-                self._end(NOT_VALID, "use_dock_id and navigate_to_staging_pose must be false, dock_type rechts, links or empty")
+                self._end(NOT_VALID, f"use_dock_id and navigate_to_staging_pose must be false, dock_type one of {[*ARMS]}")
+                return
+            arm, puts_down = ARMS[request.dock_type]
+            rule = self.rule_to_put_down if puts_down else self.rule
+            if puts_down and rule is None:
+                self._end(NOT_VALID, "the arm here has no rule from where it can put something down: its package is missing or too old")
                 return
             if not frame or not all(map(math.isfinite, (o.x, o.y, o.z))):
                 self._end(NOT_VALID, "dock_pose needs a frame and finite numbers")
@@ -387,13 +403,13 @@ class TableNode(Node):
                 return
             r, p = t.rotation, t.translation
             x, y, up = rotation_of(r.w, r.x, r.y, r.z) @ np.array([o.x, o.y, o.z]) + [p.x, p.y, p.z]
-            lowest, highest = self.limits.lowest, self.limits.highest if self.rule else self.limits.highest_without_rule
+            lowest, highest = heights(rule, self.limits)
             if o.z:
                 if not lowest - TOLD <= up <= highest + TOLD:
                     self._end(NO_EDGE, f"the surface is said to be {up:.2f} m high, the arm works from {lowest:.2f} to {highest:.2f} m")
                     return
                 height = min(max(up, lowest), highest)
-            run, self.recalls = TableApproach((x, y), ARMS[request.dock_type], self.limits, self.rule), True
+            run, self.recalls = TableApproach((x, y), arm, self.limits, rule, puts_down), True
         self.run, self.finder.height = run, height
 
     def _stayed(self, now, where):
@@ -408,11 +424,15 @@ class TableNode(Node):
             # When the arm did not reach the object, the next approach begins 0.68 m before the edge. From there the L2 sees only 0.17 m
             # behind the shoulders, the arm needs 0.5 m, and it would refuse every time. But the robot has just come this way.
             self.recalls, run.space = False, self.seen if self._stayed(now, where) else run.space
+            at, there = self.brought or (-math.inf, run.object_at)
+            run.again = now - at < SAME[0] and math.dist(there, run.object_at) < SAME[1]
         self._steer(*run.update(now, where))
         if run.state == "goes back":                # away from a table, not only to try again
             self.ahead_pub.publish(Bool(data=True))
         if run.state != before:
             self._remember()
+            if run.state.startswith("looks whether"):       # once more, from somewhere else
+                self.finder.forget()
         self._say(f"{run.state}: {run.why}" if run.why else run.state)
         if not self.leaving and (run.state != before or now - self.told_at >= 1.0):
             self.told_at, spent = now, now - self.started
@@ -425,9 +445,9 @@ class TableNode(Node):
         elif run.done:
             if run.state == "stands at the table":
                 self._tell_the_surface(run.edge())
-                self.stands = where, run.errors(where)[0], run.space
+                self.stands, self.brought = (where, run.errors(where)[0], run.space), (now, run.object_at)
                 run.space.newcomers.stand(where, now - OLD)
-            why_not = NO_EDGE if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
+            why_not = (BLOCKED if run.why == IN_FRONT else NO_EDGE) if run.unseen else OUT_OF_REACH if run.out_of_reach else NOT_ARRIVED
             self._end(why_not if run.state == "gave up" else 0, run.why)
         elif self.leaving and 0 < self.goal.request.max_undocking_time < now - self.started:
             self._end(NOT_ARRIVED, "took longer than max_undocking_time")

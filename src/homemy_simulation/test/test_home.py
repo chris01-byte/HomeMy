@@ -1,5 +1,6 @@
 """The virtual home: one description for physics, rays, floor plan and picture."""
 
+import json
 import math
 from pathlib import Path
 
@@ -88,12 +89,34 @@ def test_floor_plan_is_the_cut_at_the_scan_plane(home):
     assert all(b in home.slice(0.1638) for b in low)
 
 
+def test_an_opening_may_reach_the_ceiling():
+    """Rooms that run into each other. A lintel without height stopped the 3D world in a third of the homes from others (2026-12-29)."""
+
+    import mujoco
+
+    from homemy_simulation import mujoco_world
+
+    data = json.loads((FOLDER / "zuhause_1.json").read_text(encoding="utf-8"))
+    data["doors"][0]["height"] = data["walls"]["height"]
+    home = Home(data)
+    assert len(home.parts[1].boxes) == len(data["doors"]) - 1
+    masses = yaml.safe_load((FOLDER.parent / "config" / "mass_model.yaml").read_text())
+    xml = mujoco_world.build_xml(home, GEOMETRY, masses, GEOMETRY["drive_wheels"]["radius"], GEOMETRY["drive_wheels"]["separation"])
+    assert mujoco.MjModel.from_xml_string(xml).ngeom > 0
+
+
 def test_an_open_leaf_narrows_the_opening():
     frame, leaf = (4.75, 4.85, 1.0, 1.71), (4.85, 5.585, 1.68, 1.72, 0.0, 2.0)
     assert clear_opening(frame, [leaf]) == (4.75, 4.85, 1.0, 1.68)
     assert clear_opening(frame, []) == frame and clear_opening(frame, [(5.2, 5.6, 1.1, 1.5, 0.0, 1.0)]) == frame
     turned, leaf = (1.0, 1.71, 4.75, 4.85), (0.98, 1.03, 4.0, 4.75, 0.0, 2.0)
     assert clear_opening(turned, [leaf]) == (1.03, 1.71, 4.75, 4.85)
+
+
+def test_a_shut_wing_leaves_the_other_side_and_a_shut_door_nothing():
+    frame, shut, open_ = (7.6, 7.72, 2.15, 3.65), (7.72, 7.76, 2.14, 2.90, 0.0, 2.0), (7.72, 8.47, 3.62, 3.66, 0.0, 2.0)
+    assert clear_opening(frame, [shut, open_]) == clear_opening(frame, [open_, shut]) == (7.6, 7.72, 2.90, 3.62)
+    assert clear_opening(frame, [(7.72, 7.76, 2.14, 3.66, 0.0, 2.0)]) == (7.6, 7.72, 3.65, 3.65)
 
 
 @pytest.mark.parametrize("file, narrow", [("zuhause_2.json", {"Küchentür", "Badtür"}), ("zuhause_3.json", {"Badtür", "Schlafzimmertür"})])

@@ -7,6 +7,8 @@ In:  /homemy/lifecycle/state (std_msgs/String, e.g. "READY"), /homemy/motion_fla
      far; forwarded at once, true only if every arm is free (contracts/hardware/pmu-arms-hold.md).
      If the manager or this node falls silent while motion is enabled, the service has the arms laid down
      and then reports FAULT to the PMU.
+     Only while the service says that the PMU is the dummy (docs/runbooks/pmu-dummy.md): /homemy/drivebase/state_json, because
+     nobody else notices the emergency-stop switch then.
 Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs/DiagnosticStatus, 5 Hz and when
      drive_power or hold changes),
      /diagnostics (1 Hz), /pmu/events (DiagnosticStatus per PMU event), /homemy/safety/estop (std_msgs/Bool, 5 Hz: the
@@ -15,6 +17,7 @@ Out: /pmu/battery (sensor_msgs/BatteryState, 5 Hz), /pmu/status (diagnostic_msgs
 Services (std_srvs/Trigger): /pmu/motion_enable, /pmu/motion_stop_planned, /pmu/motion_stop_now, /pmu/drive_stop_now (only
      wheels and lift), /pmu/fault_acknowledge, /pmu/shutdown.
 """
+import json
 import queue
 import sys
 import threading
@@ -40,6 +43,7 @@ STATES = ("BOOTING", "SELF_TEST", "READY", "READY_LIMITED", "OPERATING", "FAULT"
 # Meanwhile hardly any thread got to run, and everything came up to 1.2 s late (2026-12-24, contracts/ros/pmu-linux.md).
 QUIET = SubscriptionEventCallbacks(use_default_callbacks=False)
 SNAPSHOT_MAX_AGE_S = 1.0                # the service sends a status every 0.2 s; an old one is none
+UNHEARD = "unheard"                     # the drive has said nothing yet
 FLAG_NAMES = ((1, "MOTION_IDLE"), (2, "ARMS_PARKED"), (4, "DRIVES_OFF"))
 SERVICES = (("motion_enable", "MOTION_ENABLE"), ("motion_stop_planned", "MOTION_STOP_PLANNED"),
             ("motion_stop_now", "MOTION_STOP_NOW"), ("drive_stop_now", "DRIVE_STOP_NOW"), ("fault_acknowledge", "FAULT_ACKNOWLEDGE"),
@@ -61,6 +65,8 @@ class PmuBridgeNode(Node):
         self.fixed_state = self.declare_parameter("fixed_lifecycle_state", "").value
         self.timeout = self.declare_parameter("lifecycle_timeout_s", 0.5).value
         self.take_over_shutdown = self.declare_parameter("take_over_shutdown", False).value
+        self.drive_topic = self.declare_parameter("drive_state_topic", "/homemy/drivebase/state_json").value
+        self.drive, self.motors_on_since = None, UNHEARD
         if self.fixed_state and self.fixed_state not in STATES:
             raise ValueError(f"fixed_lifecycle_state {self.fixed_state} unknown")
         self.state, self.state_time, self.flags = None, 0.0, 0
@@ -103,6 +109,21 @@ class PmuBridgeNode(Node):
         self.arms[topic] = free, now
         self.api.arms_free(convert.arms_free(self.arms.values(), now))
 
+    def _on_drive(self, msg):
+        """With the dummy the emergency-stop switch takes the power from the motors, and nobody is told. The drive notices it once they
+        have power again, as the motion gate does without a PMU (contracts/ros/motion-gate.md, rule 6): the first value heard may be
+        an old one."""
+        try:
+            since = json.loads(msg.data).get("motors_on_since")
+        except (ValueError, AttributeError):
+            return
+        before = self.motors_on_since
+        if since is not None or before == UNHEARD:
+            self.motors_on_since = since
+        if since is not None and before not in (UNHEARD, since):
+            self.get_logger().warning("Die Motoren waren ohne Strom: zählt als Not-Halt, bitte neu freigeben")
+            self.api.motors_had_no_power()
+
     def _lifecycle(self):
         if self.fixed_state:
             return self.fixed_state
@@ -142,6 +163,8 @@ class PmuBridgeNode(Node):
             return
         self._publish_status()
         snap = self._snapshot()
+        if self.drive is None and snap.get("dummy"):
+            self.drive = self.create_subscription(String, self.drive_topic, self._on_drive, 10, event_callbacks=QUIET)
         b = BatteryState(**convert.battery(snap))
         b.header.stamp = self.get_clock().now().to_msg()
         self.pub_battery.publish(b)

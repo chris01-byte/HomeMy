@@ -56,11 +56,8 @@ class ArmModel:
                 self.shapes.setdefault(link.get("name"), []).append(
                     Shape(kind, rpy(*_vector(origin, "rpy")), _vector(origin, "xyz"), size))
 
-    def at(self, angles, foot, mirrored=False, extra=None):
-        """Shapes in base_footprint. angles: joint name -> rad, foot: position of the arm's root.
-
-        extra: {link: shape in the frame of that link}, such as an object in the gripper.
-        """
+    def frames(self, angles):
+        """link -> (rotation, position) in the frame of the arm's root. angles: joint name -> rad."""
         frames, todo = {self.root: (np.eye(3), np.zeros(3))}, list(self.joints)
         while todo:
             waiting = []
@@ -78,7 +75,14 @@ class ArmModel:
             if len(waiting) == len(todo):
                 raise ValueError("the URDF is not one connected chain")
             todo = waiting
-        placed = []
+        return frames
+
+    def at(self, angles, foot, mirrored=False, extra=None):
+        """Shapes in base_footprint. angles: joint name -> rad, foot: position of the arm's root.
+
+        extra: {link: shape in the frame of that link}, such as an object in the gripper.
+        """
+        frames, placed = self.frames(angles), []
         groups = list(self.shapes.items()) + [(link, [shape]) for link, shape in (extra or {}).items()]
         for link, shapes in groups:
             r, t = frames[link]
@@ -135,9 +139,18 @@ def load_body(path=""):
     return BodyModel(boxes, lifted, arms, float(data["hubweg"]))
 
 
+def leaning(shape, up):
+    """What stands along x of the grasp point, turned so that it stands along up: from its bottom to its top, a unit vector there."""
+    x, y, z = up
+    v = np.array([[0.0, -y, -z], [y, 0.0, 0.0], [z, 0.0, 0.0]])                 # the shortest turn from x to there
+    turn = np.eye(3) + v + v @ v / max(1.0 + x, 1e-6)
+    return Shape(shape.kind, turn @ shape.rotation, turn @ shape.centre, shape.size)
+
+
 @dataclass
 class HeldObject:
-    """Room for an object in the gripper. It stands along x of the grasp point (arm repository, held_surface).
+    """Room for an object in the gripper. If the gripper was level when it gripped, the object stands along x of the grasp point
+    (arm repository, held_surface). If it pointed down, the object leans in the gripper, and the arm carries it upright again.
 
     The arm grips at most 6 cm above the bottom (arm repository, contracts/gelenke.md) and carries the
     grasp point 14 cm above a table. A deeper room would keep the robot from bringing an object to it.
@@ -147,9 +160,9 @@ class HeldObject:
     above: float = 0.25         # m and up: a 30 cm bottle, gripped 5 to 6 cm above its bottom
     width: float = 0.09         # m; the gripper opens 85 mm
 
-    def shape(self):
+    def shape(self, up=(1.0, 0.0, 0.0)):
         size = np.array([self.below + self.above, self.width, self.width])
-        return Shape("box", np.eye(3), np.array([(self.above - self.below) / 2, 0.0, 0.0]), size)
+        return leaning(Shape("box", np.eye(3), np.array([(self.above - self.below) / 2, 0.0, 0.0]), size), up)
 
 
 def rounded(low, high, corner):
@@ -186,14 +199,22 @@ class RobotModel:
             below = top
         return shapes
 
+    def up_in_the_gripper(self, angles):
+        """The direction that is up at the grasp point of an arm in this pose. It is the same for the mirrored arm."""
+        return tuple(self.arm.frames(angles)[self.held.link][0].T @ np.array([0.0, 0.0, 1.0]))
+
     def moving(self, angles, lowered, holding=()):
-        """angles: arm name -> {joint: rad}; lowered: m the lift is below its top; holding: names of arms."""
+        """angles: arm name -> {joint: rad}; lowered: m the lift is below its top.
+
+        holding: names of arms, or {name: how the object stands in its gripper, see leaning}.
+        """
         if not -0.005 <= lowered <= self.body.lift_travel + 0.005:
             raise ValueError(f"lift position {lowered:.3f} m is outside 0 to {self.body.lift_travel} m")
         down = np.array([0, 0, lowered])
         shapes = [Shape(s.kind, s.rotation, s.centre - down, s.size) for s in self.body.lifted]
         for name in self.arms:
             mount = self.body.arms[name]
-            extra = {self.held.link: self.held.shape()} if name in holding else None
+            up = (holding[name],) if name in holding and isinstance(holding, dict) else ()
+            extra = {self.held.link: self.held.shape(*up)} if name in holding else None
             shapes += self.arm.at(angles[name], mount.foot - down, mount.mirrored, extra)
         return shapes

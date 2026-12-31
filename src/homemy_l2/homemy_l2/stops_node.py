@@ -41,7 +41,7 @@ BRAKE = """Stufe D4, Teil 1: die Bremse messen
 HomeMY fährt hier nur, wenn du ihn mit dem Controller fährst. Dieses Programm hört nur zu.
 Vorher:
   1. Der Antrieb ist abgenommen und geeicht, Abschnitt 7 der Anleitung für den ersten Start.
-  2. Das Startprofil läuft, der Kartiermodus ist an.
+  2. Das Startprofil läuft, und in der App ist „Von Hand fahren“ an.
   3. Vor ihm sind 3 m frei. Von Hand schützt ihn nichts vor Zusammenstößen. Jemand hat die Hand am Not-Halt.
 Fahr geradeaus, mindestens 2 Sekunden lang, und lass dann los. Strg+C hört auf.
 """
@@ -127,7 +127,7 @@ DRIVES = """Stufe D4, Teil 2: auf Hindernisse zu
 Du fährst mit dem Steuerkreuz und lässt es nicht los: HomeMY muss von selbst anhalten. Lässt du los, steht er sofort.
 Vorher:
   1. Die Stufe D3 und Teil 1 sind bestanden.
-  2. Das Startprofil läuft ohne use_l2:=true, der Kartiermodus ist an. Den L2 startet dieses Programm selbst dazu.
+  2. Das Startprofil läuft ohne use_l2:=true, und in der App ist „Von Hand fahren“ an. Den L2 startet dieses Programm selbst dazu.
   3. Jemand hat die Hand am Not-Halt. Die Arme hängen.
   4. Bereit liegen: ein weicher Karton, Schaumstoff für die Kanten, ein Zollstock.
 Vorwärts bremst der Schutz, rückwärts und beim Drehen schützt nichts, wie sonst auch von Hand.
@@ -266,7 +266,7 @@ class Driven(Robot, Track):
         if self.motors.get("dry_run", True):
             raise Trouble(LOCKED)
         if self.gate.get("mode") != "mapping":
-            raise Trouble("Der Kartiermodus ist aus. In der App einschalten, dann noch einmal.")
+            raise Trouble("„Von Hand fahren“ ist aus. In der App einschalten, dann noch einmal.")
         found = self._values(["axis_linear.x", "axis_angular.yaw", "scale_linear.x", "scale_angular.yaw", *self.QUIET])
         if self.QUIET.items() <= found.items():
             raise Trouble("Das Steuerkreuz ist noch vom letzten Mal stumm. Das Startprofil neu starten, dann noch einmal.")

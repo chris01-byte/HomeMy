@@ -1,0 +1,8 @@
+{
+ "warum": "Probe des eingefrorenen L2-Stands (987f6ff) mit vollen Händen: w5_2 landete auch im dritten Anlauf auf einem zu langsamen Rechner (EPYC 7763, 22 bis 44 verspätete Daten je Minute) und zählt nicht. In den anderen fünf Wohnungen kamen 31 von 31 Aufträgen an.",
+ "satz": "satz_a",
+ "wohnungen": [
+  "w5_2"
+ ],
+ "arten": "tragend"
+}

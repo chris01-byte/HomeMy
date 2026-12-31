@@ -1,12 +1,14 @@
-"""Virtuelle Tischanfahrt: hinfahren, Kante messen, zum Greifen stehen, zurücksetzen, wegdrehen, abfahren.
+"""Virtuelle Tischanfahrt: hinfahren, Kante messen, zum Greifen oder Abstellen stehen, zurücksetzen, wegdrehen, abfahren.
 
 Echter Code aus src/homemy_l2: Treiber, Filter, Kantenmessung, Anfahrt, Tempo-Regler, Haltezonen, Haltespeicher.
 Nachgebildet sind Sensoren, Antrieb und Odometrie. Der Arm springt zwischen seinen festen Haltungen, das Greifen
 selbst wird nicht gerechnet, auch nicht, ob der Arm anderen Dingen auf dem Tisch ausweicht. Kein ROS, keine Hardware.
 
-Aufruf: python tischanfahrt.py streuung|hoch|fach|tuer|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01] [--json datei]
+Aufruf: python tischanfahrt.py streuung|hoch|fach|tuer|rund|stuehle|herum|noch|abstellen|faelle|alles <arm.urdf> [--fahrten 40] [--rauschen 0.01]
+        [--json datei]
 
-Wie weit weg er steht, sagt die Regel des Arms. Dafür muss dessen Paket roboterarm_planning in PYTHONPATH liegen (integration/arm).
+Wie weit weg er steht, sagt die Regel des Arms. Dafür muss dessen Paket roboterarm_planning in PYTHONPATH liegen (integration/arm), für
+„abstellen“ eine Fassung, die standplatz.abstellen kennt.
 """
 import argparse
 import json
@@ -20,10 +22,10 @@ from pathlib import Path
 import numpy as np
 
 import testfahrten as T
-from homemy_l2.approach import OUTWARD, SHOULDER, TableApproach, arm_rule
+from homemy_l2.approach import OUTWARD, SHOULDER, TableApproach, arm_rule, on_the_edge, rule_to_put_down
 from homemy_l2.drive import Drivetrain, VirtualRobot
-from homemy_l2.edge import EdgeFinder
-from homemy_l2.scene import Boxes, shelf, table
+from homemy_l2.edge import EYE, MOST, EdgeFinder, is_known
+from homemy_l2.scene import Boxes, room, round_table, shelf, table
 from homemy_l2.shapes import Shape
 from homemy_l2.sim import Faults
 
@@ -35,6 +37,9 @@ TRAGEN, TRAGEN_AM_TISCH = (0, 0, 0, 90, 90, 0), (-55, 88, 134, 107, 161, 41)
 GRIFFE = {0.75: ((-72, 42, 89, 99, 132, -7), (-62, 42, 59, 115, 137, -38)), 0.80: ((-62, 46, 72, 100, 136, -20), (-49, 49, 40, 111, 140, -51)),
           0.85: ((-47, 67, 76, 75, 154, -7), (-43, 71, 54, 81, 151, -30)),
           0.90: ((-24, 58, 26, 79, 119, -41), (-21, 70, 17, 79, 119, -55)), 0.92: ((-23, 61, 23, 80, 119, -45), (-20, 73, 16, 78, 119, -58))}
+# Über dem Platz, 42 cm vor der Kante, 10 cm tief, mit 20 Grad geneigt gegriffen, gerechnet mit roboterarm_nachmessen/platz.py (Arm-Repo 87ccaee)
+UEBER = {0.62: (-5, 40, 0, 51, 90, -20), 0.75: (-5, 49, 0, 78, 90, -57), 0.85: (-21, 66, 19, 80, 118, -71), 0.92: (-19, 78, 14, 76, 119, -80)}
+ZIMMER = room(4.0, 4.0, 4.0, ceiling=True)
 GREIFFELD = -0.22, 0.12     # m neben der Schulter nach außen und innen, docs/knowledge/table-approach.md
 NEBEN_TUER = -0.27          # Neben einer Tür soll er bis 20 cm außen liegen, dazu kommen 5 cm Fehler der Kamera. Mit 25 cm gelangen im
                             # Arm-Repository noch 51 von 52 Griffen (27.12.2026).
@@ -45,6 +50,11 @@ DOSE = (0.066, 0.12)        # m Durchmesser und Höhe
 
 def winkel(rechts, links=RUHE):
     return {arm: dict(zip(T._modell.arm.names, np.radians(w))) for arm, w in (('rechts', rechts), ('links', links))}
+
+
+def fahrhaltung(neigung):
+    """So trägt er von Raum zu Raum (docs/decisions/2026-12-29-carrying-pose.md). neigung: Grad, die der Greifer beim Greifen nach unten zeigte"""
+    return 0, 0, 5, 25 + neigung / 4, 90, 65 - 1.25 * neigung
 
 
 def armregel():
@@ -72,32 +82,42 @@ def zeile(hoehe, darauf=0, seed=0, links=-1.3, rechts=1.3):
 class Fahrt:
     """Ein Roboter vor einem Tisch, dessen Kante bei x = 0 liegt. abstand: m von der Robotermitte zur Kante.
 
-    gesagt: Höhe der Fläche im Auftrag, None: Niemand kennt sie."""
+    gesagt: Höhe der Fläche im Auftrag, None: Niemand kennt sie. rund: Halbmesser eines runden Tisches, sein vorderster Punkt liegt bei (0, 0).
+    traegt: (Name aus testfahrten.GEGENSTAENDE, neigung für fahrhaltung), das soll er bei ding abstellen. None: Er soll ding greifen."""
 
-    def __init__(self, abstand=1.3, seitlich=0.0, schief=0.0, ding=(0.15, 0.0), hoehe=0.75, dazu=(), fehler=(0.0, 0.0), gesagt=None,
-                 drift=(0.0, 0.0), seed=0, bremse=0.5, verzug=0.1, faults=None, mute=None, tisch=None, arm='rechts', trugbild=0.0):
-        self.tisch = (table(0.0, hoehe) if tisch is None else tisch) + list(dazu)
+    def __init__(self, abstand=1.3, seitlich=0.0, schief=0.0, ding=(0.15, 0.0), hoehe=0.75, dazu=(), fehler=(0.0, 0.0), gesagt=None, rund=0.0,
+                 drift=(0.0, 0.0), seed=0, bremse=0.5, verzug=0.1, faults=None, mute=None, tisch=None, arm='rechts', trugbild=0.0, traegt=None):
+        self.rund, self.traegt = rund, traegt
+        self.tisch = (round_table(0.0, rund, hoehe) if rund else table(0.0, hoehe) if tisch is None else tisch) + list(dazu)
         r, h = DOSE[0] / 2, DOSE[1]
-        self.dose = [((ding[0] - r, ding[1] - r, hoehe), (ding[0] + r, ding[1] + r, hoehe + h))] if ding else []
+        self.dose = [((ding[0] - r, ding[1] - r, hoehe), (ding[0] + r, ding[1] + r, hoehe + h))] if ding and not traegt else []
         self.ding = np.array(ding if ding else (0.15, 0.0))
         self.beim_halt = None                   # Haltung des Arms ab dem ersten Halt, sonst hängt er bis zum Tisch
-        self.r = r = VirtualRobot(T._modell, self.tisch, Boxes(self.tisch + self.dose), winkel(RUHE), seed=seed, head_hz=T._kopf, noise=T._rauschen,
-                                  governor=T._regler, drivetrain=Drivetrain(delay=verzug, braking=bremse), drift=drift,
+        self.r = r = VirtualRobot(T._modell, self.tisch, Boxes(self.tisch + self.dose + ZIMMER), winkel(RUHE), seed=seed, head_hz=T._kopf,
+                                  noise=T._rauschen, governor=T._regler, drivetrain=Drivetrain(delay=verzug, braking=bremse), drift=drift,
                                   mute=mute, **({'faults': faults} if faults else {}))
         # seitlich: so weit links von der Stelle, an der der Gegenstand mitten im Greiffeld steht
         self.arm, self.links = arm, -1 if arm == 'links' else 1
+        if traegt:
+            self.arm_nach(fahrhaltung(traegt[1]), T.GEGENSTAENDE[traegt[0]])
         r.x, r.y, r.yaw = -abstand, self.ding[1] + self.links * (SHOULDER + OUTWARD) + seitlich, math.radians(schief)
         r.believed = r.x, r.y, r.yaw
         r.track = [(0.0, *r.believed)]
         self.hoehe = hoehe
         self.finder = EdgeFinder(from_afar=True, height=gesagt)
-        self.anfahrt = TableApproach(tuple(self.ding + fehler), arm, rule=armregel())
+        self.anfahrt = TableApproach(tuple(self.ding + fehler), arm, rule=rule_to_put_down() if traegt else armregel(), puts_down=bool(traegt))
         self.geglaettet = 0.0, 0.0
         r.on_surroundings = self._kante
         self.phase, self.engste = 'hin', {}
         self.hand, self.quer = None, 0.0        # Gegenstand im Greifer, im Rahmen des Roboters; so weit wandert er über der Fläche zur Seite
+        self.richtung = 0.0                     # rad, in die der Roboter zum Greifen schaut
         self.wechsel = {}                       # {Zeit: Funktion}, etwas geschieht unterwegs
         self.trugbild = math.radians(trugbild)  # so schief sieht die Kante aus, solange er weiter als 0,6 m weg ist
+
+    def arm_nach(self, haltung, haelt=None):
+        """Der Arm, der arbeitet, nimmt diese Haltung ein, der andere hängt. In der Fahrhaltung sagt das Tor, dass eine Hand vorn ist."""
+        self.r.move_arms(winkel(*((RUHE, haltung) if self.arm == 'links' else (haltung,))), (self.arm,) if haelt else (), haelt)
+        self.r.hands = bool(haelt) and haltung[3] < 40
 
     def _kante(self, stamp, points, where):
         self.anfahrt.space.on_way(points, where)
@@ -120,8 +140,10 @@ class Fahrt:
         self.engste[self.phase] = min(self.engste.get(self.phase, 1.0), self.r.gap(coarse=True))
         if self.hand is not None and self.phase == 'zurueck':       # der Arm hält still, bis der Roboter weg ist
             c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
-            if self.r.x + c * self.hand[0] - s * self.hand[1] > -DOSE[0] / 2:
-                self.quer = max(self.quer, abs(self.r.y + s * self.hand[0] + c * self.hand[1] - self.ding[1]))
+            x, y = self.r.x + c * self.hand[0] - s * self.hand[1], self.r.y + s * self.hand[0] + c * self.hand[1]
+            if (self.rund - math.hypot(x - self.rund, y) if self.rund else x) > -DOSE[0] / 2:
+                a, b = math.cos(self.richtung), math.sin(self.richtung)
+                self.quer = max(self.quer, abs(a * (y - self.ding[1]) - b * (x - self.ding[0])))
 
     def regeln(self, laenger=120.0):
         """Die Anfahrt fahren lassen, bis sie fertig ist."""
@@ -137,20 +159,77 @@ class Fahrt:
 
     def umbauen(self, dazu=()):
         """Anderes steht herum. Der Gegenstand zählt nicht als Berührung: Die Hand soll ja hin."""
-        self.r.place(self.tisch + list(dazu), Boxes(self.tisch + list(dazu) + self.dose))
+        self.r.place(self.tisch + list(dazu), Boxes(self.tisch + list(dazu) + self.dose + ZIMMER))
 
     def stand(self):
-        """(m zur Kante, m des Gegenstands neben der Schulter, nach innen positiv, Grad schief), alles in Wahrheit"""
+        """(m zur Kante, m des Gegenstands neben der Schulter, nach innen positiv, Grad schief), alles in Wahrheit
+
+        Vor einem runden Tisch ist es die Gerade quer zum Roboter, die den Tisch vorn berührt. Schief dazu kann er nicht stehen."""
         c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
         dx, dy = self.ding - [self.r.x, self.r.y]
-        return -self.r.x, self.links * (-s * dx + c * dy) + SHOULDER, math.degrees(self.r.yaw)
+        neben = self.links * (-s * dx + c * dy) + SHOULDER
+        if self.rund:
+            return c * (self.rund - self.r.x) - s * self.r.y - self.rund, neben, 0.0
+        return -self.r.x, neben, math.degrees(self.r.yaw)
+
+    def tiefe(self):
+        """m, die der Gegenstand hinter der Kante liegt, in Wahrheit"""
+        c, s = math.cos(self.r.yaw), math.sin(self.r.yaw)
+        return c * (self.ding[0] - self.r.x) + s * (self.ding[1] - self.r.y) - self.stand()[0]
+
+    def mitte(self):
+        """Grad, die die Mitte des runden Tisches neben dem Gegenstand liegt, so wie der Roboter schaut, nach außen positiv, in Wahrheit"""
+        return -self.links * math.degrees(math.remainder(math.atan2(-self.ding[1], self.rund - self.ding[0]) - self.r.yaw, math.tau))
+
+    def was_der_arm_hoert(self, sekunden=3.0):
+        """So lange fragt er am Standplatz, wenn es klappt: Kanten wie aus edge_node.py, und der Platz wie aus table_node.py"""
+        r, a, kanten, bekannt = self.r, self.anfahrt, [], self.anfahrt.edge()
+        finder, bekannt = EdgeFinder(height=bekannt[3]), (*on_the_edge(*bekannt), bekannt[3], bekannt[0])
+        platz, vorher, finder.measured = a.space.look(r.believed, a.errors(r.believed)[0]), r.on_surroundings, finder.height
+
+        def hoeren(stamp, points, where):
+            platz.add(points, np.array(EYE))
+            kante, _ = finder.add(stamp, points, where)
+            if kante and finder.used >= MOST and is_known(kante, where, bekannt):
+                kanten.append(kante)
+        r.on_surroundings = hoeren
+        for _ in range(round(20 * sekunden)):
+            self.schritt(0.0, 0.0)
+        r.on_surroundings = vorher
+        return kanten, *platz.space()
+
+    def noch_einmal(self):
+        """Der Arm kam nicht an den Gegenstand: weg vom Tisch, und derselbe Auftrag noch einmal, mit dem Ort, den der Arm gemessen hat."""
+        r, vorher = self.r, self.anfahrt
+        d = self.ding - [r.x, r.y]
+        weit, seite = math.hypot(*d), math.atan2(d[1], d[0]) - r.yaw + r.believed[2]
+        ort = r.believed[0] + weit * math.cos(seite), r.believed[1] + weit * math.sin(seite)
+        r.latch.way_at = (r.latch.way_at or r.now) - 90         # so lange hat der Arm es versucht
+        self.phase = 'zurueck'
+        vorher.leave(r.now)
+        if self.regeln() == 'is away':
+            self.finder.forget()
+            self.phase, self.anfahrt = 'hin', TableApproach(ort, self.arm, rule=vorher.rule)
+            self.anfahrt.space, self.anfahrt.again = vorher.space, True         # wie table_node.py
+            self.regeln()
+        return self.anfahrt
+
+
+def was_er_daraus_macht(kanten, weit, schief, hoehe):
+    """(m, Grad, m, m): So viel weiter weg als in Wahrheit hält der Arm die Kante höchstens, bis 20 cm neben dem, was der L2 von ihr sieht, so viel
+    schiefer und höher, und seine Reserve (Arm-Repository, flaeche.py). weit, schief: m und Grad in Wahrheit, auf der Mittellinie des Roboters."""
+    neben, fehler = np.array([(k.across, k.distance_error) if k.radius else k.best for k in kanten]).T
+    ab, grad, hoch, drehfehler = np.median([(k.distance, math.degrees(k.angle), k.height, k.angle_error) for k in kanten], axis=0)
+    zu_weit = [ab - weit - (math.tan(math.radians(grad)) - math.tan(math.radians(schief))) * y for y in (np.median(neben) - 0.2, np.median(neben) + 0.2)]
+    return [round(float(v), 4) for v in (max(zu_weit, key=abs), grad - schief, hoch - hoehe, 2 * np.median(fehler) + 0.7 * drehfehler)]
 
 
 def aufgabe(auftrag):
     """Die ganze Kette. auftrag: Name, Zufallszahl und was an der Fahrt anders ist."""
     name, seed, anders = auftrag
-    dann, beim_halt, beim_greifen, im_fach, tuer = (anders.get(k) for k in ('dann', 'beim_halt', 'beim_greifen', 'im_fach', 'tuer'))
-    anders = {k: v for k, v in anders.items() if k not in ('dann', 'beim_halt', 'beim_greifen', 'im_fach', 'tuer')}
+    eigenes = 'dann', 'beim_halt', 'beim_greifen', 'haengt', 'tuer', 'noch', 'zurueck'
+    dann, beim_halt, beim_greifen, haengt, tuer, noch, zurueck = (anders.get(k) for k in eigenes)
+    anders = {k: v for k, v in anders.items() if k not in eigenes}
     f = Fahrt(seed=seed, **anders)
     r, a = f.r, f.anfahrt
     r.wait(0.9)
@@ -159,24 +238,39 @@ def aufgabe(auftrag):
     f.beim_halt = beim_halt
     ergebnis = dict(name=name, seed=seed, start=[round(-r.x, 2), round(r.y - f.ding[1] - SHOULDER - OUTWARD, 2), round(math.degrees(r.yaw), 1)])
     f.regeln()
+    if noch and a.state == 'stands at the table':
+        ergebnis['zuerst'], a = round(f.mitte()), f.noch_einmal()
     ab, neben, schief = f.stand()
     ergebnis.update(hin=a.state, warum=a.why, dauer=round(r.now, 1), versuche=a.tries + 1, abstand=round(ab, 4), neben=round(neben, 4),
-                    schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history], hoehe=f.hoehe, soll=a.stand)
+                    schief=round(schief, 2), ablauf=[(round(t, 1), s, w) for t, s, w in a.history], hoehe=f.hoehe, soll=a.stand,
+                    rund=f.rund, tiefe=round(f.tiefe(), 3), herum=round(math.degrees(r.yaw)), mitte=round(f.mitte()), reicht=a.rule is None or a.rule(f.hoehe, f.tiefe(), a.stand) is not None)
     if a.state == 'stands at the table':
         f.phase = 'greifen'
         # Was der Arm über den Platz neben dem Roboter hört, und wie viel dort in Wahrheit ist, neben der Mitte des Roboters
         platz, warum = a.space.look(r.believed, a.errors(r.believed)[0]).space()
-        ergebnis['platz'] = [round(v, 3) for v in platz] if platz else warum
+        if f.traegt:
+            kanten, platz, warum = f.was_der_arm_hoert()
+            schraeg = 0.0 if f.rund else r.yaw              # an einem runden Tisch gilt die Gerade quer zum Roboter
+            wahr = f.stand()[0] / math.cos(schraeg) + (zurueck or 0.0), -math.degrees(schraeg), f.hoehe
+            ergebnis['kanten'], ergebnis['kante'] = len(kanten), was_er_daraus_macht(kanten, *wahr) if kanten else None
+        ergebnis['platz'] = [round(float(v), 3) for v in platz] if platz else warum
         if tuer:
             ergebnis['tuer'], ergebnis['tuer_gemeldet'] = round(tuer + abs(r.y - f.ding[1]), 3), platz and round(platz[1 if f.links > 0 else 0], 3)
         # An Tischen hält der Arm mal still und mal nicht, das hängt davon ab, ob er dort freien Platz gesehen hat.
         hoch = next((GRIFFE[h] for h in sorted(GRIFFE) if f.hoehe > 0.79 and h > f.hoehe - 0.03 or seed % 2 and h > f.hoehe - 0.01), None)
-        # Aus einem Fach greift er jedes Mal anders, das rechnet das Arm-Repository. Hier bleibt der Arm dann hängen.
-        for haltung in () if im_fach else (KAMERA_VORN, hoch[0] if hoch else BEREIT):
+        # Aus einem Fach und zwischen Stühlen greift er jedes Mal anders, das rechnet das Arm-Repository. Hier bleibt der Arm dann hängen.
+        for haltung in () if haengt or f.traegt else (KAMERA_VORN, hoch[0] if hoch else BEREIT):
             r.move_arms(winkel(haltung))
             for _ in range(40):
                 f.schritt(0.0, 0.0)
-        if not im_fach:
+        if f.traegt:
+            was, neigung = f.traegt
+            if neigung == 20 and not haengt:
+                f.arm_nach(UEBER[min(UEBER, key=lambda h: abs(h - f.hoehe))], T.GEGENSTAENDE[was])
+                for _ in range(40):
+                    f.schritt(0.0, 0.0)
+            f.arm_nach(RUHE)
+        elif not haengt:
             r.move_arms(winkel(hoch[1] if hoch else TRAGEN_AM_TISCH), ('rechts',), dose())
         f.dose = []
         f.umbauen()
@@ -188,11 +282,11 @@ def aufgabe(auftrag):
         dx, dy = f.ding - [r.x, r.y]
         f.hand = c * dx + s * dy, -s * dx + c * dy
         r.latch.way_at = (r.latch.way_at or r.now) - 90         # so lange hat der Arm gearbeitet
-        f.phase, start = 'zurueck', r.now
+        f.phase, start, f.richtung = 'zurueck', r.now, r.yaw if f.rund else 0.0
         a.leave(r.now)                                          # der Arm hält so lange still
         ergebnis['zurueck'], ergebnis['zurueck_warum'] = f.regeln(100.0), a.why
         ergebnis['zurueck_auf'], ergebnis['quer'] = round(f.stand()[0], 3), round(f.quer, 4)
-        if a.state == 'is away':
+        if a.state == 'is away' and not f.traegt:
             r.move_arms(winkel(*((RUHE, TRAGEN) if f.arm == 'links' else (TRAGEN,))), (f.arm or 'rechts',), dose())
             for _ in range(40):
                 f.schritt(0.0, 0.0)
@@ -206,10 +300,10 @@ def aufgabe(auftrag):
             while r.now < ende and abs(r.yaw - yaw) < math.pi - 0.05:
                 f.schritt(0.0, 0.3 * seite)
             ergebnis['gedreht'] = round(math.degrees(abs(r.yaw - yaw)))
-            f.phase, x, ende = 'abfahren', r.x, r.now + 30         # höchstens 0,12 m/s, neben dem Tisch noch weniger
-            while r.now < ende and x - r.x < 0.8:
+            f.phase, x, y, ende = 'abfahren', r.x, r.y, r.now + 30     # höchstens 0,12 m/s, neben dem Tisch noch weniger
+            while r.now < ende and math.dist((x, y), (r.x, r.y)) < 0.8:
                 f.schritt(0.3, 0.0)
-            ergebnis['abgefahren'] = round(x - r.x, 2)
+            ergebnis['abgefahren'] = round(math.dist((x, y), (r.x, r.y)), 2)
         ergebnis['dauer_weg'] = round(r.now - start, 1)
     ergebnis.update(engste={k: round(v, 4) for k, v in f.engste.items()}, person=r.latch.needs_person, grund=r.latch.reason)
     return ergebnis
@@ -224,7 +318,20 @@ def dose():
 def gelungen(e):
     return (e['hin'] == 'stands at the table' and -0.03 <= e['abstand'] - e['soll'] <= 0.02 and abs(e['schief']) <= 3
             and (NEBEN_TUER if 'tuer' in e else GREIFFELD[0]) <= e['neben'] <= GREIFFELD[1] and e.get('gedreht', 0) >= 170 and e.get('abgefahren', 0) >= 0.7
-            and min(e['engste'].values()) > 0 and e['quer'] < 0.03 and not e['person'])
+            and min(e['engste'].values()) > 0 and e['quer'] < 0.03 and not e['person'] and ('kanten' not in e or not woran(e)))
+
+
+def woran(e):
+    """Woran es läge, dass der Arm nach dem Heranfahren nicht abstellt (Arm-Repository, contracts/flaeche.md), '' sonst"""
+    if e['kanten'] < 5:
+        return f"nur {e['kanten']} Kanten"
+    weiter, _, hoeher, reserve = e['kante']             # zu nah gemeldet schadet weniger, denn die Handkamera sieht nach, was dort ist
+    if reserve > 0.030 or not -0.03 < weiter < max(0.010, reserve) or abs(hoeher) > 0.010:
+        return f"Kante ungenau {e['kante']}"
+    if isinstance(e['platz'], str):
+        return e['platz']
+    zu_viel = 'tuer' in e and e['tuer_gemeldet'] > e['tuer']
+    return f"Platz {e['platz']}" if e['platz'][3] < 0.10 or zu_viel else ''
 
 
 # ---- Reihen --------------------------------------------------------------------------------------------------------
@@ -253,8 +360,8 @@ def im_fach(seed):
     z, arm, hoehe = w.uniform, ('rechts', 'links')[seed % 2], w.uniform(0.56, 0.92)
     breit, licht, tief = z(0.33, 0.80), z(0.26, 0.42), z(0.28, 0.38)
     rechts = -z(0.11, max(breit - 0.11, 0.12))
-    fach = shelf(0.0, hoehe, rechts, rechts + breit, licht, tief, recessed=z(0, 0.02))
-    return dict(abstand=z(0.85, 1.3), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=(z(0.06, 0.18), 0.0), hoehe=hoehe, arm=arm, im_fach=True,
+    fach = shelf(0.0, hoehe, rechts, rechts + breit, licht, tief, recessed=(zurueck := z(0, 0.02)))
+    return dict(zurueck=zurueck, abstand=z(0.85, 1.3), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=(z(0.06, 0.18), 0.0), hoehe=hoehe, arm=arm, haengt=True,
                 tisch=fach + eingeraeumt(w, hoehe, rechts, rechts + breit, licht, tief), gesagt=min(0.93, max(0.55, hoehe + z(-0.05, 0.05))),
                 fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)))
 
@@ -275,7 +382,48 @@ def mit_tuer(seed):
     zu = [] if offen == breit else [(rechts + offen + 0.002, links) if seite < 0 else (rechts, links - offen - 0.002)]
     zu += [(links + 0.02, links + 0.5)] * (seed % 3 != 0) + [(rechts - 0.5, rechts - 0.02)] * (seed % 4 != 0)
     fach = shelf(0.0, hoehe, rechts, links, licht, tief, zurueck, door=offen, side=seite, shut=zu, handles=seed % 5 != 0)
-    return anders | dict(tisch=fach + eingeraeumt(w, hoehe, rechts, links, licht, tief), tuer=aussen)
+    return anders | dict(tisch=fach + eingeraeumt(w, hoehe, rechts, links, licht, tief), tuer=aussen, zurueck=zurueck)
+
+
+def am_runden(seed, seite=50, ab=0.95, stuehle=0):
+    """Runde Tische von 0,6 bis 1,5 m. Der Gegenstand liegt 5 bis 20 cm hinter dem Rand, bis so viele Grad neben der Richtung zur Tischmitte.
+
+    stuehle: So viele stehen darum, die Lehnen 5 bis 35 cm vor dem Rand und mindestens 60 Grad neben seiner Vorderseite. Bei jedem vierten Tisch
+    nennt der Auftrag die Höhe, auf 5 cm genau.
+    """
+    z = np.random.default_rng(9000 + seed).uniform
+    halb, rand, neben = z(0.30, 0.75), z(0.05, 0.20), math.radians(z(-seite, seite))
+    ding = halb - (halb - rand) * math.cos(neben), (halb - rand) * math.sin(neben)
+    hoehe = (0.72, 0.75, 0.78, 0.65)[seed // 2 % 4]
+    fahrt = dict(abstand=z(ab, 1.6), seitlich=z(-0.2, 0.2), schief=z(-15, 15), ding=ding, hoehe=hoehe, rund=halb,
+                 arm=('rechts', 'links')[seed % 2], fehler=(z(-0.05, 0.05), z(-0.05, 0.05)), drift=(z(-0.03, 0.03), z(-0.03, 0.03)),
+                 gesagt=hoehe + z(-0.05, 0.05) if seed % 4 == 1 else None)
+    plaetze = (z(60, 80), -z(60, 80), z(130, 170), -z(130, 170))[:stuehle]
+    return fahrt | dict(dazu=[teil for grad in plaetze for teil in stuhl_am(halb, grad, z(0.05, 0.35))], haengt=bool(plaetze))
+
+
+def abstellen(seed):
+    """Mit vollem Greifer an alles, worauf er etwas abstellt: Tisch, Zeile, runder Tisch, Regalfach, Schrank mit offener Tür, ab 0,61 m hoch."""
+    wohin, nummer = seed % 5, seed // 5
+    neigung = np.random.default_rng(6000 + seed).uniform(0, 40)
+    while (anders := (zufall, hohe_flaeche, am_runden, im_fach, mit_tuer)[wohin](nummer))['hoehe'] < 0.61:
+        nummer += 1000
+    return anders | dict(traegt=(list(T.GEGENSTAENDE)[nummer % 3], 20 if nummer % 2 else neigung), arm=('rechts', 'links')[nummer % 2 if wohin > 1 else nummer // 2 % 2])
+
+
+def stuhl_am(halb, grad, weg):
+    """Ein Stuhl an einem runden Tisch, so viele Grad neben HomeMYs Weg, die Lehne so viele m vor dem Rand."""
+    a, dinge = math.radians(180 - grad), []
+
+    def bei(hinaus, quer, dick, unten, oben):
+        dinge.append((halb + hinaus * math.cos(a) - quer * math.sin(a), hinaus * math.sin(a) + quer * math.cos(a), dick, unten, oben))
+    lehne = halb + weg
+    bei(lehne - 0.21, 0.0, 0.21, 0.43, 0.46)
+    for quer in (-0.18, -0.09, 0.0, 0.09, 0.18):
+        bei(lehne, quer, 0.015, 0.46, 0.92)
+    for hinaus, quer in ((0.0, -0.18), (0.0, 0.18), (-0.36, -0.15), (-0.36, 0.15)):
+        bei(lehne + hinaus, quer, 0.015, 0.0, 0.46)
+    return dinge
 
 
 def eingeraeumt(w, hoehe, rechts, links, licht, tief):
@@ -313,11 +461,12 @@ def steht_hinten(weg):
     return kommt
 
 
-def runder_tisch(radius=0.6, hoehe=0.75, streifen=0.02):
-    y = np.arange(-radius + streifen, radius - streifen / 2, streifen)
-    vorn = radius - np.sqrt(radius ** 2 - np.minimum(np.maximum(np.abs(y), np.abs(y + streifen)), radius) ** 2)
-    platte = [((a, b, hoehe - 0.03), (2 * radius - a, b + streifen, hoehe)) for a, b in zip(vorn, y)]
-    return platte + [((radius - 0.04, -0.04, 0), (radius + 0.04, 0.04, hoehe - 0.03))]
+def ovaler_tisch(lang=1.8, breit=1.0, hoehe=0.75, streifen=0.01):
+    """Mit der langen Seite zum Roboter, auf einem Fuß in der Mitte."""
+    y = np.arange(-lang / 2, lang / 2 - streifen / 2, streifen)
+    vorn = breit / 2 * (1 - np.sqrt(1 - ((y + streifen / 2) / (lang / 2)) ** 2))
+    platte = [((a, b, hoehe - 0.03), (breit - a, b + streifen, hoehe)) for a, b in zip(vorn, y)]
+    return platte + [((breit / 2 - 0.04, -0.04, 0), (breit / 2 + 0.04, 0.04, hoehe - 0.03))]
 
 
 STUHL = [((-0.30, 0.05, 0.43), (0.10, 0.45, 0.46)), ((-0.30, 0.05, 0.46), (-0.27, 0.45, 0.9))] + [
@@ -356,8 +505,14 @@ FAELLE = {
     'Anrichte 0,96 m': (dict(tisch=zeile(0.96), hoehe=0.96, ding=None), ''),
     'Gegenstand 45 cm hinter der Kante': (dict(ding=(0.45, 0.0)), 'the arm reaches'),
     'Wand statt Tisch': (dict(tisch=[((0, -1.5, 0), (0.1, 1.5, 2.4))], ding=None), 'no table top'),
-    'runder Tisch, 1,2 m': (dict(tisch=runder_tisch(), ding=(0.15, -0.31)), 'round'),
-    'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), None),          # bleibt 33 cm davor, von dort reicht es
+    'runder Tisch, 1,2 m': (dict(rund=0.6, ding=(0.15, 0.0)), None),
+    'runder Tisch, 0,6 m': (dict(rund=0.3, ding=(0.15, 0.0)), None),
+    'runder Tisch, Gegenstand 60 Grad seitlich': (dict(rund=0.5, ding=(0.5 - 0.42 * 0.5, 0.42 * 0.866)), None),
+    'runder Tisch, Gegenstand in der Mitte': (dict(rund=0.6, ding=(0.6, 0.0)), 'the arm reaches'),
+    'runder Tisch, Person tritt für 6 s dazwischen': (dict(rund=0.5, ding=(0.15, 0.0), dann={3.0: tritt_hin(6)}), None),
+    'runder Tisch, Stuhl steht davor': (dict(rund=0.5, ding=(0.15, 0.0), dazu=stuhl_am(0.5, 15, 0.15)), ''),
+    'ovaler Tisch, 1,8 x 1,0 m': (dict(tisch=ovaler_tisch(), ding=(0.15, 0.0)), None),
+    'Arm schon beim ersten Halt in „Bereit“': (dict(beim_halt=BEREIT), 'something is in the way'),        # die Hand käme der Dose zu nah
     'Arm schon beim ersten Halt in „Kamera vorn“': (dict(beim_halt=KAMERA_VORN), None),
     'Rechner stockt: Wolken fehlen 3 s': (dict(mute={'clouds': ((6.0, 9.0),)}), None),
 }
@@ -365,7 +520,7 @@ FAELLE = {
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('was', choices=['streuung', 'hoch', 'fach', 'tuer', 'faelle', 'alles'])
+    parser.add_argument('was', choices=['streuung', 'hoch', 'fach', 'tuer', 'rund', 'stuehle', 'herum', 'noch', 'abstellen', 'faelle', 'alles'])
     parser.add_argument('urdf')
     parser.add_argument('--fahrten', type=int, default=40)
     parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl')
@@ -382,6 +537,18 @@ def main():
         auftraege += [('Regalfach', s, im_fach(s)) for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('tuer', 'alles'):
         auftraege += [('Schrank mit offener Tür', s, mit_tuer(s)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('rund', 'alles'):
+        auftraege += [('runder Tisch', s, am_runden(s)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('stuehle', 'alles'):
+        auftraege += [('runder Tisch mit Stühlen', s, am_runden(s, stuehle=2 + s % 3)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('herum', 'alles'):
+        auftraege += [('um den runden Tisch herum', s, am_runden(1000 + s, 100, 0.70)) for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('noch', 'alles'):
+        auftraege += [('runder Tisch, noch einmal', s, am_runden(s, stuehle=s % 3) | dict(noch=True, haengt=True))
+                      for s in range(args.ab, args.ab + args.fahrten)]
+    if args.was in ('abstellen', 'alles'):
+        auftraege += [(('Tisch', 'hohe Fläche', 'runder Tisch', 'Regalfach', 'Schrank mit offener Tür')[s % 5] + ', abstellen', s, abstellen(s))
+                      for s in range(args.ab, args.ab + args.fahrten)]
     if args.was in ('faelle', 'alles'):
         auftraege += [(n, s) for n in FAELLE if not args.nur or args.nur in n for s in range(args.ab, args.ab + (1 if args.nur else 2))]
     ergebnisse = []
@@ -390,7 +557,10 @@ def main():
             ergebnisse.append(e)
             print(('ok   ' if e['gut'] else 'NICHT'), f"{e['name'][:38]:38s} {e['seed']:3d} {e['hin']:20s} {100 * e['abstand']:5.1f} cm {100 * e['neben']:+5.1f} cm "
                   f"{e['schief']:+5.1f}° Versuche {e['versuche']} enge {100 * min(e['engste'].values()):5.1f} cm {e['dauer']:5.1f} s {e.get('dauer_weg', 0):5.1f} s "
-                  f"gedreht {e.get('gedreht', '-')} {'Tür {} gemeldet {}'.format(e['tuer'], e['tuer_gemeldet']) if 'tuer' in e else ''}| {e['warum']} {'PERSON ' + e['grund'] if e['person'] else ''}", flush=True)
+                  f"gedreht {e.get('gedreht', '-')} {'Tür {} gemeldet {}'.format(e['tuer'], e['tuer_gemeldet']) if 'tuer' in e else ''}"
+                  f"{'{:.0f} cm breit, {:.0f} cm tief, {}° herum{} '.format(200 * e['rund'], 100 * e['tiefe'], e['herum'], '' if e['reicht'] else ', zu tief') if e['rund'] else ''}"
+                  f"{'Mitte {}° außen {}'.format(e['mitte'], 'zuerst {}° '.format(e['zuerst']) if 'zuerst' in e else '') if e['rund'] else ''}"
+                  f"{'{} Kanten {} '.format(e['kanten'], woran(e)) if 'kanten' in e else ''}| {e['warum']} {'PERSON ' + e['grund'] if e['person'] else ''}", flush=True)
     print(f"{sum(e['gut'] for e in ergebnisse)} von {len(ergebnisse)} wie gewünscht, {time.time() - start:.0f} s")
     if args.json:
         Path(args.json).write_text(json.dumps(ergebnisse, indent=0, ensure_ascii=False, default=float), encoding='utf-8')

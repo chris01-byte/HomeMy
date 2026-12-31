@@ -9,7 +9,8 @@ import xml.etree.ElementTree as ET
 
 import yaml
 
-from homemy_navigation.door_path import Limits
+from homemy_navigation.door_path import AIMS_AT, AIMS_FROM, GATE_SEES, TURNS_FROM, Limits
+from homemy_navigation.door_path_node import ASKS_EVERY
 
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
 SRC = PACKAGE.parent
@@ -148,8 +149,9 @@ def test_when_the_path_is_tight_the_planner_is_asked_for_another_one():
 
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
     [wide] = [e for e in tree.iter("Sequence") if e.get("name") == "ValidAndWideEnough"]
-    valid, word, either = list(wide)
-    assert (valid.tag, word.tag, either.tag) == ("IsPathValid", "PlannerSelector", "Fallback")
+    valid, word, over, either = list(wide)
+    assert (valid.tag, word.tag, over.tag, either.tag) == ("IsPathValid", "PlannerSelector", "ScriptCondition", "Fallback")
+    assert over.get("code") == f"{word.get('selected_planner')[1:-1]} != 'over'" and 'self.plan = "over"' in DOOR_NODE
     assert f'"{word.get("topic_name")}"' in DOOR_NODE and 'self.plan = "anew"' in DOOR_NODE and word.get("default_planner") == "keep"
     enough, another, still = list(either)
     assert enough.get("code").split(" && ")[0] == f"{word.get('selected_planner')[1:-1]} != 'anew'" and still.tag == "AlwaysSuccess"
@@ -186,7 +188,8 @@ def test_door_path_chooses_the_controller():
     assert selector.attrib == again.attrib and [child.tag for child in tree.find(".//PipelineSequence")] == ["RateController", "ControllerSelector", "FollowPath"]
     assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
     assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
-    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others]
+    [(slowly, last)] = re.findall(r"^TURN, AIM = \"(\w+)\", \"(\w+)\"", DOOR_NODE, re.MULTILINE)
+    assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others, slowly, last]
 
 
 def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
@@ -196,8 +199,8 @@ def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
     [names] = re.findall(r"^FOLLOW, EXACT, THROUGH, OVER, BACK = ((?:\"\w+\", ){4}\"\w+\")", DOOR_NODE, re.MULTILINE)
     usual, _, *between = ast.literal_eval(names)
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
-    [condition, _], [valid], [new_goal] = (list(tree.iter(tag)) for tag in ("ScriptCondition", "IsPathValid", "GlobalUpdatedGoal"))
-    assert condition.get("code").split(" || ") == [f"controller == '{name}'" for name in between]
+    [condition, *_], [valid], [new_goal] = (list(tree.iter(tag)) for tag in ("ScriptCondition", "IsPathValid", "GlobalUpdatedGoal"))
+    assert condition.get("code").split(" || ") == [f"controller == '{name}'" for name in (*between, "Aim")]
     [either] = [e for e in tree.iter("Fallback") if condition in list(e)]
     [keep], [wide] = list(tree.iter("ReactiveSequence")), [e for e in tree.iter("Sequence") if valid in list(e)]
     assert list(either) == [condition, wide] and [list(keep)[0].tag, list(keep)[1]] == ["Inverter", either] and new_goal in list(keep.iter())
@@ -223,6 +226,23 @@ def test_the_door_controller_is_slow_and_as_the_door_path_expects():
     ahead = server["Over"]["lookahead_dist"]
     assert over["desired_linear_vel"] == door["desired_linear_vel"] and over["use_regulated_linear_velocity_scaling"] is False
     assert over["desired_linear_vel"] * 2 * math.sin(math.radians(8.0)) / ahead < 0.03
+
+
+def test_where_it_is_tight_it_turns_so_slowly_that_the_motion_gate_sees_no_further_than_it_turns():
+    """RPP turns until 0.1 rad are left and then drives on. The gate looks a second ahead (home w3_4, 2026-12-29)."""
+
+    door, turn = (NAV2["controller_server"]["ros__parameters"][name] for name in ("Door", "Turn"))
+    assert {k: v for k, v in turn.items() if v != door[k]} == {"rotate_to_heading_angular_vel": 0.10} and turn.keys() == door.keys()
+    assert turn["rotate_to_heading_angular_vel"] * 1.0 <= turn["rotate_to_heading_min_angle"] == TURNS_FROM
+    assert door["rotate_to_heading_angular_vel"] * (1.0 + ASKS_EVERY + 0.5) <= GATE_SEES + 0.01
+
+
+def test_the_last_degrees_it_turns_on_the_spot_only_where_door_path_says_so():
+    """Beside a post there was no room for the bend (home w1_4, 2026-12-30). What the wheels still turn after the word to stop is less than it may be askew."""
+
+    door, aim = (NAV2["controller_server"]["ros__parameters"][name] for name in ("Door", "Aim"))
+    assert {k: v for k, v in aim.items() if v != door[k]} == {"rotate_to_heading_angular_vel": AIMS_AT, "rotate_to_heading_min_angle": 0.035}
+    assert aim.keys() == door.keys() and AIMS_AT * 0.5 < aim["rotate_to_heading_min_angle"] < AIMS_FROM < TURNS_FROM
 
 
 def test_only_the_controller_back_drives_backwards_and_slowly():
@@ -340,10 +360,25 @@ def test_with_the_l2_both_costmaps_get_the_layer_that_homemy_l2_tests():
         assert params["l2_layer"]["mark"].pop("topic") == "/l2/standing_out"
         assert params["l2_layer"] == {**tested, "mark": {k: v for k, v in tested["mark"].items() if k != "topic"}}
         before = NAV2[name][name]["ros__parameters"]["plugins"]
-        # Everything as without the L2, and its layer before the inflation, which must be last.
-        assert params["plugins"] == [*before[:-1], "l2_layer", "inflation_layer"] and before[-1] == "inflation_layer"
-        assert set(params) == {"plugins", "l2_layer"}
+        # Everything as without the L2, and its layer before the inflation, which must be last. The planner's map leaves out single cells in between.
+        denoise = ["denoise_layer"] * (name == "global_costmap")
+        assert params["plugins"] == [*before[:-1], "l2_layer", *denoise, "inflation_layer"] and before[-1] == "inflation_layer"
+        assert set(params) == {"plugins", "l2_layer", *denoise}
+    assert params["denoise_layer"] == dict(plugin="nav2_costmap_2d::DenoiseLayer", enabled=True, minimal_group_size=2, group_connectivity_type=8)
 
 
 def test_server_timeout_follows_the_amadeus_lesson():
     assert NAV2["bt_navigator"]["ros__parameters"]["default_server_timeout"] >= 1000
+
+
+def test_the_outline_that_door_path_tells_nav2_is_the_same_and_grows_with_a_hand():
+    from homemy_navigation.door_path_node import OUTLINES
+    from homemy_navigation.way_off import HAND
+
+    corners = {hands: {*half, *((x, -y) for x, y in half)} for hands, half in OUTLINES.items()}
+    assert corners[False] == {tuple(p) for _, polygon, _ in footprints() for p in polygon}
+    hand = [tuple(p) for p in GEOMETRY["carrying_hands"]["outline"]]
+    assert corners[True] >= {p for p in hand if p[0] > 0.1 and p[1] > 0.22} and max(HAND)[0] == max(hand)[0]
+    from scipy.spatial import ConvexHull
+    everything = sorted(corners[True] | corners[False] | set(hand))
+    assert {everything[i] for i in ConvexHull(everything).vertices} <= corners[True] | {p for p in hand if p[0] < 0.0}
