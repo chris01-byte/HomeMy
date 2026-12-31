@@ -134,6 +134,22 @@ def test_it_comes_again_where_the_arm_has_seen_the_thing(home):
     assert node.approach.goals[-1].dock_pose.pose.position.x == pytest.approx(2.2, abs=1e-6)
 
 
+@pytest.mark.parametrize("frame", ["base_footprint", "map"])
+def test_where_the_arm_cannot_have_seen_the_thing_it_does_not_look_for_it(home, frame):
+    """The place as it was ordered came back with the wrong frame, and the robot would have looked 4 m away from the table."""
+
+    r, node = home, home.node
+    r.order(ORDER)
+    r.goes_there()
+    node.pose = (2.0, 1.0, 1.5707963)
+    place = PointStamped()
+    place.header.frame_id, place.point.x, place.point.y, place.point.z = frame, 4.0, -1.3, 0.62
+    r.done(r.takes, FAILED, reason="zugestellt", what_next=STAND_ELSEWHERE, ort=place)
+    assert node.mission.table[:3] == pytest.approx((1.5, -2.0, 0.62)) and node.mission.running
+    r.goes_there()
+    assert node.approach.goals[-1].dock_pose.pose.position.x == pytest.approx(1.5)
+
+
 @pytest.mark.parametrize("holds, asked", [(True, 1), (False, 2)])
 def test_when_its_program_crashes_the_arm_says_itself_what_it_holds(home, holds, asked):
     """Back after 10 s it knows whether the thing is in its hand. Then it need not be taken once more."""

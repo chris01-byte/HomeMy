@@ -30,8 +30,8 @@ FADES = 0.5                     # so much a view of a place still counts when th
 STANDS, ALONE = 0.10, 2.0       # share of the rays that must end in a place, and how many at least, before something stands there
 LOOKED = 0.90                   # share of the places in a slice that somebody must have seen before it counts as free
 BEHIND = 0.04                   # m that a ray must go on behind a place before that counts as free
-ENOUGH_BACK = 0.10              # m behind the shoulders that must have been seen. With so much the arm puts something down as well as with
-                                # 0.5 m (calculated with abstellen.py of the arm repository, 2026-12-29)
+ENOUGH_BACK = 0.10              # m behind the shoulders that must have been seen. With so much the arm puts something down if it is free
+                                # 40 cm beside its shoulder (arm repository, contracts/auftrag.md, 2026-12-30)
 NOISE = 0.01                    # m by which it says less than it has measured
 PERSON, ENOUGH = 0.20, 0.61     # m from the legs of somebody to as far as his body and his arms reach, and m beside the robot's
                                 # centre with which its arm grasps as anywhere else (arm repository, contracts/flaeche.md)

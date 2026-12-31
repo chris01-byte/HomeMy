@@ -1,7 +1,7 @@
 # Decision: HomeMy walks round a narrow place if it can, and else through the middle
 
 Date: 2026-12-29
-Status: built, tested in simulation only
+Status: built, tested in simulation only. Since 2026-12-30 the way round must be an easy one: [held, it goes back](2026-12-30-held-it-goes-back.md)
 Related: [the roomiest line through a door](2026-12-24-roomiest-line-through-doors.md), [how HomeMy carries something](2026-12-29-carrying-pose.md), [self-healing](2026-12-22-self-healing.md)
 
 ## Why
@@ -58,8 +58,15 @@ Calculation only: the real planner, the real rule for doors, and the real protec
 
 ## Open
 
-- Something that nobody has on the map, for example a chair, may stand on the way round. Then the planner says so, and the robot comes back to the narrow place.
+- Something that nobody has on the map, for example a chair, may stand on the way round. Then the planner says so, and the robot comes back to the narrow place. (Changed on 2026-12-30, see below.)
 - All of it on the real robot.
+
+## Changed on 2026-12-30
+
+In home w4_4 of the independent agents the robot left a door of 74 cm alone. The way round led through a double door with 3 to 4 cm on each side, and there its outline did not fit. So the planner found no way at all, everything was open again, and the robot left the same door alone once more: to and fro for 20 minutes, four orders long.
+
+- If the planner finds no way, those places are opened first that the robot only did not choose (`DoorPath.opens_again`). For the same goal it goes through them. What did not fit stays closed until nobody finds a way without it either.
+- A place of 72 cm or more it does not leave alone at all, unless it was stuck in it twice. Since it plans with its true outline it gets through with 5 cm on each side, and nobody knows what stands on the way round.
 
 ## Way Back
 

@@ -369,6 +369,42 @@ def asks(back, seconds, on_map=(1.0, 2.0, -0.3), wedged=lambda t: True, robot=(1
     return None, None
 
 
+@pytest.mark.parametrize("aside, knows", [(0.0, 0.40), (0.02, 0.40), (0.15, 0.0)])
+def test_going_back_and_on_again_does_not_make_it_forget_the_way_behind(aside, knows):
+    """After three tries at a door it knew the last 4 cm of its way, "no way back", and stood there for good, for three orders, 2 cm beside the post (home
+    w4_2, whole software, GitHub, 2026-12-30). aside: so far it gets beside its old way on the last 6 cm. With 15 cm that is another way."""
+
+    back, t, x = WayBack(), 0.0, 0.0
+    back.drive(t, x, 0.0, 0.0)
+    for to in (0.60, 0.36, 0.60, 0.54, 0.60):
+        while abs(to - x) > 0.005:
+            x, t = x + math.copysign(0.01, to - x), t + 0.2
+            back.drive(t, x, aside * (x - 0.54) / 0.06 if t > 22.9 else 0.0, 0.0)
+    way, already = back._driven_there((0.0, 0.0, 0.0))
+    long = sum(math.dist(a[1:3], b[1:3]) for a, b in zip(way, way[1:]))
+    assert already == 0.0 and long == pytest.approx(knows, abs=0.04) and way[-1][1] == pytest.approx(0.60, abs=0.01)
+
+
+@pytest.mark.parametrize("may, turns_at, gets", [(0.30, 0.70, 0.24), (1.50, 0.70, 0.72), (1.50, 9.0, 0.24), (1.00, 1.20, 0.24)])
+def test_further_than_30_cm_it_goes_back_only_if_it_may_and_only_to_where_it_can_turn_round(may, turns_at, gets):
+    """In 91 of 165 orders of the counter-check that ended wedged in, the next place where it can turn round lay further behind it than the 30 cm that the
+    owner allows (rounds 6 to 8, 2026-12-30). Delivered it stays with 30 cm."""
+
+    back, t, far = WayBack(Limits(back_to_turn=may)), 0.0, 0.0
+    for i in range(251):
+        run = -2.5 + 0.01 * i
+        back.drive(-100.0 + 0.1 * i, run * math.cos(0.3), run * math.sin(0.3), 0.3)
+    round_there = lambda poses: 1.0 - poses[:, 0] >= turns_at                                                             # noqa: E731
+    t, way = asks(back, 20, turns_round=round_there)
+    assert way is not None and np.allclose(way[:, 1:], (2.0, 0.0), atol=0.01)
+    while way is not None and t < 90.0:
+        for _ in range(5):
+            t, far = t + 0.2, far + 0.01
+            back.drive(t, -far * math.cos(0.3), -far * math.sin(0.3), 0.3)
+        way = back.ask(t, on_the_floor((1.0 - far, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3), turns_round=round_there)
+    assert far == pytest.approx(gets, abs=0.06)
+
+
 def test_wedged_in_beside_a_wall_it_goes_back_on_the_way_on_which_it_was_driven_there():
     """Somebody parks it at the wall with the controller. It has not navigated on that way, but its wheels have told it."""
 
@@ -376,6 +412,95 @@ def test_wedged_in_beside_a_wall_it_goes_back_on_the_way_on_which_it_was_driven_
     assert 4 <= t <= 5                                                      # somebody who stands in front of it may just be leaving
     assert np.allclose(way[0, :2], (1.0, 2.0)) and np.hypot(*(way[-1, :2] - way[0, :2])) == pytest.approx(0.30, abs=0.03)
     assert np.allclose(way[:, 1], 2.0, atol=0.02) and way[-1, 0] < 0.75     # straight back, where it came from
+
+
+@pytest.mark.parametrize("turned, back", [(0.07, True), (0.25, False)])
+def test_without_room_to_turn_onto_its_way_it_first_goes_straight_back(turned, back):
+    """It had come 14 cm to the footrest of a wheelchair, and looked 4 degrees past its way in the end. Turning onto that, its hand would have come nearer
+    to the footrest. So it stood for two minutes (home w4_3, whole software, GitHub, 2026-12-30). But straight back only where it has just come from."""
+
+    looks = 0.0 + turned
+    no_turn = lambda poses, in_a_door, came: bool(np.abs(poses[:, 2] - looks).max() < 0.02)                          # noqa: E731
+    robot, way_back = (1.0, 2.0, looks), driven(True, turns=turned)
+    t, way = asks(way_back, 20, robot=robot, free=no_turn)
+    assert (way is not None) == back and way_back.straight == back
+    if back:
+        assert np.allclose(way[:, 2], looks) and np.hypot(*(way[-1, :2] - way[0, :2])) == pytest.approx(0.14, abs=0.02)
+        assert abs((way[-1, 1] - 2.0) - math.tan(looks) * (way[-1, 0] - 1.0)) < 0.002 and way[-1, 0] < 0.88
+        way = way_back.ask(t + 1.0, on_the_floor((0.95, 2.0 - 0.05 * math.tan(looks), looks)), wedged=True, on_map=(1.0, 2.0, -0.3), free=no_turn)
+        assert np.allclose(way[:, 2], looks) and 0.05 < np.hypot(*(way[-1, :2] - way[0, :2])) < 0.12             # and it stays with that
+    else:
+        assert "closer" in way_back.why
+
+
+@pytest.mark.parametrize("straight_back, waits, most", [(False, 120.0, 0.30), (True, 120.0, 0.10), (True, 10.0, 0.30)])
+def test_what_the_l2_remembers_wrongly_it_does_not_go_back_on(straight_back, waits, most):
+    """It had come in 14 degrees further round, turned on the spot, and rolled on a little. Beside a wall it was steered 10 cm straight back and drove on
+    again. Two minutes later nobody steers it any more: the L2 drives its own commands backwards, and of those the turn was missing. An arm came against
+    the corner of a wall (home w1_4, whole software, GitHub, 2026-12-30). So only as far as it has come since; if this program steers, as far as usual."""
+
+    back, t, pose = WayBack(), 0.0, [0.0, 0.0, 0.25]
+
+    def rolls(far, turns=0.0):
+        nonlocal t
+        for _ in range(max(1, round(abs(far) / 0.005))):
+            t, pose[2] = t + 0.1, pose[2] + turns
+            pose[0], pose[1] = pose[0] + math.copysign(0.005, far) * math.cos(pose[2]) * (far != 0), pose[1] + math.copysign(0.005, far) * math.sin(pose[2]) * (far != 0)
+            back.drive(t, *pose)
+
+    def asked(free):
+        return back.ask(t, on_the_floor(tuple(pose)), wedged=True, on_map=(0.0, 0.0, 0.0), free=free)
+
+    rolls(0.50)
+    for _ in range(10):
+        rolls(0.0, -0.025)
+    rolls(0.04)
+    if straight_back:
+        no_turn = lambda poses, in_a_door, came: bool(np.abs(poses[:, 2] - pose[2]).max() < 0.02)                    # noqa: E731
+        began = pose[0]
+        for _ in range(20):
+            t, way = t + 1.0, asked(no_turn)
+            if way is not None:
+                assert back.straight and back.steered
+                rolls(-0.02)
+            elif pose[0] < began:
+                break
+        assert way is None and 0.05 < began - pose[0] < 0.15
+        rolls(0.10)
+    t, way = t + waits, None
+    for _ in range(9):
+        t, way = t + 1.0, asked(lambda poses, in_a_door, came: True) if way is None else way
+    assert way is not None and back.steered == (waits < 50.0) and back.most == pytest.approx(most, abs=0.03)
+
+
+@pytest.mark.parametrize("turned, in_vain, room, first", [(0.25, 0, True, True), (0.25, 1, True, False), (0.25, 0, False, False), (0.10, 0, True, False)])
+def test_a_turn_that_it_has_just_made_it_takes_back_before_it_goes_back(turned, in_vain, room, first):
+    """It had come past the handle of a pram and turned by 14 degrees. Then that stood 7 cm straight behind its arm, and the L2 did not let it roll
+    (home w2_4, GitHub, 2026-12-30). If the turn does not help either, it steers back to its way at the next try, as before."""
+
+    back = driven(True)
+    for i in range(1, round(turned / 0.02) + 1):
+        back.drive(-40.0 + 0.1 * i, 0.0, 0.0, 0.3 + 0.02 * i)
+    looks, back.in_vain = 0.02 * round(turned / 0.02), in_vain
+    free = lambda poses, in_a_door, came: room or np.ptp(poses[:, :2], axis=0).max() > 0.01                          # noqa: E731
+    _, way = asks(back, 20, robot=(1.0, 2.0, looks), free=free)
+    assert way is not None and (back.turn_to is not None) is first and (not first or back.turn_to == pytest.approx(0.0, abs=0.01))
+
+
+def test_a_turn_on_the_spot_it_may_take_back_with_as_little_room_as_it_had():
+    """Three centimetres from the post of the kitchen door it had turned by 24 degrees, and found no way on. Back again it was not allowed
+    (home w1_4, whole software, 2026-12-30). But only through the same places, and only if it has turned here."""
+
+    back, asked = driven(True), []
+    for i in range(1, 22):
+        back.drive(-40.0 + 0.1 * i, 0.001 * (i % 3), 0.0, 0.3 + 0.02 * i)
+    assert back._has_just_turned(-0.42) and back._has_just_turned(-0.20) and not back._has_just_turned(0.20) and not back._has_just_turned(-0.90)
+    spot, turn = on_the_floor((1.0, 2.0, 0.42)), np.array([(1.0, 2.0, 0.0)])
+    back._free(turn, spot, lambda poses, in_a_door, came: asked.append((poses, came)) or True)
+    [(poses, came)] = asked
+    assert np.allclose(poses, came) and poses[0, 2] == pytest.approx(0.42) and poses[-1, 2] == pytest.approx(0.0)
+    back.drive(-30.0, 0.10, 0.04, 0.72)                                     # 10 cm further on it has not turned
+    assert not back._has_just_turned(-0.42)
 
 
 def test_until_it_goes_back_it_stands_and_does_not_turn_away_from_its_way():
@@ -387,7 +512,7 @@ def test_until_it_goes_back_it_stands_and_does_not_turn_away_from_its_way():
         way = back.ask(float(t), on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
         stood.append((back.stands_by, way is not None))
     assert stood == [(True, False)] * 4 + [(False, True)] * 3
-    for pushed, tries in ((0.2, 0), (0.0, 3)):                              # it knows no way, or has tried it three times: then it may as well turn
+    for pushed, tries in ((0.2, 0), (0.0, 4)):                              # it knows no way, or has tried it four times: then it may as well turn
         back = driven(True, pushed=pushed)
         back.ask(-1.0, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
         back.tries = [((1.0, 2.0), None)] * tries
@@ -457,13 +582,124 @@ def test_it_knows_a_place_further_back_from_where_a_way_may_begin():
     assert back.further_back((1.0, 2.0, -0.3)) is None
 
 
+def rolls_back(back, now, far):
+    for i in range(1, round(100 * far) + 1):
+        back.drive(now + 0.2 * i, -0.01 * i * math.cos(0.3), -0.01 * i * math.sin(0.3), 0.3)
+
+
+def test_after_a_few_centimetres_back_it_still_knows_the_rest_of_its_way():
+    """It went back 3 cm beside a wall, something held it for a moment, and it had forgotten the other 27. From then on it stood there for good (home
+    w4_2, whole software, GitHub, 2026-12-30). What it has gone back counts: never more than 30 cm from where it was stuck first."""
+
+    for gone, ends in ((0.03, 0.70), (0.12, 0.70), (0.26, 0.70), (0.29, None)):
+        back = driven(True)
+        t, way = asks(back, 9)
+        rolls_back(back, t, gone)
+        found = [back.ask(t + 7.0 + k, on_the_floor((1.0 - gone, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3)) for k in range(12)]
+        assert found[0] is None or gone < 0.24                              # so far it has come at the first go
+        first = next(k for k, way in enumerate(found) if way is None)
+        again = next((way for way in found[first:] if way is not None), None)
+        assert (again is None) is (ends is None), gone
+        if ends is not None:
+            assert again[0, 0] == pytest.approx(1.0 - gone) and again[-1, 0] == pytest.approx(ends, abs=0.025) and again[-1, 0] > ends - 0.012
+            assert (np.diff(again[:, 0]) < 0.0).all()                       # and not first forwards to where it was stuck
+
+
+def test_where_the_l2_bars_every_way_on_it_goes_back_at_once():
+    assert asks(driven(True), 3, at_once=True)[0] == 0
+
+
+def test_a_door_that_lies_behind_it_need_not_be_measured_afresh():
+    """The edge of a table seemed to be a handle, and so the door to last until 1.4 m behind the wall. There the L2 held the robot beside the table. It
+    waited for the door to be measured afresh, which it could not see from there, for this order and the next (home w3_3, GitHub, 2026-12-30)."""
+
+    door = Door(0.4, 2.0, 0.0, 0.88)
+    def answers(along, door):
+        back = driven(True)
+        back.track = [(-20.0 + i, along - 0.8 + 0.05 * i, 0.0, 0.0) for i in range(17)]
+        back.place, back.door = (door.x, door.y), door
+        spot = Spot((door.x, door.y), door, (along, 0.0, 0.0), fresh=False)
+        return back, [back.ask(float(t), spot, on_map=(1.0, 2.0, -0.3)) for t in range(16)]
+
+    back, found = answers(0.6, door)
+    first = next(t for t, way in enumerate(found) if way is not None)
+    assert 12 <= first <= 14 and found[first][-1, 0] == pytest.approx(0.70, abs=0.03) and np.allclose(found[first][:, 1], 2.0, atol=0.02)
+    back, found = answers(0.2, Door(0.8, 2.0, 0.0, 0.70))                   # between its posts nothing else is exact enough
+    assert found == [None] * 16 and back.why == "the door has not been measured afresh"
+
+
+def test_it_counts_how_often_it_began_to_go_back_in_vain():
+    """The L2, or the motion gate, holds it there as well. Beside a leaf it began 55 times and never rolled (home w1_4, GitHub, 2026-12-30)."""
+
+    back = driven(True)
+    began = [back.ask(float(t), on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3)) is not None for t in range(41)]
+    assert any(began[:6]) and back.in_vain >= 3 and not back.tries[1:]      # those are no tries: it may still go back
+    back.drive(41.0, 0.05 * math.cos(0.3), 0.05 * math.sin(0.3), 0.3)
+    back.stuck_at = None
+    back.ask(41.0, on_the_floor((1.05, 2.0, 0.0)), on_map=(1.0, 2.0, -0.3))
+    assert back.in_vain == 0
+
+
+def test_a_few_centimetres_that_have_not_helped_it_does_not_try_again():
+    """Of its 30 cm it had gone back 24. The controller calls the goal reached 15 cm before the end of the path, so it stood. Eight times it tried the rest,
+    and in between it told the L2 to let it on only for a moment (home w6_3, whole software, GitHub, 2026-12-30)."""
+
+    for far, again in ((0.06, False), (0.20, True)):
+        back = WayBack()
+        for k in range(1 + round(far / 0.02)):
+            back.drive(0.1 * k, 1.0 - far + 0.02 * k, 2.0, 0.0)
+        found = [back.ask(5.0 + t, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(0.0, 0.0, 0.0)) is not None for t in range(41)]
+        first = found.index(True)
+        rest = found[first + 4:]
+        assert back.in_vain == (1 if not again else back.in_vain) and any(rest) is again, far
+        assert again or back.why == "what is left of its way back has not helped"
+
+
 def test_not_when_it_was_pushed_there_nor_for_a_moment_nor_again_and_again():
     assert asks(driven(True, pushed=0.2), 20) == (None, None)
     assert asks(driven(True), 40, wedged=lambda t: t % 4 != 3) == (None, None)
     back = driven(True)
     back.ask(-1.0, on_the_floor((1.0, 2.0, 0.0)), wedged=True, on_map=(1.0, 2.0, -0.3))
-    back.tries = [((1.0, 2.0), None)] * 3
+    back.tries = [((1.0, 2.0), None)] * 4
     assert asks(back, 20) == (None, None)
+
+
+def navigated(long=0.6, askew=0.0, beside=0.0):
+    """A robot that has come straight along the x axis of the map to (0, 0), asked every 5 cm on the way, and then has turned a little."""
+
+    back = WayBack()
+    for i, x in enumerate(np.arange(-long, 0.001, 0.05)):
+        back.drive(float(i), x, 0.0, 0.0)
+        back.ask(float(i), on_the_floor((x, 0.0, 0.0)))
+    back.drive(float(i) + 0.5, 0.0, 0.0, askew)
+    return back, float(i) + 1.0, on_the_floor((0.0, beside, askew))
+
+
+def test_for_a_straight_run_it_goes_back_at_once_and_only_as_far_as_it_takes():
+    back, now, spot = navigated()
+    came = back.behind(now, spot)
+    assert np.allclose(came[:, 1:], 0.0) and came[0, 0] < 0.0 and came[-1, 0] == pytest.approx(-0.30, abs=0.021)     # from right behind it on
+    assert not back.going and back.gone == 0.0                                                                      # it only asked
+    way = back.ask(now, spot, free=lambda *_: True, run_up=0.16)
+    assert way is not None and back.runs_up and back.steered and way[-1, 0] == pytest.approx(-0.20, abs=0.03)
+    for x in np.arange(-0.01, -0.30, -0.01):                                # it has come there: 16 cm
+        now += 0.2
+        back.drive(now, x, 0.0, 0.0)
+        if back.ask(now, on_the_floor((x, 0.0, 0.0)), free=lambda *_: True) is None:
+            break
+    assert x == pytest.approx(-0.16, abs=0.021) and not back.going
+
+
+def test_it_knows_no_way_for_a_straight_run_where_it_may_not_go_back():
+    for more in (dict(askew=math.radians(40.0)), dict(beside=0.06), dict(long=0.0)):                # it has left its way, or knows none
+        back, now, spot = navigated(**more)
+        assert len(back.behind(now, spot)) == 0
+    back, now, spot = navigated()
+    assert len(back.behind(now, spot, lambda *_: False)) == 0 and len(back.behind(now + 100.0, spot)) == 0          # something stands there, or may by now
+    back.tries = [((0.1, 0.0), None)] * 3
+    assert len(back.behind(now, spot)) == 0                                 # three times at one place; the fourth is for when it is stuck
+    back.tries = [((2.0, 0.0), None)] * 3
+    assert len(back.behind(now, spot)) > 5
 
 
 def test_wedged_in_at_a_door_to_which_somebody_drove_it_it_goes_back_as_well():

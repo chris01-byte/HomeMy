@@ -255,8 +255,10 @@ class TableNode(Node):
         if self.run is None or where is None:
             return
         # What it has left it has left, even if 10 cm more would have been better. It used to know that table still, and the
-        # next order stood there for 3 minutes, because the way back was blocked (2026-12-26).
-        table = self.run.edge() if self.run.state != "is away" and self.run.too_close_to_turn(where) else None
+        # next order stood there for 3 minutes, because the way back was blocked (2026-12-26). And an edge to which it has not
+        # driven is looked for anew: it was none, and the next order stood there for 3 minutes as well (homes of others, 2026-12-29).
+        known = self.run.ahead is None and self.run.state != "is away" and self.run.too_close_to_turn(where)
+        table = self.run.edge() if known else None
         if table != self.table:
             self.table = table
             keep(self, self.file, json.dumps({"boot": self.boot, "edge": table}) if table else None)
@@ -429,6 +431,8 @@ class TableNode(Node):
             self.ahead_pub.publish(Bool(data=True))
         if run.state != before:
             self._remember()
+            if run.state.startswith("looks whether"):       # once more, from somewhere else
+                self.finder.forget()
         self._say(f"{run.state}: {run.why}" if run.why else run.state)
         if not self.leaving and (run.state != before or now - self.told_at >= 1.0):
             self.told_at, spent = now, now - self.started

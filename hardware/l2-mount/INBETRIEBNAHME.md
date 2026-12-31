@@ -182,7 +182,7 @@ Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und in der App 
 
 Fahren Aufträge später schneller, gehören dieselben Prüfungen mit dem neuen Tempo dazu.
 
-**Mit montierten Armen:** In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
+**Mit montierten Armen:** Neben Möbeln dreht er sich langsam weiter, bis 4 cm übrig sind, um eine tragende Hand 5 cm (deine Entscheidung vom 30.12.2026). Das letzte Stück dreht er mit 3° je Sekunde. Bei den ersten beaufsichtigten Aufträgen dort nachmessen, wo er neben etwas stehen bleibt: mindestens 3,5 cm. Ruckelt er so langsam oder dreht gar nicht, melden, dann wird das kleinste Tempo erhöht (`SLOWEST_TURN` in `governor.py`). In „Tragen“ dreht der Roboter höchstens mit etwa 0,55 rad/s zur Seite des Arms, in „Tragen am Tisch“ gar nicht. Er dreht um die Radachse: Beim Wegdrehen von einer Wand das Heck beobachten, es schwenkt bis 9 cm über die Sockelseite hinaus.
 
 ## D5: Abnahme
 

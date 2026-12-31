@@ -55,38 +55,125 @@ Gut genug ist die Software, wenn
 
 Fahrten, bei denen der Prüfrechner nicht mitkam (mehr als 10 verspätete Daten je Minute), zählen nicht und werden wiederholt; eine Berührung
 zählt immer. Aufträge in den Raum, in dem er schon am Ziel steht, zählen nicht.
+Seit dem 30.12.2026 verlässt eine Wohnung einen Rechner, der dafür bekannt ist, sofort und fährt nach allen anderen auf dem, der dann kommt
+(`<Wohnung>-again` im Ablauf `homes-from-others.yml`). Seit dem Abend desselben Tages gehört auch der Platinum 8573C dazu: Dort fehlten dem L2 in
+7 von 10 Wohnungen mehr als fünfzigmal die Daten, auf den schnellen Rechnern in 1 von 71 (Durchgänge 8 bis 11). Seit dem 31.12.2026 gibt es einen dritten
+Anlauf (`<Wohnung>-last`): Von den acht Wohnungen, die im Durchgang 12 warten mussten, landeten zwei auch im zweiten auf so einem Rechner. Erst im dritten fährt
+eine Wohnung auf jedem.
+
+**Eine frühere Software im heutigen Prüfstand** fährt mit `"software": "<Commit>"` im Anlass (`fruehere_software.sh`). Sie ersetzt alles unter `src/` bis auf die
+Simulation. So fährt Satz B einmal mit der Software von vor der Gegenprobe und einmal mit der heutigen, in denselben Wohnungen und mit demselben Maß.
+
+Seit dem 30.12.2026 verlangt der Gutachter die 3 cm auch über und unter den Armen. Vorher durfte ein Arm mit 9 mm Luft über einen Wäschekorb schwenken. In
+den neun Durchgängen davor ändert das zusammen zwei Urteile, beide in w4_4.
+
+Zum Einrichten hat der nachgebildete Mensch seit dem 31.12.2026 fünf statt drei Versuche. Er steuert von Hand, und von Hand ist der Kollisionsschutz auf Wunsch
+des Projektinhabers aus. In w3_6 streift er auf dem Weg ins Bad etwa bei jedem dritten Versuch die Tür. Im Durchgang 12 (867fb86b) geschah das dreimal
+hintereinander, und die Wohnung fiel aus, bevor ein Auftrag begann. Sie fuhr deshalb in einem eigenen Lauf noch einmal, mit derselben Software.
 
 Diese Regeln hat am 29.12.2026 ein weiterer unabhängiger Agent geprüft, der den Prüfstand auf Schönfärberei absuchen sollte. Umriss und
 Berührungsmessung fand er richtig, die Auswertung aber zu milde: Nie Gefahrenes fiel unter den Tisch, und jede Absage galt als sauberes
 Aufgeben. `auswerten.py` wurde danach verschärft, ehe das erste Ergebnis der fremden Wohnungen gelesen war.
+
+## Strich unter Satz A
+
+Am 30.12.2026 hat der Projektinhaber entschieden: keine Sonderregeln für einzelne Dinge oder Wohnungen, „das würde ja ins Endlose laufen“. Die Software
+soll allgemein taugen und dann in die Praxis. Deshalb ist Durchgang 12 (867fb86b) der letzte durch Satz A. Danach fährt Satz B einmal, mit der Software
+von vor der Gegenprobe und mit dieser. Geändert wird bis dahin nur noch, was eine Berührung verhindert oder ein klarer Fehler ist. Was zurückgestellt
+ist, steht in `docs/decisions/2026-12-30-general-rules-then-the-real-robot.md`. Der Maßstab oben bleibt, wie er war.
+
+Für den Schritt zum echten Roboter reicht dem Projektinhaber seit dem 31.12.2026 weniger: nichts berührt, und in den leichten und mittleren Wohnungen kommen mindestens
+95 von 100 möglichen Aufträgen an, wenn Durchgang 12 das bestätigt. In den schweren und extremen darf der Roboter aufgeben.
 
 ## Ergebnisse
 
 Satz A, ganze Software, alle 24 Wohnungen, 435 Aufträge, rund 2,1 km je Durchgang. Gezählt sind die körperlich möglichen Aufträge, bei denen der
 Prüfrechner mitkam:
 
-| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb, erster Schritt |
-|---|---|---|
-| leicht | 104 von 108 | 89 von 89 |
-| mittel | 74 von 97 | 76 von 91 |
-| schwer | 32 von 84 | 40 von 75 |
-| extrem | 6 von 19 | 8 von 19 |
-| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78 von 100) |
-| leere Hände | 156 von 211 | 163 von 211 |
-| Tasse und Flasche | 60 von 97 | 50 von 63 |
-| Berührungen | 3 | 2 |
+| Stufe | 6c8a1f89, vor der Gegenprobe | 9e383adb | 19f7f5b0 | 36419c50 | 4eae2c4f | 6a885e9e | f762024a | a1293d5b | 75653640 |
+|---|---|---|---|---|---|---|---|---|---|
+| leicht | 104 von 108 | 89 von 89 | 106 von 108 | 108 von 108 | 96 von 96 | 108 von 108 | 97 von 97 | 90 von 90 | 108 von 108 |
+| mittel | 74 von 97 | 76 von 91 | 85 von 95 | 90 von 97 | 92 von 95 | 97 von 101 | 82 von 92 | 80 von 86 | 95 von 98 |
+| schwer | 32 von 84 | 40 von 75 | 48 von 90 | 45 von 71 | 48 von 71 | 59 von 89 | 50 von 91 | 51 von 84 | 60 von 90 |
+| extrem | 6 von 19 | 8 von 19 | 3 von 13 | 6 von 20 | 6 von 17 | 6 von 10 | 9 von 15 | 9 von 19 | 8 von 17 |
+| zusammen | 216 von 308 (70 von 100) | 213 von 274 (78) | 242 von 306 (79) | 249 von 296 (84) | 242 von 279 (87) | 270 von 308 (88) | 238 von 295 (81) | 230 von 279 (82) | 271 von 313 (87) |
+| leere Hände | 156 von 211 | 163 von 211 | 164 von 207 | 164 von 196 | 172 von 201 | 184 von 205 | 172 von 210 | 154 von 188 | 182 von 208 |
+| Tasse und Flasche | 60 von 97 | 50 von 63 | 78 von 99 | 85 von 100 | 70 von 78 | 86 von 103 | 66 von 85 | 76 von 91 | 89 von 105 |
+| Berührungen | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| am Ende eines Auftrags fest | 78 | 53 | 49 | 41 | 34 | 32 | 51 | 43 | 38 |
+| kaum oder nicht möglich: angekommen oder sauber aufgegeben | 31 von 103 | 37 von 91 | 42 von 103 | 36 von 95 | 35 von 86 | 47 von 99 | 35 von 98 | 44 von 87 | 42 von 99 |
 
-Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam fast jede Fahrt an. Verfehlt sind bisher alle vier Punkte des
-Maßstabs. Was dahintersteckte und was daraus wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
+In a1293d5b fehlt die Wohnung w5_2: Der Rechner von GitHub stand dort alle zehn Sekunden eine Sekunde lang still.
 
-**Beide Durchgänge gelten mit leeren Händen für einen Roboter, dessen L2 nichts von seinen Armen weiß.** `fahrt.py` startete den L2 nur mit vollen
-Händen so wie am Roboter. Alle fünf Berührungen waren Fahrten mit leeren Händen: Ein hängender Arm streifte etwas, das nur der L2 sieht. Gefunden hat
-das die L2-Sitzung (`docs/decisions/2026-12-29-edges-beside-the-arms.md`). Seit dem 29.12.2026 abends kennt der L2 die Arme immer. Mit Armschutz
-hält er an knappen Stellen öfter an, der nächste Durchgang zeigt, wie oft.
+**75653640, der elfte Durchgang, liegt gleichauf mit dem sechsten,** auf 2,5 km ohne Berührung: In den 22 Wohnungen, die in beiden zählen, kamen 269 von 303
+möglichen Aufträgen an, damals 266 von 304. In den 23 Wohnungen, die auch a1293d5b gefahren hat, kamen 271 von 313
+möglichen Aufträgen an, damals 230 von 293. In 18 der 313 fehlten dem L2 zehnmal oder öfter die Daten, von ihnen kam einer an; ohne sie sind es 270 von 295.
+Von den 42 Fehlschlägen sind 6 nur die Folge eines Auftrags davor. Schwer und extrem bleiben weit unter dem Ziel.
+
+**An einer Lücke zwischen Möbeln fuhr er dort zu nah heran.** In w6_6 kam ein Arm auf 1,0 cm an einen Bücherstapel. Die Türregel hatte die Lücke für eine Tür
+gehalten, und nur für Türen hat der Eigentümer weniger als 3 cm erlaubt. Jetzt ist eine Tür, was zwei Räume verbindet
+(`docs/decisions/2026-12-30-only-doors-are-doors.md`).
+
+Zwischen 19f7f5b0 und 36419c50 liegt weniger, als die Prozente sagen: Roh kamen 273 und 275 von 435 Aufträgen an. In 36419c50 fielen doppelt so
+viele heraus, weil der Prüfrechner nicht mitkam. Woran das lag und was daraus wurde: `docs/decisions/2026-12-30-a-straight-run-into-tight-gaps.md`.
+
+**Wie viel Platz an der engsten Stelle ist, entscheidet fast alles.** Satz A, 36419c50, die 17 schwersten Wohnungen, Platz neben dem Umriss auf dem
+besten Weg: ab 6,5 cm kamen 76 von 79 Aufträgen an, bei 4,5 bis 6,5 cm 39 von 58, bei 3,5 bis 4,5 cm 10 von 24, bei 3 bis 3,5 cm keiner von 10. Die
+Bewegungsfreigabe will 3 cm. Bei 3,2 cm lässt sie jedes zweite Laserbild durch. Mit 4eae2c4f, elf Wohnungen: ab 6,5 cm 65 von 67, bei 4,5 bis 6,5 cm
+36 von 43, bei 3,5 bis 4,5 cm 5 von 9, bei 3 bis 3,5 cm einer von 5.
+
+**Mit weniger als 3,5 cm neben den Armen kommt er mit 3 cm Schutzabstand nicht durch.** Mit 191d9543, die 14 schwersten Wohnungen: ab 6,5 cm 51 von 51, bei
+4,5 bis 6,5 cm 33 von 44, bei 3,5 bis 4,5 cm 9 von 20, darunter 1 von 25. Diese 25 Aufträge liegen in w6_4 und w6_6, je hinter einer einzigen Engstelle
+gleich am Startzimmer. Dort bleiben auf dem besten Weg 31 bis 33 mm auf jeder Seite, also 1 bis 3 mm Spielraum. So genau fährt und misst niemand.
+
+**191d9543, der neunte Durchgang, fuhr nur diese 14 Wohnungen und war nicht besser als a1293d5b:** 98 von 150 möglichen Aufträgen, davor dort 101 von 150.
+Und er brachte eine Berührung: Beim Zurücksetzen kam ein Arm gegen die Ecke eines Türpfostens, die ein Steg im Gehäuse dem kleinen Laser verdeckte
+(`docs/decisions/2026-12-30-behind-the-struts.md`). In 15 der 49 und 16 der 46 zuerst gelesenen Fehlschläge von a1293d5b und 191d9543 pendelte er um ein
+Wegstück unter 15 cm, das er nie fuhr, bis zu 390 s lang: ein Fehler aus der Nacht davor (Punkt 19 in `docs/decisions/2026-12-30-held-it-goes-back.md`).
+
+**Danach ging es wieder voran.** 96dc9dcb fuhr dieselben 14 Wohnungen noch einmal. In den elf, die auf schnellen Rechnern fertig wurden, kamen 103 von 131
+möglichen Aufträgen an, mit 191d9543 waren es dort 86 von 120. Berührt hat er nichts.
+
+**39471e02, der zehnte Durchgang, zählt nicht:** Im Filter des L2 (b76a86a4) galten Ausreißer vor einer Tischkante als Hindernisse, und der Roboter hielt bis zu
+4 cm zu früh. Er wurde vor den Wiederholungen abgebrochen. In den 15 Wohnungen auf schnellen Rechnern kamen trotzdem 174 von 198 an, ohne Berührung. Eine Fahrt in w3_1,
+einer leichten Wohnung, zeigte einen eigenen Fehler: Er pendelte zwei Minuten vor einer Tür (Punkt 13 in `docs/decisions/2026-12-30-out-of-there-by-itself.md`).
+
+**Nach dem Platz an der engsten Stelle,** a1293d5b und 191d9543 zusammen, die 14 schwersten Wohnungen: ab 6,5 cm auf jeder Seite 102 von 105, bei 4,5 bis 6,5 cm
+70 von 90, bei 3,5 bis 4,5 cm 20 von 47, darunter 3 von 48. Durch eine Stelle unter 3,5 cm führt etwa jeder zwölfte mögliche Auftrag aller 24 Wohnungen.
+Mit 3 cm Schutzabstand sind die 95 von 100 deshalb kaum zu schaffen. Ob zwischen Möbeln weniger erlaubt ist, entscheidet der Eigentümer.
+
+**Ob größere Lenkrollen helfen, ist offen.** Dieselbe Software und dieselben Aufträge in den 14 schwersten Wohnungen, einmal mit den Rollen des
+Eigentümers (30 mm, 191d9543), einmal mit 50 mm (4d663d4e): 98 von 150 und 110 von 157 möglichen Aufträgen. Zuerst sah es nach einem klaren Gewinn an
+Türschwellen aus. Ein Teil davon kam vom Prüfrechner (siehe die Datenlücken). Ohne die betroffenen Aufträge sind es 92 von 134 und 103 von 143. Sicher ist
+nur, dass eine Schwelle die großen Rollen kaum verdreht: 1-mal um mehr als 8 Grad statt 65-mal. Beides fährt mit neuerer Software noch einmal. Was sie am
+Fahrgestell brauchen: `docs/decisions/2026-12-30-the-wheels-feel-the-threshold.md`.
+
+**Datenlücken des L2, gefunden am 30.12.2026.** Kommt ein Rechner von GitHub nicht mit, fehlen dem L2 Punktwolken, sein Riegel schließt („no present obstacle
+cloud“), und HomeMY steht. Die Grenze von 10 verspäteten Daten je Minute hat das nicht erfasst. In a1293d5b schloss er bei 14 der 279 möglichen Aufträge
+dreimal oder öfter deswegen, nur 5 davon kamen an; in 191d9543 bei 16 von 150, 6 kamen an. Am meisten traf es w3_4 und w4_4. Die Zahlen in der Tabelle
+sind nicht geändert, sie sind also etwas zu schlecht.
+
+**In 4eae2c4f stand er 34-mal am Ende eines Auftrags fest, in 6a885e9e 32-mal,** und ein Mensch hätte ihn holen müssen. Meist führte ein Weg heraus, den er
+nicht suchte. Zahlen und was daraus wurde: `docs/decisions/2026-12-30-out-of-there-by-itself.md`.
+
+**f762024a war schlechter als der Durchgang davor, und das lag an der Änderung selbst.** HomeMY sollte aus engen Stellen selbst herausfinden und eine Stelle nach
+vier Versuchen aufgeben. Der Strich, mit dem er sie dem Planer sperrte, kam mit der Karte als Wand zu ihm zurück. Danach stand er für seine eigene
+Regel „zu dicht an etwas“, auch beim nächsten Auftrag: 51-mal fest statt 32-mal. Was daraus wurde: `docs/decisions/2026-12-30-held-it-goes-back.md`.
+
+**Seit dem 30.12.2026 zählt der Kreisel mit** (`fahren.py`), wie am fertig eingerichteten Roboter. In den Durchgängen davor drehten Türschwellen ihn 43-mal
+um mehr als 8 Grad, ohne dass die Räder es merkten. Eine dieser Drehungen führte zu der Berührung.
+
+Der Verdacht des Eigentümers stimmte: In den selbst erfundenen Wohnungen kam fast jede Fahrt an. Berührt hat er in den vier Durchgängen 4eae2c4f bis
+a1293d5b nichts, auf zusammen 8,8 km, in 191d9543 dann einmal. Alle Punkte des Maßstabs sind bisher verfehlt. Was dahintersteckte und was daraus
+wurde: `docs/decisions/2026-12-29-homes-of-others.md`.
+
+**Die ersten beiden Durchgänge gelten mit leeren Händen für einen Roboter, dessen L2 nichts von seinen Armen weiß.** `fahrt.py` startete den L2 nur mit vollen
+Händen so wie am Roboter. Ihre fünf Berührungen waren Fahrten mit leeren Händen: Ein hängender Arm streifte etwas, das nur der L2 sieht. Gefunden hat
+das die L2-Sitzung (`docs/decisions/2026-12-29-edges-beside-the-arms.md`). Seit dem 29.12.2026 abends kennt der L2 die Arme immer.
 
 **Ein Messfehler des Prüfstands, gefunden am 29.12.2026 abends.** Eine Karte liegt als Ganzes ein bis vier Grad verdreht in der Wohnung: So genau weiß der
 Roboter nach der ersten Drehung, wohin er anfangs sah. Der Prüfstand trug die Ziele ein, als läge sie genau, und so lagen sie bis zu 41 cm neben ihrem Platz.
-Neun Ankünfte von 156 zählten deshalb als „daneben“, obwohl der Roboter dort stand, wohin er geschickt war: in allen 156 höchstens 24 cm vom eingetragenen Ziel.
+In den ersten drei Durchgängen zählten deshalb Ankünfte als „daneben“, im dritten neun von 156, obwohl der Roboter dort stand, wohin er geschickt war: in allen 156 höchstens 24 cm vom eingetragenen Ziel.
 Wer ihn wirklich einrichtet, tippt das Ziel dort auf die Karte, wo er es sieht. So macht es jetzt auch `fahrt.py`. Der Maßstab blieb, wie er war, und die Zahlen
 in der Tabelle sind nicht nachträglich geändert. Sie sind also etwas zu schlecht.
 

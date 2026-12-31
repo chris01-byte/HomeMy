@@ -49,7 +49,15 @@ local_costmap:
 global_costmap:
   global_costmap:
     ros__parameters:
-      plugins: ["static_layer", "obstacle_layer", "l2_layer", "inflation_layer"]
+      plugins: ["static_layer", "obstacle_layer", "l2_layer", "denoise_layer", "inflation_layer"]
+      denoise_layer:
+        # The L2 shows one to three points per cloud where nothing is. Each marks one cell, and one alone closed a passage of 80 cm for the planner:
+        # "no free way" for a minute (home w4_3, 2026-12-30). A cell without any neighbour does not count here. Only for whoever plans a way: motion
+        # gate, stop zones and door_path use the sensors themselves.
+        plugin: nav2_costmap_2d::DenoiseLayer
+        enabled: true
+        minimal_group_size: 2
+        group_connectivity_type: 8
       l2_layer:
         plugin: nav2_costmap_2d::VoxelLayer
         # A 2D layer would erase table tops: the L2 sees the floor below them.

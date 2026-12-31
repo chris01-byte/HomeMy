@@ -63,6 +63,15 @@ def test_too_close_to_a_wall_without_a_way_back_only_a_person_can_help(node):
     assert node.said[-1]["message"] == "Auftrag läuft."
 
 
+def test_a_place_that_it_has_given_up_ends_the_order_at_once(node):
+    """Closed is closed, however long it waits. It said for two minutes that perhaps somebody was in the way."""
+
+    gives_up(node, 208)
+    said = door_path(node, "gave up")
+    assert said["mission"]["state"] == "failed" and said["mission"]["result"] == "too_tight"
+    assert said["message"].startswith("Auftrag nicht erfüllt. HomeMY kommt an einer engen Stelle nicht hindurch")
+
+
 def test_a_broken_message_changes_nothing(node):
     for data in ("{", "[]", json.dumps({"waiting": 3})):
         node._on_door_path(String(data=data))

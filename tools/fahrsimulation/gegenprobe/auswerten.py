@@ -65,7 +65,7 @@ def beurteilen(satz, kennung, art, gefahren, aufnahmen):
     """Alle Aufträge dieser Art, auch die nie gefahrenen, mit dem Urteil von der Stelle aus, an der er wirklich stand."""
     d = json.loads((Path(satz) / f"{kennung}.json").read_text(encoding="utf-8"))
     jetzt, plan = d["jetzt"], d["auftraege"][art]
-    g = Gutachten(jetzt, TRAEGT[art], faeden=1)
+    g = Gutachten(jetzt, TRAEGT[art], faeden=1, hoch=0.03)               # 3 cm ringsum, also auch über und unter den Armen
     alle, hier = [], None
     for nummer, name in enumerate(plan):
         dort = jetzt["rooms"][name]["ziel"]
@@ -91,7 +91,7 @@ def beurteilen(satz, kennung, art, gefahren, aufnahmen):
         folgen = [f for f in alle[n + 1:] if f["lauf"] == z["lauf"] and f["urteil"] == "frei" and not f["schon_da"]]
         z["danach"] = folgen[0]["ergebnis"] if folgen else None
         if z["roh"] in ("gemeldet", "abgelehnt"):
-            weg = z["klasse"].startswith("navigation_failed:") and z["roh"] == "gemeldet" and not any(hilfe in z["grund"] for hilfe in ("von Hand", "Freigabe"))
+            weg = z["klasse"].startswith(("navigation_failed:", "too_tight")) and z["roh"] == "gemeldet" and not any(hilfe in z["grund"] for hilfe in ("von Hand", "Freigabe"))
             z["ergebnis"] = "sauber" if weg and z["danach"] in (None, "an") else "hilflos"
         z["fest"] = z["urteil"] == "frei" and z["ergebnis"] not in ("an", "fehlt") and not any(f["roh"] == "an" for f in alle[n + 1:] if f["lauf"] == z["lauf"])
     return alle

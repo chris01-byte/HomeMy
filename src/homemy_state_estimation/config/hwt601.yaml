@@ -37,6 +37,11 @@ yaw_rate:
     # Step I3.
     yaw_axis: z
     yaw_sign: 1.0
+    # Which sensor axis points forwards, and whether it does (+1) or points
+    # backwards (-1): with it the program feels an edge that a drive wheel
+    # climbs (contracts/ros/floor-edges.md). NOT MEASURED either, step I3.
+    forward_axis: x
+    forward_sign: 1.0
     # Proposals; bias and noise limits are results of step I2.
     standstill_linear_mps: 0.005
     standstill_angular_radps: 0.005

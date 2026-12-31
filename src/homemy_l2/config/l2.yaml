@@ -38,6 +38,8 @@ l2_filter:
     memory: 2.5                 # s an obstacle is kept, moved by the odometry; thin ones are missing for up to 2.4 s
     odom_frame: odom
     scan_topic: scan_masked     # STL-27L in the base, masked (homemy_lidar_bringup); "" without it
+    wheels_alone: false         # true: that scan does not put the wheels right for what is remembered (homemy_l2/footing.py)
+    scan_late: 0.06             # s that the middle of that scan is older than its stamp
     watch_rear: true            # with that scan; false: nobody sees the rear, and the robot goes back 30 cm at most
     # In a narrow door on the measured line the motion gate guards posts and leaf to half a centimetre with that scan, and
     # the stop zones of the L2 guard only what stands out from them by 3 cm. "" switches that off.

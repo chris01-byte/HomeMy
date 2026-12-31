@@ -238,6 +238,38 @@ def steadied(ranges: np.ndarray, neighbours: int, apart_m: float) -> np.ndarray:
     return np.where(np.isfinite(ranges), total / many, ranges)
 
 
+class SteadyScan:
+    """The mean of the last scans, beam by beam, and then of the neighbouring beams (``steadied``).
+
+    An earlier scan counts for a beam only where it measured almost the same as the newest one. So what is new counts at once: somebody who steps
+    there comes further in 0.1 s than 2 cm. What comes slower is seen up to 1 cm late, and the gate looks ahead for a second.
+
+    In a door of 70 cm, 4 cm beside each arm, one scan was not enough: the gate was open for half the time, a few tenths of a second each, and the
+    robot turned back three times. With three scans it was open for 85 to 100 % of it (home w4_4, whole software, 2026-12-29).
+    """
+
+    def __init__(self, scans: int, scans_apart_m: float, neighbours: int, neighbours_apart_m: float, together_s: float = 0.35) -> None:
+        if scans < 1 or neighbours < 0 or not 0.0 < scans_apart_m <= 0.03 or not 0.0 < neighbours_apart_m <= 0.03:
+            raise ValueError("one scan at least, and no more than 3 cm apart, the usual margin")
+        self.scans, self.scans_apart_m, self.together_s = scans, scans_apart_m, together_s
+        self.neighbours, self.neighbours_apart_m = neighbours, neighbours_apart_m
+        self.last: list = []                    # (when, what grid, ranges), the newest at the end
+
+    def add(self, now: float, ranges: np.ndarray, grid: tuple = ()) -> np.ndarray:
+        """The newest scan, steadied. grid: angle of the first beam and between two of them. If that changes, nothing before counts."""
+
+        ranges = np.asarray(ranges, dtype=float)
+        self.last = [s for s in self.last if 0.0 <= now - s[0] <= self.together_s and s[1] == grid and len(s[2]) == len(ranges)]
+        self.last = [*self.last, (now, grid, ranges)][-self.scans:]
+        total, many = np.where(np.isfinite(ranges), ranges, 0.0), np.ones(len(ranges))
+        for _, _, before in self.last[:-1]:
+            with np.errstate(invalid="ignore"):
+                same = np.abs(before - ranges) < self.scans_apart_m     # nan and inf: never
+            total += np.where(same, before, 0.0)
+            many += same
+        return steadied(np.where(np.isfinite(ranges), total / many, ranges), self.neighbours, self.neighbours_apart_m)
+
+
 def scan_to_points(
     ranges: np.ndarray,
     angle_min: float,

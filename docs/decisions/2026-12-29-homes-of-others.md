@@ -54,9 +54,12 @@ doorway for more than the 60 s for which the filter of the L2 remembers. Askew a
 by 14 cm, and an arm touched the top of a hall table. The small LiDAR saw one thin leg there. Now it works out where the controller will take it on
 its way back, in doorways as well, and goes only where there is room beside such things, or where it was just as close to them when it came.
 
-**With less than 3.5 cm beside an arm there is no way.** Ways with 3.2 cm were planned at first: the robot stood in front of one for 90 s and knew
-no other. Until the evening of 2026-12-29 the limit was 3.8 cm, because the noise of single beams made the motion gate stop the robot below that.
-Since it takes the mean of neighbouring beams, 72 scans of 100 let it pass with 3.5 cm ([steady scan](2026-12-29-steady-scan-in-the-gate.md)).
+**With less than 3.3 cm beside an arm there is no way.** Until the evening of 2026-12-29 the limit was 3.8 cm, because the noise of single beams
+made the motion gate stop the robot below that. Since it takes the mean of three scans and of neighbouring beams, 97 scans of 100 let it pass
+with 3.5 cm ([steady scan](2026-12-29-steady-scan-in-the-gate.md)).
+
+**Where something is close beside it, it comes back to its way gently**, as it does between the posts of a measured door. In a door of 70 cm it was
+4 mm beside its way and a degree askew, and steered back so hard that an arm swung out by 4 mm: the gate held it.
 
 **Its own way goes along when the localization puts the position right.** The way was found between a handle and a door post, with 4.2 cm on each
 side, and it stayed where it was on the map. In a half-open door the map came 3 cm aside under the robot and back again within 3 s. Each time the
@@ -76,6 +79,19 @@ at once.
 **Where the controller for open rooms would cut a corner too closely, the exact one drives.** `door_path` works out where the first one would take
 the robot in the next 60 cm. Up to 5 cm lay between that and the path.
 
+**It looks straight ahead before it goes into a narrow place.** A turn costs the search more where less than 4.2 cm are free, and on the last 15 cm
+before. Its way used to turn the last degrees between the posts, and the robot is never quite as far round as its way. It also looks for a way of its
+own as soon as the path has less than 4.2 cm somewhere, before 3.6: such a path had led into a door at a slant. The way that it finds is put into the
+middle to a millimetre or two; the search knows places one centimetre apart, 3.3 cm on one side and 4.7 on the other.
+
+**After a turn on the spot it goes on along its way.** It has turned before the next answer comes, and drives on. Until then it had been told a
+straight line in the new direction, and was 4 cm beside its way after three turns.
+
+**A way that closes is looked for anew**, every fourth answer at most: from 1 m away a gap seemed 1 cm further aside than from close by.
+
+**What it remembers counts only where it could touch it from where it stands**, up to 0.68 m, and not beside an edge that the small LiDAR sees now. The
+handle of a leaf, seen a minute ago, had wandered 10 cm into the door while the robot turned round, and closed it.
+
 **In the simulation the L2 now always knows the arms, as on the robot.** Until the evening of 2026-12-29 it did so only with full hands. All five
 touches in set A happened with empty hands, and the numbers with empty hands until then belong to a robot whose arms nobody guards
 ([what the L2 session found](2026-12-29-edges-beside-the-arms.md)).
@@ -87,6 +103,9 @@ The margins of the protection are the same as before. Motion gate and L2 check t
 - **Position:** calculated for the places where the robot really was, in nine homes that had been rearranged most: the search around it confirms 94 of 100 right positions and none of 972 wrong ones, among them 324 that were off by 20 cm to 1 m and 324 turned by 8 to 40 degrees.
 - **Single orders that had failed**, once more with the whole software: living room in w4_3, where it had lost its position, now 164 s; kitchen in w1_2 192 s instead of giving up after 399 s; hall in w1_2 with a mug and a bottle 74 s.
 - **The half-open door of home w3_4:** the children's room in 82 s, before it gave up after 250 s.
+- **The door of 70 cm in home w4_4:** in three rounds of the counter-check not one of the 28 possible orders to another room got out of the first. Now there in 57 to 79 s and
+  back in 57 to 91 s, six times out of six (single drives, whole software, the last three states of that evening).
+- **The gap of 69 cm in home w6_4:** there and back at the first attempt; before, 1 of 36 orders got through.
 - All 24 homes again: see `tools/fahrsimulation/gegenprobe/README.md`.
 
 Not selected: a smaller circle or the true footprint in Nav2's own planner. It would close the narrow doors, or let the path through where the robot does not fit; the direction in which it stands matters, and Theta* does not know it. Also not selected: less than 3 cm beside furniture. That is for the owner to decide; so far 1 cm holds in measured doors only.

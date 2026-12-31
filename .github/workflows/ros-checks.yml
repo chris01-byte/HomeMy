@@ -41,8 +41,9 @@ concurrency:                    # only the newest push of a branch counts, but e
 
 jobs:
   tests:
-    # In two halves at the same time. One after the other the tests took 37 to 41 minutes, and on 2026-12-28 a slow machine ran into the
-    # limit of 45. homemy_bringup depends on everything else, so it came last and alone, with 16 minutes of whole robot software.
+    # In three parts at the same time. One after the other the tests took 37 to 41 minutes, and on 2026-12-28 a slow machine ran into the
+    # limit of 45. homemy_bringup depends on everything else, so it came last and alone, with 16 minutes of whole robot software. The tests of
+    # homemy_l2 take 24 minutes, 28 on a slow machine; with all others behind them that ran into the limit of 40 (2026-12-30).
     name: tests (${{ matrix.part }})
     strategy:
       fail-fast: false
@@ -50,8 +51,10 @@ jobs:
         include:
           - part: whole software
             packages: --packages-select homemy_bringup
+          - part: L2
+            packages: --packages-select homemy_l2
           - part: everything else     # also a new package that nobody enters here
-            packages: --packages-skip homemy_bringup
+            packages: --packages-skip homemy_bringup homemy_l2
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base
     timeout-minutes: 40
@@ -113,7 +116,7 @@ jobs:
           python3 -m pytest -q -p no:cacheprovider test/test_arms.py | tee /tmp/arms.txt
           ! grep -q skipped /tmp/arms.txt
 
-  jazzy:                          # both halves in one check, under the name that everybody looks for
+  jazzy:                          # all parts in one check, under the name that everybody looks for
     needs: tests
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
@@ -122,5 +125,5 @@ jobs:
       - env:
           TESTS: ${{ needs.tests.result }}
         run: |
-          echo "Both halves together: $TESTS"
+          echo "All parts together: $TESTS"
           [ "$TESTS" = success ]

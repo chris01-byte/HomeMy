@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 rclpy = pytest.importorskip("rclpy")
-from geometry_msgs.msg import Point32, PolygonStamped, TransformStamped  # noqa: E402
+from geometry_msgs.msg import Point32, PolygonStamped, PoseStamped, TransformStamped  # noqa: E402
 from nav_msgs.msg import OccupancyGrid, Odometry  # noqa: E402
 from sensor_msgs.msg import LaserScan  # noqa: E402
 from std_msgs.msg import Bool, Header, String  # noqa: E402
@@ -47,7 +47,8 @@ def manager(world, geometry, sectors, monkeypatch):  # noqa: F811
     node.told, node.moved_pub = [], SimpleNamespace(publish=lambda message: node.told.append(message.frame_id))
     node.heard_drive = True                     # else it says once that it does not know, see below
     node.sent = []
-    node._send_initial_pose = lambda pose, sigmas, source, matched=1.0, unsure_m=0.0: node.sent.append((pose, sigmas, source, matched))
+    node.puts = node._send_initial_pose
+    node._send_initial_pose = lambda pose, sigmas, source, matched=1.0, unsure_m=0.0, goes_on=False: node.sent.append((pose, sigmas, source, matched))
     rng = np.random.default_rng(5)
 
     def sees(pose, moving, beside=25.0):
@@ -405,6 +406,131 @@ def test_where_the_wheels_no_longer_vouch_the_search_around_it_decides(driving, 
     assert driving.guard.ready is trusted
 
 
+@pytest.mark.parametrize("fits, right", [(0.80, True), (0.50, False)])
+def test_found_elsewhere_three_times_it_goes_there_although_the_wheels_vouch(driving, monkeypatch, fits, right):
+    """The wheels had slipped, AMCL had followed them, and nothing contradicted: the robot stayed 25 cm beside the truth (home w6_3, 2026-12-30)."""
+
+    really = ahead(BEFORE, -0.25)
+    monkeypatch.setattr(driving.index, "agreement", lambda points: (0.55, 400))
+    monkeypatch.setattr(driving, "_agreement", lambda pose, points, laser: fits if math.dist(pose[:2], really[:2]) < 0.05 else 0.45)
+    monkeypatch.setattr(lm, "search_around", lambda scorer, points, pose, **laser: SimpleNamespace(
+        x_m=really[0], y_m=really[1], yaw_rad=really[2], at_rim=False))
+    driving.trusted.add(1.0, BEFORE)
+    for _ in range(6):
+        driving.goes(BEFORE, BEFORE, BEFORE)
+        if driving.around_future is not None:
+            driving.around_future.exception(timeout=5.0)
+        if driving.sent:
+            break
+    assert [pose == pytest.approx(really) for pose, *_ in driving.sent] == [True] * right
+    if right:
+        assert driving.sent[0][2:] == ("where the scan fits 25 cm away", 0.80) and driving.trusted.at(1.0) is None       # that was wrong as well
+
+
+def the_l2_says(manager, really):
+    """``/l2/footing`` for the scan that has just come: there the middle of the robot really is, as seen from where its wheels began to count."""
+
+    message, (x, y, yaw) = PoseStamped(), after_step(step_from(BEFORE, really), (-0.0906, 0.0, 0.0))
+    message.header.stamp, message.header.frame_id = manager.latest_scan.header.stamp, "odom"
+    message.pose.position.x, message.pose.position.y = x, y
+    message.pose.orientation.z, message.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+    manager._on_footing(message)
+    if manager.slip_check is not None:
+        manager.slip_check[0].exception(timeout=5.0)
+        manager._on_footing(message)                                    # one more word of it, and the answer is there
+
+
+@pytest.fixture
+def slipping(driving):
+    """It crawls through a door, and at the threshold the wheels slip on: the robot stands, and AMCL believes the wheels."""
+
+    driving.ways = []
+    driving.way_pub = SimpleNamespace(publish=driving.ways.append)
+
+    def slips(metres, step=0.05):
+        for k in range(1, round(metres / step) + 1):
+            wheels = ahead(BEFORE, step * k)
+            driving.goes(BEFORE, wheels, wheels)
+            the_l2_says(driving, BEFORE)
+            if driving.sent:
+                return k
+        return None
+
+    middle = TransformStamped()
+    middle.header.frame_id, middle.child_frame_id = "base_link", "base_footprint"
+    middle.transform.translation.x, middle.transform.rotation.w = -0.0906, 1.0
+    driving.tf_buffer.set_transform_static(middle, "test")
+    driving.slips = slips
+    the_l2_says(driving, BEFORE)
+    return driving
+
+
+def test_when_the_wheels_slip_the_position_is_put_right_at_once(slipping):
+    """It ran 10 to 45 cm ahead within 15 s, right between the posts, and the robot turned into the leaf (homes w4_4, w6_3 and w1_4, 2026-12-30)."""
+
+    slipping.trusted.add(1.0, BEFORE)
+    assert slipping.slips(0.40) == 1
+    [(pose, sigmas, source, matched)] = slipping.sent
+    assert math.dist(pose[:2], BEFORE[:2]) < 0.015 and abs(math.degrees(pose[2] - BEFORE[2])) < 1.0
+    assert sigmas == (0.02, 1.0) and source == "its scans: the wheels have slipped, AMCL is 5 cm away" and matched > 0.9
+    assert slipping.trusted.at(1.0) is None                             # where it was in the meantime is wrong
+    # Whoever remembers places in the frame of the wheels hears of it at once.
+    assert slipping.ways[-1].header.frame_id == "odom" and math.hypot(slipping.ways[-1].pose.position.x, slipping.ways[-1].pose.position.y) < 0.015
+
+
+def test_turning_on_the_spot_is_no_slipping(slipping):
+    """What the L2 speaks of lies 9 cm behind the axle. Taken for the axle, every turn looked like a slip (whole software, 2026-12-30)."""
+
+    for step in range(1, 13):
+        there = ahead(BEFORE, 0.0, turned=15.0 * step)
+        slipping.goes(there, there, there)
+        the_l2_says(slipping, there)
+    assert slipping.sent == [] and not slipping.slipped.sure and not slipping.slipped.unproven
+
+
+def test_the_robot_does_not_stop_for_that(slipping):
+    slipping._send_initial_pose = slipping.puts
+    ready, sent, path = slipping.guard.ready, slipping.initial_pose_sent_at, slipping.anchor.path_m
+    slipping.slips(0.05)
+    assert ready and slipping.guard.ready and slipping.initial_pose_sent_at > sent and not slipping.obstacles.stale
+    assert slipping.anchor.pose[:2] == pytest.approx(BEFORE[:2], abs=0.015) and slipping.anchor.path_m >= path
+
+
+def test_when_the_wheels_spin_nobody_stops_and_looks_as_long_as_the_scans_tell_it(slipping):
+    """It stood there for 3 s each time, with its casters at the threshold (home w6_3, whole software, 2026-12-30)."""
+
+    slipping.trusted.add(slipping.clock, BEFORE)
+    slipping._on_wheels_spin(spin_since(int(slipping.clock)))
+    assert slipping.guard.ready and slipping.look is None
+    slipping.slipped.unproven = True                                    # the scans cannot be compared, or the program of the L2 is gone
+    slipping._on_wheels_spin(spin_since(int(slipping.clock)))
+    assert not slipping.guard.ready and slipping.look is not None
+    slipping.look, slipping.guard.ready, slipping.slipped.unproven = None, True, False
+    slipping.clock += 5.0
+    slipping.trusted.add(slipping.clock, BEFORE)
+    slipping._on_wheels_spin(spin_since(int(slipping.clock)))
+    assert not slipping.guard.ready and slipping.look is not None
+
+
+def test_a_place_where_the_scan_fits_better_does_not_mislead_it(driving, monkeypatch):
+    """A leaf stood half open that was wide open on the map. Three times in a row the scan fitted better 11 cm aside, and the robot was put there
+    (home w6_3, whole software, 2026-12-30)."""
+
+    there = ahead(BEFORE, 0.0, aside=0.11)
+    monkeypatch.setattr(driving.index, "agreement", lambda points: (0.77, 400))
+    monkeypatch.setattr(driving, "_agreement", lambda pose, points, laser: 0.88 if math.dist(pose[:2], there[:2]) < 0.05 else 0.77)
+    monkeypatch.setattr(lm, "search_around", lambda scorer, points, pose, **laser: SimpleNamespace(
+        x_m=there[0], y_m=there[1], yaw_rad=there[2], at_rim=False))
+    for told in (True, False):                                          # without the program of the L2 nobody would notice that the wheels slip
+        for _ in range(6):
+            driving.goes(BEFORE, BEFORE, BEFORE)
+            if told:
+                the_l2_says(driving, BEFORE)
+            if driving.around_future is not None:
+                driving.around_future.exception(timeout=5.0)
+        assert bool(driving.sent) is not told
+
+
 def test_what_the_wheels_did_not_count_proves_nothing_against_amcl(driving):
     driving.uncounted = True
     driving.goes(ahead(BEFORE, 0.4), ahead(BEFORE, 0.1), ahead(BEFORE, 0.4))
@@ -492,6 +618,67 @@ def test_both_costmaps_forget_what_nobody_can_see_any_more(manager, monkeypatch)
         assert [client.asked for client in manager.clear_clients] == [int(t) for t in there]
         assert not manager.obstacles.stale
         manager.look = None
+
+
+def test_what_it_does_not_see_from_here_it_does_not_forget(manager, monkeypatch):
+    """A sofa barred the way into the living room, and the robot went round through the workshop. There it stopped to look again, forgot the sofa,
+    turned back, saw the sofa: to and fro for a whole order of 420 s (home w1_6, whole software, 2026-12-30)."""
+
+    class Clear:
+        def __init__(self, there=True):
+            self.there, self.asked = there, []
+
+        def service_is_ready(self):
+            return self.there
+
+        def call_async(self, request):
+            self.asked.append(getattr(request, "reset_distance", None))
+            return SimpleNamespace(done=lambda: True)
+
+    here, doubts, told = [NOW], [], []
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: here[0])
+    manager.gone = SimpleNamespace(doubt_small=lambda: doubts.append(1) or len(doubts) == 1, doubted=np.ones(4, dtype=bool), told=False)
+    monkeypatch.setattr(manager, "_tell_gone", lambda now, changed=False: changed and told.append(now))
+    monkeypatch.setattr(manager.guard, "is_ready", lambda _now: True)
+    monkeypatch.setattr(lm, "save_last_pose", lambda *_: None)
+    manager.loaded = manager.saved = lm.SavedMapRef("the map", "map.yaml", 1)
+
+    def look_again(why, after_s=10.0):
+        manager.clock += after_s
+        everywhere, local, manager.clear_around = Clear(), Clear(), Clear()
+        manager.clear_clients = [everywhere, local]
+        manager._on_look_again(String(data=why))
+        for _ in range(4):
+            manager._tick()
+            manager.clock += 1.0
+        manager.look = None
+        assert not manager.obstacles.stale and len(local.asked) == 1            # that one knows the surroundings only
+        return len(everywhere.asked), manager.clear_around.asked
+
+    near, everything = (0, [pytest.approx(5.0)]), (1, [])                       # 2.5 m to each side
+    assert look_again("no way") == near and not doubts
+    assert look_again("ahead") == near and not doubts                           # only something in front of it
+    assert look_again("no way") == near and len(doubts) == len(told) == 1       # small things of the map may have been carried away
+    assert look_again("no way") == everything                                   # and somebody may have stood where it does not see now
+    assert look_again("no way") == near and look_again("no way") == near and len(doubts) == 2 and len(told) == 1
+    here[0] = NOW[0] + 1.1, NOW[1], NOW[2]
+    assert look_again("no way") == near and len(doubts) == 2                    # it stands somewhere else now
+    assert look_again("no way", after_s=60.0) == near and len(doubts) == 2      # another order
+
+    manager.clock += 60.0
+    manager.clear_clients, manager.clear_around = [Clear(), Clear()], Clear(there=False)
+    manager._on_look_again(String(data="ahead"))
+    manager._tick()
+    assert [len(client.asked) for client in manager.clear_clients] == [1, 1]    # a costmap that knows only how to forget everything
+
+
+@pytest.mark.parametrize("source, beside, turned, everywhere", [
+    ("where it stood", 0.03, 0.5, False), ("after moving", 0.05, 2.0, False), ("where it stood", 0.14, 0.5, True), ("where it stood", 0.02, 5.0, True),
+    ("stored", 0.0, 0.0, True), ("global_search", 0.03, 0.5, True)])
+def test_what_it_saw_from_a_wrong_place_it_forgets_everywhere(manager, monkeypatch, source, beside, turned, everywhere):
+    monkeypatch.setattr(manager, "_robot_pose", lambda *_: (NOW[0] + beside, NOW[1], NOW[2] + math.radians(turned)))
+    lm.LocalizationManager._send_initial_pose(manager, NOW, (0.05, 2.0), source, 0.8)
+    assert manager.obstacles.stale and manager.obstacles.everywhere is everywhere
 
 
 def answers(state, label):

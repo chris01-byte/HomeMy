@@ -20,6 +20,7 @@ Default path: synthetic L2 on this computer. No real L2 has been connected yet.
 | `shapes.py`, `robot_model.py` | where body and arms are, from HomeMy's body model and the arm's URDF |
 | `obstacles.py` | removes robot and floor from a cloud; no ROS |
 | `scan.py` | what the small LiDAR in the base adds: the rear, blind sectors, who steps beside the robot at a table; no ROS |
+| `footing.py` | where the robot really stands: the small LiDAR puts the wheels right for what the filter remembers; no ROS |
 | `filter_node.py` | ROS 2 node of the filter |
 | `edge.py`, `edge_node.py` | front edge of the table ahead |
 | `approach.py`, `table_node.py` | drive to a table by its edge and away again, see [table approach](#table-approach) |
@@ -86,12 +87,13 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
 
 | Output | Content |
 | --- | --- |
-| `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, in `base_footprint`; without what only rays right beside a hand have seen |
+| `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, or two at one place for a surface on the border of two cells, in `base_footprint`; without what only rays right beside a hand have seen |
 | `l2/obstacles_near` | the same up to 1.7 m, and what the scanner in the base sees all around: for the protection; with an arm beyond the outline of the motion gate also what only rays right beside it have seen; in a measured narrow door only what stands out ([PROTECTION.md](PROTECTION.md)) |
 | `l2/standing_out` | what stands out by more than 3 cm from everything the small LiDAR (`scan_masked`) has seen within the last 3 s before it was measured, up to 0.9 m judged point by point, so that a door handle does not drown in its leaf; without a fresh scan or odometry all of it. For costmaps that also get the scan: while the robot turns, the L2 smears posts and walls by up to 4 cm |
 | `l2/clearing` | everything seen except the robot, floor and far points included: for ray tracing that frees cells. Only rays that come back do that: where nothing returns them, such as an open door to the garden, the upper part of somebody who has left can stay in the costmaps |
 | `l2/surroundings` | the same as `l2/clearing` with every point, only while somebody listens |
-| `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), `left`, `right` (rad) until an arm, a held object or the rear, which swings out, comes within 3 cm of an obstacle; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all; `back` (m) free behind the base, NaN while no scan shows the rear; `only_l2_forward`, `only_l2_left`, `only_l2_right`, `only_l2_body`: the same and the distance ahead of the body, only for what the small LiDAR does not see and which may therefore go out of sight, NaN for up to 1 s without scan or position |
+| `l2/arms_free` | `sensor_msgs/JointState` as a list of named values: `forward` (m), until an arm or a held object comes within 3 cm of an obstacle; `left`, `right` (rad) until one of them or the rear, which swings out, comes within 4 cm, or nearer than it is already; `left_seen`, `right_seen` (rad): how far the L2 sees the way of the arms at all, not behind a thing in front of them; `back` (m) free behind the base, NaN while no scan shows the rear; `only_l2_forward`, `only_l2_left`, `only_l2_right`, `only_l2_body`: the same and the distance ahead of the body, only for what the small LiDAR does not see and which may therefore go out of sight, NaN for up to 1 s without scan or position |
+| `l2/footing` | `geometry_msgs/PoseStamped`: where `base_footprint` was at the time of every scan of the small LiDAR, in the odometry frame, but as if the wheels had not slipped since this program began. For whoever remembers places. Not a localization: it drifts by some centimetres in 30 m, and it begins anew after `/homemy/localization/moved`. Not with `wheels_alone: true` |
 | `/tf_static` | `base_footprint` to `l2_lidar` to `l2_imu`, from the measured mount in `~/.config/homemy/l2_einbau.yaml`, else the planned one |
 | `/diagnostics` | `state`, `usable`, tilt and height of the floor, counts, computing time |
 
@@ -111,11 +113,13 @@ the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes 
   stands in that strip is remembered. Beside raised arms every point counts, a margin there hid posts. Beside a hand that carries
   something as the robot drives, what no ray has seen that passes it by 2 cm or more does not count
   ([full hands](PROTECTION.md#with-full-hands)).
-- **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`).
+- **Obstacles are remembered for 2.5 s** and moved by the odometry (TF `odom` to `base_footprint`), put right by the scan of the small
+  LiDAR: a threshold turns the robot, and its wheels do not notice ([PROTECTION.md](PROTECTION.md)). `slipped_mm` and `slipped_deg` in
+  `/diagnostics` say by how much the wheels were wrong during the last 3 s.
   One cloud has gaps of about 7 degrees: a chair leg shows up in every second cloud only, and with
-  the head at 5.55 Hz it can be missing for 2.4 s. What was within 25 cm of the robot and is now in a
-  place that arms, tower or the self filter hide stays for up to 60 s of driving or 5 min of standing, until a ray passes its place
-  or the robot has moved so that it can see it again. That holds for the hidden part of a longer edge, too, while its other end is
+  the head at 5.55 Hz it can be missing for 2.4 s. What was within 0.9 m of the robot's centre and is
+  now in a place that it cannot see, behind it or beside an arm, stays for up to 60 s of driving or 5 min of standing, until a ray passes
+  its place or the robot has moved so that it can see it again. That holds for the hidden part of a longer edge, too, while its other end is
   still in view, and one well seen place beside an arm is enough
   ([decision](../../docs/decisions/2026-12-29-edges-beside-the-arms.md)). All of it is forgotten if somebody may have pushed the robot while its
   motors had no power (`/homemy/localization/moved`, [contract](../../contracts/ros/localization.md)).
@@ -169,7 +173,8 @@ navigation and arm. It works only while somebody listens and needs odometry to j
   is that of the newest.
 - **Position:** the point where the edge is known best, in the middle of what is seen of it. A board in a cupboard may lie half a metre
   beside the robot. On the robot's centre line it is then known to 2 cm only, on the board itself to 5 mm. When the position was the
-  point on the centre line, the arm refused the edge before every fourth of 120 shelves and cupboards (calculated, 2026-12-29).
+  point on the centre line, the arm would have refused the edge before 24 of 60 shelves and cupboards, now before 2
+  (calculated, 2026-12-29).
 - **At a round table** the edge is the straight line that touches it square in front of the robot: turned by 0, and the position is
   the point where it does, up to 0.8 m beside the centre line (y). The whole table lies behind that line.
 - **In front of a shelf** it measures the board to which `table_approach` has driven (`table_approach/surface`), as long as the
@@ -246,9 +251,10 @@ leaves it out.
 - It turns square 0.72 m before the edge and then only goes straight ahead. So it also goes straight back, while the arm may
   hold something still over the surface. If it is not square at the first stop, it goes back and comes again; it never turns there.
 - After a crash it is started again and still knows the table at which the robot stands. After a restart of everything, or
-  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is closer than 0.50 m:
-  there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
-  (`straight_back`, [protection](PROTECTION.md#going-back)).
+  when somebody has driven the robot to a table by hand, it looks for 0.4 to 0.7 s whether an edge is right ahead and closer than
+  0.50 m: there the robot cannot turn. The stop latch knows no way back then and lets it go straight back by up to 45 cm
+  (`straight_back`, [protection](PROTECTION.md#going-back)). What it finds so may be no table at all, so it never holds up an order for
+  good ([contract](../../contracts/ros/table-approach.md#a-table-that-it-does-not-know)).
 
 On the complete robot the order `go_to_table` of the mission manager starts it
 ([interface](../../contracts/api/app-bridge.md#missions)); without an order the motion gate stays shut. For a trial without gate

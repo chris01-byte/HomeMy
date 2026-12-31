@@ -19,6 +19,8 @@ SAME = 0.025                            # m between two views of one point at mo
 KEPT = 300.0                            # s: somebody may have come and gone meanwhile (as at a table, homemy_l2/space.py)
 VIEWS = 2                               # one alone may be noise
 FAR = 2.5                               # m from the robot: further away nothing matters any more
+REACH = 0.68                            # m from its axle the robot can touch something when it goes back, 0.30 m at most, or turns there. A handle further
+                                        # away had wandered 10 cm into its door while it turned round, and closed it (home w4_4, 2026-12-29)
 IN_VIEW = 0.30, math.radians(60.0), 1.2                 # m ahead of the axle at least, to each side, m away at most: there the L2 looks
 
 
@@ -55,11 +57,12 @@ class SeenBefore:
                 self.views, self.missed = np.append(self.views, 1), np.append(self.missed, 0)
 
     def out_of_sight(self, robot) -> np.ndarray:
-        """What stands where the L2 cannot look from here."""
+        """What stands where the L2 cannot look from here, and so near that the robot could touch it. Before it comes to anything else it sees it again."""
 
         if len(self.points) == 0:
             return self.points
-        return self.points[(self.views >= VIEWS) & ~self._in_view(robot, self.points)]
+        near = np.hypot(*(self.points - np.asarray(robot[:2], dtype=float)).T) < REACH
+        return self.points[(self.views >= VIEWS) & near & ~self._in_view(robot, self.points)]
 
     def carried(self, along: float, aside: float, turned: float, robot) -> None:
         """The wheels have told a motion that never happened, up to ``robot``: as seen from the robot everything stands where it stood.

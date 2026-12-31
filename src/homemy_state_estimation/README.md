@@ -46,6 +46,10 @@ Gründe, warum noch keine Drehrate kommt:
 | `bias_implausibly_large` | Der gemessene Nullpunkt ist zu groß. Dreht jemand den Roboter, oder stimmt die Achse nicht? |
 | `imu_stale` | Vom Sensor kommen keine Daten. |
 
+## Kanten am Boden
+
+Rollt ein Antriebsrad auf eine Kante, zum Beispiel auf eine Schwelle von 5 mm, neigt sich der Roboter um 0,7° zur Seite, bei beiden Rädern um 1,2° nach hinten. Das spürt der Gyro, 24 cm bevor die Lenkrollen dort ankommen (`floor_edge_core.py`). Die Navigation fährt dann so, dass die Rollen gerade über die Kante gehen: [Vertrag](../../contracts/ros/floor-edges.md), [Entscheidung](../../docs/decisions/2026-12-30-the-wheels-feel-the-threshold.md). `feels_edges` in der Statusmeldung zeigt, ob der Fühler arbeitet, `edges_climbed` zählt die Kanten.
+
 ## Schritte am Roboter
 
 Alle Schritte bis I4 sind ohne Motoren.
@@ -56,6 +60,7 @@ Alle Schritte bis I4 sind ohne Motoren.
 | I1 | Rate etwa 100 Hz. Kabel ziehen: `ready` wird `false`. Kabel stecken: `ready` wird von selbst wieder `true`. |
 | I2 | Roboter ruhig stehen lassen, kalt und warm: `bias_radps` notieren. |
 | I3 | Roboter von Hand etwa eine Vierteldrehung nach links drehen: `gyro_yaw_deg` muss um etwa 90 steigen. Sonst `yaw_axis` oder `yaw_sign` in der örtlichen Datei anpassen. Die Getriebe halten die Räder fest, sie rutschen dabei. Die Skala zeigt sich beim Eichen des Antriebs: fünf volle Drehungen mit dem Controller sind 1800°. |
+| I3b | Die linke Seite des Roboters einen Finger breit anheben: `tilt_deg` muss bei `left_side_up` steigen, um etwa 1,4 je Zentimeter. Dann vorn ein wenig niederdrücken: `nose_down` muss steigen. Sonst `forward_axis` oder `forward_sign` anpassen. |
 | I4 | Mit dem Controller fahren und die beiden Summen vergleichen, auch über eine Fliesenfuge. |
 | I5 | Erst nach der Inbetriebnahme des Antriebs und mit Freigabe einer anwesenden Person: `use_imu_fusion:=true`. |
 
@@ -63,6 +68,7 @@ Alle Schritte bis I4 sind ohne Motoren.
 
 - 28 von Amadeus übernommene Tests für das Entschlüsseln der Sensordaten und die serielle Verbindung.
 - 26 Tests der Drehraten-Aufbereitung: kein Ausgang ohne Nullpunkt, Bewegung wird nie als Nullpunkt gelernt, von Hand gedrehter Roboter, Einbaulage, Lücken und ungültige Daten.
+- 12 Tests des Kantenfühlers: Schwellen gerade und schräg, Teppiche, Fugen, Rückwärtsfahrt, Einbaulage. An den Neigungen aus 77 aufgezeichneten Simulationsfahrten durch 24 Wohnungen (1,5 km) fand er 175 von 205 Kanten, auf 6 mm genau.
 - `homemy_bringup/test/test_imu_sim.py`: das echte Leseprogramm an einem simulierten Sensor. Ergebnis bei einer vollen Drehung auf der Stelle: Der Gyro lag 0,1° neben der Wahrheit, die Räder 11°. Eine Verdrehung des Fahrgestells um 5° ohne Raddrehung sah nur der Gyro.
 
 Was die Simulation nicht zeigt: Nullpunkt, Rauschen und Zeitverhalten des echten Sensors, seine Einbaulage und das Verhalten des USB-Adapters.

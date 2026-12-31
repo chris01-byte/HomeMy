@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from homemy_navigation.calm_scan import calm
+from homemy_navigation.calm_scan import LIKE, calm, with_neighbours
 
 STEP, BEAMS = math.radians(0.5), 720
 ANGLES = -math.pi + np.arange(BEAMS) * STEP
@@ -41,6 +41,28 @@ def test_eight_scans_leave_a_third_of_the_noise_also_while_the_robot_creeps(spee
     off = better - truth
     assert np.std(off) < 0.0050 and abs(off.mean()) < 0.001
     assert np.quantile(np.abs(off), 0.99) < 0.014                                               # one scan alone: 0.026
+
+
+def test_with_its_neighbours_a_wall_does_not_seem_nearer_than_it_is():
+    """The nearest of the points along 1 m of a wall, 35 cm beside the LiDAR: that decides whether there is room for the arm. It was 1 cm too near, on
+    both sides of a gap that leaves 4 cm beside each arm (whole software, 2026-12-30)."""
+
+    rng, step, alone, nearest = np.random.default_rng(5), math.radians(1.0 / 6.0), [], []
+    angles = np.arange(-900, 900) * step
+    truth = np.where(np.abs(angles) < math.radians(55.0), 0.35 / np.maximum(np.cos(angles), 0.1), np.nan)
+    for _ in range(20):
+        scans = [truth + rng.normal(0.0, 0.01, len(truth)) for _ in range(8)]
+        better = calm(scans[0], [((0.0, 0.0, 0.0), scan) for scan in scans[1:]], angles[0], step)
+        alone.append(np.nanmin(better * np.cos(angles)))
+        nearest.append(np.nanmin(with_neighbours(better, step) * np.cos(angles)))
+    assert np.mean(alone) < 0.3405 and 0.343 < np.mean(nearest) < 0.350
+
+
+def test_neighbours_that_see_something_else_do_not_count():
+    here = room((1.2, 1.1, 0.0), post=(1.9, 1.1))
+    here[100:140] = np.nan
+    better = with_neighbours(here, STEP)
+    assert np.nanmax(np.abs(better - here)) < LIKE and np.array_equal(np.isnan(better), np.isnan(here))
 
 
 def test_who_steps_in_front_of_it_counts_at_once_and_who_has_left_does_not():

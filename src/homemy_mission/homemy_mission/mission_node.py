@@ -110,6 +110,7 @@ LEAVE_S = 90.0              # it waits so long for somebody behind the robot
 ASK_AGAIN_S = 5.0           # after so long without a word from the program that has the goal, it is asked for the result once more
 ARM_SILENT_S = 8.0          # an arm at work says something every second (arm repository, contracts/auftrag.md)
 ARM_DRIVES = {"stehen": STAND, "zurueck": STRAIGHT_BACK, "ueberall": EVERYWHERE}
+ARM_SEES_M = 1.5            # across a table 1 m deep and 0.6 m to the side: further from the robot's middle the camera in the hand sees nothing
 TO_PUT_DOWN = "{} abstellen"            # dock_type for /table_approach: 42 cm before the edge instead of 28, for what the hand holds has to go over it
 SILENT_S = LEAVE_S + 30.0   # after so long the goal counts as lost; on the way from a table nothing is said before the result
 
@@ -457,7 +458,7 @@ class MissionManager(Node):
             return Haltung.Goal(haltung="fahren")
         goal = Holen.Goal(gegenstand=mission.thing[0], form=mission.thing[1]) if mission.step == TAKE else Abstellen.Goal()
         x, y, height, _ = mission.table
-        if height > 0.0:
+        if height > 0.0 and not (mission.step == PUT and mission.anywhere):
             goal.ort.header.frame_id = "map"
             goal.ort.point.x, goal.ort.point.y, goal.ort.point.z = x, y, height
         return goal
@@ -465,13 +466,19 @@ class MissionManager(Node):
     def _seen_at(self, place) -> Optional[tuple]:
         """x, y, z on the map of what the arm has measured from here (base_footprint), before the robot drives away."""
 
-        if place.header.frame_id == "map":
-            return place.point.x, place.point.y, place.point.z
-        if place.header.frame_id != "base_footprint" or self.pose is None:
+        if place.header.frame_id not in ("map", "base_footprint") or self.pose is None:
             return None
         x, y, yaw = self.pose
-        c, s = math.cos(yaw), math.sin(yaw)
-        return x + c * place.point.x - s * place.point.y, y + s * place.point.x + c * place.point.y, place.point.z
+        seen = place.point.x, place.point.y
+        if place.header.frame_id == "base_footprint":
+            c, s = math.cos(yaw), math.sin(yaw)
+            seen = x + c * seen[0] - s * seen[1], y + s * seen[0] + c * seen[1]
+        if math.dist(seen, (x, y)) > ARM_SEES_M:
+            # The arm's stand-in gave back a place on the map as one that it had measured from here. The robot then looked for the mug
+            # 3.6 m behind the edge of the table, and the order was over (whole software, simulation, 2026-12-30).
+            self.mission.note(time.monotonic(), "the arm cannot have seen the thing there: goes by the old place")
+            return None
+        return *seen, place.point.z
 
     def _on_goal_response(self, epoch: int, future) -> None:
         handle = future.result()

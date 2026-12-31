@@ -144,6 +144,7 @@ def test_what_is_gone_is_forgotten_from_further_away_and_what_was_measured_goes_
     before = doors.gap
     assert doors.put_right((-0.6, HALL / 2, 0.0), (-0.56, HALL / 2 + 0.03, 0.0))
     assert (doors.low[0][-1].x, doors.low[0][-1].y) == pytest.approx((before.x + 0.04, before.y + 0.03), abs=0.03)
+    doors.waits_for_data = True                                             # nothing holds it: it stands here only for this test
     for _ in range(6):
         path = doors.result((-0.6, HALL / 2, 0.0), scan, low[:0])
     assert doors.gap is None and np.allclose(path, path_through(0.74))

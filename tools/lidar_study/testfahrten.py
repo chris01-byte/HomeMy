@@ -7,6 +7,9 @@ Aufruf: python testfahrten.py hindernisse|bremse|drehen|schwenken|zurueck|kriech
         python testfahrten.py zufall <arm.urdf> [--fahrten 320] [--ab 0] [--haltung 'Flasche unterwegs'], nach jeder Änderung am Schutz
         python testfahrten.py volle_haende <arm.urdf> [--fahrten 4], durch Türen von 68 und 81 cm
         python testfahrten.py kanten <arm.urdf> [--fahrten 48] [--ab 0], dicht an etwas in Armhöhe vorbei und dann drehen
+        python testfahrten.py schwelle <arm.urdf> [--fahrten 48] [--ab 0], daran vorbei, von einer Schwelle verdreht, dann zurück
+        python testfahrten.py vorbei <arm.urdf> [--fahrten 3] [--rauschen 0.01], wie nah darf ein Arm an etwas vorbei?
+        python testfahrten.py nebenan <arm.urdf> [--fahrten 1] [--rauschen 0.01], wie weit dreht er sich neben etwas, und bis auf wie viele cm?
 """
 import argparse
 import json
@@ -23,9 +26,9 @@ import numpy as np  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'src' / 'homemy_l2'))
-from homemy_l2.drive import Drivetrain, VirtualRobot, bottle, start_gap, surface  # noqa: E402
+from homemy_l2.drive import Drivetrain, VirtualRobot, _rolled, bottle, start_gap, surface  # noqa: E402
 from homemy_l2.robot_model import ArmModel, RobotModel, load_body  # noqa: E402
-from homemy_l2.scene import Boxes, narrow_door, table  # noqa: E402
+from homemy_l2.scene import Boxes, narrow_door, room, table  # noqa: E402
 from homemy_l2.sim import Faults  # noqa: E402
 from homemy_l2.zones import FRONT, SPEEDS  # noqa: E402
 
@@ -296,6 +299,12 @@ def neben_dem_arm(z):
     return 'Klinke', [((x, 0.0, 1.04), (x + 0.13, 0.055, 1.06)), ((x - 0.65, 0.055, 0.0), (x + 0.18, 0.095, 2.0))]
 
 
+def frei_zum_drehen(r, seite):
+    """Grad, die er sich hier wirklich drehen könnte, bis ihm etwas näher als 4 cm kommt, oder näher, als es schon ist."""
+    grenze = min(0.04, r.gap() - 0.001)
+    return next((grad - 1 for grad in range(1, 76) if r.gap(_rolled((r.x, r.y, r.yaw), 0.0, seite * math.radians(grad))) < grenze), 75)
+
+
 def kanten(seed):
     """Mit hängenden Armen dicht an einer Kante vorbei, manchmal dort stehen, dann auf der Stelle hin und wieder her drehen.
 
@@ -314,7 +323,7 @@ def kanten(seed):
     r.track = [(0.0, *r.believed)]
     r.wait(0.9)
     r.latch.release(r.now)
-    anfangs, start, gedreht = r.gap(), r.now, []
+    anfangs, start, gedreht, moeglich, halte = r.gap(), r.now, [], [], []
     abstand = anfangs
 
     def weiter(v, w):
@@ -323,15 +332,127 @@ def kanten(seed):
             r.step(v, w)
         a = r.gap(coarse=True)
         abstand = min(abstand, r.gap() if a < 0.03 else a)
+        if r.latch.closed and (not halte or halte[-1] != r.latch.reason):
+            halte.append(r.latch.reason)
     while r.x < halt and r.now - start < 28 and abstand > 0:
         weiter(tempo, 0.0)
     r.wait(warten)
     for w in (drehen, -drehen):
         start, von = r.now, r.yaw
+        moeglich.append(frei_zum_drehen(r, 1 if w > 0 else -1))
+        halte.append('gedreht')
         while r.now - start < 9 and abs(r.yaw - von) < 1.3 and abstand > 0:
             weiter(0.0, w)
         gedreht.append(round(math.degrees(r.yaw - von)))
-    return dict(fahrt=seed, hindernis=was, gueltig=anfangs > 0, abstand=round(abstand, 4), gedreht=gedreht, weit=round(r.x, 2), person=r.latch.needs_person)
+    return dict(fahrt=seed, hindernis=was, gueltig=anfangs > 0, abstand=round(abstand, 4), gedreht=gedreht, moeglich=moeglich, halte=halte, weit=round(r.x, 2),
+                person=r.latch.needs_person)
+
+
+def schwelle(auftrag):
+    """An etwas in Armhöhe vorbei, dort verdreht ihn eine Türschwelle, und die Räder merken nichts davon. Dann lenkt ihn die Türregel zurück.
+
+    So streifte ein hängender Arm die Ecke einer Konsole (Wohnung w6_3 der Gegenprobe, 29.12.2026). berichtigt: Der kleine LiDAR sagt dem
+    Filter, wo der Roboter wirklich steht (homemy_l2/footing.py); ohne das zählen nur die Räder.
+    """
+    seed, berichtigt = auftrag
+    z = np.random.default_rng(seed)
+    was, kaesten = neben_dem_arm(z)
+    luft, dreht, weg, lenkt, hier = z.uniform(0.04, 0.10), math.radians(z.uniform(8, 35)), z.uniform(0.3, 1.0), z.choice([0.0, 0.05, 0.1]), z.uniform(-0.3, 0.1)
+    kaesten = [((a[0], a[1] + 0.31 + luft, a[2]), (b[0], b[1] + 0.31 + luft, b[2])) for a, b in kaesten]
+    seite = int(z.choice([-1, 1]))
+    if seite < 0:
+        kaesten = [((a[0], -b[1], a[2]), (b[0], -a[1], b[2])) for a, b in kaesten]
+    r = VirtualRobot(_modell, kaesten, Boxes(kaesten + room(3.0, 3.0, 3.0, ceiling=True)), {arm: dict.fromkeys(_modell.arm.names, 0.0) for arm in _modell.body.arms},
+                     x=-1.0, seed=seed, head_hz=_kopf, noise=_rauschen, governor=_regler, sills=((hier, hier + 0.12, -seite * dreht / 0.12, weg),))
+    if not berichtigt:
+        r.footing.update = lambda *_: None
+    r.wait(0.9)
+    r.latch.release(r.now)
+    start, vorher = r.now, r.gap()
+    while r.x < hier + 0.16 and r.now - start < 30 and vorher > 0:
+        for _ in range(10):
+            r.step(0.10, 0.0)
+        a = r.gap(coarse=True)
+        vorher = min(vorher, r.gap() if a < 0.03 else a)
+    r.wait(1.0)
+    start, x, y, abstand, platz, lage = r.now, r.x, r.y, vorher, 0.0, (r.x, r.y, r.yaw)
+    while platz < 0.30 and r.gap(lage) > min(0.03, vorher) - 1e-3:              # so weit käme er auf dieser Kurve mit 3 cm daneben
+        platz, lage = platz + 0.01, _rolled(lage, -0.01, -seite * lenkt * 0.2)
+    while r.now - start < 9 and abstand > 0:
+        r.latch.on_steered_back(r.now)
+        for _ in range(10):
+            r.step(-0.05, -seite * lenkt)
+        a = r.gap(coarse=True)
+        abstand = min(abstand, r.gap() if a < 0.03 else a)
+    return dict(fahrt=seed, berichtigt=berichtigt, hindernis=was, gueltig=vorher > 0 and r.now - start > 1, verdreht=round(math.degrees(dreht)), abstand=round(abstand, 4),
+                platz=round(platz, 2), zurueck=round(math.hypot(r.x - x, r.y - y), 3), hielt=r.latch.behind or r.drivetrain.linear == 0.0)
+
+
+NEBENAN = {                     # Kästen, deren Kante bei y = 0 liegt, alles andere links davon
+    'Wand': [((-2.0, 0.0, 0.0), (2.0, 0.1, 2.2))],
+    'Tischplatte': [((-0.5, 0.0, 0.72), (0.7, 0.5, 0.75))] + [((a, b, 0.0), (a + 0.02, b + 0.02, 0.72)) for a in (-0.45, 0.65) for b in (0.12, 0.45)],
+    'Klinke': [((0.02, 0.0, 1.04), (0.15, 0.055, 1.06)), ((-0.7, 0.055, 0.0), (0.25, 0.095, 2.0))],
+    'Pfosten': [((0.02, 0.0, 0.0), (0.045, 0.025, 1.1))]}
+SO_NAH = 2.4, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.4         # cm neben dem Arm, der außen bei 31,1 cm endet
+
+
+def vorbei(auftrag):
+    """In wie viel der Wolken lässt der Schutz einen hängenden Arm geradeaus weiter? Der Roboter fährt ungebremst daneben und bleibt dort stehen."""
+    was, cm, seed = auftrag
+    kaesten = [((a[0], a[1] + 0.311 + cm / 100, a[2]), (b[0], b[1] + 0.311 + cm / 100, b[2])) for a, b in NEBENAN[was]]
+    r = VirtualRobot(_modell, kaesten, Boxes(kaesten + room(3.0, 3.0, 3.0, ceiling=True)), {arm: dict.fromkeys(_modell.arm.names, 0.0) for arm in _modell.body.arms},
+                     x=-0.9, seed=seed, head_hz=_kopf, noise=_rauschen, governor=False)
+    r._control, filtern, frei = lambda v, w: r.drivetrain.command(v, w, r.now), r.filter.process, []
+
+    def process(*args, **mehr):
+        ergebnis = filtern(*args, **mehr)
+        frei.append((r.now, ergebnis.arms_free[0] > 0.25))
+        return ergebnis
+    r.filter.process = process
+    r.wait(0.6)
+    halt = np.random.default_rng(seed).uniform(-0.03, 0.03)
+    while r.x < halt:
+        r.step(0.10, 0.0)
+    da = r.now + 0.8
+    r.wait(4.0)
+    return dict(hindernis=was, cm=cm, fahrt=seed, frei=float(np.mean([f for t, f in frei if t > da])))
+
+
+DANEBEN = 4.5, 6.0, 8.0, 11.0                            # cm neben dem Umriss mit hängenden Armen, bevor er sich dreht
+
+
+def nebenan(auftrag):
+    """Der Roboter dreht sich auf der Stelle neben etwas, hin, solange er darf, und dann wieder weg. Die Grenze des Besitzers: 4 cm (30.12.2026)."""
+    was, haltung, cm, seite, seed = auftrag
+    kaesten = [((a[0], a[1] + 0.311 + cm / 100, a[2]), (b[0], b[1] + 0.311 + cm / 100, b[2])) for a, b in NEBENAN[was]]
+    if haltung in UNTERWEGS:                            # neben dem Arm, der trägt
+        kaesten = [((a[0], -b[1], a[2]), (b[0], -a[1], b[2])) for a, b in kaesten]
+    halt = np.random.default_rng(seed).uniform(-0.08, 0.08)
+    r = roboter(kaesten, haltung, halt - 0.45, seed)
+    r.obstacles, r.coarse = (p[(np.hypot(p[:, 0] - halt, p[:, 1]) < 0.95) & (p[:, 2] < 1.4)] for p in (r.obstacles, r.coarse))      # nur Rechenzeit
+    r.wait(0.9)
+    r.latch.release(r.now)
+    while r.x < halt and r.now < 8:                     # er kommt daran entlang
+        r.step(0.12, 0.0)
+    r.wait(0.5)
+    moeglich, abstand, gedreht, dauer, halte = [], r.gap(), [], [], []
+    for w in (0.4 * seite, -0.4 * seite):
+        moeglich.append(frei_zum_drehen(r, np.sign(w)))
+        start = steht = r.now
+        von = zuletzt = r.yaw
+        while r.now - start < 15 and r.now - steht < 4 and abs(r.yaw - von) < 1.3 and abstand > 0:
+            for _ in range(10):
+                r.step(0.0, w)
+            a = r.gap(coarse=True)
+            abstand = min(abstand, r.gap() if a < 0.05 else a)
+            if abs(r.yaw - zuletzt) > 0.01:
+                steht, zuletzt = r.now, r.yaw
+            if r.latch.closed and r.latch.reason not in halte:
+                halte.append(r.latch.reason)
+        gedreht.append(round(math.degrees(r.yaw - von) * np.sign(w)))
+        dauer.append(round(steht - start, 1))
+    return dict(hindernis=was, haltung=haltung, cm=cm, seite=seite, fahrt=seed, moeglich=moeglich, gedreht=gedreht, dauer=dauer,
+                abstand=round(abstand, 4), halte=halte, person=r.latch.needs_person)
 
 
 def etwas(z):
@@ -394,10 +515,10 @@ def tabelle(titel, ergebnisse, reihen, spalten):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('was', choices=['hindernisse', 'bremse', 'drehen', 'schwenken', 'zurueck', 'kriechen', 'stoerungen', 'tueren', 'alles',
-                                        'zufall', 'volle_haende', 'kanten'])
+                                        'zufall', 'volle_haende', 'kanten', 'schwelle', 'vorbei', 'nebenan'])
     parser.add_argument('urdf')
-    parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3; bei zufall und kanten insgesamt, sonst 320 und 48')
-    parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall und kanten')
+    parser.add_argument('--fahrten', type=int, help='je Zeile, sonst 3, bei nebenan 1; bei zufall, kanten, und schwelle insgesamt, sonst 320, 48, und 48')
+    parser.add_argument('--ab', type=int, default=0, help='erste Zufallszahl bei zufall, kanten, und schwelle')
     parser.add_argument('--haltung', choices=[*HALTUNGEN, *UNTERWEGS], help='nur diese, statt beider und bei zufall statt gewürfelter')
     parser.add_argument('--kopf', type=float, default=4.36, help='Kopfdrehungen je Sekunde')
     parser.add_argument('--rauschen', type=float, default=0.01, help='Messrauschen in m, aus homemy_l2 messen bericht')
@@ -424,6 +545,38 @@ def main():
                   f"gar nicht gedreht {sum(max(map(abs, x['gedreht'])) < 3 for x in e)}, Person nötig {sum(x['person'] for x in e)}")
             for x in (x for x in e if x['abstand'] < 0.01):
                 print(f"- Fahrt {x['fahrt']}: {x['hindernis']}, {100 * x['abstand']:.1f} cm")
+        if args.was == 'schwelle':
+            e = alles['schwelle'] = [x for x in pool.map(schwelle, [(s, b) for s in range(args.ab, args.ab + (args.fahrten or 48)) for b in (False, True)],
+                                                         chunksize=1) if x['gueltig']]
+            for b, wie in ((False, 'nur die Räder'), (True, 'der kleine LiDAR berichtigt sie')):
+                g = [x for x in e if x['berichtigt'] == b]
+                eng, weit = [x for x in g if x['platz'] < 0.25], [x for x in g if x['platz'] >= 0.30]
+                print(f"\nVon einer Schwelle verdreht, dann zurück, {wie}, {len(g)} Fahrten: {sum(x['abstand'] <= 0 for x in g)} Berührungen, "
+                      f"{sum(x['abstand'] < 0.01 for x in g)} unter 1 cm, {sum(x['abstand'] < 0.02 for x in g)} unter 2 cm\n"
+                      f"- weniger als 25 cm Platz auf seiner Kurve (3 cm daneben frei): {len(eng)}, da im Mittel {100 * np.mean([x['platz'] for x in eng]):.0f} cm, "
+                      f"zurück {100 * np.mean([x['zurueck'] for x in eng]):.0f} cm\n"
+                      f"- 30 cm frei: {len(weit)}, zurück im Mittel {100 * np.mean([x['zurueck'] for x in weit]):.0f} cm")
+                for x in (x for x in g if x['abstand'] < 0.01):
+                    print(f"- Fahrt {x['fahrt']}: {x['hindernis']}, um {x['verdreht']}° verdreht, {100 * x['abstand']:.1f} cm")
+        if args.was == 'vorbei':
+            e = alles['vorbei'] = pool.map(vorbei, [(w, c, s) for w in NEBENAN for c in SO_NAH for s in fahrten], chunksize=1)
+            print(f"\nSo viel der Wolken lassen einen Arm geradeaus weiter, Rauschen {100 * args.rauschen:.1f} cm:\n\n| cm daneben | "
+                  + ' | '.join(f'{c:.1f}' for c in SO_NAH) + ' |\n' + '| --- ' * (len(SO_NAH) + 1) + '|')
+            for w in NEBENAN:
+                print(f'| {w} | ' + ' | '.join(f"{100 * np.mean([x['frei'] for x in e if (x['hindernis'], x['cm']) == (w, c)]):.0f} %" for c in SO_NAH) + ' |')
+        if args.was == 'nebenan':
+            e = alles['nebenan'] = pool.map(nebenan, [(w, h, c, s, f) for f in range(args.ab, args.ab + (args.fahrten or 1))
+                                                      for h in ([args.haltung] if args.haltung else ['ohne Last', *UNTERWEGS])
+                                                      for w in NEBENAN for c in DANEBEN for s in (-1, 1)], chunksize=1)
+            print(f"\nAuf der Stelle drehen neben etwas, {len(e)} Fahrten, Rauschen {100 * args.rauschen:.1f} cm: "
+                  f"{sum(x['abstand'] <= 0 for x in e)} Berührungen, kleinster Abstand {100 * min(x['abstand'] for x in e):.1f} cm, "
+                  f"{sum(x['abstand'] < 0.035 for x in e)} unter 3,5 cm, Person nötig {sum(x['person'] for x in e)}\n\n"
+                  "| cm daneben | bis 4 cm möglich, hin | gedreht | s | gar nicht, obwohl 3° möglich | wieder weg |\n" + '| --- ' * 6 + '|')
+            for c in DANEBEN:
+                g = [x for x in e if x['cm'] == c]
+                print(f"| {c:.1f} | {np.mean([x['moeglich'][0] for x in g]):.0f}° | {np.mean([x['gedreht'][0] for x in g]):.0f}° | "
+                      f"{np.mean([x['dauer'][0] for x in g]):.0f} | {sum(x['gedreht'][0] < 1 for x in g if x['moeglich'][0] >= 3)} von "
+                      f"{sum(x['moeglich'][0] >= 3 for x in g)} | {np.mean([x['gedreht'][1] for x in g]):.0f}° |")
         if args.was == 'volle_haende':
             e = alles['volle_haende'] = pool.map(volle_haende, [(b, h, w, s) for b in TUEREN for h, w in (
                 ((), ''), (('links',), 'Flasche'), (('rechts',), 'Tasse'), (('rechts', 'links'), 'Dose')) for s in fahrten], chunksize=1)

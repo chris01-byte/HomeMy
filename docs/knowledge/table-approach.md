@@ -32,7 +32,7 @@ At a table of 0.75 m:
 
 The base and the lower bell may pass under the table top. The tower decides the distance.
 
-**To put something down** it is always 0.42 m, at surfaces from 0.60 to 0.92 m, and 0.39 to 0.44 m will do (arm repository, `standplatz.abstellen`, 2026-12-29). What the arm carries from room to room stands ahead of the robot, its front 0.30 m from the robot's middle, and the arm has to lift it in front of the edge. From there it puts it down 5 to 14 cm behind the edge of a table of 0.75 m, from 20 cm outward to 10 cm inward of its shoulder. It needs 30 to 35 cm of room outward of the shoulder, like a grasp, but only 10 cm behind it (calculated with its `abstellen.py`, 2026-12-29).
+**To put something down** it is always 0.42 m, at surfaces from 0.60 to 0.92 m, and 0.39 to 0.44 m will do (arm repository, `standplatz.abstellen`, 2026-12-29). What the arm carries from room to room stands ahead of the robot, its front 0.30 m from the robot's middle, and the arm has to lift it in front of the edge. From there it puts it down 5 to 14 cm behind the edge of a table of 0.75 m, from 20 cm outward to 10 cm inward of its shoulder. It needs 40 cm of room outward of the shoulder, more than for a grasp, because it has to look past what it holds, but only 10 cm behind it; 35 cm will do if the L2 has seen 30 cm behind the shoulder (arm repository, `contracts/auftrag.md`, 2026-12-30). So the robot moves away from a wall or an open door for that already when 42 cm beside the shoulder are not free, by 15 cm at most.
 
 ## Measuring the edge
 
@@ -58,7 +58,7 @@ The program `table_approach` in `src/homemy_l2` steers by the measured edge, thr
 
 | Rule | Why |
 | --- | --- |
-| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come within 3 cm of the table top: the protection holds the robot at 0.33 m. |
+| The arm hangs, or stands in "camera front", until the robot stands at the table. | In "ready" the hand would come too close to the table top and to what stands there: the protection holds the robot at 0.33 to 0.41 m. |
 | Square at 0.72 m, and no turn after that. | The robot goes back exactly the way that it has come, and the arm may hold the object still over the surface until 0.68 m. When the robot turned square only at 0.50 m, by up to 24°, the object moved up to 17 cm aside on the way back, in 5 of 20 calculated approaches more than 12 cm. Now it is less than 1 cm (2026-12-26). The arm makes sure of a straight way back before it grasps. So if the robot is not square at 0.50 m, because the edge looked askew from afar, it goes back and comes again with the direction that it has measured close by; it never turns there. |
 | Back to at least 0.60 m before turning, better 0.68 m. | From 0.58 m on it can turn to both sides with an object in "carry". At 0.50 m, the 0.22 m of the arm's rule, only 16° to the other side. |
 | Surfaces 0.55 to 0.92 m high. | Owner decision of 2026-12-26, before that up to 0.79 m. Higher the L2, 0.95 m above the floor, sees hardly anything of the top. |
@@ -67,6 +67,8 @@ The program `table_approach` in `src/homemy_l2` steers by the measured edge, thr
 | Start at least 0.75 m before the edge if it is up to 20 cm off, 0.65 m if up to 10 cm. | Closer it has no room to get onto its line. |
 
 If something is in the way or the L2 is missing, it waits up to 60 s and goes on. A chair in front of the place, a wall or a wrong height ends it with a reason; choosing another place is the planner's task.
+
+**Before every order the robot leaves the table at which it stands.** If it knows none, it looks for one. In two homes of others it took what stood beside it for a table right ahead: a chest of nappy boxes 29 cm beside its middle, and the corner of a kitchen table. It measured how far away it was by an edge without end, and its own way back led along that. So it waited three times for a minute, the order failed, and the next one as well, for it remembered that edge (2026-12-29). Now an edge has to come within 25 cm of its middle, it looks again when it gets no further away, and it only remembers tables to which it has driven itself.
 
 ## At a round table
 

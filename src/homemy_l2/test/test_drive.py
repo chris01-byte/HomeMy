@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from conftest import ARM_URDF, BODY_MODEL
 
-from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, bottle, start_gap, surface
+from homemy_l2.drive import Drivetrain, Monitor, VirtualRobot, _rolled, bottle, start_gap, surface
 from homemy_l2.frames import rpy
 from homemy_l2.robot_model import ArmModel, HeldObject, RobotModel, load_body
 from homemy_l2.scene import Boxes, narrow_door, table
@@ -226,6 +226,39 @@ def test_does_not_turn_an_arm_against_a_board_that_it_has_driven_past(side, begi
     for _ in range(400):
         robot.step(speed, 0.0)
     assert robot.x > 0.05 and not robot.latch.needs_person              # and on
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_no_raised_arm_swings_against_the_side_of_a_thing_that_it_has_seen_only_from_the_front(side):
+    """A thick post right ahead, between both arms. One of them touched its side in 2 of 320 random drives (2026-12-30)."""
+    robot = with_bottle([((0.31, -0.08, 0.0), (0.47, 0.08, 1.2))], x=0.0)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    for _ in range(100):
+        for _ in range(10):
+            robot.step(0.0, side * 0.4)
+        assert robot.gap(coarse=True) > 0.04
+
+
+@pytest.mark.parametrize("beside", [[((-2.0, 0.36, 0.0), (2.0, 0.46, 1.4))], [((0.10, 0.34, 1.01), (0.7, 0.9, 1.04))],
+                                    [((0.13, 0.345, 1.04), (0.26, 0.40, 1.06)), ((-0.6, 0.40, 0.0), (0.3, 0.44, 1.6))]],
+                         ids=["a wall", "the corner of a board", "the end of a handle"])
+def test_turns_on_slowly_until_4_cm_are_left(beside):
+    """The owner's limit (2026-12-30). An arm came as close as 2.5 cm to such an end, for the filter took the mean of the last 5 cm for it. And
+    beside a wall it did not turn at all as long as 17 degrees were not free."""
+    robot = VirtualRobot(ARMED, beside, Boxes(beside), {name: {"shoulder": 0.0, "elbow": 0.0} for name in ARMED.arms}, x=-0.45)
+    robot.wait(0.9)
+    assert robot.latch.release(robot.now)[0]
+    while robot.x < 0.0 and robot.now < 9:
+        robot.step(0.12, 0.0)
+    robot.wait(0.5)
+    possible = next(a for a in range(90) if robot.gap(_rolled((robot.x, robot.y, robot.yaw), 0.0, -math.radians(a + 1))) < 0.04)
+    for _ in range(1200):
+        robot.step(0.0, -0.4)
+    assert robot.gap() >= 0.039 and possible - 5 <= -math.degrees(robot.yaw) <= possible + 1
+    for _ in range(600):
+        robot.step(0.0, 0.4)
+    assert robot.yaw > math.radians(20) and not robot.latch.needs_person         # and away from there
 
 
 def test_a_door_handle_shows_up_before_the_robot_is_at_the_door():
