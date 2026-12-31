@@ -689,6 +689,56 @@ def test_with_spinning_wheels_in_a_door_it_goes_back_at_once(node, monkeypatch):
     assert np.ptp(way[:, 0]) == pytest.approx(0.50, abs=0.07)            # without the 15 cm that the wheels only spun
 
 
+def test_somebody_who_left_while_it_looked_elsewhere_is_gone_in_a_large_room_too(node, monkeypatch):
+    """The small LiDAR looks through where they stood, and its beams end 3.5 m behind that (seen_before.py, long drive "menschen", GitHub, 2026-12-31)."""
+
+    clock, somebody = [100.0], np.array([(1.0 + 0.2 * math.cos(a), 1.0 + 0.2 * math.sin(a), z) for a in np.linspace(0, 6.2, 25) for z in (0.4, 0.8, 1.2)])
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    node.map, node.lidar_x = grid(), LIDAR_X
+    cells = np.zeros((100, 120), dtype=np.int8)
+    cells[[0, -1], :] = cells[:, [0, -1]] = 100                         # a room of 6 x 5 m with nothing in it
+    node.map.data = cells.ravel().tolist()
+    footprint = TransformStamped()
+    footprint.header.frame_id, footprint.child_frame_id = "base_link", "base_footprint"
+    footprint.transform.translation.x, footprint.transform.rotation.w = -0.0906, 1.0
+    node.tf.set_transform_static(footprint, "test")
+
+    def look(x, y, yaw, there, l2=True):
+        """The robot stands at x, y, yaw. there: somebody stands at 1.0, 1.0. l2: the L2 shows them. What counts for it although the L2 cannot look?"""
+
+        stand(node, x, y)
+        turned = TransformStamped()
+        turned.header.frame_id, turned.child_frame_id = "odom", "base_link"
+        turned.transform.translation.x, turned.transform.translation.y = x, y
+        turned.transform.rotation.z, turned.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        node.tf.set_transform_static(turned, "test")
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x, y
+        message.pose.pose.orientation = turned.transform.rotation
+        node._on_odom(message)
+        c, s = math.cos(yaw), math.sin(yaw)
+        eye, node.scan = (x + LIDAR_X * c, y + LIDAR_X * s), scan(node, x, y)
+        way = yaw + node.scan.angle_min + np.arange(2160) * node.scan.angle_increment
+        with np.errstate(divide="ignore"):
+            ranges = np.minimum(np.where(np.cos(way) > 0, 4.95 - eye[0], -0.95 - eye[0]) / np.cos(way), np.where(np.sin(way) > 0, 3.45 - eye[1], -1.45 - eye[1]) / np.sin(way))
+        for leg in ((1.0, 0.9), (1.0, 1.1)) if there else ():
+            along, beside = (leg[0] - eye[0]) * np.cos(way) + (leg[1] - eye[1]) * np.sin(way), (leg[1] - eye[1]) * np.cos(way) - (leg[0] - eye[0]) * np.sin(way)
+            on = (along > 0) & (np.abs(beside) < 0.05)
+            ranges[on] = np.minimum(ranges[on], along[on] - np.sqrt(0.0025 - beside[on] ** 2))
+        node.scan.ranges = ranges.astype(np.float32).tolist()
+        middle = somebody - (x - 0.0906 * c, y - 0.0906 * s, 0.0)
+        points = np.stack([middle[:, 0] * c + middle[:, 1] * s, middle[:, 1] * c - middle[:, 0] * s, middle[:, 2]], axis=1)
+        node.cloud = cloud(node, points if there and l2 else [(2.0, 0.0, 0.5)])
+        ask(node, planned())
+        clock[0] += 1.3
+        return len(node.doors.before)
+
+    assert [look(0.1, 1.0, 0.0, True) for _ in range(4)][-1] == 0       # it looks at them: the present cloud counts
+    beside = 0.45, 1.1, math.radians(110.0)
+    assert min([look(*beside, True, False) for _ in range(12)][-8:]) > 10                    # it looks elsewhere, and they still stand there
+    assert [look(*beside, False) for _ in range(6)][-1] == 0            # they have gone
+
+
 def test_it_knows_the_rooms_of_the_map_that_it_drives_on_and_no_others(node):
     """A place that joins two rooms is a door (test_door_path.py). homemy_room_manager tells them, latched, as often as anything changes there."""
 
