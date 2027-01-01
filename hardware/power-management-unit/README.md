@@ -29,6 +29,7 @@ Die PMU ist die zentrale Energieverteilungs-, Schutz-, Mess- und Zustandssteueru
 | `rev-a3-layout-280x260/` | Vergleichsstand A3 (unverändert); seine Werkzeuge nutzen auch A4 und A5 |
 | `rev-a2-layout-280x260/` | Vergleichsstand A2 (unverändert): KiCad-Projekt, Stückliste, Fertigungsentwurf, CAD-Nachweise |
 | `rev-a/` | Schaltungsauslegung Rev A, mit Hinweisen auf die Unterschiede zu A3 und A4 (Werte von A4 stehen im Schaltplan): Schaltungsbeschreibungen, Berechnungen, Datenblätter, Prozessunterlagen, Prüferquellen. Enthält keine Leiterplatte mehr |
+| `testzeit-ohne-pmu/` | Verdrahtung, mit der HomeMY getestet wird, bevor die PMU bestellt ist: Schaltplan, Einkaufsliste, Bau- und Prüfanleitung, Rechnung |
 | `reviews/` | Prüfberichte mit Befunden, Rechenwegen, Skripten und Ergebnisdaten |
 | `FIRMWARE_ANFORDERUNGEN.md` | Arbeitsdokument: was die ESP32-Firmware können muss |
 | `FIRMWARE_PLATINENDATEN.md` | was die Firmware über die Platine wissen muss: Hardware-Grenzen, Anschlüsse, Messbereiche |

@@ -792,3 +792,15 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 
 **Folgen für Platine und Firmware:** keine.
 
+## Nachtrag 2027-01-01: Verdrahtung für die Testzeit ohne PMU
+
+**Auftrag des Projektinhabers:** Die Verdrahtung planen, mit der HomeMY getestet wird, bevor die PMU bestellt ist. Zwei Schalter: einer nur für Räder und Lift, der Not-Halt für alles.
+
+**Plan:** `../../testzeit-ohne-pmu/README.md`. Zwei Schütze hintereinander (erst alle Motoren, dahinter Räder und Lift), je mit Vorladung und Hilfsrelais. Not-Halt am Kasten und in der Hand, „Räder aus“ in der Hand. Automaten statt Schmelzsicherungen. Gerechnet, nicht gebaut.
+
+**Was in dieser Zeit anders ist als mit der PMU:**
+- Stürzt der Rechner ab, hält niemand die Räder an. Eine Person drückt „Räder aus“. Zwischen den Klemmen 15 und 16 ist Platz für ein Relais, das das später übernimmt.
+- Der Bremswiderstand fehlt. Erlaubt bleiben höchstens 3 As Rückladung je Bremsvorgang (BAT-003); mit ganz vollem Akku deshalb keine schweren Lasten schnell absenken.
+- Die Arme hängen für den Not-Halt an einem einzigen Schütz. Verschweißt es, hilft nur der Hauptschalter. Die tägliche Probe findet das.
+
+**Folgen für Platine und Firmware:** keine.

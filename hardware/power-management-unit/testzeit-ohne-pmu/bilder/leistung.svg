@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1030" font-family="Helvetica,Arial,sans-serif"><defs><marker id="p" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#4a5560"/></marker><marker id="r" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#b3261e"/></marker><marker id="s" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#111111"/></marker></defs><rect width="1500" height="1030" fill="#ffffff"/>
+<text x="30" y="42" font-size="26" font-weight="700" text-anchor="start" fill="#1d252c">Leistung</text>
+<rect x="285" y="78" width="430" height="930" rx="8" fill="#f7f9fb" stroke="#4a5560" stroke-width="2" stroke-dasharray="10 6"/>
+<text x="300" y="994" font-size="18" font-weight="700" text-anchor="start" fill="#1d252c">Kasten</text>
+<text x="470" y="994" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">dicke Linien: 6 mm²</text>
+<rect x="180" y="120" width="76" height="96" rx="8" fill="#f7f9fb" stroke="#4a5560" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="218" y="236" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">eigenes Gehäuse</text>
+<text x="218" y="253" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">direkt am Akku</text>
+<rect x="30" y="120" width="124" height="96" rx="8" fill="#ffffff" stroke="#4a5560" stroke-width="2"/>
+<text x="92" y="152.87" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">Akku</text>
+<text x="92" y="173.95" font-size="17" font-weight="400" text-anchor="middle" fill="#1d252c">36 V</text>
+<text x="92" y="195.03" font-size="17" font-weight="400" text-anchor="middle" fill="#1d252c">33 bis 42 V</text>
+<polyline points="154,170 201,170" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="235,170 330,170" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="201,170 233,155" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="230,165 240,175" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="230,175 240,165" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="218" y="140" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F0</text>
+<text x="218" y="203" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">40 A</text>
+<polyline points="154,170 199,170" fill="none" stroke="#4a5560" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="237,170 330,170" fill="none" stroke="#4a5560" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="92,120 92,100 620,100 620,965" fill="none" stroke="#1f3a5f" stroke-width="6" stroke-linejoin="round"/>
+<rect x="370" y="82" width="150" height="36" rx="8" fill="#ffffff" stroke="#1f3a5f" stroke-width="2"/>
+<text x="445" y="105.6" font-size="16" font-weight="400" text-anchor="middle" fill="#1d252c">SmartShunt</text>
+<text x="634" y="118" font-size="16" font-weight="700" text-anchor="start" fill="#1d252c">Minus-</text>
+<text x="634" y="137" font-size="16" font-weight="700" text-anchor="start" fill="#1d252c">schiene</text>
+<polyline points="330,170 330,276" fill="none" stroke="#4a5560" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="330,344 330,622" fill="none" stroke="#4a5560" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="330,708 330,955" fill="none" stroke="#4a5560" stroke-width="6" stroke-linejoin="round"/>
+<g transform="rotate(90 330 270)">
+<polyline points="330,270 353,270" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="387,270 410,270" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="353,270 385,253" fill="none" stroke="#1565c0" stroke-width="4.5" stroke-linejoin="round"/>
+</g>
+<g transform="rotate(90 330 625)">
+<polyline points="330,625 353,625" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="387,625 410,625" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="353,625 385,608" fill="none" stroke="#1565c0" stroke-width="4.5" stroke-linejoin="round"/>
+</g>
+<text x="366" y="306" font-size="20" font-weight="700" text-anchor="start" fill="#1565c0">K1</text>
+<text x="398" y="306" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Schütz „Motoren“</text>
+<text x="366" y="661" font-size="20" font-weight="700" text-anchor="start" fill="#1565c0">K2</text>
+<text x="398" y="661" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Schütz „Räder und Lift“</text>
+<polyline points="330,170 413,170" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,170 560,170" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,170 445,155" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,165 452,175" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,175 452,165" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="146" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F1</text>
+<text x="430" y="197" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">10 A</text>
+<polyline points="560,170 810,170" fill="none" stroke="#4a5560" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="620,196 810,196" fill="none" stroke="#1f3a5f" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="620" cy="196" r="6" fill="#1f3a5f"/>
+<text x="762" y="161" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">2 × 1,5 mm²</text>
+<rect x="810" y="150" width="250" height="66" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="935" y="178.41" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">12-V-Wandler</text>
+<text x="935" y="199.49" font-size="17" font-weight="400" text-anchor="middle" fill="#1d252c">Orion 48/12-9</text>
+<polyline points="330,375 413,375" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,375 560,375" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,375 445,360" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,370 452,380" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,380 452,370" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="351" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F3</text>
+<text x="430" y="402" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">25 A</text>
+<polyline points="560,375 810,375" fill="none" stroke="#4a5560" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="620,401 810,401" fill="none" stroke="#1f3a5f" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="620" cy="401" r="6" fill="#1f3a5f"/>
+<text x="762" y="366" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">2 × 4 mm²</text>
+<rect x="810" y="355" width="250" height="66" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="935" y="393.95" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">linker Arm</text>
+<polyline points="330,450 413,450" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,450 560,450" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,450 445,435" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,445 452,455" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,455 452,445" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="426" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F4</text>
+<text x="430" y="477" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">25 A</text>
+<polyline points="560,450 810,450" fill="none" stroke="#4a5560" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="620,476 810,476" fill="none" stroke="#1f3a5f" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="620" cy="476" r="6" fill="#1f3a5f"/>
+<text x="762" y="441" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">2 × 4 mm²</text>
+<rect x="810" y="430" width="250" height="66" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="935" y="468.95" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">rechter Arm</text>
+<polyline points="330,730 413,730" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,730 560,730" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,730 445,715" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,725 452,735" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,735 452,725" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="706" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F6</text>
+<text x="430" y="757" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">10 A</text>
+<polyline points="560,730 810,730" fill="none" stroke="#4a5560" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="620,756 810,756" fill="none" stroke="#1f3a5f" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="620" cy="756" r="6" fill="#1f3a5f"/>
+<text x="762" y="721" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">2 × 1,5 mm²</text>
+<rect x="810" y="710" width="250" height="66" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="935" y="738.41" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">Räder</text>
+<text x="935" y="759.49" font-size="17" font-weight="400" text-anchor="middle" fill="#1d252c">2 × ESS23</text>
+<polyline points="330,805 413,805" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,805 560,805" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,805 445,790" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,800 452,810" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,810 452,800" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="781" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F7</text>
+<text x="430" y="832" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">10 A</text>
+<polyline points="560,805 810,805" fill="none" stroke="#4a5560" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="620,831 810,831" fill="none" stroke="#1f3a5f" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="620" cy="831" r="6" fill="#1f3a5f"/>
+<text x="762" y="796" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">2 × 1 mm²</text>
+<rect x="810" y="785" width="250" height="66" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="935" y="813.41" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">Lift-Wandler</text>
+<text x="935" y="834.49" font-size="17" font-weight="400" text-anchor="middle" fill="#1d252c">Orion 48/24-5</text>
+<polyline points="1060,183 1310,183" fill="none" stroke="#4a5560" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#p)"/>
+<text x="1184" y="172" font-size="14" font-weight="700" text-anchor="middle" fill="#1d252c">zum Rechner 2 × 4 mm² Silikon</text>
+<text x="1184" y="204" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">zum L2 2 × 0,75 mm² mit RUEF250</text>
+<rect x="1316" y="150" width="150" height="66" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="1391" y="178.41" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">Rechner</text>
+<text x="1391" y="199.49" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">L2</text>
+<polyline points="1060,818 1310,818" fill="none" stroke="#4a5560" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#p)"/>
+<text x="1184" y="807" font-size="14" font-weight="700" text-anchor="middle" fill="#1d252c">2 × 2,5 mm²</text>
+<text x="1184" y="839" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">23,5 V einstellen</text>
+<rect x="1316" y="785" width="150" height="66" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="1391" y="823.95" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">Liftmotoren</text>
+<polyline points="330,245 413,245" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,245 560,245" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,245 445,230" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,240 452,250" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,250 452,240" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="221" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F2</text>
+<text x="430" y="272" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">6 A</text>
+<circle cx="560" cy="245" r="15" fill="#ffffff" stroke="#1d252c" stroke-width="2"/>
+<text x="560" y="251" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">1</text>
+<text x="730" y="251" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">zur Steuerung, 1 mm²</text>
+<polyline points="330,600 413,600" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,600 560,600" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,600 445,585" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,595 452,605" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,605 452,595" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="576" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F5</text>
+<text x="430" y="627" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">6 A</text>
+<circle cx="560" cy="600" r="15" fill="#ffffff" stroke="#1d252c" stroke-width="2"/>
+<text x="560" y="606" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">5</text>
+<text x="730" y="606" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">zur Steuerung, 1 mm²</text>
+<polyline points="330,955 413,955" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,955 560,955" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,955 445,940" fill="none" stroke="#1d252c" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="442,950 452,960" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="442,960 452,950" fill="none" stroke="#1d252c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="430" y="931" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">F8</text>
+<text x="430" y="982" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">6 A</text>
+<circle cx="560" cy="955" r="15" fill="#ffffff" stroke="#1d252c" stroke-width="2"/>
+<text x="560" y="961" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">11</text>
+<text x="730" y="961" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">zur Steuerung, 1 mm²</text>
+<polyline points="330,525 413,525" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,525 620,525" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,525 447,525" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M443,514 L422,525 L443,536 Z" fill="#7b3fa0"/>
+<polyline points="417,511 421,514 421,536 425,539" fill="none" stroke="#7b3fa0" stroke-width="3.5" stroke-linejoin="round"/>
+<text x="430" y="501" font-size="17" font-weight="700" text-anchor="middle" fill="#7b3fa0">V1</text>
+<circle cx="620" cy="525" r="6" fill="#1f3a5f"/>
+<text x="730" y="531" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Schutzdiode 5KP43A, Ring an Plus</text>
+<polyline points="330,880 413,880" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="447,880 620,880" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="413,880 447,880" fill="none" stroke="#4a5560" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M443,869 L422,880 L443,891 Z" fill="#7b3fa0"/>
+<polyline points="417,866 421,869 421,891 425,894" fill="none" stroke="#7b3fa0" stroke-width="3.5" stroke-linejoin="round"/>
+<text x="430" y="856" font-size="17" font-weight="700" text-anchor="middle" fill="#7b3fa0">V2</text>
+<circle cx="620" cy="880" r="6" fill="#1f3a5f"/>
+<text x="730" y="886" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Schutzdiode 5KP43A, Ring an Plus</text>
+<rect x="305" y="154" width="50" height="32" rx="5" fill="#ffe9b8" stroke="#1d252c" stroke-width="2"/>
+<text x="330" y="176" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">B+</text>
+<rect x="305" y="359" width="50" height="32" rx="5" fill="#ffe9b8" stroke="#1d252c" stroke-width="2"/>
+<text x="330" y="381" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">M+</text>
+<rect x="305" y="714" width="50" height="32" rx="5" fill="#ffe9b8" stroke="#1d252c" stroke-width="2"/>
+<text x="330" y="736" font-size="17" font-weight="700" text-anchor="middle" fill="#1d252c">D+</text>
+<text x="730" y="631" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Dazu direkt am Bolzen M+: R1, R5 und R7, am Bolzen D+: R2, R6 und R8 (Bild „Steuerung“).</text></svg>

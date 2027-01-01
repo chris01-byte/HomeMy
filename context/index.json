@@ -382,7 +382,8 @@
       "when": "Testing the robot without the PMU: the dummy on the robot computer, how to start it, what it cannot do, situations to play through, what to measure before the board is ordered",
       "files": [
         "docs/runbooks/pmu-dummy.md",
-        "docs/decisions/2026-12-29-pmu-dummy.md"
+        "docs/decisions/2026-12-29-pmu-dummy.md",
+        "hardware/power-management-unit/testzeit-ohne-pmu/README.md"
       ]
     },
     "motion-control": {

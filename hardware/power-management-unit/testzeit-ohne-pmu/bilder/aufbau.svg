@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 800" font-family="Helvetica,Arial,sans-serif"><defs><marker id="p" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#4a5560"/></marker><marker id="r" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#b3261e"/></marker><marker id="s" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#111111"/></marker></defs><rect width="1500" height="800" fill="#ffffff"/>
+<text x="30" y="42" font-size="26" font-weight="700" text-anchor="start" fill="#1d252c">Kasten, Tür und Handtaster (Vorschlag, ungefähr maßstäblich)</text>
+<text x="40" y="92" font-size="18" font-weight="700" text-anchor="start" fill="#1d252c">Montageplatte im Kasten, etwa 350 × 250 mm</text>
+<rect x="40" y="110" width="805" height="575" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<rect x="51.5" y="252.6" width="782" height="16.1" rx="3" fill="#c5ccd3" stroke="#4a5560" stroke-width="1.8"/>
+<rect x="63" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="83.7" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F1</text>
+<text x="83.7" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">10 A</text>
+<rect x="104.4" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="125.1" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F2</text>
+<text x="125.1" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">6 A</text>
+<rect x="155" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="175.7" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F3</text>
+<text x="175.7" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">25 A</text>
+<rect x="196.4" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="217.1" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F4</text>
+<text x="217.1" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">25 A</text>
+<rect x="237.8" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="258.5" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F5</text>
+<text x="258.5" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">6 A</text>
+<rect x="288.4" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="309.1" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F6</text>
+<text x="309.1" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">10 A</text>
+<rect x="329.8" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="350.5" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F7</text>
+<text x="350.5" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">10 A</text>
+<rect x="371.2" y="156" width="41.4" height="207" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="391.9" y="255.45" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">F8</text>
+<text x="391.9" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">6 A</text>
+<rect x="431" y="169.8" width="36.8" height="179.4" rx="3" fill="#e3f0fb" stroke="#1565c0" stroke-width="1.8"/>
+<text x="449.4" y="263.7" font-size="12" font-weight="700" text-anchor="middle" fill="#1d252c">KA1</text>
+<rect x="467.8" y="169.8" width="36.8" height="179.4" rx="3" fill="#e3f0fb" stroke="#1565c0" stroke-width="1.8"/>
+<text x="486.2" y="263.7" font-size="12" font-weight="700" text-anchor="middle" fill="#1d252c">KA2</text>
+<rect x="527.6" y="179" width="271.4" height="161" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="663.3" y="255.45" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">Klemmen 1 bis 18,</text>
+<text x="663.3" y="274.05" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">0a und 0b</text>
+<rect x="74.5" y="455" width="96.6" height="186.3" rx="3" fill="#e3f0fb" stroke="#1565c0" stroke-width="1.8"/>
+<text x="122.8" y="544.1" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">K1</text>
+<text x="122.8" y="562.7" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">Motoren</text>
+<rect x="212.5" y="455" width="96.6" height="186.3" rx="3" fill="#e3f0fb" stroke="#1565c0" stroke-width="1.8"/>
+<text x="260.8" y="544.1" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">K2</text>
+<text x="260.8" y="562.7" font-size="15" font-weight="400" text-anchor="middle" fill="#1d252c">Räder, Lift</text>
+<rect x="350.5" y="395.2" width="115" height="66.7" rx="3" fill="#fff3c4" stroke="#4a5560" stroke-width="1.8"/>
+<text x="408" y="424.77" font-size="14" font-weight="700" text-anchor="middle" fill="#1d252c">R1</text>
+<text x="408" y="442.13" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">4,7 Ω</text>
+<rect x="350.5" y="471.1" width="115" height="66.7" rx="3" fill="#fff3c4" stroke="#4a5560" stroke-width="1.8"/>
+<text x="408" y="500.67" font-size="14" font-weight="700" text-anchor="middle" fill="#1d252c">R2</text>
+<text x="408" y="518.03" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">4,7 Ω</text>
+<rect x="350.5" y="547" width="115" height="50.6" rx="3" fill="#fff3c4" stroke="#4a5560" stroke-width="1.8"/>
+<text x="408" y="576.85" font-size="13" font-weight="700" text-anchor="middle" fill="#1d252c">R7 220 Ω</text>
+<rect x="350.5" y="606.8" width="115" height="50.6" rx="3" fill="#fff3c4" stroke="#4a5560" stroke-width="1.8"/>
+<text x="408" y="636.65" font-size="13" font-weight="700" text-anchor="middle" fill="#1d252c">R8 220 Ω</text>
+<rect x="511.5" y="409" width="299" height="105.8" rx="3" fill="#dfe5ea" stroke="#4a5560" stroke-width="1.8"/>
+<text x="661" y="467.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d252c">Minusschiene</text>
+<rect x="511.5" y="542.4" width="299" height="110.4" rx="3" fill="#ffffff" stroke="#4a5560" stroke-width="1.8"/>
+<text x="661" y="603.2" font-size="16" font-weight="700" text-anchor="middle" fill="#1d252c">SmartShunt</text>
+<text x="52" y="711" font-size="16" font-weight="400" text-anchor="start" fill="#1d252c">B+, M+ und D+ je im eigenen Schlauch. R1, R2, R7 und R8 auf das Blech schrauben (sie werden warm).</text>
+<text x="52" y="735" font-size="16" font-weight="400" text-anchor="start" fill="#1d252c">Die Platte bleibt frei: weder mit Plus noch mit Minus verbinden.</text>
+<text x="52" y="759" font-size="16" font-weight="400" text-anchor="start" fill="#1d252c">D1 zwischen die Klemmen 6 und 7, D2 zwischen 12 und 13, V3 und V4 an die Spulen von K1 und K2.</text>
+<text x="900" y="92" font-size="18" font-weight="700" text-anchor="start" fill="#1d252c">Tür von außen</text>
+<rect x="900" y="110" width="330" height="250" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<circle cx="980" cy="202" r="56" fill="#f6d32d" stroke="#4a5560" stroke-width="2"/><circle cx="980" cy="202" r="38" fill="#b3261e"/>
+<text x="980" y="282" font-size="16" font-weight="700" text-anchor="middle" fill="#1d252c">S0 Not-Halt</text>
+<circle cx="1090" cy="160" r="19" fill="#fff3c4" stroke="#4a5560" stroke-width="2"/><circle cx="1090" cy="260" r="25" fill="#2e7d32" stroke="#4a5560" stroke-width="2"/>
+<text x="1090" y="198" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">H1</text>
+<text x="1090" y="214" font-size="13" font-weight="400" text-anchor="middle" fill="#1d252c">Arme</text>
+<text x="1090" y="304" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">S1</text>
+<text x="1090" y="321" font-size="13" font-weight="400" text-anchor="middle" fill="#1d252c">Motoren ein</text>
+<circle cx="1180" cy="160" r="19" fill="#fff3c4" stroke="#4a5560" stroke-width="2"/><circle cx="1180" cy="260" r="25" fill="#2e7d32" stroke="#4a5560" stroke-width="2"/>
+<text x="1180" y="198" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">H2</text>
+<text x="1180" y="214" font-size="13" font-weight="400" text-anchor="middle" fill="#1d252c">Räder, Lift</text>
+<text x="1180" y="304" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">S2</text>
+<text x="1180" y="321" font-size="13" font-weight="400" text-anchor="middle" fill="#1d252c">Räder ein</text>
+<text x="1290" y="92" font-size="18" font-weight="700" text-anchor="start" fill="#1d252c">Handtaster</text>
+<rect x="1290" y="110" width="150" height="290" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<circle cx="1365" cy="188" r="54" fill="#f6d32d" stroke="#4a5560" stroke-width="2"/><circle cx="1365" cy="188" r="37" fill="#b3261e"/><circle cx="1365" cy="312" r="26" fill="#111111" stroke="#4a5560" stroke-width="2"/>
+<text x="1365" y="262" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">S3 Not-Halt</text>
+<text x="1365" y="360" font-size="15" font-weight="700" text-anchor="middle" fill="#1d252c">S4 Räder aus</text>
+<polyline points="1365,400 1365,460 1065,460 1065,364" fill="none" stroke="#4a5560" stroke-width="6" stroke-linejoin="round" marker-end="url(#p)"/>
+<text x="1085" y="450" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">7 × 0,75 mm², 5 m</text>
+<text x="900" y="520" font-size="18" font-weight="700" text-anchor="start" fill="#1d252c">Adern im Handkabel</text>
+<rect x="908" y="542" width="116" height="116" rx="58" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="966" y="606" font-size="14" font-weight="400" text-anchor="middle" fill="#1d252c">Minus</text>
+<text x="966" y="566" font-size="16" font-weight="700" text-anchor="middle" fill="#b3261e">2</text>
+<text x="1060" y="560" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Klemme 2: an S3.1</text>
+<text x="1000.64" y="586" font-size="16" font-weight="700" text-anchor="middle" fill="#1d252c">3</text>
+<text x="1230" y="560" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Klemme 3: an S3.1</text>
+<text x="1000.64" y="626" font-size="16" font-weight="700" text-anchor="middle" fill="#1d252c">13</text>
+<text x="1060" y="584" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Klemme 13: an S3.3</text>
+<text x="966" y="646" font-size="16" font-weight="700" text-anchor="middle" fill="#b3261e">8</text>
+<text x="1230" y="584" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Klemme 8: an S3.2</text>
+<text x="931.359" y="626" font-size="16" font-weight="700" text-anchor="middle" fill="#1d252c">7</text>
+<text x="1060" y="608" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Klemme 7: an S3.2</text>
+<text x="931.359" y="586" font-size="16" font-weight="700" text-anchor="middle" fill="#1d252c">14</text>
+<text x="1230" y="608" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Klemme 14: an S4.1</text>
+<text x="1060" y="634" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">Mittlere Ader: Minusschiene, im Handtaster isolieren.</text>
+<text x="1060" y="656" font-size="15" font-weight="400" text-anchor="start" fill="#1d252c">2 und 8 liegen sich gegenüber. S3.3 und S4.1 verbinden.</text></svg>
