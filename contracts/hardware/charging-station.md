@@ -50,16 +50,16 @@ Nothing of the station comes closer than 12 mm to a docked robot, except spring 
 | --- | --- | --- |
 | B+ to M | 0 V | 33 to 42.3 V, at most 2 A with the supplied charger; parts are laid out for 5 A |
 | S+ to M | 0 V | 24 V ±5 %, at most 6 A |
-| R to M | at most 3.4 V behind at least 4.4 kOhm, 0.75 mA | the same |
+| R to M | at most 3.4 V behind at least 6.5 kOhm, 0.5 mA | the same |
 
-On the robot B+ and S+ carry no voltage while it is not docked: B+ behind an open relay and a diode, S+ only leads into an isolated converter.
+On the robot B+ and S+ carry no voltage while it is not docked: B+ behind an open relay and a diode, S+ only leads into an isolated converter. After leaving, the capacitor of that converter empties within about 3 s.
 
 ## Recognition
 
 R carries a voltage reference of 1.235 V (LM385B-1.2) in series with an NTC of 4.7 kOhm (B 3977) on the battery.
 
-1. The station feeds R with 3.3 V over 4.45 kOhm (4.7 and 82 kOhm in parallel). Valid is 1.80 to 2.93 V, that is about −5 to +50 °C. A comparator checks it in hardware and opens both switches outside, whatever the program does.
-2. Before it switches anything on, the station feeds R with 82 kOhm only. Above 1.10 V it is the robot. Any resistor that passes the first test, such as a wet finger, a cloth or a coin with water, stays below 1.00 V, the robot gives at least 1.27 V.
+1. The station feeds R with 3.3 V over 6.65 kOhm (4.7 and 82 kOhm in parallel, and 2.2 kOhm in series). Valid is the reference with 1.6 to 21 kOhm behind it, that is about −5 to +50 °C. A comparator checks it in hardware and opens both switches outside, whatever the program does.
+2. Before it switches anything on, the station feeds R over 84 kOhm only. Above 1.20 V at its measuring point it is the robot. Any resistor that passes the first test, such as a wet finger, a cloth or a coin with water, stays below 1.18 V with all tolerances at their worst, the robot gives at least 1.30 V.
 3. Charging only from 0 to 45 °C, measured over R by the station.
 
 The robot has two signals of its own, both only while its computer runs:
@@ -83,8 +83,8 @@ Without a computer neither is active, so a robot that is switched off is charged
 | `fault` | see "Failure Behavior" | off | off, or on if only the charging is at fault | red |
 
 - **Tests at every docking**, about 2 s: the charger alone gives 41.0 to 42.5 V. With S+ off nothing may flow into B+ (the relay on the robot is open). With S+ on and B+ off, B+ stays below 5 V (the diode on the robot blocks). So each of the two blocks is proven by itself.
-- **End of charging by the station:** B+ at 41.6 V or more for 60 s while more than 0.5 A flow, or less than 0.2 A for 60 s, or 10 h. The first value is set on the finished station, because it contains the drop of cable and contacts.
-- **Again:** every 30 min it looks for 5 s. Below 40.7 V at 2 A it charges again.
+- **End of charging by the station:** the charger holds its voltage (B+ at 41.5 V or more) and at most 1.2 A flow, for 60 s. Or 10 h. Near the end the current says more than the voltage, because the charger already holds 42 V (calculated: 95 % at 1.0 to 1.5 A). Both values are set on the finished station with a measured battery.
+- **Again:** every 30 min it looks for 5 s. If 1.9 A or more flow, the battery is below about 93 % and it charges again.
 
 ## What the Robot Does
 
@@ -92,7 +92,7 @@ Without a computer neither is active, so a robot that is switched off is charged
 - **Again:** below 85 %, or below 40.0 V at rest if there is no percentage: HOLD ends, and a short STOP makes the station begin anew.
 - **Leaving:** STOP, wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current.
 - **Too warm or too cold:** HOLD outside 0 to 45 °C of its own second sensor.
-- **Off while charging** (setting of the app): after docking and after the station has begun to charge, the normal controlled shutdown over `/pmu/shutdown`.
+- **Off while charging** (setting of the app): after docking and after the station has begun to charge, the normal controlled shutdown over `/pmu/shutdown`. Only if there is really something to charge, below 85 %. Otherwise it would be off after every order and had to be switched on with the button (proposal of the session for driving, to be confirmed by the owner).
 
 ## ROS Interface
 
@@ -100,7 +100,7 @@ Offered by `src/homemy_docking`. The rules of [`table-approach.md`](../ros/table
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `/dock_approach` | `nav2_msgs/action/DockRobot` | from about 1 m in front of the station to the contacts. Succeeds when the station supplies the robot |
+| `/dock_approach` | `nav2_msgs/action/DockRobot` | from 0.85 to 1.15 m in front of the station, up to 15 cm beside its middle and turned up to 20 degrees, to the contacts. Succeeds when the station supplies the robot |
 | `/dock_leave` | `nav2_msgs/action/UndockRobot` | ends charging, waits for the wheels to be given free, goes straight back 0.60 m. Succeeds at once if the robot is not docked. `max_undocking_time` at least 60 s |
 | `/homemy/charging/station_goal` | `geometry_msgs/PoseStamped` in `map`, latched | where Nav2 shall bring the robot: 1.00 m from the contact plane to its middle, facing the station. Empty frame: no station is known |
 | `/homemy/charging/state_json` | `std_msgs/String`, latched, at least every 2 s | see below |
@@ -113,12 +113,23 @@ Offered by `src/homemy_docking`. The rules of [`table-approach.md`](../ros/table
 
 Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `false`. `dock_pose`: where the station should be, in any frame that TF knows; empty frame: where it is remembered, or right ahead.
 
-| `error_code` | Meaning |
+| `error_code` of `/dock_approach` | Meaning |
 | --- | --- |
 | 902 | the goal is not valid |
 | 904 | no station seen from there |
 | 905 | not arrived: something stays in the way, the scan or the wheels stay away, somebody else steers, the order has ended |
 | 906 | it stands at the contacts, but the station does not supply: no mains, a fault, or dirty contacts. The reason is in `error_msg` |
+
+| `error_code` of `/dock_leave` | Meaning |
+| --- | --- |
+| 905 | the order has ended, somebody else steers, or the charge module or the wheels are not heard |
+| 908 | the PMU does not give the wheels free |
+| 909 | something stands behind the robot |
+| 910 | the wheels do not turn as told |
+
+908 to 910 are numbers of its own, like 907 of the table approach.
+
+**Somebody drives the robot by hand** while it is docked: nobody calls `/dock_leave` then, and no protection holds it. As soon as a command by hand arrives (`/homemy/cmd_vel/manual`) or the wheels turn without `/dock_leave`, it gives STOP, so that the contacts part without current.
 
 `state_json`: `{"docked": true, "supplied": true, "charging": true, "held": false, "percentage": 63.0, "voltage": 38.9, "battery_c": 24.5, "minutes_left": 160, "problem": null}`. `null` where nothing is known. `docked` comes from the charge module, never from the charge current.
 
