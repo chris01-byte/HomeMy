@@ -88,7 +88,7 @@ controller_server:
     min_theta_velocity_threshold: 0.001
     failure_tolerance: 0.5
     progress_checker_plugins: ["progress_checker"]
-    goal_checker_plugins: ["goal_checker"]
+    goal_checker_plugins: ["goal_checker", "at_a_table"]
     controller_plugins: ["FollowPath", "Door", "Through", "Over", "Back", "Turn", "Aim"]
     use_realtime_priority: false
     progress_checker:
@@ -102,6 +102,14 @@ controller_server:
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.15
       yaw_goal_tolerance: 0.30
+      stateful: false
+    # Where the approach to a table begins: door_path says so on the last half metre (/homemy/door_path/goal_checker). The controllers take their distance from
+    # the checker as well. Askew by 14 degrees the L2 saw too little behind one of the shoulders in 12 of 36 approaches, by 4 degrees at most in none of 54
+    # (calculated, 2027-01-01).
+    at_a_table:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.08
+      yaw_goal_tolerance: 0.05
       stateful: false
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"

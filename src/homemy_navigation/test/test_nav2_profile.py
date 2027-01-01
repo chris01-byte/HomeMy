@@ -188,6 +188,10 @@ def test_door_path_chooses_the_controller():
     assert selector.attrib == again.attrib and [child.tag for child in tree.find(".//PipelineSequence")] == ["RateController", "ControllerSelector", "FollowPath"]
     assert selector.get("selected_controller") == follow.get("controller_id") == "{controller}"
     assert selector.get("default_controller") == usual and f'"{selector.get("topic_name")}"' in DOOR_NODE
+    [selector] = tree.iter("GoalCheckerSelector")
+    assert selector.get("selected_goal_checker") == follow.get("goal_checker_id") == "{goal_checker}" and f'"{selector.get("topic_name")}"' in DOOR_NODE
+    [names] = re.findall(r"^ARRIVED, AT_A_TABLE = (\"\w+\", \"\w+\")", DOOR_NODE, re.MULTILINE)
+    assert NAV2["controller_server"]["ros__parameters"]["goal_checker_plugins"] == [selector.get("default_goal_checker"), ast.literal_eval(names)[1]]
     [(slowly, last)] = re.findall(r"^TURN, AIM = \"(\w+)\", \"(\w+)\"", DOOR_NODE, re.MULTILINE)
     assert NAV2["controller_server"]["ros__parameters"]["controller_plugins"] == [usual, *others, slowly, last]
 
@@ -206,7 +210,8 @@ def test_between_the_posts_of_a_narrow_door_the_planner_is_not_asked():
     assert list(either) == [condition, wide] and [list(keep)[0].tag, list(keep)[1]] == ["Inverter", either] and new_goal in list(keep.iter())
     first = tree.find(".//Sequence[@name='StageByStage']")[0]
     planner = NAV2["planner_server"]["ros__parameters"]["planner_plugins"][0]
-    assert first.tag == "Script" and first.get("code") == f"controller := '{usual}'; planner := '{planner}'"   # else the first tick reads nothing
+    assert first.tag == "Script" and first.get("code") == (                                     # else the first tick reads nothing
+        f"controller := '{usual}'; planner := '{planner}'; goal_checker := 'goal_checker'")
 
 
 def test_the_door_controller_is_slow_and_as_the_door_path_expects():
@@ -257,6 +262,9 @@ def test_only_the_controller_back_drives_backwards_and_slowly():
     # The goal checker ends the way back so far before the end of the path: door_path adds exactly that.
     [tolerance] = re.findall(r'declare\("goal_tolerance_m", ([\d.]+)\)', DOOR_NODE)
     assert float(tolerance) == server["goal_checker"]["xy_goal_tolerance"]
+    for name, value in (("goal_tolerance_rad", server["goal_checker"]["yaw_goal_tolerance"]), ("at_a_table_m", server["at_a_table"]["xy_goal_tolerance"])):
+        [tolerance] = re.findall(rf'declare\("{name}", ([\d.]+)\)', DOOR_NODE)
+        assert float(tolerance) == value
     # It is over before the progress checker gives up.
     assert Limits().stuck_after + Limits().back / 0.05 < server["progress_checker"]["movement_time_allowance"]
 
@@ -292,7 +300,7 @@ def test_controller_and_goal_checker_agree_on_what_arrived_means():
     """Neither remembers it: a corrected position must not count as arrived, and the robot must drive the rest."""
 
     server = NAV2["controller_server"]["ros__parameters"]
-    assert server["goal_checker"]["stateful"] is False
+    assert all(server[name]["stateful"] is False for name in server["goal_checker_plugins"])
     assert all(server[name]["stateful"] is False for name in server["controller_plugins"])
 
 

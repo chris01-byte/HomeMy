@@ -70,6 +70,7 @@ ALL_OF_THE_WHEELS = QoSProfile(depth=100, reliability=ReliabilityPolicy.BEST_EFF
 OCCUPIED = 65
 COSTMAP_KNOWS = 2.0         # s until the costmap of the planner has a change of the map: it comes by way of the localization_manager, once a second
 OPEN_AGAIN = 6.0            # s without a question: the drive has ended, or there is no other way after all
+NO_NEARER = 8.0             # s for the last 7 cm and 14 degrees in front of a table, which take 4 (_checker_for)
 DRIVE_IS_OVER = 20.0        # s without a question for a path or for a way from further back
 LOOKS_ROUND_AFTER, GIVES_UP_AFTER = 4, 10   # times gone back at one place, on the way to one goal: then it takes another way, if one leads there, or gives up
 SPINS_FOR, SPINS_AT_MOST = 4.0, 3           # s that it stands where its wheels spin and it does not go back, before it tries on; and so often at one place
@@ -92,6 +93,7 @@ OCCUPIED_WITHIN = 0.26  # m from the axle to the middle of an occupied cell: rob
 PERHAPS_WITHIN = 0.30   # and here it may be so: the robot stands anywhere in its cell, and its position is a little off
 SOMEBODY = 20.0         # s: so long it may be a person who stands in front of it and leaves again
 FOLLOW, EXACT, THROUGH, OVER, BACK = "FollowPath", "Door", "Through", "Over", "Back"      # controllers in nav2.yaml
+ARRIVED, AT_A_TABLE = "goal_checker", "at_a_table"          # goal checkers there
 TURN, AIM = "Turn", "Aim"               # EXACT, and it turns slowly; and the same for the last few degrees
 
 
@@ -235,6 +237,8 @@ class DoorPathNode(Node):
         declare("first_look_s", 5.0)            # so long after its start the robot waits for the first scan and position
         declare("goal_tolerance_m", 0.15)       # xy_goal_tolerance of the controller server
         declare("goal_left_m", 0.164)           # from the end of the path; goal_reached_tol of the tree less half a cell of the map (config/nav2.yaml)
+        declare("goal_tolerance_rad", 0.30)     # yaw_goal_tolerance of the controller server
+        declare("at_a_table_m", 0.08)           # xy_goal_tolerance of its other goal checker, at_a_table (_checker_for)
         declare("side_margin_s", 2.5)           # so long after the last measurement
         declare("own_way_side_margin_m", 0.03)  # so close may an arm come on a way of its own between furniture (door_path.Limits.own_way)
         declare("go_back_to_turn_m", 0.30)      # so far back on its own way, if only there it can turn round again (door_path.Limits.back_to_turn)
@@ -280,6 +284,7 @@ class DoorPathNode(Node):
         self.create_subscription(String, str(value("stop_latch_state_topic")), self._on_stop_latch, LATCHED)
         self.create_subscription(Bool, "/homemy/localization/ready", self._on_ready, 10)
         self.create_subscription(Bool, "/homemy/motion_gate/hands_ahead", self._on_hands, LATCHED)
+        self.create_subscription(Bool, "/homemy/mission/to_a_table", self._on_to_a_table, LATCHED)
         self.create_subscription(Header, "/homemy/localization/moved", self._on_moved, 10)
         self.create_subscription(PointStamped, "/homemy/floor/edge", self._on_edge, 10)
         self.create_subscription(Bool, "/homemy/floor/feels_edges", self._on_feels, 10)
@@ -296,6 +301,7 @@ class DoorPathNode(Node):
         self.opened_at = -math.inf                      # when the last of them were opened again
         self.create_timer(1.0, self._open_again, clock=steady)
         self.controller_pub = self.create_publisher(String, "/homemy/door_path/controller", LATCHED)
+        self.checker_pub = self.create_publisher(String, "/homemy/door_path/goal_checker", LATCHED)          # the same for the goal checker
         self.plan_pub = self.create_publisher(String, "/homemy/door_path/plan", LATCHED)      # "anew" or "keep", for the navigation tree
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
         self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
@@ -328,6 +334,9 @@ class DoorPathNode(Node):
             raise ValueError("go_back_to_turn_m must be between 0.30 and 1.50")
         self.way_back, self.beyond = WayBack(Limits(back_to_turn=to_turn)), float(value("goal_tolerance_m"))
         self.goal_left, self.arrived_at = float(value("goal_left_m")), None         # (x, y, yaw) of the goal that it has reached
+        self.at_a_table, self.turned_from = float(value("at_a_table_m")), float(value("goal_tolerance_rad"))
+        self.to_a_table, self.arrives_by = False, ARRIVED       # does the drive end where the approach to a table begins? The goal checker that holds
+        self.near_enough: Optional[float] = None                # s: since then it stands so that for a room it would have arrived
         self.wheels, self.at, self.lidar_x, self.spins = SpinWatch(), None, None, False
         self.own_way = None                             # the way for the true outline of which it has told last
         self.own_way_margin = float(value("own_way_side_margin_m"))
@@ -500,6 +509,11 @@ class DoorPathNode(Node):
         """Where the frame in which the robot has really moved lies on the map, as the localization puts the robot there now."""
 
         return onward(on(self.on_map or NOWHERE, self.at), seen_from(self.way_it_came.really(self.at), NOWHERE))
+
+    def _on_to_a_table(self, message: Bool) -> None:
+        """Whoever gives the orders says with each drive whether it leads to where the approach to a table begins (mission manager)."""
+
+        self.to_a_table = message.data
 
     def _on_feels(self, message: Bool) -> None:
         if message.data:
@@ -791,6 +805,7 @@ class DoorPathNode(Node):
         goal = original.poses[-1].pose
         q = goal.orientation
         goal = goal.position.x, goal.position.y, yaw_from_quaternion(q.x, q.y, q.z, q.w)
+        self.arrives_by = self._checker_for(goal, robot)
         # The next place where it can turn round is mostly nearer than 15 cm. It counted as having come there, and did not move (whole software, 14 times
         # for 41 s each in round 8 of the counter-check, 2026-12-30).
         if back is None and not self.doors.inside and not leads_out and self._stays_at(goal, math.dist(robot[:2], goal[:2])):
@@ -801,12 +816,30 @@ class DoorPathNode(Node):
         """It has come to the goal, and there it only turns, until its position is clearly beside it.
 
         15 cm beside the goal the position moved by a centimetre to and fro. Each time the robot turned back to the way there or
-        on to the heading of the goal, until the progress checker gave up, up to 73 degrees askew (simulation, 2026-12-24).
-        """
+        on to the heading of the goal, until the progress checker gave up, up to 73 degrees askew (simulation, 2026-12-24)."""
 
-        near = away < (self.goal_left if self.arrived_at == goal else self.beyond)
+        within = self.at_a_table if self.arrives_by == AT_A_TABLE else self.beyond
+        near = away < within + (self.goal_left - self.beyond if self.arrived_at == goal else 0.0)
         self.arrived_at = goal if near else None
         return near
+
+    def _checker_for(self, goal: tuple, robot: tuple) -> str:
+        """The goal checker of the controller server that holds now (nav2.yaml): for a room 15 cm and 17 degrees are right.
+
+        Where the approach to a table begins they are not. From there the L2 has to see what stands beside and behind the robot later, and the arm takes
+        nothing otherwise. In 17 of 17 approaches the robot stood 11 to 16 degrees askew, up to 10 cm too near to the table. So the L2 saw too little behind
+        one of the shoulders, and two of eight orders to fetch a mug failed (whole software with the program of the arm, 2027-01-01).
+
+        Only on the last half metre: in front of a door a path ends as well, and on the way back door_path counts on the 15 cm. And where it cannot get
+        any nearer, it has arrived after a while as it does in a room."""
+
+        away, askew = math.dist(robot[:2], goal[:2]), abs(math.remainder(goal[2] - robot[2], 2.0 * math.pi))
+        if away > self.beyond or askew > self.turned_from:
+            self.near_enough = None
+        elif self.near_enough is None:
+            self.near_enough = self._seconds()
+        no_nearer = self.near_enough is not None and self._seconds() - self.near_enough > NO_NEARER
+        return AT_A_TABLE if self.to_a_table and away < 0.50 and not self.way_back.going and not no_nearer else ARRIVED
 
     def keep_telling(self) -> None:
         """Five times a second, in a thread of its own: an answer takes a slow computer half a second, and so long nobody may wait for this
@@ -865,7 +898,7 @@ class DoorPathNode(Node):
         result = SmoothPath.Result(path=planned, was_completed=True)
         status = dict(doors=[], low_thing=None, reason="", waiting="", controller=FOLLOW)
         try:
-            self.plan, self.at_work = "keep", True
+            self.plan, self.at_work, self.arrives_by = "keep", True, ARRIVED
             if len(planned.poses) > 2:
                 shown, status["doors"] = self._fit(planned)
                 if (gap := self.doors.gap) is not None:             # beside something that only the L2 sees
@@ -904,6 +937,7 @@ class DoorPathNode(Node):
         self.path_pub.publish(shown)
         self.plan_pub.publish(String(data=self.plan))
         self.controller_pub.publish(String(data=status["controller"]))
+        self.checker_pub.publish(String(data=self.arrives_by))
         self.lets_go = (*self.at[:2], self.doors.over_for) if status["controller"] == OVER and self.at is not None else None
         goal_handle.succeed()
         return result
