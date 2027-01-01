@@ -144,6 +144,8 @@ Zwei Dinge prüft das Programm noch nicht:
 
 **HomeMY fährt in dieser Stufe nie von selbst.** Du hältst das Steuerkreuz gedrückt, und der Schutz muss ihn trotzdem anhalten. Lässt du los, steht er sofort.
 
+**Fällt der Rechner aus, hilft Loslassen nicht, und der L2 hält nichts mehr an.** Die Räder drehen dann mit der letzten Geschwindigkeit weiter ([bekannte Lücke](../../contracts/hardware/drivebase-commissioning.md#known-gap-no-watchdog-in-the-motors)). Das gilt für jede Fahrt, auch später für Aufträge. Dann sofort am Handtaster „Räder aus“ drücken oder den Not-Halt. Ein möglicher Grund ist ein leerer Akku: Bei rund 28 V geht der Rechner zuerst aus. Vor jeder Fahrt nachsehen, dass der Akku im Stand mehr als 35 V hat ([Testzeit ohne PMU](../power-management-unit/testzeit-ohne-pmu/README.md)).
+
 Vorher entscheiden, ob die Programme des L2 gegen Zugriffe aus dem Heimnetz abgeschottet werden. Du hast das im Dezember 2026 erst einmal vertagt.
 
 Für beide Teile läuft das Startprofil **ohne** `use_l2:=true`, und in der App ist „Von Hand fahren“ an. Den Kartiermodus nicht: Er beginnt jedes Mal eine neue Karte.
