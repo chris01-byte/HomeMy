@@ -64,6 +64,9 @@ UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__pa
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
 L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
 STRAHLEN, SCHRITT, KASTEN = 2160, 0.05, 0.03                      # Kästchen wie auf den Karten des Roboters (slam_toolbox.yaml)
+# ROS_DOMAIN_ID der ersten Rechnung. Ab 102 liegen ihre Ports in dem Bereich, aus dem Linux jedem Programm welche gibt. Mit 180 und mehr kam der
+# Planer in einem von vier Strängen nie zustande, und zehn Rechnungen fehlten (GitHub, 01.01.2027).
+DOMAENE = 90
 # So lange muss der Weg wieder frei sein, bevor es weitergeht: die Bewegungsfreigabe (clear_time_s) und der Halteriegel des L2. Ohne das
 # kam der Roboter hier von einer Wand weg, an der er mit der ganzen Software zwei Minuten lang stand (25.12.2026).
 WIEDER_AUF = {"Freigabe": TOR["clear_time_s"], "L2": 2.5, "L2 am Arm": 2.5}
@@ -1026,7 +1029,7 @@ if __name__ == "__main__":
     LASERFEHLER = (0.0, 0.0) if args.sauberer_laser else LASERFEHLER
     if args.teil is not None:
         start = [float(v) for v in args.von.split(",")] if args.von else None
-        reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, int(os.environ.get("WEGPROBE_DOMAENE", 180 + args.teil)), json.loads(args.werte), not args.ohne_tuerweg,
+        reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, int(os.environ.get("WEGPROBE_DOMAENE", DOMAENE + args.teil)), json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
               (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte, args.schuhe,
               [[float(v) for v in k.split(",")] for k in args.nur_karte.split(";") if k])
