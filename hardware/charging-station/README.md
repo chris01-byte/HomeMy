@@ -78,9 +78,11 @@ Eine Bodenplatte bleibt außen vor: Die Kontakte lägen offen am Boden, und die 
 
 1. **Hinfahren:** Nav2 bringt ihn rund 1 m davor, den letzten Meter fährt `homemy_docking` nach der Kerbe. Die Arme hängen.
 2. **Erkennen:** Ein Temperaturfühler mit Diode am Akku meldet der Station „HomeMY ist da“ und die Akkutemperatur. Erst dann schaltet sie ein.
-3. **Laden** bis 95 %. HomeMY beendet es selbst nach den Messwerten der PMU. Ist er aus, entscheidet die Station nach ihrer Spannung (gerechnet rund 41,6 V) und nach einer Höchstzeit.
-4. **Warten:** Der Ladekontakt ist spannungslos, das Netzteil versorgt ihn weiter. Unter 85 % wird nachgeladen.
-5. **Losfahren:** Die Robotersoftware unterbricht die Erkennung, die Station schaltet beide Kontakte ab. Die PMU gibt nach 5 s frei und warnt 2 s mit dem Licht. Dann fährt er gerade zurück. Die Kontakte trennen sich immer ohne Strom.
+3. **Laden** bis rund 95 %. HomeMY beendet es selbst, sobald die PMU beim Laden 60 s lang mindestens 41,3 V misst (gerechnet, später an der gemessenen Ladekurve einstellen).
+   - Nicht nach dem Prozentwert der PMU: Der wird nur gezählt, und nur ein voller Akku berichtigt ihn (ab 40,8 V ohne Last, [Vertrag](../../contracts/hardware/pmu-battery.md)). Mit angenommenen Messfehlern läge er sonst nach jeder Ladung um bis zu 3,4 Punkte weiter daneben.
+   - Ist HomeMY aus, entscheidet die Station nach ihrer eigenen Spannung, gerechnet rund 41,6 V, und nach einer Höchstzeit. Diese Schwelle wird am fertigen Aufbau eingemessen: Mit 0,3 statt 0,1 Ω in Leitung und Kontakten wäre schon bei 91 % Schluss.
+4. **Warten:** Der Ladekontakt ist spannungslos, das Netzteil versorgt ihn weiter. Unter 85 % wird nachgeladen, ohne Prozentwert unter 40,0 V Ruhespannung. Die Räder bleiben auch jetzt gesperrt, bis die Station abgeschaltet hat. Das ist neu, denn bisher erkennt die PMU die Station nur am Ladestrom (siehe Wünsche).
+5. **Losfahren:** Die Robotersoftware unterbricht die Erkennung, die Station schaltet beide Kontakte ab. Die PMU gibt nach 5 s frei und warnt 2 s mit dem Licht. Dann fährt er gerade zurück. So trennen sich die Kontakte immer ohne Strom.
 
 ## Schutz
 
@@ -129,7 +131,10 @@ Später möglich, nicht geplant: schneller laden durch ein stärkeres Ladegerät
 
 ## Wünsche an die anderen Sitzungen
 
-- **PMU** (am 2027-01-01 von der PMU-Sitzung geprüft, gerechnet): **Die Platine bleibt, wie sie ist.** Zwei der Dioden kommen in die Plusleitungen von `J9` und `J10`; der Optokoppler für den Fernschalter sitzt davor, mit 24-V-Zenerdiode. Stromsensor TMCS1108A2U an `J24` ohne den 47-kΩ-Widerstand. Nach dem Ja des Eigentümers kommen in die Firmware: die Grenzen dieses Sensors und eine eigene Meldung „Diode an J9 oder J10 defekt“.
+- **PMU** (am 2027-01-01 von der PMU-Sitzung geprüft, gerechnet): **Die Platine bleibt, wie sie ist.** Zwei der Dioden kommen in die Plusleitungen von `J9` und `J10`; der Optokoppler für den Fernschalter sitzt davor, mit 24-V-Zenerdiode. Stromsensor TMCS1108A2U an `J24` ohne den 47-kΩ-Widerstand. Erst nach dem Ja des Eigentümers kommen in die Firmware:
+  - die Grenzen dieses Sensors,
+  - eine eigene Meldung „Diode an J9 oder J10 defekt“,
+  - **eine Sperre der Räder, solange die Station ihn versorgt.** Die PMU erkennt das daran, dass der Rechner läuft, der Akku aber einige Sekunden weniger als 0,1 A liefert. Unterwegs sind es mindestens rund 0,6 A. Ohne diese Sperre hinge es beim Warten allein an der Software, dass er nicht unter Strom losfährt. Eine weitere Leitung braucht es nicht.
 - **Fahren** (Aufteilung am 2027-01-01 abgestimmt): auf „zur Ladestation“ reagieren, rund 1 m vor die Station fahren, `/dock_approach` rufen, vor jeder anderen Fahrt `/dock_leave` (`DockRobot`, `UndockRobot` aus `src/homemy_docking`, Regeln wie bei der Tischanfahrt). Neu: ein Auftrag während des Ladens, der Schalter in der App und vielleicht „zur Station, wenn nichts zu tun ist“. Die Ausnahme in der Fahrfreigabe baut die Fahr-Sitzung: nur mit frischem Signal auf `/dock_approach/steers`, geradeaus, höchstens 0,05 m/s, nur auf der Breite der Station. Die angedockte Lage ist genau bekannt und hilft der Ortung nach dem Einschalten.
 - **L2** (Antwort vom 2027-01-01, gerechnet mit nachgebildetem L2, wenige Fahrten; Kasten 13 cm hoch, 10 cm tief, 40 cm breit): Ohne Ausnahme hält HomeMY 4,4 bis 4,7 cm vor der Station an.
   - **Vorschlag:** Das Andockprogramm meldet mindestens 5-mal je Sekunde, wo die Station steht. Der Filter lässt nur deren eigene Punkte weg (unter 15 cm Höhe, Breite plus 2 cm, ab 2 cm vor der Front), nur beim An- und Abdocken und beim Stehen in der Station, geradeaus, höchstens 5 cm/s. Ohne Meldung gilt nach 0,5 s wieder der volle Schutz.
