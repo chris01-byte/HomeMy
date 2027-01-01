@@ -24,7 +24,7 @@ jobs:
     name: homes from ${{ matrix.first }}
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base
-    timeout-minutes: 60
+    timeout-minutes: 75             # the slowest took 49, before the calculated drives knew the stop latch of the L2 for the arms (2027-01-01)
     strategy:
       fail-fast: false
       matrix:
