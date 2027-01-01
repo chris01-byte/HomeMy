@@ -21,6 +21,7 @@ Arm repository, in its `main` since 2026-12-25 (its `docs/fallsicherheit.md`):
 ## Evidence
 
 - Simulation with the real driver, 2026-12-25: 18 causes triggered with a raised arm, among them bus and USB cable out for 0.5 to 8 s, a bus cable loose inside the arm, driver, watchdog and bridge frozen or killed, one motor failed, motors too hot. The arm held (0.0°, one motor failed: 0.1°) or went down slowly. The version before fell.
+- Simulation, 2027-01-01: a battery that loses 12 V per minute and then cuts. The arm was down 2.8 V before, at 0.44 rad/s at most; without the limits it fell at 11 rad/s. A dip to 30 V for 3 s changed nothing.
 - Manual of the motors: `canTimeout` 0 switches the watchdog off, the factory setting. That the motor then keeps its last set point is stated by another free driver for these motors, and not measured yet.
 
 ## Impact
@@ -32,6 +33,7 @@ It cuts both arms, base and lift together (`TOP-003`). The owner decided its par
 | Case | State |
 | --- | --- |
 | Causes that leave time: high battery current, high current at a standstill, warm main switch, foreign voltage on the charge sensor | step 1, built and tested with the simulated power board: the arms go down first and get 20 s |
+| Battery runs empty | the arm lies down by itself below 33.0 V at its motors (arm repository since `a187039`, Simulation, 2027-01-01), and at 33.0 V the PMU has the arms parked before it shuts down. The battery cuts at 27.5 V |
 | Joint parameter `CAN_TIMEOUT` | 0 (off), set only by `arm_waechter` |
 | Computer silent for 0.5 s | **still cuts the power, raised arms drop.** Step 2 keeps it on, once two things are shown on real parts: the arm motors hold without the bus (`tools/haltetest`; an RS00 and an RS02 do, for 10 min and through ten interruptions, each alone on a table and without load, 2026-12-31), and wheels and lift stop on their own. All conditions: [contract](../../contracts/hardware/pmu-arms-hold.md) |
 | Emergency stop, short circuit, dangerous voltage, defect of a power switch, restart of the power board | cut at once, the arms drop |
