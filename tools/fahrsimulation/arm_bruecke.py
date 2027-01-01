@@ -222,10 +222,17 @@ class Bruecke:
 
     def zuhoeren(self, an):
         """Der L2 misst Kante und Platz nur, solange jemand zuhört, und das kostet einen halben Prozessorkern. Am Roboter hört der Arm nur zu, während
-        er fragt. Hier geht es los, sobald HomeMY vor dem Tisch ist, denn auf einem vollen Rechner braucht der L2 für die erste Kante zu lange."""
-        if an and not self.abos:
+        er fragt. Hier geht es los, sobald HomeMY vor dem Tisch ist, denn auf einem vollen Rechner braucht der L2 für die erste Kante zu lange.
+
+        Angelegt und gelöscht wird in dem Faden, der auf sie wartet. Aus einem anderen gelöscht, brach der manchmal mittendrin ab, und danach kam beim Arm
+        nichts mehr an: „Das Programm des Arms läuft nicht“ (holen, GitHub, 01.01.2027)."""
+        self.hoert_zu = an
+        self.laeufer[0].create_task(self.zuhoeren_angleichen)
+
+    def zuhoeren_angleichen(self):
+        if self.hoert_zu and not self.abos:
             self.abos = [self.fahrt.create_subscription(typ, thema, weiter, 5) for typ, thema, weiter in self.themen]
-        elif not an:
+        elif not self.hoert_zu:
             abos, self.abos = self.abos, []
             for abo in abos:
                 self.fahrt.destroy_subscription(abo)

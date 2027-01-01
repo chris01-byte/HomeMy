@@ -106,13 +106,14 @@ def tuerregel(meldungen, hoechstens=80):
     for zeile in meldungen:
         zeit, meldung = zeile.split(" ", 1)
         meldung = json.loads(meldung)
-        klinken = [(n, "hinter" if wo > 0 else "vor", "links" if seite > 0 else "rechts", von, bis)
-                   for n, tuer in enumerate(meldung["doors"], 1) for wo, seite, von, bis, _ in tuer["stands_out_where"]]
-        neu = meldung["waiting"], meldung["controller"], [(n, wo, seite, round(20 * von), round(20 * bis)) for n, wo, seite, von, bis in klinken]
+        klinken = [(n, "hinter" if wo > 0 else "vor", "links" if seite > 0 else "rechts", von, bis, tuer["width_m"], ragt)
+                   for n, tuer in enumerate(meldung["doors"], 1) for (wo, seite, von, bis, _), ragt in zip(tuer["stands_out_where"], tuer["stands_out_cm"])]
+        neu = meldung["waiting"], meldung["controller"], [(n, wo, seite, round(20 * von), round(20 * bis), round(50 * weit), round(ragt)) for n, wo, seite, von, bis, weit, ragt in klinken]
         if neu != alt:
             alt = neu
             zeilen.append(f"  {float(zeit):6.1f} {meldung['controller']}, wartet auf „{meldung['waiting']}“" + "".join(
-                f", {n}. Tür: Klinke {100 * von:.0f} bis {100 * bis:.0f} cm {wo} der Wand {seite}" for n, wo, seite, von, bis in klinken))
+                f", {n}. Tür ({100 * weit:.0f} cm): Klinke {100 * von:.0f} bis {100 * bis:.0f} cm {wo} der Wand {seite}, ragt {ragt:.0f} cm vor"
+                for n, wo, seite, von, bis, weit, ragt in klinken))
     return "\n".join(zeilen[-hoechstens:])
 
 

@@ -92,8 +92,11 @@ controller_server:
     controller_plugins: ["FollowPath", "Door", "Through", "Over", "Back", "Turn", "Aim"]
     use_realtime_priority: false
     progress_checker:
-      plugin: "nav2_controller::SimpleProgressChecker"
+      # Turning round is progress as well. It takes 19 s for 210 degrees, and while only the way counted, 25 of 35 drives that were broken off for lack of
+      # progress were broken off in the middle of that (recordings of GitHub, 2026-12-31). To and fro by less than 90 degrees does not count.
+      plugin: "nav2_controller::PoseProgressChecker"
       required_movement_radius: 0.10
+      required_movement_angle: 1.57
       movement_time_allowance: 20.0
     goal_checker:
       plugin: "nav2_controller::SimpleGoalChecker"

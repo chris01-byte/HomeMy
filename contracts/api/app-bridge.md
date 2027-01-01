@@ -285,12 +285,12 @@ The report comes unchanged from the arm, which keeps the format in `contracts/gr
 | Field | Values |
 | --- | --- |
 | `id` | new for every grasp, at most 64 characters |
-| `ergebnis` | `gegriffen` (grasped), `zu_schwer` (too heavy, put down again), `nicht_gefunden` (not found), `nicht_erreichbar` (out of reach), `zugestellt` (no way to it on which the arm surely touches nothing else; `text` asks to make room), `leer` (gone when the gripper closed), `verloren` (slipped out), `abgebrochen` (stopped for another reason) |
+| `ergebnis` | `gegriffen` (grasped), `zu_schwer` (too heavy, put down again), `nicht_gefunden` (not found), `nicht_erreichbar` (out of reach), `zugestellt` (no way to it on which the arm surely touches nothing else; `text` asks to make room), `zu_kurz_angefahren` (HomeMY came too short a way straight up to the table, so nobody has looked 0.5 m behind the shoulder; it drives up once more), `leer` (gone when the gripper closed), `verloren` (slipped out), `abgebrochen` (stopped for another reason) |
 | `gegenstand` | name of the object for a person, or null |
 | `text` | one or two German sentences for the person |
 | `gewicht_kg`, `erlaubt_kg` | measured and allowed weight, null if it was not weighed |
 | `gewicht_mindestens` | true if it may weigh more than measured, or something holds it |
-| `ort` | with `nicht_erreichbar` and `zugestellt`: where the object really stands, `{"rahmen": "base_footprint", "x": 0.812, "y": -0.3, "z": 0.75}`, `z` is the height of its surface; else null. For the robot, so that it can drive up anew; the app does not read it. It holds only as long as the robot stands as it did when the arm measured |
+| `ort` | with `nicht_erreichbar`, `zugestellt` and `zu_kurz_angefahren`: where the object really stands, `{"rahmen": "base_footprint", "x": 0.812, "y": -0.3, "z": 0.75}`, `z` is the height of its surface; else null. For the robot, so that it can drive up anew; the app does not read it. It holds only as long as the robot stands as it did when the arm measured |
 | `zeit` | robot time in seconds |
 
 Rules:

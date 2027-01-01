@@ -542,6 +542,15 @@ def comes_square(pose, turn: float, far: float) -> np.ndarray:
     return np.column_stack([pose[0] + np.cumsum(np.cos(yaws)) * 0.03, pose[1] + np.cumsum(np.sin(yaws)) * 0.03, yaws])
 
 
+def straight_then_round(pose, first: float, turn: float, radius: float, far: float) -> np.ndarray:
+    """The poses on the next so many metres if the robot first rolls straight on, and then turns by ``turn`` on a bend (door_path, DoorPath._rolls_on)."""
+
+    steps = np.arange(0.0, far + 0.02, 0.02)
+    yaws = pose[2] + math.copysign(1.0, turn) * np.clip((steps - first) / radius, 0.0, abs(turn))
+    return np.column_stack([pose[0] + np.concatenate([[0.0], np.cumsum(np.cos(yaws[1:])) * 0.02]),
+                            pose[1] + np.concatenate([[0.0], np.cumsum(np.sin(yaws[1:])) * 0.02]), yaws])
+
+
 def _over_it_askew(poses: np.ndarray, far: np.ndarray, sill: Sill) -> Optional[float]:
     """How far on that path both casters are over the threshold, if it meets it askew. None: it meets it square, or not at all."""
 

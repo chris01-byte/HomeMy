@@ -58,7 +58,7 @@ def main():
     lesen.add_argument("--ergebnis", help="alle Fahrten als JSON hierhin")
     lesen.add_argument("--streng", action="store_true", help="Fehler melden, wenn er etwas berührt oder weniger als neun von zehn Fahrten ankommen")
     wahl = lesen.parse_args()
-    alle = []
+    alle, ohne = [], []                                         # ohne: nicht gerechnet, auch nicht beim zweiten Versuch
     with tempfile.TemporaryDirectory(prefix="erfunden-") as ordner:
         ordner, weiten = Path(ordner), {}
         for saat in range(wahl.saat, wahl.saat + wahl.anzahl):
@@ -69,7 +69,11 @@ def main():
         def strang(platz):
             for saat in range(wahl.saat + platz, wahl.saat + wahl.anzahl, wahl.kerne):
                 for art in wahl.arten.split(","):
-                    alle.extend(eine(ordner, saat, platz, art, wahl.je, shlex.split(wahl.optionen)))
+                    angaben = ordner, saat, platz, art, wahl.je, shlex.split(wahl.optionen)
+                    fahrten = eine(*angaben) or eine(*angaben)
+                    alle.extend(fahrten)
+                    if not fahrten:
+                        ohne.append(f"erfunden_{saat} {art}")
 
         with ThreadPoolExecutor(wahl.kerne) as becken:
             list(becken.map(strang, range(wahl.kerne)))
@@ -92,6 +96,8 @@ def main():
         for f in meine:
             if not f["an"] or f["abstand"] <= 0.05:
                 print(f"   erfunden_{f['saat']} {f['von']} -> {f['nach']}: {'angekommen' if f['an'] else 'nicht angekommen'}, kleinster Abstand {f['abstand']} cm, Türen {f['engste_cm']} cm, {f['klemmen'][:4]}")
+    if ohne:                                                    # sonst fehlten fünf Wohnungen, und niemand merkte es (GitHub, 01.01.2027)
+        sys.exit("nicht gerechnet: " + ", ".join(sorted(ohne)))
     if wahl.streng and schlecht:
         sys.exit("nicht gut genug: " + ", ".join(schlecht))
 

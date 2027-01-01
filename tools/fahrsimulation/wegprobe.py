@@ -6,9 +6,9 @@ Mit --physik fährt der Roboter aus der 3D-Simulation: mit Reifen, Stützrollen 
 
 Dazu eine verzogene Karte, eine ungenaue Ortung und Laserrauschen. Türklinken sieht der Unitree L2 (hier: wenige ungenaue
 Punkte), ebenso alles andere, was nicht in der Ebene des kleinen Lasers steht: Schuhe, Tischplatten, Waschbecken. Davor
-bremst sein Tempowächter, und seine Haltezonen halten an. Mit --schuhe stehen bei jeder Reihe andere niedrige Dinge an den
-Wänden. Kein Ersatz für fahrt.py: Motoren, Reifen, AMCL und die Takte von Nav2 fehlen. Gedacht, um in Sekunden zu sehen,
-WO ein Weg klemmt, bevor die langen Fahrten laufen.
+bremst sein Tempowächter, seine Haltezonen halten an, und seine Sperre ebenso, wenn ein Arm oder das Heck etwas zu nahe käme.
+Mit --schuhe stehen bei jeder Reihe andere niedrige Dinge an den Wänden. Kein Ersatz für fahrt.py: Motoren, Reifen, AMCL und
+die Takte von Nav2 fehlen. Gedacht, um in Sekunden zu sehen, WO ein Weg klemmt, bevor die langen Fahrten laufen.
 """
 import argparse
 import collections
@@ -33,7 +33,11 @@ for paket in ("homemy_navigation", "homemy_simulation", "homemy_lidar_bringup", 
 if os.environ.get("WEGPROBE_VERSUCH"):                    # eine andere Fassung der Pakete, zum Vergleichen
     sys.path.insert(0, os.environ["WEGPROBE_VERSUCH"])
 from homemy_l2.governor import Governor  # noqa: E402
-from homemy_l2.zones import AXLE, zones  # noqa: E402
+from homemy_l2.latch import ARM_MARGIN, SPARE_ANGLE  # noqa: E402
+from homemy_l2.obstacles import LOOK_AHEAD, LOOK_ROUND, arms_free  # noqa: E402
+from homemy_l2.robot_model import BODY_MODEL, RobotModel, load_body  # noqa: E402
+from homemy_l2.shapes import Shape  # noqa: E402
+from homemy_l2.zones import AXLE, stopping_angle, stopping_distance, zones  # noqa: E402
 from homemy_lidar_bringup.scan_grid import drop_points_in_the_air, smooth_near  # noqa: E402
 from homemy_motion_gate.behind_the_struts import BehindTheStruts  # noqa: E402
 from homemy_motion_gate.protection_core import FootprintGuard, Outline, SteadyScan, _hull  # noqa: E402
@@ -60,9 +64,12 @@ UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__pa
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
 L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
 STRAHLEN, SCHRITT, KASTEN = 2160, 0.05, 0.03                      # Kästchen wie auf den Karten des Roboters (slam_toolbox.yaml)
+# ROS_DOMAIN_ID der ersten Rechnung. Ab 102 liegen ihre Ports in dem Bereich, aus dem Linux jedem Programm welche gibt. Mit 180 und mehr kam der
+# Planer in einem von vier Strängen nie zustande, und zehn Rechnungen fehlten (GitHub, 01.01.2027).
+DOMAENE = 90
 # So lange muss der Weg wieder frei sein, bevor es weitergeht: die Bewegungsfreigabe (clear_time_s) und der Halteriegel des L2. Ohne das
 # kam der Roboter hier von einer Wand weg, an der er mit der ganzen Software zwei Minuten lang stand (25.12.2026).
-WIEDER_AUF = {"Freigabe": TOR["clear_time_s"], "L2": 2.5}
+WIEDER_AUF = {"Freigabe": TOR["clear_time_s"], "L2": 2.5, "L2 am Arm": 2.5}
 # So lange rechnet die Türregel an einer Antwort, und so lange braucht ein Fahrbefehl bis zum Rad, in Schritten. Ohne das sah
 # diese Rechnung nicht, dass der L2 den Roboter mit einem zu trägen Bogen in jeder zweiten engen Tür anhielt (24.12.2026).
 ANTWORT, BEFEHL = (2, 7), 4
@@ -76,6 +83,10 @@ UEBERSEHEN = 0.20, 0.05
 # So oft meldet er das ganze Türblatt als vorstehend, weil ihm in dem Augenblick die Radlage oder ein frischer Blick des kleinen
 # Lasers fehlt: auf langsamen Rechnern bis zu 30-mal in einer Minute. Die gemerkte Klinke wuchs dadurch von 13 auf 44 cm.
 GANZES_BLATT = 0.15
+# So genau (m) kennt er den Ort einer Klinke neben einem Arm, und so lange (s) bleibt ein Fehler. Näher als so weit (m) sieht er dort nichts mehr und behält, was er
+# zuletzt gemessen hat. In 490 Vorbeifahrten der ganzen Software hielt er den Roboter bei 3,5 bis 4 cm in jeder vierten fest, bei 4 bis 4,5 in jeder zehnten und
+# darüber nie, obwohl er 3 cm verlangt (1.1.2027).
+IRRT_SICH = 0.009, 8.0, 0.05
 # An so vielen engen Türen hält ihn etwas fest, irgendwo von 0,5 m davor bis 0,8 m dahinter und 1 bis 20 s lang (--anhalten).
 ANHALTEN = 0.0
 LASERFEHLER = EDGES, LOST      # wie in der ganzen Simulation: Punkte in der Luft neben Kanten, verlorene Strahlen (--sauberer-laser: keine)
@@ -113,6 +124,29 @@ def sockelrand(abstand):
     u, r = GEOMETRIE["base_outline"], GEOMETRIE["base_outline"]["corner_radius"]
     mitten = [(u["x_max"] - r, u["y_half"] - r, 0), (u["x_min"] + r, u["y_half"] - r, 90), (u["x_min"] + r, r - u["y_half"], 180), (u["x_max"] - r, r - u["y_half"], 270)]
     return rand(np.array([(x + r * math.cos(math.radians(a + d)), y + r * math.sin(math.radians(a + d))) for x, y, a in mitten for d in range(0, 91, 15)]), abstand)
+
+
+def _quader(x0, x1, y0, y1, z0, z1):
+    """Eine Form für den L2. x von der Achse aus; er selbst rechnet von der Robotermitte."""
+    return Shape("box", np.eye(3), np.array([(x0 + x1) / 2 + AXLE, (y0 + y1) / 2, (z0 + z1) / 2]), np.array([x1 - x0, y1 - y0, z1 - z0]))
+
+
+def was_der_arm_trifft():
+    """Arme, und was sie tragen, und der Rumpf, der beim Drehen ausschwenkt: wie der L2 sie kennt."""
+    arm, hand = GEOMETRIE["hanging_arms"], GEOMETRIE["carrying_hands"]
+    beide = lambda x0, x1, innen, aussen, unten, oben: [_quader(x0, x1, *sorted((s * innen, s * aussen)), unten, oben) for s in (1, -1)]          # noqa: E731
+    bewegt = beide(arm["x_min"], arm["x_max"], arm["y_inner"], arm["y_outer"], arm["z_bottom"], arm["z_top"])
+    if TRAEGT:
+        bewegt += beide(HAND[:, 0].min(), 0.135, *HAND[HAND[:, 0] < 0.15, 1][[-1, 0]], hand["z_bottom"], hand["z_top"])
+        bewegt += beide(0.135, HAND[:, 0].max(), 0.19, 0.28, hand["z_bottom"], hand["z_top"])
+    return bewegt, RobotModel(load_body(QUELLE.parent / BODY_MODEL), None).outline()
+
+
+def arm_haelt(fahrt, drehung, frei):
+    """Hält die Sperre des L2 diesen Befehl an, weil ein Arm oder das Heck etwas zu nahe käme (latch.Latch._arms_stop)? Rückwärts nie: Dort ist er gerade gekommen."""
+    vorn, links, rechts = frei
+    braucht = max(0.0, stopping_angle(drehung) - SPARE_ANGLE) if abs(drehung) > 0.001 else 0.0
+    return fahrt > -0.001 and (fahrt > 0.001 and vorn < stopping_distance(fahrt) + ARM_MARGIN or (links if drehung > 0 else rechts) < braucht)
 
 
 class Wohnung:
@@ -160,6 +194,18 @@ class Wohnung:
         # Der L2 sieht sie mit seinem Rauschen bis zu 0,5 cm größer; hier in der Mitte davon.
         self.klinkenpunkte = np.array([(x, y) for x0, x1, y0, y1 in self.klinken for x in np.linspace(x0, x1, 7) for y in (y0 - 0.0025, y1 + 0.0025)]).reshape(-1, 2)
         self.klinkenpunkte = np.vstack([self.klinkenpunkte, self.flaechen])                     # davor halten seine Haltezonen
+        # Für seine Arme zählt auch die Höhe: die Klinken, die Flächen, und alles Hohe, das auch der kleine Laser sieht.
+        oben = [b[5] for k in daten.get("bodies", []) if k["name"] != "Türklinken" for b in k.get("boxes", [])
+                if len(b) > 5 and b[5] > 0.02 and b[4] < 1.40 and not b[4] <= self.hoehe <= b[5]] + [0.10] * schuhe
+        mitte = [(b[4] + b[5]) / 2 for k in daten.get("bodies", []) if k["name"] == "Türklinken" for b in k["boxes"] for _ in range(14)]
+        self.neben_arm = np.column_stack([self.klinkenpunkte, [*mitte, *(h for h, f in zip(oben, flaechen) for _ in f)]]) if len(self.klinkenpunkte) else np.empty((0, 3))
+        arm = GEOMETRIE["hanging_arms"]
+        hoch = [(*b[:4], min(1.0, b[5])) for k in daten.get("bodies", []) if k["name"] != "Türklinken" for b in k.get("boxes", [])
+                if len(b) > 5 and b[4] < 1.0 and b[5] > arm["z_bottom"]] + [(x0, x1, y0, y1, 1.0) for x0, y0, x1, y1 in self.kisten]
+        self.hohes = np.vstack([np.empty((0, 3)), *(np.column_stack([r, np.full(len(r), z)]) for x0, x1, y0, y1, z in hoch
+                                                    for r in [rand(np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), 0.03)])])
+        self.irrt = np.zeros((len(self.klinken), 2))                # so weit daneben (m, vor und links) hat der L2 jede Klinke zuletzt gemessen
+        self.formen = None
         self.verdeckt = {}                                          # je Klinke: von wann bis wann der L2 sie nicht zeigt
         self.gemerkt = np.full(len(self.flaechen), -math.inf)       # je Stelle eines Möbels: wann der L2 sie zuletzt gesehen hat
         self.tueren = [clear_opening(d, [(k[0], k[2], k[1], k[3]) for k in self.kisten]) for d in self.welt.doors]
@@ -280,6 +326,30 @@ class Wohnung:
             p = np.vstack([p, alles[np.hypot(alles[:, 0], alles[:, 1]) < 1.6] + rng.normal(0.0, 0.005, (int((np.hypot(alles[:, 0], alles[:, 1]) < 1.6).sum()), 2))])
         return p
 
+
+    def arme_frei(self, x, y, g, rng, sicht, in_der_tuer):
+        """(m vorwärts, rad links, rad rechts), bis ein Arm oder das Heck etwas zu nahe kommt: die Regel des L2 selbst (obstacles.arms_free). In einer gemessenen Tür
+        bewacht er nur, was vorsteht, und überlässt Pfosten und Blatt dem kleinen Laser. Bis 1.1.2027 fehlte das hier. Die Türregel plante an Klinken mit 1 cm,
+        der L2 verlangt dort 3, und nur die langen Fahrten zeigten es.
+        """
+        c, s = math.cos(g), math.sin(g)
+        # Was beim Drehen in die Reichweite von Armen und Heck kommt, und was ihnen voraus liegt: mehr spielt bei diesem Tempo keine Rolle.
+        nah = lambda p: p[(np.hypot(p[:, 0], p[:, 1]) < 0.47) | (np.abs(p[:, 1]) < 0.36) & (np.abs(p[:, 0] - 0.15) < 0.35)]                 # noqa: E731
+        von_hier = lambda p: np.column_stack([(p[:, :2] - (x, y)) @ np.array([[c, -s], [s, c]]), p[:, 2]])              # noqa: E731
+        dinge, zahl = von_hier(self.neben_arm), 14 * len(self.klinken)
+        if zahl:
+            k = dinge[:zahl].reshape(-1, 14, 3)
+            arm = GEOMETRIE["hanging_arms"]
+            weg = np.hypot(np.maximum(np.maximum(arm["x_min"] - k[..., 0], k[..., 0] - arm["x_max"]), 0.0), np.maximum(np.abs(k[..., 1]) - arm["y_outer"], 0.0)).min(axis=1)
+            neu = self.irrt + rng.normal(0.0, IRRT_SICH[0] * math.sqrt(0.4 / IRRT_SICH[1]), self.irrt.shape) - self.irrt * 0.2 / IRRT_SICH[1]      # alle 0,2 s
+            self.irrt = np.where((weg > IRRT_SICH[2])[:, None], neu, self.irrt)
+            dinge[:zahl, :2] += np.repeat(self.irrt, 14, axis=0)
+        laser = np.column_stack([sicht, np.full(len(sicht), self.hoehe)])
+        dinge = np.vstack([nah(dinge), nah(laser[sicht[:, 0] < -0.38]) if in_der_tuer else np.vstack([nah(laser), nah(von_hier(self.hohes))])])
+        if not len(dinge):
+            return LOOK_AHEAD, LOOK_ROUND, LOOK_ROUND
+        self.formen = self.formen or was_der_arm_trifft()
+        return arms_free(dinge + (AXLE, 0.0, 0.0), *self.formen)
 
     @staticmethod
     def strahlen(punkte):
@@ -599,8 +669,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     offen, spruenge, rueck, rueckwaerts = [d for d in wohnung.tueren], [], None, 0
     vorhin, unterwegs = collections.deque(maxlen=ANTWORT[1] + 1), collections.deque([(0.0, 0.0)] * BEFEHL)
     halte = wohnung.halte = collections.Counter()                       # wer ihn wie oft und wie viele Sekunden lang anhält
+    wohnung.an_der_klinke = 9.0                                         # so nahe (m) kam ein Arm einer Klinke
     oben, gespuert = [True, True], []                                   # steht das linke, das rechte Antriebsrad auf etwas; was sie seither erklommen haben
-    halt = Halt(wohnung, rng) if ANHALTEN else None
+    halt, arme_frei = Halt(wohnung, rng) if ANHALTEN else None, None
 
     def richtung(weg):
         """Wohin der Regler auf diesem Weg gerade zielt."""
@@ -665,7 +736,10 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         mehr = seen_by_the_l2_alone(mehr, np.vstack([punkte, planer.waende[np.hypot(*(planer.waende - (kx, ky)).T) < 3.0]]))
                     if hasattr(zurueck, "behind"):                          # eine ältere Fassung (WEGPROBE_VERSUCH) kennt keinen Anlauf
                         regel.came = None if raeder.spinning or t < kein_anlauf else zurueck.behind(t, regel.where((kx, ky, kg)), regel.free_on)
+                    regel.stood_for = 0.0 if zurueck.going else zurueck.stood_for(t)
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
+                    if regel.rolls:                                         # wie der Knoten: Für den neuen Versuch bekommt er neue Zeit
+                        zurueck.has_another_way(t)
                     # Wie der Baum bei „anew“: hindurch, und dahinter ist Platz zum Umdrehen, oder neben dem Weg steht etwas. Der Planer nennt
                     # hier nur dann einen anderen Weg, wenn seither etwas aus der Karte verschwunden ist.
                     schliesst = regel.leaves_alone((kx, ky, kg)) and (rest := planer.schliessen(regel.shut)) is not None
@@ -684,7 +758,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                         if neu is not None:
                             regel.set_path(neu, (kx, ky, kg), punkte)
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))
-                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
+                    ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning, too_late=regel.too_late,
                                                                     **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None), run_up=getattr(regel, "run_up", None),
                                                                                               turns_round=regel.turns_round_in if weiter else None).items() if v is not None})
                     if rueck is not None and len(rueck) > 1:                # wie im Knoten (back_path): geradeaus weiter, sonst zielt der Regler auf das nahe Ende
@@ -693,7 +767,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
-                        regel.start_again(*([zurueck.runs_up] if hasattr(zurueck, "runs_up") else []))
+                        regel.start_again(zurueck.runs_up or zurueck.rolled < 0.02)       # wie im Knoten: Kam er gar nicht weg, lernt er daraus nichts
                         p = np.array([(kx, ky), (kx + 0.001 * math.cos(kg), ky + 0.001 * math.sin(kg))])      # wie der Knoten: Erst steht er
                     elif rueck is None and getattr(regel, "run_up", 0.0) and not zurueck.soon(t):
                         kein_anlauf, regel.came = t + 10.0, None            # er darf dort nicht zurück: der beste Weg von hier aus
@@ -775,7 +849,9 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if neben is None:                                   # ohne die Meldung der Türregel bewacht er auch Pfosten und Blatt
                         d = np.vstack([d, sicht + (AXLE, 0.0)])
                     waechter.on_obstacles(t, d)
-                    waechter.on_arms(t, *(math.inf,) * 5)
+                    if int(round(t / SCHRITT)) % 4 == 0 or arme_frei is None:
+                        arme_frei = wohnung.arme_frei(x, y, g, rng, sicht, neben is not None)
+                    waechter.on_arms(t, *arme_frei, math.inf, math.inf)
                     bv, bw = waechter.limit(v, w, t)
                 winkel, strahl = wohnung.strahlen(sicht)                    # die Freigabe mittelt über Bilder und Nachbarstrahlen
                 strahl = ruhe.add(t, strahl)
@@ -787,6 +863,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     zone = next((z for z in HALTEZONEN if z.linear[0] <= bv <= z.linear[1] + 1e-6 and z.turning[0] <= bw <= z.turning[1]), HALTEZONEN[-1])
                     frei = zone.holds(*d.T).sum() < 2
                     wer = "" if frei else "L2"
+                    if frei and arm_haelt(bv, bw, arme_frei):
+                        frei, wer = False, "L2 am Arm"
                 if halt and halt.haelt(t, x, y, v):
                     frei, wer = False, "Absicht"
                 nahe = sicht[np.hypot(sicht[:, 0], sicht[:, 1]) < 0.8]
@@ -801,7 +879,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     halte[wer + " s"] += 2 * SCHRITT
                 if not frei:
                     halter, zu_bis = wer, t + WIEDER_AUF.get(wer, 0.0)
-                offen_zurueck = halter == "L2" and v < -0.001           # auf der eigenen Spur zurück darf er auch bei geschlossenem Riegel
+                offen_zurueck = halter.startswith("L2") and v < -0.001  # auf der eigenen Spur zurück darf er auch bei geschlossenem Riegel
                 gesperrt = 0.0 if frei and (t >= zu_bis or offen_zurueck) else gesperrt + 2 * SCHRITT
             if gesperrt > 0.0:
                 fahr = dreh = 0.0
@@ -844,7 +922,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     dort = lagen(haende, x, y, g)
                     kleinster = min(kleinster, wohnung.abstand(dort), wohnung.abstand(dort, wohnung.fuer_haende) if len(wohnung.fuer_haende) else 9.0)
                 if len(wohnung.klinken):
-                    kleinster = min(kleinster, wohnung.abstand(lagen(arm, x, y, g), wohnung.klinken[:, [0, 2, 1, 3]]))
+                    wohnung.an_der_klinke = min(wohnung.an_der_klinke, wohnung.abstand(lagen(arm, x, y, g), wohnung.klinken[:, [0, 2, 1, 3]]))
+                    kleinster = min(kleinster, wohnung.an_der_klinke)
                 for teil, welche in ((sockel, slice(None)), (arm, wohnung.fuer_arme)):
                     if len(dinge := wohnung.nur_l2[welche]):
                         kleinster = min(kleinster, wohnung.abstand(lagen(teil, x, y, g), dinge[:, [0, 2, 1, 3]]))
@@ -903,7 +982,7 @@ def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer
             r = fahren(wohnung, planer, verzug, rng, wohnung.ziele[a], wohnung.ziele[b], tuerweg, abstand=abstand, rutschen=rutschen, wandern_mal=wandern)
             aus.append(dict(von=a, nach=b, an=r[0], anlaeufe=r[1], abstand=round(100 * r[2], 1), klemmen=r[3], tueren=tuerversatz(wohnung, r[4]), dauer=round(r[5]),
                             sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6]), gedreht=round(drehungen(r[4])[0]),
-                            stelle=round(drehungen(r[4])[1], 1), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
+                            stelle=round(drehungen(r[4])[1], 1), klinke=round(100 * min(wohnung.an_der_klinke, 0.99), 1), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
             print("#" + json.dumps(aus[-1], ensure_ascii=False), flush=True)
         if planer.fort is not None:                                                     # was fehlt der Karte jetzt, und steht davon etwas noch da?
             echt = verzug.karte(np.vstack([rand(np.array([[a, b], [c, b], [c, d], [a, d]]), 0.01) for a, b, c, d in wohnung.kisten]))
@@ -950,7 +1029,7 @@ if __name__ == "__main__":
     LASERFEHLER = (0.0, 0.0) if args.sauberer_laser else LASERFEHLER
     if args.teil is not None:
         start = [float(v) for v in args.von.split(",")] if args.von else None
-        reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, int(os.environ.get("WEGPROBE_DOMAENE", 180 + args.teil)), json.loads(args.werte), not args.ohne_tuerweg,
+        reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, int(os.environ.get("WEGPROBE_DOMAENE", DOMAENE + args.teil)), json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
               (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte, args.schuhe,
               [[float(v) for v in k.split(",")] for k in args.nur_karte.split(";") if k])
@@ -975,7 +1054,7 @@ if __name__ == "__main__":
     print(f"   Wegsprünge über 15 Grad: {sum(f['spruenge'] for f in alle)} in {sum(f['spruenge'] > 0 for f in alle)} Fahrten, größter {max(f['sprung'] for f in alle)} Grad; Dauer im Median {np.median([f['dauer'] for f in alle]):.0f} s")
     print(f"   Gedreht je Fahrt im Mittel {np.mean([f['gedreht'] for f in alle]):.0f} Grad, davon {np.mean([f['stelle'] for f in alle]):.1f} s auf der Stelle")
     halte = sum((collections.Counter(f["halte"]) for f in alle), collections.Counter())
-    print("   Angehalten:", ", ".join(f"{wer} {halte[wer + ' mal']:.0f}-mal, zusammen {halte[wer + ' s']:.0f} s" for wer in ("Freigabe", "L2")))
+    print("   Angehalten:", ", ".join(f"{wer} {halte[wer + ' mal']:.0f}-mal, zusammen {halte[wer + ' s']:.0f} s" for wer in WIEDER_AUF))
     if karten:
         print("   Aus der Karte genommen, je Reihe:", ", ".join(f"{k['fort']} Zellen, die es nicht mehr gibt, und {k['falsch']} von {k['alle']}, die noch da sind" for k in karten))
     orte = collections.Counter((k[0], round(k[1] * 2) / 2, round(k[2] * 2) / 2) for f in alle for k in f["klemmen"])
