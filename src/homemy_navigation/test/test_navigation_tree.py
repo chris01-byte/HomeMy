@@ -43,6 +43,9 @@ class Robot:
         node = self.node
         self.word = node.create_publisher(String, "/homemy/door_path/plan",
                                           QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        self.checker = node.create_publisher(String, "/homemy/door_path/goal_checker",
+                                             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        self.checkers = []                      # the goal checker of each FollowPath
         self.tf = TransformBroadcaster(node)
         node.create_timer(0.02, self._tell)
         self.parts = [ActionServer(node, ComputePathToPose, "compute_path_to_pose", self._plan),
@@ -102,6 +105,7 @@ class Robot:
         return response
 
     def _follow(self, handle):
+        self.checkers.append(handle.request.goal_checker_id)
         time.sleep(self.takes - 0.2)
         how, self.x, self.yaw = self.drives[min(self.asked, len(self.drives) - 1)]
         self.asked += 1
@@ -215,6 +219,19 @@ def test_a_path_that_only_led_out_of_a_narrow_place_does_not_hold_any_more_at_it
         assert robot.driven == 2
     finally:
         robot.words, robot.finds = [], 9
+
+
+def test_door_path_says_which_goal_checker_holds(robot):
+    """Where the approach to a table begins it has to come closer than in a room, and to stand straight."""
+
+    assert robot.navigate(("succeeded", GOAL - 0.12, 0.1))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0) and set(robot.checkers) == {"goal_checker"}
+    robot.checker.publish(String(data="at_a_table"))
+    robot.takes = 2.5                                                       # a new one counts at the next answer, a second later
+    try:
+        assert robot.navigate(("succeeded", GOAL - 0.06, 0.03))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0) and robot.checkers[-1] == "at_a_table"
+    finally:
+        robot.takes = 0.6
+        robot.checker.publish(String(data="goal_checker"))
 
 
 def test_a_question_to_door_path_that_is_never_answered_is_asked_again(robot):

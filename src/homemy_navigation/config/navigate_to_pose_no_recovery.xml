@@ -9,7 +9,7 @@
 <root BTCPP_format="4" main_tree_to_execute="NavigateToPoseNoRecovery">
   <BehaviorTree ID="NavigateToPoseNoRecovery">
     <Sequence name="StageByStage">
-      <Script code="controller := 'FollowPath'; planner := 'Centred'"/>
+      <Script code="controller := 'FollowPath'; planner := 'Centred'; goal_checker := 'goal_checker'"/>
       <!-- In front of a narrow door the path can end: measuring, or somebody stands in it. Then the robot has
            arrived there but not at the goal, and asks again after a second, for at most 40 seconds. -->
       <ForceSuccess>
@@ -94,6 +94,9 @@
                   </Fallback>
                   <ControllerSelector selected_controller="{controller}" default_controller="FollowPath"
                                       topic_name="/homemy/door_path/controller"/>
+                  <!-- How near is near enough: for a room 15 cm and 17 degrees, where the approach to a table begins 8 cm and 3 degrees. -->
+                  <GoalCheckerSelector selected_goal_checker="{goal_checker}" default_goal_checker="goal_checker"
+                                       topic_name="/homemy/door_path/goal_checker"/>
                 </Sequence>
               </RateController>
               <!-- Once more, a hundred times a second: behind a threshold the way past a door handle begins at once, not at
@@ -101,7 +104,7 @@
                    its path. The controller server then says "Aborting handle" and takes the later of the two goals. -->
               <ControllerSelector selected_controller="{controller}" default_controller="FollowPath"
                                   topic_name="/homemy/door_path/controller"/>
-              <FollowPath path="{drive_path}" controller_id="{controller}" server_timeout="2000"
+              <FollowPath path="{drive_path}" controller_id="{controller}" goal_checker_id="{goal_checker}" server_timeout="2000"
                           error_code_id="{follow_path_error_code}"/>
             </PipelineSequence>
             <Inverter>

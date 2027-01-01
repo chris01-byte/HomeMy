@@ -142,6 +142,18 @@ def test_the_order_after_one_that_ended_between_two_attempts_is_driven(node, end
     assert not canceled and node.mission.phase == "driving"
 
 
+@pytest.mark.parametrize("table", [None, (1.5, 3.0, 0.75, "links")])
+def test_whoever_leads_the_robot_hears_whether_the_drive_goes_to_a_table(node, table):
+    """Then it comes closer to the goal (door_path). The approach began 9 cm too near to the edge, and the arm took nothing (2027-01-01)."""
+
+    told, sent = [], []
+    node.to_a_table_pub.publish = lambda message: told.append(message.data)
+    node.nav.send_goal_async = lambda goal, feedback_callback: sent.append((goal, list(told))) or SimpleNamespace(add_done_callback=lambda done: None)
+    node.mission.table = table
+    node._send_goal()
+    assert told == [table is not None] and len(sent) == 1 and sent[0][1] == told         # before the goal
+
+
 def test_a_goal_that_nav2_accepts_after_the_cancel_is_canceled(node):
     canceled, epoch = [], node.goal_epoch
     node.goal_handle = None                                             # sent, but not yet answered

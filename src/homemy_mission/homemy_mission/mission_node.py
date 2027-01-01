@@ -168,6 +168,7 @@ class MissionManager(Node):
         declare("table_leave_action", "/table_leave")
         declare("arm_prefixes", ["/arm_rechts", "/arm_links"])          # in the order of ARMS
         declare("look_again_topic", "/homemy/localization/look_again")
+        declare("to_a_table_topic", "/homemy/mission/to_a_table")
         declare("bt_xml", "")
         declare("max_attempts", 3)
         declare("retry_wait_s", 3.0)
@@ -234,6 +235,7 @@ class MissionManager(Node):
         self.status_pub = self.create_publisher(String, str(value("status_topic")), LATCHED)
         self.active_pub = self.create_publisher(Bool, str(value("drive_active_topic")), LATCHED)
         self.look_again_pub = self.create_publisher(String, str(value("look_again_topic")), 10)
+        self.to_a_table_pub = self.create_publisher(Bool, str(value("to_a_table_topic")), LATCHED)         # door_path comes closer to such a goal
         self.create_subscription(String, str(value("command_topic")), self._on_command, COMMANDS)
         self.create_subscription(String, str(value("room_status_topic")), self._on_rooms, LATCHED)
         self.create_subscription(String, str(value("localization_status_topic")), self._on_localization, LATCHED)
@@ -451,6 +453,7 @@ class MissionManager(Node):
             goal.dock_pose.pose.position.z = height         # in a shelf this says which board
         else:
             client, goal = self.nav, NavigateToPose.Goal(behavior_tree=self.bt_xml)
+            self.to_a_table_pub.publish(Bool(data=mission.table is not None))
             looks = mission.looks_to is not None and self.pose is not None
             self._on_map(goal.pose, *((*self.pose[:2], mission.looks_to) if looks else mission.goal))
             self.looks_since = time.monotonic() if looks else None
