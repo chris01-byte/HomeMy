@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -254,9 +255,14 @@ def test_the_answer_is_never_an_empty_path(node):
         assert math.dist((path.poses[-1].pose.position.x, path.poses[-1].pose.position.y), (x, y)) < 0.1
 
 
-def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node):
-    """At 15 cm it went on turning to and fro between the way and the heading of the goal (found by the L2 session, 2026-12-24)."""
+@pytest.mark.parametrize("to_a_table, comes", [(False, 0.15), (True, 0.08)])
+def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node, to_a_table, comes):
+    """At 15 cm it went on turning to and fro between the way and the heading of the goal (found by the L2 session, 2026-12-24).
 
+    To where the approach to a table begins it comes closer. That had begun 96 cm from the edge instead of 105, for the robot came from the table, and the
+    arm took nothing (whole software with the program of the arm, 2027-01-01)."""
+
+    node._on_to_a_table(Bool(data=to_a_table))
     node.map = grid()
     node.map.data = [0] * len(node.map.data)
     route, end = planned(), planned().poses[-1].pose
@@ -273,11 +279,33 @@ def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node):
         assert here == 2 * [pytest.approx((end.position.x - away, *heading))], here
         return "turns"
 
-    assert [answer(away) for away in (0.40, 0.16, 0.149, 0.16, 0.163, 0.14)] == ["drives", "drives", "turns", "turns", "turns", "turns"]
-    assert [answer(away) for away in (0.166, 0.16, 0.14)] == ["drives", "drives", "turns"]
+    further = (0.01, -0.001, 0.01, 0.013, -0.01)
+    assert [answer(away) for away in (0.40, *(comes + more for more in further))] == ["drives", "drives", "turns", "turns", "turns", "turns"]
+    assert [answer(comes + more) for more in (0.016, 0.01, -0.01)] == ["drives", "drives", "turns"]
     other = planned()                                       # the next order leads to the same place, but looks the other way
     other.poses[-1].pose.orientation.z = -0.6
-    assert answer(0.16, other) == "drives"
+    assert answer(comes + 0.01, other) == "drives"
+
+
+def test_where_the_approach_to_a_table_begins_it_has_to_arrive_closer_and_straight(node):
+    """Nav2 calls a goal reached 15 cm and 17 degrees before it. So 17 of 17 approaches began askew, the L2 saw too little behind one of the shoulders, and
+    the arm took nothing (whole software with the program of the arm, 2027-01-01). Its own tighter path did not help: the controller server decides."""
+
+    clock, goal = [100.0], (2.0, 1.0, 0.5)
+    node._seconds = lambda: clock[0]
+    at = lambda away, askew: node._checker_for(goal, (2.0 - away, 1.0, 0.5 + askew))                                        # noqa: E731
+    assert at(0.10, 0.2) == "goal_checker"                              # nobody says that this leads to a table
+    node._on_to_a_table(Bool(data=True))
+    assert [at(away, 1.0) for away in (0.60, 0.40, 0.10)] == ["goal_checker", "at_a_table", "at_a_table"]
+    node.way_back.stuck_at = (0.0, 0.0)                                 # door_path counts on the 15 cm there
+    assert node.way_back.going and at(0.10, 0.2) == "goal_checker"
+    node.way_back.stuck_at = None
+    told, clock[0] = [], 199.0
+    at(0.40, 1.0)
+    for clock[0] in (200.0, 204.0, 207.9, 208.1, 212.0):                # something holds it 10 cm and 11 degrees before it
+        told.append(at(0.10, 0.2))
+    assert told == ["at_a_table"] * 3 + ["goal_checker"] * 2
+    assert at(0.10, 0.5) == at(0.10, 0.2) == "at_a_table"               # it has moved on since then: so once more
 
 
 def test_near_a_narrow_door_the_exact_controller_drives(node):
@@ -583,12 +611,48 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     assert back.header.frame_id == "odom" and back.poses[0].pose.position.x == pytest.approx(1.65 - 5.0, abs=0.01)
     assert back.poses[-1].pose.position.x == pytest.approx(1.65 - 5.0 - 0.45, abs=0.03)
     assert all(abs(p.pose.orientation.z) < 0.01 and abs(p.pose.position.y - y) < 0.01 for p in back.poses)
-    went = [at(x)[1] for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
-    assert went == ["Back"] * 4 + ["Door"]
+    went = [at(x) for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
+    assert [controller for _, controller in went] == ["Back"] * 4 + ["Door"]
+    # Then it stands. The wheels still roll, and a turn that has room where this answer began may have none a few centimetres further back.
+    assert all(math.dist((p.pose.position.x, p.pose.position.y), (1.40 - 5.0, y)) < 0.005 for p in went[-1][0].poses)
     node._tell()
     assert len(word) == 1
     path, _ = at(1.40)
     assert path.poses[-1].pose.position.x > DOOR_X - 5.0 + 0.5          # through the door again
+
+
+@pytest.mark.parametrize("half, x, pause, first", [(0.34, 2.00, 20.0, "Back"), (0.34, 1.85, 20.0, "Back"), (0.34, 1.65, 20.0, "Door"), (0.34, 2.00, 90.0, "Through"),
+                                                   (0.45, 2.00, 20.0, "FollowPath")])
+def test_an_order_between_the_posts_of_a_narrow_door_begins_with_a_run_up(node, monkeypatch, half, x, pause, first):
+    """A motor had failed in the kitchen door. From where it stood the robot came too late for the bend round the handle behind the door, stuck beside that
+    four times, and the order failed (whole software, GitHub, 2026-12-31). Not in front of the door, not in a wide one, and not after a minute: then
+    somebody may stand behind it. x: there it was halted, m."""
+
+    clock, y, spot = [100.0], DOOR_Y + OFF, door_path.DoorPath.spot
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "spot", lambda *where: (there := spot(*where)) and replace(there, fresh=True))     # ``scan`` shows no posts from within
+    node.map = grid(half - 0.015)
+
+    def at(x):
+        stand(node, x, y, wheels=(x - 5.0, y))
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x - 5.0, y
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        node.scan = scan(node, x, y, half)
+        path, _ = ask(node, planned())
+        clock[0] += 1.0
+        return path, json.loads(node.told)["controller"]
+
+    before = {at(float(there))[1] for there in np.arange(1.20, x + 0.01, 0.05)}
+    assert "Back" not in before
+    clock[0] += pause
+    path, controller = at(x)
+    assert controller == first
+    if first == "Back":
+        assert path.poses[-1].pose.position.x == pytest.approx(x - 5.0 - 0.45, abs=0.04)          # 30 cm, and what the controller calls close enough
+        went = [at(x - gone)[1] for gone in (0.05, 0.10, 0.15, 0.20, 0.25, 0.25, 0.20, 0.10, 0.0)]
+        assert went[:4] == ["Back"] * 4 and "Back" not in went[4:]                                # only once
 
 
 @pytest.mark.parametrize("left, speed, waits", [(0.045, 0.05, True), (0.12, 0.05, False), (0.045, 0.0, False), (-0.02, 0.05, True)])
@@ -1148,9 +1212,9 @@ def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(n
         def turns_back(self, _robot):
             return None
 
-    called, told, back, ways = [], [], Back(), [round_it]
+    called, told, back, ways, learnt = [], [], Back(), [round_it], []
     doors = SimpleNamespace(where=lambda *_: SimpleNamespace(in_a_door=False), too_late=False, wedged=True, clear=False, turns=True, free_on=None, run_up=0.0,
-                            turns_round_in=None, start_again=lambda _: None, width_left=0.7,
+                            turns_round_in=None, start_again=lambda not_stuck: learnt.append(not not_stuck), width_left=0.7,
                             goes_round=lambda _: called.append(times) or bool(ways and ways.pop()), gives_up=lambda _: called.append("up") or True)
     monkeypatch.setattr(node, "way_back", back)
     monkeypatch.setattr(node, "doors", doors)
@@ -1160,6 +1224,7 @@ def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(n
         for back.rolled in (0.0, 0.01, 0.0, 0.3):
             assert node._go_back(planned(), (1.0 + 0.02 * times, 2.0, 0.0)) is not None and node._go_back(planned(), (1.0, 2.0, 0.0)) is None
         assert (back.tries == []) == (times >= 4)                           # from then on it may go back here again
+        assert learnt[-4:] == [False, False, False, True]                   # nor does it forget the handles there, where it did not get away
     assert called == [4, 5, 6, 7, 8, 9, "up"] and told == ([4, 10] if round_it else [10]) and node.backs == []
 
 
@@ -1252,7 +1317,11 @@ def test_a_way_out_that_only_turns_is_driven_as_well(node, monkeypatch):
         assert node.plan == "keep" and math.atan2(b.y - a.y, b.x - a.x) == pytest.approx(1.1, abs=0.02) and math.dist((a.x, a.y), (b.x, b.y)) > 0.25
 
 
-def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch):
+@pytest.mark.parametrize("before, blind", [(0, False), (30, False), (30, True)])
+def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch, before, blind):
+    """before: so many seconds it had stood there when it got its order, blind: and at first it sees nothing. That does not count. After an emergency
+    stop it had stood beside the handle of a door for 35 s, and took this way out at once, not the usual one (whole software, GitHub, 2026-12-31)."""
+
     clock, y = [100.0], DOOR_Y + OFF
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid(0.35)
@@ -1261,9 +1330,16 @@ def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, m
     stand(node, 1.80, y)
     back = planned()                                                        # it is sent back, and has no room to turn there
     back.poses = back.poses[36:0:-1]
+    if before:
+        for _ in range(3):
+            node.scan = scan(node, 1.80, y, 0.345)
+            node._on_odom(message)
+            ask(node, back)
+            clock[0] += 1.0
+        clock[0] += before
     left_at = None
     for second in range(20):
-        node.scan = scan(node, 1.80, y, 0.345)
+        node.scan = None if blind and second < 2 else scan(node, 1.80, y, 0.345)
         node._on_odom(message)
         node.doors and monkeypatch.setattr(node.doors, "result", stuck(node.doors))
         ask(node, back)
@@ -1530,6 +1606,7 @@ def test_what_got_behind_a_strut_of_the_lidar_on_the_way_back_is_still_among_its
     whole software, GitHub, 2026-12-30)."""
 
     node.map, post = grid(), (0.8 - 0.33, 0.86 + 0.285)
+    node.scan_timeout = 60.0                                                # nothing here is about old scans, and on a busy computer one got too old
     for gone in (0.0, 0.05, 0.10):
         x = 0.8 - gone
         stand(node, x, 0.86)

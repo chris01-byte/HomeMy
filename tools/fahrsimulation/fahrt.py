@@ -89,7 +89,7 @@ def mitschrift(protokoll, t0, dauer, pause=10.0):
         if not teile or any(n in zeile for n in NORMAL) or not t0 <= float(teile[3]) <= t0 + dauer:
             continue
         wer, art, zeit, text = teile[1], teile[2], float(teile[3]) - t0, teile[4]
-        if art == "INFO" and wer not in ("stop_latch", "door_path", "localization_manager", "l2_filter"):
+        if art == "INFO" and wer not in ("stop_latch", "door_path", "localization_manager", "l2_filter", "greifer"):
             continue
         dieselbe = offen.get(schluessel := (wer, re.sub(r"[-+\d.]+", "", text)))
         if dieselbe and zeit - dieselbe[4] < pause:
@@ -106,13 +106,14 @@ def tuerregel(meldungen, hoechstens=80):
     for zeile in meldungen:
         zeit, meldung = zeile.split(" ", 1)
         meldung = json.loads(meldung)
-        klinken = [(n, "hinter" if wo > 0 else "vor", "links" if seite > 0 else "rechts", von, bis)
-                   for n, tuer in enumerate(meldung["doors"], 1) for wo, seite, von, bis, _ in tuer["stands_out_where"]]
-        neu = meldung["waiting"], meldung["controller"], [(n, wo, seite, round(20 * von), round(20 * bis)) for n, wo, seite, von, bis in klinken]
+        klinken = [(n, "hinter" if wo > 0 else "vor", "links" if seite > 0 else "rechts", von, bis, tuer["width_m"], ragt)
+                   for n, tuer in enumerate(meldung["doors"], 1) for (wo, seite, von, bis, _), ragt in zip(tuer["stands_out_where"], tuer["stands_out_cm"])]
+        neu = meldung["waiting"], meldung["controller"], [(n, wo, seite, round(20 * von), round(20 * bis), round(50 * weit), round(ragt)) for n, wo, seite, von, bis, weit, ragt in klinken]
         if neu != alt:
             alt = neu
             zeilen.append(f"  {float(zeit):6.1f} {meldung['controller']}, wartet auf „{meldung['waiting']}“" + "".join(
-                f", {n}. Tür: Klinke {100 * von:.0f} bis {100 * bis:.0f} cm {wo} der Wand {seite}" for n, wo, seite, von, bis in klinken))
+                f", {n}. Tür ({100 * weit:.0f} cm): Klinke {100 * von:.0f} bis {100 * bis:.0f} cm {wo} der Wand {seite}, ragt {ragt:.0f} cm vor"
+                for n, wo, seite, von, bis, weit, ragt in klinken))
     return "\n".join(zeilen[-hoechstens:])
 
 
@@ -790,7 +791,7 @@ class ArmDazu:
     """Die echte Arm-Software in ihrer eigenen Simulation, verbunden mit dieser (arm_bruecke.py). Was sie sagt, steht in der Aufnahme."""
 
     def __init__(self, f, args, stack, welt_datei, protokoll):
-        self.f, bereit = f, threading.Event()
+        self.f, self.protokoll, bereit = f, protokoll, threading.Event()
         self.lauf = subprocess.Popen([sys.executable, str(Path(__file__).with_name("arm_bruecke.py")), "--welt", str(welt_datei), "--arm", args.arm_programm,
                                       "--protokoll", str(protokoll)], env=dict(os.environ, ROS_DOMAIN_ID=str(stack["context"].get_domain_id())),
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
@@ -1138,6 +1139,8 @@ def main():
     (lager / f"{kennung}.ortung").write_text("\n".join(" ".join(f"{v:.4f}" for v in o) for o in f.rek.ortung))
     shutil.rmtree(arbeit, ignore_errors=True)
     print("Meldungen unterwegs:", mitschrift(gemeldet, f.rek.t0, dauer), sep="\n")
+    if arm:
+        print("Meldungen des Arms:", mitschrift(arm.protokoll.read_text(errors="replace"), f.rek.t0, dauer), sep="\n")
     if not gut or f.gescheitert:
         print("Was die Türregel gemessen hat:", tuerregel(f.rek.tuerweg, 400 if args.weiter else 80), sep="\n")
     seitlich = [abs(v) for _, _, v, _ in durchfahrten(json.loads((APP / "fahrten" / f"{kennung}.json").read_text()), Home.from_file(str(welt_datei)).clear_doors(0.164))]

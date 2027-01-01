@@ -56,7 +56,7 @@ SWING_ROUND = math.radians(2.5)
 TURNS_LESS = math.radians(60.0)         # it does that only if it saves so much turning. In a door with 8 cm on each side it went back three times rather
                                         # than turn by 20 degrees and back again (home w4_3, whole software, 2026-12-30)
 ROUND_FOR_IT = math.radians(120.0)      # a way that turns by more is taken only if the path does not even fit with ``ENOUGH`` ...
-ROUND = 2.0 * math.pi                   # ... and none that turns by more than this
+ROUND = math.radians(300.0)             # ... and none that turns by more than this: out of a door, round in front of it, and in again are nearly 360
 CASTERS = 0.2406, 0.17                  # m behind the axle and beside its middle: there the casters stand on the floor (geometry.yaml)
 SILL = -0.03, 0.04                      # so far before the front of a wall and behind its back a caster may stand at the threshold of the door in it
 ASKEW, FELT_ASKEW = 400, 5000           # and so much more a step costs there, if the robot does not meet it square: where one may lie, and where one does.
@@ -542,6 +542,15 @@ def comes_square(pose, turn: float, far: float) -> np.ndarray:
     return np.column_stack([pose[0] + np.cumsum(np.cos(yaws)) * 0.03, pose[1] + np.cumsum(np.sin(yaws)) * 0.03, yaws])
 
 
+def straight_then_round(pose, first: float, turn: float, radius: float, far: float) -> np.ndarray:
+    """The poses on the next so many metres if the robot first rolls straight on, and then turns by ``turn`` on a bend (door_path, DoorPath._rolls_on)."""
+
+    steps = np.arange(0.0, far + 0.02, 0.02)
+    yaws = pose[2] + math.copysign(1.0, turn) * np.clip((steps - first) / radius, 0.0, abs(turn))
+    return np.column_stack([pose[0] + np.concatenate([[0.0], np.cumsum(np.cos(yaws[1:])) * 0.02]),
+                            pose[1] + np.concatenate([[0.0], np.cumsum(np.sin(yaws[1:])) * 0.02]), yaws])
+
+
 def _over_it_askew(poses: np.ndarray, far: np.ndarray, sill: Sill) -> Optional[float]:
     """How far on that path both casters are over the threshold, if it meets it askew. None: it meets it square, or not at all."""
 
@@ -668,6 +677,10 @@ def way_through(robot, path: np.ndarray, points: np.ndarray, hands: bool = False
             return Ahead(fits=True, keeps=ENOUGH)
         if beside < tight - 0.001 or turned(way) > ROUND:
             return Ahead(stuck=poses[int((far >= less[0]).argmax())])
+    elif turned(way) > ROUND:
+        # Also not when it is wedged in or looks for a better way than the one it is on. On a way with 3.9 cm past the handle in a narrow door it was given
+        # one with 4.8 cm that led out again, round, and in. Half round it changed its mind, and stood there for good (whole software, GitHub, 2026-12-31).
+        return Ahead()
     return Ahead(way, KEEPS if beside >= KEEPS - 0.004 else tight, back)
 
 

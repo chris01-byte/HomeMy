@@ -9,6 +9,7 @@ import pytest
 from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Lane, Limits, Passage, Spot, WayBack, carried, clearance, doors_on, doubles_back, follow,
                                          join, jut_points, juts, measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped,
                                          straighten, to_the_side, turns_there, where_handles_are)
+from homemy_navigation.true_shape import Ahead
 from homemy_navigation.way_off import UP_THERE, Room, towards
 
 HALF_CELL = 0.025
@@ -1147,6 +1148,24 @@ def test_stuck_in_a_door_it_goes_back_the_way_it_came():
     assert robot.stands() is None                                       # further back it never goes
 
 
+@pytest.mark.parametrize("ends", [-0.25, 0.25, 0.45])
+def test_in_a_door_too_it_first_takes_back_the_turn_that_it_has_just_made(ends):
+    """30 cm behind the posts it had turned by 22 degrees on the spot, beside the open leaf. It went back so askew, came round onto its way beside the
+    handle, and an arm touched that (whole software, GitHub, 2026-12-31). ends: so far behind the front of the wall it has turned, m."""
+
+    robot = Drive(ends - 0.8, bend=0.0).comes()
+    for _ in range(4):
+        assert robot.second(0.0, -0.1) is None
+    assert robot.stands() is not None and robot.way.turn_to == pytest.approx(THERE.yaw, abs=0.02)
+    there = robot.true.copy()
+    while robot.way.turn_to is not None:
+        robot.second(0.0, 0.1)
+    assert robot.way.going and abs(robot.true[2]) < 0.15 and math.dist(robot.true[:2], there[:2]) < 0.001
+    while robot.way.going:
+        robot.second(-0.05)
+    assert 0.20 < there[0] - robot.true[0] <= 0.31 and abs(robot.true[1]) < 0.05
+
+
 def test_the_way_back_is_the_one_the_lidar_has_seen_not_the_one_the_wheels_remember():
     """A caster at the threshold turns the robot by 9 degrees without the wheels noticing; then they turn it by 15 degrees
     that never happen. In the simulation the robot went back 25 degrees askew, with one arm against the post."""
@@ -1277,9 +1296,25 @@ def test_after_going_back_it_gets_as_long_to_come_forward_as_before(most):
         robot.second(0.0)
     while robot.way.going:
         robot.second(-0.05 if most > 0.1 else -0.025)
+    assert robot.way.asked_since == pytest.approx(robot.now + 1.1)      # for one answer it stands, and that does not count
     assert all(robot.second(0.0) is None for _ in range(4))             # the latch opens, the controller starts gently
     assert all(robot.second(0.02) is None for _ in range(12))
     assert robot.stands() is not None                                   # and stuck once more it goes back once more
+
+
+@pytest.mark.parametrize("said, goes", [("L", False), ("LL", True), ("L.L", False), ("L.LL", True), ("L L", False)])
+def test_one_answer_alone_that_it_comes_too_late_does_not_send_it_back(said, goes):
+    """It stood 2.8 cm beside everything, was told once that no line leads on past the handle, and went back to where it had less room. From there it
+    stuck three times more (whole software, GitHub, 2027-01-01). Told twice in a row, it does not wait any longer. " ": then comes a new order."""
+
+    robot = Drive().comes()
+    for answer in said:
+        robot.now += 5.0 if answer == " " else 1.3
+        if answer == " ":
+            continue
+        robot.way.drive(robot.now, *robot.wheels)
+        back = robot.way.ask(robot.now, at(*robot.true), too_late=answer == "L")
+    assert (back is not None) == goes == robot.way.going
 
 
 def test_while_the_protection_waits_for_data_it_is_not_stuck():
@@ -2428,6 +2463,18 @@ def test_of_many_points_on_a_handle_one_alone_does_not_count():
         assert (jut.tip, jut.begin, jut.end) == (pytest.approx(tip), pytest.approx(0.62), pytest.approx(0.72))
 
 
+@pytest.mark.parametrize("seen, tip", [((0.330, 0.315, 0.325), 0.285), ((0.290, 0.320), 0.285), ((0.270, 0.320), 0.270)])
+def test_a_handle_stands_out_as_far_as_handles_do_even_if_no_point_shows_its_tip(seen, tip):
+    """From above most points of a handle lie somewhere on it. In one of three doors it seemed up to 2.5 cm shorter than it is, and the line past it was so
+    close to it that the L2 held the robot there (long drive "motor", GitHub, 2027-01-01). What stands out further still counts as it is."""
+
+    door = Door(WALL_X, 1.0, 0.0, 0.68, True)
+    points = np.stack([WALL_X + np.linspace(0.62, 0.72, len(seen)), 1.0 + np.array(seen)], axis=1)
+    leaf = np.stack([WALL_X + np.arange(0.12, 0.83, 0.01), np.full(71, 1.34)], axis=1)
+    assert juts(door, points, Limits(), leaf)[1, 1].tip == pytest.approx(tip)
+    assert juts(door, points, Limits())[1, 1].tip == pytest.approx(min(seen))           # without a leaf in view only what the L2 shows
+
+
 @pytest.mark.parametrize("width, waits", [(0.68, True), (0.78, True), (0.90, False)])
 def test_before_a_door_in_which_a_handle_could_be_in_the_way_the_l2_must_have_looked(width, waits):
     """Turning into a door from the hall, the robot had no good view of the L2 and met the handle unprepared."""
@@ -2765,6 +2812,181 @@ def test_too_late_to_move_over_it_goes_back_at_once():
     assert doors.spot((x, y, 0.0)).in_a_door                            # and may go back
     x, y = p.seen.world(0.38, -0.02)
     assert len(doors.result((x, y, 0.0), scan)) > 10 and not doors.waiting and not doors.too_late
+
+
+def out_and_in_again(slips):
+    """(doors, scan): out through the door of ``through_the_door``, and with a new order back in. In front of it the wheels slip so often a little, and the
+    localization puts that right: each time what has been measured goes along with the robot."""
+
+    from_within, handle = with_a_leaf(0.68, 1, seen_from=1.0)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.feels = True
+    doors.set_path(STRAIGHT[::-1])
+    for x in (3.1, 3.0, 2.9):
+        doors.look((x, 1.0, math.pi), from_within)
+        doors.look_beside((x, 1.0, math.pi), handle)
+        doors.result((x, 1.0, math.pi), from_within)
+    scan, _ = with_a_leaf(0.68, 1)
+    doors.set_path(STRAIGHT)
+    for x in (0.70, 0.80, 0.90):
+        for _ in range(slips):
+            doors.put_right((x - 0.02, 1.0, -0.02), (x, 1.0, 0.0))
+        doors.look((x, 1.0, 0.0), scan)
+        doors.look_beside((x, 1.0, 0.0), handle)
+        doors.result((x, 1.0, 0.0), scan)
+    return doors, scan
+
+
+def test_of_a_door_only_the_last_measurement_counts():
+    """It had come out of the bathroom and drove in again. What it had measured on its way out was still there. Nobody looked at that any more, but with
+    every correction of the position it moved on, 12 cm and 5 degrees while the robot turned (long drive "tueren_probe_3", GitHub, 2027-01-01)."""
+
+    for slips in (0, 2):
+        doors, _ = out_and_in_again(slips)
+        [p] = doors.passages
+        assert p.seen is not None and doors.behind == []
+        assert list(p.beside(doors.limits)) == [(1, 1)]                     # the handle it knows from both sides
+
+
+@pytest.mark.parametrize("slips", [0, 2])
+def test_round_the_handle_it_does_not_turn_square_to_a_threshold_that_is_behind_it(slips):
+    """By the door as it had been measured on the way out, the casters were still on the threshold 46 cm behind it. So the robot turned square to that
+    door, which was 6 degrees askew by now, towards the handle. 13 times it got to there and went back, until the order failed."""
+
+    doors, scan = out_and_in_again(slips)
+    [p] = doors.passages
+    doors.feel((2.0, 1.0, 0.0), [(p.seen.x, 1.0 + side, 0.0) for side in (0.2, -0.2)])
+    for along, across, askew in ((0.24, 0.0, 0.0), (0.34, 0.0, 0.0), (0.40, -0.010, -6.0), (0.46, -0.025, -8.0)):
+        robot = (*map(float, p.seen.world(along, across)), p.seen.yaw + math.radians(askew))
+        doors.look(robot, scan)
+        path = doors.result(robot, scan)
+        assert doors.over is (along < 0.30), along
+        ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
+        assert along < 0.30 or looks_along(ahead, robot, 0.20) < -5.0, along               # further to the right, away from the leaf
+
+
+def beside_the_handle(p):
+    """Where the L2 held it twice: half round the handle of the leaf to its left, 2.6 cm beside the middle and 17 degrees askew."""
+
+    return (*map(float, p.seen.world(0.46, -0.026)), p.seen.yaw - math.radians(17.0))
+
+
+def looks_along(path, robot, far):
+    """(degrees from where the robot looks to the point of the path so far ahead)"""
+
+    on = path[int((np.hypot(*(path - robot[:2]).T) >= far).argmax())] - robot[:2]
+    return math.degrees(math.remainder(math.atan2(on[1], on[0]) - robot[2], 2.0 * math.pi))
+
+
+def test_held_beside_a_leaf_it_first_rolls_straight_on():
+    """Turning there, its rear swings towards the leaf, and the L2 held it. It went back instead, from 3.5 cm to 2, four times, until the order failed
+    (long drives "motor" and "andere_wohnung", GitHub, 2026-12-31 and 2027-01-01)."""
+
+    doors, p, scan = through_the_door()
+    here = beside_the_handle(p)
+    doors.result(here, scan)
+    assert not doors.rolls and doors.way is None                        # it has only just come there
+    doors.stood_for = 1.0
+    path = doors.result(here, scan)
+    assert doors.rolls and doors.inside and doors.clear and not doors.waiting and not doors.wedged and doors.way_room(here) >= 0.02
+    assert abs(looks_along(path, here, 0.05)) < 1.0 and abs(looks_along(path, here, 0.13)) < 4.0
+    way = doors.way
+    for doors.stood_for in (1.0, 2.0):                                  # the latch of the L2 needs 2.5 s to open: it is told the same as long as it stands
+        doors.result(here, scan)
+        assert not doors.rolls and doors.way is way
+    doors.stood_for = 0.0
+    x, y, yaw = here
+    on = x + 0.08 * math.cos(yaw), y + 0.08 * math.sin(yaw), yaw
+    path = doors.result(on, scan)                                       # it rolls: on that way, back into the direction of the door
+    assert not doors.rolls and doors.way is way and looks_along(path, on, 0.25) > 3.0
+
+
+def test_where_something_stands_in_the_direction_of_the_door_it_rolls_straight_on_all_the_way(monkeypatch):
+    """Behind the door of a small study stood a desk, and its way bent to the left right away. It stood beside the handle for 80 s, told that nothing leads
+    on, with 4 cm to spare straight ahead (calculated drive, home 32, 2027-01-01)."""
+
+    doors, p, scan = through_the_door()
+    monkeypatch.setattr(doors, "_look_ahead", lambda *_, **__: Ahead())         # as there, the search finds nothing
+    here = (*map(float, p.seen.world(0.46, -0.05)), p.seen.yaw - math.radians(36.0))
+    desk = np.array([p.seen.world(1.10, across) for across in np.arange(-0.10, 0.50, 0.01)])
+    scan, doors.stood_for = np.vstack([scan, desk]), 1.0
+    path = doors.result(here, scan)
+    assert doors.rolls and np.ptp(doors.way[:, 2]) < 1e-6 and abs(looks_along(path, here, 0.30)) < 1.0
+
+
+def test_held_on_another_way_it_rolls_on_as_well_but_looks_for_a_better_one_first():
+    doors, p, scan = through_the_door()
+    here = beside_the_handle(p)
+    doors.result(here, scan)
+    c, s = math.cos(here[2]), math.sin(here[2])
+    bend = np.array([(here[0] + c * r, here[1] + s * r, here[2] - 0.6 * r) for r in np.arange(0.0, 0.40, 0.02)])
+    rolls = []
+    for doors.stood_for in (1.0, 2.0, 3.0, 4.0):
+        doors.way, doors.way_at, doors.way_keeps = (bend, 0, 0.02) if not any(rolls) else (doors.way, doors.way_at, doors.way_keeps)
+        doors.result(here, scan)
+        rolls.append(doors.rolls)
+    assert rolls == [False, False, True, False]                         # and not once more on the way that it has just begun
+
+
+@pytest.mark.parametrize("where", ["passed", "behind"])
+def test_it_rolls_on_as_well_if_that_door_counts_as_passed(where):
+    """On a way of its own it does from 50 cm behind the door on. Beside the handle, 51 cm behind it, the L2 held the robot, and it went back with 3.9 cm
+    straight ahead (long drive "runde", GitHub, 2027-01-01)."""
+
+    doors, p, scan = through_the_door()
+    here = beside_the_handle(p)
+    doors.result(here, scan)
+    p.passed = True
+    if where == "behind":                                               # a new path, on which that door does not lie any more
+        doors.passages, doors.behind = [], [p]
+    doors.stood_for = 1.0
+    doors.result(here, scan)
+    assert doors.rolls and doors.way_room(here) >= 0.02
+
+
+@pytest.mark.parametrize("why", ["something ahead", "on the threshold", "waits for data", "waits for the next door", "twice before", "between the posts"])
+def test_it_does_not_roll_on_straight(why, monkeypatch):
+    doors, p, scan = through_the_door()
+    here = beside_the_handle(p)
+    if why == "something ahead":                                        # somebody's foot: for them it waits
+        c, s = math.cos(here[2]), math.sin(here[2])
+        scan = np.vstack([scan, np.array(here[:2]) + 0.30 * np.array([c, s]) + np.array([(0.0, 0.0), (0.01, 0.0), (0.0, 0.01)])])
+    if why == "twice before":
+        doors.rolled_on = [here[:2], here[:2]]
+    if why == "on the threshold":
+        here = (*map(float, p.seen.world(0.28)), p.seen.yaw)
+    if why == "between the posts":
+        here = (*map(float, p.seen.world(0.12)), p.seen.yaw)
+    doors.waits_for_data = why == "waits for data"
+    if why == "waits for the next door":
+        through = doors._through_the_doors
+
+        def and_waits(*args):
+            path = through(*args)
+            doors.waiting = "not looked beside"
+            return path
+        monkeypatch.setattr(doors, "_through_the_doors", and_waits)
+    for doors.stood_for in (1.0, 2.0, 3.0):
+        doors.result(here, scan)
+        assert not doors.rolls
+
+
+def test_for_another_way_it_gets_as_long_as_for_the_first():
+    """Held for 4 s where it has room, it goes back. The latch of the L2 takes 2.5 s to open for the other way (DoorPath.rolls)."""
+
+    robot = Drive().comes()
+
+    def asks(seconds):
+        for _ in range(seconds):
+            robot.now += 1.0
+            robot.way.drive(robot.now, *robot.wheels)
+            if robot.way.ask(robot.now, at(*robot.true), clear=True) is not None:
+                return True
+        return False
+
+    assert not asks(3) and robot.way.stood_for(robot.now) >= 2.0
+    robot.way.has_another_way(robot.now)
+    assert robot.way.stood_for(robot.now) == 0.0 and not asks(3) and asks(3)
 
 
 def test_it_is_not_too_late_if_the_true_outline_finds_a_way_on(monkeypatch):

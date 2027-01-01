@@ -67,6 +67,7 @@ Ohne Lebenszeichen der Bewegungsfreigabe beginnt kein Auftrag, denn ohne sie fä
 | Eingang | `/homemy/door_path/status_json`, `/stop_latch/state` (nur mit L2) | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/status_json` | `std_msgs/String`, latched |
 | Ausgang | `/homemy/mission/drive_active` | `std_msgs/Bool`, latched |
+| Ausgang | `/homemy/mission/to_a_table` | `std_msgs/Bool`, latched: ob diese Fahrt da endet, wo die Anfahrt an einen Tisch beginnt |
 | Ausgang | `/homemy/localization/look_again` | `std_msgs/String`: `no way` oder `ahead`, nur für das Protokoll |
 | Aktion | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |
 | Aktion | `/table_leave`, `/table_approach` (nur mit L2) | `nav2_msgs/action/UndockRobot`, `DockRobot` |
