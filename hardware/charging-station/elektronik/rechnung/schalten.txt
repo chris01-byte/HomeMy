@@ -1,0 +1,3 @@
+Netz +, Programm schaltet: vor dem Einschalten höchstens 0.01 V am Kontakt; ein: 90 % nach 5 ms, Spitze 5.1 A, Transistor 0.30 J, höchstens 107 W; aus: unter 0,1 A nach 12 ms, Transistor 0.19 J
+Netz +, Erkennung fällt weg, Programm hängt (dazu 10 ms Filter): vor dem Einschalten höchstens 0.01 V am Kontakt; ein: 90 % nach 5 ms, Spitze 5.1 A, Transistor 0.30 J, höchstens 107 W; aus: unter 0,1 A nach 12 ms, Transistor 0.19 J
+Akku +, Programm schaltet: vor dem Einschalten höchstens 0.55 V am Kontakt; ein: 90 % nach 3 ms, Spitze 11.0 A, Transistor 0.03 J, höchstens 31 W; aus: unter 0,1 A nach 2 ms, Transistor 0.00 J
