@@ -708,6 +708,7 @@ class DoorPathNode(Node):
         more = self._more(robot, points)
         self.doors.came = None if self.wheels.spinning or self._seconds() < self.no_run_up else self.way_back.behind(
             self._seconds(), self.doors.where(robot), self.doors.free_on)
+        self.doors.stood_for = 0.0 if self.way_back.going else self.way_back.stood_for(self._seconds())
         result = self.doors.result(robot, points, more)
         if self.doors.rolls:
             self.way_back.has_another_way(self._seconds())

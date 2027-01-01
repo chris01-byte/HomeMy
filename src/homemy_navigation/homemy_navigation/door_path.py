@@ -73,7 +73,7 @@ class Limits:
     longest: float = 1.30               # an open door leaf makes the narrow place that long: no turning beside it
     lookahead: float = 0.20             # the controller turns this much before a corner of the path
     ease: float = 0.50                  # so gently back to the line: between the posts there is no room to turn
-    past: float = 0.05                  # the arms stay so far from a handle: 2 cm stop zone of the L2, its noise, the controller
+    past: float = 0.05                  # the arms stay so far from a handle: 3 cm that the L2 wants there, its noise, the controller
     roomy: float = 0.008                # with less room than that on the usual line through a narrow door a better one is searched for
     settle: float = 0.50                # so long before a handle the robot joins the lane: to settle, and the stop zone's 0.16 m
     past_least: float = 0.028           # below this the L2 would stop the robot beside it
@@ -797,13 +797,15 @@ def juts(door: Door, points: np.ndarray, limits: Limits, scan: np.ndarray = np.e
             if not those.any():
                 continue
             behind = surface[(np.abs(direction * surface[:, 0] - np.median(away[those])) < 0.12) & (side * surface[:, 1] > 0.10), 1] * side
-            leaf = float(np.median(np.sort(behind)[:10])) if len(behind) >= 4 else math.inf
+            leaf, face = (float(np.median(np.sort(behind)[:10])), float(np.median(behind))) if len(behind) >= 4 else (math.inf, math.inf)
             # From close by the L2 sees a dozen points of a handle, and one alone is noise: it stood out 2.5 cm further than all others,
             # and the robot went back in front of a handle that it would have passed (whole software, 2026-12-25).
             nearest = float(np.sort(tip[those])[int(those.sum() >= 8)])
             # Behind a surface less than 0.22 m from the axis the robot does not fit anyway: that is a wall seen from beside the door.
             if wide and nearest + 0.025 < leaf < nearest + 0.09 or not wide and leaf > 0.22 and nearest > min(limits.half_width, leaf) - limits.deepest:
-                found[direction, side] = Jut(nearest, float(away[those].min()), float(away[those].max()))
+                # From above most of its points lie somewhere on a handle and few at its tip. It seemed up to 2.5 cm shorter than it is, in one of three
+                # doors, and the line past it was too close for the L2, which held the robot there (long drive "motor", GitHub, 2027-01-01).
+                found[direction, side] = Jut(min(nearest, face - limits.handle), float(away[those].min()), float(away[those].max()))
     return found
 
 
@@ -1808,7 +1810,7 @@ ARMS_BEHIND = 0.15                      # m from the back of a wall to the axle:
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
 AIMS_FROM, AIMS_AT = 0.04, 0.05         # rad: from here on it turns onto its path on the spot, if the bend onto it has no room; and rad/s (Aim in nav2.yaml)
 GATE_SEES = 0.52                        # rad that the motion gate looks ahead at 0.2 rad/s until the next answer: 1.6 s, and a second more
-ROLLS_ON_FIRST = (0.14, 0.10, 0.06)     # m: held beside an open leaf it first rolls so far straight on, then turns back into the direction of the door ...
+ROLLS_ON_FIRST = (0.14, 0.10, 0.06, math.inf)   # m: held beside an open leaf it first rolls so far straight on, then back into the door's direction ...
 ROLLS_ON_WITH = 0.020                   # ... with so much room for its arms all the way: twice what the motion gate asks for in a measured door
 STANDS_FIRST = 1.1                      # s after going back until it hears where to go on. With that in its 4 s it went back again before the latch of the L2 was open
 JUST_BEGUN = 10.0                       # s: so long after an order it may take its run-up before anything else
@@ -2400,6 +2402,11 @@ class WayBack:
 
         return self.asked_since is not None and now - self.asked_since >= seconds and not self._moved(now, seconds)
 
+    def stood_for(self, now: float) -> float:
+        """Whole seconds of that, 4 at most: then it goes back (``Limits.wedged_for``)."""
+
+        return next((seconds for seconds in (4.0, 3.0, 2.0, 1.0) if self.stands(now, seconds)), 0.0)
+
     def soon(self, now: float) -> bool:
         """It will go back as soon as the door is measured afresh. Not for ever: turning on, it may never be."""
 
@@ -2526,6 +2533,7 @@ class DoorPath:
         self.spun: List[tuple] = []                     # and here its wheels spun while it turned (tries_otherwise)
         self.rolled_on: List[tuple] = []                # and from here it has rolled straight on past a leaf that held it (_rolls_on) ...
         self.rolls, self.straight_way = False, None     # ... which it has begun with this answer; and its way then
+        self.stood_for = 0.0                            # s that it has not moved although it is on its way (WayBack.stood_for)
         self.begins_otherwise = False
         self.waits_for_data = False                     # or for the localization: then nothing stands in its way
         self.things: Optional[tuple] = None             # (what stands around the robot, where that stands): of the last answer
@@ -3422,28 +3430,34 @@ class DoorPath:
 
     def _rolls_on(self, robot) -> Optional[np.ndarray]:
         """Held beside the open leaf of a narrow door, behind its posts: poses straight on as it looks, and then back into the direction of the door,
-        until its arms are past the handle. None: it is not held there, or has no room for that.
+        until its arms are past the handle. Where something stands in that direction, as in a small room, straight on all the way. None: it is not held
+        there, or has no room for that.
 
-        Turning beside a leaf, its rear and its arms swing towards that, and there the L2 holds it. Straight on they do not. It knew only to turn on
+        Turning beside a leaf, its rear and its arms swing towards that. For a turn the L2 wants 4 cm beside them, straight on 3. It knew only to turn on
         or to go back, and went back: with 3 to 5 cm to spare ahead, to where 2 or 3 were left. Each new run began a little closer to the leaf, until
-        the order failed (long drives "motor" and "andere_wohnung", GitHub, 2026-12-31 and 2027-01-01). Of 41 places in six runs where it went back
-        like that, the L2 held it for an arm or its rear in 20, and 19 of those had 2 cm and more straight on, by the true outline. Twice at one
-        place, then it goes back after all."""
+        the order failed (long drives "motor" and "andere_wohnung", GitHub, 2026-12-31 and 2027-01-01). At 20 places in six runs the L2 had held it for an
+        arm or its rear. Played back with the program of the L2 itself, three times each, it gets on from there in 24 of 60 cases, and in 6 if it is told
+        the same as before. Twice at one place, then it goes back after all."""
 
-        on_its_way = self.way is not None and (self.still < 2 or self.way is self.straight_way)          # then it first looks for another one
-        if not self.still or on_its_way or self.over or self.waits_for_data or sum(math.dist(there, robot[:2]) < 0.03 for there in self.rolled_on) >= 2:
+        # By the clock, not by the number of answers: on a slow computer the third one comes after 4 s, and then it would have gone back already. On a way
+        # of its own it first looks for another one. Where it waits for the next door, nothing holds it.
+        if (self.stood_for < (1.0 if self.way is None else 3.0) or self.way is not None and self.way is self.straight_way or self.over
+                or self.waits_for_data or self.waiting not in ("", "blocked")
+                or sum(math.dist(there, robot[:2]) < 0.03 for there in self.rolled_on) >= 2):
             return None
-        p = next((p for p in self.passages if not p.passed), None)
-        if p is None or p.seen is None or not p.real or not p.exact(self.limits) or not p.holds_the_arms(robot, self.limits):
+        # Also if that door counts as passed: on a way of its own it does from 50 cm behind it on, and the handle comes after that ("runde").
+        p = next((p for p in [*self.passages, *self.behind] if p.seen is not None and p.real and p.exact(self.limits)
+                  and p.holds_the_arms(robot, self.limits) and math.cos(robot[2] - p.seen.yaw) > 0.5), None)
+        if p is None:
             return None
         along, turn = p.behind_it(robot), math.remainder(p.seen.yaw - robot[2], 2.0 * math.pi)
-        if along < p.far() + ARMS_BEHIND or abs(turn) > math.radians(35.0):
+        if along < p.far() + ARMS_BEHIND or abs(turn) > math.radians(45.0):
             return None
         past = max([along + 0.10, *(jut.end for (where, _), jut in p.beside(self.limits).items() if where > 0)]) + ARMS_BEHIND
         things = self.things[0]
         enough, now = for_each_part(things, ROLLS_ON_WITH), things.parts(np.array([robot[:3]], dtype=float)) - 0.003
         for first in ROLLS_ON_FIRST:
-            for radius in (0.8, 0.5):
+            for radius in (0.8, 0.5)[:1 if math.isinf(first) else 2]:
                 poses = straight_then_round(robot, first, turn, radius, (past - along) / math.cos(turn))
                 # Where it stands it may be nearer to something, but not further on.
                 least = np.where((np.arange(len(poses)) < 2)[:, None], np.minimum(now, enough), enough)
