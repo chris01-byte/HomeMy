@@ -12,7 +12,7 @@ AXLE = 0.0906                   # m, the drive axle ahead of the middle of the r
 FRONT = 0.200                   # m, the contact plane of the robot ahead of its middle
 SCANNER = 0.160                 # m, the small LiDAR ahead of the middle
 # What the scan plane, 16 cm above the floor, cuts of the station: a cheek, the two slanted faces of the notch, a cheek
-CORNERS = np.array([(-0.015, -0.200), (-0.015, -0.100), (-0.100, 0.0), (-0.015, 0.100), (-0.015, 0.200)])
+CORNERS = np.array([(-0.012, -0.200), (-0.012, -0.100), (-0.100, 0.0), (-0.012, 0.100), (-0.012, 0.200)])
 A, B = CORNERS[:-1], CORNERS[1:]
 LENGTHS = np.linalg.norm(B - A, axis=1)
 ALONG = (B - A) / LENGTHS[:, None]

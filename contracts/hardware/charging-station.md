@@ -20,29 +20,29 @@ Robot side, seen in `base_footprint` (x ahead, y left, z up), flush with the con
 
 | Strip | Centre y | Centre z | Size |
 | --- | --- | --- | --- |
-| B+ | +0.070 m | 0.105 m | 110 × 18 mm |
-| M | +0.070 m | 0.070 m | 110 × 18 mm |
-| R | −0.070 m | 0.105 m | 110 × 18 mm |
-| S+ | −0.070 m | 0.070 m | 110 × 18 mm |
+| B+ | +0.075 m | 0.105 m | 116 × 18 mm |
+| M | +0.075 m | 0.070 m | 116 × 18 mm |
+| R | −0.075 m | 0.105 m | 116 × 18 mm |
+| S+ | −0.075 m | 0.070 m | 116 × 18 mm |
 
 - Station side: two spring contacts per strip, 8 mm left and right of its centre. Those of R are 2 mm shorter: they close last and open first.
-- Allowed when docked: 40 mm to the side, 7 mm up or down, 5 degrees askew, 10 mm in the direction of travel.
+- Allowed when docked: 40 mm to the side, 7 mm up or down, 10 mm in the direction of travel, 5 degrees askew. That far askew the front of the robot touches the box 1 mm in front of the contact plane, with every contact still pressed by 3 mm or more.
 - Force when docked: 12 to 30 N in all.
 - B+ and S+ lie crosswise, 35 mm apart in height and at least 30 mm sideways.
 
 ## Shape of the Station
 
-In the frame of the station: origin on the floor below the middle of the contacts, in the contact plane of a docked robot, x out into the room, y to the left as seen from the wall, which is the right of a docked robot, z up. Metres. Seen like this B+ and M lie at y = −0.070, R and S+ at y = +0.070.
+In the frame of the station: origin on the floor below the middle of the contacts, in the contact plane of a docked robot, x out into the room, y to the left as seen from the wall, which is the right of a docked robot, z up. Metres. Seen like this B+ and M lie at y = −0.075, R and S+ at y = +0.075.
 
 | Part | x | y | z |
 | --- | --- | --- | --- |
 | box | −0.100 to −0.012 | ±0.200 | 0 to 0.130 |
 | spring contacts, relaxed | up to +0.016 | as the strips | 0.061 to 0.114 |
-| notch for the STL-27L: two flat cheeks | −0.015 | ±0.100 to ±0.200 | 0.130 to 0.220 |
-| its two slanted faces | from −0.015 at y = ±0.100 to −0.100 at y = 0 | | 0.130 to 0.220 |
+| notch for the STL-27L: two flat cheeks | −0.012 | ±0.100 to ±0.200 | 0.130 to 0.220 |
+| its two slanted faces | from −0.012 at y = ±0.100 to −0.100 at y = 0 | | 0.130 to 0.220 |
 | wall | −0.100 | | |
 
-Nothing of the station comes closer than 12 mm to a docked robot, except spring contacts and a soft lip around them. Free space in front: 1.5 m deep, 0.9 m wide.
+Nothing of the station comes closer than 12 mm to a docked robot, except the spring contacts and their carriers. Free space in front: 1.5 m deep, 0.9 m wide. Above the station the wall is bare up to 1.35 m: the L2 stands 3 cm ahead of the front of the robot and comes within 7 cm of the wall. With something in a hand held ahead the robot cannot dock. Parts, pictures and files for printing: [`hardware/charging-station/mechanik`](../../hardware/charging-station/mechanik/README.md).
 
 ## Electrical Limits
 
