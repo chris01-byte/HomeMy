@@ -75,7 +75,10 @@ DRIVE_IS_OVER = 20.0        # s without a question for a path or for a way from 
 LOOKS_ROUND_AFTER, GIVES_UP_AFTER = 4, 10   # times gone back at one place, on the way to one goal: then it takes another way, if one leads there, or gives up
 SPINS_FOR, SPINS_AT_MOST = 4.0, 3           # s that it stands where its wheels spin and it does not go back, before it tries on; and so often at one place
 STEPS_OUT_AFTER = 6.0       # s without a way: perhaps somebody only passes, and the localization has looked twice
-BARRED_FOR = 4.0            # s: a clear way opens the stop latch of the L2 after 2.5 s
+# As in latch.py of the L2: a clear way opens its stop latch after so many s, twice as long after each time in vain, and at most so long. In vain: it closes
+# again within 10 s, and the robot has neither moved 10 cm nor turned by 10 degrees.
+LATCH_OPENS, LATCH_AT_MOST, SETTLED, PROGRESS, PROGRESS_ANGLE = 2.5, 30.0, 10.0, 0.10, math.radians(10)
+SPARE = 1.5                 # s on top of that
 FOR_DATA, DATA_LATER = ("invalid source", "no present", "unknown", "silent", "restart"), 8.0        # so it says that data were missing; and so many s more then
 IN_VAIN = 2                 # so often it went back and did not roll: then it looks for a way out that leads on, before it tries that again
 FACES_FOR = 8               # looks from the same place in front of a door, one a second, without a line through it
@@ -345,6 +348,7 @@ class DoorPathNode(Node):
         self.no_run_up = 0.0                            # time until which it does not ask for a way that begins further back
         self.held, self.held_at = False, -math.inf      # the stop latch of the L2 waits for data, not for a clear way; until when
         self.barred_since: Optional[float] = None       # since then it waits for a clear way
+        self.opened, self.opened_in_vain = None, 0      # (time, position) at which it opened last; so often in a row that did not help (_barred_for)
         self.lets_go = None                             # (x, y) of the odometry and how far from there the controller Over drives
 
     def _on_map(self, message: OccupancyGrid) -> None:
@@ -544,6 +548,21 @@ class DoorPathNode(Node):
         barred = message.data.startswith("closed: ") and message.data.endswith("; waits for a clear way") and "something is behind it" not in message.data
         since = self._seconds() + DATA_LATER * any(word in message.data for word in FOR_DATA)
         self.barred_since = None if not barred else since if self.barred_since is None else self.barred_since
+        if message.data == "open":
+            self.opened = self._seconds(), self.at
+        elif self.opened is not None and "something is behind it" not in message.data:
+            (then, there), self.opened = self.opened, None
+            got_on = (self._seconds() - then >= SETTLED or there is None or self.at is None or math.dist(there[:2], self.at[:2]) >= PROGRESS
+                      or abs(math.remainder(self.at[2] - there[2], 2.0 * math.pi)) >= PROGRESS_ANGLE)
+            self.opened_in_vain = 0 if got_on else self.opened_in_vain + (not any(word in message.data for word in FOR_DATA))
+
+    def _barred_for(self) -> float:
+        """s after which the stop latch of the L2 would have opened in front of a clear way, and a little more. Until then it only helps to ask for the same.
+
+        It takes twice as long after each time that it had opened in vain. This program knew only the first 2.5 s. After 4 it tried something else, with that
+        the latch began to wait anew, and it never opened: 100 s in front of a clear way, until the order failed (whole software, GitHub, 2027-01-01)."""
+
+        return min(LATCH_AT_MOST, LATCH_OPENS * 2.0 ** self.opened_in_vain) + SPARE
 
     def _on_odom(self, message: Odometry) -> None:
         self.yaw_rate = message.twist.twist.angular.z
@@ -568,7 +587,8 @@ class DoorPathNode(Node):
         way = self.way_back.ask(self._seconds(), spot, self.wheels.spinning,
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
                                 self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.doors.turns,
-                                self.on_map, self.doors.free_on, self.doors.run_up, at_once, self.doors.turns_round_in, self.doors.too_late)
+                                self.on_map, self.doors.free_on, self.doors.run_up, at_once, self.doors.turns_round_in, self.doors.too_late,
+                                0.0 if self.barred_since is None else self._barred_for())
         if way is not None and not went:
             self.wheels.reset()
         if way is None:
@@ -999,14 +1019,15 @@ class DoorPathNode(Node):
         And between the posts, where a leaf stands across the line through the door, nobody goes away (home w1_4, both 2026-12-30). In front of a door
         it may be the place where it stands from which no line leads in (``DoorPath.faced``): then it goes back for another run at it.
 
-        While the latch of the L2 is closed it takes its time also after it has gone back in vain: a clear way opens that after 2.5 s. It had changed
+        While the latch of the L2 is closed it takes its time also after it has gone back in vain: a clear way opens that (``_barred_for``). It had changed
         its mind every two seconds, and so the latch stayed closed for 57 s, with a clear way ahead (home w6_3, GitHub, the same day)."""
 
         now, back, faced = self._seconds(), self.way_back, self.doors.faced
         in_vain = self.doors.inside or faced is not None and faced[1] >= FACES_FOR
         waits = self.doors.waiting not in ("", "not looked beside") and not (self.doors.waiting in ("blocked", "too narrow") and in_vain)
+        barred_for = 0.0 if self.barred_since is None else self._barred_for()
         return not (waits or self.wheels.spinning or self.held or back.soon(now) or back.going) and (
-            back.stands(now, LEAVES_AFTER) or back.in_vain >= IN_VAIN and back.stands(now, 1.5 if self.barred_since is None else BARRED_FOR))
+            back.stands(now, max(LEAVES_AFTER, barred_for)) or back.in_vain >= IN_VAIN and back.stands(now, max(1.5, barred_for)))
 
     def _tries_on(self, robot: tuple) -> bool:
         """Its wheels spin, and it does not go back. It stands for some seconds and tries on, and only after the third time at one place it gives up.
@@ -1034,8 +1055,8 @@ class DoorPathNode(Node):
 
         now, back = self._seconds(), self.way_back
         told_to_drive = self.doors.waiting in ("", "not looked beside") and len(told) > 1 and math.dist(told[-1], robot[:2]) > self.beyond
-        return (self.barred_since is not None and now - self.barred_since >= BARRED_FOR and told_to_drive and not (back.going or self.wheels.spinning)
-                and back.stands(now, BARRED_FOR))
+        return (self.barred_since is not None and now - self.barred_since >= self._barred_for() and told_to_drive and not (back.going or self.wheels.spinning)
+                and back.stands(now, self._barred_for()))
 
     async def _plan_from_behind(self, goal_handle) -> ComputePathToPose.Result:
         """The way to the goal from a little further back on the way on which the robot has come.
