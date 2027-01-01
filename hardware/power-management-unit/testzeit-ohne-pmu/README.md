@@ -254,7 +254,8 @@ Ab hier braucht es eine anwesende Person, die es ausdrücklich freigibt. Arme un
 2. Not-Halt am Kasten: Der Arm gibt nach, Lampe 1 wird dunkel. Lösen: Er bleibt ohne Strom. Dasselbe mit dem Not-Halt in der Hand.
 3. Dasselbe mit dem rechten Arm, dann mit beiden.
 4. Mit beiden Armen zehnmal einschalten und jedes Mal mit dem Not-Halt ausschalten. Lampe 1 muss jedes Mal dunkel werden.
-5. Auch „Räder ein“ drücken, `F6` und `F7` bleiben aus. Nach 30 Minuten die Spulen von `K1` und `K2` messen: unter 80 °C. Am vollen Akku haben sie rund 8 W statt 6 W, und das Datenblatt nennt dafür keine Grenze.
+5. Meldet die Arm-Software die Spannung (`arm/spannung`): mit dem Multimeter zwischen M+ und Minusschiene vergleichen, einmal im Stand und einmal, während die Arme arbeiten. Beide Wertepaare aufschreiben und melden. Beim Haltetest meldeten die Motoren rund 1 V zu wenig; bleibt das so, legen sich die Arme zu früh ab.
+6. Auch „Räder ein“ drücken, `F6` und `F7` bleiben aus. Nach 30 Minuten die Spulen von `K1` und `K2` messen: unter 80 °C. Am vollen Akku haben sie rund 8 W statt 6 W, und das Datenblatt nennt dafür keine Grenze.
 
 ### E. Räder und Lift
 
