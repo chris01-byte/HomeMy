@@ -81,13 +81,15 @@ Ob der Akku 5 A verträgt, ist **nicht belegt**. Der Händler bietet das Gerät 
 | Erlaubter Ladestrom; Laden und Entladen zugleich; Ladeanschluss innen abgesichert; Spannung am Ladeanschluss ohne Ladegerät | Akkuhersteller, Anfrage unten | **Ohne Antwort steht das Konzept nicht fest.** Geht beides nicht zugleich, muss HomeMY beim Laden aus sein und kann die Station nicht selbst verlassen |
 | Lademinus und Entlademinus im Akku verbunden? | Hersteller, sonst Messung | Der Aufbau hält sie so oder so getrennt |
 | Standort, Platz davor | Eigentümer | Breite, Anfahrt |
+| Reichen 20 % Restladung? Ein Hol-Auftrag dauerte in der Simulation bis 1042 s (Fahr-Sitzung), und der laufende wird noch beendet. 20 % sind 126 Wh; bei im Mittel 4 bis 19 A braucht er gerechnet rund 40 bis 200 Wh, dazu kommt der Weg | Messung des Verbrauchs, dann Eigentümer und PMU | Sonst greift vorher die Notbremse bei 33,0 V |
+| Fährt HomeMY auch zur Station, wenn er nach einem gescheiterten Auftrag noch etwas in der Hand hält? | Eigentümer, vor dem Bau der Fahrt | Ablauf |
 | Schwelle für 95 % | Messung am echten Akku mit laufendem Rechner | Abschaltung |
 
 ## Wünsche an die anderen Sitzungen
 
 - **PMU, vor der Bestellung der Platine:** `J24` passt elektrisch (Nullpunkt bleibt bei 1,65 V). Mit 100 statt 132 mV/A kommen am ESP32 rund 68 mV/A an, und der Messbereich wächst von 5,3 auf rund 7,0 A (gerechnet). `hall_sensitivity_uv_per_a` erlaubt aber nur 84.000 bis 95.000, gebraucht werden rund 68.000.
-- **Fahren:** Auf „zur Ladestation“ reagieren, vor die Station fahren, dann den letzten Meter übergeben. Vorschlag: `/dock_approach` und `/dock_leave` als `DockRobot` und `UndockRobot` aus `src/homemy_docking`, wie bei der Tischanfahrt.
-- **L2:** Die Stoppzone hält auch beim langsamsten Fahren 5 cm vor einem Hindernis an. Für die Station braucht es eine eng begrenzte Ausnahme. Die Kerbe für den kleinen LiDAR liegt rund 10 cm hinter der Vorderkante der Station.
+- **Fahren** (Aufteilung am 2027-01-01 mit der Fahr-Sitzung abgestimmt): Sie reagiert auf „zur Ladestation“, fährt rund 1 m vor die Station und ruft dann `/dock_approach` auf, vor jeder anderen Fahrt `/dock_leave` (`DockRobot` und `UndockRobot` aus `src/homemy_docking`, Regeln wie bei der Tischanfahrt). Auch die Fahrfreigabe hält mit dem kleinen LiDAR Abstand. Die Ausnahme baut die Fahr-Sitzung: nur mit frischem Signal auf `/dock_approach/steers`, geradeaus, höchstens 0,05 m/s, nur auf der Breite der Station. Sie braucht von hier die Maße der Station als Kästen.
+- **L2:** Die Stoppzone hält auch beim langsamsten Fahren 5 cm vor einem Hindernis an. Für die Station braucht es eine eng begrenzte Ausnahme. Das L2-Programm ist laut Fahr-Sitzung eingefroren, bis der Sensor da ist; die Ausnahme braucht deshalb die L2-Sitzung und den Eigentümer. Die Kerbe für den kleinen LiDAR liegt rund 10 cm hinter der Vorderkante der Station.
 - **Arme:** vor dem letzten Meter in Ruhelage hängen; vor dem Laden abgelegt melden.
 
 ## Nächste Schritte nach der Antwort
