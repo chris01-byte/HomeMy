@@ -90,7 +90,9 @@ Without a computer neither is active, so a robot that is switched off is charged
 
 - **End of charging by the robot**, the normal case while it is on: the PMU measures at least 41.3 V for 60 s while it charges (`voltage` of `/pmu/battery`). Then HOLD. Not by the percentage, which is only counted.
 - **Again:** below 85 %, or below 40.0 V at rest if there is no percentage: HOLD ends, and a short STOP makes the station begin anew.
-- **Leaving:** STOP, wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current.
+- **Locked at the station:** enabled drives hide the station from the PMU, because they take current from the battery themselves. After docking `homemy_docking` therefore asks the PMU for a planned stop (`/pmu/motion_stop_planned`) if motion is still enabled. From then on the PMU keeps it locked as long as the station supplies the robot (STATION_SUPPLY, [`pmu-battery.md`](pmu-battery.md)).
+- **Leaving:** STOP, wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current. `/dock_leave` asks for MOTION_ENABLE itself, for it runs only within an order, and not if the emergency stop was pressed since it began.
+- **The first time it feels its way:** the small LiDAR measures up to 15 mm wrong, always by the same (data sheet). Until the robot has docked once it comes to the contacts in steps of 4 mm and waits 2 s after each. Then it knows the error and keeps it with the place of the station.
 - **Too warm or too cold:** HOLD outside 0 to 45 °C of its own second sensor.
 - **Off while charging** (setting of the app): after docking and after the station has begun to charge, the normal controlled shutdown over `/pmu/shutdown`. Only if there is really something to charge, below 85 %. Otherwise it would be off after every order and had to be switched on with the button (proposal of the session for driving, to be confirmed by the owner).
 
@@ -129,9 +131,9 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 
 908 to 910 are numbers of its own, like 907 of the table approach.
 
-**Somebody drives the robot by hand** while it is docked: nobody calls `/dock_leave` then, and no protection holds it. As soon as a command by hand arrives (`/homemy/cmd_vel/manual`) or the wheels turn without `/dock_leave`, it gives STOP, so that the contacts part without current.
+**Somebody drives the robot by hand** while it is docked: nobody calls `/dock_leave` then, and no protection holds it. As soon as a command by hand arrives (`/homemy/cmd_vel/teleop`, `/homemy/cmd_vel/app_pad`) or the wheels turn by 2 cm without `/dock_leave`, it gives STOP until the robot is 10 cm away, so that the contacts part without current.
 
-`state_json`: `{"docked": true, "supplied": true, "charging": true, "held": false, "percentage": 63.0, "voltage": 38.9, "battery_c": 24.5, "minutes_left": 160, "problem": null}`. `null` where nothing is known. `docked` comes from the charge module, never from the charge current.
+`state_json`: `{"docked": true, "supplied": true, "charging": true, "held": false, "percentage": 63.0, "voltage": 38.9, "battery_c": 24.5, "minutes_left": 160, "problem": null}`. `null` where nothing is known. `docked` comes from the charge module, never from the charge current. It stays true when the station loses its mains, until the robot has left.
 
 Speeds: at most 0.10 m/s, 0.05 m/s from 0.15 m on, 0.02 m/s for the last 3 cm, back 0.05 m/s.
 

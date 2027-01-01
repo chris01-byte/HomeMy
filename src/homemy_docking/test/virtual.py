@@ -1,0 +1,103 @@
+"""A robot and a charging station that exist only here: scan, wheels, contacts. For the tests of this package."""
+
+import math
+from collections import deque
+
+import numpy as np
+
+from homemy_docking.docking import Now
+from homemy_docking.notch import points_of
+from homemy_docking.station import CORNERS, DOCKED, FRONT, SCANNER, ahead, seen_from, then, turn
+
+BEAMS = 2160
+WALL = -0.100
+STATION = [(CORNERS[i], CORNERS[i + 1]) for i in range(4)] + [(np.array([WALL, -0.2]), CORNERS[0]), (CORNERS[-1], np.array([WALL, 0.2]))]
+
+
+def box(x0, x1, y0, y1):
+    c = [np.array(p) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    return [(c[i], c[(i + 1) % 4]) for i in range(4)]
+
+
+def room(with_station=True):
+    beside = [(np.array([WALL, -2.0]), np.array([WALL, -0.2])), (np.array([WALL, 0.2]), np.array([WALL, 2.0]))]
+    wall = beside + STATION if with_station else [(np.array([WALL, -2.0]), np.array([WALL, 2.0]))]
+    return wall + [(np.array([3.0, -2.0]), np.array([3.0, 2.0])), (np.array([WALL, 2.0]), np.array([3.0, 2.0])), (np.array([WALL, -2.0]), np.array([3.0, -2.0]))]
+
+
+def scan(things, robot, rng, noise=0.005, nearer=0.0, lost=0.03):
+    """(ranges, first angle, step) of one turn of the small LiDAR of a robot that stands at `robot` in the frame of the station."""
+    eye = ahead(robot, SCANNER)
+    angles = -math.pi + np.arange(BEAMS) * 2 * math.pi / BEAMS
+    dx, dy = np.cos(angles + robot[2]), np.sin(angles + robot[2])
+    best = np.full(BEAMS, np.inf)
+    for a, b in things:
+        ex, ey = b - a
+        cross = dx * ey - dy * ex
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = ((a[0] - eye[0]) * ey - (a[1] - eye[1]) * ex) / cross
+            s = ((a[0] - eye[0]) * dy - (a[1] - eye[1]) * dx) / cross
+        best = np.where((t > 0.03) & (s >= 0) & (s <= 1) & (t < best), t, best)
+    best = best + rng.normal(0.0, noise, BEAMS) - nearer
+    best[rng.random(BEAMS) < lost] = np.inf
+    return best, angles[0], 2 * math.pi / BEAMS
+
+
+class Virtual:
+    """Truth in the frame of the station, odometry with the small errors of real wheels."""
+
+    def __init__(self, robot, rng, nearer=0.0, works=True, things=None):
+        self.true, self.rng, self.nearer, self.works = robot, rng, nearer, works
+        self.things = things if things is not None else room()
+        self.odom = (rng.uniform(-3, 3), rng.uniform(-3, 3), rng.uniform(-3, 3))
+        self.uneven, self.slow = rng.normal(0, 0.005), 1 + rng.normal(0, 0.01)
+        self.time, self.speed, self.waiting, self.target = 100.0, [0.0, 0.0], deque(), (0.0, 0.0)
+        self.contact, self.supplied, self.stop, self.blocked, self.held = None, False, False, False, ""
+        self.hardest = 0.0                                          # m, how far the springs were pressed
+
+    def nose(self):
+        return ahead(self.true, FRONT)
+
+    def on_the_contacts(self):
+        x, y, a = self.nose()
+        return x < 0.014 and abs(y) < 0.042 and abs(turn(a - math.pi)) < math.radians(5)
+
+    def step(self, command, dt=0.05):
+        self.waiting.append((self.time + 0.15, command))
+        while self.waiting and self.waiting[0][0] <= self.time:
+            self.target = self.waiting.popleft()[1]
+        for i, most in enumerate((0.3 * dt, 1.5 * dt)):
+            self.speed[i] += max(-most, min(most, self.target[i] - self.speed[i]))
+        v, w = (0.0, 0.0) if self.blocked else self.speed
+        before = self.true
+        ahead_of_axle = then(before, (0.0906, 0.0, 0.0))
+        moved = then(ahead_of_axle, (v * dt, 0.0, w * dt + v * dt * self.uneven / 0.4))
+        true = then(moved, (-0.0906, 0.0, 0.0))
+        if ahead(true, FRONT)[0] < -0.012 and v > 0:                # the box of the station: no further
+            true = before
+        step = seen_from(before, true)
+        self.true = true
+        self.odom = then(self.odom, (step[0] * self.slow, step[1], step[2]))
+        self.time += dt
+        x = self.nose()[0]
+        self.hardest = max(self.hardest, 0.016 - x)
+        self.contact = (self.contact or self.time) if self.on_the_contacts() else None
+        self.supplied = bool(self.works and not self.stop and self.contact and self.time - self.contact > 1.5)
+
+    def now(self, **more):
+        return Now(**{"time": self.time, "base": self.odom, "supplied": self.supplied, "held": self.held, **more})
+
+    def scan(self, **more):
+        return points_of(*scan(self.things, self.true, self.rng, nearer=self.nearer, **more))
+
+    def station_in_odom(self):
+        """Where the station really stands, for comparison."""
+        return then(self.odom, seen_from(self.true, (0.0, 0.0, 0.0)))
+
+
+def start(rng, far=(0.85, 1.15), aside=0.15, askew=5.0):
+    """Where Nav2 leaves it: so far from the contact plane to the middle of the robot."""
+    return rng.uniform(*far), rng.uniform(-aside, aside), turn(math.pi + math.radians(rng.uniform(-askew, askew)))
+
+
+__all__ = ["DOCKED", "Virtual", "box", "points_of", "room", "scan", "start"]
