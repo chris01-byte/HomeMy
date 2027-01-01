@@ -214,3 +214,124 @@ def test_the_same_once_more_after_a_pause(home):
     r.wait(2)
     assert len(r.takes.goals) == 1
     r.accepts(r.takes)
+
+
+def on_the_way_with_the_mug(r):
+    """It has the mug in its hand and drives to the second table."""
+
+    node = r.node
+    r.order(ORDER)
+    r.goes_there()
+    r.done(r.takes, reason="gegriffen", drives=STRAIGHT_BACK, holds=True)
+    r.accepts(node.leave)
+    node.leave.finish(DONE)
+    r.done(r.poses, reason="eingenommen", drives=EVERYWHERE)
+    r.accepts(node.nav)
+    r.wait(5)
+    assert node.mission.phase == "driving" and not node.nav.canceled and len(r.poses.goals) == 1
+
+
+def test_an_arm_that_lays_itself_down_on_the_way_ends_the_order_with_its_words(home):
+    """The battery was nearly empty, and the arm laid itself down with the mug in its hand (arm repository, 2027-01-01). The robot stood while it was
+    outside, drove on as soon as it hung, 100 s with the mug sideways in the hand, and only at the table it heard that there was nothing to be done."""
+
+    r, node = home, home.node
+    on_the_way_with_the_mug(r)
+    node.gate_reasons, r.drives = ["arm_reaches_out"], STAND            # so the motion gate stands at once
+    r.wait(5)
+    assert node.nav.canceled == 1 and len(r.poses.goals) == 2 and node.mission.step == POSE     # no missing input that it would wait for
+    r.done(r.poses, FAILED, reason="akku_leer", what_next=PERSON, drives=STAND)
+    r.wait(3)
+    assert (r.said[-1]["mission"]["state"], r.said[-1]["mission"]["result"]) == ("failed", "arm_akku_leer")
+    assert r.said[-1]["message"] == "Auftrag nicht erfüllt. Satz zu akku_leer." and len(node.nav.goals) == 2
+
+
+def test_an_arm_that_says_it_lays_itself_down_is_asked_at_once(home):
+    """Its program said only 9 s later that the robot may not drive any more (whole software with the arm's own, simulation, 2027-01-01)."""
+
+    r, node = home, home.node
+    on_the_way_with_the_mug(r)
+    r.arm.on_guard(String(data=json.dumps({"zustand": "senkt"})))
+    r.wait(1)
+    assert node.nav.canceled == 1 and node.mission.step == POSE and len(r.poses.goals) == 2
+
+
+def test_an_empty_arm_that_hangs_may_lay_itself_down_while_the_robot_drives(home):
+    """It is down in a moment, and the robot may be on its way to the charging station just then."""
+
+    r, node = home, home.node
+    r.order({"command": "go_to_room", "room_id": "bad", "request_id": "n"})
+    r.accepts(node.leave)
+    node.leave.finish(DONE)
+    r.accepts(node.nav)
+    r.arm.on_guard(String(data=json.dumps({"zustand": "senkt"})))
+    node.gate_reasons = ["arm_goes_down"]
+    r.wait(2)
+    assert r.said[-1]["hint"].startswith("Ein Arm legt sich gerade ab.")
+    r.arm.on_guard(String(data=json.dumps({"zustand": "aus"})))
+    r.arm.on_guard(String(data="{"))
+    node.gate_reasons = []
+    r.wait(5)
+    assert not node.nav.canceled and node.mission.phase == "driving" and not r.poses.goals
+
+
+def test_an_arm_that_was_pushed_on_the_way_takes_its_pose_again_and_the_drive_goes_on(home):
+    r, node = home, home.node
+    on_the_way_with_the_mug(r)
+    r.drives = STRAIGHT_BACK                                            # enough to go back from a table, not for the way
+    r.wait(5)
+    r.done(r.poses, reason="eingenommen", drives=EVERYWHERE)
+    for action in (node.nav, node.approach):
+        r.accepts(action)
+        action.finish(DONE)
+    assert node.nav.canceled == 1 and node.approach.goals[-1].dock_type == "links abstellen"
+    r.accepts(r.puts)
+
+
+def test_what_an_arm_says_for_a_moment_does_not_stop_the_robot(home):
+    """After a crash its program first has to look what it holds and how it stands."""
+
+    r, node = home, home.node
+    on_the_way_with_the_mug(r)
+    for _ in range(3):
+        r.drives = STAND
+        r.wait(2)
+        r.drives = EVERYWHERE
+        r.wait(2)
+    r.wait(6, alive=False)
+    r.drives = STAND
+    r.wait(2)
+    assert not node.nav.canceled and len(r.poses.goals) == 1 and node.mission.phase == "driving"
+
+
+def test_in_front_of_the_table_it_goes_away_from_it_before_it_comes_again(home):
+    r, node = home, home.node
+    on_the_way_with_the_mug(r)
+    node.nav.finish(DONE)
+    r.accepts(node.approach)
+    r.drives = STAND
+    r.wait(5)
+    assert node.approach.canceled == 1
+    r.done(r.poses, reason="eingenommen", drives=EVERYWHERE)
+    for action in (node.leave, node.nav, node.approach):
+        r.accepts(action)
+        action.finish(DONE)
+    r.accepts(r.puts)
+
+
+def test_on_a_drive_without_an_order_for_it_the_arm_counts_as_well(home):
+    """It still carried something from an order that was cancelled."""
+
+    r, node = home, home.node
+    r.holds = True
+    r.wait(1)
+    r.order({"command": "go_to_room", "room_id": "bad", "request_id": "n"})
+    r.accepts(node.leave)
+    node.leave.finish(DONE)
+    r.accepts(node.nav)
+    r.drives = STAND
+    r.wait(5)
+    assert node.nav.canceled == 1
+    r.done(r.poses, FAILED, reason="nicht_freigegeben", what_next=PERSON, drives=STAND)
+    r.wait(1)
+    assert r.said[-1]["mission"]["result"] == "arm_nicht_freigegeben"

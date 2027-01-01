@@ -153,6 +153,7 @@ class GateInputs:
     pmu_enabled: Optional[Stamped[bool]] = None
     scan_received_at: Optional[float] = None
     arms: Dict[str, Optional[Stamped[str]]] = field(default_factory=dict)       # arm -> its pose as in arms_core, None: never heard
+    arms_go_down: Dict[str, bool] = field(default_factory=dict)                 # those that said last that they lay themselves down
 
 
 @dataclass(frozen=True)
@@ -282,6 +283,8 @@ def precondition_reasons(
                 reasons.append("arms_silent")
             elif REACHING_OUT in poses and not by_edge:
                 reasons.append("arm_reaches_out")
+        if any(inputs.arms_go_down.values()):
+            reasons.append("arm_goes_down")             # nobody has checked what is below it
         leads = inputs.door_path_leads
         if leads is not None and leads.value and not fresh(leads, now, config.door_path_timeout_s):
             reasons.append("door_path_silent")

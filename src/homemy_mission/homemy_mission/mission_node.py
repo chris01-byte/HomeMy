@@ -112,6 +112,7 @@ LEAVE_S = 90.0              # it waits so long for somebody behind the robot
 LOOK_S = 25.0               # so long it may take to turn and look somewhere: half a turn takes 16 s
 ASK_AGAIN_S = 5.0           # after so long without a word from the program that has the goal, it is asked for the result once more
 ARM_SILENT_S = 8.0          # an arm at work says something every second (arm repository, contracts/auftrag.md)
+ARM_MOVED_S = 3.0           # and so long it has to say that the robot may not drive like this. It may just have begun to look what it does itself
 ARM_DRIVES = {"stehen": STAND, "zurueck": STRAIGHT_BACK, "ueberall": EVERYWHERE}
 ARM_SEES_M = 1.5            # across a table 1 m deep and 0.6 m to the side: further from the robot's middle the camera in the hand sees nothing
 TO_PUT_DOWN = "{} abstellen"            # dock_type for /table_approach: 42 cm before the edge instead of 28, for what the hand holds has to go over it
@@ -124,8 +125,9 @@ class Arm:
     def __init__(self, node: Node, prefix: str) -> None:
         self.clients = {step: ActionClient(node, kind, f"{prefix}/arm/{name}")
                         for step, kind, name in ((TAKE, Holen, "holen"), (PUT, Abstellen, "abstellen"), (POSE, Haltung, "haltung")) if kind}
-        self.state, self.heard_at = {}, -math.inf
+        self.state, self.heard_at, self.goes_down = {}, -math.inf, False
         node.create_subscription(String, f"{prefix}/arm/auftrag", self.on_state, LATCHED)
+        node.create_subscription(String, f"{prefix}/arm/waechter", self.on_guard, LATCHED)
 
     def on_state(self, message: String) -> None:
         try:
@@ -133,6 +135,12 @@ class Arm:
         except ValueError:
             state = None
         self.state, self.heard_at = (state, time.monotonic()) if isinstance(state, dict) else ({}, -math.inf)
+
+    def on_guard(self, message: String) -> None:
+        try:
+            self.goes_down = json.loads(message.data).get("zustand") == "senkt"     # it lays itself down (arm repository, contracts/zustaende.md)
+        except (ValueError, AttributeError):
+            pass
 
     @property
     def present(self) -> bool:
@@ -216,6 +224,7 @@ class MissionManager(Node):
         self.with_l2 = False                # its stop latch has said something: then there is one
         self.between_the_posts = False      # of a narrow door, says door_path
         self.looks_since: Optional[float] = None    # the present goal is only to turn and look there
+        self.arm_moved_at: Optional[float] = None   # since when an arm has left its pose for driving, on the way
         self.in_the_way = False             # whether the stop latch of the L2 waits for a clear way
         self.in_the_way_at = -math.inf      # when it last did, or the motion gate was closed because of something near
         self.missing, self.person_needed = "", False        # what the stop latch of the L2 waits for
@@ -532,12 +541,27 @@ class MissionManager(Node):
         elif now - max(self.heard_at, self.asked_at) > ASK_AGAIN_S:
             self._ask(now)
 
+    def _arm_has_moved(self, now: float) -> Optional[str]:
+        """The arm that says for some seconds that the robot may not drive as it does, or lays itself down with something in its hand; of an order with
+        an arm only that one counts. An empty arm that hangs already is down in a moment, and then the robot drives on, perhaps to its charging station."""
+
+        names = [name for name in ([self.mission.arm] if self.mission.arm else self.arms) if self.arms[name].present]
+        down = next((name for name in names if self.arms[name].goes_down and self.arms[name].holds and self.mission.may_not_drive(STAND)), None)
+        moved = next((name for name in names if self.mission.may_not_drive(self.arms[name].drives)), None)
+        self.arm_moved_at = None if moved is None else now if self.arm_moved_at is None else self.arm_moved_at
+        return down if down is not None else moved if moved is not None and now - self.arm_moved_at > ARM_MOVED_S else None
+
+    def _end_goal(self) -> None:
+        """The program that has the goal shall stop, and what it still says about it does not count."""
+
+        if self.goal_handle is not None:
+            self.goal_handle.cancel_goal_async()
+        self.goal_handle, self.looks_since, self.mission.looks_to = None, None, None
+        self.goal_epoch += 1
+
     def _lost(self, now: float, why: str) -> None:
         mission = self.mission
-        if self.goal_handle is not None:
-            self.goal_handle.cancel_goal_async()                # perhaps it only was too busy to answer
-        self.goal_handle, self.looks_since, mission.looks_to = None, None, None
-        self.goal_epoch += 1
+        self._end_goal()                                        # perhaps it only was too busy to answer
         mission.note(now, f"the program for {mission.step} {why}")
         if mission.step == APPROACH:
             mission.start_over(now, TABLE_NOT_REACHED)
@@ -651,6 +675,9 @@ class MissionManager(Node):
                 self._cancel("localization_lost", failed=True)
             elif mission.protection("the drive" if self._drive_missing() else self.missing or self._arm_missing() or "", now):
                 self._cancel("drive_lost" if self._drive_missing() else "protection_lost" if self.missing else "arms_lost", failed=True)
+            elif (arm := self._arm_has_moved(now)) is not None:
+                self._end_goal()
+                mission.arm_has_moved(now, arm, STAND if self.arms[arm].goes_down else self.arms[arm].drives)
             elif self.looks_since is not None and now - self.looks_since > LOOK_S and mission.phase == DRIVE:
                 self._has_looked(now)
             elif mission.goal_due(now):
