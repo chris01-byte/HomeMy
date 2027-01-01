@@ -1185,9 +1185,9 @@ def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(n
         def turns_back(self, _robot):
             return None
 
-    called, told, back, ways = [], [], Back(), [round_it]
+    called, told, back, ways, learnt = [], [], Back(), [round_it], []
     doors = SimpleNamespace(where=lambda *_: SimpleNamespace(in_a_door=False), too_late=False, wedged=True, clear=False, turns=True, free_on=None, run_up=0.0,
-                            turns_round_in=None, start_again=lambda _: None, width_left=0.7,
+                            turns_round_in=None, start_again=lambda not_stuck: learnt.append(not not_stuck), width_left=0.7,
                             goes_round=lambda _: called.append(times) or bool(ways and ways.pop()), gives_up=lambda _: called.append("up") or True)
     monkeypatch.setattr(node, "way_back", back)
     monkeypatch.setattr(node, "doors", doors)
@@ -1197,6 +1197,7 @@ def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(n
         for back.rolled in (0.0, 0.01, 0.0, 0.3):
             assert node._go_back(planned(), (1.0 + 0.02 * times, 2.0, 0.0)) is not None and node._go_back(planned(), (1.0, 2.0, 0.0)) is None
         assert (back.tries == []) == (times >= 4)                           # from then on it may go back here again
+        assert learnt[-4:] == [False, False, False, True]                   # nor does it forget the handles there, where it did not get away
     assert called == [4, 5, 6, 7, 8, 9, "up"] and told == ([4, 10] if round_it else [10]) and node.backs == []
 
 

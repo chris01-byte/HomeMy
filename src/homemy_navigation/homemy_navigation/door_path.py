@@ -1861,6 +1861,7 @@ class WayBack:
         self.stands_by = False                  # it soon will: until then it must not turn away from its way
         self.steered = False                    # its way back is measured here, and this program steers along it, not the L2 (contracts: steers_back)
         self.runs_up = False                    # it goes back for a straight run, not because it is stuck
+        self.was_late = False                   # the last answer said that it comes too late for a handle
         self.why = ""                           # why it does not go back, as of the last answer
         self.in_vain = 0                        # so often in a row it began to go back since it last moved, and did not roll
         self.told_right = math.inf              # so far back the way is right that the L2 has made of its own commands, m
@@ -1894,7 +1895,7 @@ class WayBack:
         new = self.asked_at is None or now - self.asked_at > 3.0
         if new:
             self.begun = self.asked_since = now
-            self.tries = []
+            self.tries, self.was_late = [], False
         self.asked_at = now
         return new
 
@@ -1949,7 +1950,7 @@ class WayBack:
     def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True, held: bool = False,
             wedged: bool = False, clear: bool = False, turns: bool = True, on_map: Optional[tuple] = None,
             free: Optional[Callable] = None, run_up: float = 0.0, at_once: bool = False,
-            turns_round: Optional[Callable] = None) -> Optional[np.ndarray]:
+            turns_round: Optional[Callable] = None, too_late: bool = False) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
         Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
@@ -1963,12 +1964,17 @@ class WayBack:
         (``DoorPath.free_on``)? Asked only outside doors, where nothing has been measured. run_up: m, so far back a way begins that leads on
         straight (``DoorPath.run_up``), 0: none. at_once: it has stood there long enough, or the L2 bars every way on: whoever stood in front has not left.
         turns_round: poses -> in which of them can it turn all the way round (``DoorPath.turns_round_in``)? For ``Limits.back_to_turn``.
+        too_late: for the bend round a handle (``DoorPath.too_late``). Then it does not wait, but one answer alone does not count. It had 2.8 cm there,
+        was told once that no line leads on, and went back to where it had less. From there it stuck three times more, until the order failed (whole
+        software, GitHub, 2027-01-01).
         """
 
         self.why = ""
         if self.in_vain and self.stuck_at is None and self._moved(now, 1.5):
             self.in_vain = 0
         self.begins(now)
+        late, self.was_late = too_late and self.was_late, too_late
+        spinning = spinning or late
         if held:
             self.asked_since = self.rolls_since = now
         if spot is not None:
@@ -2996,7 +3002,8 @@ class DoorPath:
         return spot
 
     def start_again(self, runs_up: bool = False) -> None:
-        """The robot has gone back: the path begins anew where it stands now. runs_up: it was not stuck, it takes a straight run.
+        """The robot has gone back: the path begins anew where it stands now. runs_up: it was not stuck, it takes a straight run, or it did not get away
+        from there at all.
 
         Stuck in the same door once more, it no longer trusts the handles that it remembers there, and the L2 looks again. Six times in a
         row it had tried the same way round a handle that did not exist (whole software, GitHub, 2026-12-26).

@@ -1301,6 +1301,21 @@ def test_after_going_back_it_gets_as_long_to_come_forward_as_before(most):
     assert robot.stands() is not None                                   # and stuck once more it goes back once more
 
 
+@pytest.mark.parametrize("said, goes", [("L", False), ("LL", True), ("L.L", False), ("L.LL", True), ("L L", False)])
+def test_one_answer_alone_that_it_comes_too_late_does_not_send_it_back(said, goes):
+    """It stood 2.8 cm beside everything, was told once that no line leads on past the handle, and went back to where it had less room. From there it
+    stuck three times more (whole software, GitHub, 2027-01-01). Told twice in a row, it does not wait any longer. " ": then comes a new order."""
+
+    robot = Drive().comes()
+    for answer in said:
+        robot.now += 5.0 if answer == " " else 1.3
+        if answer == " ":
+            continue
+        robot.way.drive(robot.now, *robot.wheels)
+        back = robot.way.ask(robot.now, at(*robot.true), too_late=answer == "L")
+    assert (back is not None) == goes == robot.way.going
+
+
 def test_while_the_protection_waits_for_data_it_is_not_stuck():
     """Nothing is in the way then. On a slow computer it went back 24 cm again and again and lost what it had gained."""
 
