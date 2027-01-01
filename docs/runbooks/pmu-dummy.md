@@ -8,27 +8,26 @@ Stand: Am 29.12.2026 mit dem unveränderten Roboterprofil und nachgebildeten Mot
 
 ## Was der Dummy nicht kann
 
-**Er schaltet nichts und misst nichts.** „Gesperrt“ heißt nur, dass die Software nichts bewegt. Die Motoren haben Strom, solange der Not-Halt am Roboter nicht gedrückt ist.
+**Er schaltet nichts und misst nichts.** „Gesperrt“ heißt nur, dass die Software nichts bewegt. Den Strom der Motoren schalten die Taster am Roboter ([Verdrahtung für die Testzeit](../../hardware/power-management-unit/testzeit-ohne-pmu/README.md)): der Not-Halt für alle Motoren und „Räder aus“ nur für Räder und Lift. Ob sie Strom haben, zeigen die beiden Lampen am Kasten.
 
 | Fall | mit der echten PMU | mit dem Dummy |
 | --- | --- | --- |
 | Not-Halt gedrückt | alle Motoren stromlos, die Software weiß es sofort | der Schalter am Roboter nimmt den Motoren den Strom. Die Software merkt es erst, wenn sie wieder Strom haben. Dann gilt dasselbe wie mit der PMU: neu freigeben und neuer Auftrag |
-| Rechner stürzt ab, Kabel der Fahrmotoren ab | Räder und Lift nach 0,55 s stromlos | **niemand hält sie an. Die Räder drehen mit der letzten Drehzahl weiter,** bis jemand den Not-Halt drückt |
-| ein Rad lässt sich nicht anhalten | die PMU nimmt ihm den Strom | die App sagt: Not-Halt drücken. Der Dummy kann nicht helfen |
-| Akku wird leer | Warnung, Arme ablegen, Rechner ausschalten | keine Warnung. Bei 27,5 V trennt der Akku von selbst: Rechner aus, die Arme fallen |
-| Kurzschluss, Überstrom, Hitze | elektronisch abgeschaltet | nur die Sicherungen |
+| Rechner stürzt ab, Kabel der Fahrmotoren ab | Räder und Lift nach 0,55 s stromlos | **niemand hält sie an. Die Räder drehen mit der letzten Drehzahl weiter,** bis jemand „Räder aus“ oder den Not-Halt drückt. Bei „Räder aus“ halten die Arme weiter |
+| ein Rad lässt sich nicht anhalten | die PMU nimmt ihm den Strom | die App sagt: Not-Halt drücken. „Räder aus“ genügt auch. Der Dummy kann nicht helfen |
+| Akku wird leer | Warnung, Arme ablegen, Rechner ausschalten | keine Warnung. Bei rund 28 V geht zuerst der Rechner aus, und die Räder drehen weiter: sofort „Räder aus“. Bei 27,5 V trennt der Akku alles, die Arme fallen |
+| Kurzschluss, Überstrom, Hitze | elektronisch abgeschaltet | nur die Automaten. Man schaltet sie wieder ein |
 | Rechner heruntergefahren | 10 s später ist alles stromlos | die Motoren behalten ihren Strom, bis jemand ausschaltet. Gehobene Arme fallen dann: vorher ablegen |
 
 ## Voraussetzungen
 
 - Abschnitt 1 bis 7 aus [first-bring-up.md](first-bring-up.md) sind bestanden, noch ohne den Dummy.
-- **Der Not-Halt-Schalter nimmt allen Motoren den Strom,** Rädern, Lift und Armen, auch wenn der Rechner läuft. Er ist geprüft.
-- **Eine Person steht am Not-Halt, solange die Motoren Strom haben.** Das gilt auch, wenn HomeMY allein einen Auftrag fährt.
-- Jedes Kabel hat eine Sicherung, die zu seinem Querschnitt passt. Die Platine übernimmt das noch nicht. Das gilt nur für diese Testzeit; im fertigen Roboter schaltet die PMU elektronisch ab, und Kunden müssen keine Sicherungen tauschen.
-- Beim Einschalten fließt kurz ein hoher Strom in die Motoren. Der Schalter muss dafür ausgelegt sein oder eine Vorladung haben, sonst können seine Kontakte verschweißen, und der Not-Halt trennt nicht mehr.
+- **Der Roboter ist nach der [Verdrahtung für die Testzeit](../../hardware/power-management-unit/testzeit-ohne-pmu/README.md) gebaut, und deren Prüfungen A bis D sind bestanden.** Damit nimmt der Not-Halt allen Motoren den Strom, das Einschalten ist vorgeladen, und jedes Kabel hat einen Automaten.
+- Vor jeder Versuchsreihe die tägliche Probe von dort, Abschnitt 7.
+- **Eine Person hat den Handtaster in der Hand, solange die Motoren Strom haben.** Das gilt auch, wenn HomeMY allein einen Auftrag fährt.
 - Ein Spannungsmesser am Akku, am besten mit Warnton. Bei 35 V im Stand aufhören und laden, nie unter 33 V. Geladen wird nur bei ausgeschaltetem Roboter.
 
-Diese Verdrahtung ist noch nicht geplant. Ohne sie gehört der Dummy nur an einen Roboter, dessen Motoren keinen Strom haben.
+Stand 2027-01-01: Die Verdrahtung ist geplant, aber noch nicht gebaut. Bis ihre Prüfungen bestanden sind, gehört der Dummy nur an einen Roboter, dessen Motoren keinen Strom haben.
 
 ## 1. Einrichten (einmal)
 
@@ -77,12 +76,14 @@ Erwartet: `success=True`, nach gut zwei Sekunden „freigegeben“. Erst den Not
 ## 4. Not-Halt einmal prüfen (Räder aufgebockt)
 
 1. Freigeben, das Steuerkreuz halten, bis die Räder drehen.
-2. Not-Halt drücken. Die Räder stehen sofort.
-3. **Das Steuerkreuz weiter halten und den Not-Halt lösen. Die Räder müssen stehen bleiben,** auch nach zehn Sekunden. Auf der Bedienseite steht „gesperrt“, unter „Ereignisse“ „Not-Halt-Schleife offen“.
+2. Not-Halt drücken. Die Räder stehen spätestens nach einer halben Sekunde.
+3. **Das Steuerkreuz weiter halten und den Not-Halt lösen. Sobald beide Lampen am Kasten dunkel sind, „Motoren ein“ und „Räder ein“ drücken. Die Räder müssen stehen bleiben,** auch nach zehn Sekunden. Auf der Bedienseite steht „gesperrt“, unter „Ereignisse“ „Not-Halt-Schleife offen“. Ohne die beiden grünen Taster haben die Motoren keinen Strom, und der Versuch sagt nichts aus.
 4. Neu freigeben, das Steuerkreuz noch immer halten. Die Räder stehen weiter.
 5. Loslassen und neu drücken: Jetzt drehen sie.
 
 Dreht bei 3 oder 4 ein Rad: Not-Halt, nicht weitermachen und melden.
+
+Danach dasselbe mit „Räder aus“ statt Not-Halt. Die Räder stehen, die Arme halten. Loslassen, warten, bis Lampe 2 dunkel ist, „Räder ein“ drücken, dann weiter wie ab 3.
 
 ## 5. Situationen nachstellen
 

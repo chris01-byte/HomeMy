@@ -31,7 +31,7 @@ Zurück in diesen Zustand kommt man jederzeit: die Zeile in der örtlichen Datei
 - Roboterrechner mit Ubuntu 24.04 und ROS 2 Jazzy, installiert nach der [offiziellen Anleitung](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html): beide Pakete daraus, `ros-dev-tools` und `ros-jazzy-desktop`.
 - Drei USB-Adapter: RS485 für den Antrieb, der Adapter des LiDAR, ein eigener RS485-Adapter für den IMU.
 - Der Roboter steht frei, mindestens 1,5 m Platz nach vorn.
-- Der Not-Halt-Schalter ist eingebaut und geprüft: Er nimmt den Motoren den Strom, auch wenn der Rechner läuft.
+- Der Not-Halt-Schalter ist eingebaut und geprüft: Er nimmt den Motoren den Strom, auch wenn der Rechner läuft. Plan dafür: [Verdrahtung für die Testzeit](../../hardware/power-management-unit/testzeit-ohne-pmu/README.md).
 - Die HomeMy-App ist auf dem iPhone (`docs/runbooks/install-app-on-iphone.md`).
 - Ein Karton, ein Maßband, zwei Böcke für die Räder.
 
@@ -290,7 +290,7 @@ Erwartet: Beide Motoren antworten, Motor 1 und Motor 2. Antwortet nur einer oder
 
    Erwartet: `1`. Steht dort `16`, wartet der Adapter bei jeder Antwort bis zu 16 ms. Er fährt auch so, meldet den Weg der Räder aber seltener; den Wert melden. Gibt es die Datei nicht, hat der Adapter keinen FTDI-Chip, und es ist nichts zu tun.
 7. Steuerkreuz halten und den Controller ausschalten, danach noch einmal halten und außer Reichweite gehen: Die Räder müssen jedes Mal nach etwa einer halben Sekunde stehen. Zeit notieren. Dauert es länger als eine Sekunde: nicht weitermachen. Dasselbe mit der App: ihr Steuerkreuz halten und am iPhone das WLAN ausschalten.
-8. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen sofort stehen. Dann, nur aufgebockt, **das Steuerkreuz gedrückt halten und den Schalter lösen: Die Räder müssen stehen bleiben**, bis das Steuerkreuz einmal losgelassen wurde. Im Start-Terminal steht „Die Motoren waren ohne Strom“. Der Treiber merkt das nur daran, dass die Motoren ohne Strom vergessen, was er in sie geschrieben hat. Das ist bisher eine Annahme (`contracts/hardware/drivebase-commissioning.md`). Drehen die Räder von selbst weiter: nicht weitermachen und das Ergebnis im Vertrag festhalten.
+8. Not-Halt-Schalter drücken, während die Räder drehen: Sie müssen spätestens nach einer halben Sekunde stehen. Dann, nur aufgebockt, **das Steuerkreuz gedrückt halten, den Schalter lösen und den Motoren wieder Strom geben: Die Räder müssen stehen bleiben**, bis das Steuerkreuz einmal losgelassen wurde. Mit der [Verdrahtung für die Testzeit](../../hardware/power-management-unit/testzeit-ohne-pmu/README.md) kommt der Strom nicht beim Lösen zurück: sobald beide Lampen dunkel sind, gleich „Motoren ein“ und „Räder ein“ drücken. Im Start-Terminal erscheint dabei eine **neue** Zeile „Die Motoren waren ohne Strom“; eine steht dort schon vom Start. Dasselbe noch einmal mit „Räder aus“ statt Not-Halt. Der Treiber merkt das nur daran, dass die Motoren ohne Strom vergessen, was er in sie geschrieben hat. Das ist bisher eine Annahme (`contracts/hardware/drivebase-commissioning.md`). Drehen die Räder von selbst weiter: nicht weitermachen und das Ergebnis im Vertrag festhalten.
 9. Nur aufgebockt: Steuerkreuz halten und in einem zweiten Terminal den Treiber abstürzen lassen:
 
    ```bash

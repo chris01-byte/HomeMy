@@ -106,6 +106,13 @@ class Caller:
         self.spin(found.done, seconds, **how)
         return found.result().status, found.result().result
 
+    def crash(self):
+        """The program is gone, but for its file. Call this before the next one starts: now and then the last state of the old one came after
+        that of the new one, and a test was red (GitHub, 2027-01-01)."""
+        self.executor.remove_node(self.node)
+        Node.destroy_node(self.node)
+        self.node.destroy_node = lambda: None
+
     def close(self):
         self.executor.shutdown()
         self.node.destroy_node()
@@ -207,13 +214,11 @@ def test_to_the_table_and_back_through_the_whole_protection(caller, monkeypatch,
     # The program crashes and is started again. It still knows the table. After a proper restart it looks what is ahead.
     if not crashes:
         c.file.unlink()
+    c.crash()
     again = caller()
     assert again.node.table == (pytest.approx(c.node.table) if crashes else None)
     again.spin(lambda: again.surfaces)
     assert again.surfaces[-1].pose.position.z == (pytest.approx(place.z) if crashes else 0.0)
-    c.executor.remove_node(c.node)
-    Node.destroy_node(c.node)                       # it is gone, but for its file; else the next tests would hear its last state
-    c.node.destroy_node = lambda: None
     status, result, speeds = drive(again, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
     assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
     assert -robot.x == pytest.approx(0.68, abs=0.03) and speeds[0] > -0.055 and not again.file.exists()
@@ -264,11 +269,9 @@ def test_to_a_round_table_and_back_through_the_whole_protection(caller, monkeypa
     assert math.cos(turned) * (place.x - robot.x) + math.sin(turned) * (place.y - robot.y) == pytest.approx(edge, abs=0.04)
     if not crashes:
         c.file.unlink()
+    c.crash()
     again = caller()
     assert (again.node.table is not None) == crashes
-    c.executor.remove_node(c.node)
-    Node.destroy_node(c.node)
-    c.node.destroy_node = lambda: None
     status, result, _ = drive(again, robot, monkeypatch, UndockRobot, 30, max_undocking_time=60.0)
     assert (status, result.success) == (GoalStatus.STATUS_SUCCEEDED, True), result.error_msg
     assert before()[0] == pytest.approx(0.68, abs=0.03) and not again.file.exists()
