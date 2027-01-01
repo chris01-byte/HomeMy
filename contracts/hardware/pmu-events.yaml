@@ -1,5 +1,5 @@
 # PMU-Ereigniskennungen. Teil des Vertrags contracts/hardware/pmu-can-interface.md.
-# Status: proposed, Stand 2026-12-23.
+# Status: proposed, Stand 2027-01-01.
 #
 # code: 16 bit, Gruppe im oberen Byte. Linux bildet daraus E-PWR-<code hex> (contracts/ros/system-lifecycle.md).
 # stufe: info | warnung | stopp (Antriebe gesperrt) | fehler (Antriebe gesperrt, Fehlerzustand) | abschalten
@@ -94,6 +94,9 @@ ereignisse:
   - {code: 0x0605, name: SOC_SET_FULL, bezeichnung: "Ladezustand auf „voll“ gesetzt", stufe: info, loeschen: auto, wert: "Schätzung davor, 0,1 % (65535 = unbekannt)", quelle: "FW-45, pmu-battery.md"}
   - {code: 0x0606, name: HALL_NO_SIGNAL, bezeichnung: "Ladestromsensor ohne Signal: Laden wäre nicht erkennbar", stufe: stopp, loeschen: auto, stopp: geplant, wert: "Sensorspannung, mV", quelle: FW-93}
   - {code: 0x0607, name: CHARGE_SENSOR_OFF, bezeichnung: "Ohne Ladestromsensor eingestellt: nur bei ausgeschaltetem Roboter laden", stufe: warnung, loeschen: auto, wert: "-", quelle: FW-93}
+  - {code: 0x0608, name: STATION_SUPPLY, bezeichnung: "Ladestation versorgt den Roboter", stufe: info, loeschen: auto, wert: "Akkustrom, mA", quelle: FW-95}
+  - {code: 0x0609, name: SOC_RAISED, bezeichnung: "Ladezustand nach dem Einschalten angehoben: im ausgeschalteten Zustand geladen", stufe: info, loeschen: auto, wert: "gezählter Stand davor, 0,1 %", quelle: FW-96}
+  - {code: 0x060A, name: CONVERTER_DIODE, bezeichnung: "Diode an J9 oder J10 defekt: Die Ladestation speist in die PMU zurück", stufe: fehler, loeschen: quittung, stopp: geplant, wert: "Systembus über dem Akku, mV", quelle: FW-97}
   # 0x07 Parameter
   - {code: 0x0701, name: PARAM_CHANGED, bezeichnung: "Einstellung geändert", stufe: info, loeschen: auto, wert: "Parameter-ID; Protokoll enthält alten und neuen Wert", quelle: "FW-01, Entscheidung 2026-12-18"}
   - {code: 0x0702, name: PARAM_SAVED, bezeichnung: "Einstellungen gespeichert", stufe: info, loeschen: auto, wert: "neue param_set_revision", quelle: FW-02}

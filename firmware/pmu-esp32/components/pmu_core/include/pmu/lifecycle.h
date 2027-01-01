@@ -38,7 +38,7 @@ typedef struct {
     bool cmd_poweroff_ready; /* POWEROFF_READY received since the previous update */
     bool motion_locked;
     bool update_running;
-    bool charging;
+    bool at_station;         /* charging or supplied by the charging station: no idle power-off */
     uint16_t shutdown_cause; /* nonzero: start the controlled shutdown with this event code as cause */
     uint16_t force_off;      /* nonzero: release the self-hold now, event code of the reason (FW-66) */
     const pmu_meas_t *meas;
@@ -60,6 +60,7 @@ typedef struct {
     bool start_check;        /* cold start, battery voltage not judged yet (set by the caller after pmu_lc_init) */
     uint8_t start_n;
     int32_t start_sum_mv;
+    int32_t start_rest_mv;   /* cold start: the battery voltage without load drop, PMU_MEAS_INVALID until it is judged */
     bool linux_seen;
     bool shutting_down;
     uint16_t shutdown_cause;  /* event code that started the shutdown */

@@ -84,7 +84,7 @@ Gesperrte Topologie (LOCKED): eine einzige Schmelzsicherung (60 A, im Akku), kei
 | J21 | Service-UART und Boot (1 GND, 2 RX, 3 TX, 4 BOOT, 5 EN) | Stiftleiste 5-polig |
 | J22 | Stopp-Schleife (offen = Antriebe aus): 1 Speisung, 2 Masse, 3 Rückleitung | Phoenix MC 1,5/3 mit Schraubflansch |
 | J23 | I²C, unbestückt | Stiftleiste 3-polig |
-| J24 | Ladestromsensor, leer bis zum Projekt Ladestation | JST GH 3-polig |
+| J24 | Ladestromsensor TMCS1108A2U, leer bis die Ladestation gebaut ist | JST GH 3-polig |
 
 ## 4. Schutzkonzept
 
@@ -161,7 +161,7 @@ Die Firmware-Grenzen sind über die Service-Seite jederzeit änderbar, auch im B
 - **Schwacher Akku:** Unter 33,5 V bricht die Firmware das Einschalten ab; unter 30,7–33,7 V schließt der Hauptschalter gar nicht erst.
 - **Antriebe:** Das Motion-Gate ist im Grundzustand aus. Es braucht eine geschlossene Stopp-Schleife an J22, einen bedienten Watchdog, ein gesetztes Freigabe-Latch (Reset-Flanke und Anforderung über IO11/IO12) und keinen Fehler. Räder und Lift bekommen erst danach Strom: Die Firmware schließt ihren Schalter als Letztes und prüft jedes Mal, dass er offen war und dass er öffnet. Kein automatischer Wiederanlauf nach Fehler oder Neustart (SW-003). Vor jeder Freigabe blinkt der Streifen 2 s gelb, solange sie gilt blinken seine Enden; nach 5 min Stillstand sperrt die Firmware selbst.
 - **Rechner fällt aus:** Räder und Lift verlieren nach 0,5 s den Strom. Stehen die Arme frei, behalten sie ihren und halten, bis der Rechner sie ablegt, höchstens 10 min; sonst geht alles aus. Das Halten ist **ausgeschaltet**, bis es am ganzen Roboter geprüft ist (Versuch 17.3, [Vertrag](../../../contracts/hardware/pmu-arms-hold.md)). Einzeln am Tisch haben beide Motortypen den Haltetest am 2026-12-31 bestanden.
-- **Laden:** Bis zum eigenen Projekt Ladestation nur am Akku bei ausgeschaltetem Roboter. Ein Sensor an J24 kann Laden erkennen und die Antriebe sperren (CTRL-006, E10); er ist nicht vorhanden und in der Firmware abgeschaltet.
+- **Laden:** Bis die Ladestation gebaut ist, nur am Akku bei ausgeschaltetem Roboter. In der Station bleibt er eingeschaltet: Ein eigenes Netzteil versorgt dort den Rechner über Dioden vor `J9` und `J10`, das Ladegerät lädt nur den Akku ([Vertrag](../../../contracts/hardware/charging-station.md)). Die Firmware sperrt die Antriebe, solange geladen wird oder die Station ihn versorgt (CTRL-006, FW-91, FW-95). Der Sensor an `J24` ist noch nicht vorhanden und in der Firmware abgeschaltet.
 
 ## 5. Firmware (ESP32-S3)
 
@@ -169,7 +169,7 @@ Ordner `firmware/pmu-esp32`. Stand: **am PC und mit nachgebildeter PMU getestet,
 
 | Teil | Inhalt |
 |---|---|
-| Kern `pmu_core` (C11, ohne ESP-IDF) | Parameter mit Grenzen und Regeln (91 Parameter, 14 Regeln), 88 Ereigniscodes, Messen und Überwachen, Lebenszyklus, Motion-Freigabe, Schalter für Räder und Lift, Ladeerkennung und Ladezustand, Fehleraufzeichnung und Trend, Update über CAN (ISO-TP, SHA-256) |
+| Kern `pmu_core` (C11, ohne ESP-IDF) | Parameter mit Grenzen und Regeln (94 Parameter, 18 Regeln), 91 Ereigniscodes, Messen und Überwachen, Lebenszyklus, Motion-Freigabe, Schalter für Räder und Lift, Ladeerkennung und Ladezustand, Fehleraufzeichnung und Trend, Update über CAN (ISO-TP, SHA-256) |
 | Plattform `main/` | Pins, ADC, INA228, CAN (TWAI), LED (RMT), Flash-Bereiche, Rücknahme eines fehlerhaften Updates durch den Bootloader |
 | Tests | 7 Testprogramme mit rund 2400 Prüfungen am PC (mit Sanitizern), dazu 300 zufällige Betriebsminuten mit Abstürzen und Schalterfehlern, nachgebildete PMU über UDP, Emulator-Prüfung (QEMU) für Speicher, Neustart und Absturz |
 | Verträge | `contracts/hardware/pmu-can-interface.md`, `pmu-parameters.yaml`, `pmu-events.yaml`, `pmu-recorder.md`, `pmu-battery.md`, `pmu-update.md`; die C-Tabellen werden daraus erzeugt |
@@ -225,7 +225,7 @@ Diese Punkte sind keine Versäumnisse, sondern Entscheidungen des Projektinhaber
 | E4c Stopp-Taster | einkanalig an J22 auf den Freigabespeicher; kein zweiter Abschaltweg, kein eigener Trennschalter | ein Einzelfehler kann ihn unwirksam machen; vor jeder Versuchsreihe erproben, der Akkustecker muss erreichbar sein |
 | E5 5-V-Eingang | kein Überspannungsschutz; galvanisch getrennter Wandler, Stecker teilweise kodiert | `J11` nimmt weiter jeden 42-V-Stecker auf; Verwechslung oder Wandlerfehler trifft die ganze Logik |
 | E6 Akkuanschluss | Kabel laut Projektinhaber durch seine Stecker verpolungssicher; J1 und J2 einmal montieren und messen | Verpolung an den Klemmen zerstört U1/U11 |
-| Ladeleitung und Abgänge | keine weiteren Sicherungen; Schutz beim Laden im Projekt Ladestation | bis dahin keine Ladeleitung am Roboter |
+| Ladeleitung und Abgänge | keine weiteren Sicherungen; der Schutz beim Laden gehört zur Ladestation | bis sie gebaut ist, keine Ladeleitung am Roboter |
 | E8 Schutzlack | keiner; 42-V-Stellen auf 0,5 mm aufgeweitet | Feuchte/Schmutz nur durch das Gehäuse geschützt |
 | A3-36 Q11-Messleitung | unverändert | 2,2–3,7 mV Masseversatz bei 50 A; bei pulsierendem Strom beobachten |
 | Basismaterial | Tg 130 (Press-fit-Qualifikation) | wenig Wärmereserve; Firmware-Temperaturstufen |

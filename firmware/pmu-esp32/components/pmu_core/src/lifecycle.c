@@ -12,6 +12,7 @@ void pmu_lc_init(pmu_lifecycle_t *lc, uint32_t now_ms)
 {
     memset(lc, 0, sizeof *lc);
     lc->start_ms = lc->bus_rise_ms = now_ms;
+    lc->start_rest_mv = PMU_MEAS_INVALID;
     lc->out.main_hold = true;            /* FW-10: take over the self-hold at once */
     lc->out.pmu_state = PMU_ST_WAIT_LINUX;
     lc->out.led_state = PMU_LC_BOOTING;
@@ -74,6 +75,11 @@ static void check_main_switch(pmu_lifecycle_t *lc, const pmu_meas_t *x, pmu_even
         return;
     }
     if (lc->off_decided || !x) return;
+    if (pmu_bus_fed_back(x)) {           /* the charging station holds the bus up (CONVERTER_DIODE): judge the switch afterwards */
+        lc->released_ms = lc->fall_ms = now;
+        lc->fall_mv = x->sys_mv;
+        return;
+    }
     uint32_t t = now - lc->released_ms;
     /* Within the start window the hardware itself still keeps the main switch closed. */
     bool window = lc->bus_high && (uint32_t)(now - lc->bus_rise_ms) < PMU_START_WINDOW_MS;
@@ -108,7 +114,7 @@ static bool start_refused(pmu_lifecycle_t *lc, const pmu_meas_t *x, const pmu_pa
         return false;
     }
     lc->start_check = false;
-    int32_t rest = lc->start_sum_mv / (int32_t)lc->start_n;
+    int32_t rest = lc->start_rest_mv = lc->start_sum_mv / (int32_t)lc->start_n;
     if (rest >= (int32_t)P(UV_SHUTDOWN_MV) + PMU_START_MARGIN_MV) return false;
     pmu_ev_log(e, PMU_EV_START_REFUSED, rest, now);
     return true;
@@ -121,7 +127,8 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
     bool opened = watch_main_switch(lc, in->meas, now);
     if (o->released) {
         check_main_switch(lc, in->meas, e, now);
-        if (pmu_ev_active(e, PMU_EV_MAIN_SWITCH_STUCK)) {        /* "disconnect the battery" */
+        if (pmu_ev_active(e, PMU_EV_MAIN_SWITCH_STUCK) ||        /* "disconnect the battery" */
+            pmu_ev_active(e, PMU_EV_CONVERTER_DIODE)) {
             o->pmu_state = PMU_ST_FAULT;
             o->led_state = PMU_LC_FAULT;
         }
@@ -142,9 +149,9 @@ void pmu_lc_update(pmu_lifecycle_t *lc, const pmu_lc_input_t *in, const pmu_para
     bool lost = lc->linux_seen && !in->hb_valid && !in->arms_held;
     pmu_ev_set(e, PMU_EV_HEARTBEAT_LOST, lost, 0, now);
 
-    /* Idle power-off: Linux ready but not operating, motion locked, for idle_poweroff_min (0 = never). Neither while
-     * charging nor during an update; the time starts again afterwards. */
-    bool idle = P(IDLE_POWEROFF_MIN) > 0 && in->hb_valid && in->motion_locked && !in->charging && !in->update_running &&
+    /* Idle power-off: Linux ready but not operating, motion locked, for idle_poweroff_min (0 = never). Neither at
+     * the charging station nor during an update; the time starts again afterwards. */
+    bool idle = P(IDLE_POWEROFF_MIN) > 0 && in->hb_valid && in->motion_locked && !in->at_station && !in->update_running &&
                 (in->linux_state == PMU_LC_READY || in->linux_state == PMU_LC_READY_LIMITED);
     if (!idle) lc->idle_tracking = false;
     else if (!lc->idle_tracking) { lc->idle_tracking = true; lc->idle_since_ms = now; }

@@ -100,8 +100,7 @@ static pmu_raw_t board_raw(uint32_t now)
                    .adc_motion_mv = bus_adc(fmin(B.bus_v, B.batt_v - sag)), .adc_drive_mv = bus_adc(fmin(B.drive_v, B.batt_v - sag)),
                    .adc_imon_mv = (int32_t)lround(17 + motion_a * 9.995),
                    .fast_trip = B.tripped ? PMU_FW_RAMP_CURRENT : PMU_FW_NONE, .fast_trip_mv = (int32_t)lround(17 + B.short_a * 9.995),
-                   /* Pololu 5240 with 47 kOhm in the signal line and R403 */
-                   .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround((1650 + 132 * B.charge_a) * 100 / 147),
+                   .adc_hall_mv = B.hall_off ? 0 : (int32_t)lround(330 + 100 * B.charge_a),          /* TMCS1108A2U */
                    .adc_th20_mv = B.ntc_open ? PMU_ADC_OVERRANGE : ntc_adc(B.temp_main, 3380), .adc_th21_mv = ntc_adc(B.temp_motion, 3380),
                    .adc_j15_mv = ntc_adc(B.temp_bank, 3977),
                    .inputs = PMU_IN_IDLE};

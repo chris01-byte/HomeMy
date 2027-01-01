@@ -278,6 +278,7 @@ def test_switching_on_with_an_empty_battery_is_refused(world):
 
 
 NO_CHARGE = "Laden oder Ladestromsensor ohne Signal"
+STATION = "Ladestation versorgt den Roboter"
 
 
 def test_warning_before_enable_and_button_held(world):
@@ -315,6 +316,13 @@ def test_charging_locks_and_releases(world):
     c.call("/api/sim", {"cmd": "charger 0"})                                      # station switches off
     s = c.wait(lambda s: NO_CHARGE not in s["status"]["inhibit"], timeout=8)
     assert s["status"]["motion_text"] == "gesperrt" and any(e["name"] == "CHARGING_END" for e in s["events"])
+    c.call("/api/sim", {"cmd": "load 0.015"})                                     # battery full: the station only supplies the computer
+    s = c.wait(lambda s: STATION in s["status"]["inhibit"], timeout=8)
+    assert s["status"]["request_codes"] == ["STATION_SUPPLY"] and any(e["name"] == "STATION_SUPPLY" for e in s["events"])
+    r = c.call("/api/command", {"command": "MOTION_ENABLE"})[1]
+    assert r["result_text"] == "abgelehnt" and r["reason_text"] == STATION
+    c.call("/api/sim", {"cmd": "load 3"})                                         # the robot leaves, the battery takes over
+    c.wait(lambda s: not s["status"]["inhibit"], timeout=8)
     c.call("/api/sim", {"cmd": "hall 0"})                                         # sensor cable pulled
     s = c.wait(lambda s: NO_CHARGE in s["status"]["inhibit"])
     assert any(e["name"] == "HALL_NO_SIGNAL" for e in s["events"])

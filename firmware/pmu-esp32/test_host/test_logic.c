@@ -469,16 +469,16 @@ static void test_lifecycle(void)
     lc_run(&lc, &in, &p, &e, &t, t + 200);
     CHECK(lc.out.shutdown_pending && pmu_ev_active(&e, PMU_EV_IDLE_POWEROFF));
 
-    /* Neither while charging nor during an update. */
+    /* Neither at the charging station nor during an update. */
     for (int k = 0; k < 2; k++) {
         t = 0;
         pmu_ev_init(&e, ram_log(&l), nt, &n);
         pmu_lc_init(&lc, 0);
-        in = (pmu_lc_input_t){.hb_valid = true, .linux_state = PMU_LC_READY, .motion_locked = true, .charging = k == 0,
+        in = (pmu_lc_input_t){.hb_valid = true, .linux_state = PMU_LC_READY, .motion_locked = true, .at_station = k == 0,
                               .update_running = k == 1};
         lc_run(&lc, &in, &p, &e, &t, 5 * 60000);
         CHECK(!lc.out.shutdown_pending);
-        in.charging = in.update_running = false;
+        in.at_station = in.update_running = false;
         lc_run(&lc, &in, &p, &e, &t, t + 2 * 60000 - 100);
         CHECK(!lc.out.shutdown_pending);
         lc_run(&lc, &in, &p, &e, &t, t + 200);

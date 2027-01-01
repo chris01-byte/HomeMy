@@ -814,3 +814,21 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 **Nicht gebaut:** der Vorschlag, den PMU-Dummy in der Testzeit mit der echten Spannung der Arme zu versorgen, nur damit HomeMY bei 33 V anhält. Sobald es eine Station gibt, braucht der Dummy diese Spannung für die Fahrt dorthin. Bis dahin hält in der Testzeit eine Person die Anzeige im Blick und hört bei 35 V auf.
 
 **Folgen für Platine und Firmware:** keine. Wünsche der Ladestation an die Platine sind vor der Bestellung zu klären.
+
+## Nachtrag 2027-01-01 (3): Ladestation mit eigenem Netzteil für den Rechner
+
+**Entscheidung des Projektinhabers:** Das Konzept der Ladestation ist angenommen ([Entscheidung](../../../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)). HomeMY bleibt beim Laden eingeschaltet. Ein eigenes Netzteil versorgt den Rechner über Dioden vor den Wandlern an `J9` und `J10`, das mitgelieferte Ladegerät lädt nur den Akku.
+
+**Folgen für die Platine:** keine. Gerechnet und an Schaltplan und Datenblättern geprüft, nicht gemessen.
+
+**Folgen für die Firmware** (gebaut am selben Tag, geprüft mit nachgebildeter Platine):
+- Grenzen für den Stromsensor TMCS1108A2U an `J24`,
+- Sperre der Antriebe, solange die Station den Rechner versorgt, auch ohne Ladestrom (FW-95),
+- Abgleich des Ladezustands nach dem Einschalten, weil im ausgeschalteten Zustand nichts gezählt wird (FW-96),
+- eigene Meldung für eine defekte Diode, damit Ausschalten in der Station nicht als defekter Hauptschalter gespeichert wird (FW-97).
+
+**Restrisiken:**
+- Legiert eine Diode durch, hält nur noch der Hauptschalter der PMU die 43 V vom Akku fern. Die Meldung kommt beim nächsten Laden; erst ein zweiter Fehler am Hauptschalter würde den Akku ungeregelt laden.
+- Die neue Sperre wirkt erst, wenn die Antriebe einmal gesperrt sind. Zwischen Andocken und dieser Sperre schützt nur die Robotersoftware.
+
+**Offen beim Projektinhaber** (die Ladestation legt es vor): Soll HomeMY unter 33,0 V eingeschaltet bleiben, solange ihn die Station versorgt? Bis dahin fährt er auch dort herunter.

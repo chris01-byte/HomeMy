@@ -1333,13 +1333,31 @@ def way_out(lane: Lane, obstacles: np.ndarray, limits: Limits, start: float = 0.
     return min(found)[1] if found else None
 
 
+def turns_off(lane: Lane, obstacles: np.ndarray, limits: Limits, start: float, depth: float, before: float) -> Optional[float]:
+    """Where on this lane, before a handle that begins so far behind the wall, the robot has the most room to turn on the spot. None: nowhere.
+
+    A coffee table stood 1.25 m behind a door. Past the handle, 1.05 m behind it, there was no room to turn any more, so the door counted as blocked,
+    and the robot stood in front of it until the mission gave up, although its route turned away from the leaf right behind the posts (7 of 1186
+    calculated drives, homes 37 and 70, 2027-01-01). Beside the leaf it cannot turn either, but where it has moved over as if to pass the
+    handle, 5 cm away from the leaf, it can (``not_reached`` looks only where it has not).
+    start: what lies before it is done. depth: of the posts.
+    """
+
+    places = np.arange(depth + limits.over_to, before, 0.05)
+    rooms = [clearance(lane.point(along)[None], obstacles) for along in places]
+    if not rooms or max(rooms) <= limits.turning_radius + limits.margin:
+        return None
+    after = float(places[int(np.argmax(rooms))])
+    return None if occupied(lane, obstacles, limits, start, after) else after
+
+
 NEAR = 2.0              # m from a door: there it is measured, and what the LiDAR sees counts, not the map
 
 
 def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(), keep: int = 0,
                following: Optional[Door] = None, standing: bool = True, out: Optional[dict] = None,
                last: Optional[float] = None, through: Optional[float] = None, robot=None, depth: Optional[float] = None,
-               last_line: Optional[Lane] = None, reach: float = 0.70, apart: float = 0.0) -> Optional[tuple]:
+               last_line: Optional[Lane] = None, reach: float = 0.70, apart: float = 0.0, before: Optional[float] = None) -> Optional[tuple]:
     """(path, end of the straight run, how far it goes on behind the door, the run), or None if it does not fit.
 
     keep: the points before this one stay. standing: there the robot is, else there the way out of the door before ends.
@@ -1348,6 +1366,7 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
     depth: of the posts of a door that the LiDAR has measured. Where the usual line leaves too little room there, or the
     robot is on a searched one already (last_line), the line with the most room is searched for (door_line.py): from the robot (x, y, yaw)
     on when it stands in front of the door or in it. reach: so far behind the wall a leaf stands beside the way. apart: see ``Lane``.
+    before: it does not go past the handle that begins so far behind the wall, but moves over as if it did, and turns off there (``turns_off``).
     """
 
     p = np.asarray(path, dtype=float).reshape(-1, 2)
@@ -1365,9 +1384,10 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
     obstacles = obstacles[np.hypot(obstacles[:, 0] - door.x, obstacles[:, 1] - door.y) < NEAR]
     begin = -0.30 if through is None else through - 0.14                        # the arms hang up to 0.14 m behind the axle
     lane = Lane.through(door, obstacles, limits, out, *(() if through is None else (begin - 0.02,)))
+    lane = lane if before is None or lane is None else replace(lane, leave=0.0, handle_behind=0.0)
     usual = lane.room(obstacles, limits, out, begin, depth, reach, apart) if lane is not None and depth is not None else -math.inf
-    before = last_line if last_line is not None and last_line.course is not None else None
-    searched, needs = before is not None, limits.roomy
+    searched_last = last_line if last_line is not None and last_line.course is not None else None
+    searched, needs = searched_last is not None, limits.roomy
     if last_line is not None and standing and robot is not None:
         # Not on it yet, from further away posts and leaf are noisy: the usual line stays although it seems to have a little less room, and it
         # will do again as soon as it has enough. After one noisy view from 0.9 m away the robot had kept to searched lines for 22
@@ -1387,7 +1407,8 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
             # In front of the wall only if the route leads there too, for another door may come first; a leaf may push it aside.
             leads = -joined - 0.10 < along <= 0.0 and len(route) > 0 and (float(route.max()) < 0.50 or abs(across) < 0.15)
             here = robot if (leads or 0.0 < along < limits.longest) and abs(across) < WIDEST - 0.01 else None
-        found = Lane.roomiest(door, obstacles, limits, out, depth, here, reach, apart, before, across)
+        found = Lane.roomiest(door, obstacles, limits, out, depth, here, reach, apart, searched_last, across)
+        found = found if before is None or found is None else replace(found, leave=0.0, handle_behind=0.0)
         return None if found is None or occupied(found, obstacles, limits, begin, max(reach - 0.10, found.leave)) else found
 
     def driven(lane: Optional[Lane]) -> Optional[tuple]:
@@ -1396,7 +1417,8 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
         around, further = (np.vstack([those, jut_points(door, out or {})]) for those in (obstacles, known))
         if lane is None or occupied(lane, around, limits, begin):
             return None
-        after = way_out(lane, around, limits, max(0.0, begin), turns)
+        after = (way_out(lane, around, limits, max(0.0, begin), turns) if before is None
+                 else turns_off(lane, around, limits, max(0.0, begin), depth or 0.10, before))
         head = approach(p, keep, middle, lane, further, limits, standing, last, through=True, heading=robot[2] if robot is not None else None)
         if after is None or head is None or head[1] > after - limits.step:
             return None
@@ -1405,7 +1427,12 @@ def straighten(path, door: Door, obstacles: np.ndarray, limits: Limits = Limits(
         tail = join(p[rest:max(middle, keep):-1], line[-1], door.yaw + math.pi, further, limits, False)            # the same, seen from the goal
         if tail is None:
             return None
-        return np.vstack([head, line, tail[1][::-1], p[rest + 1:]]), len(head) + len(line), after, lane, start
+        onward = np.vstack([line[-1:], tail[1][::-1], p[rest + 1:]])
+        if before is not None:                          # only if the way really turns off there, and does not go past the handle after all
+            handles, there = jut_points(door, {key: jut for key, jut in out.items() if key[0] > 0}), np.hypot(*(onward - (door.x, door.y)).T) < NEAR
+            if clearance(onward[there], handles) <= limits.turning_radius + limits.margin:
+                return None
+        return np.vstack([head, line, onward[1:]]), len(head) + len(line), after, lane, start
 
     if depth is None:
         return driven(lane)
@@ -4517,13 +4544,13 @@ class DoorPath:
             p.bent, short = p.beside(self.limits), frozenset()
             behind = p.behind_it(robot)
 
-            def line(out: dict, obstacles: np.ndarray) -> Optional[tuple]:
+            def line(out: dict, obstacles: np.ndarray, before: Optional[float] = None) -> Optional[tuple]:
                 return straighten(path, door, obstacles, self.limits, keep,
                                   following and (following.seen or following.door), standing, out, p.start,
                                   behind if behind > p.far() + self.limits.arms_behind else None, robot if len(robot) > 2 else None,
                                   p.far() if p.seen is not None else None,
                                   p.used if p.fitted else None, 0.70 if exact else p.reach(),
-                                  0.0 if exact and p.real else self.limits.margin - self.limits.side_tight)
+                                  0.0 if exact and p.real else self.limits.margin - self.limits.side_tight, before)
 
             made = None if why else line(p.bent, obstacles)
             if made is not None and not p.real and made[3].room(obstacles, self.limits, p.bent, behind - 0.14 if behind > -0.16 else -0.30, p.far(), p.reach()) < TIGHT:
@@ -4531,6 +4558,9 @@ class DoorPath:
             if made is None and not why and (short := not_reached(door, p.bent, obstacles, self.limits, p.far())):
                 made = line({key: jut for key, jut in p.bent.items() if key not in short},
                             np.vstack([obstacles, jut_points(door, {key: p.bent[key] for key in short})]))
+            if made is None and not why and exact and (rear := {key: jut.begin for key, jut in p.bent.items() if key[0] > 0}):
+                short = frozenset(rear)                 # otherwise it would wait in front of this door
+                made = line(p.bent, obstacles, min(rear.values()))
             if made is None and not why and exact:
                 if p.fitted and behind > p.after - 2 * self.limits.step:
                     p.passed, p.fitted = True, False    # not blocked but through: no straight run ends behind the robot
