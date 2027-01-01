@@ -333,7 +333,7 @@ Akku ab, dann die Messungen 6 bis 31 und den Diodentest aus Teil A wiederholen. 
 
 **Entladung:** unter 8 V nach höchstens 2,0 Sekunden, mit dem größten angenommenen Lift-Wandler. Dann sollten die Fahrmotoren ihren letzten Befehl vergessen haben. Ab welcher Spannung sie das tun, ist nicht gemessen; Prüfung E zeigt es.
 
-**Platz für später:** Zwischen den Klemmen 15 und 16 steckt eine Brücke. Dort passt ein Relais hinein, das Räder und Lift anhält, wenn der Rechner abstürzt.
+**Ohne Relais für den Rechnerabsturz** (Entscheidung des Projektinhabers, 2027-01-01): Stürzt der Rechner ab, hält eine Person die Räder mit „Räder aus“ an. Deshalb bleibt der Handtaster in der Hand, solange die Räder Strom haben. Zwischen den Klemmen 15 und 16 steckt eine Brücke; dort ließe sich ein solches Relais später einsetzen, ohne den Kasten umzubauen.
 
 **Rückfallweg:** Ohne den Kasten bleiben die Motoren von HomeMY ohne Strom, der Dummy läuft dann nur mit nachgebildeten Motoren. Mit der PMU fällt der Kasten weg; seine Schütze und Automaten werden nicht weiter gebraucht.
 

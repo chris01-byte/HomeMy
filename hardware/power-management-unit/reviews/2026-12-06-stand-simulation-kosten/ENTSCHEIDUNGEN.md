@@ -799,7 +799,7 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 **Plan:** `../../testzeit-ohne-pmu/README.md`. Zwei Schütze hintereinander (erst alle Motoren, dahinter Räder und Lift), je mit Vorladung und Hilfsrelais. Not-Halt am Kasten und in der Hand, „Räder aus“ in der Hand. Automaten statt Schmelzsicherungen. Gerechnet, nicht gebaut.
 
 **Was in dieser Zeit anders ist als mit der PMU:**
-- Stürzt der Rechner ab, hält niemand die Räder an. Eine Person drückt „Räder aus“. Zwischen den Klemmen 15 und 16 ist Platz für ein Relais, das das später übernimmt.
+- Stürzt der Rechner ab, hält niemand die Räder an. Eine Person drückt „Räder aus“. **Der Projektinhaber entscheidet am selben Tag: ohne Relais bauen,** das die Räder dann selbst anhielte. Die PMU- und die Fahr-Sitzung hatten es empfohlen. Der Platz dafür bleibt (Klemmen 15 und 16).
 - Der Bremswiderstand fehlt. Erlaubt bleiben höchstens 3 As Rückladung je Bremsvorgang (BAT-003); mit ganz vollem Akku deshalb keine schweren Lasten schnell absenken.
 - Die Arme hängen für den Not-Halt an einem einzigen Schütz. Verschweißt es, hilft nur der Hauptschalter. Die tägliche Probe findet das.
 
