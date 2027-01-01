@@ -231,7 +231,7 @@ software_supervision:
     # Owner decision 2026-12-27, board A5: wheels and lift (J7, J8) have a switch of their own behind the motion switch.
     computer_silent_wheels_and_lift: power_off
     computer_silent_arms: keep_power_if_reported_free
-    arms_hold_as_delivered: false               # until RS00 and RS02 have held without the computer (bench guide part 2, 17.1)
+    arms_hold_as_delivered: false               # RS00 and RS02 held on a table (17.1, 2026-12-31); on only after the trial at the whole robot (17.3)
     arms_hold_max_min: 10
     branch_overcurrent_a: 15                    # calculated window 14.6 to 16.3 A after 10 to 23 ms, off until it is requested anew
     branch_switch_proved_open_before_every_enable: true

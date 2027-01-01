@@ -25,7 +25,7 @@ Time limit for a shutdown 100 s instead of 90 s. The flashing of the held button
 
 **Step 2, only after these have been shown on real parts:**
 
-1. The arm motors hold their position without computer and bus (`tools/haltetest` in the arm repository). Partly shown on 2026-12-25 by the owner: one RS02 (J1 to J4) on a table, 1 Nm at most, stood 0.02° off after 70 s with the USB cable pulled. Open: the RS00 (J5, J6), whether a motor keeps to its torque limit, and longer and repeated runs (bench guide, section 17).
+1. The arm motors hold their position without computer and bus (`tools/haltetest` in the arm repository). **Shown on a table on 2026-12-31** by the owner: one RS02 (J1 to J4) and one RS00 (J5, J6), each alone and with 1 Nm at most, held with the program silent, for 10 min with the USB cable pulled and through ten interruptions, at most 0.13° off, and kept to their torque limit (at most 3 % above it by their own reading, [numbers](../../contracts/hardware/pmu-arms-hold.md#evidence)). Open: load, warm motors, several motors on one bus (bench guide, 17.3).
 2. Wheels and lift stop by themselves when their program, their bus or the computer dies. **With speed commands they do not, with short position steps they do, but those were not selected (below).** Measured by the owner on 2026-12-26 with a real ESS23-RS on a table, without gearbox and load (`tools/radmotortest`):
 
    | Motor | Speed commands, then no signal | A new target every 0.1 s, 0.3 s ahead, then no signal |
@@ -65,7 +65,7 @@ Not selected: leaving the power on for a silent computer right away, because of 
 
   Measured again by the PMU session, 26 of 26 runs as wanted: 6 for each row; also 4 with the USB port gone (power off after 0.2 to 0.5 s) and 4 with the guard dead as well (after 1.6 to 1.9 s). Test: `test_the_drive_program_is_gone_while_the_wheels_turn` in `src/homemy_boot_manager/test/test_chain.py`. If the whole computer dies, no guard helps: that stays with step 2.
 - After step 2 they still drop at an emergency stop, a short circuit, dangerous voltage, a defect of a power switch, and when the PMU itself fails: its restart clears the enable in hardware, which only a new board could change.
-- Nothing has run on hardware.
+- On hardware only single motors have run, each alone on a table. Passing that test switches nothing on: the other points of the [contract](../../contracts/hardware/pmu-arms-hold.md#before-it-is-switched-on-at-the-robot) come first.
 - Rollback: `stopp: sofort` for the event in `contracts/hardware/pmu-events.yaml`, or `arms_park_max_ms` back to 10 s.
 
 Details: `contracts/hardware/pmu-behavior.md`, section "Planned stop".

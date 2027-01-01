@@ -776,3 +776,19 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 - Das Kabel zum Rechner hat dieselbe Lage und führt im Betrieb bis 11 A. Dort steht jetzt 2 × 4 mm² Silikonleitung statt 2,5 mm²: im Kurzschluss rechnerisch 100 bis 130 °C, erlaubt sind 180 °C.
 
 **Rückfallweg:** `R40` wieder 5,36 kΩ, oder Commit `88e0525`.
+
+## Nachtrag 2026-12-31 (3): Haltetest der Armmotoren bestanden, das Halten bleibt noch aus
+
+**Ergebnis** (Versuch 17.1, vom Projektinhaber durchgeführt): Ein RS00 und ein RS02, einzeln am Tisch und ohne Last, hielten ihre Stellung 60 s bei schweigendem Programm, 10 min ohne USB-Kabel und bei je zehn Aussetzern, höchstens 0,13° daneben. Bericht: `../../../../docs/archive/2026-12-31-haltetest-rs00-rs02.txt`.
+
+**Was daraus folgt:** Die Motoren können, was das Halten ohne Rechner braucht. `arms_hold_max_min` bleibt trotzdem auf 0. Der Nachtrag vom 2026-12-27 nannte nur den Haltetest als Bedingung; der Vertrag `../../../../contracts/hardware/pmu-arms-hold.md` nennt sechs, und offen sind noch:
+- ein Gelenk, das mitten in der Bewegung kein Signal mehr bekommt,
+- das Ablegen der Arme nach einem Neustart des Rechners (das Programm dafür fehlt),
+- die Freimeldung des zweiten Arms,
+- Räder und Lift verlieren ihre Spannung so schnell wie gerechnet,
+- der beaufsichtigte Versuch am ganzen Roboter mit Last und warmen Motoren (17.3).
+
+**Nebenbefund:** Ohne Strom bremst der RS02 (J1 bis J4) von Hand nicht spürbar. Bei Not-Halt oder Ausfall der PMU fallen gehobene Arme also ungebremst, wie bisher angenommen.
+
+**Folgen für Platine und Firmware:** keine.
+
