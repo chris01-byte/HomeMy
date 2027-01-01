@@ -9,6 +9,9 @@ on:
       options:
         description: More for wegprobe.py, for example --schuhe 3
         default: ''
+      chance:
+        description: A whole number. The same one on two branches gives the same drives, to compare them
+        default: ''
   push:
     paths:
       - 'tools/fahrsimulation/anlass_viele/**'
@@ -46,11 +49,14 @@ jobs:
       - name: Drive through 20 homes, three ways each, with hanging arms and with something in both hands
         env:
           OPTIONS: ${{ inputs.options || '' }}
+          # Every run drives other ways with other noise. With the same numbers each time all runs were one sample: "none of 507 got stuck" had
+          # been the same 256 drives twice, and with other numbers 5 of 236 did, with the same software (2027-01-01).
+          CHANCE: ${{ inputs.chance || github.run_number }}
         run: |
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
-          # Only a report for now: it says where the robot does not arrive. With --streng it fails then.
-          python3 tools/fahrsimulation/viele.py --saat ${{ matrix.first }} --anzahl 20 --je 3 --optionen "$OPTIONS" --ergebnis ergebnis.json
+          # --streng: it fails if the robot touches anything, or if fewer than nine of ten drives arrive.
+          python3 tools/fahrsimulation/viele.py --saat ${{ matrix.first }} --anzahl 20 --je 3 --zufall "$CHANCE" --optionen "$OPTIONS" --streng --ergebnis ergebnis.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

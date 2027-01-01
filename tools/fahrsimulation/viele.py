@@ -26,11 +26,11 @@ HIER = Path(__file__).resolve().parent
 ARTEN = {"hängend": [], "tragend": ["--tragen"]}
 
 
-def eine(ordner, saat, platz, art, je, optionen):
-    """Die Fahrten einer Art in einer Wohnung; platz (0 bis 3) hält gleichzeitige Rechnungen auseinander."""
+def eine(ordner, saat, platz, art, je, optionen, zufall=0):
+    """Die Fahrten einer Art in einer Wohnung; platz (0 bis 3) hält gleichzeitige Rechnungen auseinander. zufall: eine andere Zahl, andere Fahrten."""
     beginn = time.time()
     lauf = subprocess.run([sys.executable, str(HIER / "wegprobe.py"), str(ordner / f"erfunden_{saat}.json"), "--teil", str(platz), "--fahrten", str(je),
-                           "--saat", str(saat), "--sekunden", "240", *ARTEN[art], *optionen], capture_output=True, text=True,
+                           "--saat", str(saat + 1000 * zufall), "--sekunden", "240", *ARTEN[art], *optionen], capture_output=True, text=True,
                           env=dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1"))
     fahrten = [dict(json.loads(z[1:]), saat=saat, art=art) for z in lauf.stdout.splitlines() if z.startswith("#")]
     if lauf.returncode or not fahrten:
@@ -55,6 +55,8 @@ def main():
     lesen.add_argument("--kerne", type=int, default=4)
     lesen.add_argument("--arten", default=",".join(ARTEN))
     lesen.add_argument("--optionen", default="", help='für wegprobe.py, zum Beispiel "--schuhe 3"')
+    lesen.add_argument("--zufall", type=int, default=0, help="dieselben Wohnungen, aber andere Wege, andere Messfehler: Mit derselben Zahl rechnet GitHub immer "
+                       "dieselben Fahrten, und viele Läufe waren eine einzige Stichprobe (1.1.2027)")
     lesen.add_argument("--ergebnis", help="alle Fahrten als JSON hierhin")
     lesen.add_argument("--streng", action="store_true", help="Fehler melden, wenn er etwas berührt oder weniger als neun von zehn Fahrten ankommen")
     wahl = lesen.parse_args()
@@ -69,7 +71,7 @@ def main():
         def strang(platz):
             for saat in range(wahl.saat + platz, wahl.saat + wahl.anzahl, wahl.kerne):
                 for art in wahl.arten.split(","):
-                    angaben = ordner, saat, platz, art, wahl.je, shlex.split(wahl.optionen)
+                    angaben = ordner, saat, platz, art, wahl.je, shlex.split(wahl.optionen), wahl.zufall
                     fahrten = eine(*angaben) or eine(*angaben)
                     alle.extend(fahrten)
                     if not fahrten:
@@ -82,7 +84,7 @@ def main():
     if wahl.ergebnis:
         Path(wahl.ergebnis).write_text(json.dumps(alle, ensure_ascii=False), encoding="utf-8")
     schlecht = []
-    print(f"{wahl.anzahl} erfundene Wohnungen, Saat {wahl.saat} bis {wahl.saat + wahl.anzahl - 1}")
+    print(f"{wahl.anzahl} erfundene Wohnungen, Saat {wahl.saat} bis {wahl.saat + wahl.anzahl - 1}, Zufall {wahl.zufall}")
     for art in wahl.arten.split(","):
         meine = [f for f in alle if f["art"] == art]
         if not meine or any(f["abstand"] <= 0.05 for f in meine) or sum(f["an"] for f in meine) < 0.9 * len(meine):

@@ -1617,6 +1617,7 @@ class Passage:
     door: Door                          # of the saved map
     seen: Optional[Door] = None         # as the LiDAR measured it
     left_out: int = 0                   # views since then, because the robot was turning
+    doubted: list = field(default_factory=list)     # widths that the last views showed in a row and that did not count, for they say otherwise than all before
     entered: bool = False               # the robot has been in it
     passed: bool = False
     fresh: bool = False                 # measured in the last look
@@ -2861,8 +2862,8 @@ class DoorPath:
                         if along < 0.20 or p.from_within and before is None and p.narrow(self.limits) else None)
                 if seen is not None and before is None and p.from_within:
                     seen = self._begun_within(p, seen, along, scan)
-            if seen is None or before is not None and seen.width > before.width + 0.02:
-                continue                                # a hidden edge makes the opening look wider, never narrower (3000 views)
+            if seen is None or before is not None and not self._believes(p, seen.width, before.width, along, across):
+                continue
             if before is not None:
                 turn = math.atan2(math.sin(seen.yaw - before.yaw), math.cos(seen.yaw - before.yaw))
                 deep, aside = map(float, before.local([(seen.x, seen.y)])[0])
@@ -2879,8 +2880,8 @@ class DoorPath:
                 x, y = seen.x - deep * math.cos(seen.yaw), seen.y - deep * math.sin(seen.yaw)
                 # Noise is averaged. More than 1 cm to the side is no noise: the robot slipped on a threshold, or the
                 # position was corrected. Then the new line counts at once (Amadeus, 2026-12-23), as it does when the
-                # opening is narrower now: until then an edge was hidden. The same for the direction.
-                new = 1.0 if further or abs(aside) > 0.01 or abs(turn) > math.radians(1.5) or seen.width < before.width - 0.02 else 0.5
+                # opening is narrower now: until then an edge was hidden (``_believes``). The same for the direction.
+                new = 1.0 if further or abs(aside) > 0.01 or abs(turn) > math.radians(1.5) or abs(seen.width - before.width) > 0.02 else 0.5
                 seen = replace(seen, x=before.x + new * (x - before.x), y=before.y + new * (y - before.y), yaw=before.yaw + new * turn,
                                width=before.width + new * (seen.width - before.width))
             p.seen, p.left_out, p.fresh = seen, 0, True
@@ -2897,6 +2898,22 @@ class DoorPath:
                     p.picture[key] = 0.7 * p.picture.get(key, value) + 0.3 * value
                 if along < -0.35 and (deep := depth_of_the_frame(seen, scan)) is not None:
                     p.frame = deep if p.frame is None else 0.7 * p.frame + 0.3 * deep
+
+    def _believes(self, p: Passage, now: float, before: float, along: float, across: float) -> bool:
+        """Does this view of a door count, which shows it so wide? before: as wide as it was so far.
+
+        A hidden edge makes the opening look wider, and hardly ever narrower (3000 views). But once, seen from 1 m beside it, a door of 69 cm was 62 wide.
+        That counted at once, and everything wider after it did not: for the rest of the drive the door was too narrow (3 of 250 calculated drives to such
+        doors, 2027-01-01). So one view alone makes no door more than 2 cm narrower, the next one has to say the same. And one that seems too narrow for the
+        robot is wider after all if three views in a row say so, seen from in front of it."""
+
+        near, told = along > -0.35, [*(p.doubted[-2:] if p.doubted and abs(p.doubted[-1] - now) < 0.02 else []), now]
+        if now > before + 0.02:
+            counts = before < self.limits.narrowest and not near and abs(across) < -0.4 * along and len(told) >= 3
+        else:
+            counts = near or now >= before - 0.02 or len(told) >= 2
+        p.doubted = [] if counts else told
+        return counts
 
     def _begun_within(self, p: Passage, seen: Door, along: float, scan: np.ndarray) -> Door:
         """The door as it begins at its front, seen for the first time when the robot was in it already: this program has just started anew.

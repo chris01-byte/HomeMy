@@ -216,6 +216,43 @@ def test_a_hidden_edge_does_not_widen_a_door_that_was_seen_whole():
     assert doors.passages[0].seen == whole
 
 
+@pytest.mark.parametrize("x, at_once", [(1.0, False), (WALL_X - 0.25, True)])
+def test_one_view_alone_makes_a_door_no_narrower_unless_the_robot_is_right_in_front_of_it(x, at_once):
+    """From 1 m beside it a door of 69 cm was 62 wide for one single view. Everything wider after that did not count, as if an edge were hidden, so the door
+    was too narrow for the rest of the drive (calculated drive, home 92, 2027-01-01)."""
+
+    scan, narrower = scan_of(WALL_X, 1.0, width=NARROW, noise=0.002), scan_of(WALL_X, 1.0, width=0.62, noise=0.002)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(resample([(0.0, 1.0), (WALL_X, 1.0), (3.6, 1.0)], 0.05))
+    for _ in range(3):
+        doors.look((x, 1.0), scan)
+    [p] = doors.passages
+    wide = p.seen.width
+    doors.look((x, 1.0), narrower)
+    assert bool(p.seen.width < 0.635) == at_once
+    if not at_once:
+        doors.look((x, 1.0), scan)                                      # and that was all
+        assert p.seen.width == pytest.approx(wide, abs=0.008) and not p.doubted
+        for _ in range(2):
+            doors.look((x, 1.0), narrower)                              # twice in a row: then something did hide an edge before
+        assert p.seen.width < 0.635
+
+
+def test_a_door_that_seemed_too_narrow_from_beside_it_counts_as_it_is_seen_from_in_front():
+    scan, narrower = scan_of(WALL_X, 1.0, width=NARROW, noise=0.002), scan_of(WALL_X, 1.0, width=0.62, noise=0.002)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(resample([(0.0, 1.0), (WALL_X, 1.0), (3.6, 1.0)], 0.05))
+    doors.look((1.0, 1.9), narrower)                                    # the first view of all
+    [p] = doors.passages
+    assert p.seen.width < 0.635
+    for _ in range(5):
+        doors.look((1.0, 1.8), scan)                                    # still from beside it: perhaps an edge is hidden now
+    assert p.seen.width < 0.635
+    for _ in range(3):
+        doors.look((1.2, 1.1), scan)
+    assert p.seen.width == pytest.approx(NARROW, abs=0.012)
+
+
 def test_a_new_plan_through_the_same_door_keeps_the_measurement():
     doors, scan = DoorPath(wall(WALL_X, 1.0), HALF_CELL), scan_of(WALL_X, 1.0)
     doors.set_path(slanted())
