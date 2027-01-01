@@ -404,6 +404,7 @@ controller_and_io:
     charge_detection: analogue_hall_current_sensor_on_the_charge_lead
     sensor_interface: three_pin_3v3_signal_ground
     motion_while_charging: inhibited_by_firmware
+    motion_while_supplied_by_the_station: inhibited_by_firmware   # FW-95, charging station concept accepted by the owner 2027-01-01
     after_charging: inhibit_removed_motion_needs_a_new_request
     sensor_signal_out_of_range: report_fault_and_inhibit_motion
     thresholds_and_times: firmware_parameters

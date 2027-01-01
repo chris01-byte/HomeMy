@@ -116,6 +116,9 @@ Ab Revision A3. Grundlage: Entscheidung E10 (Ladestation mit Kontakten, Hall-Str
 | FW-92 | Liegt der Ladestrom länger als die Freigabezeit unter der Ladeschwelle, endet „Laden" und die Sperre fällt weg. Das Ende des Ladens gibt Motion nicht selbst frei: Losfahren setzt wie sonst eine Anforderung der Ablaufsteuerung voraus. | E10, SW-003 |
 | FW-93 | Liegt das Sensorsignal unter dem gültigen Bereich (Leitungsbruch, fehlende Versorgung), ist Laden nicht mehr erkennbar: Die Firmware legt die Arme ab, sperrt Motion geordnet (FW-64) und nimmt keine neue Freigabe an. Über dem Bereich kann Fremdspannung am Sensorkabel anliegen: Fehler, ebenfalls geordnet sperren; 47 kΩ schützen den Eingang. Rückfallweg ohne Sensor: `charge_sensor_present` = 0; geladen wird dann nur bei ausgeschaltetem Roboter (R304 siehe E2f, sonst `pmu-battery.md`). Der Nullpunkt wird kalibriert, wenn sicher nicht geladen wird. | E10 |
 | FW-94 | Der Ladestrom wird für die Ladezustandsschätzung mitgezählt, weil der INA228 ihn nicht sieht, und mit Zeitstempel protokolliert. | E10, MON-001 |
+| FW-95 | Solange die Ladestation den Rechner versorgt, bleibt Motion gesperrt, auch ohne Ladestrom: Die Kontakte stehen dann unter Spannung. Erkennung: gültiges Lebenszeichen und unter 0,1 A aus dem Akku für 3 s; Ende nach der Freigabezeit über 0,3 A. Ein freigegebener Antrieb stoppt geordnet (FW-64), „Abschalten bei Nichtgebrauch“ ruht. Nur mit eingestelltem Ladestromsensor. | Ladestation, 2027-01-01 |
+| FW-96 | Nach dem Einschalten vergleicht die Firmware den gezählten Ladezustand einmal mit der Ruhespannung und hebt ihn an, wenn der Akku deutlich voller ist (mehr als 10 Punkte). Sie senkt ihn nie. Grund: Im ausgeschalteten Zustand wird nicht gezählt. | Ladestation, 2027-01-01 |
+| FW-97 | Liegt der Systembus bei gesperrten Antrieben 5 s lang mehr als 1,0 V über dem Akku, speist die Ladestation über eine defekte Diode an `J9` oder `J10` zurück: Fehler melden. Die Prüfung des Hauptschalters (FW-87) wartet so lange. | Ladestation, 2027-01-01 |
 
 ### Kommunikation und Service
 
@@ -157,6 +160,7 @@ Alle Parameter mit Startwert, Grenzen und Quelle stehen jetzt in `contracts/hard
 
 | Datum | Änderung |
 |---|---|
+| 2027-01-01 | FW-95 bis FW-97 für die Ladestation; Ladestromsensor TMCS1108A2U ohne Widerstand in der Signalleitung. |
 | 2026-12-27 | Platine A5: FW-23 neu, FW-22 ohne die Fahrsperre: Räder und Lift verlieren immer ihren Strom, freie Arme behalten ihren; ausgeschaltet. |
 | 2026-12-27 | FW-22: Arme halten ohne Rechner, solange Räder und Lift gesperrt sind; ausgeschaltet. Der Hauptschalter öffnet nach „Linux fährt aus“ erst, wenn Motion gesperrt ist. |
 | 2026-12-25 | Arme zuerst ablegen, wo die Zeit reicht: FW-50, FW-52, FW-93 und der zu warme Hauptschalter stoppen geordnet; Höchstzeit 20 s (FW-64), Frist für das Herunterfahren 100 s (FW-12). FW-15: Das Blitzen endet nach 5 s, dann loslassen. |
