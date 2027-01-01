@@ -1704,6 +1704,21 @@ class Passage:
             abs(now[key].tip - self.bent[key].tip) > 0.01 and (key[0] < 0 or along > -0.35) for key in now)
 
 
+def is_one_door(a: Passage, b: Passage) -> bool:
+    """On the map, or where both were measured. An old measurement may have moved on by now (``DoorPath._is_the_last_word``)."""
+
+    return not apart(a.door, b.door) or a.seen is not None and b.seen is not None and not apart(a.seen, b.seen)
+
+
+def as_it_goes_there(out: dict, then: Door, now: Door, thick: float) -> dict:
+    """The juts seen on the way through a door then, for the way through it now. On the way back everything is on the other side, and it is measured
+    from the other face of the wall. thick: of that, m."""
+
+    back = math.cos(then.yaw - now.yaw) <= 0.0
+    return {(-where, -side) if back else (where, side): Jut(jut.tip, jut.begin - back * where * thick, jut.end - back * where * thick, jut.views)
+            for (where, side), jut in out.items()}
+
+
 @dataclass(frozen=True)
 class Spot:
     """Where the robot is at a door, as the LiDAR measures it, or ``on_the_floor``."""
@@ -2587,7 +2602,7 @@ class DoorPath:
         known, self.planned, self.path, self.last, self.passages = self.passages, path, path, None, []
         for k in known:
             if k.seen is not None:
-                self.behind = [b for b in self.behind if apart(b.seen, k.seen)][-20:] + [k]
+                self.behind = [b for b in self.behind if not is_one_door(b, k)][-20:] + [k]
             if k.seen is not None and (out := k.beside(self.limits)):
                 self.handles = [h for h in self.handles if math.hypot(h[0].x - k.door.x, h[0].y - k.door.y) > 0.3][-20:]
                 self.handles.append((k.door, out, k.far()))
@@ -2613,7 +2628,7 @@ class DoorPath:
                                          real=self.is_a_door(door),
                                          **({} if same.passed else dict(looked=same.looked, careful=same.careful, stuck=same.stuck, tried=same.tried,
                                                                           detour=same.detour))))
-        self.behind = [b for b in self.behind if apart(b.seen, *(p.seen for p in self.passages if p.seen is not None))]
+        self.behind = [b for b in self.behind if not any(p.seen is not None and is_one_door(b, p) for p in self.passages)]
 
     def _from_in_front(self, path: np.ndarray, robot, scan: np.ndarray, known: List[Door]) -> np.ndarray:
         """The path from in front of the narrow door in which the robot stands, if that is not one of the measured ones: this program has
@@ -2709,18 +2724,26 @@ class DoorPath:
         return crossing(resample(path, self.limits.step)[::-1], door) is not None
 
     def _remembered(self, door: Door) -> dict:
-        """The handles seen at this door earlier. They count at once.
-
-        On the way back everything is on the other side, and it is measured from the other face of the wall.
-        """
+        """The handles seen at this door earlier. They count at once."""
 
         for d, out, thick in self.handles:
             if math.hypot(d.x - door.x, d.y - door.y) < 0.3:
-                same = math.cos(d.yaw - door.yaw) > 0.0
-                return {(where, side) if same else (-where, -side):
-                        Jut(jut.tip, jut.begin - (not same) * where * thick, jut.end - (not same) * where * thick, self.limits.sure)
-                        for (where, side), jut in out.items()}
+                return {key: replace(jut, views=self.limits.sure) for key, jut in as_it_goes_there(out, d, door, thick).items()}
         return {}
+
+    def _is_the_last_word(self, p: Passage) -> None:
+        """This door has just been measured: what an earlier way has measured of it, mostly from its other side, counts no longer.
+
+        Nobody looks at that any more, but with every correction of the position it moves on along with the robot (``put_right``). When the robot had
+        come back out of a bathroom and turned, it was 12 cm beside the door and 6 degrees askew. By that one its casters were still on the threshold
+        46 cm behind it. So it turned square to it there, towards the handle, went back, and tried again, 13 times, until the order failed (long
+        drive "tueren_probe_3", GitHub, 2027-01-01). Only what was seen on a leaf that stands wide open stays: where it turns beside that, the L2 does
+        not show it any more.
+        """
+
+        for b in [b for b in self.behind if is_one_door(b, p)]:
+            p.wide = {**as_it_goes_there(b.wide, b.door, p.door, b.far()), **p.wide}
+        self.behind = [b for b in self.behind if not is_one_door(b, p)]
 
     def put_right(self, said, says) -> bool:
         """The localization puts the robot at says on the map, no longer at said (x, y, yaw). Did what it has measured go along?
@@ -2822,6 +2845,7 @@ class DoorPath:
                 seen = replace(seen, x=before.x + new * (x - before.x), y=before.y + new * (y - before.y), yaw=before.yaw + new * turn,
                                width=before.width + new * (seen.width - before.width))
             p.seen, p.left_out, p.fresh = seen, 0, True
+            self._is_the_last_word(p)
             if along < -0.20:
                 p.scene = None                          # from here on it sees the front of the wall again
             elif 0.0 < along < self.limits.over_from and not further:

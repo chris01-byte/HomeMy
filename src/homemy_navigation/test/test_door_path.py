@@ -2814,6 +2814,57 @@ def test_too_late_to_move_over_it_goes_back_at_once():
     assert len(doors.result((x, y, 0.0), scan)) > 10 and not doors.waiting and not doors.too_late
 
 
+def out_and_in_again(slips):
+    """(doors, scan): out through the door of ``through_the_door``, and with a new order back in. In front of it the wheels slip so often a little, and the
+    localization puts that right: each time what has been measured goes along with the robot."""
+
+    from_within, handle = with_a_leaf(0.68, 1, seen_from=1.0)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.feels = True
+    doors.set_path(STRAIGHT[::-1])
+    for x in (3.1, 3.0, 2.9):
+        doors.look((x, 1.0, math.pi), from_within)
+        doors.look_beside((x, 1.0, math.pi), handle)
+        doors.result((x, 1.0, math.pi), from_within)
+    scan, _ = with_a_leaf(0.68, 1)
+    doors.set_path(STRAIGHT)
+    for x in (0.70, 0.80, 0.90):
+        for _ in range(slips):
+            doors.put_right((x - 0.02, 1.0, -0.02), (x, 1.0, 0.0))
+        doors.look((x, 1.0, 0.0), scan)
+        doors.look_beside((x, 1.0, 0.0), handle)
+        doors.result((x, 1.0, 0.0), scan)
+    return doors, scan
+
+
+def test_of_a_door_only_the_last_measurement_counts():
+    """It had come out of the bathroom and drove in again. What it had measured on its way out was still there. Nobody looked at that any more, but with
+    every correction of the position it moved on, 12 cm and 5 degrees while the robot turned (long drive "tueren_probe_3", GitHub, 2027-01-01)."""
+
+    for slips in (0, 2):
+        doors, _ = out_and_in_again(slips)
+        [p] = doors.passages
+        assert p.seen is not None and doors.behind == []
+        assert list(p.beside(doors.limits)) == [(1, 1)]                     # the handle it knows from both sides
+
+
+@pytest.mark.parametrize("slips", [0, 2])
+def test_round_the_handle_it_does_not_turn_square_to_a_threshold_that_is_behind_it(slips):
+    """By the door as it had been measured on the way out, the casters were still on the threshold 46 cm behind it. So the robot turned square to that
+    door, which was 6 degrees askew by now, towards the handle. 13 times it got to there and went back, until the order failed."""
+
+    doors, scan = out_and_in_again(slips)
+    [p] = doors.passages
+    doors.feel((2.0, 1.0, 0.0), [(p.seen.x, 1.0 + side, 0.0) for side in (0.2, -0.2)])
+    for along, across, askew in ((0.24, 0.0, 0.0), (0.34, 0.0, 0.0), (0.40, -0.010, -6.0), (0.46, -0.025, -8.0)):
+        robot = (*map(float, p.seen.world(along, across)), p.seen.yaw + math.radians(askew))
+        doors.look(robot, scan)
+        path = doors.result(robot, scan)
+        assert doors.over is (along < 0.30), along
+        ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
+        assert along < 0.30 or looks_along(ahead, robot, 0.20) < -5.0, along               # further to the right, away from the leaf
+
+
 def beside_the_handle(p):
     """Where the L2 held it twice: half round the handle of the leaf to its left, 2.6 cm beside the middle and 17 degrees askew."""
 
