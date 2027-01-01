@@ -804,3 +804,13 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 - Die Arme hängen für den Not-Halt an einem einzigen Schütz. Verschweißt es, hilft nur der Hauptschalter. Die tägliche Probe findet das.
 
 **Folgen für Platine und Firmware:** keine.
+
+## Nachtrag 2027-01-01 (2): Bei fast leerem Akku fährt HomeMY zur Ladestation
+
+**Entscheidung des Projektinhabers:** Bei fast leerem Akku soll HomeMY selbstständig zur Ladestation fahren, statt mit den Rädern anzuhalten. Die Ladestation entwickelt eine eigene Sitzung (Zweig `claude/ladestation`).
+
+**Einordnung:** Das ist Stufe 2 aus E11 (34,5 V oder unter 20 % Ladung). Die PMU und der PMU-Dummy senden die Bitte schon; was fehlt, sind die Station und eine Auftragsverwaltung, die hinfährt. Stufe 3 (33,0 V: Arme ablegen, herunterfahren) bleibt als Notbremse, falls er die Station nicht erreicht. Sonst ginge bei rund 28 V der Rechner aus, und bei 27,5 V trennte der Akku alles.
+
+**Nicht gebaut:** der Vorschlag, den PMU-Dummy in der Testzeit mit der echten Spannung der Arme zu versorgen, nur damit HomeMY bei 33 V anhält. Sobald es eine Station gibt, braucht der Dummy diese Spannung für die Fahrt dorthin. Bis dahin hält in der Testzeit eine Person die Anzeige im Blick und hört bei 35 V auf.
+
+**Folgen für Platine und Firmware:** keine. Wünsche der Ladestation an die Platine sind vor der Bestellung zu klären.
