@@ -82,7 +82,8 @@ Without a computer neither is active, so a robot that is switched off is charged
 | `full` | end of charging, see below | off | on | green |
 | `fault` | see "Failure Behavior" | off | off, or on if only the charging is at fault | red |
 
-- **Tests at every docking**, about 1 s, so that the robot has its supply 1.5 s after contact at the latest: the charger alone gives 41.0 to 42.5 V. With S+ off nothing may flow into B+ (the relay on the robot is open). With S+ on and B+ off, B+ stays below 5 V (the diode on the robot blocks). So each of the two blocks is proven by itself.
+- **Two blocks in front of every contact of the station:** a transistor and a relay in S+ and in B+. One that has failed short never makes a contact live.
+- **Tests at every docking**, about 1 s, so that the robot has its supply 1.5 s after contact at the latest. First the station itself: the hardware blocks everything while R is fed weakly; with the transistors alone, and with the relay alone, no voltage reaches the contacts. Then the robot: the charger alone gives 41.0 to 42.5 V. With S+ off nothing may flow into B+ (the relay on the robot is open). With S+ on and B+ off, B+ stays below 5 V (the diode on the robot blocks). So every block is proven by itself.
 - **End of charging by the station:** the charger holds its voltage (B+ at 41.5 V or more) and at most 1.2 A flow, for 60 s. Or 10 h. Near the end the current says more than the voltage, because the charger already holds 42 V (calculated: 95 % at 1.0 to 1.5 A). Both values are set on the finished station with a measured battery.
 - **Again:** every 30 min it looks for 5 s. If 1.9 A or more flow, the battery is below about 93 % and it charges again.
 
@@ -91,7 +92,7 @@ Without a computer neither is active, so a robot that is switched off is charged
 - **End of charging by the robot**, the normal case while it is on: the PMU measures at least 41.3 V for 60 s while it charges (`voltage` of `/pmu/battery`). Then HOLD. Not by the percentage, which is only counted.
 - **Again:** below 85 %, or below 40.0 V at rest if there is no percentage: HOLD ends, and a short STOP makes the station begin anew.
 - **Locked at the station:** enabled drives hide the station from the PMU, because they take current from the battery themselves. After docking `homemy_docking` therefore asks the PMU for a planned stop (`/pmu/motion_stop_planned`) if motion is still enabled. From then on the PMU keeps it locked as long as the station supplies the robot (STATION_SUPPLY, [`pmu-battery.md`](pmu-battery.md)).
-- **Leaving:** STOP, wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current. `/dock_leave` asks for MOTION_ENABLE itself, for it runs only within an order, and not if the emergency stop was pressed since it began.
+- **Leaving:** STOP together with HOLD (the empty converter would keep the relay on the robot closed for up to 3 s), wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current. `/dock_leave` asks for MOTION_ENABLE itself, for it runs only within an order, and not if the emergency stop was pressed since it began.
 - **The first time it feels its way:** the small LiDAR measures up to 15 mm wrong, always by the same (data sheet). Until the robot has docked once it comes to the contacts in steps of 4 mm and waits 2 s after each. Then it knows the error and keeps it with the place of the station.
 - **Too warm or too cold:** HOLD outside 0 to 45 °C of its own second sensor.
 - **Off while charging** (setting of the app): after docking and after the station has begun to charge, the normal controlled shutdown over `/pmu/shutdown`. Only if there is really something to charge, below 85 %. Otherwise it would be off after every order and had to be switched on with the button (proposal of the session for driving, to be confirmed by the owner).
@@ -135,7 +136,7 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 
 `state_json`: `{"docked": true, "supplied": true, "charging": true, "held": false, "percentage": 63.0, "voltage": 38.9, "battery_c": 24.5, "minutes_left": 160, "problem": null}`. `null` where nothing is known. `docked` comes from the charge module, never from the charge current. It stays true when the station loses its mains, until the robot has left.
 
-Speeds: at most 0.10 m/s, 0.05 m/s from 0.15 m on, 0.02 m/s for the last 3 cm, back 0.05 m/s.
+Speeds: at most 0.10 m/s, 0.05 m/s and 0.10 rad/s from 0.18 m on, 0.02 m/s for the last 3 cm, back 0.05 m/s.
 
 **The last 5 cm** need an exception in the motion gate (session for driving) and in the filter of the L2 (its own session, with a yes of the owner there). Until both exist, `stop_before_m` is 0.05 and the robot stops in front of the contacts.
 
@@ -151,7 +152,9 @@ Speeds: at most 0.10 m/s, 0.05 m/s from 0.15 m on, 0.02 m/s for the last 3 cm, b
 | No charger, or the current measurement is silent | no charging, `fault`, S+ stays |
 | A short at S+ | off within 50 ms, three tries 5 s apart, then `fault` |
 | The battery never gets full | after 10 h and again 10 h: no charging, `fault`, S+ stays |
-| A switch of the station itself no longer blocks | `fault` while nobody is there. The contacts are live then (at most 42 V): pull both mains plugs |
+| One block of the station itself has failed | found at the next docking: everything off, `fault`. The other one keeps the contacts dead |
+| Metal joins B+ and S+ | S+ above 27 V: everything off, `fault` |
+| More than 42.6 V at B+ for 1 s | no charging, `fault`, S+ stays |
 | Mains fail | the battery takes over without a gap. Below 33.0 V at rest the PMU switches off as usual |
 | No current although it should flow | `supply`, HomeMy reports dirty contacts or a battery that refuses |
 | Computer crashes | STOP and HOLD are gone, the station goes on by itself |

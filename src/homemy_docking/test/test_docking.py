@@ -14,6 +14,13 @@ from homemy_docking.station import DOCKED, seen_from, then, turn
 TO_THE_CONTACTS = DockingLimits(stop_before_m=0.0)
 
 
+def let_through(robot, command):
+    """On the last 15 cm the motion gate passes the station by only within these limits (session for driving, 2027-01-01)."""
+    x, y, a = robot.nose()
+    if x < 0.15 and command[0] > 0:
+        assert abs(y) < 0.06 and abs(math.degrees(turn(a - math.pi))) < 8.0 and command[0] <= 0.05 and abs(command[1]) <= 0.10, (x, y, a, command)
+
+
 def approach(robot, nearer=None, limits=TO_THE_CONTACTS, seconds=240.0, sees=lambda robot: True, each=lambda robot, run: None):
     """Runs until it ends. nearer: what it knows about its LiDAR."""
     run, count, doing = Approach(limits, nearer), 0, []
@@ -26,7 +33,9 @@ def approach(robot, nearer=None, limits=TO_THE_CONTACTS, seconds=240.0, sees=lam
             seen = follow(points, seen_from(robot.odom, last)) if last else find(points, (1.0, 0.0, math.pi))
             if seen:
                 run.measured(then(robot.odom, seen.pose), robot.time)
-        robot.step(run.step(robot.now()))
+        command = run.step(robot.now())
+        let_through(robot, command)
+        robot.step(command)
         count += 1
         if doing[-1:] != [run.doing]:
             doing.append(run.doing)

@@ -24,7 +24,7 @@ S2, S3, S5_ = (f'Connector_JST:JST_XH_B{n}B-XH-A_1x0{n}_P2.50mm_Vertical' for n 
 PICO = 'Module:RaspberryPi_Pico_Common_THT'
 
 # Höchste Spannung je Netz gegen das Minus seiner Gruppe, auch im Fehlerfall (V)
-SPANNUNG = {'S': {'CH': 54.6, 'P24': 34, 'ANLAUF': 34, 'B+': 54.6, 'B_M': 54.6, 'S+': 34.7, 'G_S': 34, 'G_B': 54.6, 'C_S': 34, 'C_B': 54.6},
+SPANNUNG = {'S': {'CH': 54.6, 'P24': 34, 'ANLAUF': 34, 'B+': 54.6, 'B_M': 54.6, 'S+': 34.7, 'G_S': 34, 'G_B': 54.6, 'C_S': 34, 'C_B': 54.6, 'S_Q': 34, 'B_I': 54.6, 'K_S': 36},
             'L': {'B+': 54.6, 'S+': 34.7, 'B_Z': 54.6, 'B_A': 54.6, 'B_K': 43.5, 'BAT': 43.5, 'K_C': 36, 'V12': 13, 'S_Z': 34.7},
             'W': {'J9P': 47, 'J10P': 47, 'V43': 65, 'A12': 65, 'A5': 65, 'Z1': 47, 'FH': 35, 'FL': 35}}
 
@@ -68,17 +68,21 @@ def pico(**netze):
 
 S = {
     'X1': klemme('Ladegerät 42 V', 'CH', 'M'), 'X2': klemme('Netzteil 24 V', 'P24', 'M'), 'X3': klemme('Kontakte', 'B+', 'S+', 'M', 'R'),
-    'X4': klemme('Messmodul VIN+ VIN-', 'B_M', 'B+'),
+    'X4': klemme('Messmodul VIN+ VIN-', 'B_M', 'B_I'),
     # Schalter für Netz +
-    'Q1': dict(wert='IRF4905PBF', typ='Infineon, P-Kanal 55 V, 20 mOhm', fp=T220, pins={'1': 'G_S', '2': 'S+', '3': 'P24'}, preis=2.0, grenze=55, kuehler='20 K/W'),
-    'R1': w('6,8 k', 'P24', 'G_S'), 'D1': d('12 V', 'P24', 'G_S', 'Zenerdiode 1N4742A, 1 W', D41, 0.15), 'C1': c('470 n', 'G_S', 'S+', 'Folie 63 V', 63, CF, 0.4),
+    'Q1': dict(wert='IRF4905PBF', typ='Infineon, P-Kanal 55 V, 20 mOhm', fp=T220, pins={'1': 'G_S', '2': 'S_Q', '3': 'P24'}, preis=2.0, grenze=55, kuehler='20 K/W'),
+    'R1': w('6,8 k', 'P24', 'G_S'), 'D1': d('12 V', 'P24', 'G_S', 'Zenerdiode 1N4742A, 1 W', D41, 0.15), 'C1': c('470 n', 'G_S', 'S_Q', 'Folie 63 V', 63, CF, 0.4),
     'R2': w('6,8 k', 'G_S', 'C_S'), 'Q2': npn('C_S', 'B_S', 'E_H'), 'R3': w('10 k', 'EN_S', 'B_S'), 'R4': w('100 k', 'EN_S', 'M'),
     # Schalter für Akku +
     'Q3': dict(wert='IRF5210PBF', typ='Infineon, P-Kanal 100 V, 60 mOhm', fp=T220, pins={'1': 'G_B', '2': 'B_M', '3': 'CH'}, preis=3.0, grenze=100, kuehler='20 K/W'),
     'R5': w('10 k', 'CH', 'G_B'), 'D2': d('12 V', 'CH', 'G_B', 'Zenerdiode 1N4742A, 1 W', D41, 0.15), 'C2': c('100 n', 'G_B', 'B_M', 'Folie 100 V', 100, CF, 0.3),
     'R6': w('22 k', 'G_B', 'C_B'), 'Q4': npn('C_B', 'B_B', 'E_H'), 'R7': w('10 k', 'EN_B', 'B_B'), 'R8': w('100 k', 'EN_B', 'M'),
-    # Beide hängen an Q5: ohne gültige Erkennung sperrt er, was das Programm auch will
-    'Q5': npn('E_H', 'B_H', 'M'), 'R9': w('10 k', 'FREI', 'B_H'), 'R10': w('10 k', '5V', 'FREI'),
+    # Zweite Sperre: Legiert ein Schalter durch, hält das Relais die Kontakte spannungslos. Es schaltet ohne Strom, zuerst ein und zuletzt aus
+    'K1': dict(wert='40.52.9.024.0000', typ='Finder, 24 V, zwei Wechsler 8 A', fp='Relay_THT:Relay_DPDT_Finder_40.52',
+               pins={'A1': 'P24', 'A2': 'K_S', '11': 'S_Q', '14': 'S+', '12': 'NC', '21': 'B_I', '24': 'B+', '22': 'NC'}, preis=6.0),
+    'D9': d('1N4007', 'P24', 'K_S', 'Diode 1000 V, 1 A', D41, 0.05), 'Q6': npn('K_S', 'B_K', 'E_H'), 'R29': w('2,2 k', 'EN_K', 'B_K'), 'R30': w('100 k', 'EN_K', 'M'),
+    # Alle drei hängen an Q5: ohne gültige Erkennung sperrt er, was das Programm auch will
+    'Q5': npn('E_H', 'B_H', 'M'), 'R9': w('1 k', 'FREI', 'B_H'), 'R10': w('2,2 k', '5V', 'FREI'),
     'U1': dict(wert='LM393P', typ='TI, zwei Vergleicher, DIP-8', fp=DIP8, pins={'1': 'FREI', '2': 'R_F', '3': 'VH', '4': 'M', '5': 'R_F', '6': 'VL', '7': 'FREI', '8': '5V'}, preis=0.4),
     'R11': w('3,3 k', '3V3', 'VH'), 'R12': w('8,2 k', 'VH', 'VL'), 'R13': w('22 k', 'VL', 'M'), 'C3': c('100 n', '5V', 'M', 'Keramik X7R 50 V', 50),
     # Erkennung
@@ -89,7 +93,7 @@ S = {
     'U2': dict(wert='TSR 1-2450', typ='Traco, 6,5 bis 36 V auf 5 V, 1 A', fp='Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT', pins={'1': 'P24', '2': 'M', '3': '5V'}, preis=6.0),
     'C6': c('22 µ', 'P24', 'M', 'Elko 50 V, 105 Grad', 50, CE, 0.2), 'C7': c('22 µ', '5V', 'M', 'Elko 25 V, 105 Grad', 25, CE, 0.2),
     'D4': d('1N5819', 'VSYS', '5V', 'Schottky 40 V, 1 A', D41, 0.15),
-    'U3': pico(VSYS='VSYS', V3='3V3', GND='M', GP26='A_R', GP27='A_S', GP28='A_CH', GP14='EN_S', GP13='EN_B', GP15='STARK', GP4='SDA', GP5='SCL', GP16='L_R', GP17='L_G', GP18='L_B'),
+    'U3': pico(VSYS='VSYS', V3='3V3', GND='M', GP26='A_R', GP27='A_S', GP28='A_CH', GP14='EN_S', GP13='EN_B', GP12='EN_K', GP15='STARK', GP4='SDA', GP5='SCL', GP16='L_R', GP17='L_G', GP18='L_B'),
     'J1': stecker('Messmodul INA228 (3V3, GND, SCL, SDA, VBUS)', '3V3', 'M', 'SCL', 'SDA', 'B+'),
     'R19': w('100 k', 'S+', 'A_S'), 'R20': w('10 k', 'A_S', 'M'), 'C8': c('100 n', 'A_S', 'M', 'Keramik X7R 50 V', 50),
     'R21': w('180 k', 'CH', 'A_CH'), 'R22': w('10 k', 'A_CH', 'M'), 'C9': c('100 n', 'A_CH', 'M', 'Keramik X7R 50 V', 50),
@@ -108,7 +112,7 @@ L = {
                pins={'A1': 'S+', 'A2': 'K_C', '11': 'B+', '14': 'B_Z', '12': 'NC', '21': 'B_Z', '24': 'B_A', '22': 'NC'}, preis=6.0),
     'D1': dict(wert='STPS20H100CFP', typ='ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert', fp=T220F, pins={'1': 'B_A', '2': 'B_K', '3': 'B_A'}, preis=1.3, grenze=100, kuehler='20 K/W'),
     'U1': dict(wert='TMCS1108A2UQDR', typ='TI, Stromsensor 100 mV/A, SO-8', fp='Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',
-               pins={'1': 'B_K', '2': 'B_K', '3': 'BAT', '4': 'BAT', '5': 'GND_P', '6': 'NC', '7': 'SIG', '8': '3V3_P'}, preis=2.1),
+               pins={'1': 'B_K', '2': 'B_K', '3': 'BAT', '4': 'BAT', '5': 'GND_P', '6': 'GND_P', '7': 'SIG', '8': '3V3_P'}, preis=2.1),
     'C1': c('100 n', '3V3_P', 'GND_P', 'Keramik X7R 50 V', 50), 'J1': stecker('PMU J24 (3,3 V, Signal, Masse)', '3V3_P', 'SIG', 'GND_P'),
     # Relais: zieht an, sobald die Station Netz + liefert, außer der Akku hat 42,6 V oder HomeMY hält es offen
     'D2': d('1N4007', 'S+', 'K_C', 'Diode 1000 V, 1 A', D41, 0.05), 'Q1': npn('K_C', 'B_K1', 'M'), 'R1': w('22 k', 'V12', 'B_K1'),

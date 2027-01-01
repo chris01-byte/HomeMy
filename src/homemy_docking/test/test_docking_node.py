@@ -221,7 +221,7 @@ def test_remembers_docks_charges_and_leaves(bench):
     assert b.robot.supplied and abs(b.robot.nose()[1]) < 0.006 and 0.010 < b.robot.hardest < 0.024
     assert b.stations and max(abs(x) for x, _, _ in b.stations) < 0.02 and max(abs(y) for _, y, _ in b.stations) < 0.015
     b.ordered = False
-    state = b.spin(lambda: b.states[-1] if b.states[-1]["charging"] else None)
+    state = b.spin(lambda: b.states[-1] if b.states[-1]["charging"] and b.states[-1]["docked"] else None)      # the station supplies it a moment earlier
     assert state["docked"] and state["supplied"] and not state["held"] and state["problem"] is None
     assert state["percentage"] == pytest.approx(60.0) and state["battery_c"] == 21.0 and state["minutes_left"] == pytest.approx(184, abs=1)
     assert b.asked == [("motion_stop_planned", True)] and b.motion == "LOCKED"      # the PMU does not see the station otherwise
@@ -237,6 +237,7 @@ def test_remembers_docks_charges_and_leaves(bench):
     assert 0.77 < b.robot.true[0] < 0.85 and abs(b.robot.true[1]) < 0.03 and b.ahead
     b.spin(lambda: not b.states[-1]["docked"] and not b.states[-1]["supplied"])
     assert b.module.wishes[-1] == (False, False)                                # the next robot, or this one, is charged again
+    assert (True, True) in b.module.wishes and (True, False) not in b.module.wishes
 
 
 def test_orders_it_does_not_take_and_orders_that_end(bench):

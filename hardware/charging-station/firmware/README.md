@@ -4,7 +4,7 @@
 
 | Ordner | Läuft auf | Aufgabe |
 | --- | --- | --- |
-| `station/` | Pico auf der [Stationsplatine](../elektronik/README.md) | erkennt HomeMY, prüft die Sperren im Roboter, schaltet Netz + und Akku +, beendet das Laden |
+| `station/` | Pico auf der [Stationsplatine](../elektronik/README.md) | erkennt HomeMY, prüft alle Sperren einzeln, schaltet Netz + und Akku +, beendet das Laden |
 | `ladebaustein/` | Pico am USB des Rechners in HomeMY | meldet „die Station liefert“ und die Temperatur am Akku, gibt STOP und HOLD weiter |
 
 Die Zahlen stehen alle in der Klasse `Werte` in [`station/ablauf.py`](station/ablauf.py). Mit `*` versehene stellt man an der fertigen Station ein.
@@ -28,8 +28,8 @@ python3 -m unittest discover -s test
 micropython test/pruefe_micropython.py
 ```
 
-Geprüft sind 24 Abläufe, darunter: Finger, Draht und Wasser an den Kontakten schalten nie etwas ein; 1000 zufällige Störungen lassen nie länger als 30 ms Spannung ohne HomeMY; ein defektes Relais oder eine defekte Diode im Roboter fällt bei jedem Andocken auf; 54,6 V kommen nie an die Kontakte.
+Geprüft sind 26 Abläufe, darunter: Finger, Draht und Wasser an den Kontakten schalten nie etwas ein; 1000 zufällige Störungen lassen nie länger als 30 ms Spannung ohne HomeMY; jeder einzelne defekte Schalter in der Station und jede defekte Sperre im Roboter fällt beim nächsten Andocken auf, ohne dass Spannung an offene Kontakte kommt; 54,6 V kommen nie an die Kontakte.
 
 Nicht geprüft ist alles, was erst der echte Pico zeigt: die Genauigkeit seines Messeingangs, das Verhalten der USB-Leitung ohne Zuhörer und die Zeiten.
 
-**Rückfallweg:** Pico herausziehen. Ohne ihn halten `R4` und `R8` beide Schalter aus.
+**Rückfallweg:** Pico herausziehen. Ohne ihn halten `R4`, `R8` und `R30` beide Schalter und das Relais aus.

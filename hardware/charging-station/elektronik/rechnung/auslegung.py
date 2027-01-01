@@ -57,7 +57,9 @@ def relais():
         r = 900 * (1 + 0.0039 * (t - 20))
         anzug = 17.5 * (1 + 0.0039 * (t - 20))
         print(f'{t} Grad: zieht sicher ab {anzug:.1f} V an, an der Spule liegen mindestens {24 * 0.96 - 0.4 - 0.2:.1f} V; Strom {1000 * 23 / r:.0f} mA')
-    print(f'Basisstrom BC546B: {(12 - 0.7) / 22e3 * 1000:.2f} mA, nötig {27 / 200:.2f} mA bei Verstärkung 200')
+    print(f'Ladebaustein, Basisstrom Q1: {(12 - 0.7) / 22e3 * 1000:.2f} mA für 27 mA, also nur {27 / ((12 - 0.7) / 22e3 * 1000):.0f}-fach verstärkt (BC546B: mindestens 200-fach)')
+    q5, q6 = (4.75 - 0.75) / 3200 * 1000, (3.2 - 0.75 - 0.15) / 2200 * 1000
+    print(f'Station, Basisstrom Q6: {q6:.2f} mA für 27 mA ({27 / q6:.0f}-fach), Q5: {q5:.2f} mA für 31 mA ({31 / q5:.0f}-fach); LM393 zieht {5.25 / 2200 * 1000:.1f} mA (erlaubt 6 mA)')
 
 
 def weiche():

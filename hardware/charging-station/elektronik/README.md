@@ -15,7 +15,8 @@ Die Schaltung steht nur an einer Stelle: [`schaltung.py`](schaltung.py). Daraus 
 ## Stationsplatine
 
 - **Zwei Schalter** (`Q1` für Netz +, `Q3` für Akku +) legen die Spannung in rund 5 ms weich an. Abgeschaltet ist in 2 bis 12 ms.
-- **Die Erkennung wirkt doppelt.** Der Vergleicher `U1` gibt beide Schalter über `Q5` nur frei, solange ein Fühler mit Kennspannung zwischen R und Minus hängt. Hängt das Programm, trennt er trotzdem, rund 22 ms nach dem Abziehen.
+- **Dahinter ein Relais** (`K1`) als zweite Sperre. Transistoren gehen meist so kaputt, dass sie dauernd leiten. Dann hält das Relais die Kontakte trotzdem spannungslos. Es schaltet ohne Strom: zuerst ein, zuletzt aus. Bei jedem Andocken prüft die Station beide einzeln.
+- **Die Erkennung wirkt doppelt.** Der Vergleicher `U1` gibt Schalter und Relais über `Q5` nur frei, solange ein Fühler mit Kennspannung zwischen R und Minus hängt. Hängt das Programm, trennt er trotzdem, rund 22 ms nach dem Abziehen.
 - **Der Raspberry Pi Pico** `U3` führt den Ablauf ([Programm](../firmware/README.md)) und prüft vor jedem Einschalten mit schwacher Speisung, ob es wirklich HomeMY ist.
 - **Messmodul INA228** misst Strom und Spannung von Akku + auf weniger als 0,1 % genau.
 - `R28` und `D8` bleiben leer. Sie kommen nur hinein, wenn das Ladegerät ohne Akku keine Spannung ausgibt.

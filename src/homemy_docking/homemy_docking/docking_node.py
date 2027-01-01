@@ -450,7 +450,8 @@ class DockingNode(Node):
         """What the charge module is asked for at this moment."""
         now = self.clock()
         stop = isinstance(self.run, Leave) and self.run.stop or self.by_hand or now < self.pulse_until
-        self.module.want(stop, self.charging.hold)
+        # STOP never without HOLD: the converter on the robot holds the relay there closed for seconds otherwise, until it is empty
+        self.module.want(stop, stop or self.charging.hold)
 
     def _stand(self):
         supplied = self.module.state.supplied

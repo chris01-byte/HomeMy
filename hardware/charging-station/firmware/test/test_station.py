@@ -32,10 +32,11 @@ class Welt:
     """Was an den Klemmen der Stationsplatine hängt."""
 
     def __init__(self, prozent=40.0, celsius=22.0, lader_v=42.0, werte=Werte, rauschen=0.004):
-        self.ablauf, self.t, self.aus, self.zufall = Ablauf(werte), 0.0, (True, False, False), random.Random(1)
+        self.ablauf, self.t, self.aus, self.zufall = Ablauf(werte), 0.0, (True, False, False, False), random.Random(1)
         self.prozent, self.celsius, self.lader_v, self.rauschen = prozent, celsius, lader_v, rauschen
         self.roboter = self.stop = self.hold = self.relais_klebt = self.diode_durch = self.kurzschluss = self.modul_stumm = False
-        self.fremd, self.ohne_lader, self.schalter_netz_klebt = None, False, False       # fremd: ein Widerstand in Ohm an R
+        self.fremd, self.ohne_lader = None, False                            # fremd: ein Widerstand in Ohm an R
+        self.q1_durch = self.q3_durch = self.k1_klebt = self.sperre_defekt = self.bruecke = False      # Fehler in der Station selbst; Metall von B+ nach S+
         self.r_f, self.netz_an, self.akku_an, self.strom = 3.3, False, False, 0.0
         self.verlauf = []
 
@@ -52,15 +53,19 @@ class Welt:
         """Strom und Spannungen nach den Schaltern. Die Hardware gibt nur im Fenster frei, mit 10 ms Filter."""
         punkt = self.messpunkt()
         self.r_f += (punkt - self.r_f) * min(1.0, dt / 0.010)
-        frei = 2.167 < self.r_f < 2.975
-        self.netz_an, self.akku_an = frei and self.aus[1], frei and self.aus[2]
-        netz = 24.0 if (self.netz_an or self.schalter_netz_klebt) and not self.kurzschluss else 0.0
+        frei = 2.167 < self.r_f < 2.975 or self.sperre_defekt
+        self.frei, self.k1 = frei, bool(frei and self.aus[3] or self.k1_klebt)
+        self.q1, self.q3 = bool(frei and self.aus[1] or self.q1_durch), bool(frei and self.aus[2] or self.q3_durch)
+        self.netz_an, self.akku_an = self.k1 and self.q1, self.k1 and self.q3
+        netz = 24.0 if self.netz_an and not self.kurzschluss else 0.0
         akku_v, lader = ruhe(self.prozent), 0.0 if self.ohne_lader else self.lader_v
         relais = self.roboter and (self.relais_klebt or netz > 18.0 and not self.hold and akku_v + 0.1 * self.strom < 42.6)
         self.strom = 0.0
         if self.akku_an and relais:
             self.strom = max(0.0, min(2.0, (lader - 0.45 - akku_v) / 0.35))
         bplus = (min(lader, akku_v + 0.45 + 0.35 * self.strom) if self.strom else lader) if self.akku_an else akku_v if relais and self.diode_durch else 0.0
+        if self.bruecke and self.akku_an:
+            netz = bplus = 33.0
         self.prozent = min(100.0, self.prozent + self.strom * dt / 3600 / 17.5 * 100)
         return punkt, netz, lader, bplus
 
@@ -159,7 +164,7 @@ class Andocken(unittest.TestCase):
         """Dann trennt die Hardware allein."""
         w = Welt().andocken()
         w.lauf(5)
-        w.ablauf.schritt = lambda *_: (True, True, True)
+        w.ablauf.schritt = lambda *_: (True, True, True, True)
         w.roboter = False
         self.assertLess(w.lauf(1, bis=lambda: not w.netz_an and not w.akku_an), 0.03)
 
@@ -261,19 +266,55 @@ class Fehlerfaelle(unittest.TestCase):
         self.assertLess(w.lauf(1, bis=lambda: not w.netz_an and not w.akku_an), 0.05)
 
     def test_ein_eigener_schalter_sperrt_nicht(self):
+        """Jeder einzelne Fehler fällt beim nächsten Andocken auf, und die Kontakte bleiben spannungslos: Der andere sperrt noch."""
+        for defekt, grund in (('q1_durch', 'Q1'), ('q3_durch', 'Q3'), ('k1_klebt', 'K1'), ('sperre_defekt', 'Sperre')):
+            w, an = Welt(), []
+            setattr(w, defekt, True)
+            w.lauf(20, bis=lambda: an.append(w.netz_an or w.akku_an))
+            self.assertFalse(any(an), defekt)
+            w.roboter = True
+            w.lauf(4, bis=lambda: an.append(w.netz_an or w.akku_an))
+            self.assertEqual(w.zustand, FEHLER, defekt)
+            self.assertIn(grund, w.ablauf.grund)
+            self.assertLess(sum(an) * 0.01, 0.07, defekt)                   # nur während der Prüfung selbst
+            w.lauf(60, dt=0.05, bis=lambda: an.append(w.netz_an or w.akku_an))
+            self.assertFalse(an[-1])
         w = Welt()
-        w.schalter_netz_klebt = True
+        w.q1_durch = w.k1_klebt = True                                      # beide zugleich: das kann nur noch gemeldet werden
         w.lauf(4)
-        self.assertEqual((w.zustand, w.ablauf.grund), (FEHLER, 'Schalter Netz +'))
-        w.roboter = True
-        w.lauf(4)
-        self.assertEqual((w.zustand, w.aus), (FEHLER, (True, False, False)))
+        self.assertEqual((w.zustand, w.ablauf.grund, w.aus), (FEHLER, 'Schalter Netz +', (True, False, False, False)))
+
+    def test_metall_zwischen_akku_plus_und_netz_plus(self):
+        w = Welt().andocken()
+        w.lauf(5)
+        w.bruecke = True
+        self.assertLess(w.lauf(1, bis=lambda: not w.netz_an and not w.akku_an), 0.06)
+        w.lauf(5)
+        self.assertEqual((w.zustand, w.ablauf.grund, w.netz_an, w.akku_an), (FEHLER, 'Netz + zu hoch', False, False))
+
+    def test_das_relais_schaltet_ohne_strom(self):
+        """Zuerst ein und zuletzt aus, außer die Erkennung fehlt plötzlich."""
+        w, vorher, wechsel = Welt().andocken(), [(False, False, False)], []
+
+        def pruefe():
+            if w.k1 != vorher[0][2] and w.frei:
+                wechsel.append(w.k1)
+                self.assertFalse(w.q1 or w.q3 or vorher[0][0] or vorher[0][1], (w.t, vorher))
+            vorher[0] = w.q1, w.q3, w.k1
+        w.lauf(5, bis=pruefe)
+        w.bruecke = True
+        w.lauf(1, bis=pruefe)
+        self.assertEqual(wechsel, [True, False])
 
     def test_ueberstrom_und_ueberspannung(self):
-        for strom, bplus, grund in ((3.5, 40.0, 'Strom'), (1.5, 43.5, 'Spannung')):
-            w = Welt().andocken()
+        for strom, bplus, schritte, grund in ((3.5, 40.0, 1, 'Strom'), (1.5, 43.6, 1, 'Spannung'), (1.5, 42.8, 101, 'Spannung')):
+            w, gebraucht, aus = Welt().andocken(), 0, None
             w.lauf(5)
-            self.assertEqual(w.ablauf.schritt(w.t + 0.01, w.messpunkt(), 24.0, 42.0, strom, bplus), (True, True, False))
+            while w.zustand == LADEN and gebraucht < 300:
+                gebraucht += 1
+                aus = w.ablauf.schritt(w.t + 0.01 * gebraucht, w.messpunkt(), 24.0, 42.0, strom, bplus)
+            self.assertAlmostEqual(gebraucht, schritte, delta=1 if schritte > 1 else 0)
+            self.assertEqual(aus, (True, True, False, True))
             self.assertIn(grund, w.ablauf.grund)
 
     def test_tausend_zufaellige_stoerungen(self):
@@ -285,7 +326,7 @@ class Fehlerfaelle(unittest.TestCase):
             seit[0] = w.t if erkannt else seit[0]
             self.assertFalse((w.netz_an or w.akku_an) and w.t - seit[0] > 0.0301, (w.t, w.verlauf[-4:]))
         for _ in range(1000):
-            name = w.zufall.choice(('roboter', 'roboter', 'roboter', 'stop', 'hold', 'kurzschluss', 'modul_stumm', 'ohne_lader', 'relais_klebt', 'diode_durch'))
+            name = w.zufall.choice(('roboter', 'roboter', 'roboter', 'stop', 'hold', 'kurzschluss', 'modul_stumm', 'ohne_lader', 'relais_klebt', 'diode_durch', 'bruecke', 'q1_durch', 'q3_durch'))
             setattr(w, name, w.zufall.random() < (0.7 if name == 'roboter' else 0.25))
             w.fremd = None                                                  # zwischen HomeMY und einem Finger liegt immer ein Moment
             w.lauf(0.05, bis=pruefe)

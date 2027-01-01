@@ -21,8 +21,9 @@ NOSE = FRONT - AXLE             # m, the contacts ahead of the axle
 class DockingLimits:
     straight_m: float = 0.45            # from here on, measured from the contacts, it only goes straight
     speed: float = 0.10                 # m/s
-    near_m: float = 0.15                # below this distance to the contacts ...
-    near_speed: float = 0.05            # ... so slow, and
+    near_m: float = 0.18                # below this distance to the contacts ...
+    near_speed: float = 0.05            # ... so slow. On the last 15 cm the motion gate lets it through only up to this speed
+    near_turning: float = 0.10          # rad/s, and up to this turning, and
     last_m: float = 0.03                # in the last centimetres
     last_speed: float = 0.02            # so slow
     turning: float = 0.25               # rad/s
@@ -232,7 +233,7 @@ class Approach:
                 return STAND
             last = limits.last_m + (0.0 if self.known else limits.wrong_m)
             v = limits.speed if real > limits.near_m else limits.near_speed if real > last else limits.last_speed
-            return v, self._straight(own[1], askew, v)
+            return v, self._straight(own[1], askew, v, limits.turning if real > limits.near_m else limits.near_turning)
         if self.doing == "waits for the station":
             if now.time - self.since > limits.answer_s:
                 real = left + (self.nearer if self.known else 0.0)
@@ -254,11 +255,11 @@ class Approach:
             return limits.last_speed, 0.0
         return STAND
 
-    def _straight(self, aside, askew, v):
+    def _straight(self, aside, askew, v, most):
         """Onto the line in front of the station and along it. aside: y of the axle in the frame of the station, the robot's right is positive."""
         bend = self.limits.bend_m
         w = v * (-2.0 / bend * askew + aside / bend ** 2)
-        return max(-self.limits.turning, min(self.limits.turning, w))
+        return max(-most, min(most, w))
 
     def _arrived(self):
         return self._end(True, 0, "the station supplies the robot")

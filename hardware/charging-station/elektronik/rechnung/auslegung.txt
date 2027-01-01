@@ -18,7 +18,8 @@ aus bei 42.59 V (42.20 bis 42.99), wieder ein 0.75 V tiefer; Dauerstrom aus dem 
 == Relais Finder 40.52.9.024 ==
 20 Grad: zieht sicher ab 17.5 V an, an der Spule liegen mindestens 22.4 V; Strom 26 mA
 50 Grad: zieht sicher ab 19.5 V an, an der Spule liegen mindestens 22.4 V; Strom 23 mA
-Basisstrom BC546B: 0.51 mA, nötig 0.14 mA bei Verstärkung 200
+Ladebaustein, Basisstrom Q1: 0.51 mA für 27 mA, also nur 53-fach verstärkt (BC546B: mindestens 200-fach)
+Station, Basisstrom Q6: 1.05 mA für 27 mA (26-fach), Q5: 1.25 mA für 31 mA (25-fach); LM393 zieht 2.4 mA (erlaubt 6 mA)
 
 == Weiche: der Fernschalter des 24/48 an J9 ==
 J9 mit 33 V: 5.7 bis 7.4 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.10 W

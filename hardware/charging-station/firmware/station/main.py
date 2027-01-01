@@ -6,7 +6,7 @@ import machine
 from ablauf import Ablauf, Werte, licht
 from ina228 import Ina228
 
-netz, akku = machine.Pin(14, machine.Pin.OUT, value=0), machine.Pin(13, machine.Pin.OUT, value=0)
+netz, akku, relais = (machine.Pin(p, machine.Pin.OUT, value=0) for p in (14, 13, 12))
 farben = [machine.PWM(machine.Pin(p), freq=1000, duty_u16=0) for p in (16, 17, 18)]
 ERKENNUNG, NETZ_V, LADER_V = (machine.ADC(p) for p in (26, 27, 28))
 TEILER_NETZ, TEILER_LADER = 11.0, 19.0                              # R19/R20 und R21/R22
@@ -34,7 +34,8 @@ def laufen():
         vorher = jetzt
         strom, bplus = messmodul.lesen()
         r, s, ch = volt(ERKENNUNG), volt(NETZ_V, TEILER_NETZ), volt(LADER_V, TEILER_LADER)
-        stark, netz_an, akku_an = ablauf.schritt(t, r, s, ch, strom, bplus)
+        stark, netz_an, akku_an, relais_an = ablauf.schritt(t, r, s, ch, strom, bplus)
+        relais.value(relais_an)
         netz.value(netz_an)
         akku.value(akku_an)
         speise(stark)
@@ -55,6 +56,8 @@ try:
 except Exception as fehler:                                         # erst ausschalten, dann neu beginnen
     netz.value(0)
     akku.value(0)
+    time.sleep_ms(30)
+    relais.value(0)
     sys.print_exception(fehler)
     time.sleep(1)
     machine.reset()
