@@ -32,7 +32,7 @@ Robot side, seen in `base_footprint` (x ahead, y left, z up), flush with the con
 
 ## Shape of the Station
 
-In the frame of the station: origin on the floor below the middle of the contacts, in the contact plane of a docked robot, x out into the room, y to the left as seen by the robot. Metres.
+In the frame of the station: origin on the floor below the middle of the contacts, in the contact plane of a docked robot, x out into the room, y to the left as seen from the wall, which is the right of a docked robot, z up. Metres. Seen like this B+ and M lie at y = −0.070, R and S+ at y = +0.070.
 
 | Part | x | y | z |
 | --- | --- | --- | --- |
@@ -76,19 +76,19 @@ Without a computer neither is active, so a robot that is switched off is charged
 | State | Entered when | B+ | S+ | Light |
 | --- | --- | --- | --- | --- |
 | `empty` | R not valid | off | off | white, dim |
-| `check` | R valid for 1.0 s and recognised | tests, see below | off | yellow |
+| `check` | R valid for 0.3 s and recognised | tests, see below | off | yellow |
 | `supply` | tests passed, battery too cold or too warm, or nothing flows into the battery | off | on | green |
 | `charging` | tests passed, 0 to 45 °C | on | on | yellow, slowly pulsing |
 | `full` | end of charging, see below | off | on | green |
 | `fault` | see "Failure Behavior" | off | off, or on if only the charging is at fault | red |
 
-- **Tests at every docking**, about 2 s: the charger alone gives 41.0 to 42.5 V. With S+ off nothing may flow into B+ (the relay on the robot is open). With S+ on and B+ off, B+ stays below 5 V (the diode on the robot blocks). So each of the two blocks is proven by itself.
+- **Tests at every docking**, about 1 s, so that the robot has its supply 1.5 s after contact at the latest: the charger alone gives 41.0 to 42.5 V. With S+ off nothing may flow into B+ (the relay on the robot is open). With S+ on and B+ off, B+ stays below 5 V (the diode on the robot blocks). So each of the two blocks is proven by itself.
 - **End of charging by the station:** the charger holds its voltage (B+ at 41.5 V or more) and at most 1.2 A flow, for 60 s. Or 10 h. Near the end the current says more than the voltage, because the charger already holds 42 V (calculated: 95 % at 1.0 to 1.5 A). Both values are set on the finished station with a measured battery.
 - **Again:** every 30 min it looks for 5 s. If 1.9 A or more flow, the battery is below about 93 % and it charges again.
 
 ## What the Robot Does
 
-- **End of charging by the robot**, the normal case while it is on: the PMU measures at least 41.3 V for 60 s at about 2 A (`voltage` of `/pmu/battery`). Then HOLD. Not by the percentage, which is only counted.
+- **End of charging by the robot**, the normal case while it is on: the PMU measures at least 41.3 V for 60 s while it charges (`voltage` of `/pmu/battery`). Then HOLD. Not by the percentage, which is only counted.
 - **Again:** below 85 %, or below 40.0 V at rest if there is no percentage: HOLD ends, and a short STOP makes the station begin anew.
 - **Leaving:** STOP, wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current.
 - **Too warm or too cold:** HOLD outside 0 to 45 °C of its own second sensor.
