@@ -676,8 +676,8 @@ class DoorPathNode(Node):
         """(path, the doors on it). Raises when something is missing."""
 
         frame = original.header.frame_id
-        if self.way_back.asked_at is None or self._seconds() - self.way_back.asked_at > 3.0:
-            self.wheels.reset()                         # a new drive
+        if self.way_back.begins(self._seconds()):       # a new drive
+            self.wheels.reset()
             self.spun_at, self.spun_there = None, []
             if self.doors is not None:
                 self.doors.left_from, self.doors.spun = [], []
@@ -721,6 +721,11 @@ class DoorPathNode(Node):
             # Beside a chest, 4 cm on each side, the L2 let it neither turn nor steer, and the door rule waited for the L2 to look at the next door. It
             # had gone back 8 cm, and stood there for good, for this order and the next two (home w5_4, whole software, GitHub, 2026-12-30).
             self.doors.wedged = True
+        went = self.way_back.going
+        if not self.doors.run_up and self.way_back.still_where_it_began(self._seconds()) and self.doors.in_a_narrow_door(robot):
+            # Halted between the posts, by an emergency stop for example, and now it gets an order. From there it comes too late for the bend round a
+            # handle behind the door: it stuck beside it four times, until the order failed (whole software, GitHub, 2026-12-31). So first a run-up.
+            self.doors.run_up = self.doors.limits.back_enough * self.doors.limits.back
         back = None if out is not None else self._go_back(original, robot, for_good or barred)
         if out is None and back is None and for_good and barred and not in_vain:       # perhaps the L2 bars only the turn that it was told
             out = self.doors.way_out_of_here(robot)
@@ -731,8 +736,12 @@ class DoorPathNode(Node):
             result = self.doors.leave_here(out, robot, leads_out)
             self.get_logger().info(f"Neither on nor back: first {float(np.hypot(*np.diff(out.way[:, :2], axis=0).T).sum()):.1f} m to a place where it can "
                                    f"turn round, with {100 * self.doors.way_room(robot):.1f} cm beside it.")
+        elif back is None and went:
+            # It has gone back, and still rolls. Where it was when this answer began it had room to turn. It did that 5 cm further back, and there an arm
+            # touched the handle of a door (whole software, GitHub, 2026-12-31). So first it stands, and the next answer looks from there.
+            back = standing(robot, original)
         elif back is None and self.doors.last is None:
-            result = self.doors.result(robot, points, more)             # it has gone back: anew from here
+            result = self.doors.result(robot, points, more)
         elif back is None and self.doors.run_up and not self.way_back.soon(self._seconds()):
             self.no_run_up, self.doors.came = self._seconds() + 10.0, None        # it may not go back there: the best way from where it stands
             result = self.doors.result(robot, points, more)
@@ -755,7 +764,7 @@ class DoorPathNode(Node):
             self.get_logger().info(f"Leaves a narrow place of {100 * self.doors.width_left:.0f} cm alone: another way leads there.")
         if back is None and self.anew_at is not None and self._seconds() >= self.anew_at:
             self.plan, self.anew_at = "anew", None
-        if back is None and self.way_back.stands_by:
+        if back is None and (self.way_back.stands_by or self.doors.run_up and self.way_back.soon(self._seconds())):
             back = standing(robot, original)
         if back is None and leads_out and not (self.doors.way is not None and self.doors.way is self.doors.outwards) and (
                 math.dist(planned[-1], robot[:2]) < self.beyond):

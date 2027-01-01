@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -583,12 +584,48 @@ def test_stuck_in_a_narrow_door_the_robot_goes_back_on_its_own_way_and_tries_aga
     assert back.header.frame_id == "odom" and back.poses[0].pose.position.x == pytest.approx(1.65 - 5.0, abs=0.01)
     assert back.poses[-1].pose.position.x == pytest.approx(1.65 - 5.0 - 0.45, abs=0.03)
     assert all(abs(p.pose.orientation.z) < 0.01 and abs(p.pose.position.y - y) < 0.01 for p in back.poses)
-    went = [at(x)[1] for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
-    assert went == ["Back"] * 4 + ["Door"]
+    went = [at(x) for x in (1.60, 1.55, 1.50, 1.45, 1.40)]
+    assert [controller for _, controller in went] == ["Back"] * 4 + ["Door"]
+    # Then it stands. The wheels still roll, and a turn that has room where this answer began may have none a few centimetres further back.
+    assert all(math.dist((p.pose.position.x, p.pose.position.y), (1.40 - 5.0, y)) < 0.005 for p in went[-1][0].poses)
     node._tell()
     assert len(word) == 1
     path, _ = at(1.40)
     assert path.poses[-1].pose.position.x > DOOR_X - 5.0 + 0.5          # through the door again
+
+
+@pytest.mark.parametrize("half, x, pause, first", [(0.34, 2.00, 20.0, "Back"), (0.34, 1.85, 20.0, "Back"), (0.34, 1.65, 20.0, "Door"), (0.34, 2.00, 90.0, "Through"),
+                                                   (0.45, 2.00, 20.0, "FollowPath")])
+def test_an_order_between_the_posts_of_a_narrow_door_begins_with_a_run_up(node, monkeypatch, half, x, pause, first):
+    """A motor had failed in the kitchen door. From where it stood the robot came too late for the bend round the handle behind the door, stuck beside that
+    four times, and the order failed (whole software, GitHub, 2026-12-31). Not in front of the door, not in a wide one, and not after a minute: then
+    somebody may stand behind it. x: there it was halted, m."""
+
+    clock, y, spot = [100.0], DOOR_Y + OFF, door_path.DoorPath.spot
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "spot", lambda *where: (there := spot(*where)) and replace(there, fresh=True))     # ``scan`` shows no posts from within
+    node.map = grid(half - 0.015)
+
+    def at(x):
+        stand(node, x, y, wheels=(x - 5.0, y))
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", x - 5.0, y
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        node.scan = scan(node, x, y, half)
+        path, _ = ask(node, planned())
+        clock[0] += 1.0
+        return path, json.loads(node.told)["controller"]
+
+    before = {at(float(there))[1] for there in np.arange(1.20, x + 0.01, 0.05)}
+    assert "Back" not in before
+    clock[0] += pause
+    path, controller = at(x)
+    assert controller == first
+    if first == "Back":
+        assert path.poses[-1].pose.position.x == pytest.approx(x - 5.0 - 0.45, abs=0.04)          # 30 cm, and what the controller calls close enough
+        went = [at(x - gone)[1] for gone in (0.05, 0.10, 0.15, 0.20, 0.25, 0.25, 0.20, 0.10, 0.0)]
+        assert went[:4] == ["Back"] * 4 and "Back" not in went[4:]                                # only once
 
 
 @pytest.mark.parametrize("left, speed, waits", [(0.045, 0.05, True), (0.12, 0.05, False), (0.045, 0.0, False), (-0.02, 0.05, True)])
@@ -1252,7 +1289,11 @@ def test_a_way_out_that_only_turns_is_driven_as_well(node, monkeypatch):
         assert node.plan == "keep" and math.atan2(b.y - a.y, b.x - a.x) == pytest.approx(1.1, abs=0.02) and math.dist((a.x, a.y), (b.x, b.y)) > 0.25
 
 
-def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch):
+@pytest.mark.parametrize("before, blind", [(0, False), (30, False), (30, True)])
+def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, monkeypatch, before, blind):
+    """before: so many seconds it had stood there when it got its order, blind: and at first it sees nothing. That does not count. After an emergency
+    stop it had stood beside the handle of a door for 35 s, and took this way out at once, not the usual one (whole software, GitHub, 2026-12-31)."""
+
     clock, y = [100.0], DOOR_Y + OFF
     monkeypatch.setattr(node, "_seconds", lambda: clock[0])
     node.map = grid(0.35)
@@ -1261,9 +1302,16 @@ def test_standing_for_good_it_leaves_for_a_place_where_it_can_turn_round(node, m
     stand(node, 1.80, y)
     back = planned()                                                        # it is sent back, and has no room to turn there
     back.poses = back.poses[36:0:-1]
+    if before:
+        for _ in range(3):
+            node.scan = scan(node, 1.80, y, 0.345)
+            node._on_odom(message)
+            ask(node, back)
+            clock[0] += 1.0
+        clock[0] += before
     left_at = None
     for second in range(20):
-        node.scan = scan(node, 1.80, y, 0.345)
+        node.scan = None if blind and second < 2 else scan(node, 1.80, y, 0.345)
         node._on_odom(message)
         node.doors and monkeypatch.setattr(node.doors, "result", stuck(node.doors))
         ask(node, back)

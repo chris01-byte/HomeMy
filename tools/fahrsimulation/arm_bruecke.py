@@ -21,7 +21,7 @@ Vier Prozessorkerne reichen nicht für beide auf einmal, und die Fahrt kann nich
 seine Programme deshalb nur ein Achtel der Zeit. Seine Uhr läuft dann ebenso viel langsamer, und Regler und Wächter folgen ihr (roboterarm_sim,
 Gleichtakt). Arbeitet er, steht HomeMY. Dann gehen seine Bahnplanung und sein Auftragsprogramm allem anderen vor, sobald der L2 ihm den Tisch
 vermessen hat: Sie rechnen nach der Wanduhr, höchstens 5 s je Weg. Ohne das brauchten sie zehnmal so lange wie allein, und der Arm sah zehnmal
-statt dreimal hin und fand trotzdem keinen Weg (31.12.2026).
+statt dreimal hin und fand trotzdem keinen Weg (31.12.2026). Der nachgebildete Greifer geht immer vor, denn er steht für ein Gerät.
 """
 import argparse
 import json
@@ -51,6 +51,9 @@ SCHIEF, DANEBEN = math.radians(20.0), 0.8
 NACHRANG, MISST, ARBEITET = 10, 0, -2                   # Rang des Arms ohne Auftrag, solange der L2 für ihn misst, und danach. Die Fahrt: 0 bis -10
 KAMERA = b"roboterarm_nachmessen/tiefe_attrappe"
 DABEI = {b"moveit_ros_move_group/move_group": -20, b"roboterarm_auftrag/arm": -20, KAMERA: 5}          # sie zeichnet ununterbrochen, so viel braucht niemand
+# Immer: der nachgebildete Servo des Greifers und sein Treiber. Am Roboter antwortet ein Gerät, hier ein Programm. Bekam es 0,3 bis 0,4 s lang keine Zeit,
+# war für den Treiber das Kabel gezogen, und das Zugreifen endete mit „klemmt oder antwortet nicht“ („holen“ auf GitHub, 31.12.2026).
+WIE_EIN_GERAET = {b"roboterarm_greifer/greifer": -20}
 RECHNET, RUHT = 0.03, 0.21      # s: ohne Auftrag im Wechsel. Der Wächter verträgt 0,5 s ohne Sollwert, und wer länger schwiege, gälte in ROS als fort
 GEBREMST = (b"roboterarm_mujoco/welt_mujoco", b"roboterarm_sim/attrappe", b"roboterarm_nachmessen/tiefe_attrappe", b"roboterarm_auftrag/arm",
             b"moveit_ros_move_group/move_group", b"robot_state_publisher/robot_state_publisher")        # ohne Frist nach der Wanduhr
@@ -346,7 +349,7 @@ class Bruecke:
 
         versuchen(os.setpriority, os.PRIO_PGRP, self.gruppe, rang)
         versuchen(Path(f"/proc/{self.gruppe}/autogroup").write_text, str(rang))
-        for name, eigener in DABEI.items() if rang == ARBEITET else ():
+        for name, eigener in {**(DABEI if rang == ARBEITET else {}), **WIE_EIN_GERAET}.items():
             for nummer in laufende(name):
                 for faden in Path(f"/proc/{nummer}/task").iterdir():
                     versuchen(os.setpriority, os.PRIO_PROCESS, int(faden.name), eigener)

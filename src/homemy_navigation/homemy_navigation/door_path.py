@@ -1808,6 +1808,8 @@ ARMS_BEHIND = 0.15                      # m from the back of a wall to the axle:
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
 AIMS_FROM, AIMS_AT = 0.04, 0.05         # rad: from here on it turns onto its path on the spot, if the bend onto it has no room; and rad/s (Aim in nav2.yaml)
 GATE_SEES = 0.52                        # rad that the motion gate looks ahead at 0.2 rad/s until the next answer: 1.6 s, and a second more
+STANDS_FIRST = 1.1                      # s after going back until it hears where to go on. With that in its 4 s it went back again before the latch of the L2 was open
+JUST_BEGUN = 10.0                       # s: so long after an order it may take its run-up before anything else
 SEES_IT_BY = 5.0                        # s: by then a door that it still sees has been measured afresh
 ON_THE_SPOT = 0.05                      # m that it may roll back meanwhile. More is no turn on the spot
 TAKES_BACK = 0.15                       # rad: a turn on the spot by more than that it first takes back, before it goes back
@@ -1840,7 +1842,7 @@ class WayBack:
         self.wheels: List[tuple] = []           # (time, x, y, yaw) of the odometry, one per centimetre or 0.02 rad
         self.track: List[tuple] = []            # (time, along, across, yaw) relative to the door, one every 3 cm or more
         self.place, self.door = None, FLOOR     # (x, y) of that door on the map and as measured last; None at no door
-        self.asked_at = self.asked_since = None
+        self.asked_at = self.asked_since = self.begun = None    # begun: when this drive began
         self.stuck_at: Optional[float] = None   # time, while it goes back
         self.tries: List[tuple] = []            # ((x, y) of the robot on the map, and of the door or None), once for each time
         self.gone, self.most = 0.0, limits.back # so far back until now, and at most this time, m
@@ -1881,6 +1883,27 @@ class WayBack:
         self.wheels, self.track = self.wheels[-1:], []
         self.stuck_at = self.waits = self.wedged_since = None
         self.stood = self.wedged = False
+
+    def begins(self, now: float) -> bool:
+        """Is this the first question of a new drive? Before anything else is asked: how long it has stood before that does not count (``stands``).
+
+        After an emergency stop somebody had rolled it back beside the handle of an open door. It had stood there for 35 s, so with the first answer
+        it took the last way out instead of the usual one, into the corner between handle and leaf. On its way back out of there an arm touched the
+        handle (whole software, GitHub, 2026-12-31)."""
+
+        new = self.asked_at is None or now - self.asked_at > 3.0
+        if new:
+            self.begun = self.asked_since = now
+            self.tries = []
+        self.asked_at = now
+        return new
+
+    def still_where_it_began(self, now: float) -> bool:
+        """This drive is only a few seconds old, and the robot has not left the place where it got its order."""
+
+        if self.begun is not None and (self.going or now - self.begun >= JUST_BEGUN or self._moved(now, now - self.begun)):
+            self.begun = None                   # and that stays so, even if it comes back there
+        return self.begun is not None
 
     def drive(self, now: float, x: float, y: float, yaw: float) -> None:
         """Position from the odometry, as often as it comes."""
@@ -1945,9 +1968,7 @@ class WayBack:
         self.why = ""
         if self.in_vain and self.stuck_at is None and self._moved(now, 1.5):
             self.in_vain = 0
-        if self.asked_at is None or now - self.asked_at > 3.0:
-            self.asked_since, self.tries = now, []      # a new drive
-        self.asked_at = now
+        self.begins(now)
         if held:
             self.asked_since = self.rolls_since = now
         if spot is not None:
@@ -2003,7 +2024,9 @@ class WayBack:
             # (home w6_3, whole software, GitHub, 2026-12-30).
             least = RATHER_ON if self.in_vain else self.limits.back_least
             short, self.straight = len(way := self._way(spot)) < 2 or self._length(way) < least, False
-            first = None if short or spinning or spot.between_the_posts or self.in_vain % 2 else self._takes_back(spot, free)
+            # Between posts as well. In front of the leaf it had turned by 22 degrees on the spot, went back so askew, and came round onto its way beside
+            # the handle, which only the L2 sees (whole software, GitHub, 2026-12-31).
+            first = None if short or spinning or self.in_vain % 2 else self._takes_back(spot, free)
             if not (short or (goes := first is not None or self._free(way, spot, free))):
                 way = self._straight(way, spot)
                 self.straight = goes = self._length(way) >= least and self._free(way, spot, free)
@@ -2052,14 +2075,14 @@ class WayBack:
                 if left < self.turned[1] - 0.05 and self.rolled < ON_THE_SPOT:
                     self.turned = now, left
                 elif now - self.turned[0] > 6.0 or self.rolled >= ON_THE_SPOT:             # held, by whatever it is, or it leaves: this try counts
-                    self.stuck_at, self.turn_to, self.asked_since = None, None, now
+                    self.stuck_at, self.turn_to, self.asked_since = None, None, self._on_again(now)
                     self.in_vain += 1
                     return None
                 return way
             self.turn_to, self.stuck_at, self.rolls_since, self.off_at_first = None, now, now, (math.inf, math.inf)
             self._nearer()
         if spot is not None and not self._free(way, spot, free, 2.5):        # what stands there, or comes there, was not seen when it began
-            self.stuck_at, self.stood, self.asked_since = None, False, now
+            self.stuck_at, self.stood, self.asked_since = None, False, self._on_again(now)
             return None
         if self.stood:                          # the gate is shut until the position has been put right
             self.rolls_since, self.off_at_first, self.comes_near = now, self.off, False
@@ -2071,7 +2094,7 @@ class WayBack:
                 or self.stood and now - self.stuck_at > self.limits.back_after_spin
                 or now - self.rolls_since > 3.0 and not self._moved(now, 3.0)):
             self.stuck_at, self.stood = None, False
-            self.asked_since = now              # so long as at first it may now try to get on: 8 s ago it was here as well, going back
+            self.asked_since = self._on_again(now)          # so long as at first: 8 s ago it was here as well, going back
             if self.rolled >= 0.02:             # what lies further back is over; if it did not get away, the way is still there
                 self.track = self._still_behind(now, spot)
             else:
@@ -2081,6 +2104,11 @@ class WayBack:
                 self._remember(now, spot)
             return None
         return way
+
+    def _on_again(self, now: float) -> float:
+        """From then on it may try to get on: from the next answer on if it has rolled, for first it stands (``DoorPathNode._fit``)."""
+
+        return now + STANDS_FIRST * (self.rolled >= 0.02)
 
     def _tried(self, spot: Spot) -> tuple:
         """(where it stands: (x, y) on the map, and of its door; how often it has gone back there on this drive)."""
@@ -2949,6 +2977,13 @@ class DoorPath:
                          if (room := pose[0] - p.far() - away) >= self.limits.back_least), self.limits.back)
             return Spot((p.door.x, p.door.y), p.seen, pose, tight, most, p.fresh)
         return None
+
+    def in_a_narrow_door(self, robot) -> bool:
+        """Its arms are between the posts of a door that it only gets through on the measured line, or are about to be."""
+
+        spot = self.spot(robot)
+        return (spot is not None and spot.between_the_posts and spot.pose[0] > ARMS_IN
+                and any(p.seen is spot.door and p.exact(self.limits) for p in self.passages))
 
     def where(self, robot, spinning: bool = False) -> Spot:
         """``spot``, or the floor: at no door, wedged in beside one, or its wheels spin beside one that cannot be measured just now."""

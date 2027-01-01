@@ -687,11 +687,14 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning or regel.too_late,
                                                                     **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None), run_up=getattr(regel, "run_up", None),
                                                                                               turns_round=regel.turns_round_in if weiter else None).items() if v is not None})
+                    if rueck is not None and len(rueck) > 1:                # wie im Knoten (back_path): geradeaus weiter, sonst zielt der Regler auf das nahe Ende
+                        a, b, c = rueck[-1]
+                        rueck = np.vstack([rueck, (a - 0.15 * math.cos(c), b - 0.15 * math.sin(c), c)])
                     if zurueck.going and not ging:
                         raeder.reset()
                     if ging and rueck is None:
                         regel.start_again(*([zurueck.runs_up] if hasattr(zurueck, "runs_up") else []))
-                        p = dicht(regel.result((kx, ky, kg), punkte, mehr))
+                        p = np.array([(kx, ky), (kx + 0.001 * math.cos(kg), ky + 0.001 * math.sin(kg))])      # wie der Knoten: Erst steht er
                     elif rueck is None and getattr(regel, "run_up", 0.0) and not zurueck.soon(t):
                         kein_anlauf, regel.came = t + 10.0, None            # er darf dort nicht zurück: der beste Weg von hier aus
                         p = dicht(regel.result((kx, ky, kg), punkte, mehr))
