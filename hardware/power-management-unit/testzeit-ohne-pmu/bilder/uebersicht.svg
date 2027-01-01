@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 610" font-family="Helvetica,Arial,sans-serif"><defs><marker id="p" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#4a5560"/></marker><marker id="r" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#b3261e"/></marker><marker id="s" markerWidth="13" markerHeight="13" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8"><path d="M0,0 L9,4 L0,8 Z" fill="#111111"/></marker></defs><rect width="1240" height="610" fill="#ffffff"/>
+<text x="30" y="42" font-size="26" font-weight="700" text-anchor="start" fill="#1d252c">So schaltet die Verdrahtung</text>
+<rect x="30" y="260" width="120" height="80" rx="8" fill="#ffffff" stroke="#4a5560" stroke-width="2"/>
+<text x="90" y="307" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">Akku</text>
+<rect x="200" y="260" width="150" height="80" rx="8" fill="#ffffff" stroke="#4a5560" stroke-width="2"/>
+<text x="275" y="294.6" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">Haupt-</text>
+<text x="275" y="319.4" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">schalter</text>
+<rect x="470" y="260" width="170" height="80" rx="8" fill="#e3f0fb" stroke="#1565c0" stroke-width="3"/>
+<text x="555" y="294.6" font-size="20" font-weight="700" text-anchor="middle" fill="#1d252c">Schütz 1</text>
+<text x="555" y="319.4" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">Motoren</text>
+<rect x="770" y="260" width="170" height="80" rx="8" fill="#e3f0fb" stroke="#1565c0" stroke-width="3"/>
+<text x="855" y="294.6" font-size="20" font-weight="700" text-anchor="middle" fill="#1d252c">Schütz 2</text>
+<text x="855" y="319.4" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">Räder und Lift</text>
+<rect x="1040" y="260" width="170" height="80" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="1125" y="294.6" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">Räder</text>
+<text x="1125" y="319.4" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">Lift</text>
+<polyline points="150,300 196,300" fill="none" stroke="#4a5560" stroke-width="4" stroke-linejoin="round" marker-end="url(#p)"/>
+<polyline points="350,300 466,300" fill="none" stroke="#4a5560" stroke-width="4" stroke-linejoin="round" marker-end="url(#p)"/>
+<polyline points="640,300 766,300" fill="none" stroke="#4a5560" stroke-width="4" stroke-linejoin="round" marker-end="url(#p)"/>
+<polyline points="940,300 1036,300" fill="none" stroke="#4a5560" stroke-width="4" stroke-linejoin="round" marker-end="url(#p)"/>
+<circle cx="408" cy="300" r="6" fill="#4a5560"/>
+<polyline points="408,300 408,436" fill="none" stroke="#4a5560" stroke-width="4" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="323" y="440" width="170" height="70" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="408" y="469.6" font-size="20" font-weight="700" text-anchor="middle" fill="#1d252c">Rechner, L2</text>
+<text x="408" y="494.4" font-size="20" font-weight="400" text-anchor="middle" fill="#1d252c">immer an</text>
+<circle cx="703" cy="300" r="6" fill="#4a5560"/>
+<polyline points="703,300 703,436" fill="none" stroke="#4a5560" stroke-width="4" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="618" y="440" width="170" height="70" rx="8" fill="#eef2f5" stroke="#4a5560" stroke-width="2"/>
+<text x="703" y="482" font-size="20" font-weight="700" text-anchor="middle" fill="#1d252c">Arme</text>
+<rect x="440" y="90" width="290" height="76" rx="8" fill="#fbe4e2" stroke="#b3261e" stroke-width="3"/>
+<text x="585" y="122.87" font-size="19" font-weight="700" text-anchor="middle" fill="#8c1d18">Not-Halt</text>
+<text x="585" y="146.43" font-size="19" font-weight="400" text-anchor="middle" fill="#8c1d18">am Kasten und in der Hand</text>
+<polyline points="555,166 555,256" fill="none" stroke="#b3261e" stroke-width="4" stroke-linejoin="round" marker-end="url(#r)"/>
+<polyline points="730,128 825,128 825,256" fill="none" stroke="#b3261e" stroke-width="4" stroke-linejoin="round" marker-end="url(#r)"/>
+<rect x="880" y="90" width="220" height="76" rx="8" fill="#e6e6e6" stroke="#111111" stroke-width="3"/>
+<text x="990" y="122.87" font-size="19" font-weight="700" text-anchor="middle" fill="#1d252c">„Räder aus“</text>
+<text x="990" y="146.43" font-size="19" font-weight="400" text-anchor="middle" fill="#1d252c">in der Hand</text>
+<polyline points="900,166 900,256" fill="none" stroke="#111111" stroke-width="4" stroke-linejoin="round" marker-end="url(#s)"/>
+<text x="30" y="560" font-size="20" font-weight="400" text-anchor="start" fill="#1d252c">Beide Schütze sind offen, solange niemand „Motoren ein“ und danach „Räder ein“ drückt.</text>
+<text x="30" y="590" font-size="20" font-weight="400" text-anchor="start" fill="#1d252c">Nach einem Not-Halt bleibt alles aus, auch wenn der Taster wieder gelöst ist.</text></svg>
