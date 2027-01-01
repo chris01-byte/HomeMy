@@ -69,7 +69,7 @@ Ob der Akku 5 A verträgt, ist **nicht belegt**. Der Händler bietet das Gerät 
 **Am Roboter, unmittelbar am Ladeanschluss des Akkus**
 1. Elektronische Sicherung mit Rückstromsperre, zum Beispiel Texas Instruments TPS26630: bis 60 V, einstellbar 0,6 bis 6 A, sperrt mit einem zusätzlichen MOSFET auch rückwärts [6]. Sie schaltet von selbst wieder ein oder nach dem Abdocken, niemand tauscht etwas.
 2. Dahinter eine Sperrdiode als zweites, unabhängiges Teil. Fällt eines der beiden aus, sperrt das andere noch.
-3. Stromsensor TMCS1108A2B statt des Pololu 5240: 100 mV/A, 3 bis 5,5 V, 100 V zulässige Spannung zwischen Messleitung und Signal [7].
+3. Stromsensor TMCS1108A2U statt des Pololu 5240: 100 mV/A, Nullpunkt 0,33 V, 3 bis 5,5 V, 100 V zulässige Spannung zwischen Messleitung und Signal [7]. Ladeleitung und Signal bleiben auf seiner Platine deutlich getrennt.
 4. Lademinus bleibt überall getrennt von Minus und Gestell des Roboters.
 
 **Widerspruch zu den Unterlagen.** Diese verlangen am Akku eine Schmelzsicherung. Der Eigentümer will keine, die Kunden tauschen müssen. Mein Vorschlag ersetzt sie durch die zwei Sperren oben. **Restrisiko:** Auf den wenigen Zentimetern zwischen Akku und Schutz wirkt bei einem Kurzschluss nur der Akku selbst, und ob sein Ladeanschluss innen abgesichert ist, ist unbekannt. Das Stück wird deshalb höchstens 5 cm lang und doppelt isoliert. Sagt der Hersteller „nicht abgesichert“, lege ich dem Eigentümer eine fest eingelötete Sicherung vor: Sie löst nur bei einem Defekt aus, der ohnehin in die Werkstatt gehört.
@@ -87,7 +87,7 @@ Ob der Akku 5 A verträgt, ist **nicht belegt**. Der Händler bietet das Gerät 
 
 ## Wünsche an die anderen Sitzungen
 
-- **PMU, vor der Bestellung der Platine:** `J24` passt elektrisch (Nullpunkt bleibt bei 1,65 V). Mit 100 statt 132 mV/A kommen am ESP32 rund 68 mV/A an, und der Messbereich wächst von 5,3 auf rund 7,0 A (gerechnet). `hall_sensitivity_uv_per_a` erlaubt aber nur 84.000 bis 95.000, gebraucht werden rund 68.000.
+- **PMU** (am 2027-01-01 mit der PMU-Sitzung abgestimmt): Die Platine bleibt, wie sie ist. Der TMCS1108A2U passt ohne den bisherigen 47-kΩ-Widerstand an `J24`: bei 5 A liegen 0,83 V am ESP32, erlaubt sind beim Start höchstens 1,4 V, der Messbereich reicht bis rund 12,7 A (gerechnet von der PMU-Sitzung). Die Schwester A2B wäre ab 4,1 A im verbotenen Bereich, falls der ESP32 beim Laden neu startet. 100 nF direkt an den Sensor, Kabel bis rund 2 m. Die Grenzen in der Firmware ändert die PMU-Sitzung, sobald der Sensor feststeht.
 - **Fahren** (Aufteilung am 2027-01-01 mit der Fahr-Sitzung abgestimmt): Sie reagiert auf „zur Ladestation“, fährt rund 1 m vor die Station und ruft dann `/dock_approach` auf, vor jeder anderen Fahrt `/dock_leave` (`DockRobot` und `UndockRobot` aus `src/homemy_docking`, Regeln wie bei der Tischanfahrt). Auch die Fahrfreigabe hält mit dem kleinen LiDAR Abstand. Die Ausnahme baut die Fahr-Sitzung: nur mit frischem Signal auf `/dock_approach/steers`, geradeaus, höchstens 0,05 m/s, nur auf der Breite der Station. Sie braucht von hier die Maße der Station als Kästen.
 - **L2:** Die Stoppzone hält auch beim langsamsten Fahren 5 cm vor einem Hindernis an. Für die Station braucht es eine eng begrenzte Ausnahme. Das L2-Programm ist laut Fahr-Sitzung eingefroren, bis der Sensor da ist; die Ausnahme braucht deshalb die L2-Sitzung und den Eigentümer. Die Kerbe für den kleinen LiDAR liegt rund 10 cm hinter der Vorderkante der Station.
 - **Arme:** vor dem letzten Meter in Ruhelage hängen; vor dem Laden abgelegt melden.
