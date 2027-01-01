@@ -1,11 +1,12 @@
 # Ladestation für HomeMY
 
-**Stand: zweites Konzept vom 2027-01-01, Vorschlag an den Eigentümer. Nichts gebaut, nichts gekauft, nichts gemessen.**
+**Stand: Konzept am 2027-01-01 vom Eigentümer angenommen ([Entscheidung](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)), wird ausgearbeitet. Nichts gebaut, nichts gekauft, nichts gemessen.**
 
 Vom Eigentümer entschieden:
 
 - HomeMY fährt selbst in die Station und lädt über Kontakte, bei rund 95 % ist Schluss ([2026-12-06](../../docs/decisions/2026-12-06-autonomous-charging-and-charge-detection.md)).
 - Beim Laden bleibt er eingeschaltet und kann danach selbst losfahren. In der App lässt sich das umschalten ([2027-01-01](../../docs/decisions/2027-01-01-on-while-charging.md)).
+- Hat er nichts zu tun, fährt er von selbst in die Station. Auch das lässt sich in der App umschalten ([2027-01-01](../../docs/decisions/2027-01-01-home-is-the-charging-station.md)).
 - Eine Wand mit rund 1,5 m Tiefe und 0,9 m Breite freiem Platz davor gibt es.
 
 ## Empfehlung: wie beim Notebook
@@ -47,7 +48,7 @@ Gerechnet mit [`rechnung/laden.py`](rechnung/laden.py), nicht gemessen:
 **Station**
 
 - Netzteil 24 V, 199 W: Mean Well OWA-200E-24, ohne Schutzleiter (Schutzklasse II), IP67, geprüft nach EN 61558 und der Norm für Haushaltsgeräte EN 60335-1, unter 0,15 W im Leerlauf [2].
-- Das mitgelieferte Ladegerät.
+- Das mitgelieferte Ladegerät, doppelt oder verstärkt isoliert (Typenschild, Eigentümer 2027-01-01). Sein Ausgang hängt also nicht am Schutzleiter.
 - Eine kleine Steuerung. Sie schaltet beide Kontakte nur ein, wenn sie HomeMY sicher erkennt.
 
 **Roboter**
@@ -119,7 +120,6 @@ Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 
 | Frage | Wer | Wenn nicht |
 | --- | --- | --- |
 | Gibt das mitgelieferte Ladegerät ohne Akku 42 V aus? Hinter den Rückstromsperren sieht es den Akku nicht | Eigentümer, Multimeter | Die Station legt ihm zum Starten eine kleine Hilfsspannung an |
-| Ist es schutzisoliert (Quadrat im Quadrat auf dem Typenschild)? | Eigentümer | dann ist das Lademinus geerdet, und ich prüfe die Trennung neu |
 | Darf der Akku beim Laden eingeschaltet bleiben? Er gibt dann nur noch den Eigenverbrauch der PMU ab, unter 1 W | Händler, Anfrage unten | dann lädt HomeMY nur ausgeschaltet |
 | Übernimmt der Akku wirklich ohne Lücke? | Versuch am Tisch mit beiden Wandlern | Kondensator am Eingang vergrößern |
 | Kommt er mit weniger als 33 V an, schaltet ihn die PMU auch in der Station aus, und er bleibt aus. Soll er stattdessen anbleiben, solange die Station ihn versorgt? | Eigentümer, vor dem Bau | bleibt wie bisher |
