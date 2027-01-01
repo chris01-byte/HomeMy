@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Lane, Limits, Passage, Spot, WayBack, carried, clearance, doors_on, doubles_back, follow,
+from homemy_navigation.door_path import (EYE, Door, DoorPath, Jut, Lane, Limits, Margin, Passage, Spot, WayBack, carried, clearance, doors_on, doubles_back, follow,
                                          join, jut_points, juts, measure, not_reached, on_the_floor, resample, seen_by_the_l2_alone, sides, slipped,
                                          straighten, to_the_side, turns_there, where_handles_are)
 from homemy_navigation.true_shape import Ahead
@@ -214,6 +214,43 @@ def test_a_hidden_edge_does_not_widen_a_door_that_was_seen_whole():
     hidden = scan[~((scan[:, 1] > 1.3) & (scan[:, 1] < 1.48))]           # a blind sector covers the left edge
     doors.look((1.1, 0.7), hidden)
     assert doors.passages[0].seen == whole
+
+
+@pytest.mark.parametrize("x, at_once", [(1.0, False), (WALL_X - 0.25, True)])
+def test_one_view_alone_makes_a_door_no_narrower_unless_the_robot_is_right_in_front_of_it(x, at_once):
+    """From 1 m beside it a door of 69 cm was 62 wide for one single view. Everything wider after that did not count, as if an edge were hidden, so the door
+    was too narrow for the rest of the drive (calculated drive, home 92, 2027-01-01)."""
+
+    scan, narrower = scan_of(WALL_X, 1.0, width=NARROW, noise=0.002), scan_of(WALL_X, 1.0, width=0.62, noise=0.002)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(resample([(0.0, 1.0), (WALL_X, 1.0), (3.6, 1.0)], 0.05))
+    for _ in range(3):
+        doors.look((x, 1.0), scan)
+    [p] = doors.passages
+    wide = p.seen.width
+    doors.look((x, 1.0), narrower)
+    assert bool(p.seen.width < 0.635) == at_once
+    if not at_once:
+        doors.look((x, 1.0), scan)                                      # and that was all
+        assert p.seen.width == pytest.approx(wide, abs=0.008) and not p.doubted
+        for _ in range(2):
+            doors.look((x, 1.0), narrower)                              # twice in a row: then something did hide an edge before
+        assert p.seen.width < 0.635
+
+
+def test_a_door_that_seemed_too_narrow_from_beside_it_counts_as_it_is_seen_from_in_front():
+    scan, narrower = scan_of(WALL_X, 1.0, width=NARROW, noise=0.002), scan_of(WALL_X, 1.0, width=0.62, noise=0.002)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(resample([(0.0, 1.0), (WALL_X, 1.0), (3.6, 1.0)], 0.05))
+    doors.look((1.0, 1.9), narrower)                                    # the first view of all
+    [p] = doors.passages
+    assert p.seen.width < 0.635
+    for _ in range(5):
+        doors.look((1.0, 1.8), scan)                                    # still from beside it: perhaps an edge is hidden now
+    assert p.seen.width < 0.635
+    for _ in range(3):
+        doors.look((1.2, 1.1), scan)
+    assert p.seen.width == pytest.approx(NARROW, abs=0.012)
 
 
 def test_a_new_plan_through_the_same_door_keeps_the_measurement():
@@ -668,6 +705,50 @@ def test_before_the_door_the_robot_corrects_at_once_and_between_the_posts_gently
         path = doors.result((x, 1.02), scan)                              # 2 cm beside the line
         soon = path[int(np.abs(path[:, 0] - x - 0.05).argmin()), 1]
         assert soon == pytest.approx(1.018 if bend else 1.0, abs=0.006)
+
+
+@pytest.mark.parametrize("beside, askew", [(0.012, 7.0), (-0.020, 7.0), (0.010, -6.0)])
+def test_between_the_posts_it_turns_straight_and_comes_back_to_the_line_behind_them(beside, askew):
+    """It came back to the line there and so was 7 degrees askew when one drive wheel left the threshold before the other. That leans it by 0.7 degrees,
+    1.3 cm at the shoulders, and an arm brushed the wall (bathroom door of 68 cm, whole software, GitHub, 2027-01-01)."""
+
+    scan = scan_of(WALL_X, 1.0, width=NARROW, noise=0.002)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(resample([(0.0, 1.0), (WALL_X, 1.0), (3.6, 1.0)], 0.05))
+    for at in (1.0, 1.2):
+        doors.look((at, 1.0), scan)
+    x = WALL_X - 0.05
+    path = doors.result((x, 1.0 + beside, math.radians(askew)), scan)
+    way = np.degrees(np.arctan2(*np.diff(path, axis=0).T[::-1]))
+    between = (path[:-1, 0] > x + 0.10) & (path[1:, 0] < WALL_X + 0.20)
+    assert np.abs(way[between]).max() < 1.0                                     # straight, before the wheels leave the threshold
+    there = path[np.abs(path[:, 0] - WALL_X - 0.10).argmin(), 1] - 1.0
+    assert there == pytest.approx(beside + 0.035 * math.tan(math.radians(askew)), abs=0.003)        # as far beside the line as that takes
+    assert abs(path[np.abs(path[:, 0] - WALL_X - 0.80).argmin(), 1] - 1.0) < 0.003                 # and behind the door back on it
+
+
+def test_in_front_of_the_posts_it_is_back_on_the_line_when_its_arms_come_between_them():
+    scan = scan_of(WALL_X, 1.0, width=NARROW, noise=0.002)
+    doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
+    doors.set_path(resample([(0.0, 1.0), (WALL_X, 1.0), (3.6, 1.0)], 0.05))
+    for at in (1.0, 1.2):
+        doors.look((at, 1.0), scan)
+    path = doors.result((WALL_X - 0.24, 1.03, 0.0), scan)
+    assert abs(path[np.abs(path[:, 0] - WALL_X - 0.05).argmin(), 1] - 1.0) < 0.002
+
+
+@pytest.mark.parametrize("width, along, askew, margin", [
+    (0.68, 0.08, 0.0, 0.005), (0.68, 0.08, 1.25, 0.00675), (0.68, 0.08, 6.0, 0.0135), (0.68, 0.08, -6.0, 0.0135),       # a wheel leaves the threshold
+    (0.68, -0.10, 6.0, 0.005), (0.68, 0.16, 6.0, 0.005),                                                          # before that and after it
+    (0.72, 0.08, 0.0, 0.010), (0.72, 0.08, 6.0, 0.0135)])
+def test_askew_where_its_wheels_leave_a_threshold_it_keeps_as_far_from_the_posts_as_that_leans_it(width, along, askew, margin):
+    """0.7 degrees are 1.3 cm at its shoulders. The small LiDAR looks at 16 cm and does not see that: 1.25 cm seemed to be left, and an arm brushed the
+    wall (whole software, GitHub, 2027-01-01)."""
+
+    door = Door(0.0, 0.0, 0.0, width, True)
+    says = Margin(((door, Lane(door), -0.80, 0.67, 0.10),), False, False, Limits())
+    assert says.in_a_door((along, 0.0, math.radians(askew))) == pytest.approx(margin, abs=1e-4)
+    assert replace(says, back=True).in_a_door((along, 0.0, math.radians(askew))) == pytest.approx(0.005 if width < 0.70 else 0.010)
 
 
 def test_the_way_to_the_door_keeps_off_the_corner_of_a_bed():
@@ -1779,7 +1860,7 @@ def test_sent_back_between_the_posts_it_goes_on_through_the_door_and_turns_round
     door, turns_from = doors.turns_behind
     [p] = doors.passages
     assert p.fitted and p.door.yaw == pytest.approx(0.0, abs=0.05) and not doors.waiting and turns_from == pytest.approx(0.43, abs=0.03)
-    assert doors.side_margin(robot) == 0.005                                # so the motion gate lets it pass there
+    assert doors.side_margin(robot) == pytest.approx(0.005, abs=0.001)      # so the motion gate lets it pass there, 1 degree askew with 5.2 mm
     ahead = path[int(np.hypot(*(path - robot[:2]).T).argmin()):]
     end = door.local(ahead[-1:])[0]
     assert np.diff(ahead[:, 0]).min() > -0.01 and 0.75 < end[0] < 1.7 and abs(end[1]) < 0.12

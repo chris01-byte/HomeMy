@@ -1032,6 +1032,43 @@ def test_where_it_goes_back_in_vain_it_looks_for_another_way_out(node, monkeypat
     assert min(len(pause) for pause in "".join(told).strip("-").split("b") if pause) >= 4
 
 
+@pytest.mark.parametrize("in_vain, got_on", [(0, False), (2, False), (5, False), (2, True)])
+def test_it_gives_the_stop_latch_of_the_l2_as_long_as_that_takes(node, monkeypatch, in_vain, got_on):
+    """After each time that it had opened in vain the latch wants to see a clear way for twice as long. Each time that this program tried to go back again
+    in between, it began anew. So it never opened, and the order failed in front of a clear way (whole software, GitHub, 2027-01-01)."""
+
+    clock, told = [100.0], []
+    monkeypatch.setattr(node, "_seconds", lambda: clock[0])
+    monkeypatch.setattr(door_path.DoorPath, "way_out_of_here", lambda *what: None)
+    node.map = grid()
+    for x in np.arange(2.0, 3.001, 0.01):
+        message = Odometry()
+        message.header.frame_id, message.pose.pose.position.x, message.pose.pose.position.y = "odom", float(x), 0.5
+        message.pose.pose.orientation.w = 1.0
+        node._on_odom(message)
+        clock[0] += 0.1
+    stand(node, -2.0, 0.5, wheels=(3.0, 0.5))
+    shut = String(data="closed: an arm, the object in the gripper or the rear would touch something; waits for a clear way")
+    node._on_stop_latch(shut)
+    for _ in range(in_vain):
+        clock[0] += 3.0
+        node._on_stop_latch(String(data="open"))
+        clock[0] += 1.0
+        node._on_stop_latch(shut)
+    if got_on:                                              # the last time it came 12 cm further: that helped
+        node._on_stop_latch(String(data="open"))
+        node.at = (node.at[0] - 0.12, *node.at[1:])
+        node._on_stop_latch(shut)
+    for _ in range(90):
+        node.scan = beside_a_wall(node, 0.60)
+        ask(node, away_from_the_wall())
+        told.append("b" if json.loads(node.told)["controller"] == "Back" else "-")
+        clock[0] += 1.0
+    pauses = [len(pause) for pause in "".join(told).strip("-").split("b") if pause]
+    latch = min(30.0, 2.5 * 2 ** (0 if got_on else in_vain))
+    assert pauses and min(pauses) > latch and min(pauses) < latch + 5.0
+
+
 def test_turned_round_at_the_end_of_its_way_it_first_turns_back_and_then_goes_back(node, monkeypatch):
     """On the spot, slowly beside the wall, 100 degrees at most at once, and then backwards as ever (GitHub, home 50, 2026-12-29). Only where the
     search for the true outline finds no way out forwards."""
