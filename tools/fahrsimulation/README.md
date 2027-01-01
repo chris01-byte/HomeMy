@@ -117,6 +117,8 @@ python3 wegprobe.py ../../src/homemy_simulation/worlds/zuhause_2.json --nur kuec
 
 `--nur-karte 5` stellt bei jeder Reihe fünf Kisten auf die Karte, die es nicht mehr gibt, `--alles-bleibt` lässt HomeMY sie nicht herausnehmen. `--sauberer-laser` lässt die Messfehler des kleinen Lasers weg: keine Punkte in der Luft neben Kanten, kein verlorener Strahl.
 
+`--tische` rechnet aus jedem Raum dahin, wo die Anfahrt an einen Tisch beginnt, und zwar bis zum Schluss: Angekommen ist HomeMY erst, wenn er dort gerade steht. Ohne den Schalter endet jede Fahrt 15 cm vor dem Ziel. Mit `--streng` meldet das Programm einen Fehler, wenn er etwas berührt oder an einem der Tische in mehr als einer von 20 Fahrten kurz davor scheitert. So läuft es zusammen mit den langen Fahrten auf GitHub („in front of the tables“). Die eine lange Fahrt an den Tisch hatte nicht gezeigt, dass HomeMY sich dort manchmal festfuhr ([Nachweis](../../docs/decisions/2027-01-01-where-a-table-approach-begins.md)).
+
 `--karte <Ordner>` rechnet auf der Karte, die der Roboter mit `fahrt.py kartieren --lager <Ordner>` selbst gemacht hat. Dort fehlen Wandstücke, die sein Laser nie sah, und genau daran scheiterte die Türregel einmal, obwohl auf der gerechneten Karte alles gelang.
 
 `--physik` ersetzt das Rechenmodell des Roboters durch den aus der 3D-Simulation, mit Reifen, Stützrollen und Schwellen. Das dauert etwa zehnmal länger (rund 5 s je Türfahrt), zeigt aber, was dem Rechenmodell entgeht: Auf einer Schwelle rutscht ein Rad, und der Roboter dreht sich anders, als er glaubt. Steht nur ein Rad darauf, neigt er sich, und ein Arm kommt dem Pfosten bis zu 1,4 cm näher; eine Berührung zählt mit. `--rollen 30,8` nimmt andere Stützrollen (Durchmesser und Nachlauf in mm), auch bei `fahrt.py`.

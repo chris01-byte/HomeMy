@@ -222,13 +222,13 @@ def test_a_path_that_only_led_out_of_a_narrow_place_does_not_hold_any_more_at_it
 
 
 def test_door_path_says_which_goal_checker_holds(robot):
-    """Where the approach to a table begins it has to come closer than in a room, and to stand straight."""
+    """Where the approach to a table begins the robot has to stand straighter than in a room."""
 
     assert robot.navigate(("succeeded", GOAL - 0.12, 0.1))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0) and set(robot.checkers) == {"goal_checker"}
     robot.checker.publish(String(data="at_a_table"))
     robot.takes = 2.5                                                       # a new one counts at the next answer, a second later
     try:
-        assert robot.navigate(("succeeded", GOAL - 0.06, 0.03))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0) and robot.checkers[-1] == "at_a_table"
+        assert robot.navigate(("succeeded", GOAL - 0.12, 0.03))[:2] == (GoalStatus.STATUS_SUCCEEDED, 0) and robot.checkers[-1] == "at_a_table"
     finally:
         robot.takes = 0.6
         robot.checker.publish(String(data="goal_checker"))
