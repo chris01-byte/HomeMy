@@ -1,6 +1,6 @@
 # Arms Keep Their Power Without the Computer
 
-Status: built in the PMU for board A5 (firmware, service, bridge, lifecycle manager) and tested with the simulated PMU, 2026-12-27. **Off as delivered, nothing has run on hardware.** Owner of the robot, 2026-12-27: the arms shall keep their power when the computer fails, also in motion, with an own switch for wheels and lift ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2; [draft](../../hardware/power-management-unit/reviews/2026-12-27-eigener-schalter-raeder-lift/README.md); [board A5](../../hardware/power-management-unit/rev-a5-layout-280x260/README.md)).
+Status: built in the PMU for board A5 (firmware, service, bridge, lifecycle manager) and tested with the simulated PMU, 2026-12-27. **Off as delivered.** On hardware only one RS00 and one RS02, each alone on a table: both held for 10 min without the bus (2026-12-31, [below](#evidence)). Owner of the robot, 2026-12-27: the arms shall keep their power when the computer fails, also in motion, with an own switch for wheels and lift ([decision](../../docs/decisions/2026-12-25-arms-go-down-first.md), step 2; [draft](../../hardware/power-management-unit/reviews/2026-12-27-eigener-schalter-raeder-lift/README.md); [board A5](../../hardware/power-management-unit/rev-a5-layout-280x260/README.md)).
 
 It replaces the lock of the base that was built for board A4 on the same day (this file up to commit `e0e58d5`): flag, number and release are gone.
 
@@ -46,7 +46,7 @@ Without a computer the wheels keep their last speed, so their power has to go at
 
 **DRIVE_STOP_NOW** takes the power from wheels and lift alone, for example from a wheel that cannot be stopped. The arms work on (ARMS_ONLY). While motion is still being enabled it cancels that.
 
-**Parameter `arms_hold_max_min` (0x0413):** 0 to 60 min, class schutz. **Start value 0: raised arms drop without the computer, as on board A4,** until the bench test of the joints has passed (guide part 2, 17.1). Then 10 min; a restart of the computer takes one to two. Rules 1, 3 and 4 always apply.
+**Parameter `arms_hold_max_min` (0x0413):** 0 to 60 min, class schutz. **Start value 0: raised arms drop without the computer, as on board A4,** until all six points under [Before It Is Switched On at the Robot](#before-it-is-switched-on-at-the-robot) are shown. The joints on a table were only the first. Then 10 min; a restart of the computer takes one to two. Rules 1, 3 and 4 always apply.
 
 ### The Switch Proves Itself
 
@@ -113,8 +113,9 @@ All three events need an acknowledgement. The discharge resistors alone (11 kΩ)
 
 Answers of the arm session on 2026-12-27, from simulation unless it says otherwise:
 
-- **The computer falls silent in the middle of a motion:** the joint stops at its last set point. The driver sends a new one every 10 ms, at most 0.3° further and never more than 7° away from the measured angle; no mode with a distant target or a speed is used. The guard lowers an arm in the same way; only at the end of it do the motors just brake, and the arm sinks the last bit slowly. On a real RS02 tested at rest only, with 1 Nm for 70 s; RS00 open.
-- **Force:** the motors limit it themselves (`limit_torque`: J1 3, J2 20, J3 6, J4 6, J5 3, J6 3 Nm). That is about 20 to 30 N at the gripper, 67 N at 0.3 m from J2, more between two links. That a real motor keeps to it is not measured.
+- **The computer falls silent in the middle of a motion:** the joint stops at its last set point. The driver sends a new one every 10 ms, at most 0.3° further and never more than 7° away from the measured angle; no mode with a distant target or a speed is used. The guard lowers an arm in the same way; only at the end of it do the motors just brake, and the arm sinks the last bit slowly. On real motors tested at rest only, without load and with 1 Nm at most: one RS00 and one RS02, 10 min each (2026-12-31).
+- **Force:** the motors limit it themselves (`limit_torque`: J1 3, J2 20, J3 6, J4 6, J5 3, J6 3 Nm). That is about 20 to 30 N at the gripper, 67 N at 0.3 m from J2, more between two links. On a table, with the limit at 1 Nm, the RS00 reported 0.94 Nm and the RS02 1.03 Nm, where 3.4 and 3.6 Nm would have come without it. That is the motors' own reading over 0.2 s; the limits used on the arm and a reading with another instrument are open.
+- **Without power the RS02 (J1 to J4) does not brake** that a hand could feel it, the RS00 (J5, J6) clearly does (2026-12-31). Wherever the PMU takes the power, a raised arm falls freely.
 - **After a restart:** the guard finds motors that still hold and goes on holding without a jump; not tested for a restart of the whole computer. `arm/freigeben` with false lowers the arm in 10 s, at most 40 s. No program connects PARK_ARMS with it yet.
 - **Over a table or in a shelf** the arm comes to rest there (`liegt_auf`): almost its whole weight lies on the surface, the motors only brake, and ARMS_PARKED does not come. HOLDING then lasts until somebody helps or the time is over. It should stay there without power as well, as long as neither the robot nor the surface moves; hanging half over an edge it can slip. Once a test on the real arm has shown both, `liegt_auf` counts as parked in HOLDING.
 - **When an arm calls itself free** (`contracts/frei.md` in the arm repository, bound into HomeMy since 2026-12-28; simulation only): on a path it has announced and wherever it rests, with at least 1 cm of air around it, and while its motors are off. Never while it moves in on something, grasps, lifts, puts down, lowers itself or lies on something. In ten runs it never called itself free with less than 10 mm of air; 24 planted faults are noticed.
@@ -125,7 +126,7 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 
 ## Before It Is Switched On at the Robot
 
-1. RS00 and RS02, one at a time on a table and with 1 Nm at most, hold for 10 min without the bus, through ten short interruptions and with a silent program (guide part 2, 17.1; `tools/haltetest --lang` of the arm repository).
+1. RS00 and RS02, one at a time on a table and with 1 Nm at most, hold for 10 min without the bus, through ten short interruptions and with a silent program (guide part 2, 17.1; `tools/haltetest --lang` of the arm repository). **Passed on 2026-12-31** ([numbers](#evidence)).
 2. A real joint whose bus falls silent in the middle of a motion stops, as in simulation.
 3. After a restart of the whole computer the arms are taken over without a jump and laid down. The program that connects PARK_ARMS with `arm/freigeben` does not exist yet (`../ros/motion-control.md`).
 4. Each arm reports whether it is free, and it has been tested that it never does so while it works. **Done in simulation on 2026-12-28;** `pmu_bridge` listens to `/arm/frei` by itself. The second arm still needs its namespace.
@@ -139,6 +140,16 @@ Answers of the arm session on 2026-12-27, from simulation unless it says otherwi
 - **Whole chain with ROS** (`test_chain.py`, `test_the_whole_computer_dies`): service, bridge and manager are killed at once, and the test listens on the bus in their place. Free arms: HOLDING with wheels and lift off for as long as nobody comes back, then the arms go down, then LOCKED. Arms at work: everything off.
 - **With the real guard of the arm** (`arm_waechter`, arm repository `cc23988`; a trial on 2026-12-28 with simulated motors and PMU, each side with its own network settings): `/pmu/status` follows each change of `/arm/frei` within 0.3 s. If only the guard crashes, the arms no longer count as free after 0.6 s, and motion goes on. If the whole computer dies, a free arm keeps its power, and one at work loses it.
 - **Whole robot software with simulated motors** (drive session, `src/homemy_bringup/test/test_arms_hold_chain.py`), at 0.1 m/s. The computer dies, arms free: the wheels have no power after 0.55 s, HomeMY rolls 10 cm, the arms keep theirs. Arms at work: wheels after 0.55 s, arms after 0.58 s. The cable of one motor breaks: DRIVE_STOP_NOW, wheels without power after 0.4 s and 6 cm, the arms keep theirs; after the repair and a new enable HomeMY drives on.
+- **Real motors, each alone on a table** (owner, 2026-12-31, [report](../../docs/archive/2026-12-31-haltetest-rs00-rs02.txt); `tools/haltetest --lang`, arm repository `e264063`; 26 V set, 1 Nm at most, no load). Both were still in operation after every gap and resisted the hand as before:
+
+  | | RS00 | RS02 |
+  |---|---|---|
+  | program silent for 60 s | 0.07° off | 0.02° off |
+  | USB cable pulled for 10 min | 0.11° off, 1 °C warmer | 0.00° off, 2 °C warmer |
+  | ten interruptions of 6 to 19 s | at most 0.13° off | 0.00° off |
+  | torque with the limit at 1 Nm | 0.94 Nm | 1.03 Nm, 3 % above the 1 Nm of the guide; the program lets up to 1.3 Nm pass |
+
+  A first run of the RS00 ended at the eighth interruption: the computer did not see the USB board for 64 s, probably a poor contact. Until then the motor had held each time (at most 0.35° off); the eighth is not measured. Not shown by this test: load, warm motors, several motors on one bus, where a motor stood during the 10 min (read only afterwards).
 
 ## Way Back
 

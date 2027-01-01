@@ -1,0 +1,64 @@
+HALTETEST RS00 UND RS02, 31.12.2026
+Programm: roboterarm-robstride, Commit e264063, unverändert, tools/haltetest --lang. Einzeln am Tisch, ohne Hebel und Gewicht,
+26 V / 2 A eingestellt, höchstens 1 Nm. Mac auf Akku (kein Ladegerät erkannt), Deckel offen.
+
+KURZ
+Beide Motoren hielten ihre Stellung: 60 s bei schweigendem Programm, 10 Minuten ohne USB-Kabel und bei zehn kurzen Aussetzern.
+Beide blieben bei rund 1 Nm (eigene Messung des Motors), bremsten auf Befehl und gingen am Ende aus.
+Ohne Strom unterscheiden sie sich: Ruckartig gedreht wurde der RS00 deutlich schwerer, der RS02 nicht.
+
+RS00, LAUF 2 (vollständig): RS00, Nummer 6, 24,98 V, anfangs 25 °C
+  [gut] Hält der Motor seine Stellung? ja: 2,6° ausgelenkt, danach 0,7° daneben
+  [gut] Hält er, wenn das Programm schweigt? ja: 60 s ohne Sollwert, danach 0,1° daneben, noch in Betrieb, 25 °C (vorher 25)
+  [gut] Hält er auch ohne USB-Kabel? ja: 604 s ohne Sollwert, danach 0,1° daneben, noch in Betrieb, 26 °C (vorher 25), an der Hand genauso
+  [gut] Hält er bei 10 kurzen Aussetzern? ja: immer in Betrieb, höchstens 0,13° daneben, an der Hand genauso
+  [gut] Drückt er höchstens mit 1 Nm? ja: 0,94 Nm bei 9,7°, ohne Grenze wären es 3,4 Nm
+  [gut] Bremst er auf Befehl nur noch? ja: 91° gedreht, Dämpfung 0,30 statt 0,30 Nm s/rad
+  [gut] Geht er danach aus? ja
+  [offen] Bremst er ohne Strom, wenn man ihn schnell dreht? ja, seine Elektronik blieb dabei aus
+  stumm: 60,0 s, 0,07° daneben, Betriebsart 2, 25 -> 25 °C
+  ohne_kabel: 604,5 s, 0,11° daneben, Betriebsart 2, 25 -> 26 °C, gewehrt: ja
+  aussetzer 1 bis 10, alle gehalten, Betriebsart 2 (s ohne Sollwert / ° daneben / °C danach):
+    7,2 / 0,11 / 26; 6,5 / 0,11 / 26; 6,8 / 0,11 / 26; 7,6 / 0,11 / 26; 7,0 / 0,13 / 27; 6,8 / 0,11 / 27; 7,6 / 0,11 / 27; 6,5 / 0,13 / 27; 6,5 / 0,11 / 27; 17,6 / 0,13 / 27
+
+RS02 (vollständig): RS02, Nummer 2, 24,95 V, anfangs 22 °C
+  [gut] Hält der Motor seine Stellung? ja: 3,6° ausgelenkt, danach 0,7° daneben
+  [gut] Hält er, wenn das Programm schweigt? ja: 60 s ohne Sollwert, danach 0,0° daneben, noch in Betrieb, 23 °C (vorher 22)
+  [gut] Hält er auch ohne USB-Kabel? ja: 609 s ohne Sollwert, danach 0,0° daneben, noch in Betrieb, 25 °C (vorher 23), an der Hand genauso
+  [gut] Hält er bei 10 kurzen Aussetzern? ja: immer in Betrieb, höchstens 0,00° daneben, an der Hand genauso
+  [gut] Drückt er höchstens mit 1 Nm? ja: 1,03 Nm bei 10,4°, ohne Grenze wären es 3,6 Nm
+  [gut] Bremst er auf Befehl nur noch? ja: 90° gedreht, Dämpfung 0,30 statt 0,30 Nm s/rad
+  [gut] Geht er danach aus? ja
+  [offen] Bremst er ohne Strom, wenn man ihn schnell dreht? nein, seine Elektronik blieb dabei aus
+  stumm: 60,0 s, 0,02° daneben, Betriebsart 2, 22 -> 23 °C
+  ohne_kabel: 608,6 s, 0,00° daneben, Betriebsart 2, 23 -> 25 °C, gewehrt: ja
+  aussetzer 1 bis 10, alle gehalten, Betriebsart 2 (s ohne Sollwert / ° daneben / °C danach):
+    7,6 / 0,00 / 25; 6,5 / 0,00 / 25; 8,5 / 0,00 / 25; 6,3 / 0,00 / 25; 13,1 / 0,00 / 25; 6,3 / 0,00 / 25; 6,3 / 0,00 / 25; 8,3 / 0,00 / 25; 6,3 / 0,00 / 25; 19,4 / 0,00 / 25
+
+RS00, LAUF 1 (abgebrochen beim 8. Aussetzer): RS00, Nummer 6, 24,91 V, anfangs 23 °C
+  [gut] Hält der Motor seine Stellung? ja: 9,9° ausgelenkt, danach 0,9° daneben
+  [gut] Hält er, wenn das Programm schweigt? ja: 60 s ohne Sollwert, danach 0,4° daneben, noch in Betrieb, 23 °C (vorher 23)
+  [gut] Hält er auch ohne USB-Kabel? ja: 606 s ohne Sollwert, danach 0,4° daneben, noch in Betrieb, 25 °C (vorher 23), an der Hand genauso
+  stumm: 60,0 s, 0,35° daneben, Betriebsart 2, 23 -> 23 °C
+  ohne_kabel: 605,5 s, 0,35° daneben, Betriebsart 2, 23 -> 25 °C, gewehrt: ja
+  aussetzer 1 bis 7, nur vom Fenster abgelesen: jedes Mal gehalten, 0,33 bis 0,35° daneben. Der 8. ist nicht gemessen.
+
+GESPÜRT: Beide wehrten sich ohne Kabel nach 10 Minuten und beim 10. Aussetzer genauso wie vorher.
+
+NUMMER GEÄNDERT: Der RS00 ist jetzt J6 rechts (Nummer 6), nicht J5 wie im Auftrag und in den Projektunterlagen. So am Tisch entschieden.
+Vorher Nummer 127, Zählung 0 bis 360°. Jetzt 6 und -180 bis 180°, beides bleibt ohne Strom erhalten.
+
+WAS SCHIEFGING
+1. Der RS00 meldete beim ersten Einrichten "Überstrom", ohne Freigabe und ohne sichtbaren Strom am Netzteil. Das Programm brach
+   ab. Nach einer Pause ohne Strom war die Meldung weg und kam nicht wieder. Ursache offen, Wortlaut nicht gespeichert.
+2. Einrichten, Lauf 1: Zählung "unklar", der Abtrieb hatte sich ohne Strom um 23° gedreht. Lauf 2 war gut, dabei änderte sich
+   0x7015 von 220 auf 230 (Bedeutung unbekannt, vielleicht Temperatur).
+3. Haltetest RS00, Lauf 1: Laut Protokoll des Macs war das Board nach dem 8. Abziehen 64 s lang nicht zu sehen, obwohl der Stecker
+   nach Angabe der Person steckte. Vermutlich schlechter Kontakt. Das Programm gibt nach 60 s auf. Einmal wiederholt, dann gut.
+
+OFFEN
+- Halten unter echter Last: Es hing kein Gewicht am Motor. Auch die Erwärmung (1 bis 2 °C in 10 Minuten) gilt nur ohne Last.
+- Die Stellung während der 10 Minuten: Gemessen ist sie nur danach.
+- Das Moment mit einem fremden Messgerät. Mehrere Motoren am Bus.
+- Der Arm ohne Strom: Beim RS02 (J1 bis J4) war von Hand keine Bremswirkung zu spüren, darauf darf man sich nicht verlassen.
+DATEN: 2026-12-31_151636_haltetest.json, 2026-12-31_154121_haltetest.json, 2026-12-31_160105_haltetest.json (enthalten die Motorkennung)
