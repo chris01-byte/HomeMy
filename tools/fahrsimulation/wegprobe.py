@@ -666,6 +666,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if hasattr(zurueck, "behind"):                          # eine ältere Fassung (WEGPROBE_VERSUCH) kennt keinen Anlauf
                         regel.came = None if raeder.spinning or t < kein_anlauf else zurueck.behind(t, regel.where((kx, ky, kg)), regel.free_on)
                     alt, p = p, dicht(regel.result((kx, ky, kg), punkte, mehr))
+                    if regel.rolls:                                         # wie der Knoten: Für den neuen Versuch bekommt er neue Zeit
+                        zurueck.has_another_way(t)
                     # Wie der Baum bei „anew“: hindurch, und dahinter ist Platz zum Umdrehen, oder neben dem Weg steht etwas. Der Planer nennt
                     # hier nur dann einen anderen Weg, wenn seither etwas aus der Karte verschwunden ist.
                     schliesst = regel.leaves_alone((kx, ky, kg)) and (rest := planer.schliessen(regel.shut)) is not None

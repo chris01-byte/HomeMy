@@ -261,6 +261,17 @@ def test_only_the_controller_back_drives_backwards_and_slowly():
     assert Limits().stuck_after + Limits().back / 0.05 < server["progress_checker"]["movement_time_allowance"]
 
 
+def test_turning_round_is_progress_but_turning_to_and_fro_is_not():
+    """25 of 35 drives that were broken off for lack of progress were in the middle of turning round (recordings of GitHub, 2026-12-31)."""
+
+    controller = NAV2["controller_server"]["ros__parameters"]
+    checker = controller["progress_checker"]
+    assert checker["plugin"] == "nav2_controller::PoseProgressChecker" and checker["required_movement_radius"] <= 0.10
+    # On the spot it turns by more than that in the time it gets, but where it only looks round for a way to both sides it does not.
+    slowest = min(controller[name]["rotate_to_heading_angular_vel"] for name in ("FollowPath", "Door"))
+    assert math.radians(80.0) < checker["required_movement_angle"] < 0.5 * slowest * checker["movement_time_allowance"]
+
+
 def test_in_front_of_a_door_the_robot_waits_but_not_for_ever():
     tree = ET.parse(PACKAGE / "config" / "navigate_to_pose_no_recovery.xml")
     [repeat], [sleep], reached = (list(tree.iter(tag)) for tag in ("Repeat", "Sleep", "GoalReached"))

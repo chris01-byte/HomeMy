@@ -41,7 +41,7 @@ from homemy_navigation.door_line import STEEPEST, TURN, WIDEST, roomiest, room_a
 from homemy_navigation.in_the_middle import to_the_middle
 from homemy_navigation.true_shape import (AHEAD, AS_BEFORE, CASTERS, ENOUGH, HELD, NEARLY_SQUARE, OPEN, REACH, STAGE, SWING_HANDS, SWING_LEAST, SWING_ROUND,
                                           TIGHT, Ahead, Sill, Things, closed_across, comes_square, for_each_part, meets_askew, poses_on, stage,
-                                          to_an_open_place, turned, way_through)
+                                          straight_then_round, to_an_open_place, turned, way_through)
 from homemy_navigation.way_off import EDGE, KEEPS, Room, SIDES, SWEEP, UP_THERE, can_turn, moved, towards, way_off
 
 
@@ -1808,6 +1808,8 @@ ARMS_BEHIND = 0.15                      # m from the back of a wall to the axle:
 STAYS = 3                               # answers in a row, 1.3 to 1.6 s apart, that it has stood on its own way: something holds it
 AIMS_FROM, AIMS_AT = 0.04, 0.05         # rad: from here on it turns onto its path on the spot, if the bend onto it has no room; and rad/s (Aim in nav2.yaml)
 GATE_SEES = 0.52                        # rad that the motion gate looks ahead at 0.2 rad/s until the next answer: 1.6 s, and a second more
+ROLLS_ON_FIRST = (0.14, 0.10, 0.06)     # m: held beside an open leaf it first rolls so far straight on, then turns back into the direction of the door ...
+ROLLS_ON_WITH = 0.020                   # ... with so much room for its arms all the way: twice what the motion gate asks for in a measured door
 STANDS_FIRST = 1.1                      # s after going back until it hears where to go on. With that in its 4 s it went back again before the latch of the L2 was open
 JUST_BEGUN = 10.0                       # s: so long after an order it may take its run-up before anything else
 SEES_IT_BY = 5.0                        # s: by then a door that it still sees has been measured afresh
@@ -1898,6 +1900,11 @@ class WayBack:
             self.tries, self.was_late = [], False
         self.asked_at = now
         return new
+
+    def has_another_way(self, now: float) -> None:
+        """It was held, and now tries otherwise (``DoorPath.rolls``): from now on it gets as long for that as for the first."""
+
+        self.asked_since = now
 
     def still_where_it_began(self, now: float) -> bool:
         """This drive is only a few seconds old, and the robot has not left the place where it got its order."""
@@ -2517,6 +2524,8 @@ class DoorPath:
         self.turned_there = False                       # so far that it does so on the spot
         self.held: List[tuple] = []                     # (x, y, yaw, (side, m), for how many answers more): there it did not get round to that side
         self.spun: List[tuple] = []                     # and here its wheels spun while it turned (tries_otherwise)
+        self.rolled_on: List[tuple] = []                # and from here it has rolled straight on past a leaf that held it (_rolls_on) ...
+        self.rolls, self.straight_way = False, None     # ... which it has begun with this answer; and its way then
         self.begins_otherwise = False
         self.waits_for_data = False                     # or for the localization: then nothing stands in its way
         self.things: Optional[tuple] = None             # (what stands around the robot, where that stands): of the last answer
@@ -3328,6 +3337,14 @@ class DoorPath:
             self.inside = False
         everything, supposed, hidden = self._all_around(robot, scan, more)
         steady = scan if self.steady is None else self.steady
+        self.rolls = len(robot) > 2 and (on := self._rolls_on(robot)) is not None
+        if self.rolls:
+            self.rolled_on.append(tuple(map(float, robot[:2])))
+            self.way, self.straight_way, self.way_at, self.way_keeps, self.was_on = on, on, 0, ROLLS_ON_WITH, (on, ROLLS_ON_WITH)
+            self.since_new, self.still, self.waiting, self.too_late = 0, 0, "", False
+            self.precise, self.creeps, self.clear, self.off, self.gap, self.gap_from = True, True, True, None, None, None
+            self.then = np.vstack([[robot[:2]], self.fine[self.at + 1:]])
+            return self._next_piece(robot)
         if len(robot) > 2 and (self._does_not_get_round(robot) or self.begins_otherwise):
             self.begins_otherwise = False
             before, self.way, self.looked, self.none_from = (self.way, self.way_at, self.way_keeps), None, None, None
@@ -3402,6 +3419,37 @@ class DoorPath:
             return None
         begins = [p.used.point(p.start) for p in self.passages if p.fitted and not p.passed and p.used is not None and p.start is not None and p.start < 0.0]
         return corner if any(math.dist(path[corner], begin) < 0.12 for begin in begins) else None
+
+    def _rolls_on(self, robot) -> Optional[np.ndarray]:
+        """Held beside the open leaf of a narrow door, behind its posts: poses straight on as it looks, and then back into the direction of the door,
+        until its arms are past the handle. None: it is not held there, or has no room for that.
+
+        Turning beside a leaf, its rear and its arms swing towards that, and there the L2 holds it. Straight on they do not. It knew only to turn on
+        or to go back, and went back: with 3 to 5 cm to spare ahead, to where 2 or 3 were left. Each new run began a little closer to the leaf, until
+        the order failed (long drives "motor" and "andere_wohnung", GitHub, 2026-12-31 and 2027-01-01). Of 41 places in six runs where it went back
+        like that, the L2 held it for an arm or its rear in 20, and 19 of those had 2 cm and more straight on, by the true outline. Twice at one
+        place, then it goes back after all."""
+
+        on_its_way = self.way is not None and (self.still < 2 or self.way is self.straight_way)          # then it first looks for another one
+        if not self.still or on_its_way or self.over or self.waits_for_data or sum(math.dist(there, robot[:2]) < 0.03 for there in self.rolled_on) >= 2:
+            return None
+        p = next((p for p in self.passages if not p.passed), None)
+        if p is None or p.seen is None or not p.real or not p.exact(self.limits) or not p.holds_the_arms(robot, self.limits):
+            return None
+        along, turn = p.behind_it(robot), math.remainder(p.seen.yaw - robot[2], 2.0 * math.pi)
+        if along < p.far() + ARMS_BEHIND or abs(turn) > math.radians(35.0):
+            return None
+        past = max([along + 0.10, *(jut.end for (where, _), jut in p.beside(self.limits).items() if where > 0)]) + ARMS_BEHIND
+        things = self.things[0]
+        enough, now = for_each_part(things, ROLLS_ON_WITH), things.parts(np.array([robot[:3]], dtype=float)) - 0.003
+        for first in ROLLS_ON_FIRST:
+            for radius in (0.8, 0.5):
+                poses = straight_then_round(robot, first, turn, radius, (past - along) / math.cos(turn))
+                # Where it stands it may be nearer to something, but not further on.
+                least = np.where((np.arange(len(poses)) < 2)[:, None], np.minimum(now, enough), enough)
+                if things.good(poses, least).all():
+                    return poses
+        return None
 
     def _does_not_get_round(self, robot) -> bool:
         """It was told to turn or to bend to one side for some seconds, and stands as it did. So something holds it: the governor of the L2, which lets it

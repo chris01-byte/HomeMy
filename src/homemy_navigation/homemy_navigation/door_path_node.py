@@ -682,7 +682,7 @@ class DoorPathNode(Node):
             self.wheels.reset()
             self.spun_at, self.spun_there = None, []
             if self.doors is not None:
-                self.doors.left_from, self.doors.spun = [], []
+                self.doors.left_from, self.doors.spun, self.doors.rolled_on = [], [], []
         self.spins = False
         if self.map is None or self.map.header.frame_id != frame:
             raise LookupError(f"no map in the frame of the path ({frame})")
@@ -709,7 +709,10 @@ class DoorPathNode(Node):
         self.doors.came = None if self.wheels.spinning or self._seconds() < self.no_run_up else self.way_back.behind(
             self._seconds(), self.doors.where(robot), self.doors.free_on)
         result = self.doors.result(robot, points, more)
-        if self.doors.way is not None and self.doors.way is not self.own_way:
+        if self.doors.rolls:
+            self.way_back.has_another_way(self._seconds())
+            self.get_logger().info(f"Held beside the leaf of a door: first rolls straight on, with {100 * self.doors.way_room(robot):.1f} cm beside it.")
+        elif self.doors.way is not None and self.doors.way is not self.own_way:
             self.get_logger().info(f"The path does not fit the outline: takes a way of its own for {math.dist(robot[:2], self.doors.way[-1, :2]):.1f} m, "
                                    f"with {100 * self.doors.way_room(robot):.1f} cm beside it.")
         self.own_way = self.doors.way
