@@ -105,6 +105,7 @@
       "when": "charging station, charging contacts, charger, charge port protection, charge current sensor, or docking to charge",
       "files": [
         "hardware/charging-station/README.md",
+        "docs/decisions/2027-01-01-on-while-charging.md",
         "docs/decisions/2026-12-06-autonomous-charging-and-charge-detection.md"
       ]
     },

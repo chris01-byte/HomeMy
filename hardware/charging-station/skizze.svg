@@ -1,65 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#1d2733">
-<rect width="1200" height="690" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#1d2733">
+<rect width="1200" height="800" fill="#fff"/>
 <defs>
- <g id="rob"><path d="M0 250V190H150V250Z" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/>
-  <path d="M15 168H135V90H30Z" fill="#eef2f6" stroke="#5b6b7c" stroke-width="2"/>
-  <path d="M30 190V168M62 190V168" stroke="#5b6b7c" stroke-width="5"/>
-  <rect x="118" y="176" width="20" height="12" fill="#5b6b7c"/>
-  <circle cx="100" cy="232" r="25" fill="#9aa8b6" stroke="#5b6b7c" stroke-width="2"/><circle cx="25" cy="250" r="7" fill="#9aa8b6"/></g>
+ <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="context-stroke"/></marker>
 </defs>
-<g font-weight="bold" font-size="19"><text x="20" y="30">A  Wandstation mit Streifen</text><text x="420" y="30">B  Fertiger Ladestecker</text><text x="820" y="30">C  Bodenplatte</text></g>
-<g font-size="14" fill="#5b6b7c"><text x="20" y="50">Ansicht von der Seite</text><text x="420" y="50">Ansicht von der Seite</text><text x="820" y="50">Ansicht von der Seite</text></g>
-<g stroke="#1d2733" stroke-width="2"><path d="M20 259H385M420 259H785M820 259H1185"/><path d="M375 70V259M775 70V259M1175 70V259" stroke-width="5"/></g>
-<!-- A -->
-<use href="#rob" x="40" y="2"/>
-<path d="M232 259V195H330V150H372V259Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/>
-<g fill="#c9772b"><rect x="190" y="200" width="5" height="11"/><rect x="190" y="218" width="5" height="11"/><rect x="190" y="236" width="5" height="11"/></g>
-<g stroke="#c9772b" stroke-width="5"><path d="M214 205H232M214 223H232M214 241H232"/></g>
-<path d="M180 184H328" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/>
-<text x="205" y="142" fill="#c0392b" font-size="14">LiDAR sieht die Kerbe</text>
-<!-- B -->
-<use href="#rob" x="440" y="2"/>
-<path d="M650 259V195H730V150H772V259Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/>
-<rect x="590" y="208" width="17" height="30" fill="#c9772b"/><path d="M650 212H626V234H650Z" fill="#c9772b"/>
-<path d="M580 184H728" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/>
-<text x="592" y="142" fill="#c0392b" font-size="14">muss auf 15 mm treffen</text>
-<!-- C -->
-<use href="#rob" x="915" y="-6"/>
-<path d="M850 259L880 251H1120V259Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/>
-<path d="M950 244V251M985 244V251" stroke="#c9772b" stroke-width="6"/>
-<path d="M1120 259V150H1172V259Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/>
-<text x="840" y="285" font-size="14">Rampe; Kontakte liegen offen am Boden</text>
-<text x="20" y="285" font-size="14">3 Streifen am Roboter, Federstifte in der Station</text>
-<text x="420" y="285" font-size="14">schwimmend gelagerter Stecker, berührgeschützt</text>
-<!-- top view -->
-<text x="20" y="335" font-weight="bold" font-size="19">A von oben</text>
-<rect x="60" y="375" width="160" height="200" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/>
-<g fill="#eef2f6" stroke="#5b6b7c" stroke-dasharray="5 4"><rect x="115" y="351" width="50" height="22"/><rect x="115" y="577" width="50" height="22"/></g>
-<text x="82" y="480">HomeMY</text><text x="175" y="366" font-size="13">Arm hängt</text>
-<rect x="220" y="425" width="6" height="100" fill="#c9772b"/><text x="120" y="560" font-size="13">Streifen 120 mm</text>
-<path d="M262 405H300V445L340 475L300 505V545H262Z" fill="none"/>
-<path d="M262 400H372V550H262Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/>
-<path d="M372 420L325 420L355 475L325 530L372 530Z" fill="#9fd0b5" stroke="#2f7d55" stroke-width="2"/>
-<path d="M243 462H262M243 488H262" stroke="#c9772b" stroke-width="5"/>
-<path d="M375 340V620" stroke="#1d2733" stroke-width="5"/>
-<path d="M212 475L328 425M212 475L352 475M212 475L328 525" stroke="#c0392b" stroke-dasharray="6 5"/>
-<text x="20" y="640" font-size="14">Seitlich daneben: bis rund 40 mm ohne Folgen (gerechnet)</text>
-<!-- circuit -->
-<text x="440" y="335" font-weight="bold" font-size="19">Schaltung (für alle drei Varianten)</text>
-<g fill="#fff" stroke="#2f7d55" stroke-width="2"><rect x="440" y="385" width="95" height="70"/><rect x="560" y="385" width="175" height="70"/></g>
-<text x="450" y="415" font-size="14">Ladegerät<tspan x="450" dy="19">fertig, 42 V</tspan></text>
-<text x="568" y="405" font-size="13">1 Abschaltung bei 95 %<tspan x="568" dy="18">2 unabhängig: 42,6 V</tspan><tspan x="568" dy="18">3 nur mit Roboter an</tspan></text>
-<g fill="#fff" stroke="#5b6b7c" stroke-width="2"><rect x="815" y="385" width="100" height="70"/><rect x="935" y="385" width="75" height="70"/><rect x="1030" y="385" width="60" height="70"/><rect x="1110" y="375" width="75" height="150" fill="#dfe6ee"/></g>
-<text x="822" y="405" font-size="13">elektronische<tspan x="822" dy="18">Sicherung mit</tspan><tspan x="822" dy="18">Rücksperre</tspan></text>
-<text x="942" y="415" font-size="13">Sperrdiode<tspan x="942" dy="18">(zweite)</tspan></text>
-<text x="1035" y="415" font-size="13">Strom-<tspan x="1035" dy="18">sensor</tspan></text>
-<text x="1120" y="440" font-size="14">Akku<tspan x="1120" dy="18" font-size="13">Lade-</tspan><tspan x="1120" dy="16" font-size="13">anschluss</tspan></text>
-<g stroke="#c9772b" stroke-width="3"><path d="M535 420H560M735 420H765M785 420H815M915 420H935M1010 420H1030M1090 420H1110"/><path d="M490 455V500H765M785 500H1110" fill="none" stroke="#34495e"/></g>
-<g fill="#c9772b"><circle cx="765" cy="420" r="6"/><circle cx="785" cy="420" r="6"/></g><g fill="#34495e"><circle cx="765" cy="500" r="6"/><circle cx="785" cy="500" r="6"/></g>
-<path d="M650 455V560H765M785 560H1147V525" fill="none" stroke="#7d3c98" stroke-width="2"/><g fill="#7d3c98"><circle cx="765" cy="560" r="6"/><circle cx="785" cy="560" r="6"/></g>
-<text x="800" y="580" font-size="13" fill="#7d3c98">Erkennung: Fühler am Akku, sagt „Roboter da“ und die Temperatur</text>
-<text x="800" y="518" font-size="13">Lademinus, ohne Verbindung zum Roboter</text>
-<path d="M1060 455V475M1060 475H1010" stroke="#5b6b7c" fill="none"/><text x="925" y="480" font-size="13">zur PMU, J24</text>
-<path d="M775 365V605" stroke="#5b6b7c" stroke-dasharray="4 5"/><text x="640" y="610" font-size="14" fill="#2f7d55">Station</text><text x="800" y="610" font-size="14" fill="#5b6b7c">Roboter, direkt am Akku</text>
-<text x="20" y="675" font-size="13" fill="#5b6b7c">Skizze, nicht maßstäblich. Nichts davon ist gebaut.</text>
+<!-- 1: Stromfluss -->
+<text x="20" y="30" font-weight="bold" font-size="20">So fließt der Strom in der Station</text>
+<rect x="125" y="50" width="315" height="330" rx="10" fill="#e4f3ea" stroke="#2f7d55" stroke-width="2"/><text x="140" y="75" font-weight="bold" fill="#2f7d55">Station</text>
+<rect x="520" y="50" width="660" height="330" rx="10" fill="#eef2f6" stroke="#5b6b7c" stroke-width="2"/><text x="535" y="75" font-weight="bold" fill="#5b6b7c">HomeMY</text>
+<g fill="#fff" stroke-width="2">
+ <rect x="20" y="185" width="85" height="60" rx="6" stroke="#5b6b7c"/>
+ <rect x="160" y="95" width="245" height="62" rx="6" stroke="#2166ac"/>
+ <rect x="160" y="190" width="245" height="62" rx="6" stroke="#7d3c98"/>
+ <rect x="160" y="290" width="245" height="62" rx="6" stroke="#c9772b"/>
+ <rect x="555" y="95" width="165" height="62" rx="6" stroke="#2166ac"/>
+ <rect x="775" y="95" width="100" height="62" rx="6" stroke="#2166ac"/>
+ <rect x="930" y="95" width="230" height="62" rx="6" stroke="#2166ac"/>
+ <rect x="555" y="290" width="165" height="62" rx="6" stroke="#c9772b"/>
+ <rect x="775" y="290" width="100" height="62" rx="6" stroke="#c9772b"/>
+ <rect x="930" y="290" width="230" height="62" rx="6" stroke="#9aa8b6"/>
+</g>
+<g text-anchor="middle">
+ <text x="62" y="220">Steckdose</text>
+ <text x="282" y="121" font-weight="bold">Netzteil 24 V</text><text x="282" y="143" font-size="13">fertig gekauft</text>
+ <text x="282" y="216" font-weight="bold">Steuerung</text><text x="282" y="238" font-size="13">schaltet nur ein, wenn HomeMY da ist</text>
+ <text x="282" y="316" font-weight="bold">Ladegerät 42 V, 2 A</text><text x="282" y="338" font-size="13">das mitgelieferte</text>
+ <text x="637" y="121" font-weight="bold">Wandler</text><text x="637" y="143" font-size="13">galvanisch getrennt</text>
+ <text x="825" y="132" font-weight="bold">Weiche</text>
+ <text x="1045" y="121" font-weight="bold">Rechner, Sensoren, Licht</text><text x="1045" y="143" font-size="13">laufen weiter</text>
+ <text x="637" y="316" font-weight="bold">Schutz</text><text x="637" y="338" font-size="13">direkt am Akku</text>
+ <text x="825" y="316" font-weight="bold">Akku</text><text x="825" y="338" font-size="12">wird nur geladen</text>
+ <text x="1045" y="316" font-weight="bold" fill="#5b6b7c">Räder, Arme, Lift</text><text x="1045" y="338" font-size="13" fill="#5b6b7c">beim Laden gesperrt</text>
+</g>
+<g fill="none" stroke-width="4">
+ <path d="M105 205H132V126H156" stroke="#2166ac" marker-end="url(#p)"/><path d="M105 225H132V321H156" stroke="#c9772b" marker-end="url(#p)"/>
+ <path d="M405 126H466M494 126H551" stroke="#2166ac" marker-end="url(#p)"/><path d="M720 126H771" stroke="#2166ac" marker-end="url(#p)"/><path d="M875 126H926" stroke="#2166ac" marker-end="url(#p)"/>
+ <path d="M405 321H466M494 321H551" stroke="#c9772b" marker-end="url(#p)"/><path d="M720 321H771" stroke="#c9772b" marker-end="url(#p)"/>
+ <path d="M405 221H466M494 221H637V290" stroke="#7d3c98" stroke-width="2"/>
+ <path d="M825 290V161" stroke="#9aa8b6" stroke-dasharray="8 6" marker-end="url(#p)"/><path d="M875 321H926" stroke="#9aa8b6" stroke-dasharray="8 6"/>
+</g>
+<g stroke="#c0392b" stroke-width="4"><path d="M812 213L838 239M838 213L812 239"/></g>
+<text x="850" y="215" font-size="14">In der Station gesperrt.</text><text x="850" y="234" font-size="14">Fällt die Station weg, übernimmt</text><text x="850" y="253" font-size="14">der Akku ohne Unterbrechung.</text>
+<g><circle cx="466" cy="126" r="7" fill="#2166ac"/><circle cx="494" cy="126" r="7" fill="#2166ac"/><circle cx="466" cy="221" r="7" fill="#7d3c98"/><circle cx="494" cy="221" r="7" fill="#7d3c98"/><circle cx="466" cy="321" r="7" fill="#c9772b"/><circle cx="494" cy="321" r="7" fill="#c9772b"/></g>
+<text x="480" y="44" text-anchor="middle" font-size="14">Kontakte</text><path d="M480 50V380" stroke="#5b6b7c" stroke-dasharray="4 5"/>
+<text x="480" y="398" text-anchor="middle" font-size="13">dazu ein gemeinsames Minus, vom Minus des Roboters getrennt</text>
+<!-- 2: Seite -->
+<text x="20" y="445" font-weight="bold" font-size="18">Andocken, von der Seite</text>
+<path d="M20 720H380" stroke="#1d2733" stroke-width="2"/><path d="M372 480V720" stroke="#1d2733" stroke-width="6"/>
+<g stroke="#5b6b7c" stroke-width="2"><path d="M30 708V648H185V708Z" fill="#dfe6ee"/><path d="M42 624H172V520H60Z" fill="#eef2f6"/><path d="M60 648V624M95 648V624" stroke-width="5"/><rect x="152" y="633" width="22" height="13" fill="#5b6b7c"/><circle cx="130" cy="692" r="28" fill="#9aa8b6"/><circle cx="52" cy="712" r="8" fill="#9aa8b6"/></g>
+<path d="M232 720V655H325V600H369V720Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/>
+<g fill="#c9772b"><rect x="185" y="660" width="5" height="12"/><rect x="185" y="684" width="5" height="12"/></g><g stroke="#c9772b" stroke-width="5"><path d="M214 666H232M214 690H232"/></g>
+<path d="M176 639H323" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/><text x="176" y="592" font-size="13" fill="#c0392b">kleiner LiDAR sieht</text><text x="176" y="609" font-size="13" fill="#c0392b">die Kerbe der Station</text>
+<text x="20" y="745" font-size="13">Die Station steht lose vor der Wand.</text>
+<!-- 3: Front -->
+<text x="420" y="445" font-weight="bold" font-size="18">Kontaktfeld vorn an HomeMY</text>
+<rect x="430" y="560" width="350" height="88" rx="14" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/><rect x="430" y="526" width="350" height="30" fill="none" stroke="#5b6b7c" stroke-dasharray="5 4"/><text x="605" y="546" text-anchor="middle" font-size="13" fill="#5b6b7c">hier schaut der LiDAR hinaus, bleibt frei</text>
+<g><rect x="517" y="580" width="77" height="13" fill="#c9772b"/><rect x="616" y="580" width="77" height="13" fill="#7d3c98"/><rect x="517" y="612" width="77" height="13" fill="#34495e"/><rect x="616" y="612" width="77" height="13" fill="#2166ac"/></g>
+<path d="M430 690H780" stroke="#1d2733" stroke-width="2"/><g fill="#9aa8b6" stroke="#5b6b7c" stroke-width="2"><rect x="455" y="648" width="18" height="41"/><rect x="737" y="648" width="18" height="41"/></g>
+<g font-size="13"><text x="510" y="576" text-anchor="end">Akku +</text><text x="700" y="576">Erkennung</text><text x="510" y="636" text-anchor="end">Minus</text><text x="700" y="636">Netz +</text></g>
+<text x="420" y="720" font-size="13">Vier Metallstreifen, je 110 × 18 mm. In der Station</text><text x="420" y="738" font-size="13">drücken je zwei Federstifte dagegen.</text>
+<!-- 4: oben -->
+<text x="830" y="445" font-weight="bold" font-size="18">Von oben</text>
+<rect x="850" y="490" width="120" height="175" rx="22" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/><text x="872" y="583">HomeMY</text>
+<g fill="#c9772b"><rect x="970" y="532" width="5" height="40"/><rect x="970" y="583" width="5" height="40"/></g>
+<path d="M1012 505H1165V650H1012Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/><path d="M1165 535H1115L1155 578L1115 621H1165Z" fill="#9fd0b5" stroke="#2f7d55" stroke-width="2"/>
+<g stroke="#c9772b" stroke-width="5"><path d="M992 546H1012M992 558H1012M992 597H1012M992 609H1012"/></g><path d="M1170 470V690" stroke="#1d2733" stroke-width="6"/>
+<path d="M962 578L1113 537M962 578L1152 578M962 578L1113 619" stroke="#c0392b" stroke-dasharray="6 5"/>
+<text x="830" y="720" font-size="13">Erlaubt sind 40 mm Versatz zur Seite. Gerechnet lag er in</text><text x="830" y="738" font-size="13">5000 Anfahrten höchstens 14 mm daneben.</text>
+<text x="20" y="785" font-size="13" fill="#5b6b7c">Skizze, nicht maßstäblich. Nichts davon ist gebaut.</text>
 </svg>

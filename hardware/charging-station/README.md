@@ -1,131 +1,172 @@
 # Ladestation für HomeMY
 
-**Stand: Konzept vom 2027-01-01. Nichts gebaut, nichts gekauft, nichts gemessen.** Weiter geht es erst nach den Antworten des Eigentümers (unten).
+**Stand: zweites Konzept vom 2027-01-01, Vorschlag an den Eigentümer. Nichts gebaut, nichts gekauft, nichts gemessen.**
 
-Entschieden ist schon: HomeMY fährt selbst in die Station, lädt über Kontakte, die Station hört bei rund 95 % auf ([Entscheidung](../../docs/decisions/2026-12-06-autonomous-charging-and-charge-detection.md)).
+Vom Eigentümer entschieden:
 
-## Empfehlung
+- HomeMY fährt selbst in die Station und lädt über Kontakte, bei rund 95 % ist Schluss ([2026-12-06](../../docs/decisions/2026-12-06-autonomous-charging-and-charge-detection.md)).
+- Beim Laden bleibt er eingeschaltet und kann danach selbst losfahren. In der App lässt sich das umschalten ([2027-01-01](../../docs/decisions/2027-01-01-on-while-charging.md)).
+- Eine Wand mit rund 1,5 m Tiefe und 0,9 m Breite freiem Platz davor gibt es.
 
-**Variante A:** eine flache Station an der Wand. HomeMY fährt vorwärts heran. Vorn an seiner Wanne sitzen drei waagerechte Metallstreifen, in der Station drücken Federstifte dagegen. Dazu ein fertiges Ladegerät mit **5 A statt 2 A**, sofern der Akkuhersteller zustimmt. Kosten grob **210 bis 330 €**. Trifft HomeMY in der Simulation und später im Versuch zuverlässig auf 15 mm genau, ist Variante B die bessere Kontaktstelle; Schaltung und Anfahrt bleiben dieselben.
+## Empfehlung: wie beim Notebook
 
-![Skizze der drei Varianten und der Schaltung](skizze.svg)
+**In der Station läuft der Rechner vom Netzteil, und der Akku wird nur geladen.** Zwei fertige Netzteile stehen in der Station: das mitgelieferte Ladegerät nur für den Akku und ein zweites nur für Rechner, Sensoren und Licht. Die Kosten liegen grob bei **340 bis 470 €**.
 
-## Die drei Varianten
+![Stromfluss, Andocken, Kontaktfeld](skizze.svg)
 
-| | A Streifen an der Wand | B fertiger Ladestecker | C Bodenplatte |
+| Was | Wie |
+| --- | --- |
+| Laden | mit dem mitgelieferten Ladegerät, 42 V und 2 A, genau wie der Händler es verlangt. Von 20 auf 95 % in rund 7 Stunden, egal wie viel der Rechner arbeitet |
+| Warten | HomeMY kann tagelang in der Station stehen und nutzt den Akku dabei kaum ab |
+| Auftrag beim Laden | Er beendet das Laden selbst und fährt nach rund 8 Sekunden los |
+| Stromausfall | Der Akku übernimmt ohne Unterbrechung, wie beim Notebook |
+| App-Schalter „beim Laden aus“ | Er dockt an und schaltet sich ab. Die Station lädt allein zu Ende. Danach bleibt er aus, bis jemand den Taster drückt |
+
+## Was am ersten Konzept falsch war
+
+1. **Der Rechner lief beim Laden vom Akku.** Nach dem Abschalten bei 95 % hätte er ihn gleich wieder geleert, immer wieder (Tabelle unten).
+2. **Es brauchte ein Ladegerät mit 5 A und Laden bei laufendem Rechner.** Für beides fehlt die Zusage des Händlers. Er schreibt: „Laden Sie den Akku immer mit dem mitgelieferten Ladegerät“ [1].
+3. **HomeMY konnte das Laden nicht selbst beenden.** Solange Strom fließt, sperrt die PMU die Räder. Ein Auftrag hätte stundenlang gewartet.
+4. **Der fertige Stecker (damals Variante B) passt schlechter und kostet mehr als angegeben**, siehe „Kontakte“.
+
+Gerechnet mit [`rechnung/laden.py`](rechnung/laden.py), nicht gemessen:
+
+| Roboter braucht | altes Konzept, 2 A | altes Konzept, 5 A | **neu, 2 A** |
 | --- | --- | --- | --- |
-| Kontakte | drei breite Streifen am Roboter, Federstifte in der Station | Stecksystem von TE Connectivity für kleine Roboter, schwimmend gelagert | Platte am Boden, Abnehmer unter dem Roboter |
-| Erlaubter Versatz zur Seite | rund ±40 mm (gerechnet) | mindestens ±15 mm [1] | je nach Platte |
-| Erlaubte Schräge | rund 3° mit gefedertem Träger (Ziel) | rund 5° [1] | groß |
-| Belastbarkeit | Stifte mit 30 A Nennstrom erhältlich [2]; die ganze Kontaktstelle müssen wir selbst prüfen | bis 50 A, mindestens 12.000 Steckvorgänge [1] | RoboPad: 100 A, über 100.000 Vorgänge [3] |
-| Kinder, Haustiere, Schmutz | Kontakte senkrecht, in der Station zurückgesetzt | berührgeschützt laut Anbieter [1]; am besten | liegt offen am Boden: Wasser, Krümel, Münzen, Pfoten |
-| Schwachpunkt | Eigenbau, Abnutzung unbekannt | Genauigkeit; Steckkraft nicht angegeben | Rampe: Die Stützrollen haben nur 30 mm Durchmesser |
-| Kosten grob | **210–330 €** | **370–450 €** | **rund 600 € oder mehr** |
-| Urteil | **empfohlen** | zweite Wahl, guter Rückfallweg | nicht empfohlen |
+| | Ladezeit 20 auf 95 % | | |
+| 25 W (Rechner im Leerlauf) | 10 h | 3,0 h | **6,6 h** |
+| 50 W | 20 h | 3,6 h | **6,6 h** |
+| 75 W (Rechner und L2 belastet) | wird leer | 4,4 h | **6,6 h** |
+| | Abnutzung durch bloßes Warten | | |
+| 25 bis 75 W | 0,6 bis 0,7 Vollzyklen am Tag, mit 75 W wird er leer | 0,7 bis 1,6 Vollzyklen am Tag | **0,02 Vollzyklen am Tag** |
 
-Laden ohne Kontakte (induktiv) habe ich nicht weiter verfolgt, weil Kontakte entschieden sind.
+Übliche Zellen dieser Bauart halten 300 bis 1000 Vollzyklen [1]. Mit 500 gerechnet, wäre der Akku für 289 € im alten Konzept nach rund einem bis gut zwei Jahren nur durch Warten verbraucht.
 
-**Woraus sich die Kosten ergeben.** Nur die Preise mit Quelle sind belegt, der Rest ist geschätzt:
+## So ist es aufgebaut
 
-| Teil | A | B | C |
-| --- | --- | --- | --- |
-| Ladegerät 42 V, 5 A, vom Akkuhändler [4] | 69 € | 69 € | 69 € |
-| Kontakte beider Seiten | 40–80 € geschätzt | 203 € [1] | über 400 €: allein der Abnehmer stand mit 326 £ im Handel [5] |
-| Elektronik der Station | 40–70 € geschätzt | gleich | gleich |
-| Schutz und Stromsensor am Akku | 40–80 € geschätzt | gleich | gleich |
-| Gehäuse (gedruckt), Kabel | 20–30 € geschätzt | gleich | gleich |
+**Station**
 
-## Warum vorwärts und warum Streifen
+- Netzteil 24 V, 199 W: Mean Well OWA-200E-24, ohne Schutzleiter (Schutzklasse II), IP67, geprüft nach EN 61558 und der Norm für Haushaltsgeräte EN 60335-1, unter 0,15 W im Leerlauf [2].
+- Das mitgelieferte Ladegerät.
+- Eine kleine Steuerung. Sie schaltet beide Kontakte nur ein, wenn sie HomeMY sicher erkennt.
 
-- Der kleine LiDAR sitzt vorn und schaut in 15 bis 16 cm Höhe hinaus. Die Station zeigt ihm dort eine Kerbe mit fester Form, an der er Ort und Winkel abliest. Hinten sähe auch der L2 nichts.
-- Die Räder sitzen vorn. 2° Schräge verschieben die Nase nur um 4 mm, das Heck um 10 mm (gerechnet aus der [Geometrie](../../docs/knowledge/robot-geometry.md)).
-- Waagerechte Streifen verzeihen seitlichen Versatz von selbst. Nötig ist nur die richtige Höhe, und die ist auf ebenem Boden fest. Alle Streifen liegen unter 13 cm, das Sichtfeld von 14 bis 25 cm bleibt am Roboter frei.
-- Nav2 bringt HomeMY nur auf 15 cm genau vor die Station. Den letzten Meter fährt ein eigenes Programm nach der Kerbe, aufgebaut wie die [Tischanfahrt](../../contracts/ros/table-approach.md), deren Ablauf erprobt ist (in der Simulation).
+**Roboter**
 
-Nach dem Laden fährt er gerade zurück, bevor er dreht. Vor der Station muss deshalb dauernd eine Fläche von rund **1,5 m Tiefe und 0,9 m Breite** frei sein (geschätzt, wird in der Simulation geprüft).
+- **Schutz und Stromsensor** unmittelbar am Ladeanschluss des Akkus.
+- **Getrennter Wandler** Victron Orion-Tr 24/48-2,5 [3], auf 43,0 V eingestellt, davor eine elektronische Sicherung, die über 30 V trennt. Er trennt die Station galvanisch vom Roboter: Das Minus der Kontakte ist das Lademinus und berührt das Minus des Roboters nirgends. Er liefert rund 107 W. Das reicht mit der Prozessorgrenze von 45 W; was darüber liegt, steuert der Akku bei.
+- **Weiche** aus vier idealen Dioden (TI LM74700-Q1 [4]) vor dem 12-V- und dem 5-V-Wandler. Es liefert immer die Seite mit der höheren Spannung. Die Station hat 43 V, der Akku höchstens 42 V: Steht HomeMY in der Station, liefert sie, sonst der Akku. Umgeschaltet wird ohne Steuerung und ohne Lücke.
+- Der Fernschalter des Wandlers hängt an der PMU (`J9`). Schaltet sie aus, geht auch die Versorgung aus der Station aus.
 
-## Warum 5 A
+24 V sind Absicht: Das ist weniger, als selbst der leere Akku hat. Berühren sich durch einen Fehler beide Plus-Kontakte, kann dieses Netzteil den Akku nicht laden. Im Kontaktfeld liegen sie über Kreuz, also am weitesten auseinander.
 
-Der Roboter braucht an der Station selbst Strom. Beim Laden geht das vom Ladegerät ab. Gerechnet von 20 auf 95 % (473 Wh, im Mittel 38,5 V, ohne Verluste und ohne das langsamere Ende):
+**Kontakte.** Vier Metallstreifen vorn an der Wanne, zwei links und zwei rechts der Mitte, je 110 × 18 mm. In der Station drücken je zwei Federstifte dagegen, auf einem gefederten Träger.
 
-| Roboter verbraucht | mit 2 A | mit 5 A |
+| | Kontaktfeld (empfohlen) | fertiger Stecker TE 2400405/2400406 [5] |
 | --- | --- | --- |
-| ausgeschaltet | 6 h | 2,5 h |
-| 25 W, Rechner im Leerlauf | 9 h | 2,8 h |
-| 65 W | 39 h | 3,7 h |
-| 95 W, Rechner und L2 voll belastet | **wird leerer** | 4,8 h |
+| Versatz zur Seite | 40 mm erlaubt | 10 mm. Er ist 115 mm hoch, die Wanne 102 mm: Er passt nur quer, und quer hat er weniger Spiel |
+| in Fahrtrichtung | rund 10 mm Federweg | auf ±0,5 mm genau, also mit eigenem Anschlag |
+| 5000 gerechnete Anfahrten | 0 daneben | 11 daneben |
+| Kraft | rund 12 bis 24 N | bis 60 N beim Stecken, bis 45 N beim Lösen |
+| Preis | 75 bis 100 € | rund 200 €, dazu Kontakte für rund 80 € und eine Spezialzange |
+| Schwachpunkt | Eigenbau, Abnutzung unbekannt | Hersteller: „has not completed validation testing“ |
 
-Ob der Akku 5 A verträgt, ist **nicht belegt**. Der Händler bietet das Gerät „für 36V Lithium-Ionen Akkus“ an und zeigt es auf der Seite des Akkus unter „Kunden kauften dazu“. Dort steht aber auch: „Laden Sie den Akku immer mit dem mitgelieferten Ladegerät“ [4]. Die Händlerseite nennt für das 5-A-Gerät weder Prüfzeichen noch Schutzklasse; beides wird vor einem Kauf geklärt. Ohne ein klares Ja bleibt es bei 2 A, und HomeMY muss beim Laden schlafen oder aus sein.
+Die Anfahrt ist mit [`rechnung/anfahrt.py`](rechnung/anfahrt.py) gerechnet: im Mittel 0 mm, in 999 von 1000 Fällen höchstens 11 mm daneben und 2° schräg. Mit doppelt so großen Fehlern sind es 21 mm und 4°. Der LiDAR ist dabei nach Datenblatt angenommen, der Fahrweg vereinfacht.
+
+Eine Bodenplatte bleibt außen vor: Die Kontakte lägen offen am Boden, und die Stützrollen haben nur 30 mm Durchmesser.
+
+## Ablauf
+
+1. **Hinfahren:** Nav2 bringt ihn rund 1 m davor, den letzten Meter fährt `homemy_docking` nach der Kerbe. Die Arme hängen.
+2. **Erkennen:** Ein Temperaturfühler mit Diode am Akku meldet der Station „HomeMY ist da“ und die Akkutemperatur. Erst dann schaltet sie ein.
+3. **Laden** bis 95 %. HomeMY beendet es selbst nach den Messwerten der PMU. Ist er aus, entscheidet die Station nach ihrer Spannung (gerechnet rund 41,6 V) und nach einer Höchstzeit.
+4. **Warten:** Der Ladekontakt ist spannungslos, das Netzteil versorgt ihn weiter. Unter 85 % wird nachgeladen.
+5. **Losfahren:** Die Robotersoftware unterbricht die Erkennung, die Station schaltet beide Kontakte ab. Die PMU gibt nach 5 s frei und warnt 2 s mit dem Licht. Dann fährt er gerade zurück. Die Kontakte trennen sich immer ohne Strom.
 
 ## Schutz
 
-**In der Station**
-1. Die Kontakte sind spannungslos. Erst wenn die Erkennung den Roboter sicher meldet, schaltet ein Relais ein. Beim Abfahren trennt die Erkennung zuerst, dann erst lösen sich die Ladekontakte; so entsteht kein Funke.
-2. Zur Erkennung dient ein Temperaturfühler mit Diode am Akku, angeschlossen über den dritten Streifen mit höchstens 5 V. Die Station merkt damit auch, ob der Akku zwischen 0 und 45 °C hat. Münze, Draht und Wasser sollen an der Diode auffallen, weil sie in beide Richtungen leiten. Das ist zu prüfen.
-3. Ende bei rund 95 %, mit einer Schwelle, die erst am echten Akku gemessen wird. Dazu eine Höchstzeit.
-4. Zweite, unabhängige Abschaltung bei rund 42,6 V mit eigenem Schalter.
-5. An 230 V nur das fertige Netzteil.
+| Gefahr | Schutz, von außen nach innen |
+| --- | --- |
+| Überladen | Ladegerät regelt auf 42,0 V; Ende bei 95 %; Höchstzeit; eigene Schaltung am Akku trennt bei 42,6 V (±0,4 V) ohne Software; BMS |
+| Kurzschluss an den Kontakten | Station: spannungslos ohne Roboter, sonst Strombegrenzung. Roboter: zwei unabhängige Rückstromsperren am Akku, eine elektronische Sicherung (TI TPS26630 [6]) und dahinter eine ideale Diode. Fällt eine aus, sperrt die andere |
+| Kinder, Haustiere, Münzen, Wasser | Ohne HomeMY liegen nur an der Erkennung höchstens 5 V. Metall und Wasser leiten in beide Richtungen, die Diode nicht; daran erkennt sie die Station. Höchstens 42 V, die Kontakte sitzen zurückgesetzt |
+| Defekte Diode in der Weiche | Die PMU meldet es, und ihr Hauptschalter sperrt zum Akku. Erst ein zweiter Defekt dort würde den Akku ungeregelt laden, höchstens bis 43 V |
+| Zu kalt, zu heiß | nur zwischen 0 und 45 °C, geprüft von der Station und vom Rechner |
+| 230 V | nur die beiden fertigen Netzteile |
 
-**Am Roboter, unmittelbar am Ladeanschluss des Akkus**
-1. Elektronische Sicherung mit Rückstromsperre, zum Beispiel Texas Instruments TPS26630: bis 60 V, einstellbar 0,6 bis 6 A, sperrt mit einem zusätzlichen MOSFET auch rückwärts [6]. Sie schaltet von selbst wieder ein oder nach dem Abdocken, niemand tauscht etwas.
-2. Dahinter eine Sperrdiode als zweites, unabhängiges Teil. Fällt eines der beiden aus, sperrt das andere noch.
-3. Stromsensor TMCS1108A2U statt des Pololu 5240: 100 mV/A, Nullpunkt 0,33 V, 3 bis 5,5 V, 100 V zulässige Spannung zwischen Messleitung und Signal [7]. Ladeleitung und Signal bleiben auf seiner Platine deutlich getrennt.
-4. Lademinus bleibt überall getrennt von Minus und Gestell des Roboters.
+**Keine Schmelzsicherung.** Die Unterlagen verlangen am Akku eine, der Eigentümer will keine, die Kunden tauschen müssen. Die zwei Rückstromsperren ersetzen sie. **Restrisiko:** Auf den höchstens 5 cm zwischen Akku und Schutz wirkt nur der Akku selbst. Ob sein Ladeanschluss innen abgesichert ist, sagt der Händler. Wenn nicht, lege ich dem Eigentümer eine fest eingelötete Sicherung vor, die nur bei einem Defekt auslöst.
 
-**Widerspruch zu den Unterlagen.** Diese verlangen am Akku eine Schmelzsicherung. Der Eigentümer will keine, die Kunden tauschen müssen. Mein Vorschlag ersetzt sie durch die zwei Sperren oben. **Restrisiko:** Auf den wenigen Zentimetern zwischen Akku und Schutz wirkt bei einem Kurzschluss nur der Akku selbst, und ob sein Ladeanschluss innen abgesichert ist, ist unbekannt. Das Stück wird deshalb höchstens 5 cm lang und doppelt isoliert. Sagt der Hersteller „nicht abgesichert“, lege ich dem Eigentümer eine fest eingelötete Sicherung vor: Sie löst nur bei einem Defekt aus, der ohnehin in die Werkstatt gehört.
+## Kosten
+
+| Teil | Preis |
+| --- | --- |
+| Ladegerät 42 V, 2 A | vorhanden |
+| Netzteil OWA-200E-24 | 60 bis 75 € [2] |
+| Wandler Orion-Tr 24/48-2,5 | 60 bis 69 € [3] |
+| Kontaktfeld: acht Federstifte zu rund 8 € [7], Streifen, Träger | 75 bis 100 €, teils geschätzt |
+| Steuerung der Station | 50 bis 80 €, geschätzt |
+| Schutz, Stromsensor und Weiche | 60 bis 100 €, geschätzt |
+| Gehäuse, Kabel | 30 bis 40 €, geschätzt |
+| **Summe** | **rund 340 bis 470 €** |
+
+**Sparfassung, rund 220 bis 330 €:** nur ein Ladegerät mit 5 A (69 € [1]), ohne zweites Netzteil, Wandler und Weiche. Sie braucht die Zusage des Händlers für 5 A und für Laden bei laufendem Rechner, und der Akku nutzt sich beim Warten weiter ab. Nicht empfohlen.
+
+Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 95 bis 190 €. Dafür lohnt sich der Schalter in der App.
 
 ## Was noch offen ist
 
-| Frage | Wer | Folge |
+| Frage | Wer | Wenn nicht |
 | --- | --- | --- |
-| Erlaubter Ladestrom; Laden und Entladen zugleich; Ladeanschluss innen abgesichert; Spannung am Ladeanschluss ohne Ladegerät | Akkuhersteller, Anfrage unten | **Ohne Antwort steht das Konzept nicht fest.** Geht beides nicht zugleich, muss HomeMY beim Laden aus sein und kann die Station nicht selbst verlassen |
-| Lademinus und Entlademinus im Akku verbunden? | Hersteller, sonst Messung | Der Aufbau hält sie so oder so getrennt |
-| Standort, Platz davor | Eigentümer | Breite, Anfahrt |
-| Reichen 20 % Restladung? Ein Hol-Auftrag dauerte in der Simulation bis 1042 s (Fahr-Sitzung), und der laufende wird noch beendet. 20 % sind 126 Wh; bei im Mittel 4 bis 19 A braucht er gerechnet rund 40 bis 200 Wh, dazu kommt der Weg | Messung des Verbrauchs, dann Eigentümer und PMU | Sonst greift vorher die Notbremse bei 33,0 V |
-| Fährt HomeMY auch zur Station, wenn er nach einem gescheiterten Auftrag noch etwas in der Hand hält? | Eigentümer, vor dem Bau der Fahrt | Ablauf |
-| Schwelle für 95 % | Messung am echten Akku mit laufendem Rechner | Abschaltung |
+| Gibt das mitgelieferte Ladegerät ohne Akku 42 V aus? Hinter den Rückstromsperren sieht es den Akku nicht | Eigentümer, Multimeter | Die Station legt ihm zum Starten eine kleine Hilfsspannung an |
+| Ist es schutzisoliert (Quadrat im Quadrat auf dem Typenschild)? | Eigentümer | dann ist das Lademinus geerdet, und ich prüfe die Trennung neu |
+| Darf der Akku beim Laden eingeschaltet bleiben? Er gibt dann nur noch den Eigenverbrauch der PMU ab, unter 1 W | Händler, Anfrage unten | dann lädt HomeMY nur ausgeschaltet |
+| Übernimmt der Akku wirklich ohne Lücke? | Versuch am Tisch mit beiden Wandlern | Kondensator am Eingang vergrößern |
+| Kommt er mit weniger als 33 V an, schaltet ihn die PMU auch in der Station aus, und er bleibt aus. Soll er stattdessen anbleiben, solange die Station ihn versorgt? | Eigentümer, vor dem Bau | bleibt wie bisher |
+| Testzeit ohne PMU: Beim Laden sperrt dann nur die Software die Antriebe | Eigentümer und PMU | Station dort nur unter Aufsicht |
+| Reichen 20 % Restladung? Ein Hol-Auftrag dauerte in der Simulation bis 1042 s und braucht gerechnet 40 bis 200 Wh, 20 % sind 126 Wh | Messung, dann Eigentümer | vor jedem Auftrag prüfen, ob die Ladung reicht; wartet er zu Hause in der Station, ist er fast immer voll |
+| Fährt er auch hin, wenn er noch etwas in der Hand hält? | Eigentümer, vor dem Bau der Fahrt | Ablauf |
+
+Später möglich, nicht geplant: schneller laden durch ein stärkeres Ladegerät ohne weiteren Umbau; im Alltag nur bis 80 % laden, das schont den Akku; nach dem Laden von selbst wieder einschalten, das braucht eine eigene Entscheidung, weil die PMU nichts von selbst einschaltet.
 
 ## Wünsche an die anderen Sitzungen
 
-- **PMU** (am 2027-01-01 mit der PMU-Sitzung abgestimmt): Die Platine bleibt, wie sie ist. Der TMCS1108A2U passt ohne den bisherigen 47-kΩ-Widerstand an `J24`: bei 5 A liegen 0,83 V am ESP32, erlaubt sind beim Start höchstens 1,4 V, der Messbereich reicht bis rund 12,7 A (gerechnet von der PMU-Sitzung). Die Schwester A2B wäre ab 4,1 A im verbotenen Bereich, falls der ESP32 beim Laden neu startet. 100 nF direkt an den Sensor, Kabel bis rund 2 m. Die Grenzen in der Firmware ändert die PMU-Sitzung, sobald der Sensor feststeht.
-- **Fahren** (Aufteilung am 2027-01-01 mit der Fahr-Sitzung abgestimmt): Sie reagiert auf „zur Ladestation“, fährt rund 1 m vor die Station und ruft dann `/dock_approach` auf, vor jeder anderen Fahrt `/dock_leave` (`DockRobot` und `UndockRobot` aus `src/homemy_docking`, Regeln wie bei der Tischanfahrt). Auch die Fahrfreigabe hält mit dem kleinen LiDAR Abstand. Die Ausnahme baut die Fahr-Sitzung: nur mit frischem Signal auf `/dock_approach/steers`, geradeaus, höchstens 0,05 m/s, nur auf der Breite der Station. Sie braucht von hier die Maße der Station als Kästen.
-- **L2** (Antwort der L2-Sitzung vom 2027-01-01, gerechnet mit nachgebildetem L2, wenige Fahrten; Kasten 13 cm hoch, 10 cm tief, 40 cm breit): Ohne Ausnahme hält HomeMY 4,4 bis 4,7 cm vor der Station an. Die Wand 10 cm dahinter stört nicht.
-  - **Vorschlag für die Ausnahme:** Das Andockprogramm meldet mindestens 5-mal je Sekunde, wo die Station steht. Der Filter des L2 lässt dann nur deren eigene Punkte weg (unter 15 cm Höhe, Breite plus 2 cm, ab 2 cm vor der Front). Nur beim An- und Abdocken und beim Stehen in der Station, geradeaus, höchstens 5 cm/s. Ohne Meldung gilt nach 0,5 s wieder der volle Schutz.
-  - **Restrisiko:** Dünnes und Flaches direkt an den Kontakten, etwa Kabel oder **Finger**, sieht der L2 dann nicht. Deshalb begrenzt `homemy_docking` den Weg: Halt nach gemessener Strecke mit höchstens wenigen Millimetern Zugabe, sofort bei Kontakt und sobald die Räder nicht vorankommen. Die Federn der Kontakte müssen weich genug bleiben, um nichts einzuklemmen.
-  - **Abdocken nach einem Neustart:** Der Riegel lässt dann nur gerade zurück, höchstens 45 cm, und braucht eine Meldung „vorn steht etwas“ wie `/table_approach/right_ahead`.
-  - **Voraussetzung:** ein Ja des Eigentümers in der L2-Sitzung, am besten erst nach deren Schritt D2 mit dem echten Sensor. Bis dahin endet die Anfahrt in der Simulation 5 cm vor der Station.
+- **PMU** (am 2027-01-01 von der PMU-Sitzung geprüft, gerechnet): **Die Platine bleibt, wie sie ist.** Zwei der Dioden kommen in die Plusleitungen von `J9` und `J10`; der Optokoppler für den Fernschalter sitzt davor, mit 24-V-Zenerdiode. Stromsensor TMCS1108A2U an `J24` ohne den 47-kΩ-Widerstand. Nach dem Ja des Eigentümers kommen in die Firmware: die Grenzen dieses Sensors und eine eigene Meldung „Diode an J9 oder J10 defekt“.
+- **Fahren** (Aufteilung am 2027-01-01 abgestimmt): auf „zur Ladestation“ reagieren, rund 1 m vor die Station fahren, `/dock_approach` rufen, vor jeder anderen Fahrt `/dock_leave` (`DockRobot`, `UndockRobot` aus `src/homemy_docking`, Regeln wie bei der Tischanfahrt). Neu: ein Auftrag während des Ladens, der Schalter in der App und vielleicht „zur Station, wenn nichts zu tun ist“. Die Ausnahme in der Fahrfreigabe baut die Fahr-Sitzung: nur mit frischem Signal auf `/dock_approach/steers`, geradeaus, höchstens 0,05 m/s, nur auf der Breite der Station. Die angedockte Lage ist genau bekannt und hilft der Ortung nach dem Einschalten.
+- **L2** (Antwort vom 2027-01-01, gerechnet mit nachgebildetem L2, wenige Fahrten; Kasten 13 cm hoch, 10 cm tief, 40 cm breit): Ohne Ausnahme hält HomeMY 4,4 bis 4,7 cm vor der Station an.
+  - **Vorschlag:** Das Andockprogramm meldet mindestens 5-mal je Sekunde, wo die Station steht. Der Filter lässt nur deren eigene Punkte weg (unter 15 cm Höhe, Breite plus 2 cm, ab 2 cm vor der Front), nur beim An- und Abdocken und beim Stehen in der Station, geradeaus, höchstens 5 cm/s. Ohne Meldung gilt nach 0,5 s wieder der volle Schutz.
+  - **Restrisiko:** Dünnes und Flaches direkt an den Kontakten, etwa Kabel oder **Finger**, sieht der L2 dann nicht. Deshalb fährt HomeMY die letzten 3 cm mit 2 cm/s, hält bei Kontakt, nach gemessener Strecke und sobald die Räder nicht vorankommen. Die Federn bleiben weich.
+  - **Nach einem Neustart** lässt der Riegel nur gerade zurück, höchstens 45 cm, und braucht eine Meldung „vorn steht etwas“ wie `/table_approach/right_ahead`.
+  - **Voraussetzung:** ein Ja des Eigentümers in der L2-Sitzung, am besten nach deren Schritt D2. Bis dahin endet die Anfahrt in der Simulation 5 cm vor der Station.
 - **Arme:** vor dem letzten Meter in Ruhelage hängen; vor dem Laden abgelegt melden.
 
-## Nächste Schritte nach der Antwort
+## Nächste Schritte nach dem Ja des Eigentümers
 
-1. Anfahrt in der Simulation: wie genau trifft er, aus welchen Startlagen? Das entscheidet zwischen A und B.
-2. Vertrag `contracts/hardware/charging-station.md`, Schaltplan, Stückliste mit Datenblättern.
-3. Kontaktprobe auf dem Tisch mit Labornetzteil, ohne Akku und ohne Roboter.
+1. Vertrag `contracts/hardware/charging-station.md`, Schaltplan, Stückliste mit Datenblättern, Zeichnung von Kontaktfeld und Station.
+2. Anfahrt in der richtigen Simulation mit `src/homemy_docking`, bis 5 cm vor die Station.
+3. Versuche am Tisch mit Labornetzteil, ohne Akku und ohne Roboter: Kontakte, Erkennung, Umschalten der Weiche, Abschalten bei 42,6 V.
 4. Erst danach, mit Freigabe einer anwesenden Person, der Akku und zuletzt die Anfahrt.
 
 **Rückfallweg:** Laden wie bisher, mit dem mitgelieferten Gerät am Akku, Roboter ausgeschaltet.
 
-## Anfrage an den Akkuhersteller
+## Anfrage an den Akkuhändler
 
-Zum Kopieren; abschicken kann sie nur der Eigentümer.
+Zum Kopieren; abschicken kann sie nur der Eigentümer. Sie hält das Konzept nicht mehr auf, klärt aber den Rest.
 
-> Guten Tag, wir laden Ihren Akku Art. 36175 (36 V, 17,5 Ah, 10S7P) in einem Gerät und bitten um Auskunft:
+> Guten Tag, wir laden Ihren Akku Art. 36175 (36 V, 17,5 Ah, 10S7P) mit dem mitgelieferten Ladegerät in einem Gerät und bitten um Auskunft:
 >
-> 1. Mit welchem Strom darf er höchstens geladen werden? Ist Ihr Ladegerät 42 V / 5 A (Art. 425AXLR) dafür freigegeben?
-> 2. Darf er geladen werden, während am Entladeanschluss ein Gerät mit bis zu 100 W läuft?
-> 3. Ist der Ladeanschluss innen abgesichert, und liegt dort ohne Ladegerät Spannung an?
-> 4. Sind Lademinus und Entlademinus innen verbunden?
-> 5. Bei welcher Spannung und welcher Temperatur beendet das BMS das Laden?
-> 6. Welche Prüfzeichen hat das 5-A-Ladegerät, und ist sein Ausgang vom Schutzleiter getrennt?
+> 1. Darf der Entladeanschluss eingeschaltet bleiben, während geladen wird? Es fließt dort weniger als 1 W. Wie wäre es bei 100 W?
+> 2. Ist der Ladeanschluss innen abgesichert, und liegt dort ohne Ladegerät Spannung an?
+> 3. Sind Lademinus und Entlademinus innen verbunden?
+> 4. Bei welcher Spannung und welcher Temperatur beendet das BMS das Laden? Schützt es auch am Entladeanschluss vor zu hoher Spannung?
+> 5. Mit welchem Strom darf der Akku höchstens geladen werden? Ist Ihr Ladegerät 42 V / 5 A (Art. 425AXLR) dafür freigegeben?
 >
 > Bitte senden Sie auch die Datenblätter von Akku und Ladegerät. Vielen Dank.
 
 ## Quellen (abgerufen 2027-01-01)
 
-1. TE Connectivity, Blind-Mating Mobile Charging Connectors, [DigiKey](https://www.digikey.be/en/product-highlight/t/te-connectivity-amp/blind-mating-mobile-charging-connectors): Versatz mindestens ±15 mm seitlich und ±10 mm in der Höhe; Sätze 2400405-1 (Roboter) 102,60 € und 2400406-1 (Station) 99,94 €. Aus einer Zusammenfassung der Seite, das Datenblatt ist noch zu lesen; Mengenstaffel und Steuer sind unklar.
-2. INGUN HSS-120, zum Beispiel [HSS-120 306 230 A 3005](https://ingun.com/media/f0/df/d5/1752271719/INGUN_HSS-120_306_230_A_3005_HSS-120-0117_EN_Datasheet.pdf): 30 A, 5,3 mm größter Federweg. Aus dem Suchergebnis, Preis nur auf Anfrage.
-3. [RoboPad Datasheet](https://www.bipom.com/documents/roboteq/robopads_datasheet.pdf), Version 1.0, S. 1.
-4. Akkushop-24: [Akku](https://www.akkushop-24.de/Lithium-Ionen-Akkupack-36V-175Ah-50A-inkl-50A-BMS-fuer-Scooter-Pedelec-Roller) und [Ladegerät 42 V 5 A](https://www.akkushop-24.de/Akku-Ladegeraet-42V-5A-XLR-3Pin-fuer-36V-Li-Ionen-Akkus-E-Bike-Pedelec-E-Roller-E-Scooter), 69,00 € mit Steuer.
-5. RobotShop UK, RoboPad Collector, 326,41 £; nur aus dem Suchergebnis, die Seite war nicht mehr erreichbar.
-6. Texas Instruments, [TPS2663](https://www.ti.com/lit/ds/symlink/tps2663.pdf), SLVSE94G, S. 1 und Abschnitt 6.
-7. Texas Instruments, [TMCS1108](https://www.ti.com/lit/ds/symlink/tmcs1108.pdf), SBOSA36A, Tabelle der Empfindlichkeiten und Abschnitt 9.
+1. Akkushop-24: [Akku](https://www.akkushop-24.de/Lithium-Ionen-Akkupack-36V-175Ah-50A-inkl-50A-BMS-fuer-Scooter-Pedelec-Roller), [Ladegerät 42 V 5 A](https://www.akkushop-24.de/Akku-Ladegeraet-42V-5A-XLR-3Pin-fuer-36V-Li-Ionen-Akkus-E-Bike-Pedelec-E-Roller-E-Scooter). Zellen zum Vergleich: [EVE ICR18650-26V](https://cdn.shopify.com/s/files/1/0556/5054/9871/files/EVE_ICR18650-26V.pdf) und andere aus der Suche, 300 bis 1000 Zyklen; welche Zellen im Akku stecken, ist unbekannt.
+2. Mean Well, [OWA-200E](https://www.meanwell.com/Upload/PDF/OWA-200E/OWA-200E-SPEC.PDF) vom 2024-10-16. Preise aus der Suche: DigiKey Schweiz 47,60 CHF ohne Steuer, Digitec 71,90 CHF.
+3. Victron, [Orion-Tr isolated](https://www.victronenergy.com/upload/documents/Datasheet-Orion-Tr-DC-DC-converters-isolated-100-250-400W-EN.pdf): Eingang 16 bis 35 V, Ausgang 40 bis 60 V, 2,5 A, 115 W bei 40 °C, 200 V Trennung. Preise aus der Suche: offgridtec 68,78 € mit Steuer, Europe-Solarstore 59,50 €.
+4. Texas Instruments, [LM74700-Q1](https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf), SNOSD17G: 3,2 bis 65 V, 20 mV, sperrt rückwärts in unter 0,75 µs.
+5. TE Connectivity: Zeichnung C-2400405 Rev. A, Produktspezifikation 108-160493 Rev. B vom 2025-02-21 (Kräfte, 12.000 Steckvorgänge), Anwendungsspezifikation 114-160271 (Spiel, Abstand 28,0 ±0,5 mm, Kontakte einzeln zu kaufen). Preise: DigiKey.
+6. Texas Instruments, [TPS2663](https://www.ti.com/lit/ds/symlink/tps2663.pdf), SLVSE94G; [TMCS1108](https://www.ti.com/lit/ds/symlink/tmcs1108.pdf), SBOSA36A, Ausführung A2U mit 100 mV/A als Stromsensor; [TPS3701](https://www.ti.com/lit/ds/symlink/tps3701.pdf), Schwelle auf 0,75 % genau, für die Abschaltung bei 42,6 V.
+7. PTR 1060, Bürklin, rund 8 € je Stück, 5,5 mm Federweg; nur aus der Suche, das Datenblatt ist noch zu lesen.
