@@ -103,12 +103,12 @@ controller_server:
       xy_goal_tolerance: 0.15
       yaw_goal_tolerance: 0.30
       stateful: false
-    # Where the approach to a table begins: door_path says so on the last half metre (/homemy/door_path/goal_checker). The controllers take their distance from
-    # the checker as well. Askew by 14 degrees the L2 saw too little behind one of the shoulders in 12 of 36 approaches, by 4 degrees at most in none of 54
-    # (calculated, 2027-01-01).
+    # Where the approach to a table begins: door_path says so on the last half metre (/homemy/door_path/goal_checker). Askew by 14 degrees the L2 saw too little
+    # behind one of the shoulders in 12 of 36 approaches, by 4 degrees at most in none of 54 (calculated, 2027-01-01). But no nearer to the goal than in a room:
+    # with 8 cm the robot went on to where it could not turn round any more, between table and worktop, and both orders to that table failed (GitHub, that day).
     at_a_table:
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.08
+      xy_goal_tolerance: 0.15
       yaw_goal_tolerance: 0.05
       stateful: false
     FollowPath:

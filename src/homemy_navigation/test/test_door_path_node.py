@@ -255,12 +255,11 @@ def test_the_answer_is_never_an_empty_path(node):
         assert math.dist((path.poses[-1].pose.position.x, path.poses[-1].pose.position.y), (x, y)) < 0.1
 
 
-@pytest.mark.parametrize("to_a_table, comes", [(False, 0.15), (True, 0.08)])
-def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node, to_a_table, comes):
+@pytest.mark.parametrize("to_a_table", [False, True])
+def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node, to_a_table):
     """At 15 cm it went on turning to and fro between the way and the heading of the goal (found by the L2 session, 2026-12-24).
 
-    To where the approach to a table begins it comes closer. That had begun 96 cm from the edge instead of 105, for the robot came from the table, and the
-    arm took nothing (whole software with the program of the arm, 2027-01-01)."""
+    In front of a table it comes no closer either. With 8 cm it went on to where it could not turn round any more (GitHub, 2027-01-01)."""
 
     node._on_to_a_table(Bool(data=to_a_table))
     node.map = grid()
@@ -279,17 +278,16 @@ def test_once_at_the_goal_it_only_turns_until_it_is_clearly_beside_it(node, to_a
         assert here == 2 * [pytest.approx((end.position.x - away, *heading))], here
         return "turns"
 
-    further = (0.01, -0.001, 0.01, 0.013, -0.01)
-    assert [answer(away) for away in (0.40, *(comes + more for more in further))] == ["drives", "drives", "turns", "turns", "turns", "turns"]
-    assert [answer(comes + more) for more in (0.016, 0.01, -0.01)] == ["drives", "drives", "turns"]
+    assert [answer(away) for away in (0.40, 0.16, 0.149, 0.16, 0.163, 0.14)] == ["drives", "drives", "turns", "turns", "turns", "turns"]
+    assert [answer(away) for away in (0.166, 0.16, 0.14)] == ["drives", "drives", "turns"]
     other = planned()                                       # the next order leads to the same place, but looks the other way
     other.poses[-1].pose.orientation.z = -0.6
-    assert answer(comes + 0.01, other) == "drives"
+    assert answer(0.16, other) == "drives"
 
 
-def test_where_the_approach_to_a_table_begins_it_has_to_arrive_closer_and_straight(node):
+def test_where_the_approach_to_a_table_begins_it_has_to_stand_straight(node):
     """Nav2 calls a goal reached 15 cm and 17 degrees before it. So 17 of 17 approaches began askew, the L2 saw too little behind one of the shoulders, and
-    the arm took nothing (whole software with the program of the arm, 2027-01-01). Its own tighter path did not help: the controller server decides."""
+    the arm took nothing (whole software with the program of the arm, 2027-01-01)."""
 
     clock, goal = [100.0], (2.0, 1.0, 0.5)
     node._seconds = lambda: clock[0]
@@ -297,7 +295,7 @@ def test_where_the_approach_to_a_table_begins_it_has_to_arrive_closer_and_straig
     assert at(0.10, 0.2) == "goal_checker"                              # nobody says that this leads to a table
     node._on_to_a_table(Bool(data=True))
     assert [at(away, 1.0) for away in (0.60, 0.40, 0.10)] == ["goal_checker", "at_a_table", "at_a_table"]
-    node.way_back.stuck_at = (0.0, 0.0)                                 # door_path counts on the 15 cm there
+    node.way_back.stuck_at = (0.0, 0.0)
     assert node.way_back.going and at(0.10, 0.2) == "goal_checker"
     node.way_back.stuck_at = None
     told, clock[0] = [], 199.0

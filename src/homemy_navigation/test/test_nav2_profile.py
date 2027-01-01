@@ -262,9 +262,6 @@ def test_only_the_controller_back_drives_backwards_and_slowly():
     # The goal checker ends the way back so far before the end of the path: door_path adds exactly that.
     [tolerance] = re.findall(r'declare\("goal_tolerance_m", ([\d.]+)\)', DOOR_NODE)
     assert float(tolerance) == server["goal_checker"]["xy_goal_tolerance"]
-    for name, value in (("goal_tolerance_rad", server["goal_checker"]["yaw_goal_tolerance"]), ("at_a_table_m", server["at_a_table"]["xy_goal_tolerance"])):
-        [tolerance] = re.findall(rf'declare\("{name}", ([\d.]+)\)', DOOR_NODE)
-        assert float(tolerance) == value
     # It is over before the progress checker gives up.
     assert Limits().stuck_after + Limits().back / 0.05 < server["progress_checker"]["movement_time_allowance"]
 
@@ -302,6 +299,17 @@ def test_controller_and_goal_checker_agree_on_what_arrived_means():
     server = NAV2["controller_server"]["ros__parameters"]
     assert all(server[name]["stateful"] is False for name in server["goal_checker_plugins"])
     assert all(server[name]["stateful"] is False for name in server["controller_plugins"])
+    [(near, straight)] = re.findall(r'declare\("goal_tolerance_m", ([\d.]+)\).*?declare\("goal_tolerance_rad", ([\d.]+)\)', DOOR_NODE, re.DOTALL)
+    assert (float(near), float(straight)) == tuple(server["goal_checker"][name] for name in ("xy_goal_tolerance", "yaw_goal_tolerance"))
+
+
+def test_in_front_of_a_table_it_stands_straight_but_comes_no_nearer_than_in_a_room():
+    """With 8 instead of 15 cm the robot went on to where it could not turn round any more, between table and worktop. Nav2 said that it had arrived, up to
+    120 degrees askew, and both orders to that table failed (GitHub, 2027-01-01). Calculated there: 3 of 22 arrivals failed with 8 cm, none of 33 with 15."""
+
+    room, table = (NAV2["controller_server"]["ros__parameters"][name] for name in ("goal_checker", "at_a_table"))
+    assert table["xy_goal_tolerance"] == room["xy_goal_tolerance"]
+    assert math.radians(2.0) < table["yaw_goal_tolerance"] < math.radians(4.0) < room["yaw_goal_tolerance"]         # the L2 sees enough with up to 4 degrees
 
 
 def test_unknown_space_is_never_free():
