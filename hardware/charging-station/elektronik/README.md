@@ -16,7 +16,7 @@ Die Schaltung steht nur an einer Stelle: [`schaltung.py`](schaltung.py). Daraus 
 
 - **Zwei Schalter** (`Q1` für Netz +, `Q3` für Akku +) legen die Spannung in rund 5 ms weich an. Abgeschaltet ist in 2 bis 12 ms.
 - **Die Erkennung wirkt doppelt.** Der Vergleicher `U1` gibt beide Schalter über `Q5` nur frei, solange ein Fühler mit Kennspannung zwischen R und Minus hängt. Hängt das Programm, trennt er trotzdem, rund 22 ms nach dem Abziehen.
-- **Der Raspberry Pi Pico** `U3` führt den Ablauf und prüft vor jedem Einschalten mit schwacher Speisung, ob es wirklich HomeMY ist.
+- **Der Raspberry Pi Pico** `U3` führt den Ablauf ([Programm](../firmware/README.md)) und prüft vor jedem Einschalten mit schwacher Speisung, ob es wirklich HomeMY ist.
 - **Messmodul INA228** misst Strom und Spannung von Akku + auf weniger als 0,1 % genau.
 - `R28` und `D8` bleiben leer. Sie kommen nur hinein, wenn das Ladegerät ohne Akku keine Spannung ausgibt.
 
@@ -28,12 +28,12 @@ Der Ladestrom läuft durch Relais `K1`, Diode `D1` und Stromsensor `U1` in den A
 
 - **Zwei unabhängige Sperren gegen Strom aus dem Akku:** `K1` ist offen, solange die Station kein Netz + liefert, und `D1` lässt Strom nur in den Akku. Die Station prüft bei jedem Andocken beide einzeln.
 - **Zweite Abschaltung** ohne Programm: `U2` misst direkt am Akku und öffnet `K1` bei 42,6 V (42,2 bis 43,0 V mit allen Toleranzen).
-- **Drei Optokoppler** verbinden ihn mit einem zweiten Pico am USB des Rechners: Laden beenden (`STOP`), Relais offen halten (`HOLD`) und „die Station liefert“. Ohne Rechner bleibt alles auf „laden erlaubt“.
+- **Drei Optokoppler** verbinden ihn mit einem zweiten Pico am USB des Rechners: Laden beenden (`STOP`), Relais offen halten (`HOLD`) und „die Station liefert“ (ab rund 13,5 V an Netz +). Ohne Rechner bleibt alles auf „laden erlaubt“.
 - **Drei getrennte Gruppen:** Ladekreis, PMU (`J1`) und Rechner. Zwischen ihnen liegen nur `U1` und die Optokoppler.
 
 ## Weiche
 
-Zwei Doppeldioden. Die Station liefert 43,0 V, der Akku höchstens 42 V. Schaltet die PMU `J9` ab, sperrt `U1` den Wandler der Station, und HomeMY geht ganz aus. Unterwegs kostet `D1` bei 60 W rund 1,1 W Wärme, bei voller Last 3,1 W; sie braucht eine Kühlfläche.
+Zwei Doppeldioden. Die Station liefert 43,0 V, der Akku höchstens 42 V. Schaltet die PMU `J9` ab, sperrt `U1` den Wandler der Station, und HomeMY geht ganz aus. Unterwegs kostet `D1` bei 60 W rund 1,1 W Wärme, bei voller Last 3,1 W; sie braucht einen Kühlkörper. Ihre Kühlfahne ist isoliert, sonst läge dort Akkuspannung.
 
 Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/48 hängt nur an `J9`.
 
@@ -47,7 +47,8 @@ Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/
 | Kann ein nasser Finger oder Draht ihn vortäuschen? | nein: höchstens 1,17 V, HomeMY mindestens 1,31 V, Schwelle 1,20 V |
 | Zieht das Relais immer an? | ja, mindestens 22,4 V an der Spule, nötig sind bei 50 °C 19,5 V |
 | Erreicht der Akku 95 %? | ja. Am Ende fließen je nach Ladegerät (41,8 bis 42,2 V) noch 0,7 bis 1,5 A |
-| Was wird warm? | `Q3` mit 2 A rund 22 K, `D1` im Ladebaustein 23 K, `D1` der Weiche 11 bis 31 K, je mit Kühlkörper nach Stückliste |
+| Was wird warm? | `Q3` mit 2 A rund 22 K, `D1` im Ladebaustein 26 K, `D1` der Weiche 15 bis 40 K, je mit Kühlkörper nach Stückliste |
+| Geht die Versorgung durch die Station auch bei leerem Akku an? | ja, mit 33 V an `J9` fließen mindestens 5,7 mA durch den Fernschalter, nötig sind 3,0 mA |
 
 ## Vor dem Löten messen
 
@@ -58,6 +59,6 @@ Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/
 
 ## Quellen
 
-Datenblätter, abgerufen 2027-01-01: Infineon [IRF4905](https://www.infineon.com/dgdl/irf4905pbf.pdf?fileId=5546d462533600a4015355e329b1197e), [IRF5210](https://www.infineon.com/dgdl/irf5210pbf.pdf?fileId=5546d462533600a4015355e35c8c1a2b); ST [STPS20H100C](https://www.st.com/resource/en/datasheet/stps20h100c.pdf) DS1216; TI [TMCS1108](https://www.ti.com/lit/ds/symlink/tmcs1108.pdf), [TPS3701](https://www.ti.com/lit/ds/symlink/tps3701.pdf), [LM385-1.2](https://www.ti.com/lit/ds/symlink/lm385-1.2.pdf), [LM393](https://www.ti.com/lit/ds/symlink/lm393.pdf), [INA228](https://www.ti.com/lit/ds/symlink/ina228.pdf); [Finder Serie 40](https://cdn.findernet.com/app/uploads/S40EN.pdf); [Traco TSR 1](https://www.tracopower.com/sites/default/files/products/datasheets/tsr1_datasheet.pdf); [Raspberry Pi Pico](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf). Noch nicht gelesen, nur aus Listen: Vishay NTCLE100E3472JB0, Panasonic AQY212EH, PC817, PTR 1060.
+Datenblätter, abgerufen 2027-01-01: Infineon [IRF4905](https://www.infineon.com/dgdl/irf4905pbf.pdf?fileId=5546d462533600a4015355e329b1197e), [IRF5210](https://www.infineon.com/dgdl/irf5210pbf.pdf?fileId=5546d462533600a4015355e35c8c1a2b); ST [STPS20H100C](https://www.st.com/resource/en/datasheet/stps20h100c.pdf) DS1216; TI [TMCS1108](https://www.ti.com/lit/ds/symlink/tmcs1108.pdf), [TPS3701](https://www.ti.com/lit/ds/symlink/tps3701.pdf), [LM385-1.2](https://www.ti.com/lit/ds/symlink/lm385-1.2.pdf), [LM393](https://www.ti.com/lit/ds/symlink/lm393.pdf), [INA228](https://www.ti.com/lit/ds/symlink/ina228.pdf); [Finder Serie 40](https://cdn.findernet.com/app/uploads/S40EN.pdf); [Traco TSR 1](https://www.tracopower.com/sites/default/files/products/datasheets/tsr1_datasheet.pdf); [Raspberry Pi Pico](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf); Panasonic [AQY212EH](https://www.farnell.com/datasheets/1795425.pdf) ASCTB126E. Noch nicht gelesen, nur aus Listen: Vishay NTCLE100E3472JB0, PC817, PTR 1060.
 
 Preise in der Stückliste sind grob, belegt sind nur Netzteil, Wandler, Stromsensor (1,76 € ohne Steuer, DigiKey), Messmodul (12,71 bis 22,50 €) und Federkontakt (rund 8 €, Bürklin).

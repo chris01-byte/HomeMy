@@ -16,6 +16,7 @@ R_FP, R1W_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal',
 D35, D41 = 'Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal', 'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal'
 D15, D201 = 'Diode_THT:D_DO-15_P12.70mm_Horizontal', 'Diode_THT:D_DO-201AE_P15.24mm_Horizontal'
 T220, T92 = 'Package_TO_SOT_THT:TO-220-3_Vertical', 'Package_TO_SOT_THT:TO-92_Inline_Wide'
+T220F = 'Package_TO_SOT_THT:TO-220F-3_Vertical'                # Kühlfahne isoliert, 2000 V
 DIP4, DIP8 = 'Package_DIP:DIP-4_W7.62mm', 'Package_DIP:DIP-8_W7.62mm'
 C5, CF, CE = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm', 'Capacitor_THT:C_Rect_L7.2mm_W4.5mm_P5.00mm', 'Capacitor_THT:CP_Radial_D6.3mm_P2.50mm'
 K2, K4 = (f'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-{n}-5.08_1x0{n}_P5.08mm_Horizontal' for n in (2, 4))
@@ -24,7 +25,7 @@ PICO = 'Module:RaspberryPi_Pico_Common_THT'
 
 # Höchste Spannung je Netz gegen das Minus seiner Gruppe, auch im Fehlerfall (V)
 SPANNUNG = {'S': {'CH': 54.6, 'P24': 34, 'ANLAUF': 34, 'B+': 54.6, 'B_M': 54.6, 'S+': 34.7, 'G_S': 34, 'G_B': 54.6, 'C_S': 34, 'C_B': 54.6},
-            'L': {'B+': 54.6, 'S+': 34.7, 'B_Z': 54.6, 'B_A': 54.6, 'B_K': 43.5, 'BAT': 43.5, 'K_C': 36, 'V12': 13},
+            'L': {'B+': 54.6, 'S+': 34.7, 'B_Z': 54.6, 'B_A': 54.6, 'B_K': 43.5, 'BAT': 43.5, 'K_C': 36, 'V12': 13, 'S_Z': 34.7},
             'W': {'J9P': 47, 'J10P': 47, 'V43': 65, 'A12': 65, 'A5': 65, 'Z1': 47, 'FH': 35, 'FL': 35}}
 
 
@@ -105,7 +106,7 @@ L = {
     # Weg des Ladestroms: Relais (beide Kontakte in Reihe), Diode, Stromsensor
     'K1': dict(wert='40.52.9.024.0000', typ='Finder, 24 V, zwei Wechsler 8 A', fp='Relay_THT:Relay_DPDT_Finder_40.52',
                pins={'A1': 'S+', 'A2': 'K_C', '11': 'B+', '14': 'B_Z', '12': 'NC', '21': 'B_Z', '24': 'B_A', '22': 'NC'}, preis=6.0),
-    'D1': dict(wert='STPS20H100CT', typ='ST, zwei Schottky 100 V, 10 A', fp=T220, pins={'1': 'B_A', '2': 'B_K', '3': 'B_A'}, preis=1.3, grenze=100, kuehler='20 K/W'),
+    'D1': dict(wert='STPS20H100CFP', typ='ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert', fp=T220F, pins={'1': 'B_A', '2': 'B_K', '3': 'B_A'}, preis=1.3, grenze=100, kuehler='20 K/W'),
     'U1': dict(wert='TMCS1108A2UQDR', typ='TI, Stromsensor 100 mV/A, SO-8', fp='Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',
                pins={'1': 'B_K', '2': 'B_K', '3': 'BAT', '4': 'BAT', '5': 'GND_P', '6': 'NC', '7': 'SIG', '8': '3V3_P'}, preis=2.1),
     'C1': c('100 n', '3V3_P', 'GND_P', 'Keramik X7R 50 V', 50), 'J1': stecker('PMU J24 (3,3 V, Signal, Masse)', '3V3_P', 'SIG', 'GND_P'),
@@ -125,7 +126,9 @@ L = {
     'U3': dict(wert='PC817', typ='Optokoppler 5 kV, DIP-4', fp=DIP4, pins={'1': 'O_ST', '2': 'GND_U', '3': 'M', '4': 'R'}, preis=0.2, rolle='STOP'),
     'U4': dict(wert='PC817', typ='Optokoppler 5 kV, DIP-4', fp=DIP4, pins={'1': 'O_HO', '2': 'GND_U', '3': 'M', '4': 'B_K1'}, preis=0.2, rolle='HOLD'),
     'U5': dict(wert='PC817', typ='Optokoppler 5 kV, DIP-4', fp=DIP4, pins={'1': 'O_DA', '2': 'M', '3': 'GND_U', '4': 'DA'}, preis=0.2, rolle='Station liefert'),
-    'R7': w('330', 'STOP', 'O_ST'), 'R8': w('330', 'HOLD', 'O_HO'), 'R9': w('4,7 k', 'S+', 'O_DA'), 'R11': w('10 k', '3V3_U', 'DA'),
+    'R7': w('330', 'STOP', 'O_ST'), 'R8': w('330', 'HOLD', 'O_HO'), 'R9': w('2,2 k', 'S+', 'S_Z'), 'R11': w('10 k', '3V3_U', 'DA'),
+    # Die Station liefert erst ab rund 13,5 V. Ohne D7 meldete U5 das noch Sekunden nach dem Abschalten, solange der Wandler 24/48 sich entlädt
+    'D7': d('12 V', 'S_Z', 'O_DA', 'Zenerdiode BZX55C12', D35, 0.1),
     'U6': pico(V3='3V3_U', GND='GND_U', GP14='STOP', GP15='HOLD', GP16='DA', GP26='NT2'),
     'R10': w('4,7 k', '3V3_U', 'NT2'), 'C4': c('100 n', 'NT2', 'GND_U', 'Keramik X7R 50 V', 50), 'J3': stecker('Fühler 2 für den Rechner', 'NT2', 'GND_U'),
 }
@@ -133,16 +136,17 @@ L = {
 W = {
     'X1': klemme('von PMU J9', 'J9P', 'N9'), 'X2': klemme('von PMU J10', 'J10P', 'N10'), 'X3': klemme('vom Wandler 24/48, 43 V', 'V43', 'N9'),
     'X4': klemme('zum 12-V-Wandler', 'A12', 'N9'), 'X5': klemme('zum 5-V-Wandler', 'A5', 'N10'), 'X6': klemme('Fernschalter des 24/48 (H, L)', 'FH', 'FL'),
-    'D1': dict(wert='STPS20H100CT', typ='ST, zwei Schottky 100 V, 10 A', fp=T220, pins={'1': 'J9P', '2': 'A12', '3': 'V43'}, preis=1.3, grenze=100, kuehler='10 K/W'),
-    'D2': dict(wert='STPS20H100CT', typ='ST, zwei Schottky 100 V, 10 A', fp=T220, pins={'1': 'J10P', '2': 'A5', '3': 'V43'}, preis=1.3, grenze=100),
-    'D3': d('24 V', 'J9P', 'Z1', 'Zenerdiode BZX55C24', D35, 0.1), 'R1': w('2,2 k', 'Z1', 'O_F'),
+    'D1': dict(wert='STPS20H100CFP', typ='ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert', fp=T220F, pins={'1': 'J9P', '2': 'A12', '3': 'V43'}, preis=1.3, grenze=100, kuehler='10 K/W'),
+    'D2': dict(wert='STPS20H100CFP', typ='ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert', fp=T220F, pins={'1': 'J10P', '2': 'A5', '3': 'V43'}, preis=1.3, grenze=100),
+    # Fernschalter: 5,7 bis 12,5 mA durch die Leuchtdiode von U1, empfohlen sind 5 bis 10 mA (Panasonic ASCTB126E); aus unter rund 21 V
+    'D3': d('20 V', 'J9P', 'Z1', 'Zenerdiode BZX55C20', D35, 0.1), 'R1': w('1,8 k', 'Z1', 'O_F'),
     'U1': dict(wert='AQY212EH', typ='Panasonic PhotoMOS 60 V, 5 kV, DIP-4', fp=DIP4, pins={'1': 'O_F', '2': 'N9', '3': 'FL', '4': 'FH'}, preis=2.5, grenze=60),
 }
 
 PLATINEN = {'S': S, 'L': L, 'W': W}
 NAMEN = {'S': 'Stationsplatine', 'L': 'Ladebaustein', 'W': 'Weiche'}
 # Gruppen, zwischen denen es nur die genannten trennenden Bauteile gibt
-TRENNUNG = {'L': ({'M', 'B+', 'S+', 'BAT', 'R', 'V12', 'OV', 'K_C', 'B_K1', 'B_Z', 'B_A', 'B_K', 'NT', 'O_DA'}, {'GND_P', '3V3_P', 'SIG'},
+TRENNUNG = {'L': ({'M', 'B+', 'S+', 'BAT', 'R', 'V12', 'OV', 'K_C', 'B_K1', 'B_Z', 'B_A', 'B_K', 'NT', 'O_DA', 'S_Z'}, {'GND_P', '3V3_P', 'SIG'},
                   {'GND_U', '3V3_U', 'STOP', 'HOLD', 'DA', 'NT2', 'O_ST', 'O_HO'}), 'W': ({'J9P', 'N9', 'J10P', 'N10', 'V43', 'A12', 'A5', 'Z1', 'O_F'}, {'FH', 'FL'})}
 TRENNER = {'L': {'U1', 'U3', 'U4', 'U5'}, 'W': {'U1'}}
 
@@ -151,7 +155,7 @@ SONST = (('Netzteil 24 V, 8,3 A', 'Mean Well OWA-200E-24', 1, 67, 'Schutzklasse 
          ('Getrennter Wandler', 'Victron Orion-Tr 24/48-2,5', 1, 69, 'vor dem Einbau auf 43,0 V stellen'), ('Messmodul', 'Adafruit 5832 (INA228)', 1, 18, 'zu X4 und J1 der Stationsplatine'),
          ('Federkontakt', 'PTR 1060/G, 24 A, 5,5 mm Federweg', 8, 8, 'zwei je Streifen'), ('Kontaktstreifen', 'Messing vernickelt, 110 x 18 x 2 mm', 4, 3, 'geschätzt'),
          ('Fühler', 'Vishay NTCLE100E3472JB0, 4,7 kOhm', 2, 0.5, 'außen auf den Akku geklebt'), ('XLR-Einbaubuchse und -Stecker, 3-polig', 'Neutrik', 1, 12, 'für Ladegerät und Akku; Belegung vorher messen'),
-         ('XLR-Einbaubuchse, 4-polig', 'Neutrik', 1, 6, 'für das Netzteil'), ('Kühlkörper TO-220', '10 und 20 K/W, mit Isolierscheiben', 4, 1.5, 'Kühlfahnen führen Spannung'),
+         ('XLR-Einbaubuchse, 4-polig', 'Neutrik', 1, 6, 'für das Netzteil'), ('Kühlkörper TO-220', '10 und 20 K/W; für Q1 und Q3 mit Isolierscheibe', 4, 1.5, 'ihre Kühlfahnen führen Spannung'),
          ('Leiterplatten, unbestückt', 'drei Typen', 1, 25, 'geschätzt, je fünf Stück'), ('Gehäuse gedruckt, Kabel, Schrauben, Federn', '', 1, 35, 'geschätzt'))
 
 

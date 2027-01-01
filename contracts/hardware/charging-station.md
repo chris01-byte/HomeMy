@@ -60,7 +60,7 @@ R carries a voltage reference of 1.235 V (LM385B-1.2) in series with an NTC of 4
 
 1. The station feeds R with 3.3 V over 6.65 kOhm (4.7 and 82 kOhm in parallel, and 2.2 kOhm in series). Valid is the reference with 1.6 to 21 kOhm behind it, that is about −5 to +50 °C. A comparator checks it in hardware and opens both switches outside, whatever the program does.
 2. Before it switches anything on, the station feeds R over 84 kOhm only. Above 1.20 V at its measuring point it is the robot. Any resistor that passes the first test, such as a wet finger, a cloth or a coin with water, stays below 1.18 V with all tolerances at their worst, the robot gives at least 1.30 V.
-3. Charging only from 0 to 45 °C, measured over R by the station.
+3. Charging only from 0 to 45 °C, measured over R by the station. It ends at 2 and 43 °C already, because the sensor may err by 2 °C, and begins again 3 °C further inside.
 
 The robot has two signals of its own, both only while its computer runs:
 
@@ -147,7 +147,11 @@ Speeds: at most 0.10 m/s, 0.05 m/s from 0.15 m on, 0.02 m/s for the last 3 cm, b
 | Program of the station hangs | its watchdog restarts it after 2 s, both switches off meanwhile; out of the valid range of R the hardware switches off at once |
 | Battery above 42.6 V | the charge module opens its relay in hardware, without any program; the station sees no current and ends |
 | One of the two blocks on the robot has failed | `fault`, no charging, S+ stays. HomeMy reports it |
-| Wrong charger, for example 54.6 V | not switched on, `fault` |
+| Wrong charger, for example 54.6 V | never switched on, `fault`, S+ stays. Measured roughly before switching on (38 to 46 V), then exactly without a load (41.0 to 42.5 V) |
+| No charger, or the current measurement is silent | no charging, `fault`, S+ stays |
+| A short at S+ | off within 50 ms, three tries 5 s apart, then `fault` |
+| The battery never gets full | after 10 h and again 10 h: no charging, `fault`, S+ stays |
+| A switch of the station itself no longer blocks | `fault` while nobody is there. The contacts are live then (at most 42 V): pull both mains plugs |
 | Mains fail | the battery takes over without a gap. Below 33.0 V at rest the PMU switches off as usual |
 | No current although it should flow | `supply`, HomeMy reports dirty contacts or a battery that refuses |
 | Computer crashes | STOP and HOLD are gone, the station goes on by itself |
@@ -156,12 +160,12 @@ Speeds: at most 0.10 m/s, 0.05 m/s from 0.15 m on, 0.02 m/s for the last 3 cm, b
 ## Limits
 
 - The last centimetres in front of the contacts, and what is thinner than about 1.5 cm there, no sensor sees once the exceptions exist. The robot therefore ends the way after the measured distance, at contact, and when the wheels do not turn as told.
-- One station per home. Somebody who moves it has to let the robot remember it again, if it stands more than 0.3 m from its old place.
+- One station per home. Somebody who moves it has to let the robot remember it again, if it stands more than 0.5 m or 30 degrees from its old place.
 
 ## Validation
 
-None on hardware. Calculations: `hardware/charging-station/rechnung`. Tests of the program: `src/homemy_docking/test`.
+None on hardware. Calculations: `hardware/charging-station/rechnung`. Tests of the programs: `src/homemy_docking/test` and `hardware/charging-station/firmware/test`.
 
 ## Rollback
 
-`docking:=false` in the launch file: no docking, and the battery is charged as before, at the battery with the robot switched off. Nobody else depends on it.
+Do not start `docking.launch.py`: no docking, and the battery is charged as before, at the battery with the robot switched off. Nobody else depends on it.

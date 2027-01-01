@@ -43,6 +43,7 @@ class DockingLimits:
     surely_m: float = 0.008             # so far before the contact plane all contacts are pressed: no need to push any further
     answer_s: float = 2.0               # after contact the station supplies it within 1.5 s
     away_m: float = 0.60                # so far back before it may turn
+    off_s: float = 5.0                  # so long the converter on the robot may take to empty its capacitors after STOP
     stop_before_m: float = 0.05         # 0: to the contacts. Until the protection knows the station it stops in front of it
 
 
@@ -289,7 +290,7 @@ class Leave:
         if self.doing == "switches the station off":
             if not now.supplied:
                 self._to("waits for the wheels", now.time)
-            elif now.time - self.since > 3.0:
+            elif now.time - self.since > limits.off_s:
                 return self._end(False, NOT_ARRIVED, "the station does not switch off, or the charge module is not heard")
             return STAND
         if self.doing == "waits for the wheels":

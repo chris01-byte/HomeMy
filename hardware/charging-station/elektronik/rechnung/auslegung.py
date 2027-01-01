@@ -60,6 +60,16 @@ def relais():
     print(f'Basisstrom BC546B: {(12 - 0.7) / 22e3 * 1000:.2f} mA, nötig {27 / 200:.2f} mA bei Verstärkung 200')
 
 
+def weiche():
+    print('\n== Weiche: der Fernschalter des 24/48 an J9 ==')
+    zener, r, led, paar = tol(20, 6), tol(1800, 1), rng.uniform(1.0, 1.4, N), lambda u, z, r, l: np.maximum(0, (u - z - l) / r) * 1000
+    for u in (33, 38, 42):
+        i = paar(u, zener, r, led)
+        print(f'J9 mit {u} V: {i.min():.1f} bis {i.max():.1f} mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens {(i.max() / 1000) ** 2 * 1800:.2f} W')
+    aus = (zener + led).min()
+    print(f'sicher aus unter {aus:.1f} V. Ist J9 abgeschaltet, heben die Dioden ihn nur auf {45e-6 * 147e3:.1f} V (Sperrstrom typisch 45 uA bei 100 Grad, Teiler der PMU 147 kOhm)')
+
+
 def verluste():
     print('\n== Verluste und Erwärmung ==')
     diode = lambda i: 0.55 * i + 0.009 * i * i                              # ST, Obergrenze, heiß
@@ -67,10 +77,10 @@ def verluste():
             ('Station, Schalter Netz, 5,1 A, IRF4905', 5.1 ** 2 * 0.020 * 1.5, 20),
             ('Station, Schalter Akku, 2 A, IRF5210', 2 ** 2 * 0.060 * 1.5, 62),
             ('Station, Schalter Akku, 5 A, IRF5210', 5 ** 2 * 0.060 * 1.5, 20),
-            ('Ladebaustein, Diode, 2 A', diode(2), 20),
-            ('Ladebaustein, Diode, 5 A', diode(5), 20),
-            ('Weiche, 12-V-Wandler unterwegs, 2 A (60 W)', diode(2), 10),
-            ('Weiche, 12-V-Wandler unterwegs, 5,2 A (voll)', diode(5.2), 10),
+            ('Ladebaustein, Diode, 2 A', diode(2), 20 + 3),                 # samt 3,2 K/W in der isolierten Diode
+            ('Ladebaustein, Diode, 5 A', diode(5), 20 + 3),
+            ('Weiche, 12-V-Wandler unterwegs, 2 A (60 W)', diode(2), 10 + 3),
+            ('Weiche, 12-V-Wandler unterwegs, 5,2 A (voll)', diode(5.2), 10 + 3),
             ('Weiche, 5-V-Wandler, 0,3 A', diode(0.3), 62)):
         print(f'{name:48s} {p:5.2f} W, mit {rth:2d} K/W {p * rth:4.0f} K wärmer')
 
@@ -91,4 +101,4 @@ def ladeende():
 
 
 if __name__ == '__main__':
-    erkennung(), abschaltung(), relais(), verluste(), ladeende()
+    erkennung(), abschaltung(), relais(), weiche(), verluste(), ladeende()

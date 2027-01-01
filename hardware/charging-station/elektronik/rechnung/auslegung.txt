@@ -20,14 +20,20 @@ aus bei 42.59 V (42.20 bis 42.99), wieder ein 0.75 V tiefer; Dauerstrom aus dem 
 50 Grad: zieht sicher ab 19.5 V an, an der Spule liegen mindestens 22.4 V; Strom 23 mA
 Basisstrom BC546B: 0.51 mA, nötig 0.14 mA bei Verstärkung 200
 
+== Weiche: der Fernschalter des 24/48 an J9 ==
+J9 mit 33 V: 5.7 bis 7.4 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.10 W
+J9 mit 38 V: 8.5 bis 10.2 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.19 W
+J9 mit 42 V: 10.7 bis 12.4 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.28 W
+sicher aus unter 19.8 V. Ist J9 abgeschaltet, heben die Dioden ihn nur auf 6.6 V (Sperrstrom typisch 45 uA bei 100 Grad, Teiler der PMU 147 kOhm)
+
 == Verluste und Erwärmung ==
 Station, Schalter Netz, 5,1 A, IRF4905            0.78 W, mit 20 K/W   16 K wärmer
 Station, Schalter Akku, 2 A, IRF5210              0.36 W, mit 62 K/W   22 K wärmer
 Station, Schalter Akku, 5 A, IRF5210              2.25 W, mit 20 K/W   45 K wärmer
-Ladebaustein, Diode, 2 A                          1.14 W, mit 20 K/W   23 K wärmer
-Ladebaustein, Diode, 5 A                          2.98 W, mit 20 K/W   60 K wärmer
-Weiche, 12-V-Wandler unterwegs, 2 A (60 W)        1.14 W, mit 10 K/W   11 K wärmer
-Weiche, 12-V-Wandler unterwegs, 5,2 A (voll)      3.10 W, mit 10 K/W   31 K wärmer
+Ladebaustein, Diode, 2 A                          1.14 W, mit 23 K/W   26 K wärmer
+Ladebaustein, Diode, 5 A                          2.98 W, mit 23 K/W   68 K wärmer
+Weiche, 12-V-Wandler unterwegs, 2 A (60 W)        1.14 W, mit 13 K/W   15 K wärmer
+Weiche, 12-V-Wandler unterwegs, 5,2 A (voll)      3.10 W, mit 13 K/W   40 K wärmer
 Weiche, 5-V-Wandler, 0,3 A                        0.17 W, mit 62 K/W   10 K wärmer
 
 == Kommt der Akku auf 95 %? ==

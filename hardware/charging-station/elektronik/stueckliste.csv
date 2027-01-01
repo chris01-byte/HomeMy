@@ -42,14 +42,14 @@ Ladebaustein;X1;1;Kontakte;Schraubklemme 5,08 mm, 4-polig, Phoenix MKDS 1,5;2.40
 Ladebaustein;X2;1;Akku, Ladeanschluss;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
 Ladebaustein;X3;1;zum Wandler 24/48;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
 Ladebaustein;K1;1;40.52.9.024.0000;Finder, 24 V, zwei Wechsler 8 A;6.00;6.00;
-Ladebaustein;D1;1;STPS20H100CT;ST, zwei Schottky 100 V, 10 A;1.30;1.30;
+Ladebaustein;D1;1;STPS20H100CFP;ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert;1.30;1.30;
 Ladebaustein;U1;1;TMCS1108A2UQDR;TI, Stromsensor 100 mV/A, SO-8;2.10;2.10;
 Ladebaustein;C1 C3 C4;3;100 n;Keramik X7R 50 V;0.15;0.45;
 Ladebaustein;J1;1;PMU J24 (3,3 V, Signal, Masse);JST XH, 3-polig, mit Gegenstück;0.30;0.30;
 Ladebaustein;D2;1;1N4007;Diode 1000 V, 1 A;0.05;0.05;
 Ladebaustein;Q1;1;BC546B;onsemi BC546B, 65 V;0.10;0.10;
 Ladebaustein;R1;1;22 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
-Ladebaustein;R2 R9 R10;3;4,7 k;Metallfilm 0,6 W, 1 %;0.10;0.30;
+Ladebaustein;R2 R10;2;4,7 k;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Ladebaustein;D3;1;12 V;Zenerdiode 1N4742A, 1 W;0.15;0.15;
 Ladebaustein;C2;1;1 µ;Keramik X7R 50 V;0.25;0.25;
 Ladebaustein;U2;1;TPS3701DDCR;TI, Spannungswächter 0,75 %, SOT-23-6;1.60;1.60;
@@ -63,6 +63,8 @@ Ladebaustein;D6;1;LM385BLP-1-2;TI, Referenz 1,235 V, TO-92;0.90;0.90;
 Ladebaustein;J2;1;Fühler 1 für die Station;JST XH, 2-polig, mit Gegenstück;0.30;0.30;
 Ladebaustein;U3 U4 U5;3;PC817;Optokoppler 5 kV, DIP-4;0.20;0.60;
 Ladebaustein;R7 R8;2;330;Metallfilm 0,6 W, 1 %;0.10;0.20;
+Ladebaustein;R9;1;2,2 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
+Ladebaustein;D7;1;12 V;Zenerdiode BZX55C12;0.10;0.10;
 Ladebaustein;U6;1;Raspberry Pi Pico H;RP2040, mit Stiftleisten, auf zwei Buchsenleisten 1 x 20;6.50;6.50;
 Ladebaustein;J3;1;Fühler 2 für den Rechner;JST XH, 2-polig, mit Gegenstück;0.30;0.30;
 Weiche;X1;1;von PMU J9;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
@@ -71,9 +73,9 @@ Weiche;X3;1;vom Wandler 24/48, 43 V;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS
 Weiche;X4;1;zum 12-V-Wandler;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
 Weiche;X5;1;zum 5-V-Wandler;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
 Weiche;X6;1;Fernschalter des 24/48 (H, L);Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
-Weiche;D1 D2;2;STPS20H100CT;ST, zwei Schottky 100 V, 10 A;1.30;2.60;
-Weiche;D3;1;24 V;Zenerdiode BZX55C24;0.10;0.10;
-Weiche;R1;1;2,2 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
+Weiche;D1 D2;2;STPS20H100CFP;ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert;1.30;2.60;
+Weiche;D3;1;20 V;Zenerdiode BZX55C20;0.10;0.10;
+Weiche;R1;1;1,8 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Weiche;U1;1;AQY212EH;Panasonic PhotoMOS 60 V, 5 kV, DIP-4;2.50;2.50;
 außerhalb;;1;Netzteil 24 V, 8,3 A;Mean Well OWA-200E-24;67.00;67.00;Schutzklasse II, EN 60335-1
 außerhalb;;1;Ladegerät 42 V, 2 A;das mitgelieferte;0.00;0.00;vorhanden
@@ -84,6 +86,6 @@ außerhalb;;4;Kontaktstreifen;Messing vernickelt, 110 x 18 x 2 mm;3.00;12.00;ges
 außerhalb;;2;Fühler;Vishay NTCLE100E3472JB0, 4,7 kOhm;0.50;1.00;außen auf den Akku geklebt
 außerhalb;;1;XLR-Einbaubuchse und -Stecker, 3-polig;Neutrik;12.00;12.00;"für Ladegerät und Akku; Belegung vorher messen"
 außerhalb;;1;XLR-Einbaubuchse, 4-polig;Neutrik;6.00;6.00;für das Netzteil
-außerhalb;;4;Kühlkörper TO-220;10 und 20 K/W, mit Isolierscheiben;1.50;6.00;Kühlfahnen führen Spannung
+außerhalb;;4;Kühlkörper TO-220;"10 und 20 K/W; für Q1 und Q3 mit Isolierscheibe";1.50;6.00;ihre Kühlfahnen führen Spannung
 außerhalb;;1;Leiterplatten, unbestückt;drei Typen;25.00;25.00;geschätzt, je fünf Stück
 außerhalb;;1;Gehäuse gedruckt, Kabel, Schrauben, Federn;;35.00;35.00;geschätzt
