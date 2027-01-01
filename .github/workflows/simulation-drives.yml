@@ -54,6 +54,35 @@ jobs:
             echo "drives=$(jq -c 'map(. + {turn: "1"})' <<< "$drives")" >> "$GITHUB_OUTPUT"
           fi
 
+  # One drive to a table is one sample. With a goal check of 8 cm it was green once, and on the same files the next two stood in front of the table, turned wrongly,
+  # and could not move (main, 2027-01-01). So the way from the hall to where the approach to a table begins is also calculated, for each table many times.
+  tables:
+    needs: list
+    if: ${{ needs.list.outputs.drives != '[]' }}
+    name: in front of the tables
+    runs-on: ubuntu-24.04-arm
+    container: ros:jazzy-ros-base
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          for pause in 10 30 60 0; do rosdep update --rosdistro jazzy && break; sleep "$pause"; done
+          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+      - name: Build the software
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths src
+      - name: From the hall to every table, calculated
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          python3 tools/fahrsimulation/wegprobe.py src/homemy_simulation/worlds/zuhause_2.json --tische --nur flur --fahrten 160 --sekunden 800 --ausfuehrlich --streng
+
   drive:
     needs: list
     if: ${{ needs.list.outputs.drives != '[]' }}

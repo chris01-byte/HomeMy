@@ -3,6 +3,7 @@
 Aufruf: python3 wegprobe.py <welt.json> [--fahrten 40] [--saat 1] [--kerne 4] [--ausfuehrlich]
 
 Mit --physik fährt der Roboter aus der 3D-Simulation: mit Reifen, Stützrollen und Schwellen, etwa zehnmal langsamer.
+Mit --tische fährt er dahin, wo die Anfahrt an einen Tisch beginnt, und ist erst da, wenn er dort gerade steht.
 
 Dazu eine verzogene Karte, eine ungenaue Ortung und Laserrauschen. Türklinken sieht der Unitree L2 (hier: wenige ungenaue
 Punkte), ebenso alles andere, was nicht in der Ebene des kleinen Lasers steht: Schuhe, Tischplatten, Waschbecken. Davor
@@ -60,6 +61,7 @@ ZIELEN = NAV2["controller_server"]["ros__parameters"]["Aim"]                  # 
 DURCH = NAV2["controller_server"]["ros__parameters"]["Through"]               # zwischen Pfosten und neben dem Blatt
 RADSPUR = 0.3994                                                            # m zwischen den Mitten der Antriebsräder (homemy_drivebase)
 UEBER = NAV2["controller_server"]["ros__parameters"]["Over"]                  # solange die Stützrollen auf einer Schwelle sein können
+DA, AM_TISCH = (NAV2["controller_server"]["ros__parameters"][pruefer] for pruefer in ("goal_checker", "at_a_table"))          # wann Nav2 ein Ziel erreicht nennt
 UMRISS = np.array(yaml.safe_load(NAV2["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]))
 LIDAR = tuple(GEOMETRIE["lidar"][k] for k in ("x", "y")) if "lidar" in GEOMETRIE else (0.0694, 0.0)
 L2, HALTEZONEN = (0.155 - AXLE, 0.0), [z for z in zones() if z.name in ("creep", "slow", "creep_back", "turn")]      # Rahmen des L2: Robotermitte
@@ -168,6 +170,7 @@ class Wohnung:
             plan = heim.floor_plan(self.hoehe)
             self.welt = FloorPlanWorld(geo, daten["start"], plan["rooms"], plan["doors"], plan["furniture"])
             self.ziele = {k: tuple(r["ziel"]) for k, r in daten["rooms"].items() if "ziel" in r}
+            self.tische = {k: tuple(t["start"]) for k, t in daten.get("tische", {}).items()}            # wo die Anfahrt an den Tisch beginnt
         else:
             self.welt = FloorPlanWorld.from_file(str(datei), geo)
             self.ziele = {"wohnzimmer": (3.0, 1.0, math.pi), "kueche": (6.2, 0.6, 0.0), "schlafzimmer": (8.3, 2.2, 0.0)}
@@ -610,11 +613,14 @@ def radrahmen(karte, rad):
     return karte[0] - x, karte[1] - y, g
 
 
-def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, abstand=None, rutschen=(0.0, 0.0), wandern_mal=1.0, streuen=1.0):
+def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, abstand=None, rutschen=(0.0, 0.0), wandern_mal=1.0, streuen=1.0,
+           tisch=False):
     """Eine Fahrt. Gibt zurück: angekommen, Anläufe, kleinster Abstand, Klemmstellen, Türversatz, Dauer.
 
     rutschen: Streuung (m, rad), um die eine Schwelle den Roboter versetzt, ohne dass die Räder es merken.
     streuen: Er beginnt bis zu 12 cm und 17 Grad neben ``von``; 0: genau dort.
+    tisch: Bei ``nach`` beginnt die Anfahrt an einen Tisch. Angekommen ist er erst, wenn er dort gerade steht. Sonst genügen 15 cm bis zum Ziel, ohne
+    das letzte Eindrehen. Das fehlte hier, und so fiel nicht auf, dass er sich vor einem Tisch in 6 von 22 Fahrten festfuhr (1.1.2027).
     """
     u, arme = GEOMETRIE["base_outline"], GEOMETRIE["hanging_arms"]
     abstand = abstand or TOR["protection_margin_m"]
@@ -672,6 +678,7 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
     wohnung.an_der_klinke = 9.0                                         # so nahe (m) kam ein Arm einer Klinke
     oben, gespuert = [True, True], []                                   # steht das linke, das rechte Antriebsrad auf etwas; was sie seither erklommen haben
     halt, arme_frei = Halt(wohnung, rng) if ANHALTEN else None, None
+    blick, da, wartet_nur, fast_da, pruefer = nach[2] + verzug.dreh, False, False, None, DA        # nur mit tisch: siehe unten
 
     def richtung(weg):
         """Wohin der Regler auf diesem Weg gerade zielt."""
@@ -775,11 +782,28 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                     if t - stand[0] < 100.0 and len(spur) > 5:
                         d = richtung(p) - richtung(alt)
                         spruenge.append(abs(math.degrees(math.atan2(math.sin(d), math.cos(d)))))
+                if tisch and regel:                                         # wie der Knoten (_checker_for, _stays_at), und wann er nur abwartet
+                    noch, schief = math.dist((kx, ky), roh[-1]), abs(math.remainder(blick - kg, 2.0 * math.pi))
+                    fast_da = None if noch > DA["xy_goal_tolerance"] or schief > DA["yaw_goal_tolerance"] else t if fast_da is None else fast_da
+                    pruefer = AM_TISCH if noch < 0.50 and not zurueck.going and (fast_da is None or t - fast_da <= 8.0) else DA
+                    wartet_nur = rueck is None and (ging or raeder.spinning or zurueck.stands_by or regel.run_up > 0.0 and zurueck.soon(t))
+                    da = rueck is None and not wartet_nur and not regel.inside and noch < pruefer["xy_goal_tolerance"] + 0.014 * da
                 kx, ky, kg = lenkt()
                 i = int(np.hypot(p[:, 0] - kx, p[:, 1] - ky).argmin())
             kx, ky, kg = vorhin[-1][0]
-            if math.hypot(kx - ziel[0], ky - ziel[1]) < 0.15:
+            noch, schief = math.hypot(kx - ziel[0], ky - ziel[1]), math.remainder(blick - kg, 2.0 * math.pi)
+            if not tisch and noch < 0.15:
                 return True, anlauf, kleinster, klemmen, spur, t, spruenge
+            # Der Regler dreht sich zum Tisch, sobald das Ende des Wegs so nahe ist, wie es dem Zielprüfer genügt. Ein Weg, der dort endet, wo der
+            # Roboter steht, gilt Nav2 sofort als gefahren, auch wenn er nur abwarten soll. So nahe am Ziel ist die Fahrt dann zu Ende.
+            dreht = tisch and (da or not wartet_nur and not zurueck.going and math.dist(p[-1], roh[-1]) < 0.02
+                               and math.dist(lenkt()[:2], p[-1]) < pruefer["xy_goal_tolerance"])
+            if tisch and noch < 0.19 and (wartet_nur or dreht and abs(schief) < pruefer["yaw_goal_tolerance"]):
+                spur.append((x, y, g))
+                if abs(schief) < DA["yaw_goal_tolerance"]:
+                    return True, anlauf, kleinster, klemmen, spur, t, spruenge
+                klemmen.append(("verdreht am Ziel", round(x, 3), round(y, 3), round(math.degrees(g), 1)))
+                return False, anlauf, kleinster, klemmen, spur, t, spruenge
             kx, ky, kg = lenkt()
             zurueck.drive(t, *rad)
             if regel and not zurueck.going and (links := regel.left_to_the_turn((kx, ky, kg))) is not None and links < 0.005:
@@ -811,6 +835,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 pass
             elif (raeder.spinning or getattr(zurueck, "stands_by", False)) and regel:       # wie der Knoten: Der Weg endet hier
                 vs = ws = 0.0
+            elif dreht:
+                vs, ws = 0.0, math.copysign(min(0.20, math.sqrt(0.6 * abs(schief))), schief)
             elif getattr(regel, "waiting", "") and math.hypot(*(p[-1] - (kx, ky))) < 0.15:
                 ende = p[-1] - p[max(0, len(p) - 3)]                    # vor der Tür: zur Tür drehen, messen, notfalls warten
                 a = math.atan2(ende[1], ende[0]) - kg
@@ -827,6 +853,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 vs = R["desired_linear_vel"]
                 if k and R["use_regulated_linear_velocity_scaling"] and abs(1 / k) < R["regulated_linear_scaling_min_radius"]:
                     vs = max(min(vs, R["regulated_linear_scaling_min_speed"]), vs * abs(1 / k) / R["regulated_linear_scaling_min_radius"])
+                if tisch:                                               # auf das Ende des Wegs zu wird der Regler langsamer
+                    vs = min(vs, max(R["min_approach_linear_velocity"], vs * float(np.hypot(*np.diff(p[i:], axis=0).T).sum()) / R["approach_velocity_scaling_dist"]))
                 ws = vs * k
             ws = max(-0.25, min(0.25, ws))
             v += max(-0.30 * SCHRITT, min(0.12 * SCHRITT, vs - v)) if vs >= 0.0 else max(-0.12 * SCHRITT, min(0.30 * SCHRITT, vs - v))
@@ -961,7 +989,7 @@ def drehungen(spur):
 
 
 def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer=None, abstand=None, rutschen=(0.0, 0.0), nur=(),
-          sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None, schuhe=0, nur_karte=()):
+          sekunden=math.inf, wandern=1.0, physik=False, rollen=None, karte=None, schuhe=0, nur_karte=(), tische=False):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen"))        # damit auch der Planer endet
     rng, ende = np.random.default_rng(saat), time.time() + sekunden
     wohnung = Wohnung(datei, tuer, physik, rollen, schuhe, np.random.default_rng(1000 + saat))
@@ -973,14 +1001,15 @@ def reihe(datei, anzahl, saat, domain, werte, tuerweg, von=None, nach=None, tuer
     try:
         if von:
             wohnung.ziele["Start"] = von
-        paare = [(a, b) for a in wohnung.ziele for b in wohnung.ziele if a != b and b != "Start" and (not von or a == "Start") and nach in (None, b)
+        ziele = wohnung.tische if tische else wohnung.ziele
+        paare = [(a, b) for a in wohnung.ziele for b in ziele if a != b and b != "Start" and (not von or a == "Start") and nach in (None, b)
                  and (not nur or a in nur or b in nur)]
         for k in range(anzahl):
             if time.time() > ende:
                 break
             a, b = paare[(k + saat) % len(paare)]
-            r = fahren(wohnung, planer, verzug, rng, wohnung.ziele[a], wohnung.ziele[b], tuerweg, abstand=abstand, rutschen=rutschen, wandern_mal=wandern)
-            aus.append(dict(von=a, nach=b, an=r[0], anlaeufe=r[1], abstand=round(100 * r[2], 1), klemmen=r[3], tueren=tuerversatz(wohnung, r[4]), dauer=round(r[5]),
+            r = fahren(wohnung, planer, verzug, rng, wohnung.ziele[a], ziele[b], tuerweg, abstand=abstand, rutschen=rutschen, wandern_mal=wandern, tisch=tische)
+            aus.append(dict(von=a, nach=b, an=r[0], rest=round(100 * math.dist(r[4][-1][:2], ziele[b][:2])) if r[4] else 999, anlaeufe=r[1], abstand=round(100 * r[2], 1), klemmen=r[3], tueren=tuerversatz(wohnung, r[4]), dauer=round(r[5]),
                             sprung=round(max(r[6], default=0.0)), spruenge=sum(s > 15.0 for s in r[6]), gedreht=round(drehungen(r[4])[0]),
                             stelle=round(drehungen(r[4])[1], 1), klinke=round(100 * min(wohnung.an_der_klinke, 0.99), 1), halte={k: round(v, 1) for k, v in wohnung.halte.items()}))
             print("#" + json.dumps(aus[-1], ensure_ascii=False), flush=True)
@@ -1021,6 +1050,8 @@ if __name__ == "__main__":
     a.add_argument("--rollen", type=lambda s: [float(v) for v in s.split(",")],
                    help="mit --physik: Durchmesser und Nachlauf der Stützrollen in mm, zum Beispiel 30,8 wie in der CAD gezeichnet")
     a.add_argument("--tragen", action="store_true", help="vor jedem Arm eine Hand mit Gegenstand (docs/decisions/2026-12-29-carrying-pose.md)")
+    a.add_argument("--tische", action="store_true", help="aus jedem Raum dahin, wo die Anfahrt an einen Tisch beginnt; erst gerade steht er dort richtig")
+    a.add_argument("--streng", action="store_true", help="Fehler melden, wenn er etwas berührt oder an einem Ziel in mehr als einer von 20 Fahrten kurz davor scheitert")
     a.add_argument("--ohne-tuerweg", action="store_true")
     a.add_argument("--ausfuehrlich", action="store_true")
     a.add_argument("--teil", type=int, help=argparse.SUPPRESS)
@@ -1032,7 +1063,7 @@ if __name__ == "__main__":
         reihe(args.welt, args.fahrten, args.saat + 100 * args.teil, int(os.environ.get("WEGPROBE_DOMAENE", DOMAENE + args.teil)), json.loads(args.werte), not args.ohne_tuerweg,
               start and (start[0], start[1], math.radians(start[2])), args.nach, args.tuer, args.abstand,
               (lambda q: (q[0] / 100, math.radians(q[1])))([float(v) for v in args.rutschen.split(",")]), [n for n in args.nur.split(",") if n], args.sekunden, args.wandern, args.physik, args.rollen, args.karte, args.schuhe,
-              [[float(v) for v in k.split(",")] for k in args.nur_karte.split(";") if k])
+              [[float(v) for v in k.split(",")] for k in args.nur_karte.split(";") if k], args.tische)
         sys.exit(0)
     je = max(1, args.fahrten // args.kerne)
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
@@ -1064,3 +1095,8 @@ if __name__ == "__main__":
         for f in alle:
             if f["klemmen"] or not f["an"] or max(map(abs, f["tueren"]), default=0.0) > 1.0:
                 print("  ", f)
+    dorthin, kurz_davor = (collections.Counter(f["nach"] for f in alle if da(f)) for da in (lambda f: True, lambda f: not f["an"] and f["rest"] < 50))
+    if args.tische or args.streng:
+        print("   Kurz vor dem Ziel gescheitert:", ", ".join(f"{ziel} {kurz_davor[ziel]} von {n}" for ziel, n in dorthin.items()))
+    if args.streng and (any(f["abstand"] <= 0.05 for f in alle) or any(kurz_davor[ziel] > 0.05 * n for ziel, n in dorthin.items())):
+        sys.exit("Er scheitert an einem Ziel zu oft kurz davor, oder er hat etwas berührt")
