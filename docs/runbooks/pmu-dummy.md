@@ -15,7 +15,7 @@ Stand: Am 29.12.2026 mit dem unveränderten Roboterprofil und nachgebildeten Mot
 | Not-Halt gedrückt | alle Motoren stromlos, die Software weiß es sofort | der Schalter am Roboter nimmt den Motoren den Strom. Die Software merkt es erst, wenn sie wieder Strom haben. Dann gilt dasselbe wie mit der PMU: neu freigeben und neuer Auftrag |
 | Rechner stürzt ab, Kabel der Fahrmotoren ab | Räder und Lift nach 0,55 s stromlos | **niemand hält sie an. Die Räder drehen mit der letzten Drehzahl weiter,** bis jemand „Räder aus“ oder den Not-Halt drückt. Bei „Räder aus“ halten die Arme weiter |
 | ein Rad lässt sich nicht anhalten | die PMU nimmt ihm den Strom | die App sagt: Not-Halt drücken. „Räder aus“ genügt auch. Der Dummy kann nicht helfen |
-| Akku wird leer | Warnung, Arme ablegen, Rechner ausschalten | keine Warnung. Bei rund 28 V geht zuerst der Rechner aus, und die Räder drehen weiter: sofort „Räder aus“. Bei 27,5 V trennt der Akku alles, die Arme fallen |
+| Akku wird leer | Warnung, Arme ablegen, Rechner ausschalten | der Dummy warnt nicht. Nur die Arme schützen sich selbst, solange ihre Software läuft: Unter 35 V holen sie nichts Neues mehr, unter 33 V legen sie sich ab (bisher nur in der Simulation gezeigt). Bei rund 28 V geht der Rechner aus, und die Räder drehen weiter: sofort „Räder aus“. Bei 27,5 V trennt der Akku alles, und ein gehobener Arm fällt |
 | Kurzschluss, Überstrom, Hitze | elektronisch abgeschaltet | nur die Automaten. Man schaltet sie wieder ein |
 | Rechner heruntergefahren | 10 s später ist alles stromlos | die Motoren behalten ihren Strom, bis jemand ausschaltet. Gehobene Arme fallen dann: vorher ablegen |
 

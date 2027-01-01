@@ -36,7 +36,7 @@ Nach „Räder aus“ und nach einem Not-Halt startet nichts von selbst, auch ni
 | Fall | Was passiert | Was zu tun ist |
 |---|---|---|
 | Rechner stürzt ab | Die Räder drehen mit der letzten Drehzahl weiter. Die Arme halten (an einzelnen Motoren gemessen, am ganzen Arm noch nicht) | „Räder aus“. Dann die Arme abstützen und den Not-Halt drücken |
-| Akku wird leer | Niemand warnt. Bei rund 28 V geht zuerst der Rechner aus, und die Räder drehen weiter. Bei 27,5 V trennt der Akku alles, und die Arme fallen | Anzeige im Blick behalten: bei 35 V im Stand aufhören, nie unter 33 V. Geht der Rechner aus, sofort „Räder aus“ |
+| Akku wird leer | Nur die Arme schützen sich selbst, solange ihre Software läuft: Unter 35 V holen sie nichts Neues mehr, unter 33 V [legen sie sich ab](../../../docs/knowledge/arm-integration.md), bisher nur in der Simulation gezeigt. Sonst warnt niemand. Bei rund 28 V geht der Rechner aus, und die Räder drehen weiter. Bei 27,5 V trennt der Akku alles, und ein gehobener Arm fällt | Anzeige im Blick behalten: bei 35 V im Stand aufhören, nie unter 33 V. Legen sich die Arme von selbst ab: aufhören und laden. Geht der Rechner aus, sofort „Räder aus“ |
 | Halt während der Fahrt | Die Räder laufen kurz nach, gerechnet höchstens 0,4 Sekunden. Bei 0,2 m/s sind das bis zu 10 cm | Abstand halten |
 | Das Schütz der Arme verschweißt | Der Not-Halt nimmt den Armen den Strom nicht. Räder und Lift gehen trotzdem aus | Hauptschalter aus. Die tägliche Probe (Abschnitt 7) findet diesen Fehler |
 | Akku ganz voll (über 41 V) | Beim schnellen Absenken und Bremsen fließt Strom in den Akku zurück. Der Bremswiderstand der PMU fehlt | dann keine schweren Lasten schnell absenken |
@@ -254,7 +254,9 @@ Ab hier braucht es eine anwesende Person, die es ausdrücklich freigibt. Arme un
 2. Not-Halt am Kasten: Der Arm gibt nach, Lampe 1 wird dunkel. Lösen: Er bleibt ohne Strom. Dasselbe mit dem Not-Halt in der Hand.
 3. Dasselbe mit dem rechten Arm, dann mit beiden.
 4. Mit beiden Armen zehnmal einschalten und jedes Mal mit dem Not-Halt ausschalten. Lampe 1 muss jedes Mal dunkel werden.
-5. Meldet die Arm-Software die Spannung (`arm/spannung`): mit dem Multimeter zwischen M+ und Minusschiene vergleichen, einmal im Stand und einmal, während die Arme arbeiten. Beide Wertepaare aufschreiben und melden. Beim Haltetest meldeten die Motoren rund 1 V zu wenig; bleibt das so, legen sich die Arme zu früh ab.
+5. **Bevor die Arme am Akku arbeiten, ihre Spannung vergleichen.** Nach ihr entscheiden sie, wann sie sich ablegen. Die Arm-Software meldet sie als `arm/spannung`; läuft sie noch nicht, diesen Punkt später nachholen. Mit dem Multimeter zwischen M+ und Minusschiene messen, zuerst im Stand, danach einmal, während die Arme unter Aufsicht arbeiten. Beide Wertepaare aufschreiben und melden.
+   - Melden die Motoren über 0,5 V **mehr** als das Multimeter: Arme noch nicht benutzen. Sie würden sich zu spät ablegen.
+   - Melden sie weniger, ist das ungefährlich, stört aber. Am Tisch waren es rund 1 V bei eingestellten 26 V. Bleibt das so, holen die Arme gerechnet schon bei 35 bis 45 % Ladung nichts Neues mehr. Dann bekommen sie einen Korrekturwert.
 6. Auch „Räder ein“ drücken, `F6` und `F7` bleiben aus. Nach 30 Minuten die Spulen von `K1` und `K2` messen: unter 80 °C. Am vollen Akku haben sie rund 8 W statt 6 W, und das Datenblatt nennt dafür keine Grenze.
 
 ### E. Räder und Lift
