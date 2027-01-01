@@ -8,8 +8,9 @@
 #define VALID(v) ((v) != PMU_MEAS_INVALID)
 #define MAMS_PER_MAH 3600000
 
-/* Record: u32 sequence, u16 version, u8 flags (bit 0: full point known), u8 0, s32 count relative to the full
- * point in mAh, u32 measured capacity in mAh, u32 number of full points, 8 bytes 0, u32 CRC-32 of bytes 0-27. */
+/* Record: u32 sequence, u16 version, u8 flags (bit 0: full point known, bit 1: count raised since then), u8 0, s32 count
+ * relative to the full point in mAh, u32 measured capacity in mAh, u32 number of full points, 8 bytes 0, u32 CRC-32 of
+ * bytes 0-27. */
 enum { REC_VERSION = 1 };
 
 static void put32(uint8_t *b, uint32_t v)
@@ -31,6 +32,7 @@ void pmu_bat_init(pmu_battery_t *b, pmu_log_storage_t store, uint32_t now)
     pmu_delay_init(&b->f_hall_low, now);
     pmu_delay_init(&b->f_hall_high, now);
     pmu_delay_init(&b->f_full, now);
+    pmu_delay_init(&b->f_station, now);
     pmu_delay_init(&b->f_batt_loss, now);
     uint32_t newest = 0;
     bool found = false;
@@ -44,6 +46,7 @@ void pmu_bat_init(pmu_battery_t *b, pmu_log_storage_t store, uint32_t now)
         found = true;
         newest = seq;
         b->ref = r[6] & 1u;
+        b->raised = r[6] & 2u;
         b->rel_mams = (int64_t)(int32_t)get32(r + 8) * MAMS_PER_MAH;
         b->capacity_measured_mah = get32(r + 12);
         b->full_count = get32(r + 16);
@@ -60,7 +63,7 @@ static void write_record(pmu_battery_t *b)
     uint8_t r[PMU_BAT_ENTRY_SIZE] = {0};
     put32(r, b->next_seq);
     r[4] = REC_VERSION;
-    r[6] = b->ref ? 1u : 0u;
+    r[6] = (uint8_t)((b->ref ? 1u : 0u) | (b->raised ? 2u : 0u));
     put32(r + 8, (uint32_t)pmu_bat_rel_mah(b));
     put32(r + 12, b->capacity_measured_mah);
     put32(r + 16, b->full_count);
@@ -88,6 +91,31 @@ static void update_soc(pmu_battery_t *b, const pmu_params_t *p)
     int64_t level = cap * P(SOC_FULL_PERMILLE) / 1000 + pmu_bat_rel_mah(b);
     int64_t soc = level * 1000 / cap;
     b->soc_permille = (uint16_t)(soc < 0 ? 0 : soc > 1000 ? 1000 : soc);
+}
+
+/* State of charge in 0.1 % at this voltage without load drop: straight lines between 0 % (undervoltage stage 3), the three
+ * points of the measured curve and the full point. */
+static int32_t soc_from_rest(const pmu_params_t *p, int32_t mv)
+{
+    const int32_t v[5] = {P(UV_SHUTDOWN_MV), P(SOC_20_MV), P(SOC_50_MV), P(SOC_80_MV), P(SOC_FULL_MV)};
+    const int32_t s[5] = {0, 200, 500, 800, P(SOC_FULL_PERMILLE)};
+    if (mv <= v[0]) return 0;
+    for (int k = 1; k < 5; k++)
+        if (mv < v[k]) return s[k - 1] + (s[k] - s[k - 1]) * (mv - v[k - 1]) / (v[k] - v[k - 1]);
+    return s[4];
+}
+
+void pmu_bat_switched_on(pmu_battery_t *b, const pmu_params_t *p, int32_t rest_mv, pmu_events_t *e, uint32_t now)
+{
+    update_soc(b, p);
+    if (b->soc_permille == PMU_INVALID_U16 || !VALID(rest_mv)) return;
+    int32_t least = soc_from_rest(p, rest_mv) - PMU_SOC_REST_MARGIN;
+    if (least <= b->soc_permille) return;
+    pmu_ev_log(e, PMU_EV_SOC_RAISED, b->soc_permille, now);
+    b->rel_mams = (int64_t)P(BATTERY_CAPACITY_MAH) * (least - P(SOC_FULL_PERMILLE)) / 1000 * MAMS_PER_MAH;
+    b->raised = true;
+    update_soc(b, p);
+    pmu_bat_save(b, true);
 }
 
 void pmu_bat_update(pmu_battery_t *b, const pmu_params_t *p, const pmu_bat_input_t *in, pmu_events_t *e,
@@ -127,6 +155,13 @@ void pmu_bat_update(pmu_battery_t *b, const pmu_params_t *p, const pmu_bat_input
         pmu_bat_save(b, true);
     }
 
+    /* FW-95: at the charging station the computer runs from the supply there, also after charging. Once seen it lasts until
+     * the battery delivers again, also while the computer restarts. */
+    bool spared = VALID(in->batt_ma) ? in->batt_ma < (b->station ? PMU_STATION_END_MA : PMU_STATION_MA) : b->station;
+    b->station = pmu_delay_update(&b->f_station, present && spared && (in->linux_alive || b->station), now,
+                                  PMU_STATION_DETECT_MS, (uint32_t)P(CHARGE_RELEASE_MS));
+    pmu_ev_set(e, PMU_EV_STATION_SUPPLY, b->station, VALID(in->batt_ma) ? in->batt_ma : 0, now);
+
     /* FW-94, FW-45: count. While the Hall signal is invalid only the discharge is counted (lower estimate). */
     bool batt_lost = pmu_delay_update(&b->f_batt_loss, !VALID(in->batt_ma), now, PMU_BAT_LOSS_MS, 0);
     if (VALID(in->batt_ma)) {
@@ -150,6 +185,7 @@ void pmu_bat_update(pmu_battery_t *b, const pmu_params_t *p, const pmu_bat_input
         pmu_ev_log(e, PMU_EV_SOC_SET_FULL, b->soc_permille, now);
         b->rel_mams = 0;
         b->ref = true;
+        b->raised = false;
         b->full_count++;
         pmu_bat_save(b, true);
     }
@@ -160,7 +196,7 @@ void pmu_bat_update(pmu_battery_t *b, const pmu_params_t *p, const pmu_bat_input
     if (stage3 && !b->stage3_prev) {
         int64_t cap = P(BATTERY_CAPACITY_MAH);
         int64_t discharged = -(int64_t)pmu_bat_rel_mah(b);
-        if (b->ref && discharged * 1000 / P(SOC_FULL_PERMILLE) >= PMU_BAT_MIN_MEASURED_MAH) {
+        if (b->ref && !b->raised && discharged * 1000 / P(SOC_FULL_PERMILLE) >= PMU_BAT_MIN_MEASURED_MAH) {
             b->capacity_measured_mah = (uint32_t)(discharged * 1000 / P(SOC_FULL_PERMILLE));
             pmu_ev_log(e, PMU_EV_BATTERY_CAPACITY_MEASURED, (int32_t)b->capacity_measured_mah, now);
         }
