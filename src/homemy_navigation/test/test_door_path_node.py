@@ -1579,6 +1579,7 @@ def test_what_got_behind_a_strut_of_the_lidar_on_the_way_back_is_still_among_its
     whole software, GitHub, 2026-12-30)."""
 
     node.map, post = grid(), (0.8 - 0.33, 0.86 + 0.285)
+    node.scan_timeout = 60.0                                                # nothing here is about old scans, and on a busy computer one got too old
     for gone in (0.0, 0.05, 0.10):
         x = 0.8 - gone
         stand(node, x, 0.86)
