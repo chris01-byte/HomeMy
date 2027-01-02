@@ -57,7 +57,7 @@
 <g><rect x="517" y="580" width="77" height="13" fill="#c9772b"/><rect x="616" y="580" width="77" height="13" fill="#7d3c98"/><rect x="517" y="612" width="77" height="13" fill="#34495e"/><rect x="616" y="612" width="77" height="13" fill="#2166ac"/></g>
 <path d="M430 690H780" stroke="#1d2733" stroke-width="2"/><g fill="#9aa8b6" stroke="#5b6b7c" stroke-width="2"><rect x="455" y="648" width="18" height="41"/><rect x="737" y="648" width="18" height="41"/></g>
 <g font-size="13"><text x="510" y="576" text-anchor="end">Akku +</text><text x="700" y="576">Erkennung</text><text x="510" y="636" text-anchor="end">Minus</text><text x="700" y="636">Netz +</text></g>
-<text x="420" y="720" font-size="13">Vier Metallstreifen, je 110 × 18 mm. In der Station</text><text x="420" y="738" font-size="13">drücken je zwei Federstifte dagegen.</text>
+<text x="420" y="720" font-size="13">Vier Metallstreifen, je 116 × 18 mm. In der Station</text><text x="420" y="738" font-size="13">drücken je zwei Federstifte dagegen.</text>
 <!-- 4: oben -->
 <text x="830" y="445" font-weight="bold" font-size="18">Von oben</text>
 <rect x="850" y="490" width="120" height="175" rx="22" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/><text x="872" y="583">HomeMY</text>
