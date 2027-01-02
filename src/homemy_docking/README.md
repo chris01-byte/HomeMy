@@ -27,7 +27,7 @@ Der LiDAR misst laut Datenblatt bis zu 15 mm falsch, und zwar gleich bleibend. B
 ros2 launch homemy_docking docking.launch.py
 ```
 
-`module_port` (zum Beispiel `/dev/serial/by-id/...`) gehört in die eigenen Werte des Roboters (`~/.config/homemy/robot_local.yaml`, Abschnitt `docking`). `stop_before_m` ist 0,05: HomeMY bleibt 5 cm vor den Kontakten stehen, bis der Hindernisschutz die Station als Ausnahme kennt.
+`module_port` (zum Beispiel `/dev/serial/by-id/...`) gehört in die eigenen Werte des Roboters (`~/.config/homemy/robot_local.yaml`, Abschnitt `docking`). Eine andere Datei nennt man mit `docking_params_file:=...`; startet `robot.launch.py` alles zusammen, gilt dessen `robot_params_file`. `stop_before_m` ist 0,05: HomeMY bleibt 5 cm vor den Kontakten stehen, bis der Hindernisschutz die Station als Ausnahme kennt.
 
 ## Tests
 
