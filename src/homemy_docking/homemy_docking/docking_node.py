@@ -28,7 +28,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.task import Future
 from rclpy.time import Time
-from sensor_msgs.msg import BatteryState, LaserScan
+from sensor_msgs.msg import BatteryState, LaserScan, PointCloud2
 from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
@@ -36,19 +36,20 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from .charging import Battery, Charging, ChargingLimits
 from .docking import NO_SUPPLY, NOT_ARRIVED, NOT_VALID, Approach, DockingLimits, Leave, Now
 from .module_link import NoModule, SerialModule
-from .notch import NotchLimits, find, follow, points_of
+from .notch import NotchLimits, Watch, find, points_of
 from .station import AXLE, DOCKED, ahead, seen_from, then
 
 PERIOD = 0.05                   # s
 NO_ORDER = 1.5                  # s without a word that an order is active; the motion gate waits as long
 OLD = 0.5                       # s after which a position is too old to drive by
 OTHERS = 3                      # commands of somebody else; one alone may still have been on its way
-FIND_AGAIN = 0.35               # s
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 NEWEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
 AHEAD = (1.0, 0.0, math.pi)     # where the station is looked for if nobody knows better: right in front of the robot
 STAYS = 30.0                    # s: whoever has touched the pad, and the robot has not moved since, does not want to drive it away
-STANDS_BEFORE = 1.00            # m from the contact plane to the middle of the robot, where Nav2 shall bring it
+STANDS_BEFORE = 1.00            # m from the contact plane to the middle of the robot, where Nav2 shall bring it, with its face to the station
+PLACE = (0.06, 0.95, 0.38)      # m in the frame of the station: from here to there and so far to both sides it turns round and goes back
+LIES = 3                        # points of the L2 in there: something lies or stands in its way
 NOTHING = {"command_stale", "mode_off"}     # reasons of the motion gate that only mean that nobody drives
 LOOKS_S = 4.0                   # s that it looks for a station that it is to remember
 MAP_S = 1.5                     # s at the start of a goal until the position of the map is known
@@ -60,7 +61,8 @@ NOT_SEEN = "Vor HomeMY ist keine Ladestation zu sehen. Er muss rund einen Meter 
 LOST = "HomeMY weiß gerade nicht sicher, wo er auf der Karte steht. Bitte gleich noch einmal."
 NO_POWER = "Die Ladestation versorgt HomeMY nicht. Vielleicht ist sie ohne Strom, oder die Kontakte sind verschmutzt."
 STATE_OF = {"looks for the station": 2, "waits for the station": 4, "feels for the contacts": 4, "lets the station switch off": 4, "presses the contacts": 4,
-            "goes back to try again": 5, "goes back for more room": 5}   # of the feedback of DockRobot; everything else is 3
+            "goes away to try again": 5, "goes away for more room": 5}   # of the feedback of DockRobot; everything else is 3
+BACKWARDS = ("goes back to the contacts", "feels for the contacts", "presses the contacts")
 
 
 def pose_of(t):
@@ -103,6 +105,7 @@ class DockingNode(Node):
         self.ordered_at, self.needs_order = -math.inf, bool(value("order_topic", "/homemy/mission/drive_active"))
         self.stays_on, self.fingerprint, self.trusted, self.switched_off = True, None, False, False
         self.looking, self.station_seen = None, False
+        self.watch, self.free, self.free_at = None, None, -math.inf     # free: what the L2 says about the place in front of the station
         self.held, self.obstacle, self.latched, self.by_hand = "", False, False, False
         self.pmu, self.pmu_at, self.battery, self.estop, self.asked_pmu = {}, -math.inf, Battery(), None, -math.inf
         self.pulse_until, self.supplied_at, self.hand_at = -math.inf, -math.inf, -math.inf
@@ -110,13 +113,13 @@ class DockingNode(Node):
         self.command_pub = self.create_publisher(Twist, "cmd_vel_nav_raw", 1)
         self.steers_pub = self.create_publisher(Bool, "dock_approach/steers", 5)
         self.station_pub = self.create_publisher(PoseStamped, "dock_approach/station", 5)
-        self.ahead_pub = self.create_publisher(Bool, "dock_approach/right_ahead", 5)
+        self.behind_pub = self.create_publisher(Bool, "dock_approach/right_behind", 5)
         self.words_pub = self.create_publisher(String, "dock_approach/state", LATCHED)
         self.state_pub = self.create_publisher(String, "/homemy/charging/state_json", LATCHED)
         self.goal_pub = self.create_publisher(PoseStamped, "/homemy/charging/station_goal", LATCHED)
         self.words = None
 
-        self.scan_topic = value("scan_topic", "scan_masked")
+        self.scan_topic, self.l2_topic = value("scan_topic", "scan_masked"), value("l2_topic", "/l2/standing_out")
         if self.needs_order:
             self.create_subscription(Bool, self.get_parameter("order_topic").value, self._on_order, 5)
         self.create_subscription(String, "/homemy/charging/settings_json", self._on_settings, LATCHED)
@@ -154,7 +157,8 @@ class DockingNode(Node):
             self.buffer = self.listener = None
         if way and not self.hears_way:
             self.hears_way = [self.create_subscription(LaserScan, self.scan_topic, self._on_scan, NEWEST),
-                              self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 50)]
+                              self.create_subscription(Twist, "cmd_vel_nav_raw", self._on_steering, 50),
+                              self.create_subscription(PointCloud2, self.l2_topic, self._on_l2, NEWEST)]      # silent without the L2
         elif not way:
             while self.hears_way:
                 self.destroy_subscription(self.hears_way.pop())
@@ -236,15 +240,23 @@ class DockingNode(Node):
         if not isinstance(self.run, Approach):
             return
         last = self.run.place.pose
-        if last:
-            seen = follow(points, seen_from(where, last), self.notch, self.mount[:2])
-        elif self.clock() < self.find_at:
-            return
-        else:                                                       # takes some 0.1 s: not at every scan
-            seen = find(points, seen_from(where, self.near), self.notch, self.mount[:2])
-            self.find_at = self.clock() + FIND_AGAIN
+        self.watch = self.watch or Watch(self.notch, self.mount[:2])
+        seen = self.watch.look(self.clock(), points, seen_from(where, self.near), last and seen_from(where, last))
         if seen:
             self.run.measured(then(where, seen.pose), self.clock())
+
+    def _on_l2(self, message):
+        """What only the L2 sees. Does anything lie where the robot will turn round and go back to the station? Lower than 16 cm nobody else sees it."""
+        station = isinstance(self.run, Approach) and self.run.place.pose
+        # If the wheels have not told yet where it was then, where it is now will do: 5 mm at most
+        where = station and (self._place(self.odom, message.header.frame_id, Time.from_msg(message.header.stamp)) or self._place(self.odom, message.header.frame_id))
+        if not where:
+            return
+        x0, y0, a = seen_from(station, where)
+        p = np.frombuffer(bytes(message.data), np.uint8).reshape(-1, message.point_step)[:, :12].copy().view("<f4").reshape(-1, 3).astype(float)     # x, y, z come first
+        x, y = x0 + math.cos(a) * p[:, 0] - math.sin(a) * p[:, 1], y0 + math.sin(a) * p[:, 0] + math.cos(a) * p[:, 1]
+        self.free = bool(((x > PLACE[0]) & (x < PLACE[1]) & (np.abs(y) < PLACE[2])).sum() < LIES)
+        self.free_at = self.clock()
 
     # ---- where things are ------------------------------------------------------------------------------------------
 
@@ -316,7 +328,7 @@ class DockingNode(Node):
 
     def _start(self, goal):
         self.goal, self.started, self.sent, self.others, self.told_at = goal, self.clock(), [], 0, -math.inf
-        self.estop, self.asked_pmu, self.near, self.find_at = self.pmu.get("estop_seq"), -math.inf, None, -math.inf
+        self.estop, self.asked_pmu, self.near, self.watch, self.free_at = self.pmu.get("estop_seq"), -math.inf, None, None, -math.inf
         self._listen(True, way=True)
         self.timer.reset()
         if isinstance(goal.request, UndockRobot.Goal):
@@ -384,7 +396,7 @@ class DockingNode(Node):
             self._leave(now)
 
     def _now(self, now):
-        return Now(now, self._position(), self.module.state.supplied, self.held, self.obstacle or self.latched)
+        return Now(now, self._position(), self.module.state.supplied, self.held, self.obstacle or self.latched, self.free if now - self.free_at < 1.0 else None)
 
     def _approach(self, now):
         if self.near is None:
@@ -397,6 +409,8 @@ class DockingNode(Node):
         self._steer(command)
         if run.place.pose:
             self._tell_station(run.place.pose)
+        if run.doing in BACKWARDS:
+            self.behind_pub.publish(Bool(data=True))
         self._say(run.doing)
         if now - self.told_at >= 1.0:
             self.told_at, spent = now, now - self.started
@@ -435,8 +449,7 @@ class DockingNode(Node):
                 self.asked_pmu = now
                 self._ask(self.enable, "the drives to be enabled")
         self._steer(command)
-        if run.doing == "goes back":
-            self.ahead_pub.publish(Bool(data=True))
+        if run.doing == "drives out":
             self.docked = False
         if self.docked_at and known.base:
             self._tell_station(then(self.docked_at, seen_from(DOCKED, (0.0, 0.0, 0.0))))

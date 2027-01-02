@@ -1,4 +1,7 @@
-"""The last metre to the charging station and the first one back. Pure Python; no ROS.
+"""The last metre to the charging station and the first one away from it. Pure Python; no ROS.
+
+The robot comes forwards and looks at the place, turns round on the spot, and goes back the last 30 cm to the contacts (owner, 2027-01-02).
+So its hands are free of the wall, it sees the room while it charges, and it leaves forwards.
 
 Both classes are asked every 50 ms with what is known at that moment and answer with the speeds they want. Whether the robot may move is
 decided behind them: smoother, governor, stop latch and motion gate.
@@ -9,23 +12,24 @@ from collections import deque
 from dataclasses import dataclass
 from typing import NamedTuple, Optional
 
-from .station import AXLE, FRONT, ahead, seen_from, then, turn
+from .station import AXLE, BACK, TAIL, ahead, seen_from, then, turn
 
 NOT_VALID, NO_STATION, NOT_ARRIVED, NO_SUPPLY = 902, 904, 905, 906      # as in nav2_msgs/action/DockRobot, 906 with a meaning of its own
-NOT_FREE, BLOCKED_BEHIND, WHEELS_STAND = 908, 909, 910                  # its own, contracts/hardware/charging-station.md
+NOT_FREE, NO_WAY_OUT, WHEELS_STAND = 908, 909, 910                      # its own, contracts/hardware/charging-station.md
 STAND = (0.0, 0.0)
-NOSE = FRONT - AXLE             # m, the contacts ahead of the axle
+TURNS = ("turns round", "turns to the middle", "looks behind itself", "waits until the place is free", "goes away to try again")      # it may not see the station
 
 
 @dataclass
 class DockingLimits:
-    straight_m: float = 0.45            # from here on, measured from the contacts, it only goes straight
-    speed: float = 0.10                 # m/s
-    near_m: float = 0.18                # below this distance to the contacts ...
-    near_speed: float = 0.05            # ... so slow. On the last 15 cm the motion gate lets it through only up to this speed
-    near_turning: float = 0.10          # rad/s, and up to this turning, and
+    straight_m: float = 0.30            # where it turns round: so far it then goes back, 25 to 35 cm are allowed (owner, 2027-01-02)
+    off_m: float = 0.05                 # so much more or less will do
+    speed: float = 0.10                 # m/s, forwards
+    back_speed: float = 0.05            # m/s, backwards never faster: behind it only the small LiDAR sees, and only 16 cm above the floor
+    back_turning: float = 0.10          # rad/s, and up to this turning, and
     last_m: float = 0.03                # in the last centimetres
     last_speed: float = 0.02            # so slow
+    looked_s: float = 40.0              # so long ago it may have looked at the place from in front, with the L2, when it goes back
     turning: float = 0.25               # rad/s
     bend_m: float = 0.14                # m of way in which an error shrinks to a third
     sure: int = 5                       # measurements that agree, before it moves
@@ -45,7 +49,7 @@ class DockingLimits:
     answer_s: float = 2.0               # after contact the station supplies it within 1.5 s
     lag_s: float = 0.35                 # from a command here until the wheels do it: smoother, motion gate, drive (simulated, 2027-01-02)
     lost_m: float = 0.006               # so far behind what it was told, in the last centimetres, it has run against something
-    away_m: float = 0.60                # so far back before it may turn
+    away_m: float = 0.60                # so far out before somebody else steers it
     off_s: float = 5.0                  # so long the converter on the robot may take to empty its capacitors after STOP
     stop_before_m: float = 0.05         # 0: to the contacts. Until the protection knows the station it stops in front of it
 
@@ -57,6 +61,7 @@ class Now(NamedTuple):
     supplied: bool = False              # the charge module says that the station feeds the robot
     held: str = ""                      # why the motion gate lets nothing through, "" if it does
     in_the_way: bool = False            # the protection says that something is, on the way it wants to go
+    free: Optional[bool] = None         # the L2 has just looked at the place in front of the station: nothing there. None: it has not
 
 
 class Result(NamedTuple):
@@ -103,7 +108,7 @@ class Place:
 
 
 class Approach:
-    """From about 1 m in front of the station to its contacts."""
+    """From about 1 m in front of the station, with its face to it, to the contacts, with its back to them."""
 
     def __init__(self, limits, nearer_m=None):
         """nearer_m: by how much the LiDAR measures the station too near, known since the last docking; None: not known yet."""
@@ -116,15 +121,16 @@ class Approach:
         self.told, self.told_at, self.way = 0.0, None, deque()      # m/s, since when, and what it has not done of it yet: (time, m)
         self.coming, self.done_m, self.from_base = 0.0, 0.0, None
         self.before, self.stuck_at = None, None                     # where the last little step began, and since when none moves it
+        self.looked_at, self.occupied = None, False                 # when the L2 saw the place free, and whether something lies there
+        self.spot, self.side = None, 0.0                            # where it turns round, and to which side
 
     # What the node tells
     def measured(self, pose, time):
         self.place.measured(pose, time)
 
     def distance(self, base):
-        """From the contacts of the robot to those of the station, along the way of the robot, as the LiDAR says."""
-        own = seen_from(self.place.pose, ahead(base, FRONT))
-        return own[0]
+        """From the contacts of the robot, at its back, to those of the station, along the way of the robot, as the LiDAR says."""
+        return seen_from(self.place.pose, ahead(base, BACK))[0]
 
     def learned(self):
         """After docking: by how much the LiDAR has the station too near. None: nothing new.
@@ -152,7 +158,7 @@ class Approach:
         self.coming = sum(m for _, m in self.way)
 
     def _against_something(self, base):
-        """Told to go ahead slowly, and the wheels do not turn."""
+        """Told to go back slowly, and the wheels do not turn."""
         self.from_base = self.from_base or base
         return self.done_m - math.hypot(base[0] - self.from_base[0], base[1] - self.from_base[1]) > self.limits.lost_m
 
@@ -163,7 +169,7 @@ class Approach:
     def step(self, now):
         self._book(now.time)
         command = self._decide(now)
-        self.told, self.told_at = command[0], now.time
+        self.told, self.told_at = abs(command[0]), now.time         # it never changes its direction without turning in between
         return command
 
     def _decide(self, now):
@@ -179,12 +185,13 @@ class Approach:
         if self.doing == "looks for the station":
             if self.place.sure(now.time):
                 self._to("turns to the middle", now.time)
-                self.aim = self._start_of_the_straight()
             elif now.time - self.since > limits.look_s:
                 return self._end(False, NO_STATION, "no station to be seen from here")
             return STAND
+        self._looks_at_the_place(now)
         left = self.distance(now.base)
-        if self.touched is None and now.time - self.place.at > limits.blind_s and left > 0.05:
+        # While it turns round, the struts of the base hide the station from the LiDAR now and then. It turns by its wheels meanwhile
+        if self.touched is None and now.time - self.place.at > limits.blind_s and left > 0.05 and self.doing not in TURNS:
             return self._wait(now, self.doing, "it does not see the station any more", standing=True)
         command = self._drive(now, left)
         if command != STAND and self.touched is None and self.doing != "feels for the contacts":
@@ -192,8 +199,15 @@ class Approach:
                 return self._end(False, NOT_ARRIVED, "something stays in the way" + (f" ({now.held})" if now.held else ""))
         elif command == STAND:
             self.progress.stuck_for(now, STAND)
-        self.waits = None
+        self.waits = None if self.doing != "waits until the place is free" else self.waits
         return command
+
+    def _looks_at_the_place(self, now):
+        """Only with its face to the station the L2 sees what lies in front of it. Lower than 16 cm nothing else sees it, and behind it nobody."""
+        facing = abs(turn(now.base[2] - self.place.pose[2] - math.pi)) < math.radians(40.0)
+        if facing and now.free is not None:
+            self.occupied = not now.free
+            self.looked_at = now.time if now.free else self.looked_at
 
     def _at_the_contacts(self, now):
         """The station supplies it: these are the contacts, wherever it thought it was.
@@ -201,7 +215,7 @@ class Approach:
         It may have stopped right where they touch, 14 mm before they are pressed as they should be. Half a second after the charge current
         begins the PMU locks the wheels (charge_detect_ms). So the station first switches off once more, before it charges at all."""
         self.touched = self.touched or now.time
-        if self.pressed or now.base is None or self.doing not in ("comes closer", "waits for the station", "feels for the contacts", "presses the contacts"):
+        if self.pressed or now.base is None or self.doing not in ("goes back to the contacts", "waits for the station", "feels for the contacts", "presses the contacts"):
             return self._end(True, 0, "the station supplies the robot")         # the last of them: it has stood there from the beginning
         left = self.distance(now.base)
         self.aim = -self.nearer if self.known else left - self.limits.touch_m + self.limits.step_m / 2
@@ -217,52 +231,70 @@ class Approach:
             return self._end(False, NOT_ARRIVED, why)
         return STAND
 
-    def _start_of_the_straight(self):
-        return ahead(self.place.pose, self.limits.straight_m + NOSE)
+    def _turning_place(self):
+        """Where the axle stands when the robot turns round: in front of the middle, so that its back is straight_m from the contacts then."""
+        return ahead(self.place.pose, self.limits.straight_m + TAIL)
 
     def _drive(self, now, left):
         limits, station = self.limits, self.place.pose
         axle = ahead(now.base, AXLE)
-        own = seen_from(station, axle)                              # the axle in the frame of the station
-        askew = turn(own[2] - math.pi)
+        own = seen_from(station, axle)                              # the axle in the frame of the station, 0 degrees: its back to the station
+        way = own[0] - TAIL                                         # so far it would have to go back from here
         if self.doing == "turns to the middle":
-            self.aim = self._start_of_the_straight()
-            dx, dy = self.aim[0] - axle[0], self.aim[1] - axle[1]
-            if abs(own[1]) < 0.03 and left > limits.straight_m - 0.10 or math.hypot(dx, dy) < 0.05:
-                self._to("turns to the station", now.time)          # it stands in front of the middle already
-            elif own[0] < limits.straight_m + NOSE + 0.02:
-                self._to("goes back for more room", now.time)
+            self.spot = self._turning_place()
+            dx, dy = self.spot[0] - axle[0], self.spot[1] - axle[1]
+            if math.hypot(dx, dy) < 0.04 or abs(own[1]) < 0.03 and abs(way - limits.straight_m) < limits.off_m:
+                self._to("waits until the place is free", now.time)         # it stands in front of the middle already
+            elif way < limits.straight_m + 0.02:
+                self._to("goes away for more room", now.time)
             else:
                 w = self._turn_to(math.atan2(dy, dx), now.base)
                 if w:
                     return 0.0, w
                 self._to("drives in front of the middle", now.time)
         if self.doing == "drives in front of the middle":
-            dx, dy = self.aim[0] - axle[0], self.aim[1] - axle[1]
+            dx, dy = self.spot[0] - axle[0], self.spot[1] - axle[1]
             heading = now.base[2]
             still = dx * math.cos(heading) + dy * math.sin(heading) - self.coming
             if still < 0.005:
-                self._to("turns to the station", now.time)
+                self._to("waits until the place is free", now.time)
             else:
                 off = turn(math.atan2(dy, dx) - heading) if still > 0.04 else 0.0
                 return min(limits.speed, max(0.03, still)), max(-limits.turning, min(limits.turning, 2.0 * off))
-        if self.doing == "turns to the station":
-            w = self._turn_to(station[2] + math.pi, now.base)
+        if self.doing == "waits until the place is free":
+            if self.occupied:
+                return self._wait(now, self.doing, "something lies in front of the station")
+            self._to("turns round", now.time)
+            self.side = math.copysign(limits.turning, turn(station[2] - now.base[2]))
+        if self.doing == "turns round":
+            if abs(turn(station[2] - now.base[2])) > math.pi / 2:   # half a turn is as far to the left as to the right: once to one side, and it stays with it
+                return 0.0, self.side
+            w = self._turn_to(station[2], now.base)
             if w:
                 return 0.0, w
-            self._to("comes closer", now.time)
-        if self.doing == "goes back for more room" or self.doing == "goes back to try again":
-            if left > limits.straight_m + 0.10:
+            self._to("looks behind itself", now.time)
+        if self.doing == "looks behind itself":                     # through the gap between base and bell, before it moves that way
+            if now.time - self.since > 0.6 and self.place.at > self.since and self.place.sure(now.time):
+                self._to("goes back to the contacts", now.time)
+            elif now.time - self.since > limits.look_s:
+                return self._end(False, NO_STATION, "it does not see the station behind itself")
+            return STAND
+        if self.doing in ("goes away for more room", "goes away to try again"):
+            if way > limits.straight_m + 0.12:
                 self._to("turns to the middle", now.time)
                 return STAND
-            return -limits.near_speed, max(-0.1, min(0.1, -1.0 * askew))
-        if self.doing == "comes closer":
+            away = abs(turn(own[2])) < math.pi / 2                  # with its back to the station it goes ahead, with its face to it back
+            askew = turn(own[2] - (0.0 if away else math.pi))
+            return limits.back_speed if away else -limits.back_speed, max(-0.1, min(0.1, -1.0 * askew))
+        if self.doing == "goes back to the contacts":
             real = left + (self.nearer if self.known else 0.0)
-            if real < 0.10 and (abs(own[1]) > limits.aside_m or abs(askew) > math.radians(limits.askew_deg)) and real > 0.05:
+            aside, askew = seen_from(station, ahead(now.base, BACK))[1], turn(own[2])
+            late = self.looked_at is not None and now.time - self.looked_at > limits.looked_s and real > 0.10
+            if late or 0.05 < real < 0.10 and (abs(aside) > limits.aside_m or abs(askew) > math.radians(limits.askew_deg)):
                 if self.tried >= limits.tries:
-                    return self._end(False, NOT_ARRIVED, "it does not get straight in front of the contacts")
+                    return self._end(False, NOT_ARRIVED, "it waited too long to go back blindly" if late else "it does not get straight in front of the contacts")
                 self.tried += 1
-                self._to("goes back to try again", now.time)
+                self._to("goes away to try again", now.time)
                 return STAND
             real -= self.coming                                     # where it stands if it is told to stand now
             if 0.0 < limits.stop_before_m and real <= limits.stop_before_m:
@@ -270,16 +302,15 @@ class Approach:
             if real <= (0.0 if self.known else limits.touch_m + limits.wrong_m):
                 self._to("waits for the station", now.time)
                 return STAND
-            last = limits.last_m + (0.0 if self.known else limits.wrong_m)
-            v = limits.speed if real > limits.near_m else limits.near_speed if real > last else limits.last_speed
-            return v, self._straight(own[1], askew, v, limits.turning if real > limits.near_m else limits.near_turning)
+            v = limits.back_speed if real > limits.last_m + (0.0 if self.known else limits.wrong_m) else limits.last_speed
+            return -v, self._straight(own[1], askew, v, limits.back_turning)
         if self.doing == "waits for the station":
             if now.time - self.since > limits.answer_s:
                 return self._one_step_further(now, left)
             return STAND
         if self.doing == "feels for the contacts":
             if left - self.coming > self.aim:
-                return limits.last_speed, 0.0
+                return -limits.last_speed, 0.0
             self._to("waits for the station", now.time)
         if self.doing == "lets the station switch off":
             if not now.supplied:
@@ -289,7 +320,7 @@ class Approach:
             return STAND
         if self.doing == "presses the contacts":
             if left - self.coming > self.aim and not self._against_something(now.base):
-                return limits.last_speed, 0.0
+                return -limits.last_speed, 0.0
             self.pressed, self.stop = True, False                   # from now on it may supply and charge
             self._to("waits for the station", now.time)
         return STAND
@@ -315,14 +346,14 @@ class Approach:
         return STAND
 
     def _straight(self, aside, askew, v, most):
-        """Onto the line in front of the station and along it. aside: y of the axle in the frame of the station, the robot's right is positive."""
+        """Onto the line in front of the station and along it, backwards at v. aside: y of the axle in the frame of the station."""
         bend = self.limits.bend_m
         w = v * (-2.0 / bend * askew + aside / bend ** 2)
         return max(-most, min(most, w))
 
 
 class Leave:
-    """Ends the charging and goes straight back."""
+    """Ends the charging and drives straight out into the room."""
 
     def __init__(self, limits, docked):
         self.limits, self.docked, self.progress = limits, docked, _Progress()
@@ -352,7 +383,7 @@ class Leave:
             return STAND
         if self.doing == "waits for the wheels":
             if not now.held:
-                self._to("goes back", now.time)
+                self._to("drives out", now.time)
             elif now.time - self.since > 30.0:
                 return self._end(False, NOT_FREE, f"the wheels are not given free: {now.held}")
             return STAND
@@ -362,11 +393,12 @@ class Leave:
         self.waits = None
         self.start = self.start or now.base
         own = seen_from(self.start, now.base)
-        if -own[0] >= limits.away_m:
-            return self._end(True, 0, "it can turn here")
-        command = (-limits.near_speed, max(-0.1, min(0.1, -1.0 * own[2] + 2.0 * own[1])))
+        if own[0] >= limits.away_m:
+            return self._end(True, 0, "it stands free in the room")
+        # The first centimetres slowly: so long the contacts still touch
+        command = (limits.back_speed if own[0] < 0.05 else limits.speed, max(-0.1, min(0.1, -1.0 * own[2] - 2.0 * own[1])))
         stuck = self.progress.stuck_for(now, command)
         if stuck > (limits.patience_s if now.in_the_way or now.held else 5.0):
-            return self._end(False, BLOCKED_BEHIND if now.in_the_way or now.held else WHEELS_STAND,
-                             f"something stays behind it {now.held}".strip() if now.in_the_way or now.held else "the wheels do not turn as told")
+            return self._end(False, NO_WAY_OUT if now.in_the_way or now.held else WHEELS_STAND,
+                             f"something stays in front of it {now.held}".strip() if now.in_the_way or now.held else "the wheels do not turn as told")
         return command

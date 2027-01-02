@@ -10,10 +10,10 @@
 
 | Was | Wie |
 | --- | --- |
-| Hinfahren | Hat HomeMY nichts zu tun oder ist der Akku schwach, fährt er selbst hin. Den letzten Meter richtet er sich an der Kerbe der Station aus |
+| Hinfahren | Hat HomeMY nichts zu tun oder ist der Akku schwach, fährt er selbst hin. Er kommt vorwärts, sieht sich die Stelle an, dreht sich um und setzt die letzten 25 bis 35 cm zurück ([Entscheidung](../../docs/decisions/2027-01-02-into-the-station-backwards.md)). Dabei richtet er sich an der Kerbe der Station aus |
 | Laden | 42 V und 2 A. Von 20 auf 95 % in rund 7 Stunden, egal wie viel der Rechner arbeitet |
 | Warten | Er kann tagelang dort stehen und nutzt den Akku dabei kaum ab: 0,02 statt 0,6 bis 1,6 Vollzyklen am Tag |
-| Auftrag beim Laden | Er beendet das Laden selbst und fährt nach rund 8 Sekunden los |
+| Auftrag beim Laden | Er beendet das Laden selbst und fährt nach rund 8 Sekunden vorwärts los |
 | Stromausfall | Der Akku übernimmt ohne Unterbrechung |
 | App | zwei Schalter: „beim Laden eingeschaltet bleiben“ und „ohne Auftrag zur Station“ |
 
@@ -27,10 +27,10 @@
 | [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | zweite Fassung nach der [Durchsicht](elektronik/PRUEFBERICHT.md), KiCad ohne Fehler |
 | [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | zweite Fassung, 38 Tests mit nachgebildeter Station |
 | [Mechanik](mechanik/README.md) | Gehäuse, federnde Kontakte, Kontaktfeld am Roboter | gezeichnet, Dateien zum Drucken liegen bei |
-| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, 58 Tests mit nachgebildetem Roboter; mehrere Fahrten mit der übrigen Robotersoftware in der Simulation, mit L2 bis 4 cm davor |
+| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, rückwärts neu geschrieben, 66 Tests mit nachgebildetem Roboter. Mit der übrigen Robotersoftware lief bisher nur die erste Fassung, vorwärts |
 | [Prüfplan](PRUEFPLAN.md) | vom Multimeter bis zur ersten Anfahrt | acht Stufen, keine begonnen |
 
-**Noch nicht getan:** die Fahrten in der großen Simulation, der Auftrag „zur Station“ und die Knöpfe in der App (Fahr-Sitzung), die Ausnahme im Filter des L2 (L2-Sitzung, mit einem Ja des Eigentümers dort). Bis dahin hält HomeMY 5 cm vor den Kontakten an.
+**Noch nicht getan:** die Fahrten rückwärts in der großen Simulation, der Auftrag „zur Station“ und die Knöpfe in der App (Fahr-Sitzung), die Ausnahmen in Fahrfreigabe (Fahr-Sitzung) und L2 (L2-Sitzung). Bis dahin hält HomeMY 5 cm vor den Kontakten an.
 
 ## Sicherheit
 
@@ -62,7 +62,7 @@ Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 
 | Kommt HomeMY mit weniger als 33 V an: Soll er anbleiben, solange ihn die Station versorgt? | Die PMU schaltet ihn aus wie überall, geladen wird trotzdem |
 | „Beim Laden aus“ und „ohne Auftrag zur Station“ zugleich: Soll er sich nur ausschalten, wenn es etwas zu laden gibt? | ja, unter 85 % |
 | Wie lange wartet er ohne Auftrag, ehe er hinfährt? | 2 Minuten |
-| Soll er hinfahren, wenn er noch etwas in der Hand hält? | nein, er meldet es. Mit ausgestreckter Hand käme er auch nicht an die Kontakte |
+| Soll er hinfahren, wenn er noch etwas in der Hand hält? | nein, er meldet es. Platz wäre vorn da, seit er rückwärts andockt. Aber beim Laden haben die Arme keinen Strom und hängen: Ein voller Becher liefe aus |
 | Testzeit ohne PMU: Beim Laden sperrt dann nur die Software die Räder | Station dort nur unter Aufsicht |
 
 ## Nächste Schritte

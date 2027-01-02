@@ -1,13 +1,13 @@
 # Charging Station Contract
 
 Status: proposed (2027-01-02, electronics in their second version after [four independent checks](../../hardware/charging-station/elektronik/PRUEFBERICHT.md)). Nothing is built, all numbers are calculated or from data sheets.
-Owner: session for the charging station (`claude/ladestation`). Concept and reasons: [`hardware/charging-station/README.md`](../../hardware/charging-station/README.md). Decisions: [supply of its own](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md), [on while charging](../../docs/decisions/2027-01-01-on-while-charging.md), [home is the station](../../docs/decisions/2027-01-01-home-is-the-charging-station.md).
+Owner: session for the charging station (`claude/ladestation`). Concept and reasons: [`hardware/charging-station/README.md`](../../hardware/charging-station/README.md). Decisions: [supply of its own](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md), [on while charging](../../docs/decisions/2027-01-01-on-while-charging.md), [home is the station](../../docs/decisions/2027-01-01-home-is-the-charging-station.md), [backwards](../../docs/decisions/2027-01-02-into-the-station-backwards.md).
 
 ## Names
 
 | Name | Meaning |
 | --- | --- |
-| contact plane | front face of the robot's base, x = +0.200 m in `base_footprint` |
+| contact plane | back of the robot's base, x = −0.200 m in `base_footprint` |
 | B+ | battery plus, from the supplied 42 V charger to the charge port of the battery |
 | S+ | supply plus, 24 V for computer, sensors, power board logic and light strip |
 | M | common minus of both. It is the **charge minus** of the battery and never touches minus or frame of the robot |
@@ -20,19 +20,19 @@ Robot side, seen in `base_footprint` (x ahead, y left, z up), flush with the con
 
 | Strip | Centre y | Centre z | Size |
 | --- | --- | --- | --- |
-| B+ | +0.075 m | 0.105 m | 116 × 18 mm |
-| M | +0.075 m | 0.070 m | 116 × 18 mm |
-| R | −0.075 m | 0.105 m | 116 × 18 mm |
-| S+ | −0.075 m | 0.070 m | 116 × 18 mm |
+| B+ | −0.075 m | 0.105 m | 116 × 18 mm |
+| M | −0.075 m | 0.070 m | 116 × 18 mm |
+| R | +0.075 m | 0.105 m | 116 × 18 mm |
+| S+ | +0.075 m | 0.070 m | 116 × 18 mm |
 
 - Station side: two spring contacts per strip, 8 mm left and right of its centre. Those of R are 2 mm shorter: they close last and open first.
-- Allowed when docked: 40 mm to the side, 7 mm up or down, 10 mm in the direction of travel, 5 degrees askew. That far askew the front of the robot touches the box 1 mm in front of the contact plane, with every contact still pressed by 3 mm or more.
+- Allowed when docked: 40 mm to the side, 7 mm up or down, 10 mm in the direction of travel, 5 degrees askew. That far askew the back of the robot touches the box 1 mm in front of the contact plane, with every contact still pressed by 3 mm or more.
 - Force when docked: 12 to 30 N in all.
 - B+ and S+ lie crosswise, 35 mm apart in height and at least 30 mm sideways.
 
 ## Shape of the Station
 
-In the frame of the station: origin on the floor below the middle of the contacts, in the contact plane of a docked robot, x out into the room, y to the left as seen from the wall, which is the right of a docked robot, z up. Metres. Seen like this B+ and M lie at y = −0.075, R and S+ at y = +0.075.
+In the frame of the station: origin on the floor below the middle of the contacts, in the contact plane of a docked robot, x out into the room, y to the left as seen from the wall, which is also the left of a docked robot, z up. Metres. Seen like this B+ and M lie at y = −0.075, R and S+ at y = +0.075.
 
 | Part | x | y | z |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ In the frame of the station: origin on the floor below the middle of the contact
 | its two slanted faces | from −0.012 at y = ±0.100 to −0.100 at y = 0 | | 0.130 to 0.220 |
 | wall | −0.100 | | |
 
-Nothing of the station comes closer than 12 mm to a docked robot, except the spring contacts and their carriers. Free space in front: 1.5 m deep, 0.9 m wide. Above the station the wall is bare up to 1.35 m: the L2 stands 3 cm ahead of the front of the robot and comes within 7 cm of the wall. With something in a hand held ahead the robot cannot dock. Parts, pictures and files for printing: [`hardware/charging-station/mechanik`](../../hardware/charging-station/mechanik/README.md).
+Nothing of the station comes closer than 12 mm to a docked robot, except the spring contacts and their carriers. Free space in front: 1.5 m deep, 0.9 m wide; the robot turns round in it, 35 cm around its axle. Above and beside the station nothing stands out from the wall by more than 7 cm, up to 1.35 m high and 0.35 m to both sides of the middle: pressed as far as it goes, the robot comes within 8 cm of the wall with its bell, 15 cm with its tower, and 23 cm with its hanging arms (body model). Its hands are on the side of the room, so there is space for what they hold. Whether it shall come with something in them is not decided: while it charges, its arms have no power and hang. The gap between base and bell stays open at the back as well, also for cables: through it the small LiDAR sees the notch. Parts, pictures and files for printing: [`hardware/charging-station/mechanik`](../../hardware/charging-station/mechanik/README.md).
 
 ## Electrical Limits
 
@@ -93,7 +93,7 @@ Without a computer neither is active, so a robot that is switched off is charged
 - **End of charging by the robot**, the normal case while it is on: the PMU measures at least 41.3 V for 60 s while it charges (`voltage` of `/pmu/battery`). Then HOLD. Not by the percentage, which is only counted.
 - **Again:** below 85 %, or below 40.0 V at rest if there is no percentage: HOLD ends, and a short STOP makes the station begin anew.
 - **Locked at the station:** enabled drives hide the station from the PMU, because they take current from the battery themselves. After docking `homemy_docking` therefore asks the PMU for a planned stop (`/pmu/motion_stop_planned`) if motion is still enabled. From then on the PMU keeps it locked as long as the station supplies the robot (STATION_SUPPLY, [`pmu-battery.md`](pmu-battery.md)).
-- **Leaving:** STOP together with HOLD, wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current. `/dock_leave` asks for MOTION_ENABLE itself, for it runs only within an order, and not if the emergency stop was pressed since it began.
+- **Leaving:** STOP together with HOLD, wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight ahead into the room. The contacts part without current. `/dock_leave` asks for MOTION_ENABLE itself, for it runs only within an order, and not if the emergency stop was pressed since it began.
 - **The first time it feels its way:** the small LiDAR measures up to 15 mm wrong, always by the same (data sheet). Until the robot has docked once it comes to the contacts in steps of 4 mm and waits 2 s after each. When the station answers, the contacts only just touch. The robot lets it switch off once more (STOP), presses them 12 mm further, and lets it begin anew: half a second after the charge current begins the PMU locks the wheels (`charge_detect_ms`). Then it knows the error and keeps it with the place of the station. If the station ever does not answer where it should be, it feels its way again the next time.
 - **Too warm or too cold:** HOLD outside 2 to 43 °C of its own second sensor. If that one says nothing for a minute, it reports it and goes on: the station measures by itself.
 - **HOLD has to work:** if a charge current still flows 15 s after HOLD, the relay in the charge module sticks. The robot gives STOP for good and reports it.
@@ -105,15 +105,15 @@ Offered by `src/homemy_docking`. The rules of [`table-approach.md`](../ros/table
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `/dock_approach` | `nav2_msgs/action/DockRobot` | from 0.85 to 1.15 m in front of the station, up to 15 cm beside its middle and turned up to 20 degrees, to the contacts. Succeeds when the station supplies the robot |
-| `/dock_leave` | `nav2_msgs/action/UndockRobot` | ends charging, waits for the wheels to be given free, goes straight back 0.60 m. Succeeds at once if the robot is not docked. `max_undocking_time` at least 60 s |
+| `/dock_approach` | `nav2_msgs/action/DockRobot` | from 0.85 to 1.15 m in front of the station, with its face to it, up to 15 cm beside its middle and turned up to 20 degrees, to the contacts, with its back to them. Succeeds when the station supplies the robot. About 30 s, the first time 40 s |
+| `/dock_leave` | `nav2_msgs/action/UndockRobot` | ends charging, waits for the wheels to be given free, goes straight ahead 0.60 m. Succeeds at once if the robot is not docked. `max_undocking_time` at least 60 s |
 | `/homemy/charging/station_goal` | `geometry_msgs/PoseStamped` in `map`, latched | where Nav2 shall bring the robot: 1.00 m from the contact plane to its middle, facing the station. Empty frame: no station is known |
 | `/homemy/charging/state_json` | `std_msgs/String`, latched, at least every 2 s | see below |
 | `/homemy/charging/settings_json` | `std_msgs/String`, latched, input | `{"stay_on": true, "home_when_idle": true}`; missing or unreadable: both true. Whoever keeps the settings of the app sends it |
 | `/homemy/charging/remember_station` | `std_srvs/Trigger` | the robot stands in front of the station or in it: keep its place on the map. Needs a loaded map and a trusted position (`/homemy/localization/status_json`). `message` is a German sentence for people |
 | `/dock_approach/steers` | `std_msgs/Bool`, 20 Hz with every command, silent otherwise | for the motion gate, as `/table_approach/steers` |
 | `/dock_approach/station` | `geometry_msgs/PoseStamped` in `odom`, 20 Hz while an action runs, 5 Hz while docked | where the station stands (its frame, above), measured by the small LiDAR or kept by the wheels for the last 5 cm. For the exceptions of the motion gate and of the filter of the L2. Older than 0.5 s it says nothing |
-| `/dock_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch, as at a table |
+| `/dock_approach/right_behind` | `std_msgs/Bool`, 20 Hz while it goes back to the contacts | for the stop latch: the station is right behind the robot, its LiDAR sees it there, and it has looked at the place from in front at most 40 s ago. 35 cm at most |
 | `/dock_approach/state` | `std_msgs/String`, latched | what it is doing, in words |
 
 Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `false`. `dock_pose`: where the station should be, in any frame that TF knows; empty frame: where it is remembered, or right ahead.
@@ -121,15 +121,15 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 | `error_code` of `/dock_approach` | Meaning |
 | --- | --- |
 | 902 | the goal is not valid |
-| 904 | no station seen from there |
-| 905 | not arrived: something stays in the way or the protection holds it, also right in front of the contacts, the scan or the wheels stay away, somebody else steers, the order has ended |
+| 904 | no station seen from there, or not behind itself after it has turned round |
+| 905 | not arrived: something lies in front of the station, stays in the way, or the protection holds it, also right in front of the contacts, the scan or the wheels stay away, somebody else steers, the order has ended |
 | 906 | it stands at the contacts, but the station does not supply: no mains, a fault, or dirty contacts. The reason is in `error_msg` |
 
 | `error_code` of `/dock_leave` | Meaning |
 | --- | --- |
 | 905 | the order has ended, somebody else steers, or the charge module or the wheels are not heard |
 | 908 | the PMU does not give the wheels free |
-| 909 | something stands behind the robot |
+| 909 | something stands in front of the robot |
 | 910 | the wheels do not turn as told |
 
 908 to 910 are numbers of its own, like 907 of the table approach.
@@ -138,9 +138,9 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 
 `state_json`: `{"docked": true, "supplied": true, "charging": true, "held": false, "percentage": 63.0, "voltage": 38.9, "battery_c": 24.5, "minutes_left": 160, "problem": null}`. `null` where nothing is known. `problem` is a German sentence for people. `docked` comes from the charge module, never from the charge current. It stays true when the station loses its mains, until the robot has left.
 
-Speeds: at most 0.10 m/s, 0.05 m/s and 0.10 rad/s from 0.18 m on, 0.02 m/s for the last 3 cm, back 0.05 m/s.
+**The way in:** forwards, at most 0.10 m/s, until its axle is 0.59 m in front of the contact plane. On this way the L2 sees the place. If three or more points of `/l2/standing_out` lie between 0.06 and 0.95 m in front of the station and up to 0.38 m beside its middle, the robot waits there with its face to it, and after a minute it ends with 905. Without an L2 nobody looks. Then it turns round on the spot (0.25 rad/s), looks for the station behind itself, and goes back 0.25 to 0.35 m, at most 0.05 m/s and 0.10 rad/s, 0.02 m/s for the last 3 cm. If more than 40 s have passed since it has looked and it is still 10 cm away, it goes away, looks again, and begins anew, at most twice. The way out: 0.05 m/s for 5 cm, then 0.10 m/s.
 
-**The last 5 cm** need an exception in the motion gate (session for driving) and in the filter of the L2 (its own session, with a yes of the owner there). Until both exist, `stop_before_m` is 0.05 and the robot stops in front of the contacts.
+**What the protection has to let through:** the motion gate the last 15 cm to the station behind the robot (session for driving), the stop latch of the L2 this way back, which the robot has not come itself, and the filter of the L2 the station right behind it (its own session). The owner has allowed the way back on 2027-01-02. Until all of it exists, `stop_before_m` is 0.05 and the robot stops in front of the contacts; with `use_l2` it already stays where it has turned round.
 
 ## Failure Behavior
 

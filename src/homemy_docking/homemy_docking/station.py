@@ -9,15 +9,16 @@ import math
 import numpy as np
 
 AXLE = 0.0906                   # m, the drive axle ahead of the middle of the robot (base_footprint); around it the robot turns
-FRONT = 0.200                   # m, the contact plane of the robot ahead of its middle
-SCANNER = 0.160                 # m, the small LiDAR ahead of the middle
+BACK = -0.200                   # m, the contact plane of the robot: its back
+TAIL = AXLE - BACK              # m, the contacts behind the axle
+SCANNER = 0.160                 # m, the small LiDAR ahead of the middle. Straight back it sees between base and bell, 20 degrees to each side
 # What the scan plane, 16 cm above the floor, cuts of the station: a cheek, the two slanted faces of the notch, a cheek
 CORNERS = np.array([(-0.012, -0.200), (-0.012, -0.100), (-0.100, 0.0), (-0.012, 0.100), (-0.012, 0.200)])
 A, B = CORNERS[:-1], CORNERS[1:]
 LENGTHS = np.linalg.norm(B - A, axis=1)
 ALONG = (B - A) / LENGTHS[:, None]
 NORMALS = np.stack([-ALONG[:, 1], ALONG[:, 0]], axis=1)
-DOCKED = (FRONT, 0.0, math.pi)  # the robot in the frame of the station when it touches the contacts
+DOCKED = (-BACK, 0.0, 0.0)      # the robot in the frame of the station when it touches the contacts: it looks into the room
 
 
 def turn(angle):

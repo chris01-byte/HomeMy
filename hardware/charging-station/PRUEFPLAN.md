@@ -103,14 +103,16 @@ Auf Stein oder Fliesen, nichts Brennbares daneben, Roboter aus, Räder frei. Jem
 
 1. Erst einen Schlitten mit Führung drucken: Er gleitet ohne Haken 23 mm und kommt von selbst zurück.
 2. Kraft aller Kontakte mit einer Küchenwaage: 12 bis 30 N.
-3. Station vor den stehenden Roboter schieben, von 1 m bis an die Kontakte: `homemy_docking` sieht die Kerbe bei jeder Stellung und irrt höchstens 15 mm in der Entfernung und 10 mm zur Seite.
+3. Station vor den stehenden Roboter schieben, von 1 m bis 0,4 m, dann hinter ihn, von 40 cm bis an die Kontakte: `homemy_docking` sieht die Kerbe bei jeder Stellung und irrt höchstens 15 mm in der Entfernung und 10 mm zur Seite. Der Spalt zwischen Wanne und Glocke ist hinten frei, auch von Kabeln.
 
 ## 8. Anfahren
 
 Nur mit Freigabe, jemand steht mit dem Not-Halt daneben. Station zuerst ohne Strom.
 
-1. `stop_before_m: 0.05`: zehnmal aus verschiedenen Winkeln. Er hält immer 4 bis 6 cm davor. Weicht er immer gleich ab, stimmt der Nachlauf nicht: Mit 5 cm/s sind 1 cm zu nah 0,2 s mehr für `lag_s` in `docking.yaml`.
-2. Erst wenn Fahrfreigabe und L2-Filter die Station kennen: bis an die Kontakte, zehnmal, höchstens 5 mm neben der Mitte.
-3. Jemand stellt ihm einen Karton in den Weg, zieht das LiDAR-Kabel, drückt den Not-Halt: Er bleibt stehen und meldet es.
-4. Mit Strom: zehnmal laden und wieder wegfahren. Keine Spuren an den Kontakten.
-5. Eine Woche im Alltag, abends ein Blick auf Kontakte und Meldungen.
+1. Auf freier Fläche: vorwärts fahren, auf der Stelle umdrehen, 30 cm zurück, zehnmal. Die Lenkrollen schwenken dabei um: Es versetzt ihn höchstens 1 cm und dreht ihn höchstens 2°.
+2. Mit dem L2: einen Schuh vor die Station legen, ehe er kommt. Er bleibt davor stehen und dreht sich nicht um. Ohne L2 bemerkt er ihn nicht, dann muss die Stelle frei sein.
+3. `stop_before_m: 0.05`: zehnmal aus verschiedenen Winkeln. Er hält immer 4 bis 6 cm davor. Weicht er immer gleich ab, stimmt der Nachlauf nicht: Mit 5 cm/s sind 1 cm zu nah 0,2 s mehr für `lag_s` in `docking.yaml`.
+4. Erst wenn Fahrfreigabe und L2 die Station kennen: bis an die Kontakte, zehnmal, höchstens 5 mm neben der Mitte.
+5. Jemand stellt ihm einen Karton in den Weg, auch hinter ihn beim Zurücksetzen, zieht das LiDAR-Kabel, drückt den Not-Halt: Er bleibt stehen und meldet es.
+6. Mit Strom: zehnmal laden und vorwärts wegfahren. Keine Spuren an den Kontakten.
+7. Eine Woche im Alltag, abends ein Blick auf Kontakte und Meldungen.

@@ -24,9 +24,9 @@ Die Rückwand ist eine Platte 400 × 220 × 5 mm aus Sperrholz oder Kunststoff. 
 
 ![Auseinandergezogen: Streifen, Feld, Schale, Haube](kontaktfeld.png)
 
-Zwei gleiche Felder links und rechts der Mitte, [`feld`](druck/feld.stl) und [`haube`](druck/haube.stl) je zweimal. Die Schale bekommt je Feld einen Ausschnitt von 121 × 58 mm: Mitte 75 mm neben der Fahrzeugmitte und 87,5 mm über dem Boden. Die Naht der beiden Schalenhälften in der Mitte bleibt ganz. Das Feld steckt von vorn darin und deckt den Rand 3,5 mm breit ab, die Haube klemmt es von innen mit zwei Schrauben M3 × 20. Es steht 1 mm vor.
+Es sitzt **hinten** an der Wanne, denn HomeMY dockt rückwärts an. Zwei gleiche Felder links und rechts der Mitte, [`feld`](druck/feld.stl) und [`haube`](druck/haube.stl) je zweimal. Von hinten gesehen rechts oben Akku +, darunter Minus, links oben die Erkennung, darunter Netz +. Die Schale bekommt je Feld einen Ausschnitt von 121 × 58 mm: Mitte 75 mm neben der Fahrzeugmitte und 87,5 mm über dem Boden. Die Naht der beiden Schalenhälften in der Mitte bleibt ganz. Das Feld steckt von außen darin und deckt den Rand 3,5 mm breit ab, die Haube klemmt es von innen mit zwei Schrauben M3 × 20. Es steht 1 mm vor.
 
-Jeder Streifen ist aus vernickeltem Messing, 116 × 18 × 2 mm, mit zwei Senkschrauben M3 × 16 befestigt. An ihren Muttern innen sitzen die Kabelschuhe. Im CAD ist hinter der Schale dort bis 50 mm tief nichts im Weg.
+Jeder Streifen ist aus vernickeltem Messing, 116 × 18 × 2 mm, mit zwei Senkschrauben M3 × 16 befestigt. An ihren Muttern innen sitzen die Kabelschuhe. Im CAD ist die Rückseite dort so eben wie die Front, und hinter der Schale ist bis 90 mm tief nichts im Weg. Die Lenkrollen sitzen tiefer.
 
 ![Angedockt, von der Seite aufgeschnitten](angedockt.png)
 

@@ -19,7 +19,7 @@ try:
     from rclpy.clock import Clock, ClockType
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.parameter import Parameter
-    from sensor_msgs.msg import BatteryState, LaserScan
+    from sensor_msgs.msg import BatteryState, LaserScan, PointCloud2
     from std_msgs.msg import Bool, String
     from std_srvs.srv import Trigger
     from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
@@ -76,13 +76,15 @@ class Bench:
         self.gate_pub, self.map_pub = me.create_publisher(String, "/homemy/motion_gate/status_json", 1), me.create_publisher(String, "/homemy/localization/status_json", LATCHED)
         self.settings_pub, self.hand_pub = me.create_publisher(String, "/homemy/charging/settings_json", LATCHED), me.create_publisher(Twist, "/homemy/cmd_vel/app_pad", 1)
         self.nav_pub = me.create_publisher(Twist, "cmd_vel_nav_raw", 1)
-        self.command, self.states, self.goals, self.words, self.stations, self.asked, self.ahead = (0.0, 0.0), [], [], [], [], [], []
+        self.command, self.states, self.goals, self.words, self.stations, self.asked, self.behind = (0.0, 0.0), [], [], [], [], [], []
+        self.lies = None                                            # what the L2 sees in front of the station, points in its frame; None: no L2
         me.create_subscription(Twist, "cmd_vel_nav_raw", self._on_command, 10)
         me.create_subscription(String, "/homemy/charging/state_json", lambda m: self.states.append(json.loads(m.data)), LATCHED)
         me.create_subscription(PoseStamped, "/homemy/charging/station_goal", self.goals.append, LATCHED)
         me.create_subscription(String, "dock_approach/state", lambda m: self.words.append(m.data), LATCHED)
         me.create_subscription(PoseStamped, "dock_approach/station", self._on_station, 10)
-        me.create_subscription(Bool, "dock_approach/right_ahead", lambda m: self.ahead.append(self.robot.true), 10)
+        me.create_subscription(Bool, "dock_approach/right_behind", lambda m: self.behind.append(self.robot.tail()), 10)
+        self.l2_pub = me.create_publisher(PointCloud2, "/l2/standing_out", 1)
         for name in ("motion_enable", "motion_stop_planned", "shutdown"):
             me.create_service(Trigger, f"/pmu/{name}", lambda _, answer, name=name: self._on_pmu(name, answer))
         self.actions = {kind: ActionClient(me, kind, name) for kind, name in ((DockRobot, "dock_approach"), (UndockRobot, "dock_leave"))}
@@ -141,6 +143,11 @@ class Bench:
             message = LaserScan(angle_min=first, angle_max=-first, angle_increment=step, range_min=0.02, range_max=25.0, ranges=ranges.astype(np.float32).tolist())
             message.header.frame_id, message.header.stamp = "laser", (self.me.get_clock().now() + rclpy.duration.Duration(seconds=0.06)).to_msg()
             self.scan_pub.publish(message)
+        if self.steps % 4 == 1 and self.lies is not None:
+            seen = np.array([[*seen_from(robot.true, (x, y, 0.0))[:2], z] for x, y, z in self.lies], np.float32).reshape(-1, 3)
+            message = PointCloud2(height=1, width=len(seen), point_step=12, row_step=12 * len(seen), is_dense=True, data=seen.tobytes())
+            message.header.frame_id, message.header.stamp = "base_footprint", self.me.get_clock().now().to_msg()
+            self.l2_pub.publish(message)
         if self.steps % 4 == 0 and self.ordered is not None:
             self.order_pub.publish(Bool(data=self.ordered))
         if self.steps % 6 == 0:
@@ -225,7 +232,8 @@ def test_remembers_docks_charges_and_leaves(bench):
     b.let(0.5)
     done = b.end(b.go(DockRobot, to_the_station()))
     assert done.status == GoalStatus.STATUS_SUCCEEDED and done.result.success, done.result.error_msg
-    assert b.robot.supplied and abs(b.robot.nose()[1]) < 0.006 and 0.010 < b.robot.hardest < 0.024
+    assert b.robot.supplied and abs(b.robot.tail()[1]) < 0.006 and 0.010 < b.robot.hardest < 0.024
+    assert b.behind and max(x for x, _, _ in b.behind) < 0.36
     assert b.stations and max(abs(x) for x, _, _ in b.stations) < 0.02 and max(abs(y) for _, y, _ in b.stations) < 0.015
     b.ordered = False
     state = b.spin(lambda: b.states[-1] if b.states[-1]["charging"] and b.states[-1]["docked"] else None)      # the station supplies it a moment earlier
@@ -243,10 +251,26 @@ def test_remembers_docks_charges_and_leaves(bench):
     done = b.end(b.go(UndockRobot))
     assert done.result.success, done.result.error_msg
     assert b.parted == [True] and [name for name, _ in b.asked].count("motion_enable") in (1, 2) and b.motion == "ENABLED"
-    assert 0.77 < b.robot.true[0] < 0.85 and abs(b.robot.true[1]) < 0.03 and b.ahead
+    assert 0.77 < b.robot.true[0] < 0.85 and abs(b.robot.true[1]) < 0.03
     b.spin(lambda: not b.states[-1]["docked"] and not b.states[-1]["supplied"])
     assert b.module.wishes[-1] == (False, False)                                # the next robot, or this one, is charged again
     assert (True, True) in b.module.wishes and (True, False) not in b.module.wishes
+
+
+def test_something_lies_in_front_of_the_station(bench):
+    """Only the L2 sees it, for it is lower than the small LiDAR looks. What belongs to the station does not count."""
+    b = bench()
+    station = [(0.0, y, 0.09) for y in (-0.08, 0.0, 0.08)]
+    b.lies = station + [(0.45, 0.10 + 0.05 * i, 0.10) for i in range(4)]
+    b.let(0.3)
+    handle = b.go(DockRobot, to_the_station())
+    b.spin(lambda: b.words[-1:] == ["waits until the place is free"], 15.0)
+    b.let(2.0)
+    assert b.words[-1] == "waits until the place is free" and abs(turn(b.robot.true[2])) > 2.0
+    b.lies = station
+    b.spin(lambda: b.words[-1] == "turns round", 3.0)
+    handle.cancel_goal_async()
+    b.spin(lambda: b.words[-1] == "stopped: canceled")
 
 
 def test_orders_it_does_not_take_and_orders_that_end(bench):
@@ -312,13 +336,13 @@ def test_by_hand_out_of_the_station(bench):
     b.let(0.3)
     assert b.robot.supplied
     go = Twist()
-    go.linear.x = -0.05
+    go.linear.x = 0.05
     b.hand_pub.publish(go)
     b.spin(lambda: not b.robot.supplied, 0.5)
     b.let(0.5)
     assert b.robot.stop and b.parted == [True]
     for _ in range(80):
-        b.command = (-0.05, 0.0)
+        b.command = (0.05, 0.0)
         b.let(0.05)
     b.command = (0.0, 0.0)
     b.spin(lambda: not b.robot.stop)
@@ -344,9 +368,9 @@ def test_wheels_that_turn_without_anybody_asking_switch_it_off_as_well(bench):
     b = bench(at=DOCKED, pmu=False)
     b.spin(lambda: b.states and b.states[-1]["docked"], 6.0)
     b.let(0.5)
-    b.command = (-0.05, 0.0)
+    b.command = (0.05, 0.0)
     b.spin(lambda: b.robot.stop, 2.0)
-    assert b.robot.nose()[0] < 0.045
+    assert b.robot.tail()[0] < 0.045
 
 
 @pytest.mark.parametrize("percentage, settings, off", [(60.0, '{"stay_on": false}', True), (90.0, '{"stay_on": false}', False),

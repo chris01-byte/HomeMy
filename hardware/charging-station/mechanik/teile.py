@@ -3,7 +3,7 @@
     python3 teile.py            prüft und schreibt druck/*.stl, ladestation.step und kontaktfeld.step      (braucht cadquery)
 
 Millimeter. Achsen wie im Vertrag (contracts/hardware/charging-station.md): x von der Wand in den Raum, y nach links von der Wand aus,
-z nach oben, Ursprung am Boden in der Kontaktebene. Der angedockte Roboter steht mit seiner Vorderkante bei x = 0.
+z nach oben, Ursprung am Boden in der Kontaktebene. Der angedockte Roboter steht mit seiner Rückseite bei x = 0.
 """
 import math
 import os
@@ -125,7 +125,7 @@ def fuehrung():
 
 
 def feld():
-    """Kontaktfeld am Roboter, von vorn in den Ausschnitt gesteckt. In Achsen der Station, angedockt. Zwei gleiche Stück."""
+    """Kontaktfeld am Roboter, von außen in den Ausschnitt gesteckt. In Achsen der Station, angedockt. Zwei gleiche Stück."""
     b, h = FENSTER
     mitte = lambda x0, x1, b, h: quader(x0, x1, MITTE_Y - b / 2, MITTE_Y + b / 2, MITTE_Z - h / 2, MITTE_Z + h / 2)
     t = mitte(-1, 0, b + 7, h + 7).edges('<X').edges('|Y or |Z').chamfer(0.5).union(mitte(0, 7.5, b - 0.6, h - 0.6))
@@ -151,7 +151,7 @@ def haube():
 
 
 def schale():
-    """Vorderwand des Roboters mit Ausschnitt, innen nach dem CAD des Roboters: 5,8 mm dick, unter 62 mm Höhe zunehmend dicker."""
+    """Rückwand des Roboters mit Ausschnitt, innen nach dem CAD des Roboters: 5,8 mm dick, unter 62 mm Höhe zunehmend dicker."""
     t = cq.Workplane('XZ').polyline([(0, 42), (0, 144), (SCHALE, 144), (SCHALE, 62), (15.3, 52), (17, 50), (17, 42)]).close().extrude(-128).translate((0, 13, 0))
     return t.cut(quader(-1, 20, MITTE_Y - FENSTER[0] / 2, MITTE_Y + FENSTER[0] / 2, MITTE_Z - FENSTER[1] / 2, MITTE_Z + FENSTER[1] / 2))
 
@@ -235,7 +235,7 @@ def pruefen(a, r):
         fehler += [f'{n} stößt eingedrückt an {m}' for m in ('fuehrung_links', 'fuehrung_rechts', 'gehaeuse_links', 'gehaeuse_rechts', 'platine') if volumen(t, koerper[m]) > 0.5]
     hoch = quader(HINTEN + 6.6, HINTEN + 6.6 + 28, -75, 75, 15, 115)        # Bauteile auf der Platine, höchstens 28 mm hoch
     fehler += [f'Bauteile der Platine stoßen an {n}' for n, k in koerper.items() if n != 'platine' and nah(hoch.val().BoundingBox(), kaesten[n]) and volumen(hoch, k) > 0.5]
-    # Der Roboter: Vorderseite eben bis |y| = 150, dann Rundung 100 mm. So weit es geht herangefahren, müssen alle acht Kontakte gedrückt sein
+    # Der Roboter: Rückseite eben bis |y| = 150, dann Rundung 100 mm. So weit es geht herangefahren, müssen alle acht Kontakte gedrückt sein
     bogen = [(100 - 100 * math.cos(math.radians(g)), 150 + 100 * math.sin(math.radians(g))) for g in range(0, 91, 10)]
     roboter = prisma([(x, -y) for x, y in reversed(bogen)] + bogen, 42, 240)
     fest = [n for n in namen if n.startswith(('gehaeuse', 'rueckwand', 'fuehrung'))]
@@ -244,7 +244,7 @@ def pruefen(a, r):
         dx = next(dx for dx in range(-13, 30) if not any(nah(lage(dx).val().BoundingBox(), kaesten[n]) and volumen(lage(dx), koerper[n]) > 0.5 for n in fest))
         w = math.radians(grad)
         weg = []
-        for y in (MITTE_Y - STIFT_Y, MITTE_Y + STIFT_Y, -MITTE_Y - STIFT_Y, -MITTE_Y + STIFT_Y):        # wo die Vorderseite bei diesem y steht
+        for y in (MITTE_Y - STIFT_Y, MITTE_Y + STIFT_Y, -MITTE_Y - STIFT_Y, -MITTE_Y + STIFT_Y):        # wo die Rückseite bei diesem y steht
             weg.append(SPITZE - (dx + 200 - 200 * math.cos(w) - ((y - dy + 200 * math.sin(w)) / math.cos(w)) * math.sin(w)))
         print(f'Roboter {dy:+3d} mm seitlich, {grad:+d} Grad: Anschlag {-dx:3d} mm hinter der Kontaktebene, Kontakte dort {min(weg):.0f} bis {max(weg):.0f} mm gedrückt')
         fehler += [f'Kontakte bei {dy} mm, {grad} Grad nur {min(weg):.1f} mm gedrückt'] if min(weg) < 2 + 2 else []
