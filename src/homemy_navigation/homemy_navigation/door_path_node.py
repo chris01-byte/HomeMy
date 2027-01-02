@@ -308,6 +308,7 @@ class DoorPathNode(Node):
         self.status_pub = self.create_publisher(String, "/homemy/door_path/status_json", LATCHED)
         self.side_pub = self.create_publisher(Float32, "/homemy/door_path/side_margin", 10)
         self.leads_pub = self.create_publisher(Bool, "/homemy/door_path/leads", 10)      # through a narrow door: then the robot stands without it
+        self.leans_pub = self.create_publisher(Bool, "/homemy/door_path/leans", 10)      # it will lean to the side: that margin has to be free before
         self.at_work = False                            # on an answer
         self.spin_pub = self.create_publisher(Header, "/homemy/door_path/wheels_spin_since", 10)     # for the localization_manager
         self.steers_back_pub = self.create_publisher(Bool, "/homemy/door_path/steers_back", 10)     # for the stop latch of the L2
@@ -898,6 +899,7 @@ class DoorPathNode(Node):
             self.let_in = [*self.let_in[-399:], (*here, beside)]
         self.leads_pub.publish(Bool(data=beside is not None))
         if beside is not None:
+            self.leans_pub.publish(Bool(data=margin.leans(on(on_map, here))))
             self.side_pub.publish(Float32(data=beside))
 
     def _as_it_came(self, here: tuple) -> List[float]:
