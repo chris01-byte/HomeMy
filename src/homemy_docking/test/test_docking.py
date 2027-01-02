@@ -73,8 +73,8 @@ def test_arrives_from_every_start(known, askew):
 
 
 def test_presses_the_contacts_before_the_wheels_are_locked():
-    """The PMU locks them half a second after the charge current begins. In the simulation of the whole robot the first docking ended with
-    the contacts pressed by 2.8 mm only (session for driving, 2027-01-02): the last of them, the recognition, by less than 1 mm."""
+    """The PMU locks them half a second after the charge current begins. Until then the robot gets 6 to 10 mm further, not always the 12 mm
+    that it needs."""
     for seed, robot in robots(6):
         charged = []
 
