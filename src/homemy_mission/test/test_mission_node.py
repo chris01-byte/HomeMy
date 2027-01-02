@@ -534,6 +534,18 @@ def test_when_the_stop_latch_needs_a_person_the_status_says_so(node):
     assert node.said[-1]["message"] == "Auftrag läuft."
 
 
+def test_when_it_stands_too_close_to_see_it_says_what_to_do(node):
+    """After an emergency stop somebody rolled it beside the handle of a door, 17 mm from it (long drive "nothalt", main 8df00a8c). The latch opens by
+    itself as soon as the robot is 25 cm away, but the app only said that the protection needs a release."""
+
+    node._on_stop_latch(String(data="closed: stopped: invalid source; too close to see, and no way back to look again; needs a person"))
+    node._publish(force=True)
+    assert "Von Hand fahren" in node.said[-1]["hint"] and "noch einmal" in node.said[-1]["hint"]
+    node._on_stop_latch(String(data="closed: start; needs a person"))
+    node._publish(force=True)
+    assert node.said[-1]["hint"] == "Der Kollisionsschutz braucht eine Freigabe."
+
+
 def test_without_the_l2_a_failed_drive_counts_as_ever(node):
     """Nobody publishes /stop_latch/state then."""
 

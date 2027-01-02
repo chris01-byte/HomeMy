@@ -20,6 +20,7 @@ Auftragssteuerung von HomeMy. Version 1 kennt drei Aufträge: **zu einem Raum fa
 - **Was der Arm verlangt, geschieht:** dasselbe noch einmal, oder wegfahren und neu heran, dorthin, wo er den Gegenstand gesehen hat. Beides höchstens zweimal je Tisch. Danach endet der Auftrag, und die App zeigt den Satz des Arms.
 - **Ist auf dem zweiten Tisch kein Platz,** behält er den Gegenstand in der Hand.
 - **Stürzt das Programm des Arms ab,** fragt HomeMY es nach dem Neustart noch einmal. Hält der Arm den Gegenstand dann schon, geht es gleich weiter.
+- **Verlässt der Arm unterwegs seine Fahrhaltung,** hält HomeMY an und bittet ihn, sie wieder einzunehmen. So ist es, wenn er sich ablegt, weil der Akku fast leer oder ein Motor zu heiß ist, wenn ihn jemand abschaltet oder wenn er angestoßen wurde. Kann er es nicht, endet der Auftrag mit dem Satz des Arms, und was er in der Hand hat, behält er. Kann er es, geht die Fahrt weiter. Meldet der Wächter des Arms, dass er sich ablegt, steht HomeMY sofort (Bewegungsfreigabe, `arm_goes_down`), und der Auftrag fragt gleich. Sonst zählt erst, was der Arm 3 s lang meldet, denn nach einem Absturz muss sein Programm selbst erst nachsehen (1.1.2027).
 - **Bricht jemand ab, während der Arm über dem Tisch steht,** nimmt ihn der nächste Auftrag zuerst in die Fahrhaltung, auch wenn es nur in einen Raum gehen soll.
 
 ## Am Tisch

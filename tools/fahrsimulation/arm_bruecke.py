@@ -120,6 +120,7 @@ class Bruecke:
         self.tische, self.szene = welt["tische"], kuenstlich.World().scene
         self.dort = [self.szene.table_front_x + self.szene.foot[0], self.szene.table_top_z - self.szene.floor_z]       # Kante und Höhe am Anfang
         self.lage, self.umgebung, self.gesetzt, self.laeuft, self.winkel, self.wach = None, [0.0, 0.0], False, 0, None, True
+        self.selbst = False                                     # der Wächter des Arms bewegt oder hält ihn gerade selbst
         self.schloss, self.gemessen, self.misst = threading.Lock(), ([], []), True
         self.uhren = deque([(0.0, 0.0)], maxlen=400)                                            # (Wanduhr, seine), 20 s lang
         gehalten = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -138,7 +139,8 @@ class Bruecke:
         self.gelenke = self.fahrt.create_publisher(JointState, "joint_states", 10)
         self.arm.create_subscription(JointState, "joint_states", lambda m: setattr(self, "winkel", m), 10)
         threading.Thread(target=self.gelenke_weiter, daemon=True).start()
-        for typ, thema in ((String, "arm/auftrag"), (Bool, "arm/frei"), (String, "arm/griff")):
+        self.arm.create_subscription(String, "arm/waechter", self.waechter_merken, gehalten)
+        for typ, thema in ((String, "arm/auftrag"), (Bool, "arm/frei"), (String, "arm/griff"), (String, "arm/waechter")):
             raus = self.fahrt.create_publisher(typ, thema, gehalten if typ is String else 10)
             self.arm.create_subscription(typ, thema, raus.publish, gehalten if typ is String else 10)
 
@@ -163,6 +165,9 @@ class Bruecke:
     def lage_merken(self, m):
         z = json.loads(m.data)
         self.lage = z["x"], z["y"], z["yaw"]
+
+    def waechter_merken(self, m):
+        self.selbst = json.loads(m.data).get("zustand") in ("senkt", "haelt")
 
     def tisch_ruecken(self):
         """Zwanzigmal je Sekunde: Der Tisch steht vor dem Arm, wo er in der Fahrsimulation vor HomeMY steht. Weit weg darf er springen."""
@@ -387,10 +392,11 @@ class Bruecke:
         return etwas.result()
 
     def bremsen(self):
-        """Ohne Auftrag nur ein Achtel der Zeit. Die Simulation des Arms holt danach nichts auf (roboterarm_sim, takt.py)."""
+        """Ohne Auftrag nur ein Achtel der Zeit. Die Simulation des Arms holt danach nichts auf (roboterarm_sim, takt.py). Legt er sich von selbst ab, weil
+        der Akku leer wird, geht es mit voller Kraft: Sonst sank er in Zeitlupe, und HomeMY merkte es erst nach 28 s (01.01.2027)."""
         wer = laufende(*GEBREMST)
         while self.wach:
-            for zeichen, dauer in ((signal.SIGCONT, 0.05),) if self.laeuft else ((signal.SIGCONT, RECHNET), (signal.SIGSTOP, RUHT)):
+            for zeichen, dauer in ((signal.SIGCONT, 0.05),) if self.laeuft or self.selbst else ((signal.SIGCONT, RECHNET), (signal.SIGSTOP, RUHT)):
                 for nummer in wer:
                     os.kill(nummer, zeichen)
                 time.sleep(dauer)
