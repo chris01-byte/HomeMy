@@ -68,9 +68,10 @@ Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 
 ## Nächste Schritte
 
 1. Stufe 0 des Prüfplans: messen, was nichts kostet.
-2. Jemand mit Erfahrung im Platinenbau sieht die drei Platinen an.
-3. Mit einem Ja des Eigentümers bestellen und drucken, zuerst einen Schlitten zur Probe.
-4. Prüfplan Stufe 1 bis 8, jede mit Freigabe einer anwesenden Person.
+2. Der Eigentümer sieht die drei Platinen selbst an, er hat schon Platinen gefertigt und repariert.
+3. Bauteile kaufen, dann die [Papierprobe](elektronik/plaene/papierprobe.pdf) in Originalgröße: Passt jedes Teil auf seine Löcher?
+4. Die leeren Platinen fertigen lassen; gelötet wird selbst. Dazu drucken, zuerst einen Schlitten zur Probe.
+5. Prüfplan Stufe 1 bis 8, jede mit Freigabe einer anwesenden Person.
 
 **Rückfallweg:** Laden wie bisher, mit dem mitgelieferten Gerät am Akku, Roboter ausgeschaltet.
 

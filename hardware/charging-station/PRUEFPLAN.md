@@ -22,6 +22,7 @@ Gebraucht werden ein Multimeter, ein Labornetzteil bis 45 V mit Strombegrenzung,
 | Kondensator am Eingang des Wandlers: über 1 kΩ auf 24 V laden, Zeit bis 15 V messen | 1 s je Millifarad. Höchstens 1 mF, sonst neu rechnen (`schalten.py`) | |
 | Messmodul: Brücke `VBUS` | offen, wie geliefert. Geschlossen umginge sie das Relais an Akku + | |
 | Fertiges Akkukabel: Plus am eckigen Ende der Buchse XT30? | messen, **bevor** es zum ersten Mal in `X2` steckt | |
+| [Papierprobe](elektronik/plaene/papierprobe.pdf) in Originalgröße: die gekauften Bauteile auf die Löcher legen | jedes Bein trifft sein Loch, Klemmen und USB sind vom Rand aus erreichbar. Erst danach die leeren Platinen bestellen | |
 
 ## 1. Platinen ohne Spannung und mit 24 V
 
