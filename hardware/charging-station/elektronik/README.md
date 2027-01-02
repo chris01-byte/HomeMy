@@ -75,6 +75,10 @@ Auf Station und Ladebaustein steht „3“, auf der Weiche „2“: An ihr ände
 
 **Noch kein Mensch mit Erfahrung im Platinenbau hat sie angesehen.** Vor dem Bestellen sollte das geschehen, zusammen mit den Messungen unten.
 
+**Papierprobe:** [`plaene/papierprobe.pdf`](plaene/papierprobe.pdf) zeigt alle drei Platinen in Originalgröße. Zuerst die Bauteile kaufen, mit „100 %“ drucken, die zwei Linien nachmessen und die echten Teile auf die Löcher legen, vor allem Relais, Klemmen, XT30, Sicherung, Kühlkörper und die Buchsenleisten des Pico. Erst wenn alles passt, die leeren Platinen bestellen. Neu erzeugt wird der Ausdruck mit [`papierprobe.py`](papierprobe.py).
+
+**Fertigen lassen und selbst löten.** Ohne metallisierte Löcher ginge es nicht: Relais, Klemmen und Buchsenleisten verdecken ihre oberen Lötstellen. Zuerst die zwei flachen Teile des Ladebausteins (`U1`, `U2`) mit Heißluft auf die noch leere Platine; `U1` braucht mehr Wärme, seine Akku-Anschlüsse hängen an breitem Kupfer. Danach von niedrig nach hoch.
+
 ## Gerechnet
 
 [`rechnung/auslegung.txt`](rechnung/auslegung.txt) mit allen Toleranzen, [`rechnung/schalten.txt`](rechnung/schalten.txt) für das Schalten. Das Wichtigste:
