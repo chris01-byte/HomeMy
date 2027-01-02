@@ -19,6 +19,8 @@ If a narrow door would count as blocked and a handle stands behind it, the robot
 
 Where the robot found a way until now, nothing changes.
 
+**Between the posts it keeps to the kind of way on which it came in,** past the handle or turning off before it. The first version (77eb0274) did not: after one answer without a way past the handle it would have turned off in the middle of the bend round it. In 23 calculated drives through two doors of 68 cm that never happened, but six tests show it. One answer without a way never changed the path between the posts before, and it does not now.
+
 ## Numbers
 
 Calculated drives through the three invented homes in which it had stood in front of such a door (37, 40 and 70), hanging and carrying, each with the same random numbers:

@@ -1107,6 +1107,30 @@ def test_round_the_end_of_the_leaf_no_way_leads_before_the_handle(side):
     assert doors.waiting == "blocked" and not doors.passages[0].fitted and path[-1, 0] < WALL_X
 
 
+@pytest.mark.parametrize("side", [1, -1])
+@pytest.mark.parametrize("along", [0.05, 0.30, 0.45])
+def test_between_the_posts_one_answer_changes_nothing_about_passing_the_handle_or_turning_off(side, along):
+    """In the middle of the bend round a handle the way behind it seems shut for one answer. It must not turn off there: an arm is beside the handle."""
+
+    doors, scan, handle, low, route = with_a_table_behind(side, 1.80)
+    looks_from(doors, (1.0, 1.01, 0.0), scan, handle, low)
+    [p] = doors.passages
+    near = with_a_table_behind(side, 1.10)[3]                           # somebody comes by
+    robot = (*p.used.point(along), p.used.slope(along))
+    path = looks_from(doors, robot, scan, handle, near, 1)
+    assert p.passes().keys() == {(1, side)} and p.used.handle_behind > 0.5 and not p.turns_off and p.seen.local(path)[:, 0].max() > 0.95
+
+    doors, scan, handle, low, route = with_a_table_behind(side, 1.25)
+    looks_from(doors, (1.0, 1.01, 0.0), scan, handle, low)
+    [p] = doors.passages
+    robot = (*p.used.point(along), p.used.slope(along))
+    path = looks_from(doors, robot, scan, handle, np.empty((0, 2)), 1)  # the L2 does not show the table once
+    onward = path[p.seen.local(path)[:, 0] > p.after]
+    assert p.turns_off and not p.passes() and p.after < 0.6
+    if not doors.over:                                                  # on a threshold every path leads straight on for a moment
+        assert clearance(onward, jut_points(p.seen, p.bent)) > Limits().turning_radius + Limits().margin      # and away from the handle
+
+
 def wide_open(aside=0.50):
     """(doors, scan, handle): the leaf behind a 0.74 m door stands wide open, 0.50 m to the right of the way, with its handle 6 cm out of it."""
 
@@ -3128,6 +3152,25 @@ def test_for_another_way_it_gets_as_long_as_for_the_first():
     assert not asks(3) and robot.way.stood_for(robot.now) >= 2.0
     robot.way.has_another_way(robot.now)
     assert robot.way.stood_for(robot.now) == 0.0 and not asks(3) and asks(3)
+
+
+def test_while_it_moves_it_is_not_held():
+    """It had just turned onto its path by itself, beside the handle, and was rolling again (long drive "nothalt", GitHub, 2027-01-01)."""
+
+    robot, held = Drive().comes(), []
+
+    def goes(seconds, speed=0.0, turn=0.0):
+        for _ in range(round(seconds / 0.05)):
+            robot.now += 0.05
+            robot.wheels += np.array([speed * math.cos(robot.wheels[2]), speed * math.sin(robot.wheels[2]), turn]) * 0.05
+            robot.way.drive(robot.now, *robot.wheels)
+            held.append(robot.way.stood_for(robot.now))
+
+    goes(2.5, turn=-0.05)
+    goes(0.9, speed=0.05)
+    assert not any(held)
+    goes(2.0)                                                           # and now something holds it
+    assert 0.4 <= 0.05 * next(k for k, seconds in enumerate(held[-40:]) if seconds) <= 0.8 and held[-1] >= 2.0
 
 
 def test_it_is_not_too_late_if_the_true_outline_finds_a_way_on(monkeypatch):
