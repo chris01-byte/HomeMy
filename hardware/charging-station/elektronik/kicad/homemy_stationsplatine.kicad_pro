@@ -1,6 +1,13 @@
 {
- "meta": {
-  "filename": "homemy_stationsplatine.kicad_pro",
-  "version": 3
- }
+  "meta": {
+    "filename": "homemy_stationsplatine.kicad_pro",
+    "version": 3
+  },
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_resolved_spokes": 1
+      }
+    }
+  }
 }

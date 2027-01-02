@@ -20,7 +20,7 @@ T220F = 'Package_TO_SOT_THT:TO-220F-3_Vertical'                # Kühlfahne isol
 DIP4, DIP8 = 'Package_DIP:DIP-4_W7.62mm', 'Package_DIP:DIP-8_W7.62mm'
 C5, CF, CE = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm', 'Capacitor_THT:C_Rect_L7.2mm_W4.5mm_P5.00mm', 'Capacitor_THT:CP_Radial_D6.3mm_P2.50mm'
 K2, K4 = (f'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-{n}-5.08_1x0{n}_P5.08mm_Horizontal' for n in (2, 4))
-S2, S3, S5_ = (f'Connector_JST:JST_XH_B{n}B-XH-A_1x0{n}_P2.50mm_Vertical' for n in (2, 3, 5))
+S2, S3, S4, S5_ = (f'Connector_JST:JST_XH_B{n}B-XH-A_1x0{n}_P2.50mm_Vertical' for n in (2, 3, 4, 5))
 PICO = 'Module:RaspberryPi_Pico_Common_THT'
 
 # Höchste Spannung je Netz gegen das Minus seiner Gruppe, auch im Fehlerfall (V)
@@ -51,7 +51,7 @@ def klemme(text, *netze):
 
 
 def stecker(text, *netze):
-    return dict(wert=text, typ=f'JST XH, {len(netze)}-polig, mit Gegenstück', fp={2: S2, 3: S3, 5: S5_}[len(netze)],
+    return dict(wert=text, typ=f'JST XH, {len(netze)}-polig, mit Gegenstück', fp={2: S2, 3: S3, 4: S4, 5: S5_}[len(netze)],
                 pins={str(i + 1): n for i, n in enumerate(netze)}, preis=0.3)
 
 
@@ -99,7 +99,7 @@ S = {
     'R21': w('180 k', 'CH', 'A_CH'), 'R22': w('10 k', 'A_CH', 'M'), 'C9': c('100 n', 'A_CH', 'M', 'Keramik X7R 50 V', 50),
     'D5': d('1.5KE33A', 'S+', 'M', 'Schutzdiode, sperrt bis 28 V', D201, 0.6), 'D6': d('P6KE51A', 'B+', 'M', 'Schutzdiode, sperrt bis 43,6 V', D15, 0.3),
     'R26': w('10 k', 'S+', 'M'), 'R27': w('47 k', 'B+', 'M'),
-    'D7': dict(wert='LED rot/grün/blau', typ='5 mm, gemeinsame Kathode, matt', fp='LED_THT:LED_D5.0mm-4_RGB', pins={'1': 'LA_R', '2': 'M', '3': 'LA_G', '4': 'LA_B'}, preis=0.4),
+    'J2': stecker('Leuchtdiode (rot, Minus, grün, blau)', 'LA_R', 'M', 'LA_G', 'LA_B'),
     # Nur bestücken, wenn das Ladegerät ohne Akku keine Spannung ausgibt: 24 V zum Anlaufen
     'R28': w('1 k', 'P24', 'ANLAUF', 'Metalloxid 1 W, 5 %', R1W_FP, 0.2, option=True), 'D8': d('1N4007', 'CH', 'ANLAUF', 'Diode 1000 V, 1 A', D41, 0.05, option=True),
     'R23': w('330', 'L_R', 'LA_R'), 'R24': w('220', 'L_G', 'LA_G'), 'R25': w('220', 'L_B', 'LA_B'),
@@ -158,7 +158,7 @@ TRENNER = {'L': {'U1', 'U3', 'U4', 'U5'}, 'W': {'U1'}}
 SONST = (('Netzteil 24 V, 8,3 A', 'Mean Well OWA-200E-24', 1, 67, 'Schutzklasse II, EN 60335-1'), ('Ladegerät 42 V, 2 A', 'das mitgelieferte', 1, 0, 'vorhanden'),
          ('Getrennter Wandler', 'Victron Orion-Tr 24/48-2,5', 1, 69, 'vor dem Einbau auf 43,0 V stellen'), ('Messmodul', 'Adafruit 5832 (INA228)', 1, 18, 'zu X4 und J1 der Stationsplatine'),
          ('Federkontakt', 'PTR 1060/G, 24 A, 5,5 mm Federweg', 8, 8, 'zwei je Streifen'), ('Kontaktstreifen', 'Messing vernickelt, 110 x 18 x 2 mm', 4, 3, 'geschätzt'),
-         ('Fühler', 'Vishay NTCLE100E3472JB0, 4,7 kOhm', 2, 0.5, 'außen auf den Akku geklebt'), ('XLR-Einbaubuchse und -Stecker, 3-polig', 'Neutrik', 1, 12, 'für Ladegerät und Akku; Belegung vorher messen'),
+         ('Leuchtdiode rot/grün/blau', '5 mm, gemeinsame Kathode, matt, mit Kabel an J2', 1, 0.5, 'im Deckel der Station'), ('Fühler', 'Vishay NTCLE100E3472JB0, 4,7 kOhm', 2, 0.5, 'außen auf den Akku geklebt'), ('XLR-Einbaubuchse und -Stecker, 3-polig', 'Neutrik', 1, 12, 'für Ladegerät und Akku; Belegung vorher messen'),
          ('XLR-Einbaubuchse, 4-polig', 'Neutrik', 1, 6, 'für das Netzteil'), ('Kühlkörper TO-220', '10 und 20 K/W; für Q1 und Q3 mit Isolierscheibe', 4, 1.5, 'ihre Kühlfahnen führen Spannung'),
          ('Leiterplatten, unbestückt', 'drei Typen', 1, 25, 'geschätzt, je fünf Stück'), ('Gehäuse gedruckt, Kabel, Schrauben, Federn', '', 1, 35, 'geschätzt'))
 

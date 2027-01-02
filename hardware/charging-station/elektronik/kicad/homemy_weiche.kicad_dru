@@ -1,0 +1,4 @@
+(version 1)
+(rule "getrennt 0 1"
+  (condition "(A.NetName == 'A12' || A.NetName == 'A5' || A.NetName == 'J10P' || A.NetName == 'J9P' || A.NetName == 'N10' || A.NetName == 'N9' || A.NetName == 'O_F' || A.NetName == 'V43' || A.NetName == 'Z1') && (B.NetName == 'FH' || B.NetName == 'FL')")
+  (constraint clearance (min 3mm)))

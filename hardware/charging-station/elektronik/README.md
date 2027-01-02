@@ -10,7 +10,7 @@ Drei kleine Platinen, fast nur mit bedrahteten Bauteilen zum Löten von Hand. Zw
 | [Ladebaustein](plaene/homemy_ladebaustein.svg) | höchstens 5 cm vom Ladeanschluss des Akkus | sperrt Strom aus dem Akku, trennt bei 42,6 V, misst den Ladestrom |
 | [Weiche](plaene/homemy_weiche.svg) | vor dem 12-V- und dem 5-V-Wandler | lässt Station oder Akku liefern, je nachdem, wer die höhere Spannung hat |
 
-Die Schaltung steht nur an einer Stelle: [`schaltung.py`](schaltung.py). Daraus entstehen die [Stückliste](stueckliste.csv) und mit [`kicad_plan.py`](kicad_plan.py) die Schaltpläne für KiCad 10. Das Skript vergleicht jeden Anschluss des fertigen Plans mit der Vorlage.
+Die Schaltung steht nur an einer Stelle: [`schaltung.py`](schaltung.py). Daraus entstehen die [Stückliste](stueckliste.csv) und mit [`kicad_plan.py`](kicad_plan.py) die Schaltpläne für KiCad 10. Das Skript vergleicht jeden Anschluss des fertigen Plans mit der Vorlage. [`kicad_platine.py`](kicad_platine.py) legt danach die Bauteile und verlegt die Leiterbahnen.
 
 ## Stationsplatine
 
@@ -38,6 +38,20 @@ Zwei Doppeldioden. Die Station liefert 43,0 V, der Akku höchstens 42 V. Schalte
 
 Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/48 hängt nur an `J9`.
 
+## Platinen
+
+![Stationsplatine](plaene/homemy_stationsplatine_platine.png)
+
+| Platine | Maße | Dateien zum Bestellen | Was wohin gelötet wird |
+| --- | --- | --- | --- |
+| Stationsplatine | 150 × 100 mm | [zip](fertigung/homemy_stationsplatine.zip) | [Plan](plaene/homemy_stationsplatine_bestueckung.svg) |
+| Ladebaustein | 126 × 102 mm | [zip](fertigung/homemy_ladebaustein.zip), [Bild](plaene/homemy_ladebaustein_platine.png) | [Plan](plaene/homemy_ladebaustein_bestueckung.svg) |
+| Weiche | 100 × 70 mm | [zip](fertigung/homemy_weiche.zip), [Bild](plaene/homemy_weiche_platine.png) | [Plan](plaene/homemy_weiche_bestueckung.svg) |
+
+Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Übliche. Die Prüfung von KiCad findet keinen Fehler, und jeder Anschluss stimmt mit dem Schaltplan überein. Zwischen den getrennten Gruppen bleiben überall mindestens 3 mm frei, auch das prüft KiCad. Die Wege für 5,5 A werden rund 15 bis 20 K warm (gerechnet nach IPC-2221).
+
+**Noch kein Mensch mit Erfahrung im Platinenbau hat sie angesehen.** Vor dem Bestellen sollte das geschehen, zusammen mit den Messungen unten.
+
 ## Gerechnet
 
 [`rechnung/auslegung.txt`](rechnung/auslegung.txt) mit allen Toleranzen, [`rechnung/schalten.txt`](rechnung/schalten.txt) für das Schalten. Das Wichtigste:
@@ -56,7 +70,7 @@ Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/
 1. **Ladegerät:** Spannung ohne Akku, Belegung des XLR-Steckers.
 2. **Akku:** Belegung der Ladebuchse.
 3. **`D6` (LM385B):** Blick auf die flache Seite, Beine nach unten: frei, Kathode, Anode. Falsch herum zeigt sie 0,6 statt 1,235 V.
-4. **Leuchtdiode:** Die Reihenfolge der Beine ist je nach Hersteller verschieden.
+4. **Leuchtdiode an `J2`:** Die Reihenfolge der Beine ist je nach Hersteller verschieden.
 
 ## Quellen
 

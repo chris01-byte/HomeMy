@@ -37,7 +37,7 @@ Stationsplatine;J1;1;Messmodul INA228 (3V3, GND, SCL, SDA, VBUS);JST XH, 5-polig
 Stationsplatine;R21;1;180 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Stationsplatine;D5;1;1.5KE33A;Schutzdiode, sperrt bis 28 V;0.60;0.60;
 Stationsplatine;D6;1;P6KE51A;Schutzdiode, sperrt bis 43,6 V;0.30;0.30;
-Stationsplatine;D7;1;LED rot/grün/blau;5 mm, gemeinsame Kathode, matt;0.40;0.40;
+Stationsplatine;J2;1;Leuchtdiode (rot, Minus, grün, blau);JST XH, 4-polig, mit Gegenstück;0.30;0.30;
 Stationsplatine;R28;1;1 k;Metalloxid 1 W, 5 %;0.20;0.20;nur bei Bedarf
 Stationsplatine;R23;1;330;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Stationsplatine;R24 R25;2;220;Metallfilm 0,6 W, 1 %;0.10;0.20;
@@ -86,6 +86,7 @@ außerhalb;;1;Getrennter Wandler;Victron Orion-Tr 24/48-2,5;69.00;69.00;vor dem 
 außerhalb;;1;Messmodul;Adafruit 5832 (INA228);18.00;18.00;zu X4 und J1 der Stationsplatine
 außerhalb;;8;Federkontakt;PTR 1060/G, 24 A, 5,5 mm Federweg;8.00;64.00;zwei je Streifen
 außerhalb;;4;Kontaktstreifen;Messing vernickelt, 110 x 18 x 2 mm;3.00;12.00;geschätzt
+außerhalb;;1;Leuchtdiode rot/grün/blau;5 mm, gemeinsame Kathode, matt, mit Kabel an J2;0.50;0.50;im Deckel der Station
 außerhalb;;2;Fühler;Vishay NTCLE100E3472JB0, 4,7 kOhm;0.50;1.00;außen auf den Akku geklebt
 außerhalb;;1;XLR-Einbaubuchse und -Stecker, 3-polig;Neutrik;12.00;12.00;"für Ladegerät und Akku; Belegung vorher messen"
 außerhalb;;1;XLR-Einbaubuchse, 4-polig;Neutrik;6.00;6.00;für das Netzteil

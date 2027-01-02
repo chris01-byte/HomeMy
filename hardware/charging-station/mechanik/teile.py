@@ -88,6 +88,8 @@ def rueckwand():
                 t = t.cut(quader(HINTEN - 5, HINTEN, s * y - 2, s * y + 2, z, z + 8))
         for z in (30, 190):                                         # an die Wand
             t = t.cut(stab(HINTEN - 5, HINTEN, s * 100, z, 5))
+        for z in (19, 111):                                         # Platine 150 x 100 auf Abstandsbolzen M3 x 5
+            t = t.cut(stab(HINTEN - 5, HINTEN, s * 71, z, 3.4))
     return t
 
 
@@ -186,7 +188,7 @@ def bauen():
     # Gekaufte Teile als Klötze: Netzteil Mean Well OWA-200E (195 x 68 x 39,5), Platz für das Ladegerät, Platine
     a['netzteil_24V'] = (quader(HINTEN, HINTEN + 39.5, -185, -117, 6, 201), dunkel)
     a['platz_ladegeraet'] = (quader(HINTEN, HINTEN + 75, 112, 186, 14, 204), dunkel)
-    a['platine'] = (quader(HINTEN + 5, HINTEN + 6.6, -62, 62, 20, 110), (0.1, 0.45, 0.25))
+    a['platine'] = (quader(HINTEN + 5, HINTEN + 6.6, -75, 75, 15, 115), (0.1, 0.45, 0.25))
     r = {'feld_links': (feld(), dunkel), 'feld_rechts': (spiegel(feld()), dunkel), 'haube_links': (haube(), grau), 'haube_rechts': (spiegel(haube()), grau)}
     for s, n in ((1, 'links'), (-1, 'rechts')):
         for dz, h in ((0, 'unten'), (OBEN_Z - UNTEN_Z, 'oben')):
@@ -231,6 +233,8 @@ def pruefen(a, r):
     for n in ('schlitten_r_s', 'schlitten_b_m'):                    # ganz eingedrückt
         t = koerper[n].translate((-HUB, 0, 0))
         fehler += [f'{n} stößt eingedrückt an {m}' for m in ('fuehrung_links', 'fuehrung_rechts', 'gehaeuse_links', 'gehaeuse_rechts', 'platine') if volumen(t, koerper[m]) > 0.5]
+    hoch = quader(HINTEN + 6.6, HINTEN + 6.6 + 28, -75, 75, 15, 115)        # Bauteile auf der Platine, höchstens 28 mm hoch
+    fehler += [f'Bauteile der Platine stoßen an {n}' for n, k in koerper.items() if n != 'platine' and nah(hoch.val().BoundingBox(), kaesten[n]) and volumen(hoch, k) > 0.5]
     # Der Roboter: Vorderseite eben bis |y| = 150, dann Rundung 100 mm. So weit es geht herangefahren, müssen alle acht Kontakte gedrückt sein
     bogen = [(100 - 100 * math.cos(math.radians(g)), 150 + 100 * math.sin(math.radians(g))) for g in range(0, 91, 10)]
     roboter = prisma([(x, -y) for x, y in reversed(bogen)] + bogen, 42, 240)
