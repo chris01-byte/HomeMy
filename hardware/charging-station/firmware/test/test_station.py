@@ -772,12 +772,12 @@ class DritteRunde(unittest.TestCase):
         self.assertEqual([z for t, z, _ in w.verlauf if t > 12], [])
 
     def test_sperrt_die_hardware_dazwischen_beginnt_sie_neu(self):
-        """main.py hat die Schalter dann schon selbst ausgeschaltet. Das Relais folgt ohne Strom."""
+        """main.py hat dann schon alles selbst ausgeschaltet. Auch das Relais bleibt nicht angesteuert, sonst schlösse es wieder auf Spannung."""
         w = Welt().andocken()
         w.lauf(5)
         w.lauf(0.1)
         aus = w.ablauf.schritt(w.ms(0.01), w.messpunkt(), 24.0, 42.0, 2.0, 38.0, None, True, True, None, True)
-        self.assertEqual((aus, w.zustand), ((True, False, False, True), LEER))
+        self.assertEqual((aus, w.zustand), ((True, False, False, False), LEER))
         w.aus = aus
         self.assertLess(w.lauf(3, bis=lambda: w.zustand == LADEN), 1.5)
         self.assertEqual(w.stoesse, 0)

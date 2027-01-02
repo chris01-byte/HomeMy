@@ -22,7 +22,7 @@ Die Zahlen stehen alle in der Klasse `Werte` in [`station/ablauf.py`](station/ab
 
 Der Wachhund des Pico startet es nach 2 s neu, dabei sind beide Schalter aus. Zieht jemand HomeMY vorher weg, trennt die Hardware allein (`Q5`, gerechnet nach rund 30 ms).
 
-**Setzt die Erkennung länger als 3 ms aus**, schaltet `sperrt()` in `main.py` beide Schalter sofort aus, auch mitten in einer anderen Arbeit des Programms. Sonst öffnete die Hardware das Relais und schlösse es gleich wieder, mit 24 V dahinter. In den Flash schreibt das Programm nur, wenn alles aus ist, denn dabei ist es bis zu 0,5 s blind.
+**Setzt die Erkennung länger als 3 ms aus**, schaltet `sperrt()` in `main.py` alles sofort aus, auch mitten in einer anderen Arbeit des Programms. Sonst öffnete die Hardware das Relais und schlösse es gleich wieder, mit 24 V dahinter. In den Flash schreibt das Programm nur, wenn alles aus ist, denn dabei ist es bis zu 0,5 s blind.
 
 Hängt der Ladebaustein, sind STOP und HOLD nach höchstens 2 s weg, und die Station lädt allein weiter.
 

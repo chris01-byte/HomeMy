@@ -100,6 +100,8 @@ Prüfer E hat danach die Änderungen der dritten Fassung nachgeprüft, wieder mi
 | 4 | Nach „Netz + bleibt aus“ stand der Zähler weiter auf 3 | er beginnt mit der Pause neu |
 | 5 | `J4` hat denselben Stecker wie `J2` und `J3`. Mit `J3` vertauscht fehlt die Abschaltung bei 45 °C | nicht geändert: Der Prüfplan verlangt beschriftete Kabel und prüft genau diese Abschaltung; außerdem meldet HomeMY dann den fehlenden zweiten Fühler |
 
+Danach sah er sich die geänderten Zeilen noch einmal an: **„erst ändern (zwei kleine Stellen), dann einsetzen“**. Nach einem Aussetzer von 8 bis 12 ms hätte das Relais am Rand der Toleranzen noch auf 21 V schließen können (43 A); jetzt öffnet die Unterbrechung auch das Relais. Und zitterte die Erkennung mit 30 kHz, kam das Programm nicht mehr dran; jetzt setzt die Unterbrechung nach 20 Malen bis zum nächsten Durchlauf aus. Beides ist im Nachbau geprüft, mit Aussetzern von 8 und 10 ms und 2,6 s Zittern.
+
 ## Was am Bildschirm niemand prüfen kann
 
 Kondensator und Anlauf des Wandlers 24/48, das mitgelieferte Ladegerät, das BMS des Akkus (Absicherung und Temperaturgrenze am Ladeanschluss), Spannung nasser Kontakte, Alterung, Erwärmung im Gehäuse. Dafür ist der [Prüfplan](../PRUEFPLAN.md) da. **Ein Mensch mit Erfahrung im Platinenbau hat die Platinen noch nicht gesehen, das bleibt vor dem Bestellen nötig.**

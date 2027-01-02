@@ -16,8 +16,9 @@ ERKENNUNG, NETZ_V, LADER_V = (machine.ADC(p) for p in (26, 27, 28))
 TEILER_NETZ, TEILER_LADER = 11.0, 19.0                              # R19/R20 und R21/R22
 FREI, HINTER_Q1_LEER = machine.Pin(11, machine.Pin.IN), machine.Pin(10, machine.Pin.IN)         # R36 und Q7
 SPEISUNG = machine.Pin(15, machine.Pin.OUT, value=1)
-STARK, AUSGESETZT = 0, 1
-lage = [True, False]                                                # will das Programm stark speisen; hat die Hardware länger gesperrt
+STARK, AUSGESETZT, MAL = 0, 1, 2
+lage = [True, False, 0]                                             # will das Programm stark speisen; hat die Hardware länger gesperrt; wie oft fiel FREI in diesem Durchlauf
+OFT = 20                                                            # so oft nur, wenn der Messpunkt genau an der Schwelle zittert
 
 
 def summe(eingang):
@@ -43,10 +44,14 @@ def speise(stark):
 
 
 def sperrt(_):
-    """Die Hardware gibt nicht mehr frei. Bleibt es 3 ms dabei, sind beide Schalter aus, auch wenn das Programm gerade anderes tut.
+    """Die Hardware gibt nicht mehr frei. Bleibt es 3 ms dabei, ist alles aus, auch wenn das Programm gerade anderes tut.
 
     Nach frühestens 5 ms öffnet sie selbst Schalter und Relais. Käme HomeMY dann wieder, schlösse sie alles zugleich, und das Relais träfe auf
-    24 V. Läuft als Unterbrechung: nur ganze Zahlen, kein neuer Speicher."""
+    24 V. Deshalb ist hier auch das Relais gleich aus. Läuft als Unterbrechung: nur ganze Zahlen, kein neuer Speicher."""
+    lage[MAL] += 1
+    if lage[MAL] > OFT:                                             # sonst käme das Programm nicht mehr dran; es schaltet sie im nächsten Durchlauf wieder ein
+        FREI.irq(None)
+        return
     if not lage[STARK]:
         return
     beginn = time.ticks_us()
@@ -55,6 +60,7 @@ def sperrt(_):
             return
     netz.value(0)
     akku.value(0)
+    relais.value(0)
     lage[AUSGESETZT] = True
 
 
@@ -100,9 +106,12 @@ def laufen():
     wache, gemeldet, t, vorher, runde, zwei, frueh, war_stark = machine.WDT(timeout=2000), None, 0, time.ticks_ms(), 0, None, None, True
     gemerkt, etwas_an = ablauf.ausfaelle, False                     # was im Flash steht; ob gerade ein Schalter oder das Relais an ist
     speise(True)
-    FREI.irq(sperrt, machine.Pin.IRQ_FALLING, hard=True)
+    lage[MAL] = OFT + 1                                             # schaltet die Unterbrechung im ersten Durchlauf ein
     while True:
         jetzt = time.ticks_ms()
+        oft, lage[MAL] = lage[MAL] > OFT, 0
+        if oft:
+            FREI.irq(sperrt, machine.Pin.IRQ_FALLING, hard=True)
         t += time.ticks_diff(jetzt, vorher)                         # ganze ms; läuft auch nach 12 Tagen weiter, wenn ticks_ms von vorn beginnt
         vorher, runde = jetzt, (runde + 1) % 10
         ausgesetzt, lage[AUSGESETZT] = lage[AUSGESETZT], False
@@ -115,8 +124,8 @@ def laufen():
         if anzahl != gemerkt and not etwas_an:
             vorher, gemerkt = merken(anzahl, wache), anzahl
         zustand = machine.disable_irq()
-        relais.value(relais_an)
-        netz.value(netz_an and not lage[AUSGESETZT])                # vielleicht hat sperrt() gerade eben abgeschaltet
+        relais.value(relais_an and not lage[AUSGESETZT])            # vielleicht hat sperrt() gerade eben abgeschaltet
+        netz.value(netz_an and not lage[AUSGESETZT])
         akku.value(akku_an and not lage[AUSGESETZT])
         machine.enable_irq(zustand)
         etwas_an = relais_an or netz_an or akku_an

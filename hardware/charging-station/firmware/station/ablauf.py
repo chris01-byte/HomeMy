@@ -137,6 +137,8 @@ class Ablauf:
         if (aussetzer or (fremd or not da) and not (self.zustand == PRUEFEN and self.teil <= 7)) and self.zustand != LEER and not (self.zustand == FEHLER and self.grund.startswith('Station defekt')):
             self._geh(LEER, t)
             self.da_seit, self.temperatur, self.minus = None, None, 0.0
+            if aussetzer or not da:                                 # die Hardware öffnet das Relais ohnehin. Bliebe es angesteuert, schlösse es, sobald R wieder da ist
+                self.relais_bis = t
         if self.aus[1] and s > w.netz_hoch_v:                       # Metall verbindet Akku + und Netz +
             self._geh(FEHLER, t, 'Netz + zu hoch')
         elif self.aus[3] and self._dauert('minus_seit', self.minus > w.minus_hoch, t, 1.0):
