@@ -767,7 +767,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                             p = dicht(regel.result((kx, ky, kg), punkte, mehr))
                     ging, rueck = zurueck.going, zurueck.ask(t, regel.where((kx, ky, kg), raeder.spinning), raeder.spinning, too_late=regel.too_late,
                                                                     **{k: v for k, v in dict(wedged=getattr(regel, "wedged", None), clear=getattr(regel, "clear", None), turns=getattr(regel, "turns", None), on_map=rahmen, free=getattr(regel, "free_on", None), run_up=getattr(regel, "run_up", None),
-                                                                                              turns_round=regel.turns_round_in if weiter else None).items() if v is not None})
+                                                                                              turns_round=regel.turns_round_in if weiter else None,
+                                                                                              looks=regel.looks_beside() if hasattr(regel, "looks_beside") else None).items() if v is not None})
                     if rueck is not None and len(rueck) > 1:                # wie im Knoten (back_path): geradeaus weiter, sonst zielt der Regler auf das nahe Ende
                         a, b, c = rueck[-1]
                         rueck = np.vstack([rueck, (a - 0.15 * math.cos(c), b - 0.15 * math.sin(c), c)])

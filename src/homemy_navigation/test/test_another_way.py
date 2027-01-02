@@ -50,13 +50,14 @@ def test_no_way_leads_where_the_map_knows_nothing():
     assert length_of_the_way(floor._replace(free=np.pad(floor.free[20:-20, 20:-20], 20, constant_values=True)), HERE, GOAL, [GAP]) < 12.0
 
 
-def beside_the_table(width, around=True, below=1.2):
-    """The robot in front of the narrow place above the table, and what the LiDAR sees of it, 1 cm off here and there."""
+def beside_the_table(width, around=True, below=1.2, seen=True):
+    """The robot in front of the narrow place above the table, and what the LiDAR sees of it, 1 cm off here and there. seen: of the table as well."""
 
     top = 4.0 - width
     walls, floor = room(gap=0.60, around=around, below=below)
     fine = lambda a, b: np.array(a) + np.linspace(0, 1, max(2, int(math.dist(a, b) / 0.01)))[:, None] * (np.array(b) - a)              # noqa: E731
     scan = np.vstack([fine((0.02, 4.0), (5.0, 4.0)), fine((2.2, 1.2), (2.2, top)), fine((2.2, top), (3.0, top)), fine((0.0, 0.0), (0.0, 4.0))])
+    scan = scan if seen else scan[(scan[:, 1] > 3.9) | (scan[:, 0] < 0.1)]
     doors = DoorPath(walls, CELL / 2)
     doors.floor = floor
     doors.set_path(resample([HERE, (1.6, (4.0 + top) / 2), (3.6, (4.0 + top) / 2), GOAL], 0.05))
@@ -78,6 +79,27 @@ def test_leaves_a_place_alone_that_is_narrower_than_any_door():
 def test_but_not_when_no_other_way_leads_there():
     doors, robot = beside_the_table(0.645, around=False)
     assert not doors.leaves_alone(robot) and doors.passages[0].detour == (math.inf, math.inf) and doors.shut == []
+
+
+@pytest.mark.parametrize("around, moves, leaves", [(True, False, True), (False, False, False), (True, True, False)])
+@pytest.mark.parametrize("why", ["not measured", "blocked"])
+def test_where_it_waits_in_vain_it_takes_another_way_after_ten_answers(why, around, moves, leaves):
+    """Of a coffee table the LiDAR saw one leg at most, or the L2 its top. The robot waited beside it until the order failed, with more than a metre of room
+    on the other side (3 of 597 calculated drives, home 1, 2027-01-02). While it still comes nearer, it may see more in a moment."""
+
+    doors, robot = beside_the_table(0.70, seen=why == "blocked")
+    assert (doors.passages[0].seen is None) == (why == "not measured") and doors.waiting in (why, "")
+    doors.floor, doors.waiting = room(around=around)[1], why
+    doors.limits = replace(doors.limits, roundabout=2.0)                    # the way round is longer than it would choose
+    told = [doors.leaves_alone((robot[0] + 0.02 * moves * k, *robot[1:])) for k in range(12)]
+    assert told == [False] * 10 + [leaves, False] and len(doors.shut) == leaves
+
+
+def test_it_goes_on_waiting_there_if_no_other_way_led_there_after_all():
+    doors, robot = beside_the_table(0.645, seen=False)
+    assert any(doors.leaves_alone(robot) for _ in range(11))
+    doors.opens_again()
+    assert doors.shut == [] and not any(doors.leaves_alone(robot) for _ in range(30))
 
 
 def test_through_a_place_as_wide_as_a_door_it_drives_if_the_way_round_is_long_until_it_was_stuck_twice():

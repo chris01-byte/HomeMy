@@ -425,6 +425,9 @@ class Geduld:
             self.seit, self.lage = time.monotonic(), None
 
 
+ZU_DICHT = 0.05         # m: Erst ab da sieht der L2 etwas neben sich wieder sicher (homemy_l2/latch.py). Hat ihn jemand näher herangerollt, verlangt er einen Menschen
+
+
 class Nothalt:
     """In jedem Auftrag drückt jemand mitten in der ersten engen Tür den Not-Halt, 8 s lang, am Schalter 20 s: Nach zehn vergisst tf2, was
     vorher war, und HomeMY muss trotzdem nachsehen können, ob ihn jemand verschoben hat. Danach darf sich nichts bewegen, bis ein neuer Auftrag kommt (Entscheidung des Projektinhabers, docs/decisions/2026-12-24-after-an-emergency-stop.md).
@@ -432,6 +435,7 @@ class Nothalt:
     knopf:    Die Software erfährt davon, wie später von der PMU.
     schalter: Nur die Motoren verlieren den Strom, wie am Prototyp. Kein Programm erfährt davon.
     schieben: Wie schalter, und jemand rollt den Roboter zurück, so weit es geht, und dreht ihn ein wenig. Die Räder melden davon nichts.
+              Steht er danach zu dicht an etwas, hilft die Person ihm so heraus, wie er es sagt (befreit).
     ziel:     Wie schieben, aber erst am Ziel des Auftrags und nur ein Stück. Der nächste Auftrag beginnt von dort.
     abbruch:  Kein Not-Halt: Jemand tippt in der App auf „Abbrechen“. Der nächste Auftrag beginnt mitten in der Tür, bei abbruch@20
               20 cm weiter drin.
@@ -450,7 +454,7 @@ class Nothalt:
     ARTEN["motor"] = ("homemy_sim_base", "left_motor_fault", "alarm", "motor_fault", "Der linke Fahrmotor schaltet sich ab, mitten in der")
 
     def __init__(self, f, arten):
-        self.f, self.arten, self.auftrag, self.art, self.seit, self.stand, self.abgebrochen = f, arten, 0, None, None, None, 0
+        self.f, self.arten, self.auftrag, self.art, self.seit, self.stand, self.abgebrochen, self.dicht, self.laengs = f, arten, 0, None, None, None, 0, None, 0.0
         self.dienste = {art[0]: f.node.create_client(SetParameters, f"/{art[0]}/set_parameters") for art in self.ARTEN.values()}
         f.bis(lambda: all(d.service_is_ready() for d in self.dienste.values()), 20, "Schalter für den Not-Halt")
 
@@ -501,7 +505,7 @@ class Nothalt:
         self.f.rek.ereignis(f"HomeMY weiß wieder, wo er steht, auf {weit:.0f} cm genau.")
 
     def schieben(self, schuebe):
-        getan, self.geschoben_um = {}, self.f.rek.jetzt()
+        getan, self.geschoben_um, self.laengs = {}, self.f.rek.jetzt(), self.f.rek.zustand["yaw"]
         for name, werte in schuebe.items():
             for wert in werte:
                 ruf = self.setzen(name, wert)
@@ -514,6 +518,20 @@ class Nothalt:
         gedreht = f"dreht ihn um {abs(getan['push_deg']):.0f}°" if getan["push_deg"] else "hat keinen Platz, ihn zu drehen"
         self.f.rek.ereignis(f"Jemand rollt HomeMY von Hand {-100 * getan['push_m']:.0f} cm zurück und {gedreht}. Die Räder merken davon nichts.",
                             quelle="Prüfung")
+        self.f.warte(0.5)
+        self.dicht = frei if (frei := self.f.rek.zustand["clearance"]) < ZU_DICHT else None
+
+    def befreit(self, meldung):
+        """Beim Rollen kam er so dicht an etwas heran, dass der L2 es nicht mehr sieht, zum Beispiel an eine Türklinke. Dann verlangt der zu Recht einen
+        Menschen, und HomeMY sagt ihm, was zu tun ist. Das tut die Person hier: Sie fährt ihn von Hand 30 cm gerade weiter und gibt den Auftrag noch
+        einmal. Nur dann, und nur einmal je Schieben. Vorher hing es vom Zufall ab, ob diese Fahrt gelingen konnte (main 8df00a8c und 24efbc2b, 17 und 16 mm)."""
+        dicht, self.dicht = self.dicht, None
+        if dicht is None or "„Von Hand fahren“" not in meldung:
+            return False
+        (x, y, _), w = self.f.lage(), self.laengs            # in die Richtung, in der er vorher stand, also längs der Tür
+        self.f.rek.ereignis(f"Er steht {1000 * dicht:.0f} mm neben etwas und sagt: „{meldung}“ Die Person tut das.", quelle="Prüfung")
+        von_hand(self.f, None, None, 60.0, weg=dict(waypoints=[[x, y], [x + 0.30 * math.cos(w), y + 0.30 * math.sin(w)]], person=dict(line=True)))
+        return True
 
     def loesen(self):
         """Der Auftrag ist zu Ende, oder er wartet. True: Es war dieser Not-Halt, und seither hat sich nichts bewegt."""
@@ -708,6 +726,8 @@ def zu_ende(f, frist, wohin, dort, dabei=lambda: None):
         return None
     if ergebnis != "succeeded":
         auftrag = f.status["mission"]
+        if ergebnis == "failed" and f.nothalt is not None and f.nothalt.befreit(auftrag.get("message") or ""):
+            return False
         raise Gescheitert(f"Auftrag {wohin} endete mit „{ergebnis}“ ({auftrag['mission'].get('result')}): {auftrag.get('message', '')}")
     return True
 
@@ -893,17 +913,17 @@ def mit_app(f, args, name, frist):
     von_hand(f, args, name, frist, app=True)
 
 
-def von_hand(f, args, name, frist, app=False):
-    """Jemand fährt HomeMY mit dem Controller oder mit dem Steuerkreuz der App in diesen Raum. Die Karte bleibt, und danach nimmt er
-    sofort den nächsten Auftrag an."""
-    rek, raum = f.rek, f.welt["rooms"][name]
+def von_hand(f, args, name, frist, app=False, weg=None):
+    """Jemand fährt HomeMY mit dem Controller oder mit dem Steuerkreuz der App in diesen Raum, oder nur dieses Stück weg. Die Karte bleibt, und danach
+    nimmt er sofort den nächsten Auftrag an."""
+    rek, wohin = f.rek, "ein Stück weiter" if weg else f"in Raum {f.welt['rooms'][name]['titel']}"
     karte = f.status["ortung"]["map"]["fingerprint"]
     womit = "dem Steuerkreuz in der App" if app else "dem Controller"
-    rek.ereignis(f"Jemand schaltet „Von Hand fahren“ ein und fährt HomeMY mit {womit} in Raum {raum['titel']}.")
+    rek.ereignis(f"Jemand schaltet „Von Hand fahren“ ein und fährt HomeMY mit {womit} {wohin}.")
     set_parameter(f.stack, "homemy_sim_controller", "with_app", app)
     f.befehl("modus", command="drive")
     beginn, weg0 = time.monotonic(), rek.zustand["travel"]
-    weg = weg_von_hand(f.welt, (rek.zustand["x"], rek.zustand["y"]), ziel(raum)[:2])
+    weg = weg or weg_von_hand(f.welt, (rek.zustand["x"], rek.zustand["y"]), ziel(f.welt["rooms"][name])[:2])
     f.bediener = None
     set_parameter(f.stack, "homemy_sim_controller", "route", json.dumps(weg))
     set_parameter(f.stack, "homemy_sim_controller", "driving", True)
@@ -920,7 +940,7 @@ def von_hand(f, args, name, frist, app=False):
         if (stand := f.status["ortung"])["mode"] != "navigation" or stand["map"]["fingerprint"] != karte:
             raise Gescheitert(f"beim Fahren von Hand ist die Karte weg: {stand['mode']}")
         if time.monotonic() - beginn > frist:
-            raise Gescheitert(f"nach {frist:.0f} s nicht von Hand in {raum['titel']}, Freigabe: {', '.join(f.status['tor']['reasons']) or 'offen'}")
+            raise Gescheitert(f"nach {frist:.0f} s nicht von Hand {wohin}, Freigabe: {', '.join(f.status['tor']['reasons']) or 'offen'}")
     set_parameter(f.stack, "homemy_sim_controller", "driving", False)
     f.warte(1.0)
     if funk:
