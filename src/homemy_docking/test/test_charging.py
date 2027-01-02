@@ -48,7 +48,7 @@ def test_without_a_percentage_the_voltage_at_rest_counts():
     assert not charging.hold
 
 
-@pytest.mark.parametrize("celsius, word", [(-1.0, "cold"), (46.0, "warm")])
+@pytest.mark.parametrize("celsius, word", [(-1.0, "zu kalt"), (46.0, "zu warm")])
 def test_holds_outside_zero_to_45_degrees(celsius, word):
     charging = Charging()
     charging.step(0.0, Battery(40.0, True, 70.0, 20.0))
@@ -73,7 +73,7 @@ def test_nothing_flows():
     time, pulses = run(charging, 15, Battery(38.0, False, 60.0))
     assert charging.problem is None and not pulses
     time, pulses = run(charging, 595, Battery(38.0, False, 60.0), time)
-    assert "nothing flows" in charging.problem and pulses == 2 and not charging.hold
+    assert "kein Strom" in charging.problem and pulses == 2 and not charging.hold
     run(charging, 2, Battery(38.2, True, 60.0), time)
     assert charging.problem is None
 

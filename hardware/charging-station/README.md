@@ -27,7 +27,7 @@
 | [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | fertig, von der PMU-Sitzung geprüft, KiCad ohne Fehler |
 | [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | fertig, 26 Tests mit nachgebildeter Station |
 | [Mechanik](mechanik/README.md) | Gehäuse, federnde Kontakte, Kontaktfeld am Roboter | gezeichnet, Dateien zum Drucken liegen bei |
-| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, 50 Tests mit nachgebildetem Roboter |
+| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, 53 Tests mit nachgebildetem Roboter; lief einmal mit der übrigen Robotersoftware (ohne L2) in der Simulation |
 | [Prüfplan](PRUEFPLAN.md) | vom Multimeter bis zur ersten Anfahrt | acht Stufen, keine begonnen |
 
 **Noch nicht getan:** die Fahrten in der großen Simulation, der Auftrag „zur Station“ und die Knöpfe in der App (Fahr-Sitzung), die Ausnahme im Filter des L2 (L2-Sitzung, mit einem Ja des Eigentümers dort). Bis dahin hält HomeMY 5 cm vor den Kontakten an.

@@ -17,9 +17,9 @@ Bringt HomeMY auf dem letzten Meter in die Ladestation und wieder heraus, und en
 
 1. Es sucht die Kerbe dort, wo der Auftrag oder die Karte sie nennt, sonst geradeaus. Erst wenn fünf Messungen auf 2 cm und 2° übereinstimmen, bewegt es sich.
 2. Es fährt vor die Mitte, dreht sich zur Station und kommt mit 0,10, dann 0,05 und zuletzt 0,02 m/s gerade heran. Wo die Station steht, misst es dabei weiter.
-3. An den Kontakten wartet es auf die Versorgung durch die Station und drückt die Federn dann ganz an.
+3. An den Kontakten wartet es auf die Versorgung durch die Station.
 
-Der LiDAR misst laut Datenblatt bis zu 15 mm falsch, und zwar gleich bleibend. Beim ersten Andocken tastet sich HomeMY deshalb in Schritten von 4 mm an die Kontakte, danach kennt er die Abweichung und fährt in einem Zug an. Die Lage auf der Karte und diese Abweichung stehen in `~/.local/state/homemy/charging_station.json`. Die Datei gehört zur Wohnung und nicht ins Repository.
+Der LiDAR misst laut Datenblatt bis zu 15 mm falsch, und zwar gleich bleibend. Beim ersten Andocken tastet sich HomeMY deshalb in Schritten von 4 mm an die Kontakte. Antwortet die Station, schaltet sie noch einmal kurz ab, er drückt die Federn ganz an, und erst dann wird geladen. Danach kennt er die Abweichung und fährt in einem Zug an. Die Lage auf der Karte und diese Abweichung stehen in `~/.local/state/homemy/charging_station.json`. Die Datei gehört zur Wohnung und nicht ins Repository.
 
 ## Starten
 

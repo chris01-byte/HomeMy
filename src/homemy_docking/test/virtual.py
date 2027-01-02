@@ -53,6 +53,7 @@ class Virtual:
         self.uneven, self.slow = rng.normal(0, 0.005), 1 + rng.normal(0, 0.01)
         self.time, self.speed, self.waiting, self.target = 100.0, [0.0, 0.0], deque(), (0.0, 0.0)
         self.contact, self.supplied, self.stop, self.blocked, self.held = None, False, False, False, ""
+        self.with_pmu, self.charges_since, self.locked, self.off_since = True, None, False, None
         self.hardest = 0.0                                          # m, how far the springs were pressed
 
     def nose(self):
@@ -68,7 +69,7 @@ class Virtual:
             self.target = self.waiting.popleft()[1]
         for i, most in enumerate((0.3 * dt, 1.5 * dt)):
             self.speed[i] += max(-most, min(most, self.target[i] - self.speed[i]))
-        v, w = (0.0, 0.0) if self.blocked else self.speed
+        v, w = (0.0, 0.0) if self.blocked or self.locked else self.speed
         before = self.true
         ahead_of_axle = then(before, (0.0906, 0.0, 0.0))
         moved = then(ahead_of_axle, (v * dt, 0.0, w * dt + v * dt * self.uneven / 0.4))
@@ -82,10 +83,25 @@ class Virtual:
         x = self.nose()[0]
         self.hardest = max(self.hardest, 0.016 - x)
         self.contact = (self.contact or self.time) if self.on_the_contacts() else None
-        self.supplied = bool(self.works and not self.stop and self.contact and self.time - self.contact > 1.5)
+        was = self.supplied
+        self.contact = None if self.stop else self.contact          # STOP hides the robot from the station: afterwards it checks everything anew
+        self.supplied = bool(self.works and self.contact and self.time - self.contact > 1.2)
+        self._pmu(was)
+
+    def _pmu(self, was):
+        """Half a second after the charge current begins it locks the wheels, and it frees them some time after the station has switched off."""
+        if not self.with_pmu:
+            return
+        if self.supplied:
+            self.charges_since = self.charges_since if was else self.time + 0.35
+            self.off_since = None
+            self.locked |= self.time - self.charges_since > 0.5
+        else:
+            self.off_since = self.off_since or self.time
+            self.locked &= self.time - self.off_since < 1.0         # 5 s on the real one
 
     def now(self, **more):
-        return Now(**{"time": self.time, "base": self.odom, "supplied": self.supplied, "held": self.held, **more})
+        return Now(**{"time": self.time, "base": self.odom, "supplied": self.supplied, "held": self.held or ("pmu_not_enabled" if self.locked else ""), **more})
 
     def scan(self, **more):
         return points_of(*scan(self.things, self.true, self.rng, nearer=self.nearer, **more))

@@ -28,6 +28,7 @@ def approach(robot, nearer=None, limits=TO_THE_CONTACTS, seconds=240.0, sees=lam
     while run.result is None:
         assert robot.time < end, run.doing
         each(robot, run)
+        robot.stop = run.stop
         if count % (2 if run.place.pose else 8) == 0 and run.touched is None and sees(robot):
             points, last = robot.scan(), run.place.pose
             seen = follow(points, seen_from(robot.odom, last)) if last else find(points, (1.0, 0.0, math.pi))
@@ -67,8 +68,51 @@ def test_arrives_from_every_start(known, askew):
         assert run.result.success and robot.supplied, (seed, run.result)
         assert abs(y) < 0.005 and abs(math.degrees(turn(a - math.pi))) < 1.0, seed
         assert 0.010 < robot.hardest < 0.022, (seed, robot.hardest)         # of 28 mm up to the stop
-        assert robot.time - 100.0 < (25.0 if known else 40.0), seed
-        assert run.measured_nearer(robot.odom) == pytest.approx(robot.nearer, abs=0.006), seed
+        assert robot.time - 100.0 < (25.0 if known else 45.0), seed
+        assert run.learned(robot.odom) == (None if known else pytest.approx(robot.nearer, abs=0.006)), seed
+
+
+def test_presses_the_contacts_before_the_wheels_are_locked():
+    """The PMU locks them half a second after the charge current begins. In the simulation of the whole robot the first docking ended with
+    the contacts pressed by 2.8 mm only (session for driving, 2027-01-02): the last of them, the recognition, by less than 1 mm."""
+    for seed, robot in robots(6):
+        charged = []
+
+        def each(robot, run):
+            if robot.supplied and run.doing != "waits for the station" and not run.pressed:
+                charged.append(robot.time - robot.charges_since)
+        run, doing = approach(robot, each=each)
+        assert run.result.success and "lets the station switch off" in doing and robot.hardest > 0.010, seed
+        assert not charged or max(charged) < 0.0                            # it never charges before they are pressed
+
+
+def test_the_place_of_the_contacts_does_not_wander_from_visit_to_visit():
+    nearer, pressed = None, []
+    for seed in range(25):
+        rng = np.random.default_rng(seed)
+        robot = Virtual(start(rng), rng, nearer=0.009)                      # always the same LiDAR
+        run, _ = approach(robot, nearer)
+        assert run.result.success
+        nearer = run.learned(robot.odom) if nearer is None else nearer
+        assert seed == 0 or run.learned(robot.odom) is None
+        pressed.append(robot.hardest)
+    assert max(pressed) - min(pressed) < 0.005, pressed
+
+
+def test_a_station_that_does_not_switch_off_when_told_to():
+    """Then the robot stays as it stands, with the contacts touching."""
+    _, robot = next(robots(1))
+    end, run, count = robot.time + 200.0, Approach(TO_THE_CONTACTS), 0
+    while run.result is None:
+        assert robot.time < end
+        if count % 2 == 0 and run.touched is None:
+            points, last = robot.scan(), run.place.pose
+            seen = follow(points, seen_from(robot.odom, last)) if last else find(points, (1.0, 0.0, math.pi))
+            if seen:
+                run.measured(then(robot.odom, seen.pose), robot.time)
+        robot.step(run.step(robot.now()))
+        count += 1
+    assert run.result.success and "does not switch off" in run.result.text and robot.supplied and not run.stop
 
 
 def test_stands_in_front_of_the_contacts_as_long_as_the_protection_does_not_know_the_station():

@@ -93,7 +93,7 @@ Without a computer neither is active, so a robot that is switched off is charged
 - **Again:** below 85 %, or below 40.0 V at rest if there is no percentage: HOLD ends, and a short STOP makes the station begin anew.
 - **Locked at the station:** enabled drives hide the station from the PMU, because they take current from the battery themselves. After docking `homemy_docking` therefore asks the PMU for a planned stop (`/pmu/motion_stop_planned`) if motion is still enabled. From then on the PMU keeps it locked as long as the station supplies the robot (STATION_SUPPLY, [`pmu-battery.md`](pmu-battery.md)).
 - **Leaving:** STOP together with HOLD (the empty converter would keep the relay on the robot closed for up to 3 s), wait until the charge module reports that S+ is gone and the PMU gives free (about 8 s), then straight back. The contacts part without current. `/dock_leave` asks for MOTION_ENABLE itself, for it runs only within an order, and not if the emergency stop was pressed since it began.
-- **The first time it feels its way:** the small LiDAR measures up to 15 mm wrong, always by the same (data sheet). Until the robot has docked once it comes to the contacts in steps of 4 mm and waits 2 s after each. Then it knows the error and keeps it with the place of the station.
+- **The first time it feels its way:** the small LiDAR measures up to 15 mm wrong, always by the same (data sheet). Until the robot has docked once it comes to the contacts in steps of 4 mm and waits 2 s after each. When the station answers, the contacts only just touch. The robot lets it switch off once more (STOP), presses them 12 mm further, and lets it begin anew: half a second after the charge current begins the PMU locks the wheels (`charge_detect_ms`). Then it knows the error and keeps it with the place of the station. If the station ever does not answer where it should be, it feels its way again the next time.
 - **Too warm or too cold:** HOLD outside 0 to 45 °C of its own second sensor.
 - **Off while charging** (setting of the app): after docking and after the station has begun to charge, the normal controlled shutdown over `/pmu/shutdown`. Only if there is really something to charge, below 85 %. Otherwise it would be off after every order and had to be switched on with the button (proposal of the session for driving, to be confirmed by the owner).
 
@@ -108,7 +108,7 @@ Offered by `src/homemy_docking`. The rules of [`table-approach.md`](../ros/table
 | `/homemy/charging/station_goal` | `geometry_msgs/PoseStamped` in `map`, latched | where Nav2 shall bring the robot: 1.00 m from the contact plane to its middle, facing the station. Empty frame: no station is known |
 | `/homemy/charging/state_json` | `std_msgs/String`, latched, at least every 2 s | see below |
 | `/homemy/charging/settings_json` | `std_msgs/String`, latched, input | `{"stay_on": true, "home_when_idle": true}`; missing or unreadable: both true. Whoever keeps the settings of the app sends it |
-| `/homemy/charging/remember_station` | `std_srvs/Trigger` | the robot stands in front of the station or in it: keep its place on the map |
+| `/homemy/charging/remember_station` | `std_srvs/Trigger` | the robot stands in front of the station or in it: keep its place on the map. Needs a loaded map and a trusted position (`/homemy/localization/status_json`). `message` is a German sentence for people |
 | `/dock_approach/steers` | `std_msgs/Bool`, 20 Hz with every command, silent otherwise | for the motion gate, as `/table_approach/steers` |
 | `/dock_approach/station` | `geometry_msgs/PoseStamped` in `odom`, 20 Hz while an action runs, 5 Hz while docked | where the station stands (its frame, above), measured by the small LiDAR or kept by the wheels for the last 5 cm. For the exceptions of the motion gate and of the filter of the L2. Older than 0.5 s it says nothing |
 | `/dock_approach/right_ahead` | `std_msgs/Bool`, 20 Hz while it goes back | for the stop latch, as at a table |
@@ -134,7 +134,7 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 
 **Somebody drives the robot by hand** while it is docked: nobody calls `/dock_leave` then, and no protection holds it. As soon as a command by hand arrives (`/homemy/cmd_vel/teleop`, `/homemy/cmd_vel/app_pad`) or the wheels turn by 2 cm without `/dock_leave`, it gives STOP until the robot is 10 cm away, so that the contacts part without current.
 
-`state_json`: `{"docked": true, "supplied": true, "charging": true, "held": false, "percentage": 63.0, "voltage": 38.9, "battery_c": 24.5, "minutes_left": 160, "problem": null}`. `null` where nothing is known. `docked` comes from the charge module, never from the charge current. It stays true when the station loses its mains, until the robot has left.
+`state_json`: `{"docked": true, "supplied": true, "charging": true, "held": false, "percentage": 63.0, "voltage": 38.9, "battery_c": 24.5, "minutes_left": 160, "problem": null}`. `null` where nothing is known. `problem` is a German sentence for people. `docked` comes from the charge module, never from the charge current. It stays true when the station loses its mains, until the robot has left.
 
 Speeds: at most 0.10 m/s, 0.05 m/s and 0.10 rad/s from 0.18 m on, 0.02 m/s for the last 3 cm, back 0.05 m/s.
 

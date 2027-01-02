@@ -109,7 +109,8 @@ class Approach:
         self.known = nearer_m is not None
         self.nearer = nearer_m or 0.0
         self.doing, self.result, self.tried, self.began, self.since = "looks for the station", None, 1, None, None
-        self.aim, self.touched, self.waits = None, None, None
+        self.aim, self.touched, self.waits, self.pressed = None, None, None, False
+        self.stop = False                                           # wanted from the charge module as long as this is true
 
     # What the node tells
     def measured(self, pose, time):
@@ -120,9 +121,12 @@ class Approach:
         own = seen_from(self.place.pose, ahead(base, FRONT))
         return own[0]
 
-    def measured_nearer(self, base):
-        """After docking: by how much the LiDAR has it too near. The contact planes of robot and station lie on each other now."""
-        return -self.distance(base)
+    def learned(self, base):
+        """After docking: by how much the LiDAR has the station too near. None: nothing new.
+
+        Only the first time it has felt where the contacts are. Later it drives by what it knows. Taken over from the place where it then
+        stands, it pressed them 2 mm harder at every visit, until it ran against the stop (calculated, 2027-01-02)."""
+        return None if self.known or base is None or self.place.pose is None else -self.distance(base)
 
     # Steps
     def _to(self, doing, time):
@@ -130,7 +134,7 @@ class Approach:
             self.doing, self.since = doing, time
 
     def _end(self, success, code, text):
-        self.result = Result(success, code, text)
+        self.result, self.stop = Result(success, code, text), False
         return STAND
 
     def _turn_to(self, angle, base):
@@ -143,14 +147,8 @@ class Approach:
             return STAND
         if self.began is None:
             self.began = self.since = now.time
-        if now.supplied and self.touched is None:                   # wherever it thought it was: these are the contacts
-            self.touched = now.time
-            if self.doing not in ("feels for the contacts", "waits for the station", "comes closer") or now.base is None:
-                return self._arrived()                              # it has stood there from the beginning
-            # It may have stopped right where they touch. Further on they are pressed as they should be
-            far = 0.0 if self.known else self.distance(now.base) - self.limits.touch_m + self.limits.step_m / 2
-            self.aim = far if not self.known else -self.nearer
-            self._to("presses the contacts", now.time)
+        if now.supplied and self.doing != "lets the station switch off":
+            return self._at_the_contacts(now)
         if now.base is None:
             return self._wait(now, "waits for its position", "the wheels and the position stay away")
         if self.doing == "looks for the station":
@@ -171,6 +169,22 @@ class Approach:
             self.progress.stuck_for(now, STAND)
         self.waits = None
         return command
+
+    def _at_the_contacts(self, now):
+        """The station supplies it: these are the contacts, wherever it thought it was.
+
+        It may have stopped right where they touch, 14 mm before they are pressed as they should be. Half a second after the charge current
+        begins the PMU locks the wheels (charge_detect_ms). So the station first switches off once more, before it charges at all."""
+        self.touched = self.touched or now.time
+        if self.pressed or now.base is None or self.doing not in ("comes closer", "waits for the station", "feels for the contacts", "presses the contacts"):
+            return self._end(True, 0, "the station supplies the robot")         # the last of them: it has stood there from the beginning
+        left = self.distance(now.base)
+        self.aim = -self.nearer if self.known else left - self.limits.touch_m + self.limits.step_m / 2
+        if left <= self.aim + 0.005:
+            return self._end(True, 0, "the station supplies the robot")
+        self.stop = True
+        self._to("lets the station switch off", now.time)
+        return STAND
 
     def _wait(self, now, doing, why, standing=False):
         self.waits = self.waits or now.time
@@ -242,15 +256,20 @@ class Approach:
                 self.aim = left - limits.step_m
                 self._to("feels for the contacts", now.time)
             return STAND
+        if self.doing == "lets the station switch off":
+            if not now.supplied:
+                self._to("presses the contacts", now.time)
+            elif now.time - self.since > limits.off_s:              # it does not let go: then the robot stays as it stands
+                return self._end(True, 0, "the station supplies the robot, but does not switch off when told to")
+            return STAND
         if self.doing in ("feels for the contacts", "presses the contacts"):
-            if left <= self.aim + 0.003:
+            stuck = self.progress.stuck_for(now, (limits.last_speed, 0.0)) > 0.6    # the springs are at their end, or something is between
+            if left <= self.aim + 0.003 or stuck and self.touched:
                 if self.doing == "presses the contacts":
-                    return self._arrived()
+                    self.pressed, self.stop = True, False           # from now on it may supply and charge
                 self._to("waits for the station", now.time)
                 return STAND
-            if self.progress.stuck_for(now, (limits.last_speed, 0.0)) > 0.6:        # the springs are at their end, or something is between
-                if self.touched:
-                    return self._arrived()
+            if stuck:
                 return self._end(False, NO_SUPPLY, "it gets no further, and the station does not supply it: something is between the contacts")
             return limits.last_speed, 0.0
         return STAND
@@ -260,9 +279,6 @@ class Approach:
         bend = self.limits.bend_m
         w = v * (-2.0 / bend * askew + aside / bend ** 2)
         return max(-most, min(most, w))
-
-    def _arrived(self):
-        return self._end(True, 0, "the station supplies the robot")
 
 
 class Leave:

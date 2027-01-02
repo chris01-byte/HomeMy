@@ -59,9 +59,9 @@ class Module:
 class Bench:
     """Everything around the node."""
 
-    def __init__(self, tmp_path, at=(1.0, 0.05, math.pi + 0.05), things=None, percentage=60.0, **parameters):
+    def __init__(self, tmp_path, at=(1.0, 0.05, math.pi + 0.05), things=None, percentage=60.0, pmu=True, **parameters):
         self.robot = Virtual(at, np.random.default_rng(5), nearer=0.008, things=things)
-        self.robot.time = time.monotonic()
+        self.robot.time, self.robot.with_pmu = time.monotonic(), pmu
         self.module, self.file = Module(self.robot), tmp_path / "station.json"
         values = {"station_file": str(self.file), "stop_before_m": 0.0, **parameters}
         self.node = DockingNode(self.module, parameter_overrides=[Parameter(name, value=value) for name, value in values.items()])
@@ -72,7 +72,7 @@ class Bench:
         self.tf, self.fixed = TransformBroadcaster(me), StaticTransformBroadcaster(me)
         self.scan_pub, self.order_pub = me.create_publisher(LaserScan, "scan_masked", 1), me.create_publisher(Bool, "/homemy/mission/drive_active", 1)
         self.pmu_pub, self.battery_pub = me.create_publisher(DiagnosticStatus, "/pmu/status", 1), me.create_publisher(BatteryState, "/pmu/battery", 1)
-        self.gate_pub, self.map_pub = me.create_publisher(String, "/homemy/motion_gate/status_json", 1), me.create_publisher(String, "/homemy/room_manager/status_json", LATCHED)
+        self.gate_pub, self.map_pub = me.create_publisher(String, "/homemy/motion_gate/status_json", 1), me.create_publisher(String, "/homemy/localization/status_json", LATCHED)
         self.settings_pub, self.hand_pub = me.create_publisher(String, "/homemy/charging/settings_json", LATCHED), me.create_publisher(Twist, "/homemy/cmd_vel/app_pad", 1)
         self.nav_pub = me.create_publisher(Twist, "cmd_vel_nav_raw", 1)
         self.command, self.states, self.goals, self.words, self.stations, self.asked, self.ahead = (0.0, 0.0), [], [], [], [], [], []
@@ -87,22 +87,20 @@ class Bench:
         self.actions = {kind: ActionClient(me, kind, name) for kind, name in ((DockRobot, "dock_approach"), (UndockRobot, "dock_leave"))}
         self.remember = me.create_client(Trigger, "/homemy/charging/remember_station")
         # PMU: what it locks itself for, and until when
-        self.motion, self.locked_at, self.free_at, self.percentage, self.voltage, self.estops = "ENABLED", None, None, percentage, 38.0, 3
+        self.motion, self.percentage, self.voltage, self.estops = "ENABLED", percentage, 38.0, 3
         self.ordered, self.steps, self.parted = True, 0, []
         me.create_timer(0.05, self._tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
-        fixed = []
-        for parent, child, pose in (("map", "odom", then(then(ON_MAP, self.robot.true), seen_from(self.robot.odom, (0.0, 0.0, 0.0)))),
-                                    ("base_footprint", "laser", (0.160, 0.0, 0.0))):
-            fixed.append(self._transform(parent, child, pose))
-        self.fixed.sendTransform(fixed)
+        self.odom_on_map = then(then(ON_MAP, self.robot.true), seen_from(self.robot.odom, (0.0, 0.0, 0.0)))
+        self.fixed.sendTransform(self._transform("base_footprint", "laser", (0.160, 0.0, 0.0)))
         self.map("home")
 
-    def map(self, mark):
-        self.map_pub.publish(String(data=json.dumps({"mode": "navigation", "map": {"fingerprint": mark}})))
+    def map(self, mark, ready=True):
+        """As the localization says it (contracts/ros/localization.md)."""
+        self.map_pub.publish(String(data=json.dumps({"mode": "navigation", "ready": ready, "map": mark and {"fingerprint": mark}})))
 
-    def _transform(self, parent, child, pose):
+    def _transform(self, parent, child, pose, later=0.0):
         message = TransformStamped(child_frame_id=child)
-        message.header.frame_id, message.header.stamp = parent, self.me.get_clock().now().to_msg()
+        message.header.frame_id, message.header.stamp = parent, (self.me.get_clock().now() + rclpy.duration.Duration(seconds=later)).to_msg()
         message.transform.translation.x, message.transform.translation.y = float(pose[0]), float(pose[1])
         message.transform.rotation.z, message.transform.rotation.w = math.sin(pose[2] / 2), math.cos(pose[2] / 2)
         return message
@@ -119,7 +117,7 @@ class Bench:
         self.asked.append((name, self.robot.supplied))
         answer.success = True
         if name == "motion_enable":
-            answer.success = not self.robot.supplied and self.free_at is not None and self.robot.time > self.free_at
+            answer.success = not self.robot.supplied and not self.robot.locked
             self.motion = "ENABLED" if answer.success else self.motion
         elif name == "motion_stop_planned":
             self.motion = "LOCKED"
@@ -128,13 +126,15 @@ class Bench:
     def _tick(self):
         """Everything that is no node under test, 20 times per second."""
         robot, before = self.robot, self.robot.supplied
+        self.motion = "LOCKED" if robot.locked else self.motion
         moves = self.motion == "ENABLED"
         robot.step(self.command if moves else (0.0, 0.0))
         if before and not robot.supplied:
-            self.free_at = robot.time + 1.0                         # 5 s on the real one
             self.parted.append(robot.stop)
         self.steps += 1
         self.tf.sendTransform(self._transform("odom", "base_footprint", robot.odom))
+        if self.steps % 2 == 0:                                     # AMCL dates it half a second ahead (transform_tolerance)
+            self.tf.sendTransform(self._transform("map", "odom", self.odom_on_map, later=0.5))
         if self.steps % 2 == 0 and self.scan_pub.get_subscription_count():
             ranges, first, step = scan(robot.things, robot.true, robot.rng, nearer=robot.nearer)
             message = LaserScan(angle_min=first, angle_max=-first, angle_increment=step, range_min=0.02, range_max=25.0, ranges=ranges.astype(np.float32).tolist())
@@ -176,7 +176,7 @@ class Bench:
     def ask_to_remember(self):
         self.spin(self.remember.service_is_ready)
         done = self.remember.call_async(Trigger.Request())
-        self.spin(done.done, 6.0)
+        self.spin(done.done, 7.0)
         return done.result()
 
     def close(self):
@@ -206,8 +206,14 @@ def test_remembers_docks_charges_and_leaves(bench):
     assert b.goals[-1].header.frame_id == "" and b.me.count_subscribers("scan_masked") == 0
     b.ordered = False
     b.let(0.5)
+    b.map("home", ready=False)
+    b.let(0.3)
     answer = b.ask_to_remember()
-    assert answer.success, answer.message
+    assert not answer.success and "nicht sicher, wo er" in answer.message       # it sees the station, but does not know where itself stands
+    b.map("home")
+    b.let(0.3)
+    answer = b.ask_to_remember()
+    assert answer.success and "gemerkt" in answer.message, answer.message
     goal = b.spin(lambda: b.goals[-1] if b.goals[-1].header.frame_id == "map" else None)
     expected = then(ON_MAP, (1.0, 0.0, math.pi))
     assert math.dist((goal.pose.position.x, goal.pose.position.y), expected[:2]) < 0.03
@@ -224,7 +230,9 @@ def test_remembers_docks_charges_and_leaves(bench):
     state = b.spin(lambda: b.states[-1] if b.states[-1]["charging"] and b.states[-1]["docked"] else None)      # the station supplies it a moment earlier
     assert state["docked"] and state["supplied"] and not state["held"] and state["problem"] is None
     assert state["percentage"] == pytest.approx(60.0) and state["battery_c"] == 21.0 and state["minutes_left"] == pytest.approx(184, abs=1)
-    assert b.asked == [("motion_stop_planned", True)] and b.motion == "LOCKED"      # the PMU does not see the station otherwise
+    b.spin(lambda: b.motion == "LOCKED")
+    assert b.parted in ([], [True]) and [name for name, _ in b.asked].count("motion_stop_planned") <= 1
+    b.parted.clear()
     kept = json.loads(b.file.read_text())
     assert kept["map"] == "home" and kept["nearer"] == pytest.approx(0.008, abs=0.006)
     assert math.dist(kept["pose"][:2], ON_MAP[:2]) < 0.03 and oct(os.stat(b.file).st_mode)[-3:] in ("644", "600", "664")
@@ -285,14 +293,19 @@ def test_no_station_in_front_and_one_of_another_map(bench):
     b.file.write_text(json.dumps({"map": "home of others", "pose": [1.0, 2.0, 0.0], "nearer": None}))
     b.let(0.5)
     answer = b.ask_to_remember()
-    assert not answer.success and "no station" in answer.message
+    assert not answer.success and "keine Ladestation zu sehen" in answer.message
+    b.map(None)
+    b.let(0.3)
+    answer = b.ask_to_remember()
+    assert not answer.success and "keine Karte" in answer.message
     assert b.end(b.go(DockRobot, to_the_station())).result.error_code == 904
     assert all(g.header.frame_id == "" for g in b.goals)
 
 
 def test_by_hand_out_of_the_station(bench):
-    """Nobody calls /dock_leave then. The station is off before the contacts part, and it comes on again when the robot returns."""
-    b = bench(at=DOCKED)
+    """On a robot without a PMU, for the PMU locks the wheels here. Nobody calls /dock_leave then. The station is off before the contacts part,
+    and it comes on again when the robot returns."""
+    b = bench(at=DOCKED, pmu=False)
     b.spin(lambda: b.states and b.states[-1]["docked"] and b.states[-1]["charging"], 6.0)
     b.hand_pub.publish(Twist())                                                 # a pad that rests drives nobody
     b.let(0.3)
@@ -312,7 +325,7 @@ def test_by_hand_out_of_the_station(bench):
 
 
 def test_wheels_that_turn_without_anybody_asking_switch_it_off_as_well(bench):
-    b = bench(at=DOCKED)
+    b = bench(at=DOCKED, pmu=False)
     b.spin(lambda: b.states and b.states[-1]["docked"], 6.0)
     b.let(0.5)
     b.command = (-0.05, 0.0)

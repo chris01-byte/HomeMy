@@ -34,7 +34,7 @@ from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from .charging import Battery, Charging, ChargingLimits
-from .docking import NOT_ARRIVED, NOT_VALID, Approach, DockingLimits, Leave, Now
+from .docking import NO_SUPPLY, NOT_ARRIVED, NOT_VALID, Approach, DockingLimits, Leave, Now
 from .module_link import NoModule, SerialModule
 from .notch import NotchLimits, find, follow, points_of
 from .station import AXLE, DOCKED, ahead, seen_from, then
@@ -49,8 +49,17 @@ NEWEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
 AHEAD = (1.0, 0.0, math.pi)     # where the station is looked for if nobody knows better: right in front of the robot
 STANDS_BEFORE = 1.00            # m from the contact plane to the middle of the robot, where Nav2 shall bring it
 NOTHING = {"command_stale", "mode_off"}     # reasons of the motion gate that only mean that nobody drives
-STATE_OF = {"looks for the station": 2, "waits for the station": 4, "feels for the contacts": 4, "presses the contacts": 4, "goes back to try again": 5,
-            "goes back for more room": 5}   # of the feedback of DockRobot; everything else is 3
+LOOKS_S = 4.0                   # s that it looks for a station that it is to remember
+MAP_S = 1.5                     # s at the start of a goal until the position of the map is known
+# Answers of remember_station; the app shows them
+REMEMBERED = "Die Ladestation ist gemerkt."
+BUSY = "HomeMY dockt gerade an oder ab. Bitte danach noch einmal."
+NO_MAP = "Es ist keine Karte geladen. Die Ladestation lässt sich nur auf einer Karte merken."
+NOT_SEEN = "Vor HomeMY ist keine Ladestation zu sehen. Er muss rund einen Meter davor stehen und sie ansehen."
+LOST = "HomeMY weiß gerade nicht sicher, wo er auf der Karte steht. Bitte gleich noch einmal."
+NO_POWER = "Die Ladestation versorgt HomeMY nicht. Vielleicht ist sie ohne Strom, oder die Kontakte sind verschmutzt."
+STATE_OF = {"looks for the station": 2, "waits for the station": 4, "feels for the contacts": 4, "lets the station switch off": 4, "presses the contacts": 4,
+            "goes back to try again": 5, "goes back for more room": 5}   # of the feedback of DockRobot; everything else is 3
 
 
 def pose_of(t):
@@ -91,7 +100,8 @@ class DockingNode(Node):
         self.goal, self.run, self.started, self.sent, self.others, self.told_at = None, None, 0.0, [], 0, -math.inf
         self.docked_at, self.docked = None, False               # where the robot stood in odom when it docked
         self.ordered_at, self.needs_order = -math.inf, bool(value("order_topic", "/homemy/mission/drive_active"))
-        self.stays_on, self.fingerprint, self.looking, self.switched_off = True, None, None, False
+        self.stays_on, self.fingerprint, self.trusted, self.switched_off = True, None, False, False
+        self.looking, self.station_seen = None, False
         self.held, self.behind, self.latched, self.by_hand = "", False, False, False
         self.pmu, self.pmu_at, self.battery, self.estop, self.asked_pmu = {}, -math.inf, Battery(), None, -math.inf
         self.pulse_until, self.was_supplied = -math.inf, False
@@ -109,7 +119,7 @@ class DockingNode(Node):
         if self.needs_order:
             self.create_subscription(Bool, self.get_parameter("order_topic").value, self._on_order, 5)
         self.create_subscription(String, "/homemy/charging/settings_json", self._on_settings, LATCHED)
-        self.create_subscription(String, "/homemy/room_manager/status_json", self._on_map, LATCHED)
+        self.create_subscription(String, "/homemy/localization/status_json", self._on_localization, LATCHED)
         self.create_subscription(String, "/homemy/motion_gate/status_json", self._on_gate, 10)
         self.create_subscription(String, "/stop_latch/state", self._on_latch, LATCHED)
         self.create_subscription(DiagnosticStatus, "/pmu/status", self._on_pmu, 5)
@@ -159,10 +169,12 @@ class DockingNode(Node):
         except (ValueError, AttributeError):
             self.stays_on = True
 
-    def _on_map(self, message):
+    def _on_localization(self, message):
+        """Which map is loaded, and whether the position on it can be trusted (contracts/ros/localization.md)."""
         try:
             status = json.loads(message.data)
             mark = (status.get("map") or {}).get("fingerprint") if status.get("mode") == "navigation" else None
+            self.trusted = bool(status.get("ready"))
         except (ValueError, AttributeError):
             return
         if mark != self.fingerprint:
@@ -216,7 +228,7 @@ class DockingNode(Node):
             return
         points = points_of(np.array(message.ranges, float), message.angle_min, message.angle_increment, self.mount)
         if self.looking:
-            self._looked(points, where)
+            self._looked(points)
         if not isinstance(self.run, Approach):
             return
         last = self.run.place.pose
@@ -262,15 +274,14 @@ class DockingNode(Node):
             pass
         return None
 
-    def _keep(self, station_on_map, nearer):
+    def _keep(self, station_on_map, nearer, forget=False):
+        """None: as before. forget: what it knew about its LiDAR is wrong, the next time it feels for the contacts again."""
         before = self.known or {}
-        if station_on_map is None and nearer is None:
-            return
         pose = station_on_map or before.get("pose")
-        if pose is None:
+        if pose is None or station_on_map is None and nearer is None and not forget:
             return
         self.known = {"map": self.fingerprint if station_on_map else before.get("map"), "pose": [round(v, 4) for v in pose],
-                      "nearer": round(nearer, 4) if nearer is not None else before.get("nearer")}
+                      "nearer": None if forget else round(nearer, 4) if nearer is not None else before.get("nearer")}
         try:
             self.file.parent.mkdir(parents=True, exist_ok=True)
             temporary = self.file.with_suffix(".new")
@@ -327,6 +338,8 @@ class DockingNode(Node):
             return frame and then(frame, pose_of(asked.pose))
         station, where = self._on_the_map(), self._position()
         on_odom = station and self._place(self.odom, "map")
+        if station and on_odom is None and self.clock() - self.started < MAP_S:
+            return None                                             # it has only just begun to listen
         if on_odom and where:
             expected = then(on_odom, station)
             if math.dist(seen_from(where, expected)[:2], AHEAD[:2]) < 1.5:
@@ -389,11 +402,13 @@ class DockingNode(Node):
             return
         if run.result.success and known.supplied:
             self._has_docked(known.base, run)
+        elif run.result.code == NO_SUPPLY and run.known:
+            self._keep(None, None, forget=True)
         self._end(run.result.code, run.result.text)
 
     def _has_docked(self, base, run):
         self.docked, self.docked_at, self.by_hand = True, base, False
-        nearer = run.measured_nearer(base) if base and run.place.pose else None
+        nearer = run.learned(base)
         if nearer is not None and abs(nearer) > 0.03:
             nearer = None                                       # no LiDAR errs so much: it was docked already, or has seen something else
         self._keep(self._from_here(DOCKED), nearer)
@@ -402,8 +417,8 @@ class DockingNode(Node):
             self._ask(self.lock, "the drives to be locked at the station")
 
     def _from_here(self, robot):
-        """The station on the map, if the robot stands at `robot` in its frame. None without a map or a position on it."""
-        on_map = self._place("map", self.base) if self.fingerprint else None
+        """The station on the map, if the robot stands at `robot` in its frame. None without a map or a trusted position on it."""
+        on_map = self._place("map", self.base) if self.fingerprint and self.trusted else None
         return on_map and then(on_map, seen_from(robot, (0.0, 0.0, 0.0)))
 
     def _leave(self, now):
@@ -449,7 +464,7 @@ class DockingNode(Node):
     def _wish(self):
         """What the charge module is asked for at this moment."""
         now = self.clock()
-        stop = isinstance(self.run, Leave) and self.run.stop or self.by_hand or now < self.pulse_until
+        stop = self.run is not None and self.run.stop or self.by_hand or now < self.pulse_until
         # STOP never without HOLD: the converter on the robot holds the relay there closed for seconds otherwise, until it is empty
         self.module.want(stop, stop or self.charging.hold)
 
@@ -482,7 +497,7 @@ class DockingNode(Node):
             self.charging.gone()
         problem = self.charging.problem
         if self.docked and not state.supplied and now > self.pulse_until + 10.0:
-            problem = "the station does not supply the robot"
+            problem = NO_POWER
         self.state_pub.publish(String(data=json.dumps({
             "docked": self.docked, "supplied": state.supplied, "charging": state.supplied and battery.charging, "held": state.hold,
             "percentage": battery.percentage, "voltage": battery.voltage, "battery_c": battery.celsius,
@@ -503,30 +518,34 @@ class DockingNode(Node):
 
     async def _remember_station(self, _, response):
         if self.goal or self.looking:
-            response.success, response.message = False, "busy"
+            response.success, response.message = False, BUSY
+            return response
+        if not self.fingerprint:
+            response.success, response.message = False, NO_MAP
             return response
         if self.docked:
-            station, response.message = self._from_here(DOCKED), "the robot stands in the station"
+            station, seen = self._from_here(DOCKED), True
         else:
             self.looking = looking = Future()
+            self.station_seen = False
             self._listen(True, way=True)
-            timer = self.create_timer(3.0, lambda: looking.done() or looking.set_result(None), clock=self.steady)
-            seen = await looking
+            timer = self.create_timer(LOOKS_S, lambda: looking.done() or looking.set_result(None), clock=self.steady)
+            station, seen = await looking, self.station_seen
             self.looking = None
             self.destroy_timer(timer)
-            on_map = self._place("map", self.base) if seen and self.fingerprint else None
-            station, response.message = on_map and then(on_map, seen), "the station is seen in front of the robot" if seen else "no station is seen in front of the robot"
         response.success = station is not None
+        response.message = REMEMBERED if station else LOST if seen else NOT_SEEN
         if station:
             self._keep(station, None)
-        elif not self.fingerprint:
-            response.message += ", but no map is loaded"
         return response
 
-    def _looked(self, points, where):
-        seen = find(points, AHEAD, self.notch, self.mount[:2])
-        if seen and not self.looking.done():
-            self.looking.set_result(seen.pose)
+    def _looked(self, points):
+        """AMCL dates the map half a second ahead. Whoever has only just begun to listen knows his place on it only after that time."""
+        seen = None if self.looking.done() else find(points, AHEAD, self.notch, self.mount[:2])
+        self.station_seen |= seen is not None
+        on_map = self._place("map", self.base) if seen and self.trusted else None
+        if on_map:
+            self.looking.set_result(then(on_map, seen.pose))
 
     def _say(self, words):
         if words != self.words:

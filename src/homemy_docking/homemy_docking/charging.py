@@ -46,7 +46,7 @@ class Charging:
         self.anew = False                                           # a short STOP makes the station begin again
         self.full, self.temperature_holds = False, False
         self.began = self.above = self.flowed = self.stopped = self.asked = None
-        self.problem, self.may_switch_off = None, False
+        self.problem, self.may_switch_off = None, False             # problem: a German sentence, the app shows it
 
     def step(self, time, battery, stay_on=True):
         limits = self.limits
@@ -74,7 +74,7 @@ class Charging:
             return                                                  # the station has a sensor of its own
         if not limits.cold_c <= celsius <= limits.warm_c:
             self.temperature_holds = True
-            self.problem = f"the battery is too {'cold' if celsius < limits.cold_c else 'warm'} to be charged: {celsius:.0f} °C"
+            self.problem = f"Der Akku ist zu {'kalt' if celsius < limits.cold_c else 'warm'} zum Laden ({celsius:.0f} °C)."
         elif self.temperature_holds and limits.cold_c + limits.margin_c <= celsius <= limits.warm_c - limits.margin_c:
             self.temperature_holds, self.problem = False, None
             self.anew = True
@@ -103,7 +103,7 @@ class Charging:
         if battery.voltage is not None and battery.voltage >= self.limits.rest_full_v:
             self.full, self.problem = True, None                    # the station has ended it, as it may
             return
-        self.problem = "nothing flows into the battery: dirty contacts, or the battery does not take it"
+        self.problem = "Es fließt kein Strom in den Akku. Vielleicht sind die Kontakte verschmutzt."
         if self.asked is None or time - self.asked > self.limits.retry_s:
             self._begin_again(time)
 
