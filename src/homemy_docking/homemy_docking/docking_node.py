@@ -47,6 +47,7 @@ FIND_AGAIN = 0.35               # s
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 NEWEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
 AHEAD = (1.0, 0.0, math.pi)     # where the station is looked for if nobody knows better: right in front of the robot
+STAYS = 30.0                    # s: whoever has touched the pad, and the robot has not moved since, does not want to drive it away
 STANDS_BEFORE = 1.00            # m from the contact plane to the middle of the robot, where Nav2 shall bring it
 NOTHING = {"command_stale", "mode_off"}     # reasons of the motion gate that only mean that nobody drives
 LOOKS_S = 4.0                   # s that it looks for a station that it is to remember
@@ -104,7 +105,7 @@ class DockingNode(Node):
         self.looking, self.station_seen = None, False
         self.held, self.obstacle, self.latched, self.by_hand = "", False, False, False
         self.pmu, self.pmu_at, self.battery, self.estop, self.asked_pmu = {}, -math.inf, Battery(), None, -math.inf
-        self.pulse_until, self.was_supplied = -math.inf, False
+        self.pulse_until, self.supplied_at, self.hand_at = -math.inf, -math.inf, -math.inf
 
         self.command_pub = self.create_publisher(Twist, "cmd_vel_nav_raw", 1)
         self.steers_pub = self.create_publisher(Bool, "dock_approach/steers", 5)
@@ -203,7 +204,10 @@ class DockingNode(Node):
 
     def _on_hand(self, message):
         """Somebody drives by hand. Nobody calls /dock_leave then, and the contacts must not part under current."""
-        if (message.linear.x or message.angular.z) and (self.docked or self.module.state.supplied) and not self.by_hand:
+        if not (message.linear.x or message.angular.z):
+            return
+        self.hand_at = self.clock()
+        if (self.docked or self.module.state.supplied) and not self.by_hand:
             self.by_hand = True
             self.get_logger().info("somebody drives the robot by hand: the station is switched off")
 
@@ -464,8 +468,8 @@ class DockingNode(Node):
     def _wish(self):
         """What the charge module is asked for at this moment."""
         now = self.clock()
-        stop = self.run is not None and self.run.stop or self.by_hand or now < self.pulse_until
-        # STOP never without HOLD: the converter on the robot holds the relay there closed for seconds otherwise, until it is empty
+        stop = self.run is not None and self.run.stop or self.by_hand or self.charging.stop or now < self.pulse_until
+        # STOP never without HOLD: if the diode in front of the converter failed, its capacitor would hold the relay closed for seconds
         self.module.want(stop, stop or self.charging.hold)
 
     def _stand(self):
@@ -483,20 +487,26 @@ class DockingNode(Node):
                 self.docked, self.by_hand = False, True                 # the wheels turn, and nobody has called /dock_leave
             elif self.docked_at:
                 self._tell_station(then(self.docked_at, seen_from(DOCKED, (0.0, 0.0, 0.0))))
-        if self.by_hand and not supplied and where and self.docked_at and math.dist(where[:2], self.docked_at[:2]) > 0.10:
-            self.by_hand, self.docked_at = False, None                  # far enough: the station may recognise it again next time
+        if self.by_hand and not supplied and where and self.docked_at:
+            moved = math.dist(where[:2], self.docked_at[:2])
+            if moved > 0.10:
+                self.by_hand, self.docked_at = False, None              # far enough: the station may recognise it again next time
+            elif moved < 0.02 and self.docked and self.clock() - self.hand_at > STAYS:
+                self.by_hand = False                                    # somebody has touched the pad, and it has not moved: it may charge again
 
     def _charge(self):
         now, state = self.clock(), self.module.state
         battery = self.battery._replace(celsius=state.celsius)
         if state.supplied:
+            self.supplied_at = now
             self.charging.step(now, battery, self.stays_on)
             if self.charging.anew:
                 self.pulse_until = now + 0.7
-        elif now > self.pulse_until + 5.0 and not isinstance(self.run, Leave):
+        # The station checks itself every half hour and supplies nothing for a second then: that is no end. If HOLD does not help, it stays off
+        elif now - self.supplied_at > 5.0 and not isinstance(self.run, Leave) and not (self.charging.stop and self.docked):
             self.charging.gone()
         problem = self.charging.problem
-        if self.docked and not state.supplied and now > self.pulse_until + 10.0:
+        if self.docked and not state.supplied and now - self.supplied_at > 10.0 and now > self.pulse_until + 10.0 and not self.charging.stop and not self.by_hand:
             problem = NO_POWER
         self.state_pub.publish(String(data=json.dumps({
             "docked": self.docked, "supplied": state.supplied, "charging": state.supplied and battery.charging, "held": state.hold,

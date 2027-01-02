@@ -26,6 +26,7 @@ try:
 except ImportError:
     pytest.skip("ROS 2 is not available", allow_module_level=True)
 
+from homemy_docking import docking_node
 from homemy_docking.docking_node import LATCHED, DockingNode
 from homemy_docking.module_link import ModuleState
 from homemy_docking.station import seen_from, then, turn
@@ -324,6 +325,21 @@ def test_by_hand_out_of_the_station(bench):
     assert not b.states[-1]["docked"] and b.robot.true[0] > 0.3
 
 
+def test_a_touch_of_the_pad_does_not_end_the_charging_for_good(bench, monkeypatch):
+    """The wheels are locked, so it does not move. Until it had gone 10 cm the station stayed off before, and the battery ran empty."""
+    monkeypatch.setattr(docking_node, "STAYS", 1.0)
+    b = bench(at=DOCKED)
+    b.spin(lambda: b.states and b.states[-1]["docked"] and b.states[-1]["charging"], 6.0)
+    go = Twist()
+    go.linear.x = 0.05
+    b.hand_pub.publish(go)
+    b.spin(lambda: not b.robot.supplied, 0.5)
+    b.let(0.5)
+    assert b.robot.stop
+    b.spin(lambda: b.robot.supplied, 5.0)
+    assert not b.robot.stop and b.states[-1]["docked"]
+
+
 def test_wheels_that_turn_without_anybody_asking_switch_it_off_as_well(bench):
     b = bench(at=DOCKED, pmu=False)
     b.spin(lambda: b.states and b.states[-1]["docked"], 6.0)
@@ -350,3 +366,9 @@ def test_full(bench):
     b.spin(lambda: b.states and b.states[-1]["charging"], 6.0)
     b.spin(lambda: b.states[-1]["held"] and not b.states[-1]["charging"] and b.states[-1]["supplied"], 6.0)
     assert b.module.wishes[-1] == (False, True) and b.states[-1]["problem"] is None
+    b.robot.works = False                                                       # the station checks itself and supplies nothing meanwhile
+    b.let(1.5)
+    b.robot.works = True
+    b.spin(lambda: b.robot.supplied, 3.0)
+    b.let(1.2)
+    assert b.module.wishes[-1] == (False, True) and b.states[-1]["held"] and b.states[-1]["problem"] is None
