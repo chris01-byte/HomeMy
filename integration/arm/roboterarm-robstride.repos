@@ -9,4 +9,4 @@ repositories:
   roboterarm-robstride:
     type: git
     url: https://github.com/chris01-byte/roboterarm-robstride.git
-    version: a1870391e44065cf42c934b0a85eea53975433f7
+    version: 1f99c73c9570d13d22147220eef5811ec55686a1
