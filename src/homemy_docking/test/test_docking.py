@@ -40,6 +40,8 @@ def approach(robot, nearer=None, limits=TO_THE_CONTACTS, seconds=240.0, sees=lam
         count += 1
         if doing[-1:] != [run.doing]:
             doing.append(run.doing)
+    for _ in range(20):                                             # until the wheels have done what they were told
+        robot.step((0.0, 0.0))
     return run, doing
 
 
@@ -99,6 +101,20 @@ def test_the_place_of_the_contacts_does_not_wander_from_visit_to_visit():
     assert max(pressed) - min(pressed) < 0.005, pressed
 
 
+@pytest.mark.parametrize("lag", [0.10, 0.45])
+def test_rolls_on_for_longer_or_shorter_than_it_expects(lag):
+    """It expects 0.35 s from its command until the wheels do it. In the simulation of the whole robot it had expected too little, and the
+    second docking ran against the box of the station (session for driving, 2027-01-02). That is 28 mm behind the first touch."""
+    for seed in range(4):
+        nearer, rng = None, np.random.default_rng(seed)
+        bias = rng.uniform(-0.015, 0.015)
+        for _ in range(3):
+            robot = Virtual(start(rng), rng, nearer=bias, lag=lag)
+            run, _ = approach(robot, nearer)
+            assert run.result.success and 0.008 < robot.hardest < 0.024, (seed, nearer, robot.hardest)
+            nearer = run.learned() if nearer is None else nearer
+
+
 def test_what_it_learns_does_not_depend_on_how_far_it_gets():
     """Something stops it as soon as the contacts touch. Still it knows afterwards where they are, and the next visit presses them fully."""
     for seed, robot in robots(6):
@@ -123,7 +139,7 @@ def test_does_not_get_to_the_contacts(protection, least, word):
             since.append(robot.time)
     run, doing = approach(robot, each=each)
     assert "feels for the contacts" in doing and run.result.code == NOT_ARRIVED and word in run.result.text
-    assert not run.stop and least <= robot.time - since[0] < least + 20.0
+    assert not run.stop and least <= robot.time - since[0] < least + 25.0
 
 
 def test_a_station_that_does_not_switch_off_when_told_to():
@@ -153,7 +169,7 @@ def test_no_station_there():
     for _, robot in robots(3, things=room(with_station=False)):
         before = robot.true
         run, _ = approach(robot)
-        assert run.result.code == NO_STATION and math.dist(robot.true, before) < 1e-9 and robot.time - 100.0 < 11.0
+        assert run.result.code == NO_STATION and math.dist(robot.true, before) < 1e-9 and robot.time - 100.0 < 12.0
 
 
 def test_a_dead_station():

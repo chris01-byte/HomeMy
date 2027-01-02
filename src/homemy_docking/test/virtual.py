@@ -46,12 +46,13 @@ def scan(things, robot, rng, noise=0.005, nearer=0.0, lost=0.03):
 class Virtual:
     """Truth in the frame of the station, odometry with the small errors of real wheels."""
 
-    def __init__(self, robot, rng, nearer=0.0, works=True, things=None):
+    def __init__(self, robot, rng, nearer=0.0, works=True, things=None, lag=0.33):
         self.true, self.rng, self.nearer, self.works = robot, rng, nearer, works
         self.things = things if things is not None else room()
         self.odom = (rng.uniform(-3, 3), rng.uniform(-3, 3), rng.uniform(-3, 3))
         self.uneven, self.slow = rng.normal(0, 0.005), 1 + rng.normal(0, 0.01)
         self.time, self.speed, self.waiting, self.target = 100.0, [0.0, 0.0], deque(), (0.0, 0.0)
+        self.lag = lag                                              # s from a command until the wheels begin with it
         self.contact, self.supplied, self.stop, self.blocked, self.held = None, False, False, False, ""
         self.with_pmu, self.charges_since, self.locked, self.off_since = True, None, False, None
         self.hardest = 0.0                                          # m, how far the springs were pressed
@@ -64,7 +65,7 @@ class Virtual:
         return x < 0.014 and abs(y) < 0.042 and abs(turn(a - math.pi)) < math.radians(5)
 
     def step(self, command, dt=0.05):
-        self.waiting.append((self.time + 0.15, command))
+        self.waiting.append((self.time + self.lag, command))
         while self.waiting and self.waiting[0][0] <= self.time:
             self.target = self.waiting.popleft()[1]
         for i, most in enumerate((0.3 * dt, 1.5 * dt)):

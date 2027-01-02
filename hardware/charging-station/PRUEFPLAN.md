@@ -85,7 +85,7 @@ Auf Stein oder Fliesen, nichts Brennbares daneben, Roboter aus, Räder frei. Jem
 
 Nur mit Freigabe, jemand steht mit dem Not-Halt daneben. Station zuerst ohne Strom.
 
-1. `stop_before_m: 0.05`: zehnmal aus verschiedenen Winkeln. Er hält immer 4 bis 6 cm davor.
+1. `stop_before_m: 0.05`: zehnmal aus verschiedenen Winkeln. Er hält immer 4 bis 6 cm davor. Weicht er immer gleich ab, stimmt der Nachlauf nicht: Mit 5 cm/s sind 1 cm zu nah 0,2 s mehr für `lag_s` in `docking.yaml`.
 2. Erst wenn Fahrfreigabe und L2-Filter die Station kennen: bis an die Kontakte, zehnmal, höchstens 5 mm neben der Mitte.
 3. Jemand stellt ihm einen Karton in den Weg, zieht das LiDAR-Kabel, drückt den Not-Halt: Er bleibt stehen und meldet es.
 4. Mit Strom: zehnmal laden und wieder wegfahren. Keine Spuren an den Kontakten.

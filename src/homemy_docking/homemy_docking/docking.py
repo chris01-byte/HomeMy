@@ -43,6 +43,8 @@ class DockingLimits:
     more_m: float = 0.006               # further than the contact plane, if the station does not answer
     surely_m: float = 0.008             # so far before the contact plane all contacts are pressed: no need to push any further
     answer_s: float = 2.0               # after contact the station supplies it within 1.5 s
+    lag_s: float = 0.35                 # from a command here until the wheels do it: smoother, motion gate, drive (simulated, 2027-01-02)
+    lost_m: float = 0.006               # so far behind what it was told, in the last centimetres, it has run against something
     away_m: float = 0.60                # so far back before it may turn
     off_s: float = 5.0                  # so long the converter on the robot may take to empty its capacitors after STOP
     stop_before_m: float = 0.05         # 0: to the contacts. Until the protection knows the station it stops in front of it
@@ -111,6 +113,9 @@ class Approach:
         self.doing, self.result, self.tried, self.began, self.since = "looks for the station", None, 1, None, None
         self.aim, self.touched, self.waits, self.pressed = None, None, None, False
         self.stop = False                                           # wanted from the charge module as long as this is true
+        self.told, self.told_at, self.way = 0.0, None, deque()      # m/s, since when, and what it has not done of it yet: (time, m)
+        self.coming, self.done_m, self.from_base = 0.0, 0.0, None
+        self.before, self.stuck_at = None, None                     # where the last little step began, and since when none moves it
 
     # What the node tells
     def measured(self, pose, time):
@@ -132,17 +137,36 @@ class Approach:
     # Steps
     def _to(self, doing, time):
         if doing != self.doing:
-            self.doing, self.since = doing, time
+            self.doing, self.since, self.done_m, self.from_base = doing, time, 0.0, None
 
     def _end(self, success, code, text):
         self.result, self.stop = Result(success, code, text), False
         return STAND
+
+    def _book(self, time):
+        """coming: so far it rolls on if it is told to stand now. done_m: so far it should have got since it began what it is doing."""
+        if self.told_at is not None:
+            self.way.append((time, self.told * (time - self.told_at)))
+        while self.way and self.way[0][0] <= time - self.limits.lag_s:
+            self.done_m += self.way.popleft()[1]
+        self.coming = sum(m for _, m in self.way)
+
+    def _against_something(self, base):
+        """Told to go ahead slowly, and the wheels do not turn."""
+        self.from_base = self.from_base or base
+        return self.done_m - math.hypot(base[0] - self.from_base[0], base[1] - self.from_base[1]) > self.limits.lost_m
 
     def _turn_to(self, angle, base):
         left = turn(angle - base[2])
         return 0.0 if abs(left) < math.radians(1.0) else math.copysign(min(self.limits.turning, max(0.06, 1.5 * abs(left))), left)
 
     def step(self, now):
+        self._book(now.time)
+        command = self._decide(now)
+        self.told, self.told_at = command[0], now.time
+        return command
+
+    def _decide(self, now):
         limits = self.limits
         if self.result:
             return STAND
@@ -181,7 +205,7 @@ class Approach:
             return self._end(True, 0, "the station supplies the robot")         # the last of them: it has stood there from the beginning
         left = self.distance(now.base)
         self.aim = -self.nearer if self.known else left - self.limits.touch_m + self.limits.step_m / 2
-        if left <= self.aim + 0.005:
+        if left - self.coming <= self.aim + 0.005:
             return self._end(True, 0, "the station supplies the robot")
         self.stop = True
         self._to("lets the station switch off", now.time)
@@ -216,8 +240,8 @@ class Approach:
         if self.doing == "drives in front of the middle":
             dx, dy = self.aim[0] - axle[0], self.aim[1] - axle[1]
             heading = now.base[2]
-            still = dx * math.cos(heading) + dy * math.sin(heading)
-            if still < 0.01:
+            still = dx * math.cos(heading) + dy * math.sin(heading) - self.coming
+            if still < 0.005:
                 self._to("turns to the station", now.time)
             else:
                 off = turn(math.atan2(dy, dx) - heading) if still > 0.04 else 0.0
@@ -240,10 +264,10 @@ class Approach:
                 self.tried += 1
                 self._to("goes back to try again", now.time)
                 return STAND
-            if real <= limits.stop_before_m:
+            real -= self.coming                                     # where it stands if it is told to stand now
+            if 0.0 < limits.stop_before_m and real <= limits.stop_before_m:
                 return self._end(True, 0, f"stands {100 * real:.0f} cm in front of the contacts, as told (stop_before_m)")
-            goal = 0.0 if self.known else limits.touch_m + limits.wrong_m
-            if real <= goal + 0.003:                                # what it rolls on after the command to stand
+            if real <= (0.0 if self.known else limits.touch_m + limits.wrong_m):
                 self._to("waits for the station", now.time)
                 return STAND
             last = limits.last_m + (0.0 if self.known else limits.wrong_m)
@@ -251,33 +275,43 @@ class Approach:
             return v, self._straight(own[1], askew, v, limits.turning if real > limits.near_m else limits.near_turning)
         if self.doing == "waits for the station":
             if now.time - self.since > limits.answer_s:
-                real = left + (self.nearer if self.known else 0.0)
-                if real <= (-limits.more_m if self.known else limits.surely_m - limits.wrong_m):
-                    return self._end(False, NO_SUPPLY, "it stands at the contacts, but the station does not supply it: no mains, a fault, or dirty contacts")
-                self.aim = left - limits.step_m
-                self._to("feels for the contacts", now.time)
+                return self._one_step_further(now, left)
             return STAND
+        if self.doing == "feels for the contacts":
+            if left - self.coming > self.aim:
+                return limits.last_speed, 0.0
+            self._to("waits for the station", now.time)
         if self.doing == "lets the station switch off":
             if not now.supplied:
                 self._to("presses the contacts", now.time)
             elif now.time - self.since > limits.off_s:              # it does not let go: then the robot stays as it stands
                 return self._end(True, 0, "the station supplies the robot, but does not switch off when told to")
             return STAND
-        if self.doing in ("feels for the contacts", "presses the contacts"):
-            # The springs are at their end, or something is between. Or the protection holds it: then it waits, as anywhere else
-            guarded = (now.held or now.in_the_way) and not self.touched
-            stuck = self.progress.stuck_for(now, (limits.last_speed, 0.0)) > (limits.patience_s if guarded else 0.6)
-            if left <= self.aim + 0.003 or stuck and self.touched:
-                if self.doing == "presses the contacts":
-                    self.pressed, self.stop = True, False           # from now on it may supply and charge
-                self._to("waits for the station", now.time)
-                return STAND
-            if stuck and left + (self.nearer if self.known else 0.0) <= limits.step_m and not guarded:
+        if self.doing == "presses the contacts":
+            if left - self.coming > self.aim and not self._against_something(now.base):
+                return limits.last_speed, 0.0
+            self.pressed, self.stop = True, False                   # from now on it may supply and charge
+            self._to("waits for the station", now.time)
+        return STAND
+
+    def _one_step_further(self, now, left):
+        """Nothing has answered yet. left: from here to the contacts, as the LiDAR says; the robot stands."""
+        limits, real = self.limits, left + (self.nearer if self.known else 0.0)
+        if self.before is not None and self.before - left < 0.3 * limits.step_m:            # the last step did not move it
+            self.stuck_at = self.stuck_at or now.time
+            guarded = now.held or now.in_the_way
+            if real <= limits.step_m and not guarded:
                 return self._end(False, NO_SUPPLY, "it stands at the contacts and gets no further, but the station does not supply it")
-            if stuck:
-                return self._end(False, NOT_ARRIVED, f"the protection holds it in front of the contacts {now.held}".strip() if guarded else
-                                 "it gets no further: something is between it and the contacts")
-            return limits.last_speed, 0.0
+            if not guarded:
+                return self._end(False, NOT_ARRIVED, "it gets no further: something is between it and the contacts")
+            if now.time - self.stuck_at > limits.patience_s:
+                return self._end(False, NOT_ARRIVED, f"the protection holds it in front of the contacts {now.held}".strip())
+        elif real <= (-limits.more_m if self.known else limits.surely_m - limits.wrong_m):
+            return self._end(False, NO_SUPPLY, "it stands at the contacts, but the station does not supply it: no mains, a fault, or dirty contacts")
+        else:
+            self.stuck_at = None
+        self.before, self.aim = left, left - limits.step_m
+        self._to("feels for the contacts", now.time)
         return STAND
 
     def _straight(self, aside, askew, v, most):
