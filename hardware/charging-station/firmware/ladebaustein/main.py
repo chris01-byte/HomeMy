@@ -31,7 +31,8 @@ def laufen():
             gesendet = -1.0                                         # gleich sagen
         if t - gesendet >= 0.2:
             gesendet = t
-            print(zustandszeile(versorgt, an_stop, an_hold, grad(sum(fuehler.read_u16() for _ in range(16)) / 16 / 65535)))
+            # Die Referenz des Pico liegt rund 30 mV unter seinen 3,3 V (Datenblatt, 4.3)
+            print(zustandszeile(versorgt, an_stop, an_hold, grad(sum(fuehler.read_u16() for _ in range(16)) / 16 / 65535 * 3.27 / 3.3)))
         wache.feed()
         time.sleep_ms(5)
 

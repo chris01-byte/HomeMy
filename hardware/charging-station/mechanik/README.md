@@ -42,4 +42,6 @@ Nicht geprüft sind Passungen nach dem Druck, die Reibung der Schlitten, die Hal
 
 8 Federkontakte PTR 1060/G mit runder Spitze (DX, 3,0 mm, 3,0 N, vergoldet) und 8 Hülsen H1060/G-L ([Datenblatt](https://media.distrelec.com/Web/Downloads/_t/ds/PTR_Series_1060_1060G_eng_tds.pdf): 24 A, 5,5 mm Federweg, 3,0 N bei 4,4 mm), 4 Druckfedern, 20 Einpressmuttern M3 × 5, Schrauben M3 × 8 (8 Führung), M3 × 10 (8 Rückwand), M3 × 16 Senkkopf (8), M3 × 20 (4), 2 Schrauben M3 × 16 mit Mutter für die Mittelnaht, 4 Schrauben und Dübel für die Wand.
 
+**Zwei Thermoschalter** KSD9700 (70 °C, Öffner, isoliert) kommen mit Kabelbindern direkt auf die Hülsen der Kontakte S+ und Minus, hinten am Schlitten. Beide liegen in Reihe in der Leitung R: Wird ein Kontakt heiß, erkennt die Station HomeMY nicht mehr und schaltet ab. Ob sie dort genug Platz haben, zeigt der erste gedruckte Schlitten.
+
 **Material:** PETG oder besser ein schwer entflammbarer Kunststoff (V0), weil die Netzteile darin warm werden. Nicht PLA.

@@ -1,97 +1,127 @@
-"""Auslegung der Elektronik: Erkennung, Abschaltung bei 42,6 V, Relais, Verluste, Ladeende. Nur gerechnet.
+"""Auslegung der Elektronik: Erkennung, Temperatur, Abschaltung bei 42,6 V, Relais, Verluste, Ladeende. Nur gerechnet.
 
     python3 auslegung.py
 
 Kennwerte aus den Datenblättern (Quellen in ../README.md), Toleranzen gleichverteilt, 200 000 Exemplare.
 """
+import os
+import sys
+
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'firmware', 'station'))
+from ablauf import Werte, kennung  # noqa: E402
 
 rng = np.random.default_rng(1)
 N = 200_000
 tol = lambda wert, prozent: wert * (1 + rng.uniform(-prozent, prozent, N) / 100)
+plus = lambda wert, breite: wert + rng.uniform(-breite, breite, N)
+# Vishay 29094, NTCALUG02A472FA: Widerstand zu 4700 Ohm, mit Toleranz aus R25 (1 %) und B (0,5 %)
+GRAD, TEIL = (-15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70), (7.276, 5.522, 4.227, 3.262, 2.538, 1.990, 1.571, 1.249, 1, .8056, .6530, .5324, .4365, .3599, .2982, .2484, .2079, .1748)
 
 
-def ntc(t, r25=4700.0, b=3977.0):
-    return r25 * np.exp(b * (1 / (t + 273.15) - 1 / 298.15))
+def ntc(t):
+    return tol(4700, 1) * np.exp(np.interp(t, GRAD, np.log(TEIL))) * np.exp(plus(0, 0.005) * 3984 * (1 / (t + 273.15) - 1 / 298.15))
 
 
 def erkennung():
     print('== Erkennung ==')
-    v, ref = tol(3.3, 2), tol(1.235, 1.2)                                   # Pico 3V3, LM385B-1.2
-    r_stark, r_schwach, r_schutz = tol(4700, 1), tol(82_000, 1), tol(2200, 1)
-    r25, b = tol(4700, 5), tol(3977, 0.75)
+    v, ref = tol(3.3, 2), plus(1.235, 0.025)                                # Pico 3V3, LM385B-1.2 über Temperatur
+    r_stark, r_schwach, r_schutz = tol(4700, 1) + rng.uniform(15, 45, N), tol(82_000, 1), tol(2200, 1)      # dazu der Ausgang des Pico
     quelle = r_stark * r_schwach / (r_stark + r_schwach)
-    ra, rb, rc = tol(3300, 1), tol(8200, 1), tol(22_000, 1)
+    ra, rb, rc = tol(2400, 1), tol(12_000, 1), tol(22_000, 1)
     oben, unten = v * (rb + rc) / (ra + rb + rc), v * rc / (ra + rb + rc)
-    versatz = rng.uniform(-0.012, 0.012, (2, N))                            # LM393 mit 47 kOhm am Eingang
-    print(f'Fenster am Messpunkt: {unten.mean():.3f} V ({unten.min():.3f} bis {unten.max():.3f}), {oben.mean():.3f} V ({oben.min():.3f} bis {oben.max():.3f})')
-    punkt = lambda r, q: ref + (v - ref) * (r + r_schutz) / (r + r_schutz + q)
-    print('  Grad   stark [V]              schwach [V]            Hardware gibt frei')
+    versatz = rng.uniform(-0.017, 0.017, (2, N))                            # LM393 mit 47 kOhm am Eingang
+    print(f'Fenster der Hardware am Messpunkt: {unten.mean():.3f} V ({unten.min():.3f} bis {unten.max():.3f}), {oben.mean():.3f} V ({oben.min():.3f} bis {oben.max():.3f}); im Programm enger: {Werte.unten} bis {Werte.oben} V')
+    # hoch: so weit hebt der Strom im Minus den Roboter über die Station
+    punkt = lambda r, q, hoch=0.0: ref + hoch + (v - ref - hoch) * (r + r_schutz) / (r + r_schutz + q)
+    grad = lambda ohm, schutz=Werte.schutz, b=Werte.b: 1 / (1 / 298.15 + np.log(np.maximum(ohm - schutz, 1) / 4700) / b) - 273.15
+    print('  Grad   stark [V]              schwach [V]            Hardware gibt frei   Kennspannung, wie das Programm sie sieht')
+    adc = lambda u: (u + plus(0, 0.0032)) / (v - plus(0.030, 0.010)) * (3.3 - 0.030)        # 4 Stufen Fehler; die Referenz liegt 20 bis 40 mV unter 3V3
     for t in (-15, -5, 0, 25, 45, 50, 60):
-        r = ntc(t, r25, b)
+        r = ntc(t)
         s, w = punkt(r, quelle), punkt(r, r_schwach)
         frei = (s > unten + versatz[0]) & (s < oben + versatz[1])
-        print(f'  {t:4d}   {s.mean():.3f} ({s.min():.3f} bis {s.max():.3f})  {w.mean():.3f} ({w.min():.3f} bis {w.max():.3f})  {100 * frei.mean():5.1f} %')
-    # Fremder Widerstand, der gerade noch durch das Fenster passt: was zeigt er bei schwacher Speisung?
-    grenze = oben + 0.012
-    rx = grenze * quelle / (v - grenze)                                     # samt Schutzwiderstand
-    print(f'Fremder Widerstand an der oberen Fenstergrenze: {np.median(rx - r_schutz) / 1000:.0f} kOhm, schwach höchstens {(v * rx / (rx + r_schwach)).max():.3f} V; '
-          f'der Roboter mindestens {punkt(ntc(50, r25, b), r_schwach).min():.3f} V. Schwelle im Programm 1,20 V')
+        k = kennung(adc(s), adc(w))[0]
+        print(f'  {t:4d}   {s.mean():.3f} ({s.min():.3f} bis {s.max():.3f})  {w.mean():.3f} ({w.min():.3f} bis {w.max():.3f})  {100 * frei.mean():5.1f} %              {k.min():.3f} bis {k.max():.3f} V (erlaubt {Werte.kennung - Werte.kenn_ab:.3f} bis {Werte.kennung + Werte.kenn_ab:.3f})')
+    w = np.array([punkt(ntc(t), r_schwach).max() for t in (-10, 0)])
+    print(f'Bei schwacher Speisung höchstens {w[0]:.2f} V (-10 Grad): Die Hardware sperrt dann sicher. Jeder Widerstand ohne Kennspannung: 0 V, auch zwei nasse Finger')
     print(f'HomeMY schließt die Erkennung kurz (0,2 V am Optokoppler): {(0.2 + (v - 0.2) * r_schutz / (r_schutz + quelle)).max():.2f} V, also unter dem Fenster')
-    print(f'Akku-Plus berührt die Erkennung: {(42 - 5.1) ** 2 / 2200:.2f} W im Schutzwiderstand')
+    print(f'Akku-Plus berührt die Erkennung: {(42 - 5.1) ** 2 / 2200:.2f} W im Schutzwiderstand (verträgt 2 W)')
+    print('\n== Temperatur am Akku ==')
+    print('Gemessen wird der Unterschied zwischen starker und schwacher Speisung. Was der Strom im Minus an Spannung abfallen lässt, hebt sich dabei auf.')
+    for hoch in (0.0, 0.130, 0.250):
+        for t in (0, 45):
+            r = ntc(t)
+            stark = adc(punkt(r, quelle, hoch))
+            g = grad(kennung(stark, adc(punkt(r, r_schwach, hoch)))[1])
+            x = (stark - 1.235) / (3.3 - 1.235)
+            print(f'  Minus hebt um {1000 * hoch:3.0f} mV, wirklich {t:2d} Grad: angezeigt {g.mean():5.1f} ({g.min():.1f} bis {g.max():.1f}, 95 % über {np.quantile(g, 0.05):.1f}); '
+                  f'mit starker Speisung allein (erste Fassung): {np.median(grad(4445 * x / (1 - x), 2200, 3977)):.1f}')
+    print(f'Die Station lädt von {Werte.kalt:.0f} bis {Werte.warm:.0f} Grad Anzeige')
 
 
 def abschaltung():
     print('\n== Zweite Abschaltung am Akku (TPS3701) ==')
-    r1, r2, r3 = tol(1e6, 0.1), tol(9530, 0.1), tol(1.8e6, 1)
-    u = rng.uniform(0.397, 0.403, N)
-    unten = r2 * r3 / (r2 + r3)
-    s = u * (r1 + unten) / unten
-    hys = rng.uniform(0.002, 0.012, N) * (r1 + unten) / unten
-    print(f'aus bei {s.mean():.2f} V ({s.min():.2f} bis {s.max():.2f}), wieder ein {hys.mean():.2f} V tiefer; Dauerstrom aus dem Akku {42 / 1.0095e6 * 1e6:.0f} uA')
+    warm = tol(1, 0.0875)                                                   # 25 ppm/K bei 35 K
+    r3, r5, r4 = tol(1e6, 0.1) * warm, tol(6190, 1), tol(9530, 0.1) * tol(1, 0.0875)
+    strom = rng.uniform(-25e-9, 25e-9, (2, N))                              # in die beiden Eingänge
+    summe = (r3 + r5 + r4)
+    s = rng.uniform(0.397, 0.403, N) * summe / r4 + strom.sum(axis=0) * r3
+    tief = rng.uniform(0.387, 0.400, N) * summe / (r4 + r5) + strom.sum(axis=0) * r3
+    hys = rng.uniform(0.002, 0.012, N) * summe / r4
+    print(f'aus über {s.mean():.2f} V ({s.min():.2f} bis {s.max():.2f}), wieder ein {hys.mean():.2f} V tiefer; aus unter {tief.mean():.1f} V ({tief.min():.1f} bis {tief.max():.1f}) und wenn R3 bricht; '
+          f'Dauerstrom aus dem Akku {42 / 1.0157e6 * 1e6:.0f} uA')
 
 
 def relais():
     print('\n== Relais Finder 40.52.9.024 ==')
-    for t in (20, 50):
+    for t in (20, 60):
         r = 900 * (1 + 0.0039 * (t - 20))
         anzug = 17.5 * (1 + 0.0039 * (t - 20))
         print(f'{t} Grad: zieht sicher ab {anzug:.1f} V an, an der Spule liegen mindestens {24 * 0.96 - 0.4 - 0.2:.1f} V; Strom {1000 * 23 / r:.0f} mA')
     print(f'Ladebaustein, Basisstrom Q1: {(12 - 0.7) / 22e3 * 1000:.2f} mA für 27 mA, also nur {27 / ((12 - 0.7) / 22e3 * 1000):.0f}-fach verstärkt (BC546B: mindestens 200-fach)')
-    q5, q6 = (4.75 - 0.75) / 3200 * 1000, (3.2 - 0.75 - 0.15) / 2200 * 1000
-    print(f'Station, Basisstrom Q6: {q6:.2f} mA für 27 mA ({27 / q6:.0f}-fach), Q5: {q5:.2f} mA für 31 mA ({31 / q5:.0f}-fach); LM393 zieht {5.25 / 2200 * 1000:.1f} mA (erlaubt 6 mA)')
+    q5, q6 = (4.75 - 0.75) / 3700 * 1000, (3.2 - 0.75 - 0.15) / 2200 * 1000
+    print(f'Station, Basisstrom Q6: {q6:.2f} mA für 27 mA ({27 / q6:.0f}-fach), Q5: {q5:.2f} mA für 34 mA ({34 / q5:.0f}-fach); LM393 zieht {5.25 / 2200 * 1000:.1f} mA (erlaubt 6 mA)')
+    print(f'FREI hoch: {0.75 + q5 * 1.5:.2f} V am Pico (sicher erkannt ab 2,0 V)')
+    print(f'Schwächster Optokoppler (Rang C, 200 %, halb gealtert, 60 Grad): HOLD {4.1 * 2 * 0.5 * 0.82:.1f} mA, nötig {12.4 / 21.8:.2f} mA')
 
 
 def weiche():
     print('\n== Weiche: der Fernschalter des 24/48 an J9 ==')
-    zener, r, led, paar = tol(20, 6), tol(1800, 1), rng.uniform(1.0, 1.4, N), lambda u, z, r, l: np.maximum(0, (u - z - l) / r) * 1000
-    for u in (33, 38, 42):
+    zener, r, led, paar = tol(20, 6), tol(1500, 1), rng.uniform(1.0, 1.4, N), lambda u, z, r, l: np.maximum(0, (u - z - l) / r) * 1000
+    for u in (33, 38, 42, 47):
         i = paar(u, zener, r, led)
-        print(f'J9 mit {u} V: {i.min():.1f} bis {i.max():.1f} mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens {(i.max() / 1000) ** 2 * 1800:.2f} W')
+        print(f'J9 mit {u} V: {i.min():.1f} bis {i.max():.1f} mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens {(i.max() / 1000) ** 2 * 1500:.2f} W, '
+              f'D3 höchstens {i.max() * 21.2 / 1000:.2f} W, {60 + i.max() * 21.2 / 1000 * 110:.0f} Grad')
     aus = (zener + led).min()
     print(f'sicher aus unter {aus:.1f} V. Ist J9 abgeschaltet, heben die Dioden ihn nur auf {45e-6 * 147e3:.1f} V (Sperrstrom typisch 45 uA bei 100 Grad, Teiler der PMU 147 kOhm)')
 
 
 def verluste():
-    print('\n== Verluste und Erwärmung ==')
+    print('\n== Verluste und Erwärmung, Luft 60 Grad ==')
     diode = lambda i: 0.55 * i + 0.009 * i * i                              # ST, Obergrenze, heiß
-    for name, p, rth in (
-            ('Station, Schalter Netz, 5,1 A, IRF4905', 5.1 ** 2 * 0.020 * 1.5, 20),
-            ('Station, Schalter Akku, 2 A, IRF5210', 2 ** 2 * 0.060 * 1.5, 62),
-            ('Station, Schalter Akku, 5 A, IRF5210', 5 ** 2 * 0.060 * 1.5, 20),
-            ('Ladebaustein, Diode, 2 A', diode(2), 20 + 3),                 # samt 3,2 K/W in der isolierten Diode
-            ('Ladebaustein, Diode, 5 A', diode(5), 20 + 3),
-            ('Weiche, 12-V-Wandler unterwegs, 2 A (60 W)', diode(2), 10 + 3),
-            ('Weiche, 12-V-Wandler unterwegs, 5,2 A (voll)', diode(5.2), 10 + 3),
-            ('Weiche, 5-V-Wandler, 0,3 A', diode(0.3), 62)):
-        print(f'{name:48s} {p:5.2f} W, mit {rth:2d} K/W {p * rth:4.0f} K wärmer')
+    beide = lambda i: 2 * diode(i / 2)                                      # beide Hälften parallel
+    kk, innen = 14, 4                                                       # K/W: SK 104 25,4; isolierte Diode samt Übergang
+    for name, p, rth, grenze in (
+            ('Station, Q1, 5,5 A', 5.5 ** 2 * 0.020 * 1.6, kk + 2, 175),
+            ('Station, Q3, 2 A, ohne Kühlkörper', 2 ** 2 * 0.060 * 1.5, 62, 175),
+            ('Station, Q3, 5 A', 5 ** 2 * 0.060 * 1.6, kk + 2, 175),
+            ('Ladebaustein, D1, 2 A', beide(2), kk + innen, 175),
+            ('Ladebaustein, D1, 5 A', beide(5), kk + innen, 175),
+            ('Ladebaustein, D8, 2,9 A (65 W am Rechner)', beide(2.9), kk + innen, 175),
+            ('Ladebaustein, D8, 5,5 A (voll)', beide(5.5), kk + innen, 175),
+            ('Weiche, D1, 2 A (60 W)', diode(2), kk + innen, 175),
+            ('Weiche, D1, 5,2 A (voll)', diode(5.2), kk + innen, 175),
+            ('Weiche, D2, 0,3 A, ohne Kühlkörper', diode(0.3), 62, 175)):
+        print(f'{name:44s} {p:5.2f} W, mit {rth:2d} K/W {p * rth:4.0f} K wärmer, Kristall {60 + p * rth:4.0f} Grad (erlaubt {grenze})')
 
 
 def ladeende():
     print('\n== Kommt der Akku auf 95 %? ==')
-    # Spannungsabfälle bei Strom i: Leitung und Kontakte, Schalter, Messwiderstand, Relais, Diode
+    # Spannungsabfälle bei Strom i: Leitung und Kontakte, Schalter, Messwiderstand, Relais, Sicherung, Diode
     def abfall(i):
-        return i * (0.08 + 0.02 + 0.06 + 0.015 + 0.04) + 0.40 + 0.055 * np.log(max(i, 1e-3) / 2 * 10) / np.log(10) + 0.02 * i
+        return i * (0.08 + 0.02 + 0.06 + 0.015 + 0.04 + 0.012) + 0.40 + 0.055 * np.log(max(i, 1e-3) / 2 * 10) / np.log(10) + 0.02 * i
     for lader in (41.8, 42.0, 42.2):
         for i in (2.0, 1.5, 1.0, 0.7, 0.5):
             akku = lader - abfall(i)

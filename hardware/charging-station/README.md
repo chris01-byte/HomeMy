@@ -1,6 +1,6 @@
 # Ladestation für HomeMY
 
-**Stand 2027-01-01: fertig ausgearbeitet und gerechnet, nichts gebaut, nichts gekauft, nichts gemessen.** Der Eigentümer hat das Konzept angenommen ([Entscheidung mit Begründung](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)).
+**Stand 2027-01-02: fertig ausgearbeitet und gerechnet, nichts gebaut, nichts gekauft, nichts gemessen.** Vier unabhängige Prüfer haben die drei Platinen nachgerechnet und schwere Fehler gefunden ([Bericht](elektronik/PRUEFBERICHT.md)). Hier steht die zweite Fassung, in der sie behoben sind. Der Eigentümer hat das Konzept angenommen ([Entscheidung mit Begründung](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)).
 
 ![Die Station von vorn](mechanik/station.png)
 
@@ -24,8 +24,8 @@
 | Teil | Wo | Stand |
 | --- | --- | --- |
 | [Vertrag](../../contracts/hardware/charging-station.md) | Maße, Spannungen, Abläufe, Fehler, ROS-Schnittstelle | fertig, mit den Sitzungen für PMU, Fahren und L2 abgestimmt |
-| [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | fertig, von der PMU-Sitzung geprüft, KiCad ohne Fehler |
-| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | fertig, 26 Tests mit nachgebildeter Station |
+| [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | zweite Fassung nach der [Durchsicht](elektronik/PRUEFBERICHT.md), KiCad ohne Fehler |
+| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | zweite Fassung, 38 Tests mit nachgebildeter Station |
 | [Mechanik](mechanik/README.md) | Gehäuse, federnde Kontakte, Kontaktfeld am Roboter | gezeichnet, Dateien zum Drucken liegen bei |
 | [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, 58 Tests mit nachgebildetem Roboter; mehrere Fahrten mit der übrigen Robotersoftware in der Simulation, mit L2 bis 4 cm davor |
 | [Prüfplan](PRUEFPLAN.md) | vom Multimeter bis zur ersten Anfahrt | acht Stufen, keine begonnen |
@@ -36,19 +36,21 @@
 
 | Gefahr | Schutz, von außen nach innen |
 | --- | --- |
-| Kinder, Haustiere, Münzen, Wasser | Ohne HomeMY sind die Kontakte spannungslos, auch wenn ein Bauteil der Station defekt ist: Transistor und Relais sperren unabhängig, und die Station prüft beide bei jedem Andocken. An der Erkennung liegen höchstens 3,4 V und 0,5 mA |
-| Überladen | Ladegerät regelt auf 42,0 V; HomeMY und Station beenden das Laden bei rund 95 %; Höchstzeit; eine Schaltung ohne Programm trennt am Akku bei 42,6 V (±0,4 V); BMS |
+| Kinder, Haustiere, Münzen, Wasser | Ohne HomeMY sind die Kontakte spannungslos, auch wenn ein Bauteil der Station defekt ist: Transistor und Relais sperren unabhängig, und die Station prüft beide bei jedem Andocken und beim Laden alle 30 Minuten. Ein nasser Finger oder Metall in Wasser gilt nicht als HomeMY (gerechnet, zu messen). An der Erkennung liegen höchstens 3,4 V und 0,5 mA |
+| Heiße oder nasse Kontakte beim Laden | zwei Thermoschalter (70 °C) an den Kontakten trennen ohne Programm; was zwischen den Kontakten leitet, findet die Prüfung alle 30 Minuten; schlechtes Minus meldet die Station |
+| Überladen | Ladegerät regelt auf 42,0 V; HomeMY und Station beenden das Laden bei rund 95 %; Höchstzeit; eine Schaltung ohne Programm trennt am Akku bei 42,6 V (±0,5 V), auch wenn ihr Messteiler bricht; BMS |
 | Strom aus dem Akku an den Kontakten | zwei unabhängige Sperren direkt am Ladeanschluss, Relais und Diode. Auch sie werden bei jedem Andocken einzeln geprüft |
-| Zu kalt, zu heiß | geladen wird nur zwischen 0 und 45 °C, geprüft von der Station und vom Rechner |
+| Zu kalt, zu heiß | geladen wird nur zwischen 0 und 45 °C, geprüft von der Station und vom Rechner, jeder mit eigenem Fühler |
+| Kurzschluss am Akku | eine fest eingelötete Sicherung auf dem Ladebaustein; kein fremdes Kupfer unter ihr und im Umkreis von 2 mm |
 | Losfahren unter Strom | Die PMU sperrt die Räder, solange die Station HomeMY versorgt. Erst schaltet die Station ab, dann fährt er |
 | Lademinus am Gestell | Alle Verbindungen zum Roboter sind getrennt: Wandler, Stromsensor, Optokoppler |
 | 230 V | nur die zwei fertigen, geprüften Netzteile |
 
-**Keine Schmelzsicherung**, die Kunden tauschen müssten. Die zwei Sperren ersetzen sie. **Restrisiko:** Auf den höchstens 5 cm zwischen Akku und Ladebaustein schützt nur der Akku selbst. Ob sein Ladeanschluss innen abgesichert ist, weiß der Händler. Auf dem Ladebaustein ist Platz für eine fest eingelötete Sicherung, die nur bei einem Defekt auslöst.
+**Keine Schmelzsicherung, die Kunden tauschen müssten.** Die eine auf dem Ladebaustein löst nur aus, wenn die Platine selbst defekt ist, dann braucht es ohnehin eine neue. **Restrisiko:** Auf den höchstens 5 cm zwischen Akku und Ladebaustein schützt nur der Akku selbst. Ob sein Ladeanschluss innen abgesichert ist, weiß der Händler.
 
 ## Kosten
 
-Rund **400 €** nach [Stückliste](elektronik/stueckliste.csv), davon 67 € für das Netzteil und 69 € für den Wandler (belegt), der Rest teils geschätzt. Das Ladegerät ist vorhanden. Dazu kommen Druckmaterial für rund 1 kg und der Versand.
+Rund **420 €** nach [Stückliste](elektronik/stueckliste.csv), davon 67 € für das Netzteil und 69 € für den Wandler (belegt), der Rest teils geschätzt. Das Ladegerät ist vorhanden. Dazu kommen Druckmaterial für rund 1 kg und der Versand.
 
 Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 95 bis 190 €. Dafür lohnt sich der Schalter in der App.
 
@@ -61,7 +63,6 @@ Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 
 | „Beim Laden aus“ und „ohne Auftrag zur Station“ zugleich: Soll er sich nur ausschalten, wenn es etwas zu laden gibt? | ja, unter 85 % |
 | Wie lange wartet er ohne Auftrag, ehe er hinfährt? | 2 Minuten |
 | Soll er hinfahren, wenn er noch etwas in der Hand hält? | nein, er meldet es. Mit ausgestreckter Hand käme er auch nicht an die Kontakte |
-| Kommt die fest eingelötete Sicherung auf den Ladebaustein? Sinnvoll, falls der Ladeanschluss des Akkus innen nicht abgesichert ist (Händler) | Drahtbrücke |
 | Testzeit ohne PMU: Beim Laden sperrt dann nur die Software die Räder | Station dort nur unter Aufsicht |
 
 ## Nächste Schritte
