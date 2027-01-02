@@ -832,3 +832,15 @@ An der Platine ändert sich nichts. Geprüft nur mit der nachgebildeten PMU, nic
 - Die neue Sperre wirkt erst, wenn die Antriebe einmal gesperrt sind. Zwischen Andocken und dieser Sperre schützt nur die Robotersoftware.
 
 **Offen beim Projektinhaber** (die Ladestation legt es vor): Soll HomeMY unter 33,0 V eingeschaltet bleiben, solange ihn die Station versorgt? Bis dahin fährt er auch dort herunter.
+
+## Nachtrag 2027-01-02: Akkumesser der Testzeit vorerst nicht am PMU-Dummy
+
+**Vorschlag:** den SmartShunt aus der Verdrahtung der Testzeit mit dem USB-Kabel von Victron (VE.Direct, 27 bis 36 €) auslesen und dem PMU-Dummy die echte Akkuspannung geben. Die drei Stufen (35,0 / 34,5 / 33,0 V) gälten dann auch ohne PMU.
+
+**Entscheidung des Projektinhabers:** erst mal nicht.
+
+**Was deshalb in der Testzeit bleibt:**
+- HomeMY kennt seinen Akkustand nicht. Er fährt bei fast leerem Akku nicht selbst zur Station, und niemand schaltet den Rechner bei 33 V geordnet aus. Eine Person behält die Anzeige im Blick und hört bei 35 V auf.
+- Mit dem Dummy meldet das Andockprogramm in der Station fälschlich, es fließe kein Strom in den Akku, und setzt alle 5 min neu an (ausprobiert mit den festen Werten des Dummys). Das ist zu lösen, bevor die Station ohne PMU benutzt wird. Der SmartShunt allein genügt dafür nicht: Der Ladestrom fließt am eigenen Ladeanschluss an ihm vorbei.
+
+**Folgen für Platine und Firmware:** keine.

@@ -18,6 +18,7 @@ Stand: Am 29.12.2026 mit dem unveränderten Roboterprofil und nachgebildeten Mot
 | Akku wird leer | Warnung, Arme ablegen, Rechner ausschalten | der Dummy warnt nicht. Nur die Arme schützen sich selbst, solange ihre Software läuft: Unter 35 V holen sie nichts Neues mehr, unter 33 V legen sie sich ab (bisher nur in der Simulation gezeigt). Bei rund 28 V geht der Rechner aus, und die Räder drehen weiter: sofort „Räder aus“. Bei 27,5 V trennt der Akku alles, und ein gehobener Arm fällt |
 | Kurzschluss, Überstrom, Hitze | elektronisch abgeschaltet | nur die Automaten. Man schaltet sie wieder ein |
 | Rechner heruntergefahren | 10 s später ist alles stromlos | die Motoren behalten ihren Strom, bis jemand ausschaltet. Gehobene Arme fallen dann: vorher ablegen |
+| In der [Ladestation](../../hardware/charging-station/README.md) | misst Spannung und Ladestrom. Die Räder bleiben gesperrt, solange die Station HomeMY versorgt | der Dummy meldet fest rund 40 V und „lädt nicht“. Das Andockprogramm sagt deshalb nach 20 s fälschlich, es fließe kein Strom in den Akku, und setzt alle 5 min neu an. Die Räder sperrt nur die Software. Die Station bis zu einer Lösung nicht mit dem Dummy benutzen |
 
 ## Voraussetzungen
 
