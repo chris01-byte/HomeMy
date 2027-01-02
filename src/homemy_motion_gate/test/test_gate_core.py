@@ -609,6 +609,16 @@ def test_at_a_table_an_arm_may_reach_out_but_must_be_heard():
     assert list(step(replace(there, arms={"rechts": None}), gate=gate()).reasons) == ["arms_silent"]
 
 
+@pytest.mark.parametrize("by_edge", [False, True])
+def test_while_an_arm_lays_itself_down_the_robot_stands_wherever_it_is(by_edge):
+    """Nobody has checked what is below it (arm repository, contracts/zustaende.md). Whoever drives by hand sees that himself."""
+
+    there = replace(with_arms(rechts="carrying", links="hanging"), arms_go_down={"rechts": True}, steers_by_edge=Stamped(by_edge, NOW - 0.05))
+    gate = MotionGate(replace(CONFIG, with_arms=True))
+    assert list(step(there, gate=gate).reasons) == ["arm_goes_down"]
+    assert step(replace(there, arms_go_down={"rechts": False}), gate=gate).open
+
+
 def test_without_arms_nobody_waits_for_them():
     assert step(with_arms(rechts=None)).open and not hands_ahead(with_arms(rechts=None), NOW, CONFIG)
 

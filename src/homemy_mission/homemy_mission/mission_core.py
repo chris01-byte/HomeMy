@@ -323,13 +323,27 @@ class Mission:
         self.phase, self.attempt, self.retry_at = PHASE_STARTING, 1, now
         self.distance_remaining_m = self.counted_from_m = None
 
+    def may_not_drive(self, drives: int) -> bool:
+        """The robot drives in this step, or is about to, and an arm that says ``drives`` does not stand as it has to for that."""
+
+        return not self.on_the_side and drives < {LEAVE: STRAIGHT_BACK, DRIVE: EVERYWHERE, APPROACH: EVERYWHERE}.get(self.step, STAND)
+
     def needs_the_arm(self) -> bool:
         """Before the step that is due the arm has to go into its driving pose. True: that comes first now."""
 
-        least = {LEAVE: STRAIGHT_BACK, DRIVE: EVERYWHERE, APPROACH: EVERYWHERE}.get(self.step, STAND)
-        if self.arm and not self.on_the_side and self.drives < least:
+        if self.arm and self.may_not_drive(self.drives):
             self.on_the_side, self.step = True, POSE
         return self.on_the_side
+
+    def arm_has_moved(self, now: float, arm: str, drives: int) -> None:
+        """On the way this arm has left the pose for driving: it lays itself down, for the battery is nearly empty or a motor too hot, a person has
+        switched it off, or something has pushed it. The robot stands, and the arm shall take that pose again. If it cannot, it says why, and the
+        order ends with its words. An approach to a table that has broken off begins with the way from the table, as always."""
+
+        self.note(now, f"the arm {arm} has left its pose for driving")
+        self.arm, self.drives = arm, drives
+        self._to_step(self.at - 2 if self.step == APPROACH else self.at, now)
+        self.needs_the_arm()
 
     def note(self, now: float, event: str) -> None:
         self.history.append((round(now - self.started_at, 2), event))
@@ -600,6 +614,10 @@ STILL_AHEAD_HINT = AHEAD_HINT + " Räum es weg oder fahr HomeMY von Hand ein St�
 MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."
+# As the latch says it when something may be hidden beside the robot and it cannot go back to look again. Driven away by hand it opens by itself.
+TOO_CLOSE_TO_SEE = "too close to see"
+TOO_CLOSE_HINT = ("HomeMY steht so dicht an etwas, dass er es nicht mehr sieht. Fahr ihn bitte mit „Von Hand fahren“ etwa 30 cm davon weg "
+                  "und gib den Auftrag danach noch einmal.")
 DRIVE_HINT = "Der Antrieb antwortet nicht, HomeMY wartet darauf."
 # A reason of the motion gate: a motor does not answer the stop. Either it has no power, as while the switch of the prototype is
 # pressed, or it hears nothing any more and keeps its speed.
@@ -609,8 +627,9 @@ PMU_NOT_ENABLED = "pmu_not_enabled"        # a reason of the motion gate on a ro
 PMU_HINT = "Die PMU hat die Motoren nicht freigegeben, HomeMY wartet darauf."
 DRIVE_TOO_LONG_HINT = "Der Antrieb hat zu lange nicht geantwortet."
 # Reasons of the motion gate on a robot with arms (rule 9 there): a pause as well. The arm may be on its way into the pose for driving.
-ARM_REACHES_OUT, ARMS_SILENT = "arm_reaches_out", "arms_silent"
-ARM_HINTS = {ARMS_SILENT: "Von einem Arm kommt keine Meldung, HomeMY wartet darauf.",
+ARM_REACHES_OUT, ARMS_SILENT, ARM_GOES_DOWN = "arm_reaches_out", "arms_silent", "arm_goes_down"
+ARM_HINTS = {ARM_GOES_DOWN: "Ein Arm legt sich gerade ab. HomeMY wartet, bis er unten ist.",
+             ARMS_SILENT: "Von einem Arm kommt keine Meldung, HomeMY wartet darauf.",
              ARM_REACHES_OUT: "Ein Arm steht zu weit draußen. HomeMY wartet, bis er hängt oder nah am Körper trägt."}
 # What the mission ended with, for people: it had to wait too long for one of them, or somebody has to help.
 FAILED_HINTS = {"protection_lost": MISSED_TOO_LONG_HINT, "drive_lost": DRIVE_TOO_LONG_HINT,

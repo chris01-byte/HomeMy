@@ -29,6 +29,7 @@ Inputs:
 | `/homemy/app_pad/link` | `std_msgs/Bool` | the phone is heard ([`manual-drive.md`](../hardware/manual-drive.md)) | 0.2 s |
 | `/homemy/cmd_vel/nav` | `geometry_msgs/Twist` | commands from navigation | 0.25 s |
 | `arm_rechts/joint_states`, `arm_links/joint_states` | `sensor_msgs/JointState` | only on a robot with arms (`arm_joint_topics`): `arm_j1` to `arm_j6` in rad, see rule 9 | 0.5 s |
+| `arm_rechts/arm/waechter`, `arm_links/arm/waechter` | `std_msgs/String`, latched | beside each of these: what the guard of the arm says (arm repository, `contracts/zustaende.md`). While `zustand` is `senkt`, see rule 9 | none: what it said last counts |
 | `/scan_masked` | `sensor_msgs/LaserScan` | LiDAR scan with blind sectors as NaN | 0.3 s |
 | `/odom` | `nav_msgs/Odometry` | where the wheels were when the scan was taken, only for what has got into a blind sector since; silence closes nothing | 0.3 s from the scan |
 | `/homemy/localization/moved` | `std_msgs/Header` | somebody has moved the robot, or nobody can say that nobody has: forgets what is in the blind sectors ([`localization.md`](localization.md)) | event |
@@ -78,6 +79,7 @@ The gate is the only publisher of `/cmd_vel`. The app bridge refuses `/cmd_vel`,
    - While a hand carries, or as long as nobody knows that both arms hang, the outline has a hand ahead of each arm. The gate says so on `/homemy/motion_gate/hands_ahead`, and `door_path` and the local costmap of Nav2 take the same outline from there. It counts for both sides, whichever hand carries.
    - An arm in any other pose holds a mission, reason `arm_reaches_out`: it would reach where nobody looks. The table approach may drive with it while `/table_approach/steers` is true; which poses it allows says [`table-approach.md`](table-approach.md).
    - An arm that is not heard holds every mission, reason `arms_silent`.
+   - **An arm that lays itself down holds every mission until it is down,** reason `arm_goes_down`, also at a table: nobody has checked what is below it. It does so before the battery is empty, when a motor gets too hot, or when a person switches it off. Its angles alone closed the gate only 5.5 s later (simulation, 2027-01-01).
    - Driving by hand is not held by any of it.
 
 When closed, the gate publishes an explicit zero at 20 Hz, so the drive's own watchdog is always fed with a known command.

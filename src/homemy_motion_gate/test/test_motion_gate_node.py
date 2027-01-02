@@ -640,3 +640,10 @@ def test_a_hand_that_carries_makes_the_robot_longer_and_an_arm_in_the_way_holds_
     angles.update(rechts=(0, 0, 0, 0, 0, 0), links=(0, 0, 0, 0, 0, 0))
     harness.run(1.0)
     assert harness.out[-1] == pytest.approx((0.10, 0.0)) and said[-1] is False
+
+    # Before the battery is empty an arm lays itself down. Its angles alone would tell of it seconds later.
+    guard = harness.driver.create_publisher(String, "/arm_links/arm/waechter", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+    for state, stands in (("geregelt", False), ("senkt", True), ("senkt, aber kaputt", True), ("aus", False)):
+        guard.publish(String(data=json.dumps({"zustand": state}) if "kaputt" not in state else "{"))
+        harness.run(0.8)
+        assert (harness.out[-1] == (0.0, 0.0)) is stands and ("arm_goes_down" in harness.status[-1]["reasons"]) is stands

@@ -44,6 +44,7 @@ GATE = {
     "pmu_not_enabled": "die PMU hat die Motoren nicht freigegeben",
     "arms_silent": "von einem Arm kommt keine Meldung",
     "arm_reaches_out": "ein Arm steht zu weit draußen",
+    "arm_goes_down": "ein Arm legt sich gerade ab",
 }
 ORDERS = {
     None: "möglich",

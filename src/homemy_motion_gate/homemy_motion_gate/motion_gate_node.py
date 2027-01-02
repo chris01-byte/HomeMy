@@ -232,6 +232,8 @@ class MotionGateNode(Node):
             self.inputs.arms = {topic: None for topic in arm_topics}
             for topic in arm_topics:
                 self.create_subscription(JointState, topic, lambda message, arm=topic: self._on_arm(arm, message), qos_profile_sensor_data)
+                self.create_subscription(String, topic.rsplit("/", 1)[0] + "/arm/waechter", lambda message, arm=topic: self._on_arm_guard(arm, message),
+                                         LATCHED)
 
         self.create_subscription(Twist, str(value("teleop_topic")), self._on_teleop, 10)
         if value("app_pad_topic"):
@@ -376,6 +378,15 @@ class MotionGateNode(Node):
         pose = self.arm_poses.name(message.name, message.position)
         if pose is not None:
             self.inputs.arms[arm] = Stamped(pose, self._now())
+
+    def _on_arm_guard(self, arm: str, message: String) -> None:
+        """Before the battery is empty, or when a motor gets too hot, an arm lays itself down. Its angles alone told of it 5.5 s late (simulation,
+        2027-01-01). If its guard falls silent meanwhile, what it said last still counts."""
+
+        try:
+            self.inputs.arms_go_down[arm] = json.loads(message.data).get("zustand") == "senkt"
+        except (ValueError, AttributeError):
+            pass
 
     def _on_door_side(self, message: Float32) -> None:
         self.door_side = Stamped(float(message.data), self._now())
