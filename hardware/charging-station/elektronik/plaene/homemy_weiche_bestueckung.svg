@@ -9,57 +9,75 @@
 <rect x="3.16" y="19.21" width="10.30" height="10.66" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="8.00" cy="22.00" r="1.00" fill="#bbb"/>
 <circle cx="8.00" cy="27.08" r="1.00" fill="#bbb"/>
-<text x="8.30" y="24.17" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">X1</text>
-<text x="8.30" y="25.97" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">von PMU J9</text>
+<text x="8.30" y="24.17" font-size="1.50" stroke="#fff" stroke-width="0.42">X1</text>
+<text x="8.30" y="24.17" font-size="1.50">X1</text>
+<text x="8.30" y="25.97" font-size="1.50" stroke="#fff" stroke-width="0.42">von PMU J9</text>
+<text x="8.30" y="25.97" font-size="1.50">von PMU J9</text>
 <rect x="3.16" y="51.21" width="10.30" height="10.66" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="8.00" cy="54.00" r="1.00" fill="#bbb"/>
 <circle cx="8.00" cy="59.08" r="1.00" fill="#bbb"/>
-<text x="8.30" y="56.17" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">X2</text>
-<text x="8.30" y="57.97" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">von PMU J10</text>
+<text x="8.30" y="56.17" font-size="1.50" stroke="#fff" stroke-width="0.42">X2</text>
+<text x="8.30" y="56.17" font-size="1.50">X2</text>
+<text x="8.30" y="57.97" font-size="1.50" stroke="#fff" stroke-width="0.42">von PMU J10</text>
+<text x="8.30" y="57.97" font-size="1.50">von PMU J10</text>
 <rect x="3.16" y="35.21" width="10.30" height="10.66" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="8.00" cy="38.00" r="1.00" fill="#bbb"/>
 <circle cx="8.00" cy="43.08" r="1.00" fill="#bbb"/>
-<text x="8.30" y="41.07" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">X3</text>
+<text x="8.30" y="41.07" font-size="1.50" stroke="#fff" stroke-width="0.42">X3</text>
+<text x="8.30" y="41.07" font-size="1.50">X3</text>
 <rect x="86.55" y="28.12" width="10.30" height="10.66" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="92.00" cy="36.00" r="1.00" fill="#bbb"/>
 <circle cx="92.00" cy="30.92" r="1.00" fill="#bbb"/>
-<text x="91.69" y="33.19" font-size="1.05" stroke="#fff" stroke-width="0.29" paint-order="stroke">X4</text>
-<text x="91.69" y="34.45" font-size="1.05" stroke="#fff" stroke-width="0.29" paint-order="stroke">zum 12-V-Wandler</text>
-<rect x="86.55" y="50.12" width="10.30" height="10.66" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
+<text x="91.69" y="33.19" font-size="1.05" stroke="#fff" stroke-width="0.29">X4</text>
+<text x="91.69" y="33.19" font-size="1.05">X4</text>
+<text x="91.69" y="34.45" font-size="1.05" stroke="#fff" stroke-width="0.29">zum 12-V-Wandler</text>
+<text x="91.69" y="34.45" font-size="1.05">zum 12-V-Wandler</text>
+<rect x="88.05" y="51.84" width="8.99" height="8.35" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="92.00" cy="58.00" r="1.00" fill="#bbb"/>
-<circle cx="92.00" cy="52.92" r="1.00" fill="#bbb"/>
-<text x="91.69" y="55.18" font-size="1.11" stroke="#fff" stroke-width="0.31" paint-order="stroke">X5</text>
-<text x="91.69" y="56.51" font-size="1.11" stroke="#fff" stroke-width="0.31" paint-order="stroke">zum 5-V-Wandler</text>
+<circle cx="92.00" cy="54.04" r="1.00" fill="#bbb"/>
+<text x="92.55" y="55.78" font-size="0.96" stroke="#fff" stroke-width="0.27">X5</text>
+<text x="92.55" y="55.78" font-size="0.96">X5</text>
+<text x="92.55" y="56.94" font-size="0.96" stroke="#fff" stroke-width="0.27">zum 5-V-Wandler</text>
+<text x="92.55" y="56.94" font-size="0.96">zum 5-V-Wandler</text>
 <rect x="90.41" y="11.80" width="6.24" height="7.89" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="93.00" cy="17.00" r="0.85" fill="#bbb"/>
 <circle cx="93.00" cy="14.50" r="0.85" fill="#bbb"/>
-<text x="93.53" y="16.27" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">X6</text>
+<text x="93.53" y="16.27" font-size="1.50" stroke="#fff" stroke-width="0.42">X6</text>
+<text x="93.53" y="16.27" font-size="1.50">X6</text>
 <rect x="40.41" y="10.96" width="10.25" height="4.70" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="43.00" cy="14.00" r="0.95" fill="#c33"/>
 <circle cx="45.54" cy="14.00" r="0.95" fill="#bbb"/>
 <circle cx="48.08" cy="14.00" r="0.95" fill="#bbb"/>
-<text x="45.54" y="12.99" font-size="1.28" stroke="#fff" stroke-width="0.36" paint-order="stroke">D1</text>
-<text x="45.54" y="14.52" font-size="1.28" stroke="#fff" stroke-width="0.36" paint-order="stroke">STPS20H100CFP</text>
+<text x="45.54" y="12.99" font-size="1.28" stroke="#fff" stroke-width="0.36">D1</text>
+<text x="45.54" y="12.99" font-size="1.28">D1</text>
+<text x="45.54" y="14.52" font-size="1.28" stroke="#fff" stroke-width="0.36">STPS20H100CFP</text>
+<text x="45.54" y="14.52" font-size="1.28">STPS20H100CFP</text>
 <rect x="44.33" y="48.34" width="10.25" height="4.70" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="52.00" cy="50.00" r="0.95" fill="#c33"/>
 <circle cx="49.46" cy="50.00" r="0.95" fill="#bbb"/>
 <circle cx="46.92" cy="50.00" r="0.95" fill="#bbb"/>
-<text x="49.46" y="50.38" font-size="1.28" stroke="#fff" stroke-width="0.36" paint-order="stroke">D2</text>
-<text x="49.46" y="51.91" font-size="1.28" stroke="#fff" stroke-width="0.36" paint-order="stroke">STPS20H100CFP</text>
-<rect x="43.90" y="18.66" width="12.35" height="2.69" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
-<circle cx="45.00" cy="20.00" r="1.00" fill="#bbb"/>
-<circle cx="55.16" cy="20.00" r="1.00" fill="#bbb"/>
-<path d="M47.74 18.86V21.14" stroke="#000" stroke-width="0.6"/>
-<text x="50.69" y="20.52" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">D3 20 V</text>
-<rect x="59.20" y="18.75" width="11.75" height="2.49" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
-<circle cx="60.00" cy="20.00" r="0.80" fill="#bbb"/>
-<circle cx="70.16" cy="20.00" r="0.80" fill="#bbb"/>
-<text x="65.08" y="20.52" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">R1 1,5 k</text>
+<text x="49.46" y="50.38" font-size="1.28" stroke="#fff" stroke-width="0.36">D2</text>
+<text x="49.46" y="50.38" font-size="1.28">D2</text>
+<text x="49.46" y="51.91" font-size="1.28" stroke="#fff" stroke-width="0.36">STPS20H100CFP</text>
+<text x="49.46" y="51.91" font-size="1.28">STPS20H100CFP</text>
+<rect x="45.90" y="18.66" width="12.35" height="2.69" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
+<circle cx="47.00" cy="20.00" r="1.00" fill="#bbb"/>
+<circle cx="57.16" cy="20.00" r="1.00" fill="#bbb"/>
+<path d="M49.74 18.86V21.14" stroke="#000" stroke-width="0.6"/>
+<text x="52.69" y="20.52" font-size="1.50" stroke="#fff" stroke-width="0.42">D3 20 V</text>
+<text x="52.69" y="20.52" font-size="1.50">D3 20 V</text>
+<rect x="60.20" y="18.75" width="11.75" height="2.49" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
+<circle cx="61.00" cy="20.00" r="0.80" fill="#bbb"/>
+<circle cx="71.16" cy="20.00" r="0.80" fill="#bbb"/>
+<text x="66.08" y="20.52" font-size="1.50" stroke="#fff" stroke-width="0.42">R1 1,5 k</text>
+<text x="66.08" y="20.52" font-size="1.50">R1 1,5 k</text>
 <rect x="75.19" y="18.73" width="9.22" height="5.08" rx="0.4" fill="#fff" stroke="#000" stroke-width="0.18"/>
 <circle cx="76.00" cy="20.00" r="0.80" fill="#c33"/>
 <circle cx="76.00" cy="22.54" r="0.80" fill="#bbb"/>
 <circle cx="83.62" cy="22.54" r="0.80" fill="#bbb"/>
 <circle cx="83.62" cy="20.00" r="0.80" fill="#bbb"/>
-<text x="79.81" y="20.90" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">U1</text>
-<text x="79.81" y="22.70" font-size="1.50" stroke="#fff" stroke-width="0.42" paint-order="stroke">AQY212EH</text>
+<text x="79.81" y="20.90" font-size="1.50" stroke="#fff" stroke-width="0.42">U1</text>
+<text x="79.81" y="20.90" font-size="1.50">U1</text>
+<text x="79.81" y="22.70" font-size="1.50" stroke="#fff" stroke-width="0.42">AQY212EH</text>
+<text x="79.81" y="22.70" font-size="1.50">AQY212EH</text>
 </svg>

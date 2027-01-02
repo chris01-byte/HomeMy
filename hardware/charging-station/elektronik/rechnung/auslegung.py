@@ -106,7 +106,7 @@ def verluste():
     for name, p, rth, grenze in (
             ('Station, Q1, 5,5 A', 5.5 ** 2 * 0.020 * 1.6, kk + 2, 175),
             ('Station, Q3, 2 A, ohne Kühlkörper', 2 ** 2 * 0.060 * 1.5, 62, 175),
-            ('Station, Q3, 5 A', 5 ** 2 * 0.060 * 1.6, kk + 2, 175),
+            ('Station, Q3, 5 A, kleiner Aufsteckkühlkörper', 5 ** 2 * 0.060 * 1.6, 25 + 2, 175),
             ('Ladebaustein, D1, 2 A', beide(2), kk + innen, 175),
             ('Ladebaustein, D1, 5 A', beide(5), kk + innen, 175),
             ('Ladebaustein, D8, 2,9 A (65 W am Rechner)', beide(2.9), kk + innen, 175),

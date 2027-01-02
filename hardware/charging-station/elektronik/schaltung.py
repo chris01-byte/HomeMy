@@ -24,6 +24,7 @@ CE8, CE10 = 'Capacitor_THT:CP_Radial_D8.0mm_P3.50mm', 'Capacitor_THT:CP_Radial_D
 XT30, SO8 = 'homemy:XT30UPB-M_Bohrung_1.9mm', 'homemy:SOIC-8_Luecke_3.85mm'
 K2, K4 = (f'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-{n}-5.08_1x0{n}_P5.08mm_Horizontal' for n in (2, 4))
 S2, S3, S4, S5_ = (f'Connector_JST:JST_XH_B{n}B-XH-A_1x0{n}_P2.50mm_Vertical' for n in (2, 3, 4, 5))
+VH2 = 'Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical'
 PICO = 'homemy:RaspberryPi_Pico_ohne_Funk'
 
 # Höchste Spannung je Netz gegen das Minus seiner Gruppe, auch im Fehlerfall (V)
@@ -56,6 +57,11 @@ def klemme(text, *netze):
 def stecker(text, *netze):
     return dict(wert=text, typ=f'JST XH, {len(netze)}-polig, mit Gegenstück', fp={2: S2, 3: S3, 4: S4, 5: S5_}[len(netze)],
                 pins={str(i + 1): n for i, n in enumerate(netze)}, preis=0.3)
+
+
+def stecker_gross(text, *netze):
+    """Größer als JST XH und keine Schraubklemme: passt zu nichts anderem im Roboter."""
+    return dict(wert=text, typ='JST VH, 2-polig, mit Gegenstück', fp=VH2, pins={str(i + 1): n for i, n in enumerate(netze)}, preis=0.4)
 
 
 def xt30(text, minus, plus):
@@ -160,8 +166,9 @@ L = {
 }
 
 W = {
+    # X5 ist ein Stecker: An gleichen Klemmen hinge der 12-V-Wandler leicht an D2, die keinen Kühlkörper hat
     'X1': klemme('von PMU J9', 'J9P', 'N9'), 'X2': klemme('von PMU J10', 'J10P', 'N10'), 'X3': klemme('vom Wandler 24/48, 43 V', 'V43', 'N9'),
-    'X4': klemme('zum 12-V-Wandler', 'A12', 'N9'), 'X5': klemme('zum 5-V-Wandler', 'A5', 'N10'), 'X6': stecker('Fernschalter des 24/48 (H, L)', 'FH', 'FL'),
+    'X4': klemme('zum 12-V-Wandler', 'A12', 'N9'), 'X5': stecker_gross('zum 5-V-Wandler', 'A5', 'N10'), 'X6': stecker('Fernschalter des 24/48 (H, L)', 'FH', 'FL'),
     'D1': dict(wert='STPS20H100CFP', typ='ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert', fp=T220F, pins={'1': 'J9P', '2': 'A12', '3': 'V43'}, preis=1.3, grenze=100, kuehler=True),
     'D2': dict(wert='STPS20H100CFP', typ='ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert', fp=T220F, pins={'1': 'J10P', '2': 'A5', '3': 'V43'}, preis=1.3, grenze=100),
     # Fernschalter: 6 bis 15 mA durch die Leuchtdiode von U1, nötig sind bei 60 Grad höchstens 5,5 mA (Panasonic ASCTB126E); aus unter rund 20 V
@@ -185,8 +192,10 @@ SONST = (('Netzteil 24 V, 8,3 A', 'Mean Well OWA-200E-24', 1, 67, 'Schutzklasse 
          ('Thermoschalter', 'KSD9700, öffnet bei 70 Grad, isoliert', 2, 1, 'in Reihe in der Leitung R, an den Kontakten S+ und Minus'),
          ('Leuchtdiode rot/grün/blau', '5 mm, gemeinsame Kathode, matt, mit Kabel an J2', 1, 0.5, 'im Deckel der Station'),
          ('Fühler', 'Vishay NTCALUG02A472FA, 4,7 kOhm, 1 %', 2, 4, 'außen auf den Akku geklebt; gegen die Öse bis 1500 V isoliert'), ('XLR-Einbaubuchse und -Stecker, 3-polig', 'Neutrik', 1, 12, 'für Ladegerät und Akku; Belegung vorher messen'),
-         ('XLR-Einbaubuchse, 4-polig', 'Neutrik', 1, 6, 'für das Netzteil'), ('Kühlkörper', 'Fischer SK 104 25,4 STC-220, 14 K/W, mit zwei Lötstiften', 5, 2, 'KK1, KK2; am Q3 der Station erst mit einem 5-A-Ladegerät nötig'),
-         ('Isolierscheibe und Isolierbuchse TO-220', 'Silikon', 2, 0.5, 'für Q1 und Q3 der Station: Ihre Kühlfahnen führen Spannung'),
+         ('XLR-Einbaubuchse, 4-polig', 'Neutrik', 1, 6, 'für das Netzteil'), ('Kühlkörper', 'Fischer SK 104 25,4 STS, 14 K/W, mit zwei Lötstiften, zum Anschrauben', 4, 2, 'KK1, KK2; nicht STC, der ist für Federklammern'),
+         ('Schraube M3 x 12, Mutter, Federring, etwas Wärmeleitpaste', 'Stahl', 4, 0.5, 'für die Kühlkörper'),
+         ('Isolierscheibe und Isolierbuchse TO-220', 'Silikon', 1, 0.5, 'für Q1 der Station: Seine Kühlfahne führt Spannung'),
+         ('Isolierende Zwischenlage', 'Polycarbonat oder Hartpapier, 1 mm, 126 x 120 mm', 1, 1, 'unter den Ladebaustein'), ('Kabelbinder', '2,5 mm breit', 2, 0.1, 'halten die USB-Kabel der beiden Pico an der Platine'),
          ('Buchse für das Kabel', 'AMASS XT30U-F', 2, 1.0, 'am Akku und am Netzteil'), ('Abstandshalter aus Kunststoff', 'M3 x 10, mit Kunststoffschrauben', 8, 0.3, 'für die zwei Platinen im Roboter: Metall könnte das Lademinus mit dem Gestell verbinden. Unten stehen die Stifte des Relais 4 mm heraus'),
          ('Abstandshalter aus Kunststoff', 'M3 x 5', 4, 0.3, 'für die Stationsplatine, vor der Rückwand aus Holz oder Kunststoff'),
          ('Leiterplatten, unbestückt', 'drei Typen', 1, 25, 'geschätzt, je fünf Stück'), ('Gehäuse gedruckt, Kabel, Schrauben, Federn', '', 1, 35, 'geschätzt'))

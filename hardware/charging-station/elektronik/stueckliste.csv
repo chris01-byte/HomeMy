@@ -78,7 +78,7 @@ Weiche;X1;1;von PMU J9;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.2
 Weiche;X2;1;von PMU J10;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
 Weiche;X3;1;vom Wandler 24/48, 43 V;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
 Weiche;X4;1;zum 12-V-Wandler;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
-Weiche;X5;1;zum 5-V-Wandler;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
+Weiche;X5;1;zum 5-V-Wandler;JST VH, 2-polig, mit Gegenstück;0.40;0.40;
 Weiche;X6;1;Fernschalter des 24/48 (H, L);JST XH, 2-polig, mit Gegenstück;0.30;0.30;
 Weiche;D1 D2;2;STPS20H100CFP;ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert;1.30;2.60;
 Weiche;D3;1;20 V;Zenerdiode 1N4747A, 1 W;0.15;0.15;
@@ -95,8 +95,11 @@ außerhalb;;1;Leuchtdiode rot/grün/blau;5 mm, gemeinsame Kathode, matt, mit Kab
 außerhalb;;2;Fühler;Vishay NTCALUG02A472FA, 4,7 kOhm, 1 %;4.00;8.00;"außen auf den Akku geklebt; gegen die Öse bis 1500 V isoliert"
 außerhalb;;1;XLR-Einbaubuchse und -Stecker, 3-polig;Neutrik;12.00;12.00;"für Ladegerät und Akku; Belegung vorher messen"
 außerhalb;;1;XLR-Einbaubuchse, 4-polig;Neutrik;6.00;6.00;für das Netzteil
-außerhalb;;5;Kühlkörper;Fischer SK 104 25,4 STC-220, 14 K/W, mit zwei Lötstiften;2.00;10.00;"KK1, KK2; am Q3 der Station erst mit einem 5-A-Ladegerät nötig"
-außerhalb;;2;Isolierscheibe und Isolierbuchse TO-220;Silikon;0.50;1.00;für Q1 und Q3 der Station: Ihre Kühlfahnen führen Spannung
+außerhalb;;4;Kühlkörper;Fischer SK 104 25,4 STS, 14 K/W, mit zwei Lötstiften, zum Anschrauben;2.00;8.00;"KK1, KK2; nicht STC, der ist für Federklammern"
+außerhalb;;4;Schraube M3 x 12, Mutter, Federring, etwas Wärmeleitpaste;Stahl;0.50;2.00;für die Kühlkörper
+außerhalb;;1;Isolierscheibe und Isolierbuchse TO-220;Silikon;0.50;0.50;für Q1 der Station: Seine Kühlfahne führt Spannung
+außerhalb;;1;Isolierende Zwischenlage;Polycarbonat oder Hartpapier, 1 mm, 126 x 120 mm;1.00;1.00;unter den Ladebaustein
+außerhalb;;2;Kabelbinder;2,5 mm breit;0.10;0.20;halten die USB-Kabel der beiden Pico an der Platine
 außerhalb;;2;Buchse für das Kabel;AMASS XT30U-F;1.00;2.00;am Akku und am Netzteil
 außerhalb;;8;Abstandshalter aus Kunststoff;M3 x 10, mit Kunststoffschrauben;0.30;2.40;für die zwei Platinen im Roboter: Metall könnte das Lademinus mit dem Gestell verbinden. Unten stehen die Stifte des Relais 4 mm heraus
 außerhalb;;4;Abstandshalter aus Kunststoff;M3 x 5;0.30;1.20;für die Stationsplatine, vor der Rückwand aus Holz oder Kunststoff

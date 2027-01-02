@@ -44,6 +44,7 @@ EIGEN = {
 }
 # Kühlkörper SK 104, von seiner Mitte aus: hier steht Metall auf der Platine, dazu 0,5 mm. In der offenen Mitte steht das Bauteil
 KK_METALL = ((-18.0, -7.0, -7.3, 7.0), (7.3, -7.0, 18.0, 7.0), (-7.3, -7.0, 7.3, 1.3))
+KK_FREI = 1.5                                                        # mm um seine Lötstifte
 KK_HINTER = {'TO-220F-3_Bohrung_1.3mm': 3.81, 'TO-220-3_Bohrung_1.3mm': 4.11}    # mm von der Reihe der Beine zu seiner Mitte; beim zweiten liegt eine Isolierscheibe dazwischen
 
 # Maße, Bohrungen, feste Teile (x, y, Drehung), starke Wege, Flächen, Bauteile mit Kühlkörper. gebiete: wo die getrennten Gruppen 1 und 2
@@ -55,7 +56,7 @@ BRETT = {
               stark={'P24': (('X2', '2'), ('Q1', '3')), 'S_Q': (('Q1', '2'), ('K1', '11')), 'S+': (('K1', '14'), ('X3', '2')), 'CH': (('X1', '1'), ('Q3', '3')),
                      'B_M': (('Q3', '2'), ('X4', '1')), 'B_I': (('X4', '2'), ('K1', '21')), 'B+': (('K1', '24'), ('X3', '1')), 'M': (('X3', '3'), ('X2', '1'), ('X1', '2'))},
               flaechen={'M': ((1.5, 1.5), (148.5, 1.5), (148.5, 98.5), (1.5, 98.5))}, kuehler=('Q1',), sperren=((0, 42, 19.5, 56), (46, 89, 69, 100), (12, 18.5, 60, 24)),       # das USB-Kabel des Pico; Platz für einen Kühlkörper am Q3; der Weg der 24 V
-              titel=(75, 97),
+              binder=((8, 42.5), (8, 55.5)), titel=(75, 97), oben=(100, 2.6),
               strom={'P24': 5.5, 'S_Q': 5.5, 'S+': 5.5, 'CH': 2, 'B_M': 2, 'B_I': 2, 'B+': 2, 'M': 7.5}),
     'L': dict(groesse=(126, 120), rand=3.0, loecher=((4, 4), (122, 4), (4, 116), (122, 116)),
               fest={'X1': (8, 20, 270), 'X3': (8, 50, 270), 'K1': (22, 22, 0), 'D8': (27, 49.5, 270), 'D1': (70, 17, 0), 'U1': (104, 26, 90), 'F1': (113, 38, 270), 'X2': (117, 80, 90), 'J1': (103, 9, 0),
@@ -67,10 +68,10 @@ BRETT = {
                         'GND_U': ((27.5, 79.5), (107.5, 79.5), (107.5, 117), (27.5, 117)), 'GND_P': ((93.5, 3), (118, 3), (118, 24.5), (93.5, 24.5))},
               inseln={'B_K': ('U1', ('1', '2'), 101.45, 27.9, 103.7, 34), 'BAT': ('U1', ('3', '4'), 104.3, 27.9, 106.55, 34)},
               beine=('B_K', 'B_A', 66.4, 11.8, 78.7, 21.2),         # D1: nur hier dürfen diese beiden enger liegen als 2 mm
-              gebiete={1: ((92, 0, 126, 26),), 2: ((26, 78, 109, 120),)}, kuehler=('D1', 'D8'), blank={'F1': (108.5, 40.5, 117.5, 66)},
+              gebiete={1: ((92, 0, 126, 26),), 2: ((26, 78, 109, 120),)}, kuehler=('D1', 'D8'), blank={'F1': (108.2, 39.9, 117.8, 66.6)},
               sperren=((90, 0, 126, 29.5), (100, 27, 109, 37), (69, 20, 102, 34), (108.5, 34, 126, 92), (0, 99, 36, 113)), weit={'R3': 1.4},
               raum={**{r: (28, 83, 107, 119) for r in ('R7', 'R8', 'R10', 'R11', 'C4')}, **{r: (6, 15, 109, 76) for r in ('D2', 'Q1', 'R1', 'R2', 'D3', 'C2', 'U2', 'R3', 'R4', 'R5', 'C3', 'D4', 'D5', 'R6', 'D6', 'D9', 'R9', 'D7')}},
-              titel=(14, 5), hinweis=(84, 81.2),
+              binder=((12, 99.5), (12, 112.5)), titel=(14, 5), hinweis=(84, 81.2),
               strom={'B+': 2, 'B_Z': 2, 'B_A': 2, 'B_K': 2, 'BAT': 2, 'AKKU': 2, 'S+': 5.5, 'S_W': 5.5, 'M': 7.5}),
     'W': dict(groesse=(100, 70), rand=3.0, loecher=((4, 4), (96, 4), (4, 66), (96, 66)),
               fest={'X1': (8, 22, 270), 'X3': (8, 38, 270), 'X2': (8, 54, 270), 'X4': (92, 36, 90), 'X5': (92, 58, 90), 'X6': (93, 17, 90), 'D1': (43, 14, 0), 'D2': (52, 50, 180), 'U1': (76, 20, 0)},
@@ -172,7 +173,7 @@ def legen(name, brett, saat=1, zuege=160_000):
     frei = [r for r in teile if r not in brett['fest']]
     z = random.Random(saat)
     raum = brett.get('raum', {})
-    sperren = [(x - 4, y - 4, x + 4, y + 4) for x, y in brett['loecher']] + list(brett.get('sperren', ()))
+    sperren = [(x - 4, y - 4, x + 4, y + 4) for x, y in brett['loecher'] + brett.get('binder', ())] + list(brett.get('sperren', ()))
     for _, _, x, y, grad in kuehlkoerper(brett, teile):
         bx, by = (18, 7) if grad in (0, 180) else (7, 18)
         sperren.append((x - bx, y - by, x + bx, y + by))
@@ -279,9 +280,11 @@ def brett_bauen(name, brett, teile):
     for name_, ref, x, y, grad in kuehlkoerper(brett, teile):
         f = laden('homemy:Kuehlkoerper_SK104')
         f.SetReference(name_)
-        f.SetValue(f'SK 104 25,4 STC-220 für {ref}')
+        f.SetValue(f'SK 104 25,4 STS für {ref}')
         f.Value().SetVisible(False)
         b.Add(f)
+        for p in f.Pads():                                          # er hängt an nichts, und an Q1 trennt ihn nur eine Scheibe von den 24 V
+            p.SetLocalClearance(MM(KK_FREI))
         f.SetOrientationDegrees(grad)
         f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
         dx, dy = drehen(-12.9, -3.9, grad)
@@ -308,7 +311,7 @@ def brett_bauen(name, brett, teile):
         s.SetStart(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
         s.SetEnd(pcbnew.VECTOR2I(MM(q[0]), MM(q[1])))
         b.Add(s)
-    for i, (x, y) in enumerate(brett['loecher']):
+    for i, (x, y) in enumerate(brett['loecher'] + brett.get('binder', ())):
         f = pcbnew.FootprintLoad(f'{BUECHEREI}/MountingHole.pretty', 'MountingHole_3.2mm_M3')
         f.SetFPID(pcbnew.LIB_ID('MountingHole', 'MountingHole_3.2mm_M3'))
         f.SetReference(f'H{i + 1}')
@@ -353,6 +356,8 @@ def beschriften(board, name, brett, teile):
                 text({'AKKU': 'AKKU +', 'P24': '+24 V'}.get(n, '-'), t.kasten[2] + 0.6 if links else t.kasten[0] - 0.6, y, -1 if links else 1)
     x, y = brett['titel']
     text(f'HomeMY {NAMEN[name]} 2, 2027-01', x, y, -1, 1.2)
+    if 'oben' in brett:
+        text('im Gehäuse: diese Kante unten', *brett['oben'], 0, 1.1)
     if 'hinweis' in brett:
         text('Nur Schrauben und Abstandshalter aus Kunststoff', *brett['hinweis'], -1 if name == 'W' else 0, 0.9)
 
@@ -380,6 +385,8 @@ class Verleger:
                     self.kein_loch |= np.hypot(ii - x, jj - y) < (pcbnew.ToMM(p.GetDrillSize().x) + LOCH) / 2 + 0.3
                 if p.GetNumber() == '' and not netz:                # Befestigungsloch
                     r = bx = by = 3.75
+                elif f.GetReference().startswith('KK'):
+                    r = bx = by = r + KK_FREI - ABSTAND
                 eckig = p.GetShape() in (pcbnew.PAD_SHAPE_RECTANGLE, pcbnew.PAD_SHAPE_ROUNDRECT, pcbnew.PAD_SHAPE_CUSTOM)
                 for l in lagen:
                     self.pads.append((netz, l, x - bx + r, y - by + r, x + bx - r, y + by - r, r))
@@ -387,8 +394,8 @@ class Verleger:
                         for a, c in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
                             self.pads.append((netz, l, x, y, x + a * (bx - 0.1), y + c * (by - 0.1), 0.1))
                 self.ort[f.GetReference(), p.GetNumber()] = (x, y, lagen, min(bx, by), netz)
-        for x0, y0, x1, y1 in metall_flaechen:
-            self.pads += [('', 0, x0 + 0.5, y, x1 - 0.5, y, 0.5) for y in [*np.arange(y0 + 0.5, y1 - 0.5, 0.9), y1 - 0.5]]
+        for ref, (x0, y0, x1, y1) in metall_flaechen:               # '#': Die Sicherung gehört selbst zum Akku, deren Abstand steckt schon in der Fläche
+            self.pads += [('#' if ref in brett.get('blank', {}) else '', 0, x0 + 0.5, y, x1 - 0.5, y, 0.5) for y in [*np.arange(y0 + 0.5, y1 - 0.5, 0.9), y1 - 0.5]]
         self.inseln = {}
         for netz, (ref, nummern, x0, y0, x1, y1) in brett.get('inseln', {}).items():        # Kupferflächen vor eng stehenden Anschlüssen
             self.pads += [(netz, 0, x0 + 0.5, y, x1 - 0.5, y, 0.5) for y in np.arange(y0 + 0.5, y1 - 0.4, 0.5)]
@@ -424,6 +431,8 @@ class Verleger:
 
     def noetig(self, n, m):
         """Abstand in mm zwischen zwei Netzen."""
+        if '#' in (n, m):
+            return ABSTAND
         if n and m and gruppe_von(self.name, n) != gruppe_von(self.name, m):
             return TRENN
         a = AKKUNETZE.get(self.name, ())
@@ -840,7 +849,7 @@ def bestueckungsplan(name, pfad, teile, brett):
     w, h = brett['groesse']
     aus = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * 2}mm" height="{h * 2}mm" viewBox="-1 -1 {w + 2} {h + 2}" font-family="Helvetica, Arial, sans-serif" text-anchor="middle">',
            f'<rect x="-1" y="-1" width="{w + 2}" height="{h + 2}" fill="#fff"/><rect width="{w}" height="{h}" rx="0.5" fill="none" stroke="#000" stroke-width="0.25"/>']
-    aus += [f'<circle cx="{x}" cy="{y}" r="1.6" fill="none" stroke="#000" stroke-width="0.2"/>' for x, y in brett['loecher']]
+    aus += [f'<circle cx="{x}" cy="{y}" r="1.6" fill="none" stroke="#000" stroke-width="0.2"/>' for x, y in brett['loecher'] + brett.get('binder', ())]
     for kk, ref, x, y, grad in kuehlkoerper(brett, teile):
         bx, by = (17.5, 6.5) if grad in (0, 180) else (6.5, 17.5)
         aus.append(f'<rect x="{x - bx:.2f}" y="{y - by:.2f}" width="{2 * bx}" height="{2 * by}" fill="#eef" stroke="#88a" stroke-width="0.2"/>')
@@ -861,23 +870,27 @@ def bestueckungsplan(name, pfad, teile, brett):
             aus.append(f'<path d="M{x:.2f} {y - s:.2f}V{y + s:.2f}" stroke="#000" stroke-width="0.6"/>' if abs(b[1] - a[1]) > abs(b[2] - a[2]) else f'<path d="M{x - s:.2f} {y:.2f}H{x + s:.2f}" stroke="#000" stroke-width="0.6"/>')
         elif 'Elko' in t.t['typ']:
             aus.append(f'<text x="{a[1]:.2f}" y="{a[2] + 0.5:.2f}" font-size="1.6" font-weight="bold">+</text>')
-        zeilen = [ref, t.t['wert'].split(' (')[0] if not leer else t.t['wert'] + ', leer']
+        wert = t.t['wert'].split(' (')[0] if not leer else t.t['wert'] + ', leer'
         breit, hoch = x1 - x0, y1 - y0
         steht = hoch > breit * 1.3
         lang, kurz = (hoch, breit) if steht else (breit, hoch)
-        if kurz < 4.2 or len(t.orte) == 2 and lang > 2 * kurz:      # eine Zeile zwischen den Anschlüssen
-            zeilen = [' '.join(zeilen)]
         frei = (lang - 3.4 if 'Axial' in t.t['fp'] or t.t['fp'].startswith('Diode') else lang - 0.6)
-        g = min(1.5, kurz / (1.25 * len(zeilen)), frei / (0.58 * max(map(len, zeilen))))
-        if g < 0.75:                                                # zu klein zum Lesen: nur der Name, der Wert steht in der Stückliste
-            zeilen, g = [ref], min(1.5, frei / (0.62 * len(ref)))
+        # Bei Kondensatoren auch die Spannung: Zwei mit 22 µ sehen sonst gleich aus, und der kleine läge an 42 V. Was nicht passt, steht in der Stückliste
+        volt = re.search(r' (\d+ V)\b', t.t['typ']) if t.t['fp'].startswith('Capacitor') else None
+        for zeilen in ([[ref, f'{wert} {volt[1]}']] if volt else []) + [[ref, wert], [ref]]:
+            if kurz < 4.2 or len(t.orte) == 2 and lang > 2 * kurz:  # eine Zeile zwischen den Anschlüssen
+                zeilen = [' '.join(zeilen)]
+            g = min(1.5, kurz / (1.25 * len(zeilen)), frei / (0.58 * max(map(len, zeilen))))
+            if g >= 0.75:
+                break
         x, y = (x0 + x1) / 2, (y0 + y1) / 2
         if t.t['fp'].startswith('Diode'):
             x, y = x + 0.06 * (t.orte[1][1] - a[1]), y + 0.06 * (t.orte[1][2] - a[2])
         for i, z in enumerate(zeilen):
             v = (i - (len(zeilen) - 1) / 2) * 1.2 * g + 0.35 * g
             ort = f'x="{x + v:.2f}" y="{y:.2f}" transform="rotate(-90 {x + v:.2f} {y:.2f})"' if steht else f'x="{x:.2f}" y="{y + v:.2f}"'
-            aus.append(f'<text {ort} font-size="{g:.2f}" stroke="#fff" stroke-width="{0.28 * g:.2f}" paint-order="stroke">{z}</text>')
+            # Der weiße Rand als eigener Text darunter: Nur Browser kennen paint-order, in LibreOffice fehlte sonst jede Schrift
+            aus += [f'<text {ort} font-size="{g:.2f}" stroke="#fff" stroke-width="{0.28 * g:.2f}">{z}</text>', f'<text {ort} font-size="{g:.2f}">{z}</text>']
     with open(pfad, 'w', encoding='utf-8') as f:
         f.write('\n'.join(aus) + '\n</svg>\n')
 
@@ -938,7 +951,7 @@ if __name__ == '__main__':
             if rest > 0:
                 continue
             board, netz = brett_bauen(name, brett, teile)
-            v = Verleger(name, brett, board, [k for _, k in metall(brett, teile)])
+            v = Verleger(name, brett, board, metall(brett, teile))
             if not v.alles():
                 continue
             for _ in range(5):

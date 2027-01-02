@@ -38,6 +38,8 @@ Links der Roboter (Schale blau), rechts die Station.
 
 Nicht geprüft sind Passungen nach dem Druck, die Reibung der Schlitten, die Haltbarkeit und wie gut der echte LiDAR die Flächen sieht. Deshalb zuerst einen Schlitten mit Führung drucken und ausprobieren.
 
+**Die Stationsplatine** sitzt um 180° gedreht an der Rückwand, die Kante mit der Aufschrift „diese Kante unten“ nach unten. Andersherum stieße der Stecker des 24-V-Netzteils an die Führung eines Schlittens. Die Kabel zuerst anschließen, dann einsetzen.
+
 ## Kleinteile
 
 8 Federkontakte PTR 1060/G mit runder Spitze (DX, 3,0 mm, 3,0 N, vergoldet) und 8 Hülsen H1060/G-L ([Datenblatt](https://media.distrelec.com/Web/Downloads/_t/ds/PTR_Series_1060_1060G_eng_tds.pdf): 24 A, 5,5 mm Federweg, 3,0 N bei 4,4 mm), 4 Druckfedern, 20 Einpressmuttern M3 × 5, Schrauben M3 × 8 (8 Führung), M3 × 10 (8 Rückwand), M3 × 16 Senkkopf (8), M3 × 20 (4), 2 Schrauben M3 × 16 mit Mutter für die Mittelnaht, 4 Schrauben und Dübel für die Wand.

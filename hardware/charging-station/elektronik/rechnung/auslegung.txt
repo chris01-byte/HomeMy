@@ -43,7 +43,7 @@ sicher aus unter 19.8 V. Ist J9 abgeschaltet, heben die Dioden ihn nur auf 6.6 V
 == Verluste und Erwärmung, Luft 60 Grad ==
 Station, Q1, 5,5 A                            0.97 W, mit 16 K/W   15 K wärmer, Kristall   75 Grad (erlaubt 175)
 Station, Q3, 2 A, ohne Kühlkörper             0.36 W, mit 62 K/W   22 K wärmer, Kristall   82 Grad (erlaubt 175)
-Station, Q3, 5 A                              2.40 W, mit 16 K/W   38 K wärmer, Kristall   98 Grad (erlaubt 175)
+Station, Q3, 5 A, kleiner Aufsteckkühlkörper  2.40 W, mit 27 K/W   65 K wärmer, Kristall  125 Grad (erlaubt 175)
 Ladebaustein, D1, 2 A                         1.12 W, mit 18 K/W   20 K wärmer, Kristall   80 Grad (erlaubt 175)
 Ladebaustein, D1, 5 A                         2.86 W, mit 18 K/W   52 K wärmer, Kristall  112 Grad (erlaubt 175)
 Ladebaustein, D8, 2,9 A (65 W am Rechner)     1.63 W, mit 18 K/W   29 K wärmer, Kristall   89 Grad (erlaubt 175)

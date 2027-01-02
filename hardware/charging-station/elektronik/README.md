@@ -25,7 +25,7 @@ Die Schaltung steht nur an einer Stelle: [`schaltung.py`](schaltung.py). Daraus 
 - **Bei einem Kurzschluss** am Kontakt bricht das Netzteil ein. `D10` und `C6` versorgen den Pico trotzdem weiter, er schaltet nach 50 ms ab und zählt die Versuche.
 - **Zwei Thermoschalter** (70 °C) sitzen an den Kontakten S+ und Minus, in Reihe in der Leitung R. Wird ein Kontakt heiß, trennt die Hardware.
 - `R28` und `D8` bleiben leer. Sie kommen nur hinein, wenn das Ladegerät ohne Akku keine Spannung ausgibt.
-- `Q3` braucht mit dem 2-A-Ladegerät keinen Kühlkörper. Für ein stärkeres ist Platz frei.
+- `Q3` braucht mit dem 2-A-Ladegerät keinen Kühlkörper. Mit einem für 5 A bräuchte er einen kleinen zum Aufstecken, höchstens 25 K/W; dafür sind 23 × 11 mm frei.
 
 ![Ein- und Ausschalten, gerechnet mit ngspice](schalten.png)
 
@@ -42,7 +42,7 @@ Der Ladestrom läuft durch Relais `K1`, Diode `D1`, Stromsensor `U1` und Sicheru
 
 ## Weiche
 
-Zwei Doppeldioden. Die Station liefert 43,0 V, der Akku höchstens 42 V. Schaltet die PMU `J9` ab, sperrt `U1` den Wandler der Station, und HomeMY geht ganz aus. Unterwegs kostet `D1` bei 60 W rund 1,1 W Wärme, bei voller Last 3,1 W; sie braucht einen Kühlkörper. Der Fernschalter hat einen eigenen, kleinen Stecker (`X6`): An einer Schraubklemme könnte man ihn mit dem Ausgang zum Wandler vertauschen. Ihre Kühlfahne ist isoliert, sonst läge dort Akkuspannung.
+Zwei Doppeldioden. Die Station liefert 43,0 V, der Akku höchstens 42 V. Schaltet die PMU `J9` ab, sperrt `U1` den Wandler der Station, und HomeMY geht ganz aus. Unterwegs kostet `D1` bei 60 W rund 1,1 W Wärme, bei voller Last 3,1 W; sie braucht einen Kühlkörper. Ihre Kühlfahne ist isoliert, sonst läge dort Akkuspannung. Rechts sitzt nur der 12-V-Wandler an einer Schraubklemme. Der 5-V-Wandler (`X5`) und der Fernschalter (`X6`) haben zwei verschiedene Stecker, damit niemand etwas vertauscht: `D2` hat keinen Kühlkörper und würde am 12-V-Wandler zu heiß.
 
 Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/48 hängt nur an `J9`.
 
@@ -64,11 +64,13 @@ Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Üblic
 - oben kein fremdes Kupfer unter Sicherung und Kühlkörpern, denn Lack allein trennt nicht sicher,
 - ein eigener Stecker `X2` (XT30), damit niemand den Akku an die Klemme des Wandlers schraubt oder verpolt. Am Akkukabel sitzt die Buchse; ihre Polung messen, **bevor** sie zum ersten Mal steckt.
 
-**Kühlkörper:** Fischer SK 104 25,4 STC-220 mit zwei Lötstiften (`KK1`, `KK2`). `Q1` der Station bekommt Isolierscheibe und Isolierbuchse, die Dioden haben isolierte Gehäuse.
+**Kühlkörper:** Fischer SK 104 25,4 **STS** mit zwei Lötstiften (`KK1`, `KK2`). Nicht STC, der ist für Federklammern und hat kein Loch zum Schrauben. Zuerst das Bauteil im oberen Loch mit M3 anschrauben, dann beides zusammen einlöten und die Beine kürzen: Ihre breiten Schultern stehen danach rund 2 mm über der Platine. `Q1` der Station bekommt Isolierscheibe und Isolierbuchse. Die Dioden haben isolierte Gehäuse und brauchen nur etwas Wärmeleitpaste.
 
 **Befestigen nur mit Kunststoff.** Metall könnte das Lademinus mit dem Gestell verbinden. Um jedes Schraubloch sind 4 mm, am Rand der zwei Platinen im Roboter 3 mm frei von Kupfer. Unten stehen die Stifte des Relais rund 4 mm heraus, deshalb 10 mm hohe Abstandshalter und eine isolierende Zwischenlage.
 
 **Beim Löten** liegende Teile 1 mm über die Platine setzen: Ihre blanken Beine laufen über die Minusfläche.
+
+**Beim Einbauen** das USB-Kabel jedes Pico mit einem Kabelbinder durch die zwei Löcher daneben festhalten, sonst hängt es nur an seiner kleinen Buchse. Beim Stecken eines XT30 die Platine von unten stützen, er braucht bis zu 3,5 kg Druck.
 
 **Noch kein Mensch mit Erfahrung im Platinenbau hat sie angesehen.** Vor dem Bestellen sollte das geschehen, zusammen mit den Messungen unten.
 
@@ -96,6 +98,8 @@ Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Üblic
 4. **Leuchtdiode an `J2`:** Die Reihenfolge der Beine ist je nach Hersteller verschieden.
 
 ## Quellen
+
+Fischer Elektronik, Katalogseite A 106 ([SK 104](https://asset.conrad.com/media10/add/160267/c1/-/de/000187976DS01/datasheet-187976-fischer-elektronik-sk-104-381-sts-pin-heat-sink-11-kw-l-x-w-x-h-381-x-349-x-127-mm-to-220-sot-32.pdf)), AMASS [XT30UPB](https://atta.szlcsc.com/upload/public/pdf/source/20230412/7B5DFEF57C9EA5273853390C734B3AC5.pdf) und JST [VH](https://docs.rs-online.com/422a/0900766b8082f571.pdf) (10 A, 250 V), abgerufen 2027-01-02.
 
 Datenblätter, abgerufen 2027-01-01: Infineon [IRF4905](https://www.infineon.com/dgdl/irf4905pbf.pdf?fileId=5546d462533600a4015355e329b1197e), [IRF5210](https://www.infineon.com/dgdl/irf5210pbf.pdf?fileId=5546d462533600a4015355e35c8c1a2b); ST [STPS20H100C](https://www.st.com/resource/en/datasheet/stps20h100c.pdf) DS1216; TI [TMCS1108](https://www.ti.com/lit/ds/symlink/tmcs1108.pdf), [TPS3701](https://www.ti.com/lit/ds/symlink/tps3701.pdf), [LM385-1.2](https://www.ti.com/lit/ds/symlink/lm385-1.2.pdf), [LM393](https://www.ti.com/lit/ds/symlink/lm393.pdf), [INA228](https://www.ti.com/lit/ds/symlink/ina228.pdf); [Finder Serie 40](https://cdn.findernet.com/app/uploads/S40EN.pdf); [Traco TSR 1](https://www.tracopower.com/sites/default/files/products/datasheets/tsr1_datasheet.pdf); [Raspberry Pi Pico](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf); Panasonic [AQY212EH](https://www.farnell.com/datasheets/1795425.pdf) ASCTB126E; Schurter [SPT 5x20 Pigtail](https://www.farnell.com/datasheets/1832502.pdf). Abgerufen 2027-01-02: Vishay [NTCALUG02A](https://www.farnell.com/datasheets/3176027.pdf) 29094 (4,7 kΩ, 1 %, 3984 K, 1500 V~ gegen die Öse), Sharp PC817XxNSZ1B OP18002EN (Rang C: 200 bis 400 %), Diotec BC546 vom 2026-03-30 (65 V, Beine Kollektor, Basis, Emitter), Vishay P6KE und 1N4728A bis 1N4761A. Kühlkörper Fischer SK 104 25,4: 14 K/W nach [RS](https://uk.rs-online.com/web/p/heatsinks/0577596), das Blatt des Herstellers fehlt noch.
 

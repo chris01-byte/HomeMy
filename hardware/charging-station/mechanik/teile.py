@@ -235,6 +235,9 @@ def pruefen(a, r):
         fehler += [f'{n} stößt eingedrückt an {m}' for m in ('fuehrung_links', 'fuehrung_rechts', 'gehaeuse_links', 'gehaeuse_rechts', 'platine') if volumen(t, koerper[m]) > 0.5]
     hoch = quader(HINTEN + 6.6, HINTEN + 6.6 + 28, -75, 75, 15, 115)        # Bauteile auf der Platine, höchstens 28 mm hoch
     fehler += [f'Bauteile der Platine stoßen an {n}' for n, k in koerper.items() if n != 'platine' and nah(hoch.val().BoundingBox(), kaesten[n]) and volumen(hoch, k) > 0.5]
+    # Die Platine sitzt um 180 Grad gedreht, ihre Kante y = 0 unten. So hat der Stecker X2 (8, 15) mit Gegenstück und Kabelbogen Platz; oben säße er hinter der Führung
+    stecker = quader(HINTEN + 6.6, HINTEN + 6.6 + 45, 75 - 8 - 9, 75 - 8 + 9, 15 + 15 - 9, 15 + 15 + 9)
+    fehler += [f'Stecker X2 stößt an {n}' for n, k in koerper.items() if n != 'platine' and nah(stecker.val().BoundingBox(), kaesten[n]) and volumen(stecker, k) > 0.5]
     # Der Roboter: Rückseite eben bis |y| = 150, dann Rundung 100 mm. So weit es geht herangefahren, müssen alle acht Kontakte gedrückt sein
     bogen = [(100 - 100 * math.cos(math.radians(g)), 150 + 100 * math.sin(math.radians(g))) for g in range(0, 91, 10)]
     roboter = prisma([(x, -y) for x, y in reversed(bogen)] + bogen, 42, 240)

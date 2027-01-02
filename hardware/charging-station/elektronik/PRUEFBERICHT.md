@@ -51,6 +51,25 @@ Alles übernommen: Optokoppler Rang C; `R1` der Weiche 1,5 kΩ mit stärkerer Ze
 - **Eigener Messkontakt für Minus** (C): nicht nötig, der Fehler hebt sich in der neuen Messung auf.
 - **Ohne zweiten Fühler nicht laden** (D): HomeMY meldet ihn nur. Die Station misst jetzt selbst genau genug, und sonst stünde er mit leerem Akku da.
 
+## Zweite Runde
+
+Zwei neue Prüfer, wieder ohne Vorwissen, haben die zweite Fassung angesehen: E Schaltung und Programm, F Layout und Aufbau. Der Bericht von E steht noch aus.
+
+F hat aus den Fertigungsdaten die Netze selbst gebildet: kein Kurzschluss, keine Unterbrechung, alle Abstände zum Akku und zwischen den Gruppen wie angegeben. Sein Urteil: Leiterplatten bestellen, aber vorher die Stückliste ändern. Alles hier ist nachgeprüft und geändert, danach sind alle drei Platinen neu verlegt und neu gemessen:
+
+| | Befund von F | Jetzt |
+| --- | --- | --- |
+| 1 | **Falscher Kühlkörper in der Stückliste:** „STC“ ist für Federklammern und hat statt des Schraublochs eine Erhebung (Fischer, Seite A 106). Ohne Anpressung würden zwei Dioden zu heiß, und an `Q1` könnte sie die Isolierscheibe durchdrücken | „STS“, gleiches Profil, gleiche Lötstifte, zum Anschrauben |
+| 2 | Sein Loch sitzt rund 2 mm höher als das der Bauteile | erst schrauben, dann beides zusammen einlöten; Schrauben und Wärmeleitpaste stehen in der Stückliste |
+| 3 | Die blanken Kappen von `F1` lagen von oben gesehen 1,5 mm neben dem Minus statt 2 mm | 2,0 mm, nachgemessen |
+| 4 | Zwischen den Lötstiften der Kühlkörper und dem Minus waren 0,4 mm | 1,5 mm |
+| 5 | Zwei Kondensatoren mit 22 µF sahen im Bestückungsplan gleich aus, einer verträgt nur 25 V und läge vertauscht an 42 V | Spannung steht dabei |
+| 6 | Die Bestückungspläne zeigten Schrift nur im Browser | auch in LibreOffice |
+| 7 | Für einen Kühlkörper dieser Größe an `Q3` ist kein Platz, anders als behauptet | berichtigt; mit dem 2-A-Ladegerät braucht er keinen |
+| 8 | Der Stecker des Netzteils säße je nach Einbaulage hinter der Führung eines Schlittens | Kante „unten“ auf der Platine beschriftet, im Modell geprüft |
+| 9 | Die Ausgänge der Weiche für 12 V und 5 V waren gleich und damit vertauschbar | 5 V mit eigenem Stecker (JST VH) |
+| 10 | Das USB-Kabel des Pico hing nur an seiner Buchse | zwei Löcher für einen Kabelbinder |
+
 ## Was am Bildschirm niemand prüfen kann
 
 Kondensator und Anlauf des Wandlers 24/48, das mitgelieferte Ladegerät, das BMS des Akkus (Absicherung und Temperaturgrenze am Ladeanschluss), Spannung nasser Kontakte, Alterung, Erwärmung im Gehäuse. Dafür ist der [Prüfplan](../PRUEFPLAN.md) da. **Ein Mensch mit Erfahrung im Platinenbau hat die Platinen noch nicht gesehen, das bleibt vor dem Bestellen nötig.**
