@@ -44,7 +44,8 @@ Strombegrenzung 0,5 A. An X3 messen.
 | Prüfstecker, zuerst nur die Meldung über USB lesen | Kennspannung 1,235 V ±0,05 V, wandert höchstens 8 mV (erlaubt sind 15). Auch mit dem Fühler im Kühlschrank | |
 | derselbe | 24 V an S+ nach höchstens 1,5 s, Licht rot „kein Ladegerät“ | |
 | Prüfstecker abziehen | 0 V nach höchstens 50 ms | |
-| Prüfstecker steckt, dazu 10 kΩ zwischen R und Minus, dann nur den Prüfstecker abziehen | 0 V nach höchstens 0,5 s und danach immer. So wirkt ein Film aus Salzwasser | |
+| Prüfstecker steckt, dazu **zwei Federkontakte in Salzwasser** zwischen R und Minus, dann nur den Prüfstecker abziehen. Zehnmal mit anderem Abstand; einmal statt dessen mit 10 kΩ | 0 V nach höchstens 0,5 s und danach immer. Bleibt einmal Spannung, Abstand und Meldung aufschreiben: Dann endet es erst bei der nächsten Prüfung | |
+| Prüfstecker zwanzigmal schnell antippen, Oszilloskop an S+ und am Relais | das Relais klickt nie, während hinter `Q1` Spannung steht | |
 | Prüfstecker im Kühlschrank und in der Hand | Temperatur über USB auf 2 °C genau | |
 | Prüfstecker über 0,1 Ω am Minus, durch die das Labornetzteil 1 A schickt | dieselbe Temperatur auf 1 °C, „Minus 100 mV“ | |
 | Pico im Betrieb herausziehen | 0 V | |
@@ -58,7 +59,7 @@ Strombegrenzung 0,5 A. An X3 messen.
 | dazu 24 V an S+ | Relais zieht an, trotzdem unter 1 V an B+ (`D1` sperrt) | |
 | dann langsam auf 43,5 V | Relais fällt zwischen 42,1 und 43,2 V ab. **Jedes Jahr wiederholen** | |
 | dann langsam auf 24 V | Relais fällt zwischen 25,4 und 26,3 V ab | |
-| wieder 36 V, dann den Thermoschalter an `J4` abziehen, danach mit dem Föhn erwärmen | Relais fällt ab, beim Erwärmen bei 40 bis 50 °C | |
+| wieder 36 V, dann den Thermoschalter an `J4` abziehen, danach mit dem Föhn erwärmen | Relais fällt ab, beim Erwärmen bei 40 bis 50 °C. `J2`, `J3` und `J4` haben gleiche Stecker: jedes Kabel beschriften. Vertauscht man `J4` mit `J3`, fehlt diese Abschaltung | |
 | Wandler 24/48 an `X3`, 24 V an S+ ausschalten | unter 2 V an S+ nach höchstens 0,1 s, Relais fällt sofort ab | |
 | 42 V an B+, 24 V an S+, Ersatz für den Akku an „Akku“ | rund 2 A, Sensor zeigt 0,33 V und 0,1 V je Ampere dazu, Laden positiv | |
 | Programm am Notebook: `want stop=1 hold=0` und `hold=1` | R unter 1,5 V; Relais fällt ab. 2 s ohne neue Zeile: beides weg | |

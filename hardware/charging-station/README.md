@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | [Vertrag](../../contracts/hardware/charging-station.md) | Maße, Spannungen, Abläufe, Fehler, ROS-Schnittstelle | fertig, mit den Sitzungen für PMU, Fahren und L2 abgestimmt |
 | [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | dritte Fassung nach zwei Runden [Durchsicht](elektronik/PRUEFBERICHT.md), KiCad ohne Fehler |
-| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | dritte Fassung, 46 Tests mit nachgebildeter Station |
+| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | dritte Fassung, 50 Tests mit nachgebildeter Station |
 | [Mechanik](mechanik/README.md) | Gehäuse, federnde Kontakte, Kontaktfeld am Roboter | gezeichnet, Dateien zum Drucken liegen bei |
 | [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, rückwärts neu geschrieben, 66 Tests mit nachgebildetem Roboter. Mit der ganzen Robotersoftware in der Simulation dockte er 4 von 4 Mal an, ohne etwas zu berühren (ohne L2, Fahr-Sitzung, 02.01.2027) |
 | [Prüfplan](PRUEFPLAN.md) | vom Multimeter bis zur ersten Anfahrt | acht Stufen, keine begonnen |

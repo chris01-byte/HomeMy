@@ -15,7 +15,8 @@ class Werte:
     offen = 3.15                        # V: darüber hängt niemand an der Leitung
     kennung, kenn_ab, drift = 1.235, 0.07, 0.015    # V: die Kennspannung im Roboter, wie weit sie daneben liegen, wie weit der Wert nach dem Umschalten noch wandern darf
     minus_hoch = 0.25                   # V: so viel darf der Strom im Minus höchstens abfallen lassen, sonst ist ein Kontakt schlecht
-    fremd_ab = -0.15                    # V: so weit darunter ist es nicht mehr HomeMY, sondern etwas Leitendes zwischen R und Minus
+    fremd_ab, sprung, fremd_mal = -0.15, 3.0, 3     # V, Grad, Messungen nacheinander: So weit zu tief oder so plötzlich anders ist es nicht mehr HomeMY, sondern etwas
+                                        # Leitendes zwischen R und Minus. Salzwasser an Metall hat selbst eine Spannung, aber kaum je gerade seine Temperatur
     erkannt_s, weg_s = 0.2, 3.0         # s, bis jemand als da und bis er als weggefahren gilt
     leer_v, entladen_s = 2.0, 15.0      # V, s: so weit und so lange dürfen sich die Kontakte vor den Prüfungen entladen
     relais_s = 0.03                     # so lange bleibt das Relais nach den Schaltern noch zu: es schaltet ohne Strom
@@ -33,7 +34,7 @@ class Werte:
     ende_v, ende_a, ende_s = 41.5, 1.2, 60.0        # *
     laengstens_s, neu_s = 10 * 3600.0, 600.0        # s: so lange lädt sie höchstens am Stück; nach so langer Pause zählt sie neu
     wieder_s, blick_s, wieder_a = 1800.0, 5.0, 1.9  # * alle 30 Minuten 5 s nachsehen, ob der Akku wieder Strom nimmt
-    pruefe_s, pruefe_ruhe_s = 1800.0, 6 * 3600.0    # s: so oft werden alle Sperren beim Laden und danach noch einmal geprüft
+    pruefe_s, pruefe_ruhe_s = 1800.0, 2 * 3600.0    # s: so oft werden alle Sperren beim Laden und danach noch einmal geprüft
     versuche, versuche_s, pause_s = 5, 120.0, 600.0 # so viele Anläufe in dieser Zeit, dann so lange Pause: ein Kontakt wackelt
     netz_versuche = 3                   # so oft darf Netz + beim Einschalten zusammenbrechen, dann dieselbe Pause
     kalt, warm, abstand = 3.0, 42.0, 3.0            # Grad; erlaubt sind 0 bis 45, im ungünstigsten Fall liegt die Messung 2,6 Grad falsch
@@ -107,12 +108,12 @@ class Ablauf:
         setattr(self, name, beginn if wahr else None)
         return bool(wahr) and seit(beginn, t) >= sekunden
 
-    def schritt(self, t, r, s, ch, strom, bplus, paar=None, sq=None, frei=None, frueh=None):
+    def schritt(self, t, r, s, ch, strom, bplus, paar=None, sq=None, frei=None, frueh=None, aussetzer=False):
         """Sagt, was eingeschaltet sein soll. t in ganzen ms. Spannungen in V: Messpunkt der Erkennung, Netz +, Ladegerät.
 
         strom (A) und bplus (V) vom Messmodul, None: es schweigt. paar: der Messpunkt mit starker und mit schwacher Speisung kurz nacheinander.
         sq: Hinter Q1, vor dem Relais, steht Spannung. frei: Die Hardware gibt frei. None: unbekannt. frueh: der Messpunkt 0,3 ms, nachdem die
-        Speisung schwach wurde."""
+        Speisung schwach wurde. aussetzer: Die Hardware hat seit dem letzten Mal länger gesperrt, vielleicht ist das Relais schon abgefallen."""
         w = self.w
         if self.seit is None:
             self.seit = t
@@ -129,9 +130,11 @@ class Ablauf:
         if paar and self.aus[0]:
             self.fremd = 0 if self._messen(t, *paar) else self.fremd + 1
         self.frueh = frueh if frueh is not None else self.frueh
+        if aussetzer:
+            self.da_seit = None
         # Fährt HomeMY weg, während etwas Nasses zwischen R und Minus klebt, bleibt der Messpunkt im erlaubten Bereich. Nur seine Kennspannung fehlt
-        fremd = self.fremd >= 2 and (self.aus[1] or self.aus[2])
-        if (fremd or not da) and not (self.zustand == PRUEFEN and self.teil <= 7) and self.zustand != LEER and not (self.zustand == FEHLER and self.grund.startswith('Station defekt')):
+        fremd = self.fremd >= w.fremd_mal and (self.aus[1] or self.aus[2])
+        if (aussetzer or (fremd or not da) and not (self.zustand == PRUEFEN and self.teil <= 7)) and self.zustand != LEER and not (self.zustand == FEHLER and self.grund.startswith('Station defekt')):
             self._geh(LEER, t)
             self.da_seit, self.temperatur, self.minus = None, None, 0.0
         if self.aus[1] and s > w.netz_hoch_v:                       # Metall verbindet Akku + und Netz +
@@ -144,15 +147,23 @@ class Ablauf:
         return stark, netz, akku, relais or t < self.relais_bis
 
     def _messen(self, t, stark, schwach):
-        """Temperatur und Spannungsabfall im Minus, geglättet über eine halbe Sekunde. Sagt, ob das noch HomeMY sein kann."""
+        """Temperatur und Spannungsabfall im Minus, geglättet über eine halbe Sekunde. Sagt, ob das noch HomeMY sein kann.
+
+        Was nicht passt, verändert auch nichts: Ein einzelner Ausreißer zählt nicht."""
+        w = self.w
         if stark - schwach < 0.2:
             return False
-        volt, ohm = kennung(stark, schwach, self.w)
-        g = grad(ohm, self.w)
+        volt, ohm = kennung(stark, schwach, w)
+        g = grad(ohm, w)
+        if g is None or volt - w.kennung <= w.fremd_ab:
+            return False
+        springt = self.temperatur is not None and abs(g - self.temperatur) > w.sprung
+        if springt and self.zustand != PRUEFEN:
+            return False
         self.paar_zeit = t
-        self.minus += 0.2 * (volt - self.w.kennung - self.minus)
-        self.temperatur = g if self.temperatur is None or g is None else self.temperatur + 0.2 * (g - self.temperatur)
-        return volt - self.w.kennung > self.w.fremd_ab
+        self.minus += 0.2 * (volt - w.kennung - self.minus)
+        self.temperatur = g if self.temperatur is None or springt else self.temperatur + 0.2 * (g - self.temperatur)
+        return True
 
     def _leer(self, t, da, r, s, ch, strom, bplus, sq, frei):
         """Niemand da. Steht trotzdem Spannung an oder gibt die Hardware frei, ist die Station selbst defekt."""
@@ -321,7 +332,8 @@ class Ablauf:
             self.geladen = t
         if self._dauert('ohne_seit', strom < w.fliesst_a, t, w.ohne_strom_s):
             self.runden = 0
-            return self._geh(VERSORGEN, t, 'kein Strom', nur_netz)  # HomeMY hält an, die Abschaltung bei 42,6 V, ein zu leerer Akku, oder die Kontakte
+            # HomeMY hält an, die Abschaltung bei 42,6 V, ein zu leerer Akku, die Kontakte. Oder er ist weg, und etwas Nasses sieht aus wie er
+            return self._noch_einmal(t, (VERSORGEN, 'kein Strom'))
         if self._dauert('ende_seit', bplus >= w.ende_v and w.fliesst_a <= strom <= w.ende_a, t, w.ende_s):
             self.runden = 0
             return self._geh(VOLL, t, aus=nur_netz)
@@ -347,7 +359,8 @@ class Ablauf:
                 return self._geh(FEHLER, t, 'kein Ladegerät', VERSORGT)     # nicht die Kontakte waren es, das Ladegerät ist ausgefallen
             # Nach einem Netzausfall kommt das Ladegerät vielleicht später als die Station
             besser = {'kein Ladegerät': ch >= w.lader_grob[0], 'falsches Ladegerät': w.lader_grob[0] <= ch <= w.lader_grob[1], 'Messmodul antwortet nicht': strom is not None}
-            if besser.get(self.grund) and seit(self.seit, t) >= 10.0 or self.grund.startswith('Ladegerät:') and seit(self.seit, t) >= w.wieder_s:
+            wartet = 10.0 if besser.get(self.grund) else w.wieder_s if self.grund.startswith('Ladegerät:') else w.pause_s if self.grund.startswith('Kurzschluss') else None
+            if wartet is not None and seit(self.seit, t) >= wartet:
                 return self._noch_einmal(t)
         return self.aus
 

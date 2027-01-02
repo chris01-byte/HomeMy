@@ -5,6 +5,7 @@ Tests nahm ihn als ideal an. Deshalb bestanden sie alle, obwohl die Station Home
 
     python3 -m unittest discover -s test        vom Ordner firmware aus; mit micropython prüft pruefe_micropython.py dieselben Programme
 """
+import copy
 import math
 import os
 import random
@@ -419,7 +420,7 @@ class Laden(unittest.TestCase):
         self.assertLess(w.lauf(3600, dt=1.0, bis=lambda: w.zustand == LADEN), 1900)
 
     def test_prueft_beim_laden_und_danach_immer_wieder(self):
-        """Alle 30 Minuten und, wenn er voll ist, alle 6 Stunden. Danach geht es weiter wie vorher, die 10 Stunden laufen durch."""
+        """Alle 30 Minuten und, wenn er voll ist, alle 2 Stunden. Danach geht es weiter wie vorher, die 10 Stunden laufen durch."""
         w = Welt(prozent=40.0).andocken()
         w.lauf(5)
         beginn = w.ablauf.beginn
@@ -431,7 +432,7 @@ class Laden(unittest.TestCase):
         w.prozent = 97.0
         w.lauf(70, dt=0.5)
         self.assertEqual(w.zustand, VOLL)
-        w.lauf(6 * 3600 - 100, dt=0.5)
+        w.lauf(2 * 3600 - 100, dt=0.5)
         vorher = len(w.verlauf)
         w.lauf(200)
         self.assertEqual([z for _, z, _ in w.verlauf[vorher:] if z != NACHSEHEN][:2], [PRUEFEN, VOLL])
@@ -723,6 +724,74 @@ class ZweiteRunde(unittest.TestCase):
         w = Welt().andocken(stoss_a=12.0)
         w.lauf(20)
         self.assertEqual((w.zustand, [g for _, _, g in w.verlauf if g]), (LADEN, []))
+
+
+class DritteRunde(unittest.TestCase):
+    """Was derselbe Prüfer danach noch gefunden hat."""
+
+    def test_salzwasser_zwischen_den_kontakten_gilt_nicht_lange_als_homemy(self):
+        """Metall in Salzwasser hat selbst eine Spannung, manchmal fast die von HomeMY. Beim Laden fällt es auf, weil kein Strom mehr fließt, sonst fast
+        immer, weil die Temperatur springt. Wer übrig bleibt, den findet die nächste Prüfung."""
+        z = random.Random(11)
+        for wie in ('laden', 'voll'):
+            vorlage, zellen, bleiben = Welt(prozent=60.0 if wie == 'laden' else 99.0).andocken(), 0, []
+            vorlage.lauf(70)
+            self.assertIn(vorlage.zustand, (LADEN,) if wie == 'laden' else (VOLL, VERSORGEN))
+            while zellen < 120:
+                eigen, je_dekade, null = z.uniform(0.0, 0.4), z.uniform(0.12, 0.26), 10 ** z.uniform(-9, -5)         # zwei Grenzflächen, je 0,06 bis 0,13 V
+                reihe, farad = 10 ** z.uniform(2.5, 4.6), 10 ** z.uniform(-6.3, -4.3)
+
+                def durch(v, e=eigen, d=je_dekade, n=null):
+                    return n * (10 ** (max(-3.0, min(3.0, v - e)) / d) - 10 ** (-max(-3.0, min(3.0, v - e)) / d))
+                w = copy.copy(vorlage)
+                w.ablauf, w.verlauf, w.zufall, w.roboter, w.nass = copy.copy(vorlage.ablauf), [], random.Random(zellen), False, (reihe, farad, durch)
+                w.zelle = eigen
+                for _ in range(40):
+                    w.messpunkt(True, dt=0.02)
+                if not 1.995 < w.messpunkt(True) < 3.082:                   # das trennt schon die Hardware
+                    continue
+                zellen += 1
+                w.lauf(7.5 if wie == 'laden' else 1.0)
+                if w.unter_spannung:
+                    bleiben.append((reihe, eigen))
+                    self.assertEqual(wie, 'voll')
+                elif zellen % 10 == 0:
+                    self.assertTrue(nie_spannung(w, 5))
+            self.assertLessEqual(len(bleiben), 6, (wie, bleiben))           # von 120, die im Bereich der Hardware liegen
+
+    def test_springt_die_temperatur_prueft_sie_alles_neu(self):
+        w = Welt(celsius=20.0).andocken()
+        w.lauf(5)
+        w.celsius = 30.0                                                    # ein anderer Kontaktwiderstand sähe genauso aus
+        self.assertLess(w.lauf(1, bis=lambda: not w.unter_spannung), 0.45)
+        self.assertLess(w.lauf(5, bis=lambda: w.zustand == LADEN), 1.6)
+        self.assertAlmostEqual(w.ablauf.temperatur, 30.0, delta=0.3)
+        for _ in range(600):                                                # langsam darf sie steigen
+            w.celsius += 0.01
+            w.lauf(0.1)
+        self.assertEqual([z for t, z, _ in w.verlauf if t > 12], [])
+
+    def test_sperrt_die_hardware_dazwischen_beginnt_sie_neu(self):
+        """main.py hat die Schalter dann schon selbst ausgeschaltet. Das Relais folgt ohne Strom."""
+        w = Welt().andocken()
+        w.lauf(5)
+        w.lauf(0.1)
+        aus = w.ablauf.schritt(w.ms(0.01), w.messpunkt(), 24.0, 42.0, 2.0, 38.0, None, True, True, None, True)
+        self.assertEqual((aus, w.zustand), ((True, False, False, True), LEER))
+        w.aus = aus
+        self.assertLess(w.lauf(3, bis=lambda: w.zustand == LADEN), 1.5)
+        self.assertEqual(w.stoesse, 0)
+
+    def test_das_ladegeraet_ist_kurz_weg(self):
+        for sekunden in (1.5, 3.0, 5.0, 8.0):
+            w = Welt().andocken()
+            w.lauf(5)
+            w.ohne_lader = True
+            w.lauf(sekunden)
+            w.ohne_lader = False
+            w.lauf(590, dt=0.5)
+            w.lauf(30)
+            self.assertEqual(w.zustand, LADEN, sekunden)
 
 
 class Kleinigkeiten(unittest.TestCase):

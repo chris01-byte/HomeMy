@@ -88,6 +88,18 @@ F hat aus den Fertigungsdaten die Netze selbst gebildet: kein Kurzschluss, keine
 
 **Was ich daraus lerne:** Beide schweren Fehler der zweiten Fassung steckten in dem, was ich nach der ersten Runde neu gemacht hatte. Jede Änderung an Schaltung oder Programm braucht deshalb wieder fremde Augen, ehe etwas bestellt wird.
 
+## Dritte Runde
+
+Prüfer E hat danach die Änderungen der dritten Fassung nachgeprüft, wieder mit dem echten Programm im Nachbau des Pico. **Urteil: alle drei Platinen bestellen, das Programm der Station erst ändern.** Auch das ist geschehen:
+
+| | Befund | Jetzt |
+| --- | --- | --- |
+| 1 | Das Programm schrieb seinen Zähler in den Flash, während alles eingeschaltet war, und war dabei bis zu 0,5 s blind. Setzte die Erkennung gerade dann aus, schloss das Relais wieder auf 24 V (54 bis 117 A, erlaubt 15) | Geschrieben wird nur, wenn alles aus ist. Und setzt die Erkennung länger als 3 ms aus, schaltet eine Unterbrechung sofort ab, was das Programm auch gerade tut. Im Nachbau mit Aussetzern von 9 bis 25 ms schloss das Relais nur noch ohne Spannung |
+| 2 | Salzwasser an Metall hat selbst eine Spannung. In jedem fünften gerechneten Fall sah es nach dem Wegschieben weiter aus wie HomeMY | Springt die Temperatur um mehr als 3 °C, prüft die Station alles neu, ebenso wenn beim Laden kein Strom mehr fließt. Von 4000 gerechneten Fällen bleiben 55, und nur wenn gerade nicht geladen wird. Die findet die nächste Prüfung, jetzt nach höchstens 2 statt 6 Stunden |
+| 3 | War nur das Ladegerät 2 bis 5 s weg, blieb „Kurzschluss“ für immer | nach zehn Minuten ein neuer Versuch |
+| 4 | Nach „Netz + bleibt aus“ stand der Zähler weiter auf 3 | er beginnt mit der Pause neu |
+| 5 | `J4` hat denselben Stecker wie `J2` und `J3`. Mit `J3` vertauscht fehlt die Abschaltung bei 45 °C | nicht geändert: Der Prüfplan verlangt beschriftete Kabel und prüft genau diese Abschaltung; außerdem meldet HomeMY dann den fehlenden zweiten Fühler |
+
 ## Was am Bildschirm niemand prüfen kann
 
 Kondensator und Anlauf des Wandlers 24/48, das mitgelieferte Ladegerät, das BMS des Akkus (Absicherung und Temperaturgrenze am Ladeanschluss), Spannung nasser Kontakte, Alterung, Erwärmung im Gehäuse. Dafür ist der [Prüfplan](../PRUEFPLAN.md) da. **Ein Mensch mit Erfahrung im Platinenbau hat die Platinen noch nicht gesehen, das bleibt vor dem Bestellen nötig.**

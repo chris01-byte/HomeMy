@@ -16,6 +16,8 @@ ERKENNUNG, NETZ_V, LADER_V = (machine.ADC(p) for p in (26, 27, 28))
 TEILER_NETZ, TEILER_LADER = 11.0, 19.0                              # R19/R20 und R21/R22
 FREI, HINTER_Q1_LEER = machine.Pin(11, machine.Pin.IN), machine.Pin(10, machine.Pin.IN)         # R36 und Q7
 SPEISUNG = machine.Pin(15, machine.Pin.OUT, value=1)
+STARK, AUSGESETZT = 0, 1
+lage = [True, False]                                                # will das Programm stark speisen; hat die Hardware länger gesperrt
 
 
 def summe(eingang):
@@ -35,7 +37,25 @@ def speise(stark):
     if stark:
         SPEISUNG.init(machine.Pin.OUT, value=1)
     else:
+        lage[STARK] = False                                         # jetzt fällt FREI, und das ist gewollt
         SPEISUNG.init(machine.Pin.IN)
+    lage[STARK] = stark
+
+
+def sperrt(_):
+    """Die Hardware gibt nicht mehr frei. Bleibt es 3 ms dabei, sind beide Schalter aus, auch wenn das Programm gerade anderes tut.
+
+    Nach frühestens 5 ms öffnet sie selbst Schalter und Relais. Käme HomeMY dann wieder, schlösse sie alles zugleich, und das Relais träfe auf
+    24 V. Läuft als Unterbrechung: nur ganze Zahlen, kein neuer Speicher."""
+    if not lage[STARK]:
+        return
+    beginn = time.ticks_us()
+    while time.ticks_diff(time.ticks_us(), beginn) < 3000:
+        if FREI.value():
+            return
+    netz.value(0)
+    akku.value(0)
+    lage[AUSGESETZT] = True
 
 
 def paar():
@@ -78,30 +98,34 @@ def merken(anzahl, wache):
 def laufen():
     ablauf, messmodul = Ablauf(abgebrochen=abgebrochen()), Ina228(machine.I2C(0, sda=machine.Pin(4), scl=machine.Pin(5), freq=400_000))
     wache, gemeldet, t, vorher, runde, zwei, frueh, war_stark = machine.WDT(timeout=2000), None, 0, time.ticks_ms(), 0, None, None, True
-    erprobt = False                                                 # seit dem ersten Einschalten einer Prüfung bis zu ihrem Ende
+    gemerkt, etwas_an = ablauf.ausfaelle, False                     # was im Flash steht; ob gerade ein Schalter oder das Relais an ist
     speise(True)
+    FREI.irq(sperrt, machine.Pin.IRQ_FALLING, hard=True)
     while True:
         jetzt = time.ticks_ms()
         t += time.ticks_diff(jetzt, vorher)                         # ganze ms; läuft auch nach 12 Tagen weiter, wenn ticks_ms von vorn beginnt
         vorher, runde = jetzt, (runde + 1) % 10
+        ausgesetzt, lage[AUSGESETZT] = lage[AUSGESETZT], False
         strom, bplus = messmodul.lesen()
         r, s, ch = volt(summe(ERKENNUNG)), volt(summe(NETZ_V), TEILER_NETZ), volt(summe(LADER_V), TEILER_LADER)
-        stark, netz_an, akku_an, relais_an = ablauf.schritt(t, r, s, ch, strom, bplus, zwei, not HINTER_Q1_LEER.value(), bool(FREI.value()), frueh)
-        beginnt = ablauf.zustand == PRUEFEN and ablauf.teil >= ERKANNT
-        if beginnt and not erprobt:
-            vorher = merken(ablauf.ausfaelle + 1, wache)            # vor dem Einschalten
+        stark, netz_an, akku_an, relais_an = ablauf.schritt(t, r, s, ch, strom, bplus, zwei, not HINTER_Q1_LEER.value(), bool(FREI.value()), frueh, ausgesetzt)
+        # Vor dem ersten Einschalten einer Prüfung zählt der Versuch als abgebrochen. Geschrieben wird nur, wenn alles aus ist: Dabei ist das Programm bis
+        # zu 0,5 s blind. Hat es geklappt, steht das also erst zu Beginn der nächsten Prüfung oder nach dem Abdocken im Flash
+        anzahl = ablauf.ausfaelle + (ablauf.zustand == PRUEFEN and ablauf.teil >= ERKANNT)
+        if anzahl != gemerkt and not etwas_an:
+            vorher, gemerkt = merken(anzahl, wache), anzahl
+        zustand = machine.disable_irq()
         relais.value(relais_an)
-        netz.value(netz_an)
-        akku.value(akku_an)
+        netz.value(netz_an and not lage[AUSGESETZT])                # vielleicht hat sperrt() gerade eben abgeschaltet
+        akku.value(akku_an and not lage[AUSGESETZT])
+        machine.enable_irq(zustand)
+        etwas_an = relais_an or netz_an or akku_an
         speise(stark)
         frueh = None
         if war_stark and not stark:                                 # so schnell folgt nur HomeMY, Metall in Flüssigkeit nicht
             time.sleep_us(300)
             frueh = volt(summe(ERKENNUNG))
         war_stark = stark
-        if erprobt and not beginnt:
-            vorher = merken(ablauf.ausfaelle, wache)                # nach dem Ausschalten: Der Pico lebt noch
-        erprobt = beginnt
         for kanal, hell in zip(farben, licht(ablauf.zustand, t)):
             kanal.duty_u16(int(65535 * hell))
         meldung = ablauf.zustand, ablauf.grund, t // 1000
