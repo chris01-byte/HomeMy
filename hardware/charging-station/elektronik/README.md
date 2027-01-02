@@ -1,6 +1,6 @@
 # Elektronik der Ladestation
 
-**Stand 2027-01-02, zweite Fassung: gerechnet und gezeichnet, nichts gebaut, nichts bestellt.** Vier unabhängige Prüfer haben die erste Fassung nachgerechnet und schwere Fehler gefunden. Was sie fanden und was daraus wurde, steht im [Prüfbericht](PRUEFBERICHT.md).
+**Stand 2027-01-02, dritte Fassung: gerechnet und gezeichnet, nichts gebaut, nichts bestellt.** Sechs unabhängige Prüfer haben in zwei Runden nachgerechnet und in beiden Fassungen davor schwere Fehler gefunden. Was sie fanden und was daraus wurde, steht im [Prüfbericht](PRUEFBERICHT.md).
 
  Maße, Spannungen und Abläufe stehen im [Vertrag](../../../contracts/hardware/charging-station.md).
 
@@ -19,10 +19,10 @@ Die Schaltung steht nur an einer Stelle: [`schaltung.py`](schaltung.py). Daraus 
 - **Zwei Schalter** (`Q1` für Netz +, `Q3` für Akku +) legen die Spannung in rund 5 ms weich an. Abgeschaltet ist in 2 bis 12 ms.
 - **Dahinter ein Relais** (`K1`) als zweite Sperre. Transistoren gehen meist so kaputt, dass sie dauernd leiten. Dann hält das Relais die Kontakte trotzdem spannungslos. Es schaltet ohne Strom: zuerst ein, zuletzt aus. Bei jedem Andocken prüft die Station beide einzeln.
 - **Zwischen Schalter und Relais bleibt nichts stehen:** `R31` und `R32` leeren die Knoten, `Q7` meldet dem Programm, ob es so ist. Sonst risse das Relais beim Schließen `Q1` mit auf, und über 50 A flössen hindurch.
-- **Die Erkennung wirkt doppelt.** Der Vergleicher `U1` gibt Schalter und Relais über `Q5` nur frei, solange ein Fühler mit Kennspannung zwischen R und Minus hängt. Hängt das Programm, trennt er trotzdem, rund 30 ms nach dem Abziehen. Das Programm liest sein Ergebnis mit (`R36`).
+- **Die Erkennung wirkt doppelt.** Der Vergleicher `U1` gibt Schalter und Relais über `Q5` nur frei, solange ein Fühler mit Kennspannung zwischen R und Minus hängt. Hängt das Programm, trennt er trotzdem, rund 30 ms nach dem Abziehen. Das Programm liest sein Ergebnis mit (`R36`). Während es misst, hält `C11` die Freigabe; er sitzt hinter dem Vergleicher, denn am Messpunkt verfälschte er die Messung.
 - **Der Raspberry Pi Pico** `U3` führt den Ablauf ([Programm](../firmware/README.md)). Aus starker und schwacher Speisung rechnet er Kennspannung und Widerstand aus. So erkennt er HomeMY sicher und misst die Temperatur am Akku auf 2,6 °C genau, auch wenn viel Strom durch das Minus fließt.
 - **Messmodul INA228** misst Strom und Spannung von Akku + auf weniger als 0,1 % genau. **Die Brücke `VBUS` auf dem Modul bleibt offen**, wie geliefert. Adafruits Anleitung schlägt vor, sie zu schließen; hier umginge sie das Relais.
-- **Bei einem Kurzschluss** am Kontakt bricht das Netzteil ein. `D10` und `C6` versorgen den Pico trotzdem weiter, er schaltet nach 50 ms ab und zählt die Versuche.
+- **Bei einem Kurzschluss** am Kontakt bricht das Netzteil ein. `D10` und `C6` versorgen den Pico trotzdem noch rund 0,3 s, er schaltet nach 50 ms ab. Bleibt das Netzteil länger aus, geht auch er aus. Die Versuche zählt er deshalb in seinem Flash: nach dreien zehn Minuten Ruhe.
 - **Zwei Thermoschalter** (70 °C) sitzen an den Kontakten S+ und Minus, in Reihe in der Leitung R. Wird ein Kontakt heiß, trennt die Hardware.
 - `R28` und `D8` bleiben leer. Sie kommen nur hinein, wenn das Ladegerät ohne Akku keine Spannung ausgibt.
 - `Q3` braucht mit dem 2-A-Ladegerät keinen Kühlkörper. Mit einem für 5 A bräuchte er einen kleinen zum Aufstecken, höchstens 25 K/W; dafür sind 23 × 11 mm frei.
@@ -35,10 +35,11 @@ Der Ladestrom läuft durch Relais `K1`, Diode `D1`, Stromsensor `U1` und Sicheru
 
 - **Zwei unabhängige Sperren gegen Strom aus dem Akku:** `K1` ist offen, solange die Station kein Netz + liefert, und `D1` lässt Strom nur in den Akku. Die Station prüft beide einzeln.
 - **Sicherung `F1`**, 8 A träge, fest eingelötet. Sie trennt 1500 A bei 150 V Gleichspannung und löst nur aus, wenn auf der Platine etwas durchgebrannt ist.
-- **Zweite Abschaltung** ohne Programm: `U2` misst am Akku und öffnet `K1` über 42,6 V (42,1 bis 43,1 V mit allen Toleranzen). Er öffnet es auch unter 25,5 V, und dadurch auch, wenn sein Messteiler bricht. Einen so leeren Akku lädt man einmal direkt am Ladegerät, mit Aufsicht.
+- **Zweite Abschaltung** ohne Programm: `U2` misst am Akku und öffnet `K1` über 42,6 V (42,1 bis 43,1 V mit allen Toleranzen). Er öffnet es auch unter 25,8 V, und dadurch auch, wenn `R3` oder `R4` bricht. `R5` und `R12` liegen doppelt: Bricht einer, verschiebt sich die Grenze nur auf 42,9 V. Einen so leeren Akku lädt man einmal direkt am Ladegerät, mit Aufsicht.
+- **Ein Thermoschalter am Akku** (`J4`, 45 °C) öffnet `K1` ebenfalls ohne Programm. Die Station misst die Temperatur über den Kontakt R, und Schmutz dort lässt den Akku kälter aussehen.
 - **`D8` vor dem Wandler:** Dessen Kondensator hielte sonst Streifen und Relais nach dem Abschalten noch Sekunden unter Spannung.
 - **Drei Optokoppler** verbinden ihn mit einem zweiten Pico am USB des Rechners: Laden beenden (`STOP`), Relais offen halten (`HOLD`) und „die Station liefert“ (ab rund 13,5 V an Netz +). Ohne Rechner bleibt alles auf „laden erlaubt“.
-- **Drei getrennte Gruppen:** Ladekreis, PMU (`J1`) und Rechner. Zwischen ihnen liegen nur `U1` und die Optokoppler. Auch die zwei Fühler am Akku gehören zu verschiedenen Gruppen, deshalb sind sie bis 1500 V isoliert.
+- **Drei getrennte Gruppen:** Ladekreis, PMU (`J1`) und Rechner. Zwischen ihnen liegen nur `U1` und die Optokoppler. Auch die zwei Fühler am Akku gehören zu verschiedenen Gruppen, deshalb sind sie bis 1500 V isoliert. Der Thermoschalter hat ein isoliertes Gehäuse.
 
 ## Weiche
 
@@ -56,7 +57,7 @@ Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/
 | Ladebaustein | 126 × 120 mm | [zip](fertigung/homemy_ladebaustein.zip), [Bild](plaene/homemy_ladebaustein_platine.png) | [Plan](plaene/homemy_ladebaustein_bestueckung.svg) |
 | Weiche | 100 × 70 mm | [zip](fertigung/homemy_weiche.zip), [Bild](plaene/homemy_weiche_platine.png) | [Plan](plaene/homemy_weiche_bestueckung.svg) |
 
-Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Übliche. Die Prüfung von KiCad findet keinen Fehler, und jeder Anschluss stimmt mit dem Schaltplan überein. Zwischen den getrennten Gruppen bleiben überall mindestens 3 mm frei, auch das prüft KiCad. Die Wege für 5,5 A werden rund 10 bis 20 K warm (gerechnet nach IPC-2221). Dieselben Werkzeuge, mit denen ein Prüfer die erste Fassung gemessen hat, finden in den Fertigungsdaten der zweiten keinen Kurzschluss, kein offenes Netz und keine Abweichung vom Schaltplan.
+Auf Station und Ladebaustein steht „3“, auf der Weiche „2“: An ihr änderte die letzte Runde nur einen Stecker. Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Übliche. Die Prüfung von KiCad findet keinen Fehler, und jeder Anschluss stimmt mit dem Schaltplan überein. Zwischen den getrennten Gruppen bleiben überall mindestens 3 mm frei, auch das prüft KiCad. Die Wege für 5,5 A werden rund 10 bis 20 K warm (gerechnet nach IPC-2221). Dieselben Werkzeuge, mit denen ein Prüfer die erste Fassung gemessen hat, finden in den Fertigungsdaten der dritten keinen Kurzschluss, kein offenes Netz und keine Abweichung vom Schaltplan.
 
 **Der Akku auf dem Ladebaustein.** Ein Kurzschluss vor der Sicherung risse mehrere hundert Ampere. Deshalb:
 
@@ -82,7 +83,8 @@ Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Üblic
 | --- | --- |
 | Erkennt die Station HomeMY sicher? | von 0 bis 50 °C jedes von 200.000 gerechneten Exemplaren |
 | Kann ein nasser Finger, ein Draht oder Metall in Wasser ihn vortäuschen? | nein. Finger und Draht haben keine Kennspannung, nasses Metall braucht Millisekunden, um dem Strom zu folgen |
-| Wie genau ist die Temperatur am Akku? | auf 2,6 °C, auch wenn der Strom im Minus 250 mV abfallen lässt |
+| Ist der Messpunkt nach dem Umschalten schnell genug? | ja, nach 0,3 ms fehlen bei 0 °C höchstens 1,6 mV, erlaubt sind 15. In der zweiten Fassung waren es 295 mV |
+| Wie genau ist die Temperatur am Akku? | auf 2,6 °C, auch wenn der Strom im Minus 250 mV abfallen lässt. Ein Übergangswiderstand am Kontakt R käme dazu: 500 Ω machen 6 °C |
 | Schließt das Relais ohne Strom? | ja, 0 A. Ohne `R31` wären es über 100 A |
 | Zieht das Relais immer an? | ja, mindestens 22,4 V an der Spule, nötig sind bei 60 °C 20,2 V |
 | Was passiert bei einem Kurzschluss am Kontakt? | 12,5 A für höchstens 60 ms, in `Q1` 8 J; der Pico behält über 20 V |

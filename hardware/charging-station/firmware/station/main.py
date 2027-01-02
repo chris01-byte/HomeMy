@@ -1,10 +1,13 @@
-"""Programm der Ladestation auf dem Raspberry Pi Pico. Der Ablauf steht in ablauf.py, hier stehen nur die Anschlüsse."""
+"""Programm der Ladestation auf dem Raspberry Pi Pico. Der Ablauf steht in ablauf.py, hier stehen nur die Anschlüsse.
+
+In den ersten drei Sekunden nach dem Einschalten hält Strg-C das Programm an. Danach nicht mehr: Dann setzt der Wachhund den Pico zurück.
+"""
 import gc
 import sys
 import time
 
 import machine
-from ablauf import PRUEFEN, Ablauf, Werte, licht
+from ablauf import ERKANNT, LEER, PRUEFEN, Ablauf, Werte, licht
 from ina228 import Ina228
 
 netz, akku, relais = (machine.Pin(p, machine.Pin.OUT, value=0) for p in (14, 13, 12))
@@ -36,9 +39,9 @@ def speise(stark):
 
 
 def paar():
-    """Der Messpunkt mit starker und für 0,4 ms mit schwacher Speisung. Die Hardware merkt davon nichts, ihr Filter braucht 10 ms.
+    """Der Messpunkt mit starker und für 0,5 ms mit schwacher Speisung. Die Hardware merkt davon nichts, C11 überbrückt mindestens 5 ms.
 
-    Bliebe das Programm hier stehen, schaltete sie nach 3 bis 10 ms alles aus."""
+    Bliebe das Programm hier stehen, schaltete sie danach alles aus."""
     stark = summe(ERKENNUNG)
     zustand = machine.disable_irq()
     speise(False)
@@ -49,17 +52,44 @@ def paar():
     return volt(stark), volt(schwach)
 
 
+def abgebrochen(neu=None):
+    """So oft ging dem Pico selbst beim Einschalten von Netz + der Strom aus. Im Flash, sonst vergäße er es dabei.
+
+    Bei einem Kurzschluss schaltet das Netzteil ganz ab und beginnt neu (Hiccup). Wie lange das dauert, steht nicht im Datenblatt."""
+    try:
+        if neu is None:
+            with open('abgebrochen') as datei:
+                return int(datei.read())
+        with open('abgebrochen', 'w') as datei:
+            datei.write(str(neu))
+    except (OSError, ValueError):
+        pass
+    return 0
+
+
+def merken(anzahl, wache):
+    """Schreibt den Zähler. Das kann 0,5 s dauern, für den Ablauf vergeht dabei keine Zeit: gibt den neuen Anfang der Uhr zurück."""
+    wache.feed()
+    abgebrochen(anzahl)
+    wache.feed()
+    return time.ticks_ms()
+
+
 def laufen():
-    ablauf, messmodul = Ablauf(), Ina228(machine.I2C(0, sda=machine.Pin(4), scl=machine.Pin(5), freq=400_000))
-    wache, gemeldet, t, vorher, runde, zwei, frueh, war_stark = machine.WDT(timeout=2000), None, 0.0, time.ticks_ms(), 0, None, None, True
+    ablauf, messmodul = Ablauf(abgebrochen=abgebrochen()), Ina228(machine.I2C(0, sda=machine.Pin(4), scl=machine.Pin(5), freq=400_000))
+    wache, gemeldet, t, vorher, runde, zwei, frueh, war_stark = machine.WDT(timeout=2000), None, 0, time.ticks_ms(), 0, None, None, True
+    erprobt = False                                                 # seit dem ersten Einschalten einer Prüfung bis zu ihrem Ende
     speise(True)
     while True:
         jetzt = time.ticks_ms()
-        t += time.ticks_diff(jetzt, vorher) / 1000                  # läuft auch nach 12 Tagen weiter, wenn ticks_ms von vorn beginnt
+        t += time.ticks_diff(jetzt, vorher)                         # ganze ms; läuft auch nach 12 Tagen weiter, wenn ticks_ms von vorn beginnt
         vorher, runde = jetzt, (runde + 1) % 10
         strom, bplus = messmodul.lesen()
         r, s, ch = volt(summe(ERKENNUNG)), volt(summe(NETZ_V), TEILER_NETZ), volt(summe(LADER_V), TEILER_LADER)
         stark, netz_an, akku_an, relais_an = ablauf.schritt(t, r, s, ch, strom, bplus, zwei, not HINTER_Q1_LEER.value(), bool(FREI.value()), frueh)
+        beginnt = ablauf.zustand == PRUEFEN and ablauf.teil >= ERKANNT
+        if beginnt and not erprobt:
+            vorher = merken(ablauf.ausfaelle + 1, wache)            # vor dem Einschalten
         relais.value(relais_an)
         netz.value(netz_an)
         akku.value(akku_an)
@@ -69,20 +99,25 @@ def laufen():
             time.sleep_us(300)
             frueh = volt(summe(ERKENNUNG))
         war_stark = stark
+        if erprobt and not beginnt:
+            vorher = merken(ablauf.ausfaelle, wache)                # nach dem Ausschalten: Der Pico lebt noch
+        erprobt = beginnt
         for kanal, hell in zip(farben, licht(ablauf.zustand, t)):
             kanal.duty_u16(int(65535 * hell))
-        meldung = ablauf.zustand, ablauf.grund, int(t)
+        meldung = ablauf.zustand, ablauf.grund, t // 1000
         if meldung != gemeldet:                                     # einmal je Sekunde, für den Versuch auf dem Tisch
             gemeldet = meldung
-            print('{:.1f} s; {}; {}; R {:.3f} V; Netz {:.1f} V; Lader {:.1f} V; Akku {} V; {} A; {} Grad; Minus {:.0f} mV'.format(
-                t, ablauf.zustand, ablauf.grund or '-', r, s, ch, '?' if bplus is None else round(bplus, 2), '?' if strom is None else round(strom, 3),
-                '?' if ablauf.temperatur is None else round(ablauf.temperatur, 1), 1000 * ablauf.minus))
+            print('{} s; {}; {}; R {:.3f} V; Netz {:.1f} V; Lader {:.1f} V; Akku {} V; {} A; {} Grad; Minus {:.0f} mV; Kennspannung {:.3f} V, wandert {:.0f} mV'.format(
+                t // 1000, ablauf.zustand, ablauf.grund or '-', r, s, ch, '?' if bplus is None else round(bplus, 2), '?' if strom is None else round(strom, 3),
+                '?' if ablauf.temperatur is None else round(ablauf.temperatur, 1), 1000 * ablauf.minus,
+                (ablauf.gesehen or (0.0, 0.0))[0], 1000 * (ablauf.gesehen or (0.0, 0.0))[1]))
         gc.collect()                                                # jetzt und nicht mitten in der Messung
-        zwei = paar() if runde == 0 and ablauf.zustand != PRUEFEN and stark and ablauf.temperatur is not None else None
+        zwei = paar() if runde == 0 and ablauf.zustand not in (LEER, PRUEFEN) and stark else None
         wache.feed()
         time.sleep_ms(max(0, 10 - time.ticks_diff(time.ticks_ms(), jetzt)))
 
 
+time.sleep(3)
 try:
     laufen()
 except Exception as fehler:                                         # erst ausschalten, dann neu beginnen

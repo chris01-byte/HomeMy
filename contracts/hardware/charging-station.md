@@ -58,9 +58,10 @@ On the robot B+ and S+ carry no voltage while it is not docked: B+ behind an ope
 
 R carries a voltage reference of 1.235 V (LM385B-1.2) in series with an NTC of 4.7 kOhm (3984 K, insulated for 1500 V) on the battery.
 
-1. The station feeds R with 3.3 V over 6.67 kOhm (4.7 and 82 kOhm in parallel, and 2.2 kOhm in series). Valid are 1.99 to 3.08 V at its measuring point, that is the reference with the battery at about −10 to +75 °C. A comparator checks it in hardware and opens both transistors and the relay outside, whatever the program does.
+1. The station feeds R with 3.3 V over 6.67 kOhm (4.7 and 82 kOhm in parallel, and 2.2 kOhm in series). Valid are 1.99 to 3.08 V at its measuring point, that is the reference with the battery at about −10 to +75 °C. A comparator checks it in hardware and opens both transistors and the relay outside, whatever the program does (calculated 5 to 18 ms later, for the program feeds R weakly for 0.5 ms now and then). Nothing on R may take longer than 0.1 ms to settle, neither on the robot nor in the station: the program measures 0.2 ms after the change.
 2. Before it switches anything on, the station feeds R three times by turns over 6.67 and over 84 kOhm. Two values give both unknowns, the reference and what is in series with it. The reference has to be 1.235 V ±0.07 V each time, and 0.3 ms after the change to weak the value must already be what it is 60 ms later, to 15 mV. A resistor, such as two wet fingers or a coin, gives 0 V. Metal in salt water or on a tongue does give a voltage, but it depends on the current and follows it only after milliseconds (0 of 4500 calculated cases pass; to be measured in step 2 of the [test plan](../../hardware/charging-station/PRUEFPLAN.md)).
-3. Charging only from 0 to 45 °C, measured by the station. Ten times per second it feeds R weakly for 0.4 ms, and the difference of both values gives the sensor alone: what the current drops in the common minus M lifts both alike. Measured with one feed only, 130 mV in M would make the battery look 6 °C colder. Charging ends at 3 and 42 °C already, because the measurement may err by 2.6 °C at worst, and begins again 3 °C further inside.
+3. Charging only from 0 to 45 °C, measured by the station. Ten times per second it feeds R weakly for 0.5 ms, and the difference of both values gives the sensor alone: what the current drops in the common minus M lifts both alike. Measured with one feed only, 130 mV in M would make the battery look 6 °C colder. Charging ends at 3 and 42 °C already, because the measurement may err by 2.6 °C at worst, and begins again 3 °C further inside. A resistance in the contact R adds to the sensor and makes the battery look colder (500 Ohm: 6 °C). Therefore a thermal switch on the battery (45 °C, tolerance 5 °C) opens the relay of the charge module as well, without any program.
+4. The same ten measurements tell whether it is still HomeMy. If the reference is more than 0.15 V too low twice in a row, something conducts between R and M while the robot has gone: everything off within 0.3 s.
 
 The robot has two signals of its own, both only while its computer runs:
 
@@ -149,17 +150,19 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 | Contact lost, robot pushed away | R opens first, hardware switches off |
 | Program of the station hangs | its watchdog restarts it after 2 s, both switches off meanwhile; out of the valid range of R the hardware switches off at once |
 | Battery above 42.6 V | the charge module opens its relay in hardware, without any program; the station sees no current and ends |
-| Battery below about 25.5 V, or the divider of that guard is broken | the same: no charging, S+ stays. Such a battery is charged once at its own charger, with somebody beside it |
+| Battery below about 25.8 V, or the divider of that guard is broken | the same: no charging, S+ stays. Such a battery is charged once at its own charger, with somebody beside it |
 | B+ should be off and carries current or voltage | after 0.5 s everything off, the relay as well, `fault`: a transistor of the station or the diode on the robot has failed short while docked |
 | Less than 28 V at B+ while it charges | after 1 s no charging, `fault`, S+ stays |
 | Something conducts between B+ and M, a liquid for example | found by the tests within 30 min: no charging, `fault`, S+ stays |
 | A contact gets hot | a thermal switch (70 °C) at the contacts S+ and M opens R: the hardware switches everything off |
+| The battery gets hot and the contact R is dirty | the thermal switch on the battery opens the relay of the charge module |
 | More than 0.25 V drop in M | after 1 s everything off, `fault`: a contact is dirty |
-| R comes and goes | at most five attempts in 2 min, then a pause of 10 min |
+| R comes and goes | at most five attempts in 2 min, then a pause of 10 min, then it begins anew by itself |
+| A wet film between R and M, and the robot is pushed away | off within 0.3 s, and never recognized as HomeMy |
 | One of the two blocks on the robot has failed | `fault`, no charging. With the relay S+ stays, with the diode it goes as well, so that the relay opens. HomeMy reports it |
 | Wrong charger, for example 54.6 V | never switched on, `fault`, S+ stays. Measured roughly before switching on (38 to 46 V), then exactly without a load (41.0 to 42.5 V) |
-| No charger, or the current measurement is silent | no charging, `fault`, S+ stays. It charges as soon as both are there again, after mains have failed for example |
-| A short at S+ | off within 60 ms, three tries 5 s apart, then `fault` |
+| No charger, or the current measurement is silent | no charging, `fault`, S+ stays. It charges as soon as both are there again, after mains have failed for example, also if only the charger fails while it charges |
+| A short at S+ | off within 60 ms, three tries 5 s apart, then `fault` for 10 min. It keeps count in its flash, for the supply may stop and take the program with it |
 | The battery never gets full | after 10 h and again 10 h: no charging, `fault`, S+ stays |
 | One block of the station itself has failed | found by the next tests: everything off, `fault`. The other one keeps the contacts dead. The upper half of the comparator is tested while nobody is there |
 | Metal joins B+ and S+ | S+ above 27 V: everything off, `fault` |
@@ -167,7 +170,7 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 | Mains fail | the battery takes over without a gap. Below 33.0 V at rest the PMU switches off as usual |
 | No current although it should flow | `supply`, HomeMy reports dirty contacts or a battery that refuses |
 | Computer crashes | STOP and HOLD are gone, the station goes on by itself |
-| Robot docked, station without power | `/dock_approach` ends with 906, the robot goes back and reports it |
+| Robot docked, station without power | `/dock_approach` ends with 906, the robot drives out and reports it |
 
 ## Limits
 

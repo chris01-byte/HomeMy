@@ -22,13 +22,15 @@ This is the only way back that it has not come itself and where no table is ahea
 
 ## Evidence
 
-Calculated, nothing measured: 120 of 120 ways with all errors together arrive (start up to 15 cm beside and 20 degrees askew, LiDAR wrong by 15 mm, casters that swing round, drive late by 0.2 to 0.45 s), at most 1.8 mm beside the middle, 29 to 33 cm back (`src/homemy_docking/test`). In the CAD the back is as even as the front, x = −0.200 m, and nothing stands behind the shell there for 9 cm.
+Nothing measured. Calculated: 120 of 120 ways with all errors together arrive (start up to 15 cm beside and 20 degrees askew, LiDAR wrong by 15 mm, casters that swing round, drive late by 0.2 to 0.45 s), at most 1.8 mm beside the middle, 29 to 33 cm back (`src/homemy_docking/test`). In the CAD the back is as even as the front, x = −0.200 m, and nothing stands behind the shell there for 9 cm.
+
+Simulated by the session for driving with the whole software, physics and casters, without an L2 (2027-01-02): docked and charged 4 of 4 times, at most 1.5 mm beside the middle and 0.3 degrees askew, 31 and 32 cm back in one go, never faster than 49 mm/s, about 50 s from the order, nothing touched. With an L2 the stop latch holds it after the turn, as expected; it gives up, drives out forwards, and tries once more.
 
 ## Impact
 
 - `src/homemy_docking`, the contract, the contact field in `hardware/charging-station/mechanik`.
 - Motion gate (session for driving): its exception for the last 15 cm now holds for the back.
-- Stop latch of the L2 (its own session): it lets the robot go back only the way it came. It needs an exception of its own, once the sensor is there. Until then HomeMy stands in front of the turn with `use_l2`.
+- Stop latch of the L2 (its own session): it lets the robot go back only the way it came. It needs an exception of its own, once the sensor is there. Until then, with `use_l2`, it turns round and comes no further.
 - The gap between base and bell must stay open at the back as well, also for cables.
 - Still not decided: whether it goes there with something in its hand. There is space for it now, but while it charges its arms have no power and hang.
 

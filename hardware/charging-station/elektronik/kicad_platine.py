@@ -32,6 +32,7 @@ MM, FEIN, RASTER = pcbnew.FromMM, 0.25, 0.5                         # mm: Karte 
 ABSTAND, WEIT, TRENN = 0.35, 2.05, 3.0                              # mm zwischen Netzen, zum Akku, zwischen getrennten Gruppen
 DUENN, STARK, HALS = 0.5, 3.5, 1.7                                  # mm breite Bahnen; HALS: an eng stehenden Anschlüssen
 VIA, LOCH = 1.0, 0.5
+FASSUNG = {'S': 3, 'L': 3, 'W': 2}                                 # steht auf der Platine
 
 # Eigene Fassungen von Gehäusen aus KiCad: Quelle, und was anders ist. Sie liegen danach in kicad/homemy.pretty
 EIGEN = {
@@ -60,7 +61,7 @@ BRETT = {
               strom={'P24': 5.5, 'S_Q': 5.5, 'S+': 5.5, 'CH': 2, 'B_M': 2, 'B_I': 2, 'B+': 2, 'M': 7.5}),
     'L': dict(groesse=(126, 120), rand=3.0, loecher=((4, 4), (122, 4), (4, 116), (122, 116)),
               fest={'X1': (8, 20, 270), 'X3': (8, 50, 270), 'K1': (22, 22, 0), 'D8': (27, 49.5, 270), 'D1': (70, 17, 0), 'U1': (104, 26, 90), 'F1': (113, 38, 270), 'X2': (117, 80, 90), 'J1': (103, 9, 0),
-                    'C1': (98.5, 22.5, 90), 'J2': (8, 88, 270), 'U3': (32, 81.8, 90), 'U4': (44, 81.8, 90), 'U5': (58, 74.2, 270), 'U6': (38, 115, 90), 'J3': (103, 104, 270)},
+                    'C1': (98.5, 22.5, 90), 'J2': (8, 88, 270), 'J4': (8, 70, 270), 'U3': (32, 81.8, 90), 'U4': (44, 81.8, 90), 'U5': (58, 74.2, 270), 'U6': (38, 115, 90), 'J3': (103, 104, 270)},
               stark={'B+': (('X1', '1'), ('K1', '11')), 'B_Z': (('K1', '14'), ('K1', '21')), 'B_K': (('D1', '2'), ('U1', '1'), ('U1', '2')), 'B_A': (('K1', '24'), ('D1', '1'), ('D1', '3')),
                      'BAT': (('U1', '4'), ('U1', '3'), ('F1', '1')), 'AKKU': (('F1', '2'), ('X2', '2')), 'S_W': (('D8', '2'), ('X3', '1')), 'S+': (('X1', '2'), ('D8', '1'), ('D8', '3')),
                      'M': (('X1', '3'), ('X3', '2'), ('X2', '1'))},
@@ -70,7 +71,7 @@ BRETT = {
               beine=('B_K', 'B_A', 66.4, 11.8, 78.7, 21.2),         # D1: nur hier dürfen diese beiden enger liegen als 2 mm
               gebiete={1: ((92, 0, 126, 26),), 2: ((26, 78, 109, 120),)}, kuehler=('D1', 'D8'), blank={'F1': (108.2, 39.9, 117.8, 66.6)},
               sperren=((90, 0, 126, 29.5), (100, 27, 109, 37), (69, 20, 102, 34), (108.5, 34, 126, 92), (0, 99, 36, 113)), weit={'R3': 1.4},
-              raum={**{r: (28, 83, 107, 119) for r in ('R7', 'R8', 'R10', 'R11', 'C4')}, **{r: (6, 15, 109, 76) for r in ('D2', 'Q1', 'R1', 'R2', 'D3', 'C2', 'U2', 'R3', 'R4', 'R5', 'C3', 'D4', 'D5', 'R6', 'D6', 'D9', 'R9', 'D7')}},
+              raum={**{r: (28, 83, 107, 119) for r in ('R7', 'R8', 'R10', 'R11', 'C4')}, **{r: (6, 15, 109, 76) for r in ('D2', 'Q1', 'R1', 'R2', 'D3', 'C2', 'U2', 'R3', 'R4', 'R5', 'R12', 'C3', 'D4', 'D5', 'R6', 'D6', 'D9', 'R9', 'D7')}},
               binder=((12, 99.5), (12, 112.5)), titel=(14, 5), hinweis=(84, 81.2),
               strom={'B+': 2, 'B_Z': 2, 'B_A': 2, 'B_K': 2, 'BAT': 2, 'AKKU': 2, 'S+': 5.5, 'S_W': 5.5, 'M': 7.5}),
     'W': dict(groesse=(100, 70), rand=3.0, loecher=((4, 4), (96, 4), (4, 66), (96, 66)),
@@ -325,7 +326,7 @@ def brett_bauen(name, brett, teile):
 
 
 SCHILD = {'S_W': 'Wandler +', 'P24': '+24 V', 'CH': '+42 V', 'M': '-', 'B_M': 'IN+', 'B_I': 'IN-', 'J9P': 'J9 +', 'N9': '-', 'J10P': 'J10 +', 'N10': '-', 'V43': '43 V +', 'A12': '12-V-W. +', 'A5': '5-V-W. +',
-          'FH': 'H', 'FL': 'L', 'BAT': 'AKKU +', '3V3_P': '3V3', 'SIG': 'SIG', 'GND_P': 'GND', 'NT': 'NTC1', 'NT2': 'NTC2', 'GND_U': 'GND', 'LA_R': 'rot', 'LA_G': 'grün', 'LA_B': 'blau'}
+          'FH': 'H', 'FL': 'L', 'BAT': 'AKKU +', '3V3_P': '3V3', 'SIG': 'SIG', 'GND_P': 'GND', 'NT': 'NTC1', 'NT2': 'NTC2', 'GND_U': 'GND', 'V12': 'TH', 'TH': 'TH', 'LA_R': 'rot', 'LA_G': 'grün', 'LA_B': 'blau'}
 
 
 def beschriften(board, name, brett, teile):
@@ -355,7 +356,7 @@ def beschriften(board, name, brett, teile):
             for nr, x, y, n in t.orte:
                 text({'AKKU': 'AKKU +', 'P24': '+24 V'}.get(n, '-'), t.kasten[2] + 0.6 if links else t.kasten[0] - 0.6, y, -1 if links else 1)
     x, y = brett['titel']
-    text(f'HomeMY {NAMEN[name]} 2, 2027-01', x, y, -1, 1.2)
+    text(f'HomeMY {NAMEN[name]} {FASSUNG[name]}, 2027-01', x, y, -1, 1.2)
     if 'oben' in brett:
         text('im Gehäuse: diese Kante unten', *brett['oben'], 0, 1.1)
     if 'hinweis' in brett:

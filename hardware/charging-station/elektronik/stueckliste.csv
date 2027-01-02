@@ -8,9 +8,9 @@ Stationsplatine;R1 R2;2;6,8 k;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Stationsplatine;D1 D2;2;12 V;Zenerdiode 1N4742A, 1 W;0.15;0.30;
 Stationsplatine;C1;1;470 n;Folie 63 V;0.40;0.40;
 Stationsplatine;Q2 Q7 Q4 Q6 Q5;5;BC546B;"Diotec BC546B, 65 V, Beine Kollektor, Basis, Emitter; kein BC547";0.10;0.50;
-Stationsplatine;R3 R31 R35 R5 R7 R36 R18 R20 R22 R26;10;10 k;Metallfilm 0,6 W, 1 %;0.10;1.00;
+Stationsplatine;R3 R31 R35 R5 R7 R36 R17 R18 R20 R22 R26;11;10 k;Metallfilm 0,6 W, 1 %;0.10;1.10;
 Stationsplatine;R4 R8 R30 R19;4;100 k;Metallfilm 0,6 W, 1 %;0.10;0.40;
-Stationsplatine;R33 R17 R27;3;47 k;Metallfilm 0,6 W, 1 %;0.10;0.30;
+Stationsplatine;R33 R27;2;47 k;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Stationsplatine;R34 R32 R6 R13;4;22 k;Metallfilm 0,6 W, 1 %;0.10;0.40;
 Stationsplatine;Q3;1;IRF5210PBF;Infineon, P-Kanal 100 V, 60 mOhm;3.00;3.00;
 Stationsplatine;C10;1;22 µ;Elko 100 V, 105 Grad;0.20;0.20;
@@ -18,7 +18,9 @@ Stationsplatine;C2;1;100 n;Folie 100 V;0.30;0.30;
 Stationsplatine;K1;1;40.52.9.024.0000;Finder, 24 V, zwei Wechsler 8 A;6.00;6.00;
 Stationsplatine;D9 D10;2;1N4007;Diode 1000 V, 1 A;0.05;0.10;
 Stationsplatine;R29 R10;2;2,2 k;Metallfilm 0,6 W, 1 %;0.10;0.20;
-Stationsplatine;R9;1;1,5 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
+Stationsplatine;R9;1;680;Metallfilm 0,6 W, 1 %;0.10;0.10;
+Stationsplatine;C11 C7;2;22 µ;Elko 25 V, 105 Grad;0.20;0.40;
+Stationsplatine;R37;1;820;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Stationsplatine;U1;1;LM393P;TI, zwei Vergleicher, DIP-8;0.40;0.40;
 Stationsplatine;R11;1;2,4 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Stationsplatine;R12;1;12 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
@@ -27,11 +29,9 @@ Stationsplatine;R14;1;2,2 k;Metallfilm 2 W, 1 %, Vishay PR02;0.30;0.30;
 Stationsplatine;D3;1;6,2 V;Zenerdiode BZX55C6V2;0.10;0.10;
 Stationsplatine;R15;1;82 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Stationsplatine;R16;1;4,7 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
-Stationsplatine;C4;1;220 n;Keramik X7R 50 V;0.15;0.15;
-Stationsplatine;C5;1;1 n;Keramik C0G 50 V;0.15;0.15;
+Stationsplatine;C4 C5;2;330 p;Keramik C0G 50 V;0.15;0.30;
 Stationsplatine;C6;1;470 µ;Elko 50 V, 105 Grad;0.40;0.40;
 Stationsplatine;U2;1;TSR 1-2450;Traco, 6,5 bis 36 V auf 5 V, 1 A;6.00;6.00;
-Stationsplatine;C7;1;22 µ;Elko 25 V, 105 Grad;0.20;0.20;
 Stationsplatine;D4;1;1N5819;Schottky 40 V, 1 A;0.15;0.15;
 Stationsplatine;U3;1;Raspberry Pi Pico H;RP2040, mit Stiftleisten, auf zwei Buchsenleisten 1 x 20;6.50;6.50;
 Stationsplatine;J1;1;Messmodul INA228 (3V3, GND, SCL, SDA, VBUS);JST XH, 5-polig, mit Gegenstück;0.30;0.30;
@@ -54,20 +54,21 @@ Ladebaustein;C1 C3 C4;3;100 n;Keramik X7R 50 V;0.15;0.45;
 Ladebaustein;J1;1;PMU J24 (3,3 V, Signal, Masse);JST XH, 3-polig, mit Gegenstück;0.30;0.30;
 Ladebaustein;D2;1;1N4007;Diode 1000 V, 1 A;0.05;0.05;
 Ladebaustein;Q1;1;BC546B;"Diotec BC546B, 65 V, Beine Kollektor, Basis, Emitter; kein BC547";0.10;0.10;
+Ladebaustein;J4;1;Thermoschalter am Akku;JST XH, 2-polig, mit Gegenstück;0.30;0.30;
 Ladebaustein;R1;1;22 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Ladebaustein;R2 R10;2;4,7 k;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Ladebaustein;D3;1;12 V;Zenerdiode 1N4742A, 1 W;0.15;0.15;
 Ladebaustein;C2;1;1 µ;Keramik X7R 50 V;0.25;0.25;
 Ladebaustein;U2;1;TPS3701DDCR;TI, Spannungswächter 0,75 %, SOT-23-6;1.60;1.60;
 Ladebaustein;R3;1;1 M;Metallfilm 0,1 %, 25 ppm/K;0.60;0.60;
-Ladebaustein;R5;1;6,19 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
+Ladebaustein;R5 R12;2;12,4 k;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Ladebaustein;R4;1;9,53 k;Metallfilm 0,1 %, 25 ppm/K;0.60;0.60;
 Ladebaustein;D4;1;1.5KE33A;Schutzdiode, sperrt bis 28 V;0.60;0.60;
 Ladebaustein;D5;1;P6KE51A;Schutzdiode, sperrt bis 43,6 V;0.30;0.30;
 Ladebaustein;R6 R11;2;10 k;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Ladebaustein;D6;1;LM385BLP-1-2;TI, Referenz 1,235 V, TO-92;0.90;0.90;
 Ladebaustein;J2;1;Fühler 1 für die Station;JST XH, 2-polig, mit Gegenstück;0.30;0.30;
-Ladebaustein;D9;1;P6KE15A;Schutzdiode gegen Entladungen, sperrt bis 12,8 V;0.30;0.30;
+Ladebaustein;D9;1;P6KE33A;Schutzdiode gegen Entladungen, sperrt bis 28,2 V;0.30;0.30;
 Ladebaustein;U3 U4 U5;3;PC817X3NSZ1B;Sharp PC817 Rang C, Optokoppler 5 kV, DIP-4;0.30;0.90;
 Ladebaustein;R7 R8;2;330;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Ladebaustein;R9;1;2,2 k;Metallfilm 0,6 W, 1 %;0.10;0.10;
@@ -91,6 +92,7 @@ außerhalb;;1;Messmodul;Adafruit 5832 (INA228);18.00;18.00;"zu X4 und J1 der Sta
 außerhalb;;8;Federkontakt;PTR 1060/G, 24 A, 5,5 mm Federweg;8.00;64.00;zwei je Streifen
 außerhalb;;4;Kontaktstreifen;Messing vernickelt, 110 x 18 x 2 mm;3.00;12.00;geschätzt
 außerhalb;;2;Thermoschalter;KSD9700, öffnet bei 70 Grad, isoliert;1.00;2.00;in Reihe in der Leitung R, an den Kontakten S+ und Minus
+außerhalb;;1;Thermoschalter;KSD9700, öffnet bei 45 Grad, isoliert;1.00;1.00;auf den Akku geklebt, an J4 des Ladebausteins
 außerhalb;;1;Leuchtdiode rot/grün/blau;5 mm, gemeinsame Kathode, matt, mit Kabel an J2;0.50;0.50;im Deckel der Station
 außerhalb;;2;Fühler;Vishay NTCALUG02A472FA, 4,7 kOhm, 1 %;4.00;8.00;"außen auf den Akku geklebt; gegen die Öse bis 1500 V isoliert"
 außerhalb;;1;XLR-Einbaubuchse und -Stecker, 3-polig;Neutrik;12.00;12.00;"für Ladegerät und Akku; Belegung vorher messen"

@@ -3,7 +3,8 @@
     python3 schalten.py [bildname.png]
 
 Die Transistoren sind mit vereinfachten Modellen nachgebildet (Schwelle und Widerstand nach Datenblatt). Der Eingang des Wandlers ist mit 1 mF
-angenommen; die Messung am Wandler steht im Prüfplan. Das Netzteil liefert bei Überlast höchstens 12,5 A (150 %, Datenblatt OWA-200E).
+angenommen; die Messung am Wandler steht im Prüfplan. Das Netzteil liefert bei Überlast höchstens 12,5 A (150 %, Datenblatt OWA-200E). Hält die
+Überlast an, setzt es ganz aus und beginnt neu; wie schnell und wie lange, sagt das Datenblatt nicht. Hier liefert es durchgehend.
 """
 import os
 import subprocess
@@ -36,7 +37,9 @@ R31 s 0 {R31}
 Q2 k b e Q546
 Qe e be 0 Q546
 Rb en b 10k
-Rbe frei be 1.5k
+R9 frei fx 680
+C11 fx 0 22u ic=1.6
+R37 fx be 820
 Ven en 0 PWL({EN})
 Vfrei frei 0 PWL(0 2.4 {WEG} 2.4 {WEG1} 0.1)
 Vk kk 0 PWL({K1})
@@ -80,7 +83,9 @@ R32 b 0 22k
 Q4 k bb e Q546
 Qe e be 0 Q546
 Rb en bb 10k
-Rbe frei be 1.5k
+R9 frei fx 680
+C11 fx 0 22u ic=1.6
+R37 fx be 820
 Ven en 0 PWL({EN})
 Vfrei frei 0 2.4
 Rm b m 15m
@@ -126,7 +131,7 @@ def satz(t, u, strom, p, an, aus, name):
 
 
 if __name__ == '__main__':
-    weich = (('Netz +, Programm schaltet', NETZ, {}), ('Netz +, Erkennung fällt weg, Programm hängt (dazu 10 ms Filter)', NETZ, dict(EN=AN, WEG='200m', WEG1='200.01m')),
+    weich = (('Netz +, Programm schaltet', NETZ, {}), ('Netz +, Erkennung fällt weg, Programm hängt (C11 eingerechnet)', NETZ, dict(EN=AN, WEG='200m', WEG1='200.01m')),
              ('Akku +, Programm schaltet', AKKU, {}))
     relais = (('ohne R31, Pause 30 ms (erste Fassung)', dict(PRUEFUNG, R31='1e9', K1='0 0 200m 0 200.01m 1')), ('mit R31, Pause 30 ms', dict(PRUEFUNG, K1='0 0 200m 0 200.01m 1')),
               ('mit R31, Pause 100 ms (jetzt)', dict(PRUEFUNG, K1='0 0 270m 0 270.01m 1')))
@@ -146,7 +151,7 @@ if __name__ == '__main__':
     for (name, w), (t, s, _, kontakt, strom, p, _, _, v24) in zip(kurz, alles[6:]):
         ab, mitte = np.abs(strom) * np.maximum(p - s, 0), (t > .13) & (t < .18)
         print(f'{name}: {np.abs(strom)[mitte].mean():.1f} A, das Netzteil bricht auf {p[mitte].mean():.1f} V ein, in Q1 {ab[mitte].mean():.0f} W; nach 60 ms schaltet das Programm ab, bis dahin {np.trapezoid(ab, t):.1f} J. '
-              f'Der Pico behält {v24[(t > .12) & (t < .25)].min():.1f} V (nötig 6,5 V)')
+              f'Der Pico behält {v24[(t > .12) & (t < .25)].min():.1f} V (nötig 6,5 V). Setzt das Netzteil danach länger aus, geht er aus; sein Zähler steht im Flash')
     if len(sys.argv) > 1:
         import matplotlib
         matplotlib.use('Agg')

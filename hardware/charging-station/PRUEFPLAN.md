@@ -1,6 +1,6 @@
 # Prüfplan der Ladestation
 
-**Stand 2027-01-02, zweite Fassung nach der [Durchsicht](elektronik/PRUEFBERICHT.md): noch nichts davon gemacht.** Die Stufen bauen aufeinander auf: Der Akku kommt erst in Stufe 6 dazu, der fahrende Roboter zuletzt. Eine Stufe beginnt erst, wenn die vorige ganz bestanden ist.
+**Stand 2027-01-02, dritte Fassung nach der [Durchsicht](elektronik/PRUEFBERICHT.md): noch nichts davon gemacht.** Die Stufen bauen aufeinander auf: Der Akku kommt erst in Stufe 6 dazu, der fahrende Roboter zuletzt. Eine Stufe beginnt erst, wenn die vorige ganz bestanden ist.
 
 **Immer:** Eine Person ist dabei und gibt jede Stufe frei. Netzstecker ziehen vor jedem Handgriff. Messwerte mit Datum hier eintragen.
 
@@ -8,7 +8,7 @@
 
 Gebraucht werden ein Multimeter, ein Labornetzteil bis 45 V mit Strombegrenzung, ein Widerstand 18 Ω mit mindestens 100 W, ein Oszilloskop mit Akku und ein Prüfstecker: LM385-1.2 und Temperaturfühler in Reihe zwischen R und Minus, so erkennt die Station „HomeMY“.
 
-**Ersatz für den Akku:** das Labornetzteil mit 36 V, dazu parallel der Widerstand. Das Netzteil hält die Spannung, der Widerstand nimmt den Ladestrom auf. Der Widerstand allein genügt nicht, denn unter rund 25,5 V lädt der Ladebaustein nicht.
+**Ersatz für den Akku:** das Labornetzteil mit 36 V, dazu parallel der Widerstand. Das Netzteil hält die Spannung, der Widerstand nimmt den Ladestrom auf. Der Widerstand allein genügt nicht, denn unter rund 25,8 V lädt der Ladebaustein nicht.
 
 ## 0. Vor dem Bestellen messen
 
@@ -16,7 +16,7 @@ Gebraucht werden ein Multimeter, ein Labornetzteil bis 45 V mit Strombegrenzung,
 | --- | --- | --- |
 | Ladegerät ohne Akku: Spannung am Stecker | 41,0 bis 42,5 V. Sonst `R28` und `D8` bestücken und `anlaufhilfe` in `ablauf.py` einschalten | |
 | Stecker des Ladegeräts: welcher Stift ist Plus? | aufschreiben | |
-| Ladebuchse am Akku: welcher Stift ist Plus, liegt dort Spannung an? | aufschreiben | |
+| Ladebuchse am Akku: welcher Stift ist Plus, liegt dort Spannung an? | aufschreiben. **Ohne Spannung dort schließt das Relais im Ladebaustein nie**, dann erst neu überlegen | |
 | Maße des Ladegeräts | höchstens 190 × 74 × 75 mm | |
 | Wandler 24/48 am Labornetzteil (24 V): Ausgang einstellen | 43,0 V ± 0,1 V | |
 | Kondensator am Eingang des Wandlers: über 1 kΩ auf 24 V laden, Zeit bis 15 V messen | 1 s je Millifarad. Höchstens 1 mF, sonst neu rechnen (`schalten.py`) | |
@@ -41,11 +41,14 @@ Strombegrenzung 0,5 A. An X3 messen.
 | **zwei Federkontakte in einem Glas Salzwasser**, 5 und 35 mm auseinander; danach ein Tuch mit Salzwasser, das jemand bewegt; je eine Minute | immer 0 V. Auch mit Kontakten, die einen Tag nass lagen | |
 | zwei nasse Hände, die zittern und loslassen, eine Minute | immer 0 V | |
 | Widerstände 1, 4,7, 10, 22 und 47 kΩ | immer 0 V | |
-| Prüfstecker | 24 V an S+ nach höchstens 1,5 s, Licht rot „kein Ladegerät“ | |
+| Prüfstecker, zuerst nur die Meldung über USB lesen | Kennspannung 1,235 V ±0,05 V, wandert höchstens 8 mV (erlaubt sind 15). Auch mit dem Fühler im Kühlschrank | |
+| derselbe | 24 V an S+ nach höchstens 1,5 s, Licht rot „kein Ladegerät“ | |
 | Prüfstecker abziehen | 0 V nach höchstens 50 ms | |
+| Prüfstecker steckt, dazu 10 kΩ zwischen R und Minus, dann nur den Prüfstecker abziehen | 0 V nach höchstens 0,5 s und danach immer. So wirkt ein Film aus Salzwasser | |
 | Prüfstecker im Kühlschrank und in der Hand | Temperatur über USB auf 2 °C genau | |
 | Prüfstecker über 0,1 Ω am Minus, durch die das Labornetzteil 1 A schickt | dieselbe Temperatur auf 1 °C, „Minus 100 mV“ | |
 | Pico im Betrieb herausziehen | 0 V | |
+| **Vier Tage eingeschaltet lassen**, danach Prüfstecker stecken und abziehen | wie am ersten Tag | |
 
 ## 3. Ladebaustein allein
 
@@ -54,7 +57,8 @@ Strombegrenzung 0,5 A. An X3 messen.
 | Labornetzteil an „Akku“ (`X2`), 42 V, auf 0,1 A begrenzt, Station ab | 0 V an B+ und S+ | |
 | dazu 24 V an S+ | Relais zieht an, trotzdem unter 1 V an B+ (`D1` sperrt) | |
 | dann langsam auf 43,5 V | Relais fällt zwischen 42,1 und 43,2 V ab. **Jedes Jahr wiederholen** | |
-| dann langsam auf 24 V | Relais fällt zwischen 24,8 und 26,0 V ab | |
+| dann langsam auf 24 V | Relais fällt zwischen 25,4 und 26,3 V ab | |
+| wieder 36 V, dann den Thermoschalter an `J4` abziehen, danach mit dem Föhn erwärmen | Relais fällt ab, beim Erwärmen bei 40 bis 50 °C | |
 | Wandler 24/48 an `X3`, 24 V an S+ ausschalten | unter 2 V an S+ nach höchstens 0,1 s, Relais fällt sofort ab | |
 | 42 V an B+, 24 V an S+, Ersatz für den Akku an „Akku“ | rund 2 A, Sensor zeigt 0,33 V und 0,1 V je Ampere dazu, Laden positiv | |
 | Programm am Notebook: `want stop=1 hold=0` und `hold=1` | R unter 1,5 V; Relais fällt ab. 2 s ohne neue Zeile: beides weg | |
@@ -75,7 +79,8 @@ Mit beiden Netzteilen der Station und dem Wandler 24/48. An „Akku“ hängt de
    | `Q3` überbrückt, und zwar **während** HomeMY voll angedockt steht | nach höchstens 1 s alles aus |
    | Relais der Station überbrückt; Messmodul abgezogen; kein Ladegerät | gefunden; mit Ladegerät geht es nach 10 s von selbst weiter |
    | 100 Ω mit 50 W zwischen B+ und Minus, während es lädt | nach höchstens 30 min aus, oder gleich nach einem STOP |
-   | S+ kurzgeschlossen | drei kurze Versuche, dann aus. `Q1` bleibt unter 80 °C |
+   | S+ kurzgeschlossen | höchstens drei kurze Versuche, dann rot und zehn Minuten Ruhe, auch wenn das Netzteil dabei aussetzt und der Pico neu startet. `Q1` bleibt unter 80 °C |
+   | Nur das Ladegerät aus, während es lädt, nach 1 min wieder ein | „kein Ladegerät“, danach lädt es von selbst weiter |
    | `hold=1`, während `K1` im Ladebaustein überbrückt ist | HomeMY meldet „lässt sich nicht abschalten“ |
    | Fühler 2 abgezogen | HomeMY meldet es, geladen wird weiter |
    | Beide Netzteile aus, das Ladegerät kommt 30 s später wieder | lädt von selbst weiter |

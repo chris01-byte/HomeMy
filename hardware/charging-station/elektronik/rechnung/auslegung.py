@@ -9,8 +9,10 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'firmware', 'station'))
+HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HIER, '..', '..', 'firmware', 'station'), os.path.join(HIER, '..')]
 from ablauf import Werte, kennung  # noqa: E402
+from schaltung import PLATINEN  # noqa: E402
 
 rng = np.random.default_rng(1)
 N = 200_000
@@ -31,7 +33,7 @@ def erkennung():
     quelle = r_stark * r_schwach / (r_stark + r_schwach)
     ra, rb, rc = tol(2400, 1), tol(12_000, 1), tol(22_000, 1)
     oben, unten = v * (rb + rc) / (ra + rb + rc), v * rc / (ra + rb + rc)
-    versatz = rng.uniform(-0.017, 0.017, (2, N))                            # LM393 mit 47 kOhm am Eingang
+    versatz = rng.uniform(-0.013, 0.013, (2, N))                            # LM393: 9 mV, dazu 400 nA an 10 kOhm
     print(f'Fenster der Hardware am Messpunkt: {unten.mean():.3f} V ({unten.min():.3f} bis {unten.max():.3f}), {oben.mean():.3f} V ({oben.min():.3f} bis {oben.max():.3f}); im Programm enger: {Werte.unten} bis {Werte.oben} V')
     # hoch: so weit hebt der Strom im Minus den Roboter über die Station
     punkt = lambda r, q, hoch=0.0: ref + hoch + (v - ref - hoch) * (r + r_schutz) / (r + r_schutz + q)
@@ -61,16 +63,82 @@ def erkennung():
     print(f'Die Station lädt von {Werte.kalt:.0f} bis {Werte.warm:.0f} Grad Anzeige')
 
 
+def einschwingen():
+    """Das ganze Netz am Messpunkt aus schaltung.py: Wie weit ist der Pico 0,2 und 0,3 ms nach dem Umschalten noch vom Endwert weg?"""
+    print('\n== Nach dem Umschalten auf schwache Speisung ==')
+    knoten, faktor = ('R_N', 'R', 'R_F', 'A_R'), {'': 1.0, 'k': 1e3, 'p': 1e-12, 'n': 1e-9}
+    zahl = lambda w: float(w.split()[0].replace(',', '.')) * faktor[(w.split() + [''])[1]]
+    teile = [(ref[0], *t['pins'].values(), zahl(t['wert'])) for ref, t in PLATINEN['S'].items() if ref[0] in 'RC' and set(t['pins'].values()) & set(knoten)]
+    nr, z = {k: i for i, k in enumerate(knoten)}, lambda p: 1 + rng.uniform(-p, p) / 100
+
+    def netz(stark, teile, hinten):
+        g, q, c = np.zeros((4, 4)), np.zeros(4), np.zeros(4)
+        g[1, 1] += 1 / hinten
+        for art, a, b, w in teile:
+            if 'STARK' in (a, b):
+                if not stark:
+                    continue
+                w += 30
+            if art == 'C':
+                c[nr[a]] += w
+                continue
+            for x, y in ((a, b), (b, a)):
+                if x in nr:
+                    g[nr[x], nr[x]] += 1 / w
+                    if y in nr:
+                        g[nr[x], nr[y]] -= 1 / w
+                    else:
+                        q[nr[x]] += 1 / w                                   # 3V3 und STARK sind 1, die Kennspannung ist 0
+        return g, q, c
+    for t in (-10, 0, 25, 45, 60):
+        frueh, grade = [], []
+        for _ in range(400):
+            echt = [(a, x, y, w * z(1 if a == 'R' else 10)) for a, x, y, w in teile]
+            hinten = ntc(t)[0]
+            (gs, qs, _), (gw, qw, c) = netz(True, echt, hinten), netz(False, echt, hinten)
+            c[nr['R']] += rng.uniform(0.4e-9, 1.5e-9) + rng.uniform(0, 1e-9)                # D9 bei 0 bis 3 V (Vishay 88369, Bild 4) und die Leitung
+            c[nr['R_N']] += 0.3e-9
+            xs, xw, ref = np.linalg.solve(gs, qs), np.linalg.solve(gw, qw), 1.235 + rng.uniform(-0.025, 0.025)
+            werte, vektoren = np.linalg.eig(-gw / c[:, None])
+            zur = lambda us: (xw + (vektoren @ (np.exp(werte * us * 1e-6) * np.linalg.solve(vektoren, xs - xw))).real)[3]
+            volt = lambda anteil: ref + (3.3 - ref) * anteil
+            frueh.append(1000 * (volt(zur(300)) - volt(xw[3])))
+            fuehler = kennung(volt(xs[3]), volt(zur(200)))[1] - Werte.schutz
+            genau = kennung(volt(xs[3]), volt(xw[3]))[1] - Werte.schutz
+            g = lambda o: 1 / (1 / 298.15 + np.log(o / Werte.r25) / Werte.b) - 273.15
+            grade.append(g(fuehler) - g(genau))
+        print(f'{t:4d} Grad: nach 0,3 ms noch {max(frueh):4.1f} mV über dem Endwert (erlaubt {1000 * Werte.drift:.0f}); Temperatur nach 0,2 ms um höchstens {max(grade):.2f} Grad zu warm')
+
+
+def freigabe():
+    """FREI - R9 - F_X mit C11 - R37 - Basis von Q5: hält während der 0,5 ms, schaltet danach ab."""
+    print('\n== Freigabe durch die Hardware (R10, R9, C11, R37, Q5) ==')
+    def lauf(c, tief, hfe, ube, dauer, impuls=None, dt=5e-6):
+        x, t, kleinster = ube + (5 - ube) * 820 / 3700, 0.0, 9.9
+        while t < dauer:
+            zu = (tief - x) / 680 if impuls is None or t < impuls else (5 - x) / 2880
+            basis = max(0.0, (x - ube) / 820)
+            x, t, kleinster = x + (zu - basis) * dt / c, t + dt, min(kleinster, basis)
+            if impuls is None and basis * hfe < 0.035:
+                return t
+        return kleinster * hfe / 0.035
+    aus = [1000 * lauf(22e-6 * k, tief, hfe, ube, 0.1) for k in (0.8, 1.2) for tief in (0.1, 0.4) for hfe in (120, 450) for ube in (0.6, 0.75)]
+    print(f'Meldet der Vergleicher „nicht erkannt“, sperrt Q5 nach {min(aus):.0f} bis {max(aus):.0f} ms')
+    for k, name in ((0.8, 'neuer C11'), (0.3, 'C11 auf 30 % gealtert')):
+        print(f'{name}: während 0,6 ms schwacher Speisung fließt noch mindestens das {min(lauf(22e-6 * k, 0.05, 120, ube, 0.003, 0.0006) for ube in (0.6, 0.75)):.1f}-Fache des nötigen Basisstroms')
+
+
 def abschaltung():
     print('\n== Zweite Abschaltung am Akku (TPS3701) ==')
     warm = tol(1, 0.0875)                                                   # 25 ppm/K bei 35 K
-    r3, r5, r4 = tol(1e6, 0.1) * warm, tol(6190, 1), tol(9530, 0.1) * tol(1, 0.0875)
+    r3, r5, r4 = tol(1e6, 0.1) * warm, tol(6200, 1), tol(9530, 0.1) * tol(1, 0.0875)           # R5 und R12 parallel
     strom = rng.uniform(-25e-9, 25e-9, (2, N))                              # in die beiden Eingänge
     summe = (r3 + r5 + r4)
     s = rng.uniform(0.397, 0.403, N) * summe / r4 + strom.sum(axis=0) * r3
-    tief = rng.uniform(0.387, 0.400, N) * summe / (r4 + r5) + strom.sum(axis=0) * r3
+    tief = rng.uniform(0.397, 0.403, N) * summe / (r4 + r5) + strom.sum(axis=0) * r3        # Eingang INA, fallend
+    einer = 0.4 * (1e6 + 12400 + 9530) / 9530
     hys = rng.uniform(0.002, 0.012, N) * summe / r4
-    print(f'aus über {s.mean():.2f} V ({s.min():.2f} bis {s.max():.2f}), wieder ein {hys.mean():.2f} V tiefer; aus unter {tief.mean():.1f} V ({tief.min():.1f} bis {tief.max():.1f}) und wenn R3 bricht; '
+    print(f'aus über {s.mean():.2f} V ({s.min():.2f} bis {s.max():.2f}), wieder ein {hys.mean():.2f} V tiefer; aus unter {tief.mean():.1f} V ({tief.min():.1f} bis {tief.max():.1f}) und wenn R3 bricht; bricht R5 oder R12: aus über {einer:.1f} V; '
           f'Dauerstrom aus dem Akku {42 / 1.0157e6 * 1e6:.0f} uA')
 
 
@@ -82,7 +150,7 @@ def relais():
         print(f'{t} Grad: zieht sicher ab {anzug:.1f} V an, an der Spule liegen mindestens {24 * 0.96 - 0.4 - 0.2:.1f} V; Strom {1000 * 23 / r:.0f} mA')
     print(f'Ladebaustein, Basisstrom Q1: {(12 - 0.7) / 22e3 * 1000:.2f} mA für 27 mA, also nur {27 / ((12 - 0.7) / 22e3 * 1000):.0f}-fach verstärkt (BC546B: mindestens 200-fach)')
     q5, q6 = (4.75 - 0.75) / 3700 * 1000, (3.2 - 0.75 - 0.15) / 2200 * 1000
-    print(f'Station, Basisstrom Q6: {q6:.2f} mA für 27 mA ({27 / q6:.0f}-fach), Q5: {q5:.2f} mA für 34 mA ({34 / q5:.0f}-fach); LM393 zieht {5.25 / 2200 * 1000:.1f} mA (erlaubt 6 mA)')
+    print(f'Station, Basisstrom Q6: {q6:.2f} mA für 27 mA ({27 / q6:.0f}-fach), Q5: {q5:.2f} mA für 34 mA ({34 / q5:.0f}-fach); LM393 zieht {5.25 / 2200 * 1000:.1f} mA, dazu kurz {1.7 / 680 * 1000:.1f} mA aus C11 (erlaubt 6 mA)')
     print(f'FREI hoch: {0.75 + q5 * 1.5:.2f} V am Pico (sicher erkannt ab 2,0 V)')
     print(f'Schwächster Optokoppler (Rang C, 200 %, halb gealtert, 60 Grad): HOLD {4.1 * 2 * 0.5 * 0.82:.1f} mA, nötig {12.4 / 21.8:.2f} mA')
 
@@ -133,4 +201,4 @@ def ladeende():
 
 
 if __name__ == '__main__':
-    erkennung(), abschaltung(), relais(), weiche(), verluste(), ladeende()
+    erkennung(), einschwingen(), freigabe(), abschaltung(), relais(), weiche(), verluste(), ladeende()

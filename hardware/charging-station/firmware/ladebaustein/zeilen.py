@@ -5,7 +5,7 @@
 """
 import math
 
-GILT_S = 2.0                                                        # so lange gilt ein Wunsch, den niemand wiederholt
+GILT_MS = 2000                                                      # so lange gilt ein Wunsch, den niemand wiederholt
 
 
 class Wunsch:
@@ -26,7 +26,7 @@ class Wunsch:
             self.stop, self.hold, self.gehoert = zeile[10] == '1', zeile[17] == '1', t
 
     def jetzt(self, t):
-        if self.gehoert is None or t - self.gehoert > GILT_S:
+        if self.gehoert is None or t - self.gehoert > GILT_MS:
             self.stop = self.hold = False
         return self.stop, self.hold
 

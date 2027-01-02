@@ -1,7 +1,7 @@
 == Erkennung ==
 Fenster der Hardware am Messpunkt: 1.994 V (1.940 bis 2.049), 3.082 V (3.018 bis 3.147); im Programm enger: 2.05 bis 3.05 V
   Grad   stark [V]              schwach [V]            Hardware gibt frei   Kennspannung, wie das Programm sie sieht
-   -15   3.074 (3.009 bis 3.139)  1.870 (1.823 bis 1.918)   74.7 %              1.113 bis 1.354 V (erlaubt 1.165 bis 1.305)
+   -15   3.074 (3.009 bis 3.139)  1.870 (1.823 bis 1.918)   81.8 %              1.113 bis 1.354 V (erlaubt 1.165 bis 1.305)
     -5   2.952 (2.887 bis 3.018)  1.673 (1.632 bis 1.714)  100.0 %              1.153 bis 1.321 V (erlaubt 1.165 bis 1.305)
      0   2.880 (2.817 bis 2.944)  1.599 (1.561 bis 1.636)  100.0 %              1.161 bis 1.310 V (erlaubt 1.165 bis 1.305)
     25   2.488 (2.430 bis 2.545)  1.395 (1.365 bis 1.425)  100.0 %              1.177 bis 1.295 V (erlaubt 1.165 bis 1.305)
@@ -22,20 +22,32 @@ Gemessen wird der Unterschied zwischen starker und schwacher Speisung. Was der S
   Minus hebt um 250 mV, wirklich 45 Grad: angezeigt  45.0 (42.4 bis 47.9, 95 % über 43.8); mit starker Speisung allein (erste Fassung): 33.7
 Die Station lädt von 3 bis 42 Grad Anzeige
 
+== Nach dem Umschalten auf schwache Speisung ==
+ -10 Grad: nach 0,3 ms noch 15.3 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 1.42 Grad zu warm
+   0 Grad: nach 0,3 ms noch  1.6 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.31 Grad zu warm
+  25 Grad: nach 0,3 ms noch  0.0 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.00 Grad zu warm
+  45 Grad: nach 0,3 ms noch  0.0 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.00 Grad zu warm
+  60 Grad: nach 0,3 ms noch  0.0 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.00 Grad zu warm
+
+== Freigabe durch die Hardware (R10, R9, C11, R37, Q5) ==
+Meldet der Vergleicher „nicht erkannt“, sperrt Q5 nach 5 bis 18 ms
+neuer C11: während 0,6 ms schwacher Speisung fließt noch mindestens das 3.5-Fache des nötigen Basisstroms
+C11 auf 30 % gealtert: während 0,6 ms schwacher Speisung fließt noch mindestens das 2.7-Fache des nötigen Basisstroms
+
 == Zweite Abschaltung am Akku (TPS3701) ==
-aus über 42.63 V (42.14 bis 43.11), wieder ein 0.75 V tiefer; aus unter 25.4 V (24.8 bis 26.0) und wenn R3 bricht; Dauerstrom aus dem Akku 41 uA
+aus über 42.63 V (42.16 bis 43.10), wieder ein 0.74 V tiefer; aus unter 25.8 V (25.5 bis 26.2) und wenn R3 bricht; bricht R5 oder R12: aus über 42.9 V; Dauerstrom aus dem Akku 41 uA
 
 == Relais Finder 40.52.9.024 ==
 20 Grad: zieht sicher ab 17.5 V an, an der Spule liegen mindestens 22.4 V; Strom 26 mA
 60 Grad: zieht sicher ab 20.2 V an, an der Spule liegen mindestens 22.4 V; Strom 22 mA
 Ladebaustein, Basisstrom Q1: 0.51 mA für 27 mA, also nur 53-fach verstärkt (BC546B: mindestens 200-fach)
-Station, Basisstrom Q6: 1.05 mA für 27 mA (26-fach), Q5: 1.08 mA für 34 mA (31-fach); LM393 zieht 2.4 mA (erlaubt 6 mA)
+Station, Basisstrom Q6: 1.05 mA für 27 mA (26-fach), Q5: 1.08 mA für 34 mA (31-fach); LM393 zieht 2.4 mA, dazu kurz 2.5 mA aus C11 (erlaubt 6 mA)
 FREI hoch: 2.37 V am Pico (sicher erkannt ab 2,0 V)
 Schwächster Optokoppler (Rang C, 200 %, halb gealtert, 60 Grad): HOLD 3.4 mA, nötig 0.57 mA
 
 == Weiche: der Fernschalter des 24/48 an J9 ==
 J9 mit 33 V: 6.9 bis 8.9 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.12 W, D3 höchstens 0.19 W, 81 Grad
-J9 mit 38 V: 10.2 bis 12.2 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.23 W, D3 höchstens 0.26 W, 89 Grad
+J9 mit 38 V: 10.2 bis 12.2 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.22 W, D3 höchstens 0.26 W, 89 Grad
 J9 mit 42 V: 12.8 bis 14.9 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.33 W, D3 höchstens 0.32 W, 95 Grad
 J9 mit 47 V: 16.1 bis 18.3 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.50 W, D3 höchstens 0.39 W, 103 Grad
 sicher aus unter 19.8 V. Ist J9 abgeschaltet, heben die Dioden ihn nur auf 6.6 V (Sperrstrom typisch 45 uA bei 100 Grad, Teiler der PMU 147 kOhm)

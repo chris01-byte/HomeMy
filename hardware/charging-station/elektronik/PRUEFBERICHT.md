@@ -9,7 +9,7 @@
 | C | Layout, Gehäuse, Abstände, Fertigungsdaten aller drei | Ladebaustein nicht bestellen, die anderen erst ändern |
 | D | Zusammenspiel, jeder Einzelfehler, Kinder, Wasser | Station erst ändern, am Ladebaustein die Sicherung, Weiche bestellen |
 
-**Ergebnis: Keine der drei ersten Fassungen wird bestellt.** Alle Befunde sind nachgerechnet und in der zweiten Fassung behoben, außer wo unten etwas anderes steht.
+**Ergebnis: Weder die erste noch die zweite Fassung wird bestellt.** Was die vier fanden, ist nachgerechnet und in der zweiten behoben, außer wo unten etwas anderes steht. An der zweiten fand dann eine neue Runde wieder zwei schwere Fehler ([unten](#zweite-runde)); behoben sind sie in der dritten.
 
 ## Schwer
 
@@ -53,9 +53,25 @@ Alles übernommen: Optokoppler Rang C; `R1` der Weiche 1,5 kΩ mit stärkerer Ze
 
 ## Zweite Runde
 
-Zwei neue Prüfer, wieder ohne Vorwissen, haben die zweite Fassung angesehen: E Schaltung und Programm, F Layout und Aufbau. Der Bericht von E steht noch aus.
+Zwei neue Prüfer, wieder ohne Vorwissen, haben die zweite Fassung angesehen: E Schaltung und Programm, F Layout und Aufbau.
 
-F hat aus den Fertigungsdaten die Netze selbst gebildet: kein Kurzschluss, keine Unterbrechung, alle Abstände zum Akku und zwischen den Gruppen wie angegeben. Sein Urteil: Leiterplatten bestellen, aber vorher die Stückliste ändern. Alles hier ist nachgeprüft und geändert, danach sind alle drei Platinen neu verlegt und neu gemessen:
+E ließ das echte Programm im Nachbau des Pico gegen ein eigenes Modell der Schaltung laufen. Urteil: Station und Ladebaustein erst ändern, Weiche bestellen. Alle Befunde sind nachgerechnet, sie stimmen:
+
+| | Befund von E | Jetzt |
+| --- | --- | --- |
+| 1 | **Die Station hätte HomeMY nie erkannt.** Der Filter des Vergleichers hing am Messpunkt und speiste nach dem Umschalten so viel Strom zurück wie die schwache Speisung selbst: 126 mV Unterschied, erlaubt waren 15. Den Fehler hatte ich in der zweiten Fassung selbst eingebaut, und meine Tests kannten dieses Bauteil nicht | Der Filter sitzt hinter dem Vergleicher (`R9`, `C11`, `R37`). Am Messpunkt bleibt nichts, was nachhängt: nach 0,3 ms höchstens 2 mV von 0 bis 60 °C. Die Tests rechnen den Messpunkt jetzt aus der Netzliste |
+| 2 | **Die Uhr der Station blieb nach rund 64 Stunden stehen**, die des Ladebausteins nach 30: Der Pico rechnet Kommazahlen zu grob. Danach wirkte keine Grenze mehr, die eine Zeit braucht, auch nicht 42,6 V im Programm | Zeiten sind ganze Millisekunden. Alle Tests laufen mit einer Uhr von drei Tagen, dazu der Nachbau des Pico |
+| 3 | Urin oder Salzwasser zwischen R und Minus, und jemand schiebt HomeMY weg: 24 V bis zu 6 Stunden an offenen Kontakten | Zehnmal je Sekunde prüft die Station, ob die Kennspannung noch da ist. Fehlt sie, ist nach 0,3 s alles aus |
+| 4 | „Kontakt wackelt“ endete nie, wenn HomeMY danach ruhig stand | nach zehn Minuten ein neuer Anlauf |
+| 5 | Ein Kurzschluss an S+ lässt das Netzteil aussetzen, der Pico geht aus und vergisst seine Versuche: endlos | Der Zähler steht im Flash. Nach drei Versuchen zehn Minuten Ruhe |
+| 6 | Schmutz am Kontakt R lässt den Akku kälter aussehen: Mit 500 Ω endete das Laden erst bei 48 statt 42 °C | Ein Thermoschalter am Akku (`J4`, 45 °C) öffnet das Relais ohne Programm und ohne diesen Kontakt |
+| 7 | Bräche `R5`, wäre die Abschaltung bei 42,6 V unbemerkt weg | zwei Widerstände parallel, dann gilt noch 42,9 V |
+| 8 | Nach langer Pause endete das nächste Laden sofort; fiel nur das Ladegerät aus, hieß es „Kurzschluss“; ein einzelner Stromstoß beendete das Laden; falsche untere Schwelle im Prüfplan; Werte ließen sich über USB nicht mehr ändern | alles behoben |
+
+Behoben heißt auch hier: gerechnet und im Nachbau gelaufen, nicht gebaut. Das Programm der dritten Fassung erkennt HomeMY im Nachbau bei 0, 25 und 36 °C auf 0,4 °C genau.
+
+
+F hat aus den Fertigungsdaten die Netze selbst gebildet: kein Kurzschluss, keine Unterbrechung, alle Abstände zum Akku und zwischen den Gruppen wie angegeben. Sein Urteil: Leiterplatten bestellen, aber vorher die Stückliste ändern. Alles hier ist nachgeprüft und geändert. Danach sind alle drei Platinen neu verlegt, mit den Änderungen aus dem Bericht von E, und neu gemessen:
 
 | | Befund von F | Jetzt |
 | --- | --- | --- |
@@ -69,6 +85,8 @@ F hat aus den Fertigungsdaten die Netze selbst gebildet: kein Kurzschluss, keine
 | 8 | Der Stecker des Netzteils säße je nach Einbaulage hinter der Führung eines Schlittens | Kante „unten“ auf der Platine beschriftet, im Modell geprüft |
 | 9 | Die Ausgänge der Weiche für 12 V und 5 V waren gleich und damit vertauschbar | 5 V mit eigenem Stecker (JST VH) |
 | 10 | Das USB-Kabel des Pico hing nur an seiner Buchse | zwei Löcher für einen Kabelbinder |
+
+**Was ich daraus lerne:** Beide schweren Fehler der zweiten Fassung steckten in dem, was ich nach der ersten Runde neu gemacht hatte. Jede Änderung an Schaltung oder Programm braucht deshalb wieder fremde Augen, ehe etwas bestellt wird.
 
 ## Was am Bildschirm niemand prüfen kann
 

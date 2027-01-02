@@ -29,7 +29,7 @@ PICO = 'homemy:RaspberryPi_Pico_ohne_Funk'
 
 # Höchste Spannung je Netz gegen das Minus seiner Gruppe, auch im Fehlerfall (V)
 SPANNUNG = {'S': {'CH': 54.6, 'P24': 34, 'V24': 34, 'ANLAUF': 34, 'B+': 54.6, 'B_M': 54.6, 'S+': 34.7, 'G_S': 34, 'G_B': 54.6, 'C_S': 34, 'C_B': 54.6, 'S_Q': 34, 'B_I': 54.6, 'K_S': 36},
-            'L': {'B+': 54.6, 'S+': 34.7, 'S_W': 34.7, 'B_Z': 54.6, 'B_A': 54.6, 'B_K': 43.5, 'BAT': 43.5, 'AKKU': 43.5, 'K_C': 36, 'V12': 13, 'S_Z': 34.7},
+            'L': {'B+': 54.6, 'S+': 34.7, 'S_W': 34.7, 'B_Z': 54.6, 'B_A': 54.6, 'B_K': 43.5, 'BAT': 43.5, 'AKKU': 43.5, 'K_C': 36, 'V12': 13, 'TH': 13, 'S_Z': 34.7},
             'W': {'J9P': 47, 'J10P': 47, 'V43': 65, 'A12': 65, 'A5': 65, 'Z1': 47, 'FH': 35, 'FL': 35}}
 
 
@@ -100,13 +100,16 @@ S = {
                pins={'A1': 'P24', 'A2': 'K_S', '11': 'S_Q', '14': 'S+', '12': 'NC', '21': 'B_I', '24': 'B+', '22': 'NC'}, preis=6.0),
     'D9': d('1N4007', 'P24', 'K_S', 'Diode 1000 V, 1 A', D41, 0.05), 'Q6': npn('K_S', 'B_K', 'E_H'), 'R29': w('2,2 k', 'EN_K', 'B_K'), 'R30': w('100 k', 'EN_K', 'M'),
     # Alle drei hängen an Q5: ohne gültige Erkennung sperrt er, was das Programm auch will
-    'Q5': npn('E_H', 'B_H', 'M'), 'R9': w('1,5 k', 'FREI', 'B_H'), 'R10': w('2,2 k', '5V', 'FREI'), 'R36': w('10 k', 'FREI', 'A_F'),
+    # C11 überbrückt die 0,5 ms mit schwacher Speisung, in denen das Programm misst. Er sitzt hinter dem Vergleicher: Davor, am Messpunkt,
+    # speiste er beim Umschalten so viel Strom zurück wie die schwache Speisung selbst, und die Station erkannte niemanden (zweite Fassung)
+    'Q5': npn('E_H', 'B_H', 'M'), 'R9': w('680', 'FREI', 'F_X'), 'C11': c('22 µ', 'F_X', 'M', 'Elko 25 V, 105 Grad', 25, CE, 0.2), 'R37': w('820', 'F_X', 'B_H'),
+    'R10': w('2,2 k', '5V', 'FREI'), 'R36': w('10 k', 'FREI', 'A_F'),
     'U1': dict(wert='LM393P', typ='TI, zwei Vergleicher, DIP-8', fp=DIP8, pins={'1': 'FREI', '2': 'R_F', '3': 'VH', '4': 'M', '5': 'R_F', '6': 'VL', '7': 'FREI', '8': 'V24'}, preis=0.4, grenze=36),
     'R11': w('2,4 k', '3V3', 'VH'), 'R12': w('12 k', 'VH', 'VL'), 'R13': w('22 k', 'VL', 'M'), 'C3': c('100 n', 'V24', 'M', 'Keramik X7R 50 V', 50),
     # Erkennung
     'R14': w('2,2 k', 'R', 'R_N', 'Metallfilm 2 W, 1 %, Vishay PR02', R1W_FP, 0.3), 'D3': d('6,2 V', 'R_N', 'M', 'Zenerdiode BZX55C6V2', D35, 0.1),
-    'R15': w('82 k', '3V3', 'R_N'), 'R16': w('4,7 k', 'STARK', 'R_N'), 'R17': w('47 k', 'R_N', 'R_F'), 'C4': c('220 n', 'R_F', 'M', 'Keramik X7R 50 V', 50),
-    'R18': w('10 k', 'R_N', 'A_R'), 'C5': c('1 n', 'A_R', 'M', 'Keramik C0G 50 V', 50),
+    'R15': w('82 k', '3V3', 'R_N'), 'R16': w('4,7 k', 'STARK', 'R_N'), 'R17': w('10 k', 'R_N', 'R_F'), 'C4': c('330 p', 'R_F', 'M', 'Keramik C0G 50 V', 50),
+    'R18': w('10 k', 'R_N', 'A_R'), 'C5': c('330 p', 'A_R', 'M', 'Keramik C0G 50 V', 50),       # klein: alles hier muss in 0,2 ms eingeschwungen sein
     # Versorgung und Steuerung
     # D10 und C6 halten den Pico rund 0,25 s am Leben, wenn ein Kurzschluss am Kontakt das Netzteil herunterzieht. Sonst vergäße er die Versuche
     'D10': d('1N4007', 'V24', 'P24', 'Diode 1000 V, 1 A', D41, 0.05), 'C6': c('470 µ', 'V24', 'M', 'Elko 50 V, 105 Grad', 50, CE10, 0.4),
@@ -142,18 +145,20 @@ L = {
                pins={'1': 'B_K', '2': 'B_K', '3': 'BAT', '4': 'BAT', '5': 'GND_P', '6': 'GND_P', '7': 'SIG', '8': '3V3_P'}, preis=2.1),
     'C1': c('100 n', '3V3_P', 'GND_P', 'Keramik X7R 50 V', 50), 'J1': stecker('PMU J24 (3,3 V, Signal, Masse)', '3V3_P', 'SIG', 'GND_P'),
     # Relais: zieht an, sobald die Station Netz + liefert. Nicht, wenn der Akku 42,6 V oder weniger als rund 25,5 V hat oder HomeMY es offen hält
-    'D2': d('1N4007', 'S+', 'K_C', 'Diode 1000 V, 1 A', D41, 0.05), 'Q1': npn('K_C', 'B_K1', 'M'), 'R1': w('22 k', 'V12', 'B_K1'),
+    # J4: ein Thermoschalter am Akku. Er hängt an keinem Kontakt: Schmutz am Kontakt R lässt den Akku für die Station kälter aussehen
+    'D2': d('1N4007', 'S+', 'K_C', 'Diode 1000 V, 1 A', D41, 0.05), 'Q1': npn('K_C', 'B_K1', 'M'), 'J4': stecker('Thermoschalter am Akku', 'V12', 'TH'), 'R1': w('22 k', 'TH', 'B_K1'),
     'R2': w('4,7 k', 'S+', 'V12'), 'D3': d('12 V', 'V12', 'M', 'Zenerdiode 1N4742A, 1 W', D41, 0.15), 'C2': c('1 µ', 'V12', 'M', 'Keramik X7R 50 V', 50, C5, 0.25),
-    # Die untere Grenze wirkt auch, wenn R3 bricht: Dann sähe der Wächter 0 V und schaltete sonst nie ab
+    # Die untere Grenze wirkt auch, wenn R3 bricht: Dann sähe der Wächter 0 V und schaltete sonst nie ab. R5 und R12 liegen doppelt: Bräche
+    # ein einzelner, blieben beide Ausgänge offen und das Relais zu. So verschiebt sich die Grenze nur auf 42,9 V
     'U2': dict(wert='TPS3701DDCR', typ='TI, Spannungswächter 0,75 %, SOT-23-6', fp='Package_TO_SOT_SMD:SOT-23-6_Handsoldering',
                pins={'1': 'B_K1', '2': 'M', '3': 'UV', '4': 'OV', '5': 'V12', '6': 'B_K1'}, preis=1.6),
-    'R3': w('1 M', 'BAT', 'UV', 'Metallfilm 0,1 %, 25 ppm/K', preis=0.6), 'R5': w('6,19 k', 'UV', 'OV'), 'R4': w('9,53 k', 'OV', 'M', 'Metallfilm 0,1 %, 25 ppm/K', preis=0.6),
+    'R3': w('1 M', 'BAT', 'UV', 'Metallfilm 0,1 %, 25 ppm/K', preis=0.6), 'R5': w('12,4 k', 'UV', 'OV'), 'R12': w('12,4 k', 'UV', 'OV'), 'R4': w('9,53 k', 'OV', 'M', 'Metallfilm 0,1 %, 25 ppm/K', preis=0.6),
     'C3': c('100 n', 'OV', 'M', 'Keramik X7R 50 V', 50),
     'D4': d('1.5KE33A', 'S+', 'M', 'Schutzdiode, sperrt bis 28 V', D201, 0.6), 'D5': d('P6KE51A', 'B+', 'M', 'Schutzdiode, sperrt bis 43,6 V', D15, 0.3),
     'R6': w('10 k', 'B+', 'M'),
     # Erkennung: 1,235 V und Temperaturfühler am Akku. Blick auf die flache Seite, Beine nach unten: frei, Kathode, Anode (TI SLVS075J, S. 3)
     'D6': dict(wert='LM385BLP-1-2', typ='TI, Referenz 1,235 V, TO-92', fp=T92, pins={'1': 'NC', '2': 'R', '3': 'NT'}, preis=0.9),
-    'J2': stecker('Fühler 1 für die Station', 'NT', 'M'), 'D9': d('P6KE15A', 'R', 'M', 'Schutzdiode gegen Entladungen, sperrt bis 12,8 V', D15, 0.3),
+    'J2': stecker('Fühler 1 für die Station', 'NT', 'M'), 'D9': d('P6KE33A', 'R', 'M', 'Schutzdiode gegen Entladungen, sperrt bis 28,2 V', D15, 0.3),      # mit halb so viel Kapazität wie eine für 15 V
     # Verbindung zum Rechner, getrennt durch Optokoppler
     'U3': dict(wert='PC817X3NSZ1B', typ='Sharp PC817 Rang C, Optokoppler 5 kV, DIP-4', fp=DIP4, pins={'1': 'O_ST', '2': 'GND_U', '3': 'M', '4': 'R'}, preis=0.3, rolle='STOP'),
     'U4': dict(wert='PC817X3NSZ1B', typ='Sharp PC817 Rang C, Optokoppler 5 kV, DIP-4', fp=DIP4, pins={'1': 'O_HO', '2': 'GND_U', '3': 'M', '4': 'B_K1'}, preis=0.3, rolle='HOLD'),
@@ -179,7 +184,7 @@ W = {
 PLATINEN = {'S': S, 'L': L, 'W': W}
 NAMEN = {'S': 'Stationsplatine', 'L': 'Ladebaustein', 'W': 'Weiche'}
 # Gruppen, zwischen denen es nur die genannten trennenden Bauteile gibt
-TRENNUNG = {'L': ({'M', 'B+', 'S+', 'S_W', 'BAT', 'AKKU', 'R', 'V12', 'UV', 'OV', 'K_C', 'B_K1', 'B_Z', 'B_A', 'B_K', 'NT', 'O_DA', 'S_Z'}, {'GND_P', '3V3_P', 'SIG'},
+TRENNUNG = {'L': ({'M', 'B+', 'S+', 'S_W', 'BAT', 'AKKU', 'R', 'V12', 'TH', 'UV', 'OV', 'K_C', 'B_K1', 'B_Z', 'B_A', 'B_K', 'NT', 'O_DA', 'S_Z'}, {'GND_P', '3V3_P', 'SIG'},
                   {'GND_U', '3V3_U', 'STOP', 'HOLD', 'DA', 'NT2', 'O_ST', 'O_HO'}), 'W': ({'J9P', 'N9', 'J10P', 'N10', 'V43', 'A12', 'A5', 'Z1', 'O_F'}, {'FH', 'FL'})}
 # Am Akku, AKKU noch vor der Sicherung: auf der Platine 2 mm Abstand zu allem anderen
 AKKUNETZE = {'L': {'AKKU', 'BAT', 'B_K'}}
@@ -190,6 +195,7 @@ SONST = (('Netzteil 24 V, 8,3 A', 'Mean Well OWA-200E-24', 1, 67, 'Schutzklasse 
          ('Getrennter Wandler', 'Victron Orion-Tr 24/48-2,5', 1, 69, 'vor dem Einbau auf 43,0 V stellen'), ('Messmodul', 'Adafruit 5832 (INA228)', 1, 18, 'zu X4 und J1 der Stationsplatine; die Brücke VBUS auf dem Modul bleibt offen'),
          ('Federkontakt', 'PTR 1060/G, 24 A, 5,5 mm Federweg', 8, 8, 'zwei je Streifen'), ('Kontaktstreifen', 'Messing vernickelt, 110 x 18 x 2 mm', 4, 3, 'geschätzt'),
          ('Thermoschalter', 'KSD9700, öffnet bei 70 Grad, isoliert', 2, 1, 'in Reihe in der Leitung R, an den Kontakten S+ und Minus'),
+         ('Thermoschalter', 'KSD9700, öffnet bei 45 Grad, isoliert', 1, 1, 'auf den Akku geklebt, an J4 des Ladebausteins'),
          ('Leuchtdiode rot/grün/blau', '5 mm, gemeinsame Kathode, matt, mit Kabel an J2', 1, 0.5, 'im Deckel der Station'),
          ('Fühler', 'Vishay NTCALUG02A472FA, 4,7 kOhm, 1 %', 2, 4, 'außen auf den Akku geklebt; gegen die Öse bis 1500 V isoliert'), ('XLR-Einbaubuchse und -Stecker, 3-polig', 'Neutrik', 1, 12, 'für Ladegerät und Akku; Belegung vorher messen'),
          ('XLR-Einbaubuchse, 4-polig', 'Neutrik', 1, 6, 'für das Netzteil'), ('Kühlkörper', 'Fischer SK 104 25,4 STS, 14 K/W, mit zwei Lötstiften, zum Anschrauben', 4, 2, 'KK1, KK2; nicht STC, der ist für Federklammern'),

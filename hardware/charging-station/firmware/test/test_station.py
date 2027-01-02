@@ -1,5 +1,8 @@
 """Die Station und der Ladebaustein gegen eine nachgebildete Welt: Kontakte, Akku, Ladegerät, Wandler, Hardware-Sperre. Gerechnet, nichts gemessen.
 
+Der Messpunkt der Erkennung wird aus schaltung.py gerechnet, mit jedem Widerstand und Kondensator, der dort daran hängt. Die erste Fassung dieser
+Tests nahm ihn als ideal an. Deshalb bestanden sie alle, obwohl die Station HomeMY nie erkannt hätte. Die Uhr läuft in allen Tests seit drei Tagen.
+
     python3 -m unittest discover -s test        vom Ordner firmware aus; mit micropython prüft pruefe_micropython.py dieselben Programme
 """
 import math
@@ -9,10 +12,11 @@ import sys
 import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HIER, '..', 'station'), os.path.join(HIER, '..', 'ladebaustein')]
+sys.path[:0] = [os.path.join(HIER, '..', 'station'), os.path.join(HIER, '..', 'ladebaustein'), os.path.join(HIER, '..', '..', 'elektronik')]
 
-from ablauf import FEHLER, LADEN, LEER, NACHSEHEN, PRUEFEN, VERSORGEN, VOLL, Ablauf, Werte, grad, kennung, licht  # noqa: E402
+from ablauf import ERKANNT, FEHLER, LADEN, LEER, NACHSEHEN, PRUEFEN, VERSORGEN, VOLL, Ablauf, Werte, grad, kennung, licht  # noqa: E402
 from ina228 import Ina228  # noqa: E402
+from schaltung import PLATINEN  # noqa: E402
 from zeilen import Wunsch, zustandszeile  # noqa: E402
 from zeilen import grad as grad2  # noqa: E402
 
@@ -28,6 +32,85 @@ def ruhe(prozent):
     return RUHE[-1]
 
 
+SEIT = 3 * 86_400_000                                                       # ms, die der Pico zu Beginn jedes Tests schon läuft
+PIKO = {'P6KE33A': 1.2e-9}                                                  # F bei 0 V, Vishay 88369, Bild 4
+
+
+def zahl(wert):
+    """'2,2 k' -> 2200.0, '330 p' -> 3.3e-10"""
+    z, _, e = wert.partition(' ')
+    return float(z.replace(',', '.')) * {'': 1.0, 'k': 1e3, 'M': 1e6, 'p': 1e-12, 'n': 1e-9, 'µ': 1e-6}[e]
+
+
+class Messnetz:
+    """Alles, was laut schaltung.py am Messpunkt R_N hängt, bis zum Eingang A_R des Pico: gelöst als Netz, nichts weggelassen."""
+    OFFEN = ('R_N', 'R', 'R_F', 'A_R')                                      # ihre Spannung ist gesucht; 3V3, STARK und M stehen fest
+
+    def __init__(self, **anders):
+        self.leitwert, self.farad, self.gemerkt, self.ruhe = [], [], {}, {}
+        for p in 'SL':
+            for ref, t in PLATINEN[p].items():
+                netze = tuple(t['pins'].values())
+                if p == 'L' and ref not in ('D9',) or len(netze) != 2 or not set(netze) & set(self.OFFEN) or not set(netze) <= set(self.OFFEN) | {'3V3', 'STARK', 'M'}:
+                    continue
+                wert = anders.get(ref) or PIKO.get(t['wert'])
+                if ref[0] == 'R':
+                    self.leitwert.append((*netze, 1 / (wert or zahl(t['wert']))))
+                elif ref[0] == 'C' or wert:
+                    self.farad.append((*netze, wert or zahl(t['wert'])))
+        self.farad.append(('R', 'M', 0.3e-9))                               # die Leitung
+        assert {n for a, b, _ in self.leitwert for n in (a, b)} == {'R_N', 'R', 'R_F', 'A_R', '3V3', 'STARK'}, self.leitwert
+
+    def loesen(self, hinten, stark, dt=None, x=None):
+        """Spannungen der vier Knoten, bezogen auf Kennspannung 0 und Speisung 1. hinten: Ohm an R bis zur Kennspannung. Mit dt (s) ein Schritt rückwärts nach Euler."""
+        n, a = {k: i for i, k in enumerate(self.OFFEN)}, [[0.0] * 5 for _ in range(4)]
+        a[n['R']][n['R']] += 1 / hinten
+        for p, q, g in self.leitwert + ([(p, q, c / dt) for p, q, c in self.farad] if dt else []):
+            if 'STARK' in (p, q):
+                if not stark:
+                    continue
+                g = 1 / (1 / g + 30)                                        # der Ausgang des Pico
+            for eins, zwei in ((p, q), (q, p)):
+                if eins in n:
+                    a[n[eins]][n[eins]] += g
+                    if zwei in n:
+                        a[n[eins]][n[zwei]] -= g
+                    elif zwei != 'M':
+                        a[n[eins]][4] += g
+        if dt:
+            for p, q, c in self.farad:
+                a[n[p]][4] += c / dt * x[n[p]]
+        for i in range(4):
+            for j in range(4):
+                if j != i:
+                    f = a[j][i] / a[i][i]
+                    a[j] = [u - f * v for u, v in zip(a[j], a[i])]
+        return [a[i][4] / a[i][i] for i in range(4)]
+
+    def fehlt_noch(self, hinten, ms):
+        """Anteil des Sprungs am Pico, der so lange nach dem Umschalten von stark auf schwach noch fehlt."""
+        hinten = float('{:.2g}'.format(hinten))
+        if hinten not in self.gemerkt:
+            stark, schwach = self.loesen(hinten, True), self.loesen(hinten, False)
+            x, t, self.gemerkt[hinten] = stark, 0.0, []
+            while t < 61.0:
+                dt = 0.004 if t < 0.6 else 0.25
+                x, t = self.loesen(hinten, False, dt / 1000, x), t + dt
+                self.gemerkt[hinten].append((t, (x[3] - schwach[3]) / (stark[3] - schwach[3])))
+        return next(f for t, f in self.gemerkt[hinten] if t >= ms)
+
+    def spannung(self, kenn, hinten, stark, ms=None, v=3.3):
+        """Am Pico. ms: So lange ist schwach gespeist, davor lange stark."""
+        if hinten not in self.ruhe:
+            self.ruhe[hinten] = self.loesen(hinten, True)[3], self.loesen(hinten, False)[3]
+        s, w = self.ruhe[hinten]
+        return kenn + (v - kenn) * (s if stark else w if ms is None or ms > 60 else w + (s - w) * self.fehlt_noch(hinten, ms))
+
+
+NETZ = Messnetz()
+R10, R9, R37, C11 = (zahl(PLATINEN['S'][r]['wert']) for r in ('R10', 'R9', 'R37', 'C11'))
+
+
 class Welt:
     """Was an den Klemmen der Stationsplatine hängt."""
 
@@ -40,17 +123,29 @@ class Welt:
         self.fremd, self.nass, self.ohne_lader, self.nebenschluss = None, None, False, None         # fremd: Ohm an R; nass: zwei Stifte im Wasser; nebenschluss: Ohm von B+ nach Minus
         self.frueh = None
         self.q1_durch = self.q3_durch = self.k1_klebt = self.sperre_defekt = self.oben_defekt = self.bruecke = False     # Fehler in der Station selbst; Metall von B+ nach S+
-        self.r_f, self.netz_an, self.akku_an, self.strom, self.netz_a = 3.3, False, False, 0.0, 0.0
+        self.f_x, self.netz_an, self.akku_an, self.strom, self.netz_a = 0.7, False, False, 0.0, 0.0
+        self.film, self.hiccup, self.tot_bis, self.gemerkt, self.stoss_a, self.an_seit = None, False, 0.0, 0, 0.0, None         # film: Ohm zwischen R und Minus; hiccup: Ein Kurzschluss legt auch den Pico lahm
+        self.schwach_ms, self.netz = None, NETZ
         self.sq, self.wandler, self.k2, self.zelle, self.k1, self.stoesse, self.runde = 0.0, 0.0, False, 0.0, False, 0, 0
         self.verlauf = []
 
-    def messpunkt(self, stark=None, dt=0.0):
-        ohm = Werte.feste if (self.aus[0] if stark is None else stark) else Werte.schwache
+    def ms(self, dazu=0.0):
+        """Die Uhr des Pico."""
+        return SEIT + int(round(1000 * (self.t + dazu)))
+
+    def messpunkt(self, stark=None, dt=0.0, ms=None):
+        """Am Eingang des Pico. ms: so lange ist schon schwach gespeist."""
+        stark = self.aus[0] if stark is None else stark
+        ohm = Werte.feste if stark else Werte.schwache
         if self.roboter and self.stop:
             return 0.2 + 3.1 * 2200 / (2200 + ohm)
-        if self.roboter:
-            kenn, hinten = 1.235 + self.minus_ohm * (self.strom + self.netz_a), 4700 * math.exp(Werte.b * (1 / (self.celsius + 273.15) - 1 / 298.15)) + 2200
-        elif self.nass:                                                     # Metall im Wasser: Spannung an den Grenzflächen, die sich langsam ändert
+        if self.roboter or self.film:
+            kenn, leit = 0.0, 1 / (self.film or 1e12)
+            if self.roboter:
+                fuehler = 1 / (4700 * math.exp(Werte.b * (1 / (self.celsius + 273.15) - 1 / 298.15)))
+                kenn, leit = (1.235 + self.minus_ohm * (self.strom + self.netz_a)) * fuehler / (fuehler + leit), fuehler + leit
+            return self.netz.spannung(kenn, 1 / leit, stark, ms)
+        if self.nass:                                                     # Metall im Wasser: Spannung an den Grenzflächen, die sich langsam ändert
             reihe, kapazitaet, durch = self.nass                            # Ohm, F, und welcher Strom bei welcher Spannung durch die Grenzflächen geht
             for _ in range(40):
                 strom = (3.3 - self.zelle) / (reihe + 2200 + ohm)
@@ -61,10 +156,13 @@ class Welt:
         return kenn + (3.3 - kenn) * hinten / (hinten + ohm)
 
     def klemmen(self, dt):
-        """Strom und Spannungen nach den Schaltern. Die Hardware gibt nur im Fenster frei, mit 10 ms Filter."""
-        punkt = self.messpunkt(dt=dt)
-        self.r_f += (punkt - self.r_f) * min(1.0, dt / 0.010)
-        frei = (self.r_f > 1.995 or self.sperre_defekt) and (self.r_f < 3.082 or self.oben_defekt)
+        """Strom und Spannungen nach den Schaltern. Die Hardware gibt nur im Fenster frei. C11 hält Q5 danach noch einige ms."""
+        self.schwach_ms = None if self.aus[0] else (self.schwach_ms or 0.0) + 1000 * dt
+        punkt = self.messpunkt(dt=dt, ms=self.schwach_ms)
+        self.vergleicher = (punkt > 1.995 or self.sperre_defekt) and (punkt < 3.082 or self.oben_defekt)
+        ziel, ohm = (0.7 + 4.3 * R37 / (R10 + R9 + R37), R37 * (R10 + R9) / (R10 + R9 + R37)) if self.vergleicher else ((0.15 * R37 + 0.7 * R9) / (R9 + R37), R37 * R9 / (R9 + R37))
+        self.f_x = max(0.7, ziel + (self.f_x - ziel) * math.exp(-dt / (C11 * ohm)))
+        frei = self.f_x > 0.7 + 0.035 / 200 * R37                           # 35 mA durch Q5, 200-fach verstärkt
         k1, self.frei = self.k1, frei
         self.k1 = bool(frei and self.aus[3] or self.k1_klebt)
         self.q1, self.q3 = bool(frei and self.aus[1] or self.q1_durch), bool(frei and self.aus[2] or self.q3_durch)
@@ -92,9 +190,10 @@ class Welt:
             if self.k2 and bplus > akku_v + 0.45:
                 self.strom = max(0.0, min(2.0 - (akku_v + 0.45) / quer, (lader - 0.45 - akku_v) / 0.35))
                 bplus = min(lader, akku_v + 0.45 + 0.35 * self.strom)
-            gesamt = min(2.0, self.strom + bplus / quer)
+            self.an_seit = self.an_seit or self.t
+            gesamt = min(2.0, self.strom + bplus / quer) + (self.stoss_a if self.strom and self.t - self.an_seit < 0.1 else 0.0)
         else:
-            gesamt, bplus = 0.0, akku_v if self.k2 and self.diode_durch else 0.0
+            gesamt, bplus, self.an_seit = 0.0, akku_v if self.k2 and self.diode_durch else 0.0, None
         if self.bruecke and self.akku_an:
             netz = bplus = 33.0
         self.prozent = min(100.0, self.prozent + self.strom * dt / 3600 / 17.5 * 100)
@@ -106,14 +205,25 @@ class Welt:
         while self.t - beginn < sekunden - 1e-9:
             self.t += dt
             self.runde += 1
+            if self.hiccup and self.kurzschluss and self.netz_an:           # Das Netzteil setzt aus, und mit ihm der Pico. Sein Zähler steht im Flash
+                self.ablauf, self.aus, self.tot_bis, self.frueh = Ablauf(self.ablauf.w, abgebrochen=self.gemerkt), (True, False, False, False), self.t + 4.5, None
+                self.aussetzer = getattr(self, 'aussetzer', 0) + 1
+            if self.t < self.tot_bis:
+                self.klemmen(dt)
+                continue
             punkt, netz, lader, bplus, gesamt = self.klemmen(dt)
             modul = (None, None) if self.modul_stumm else (gesamt + r(0.003), bplus + r(0.003))
             paar = None
-            if (self.runde % 10 == 0 or dt > 0.05) and self.aus[0] and self.ablauf.zustand != PRUEFEN and self.ablauf.temperatur is not None:
-                paar = punkt + r(0.001), self.messpunkt(False) + r(0.001)
-            stark = self.aus[0]
-            self.aus = self.ablauf.schritt(self.t, punkt + r(self.rauschen), netz * (1 + r(0.005)), lader * (1 + r(0.005)), *modul, paar, self.sq > 2.0, self.frei, self.frueh)
-            self.frueh = self.messpunkt(False) + r(0.001) if stark and not self.aus[0] else None
+            if (self.runde % 10 == 0 or dt > 0.05) and self.aus[0] and self.ablauf.zustand not in (LEER, PRUEFEN):
+                paar = punkt + r(0.001), self.messpunkt(False, ms=0.26) + r(0.001)
+            stark, erprobt = self.aus[0], self.ablauf.zustand == PRUEFEN and self.ablauf.teil >= ERKANNT
+            self.aus = self.ablauf.schritt(self.ms(), punkt + r(self.rauschen), netz * (1 + r(0.005)), lader * (1 + r(0.005)), *modul, paar, self.sq > 2.0, self.vergleicher, self.frueh)
+            self.frueh = self.messpunkt(False, ms=0.36) + r(0.001) if stark and not self.aus[0] else None
+            jetzt = self.ablauf.zustand == PRUEFEN and self.ablauf.teil >= ERKANNT                 # wie main.py
+            self.gemerkt = self.ablauf.ausfaelle + jetzt if jetzt != erprobt else self.gemerkt
+            for name, wert in vars(self.ablauf).items():                    # Kommazahlen werden auf dem Pico nach Tagen zu grob
+                if name.endswith(('_seit', '_bis', '_zeit')) or name in ('seit', 'beginn', 'geladen', 'geprueft'):
+                    assert wert is None or type(wert) is int, (name, wert)
             stand = self.ablauf.zustand, self.ablauf.grund
             if not self.verlauf or self.verlauf[-1][1:] != stand:
                 self.verlauf.append((self.t, *stand))
@@ -154,8 +264,8 @@ class Erkennung(unittest.TestCase):
             for hoch in (0.0, 0.13):                                        # so viel hebt der Strom im Minus
                 w = Welt(celsius=celsius, minus_ohm=hoch / 2).dann(roboter=True, strom=2.0)
                 volt, ohm = kennung(w.messpunkt(True), w.messpunkt(False))
-                self.assertAlmostEqual(volt, 1.235 + hoch, places=6)
-                self.assertAlmostEqual(grad(ohm), celsius, places=6)
+                self.assertAlmostEqual(volt, 1.235 + hoch, places=4)
+                self.assertAlmostEqual(grad(ohm), celsius, places=2)
         for ohm in (0.0, 2200.0, 2250.0, 1e6):
             self.assertIsNone(grad(ohm))
 
@@ -507,12 +617,12 @@ class Fehlerfaelle(unittest.TestCase):
         self.assertEqual(wechsel, [True, False])
 
     def test_ueberstrom_und_ueberspannung(self):
-        for strom, bplus, schritte, grund in ((3.5, 40.0, 1, 'Strom'), (1.5, 43.6, 1, 'Spannung'), (1.5, 42.8, 101, 'Spannung')):
+        for strom, bplus, schritte, grund in ((3.5, 40.0, 21, 'Strom'), (1.5, 43.6, 1, 'Spannung'), (1.5, 42.8, 101, 'Spannung')):
             w, gebraucht, aus = Welt().andocken(), 0, None
             w.lauf(5)
             while w.zustand == LADEN and gebraucht < 300:
                 gebraucht += 1
-                aus = w.ablauf.schritt(w.t + 0.01 * gebraucht, w.messpunkt(), 24.0, 42.0, strom, bplus, (w.messpunkt(True), w.messpunkt(False)))
+                aus = w.ablauf.schritt(w.ms(0.01 * gebraucht), w.messpunkt(), 24.0, 42.0, strom, bplus, (w.messpunkt(True), w.messpunkt(False)))
             self.assertAlmostEqual(gebraucht, schritte, delta=1 if schritte > 1 else 0)
             self.assertEqual(aus, (True, True, False, True))
             self.assertIn(grund, w.ablauf.grund)
@@ -521,7 +631,7 @@ class Fehlerfaelle(unittest.TestCase):
         w = Welt().andocken()
         w.lauf(5)
         for i in range(1, 400):
-            w.aus = aus = w.ablauf.schritt(w.t + 0.01 * i, w.messpunkt(), 24.0, 42.0, 2.0 * w.aus[2], 40.0 * w.aus[2])
+            w.aus = aus = w.ablauf.schritt(w.ms(0.01 * i), w.messpunkt(), 24.0, 42.0, 2.0 * w.aus[2], 40.0 * w.aus[2])
         self.assertEqual((w.zustand, w.ablauf.grund, aus), (VERSORGEN, 'Temperatur', (True, True, False, True)))
 
     def test_tausend_zufaellige_stoerungen(self):
@@ -542,12 +652,85 @@ class Fehlerfaelle(unittest.TestCase):
         self.assertEqual(w.stoesse, 0)
 
 
+class ZweiteRunde(unittest.TestCase):
+    """Was der Prüfer E in der zweiten Fassung gefunden hat, siehe elektronik/PRUEFBERICHT.md."""
+
+    def test_am_messpunkt_ist_sofort_alles_eingeschwungen(self):
+        for celsius in (-5.0, 0.0, 25.0, 45.0, 60.0):
+            w = Welt(celsius=celsius).dann(roboter=True)
+            self.assertLess(abs(w.messpunkt(False, ms=0.3) - w.messpunkt(False)), 0.004, celsius)                   # erlaubt sind 15 mV
+            self.assertAlmostEqual(grad(kennung(w.messpunkt(True), w.messpunkt(False, ms=0.2))[1]), celsius, delta=0.5)
+
+    def test_diese_welt_haette_den_schwersten_fehler_bemerkt(self):
+        """Mit dem Filter des Vergleichers am Messpunkt erkannte die Station niemanden."""
+        w = Welt(celsius=25.0).andocken(netz=Messnetz(R17=47e3, C4=220e-9))
+        self.assertGreater(abs(w.messpunkt(False, ms=0.3) - w.messpunkt(False)), 0.1)
+        self.assertTrue(nie_spannung(w, 30))
+
+    def test_ein_leitender_film_haelt_nichts_eingeschaltet(self):
+        """Urin oder Salzwasser zwischen R und Minus, dann schiebt jemand HomeMY weg: Der Messpunkt bleibt im erlaubten Bereich, auch für die Hardware."""
+        for ohm in (3e3, 6e3, 1e4, 2e4, 4e4, 1e5):
+            for wie in ('laden', 'voll', 'kein Ladegerät'):
+                w = Welt(prozent=99.0 if wie == 'voll' else 60.0).andocken(ohne_lader=wie == 'kein Ladegerät')
+                w.lauf(70)
+                self.assertTrue(w.netz_an, (ohm, wie))
+                w.film, w.roboter = ohm, False
+                self.assertLess(w.lauf(5, bis=lambda: not w.unter_spannung), 0.35, (ohm, wie))
+                self.assertTrue(nie_spannung(w, 30), (ohm, wie))
+
+    def test_nach_der_pause_beginnt_sie_von_selbst(self):
+        w = Welt()
+        for _ in range(6):                                                  # beim sechsten Anlauf steht er ruhig
+            w.roboter = False
+            w.lauf(0.1)
+            w.roboter = True
+            w.lauf(1.2)
+        w.lauf(20)
+        self.assertEqual((w.zustand, w.ablauf.grund, w.unter_spannung), (FEHLER, 'Kontakt wackelt', False))
+        self.assertLess(w.lauf(700, bis=lambda: w.zustand == LADEN), 600)
+
+    def test_ein_kurzschluss_der_auch_den_pico_ausschaltet(self):
+        """Er vergisst dabei alles, nur der Zähler im Flash bleibt. Nach drei Versuchen zehn Minuten Ruhe."""
+        w = Welt().andocken(kurzschluss=True, hiccup=True)
+        w.lauf(300)
+        self.assertEqual((w.aussetzer, w.zustand, w.ablauf.grund), (3, FEHLER, 'Netz + bleibt aus'))
+        w.kurzschluss = False
+        self.assertLess(w.lauf(700, bis=lambda: w.zustand == LADEN), 400)
+        self.assertEqual(w.gemerkt, 0)
+
+    def test_nach_langer_pause_zaehlt_sie_die_ladezeit_neu(self):
+        w = Welt(prozent=60.0).andocken()
+        w.lauf(5)
+        w.hold = True
+        w.lauf(12 * 3600, dt=1.0)
+        w.hold, w.stop = False, True
+        w.lauf(0.7)
+        w.stop = False
+        self.assertLess(w.lauf(3, bis=lambda: w.zustand == LADEN), 1.5)
+        w.lauf(1200, dt=0.5)
+        self.assertEqual(w.zustand, LADEN)
+
+    def test_nur_das_ladegeraet_faellt_aus(self):
+        w = Welt().andocken()
+        w.lauf(5)
+        w.ohne_lader = True
+        w.lauf(10)
+        self.assertEqual((w.zustand, w.ablauf.grund, w.netz_an, w.akku_an), (FEHLER, 'kein Ladegerät', True, False))
+        w.ohne_lader = False
+        self.assertLess(w.lauf(30, bis=lambda: w.zustand == LADEN), 15)
+
+    def test_der_kondensator_des_ladegeraets_gilt_nicht_als_ueberstrom(self):
+        w = Welt().andocken(stoss_a=12.0)
+        w.lauf(20)
+        self.assertEqual((w.zustand, [g for _, _, g in w.verlauf if g]), (LADEN, []))
+
+
 class Kleinigkeiten(unittest.TestCase):
     def test_licht(self):
         for zustand in (LEER, LADEN, VOLL, FEHLER, VERSORGEN, NACHSEHEN, PRUEFEN):
-            for t in (0.0, 1.0, 3.0):
+            for t in (0, 1000, 3000):
                 self.assertTrue(all(0.0 <= f <= 1.0 for f in licht(zustand, t)))
-        self.assertGreater(licht(LADEN, 1.0)[0], 2 * licht(LADEN, 3.0)[0])
+        self.assertGreater(licht(LADEN, SEIT + 1000)[0], 2 * licht(LADEN, SEIT + 3000)[0])
 
     def test_ina228(self):
         class Bus:
@@ -565,14 +748,14 @@ class Kleinigkeiten(unittest.TestCase):
 
     def test_wuensche_des_rechners(self):
         w = Wunsch()
-        self.assertEqual(w.jetzt(0.0), (False, False))
-        w.zeichen('want stop=1 hold=0\nwant st', 1.0)
-        w.zeichen('op=0 hold=1\r\n', 1.1)
-        self.assertEqual(w.jetzt(1.2), (False, True))
-        w.zeichen('unsinn\nwant stop=2 hold=1\n' + 'x' * 500, 1.3)
-        self.assertEqual(w.jetzt(1.4), (False, True))
+        self.assertEqual(w.jetzt(SEIT + 0), (False, False))
+        w.zeichen('want stop=1 hold=0\nwant st', SEIT + 1000)
+        w.zeichen('op=0 hold=1\r\n', SEIT + 1100)
+        self.assertEqual(w.jetzt(SEIT + 1200), (False, True))
+        w.zeichen('unsinn\nwant stop=2 hold=1\n' + 'x' * 500, SEIT + 1300)
+        self.assertEqual(w.jetzt(SEIT + 1400), (False, True))
         self.assertLessEqual(len(w.rest), 80)
-        self.assertEqual(w.jetzt(3.2), (False, False))                      # niemand wiederholt ihn: die Station lädt allein
+        self.assertEqual(w.jetzt(SEIT + 3200), (False, False))                      # niemand wiederholt ihn: die Station lädt allein
 
     def test_zeile_passt_zum_roboter(self):
         """Dieselbe Zeile liest homemy_docking."""
@@ -581,8 +764,8 @@ class Kleinigkeiten(unittest.TestCase):
         self.assertEqual(read_line(zustandszeile(True, False, True, 23.44)), ModuleState(True, False, True, 23.4))
         self.assertEqual(read_line(zustandszeile(False, False, False, grad2(0.999))), ModuleState(False, False, False, None))
         w = Wunsch()
-        w.zeichen(wish_line(True, False), 0.0)
-        self.assertEqual(w.jetzt(0.1), (True, False))
+        w.zeichen(wish_line(True, False), SEIT)
+        self.assertEqual(w.jetzt(SEIT + 100), (True, False))
         self.assertAlmostEqual(grad2(0.5), 25.0, places=3)
         self.assertAlmostEqual(grad2(2052 / (2052 + 4700)), 45.0, delta=0.05)           # Tabelle des Fühlers, Vishay 29094
 

@@ -1,6 +1,6 @@
 # Ladestation für HomeMY
 
-**Stand 2027-01-02: fertig ausgearbeitet und gerechnet, nichts gebaut, nichts gekauft, nichts gemessen.** Vier unabhängige Prüfer haben die drei Platinen nachgerechnet und schwere Fehler gefunden ([Bericht](elektronik/PRUEFBERICHT.md)). Hier steht die zweite Fassung, in der sie behoben sind. Der Eigentümer hat das Konzept angenommen ([Entscheidung mit Begründung](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)).
+**Stand 2027-01-02: fertig ausgearbeitet und gerechnet, nichts gebaut, nichts gekauft, nichts gemessen.** Unabhängige Prüfer haben die Platinen in zwei Runden nachgerechnet und beide Male schwere Fehler gefunden ([Bericht](elektronik/PRUEFBERICHT.md)). Hier steht die dritte Fassung, in der sie behoben sind. Der Eigentümer hat das Konzept angenommen ([Entscheidung mit Begründung](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)).
 
 ![Die Station von vorn](mechanik/station.png)
 
@@ -24,13 +24,13 @@
 | Teil | Wo | Stand |
 | --- | --- | --- |
 | [Vertrag](../../contracts/hardware/charging-station.md) | Maße, Spannungen, Abläufe, Fehler, ROS-Schnittstelle | fertig, mit den Sitzungen für PMU, Fahren und L2 abgestimmt |
-| [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | zweite Fassung nach der [Durchsicht](elektronik/PRUEFBERICHT.md), KiCad ohne Fehler |
-| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | zweite Fassung, 38 Tests mit nachgebildeter Station |
+| [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | dritte Fassung nach zwei Runden [Durchsicht](elektronik/PRUEFBERICHT.md), KiCad ohne Fehler |
+| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | dritte Fassung, 46 Tests mit nachgebildeter Station |
 | [Mechanik](mechanik/README.md) | Gehäuse, federnde Kontakte, Kontaktfeld am Roboter | gezeichnet, Dateien zum Drucken liegen bei |
-| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, rückwärts neu geschrieben, 66 Tests mit nachgebildetem Roboter. Mit der übrigen Robotersoftware lief bisher nur die erste Fassung, vorwärts |
+| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, rückwärts neu geschrieben, 66 Tests mit nachgebildetem Roboter. Mit der ganzen Robotersoftware in der Simulation dockte er 4 von 4 Mal an, ohne etwas zu berühren (ohne L2, Fahr-Sitzung, 02.01.2027) |
 | [Prüfplan](PRUEFPLAN.md) | vom Multimeter bis zur ersten Anfahrt | acht Stufen, keine begonnen |
 
-**Noch nicht getan:** die Fahrten rückwärts in der großen Simulation, der Auftrag „zur Station“ und die Knöpfe in der App (Fahr-Sitzung), die Ausnahmen in Fahrfreigabe (Fahr-Sitzung) und L2 (L2-Sitzung). Bis dahin hält HomeMY 5 cm vor den Kontakten an.
+**Noch nicht getan:** Der Auftrag „zur Station“, die Knöpfe in der App und die Ausnahme in der Fahrfreigabe sind fertig und kommen mit einem eigenen Pull Request der Fahr-Sitzung. Die Ausnahme im L2 (L2-Sitzung) fehlt noch, mit ihm gibt HomeMY nach dem Umdrehen auf. Bis dahin hält HomeMY 5 cm vor den Kontakten an.
 
 ## Sicherheit
 
@@ -38,9 +38,9 @@
 | --- | --- |
 | Kinder, Haustiere, Münzen, Wasser | Ohne HomeMY sind die Kontakte spannungslos, auch wenn ein Bauteil der Station defekt ist: Transistor und Relais sperren unabhängig, und die Station prüft beide bei jedem Andocken und beim Laden alle 30 Minuten. Ein nasser Finger oder Metall in Wasser gilt nicht als HomeMY (gerechnet, zu messen). An der Erkennung liegen höchstens 3,4 V und 0,5 mA |
 | Heiße oder nasse Kontakte beim Laden | zwei Thermoschalter (70 °C) an den Kontakten trennen ohne Programm; was zwischen den Kontakten leitet, findet die Prüfung alle 30 Minuten; schlechtes Minus meldet die Station |
-| Überladen | Ladegerät regelt auf 42,0 V; HomeMY und Station beenden das Laden bei rund 95 %; Höchstzeit; eine Schaltung ohne Programm trennt am Akku bei 42,6 V (±0,5 V), auch wenn ihr Messteiler bricht; BMS |
+| Überladen | Ladegerät regelt auf 42,0 V; HomeMY und Station beenden das Laden bei rund 95 %; Höchstzeit; eine Schaltung ohne Programm trennt am Akku bei 42,6 V (±0,5 V), auch wenn ein Widerstand ihres Messteilers bricht; BMS |
 | Strom aus dem Akku an den Kontakten | zwei unabhängige Sperren direkt am Ladeanschluss, Relais und Diode. Auch sie werden bei jedem Andocken einzeln geprüft |
-| Zu kalt, zu heiß | geladen wird nur zwischen 0 und 45 °C, geprüft von der Station und vom Rechner, jeder mit eigenem Fühler |
+| Zu kalt, zu heiß | geladen wird nur zwischen 0 und 45 °C, geprüft von der Station und vom Rechner, jeder mit eigenem Fühler; dazu ein Thermoschalter am Akku, der ohne Programm trennt |
 | Kurzschluss am Akku | eine fest eingelötete Sicherung auf dem Ladebaustein; kein fremdes Kupfer unter ihr und im Umkreis von 2 mm |
 | Losfahren unter Strom | Die PMU sperrt die Räder, solange die Station HomeMY versorgt. Erst schaltet die Station ab, dann fährt er |
 | Lademinus am Gestell | Alle Verbindungen zum Roboter sind getrennt: Wandler, Stromsensor, Optokoppler |
