@@ -23,7 +23,7 @@ Gebraucht werden ein Multimeter, ein Labornetzteil bis 45 V mit Strombegrenzung,
 
 Labornetzteil 24 V, zuerst auf 0,1 A begrenzt. Kein Ladegerät, kein Akku.
 
-1. Ohne Strom: kein Kurzschluss zwischen Plus und Minus, auf jeder Platine. Auf dem Ladebaustein zwischen den drei Gruppen über 1 MΩ.
+1. Ohne Strom: kein Kurzschluss zwischen Plus und Minus, auf jeder Platine. Auf dem Ladebaustein zwischen den drei Gruppen über 1 MΩ. Nach dem Löten die Akkubahnen (`X2`, `F1`, `U1`, `D1`) mit der Lupe nach Spritzern absuchen.
 2. Stationsplatine ohne Pico an 24 V: 5,0 V an `D4`, kein Kontakt führt Spannung, Relais aus.
 3. Pico einsetzen: Licht schwach weiß, Kontakte weiter ohne Spannung.
 
@@ -44,7 +44,7 @@ Strombegrenzung 0,5 A. An X3 messen.
 
 | Versuch | Soll | Ist |
 | --- | --- | --- |
-| Labornetzteil an „Akku“, 42 V, Station ab | 0 V an B+ und S+ | |
+| Labornetzteil an „Akku“ (`X2`), 42 V, auf 0,1 A begrenzt, Station ab | 0 V an B+ und S+ | |
 | dazu 24 V an S+ | Relais zieht an, trotzdem unter 1 V an B+ (`D1` sperrt) | |
 | dann langsam auf 43,5 V | Relais fällt zwischen 42,2 und 43,0 V ab. **Jedes Jahr wiederholen** | |
 | 42 V an B+, 24 V an S+, 18 Ω an „Akku“ | rund 2 A, Sensor zeigt 0,33 V und 0,1 V je Ampere dazu, Laden positiv | |
@@ -63,7 +63,7 @@ Mit beiden Netzteilen der Station. An „Akku“ hängt der 18-Ω-Widerstand.
 
 1. Weiche mit Labornetzteil (38 V) an `J9` und `J10`, Wandler 24/48 an der Station, 12-V-Wandler mit Last: Station 50-mal ab- und anstecken. Die 12 V bleiben immer über 11,4 V.
 2. `J9` abschalten: Der Wandler 24/48 geht nach höchstens 5 s aus. Bei 33 V an `J9` geht er sicher an.
-3. Lademinus gegen das Minus des Roboters über 1 MΩ, alles zusammengesteckt, Akku ab.
+3. Lademinus gegen Minus und Gestell des Roboters über 1 MΩ, alles eingebaut und zusammengesteckt, Akku ab.
 4. Die sechs Messungen der PMU aus [`pmu-battery.md`](../../contracts/hardware/pmu-battery.md), „Checks on Hardware“.
 
 ## 6. Der Akku, zum ersten Mal

@@ -45,10 +45,18 @@ Das Minus von `J9` und `J10` bleibt getrennt, wie auf der PMU. Das Minus des 24/
 | Platine | Maße | Dateien zum Bestellen | Was wohin gelötet wird |
 | --- | --- | --- | --- |
 | Stationsplatine | 150 × 100 mm | [zip](fertigung/homemy_stationsplatine.zip) | [Plan](plaene/homemy_stationsplatine_bestueckung.svg) |
-| Ladebaustein | 126 × 102 mm | [zip](fertigung/homemy_ladebaustein.zip), [Bild](plaene/homemy_ladebaustein_platine.png) | [Plan](plaene/homemy_ladebaustein_bestueckung.svg) |
+| Ladebaustein | 126 × 108 mm | [zip](fertigung/homemy_ladebaustein.zip), [Bild](plaene/homemy_ladebaustein_platine.png) | [Plan](plaene/homemy_ladebaustein_bestueckung.svg) |
 | Weiche | 100 × 70 mm | [zip](fertigung/homemy_weiche.zip), [Bild](plaene/homemy_weiche_platine.png) | [Plan](plaene/homemy_weiche_bestueckung.svg) |
 
-Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Übliche. Die Prüfung von KiCad findet keinen Fehler, und jeder Anschluss stimmt mit dem Schaltplan überein. Zwischen den getrennten Gruppen bleiben überall mindestens 3 mm frei, auch das prüft KiCad. Die Wege für 5,5 A werden rund 15 bis 20 K warm (gerechnet nach IPC-2221).
+Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Übliche. Die Prüfung von KiCad findet keinen Fehler, und jeder Anschluss stimmt mit dem Schaltplan überein. Zwischen den getrennten Gruppen bleiben überall mindestens 3 mm frei, auch das prüft KiCad. Die Wege für 5,5 A werden rund 10 bis 20 K warm (gerechnet nach IPC-2221).
+
+**Der Akku auf dem Ladebaustein.** Seine Bahnen hängen ohne Sicherung an ihm, ein Kurzschluss dort risse mehrere hundert Ampere. Deshalb (Durchsicht der PMU-Sitzung):
+
+- mindestens 2 mm Abstand zu allem anderen, als Regel in KiCad und noch einmal nachgemessen; enger ist es nur an den Beinen von `D1`,
+- ein eigener Stecker `X2` (XT30), damit niemand den Akku an die Klemme des Wandlers schraubt. Am Akkukabel sitzt die Buchse,
+- `F1` ist ein Platz für eine fest eingelötete Sicherung, vorerst mit Drahtbrücke. Passend wäre Schurter SPT 5x20 Pigtail, 8 A träge: Sie trennt 1500 A bei 150 V Gleichspannung.
+
+**Alle Platinen auf Abstandshalter aus Kunststoff schrauben.** Metall könnte das Lademinus mit dem Gestell verbinden. Um jedes Schraubloch sind 4 mm frei von Kupfer.
 
 **Noch kein Mensch mit Erfahrung im Platinenbau hat sie angesehen.** Vor dem Bestellen sollte das geschehen, zusammen mit den Messungen unten.
 
@@ -74,6 +82,6 @@ Zwei Lagen, 1,6 mm dick, 35 µm Kupfer, das ist bei allen Herstellern das Üblic
 
 ## Quellen
 
-Datenblätter, abgerufen 2027-01-01: Infineon [IRF4905](https://www.infineon.com/dgdl/irf4905pbf.pdf?fileId=5546d462533600a4015355e329b1197e), [IRF5210](https://www.infineon.com/dgdl/irf5210pbf.pdf?fileId=5546d462533600a4015355e35c8c1a2b); ST [STPS20H100C](https://www.st.com/resource/en/datasheet/stps20h100c.pdf) DS1216; TI [TMCS1108](https://www.ti.com/lit/ds/symlink/tmcs1108.pdf), [TPS3701](https://www.ti.com/lit/ds/symlink/tps3701.pdf), [LM385-1.2](https://www.ti.com/lit/ds/symlink/lm385-1.2.pdf), [LM393](https://www.ti.com/lit/ds/symlink/lm393.pdf), [INA228](https://www.ti.com/lit/ds/symlink/ina228.pdf); [Finder Serie 40](https://cdn.findernet.com/app/uploads/S40EN.pdf); [Traco TSR 1](https://www.tracopower.com/sites/default/files/products/datasheets/tsr1_datasheet.pdf); [Raspberry Pi Pico](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf); Panasonic [AQY212EH](https://www.farnell.com/datasheets/1795425.pdf) ASCTB126E. Noch nicht gelesen, nur aus Listen: Vishay NTCLE100E3472JB0, PC817, PTR 1060.
+Datenblätter, abgerufen 2027-01-01: Infineon [IRF4905](https://www.infineon.com/dgdl/irf4905pbf.pdf?fileId=5546d462533600a4015355e329b1197e), [IRF5210](https://www.infineon.com/dgdl/irf5210pbf.pdf?fileId=5546d462533600a4015355e35c8c1a2b); ST [STPS20H100C](https://www.st.com/resource/en/datasheet/stps20h100c.pdf) DS1216; TI [TMCS1108](https://www.ti.com/lit/ds/symlink/tmcs1108.pdf), [TPS3701](https://www.ti.com/lit/ds/symlink/tps3701.pdf), [LM385-1.2](https://www.ti.com/lit/ds/symlink/lm385-1.2.pdf), [LM393](https://www.ti.com/lit/ds/symlink/lm393.pdf), [INA228](https://www.ti.com/lit/ds/symlink/ina228.pdf); [Finder Serie 40](https://cdn.findernet.com/app/uploads/S40EN.pdf); [Traco TSR 1](https://www.tracopower.com/sites/default/files/products/datasheets/tsr1_datasheet.pdf); [Raspberry Pi Pico](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf); Panasonic [AQY212EH](https://www.farnell.com/datasheets/1795425.pdf) ASCTB126E; Schurter [SPT 5x20 Pigtail](https://www.farnell.com/datasheets/1832502.pdf). Noch nicht gelesen, nur aus Listen: Vishay NTCLE100E3472JB0, PC817, PTR 1060.
 
 Preise in der Stückliste sind grob, belegt sind nur Netzteil, Wandler, Stromsensor (1,76 € ohne Steuer, DigiKey), Messmodul (12,71 bis 22,50 €) und Federkontakt (rund 8 €, Bürklin).

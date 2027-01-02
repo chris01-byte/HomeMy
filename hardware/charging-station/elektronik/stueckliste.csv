@@ -42,8 +42,9 @@ Stationsplatine;R28;1;1 k;Metalloxid 1 W, 5 %;0.20;0.20;nur bei Bedarf
 Stationsplatine;R23;1;330;Metallfilm 0,6 W, 1 %;0.10;0.10;
 Stationsplatine;R24 R25;2;220;Metallfilm 0,6 W, 1 %;0.10;0.20;
 Ladebaustein;X1;1;Kontakte;Schraubklemme 5,08 mm, 4-polig, Phoenix MKDS 1,5;2.40;2.40;
-Ladebaustein;X2;1;Akku, Ladeanschluss;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
 Ladebaustein;X3;1;zum Wandler 24/48;Schraubklemme 5,08 mm, 2-polig, Phoenix MKDS 1,5;1.20;1.20;
+Ladebaustein;X2;1;XT30UPB-M;"AMASS, Stecker für die Platine; 1 Minus, 2 Plus";1.20;1.20;
+Ladebaustein;F1;1;Drahtbrücke;"Kupfer 1 mm2; stattdessen möglich: Schurter SPT 5x20 Pigtail, 8 A träge, 0001.2513";0.10;0.10;
 Ladebaustein;K1;1;40.52.9.024.0000;Finder, 24 V, zwei Wechsler 8 A;6.00;6.00;
 Ladebaustein;D1;1;STPS20H100CFP;ST, zwei Schottky 100 V, 10 A, Kühlfahne isoliert;1.30;1.30;
 Ladebaustein;U1;1;TMCS1108A2UQDR;TI, Stromsensor 100 mV/A, SO-8;2.10;2.10;
@@ -91,5 +92,7 @@ außerhalb;;2;Fühler;Vishay NTCLE100E3472JB0, 4,7 kOhm;0.50;1.00;außen auf den
 außerhalb;;1;XLR-Einbaubuchse und -Stecker, 3-polig;Neutrik;12.00;12.00;"für Ladegerät und Akku; Belegung vorher messen"
 außerhalb;;1;XLR-Einbaubuchse, 4-polig;Neutrik;6.00;6.00;für das Netzteil
 außerhalb;;4;Kühlkörper TO-220;"10 und 20 K/W; für Q1 und Q3 mit Isolierscheibe";1.50;6.00;ihre Kühlfahnen führen Spannung
+außerhalb;;1;Buchse für das Akkukabel;AMASS XT30U-F;1.00;1.00;am Kabel vom Ladeanschluss des Akkus
+außerhalb;;12;Abstandshalter aus Kunststoff;M3 x 5, mit Kunststoffschrauben;0.30;3.60;Metall könnte das Lademinus mit dem Gestell verbinden
 außerhalb;;1;Leiterplatten, unbestückt;drei Typen;25.00;25.00;geschätzt, je fünf Stück
 außerhalb;;1;Gehäuse gedruckt, Kabel, Schrauben, Federn;;35.00;35.00;geschätzt

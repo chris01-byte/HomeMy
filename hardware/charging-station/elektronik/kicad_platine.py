@@ -19,12 +19,12 @@ import numpy as np
 import pcbnew
 from scipy.ndimage import distance_transform_edt
 
-from schaltung import NAMEN, PLATINEN, TRENNUNG
+from schaltung import AKKUNETZE, NAMEN, PLATINEN, TRENNUNG
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 BUECHEREI = '/usr/share/kicad/footprints'
 MM, FEIN, RASTER = pcbnew.FromMM, 0.25, 0.5                         # mm: Karte der Abstände, Wegsuche
-ABSTAND, TRENN, RAND = 0.35, 3.0, 0.8                               # mm zwischen Netzen, zwischen getrennten Gruppen, zum Rand
+ABSTAND, WEIT, TRENN, RAND = 0.35, 2.05, 3.0, 0.8                   # mm zwischen Netzen, zum Akku ohne Sicherung, zwischen getrennten Gruppen, zum Rand
 DUENN, STARK, HALS = 0.5, 3.5, 1.7                                  # mm breite Bahnen; HALS: an eng stehenden Anschlüssen
 VIA, LOCH = 1.0, 0.5
 
@@ -39,18 +39,20 @@ BRETT = {
               flaechen={'M': None}, kuehler=((37, 1, 72, 13.5), (37, 86.5, 72, 99)), sperren=((0, 42, 19.5, 56),),       # dort steckt das USB-Kabel des Pico
               titel=(75, 97),
               strom={'P24': 5.5, 'S_Q': 5.5, 'S+': 5.5, 'CH': 2, 'B_M': 2, 'B_I': 2, 'B+': 2, 'M': 7.5}),
-    'L': dict(groesse=(126, 102), loecher=((4, 4), (122, 4), (4, 98), (122, 98)),
-              fest={'X1': (8, 20, 270), 'K1': (22, 22, 0), 'D1': (64, 17, 0), 'U1': (104, 26, 90), 'X2': (118, 48, 90), 'X3': (118, 68, 90), 'J1': (103, 9, 0), 'C1': (112, 22, 90), 'J2': (8, 70, 270),
-                    'U3': (32, 63.6, 90), 'U4': (44, 63.6, 90), 'U5': (58, 56, 270), 'U6': (38, 97, 90), 'J3': (103, 88, 270)},
+    'L': dict(groesse=(126, 108), loecher=((4, 4), (122, 4), (4, 104), (122, 104)),
+              fest={'X1': (8, 20, 270), 'X3': (8, 52, 270), 'K1': (22, 22, 0), 'D1': (73, 17, 0), 'U1': (104, 26, 90), 'F1': (113, 38, 270), 'X2': (117, 80, 90), 'J1': (103, 9, 0), 'C1': (112, 22, 90),
+                    'J2': (8, 84, 270), 'U3': (32, 69.8, 90), 'U4': (44, 69.8, 90), 'U5': (58, 62.2, 270), 'U6': (38, 103, 90), 'J3': (103, 94, 270)},
               stark={'B+': (('X1', '1'), ('K1', '11')), 'B_Z': (('K1', '14'), ('K1', '21')), 'B_A': (('K1', '24'), ('D1', '1'), ('D1', '3')), 'B_K': (('D1', '2'), ('U1', '1'), ('U1', '2')),
-                     'BAT': (('U1', '4'), ('U1', '3'), ('X2', '1')), 'S+': (('X1', '2'), ('X3', '1')), 'M': (('X1', '3'), ('X3', '2'), ('X2', '2'))},
-              flaechen={'M': ((0.6, 0.6), (90.5, 0.6), (90.5, 27.5), (125.4, 27.5), (125.4, 101.4), (110.5, 101.4), (110.5, 58.3), (24.5, 58.3), (24.5, 101.4), (0.6, 101.4)),
-                        'GND_U': ((27.5, 61.3), (107.5, 61.3), (107.5, 101.4), (27.5, 101.4)), 'GND_P': ((93.5, 0.6), (118, 0.6), (118, 24.5), (93.5, 24.5))},
+                     'BAT': (('U1', '4'), ('U1', '3'), ('F1', '1')), 'AKKU': (('F1', '2'), ('X2', '2')), 'S+': (('X1', '2'), ('X3', '1')), 'M': (('X1', '3'), ('X3', '2'), ('X2', '1'))},
+              flaechen={'M': ((0.6, 0.6), (90.5, 0.6), (90.5, 27.5), (125.4, 27.5), (125.4, 107.4), (110.5, 107.4), (110.5, 64.5), (24.5, 64.5), (24.5, 107.4), (0.6, 107.4)),
+                        'GND_U': ((27.5, 67.5), (107.5, 67.5), (107.5, 107.4), (27.5, 107.4)), 'GND_P': ((93.5, 0.6), (118, 0.6), (118, 24.5), (93.5, 24.5))},
               inseln={'B_K': ('U1', ('1', '2'), 101.45, 27.6, 103.7, 34), 'BAT': ('U1', ('3', '4'), 104.3, 27.6, 106.55, 34)},
-              gebiete={1: ((92, 0, 126, 26),), 2: ((26, 59.8, 109, 102),)}, kuehler=((49, 1, 84, 13.5),), sperren=((89, 0, 126, 29.5), (100, 27, 108, 36)),
-              raum={**{r: (28, 65, 107, 101) for r in ('R7', 'R8', 'R10', 'R11', 'C4')}, **{r: (6, 15, 124, 58) for r in ('D2', 'Q1', 'R1', 'R2', 'D3', 'C2', 'U2', 'R3', 'R4', 'R5', 'C3', 'D4', 'D5', 'R6', 'D6', 'R9', 'D7')}},
-              titel=(28, 99.5),
-              strom={'B+': 2, 'B_Z': 2, 'B_A': 2, 'B_K': 2, 'BAT': 2, 'S+': 5.5, 'M': 7.5}),
+              beine=('B_K', 'B_A', 69.4, 11.8, 81.7, 21.2),         # D1: nur hier dürfen diese beiden enger liegen als 2 mm
+              gebiete={1: ((92, 0, 126, 26),), 2: ((26, 66, 109, 108),)}, kuehler=((56, 1, 91, 13.5),),
+              sperren=((89, 0, 126, 29.5), (100, 27, 109, 37), (72, 20, 102, 34), (108.5, 34, 126, 90)), weit={'R3': 1.4},
+              raum={**{r: (28, 71, 107, 107) for r in ('R7', 'R8', 'R10', 'R11', 'C4')}, **{r: (6, 15, 109, 64) for r in ('D2', 'Q1', 'R1', 'R2', 'D3', 'C2', 'U2', 'R3', 'R4', 'R5', 'C3', 'D4', 'D5', 'R6', 'D6', 'R9', 'D7')}},
+              titel=(14, 3),
+              strom={'B+': 2, 'B_Z': 2, 'B_A': 2, 'B_K': 2, 'BAT': 2, 'AKKU': 2, 'S+': 5.5, 'M': 7.5}),
     'W': dict(groesse=(100, 70), loecher=((4, 4), (96, 4), (4, 66), (96, 66)),
               fest={'X1': (8, 22, 270), 'X3': (8, 38, 270), 'X2': (8, 54, 270), 'X4': (92, 36, 90), 'X5': (92, 58, 90), 'X6': (92, 17, 90), 'D1': (43, 20, 0), 'D2': (52, 50, 180), 'U1': (75, 20, 0)},
               stark={'J9P': (('X1', '1'), ('D1', '1')), 'A12': (('D1', '2'), ('X4', '1')), 'V43': (('X3', '1'), ('D1', '3'), ('D2', '3')), 'J10P': (('X2', '1'), ('D2', '1')), 'A5': (('D2', '2'), ('X5', '1')),
@@ -120,11 +122,12 @@ def legen(name, brett, saat=1, zuege=120_000):
         return max(q[1] for q in p) - min(q[1] for q in p) + max(q[2] for q in p) - min(q[2] for q in p)
 
     def ueber(r):
-        k, summe, luft = teile[r].kasten, 0.0, 0.45
+        k, summe, luft = teile[r].kasten, 0.0, 0.45 + brett.get('weit', {}).get(r, 0) / 2
         x0, y0, x1, y1 = raum.get(r, (1.5, 1.5, b - 1.5, h - 1.5))
         summe += 20 * (max(0, x0 - k[0]) + max(0, y0 - k[1]) + max(0, k[2] - x1) + max(0, k[3] - y1))
-        for o in [teile[q].kasten for q in teile if q != r] + sperren:
-            dx, dy = min(k[2], o[2]) - max(k[0], o[0]) + 2 * luft, min(k[3], o[3]) - max(k[1], o[1]) + 2 * luft
+        for q, o in [(q, teile[q].kasten) for q in teile if q != r] + [('', o) for o in sperren]:
+            l = luft + brett.get('weit', {}).get(q, 0) / 2
+            dx, dy = min(k[2], o[2]) - max(k[0], o[0]) + 2 * l, min(k[3], o[3]) - max(k[1], o[1]) + 2 * l
             if dx > 0 and dy > 0:
                 summe += 4 + 3 * min(dx, dy) + dx * dy * 0.5
         return summe
@@ -213,6 +216,8 @@ def brett_bauen(name, brett, teile):
         f.Reference().SetVisible(False)
         f.Value().SetVisible(False)
         f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+        for p in f.Pads():                                          # 4 mm um die Mitte frei: Ein Schraubenkopf darf kein Kupfer berühren
+            p.SetLocalClearance(MM(2.45))
         b.Add(f)
     return b, netz
 
@@ -243,6 +248,8 @@ def beschriften(board, name, brett, teile):
                     text(SCHILD.get(n, n), k[2] + 0.5 if links else k[0] - 0.5, y, -1 if links else 1)
                 else:
                     text(SCHILD.get(n, n), x, k[1] - 0.6 if t.y > h / 2 else k[3] + 0.6, -1 if t.y > h / 2 else 1, 0.9, 90)
+        elif t.t['wert'].startswith('XT30'):
+            text('AKKU', t.kasten[0] - 0.8, (t.kasten[1] + t.kasten[3]) / 2, 1)
     x, y = brett['titel']
     text(f'HomeMY {NAMEN[name]} 2027-01', x, y, -1, 1.2)
 
@@ -266,7 +273,7 @@ class Verleger:
                 r, netz = min(bx, by), p.GetNetname()
                 lagen = (0, 1) if p.GetDrillSize().x else (0,)
                 if p.GetNumber() == '' and not netz:                # Befestigungsloch
-                    r = bx = by = 2.9
+                    r = bx = by = 3.75
                 eckig = p.GetShape() in (pcbnew.PAD_SHAPE_RECTANGLE, pcbnew.PAD_SHAPE_ROUNDRECT, pcbnew.PAD_SHAPE_CUSTOM)
                 for l in lagen:
                     self.pads.append((netz, l, x - bx + r, y - by + r, x + bx - r, y + by - r, r))
@@ -307,16 +314,25 @@ class Verleger:
             fremd |= ~innen if i == g else innen if g == 0 else np.zeros_like(fremd)
         return distance_transform_edt(~fremd) * FEIN
 
+    def noetig(self, n, m):
+        """Abstand in mm zwischen zwei Netzen."""
+        if n and m and gruppe_von(self.name, n) != gruppe_von(self.name, m):
+            return TRENN
+        a = AKKUNETZE.get(self.name, ())
+        return WEIT if (n in a) != (m in a) else ABSTAND
+
     def luft(self, netz, ohne=()):
         """Wie breit darf die halbe Bahn an jeder Stelle sein? Auf dem groben Raster. Dazu das Kupfer fremder Bahnen einzeln."""
-        g = gruppe_von(self.name, netz)
-        nah, fern = [], []
+        g, klassen, beine = gruppe_von(self.name, netz), {ABSTAND: []}, self.brett.get('beine', ('', '', 0, 0, 0, 0))
         for s in self.pads + [s for n, b in self.bahnen.items() if n not in ohne for s in b]:
             if s[0] != netz or not netz:
-                (fern if s[0] and gruppe_von(self.name, s[0]) != g else nah).append(s)
-        a = self.karte(nah) - ABSTAND
-        if fern:
-            a = np.minimum(a, self.karte(fern) - TRENN)
+                klassen.setdefault('beine' if {netz, s[0]} == set(beine[:2]) else self.noetig(netz, s[0]), []).append(s)
+        a = np.full((2, self.fy, self.fx), 99.0)
+        for k, strecken in klassen.items():
+            if k == 'beine':
+                hier = (self.gx >= beine[2]) & (self.gx <= beine[4]) & (self.gy >= beine[3]) & (self.gy <= beine[5])
+                k = np.where(hier, ABSTAND, WEIT)[None]
+            a = np.minimum(a, self.karte(strecken) - k)
         rand = np.minimum(np.minimum(self.gx, self.w - self.gx), np.minimum(self.gy, self.h - self.gy)) - RAND
         if self.brett.get('gebiete'):
             a = np.minimum(a, self.gebiet(g) - TRENN / 2)
@@ -443,11 +459,15 @@ class Verleger:
         stark = self.brett['stark']
         for n, ziele in stark.items():
             nur = (1,) if n in self.brett['flaechen'] else (0,)
-            b = self.verbinde(n, list(ziele), STARK / 2, HALS / 2, nur) or self.verbinde(n, list(ziele), STARK / 2, HALS / 2, (0, 1)) or self.verbinde(n, list(ziele), 1.0, HALS / 2, (0, 1))
-            if b is None:
-                print(f'  {n}: kein starker Weg')
-                return False
-            self.bahnen[n] = b
+            for z in ziele[1:]:                                     # einen Anschluss nach dem anderen, jeden so breit wie möglich
+                for halb, lagen in ((STARK / 2, nur), (STARK / 2, (0, 1)), (1.25, (0, 1))):
+                    b = self.verbinde(n, [ziele[0], z], halb, HALS / 2, lagen)
+                    if b is not None:
+                        break
+                else:
+                    print(f'  {n}: kein starker Weg')
+                    return False
+                self.bahnen[n] = self.bahnen.get(n, []) + b
         if not self.erden():
             return False
         fest = {n: list(b) for n, b in self.bahnen.items()}
@@ -519,7 +539,7 @@ class Verleger:
     def _zu_nah(self, s, q):
         if s[1] != q[1]:
             return False
-        noetig = s[6] + q[6] + (ABSTAND if gruppe_von(self.name, s[0]) == gruppe_von(self.name, q[0]) else TRENN)
+        noetig = s[6] + q[6] + self.noetig(s[0], q[0])
         n = max(2, int(math.hypot(s[4] - s[2], s[5] - s[3]) / 0.3) + 2)
         t = np.linspace(0, 1, n)
         px, py = s[2] + t * (s[4] - s[2]) - q[2], s[3] + t * (s[5] - s[3]) - q[3]
@@ -528,10 +548,19 @@ class Verleger:
         return np.hypot(px - u * dx, py - u * dy).min() < noetig - 0.02
 
 
+def stuecke(strecken):
+    """Teilt Strecken in Stücke von 1 mm. Die Ausnahme an den Beinen von D1 gilt so nur für Kupfer, das ganz in ihrem Feld liegt."""
+    for n, l, x0, y0, x1, y1, r in strecken:
+        k = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0)))
+        for i in range(k):
+            yield n, l, x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k, x0 + (x1 - x0) * (i + 1) / k, y0 + (y1 - y0) * (i + 1) / k, r
+
+
 def eintragen(board, netz, v, brett):
     lage, gesetzt = (pcbnew.F_Cu, pcbnew.B_Cu), set()
+    beine = brett.get('beine')
     for n, strecken in v.bahnen.items():
-        for _, l, x0, y0, x1, y1, r in strecken:
+        for _, l, x0, y0, x1, y1, r in (stuecke(strecken) if beine and n in beine[:2] else strecken):
             if (x0, y0) == (x1, y1):
                 if l == 0 and (x0, y0) not in gesetzt:
                     gesetzt.add((x0, y0))
@@ -550,6 +579,18 @@ def eintragen(board, netz, v, brett):
             t.SetNet(netz[n])
             board.Add(t)
     w, h = brett['groesse']
+    if beine:
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True)
+        z.SetZoneName('Beine')
+        z.SetLayerSet(pcbnew.LSET.AllCuMask(2))
+        for art in ('Tracks', 'Vias', 'Pads', 'ZoneFills', 'Footprints'):
+            getattr(z, 'SetDoNotAllow' + art)(False)
+        z.Outline().NewOutline()
+        x0, y0, x1, y1 = beine[2] - 5, beine[3] - 5, beine[4] + 5, beine[5] + 5
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            z.Outline().Append(MM(x), MM(y))
+        board.Add(z)
     for n, (_, _, x0, y0, x1, y1) in brett.get('inseln', {}).items():
         z = pcbnew.ZONE(board)
         z.SetLayer(pcbnew.F_Cu)
@@ -579,13 +620,19 @@ def eintragen(board, netz, v, brett):
             board.Add(z)
 
 
-def regeln(name, pfad):
-    """Die 3 mm zwischen den getrennten Gruppen als eigene Regel, damit auch KiCad sie prüft."""
+def regeln(name, brett, pfad):
+    """3 mm zwischen den getrennten Gruppen und 2 mm um den Akku als eigene Regeln: Danach füllt und prüft KiCad."""
     aus, namen = ['(version 1)'], lambda w, g: ' || '.join(f"{w}.NetName == '{n}'" for n in sorted(g))
     g = TRENNUNG.get(name, ())
     for i in range(len(g)):
         for j in range(i + 1, len(g)):
             aus.append(f'(rule "getrennt {i} {j}"\n  (condition "({namen("A", g[i])}) && ({namen("B", g[j])})")\n  (constraint clearance (min {TRENN:.0f}mm)))')
+    if name in AKKUNETZE:
+        a = AKKUNETZE[name]
+        fremd = ' && '.join(f"B.NetName != '{n}'" for n in sorted(a))
+        aus.append(f'(rule "Akku ohne Sicherung"\n  (condition "({namen("A", a)}) && {fremd}")\n  (constraint clearance (min 2mm)))')
+        p, q = brett['beine'][:2]                                   # die letzte passende Regel gilt
+        aus.append(f'(rule "Beine von D1"\n  (condition "A.NetName == \'{p}\' && B.NetName == \'{q}\' && A.enclosedByArea(\'Beine\') && B.enclosedByArea(\'Beine\')")\n  (constraint clearance (min 0.3mm)))')
     if g:
         with open(pfad[:-10] + '.kicad_dru', 'w', encoding='utf-8') as f:
             f.write('\n'.join(aus) + '\n')
@@ -613,6 +660,27 @@ def projekt(pfad):
         f.write('\n')
 
 
+def akku_messen(name, pfad):
+    """Misst den Abstand noch einmal am fertigen Kupfer, unabhängig von den Regeln: Jedes Stück am Akku gegen jedes fremde."""
+    board, nah = pcbnew.LoadBoard(pfad), []
+    akku, beine = AKKUNETZE[name], BRETT[name]['beine']
+    flaechen = [(z, l) for z in board.Zones() if not z.GetIsRuleArea() for l in (pcbnew.F_Cu, pcbnew.B_Cu) if z.IsOnLayer(l)]
+    dinge = [d for d in list(board.GetTracks()) + [p for f in board.GetFootprints() for p in f.Pads()]]
+    for l in (pcbnew.F_Cu, pcbnew.B_Cu):
+        a = [(d.GetNetname(), d.GetPosition(), d.GetEffectiveShape(l)) for d in dinge if d.IsOnLayer(l) and d.GetNetname() in akku]
+        b = [(d.GetNetname(), d.GetPosition(), d.GetEffectiveShape(l)) for d in dinge if d.IsOnLayer(l) and d.GetNetname() not in akku]
+        b += [(z.GetNetname(), None, z.GetFilledPolysList(l)) for z, m in flaechen if m == l and z.GetNetname() not in akku]
+        for n, p, s in a:
+            for m, q, t in b:
+                if t.Collide(s, MM(1.98)):
+                    bei_d1 = {n, m} == set(beine[:2]) and all(beine[2] - 5 < pcbnew.ToMM(o.x) < beine[4] + 5 and beine[3] - 5 < pcbnew.ToMM(o.y) < beine[5] + 5 for o in (p, q))
+                    if not bei_d1:
+                        nah.append(f'{n} und {m} bei {pcbnew.ToMM(p.x):.1f}, {pcbnew.ToMM(p.y):.1f}')
+    if nah:
+        sys.exit(f'{NAMEN[name]}: weniger als 2 mm zum Akku: ' + '; '.join(nah[:6]))
+    print('  Akku: überall mindestens 2 mm zu allem anderen, außer an den Beinen von D1')
+
+
 def fertigung(name, pfad):
     """Gerber- und Bohrdaten als zip, dazu der Bestückungsplan mit den Werten und ein Bild."""
     fertig, kurz = os.path.join(HIER, 'fertigung'), os.path.basename(pfad)[:-10]
@@ -626,7 +694,7 @@ def fertigung(name, pfad):
                 z.write(os.path.join(o, d), d)
     ruf('export', 'svg', '--mode-single', '--page-size-mode', '2', '--exclude-drawing-sheet', '--black-and-white', '-l', 'F.Fab,F.Mask,Edge.Cuts', '-o', os.path.join(HIER, 'plaene', kurz + '_bestueckung.svg'), pfad)
     w, h = BRETT[name]['groesse']
-    ruf('render', '--side', 'top', '--zoom', '1.45' if w / h > 1.45 else '1.2', '-w', '1400', '-h', str(int(1400 * h / w)), '-o', os.path.join(HIER, 'plaene', kurz + '_platine.png'), pfad)
+    ruf('render', '--side', 'top', '--zoom', '1.45' if w / h > 1.45 else '1.12', '-w', '1400', '-h', str(int(1400 * h / w)), '-o', os.path.join(HIER, 'plaene', kurz + '_platine.png'), pfad)
 
 
 def gleich_wie_der_plan(name, pfad):
@@ -643,8 +711,11 @@ def gleich_wie_der_plan(name, pfad):
 def pruefen(pfad):
     """Die Prüfung von KiCad. Gibt die Meldungen nach Art zurück."""
     aus = pfad[:-10] + '_drc.json'
-    subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', aus, pfad], capture_output=True, text=True, check=True)
-    d = json.load(open(aus, encoding='utf-8'))
+    # Zweimal: Erst der zweite Durchgang sieht die Flächen so, wie sie gespeichert sind
+    for dazu in (('--refill-zones', '--save-board'), ()):
+        subprocess.run(['kicad-cli', 'pcb', 'drc', *dazu, '--format', 'json', '--severity-all', '-o', aus, pfad], capture_output=True, text=True, check=True)
+    with open(aus, encoding='utf-8') as f:
+        d = json.load(f)
     os.remove(aus)
     return d
 
@@ -667,10 +738,7 @@ if __name__ == '__main__':
         beschriften(board, name, brett, teile)
         pfad = os.path.join(HIER, 'kicad', f'homemy_{NAMEN[name].lower()}.kicad_pcb')
         board.Save(pfad)
-        board = pcbnew.LoadBoard(pfad)                              # erst nach dem Laden füllt KiCad alle Flächen richtig
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-        board.Save(pfad)
-        regeln(name, pfad)
+        regeln(name, brett, pfad)
         projekt(pfad)
         d = pruefen(pfad)
         arten = {}
@@ -681,6 +749,8 @@ if __name__ == '__main__':
         if d['unconnected_items'] or any(m['severity'] == 'error' for m in d['violations']):
             sys.exit(f'{NAMEN[name]}: nicht fehlerfrei')
         gleich_wie_der_plan(name, pfad)
+        if name in AKKUNETZE:
+            akku_messen(name, pfad)
         fertigung(name, pfad)
         for d in os.listdir(os.path.dirname(pfad)):                 # Ansichtseinstellungen und Sicherungen von KiCad
             if d.startswith(os.path.basename(pfad)[:-10]) and (d.endswith('.kicad_prl') or 'kicad-save' in d):

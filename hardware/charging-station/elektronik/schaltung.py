@@ -25,7 +25,7 @@ PICO = 'Module:RaspberryPi_Pico_Common_THT'
 
 # Höchste Spannung je Netz gegen das Minus seiner Gruppe, auch im Fehlerfall (V)
 SPANNUNG = {'S': {'CH': 54.6, 'P24': 34, 'ANLAUF': 34, 'B+': 54.6, 'B_M': 54.6, 'S+': 34.7, 'G_S': 34, 'G_B': 54.6, 'C_S': 34, 'C_B': 54.6, 'S_Q': 34, 'B_I': 54.6, 'K_S': 36},
-            'L': {'B+': 54.6, 'S+': 34.7, 'B_Z': 54.6, 'B_A': 54.6, 'B_K': 43.5, 'BAT': 43.5, 'K_C': 36, 'V12': 13, 'S_Z': 34.7},
+            'L': {'B+': 54.6, 'S+': 34.7, 'B_Z': 54.6, 'B_A': 54.6, 'B_K': 43.5, 'BAT': 43.5, 'AKKU': 43.5, 'K_C': 36, 'V12': 13, 'S_Z': 34.7},
             'W': {'J9P': 47, 'J10P': 47, 'V43': 65, 'A12': 65, 'A5': 65, 'Z1': 47, 'FH': 35, 'FL': 35}}
 
 
@@ -106,7 +106,12 @@ S = {
 }
 
 L = {
-    'X1': klemme('Kontakte', 'B+', 'S+', 'M', 'R'), 'X2': klemme('Akku, Ladeanschluss', 'BAT', 'M'), 'X3': klemme('zum Wandler 24/48', 'S+', 'M'),
+    'X1': klemme('Kontakte', 'B+', 'S+', 'M', 'R'), 'X3': klemme('zum Wandler 24/48', 'S+', 'M'),
+    # Der Akku hat eine eigene Bauform: An einer Schraubklemme ließe er sich mit Netz + vertauschen. Am Akkukabel sitzt die Buchse (XT30U-F)
+    'X2': dict(wert='XT30UPB-M', typ='AMASS, Stecker für die Platine; 1 Minus, 2 Plus', fp='Connector_AMASS:AMASS_XT30UPB-M_1x02_P5.0mm_Vertical', pins={'1': 'M', '2': 'AKKU'}, preis=1.2),
+    # Platz für eine fest eingelötete Sicherung. Ob sie hineinkommt, entscheidet der Eigentümer, wenn der Händler geantwortet hat
+    'F1': dict(wert='Drahtbrücke', typ='Kupfer 1 mm2; stattdessen möglich: Schurter SPT 5x20 Pigtail, 8 A träge, 0001.2513', fp='Resistor_THT:R_Axial_DIN0617_L17.0mm_D6.0mm_P30.48mm_Horizontal',
+               pins={'1': 'BAT', '2': 'AKKU'}, preis=0.1),
     # Weg des Ladestroms: Relais (beide Kontakte in Reihe), Diode, Stromsensor
     'K1': dict(wert='40.52.9.024.0000', typ='Finder, 24 V, zwei Wechsler 8 A', fp='Relay_THT:Relay_DPDT_Finder_40.52',
                pins={'A1': 'S+', 'A2': 'K_C', '11': 'B+', '14': 'B_Z', '12': 'NC', '21': 'B_Z', '24': 'B_A', '22': 'NC'}, preis=6.0),
@@ -150,8 +155,10 @@ W = {
 PLATINEN = {'S': S, 'L': L, 'W': W}
 NAMEN = {'S': 'Stationsplatine', 'L': 'Ladebaustein', 'W': 'Weiche'}
 # Gruppen, zwischen denen es nur die genannten trennenden Bauteile gibt
-TRENNUNG = {'L': ({'M', 'B+', 'S+', 'BAT', 'R', 'V12', 'OV', 'K_C', 'B_K1', 'B_Z', 'B_A', 'B_K', 'NT', 'O_DA', 'S_Z'}, {'GND_P', '3V3_P', 'SIG'},
+TRENNUNG = {'L': ({'M', 'B+', 'S+', 'BAT', 'AKKU', 'R', 'V12', 'OV', 'K_C', 'B_K1', 'B_Z', 'B_A', 'B_K', 'NT', 'O_DA', 'S_Z'}, {'GND_P', '3V3_P', 'SIG'},
                   {'GND_U', '3V3_U', 'STOP', 'HOLD', 'DA', 'NT2', 'O_ST', 'O_HO'}), 'W': ({'J9P', 'N9', 'J10P', 'N10', 'V43', 'A12', 'A5', 'Z1', 'O_F'}, {'FH', 'FL'})}
+# Akku ohne Sicherung, mehrere hundert Ampere: auf der Platine 2 mm Abstand zu allem anderen
+AKKUNETZE = {'L': {'AKKU', 'BAT', 'B_K'}}
 TRENNER = {'L': {'U1', 'U3', 'U4', 'U5'}, 'W': {'U1'}}
 
 # Was nicht auf einer Platine sitzt
@@ -160,6 +167,7 @@ SONST = (('Netzteil 24 V, 8,3 A', 'Mean Well OWA-200E-24', 1, 67, 'Schutzklasse 
          ('Federkontakt', 'PTR 1060/G, 24 A, 5,5 mm Federweg', 8, 8, 'zwei je Streifen'), ('Kontaktstreifen', 'Messing vernickelt, 110 x 18 x 2 mm', 4, 3, 'geschätzt'),
          ('Leuchtdiode rot/grün/blau', '5 mm, gemeinsame Kathode, matt, mit Kabel an J2', 1, 0.5, 'im Deckel der Station'), ('Fühler', 'Vishay NTCLE100E3472JB0, 4,7 kOhm', 2, 0.5, 'außen auf den Akku geklebt'), ('XLR-Einbaubuchse und -Stecker, 3-polig', 'Neutrik', 1, 12, 'für Ladegerät und Akku; Belegung vorher messen'),
          ('XLR-Einbaubuchse, 4-polig', 'Neutrik', 1, 6, 'für das Netzteil'), ('Kühlkörper TO-220', '10 und 20 K/W; für Q1 und Q3 mit Isolierscheibe', 4, 1.5, 'ihre Kühlfahnen führen Spannung'),
+         ('Buchse für das Akkukabel', 'AMASS XT30U-F', 1, 1.0, 'am Kabel vom Ladeanschluss des Akkus'), ('Abstandshalter aus Kunststoff', 'M3 x 5, mit Kunststoffschrauben', 12, 0.3, 'Metall könnte das Lademinus mit dem Gestell verbinden'),
          ('Leiterplatten, unbestückt', 'drei Typen', 1, 25, 'geschätzt, je fünf Stück'), ('Gehäuse gedruckt, Kabel, Schrauben, Federn', '', 1, 35, 'geschätzt'))
 
 

@@ -44,11 +44,11 @@
 | Lademinus am Gestell | Alle Verbindungen zum Roboter sind getrennt: Wandler, Stromsensor, Optokoppler |
 | 230 V | nur die zwei fertigen, geprüften Netzteile |
 
-**Keine Schmelzsicherung**, die Kunden tauschen müssten. Die zwei Sperren ersetzen sie. **Restrisiko:** Auf den höchstens 5 cm zwischen Akku und Ladebaustein schützt nur der Akku selbst. Ob sein Ladeanschluss innen abgesichert ist, weiß der Händler.
+**Keine Schmelzsicherung**, die Kunden tauschen müssten. Die zwei Sperren ersetzen sie. **Restrisiko:** Auf den höchstens 5 cm zwischen Akku und Ladebaustein schützt nur der Akku selbst. Ob sein Ladeanschluss innen abgesichert ist, weiß der Händler. Auf dem Ladebaustein ist Platz für eine fest eingelötete Sicherung, die nur bei einem Defekt auslöst.
 
 ## Kosten
 
-Rund **390 €** nach [Stückliste](elektronik/stueckliste.csv), davon 67 € für das Netzteil und 69 € für den Wandler (belegt), der Rest teils geschätzt. Das Ladegerät ist vorhanden. Dazu kommen Druckmaterial für rund 1 kg und der Versand.
+Rund **400 €** nach [Stückliste](elektronik/stueckliste.csv), davon 67 € für das Netzteil und 69 € für den Wandler (belegt), der Rest teils geschätzt. Das Ladegerät ist vorhanden. Dazu kommen Druckmaterial für rund 1 kg und der Versand.
 
 Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 95 bis 190 €. Dafür lohnt sich der Schalter in der App.
 
@@ -61,6 +61,7 @@ Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 
 | „Beim Laden aus“ und „ohne Auftrag zur Station“ zugleich: Soll er sich nur ausschalten, wenn es etwas zu laden gibt? | ja, unter 85 % |
 | Wie lange wartet er ohne Auftrag, ehe er hinfährt? | 2 Minuten |
 | Soll er hinfahren, wenn er noch etwas in der Hand hält? | nein, er meldet es. Mit ausgestreckter Hand käme er auch nicht an die Kontakte |
+| Kommt die fest eingelötete Sicherung auf den Ladebaustein? Sinnvoll, falls der Ladeanschluss des Akkus innen nicht abgesichert ist (Händler) | Drahtbrücke |
 | Testzeit ohne PMU: Beim Laden sperrt dann nur die Software die Räder | Station dort nur unter Aufsicht |
 
 ## Nächste Schritte
