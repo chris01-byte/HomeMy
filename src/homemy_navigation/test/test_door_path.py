@@ -2672,6 +2672,53 @@ def test_a_handle_stands_out_as_far_as_handles_do_even_if_no_point_shows_its_tip
     assert juts(door, points, Limits())[1, 1].tip == pytest.approx(min(seen))           # without a leaf in view only what the L2 shows
 
 
+@pytest.mark.parametrize("away, beside, counts", [
+    (1.00, 0.67, False), (1.00, -0.67, False), (2.20, 0.67, False), (0.45, 0.45, False),       # a post hides the handle on that side
+    (1.00, 0.30, True), (0.45, -0.30, True), (2.20, 0.0, True)])
+def test_a_look_counts_only_from_where_it_shows_the_handles(away, beside, counts):
+    """From the far end of the hall one point on the leaf, off by 8 cm, passed for the handle. Those looks counted, so the robot did not stop to look in
+    front of the door, saw the handle 8 cm before the wall, and was 15 degrees askew between the posts when it moved over (whole software, GitHub,
+    2027-01-02)."""
+
+    scan, robot = scan_of(WALL_X, 1.0, width=NARROW), (WALL_X - away, 1.0 + beside, 0.0)
+    doors = DoorPath(wall(WALL_X, 1.0, width=NARROW - 0.03), HALF_CELL)
+    doors.with_l2 = True
+    doors.set_path(STRAIGHT)
+    doors.look((1.1, 1.0), scan)
+    for _ in range(6):
+        doors.look_beside(robot, np.array([(WALL_X + 0.30, 1.0 - 0.24)]))
+    [p] = doors.passages
+    assert p.beside(doors.limits) and p.handle_unknown(doors.limits) is not counts
+    near = (WALL_X - 0.47, 1.24, math.radians(-50.0))
+    path = doors.result(near, scan)
+    assert (doors.waiting == "not looked beside") is not counts
+    if not counts:                                                                      # first to the place in front of the middle
+        assert abs(path[-1, 1] - 1.0) < 0.12 and np.abs(path[:, 0] - near[0]).max() < 0.10
+        p.holds = True                                                                  # no room there: it looks from where it is, and goes on
+        for _ in range(3):
+            doors.look_beside(robot, np.empty((0, 2)))
+        assert not p.handle_unknown(doors.limits)
+
+
+@pytest.mark.parametrize("glances", [0, 4])
+def test_where_it_cannot_turn_in_front_of_the_middle_looks_from_beside_it_are_enough(glances):
+    """In a small bathroom the leaf stood open 32 cm beside the axis of the door, so there was no room to turn in front of it. HomeMY stopped half a metre
+    beside it to look, and stood there for good: from there no line led through (calculated drive, home 40, 2027-01-02)."""
+
+    leaf = np.stack([WALL_X - np.arange(0.06, 0.78, 0.01), np.full(72, 1.0 - 0.32)], axis=1)
+    scan, robot = np.vstack([scan_of(WALL_X, 1.0, width=NARROW), leaf]), (WALL_X - 1.05, 1.52, 0.0)
+    doors = DoorPath(wall(WALL_X, 1.0, width=NARROW - 0.03), HALF_CELL)
+    doors.with_l2 = True
+    doors.set_path(resample([robot[:2], (WALL_X - 0.60, 1.05), (WALL_X, 1.0), (5.5, 1.0)], 0.05))
+    doors.look((1.1, 1.0), scan)
+    for _ in range(glances):
+        doors.look_beside(robot, np.empty((0, 2)), scan)
+    [p] = doors.passages
+    assert p.looked == 0 and p.glanced == glances and p.handle_unknown(doors.limits)
+    doors.result(robot, scan)
+    assert p.holds is (glances == 0) and (doors.waiting == "not looked beside") is (glances == 0)
+
+
 @pytest.mark.parametrize("width, waits", [(0.68, True), (0.78, True), (0.90, False)])
 def test_before_a_door_in_which_a_handle_could_be_in_the_way_the_l2_must_have_looked(width, waits):
     """Turning into a door from the hall, the robot had no good view of the L2 and met the handle unprepared."""

@@ -1670,6 +1670,7 @@ class Passage:
     tried: int = 0                      # so often altogether
     detour: Optional[tuple] = None      # m that the way to the goal is longer without it, any way and one without a narrow place, inf: there is none (leaves_alone)
     looked: int = 0                     # so often the L2 has looked through it from in front of it, standing or driving straight
+    glanced: int = 0                    # the same, also from beside it, where a post may hide the handle
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
     place: Optional[float] = None       # ... so far from the wall, < 0: there it has the most room to turn
     real: bool = True                   # else it is a gap between furniture, and there the usual 3 cm hold (DoorPath.is_a_door)
@@ -1737,8 +1738,24 @@ class Passage:
     def handle_unknown(self, limits: Limits) -> bool:
         """An arm could meet a handle here, and the L2 has not yet had a good look. One look in four does not show a handle that is there."""
 
-        return (self.seen is not None and self.looked < (limits.views if self.beside(limits) else limits.looks)
+        return (self.seen is not None and self.looked < self.looks_asked(limits)
                 and self.width() < 2 * (limits.half_width + limits.past + limits.handle))
+
+    def looks_asked(self, limits: Limits) -> int:
+        return limits.views if self.beside(limits) else limits.looks
+
+    def shows_handles(self, along: float, across: float, limits: Limits) -> bool:
+        """From there no post hides the place where a leaf behind the door has its handle, neither on the left nor on the right.
+
+        From the far end of the hall the L2 saw the leaf of the bathroom through the opening, but not its handle. One of the points on it was off by 8 cm
+        and passed for the handle, those looks counted as well, and so the robot drove in without looking, from 25 cm beside the door. 8 cm in front of it
+        it saw where the handle really was. It moved over between the posts, 15 degrees askew, and an arm touched the leaf (whole software, GitHub,
+        2027-01-02)."""
+
+        deep, half = self.far(), self.width() / 2.0
+        to = deep + self.width() - 0.11 - along                             # as in ``where_handles_are``
+        return all(abs(across + (place - across) * (edge - along) / to) < half
+                   for place in (half - limits.handle, limits.handle - half) for edge in (0.0, deep))
 
     def exact(self, limits: Limits) -> bool:
         """Only slowly and on the measured line: the door is narrow, or the way leads round a handle or a leaf that leans into it."""
@@ -2714,7 +2731,7 @@ class DoorPath:
             self.passages.append(Passage(door, same.seen, cell=2 * self.half_cell, picture=same.picture, back=same.back, scene=same.scene,
                                          out=same.out or self._remembered(door), wide=same.wide, frame=same.frame,
                                          real=self.is_a_door(door),
-                                         **({} if same.passed else dict(looked=same.looked, careful=same.careful, stuck=same.stuck, tried=same.tried,
+                                         **({} if same.passed else dict(looked=same.looked, glanced=same.glanced, careful=same.careful, stuck=same.stuck, tried=same.tried,
                                                                           detour=same.detour))))
         self.behind = [b for b in self.behind if not any(p.seen is not None and is_one_door(b, p) for p in self.passages)]
 
@@ -2918,7 +2935,7 @@ class DoorPath:
                 if not tracked and (abs(turn) > math.radians(4.0) or abs(aside) > 0.05):
                     # It was somewhere else than thought: from beside it, two walls became handles 0.1 m from its axis, and the
                     # robot waited in front of an open door until the mission gave up (calculated drive, 2026-12-24).
-                    p.picture, p.out, p.wide, p.votes, p.frame, p.scene, p.looked = {}, {}, {}, None, None, None, 0
+                    p.picture, p.out, p.wide, p.votes, p.frame, p.scene, p.looked, p.glanced = {}, {}, {}, None, None, None, 0, 0
                 if p.scene is not None and along > 0.0:     # still better: all that it saw before
                     level = replace(seen, x=seen.x - deep * math.cos(seen.yaw), y=seen.y - deep * math.sin(seen.yaw))
                     slip = slipped(p.scene, level.local(scan))
@@ -2999,7 +3016,8 @@ class DoorPath:
             if math.hypot(along, across) > 2.5:
                 continue
             ahead = along < 0.0 and (len(robot) < 3 or math.cos(robot[2] - p.seen.yaw) > 0.3)      # the tower hides what is behind it
-            p.looked += ahead
+            p.glanced += ahead
+            p.looked += ahead and (p.holds or p.shows_handles(along, across, self.limits))         # where it holds to look there is no better place
             standing = off_the_leaf(p.seen, points, scan, p.picture)
             for out, fresh in ((p.out, juts(p.seen, standing, self.limits, scan, deep=p.far())),
                                (p.wide, juts(p.seen, standing, self.limits, scan, wide=True, deep=p.far()))):
@@ -3159,7 +3177,7 @@ class DoorPath:
         if not runs_up and (here := next((p for p in self.passages if not p.passed), None)):
             here.stuck, here.tried = here.stuck + 1, here.tried + 1
             if here.stuck > 1:
-                here.out, here.wide, here.looked, here.stuck = {}, {}, 0, 0
+                here.out, here.wide, here.looked, here.glanced, here.stuck = {}, {}, 0, 0, 0
                 self.handles = [h for h in self.handles if math.hypot(h[0].x - here.door.x, h[0].y - here.door.y) > 0.3]
         self.last, self.at = None, max(0, self.at - int(0.6 / self.limits.step))
 
@@ -4304,6 +4322,8 @@ class DoorPath:
                 self.waiting, self.last, self.inside, self.over = "not looked beside", None, False, False
                 self.precise = any(p.exact(self.limits) for p in near)
                 return path
+            if not ahead[first].handle_unknown(self.limits):
+                reasons[first] = ""
         # On the way round a handle every answer is worked out afresh: only so it makes up for what the controller cut off.
         if (any(reasons) or self.renew or any(self._moves_over(p, robot) or self._on_its_line(p, robot) for p in near)
                 or not self._still_fits(ahead, robot, scan, more)):
@@ -4573,6 +4593,9 @@ class DoorPath:
                 return np.vstack([way, way[-1] + 0.02 * ahead])
             # Then from here, and for good: where the way was just as wide as needed, the noise of the LiDAR opened and shut it, and the robot
             # turned to and fro in front of the bathroom door until the order ended (calculated drive, invented home 12, 2026-12-29).
+            if p.glanced >= p.looks_asked(self.limits):
+                p.looked = p.glanced                    # there is no better place than those from which it has looked. Half a metre beside the door it stood
+                return None                             # for good instead, for from there no line led through (calculated drive, home 40, 2027-01-02)
             p.holds = True
         return np.array(robot[:2]) + np.array([(0.0, 0.0), (1.0, 1.0)]) * ahead * 0.02
 
